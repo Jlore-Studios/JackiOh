@@ -39,6 +39,7 @@ pub fn buff_this_turn(args: BuffThisTurnArgs) -> Effect {
         }
         let attack = args.attack.unwrap_or(0);
         let keywords = args.keywords.clone().unwrap_or_default();
+        let keywords = crate::skirmish::had_here(ctx.sink.state, keywords);
         if attack == 0 && keywords.is_empty() {
             return;
         }
@@ -121,7 +122,8 @@ pub fn grant_for_turns(args: GrantForTurnsArgs) -> Effect {
             return;
         }
         let attack = args.attack.unwrap_or(0);
-        if args.turns <= 0 || (attack == 0 && args.keywords.is_empty()) {
+        let keywords = crate::skirmish::had_here(ctx.sink.state, args.keywords.clone());
+        if args.turns <= 0 || (attack == 0 && keywords.is_empty()) {
             return;
         }
         let caster = ctx.controller;
@@ -131,7 +133,7 @@ pub fn grant_for_turns(args: GrantForTurnsArgs) -> Effect {
                 player: caster,
                 until_turns_started,
                 attack,
-                keywords: args.keywords.clone(),
+                keywords: keywords.clone(),
                 through: None,
             });
         }
@@ -142,7 +144,7 @@ pub fn grant_for_turns(args: GrantForTurnsArgs) -> Effect {
                 health: 0,
             });
         }
-        for keyword in &args.keywords {
+        for keyword in &keywords {
             ctx.sink.events.push(GameEvent::KeywordGranted {
                 instance_id: instance.id.clone(),
                 keyword: keyword.clone(),
@@ -174,7 +176,7 @@ pub fn grant_combat_keywords_next_turn(args: GrantCombatKeywordsArgs) -> Effect 
         let mut lasting = instance.clone();
         lasting.timed_buffs = None;
         let held = crate::layers::unit_view(ctx.sink.state, &lasting).keywords;
-        let keywords = super::buff::candidates_beside(&held);
+        let keywords = super::buff::candidates_beside(super::buff::random_pool_in(ctx.sink.state), &held);
         if keywords.is_empty() {
             return;
         }

@@ -15,6 +15,7 @@ import { IDLE, boardKeyOf, isBuilding, type Interaction } from "../actions.ts";
 import { arrowCurve } from "../arrowCurve.ts";
 import { currentCardMotion } from "../cardMotion.ts";
 import { costDigits } from "../../cards/CardFace.tsx";
+import { flaggedLang } from "../../cards/model.ts";
 import { CatalogContext, MatchCardsProvider, useCardInfo, useCopiedDef, type CardLookup } from "../catalog.ts";
 import { byTestid, sideOf, testid, type ClickTarget } from "../contract.ts";
 import { useLiveFace } from "../faces.ts";
@@ -922,6 +923,7 @@ function DragGhost(props: {
   const model = useLiveFace(info, props.card, copied === undefined ? {} : { copied });
   const face = props.card === null ? null : model;
   const text = face === null ? info.text : face.text.full;
+  const lang = flaggedLang(face?.chinese);
   const stats = face === null ? (info.attack === undefined || info.health === undefined ? null : { attack: info.attack, health: info.health }) : face.stats;
   // #7502: the position rides the standalone `translate` (compositor-only), apart from `transform`'s centering and tilt.
   // The spring-home ghost keeps `left`/`top`: its `drag-return` keyframes own `translate`.
@@ -950,8 +952,14 @@ function DragGhost(props: {
           {face === null ? props.card.cost : face.cost.text}
         </span>
       )}
-      <span className="drag-ghost-name">{face?.name ?? info.name}</span>
-      {text === "" ? null : <span className="drag-ghost-text">{text}</span>}
+      <span className="drag-ghost-name" lang={lang}>
+        {face?.name ?? info.name}
+      </span>
+      {text === "" ? null : (
+        <span className="drag-ghost-text" lang={lang}>
+          {text}
+        </span>
+      )}
       {stats === null ? null : (
         <span className="drag-ghost-stats" aria-hidden="true">
           <span className="drag-ghost-attack" data-tone={face?.stats?.attackTone}>

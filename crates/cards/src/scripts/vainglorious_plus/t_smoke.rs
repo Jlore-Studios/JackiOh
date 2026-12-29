@@ -1,4 +1,4 @@
-//! SPEC §8.19 VG+ T-smoke Smoke (R9663034, R9663035, R9663036, R638, R1829000), with what #7 and #8 place Smokes
+//! SPEC §8.19 VG+ T-smoke Smoke (R9663034, R9663035, R9663036, R638, R1829000, R10014001), with what #7 and #8 place Smokes
 //! with and #8's reading of the Smokes on a side.
 
 use jackioh_engine::prelude::*;
@@ -10,13 +10,20 @@ const BASE_USES: i32 = 1;
 const RADIANT_USES: i32 = 2;
 
 pub(crate) const PLACE_STEP: &str = "smokeZone";
-const PLACE_PROMPT: &str = "Choose a backrow zone for a Smoke";
+const PLACE_PROMPT: &str = "Choose a zone for a Smoke";
+/// The words while Smoke was not Flexible, in an older game's state (R767000).
+const BACKROW_PROMPT: &str = "Choose a backrow zone for a Smoke";
 
 fn ask(left: i32) -> Effect {
-    ask_stack_zone(AskStackZoneArgs {
-        step: PLACE_STEP.to_string(),
-        prompt: PLACE_PROMPT.to_string(),
-        left,
+    Effect::new("askSmokeZone", move |ctx| {
+        let prompt = [BACKROW_PROMPT, PLACE_PROMPT][usize::from(takes_unit_zones(ctx, ID))];
+        let asked = ask_stack_zone(AskStackZoneArgs {
+            step: PLACE_STEP.to_string(),
+            def_id: ID.to_string(),
+            prompt: prompt.to_string(),
+            left,
+        });
+        (asked.apply)(ctx);
     })
 }
 
@@ -96,6 +103,43 @@ mod tests {
             lane,
         };
         zone_contents(s.state(), slot).into_iter().map(|card| card.def_id).collect()
+    }
+
+    /// p1 plays a Smoke onto its Unit in lane 1; the Unit's id.
+    fn unit_covered() -> (Scenario, String) {
+        let mut s = weapon_board(
+            "vgp-smoke-unit",
+            json!({ "field": [{ "def": VANILLA, "lane": 1 }], "hand": [ID, FILLER], "mana": 10 }),
+            json!({ "field": [{ "def": VANILLA, "lane": 1 }] }),
+        );
+        let unit = s.unit_at(P1, 1).id;
+        s.play(ID, json!({ "zone": 1, "row": "units" }));
+        (s, unit)
+    }
+
+    #[test]
+    fn r10014001_on_a_unit_zone_it_covers_the_unit_there_and_is_no_unit() {
+        let (mut s, unit) = unit_covered();
+        let smoke = s.unit(P1, 1).expect("the Smoke");
+        assert_eq!(smoke.def_id, ID);
+        assert!(zones::lies_on_unit_zone(s.state(), &smoke));
+        assert!(active_units_of(s.state(), P1).is_empty(), "the Unit lies under it");
+        s.expect_in_zone(unit.as_str(), "field");
+    }
+
+    #[test]
+    fn r10014001_it_moves_under_the_unit_and_lies_there_again_once_the_unit_is_gone() {
+        let (mut s, unit) = unit_covered();
+        s.activate(ID, json!({}));
+        let top = s.unit_at(P1, 1);
+        assert_eq!(top.id, unit, "the Unit is back on top");
+        assert_eq!(active_units_of(s.state(), P1).len(), 1);
+        s.end_turn();
+        s.end_turn();
+        s.activate(unit.as_str(), raise());
+        let smoke = s.unit(P1, 1).expect("the Smoke is back on top");
+        assert_eq!(smoke.def_id, ID);
+        assert!(zones::lies_on_unit_zone(s.state(), &smoke));
     }
 
     fn raise() -> Value {

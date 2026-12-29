@@ -60,7 +60,7 @@ A new tag needs no server migration: `seed-catalog` checks each entry's tags aga
 - `cargo jackioh fuzz` previews every set, so the card is fuzzed from the day it lands, while `golden record` deals from the
   shipped sets alone.
 - Its `card-audio.json5` and `card-text.yaml` entries are written as for any card, but no voice file is expected for it until the set ships
-  (`gen-voice.mjs --check` leaves it out), so [§7](#7-rendering-the-voice-lines)'s rendering is owed by the release, not by the card.
+  (`gen-voice.mjs --check` leaves it out, but for the Battlegrounds set, R9967002), so [§7](#7-rendering-the-voice-lines)'s rendering is owed by the release, not by the card.
   Its intro (row 10) is the release's too: the intros' totality test reads the sets that ship. (The Stinkyscape set's intros
   came early, with its look-and-sound part, issue #1883, R1883000, the Stinkyscape+ set's with its own, issue #3572,
   R3572000, and the single-player Infinite Assault set's with its own, issue #4596, R4596000, so no such release owes any.)
@@ -135,6 +135,7 @@ prompt its Chinese in `zh-CN.json` (row 11), and a Trap its row in the bots' tab
 | 10 | `docs/art-direction/groups/battlegrounds.json` | its brief; the first one creates the file. Then `python3 scripts/art_direction.py accept <id>` |
 | 11 | a Legendary or Mythic: `apps/web/src/cards/art/motion.ts` (`RARE_CARDS`, at its end), `fx/cards/signature.test.ts` (`SIGNATURE_PENDING`); a Mythic also a diorama in `cards/art/dioramas/battlegrounds/`, listed in `dioramas/index.ts`, the first with the folder's row in `dioramas.test.ts` (`SET_DIRS`) | its motion, its place in the queue for a signature animation, its diorama |
 | 12 | `crates/cards/patches/pending/<slug>.json` | a `--visual` fragment for the pull request, since row 9 is under `apps/web/src/cards/` (R2529000) |
+| 13 | `apps/web/public/audio/voice/`, `apps/web/src/audio/voice-manifest.json` | its recorded lines ([§7](#7-rendering-the-voice-lines)): the set never ships, so they come with the card (R9967002) |
 
 A pool of the mode's own names the set or the card (`"set": "Battlegrounds"`, or `defId`).
 
@@ -406,6 +407,10 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   can neither attack nor defend and has no Taunt `every_unsupported_card_is_listed_or_waived` (`AI_HELD_UNSUPPORTED` or
   `HELD_UNSUPPORTED_WAIVED`), Tradable or not. A listing changes what the AI plays, so it is a change of its own with a ruling, as
   R4783040, R5691020 and R5691021 were; until then waive a card that could be listed as a listing candidate with why.
+- **A Field Spell whose turn hook reads the zones beside it** (#10125), a token included ("Start of turn: Exile the cards beside
+  this"), fails `every_lane_hook_card_is_listed_or_waived` in `crates/ai/src/config.rs` until it is in `AI_LANE_HOOKS`, which prices
+  a hand copy in each backrow zone it can take, or in `LANE_HOOK_WAIVED` with the reason it is not listed. A listing is a change of
+  its own, with a ruling, as R7981005's. Waive a new card that could be listed as "unjudged" with its issue.
 - **A renamed card** (a patch that changes a `name`): run `cargo jackioh names`, which writes the new name into the comment beside its id in `card-audio.json5` (R655), `card-text.yaml` (#2498) and its `fx/cards/` table (R2784000), and into its row in the audit's last section. The audit row of a card older than #3111 still holds its name in its `Card` cell, and `tests/cross/catalog.rs`'s fixture row too: edit those by hand.
 - **A card patched to Legendary or Mythic** (or a token's `printedRarity`) fails `music-assets.test.ts` until it has row 10's intro, and one
   patched down from either until its `intro` is taken out (R1352).

@@ -42,6 +42,8 @@ pub use battlegrounds::{
 };
 pub use fight::{RunFightSetup, run_catalog_content, run_fight_report, run_fight_setup};
 
+use std::collections::BTreeSet;
+
 use jackioh_engine::config::PERCENT;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{CardType, PrintedRarity, SINGLE_PLAYER_SETS, SetName};
@@ -956,15 +958,42 @@ fn open_pool(content: &RunContent) -> impl Iterator<Item = &RunPoolCard> {
     content.pool.iter().filter(|c| !is_boss_card(c))
 }
 
+/// The pool's cards outside `deck`, in pool order: one pass over the pool with one set built up
+/// front, so each card roll (shop stock, fight-deck fill, the event card pick) scans the pool once.
+fn pool_outside_deck<'a>(content: &'a RunContent, deck: &BTreeSet<&str>) -> Vec<&'a RunPoolCard> {
+    open_pool(content)
+        .filter(|c| !deck.contains(c.id.as_str()))
+        .collect()
+}
+
+/// The passives an artifact roll may deal, in content order: a player's, not Unobtainable, not held,
+/// of `least` or better. One pass over the passives with one set built up front.
+fn matching_passives<'a>(
+    content: &'a RunContent,
+    held: &BTreeSet<&str>,
+    least: Option<RunTier>,
+) -> Vec<&'a RunPassiveDef> {
+    content
+        .passives
+        .iter()
+        .filter(|p| matches!(p.kind, RunPassiveKind::Combat | RunPassiveKind::Economic))
+        .filter(|p| !p.unobtainable && !held.contains(p.id.as_str()))
+        .filter(|p| least.is_none_or(|least| p.tier.is_some_and(|t| t >= least)))
+        .collect()
+}
+
 fn deal_deck(content: &RunContent, own: &[String], rng: &mut Rng) -> Vec<String> {
-    let rest: Vec<String> = open_pool(content)
-        .filter(|c| !own.contains(&c.id))
-        .map(|c| c.id.clone())
+    let own_set: BTreeSet<&str> = own.iter().map(String::as_str).collect();
+    let rest: Vec<&String> = pool_outside_deck(content, &own_set)
+        .into_iter()
+        .map(|c| &c.id)
         .collect();
     let fill = RUN_ENEMY_DECK_SIZE.saturating_sub(own.len());
+    // The whole list is shuffled even for a few cards or none: the draws move the cursor every later roll
+    // reads, so a partial deal would change what a saved run's seed deals.
     own.iter()
-        .cloned()
         .chain(rng.shuffle(&rest).into_iter().take(fill))
+        .cloned()
         .collect()
 }
 
@@ -975,13 +1004,8 @@ fn random_artifact(
     least: Option<RunTier>,
     rng: &mut Rng,
 ) -> Option<String> {
-    let open: Vec<&RunPassiveDef> = content
-        .passives
-        .iter()
-        .filter(|p| matches!(p.kind, RunPassiveKind::Combat | RunPassiveKind::Economic))
-        .filter(|p| !p.unobtainable && !held.contains(&p.id.as_str()))
-        .filter(|p| least.is_none_or(|least| p.tier.is_some_and(|t| t >= least)))
-        .collect();
+    let held_set: BTreeSet<&str> = held.iter().copied().collect();
+    let open = matching_passives(content, &held_set, least);
     rng.pick(&open).map(|p| p.id.clone())
 }
 
@@ -1642,21 +1666,32 @@ fn buff(state: &mut RunState, index: usize) -> Result<(), String> {
     Ok(())
 }
 
+/// Appends `item` unless `out` holds it, so a list keeps its items in the order first seen.
+fn add_new<T: PartialEq + Clone>(out: &mut Vec<T>, item: &T) {
+    if !out.contains(item) {
+        out.push(item.clone());
+    }
+}
+
 fn distinct<T: PartialEq + Clone>(items: impl Iterator<Item = T>) -> Vec<T> {
     let mut out: Vec<T> = Vec::new();
     for item in items {
-        if !out.contains(&item) {
-            out.push(item);
-        }
+        add_new(&mut out, &item);
     }
     out
 }
 
 fn roll_packs(content: &RunContent, rng: &mut Rng) -> Vec<RunPackKind> {
-    let sets = distinct(open_pool(content).map(|c| c.set));
-    let types = distinct(open_pool(content).map(|c| c.card_type));
-    let tags = distinct(open_pool(content).flat_map(|c| c.tags.iter().cloned()));
-    let rarities = distinct(open_pool(content).map(|c| c.rarity));
+    // Each list is in first-seen pool order, which `rng.pick` indexes into.
+    let (mut sets, mut types, mut tags, mut rarities) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for card in open_pool(content) {
+        add_new(&mut sets, &card.set);
+        add_new(&mut types, &card.card_type);
+        for tag in &card.tags {
+            add_new(&mut tags, tag);
+        }
+        add_new(&mut rarities, &card.rarity);
+    }
     let set = rng.pick(&sets).map(|s| RunPackKind::Set { set: *s });
     let filters = [
         rng.pick(&types).map(|t| RunPackKind::CardType { card_type: *t }),
@@ -1674,21 +1709,28 @@ fn roll_packs(content: &RunContent, rng: &mut Rng) -> Vec<RunPackKind> {
     packs
 }
 
-/// R8851003: a pack rolled for a tag since taken off every card, which a saved run may still offer, opens as a
-/// random one.
-fn pack_admits(content: &RunContent, kind: &RunPackKind, card: &RunPoolCard) -> bool {
+/// The kind a pack opens as. R8851003: a pack rolled for a tag since taken off every card, which a saved run
+/// may still offer, opens as a random one.
+fn opened_kind<'a>(content: &RunContent, kind: &'a RunPackKind) -> &'a RunPackKind {
+    match kind {
+        RunPackKind::Tag { tag } if !open_pool(content).any(|c| c.tags.contains(tag)) => &RunPackKind::Random,
+        _ => kind,
+    }
+}
+
+/// Whether a pack of the `opened_kind` admits the card.
+fn pack_admits(kind: &RunPackKind, card: &RunPoolCard) -> bool {
     match kind {
         RunPackKind::Set { set } => card.set == *set,
         RunPackKind::CardType { card_type } => card.card_type == *card_type,
-        RunPackKind::Tag { tag } => {
-            card.tags.contains(tag) || !open_pool(content).any(|c| c.tags.contains(tag))
-        }
+        RunPackKind::Tag { tag } => card.tags.contains(tag),
         RunPackKind::Rarity { rarity } => card.rarity == *rarity,
         RunPackKind::Boss | RunPackKind::Random => true,
     }
 }
 
 fn open_pack(state: &RunState, content: &RunContent, kind: &RunPackKind, rng: &mut Rng) -> Vec<String> {
+    let kind = opened_kind(content, kind);
     let candidates: Vec<String> = match kind {
         RunPackKind::Boss => {
             let deck = run_node(state)
@@ -1698,7 +1740,7 @@ fn open_pack(state: &RunState, content: &RunContent, kind: &RunPackKind, rng: &m
         }
         _ => open_pool(content)
             .filter(|c| !in_deck(state, &c.id))
-            .filter(|c| pack_admits(content, kind, c))
+            .filter(|c| pack_admits(kind, c))
             .map(|c| c.id.clone())
             .collect(),
     };
@@ -1724,7 +1766,8 @@ fn keep_count(state: &RunState, content: &RunContent, shown: usize) -> usize {
 }
 
 fn roll_shop(state: &RunState, content: &RunContent, rng: &mut Rng) -> Vec<RunShopItem> {
-    let cards: Vec<&RunPoolCard> = open_pool(content).filter(|c| !in_deck(state, &c.id)).collect();
+    let deck: BTreeSet<&str> = state.deck.iter().map(|c| c.id.as_str()).collect();
+    let cards = pool_outside_deck(content, &deck);
     let mut stock: Vec<RunShopItem> = rng
         .shuffle(&cards)
         .iter()
@@ -1736,9 +1779,18 @@ fn roll_shop(state: &RunState, content: &RunContent, rng: &mut Rng) -> Vec<RunSh
         })
         .collect();
     let mut held: Vec<String> = held_ids(state).into_iter().map(String::from).collect();
+    // One passives scan for every artifact slot: the growing `held` is a cheap re-filter of the
+    // small precomputed list, in the same content order each slot's own scan would give.
+    let initial: BTreeSet<&str> = held.iter().map(String::as_str).collect();
+    let eligible = matching_passives(content, &initial, None);
     for _ in 0..RUN_SHOP_ARTIFACTS {
-        let held_refs: Vec<&str> = held.iter().map(String::as_str).collect();
-        let Some(id) = random_artifact(content, &held_refs, None, rng) else {
+        let held_now: BTreeSet<&str> = held.iter().map(String::as_str).collect();
+        let open: Vec<&RunPassiveDef> = eligible
+            .iter()
+            .filter(|p| !held_now.contains(p.id.as_str()))
+            .copied()
+            .collect();
+        let Some(id) = rng.pick(&open).map(|p| p.id.clone()) else {
             break;
         };
         let price = passive_def(content, &id)
@@ -2105,7 +2157,8 @@ fn apply(
             spend_tickets(state, (-option.tickets).max(0))?;
             earn(state, option.coins.max(0), option.tickets.max(0));
             if option.card && deck_room(state) > 0 {
-                let open: Vec<&RunPoolCard> = open_pool(content).filter(|c| !in_deck(state, &c.id)).collect();
+                let deck: BTreeSet<&str> = state.deck.iter().map(|c| c.id.as_str()).collect();
+                let open = pool_outside_deck(content, &deck);
                 if let Some(card) = rng.pick(&open) {
                     state.deck.push(RunCard {
                         id: card.id.clone(),

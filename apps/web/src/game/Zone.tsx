@@ -28,6 +28,7 @@ import {
   type Highlight,
   type Side,
 } from "./contract.ts";
+import { FlaggedName } from "../cards/FlaggedName.tsx";
 import { listedFace } from "./faces.ts";
 import { chainLinkOf, chainMarkOf } from "./geometry.ts";
 import { gigaCellOf, wideCellOf } from "./giga.ts";
@@ -68,10 +69,11 @@ function heldFor(
   lane: number,
   /** The reader's language (R711000); the ambient one when the caller leaves it out. */
   locale: Locale = getLocale(),
-): string {
+): { text: string; flaggedName: string | null } {
   const returning = row === "backrow" ? (sideView(view, side).units.find((unit) => unit?.animated?.home === lane) ?? null) : null;
   const face = returning === null ? null : listedFace(lookup, view, returning, locale);
-  return face === null ? t("Held for a Reborn Unit") : t("Held for {name} to return", { name: face.name });
+  if (face === null) return { text: t("Held for a Reborn Unit"), flaggedName: null };
+  return { text: t("Held for {name} to return", { name: face.name }), flaggedName: face.chinese === true ? face.name : null };
 }
 
 function Zone(props: ZoneProps): ReactElement {
@@ -153,7 +155,14 @@ function Zone(props: ZoneProps): ReactElement {
       {/* R8389010: a link drawn back to the Unit in the zone before it, in the same chain. */}
       {chainLinkOf(view, side, row, lane) && <span className="chain-link" data-testid={testid.chainLink(side, row, lane)} aria-hidden="true" />}
       {bulwark && <span className="bulwark" title={t("Bulwark: Units here are Vanilla until it fades")} aria-hidden="true" />}
-      {held !== null && <BadgeBubble note={held} className="lock-icon reserved-icon" aria-label={t("Reserved zone")} title={held} />}
+      {held !== null && (
+        <BadgeBubble
+          note={<FlaggedName text={held.text} name={held.flaggedName} />}
+          className="lock-icon reserved-icon"
+          aria-label={t("Reserved zone")}
+          title={held.text}
+        />
+      )}
       {/* R3340000: a replacement in this lane is a new face with a new motion age, even when no empty view renders between them. */}
       {unit !== null && (
         <Card

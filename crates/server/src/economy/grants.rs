@@ -8,10 +8,10 @@ use jackioh_shared::economy::ledger::{AccountCounters, Cause, Counter, LedgerGra
 use jackioh_shared::economy::math::PityCounters;
 
 use crate::api::http::ApiError;
-use crate::db::store::{CollectionEntry, CollectionGrant, StoreError, Tx};
+use crate::db::store::{CollectionEntry, CollectionGrant, StoreError, StoreResult, Tx};
 use crate::economy::store::{
     CosmeticGrant, CounterEntry, CounterGrant, EconomyReason, FleetGrant, InventoryGrant, JloreGrant,
-    JloreReason, QuestGrant, TrackGrant,
+    JloreReason, Payouts, QuestGrant, TrackGrant,
 };
 
 /// The collection ledger's reason for a card a pack unlocks: migration 0002's `pack`, one of its
@@ -71,6 +71,90 @@ pub struct Writing<'a> {
     pub at: i64,
 }
 
+fn inventory_row(writing: &Writing<'_>, grant: &LedgerGrant) -> Option<InventoryGrant> {
+    let LedgerGrant::Inventory {
+        item,
+        key,
+        delta,
+        cause,
+        reference,
+    } = grant
+    else {
+        return None;
+    };
+    Some(InventoryGrant {
+        profile_id: writing.profile_id.to_string(),
+        item: *item,
+        key: key.clone(),
+        delta: *delta,
+        reason: reason_of(*cause),
+        reference: reference.clone().or_else(|| writing.reference.clone()),
+        dev: writing.dev,
+        at: writing.at,
+    })
+}
+
+/// None too for a cause no Jlore row has.
+fn jlore_row(writing: &Writing<'_>, grant: &LedgerGrant) -> Option<JloreGrant> {
+    let LedgerGrant::Jlore {
+        delta,
+        cause,
+        reference,
+    } = grant
+    else {
+        return None;
+    };
+    Some(JloreGrant {
+        profile_id: writing.profile_id.to_string(),
+        delta: *delta,
+        reason: jlore_reason_of(*cause)?,
+        reference: reference.clone().or_else(|| writing.reference.clone()),
+        dev: writing.dev,
+        at: writing.at,
+    })
+}
+
+fn track_row(writing: &Writing<'_>, grant: &LedgerGrant) -> Option<TrackGrant> {
+    let LedgerGrant::Track {
+        set_id,
+        xp,
+        levels,
+        rewards,
+        cause,
+        reference,
+    } = grant
+    else {
+        return None;
+    };
+    Some(TrackGrant {
+        profile_id: writing.profile_id.to_string(),
+        set_id: set_id.clone(),
+        xp: *xp,
+        levels: *levels,
+        rewards: *rewards,
+        reason: reason_of(*cause),
+        reference: reference.clone().or_else(|| writing.reference.clone()),
+        dev: writing.dev,
+        at: writing.at,
+    })
+}
+
+/// Adds one account's `grants` to `payouts`, for `Tx::economy_payouts_write`; one of any other kind is an error.
+pub fn add_payout(payouts: &mut Payouts, writing: &Writing<'_>, grants: &[LedgerGrant]) -> StoreResult<()> {
+    for grant in grants {
+        if let Some(row) = jlore_row(writing, grant) {
+            payouts.jlore.push(row);
+        } else if let Some(row) = inventory_row(writing, grant) {
+            payouts.items.push(row);
+        } else if let Some(row) = track_row(writing, grant) {
+            payouts.tracks.push(row);
+        } else {
+            return Err(store_refusal(grant));
+        }
+    }
+    Ok(())
+}
+
 /// A grant the holding could not take, for a caller with no words of its own: the server's fault, not
 /// the player's.
 pub fn internal_refusal(grant: &LedgerGrant) -> ApiError {
@@ -122,24 +206,10 @@ pub async fn write_grants<E: From<StoreError>>(
     let mut held = None;
     for grant in grants {
         match grant {
-            LedgerGrant::Inventory {
-                item,
-                key,
-                delta,
-                cause,
-                reference,
-            } => {
+            LedgerGrant::Inventory { item, key, .. } => {
+                let row = inventory_row(writing, grant).ok_or_else(|| refused(grant))?;
                 let count = tx
-                    .economy_inventory_grant(&InventoryGrant {
-                        profile_id: profile_id.clone(),
-                        item: *item,
-                        key: key.clone(),
-                        delta: *delta,
-                        reason: reason_of(*cause),
-                        reference: reference.clone().or_else(|| writing.reference.clone()),
-                        dev: writing.dev,
-                        at: writing.at,
-                    })
+                    .economy_inventory_grant(&row)
                     .await?
                     .ok_or_else(|| refused(grant))?;
                 let (first_item, first_key) = pack.get_or_insert((*item, key.clone()));
@@ -205,42 +275,13 @@ pub async fn write_grants<E: From<StoreError>>(
                 .await?
                 .ok_or_else(|| refused(grant))?;
             }
-            LedgerGrant::Jlore {
-                delta,
-                cause,
-                reference,
-            } => {
-                let reason = jlore_reason_of(*cause).ok_or_else(|| refused(grant))?;
-                tx.economy_jlore_grant(&JloreGrant {
-                    profile_id: profile_id.clone(),
-                    delta: *delta,
-                    reason,
-                    reference: reference.clone().or_else(|| writing.reference.clone()),
-                    dev: writing.dev,
-                    at: writing.at,
-                })
-                .await?;
+            LedgerGrant::Jlore { .. } => {
+                let row = jlore_row(writing, grant).ok_or_else(|| refused(grant))?;
+                tx.economy_jlore_grant(&row).await?;
             }
-            LedgerGrant::Track {
-                set_id,
-                xp,
-                levels,
-                rewards,
-                cause,
-                reference,
-            } => {
-                tx.economy_tracks_grant(&TrackGrant {
-                    profile_id: profile_id.clone(),
-                    set_id: set_id.clone(),
-                    xp: *xp,
-                    levels: *levels,
-                    rewards: *rewards,
-                    reason: reason_of(*cause),
-                    reference: reference.clone().or_else(|| writing.reference.clone()),
-                    dev: writing.dev,
-                    at: writing.at,
-                })
-                .await?;
+            LedgerGrant::Track { .. } => {
+                let row = track_row(writing, grant).ok_or_else(|| refused(grant))?;
+                tx.economy_tracks_grant(&row).await?;
             }
             LedgerGrant::Fleet {
                 xp,
@@ -344,23 +385,8 @@ pub async fn write_grants_all<E: From<StoreError>>(
         }
         for grant in *grants {
             match grant {
-                LedgerGrant::Inventory {
-                    item,
-                    key,
-                    delta,
-                    cause,
-                    reference,
-                } => {
-                    inventory.push(InventoryGrant {
-                        profile_id: profile_id.to_string(),
-                        item: *item,
-                        key: key.clone(),
-                        delta: *delta,
-                        reason: reason_of(*cause),
-                        reference: reference.clone().or_else(|| writing.reference.clone()),
-                        dev: writing.dev,
-                        at: writing.at,
-                    });
+                LedgerGrant::Inventory { .. } => {
+                    inventory.extend(inventory_row(writing, grant));
                     inventory_grants.push(grant);
                 }
                 LedgerGrant::Cards { cards } => {

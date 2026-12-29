@@ -9,6 +9,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
+import { FlaggedName } from "../../cards/FlaggedName.tsx";
 import { readSettings } from "../../settings/index.ts";
 import { DRAG_THRESHOLD_PX } from "./model.ts";
 
@@ -258,7 +259,10 @@ export default function OptionDrag(): ReactElement | null {
         data-valid={drawn.valid ? "true" : "false"}
         style={style}
       >
-        <span className="drag-ghost-name">{nameOf(drawn.option)}</span>
+        <span className="drag-ghost-name">
+          {/* R9598000: a flagged card's name, as Prompt.tsx's options carry it. */}
+          <FlaggedName text={nameOf(drawn.option)} name={drawn.option.getAttribute("data-flagged-name")} />
+        </span>
       </div>
     </div>
   );

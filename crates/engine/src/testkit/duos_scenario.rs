@@ -27,6 +27,7 @@ pub fn duos_scenario(seed: &str, decks: DuosDecks, teams: Option<PerTeam<DuosTea
             body: DuosActionBody::Duel {
                 body: ActionBody::Mulligan { keep },
             },
+            judged: Vec::new(),
         };
         let result = duos_reduce(&state, &action);
         if let Some(error) = result.error {

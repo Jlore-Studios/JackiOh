@@ -354,7 +354,7 @@
 .tavern.play-screen .play-mode-tile .lobby-mode__hint {
   color: var(--tavern-text-dim);
   font-size: var(--type-md);
-  line-height: 1.4;
+  line-height: max(1.4, var(--line-floor, 0));
 }
 
 .tavern.play-screen .play-mode-tile__waiting {
@@ -743,7 +743,7 @@
   padding-left: 18px;
   color: var(--tavern-parchment);
   font-size: var(--type-md);
-  line-height: 1.45;
+  line-height: max(1.45, var(--line-floor, 0));
 }
 
 .tavern.play-screen .series-explainer-toggle {
@@ -816,7 +816,7 @@
   box-shadow: var(--shadow-3);
   color: var(--text);
   font-size: var(--type-sm);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
   overflow-wrap: anywhere;
 }
 

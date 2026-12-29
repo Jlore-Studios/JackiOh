@@ -801,6 +801,7 @@ describe("#4714 the full-screen view's intro", () => {
       intro: () => intros.at(-1) ?? null,
       resetResume: () => undefined,
       preload: () => undefined,
+      prepare: () => undefined,
       setBusy: () => undefined,
       current: () => null,
       wanted: () => null,

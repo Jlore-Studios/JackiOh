@@ -33,7 +33,7 @@ import {
   TEXT_TIER_MAX,
   TIER_SCALE,
 } from "./constants.ts";
-import { flushFits, nameTier, textTier, useFitText, type LengthTier } from "./fit.ts";
+import { crowdsTagRow, flushFits, nameTier, textTier, useFitText, type LengthTier } from "./fit.ts";
 import { faceModel, type FaceSource } from "./model.ts";
 import {
   SET_MARK_MIN_FACE_PX,
@@ -50,7 +50,7 @@ import {
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { rulePairs } from "../test/cssSheet.ts";
-import { def } from "../test/catalog.ts";
+import { def, unrated } from "../test/catalog.ts";
 import { faceProblems, setMark } from "../test/faceSweep.tsx";
 
 const TOKEN_WORD = "Token";
@@ -226,7 +226,7 @@ describe("B12: the full face's DOM", () => {
 
   it("B12 no .cf-gem on a Token card or on an unknown card", () => {
     for (const id of ["core-t-rush", "core-051-1", "core-093-1", "core-095-1"]) {
-      expect(catalogFace(id).querySelector(".cf-gem"), id).toBeNull();
+      expect(catalogFace(id, false, "full", { def: unrated(id) }).querySelector(".cf-gem"), id).toBeNull();
       cleanup();
     }
     const unknown = renderFace({ defId: UNKNOWN_ID, name: "Nobody", type: "Spell", radiant: false });
@@ -1077,7 +1077,7 @@ describe("R503: the set mark and a token's printed rarity", () => {
 
   it("R503 a token with no printed rarity keeps Token's look: no gem, no crest, no printed rarity", () => {
     for (const id of ["core-t-rush", "classicplus-t-ai-01", "core-095-1"]) {
-      const cf = catalogFace(id);
+      const cf = catalogFace(id, false, "full", { def: unrated(id) });
       expect(cf.getAttribute("data-rarity"), id).toBe("Token");
       expect(cf.hasAttribute("data-printed-rarity"), id).toBe(false);
       expect(cf.querySelector(".cf-gem"), id).toBeNull();
@@ -1093,6 +1093,39 @@ describe("R503: the set mark and a token's printed rarity", () => {
 });
 
 /* R1382 */
+
+describe("R9598000: the type line and the tags row have room for a longer language", () => {
+  it("R9598000 a type line with no stats beside it takes their width, and every one is fitted", () => {
+    const lines = [catalogFace("core-005"), catalogFace("core-002")].map((cf) => one(cf, ".card-type"));
+    expect(lines.map((line) => line.getAttribute("data-wide"))).toEqual(["true", null]);
+    const sheet = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "cards.css"), "utf8");
+    expect(sheet).toContain("font-size: calc(3cqh * var(--cf-fit, 1));");
+  });
+
+  it("R9598000 a full-art face fits its type line once full art is turned off", () => {
+    // jsdom lays nothing out: a width is all a fit needs to run, and it leaves its factor on what it fitted.
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
+    try {
+      writeCardSettings({ fullArt: true });
+      const { container } = render(<CardFace face={faceModel({ defId: "core-001", def: def("core-001"), radiant: false })} />);
+      flushFits();
+      expect(container.querySelector(".card-type")).toBeNull();
+      act(() => {
+        writeCardSettings({ fullArt: false });
+      });
+      flushFits();
+      expect(one(container, ".card-type").style.getPropertyValue("--cf-fit")).toBe("1");
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  it("R9598000 no catalog card's English tags are crowded into two rows", () => {
+    const crowded = Object.values(CATALOG).filter((card) => crowdsTagRow(faceModel({ defId: card.id, def: card, radiant: false }).tagChips.map(({ text }) => text)));
+    expect(crowded.map(({ id }) => id)).toEqual([]);
+    expect(one(catalogFace("stinkyscapeplus-004"), ".cf-tags")).not.toHaveAttribute("data-crowded");
+  });
+});
 
 describe("R5375000: a tags line of two chips or more prints each tag short", () => {
   const withTags = (tags: readonly Tag[], chinese = false): HTMLElement => {

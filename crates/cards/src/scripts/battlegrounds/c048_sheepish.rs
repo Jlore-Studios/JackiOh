@@ -1,5 +1,5 @@
 //! SPEC §8.18 BG #48 Sheepish (R9249052, R9249053, R9254007, R23).
-//! It answers the declaration, and the attack goes on as the Unit it was. An Immutable Unit stays itself.
+//! It answers the declaration, and the attack goes on as the Unit it was. An Indestructible Unit stays itself.
 
 use jackioh_engine::prelude::*;
 

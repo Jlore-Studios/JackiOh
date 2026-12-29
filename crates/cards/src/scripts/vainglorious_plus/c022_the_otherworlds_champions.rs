@@ -1,6 +1,6 @@
 //! SPEC §8.19 VG+ #22 The Otherworld's Champions (R9663000, R4, R7781002). Its three champions made in hand in its
 //! text's order, a full hand burning the rest; the Radiant face makes each Radiant. `cheapens_in_hand` is the three's
-//! "When your turn ends, this costs less" in hand, VG #215.5 Permafrost's.
+//! "When your turn ends, this costs less" in hand, VG #215.5 Permafrost's. (4) since #9981 (R9981000).
 
 use jackioh_engine::prelude::*;
 

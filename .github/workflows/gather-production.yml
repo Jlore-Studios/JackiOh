@@ -102,7 +102,7 @@ concurrency:
 jobs:
   file:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER != 'false'
+    if: vars.RELEASE_LINE_OWNER == 'true'
     name: file each finished gather day
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -407,7 +407,7 @@ jobs:
   # reaches the sites' builds; it runs git and nothing else.
   stats:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && needs.file.outputs.stats != '') }}
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && needs.file.outputs.stats != '') }}
     name: write each site's statistics files back
     needs: file
     runs-on: ubuntu-latest
@@ -476,7 +476,7 @@ jobs:
   # the repository never reaches the sites' builds, and it runs main's script and nothing else.
   ledger:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && needs.file.outputs.lines != '') }}
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && needs.file.outputs.lines != '') }}
     name: write the folded batches to the ledger
     needs: file
     runs-on: ubuntu-latest

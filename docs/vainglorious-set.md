@@ -667,7 +667,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 148 | Gold Miner. End of its controller's turn: its Death's Credits +20 (kept on it). "Past turn 10": from turn 11 (the game's turn count), it transforms into #149 The Kraken (Radiant: Radiant) at once. |
 | 149 | The Kraken. Tribute 2 (§10.5). At the end of each player's turn it "attacks down this lane" (E23): one hit of its Attack on the enemy Unit across, else the enemy backrow card in its lane, else the enemy hero, ignoring Taunt; Can't attack and Can't Defend do not stop it. |
 | 150 | Munion Seed. The list tags it Fruit, but no Field Spell is a Fruit (R1837000): it carries no tag (VG4). A Field Spell, Animated (an Animated Field Spell has stats): the list prints none, read as 1/1 (Radiant 2/2) (VG4). Start of its controller's turn, in hand or in play: +2/+2 for good (E12). |
-| 151, 151.1 | Skaarf summons a #151.1 Goo Puddle into an empty enemy backrow zone its controller picks. Goo Puddle: its printed Flexible is a Unit's keyword, which a Field Spell prints none of (R3828000), so it is dropped (VG4); a Unit may be Stacked on it (E25); when a Unit Stacked on it is attacked, that Unit gets Burn 3 (Radiant 6). |
+| 151, 151.1 | Skaarf summons a #151.1 Goo Puddle into an empty enemy backrow zone its controller picks. Goo Puddle: its printed Flexible is a Unit's keyword, which a Field Spell prints none of (R3828000), so it is dropped (VG4; a Field Spell may print it since R10014000, and the Puddle does since issue #10014); a Unit may be Stacked on it (E25); when a Unit Stacked on it is attacked, that Unit gets Burn 3 (Radiant 6). |
 | 152 | Lorelai. Durability 2 (Radiant 4). Activate: Bounce a Unit, spending 2 Durability (`ActivationCost.durability`, R7774000); Activate: Divine Shield, spending 1. Each once a turn. |
 | 153, 153.1 | Rona. After it destroys a Unit, a #153.1 Ruptured Ground is summoned into the zone that Unit stood in, on its side. Ruptured Ground: any Unit may be Stacked on it (E25), taking 3 damage (Radiant 6) as it is. |
 | 154 | Petal. 4 #150 Munion Seeds. "Each excess burned": each card its controller burns from a full hand (overdraw) makes every Munion Seed in their hand take its start-of-turn growth once more, now (E12). |
@@ -1003,8 +1003,10 @@ Carried from #7316 (v5's questions) where the complete list did not settle them,
    counters are neither read nor moved (R7769026; a designer's later answer is a balance patch).
 3. **Types the type line contradicts** (VG1): #131 Brazen Billy, #185 Armory and #215.6 Hrimthurr Units; #190 Deal with the
    Devil a Spell; #192.1 and #192.2 tokens.
-4. **Tags the rules refuse**: #150 Munion Seed's Fruit (no Field Spell is a Fruit, R1837000) and #151.1 Goo Puddle's Flexible (a Unit's keyword, R3828000) are left off. #192's and #193's Call to Chaos tag waits for their tables (VG2), and #191's Losecon came
-   with its win piece (R7053000, `apps/web/src/fx/wins/`), added by slice VG-N.
+4. **Tags the rules refuse**: #150 Munion Seed's Fruit (no Field Spell is a Fruit, R1837000) is left off; #151.1 Goo
+   Puddle's Flexible, first left off (R3828000), is printed since R10014000. #192's and #193's Call to Chaos tag waits
+   for their tables (VG2), and #191's Losecon came with its win piece (R7053000, `apps/web/src/fx/wins/`), added by
+   slice VG-N.
 5. **Numbers the list leaves out or repeats**: #150 Munion Seed's stats (1/1, Radiant 2/2) and its Radiant face (the same
    text as its base); #107 Professor's Pet's rarity (Epic) and its Radiant text; #105 High Rolling Initiate's Radiant
    "spell damage +3" (read Lucky +3); #147 Treant Summoning's Radiant "for your opponent" (read for its caster); #174 Two

@@ -1,8 +1,12 @@
 // The fight the server decided, played again by this browser's engine from its input (R9261000). Only the views may
 // reach the screen: the input beside them names the enemy's face-down Traps.
+//
+// R10022000: the card game's board marks a Unit's stats against its definition, and a fight's cards are the catalog's, so
+// the views define each at the numbers the fight gives it (`input.numbers`, and nothing else of the input).
 
-import type { BgFightView, CombatReplay } from "@jackioh/run";
-import type { GameEvent, PlayerView } from "@jackioh/shared";
+import { CATALOG } from "@jackioh/cards";
+import type { BgFightView, CombatInput, CombatReplay, PerkFiring } from "@jackioh/run";
+import type { CardDefs, GameEvent, PlayerView } from "@jackioh/shared";
 
 import { newEventsSince } from "../game/animations.ts";
 import { battlegrounds } from "../wasm/index.ts";
@@ -10,7 +14,8 @@ import { COMBAT_SUM_MS, COMBAT_SUM_SHARE } from "./config.ts";
 import { bgConstants } from "./content.ts";
 
 export type Playback =
-  | { kind: "steps"; views: readonly PlayerView[] }
+  /** Every perk that fired, by the replay step it fired on: the strip lights the granting augment then. */
+  | { kind: "steps"; views: readonly PlayerView[]; firings: readonly PerkFiring[] }
   /** The engine could not play it on the host either: a tie, with nothing to show. */
   | { kind: "unplayed" }
   /** This engine came to something else than the host's, whose result is the one that counts. */
@@ -63,12 +68,58 @@ export function stepsOf({ steps: played, fresh }: Pick<CombatReplay, "steps" | "
   return steps;
 }
 
-export function playbackOf({ input, side, result, unplayed }: BgFightView): Playback {
+/** The blows that ended a fight played here, told by the event itself: one looks like any other. */
+const endings = new WeakSet<GameEvent>();
+
+/** Whether `event` is the last attack of its fight. */
+export const endsFight = (event: GameEvent): boolean => endings.has(event);
+
+function markEnding(views: readonly PlayerView[]): void {
+  for (let at = views.length - 1; at > 0; at -= 1) {
+    const fresh = newEventsSince(views[at - 1]?.events ?? [], views[at]?.events ?? []);
+    const blow = fresh.findLast((event) => event.type === "attackDeclared");
+    if (blow === undefined) continue;
+    endings.add(blow);
+    return;
+  }
+}
+
+/** R10022000: the catalog's definitions of the cards in `numbers`, each face at the Attack and Health given there. */
+function defsAt(numbers: NonNullable<CombatInput["numbers"]>): CardDefs {
+  const defs: CardDefs = {};
+  for (const [defId, { base, radiant }] of Object.entries(numbers)) {
+    const def = CATALOG[defId];
+    if (def !== undefined) defs[defId] = { ...def, base: { ...def.base, ...base }, radiant: { ...def.radiant, ...radiant } };
+  }
+  return defs;
+}
+
+/**
+ * `views` with the fight's definitions, under those the engine made itself (a fused card, a Starship), which have the
+ * fight's numbers already. Views with none of their own share one object, so no card is drawn again for it (#3633).
+ */
+function definedAt(views: readonly PlayerView[], numbers: NonNullable<CombatInput["numbers"]>): PlayerView[] {
+  const fight = defsAt(numbers);
+  return views.map((view) => ({ ...view, defs: view.defs === undefined ? fight : { ...fight, ...view.defs } }));
+}
+
+let latest: { key: string; playback: Playback } | null = null;
+
+/** The last fight asked for is kept, since its screen and its music both read it. */
+export function playbackOf(fight: BgFightView): Playback {
+  const key = JSON.stringify([fight.input, fight.side, fight.result.hash, fight.unplayed]);
+  if (latest?.key !== key) latest = { key, playback: played(fight) };
+  return latest.playback;
+}
+
+function played({ input, side, result, unplayed }: BgFightView): Playback {
   if (unplayed === true) return { kind: "unplayed" };
   try {
     const answer = battlegrounds({ replayCombat: { input, seat: side } });
     if (answer.answer !== "replay" || answer.replay.result.hash !== result.hash) return { kind: "mismatch" };
-    return { kind: "steps", views: stepsOf(answer.replay) };
+    const views = definedAt(stepsOf(answer.replay), input.numbers ?? {});
+    markEnding(views);
+    return { kind: "steps", views, firings: answer.replay.perkFirings ?? [] };
   } catch {
     return { kind: "mismatch" };
   }

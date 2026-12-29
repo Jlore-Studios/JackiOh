@@ -53,7 +53,7 @@ fn nonce() -> String {
 }
 
 fn act(state: &DuosState, seat: DuosSeat, body: DuosActionBody) -> DuosReduceResult {
-    duos_reduce(state, &DuosAction { seat, nonce: nonce(), body })
+    duos_reduce(state, &DuosAction { seat, nonce: nonce(), body, judged: Vec::new() })
 }
 
 fn ok(state: &DuosState, seat: DuosSeat, body: DuosActionBody) -> DuosState {
@@ -602,12 +602,12 @@ mod lethal {
         let hand = json!([CHARGER, "core-019", "core-008", "core-020"]);
         let one = scorer_board(hand.clone(), false);
         let state = one.state();
-        let mut base = dry_run_base(state, P1).expect("p1 can play");
+        let base = dry_run_base(state, P1).expect("p1 can play");
         let best = state.players[P1]
             .hand
             .iter()
             .filter_map(|card| {
-                score_instance(state, P1, &card.id, Some(&mut base)).map(|scored| (card.id.clone(), scored))
+                score_instance(state, P1, &card.id, &base).map(|scored| (card.id.clone(), scored))
             })
             .max_by(|a, b| a.1.score.total_cmp(&b.1.score))
             .expect("a scored card");

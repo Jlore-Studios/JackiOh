@@ -85,6 +85,12 @@ describe("R1853003 the Marketplace's shop", () => {
     expect(screen.queryByTestId(testid.marketplacePanel)).toBeNull();
   });
 
+  it("#10064 a Marketplace with no offers says so as an empty hand does", () => {
+    renderGame(marketView({ offers: [], sales: [] }), [END_TURN]);
+    const panel = openShop();
+    expect(panel.querySelector(".market-empty")?.textContent).toBe("Marketplace empty");
+  });
+
   it("R1853003 a listed offer's Buy sends exactly its marketBuy", () => {
     const onAction = renderGame(marketView(MARKET), [BUY_0, END_TURN]);
     expect(screen.queryByTestId(testid.marketplacePanel)).toBeNull();

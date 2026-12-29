@@ -400,7 +400,15 @@ describe("R711000 the Language select", () => {
     expect([...select.options].map((option) => [option.value, option.text])).toEqual(
       SHOWN_LOCALES.map((tag) => [tag, LOCALES[tag].name]),
     );
-    expect([...select.options].map((option) => option.value)).toEqual(["en", "zh-CN"]);
+    expect([...select.options].map((option) => option.value)).toEqual(["en", "zh-CN", "es"]);
+  });
+
+  it("R9598000 each language option carries its own lang", () => {
+    render(<LanguageSelect />);
+    const select = screen.getByTestId("setting-language") as HTMLSelectElement;
+    expect([...select.options].map((option) => [option.lang, option.textContent])).toEqual(
+      SHOWN_LOCALES.map((tag) => [tag, LOCALES[tag].name]),
+    );
   });
 
   it("R711000 a value that is no language neither switches nor cancels a language still loading", async () => {

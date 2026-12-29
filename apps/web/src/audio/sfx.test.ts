@@ -70,6 +70,8 @@ const UNION_ORDER: SfxId[] = [
   "packCharge",
   // R5571000: a new card's stamp slam.
   "packStamp",
+  // R9967004: gold changing hands.
+  "coin",
   // #5190: the spell verbs' recipes.
   "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
 ];
@@ -299,6 +301,7 @@ const DURATION_MS: Record<SfxId, number> = {
   packCharge: 150,
   // R5571000: a new card's stamp slam.
   packStamp: 220,
+  coin: 320,
   elementWindUp: 600,
   elementBolt: 700,
   elementTail: 900,
@@ -500,6 +503,18 @@ describe("B14 the SFX table", () => {
     }
     expect(startFreqOf(high) ?? 0).toBeGreaterThan(startFreqOf(low) ?? 0);
     expect(endFreqOf(high) ?? 0).toBeGreaterThan(endFreqOf(low) ?? 0);
+  });
+
+  it("R9967004 a coin paid clinks once, and gold coming back twice, rising", () => {
+    const clinks = (mine: boolean): number[] => {
+      const run = runRecipe(`coin {mine: ${String(mine)}}`, SFX.coin.recipe, SFX.coin.durationMs, { mine });
+      expect(run.threw).toBeNull();
+      expect(run.audio.violations).toEqual([]);
+      const starts = run.made.filter((node) => node.kind === "oscillator").map((node) => node.startTime ?? 0);
+      return [...new Set(starts)];
+    };
+    expect(clinks(false)).toHaveLength(1);
+    expect(clinks(true)).toHaveLength(2);
   });
 
   it("R5571000 packStamp is a short bounded slam", () => {

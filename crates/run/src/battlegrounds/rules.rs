@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use jackioh_engine::effects::buff::candidates_beside;
 use jackioh_engine::rng::Rng;
-use jackioh_engine::wire::{Keyword, KeywordKind, has_keyword};
+use jackioh_engine::wire::{Keyword, has_keyword};
 
 use super::combat::WarbandCast;
 use super::content::{
@@ -13,7 +13,7 @@ use super::content::{
     BgRule, BgSelect, BgTiers, BgTribe, BgTrigger, BgWho,
 };
 use super::shop::held_passives;
-use super::{BgCard, BgFind, BgFindTo, BgLater, BgMeal, BgSeat, BgStanding, BgState, BgWorn};
+use super::{BgCard, BgFind, BgFindTo, BgLater, BgMeal, BgSeat, BgStanding, BgState, BgWorn, content};
 use crate::config::{BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_NESTED_MAX, BG_SHARED_TRIBES, BG_TIER_MAX};
 
 /// A lobby being changed by one step: the state's copy, its content and its rng.
@@ -431,7 +431,7 @@ impl<'a> Table<'a> {
                     let Some(card) = card_of(self.seat(seat), uid) else {
                         continue;
                     };
-                    let lacking = candidates_beside(&keywords_of(self.content, card));
+                    let lacking = candidates_beside(content::combat_pool(), &keywords_of(self.content, card));
                     if let Some(keyword) = self.rng(Stream::Seat(seat)).pick(&lacking).cloned() {
                         self.change(seat, uid, 0, 0, &[keyword]);
                     }
@@ -966,7 +966,8 @@ pub(super) fn keywords_of(content: &BgContent, card: &BgCard) -> Vec<Keyword> {
         .collect()
 }
 
-pub(super) fn shows(content: &BgContent, card: &BgCard, keyword: KeywordKind) -> bool {
+#[cfg(test)]
+pub(super) fn shows(content: &BgContent, card: &BgCard, keyword: jackioh_engine::wire::KeywordKind) -> bool {
     has_keyword(&keywords_of(content, card), keyword)
 }
 

@@ -19,7 +19,10 @@ use jackioh_server::config::{
     JLORE_LADDER_WIN, MS_PER_DAY,
 };
 use jackioh_server::db::store::{Db, ProfileCreateInput, StoreResult, Tx};
-use jackioh_server::economy::rewards::{GameMode, GameSummary, game_xp, pay_game_rewards, utc_day_bounds};
+use jackioh_server::economy::rewards::{
+    GameMode, GameSummary, game_xp, pay_game_rewards, pay_table_rewards, utc_day_bounds,
+};
+use jackioh_server::economy::store::{EconomyReason, JloreGrant, JloreReason, Payouts, TrackGrant};
 use jackioh_shared::ranked::battlegrounds_stats::{BgCardTotal, BgTally};
 use sqlx::Connection;
 
@@ -244,7 +247,7 @@ async fn r9259000_a_game_two_servers_end_at_once_counts_and_pays_once(harness: &
         totals.iter().map(|row| ((row.kind, row.id.clone()), (row.tally, row.offers, row.picks))).collect();
     assert_eq!(found, wanted.into_iter().collect::<Vec<_>>(), "{}", harness.name);
     let mut t = harness.db.begin(None).await.expect("begin");
-    let shown = t.battlegrounds_game_counted(PATCH).await.expect("a count");
+    let shown = t.battlegrounds_game_counted(PATCH, &[]).await.expect("a count");
     assert_eq!(shown, BgPublished { counted: 2, ..BgPublished::default() }, "one game before this one");
 }
 
@@ -342,6 +345,83 @@ async fn r9259002_the_days_cap_is_the_ladders_too(harness: &StoreHarness) {
     let after = pay_game_rewards(&mut t, &ladder(&who, at, wins)).await.expect("a ladder win");
     t.commit().await.expect("commit");
     assert_eq!((after.jlore, after.jlore_capped), (0, true), "and the ladder's games are held back too");
+}
+
+/// Two tables of the same people play the same day, one paid person by person and one at once.
+async fn r10009000_a_table_is_paid_as_each_of_it_would_be_alone(harness: &StoreHarness) {
+    let (mut alone, mut together): ([String; 4], [String; 4]) =
+        (accounts(harness).await, accounts(harness).await);
+    alone.sort();
+    together.sort();
+    let at = harness.now();
+    let table = |ids: &[String], n: i64| -> Vec<GameSummary> {
+        let seat = |(seat, who): (i64, &String)| GameSummary {
+            mode: GameMode::Battlegrounds,
+            won: Some((n + seat) % 4 < 2),
+            actions: 4 * seat + n % 7,
+            ..ladder(who, at, n)
+        };
+        (0..).zip(ids).map(seat).collect()
+    };
+    let jlore = |who: &str, delta: i64| JloreGrant {
+        profile_id: who.to_string(),
+        delta,
+        reason: JloreReason::Game,
+        reference: None,
+        dev: false,
+        at,
+    };
+    // Near enough to the day's cap that these games reach it.
+    for who in alone.iter().chain(&together) {
+        q!(harness, economy_jlore_grant(&jlore(who, JLORE_GAMES_DAILY_CAP - 301)));
+    }
+    for n in 0..40 {
+        let mut t = harness.db.begin(None).await.expect("begin");
+        for summary in table(&alone, n) {
+            pay_game_rewards(&mut t, &summary).await.expect("one's pay");
+        }
+        // The order they come in is no matter.
+        let mut seated = table(&together, n);
+        seated.reverse();
+        pay_table_rewards(&mut t, &seated).await.expect("a table's pay");
+        pay_table_rewards(&mut t, &[]).await.expect("nobody's pay");
+        t.commit().await.expect("commit");
+    }
+    for (one, other) in alone.iter().zip(&together) {
+        assert_eq!(q!(harness, economy_jlore_get(one)), q!(harness, economy_jlore_get(other)));
+        assert_eq!(q!(harness, economy_tracks_get(one)), q!(harness, economy_tracks_get(other)));
+        assert_eq!(q!(harness, economy_inventory_get(one)), q!(harness, economy_inventory_get(other)));
+        let ledger = q!(harness, economy_ledger_get(one));
+        assert!(!ledger.inventory.is_empty(), "premise: levels were reached");
+        let games = ledger.jlore.iter().filter(|grant| grant.reason == JloreReason::Game);
+        assert_eq!(games.map(|grant| grant.delta).sum::<i64>(), JLORE_GAMES_DAILY_CAP, "premise: the cap");
+        let same = serde_json::to_string(&ledger).expect("a ledger").replace(one.as_str(), other);
+        let paid = serde_json::to_string(&q!(harness, economy_ledger_get(other))).expect("a ledger");
+        assert_eq!(same, paid, "{}: every ledger's rows, in their order", harness.name);
+    }
+
+    let who = &alone[0];
+    let track = TrackGrant {
+        profile_id: who.clone(),
+        set_id: newest_shipped_set().as_str().to_string(),
+        xp: 1,
+        levels: -100,
+        rewards: 0,
+        reason: EconomyReason::Track,
+        reference: None,
+        dev: false,
+        at,
+    };
+    let before = q!(harness, economy_ledger_get(who));
+    for refused in [
+        Payouts { jlore: vec![jlore(who, 5), jlore(who, -1)], ..Payouts::default() },
+        Payouts { jlore: vec![jlore(who, 5)], tracks: vec![track], ..Payouts::default() },
+    ] {
+        let mut t = harness.db.begin(None).await.expect("begin");
+        assert!(t.economy_payouts_write(&refused).await.is_err(), "{}: {refused:?}", harness.name);
+        drop(t);
+        assert_eq!(q!(harness, economy_ledger_get(who)), before, "{}: nothing of it", harness.name);
+    }
 }
 
 async fn r9259001_only_a_seat_its_person_finished_is_in_the_totals(harness: &StoreHarness) {
@@ -511,6 +591,7 @@ both_stores!(
     r9259001_only_a_seat_its_person_finished_is_in_the_totals,
     r9259003_the_public_statistics_never_tell_one_game_or_one_seat,
     r9259002_the_days_cap_is_the_ladders_too,
+    r10009000_a_table_is_paid_as_each_of_it_would_be_alone,
     r9259004_a_history_pages_and_goes_with_its_account_alone,
     r9259005_the_purge_takes_finished_games_and_leaves_histories,
 );

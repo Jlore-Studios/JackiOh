@@ -111,7 +111,9 @@
     "def": "core-014",
     "kind": "fieldSpell",
     "tier": 6,
-    "price": 7
+    "price": 7,
+    "text": "Aura: Your Units have +1 Attack and First Strike.",
+    "radiantText": "Aura: Your Units have +3 Attack and First Strike."
   },
   {
     "id": "bg-explosive-trap",

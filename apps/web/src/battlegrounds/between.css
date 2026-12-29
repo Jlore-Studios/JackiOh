@@ -1,0 +1,185 @@
+/* The end of a fight (FightResult.tsx) and being out (FinalScreen.tsx): what happened, part by part, beside the standings. */
+
+.bg-between {
+  display: grid;
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-3);
+  grid-template-areas: "stand" "card";
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.bg-between__card {
+  display: grid;
+  grid-area: card;
+  place-content: safe center;
+  justify-items: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.bg-between__card .page-title {
+  font-size: var(--type-3xl);
+}
+
+.bg-between__card > .bg-portrait {
+  width: 120px;
+  height: 120px;
+}
+
+.bg-between__card button {
+  padding-inline: var(--space-9);
+  border-radius: var(--radius-md);
+}
+
+.bg-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* The sum is told part by part, then the damage, then the hero who takes it. */
+.bg-sum li,
+.bg-sum__damage,
+.bg-hit,
+.bg-between__line {
+  animation: bg-told calc(var(--motion-slow) * var(--anim-scale)) var(--ease-overshoot) backwards;
+  animation-delay: calc(var(--told) * var(--motion-slow) * var(--anim-scale));
+}
+
+[data-whole="true"] :is(.bg-sum li, .bg-sum__damage, .bg-hit, .bg-between__line) {
+  animation: none;
+}
+
+@keyframes bg-told {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.bg-sum {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.bg-sum ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.bg-sum li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+
+/* A survivor's: its card's art, cut to the circle a hero's portrait draws for itself. */
+.bg-sum .bg-portrait {
+  overflow: hidden;
+  width: 44px;
+  height: 44px;
+}
+
+.bg-sum__tavern {
+  color: var(--text-dim);
+}
+
+.bg-sum__tier {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+}
+
+.bg-sum__damage strong {
+  display: block;
+  color: var(--pal-lacquer-300);
+  font-size: var(--type-4xl);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.bg-sum__cap {
+  color: var(--text-dim);
+}
+
+.bg-hit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--type-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-hit .bg-portrait {
+  width: 56px;
+  height: 56px;
+}
+
+.bg-hit s {
+  color: var(--text-dim);
+}
+
+/* The standings stand where the shop had them. */
+@media (orientation: landscape) {
+  .bg-between {
+    gap: var(--space-3);
+    grid-template-areas: "stand card";
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: var(--stand) minmax(0, 1fr);
+  }
+}
+
+/* Last in the sheet: it wins over every rule above at equal specificity. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bg-between {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .bg-between__card {
+    min-height: 0;
+    gap: var(--space-2);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+
+  .bg-between__card .page-title {
+    font-size: var(--type-2xl);
+  }
+
+  .bg-between__card > .bg-portrait {
+    width: 72px;
+    height: 72px;
+  }
+
+  .bg-sum {
+    gap: var(--space-2);
+  }
+
+  .bg-sum .bg-portrait {
+    width: 32px;
+    height: 32px;
+  }
+
+  .bg-sum__damage strong {
+    font-size: var(--type-3xl);
+  }
+
+  .bg-hit .bg-portrait {
+    width: 36px;
+    height: 36px;
+  }
+}

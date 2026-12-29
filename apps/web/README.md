@@ -64,7 +64,9 @@ lanes for them (`arena.css`), a shorter one has none to give. Every number is in
 
 The web fonts (`src/fonts.css`, imported first by `index.css`): Alegreya for display
 (`--font-display`, which `--tavern-serif` names) and Inter for text (`--font-text`), both OFL,
-variable over weight, Latin subset, self-hosted in `public/fonts` with their licenses. Each is
+variable over weight, self-hosted in `public/fonts` with their licenses, in three subsets a browser fetches
+only for a letter it draws: Latin, `latin-ext` and `vietnamese` (R9598000; `src/fonts.test.ts` holds the ranges to
+the Fontsource packages and to what an English or Chinese reader is shown). Each is
 `font-display: swap` behind a metric-matched local fallback, so text measures the same before and
 after a face lands, and `cards/fit.ts` refits every mounted box once `document.fonts` reports
 `loadingdone`. A font file's name carries its version, since `/fonts/*` is cached for a year
@@ -1232,6 +1234,7 @@ together/useFriendActions.ts  what the drawer and the page do to a friend: Remov
                          sidelines (R2990000–R2990002): the socket's `spectatorHand` is the hand the
                          sideline strip's Send an emote offers while it is open, a pick goes out as
                          `{type:"emote"}` and shows at once as You, and the other watchers' relays show by name
+                         With &battlegrounds=1 it is battlegrounds/BattlegroundsWatch.tsx instead (R9939001)
   /duos/:matchId         duos/DuosRoute.tsx: the networked co-op board over /ws/duos; a watcher's emote
                          (`spectatorEmote`) shows in its sideline strip, as on /match/:id
 sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.tsx, sideline.css), the watchers'
@@ -1618,10 +1621,26 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
 - `moves.ts` turns a card and a place into an action, for a drag (`BgDrag.tsx`) and a tap alike. It pre-judges nothing: a
   move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
   board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.
+- `ShopScreen.tsx` puts the shop's parts on one board (R9950000), each a file of its own in `shop/` with the sheet it needs:
+  `table.ts` holds what they share, `TavernBar.tsx` the controls round `TavernKeeper.tsx` (the bartender's place), `ShopRow.tsx`,
+  `Lanes.tsx`, `HeroSeat.tsx`, `HandRow.tsx`, `Purse.tsx`, and `ShopBar.tsx` the hint and the chosen card's buttons. `Note.tsx` is
+  a mark's words, on a rest, a hold or the keyboard's focus. `shop.css` alone says where each part stands at each size.
+- `bartender/` is who stands there. `who.ts` draws one of the four from the table every client is sent (R9954000), `remarks.ts` says
+  what is worth a word, `keeper.ts` when it is said (R9954001), behind the cards on `useBattlegroundsSound`'s floor, and `quiet.ts` keeps
+  the choice to quiet them (R9954002). Their words are `lines/<who>.json`, a line and its Chinese to each moment and card. After a
+  change to one, `node scripts/gen-voice.mjs --bartenders` records it into `public/audio/bartender/` and `recordings.json`, under a cap
+  of its own (R9954003); `--only <who>` does one of them, and `--bartenders --check` is what the tests run.
+- `shop/events.ts` reads what happened in the shop from the views before and after it. Sound and speech listen with
+  `onShopEvent`; `motion.tsx` plays the same list, over a table that is right at once.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
 - `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in its
   share of the time left (`Game`'s `maxViewMs`). The input names the enemy's Traps, so nothing but those views may reach the
-  screen. A fight that comes to another end than the host's is reported once and only its result is shown.
+  screen. A fight that comes to another end than the host's is reported once and only its result is shown. Each view's `defs`
+  define the fight's cards at `input.numbers`, so its stats are marked against the Battlegrounds card (R10022000).
+- `BattlegroundsMusic.tsx` holds the mode's music for as long as a game is on screen (R9953000). `modeMusic.ts` reads the moment
+  off the store, and a fight's step off the page (`bg-battle`'s `data-step`, and `bg-fight` once it is over), so keep those three
+  if you change `FightScreen.tsx`. `fightMusic.ts` turns the moment into a request, pure. `intensity.ts` is the one number for how
+  intense a fight is at each step (R9953001): anything that follows a fight's shape reads it, and computes none of its own.
 - `HeroPortrait.tsx` draws a hero everywhere: a bust of their own (`portraits/`, by hero id) in the card game's portrait frame, never
   their card's picture (#9951). `heroState.ts` picks its face (R9951000). A new hero needs a bust in `portraits/index.ts` and colors in
   `heroLooks.ts`; `e2e/cypress/component/battlegrounds-heroes.cy.tsx` fails if any two look alike at 32 pixels, and draws the sheet
@@ -1629,6 +1648,12 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
 - `FightResult.tsx` adds nothing up: the damage's parts are the crate's (R9261001). `next()` says the fight was seen, once.
 - `FinalScreen.tsx` is the viewer's place, and everyone's once the game is over (R9261002). `local.ts` plays the bots on a
   round at a time after the person is out, while a screen listens.
+- `Spectator.tsx` is the screen of a viewer who is out of a game that goes on (R9939000): `table.watching`, which only `online.ts`
+  fills, drawn by `WatchedShop.tsx` or the same `FightScreen.tsx` under a store of its own (`watchedStore`, which sends nothing),
+  and the pop-up docked beside it. `SpectatorContext` holds the viewer's own seat, so the screens name the watched one. `BattlegroundsWatch.tsx` is the same
+  screen for a friend's game (R9939001): `online.ts` with a `friendId` opens `/ws/watch`, and `NO_SEAT` is the viewer's seat. Each gives the fight its lines
+  through `BoardLinesContext` (`useBattlegroundsSound`, or `useFightLines` where there is no shop). The dev
+  page has no watching and keeps `FinalScreen.tsx`'s card. `e2e/cypress/component/battlegrounds-spectator.cy.tsx` measures it.
 - The content reaches `t()` through variables, so `i18n.test.ts` walks it: a new unit, hero or augment needs its Chinese.
 
 ## The tutorial
@@ -1728,6 +1753,10 @@ fluid-soundfont-gm ffmpeg`); with any of them missing it exits 2.
   live in the manifest. The renderer crossfades into the audio before the loop's start, ending 0.1 s
   before the loop's end, and copies the loop's start from there to the file's end. So the jump is
   sample-exact even for a decoder that keeps AAC's 48 ms of encoder priming.
+- A track may be several stems that play in step (R9953001, `scripts/music/battlegrounds.mjs`): they lie one after another in its
+  file, each with its own loop, and the manifest's `stems` says where. They share the tempo, meter and intro, and each body is a
+  whole number of the track's `turn`, in bars. One gain is set from the stems' sum, or one for each where they never sound
+  together (`apart`). A request's `stems` sets their gains, and a change lands on the beat.
 - `node apps/web/scripts/gen-music.mjs --check` needs no renderer, runs anywhere, and is what
   `music-assets.test.ts` calls.
 - Each track is fetched under its manifest hash (`/audio/music/<id>.m4a?v=<hash>`), so Cloudflare caches
@@ -1903,19 +1932,21 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) already lists `es`, `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `vi` and `tr`, each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` is on (R9602000), and `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `vi` and `tr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.
 3. Run `cargo test -p jackioh-tools --test export_card_text`. It checks the file, stamps each entry with the English it translates (`from`) and writes `<tag>.json` beside it; run it again and commit both. After a card's English changes, the same command leaves that entry's faces out (its whole entry, when the name changed) until someone translates it and deletes the old `from`. `cargo jackioh translations` lists what each language lacks or has out of date (R9599000).
 4. Run `pnpm --dir apps/web test src/i18n`, which holds the sentences to their keys.
-5. When it is ready for players, delete its `hidden: true`. The language button, the settings, the browser's match, the stored choice and the offer to its countries (below) all follow from that.
+5. When it is ready for players, delete its `hidden: true`. The language button, the settings, the browser's match, the stored choice and the offer to its countries (below) all follow from that. Then check it on a phone and a desktop: `e2e/cypress/component/languages.cy.tsx` measures a sample of it (Room for a language, below).
 
 A file may be short: what is missing reads in English. A language not listed also needs its countries and the offer's words in `src/i18n/offerTable.ts` (it does not compile without them), a line in `LOCALES` (its name, short name, day format and the starts of the browser's tags that mean it) and a variant of `Locale` in `crates/shared/src/face/types.rs`, whose generated type `cargo test -p jackioh-shared --features ts,jackioh-engine/testkit` writes. Only a language's own reader downloads its files (`src/i18n/languages.ts`), which hands the card words to the lists (`cards/chinese.ts`) and to the module (`load_language`).
 
 What a card face prints is `jackioh-shared`'s (#3106), in the reader's words (`crates/shared/src/face/`), and `cards/model.ts` passes the reader's tag with every call. The client draws the spans the face model returns (`cards/RulesText.tsx`) and words none of them. The game log's lines are `jackioh-shared`'s too (#3108, `crates/shared/src/log/`): `game/logLines.ts` asks the module for a line for each event of a view, and `game/Log.tsx` draws them and keeps the history of the lines it was shown (R745). The English strings remain inline wrapped in `t()`, and missing translations fall back cleanly to English. That fallback is for the engine's and the server's sentences: every literal sentence the client wraps in `t()` (a string, a template with no substitutions, either branch of `t(cond ? "a" : "b")`, or either operand of `??`/`||`) has an entry in `src/i18n/zh-CN.json`, an identity entry when it reads as written, and `src/i18n/i18n.test.ts` (R711000) fails on one that has none, naming its file and line. Words that reach `t()` through a variable instead — the option labels and details in `game/modeText.ts` on both faces, the `ANOMALIES` names, the mark words, `DrawOffer`'s texts, the card settings' fields and the board-names options, `CardList`'s default order — are walked the same way by a second R711000 test that fails naming the table and the value; a new table feeding `t()` joins that walk in `i18n.test.ts`.
 
-The language button (`src/i18n/LanguageButton.tsx`) stays only until the device has settled on its language (R1916000): `localStorage["jackioh.locale.settledVisits"]` counts the boots, every language change and the settings' reset set it back to 0, and from the third unchanged boot the button leaves the top bar while settings' Language row stays. The board draws none at all (R7329000): its language is the settings' Language row.
+The language button (`src/i18n/LanguageButton.tsx`) stays only until the device has settled on its language (R1916000): `localStorage["jackioh.locale.settledVisits"]` counts the boots, every language change and the settings' reset set it back to 0, and from the third unchanged boot the button leaves the top bar while settings' Language row stays. The board draws none at all (R7329000): its language is the settings' Language row. The button opens a menu of `SHOWN_LOCALES` (R9598000), each name with its own `lang` and in `--font-system`, so none fetches a web font.
+
+Room for a language (R9598000). `src/fonts.css` gives each `[lang]` its font stacks and its line rules: `--line-floor`, the least line height its marks need, and `--word-break` and `--line-break`. A new `line-height` under 1.5 on words the client prints is written `max(<number>, var(--line-floor, 0))` (`src/typescale.test.ts` fails on one that is not), and a part of the page in another language than the page's carries its `lang`; a card's comes from `flaggedLang` (`cards/model.ts`), or from `FlaggedName` (`cards/FlaggedName.tsx`) for its name inside a sentence. `src/test/stretched.ts` is a made-up language about 35% longer than English, and `e2e/support/room.ts` `expectRoomInStretched` draws a screen in English and then in it and fails on any words that are newly cut, spilled or over others, and on any left in English. A screen whose labels change belongs in one of its specs (`languages`, `deckbuilder-layout` and `shop-screen`).
 
 A first-time English reader is offered their country's language (R9600000). `net/languageOffer.ts` decides when (nothing chosen, the browser's best match English, English shown and no other language owed, off the live screens), asks the Worker's `GET /api/country` once after the first paint (`net/countryPath.ts`; the dev server and `vite preview` have no such route, so nothing is offered there), and loads the row (`src/i18n/LanguageOffer.tsx`) with its countries and words (`offerTable.ts`) only when there is something to offer. `MenuShell`'s status row draws it, after the live game and the queue search. The words are not `t()`'s: their language is not loaded yet. Yes or No thanks is kept in `localStorage["jackioh.locale.offerAnswered"]`, which settings' reset leaves.
 
@@ -1923,4 +1954,4 @@ A language can also come with the address (R9232000): `/zh-cn/…` opens in Chin
 
 A browser's own page translation swaps text nodes for elements, and React then fails beside one that is gone, so the live screens refuse it (R9586000): `net/navigate.ts` `isLivePath` names them, their `main` carries `translate="no"`, `game/Game.tsx` puts it on every board, and `shell/NoTranslate.tsx` puts it on `body` for what is portalled out. A new screen that updates while it is read goes in `isLivePath`, and `shell/MenuShell.test.tsx` lists it. Every other screen stays translatable. Where text that changes sits beside a part that comes and goes, give it an element of its own holding one string (one template, separator included): React then writes it whole, past a translator's swap. `test/translatedPage.ts` imitates the swap for a test.
 
-A language's card tables load with its language: `LOCALES["zh-CN"].load` awaits `loadCardTables()` (`src/cards/chinese.ts`) beside the dictionary, and `EngineGate` and `useEngineReady` load them best-effort beside the module, so a Chinese reader's first paint and a flagged view's first face are already Chinese (R711000, R1301, #4180). Until they arrive every lookup falls back to English, as `t()` does for a missing entry, and a tables-chunk failure never bricks a gated screen: readiness is the module alone. `src/net/first-load.test.ts` holds the entry chunk to it: no Chinese card name inside, and a gzip budget the tables never enter. A language that does not load as the page opens is tried again behind the English page (R9564000): `net/addressLanguage.ts` `bootLocale` owns the waits and the wake, `i18n.ts` what is still owed. The dictionary and the two card tables load through `src/i18n/importOrFetch.ts`, which fetches a file's own address once its `import()` has failed, since some browsers remember the failure.
+A language's card tables load with its language: `LOCALES["zh-CN"].load` awaits `loadCardTables()` (`src/cards/chinese.ts`) beside the dictionary, and `EngineGate` and `useEngineReady` load them best-effort beside the module, so a Chinese reader's first paint and a flagged view's first face are already Chinese (R711000, R1301, #4180). Until they arrive every lookup falls back to English, as `t()` does for a missing entry, and a tables-chunk failure never bricks a gated screen: readiness is the module alone. `src/net/first-load.test.ts` holds the entry chunk to it: no Chinese card name inside, and a gzip budget the tables never enter. A language that does not load as the page opens is tried again behind the English page (R9564000): `net/addressLanguage.ts` `bootLocale` owns the waits and the wake, `i18n.ts` what is still owed. The dictionary and the two card tables load through `src/i18n/importOrFetch.ts`, which fetches a file's own address once its `import()` has failed, since some browsers remember the failure, and keeps the first such fetch to succeed, so later switches download nothing.

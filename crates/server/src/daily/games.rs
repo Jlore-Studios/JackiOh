@@ -360,7 +360,8 @@ async fn apply_unboxed(
     let row = MatchActionRow {
         match_id: loaded.match_row.id.clone(),
         seq: loaded.last_seq() + 1,
-        action,
+        // R9991001: the row keeps what the judge decided.
+        action: jackioh_engine::subsystems::recorded(action, &state),
         at: now,
     };
     // The clock's seq, not the log's: `load` reads the two in turn, so a move committed between them

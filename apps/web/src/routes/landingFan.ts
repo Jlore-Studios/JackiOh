@@ -193,7 +193,7 @@ export function pickWeighted(cards: readonly CardDef[], random: RandomSource, we
  * #4511: how many uniform draws `sampleFittingCard` tries for one rarity before falling back to
  * today's full filter, so a rarity whose fitting cards are nearly unreachable stays correct.
  */
-export const FAN_SAMPLE_MAX_DRAWS = 32;
+export const FAN_SAMPLE_MAX_DRAWS = 128;
 
 /**
  * #4511: the face-call bound the fan keeps for a returning player's deal from the shipped pool
@@ -204,8 +204,8 @@ export const FAN_SAMPLE_MAX_DRAWS = 32;
 export const LANDING_DEAL_FACE_BUDGET = 96;
 
 /**
- * #4511: one rarity's card by rejection sampling: draw uniformly from `cards`, skip the cards that
- * do not fit the fan, and accept a fitting card with probability `weigh(def) / maxWeight`. Each
+ * #4511: one rarity's card by rejection sampling: draw uniformly from `cards`, keep the draw with probability
+ * `weigh(def) / maxWeight`, and accept it if it fits the fan, asked last as it costs the most face calls. Each
  * fitting card's chance stays exactly its weight over the fitting cards' summed weights (as R374,
  * R639, R704 and R1017002's weighted draws have it), while the deal costs a few face calls instead
  * of every card's. After `FAN_SAMPLE_MAX_DRAWS` draws without an acceptance, fall back to today's
@@ -224,11 +224,11 @@ export function sampleFittingCard(
   for (let draw = 0; draw < FAN_SAMPLE_MAX_DRAWS; draw += 1) {
     if (cards.length === 0) return undefined;
     const def = cards[below(random, cards.length)];
-    if (def === undefined || !fits(def)) continue;
+    if (def === undefined) continue;
     const weighed = weigh(def);
     const weight = Number.isFinite(weighed) && weighed > 0 ? weighed : 1;
     // A weight above `maxWeight` always accepts, since `random()` stays below 1.
-    if (random() * maxWeight < weight) return def;
+    if (random() * maxWeight < weight && fits(def)) return def;
   }
   return pickWeighted(cards.filter(fits), random, weigh);
 }

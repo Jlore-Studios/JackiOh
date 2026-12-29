@@ -125,8 +125,8 @@ fn a_bot_swaps_only_what_can_be_swapped() {
             .count()
     };
     assert!(swaps(&lobby) >= 2, "all but the one it likes");
-    let every: Vec<String> = lobby.content.augments.keys().cloned().collect();
-    lobby.seat_mut(0).seen_augments = every;
+    let shown = lobby.seat(0).offer.clone().expect("an offer").options;
+    lobby.content.augments.retain(|id, _| shown.contains(id));
     let offer = bg_view(&lobby.state, &lobby.content, 0)
         .own
         .offer
@@ -380,13 +380,12 @@ fn a_bot_trades_its_worst_unit_and_drinks_with_a_full_hand() {
 fn taken(seed: &str) -> Vec<String> {
     let mut lobby = Lobby::new(seed, 8);
     lobby.reach(3);
-    let every: Vec<String> = lobby.content.augments.keys().cloned().collect();
-    let offer = lobby.seat(0).offer.clone();
+    let mut offer = lobby.seat(0).offer.clone().expect("an offer");
+    offer.swapped.fill(true);
     (0..8)
         .map(|seat| {
             let own = lobby.seat_mut(seat);
-            own.seen_augments.clone_from(&every);
-            own.offer.clone_from(&offer);
+            own.offer = Some(offer.clone());
             match bg_bot_action(&lobby.state, &lobby.content, seat, BEST) {
                 Some(BgAction::PickAugment { id }) => id,
                 other => panic!("no pick: {other:?}"),

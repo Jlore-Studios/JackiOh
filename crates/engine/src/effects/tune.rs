@@ -51,7 +51,7 @@ use crate::wire::{
     CardType, GameEvent, Keyword, KeywordKind, PromptKind, Selection, TuningChange, ZoneName, has_keyword,
 };
 
-use super::buff::candidates_beside;
+use super::buff::{candidates_beside, random_pool_in};
 use super::card_scope::{CardScope, CardScopeOptions, cards_in_card_scope, unreadable_by};
 use super::targets::{TargetSpec, instance_of, instance_on_its_stay, resolve_target};
 use super::tune_live::{TuneActs, TuneZone, is_live, keyword_acts, numbered_acts, tune_zone_of};
@@ -243,7 +243,9 @@ fn keyword_row(
     times: i32,
     zone: TuneZone,
 ) -> Option<MenuRow> {
-    let live = |kind: KeywordKind| is_live(state, card, zone, keyword_acts(kind));
+    let live = |kind: KeywordKind| {
+        is_live(state, card, zone, keyword_acts(kind)) && !crate::skirmish::lacks(state, kind)
+    };
     let (own, add): (Vec<Keyword>, Vec<Keyword>) = if direction == TuneDirection::Degrade {
         let own: Vec<Keyword> = card_keywords(state, card)
             .into_iter()
@@ -264,7 +266,7 @@ fn keyword_row(
             let held = keywords_now(state, card);
             let mut add: Vec<Keyword> = if priced_type_of(state, card) == CardType::Unit {
                 // R21, R781004: from the combat pool, never Taunt beside Indestructible.
-                candidates_beside(&held)
+                candidates_beside(random_pool_in(state), &held)
             } else {
                 non_unit_candidates(state, card, &held)
             };

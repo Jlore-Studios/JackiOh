@@ -83,6 +83,7 @@ import {
 import { CardBack, CardFace, useInspectTrigger, type FaceModel } from "../cards/index.ts";
 import { OwnCopy } from "../cards/fullArt.ts";
 import { drawnName } from "../cards/chinese.ts";
+import { FlaggedName } from "../cards/FlaggedName.tsx";
 import { pastVersionOf } from "../cards/fused.ts";
 import { setMarkOf } from "../cards/setMark.ts";
 import { formatNumber, formatSeconds, joined, t, useLocale } from "../i18n/i18n.ts";
@@ -187,8 +188,13 @@ function firstLitZone(lit: readonly string[]): HTMLElement | undefined {
 /** R404: the reward picker's header; the engine's prompt names the quest after one of its own. */
 const QUEST_COMPLETE = "Quest complete!";
 const QUEST_COMPLETE_PREFIX = /^quest complete[:!]?\s*/i;
-/** R515: what a card that would go over a pick's budget says in its tooltip and its label. */
+/** R515: what a card that would go over a pick's budget says in its tooltip, its label and, once pressed, on its face. */
 const OVER_BUDGET = "Over the budget";
+
+/** R515: a refused press's line under the sticky actions or past the panel's edge scrolls just into view. */
+function showRefusal(line: HTMLElement | null): void {
+  line?.scrollIntoView?.({ block: "nearest" });
+}
 
 /**
  * The one actions bar both prompt branches render (board-pick and cards): the Confirm/Ready
@@ -559,12 +565,15 @@ function pickerForPending(
     if (arrow !== undefined) base.arrow = arrow;
     // #2646, R2646000: a card's Choose one reads each option's words off that card (modeText.ts) when
     // the view names the card asking. The label stays the engine's, which can carry a rolled number.
+    // R10005000: words the view itself carries win, their numbers already filled.
     if (pending.kind === "mode") {
       const selection = selectionForOption(option);
       const detail =
-        selection.pick === "mode"
-          ? filledModeText(lookup, pending.sourceDefId, selection.option, pending.sourceRadiant === true).detail
-          : undefined;
+        option.text !== undefined
+          ? t(option.text)
+          : selection.pick === "mode"
+            ? filledModeText(lookup, pending.sourceDefId, selection.option, pending.sourceRadiant === true).detail
+            : undefined;
       if (detail !== undefined) base.detail = detail;
       // R831004: an option that names a set (#82 KY's Trial's first Discover) wears the set's mark (R503).
       if (option.defId === undefined && setMarkOf(option.label).kind !== "unknown") base.set = option.label;
@@ -1060,6 +1069,8 @@ function CardOption(props: {
   own?: boolean;
   /** R515: the card would take a pick past its budget, so it is greyed and cannot be added. */
   over?: boolean;
+  /** R515: the last press on it was refused for the budget, so while it is over, its face says why. */
+  refused?: boolean;
   /** R2211000: a replay's option: greyed, and a click picks nothing. */
   readOnly?: boolean;
   onPick: () => void;
@@ -1135,6 +1146,7 @@ function CardOption(props: {
         data-code={code === null ? undefined : "true"}
         data-price={face === null ? undefined : props.item.price}
         data-over-budget={props.over === true ? "true" : undefined}
+        data-flagged-name={flagged && defId !== undefined ? name : undefined}
         aria-pressed={props.pressed}
         aria-disabled={props.over === true || props.readOnly === true ? "true" : undefined}
         aria-label={label}
@@ -1175,6 +1187,12 @@ function CardOption(props: {
             {verdict === "keep" ? t("Keep") : t("Redraw")}
           </span>
         )}
+        {props.over === true && props.refused === true ? (
+          // The label already ends in these words, so a reader is not told twice.
+          <span ref={showRefusal} className="prompt-card-over" data-testid={`prompt-over-budget-${props.item.key}`} aria-hidden="true">
+            {t(OVER_BUDGET)}
+          </span>
+        ) : null}
       </button>
       <OwnCopy own={props.own === true}>{inspect.overlay}</OwnCopy>
     </>
@@ -1214,20 +1232,20 @@ function ChoiceOption(props: { item: PickerItem; seed: string; pressed: boolean;
 
 function ListOption(props: { item: PickerItem; pressed: boolean; readOnly?: boolean; onPick: () => void }) {
   const info = useOptionCardInfo(props.item.defId ?? "", props.item.radiant === true, props.item.face, props.item.past);
-  const name =
-    props.item.defId === undefined
-      ? props.item.label
-      : `${nameOf(props.item.defId, info, isFlagged(props.item), props.item.past)} — ${props.item.where ?? props.item.label}`;
+  const flagged = isFlagged(props.item);
+  const name = props.item.defId === undefined ? null : nameOf(props.item.defId, info, flagged, props.item.past);
+  const flaggedName = flagged ? name : null;
   return (
     <li>
       <button
         type="button"
         data-testid={`prompt-option-${props.item.key}`}
+        data-flagged-name={flaggedName ?? undefined}
         aria-pressed={props.pressed}
         aria-disabled={props.readOnly === true ? "true" : undefined}
         onClick={props.onPick}
       >
-        {name}
+        <FlaggedName text={name === null ? props.item.label : `${name} — ${props.item.where ?? props.item.label}`} name={flaggedName} />
       </button>
     </li>
   );
@@ -1369,6 +1387,8 @@ function CardChoice(props: {
   spent: number;
   pressed: (key: string) => boolean;
   fits: (key: string) => boolean;
+  /** R515: the option whose refused press is still showing its reason. */
+  refused?: string | undefined;
   pick: (key: string) => void;
   readOnly: boolean;
   /** R2739001: the option under the pointer or the focus, by its place among the cards, or null when none is. */
@@ -1425,6 +1445,7 @@ function CardChoice(props: {
               firstPaint={picker.chrome === "mulligan"}
               own={own}
               over={!props.pressed(item.key) && !props.fits(item.key)}
+              refused={props.refused === item.key}
               readOnly={props.readOnly}
               onPick={() => props.pick(item.key)}
             />
@@ -1447,8 +1468,10 @@ function CardChoice(props: {
 /** #3633: the attribute an open cell pick sets on its game (prompt.css). */
 export const PROMPT_CELL_MARK = "data-prompt-cell";
 
-function PromptModal(props: {
+export function PromptModal(props: {
   picker: Picker;
+  /** The view the picker was built from: a refused press's line (R515) goes with the next one. */
+  view: PlayerView;
   /** Which route opened it: an engine prompt (`view.pending`) or a play still being built (R81). */
   source: "engine" | "play";
   /** A line under the count: the mulligan's word on whether the opponent has answered (R265). */
@@ -1486,6 +1509,10 @@ function PromptModal(props: {
   const spent = (keys: readonly string[]): number => keys.reduce((sum, key) => sum + (picker.budget?.costs.get(key) ?? 0), 0);
   const fits = (keys: readonly string[]): boolean => picker.budget === undefined || spent(keys) <= picker.budget.limit;
   const inRange = selected.length >= picker.min && selected.length <= picker.max && fits(selected);
+  // R515: the last press the budget refused, with the view and picks it was refused against: its line is
+  // drawn only while both are current.
+  const [refusal, setRefusal] = useState<{ key: string; view: PlayerView; picks: readonly string[] } | null>(null);
+  const refused = refusal !== null && refusal.view === props.view && refusal.picks === selected ? refusal.key : undefined;
   const panel = useRef<HTMLDivElement>(null);
   // #3633: an open cell pick marks its game, where prompt.css crosses the zones it offers. It read
   // `.game:has([data-prompt-kind="cell"])`, and a `:has()` on the game made every change under it
@@ -1525,6 +1552,7 @@ function PromptModal(props: {
 
   function send(keys: readonly string[]): void {
     if (readOnly) return;
+    setRefusal(null);
     const out = picker.submit(keys);
     if (out.interaction !== undefined) props.onInteraction?.(out.interaction);
     if (out.action !== undefined) props.onAction(out.action);
@@ -1538,7 +1566,11 @@ function PromptModal(props: {
 
   function pick(key: string): void {
     if (readOnly) return;
-    if (!selected.includes(key) && !fits([...selected, key])) return;
+    if (!selected.includes(key) && !fits([...selected, key])) {
+      setRefusal({ key, view: props.view, picks: selected });
+      return;
+    }
+    setRefusal(null);
     if (picker.immediate) {
       send([key]);
       return;
@@ -1553,6 +1585,10 @@ function PromptModal(props: {
   const pressed = (key: string): boolean => selected.includes(key);
   // R7203050: the board the choices made so far would leave, where the engine names one for them.
   const leaves = selected.length === 0 ? undefined : picker.boards?.get(modesKey(selected));
+  // #10063: whether the dialog also lights the board. No picker sets both today (`pickerForNeed`'s
+  // `mode` case alone sets `boards`, never on a `target`/`cell` chrome), but one line says both when a
+  // future one does, so the dialog is never read twice.
+  const boardLit = (picker.chrome === "target" || picker.chrome === "cell") && props.boardTestids.length > 0;
 
   const live = useRef({ pick, keys: picker.boardKeys, lanes: picker.lanes, boardOnly: picker.boardOnly === true, lit: props.boardTestids });
   useLayoutEffect(() => {
@@ -1752,6 +1788,7 @@ function PromptModal(props: {
           spent={spent(selected)}
           pressed={pressed}
           fits={(key) => fits([...selected, key])}
+          refused={refused}
           pick={pick}
           readOnly={readOnly}
           onHover={hover}
@@ -2009,14 +2046,21 @@ function PromptModal(props: {
             )}
             {props.status}
             {body()}
-            {leaves === undefined ? null : (
+            {leaves === undefined && !boardLit ? null : leaves !== undefined && boardLit ? (
+              <p
+                className="prompt-board-preview prompt-board-note"
+                data-testid="prompt-board-preview"
+                role="status"
+              >
+                {t("The board this leaves: {board}, highlighted on the board.", { board: leaves })}
+              </p>
+            ) : leaves !== undefined ? (
               <p className="prompt-board-preview" data-testid="prompt-board-preview" role="status">
                 {t("The board this leaves: {board}", { board: leaves })}
               </p>
-            )}
-            {(picker.chrome === "target" || picker.chrome === "cell") && props.boardTestids.length > 0 ? (
+            ) : (
               <p className="prompt-board-note">{t("Highlighted on the board as well.")}</p>
-            ) : null}
+            )}
             {/* Shown only where the picker folds to a bar with no options in it (prompt.css). */}
             {props.source === "play" ? <BoardHint chrome={picker.chrome} /> : null}
           </>
@@ -2033,7 +2077,10 @@ function PromptModal(props: {
           onCancel={props.onCancel}
           showPeek={isCardLayout(picker) || readOnly}
           folded={folded}
-          onToggleFold={() => setFolded((was) => !was)}
+          onToggleFold={() => {
+            setRefusal(null);
+            setFolded((was) => !was);
+          }}
         />
       </div>
     </div>
@@ -2248,6 +2295,7 @@ export default function Prompt(props: PromptProps) {
         <PromptModal
           key={pending.choiceId}
           source="engine"
+          view={props.view}
           picker={pickerForPending(pending, props.view, props.legal ?? [], props.lesson === true, lookup)}
           {...(props.boardPickRef === undefined ? {} : { boardPickRef: props.boardPickRef })}
           {...(pending.kind === "mulligan" && mulligan !== undefined
@@ -2278,6 +2326,7 @@ export default function Prompt(props: PromptProps) {
       <PromptModal
         key={needKey(need)}
         source="play"
+        view={props.view}
         picker={pickerForNeed(need, interaction, props.view, lookup)}
         boardTestids={boardTestids}
         onAction={props.onAction}

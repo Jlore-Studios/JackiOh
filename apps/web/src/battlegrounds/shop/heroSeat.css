@@ -1,0 +1,132 @@
+/* The viewer's hero (HeroSeat.tsx): a portrait with its Health and Armor, the power beside it and the augments' icons. */
+
+.bg-seat {
+  display: grid;
+  grid-area: seat;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  gap: 0 var(--space-5);
+  grid-template-areas: "own power marks";
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.bg-own {
+  position: relative;
+  grid-area: own;
+  height: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border-color: transparent;
+  border-radius: var(--radius-round);
+  background: none;
+}
+
+.bg-own > .bg-portrait {
+  width: 100%;
+  height: 100%;
+}
+
+.bg-power {
+  position: relative;
+  display: grid;
+  grid-area: power;
+  width: auto;
+  height: clamp(var(--hit-min), 70%, 88px);
+  aspect-ratio: 1;
+  padding: 0;
+  place-items: center;
+  border-color: transparent;
+  border-radius: var(--radius-round);
+  background: none;
+  touch-action: none;
+}
+
+/* What is left of it, under the picture's rim. */
+.bg-power__left {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--space-3));
+  padding-inline: var(--space-3);
+  border: 1px solid var(--pal-brass-600);
+  border-radius: var(--radius-lg);
+  background: var(--pal-wood-900);
+  color: var(--text);
+  font-size: var(--type-xs);
+  font-weight: var(--weight-bold);
+  line-height: max(1.3, var(--line-floor, 0));
+  white-space: nowrap;
+}
+
+.bg-power[data-aiming="true"] {
+  box-shadow: 0 0 0 3px var(--selected);
+}
+
+/* Between two icons lies what a finger's band (index.css) reaches past one, so no tap lands on the wrong icon. */
+.bg-marks {
+  --mark: 32px;
+
+  display: flex;
+  grid-area: marks;
+  gap: var(--space-3);
+}
+
+.bg-marks .bg-augicon {
+  width: var(--mark);
+  height: var(--mark);
+}
+
+/* Beside the hand there is height: the marks stand under the power. */
+@media (orientation: landscape) {
+  .bg-seat {
+    padding-inline-end: var(--space-4);
+    gap: var(--space-3) var(--space-5);
+    grid-template-areas:
+      "own power"
+      "own marks";
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .bg-power {
+    height: clamp(var(--hit-min), 100%, 128px);
+  }
+
+  .bg-own__health {
+    font-size: clamp(var(--type-2xl), 2.8dvh, var(--type-4xl));
+  }
+
+  .bg-own__armor {
+    font-size: clamp(var(--type-lg), 2.2dvh, var(--type-3xl));
+  }
+
+  /* Past the Health badge, which stands out over the portrait's edge. */
+  .bg-marks {
+    --mark: clamp(32px, 4dvh, 44px);
+
+    margin-inline-start: var(--space-5);
+  }
+}
+
+/* Last in the sheet: a phone on its side keeps one line. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bg-seat {
+    gap: 0 var(--space-4);
+    grid-template-areas: "own power marks";
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .bg-power {
+    height: 52px;
+  }
+
+  .bg-marks {
+    margin-inline-start: 0;
+  }
+
+  .bg-own__health {
+    font-size: var(--type-md);
+  }
+
+  .bg-own__armor {
+    font-size: var(--type-sm);
+  }
+}

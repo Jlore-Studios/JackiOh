@@ -99,19 +99,20 @@ function writeJson(path: string, value: unknown): void {
 
 // expectations
 
-const CATALOG = readJson(CATALOG_PATH) as Record<string, { type?: unknown; set?: unknown }>;
+const CATALOG = readJson(CATALOG_PATH) as Record<string, { type?: unknown; set?: unknown; lookOf?: unknown }>;
 
-/** R1420: a card of a set that has not shipped renders no file until its set ships. */
+/** R1420: a card of a set that has not shipped renders no file until its set ships. R9967002: but for the mode's own. */
 function voicedNow(key: string): boolean {
   const set = CATALOG[splitKey(key).defId]?.set;
-  return typeof set !== "string" || setShips(set as SetName);
+  return typeof set !== "string" || set === "Battlegrounds" || setShips(set as SetName);
 }
 
 /**
  * SPEC §10.11's lines: a play, an attack (R1448) and a death line per Unit (tokens included), one cast
- * line per everything else, of the sets that have shipped (R1420).
+ * line per everything else, of the sets that have shipped (R1420). A rewrite speaks its original's (R9249053).
  */
 const REQUIRED_KEYS: readonly string[] = Object.entries(CATALOG)
+  .filter(([, card]) => card.lookOf === undefined)
   .flatMap(([id, card]) =>
     card.type === "Unit" ? [`${id}-play`, `${id}-attack`, `${id}-death`] : [`${id}-cast`],
   )
@@ -419,6 +420,13 @@ describe("the committed voice files (B35)", () => {
     const voiced = new Set(EXPECTED_KEYS);
     expect(REQUIRED_KEYS.filter((key) => !voiced.has(key)), "lines SPEC §10.11 requires that no hook voices").toEqual([]);
     expect(EXPECTED_KEYS.filter((key) => key.startsWith("core-")), "Core's own lines").toHaveLength(CORE_FILE_COUNT);
+  });
+
+  it("R9967002 expects the lines of a card new to Battlegrounds, and none of a rewrite, which speaks its original's", () => {
+    const own = EXPECTED_KEYS.filter((key) => key.startsWith("battlegrounds-"));
+    expect(own).toContain("battlegrounds-005-attack");
+    expect(own.filter((key) => CATALOG[splitKey(key).defId]?.lookOf !== undefined)).toEqual([]);
+    expect(own.filter((key) => MANIFEST_FILES[key] === undefined || !existsSync(voicePath(key)))).toEqual([]);
   });
 
   it("R644 renders all five voice emotes of every portrait, on disk and in the manifest", () => {

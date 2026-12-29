@@ -12,7 +12,7 @@ import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { FUSED_SHOWN_MS } from "./config.ts";
 import { bgConstants, bgContent } from "./content.ts";
 import { BattlegroundsContext } from "./store.ts";
-import { card, fightWhere, shopView, testStore, type TestStore } from "./test/fixtures.ts";
+import { card, fightFrom, fightWhere, shopView, testStore, type TestStore } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
 
 const STEVEN = "bg-spikey-steven";
@@ -186,13 +186,28 @@ describe("the shop, by drag and by tap", () => {
   });
 
   it.each(paths)("sells a Unit: %s", (path) => {
-    const own = card(STEVEN);
+    const own = card(STEVEN, { sells: true });
     const store = show(shopView({ board: lanes(own) }));
     if (path === "tap") {
       tap(bgTestid.card(own.uid));
       tap(bgTestid.sell);
     } else drag(bgTestid.card(own.uid), "tavern");
     expect(store.acted).toEqual([{ type: "sell", uid: own.uid }]);
+  });
+
+  it("R9950001 offers a sale for what the rules say the tavern takes, whatever kind of card it is", () => {
+    const [well, unit] = [card(WELL, { sells: true }), card(STEVEN)];
+    const store = show(shopView({ hand: [unit], backrow: lanes(well), slots: 1 }));
+    tap(bgTestid.card(unit.uid));
+    expect(screen.queryByTestId(bgTestid.sell)).toBeNull();
+    tap(bgTestid.card(unit.uid));
+    tap(bgTestid.card(well.uid));
+    tap(bgTestid.sell);
+    drag(bgTestid.card(well.uid), "tavern");
+    expect(store.acted).toEqual([
+      { type: "sell", uid: well.uid },
+      { type: "sell", uid: well.uid },
+    ]);
   });
 
   it.each(paths)("plays a Cry and then chooses its Unit: %s", (path) => {
@@ -500,6 +515,32 @@ describe("what the shop says", () => {
     );
   });
 
+  it("R9950000 a standing hint is drawn in the first shop alone, and read out in each", () => {
+    const words = "Drag a card, or tap it to see what you can do.";
+    show(shopView());
+    expect(at(bgTestid.hint).textContent).toBe(words);
+    expect(at(bgTestid.hint).className).toBe("bg-hint");
+    cleanup();
+    const wanted = card(STEVEN, { gold: 3 });
+    const later = { ...shopView({ shop: { ...shopView().own.shop, units: [wanted] } }), round: 2 };
+    show(later);
+    expect(at(bgTestid.hint).textContent).toBe(words);
+    expect(at(bgTestid.hint).className).toBe("bg-heard");
+  });
+
+  it("R9950000 an icon that stands without words says them to a reader, and its price", () => {
+    show(shopView());
+    for (const [id, name] of [
+      [bgTestid.tierUp, /^To tier 2, \d+ gold$/],
+      [bgTestid.refresh, /^Refresh, 1 gold$/],
+      [bgTestid.freeze, /^Freeze$/],
+    ] as const) {
+      expect(at(id).getAttribute("aria-label")).toMatch(name);
+      expect(at(id).title).toBe("");
+    }
+    expect(at(bgTestid.gold).textContent).toContain("gold");
+  });
+
   it("the clock shows what is left, urgent at the end", () => {
     vi.useFakeTimers();
     const store = show(shopView());
@@ -604,16 +645,16 @@ describe("between shops", () => {
     const results = [[result(1, "lost", 2), result(2, "won", 4)], [result(2, "lost", 4)], [result(2, "tied")], [result(1, "won", 2)]];
     const view = { ...base, round: 3, seats: base.seats.map((seat) => ({ ...seat, results: results[seat.seat] ?? [] })) };
     show(view);
-    const mark = (seat: number): Element | null => at(bgTestid.standing(seat)).querySelector(".bg-standing__last");
-    const marks = (): (string | undefined)[] => [0, 1, 2, 3].map((seat) => mark(seat)?.textContent ?? undefined);
-    expect(marks()).toEqual(["", "−4", "=", undefined]);
-    expect(mark(0)?.querySelector("svg")).not.toBeNull();
-    expect(at(bgTestid.standing(0)).textContent).toContain("Won the last fight");
-    expect(at(bgTestid.standing(1)).textContent).toContain("Lost the last fight and took 4 damage");
-    expect(at(bgTestid.standing(2)).textContent).toContain("Tied the last fight");
+    const words = (seat: number): string => within(at(bgTestid.standing(seat))).getByRole("button").textContent ?? "";
+    expect([0, 1, 2, 3].map((seat) => /(Won|Lost|Tied) the last fight/.exec(words(seat))?.[1])).toEqual(["Won", "Lost", "Tied", undefined]);
+    expect(words(1)).toContain("Lost the last fight and took 4 damage");
+    // In sight it is one tap away, in the tile's note.
+    expect(screen.queryByTestId(bgTestid.note)).toBeNull();
+    fireEvent.click(within(at(bgTestid.standing(1))).getByRole("button"));
+    expect(at(bgTestid.note).textContent).toContain("Lost the last fight and took 4 damage");
     cleanup();
     show({ ...view, phase: "combat" });
-    expect(marks()).toEqual([undefined, undefined, undefined, undefined]);
+    for (const seat of [0, 1, 2, 3]) expect(words(seat)).not.toContain("the last fight");
   });
 
   it("R9951000 a hero in the standings is hurt by the last fight's damage, not before its result is shown, and out with a place", () => {
@@ -627,5 +668,119 @@ describe("between shops", () => {
     cleanup();
     show({ ...view, phase: "combat" });
     expect([0, 1, 7].map(face)).toEqual(["idle", "idle", "out"]);
+  });
+});
+
+describe("augment and hero power icons", () => {
+  const withHero = (id: string, own: Partial<BgView["own"]> = {}): BgView => {
+    const base = shopView(own);
+    return { ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: id } : seat)) };
+  };
+
+  it("the power's badge wears its price on a coin, and tells when it is spent, poor or next", () => {
+    const power = (): HTMLElement => at(bgTestid.power);
+    const heard = (): string => within(power()).getByText((_, el) => el?.className === "bg-heard").textContent;
+    show(withHero("bg-hero-gary"));
+    expect(power().dataset["state"]).toBe("usable");
+    expect(power().querySelector(".bg-power__coin")?.textContent).toBe("1");
+    expect(heard()).toBe("Six Flips, 1 gold");
+    cleanup();
+
+    // The crate computes the refusal; the view carries its sentence.
+    show(withHero("bg-hero-zephrys", { powerUses: 3, powerRefusal: "Three Wishes is spent for this game." }));
+    expect(power().dataset["state"]).toBe("unusable");
+    expect(heard()).toContain("Three Wishes is spent for this game.");
+    fireEvent.focus(power());
+    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("0 uses left");
+    cleanup();
+
+    show(withHero("bg-hero-gary", { gold: 0, powerRefusal: "Not enough gold: this costs 1." }));
+    expect(power().dataset["state"]).toBe("unusable");
+    fireEvent.focus(power());
+    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("Not enough gold");
+    cleanup();
+
+    const round = shopView().round;
+    show(withHero("bg-hero-the-felinors", { powerRound: round + 1, powerRefusal: "You can use your hero power again next round." }));
+    expect(power().dataset["state"]).toBe("unusable");
+    expect(power().textContent).toContain("Next round");
+    fireEvent.focus(power());
+    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("Usable again next round");
+    cleanup();
+
+    show(withHero("bg-hero-big-d-fender"));
+    expect(power().dataset["state"]).toBe("passive");
+    expect(power().querySelector(".bg-power__coin")).toBeNull();
+    expect(heard()).toContain("Passive");
+  });
+
+  it("uses left and the next round are read on the badge", () => {
+    show(withHero("bg-hero-zephrys", { powerUses: 1 }));
+    expect(at(bgTestid.power).textContent).toContain("2 left");
+    // Drawn only: the name says "2 uses left" itself.
+    expect(within(at(bgTestid.power)).getByText("2 left").getAttribute("aria-hidden")).toBe("true");
+    cleanup();
+    const round = shopView().round;
+    show(withHero("bg-hero-drake-breeder", { powerRound: round + 3 }));
+    expect(at(bgTestid.power).textContent).toContain(`Round ${String(round + 3)}`);
+  });
+
+  it("the next opponent's power inspects from the standings", () => {
+    const base = shopView();
+    show({
+      ...base,
+      next: { seat: 2, ghost: false },
+      seats: base.seats.map((seat) => (seat.seat === 2 ? { ...seat, hero: "bg-hero-gary" } : seat)),
+    });
+    const tile = within(at(bgTestid.standing(2))).getByRole("button");
+    expect(tile.textContent).toContain("Six Flips, 1 gold");
+    expect(tile.textContent).toContain("Flip a coin 4 times");
+    fireEvent.click(tile);
+    const note = at(bgTestid.note);
+    expect(note.contains(screen.getByTestId(bgTestid.powerIcon("bg-hero-gary")))).toBe(true);
+    expect(note.querySelector(".bg-power__svg")).not.toBeNull();
+    expect(note.textContent).toContain("Six Flips");
+    expect(note.textContent).toContain("Flip a coin 4 times");
+  });
+
+  it("the held augments stand by the hero, and read on hover", () => {
+    show(shopView({ augments: ["bg-aug-rainy-day-jar"] }));
+    const held = at(bgTestid.heldAugments);
+    expect(held.getAttribute("aria-label")).toBe("Augments");
+    const icon = screen.getByTestId(bgTestid.augmentIcon("bg-aug-rainy-day-jar"));
+    expect(held.contains(icon)).toBe(true);
+    expect(icon.getAttribute("aria-label")).toBe("Rainy Day Jar, Gold");
+  });
+
+  it("an augment lights while its perk's step plays", () => {
+    vi.useFakeTimers();
+    const view = { ...shopView({ augments: ["bg-aug-opening-gambit"] }), phase: "combat" as const };
+    const fight = fightFrom({
+      seed: "lit",
+      p1: {
+        units: [
+          { card: "core-008", lane: 1 },
+          { card: "core-008", lane: 2 },
+        ],
+        perks: [{ type: "firstStrikes" }],
+      },
+      p2: { units: [{ card: "core-008", lane: 2 }] },
+    });
+    const store = testStore(view, fight);
+    render(
+      <BattlegroundsContext.Provider value={store}>
+        <BattlegroundsScreen />
+      </BattlegroundsContext.Provider>,
+    );
+    const lit = (): Element | null =>
+      document.querySelector(`[data-testid="${bgTestid.augmentIcon("bg-aug-opening-gambit")}"][data-lit="true"]`);
+    expect(at(bgTestid.fightAugments)).toBeInTheDocument();
+    expect(lit()).toBeNull();
+    for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000 && lit() === null; ms += 100) {
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+    }
+    expect(lit()).not.toBeNull();
   });
 });

@@ -49,6 +49,7 @@ var RunnerRows = 25
 // Workflows is what each workflow is for, by file. One added without a line here fails `bot
 // selftest` (test_dashboard.RunnersTests).
 var Workflows = map[string]string{
+	"battlegrounds.yml": "daily: three jobs of Battlegrounds lobbies played by bots, and one issue of what is broken",
 	"bot-broke.yml": "after a bot-night run ends red, and hourly for any workflow GitHub could not start: " +
 		"one issue for a person, or a comment on it",
 	"bot-cache.yml":    "the night bot's Rust build cache, built from main for its jobs on GitHub's",

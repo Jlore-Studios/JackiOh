@@ -142,7 +142,7 @@ export function HoverPreview({ face, anchor, prefer = "beside", note, noteDetail
         <div className="inspect-side">
           {notes ? <StateNotes face={face} /> : null}
           <Printed face={face} />
-          <Glossary entries={entries} />
+          <Glossary entries={entries} chinese={face.chinese} />
           {flavoured ? <Flavour defId={face.defId} easter={face.flagged === true} /> : null}
           <LocLine face={face} />
         </div>

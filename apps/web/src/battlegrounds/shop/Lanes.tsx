@@ -1,0 +1,92 @@
+// The viewer's side of the table: five lanes of Units and the backrow under them, each a place to drop or tap.
+
+import type { ReactElement } from "react";
+
+import type { BgCardView } from "@jackioh/run";
+
+import LockIcon from "../../game/LockIcon.tsx";
+import { ZoneFrame } from "../../game/ZoneFrame.tsx";
+import { zonePlace } from "../../game/placeWords.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { STAR_PATH } from "../star.ts";
+import { BgCard } from "../BgCard.tsx";
+import { bgConstants } from "../content.ts";
+import { isOpenTo, planMove, type BgRow } from "../moves.ts";
+import { bgTestid } from "../testids.ts";
+import { useShop } from "./table.ts";
+import "../../game/board.css";
+import "./lanes.css";
+
+/** The tier that opens a backrow slot. */
+function slotTier(lane: number): number {
+  return bgConstants().backrowSlots.findIndex((slots) => slots >= lane) + 1;
+}
+
+function Place({ on, lane, card }: { on: BgRow; lane: number; card: BgCardView | null }): ReactElement {
+  const { view, own, carried, held, targets, make, press } = useShop();
+  const locked = on === "backrow" && lane > own.slots;
+  const place = zonePlace("you", on, lane);
+  const opens = slotTier(lane);
+  return (
+    <div className="bg-place" data-bg-drop={`${on}-${String(lane)}`}>
+      <ZoneFrame
+        testId={bgTestid.zone(on, lane)}
+        side="you"
+        row={on}
+        lane={lane}
+        label={locked ? t("{place}, opens at {tier}", { place, tier: t("Tier {tier}", { tier: formatNumber(opens) }) }) : place}
+        locked={locked}
+        legal={held !== null && isOpenTo(view, held, { on, lane })}
+        pickable={carried !== null && card === null}
+        occupied={card !== null}
+        onPick={() => {
+          if (carried !== null) make(planMove(view, carried, { on, lane }));
+        }}
+      >
+        {locked && (
+          <span className="bg-lock" aria-hidden="true">
+            <LockIcon />
+            <span className="bg-lock__tier">
+              <svg viewBox="-1 -1 2 2">
+                <path d={STAR_PATH} />
+              </svg>
+              {formatNumber(opens)}
+            </span>
+          </span>
+        )}
+        {card !== null && (
+          <BgCard
+            card={card}
+            table
+            selected={carried?.on === on && carried.card.uid === card.uid}
+            legal={targets.includes(card.uid)}
+            onPick={() => {
+              press(card);
+            }}
+          />
+        )}
+      </ZoneFrame>
+    </div>
+  );
+}
+
+function Row({ on, cards }: { on: BgRow; cards: readonly (BgCardView | null)[] }): ReactElement {
+  return (
+    <div className="bg-row" data-area={on} data-bg-drop="side">
+      {cards.map((card, index) => (
+        <Place key={index} on={on} lane={index + 1} card={card} />
+      ))}
+    </div>
+  );
+}
+
+export function Lanes(): ReactElement {
+  useLocale();
+  const { own } = useShop();
+  return (
+    <div className="bg-lanes">
+      <Row on="units" cards={own.board} />
+      <Row on="backrow" cards={own.backrow} />
+    </div>
+  );
+}

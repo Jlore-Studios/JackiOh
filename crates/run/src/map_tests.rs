@@ -440,6 +440,35 @@ fn fold(mut hash: u64, text: &str) -> u64 {
     hash
 }
 
+/// The deal of every enemy's deck and of a fight's reward packs, pinned: the other sweeps compare a live run
+/// with its own fold, so neither sees a change in what a seed deals, which saved runs and replays depend on.
+#[test]
+fn the_decks_and_packs_dealt_by_the_sweep_of_seeds_are_pinned() {
+    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+    let content = run_placeholder_content();
+    for n in 0..MAP_SEEDS {
+        let mut state = deal(&content, n);
+        for enemy in state.map.iter().flatten().filter_map(|node| node.enemy.as_ref()) {
+            hash = fold(hash, &format!("{:?};", enemy.deck));
+        }
+        hash = fold(hash, &format!("@{};", state.rng_cursor));
+
+        state.row = Some(0);
+        state.col = 0;
+        let mut rng = Rng::new(&state.seed, 0);
+        let packs = roll_packs(&content, &mut rng);
+        hash = fold(hash, &format!("{packs:?};"));
+        for kind in &packs {
+            hash = fold(
+                hash,
+                &format!("{:?};", open_pack(&state, &content, kind, &mut rng)),
+            );
+        }
+        hash = fold(hash, &format!("@{};", rng.cursor()));
+    }
+    assert_eq!(hash, 0x50d6_ac84_fd10_5050, "re-record: {hash:#x}");
+}
+
 /// R3583000, R3583001: the map's deal is a function of the seed alone, which saved runs and replays depend
 /// on. Every choice of `act_spots` and `place_fights` moves some seed's map without breaking a bound, so
 /// the bounds checks cannot see it; this checksum over the sweep can. A deliberate change to the deal

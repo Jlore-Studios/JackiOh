@@ -258,7 +258,7 @@ describe("R2784000 the per-set effects tables", () => {
     says(`"core-092": { entrance: "felinorAssembly", signature: "yes" }`, /core-092: signature must be true$/);
     says(`"core-092": { entrance: "felinorAssembly", signature: false }`, /core-092: signature must be true$/);
     says(`"core-012": { entrance: "felinorAssembly", signature: true }`, /core-012: a signature is a Legendary's or a Mythic's; this card is Rare$/);
-    says(`"core-t-felinor": { entrance: "felinorAssembly", signature: true }`, /core-t-felinor: a signature is a Legendary's or a Mythic's; this card is Token$/);
+    says(`"core-t-felinor": { entrance: "felinorAssembly", signature: true }`, /core-t-felinor: a signature is a Legendary's or a Mythic's; this card is Common$/);
     says(`"core-092": { cry: { motif: "bless" }, signature: true }`, /core-092: a Unit's signature names its entrance$/);
     says(`"core-093": { cast: { motif: "conjure" }, aura: { look: "storm", scope: "zone" }, signature: true }`, /core-093: a Field Spell's signature names its entrance or a \{ bespoke \} or \{ setPiece \} cast of its own$/);
     says(`"core-097": { cast: { motif: "send" }, signature: true }`, /core-097: a Spell's signature is a \{ bespoke \} or \{ setPiece \} cast of its own$/);

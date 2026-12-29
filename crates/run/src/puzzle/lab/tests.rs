@@ -10,8 +10,9 @@ use jackioh_engine::state::GameState;
 use jackioh_engine::wire::{Action, ActionBody, CardType, PlayerId, Position, Row, opponent_of};
 
 use super::super::judge::is_solver_move;
+use super::board::{Aim, BIG, Board, ENEMY, LANES, Move, OWN, Slot};
 use super::kit::Kit;
-use super::step::{Bench, Board, Move, Scratch, Slot};
+use super::step::{Bench, Scratch};
 use super::{read, table};
 
 const SOLVER: PlayerId = PlayerId::P1;
@@ -39,6 +40,41 @@ fn placed(id: &str, row: Row, lane: i32, rng: &mut Rng) -> FieldSetup {
     })
 }
 
+/// A side's cards at random, each where it fits, a GIGA with two lanes of both rows to itself.
+fn random_rows(
+    kit: &Kit,
+    rng: &mut Rng,
+    units: &[&'static str],
+    fields: &[&'static str],
+) -> [Vec<FieldSetup>; 2] {
+    let mut filled = [[false; LANES]; 2];
+    let mut rows = [Vec::new(), Vec::new()];
+    for lane in 0..LANES {
+        let id = pick(rng, units);
+        let big = kit
+            .find(id)
+            .is_some_and(|piece| kit.standing(piece, false).has(BIG));
+        if rng.int(3) == 0 || filled[0][lane] || big && lane + 1 == LANES {
+            continue;
+        }
+        for row in &mut filled[..1 + usize::from(big)] {
+            row[lane..=lane + usize::from(big)].fill(true);
+        }
+        rows[0].push(placed(id, Row::Units, lane as i32 + 1, rng));
+    }
+    for (lane, filled) in filled[1].into_iter().enumerate() {
+        if rng.int(3) == 0 && !filled {
+            rows[1].push(placed(pick(rng, fields), Row::Backrow, lane as i32 + 1, rng));
+        }
+    }
+    rows
+}
+
+/// One zone in four, in half the rows.
+fn random_locks(rng: &mut Rng) -> Option<Vec<i32>> {
+    (rng.int(2) == 0).then(|| (1..=LANES as i32).filter(|_| rng.int(4) == 0).collect())
+}
+
 /// A board of the kit's cards at random, crowded with the ones that answer each other.
 fn random_board(kit: &Kit, rng: &mut Rng, seed: &str) -> GamePosition {
     let of = |kind: &dyn Fn(CardType) -> bool| -> Vec<&'static str> {
@@ -55,32 +91,22 @@ fn random_board(kit: &Kit, rng: &mut Rng, seed: &str) -> GamePosition {
         .map(|(_, piece)| piece.id)
         .collect();
     let side = |rng: &mut Rng, own: bool| {
-        let mut entries = Vec::new();
-        for lane in 1..=5 {
-            if rng.int(3) > 0 {
-                let id = pick(rng, &units);
-                entries.push(placed(id, Row::Units, lane, rng));
-            }
-        }
-        let mut backrow = Vec::new();
-        for lane in 1..=5 {
-            if rng.int(3) == 0 {
-                let id = pick(rng, &fields);
-                backrow.push(placed(id, Row::Backrow, lane, rng));
-            }
-        }
+        let [field, backrow] = random_rows(kit, rng, &units, &fields);
         let mut pile = |count: i32| -> Vec<PileSetup> {
             (0..count)
                 .map(|_| PileSetup::Name(pick(rng, &hand).to_string()))
                 .collect()
         };
+        let (held, deck) = (pile(6), pile(3));
         SideSetup {
-            hand: own.then(|| pile(6)),
-            library: own.then(|| pile(3)),
-            field: Some(entries),
+            hand: own.then_some(held),
+            library: own.then_some(deck),
+            field: Some(field),
             backrow: Some(backrow),
             health: Some(if own { 40 } else { 60 }),
-            mana: own.then_some(8),
+            mana: own.then_some(9),
+            locked_units: random_locks(rng),
+            locked_backrow: random_locks(rng),
             ..SideSetup::default()
         }
     };
@@ -111,7 +137,7 @@ pub(super) fn told(kit: &Kit, board: &Board) -> String {
     };
     let pile = |cards: Vec<u8>| cards.into_iter().map(name).collect::<Vec<_>>().join(", ");
     format!(
-        "  enemy backrow: {}\n  enemy units:   {}\n  own units:     {}\n  own backrow:   {}\n  hand: {}\n  deck: {}\n  mana {} health {:?}\n",
+        "  enemy backrow: {}\n  enemy units:   {}\n  own units:     {}\n  own backrow:   {}\n  hand: {}\n  deck: {}\n  mana {} health {:?} locked {:?}\n",
         row(&board.fields[1]),
         row(&board.units[1]),
         row(&board.units[0]),
@@ -119,7 +145,8 @@ pub(super) fn told(kit: &Kit, board: &Board) -> String {
         pile(board.hand().collect()),
         pile(board.library().collect()),
         board.mana,
-        board.health
+        board.health,
+        board.locked.map(|side| side.map(|row| format!("{row:05b}")))
     )
 }
 
@@ -159,14 +186,28 @@ fn legal(kit: &Kit, state: &GameState, board: &Board) -> Vec<Move> {
     moves.sort();
     moves.dedup();
     let ours = listed(kit, board);
-    // A Field Spell's zones the lab merges.
+    // A Field Spell's zones the lab merges where no card asks for a lane.
+    let merged = !kit.lanes_matter(board);
     moves.retain(|played| {
         ours.contains(played)
-            || !matches!(played, Move::Play { piece, at: super::step::Aim::Zone(_) }
+            || !merged
+            || !matches!(played, Move::Play { piece, at: Aim::Zone(_) }
                 if kit.piece(*piece).kind == CardType::FieldSpell
                     && ours.iter().any(|other| matches!(other, Move::Play { piece: same, .. } if same == piece)))
     });
     moves
+}
+
+/// Whether the engine stands where the lab does, or ended as it did.
+fn alike(kit: &Kit, state: &GameState, board: &Board) -> bool {
+    if state.result.is_some() {
+        let heroes = [SOLVER, opponent_of(SOLVER)].map(|player| state.players[player].hero.health <= 0);
+        let won =
+            [SOLVER, opponent_of(SOLVER)].map(|player| state.players[player].won_by_effect == Some(true));
+        return heroes == board.health.map(|health| health <= 0)
+            && won == [OWN, ENEMY].map(|side| board.won == Some(side as u8));
+    }
+    !board.over() && read::read(kit, state, SOLVER).is_some_and(|read| read.squared() == board.squared())
 }
 
 /// Plays `seed`'s board out at random on both, or says where they part.
@@ -196,24 +237,39 @@ fn play_out(kit: &Kit, seed: &str) -> Result<usize, String> {
             return Err(format!("{seed}\n{log}{error:?}"));
         }
         state = stepped.state;
-        Bench {
-            kit,
-            board: &mut board,
-            scratch: &mut Scratch::default(),
+        // Where a coin nothing decides falls, the engine's board is one of the two.
+        let mut scratch = Scratch::default();
+        let mut ends = [false, true].map(|heads| {
+            let mut end = board;
+            scratch.heads = heads;
+            Bench {
+                kit,
+                board: &mut end,
+                scratch: &mut scratch,
+            }
+            .make(played);
+            (end, scratch.gambled, scratch.astray)
+        });
+        if ends.iter().any(|(_, _, astray)| *astray) {
+            return Ok(step);
         }
-        .make(played);
+        if ends[0].1 && alike(kit, &state, &ends[0].0) {
+            ends.swap(0, 1);
+        }
+        board = ends[1].0;
         if state.result.is_some() || board.over() {
-            let heroes = [SOLVER, opponent_of(SOLVER)].map(|player| state.players[player].hero.health <= 0);
-            let ours = board.health.map(|health| health <= 0);
-            return if state.result.is_some() && heroes == ours {
+            return if alike(kit, &state, &board) {
                 Ok(step)
             } else {
-                Err(format!("{seed}\n{log}the lab: {ours:?}, the engine: {heroes:?}"))
+                Err(format!(
+                    "{seed}\n{log}the lab: {:?} {:?}, the engine: {:?}",
+                    board.health, board.won, state.result
+                ))
             };
         }
         let read = read::read(kit, &state, SOLVER)
             .ok_or(format!("{seed}\n{log}the engine's board does not read"))?;
-        if read.squared() != board.squared() {
+        if !alike(kit, &state, &board) {
             return Err(format!(
                 "{seed}\n{log}the lab:\n{}the engine:\n{}",
                 told(kit, &board),

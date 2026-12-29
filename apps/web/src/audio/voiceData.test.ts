@@ -14,6 +14,7 @@ import { HIDDEN_DEF_ID } from "./constants.ts";
 import type { CardAudioTable } from "./types.ts";
 import {
   CARD_AUDIO,
+  SOUND_TABLES,
   type CatalogTypes,
   parseCardAudio,
   withVoiceText,
@@ -29,6 +30,7 @@ import {
   lineFor,
   pickLine,
   shownCardsOfView,
+  unseenLines,
   voiceKey,
   voiceKeysForView,
   voiceUrl,
@@ -1156,5 +1158,26 @@ describe("card-audio.json5 layout (https://github.com/Jlore-Studios/JackiOh/blob
     expect(Object.keys(table.voices)).toEqual(Object.keys(table.voices).sort());
     expect(Object.keys(table.cards)).toEqual(VOICED_IDS);
     expect(text.endsWith("}\n"), "the file ends with its closing brace and a newline").toBe(true);
+  });
+});
+
+describe("R9967003 what a mode with cards of its own changes for the card game", () => {
+  it("R9967003 a card game never sweeps the lines of a set that has not shipped", () => {
+    const { all, byCard, bySet } = unseenLines(SOUND_TABLES.voiceManifest);
+    expect(all.length).toBeGreaterThan(1000);
+    expect(all.filter((key) => key.startsWith("battlegrounds-"))).toEqual([]);
+    expect(byCard.has("battlegrounds-005")).toBe(false);
+    expect(bySet.has("Battlegrounds")).toBe(false);
+  });
+
+  it("R9967003 a fight nobody plays loads the attack lines of both sides", () => {
+    const of = (you: string, them: string): PlayerView =>
+      baseView({
+        you: emptySide("p1", { units: [unit("p1", { defId: you }), null, null, null, null] }),
+        opponent: emptySide("p2", { units: [unit("p2", { defId: them }), null, null, null, null] }),
+      });
+    const view = of("core-004", "core-008");
+    expect(voiceKeysForView(view, CARD_AUDIO)).not.toContain("core-008-attack");
+    expect(voiceKeysForView(view, CARD_AUDIO, true)).toEqual(expect.arrayContaining(["core-004-attack", "core-008-attack"]));
   });
 });

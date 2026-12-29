@@ -273,23 +273,18 @@ mod pg {
         profile_ids: &[String],
     ) -> Result<Vec<BgRatingRow>, StoreError> {
         run_as(t, None).await?;
-        sqlx::query(
-            "insert into public.battlegrounds_ratings (profile_id, rating, deviation, volatility)
+        // The update changes nothing: it is what locks a row that was there, and answers it as it is now.
+        let rows = sqlx::query(
+            "insert into public.battlegrounds_ratings as r (profile_id, rating, deviation, volatility)
              select p.id, $2::double precision, $3::double precision, $4::double precision
                from public.profiles p where p.id = any($1::uuid[]) order by p.id
-             on conflict (profile_id) do nothing",
+             on conflict (profile_id) do update set games = r.games
+             returning *",
         )
         .bind(uuids(profile_ids))
         .bind(START_GLICKO.rating)
         .bind(START_GLICKO.deviation)
         .bind(START_GLICKO.volatility)
-        .execute(&mut **t)
-        .await?;
-        let rows = sqlx::query(
-            "select * from public.battlegrounds_ratings
-              where profile_id = any($1::uuid[]) order by profile_id for update",
-        )
-        .bind(uuids(profile_ids))
         .fetch_all(&mut **t)
         .await?;
         rows.iter().map(to_rating).collect()
@@ -482,14 +477,12 @@ mod fake {
         rows
     }
 
+    fn rated(ratings: &[BgRatingRow], profile_ids: &[String]) -> Vec<BgRatingRow> {
+        sorted(ratings.iter().filter(|row| profile_ids.contains(&row.profile_id)))
+    }
+
     pub fn ratings_of(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<BgRatingRow>, StoreError> {
-        let tables = call(f, "battlegrounds.ratingsOf")?;
-        Ok(sorted(
-            tables
-                .ratings
-                .iter()
-                .filter(|row| profile_ids.contains(&row.profile_id)),
-        ))
+        Ok(rated(&call(f, "battlegrounds.ratingsOf")?.ratings, profile_ids))
     }
 
     pub fn ratings_lock(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<BgRatingRow>, StoreError> {
@@ -502,7 +495,7 @@ mod fake {
                 ratings.push(BgRatingRow::start(id));
             }
         }
-        ratings_of(f, profile_ids)
+        Ok(rated(&tables.battlegrounds.ratings, profile_ids))
     }
 
     pub fn ratings_lock_all(f: &mut FakeTx<'_>) -> Result<Vec<BgRatingRow>, StoreError> {

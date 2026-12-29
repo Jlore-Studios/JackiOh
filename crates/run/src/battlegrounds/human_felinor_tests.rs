@@ -260,7 +260,7 @@ fn r9251003_two_reanimators_end() {
 
 #[test]
 fn bg_ravager_in_combat() {
-    for (name, kill) in [("bg-ravager", (7, 8)), ("*bg-ravager", (14, 16))] {
+    for (name, kill) in [("bg-ravager", (7, 7)), ("*bg-ravager", (14, 14))] {
         let fought = fight(&[name], &[CAT]);
         let stood = fought.stood("battlegrounds-002");
         assert_eq!((stood[1].2, stood[1].3), kill, "one kill later");

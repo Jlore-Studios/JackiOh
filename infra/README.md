@@ -89,7 +89,7 @@ them and a share of what CI's runs going have yet to ask for, the merge queue's 
 first, which never wait (bot/README.md "The runner gate", bot/go/internal/cigate). The
 `CI_GATE_ENVIRONMENT` variable is what turns it on: ci.yml's `gate` job and super.yml's first
 jobs name the environment through it, as does the `gate` job of each scan (`cigate.Scans`: CodeQL, the
-mutants, the dependency audit and the shadow-ban sweep, which go behind all CI), so with the variable
+mutants, the dependency audit, the shadow-ban sweep and Battlegrounds' daily games, which go behind all CI), so with the variable
 unset nothing waits. Both are in
 `github.json`. While it is on, a pull request's run shows "Waiting" on `what the change touches` and
 starts within 30 seconds while runners are free; the loop's log says `runner gate: started …`. To
@@ -99,8 +99,8 @@ hand.
 
 ## The two owners
 
-Two repository variables say what this repository owns (#6036), so a fork, a mirror or a moved copy can
-turn all of it off, and no two places deploy or write the release line at once. Two and not one, because the two
+Two repository variables say what this repository owns (#6036), so a fork, a mirror or a moved copy does
+none of it, and no two places deploy or write the release line at once. Two and not one, because the two
 can be owned apart: a checkout may ship patches yet deploy nowhere, or the reverse.
 
 - `PIPELINE_OWNER` guards what deploys or promotes: the deploys, the promotions, the daily run on
@@ -109,30 +109,31 @@ can be owned apart: a checkout may ship patches yet deploy nowhere, or the rever
   the patch ship, the releases, the spec fold, the win rates, the gathers, the sweep, the bots' and the
   hygiene workflows, and the alerts about the repository itself.
 
-Both are `true` here, and at most one repository may have each other than `false`, so every other copy sets
-each to `false`: two that deploy would both deploy to the
-same site, and two that write the release line would both write it. A guard runs its job unless its
-variable reads `false`, so an unset variable leaves a workflow running as it did before the guards: the
-guards reached `main` before the variables existed, and a guard that skipped on an unset variable would
-have stopped every deploy, promotion, bot run and alert here without a word (rule 13). A fork or a mirror
-sets both to `false` and runs CI alone.
+Both are `true` here, and at most one repository may have each `true`: two that deploy would both deploy to
+the same site, and two that write the release line would both write it. A guard runs its job only where its
+variable reads `true`, so a fork or a mirror, which has neither, runs CI alone with nothing to set. Until
+#8241 a guard ran unless its variable read `false`: the guards reached `main` before the variables existed,
+and one that skipped on an unset variable would have stopped every deploy, promotion, bot run and alert
+here without a word (rule 13). So here a deleted variable now stops what it guards, which the daily check
+below reports.
 
 Every job of a guarded workflow opens with its guard, an `if:` that is the job's first key, in one of
 two forms:
 
-- **strict**, `vars.PIPELINE_OWNER != 'false'`, alone or followed by `&& (…)` around the job's own
-  condition: where the variable reads `false` the job runs not at all, not even by hand. Every job that
+- **strict**, `vars.PIPELINE_OWNER == 'true'`, alone or followed by `&& (…)` around the job's own
+  condition: where the variable does not read `true` the job runs not at all, not even by hand. Every job that
   can write (a write permission or a secret) is strict.
-- **loose**, `github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'`, alone or as
+- **loose**, `github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'`, alone or as
   `(…) && (…)`, the form `gather.yml` already had for its own switch: a job that only reads, which a
-  person may start by hand in any copy and which starts by itself only where its variable is not `false`. A job that tests a pull
+  person may start by hand in any copy and which starts by itself only where its variable reads `true`. A job that tests a pull
   request (`mutants.yml`, `super.yml`) also opens with `github.event_name == 'pull_request' ||`, as CI
   itself is not guarded: a copy should be able to test.
 
-So in a repository whose variable reads `false` each guarded run ends as skipped, uses no runner and
-opens no issue. `bot/go/tests/pipeline_owner_test.go` (bot selftest) holds the table below and fails on a
+So in a repository whose variable does not read `true` each guarded run ends as skipped, uses no runner and
+opens no issue. None of the five required checks can skip this way, since `ci.yml` names neither variable.
+`bot/go/tests/pipeline_owner_test.go` (bot selftest) holds the table below and fails on a
 workflow that is in neither it nor the exempt list, on a job whose guard is missing, not first, on the
-other variable or loose though the job can write. Exempt are `ci.yml`, `pr-title.yml` and `voice.yml`
+other variable or loose though the job can write, and on an exempt workflow that names either variable. Exempt are `ci.yml`, `pr-title.yml` and `voice.yml`
 (they test, check a title, or commit voice lines to the branch they run on) and `owner-check.yml`.
 
 | Workflow | Variable | What it guards |
@@ -171,19 +172,18 @@ other variable or loose though the job can write. Exempt are `ci.yml`, `pr-title
 | `lock-conversations.yml` | `RELEASE_LINE_OWNER` | locks threads |
 | `dependency-audit.yml` | `RELEASE_LINE_OWNER` | the weekly vulnerable-dependency issue; its scans are loose |
 | `codeql.yml` | `RELEASE_LINE_OWNER` | CodeQL's daily scan of `main`, and an issue for the night bot for each new critical or high alert |
+| `battlegrounds.yml` | `RELEASE_LINE_OWNER` | the issue of what is broken in Battlegrounds; its games and their report are loose |
 | `dequeued.yml` | `RELEASE_LINE_OWNER` | labels pull requests the merge queue dropped |
 
-**Set `false` in every copy.** `github.json` has both `true` here (Settings -> Secrets and variables
--> Actions -> Variables sets them). A copy that has neither runs every guarded workflow, as every copy did
-before #6036, and fails where it lacks the secrets: set both to `false` there by hand. To move one, set
-it to `false` in the old repository before setting it to `true` (or deleting it) in the new one.
+**Set only here.** `github.json` has both `true` here (Settings -> Secrets and variables
+-> Actions -> Variables sets them). A copy that has neither runs no guarded workflow. To move one, delete
+it (or set it to `false`) in the old repository before setting it to `true` in the new one.
 
 **A variable turned off by mistake is seen within a day.** `owner-check.yml` runs `.github/ci/owner_check.py` daily:
 it reads each guarded workflow's newest scheduled run, and when one was skipped that ran here before, it
 opens one issue for a person (`human`, `priority:high`), naming the workflow, its variable and what the
-variable reads. It carries no guard, since it must run when a variable reads `false`, and it only reads; a
-copy that set the variables to `false` before its first scheduled run never ran a guarded workflow, so it
-files nothing there. A person who
+variable reads. It carries no guard, since it must run when a variable is lost, and it only reads; a
+copy that never set the variables never ran a guarded workflow, so it files nothing there. A person who
 closes its issue (the pipeline moved) is not told again until that workflow runs here once more.
 
 ## The merge queue

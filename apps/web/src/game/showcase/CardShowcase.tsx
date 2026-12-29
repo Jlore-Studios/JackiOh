@@ -4,7 +4,8 @@
 // a revealed trap reuses that close-up on both seats, gated to its `trapFired` runner entry. R436 announces
 // Call to Chaos and shows it still when effects do not draw. R2652001 says how a card's coins or dice landed.
 // Per-viewer windows let a hotseat player catch up; the portal is click-through and holds practice's AI via `data-showcase`.
-// Reduced motion preserves the information without animation.
+// Reduced motion preserves the information without animation. R10019000: a Heroic ability's pop-up
+// follows the runner's own entry, and waits its turn where nothing animates.
 
 import {
   useCallback,
@@ -23,21 +24,35 @@ import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 
 import { CardBack, CardFace, costPhrase } from "../../cards/index.ts";
 import { readerNameOf } from "../../cards/chinese.ts";
+import { FlaggedName } from "../../cards/FlaggedName.tsx";
 import { TheirCopy } from "../../cards/loadouts.ts";
 import { chaosNames, type ChaosRoll } from "../../fx/chaos.ts";
 import { rollWords, type RollBatch } from "../../fx/rolls.ts";
 import { FX_BANNER_TAIL_MS } from "../../fx/constants.ts";
 import { getFxSettings, normalizeSpeed } from "../../fx/settings.ts";
-import { ANIMATIONS, HIDDEN_ID, reducedMotionNow, type AnimationQueue, type RunnerSignal } from "../animations.ts";
+import {
+  ANIMATIONS,
+  HEROIC_OPTION_MS,
+  HIDDEN_ID,
+  reducedMotionNow,
+  scaleForSpeed,
+  type AnimationEntry,
+  type AnimationQueue,
+  type RunnerSignal,
+} from "../animations.ts";
 import { CatalogContext, type CardLookup } from "../catalog.ts";
 import { sideOf, type Side } from "../contract.ts";
 import { namedFace } from "../faces.ts";
 import { createPlayTracker, type PlayTracker } from "../runs.ts";
 import { useSeatDeckCosmetics, useTheirLoadout, useWearerSeat } from "../wearer.ts";
 import ChaosBanner from "./ChaosBanner.tsx";
+import HeroicBanner from "./HeroicBanner.tsx";
+import { heroicCueOf, heroicWordsOf, type HeroicCue } from "./heroic.ts";
 import {
   CAST_ON_DRAW_TEXT,
   CHAOS_TEXT,
+  HEROIC_QUEUE_MAX,
+  HEROIC_TEXT,
   MULTICAST_TEXT,
   SHOWCASE_BURST_MS,
   SHOWCASE_FADE_MS,
@@ -63,6 +78,9 @@ export type CardShowcaseProps = {
 type Showing = { play: ShowcasePlay; seq: number; holdMs: number; reduced: boolean; viewer: PlayerId; side: Side };
 
 type ChaosShowing = { names: string[]; seq: number; holdMs: number; still: boolean };
+
+/** R10019000: a Heroic pop-up: `still` where nothing animates, holding for `holdMs` on its own timer. */
+type HeroicShowing = { cue: HeroicCue; seq: number; holdMs: number; still: boolean };
 
 function kindOf(play: ShowcasePlay): ShowcaseKind {
   if (play.castOnDraw === true) return "cast";
@@ -182,6 +200,10 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   const [chaosSaid, setChaosSaid] = useState<readonly string[] | null>(null);
   // R2652000: said to one seat; a hotseat device handed over never carries it to the other.
   const [rollSaid, setRollSaid] = useState<{ viewer: PlayerId; words: string } | null>(null);
+  // R10019000: the pop-up of the entry in flight, and those waiting their turn where nothing animates.
+  const [heroicNow, setHeroicNow] = useState<HeroicShowing | null>(null);
+  const timedHeroic = useRef<HeroicShowing | null>(null);
+  const [heroicStill, setHeroicStill] = useState<readonly HeroicShowing[]>([]);
   const current = useRef<Showing | null>(null);
   const waiting = useRef<ShowcasePlay[]>([]);
   const seen = useRef(new Map<PlayerId, readonly GameEvent[]>());
@@ -260,10 +282,44 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
     [lookup],
   );
 
+  const heroicOf = useCallback((cue: HeroicCue, still: boolean): HeroicShowing => {
+    counter.current += 1;
+    return { cue, seq: counter.current, holdMs: scaleForSpeed(HEROIC_OPTION_MS, getFxSettings().speed), still };
+  }, []);
+
+  const showTimed = useCallback((next: HeroicShowing | null) => {
+    timedHeroic.current = next;
+    setHeroicNow(next);
+  }, []);
+
+  /** R10019000: queues pop-ups that no runner entry holds, each shown for its hold, one at a time. */
+  const holdHeroic = useCallback(
+    (cues: readonly HeroicCue[]) => {
+      if (cues.length === 0) return;
+      const shown = cues.map((cue) => heroicOf(cue, true));
+      setHeroicStill((queued) => capQueue([...queued, ...shown], HEROIC_QUEUE_MAX));
+    },
+    [heroicOf],
+  );
+
+  /** The cues of `entries` that the viewer's seat may read (a hand-over leaves the other seat's behind). */
+  const cuesOf = useCallback((entries: readonly AnimationEntry[]): HeroicCue[] => {
+    const now = viewRef.current;
+    return entries.flatMap((entry) => {
+      const event = entry.events[0];
+      if (entry.heroic !== true || event === undefined || entry.view.viewer !== now.viewer) return [];
+      const cue = heroicCueOf(event, entry.view, now);
+      return cue === null ? [] : [cue];
+    });
+  }, []);
+
+  // R10019000: a press takes down the card and the still pop-up up, never the rest of the queue nor a
+  // pop-up whose entry still holds the board.
   const dismiss = useCallback(() => {
     waiting.current = [];
     if (current.current !== null) show(null);
     setChaos(null);
+    if (timedHeroic.current === null) setHeroicStill((queued) => queued.slice(1));
   }, [show]);
 
   // R502 and R436 wait for their runner entry; restarting the gate on each entry prevents long cast bursts timing out.
@@ -304,7 +360,9 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   const takeDown = useCallback(() => {
     gated.current = [];
     dismiss();
-  }, [dismiss]);
+    showTimed(null);
+    setHeroicStill([]);
+  }, [dismiss, showTimed]);
 
   // Subscribe before Game feeds this view's runner events. Issue #1146: the showcase goes once the board
   // shows the burst that ended the game.
@@ -313,22 +371,37 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
     const onSignal = (signal: RunnerSignal): void => {
       // R2785000: a skipped set piece starts the next entry, whose `start` releases what waits for it.
       if (signal.kind === "skip") return;
-      // R2789000: a still entry (reduced motion) is for the effects layer's callouts alone.
-      if (signal.kind === "still") return;
+      // R2789000: a still entry (reduced motion) is for the effects layer's callouts alone, and, R10019000,
+      // a Heroic ability's pop-up.
+      if (signal.kind === "still") {
+        holdHeroic(cuesOf([signal.entry]));
+        return;
+      }
       // R3407002: nor is an entry that plays nothing (a hook's marker).
       if (signal.kind === "pass") return;
       if (signal.kind === "start") {
+        // R10019000: each entry ends the pop-up before it, so none ever overlaps.
+        const [cue] = cuesOf([signal.entry]);
+        showTimed(cue === undefined ? null : heroicOf(cue, false));
         release((event) => signal.entry.events.some((played) => sameEvent(played, event)));
         refreshGate();
-      } else if (viewRef.current.result !== null) takeDown();
-      else release();
+        return;
+      }
+      showTimed(null);
+      // R10019000: a drain cuts entries short (a hidden tab, a reconnect): their pop-ups are still owed.
+      if (signal.kind === "drain") holdHeroic(cuesOf(signal.entries));
+      if (viewRef.current.result !== null) takeDown();
+      else {
+        if (signal.kind === "reset") setHeroicStill([]);
+        release();
+      }
     };
     const unsubscribe = queue.subscribeSignals(onSignal);
     return () => {
       unsubscribe();
       release();
     };
-  }, [queue, release, refreshGate, takeDown]);
+  }, [queue, release, refreshGate, takeDown, holdHeroic, cuesOf, heroicOf, showTimed]);
 
   useEffect(
     () => () => {
@@ -340,7 +413,13 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   // Show a play in the same paint as its view.
   useLayoutEffect(() => {
     // R2652000: a hand-over leaves the arriving seat none of the other's roll words, nor brings old ones back.
+    const handedOver = lastViewer.current !== null && lastViewer.current !== view.viewer;
     if (lastViewer.current !== view.viewer) setRollSaid(null);
+    // R10019000: nor its pop-ups; the arriving seat's own come from what it has not seen.
+    if (handedOver) {
+      showTimed(null);
+      setHeroicStill([]);
+    }
     lastViewer.current = view.viewer;
     const previous = seen.current.get(view.viewer);
     seen.current.set(view.viewer, view.events);
@@ -369,10 +448,19 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
       } else now.push(item.play);
     }
     hold(now);
+    // R10019000: a hand-over's events reach no runner, and without one nothing else would show them.
+    if (queue === undefined || handedOver) {
+      holdHeroic(
+        fresh.flatMap((event) => {
+          const cue = heroicCueOf(event, view, view, fresh);
+          return cue === null ? [] : [cue];
+        }),
+      );
+    }
     for (const { roll, event } of chaosRollsIn(fresh)) gate(event, () => announceChaos(roll));
     const viewer = view.viewer;
     for (const { batch, event } of rollsIn(fresh)) gate(event, () => announceRoll(batch, viewer));
-  }, [view, queue, hold, replace, gate, announceChaos, announceRoll, takeDown]);
+  }, [view, queue, hold, replace, gate, announceChaos, announceRoll, takeDown, holdHeroic, showTimed]);
 
   useEffect(() => {
     if (showing === null) return undefined;
@@ -390,7 +478,19 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
     };
   }, [chaos]);
 
-  const up = showing !== null || (chaos !== null && chaos.still);
+  // R10019000: the pop-up of the entry in flight comes before any still one, whose hold starts when it shows.
+  const heroic = heroicNow ?? heroicStill[0] ?? null;
+  const stillSeq = heroicNow === null ? heroicStill[0]?.seq : undefined;
+  const stillHoldMs = heroicStill[0]?.holdMs;
+  useEffect(() => {
+    if (stillSeq === undefined || stillHoldMs === undefined) return undefined;
+    const timer = setTimeout(() => setHeroicStill((queued) => (queued[0]?.seq === stillSeq ? queued.slice(1) : queued)), stillHoldMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [stillSeq, stillHoldMs]);
+
+  const up = showing !== null || (chaos !== null && chaos.still) || stillSeq !== undefined;
   useEffect(() => {
     if (!up) return undefined;
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -427,6 +527,10 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   const { cardBack } = useSeatDeckCosmetics(play?.player ?? null);
   // A language change rebuilds the face, as CardFace's labels redraw (R711000).
   const locale = useLocale();
+  const heroicSaid = useMemo(
+    () => (heroic === null ? null : heroicWordsOf(lookup, view, heroic.cue, locale)),
+    [lookup, view, heroic, locale],
+  );
   // SPEC §10.10: use the current face, or the paid-cost definition once it has left the view.
   // #8678: memoized on the play's named fields and the view: the hold timer's advance and the
   // chaos/roll announcements re-render with the same view and build no face.
@@ -489,6 +593,25 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
       <p className="showcase-live" data-testid={showcaseTestid.rollLive} role="status" aria-live="polite">
         {rollSaid !== null && rollSaid.viewer === view.viewer ? rollSaid.words : ""}
       </p>
+      <p className="showcase-live" data-testid={showcaseTestid.heroicLive} role="status" aria-live="polite">
+        {heroicSaid === null
+          ? ""
+          : t(heroicSaid.mighty ? HEROIC_TEXT.mighty : HEROIC_TEXT.said, {
+              card: heroicSaid.cardName,
+              ability: heroicSaid.abilityName,
+              words: heroicSaid.words,
+            })}
+      </p>
+      {heroic !== null && heroicSaid !== null ? (
+        <HeroicBanner
+          key={heroic.seq}
+          said={heroicSaid}
+          option={heroic.cue.option}
+          seq={heroic.seq}
+          holdMs={heroic.holdMs}
+          still={heroic.still}
+        />
+      ) : null}
       {chaos !== null && chaos.still ? <ChaosBanner key={chaos.seq} names={chaos.names} seq={chaos.seq} /> : null}
       {showing !== null && kind !== null
         ? createPortal(
@@ -498,6 +621,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
               data-testid={showcaseTestid.root}
               data-showcase={kind}
               data-showcase-def={face?.defId}
+              data-showcase-instance={showing.play.instanceId}
               data-seq={showing.seq}
               data-motion={showing.reduced ? "reduce" : "full"}
               aria-hidden="true"
@@ -534,7 +658,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
               )}
               {face !== null && parts !== null ? (
                 <span className="showcase-caption" data-testid={showcaseTestid.runs}>
-                  {t("{name}: {parts}", { name: face.name, parts })}
+                  <FlaggedName text={t("{name}: {parts}", { name: face.name, parts })} name={face.chinese === true ? face.name : null} />
                 </span>
               ) : null}
             </div>,

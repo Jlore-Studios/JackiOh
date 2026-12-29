@@ -14,6 +14,8 @@ import { act, cleanup, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { facedDioramaIds } from "../../../../e2e/support/sweepParts.ts";
+import { GLITCH_DEF_ID } from "../wire/engineConfig.ts";
 import { CATALOG } from "@jackioh/cards";
 import { setShips } from "@jackioh/shared";
 
@@ -207,7 +209,9 @@ describe("R3350000 a Mythic's face draws its diorama", () => {
 
   describe("R3350000 every diorama face draws its still picture", () => {
     // One card a test: each draws its face twice and decodes every slice.
-    for (const id of DIORAMAS.keys()) {
+    // R674: the Glitch, printed Mythic (R9997000), wears its blank face, which draws no picture; only its takeover flies
+    // through its diorama. The ids are the browser sweep's own (e2e/support/sweepParts.ts).
+    for (const id of facedDioramaIds([...DIORAMAS.keys()])) {
       it(`R3350000 ${id}'s face, base and Radiant`, () => {
         for (const radiant of FACES) {
           const where = `${id} ${radiant ? "Radiant" : "base"}`;
@@ -217,6 +221,19 @@ describe("R3350000 a Mythic's face draws its diorama", () => {
           cleanup();
         }
       });
+    }
+  });
+
+  it("R3350000 the browser sweep leaves out Glitch alone, whose blank face draws no diorama", () => {
+    const ids = [...DIORAMAS.keys()];
+    const swept = new Set(facedDioramaIds(ids));
+    expect(ids.filter((id) => !swept.has(id))).toEqual([GLITCH_DEF_ID]);
+    for (const radiant of FACES) {
+      const where = radiant ? "Radiant" : "base";
+      const cf = faceIn(GLITCH_DEF_ID, { radiant });
+      expect(cf.hasAttribute("data-diorama"), where).toBe(false);
+      expect(cf.querySelector("[data-slice]"), where).toBeNull();
+      cleanup();
     }
   });
 

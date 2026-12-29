@@ -225,6 +225,7 @@ describe("#2738 a card picker's open picker is its cards alone", () => {
       else expect(modal().querySelector(".prompt-title")?.textContent).toBe(row.problem);
       expect(modal().querySelector(".prompt-count")).toBeNull();
       expect(modal().querySelector(".prompt-board-note")).toBeNull();
+      expect(screen.queryByTestId("prompt-board-preview")).toBeNull();
       expect(modal().querySelector(".prompt-board-hint")).toBeNull();
       expect(modal().querySelector(".prompt-quest-banner")).toBeNull();
       expect(screen.queryByTestId("prompt-submit")).toBeNull();
@@ -389,6 +390,7 @@ describe("#2738 a play's card picker is its cards alone", () => {
       expect(modal().querySelector(".prompt-title")).toBeNull();
       expect(modal().querySelector(".prompt-count")).toBeNull();
       expect(modal().querySelector(".prompt-board-note")).toBeNull();
+      expect(screen.queryByTestId("prompt-board-preview")).toBeNull();
       expect(modal().querySelector(".prompt-board-hint")).toBeNull();
       expect(modal().querySelector(".prompt-quest-banner")).toBeNull();
       expect(screen.queryByTestId("prompt-submit")).toBeNull();

@@ -925,11 +925,9 @@ fn pile_cards(state: &GameState, player: PlayerId, zone: PileZone, top: Option<i
     let pile = match zone {
         PileZone::Field => {
             let mut out: Vec<&CardInstance> = active_units_of(state, player);
-            for slot in slots_of(player, Row::Backrow) {
+            for card in crate::zones::backrow_and_lying_of(state, player) {
                 // R1081000: a standing Unit is among the units already.
-                if let Some(card) = card_at(state, slot)
-                    && !crate::zones::is_standing_unit(state, card)
-                {
+                if !crate::zones::is_standing_unit(state, card) {
                     out.push(card);
                 }
             }
@@ -1484,6 +1482,7 @@ pub fn discover_keyword(args: DiscoverKeywordArgs) -> Effect {
             .pool
             .clone()
             .unwrap_or_else(super::buff::random_pool_keywords);
+        let pool = crate::skirmish::had_here(ctx.state, pool);
         let mut candidates: Vec<crate::wire::Keyword> = Vec::new();
         for keyword in pool {
             let kind = keyword.kind();

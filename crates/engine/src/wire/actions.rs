@@ -359,6 +359,32 @@ pub struct Action {
     pub body: ActionBody,
     pub player_id: PlayerId,
     pub nonce: String,
+    /// R9991001: what the judge decided as this was applied, in the order it was asked; the host that applied
+    /// it writes it, never a client. Absent when it decided nothing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(optional, as = "Option<Vec<JudgeVerdict>>"))]
+    pub judged: Vec<JudgeVerdict>,
+}
+
+/// R9991001: one decision of §10.7's judge, as an action's log row keeps it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum JudgeVerdict {
+    /// Cards ranked, by definition id, best first.
+    Cards { ids: Vec<String> },
+    /// Whether the play was optimal (Meditative #71, R1125).
+    Optimal { optimal: bool },
+    /// The hand cards a Scout revealed (R7774010), by instance id.
+    Scouted { ids: Vec<String> },
+    /// The autopilot's next action (R1183003).
+    Piloted { body: Option<Box<ActionBody>> },
+    /// Which of the attacks offered a forced attack took (R7780002), by its place among them.
+    Attack { at: Option<usize> },
 }
 
 impl Action {
@@ -367,6 +393,7 @@ impl Action {
             body,
             player_id,
             nonce: nonce.into(),
+            judged: Vec::new(),
         }
     }
 
@@ -397,6 +424,7 @@ impl ActionInput {
             body: self.body,
             player_id: self.player_id,
             nonce: nonce.into(),
+            judged: Vec::new(),
         }
     }
 }

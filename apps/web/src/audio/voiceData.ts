@@ -2,6 +2,7 @@
 // Reads only a `PlayerView` or a defId (rule 7, R203): `HIDDEN_DEF_ID` is never in the table.
 
 import {
+  setShips,
   type CardView,
   type PlayerView,
   type PortraitId,
@@ -140,8 +141,11 @@ export function emoteVoiceDef(portrait: PortraitId): string {
   return `emote-${portrait}`;
 }
 
-/** Preload keys for a view, deduped: hand, all units (death), own units (attack, R655), face-up traps (cast); pools per R5188000. */
-export function voiceKeysForView(view: PlayerView, table: CardAudioTable): VoiceKey[] {
+/**
+ * Preload keys for a view, deduped: hand, all units (death), own units (attack, R655), face-up traps (cast); pools per
+ * R5188000. `bothAttack`: a fight nobody plays, where either side's Units may say their attack line (R9967000).
+ */
+export function voiceKeysForView(view: PlayerView, table: CardAudioTable, bothAttack = false): VoiceKey[] {
   const keys: VoiceKey[] = [];
   const seen = new Set<string>();
   const add = (defId: string, hook: VoiceLineKind): void => {
@@ -169,7 +173,7 @@ export function voiceKeysForView(view: PlayerView, table: CardAudioTable): Voice
     }
   }
 
-  for (const u of view.you.units) {
+  for (const u of bothAttack ? [...view.you.units, ...view.opponent.units] : view.you.units) {
     if (u !== null && entryFor(table, u.defId)?.kind === "unit") add(u.defId, "attack");
   }
 
@@ -240,7 +244,10 @@ export function shownCardsOfView(
 /** An unseen card's opening lines: its `play` or `cast`, a pool's numbered ones too. defIds contain "-", so anchored at the end. */
 const OPENING_LINE = /^(.+)-(?:play|cast)\d*$/;
 
-/** R9521000: the recordings an unseen card may be swept for, in manifest order, also by card and by set. */
+/**
+ * R9521000: the recordings an unseen card may be swept for, in manifest order, also by card and by set. A set that has
+ * not shipped has none (R9967003): no card game brings one of its cards.
+ */
 export type UnseenLines = {
   all: VoiceKey[];
   byCard: Map<string, VoiceKey[]>;
@@ -260,9 +267,10 @@ export function unseenLines(
   for (const key of Object.keys(manifest.files) as VoiceKey[]) {
     const cardId = OPENING_LINE.exec(key)?.[1];
     if (cardId === undefined) continue;
+    const set = setOf(cardId);
+    if (set !== undefined && !setShips(set)) continue;
     lines.all.push(key);
     file(lines.byCard, cardId, key);
-    const set = setOf(cardId);
     if (set !== undefined) file(lines.bySet, set, key);
   }
   return lines;

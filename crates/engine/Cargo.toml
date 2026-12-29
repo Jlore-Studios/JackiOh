@@ -29,6 +29,8 @@ ts-rs = { workspace = true, optional = true }
 [dev-dependencies]
 # The golden binary's committed logs and the rule benders run the real cards (SURFACE §2, §13).
 jackioh-cards = { workspace = true }
+# The judge the fixtures' games ask (R9991000).
+jackioh-ai = { workspace = true }
 
 # The integration-test binaries for the ported engine tests (SURFACE §1), the modules of
 # `tests/rules/` from `a` to `o` in `rules`, from `p` through `r` in `rules_2` and the rest in

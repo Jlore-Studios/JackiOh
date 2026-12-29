@@ -42,7 +42,7 @@ fn opening_damage(fought: &Fought) -> i32 {
 fn r9252002_copycat_drone_copies_the_strongest_enemy_at_the_modes_stats() {
     let drone = "bg-plagiarized-copycat-drone";
     let radiant = "*bg-plagiarized-copycat-drone";
-    // Steven is 4/2 here and Ravager 4/5: the leftmost of equals.
+    // Steven is 4/2 here and Ravager 4/4: the leftmost of equals.
     for (me, foes, copy) in [
         (drone, [STEVEN, "bg-ravager"], (STEVENS, false, 4, 2)),
         (radiant, [STEVEN, "bg-ravager"], (STEVENS, true, 8, 4)),
@@ -51,7 +51,7 @@ fn r9252002_copycat_drone_copies_the_strongest_enemy_at_the_modes_stats() {
             ["*bg-spikey-steven", "bg-ravager"],
             (STEVENS, true, 8, 4),
         ),
-        (drone, [CAT, "bg-ravager"], ("battlegrounds-002", false, 4, 5)),
+        (drone, [CAT, "bg-ravager"], ("battlegrounds-002", false, 4, 4)),
     ] {
         let fought = fight(&[me], &foes);
         let (def, radiant, attack, health) = copy;
@@ -123,10 +123,10 @@ fn r9252001_gatling_peas_damage_grows_from_round_to_round() {
 #[test]
 fn model_collapse_leaves_every_enemy_at_least_1_health() {
     for (name, left) in [
-        ("bg-plagiarized-model-collapse", [(1, 1), (0, 1), (1, 2)]),
-        ("*bg-plagiarized-model-collapse", [(0, 1), (0, 1), (0, 1)]),
+        ("bg-plagiarized-model-collapse", [(1, 1), (0, 1), (4, 4)]),
+        ("*bg-plagiarized-model-collapse", [(0, 1), (0, 1), (1, 1)]),
     ] {
-        let fought = fight(&[name], &[STEVEN, CAT, "bg-ravager"]);
+        let fought = fight(&[name], &[STEVEN, CAT, "bg-4-mana-7-7"]);
         assert_eq!(sizes(&opened(&fought, PlayerId::P2)), left);
         assert_eq!(fought.opened().len(), 1);
     }

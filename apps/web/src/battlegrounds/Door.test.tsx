@@ -16,7 +16,7 @@ import { forgetQueued, readWaiting, rememberQueued } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
 import { commandActions } from "../routes/commandEntries.ts";
 import { playCards } from "../routes/playModes.ts";
-import { playTestid } from "../routes/playTestids.ts";
+import { playGroupTestid, playTestid } from "../routes/playTestids.ts";
 import { menuShellTestid } from "../shell/testids.ts";
 import { settle } from "../test/settle.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
@@ -112,6 +112,16 @@ describe("R9262000 the mode shows only where the server says it is on", () => {
     await found(bgTestid.door);
     expect(window.location.pathname).toBe(paths.battlegrounds);
     expect(document.title).toBe("Battlegrounds · JackiOh");
+  });
+
+  it("R9959000 the hub draws Battlegrounds in the Online group ahead of Conquest while it is on", async () => {
+    serve(true);
+    signIn();
+    at(paths.play);
+    render(<App />);
+    await found(playTestid.battlegrounds);
+    const drawn = screen.getByTestId(playGroupTestid("online")).querySelectorAll("[data-card]");
+    expect([...drawn].map((card) => card.getAttribute("data-card"))).toEqual(["bo1", "random", "battlegrounds", "bo3"]);
   });
 
   it("signed out, the door says an account is needed and reads nothing of anyone", async () => {

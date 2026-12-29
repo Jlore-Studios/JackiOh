@@ -1,19 +1,21 @@
 //! ME-PARETO (docs/meditative-set.md M5, MD-D28–MD-D30, R1125, R1126): the judge of "the AI optimal move" and
-//! the Cane's attack. The judge is §10.7's scorer (`subsystems::scorer`), not the budgeted `crates/ai`
-//! (CLAUDE.md rule 4), so server, WASM and replay agree; it scores plays from the concealed view, its verdict
-//! in no view (§10.8). R1844001 (Stinkyscape #147, #147.2): the hint marks cards it would call optimal
-//! (`pareto_hint_ids`), so hinted plays never set off an opposing Pareto Optimality.
+//! the Cane's attack. The judge is §10.7's scorer (`subsystems::scorer`) from the concealed view, its verdict
+//! in the action's log row (R9991001) and in no view (§10.8). R1844001 (Stinkyscape #147, #147.2): the hint marks
+//! the cards it would call optimal (`pareto_hint_ids`), so none sets off an opposing Pareto Optimality.
 
 use std::borrow::Cow;
 
 use serde::{Deserialize, Serialize};
 
+use crate::config::PARETO_CLOSE;
 use crate::effects::combat::{ForcedAttackRandomArgs, forced_attack_random};
 use crate::effects::targets::TargetSpec;
 use crate::script::Effect;
 use crate::state::{CardInstance, GameState, PlayJudgement, find_instance};
+use crate::subsystems::judge::ask;
+use crate::subsystems::scorer::Scored;
 use crate::texts::Feature;
-use crate::wire::{ActionBody, PlayerId, opponent_of};
+use crate::wire::{ActionBody, JudgeVerdict, PlayerId, opponent_of};
 
 /// Whether `player`'s opponent has a card judging their plays: one acting (MD-D28), or a Scout set face-down
 /// (R7774010).
@@ -73,8 +75,23 @@ fn as_their_main_phase(state: &GameState, player: PlayerId) -> Option<Cow<'_, Ga
 
 /// R7774010, R5865300, R8566011: after each action, a Scout's optimal picks are revealed, one at a time.
 pub fn reveal_scouted(state: &mut GameState) {
+    // R9991000: a try's answer that judged the hand again would try every card of it, each asking in turn.
+    if crate::subsystems::scorer::dry_running(state) {
+        return;
+    }
     for player in crate::wire::PLAYER_IDS {
-        let ids = unseen_scouted_ids(state, player);
+        if !scouting(state, crate::wire::opponent_of(player)) {
+            continue;
+        }
+        let ids = ask(
+            state,
+            |verdict| match verdict {
+                JudgeVerdict::Scouted { ids } => Some(ids.clone()),
+                _ => None,
+            },
+            |state| unseen_scouted_ids(state, player),
+            |ids| JudgeVerdict::Scouted { ids: ids.clone() },
+        );
         if !ids.is_empty() {
             crate::revealed_hand::note_seen(state, player, ids.iter().map(String::as_str));
         }
@@ -84,9 +101,6 @@ pub fn reveal_scouted(state: &mut GameState) {
 /// `scouted_ids` of `player`'s hand, or none, unjudged, when no card there is both playable and unseen:
 /// `note_seen` skips a marked one. With one unseen, all are judged: its verdict depends on their scores.
 fn unseen_scouted_ids(state: &GameState, player: PlayerId) -> Vec<String> {
-    if !scouting(state, opponent_of(player)) {
-        return Vec::new();
-    }
     let unseen: Vec<&CardInstance> = state.players[player]
         .hand
         .iter()
@@ -119,39 +133,57 @@ pub fn judged_optimal(state: &GameState, instance_id: &str) -> bool {
     })
 }
 
-/// True when `instance_id` scores at least every other playable card (ties optimal, MD-D28) or stands alone,
-/// so no trigger fires unearned.
-pub fn judge_play(state: &GameState, player: PlayerId, instance_id: &str) -> bool {
-    let Some(mut base) = crate::subsystems::scorer::dry_run_base(state, player) else {
-        return true;
-    };
+/// R1125: `player`'s cards judged, each playable one and `also`, with their scores, in `legal_actions`' order;
+/// `None` outside their main phase.
+fn scored_plays(state: &GameState, player: PlayerId, also: Option<&str>) -> Option<Vec<(String, Scored)>> {
+    let mut base = crate::subsystems::scorer::dry_run_base(state, player)?;
     // Not the last verdict: trials run `run_play_steps`, never `reduce`, which would overwrite it.
     base.play_judgement = None;
-    let mut candidates: Vec<String> = Vec::new();
+    let mut ids: Vec<String> = Vec::new();
     for action in crate::reduce::legal_actions(state, player) {
         if let ActionBody::Play { instance_id: id, .. } = action
-            && !candidates.contains(&id)
+            && !ids.contains(&id)
         {
-            candidates.push(id);
+            ids.push(id);
         }
     }
-    let Some(mine) = crate::subsystems::scorer::score_instance(state, player, instance_id, Some(&mut base))
-    else {
+    if let Some(also) = also
+        && !ids.iter().any(|id| id == also)
+    {
+        ids.push(also.to_string());
+    }
+    Some(
+        ids.into_iter()
+            .filter_map(|id| {
+                let score = crate::subsystems::scorer::score_instance(state, player, &id, &base)?;
+                Some((id, score))
+            })
+            .collect(),
+    )
+}
+
+/// R9991002: optimal is the best card's priority (§10.7) and a value within `PARETO_CLOSE` of its own.
+fn optimal_of(scored: &[(String, Scored)]) -> Vec<String> {
+    let Some(best) = scored.iter().map(|(_, score)| score).min_by(|a, b| a.against(b)) else {
+        return Vec::new();
+    };
+    scored
+        .iter()
+        .filter(|(_, score)| score.priority == best.priority && score.score >= best.score - PARETO_CLOSE)
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+/// True when `instance_id` is among the optimal plays (R9991002) or was never scored, so no trigger fires
+/// unearned.
+pub fn judge_play(state: &GameState, player: PlayerId, instance_id: &str) -> bool {
+    if crate::subsystems::scorer::dry_running(state) {
+        return true;
+    }
+    let Some(scored) = scored_plays(state, player, Some(instance_id)) else {
         return true;
     };
-    for id in &candidates {
-        if id == instance_id {
-            continue;
-        }
-        let Some(other) = crate::subsystems::scorer::score_instance(state, player, id, Some(&mut base))
-        else {
-            continue;
-        };
-        if other.score > mine.score {
-            return false;
-        }
-    }
-    true
+    !scored.iter().any(|(id, _)| id == instance_id) || optimal_of(&scored).iter().any(|id| id == instance_id)
 }
 
 /// R1844001: whether `player` sees the hint: on their turn when shown, or while their hinting card acts.
@@ -176,30 +208,7 @@ pub fn pareto_hint_ids(state: &GameState, player: PlayerId) -> Vec<String> {
 /// its step: `view_for` runs outside any.
 pub fn optimal_play_ids(state: &GameState, player: PlayerId) -> Vec<String> {
     crate::catalog::with_pool_hold(state, || {
-        let Some(mut base) = crate::subsystems::scorer::dry_run_base(state, player) else {
-            return Vec::new();
-        };
-        // As in `judge_play`.
-        base.play_judgement = None;
-        let mut scored: Vec<(String, f64)> = Vec::new();
-        for action in crate::reduce::legal_actions(state, player) {
-            if let ActionBody::Play { instance_id: id, .. } = action
-                && !scored.iter().any(|(held, _)| *held == id)
-                && let Some(card) =
-                    crate::subsystems::scorer::score_instance(state, player, &id, Some(&mut base))
-            {
-                scored.push((id, card.score));
-            }
-        }
-        let best = scored
-            .iter()
-            .map(|(_, score)| *score)
-            .fold(f64::NEG_INFINITY, f64::max);
-        scored
-            .into_iter()
-            .filter(|(_, score)| *score >= best)
-            .map(|(id, _)| id)
-            .collect()
+        scored_plays(state, player, None).map_or_else(Vec::new, |scored| optimal_of(&scored))
     })
 }
 

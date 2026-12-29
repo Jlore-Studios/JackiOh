@@ -309,6 +309,14 @@ pub struct TrackGrant {
     pub at: i64,
 }
 
+/// What the games of several accounts pay at once: the rows of three ledgers.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Payouts {
+    pub jlore: Vec<JloreGrant>,
+    pub items: Vec<InventoryGrant>,
+    pub tracks: Vec<TrackGrant>,
+}
+
 /// R3335001: one row of `public.fleet_track_grants`: the XP and levels the account's Fleet track gained
 /// (§14.15), each signed, at least one not zero; its reason `game` or `dev`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -1149,6 +1157,43 @@ impl Tx<'_> {
     pub async fn economy_lock_account(&mut self, profile_id: &str) -> StoreResult<()> {
         economy_dispatch!(self, lock_account(profile_id))
     }
+
+    /// [`Tx::economy_lock_account`] on each of these, one after the other in the order of their ids.
+    pub async fn economy_lock_accounts(&mut self, profile_ids: &[&str]) -> StoreResult<()> {
+        let mut ids = profile_ids.to_vec();
+        ids.sort_unstable();
+        economy_dispatch!(self, lock_accounts(&ids))
+    }
+
+    /// What each account's `game` Jlore from `from` until `until` (ms) adds up to, and its set tracks, by set.
+    pub async fn economy_payout_reads(
+        &mut self,
+        profile_ids: &[&str],
+        from: i64,
+        until: i64,
+    ) -> StoreResult<Vec<(i64, Vec<SetTrack>)>> {
+        economy_dispatch!(self, payout_reads(profile_ids, from, until))
+    }
+
+    /// Adds each grant to its account's holding and writes its ledger row, all in one statement. A wallet or a
+    /// count only gains; a track that would be none is an error.
+    pub async fn economy_payouts_write(&mut self, payouts: &Payouts) -> StoreResult<()> {
+        for grant in &payouts.jlore {
+            check_jlore(grant)?;
+        }
+        for grant in &payouts.items {
+            check_inventory(grant)?;
+        }
+        for grant in &payouts.tracks {
+            check_track(grant)?;
+        }
+        let jlore = payouts.jlore.iter().map(|grant| grant.delta);
+        let mut deltas = jlore.chain(payouts.items.iter().map(|grant| grant.delta));
+        if let Some(spend) = deltas.find(|delta| *delta < 0) {
+            return Err(refused(format!("a payout only adds, not {spend}")));
+        }
+        economy_dispatch!(self, payouts_write(payouts))
+    }
 }
 
 /// Migration 0045's `on delete cascade`, in the fake (`db::fake::remove_profile_rows`): every row of a
@@ -1201,9 +1246,9 @@ mod pg {
         CardCosmetic, CardPicks, CardProficiency, CosmeticGrant, CosmeticOwners, CounterEntry, CounterGrant,
         EconomyLedger, EconomyReason, FleetGrant, FleetRow, FleetTrack, FullArtPick, GameJloreTotals,
         HeldQuest, IdempotencyRow, InventoryEntry, InventoryGrant, JloreGrant, JloreReason, OwnedCosmetics,
-        PracticeClaim, PracticeClaimCount, PracticeOutcome, PracticeSeed, PracticeSettled, QuestBook,
-        QuestChange, QuestGrant, SetTrack, TrackGrant, count_after, fleet_after, from_literal, literal,
-        track_after,
+        Payouts, PracticeClaim, PracticeClaimCount, PracticeOutcome, PracticeSeed, PracticeSettled,
+        QuestBook, QuestChange, QuestGrant, SetTrack, TrackGrant, count_after, fleet_after, from_literal,
+        literal, track_after,
     };
     use crate::admin::daily::day_of;
     use crate::auth::is_uuid;
@@ -2405,6 +2450,112 @@ mod pg {
         Ok(())
     }
 
+    /// `unnest` answers the ids in the array's order, so they are locked in it.
+    pub async fn lock_accounts(t: &mut PgTx<'_>, profile_ids: &[&str]) -> Result<(), StoreError> {
+        run_as(t, None).await?;
+        sqlx::query(
+            "select pg_advisory_xact_lock(hashtextextended('jackioh.economy:' || id, 0))
+               from unnest($1::text[]) as id",
+        )
+        .bind(profile_ids)
+        .execute(&mut **t)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn payout_reads(
+        t: &mut PgTx<'_>,
+        profile_ids: &[&str],
+        from: i64,
+        until: i64,
+    ) -> Result<Vec<(i64, Vec<SetTrack>)>, StoreError> {
+        run_as(t, None).await?;
+        let rows: Vec<(i64, String)> = sqlx::query_as(
+            r#"select (select coalesce(sum(g.delta), 0)::bigint from public.jlore_grants g
+                        where g.profile_id = p.id and g.reason = $2::text
+                          and g.at >= to_timestamp($3::double precision / 1000.0)
+                          and g.at < to_timestamp($4::double precision / 1000.0)),
+                      (select coalesce(jsonb_agg(jsonb_build_object(
+                                'setId', s.set_id, 'xp', s.xp, 'level', s.level,
+                                'rewardsClaimed', s.rewards_claimed) order by s.set_id collate "C"), '[]')::text
+                         from public.set_tracks s where s.profile_id = p.id)
+                 from unnest($1::uuid[]) with ordinality as p(id, n) order by p.n"#,
+        )
+        .bind(profile_ids)
+        .bind(literal(&JloreReason::Game)?)
+        .bind(from)
+        .bind(until)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.into_iter()
+            .map(|(paid, tracks)| Ok((paid, serde_json::from_str(&tracks)?)))
+            .collect()
+    }
+
+    /// A held track is updated and an absent one inserted, apart for `jlore_grant`'s reason. The accounts are
+    /// locked, so none comes to hold one in between.
+    pub async fn payouts_write(t: &mut PgTx<'_>, payouts: &Payouts) -> Result<(), StoreError> {
+        run_as(t, None).await?;
+        sqlx::query(
+            r#"with jlore as (
+                 select * from rows from (jsonb_to_recordset($1::jsonb)
+                     as ("profileId" uuid, delta bigint, reason text, reference text, dev boolean,
+                         at double precision)) with ordinality
+                   as g(profile_id, delta, reason, ref, dev, at, n)
+               ), items as (
+                 select * from rows from (jsonb_to_recordset($2::jsonb)
+                     as ("profileId" uuid, item text, key text, delta bigint, reason text, reference text,
+                         dev boolean, at double precision)) with ordinality
+                   as g(profile_id, item, key, delta, reason, ref, dev, at, n)
+               ), tracks as (
+                 select * from rows from (jsonb_to_recordset($3::jsonb)
+                     as ("profileId" uuid, "setId" text, xp bigint, levels bigint, rewards bigint, reason text,
+                         reference text, dev boolean, at double precision)) with ordinality
+                   as g(profile_id, set_id, xp, levels, rewards, reason, ref, dev, at, n)
+               ), moves as (
+                 select profile_id, set_id, sum(xp)::bigint as xp, sum(levels)::bigint as levels,
+                        sum(rewards)::bigint as rewards
+                   from tracks group by profile_id, set_id
+               ), wallets as (
+                 insert into public.wallets (profile_id, jlore)
+                 select profile_id, sum(delta)::bigint from jlore group by profile_id
+                 on conflict (profile_id) do update set jlore = public.wallets.jlore + excluded.jlore
+               ), counts as (
+                 insert into public.inventory (profile_id, item, key, count)
+                 select profile_id, item, key, sum(delta)::bigint from items group by profile_id, item, key
+                 on conflict (profile_id, item, key)
+                 do update set count = public.inventory.count + excluded.count
+               ), moved as (
+                 update public.set_tracks s
+                    set xp = s.xp + m.xp, level = s.level + m.levels,
+                        rewards_claimed = s.rewards_claimed + m.rewards
+                   from moves m where s.profile_id = m.profile_id and s.set_id = m.set_id
+               ), begun as (
+                 insert into public.set_tracks (profile_id, set_id, xp, level, rewards_claimed)
+                 select profile_id, set_id, xp, $4::bigint + levels, rewards from moves m
+                  where not exists (select from public.set_tracks s
+                                     where s.profile_id = m.profile_id and s.set_id = m.set_id)
+               ), jlore_rows as (
+                 insert into public.jlore_grants (profile_id, delta, reason, ref, dev, at)
+                 select profile_id, delta, reason, ref, dev, to_timestamp(at / 1000.0) from jlore order by n
+               ), item_rows as (
+                 insert into public.inventory_grants (profile_id, item, key, delta, reason, ref, dev, at)
+                 select profile_id, item, key, delta, reason, ref, dev, to_timestamp(at / 1000.0)
+                   from items order by n
+               )
+               insert into public.set_track_grants (profile_id, set_id, xp, levels, rewards, reason, ref, dev, at)
+               select profile_id, set_id, xp, levels, rewards, reason, ref, dev, to_timestamp(at / 1000.0)
+                 from tracks order by n"#,
+        )
+        .bind(serde_json::to_string(&payouts.jlore)?)
+        .bind(serde_json::to_string(&payouts.items)?)
+        .bind(serde_json::to_string(&payouts.tracks)?)
+        .bind(SET_TRACK_FIRST_LEVEL)
+        .execute(&mut **t)
+        .await?;
+        Ok(())
+    }
+
     pub async fn ledger_get(t: &mut PgTx<'_>, profile_id: &str) -> Result<EconomyLedger, StoreError> {
         run_as(t, Some(profile_id)).await?;
         let rows = |sql: &'static str| sqlx::query(sql).bind(profile_id.to_string());
@@ -3058,8 +3209,9 @@ mod fake {
         CardCosmetic, CardPicks, CardProficiency, CosmeticGrant, CosmeticOwners, CounterEntry, CounterGrant,
         EconomyLedger, EconomyReason, EconomyTables, FleetGrant, FleetTrack, GameJloreTotals, HeldQuest,
         IdempotencyRow, InventoryEntry, InventoryGrant, JloreGrant, JloreReason, NewsClaim, OwnedCosmetics,
-        PracticeClaim, PracticeClaimCount, PracticeOutcome, PracticeSeed, PracticeSettled, QuestBook,
-        QuestChange, QuestGrant, SetTrack, TrackGrant, count_after, fleet_after, literal, track_after,
+        Payouts, PracticeClaim, PracticeClaimCount, PracticeOutcome, PracticeSeed, PracticeSettled,
+        QuestBook, QuestChange, QuestGrant, SetTrack, TrackGrant, count_after, fleet_after, literal, refused,
+        track_after,
     };
     use crate::admin::daily::day_of;
     use crate::db::fake::FakeTx;
@@ -3126,6 +3278,16 @@ mod fake {
         reference: &str,
     ) -> Result<GameJloreTotals, StoreError> {
         let tables = call(f, "economy.wallets.gameTotals")?;
+        Ok(game_jlore_of(tables, profile_id, from, until, reference))
+    }
+
+    fn game_jlore_of(
+        tables: &EconomyTables,
+        profile_id: &str,
+        from: i64,
+        until: i64,
+        reference: &str,
+    ) -> GameJloreTotals {
         let mut totals = GameJloreTotals::default();
         for grant in tables.jlore_grants.iter().filter(|grant| {
             grant.profile_id == profile_id
@@ -3137,7 +3299,7 @@ mod fake {
                 totals.reference += grant.delta;
             }
         }
-        Ok(totals)
+        totals
     }
 
     pub fn game_jlore_totals_many(
@@ -3150,20 +3312,7 @@ mod fake {
         let tables = call(f, "economy.wallets.gameTotalsMany")?;
         Ok(profile_ids
             .iter()
-            .map(|profile_id| {
-                let mut totals = GameJloreTotals::default();
-                for grant in tables.jlore_grants.iter().filter(|grant| {
-                    grant.profile_id == *profile_id
-                        && grant.reason == JloreReason::Game
-                        && (from..until).contains(&grant.at)
-                }) {
-                    totals.day += grant.delta;
-                    if grant.reference.as_deref() == Some(reference) {
-                        totals.reference += grant.delta;
-                    }
-                }
-                totals
-            })
+            .map(|profile_id| game_jlore_of(tables, profile_id, from, until, reference))
             .collect())
     }
 
@@ -3283,30 +3432,36 @@ mod fake {
 
     pub fn tracks_get(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<SetTrack>, StoreError> {
         let tables = call(f, "economy.tracks.get")?;
+        Ok(tracks_of(tables, profile_id))
+    }
+
+    fn tracks_of(tables: &EconomyTables, profile_id: &str) -> Vec<SetTrack> {
         let rows = tables
             .tracks
             .iter()
             .filter(|(owner, _)| owner == profile_id)
             .map(|(_, track)| track.clone())
             .collect();
-        Ok(sorted_by(rows, |track: &SetTrack| track.set_id.clone()))
+        sorted_by(rows, |track: &SetTrack| track.set_id.clone())
     }
 
     pub fn tracks_grant(f: &mut FakeTx<'_>, grant: &TrackGrant) -> Result<Option<SetTrack>, StoreError> {
-        let tables = call(f, "economy.tracks.grant")?;
+        Ok(move_track(call(f, "economy.tracks.grant")?, grant))
+    }
+
+    /// One grant, as `Tx::economy_tracks_grant` writes it.
+    fn move_track(tables: &mut EconomyTables, grant: &TrackGrant) -> Option<SetTrack> {
         let held = tables
             .tracks
             .iter_mut()
             .find(|(owner, track)| *owner == grant.profile_id && track.set_id == grant.set_id);
-        let Some(next) = track_after(held.as_ref().map(|(_, track)| track), grant) else {
-            return Ok(None);
-        };
+        let next = track_after(held.as_ref().map(|(_, track)| track), grant)?;
         match held {
             Some((_, track)) => *track = next.clone(),
             None => tables.tracks.push((grant.profile_id.clone(), next.clone())),
         }
         tables.track_grants.push(grant.clone());
-        Ok(Some(next))
+        Some(next)
     }
 
     pub fn fleet_get(
@@ -3667,6 +3822,44 @@ mod fake {
     /// the seams.
     pub fn lock_account(f: &mut FakeTx<'_>, _profile_id: &str) -> Result<(), StoreError> {
         call(f, "economy.lock")?;
+        Ok(())
+    }
+
+    pub fn lock_accounts(f: &mut FakeTx<'_>, _profile_ids: &[&str]) -> Result<(), StoreError> {
+        call(f, "economy.lockMany")?;
+        Ok(())
+    }
+
+    pub fn payout_reads(
+        f: &mut FakeTx<'_>,
+        profile_ids: &[&str],
+        from: i64,
+        until: i64,
+    ) -> Result<Vec<(i64, Vec<SetTrack>)>, StoreError> {
+        let tables = call(f, "economy.payouts.reads")?;
+        Ok(profile_ids
+            .iter()
+            .map(|id| {
+                (
+                    game_jlore_of(tables, id, from, until, "").day,
+                    tracks_of(tables, id),
+                )
+            })
+            .collect())
+    }
+
+    pub fn payouts_write(f: &mut FakeTx<'_>, payouts: &Payouts) -> Result<(), StoreError> {
+        let tables = call(f, "economy.payouts.write")?;
+        for grant in &payouts.jlore {
+            add_jlore(tables, grant);
+        }
+        for grant in &payouts.items {
+            add_item(tables, grant);
+        }
+        for grant in &payouts.tracks {
+            move_track(tables, grant)
+                .ok_or_else(|| refused(format!("no {} track is left by {grant:?}", grant.set_id)))?;
+        }
         Ok(())
     }
 

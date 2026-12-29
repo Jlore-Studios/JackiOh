@@ -4,7 +4,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, on_field, register_cards, scenario, trace};
+use super::support::{AI, HUMAN, act, on_field, register_cards, scenario, trace};
 
 /// VG #148 Gold Miner, a (4) 5/5 whose Death pays Credits.
 const GOLD_MINER: &str = "vainglorious-148";
@@ -104,6 +104,8 @@ fn r7990000_the_ai_plays_diamond_hands_with_units_at_risk() {
     );
 }
 
+/// The third crystal pays for the Unit Fan of Knives draws too, so the pair does not compete with it for mana:
+/// at two the choice was near even, and which it was turned on where the pools' rolls landed (R380).
 #[test]
 fn r7990000_the_ai_casts_living_forest_before_the_sweep_that_kills_its_treants() {
     register_cards();
@@ -112,15 +114,23 @@ fn r7990000_the_ai_casts_living_forest_before_the_sweep_that_kills_its_treants()
         "seed": seed,
         "p1": {
             "hand": [LIVING_FOREST, { "def": FAN_OF_KNIVES, "radiant": true }],
-            "mana": 2,
+            "mana": 3,
             "library": LIBRARY,
         },
         "p2": { "library": LIBRARY },
     }));
     let turn = ai_turn(s.state(), seed);
-    let credits = turn.state.players[AI].market_credits.unwrap_or(0);
-    assert!(credits > 0, "Gold Treant's Death pays the AI: {}", trace(&turn));
-    assert!(active_units_of(&turn.state, HUMAN).is_empty(), "{}", trace(&turn));
+    // Read as they are paid: the AI may spend the Credits at the Marketplace in the same turn.
+    let mut state = s.state().clone();
+    let paid = turn.actions.iter().any(|action| {
+        state = act(&state, action.player_id, &action.body);
+        state.players[AI].market_credits.unwrap_or(0) > 0 && active_units_of(&state, HUMAN).is_empty()
+    });
+    assert!(
+        paid,
+        "Gold Treant's Death pays the AI, and no Treant is left: {}",
+        trace(&turn)
+    );
 }
 
 #[test]

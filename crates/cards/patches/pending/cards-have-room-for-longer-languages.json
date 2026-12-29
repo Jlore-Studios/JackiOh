@@ -1,0 +1,19 @@
+{
+  "title": "Cards have room for longer languages",
+  "sources": "#9598, #9843",
+  "notes": "R9598000: the card face marks its language, fits its type line and tags to longer words, wraps text without spaces and sizes its lines for each script. No card's data, text or play changes; the faces and their CSS are under apps/web/src/cards/, hence visual (R2529000).",
+  "player": {
+    "title": "Room for longer words",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "A long type line shrinks to fit its card instead of ending in \"…\", and has more room on a card that prints no Attack or Health.",
+      "A long card name takes two lines in the deck builder's deck list instead of being cut after one.",
+      "The language button opens a list of languages to pick from. No card plays any differently."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

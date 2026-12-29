@@ -7275,9 +7275,7 @@
       "death": "Light fades."
     },
     "vainglorious-018-1": {
-      "play": "Twinkle.",
-      "attack": "Glimmer.",
-      "death": "Going nova!"
+      "cast": "Twinkle."
     },
     "vainglorious-019": {
       "cast": "Feeling lucky."
@@ -7891,9 +7889,7 @@
       "death": "Wings wilt."
     },
     "vainglorious-151-1": {
-      "play": "Sticky goo, careful!",
-      "attack": "Splish.",
-      "death": "Just a stain now."
+      "cast": "Sticky goo, careful!"
     },
     "vainglorious-152": {
       "play": "The tide rises.",
@@ -7906,9 +7902,7 @@
       "death": "Rage spent."
     },
     "vainglorious-153-1": {
-      "play": "Earth splits.",
-      "attack": "Rubble rumbles.",
-      "death": "Ground settles."
+      "cast": "Earth splits."
     },
     "vainglorious-154": {
       "play": "Grow, my munions!",
@@ -10003,6 +9997,44 @@
       "attack": "From the top!",
       "death": "One more time!"
     },
+    "puzzlebox-027": {
+      "cast": "Call it."
+    },
+    "puzzlebox-028": {
+      "cast": "Let it ride!"
+    },
+    "puzzlebox-029": {
+      "cast": "Up you go."
+    },
+    "puzzlebox-030": {
+      "cast": "Everyone off the floor!"
+    },
+    "puzzlebox-031": {
+      "cast": "What goes up..."
+    },
+    "puzzlebox-032": {
+      "cast": "Everybody shuffle along."
+    },
+    "puzzlebox-033": {
+      "cast": "Nobody gets in."
+    },
+    "puzzlebox-034": {
+      "cast": "Time's up. Out."
+    },
+    "puzzlebox-035": {
+      "play": "Clear the site!",
+      "attack": "Swinging!",
+      "death": "Bring it down!"
+    },
+    "puzzlebox-036": {
+      "cast": "Eat your greens!"
+    },
+    "puzzlebox-037": {
+      "cast": "Trade you."
+    },
+    "puzzlebox-038": {
+      "cast": "Take your bows."
+    },
     "battlegrounds-005": {
       "play": "Evening. We saw everything.",
       "attack": "Not on this street!",
@@ -10026,7 +10058,7 @@
     "battlegrounds-027": {
       "play": "I have a coupon for that.",
       "attack": "Two for one!",
-      "death": "Void where... prohibited..."
+      "death": "Void where prohibited..."
     },
     "battlegrounds-028": {
       "play": "Hello! I sit with you today?",
@@ -10050,18 +10082,18 @@
     },
     "battlegrounds-041": {
       "play": "The predators are in session.",
-      "attack": "All in favor? Bite!",
-      "death": "Meeting... adjourned."
+      "attack": "All in favor? Bite.",
+      "death": "Committee dissolved..."
     },
     "battlegrounds-042": {
       "play": "Hooks out. Something's drifting.",
       "attack": "Reeling you in!",
-      "death": "Tow me... home."
+      "death": "Tow me home..."
     },
     "battlegrounds-043": {
       "play": "Lay the keel true.",
       "attack": "Rivets away!",
-      "death": "She'll... still float."
+      "death": "She'll still float..."
     },
     "battlegrounds-061": {
       "cast": "Books open, please!"

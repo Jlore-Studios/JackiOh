@@ -3,24 +3,19 @@
 //! card, R387), adding the first, not discovered (R5865605); Radiant ranks and adds Radiant faces.
 
 use jackioh_engine::prelude::*;
-use jackioh_engine::subsystems::{RankPerfectHandOptions, rank_perfect_hand};
+use jackioh_engine::subsystems::{RankPerfectHandOptions, perfect_pick};
 
 pub const ID: &str = "vainglorious-083";
 
 fn wish(radiant: bool) -> Script {
     Script {
         start_of_turn: Some(hook(move |ctx| {
-            let ranked = rank_perfect_hand(
-                ctx.state,
-                ctx.controller,
-                RankPerfectHandOptions {
-                    radiant: Some(radiant),
-                    self_def_id: Some(ID.to_string()),
-                },
-            );
-            ranked
-                .first()
-                .map(|best| vec![add_to_hand(json_as(json!({ "defId": best.def.id, "radiant": radiant })))])
+            let options = RankPerfectHandOptions {
+                radiant: Some(radiant),
+                self_def_id: Some(ID.to_string()),
+            };
+            perfect_pick(ctx.sink.state, ctx.controller, options, false)
+                .map(|best| vec![add_to_hand(json_as(json!({ "defId": best, "radiant": radiant })))])
                 .unwrap_or_default()
         })),
         ..Script::default()

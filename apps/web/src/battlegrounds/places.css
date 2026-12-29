@@ -1,0 +1,131 @@
+/* The places at a game's end (FinalScreen.tsx), and a player's last games (YourStatistics.tsx), which are drawn as they are. */
+
+.bg-final {
+  display: grid;
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-3);
+  gap: var(--space-3);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.bg-final__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.bg-final__head button {
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-md);
+}
+
+.bg-places {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.bg-places > ol {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.bg-placed {
+  display: grid;
+  align-items: center;
+  padding: var(--space-3);
+  gap: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  grid-template-areas:
+    "place face who"
+    "band band band"
+    "augs augs augs";
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+
+.bg-placed[data-self="true"] {
+  border-color: var(--you);
+}
+
+.bg-placed__place {
+  grid-area: place;
+  min-width: var(--space-8);
+  font-size: var(--type-2xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+  text-align: center;
+}
+
+.bg-placed > .bg-portrait {
+  grid-area: face;
+  width: 44px;
+  height: 44px;
+}
+
+.bg-placed__who {
+  grid-area: who;
+  min-width: 0;
+}
+
+.bg-placed__who h2 {
+  font-size: var(--type-md);
+}
+
+.bg-placed__who p,
+.bg-placed__none,
+.bg-placed__augments {
+  color: var(--text-dim);
+}
+
+.bg-placed__band {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: band;
+  container-type: inline-size;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* Five across, and the Unit a hand lent to the fight (Bunk Bed) under them. */
+.bg-placed__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.bg-placed__row .bg-card {
+  display: block;
+  /* Two full rows on one line where there is room, else five cards across. Past 104 px the face turns to its long
+     form, whose numbers are smaller. */
+  width: clamp(
+    min(68px, (100cqw - 4 * var(--space-1)) / 5),
+    (100cqw - 8 * var(--space-1) - var(--space-4)) / 10,
+    104px
+  );
+  touch-action: auto;
+}
+
+/* Most of a final warband has grown, and its green Attack is lost on a bright coin this small. */
+.bg-placed .cf-atk .cf-icon {
+  filter: brightness(0.55);
+}
+
+.bg-placed__augments {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: augs;
+  /* Under an icon lies what a finger's band (index.css) reaches past it. */
+  gap: var(--space-5) var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .bg-placed {
+    grid-template-areas:
+      "place face who band"
+      "place face who augs";
+    grid-template-columns: auto auto 9rem minmax(0, 1fr);
+  }
+}

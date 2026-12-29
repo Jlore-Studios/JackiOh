@@ -49,7 +49,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::effects::{drawn_combat_keywords, fuse_cards, random_pool_keywords};
+    use jackioh_engine::effects::{fuse_cards, random_pool_keywords};
     use crate::testing::*;
 
     use super::ID;
@@ -97,14 +97,6 @@ mod tests {
                 ActionBody::Play { targets, .. } => Some(targets.unwrap_or_default()),
                 _ => None,
             })
-            .collect()
-    }
-
-    /// The card's drawn combat keywords as kinds in draw order (R3778000).
-    fn drawn(s: &Scenario, card: &CardInstance) -> Vec<KeywordKind> {
-        drawn_combat_keywords(s.card(&card.id), None)
-            .iter()
-            .map(Keyword::kind)
             .collect()
     }
 

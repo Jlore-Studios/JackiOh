@@ -184,6 +184,7 @@ fn apply(state: &DuosState, seat: DuosSeat, body: DuosActionBody) -> DuosState {
         seat,
         nonce: format!("duos-ai-{count}"),
         body,
+        judged: Vec::new(),
     };
     let result = duos_reduce(state, &action);
     if let Some(error) = &result.error {

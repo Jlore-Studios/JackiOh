@@ -151,7 +151,8 @@ export function createHotseat(options: HotseatOptions): HotseatSession {
 
       state = result.state;
       nonceCount += 1;
-      actions.push(action);
+      // R9991001: the log keeps what the judge decided, which a fold reads back.
+      actions.push(result.judged === undefined ? action : { ...action, judged: result.judged });
       // Draw-offer answers return to the active player.
       if (body.type === "answerDraw") seat = viewOf(seat).active;
       followQuestion(body.type === "offerDraw");

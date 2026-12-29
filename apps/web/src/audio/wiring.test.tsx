@@ -109,6 +109,7 @@ function recordingMusic(): MusicPlayer & { intros: string[]; stings: string[] } 
     intro: () => intros.at(-1) ?? null,
     resetResume: () => undefined,
     preload: () => undefined,
+    prepare: () => undefined,
     setBusy: () => undefined,
     current: () => null,
     wanted: () => null,

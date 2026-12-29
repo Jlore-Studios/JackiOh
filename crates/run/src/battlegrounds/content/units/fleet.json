@@ -115,7 +115,7 @@
     "def": "stinkyscape-073",
     "tier": 5,
     "tribes": ["Fleet"],
-    "attack": 6,
+    "attack": 4,
     "health": 2
   },
   {
@@ -197,9 +197,9 @@
     "def": "stinkyscape-074",
     "tier": 6,
     "tribes": ["Fleet"],
-    "attack": 8,
+    "attack": 6,
     "health": 2,
-    "text": "Immutable, Immune to Spells, Evasive, Charge, Flying, Ranged, Divine Shield",
-    "radiantText": "Immutable, Immune to Spells, Evasive, Charge, Flying, Ranged, Pierce, Divine Shield"
+    "text": "Immune to Spells, Evasive, Charge, Flying, Ranged, Divine Shield",
+    "radiantText": "Immune to Spells, Evasive, Charge, Flying, Ranged, Pierce, Divine Shield"
   }
 ]

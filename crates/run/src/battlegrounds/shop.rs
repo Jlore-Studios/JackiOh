@@ -5,7 +5,7 @@ use jackioh_engine::wire::{KeywordKind, has_keyword};
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
 use super::rules::{
     Source, Stream, Table, aims_at_the_shop, backrow_radiant, card_mut, card_of, fielded_of, gain_keyword,
-    keywords_of, lane_of, shows, targets_of, traded_for, tribes_of,
+    keywords_of, lane_of, targets_of, traded_for, tribes_of,
 };
 use super::{BgCard, BgFind, BgFindTo, BgSeat, BgSeen, BgShop, BgWorn};
 use crate::config::{
@@ -146,6 +146,11 @@ pub(super) fn tier_up_price(content: &BgContent, own: &BgSeat) -> Option<i32> {
     Some((cost - own.tier_up_less - less).max(0))
 }
 
+/// Whether the tavern takes `card`: what `sell` asks, and what the view tells the screen.
+pub(super) fn sells(content: &BgContent, card: &BgCard) -> bool {
+    content.units.contains_key(&card.id)
+}
+
 /// What selling a Unit pays.
 pub(super) fn sale_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> i32 {
     if card.created {
@@ -240,8 +245,6 @@ fn join_refusal(content: &BgContent, card: &BgCard, host: &BgCard) -> Option<&'s
         Some("That lane is taken.")
     } else if host.dormant > 0 {
         Some("That Unit is Dormant: equip it once it wakes.")
-    } else if shows(content, host, KeywordKind::Immutable) {
-        Some("That Unit is Immutable: nothing can join it.")
     } else {
         None
     }
@@ -747,7 +750,7 @@ impl Table<'_> {
     pub(super) fn sell(&mut self, seat: usize, uid: u32) -> Result<(), String> {
         let own = self.seat(seat);
         let card = card_of(own, uid).ok_or(NO_CARD)?;
-        if !self.content.units.contains_key(&card.id) {
+        if !sells(self.content, card) {
             return Err("Only Units can be sold.".into());
         }
         let gold = sale_of(self.content, own, card);

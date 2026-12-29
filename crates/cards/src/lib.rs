@@ -188,6 +188,7 @@ pub fn register_all() {
             extra_turn_cards: EXTRA_TURN_CARDS,
         });
         jackioh_engine::scripts::register_scripts(REGISTRY);
+        jackioh_ai::register_judge();
         jackioh_engine::catalog::register_shipped(history::shipped_catalog);
         jackioh_engine::catalog::register_past_versions(jackioh_engine::catalog::PastVersions {
             ids: history::past_ids,

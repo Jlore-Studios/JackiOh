@@ -115,7 +115,7 @@
 .bg-stats__who {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 :is(.bg-stats__who, .bg-yours__heroes > li) > .bg-portrait {

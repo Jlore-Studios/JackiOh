@@ -970,7 +970,9 @@ fn play_out(
                 after: result.state.clone(),
             });
         }
-        input.log.push(action);
+        input
+            .log
+            .push(jackioh_engine::subsystems::recorded(action, &result.state));
         for (kept, value) in heaviest.iter_mut().zip(weigh(&result.events, &result.state)) {
             if kept.as_ref().is_none_or(|(most, _, _)| value > *most) {
                 *kept = Some((value, n + 1, result.state.clone()));
@@ -1137,6 +1139,7 @@ fn play_coop_game(record: &PerfRecord) -> Result<PlayedDuos> {
             seat,
             nonce: format!("perf-duos-{seed}-{}", log.len()),
             body,
+            judged: Vec::new(),
         };
         let result = duos_reduce(&state, &action);
         if let Some(error) = result.error {
@@ -1157,7 +1160,7 @@ fn play_coop_game(record: &PerfRecord) -> Result<PlayedDuos> {
                 after: result.state.clone(),
             });
         }
-        log.push(action);
+        log.push(jackioh_engine::subsystems::recorded_duos(action, &result.state));
         for (kept, value) in heaviest.iter_mut().zip(weigh_duos(&result.events, &result.state)) {
             if kept.as_ref().is_none_or(|(most, _, _)| value > *most) {
                 *kept = Some((value, log.len(), result.state.clone()));
@@ -1726,6 +1729,7 @@ fn measure(smoke: bool) -> Result<Report> {
                             seat,
                             nonce: format!("perf-duos-timed-{seat}-{i}"),
                             body: listed[i].clone(),
+                            judged: Vec::new(),
                         })
                         .collect::<Vec<_>>()
                 })

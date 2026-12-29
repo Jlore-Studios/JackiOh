@@ -990,12 +990,14 @@ fn unit_view_of(
     let top = pile.first()?;
     let layers = auras.unit_view(top);
     // B3.1, R383: the backrow lane an animated card returns to, `reserved` meanwhile.
-    let home: Option<i32> = if is_animated(state, top) {
+    let lies = crate::zones::lies_on_unit_zone(state, top);
+    let is_animated = is_animated(state, top) && !lies;
+    let home: Option<i32> = if is_animated {
         home_of(state, &top.id).map(|home| home.zone.lane)
     } else {
         None
     };
-    let animated = if is_animated(state, top) {
+    let animated = if is_animated {
         Some(AnimatedView { home })
     } else {
         None
@@ -1085,7 +1087,7 @@ fn unit_view_of(
         },
         // R849000: sick with neither Rush nor Charge, from public facts.
         attacks: crate::combat::several_attacks_in(auras, top),
-        sick: if is_asleep(state, top, &layers.keywords) {
+        sick: if !lies && is_asleep(state, top, &layers.keywords) {
             Some(true)
         } else {
             None
@@ -1164,6 +1166,7 @@ fn condition_targets_of(
 /// §4.1: a unit may act while an exertion (attack or switch; Deft's two, R49) is unspent.
 fn can_act(state: &GameState, auras: &AuraTable<'_>, card: &CardInstance) -> bool {
     turn_open_to(state, card)
+        && !crate::zones::lies_on_unit_zone(state, card)
         && (has_exertion_in(auras, card, ExertionKind::Attack)
             || has_exertion_in(auras, card, ExertionKind::Switch))
 }
@@ -1908,6 +1911,7 @@ fn bare_option(key: String, label: String) -> PendingOption {
     PendingOption {
         key,
         label,
+        text: None,
         instance_id: None,
         def_id: None,
         player: None,
@@ -2183,6 +2187,9 @@ fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> 
                     if radiant {
                         view.radiant = Some(true);
                     }
+                }
+                if let Selection::Mode { option: mode } = &option.selection {
+                    view.text = crate::effects::field_craft::field_option_text(&pending.resume, mode);
                 }
                 view.at = places
                     .as_ref()

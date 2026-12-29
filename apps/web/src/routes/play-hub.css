@@ -117,7 +117,7 @@
 }
 
 /* Past a phone's width the cards stand two to a row, and from 900 px, where the menus take their second column
-   (https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md), three to a row, so the three Online cards are one row. */
+   (https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md), three to a row, so Best of 1, All random and Battlegrounds share the first Online row (R9959000). */
 @media (min-width: 601px) {
   .tavern.play-screen.play-hub .play-group__cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -156,7 +156,7 @@
   font-family: var(--font-text);
   font-size: var(--type-md);
   font-weight: var(--weight-regular);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
   text-align: start;
   text-decoration: none;
   cursor: var(--cursor-glove-point, pointer);
@@ -231,7 +231,7 @@
   color: var(--tavern-text-dim);
   font-size: var(--type-md);
   font-weight: var(--weight-regular);
-  line-height: 1.4;
+  line-height: max(1.4, var(--line-floor, 0));
 }
 
 .tavern.play-screen.play-hub .play-card__facts {

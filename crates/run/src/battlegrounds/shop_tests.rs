@@ -2,16 +2,17 @@
 
 use jackioh_engine::wire::{Keyword, KeywordKind};
 
-use super::content::{BgAugmentTier, BgTrigger};
+use super::content::{BgAugment, BgAugmentCategory, BgAugmentTier, BgTrigger};
+use super::offers::augments_left;
 use super::rules::Source;
 use super::testing::{Lobby, entry};
 use super::{
-    BgAction, BgHeld, BgPassive, BgStanding, BgStep, BgTribe, bg_bot_action, bg_offer_stands, bg_step,
-    bg_view,
+    BgAction, BgHeld, BgOffer, BgPassive, BgStanding, BgStep, BgTribe, bg_bot_action, bg_offer_of_tier,
+    bg_offer_stands, bg_step, bg_view,
 };
 use crate::config::{
-    BG_BACKROW_SLOTS, BG_GOLD_START, BG_HAND_MAX, BG_LANES, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
-    BG_UNIT_PRICE,
+    BG_AUGMENT_ROUNDS, BG_AUGMENT_TIER_WEIGHTS, BG_BACKROW_SLOTS, BG_GOLD_START, BG_HAND_MAX, BG_LANES,
+    BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_UNIT_PRICE,
 };
 
 /// A plain body with no rule.
@@ -1037,7 +1038,7 @@ fn r9249005_a_combat_rule_changes_the_warband_and_nothing_in_the_shop() {
 }
 
 #[test]
-fn r9249008_an_offer_comes_on_rounds_3_6_and_9_and_never_shows_one_twice() {
+fn r9249008_an_offer_comes_on_rounds_3_6_and_9_and_never_shows_one_picked() {
     for seed in 0..20 {
         let mut lobby = Lobby::new(&format!("offers-{seed}"), 4);
         for own in &mut lobby.state.seats {
@@ -1058,15 +1059,13 @@ fn r9249008_an_offer_comes_on_rounds_3_6_and_9_and_never_shows_one_twice() {
                 let offer = lobby.seat(seat).offer.clone().expect("everyone picks at once");
                 assert_eq!(offer.options.len(), 3);
                 assert!(
-                    bg_offer_stands(&lobby.content, &offer.options),
+                    round > 3 || bg_offer_stands(&lobby.content, &offer.options),
                     "{:?}",
                     offer.options
                 );
                 for id in &offer.options {
                     assert!(lobby.content.augments[id].rounds.contains(&round));
-                    if round == 3 {
-                        assert_eq!(lobby.content.augments[id].tier, tier);
-                    }
+                    assert_eq!(lobby.content.augments[id].tier, tier);
                 }
             }
             let id = offer.options[0].clone();
@@ -1090,11 +1089,15 @@ fn r9249008_an_offer_comes_on_rounds_3_6_and_9_and_never_shows_one_twice() {
                 ),
                 "You have swapped that one already."
             );
-            let seen = &lobby.seat(0).seen_augments;
-            let mut once = seen.clone();
+            let picked = lobby.seat(0).augments.iter().map(|held| held.id.clone());
+            let mut once: Vec<String> = match round {
+                9 => picked.chain(options.clone()).collect(),
+                _ => lobby.seat(0).seen_augments.clone(),
+            };
+            let shown = once.len();
             once.sort();
             once.dedup();
-            assert_eq!(once.len(), seen.len());
+            assert_eq!(once.len(), shown, "round {round}");
             lobby.act(
                 0,
                 BgAction::PickAugment {
@@ -1111,32 +1114,165 @@ fn r9249008_an_offer_comes_on_rounds_3_6_and_9_and_never_shows_one_twice() {
     }
 }
 
-/// Every option of every offer swapped, so the guard is asked of what a swap brings too.
+#[test]
+fn r9249008_every_option_and_every_swap_is_of_the_rounds_tier() {
+    for (at, (tiers, _)) in BG_AUGMENT_TIER_WEIGHTS.into_iter().enumerate() {
+        for (seed, fields) in [(0, true), (1, false), (2, true), (3, false)] {
+            let mut lobby = Lobby::new(&format!("tier-{at}-{seed}"), 2);
+            lobby.state.augment_tiers = tiers;
+            if fields {
+                lobby.field(0, BODY, 1);
+            }
+            for (round, tier) in BG_AUGMENT_ROUNDS.into_iter().zip(tiers) {
+                for own in &mut lobby.state.seats {
+                    own.health = 99;
+                }
+                lobby.reach(round);
+                let options = |lobby: &Lobby| lobby.seat(0).offer.clone().expect("an offer").options;
+                let holds = |lobby: &Lobby, options: &[String]| {
+                    assert!(bg_offer_of_tier(&lobby.state, &lobby.content, options));
+                    for (at, id) in options.iter().enumerate() {
+                        assert_eq!(lobby.content.augments[id].tier, tier, "round {round}: {id}");
+                        assert!(!options[at + 1..].contains(id), "{options:?}");
+                        assert!(lobby.seat(0).augments.iter().all(|held| held.id != *id), "{id}");
+                    }
+                };
+                holds(&lobby, &options(&lobby));
+                for option in 0..3 {
+                    let id = options(&lobby)[option].clone();
+                    lobby.act(0, BgAction::SwapAugment { id: id.clone() });
+                    let options = options(&lobby);
+                    holds(&lobby, &options);
+                    assert!(!options.contains(&id), "{id} for itself");
+                }
+                let id = options(&lobby)[seed % 3].clone();
+                lobby.act(0, BgAction::PickAugment { id });
+            }
+        }
+    }
+}
+
+/// What is left to draw as each best one is picked, down to none: a made-up set of augments, all of one round.
+#[test]
+fn r9249008_the_guards_give_way_before_the_tier_does() {
+    use BgAugmentCategory::{Board, Economy, Quest, Shop, Streak};
+    let mut lobby = Lobby::new("gives-way", 2);
+    lobby.reach(3);
+    lobby.state.augment_tiers[0] = BgAugmentTier::Gold;
+    let plain = lobby.content.augments.values().next().expect("one").clone();
+    lobby.content.augments = [
+        ("kept-1", Economy),
+        ("kept-2", Shop),
+        ("going", Board),
+        ("new-1", Quest),
+        ("new-2", Quest),
+        ("new-shop", Shop),
+        ("new-streak", Streak),
+        ("old", Quest),
+        ("old-shop", Shop),
+        ("old-streak", Streak),
+        ("gone", Quest),
+        ("silver", Quest),
+    ]
+    .into_iter()
+    .map(|(id, category)| {
+        let augment = BgAugment {
+            id: id.into(),
+            category,
+            tier: match id {
+                "silver" => BgAugmentTier::Silver,
+                _ => BgAugmentTier::Gold,
+            },
+            rounds: vec![3],
+            tribe: None,
+            ..plain.clone()
+        };
+        (augment.id.clone(), augment)
+    })
+    .collect();
+    let named = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<Vec<_>>();
+    let offer = BgOffer {
+        options: named(&["kept-1", "kept-2", "going"]),
+        swapped: vec![true, false, false],
+    };
+    // "gone" was swapped for "kept-1".
+    lobby.seat_mut(0).seen_augments = named(&[
+        "old",
+        "old-shop",
+        "old-streak",
+        "gone",
+        "kept-2",
+        "going",
+        "kept-1",
+    ]);
+    lobby.seat_mut(0).augments.clear();
+    for expected in [
+        &["new-1", "new-2"][..],
+        &["new-shop"],
+        &["new-streak"],
+        &["old"],
+        &["old-shop"],
+        &["old-streak"],
+        &["gone"],
+        &[],
+    ] {
+        let left = augments_left(&lobby.state, &lobby.content, lobby.seat(0), &offer, 2);
+        assert_eq!(left, expected);
+        for id in left {
+            lobby.seat_mut(0).augments.push(BgHeld {
+                id,
+                ..BgHeld::default()
+            });
+        }
+    }
+}
+
+/// Every option of every offer swapped, so the guards are asked of what a swap brings too.
 #[test]
 fn r9249008_no_offer_and_no_swap_breaks_a_guard() {
-    let category = |lobby: &Lobby, id: &String| lobby.content.augments[id].category;
+    let stands_beside = |lobby: &Lobby, id: &String, others: &[String]| {
+        others
+            .iter()
+            .all(|other| bg_offer_stands(&lobby.content, &[id.clone(), other.clone()]))
+    };
+    // Drawn as the last of what the seat had seen by then: `before` ids came before it.
+    let holds = |lobby: &Lobby, before: usize, id: &String, others: &[String]| {
+        if stands_beside(lobby, id, others) {
+            return;
+        }
+        let round = lobby.state.round;
+        assert!(round > 3, "{id} beside {others:?}");
+        let tier = lobby.content.augments[id].tier;
+        let mut unseen = lobby.content.augments.values().filter(|augment| {
+            augment.tier == tier
+                && augment.rounds.contains(&round)
+                && !lobby.seat(0).seen_augments[..before].contains(&augment.id)
+        });
+        assert!(
+            unseen.all(|augment| !stands_beside(lobby, &augment.id, others)),
+            "round {round}: {id} beside {others:?}"
+        );
+    };
     for seed in 0..40 {
         let mut lobby = Lobby::new(&format!("guard-{seed}"), 2);
         lobby.field(0, BODY, 1);
-        for round in [3, 6, 9] {
+        for round in BG_AUGMENT_ROUNDS {
             for own in &mut lobby.state.seats {
                 own.health = 99;
             }
             lobby.reach(round);
+            let options = lobby.seat(0).offer.clone().expect("an offer").options;
+            let before = lobby.seat(0).seen_augments.len() - options.len();
+            for (at, id) in options.iter().enumerate() {
+                holds(&lobby, before + at, id, &options[..at]);
+            }
             for option in 0..3 {
                 let options = lobby.seat(0).offer.clone().expect("an offer").options;
                 let id = options[option].clone();
                 lobby.act(0, BgAction::SwapAugment { id });
-                let options = lobby.seat(0).offer.clone().expect("still open").options;
-                let categories: Vec<_> = options.iter().map(|id| category(&lobby, id)).collect();
-                for (at, one) in categories.iter().enumerate() {
-                    assert!(!categories[at + 1..].contains(one), "{options:?}");
-                }
-                let has = |category| categories.contains(&category);
-                assert!(
-                    !(has(super::BgAugmentCategory::Economy) && has(super::BgAugmentCategory::Streak)),
-                    "{options:?}"
-                );
+                let mut options = lobby.seat(0).offer.clone().expect("still open").options;
+                let id = options.remove(option);
+                holds(&lobby, lobby.seat(0).seen_augments.len() - 1, &id, &options);
             }
             let id = lobby.seat(0).offer.clone().expect("an offer").options[0].clone();
             lobby.act(0, BgAction::PickAugment { id });
@@ -1484,27 +1620,49 @@ fn r9252000_an_equip_unit_is_a_body_on_an_empty_lane() {
 }
 
 #[test]
-fn r9252000_no_dormant_or_immutable_unit_is_joined() {
+fn r9252000_no_dormant_unit_is_joined() {
     let mut lobby = rich("asleep");
     let sleeper = lobby.field(0, "bg-plagiarized-patient-machine", 1);
-    let fixed = lobby.field(0, BODY, 2);
+    let paragon = lobby.field(0, "bg-paragon-x", 2);
     let own = lobby.seat_mut(0);
     super::rules::card_mut(own, sleeper).expect("fielded").dormant = 1;
-    let still = super::rules::card_mut(own, fixed).expect("fielded");
-    still.keywords.push(Keyword::Immutable);
     let ears = lobby.give(0, EARS);
-    assert_eq!(hosts(&lobby, ears), Some(vec![]));
-    for (lane, why) in [
-        (1, "That Unit is Dormant: equip it once it wakes."),
-        (2, "That Unit is Immutable: nothing can join it."),
-    ] {
-        let play = BgAction::Play {
-            uid: ears,
-            lane: Some(lane),
-            target: None,
-        };
-        assert_eq!(lobby.refused(0, play), why);
+    // Its card prints Immutable, which nothing is here (R9944000).
+    assert_eq!(hosts(&lobby, ears), Some(vec![paragon]));
+    let play = BgAction::Play {
+        uid: ears,
+        lane: Some(1),
+        target: None,
+    };
+    assert_eq!(
+        lobby.refused(0, play),
+        "That Unit is Dormant: equip it once it wakes."
+    );
+    lobby.play(0, ears, 2, None);
+    assert_eq!(lobby.card(0, paragon).worn.len(), 1);
+}
+
+#[test]
+fn r9944000_plastic_surgery_never_gives_one_of_the_three() {
+    let mut given = std::collections::BTreeSet::new();
+    for seed in 0..60 {
+        let mut lobby = rich(&format!("surgery-{seed}"));
+        let unit = lobby.field(0, BODY, 1);
+        for _ in 0..3 {
+            lobby.cast(0, "bg-plastic-surgery", Some(unit));
+        }
+        let keywords = &lobby.card(0, unit).keywords;
+        assert_eq!(keywords.len(), 3);
+        given.extend(keywords.iter().map(|keyword| keyword.kind().as_str()));
     }
+    // Every other keyword of the pool came up.
+    let gone = jackioh_engine::config::SKIRMISH_LACKS.map(KeywordKind::as_str);
+    assert!(gone.iter().all(|kind| !given.contains(kind)), "{given:?}");
+    let pool = jackioh_engine::effects::buff::random_pool_keywords();
+    let kept = pool
+        .iter()
+        .filter(|keyword| !gone.contains(&keyword.kind().as_str()));
+    assert_eq!(given.len(), kept.count(), "{given:?}");
 }
 
 #[test]
@@ -1606,7 +1764,7 @@ fn r9249005_spark_plug_pays_only_after_a_combat_it_attacked_in() {
             lobby.field(0, BODY, 2);
             // With no enemy there is no attack.
             if seed % 2 == 0 {
-                lobby.field_strong(1);
+                lobby.field(1, "bg-4-mana-7-7", 1);
             }
             lobby.next_shop();
             let attacked = lobby.card(0, spark).attacked;
@@ -1908,11 +2066,11 @@ fn r9255002_a_vanilla_unit_keeps_its_gains_and_loses_its_text() {
     lobby.cast(0, "bg-book-of-stats", Some(gifted));
     vanilla(&mut lobby, 1);
     vanilla(&mut lobby, 2);
-    assert_eq!(lobby.stats(0, gifted), (4 + 4, 5 + 4));
+    assert_eq!(lobby.stats(0, gifted), (4 + 4, 4 + 4));
     assert!(has(&lobby, gifted, KeywordKind::Reborn), "given, not printed");
-    assert!(!has(&lobby, gifted, KeywordKind::Rush));
+    assert!(!has(&lobby, gifted, KeywordKind::Charge));
     lobby.cast(0, "bg-book-of-stats", Some(gifted));
-    assert_eq!(lobby.stats(0, gifted), (4 + 8, 5 + 8), "it still gains");
+    assert_eq!(lobby.stats(0, gifted), (4 + 8, 4 + 8), "it still gains");
     let before = lobby.stats(0, loop_);
     lobby.next_shop();
     assert_eq!(lobby.stats(0, loop_), before, "its end of turn is gone");
@@ -1923,7 +2081,7 @@ fn r9255002_a_vanilla_unit_keeps_its_gains_and_loses_its_text() {
     let trainer = lobby.give(0, "bg-personal-trainer");
     lobby.state.seats[0].hand.last_mut().expect("it").vanilla = true;
     lobby.play(0, trainer, 3, None);
-    assert_eq!(lobby.stats(0, gifted), (12, 13));
+    assert_eq!(lobby.stats(0, gifted), (12, 12));
     lobby.with(|table| {
         for lane in [0, 1] {
             let gone = table.seat_mut(0).board[lane].take().expect("a Unit");
@@ -1955,7 +2113,7 @@ fn r9255002_copies_of_a_vanilla_unit_fuse_into_one_with_its_text() {
     let fused = &lobby.seat(0).hand[0];
     assert!(fused.radiant && !fused.vanilla);
     let fused = fused.uid;
-    assert!(has(&lobby, fused, KeywordKind::Rush));
+    assert!(has(&lobby, fused, KeywordKind::Charge));
 }
 
 #[test]

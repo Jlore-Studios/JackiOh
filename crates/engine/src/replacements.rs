@@ -136,11 +136,9 @@ fn candidates(state: &GameState, about: Option<&CardInstance>, moment: Replaceme
                 CandidateZone::Field,
             );
         }
-        for slot in crate::zones::slots_of(player, Row::Backrow) {
+        for card in crate::zones::backrow_and_lying_of(state, player) {
             // R1839000: a Dormant Unit replaces nothing until it awakens.
-            if let Some(card) = crate::zones::card_at(state, slot)
-                && !crate::slumber::is_slumbering(card)
-            {
+            if !crate::slumber::is_slumbering(card) {
                 add_candidate(
                     &mut out,
                     &mut seen,

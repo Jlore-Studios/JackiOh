@@ -9,14 +9,17 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CATALOG } from "@jackioh/cards";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CHINESE } from "../../cards/chinese.ts";
 import { __resetSettingsForTests } from "../../settings/index.ts";
 import { baseView, card, emptySide, unit } from "../../test/fixtures.ts";
 import { IDLE, type Interaction } from "../actions.ts";
+import { CatalogContext, lookupFromDefs } from "../catalog.ts";
 import { gigaTargetTestid } from "../giga.ts";
 import DragLayer from "./DragLayer.tsx";
 import { currentLanding, dropPointOfTestid } from "./landing.ts";
@@ -494,5 +497,27 @@ describe("#8424 the ghost shows the card's cost and stats as the hand's face doe
     expect(cost.getAttribute("data-digits")).toBe("3");
     cleanup();
     expect(part(ghostOf("core-008", { cost: 1 }), "cost").hasAttribute("data-digits")).toBe(false);
+  });
+});
+
+describe("R9598000 the ghost's language", () => {
+  it("R9598000 R1301 a flagged card's ghost marks its name and its text zh-CN, and an English card's does not", () => {
+    const hand = (chinese: boolean): PlayerView =>
+      baseView({ you: emptySide("p1", { hand: [card({ instanceId: "h1", defId: "core-002", cost: 3, ...(chinese ? { chinese } : {}) })] }) });
+    const partsOf = (chinese: boolean): (string | null)[] => {
+      render(
+        <CatalogContext.Provider value={lookupFromDefs(CATALOG)}>
+          <Board view={hand(chinese)} />
+        </CatalogContext.Provider>,
+      );
+      lift(el("hand-card-h1"));
+      const parts = [...el("drag-ghost").querySelectorAll(".drag-ghost-name, .drag-ghost-text")];
+      if (chinese) expect(parts[0]?.textContent).toBe(CHINESE["core-002"]?.name);
+      expect(parts).toHaveLength(2);
+      cleanup();
+      return parts.map((part) => part.getAttribute("lang"));
+    };
+    expect(partsOf(true)).toEqual(["zh-CN", "zh-CN"]);
+    expect(partsOf(false)).toEqual([null, null]);
   });
 });

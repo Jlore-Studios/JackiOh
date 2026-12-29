@@ -269,14 +269,15 @@ fn a_radiant_laser_drill_is_played_on_an_open_backrow_on_either_tier() {
     }
 }
 
-/// Doomsayer is held while a Unit of the seat's stands for it to exile.
+/// Doomsayer is held while a Unit worth more than its free Terminus card (R9981000) stands for it to exile.
 #[test]
-fn doomsayer_is_played_on_an_empty_board_and_held_over_a_unit_it_would_exile() {
+fn doomsayer_is_played_on_a_poor_board_and_held_over_a_unit_worth_more() {
     for tier in tiers() {
         for (field, beside, kept) in [
             (json!([]), &[][..], PLAYED),
             (json!([]), &[TIMMY][..], PLAYED),
-            (json!([VANILLA]), &[][..], HELD),
+            (json!([VANILLA]), &[][..], PLAYED),
+            (json!([THE_ROCK]), &[][..], HELD),
         ] {
             let s = scene(DOOMSAYER, tier, field.clone(), beside, 2, json!(DECK));
             assert_eq!(

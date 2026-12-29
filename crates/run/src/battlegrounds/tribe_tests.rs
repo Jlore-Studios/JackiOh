@@ -186,14 +186,13 @@ fn keel_layer_keeps_nothing_a_piece_lost() {
 
 #[test]
 fn paragon_x_base_and_radiant() {
-    for ((radiant, name), own) in faces("bg-paragon-x").into_iter().zip([(8, 2), (16, 4)]) {
+    for ((radiant, name), own) in faces("bg-paragon-x").into_iter().zip([(6, 2), (12, 4)]) {
         let fought = fight_of("paragon", fielded(&[&name]), weak(1, 40));
         assert_eq!(stats(&fought, 2), [own]);
-        assert_eq!(fought.result.attacks, if radiant { 3 } else { 5 });
+        assert_eq!(fought.result.attacks, if radiant { 4 } else { 7 });
         let state = &fought.boards[2];
         let view = unit_view(state, fighters_of(state, PlayerId::P1)[0]);
         for kind in [
-            KeywordKind::Immutable,
             KeywordKind::ImmuneToSpells,
             KeywordKind::Evasive,
             KeywordKind::Flying,
@@ -402,7 +401,7 @@ fn r9253004_carnivorous_cube_base_and_radiant() {
             warband.units[0].memory = [("eaten".to_string(), meal)].into();
             let fought = against_wall(warband);
             assert_eq!(fought.summoned(wolf), copies, "radiant {radiant}");
-            let stats = if full { (8, 6) } else { (4, 3) };
+            let stats = if full { (8, 4) } else { (4, 2) };
             assert!(
                 fought
                     .stood(wolf)

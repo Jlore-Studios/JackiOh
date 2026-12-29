@@ -4,7 +4,8 @@
 //! (`damage`, then a Freeze or Fragile that a dead one passes) or in the opponent's hand (`hit_hand_unit`: a
 //! Health loss, and a Freeze it lands with, R7782010); Royal
 //! Amnesty buffs her; Wicked Escapade grants Reborn and a Choose one of the other three, remembered and run
-//! at her Death (Royal Amnesty there doing nothing). Radiant prints Disenchant (catalog data, R7760020).
+//! at her Death (Royal Amnesty there doing nothing), with its `heroicOption` cue (R10019000). Radiant prints
+//! Disenchant (catalog data, R7760020).
 
 use indexmap::IndexMap;
 use jackioh_engine::effects::{HitHandUnitArgs, chosen_options, choose_mode, hit_hand_unit, remember};
@@ -111,6 +112,7 @@ fn cry(ctx: &mut EffectContext<'_>, printed: Printed) -> Vec<Effect> {
 }
 
 /// R7782010: Wicked Escapade's pick, run at her Death; Royal Amnesty has nothing to land on (R7782012).
+/// R10019000: the pick's cue first, so its pop-up shows.
 fn death(ctx: &mut EffectContext<'_>, printed: Printed) -> Vec<Effect> {
     let picked = ctx
         .self_
@@ -119,7 +121,11 @@ fn death(ctx: &mut EffectContext<'_>, printed: Printed) -> Vec<Effect> {
         .and_then(Value::as_str)
         .map(str::to_string);
     match picked {
-        Some(option) if option != AMNESTY => option_effects(ctx, &option, printed),
+        Some(option) if option != AMNESTY => {
+            let mut effects = vec![option_cue(&option, false)];
+            effects.extend(option_effects(ctx, &option, printed));
+            effects
+        }
         _ => vec![],
     }
 }
@@ -289,6 +295,31 @@ mod tests {
         });
     }
 
+    /// The options cued since `from`, with each cue's Mighty mark.
+    fn cues(s: &Scenario, from: usize) -> Vec<(String, Option<bool>)> {
+        s.events()[from..]
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::HeroicOption { option, mighty, .. } => Some((option.clone(), *mighty)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn death_cues_the_option_it_runs(radiant: bool) {
+        for (option, expected) in
+            [(RIBBONS, vec![(RIBBONS.to_string(), None)]), (TENDRILS, vec![(TENDRILS.to_string(), None)]), (AMNESTY, vec![])]
+        {
+            let mut s = played(radiant, ESCAPADE);
+            s.answer(pick::mode(option));
+            let malene = s.unit_at(P1, 1);
+            s.state_mut().players[P1].mana.current = 10;
+            let from = s.events().len();
+            s.play(KILL, pick::targets(pick::instance(&malene)));
+            assert_eq!(cues(&s, from), expected, "{option}");
+        }
+    }
+
     fn shows_death(s: &Scenario) -> Option<bool> {
         view_for(s.state(), P2).opponent.units[0].as_ref().expect("Malene in lane 1").has_death
     }
@@ -371,6 +402,11 @@ mod tests {
         }
 
         #[test]
+        fn r10019000_her_death_cues_the_option_it_runs() {
+            death_cues_the_option_it_runs(false);
+        }
+
+        #[test]
         fn r7782012_royal_amnesty_at_her_death_leaves_her_card_clean() {
             let mut s = played(false, ESCAPADE);
             s.answer(pick::mode(AMNESTY));
@@ -404,6 +440,11 @@ mod tests {
         #[test]
         fn r7782010_radiant_shadow_tendrils_gives_survivors_fragile() {
             tendrils_give_survivors_fragile(true);
+        }
+
+        #[test]
+        fn r10019000_her_radiant_death_cues_the_option_it_runs() {
+            death_cues_the_option_it_runs(true);
         }
 
         #[test]

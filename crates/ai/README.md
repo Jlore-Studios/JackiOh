@@ -20,7 +20,12 @@ through the search to the scorers that read them. `decide` takes them from `deci
 Any call outside a decision passes
 `Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing (R5413000's term then reads the state it scores). The crate holds no thread-local.
 
-`src/` never depends on `jackioh-cards`. Callers call `jackioh_cards::register_all()` first: the WASM
+`src/judge.rs` hands the engine §10.7's judge (R9991000): `evaluate`, asked by every card that ranks, picks or
+plays for a player (Zephrys, Pareto Optimality, the Scouts, the autopilot and the rest). A change to `evaluate`
+or `AI_EVAL` makes those cards judge better with it, and claims none of them. Verdicts already given stay as
+they were (R9991001).
+
+`src/` never depends on `jackioh-cards`, which depends on it to register that judge. Callers call `jackioh_cards::register_all()` first: the WASM
 module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
@@ -404,7 +409,8 @@ It keeps `AI_SEARCH.tribute_lines` (1) line one of whose steps played a card for
 `AI_SEARCH.tribute_line_units` (2) Units or more, best first (`tribute_paid`, R7318000): one step in, the
 play reads as the Units it sacrificed.
 A unit's "when this attacks" and "after this attacks" hooks count by one attack (R2688000; Frenzy is
-none, since the twin below holds it too, R4799002):
+none, since the twin below holds it too, R4799002, and its own weight, `keyword.frenzy`, stays 0, 0.5's screen
+having shown no gain, R10098000):
 `attack_hook_prices` walks the same two turns, within `AI_ATTACK_HOOK_PROBE_NODES`; at the start of each
 player's next turn it plays each of that player's units with a hook at the enemy hero, or at the first
 target `legal_actions` lists, beside the same attack by the unit's hookless twin (Vanilla, granted its
@@ -801,7 +807,7 @@ not hold below its printed cost (`added_below_printed`) ranks at the better of h
 at once (`added_play_score`, one more node from the same counter), whatever card made it, so Core #99 Craft a
 Card's fused (0) card is played on rather than cut a step in (R7321001, `AI_SEARCH.added_card_play_read`).
 Every simulated step goes through `reduce_unpiloted`, which leaves a turn the autopilot owes
-(Cognitive Offloading, R1183002) owed instead of playing it by §10.7's scorer inside the step: a line
+(Cognitive Offloading, R1183002) owed instead of playing it by §10.7's judge inside the step: a line
 that hands a turn over is scored where that turn begins (#1337).
 One evaluation (`evaluate_priced`) works out each Unit's view once (§10.4's layers, every aura applied) and lends it
 to all that ask: its worth, its threat, its crits and Pierce and the Taunt walk (`AuraTable::with_units`, which lives
@@ -967,13 +973,13 @@ controllers (the AI, `greedy_action` or `random_action`, §10.7's random policy)
 hash and bookkeeping; `play_ai_turn` plays one AI turn out. A turn that reaches `AI_MATCH.turn_actions` (100)
 is ended for its player, with no decision asked, so an endless combo still leaves a result (R9700000).
 The gates (`AI_GATE`, played by `cargo jackioh gate` through `play_gate_game`) are three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
-needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC §9.9, R8719000); only wins count.
+needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC §9.9, R8719000, last measured in R9890000); only wins count.
 
 | Matchup | Subject | Opponent | Full run | Smoke run |
 | --- | --- | --- | --- | --- |
-| `ai-vs-random` | the AI on Easy | random policy on Easy | 97 of 100 | 19 of 20 |
-| `ai-vs-greedy` | the AI on Easy | greedy baseline on Easy | 38 of 50 | 14 of 20 |
-| `hard-vs-easy` | the AI on Hard | the AI on Easy | 38 of 50 | 14 of 20 |
+| `ai-vs-random` | the AI on Easy | random policy on Easy | 95 of 100 | 18 of 20 |
+| `ai-vs-greedy` | the AI on Easy | greedy baseline on Easy | 37 of 50 | 14 of 20 |
+| `hard-vs-easy` | the AI on Hard | the AI on Easy | 39 of 50 | 15 of 20 |
 
 The perf gate times every decision of one ai-vs-greedy game in a smoke run and six in a full run;
 both also time two hand-built wide boards. It holds them within the node budget and under
@@ -1178,7 +1184,7 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
 
 **The holds.** `src/config.rs`'s tests hold every registered catalog entry, tokens included, to the AI's
 lists: a card of a shape is on its list or on that list's waiver with the reason it is not (#6770, #6879,
-#6880, #6932, #7155, #7209). They read `registered_catalog()`, every set whatever its stage, so a held set's
+#6880, #6932, #7155, #7209, #10125). They read `registered_catalog()`, every set whatever its stage, so a held set's
 card is held to them from the day its entry or its script lands. Those that read the printed text fail on
 the catalog entry; those that read the script fail on the script, so a stub fails none of them until its
 real script lands:
@@ -1196,6 +1202,7 @@ real script lands:
 | `every_last_resort_card_is_listed_or_waived`, `every_refilled_last_resort_is_listed_or_waived` | a whole deck drawn, exiled, discarded or destroyed | text | `AI_LAST_RESORT`, `AI_LAST_RESORT_REFILLED` | `LAST_RESORT_WAIVED`, `LAST_RESORT_REFILLED_WAIVED` |
 | `every_doomed_card_is_listed_or_waived` | a field glow beside a start-of-turn hook, or a start-of-turn end of itself | text and script | `AI_HELD_WHILE_DOOMED` | `HELD_WHILE_DOOMED_WAIVED` |
 | `every_unsupported_card_is_listed_or_waived` | a Unit that can neither attack nor defend and has no Taunt, Tradable or not | text and script | `AI_HELD_UNSUPPORTED` | `HELD_UNSUPPORTED_WAIVED` |
+| `every_lane_hook_card_is_listed_or_waived` | a Field Spell whose turn hook reads the zones beside it | text | `AI_LANE_HOOKS` | `LANE_HOOK_WAIVED` |
 
 A card of a held set has no sweep yet, so it is waived as "unjudged" with its issue (or with what it does
 instead, when it only words like the shape), and a listing is a change of its own with a ruling and beam
@@ -1222,7 +1229,8 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   (`crates/scans/tests/acceptance.rs`, R9455000) fails a list or a named constant asked a raw `def_id`.
 - A keyword's worth, in `KeywordWeights` (`AI_EVAL.keyword`, with `GREEDY_EVAL`'s 0 and its pin), and its
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
-  `crits.rs`).
+  `crits.rs`). A kind with no weight, or 0, has a line in `WAIVED_KEYWORDS` saying what reads it instead or why
+  nothing does; `every_keyword_kind_is_priced_or_waived` fails on a new kind with neither (#10099).
 - A mechanic's reading of a card's static flags in `evaluate.rs` (Cast on Discard's in
   `doomed_hand_card_value`, R5865502; a held Trace's, priced at its rarity's `trace_cost`, the mean cost of the
   cards it may become, behind `EvalWeights::trace_cost_read`, R7993000), or in a module beside it with one call site there (a hit cap's,

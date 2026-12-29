@@ -100,6 +100,8 @@ const KEEP: Record<string, string[]> = {
   "auth/tavern.css": ["(max-width: 400px)"],
   // 900: the info column stands beside the faces up to 900 px tall (B29). 480: a phone upright.
   "cards/inspect/inspect.css": ["(max-height: 900px)", "(max-width: 480px)"],
+  // The bubble's words, measured: smaller where the tavern's sign is narrowest, larger where it is tall.
+  "battlegrounds/bartender/bartender.css": ["(min-height: 700px)", "(max-width: 380px)", "(min-height: 1000px)", "(min-width: 1400px)"],
   // 840: a phone 390x844 and taller keeps a strip above and below the field for the corner props (R3348001).
   "game/arena/arena.css": ["(min-height: 840px)"],
   // The control bar ran off 360 and 375 px phones (B29).

@@ -51,6 +51,8 @@ export const SFX_IDS: readonly SfxId[] = [
   "packCharge",
   // R5571000: a new card's stamp slam.
   "packStamp",
+  // R9967004
+  "coin",
   // #5190
   "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
 ];
@@ -5037,6 +5039,16 @@ const packStamp: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
+/** R9967004: gold laid on the counter, or two coins handed back up. */
+const coin: SfxRecipe = (ctx, out, at, { mine }) => {
+  const len = 0.32;
+  const k = kit(ctx, out, at, len);
+  const clinks = mine === true ? [[0, 1976], [0.08, 2637]] : [[0, 1568]];
+  for (const [start = 0, hz = 0] of clinks) fmBell(k, out, hz, 2.76, 900, start, 0.002, 0.3, start + 0.22);
+  clickTrain(k, out, [0], 5200, 2, 0.5, 0.02);
+  return len;
+};
+
 export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   draw: { recipe: draw, durationMs: 180, gain: 1 },
   play: { recipe: play, durationMs: 260, gain: 0.82 },
@@ -5268,6 +5280,7 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   packCharge: { recipe: packCharge, durationMs: 150, gain: 0.2 },
   // R5571000: a new card's stamp slam, quiet beside the stingers.
   packStamp: { recipe: packStamp, durationMs: 220, gain: 0.35 },
+  coin: { recipe: coin, durationMs: 320, gain: 0.5 },
 };
 
 /** R655: runs `id`'s recipe shifted by `pitch` (a frequency ratio); returns the unshifted length in seconds. */

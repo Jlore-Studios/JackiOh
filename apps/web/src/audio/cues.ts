@@ -134,6 +134,8 @@ export type CueContext = {
    * sentinel. Absent: none.
    */
   named?: (instanceId: string) => string | undefined;
+  /** #9967: what a mode adds as this readable Unit's attack starts. Absent: nothing (R655). */
+  attackLine?: (event: GameEvent, attacker: string) => readonly SoundCue[];
 };
 
 export type CueRow<K extends GameEventType> = {
@@ -620,7 +622,14 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
   },
   // R3334002: a launched Starship's broadside sounds its weapons, or its ram (starshipSounds.ts), in the
   // swing's place once the director has sent them.
-  attackDeclared: { sfx: "attack", cues: (event, ctx) => (ctx.starshipSounded?.(event) === true ? NONE : [sfx("attack")]) },
+  attackDeclared: {
+    sfx: "attack",
+    cues: (event, ctx) => {
+      const sounds = ctx.starshipSounded?.(event) === true ? NONE : [sfx("attack")];
+      const attacker = ctx.attackLine === undefined ? undefined : readableDefOf(ctx, event.attackerId);
+      return attacker === undefined ? sounds : [...sounds, ...(ctx.attackLine?.(event, attacker) ?? NONE)];
+    },
+  },
   attackCancelled: { sfx: "cancel", cues: () => [sfx("cancel")] },
   manaChanged: {
     sfx: "mana",
@@ -812,7 +821,7 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
     },
   },
   // R5865403, R5865402: markers; the option's effects and the roll already sound.
-  heroicOption: silent("a marker: the option's own effects sound"),
+  heroicOption: silent("R10019000's pop-up is silent: the option's own effects sound"),
   optionTaken: silent("a reveal: the option's own effects sound"),
   unlucky: silent("a marker: the roll that missed already sounded"),
   critRolled: silent("a marker: the hit sounds its crit"),

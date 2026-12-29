@@ -12,6 +12,8 @@
 // #5691: Stinkyscape+'s Jayaad, its Shawarma Law and Horizon Breaker joined it when the patch raised them from Epic,
 // owed their set's pass with the rest.
 // The held Stinkyscape++ set's eleven joined it with its effects table (#5689), owed theirs.
+// R9997000: the tokens #9997 newly printed Legendary or Mythic (Chaos Golem, Drone Core XXX, False Vacuum, Singularity,
+// The Prime Generator, Iteration Two, and the ten newer Terminus Starships) joined it, owed their sets' passes.
 
 import { describe, expect, it } from "vitest";
 
@@ -21,13 +23,14 @@ import { FX_CARD_TABLE, isSignature } from "./tables.ts";
 /** Every Legendary and Mythic still owed a signature, in catalog order, by set. */
 const SIGNATURE_PENDING: readonly string[] = [
   // Core
+  "core-095-1",
   "core-100",
   // Stinkyscape
   "stinkyscape-004", "stinkyscape-004-1", "stinkyscape-004-2", "stinkyscape-004-3", "stinkyscape-004-4", "stinkyscape-004-5", "stinkyscape-004-6",
   "stinkyscape-036",
   "stinkyscape-137-1", "stinkyscape-137-2", "stinkyscape-137-3", "stinkyscape-137-4",
   "stinkyscape-154", "stinkyscape-t-shield-layer",
-  "stinkyscape-t-propagation-layer", "stinkyscape-t-meltdown-layer",
+  "stinkyscape-t-propagation-layer", "stinkyscape-t-meltdown-layer", "stinkyscape-t-drone-core-xxx",
   "stinkyscape-t-anomaly-found",
   // Stinkyscape+
   "stinkyscapeplus-003", "stinkyscapeplus-004", "stinkyscapeplus-004-1", "stinkyscapeplus-005", "stinkyscapeplus-007",
@@ -47,7 +50,7 @@ const SIGNATURE_PENDING: readonly string[] = [
   "stinkyscapeplus-t-terminus-starship-heat-death-pilgrim", "stinkyscapeplus-t-terminus-starship-entropys-wake",
   "stinkyscapeplus-t-terminus-starship-red-giant-requiem", "stinkyscapeplus-t-terminus-starship-cold-exodus",
   "stinkyscapeplus-t-terminus-starship-omega-drift", "stinkyscapeplus-t-terminus-starship-farthest-shore",
-  "stinkyscapeplus-t-terminus-starship-nightfall-covenant", "stinkyscapeplus-t-terminus-starship-vacuum-psalm",
+  "stinkyscapeplus-t-terminus-starship-nightfall-covenant", "stinkyscapeplus-t-terminus-starship-vacuum-psalm", "stinkyscapeplus-t-terminus-starship-last-light", "stinkyscapeplus-t-terminus-starship-ashen-skiff", "stinkyscapeplus-t-terminus-starship-final-ferry", "stinkyscapeplus-t-terminus-starship-dusk-tender", "stinkyscapeplus-t-terminus-starship-cinder-barge", "stinkyscapeplus-t-terminus-starship-grave-horizon", "stinkyscapeplus-t-terminus-starship-long-goodbye", "stinkyscapeplus-t-terminus-starship-cold-sun", "stinkyscapeplus-t-terminus-starship-final-harvest", "stinkyscapeplus-t-terminus-starship-starless-hymn",
   // Felinors vs Humans (R5264500: its look's first part, owed the set's signature pass)
   "felinorsvshumans-002", "felinorsvshumans-003", "felinorsvshumans-004", "felinorsvshumans-016",
   "felinorsvshumans-016-1", "felinorsvshumans-016-2", "felinorsvshumans-031", "felinorsvshumans-034",
@@ -88,14 +91,14 @@ const SIGNATURE_PENDING: readonly string[] = [
   // Infinite Assault
   "infiniteassault-023", "infiniteassault-024", "infiniteassault-046", "infiniteassault-047", "infiniteassault-070", "infiniteassault-071",
   "infiniteassault-094", "infiniteassault-095", "infiniteassault-118", "infiniteassault-119", "infiniteassault-142", "infiniteassault-143",
-  "infiniteassault-166", "infiniteassault-167", "infiniteassault-190", "infiniteassault-191", "infiniteassault-214", "infiniteassault-215",
-  "infiniteassault-230", "infiniteassault-232", "infiniteassault-234", "infiniteassault-236", "infiniteassault-238", "infiniteassault-240",
+  "infiniteassault-166", "infiniteassault-167", "infiniteassault-190", "infiniteassault-191", "infiniteassault-214", "infiniteassault-215", "infiniteassault-216-1",
+  "infiniteassault-230", "infiniteassault-232", "infiniteassault-234", "infiniteassault-235-1", "infiniteassault-236", "infiniteassault-238", "infiniteassault-240",
   // Puzzle Box (R8363000), held for good
   "puzzlebox-016",
   // Vainglorious+ (#9663): all but #21 Go Big or Go Home, whose jackpot came with it (R9663171)
   "vaingloriousplus-001", "vaingloriousplus-002", "vaingloriousplus-004-1", "vaingloriousplus-004-2",
   "vaingloriousplus-005", "vaingloriousplus-011", "vaingloriousplus-014", "vaingloriousplus-016",
-  "vaingloriousplus-022", "vaingloriousplus-022-1", "vaingloriousplus-022-3", "vaingloriousplus-022-4",
+  "vaingloriousplus-022", "vaingloriousplus-022-1", "vaingloriousplus-022-3", "vaingloriousplus-022-4", "vaingloriousplus-t-false-vacuum",
 ];
 
 /** Every Legendary and Mythic of the catalog, tokens by the rarity they print, in catalog order, less the Battlegrounds rewrites (R9249053). */
@@ -132,9 +135,9 @@ describe("R3332000 the signature ratchet", () => {
     expect(SIGNATURE_PENDING).not.toContain("core-092");
   });
 
-  it("R3389001 Classic's eleven Legendaries and Mythics are all signatures, so none of its cards is pending", () => {
+  it("R3389001 Classic's Legendaries and Mythics are all signatures, so none of its cards is pending", () => {
     const classic = legendsAndMythics().filter((id) => CATALOG[id]?.set === "Classic");
-    expect(classic).toEqual(["classic-004", "classic-007", "classic-009", "classic-028", "classic-033", "classic-044", "classic-045", "classic-056", "classic-080", "classic-085", "classic-090"]);
+    expect(classic).toEqual(["classic-004", "classic-007", "classic-009", "classic-028", "classic-033", "classic-044", "classic-045", "classic-056", "classic-080", "classic-085", "classic-090", "classic-t-glitch"]);
     for (const id of classic) expect(isSignature(FX_CARD_TABLE.get(id)), id).toBe(true);
     expect(SIGNATURE_PENDING.filter((id) => id.startsWith("classic-"))).toEqual([]);
   });

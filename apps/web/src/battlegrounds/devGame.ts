@@ -1,5 +1,5 @@
 // The game of `/dev/battlegrounds`, from the page's query: `seed` makes one that is the same each time, its salts too;
-// `skip` starts at that round's shop.
+// `skip` starts at that round's shop, and `fits` (e2eGame.ts) has each phase wait for the person.
 
 import { bgConstants } from "./content.ts";
 import { createLocalGame } from "./local.ts";
@@ -18,5 +18,6 @@ export function newDevGame(search: string, count: number): BgStore {
     },
     names: Array.from({ length: bgConstants().seatsMax }, (_, seat) => `Player ${String(seat + 1)}`),
     skip: Number.isSafeInteger(skip) ? skip : 0,
+    waits: query.has("fits"),
   });
 }

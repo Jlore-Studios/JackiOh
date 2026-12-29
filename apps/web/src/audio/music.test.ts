@@ -17,12 +17,15 @@ import {
   MUSIC_INTRO_DUCK_GAIN,
   MUSIC_INTRO_GAIN,
   MUSIC_INTRO_LATE_S,
+  MUSIC_JOIN_FADE_S,
   MUSIC_LEAD_S,
   MUSIC_OPEN_LOWPASS_HZ,
   MUSIC_OPPONENT_GAIN,
   MUSIC_OPPONENT_LOWPASS_HZ,
   MUSIC_RETRY_FIRST_MS,
   MUSIC_RETRY_MAX,
+  MUSIC_STEM_IN_S,
+  MUSIC_STEM_OUT_S,
   MUSIC_STING_FADE_S,
   MUSIC_STING_GAIN,
   MUSIC_STING_S,
@@ -1387,5 +1390,119 @@ describe("R9098000 a failed track is tried again", () => {
     window.dispatchEvent(new Event("online"));
     await settle();
     expect(started(r)).toEqual(["menu"]);
+  });
+});
+
+describe("R9953000 R9953001 a mode's own music", () => {
+  const MODE: MusicManifest = {
+    ...MANIFEST,
+    files: {
+      ...MANIFEST.files,
+      "bg-tavern-1": loop({ intro: 0, loopStart: 0, loopEnd: 16, duration: 24.5, stems: [{ name: "house", at: 0, loopEnd: 16 }, { name: "tense", at: 16.25, loopEnd: 8 }] }),
+      "bg-combat-1": loop({
+        intro: 2,
+        loopStart: 2,
+        loopEnd: 18,
+        duration: 28.5,
+        stems: [{ name: "pulse", at: 0, loopEnd: 10 }, { name: "theme", at: 10.25, loopEnd: 18 }],
+      }),
+      "bg-won": { hash: "x", bytes: 1, bpm: 120, beatsPerBar: 4, loop: false, intro: 4, duration: 5, loopStart: null, loopEnd: null, handoff: 4 },
+    },
+  };
+  const HOUSE = { house: 1, tense: 0 };
+
+  /** The sources of a started track's stems, each with its own gain. */
+  const lastStems = (r: Rig, count: number): { source: FakeNode; gain: FakeNode }[] => voices(r.audio).slice(-count);
+
+  it("R9953001 every stem starts at one instant in its own part of the file, and one left out is silent", async () => {
+    const r = await rig({ manifest: MODE });
+    r.player.request({ track: "bg-combat-1", stems: { pulse: 1 } });
+    await settle();
+    const [pulse, theme] = lastStems(r, 2);
+    expect(pulse?.source.startTime).toBe(theme?.source.startTime);
+    expect([pulse?.source.loopStart, pulse?.source.loopEnd]).toEqual([2, 10]);
+    expect([theme?.source.loopStart, theme?.source.loopEnd]).toEqual([12.25, 28.25]);
+    expect(pulse?.gain.param("gain").events.at(0)).toMatchObject({ value: 1 });
+    expect(theme?.gain.param("gain").events.at(0)).toMatchObject({ value: 0 });
+  });
+
+  it("R9953001 a stem opens full on the next beat and closes from one, and nothing starts again", async () => {
+    const r = await rig({ manifest: MODE });
+    r.player.request({ track: "bg-combat-1", stems: { pulse: 1, theme: 0 } });
+    await settle();
+    const [, theme] = lastStems(r, 2);
+    const origin = theme?.source.startTime ?? Number.NaN;
+    r.audio.advance(3.1);
+    r.player.request({ track: "bg-combat-1", stems: { pulse: 1, theme: 0.6 } });
+    const [opened] = rampsTo(theme?.gain as FakeNode, 0.6);
+    const beats = ((opened ?? Number.NaN) - origin) / 0.5;
+    expect(beats).toBeCloseTo(Math.round(beats), 6);
+    expect((opened ?? 0) - r.audio.currentTime).toBeLessThan(0.5 + MUSIC_LEAD_S + MUSIC_STEM_IN_S);
+    r.audio.advance(2);
+    r.player.request({ track: "bg-combat-1", stems: { pulse: 1, theme: 0 } });
+    const closed = (rampsTo(theme?.gain as FakeNode, 0).at(-1) ?? Number.NaN) - MUSIC_STEM_OUT_S - origin;
+    expect(closed / 0.5).toBeCloseTo(Math.round(closed / 0.5), 6);
+    expect(started(r)).toEqual(["bg-combat-1"]);
+  });
+
+  it("R9953000 a fight comes in on the next beat, and the tavern goes at once", async () => {
+    const r = await rig({ manifest: MODE });
+    r.player.request({ track: "bg-tavern-1", stems: HOUSE });
+    await settle();
+    const [house] = lastStems(r, 2);
+    r.audio.advance(4.3);
+    r.player.request({ track: "bg-combat-1", onBeat: true, stems: { pulse: 1 } });
+    await settle();
+    const [pulse] = lastStems(r, 2);
+    const at = pulse?.source.startTime ?? Number.NaN;
+    expect(at - r.audio.currentTime).toBeLessThan(0.5 + MUSIC_LEAD_S);
+    expect((at - (house?.source.startTime ?? 0)) / 0.5).toBeCloseTo(Math.round((at - (house?.source.startTime ?? 0)) / 0.5), 6);
+    expect(house?.source.stopTime).toBeLessThan(at + MUSIC_JOIN_FADE_S + 0.2);
+  });
+
+  it("R9953000 the tavern goes on where it stopped, after the fight's sting, and the shop does not cut that", async () => {
+    const r = await rig({ manifest: MODE });
+    r.player.request({ track: "bg-tavern-1", stems: HOUSE });
+    await settle();
+    r.audio.advance(9);
+    r.player.request({ track: "bg-combat-1", onBeat: true, stems: { pulse: 1 } });
+    await settle();
+    r.audio.advance(6);
+    r.player.request({ track: "bg-tavern-1", intro: "bg-won", onBeat: true, stems: HOUSE });
+    await settle();
+    expect(started(r)).toEqual(["bg-tavern-1", "bg-combat-1", "bg-won", "bg-tavern-1"]);
+    const [house, tense] = lastStems(r, 2);
+    expect(house?.source.startOffset).toBe(8);
+    // The shorter stem is where it would have been had it played all along.
+    expect(tense?.source.startOffset).toBe(16.25);
+    r.audio.advance(1);
+    r.player.request({ track: "bg-tavern-1", intro: null, stems: { house: 0, tense: 1 } });
+    await settle();
+    expect(started(r)).toHaveLength(4);
+    expect(r.player.log().filter(({ kind, track }) => kind === "stop" && track === "bg-won")).toEqual([]);
+    r.player.resetResume();
+  });
+
+  it("R9953000 what is prepared is decoded already when it is asked for, and waits out an animation", async () => {
+    const r = await rig({ manifest: MODE });
+    r.player.request({ track: "bg-tavern-1", stems: HOUSE });
+    await settle();
+    r.player.setBusy(true);
+    r.player.prepare(["bg-combat-1"]);
+    await settle();
+    expect(r.fetch.urls()).toEqual([url("bg-tavern-1")]);
+    r.player.setBusy(false);
+    await settle();
+    expect(r.fetch.urls()).toEqual([url("bg-tavern-1"), url("bg-combat-1")]);
+    r.player.request({ track: "bg-combat-1", onBeat: true, stems: { pulse: 1 } });
+    expect(started(r), "with nothing left to wait for").toEqual(["bg-tavern-1", "bg-combat-1"]);
+  });
+
+  it("R9953000 while the browser asks to save data nothing is prepared", async () => {
+    const r = await rig({ manifest: MODE, saveData: () => true });
+    r.player.request({ track: "bg-tavern-1", stems: HOUSE });
+    r.player.prepare(["bg-combat-1"]);
+    await settle();
+    expect(r.fetch.urls()).toEqual([url("bg-tavern-1")]);
   });
 });

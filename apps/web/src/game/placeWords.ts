@@ -55,6 +55,17 @@ export function handPlace(side: PlaceSide): string {
   return side === "you" ? t("Your hand") : t("Enemy hand");
 }
 
+/** A zone of a board the viewer only watches, which is neither theirs nor an enemy's (R9939000). */
+export function watchedZonePlace(row: Row, lane: number): string {
+  const n = { lane: formatNumber(lane) };
+  return row === "units" ? t("Units, lane {lane}", n) : t("Backrow, lane {lane}", n);
+}
+
+/** The hand of a player the viewer only watches ("Player 3's hand"). */
+export function watchedHandPlace(name: string): string {
+  return t("{name}'s hand", { name });
+}
+
 /** A side's graveyard ("Your graveyard" / "Enemy graveyard"). */
 export function graveyardPlace(side: PlaceSide): string {
   return side === "you" ? t("Your graveyard") : t("Enemy graveyard");

@@ -155,8 +155,8 @@ const BUILD_DURATIONS: Record<GameEventType, number> = {
   rolled: 1200,
   // Issue #2783 (R2783000): a marker, resolved at once.
   hookResolving: 0,
-  // R5865403, R5865402: markers, resolved at once.
-  heroicOption: 0,
+  // R5865403, R10019000: a Heroic ability's pop-up; R5865402: a marker, resolved at once.
+  heroicOption: 1800,
   optionTaken: 900,
   unlucky: 0,
   critRolled: 0,
@@ -422,7 +422,7 @@ const SAMPLE_TARGETS: Record<GameEventType, string> = {
   boardReplaced: testid.board,
   rolled: testid.banner,
   hookResolving: testid.hero("you"),
-  heroicOption: testid.hero("you"),
+  heroicOption: testid.banner,
   optionTaken: testid.banner,
   unlucky: testid.hero("you"),
   critRolled: testid.hero("you"),
@@ -1181,15 +1181,21 @@ describe("createAnimationQueue", () => {
       expect(ms, "no entry is lengthened").toBeLessThanOrEqual(timed[index]?.durationMs ?? 0);
       expect(ms, "and none is squeezed below the floor").toBeGreaterThanOrEqual(MIN_ENTRY_MS);
     }
-    // R2652001: a batch of coins or dice is pinned, keeping its time out of the budget, as a cast is.
-    const pinned = timed.flatMap((entry, index) => (entry.type === "rolled" ? [index] : []));
+    // R2652001: a batch of coins or dice is pinned, keeping its time out of the budget, as a cast is;
+    // R10019000: so is a Heroic pop-up, which also starts a segment with a budget of its own.
+    const pinned = timed.flatMap((entry, index) => (entry.type === "rolled" || entry.heroic === true ? [index] : []));
     expect(pinned.length, "the stream holds rolls").toBeGreaterThan(0);
     for (const index of pinned) expect(scheduled[index]).toBe(timed[index]?.durationMs);
-    const squeezed = scheduled.filter((_, index) => !pinned.includes(index));
-    // The floor is what a stream of this length costs; without it the budget would be exact.
-    expect(squeezed.reduce((sum, ms) => sum + ms, 0)).toBeLessThanOrEqual(
-      Math.max(BURST_BUDGET_MS, squeezed.length * MIN_ENTRY_MS),
-    );
+    const starts = [0, ...timed.flatMap((entry, index) => (entry.heroic === true ? [index] : []))];
+    expect(starts.length, "the stream holds a Heroic pop-up").toBeGreaterThan(1);
+    for (const [n, start] of starts.entries()) {
+      const end = starts[n + 1] ?? scheduled.length;
+      const squeezed = scheduled.slice(start, end).filter((_, index) => !pinned.includes(start + index));
+      // The floor is what a segment of this length costs; without it the budget would be exact.
+      expect(squeezed.reduce((sum, ms) => sum + ms, 0)).toBeLessThanOrEqual(
+        Math.max(BURST_BUDGET_MS, squeezed.length * MIN_ENTRY_MS),
+      );
+    }
     expect(queue.idle()).toBe(true);
   });
 

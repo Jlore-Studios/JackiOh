@@ -134,9 +134,13 @@ function LostCard({ path, ready }: { path: string; ready: boolean }): ReactEleme
   const flavour = flavourFor(defId, sidecar ?? {})?.flavour;
   const speak = (): void => {
     if (line === null) return;
-    const engine = getAudioEngine();
-    engine.unlock();
-    engine.playVoice(defId, line, 0, VOICE_PRIORITY.summon);
+    try {
+      const engine = getAudioEngine();
+      engine.unlock();
+      engine.playVoice(defId, line, 0, VOICE_PRIORITY.summon);
+    } catch {
+      // Sound must never break input handling.
+    }
     setSpeaking(true);
   };
   return (

@@ -10,7 +10,7 @@ use super::content::{BgContent, BgEffect, BgTrigger};
 use super::offers::augments_left;
 use super::rules::{Source, targets_of, tribes_of};
 use super::shop::{
-    completes_set, hosts_of, power_refusal, price_of, refresh_price, sale_of, slots_at, stats_of,
+    completes_set, hosts_of, power_refusal, price_of, refresh_price, sale_of, sells, slots_at, stats_of,
     tier_up_price,
 };
 use super::{
@@ -50,6 +50,10 @@ pub struct BgCardView {
     pub dormant: i32,
     /// What it costs in the shop, or what selling it pays.
     pub gold: i32,
+    /// Its player may sell it, for `gold`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub sells: bool,
     /// The Units it may be aimed at as it is played, of the board or of the shop, absent when it is not aimed, and for
     /// a Unit in the shop.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -181,6 +185,8 @@ pub struct BgOwnView {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub power_targets: Option<Vec<u32>>,
     pub power_uses: i32,
+    /// The first round the hero power may be used again; 0 when it was never used.
+    pub power_round: i32,
     pub letters: String,
     /// Its accepted actions this shop, of `BG_ACTIONS_MAX`.
     pub actions: i32,
@@ -409,6 +415,52 @@ pub fn bg_view(state: &BgState, content: &BgContent, seat: usize) -> BgView {
     }
 }
 
+/// Which way a spectator goes through the living seats.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgWatchTurn {
+    Next,
+    Previous,
+}
+
+/// The living seat `seat` watches once it is out (R9939000), none while it plays or once the game is over. `now` is
+/// the one it watched.
+pub fn bg_watched(
+    state: &BgState,
+    seat: usize,
+    now: Option<usize>,
+    turn: Option<BgWatchTurn>,
+) -> Option<usize> {
+    if state.seats.get(seat)?.alive() {
+        return None;
+    }
+    bg_living(state, now.unwrap_or(seat), turn)
+}
+
+/// `from` while it lives, unless `turn` moves on from it; else the next living seat in seat order, round and round.
+/// None once the game is over.
+pub fn bg_living(state: &BgState, from: usize, turn: Option<BgWatchTurn>) -> Option<usize> {
+    let living = |at: &usize| state.seats[*at].alive();
+    let count = state.seats.len();
+    if state.phase == BgPhase::Over || from >= count {
+        return None;
+    }
+    if turn.is_none() && living(&from) {
+        return Some(from);
+    }
+    (1..=count)
+        .map(|step| match turn {
+            Some(BgWatchTurn::Previous) => (from + count - step) % count,
+            Some(BgWatchTurn::Next) | None => (from + step) % count,
+        })
+        .find(living)
+}
+
 fn next_of(state: &BgState, seat: usize) -> Option<BgFoe> {
     state.pairs.iter().find_map(|pair| {
         let foe = foe_in(pair, seat)?;
@@ -469,7 +521,10 @@ pub(super) fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
 }
 
 fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
-    let held = |card: &BgCard| card_view(content, own, card, sale_of(content, own, card));
+    let held = |card: &BgCard| BgCardView {
+        sells: sells(content, card),
+        ..card_view(content, own, card, sale_of(content, own, card))
+    };
     let sold = |card: &BgCard| card_view(content, own, card, price_of(content, own, card));
     let offered = |card: &BgCard| BgCardView {
         completes: completes_set(content, own, card),
@@ -520,7 +575,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
             swappable: (0..offer.options.len())
                 .map(|index| {
                     offer.swapped.get(index) == Some(&false)
-                        && !augments_left(state, content, own, &offer.beside(index)).is_empty()
+                        && !augments_left(state, content, own, offer, index).is_empty()
                 })
                 .collect(),
         }),
@@ -529,6 +584,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
         power_refusal: power_refusal(content, own, state.round),
         power_targets: targets_of(content, own, &Source::Power, BgTrigger::Power),
         power_uses: own.power_uses,
+        power_round: own.power_round,
         letters: own.letters.clone(),
         actions: own.counts.actions,
         ready: own.ready,
@@ -563,6 +619,7 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
         keywords: card.keywords.clone(),
         dormant: card.dormant,
         gold,
+        sells: false,
         targets: None,
         hosts: None,
         tribes: tribes_of(content, own, card),

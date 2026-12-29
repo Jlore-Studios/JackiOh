@@ -1246,13 +1246,13 @@ impl SummaryReader {
 /// R376, R4552000: a recorded game's start, set up as played (`summarize_game` and `jackioh_ai::swing_turns`
 /// start here).
 pub fn recorded_start(input: &FoldArgs) -> GameState {
-    // No `dealt`, unlike `fold`: it changes no event.
     create_recorded_game(&CreateGameOptions {
         seed: input.seed.clone(),
         decks: input.decks.clone(),
         catalog: input.catalog.clone(),
         handicaps: input.handicaps.clone(),
-        dealt: None,
+        // R9988001: or a cost read off what a seat was shown (FvH #82) asks for more, and a play is refused.
+        dealt: input.dealt.clone(),
         // R417, R678: setup inputs, so the fold is the game played.
         last_boards: input.last_boards.clone(),
         glitch_boards: input.glitch_boards.clone(),

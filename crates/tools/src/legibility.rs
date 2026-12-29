@@ -491,7 +491,7 @@ fn play_until(
         };
         let matched = moment.events.len() <= NAMED_EVENTS && matches(&moment);
         let viewer = opponent_of(player);
-        log.push(action);
+        log.push(jackioh_engine::subsystems::recorded(action, &state));
         if matched {
             return Some((log, viewer));
         }

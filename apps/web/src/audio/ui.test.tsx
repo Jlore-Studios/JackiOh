@@ -722,6 +722,7 @@ function stillMusic(over: Partial<MusicPlayer>): MusicPlayer {
     intro: () => null,
     resetResume: () => undefined,
     preload: () => undefined,
+    prepare: () => undefined,
     setBusy: () => undefined,
     current: () => null,
     wanted: () => null,

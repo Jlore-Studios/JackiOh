@@ -70,15 +70,16 @@ export function noticesFrom(
   const burn = new Map<Side, BurnNoticeModel>();
   const last = sources.length - 1;
   sources.forEach((source, index) => {
-    for (const [region, type] of source.frames) {
-      if (!NOTICE_EVENTS.includes(type)) continue;
-      // Last matching event; the runner animates in order.
-      const event = [...source.events].reverse().find((e) => e.type === type && regionOf(view, e)?.region === region);
+    const wanted = new Map([...source.frames].filter(([, type]) => NOTICE_EVENTS.includes(type)));
+    // One walk per entry, newest first: the runner animates in order.
+    for (let i = source.events.length - 1; i >= 0 && wanted.size > 0; i -= 1) {
+      const event = source.events[i];
       if (event === undefined) continue;
-      const playing =
-        animating !== undefined && (source.frames === animating || (index === last && animating.get(region) === type));
       const at = regionOf(view, event);
-      if (at === null) continue;
+      if (at === null || wanted.get(at.region) !== event.type) continue;
+      wanted.delete(at.region);
+      const playing =
+        animating !== undefined && (source.frames === animating || (index === last && animating.get(at.region) === event.type));
       const entry = index;
       if (event.type === "fatigue") pile.set(at.side, { kind: "fatigue", count: event.count, playing, entry });
       if (event.type === "drawLimited") pile.set(at.side, { kind: "drawLimit", playing, entry });

@@ -991,8 +991,8 @@ alone counted 51.
     `_production`, within `ReleaseJobs` (two super runs', 40) at once;
   - **`main`'s CI**;
   - **pull requests'**: ready before draft, oldest first;
-  - **the scans** (`Scans`, #9282: `codeql.yml`, `mutants.yml`, `dependency-audit.yml`, `sweep.yml`),
-    tests of `main` no pull request waits for. One starts, whatever its size, only when no run above it
+  - **the scans** (`Scans`, #9282: `codeql.yml`, `mutants.yml`, `dependency-audit.yml`, `sweep.yml`,
+    `battlegrounds.yml`), tests of `main` no pull request waits for. One starts, whatever its size, only when no run above it
     is left waiting and all of its jobs fit, or once it has waited `MaxWaitScan` (2 hours). A person's
     dispatch of one never waits.
   Past the target, each rung but the scans' still starts one run when none of its own holds more than `SmallJobs`,
@@ -1458,8 +1458,8 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    **Surveys.** Once a lane is spare (`suggestions.spare_lanes`, 1; `plan.Spare`: free on
    subscriptions that may start a build or a plan now, not inside `start_headroom` (5%) of a cap,
    with a runner free and nothing queued they can start), it runs suggestion surveys, each on one
-   area of `suggestions.areas` (`rules`, `ai`, `server`, `client`, `ui`, `tests`) no running survey
-   holds;
+   area of `suggestions.areas` (`rules`, `ai`, `server`, `client`, `ui`, `tests`,
+   `battlegrounds`: the mode whole, from its rules to its screens, #9960) no running survey holds;
    its `suggest.running` record holds lane −slot until delivery or housekeeping ends it. Nothing caps
    how many suggestions it makes in all (#6293): it goes on while lanes stand spare, and since an
    approved suggestion joins the queue, which the planner hands out before any survey, it can never

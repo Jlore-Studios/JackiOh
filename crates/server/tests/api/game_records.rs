@@ -1,4 +1,4 @@
-//! Live game records for card statistics (SPEC §9.11, R376, R378; SURFACE §11.3).
+//! Live game records for card statistics (SPEC §9.11, R376, R378, R9988001; SURFACE §11.3).
 //! Records filed after result under start patch (R388) without blocking result delivery.
 
 use std::sync::{Arc, Mutex as StdMutex};
@@ -271,7 +271,7 @@ mod live_game_records {
     use super::*;
 
     /// R6370000: a format game's record names its format, and a game of every set's names none. That the
-    /// record's fold plays the format is `fold_args_of`'s unit test in `src/api/game_records.rs`.
+    /// record's fold plays the format is a unit test in `src/api/game_records.rs`.
     #[tokio::test(start_paused = true)]
     async fn r6370000_the_game_record_names_the_format() {
         let mut h =
@@ -570,5 +570,111 @@ mod live_game_records {
 
         assert_eq!(fold_pending(&app.db).await.expect("the fold again"), FoldedRecords::default());
         assert_eq!(logs.named("game_records.fold_poison").len(), 1);
+    }
+}
+
+/// R9988001: The Last Meow (FvH #82) asks for more by each Felinor of its owner's deck they were shown.
+mod r9988001_a_dealt_deck_folds_unseen {
+    use super::*;
+    use jackioh_engine::testkit::*;
+    use jackioh_server::db::store::MatchActionRow;
+
+    const ID: &str = "felinorsvshumans-082";
+    const DECK_FELINOR: &str = "core-043";
+
+    /// An All Random game's log: p1, dealt a deck with the Meow and one Felinor, plays the Meow for its
+    /// printed cost while the Felinor waits unseen in its deck, then concedes. `None`: `seed` deals no such turn.
+    fn unseen_meow_game(seed: &str, decks: &(Vec<String>, Vec<String>)) -> Option<Vec<Action>> {
+        let mut state = begin_game(&create_game(&CreateGameOptions {
+            seed: seed.to_string(),
+            decks: decks.clone(),
+            dealt: Some(vec![PlayerId::P1, PlayerId::P2]),
+            ..CreateGameOptions::default()
+        }))
+        .state;
+        let mut log: Vec<Action> = Vec::new();
+        for _ in 0..60 {
+            let player = seat_to_act(&state)?;
+            let holds = |cards: &[CardInstance], id: &str| cards.iter().any(|card| card.def_id == id);
+            let side = &state.players[player];
+            let legal = legal_actions(&state, player);
+            let meow = legal
+                .iter()
+                .find(|body| {
+                    matches!(body, ActionBody::Play { instance_id, .. }
+                    if side.hand.iter().any(|card| card.id == *instance_id && card.def_id == ID))
+                })
+                .filter(|_| holds(&side.library, DECK_FELINOR))
+                .cloned();
+            let played = meow.is_some();
+            let body = match meow {
+                Some(play) => play,
+                None if state.mulligan.is_some() => {
+                    ActionBody::Mulligan { keep: side.hand.iter().map(|card| card.id.clone()).collect() }
+                }
+                None => ActionBody::EndTurn,
+            };
+            for (body, last) in [(body, false), (ActionBody::Concede, true)] {
+                if last && !played {
+                    break;
+                }
+                let action = Action::new(body, player, format!("meow-{}", log.len()));
+                let result = reduce(&state, &action);
+                if result.error.is_some() {
+                    return None;
+                }
+                log.push(action);
+                state = result.state;
+            }
+            if played {
+                return Some(log);
+            }
+        }
+        None
+    }
+
+    /// `DECK_SIZE` cards for each seat: Core Units, and in p1's the Meow and the Felinor.
+    fn meow_decks() -> (Vec<String>, Vec<String>) {
+        let size = usize::try_from(DECK_SIZE).expect("a deck size");
+        let units: Vec<String> = jackioh_cards::CATALOG
+            .values()
+            .filter(|def| def.set == SetName::Core && def.type_ == CardType::Unit && !def.token)
+            .filter(|def| !def.tags.contains(&Tag::Felinor))
+            .map(|def| def.id.clone())
+            .take(size)
+            .collect();
+        let mut p1 = vec![ID.to_string(), DECK_FELINOR.to_string()];
+        p1.extend(units.iter().take(size - 2).cloned());
+        (p1, units)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9988001_an_all_random_games_record_folds_with_its_dealt_seats() {
+        jackioh_cards::register_all();
+        let decks = meow_decks();
+        let (seed, log) = (0..200)
+            .map(|n| format!("r9988001-{n}"))
+            .find_map(|seed| unseen_meow_game(&seed, &decks).map(|log| (seed, log)))
+            .expect("some seed deals the turn");
+        let mut h = live_match(Some("random")).await;
+        play_to_concession(&mut h).await;
+        {
+            // The finished match becomes that game.
+            let mut data = fake_lock(&h.app).await;
+            data.tables.game_records.clear();
+            data.tables.game_record_ledger.clear();
+            let row = data.tables.matches.iter_mut().find(|row| row.id == MATCH_ID).expect("the match");
+            row.seed = seed;
+            row.decks = decks;
+            row.win_rates = None;
+            data.tables.match_actions = log
+                .into_iter()
+                .zip(1..)
+                .map(|(action, seq)| MatchActionRow { match_id: MATCH_ID.to_string(), seq, action, at: 0 })
+                .collect();
+        }
+
+        let record = refile_live_game(&h.app, MATCH_ID).await.expect("the record");
+        assert_eq!(record.game.seats.p1.played, [ID]);
     }
 }

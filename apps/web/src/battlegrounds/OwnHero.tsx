@@ -6,7 +6,7 @@ import type { BgHero } from "@jackioh/run";
 
 import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
-import { augmentTierWord } from "./AugmentPick.tsx";
+import { AugmentIcon, augmentTierWord, HeroPowerIcon } from "./bgIcons.tsx";
 import { powerPrice } from "./HeroPick.tsx";
 import { bgContent } from "./content.ts";
 import { tribeWord } from "./face.ts";
@@ -22,6 +22,7 @@ export function OwnHero({ hero, name, onClose }: { hero: BgHero; name: string; o
     <Dialog role="dialog" title={name} onClose={onClose} actions={[]} testid={bgTestid.heroDialog} className="bg-dialog">
       <section className="bg-owned">
         <h3>{t(hero.power.name)}</h3>
+        <HeroPowerIcon hero={hero.id} size="lg" />
         <p className="bg-owned__note">{powerPrice(hero)}</p>
         <p>{t(hero.power.text)}</p>
         {letters !== "" && <p>{t("Letters so far: {letters}", { letters })}</p>}
@@ -36,8 +37,11 @@ export function OwnHero({ hero, name, onClose }: { hero: BgHero; name: string; o
               ? []
               : [
                   <li key={index}>
-                    <strong>{t(augment.name)}</strong> <span className="bg-owned__note">{augmentTierWord(augment.tier)}</span>
-                    <p>{t(augment.text)}</p>
+                    <AugmentIcon id={id} px={44} />
+                    <span>
+                      <strong>{t(augment.name)}</strong> <span className="bg-owned__note">{augmentTierWord(augment.tier)}</span>
+                      <p>{t(augment.text)}</p>
+                    </span>
                   </li>,
                 ];
           })}

@@ -377,13 +377,17 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         .live
         .clone()
         .or_else(|| hand_live(in_play.and_then(|play| play.hand_stats), printed));
-    let stats = stats_of(
-        type_,
-        def.is_some(),
-        printed,
-        live_for_stats.as_ref(),
-        grew_of(def.as_ref(), source),
-    );
+    let stats = if lies_on_a_unit_zone(type_, source) {
+        None
+    } else {
+        stats_of(
+            type_,
+            def.is_some(),
+            printed,
+            live_for_stats.as_ref(),
+            grew_of(def.as_ref(), source),
+        )
+    };
     let tags: Vec<Tag> = match (&source.in_play, &source.tags) {
         (Some(_), Some(tags)) => tags.clone(),
         _ => def.as_ref().map(|def| def.tags.clone()).unwrap_or_default(),
@@ -673,7 +677,7 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         tongue.type_line(type_, token)
     };
     let frame = frame_tags(&tags);
-    let short_tags = tongue.is_english() && frame.len() >= TAG_SHORT_FROM_CHIPS;
+    let crowded = frame.len() >= TAG_SHORT_FROM_CHIPS;
     let tag_chips: Vec<TagChip> = frame
         .into_iter()
         .map(|tag| {
@@ -681,10 +685,11 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
                 FrameTag::AllTribes => tongue.all_tribes().to_string(),
                 FrameTag::Tag(tag) => tongue.tag_word(*tag).to_string(),
             };
-            let text = match &tag {
-                FrameTag::Tag(tag) if short_tags => tag_short(*tag).to_string(),
-                _ => full.clone(),
+            let short = match &tag {
+                FrameTag::Tag(tag) if crowded => tongue.tag_short(*tag),
+                _ => None,
             };
+            let text = short.map_or_else(|| full.clone(), str::to_string);
             TagChip {
                 tag: tag.name(),
                 text,
@@ -1188,6 +1193,23 @@ fn stat_tone(value: i32, printed: Option<i32>) -> StatTone {
     }
 }
 
+/// R10014000: a non-Unit card on a unit zone, not Animated, that is Flexible or has no Health at all, has no
+/// stats to draw.
+fn lies_on_a_unit_zone(type_: CardType, source: &FaceSource) -> bool {
+    type_ != CardType::Unit
+        && source.live.as_ref().is_some_and(|live| {
+            live.max_health == 0
+                || live
+                    .keywords
+                    .iter()
+                    .any(|keyword| keyword.kind() == KeywordKind::Flexible)
+        })
+        && source
+            .in_play
+            .as_ref()
+            .is_some_and(|play| play.animated.is_none())
+}
+
 fn stats_of(
     type_: CardType,
     known: bool,
@@ -1355,7 +1377,7 @@ mod tests {
     use super::*;
     use crate::config::{TAG_ROW_MOST_CHIPS, TAG_SHORT_MAX_CHARS};
     use crate::face::chinese::chinese_name;
-    use crate::face::types::{HandStats, Locale};
+    use crate::face::types::{AnimatedFace, HandStats, Locale};
 
     fn catalog(id: &str) -> CardDef {
         jackioh_cards::register_all();
@@ -1794,6 +1816,54 @@ mod tests {
         assert!(stats_of(CardType::Spell, true, Some(&face), None, None).is_none());
         face.keywords = vec![Keyword::Animated];
         assert!(stats_of(CardType::FieldSpell, true, Some(&face), None, None).is_some());
+    }
+
+    /// R10014000: a Field Spell on a unit zone draws no stats; the same card Animated draws its Unit's.
+    #[test]
+    fn r10014000_a_field_spell_lying_on_a_unit_zone_has_no_stats_on_its_face() {
+        let lying = FaceSource {
+            live: Some(LiveStats {
+                attack: 0,
+                health: 0,
+                max_health: 0,
+                keywords: Vec::new(),
+            }),
+            in_play: Some(InPlay::default()),
+            ..FaceSource::default()
+        };
+        assert!(lies_on_a_unit_zone(CardType::FieldSpell, &lying));
+        assert!(!lies_on_a_unit_zone(CardType::Unit, &lying));
+        let printing_stats = |keywords| FaceSource {
+            live: Some(LiveStats {
+                attack: 2,
+                health: 3,
+                max_health: 3,
+                keywords,
+            }),
+            in_play: Some(InPlay::default()),
+            ..FaceSource::default()
+        };
+        assert!(lies_on_a_unit_zone(
+            CardType::FieldSpell,
+            &printing_stats(vec![Keyword::Flexible])
+        ));
+        assert!(!lies_on_a_unit_zone(
+            CardType::FieldSpell,
+            &printing_stats(Vec::new())
+        ));
+        let animated = FaceSource {
+            in_play: Some(InPlay {
+                animated: Some(AnimatedFace { home: None }),
+                ..InPlay::default()
+            }),
+            ..lying
+        };
+        assert!(!lies_on_a_unit_zone(CardType::FieldSpell, &animated));
+        let elsewhere = FaceSource {
+            live: None,
+            ..animated
+        };
+        assert!(!lies_on_a_unit_zone(CardType::FieldSpell, &elsewhere));
     }
 
     /// R1177001: the frame prints a card's tags, never the Token tag, and "All Tribes" for every tribal tag.

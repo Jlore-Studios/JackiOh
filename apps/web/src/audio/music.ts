@@ -19,6 +19,7 @@ import {
   MUSIC_INTRO_DUCK_RELEASE_TC_S,
   MUSIC_INTRO_GAIN,
   MUSIC_INTRO_LATE_S,
+  MUSIC_JOIN_FADE_S,
   MUSIC_LEAD_S,
   MUSIC_OPEN_LOWPASS_HZ,
   MUSIC_OPPONENT_GAIN,
@@ -28,10 +29,12 @@ import {
   MUSIC_STING_FADE_S,
   MUSIC_STING_GAIN,
   MUSIC_STING_S,
+  MUSIC_STEM_IN_S,
+  MUSIC_STEM_OUT_S,
   MUSIC_TURN_TC_S,
 } from "./constants.ts";
 import { fetchAudioBytes, getAudioEngine } from "./engine.ts";
-import { isStationTrack, musicUrl } from "./musicData.ts";
+import { isStationTrack, musicUrl, resumesTrack } from "./musicData.ts";
 import { loadSoundTables, onSoundTablesLoaded, soundTablesNow, startSoundTables, type SoundTables } from "./soundTablesLoader.ts";
 import { readAudioSettings, subscribeAudioSettings } from "./settings.ts";
 import { savingData } from "../net/saveData.ts";
@@ -43,6 +46,10 @@ export type MusicRequest = {
   /** A sting to play first, when the request starts from silence or the menu (a match's start). */
   intro?: string | null;
   opponentTurn?: boolean;
+  /** R9953000: comes in on the playing track's next beat, the old one gone at once, rather than on its bar line. */
+  onBeat?: boolean;
+  /** R9953001: each stem's gain, 0 for one left out; every stem plays where this is. A change lands on the beat. */
+  stems?: Readonly<Record<string, number>>;
 };
 
 /** "sting": a card's intro cut to its opening (R3332002), started at `at`. */
@@ -63,6 +70,8 @@ export type MusicPlayer = {
   /** Forgets where each station track left off (a new match). */
   resetResume(): void;
   preload(ids: readonly string[]): void;
+  /** R9953000: fetched and decoded ahead of a change that can't wait, between animation bursts. */
+  prepare(ids: readonly string[]): void;
   setBusy(busy: boolean): void;
   /** The track playing or about to take over, else null. */
   current(): string | null;
@@ -123,8 +132,10 @@ type Fade = { t0: number; v0: number; t1: number; v1: number };
 type Voice = {
   id: string;
   track: MusicTrack;
-  source: AudioBufferSourceNode;
+  /** One, or one a stem, all started at one instant. */
+  sources: AudioBufferSourceNode[];
   gain: GainNode;
+  stems: { name: string; gain: GainNode; fade: Fade }[];
   /** The context time at which the track's own time is 0 (its bar grid hangs off this). */
   origin: number;
   startAt: number;
@@ -150,12 +161,23 @@ function gainAt(fade: Fade, t: number): number {
   return fade.v0 + ((fade.v1 - fade.v0) * (t - fade.t0)) / (fade.t1 - fade.t0);
 }
 
+/** `u` seconds into a track, wrapped into its loop. */
+function wrapped(u: number, { loop, loopStart, loopEnd }: Pick<MusicTrack, "loop" | "loopStart" | "loopEnd">): number {
+  if (!loop || loopStart === null || loopEnd === null || u < loopEnd) return u;
+  return loopStart + ((u - loopStart) % (loopEnd - loopStart));
+}
+
 /** The track's own time at context time `t`, wrapped into its loop. */
-function trackTime(voice: Voice, t: number): number {
-  let u = t - voice.origin;
-  const { loop, loopStart, loopEnd } = voice.track;
-  if (loop && loopStart !== null && loopEnd !== null && u >= loopEnd) u = loopStart + ((u - loopStart) % (loopEnd - loopStart));
-  return u;
+const trackTime = (voice: Voice, t: number): number => wrapped(t - voice.origin, voice.track);
+
+/** Moves `param` from where `fade` has it at `at` to `to`, over `seconds`, and answers its new fade. */
+function moveTo(param: AudioParam, fade: Fade, at: number, to: number, seconds: number): Fade {
+  const v0 = gainAt(fade, at);
+  param.cancelScheduledValues(at);
+  if (fade.t1 > at && fade.t0 < at) param.linearRampToValueAtTime(v0, at);
+  else param.setValueAtTime(v0, at);
+  param.linearRampToValueAtTime(to, at + seconds);
+  return { t0: at, v0, t1: at + seconds, v1: to };
 }
 
 export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer {
@@ -169,6 +191,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
     if (options.manifest === undefined) loadedManifest = tables.musicManifest;
     sync();
     pumpPreload();
+    quietly(pumpPrepare);
     if (pendingTableIntro !== null) {
       const id = pendingTableIntro;
       pendingTableIntro = null;
@@ -194,7 +217,8 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
 
   let graph: Graph | null = null;
   let voices: Voice[] = [];
-  let want: { track: string | null; intro: string | null } = { track: null, intro: null };
+  type Want = { track: string | null; intro: string | null; onBeat: boolean; stems: MusicRequest["stems"] };
+  let want: Want = { track: null, intro: null, onBeat: false, stems: undefined };
   let opponent = false;
   /** The turn mix and focus level the graph was last set to; null until the graph exists. */
   let appliedTurn: boolean | null = null;
@@ -214,6 +238,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let retries = 0;
   let heldPreload: string[] = [];
+  let heldPrepare: string[] = [];
   /** R1350: the intro playing, the one being loaded (with the context time it was asked for), and their caches. */
   let clip: Clip | null = null;
   let pendingIntro: { id: string; asked: number } | null = null;
@@ -259,7 +284,10 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
     if (e !== watched) {
       unwatch?.();
       watched = e;
-      unwatch = e.subscribeState(() => quietly(sync));
+      unwatch = e.subscribeState(() => {
+        quietly(sync);
+        quietly(pumpPrepare);
+      });
     }
     return e;
   }
@@ -446,27 +474,53 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
     const g = graph;
     const track = loadedManifest?.files[id];
     if (g === null || track === undefined) return null;
-    const source = g.ctx.createBufferSource();
-    source.buffer = buffer;
-    if (track.loop && track.loopStart !== null && track.loopEnd !== null) {
-      source.loop = true;
-      source.loopStart = track.loopStart;
-      source.loopEnd = track.loopEnd;
-    }
     const gain = g.ctx.createGain();
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(1, at + fadeIn);
-    source.connect(gain);
     gain.connect(g.bed);
-    const voice: Voice = { id, track, source, gain, origin: at - offset, startAt: at, fade: { t0: at, v0: 0, t1: at + fadeIn, v1: 1 }, stopping: false };
-    source.onended = () => {
-      voices = voices.filter((v) => v !== voice);
-      quietly(() => gain.disconnect());
+    const voice: Voice = { id, track, sources: [], gain, stems: [], origin: at - offset, startAt: at, fade: { t0: at, v0: 0, t1: at + fadeIn, v1: 1 }, stopping: false };
+    const play = (into: GainNode, from: number, loopEnd: number | null): void => {
+      const source = g.ctx.createBufferSource();
+      source.buffer = buffer;
+      if (track.loop && track.loopStart !== null && loopEnd !== null) {
+        source.loop = true;
+        source.loopStart = from + track.loopStart;
+        source.loopEnd = from + loopEnd;
+      }
+      source.connect(into);
+      source.onended = () => {
+        voices = voices.filter((v) => v !== voice);
+        quietly(() => gain.disconnect());
+      };
+      source.start(at, from + wrapped(offset, { ...track, loopEnd }));
+      voice.sources.push(source);
     };
-    source.start(at, offset);
+    if (track.stems === undefined) play(gain, 0, track.loopEnd);
+    for (const { name, at: from, loopEnd } of track.stems ?? []) {
+      const level = g.ctx.createGain();
+      const v = stemGain(name);
+      level.gain.setValueAtTime(v, at);
+      level.connect(gain);
+      voice.stems.push({ name, gain: level, fade: { t0: at, v0: v, t1: at, v1: v } });
+      play(level, from, loopEnd);
+    }
     voices.push(voice);
     push({ kind: "start", track: id, at });
     return voice;
+  }
+
+  const stemGain = (name: string): number => (want.stems === undefined ? 1 : (want.stems[name] ?? 0));
+
+  /** R9953001: brings the stems to the gains asked for on the next beat, one that opens already full on it. */
+  function moveStems(voice: Voice, now: number): void {
+    const beat = nextOf(60 / voice.track.bpm, voice, now + MUSIC_LEAD_S + MUSIC_STEM_IN_S);
+    for (const stem of voice.stems) {
+      const to = stemGain(stem.name);
+      if (stem.fade.v1 === to) continue;
+      const opens = to > stem.fade.v1;
+      const at = Math.max(voice.startAt, opens ? beat - MUSIC_STEM_IN_S : beat);
+      stem.fade = moveTo(stem.gain.gain, stem.fade, at, to, opens ? MUSIC_STEM_IN_S : MUSIC_STEM_OUT_S);
+    }
   }
 
   function fadeOut(voice: Voice, at: number, fade: number): void {
@@ -476,22 +530,16 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
     if (at <= voice.startAt) {
       // Never heard: it is called off before its start.
       voices = voices.filter((v) => v !== voice);
-      quietly(() => voice.source.stop(graph?.ctx.currentTime ?? 0));
+      for (const source of voice.sources) quietly(() => source.stop(graph?.ctx.currentTime ?? 0));
       quietly(() => voice.gain.disconnect());
       return;
     }
-    if (voice.track.loop && isStationTrack(voice.id)) {
+    if (voice.track.loop && resumesTrack(voice.id)) {
       const bar = barLength(voice.track);
       resumeAt.set(voice.id, Math.floor(trackTime(voice, at) / bar + 1e-6) * bar);
     }
-    const g = gainAt(voice.fade, at);
-    const param = voice.gain.gain;
-    param.cancelScheduledValues(at);
-    if (voice.fade.t1 > at && voice.fade.t0 < at) param.linearRampToValueAtTime(g, at);
-    else param.setValueAtTime(g, at);
-    param.linearRampToValueAtTime(0, at + fade);
-    voice.fade = { t0: at, v0: g, t1: at + fade, v1: 0 };
-    voice.source.stop(at + fade + STOP_GRACE_S);
+    voice.fade = moveTo(voice.gain.gain, voice.fade, at, 0, fade);
+    for (const source of voice.sources) source.stop(at + fade + STOP_GRACE_S);
   }
 
   /** Fades a track in at a sting's speed if it opens on one, else at a crossfade's. */
@@ -501,10 +549,12 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
     return offset === 0 && (!track.loop || track.intro > 0) ? MUSIC_HANDOFF_FADE_S : MUSIC_FADE_S;
   }
 
-  /** The playing track's next bar line from `soon`, unless that is further off than MUSIC_BAR_WAIT_MAX_S. */
+  /** The first line from `soon` of a grid of `span` seconds that hangs off the voice's start. */
+  const nextOf = (span: number, voice: Voice, soon: number): number => voice.origin + Math.ceil((soon - voice.origin) / span - 1e-6) * span;
+
+  /** The playing track's next bar line (or beat, where one is asked for) from `soon`, unless that is further off than MUSIC_BAR_WAIT_MAX_S. */
   function nextBar(voice: Voice, now: number, soon: number): number {
-    const bar = barLength(voice.track);
-    const next = voice.origin + Math.ceil((soon - voice.origin) / bar - 1e-6) * bar;
+    const next = nextOf(want.onBeat ? 60 / voice.track.bpm : barLength(voice.track), voice, soon);
     return next - now > MUSIC_BAR_WAIT_MAX_S ? soon : next;
   }
 
@@ -524,7 +574,11 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
         for (const v of active) fadeOut(v, now, MUSIC_FADE_S);
         return;
       }
-      if (top()?.id === target) return;
+      const playing = top();
+      if (playing?.id === target) {
+        moveStems(playing, now);
+        return;
+      }
       if (!audible() || loadedManifest.files[target] === undefined) return;
 
       // What is sounding now, and what waits to follow it (a sting's next track).
@@ -569,7 +623,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
           for (const v of waiting) fadeOut(v, at, MUSIC_FADE_S);
         } else {
           at = lead === null ? soon : nextBar(lead, now, soon);
-          for (const v of sounding) fadeOut(v, at, MUSIC_FADE_S);
+          for (const v of sounding) fadeOut(v, at, want.onBeat ? MUSIC_JOIN_FADE_S : MUSIC_FADE_S);
         }
         const introBuffer = intro === null ? undefined : decoded.get(intro);
         const started = intro === null || introBuffer === undefined ? null : startVoice(intro, introBuffer, at, 0, MUSIC_HANDOFF_FADE_S);
@@ -578,7 +632,8 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
         const fading = voices.find((v) => v.stopping && v.id === target && Math.abs(v.fade.t0 - at) < 1e-6 && v.startAt < at);
         if (started !== null && started.track.handoff !== null) {
           at += started.track.handoff;
-          fadeIn = MUSIC_HANDOFF_FADE_S;
+          offset = resumeAt.get(target) ?? 0;
+          fadeIn = offset === 0 ? MUSIC_HANDOFF_FADE_S : MUSIC_FADE_S;
         } else if (fading !== undefined) {
           offset = trackTime(fading, at);
           fadeIn = MUSIC_FADE_S;
@@ -590,6 +645,14 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
       const buffer = decoded.get(target);
       if (buffer !== undefined) startVoice(target, buffer, at, offset, fadeIn);
     });
+  }
+
+  /** R9953000: held as a preload is, and until the context runs, since the decoding is its. */
+  function pumpPrepare(): void {
+    if (busy || disposed || loadedManifest === null || saveData() || !audible() || ensureGraph() === null || !running()) return;
+    const ids = heldPrepare;
+    heldPrepare = [];
+    for (const id of ids) if (loadedManifest.files[id] !== undefined) void decode(id);
   }
 
   function pumpPreload(): void {
@@ -758,7 +821,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
       if (changed) {
         clearRetry();
         retries = 0;
-        want = { track: request.track, intro };
+        want = { track: request.track, intro, onBeat: request.onBeat ?? false, stems: request.stems };
         if (request.track !== null) failed.delete(request.track);
         if (intro !== null) failed.delete(intro);
       }
@@ -772,7 +835,9 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
         failed.clear();
         clearRetry();
       }
-      if (changed || retry) sync();
+      const mixed = !changed && request.stems !== want.stems;
+      if (mixed) want = { ...want, stems: request.stems };
+      if (changed || retry || mixed) sync();
     },
     resetResume() {
       resumeAt.clear();
@@ -880,10 +945,16 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
       heldPreload = [...new Set([...heldPreload, ...ids])];
       pumpPreload();
     },
+    prepare(ids) {
+      if (disposed) return;
+      heldPrepare = [...ids];
+      quietly(pumpPrepare);
+    },
     setBusy(next) {
       busy = next;
       if (!busy) {
         pumpPreload();
+        quietly(pumpPrepare);
         sync();
       }
     },
@@ -902,7 +973,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
       clearRetry();
       unwatch?.();
       for (const v of voices) {
-        quietly(() => v.source.stop());
+        for (const source of v.sources) quietly(() => source.stop());
         quietly(() => v.gain.disconnect());
       }
       const c = clip;

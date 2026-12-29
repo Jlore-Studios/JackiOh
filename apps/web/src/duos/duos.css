@@ -752,7 +752,7 @@
 
   .duos-rail__row:has(.duos-concede__status) .duos-concede__status,
   .duos-rail__row:has(.duos-concede__status) .duos-concede__button {
-    line-height: 1.1;
+    line-height: max(1.1, var(--line-floor, 0));
     white-space: normal;
   }
 
@@ -790,7 +790,7 @@
     display: block;
     max-width: 5em;
     font-size: var(--type-xs);
-    line-height: 1.1;
+    line-height: max(1.1, var(--line-floor, 0));
     text-align: center;
   }
 }

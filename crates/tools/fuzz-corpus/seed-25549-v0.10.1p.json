@@ -1,0 +1,217 @@
+{
+  "seed": 25549,
+  "catalogVersion": "v0.10.1p",
+  "decks": [
+    [
+      "stinkyscape-062",
+      "stinkyscapeplusplus-038",
+      "felinorsvshumans-090",
+      "stinkyscapeplus-139",
+      "infiniteassault-147",
+      "vaingloriousplus-012",
+      "meditative-082",
+      "felinorsvshumans-096",
+      "classic-045",
+      "core-046",
+      "stinkyscapeplusplus-017",
+      "stinkyscape-021",
+      "core-014",
+      "vainglorious-073",
+      "traininggrounds-027",
+      "classic-059",
+      "battlegrounds-028",
+      "felinorsvshumans-044",
+      "stinkyscapeplus-047",
+      "vainglorious-216",
+      "core-097",
+      "stinkyscapeplus-091",
+      "meditative-041",
+      "classic-049",
+      "stinkyscape-098",
+      "stinkyscapeplus-068",
+      "vainglorious-125",
+      "vainglorious-187",
+      "stinkyscape-106",
+      "infiniteassault-200",
+      "meditative-101",
+      "battlegrounds-030",
+      "stinkyscape-002",
+      "stinkyscape-064",
+      "vainglorious-047"
+    ],
+    [
+      "classicplus-029",
+      "vainglorious-198",
+      "core-009",
+      "infiniteassault-110",
+      "battlegrounds-017",
+      "infiniteassault-189",
+      "infiniteassault-229",
+      "vainglorious-006",
+      "classicplus-024",
+      "classic-031",
+      "stinkyscapeplus-046",
+      "stinkyscapeplus-135",
+      "stinkyscape-010",
+      "felinorsvshumans-083",
+      "vaingloriousplus-005",
+      "infiniteassault-002",
+      "classic-033",
+      "stinkyscapeplus-114",
+      "vainglorious-119",
+      "vainglorious-168",
+      "stinkyscapeplus-042",
+      "vainglorious-112",
+      "classic-065",
+      "stinkyscapeplus-040",
+      "stinkyscapeplus-065"
+    ]
+  ],
+  "start": "glitch-boards",
+  "glitchBoards": [
+    [
+      {
+        "defId": "felinorsvshumans-018",
+        "radiant": false
+      },
+      {
+        "defId": "battlegrounds-061",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-102",
+        "radiant": true
+      },
+      {
+        "defId": "traininggrounds-043",
+        "radiant": false
+      },
+      {
+        "defId": "traininggrounds-003",
+        "radiant": false
+      },
+      {
+        "defId": "traininggrounds-008",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-112-6",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-189",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplusplus-027",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-049-1",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplusplus-029",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-125",
+        "radiant": false
+      },
+      {
+        "defId": "battlegrounds-013",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:vainglorious-035+vainglorious-044",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "classic-078",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-074",
+        "radiant": true
+      },
+      {
+        "defId": "vainglorious-097",
+        "radiant": false
+      },
+      {
+        "defId": "classicplus-018",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-006",
+        "radiant": false
+      },
+      {
+        "defId": "vainglorious-180-4",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-054",
+        "radiant": true
+      },
+      {
+        "defId": "puzzlebox-009",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-100",
+        "radiant": true
+      },
+      {
+        "defId": "battlegrounds-044",
+        "radiant": false
+      },
+      {
+        "defId": "classicplus-049",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-156",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-042",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-143",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-108",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplusplus-038",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-026",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:vainglorious-036+classic-059",
+        "radiant": false
+      }
+    ]
+  ],
+  "handicaps": {
+    "p1": {
+      "deckSize": 35,
+      "extraDrawsPerTurn": 1,
+      "extraOpeningCards": 1,
+      "manaBonus": 1,
+      "manaCap": 8
+    }
+  },
+  "handicapped": true,
+  "endings": false,
+  "found": "Super run 52350442263 (#10045), handicapped wave: Sunrise Drake attacked from the hand (R9663030), came back with no Cry under Suppressive Aura and died, and I18 read that death as the attack's. Fixed in the same pull request, in the monitor."
+}

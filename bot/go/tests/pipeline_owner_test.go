@@ -7,10 +7,13 @@
 // one. In a guarded workflow every job carries its variable's guard, in an `if:` that is the job's
 // first key, in one of two forms:
 //
-//   - strict, `vars.X != 'false'` alone or `&& (…)`: nowhere else, not even by hand;
-//   - loose, `github.event_name == 'workflow_dispatch' || vars.X != 'false'` alone or `(…) && (…)`
+//   - strict, `vars.X == 'true'` alone or `&& (…)`: nowhere else, not even by hand;
+//   - loose, `github.event_name == 'workflow_dispatch' || vars.X == 'true'` alone or `(…) && (…)`
 //     (gather.yml's own switch has this form), which a person may start by hand anywhere; a job that
 //     tests a pull request may also start with `github.event_name == 'pull_request' || `.
+//
+// So a guard runs only where its variable reads `true`, and a fork or a copy with neither runs none of it
+// (#8241; `!= 'false'`, which ran on an unset variable, is no guard here).
 //
 // A job that can write (a write permission, or a secret) is strict. A job that calls another workflow
 // (`uses:`) carries the guard of the workflow it calls.
@@ -77,6 +80,7 @@ var ownerOf = map[string]string{
 	"lock-conversations.yml": releaseLineOwner,
 	"dependency-audit.yml":   releaseLineOwner,
 	"codeql.yml":             releaseLineOwner,
+	"battlegrounds.yml":      releaseLineOwner,
 	"dequeued.yml":           releaseLineOwner,
 }
 
@@ -189,7 +193,7 @@ func ownerForm(cond, variable string) string {
 	if strings.Contains(cond, "${{") {
 		return ""
 	}
-	guard := "vars." + variable + " != 'false'"
+	guard := "vars." + variable + " == 'true'"
 	if cond == guard {
 		return "strict"
 	}
@@ -264,7 +268,7 @@ func ownerFaults(name, text string) []string {
 		form := ownerForm(job.cond, variable)
 		switch {
 		case form == "":
-			out = append(out, fmt.Sprintf("%s: job %s can start without vars.%s != 'false'", name, job.name, variable))
+			out = append(out, fmt.Sprintf("%s: job %s can start without vars.%s == 'true'", name, job.name, variable))
 		case job.firstKey != "if":
 			out = append(out, fmt.Sprintf("%s: job %s opens with `%s:`, not its `if:`", name, job.name, job.firstKey))
 		case form == "loose" && ownerWrites(text, job):
@@ -342,6 +346,19 @@ func TestOwners_NoExemptWorkflowRunsOnAScheduleButTheCheck(t *testing.T) {
 	assertIn(t, "python3 .github/ci/owner_check.py", text)
 }
 
+// A copy tests its pull requests with neither variable set, so no workflow without a guard names one:
+// ci.yml's five required checks can never skip on an owner.
+func TestOwners_NoExemptWorkflowReadsAnOwnerButTheCheck(t *testing.T) {
+	for name := range ownerExempt {
+		if name == ownerCheck {
+			continue
+		}
+		text := workflowsRead(t, name)
+		assertNotIn(t, pipelineOwner, text, name)
+		assertNotIn(t, releaseLineOwner, text, name)
+	}
+}
+
 // The acceptance item: the check fails when the guard is taken off any one job, moved from the top of
 // one, or put on the other variable.
 func TestOwners_TakingTheGuardOffAnyJobFails(t *testing.T) {
@@ -393,10 +410,14 @@ func TestOwners_TakingTheGuardOffAnyJobFails(t *testing.T) {
 }
 
 func TestOwners_TheCheckReadsWhatItShould(t *testing.T) {
-	g := "vars.PIPELINE_OWNER != 'false'"
+	g := "vars.PIPELINE_OWNER == 'true'"
 	hand := "github.event_name == 'workflow_dispatch' || " + g
 	cases := []struct{ cond, form string }{
 		{g, "strict"},
+		{"vars.PIPELINE_OWNER != 'false'", ""},
+		{"vars.PIPELINE_OWNER != 'false' && (a)", ""},
+		{"github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false'", ""},
+		{"vars.PIPELINE_OWNER", ""},
 		{g + " && (github.event_name == 'schedule')", "strict"},
 		{g + " && (a || b) || c", ""},
 		{g + " && (a) && (b)", ""},
@@ -404,7 +425,7 @@ func TestOwners_TheCheckReadsWhatItShould(t *testing.T) {
 		{"github.event_name == 'schedule' || " + g, ""},
 		{"", ""},
 		{g + " && (${{ a }})", ""},
-		{"vars.RELEASE_LINE_OWNER != 'false'", ""},
+		{"vars.RELEASE_LINE_OWNER == 'true'", ""},
 		{hand, "loose"},
 		{"(" + hand + ") && (vars.GATHER_ON_PATCH == 'true')", "loose"},
 		{"github.event_name == 'pull_request' || " + hand, "loose"},
@@ -428,7 +449,7 @@ func TestOwners_TheCheckReadsWhatItShould(t *testing.T) {
 		"  f:\n    if: " + hand + "\n    runs-on: x\n    permissions:\n      issues: write\n" +
 		"  g:\n    if: " + hand + "\n    runs-on: x\n    env:\n      T: ${{ secrets.T }}\n" +
 		"  h:\n    if: " + g + "\n    uses: ./.github/workflows/patches-ship.yml\n" +
-		"  i:\n    if: vars.RELEASE_LINE_OWNER != 'false'\n    uses: ./.github/workflows/patches-ship.yml\n"
+		"  i:\n    if: vars.RELEASE_LINE_OWNER == 'true'\n    uses: ./.github/workflows/patches-ship.yml\n"
 	var got []string
 	for _, fault := range ownerFaults(name, yml) {
 		got = append(got, strings.Fields(strings.TrimPrefix(fault, name+": job "))[0])
@@ -443,16 +464,16 @@ func TestOwners_TheCheckReadsWhatItShould(t *testing.T) {
 }
 
 // infra/github.json holds both variables, `true` here; infra/README.md says what each is, that at most
-// one repository may have each other than `false`, and that a guard runs unless its variable reads
-// `false`: the guards reached `main` before the variables, so an unset one must not skip a run.
+// one repository may have each `true`, and that a guard runs only where its variable reads `true`, so a
+// copy that has neither runs nothing (#8241).
 func TestOwners_InfraHoldsBothVariables(t *testing.T) {
 	variables := readInfraGitHub(t).Variables
 	readme := readText(t, filepath.Join(config.RepoRoot, "infra", "README.md"))
 	assertIn(t, "\n## The two owners\n", readme)
 	section := readme[strIndex(t, readme, "\n## The two owners\n"):]
 	section = section[:strIndex(t, section[1:], "\n## ")+1]
-	assertIn(t, "at most one repository", section)
-	assertIn(t, "A guard runs its job unless its\nvariable reads `false`", section)
+	assertIn(t, "at most one repository may have each `true`", section)
+	assertIn(t, "A guard runs its job only where its\nvariable reads `true`", section)
 	for _, variable := range []string{pipelineOwner, releaseLineOwner} {
 		if variables[variable].Value != "true" {
 			t.Errorf(`infra/github.json's variables set %s to %q, not "true"`, variable, variables[variable].Value)

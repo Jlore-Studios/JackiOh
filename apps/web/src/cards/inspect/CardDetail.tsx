@@ -12,7 +12,7 @@ import { readerName, readerTerms } from "../chinese.ts";
 import { textTier } from "../fit.ts";
 import { isGlitch } from "../glitch.ts";
 import { showsFullArt, useFullArt, useOwnCopy } from "../fullArt.ts";
-import { faceModel, type FaceModel } from "../model.ts";
+import { faceModel, flaggedLang, type FaceModel } from "../model.ts";
 import { complexityWords } from "./complexityWords.ts";
 import { ComplexityRating } from "./ComplexityRating.tsx";
 import { locWords } from "./locWords.ts";
@@ -99,7 +99,7 @@ function DetailRules({ base, radiant }: { base: FaceModel; radiant: FaceModel })
       {base.text.full === "" ? null : (
         <p className="inspect-rules-line">
           <span className="inspect-rules-label">{t("Base")}</span>
-          <span className="inspect-rules-text">
+          <span className="inspect-rules-text" lang={flaggedLang(base.chinese)}>
             <RulesText rich={base.text} />
           </span>
         </p>
@@ -107,7 +107,7 @@ function DetailRules({ base, radiant }: { base: FaceModel; radiant: FaceModel })
       {radiantLine === null ? null : (
         <p className="inspect-rules-line inspect-rules-line--radiant">
           <span className="inspect-rules-label">{t("Radiant")}</span>
-          <span className="inspect-rules-text">
+          <span className="inspect-rules-text" lang={flaggedLang(base.chinese)}>
             <RulesText rich={radiantLine} />
           </span>
         </p>
@@ -130,7 +130,7 @@ function DetailLong({ base, radiant }: { base: FaceModel; radiant: FaceModel }):
       {baseLine === undefined ? null : (
         <p className="inspect-long-line">
           <span className="inspect-rules-label">{t("Base")}</span>
-          <span className="inspect-long-text">
+          <span className="inspect-long-text" lang={flaggedLang(base.chinese)}>
             <RulesText rich={baseLine} />
           </span>
         </p>
@@ -138,7 +138,7 @@ function DetailLong({ base, radiant }: { base: FaceModel; radiant: FaceModel }):
       {radiantLine === undefined ? null : (
         <p className="inspect-long-line inspect-long-line--radiant">
           <span className="inspect-rules-label">{t("Radiant")}</span>
-          <span className="inspect-long-text">
+          <span className="inspect-long-text" lang={flaggedLang(base.chinese)}>
             <RulesText rich={radiantLine} />
           </span>
         </p>
@@ -234,7 +234,7 @@ export function CardDetail({
               <FullScreenButton card={base} worn={own} />
               <DetailRules base={base} radiant={radiant} />
               <DetailLong base={base} radiant={radiant} />
-              <Glossary entries={glossary} />
+              <Glossary entries={glossary} chinese={easter} />
               <Flavour defId={def.id} easter={easter} />
               {showStats ? <CardStatsBlock key={`stats-${def.id}`} cardId={def.id} /> : null}
               {meta === undefined || meta === null ? null : <div className="inspect-detail-meta">{meta}</div>}

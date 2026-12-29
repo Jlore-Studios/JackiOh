@@ -1,0 +1,457 @@
+/* The table (ShopScreen.tsx): one grid that always fills its window. Upright, the parts stand under one another; in a
+   window wider than high the standings and what is said and pressed stand beside the board. The rows share what height
+   there is, and a card is as large as its row allows. Each part's own sheet is beside it. */
+
+.bg-shop {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-3);
+  gap: var(--space-3);
+  isolation: isolate;
+  grid-template-areas:
+    "stand stand"
+    "head purse"
+    "counter counter"
+    "shop shop"
+    "lanes lanes"
+    "seat seat"
+    "hand hand"
+    "bar ready";
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows:
+    auto auto var(--counter) minmax(0, var(--shop)) minmax(0, var(--lanes)) var(--seat)
+    minmax(0, 1fr) auto;
+
+  --counter: clamp(52px, 6.4dvh, 84px);
+  --shop: 1.05fr;
+  --lanes: 1.7fr;
+  --seat: clamp(56px, 8.4dvh, 108px);
+}
+
+/* With no card in hand the hero has the hand's height, and the hand the hero's, so no other row moves. */
+.bg-shop[data-hand="empty"] {
+  grid-template-rows:
+    auto auto var(--counter) minmax(0, var(--shop)) minmax(0, var(--lanes)) minmax(0, 1fr)
+    var(--seat) auto;
+}
+
+/* ---- the head: the round, its clock, the way out --------------------------------------------- */
+
+.bg-head {
+  display: flex;
+  grid-area: head;
+  align-items: center;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.bg-head .bg-way-out {
+  order: -1;
+}
+
+.bg-shop .bg-head .page-title {
+  margin: 0;
+  font-size: var(--type-2xl);
+  white-space: nowrap;
+}
+
+.bg-clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--type-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+
+.bg-clock[data-urgent="true"] {
+  color: var(--pal-lacquer-300);
+}
+
+.bg-clock__label {
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-regular);
+  line-height: max(1.2, var(--line-floor, 0));
+}
+
+.bg-ready {
+  grid-area: ready;
+  padding-inline: var(--space-7);
+  border-radius: var(--radius-md);
+  font-size: var(--type-lg);
+  font-weight: var(--weight-bold);
+}
+
+/* ---- the counter: tier up, the keeper, refresh and freeze -------------------------------------- */
+
+.bg-counter {
+  display: grid;
+  grid-area: counter;
+  justify-content: center;
+  min-height: 0;
+  gap: var(--space-4);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.bg-counter__pair {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.bg-control {
+  position: relative;
+  display: grid;
+  align-self: center;
+  width: auto;
+  height: min(100%, 84px);
+  aspect-ratio: 1;
+  padding: 0;
+  place-items: center;
+  border-radius: var(--radius-round);
+}
+
+.bg-counter > .bg-control {
+  justify-self: end;
+}
+
+.bg-tavern-icon {
+  width: 56%;
+  height: 56%;
+  fill: none;
+  stroke: var(--pal-brass-200);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.bg-control[data-control="freeze"] .bg-tavern-icon {
+  stroke: var(--pal-ink-200);
+}
+
+.bg-control[data-control="tierUp"] .bg-tavern-icon {
+  stroke-width: 2.6;
+}
+
+.bg-control[aria-pressed="true"] {
+  outline: 3px solid var(--pal-ink-300);
+}
+
+.bg-control:is([data-poor="true"], :disabled) .bg-tavern-icon {
+  opacity: 0.45;
+}
+
+.bg-control > .bg-coin {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-2));
+  inset-inline-end: calc(-1 * var(--space-4));
+  width: clamp(22px, 40%, 36px);
+}
+
+.bg-control[data-poor="true"] > .bg-coin .bg-coin__face {
+  fill: var(--pal-lacquer-300);
+}
+
+.bg-keeper {
+  position: relative;
+  display: grid;
+  width: clamp(11rem, 34dvh, 22rem);
+  max-width: 100%;
+  min-height: 0;
+  gap: var(--space-2);
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.bg-keeper__sign {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  grid-area: 1 / 2 / 2 / 3;
+  place-items: center;
+}
+
+.bg-keeper__sign > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bg-keeper__board {
+  fill: var(--pal-wood-700);
+  stroke: var(--pal-brass-500);
+  stroke-width: 2.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.bg-keeper__chain,
+.bg-keeper__grain {
+  fill: none;
+  stroke: var(--pal-wood-900);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.bg-keeper__chain {
+  stroke: var(--pal-brass-600);
+  stroke-dasharray: 4 3;
+  stroke-width: 3;
+}
+
+.bg-keeper__nail {
+  fill: var(--pal-brass-300);
+}
+
+.bg-keeper__sign > .bg-stars {
+  position: relative;
+  width: 76%;
+  margin-block-start: 6%;
+  overflow: visible;
+}
+
+.bg-star {
+  fill: var(--pal-wood-900);
+  stroke: var(--pal-brass-600);
+  stroke-width: 0.08;
+}
+
+.bg-star[data-lit="true"] {
+  fill: var(--pal-gold-300);
+  stroke: var(--pal-brass-950);
+}
+
+/* ---- the purse -------------------------------------------------------------------------------- */
+
+.bg-gold {
+  display: flex;
+  grid-area: purse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.bg-gold__amount {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--pal-gold-300);
+  font-size: var(--type-3xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-black);
+  line-height: 1;
+}
+
+.bg-gold__amount > .bg-coin {
+  width: 26px;
+}
+
+.bg-gold__coins {
+  display: grid;
+  gap: var(--space-1);
+  grid-template-columns: repeat(5, 16px);
+}
+
+/* ---- the bar: what is said, and what the chosen card can do ------------------------------------- */
+
+.bg-bar {
+  display: flex;
+  grid-area: bar;
+  align-items: center;
+  min-height: var(--hit-min);
+  gap: var(--space-3);
+}
+
+.bg-bar button {
+  flex: none;
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-md);
+  font-weight: var(--weight-semibold);
+}
+
+.bg-hint {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-height: max(1.2, var(--line-floor, 0));
+}
+
+/* What the card can do stands apart from the one press that ends the shop: the words are between them. */
+.bg-bar button {
+  order: -1;
+}
+
+.bg-hint[data-refused="true"] {
+  color: var(--pal-lacquer-300);
+  font-weight: var(--weight-bold);
+}
+
+/* A phone sells in two lines (shopRow.css), so its shop is as high as its lanes. */
+@media (max-width: 600px) {
+  .bg-shop {
+    --counter: 52px;
+    --shop: 1.6fr;
+    --lanes: 1.5fr;
+    --seat: 60px;
+  }
+}
+
+/* ---- a window wider than high ----------------------------------------------------------------- */
+
+@media (orientation: landscape) {
+  .bg-shop,
+  .bg-shop[data-hand="empty"] {
+    /* The hero's row and the hand's: a card's width comes from it (handRow.css). */
+    --foot: clamp(72px, 20dvh, 236px);
+    --ready: clamp(var(--hit-min), 9dvh, 88px);
+
+    gap: var(--space-3) var(--space-5);
+    grid-template-areas:
+      "stand . counter counter . head"
+      "stand shop shop shop shop head"
+      "stand lanes lanes lanes lanes side"
+      "stand . seat hand . purse";
+    grid-template-columns: var(--stand) minmax(0, 1fr) auto minmax(0, max-content) minmax(0, 1fr) clamp(9.5rem, 14vw, 15rem);
+    grid-template-rows: clamp(46px, 8.4dvh, 92px) minmax(0, 1fr) minmax(0, 1.62fr) var(--foot);
+  }
+
+  .bg-head {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .bg-head .bg-way-out {
+    order: 0;
+    margin-block-start: var(--space-3);
+  }
+
+  .bg-shop .bg-head .page-title {
+    font-size: clamp(var(--type-3xl), 3.4dvh, var(--type-5xl));
+  }
+
+  .bg-clock {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    font-size: clamp(var(--type-4xl), 5dvh, var(--type-6xl));
+    line-height: 1;
+  }
+
+  .bg-ready,
+  .bg-bar {
+    grid-area: side;
+  }
+
+  /* Between the tavern and the lanes, as an End turn is between two sides. */
+  .bg-ready {
+    align-self: start;
+    height: var(--ready);
+    font-size: clamp(var(--type-2xl), 2.8dvh, var(--type-4xl));
+  }
+
+  .bg-gold {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-4);
+  }
+
+  .bg-gold__amount {
+    font-size: clamp(var(--type-4xl), 5dvh, var(--type-6xl));
+  }
+
+  .bg-gold__amount > .bg-coin {
+    width: 1.1em;
+  }
+
+  .bg-gold__coins {
+    grid-template-columns: repeat(5, clamp(16px, 1.8vw, 36px));
+  }
+
+  .bg-bar {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    min-height: 0;
+    padding-block-start: var(--ready);
+  }
+
+  .bg-bar button {
+    order: 0;
+  }
+
+  .bg-hint {
+    flex: none;
+    font-size: clamp(var(--type-lg), 2dvh, var(--type-2xl));
+    text-align: center;
+    -webkit-line-clamp: 6;
+  }
+}
+
+/* ---- a phone on its side ------------------------------------------------------------------------ */
+
+/* Last in the sheet: it wins over every rule above at equal specificity. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bg-shop,
+  .bg-shop[data-hand="empty"] {
+    padding: var(--space-2);
+    gap: var(--space-2) var(--space-3);
+    --foot: 72px;
+
+    grid-template-rows: 46px minmax(0, 1fr) minmax(0, 1.75fr) var(--foot);
+  }
+
+  .bg-keeper {
+    width: 15rem;
+  }
+
+  .bg-shop .bg-head .page-title {
+    font-size: var(--type-xl);
+  }
+
+  .bg-clock {
+    font-size: var(--type-2xl);
+  }
+
+  .bg-ready {
+    font-size: var(--type-lg);
+  }
+
+  .bg-gold__coins {
+    display: none;
+  }
+
+  .bg-gold__amount {
+    font-size: var(--type-2xl);
+  }
+
+  .bg-bar {
+    display: grid;
+    align-content: center;
+    gap: var(--space-2);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .bg-hint {
+    grid-column: 1 / -1;
+    font-size: var(--type-sm);
+    -webkit-line-clamp: 4;
+  }
+
+  .bg-bar button {
+    padding-inline: var(--space-2);
+    font-size: var(--type-sm);
+  }
+
+  /* An odd one out takes the whole row. */
+  .bg-bar > button:last-child:nth-of-type(odd) {
+    grid-column: 1 / -1;
+  }
+}

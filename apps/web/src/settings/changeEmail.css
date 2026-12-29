@@ -12,7 +12,7 @@
   margin: 0;
   max-width: 34ch;
   font-size: var(--type-md);
-  line-height: 1.45;
+  line-height: max(1.45, var(--line-floor, 0));
   color: var(--text);
 }
 

@@ -224,6 +224,14 @@ pub struct SideSetup {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub armor: Option<i32>,
+    /// R9983000: the lanes whose unit zone starts Locked (§3.2), a card standing in one or not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub locked_units: Option<Vec<i32>>,
+    /// R9983000: `locked_units` for the backrow.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub locked_backrow: Option<Vec<i32>>,
 }
 
 /// R8352000: a whole position (§17.1).
@@ -310,8 +318,33 @@ pub fn check_bounds(position: &GamePosition) -> Result<(), String> {
         {
             return Err(format!("position: {seat}.armor {armor} is below 0"));
         }
+        for slot in locks_of(player, side) {
+            if !(1..=row_size(slot.row)).contains(&slot.lane) {
+                return Err(format!(
+                    "position: {seat} has no {} zone {} to lock",
+                    slot.row.as_str(),
+                    slot.lane
+                ));
+            }
+        }
     }
     Ok(())
+}
+
+/// R9983000.
+fn locks_of(player: PlayerId, side: &SideSetup) -> impl Iterator<Item = ZoneSlot> + '_ {
+    [
+        (Row::Units, &side.locked_units),
+        (Row::Backrow, &side.locked_backrow),
+    ]
+    .into_iter()
+    .flat_map(move |(row, lanes)| {
+        lanes.iter().flatten().map(move |lane| ZoneSlot {
+            player,
+            row,
+            lane: *lane,
+        })
+    })
 }
 
 // Card references
@@ -450,15 +483,6 @@ struct Placement {
     lane: Option<i32>,
 }
 
-/// R3543000: prints Flexible (Flying has it innately), so the Unit may stand in the backrow.
-fn prints_flexible(def: &CardDef) -> bool {
-    [&def.base, &def.radiant].iter().any(|face| {
-        face.keywords
-            .iter()
-            .any(|keyword| crate::layers::grants_flexible(keyword.kind()))
-    })
-}
-
 /// §3.2: the type picks the row, `row` overrides; `field` and `backrow` take the same entries.
 fn normalize_placement(
     state: &GameState,
@@ -495,15 +519,17 @@ fn normalize_placement(
             def.name
         ));
     }
-    // R3543000: a Flexible Unit may stand in the backrow; R3828000: only a Unit goes in a unit zone.
-    if row == Row::Units && def.type_ != CardType::Unit {
+    // R3543000: a Flexible Unit may stand in the backrow; R10014000: a Flexible Field Spell may lie on a unit
+    // zone, which no other card but a Unit takes.
+    let lies = def.type_ == CardType::FieldSpell && crate::layers::prints_flexible_itself(&def);
+    if row == Row::Units && def.type_ != CardType::Unit && !lies {
         return Err(format!(
             "{label}: \"{}\" is a {}; the unit zones hold Units only",
             def.name,
             def.type_.as_str()
         ));
     }
-    if row == Row::Backrow && def.type_ == CardType::Unit && !prints_flexible(&def) {
+    if row == Row::Backrow && def.type_ == CardType::Unit && !crate::layers::prints_flexible(&def) {
         return Err(format!(
             "{label}: \"{}\" is a Unit; the backrow holds Field Spells and Traps",
             def.name
@@ -645,6 +671,7 @@ fn place_one(sink: &mut EngineSink<'_>, player: PlayerId, entry: &Placement) -> 
     };
     // R1081000, R3543000: a Flexible Unit stands in the backrow, as if played there.
     let stands = row == Row::Backrow && crate::layers::is_flexible(&*sink.state, &card);
+    let lies = row == Row::Units && crate::layers::is_flexible_field_spell(&*sink.state, &card);
     let placed = if stands {
         crate::zones::place_standing_on_field(&mut *sink.state, &mut card, slot, options)
     } else {
@@ -661,7 +688,7 @@ fn place_one(sink: &mut EngineSink<'_>, player: PlayerId, entry: &Placement) -> 
     }
 
     if let Some(card) = find_instance_mut(&mut *sink.state, &id) {
-        if row == Row::Units {
+        if row == Row::Units && !lies {
             card.position = Some(entry.entry.position.unwrap_or(Position::Atk));
             if let Some(damage) = entry.entry.damage {
                 card.damage = damage;
@@ -879,6 +906,9 @@ pub(crate) fn build_with(position: &GamePosition, extras: &BuildExtras) -> Resul
         }
         if let Some(armor) = setup.armor {
             side.hero.armor = armor;
+        }
+        for slot in locks_of(player, setup) {
+            crate::zones::lock_zone(&mut state, slot);
         }
     }
 

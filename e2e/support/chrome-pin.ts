@@ -4,12 +4,13 @@
 // Cypress 16 intercepts every request over the DevTools protocol (`Fetch.enable`). Chrome 155 made a reused request
 // id fatal (Chromium CL 8359730), now and then killing the network service, fixed in 156 (CL 8411428,
 // crbug.com/559770861). Chrome 158, on the runner image from 2026-11-25, fails every spec at its start under Cypress
-// 16.1.0 with "* is not a valid URL" (#4952: runs 45682322780, 45698691753, 45694220631, 45691516527), and so does
+// 16.1.0 with "* is not a valid URL" (#4952: runs 45682322780, 45698691753, 45694220631, 45691516527), and so did
 // Chrome 159, which the private copy's runner box-ci-1 got when its image was rebuilt (JackiOh-Official runs
-// 49260842448, 49383712873 and 49427522259: every e2e shard on box-ci-1 failed, every one on pc-ci-1 passed). So on CI (or
+// 49260842448, 49383712873 and 49427522259: every e2e shard on box-ci-1 failed, every one on pc-ci-1 passed), until
+// the smoke specs passed on it under Cypress 16.6.0 with the pin off, when it left the list. So on CI (or
 // with E2E_CHROME_PIN=1) such an entry is replaced, keeping its name, by Chrome for Testing PINNED_CHROME_MILESTONE
 // cached in .cache/, each fetch tried CFT_ATTEMPTS times; a pin that cannot be set up stops the run (#5178). Remove
-// 158 and 159 from BROKEN_CHROME_MAJORS once e2e/package.json's Cypress runs the smoke specs on them; the file goes
+// 158 from BROKEN_CHROME_MAJORS once e2e/package.json's Cypress runs the smoke specs on it; the file goes
 // with the last.
 
 import { execFileSync } from "node:child_process";
@@ -17,11 +18,12 @@ import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync }
 import { join } from "node:path";
 
 /**
- * Google Chrome majors that break under Cypress: 158 and 159 refuse one of its DevTools calls at every spec's start
+ * The Google Chrome major that breaks under Cypress: 158 refuses one of its DevTools calls at every spec's start
  * ("* is not a valid URL"). (155's network service used to die under its DevTools interception, fixed in 156, and
- * left the list now the runners ship 156 and later.)
+ * left the list now the runners ship 156 and later; 159 refused the same DevTools call until the smoke specs passed
+ * on it under Cypress 16.6.0 with the pin off, and left the list.)
  */
-export const BROKEN_CHROME_MAJORS: readonly number[] = [158, 159];
+export const BROKEN_CHROME_MAJORS: readonly number[] = [158];
 
 /** The Chrome for Testing milestone launched in their place: the last major this suite passed on. */
 export const PINNED_CHROME_MILESTONE = "154";

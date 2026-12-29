@@ -492,7 +492,7 @@ space, light grids, rifts, frost, missiles, flame, hex shields...), and 23 craft
 walker, a skiff, drones (a helper with arms among them) and their corvette and battleship, a gunship, miners and a
 barge, a trader, a flagship, a frame, a fused hull, wrecks, a ghost ship, a rocket, a tram, a ring of guns), each
 facing +x about its anchor. The **figure kit** (`figureKit.ts`, `FIGURE_KIT`) replaces the painter's one
-silhouette: 22 poses, 24 heads, 43 hairs and headgears, 57 outfits and 69 held items, put together by a look
+silhouette: 23 poses, 27 heads, 49 hairs and headgears, 61 outfits and 79 held items, put together by a look
 (`FIGURE_LOOKS`, `figureLookFor`), so a Unit reads as who it is: a Terminus, a CN or KY character, a Felinor, a
 Pancake, a Fruit, Jlockeed's people or a Human; a set's pass dresses a look further for one card
 (`{ ...figureLookFor(tags), outfit, item, cloth }`). The two kits
@@ -503,6 +503,13 @@ Five proof cards drew from recipes first and set the bar each set's pass meets: 
 #74), Speciesist (Core #2), Heroic Power (Core #98), Ceaseless Void (Core #100) and Arg Arg Defender
 (Stinkyscape #15, since redrawn to its brief by Stinkyscape's pass). Ceaseless Void's recipe keeps its
 painter's own subject (`ownSubject`), the giant its composition draws (R3338001), in place of a figure.
+
+**The Heroic cards** (R5865552, #10012) are named heroes, so each of Vainglorious's seven draws its own scene
+(`VAINGLORIOUS_HERO_SCENES`, vaingloriousRecipes.ts) in the hero template's place: a figure in its own pose, outfit
+and item, large enough to read on the board, before its own sky, light and backdrop, designed from its brief
+(`docs/art-direction/`). `vainglorious.test.ts` holds every Heroic card to a subject of its own that is not the
+beast. The parts they needed: a lion's mane with cat ears, a gown divided light and dark, a three-headed flail, a
+frost mace, a planted sword and a broad long sword.
 Classic+'s pass draws every Classic+ entry from a recipe of its own (below, R3390000), Core's pass every Core
 entry but Ceaseless Void, Speciesist's and Heroic Power's redrawn from their briefs (Core's scenes, below,
 R3392000), the Meditative+ and Training Grounds pass every entry of those two sets (below, R3393000), Meditative's

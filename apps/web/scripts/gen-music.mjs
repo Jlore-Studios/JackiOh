@@ -34,6 +34,13 @@
 // loudness is measured over the file it keeps (`post.loudnessOverFile`), so it sits at every other track's level. A track that
 // names none of these renders exactly as before, and its hash does not move.
 //
+// STEMS (R9953001). A track that names `stems` is several scores of one tempo, metre and intro, each
+// rendered as a loop of its own and laid one after another in the one file, STEM_GAP_S apart: one
+// fetch and one decode, and the player starts them at one instant and moves their gains. A stem's body
+// may be shorter than the longest one's: each is a whole number of the track's `turn`, the bars its harmony comes round in. One gain,
+// measured over all of them together, scales them all, so they stand to each other as they were scored,
+// unless they take each other's place (`apart`).
+//
 // It is idempotent by input: a track renders again only when its hash (the MIDI bytes, the render
 // and post settings and the encoding) differs from the manifest's, or its file is missing or has the
 // wrong size. `--check` runs anywhere (it needs neither FluidSynth nor ffmpeg) and touches nothing:
@@ -73,6 +80,8 @@ const LOOP_GUARD_S = 0.1;
 const STING_TAIL_S = 2.5;
 /** Silence rendered after the MIDI's last note, so FluidSynth's reverb tail is not cut off. */
 const RENDER_PAD_S = 4;
+/** Silence before each stem but the first: more than a decoder's priming, so no stem hears the last one's end. */
+const STEM_GAP_S = 0.25;
 /** Loudness: every track is scaled to this RMS, then held under PEAK_DB by a soft limiter. */
 const TARGET_RMS_DB = -20;
 const PEAK_DB = -1.5;
@@ -87,9 +96,10 @@ const PEAK_DB = -1.5;
  * R5677002 from 60 MiB for the Stinkyscape++ set's 11, and R8012000 from 61 MiB for the Vainglorious
  * set's first 12, R8017000 from 62 MiB for Vainglorious #209 to #215's 13, R8011000 from 63 MiB for
  * #4 to #44's 13, R8015000 from 64 MiB for #97 to #159's 12, R8014000 from 65 MiB for #81 to #96's 12, R8016000 from 66 MiB for #162 to #196's 12, and
- * R9663172 from 67 MiB for the Vainglorious+ set's 13.
+ * R9663172 from 67 MiB for the Vainglorious+ set's 13, R9953002 from 68 MiB for Battlegrounds' own music, and R9997000
+ * from 77 MiB for the 16 tokens newly printed Legendary or Mythic.
  */
-const BUDGET_BYTES = 68 * 1024 * 1024;
+const BUDGET_BYTES = 79 * 1024 * 1024;
 const BLOCK_BYTES = 4096;
 const FILE_MODE = 0o644;
 const USAGE = "usage: node scripts/gen-music.mjs [--check] [--force] [--only <id>] [--root <webDir>] [--candidates]";
@@ -126,6 +136,29 @@ function parseArgs(argv) {
 
 const secondsPerBeat = (song) => 60 / song.bpm;
 
+/** One stem as a track of its own, for everything but the file. */
+const stemTrack = (track, stem) => ({ id: `${track.id}.${stem.name}`, loop: true, song: stem.song });
+
+const longest = (track) => track.stems.reduce((a, b) => (b.song.parts.body.beats > a.song.parts.body.beats ? b : a));
+
+/** Where each stem's own loop starts in the file, and the file's whole length. */
+function stemsOf(track) {
+  const first = track.stems[0].song;
+  const turn = track.turn * first.beatsPerBar;
+  let at = 0;
+  const stems = track.stems.map((stem) => {
+    const { bpm, beatsPerBar, parts } = stem.song;
+    if (bpm !== first.bpm || beatsPerBar !== first.beatsPerBar || parts.intro.beats !== first.parts.intro.beats || parts.body.beats % turn !== 0) {
+      throw new Error(`${track.id}: its stem ${stem.name} does not run in step with the others`);
+    }
+    const layout = layoutOf(stemTrack(track, stem));
+    const placed = { name: stem.name, at, loopEnd: layout.loopEnd, layout };
+    at += layout.duration + STEM_GAP_S;
+    return placed;
+  });
+  return { stems, duration: at - STEM_GAP_S };
+}
+
 /** The MIDI score the renderer plays: intro, body, body again (loops only), then padding. */
 function scoreOf(track) {
   const song = track.song;
@@ -148,6 +181,7 @@ function scoreOf(track) {
 
 /** Where the file is cut and the loop sits, in seconds. */
 function layoutOf(track) {
+  if (track.stems !== undefined) return { ...layoutOf(stemTrack(track, longest(track))), duration: stemsOf(track).duration };
   const song = track.song;
   const spb = secondsPerBeat(song);
   const introS = song.parts.intro.beats * spb;
@@ -162,6 +196,11 @@ function layoutOf(track) {
 }
 
 function trackHash(track, midi) {
+  if (track.stems !== undefined) {
+    const each = track.stems.map((stem, i) => trackHash(stemTrack(track, stem), midi[i]));
+    const input = { each, names: track.stems.map((stem) => stem.name), gap: STEM_GAP_S, rmsDb: track.rmsDb, apart: track.apart === true };
+    return createHash("sha1").update(JSON.stringify(input)).digest("hex").slice(0, HASH_CHARS);
+  }
   const input = {
     v: HASH_VERSION,
     format: FORMAT,
@@ -344,11 +383,18 @@ function fadeTail(audio, layout, seconds) {
  * measured over the file it keeps, so a few seconds of music are not lifted for the padding after).
  */
 function loudness(left, right, frames = left.length) {
+  level(left, right, gainTo(TARGET_RMS_DB, left, right, frames));
+}
+
+function gainTo(db, left, right, frames) {
   const n = Math.min(frames, left.length);
   let sum = 0;
   for (let i = 0; i < n; i += 1) sum += left[i] * left[i] + right[i] * right[i];
   const rms = Math.sqrt(sum / (2 * Math.max(1, n)));
-  const gain = rms > 0 ? Math.pow(10, TARGET_RMS_DB / 20) / rms : 1;
+  return rms > 0 ? Math.pow(10, db / 20) / rms : 1;
+}
+
+function level(left, right, gain) {
   const ceiling = Math.pow(10, PEAK_DB / 20);
   const knee = ceiling * 0.7;
   const shape = (x) => {
@@ -404,7 +450,43 @@ function seam(audio, layout) {
   }
 }
 
+/**
+ * Every stem's loop, one after another. One gain brings them all together to `track.rmsDb`; stems that take
+ * each other's place (`track.apart`) are each brought there on their own.
+ */
+function buildStems(track, midi, scratch, sf2, outFile) {
+  const { stems, duration } = stemsOf(track);
+  const audio = track.stems.map((stem, i) => render(stemTrack(track, stem), midi[i], scratch, sf2));
+  const { rate } = audio[0];
+  const from = Math.round(stems[0].layout.introS * rate);
+  const body = Math.round(Math.max(...stems.map((stem) => stem.layout.bodyS)) * rate);
+  const sum = [new Float32Array(body), new Float32Array(body)];
+  audio.forEach((stem, i) => {
+    const own = Math.round(stems[i].layout.bodyS * rate);
+    for (let k = 0; k < body; k += 1) {
+      sum[0][k] += stem.left[from + (k % own)];
+      sum[1][k] += stem.right[from + (k % own)];
+    }
+  });
+  const together = gainTo(track.rmsDb, sum[0], sum[1], body);
+  const frames = Math.round(duration * rate);
+  const out = { rate, left: new Float32Array(frames), right: new Float32Array(frames) };
+  audio.forEach((stem, i) => {
+    level(stem.left, stem.right, track.apart === true ? gainTo(track.rmsDb, stem.left, stem.right, stem.left.length) : together);
+    seam(stem, stems[i].layout);
+    const at = Math.round(stems[i].at * rate);
+    const n = Math.min(Math.round(stems[i].layout.duration * rate), frames - at);
+    out.left.set(stem.left.subarray(0, n), at);
+    out.right.set(stem.right.subarray(0, n), at);
+  });
+  encode(track, out, { duration }, outFile, scratch);
+}
+
 function build(track, midi, scratch, sf2, outFile) {
+  if (track.stems !== undefined) {
+    buildStems(track, midi, scratch, sf2, outFile);
+    return;
+  }
   const audio = render(track, midi, scratch, sf2);
   const layout = layoutOf(track);
   if (track.song.post.lofi !== undefined) lofi(audio, track, layout);
@@ -422,17 +504,19 @@ const round = (x) => (x === null ? null : Math.round(x * 1e6) / 1e6);
 
 function entryOf(track, hash, bytes) {
   const layout = layoutOf(track);
+  const song = track.song ?? track.stems[0].song;
   return {
     hash,
     bytes,
-    bpm: track.song.bpm,
-    beatsPerBar: track.song.beatsPerBar,
+    bpm: song.bpm,
+    beatsPerBar: song.beatsPerBar,
     loop: track.loop,
     intro: round(layout.introS),
     duration: round(layout.duration),
     loopStart: round(layout.loopStart),
     loopEnd: round(layout.loopEnd),
     handoff: round(layout.handoff),
+    ...(track.stems === undefined ? {} : { stems: stemsOf(track).stems.map(({ name, at, loopEnd }) => ({ name, at: round(at), loopEnd: round(loopEnd) })) }),
   };
 }
 
@@ -465,7 +549,7 @@ async function main() {
   let scratch = null;
 
   for (const track of tracks) {
-    const midi = writeMidi(scoreOf(track));
+    const midi = track.stems === undefined ? writeMidi(scoreOf(track)) : track.stems.map((stem) => writeMidi(scoreOf(stemTrack(track, stem))));
     const hash = trackHash(track, midi);
     const file = path.join(outDir, `${track.id}.m4a`);
     const current = old.files[track.id];

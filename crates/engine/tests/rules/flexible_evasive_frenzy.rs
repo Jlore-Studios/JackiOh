@@ -1,6 +1,6 @@
 //! Flexible, Evasive and Frenzy (#3543, R3543000–R3543003), on `fixtures/flexible_evasive_frenzy.rs`:
 //! Flexible plays into either row, a normal Unit in the backrow, and Flying implies it; a Flexible Field
-//! Spell stays in its backrow (R3828000, over R3543001); Evasive bars every attack and implies Can't Defend;
+//! Spell lies on a unit zone, no Unit (R10014000, over R3828000 and R3543001); Evasive bars every attack and implies Can't Defend;
 //! Frenzy's kill frees one more attack.
 
 use jackioh_engine::effects::TuneDirection;
@@ -300,52 +300,20 @@ mod r3543000_flexible {
     }
 }
 
-mod r3543001_r3828000_flexible_field_spells {
+mod r10014000_flexible_field_spells {
+    use jackioh_engine::zones::lies_on_unit_zone;
+
     use super::*;
 
-    #[test]
-    fn r3543001_r3828000_a_flexible_field_spell_with_stats_keeps_to_its_backrow() {
-        let mut s = board("r3828000-field", json!({ "hand": [FLEX_FIELD] }), json!({}));
-        let id = s.card(FLEX_FIELD).id.clone();
-        // R3828000, over R3543001: Flexible is a Unit's keyword; stats win no unit zone.
-        let zones = play_zones(&s, &id);
-        for lane in 1..=5 {
-            assert!(
-                zones.contains(&ZoneChoice {
-                    row: Row::Backrow,
-                    lane,
-                    player: None,
-                }),
-                "backrow lane {lane} offered"
-            );
+    fn zone(row: Row, lane: i32) -> ZoneChoice {
+        ZoneChoice {
+            row,
+            lane,
+            player: None,
         }
-        assert!(
-            zones.iter().all(|zone| zone.row == Row::Backrow),
-            "no unit zone is offered"
-        );
-        s.expect_refused_with(
-            |s| s.play(FLEX_FIELD, json!({ "zone": 1, "row": "units" })),
-            "goes in the backrow row",
-        );
-        // Named no zone, it takes its own row, the backrow.
-        s.play(FLEX_FIELD, json!({}));
-        let played = s.card(id.as_str()).clone();
-        assert!(
-            matches!(
-                played.zone,
-                Zone::Field {
-                    row: Row::Backrow,
-                    ..
-                }
-            ),
-            "it lands in the backrow: {:?}",
-            played.zone
-        );
-        assert_eq!(
-            jackioh_engine::faces::card_type_of(s.state(), &played),
-            CardType::FieldSpell,
-            "a Field Spell there"
-        );
+    }
+
+    fn plays_by_type(s: &Scenario, kind: CardType) -> i32 {
         let by_type = s
             .state()
             .players
@@ -354,30 +322,189 @@ mod r3543001_r3828000_flexible_field_spells {
             .played_by_type
             .clone()
             .unwrap_or_default();
-        assert_eq!(
-            by_type.get(&CardType::Unit).copied().unwrap_or(0),
-            0,
-            "no Unit play"
-        );
-        // It works from the backrow: its controller's end of turn hits the enemy hero.
-        s.end_turn();
-        s.expect_health(P2, HERO_HEALTH - 1);
+        by_type.get(&kind).copied().unwrap_or_default()
     }
 
     #[test]
-    fn r3543001_r3828000_a_flexible_field_spell_without_stats_keeps_to_its_backrow() {
-        let mut s = board("r3543001-bare", json!({ "hand": [BARE_FIELD] }), json!({}));
-        let id = s.card(BARE_FIELD).id.clone();
-        let zones = play_zones(&s, &id);
-        assert!(!zones.is_empty(), "its backrow is still offered");
+    fn r3543001_r10014000_it_is_offered_every_open_zone_of_its_side_with_stats_or_without() {
+        for card in [FLEX_FIELD, BARE_FIELD] {
+            let mut s = board(
+                "r10014000-offer",
+                json!({ "hand": [card], "field": [GRUNT] }),
+                json!({}),
+            );
+            let id = s.card(card).id.clone();
+            let zones = play_zones(&s, &id);
+            let mut wanted: Vec<ZoneChoice> = (1..=5).map(|lane| zone(Row::Backrow, lane)).collect();
+            wanted.extend((2..=5).map(|lane| zone(Row::Units, lane)));
+            assert_eq!(zones, wanted, "{card}: the occupied unit zone 1 is not offered");
+            s.expect_refused_with(
+                |s| s.play(card, json!({ "zone": 1, "row": "units" })),
+                "that units zone is not open",
+            );
+        }
+    }
+
+    /// Flying makes a Unit Flexible (R3543000), never a Field Spell.
+    #[test]
+    fn r10014000_without_flexible_it_keeps_to_its_backrow_flying_or_not() {
+        for card in [PLAIN_FIELD, FLYING_FIELD] {
+            let mut s = board("r10014000-plain", json!({ "hand": [card] }), json!({}));
+            let id = s.card(card).id.clone();
+            let zones = play_zones(&s, &id);
+            assert!(
+                !zones.is_empty() && zones.iter().all(|zone| zone.row == Row::Backrow),
+                "{card}: {zones:?}"
+            );
+            s.expect_refused_with(
+                |s| s.play(card, json!({ "zone": 1, "row": "units" })),
+                "goes in the backrow row",
+            );
+
+            let full: Vec<Value> = (0..5).map(|_| json!(PLAIN_FIELD)).collect();
+            let mut s = board("r10014000-plain-full", json!({ "backrow": full }), json!({}));
+            let summoned = jackioh_engine::effects::summon(json_as(json!({ "defId": card })));
+            run_effect(s.state_mut(), summoned, P1);
+            assert!(
+                s.unit(P1, 1).is_none(),
+                "{card}: a full backrow leaves it nowhere to go"
+            );
+        }
+    }
+
+    #[test]
+    fn r10014000_on_a_unit_zone_it_lies_a_field_spell_and_no_unit() {
+        let mut s = board(
+            "r10014000-lies",
+            json!({ "hand": [FLEX_FIELD] }),
+            json!({ "field": [GRUNT] }),
+        );
+        let id = s.card(FLEX_FIELD).id.clone();
+        s.play(FLEX_FIELD, json!({ "zone": 2, "row": "units" }));
+        let lying = s.card(id.as_str()).clone();
         assert!(
-            zones.iter().all(|zone| zone.row == Row::Backrow),
-            "no unit zone is offered"
+            matches!(
+                lying.zone,
+                Zone::Field {
+                    row: Row::Units,
+                    lane: 2,
+                    ..
+                }
+            ),
+            "{:?}",
+            lying.zone
         );
-        s.expect_refused_with(
-            |s| s.play(BARE_FIELD, json!({ "zone": 1, "row": "units" })),
-            "goes in the backrow row",
+        assert!(lies_on_unit_zone(s.state(), &lying));
+        assert_eq!(
+            jackioh_engine::faces::card_type_of(s.state(), &lying),
+            CardType::FieldSpell
         );
+        assert!(active_units_of(s.state(), P1).is_empty(), "no Unit of its side's");
+        assert_eq!(
+            (
+                plays_by_type(&s, CardType::FieldSpell),
+                plays_by_type(&s, CardType::Unit)
+            ),
+            (1, 0)
+        );
+        assert!(
+            s.last_events()
+                .iter()
+                .all(|event| enemy_unit_arrival(s.state(), P2, event).is_none()),
+            "no Unit arrived"
+        );
+        let health = s.state().players.p2.hero.health;
+        s.end_turn();
+        assert_eq!(s.state().players.p2.hero.health, health - 1);
+        // p2's Unit is offered no attack on it, and the hero stands open behind it.
+        let grunt = s.unit_at(P2, 1).id;
+        assert!(!offers(&s, P2, &grunt, &id));
+        assert!(
+            declare(s.state_mut(), &grunt, &id).is_some(),
+            "an attack on it is refused"
+        );
+    }
+
+    #[test]
+    fn r10014000_lying_it_is_walked_after_its_sides_backrow_cards() {
+        let mut s = board(
+            "r10014000-walk",
+            json!({ "hand": [FLEX_FIELD], "backrow": [PLAIN_FIELD] }),
+            json!({}),
+        );
+        let id = s.card(FLEX_FIELD).id.clone();
+        s.play(FLEX_FIELD, json!({ "zone": 1, "row": "units" }));
+        let walked: Vec<String> = jackioh_engine::zones::backrow_and_lying_of(s.state(), P1)
+            .into_iter()
+            .map(|card| card.def_id.clone())
+            .collect();
+        assert_eq!(walked, [PLAIN_FIELD, FLEX_FIELD]);
+        assert!(jackioh_engine::freeze::acts_in_backrow(
+            s.state(),
+            s.card(id.as_str())
+        ));
+    }
+
+    #[test]
+    fn r10014000_naming_no_zone_it_takes_the_backrow_then_a_unit_zone() {
+        let mut s = board("r10014000-default", json!({ "hand": [FLEX_FIELD] }), json!({}));
+        s.play(FLEX_FIELD, json!({}));
+        assert!(s.backrow(P1, 1).is_some_and(|card| card.def_id == FLEX_FIELD));
+
+        let full: Vec<Value> = (0..5).map(|_| json!(PLAIN_FIELD)).collect();
+        let mut s = board(
+            "r10014000-default-full",
+            json!({ "hand": [FLEX_FIELD], "backrow": full, "field": [GRUNT] }),
+            json!({}),
+        );
+        s.play(FLEX_FIELD, json!({}));
+        assert!(s.unit(P1, 2).is_some_and(|card| card.def_id == FLEX_FIELD));
+    }
+
+    #[test]
+    fn r10014000_a_summon_takes_the_named_row_and_lies_on_a_unit_zone_once_the_backrow_is_full() {
+        let mut s = board("r10014000-summon", json!({}), json!({}));
+        let into = |s: &mut Scenario, args: Value| {
+            run_effect(s.state_mut(), jackioh_engine::effects::summon(json_as(args)), P1);
+        };
+        into(
+            &mut s,
+            json!({ "defId": BARE_FIELD, "lane": 4, "backrow": false }),
+        );
+        into(&mut s, json!({ "defId": BARE_FIELD, "lane": 3, "backrow": true }));
+        assert!(
+            s.unit(P1, 4)
+                .is_some_and(|card| lies_on_unit_zone(s.state(), &card))
+        );
+        assert!(s.backrow(P1, 3).is_some_and(|card| card.def_id == BARE_FIELD));
+        for _ in 0..5 {
+            into(&mut s, json!({ "defId": BARE_FIELD }));
+        }
+        assert!((1..=5).all(|lane| s.backrow(P1, lane).is_some()));
+        assert!(
+            s.unit(P1, 1)
+                .is_some_and(|card| lies_on_unit_zone(s.state(), &card))
+        );
+        // One without Flexible reads no unit row.
+        into(
+            &mut s,
+            json!({ "defId": PLAIN_FIELD, "lane": 5, "backrow": false }),
+        );
+        assert!(s.unit(P1, 5).is_none());
+    }
+
+    #[test]
+    fn r10014000_flickered_it_lies_there_again() {
+        let mut s = board(
+            "r10014000-flicker",
+            json!({ "field": [{ "def": BARE_FIELD, "row": "units", "lane": 3 }] }),
+            json!({}),
+        );
+        let lying = s.unit(P1, 3).expect("laid by the preset board");
+        assert!(lies_on_unit_zone(s.state(), &lying));
+        assert!(jackioh_engine::zones::flicker_in_place(s.state_mut(), &lying));
+        let back = s.unit(P1, 3).expect("back in its zone");
+        assert!(lies_on_unit_zone(s.state(), &back), "{:?}", back.position);
     }
 }
 

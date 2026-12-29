@@ -4,18 +4,17 @@
     python3 .github/ci/owner_check.py --repo <owner/name> [--post]
 
 Every job of a guarded workflow opens with an `if:` on PIPELINE_OWNER or RELEASE_LINE_OWNER
-(infra/README.md, The two owners), so where a variable reads `false` the run ends as skipped: no
-runner, no failure, no issue. That is right in a copy of this repository and silent here, where a
-variable set to `false` by mistake (an apply gone wrong, a hand in the settings) stops every
+(infra/README.md, The two owners), so where a variable does not read `true` the run ends as skipped:
+no runner, no failure, no issue. That is right in a copy of this repository and silent here, where a
+variable deleted or changed by mistake (an apply gone wrong, a hand in the settings) stops every
 deploy, promotion or bot run without a word. owner-check.yml runs this daily; it only reads, and
-carries no guard itself, since it must run when a variable reads `false`.
+carries no guard itself, since it must run when a variable is lost.
 
 A workflow is lost when all three hold:
 
 - its newest finished scheduled run ended as skipped;
 - an earlier scheduled run of it did something (ended any way in DID), so this repository ran it
-  once: a copy that set the variables to `false` from the start has no such run, and nothing is filed
-  there;
+  once: a copy that never set the variables has no such run, and nothing is filed there;
 - no issue of this check, open or closed, was opened since that earlier run: a person who was told
   and closed the issue has ruled (the pipeline moved, a switch was turned off on purpose).
 
@@ -41,7 +40,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 VARIABLES = ("PIPELINE_OWNER", "RELEASE_LINE_OWNER")
-GUARD = re.compile(r"vars\.(%s) != 'false'" % "|".join(VARIABLES))
+GUARD = re.compile(r"vars\.(%s) == 'true'" % "|".join(VARIABLES))
 SCHEDULE = re.compile(r"(?m)^  schedule:\s*$")
 # Every way a run can end but skipped: a workflow with one of these ran here.
 DID = ("success", "failure", "cancelled", "timed_out", "startup_failure", "action_required", "neutral", "stale")
@@ -123,13 +122,13 @@ def report(items: list[dict[str, Any]], checked: int, env: dict[str, str]) -> st
 
 
 def body(items: list[dict[str, Any]], env: dict[str, str], run_url: str) -> str:
-    off = sorted({v for item in items for v in item["variables"] if env.get(v) == "false"})
-    why = (f"{' and '.join(f'`{v}`' for v in off)} "
-           f"{'reads' if len(off) == 1 else 'read'} `false` in this repository's Actions variables, so every job "
-           "guarded on it skips: apply `infra/github.json` (infra/README.md, The two owners), or set it to `true` by "
-           "hand in Settings -> Secrets and variables -> Actions -> Variables."
+    off = sorted({v for item in items for v in item["variables"] if env.get(v) != "true"})
+    why = (f"{' and '.join(f'`{v}` {reads(v, env)}' for v in off)} in this repository's Actions variables, and a "
+           "guarded job runs only where its variable reads `true`, so each job on it skips: apply "
+           "`infra/github.json` (infra/README.md, The two owners), or set it to `true` by hand in "
+           "Settings -> Secrets and variables -> Actions -> Variables."
            if off else
-           "Neither variable reads `false` now, so either one was turned off and back on, and the runs below were "
+           "Each variable above reads `true` now, so either one was turned off and back on, and the runs below were "
            "missed, or a workflow's own condition skipped it: open the skipped run.")
     return "\n".join([
         "These workflows' newest scheduled run ended as skipped, though each ran here before: nothing they do (a "

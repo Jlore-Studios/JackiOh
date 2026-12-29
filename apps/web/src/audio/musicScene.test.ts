@@ -7,7 +7,7 @@ import { MUSIC_INTRO_CUT_FADE_S, MUSIC_LEAD_S, MUSIC_STING_S } from "./constants
 import { createAudioEngine } from "./engine.ts";
 import { createMusicPlayer, setMusicPlayerForTests, type MusicPlayer, type MusicRequest } from "./music.ts";
 import { MENU_TRACK, musicUrl } from "./musicData.ts";
-import { enterGameMusic, gameMusicClaims, holdMenuMusic } from "./musicScene.ts";
+import { enterGameMusic, enterModeMusic, gameMusicClaims, holdMenuMusic } from "./musicScene.ts";
 import { resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
 import { FakeFetch, fakeContextFactory, settle, type FakeNode } from "./test/fakeAudio.ts";
 import type { MusicManifest } from "./types.ts";
@@ -38,6 +38,7 @@ function recordingPlayer(): MusicPlayer & { requests: MusicRequest[]; stingStops
     intro: () => null,
     resetResume: () => undefined,
     preload: () => undefined,
+    prepare: () => undefined,
     setBusy: () => undefined,
     current: () => null,
     wanted: () => requests.at(-1)?.track ?? null,
@@ -204,5 +205,40 @@ describe("R3332002 a board leaving stops the sting it started", () => {
     expect(player.stingStops).toBe(1);
     expect(player.stings).toEqual(["a", "b"]);
     await flushMicrotasks();
+  });
+});
+
+describe("R9953000 a mode with music of its own", () => {
+  const MODE: MusicRequest = { track: "bg-tavern-1" };
+
+  it.each(["mode", "board"] as const)("R9953000 holds the music over its board, the %s mounted first, and hands it back when left", async (first) => {
+    player = recordingPlayer();
+    setMusicPlayerForTests(player);
+    const release = holdMenuMusic();
+    const early = first === "board" ? enterGameMusic() : null;
+    const mode = enterModeMusic();
+    const board = early ?? enterGameMusic();
+    board.request(GAME);
+    mode.request(MODE);
+    board.request(GAME);
+    expect(player.requests.at(-1)).toEqual(MODE);
+    board.leave();
+    await flushMicrotasks();
+    expect(player.requests.at(-1)).toEqual(MODE);
+    mode.leave();
+    await flushMicrotasks();
+    expect(player.requests.at(-1)).toEqual(MENU);
+    release();
+  });
+
+  it("R9953000 a card's intro in it is its short sting, which leaves the mode's music alone", () => {
+    player = recordingPlayer();
+    setMusicPlayerForTests(player);
+    const mode = enterModeMusic();
+    const board = enterGameMusic();
+    board.playIntro("intro-a");
+    expect(player.stings).toEqual(["intro-a"]);
+    board.leave();
+    mode.leave();
   });
 });

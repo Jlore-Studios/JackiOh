@@ -9251,8 +9251,8 @@ stinkyscapeplus-081: # Doomsayer
     startOfTurn: Today is the day!
   zh:
     name: 末日预言者
-    base: 回合开始时：放逐你的整个场面，并将一张随机终点牌置入你的手牌。
-    radiant: 回合开始时：放逐你的整个场面，并将一张随机光辉终点牌置入你的手牌。
+    base: 回合开始时：放逐你的整个场面，并将一张随机终点牌置入你的手牌。其法力值消耗为({setCost})。
+    radiant: 回合开始时：放逐你的整个场面，并将一张随机光辉终点牌置入你的手牌。其法力值消耗为({setCost})。
 stinkyscapeplus-082: # Endless Expedition
   flavour: Pack light. Pack very light. Actually, pack nothing.
   voice:
@@ -13572,13 +13572,11 @@ vainglorious-018: # Celeste
 vainglorious-018-1: # Fallen Star
   flavour: Still warm from the sky.
   voice:
-    play: Twinkle.
-    attack: Glimmer.
-    death: Going nova!
+    cast: Twinkle.
   zh:
     name: "陨落之星"
-    base: "灵活，无法守备"
-    radiant: "灵活，无法守备"
+    base: "灵活"
+    radiant: "灵活，不可变"
 vainglorious-019: # Minion's Foot
   flavour: A lucky charm that smells exactly like you'd expect.
   voice:
@@ -15021,13 +15019,11 @@ vainglorious-151: # Skaarf
 vainglorious-151-1: # Goo Puddle
   flavour: Step in it once and you will smell it all match.
   voice:
-    play: Sticky goo, careful!
-    attack: Splish.
-    death: Just a stain now.
+    cast: Sticky goo, careful!
   zh:
     name: "黏液池"
-    base: "灵活，不可变，无法攻击，无法守备\n可以在其上堆叠。\n当堆叠在此牌上的单位被攻击时，对其施加燃烧{burn}。"
-    radiant: "灵活，不可变，无法攻击，无法守备\n可以在其上堆叠。\n当堆叠在此牌上的单位被攻击时，对其施加燃烧{burn}。"
+    base: "灵活，不可变\n可以在其上堆叠。\n当堆叠在此牌上的单位被攻击时，对其施加燃烧{burn}。"
+    radiant: "灵活，不可变\n可以在其上堆叠。\n当堆叠在此牌上的单位被攻击时，对其施加燃烧{burn}。"
 vainglorious-152: # Lorelai
   flavour: She sings the tide in, and the tide takes whoever she points at.
   voice:
@@ -15051,13 +15047,11 @@ vainglorious-153: # Rona
 vainglorious-153-1: # Ruptured Ground
   flavour: Mind the crack. Everyone does, after the first time.
   voice:
-    play: Earth splits.
-    attack: Rubble rumbles.
-    death: Ground settles.
+    cast: Earth splits.
   zh:
     name: "破裂之地"
-    base: "不可变，闪避，无法攻击，无法守备，易碎2\n任何单位都可以堆叠在此牌上，并受到{damage}点伤害。"
-    radiant: "不可变，闪避，无法攻击，无法守备，易碎3\n任何单位都可以堆叠在此牌上，并受到{damage}点伤害。"
+    base: "灵活，不可变，闪避，易碎2\n任何单位都可以堆叠在此牌上，并受到{damage}点伤害。"
+    radiant: "灵活，不可变，闪避，易碎3\n任何单位都可以堆叠在此牌上，并受到{damage}点伤害。"
 vainglorious-154: # Petal
   flavour: Her garden fights for her, and grows faster when you get careless.
   voice:
@@ -18917,6 +18911,106 @@ puzzlebox-026: # War Drum
     name: 出征鼓
     base: 亡语：你的单位在本回合中可以再次攻击。
     radiant: 亡语：你的单位获得突袭，并在本回合中可以再次攻击。
+puzzlebox-027: # Weighted Coin
+  flavour: It has two faces and one opinion.
+  voice:
+    cast: Call it.
+  zh:
+    name: 灌铅硬币
+    base: 光环：硬币依次掷出正面和反面，从正面开始。
+    radiant: 光环：你的硬币总是掷出正面。
+    previews:
+      starting with heads: 从正面开始
+puzzlebox-028: # Double or Nothing
+  flavour: The house always wins. The house is also on fire.
+  voice:
+    cast: Let it ride!
+  zh:
+    name: 加倍或归零
+    base: 选择一个单位。掷一枚硬币。正面：使其攻击力和生命值翻倍。反面：将其消灭。
+    radiant: 选择一个单位。掷一枚硬币。正面：使其攻击力和生命值翻倍，并获得突袭。反面：将其消灭。
+puzzlebox-029: # Updraft
+  flavour: Technically the fall is still included.
+  voice:
+    cast: Up you go.
+  zh:
+    name: 上升气流
+    base: 使一个单位获得飞行。抽{draw}张牌。
+    radiant: 使一个单位获得飞行。抽{draw}张牌。
+puzzlebox-030: # The Floor Is Lava
+  flavour: The sofa cushions sold out in minutes.
+  voice:
+    cast: Everyone off the floor!
+  zh:
+    name: 地板是岩浆
+    base: 在一个单位攻击后，对所有没有飞行的单位造成{damage}点伤害。
+    radiant: 在一个单位攻击后，对所有没有飞行的单位造成{damage}点伤害。
+puzzlebox-031: # Seesaw
+  flavour: Balance is a strong word for it.
+  voice:
+    cast: What goes up...
+  zh:
+    name: 跷跷板
+    base: 在一个单位死亡后，消灭其对面的单位。
+    radiant: 在你的一个单位死亡后，消灭其对面的单位。
+puzzlebox-032: # Conveyor Belt
+  flavour: Next stop, the lane you didn't want.
+  voice:
+    cast: Everybody shuffle along.
+  zh:
+    name: 传送带
+    base: 在一个单位死亡后，使其一方的所有单位向右移动一路。最右侧的移至第一路。
+    radiant: "在一个单位死亡后，使其一方的所有单位向右移动一路。最右侧的移至第一路。\n激活：以同样方式移动你的单位。"
+puzzlebox-033: # Deadbolt
+  flavour: One key. It was in the lane.
+  voice:
+    cast: Nobody gets in.
+  zh:
+    name: 死锁门闩
+    base: 在一个单位死亡后，锁定其所在的一路。
+    radiant: 在一个单位死亡后，锁定其所在一路中的敌方区域。
+puzzlebox-034: # Foreclosure
+  flavour: Notice was posted. On the inside.
+  voice:
+    cast: Time's up. Out.
+  zh:
+    name: 查封清退
+    base: 消灭所有位于被锁定区域中的永久物。解锁所有区域。
+    radiant: 消灭所有位于被锁定区域中的敌方永久物。解锁所有区域。
+puzzlebox-035: # Wrecking Ball
+  flavour: It is not angry. It just swings that way.
+  voice:
+    play: Clear the site!
+    attack: Swinging!
+    death: Bring it down!
+  zh:
+    name: 拆迁铁球
+    base: "巨型\n亡语：消灭此单位对面的所有牌。"
+    radiant: "巨型，突袭\n亡语：消灭此单位对面的所有牌。"
+puzzlebox-036: # Growing Pains
+  flavour: Doctor says it's just a phase. The roof disagrees.
+  voice:
+    cast: Eat your greens!
+  zh:
+    name: 成长之痛
+    base: 使一个单位变为巨型。消灭其变大时覆盖的所有牌。
+    radiant: 使一个单位变为巨型并获得突袭。消灭其变大时覆盖的所有牌。
+puzzlebox-037: # Flipside
+  flavour: You were always playing the other side.
+  voice:
+    cast: Trade you.
+  zh:
+    name: 反转面
+    base: 与你的对手交换战场。
+    radiant: 与你的对手交换战场。使你的单位获得突袭。
+puzzlebox-038: # Curtain Call
+  flavour: Everybody dies at the end. Then they bow.
+  voice:
+    cast: Take your bows.
+  zh:
+    name: 谢幕
+    base: 触发所有单位的亡语。
+    radiant: 触发所有单位的亡语{repeats}次。
 battlegrounds-001: # Plagiarized: Crash Test Dummy
   zh:
     name: 抄袭：碰撞测试假人
@@ -18925,8 +19019,8 @@ battlegrounds-001: # Plagiarized: Crash Test Dummy
 battlegrounds-002: # Ravager
   zh:
     name: 掠夺者
-    base: "突袭\n此单位消灭一个单位后，其获得+{buff}/+{buff}。"
-    radiant: "突袭\n此单位消灭一个单位后，其获得+{buff}/+{buff}。"
+    base: "冲锋\n此单位消灭一个单位后，其获得+{buff}/+{buff}。"
+    radiant: "冲锋\n此单位消灭一个单位后，其获得+{buff}/+{buff}。"
 battlegrounds-003: # Human Harbinger
   zh:
     name: 人类先驱
@@ -19000,8 +19094,8 @@ battlegrounds-014: # Nine-Lives Accountant
 battlegrounds-015: # Plagiarized: Spark Plug
   zh:
     name: 抄袭：火花塞
-    base: "突袭\n回合开始时：如果此单位在上一场战斗中攻击过，获得1金币。"
-    radiant: "突袭\n回合开始时：如果此单位在上一场战斗中攻击过，获得2金币。"
+    base: "回合开始时：如果此单位在上一场战斗中攻击过，获得1金币。"
+    radiant: "回合开始时：如果此单位在上一场战斗中攻击过，获得2金币。"
 battlegrounds-016: # Plagiarized: Copycat Drone
   zh:
     name: 抄袭：模仿无人机
@@ -19015,8 +19109,8 @@ battlegrounds-017: # Plagiarized: Model Collapse
 battlegrounds-018: # I'M WILL BE YOUR DOOM
   zh:
     name: 我是将成为你的末日
-    base: "突袭\n战斗开始时：为你的对手召唤一个准备……我是。"
-    radiant: "突袭\n战斗开始时：为你的对手召唤一个准备……我是，并为你自己召唤一个光辉准备……我是。"
+    base: "战斗开始时：为你的对手召唤一个准备……我是。"
+    radiant: "战斗开始时：为你的对手召唤一个准备……我是，并为你自己召唤一个光辉准备……我是。"
 battlegrounds-019: # Midrange Menace
   zh:
     name: 中速恶霸
@@ -19074,7 +19168,7 @@ battlegrounds-027: # Coupon Clipper
   voice:
     play: I have a coupon for that.
     attack: Two for one!
-    death: Void where... prohibited...
+    death: Void where prohibited...
   zh:
     name: 剪券达人
     base: "在你施放一个酒馆法术后，获得+1/+2。"
@@ -19179,8 +19273,8 @@ battlegrounds-041: # Apex Committee
   flavour: "They vote on every kill. It has always been unanimous."
   voice:
     play: "The predators are in session."
-    attack: "All in favor? Bite!"
-    death: "Meeting... adjourned."
+    attack: "All in favor? Bite."
+    death: "Committee dissolved..."
   zh:
     name: "顶级委员会"
     base: "一个友方野兽消灭一个单位后，使你的野兽获得+{attack}/+{health}。"
@@ -19190,7 +19284,7 @@ battlegrounds-042: # Salvage Tug
   voice:
     play: "Hooks out. Something's drifting."
     attack: "Reeling you in!"
-    death: "Tow me... home."
+    death: "Tow me home..."
   zh:
     name: "打捞拖船"
     base: "星舰部件\n战吼：发现一个不高于你酒馆等阶的星舰部件。"
@@ -19200,7 +19294,7 @@ battlegrounds-043: # Keel Layer
   voice:
     play: "Lay the keel true."
     attack: "Rivets away!"
-    death: "She'll... still float."
+    death: "She'll still float..."
   zh:
     name: "龙骨工"
     base: "你的星舰部件融合进你的星舰时，保留其已获得的攻击力和生命值。"
@@ -19470,8 +19564,8 @@ vaingloriousplus-012: # Midnight Tumulation
     death: My own shovel...
   zh:
     name: "午夜埋葬"
-    base: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的毒素。\n战吼：花费0至{most}点法力值，造成1、2、4、7、11或16点伤害，由所有敌方单位平分。"
-    radiant: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的毒素。\n战吼：花费0至{most}点法力值，造成2、4、8、14、22或32点伤害，由所有敌方单位平分。"
+    base: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的毒素。\n战吼：花费0至{most}点法力值，造成1、2、4、7、11或16点伤害，随机分配到所有敌方单位身上。"
+    radiant: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的毒素。\n战吼：花费0至{most}点法力值，造成2、4、8、14、22或32点伤害，随机分配到所有敌方单位身上。"
 vaingloriousplus-013: # Soul Mirror
   flavour: It shows you exactly who you are. Then it swings first.
   voice:
@@ -19615,8 +19709,8 @@ vaingloriousplus-t-smoke: # Smoke
     cast: Smoke's up.
   zh:
     name: "烟雾"
-    base: "堆叠，易碎3\n激活：将此牌移至其堆叠的底部，或移回顶部。"
-    radiant: "堆叠，易碎3\n激活2：将此牌移至其堆叠的底部，或移回顶部。"
+    base: "堆叠，灵活，易碎3\n激活：将此牌移至其堆叠的底部，或移回顶部。"
+    radiant: "堆叠，灵活，易碎3\n激活2：将此牌移至其堆叠的底部，或移回顶部。"
 vaingloriousplus-t-false-vacuum: # False Vacuum
   flavour: Reality turned out to be a draft, and someone just pressed save.
   voice:

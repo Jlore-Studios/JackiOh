@@ -6926,9 +6926,7 @@
       death: { voice: "elder" },
     },
     "vainglorious-018-1": { // Fallen Star
-      play: { voice: "elder" },
-      attack: { voice: "elder" },
-      death: { voice: "elder" },
+      cast: { voice: "elder" },
     },
     "vainglorious-019": { // Minion's Foot
       cast: { voice: "hustler" },
@@ -7542,9 +7540,7 @@
       death: { voice: "announcer" },
     },
     "vainglorious-151-1": { // Goo Puddle
-      play: { voice: "crone" },
-      attack: { voice: "crone" },
-      death: { voice: "crone" },
+      cast: { voice: "crone" },
     },
     "vainglorious-152": { // Lorelai
       play: { voice: "elder" },
@@ -7557,9 +7553,7 @@
       death: { voice: "brute" },
     },
     "vainglorious-153-1": { // Ruptured Ground
-      play: { voice: "brute" },
-      attack: { voice: "brute" },
-      death: { voice: "brute" },
+      cast: { voice: "brute" },
     },
     "vainglorious-154": { // Petal
       play: { voice: "elder" },
@@ -9331,6 +9325,44 @@
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
+    },
+    "puzzlebox-027": { // Weighted Coin
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-028": { // Double or Nothing
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-029": { // Updraft
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-030": { // The Floor Is Lava
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-031": { // Seesaw
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-032": { // Conveyor Belt
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-033": { // Deadbolt
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-034": { // Foreclosure
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-035": { // Wrecking Ball
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-036": { // Growing Pains
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-037": { // Flipside
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-038": { // Curtain Call
+      cast: { voice: "robot" },
     },
     "battlegrounds-005": { // Neighborhood Watch
       play: { voice: "guard" },

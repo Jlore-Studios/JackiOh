@@ -2,6 +2,7 @@
 // a browser, its reads served from fixtures: at 360, 390 and 1280 px nothing is wider than the viewport
 // and only the body scrolls. The pack opening still covers the window, from a portal on the body.
 
+import type { ReactElement } from "react";
 import {
   collectionOf,
   cosmeticPacksFull,
@@ -49,7 +50,11 @@ import {
   shopTileId,
   ts as byTestid,
 } from "../../support/testids.ts";
+import { resetLocaleForTests, setLocaleForTests, useLocale } from "../../../apps/web/src/i18n/i18n.ts";
+import { speakStretched } from "../../../apps/web/src/test/stretched.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { expectNoHorizontalOverflow, expectNoPageScroll } from "../../support/layout.ts";
+import { expectRoomInStretched } from "../../support/room.ts";
 
 const VIEWPORTS = [
   { width: 360, height: 740 },
@@ -405,6 +410,58 @@ describe("#5821 the Cosmetics and Tokens categories as storefront sections", () 
       cy.get(byTestid(shopTestid.body)).should("have.css", "overflow-x", "hidden");
       expectNoHorizontalOverflow(viewport);
       expectNoPageScroll(viewport);
+    });
+  }
+});
+
+// R9598000: each tab, a pack's detail and the question before a purchase, in words about a third longer than English.
+/**
+ * The Shop under a root that draws again with the language, as the app's does. Another account than the earlier tests', as
+ * above: it can pay, so the question before a purchase opens.
+ */
+function SpokenShop(): ReactElement {
+  useLocale();
+  return <ShopRoute token="token-stretched" />;
+}
+
+describe("R9598000 the Shop in a longer language", () => {
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  for (const viewport of GRID_VIEWPORTS) {
+    const size = `${String(viewport.width)}x${String(viewport.height)}`;
+    const device = viewport.width <= 600 ? "phone" : "desktop";
+
+    it(`R9598000 the stretched language fits on a ${device} at ${size}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      serveFixtures({ wallet: { jlore: 250 } });
+      cy.mount(<SpokenShop />);
+      const holds = (what: string, selector = byTestid(SHOP_STOREFRONT)): void => {
+        expectRoomInStretched(selector, speakStretched);
+        expectNoHorizontalOverflow(viewport);
+        evidenceShot(`languages/stretched-shop-${what}-${device}`, { capture: "viewport" });
+        cy.then(() => {
+          setLocaleForTests("en", {});
+        });
+      };
+      waitForFeatured();
+      holds("featured");
+      openCategory(SHOP_CATEGORY_COSMETICS);
+      cy.get(byTestid(shopTestid.packsPanel)).should("exist");
+      holds("cosmetics");
+      openCategory(SHOP_CATEGORY_TOKENS);
+      cy.get(byTestid(shopTestid.cardBar)).should("exist");
+      holds("tokens");
+      openCategory(SHOP_CATEGORY_PACKS);
+      cy.get(byTestid(SHOP_GRID)).should("exist");
+      holds("packs");
+      cy.get(byTestid(shopTileId("Core"))).click();
+      cy.get(byTestid(SHOP_DETAIL)).should("exist");
+      holds("detail", byTestid(SHOP_DETAIL));
+      cy.get(byTestid(shopBuyId("Core"))).click();
+      cy.get(byTestid(SHOP_ASK)).should("exist");
+      holds("ask", byTestid(SHOP_ASK));
     });
   }
 });

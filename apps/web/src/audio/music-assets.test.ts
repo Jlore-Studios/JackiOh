@@ -14,7 +14,7 @@ import { SHIPPED_SETS, type SetName } from "@jackioh/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { MUSIC_BUDGET_BYTES, MUSIC_INTRO_LEGENDARY_MAX_S, MUSIC_INTRO_MAX_S, MUSIC_INTRO_MIN_S, MUSIC_STATIONS } from "./constants.ts";
-import { MENU_TRACK, RESULT_TRACKS, dangerTrack, parseMusicCards, parseMusicManifest, startTrack, stationTracks } from "./musicData.ts";
+import { MENU_TRACK, RESULT_TRACKS, dangerTrack, modeTracks, parseMusicCards, parseMusicManifest, startTrack, stationTracks } from "./musicData.ts";
 import { MUSIC_CARDS, MUSIC_MANIFEST } from "./soundTables.ts";
 import { loadSoundTables } from "./soundTablesLoader.ts";
 
@@ -80,7 +80,7 @@ describe("R631 the rendered music", () => {
     expect(onDisk).toEqual(entries.map(([id]) => id).sort());
   });
 
-  it("R631 R5677002 R8012000 R8017000 R8011000 R8015000 R8014000 R8016000 R9663172 stays under its size cap, counted in whole disk blocks", () => {
+  it("R631 R5677002 R8012000 R8017000 R8011000 R8015000 R8014000 R8016000 R9663172 R9953002 stays under its size cap, counted in whole disk blocks", () => {
     const total = entries.reduce((sum, [, t]) => sum + Math.ceil(t.bytes / BLOCK) * BLOCK, 0);
     expect(total).toBeLessThanOrEqual(MUSIC_BUDGET_BYTES);
   });
@@ -109,6 +109,25 @@ describe("R631 the rendered music", () => {
         expect((t.loopEnd ?? 0) - (t.loopStart ?? 0), id).toBeGreaterThanOrEqual(minimum - 1e-6);
       }
     }
+  });
+
+  it("R9953000 R9953001 has three tavern and three combat tunes for Battlegrounds, with their stems in step, and its four stings", () => {
+    const names = { tavern: ["house", "tense"], combat: ["pulse", "drive", "theme", "peak", "tense"] };
+    for (const kind of ["tavern", "combat"] as const) {
+      const ids = modeTracks(kind, MUSIC_MANIFEST);
+      expect(ids.length, kind).toBeGreaterThanOrEqual(3);
+      for (const id of ids) {
+        const track = MUSIC_MANIFEST.files[id];
+        if (track?.loopStart == null) throw new Error(`${id} does not loop`);
+        expect(track.stems?.map(({ name }) => name), id).toEqual(names[kind]);
+        const lengths = (track.stems ?? []).map(({ loopEnd }) => loopEnd - (track.loopStart ?? 0));
+        const bar = (60 / track.bpm) * track.beatsPerBar;
+        for (const length of lengths) expect(Math.abs(length / bar - Math.round(length / bar)), id).toBeLessThan(1e-3);
+        // A shop runs up to 75 seconds, and no fight of 25 hears the tune come round.
+        expect(Math.max(...lengths), id).toBeGreaterThan(kind === "tavern" ? 75 : 25);
+      }
+    }
+    for (const id of ["bg-won", "bg-lost", "bg-out", "bg-first"]) expect(MUSIC_MANIFEST.files[id]?.handoff, id).toBeGreaterThan(0);
   });
 
   it("R631 names its source and license for every track", () => {
@@ -149,7 +168,7 @@ describe("R631 the cards that play music", () => {
 
   it("R4596000 gives every Legendary and Mythic of the single-player Infinite Assault set an intro of its own, before it ships", () => {
     const cards = introCards(["Infinite Assault"]);
-    expect(cards).toHaveLength(44);
+    expect(cards).toHaveLength(46);
     for (const id of cards) expect(MUSIC_CARDS[id]?.intro, id).toBe(`intro-${id}`);
     for (const id of cards) expect(MUSIC_MANIFEST.files[`intro-${id}`], id).toBeDefined();
   });
@@ -180,9 +199,17 @@ describe("R631 the cards that play music", () => {
 
   it("R1352 R9663172 gives every Legendary and Mythic of the Vainglorious+ set, tokens printed so included, an intro of its own as it ships (#9663)", () => {
     const cards = introCards(["Vainglorious+"]);
-    expect(cards).toHaveLength(13);
+    expect(cards).toHaveLength(14);
     for (const id of cards) expect(MUSIC_CARDS[id]?.intro, id).toBe(`intro-${id}`);
     for (const id of cards) expect(MUSIC_MANIFEST.files[`intro-${id}`], id).toBeDefined();
+  });
+
+  it("R9997000 gives the tokens it rates Legendary or Mythic an intro each, and the Terminus Starships a Mythic's", () => {
+    const starships = Object.keys(CATALOG).filter((id) => id.includes("-t-terminus-starship-"));
+    expect(starships).toHaveLength(20);
+    const rated = ["core-095-1", "classic-t-glitch", "stinkyscape-t-drone-core-xxx", "vaingloriousplus-t-false-vacuum", "infiniteassault-216-1", "infiniteassault-235-1", ...starships];
+    for (const id of rated) expect(MUSIC_CARDS[id]?.intro, id).toBe(`intro-${id}`);
+    for (const id of starships) expect(MUSIC_MANIFEST.files[`intro-${id}`]?.duration, id).toBeGreaterThan(MUSIC_INTRO_LEGENDARY_MAX_S);
   });
 
   it("R1352 gives an intro to no card that is not printed Legendary or Mythic", () => {

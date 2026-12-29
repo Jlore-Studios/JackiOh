@@ -1,0 +1,17 @@
+{
+  "title": "Patch: the Heroic cards get art of their own",
+  "sources": "#10012",
+  "notes": "The seven Heroic cards that drew the beast part each draw their own hero and scene, base and Radiant (R5865552 amended). How cards look changes; no card's text, numbers or play does.",
+  "player": {
+    "title": "The Heroic cards have their own heroes",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Miho, Catherine, Yates, The Last Hero, Heir of the Last Light, Lyra and Malene each have a hero of their own in their art, where all seven showed the same animal."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

@@ -1,0 +1,266 @@
+# Three runners play Battlegrounds once a day (#9956): lobbies of bots alone, by `cargo jackioh battlegrounds
+# sim` (crates/tools/README.md), to say which cards and comps are broken, how sure that is and since when.
+#
+#   own     the bots' own choices, which is what players will meet
+#   dealt   heroes, augments and tribes dealt at random, which says what each, a card and a comp are worth
+#   gifts   one random Unit, backrow card or tavern spell in each hand every second round
+#
+# `report` adds each to the days before it and writes the run's summary, and `issue` keeps one issue of what is
+# outside the targets (R9264004, R9956001; scripts/battlegrounds-daily.py): opened when something is, rewritten
+# in place, closed when nothing is.
+#
+# The numbers are the runs' artifacts: `battlegrounds-games-*` holds a day's games, whole, since averages do not
+# add, and the newest KEEP_DAYS of them are one report; the oldest go first. A day played on other content is left
+# out, so the numbers start again when a card, a rule or a bot changes (R9956000), which each file says of itself.
+#
+# These games reach nothing players see. No job here holds a secret, an address of a database or a site, or a
+# token that writes more than an issue, so the mode's statistics page stays people's ranked games alone.
+#
+# By hand: `gh workflow run battlegrounds.yml -f branch=<branch> -f games=<games>` plays a branch, sets it beside
+# main's figures in its summary, and changes neither the kept numbers nor the issue. The branch must hold this
+# file's tools (main since #9956). With neither input, on main, the run counts as a day.
+#
+# No game is played twice: a game's seed holds its run's number and its kind. The summary prints the commands and
+# the commit that play a day again.
+name: battlegrounds
+
+on:
+  schedule:
+    - cron: "7 3 * * *"
+  workflow_dispatch:
+    inputs:
+      games:
+        description: "Lobbies of each job to play instead of a day's (a whole number, at most 30000)"
+        type: string
+        default: ""
+      branch:
+        description: "The branch to measure against main's figures; empty: the one this run starts from"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  # The lobbies a job plays, the gifts' shared by their three kinds. A lobby took 0.18 seconds of one core and
+  # is saved in 26 KB, 2.5 KB packed (measured 2026-12-28): a day is 30 MB of artifacts, two weeks 420 MB.
+  GAMES: "4000"
+  GAMES_MOST: "30000"
+  # The days one report adds up. It holds one kind of run at a time, 92 KB a lobby, so two weeks take 5 GB of the
+  # runner's 16. A day's games are kept longer than that, for the runs that were missed.
+  KEEP_DAYS: "14"
+  RETENTION_DAYS: "21"
+
+# The days one after another, each reading the last one's figures; a run that measures a branch waits for none.
+concurrency:
+  group: battlegrounds-${{ (github.event_name == 'schedule' || (github.ref == 'refs/heads/main' && inputs.games == '' && inputs.branch == '')) && 'day' || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  # The daily run waits here, behind every CI run, holding no runner (bot/README.md, "The runner gate"); a
+  # person's dispatch does not. Its name carries how many runners the run takes at once, which the gate reads.
+  gate:
+    # A copy of this repository runs it by hand only (infra/README.md, The two owners).
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
+    name: runner gate (3 jobs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    environment: ${{ github.event_name != 'workflow_dispatch' && vars.CI_GATE_ENVIRONMENT || '' }}
+    steps:
+      - run: echo "The runners have room for Battlegrounds."
+
+  # One build for the three: it takes longer than a job's games do.
+  build:
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
+    name: build the simulator
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      counts: ${{ steps.plan.outputs.counts }}
+      games: ${{ steps.plan.outputs.games }}
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - name: what to play
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          INPUT_GAMES: ${{ inputs.games }}
+          INPUT_BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_GAMES" ] && { ! [[ "$INPUT_GAMES" =~ ^[1-9][0-9]{0,4}$ ]] || [ "$INPUT_GAMES" -gt "$GAMES_MOST" ]; }; then
+            echo "::error::games must be a whole number from 1 to $GAMES_MOST"
+            exit 1
+          fi
+          if [ -n "$INPUT_BRANCH" ] && ! [[ "$INPUT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/+#-]*$ ]]; then
+            echo "::error::branch is a branch's name: letters, digits and . _ / + # -"
+            exit 1
+          fi
+          counts=false
+          if [ "$EVENT" = schedule ] || { [ "$REF" = refs/heads/main ] && [ -z "$INPUT_GAMES$INPUT_BRANCH" ]; }; then
+            counts=true
+          fi
+          {
+            echo "counts=$counts"
+            echo "games=${INPUT_GAMES:-$GAMES}"
+          } | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.branch != '' && format('refs/heads/{0}', inputs.branch) || github.sha }}
+          persist-credentials: false
+      # A measured branch neither reads nor writes main's build cache.
+      - uses: ./.github/actions/setup
+        with:
+          node: "false"
+          rust-cache: ${{ steps.plan.outputs.counts }}
+      - run: cargo build --release --locked -q -p jackioh-tools
+      - id: commit
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      # An archive, because an artifact drops the file's execute bit.
+      - run: tar -C target/release -czf "$RUNNER_TEMP/jackioh.tar.gz" jackioh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: battlegrounds-tool
+          path: ${{ runner.temp }}/jackioh.tar.gz
+          retention-days: 1
+          overwrite: true
+
+  play:
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
+    name: play (${{ matrix.job }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [own, dealt, gifts]
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: battlegrounds-tool
+          path: ${{ runner.temp }}
+      - name: play
+        env:
+          JOB: ${{ matrix.job }}
+          LOBBIES: ${{ needs.build.outputs.games }}
+          RUN: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/jackioh.tar.gz"
+          mkdir -p "$RUNNER_TEMP/games"
+          # Its games are saved before a broken one fails the job, and the report names it.
+          broke=0
+          play() {
+            name=$1 games=$2
+            shift 2
+            "$RUNNER_TEMP/jackioh" battlegrounds sim --quick --games "$games" --seed "run-$RUN-$name" \
+              --save "$RUNNER_TEMP/games/$name.jsonl" "$@" || broke=1
+          }
+          third=$(( (LOBBIES + 2) / 3 ))
+          case "$JOB" in
+            own) play own "$LOBBIES" ;;
+            dealt) play dealt "$LOBBIES" --deal --lean 80 ;;
+            gifts)
+              play unit "$third" --gift unit
+              play backrow "$third" --gift backrow
+              play spell "$third" --gift spell
+              ;;
+          esac
+          exit "$broke"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: battlegrounds-${{ needs.build.outputs.counts == 'true' && 'games' || 'trial' }}-${{ matrix.job }}
+          path: ${{ runner.temp }}/games
+          if-no-files-found: ignore
+          retention-days: ${{ env.RETENTION_DAYS }}
+          compression-level: 9
+          overwrite: true
+
+  report:
+    # A job whose game broke, or that never played, does not hide what the others found.
+    if: (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (!cancelled() && needs.build.result == 'success')
+    name: report
+    needs: [build, play]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: battlegrounds-tool
+          path: ${{ runner.temp }}
+      - name: the days it adds up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          COUNTS: ${{ needs.build.outputs.counts }}
+        run: |
+          set -euo pipefail
+          trial=()
+          if [ "$COUNTS" != true ]; then trial=(--trial); fi
+          python3 scripts/battlegrounds-daily.py days --repo "$REPO" --run "$RUN_ID" --keep "$KEEP_DAYS" \
+            --out "$RUNNER_TEMP/held" "${trial[@]}"
+      - name: report
+        env:
+          COUNTS: ${{ needs.build.outputs.counts }}
+          BRANCH: ${{ inputs.branch || github.ref_name }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/jackioh.tar.gz"
+          more=()
+          if [ -f "$RUNNER_TEMP/held/figures.json" ]; then more+=(--before "$RUNNER_TEMP/held/figures.json"); fi
+          if [ "$COUNTS" != true ]; then more+=(--trial "$BRANCH"); fi
+          "$RUNNER_TEMP/jackioh" battlegrounds daily "$RUNNER_TEMP/held/days" --out "$RUNNER_TEMP/report" \
+            --commit "$COMMIT" --run "$RUN_URL" "${more[@]}"
+          cat "$RUNNER_TEMP/report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: battlegrounds-${{ needs.build.outputs.counts == 'true' && 'figures' || 'measured' }}
+          path: ${{ runner.temp }}/report
+          retention-days: ${{ env.RETENTION_DAYS }}
+          overwrite: true
+
+  # The one job that writes, and only the issue: it runs nothing the run built.
+  issue:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && needs.build.outputs.counts == 'true' && needs.report.result == 'success')
+    name: keep the issue
+    needs: [build, report]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: battlegrounds-figures
+          path: ${{ runner.temp }}/report
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 scripts/battlegrounds-daily.py issue --repo "$REPO" --figures "$RUNNER_TEMP/report/figures.json" \
+            --text "$RUNNER_TEMP/report/issue.md" | tee -a "$GITHUB_STEP_SUMMARY"

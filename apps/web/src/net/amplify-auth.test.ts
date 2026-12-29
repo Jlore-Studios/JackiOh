@@ -32,6 +32,7 @@ import {
   verifyEmailCode,
   verifySecondFactor,
 } from "./auth.ts";
+import { AUTH_MESSAGES } from "./authFailure.ts";
 import { clearSession, pendingEmail, pendingReset, readSession, writeSession } from "./session.ts";
 
 const BACKEND = "https://app.backend.amplify.test";
@@ -296,6 +297,30 @@ describe("Google and Roblox", () => {
     expect(window.localStorage.getItem(PKCE_STORAGE_KEY)).toBeNull();
     replies["/sign-in/social"] = { status: 401, body: { code: "INVALID_TOKEN" } };
     await expect(signInWithGoogleIdToken("a.b.c", "raw")).rejects.toMatchObject({ failure: "oauthFailed" });
+  });
+
+  it("R160 a refused Google token tells the console its status and code, and nothing else", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const told = async (reply: Reply): Promise<unknown[]> => {
+      warn.mockClear();
+      replies["/sign-in/social"] = reply;
+      await expect(signInWithGoogleIdToken("a.b.c", "raw")).rejects.toMatchObject({
+        failure: "oauthFailed",
+        message: AUTH_MESSAGES.oauthFailed,
+      });
+      return warn.mock.calls;
+    };
+    expect(await told({ status: 401, body: { code: "INVALID_TOKEN", message: "a.b.c" } })).toEqual([
+      ["auth.provider_refused", { provider: "google", status: 401, code: "INVALID_TOKEN" }],
+    ]);
+    expect(await told({ status: 401, body: { code: "<a.b.c raw>" } })).toEqual([
+      ["auth.provider_refused", { provider: "google", status: 401, code: "none" }],
+    ]);
+    // Answered, with no session in it.
+    expect(await told({ body: { user: USER } })).toEqual([
+      ["auth.provider_refused", { provider: "google", status: 200, code: "none" }],
+    ]);
+    warn.mockRestore();
   });
 
   it("R9324005 a provider's return signs in only the browser that left, once", async () => {

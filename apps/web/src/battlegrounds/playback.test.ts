@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { CATALOG } from "@jackioh/cards";
 import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 
 import { newEventsSince } from "../game/animations.ts";
@@ -21,6 +22,8 @@ const TUG = "battlegrounds-042";
 /** Felinors vs Humans #124, which answers an attack, and Training Grounds #13, which waits for one on a hero. */
 const FALSE_POSITIVE = "felinorsvshumans-124";
 const EXPLOSIVE_TRAP = "traininggrounds-013";
+/** Boulderfist Ogre, 4/5 in Battlegrounds and 6/7 in 1v1. */
+const OGRE = "traininggrounds-004";
 
 const TWO_SECONDS = 2000;
 
@@ -275,6 +278,44 @@ describe("the playback of a fight", () => {
     }
     expect(turns).toBeGreaterThan(0);
     expect(parents).toBeGreaterThan(0);
+  });
+
+  it("R10022000 a fight's views define its cards at the fight's numbers", () => {
+    const printed = structuredClone(CATALOG[OGRE]);
+    const numbers = { [OGRE]: { base: { attack: 4, health: 5 }, radiant: { attack: 8, health: 10 } } };
+    const fight = fightFrom({
+      seed: "defined",
+      p1: { units: [{ card: OGRE, lane: 1 }] },
+      p2: { units: [{ card: VANILLA, lane: 1, stats: { attack: 1, health: 9 } }] },
+      numbers,
+    });
+    const views = viewsOf(fight);
+    const answer = battlegrounds({ replayCombat: { input: fight.input, seat: fight.side } });
+    if (answer.answer !== "replay") throw new Error("no replay");
+    const own = Object.assign({}, ...answer.replay.steps.map(({ view }) => view.defs ?? {})) as NonNullable<PlayerView["defs"]>;
+    expect(views.length).toBeGreaterThan(1);
+    for (const view of views) {
+      expect(view.defs?.[OGRE]?.base).toEqual({ ...printed?.base, ...numbers[OGRE].base });
+      expect(view.defs?.[OGRE]?.radiant).toEqual({ ...printed?.radiant, ...numbers[OGRE].radiant });
+      // A card the fight gives no numbers is left to its catalog card.
+      expect(view.defs?.[VANILLA]).toEqual(own[VANILLA]);
+    }
+    expect(new Set(views.map((view) => view.defs)).size).toBe(1);
+    expect(CATALOG[OGRE]).toEqual(printed);
+
+    // What the engine defines itself is kept: a Starship's definition.
+    const ship = viewsOf(
+      fightFrom({
+        seed: "ship",
+        p1: { units: [1, 2, 3].map((lane) => ({ card: TUG, lane })) },
+        p2: { units: [{ card: VANILLA, lane: 1, stats: { attack: 3, health: 7 } }] },
+        numbers,
+      }),
+    ).at(-1);
+    const made = ship?.you.backrow.find((entry) => entry !== null);
+    if (made?.faceDown !== false) throw new Error("no Starship in the backrow");
+    expect(ship?.defs?.[made.defId]).toBeDefined();
+    expect(ship?.defs?.[OGRE]?.base.attack).toBe(numbers[OGRE].base.attack);
   });
 
   it("R9261000 another end than the host's is no playback, and neither is a warband no board takes", () => {

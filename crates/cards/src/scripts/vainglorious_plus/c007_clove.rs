@@ -1,7 +1,7 @@
-//! SPEC §8.19 VG+ #7 Clove (R9663034, R1, R64).
+//! SPEC §8.19 VG+ #7 Clove (R9663034, R10014001, R1, R64).
 //! Ranged, Flashback and the Radiant face's Lifesteal are catalog keywords. Cry: `smokes` Smokes (`t_smoke`), of
-//! this face, placed one at a time by its controller's pick among the backrow zones of either side that take a
-//! Stack card. A Smoke on the enemy side is the enemy's.
+//! this face, placed one at a time by its controller's pick among the zones of either side that take a Stack card
+//! (R10014001). A Smoke on the enemy side is the enemy's.
 
 use jackioh_engine::prelude::*;
 
@@ -32,6 +32,8 @@ mod tests {
     use jackioh_engine::zones::lock_zone;
 
     const SMOKES: usize = 2;
+    /// Both rows of both sides.
+    const ZONES: usize = 2 * (UNIT_ZONES + BACKROW_ZONES) as usize;
 
     fn board(radiant: bool, own: Value, enemy: Value) -> Scenario {
         let own = merged(json!({ "hand": [card_spec(ID, radiant), FILLER], "mana": 10 }), own);
@@ -50,7 +52,7 @@ mod tests {
     fn r9663034_it_places_two_smokes_one_prompt_each_on_either_side() {
         let mut s = board(false, json!({}), json!({}));
         s.play(ID, json!({ "zone": 1 }));
-        assert_eq!(offered(&s), 2 * BACKROW_ZONES as usize);
+        assert_eq!(offered(&s), ZONES);
         s.answer(zone("p2", 3));
         s.answer(zone("p1", 2));
         assert_no_prompt(&s);
@@ -94,25 +96,45 @@ mod tests {
         };
         lock_zone(s.state_mut(), locked);
         s.play(ID, json!({ "zone": 1 }));
-        assert_eq!(offered(&s), 2 * BACKROW_ZONES as usize - 1);
+        assert_eq!(offered(&s), ZONES - 1);
         s.expect_refused(|s| s.answer(zone("p2", 4)));
     }
 
     #[test]
-    fn r9663034_with_every_zone_locked_it_places_none() {
+    fn r9663034_with_every_other_zone_locked_its_own_alone_is_offered() {
+        let own = ZoneSlot {
+            player: P1,
+            row: Row::Units,
+            lane: 1,
+        };
         let mut s = board(false, json!({}), json!({}));
         for player in [P1, P2] {
-            for lane in 1..=BACKROW_ZONES {
-                let slot = ZoneSlot {
-                    player,
-                    row: Row::Backrow,
-                    lane,
-                };
-                lock_zone(s.state_mut(), slot);
+            for slot in zones::BOTH_ROWS.into_iter().flat_map(|row| slots_of(player, row)) {
+                if slot != own {
+                    lock_zone(s.state_mut(), slot);
+                }
             }
         }
         s.play(ID, json!({ "zone": 1 }));
+        assert_eq!(offered(&s), 1);
+        s.expect_refused(|s| s.answer(zone("p1", 1)));
+    }
+
+    #[test]
+    fn r10014001_an_enemy_unit_zone_takes_one_open_or_occupied() {
+        let mut s = board(false, json!({}), json!({ "field": [{ "def": VANILLA, "lane": 1 }] }));
+        let unit = s.unit_at(P2, 1).id;
+        s.play(ID, json!({ "zone": 1 }));
+        for lane in [1, 3] {
+            s.answer(json!([{ "pick": "zone", "player": "p2", "row": "units", "lane": lane }]));
+        }
         assert_no_prompt(&s);
-        assert_eq!(s.unit_at(P1, 1).def_id, ID);
+        for lane in [1, 3] {
+            let smoke = s.unit(P2, lane).expect("a Smoke");
+            assert_eq!((smoke.def_id.as_str(), smoke.controller), (t_smoke::ID, P2));
+            assert!(zones::lies_on_unit_zone(s.state(), &smoke));
+        }
+        assert!(active_units_of(s.state(), P2).is_empty());
+        s.expect_in_zone(unit.as_str(), "field");
     }
 }

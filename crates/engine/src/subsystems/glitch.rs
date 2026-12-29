@@ -181,6 +181,8 @@ pub fn reset_match(sink: &mut EngineSink<'_>) {
         fresh.seat_swaps = old.seat_swaps;
     }
     fresh.turn = SETUP_TURN;
+    // R9991001: the reset is part of the action that asked for it.
+    fresh.judged = std::mem::take(&mut sink.state.judged);
     *sink.state = fresh;
     crate::setup::begin_setup(sink);
 }

@@ -56,6 +56,8 @@ mod testing;
 #[cfg(test)]
 mod tribe_tests;
 #[cfg(test)]
+mod view_tests;
+#[cfg(test)]
 mod walk_tests;
 
 use std::collections::BTreeMap;
@@ -73,12 +75,13 @@ pub use content::{
 };
 pub use fights::bg_survivor_tiers;
 pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
-pub use offers::bg_offer_stands;
+pub use offers::{bg_offer_of_tier, bg_offer_stands};
 pub use record::{BgCardCount, BgSeatRecord, BgStatKind, bg_record};
 pub use saved::{bg_content_version, bg_knows, bg_resumes};
 pub use view::{
     BgCardView, BgConstants, BgFightView, BgFindView, BgFinish, BgFinishCard, BgOfferView, BgOwnView,
-    BgRivalView, BgShopView, BgView, bg_constants, bg_shop_seconds, bg_view,
+    BgRivalView, BgShopView, BgView, BgWatchTurn, bg_constants, bg_living, bg_shop_seconds, bg_view,
+    bg_watched,
 };
 
 /// One seat as the host deals it.
@@ -515,6 +518,7 @@ pub struct BgSeat {
     pub finds: Vec<BgFind>,
     pub offer: Option<BgOffer>,
     pub augments: Vec<BgHeld>,
+    /// Every augment shown, in order, each time it was (R9249008).
     pub seen_augments: Vec<String>,
     pub standing: Vec<BgStanding>,
     pub later: Vec<BgLater>,

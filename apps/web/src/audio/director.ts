@@ -85,6 +85,7 @@ export function createSoundDirector(
   observe?: (event: GameEvent, view: PlayerView) => void,
   // R1088: the client's own cosmetic rng for trigger lines, defaulting to `Math.random`.
   rng: () => number = Math.random,
+  attackLine?: CueContext["attackLine"],
 ): SoundDirector {
   let seen: PlayerView | null = null;
   let owed: Owed[] = [];
@@ -160,6 +161,7 @@ export function createSoundDirector(
       survives: (event) => !leftField.has(event),
       named: (instanceId) => named.get(instanceId),
       ...(card === undefined ? {} : { card }),
+      ...(attackLine === undefined ? {} : { attackLine }),
     };
   }
 

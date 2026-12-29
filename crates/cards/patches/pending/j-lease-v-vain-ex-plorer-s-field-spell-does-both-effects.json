@@ -1,0 +1,19 @@
+{
+  "title": "J-lease V-Vain EX-plorer's Field Spell does both effects",
+  "sources": "#10006",
+  "notes": "R10006000: the Field Spell that J-lease V-Vain EX-plorer crafts has one Activate, once a turn, that does both chosen effects in order for 1 Durability. A game before this folds with J-lease's kept script, whose Field Spell has an Activate for each effect (R767000).",
+  "player": {
+    "title": "J-lease V-Vain EX-plorer's Field Spell does both effects at once",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "The Field Spell J-lease V-Vain EX-plorer crafts has one Activate that does both of its effects, for 1 Durability a turn instead of 1 for each effect."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "plays": [
+    "vaingloriousplus-014"
+  ]
+}

@@ -4,6 +4,8 @@
 use std::collections::BTreeMap;
 
 use jackioh_engine::catalog::registered_catalog;
+use jackioh_engine::config::SKIRMISH_LACKS;
+use jackioh_engine::effects::buff::random_pool_keywords;
 use jackioh_engine::skirmish::FaceNumbers;
 use jackioh_engine::wire::{
     AttackHealth, CardDef, CardFace, FaceKind, Keyword, KeywordKind, Tag, fill_params,
@@ -797,6 +799,8 @@ pub struct BgBackrow {
 pub struct BgPower {
     pub name: String,
     pub text: String,
+    /// The pictogram `bgIcons.tsx` draws for it, distinct across powers.
+    pub icon: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub price: Option<i32>,
@@ -842,6 +846,8 @@ pub struct BgHero {
 pub struct BgAugment {
     pub id: String,
     pub name: String,
+    /// The pictogram `bgIcons.tsx` draws for it, distinct across augments.
+    pub icon: String,
     pub tier: BgAugmentTier,
     pub category: BgAugmentCategory,
     pub text: String,
@@ -951,6 +957,18 @@ pub(super) const BACKROW_FILE: &str = include_str!("content/backrow.json");
 /// Keywords that mean nothing in this mode, so no entry has them.
 pub(super) const IDLE_KEYWORDS: [&str; 5] = ["Can't Defend", "Stack", "Tradable", "Flashback", "Brittle"];
 
+/// Whether no entry has it: idle, or a keyword no card has in this mode (R9944000).
+pub(super) fn is_unused(kind: KeywordKind) -> bool {
+    IDLE_KEYWORDS.contains(&kind.as_str()) || SKIRMISH_LACKS.contains(&kind)
+}
+
+/// What `BgEffect::RandomKeyword` draws from (R9944000).
+pub(super) fn combat_pool() -> Vec<Keyword> {
+    let mut pool = random_pool_keywords();
+    pool.retain(|keyword| !is_unused(keyword.kind()));
+    pool
+}
+
 /// The entries as their files write them.
 pub(super) fn written(files: &[&str]) -> Vec<Map<String, Value>> {
     files
@@ -968,26 +986,54 @@ fn card_of(entry: &Map<String, Value>) -> &'static CardDef {
         .unwrap_or_else(|| panic!("no card is {def}"))
 }
 
+/// The keyword a part of a keyword line names, its number aside.
+fn keyword_named(part: &str) -> Option<KeywordKind> {
+    let name = part.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end();
+    serde_json::from_value(name.into()).ok()
+}
+
+/// A card's words on a face, its keyword lines without the keywords no card has in this mode (R9944000). A line that
+/// is no list of keywords is left as it is.
+pub(super) fn words_of(card: &CardDef, face: FaceKind) -> String {
+    let words = fill_params(card, face, None);
+    let mut lines: Vec<String> = Vec::new();
+    for line in words.lines() {
+        let named: Option<Vec<KeywordKind>> = line.split(", ").map(keyword_named).collect();
+        let Some(named) = named else {
+            lines.push(line.to_string());
+            continue;
+        };
+        let parts = line.split(", ").zip(named);
+        let kept: Vec<&str> = parts
+            .filter(|(_, kind)| !SKIRMISH_LACKS.contains(kind))
+            .map(|(part, _)| part)
+            .collect();
+        if !kept.is_empty() {
+            lines.push(kept.join(", "));
+        }
+    }
+    lines.join("\n")
+}
+
 /// A face whose words an entry leaves out says its card's own, so a card reworded in the card game is reworded here.
 fn with_its_cards_words(mut entry: Map<String, Value>) -> Map<String, Value> {
     let card = card_of(&entry);
     for (key, face) in [("text", FaceKind::Base), ("radiantText", FaceKind::Radiant)] {
-        entry
-            .entry(key)
-            .or_insert_with(|| fill_params(card, face, None).into());
+        entry.entry(key).or_insert_with(|| words_of(card, face).into());
     }
     entry
 }
 
-/// Its card's keywords on each face, less the idle ones, and its `extraKeywords`.
+/// Its card's keywords on each face, less the unused ones, and the `extraKeywords` that face does not print.
 fn with_its_cards_keywords(mut unit: BgUnit) -> BgUnit {
     let card = &registered_catalog()[&unit.def];
     let of = |face: &CardFace| {
-        let printed = face
-            .keywords
+        let printed = face.keywords.iter().filter(|keyword| !is_unused(keyword.kind()));
+        let extra = unit
+            .extra_keywords
             .iter()
-            .filter(|keyword| !IDLE_KEYWORDS.contains(&keyword.kind().as_str()));
-        printed.chain(&unit.extra_keywords).cloned().collect()
+            .filter(|extra| !face.keywords.contains(extra));
+        printed.chain(extra).cloned().collect()
     };
     (unit.keywords, unit.radiant_keywords) = (of(&card.base), of(&card.radiant));
     unit

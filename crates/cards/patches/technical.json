@@ -3016,5 +3016,20 @@
   {"version":"v0.10.1","commit":"cfbbc4e6e80442cf9c14cc77786a135806173306","pr":9923,"title":"bot: build pass 1 for #9919","kind":"internal"},
   {"version":"v0.10.1","commit":"d11ab20b3917a7b023753d14e61032c092812b2a","pr":9921,"title":"the remaining whole-second countdowns repaint once a second","kind":"app"},
   {"version":"v0.10.1","commit":"ac61ba0344bf31bd8a8e39c46e5d0a3a4f732183","pr":9922,"title":"bot: build pass 1 for #9886","kind":"internal"},
-  {"version":"v0.10.1","commit":"7aab0de50cb592f5a105a343cf8dff3a5a99b4ae","pr":9958,"title":"the AI's search ranks a sample of the pool for perfect cards, as it is priced (#9665)","kind":"ai","player":"The computer opponent thinks faster when a perfect card such as Zephrys is in the game."}
+  {"version":"v0.10.1","commit":"7aab0de50cb592f5a105a343cf8dff3a5a99b4ae","pr":9958,"title":"the AI's search ranks a sample of the pool for perfect cards, as it is priced (#9665)","kind":"ai","player":"The computer opponent thinks faster when a perfect card such as Zephrys is in the game."},
+  {"version":"v0.10.1","commit":"f173c20fbffaa95fd04611df9de45a145c255f76","pr":9938,"title":"bot: build pass 1 for #9929","kind":"internal"},
+  {"version":"v0.10.1","commit":"6287b30b3cba8ac66bcf087a6e645daae6403786","pr":9920,"title":"a greyed marketplace Buy explains itself without moving the offers","kind":"app"},
+  {"version":"v0.10.1","commit":"08f7abfca84afe7c3dd9d2e01be69f8a34d1038f","pr":9979,"title":"bot: build pass 1 for #9924","kind":"internal"},
+  {"version":"v0.10.1","commit":"f316821f5cb900d6b28f6390f097125363940d9f","pr":9982,"title":"bot: build pass 1 for #9926","kind":"internal"},
+  {"version":"v0.10.1","commit":"dded6c1d34700d09408c05db3f8f55924346bf4a","pr":9925,"title":"split the card-faces and card-diorama component specs","kind":"internal"},
+  {"version":"v0.10.1","commit":"5f147e18c709a3f121932bd20bf542ac9ebd095d","pr":9989,"title":"bot: build pass 1 for #9976","kind":"internal"},
+  {"version":"v0.10.1","commit":"9b7c73bf1ab78cf7de542e6199f61695f92e655a","pr":9992,"title":"bot: build pass 1 for #9955","kind":"internal"},
+  {"version":"v0.10.1","commit":"a30a1ce270ea53060ace972ce684ad5eb53f67fd","pr":9996,"title":"bot: build pass 1 for #9927","kind":"internal"},
+  {"version":"v0.10.1","commit":"24729e118ae59e512bc4d39e94dced45192c359e","pr":9993,"title":"bot: build pass 1 for #9961","kind":"app"},
+  {"version":"v0.10.1","commit":"71d9ef639142e4403a5edd4fadc000be09c8e201","pr":10002,"title":"a page left while it loads no longer keeps the game server awake (#10000)","kind":"internal"},
+  {"version":"v0.10.1","commit":"aebc75edb3b73a80f6a39ca5a42dce1287ea9b05","pr":9984,"title":"every Battlegrounds hero has a portrait of their own","kind":"app"},
+  {"version":"v0.10.1","commit":"4941716fd4e2c4223ecfb46c90942f6c4f14d020","pr":10001,"title":"bot: build pass 1 for #9978","kind":"app"},
+  {"version":"v0.10.1","commit":"6e1f0f3292cf54a9290c5cd2075e02dc01d8a3af","pr":9998,"title":"bot: build pass 1 for #9942","kind":"internal"},
+  {"version":"v0.10.1","commit":"80cfbff2000aa4f89ec649f5419d052c6c0581f6","pr":10013,"title":"patches log: bb8364c..7aab0de","kind":"app"},
+  {"version":"v0.10.1","commit":"98986016b39be487a7faa40170df618281e62755","pr":10008,"title":"bot: build pass 1 for #9985","kind":"app"}
 ]

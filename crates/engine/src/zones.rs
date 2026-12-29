@@ -861,7 +861,9 @@ fn place_with(
     // R638: a move between field zones (a steal, a swap, a rotation) is no arrival.
     let from_off_field = instance.zone.z() != ZoneName::Field;
     // R4665000: a card lying on a unit zone keeps lying as its pile moves.
-    let lies = slot.row == Row::Units && lies_on_unit_zone(state, instance);
+    let lies = slot.row == Row::Units
+        && (lies_on_unit_zone(state, instance)
+            || (!is_unit_face(state, instance) && crate::layers::is_flexible_field_spell(state, instance)));
     instance.controller = slot.player;
     instance.zone = zone_of(slot);
     if (slot.row == Row::Units || is_unit_face(state, instance)) && instance.position.is_none() && !lies {
@@ -1073,7 +1075,13 @@ pub fn replace_in_zone(state: &mut GameState, old: &CardInstance, replacement: &
     replacement.zone = old.zone.clone();
     // R3546002: a Transform keeps the size, as Flicker does.
     replacement.giga = old.giga;
-    let as_unit = row == Row::Units || is_unit_face(state, replacement);
+    let lies = row == Row::Units
+        && !is_unit_face(state, replacement)
+        && crate::layers::is_flexible_field_spell(state, replacement);
+    if lies {
+        replacement.position = None;
+    }
+    let as_unit = (row == Row::Units && !lies) || is_unit_face(state, replacement);
     if as_unit && replacement.position.is_none() {
         replacement.position = Some(Position::Atk);
     }
@@ -1846,6 +1854,21 @@ pub fn lying_on_unit_zones_of(state: &GameState, player: PlayerId) -> Vec<&CardI
         .collect()
 }
 
+/// R10014000: `player`'s backrow tops in lane order, then its Flexible Field Spells lying on unit zones, whose
+/// text acts as a backrow card's. Ticketed (R4665000) is not among them: past games fold without it (R767000).
+pub fn backrow_and_lying_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
+    let mut cards: Vec<&CardInstance> = slots_of(player, Row::Backrow)
+        .into_iter()
+        .filter_map(|slot| card_at(state, slot))
+        .collect();
+    cards.extend(
+        lying_on_unit_zones_of(state, player)
+            .into_iter()
+            .filter(|card| crate::layers::prints_flexible_itself(def_of(Some(state), &card.def_id))),
+    );
+    cards
+}
+
 /// Where `acting_on` lists a Unit standing in a backrow zone (R1081000).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StandingAt {
@@ -2059,7 +2082,8 @@ pub fn flicker_in_place(state: &mut GameState, card: &CardInstance) -> bool {
     }
     left_the_field(state, &current.id);
     let turn = state.turn;
-    let unit_face = row == Row::Units || is_unit_face(state, &current);
+    let lies = lies_on_unit_zone(state, &current) && crate::layers::is_flexible_field_spell(state, &current);
+    let unit_face = (row == Row::Units && !lies) || is_unit_face(state, &current);
     // R1040: a card set as a Trap re-enters as one; no Unit or Spell face stands there alone.
     let set_as = current.set_as.filter(|_| row == Row::Backrow);
     // R444, R175: an X/X token's summoned face survives the reset; R1185002's later Set Stats does not.

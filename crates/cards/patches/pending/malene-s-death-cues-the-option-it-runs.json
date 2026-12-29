@@ -1,0 +1,19 @@
+{
+  "title": "Patch: Malene's Death cues the option it runs",
+  "sources": "#10019",
+  "notes": "Malene's Death cues the option it runs with its heroicOption cue before its effects (R10019000). No printed text or number changes.",
+  "player": {
+    "title": "Malene's Death names its option",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Malene's Death now names the option it runs before its effects."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "vainglorious-177"
+  ]
+}

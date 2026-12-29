@@ -764,7 +764,7 @@ async fn statistics(app: &Arc<App>, who: &Account) -> (Value, Value) {
     };
     q!(app, battlegrounds_histories_add(&[game]));
     let row = BgCardTotal { kind: BgStatKind::Hero, id: hero, tally: BgTally::of(3), offers: 1, picks: 1 };
-    q!(app, battlegrounds_game_counted("v0.0.2"));
+    q!(app, battlegrounds_game_counted("v0.0.2", &[]));
     q!(app, battlegrounds_publish("v0.0.2", &[row]));
     let mine = ask(app, "GET", "/api/battlegrounds/me/stats", who).await.1;
     let stats = ask(app, "GET", "/api/battlegrounds/stats", who).await.1;

@@ -24,6 +24,7 @@ import {
   arp, arrange, at, bass, bend, cc, comp, createSong, drums, every, instrument, line, melody, pad, pulse, pump, roll, roots, section, sectionIn, swell, wobble as gate,
 } from "./compose.mjs";
 import { key } from "./theory.mjs";
+import { BATTLEGROUNDS_TRACKS } from "./battlegrounds.mjs";
 import { INTRO_TRACKS } from "./intros/index.mjs";
 
 /* ------------------------------------------------------------------------------------------- *
@@ -1312,6 +1313,8 @@ export const TRACKS = [
   { id: "victory", loop: true, build: victory },
   { id: "defeat", loop: true, build: defeat },
   { id: "draw", loop: true, build: draw },
+  // R9953000: the mode's own, which play nowhere else.
+  ...BATTLEGROUNDS_TRACKS,
   // R1352: each Legendary's and Mythic's own intro, a sting that plays once.
   ...INTRO_TRACKS,
 ];

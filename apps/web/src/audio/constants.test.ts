@@ -291,7 +291,7 @@ describe("audio constants", () => {
     expect(MUSIC_LOW_HEALTH_FRACTION).toBe(0.25);
     expect(MUSIC_DECODED_MAX).toBe(3);
     expect(MUSIC_BYTES_MAX).toBe(8);
-    expect(MUSIC_BUDGET_BYTES).toBe(68 * 1024 * 1024); // R9663172: 67 until the Vainglorious+ intros; R8016000: 66 until #162 to #196's intros (R8014000: 65 until #81-#96, R8015000: 64 until #97-#159, R8011000: 63 until #4-#44, R8017000: 62 until #209-#215, R8012000: 61 until #54-#80, R5677002: 60, R5222001: 54, R4596000: 51, R3572000: 49)
+    expect(MUSIC_BUDGET_BYTES).toBe(79 * 1024 * 1024); // R9997000: 77 until the newly rated tokens' intros; R9953002: 68 until Battlegrounds' own music; R9663172: 67 until the Vainglorious+ intros; R8016000: 66 until #162 to #196's intros (R8014000: 65 until #81-#96, R8015000: 64 until #97-#159, R8011000: 63 until #4-#44, R8017000: 62 until #209-#215, R8012000: 61 until #54-#80, R5677002: 60, R5222001: 54, R4596000: 51, R3572000: 49)
   });
 
   it("R9098000 pins the failed track's timed tries", () => {

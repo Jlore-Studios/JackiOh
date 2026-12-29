@@ -72,7 +72,7 @@
   color: var(--text);
   font-size: var(--type-lg);
   font-weight: var(--weight-semibold);
-  line-height: 1.3;
+  line-height: max(1.3, var(--line-floor, 0));
 }
 
 .prompt-count,
@@ -142,6 +142,41 @@
   transition:
     transform calc(var(--motion-fast) * var(--anim-scale)) var(--ease-standard),
     border-color calc(var(--motion-fast) * var(--anim-scale)) var(--ease-standard);
+}
+
+/* R515: a card over the budget is greyed part by part, not as a whole button (index.css's
+   `button[aria-disabled="true"]`), so the line a press puts on its face reads at full strength. */
+.prompt-card[data-over-budget] {
+  position: relative;
+  border-color: color-mix(in srgb, var(--pal-slate-700) 45%, transparent);
+  background: color-mix(in srgb, var(--bg-raised) 45%, transparent);
+  box-shadow: none;
+  opacity: 1;
+}
+
+.prompt-card[data-over-budget] > :not(.prompt-card-over) {
+  opacity: 0.45;
+}
+
+/* Over the face, out of the flow, so no card moves; the words wrap on a narrow card. It takes no
+   `z-index`: coming after the dimmed face is enough, and a raised line paints over the sticky actions. */
+.prompt-card-over {
+  position: absolute;
+  inset-inline: var(--space-1);
+  top: 38%;
+  transform: translateY(-50%);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--pal-lacquer-900);
+  color: var(--pal-slate-100);
+  font-size: var(--type-xs);
+  font-weight: var(--weight-bold);
+  line-height: max(1.25, var(--line-floor, 0));
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  /* Clears the sticky actions bar when it scrolls into view. */
+  scroll-margin-bottom: calc(44px + var(--space-8));
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -216,7 +251,7 @@
   font-size: max(var(--type-2xl), 28cqw);
   font-weight: var(--weight-black);
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
   text-align: center;
   text-shadow: 0 2px 0 color-mix(in srgb, var(--pal-black) 60%, transparent);
 }
@@ -236,7 +271,7 @@
   overflow: auto;
   font-family: var(--font-mono);
   font-size: var(--type-xs);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
   white-space: pre;
   color: var(--text);
 }
@@ -308,7 +343,7 @@
   color: var(--text);
   font-size: max(var(--type-xs), 10cqw);
   font-weight: var(--weight-bold);
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
   text-align: center;
   overflow-wrap: break-word;
 }
@@ -321,7 +356,7 @@
   overflow-y: auto;
   color: var(--text-dim);
   font-size: max(var(--type-xs), 8cqw);
-  line-height: 1.25;
+  line-height: max(1.25, var(--line-floor, 0));
   text-align: center;
   pointer-events: auto;
 }
@@ -368,7 +403,7 @@
   color: var(--text-dim);
   font-size: var(--type-sm);
   font-weight: var(--weight-regular);
-  line-height: 1.3;
+  line-height: max(1.3, var(--line-floor, 0));
 }
 
 .prompt-modes > .prompt-mode[aria-pressed="true"] .prompt-mode-detail {
@@ -482,7 +517,7 @@
 
 .prompt-card-caption-label {
   font-weight: var(--weight-bold);
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
 }
 
 .prompt-card-caption-detail {
@@ -525,7 +560,7 @@
   font-family: var(--font-display);
   font-size: var(--type-xl);
   font-weight: var(--weight-medium);
-  line-height: 1.45;
+  line-height: max(1.45, var(--line-floor, 0));
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -623,7 +658,7 @@
   background: var(--pal-wood-800);
   font-size: var(--type-md);
   font-weight: var(--weight-semibold);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
 }
 
 .prompt .prompt-rewards > button::before {
@@ -637,8 +672,7 @@
   font-weight: var(--weight-heavy);
 }
 
-/* `pick` (R515): the running total over the cards; a card over the budget is greyed by index.css's
-   `button[aria-disabled="true"]`. */
+/* `pick` (R515): the running total over the cards. */
 .prompt > .prompt-budget {
   max-width: none;
   margin: 0;
@@ -942,7 +976,7 @@
     overflow: hidden;
     color: var(--text-dim);
     font-size: var(--type-xs);
-    line-height: 1.3;
+    line-height: max(1.3, var(--line-floor, 0));
     text-overflow: ellipsis;
     white-space: nowrap;
   }

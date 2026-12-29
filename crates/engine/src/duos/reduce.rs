@@ -20,6 +20,7 @@ use crate::reduce::{begin_game, reduce};
 use crate::resolve::RETURN_PRICE_KEY;
 use crate::state::{CardInstance, EngineError, GameState};
 use crate::subsystems::hero_power::POWER_KEY;
+use crate::subsystems::judge::DuosTape;
 use crate::wire::{
     Action, ActionBody, DUOS_DUELS, DUOS_REASON_CEILING, DUOS_REASON_CONCEDE, DUOS_REASON_DUEL_RESULT,
     DUOS_REASON_POOL_EMPTIED, DUOS_REASON_TURN_CAP, DUOS_REASON_VOIDED, DuosAction, DuosActionBody,
@@ -67,6 +68,7 @@ pub fn duos_begin(state: &DuosState) -> DuosReduceResult {
 /// Apply one Duos action; a refusal returns the input state and the reason.
 pub fn duos_reduce(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
     let mut next = state.clone();
+    next.judged = DuosTape::start(action);
     let mut events: Vec<DuosEvent> = Vec::new();
     if let Err(error) = apply(&mut next, action, &mut events) {
         return DuosReduceResult::refused(state, error);
@@ -99,10 +101,11 @@ fn apply(state: &mut DuosState, action: &DuosAction, events: &mut Vec<DuosEvent>
                 return Ok(());
             }
             let duel_action = Action::new(body.clone(), seat.player(), action.nonce.clone());
-            let result = reduce(&state.duels[duel], &duel_action);
+            let result = reduce(&state.duels[duel], &state.judged.hand(duel_action));
             if let Some(error) = result.error {
                 return Err(EngineError::new(error));
             }
+            state.judged.take(&result.state);
             state.duels[duel] = result.state;
             duel_changed(state, duel, &result.events);
             push_duel_events(events, duel, result.events);
@@ -342,10 +345,11 @@ fn end_round_turn(state: &mut DuosState, duel: usize, nonce: &str, events: &mut 
         return false;
     }
     let action = Action::new(ActionBody::EndTurn, game.active, nonce);
-    let result = reduce(game, &action);
+    let result = reduce(game, &state.judged.hand(action));
     if result.error.is_some() {
         return false;
     }
+    state.judged.take(&result.state);
     state.end_applied[duel] = true;
     state.duels[duel] = result.state;
     duel_changed(state, duel, &result.events);

@@ -527,7 +527,7 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["vainglorious-004-4", "unit", "ember"], // Support Mobile Loser
   ["vainglorious-004-5", "unit", "ember"], // Bot Mobile Loser
   ["vainglorious-018", "unit", "note"], // Celeste
-  ["vainglorious-018-1", "unit", "ember"], // Fallen Star
+  ["vainglorious-018-1", "field", "ember"], // Fallen Star
   ["vainglorious-035", "unit", "ember"], // Grumpjaw
   ["vainglorious-036", "unit", "note"], // Tanyay
   ["vainglorious-038", "unit", "ember"], // Miho

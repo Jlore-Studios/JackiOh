@@ -18,7 +18,7 @@ fn r5865707_the_ai_tributes_the_star_between_two_enemies_it_kills() {
         json!({
             "p1": { "field": [{ "def": CELESTE, "lane": 5 }] },
             "p2": {
-                "field": [{ "def": FOUR_HEALTH, "lane": 1 }, { "def": STAR, "lane": 2 }, { "def": FOUR_HEALTH, "lane": 3 }],
+                "field": [{ "def": FOUR_HEALTH, "lane": 1 }, { "def": STAR, "lane": 2, "row": "units" }, { "def": FOUR_HEALTH, "lane": 3 }],
                 "hand": ["core-005"],
             },
         }),

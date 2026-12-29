@@ -114,24 +114,12 @@ mod tests {
         s
     }
 
-    fn drawn(s: &Scenario, id: &str) -> Vec<KeywordKind> {
-        drawn_combat_keywords(s.card(id), None)
-            .iter()
-            .map(Keyword::kind)
-            .collect()
-    }
-
     fn acting(s: &Scenario, id: &str) -> Vec<KeywordKind> {
         keywords_of(s.state(), s.card(id)).iter().map(Keyword::kind).collect()
     }
 
     fn pool_kinds() -> Vec<KeywordKind> {
         random_pool_keywords().iter().map(Keyword::kind).collect()
-    }
-
-    fn aura(s: &Scenario, id: &str) -> Vec<KeywordKind> {
-        let acting = acting(s, id);
-        drawn(s, id).into_iter().filter(|kind| acting.contains(kind)).collect()
     }
 
     fn with_book(seed: &str) -> (Scenario, String) {

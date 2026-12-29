@@ -61,7 +61,7 @@ function viewport(): { width: number; height: number } {
   return { width: window.innerWidth, height: window.innerHeight };
 }
 
-function TermTooltip({ id, entry, anchor }: { id: string; entry: GlossaryEntry; anchor: Rect }): ReactElement {
+function TermTooltip({ id, entry, anchor, lang }: { id: string; entry: GlossaryEntry; anchor: Rect; lang: string | undefined }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const placed = placePreview(anchor, viewport(), { width: 0, height: 0 }, "above");
 
@@ -83,6 +83,7 @@ function TermTooltip({ id, entry, anchor }: { id: string; entry: GlossaryEntry; 
       id={id}
       role="tooltip"
       className="cf-term-tip"
+      lang={lang}
       data-testid={TERM_TOOLTIP_TESTID}
       data-term={entry.id}
       style={{ position: "fixed", left: placed.left, top: placed.top }}
@@ -102,6 +103,8 @@ function LiveTerm({ entry, mode, children }: { entry: GlossaryEntry; mode: "poin
   const fired = useRef(false);
   const pressed = useRef(false);
   const [anchor, setAnchor] = useState<Rect | null>(null);
+  // R9598000: the language the term is drawn in where it is not the page's (R1301), for its tooltip on the page's body.
+  const [lang, setLang] = useState<string | undefined>(undefined);
 
   const clearHover = useCallback((): void => {
     if (hoverTimer.current !== null) clearTimeout(hoverTimer.current);
@@ -116,7 +119,9 @@ function LiveTerm({ entry, mode, children }: { entry: GlossaryEntry; mode: "poin
   }, []);
   const open = (): void => {
     const element = ref.current;
-    if (element !== null && element.isConnected) setAnchor(rectOf(element));
+    if (element === null || !element.isConnected) return;
+    setLang(element.closest<HTMLElement>("[lang]:not(html)")?.lang);
+    setAnchor(rectOf(element));
   };
   const close = useCallback((): void => {
     clearHover();
@@ -244,7 +249,7 @@ function LiveTerm({ entry, mode, children }: { entry: GlossaryEntry; mode: "poin
       >
         {children}
       </strong>
-      {anchor === null ? null : <TermTooltip id={tooltipId} entry={entry} anchor={anchor} />}
+      {anchor === null ? null : <TermTooltip id={tooltipId} entry={entry} anchor={anchor} lang={lang} />}
     </>
   );
 }

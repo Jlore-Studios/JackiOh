@@ -1,14 +1,14 @@
 // 66 — Battlegrounds' screens (issues #9260, #9261; SPEC §18), with no server: `/dev/battlegrounds` on the e2e build, a game of
-// one person against seven bots, the same each time from its seed. The hero pick, the first shop, a find, an augment
+// one person against seven bots, the same each time from a seed the page finds (`fits`). The hero pick, the first shop, a find, an augment
 // pick and a late shop each fit one screen at every one of `MENU_SIZES`, their controls taking a tap across 44x44 px
 // (R2122000) and axe finding nothing serious at the two `viewports`, and at a phone held on its side. There and on two
 // more such phones (#9527) every Pick is reached, no two of the shop's controls overlap, a card is at least 44 px wide,
-// and nothing lies under a notch or a home bar. On the way a card is bought by a drag, played by
-// taps, and a refusal read. A whole game is then played from the hero pick to the places: a fight watched to its end and
-// the rest skipped, the damage's sum and the last screen held to the same checks. With `--expose shots=1` each screen is
-// pictured, desktop and phone.
+// and nothing lies under a notch or a home bar. The first shop's header names its clock and keeps one row on three
+// upright phones (#9977). On the way a card is bought by a drag, played by taps, and a refusal read. A whole game
+// is then played from the hero pick to the places: a fight watched to its end and the rest skipped, the damage's sum and
+// the last screen held to the same checks. With `--expose shots=1` each screen is pictured, desktop and phone.
 
-import { E2E_BUYING_ROUNDS, E2E_HERO, E2E_LATE_ROUND, E2E_SEED, E2E_WATCHED_ROUND } from "../../../apps/web/src/battlegrounds/e2eSeed.ts";
+import { E2E_BUYING_ROUNDS, E2E_HERO, E2E_LATE_ROUND, E2E_WATCHED_ROUND } from "../../../apps/web/src/battlegrounds/e2eSeed.ts";
 import { bgTestid } from "../../../apps/web/src/battlegrounds/testids.ts";
 import { expectNoBlockingViolations } from "../../support/a11y.ts";
 import { MENU_SIZES, viewports } from "../../support/config.ts";
@@ -35,6 +35,9 @@ const SLACK_PX = 1;
 /** A phone on its side (#9527): `checkScreen` runs it, and the sideways measures run it with the other two. */
 const SIDEWAYS = { width: 844, height: 390 };
 const PHONES_SIDEWAYS = [{ width: 667, height: 375 }, { width: 932, height: 430 }, SIDEWAYS];
+
+/** Upright phones, narrowest first, whose shop header is one row (#9977). It ends at the size later steps drag and tap at. */
+const PHONES_UPRIGHT = [{ width: 360, height: 740 }, { width: 375, height: 667 }, viewports.phone];
 
 /** A sideways iPhone's home bar and notch, in CSS px. */
 const INSETS = { bottom: 34, left: 59 };
@@ -128,7 +131,7 @@ function expectButtonsApart(win: Window): void {
   expect(problems, "the shop's buttons").to.deep.eq([]);
 }
 
-/** On each sideways phone the shop's buttons keep apart, with a card for sale chosen and not, and its cards are wide enough. */
+/** On each sideways phone the shop's buttons keep apart, with a card for sale chosen and not, its cards are wide enough and its icons take a finger. */
 function checkShopSideways(): void {
   const rows = [`${ts(bgTestid.tavern)} .bg-card`, '.bg-row[data-area="units"] .bg-card', `${ts(bgTestid.hand)} .bg-card`];
   for (const { width, height } of PHONES_SIDEWAYS) {
@@ -142,12 +145,59 @@ function checkShopSideways(): void {
         expect(Math.min(...widths), `${selector} at ${String(width)}x${String(height)}`).to.be.at.least(HIT_MIN_PX);
       }
     });
+    expectHitAreas({ width, height });
     // Chosen, a card for sale puts Buy in the bar; chosen again, it is put down.
     cy.get(`${ts(bgTestid.tavern)} .bg-card`).first().click();
     cy.get(ts(bgTestid.buy)).should("be.visible");
     cy.window().should(expectButtonsApart);
     cy.get(`${ts(bgTestid.tavern)} .bg-card`).first().click();
     cy.get(ts(bgTestid.buy)).should("not.exist");
+  }
+}
+
+/**
+ * The shop's header with its clock named (#9977): one row on an upright phone, inside its strip on a sideways one, no
+ * item over another, and the clock's words centered with the rest on a desktop.
+ */
+function checkShopHead(): void {
+  const items = (win: Window): { name: string; box: DOMRect }[] =>
+    [...win.document.querySelectorAll(".bg-head > :is(h1, span, button)")].map((item) => {
+      // What is drawn: a button's own box, and the words of the rest, whose boxes may be wider or narrower.
+      const words = win.document.createRange();
+      words.selectNodeContents(item);
+      return { name: item.textContent, box: (item.tagName === "BUTTON" ? item : words).getBoundingClientRect() };
+    });
+  const { desktop } = viewports;
+  for (const { width, height } of [desktop, ...PHONES_SIDEWAYS, ...PHONES_UPRIGHT]) {
+    cy.viewport(width, height);
+    cy.window().should((win) => {
+      expect([win.innerWidth, win.innerHeight], "the viewport asked for").to.deep.eq([width, height]);
+      const at = `at ${String(width)}x${String(height)}`;
+      const head = win.document.querySelector(".bg-head")?.getBoundingClientRect() ?? new DOMRect();
+      expect(win.document.querySelector(ts(bgTestid.clock))?.textContent, "the clock's words").to.match(/^Time left \d/);
+      const drawn = items(win);
+      drawn.forEach(({ name, box }, index) => {
+        expect(box.left, `${name} starts inside the header ${at}`).to.be.at.least(head.left - SLACK_PX);
+        expect(box.right, `${name} ends inside the header ${at}`).to.be.at.most(head.right + SLACK_PX);
+        expect(box.top, `${name} starts under the header's top ${at}`).to.be.at.least(head.top - SLACK_PX);
+        expect(box.bottom, `${name} ends over the header's foot ${at}`).to.be.at.most(head.bottom + SLACK_PX);
+        for (const other of drawn.slice(index + 1)) {
+          const across = Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left);
+          const down = Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top);
+          expect(Math.min(across, down), `${name} over ${other.name} ${at}`).to.be.at.most(SLACK_PX);
+        }
+      });
+      if (width === desktop.width) {
+        const clock = drawn.find(({ name }) => name.startsWith("Time left"))?.box ?? new DOMRect();
+        expect((clock.left + clock.right) / 2, "the clock's middle").to.be.closeTo((head.left + head.right) / 2, SLACK_PX);
+      }
+      if (width > height) return;
+      const title = win.document.querySelector(".bg-head h1");
+      const words = win.document.createRange();
+      if (title !== null) words.selectNodeContents(title);
+      expect(words.getClientRects(), `the title's lines ${at}`).to.have.length(1);
+      expect(head.height, `the header's height ${at}`).to.be.at.most(HIT_MIN_PX + SLACK_PX);
+    });
   }
 }
 
@@ -232,7 +282,7 @@ describe("66 Battlegrounds", () => {
   });
 
   it("the hero pick, the first shop and a find fit every screen", () => {
-    cy.visit(`${ROUTE}?seed=${E2E_SEED}`);
+    cy.visit(`${ROUTE}?fits=opening`);
     cy.get(ts(bgTestid.heroPick), { timeout: BOOT_TIMEOUT }).should("be.visible");
     checkScreen("hero-pick");
     checkHeroesSideways();
@@ -240,6 +290,7 @@ describe("66 Battlegrounds", () => {
     cy.get(ts(bgTestid.hero(E2E_HERO))).click();
     cy.get(ts(bgTestid.shop), { timeout: BOOT_TIMEOUT }).should("be.visible");
     checkScreen("early-shop");
+    checkShopHead();
 
     // Too little gold, in words.
     cy.get(ts(bgTestid.tierUp)).click();
@@ -273,7 +324,7 @@ describe("66 Battlegrounds", () => {
   });
 
   it("the augment pick and a late shop fit every screen", () => {
-    cy.visit(`${ROUTE}?seed=${E2E_SEED}&skip=${String(E2E_LATE_ROUND)}`);
+    cy.visit(`${ROUTE}?fits=late&skip=${String(E2E_LATE_ROUND)}`);
     cy.get(ts(bgTestid.augments), { timeout: BOOT_TIMEOUT }).should("be.visible");
     checkScreen("augment-pick");
 
@@ -292,7 +343,7 @@ describe("66 Battlegrounds", () => {
 
   it("a whole game, from the hero pick to the places", () => {
     cy.viewport(viewports.desktop.width, viewports.desktop.height);
-    cy.visit(`${ROUTE}?seed=${E2E_SEED}`);
+    cy.visit(`${ROUTE}?fits=whole`);
     cy.get(ts(bgTestid.heroPick), { timeout: BOOT_TIMEOUT }).should("be.visible");
     cy.get(".bg-hero button").first().click();
     playFrom(1);

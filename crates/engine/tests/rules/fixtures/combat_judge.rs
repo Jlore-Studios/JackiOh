@@ -132,7 +132,7 @@ pub static cheap: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// A 5/5 for 6 (Radiant 10/10): more stats, worse rate, so the judge prefers `cheap` (R1125).
+/// A 5/5 for 6 (Radiant 10/10): so with the mana for it the judge prefers it to `cheap` (R1125, R9991000).
 pub static dear: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-dear",
@@ -269,6 +269,7 @@ pub fn register_combat_judge_fixtures() -> CardDefs {
 
 /// A setup-phase game with these fixtures; decks default to vanilla.
 pub fn combat_judge_game(seed: &str, decks: Option<(Vec<String>, Vec<String>)>) -> GameState {
+    jackioh_ai::register_judge();
     register_combat_judge_fixtures();
     create_game(&CreateGameOptions {
         seed: seed.to_string(),

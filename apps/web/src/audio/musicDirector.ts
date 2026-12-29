@@ -77,7 +77,7 @@ const keyRotations = new WeakMap<object, number>();
 const startedMusicKeys = new WeakSet<object>();
 
 /** R4606000: the counter, moved once per match key; remounts (a replay step, a portal flip) reuse it. */
-function rotationForKey(key: object): number {
+export function rotationForKey(key: object): number {
   const known = keyRotations.get(key);
   if (known !== undefined) return known;
   const n = nextRotation();

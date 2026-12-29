@@ -59,6 +59,13 @@ impl BgGameRow {
     }
 }
 
+/// Where a friend plays, as the friends list reads it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BgStanding {
+    pub game_id: String,
+    pub closed: bool,
+}
+
 /// One write of a live game: `state` for the lobby as it stands, none to end the game at `at`.
 #[derive(Clone, Debug)]
 pub struct BgSave {
@@ -114,6 +121,11 @@ impl Tx<'_> {
         Ok(saved)
     }
 
+    /// `battlegrounds_save` of a ranked game, which no lobby holds.
+    pub async fn battlegrounds_save_ranked(&mut self, save: &BgSave) -> StoreResult<bool> {
+        bg_dispatch!(self, save(save))
+    }
+
     /// R9258005: games not over, one no server holds yet among them.
     pub async fn battlegrounds_live_count(&mut self) -> StoreResult<i64> {
         bg_dispatch!(self, live_count())
@@ -131,6 +143,16 @@ impl Tx<'_> {
     /// Those of `profile_ids`, people and ladder bots, in a live game.
     pub async fn battlegrounds_playing(&mut self, profile_ids: &[String]) -> StoreResult<Vec<String>> {
         bg_dispatch!(self, playing(profile_ids))
+    }
+
+    /// R9939001: the live game of each of `profile_ids`, people and ladder bots, by who holds the seat, and whether it
+    /// is closed to `viewer`: a seat of it is theirs, or a block stands between them and someone dealt one.
+    pub async fn battlegrounds_watchable(
+        &mut self,
+        viewer: &str,
+        profile_ids: &[String],
+    ) -> StoreResult<BTreeMap<String, BgStanding>> {
+        bg_dispatch!(self, watchable(viewer, profile_ids))
     }
 
     /// Every live seat of a person or a ladder bot, as profile and game.
@@ -175,10 +197,12 @@ pub fn remove_rows(tables: &mut BgTables, profile_id: &str) {
 }
 
 mod pg {
+    use std::collections::BTreeMap;
+
     use sqlx::Row;
     use time::OffsetDateTime;
 
-    use super::{BgGameRow, BgSave, BgSeatRow};
+    use super::{BgGameRow, BgSave, BgSeatRow, BgStanding};
     use crate::auth::is_uuid;
     use crate::db::pg::{PgTx, ms_of, run_as, uuid_text, uuid_text_or_null};
     use crate::db::store::StoreError;
@@ -322,13 +346,24 @@ mod pg {
             return Ok(false);
         }
         let state = sealed(t, &save.id, save.state.as_deref())?;
-        let done = sqlx::query(
-            "update public.battlegrounds_games
-                set version = version + 1, content_version = $3::text, state = $4::bytea, voided = $6::boolean,
-                    saved_at = to_timestamp($5::double precision / 1000.0),
-                    ended_at = case when $4::bytea is null
-                                    then to_timestamp($5::double precision / 1000.0) end
-              where id = $1::uuid and version = $2::bigint and ended_at is null",
+        let seats = columns(&save.seats)?;
+        let saved: bool = sqlx::query_scalar(
+            "with game as (
+               update public.battlegrounds_games
+                  set version = version + 1, content_version = $3::text, state = $4::bytea, voided = $6::boolean,
+                      saved_at = to_timestamp($5::double precision / 1000.0),
+                      ended_at = case when $4::bytea is null
+                                      then to_timestamp($5::double precision / 1000.0) end
+                where id = $1::uuid and version = $2::bigint and ended_at is null
+               returning id),
+             seated as (
+               update public.battlegrounds_seats t
+                  set hero = s.hero, place = s.place, over = s.over
+                 from game, unnest($7::smallint[], $8::text[], $9::smallint[], $10::boolean[])
+                   as s(seat, hero, place, over)
+                where t.game_id = game.id and t.seat = s.seat
+                  and (t.hero, t.place, t.over) is distinct from (s.hero, s.place, s.over))
+             select exists (select from game)",
         )
         .bind(save.id.as_str())
         .bind(save.held)
@@ -336,28 +371,13 @@ mod pg {
         .bind(state)
         .bind(save.at)
         .bind(save.voided)
-        .execute(&mut **t)
-        .await?;
-        if done.rows_affected() != 1 {
-            return Ok(false);
-        }
-        let seats = columns(&save.seats)?;
-        sqlx::query(
-            "update public.battlegrounds_seats t
-                set hero = s.hero, place = s.place, over = s.over
-               from unnest($2::smallint[], $3::text[], $4::smallint[], $5::boolean[])
-                 as s(seat, hero, place, over)
-              where t.game_id = $1::uuid and t.seat = s.seat
-                and (t.hero, t.place, t.over) is distinct from (s.hero, s.place, s.over)",
-        )
-        .bind(save.id.as_str())
         .bind(seats.seats)
         .bind(seats.heroes)
         .bind(seats.places)
         .bind(seats.overs)
-        .execute(&mut **t)
+        .fetch_one(&mut **t)
         .await?;
-        Ok(true)
+        Ok(saved)
     }
 
     pub async fn claim(t: &mut PgTx<'_>, id: &str, held: i64, at: i64) -> Result<bool, StoreError> {
@@ -417,6 +437,51 @@ mod pg {
         rows.iter().map(|row| uuid_text(row, "holder")).collect()
     }
 
+    pub async fn watchable(
+        t: &mut PgTx<'_>,
+        viewer: &str,
+        profile_ids: &[String],
+    ) -> Result<BTreeMap<String, BgStanding>, StoreError> {
+        let ids: Vec<&str> = profile_ids
+            .iter()
+            .map(String::as_str)
+            .filter(|id| is_uuid(id))
+            .collect();
+        if ids.is_empty() || !is_uuid(viewer) {
+            return Ok(BTreeMap::new());
+        }
+        run_as(t, None).await?;
+        let rows = sqlx::query(
+            "select coalesce(s.profile_id, s.bot_profile_id) as holder, s.game_id,
+                    exists (select 1 from public.battlegrounds_seats o
+                             where o.game_id = s.game_id
+                               and ($1::uuid in (o.profile_id, o.bot_profile_id)
+                                    or exists (select 1 from public.blocks k
+                                                where (k.blocker = $1::uuid
+                                                       and k.blocked in (o.profile_id, o.bot_profile_id))
+                                                   or (k.blocked = $1::uuid
+                                                       and k.blocker in (o.profile_id, o.bot_profile_id)))))
+                      as closed
+               from public.battlegrounds_seats s
+              where (s.profile_id = any($2::uuid[]) or s.bot_profile_id = any($2::uuid[])) and not s.over",
+        )
+        .bind(viewer)
+        .bind(ids)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter()
+            .map(|row| {
+                Ok((
+                    uuid_text(row, "holder")?,
+                    BgStanding {
+                        game_id: uuid_text(row, "game_id")?,
+                        closed: row.try_get("closed")?,
+                    },
+                ))
+            })
+            .collect()
+    }
+
     pub async fn live_seats(t: &mut PgTx<'_>) -> Result<Vec<(String, String)>, StoreError> {
         run_as(t, None).await?;
         let rows = sqlx::query(
@@ -446,7 +511,9 @@ mod pg {
 }
 
 mod fake {
-    use super::{BgGameRow, BgSave, BgTables};
+    use std::collections::BTreeMap;
+
+    use super::{BgGameRow, BgSave, BgStanding, BgTables};
     use crate::db::fake::FakeTx;
     use crate::db::store::StoreError;
 
@@ -549,6 +616,34 @@ mod fake {
         ids.sort();
         ids.dedup();
         Ok(ids)
+    }
+
+    pub fn watchable(
+        f: &mut FakeTx<'_>,
+        viewer: &str,
+        profile_ids: &[String],
+    ) -> Result<BTreeMap<String, BgStanding>, StoreError> {
+        crate::db::fake::call(f, "battlegrounds.watchable")?;
+        let tables = f.tables();
+        let shut_by = |owner: &str| {
+            owner == viewer
+                || tables.social.blocks.iter().any(|block| {
+                    let pair = (block.blocker.as_str(), block.blocked.as_str());
+                    pair == (viewer, owner) || pair == (owner, viewer)
+                })
+        };
+        let live = tables.battlegrounds.games.iter().flat_map(|row| {
+            let seats = row.seats.iter().filter(|seat| !seat.over);
+            seats.filter_map(move |seat| Some((seat.owner()?, row)))
+        });
+        Ok(live
+            .filter(|(owner, _)| profile_ids.iter().any(|id| id == owner))
+            .map(|(owner, row)| {
+                let closed = row.seats.iter().filter_map(|seat| seat.owner()).any(shut_by);
+                let game_id = row.id.clone();
+                (owner.to_string(), BgStanding { game_id, closed })
+            })
+            .collect())
     }
 
     pub fn live_seats(f: &mut FakeTx<'_>) -> Result<Vec<(String, String)>, StoreError> {

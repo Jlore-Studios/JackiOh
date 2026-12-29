@@ -49,6 +49,7 @@ describe("R7203050 Rollback's choices preview their boards", () => {
     expect(screen.queryByTestId("prompt-board-preview")).toBeNull();
     fireEvent.click(screen.getByTestId("prompt-option-your opponent's side"));
     expect(screen.getByTestId("prompt-board-preview")).toHaveTextContent(boardFor(["2", "your opponent's side"]));
+    expect(screen.getByTestId("prompt-modal").querySelector(".prompt-board-note")).toBeNull();
   });
 
   it("R7203050 a card the engine gives no boards for keeps its number pad", () => {

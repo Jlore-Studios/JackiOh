@@ -56,6 +56,11 @@ pub const TARGETS: Targets = Targets {
     errors: 2.0,
 };
 
+/// R9956001: the most places a card may finish better than its like, and two or three together, by more than `errors`
+/// standard errors, where heroes, augments and tribes were dealt. A weak one is held to nothing: the bots may play it badly.
+pub const CARD_APART: f64 = 0.6;
+pub const COMP_APART: f64 = 0.9;
+
 /// Wide enough that chance alone does not cross them in 400 lobbies, and tight enough that a card gone wrong does.
 #[cfg(test)]
 pub const DAILY: Targets = Targets {
@@ -87,7 +92,7 @@ fn astray(what: &str, rows: &[Row], middle: f64, most: f64, errors: f64) -> Vec<
         .collect()
 }
 
-/// Each target `report` misses, in words: of what was dealt if it was, else of how the bots' own games go.
+/// Each target `report` misses, in words, what it is of before the last colon: of what was dealt if it was, else of how the bots' own games go.
 pub fn missed(report: &Report, targets: &Targets, dealt: bool) -> Vec<String> {
     if dealt {
         missed_dealt(report, targets)
@@ -120,7 +125,7 @@ pub fn missed_own(report: &Report, targets: &Targets) -> Vec<String> {
     let rounds = report.average_rounds;
     hold(
         (least..=most).contains(&rounds),
-        format!("{rounds:.1} rounds a game, {least} to {most}"),
+        format!("rounds a game: {rounds:.1}, {least} to {most}"),
     );
     let most_of = |what: &str, share: f64, most: f64| {
         (

@@ -427,7 +427,7 @@ alive, bot and ready, the longest fight's steps) in `stepped`, and it decides wh
 act, whose grace ran out and who plays a seat. Its timers are `bgPhase`, `bgGrace` and `bgBots`, and its numbers
 `BG_PLAYBACK_LEAD_MS`, `BG_PLAYBACK_ATTACK_MS`, `BG_BOT_INTERVAL_MS` and `BG_TAKEOVER_STRENGTH`; the phases'
 lengths are the run crate's. After every output but `timer` and `clock` the server answers `stepped`. The same file holds
-the socket's frames (`BgClientMessage`, `BgServerMessage`, R9256004) and a custom lobby as its route answers it (`BgLobbyView`, R9258000), which are generated for the client; the
+the socket's frames (`BgClientMessage`, `BgServerMessage`, R9256004, a spectator's among them, R9939000) and a custom lobby as its route answers it (`BgLobbyView`, R9258000), which are generated for the client; the
 machine is not, since no browser runs a lobby.
 
 ### Duos co-op (`src/host/duos.rs`, `src/host/again.rs`)
@@ -933,7 +933,8 @@ from the written rows) and checks after every step that the log rebuilds the gam
 timer changes nothing, that a match ends once, that a restart holds the game and, on the 1v1 machine, that a silent
 table moves on: a clock other than the ceiling stays armed, and stays so while a copy of the host plays on from there
 with no seat acting (R4848000). `HOST_FUZZ_SEEDS` matches per machine run on every pull request and
-`daily_host_fuzz_sweep` plays `HOST_FUZZ_DAILY_SEEDS`; to rerun one failing seed, set
+the daily `daily_host_fuzz_sweep_duel_<k>` and `daily_host_fuzz_sweep_duos_<k>` split
+`HOST_FUZZ_DAILY_SEEDS` between them; to rerun one failing seed, set
 `REPRO = Some((Machine::Duel, <seed>))` (or `Duos`) in the file, as the failure's text says, and run `cargo test -p
 jackioh-shared --features jackioh-engine/testkit --test shared host_soak::repro`. The files under `tests/` are
 modules of the one binary `tests/shared.rs`; a new file is declared there, which `crates/scans/tests/acceptance.rs`

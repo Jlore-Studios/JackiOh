@@ -12,10 +12,12 @@ import { slamTierFor } from "../game/slamResolver.ts";
 import { CatalogContext, type CardLookup } from "../game/catalog.ts";
 import type { CueCard } from "./cues.ts";
 import { retainAppAudio } from "./appAudio.ts";
+import { BoardLinesContext } from "./boardLines.ts";
 import { exposeAudioDebug } from "./debug.ts";
 import { sharedHaptics, type Haptics } from "../haptics/haptics.ts";
 import { createSoundDirector, type SoundDirector } from "./director.ts";
 import { getAudioEngine } from "./engine.ts";
+import { VOICE_PRIORITY } from "./constants.ts";
 import type { AudioScope, SoundSink } from "./types.ts";
 import { createCrowdDirector, type CrowdDirector } from "./crowd.ts";
 import { getMusicPlayer } from "./music.ts";
@@ -44,12 +46,16 @@ export function cueCard(lookup: CardLookup | null, defId: string): CueCard | und
   return card;
 }
 
-/** R2095000: `silent` (the Duos teammate board) feeds no audio; the hook still runs, its effects return early. */
+/**
+ * `viewMs`: the most the board gives a view (`Game`'s `maxViewMs`), for a mode's lines (`BoardLinesContext`).
+ * R2095000: `silent` (the Duos teammate board) feeds no audio; the hook still runs, its effects return early.
+ */
 export function useGameAudio(
   runner: AnimationQueue,
   view: PlayerView,
   silent = false,
   musicKey?: object,
+  viewMs?: number,
 ): AudioScope | null {
   const soundTables = useSoundTables();
   // Use a ref so the persistent director sees a catalog that arrives after it.
@@ -57,11 +63,14 @@ export function useGameAudio(
   const lookupRef = useRef(lookup);
   const viewRef = useRef(view);
   const tablesRef = useRef(soundTables);
+  const boardLines = useContext(BoardLinesContext);
+  const boardLinesRef = useRef(boardLines);
   useLayoutEffect(() => {
+    boardLinesRef.current = boardLines;
     lookupRef.current = lookup;
     viewRef.current = view;
     tablesRef.current = soundTables;
-  }, [lookup, view, soundTables]);
+  }, [lookup, view, soundTables, boardLines]);
 
   // The board's music director (R631), reached through this ref by the sound director.
   const musicRef = useRef<MusicDirector | null>(null);
@@ -76,8 +85,12 @@ export function useGameAudio(
   const sinkRef = useRef<SoundSink | null>(null);
   sinkRef.current ??= {
     playSfx: (id, params, delayMs, options) => (scopeRef.current ?? getAudioEngine()).playSfx(id, params, delayMs, options),
-    playVoice: (defId, line, delayMs, priority) =>
-      (scopeRef.current ?? getAudioEngine()).playVoice(defId, line, delayMs, priority),
+    playVoice: (defId, line, delayMs, priority) => {
+      const out = scopeRef.current ?? getAudioEngine();
+      const lines = boardLinesRef.current;
+      if (lines === null) return out.playVoice(defId, line, delayMs, priority);
+      return lines.speak(out, { defId, line, delayMs: delayMs ?? 0, priority: priority ?? VOICE_PRIORITY.play });
+    },
     playEffect: (defId, hook, delayMs) => (scopeRef.current ?? getAudioEngine()).playEffect(defId, hook, delayMs),
   };
   const sink = sinkRef.current;
@@ -94,6 +107,8 @@ export function useGameAudio(
       const landing = landingOf(event);
       if (landing !== null) quietly(() => crowdRef.current?.observeSlam(slamTierFor(landing, viewRef.current, lookupRef.current)));
     },
+    undefined,
+    (event, attacker) => boardLinesRef.current?.onAttack(event, attacker) ?? [],
   );
 
   // R8890000: the crowd ends once the board has shown the result. Call after `onIdle()`, which may
@@ -101,6 +116,10 @@ export function useGameAudio(
   const endCrowdIfOver = useCallback((): void => {
     if (viewRef.current.result !== null) crowdRef.current?.end();
   }, []);
+
+  useLayoutEffect(() => {
+    if (!silent) quietly(() => boardLinesRef.current?.onView(viewMs));
+  }, [view, viewMs, silent]);
 
   // Every view, before Game's enqueue layout effect.
   useLayoutEffect(() => {
@@ -198,13 +217,13 @@ export function useGameAudio(
   // the sweep, a locked one's too; the tables arriving (the catalog with them) tells it their sets again.
   useEffect(() => {
     if (silent) return;
-    quietly(() => getAudioEngine().showCards(shownCardsOfView(view)));
+    quietly(() => getAudioEngine().showCards(boardLines === null ? shownCardsOfView(view) : { ...shownCardsOfView(view), unseen: false }));
     if (soundTables === null) return;
     quietly(() => {
       const engine = getAudioEngine();
-      if (engine.state() === "running") engine.preloadVoices(voiceKeysForView(view, soundTables.cardAudio));
+      if (engine.state() === "running") engine.preloadVoices(voiceKeysForView(view, soundTables.cardAudio, boardLines !== null));
     });
-  }, [view, soundTables, silent]);
+  }, [view, soundTables, silent, boardLines]);
 
   // A view that arrived while locked preloads once the engine runs, with no second view change.
   useEffect(() => {
@@ -215,7 +234,7 @@ export function useGameAudio(
         if (engine.state() !== "running") return;
         const tables = tablesRef.current;
         if (tables === null) return;
-        engine.preloadVoices(voiceKeysForView(viewRef.current, tables.cardAudio));
+        engine.preloadVoices(voiceKeysForView(viewRef.current, tables.cardAudio, boardLinesRef.current !== null));
       });
     });
   }, [silent]);

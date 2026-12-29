@@ -41,7 +41,7 @@ fn total(kind: BgStatKind, id: &str, places: &[i32], offers: i64, picks: i64) ->
 }
 
 async fn publish(app: &App, patch: &str, rows: &[BgCardTotal]) {
-    q!(app, battlegrounds_game_counted(patch));
+    q!(app, battlegrounds_game_counted(patch, &[]));
     q!(app, battlegrounds_publish(patch, rows));
 }
 
@@ -113,10 +113,8 @@ async fn r9259003_an_answer_is_what_was_published_and_nothing_a_game_since_added
     publish(&app, "v0.0.2", &rows).await;
     let first = read(&app, "").await;
     let more = [rows[0].clone(), total(BgStatKind::Hero, "bg-hero-ky", &[3; 24], 24, 24)];
-    q!(app, battlegrounds_totals_add("v0.0.2", &more));
-    q!(app, battlegrounds_totals_add("v0.0.3", &more));
-    for patch in ["v0.0.2", "v0.0.2", "v0.0.3"] {
-        q!(app, battlegrounds_game_counted(patch));
+    for (patch, added) in [("v0.0.2", &more[..]), ("v0.0.2", &[]), ("v0.0.3", &more)] {
+        q!(app, battlegrounds_game_counted(patch, added));
     }
     // A server that has kept nothing, as after a restart.
     let env = vec![("BATTLEGROUNDS".to_string(), "on".to_string())];

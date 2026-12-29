@@ -199,7 +199,7 @@
   background: color-mix(in srgb, var(--opponent) 10%, var(--bg-sunken));
   color: var(--text);
   font-size: var(--type-md);
-  line-height: 1.4;
+  line-height: max(1.4, var(--line-floor, 0));
   overflow-wrap: anywhere;
 }
 

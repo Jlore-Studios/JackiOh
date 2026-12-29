@@ -1,8 +1,7 @@
-//! SPEC §8.16 VG #151.1 Goo Puddle (R5865100, R7770002, R7770004, R8566020).
+//! SPEC §8.16 VG #151.1 Goo Puddle (R5865100, R7770002, R7770004, R10014001).
 //! A stack base (engine F, E25) any Unit may be played onto, and a Unit Stacked on it that is attacked gets
-//! Burn `burn` as its combat begins (`stackedAttackedBurn`, R7770004). Since #8566 it is a 0/1 Unit
-//! (Radiant 0/2) with Flexible, Immutable, Can't attack and Can't Defend (R8566020): a stack base in its unit
-//! row; standing in a backrow zone it is a standing Unit, which no Unit is played onto (R7770002).
+//! Burn `burn` as its combat begins (`stackedAttackedBurn`, R7770004). A Flexible, Immutable Field Spell
+//! (R10014001, over R8566020), a base in either row; on a unit zone it lies, no Unit (R10014000).
 
 use jackioh_engine::prelude::*;
 
@@ -44,7 +43,7 @@ mod tests {
             "seed": "goo-puddle",
             "p1": { "field": [{ "def": STRIKER, "lane": 1 }], "hand": [FILLER], "library": crate::filler(4) },
             "p2": {
-                "field": [{ "def": ID, "radiant": radiant, "lane": 2 }],
+                "field": [{ "def": ID, "radiant": radiant, "row": "units", "lane": 2 }],
                 "hand": [UNIT, FILLER],
                 "library": crate::filler(4),
                 "mana": 10,
@@ -78,39 +77,37 @@ mod tests {
     }
 
     #[test]
-    fn r8566020_it_is_a_unit_that_neither_attacks_nor_defends() {
+    fn r8566020_r10014001_it_is_a_flexible_immutable_field_spell_with_no_stats() {
         crate::register_all();
         let def = card_def(ID);
-        assert_eq!(def.type_, CardType::Unit);
-        for (face, health) in [(&def.base, 1), (&def.radiant, 2)] {
-            assert_eq!((face.attack, face.health), (Some(0), Some(health)));
+        assert_eq!(def.type_, CardType::FieldSpell);
+        for face in [&def.base, &def.radiant] {
+            assert_eq!((face.attack, face.health), (None, None));
             let kinds: Vec<KeywordKind> = face.keywords.iter().map(Keyword::kind).collect();
-            assert_eq!(
-                kinds,
-                [KeywordKind::Flexible, KeywordKind::Immutable, KeywordKind::CantAttack, KeywordKind::CantDefend]
-            );
+            assert_eq!(kinds, [KeywordKind::Flexible, KeywordKind::Immutable]);
         }
     }
 
     #[test]
-    fn r8566020_standing_in_the_backrow_it_takes_no_unit_on_top() {
-        let mut s = crate::scenario(json!({
-            "seed": "goo-puddle-backrow",
-            "p1": { "hand": [FILLER], "library": crate::filler(4) },
-            "p2": {
-                "backrow": [{ "def": ID, "lane": 2 }],
-                "hand": [UNIT, FILLER],
-                "library": crate::filler(4),
-                "mana": 10,
-            },
-        }));
-        s.state_mut().players[P2].auto_end_turn = Some(false);
-        s.end_turn();
-        let unit = s.card(UNIT).clone();
-        let zones = jackioh_engine::play_choices::legal_zones_for(s.state(), P2, &unit, &[]);
-        assert!(
-            !zones.iter().any(|zone| zone.row == Row::Backrow && zone.lane == 2),
-            "{zones:?}"
-        );
+    fn r10014001_its_controller_stacks_a_unit_on_it_in_either_row() {
+        for row in ["units", "backrow"] {
+            let mut s = crate::scenario(json!({
+                "seed": "goo-puddle-rows",
+                "p1": { "hand": [FILLER], "library": crate::filler(4) },
+                "p2": {
+                    "field": [{ "def": ID, "row": row, "lane": 2 }],
+                    "hand": [UNIT, FILLER],
+                    "library": crate::filler(4),
+                    "mana": 10,
+                },
+            }));
+            for player in [P1, P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            s.end_turn();
+            s.play(UNIT, json!({ "zone": 2, "row": row }));
+            let top = if row == "units" { s.unit(P2, 2) } else { s.backrow(P2, 2) };
+            assert_eq!(top.map(|card| card.def_id), Some(UNIT.to_string()), "{row}");
+        }
     }
 }

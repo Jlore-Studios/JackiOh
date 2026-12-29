@@ -68,10 +68,10 @@ describe("the shop clock's repaint pace", () => {
   it("each repaint shows the whole seconds left at that moment", () => {
     const deadline = NOW + 14_300;
     render(<ShopClock deadline={deadline} />);
-    expect(clockText()).toBe(formatClock(deadline - Date.now()));
+    expect(clockText()).toContain(formatClock(deadline - Date.now()));
     for (let step = 0; step < 5; step += 1) {
       advance(1_000);
-      expect(clockText()).toBe(formatClock(deadline - Date.now()));
+      expect(clockText()).toContain(formatClock(deadline - Date.now()));
     }
   });
 
@@ -86,7 +86,21 @@ describe("the shop clock's repaint pace", () => {
     // 9.3 s left: the tick after the crossing caught it, within a second.
     advance(1_000);
     expect(urgent()).toBe("true");
-    expect(clockText()).toBe(formatClock(deadline - Date.now()));
+    expect(clockText()).toContain(formatClock(deadline - Date.now()));
+  });
+
+  it("names the countdown visibly as Time left", () => {
+    const deadline = NOW + 30_000;
+    render(<ShopClock deadline={deadline} />);
+    const clock = screen.getByTestId(bgTestid.clock);
+    expect(clock.getAttribute("role")).toBe("timer");
+    expect(clock.getAttribute("aria-label")).toBe("Time left");
+    const label = clock.querySelector(".bg-clock__label");
+    expect(label).not.toBeNull();
+    expect(label?.textContent).toBe("Time left");
+    expect(label?.getAttribute("aria-hidden")).toBe("true");
+    expect(clock.textContent).toContain("Time left");
+    expect(clock.textContent).toContain(formatClock(deadline - Date.now()));
   });
 
   it("no deadline draws nothing and runs no tick", () => {

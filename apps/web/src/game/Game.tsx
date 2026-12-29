@@ -204,6 +204,8 @@ export type GameProps = {
   resultForm?: ResultForm;
   /** The opponent hero's seat label, drawn over the default `Opponent` (a practice game's `AI · Easy`). */
   enemyLabel?: string;
+  /** The near hero's, over the default `You`, where the viewer is not that player (a watched Battlegrounds fight). */
+  ownLabel?: string;
   /** Route controls drawn beside Concede on desktop and as rows of the `⋯` match menu on phones. */
   controlExtras?: ReactNode;
   /** The route's way back to its own result dialog from the board's result chip (practice). */
@@ -357,6 +359,7 @@ export default function Game({
   resultUnderReason,
   resultForm = "panel",
   enemyLabel,
+  ownLabel,
   controlExtras,
   onOpenResult,
   openResultTestId,
@@ -665,7 +668,7 @@ export default function Game({
   const fallbackVisibility = useMemo(() => defaultVisibility(), []);
   const source = visibility ?? fallbackVisibility;
   useGameStats(view, trackStats, statsGameId);
-  const boardScope = useGameAudio(runner, view, silent, musicKey); // before the layout effects below: it must see each view before the runner is fed (audio/useGameAudio.ts)
+  const boardScope = useGameAudio(runner, view, silent, musicKey, maxViewMs); // before the layout effects below: it must see each view before the runner is fed (audio/useGameAudio.ts)
   // R5633000: the board's emote lines speak through its audio scope, so they cut when it leaves.
   // The session's sound already left with `engine: null` on the route's `useEmotes`; this plays
   // each new show once, never a pre-existing one. No-op when the route passes no session.
@@ -1208,6 +1211,7 @@ export default function Game({
         animating={animating}
         animated={animated}
         enemyLabel={enemyLabel}
+        ownLabel={ownLabel}
         controlExtras={controlExtras}
         turnClock={turnClock}
         endTurnLabel={endTurnLabel}

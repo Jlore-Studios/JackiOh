@@ -38,6 +38,18 @@ export const SHOWCASE_BURST_MS = 420;
 /** R502, R436: runner-gated entries wait through a full slow burst; every entry restarts the gate. */
 export const SHOWCASE_GATE_MAX_MS = Math.ceil(BURST_BUDGET_MS / FX_SPEED_MIN) + SHOWCASE_HOLD_MS;
 
+/**
+ * R10019000: the most Heroic pop-ups waiting their turn where nothing animates (a Mighty play brings up to
+ * four at once); the oldest fall off, and are in the log.
+ */
+export const HEROIC_QUEUE_MAX = 8;
+
+/** R10019000: the sentence the pop-up's live region says; `{card}`, `{ability}` and `{words}` are the card's. */
+export const HEROIC_TEXT = {
+  said: "{card} uses {ability}: {words}",
+  mighty: "Mighty {card} uses {ability}: {words}",
+} as const;
+
 export const CAST_ON_DRAW_TEXT = {
   ribbon: "Cast on draw!",
   you: "You drew",
@@ -87,6 +99,13 @@ export const showcaseTestid = {
   chaosLive: "chaos-live",
   /** R2652001: the polite live region that says how a card's coins or dice landed, in every mode. */
   rollLive: "roll-live",
+  /** R10019000: a Heroic ability's pop-up and its parts, and the polite live region that says it. */
+  heroic: "heroic-popup",
+  heroicCard: "heroic-popup-card",
+  heroicAbility: "heroic-popup-ability",
+  heroicWords: "heroic-popup-words",
+  heroicMighty: "heroic-popup-mighty",
+  heroicLive: "heroic-live",
 } as const;
 
 /** `data-showcase` holds the practice AI; casts apply to either seat (R502). */

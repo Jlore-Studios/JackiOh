@@ -103,7 +103,8 @@ export function SelectRow(props: {
   hint: string;
   testId: string;
   value: string;
-  options: readonly { value: string; label: string }[];
+  /** `lang`: the label is written in this language, not the reader's (R9598000), so it is drawn as it stands. */
+  options: readonly { value: string; label: string; lang?: string }[];
   onChange: (value: string) => void;
   /** R5128000: shown but held, as Low graphics holds the effects' intensity and Big moments. */
   disabled?: boolean;
@@ -115,7 +116,7 @@ export function SelectRow(props: {
       control={(names) => (
         <select
           {...names}
-          className="settings-select"
+          className={props.options.some((option) => option.lang !== undefined) ? "settings-select settings-select--languages" : "settings-select"}
           data-testid={props.testId}
           value={props.value}
           disabled={props.disabled}
@@ -124,8 +125,8 @@ export function SelectRow(props: {
           }}
         >
           {props.options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {t(option.label)}
+            <option key={option.value} value={option.value} lang={option.lang}>
+              {option.lang === undefined ? t(option.label) : option.label}
             </option>
           ))}
         </select>
@@ -395,7 +396,7 @@ export function VibrationSwitch(): ReactElement {
   );
 }
 
-const LANGUAGE_OPTIONS = SHOWN_LOCALES.map((value) => ({ value, label: LOCALES[value].name }));
+const LANGUAGE_OPTIONS = SHOWN_LOCALES.map((value) => ({ value, label: LOCALES[value].name, lang: value }));
 
 /** R711000: the language every screen and card reads in, on this device; the one control left once the device has settled (R1916000). */
 export function LanguageSelect(): ReactElement {

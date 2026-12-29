@@ -427,6 +427,22 @@ fn flies(state: &GameState, card: &CardInstance) -> bool {
     crate::layers::is_flexible(state, card)
 }
 
+/// R10014000: whether a face-up Flexible Field Spell's play may take this unit zone: open or Tribute-freed, an
+/// occupied one under Stack.
+fn lies_in_unit_zone(state: &GameState, card: &CardInstance, slot: &ZoneSlot, tributes: &[String]) -> bool {
+    if slot.row != Row::Units
+        || !needs_zone(state, card)
+        || !crate::layers::is_flexible_field_spell(state, card)
+    {
+        return false;
+    }
+    if plays_on_stack(state, card) {
+        takes_stack_play(state, slot, tributes)
+    } else {
+        crate::zones::is_open(state, slot) || freed_by_tribute(state, slot, tributes)
+    }
+}
+
 /// R1081000: whether a Flexible Unit (R3543000) may stand in this backrow zone: open or Tribute-freed, any
 /// under Stack, a carrier only as its Unit (R446, R653).
 fn flying_takes_backrow(
@@ -664,6 +680,13 @@ fn legal_zones_unbound(
             }
         }
     }
+    if row == Row::Backrow {
+        slots.extend(
+            crate::zones::slots_of(player, Row::Units)
+                .into_iter()
+                .filter(|slot| lies_in_unit_zone(state, card, slot, tributes)),
+        );
+    }
     slots
         .into_iter()
         .map(|slot| ZoneChoice {
@@ -815,6 +838,14 @@ pub fn default_zone_for(
     });
     if own.is_some() || size != Size::One {
         return own;
+    }
+    // R10014000: open before Tribute-freed.
+    if row == Row::Backrow && crate::layers::is_flexible_field_spell(state, card) {
+        return crate::zones::first_free_zone(state, player, Row::Units).or_else(|| {
+            crate::zones::slots_of(player, Row::Units)
+                .into_iter()
+                .find(|slot| freed_by_tribute(state, slot, tributes))
+        });
     }
     if !flies(state, card) {
         return None;
@@ -1037,9 +1068,8 @@ pub fn tribute_value_of(state: &GameState, unit: &CardInstance) -> i32 {
 
 /// R9280004: `side`'s permanents Tributed like a Unit; never Dormant (R1839000) nor Untributable (R1220).
 pub fn tributed_like_units(state: &GameState, side: PlayerId) -> Vec<&CardInstance> {
-    crate::zones::slots_of(side, Row::Backrow)
+    crate::zones::backrow_and_lying_of(state, side)
         .into_iter()
-        .filter_map(|slot| crate::zones::card_at(state, slot))
         .filter(|&card| {
             crate::scripts::script_of(state, card)
                 .flags()
@@ -1085,9 +1115,8 @@ pub fn legal_tribute_units<'a>(
     }
     // R9663143: its player's own backrow, face-down cards among it.
     if crate::scripts::script_of(state, card).flags().tribute_backrow == Some(true) {
-        for slot in crate::zones::slots_of(player, Row::Backrow) {
-            if let Some(c) = crate::zones::card_at(state, slot)
-                && c.id != card.id
+        for c in crate::zones::backrow_and_lying_of(state, player) {
+            if c.id != card.id
                 && !crate::slumber::is_slumbering(c)
                 && !out.iter().any(|existing| existing.id == c.id)
                 && !crate::query::is_untributable(state, c)
@@ -1111,9 +1140,8 @@ pub fn legal_tribute_units<'a>(
                     }
                 }
             }
-            for slot in crate::zones::slots_of(side, Row::Backrow) {
-                if let Some(c) = crate::zones::card_at(state, slot)
-                    && c.id != card.id
+            for c in crate::zones::backrow_and_lying_of(state, side) {
+                if c.id != card.id
                     && !crate::slumber::is_slumbering(c)
                     && !out.iter().any(|existing| existing.id == c.id)
                     && !crate::query::is_untributable(state, c)
@@ -2954,6 +2982,19 @@ fn refuse_zone(
             return refuse("an Immutable card takes no Unit in".to_string());
         }
         return Ok(());
+    }
+    if row == Row::Backrow && zone.row == Row::Units && crate::layers::is_flexible_field_spell(state, card) {
+        let slot = ZoneSlot {
+            player,
+            row: zone.row,
+            lane: zone.lane,
+        };
+        if (1..=crate::zones::row_size(zone.row)).contains(&zone.lane)
+            && lies_in_unit_zone(state, card, &slot, tributes)
+        {
+            return Ok(());
+        }
+        return refuse(format!("that {} zone is not open", zone.row));
     }
     if zone.row != row {
         return refuse(format!("{name} goes in the {row} row"));

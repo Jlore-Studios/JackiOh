@@ -673,3 +673,32 @@ describe("R658 a prompt's option, pressed, dragged and dropped", () => {
     expect(removes).toEqual(adds);
   });
 });
+
+describe("R9598000 the option ghost's language", () => {
+  it("R9598000 R1301 the ghost marks a flagged card's name zh-CN and leaves the words round it to the reader's language", () => {
+    render(
+      <>
+        <div data-testid="prompt-modal">
+          <button type="button" data-testid="prompt-option-a" data-flagged-name="战士">
+            <span lang="zh-CN">战士</span> — Enemy lane 2
+          </button>
+          <button type="button" data-testid="prompt-option-b">
+            Warrior — Enemy lane 2
+          </button>
+        </div>
+        <OptionDrag />
+      </>,
+    );
+    const marked = (option: string): (string | null)[][] => {
+      fireEvent.pointerDown(screen.getByTestId(option), { pointerId: 1, button: 0, clientX: 200, clientY: 400 });
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: 300, clientY: 100 });
+      const ghost = screen.getByTestId("drag-option-ghost");
+      const parts = [...ghost.querySelectorAll("[lang]")].map((part) => [part.getAttribute("lang"), part.textContent]);
+      expect(ghost.textContent).toMatch(/ — Enemy lane 2$/);
+      fireEvent.pointerCancel(window, { pointerId: 1 });
+      return parts;
+    };
+    expect(marked("prompt-option-a")).toEqual([["zh-CN", "战士"]]);
+    expect(marked("prompt-option-b")).toEqual([]);
+  });
+});

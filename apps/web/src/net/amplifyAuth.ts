@@ -164,6 +164,14 @@ export function amplifyRefusal(endpoint: AuthEndpoint, status: number, json: unk
   return new AuthError(genericRefusal(endpoint));
 }
 
+const CODE_PATTERN = /^[\w .:-]{1,64}$/u;
+
+/** Why a provider's sign-in failed, for the browser's console alone: the player reads our one sentence (R160). */
+function noteRefusal(provider: string, { status, json }: Answer): void {
+  const code = text(field(json, "code")) ?? "";
+  console.warn("auth.provider_refused", { provider, status, code: CODE_PATTERN.test(code) ? code : "none" });
+}
+
 // Sessions
 
 /** R9324004: a Roblox player's made-up address is no address. */
@@ -367,11 +375,15 @@ export async function amplifyGoogle(config: AuthConfig, token: string, nonce: st
     headers: { [CODE_CHALLENGE_HEADER]: await challengeFor(newVerifier()) },
   });
   if (!isSuccess(answer)) {
+    noteRefusal("google", answer);
     if (answer.status >= 500 || answer.status === TOO_MANY) throw amplifyRefusal("signIn", answer.status, answer.json);
     throw new AuthError("oauthFailed");
   }
   const result = await signedIn(config, answer);
-  if (result === null) throw new AuthError("oauthFailed");
+  if (result === null) {
+    noteRefusal("google", answer);
+    throw new AuthError("oauthFailed");
+  }
   return result;
 }
 

@@ -53,7 +53,6 @@ import {
   initLocale,
   isLocaleUnsaved,
   nameCollator,
-  nextLocale,
   parseLocale,
   resetLocale,
   resetLocaleForTests,
@@ -67,6 +66,7 @@ import {
 import LanguageButton from "./LanguageButton.tsx";
 import type { Dictionary, Locale } from "./i18n.ts";
 import zhCN from "./zh-CN.json";
+import es from "./es.json";
 import { files } from "../test/sourceFiles.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -543,6 +543,7 @@ describe("R711000 internationalisation and reader language", () => {
     expect(button).toHaveAttribute("data-locale", "en");
 
     fireEvent.click(button);
+    fireEvent.click(document.querySelector('[data-testid="language-option-zh-CN"]') ?? button);
     await vi.waitFor(() => {
       expect(button).toHaveTextContent("中文");
     });
@@ -552,6 +553,17 @@ describe("R711000 internationalisation and reader language", () => {
     expect(window.localStorage.getItem("jackioh.locale")).toBe("zh-CN");
 
     fireEvent.click(button);
+    fireEvent.click(document.querySelector('[data-testid="language-option-es"]') ?? button);
+    await vi.waitFor(() => {
+      expect(button).toHaveTextContent("ES");
+    });
+
+    expect(getLocale()).toBe("es");
+    expect(document.documentElement.lang).toBe("es");
+    expect(window.localStorage.getItem("jackioh.locale")).toBe("es");
+
+    fireEvent.click(button);
+    fireEvent.click(document.querySelector('[data-testid="language-option-en"]') ?? button);
     await vi.waitFor(() => {
       expect(button).toHaveTextContent("EN");
     });
@@ -788,6 +800,55 @@ describe("R711000 internationalisation and reader language", () => {
       expect(t(sentence)).not.toBe(sentence);
       expect(HAN.test(t(sentence))).toBe(true);
     }
+  });
+
+  it("#10129 every series refusal a player can meet is still the server's words, and reads in Chinese and Spanish", async () => {
+    // `routes/series.tsx` and `routes/play.tsx` hand the server's words to `t()` through a variable. Each is
+    // looked for in the file that writes it, so a reworded one fails here rather than falling back to English.
+    const SERIES: Record<string, readonly string[]> = {
+      "crates/server/src/api/series.rs": [
+        "This series couldn't be found.",
+        "This series changed while your request was on its way. Try again.",
+        "Pick one of the three decks in your trio.",
+        '"gameNo" must be the number of the game the pick is for',
+      ],
+      "crates/shared/src/series.rs": [
+        "This series is over.",
+        "A game can't start before both players have picked.",
+        "That deck has already won a game in this series, so it is locked.",
+        "That deck has already won a game in this series, so it is locked; pick another.",
+        "A game of this series is being played; pick your next deck when it ends.",
+        "Your pick for this game is already in, and it is final.",
+        "The pick clock has run out for this game.",
+        "Pick one of the three decks in your trio.",
+        "No game of this series is waiting to start.",
+        "A game is being played: concede the game instead. You can forfeit the series between games.",
+      ],
+    };
+    // Sent with its numbers in it: the source and the dictionaries hold the template, `t()` reads it filled.
+    const template = "That pick was for game {game_no}; this is game {picking_for}'s pick.";
+    const filled = { file: "crates/shared/src/series.rs", sentence: "That pick was for game 2; this is game 3's pick." };
+    const held = [
+      ...Object.entries(SERIES).flatMap(([file, sentences]) => sentences.map((sentence) => ({ file, sentence }))),
+      { file: filled.file, sentence: template },
+    ];
+    const named = ({ file, sentence }: { file: string; sentence: string }): string => `${file}: ${JSON.stringify(sentence)}`;
+
+    // The closing quote tells apart two messages with one beginning; a test module's copy does not count.
+    const reworded = held.filter(({ file, sentence }) => {
+      const text = readFileSync(join(SRC, "../../..", file), "utf8");
+      const cut = text.indexOf("#[cfg(test)]");
+      return !(cut < 0 ? text : text.slice(0, cut)).includes(`"${sentence}"`);
+    });
+    expect(reworded.map(named)).toEqual([]);
+    // Spanish is hidden, so `setLocale` cannot show it: each sentence needs its own `es.json` key.
+    expect(held.filter(({ sentence }) => !Object.hasOwn(es, sentence)).map(named)).toEqual([]);
+
+    const sent = [...held.filter(({ sentence }) => sentence !== template), filled];
+    expect(sent.filter(({ sentence }) => t(sentence) !== sentence).map(named)).toEqual([]);
+    await setLocale("zh-CN");
+    const unread = sent.filter(({ sentence }) => !HAN.test(t(sentence)) || ENGLISH_RUN.test(t(sentence)));
+    expect(unread.map(named)).toEqual([]);
   });
 
   it("R711000 every sentence the client wraps in t() has a zh-CN entry", () => {
@@ -1803,9 +1864,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN"]);
-    expect(HIDDEN).toEqual(["es", "pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr"]);
-    expect([nextLocale("en"), nextLocale("zh-CN")]).toEqual(["zh-CN", "en"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es"]);
+    expect(HIDDEN).toEqual(["pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1827,6 +1887,22 @@ describe("R9596000 a language that is not finished", () => {
       expect(document.documentElement.lang, tag).toBe("en");
       expect(load, tag).not.toHaveBeenCalled();
     }
+  });
+
+  it("R9602000 a Spanish browser opens in Spanish, and a reader of another picks it", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["es-419", "en"]);
+    await initLocale();
+    expect(getLocale()).toBe("es");
+    expect(document.documentElement.lang).toBe("es");
+    expect([t("Settings"), t("{count} cards", { count: 3 })]).toEqual(["Ajustes", "3 cartas"]);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("es")).resolves.toBe("es");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Ajustes", "es"]);
   });
 
   it("R9596000 the browser's tags match their language once it is on", () => {
