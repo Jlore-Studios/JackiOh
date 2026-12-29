@@ -83,7 +83,8 @@ it as a `bin:` agent. The first build takes some four minutes, and a later run o
 When the engine has moved on, the older AI may not compile and the run is `not compared`, quoting the compiler. To
 compare it all the same, add `crates/tools/ai-compare/<version>.patch` (a `git diff` of the older `crates/ai/`; twelve
 characters of the commit stand for the version when none shipped from it). It may add only what the engine now requires,
-a struct field or a match arm that gives a new variant no value, and never change a decision. The report names it.
+a struct field or a match arm that gives a new variant no value (`_ => 0.0`, which also covers the variants still to come),
+and never change a decision. The report names it.
 
 A clone needs the older commit, so a CI checkout needs `fetch-depth: 0`, and a Rust toolchain to build with. Shards of
 one run must come from one build of the tools.
