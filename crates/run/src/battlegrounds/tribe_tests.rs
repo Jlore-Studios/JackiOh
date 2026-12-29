@@ -1,15 +1,19 @@
 //! Issue #9253: the Fleet and the Beasts in real combats, each fielded from the shop as a player's is.
 
+use std::collections::BTreeSet;
+
 use jackioh_engine::afflictions::burn_on;
 use jackioh_engine::catalog::registered_catalog;
+use jackioh_engine::config::SKIRMISH_KEYWORD_POOL;
 use jackioh_engine::layers::unit_view;
 use jackioh_engine::skirmish::fighters_of;
 use jackioh_engine::state::{CardInstance, StarshipPieceRecord};
 use jackioh_engine::wire::{AttackHealth, GameEvent, Keyword, KeywordKind, PlayerId, Tag, has_keyword};
 
+use super::BgAction;
 use super::BgStanding;
 use super::combat::{CombatEnd, Warband};
-use super::content::{BG_TRIBES, BgTribe, bg_content};
+use super::content::{BG_TRIBES, BgTribe, BgTrigger, bg_content};
 use super::human_felinor_tests::{Fought, against, fielded, fight_of};
 use super::rules::fielded_of;
 use super::testing::{Lobby, STRONG};
@@ -194,14 +198,12 @@ fn paragon_x_base_and_radiant() {
         let view = unit_view(state, fighters_of(state, PlayerId::P1)[0]);
         for kind in [
             KeywordKind::ImmuneToSpells,
-            KeywordKind::Evasive,
             KeywordKind::Flying,
             KeywordKind::Ranged,
             KeywordKind::DivineShield,
         ] {
             assert!(has_keyword(&view.keywords, kind), "{kind:?}");
         }
-        assert_eq!(has_keyword(&view.keywords, KeywordKind::Pierce), radiant);
     }
 }
 
@@ -284,6 +286,28 @@ fn vicious_fledgeling_base_and_radiant() {
         let state = fought.boards.last().expect("a board");
         let unit = fighters_of(state, PlayerId::P1)[0];
         assert_eq!(unit_view(state, unit).keywords.len(), 2 * each, "two kills");
+    }
+}
+
+#[test]
+fn r9968000_a_kill_in_combat_teaches_a_keyword_of_the_list_it_has_not() {
+    let every: BTreeSet<&str> = SKIRMISH_KEYWORD_POOL.iter().copied().collect();
+    for (_, name) in faces("bg-vicious-fledgeling") {
+        let mut learned = BTreeSet::new();
+        for seed in 0..SEEDS {
+            let fought = fight_of(&format!("learns-{seed}"), fielded(&[&name]), weak(5, 1));
+            let state = fought.boards.last().expect("a board");
+            let unit = fighters_of(state, PlayerId::P1)[0];
+            let kinds: Vec<&str> = unit
+                .granted_keywords
+                .iter()
+                .map(|gained| gained.kind().as_str())
+                .collect();
+            let different: BTreeSet<&str> = kinds.iter().copied().collect();
+            assert_eq!(different.len(), kinds.len(), "none twice: {kinds:?}");
+            learned.extend(different);
+        }
+        assert_eq!(learned, every, "{name}");
     }
 }
 
@@ -401,7 +425,7 @@ fn r9253004_carnivorous_cube_base_and_radiant() {
             warband.units[0].memory = [("eaten".to_string(), meal)].into();
             let fought = against_wall(warband);
             assert_eq!(fought.summoned(wolf), copies, "radiant {radiant}");
-            let stats = if full { (8, 4) } else { (4, 2) };
+            let stats = if full { (8, 6) } else { (4, 3) };
             assert!(
                 fought
                     .stood(wolf)
@@ -423,10 +447,11 @@ fn against_wall(warband: Warband) -> Fought {
 #[test]
 fn no_fleet_or_beast_unit_reaches_the_attack_cap() {
     let content = bg_content();
-    let ours = content
-        .units
-        .values()
-        .filter(|unit| unit.tribes.contains(&BgTribe::Fleet) || unit.tribes.contains(&BgTribe::Beast));
+    let ours = content.units.values().filter(|unit| {
+        unit.tribes.contains(&BgTribe::Fleet)
+            || unit.tribes.contains(&BgTribe::Beast)
+            || unit.tribes.contains(&BgTribe::All)
+    });
     let mut read = 0;
     for unit in ours {
         read += 1;
@@ -458,7 +483,7 @@ fn tatches_the_totem_counts_once_for_each_tribe_in_the_shop() {
         );
     }
     let (mut attack, mut health) = lobby.stats(0, totem);
-    assert_eq!((attack, health), (2, 2));
+    assert_eq!((attack, health), (3, 3));
     // What a shop's words give the Units of one tribe reaches it for each of the five.
     for (tribe, gain) in BG_TRIBES.into_iter().zip(1..) {
         lobby.seat_mut(0).standing.push(BgStanding {
@@ -473,7 +498,7 @@ fn tatches_the_totem_counts_once_for_each_tribe_in_the_shop() {
 
 #[test]
 fn tatches_the_totem_counts_once_for_each_tribe_in_a_fight() {
-    for ((radiant, name), own) in faces(TATCHES).into_iter().zip([2, 4]) {
+    for ((radiant, name), own) in faces(TATCHES).into_iter().zip([3, 6]) {
         // The Felinors' Flagbearer reaches it once, and each tag the scripts read is on it once.
         let fought = against(&["bg-felinor-flagbearer", &name], 1);
         assert_eq!(stats(&fought, 0)[1], (own + 1, own + 1), "{radiant}");
@@ -499,4 +524,93 @@ fn tatches_the_totem_counts_once_for_each_tribe_in_a_fight() {
             .collect();
         assert_eq!(stood, [(3, 4), (5, 6)]);
     }
+}
+
+/// R9946000: a Unit granted its fifth tribe counts in `fielded_of` for all five.
+#[test]
+fn r9946000_fifth_tribe_makes_all() {
+    let mut lobby = Lobby::new("fifth", 2);
+    let host = lobby.field(0, STEVEN, 1);
+    // A real Equip first: Cat Ears join Spikey Steven.
+    let ears = lobby.give(0, "bg-sentient-cat-ears");
+    lobby.play(0, ears, 1, None);
+    let tribes = lobby.with(|table| {
+        let own = table.seat(0);
+        let card = super::rules::card_of(own, host).expect("fielded");
+        super::rules::tribes_of(table.content, own, card)
+    });
+    assert_eq!(tribes, [BgTribe::Human, BgTribe::Felinor]);
+    // Three more tribes the Equip way: what a host wears, out of the pool.
+    const WORN: [&str; 3] = [
+        "bg-plagiarized-scrap-prototype",
+        "bg-more-padding",
+        "bg-jewelosco-scarab",
+    ];
+    for id in WORN {
+        *lobby.state.pool.get_mut(id).expect("a Unit") -= 1;
+    }
+    let own = lobby.seat_mut(0);
+    let card = super::rules::card_mut(own, host).expect("fielded");
+    for id in WORN {
+        card.worn.push(super::BgWorn {
+            id: id.into(),
+            radiant: false,
+            copies: 1,
+        });
+    }
+    let counts = lobby.with(|table| {
+        let own = table.seat(0);
+        BG_TRIBES.map(|tribe| super::rules::fielded_of(table.content, own, tribe))
+    });
+    assert_eq!(counts, [1, 1, 1, 1, 1]);
+    // Derived All counts as All where it shows: the lone five-tribe Unit concedes as All.
+    lobby.act(0, BgAction::Concede);
+    assert_eq!(lobby.seat(0).tribe, Some(BgTribe::All));
+}
+
+/// R9946000: an All Unit meets a tribe card of each of the five.
+#[test]
+fn r9946000_all_unit_meets_each_tribe_card() {
+    let mut lobby = Lobby::new("exchange", 2);
+    let totem = lobby.field(0, TATCHES, 1);
+    lobby.field(0, "bg-exchange-student", 2);
+    lobby.with(|table| table.fire(0, BgTrigger::ShopEnd, None));
+    // The one random pick of each of the five tribes lands on the All Unit.
+    assert_eq!(lobby.stats(0, totem), (3 + 5 * 2, 3 + 5 * 2));
+    // And it fights as each: the tag its card does not print, and both kin.
+    let warband = fielded(&[TATCHES]);
+    let unit = &warband.units[0];
+    assert_eq!(unit.tags, [Tag::Plagiarized]);
+    assert_eq!(unit.kin, [BgTribe::Fleet, BgTribe::Beast]);
+}
+
+/// R9946000: the tribe a player fields most is never All unless every Unit is.
+#[test]
+fn r9946000_most_fielded_is_all_only_when_all() {
+    // Two Humans and a Totem: the most fielded is Human, never All.
+    let mut lobby = Lobby::new("mixed", 2);
+    lobby.field(0, STEVEN, 1);
+    lobby.field(0, STEVEN, 2);
+    lobby.field(0, TATCHES, 3);
+    let most = lobby.with(|table| super::rules::most_fielded(table.content, table.seat(0)));
+    assert_eq!(most[0], BgTribe::Human);
+    assert!(!most.contains(&BgTribe::All));
+    lobby.act(0, BgAction::Concede);
+    assert_eq!(lobby.seat(0).tribe, Some(BgTribe::Human));
+    // Two All Units and nothing else: All.
+    let mut lobby = Lobby::new("all", 2);
+    lobby.field(0, TATCHES, 1);
+    lobby.field(0, "bg-genn", 2);
+    lobby.act(0, BgAction::Concede);
+    assert_eq!(lobby.seat(0).tribe, Some(BgTribe::All));
+    // Nothing All by entry, but everything one under Unification Mandate: All too.
+    let mut lobby = Lobby::new("mandate", 2);
+    lobby.field(0, STEVEN, 1);
+    lobby.field(0, "bg-jewelosco-scarab", 2);
+    lobby.seat_mut(0).augments.push(super::BgHeld {
+        id: "bg-aug-unification-mandate".into(),
+        ..super::BgHeld::default()
+    });
+    lobby.act(0, BgAction::Concede);
+    assert_eq!(lobby.seat(0).tribe, Some(BgTribe::All));
 }

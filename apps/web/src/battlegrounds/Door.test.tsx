@@ -21,6 +21,7 @@ import { menuShellTestid } from "../shell/testids.ts";
 import { settle } from "../test/settle.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { bgConstants } from "./content.ts";
+import { TRIBES, modeWords } from "./terms.ts";
 import { bgTestid } from "./testids.ts";
 
 const { App } = await import("../main.tsx");
@@ -321,14 +322,17 @@ describe("how to play", () => {
     render(<App />);
     fireEvent.click(await found(bgTestid.howTo));
     const page = await found(bgTestid.rules);
-    const { fuseCopies, unitPrice, damageUncappedAlive, augmentRounds, heroHealth, topPlaces } = bgConstants();
-    expect([...page.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["A round", "Heroes", "The shop", "Triples", "The backrow", "Augments", "Damage", "Ranked games"]);
+    const { fuseCopies, unitPrice, sellPrice, damageUncappedAlive, augmentRounds, heroHealth, topPlaces } = bgConstants();
+    expect([...page.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["A round", "Heroes", "The shop", "Triples", "The backrow", "Augments", "Damage", "Tribes", "Words on the cards", "Ranked games"]);
     expect(page).toHaveTextContent(`${String(fuseCopies)} copies of a Unit`);
     expect(page).toHaveTextContent(`Most Units cost ${String(unitPrice)} gold`);
     expect(page).toHaveTextContent(`rounds ${formatList(augmentRounds.map(String))}`);
     expect(page).toHaveTextContent(`until ${String(damageUncappedAlive)} players are left`);
     expect(page).toHaveTextContent(`start with ${String(heroHealth)} Health`);
     expect(page).toHaveTextContent(`the top ${String(topPlaces)} pay more`);
-    expect(page).toHaveTextContent("A Field Spell or a Field Trap stays until you replace it.");
+    // R9945000: the meanings a card shows, word for word.
+    const defined = [...page.querySelectorAll("dd")].map((rule) => rule.textContent);
+    expect(defined).toEqual([...Object.values(TRIBES).map((rule) => rule()), ...modeWords().map(({ rule }) => rule)]);
+    expect(page).toHaveTextContent(`A Field Spell can be sold for ${String(sellPrice)} gold.`);
   });
 });

@@ -13,7 +13,7 @@ use super::hero_tests::{bodies as standing, seen};
 use super::rules::tribes_of;
 use super::shop::passives;
 use super::testing::Lobby;
-use super::{BgAction, BgHeld, BgOutcome};
+use super::{BgAction, BgHeld, BgOutcome, bg_view};
 
 /// Core #8, Mr. Vanilla, whose stats each stage sets.
 const VANILLA: &str = "core-008";
@@ -21,8 +21,8 @@ const VANILLA: &str = "core-008";
 const TUG: &str = "battlegrounds-042";
 /// Classic+ #76, Brother Lar: "Death: Summon a Brother Ping."
 const LAR: &str = "classicplus-076";
-/// Core #58, Rush Token Farm: "Start of combat: Summon a Rush Token."
-const RUSH_FARM: &str = "core-058";
+/// Battlegrounds #9, Guerilla Felinor: "Start of combat: Deal 6 damage randomly split among enemy Units."
+const GUERILLA: &str = "battlegrounds-009";
 
 /// A side's Units as `(attack, health)`, from the first lane.
 type Bodies = &'static [(i32, i32)];
@@ -53,6 +53,7 @@ fn behind(card: &str, radiant: bool, mine: Vec<WarbandUnit>, theirs: Vec<Warband
         card: card.into(),
         lane: 1,
         radiant,
+        ..WarbandCard::default()
     };
     CombatInput {
         seed: format!("backrow {card}"),
@@ -108,7 +109,7 @@ fn fight(input: &CombatInput) -> Fought {
 }
 
 impl Fought {
-    /// The step in which `card` springs or, if a Field Trap reveals itself, is revealed.
+    /// The step in which `card` springs, or is revealed.
     fn sprung(&self, card: &str) -> Option<usize> {
         self.steps.iter().zip(&self.shown).position(|(events, shown)| {
             let fires =
@@ -170,9 +171,11 @@ fn stage(entry: &BgBackrow) -> Stage {
         // The attacker has a neighbour; it stands alone.
         "bg-traitorous-blood" => staged(plain(&[(0, 9)], &[(1, 3), (1, 3)]), plain(&[(0, 9)], &[(1, 9)])),
         // A Unit of its own dies; none does.
-        "bg-plagiarized-redundant-copy" | "bg-pocket-peptides" | "bg-shadowstep" => {
-            staged(plain(&[(0, 1)], &[(1, 9)]), plain(&[(9, 9)], &[(1, 1)]))
-        }
+        "bg-plagiarized-redundant-copy"
+        | "bg-pocket-peptides"
+        | "bg-shadowstep"
+        | "bg-intern-stimmy"
+        | "bg-plagiarized-core-dump" => staged(plain(&[(0, 1)], &[(1, 9)]), plain(&[(9, 9)], &[(1, 1)])),
         // One dies beside another; the only one does.
         "bg-unlicensed-experimentation" => {
             staged(plain(&[(0, 1), (0, 1)], &[(1, 9)]), plain(&[(0, 1)], &[(1, 9)]))
@@ -193,16 +196,15 @@ fn stage(entry: &BgBackrow) -> Stage {
             plain(&[(1, 9)], &[(5, 5), (2, 5)]),
             plain(&[(9, 9)], &[(1, 1), (0, 1)]),
         ),
-        // An enemy arrives; none does.
+        // An enemy dies beside another; the only one does.
         "bg-tesla" => staged(
-            (units(&[(5, 40)]), bodies(LAR, &[(1, 1)], &[])),
+            plain(&[(5, 40)], &[(1, 1), (1, 40)]),
             plain(&[(5, 40)], &[(1, 1)]),
         ),
-        // It reveals itself, whatever stands there.
-        "bg-siphon-squad" => Stage {
-            springs: plain(&[(2, 9)], &[(3, 9)]),
-            waits: None,
-        },
+        // A Unit of its own is hurt; none can be.
+        "bg-siphon-squad" | "bg-masochism-unmasked" => {
+            staged(plain(&[(2, 90)], &[(3, 90)]), plain(&[(9, 9)], &[(0, 9)]))
+        }
         id => panic!("{id} has no stage"),
     }
 }
@@ -310,23 +312,29 @@ fn bg5_no_trap_is_named_to_the_enemy_before_it_springs() {
     }
 }
 
-/// Two enemies arrive and many attacks come, and each combat hides it again.
+fn field_traps(content: &BgContent) -> Vec<&BgBackrow> {
+    traps(content)
+        .filter(|card| card.kind == BgBackrowKind::FieldTrap)
+        .collect()
+}
+
+/// `behind` with a Field Trap set at tavern `tier`.
+fn behind_at(tier: i32, card: &str, mine: Vec<WarbandUnit>, theirs: Vec<WarbandUnit>) -> CombatInput {
+    let mut given = behind(card, false, mine, theirs);
+    given.p1.backrow[0].memory = [("tavernTier".to_string(), tier.into())].into();
+    given
+}
+
+/// Each moment comes more than once, and each combat hides it again.
 #[test]
 fn r9254001_a_field_trap_springs_once_a_combat_and_is_hidden_again_in_the_next() {
     let content = bg_content();
-    let sensor = &content.backrow["bg-motion-sensor"].def;
-    let tesla = &content.backrow["bg-tesla"].def;
-    let attacks = || behind(sensor, false, units(&[(0, 9)]), units(&[(1, 30), (1, 30)]));
-    let arrivals = || {
-        behind(
-            tesla,
-            false,
-            units(&[(9, 90)]),
-            bodies(LAR, &[(1, 1), (1, 1)], &[]),
-        )
-    };
-    for (card, given) in [(sensor, attacks()), (tesla, arrivals())] {
+    for entry in field_traps(&content) {
+        let card = &entry.def;
+        let mine = units(&[(3, 9), (3, 9), (3, 9)]);
+        let given = behind(card, false, mine, units(&[(3, 9), (3, 9), (3, 9)]));
         let fought = fight(&given);
+        assert!(fought.result.attacks > 5, "{card}: moments enough");
         assert_eq!(fought.times(card), 1, "{card}");
         let next = replay_combat(&given, PlayerId::P2).expect("a fight");
         let opening = serde_json::to_string(&next.steps[0].view).expect("JSON");
@@ -472,13 +480,10 @@ fn r9254001_the_last_unit_is_read_as_its_moment_comes() {
     );
 }
 
-/// Siphon Squad counts who stands there now, and Corpse Recycler answers so many deaths.
+/// Corpse Recycler answers so many deaths.
 #[test]
 fn bg5_field_cards_count_what_they_say() {
     let content = bg_content();
-    let squad = &content.backrow["bg-siphon-squad"].def;
-    let fought = fight(&behind(squad, false, units(&[(0, 9)]), units(&[(5, 9), (5, 9)])));
-    assert_eq!(fought.stands(PlayerId::P2), [(3, 9), (3, 9)]);
     let recycler = &content.backrow["bg-corpse-recycler"].def;
     for (radiant, times) in [(false, 2), (true, 4)] {
         let mine = units(&[(0, 1), (0, 1), (0, 1), (0, 1), (0, 1)]);
@@ -489,20 +494,77 @@ fn bg5_field_cards_count_what_they_say() {
 
 /// Every Trap of the brief waits behind the Units of a side that opens and starts its combat first.
 #[test]
-fn a_trap_answers_what_a_start_of_combat_summons() {
+fn a_trap_answers_what_a_start_of_combat_does() {
     let content = bg_content();
-    let tesla = &content.backrow["bg-tesla"].def;
-    let mut given = behind(tesla, false, units(&[(1, 9)]), units(&[(1, 9)]));
-    given.p2.backrow.push(WarbandCard {
-        card: RUSH_FARM.into(),
+    let squad = &content.backrow["bg-siphon-squad"].def;
+    let mut given = behind(squad, false, units(&[(1, 90)]), units(&[(1, 9)]));
+    given.p2.units[0] = WarbandUnit {
+        card: GUERILLA.into(),
         lane: 1,
-        radiant: false,
-    });
+        ..WarbandUnit::default()
+    };
     let fought = fight(&given);
     assert!(
-        fought.sprung(tesla).expect("it springs") <= 2,
-        "as the Rush Token arrives"
+        fought.sprung(squad).expect("it springs") <= 2,
+        "at the damage split before any attack"
     );
+}
+
+/// R9947000: X on the board, and what the shop hands the fight and the face.
+#[test]
+fn r9947000_a_field_trap_grows_with_its_players_tavern_tier() {
+    let content = bg_content();
+    let mut lobby = Lobby::new("grows", 3);
+    let entries = field_traps(&content);
+    for seat in 0..3 {
+        lobby.seat_mut(seat).health = 500;
+        lobby.field_strong(seat);
+    }
+    for tier in [2, 6] {
+        lobby.seat_mut(0).tier = tier;
+        for entry in &entries {
+            lobby.seat_mut(0).backrow.fill(None);
+            lobby.seat_mut(0).hand.clear();
+            let uid = lobby.give(0, &entry.id);
+            let shown = bg_view(&lobby.state, &content, 0);
+            let hand = shown
+                .own
+                .hand
+                .iter()
+                .find(|card| card.uid == uid)
+                .expect("in hand");
+            assert_eq!(hand.grown.get("tavernTier"), Some(&tier), "{}", entry.id);
+            lobby.play(0, uid, 1, None);
+            let fielded = lobby.with(|table| table.field(0));
+            let set = &fielded.warband.backrow[0];
+            assert_eq!(set.memory.get("tavernTier"), Some(&tier.into()), "{}", entry.id);
+        }
+    }
+    // A Trap and a Field Spell get nothing.
+    for id in ["bg-explosive-trap", "bg-rush-token-farm"] {
+        lobby.seat_mut(0).backrow[1] = None;
+        let uid = lobby.give(0, id);
+        lobby.play(0, uid, 2, None);
+        let fielded = lobby.with(|table| table.field(0));
+        assert!(fielded.warband.backrow[1].memory.is_empty(), "{id}");
+    }
+    let sensor = &content.backrow["bg-motion-sensor"].def;
+    for (tier, left) in [(2, 96), (6, 88)] {
+        let given = behind_at(tier, sensor, units(&[(0, 90)]), units(&[(1, 100)]));
+        assert_eq!(fight(&given).stands(PlayerId::P2), [(1, left)]);
+    }
+}
+
+/// A lobby saved by a build before R9947000 has warbands that name no tier.
+#[test]
+fn r9947000_a_warband_saved_without_a_tier_still_fights() {
+    let content = bg_content();
+    let sensor = &content.backrow["bg-motion-sensor"].def;
+    let set: WarbandCard =
+        serde_json::from_value(serde_json::json!({ "card": sensor, "lane": 1 })).expect("a card");
+    let mut given = behind(sensor, false, units(&[(0, 90)]), units(&[(1, 100)]));
+    given.p1.backrow = vec![set];
+    assert_eq!(fight(&given).stands(PlayerId::P2), [(1, 98)], "as at tier 1");
 }
 
 const NEITHER: &[WarbandPerk] = &[];
@@ -573,10 +635,10 @@ fn r9255000_a_field_trap_set_again_springs_once_more_in_its_combat() {
     let sensor = content.backrow["bg-motion-sensor"].def.as_str();
     let tesla = content.backrow["bg-tesla"].def.as_str();
     let scare = content.backrow["bg-doom-shroom"].def.as_str();
-    let arrivals = bodies(LAR, &[(1, 1), (1, 1), (1, 1)], &[]);
+    let falling = units(&[(1, 1), (1, 1), (1, 1), (1, 90)]);
     for (card, mine, theirs) in [
         (sensor, units(&[(0, 90)]), units(&[(1, 30), (1, 30)])),
-        (tesla, units(&[(9, 90)]), arrivals),
+        (tesla, units(&[(9, 90)]), falling),
     ] {
         for (perks, times) in [(NEITHER, 1), (&[WarbandPerk::ResetTrap], 2)] {
             let mut given = behind(card, false, mine.clone(), theirs.clone());
@@ -590,6 +652,16 @@ fn r9255000_a_field_trap_set_again_springs_once_more_in_its_combat() {
                 times == 2
             );
             assert!(*fought.up.last().expect("a step"), "it has revealed again");
+            if card == sensor {
+                let mut given = behind_at(5, card, mine.clone(), theirs.clone());
+                given.p1.perks = perks.to_vec();
+                let left: i32 = fight(&given)
+                    .stands(PlayerId::P2)
+                    .iter()
+                    .map(|(_, health)| health)
+                    .sum();
+                assert_eq!(left, 60 - 10 * times as i32, "the same X each time");
+            }
         }
     }
     // The first to spring is the one set again, whichever kind it is.
@@ -598,6 +670,7 @@ fn r9255000_a_field_trap_set_again_springs_once_more_in_its_combat() {
         card: scare.into(),
         lane: 2,
         radiant: false,
+        ..WarbandCard::default()
     });
     given.p1.perks = vec![WarbandPerk::ResetTrap];
     let fought = fight(&given);
@@ -705,7 +778,7 @@ fn r9254005_passives_are_the_heros_the_augments_and_the_backrows_alike() {
             ..BgHeld::default()
         });
     }
-    let every = BgPassive::EveryTribe { leftmost: false };
+    let every = BgPassive::EveryTribe;
     assert_eq!(
         held(&lobby),
         [

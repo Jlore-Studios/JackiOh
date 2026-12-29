@@ -363,6 +363,13 @@ describe("66 Battlegrounds", () => {
         cy.get(`${ts(bgTestid.zone("units", 3))} ${ts(card)}`).should("exist");
       });
 
+    // Ready, the fight skipped to its result, and the next shop.
+    cy.get(ts(bgTestid.ready)).click();
+    cy.get(ts(bgTestid.skip), { timeout: BOOT_TIMEOUT }).click();
+    cy.get(ts(bgTestid.next), { timeout: BOOT_TIMEOUT }).click();
+    cy.get(`${ts(bgTestid.shop)} h1`, { timeout: BOOT_TIMEOUT }).should("have.text", "Round 2");
+
+    // Round 1's gold went on the Unit.
     cy.get(ts(bgTestid.power)).click();
     cy.get(ts(bgTestid.find)).should("be.visible");
     checkScreen("find");
@@ -371,12 +378,6 @@ describe("66 Battlegrounds", () => {
     cy.get(ts(bgTestid.findOpen)).click();
     cy.get(`${ts(bgTestid.find)} .bg-card`).first().click();
     cy.get(ts(bgTestid.find)).should("not.exist");
-
-    // Ready, the fight skipped to its result, and the next shop.
-    cy.get(ts(bgTestid.ready)).click();
-    cy.get(ts(bgTestid.skip), { timeout: BOOT_TIMEOUT }).click();
-    cy.get(ts(bgTestid.next), { timeout: BOOT_TIMEOUT }).click();
-    cy.get(`${ts(bgTestid.shop)} h1`, { timeout: BOOT_TIMEOUT }).should("have.text", "Round 2");
   });
 
   it("the augment pick and a late shop fit every screen", () => {

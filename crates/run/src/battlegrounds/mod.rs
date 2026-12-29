@@ -17,6 +17,7 @@ pub mod call;
 pub mod combat;
 pub mod content;
 mod fights;
+mod grow;
 mod lobby;
 mod offers;
 pub mod record;
@@ -192,7 +193,7 @@ pub struct BgCard {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub radiant: bool,
-    /// Summoned in the shop: it holds no copy of the pool's and sells for 0.
+    /// Summoned in the shop: it holds no copy of the pool's and sells for 1 (R9941000).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub created: bool,

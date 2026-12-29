@@ -298,5 +298,29 @@
     "kind": "fieldTrap",
     "tier": 6,
     "price": 5
+  },
+  {
+    "id": "bg-intern-stimmy",
+    "name": "Intern Stimmy",
+    "def": "battlegrounds-066",
+    "kind": "fieldTrap",
+    "tier": 1,
+    "price": 3
+  },
+  {
+    "id": "bg-masochism-unmasked",
+    "name": "Masochism Unmasked",
+    "def": "battlegrounds-067",
+    "kind": "fieldTrap",
+    "tier": 4,
+    "price": 4
+  },
+  {
+    "id": "bg-plagiarized-core-dump",
+    "name": "Plagiarized: Core Dump",
+    "def": "battlegrounds-068",
+    "kind": "fieldTrap",
+    "tier": 5,
+    "price": 5
   }
 ]

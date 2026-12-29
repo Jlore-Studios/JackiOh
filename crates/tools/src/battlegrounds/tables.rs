@@ -3,12 +3,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use jackioh_run::battlegrounds::{BgBackrowKind, BgContent, BgPace, bg_shop_seconds};
-use jackioh_run::config::BG_COMBAT_SECONDS_MAX;
+use jackioh_run::config::{BG_AUGMENT_OPTIONS, BG_COMBAT_SECONDS_MAX};
 use jackioh_shared::config::{BG_PLAYBACK_ATTACK_MS, BG_PLAYBACK_LEAD_MS};
 use serde::Serialize;
 
 use super::comps::{COMP_SEATS_MIN, CompRow, Comps, comps};
-use super::targets::{ALIKE, TARGETS, missed};
+use super::springs::Springs;
+use super::targets::{ALIKE, TARGETS, TIES_FROM, missed};
 use super::weigh::{Added, Weighed, Weight};
 use super::{Finish, Game, SimArgs, offer_name};
 
@@ -57,6 +58,17 @@ pub struct AddedRow {
     pub error: f64,
     /// In shares of the win.
     pub won: f64,
+}
+
+/// How often a Field Trap springs, over the combats its side set it in.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpringRow {
+    pub name: String,
+    pub tier: i32,
+    pub combats: u32,
+    pub sprang: u32,
+    pub share: f64,
 }
 
 /// One round over all games.
@@ -122,6 +134,16 @@ pub struct BackrowUse {
     pub none: f64,
 }
 
+/// The share of seats that a tribe augment was shown to in the whole game (R9949001).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TribeOffers {
+    pub all: f64,
+    /// Of those that swapped no option, and of those that swapped every one: 0 without any.
+    pub kept: f64,
+    pub swapped: f64,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Pace {
@@ -151,6 +173,8 @@ pub struct Report {
     pub average_steps: f64,
     pub fights: usize,
     pub ties: f64,
+    /// The share tied of the fights from round `TIES_FROM`, which the target is for (R9969000).
+    pub later_ties: f64,
     pub silent: f64,
     pub longest_fight: usize,
     pub capped: Vec<String>,
@@ -161,6 +185,7 @@ pub struct Report {
     pub pace: Pace,
     pub variety: Variety,
     pub backrow_use: BackrowUse,
+    pub tribe_offers: TribeOffers,
     pub rounds: Vec<RoundRow>,
     pub strengths: Vec<Row>,
     pub heroes: Vec<Row>,
@@ -174,6 +199,7 @@ pub struct Report {
     pub gifts: Vec<Row>,
     pub units_add: Vec<AddedRow>,
     pub backrow_adds: Vec<AddedRow>,
+    pub field_traps: Vec<SpringRow>,
     /// The targets of the balance pass it misses.
     pub misses: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -430,6 +456,25 @@ fn added(content: &BgContent, weights: &BTreeMap<String, Weight>) -> Vec<AddedRo
     rows
 }
 
+fn spring_rows(content: &BgContent, games: &[&Game]) -> Vec<SpringRow> {
+    let mut all: BTreeMap<&String, Springs> = BTreeMap::new();
+    for (name, springs) in games.iter().flat_map(|game| &game.springs) {
+        all.entry(name).or_default().join(springs);
+    }
+    let mut rows: Vec<SpringRow> = all
+        .into_iter()
+        .map(|(name, springs)| SpringRow {
+            name: name.clone(),
+            tier: tier_of(content, name),
+            combats: springs.combats,
+            sprang: springs.sprang,
+            share: share(springs.sprang as usize, springs.combats as usize),
+        })
+        .collect();
+    rows.sort_by_key(|row| row.tier);
+    rows
+}
+
 fn tier_of(content: &BgContent, name: &str) -> i32 {
     let units = content.units.values().filter(|unit| !unit.token);
     let units = units.map(|unit| (&unit.name, unit.tier));
@@ -498,6 +543,11 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         .collect();
     let notes = || games.iter().flat_map(|game| &game.rounds);
     let fights: usize = notes().map(|note| note.fights).sum();
+    let later = || {
+        games
+            .iter()
+            .flat_map(|game| game.rounds.iter().skip(TIES_FROM - 1))
+    };
     let mut weighed = Weighed::default();
     for game in &games {
         weighed.join(&game.weighed);
@@ -519,6 +569,10 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         average_steps: mean(games.iter().map(|game| game.steps as f64)),
         fights,
         ties: share(notes().map(|note| note.ties).sum(), fights),
+        later_ties: share(
+            later().map(|note| note.ties).sum(),
+            later().map(|note| note.fights).sum(),
+        ),
         silent: share(notes().map(|note| note.silent).sum(), fights),
         longest_fight: games.iter().map(|game| game.longest).max().unwrap_or(0),
         capped: games.iter().flat_map(|game| game.capped.clone()).collect(),
@@ -541,6 +595,19 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
             ),
             none: of_seats(&|seat| seat.traps_bought + seat.fields_bought == 0),
         },
+        tribe_offers: {
+            let shown = |of: &dyn Fn(&Finish) -> bool| {
+                let those: Vec<_> = seats.iter().filter(|seat| of(seat)).collect();
+                share(those.iter().filter(|seat| seat.tribal).count(), those.len())
+            };
+            TribeOffers {
+                all: shown(&|_| true),
+                kept: shown(&|seat| seat.swaps == 0),
+                swapped: shown(&|seat| {
+                    seat.swaps > 0 && seat.swaps == seat.augments.len() * BG_AUGMENT_OPTIONS
+                }),
+            }
+        },
         rounds: by_round(&games),
         strengths: table(&|seat| vec![format!("strength {}", seat.strength)]),
         heroes,
@@ -555,6 +622,7 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         gifts,
         units_add: added(content, &weighed.units),
         backrow_adds: added(content, &weighed.backrow),
+        field_traps: spring_rows(content, &games),
         misses: Vec::new(),
         shop,
     };
@@ -642,9 +710,10 @@ pub fn print(report: &Report) {
     );
     print_listed(&report.comps);
     println!(
-        "{} fights, {:.1}% ties, {:.1}% with no attack, the longest {} attacks",
+        "{} fights, {:.1}% ties ({:.1}% from round {TIES_FROM} on), {:.1}% with no attack, the longest {} attacks",
         report.fights,
         100.0 * report.ties,
+        100.0 * report.later_ties,
         100.0 * report.silent,
         report.longest_fight
     );
@@ -679,6 +748,13 @@ pub fn print(report: &Report) {
         alike.units,
         100.0 * alike.warbands_shared
     );
+    let tribal = &report.tribe_offers;
+    println!(
+        "{:.0}% of seats are shown a tribe augment: {:.0}% of those that swap nothing, {:.0}% of those that swap every option",
+        100.0 * tribal.all,
+        100.0 * tribal.kept,
+        100.0 * tribal.swapped
+    );
     let backrow = &report.backrow_use;
     println!(
         "{:.0}% of seats buy a Trap, {:.0}% of winners have a Field card, {:.1}% of seats never buy either; {:.1} Traps, {:.1} Field cards and {:.1} tavern spells bought a seat",
@@ -689,6 +765,15 @@ pub fn print(report: &Report) {
         backrow.fields_bought,
         backrow.spells_bought
     );
+    for row in &report.field_traps {
+        println!(
+            "Field Trap {} (tier {}) springs in {:.0}% of the {} combats it is set in",
+            row.name,
+            row.tier,
+            100.0 * row.share,
+            row.combats
+        );
+    }
     if let Some(shop) = &report.shop {
         println!(
             "{} shops of a bot, {:.1} µs each, the worst {:.1} µs",
