@@ -6053,6 +6053,15 @@
       "failures": 0,
       "feedback_since": "2026-12-29T07:52:24Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-29T08:07:39Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n\nCI revision of #10144: `rust (build tests engine)` failed in actions/checkout (curl 28, git fetch too slow), before any build. The job's commands pass locally on 38deb1cf2 (812 + 2 tests, doc tests, wire clean). Nothing changed; nothing left but CI's re-run (`ci_local: passed`).\n\n## Log\n- Ran the engine build's cargo test and doc commands: pass. Next: fmt, spec check, the r10126 / r7981005 / r4132000 AI tests on the merged head.\n",
+        "provider": "claude-4",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- said: The log shows a network timeout during checkout, before any code was built. I'll read the notes and the job's steps, then run them here.\n- Bash: {\"command\": \"sed -n '1,60p' .bot-notes.md; git status --short | head; git log --oneline -4; grep -n -i 'build tests' -A45 .github/workflows/ci.yml | head -170; cat .github/ci/rust-test.toml | head -1\u2026\n- Bash: {\"command\": \"ls -la .bot* 2>&1; sed -n '/^## State/,/^## Log/p' .bot-journal.md | tail -60\\nF=\\\"--features jackioh-engine/testkit,jackioh-engine/ts --config profile.test.package.jackioh-engine.opt-le\u2026\n- Bash: {\"command\": \"git diff fcf0329dbbf2d0f77db9a64d8cf586c1e02ef5fa...HEAD\", \"description\": \"Read the whole branch change\"}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'E'\\n## State\\n\\nCI revision of #10144: `rust (build tests engine)` failed in actions/checkout (curl 28, git fetch too slow), before any build. The job's commands p\u2026\n- said: That was mostly two cold builds, one release and one test, competing for the same cores. I'll check how far each has got without starting anything new.\n- Bash: {\"command\": \"nproc; uptime; D=$(ls -dt /tmp/tmp.*/ | head -1); for f in fmt spec ai; do echo \\\"== $f\\\"; tail -n 6 $D$f; done; ps -eo etimes,pcpu,args --sort=-pcpu | grep -E 'rustc|deps/|jackioh' | gr\u2026\n- said: Formatting and the AI tests finished with exit 0. Only the release build behind `spec check` is still going, on its last crate, so I'll wait for that one.\n- Bash: {\"command\": \"D=$(ls -dt /tmp/tmp.*/ | head -1); grep -E '^test |test result: .* [1-9][0-9]* passed|FAILED' $D/ai; for i in $(seq 1 110); do grep -q '^exit' $D/spec && break; sleep 5; done; tail -n 4 \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI prices Mender's heal in the lane it would land in\", \"ci_local\": \"passed\"} --> ### CI revision: nothing changed, CI can run again on this head **The failure:** `rust (build tests engine)` failed in its first step, `actions/checkout`. The log ends \u2026"
+      },
       "interruptions": 0,
       "issue": 10126,
       "kind": "revise",
