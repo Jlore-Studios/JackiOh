@@ -19564,8 +19564,8 @@ vaingloriousplus-012: # Midnight Tumulation
     death: My own shovel...
   zh:
     name: "午夜埋葬"
-    base: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的毒素。\n战吼：花费0至{most}点法力值，造成1、2、4、7、11或16点伤害，由所有敌方单位平分。"
-    radiant: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的毒素。\n战吼：花费0至{most}点法力值，造成2、4、8、14、22或32点伤害，由所有敌方单位平分。"
+    base: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的毒素。\n战吼：花费0至{most}点法力值，造成1、2、4、7、11或16点伤害，随机分配到所有敌方单位身上。"
+    radiant: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的毒素。\n战吼：花费0至{most}点法力值，造成2、4、8、14、22或32点伤害，随机分配到所有敌方单位身上。"
 vaingloriousplus-013: # Soul Mirror
   flavour: It shows you exactly who you are. Then it swings first.
   voice:
