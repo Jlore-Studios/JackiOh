@@ -181,27 +181,33 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
         }
       : {};
   const face = faceModel({ defId: def.id, def, radiant: card.radiant, ...live }, locale);
-  if (locale === "en") return inMode(face, found, drawn.id, card.tribes);
-  const will = card.will === undefined ? undefined : bgEntry(card.will)?.entry;
-  const english = defOf(found, drawn, "en", will === undefined ? [] : [`Death: Get a ${will.name}.`]);
-  const read = faceModel({ defId: def.id, def: english, radiant: card.radiant, ...live }, "en");
-  return inMode({ ...face, mentions: read.mentions, glossary: inWords(read.glossary, face.glossary) }, found, drawn.id, card.tribes);
+  return inMode(face, found, drawn.id, { locale, tribes: card.tribes, will: card.will });
 }
 
+type Told = { locale: Locale; tribes?: BgFaceCard["tribes"]; will?: BgFaceCard["will"] };
+
 /**
- * R9964001: the terms of `read`, a card's English, in the reader's words. The mode's sentences are in no language's card
- * table, so only their English names the terms and the cards they hold.
+ * R9964001: `face` in the reader's language with the terms and the cards its English explains. The mode's sentences are
+ * in no language's card table, so only their English names them. What its state adds is in its own glossary.
  */
-function inWords(read: FaceModel["glossary"], own: FaceModel["glossary"]): FaceModel["glossary"] {
-  return read.map((entry) => own.find(({ id }) => id === entry.id) ?? { ...entry, label: termWord(entry.id) });
+function explained(face: FaceModel, found: BgCardEntry, { locale, will }: Told): FaceModel {
+  const card = CATALOG[found.entry.def];
+  if (locale === "en" || face.vanilla || card === undefined) return face;
+  const given = will === undefined ? undefined : bgEntry(will)?.entry;
+  const def = defOf(found, card, "en", given === undefined ? [] : [`Death: Get a ${given.name}.`]);
+  const { glossary, mentions } = faceModel({ defId: def.id, def, radiant: face.radiant }, "en");
+  const own = new Set(face.glossary.map(({ id }) => id));
+  const read = glossary.filter(({ id }) => !own.has(id)).map((entry) => ({ ...entry, label: termWord(entry.id) }));
+  return { ...face, mentions, glossary: [...face.glossary, ...read] };
 }
 
 /**
  * `face` with the mode's tier, terms and tribes. The entry's id kept the card's own words out; from here the card is its
  * catalog card, for its art. R9964001: its flavor and its set, which do not help play this mode, stay out.
  */
-function inMode(face: FaceModel, found: BgCardEntry, defId: string, live?: BgFaceCard["tribes"]): FaceModel {
-  const tribes = found.kind === "unit" ? (live ?? found.entry.tribes ?? []) : [];
+function inMode(drawn: FaceModel, found: BgCardEntry, defId: string, told: Told): FaceModel {
+  const face = explained(drawn, found, told);
+  const tribes = found.kind === "unit" ? (told.tribes ?? found.entry.tribes ?? []) : [];
   // R9946000: an All Unit covers all five tribes and shows one All chip in place of five.
   const chips: readonly BgTribe[] = FIVE_TRIBES.every((tribe) => tribes.includes(tribe)) ? ["All"] : tribes;
   const shown: FaceModel = {
@@ -227,7 +233,7 @@ export function bgLookup(locale: Locale): CardLookup {
     if (found === null || drawn === undefined) return today(defId, radiant);
     // With no rarity: a Unit that comes to a fight is not a Legendary's entrance.
     const { rarity: _rarity, ...info } = infoOfDef(defId, defOf(found, drawn, locale, []), radiant);
-    return { ...info, finish: (face) => inMode(face, found, defId) };
+    return { ...info, finish: (face) => inMode(face, found, defId, { locale }) };
   };
   return (defId, radiant) => {
     const key = `${defId} ${String(radiant)}`;
