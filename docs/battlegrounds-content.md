@@ -18,7 +18,7 @@ The numbers and texts are only right because these hold. Each is decided: the ru
 10. **Summoned copies** count toward a triple and sell for 1 (R9941000). So Duplicating Felinors gives a triple in two buys, and is Tier 2 for it (#9942).
 11. **A Radiant** has double the Battlegrounds stats and, by default, its printed Radiant text. Every card already has that face and its art.
 12. **A combat report.** A few cards act in the next shop on what happened in the fight (who died, how many, who won): Spark Plug, Felinor Forager, Scrap Prototype, Shadowstep, Insurance Fraud, Nine-Lives Accountant, Scandalous Top Hat, and the augments Last Words, Cull, Recycling Initiative and Hostile Takeover. The fight must hand the shop those facts.
-13. **Flexible** (R9948000) is an entry's own, in `extraKeywords`, which its text's line of keywords says by itself, on three Units of each tribe and three of none. Flying does the same. Three tavern spells give it.
+13. **Flexible** (R9948000) is an entry's own, in `extraKeywords`, which its text's line of keywords says by itself, on three Units of each tribe but the Fleet and three of none. Flying does the same, and the Fleet has three Units with that. Three tavern spells give it.
 14. **"Created"** must be set on every Unit summoned in combat, for Assault Mainframe.
 
 ## Stats scale

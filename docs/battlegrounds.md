@@ -149,8 +149,9 @@ The backrow is what makes this mode JackiOh's rather than a copy.
 - **A Unit with Flexible or Flying** may take a slot in place of a card, and fights from there (R9948000): so late in a
   game a slot is a choice between a Trap, a Field Spell and a sixth Unit. The backrow takes `BG_BACKROW_UNITS` Units at
   a time, so a warband is 7 at most and Traps and Field cards keep their place. Three Units of each tribe and three of
-  none have it from the start, a set's lowest at Tier 1 or 2 and its highest at Tier 4 or more, and three tavern spells
-  give it to any Unit for good.
+  none may stand there from the start, a set's lowest at Tier 1 or 2 and its highest at Tier 4 or more, and three
+  tavern spells give Flexible to any Unit for good. The Fleet's three are its Flying ones: with three Flexible Units
+  beside them it finished 0.52 places above the middle over 1,000 lobbies, against 0.38 before and 0.36 without.
 - One Trap or Field Trap of each name at a time. A Trap armed in secret does not count, since a refusal would name it.
 
 ## BG6. Tavern spells

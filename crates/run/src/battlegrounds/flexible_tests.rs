@@ -87,22 +87,26 @@ fn takes_a_slot(content: &BgContent) -> Vec<&BgUnit> {
     units.filter(|unit| takes(&unit.keywords)).collect()
 }
 
-/// #9948: three Units of each tribe and three of none print Flexible, one of them of Tier 2 or lower and one of Tier 4 or higher.
+/// #9948: three Units of each tribe and three of none, one of them of Tier 2 or lower and one of Tier 4 or higher: the
+/// Fleet's by Flying, since three with Flexible beside those put it past the balance target for a tribe, the rest by
+/// Flexible.
 #[test]
-fn r9948000_every_tribe_has_flexible_units_from_low_to_high() {
+fn r9948000_every_tribe_has_units_for_the_backrow_from_low_to_high() {
     let content = lobby("who").content;
-    let flexible = |tribe: Option<BgTribe>| -> Vec<i32> {
-        let units = content.units.values();
-        let own = units.filter(|unit| unit.extra_keywords.contains(&Keyword::Flexible));
-        own.filter(|unit| unit.tribes.first() == tribe.as_ref())
-            .map(|unit| unit.tier)
-            .collect()
-    };
     for tribe in BG_TRIBES.into_iter().map(Some).chain([None]) {
-        let tiers = flexible(tribe);
-        assert_eq!(tiers.len(), 3, "{tribe:?}");
-        assert!(tiers.iter().any(|tier| *tier <= 2), "{tribe:?} has a low one");
-        assert!(tiers.iter().any(|tier| *tier >= 4), "{tribe:?} has a high one");
+        let units = takes_a_slot(&content);
+        let own: Vec<&BgUnit> = units
+            .into_iter()
+            .filter(|unit| unit.tribes.first() == tribe.as_ref())
+            .collect();
+        assert_eq!(own.len(), 3, "{tribe:?}");
+        assert!(own.iter().any(|unit| unit.tier <= 2), "{tribe:?} has a low one");
+        assert!(own.iter().any(|unit| unit.tier >= 4), "{tribe:?} has a high one");
+        let flexible = own
+            .iter()
+            .filter(|unit| unit.extra_keywords.contains(&Keyword::Flexible));
+        let wanted = if tribe == Some(BgTribe::Fleet) { 0 } else { 3 };
+        assert_eq!(flexible.count(), wanted, "{tribe:?}");
     }
 }
 
@@ -111,7 +115,6 @@ fn r9948000_every_tribe_has_flexible_units_from_low_to_high() {
 fn r9948000_every_unit_that_prints_flexible_or_flying_fights_from_the_backrow_on_both_faces() {
     let content = lobby("each").content;
     let units = takes_a_slot(&content);
-    assert!(units.len() > 18, "{}", units.len());
     for unit in units {
         for radiant in [false, true] {
             let name = format!("{} (Radiant: {radiant})", unit.id);
