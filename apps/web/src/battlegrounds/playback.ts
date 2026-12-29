@@ -56,12 +56,36 @@ function marked(view: PlayerView, at: number, fresh: number): PlayerView {
   return { ...view, events: view.events.map((event, index) => ({ ...event, playbackStep: index < own ? at - 1 : at })) };
 }
 
+/** How many steps back a view's events reach: the log draws when the page has time, and may miss a few boards. */
+const REACH = 4;
+
+/**
+ * `view` with the events of the steps before it ahead of its own. The engine's window may hold nothing but the step's,
+ * and the log says that some are missing between two boards it is shown that share none (R745).
+ */
+function joined(view: PlayerView, before: PlayerView, steps: readonly PlayerView[]): PlayerView {
+  const shared = view.events.length - newEventsSince(before.events, view.events).length;
+  const oldest = steps.at(-REACH);
+  const known = oldest === undefined ? 0 : before.events.length - newEventsSince(oldest.events, before.events).length;
+  const cut = Math.min(known, before.events.length - shared);
+  const kept = before.events.slice(cut);
+  const events = [...kept, ...view.events.slice(shared)];
+  if (view.causes === undefined || before.causes === undefined) return { ...view, events, causes: undefined };
+  const moved = ({ parent, ...cause }: Cause, by: number): Cause => {
+    if (parent === undefined) return cause;
+    return parent + by < 0 ? { ...cause, depth: 0 } : { ...cause, parent: parent + by };
+  };
+  const causes = [...before.causes.slice(cut).map((cause) => moved(cause, -cut)), ...view.causes.slice(shared).map((cause) => moved(cause, kept.length - shared))];
+  return { ...view, events, causes };
+}
+
 /** The boards to show in order, one for each step in which something happens. */
 export function stepsOf({ steps: played, fresh }: Pick<CombatReplay, "steps" | "fresh">): PlayerView[] {
   const steps: PlayerView[] = [];
   for (const view of played.map((step, at) => withoutTurns(marked(step.view, at, fresh[at] ?? 0)))) {
     const last = steps.at(-1);
-    if (last === undefined || newEventsSince(last.events, view.events).length > 0) steps.push(view);
+    if (last === undefined) steps.push(view);
+    else if (newEventsSince(last.events, view.events).length > 0) steps.push(joined(view, last, steps));
     // Nothing to play: the newer board, with the older one's events, which are the ones the next step is told apart from.
     else steps[steps.length - 1] = { ...view, events: last.events, causes: last.causes };
   }
@@ -125,14 +149,21 @@ function played({ input, side, result, unplayed }: BgFightView): Playback {
   }
 }
 
-/** When the last step has to be over, so the damage is seen too before the phase's time is up. */
-export function playbackEnds(now: number, deadline: number | null): number {
+/** When a fight's time is up. */
+export function combatEnds(now: number, deadline: number | null): number {
   const whole = bgConstants().combatSecondsMax * 1000;
-  const given = Math.max(0, Math.min(whole, deadline === null ? whole : deadline - now));
-  return now + given - Math.min(COMBAT_SUM_MS, given * COMBAT_SUM_SHARE);
+  return now + Math.max(0, Math.min(whole, deadline === null ? whole : deadline - now));
 }
 
-/** The most the step on screen may last: the time left, shared by the steps left, itself among them. */
-export function slotOf(now: number, ends: number, stepsLeft: number): number {
-  return Math.max(0, ends - now) / Math.max(1, stepsLeft);
+/** When the last step has to be over, so the damage is seen too before the phase's time is up. */
+export function playbackEnds(now: number, deadline: number | null): number {
+  const ends = combatEnds(now, deadline);
+  return ends - Math.min(COMBAT_SUM_MS, (ends - now) * COMBAT_SUM_SHARE);
+}
+
+/** How long step `at` of `plan` (pace.ts) lasts: its own time, or its share of what is left where less is. */
+export function slotOf(now: number, ends: number, plan: readonly number[], at: number): number {
+  const own = plan[at] ?? 0;
+  const needed = plan.slice(at).reduce((sum, ms) => sum + ms, 0);
+  return needed === 0 ? 0 : own * Math.min(1, Math.max(0, ends - now) / needed);
 }

@@ -11,8 +11,11 @@
   background: var(--bg);
   color: var(--text);
   font-size: var(--type-md);
+}
 
-  /* The standings' column in a wide window, the same in the shop and between shops. */
+/* The standings' column in a wide window, the same in the shop, the fight and between them. */
+.bg-screen,
+.bg-battle {
   --stand: clamp(4.75rem, 8vw, 9rem);
 }
 
@@ -81,12 +84,6 @@
 
 .bg-portrait[data-state="out"] {
   filter: grayscale(0.9) brightness(0.75);
-}
-
-/* On the fight's board the portrait fills the seat's oval. */
-.hero-portrait-art > .bg-portrait {
-  width: 100%;
-  height: 100%;
 }
 
 /* ---- the room ------------------------------------------------------------------------------- */
@@ -352,21 +349,6 @@
   text-overflow: ellipsis;
   transform: translate(-50%, calc(-100% - var(--space-4)));
   white-space: nowrap;
-}
-
-/* ---- the fight --------------------------------------------------------------------------------- */
-
-/* Nobody has a turn, a hand, mana or a deck in a fight, and nothing in it can be pressed but Skip. */
-.bg-battle
-  :is(.turn-banner, .turn-plate, .turn-mechanism, .hand, .mana, .piles, .match-menu, .log-toggle) {
-  display: none;
-}
-
-.bg-skip {
-  min-width: var(--hit-min);
-  min-height: var(--hit-min);
-  padding-inline: var(--space-6);
-  border-radius: var(--radius-md);
 }
 
 /* ---- a live game's own: the way out, the connection and the rating's change (#9262) ---------------------- */

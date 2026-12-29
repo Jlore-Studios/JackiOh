@@ -38,6 +38,11 @@ const wait = (ms: number): void => {
     vi.advanceTimersByTime(ms);
   });
 };
+/** What the sum shows: each part's tier, and the damage. */
+const shown = (): { parts: number[]; damage: number } => ({
+  parts: [...at(bgTestid.sum).querySelectorAll<HTMLElement>("[data-part]")].map((part) => Number(part.querySelector(".bg-sum__tier, .bg-tally__star")?.textContent)),
+  damage: Number(at(bgTestid.damage).textContent),
+});
 const won = (watched: Watched): boolean => watched.fight.result.winner === watched.fight.side;
 
 beforeEach(() => {
@@ -76,19 +81,20 @@ describe("the fight on screen", () => {
   it("R9261000 plays every step in the time it has, then shows the damage and waits", () => {
     const store = show(fightWhere((fight) => fight.parts !== undefined && fight.result.attacks === 4));
     const steps = Number(at(bgTestid.battle).dataset["steps"]);
-    expect(steps).toBeGreaterThan(4);
+    expect(steps).toBeGreaterThan(2);
     const seen = new Set<string>();
-    for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000 && screen.queryByTestId(bgTestid.battle) !== null; ms += TICK_MS) {
+    for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000 && screen.queryByTestId(bgTestid.next) === null; ms += TICK_MS) {
       seen.add(at(bgTestid.battle).dataset["step"] ?? "");
       wait(TICK_MS);
     }
-    expect(seen.size).toBe(steps);
+    // Every step, and then the one past the last while its damage is told on the same board.
+    expect([...seen]).toEqual(Array.from({ length: steps + 1 }, (_, step) => String(step)));
     expect(at(bgTestid.fight).dataset["whole"]).toBeUndefined();
     wait(COMBAT_SEEN_MS * 10);
     expect(store.nexts()).toBe(0);
     fireEvent.click(at(bgTestid.next));
     expect(store.nexts()).toBe(1);
-    expect(at(bgTestid.fight).textContent).toContain("Waiting for the others");
+    expect(at(bgTestid.battle).textContent).toContain("Waiting for the others");
   });
 
   it("R9261000 a deadline the host set ends the playback before it", () => {
@@ -102,14 +108,16 @@ describe("the fight on screen", () => {
       </BattlegroundsContext.Provider>,
     );
     for (let ms = 0; ms < given; ms += TICK_MS) wait(TICK_MS);
-    expect(screen.queryByTestId(bgTestid.battle)).toBeNull();
+    const battle = at(bgTestid.battle);
+    expect(battle.dataset["step"]).toBe(battle.dataset["steps"]);
+    expect(battle.dataset["stage"]).toBe("told");
     expect(at(bgTestid.fight)).toBeInTheDocument();
   });
 
   it("R9261000 Skip shows the damage, then says it was seen, once", () => {
     const store = show(fightWhere((fight) => fight.parts !== undefined));
     fireEvent.click(at(bgTestid.skip));
-    expect(screen.queryByTestId(bgTestid.battle)).toBeNull();
+    expect(at(bgTestid.battle).dataset["step"]).toBe(at(bgTestid.battle).dataset["steps"]);
     expect(at(bgTestid.fight).dataset["whole"]).toBe("true");
     expect(at(bgTestid.damage)).toBeInTheDocument();
     expect(at(bgTestid.next)).toHaveFocus();
@@ -134,6 +142,45 @@ describe("the fight on screen", () => {
     cleanup();
     wait(COMBAT_SEEN_MS * 2);
     expect(left.nexts()).toBe(0);
+  });
+
+  it("R9952001 the board stays, and its damage lands on the loser's hero on it, by the host's own numbers", () => {
+    const hits = [
+      fightWhere((fight) => fight.result.winner !== fight.side && fight.parts?.left !== undefined && fight.parts.left.health > 0),
+      fightWhere((fight) => fight.result.winner === fight.side && fight.parts?.left !== undefined && fight.parts.left.health > 0),
+      fightWhere((fight) => (fight.parts?.left?.health ?? 1) <= 0),
+    ];
+    for (const watched of hits) {
+      const { fight, view } = watched;
+      const [side, seat] = won(watched) ? (["opponent", fight.foe.seat] as const) : (["you", view.seat] as const);
+      show(watched);
+      const hero = (): HTMLElement => at(testid.hero(side));
+      const stat = (name: string): number => Number(hero().querySelector(name)?.textContent ?? 0);
+      expect(stat(".hero-health")).toBe(view.seats[seat]?.health);
+      expect(screen.queryByTestId(bgTestid.sum)).toBeNull();
+      fireEvent.click(at(bgTestid.skip));
+      expect(shown()).toEqual({ parts: [fight.parts?.tier, ...(fight.parts?.survivors ?? [])], damage: fight.damage });
+      const left = fight.parts?.left;
+      expect(stat(".hero-health")).toBe(Math.max(0, left?.health ?? 0));
+      expect(stat(".hero-armor")).toBe(left?.armor);
+      expect(hero().querySelector<HTMLElement>(".bg-portrait")?.dataset["state"]).toBe((left?.health ?? 0) <= 0 ? "out" : "hurt");
+      expect(at(bgTestid.hit).textContent).toContain(`${String(left?.health)} Health, ${String(left?.armor)} Armor`);
+      expect(document.querySelector(".bg-standings")).not.toBeNull();
+      cleanup();
+    }
+  });
+
+  it("R9952001 the count goes up a star at a time to the damage, before it lands", () => {
+    const { view, fight } = fightWhere((one) => one.damage > 5 && one.result.attacks < 6 && one.parts?.left !== undefined && one.result.winner !== one.side);
+    show({ view, fight });
+    const counts: number[] = [];
+    for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000 && screen.queryByTestId(bgTestid.fight) === null; ms += 40) {
+      const count = screen.queryByTestId(bgTestid.damage)?.textContent;
+      if (count !== undefined && count !== null && counts.at(-1) !== Number(count)) counts.push(Number(count));
+      wait(40);
+    }
+    expect(counts).toEqual(Array.from({ length: fight.damage + 1 }, (_, count) => count));
+    expect(at(bgTestid.damage).textContent).toBe(String(fight.damage));
   });
 
   it("R9261000 reduced motion steps without movement", () => {
@@ -262,12 +309,6 @@ describe("the fight on screen", () => {
 });
 
 describe("the damage", () => {
-  /** What the sum shows: each part's tier, and the damage. */
-  const shown = (): { parts: number[]; damage: number } => ({
-    parts: [...at(bgTestid.sum).querySelectorAll<HTMLElement>("[data-part]")].map((part) => Number(part.querySelector(".bg-sum__tier")?.textContent)),
-    damage: Number(at(bgTestid.damage).textContent),
-  });
-
   it("R9261001 the sum on screen is the fight's damage", () => {
     let capped = 0;
     let counted = 0;

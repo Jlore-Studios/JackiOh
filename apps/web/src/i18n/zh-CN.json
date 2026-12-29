@@ -5672,6 +5672,8 @@
   "You won the fight": "你赢得了战斗",
   "You lost the fight": "你输掉了战斗",
   "The fight was a tie": "战斗平局",
+  "You're knocked out": "你被击倒出局",
+  "{name} is knocked out": "{name}被击倒出局",
   "No fight this round": "本轮没有战斗",
   "You take {damage} damage.": "你受到{damage}点伤害。",
   "They take {damage} damage.": "对手受到{damage}点伤害。",

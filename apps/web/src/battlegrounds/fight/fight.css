@@ -1,0 +1,391 @@
+/* The fight's board (FightScreen.tsx, #9952): the card game's, in the tavern's frame. The standings stand where the shop
+   has them, the two heroes face each other above and below the lanes, and the one press is where Ready was. */
+
+.bg-battle {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--space-3)) calc(env(safe-area-inset-right, 0px) + var(--space-3))
+    calc(env(safe-area-inset-bottom, 0px) + var(--space-3)) calc(env(safe-area-inset-left, 0px) + var(--space-3));
+  gap: var(--space-3);
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--type-md);
+  isolation: isolate;
+  grid-template-areas: "stand" "arena";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+
+  /* A hero on the board, and what the lanes have left of its height, shared by their four rows. */
+  --face: clamp(92px, 11.4dvh, 150px);
+  --row-share: calc((100cqh - 2 * var(--face) - var(--hit-min) - 40px) / 4);
+}
+
+.bg-battle p,
+.bg-battle .bg-standings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-shell.app-shell--wide.bg-arena[data-game-host] {
+  display: grid;
+  grid-area: arena;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.app-shell--wide.bg-arena > .game {
+  grid-row: 1;
+  max-width: none;
+}
+
+.bg-battle .board {
+  position: relative;
+  padding: 0;
+  gap: var(--space-3);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  grid-template-areas: "foe" "field" "own" "bar";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--face) minmax(0, 1fr) var(--face) auto;
+
+  --card-h: clamp(36px, var(--row-share), 240px);
+}
+
+/* Nobody has a turn, a hand, mana or a deck in a fight, and nothing in it can be pressed but Skip. */
+.bg-battle .board :is(.turn-banner, .turn-plate, .turn-mechanism, .hand, .mana, .piles, .match-menu, .match-menu-toggle, .corner-props),
+.bg-battle .board > .hand,
+.bg-battle .turn-banner {
+  display: none;
+}
+
+.bg-battle .board > .field {
+  grid-area: field;
+}
+
+.bg-battle .board > .seat {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+}
+
+.bg-battle .board > .seat-opponent {
+  grid-area: foe;
+}
+
+.bg-battle .board > .seat-you {
+  grid-area: own;
+}
+
+.bg-battle .board > .control-bar {
+  display: flex;
+  grid-area: bar;
+  align-self: auto;
+  align-content: center;
+  padding: 0;
+  gap: var(--space-3);
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.bg-battle .board-rail {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  order: 9;
+  padding: 0;
+  gap: var(--space-3);
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.bg-battle__round {
+  display: none;
+}
+
+.bg-battle .board-rail > .bg-way-out {
+  order: -1;
+}
+
+.bg-battle .bg-battle__go {
+  min-width: 9.5rem;
+  min-height: var(--hit-min);
+  margin-inline-start: auto;
+  border-radius: var(--radius-md);
+  font-size: var(--type-lg);
+  font-weight: var(--weight-bold);
+}
+
+.bg-battle__wait {
+  margin-inline-start: auto;
+}
+
+/* ---- the heroes -------------------------------------------------------------------------------- */
+
+.bg-battle .seat > .hero {
+  position: static;
+  width: var(--face);
+  height: var(--face);
+  padding: 0;
+  grid-area: 1 / 1;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 1;
+}
+
+.bg-battle .hero-portrait {
+  z-index: var(--z-content);
+  width: var(--face);
+  height: var(--face);
+}
+
+.hero-portrait-art > .bg-portrait {
+  width: 100%;
+  height: 100%;
+}
+
+/* As on the shop's hero: Health at the foot, Armor over it. */
+.bg-battle .hero-portrait :is(.hero-health, .hero-armor) {
+  inset-inline: auto -4%;
+  min-width: 34%;
+  height: 32%;
+  padding: 0 var(--space-2);
+  font-size: clamp(var(--type-lg), 2.6dvh, var(--type-4xl));
+  font-weight: var(--weight-black);
+}
+
+.bg-battle .hero-portrait .hero-health {
+  inset-block: auto -2%;
+}
+
+.bg-battle .hero-portrait .hero-armor {
+  inset-block: 4% auto;
+}
+
+.bg-battle .hero-seat {
+  position: absolute;
+  inset-inline-start: calc(50% + var(--face) / 2 + var(--space-7));
+  /* Not of its box, which is the hero while it moves and the seat while it does not. */
+  width: 34cqw;
+  max-width: none;
+  margin: 0;
+  overflow: visible;
+  line-height: max(1.15, var(--line-floor, 0));
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: var(--text);
+  font-size: clamp(var(--type-md), 2.2dvh, var(--type-2xl));
+}
+
+/* Whose hero stands at the viewer's own end needs no word. */
+.bg-battle .hero-you .hero-seat {
+  display: none;
+}
+
+.bg-battle .seat > .hero-aside {
+  position: relative;
+  z-index: var(--z-raised);
+  width: var(--face);
+  height: var(--face);
+  grid-area: 1 / 1;
+  justify-self: center;
+  pointer-events: none;
+}
+
+.bg-seat-spot {
+  position: relative;
+  display: block;
+  height: 100%;
+}
+
+.bg-seat-tier {
+  position: absolute;
+  inset-block-end: -4%;
+  inset-inline-start: -8%;
+  width: 38%;
+}
+
+.bg-seat-tier > b {
+  font-size: clamp(var(--type-md), 2dvh, var(--type-3xl));
+}
+
+/* The power and the augments beside the viewer's hero, in two rows; one that acts swells as it lights. */
+.bg-battle .bg-fight-augments {
+  position: absolute;
+  display: grid;
+  inset-block: 0;
+  inset-inline-start: calc(100% + var(--space-6));
+  align-content: center;
+  gap: var(--space-1) var(--space-3);
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  pointer-events: auto;
+}
+
+.bg-battle .bg-fight-augments > :is(.bg-augicon, .bg-powericon) {
+  width: max(var(--hit-min), var(--face) * 0.44);
+  height: max(var(--hit-min), var(--face) * 0.44);
+}
+
+.bg-fight-augments > .bg-augicon {
+  transition: scale calc(var(--motion-base) * var(--anim-scale)) var(--ease-overshoot);
+}
+
+.bg-fight-augments > .bg-augicon[data-lit="true"] {
+  z-index: var(--z-content);
+  scale: 1.35;
+}
+
+.bg-battle[data-ghost="true"] .hero-opponent .bg-portrait {
+  opacity: 0.6;
+}
+
+/* What the last blow held up makes way for its damage. */
+body:has(.bg-battle:not([data-stage="board"])) .showcase {
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--ease-standard);
+}
+
+/* An upright tablet has room for the log beside the viewer's hero; a phone keeps it behind its button. */
+@media (min-width: 601px) and (orientation: portrait) {
+  .bg-battle .board > .log {
+    width: calc(50% - var(--face) * 1.75);
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    grid-area: own;
+    justify-self: end;
+    contain: none;
+  }
+}
+
+/* ---- a window wider than high ----------------------------------------------------------------- */
+
+@media (orientation: landscape) {
+  .bg-battle {
+    gap: var(--space-5);
+    grid-template-areas: "stand arena";
+    grid-template-columns: var(--stand) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+
+    --face: clamp(92px, 14.5dvh, 200px);
+    --row-share: calc((100cqh - 2 * var(--face) - 24px) / 4);
+  }
+
+  .bg-battle .board {
+    column-gap: var(--space-5);
+    grid-template-areas: "foe bar" "field bar" "own log";
+    grid-template-columns: minmax(0, 1fr) clamp(9.5rem, 14vw, 15rem);
+    grid-template-rows: var(--face) minmax(0, 1fr) var(--face);
+  }
+
+  .bg-battle .board > .control-bar {
+    align-content: flex-start;
+    align-self: start;
+  }
+
+  .bg-battle .board-rail {
+    flex: 0 0 100%;
+    flex-direction: column;
+    align-items: stretch;
+    order: 0;
+    gap: var(--space-4);
+    text-align: center;
+  }
+
+  .bg-battle__round {
+    display: block;
+    height: calc(24dvh - var(--space-3));
+    font-family: var(--font-display);
+    font-size: clamp(var(--type-3xl), 3.4dvh, var(--type-5xl));
+  }
+
+  .bg-battle .board-rail > .bg-way-out {
+    order: 0;
+  }
+
+  .bg-battle .bg-battle__go {
+    min-width: 0;
+    min-height: clamp(var(--hit-min), 9dvh, 88px);
+    margin: 0;
+  }
+
+  .bg-battle__wait {
+    margin: 0;
+  }
+
+  /* A card held up stands over the log and not over the first lane. */
+  body:has(.bg-battle) .showcase {
+    top: 66%;
+    right: calc(env(safe-area-inset-right, 0px) + var(--space-3));
+    left: auto;
+  }
+
+  .bg-battle .board > .log {
+    grid-area: log;
+    height: min(34dvh, 22rem);
+    max-height: none;
+    align-self: end;
+    contain: none;
+  }
+}
+
+/* Last in the sheet: a phone on its side has the heroes beside the lanes, each at its own end. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bg-battle {
+    --face: clamp(84px, 29dvh, 132px);
+    --row-share: calc((100cqh - 24px) / 4);
+  }
+
+  .bg-battle .board {
+    grid-template-areas: "foe field bar" "own field bar";
+    grid-template-columns: calc(var(--face) + var(--space-8)) minmax(0, 1fr) 7.5rem;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .bg-battle .hero-seat {
+    inset-block-start: calc(50% + var(--face) / 2 + var(--space-3));
+    inset-inline: 0;
+    width: auto;
+    text-align: center;
+  }
+
+  /* The free corner under the buttons, across the board from the hero, who has no room beside them. */
+  .bg-battle .board > .seat-you,
+  .bg-battle .seat-you > .hero-aside {
+    position: static;
+  }
+
+  .bg-battle .bg-fight-augments {
+    inset-block: auto 0;
+    inset-inline: auto 0;
+  }
+
+  .bg-battle__round {
+    height: auto;
+  }
+
+  body:has(.bg-battle) .showcase {
+    top: 50%;
+  }
+}

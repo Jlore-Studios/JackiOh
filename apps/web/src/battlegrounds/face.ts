@@ -8,8 +8,10 @@ import type { CardDef } from "@jackioh/shared";
 
 import { readerComma, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel, type FaceModel } from "../cards/model.ts";
+import { infoOfDef, type CardInfo, type CardLookup } from "../game/catalog.ts";
+import { currentCatalogLookup } from "../game/currentCatalog.ts";
 import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
-import { bgConstants, bgEntry, type BgCardEntry } from "./content.ts";
+import { bgContent, bgEntry, type BgCardEntry } from "./content.ts";
 import { withModeTerms } from "./terms.ts";
 import "./tierGem.css";
 
@@ -139,17 +141,46 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
         }
       : {};
   const face = faceModel({ defId: def.id, def, radiant: card.radiant, ...live }, locale);
-  const tribes = found.kind === "unit" ? (card.tribes ?? found.entry.tribes ?? []) : [];
+  return inMode(face, found, drawn.id, card.tribes);
+}
+
+/**
+ * `face` with the mode's tier, terms and tribes. The entry's id kept the card's own words out; from here the card is its
+ * catalog card, for its art and flavor.
+ */
+function inMode(face: FaceModel, found: BgCardEntry, defId: string, live?: BgFaceCard["tribes"]): FaceModel {
+  const tribes = found.kind === "unit" ? (live ?? found.entry.tribes ?? []) : [];
   // R9946000: an All Unit covers all five tribes and shows one All chip in place of five.
   const chips: readonly BgTribe[] = FIVE_TRIBES.every((tribe) => tribes.includes(tribe)) ? ["All"] : tribes;
-  // The entry's id kept the card's own words out; from here the card is its catalog card, for its art and flavor.
   const shown: FaceModel = {
     ...face,
-    defId: drawn.id,
+    defId,
     tier: found.entry.tier,
     // A Unit's portrait prints its cost alone.
     cost: { value: String(found.entry.tier), text: formatNumber(found.entry.tier), tone: "base", alt: null },
     tagChips: chips.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
   };
   return withModeTerms(shown, found);
+}
+
+/** R9952002: the cards of a fight's board, which go by their catalog card's ids, as the mode has them. */
+export function bgLookup(locale: Locale): CardLookup {
+  const today = currentCatalogLookup();
+  const { units, spells, backrow } = bgContent();
+  const ids = [units, spells, backrow].flatMap((kind) => Object.values(kind)).map(({ def, id }): [string, string] => [def, id]);
+  const entries = new Map(ids);
+  const known = new Map<string, CardInfo | undefined>();
+  const read = (defId: string, radiant: boolean): CardInfo | undefined => {
+    const found = bgEntry(entries.get(defId) ?? "");
+    const drawn = CATALOG[defId];
+    if (found === null || drawn === undefined) return today(defId, radiant);
+    // With no rarity: a Unit that comes to a fight is not a Legendary's entrance.
+    const { rarity: _rarity, ...info } = infoOfDef(defId, defOf(found, drawn, locale, []), radiant);
+    return { ...info, finish: (face) => inMode(face, found, defId) };
+  };
+  return (defId, radiant) => {
+    const key = `${defId} ${String(radiant)}`;
+    if (!known.has(key)) known.set(key, read(defId, radiant));
+    return known.get(key);
+  };
 }
