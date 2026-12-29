@@ -2687,7 +2687,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-28T23:37:18Z",
+      "feedback_since": "2026-12-29T02:34:56Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10016,
@@ -2702,14 +2702,14 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "strong",
+      "round_tier": "medium",
       "run_id": "52434187850",
       "runs_on": "ubuntu-latest",
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-29T02:34:56Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
