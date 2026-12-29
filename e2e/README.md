@@ -1,6 +1,6 @@
 # `e2e/` — the Cypress suite
 
-The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36`, the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46`, the tap areas' `47`, the tutorial's final exam's `48`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59`, the dungeon run's `60-dungeon-run`, the Format picker's `61-formats`, every screen by keyboard and screen reader's `62-keyboard-and-landmarks`, the in-game chrome's overlays' `63-board-chrome-overlay`, the legibility benchmark's `64-legibility` (below), the Puzzles' `65-puzzles`, Battlegrounds' `66-battlegrounds`, the start's language retry's `67-language-retry` and Battlegrounds against the server, `68-battlegrounds-online`. The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
+The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36`, the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46` (two files, `46-menus-fit-one-screen` and `46-menus-fit-one-screen-1`, which share the window sizes between them, #10196), the tap areas' `47`, the tutorial's final exam's `48`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two unrelated files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59`, the dungeon run's `60-dungeon-run`, the Format picker's `61-formats`, every screen by keyboard and screen reader's `62-keyboard-and-landmarks`, the in-game chrome's overlays' `63-board-chrome-overlay`, the legibility benchmark's `64-legibility` (below), the Puzzles' `65-puzzles`, Battlegrounds' `66-battlegrounds`, the start's language retry's `67-language-retry` and Battlegrounds against the server, `68-battlegrounds-online`. The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
 
 Cypress runs against `apps/web` in `E2E=1` mode: the `/dev/hotseat` route for the local specs and
 a test server with fixture accounts for the networked ones, the Rust `jackioh-server` started with
@@ -67,6 +67,8 @@ server older than the route answers 404 and fails the run: rebuild it. CI (`.git
 then runs its shard's specs on Chrome: the smoke list (01, 06, 10, 13, 19, 51,
 `scripts/shard-specs.mjs`'s `SMOKE`) on every pull request, every spec in the daily super run.
 Specs 46 and 47 run in the daily super run only (#4092): each took a smoke shard to itself, 7 and 6 minutes.
+Spec 46 is two files, each every second size of `MENU_SIZES` (`support/menusFit.ts`): as one it took about 300 s of its
+420 s stall limit (`support/stallWatch.ts`), and a slow runner took it past (#10196).
 A pull request that changes a card also plays the specs whose games deal or name it (#5099):
 `--smoke` asks the release `jackioh changed-cards --json` (`JACKIOH_BIN` overrides the path;
 with no binary, as locally, or in the merge queue and on `main`, it stays `SMOKE`). It adds each
@@ -126,7 +128,7 @@ node scripts/refresh-weights.mjs --write          # the same, written into scrip
 ```
 
 `flake-hunt.mjs` takes a spec by its number, file name or path and starts nothing: serve the built client, and the
-server for a networked spec, as above. A number several specs share (56) hunts each match in turn, each with its
+server for a networked spec, as above. A number several specs share (46, 56) hunts each match in turn, each with its
 own evidence directory and summary line, and the command fails when any spec failed a run. A run passes only when Cypress exits 0 and no test needed its second attempt
 (the e2e block retries once, and a hunt that let the retry pass would count the failures it looks for as passes).
 Each run keeps its evidence in `artifacts/flake-hunt/<spec>/run-<i>/`, a failed one its whole output as
