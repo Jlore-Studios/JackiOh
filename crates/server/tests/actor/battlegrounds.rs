@@ -1384,16 +1384,18 @@ async fn r9962000_a_ladder_bots_seat_wears_its_wardrobe_in_a_persons_form() {
     assert_eq!(seats.len(), BG_SEATS_MAX);
     assert_eq!(seats[0]["table"], "table-felt");
     assert!(seats.iter().all(|own| *own == seats[seat]), "a bot's seat reads as a person's: {seats:?}");
-    // And so do its cards.
-    h.play(&me, seat, in_phase(2, BgPhase::Shop)).await;
-    let told = me.of_type("cardLoadouts");
-    let theirs = |bot: bool| {
-        let frames = told.iter().filter(move |frame| (frame["seat"] != json!(seat)) == bot);
-        frames.map(|frame| frame["cards"][0].as_object().expect("a card").keys().cloned().collect::<Vec<_>>())
+    // And so do its cards, once both have shown one: a lobby's seed is its own, and the bots met first may field nothing.
+    let told_of = |bot: bool| -> Vec<Value> {
+        let told = me.of_type("cardLoadouts").into_iter();
+        told.filter(|frame| (frame["seat"] != json!(seat)) == bot).collect()
     };
-    let (mine, bots): (Vec<_>, Vec<_>) = (theirs(false).collect(), theirs(true).collect());
-    assert!(!mine.is_empty() && !bots.is_empty(), "{told:?}");
-    assert!(mine.iter().chain(&bots).all(|keys| *keys == mine[0]), "{told:?}");
+    h.play(&me, seat, |_| !told_of(false).is_empty() && !told_of(true).is_empty()).await;
+    let (mine, bots) = (told_of(false), told_of(true));
+    assert!(!mine.is_empty() && !bots.is_empty(), "the person's {mine:?}, the bots' {bots:?}");
+    let form = |frame: &Value| -> Vec<String> {
+        frame["cards"][0].as_object().expect("a card").keys().cloned().collect()
+    };
+    assert!(mine.iter().chain(&bots).all(|frame| form(frame) == form(&mine[0])), "{mine:?} {bots:?}");
 }
 
 // Custom lobbies (R9258000 to R9258004)
