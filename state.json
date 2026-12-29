@@ -68289,7 +68289,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10145": {
+        "at": "2026-12-29T05:33:44Z",
+        "why": "Evasive is an untuned 1.0 at crates/ai/src/config.rs:2186 with scenes pinning the term at crates/ai/tests/ai/evasive.rs:18 and no open Evasive work; the 400-game deal screen per training/improve.md measures the 2.0 arm."
+      }
+    },
     "auto_approved": [
       "2026-12-28T04:54:22Z",
       "2026-12-28T04:54:22Z",
