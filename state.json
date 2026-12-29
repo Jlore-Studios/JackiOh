@@ -8127,18 +8127,21 @@
           10044,
           10025,
           10183,
-          10185
+          10185,
+          10197
         ],
         "building": [
           10183,
-          10185
+          10185,
+          10197
         ],
         "ends": "2026-12-29T16:23:10Z",
         "paths": [
           "apps/web/src/i18n/es.json",
           "apps/web/src/i18n/zh-CN.json",
           "apps/web/README.md",
-          "spec/14-economy.md"
+          "spec/14-economy.md",
+          "docs/implicit-states.md"
         ],
         "since": "2026-12-29T14:23:10Z"
       },
