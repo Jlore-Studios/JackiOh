@@ -67657,6 +67657,10 @@
       "10134": {
         "at": "2026-12-29T04:37:23Z",
         "why": "Out-of-range Confirm keeps aria-disabled and sends nothing (Prompt.tsx:232-233) while its count words already render (Prompt.tsx:1548), mirroring R3768000 and R515."
+      },
+      "10135": {
+        "at": "2026-12-29T04:37:28Z",
+        "why": "The stall keeps its own sentence under the same market-empty class (MarketPrompt.tsx:169-170) while Marketplace reads Marketplace empty (Marketplace.tsx:236) after #10095, the last board list outside the pattern."
       }
     },
     "auto_approved": [
