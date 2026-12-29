@@ -43427,9 +43427,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T08:21:45Z",
+    "at": "2026-12-29T08:22:55Z",
     "url": "",
-    "what": "review #10162 on claude-4"
+    "what": "suggestions (server) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-29T07:48:00Z",
@@ -69898,6 +69898,34 @@
     ],
     "decided": [
       {
+        "at": "2026-12-14T06:41:51Z",
+        "number": 7179,
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:49:55Z",
+        "number": 7148,
+        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:36:13Z",
+        "number": 7145,
+        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:30:59Z",
+        "number": 7143,
+        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -71268,38 +71296,15 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-12-29T05:33:50Z",
-        "number": 10146,
-        "reason": "It undoes R762's deliberate freeze keeping greedy on the old sampler (spec/rulings/R0762.md:9, crates/ai/src/baselines.rs:50-57); the cited skill-miss alignment and #10036 re-measure are not new evidence since that freeze",
-        "title": "Patch: the greedy baseline determinizes with the AI's shown-cost match",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-29T05:33:59Z",
-        "number": 10145,
-        "title": "Patch: the AI screens its Evasive weight",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-29T05:34:07Z",
-        "number": 10147,
-        "title": "Patch: the AI screens its Crit weight",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-29T05:36:41Z",
-        "number": 10148,
-        "title": "Patch: the every-card sweep also plays on a board with a Flexible Field Spell lying in a unit zone",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
+      {
+        "at": "2026-12-14T06:41:51Z",
+        "number": 7179,
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "why": "closed unbuilt by a person (not planned)"
+      },
       {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
@@ -72493,23 +72498,26 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-12-29T05:33:50Z",
-        "number": 10146,
-        "reason": "It undoes R762's deliberate freeze keeping greedy on the old sampler (spec/rulings/R0762.md:9, crates/ai/src/baselines.rs:50-57); the cited skill-miss alignment and #10036 re-measure are not new evidence since that freeze",
-        "title": "Patch: the greedy baseline determinizes with the AI's shown-cost match",
-        "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-29T08:18:42Z",
-    "last_area": "ai",
-    "last_run": "2026-12-29T05:13:27Z",
+    "idle_since": "2026-12-29T08:22:55Z",
+    "last_area": "server",
+    "last_run": "2026-12-29T08:22:55Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-29T05:13:27Z",
+    "running": {
+      "1": {
+        "area": "server",
+        "count": 4,
+        "last_run": "2026-12-29T08:22:55Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:aa846e19-1798532519",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-29T08:22:55Z",
     "taken_asks": []
   },
   "usage": null,
