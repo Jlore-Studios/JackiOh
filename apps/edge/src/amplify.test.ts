@@ -20,6 +20,7 @@ interface Auth {
   account: { accountLinking: Record<string, unknown> };
   plugins: { emailOtp: Record<string, unknown>; twoFactor?: unknown; genericOAuth?: { providers: Record<string, unknown>[] } };
   socialProviders: { google: { clientId: string } };
+  platform: { customEmail: { smtp: Record<string, unknown> } };
 }
 
 const source = read("infra/amplify/amplify.jsonc");
@@ -34,8 +35,11 @@ const PAGES: Record<string, string> = {
   staging: "https://staging.jackioh.com",
 };
 
-/** The sites whose backend holds a Roblox client secret. Amplify refuses a deploy that names a missing one. */
-const WITH_ROBLOX = ["staging"];
+/** Each site's own Roblox app: its page there lists that site's backend as the one return address. */
+const ROBLOX_APPS: Record<string, string> = {
+  production: "4541366497264561706",
+  staging: "8516697895454711891",
+};
 
 describe("infra/amplify/amplify.jsonc", () => {
   it("#9324 has no settings an environment could inherit by accident", () => {
@@ -79,13 +83,31 @@ describe("infra/amplify/amplify.jsonc", () => {
     it(`R9324004 ${name} asks our Worker who a Roblox player is, and never mails one at sign-up`, () => {
       expect(auth.emailVerification).toEqual({ sendOnSignUp: false, sendOnSignIn: true });
       const providers = auth.plugins.genericOAuth?.providers ?? [];
-      expect(providers).toHaveLength(WITH_ROBLOX.includes(name) ? 1 : 0);
-      if (providers.length === 0) return;
+      expect(providers).toHaveLength(1);
       expect(providers[0]).toMatchObject({
         providerId: "roblox",
-        userInfoUrl: `${PAGES[name]}${ROBLOX_PROFILE_PATH}`,
+        clientId: ROBLOX_APPS[name],
+        // R9324011: production's, for either backend.
+        userInfoUrl: `${PAGES["production"]}${ROBLOX_PROFILE_PATH}`,
         scopes: ["openid", "profile"],
       });
+    });
+
+    it(`#9324 ${name} mails as jackioh.com through Amazon SES, over TLS, with SES's own login`, () => {
+      expect(auth.platform.customEmail.smtp).toEqual({
+        host: "email-smtp.us-east-2.amazonaws.com",
+        port: 465,
+        username: "${env:SES_SMTP_USERNAME}",
+        password: "${env:SES_SMTP_PASSWORD}",
+        from: "JackiOh <no-reply@jackioh.com>",
+      });
+    });
+
+    it(`R666 ${name}'s page offers only the providers its backend has`, () => {
+      const offered = /^VITE_AUTH_OAUTH_PROVIDERS=(.+)$/mu.exec(read(`apps/web/.env.${name}`))?.[1]?.split(",") ?? [];
+      const custom = (auth.plugins.genericOAuth?.providers ?? []).map(({ providerId }) => `custom:${String(providerId)}`);
+      expect(offered).toContain("google");
+      for (const provider of offered) expect([...Object.keys(auth.socialProviders), ...custom]).toContain(provider);
     });
 
     it(`#9324 ${name} uses the Google client its page draws the button with`, () => {
@@ -94,46 +116,16 @@ describe("infra/amplify/amplify.jsonc", () => {
     });
   }
 
-  it("#9820 staging's server-side callback paths answer with no sign-in", () => {
-    // Amplify's backend fetches each staging userInfoUrl server-side during sign-in, carrying no Access
-    // identity, so infra/cloudflare.json must let exactly that path through without a sign-in.
-    // Cloudflare gives a policy its id when it is made: until then its application names it instead.
-    interface AccessPolicy {
-      id?: string;
-      name: string;
-      decision: string;
-      include: unknown;
-    }
-    interface AccessApplication {
-      domain: string;
-      policies: string[];
-    }
-    const { access } = JSON.parse(read("infra/cloudflare.json")) as {
-      access: { policies: AccessPolicy[]; applications: AccessApplication[] };
-    };
-    const providers = config.env.staging?.backend?.auth.plugins.genericOAuth?.providers ?? [];
-    const urls = providers
-      .map((provider) => provider["userInfoUrl"])
-      .filter((value): value is string => typeof value === "string")
-      .map((value) => new URL(value))
-      .filter((url) => url.host === "staging.jackioh.com");
-    expect(urls.length).toBeGreaterThan(0);
-    for (const url of urls) {
-      const domain = `${url.host}${url.pathname}`;
-      const apps = access.applications.filter((app) => app.domain === domain);
-      expect(apps, `infra/cloudflare.json's bypass application for ${domain}`).toHaveLength(1);
-      expect(apps[0]?.policies).toHaveLength(1);
-      const policies = access.policies.filter(({ id, name }) => (id ?? name) === apps[0]?.policies[0]);
-      expect(policies, `the policy of ${domain}`).toHaveLength(1);
-      expect(policies[0]?.decision).toBe("bypass");
-      expect(policies[0]?.include).toEqual([{ everyone: {} }]);
-    }
-    // The Roblox answer is the single path, never a prefix of it.
-    const roblox = urls.find((url) => url.pathname === ROBLOX_PROFILE_PATH);
-    expect(roblox?.href).toBe(`${PAGES["staging"]}${ROBLOX_PROFILE_PATH}`);
-    expect(`staging.jackioh.com${ROBLOX_PROFILE_PATH}`).toBe("staging.jackioh.com/api/auth/roblox-profile");
-    expect(access.applications.map((app) => app.domain)).toContain(
-      `staging.jackioh.com${ROBLOX_PROFILE_PATH}`,
-    );
+  it("R9324011 a backend asks only addresses that answer with no sign-in, and Access opens none for it", () => {
+    // Amplify's backend carries no Access identity, so an address Access guards would send it to a sign-in page.
+    const { access } = JSON.parse(read("infra/cloudflare.json")) as { access: { applications: { domain: string }[] } };
+    const guarded = new Set(access.applications.map(({ domain }) => domain.split("/")[0]));
+    expect(guarded).toContain(new URL(PAGES["staging"] ?? "").host);
+    const asked = Object.values(config.env)
+      .flatMap(({ backend }) => backend?.auth.plugins.genericOAuth?.providers ?? [])
+      .map((provider) => new URL(String(provider["userInfoUrl"])));
+    expect(asked.length).toBeGreaterThan(0);
+    for (const { host } of asked) expect(guarded).not.toContain(host);
+    expect(access.applications.map(({ domain }) => domain).filter((domain) => domain.endsWith(ROBLOX_PROFILE_PATH))).toEqual([]);
   });
 });

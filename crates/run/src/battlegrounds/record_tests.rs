@@ -187,6 +187,24 @@ fn r9259001_who_leaves_a_shop_leaves_the_tribe_of_the_board_they_leave() {
     assert_eq!((left.rounds, left.is_public()), (0, false), "it played no round");
 }
 
+/// R9946000: an all-All final warband counts its place under All, in a row of its own.
+#[test]
+fn r9946000_an_all_all_warband_counts_its_place_under_all() {
+    let mut lobby = Lobby::new("all", 8);
+    lobby.field(0, "bg-tatches-the-totem", 1);
+    lobby.field(0, "bg-genn", 2);
+    lobby.act(0, BgAction::Concede);
+    let left = record(&lobby, 0);
+    assert_eq!(left.finish.units.len(), 2);
+    assert_eq!(count(&left, BgStatKind::Tribe, "All"), Some((true, 0, 0)));
+    let tribes: Vec<&BgCardCount> = left
+        .counts
+        .iter()
+        .filter(|count| count.kind == BgStatKind::Tribe)
+        .collect();
+    assert_eq!(tribes.len(), 1, "not in all five");
+}
+
 #[test]
 fn r9259001_a_pick_the_clock_or_a_bot_makes_is_nobodys() {
     // The heroes: one picks, one lets the clock do it, one a bot has.
@@ -314,6 +332,7 @@ fn r9259001_every_count_names_an_entry_and_the_kinds_name_themselves() {
                 BgStatKind::Augment => content.augments.contains_key(&count.id),
                 BgStatKind::Tribe => BG_TRIBES
                     .iter()
+                    .chain([BgTribe::All].iter())
                     .any(|tribe| serde_json::to_value(tribe).expect("json") == count.id.as_str()),
             };
             assert!(known, "{count:?}");

@@ -2385,9 +2385,26 @@ pub const SKIRMISH_PIECES_LEAST: usize = 3;
 pub const SKIRMISH_HERO_FLOOR: i32 = 1;
 /// Steps whose events it keeps: the client's `newEventsSince` needs the newest and the one before.
 pub const SKIRMISH_HISTORY: usize = 2;
-/// R9944000: the keywords no card has in a skirmish.
-pub const SKIRMISH_LACKS: [KeywordKind; 3] =
-    [KeywordKind::Immutable, KeywordKind::Lifesteal, KeywordKind::Rush];
+/// R9944000, R9968000: the keywords no card has in a skirmish.
+pub const SKIRMISH_LACKS: [KeywordKind; 8] = [
+    KeywordKind::Immutable,
+    KeywordKind::Lifesteal,
+    KeywordKind::Rush,
+    KeywordKind::Deft,
+    KeywordKind::Evasive,
+    KeywordKind::Frenzy,
+    KeywordKind::Pierce,
+    KeywordKind::Trample,
+];
+/// R9968000: a skirmish's pool in place of `RANDOM_KEYWORD_POOL`, each of them of use to any Unit.
+pub const SKIRMISH_KEYWORD_POOL: &[&str] = &[
+    "Taunt",
+    "Poisonous",
+    "Reborn",
+    "Divine Shield",
+    "Windfury",
+    "Cleave",
+];
 
 // ---- Duos co-op (#936, fullsend SPEC S1): duels whose teams share life and pass cards (`crate::duos`) ----
 
@@ -2861,7 +2878,7 @@ pub const CHAOS_VAIN_CRIT: i32 = 25;
 pub const CHAOS_VAIN_LUCKY: i32 = 2;
 /// R7784008 (VG #192, entry 1): the memory key VG #191 Vain Crystal keeps its Infusion level under.
 pub const CHAOS_VAIN_INFUSION_KEY: &str = "infusion";
-/// R7784008, R9131011: "50% infused", VG #191's second level (None, 50%, All; before #9131 its 40%).
+/// R7784008, R9994006: "40% infused", VG #191's second level (None, 40%, All; 50% from #9131 to #9994).
 pub const CHAOS_VAIN_INFUSION_LEVEL: i32 = 1;
 /// R7784007 (VG #192, entry 7): "their cards always cost (0)".
 pub const CHAOS_VAIN_TRACE_COST: i32 = 0;

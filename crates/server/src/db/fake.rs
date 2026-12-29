@@ -34,19 +34,19 @@ use crate::config::{
 use crate::db::store::{
     ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CardRowsByKey,
     CodeAttempt, CodeAttemptResult, CollectionEntry, CollectionGrant, ConsentRow, Db, DeckVersion,
-    DeckVersionOutcome, EmoteEventRow, FavoriteCard, FoldedRecords, FrozenTrio, FunStats, GameRecordQuery,
-    InviteCluster, InviteCode, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow,
+    DeckVersionOutcome, EmoteEventRow, FacePatch, FavoriteCard, FoldedRecords, FrozenTrio, FunStats,
+    GameRecordQuery, InviteCluster, InviteCode, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow,
     MatchCheckpointRow, MatchClocks, MatchPhase, MatchPortraits, MatchRow, MatchSeats, MatchSignalRow,
     MatchStatus, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
     PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
     ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode,
     QueueReadout, RatedGameRow, RecentGame, RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow,
-    ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season,
-    SeasonStanding, SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsRows,
-    StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait,
-    TrioUpsertOutcome, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord,
-    UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total, deck_version_step, rollable,
-    thin_stats, totals_read,
+    ReplayPageOpen, ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck,
+    SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow,
+    StatsAnswerRow, StatsRows, StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket,
+    TicketStatus, TicketWait, TrioUpsertOutcome, TutorialMergeInput, TutorialMergeOutcome,
+    TutorialProgressRow, UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome,
+    add_card_total, deck_version_step, rollable, thin_stats, totals_read,
 };
 use crate::ranked::board::counts;
 use crate::ranked::glicko2::Glicko;
@@ -489,6 +489,8 @@ impl FakeData {
             random_rating_volatility: number("randomRatingVolatility").unwrap_or(RATING_VOLATILITY_START),
             in_match_id: text("inMatchId"),
             created_at: input.get("createdAt").and_then(Value::as_i64).unwrap_or(0),
+            picture: text("picture"),
+            frame: text("frame"),
         };
         if input.get("consent").and_then(Value::as_bool).unwrap_or(true) {
             self.tables.age_checks.push(AgeCheckTableRow {
@@ -984,10 +986,26 @@ pub fn profiles_create(f: &mut FakeTx<'_>, input: &ProfileCreateInput) -> Result
         random_rating_volatility: RATING_VOLATILITY_START,
         in_match_id: None,
         created_at: input.at,
+        picture: None,
+        frame: None,
     };
     f.guard.next_profile += 1;
     f.tables().profiles.push(profile.clone());
     Ok(profile)
+}
+
+pub fn profiles_set_face(f: &mut FakeTx<'_>, profile_id: &str, patch: &FacePatch) -> Result<(), StoreError> {
+    call(f, "profiles.setFace")?;
+    let Some(row) = profile_of(f.tables(), profile_id) else {
+        return Err(StoreError::from(format!("no profile {profile_id}")));
+    };
+    if let Some(picture) = &patch.picture {
+        row.picture.clone_from(picture);
+    }
+    if let Some(frame) = &patch.frame {
+        row.frame.clone_from(frame);
+    }
+    Ok(())
 }
 
 pub fn profiles_set_status(
@@ -1921,6 +1939,60 @@ pub fn replays_get(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<ReplayRo
         .iter()
         .find(|row| row.id == match_id)
         .and_then(|row| replay_row_in(tables, row)))
+}
+
+/// R768 (#10124): the page open's one matches-row read, as Postgres answers it: the seats in every
+/// status (open reservations held by a room or tickets included, as `matches_seats`), the finished
+/// match's replay row with a result, and `match_mode_in`'s answer from the same tables.
+pub fn replays_page_open(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<ReplayPageOpen>, StoreError> {
+    call(f, "replays.pageOpen")?;
+    let tables: &FakeTables = f.tables();
+    if let Some(row) = tables.matches.iter().find(|row| row.id == match_id) {
+        let seats = MatchSeats {
+            phase: if row.status == MatchStatus::Finished {
+                MatchPhase::Over
+            } else {
+                MatchPhase::Live
+            },
+            players: vec![row.players.0.clone(), row.players.1.clone()],
+        };
+        let replay = replay_row_in(tables, row);
+        let mode = match_mode_in(tables, match_id);
+        return Ok(Some(ReplayPageOpen { seats, replay, mode }));
+    }
+    if let Some(room) = tables
+        .rooms
+        .iter()
+        .find(|room| room.match_id.as_deref() == Some(match_id))
+    {
+        let mut players = vec![room.host_profile_id.clone()];
+        players.extend(room.guest_profile_id.clone());
+        return Ok(Some(ReplayPageOpen {
+            seats: MatchSeats {
+                phase: MatchPhase::Open,
+                players,
+            },
+            replay: None,
+            mode: match_mode_in(tables, match_id),
+        }));
+    }
+    let players: Vec<String> = tables
+        .tickets
+        .iter()
+        .filter(|ticket| ticket.match_id.as_deref() == Some(match_id))
+        .map(|ticket| ticket.profile_id.clone())
+        .collect();
+    if players.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(ReplayPageOpen {
+        seats: MatchSeats {
+            phase: MatchPhase::Open,
+            players,
+        },
+        replay: None,
+        mode: match_mode_in(tables, match_id),
+    }))
 }
 
 // Rooms (§9.5)
@@ -4258,6 +4330,8 @@ pub fn bots_create(f: &mut FakeTx<'_>, bot: &NewBot) -> Result<(), StoreError> {
         random_rating_volatility: RATING_VOLATILITY_START,
         in_match_id: None,
         created_at: bot.created_at,
+        picture: None,
+        frame: None,
     });
     tables.ladder_bots.push(BotTableRow {
         profile_id: bot.profile_id.clone(),

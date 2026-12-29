@@ -18,6 +18,7 @@ import {
   type DeckSlotKind,
   type StarshipSlotKind,
 } from "../cards/cosmetics.ts";
+import type { FaceSlotKind } from "../profile/face.ts";
 import {
   DEFAULT_VARIANT,
   FIRST_RANK,
@@ -39,6 +40,7 @@ import type { CollectionResponse, TrackRewards } from "../net/api.ts";
 import { packName } from "../packs/packs.ts";
 import { quantitiesOf } from "../shop/shop.ts";
 import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
+import { cosmeticName } from "../cards/cosmeticNames.ts";
 
 /** The panels that read for themselves; the quests panel owns its own read. R3335001: the Fleet track's is the tracks' read. */
 export type CollectionPart = "cards" | "wallet" | "tracks" | "fleet" | "decks";
@@ -238,6 +240,10 @@ export function cosmeticKindWords(kind: Cosmetic["kind"]): string {
       return t("Engine trail");
     case "starshipPieceSkin":
       return t("Piece skin");
+    case "profilePicture":
+      return t("Profile picture");
+    case "profileFrame":
+      return t("Picture frame");
   }
 }
 
@@ -265,7 +271,7 @@ export function cardStrip(defId: string, canEquip: (defId: string, cosmeticId: C
     items: cosmeticsOf(kind).map((cosmetic) => ({
       kind,
       id: cosmetic.id,
-      name: t(cosmetic.name),
+      name: cosmeticName(cosmetic.id),
       rarity: cosmetic.rarity,
       owned: canEquip(defId, cosmetic.id),
     })),
@@ -288,8 +294,7 @@ export type Ladder = { variant: string; name: string; rungs: Rung[] };
 
 function levelName(id: string): string {
   if (id === NO_FULL_ART_ID) return t("Normal");
-  const name = COSMETICS.find((cosmetic) => cosmetic.id === id)?.name;
-  return name === undefined ? id : t(name);
+  return cosmeticName(id);
 }
 
 /** R3015007: a card's variants as ladders, the Default first (its first level the normal face, always owned), then each variant offered (R3015000); a rung is owned as `canEquip` says, the next one marked (R3015004), a locked one naming what it needs. R3343002: the Default's first rung is named by the card's default look (R3343001, a Mythic's "Full art"), and a variant whose first level that look is, offered nowhere there, is listed from the level above it, owned by everyone (R3343000), so its first offered rung is next with nothing owned. */
@@ -346,7 +351,7 @@ export function earnWords(cosmetic: {
 }
 
 /** R1579000, R1655000: `kind`'s entries in the registry's order, owned as `owns` says (R1833000: a default and a starter are every account's, §14.2). R3335000: a Starship kind's too. */
-export function accountTiles(kind: DeckSlotKind | StarshipSlotKind, owns: (id: string) => boolean): AccountTile[] {
+export function accountTiles(kind: DeckSlotKind | StarshipSlotKind | FaceSlotKind, owns: (id: string) => boolean): AccountTile[] {
   return cosmeticsOf(kind).map((cosmetic) => ({ cosmetic, owned: owns(cosmetic.id) }));
 }
 

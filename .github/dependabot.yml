@@ -24,8 +24,17 @@ updates:
     commit-message:
       prefix: "Patch:"
 
+  # Every directory that holds a pnpm-lock.yaml, in one pull request: e2e/ is a project of the root
+  # workspace and a pnpm root of its own (e2e/pnpm-workspace.yaml), so a bump that moves the manifest but
+  # not e2e/pnpm-lock.yaml fails every `e2e smoke` shard (#9826).
+  #
+  # TypeScript's majors are a person's to take: 7's main entry exports only its version, not the compiler
+  # API that typescript-eslint and our own tests and scripts import, and one red bump holds back the week's others.
+  # Drop the `ignore` when both have moved off it. bot/go/tests/supply_chain_test.go holds both rules.
   - package-ecosystem: npm
-    directory: "/"
+    directories:
+      - "/"
+      - "/e2e"
     schedule:
       interval: weekly
       day: monday
@@ -34,6 +43,9 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "Patch:"
 

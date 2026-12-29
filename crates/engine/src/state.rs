@@ -838,6 +838,10 @@ pub enum ModifierKind {
     RadiantNextPlay,
     /// R9067000 (VG #190): each card they play, but no cast, becomes Radiant as it is played; no play spends it.
     RadiantPlays,
+    /// R9994005 (VG #190 Midas's Touch): the first `plays` cards they play each turn become Radiant.
+    RadiantFirstPlays {
+        plays: i32,
+    },
     // ---- v0.2.0 modifier kinds, by workstream: play pipeline (E15 costs, E39 stamping, Devil's Pact) ----
     // play pipeline B (E15, E39; R455): a price rule on this player's cards (`cost_rules.rs`), e.g. Classic
     // #2's "next Trap … costs (2) less" or "(1) more during their next turn" (R48's `nextTurnOf`).

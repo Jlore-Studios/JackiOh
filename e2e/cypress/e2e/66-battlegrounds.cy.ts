@@ -4,7 +4,7 @@
 // (R2122000) and axe finding nothing serious at the two `viewports`, and at a phone held on its side. There and on two
 // more such phones (#9527) every Pick is reached, no two of the shop's controls overlap, a card is at least 44 px wide,
 // and nothing lies under a notch or a home bar. The first shop's header names its clock and keeps one row on three
-// upright phones (#9977). On the way a card is bought by a drag, played by taps, and a refusal read. A whole game
+// upright phones (#9977). Its counter's row is whole on the first layout and a later one (#10156). On the way a card is bought by a drag, played by taps, and a refusal read. A whole game
 // is then played from the hero pick to the places: a fight watched to its end and the rest skipped, the damage's sum and
 // the last screen held to the same checks. With `--expose shots=1` each screen is pictured, desktop and phone.
 
@@ -38,6 +38,12 @@ const PHONES_SIDEWAYS = [{ width: 667, height: 375 }, { width: 932, height: 430 
 
 /** Upright phones, narrowest first, whose shop header is one row (#9977). It ends at the size later steps drag and tap at. */
 const PHONES_UPRIGHT = [{ width: 360, height: 740 }, { width: 375, height: 667 }, viewports.phone];
+
+/** The narrowest phones either way up, and three more, for the counter's row (#10156). It ends at the size later steps drag and tap at. */
+const COUNTER_SIZES = [{ width: 320, height: 568 }, { width: 568, height: 320 }, SIDEWAYS, { width: 440, height: 956 }, viewports.phone];
+
+/** The most a round control of the counter is across, in CSS px (shop.css's `.bg-control`). */
+const CONTROL_MOST_PX = 84;
 
 /** A sideways iPhone's home bar and notch, in CSS px. */
 const INSETS = { bottom: 34, left: 59 };
@@ -201,6 +207,55 @@ function checkShopHead(): void {
   }
 }
 
+/** The counter's row: Tier up, the keeper, Refresh and Freeze whole inside the window, apart, and the buttons round. */
+function expectCounter(win: Window, at: string): void {
+  const boxOf = (selector: string): DOMRect => win.document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+  const row = boxOf(".bg-counter");
+  const side = Math.min(row.height, CONTROL_MOST_PX);
+  const buttons = [bgTestid.tierUp, bgTestid.refresh, bgTestid.freeze].map((id) => ({ name: id, box: boxOf(ts(id)) }));
+  const parts = [...buttons, { name: "keeper", box: boxOf(".bg-keeper") }];
+  for (const { name, box } of [...parts, { name: "face", box: boxOf(".bg-keeper .bg-bartender__face") }]) {
+    expect(box.width * box.height, `${name} is drawn ${at}`).to.be.greaterThan(0);
+    expect(Math.min(box.left, box.top), `${name} starts inside the window ${at}`).to.be.at.least(-SLACK_PX);
+    expect(box.right, `${name} ends inside the window ${at}`).to.be.at.most(win.innerWidth + SLACK_PX);
+    expect(box.bottom, `${name} ends inside the window ${at}`).to.be.at.most(win.innerHeight + SLACK_PX);
+  }
+  for (const { name, box } of buttons) {
+    expect(box.width, `${name}'s width ${at}`).to.be.closeTo(side, SLACK_PX);
+    expect(box.height, `${name}'s height ${at}`).to.be.closeTo(side, SLACK_PX);
+    for (const other of parts) {
+      if (other.name === name) continue;
+      const across = Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left);
+      const down = Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top);
+      expect(Math.min(across, down), `${name} over ${other.name} ${at}`).to.be.at.most(SLACK_PX);
+    }
+  }
+}
+
+/**
+ * The counter's row on the first layout and on a later one (#10156). WebKit's fault does not show in Chromium, so this
+ * guards the sizes; battlegrounds/layout.test.ts holds the rules that keep WebKit right.
+ */
+function checkCounter(): void {
+  for (const { width, height } of COUNTER_SIZES) {
+    const at = `at ${String(width)}x${String(height)}`;
+    cy.viewport(width, height);
+    cy.window().should((win) => {
+      expect([win.innerWidth, win.innerHeight], "the viewport asked for").to.deep.eq([width, height]);
+      expectCounter(win, at);
+    });
+    cy.get(".bg-counter").then(($row) => {
+      const row = $row[0] as HTMLElement;
+      row.style.display = "none";
+      void row.offsetWidth;
+      row.style.display = "";
+    });
+    cy.window().should((win) => {
+      expectCounter(win, `${at}, laid out again`);
+    });
+  }
+}
+
 /**
  * The notch and the home bar, stood in for by the screen's own padding (the sheet's `env()` insets, which
  * battlegrounds/layout.test.ts holds, are 0 here): no control lies under them.
@@ -291,6 +346,7 @@ describe("66 Battlegrounds", () => {
     cy.get(ts(bgTestid.shop), { timeout: BOOT_TIMEOUT }).should("be.visible");
     checkScreen("early-shop");
     checkShopHead();
+    checkCounter();
 
     // Too little gold, in words.
     cy.get(ts(bgTestid.tierUp)).click();
@@ -307,6 +363,13 @@ describe("66 Battlegrounds", () => {
         cy.get(`${ts(bgTestid.zone("units", 3))} ${ts(card)}`).should("exist");
       });
 
+    // Ready, the fight skipped to its result, and the next shop.
+    cy.get(ts(bgTestid.ready)).click();
+    cy.get(ts(bgTestid.skip), { timeout: BOOT_TIMEOUT }).click();
+    cy.get(ts(bgTestid.next), { timeout: BOOT_TIMEOUT }).click();
+    cy.get(`${ts(bgTestid.shop)} h1`, { timeout: BOOT_TIMEOUT }).should("have.text", "Round 2");
+
+    // Round 1's gold went on the Unit.
     cy.get(ts(bgTestid.power)).click();
     cy.get(ts(bgTestid.find)).should("be.visible");
     checkScreen("find");
@@ -315,12 +378,6 @@ describe("66 Battlegrounds", () => {
     cy.get(ts(bgTestid.findOpen)).click();
     cy.get(`${ts(bgTestid.find)} .bg-card`).first().click();
     cy.get(ts(bgTestid.find)).should("not.exist");
-
-    // Ready, the fight skipped to its result, and the next shop.
-    cy.get(ts(bgTestid.ready)).click();
-    cy.get(ts(bgTestid.skip), { timeout: BOOT_TIMEOUT }).click();
-    cy.get(ts(bgTestid.next), { timeout: BOOT_TIMEOUT }).click();
-    cy.get(`${ts(bgTestid.shop)} h1`, { timeout: BOOT_TIMEOUT }).should("have.text", "Round 2");
   });
 
   it("the augment pick and a late shop fit every screen", () => {

@@ -19,6 +19,8 @@ import {
   type ReactElement,
 } from "react";
 
+import type { PortraitId } from "@jackioh/shared";
+
 import {
   deleteAccount,
   getOwnRank,
@@ -31,16 +33,20 @@ import {
   type ProfileResponse,
 } from "../net/api.ts";
 import { announceAccountChange, readFailureOf, type ReadFailure } from "../net/gate.ts";
+import { portraitCosmeticId } from "../emotes/portraitCosmetic.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatDateTime, formatNumber, t } from "../i18n/i18n.ts";
 import { NotificationSettings } from "../daily/NotificationSettings.tsx";
+import { DEFAULT_FRAME_ID, type FacePicks, type ProfileFace as ProfileFaceIds } from "../profile/face.ts";
+import { FacePicker } from "../profile/FacePicker.tsx";
+import { ProfileFace } from "../profile/ProfileFace.tsx";
 import { rankCaption } from "../rank/rank.ts";
 import RankCrest from "../rank/RankCrest.tsx";
 import StreakFlame from "../rank/StreakFlame.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
-import { loginPath, navigate, paths, replayPath, useSearch } from "../net/navigate.ts";
+import { loginPath, navigate, paths, replayPath, useSearch, wantsFacePicker } from "../net/navigate.ts";
 import {
   clearSession,
   forgetPendingAddresses,
@@ -238,6 +244,9 @@ function sectionTitle(section: AccountSection): string {
   }
 }
 
+/** An older server's answer names no picks. */
+const NO_PICKS: FacePicks = { picture: null, frame: null };
+
 export default function AccountRoute({ token, me, botApi = botApiLive }: AccountRouteProps): ReactElement {
   const pending = me !== undefined && me.profile.status === "pending";
   const username = me?.username;
@@ -249,7 +258,10 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
   const [history, setHistory] = useState<History | null>(null);
   const [error, setError] = useState<ReadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const section = accountSectionOf(useSearch());
+  const search = useSearch();
+  const section = accountSectionOf(search);
+  // R10039001: the Collection's way in opens the picker with the screen.
+  const [picking, setPicking] = useState(() => wantsFacePicker(search));
   // Open in Sign-in & security where a provider link's outcome is said (R3025000), or where the one to
   // link is (R3147002): once, on mount, so that the list is still one press of Back away.
   const [linkWaiting] = useState(() => hasLinkResult() || linkAfterSignIn() !== null);
@@ -304,6 +316,10 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
   // R8984000: the newest game the player played, not one their bot did.
   const last = history === null || "failed" in history ? undefined : history.rows.find((row) => !automatedSides(row).own);
 
+  const portrait = last === undefined ? "vanilla" : last.portraits[last.seat];
+  const picks = profile?.face ?? NO_PICKS;
+  const face = { picture: picks.picture ?? portraitCosmeticId(portrait), frame: picks.frame ?? DEFAULT_FRAME_ID };
+
   return (
     <div className="app-shell tavern account-screen one-screen" data-testid={accountTestid.screen}>
       <BackLink title={t("Account")} />
@@ -334,7 +350,12 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
               name={username?.name ?? rank?.username}
               rank={rank}
               randomRank={randomRank}
-              lastGame={last}
+              portrait={portrait}
+              picked={picks.picture !== null || picks.frame !== null}
+              shown={face}
+              onPick={() => {
+                setPicking(true);
+              }}
             />
           ) : null}
 
@@ -440,12 +461,26 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
           </div>
         </div>
       </section>
+      {picking && profile !== null ? (
+        <FacePicker
+          token={token}
+          picks={picks}
+          shown={face}
+          onPicked={(kept) => {
+            setProfile((before) => (before === null ? before : { ...before, face: kept }));
+          }}
+          onClose={() => {
+            setPicking(false);
+            if (wantsFacePicker(search)) navigate(paths.account, { replace: true });
+          }}
+        />
+      ) : null}
     </div>
   );
 }
 
 /**
- * R3733000: who the player is: the portrait of the last game played (R8984000: the player's own, not
+ * R3733000: who the player is: the picture and frame they picked (R10039001), which open the picker, else the portrait of the last game played (R8984000: the player's own, not
  * their bot's; no account holds an equipped one, R641), `name#tag` with Copy, when the account was made and each ladder's crest, division, season record
  * and win-streak flame.
  */
@@ -454,22 +489,37 @@ function AccountProfileHeader({
   name,
   rank,
   randomRank,
-  lastGame,
+  portrait,
+  picked,
+  shown,
+  onPick,
 }: {
   profile: ProfileResponse;
   name: string | undefined;
   rank: OwnRankResponse | null;
   randomRank: OwnRankResponse | null;
-  lastGame: OnlineReplayListing | undefined;
+  /** The last game's. */
+  portrait: PortraitId;
+  /** Whether a picture or a frame is picked, and `shown` then drawn. */
+  picked: boolean;
+  shown: ProfileFaceIds;
+  onPick: () => void;
 }): ReactElement {
   // A refused copy stays silent: the name is on screen.
   const { copied, copy } = useCopied();
-  const portrait = lastGame === undefined ? "vanilla" : lastGame.portraits[lastGame.seat];
   return (
     <header className="account-profile" data-testid={accountTestid.profile}>
-      <span className="account-profile__portrait" data-testid={accountTestid.portrait}>
-        <PortraitArt portrait={portrait} />
-      </span>
+      <button
+        type="button"
+        className="account-profile__portrait"
+        data-testid={accountTestid.portrait}
+        aria-label={t("Change your picture and frame")}
+        aria-haspopup="dialog"
+        onClick={onPick}
+      >
+        {/* R10039001: until something is picked, the last game's portrait as ever; a frame picked alone goes round it. */}
+        {picked ? <ProfileFace face={shown} size="header" /> : <PortraitArt portrait={portrait} />}
+      </button>
       <div className="account-profile__who">
         {name === undefined ? null : (
           <p className="account-profile__name">
@@ -665,6 +715,7 @@ function MatchHistory({
               <span className="account-history__what">
                 <strong>{t(RESULT_WORDS[row.result])}</strong>
                 <AutomatedBadge automated={sides.own} owner={owner} live={botApi} /> ·{" "}
+                <ProfileFace face={row.opponent.face} size="list" />{" "}
                 {t("vs {opponent}", { opponent: opponentName(row) })}
                 <AutomatedBadge automated={sides.other} owner={row.opponent.username} live={botApi} />
                 {row.mode === null ? null : <> · {t(MODE_WORDS[row.mode])}</>} ·{" "}

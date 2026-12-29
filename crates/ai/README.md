@@ -336,6 +336,11 @@ Law. A hand Field Spell whose hook reads the backrow zones beside it (`AI_LANE_H
 is set instead in each open backrow zone of the seat's beside a taken one, within `AI_LANE_HOOK_PROBE_NODES`
 more, and each price keyed by that lane (`TurnHookPrice::lane`), so a play reads the price of the zone it
 takes and a zone with nothing beside it reads none (R7981005).
+One whose hook reads its controller's Units in its lane and beside it (`AI_LANE_UNIT_HOOKS`, S+ #40 Mender) is
+priced so in each open backrow zone that reaches one, within `AI_LANE_UNIT_HOOK_PROBE_NODES` more, each lane's
+firing followed by a second (`AI_LANE_UNIT_HOOK_FIRINGS`), since a heal leaves the next turn's nothing to do
+(R10126000). `collapse_zones` lists such a card's lanes best price first, before its cap, so the beam keeps the
+best two rather than the first two (R10126001).
 A unit holding an End of turn another card granted it (FvH #79's, R5237006) is priced the same, as the
 engine runs it as the unit's own, its price kept apart from a bare copy's of the same card (R5436000).
 A unit's Activate counts by one use (R2564000), and so does a face-up backrow card's, a Field Spell's

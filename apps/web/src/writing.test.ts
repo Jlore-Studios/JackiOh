@@ -821,7 +821,7 @@ function staleRows(rows: readonly { key: string }[], keys: ReadonlySet<string>):
 
 /** The flagged keys whose number is never 1, each with a line saying why; where the noun agrees with another number (`1 of 30 cards`), the reason names it. */
 const NEVER_ONE: readonly { key: string; reason: string }[] = [
-  { key: "A move every {min} to {max} days", reason: "the range's longest time per move is 14 days" },
+  { key: "{count} players. A better place earns more rating.", reason: "a Battlegrounds game seats 8" },
   { key: "A trio is {count} decks with no card in common, for Conquest.", reason: "a Conquest trio holds 3 decks" },
   { key: "At least {floor} of your {size} cards come from {set}.", reason: "the floor is 15 cards of a 30-card deck" },
   { key: "Deck: {count} cards", reason: "a level's generated deck fills its 25+ rarity slots" },
@@ -836,7 +836,6 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
     reason: "a Conquest trio holds 3 decks",
   },
   { key: "What you watch runs {seconds} seconds behind the game.", reason: "the spectate delay is 5 seconds" },
-  { key: "Win a game with each of your {count} decks.", reason: "a Conquest trio holds 3 decks" },
   {
     key: "Win a game with each of your {count} decks. A deck that wins is locked.",
     reason: "a Conquest trio holds 3 decks",
@@ -889,16 +888,16 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
     reason: "the disconnect grace is 60 seconds",
   },
   {
-    key: "{count} players, each on their own. The better your place, the more your rating rises.",
-    reason: "a ranked game of Battlegrounds seats 8",
-  },
-  {
     key: "{min} to {max} players: friends, and bots in the seats left. It doesn't change your rating.",
     reason: "a custom lobby seats 2 to 8",
   },
   {
     key: "Up to {players} players each pick 1 of {heroes} heroes. Every round you shop, then your warband fights another player's by itself. The last player left wins.",
     reason: "a game of Battlegrounds seats up to 8",
+  },
+  {
+    key: "A card's strongest form, a Unit with {factor} times its Attack and Health. {copies} copies of a Unit make one",
+    reason: "three copies fuse",
   },
   {
     key: "{copies} copies of a Unit become one Radiant copy with {factor} times its Attack and Health. It keeps what the copies gained.",

@@ -21,7 +21,7 @@ use jackioh_server::config::{
     MATCH_ACTION_RETENTION_DAYS, REPLAY_CACHE_MATCHES, REPLAY_CACHE_TTL_SECONDS, REPLAY_FOLD_RETRY_AFTER_MS,
     REPLAY_FOLD_WAIT_MS, REPLAY_FOLDS_RUNNING_MAX, REPLAY_LIST_PAGE, REPLAY_REQUESTS_PER_MINUTE,
 };
-use jackioh_server::db::store::{MatchActionRow, MatchRow, ResultRow, Room, StoreError};
+use jackioh_server::db::store::{FacePatch, MatchActionRow, MatchRow, ResultRow, Room, StoreError};
 use jackioh_server::loadout::Loadout;
 
 use crate::support::common::default_seat_loadout;
@@ -577,6 +577,25 @@ mod r768_the_list {
     }
 
     #[tokio::test]
+    async fn r10039002_the_match_history_carries_the_opponents_face() {
+        let (app, tokens) = app_with_players().await;
+        let played = played_game("replay-route-7", 6);
+        let now = now_ms();
+        seed_finished(&app, Finish::new("m-bea", &played, now - 1_000), &played).await;
+        seed_finished(&app, Finish { players: (A, C), ..Finish::new("m-cy", &played, now) }, &played).await;
+        let worn = FacePatch { picture: None, frame: Some(Some("frame-carved-wood".to_string())) };
+        q!(app, profiles_set_face(B, &worn));
+
+        let (status, body) = get(&app, "/api/replays", &tokens.a).await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["replays"][0]["opponent"], json!({ "profileId": C, "username": "Cy" }));
+        assert_eq!(
+            body["replays"][1]["opponent"]["face"],
+            json!({ "picture": "picture-standard", "frame": "frame-carved-wood" })
+        );
+    }
+
+    #[tokio::test]
     async fn r768_lists_newest_first_with_seat_result_portraits_and_opponent() {
         let (app, tokens) = app_with_players().await;
         let played = played_game("replay-route-7", 6);
@@ -935,6 +954,36 @@ mod r768_the_list {
                 "replays.listWithModes".to_string(),
             ]
         );
+    }
+
+    /// #10124: a replay page open reads the match's row once, however many pages the replay turns.
+    #[tokio::test]
+    async fn r768_a_page_open_reads_the_match_row_once() {
+        let (app, tokens) = app_with_players().await;
+        let played = played_game("replay-route-12", 6);
+        seed_finished(&app, Finish::new("m-once", &played, now_ms()), &played).await;
+        // The first open folds the game; the presence refresh lands here too, not in the measured open.
+        let (status, _) = get(&app, "/api/replays/m-once", &tokens.a).await;
+        assert_eq!(status, 200);
+        let calls = Arc::new(Mutex::new(Vec::<String>::new()));
+        let seen = calls.clone();
+        fake_lock(&app).await.on_call = Some(Arc::new(move |called: &str| {
+            seen.lock().expect("call log").push(called.to_string());
+            Ok(())
+        }));
+        // A later page of the same replay, served from the kept opening.
+        let (status, body) = get(&app, "/api/replays/m-once?from=1", &tokens.a).await;
+        assert_eq!(status, 200, "{body}");
+        fake_lock(&app).await.on_call = None;
+        let calls = calls.lock().expect("call log").clone();
+        let rows: Vec<&str> = calls
+            .iter()
+            .map(String::as_str)
+            .filter(|name| {
+                matches!(*name, "matches.seats" | "replays.get" | "matches.modeOf" | "replays.pageOpen")
+            })
+            .collect();
+        assert_eq!(rows, vec!["replays.pageOpen"], "one page open reads the match row once: {calls:?}");
     }
 }
 

@@ -55,6 +55,13 @@ By the owner, in issue #8876:
 3. **The style is close to Hearthstone's.** `style` says it in words of its own, because a prompt names no other game and
    no artist, and no picture copies one of theirs.
 4. **No separate Radiant pictures.**
+5. **Big subject on a lighter backdrop (issue #10193).** About 40 Hearthstone cards read brighter (0.38 to
+   0.45 lightness, 3 to 17% near-black) than 14 drone cards (0.24 to 0.28, 33 to 35% near-black), so `style`
+   asks for a mid-tone or light opposing backdrop, brightest behind the head, near-black for accents only,
+   and one brightest accent near the face or hands; `composition` keeps the focal point in the middle half
+   while the body fills about four fifths. A set's `looks` entry wins where it says otherwise: Meditative
+   keeps its small subject in a large space, and Stinkyscape keeps its black and slate with a pool of light
+   behind the subject.
 
 Two kinds of picture follow the game's state, and stay drawn whatever is delivered: a launched or Dormant Starship is
 drawn from its pieces, and a Drone Battleship in play stacks its layers into one ship.

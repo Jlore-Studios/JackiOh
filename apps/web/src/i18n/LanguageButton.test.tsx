@@ -426,6 +426,21 @@ describe("R9598000 the list of languages", () => {
     expect(rows()[SHOWN_LOCALES.indexOf("zh-CN")], "the list opens on the language in force").toHaveFocus();
   });
 
+  // Unspecified: R9598000 names what closes the list, and no switch from outside it.
+  it("a switch from another tab takes the open list away while it loads and brings it back after", async () => {
+    render(<LanguageButton placement="nav" />);
+    fireEvent.click(screen.getByTestId("language-nav"));
+    act(() => {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+      window.dispatchEvent(new StorageEvent("storage", { key: LOCALE_STORAGE_KEY }));
+    });
+    expect(screen.queryByRole("menu")).toBeNull();
+    await vi.waitFor(() => {
+      expect(getLocale()).toBe("zh-CN");
+    });
+    expect(await screen.findByRole("menu")).toBeInTheDocument();
+  });
+
   it("R9598000 a press outside closes the list, and picking the language in force switches nothing", () => {
     const calls = stalledLoad();
     render(<LanguageButton placement="nav" />);

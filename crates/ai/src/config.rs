@@ -626,7 +626,6 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-024", NO_RANKING),
     ("battlegrounds-035", NO_RANKING),
     ("battlegrounds-037", NO_RANKING),
-    ("battlegrounds-058", NO_RANKING),
     ("classic-058", NO_RANKING),
     ("classic-088", NO_RANKING),
     ("classicplus-018", NO_RANKING),
@@ -2209,9 +2208,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         // R10098000: 0.5: 400 games on improve-dev, 197-203, edge -0.015 (-0.041 to +0.011), 7 decided (2–5),
         // 34 diverged vs control 125289e3a: inconclusive, reverted.
         frenzy: 0.0,
-        // #4761: an untuned start, as Immune to Spells': no removal or attack reaches it, though its
-        // owner's Spells can't buff it and it never defends. Screen inconclusive (R4319000); scenes in
-        // crates/ai/tests/ai/evasive.rs.
+        // #4761: by reasoning, as Immune to Spells': no removal or attack reaches it, though its owner's
+        // Spells can't buff it and it never defends. No screen has shown 1.0 to win: against 0 it was
+        // inconclusive, and #10145's 2.0 on 400 games on improve-dev, 201-197 (2 drawn), edge +0.010 (-0.010
+        // to +0.030), 4 decided (3–1), 15 diverged vs control d8ec6c72f: inconclusive (R4319000), reverted.
+        // Scenes in crates/ai/tests/ai/evasive.rs.
         evasive: 1.0,
         // R5223001: by reasoning (#5223): a Fragile unit's health past its first point soaks no hit
         // (R5236010: any hit that damages it destroys it), and soaking is what `health` prices, so each
@@ -2222,7 +2223,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         // R5223001: by reasoning, unscreened: `lucky` negated, since net luck is Lucky less Unlucky
         // (R5236020) and Lucky 1 with Unlucky 1 rolls as no luck.
         unlucky: -0.2,
-        // R5865500: by reasoning, unscreened (#5865): a crit's expected extra damage counts as Attack does.
+        // R5865500: a crit's expected extra damage counts as Attack does. #10147: 0.5: 400 games on
+        // improve-dev, 198-202, edge -0.010 (-0.030 to +0.010), 4 decided (1–3), 25 diverged vs control
+        // f294ff6e4: inconclusive (R4319000), reverted.
         crit: 1.0,
     },
     spell_damage: 0.5,
@@ -2739,6 +2742,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
          the play), and Hard casts it on an open turn on both faces: vg_k.rs's scene (R7988001)",
     ),
     ("vainglorious-109", DISCOUNT_OFF_PLAY),
+    ("vainglorious-115", DISCOUNT_THEIRS),
     ("vainglorious-136", DISCOUNT_UNFOUND),
     (
         "vainglorious-139",
@@ -3176,6 +3180,17 @@ pub const LANE_HOOK_WAIVED: &[(&str, &str)] = &[];
 /// R7981005: the nodes `AI_TURN_HOOK_PROBE_NODES` grows by for each hand card of `AI_LANE_HOOKS`: a spawn
 /// and a firing for each of the four zones its play can take beside a taken one.
 pub const AI_LANE_HOOK_PROBE_NODES: usize = 8;
+
+/// R10126000: as `AI_LANE_HOOKS`, for a hook that reads the Units in its lane and beside it: S+ #40 Mender.
+/// Deal screen with R10126001, 400 games on improve-dev, 200-200, edge 0.000 (0.000 to 0.000), 0 decided (0–0), 0
+/// diverged vs control f7beb6cdf: inconclusive (R4319000), so mender_lanes.rs's scenes settle it.
+pub const AI_LANE_UNIT_HOOKS: &[&str] = &["stinkyscapeplus-040"];
+
+/// R10126000: the firings chained in each lane, the first included: a heal leaves the second nothing (R7391001).
+pub const AI_LANE_UNIT_HOOK_FIRINGS: usize = 2;
+
+/// R10126000: `AI_LANE_HOOK_PROBE_NODES` for `AI_LANE_UNIT_HOOKS`: a spawn, a firing and the chain in five lanes.
+pub const AI_LANE_UNIT_HOOK_PROBE_NODES: usize = 20;
 
 /// R7391001: the firings of a staying card's turn hooks a root probes in a chain, the first included.
 pub const AI_STAY_FIRING_PROBES: usize = 4;
@@ -5766,6 +5781,39 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// R10126000: a new Field Spell whose turn hook reads where it stands fails here until a list names it.
+    #[test]
+    fn r10126000_every_lane_reading_field_spell_is_listed() {
+        jackioh_cards::register_all();
+        const PHRASES: [&str; 5] = ["this lane", "its lane", "adjacent", "beside this", "next to this"];
+        let mut found: Vec<&str> = jackioh_cards::CATALOG
+            .iter()
+            .filter(|(_, def)| def.type_ == CardType::FieldSpell)
+            .filter(|(_, def)| {
+                [&def.base, &def.radiant]
+                    .iter()
+                    .any(|face| PHRASES.iter().any(|phrase| face.text.contains(phrase)))
+            })
+            .filter(|(id, _)| {
+                registered_entry(id).is_some_and(|scripts| {
+                    [&scripts.base, &scripts.radiant].iter().any(|script| {
+                        script.start_of_turn.is_some()
+                            || script.end_of_turn.is_some()
+                            || script.start_of_opponent_turn.is_some()
+                    })
+                })
+            })
+            .map(|(id, _)| id.as_str())
+            .collect();
+        found.sort_unstable();
+        let mut listed = [AI_LANE_HOOKS, AI_LANE_UNIT_HOOKS].concat();
+        listed.sort_unstable();
+        assert_eq!(
+            found, listed,
+            "AI_LANE_HOOKS names a hook that reads the zones beside it, AI_LANE_UNIT_HOOKS one that reads Units"
+        );
     }
 
     /// The streak a simulation plans for a quiz sequence at accuracy `p`: the expected run of right
