@@ -12,7 +12,7 @@ import {
   FX_FOG_HIT_FROM,
   FX_FOG_HIT_TO,
   FX_INTENSITY_SCALE,
-  FX_SHOT_LAUNCH_AT,
+  FX_SPELL_SHOT_LAUNCH_AT,
 } from "../fx/constants.ts";
 import { planFx } from "../fx/cues.ts";
 import { createFxMemory } from "../fx/memory.ts";
@@ -83,7 +83,7 @@ describe("#1443 a Spell's non-combat damage fires its flavor's shot from its con
     const cues = must(byEntry[0], "the entry's cues");
     const D = must(entries[0], "the entry").durationMs;
     expect(D).toBe(300);
-    const launch = Math.round(FX_SHOT_LAUNCH_AT * D);
+    const launch = Math.round(FX_SPELL_SHOT_LAUNCH_AT * D);
     const fire = FLAVOR_LOOKS.Fire;
     expect(shotsOf(cues)).toEqual([
       {
@@ -203,7 +203,7 @@ describe("#1443 a volley starts together and caps its shots", () => {
     expect(entries[0]?.events).toHaveLength(5);
     const cues = must(byEntry[0], "the entry's cues");
     const D = must(entries[0], "the entry").durationMs;
-    const launch = Math.round(FX_SHOT_LAUNCH_AT * D);
+    const launch = Math.round(FX_SPELL_SHOT_LAUNCH_AT * D);
     const shots = shotsOf(cues);
     expect(shots).toHaveLength(FX_FLAVOR_VOLLEY_MAX);
     for (const shot of shots) {
@@ -314,7 +314,7 @@ describe("#1444 a Spell's play into damage plays live", () => {
     const damageCues = must(byEntry[1], "the damage's cues");
     const fire = FLAVOR_LOOKS.Fire;
     const D = must(entries[1], "the damage entry").durationMs;
-    const launch = Math.round(FX_SHOT_LAUNCH_AT * D);
+    const launch = Math.round(FX_SPELL_SHOT_LAUNCH_AT * D);
     expect(shotsOf(damageCues)).toHaveLength(1);
     expect(shotsOf(damageCues)[0]).toMatchObject({
       kind: "shot",

@@ -774,7 +774,7 @@ percentile's 24.
     card Radiant: Radiant is an instance flag, not a tag (§5.2).
 - **Numbers:** none on the card. The crafter's prices are config constants.
 - **Check:** distinct from Core #99 Craft a Card (R739). At (0), its price is the crafted card's own
-  cost. **⚠ designer:** the 75-second turn clock (R79) runs while crafting. The default is that it
+  cost. **⚠ designer:** the turn clock (R79) runs while crafting. The default is that it
   runs, as for C+ #42 KY's Test (R420). A `craft` prompt could take its own `CRAFT_PROMPT_SECONDS`.
 - **Class:** D (ME-CRAFT).
 

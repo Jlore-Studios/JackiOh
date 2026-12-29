@@ -10,8 +10,9 @@ use jackioh_engine::wire::PlayerId;
 use jackioh_engine::{Action, GameEventType, deal_emote_hand};
 use jackioh_server::actor::match_actor::MatchActor;
 use jackioh_server::app::App;
-use jackioh_server::config::{MULLIGAN_CLOCK_MS, REMATCH_OFFER_TTL_MS, TURN_CLOCK_MS};
+use jackioh_server::config::{MULLIGAN_CLOCK_MS, REMATCH_OFFER_TTL_MS};
 use jackioh_server::db::store::{MatchStatus, PlayTelemetry};
+use jackioh_shared::host::clock::turn_clock_ms;
 
 use crate::support::deps::test_app;
 use crate::support::socket::{FakeSocket, create_fake_socket, settle};
@@ -178,8 +179,8 @@ mod r1442_play_telemetry_through_the_actor {
         let clock_left: Vec<i64> = vec![
             MULLIGAN_CLOCK_MS - 1_000,
             MULLIGAN_CLOCK_MS - 3_000,
-            TURN_CLOCK_MS - 500,
-            TURN_CLOCK_MS - 1_000,
+            turn_clock_ms(1) - 500,
+            turn_clock_ms(2) - 1_000,
         ];
         let kinds = ["mulligan", "mulligan", "endTurn", "concede"];
         let timings = written["actionTimings"].as_array().expect("the timings");

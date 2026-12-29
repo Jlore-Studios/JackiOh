@@ -63,7 +63,10 @@ export type StarshipSlotKind = (typeof STARSHIP_SLOT_KINDS)[number];
 export type Cosmetic = (typeof COSMETICS)[number];
 export type CosmeticId = Cosmetic["id"];
 /** A pick per kind. A stored pick is any short text, an id this client may not know among them. */
-export type CardCosmetics = Record<CosmeticKind, string>;
+export type CardCosmetics = Record<CosmeticKind, string> & {
+  /** R10040000: the account's favorite hero, a portrait's registry id. Absent, the account has picked none. */
+  portrait?: string;
+};
 
 export const COSMETICS_SETTINGS_KEY = "jackioh.cosmetics.v1";
 
@@ -119,6 +122,8 @@ export function normalizeCosmetics(raw: unknown): CardCosmetics {
     const value = record[kind];
     if (typeof value === "string" && value !== "" && value.length <= COSMETIC_ID_MAX_LENGTH) out[kind] = value;
   }
+  // R10040000: no default stands in for it, or an account that never picked one would send Mr. Vanilla as its favorite.
+  if (isPickText(record["portrait"])) out.portrait = record["portrait"];
   return out;
 }
 
@@ -155,11 +160,13 @@ export function readCosmetics(): CardCosmetics {
   return current;
 }
 
-export function writeCosmetics(patch: Partial<Record<CosmeticKind, unknown>>): CardCosmetics {
+/** Writes the kinds `patch` names; a null `portrait` clears the favorite hero (R10040000). */
+export function writeCosmetics(patch: Partial<Record<CosmeticKind | "portrait", unknown>>): CardCosmetics {
   const merged: Record<string, unknown> = { ...readCosmetics() };
   for (const kind of COSMETIC_KINDS) {
     if (patch[kind] !== undefined) merged[kind] = patch[kind];
   }
+  if (patch.portrait !== undefined) merged["portrait"] = patch.portrait;
   const next = normalizeCosmetics(merged);
   current = next;
   persist(next);

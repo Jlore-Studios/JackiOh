@@ -949,8 +949,10 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
                         read keeping SERIES_POLL_SECONDS for the ticket (R3207000, R3207003)
 routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, line, time, needs, testid, action
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
-routes/PlayDetail.tsx   R9987000: what the picked card is, its art (`PLAY_ART`), words, facts and one button, in the
+routes/PlayDetail.tsx   R9987000: what the picked card is, its picture, words, facts and one button, in the
                         panel beside the cards from 900 px and in the dialog a tap opens under it
+modes/                  R10049000: a way to play's rendered scene (`ModeArt`; `ModeScene` behind its own screens, by
+                        `scenes.ts`'s paths; `scripts/mode-art/` makes the files), and R10049001's `WaitingLine`
 plaque/                 R9987001: `Plaque`, a menu's button in the `button-plaque` role (name, emblem, lines, tag), and
                         R9987002's `ResetTag` and `ResetLine`, "Resets in 8h 12m"
 resetClock.ts           R9987002: the time to the next UTC day or Assault week in its two largest units, redrawn
@@ -1119,10 +1121,12 @@ routes/QuestsPanel.tsx  /collection's Progress tab's quests (§14.9) from GET /a
 routes/NewsPanel.tsx    the landing's news (§14.13, #2875) from GET /api/news: the live entries, newest first (R2875001),
                         each with its reward in words (R2875003) and Claim, POST /api/news/:id/claim, a spend sent
                         once (R2875000); the bookmark's count is the entries the server says are unclaimed (R2875002)
-routes/shop.tsx         /shop (#1577, #1580, #5816, R1580000): the card pack storefront in its own dark frame
-                        (`shop/storefront.css`): the top bar (`shop/StorefrontTopBar.tsx`), the category nav
+routes/shop.tsx         /shop (#1577, #1580, #5816, R1580000): the card pack storefront, one cabinet of wood and brass
+                        that stands still while its section changes (R10187000, `shop/storefront.css`): the top bar (`shop/StorefrontTopBar.tsx`), the category nav
                         (`shop/StorefrontNav.tsx`: Featured, Card packs, Cosmetics and Tokens, chosen by `?c=`,
-                        `shop/storefront.ts`; a left rail on desktop, a tab strip on a phone), and the four
+                        `shop/storefront.ts`; a medallion each (`shop/medallions.tsx`), a left rail on desktop, a row on a phone; a new
+                        category needs its drawing there), Card packs in a row per set family (`packRows` in
+                        `shop/shop.ts`), prices and the balance on a plate with `economy/JloreMark.tsx`, and the four
                         categories' panels, all kept mounted with the inactive ones hidden, each folding the
                         answer of a spend (a buy's, an opening's) that it shows, and the page reading the rest
                         once, when the opening scene closes (R3211000), and at its foot one "Odds & pity" link to
@@ -1173,12 +1177,14 @@ packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, �
                         pack of the kind is open, shown a pack at a time, R3212000, R7052000), its token bars
                         pinned at the top from the answer and played once every card shows
                         (economy/OpeningBars.tsx, R1953000); the pity counters and the odds are on
-                        /purchases, not here (R1665000); the scene: its top crimp tracks the pointer and commits
-                        the one spend only at its tear threshold, using shared SFX and haptics, then finishes
-                        independently and shivers open for a late answer while an early release or refusal
-                        reseals it; click, Enter and Space keep the canned tear, and Reduce motion keeps the
-                        answer-gated instant path (R5568000); the best rarity tints the glow only from the
-                        answer, cards turn one at a time (Epic and above on a hold), and the scene keeps its
+                        /purchases, not here (R1665000); the scene is a room (R10189000, `PackAltar.tsx`, `altar.css`):
+                        the held packs in a tray and an altar, where placing the pack by a drag, a tap, Enter
+                        or Space is the one spend; it rests there while the server answers, then tears by
+                        itself or under the finger, waits open for a late answer, and reseals on a refusal,
+                        whose retry spends at the tear's threshold (R5568000); its cards fly out into a ring
+                        (a phone keeps its rows), and Next pack or Done dissolves them and brings the next
+                        held pack forward; Reduce motion keeps the answer-gated instant path; the best rarity tints the glow only from the
+                        tear, cards turn one at a time (Epic and above on a hold), and the scene keeps its
                         stinger and fx per rarity, skip-all, batch opening and a new cosmetic's Equip
                         (R1955000); the server decided every slot before anything animates (`packs.ts` holds the
                         pure model and the test ids, `fixtures.ts` the fixture responses, `packs.css` the look)
@@ -1188,8 +1194,9 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         `GET /api/packs`' price (`POST /api/packs/buy`): a grid of pack tiles, each a PackObject
                         with its name, price chip and held count, and the newest shipped set as the Featured hero
                         (`FeaturedHero.tsx`); a tile or the hero's Buy opens the product detail (`PackDetail.tsx`:
-                        the larger pack, what's inside, a quantity from 1 to `PACKS_BUY_MAX` pinned to what the
-                        wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
+                        the pack on a stage in its set's colors, with more packs beside it for a larger quantity,
+                        up to `STAGE_PACKS_MAX`, R10188000; what's inside, a quantity from 1 to `PACKS_BUY_MAX`
+                        pinned to what the wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
                         and a Buy that asks first and sends the one spend on Confirm, R2378000), whose answer
                         flies a copy of the pack into the top bar's held-packs badge and shows a short
                         confirmation of the count bought, with "Open now" into the tray; the token picker shows both token
@@ -1680,6 +1687,10 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
   their card's picture (#9951). `heroState.ts` picks its face (R9951000). A new hero needs a bust in `portraits/index.ts` and colors in
   `heroLooks.ts`; `e2e/cypress/component/battlegrounds-heroes.cy.tsx` fails if any two look alike at 32 pixels, and draws the sheet
   `docs/battlegrounds/hero-portraits.png` with `--expose shots=1`.
+- Ten of its busts are the card game's heroes too (R10040001): `emotes/heroes/` maps each hero to its bust, its rarity, its entrance
+  and a Mythic one's dressing (R10040002), and `emotes/favorite.ts` holds the account's favorite (R10040000). A new hero there needs a
+  bust, colors in `emotes/portraitLook.ts`, a voice and five lines; `e2e/cypress/component/heroes.cy.tsx` fails if it looks like another
+  at 44 pixels, and draws `docs/heroes/` with `--expose shots=1`.
 - `fight/Finale.tsx` tells the damage on the fight's board (R9952001). `finale.ts` turns the host's parts into stars and beats, and
   timers alone tell the count; `flight.ts` only draws what flies. Nothing is added up: the parts are the crate's (R9261001).
   `FightResult.tsx` is the sum where there is no board. `next()` says the fight was seen, once.

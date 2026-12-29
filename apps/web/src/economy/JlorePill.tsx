@@ -8,6 +8,7 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { readSession } from "../net/session.ts";
 import { followInApp } from "../routes/nav.tsx";
+import JloreMark from "./JloreMark.tsx";
 import { useWallet } from "./wallet.ts";
 import "./jlore-pill.css";
 
@@ -47,17 +48,6 @@ function useCountedTo(target: number | null): number | null {
   return shown;
 }
 
-/** A brass disc with a stamped J, drawn so every skin's color applies. */
-function Coin(): ReactElement {
-  return (
-    <svg className="jlore-pill__coin" viewBox="0 0 24 24" width="20" height="20" focusable="false" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.28" />
-      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M13.6 6.5 V13 a2.6 2.6 0 0 1 -5.2 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 export default function JlorePill(): ReactElement | null {
   useLocale();
   const jlore = useWallet(readSession()?.accessToken ?? null);
@@ -72,7 +62,7 @@ export default function JlorePill(): ReactElement | null {
       title={t("Jlore shop")}
       onClick={followInApp(paths.shop)}
     >
-      <Coin />
+      <JloreMark />
       <span className="jlore-pill__count" aria-hidden="true">
         {formatNumber(shown)}
       </span>

@@ -1743,10 +1743,10 @@ describe("issue #6601 deck-switch polish", () => {
 
   it("issue #6601 re-picking the shown portrait records no Undo step and schedules no save", async () => {
     const { server, tick } = mount({ decks: [savedDeck("a", "Aggro", ONE, 1)], initialOpen: { kind: "deck", id: "a" } });
-    // A deck with a null portrait shows Mr. Vanilla.
+    // A deck with a null portrait shows the hero it brings, picked by its "no hero" choice (R10040000).
     expect(screen.getByTestId(DECK_UNDO)).toBeDisabled();
     fireEvent.click(screen.getByTestId("portrait-current"));
-    fireEvent.click(screen.getByTestId("portrait-pick-vanilla"));
+    fireEvent.click(screen.getByTestId("portrait-pick-favorite"));
     expect(screen.queryByRole("dialog", { name: "Choose a hero portrait" })).toBeNull();
     expect(screen.getByTestId(DECK_UNDO)).toBeDisabled();
     await tick(DECK_AUTOSAVE_DEBOUNCE_MS);
