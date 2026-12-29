@@ -673,6 +673,8 @@ describe("pick (C #44)", () => {
     expect(rule(".prompt-card[data-over-budget] > :not(.prompt-card-over)")).toContain("opacity: 0.45;");
     expect(rule(".prompt-card-over")).toContain("position: absolute;");
     expect(rule(".prompt-card-over")).not.toContain("nowrap");
+    // Raised, it paints over the sticky Confirm bar as the picker scrolls under it.
+    expect(rule(".prompt-card-over")).not.toContain("z-index");
   });
 
   it("respects min and max: Confirm waits for min, and a pick past max is not taken", () => {

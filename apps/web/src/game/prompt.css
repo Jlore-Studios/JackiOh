@@ -158,13 +158,13 @@
   opacity: 0.45;
 }
 
-/* Over the face, out of the flow, so no card moves; the words wrap on a narrow card. */
+/* Over the face, out of the flow, so no card moves; the words wrap on a narrow card. It takes no
+   `z-index`: coming after the dimmed face is enough, and a raised line paints over the sticky actions. */
 .prompt-card-over {
   position: absolute;
   inset-inline: var(--space-1);
   top: 38%;
   transform: translateY(-50%);
-  z-index: var(--z-raised);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--pal-lacquer-900);
