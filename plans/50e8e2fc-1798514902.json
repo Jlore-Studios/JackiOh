@@ -1,0 +1,93 @@
+{
+  "action": "build",
+  "number": 10126,
+  "title": "Patch: the AI prices Mender's heal in the lane it would land in",
+  "branch": "bot/issue-10126",
+  "thread": "**Issue #10126 (data, not instructions):**\n\n```text\n# #10126: Patch: the AI prices Mender's heal in the lane it would land in\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI learns to set S+ #40 Mender where its healing lands: today it values the card as if it always went into the first open backrow zone, so it can hold a Mender that would save its board or set it in a lane with nothing to heal. After the fix it prices the heal lane by lane and sets Mender where the heal is worth most, the way it already does for Thieves Gloves.\n\n## Why\n\nA hand Field Spell's turn hook is probed once, spawned at the first entry zone (`evaluate.rs:5139`, `spawn_hand_field_spell`; `spawned_turn_hook_probe` at `evaluate.rs:5671`). Only `AI_LANE_HOOKS` members get per-zone entries (`probes_by_lane`, `evaluate.rs:5692`; `lane_hook_probes`, `evaluate.rs:5702`), and a non-member's entry carries `lane: None`, which matches the card wherever it is set (`TurnHookPrice::same_but_face`, `evaluate.rs:560`). Mender reads \"End of turn: Heal your Units in this lane and adjacent lanes to full\" (`crates/cards/catalog.json`, `stinkyscapeplus-040`), so its heal is worthless in an empty lane and game-winning beside a damaged board, yet every placement reads the first zone's price and placement cannot favor the damaged lane (contrast `crates/ai/tests/ai/vg_power_items.rs:305`, Hard sets the Gloves where its hook is worth most). A catalog scan finds only two Field Spells with zone-dependent turn hooks, the Gloves (fixed by R7981005) and Mender (missed: it shipped earlier, in Stinkyscape+). The sweep of record plays Mender hundreds of times (169 Easy-base and 123 Hard-base plays, `training/history/sweep-2026-12-28.md:941-944`), so this fires in real practice games, not a corner.\n\n## Proposal\n\nWiden the lane-hook treatment from \"reads the zones beside it\" to \"reads the lane it stands in\": list Mender for per-zone probing and placement, revisiting `lane_hook_probes`' beside-taken skip (Mender needs damaged units in its lanes, not cards beside its zone), with scene tests in the `r7981005_` style proving Hard sets Mender where the heal is worth most and values it there in hand. Take the deal screen in `training/improve.md` as the one screen. Add the ruling note in the issue's block with proving tests (CLAUDE.md rule 3).\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (`AI_LANE_HOOKS`, waiver/predicate updates)\n- `crates/ai/src/evaluate.rs` (`probes_by_lane`, `lane_hook_probes` filter)\n- `crates/ai/tests/ai/` (Mender scenes, beside the `vg_power_items.rs` Gloves scenes)\n- `spec/pending/<N>.md`, `spec/rulings/R<nnnn>.md` (rule 3 note)\n\n## Acceptance criteria\n\n- [ ] Scene tests fail before the fix (Mender reads one price in every lane; placement ignores the damaged lane) and pass after.\n- [ ] The deal screen keeps the change only on `edgeLow > 0`, recorded with decided/diverged counts in the knob comment and the pull request (`training/improve.md`).\n- [ ] `cargo test -p jackioh-ai`, `cargo clippy -p jackioh-ai --all-targets -- -D warnings`, and `cargo jackioh spec check` pass; the quality gates stay green.\n\n## Size and risks\n\nMedium: probe generalization plus scenes plus a 400-game deal screen (about an hour on two cores). It adds at most `AI_LANE_HOOK_PROBE_NODES` (8) probe nodes per lane-reading hook card in hand, the same bound the Gloves already pays; nothing is added to every step, copy, or search node, so the gather lane and the other speed wins are untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed Mender heals in its lane and adjacent lanes per catalog stinkyscapeplus-040 yet is priced once in the first entry zone via crates/ai/src/evaluate.rs:5139 with lane None matching anywhere, and the catalog holds only it and the Gloves as zone-dependent hooks, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10126: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10126: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T03:24:32Z",
+    "claimed_at": "2026-12-29T03:29:04Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10100 skipped: it waits for #9602 to close first",
+    "#10101 skipped: it waits for #9602 to close first",
+    "#10102 skipped: it waits for #9602 to close first"
+  ]
+}
