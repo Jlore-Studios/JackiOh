@@ -65,7 +65,8 @@ function fetchLines(view: BgView): void {
   engine.preloadVoices(keys);
 }
 
-export function useBattlegroundsSound(view: BgView, seed?: number): { floor: VoiceFloor; lines: BoardLines } {
+/** The screen's one floor, for as long as it is up. */
+function useSaid(seed?: number): Said {
   const [said] = useState<Said>(() => {
     // Through the page's engine of the moment, which a test may swap.
     const floor = createVoiceFloor({
@@ -75,6 +76,20 @@ export function useBattlegroundsSound(view: BgView, seed?: number): { floor: Voi
     const dice = createLineDice(seed ?? crypto.getRandomValues(new Uint32Array(1))[0] ?? 0);
     return { floor, dice, lines: createFightLines(floor, dice) };
   });
+  useEffect(
+    () => () => {
+      said.floor.clear();
+    },
+    [said],
+  );
+  return said;
+}
+
+/** The fight's lines alone, for a screen with no shop of the viewer's own (R9939001). */
+export const useFightLines = (): BoardLines => useSaid().lines;
+
+export function useBattlegroundsSound(view: BgView, seed?: number): { floor: VoiceFloor; lines: BoardLines } {
+  const said = useSaid(seed);
   const tables = useSoundTables();
   const inShop = view.phase === "shop";
 
@@ -89,13 +104,6 @@ export function useBattlegroundsSound(view: BgView, seed?: number): { floor: Voi
       out.close();
     };
   }, [inShop]);
-
-  useEffect(
-    () => () => {
-      said.floor.clear();
-    },
-    [said],
-  );
 
   useLayoutEffect(
     () =>

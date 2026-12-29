@@ -57,7 +57,7 @@
     "areas": [
       {
         "id": "rules",
-        "focus": "the rules engine, the cards and the dungeon run: `crates/engine`, `crates/cards`, `crates/run` and the spec they implement (`spec/`): rules, keywords, rulings, card scripts, card data and balance"
+        "focus": "the rules engine, the cards, the dungeon run, the Tower and the puzzles: `crates/engine`, `crates/cards`, `crates/run` and the spec they implement (`spec/`): rules, keywords, rulings, card scripts, card data and balance (Battlegrounds is `battlegrounds`)"
       },
       {
         "id": "ai",
@@ -65,19 +65,23 @@
       },
       {
         "id": "server",
-        "focus": "online play: `crates/server`, `crates/shared`, `apps/edge` and `infra/`: matches, accounts, the store and its migrations, access rules, the site Worker"
+        "focus": "online play: `crates/server`, `crates/shared`, `apps/edge` and `infra/`: matches, accounts, the store and its migrations, access rules, the site Worker (Battlegrounds' lobbies are `battlegrounds`)"
       },
       {
         "id": "client",
-        "focus": "the web client's workings: `apps/web`: its state and its wiring to the engine and the server, input, audio, accessibility, translations, errors and reconnects, and its unit tests (how it looks and feels is `ui`)"
+        "focus": "the web client's workings: `apps/web`: its state and its wiring to the engine and the server, input, audio, accessibility, translations, errors and reconnects, and its unit tests (how it looks and feels is `ui`, and Battlegrounds' screens are `battlegrounds`)"
       },
       {
         "id": "ui",
-        "focus": "how the game looks and feels to a player: `apps/web`'s board, screens, card faces, animations and layout on a phone and a desktop, judged by simplicity (fewer controls, steps and words to do a thing), consistency (one way to show one thing: spacing, type, colour, icons, motion and wording), legibility (a card, its numbers and the board's state read at a glance, at every size), performance in the browser (load time, frame rate, animation cost, layout shift) and a distinct flavour of its own rather than a generic card-game look"
+        "focus": "how the game looks and feels to a player: `apps/web`'s board, screens, card faces, animations and layout on a phone and a desktop, judged by simplicity (fewer controls, steps and words to do a thing), consistency (one way to show one thing: spacing, type, colour, icons, motion and wording), legibility (a card, its numbers and the board's state read at a glance, at every size), performance in the browser (load time, frame rate, animation cost, layout shift) and a distinct flavour of its own rather than a generic card-game look (Battlegrounds' screens are `battlegrounds`)"
       },
       {
         "id": "tests",
         "focus": "tests and tooling: `e2e/`, `crates/tools`, `crates/wasm`, `scripts/` and the checks they run: the fuzz, the golden replays, the engine's performance budgets, mutation testing and how fast and how trustworthy CI is"
+      },
+      {
+        "id": "battlegrounds",
+        "focus": "Battlegrounds, the mode of up to eight players, from its rules to its screens: `crates/run/src/battlegrounds/` (the shop, the fights, the heroes and the bots that fill a lobby), `crates/cards/src/scripts/battlegrounds/`, `crates/server/src/battlegrounds/`, `apps/web/src/battlegrounds/` and the spec they implement (`spec/18-battlegrounds.md`, `spec/08-catalog/8.18-battlegrounds.md`): rules, balance, how well its bots play, lobbies and reconnects, and how it looks and plays on a phone and a desktop"
       }
     ]
   },

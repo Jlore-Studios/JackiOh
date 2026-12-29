@@ -9,9 +9,10 @@ import { animTestid, planEntries, type AnimationEntry } from "../../game/animati
 import { testid } from "../../game/contract.ts";
 import { fullBoardView, withEvents } from "../../test/fixtures.ts";
 import { endOf, envOf, run } from "../../test/signatures.ts";
+import { CATALOG } from "../../wire/cards.ts";
 import { planCardMotif } from "../cardFx.ts";
 import { FX_CARD_TABLE, type FxCardEntry } from "../cards/tables.ts";
-import { FX_INTENSITY_SCALE, FX_MAX_TAIL_MS, FX_MOTIF_BARRAGE_MAX, FX_MOTIF_SCALE_MAX, FX_MOTIF_TRAUMA } from "../constants.ts";
+import { FX_CAUSE_TAG_TAIL_MS, FX_INTENSITY_SCALE, FX_MAX_TAIL_MS, FX_MOTIF_BARRAGE_MAX, FX_MOTIF_SCALE_MAX, FX_MOTIF_TRAUMA } from "../constants.ts";
 import { planFx } from "../cues.ts";
 import { FLAVOR_LOOKS, FLAVOR_SUB_LOOKS, paletteLook, type FxPalette } from "../flavors.ts";
 import { flavorLookOf } from "../flavorSource.ts";
@@ -184,13 +185,47 @@ describe("R2784000 the damage and removal motifs", () => {
     expect(bare).not.toHaveProperty("link");
   });
 
+  it("Issue #10110 a played Spell's damage link names its play", () => {
+    const view = fullBoardView();
+    const target = view.you.units[0]?.instanceId ?? "";
+    const events: GameEvent[] = [{ type: "damage", sourceId: "spell", targetId: target, amount: 2, combat: false }];
+    const env = envOf();
+    env.memory.remember([played("p2", "spell", "core-035"), ...events]);
+    const cues = planMotif(specOf("bolt"), { ...galleryEntry(events, view), durationMs: 400 }, view, env);
+    expect(cues.find((cue) => cue.kind === "splat")).toMatchObject({
+      link: { from: testid.hero("opponent"), to: testid.card(target), play: "spell" },
+    });
+  });
+
+  it("R10110000 the wipe motif tags each card removed with the resolving card, and none for a hidden play", () => {
+    const view = fullBoardView();
+    const entry = fixtureEntry("wipe", 400, view);
+    const tagsUnder = (play: GameEvent) => {
+      const env = envOf();
+      env.memory.remember([play]);
+      return planMotif(specOf("wipe"), entry, view, env).flatMap((cue) => (cue.kind === "causeTag" ? [cue] : []));
+    };
+    const tags = tagsUnder(played("p1", "ex", "classicplus-032-2"));
+    const cards = [...view.you.units, ...view.opponent.units].flatMap((unit) => (unit === null ? [] : [testid.card(unit.instanceId)]));
+    expect(tags.map((tag) => tag.link.to)).toEqual(cards);
+    for (const tag of tags) {
+      expect(tag).toMatchObject({ text: CATALOG["classicplus-032-2"]?.name, at: { kind: "testid", testid: tag.link.to }, delayMs: 0 });
+      expect(tag.durationMs).toBe(400 + FX_CAUSE_TAG_TAIL_MS);
+    }
+    expect(tagsUnder(played("p2", "hidden", "hidden"))).toEqual([]);
+    // With no play resolving there is no cause to print.
+    expect(planned("wipe").filter((cue) => cue.kind === "causeTag")).toEqual([]);
+  });
+
   describe("Issue #9800 each damage motif's splats name their cause", () => {
     const DAMAGE_MOTIFS = ["bolt", "volley", "barrage", "lance", "nova", "scorch"] as const satisfies readonly DrawnMotif[];
     /** Every damage splat's link, and the one it should carry: `from` to the target it lands on. */
-    const expectLinked = (cues: readonly FxCue[], from: string, count: number, label: string): void => {
+    const expectLinked = (cues: readonly FxCue[], from: string, count: number, label: string, play?: string): void => {
       const splats = cues.filter((cue) => cue.kind === "splat");
       expect(splats, label).toHaveLength(count);
-      for (const splat of splats) expect(splat.link, label).toEqual({ from, to: splat.at.kind === "testid" ? splat.at.testid : "" });
+      for (const splat of splats) {
+        expect(splat.link, label).toEqual({ from, to: splat.at.kind === "testid" ? splat.at.testid : "", ...(play === undefined ? {} : { play }) });
+      }
     };
     const hitsFrom = (sourceId: string | null, targets: readonly string[]): GameEvent[] =>
       targets.map((targetId) => ({ type: "damage", sourceId, targetId, amount: 2, combat: false }));
@@ -226,7 +261,7 @@ describe("R2784000 the damage and removal motifs", () => {
           env.memory.remember([played("p2", playedId, "core-035"), ...events]);
           return planMotif(specOf(motif), { ...galleryEntry(events, view), durationMs: 400 }, view, env);
         };
-        expectLinked(plan("spell", "spell"), testid.hero("opponent"), targets.length, motif);
+        expectLinked(plan("spell", "spell"), testid.hero("opponent"), targets.length, motif, "spell");
         for (const cues of [plan(null, "spell"), plan("hidden", "hidden")]) {
           const splats = cues.filter((cue) => cue.kind === "splat");
           expect(splats, motif).toHaveLength(targets.length);
