@@ -12,10 +12,11 @@ import { KEYWORD_CALLOUT_ICONS } from "../cards/keywordCallouts.ts";
 import { ART_PLANES } from "../cards/art/pictures.ts";
 import { fragmentRef, signatureLength, signatureSize } from "../cards/FullArtSignature.tsx";
 import { SIGNATURE_FACES } from "../cards/signatureFaces.ts";
+import { showcaseTestid } from "../game/showcase/constants.ts";
 import { FX_FOG_ICONS, FX_FOG_PAD, FX_FOG_PUFFS, FX_HOLD_TURN_DEG, FX_HOLD_TURN_PX } from "./constants.ts";
 import { atOf, pointIn } from "./anchors.ts";
 import { ART_ATTRS, TAKEOVER_ART_DRAWINGS, takeoverArtParts, type TakeoverDrawing } from "./takeoverArt.ts";
-import type { FxBox, FxChaosCue, FxDomCue, FxHoldCue, FxIcon, FxRollCue, FxSplatTone, FxTakeoverStage, FxTimedPoint, FxTint, SetPieceShape } from "./types.ts";
+import type { FxBox, FxChaosCue, FxDomCue, FxHoldCue, FxIcon, FxRollCue, FxSplatLink, FxSplatTone, FxTakeoverStage, FxTimedPoint, FxTint, SetPieceShape } from "./types.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 
 export type DomEffectBoxes = { at?: FxBox | null; from?: FxBox | null; to?: FxBox | null };
@@ -390,6 +391,21 @@ function signedAmount(tone: FxSplatTone, amount: number, crit: boolean): string 
   return crit ? `${text}${CRIT_MARK}` : text;
 }
 
+/**
+ * Issue #9800: the link's two ends as attributes of `el`. Issue #10110: a link from a caster's hero takes the
+ * showcase's card instead while the showcase shows that very play (`data-showcase-instance`): the hero is
+ * where the shot flies from, the card is what did it.
+ */
+function stampLink(el: HTMLElement, link: FxSplatLink): void {
+  const shown =
+    link.play !== undefined &&
+    [...el.ownerDocument.querySelectorAll(`[data-testid="${showcaseTestid.root}"]`)].some(
+      (showcase) => showcase.getAttribute("data-showcase-instance") === link.play,
+    );
+  el.setAttribute("data-link-from", shown ? showcaseTestid.face : link.from);
+  el.setAttribute("data-link-to", link.to);
+}
+
 export function mountDomEffect(root: HTMLElement, cue: FxDomCue, boxes: DomEffectBoxes): DomEffect | null {
   const doc = root.ownerDocument;
   const el = doc.createElement("div");
@@ -403,10 +419,16 @@ export function mountDomEffect(root: HTMLElement, cue: FxDomCue, boxes: DomEffec
       if (cue.crit === true) el.setAttribute("data-crit", "true");
       // Issue #9800: a linked splat stamps its cause-to-target edge for the legibility reader; an
       // unlinked one mounts neither attribute, exactly as before.
-      if (cue.link !== undefined) {
-        el.setAttribute("data-link-from", cue.link.from);
-        el.setAttribute("data-link-to", cue.link.to);
-      }
+      if (cue.link !== undefined) stampLink(el, cue.link);
+      placeAtCenter(el, at);
+      break;
+    }
+    case "causeTag": {
+      // R10110000: the cause's name on a card a wipe takes, drawn by fx.css from `data-text` (no text node).
+      const at = boxes.at ?? null;
+      if (at === null) return null;
+      el.setAttribute("data-text", cue.text);
+      stampLink(el, cue.link);
       placeAtCenter(el, at);
       break;
     }

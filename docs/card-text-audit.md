@@ -2,13 +2,13 @@
 
 A record of one pass over the rules text of every catalog entry, both faces: 1810 entries read, 366 reworded, 1444 kept. The wordings it settled are §5.4's (R8716000); this page is their history, no rule reads it, and later cards owe it nothing.
 
-Sets read: Vainglorious, Felinors vs Humans, Stinkyscape++, Infinite Assault, Stinkyscape+, Stinkyscape, Meditative, Meditative+, Classic+, Classic, Core, Training Grounds, Puzzle Box. None is unread.
+Sets read: Vainglorious+, Vainglorious, Felinors vs Humans, Stinkyscape++, Infinite Assault, Stinkyscape+, Stinkyscape, Meditative, Meditative+, Classic+, Classic, Core, Training Grounds, Puzzle Box. None is unread.
 
 A row gives the entry, its verdict and why. A changed row shows the lines that differ, `/` between lines and `{key}` for a number the card declares; entries with the same words on both faces share a row. "Flavor" marks a line in a voice of its own, kept word for word.
 
 ## Face limit
 
-A face holds 6 lines of about 28 characters (R1017000). 166 entries ran past it on either face before this pass and 151 do after. Each prints a short form or clamps, and needs its length for the reason given:
+A face holds 6 lines of about 28 characters (R1017000). 166 entries ran past it on either face before this pass and 151 do after. Vainglorious+ adds 11, below. Each prints a short form or clamps, and needs its length for the reason given:
 
 | Entry | Lines | Why it stays over |
 |---|---|---|
@@ -162,6 +162,17 @@ A face holds 6 lines of about 28 characters (R1017000). 166 entries ran past it 
 | VG #215.7 Fimbulwinter | 8 | 3 separate lines of rules, none of them a repeat. |
 | VG #219 Sovereigns Rise | 8 | One rule whose conditions all change what a player does. |
 | VG #220 The Forgotten | 9 | 5 separate lines of rules, none of them a repeat. |
+| VG+ #1 Ozo | 9 | Two Activates beside the keyword line, each with its rule. |
+| VG+ #4 Roll Lock: River | 8 | The six cards it adds, by name. |
+| VG+ #4.2 River Mobile Loser | 8 | A summon for each coin count. |
+| VG+ #6 Vamos Machine | 7 | One rule whose conditions all change what a player does. |
+| VG+ #8 Brim Stoner | 9 | 3 separate lines of rules, none of them a repeat. |
+| VG+ #11 Jafka | 22 | Four Heroic options, each with its rule. |
+| VG+ #12 Midnight Tumulation | 7 | 3 separate lines of rules, none of them a repeat. |
+| VG+ #21 Go Big or Go Home | 16 | The list of its prizes, which its mode menu shows. |
+| VG+ #22.1 Worldspine Wurm | 7 | 3 separate lines of rules, none of them a repeat. |
+| VG+ #22.3 Vigor | 9 | 3 separate lines of rules, none of them a repeat. |
+| VG+ #22.4 It That Betrays | 8 | 2 separate lines of rules, none of them a repeat. |
 | IA #235 The Prime Generator | 7 | 3 separate lines of rules, none of them a repeat. |
 
 ## Code that reads card text
@@ -445,6 +456,43 @@ No script was found to disagree with its card's rules.
 | VG #218 Weighted Trace | kept | One short effect that names what it hits or gives. | | |
 | VG #219 Sovereigns Rise | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | VG #220 The Forgotten | kept | 4 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
+
+## Vainglorious+
+
+30 entries: 3 changed, 27 kept.
+
+| Entry | Verdict | Why | Before | After |
+|---|---|---|---|---|
+| VG+ #1 Ozo | kept | Two Activates beside the keyword line, each with its rule; "Dash" is its script's move. | | |
+| VG+ #2 Bo Knows Vainglorious | kept | "perfect" as C+ #27's; the second line names the target its view marks (R9663091). | | |
+| VG+ #3 Skye | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |
+| VG+ #4 Roll Lock: River | kept | Summoning and triggering as S++ #8's; the six cards it adds, by name. | | |
+| VG+ #4.1 River Loser | kept | "Heads" and "Tails" as S+ #20's. | | |
+| VG+ #4.2 River Mobile Loser | kept | "Flip a coin 3 times" as Core #4's; the summon for each coin count, which no older face lists. | | |
+| VG+ #5 Mr. Vamos | kept | "When ... is destroyed" as VG #209's and "until the end of your next turn" as VG #6's; "every combat keyword" is what its script grants. | | |
+| VG+ #6 Vamos Machine | kept | "Reveals when ... would die" as S #138's and "Bounce it instead" as C #14's; the attack from hand and the resummon are its script's (R9663030). | | |
+| VG+ #7 Clove | kept | "Place" is its script's verb (R9663034); "on either side" as FvH #42's. | | |
+| VG+ #8 Brim Stoner | kept | Its Cry as #7's; "Burns" with its Each-subject as VG #39's "draws", and the "else" as VG #149's. | | |
+| VG+ #9 DC Kitten | kept | "After" is its script's timing: a killing hit sets it off none (R780). | | |
+| VG+ #10 Fufuka | changed | Quotes the Death it grants word for word; the Embiggened line names its own. | Give a Unit "Death: Resummon this," once. / Embiggened (+2): For good. | Give a Unit "Death: Resummon this, once." / Embiggened (+2): "Death: Resummon this." instead. |
+| VG+ #11 Jafka | kept | Heroic and Mighty as VG #38's; each option in §5.4's words, the Trill and Gentle but Cruel naming what the script runs. | | |
+| VG+ #12 Midnight Tumulation | changed | Now "randomly split among", as S #19's and S #129's. | Cry: Spend 0 to {most} mana to deal 1, 2, 4, 7, 11 or 16 damage, split among all enemy Units.<br>Radiant: Cry: Spend 0 to {most} mana to deal 2, 4, 8, 14, 22 or 32 damage, split among all enemy Units. | Cry: Spend 0 to {most} mana to deal 1, 2, 4, 7, 11 or 16 damage, randomly split among all enemy Units.<br>Radiant: Cry: Spend 0 to {most} mana to deal 2, 4, 8, 14, 22 or 32 damage, randomly split among all enemy Units. |
+| VG+ #13 Soul Mirror | kept | "Each copy attacks its original": the mirror-attack no older face prints. | | |
+| VG+ #14 J-lease V-Vain EX-plorer | kept | "Craft a custom ..." as VG #95's, and "different Costs" as §5.4's comparisons print it; the Radiant line names its secret options (R9663072). | | |
+| VG+ #15 Jel Japo | flavor | "Smuggle" stays word for word: it is flavor for "shuffle into" and no keyword, by the designer's call (`docs/vainglorious-plus-set.md`, call 7). | | |
+| VG+ #16 Wastes Titan | kept | "Cry and when this attacks" as C #45's, and "Recruit a backrow card" as the Recruit faces'; the backrow Tributes are its script's flag (R9663143). | | |
+| VG+ #17 Itembin Oomen | kept | One short effect that names what it hits or gives. | | |
+| VG+ #18 Jufufu | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |
+| VG+ #19 F2Per | kept | "Cast a random ..." as S #141's, and "(0) Cost card" as M #4's. | | |
+| VG+ #20 Counter Spell+ | kept | Its base as C #17's, and the Radiant copy as C #17's "The copy costs (N)." | | |
+| VG+ #21 Go Big or Go Home | changed | Now "Draw 3." and "Cast a Jogg's Box.", and "exiled" as C #50's; the table and "Cash out" stay as its mode menu's. | 1: a Coin. 2: a Narcor. 3: draw 3. 4: a Jogg's Box is cast. 5: 3 Radiant Narcors. 6: a Terminus card. 7: a Terminus card. It costs (0). 8: a Radiant Terminus card. It costs (0). / End of turn: Return this to hand if it isn't Exiled. | 1: a Coin. 2: a Narcor. 3: Draw 3. 4: Cast a Jogg's Box. 5: 3 Radiant Narcors. 6: a Terminus card. 7: a Terminus card. It costs (0). 8: a Radiant Terminus card. It costs (0). / End of turn: Return this to hand if it isn't exiled. |
+| VG+ #22 The Otherworld's Champions | kept | The three cards it adds, by name. | | |
+| VG+ #22.1 Worldspine Wurm | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
+| VG+ #22.2 Green Wurm | kept | Only a keyword line. | | |
+| VG+ #22.3 Vigor | kept | "would take damage" and "prevent it" as the older faces print them, and "that much" as IA #62's. | | |
+| VG+ #22.4 It That Betrays | kept | "When this attacks" for its before-the-hit steal (R9663011); "permanents" reaches the backrow. | | |
+| VG+ #T-false-vacuum False Vacuum | kept | "Cast ..." as VG #142's; "more copies" beside the one cast. | | |
+| VG+ #T-smoke Smoke | kept | Its script's pile move (R9663035), which no older face prints. | | |
 
 ## Felinors vs Humans
 

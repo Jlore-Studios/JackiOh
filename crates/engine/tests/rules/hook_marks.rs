@@ -1002,6 +1002,7 @@ fn r4395001_golden_texts_leave_out_a_destroyed_events_animated() {
         died_as: None,
         token_face: None,
         killer_controller: None,
+        fell: None,
         via: None,
     };
     assert_eq!(events_text(&[died(Some(true))]), events_text(&[died(None)]));
@@ -1038,6 +1039,7 @@ fn died_as_applied(state: &mut GameState, card: &CardInstance, died_as: Option<C
             died_as,
             token_face: None,
             killer_controller: None,
+            fell: None,
             via: None,
         }],
         causes: Vec::new(),
