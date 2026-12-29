@@ -9830,10 +9830,12 @@
           "provider": "muse-1",
           "tier": "medium"
         },
-        "at": "2026-12-29T18:47:33Z",
-        "built_by": "claude-3",
+        "at": "2026-12-29T19:34:21Z",
+        "built_by": "muse-1",
         "by": "`muse` (medium)",
-        "sha": "86768a8470e1da5db8d9bb31de7864d1d6fcefff"
+        "carried_from": "86768a8470e1da5db8d9bb31de7864d1d6fcefff",
+        "resolved_by": "`muse` (medium)",
+        "sha": "6502d125433fb30bc925d4e05680adba9ab7266d"
       },
       "cross_rounds": 0,
       "died": 0,
