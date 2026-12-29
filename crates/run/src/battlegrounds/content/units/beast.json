@@ -41,7 +41,7 @@
     "tier": 3,
     "tribes": ["Beast"],
     "attack": 4,
-    "health": 2,
+    "health": 3,
     "extraKeywords": [{ "kind": "Charge" }],
     "text": "Charge, First Strike",
     "radiantText": "Charge, First Strike"

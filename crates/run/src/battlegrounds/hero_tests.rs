@@ -499,7 +499,7 @@ fn bg7_drake_breeder_fuses_a_beast_into_its_neighbor() {
         );
     }
     lobby.act(0, lobby.power(Some(wolf)));
-    assert_eq!(lobby.stats(0, wolf), (4 + 5, 2 + 7));
+    assert_eq!(lobby.stats(0, wolf), (4 + 5, 3 + 7));
     assert!(lobby.seat(0).board[1].is_none());
     let keywords = super::rules::keywords_of(&lobby.content, lobby.card(0, wolf));
     assert!(

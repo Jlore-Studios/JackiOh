@@ -425,7 +425,7 @@ fn r9253004_carnivorous_cube_base_and_radiant() {
             warband.units[0].memory = [("eaten".to_string(), meal)].into();
             let fought = against_wall(warband);
             assert_eq!(fought.summoned(wolf), copies, "radiant {radiant}");
-            let stats = if full { (8, 4) } else { (4, 2) };
+            let stats = if full { (8, 6) } else { (4, 3) };
             assert!(
                 fought
                     .stood(wolf)
