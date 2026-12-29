@@ -153,7 +153,8 @@ A spec whose page never returns (a blocked main thread, an endless loop) outlive
 those run in the page. `support/stallWatch.ts` (#9791, #9845) watches from Node in both runs: past `STALL_FLOOR_MS` (5 minutes), or
 `STALL_WEIGHT_FACTOR` (2) times its weight when that is longer — in `WEIGHTS` for an e2e spec, in `COMPONENT_WEIGHTS`
 for a component one — it prints
-`[e2e] stalled: <spec> …` with the CPU each renderer used over a second (near 1 s is a loop, near 0 a wait) and kills
+`[e2e] stalled: <spec> …` with the CPU each renderer used over a second (near 1 s is a loop, near 0 a wait), says
+under it where each page stood (`[e2e] where it stood:`, #10097: the test and Cypress command of a page that answers over DevTools, or that it does not answer, so its main thread is blocked), and kills
 the page. Cypress then fails that spec as a crashed renderer, plays the next one and exits non-zero. Nothing is retried.
 
 Chrome 155 kills its own network service now and then under Cypress 16, whose Chrome runs pause

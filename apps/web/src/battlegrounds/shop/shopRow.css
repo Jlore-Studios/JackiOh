@@ -97,4 +97,25 @@
   .bg-tavern {
     --between: var(--space-2);
   }
+
+  /* No ware narrower than a finger where the row has the height for it, and the Units share what is left: an augment
+     sells a sixth (#10097). */
+  .bg-tavern > .bg-cell {
+    --tall: calc(100cqh - 2 * var(--between));
+    --across: calc(100cqw - 11 * var(--between));
+    --least: min(var(--hit-min), calc(var(--tall) * 5 / 7));
+    --unit: min(
+      calc(var(--tall) * 0.86),
+      calc(var(--across) / (var(--bg-units) + 0.83 * var(--bg-wares))),
+      calc((var(--across) - var(--bg-wares) * var(--least)) / max(1, var(--bg-units)))
+    );
+  }
+
+  .bg-tavern > .bg-cell[data-ware="true"] {
+    --ware: max(var(--least), calc(var(--unit) * 0.83));
+
+    width: var(--ware);
+    /* A pixel to spare: a height rounded down would take the 5 by 7 card's width under the finger's. */
+    height: calc(var(--ware) * 7 / 5 + 1px);
+  }
 }

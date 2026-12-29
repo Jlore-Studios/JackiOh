@@ -48,6 +48,18 @@ describe("#9527 Battlegrounds on a phone", () => {
     expect(rule("places.css", ".bg-placed__row")).toContain("flex-wrap: wrap;");
   });
 
+  it("#10097 a ware on a sideways phone is never narrower than a finger", () => {
+    const text = read("shop/shopRow.css").replace(/\s+/g, " ");
+    const sideways = text.slice(text.indexOf(SIDEWAYS));
+    // The card keeps 5 by 7 inside its cell, so the cell's height follows its width.
+    expect(sideways).toContain("--least: min(var(--hit-min), calc(var(--tall) * 5 / 7));");
+    expect(sideways).toContain(
+      '.bg-tavern > .bg-cell[data-ware="true"] { --ware: max(var(--least), calc(var(--unit) * 0.83)); width: var(--ware); height: calc(var(--ware) * 7 / 5 + 1px); }',
+    );
+    // What the wares keep, the Units give up, so the row still fits.
+    expect(sideways).toContain("calc((var(--across) - var(--bg-wares) * var(--least)) / max(1, var(--bg-units)))");
+  });
+
   it("#9527 the sideways phone's block comes last in every sheet that has one", () => {
     const sideways = globSync(["*.css", "shop/*.css"], { cwd: HERE }).filter((name) => read(name).includes(SIDEWAYS));
     // The screens a phone on its side lays out anew.
