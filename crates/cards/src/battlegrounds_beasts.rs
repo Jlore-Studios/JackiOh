@@ -1,5 +1,5 @@
-//! R9253003: who is a Beast in a Battlegrounds combat. The engine has no such tag, so the scripts that name
-//! Beasts read this list; `crates/run` holds it equal to its content's.
+//! R9253003: who is a Beast in a Battlegrounds combat. The Beast tag is on more cards than the mode counts
+//! (R10226000), so the scripts that name Beasts read this list; `crates/run` holds it equal to its content's.
 
 use jackioh_engine::prelude::*;
 

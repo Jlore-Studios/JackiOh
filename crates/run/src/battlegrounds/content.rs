@@ -40,7 +40,7 @@ pub const BG_TRIBES: [BgTribe; 5] = [
 ];
 
 impl BgTribe {
-    /// The card game's tag for it, which scripts read; the mode's own two have none.
+    /// The tag a combat grants for it, which scripts read; none for Fleet and Beast, whose tags no script asks for (R9251001).
     pub fn tag(self) -> Option<Tag> {
         match self {
             BgTribe::Human => Some(Tag::Human),

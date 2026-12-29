@@ -1,4 +1,4 @@
-//! Meditative #52 Economic Anxiety (SPEC §8.8 row 52, MD-D4, R1120, R195, R5113000, R1121, R940).
+//! Meditative #52 Economic Anxiety (SPEC §8.8 row 52, MD-D4, R1120, R195, R5113000, R1121, R940, R10226000).
 //! A combat-only attack modifier, not an aura layer. Tags are printed (`def_of(..).tags`), so granted tags never
 //! count; an Untagged Unit shares nothing, so it qualifies on both sides (M10).
 
@@ -51,11 +51,14 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    /// Felinor 3/4, Human 4/4, big Felinor 3/10, untagged Scarab 1/1.
+    /// Felinor 3/4, Human 4/4, big Felinor 3/10, an untagged 1/1.
     const FELINOR: &str = "core-012";
     const VANILLA: &str = "core-008";
     const BIG: &str = "core-043";
+    const PLAIN: &str = "stand-in (1) 1/1";
+    /// #7 Jewelosco Scarab 1/1 and #32 Prem Panther, both Beasts.
     const SCARAB: &str = "core-007";
+    const PANTHER: &str = "core-032";
     /// M #25 Blue-Eyes White Felinor, 12/9: immune to tribal tag hate.
     const WHITE_FELINOR: &str = "meditative-025";
     /// C #61 Plague Bringer Goliath 7/7 Plague, Trample; an untagged 3/4 with Cleave.
@@ -73,16 +76,16 @@ mod tests {
 
     fn anxiety_game() -> Scenario {
         scenario(json!({
-            "p1": { "field": [FELINOR, SCARAB], "backrow": [ID] },
+            "p1": { "field": [FELINOR, PLAIN], "backrow": [ID] },
             "p2": { "field": [VANILLA, BIG] },
         }))
     }
 
-    /// R940's game: a Human and an untagged Scarab facing M #25 (lane 1) and a big Felinor (lane 2); neither attacker
+    /// R940's game: a Human and an untagged 1/1 facing M #25 (lane 1) and a big Felinor (lane 2); neither attacker
     /// shares a tag with either.
     fn white_felinor_game(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "field": [VANILLA, SCARAB], "backrow": [ID] },
+            "p1": { "field": [VANILLA, PLAIN], "backrow": [ID] },
             "p2": { "field": [WHITE_FELINOR, BIG] },
         }));
         if radiant {
@@ -139,7 +142,7 @@ mod tests {
     fn r5113000_an_immutable_attacker_gets_no_bonus() {
         const IMMUTABLE: &str = "stand-in (1) 3/5 Immutable";
         let mut s = scenario(json!({
-            "p1": { "field": [IMMUTABLE, SCARAB], "backrow": [ID] },
+            "p1": { "field": [IMMUTABLE, PLAIN], "backrow": [ID] },
             "p2": { "field": [VANILLA, BIG] },
         }));
         let wall = s.unit(P1, 1).unwrap().id;
@@ -225,13 +228,13 @@ mod tests {
     fn r1121_condition_targets_are_on_the_viewers_own_attackers_in_their_main_phase() {
         let mut s = anxiety_game();
         let felinor = s.unit(P1, 1).unwrap().id;
-        let scarab = s.unit(P1, 2).unwrap().id;
+        let plain = s.unit(P1, 2).unwrap().id;
         let vanilla = s.unit(P2, 1).unwrap().id;
         let big = s.unit(P2, 2).unwrap().id;
-        // The Felinor shares Felinor with the big one: only the Human qualifies; the untagged Scarab qualifies
+        // The Felinor shares Felinor with the big one: only the Human qualifies; the untagged 1/1 qualifies
         // against both.
         assert_eq!(yellow(&s, &felinor), vec![vanilla.clone()]);
-        assert_eq!(yellow(&s, &scarab), vec![vanilla.clone(), big.clone()]);
+        assert_eq!(yellow(&s, &plain), vec![vanilla.clone(), big.clone()]);
         // Never on enemy Units, in either seat's view, on p1's turn.
         let theirs = s.view(P1);
         assert!(
@@ -263,13 +266,28 @@ mod tests {
         s.expect_in_zone(&foe, "field");
     }
 
+    /// R10226000: Beast is a tag like any other here: two Beasts share it, a Beast and a Human do not.
+    #[test]
+    fn r10226000_two_beasts_share_a_tag() {
+        let mut s = scenario(json!({
+            "p1": { "field": [SCARAB], "backrow": [ID] },
+            "p2": { "field": [PANTHER, VANILLA] },
+        }));
+        let scarab = s.unit(P1, 1).unwrap().id;
+        let panther = s.unit(P2, 1).unwrap().id;
+        let vanilla = s.unit(P2, 2).unwrap().id;
+        assert_eq!(yellow(&s, &scarab), vec![vanilla]);
+        s.attack(&scarab, &panther);
+        assert_eq!(dealt(&s, &scarab, &panther), Some(1));
+    }
+
     #[test]
     fn untagged_qualifies() {
         let mut s = anxiety_game();
-        let scarab = s.unit(P1, 2).unwrap().id;
+        let plain = s.unit(P1, 2).unwrap().id;
         let foe = s.unit(P2, 1).unwrap().id;
-        s.attack(&scarab, &foe);
-        assert_eq!(dealt(&s, &scarab, &foe), Some(4));
+        s.attack(&plain, &foe);
+        assert_eq!(dealt(&s, &plain, &foe), Some(4));
         s.expect_in_zone(&foe, "graveyard");
     }
 
@@ -283,12 +301,12 @@ mod tests {
         let ours = s.unit(P1, 1).unwrap().id;
         s.attack(&vanilla, &ours);
         assert_eq!(dealt(&s, &vanilla, &ours), Some(4));
-        // Ours gets the bonus and the Poisonous mark with it: the Scarab's 1 + 3 destroys a 3/10.
+        // Ours gets the bonus and the Poisonous mark with it: the 1/1's 1 + 3 destroys a 3/10.
         s.end_turn();
-        let scarab = s.unit(P1, 2).unwrap().id;
+        let plain = s.unit(P1, 2).unwrap().id;
         let big_foe = s.unit(P2, 2).unwrap().id;
-        s.attack(&scarab, &big_foe);
-        assert_eq!(dealt(&s, &scarab, &big_foe), Some(4));
+        s.attack(&plain, &big_foe);
+        assert_eq!(dealt(&s, &plain, &big_foe), Some(4));
         s.expect_in_zone(&big_foe, "graveyard");
     }
 
@@ -296,15 +314,15 @@ mod tests {
     fn r940_no_bonus_against_white_felinor() {
         let mut s = white_felinor_game(false);
         let vanilla = s.unit(P1, 1).unwrap().id;
-        let scarab = s.unit(P1, 2).unwrap().id;
+        let plain = s.unit(P1, 2).unwrap().id;
         let white = s.unit(P2, 1).unwrap().id;
         let big = s.unit(P2, 2).unwrap().id;
         assert_eq!(yellow(&s, &vanilla), vec![big.clone()]);
-        assert_eq!(yellow(&s, &scarab), vec![big.clone()]);
+        assert_eq!(yellow(&s, &plain), vec![big.clone()]);
         s.attack(&vanilla, &white);
         assert_eq!(dealt(&s, &vanilla, &white), Some(4));
-        s.attack(&scarab, &white);
-        assert_eq!(dealt(&s, &scarab, &white), Some(1));
+        s.attack(&plain, &white);
+        assert_eq!(dealt(&s, &plain, &white), Some(1));
         assert_eq!(s.card(&white).damage, 5);
         let mut s = white_felinor_game(false);
         let (vanilla, big) = (s.unit(P1, 1).unwrap().id, s.unit(P2, 2).unwrap().id);
@@ -336,10 +354,10 @@ mod tests {
     fn bonus_tunes() {
         let mut s = anxiety_game();
         set_param(s.card_mut(ID), "bonus", 1);
-        let scarab = s.unit(P1, 2).unwrap().id;
+        let plain = s.unit(P1, 2).unwrap().id;
         let foe = s.unit(P2, 2).unwrap().id;
-        s.attack(&scarab, &foe);
-        assert_eq!(dealt(&s, &scarab, &foe), Some(2));
+        s.attack(&plain, &foe);
+        assert_eq!(dealt(&s, &plain, &foe), Some(2));
         assert_eq!(s.card(&foe).damage, 2);
     }
 }
