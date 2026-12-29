@@ -19,7 +19,7 @@ use crate::app::App;
 use crate::auth::Flights;
 use crate::bot_api::people_store::{PeopleRankRow, PeopleRatingRow, PeopleStanding};
 use crate::config::{BOT_GRIND_STEP_GAMES, BOT_STRENGTHS, LEADERBOARD_CACHE_TTL_SECONDS, MS_PER_SECOND};
-use crate::cosmetics::JLORIOUS_COSMETICS;
+use crate::cosmetics::{JLORIOUS_COSMETICS, ProfileFace};
 use crate::db::store::{
     BotRating, MatchRow, Pilot, Profile, ProfileKind, RatedGameKind, RatedGameRow, RatedReason, RatedSide,
     Season, SeasonStanding, SeriesStatus, StoreError, Tx, ladder_of_mode,
@@ -694,6 +694,25 @@ pub(crate) async fn usernames_of<'a>(
     tx: &mut Tx<'_>,
     profile_ids: impl IntoIterator<Item = &'a str>,
 ) -> Result<IndexMap<String, String>, StoreError> {
+    let shown = shown_of(tx, profile_ids).await?;
+    Ok(shown
+        .into_iter()
+        .map(|(id, shown)| (id, shown.username))
+        .collect())
+}
+
+/// How a profile is shown beside its rank: its username, and its picture and frame (R10039002).
+#[derive(Clone, Debug, Default)]
+struct Shown {
+    username: String,
+    face: Option<ProfileFace>,
+}
+
+/// [`usernames_of`], each with its face, off the same read.
+async fn shown_of<'a>(
+    tx: &mut Tx<'_>,
+    profile_ids: impl IntoIterator<Item = &'a str>,
+) -> Result<IndexMap<String, Shown>, StoreError> {
     let wanted: IndexSet<String> = profile_ids
         .into_iter()
         .filter(|profile_id| !profile_id.is_empty())
@@ -704,7 +723,13 @@ pub(crate) async fn usernames_of<'a>(
         .profiles_get_many(&wanted)
         .await?
         .iter()
-        .map(|profile| (profile.id.clone(), profile.username()))
+        .map(|profile| {
+            let shown = Shown {
+                username: profile.username(),
+                face: profile.face(),
+            };
+            (profile.id.clone(), shown)
+        })
         .collect())
 }
 
@@ -778,6 +803,9 @@ pub struct LeaderboardRow {
     pub automated: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owner_username: Option<String>,
+    /// R10039002: the profile picture and frame beside the name; left out for the default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub face: Option<ProfileFace>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
@@ -792,6 +820,9 @@ pub struct JloriousRow {
     pub automated: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owner_username: Option<String>,
+    /// R10039002: the profile picture and frame beside the name; left out for the default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub face: Option<ProfileFace>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -913,7 +944,7 @@ async fn read_ladder(app: &App, ladder: Ladder) -> Result<KeptLadder, ApiError> 
     // one more round trip. A viewer only marks its own rows (`KeptLadder::for_viewer`).
     let mut tx = app.db.begin(None).await?;
     let mut standings = tx.ranked_standings(&season_id, ladder).await?;
-    let usernames = usernames_of(
+    let shown = shown_of(
         &mut tx,
         standings.iter().map(|standing| standing.rank.profile_id.as_str()),
     )
@@ -926,8 +957,13 @@ async fn read_ladder(app: &App, ladder: Ladder) -> Result<KeptLadder, ApiError> 
     tx.commit().await?;
     let name_of = |profile_id: &str| match badges.get(profile_id) {
         Some(badge) => badge.token_name.clone(),
-        None => username_in(&usernames, profile_id),
+        None => shown
+            .get(profile_id)
+            .map(|shown| shown.username.clone())
+            .unwrap_or_default(),
     };
+    // A token's row is no account's, so it has no face of its own.
+    let face_of = |profile_id: &str| shown.get(profile_id).and_then(|shown| shown.face.clone());
     let owner_of = |profile_id: &str| badges.get(profile_id).map(|badge| badge.owner_username.clone());
     let jlorious = jlorious_order(&standings_of(&standings, app.env.dev_strict));
     let in_jlorious: IndexSet<&str> = jlorious.iter().map(String::as_str).collect();
@@ -981,6 +1017,7 @@ async fn read_ladder(app: &App, ladder: Ladder) -> Result<KeptLadder, ApiError> 
                             you: false,
                             automated: badges.contains_key(&row.profile_id),
                             owner_username: owner_of(&row.profile_id),
+                            face: face_of(&row.profile_id),
                         }
                     })
                     .collect(),
@@ -1001,6 +1038,7 @@ async fn read_ladder(app: &App, ladder: Ladder) -> Result<KeptLadder, ApiError> 
                 you: false,
                 automated: badges.contains_key(profile_id),
                 owner_username: owner_of(profile_id),
+                face: face_of(profile_id),
             })
             .collect(),
         tiers,
@@ -1125,6 +1163,9 @@ pub async fn dev_leaderboard(
 pub struct SeatRank {
     pub profile_id: String,
     pub username: String,
+    /// R10039002: the profile picture and frame beside the name; left out for the default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub face: Option<ProfileFace>,
     pub rank: VisibleRank,
     /// R2101000: the seat's ranked win streak off its season row; 0 for a seat with no row.
     pub streak: i64,
@@ -1208,7 +1249,7 @@ pub async fn match_ranks(
             driven.insert(binding.profile_id, (binding.token_id, held.map(|held| held.rank)));
         }
     }
-    let usernames = usernames_of(&mut tx, [row.players.0.as_str(), row.players.1.as_str()]).await?;
+    let shown = shown_of(&mut tx, [row.players.0.as_str(), row.players.1.as_str()]).await?;
     let rated = match rated_game_id(&mut tx, &row).await? {
         Some(id) => tx.ranked_game(&id).await?,
         None => None,
@@ -1235,7 +1276,11 @@ pub async fn match_ranks(
         });
         SeatRank {
             profile_id: profile_id.to_string(),
-            username: username_in(&usernames, profile_id),
+            username: shown
+                .get(profile_id)
+                .map(|shown| shown.username.clone())
+                .unwrap_or_default(),
+            face: shown.get(profile_id).and_then(|shown| shown.face.clone()),
             rank: visible_rank(held, position_in(&jlorious, held_as)),
             streak: held.map(|rank| rank.streak as i64).unwrap_or(0),
             you: profile_id == viewer_id,

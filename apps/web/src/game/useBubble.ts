@@ -14,15 +14,17 @@ const BUBBLE_MAX = 320;
 
 /**
  * Where a bubble sits: under its badge in the top half of the screen, over it in the bottom
- * half. The hero tray's overflow list (#2877) uses the hook, so it opens here too.
+ * half. The hero tray's overflow list (#2877) uses the hook, so it opens here too. The bubble's
+ * height is capped at the room on that side (#10108), so a tall list scrolls in its own box
+ * instead of crossing the viewport edge; a badge flush to the edge leaves room for none.
  */
 export function bubblePlacement(badge: DOMRect): CSSProperties {
   const width = Math.min(BUBBLE_MAX, window.innerWidth - 2 * EDGE);
   const left = Math.max(EDGE, Math.min(badge.left, window.innerWidth - EDGE - width));
   const below = badge.top + badge.height / 2 < window.innerHeight / 2;
   return below
-    ? { left, top: badge.bottom + GAP, maxWidth: width }
-    : { left, bottom: window.innerHeight - badge.top + GAP, maxWidth: width };
+    ? { left, top: badge.bottom + GAP, maxWidth: width, maxHeight: Math.max(0, window.innerHeight - badge.bottom - GAP - EDGE) }
+    : { left, bottom: window.innerHeight - badge.top + GAP, maxWidth: width, maxHeight: Math.max(0, badge.top - GAP - EDGE) };
 }
 
 export interface BubbleState<T extends HTMLElement> {

@@ -8,6 +8,7 @@
 import { ROOM_CODE_LENGTH } from "../../../apps/web/src/wire/serverConfig.ts";
 import { accounts, apiUrl, bearerHeaders, routes, timeouts } from "../../support/config.ts";
 import { DuosSocket, duosPath, endLiveDuos, type DuosViewLike, type Frame, type PlayerViewLike } from "../../support/duos.ts";
+import { openPlayCard } from "../../support/play.ts";
 import {
   PLAY_LOBBY,
   PLAY_LOBBY_DIALOG,
@@ -105,7 +106,7 @@ describe("41 duos co-op — two players against the Easy AI", () => {
     // R3732002: the co-op panel is on /play, under the duel's, and left the Friends page.
     // R3729000: the panels open from Play's Private lobby card.
     cy.visitAs(host, routes.play());
-    cy.get(ts(PLAY_LOBBY), { timeout: timeouts.view }).should("not.be.disabled").click();
+    openPlayCard(PLAY_LOBBY);
     cy.get(ts(PLAY_LOBBY_DIALOG), { timeout: timeouts.view }).should("be.visible");
     cy.get(`${ts(lobbyTestid.panel)}[data-format="coop"]`, { timeout: timeouts.view })
       .find(ts(lobbyTestid.create))

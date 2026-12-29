@@ -222,7 +222,7 @@ describe("the lesson path on /tutorial", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toEqual([title]);
     expect(before(title, path)).toBe(true);
     expect(screen.queryByTestId(practiceTestid.setup)).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Practice against the AI" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Choose your opponent" })).toBeNull();
   });
 
   it("R8375000 /practice is the setup alone: no lesson path, no Learn to play", async () => {
@@ -268,7 +268,7 @@ describe("the lesson path on /tutorial", () => {
     renderRoute(routeHost(), "practice");
     await settle({ ticks: 10 });
     expectOnePageTitle("Practice");
-    const practice = screen.getByRole("heading", { name: "Practice against the AI" });
+    const practice = screen.getByRole("heading", { name: "Choose your opponent" });
     for (const heading of [learn, practice]) {
       expect(heading.tagName).toBe("H2");
       expect(heading).toHaveClass("section-heading");

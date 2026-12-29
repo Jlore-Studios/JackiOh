@@ -542,7 +542,7 @@ async fn view(app: &App, lobby: &Lobby, caller: &str) -> Result<Value, ApiError>
         let shown = pick.filter(|_| shown_at(place));
         json!({
             "role": role(place),
-            "player": profile_at(lobby, place).map(&player).unwrap_or(Value::Null),
+            "player": profile_at(lobby, place).map(player).unwrap_or(Value::Null),
             "state": deck_state(pick, ready_at(lobby, place)),
             "deck": shown.and_then(pick_name),
             "random": shown.is_some_and(|pick| matches!(pick.frozen, FrozenChoice::Random { .. })),
