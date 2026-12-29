@@ -35445,7 +35445,7 @@
       "stop_requested": false
     },
     "9670": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -35484,32 +35484,24 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"cat docs/i18n.md; cat .bot-plan.md 2>/dev/null; git log --oneline | grep -iE \\\"spanish|chinese|language|i18n|transl|german|french|korean\\\" | head -30\", \"description\": \"Read the i18n guid\u2026\n- Bash: {\"command\": \"ls -la apps/web/src/i18n crates/shared/data crates/shared/src/face; git grep -lE \\\"zh-CN|ZhCn|\\\\bes-ES\\\\b|\\\\\\\"es\\\\\\\"|Locale::Es|'es'\\\" -- . ':!spec/history' | head -100\", \"description\": \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9670/apps/web/src/i18n/i18n.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9670/docs/i18n.md\", \"allow_large\": true}\n- Bash: {\"command\": \"git log --oneline -5 -- crates/cards/languages apps/web/src/i18n/es.json; ls -la crates/cards/languages crates/cards/chinese*; git grep -lE \\\"Tr\\\\b.*Vi\\\\b|\\\\\\\"tr\\\\\\\"|\\\\btr:|T\\u00fcrk\\u00\u2026\n- Bash: {\"command\": \"sed -n '/nternationalisation/,$p' apps/web/README.md | grep -n \\\"\\\" | sed -n 1,20p | cut -c1-1500; ls spec/rulings | grep -E \\\"R(95|96)[0-9]{5}\\\"; cat apps/web/src/i18n/languages.ts apps\u2026\n- Bash: {\"command\": \"grep -nE \\\"zh-TW|ZhTw|\\\\\\\"tr\\\\\\\"|\\\\btr:|\\\\bko\\\\b|Locale::Tr|Locale::Ko\\\" apps/web/src/i18n/i18n.test.ts apps/web/src/i18n/language-data.test.ts apps/web/src/net/*.test.ts apps/web/src/ne\u2026\n- Bash: {\"command\": \"cat apps/web/src/fonts.css; cat spec/rulings/R9596000.md spec/rulings/R9599000.md spec/rulings/R9602000.md spec/rulings/R9598000.md; ls spec/pending | head -40; git log --format='%h %ad \u2026\n- Bash: {\"command\": \"ls target/release/jackioh target/debug 2>/dev/null; cat crates/tools/src/translations.rs | head -260; wc -l crates/tools/tests/language_data/mod.rs crates/tools/src/languages.rs\", \"descr\u2026\n- Bash: {\"command\": \"git show --stat=160 --format='%h %s%n%b' 4a2e12096 | cut -c1-400; for f in languages.cy.tsx; do sed -n 1,200p e2e/cypress/component/$f; echo ------; sed -n 395,470p e2e/cypress/component\u2026\n- Bash: {\"command\": \"cat crates/tools/tests/language_data/mod.rs; cat crates/tools/src/languages.rs\", \"description\": \"Read the language data checks\"}\n- Bash: {\"command\": \"sed -n 1560,1960p apps/web/src/i18n/i18n.test.ts; sed -n 225,330p apps/web/src/i18n/language-data.test.ts\", \"description\": \"Read the interface translation checks\"}\n- Bash: {\"command\": \"cargo run -p jackioh-tools -- translations --lang ko --out /tmp/ko.yaml > /tmp/ko.log 2>&1; tail -5 /tmp/ko.log; cargo run -p jackioh-tools -- translations 2>/dev/null; ls -la /tmp/ko.ya\u2026\n- Bash: {\"command\": \"cat crates/shared/src/face/language.rs; grep -rnE \\\"ZhCn|Locale::|\\\\.chinese\\\\(|is_chinese|Tongue::Chinese|Tongue::Other\\\" crates --include=*.rs | grep -v \\\"/tests/\\\" | grep -v \\\"face/la\u2026\n- Bash: {\"command\": \"git grep -nE \\\"isZhCn\\\\(|=== \\\\\\\"zh-CN\\\\\\\"|!== \\\\\\\"zh-CN\\\\\\\"|=== \\\\\\\"es\\\\\\\"|startsWith\\\\(\\\\\\\"zh\\\" -- apps/web/src apps/edge/src apps/web/public/old-browser.js apps/web/vite.config.ts app\u2026\n- Bash: {\"command\": \"sed -n 60,290p crates/shared/src/face/words.rs; sed -n 15,40p apps/web/src/battlegrounds/FindPick.tsx; sed -n 15,85p apps/web/src/auth/codeInput.ts; sed -n 15,60p apps/web/src/battlegrou\u2026\n- Bash: {\"command\": \"head -60 crates/cards/languages/es.yaml; awk '/^sentences:/{print NR\\\": sentences\\\"} /^cards:/{print NR\\\": cards\\\"} /^ (types|tags|tagsShort|rarities|keywords|glossary|quest|heroic|allTr\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9670/*/tasks/btz3b0wgb.output /tmp/ko.log 2>/dev/null | tail -5; ls spec/pending; git grep -nE \\\"Locale\\\" -- apps/edge/src crates/s\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,re,collections\\nz=json.load(open('crates/cards/chinese-terms.json'))\\nprint({k:(len(v) if isinstance(v,(dict,list)) else v) for k,v in z.items()})\\nrows={}\\n\u2026\n- Bash: {\"command\": \"grep -rnE \\\"is_other\\\\(\\\\)|is_chinese\\\\(\\\\)|ends_with\\\\(['\\\\\\\"][:.]|'\\uff1a'|\\\\\\\"\\uff1a\\\\\\\"|'\\u3002'|\\\\. \\\\\\\"|join\\\\(\\\\\\\" \\\\\\\"\\\\)|FULL_STOP|heroic_form|stage_form\\\" crates/shared/src --i\u2026\n- Bash: {\"command\": \"sed -n 235,300p apps/web/src/typescale.test.ts; grep -nE \\\"ja\\\\b|Yu |Hiragino|lang\\\" apps/web/src/fonts.test.ts | head -30; git grep -nE \\\"Hiragino|Yu Mincho|Meiryo\\\" -- . ':!apps/web/sr\u2026\n- Bash: {\"command\": \"sed -n 28,140p apps/web/src/fonts.test.ts; sed -n 160,325p apps/web/src/cards/chinese.ts; sed -n 1,110p bot/prompts/build.md; tail -5 /tmp/ko.log; tail -30 /tmp/claude-1001/*/*/tasks/btz\u2026\n- Bash: {\"command\": \"sed -n 25,45p crates/shared/src/face/types.rs; sed -n 130,150p crates/shared/src/log/say.rs; sed -n 200,235p crates/shared/src/face/chinese.rs; sed -n 200,260p e2e/cypress/component/lang\u2026\n- Bash: {\"command\": \"git show 4a2e12096:crates/cards/languages/es.yaml | grep -nE \\\"^[a-z]\\\" ; git show 4a2e12096:crates/cards/languages/es.yaml | tail -4; sed -n 38,80p crates/tools/src/translations.rs >/de\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9670/.bot-plan.md\", \"content\": \"DRAFT (planner's notes, sections below are being filled)\\n\\n- Locale touches: types.rs `Ja`, Locale.ts (generated), i1\u2026\n- Bash: {\"command\": \"grep -vE \\\"^\\\\s*(\\\\x1b|Compiling|Downloaded|missing|Downloading)\\\" /tmp/ko.log | tail -5; grep -E \\\"^ missing\\\" /tmp/ko.log | awk '{print $2,$3}' | sort | uniq -c; tail -25 /tmp/claude-1\u2026\n- Bash: {\"command\": \"sed -n 45,64p <(sed -n 330,560p crates/tools/src/translations.rs); python3 - <<'E'\\nimport json,collections\\nz=json.load(open('apps/web/src/i18n/zh-CN.json'))\\ncat=json.load(open('crates\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9670/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe work is a little larger than the issue says: `cargo jackioh translations` asks an untranslated language\u2026\n- Bash: {\"command\": \"git status --porcelain | head; wc -w .bot-plan.md; grep -n \\\"\\\\\\\"test:component\\\\\\\"\\\" e2e/package.json; rm -f /tmp/ko.yaml /tmp/ko.log\", \"description\": \"Confirm the tree is clean and cle\u2026\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-29T08:35:23Z",
-        "lifted": "2026-12-29T08:31:55Z",
-        "owner": "claude-3",
-        "since": "2026-12-29T08:15:23Z",
-        "until": "2026-12-29T08:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-29T06:16:55Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "muse-4",
+      "owner_since": "2026-12-29T09:17:49Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-29T06:28:23Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "muse-4",
       "queued_at": "2026-12-27T16:10:01Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "52463047496",
+      "run_id": "pending:6bfab934-1798535824",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T06:16:55Z",
+      "started_at": "2026-12-29T09:17:49Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 8179164529
@@ -43583,9 +43575,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T09:16:51Z",
+    "at": "2026-12-29T09:17:49Z",
     "url": "",
-    "what": "revise #10168 on claude-6"
+    "what": "build #9670 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-29T08:56:46Z",
