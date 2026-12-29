@@ -3526,7 +3526,19 @@ mod tests {
             {"id":"portrait-timmy","kind":"portrait","name":"Timmy","rarity":"Epic","default":false},
             {"id":"portrait-dfender","kind":"portrait","name":"D-fender","rarity":"Epic","default":false},
             {"id":"portrait-felinors","kind":"portrait","name":"Felinors","rarity":"Epic","default":false},
-            {"id":"portrait-shredder","kind":"portrait","name":"Shredder","rarity":"Epic","default":false}
+            {"id":"portrait-shredder","kind":"portrait","name":"Shredder","rarity":"Epic","default":false},
+            {"id":"portrait-silas","kind":"portrait","name":"Silas","rarity":"Epic","default":false},
+            {"id":"portrait-zoomerbin","kind":"portrait","name":"Zoomerbin","rarity":"Epic","default":false},
+            {"id":"portrait-drakebreeder","kind":"portrait","name":"Drakebreeder","rarity":"Epic","default":false},
+            {"id":"portrait-jazakus","kind":"portrait","name":"Jazakus","rarity":"Epic","default":false},
+            {"id":"portrait-jlease","kind":"portrait","name":"Jlease","rarity":"Epic","default":false},
+            {"id":"portrait-pancake","kind":"portrait","name":"Pancake","rarity":"Epic","default":false},
+            {"id":"portrait-zephrys","kind":"portrait","name":"Zephrys","rarity":"Legendary","default":false,"chase":true},
+            {"id":"portrait-freshjack","kind":"portrait","name":"Freshjack","rarity":"Legendary","default":false,"chase":true},
+            {"id":"portrait-yates","kind":"portrait","name":"Yates","rarity":"Legendary","default":false,"chase":true},
+            {"id":"portrait-wagtoggle","kind":"portrait","name":"Wagtoggle","rarity":"Legendary","default":false,"chase":true},
+            {"id":"portrait-ky","kind":"portrait","name":"Ky","rarity":"Mythic","default":false,"chase":true},
+            {"id":"portrait-yile","kind":"portrait","name":"Yile","rarity":"Mythic","default":false,"chase":true}
         ]}"#;
         assert_eq!(
             parse(json),
