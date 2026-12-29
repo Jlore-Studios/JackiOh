@@ -2382,12 +2382,14 @@ pub const SKIRMISH_TURN: i32 = 1;
 pub const SKIRMISH_PIECE_SHARE: i32 = 50;
 /// R9264002: the pieces a skirmish's Starship needs to launch by itself.
 pub const SKIRMISH_PIECES_LEAST: usize = 3;
+/// R9948000: the Units that fit in a side's backrow in a skirmish, however many of its zones are empty.
+pub const SKIRMISH_BACKROW_UNITS: usize = 2;
 /// No hero falls below it.
 pub const SKIRMISH_HERO_FLOOR: i32 = 1;
 /// Steps whose events it keeps: the client's `newEventsSince` needs the newest and the one before.
 pub const SKIRMISH_HISTORY: usize = 2;
-/// R9944000, R9968000: the keywords no card has in a skirmish.
-pub const SKIRMISH_LACKS: [KeywordKind; 8] = [
+/// R9944000, R9968000, R9964002: the keywords no card has in a skirmish.
+pub const SKIRMISH_LACKS: [KeywordKind; 9] = [
     KeywordKind::Immutable,
     KeywordKind::Lifesteal,
     KeywordKind::Rush,
@@ -2396,6 +2398,7 @@ pub const SKIRMISH_LACKS: [KeywordKind; 8] = [
     KeywordKind::Frenzy,
     KeywordKind::Pierce,
     KeywordKind::Trample,
+    KeywordKind::ImmuneToSpells,
 ];
 /// R9968000: a skirmish's pool in place of `RANDOM_KEYWORD_POOL`, each of them of use to any Unit.
 pub const SKIRMISH_KEYWORD_POOL: &[&str] = &[

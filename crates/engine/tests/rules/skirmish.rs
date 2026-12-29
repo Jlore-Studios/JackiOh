@@ -1,10 +1,10 @@
 //! Whom a skirmish's attacker may name (R9249022), and what its cards print (R9251000); `crates/run/src/battlegrounds/combat_tests.rs` has the rest.
 
 use jackioh_engine::combat::why_cannot_attack;
-use jackioh_engine::config::{SKIRMISH_KEYWORD_POOL, SKIRMISH_LACKS};
+use jackioh_engine::config::{SKIRMISH_BACKROW_UNITS, SKIRMISH_KEYWORD_POOL, SKIRMISH_LACKS};
 use jackioh_engine::effects::{
-    buff_this_turn, damage_all, destroy, grant_keyword, grant_random_keywords, launch_waiting_starship,
-    random_pool_in, random_pool_keywords, set_stats, summon,
+    buff_this_turn, damage_all, destroy, fill_board, grant_keyword, grant_random_keywords,
+    launch_waiting_starship, random_pool_in, random_pool_keywords, set_stats, steal, summon,
 };
 use jackioh_engine::position::{GamePosition, build_position};
 use jackioh_engine::replay::hash_state;
@@ -19,7 +19,7 @@ use jackioh_engine::testkit::*;
 
 use super::fixtures::generation::{field_trap, register_generation};
 use super::fixtures::harness::{
-    back_slot, live, live_mut, new_game, put_at, run_as_p1, run_on_sink, unit_slot,
+    back_slot, live, live_mut, new_game, put_at, run_as_p1, run_effect, run_on_sink, unit_slot,
 };
 use super::fixtures::keywords_783::{
     cloaked_mourner, crater_trap, flyer, flying_taunter, grunt, ranged, register_keywords_783,
@@ -103,6 +103,72 @@ fn r9249022_an_attacker_barred_for_its_own_reasons_stays_barred() {
 fn stats(state: &GameState, id: &str) -> (i32, i32) {
     let view = unit_view(state, &live(state, id));
     (view.attack, view.max_health)
+}
+
+/// The Units standing in a side's backrow.
+fn behind(state: &GameState, player: PlayerId) -> usize {
+    standing_units_of(state, player).len()
+}
+
+#[test]
+fn r9948000_a_skirmishs_backrow_takes_no_more_units_than_fit_however_they_come() {
+    let flier = flyer().id;
+    let summon_one = || summon(json_as(json!({ "defId": flyer().id })));
+    let fill = || fill_board(json_as(json!({ "defId": flyer().id })));
+    for (skirmish, most) in [(true, SKIRMISH_BACKROW_UNITS), (false, 5)] {
+        let full = || {
+            let mut state = board("r9948000");
+            state.skirmish = skirmish.then(Skirmish::default);
+            for lane in 1..=5 {
+                put_at(&mut state, &grunt().id, unit_slot(P1, lane));
+            }
+            state
+        };
+        let mut state = full();
+        for _ in 0..6 {
+            run_as_p1(&mut state, summon_one());
+        }
+        assert_eq!(behind(&state, P1), most, "summoned one by one");
+        let mut state = full();
+        run_as_p1(&mut state, fill());
+        assert_eq!(behind(&state, P1), most, "summoned at once");
+    }
+
+    // One taken from the other side's backrow has a lane, or nowhere to go.
+    let mut state = board("r9948000-steal");
+    state.skirmish = Some(Skirmish::default());
+    for player in [P2, P1] {
+        for lane in 1..=5 {
+            put_at(&mut state, &grunt().id, unit_slot(player, lane));
+        }
+    }
+    for _ in 0..SKIRMISH_BACKROW_UNITS {
+        run_as_p1(&mut state, summon_one());
+        run_effect(&mut state, summon_one(), P2);
+    }
+    let gone = live(&state, &active_units_of(&state, P1)[0].id);
+    let target = json!({ "of": "instance", "instanceId": gone.id });
+    run_as_p1(&mut state, destroy(json_as(json!({ "target": target }))));
+    run_on_sink(&mut state, state_check);
+    let taken = standing_units_of(&state, P2)[0].id.clone();
+    run_as_p1(&mut state, steal(json_as(json!({ "instanceId": taken }))));
+    assert_eq!(
+        (behind(&state, P1), behind(&state, P2)),
+        (SKIRMISH_BACKROW_UNITS, 1)
+    );
+    let slot = slot_of(&state, &live(&state, &taken)).expect("it stands");
+    assert_eq!(
+        (slot.player, slot.row, slot.lane),
+        (P1, Row::Units, gone_lane(&gone))
+    );
+    assert_eq!(live(&state, &taken).def_id, flier);
+}
+
+fn gone_lane(card: &CardInstance) -> i32 {
+    match card.zone {
+        Zone::Field { lane, .. } => lane,
+        _ => 0,
+    }
 }
 
 #[test]
@@ -552,7 +618,7 @@ fn r9255000_a_keyword_lent_is_taken_back() {
 }
 
 /// R9944000's three and R9968000's five.
-const GONE: [Keyword; 8] = [
+const GONE: [Keyword; 9] = [
     Keyword::Immutable,
     Keyword::Lifesteal,
     Keyword::Rush,
@@ -561,10 +627,11 @@ const GONE: [Keyword; 8] = [
     Keyword::Frenzy,
     Keyword::Pierce,
     Keyword::Trample,
+    Keyword::ImmuneToSpells,
 ];
 
 #[test]
-fn r9944000_r9968000_a_skirmish_strips_what_it_lacks_and_lands_no_grant_of_one() {
+fn r9964002_r9944000_r9968000_a_skirmish_strips_what_it_lacks_and_lands_no_grant_of_one() {
     assert!(GONE.iter().map(Keyword::kind).eq(SKIRMISH_LACKS));
     let mut state = board("r9944000-strip");
     let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 1));

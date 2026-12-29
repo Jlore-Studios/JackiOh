@@ -133,7 +133,14 @@ pub struct BackrowUse {
     pub fields: f64,
     /// The share of seats that bought nothing for the backrow.
     pub none: f64,
+    /// The share of winners that end with a Unit in the backrow (R9948000), and that of the fights won from tavern Tier
+    /// `BEHIND_FROM` on.
+    pub behind: f64,
+    pub won_behind: f64,
 }
+
+/// The tavern tier from which a won fight's backrow is looked at for a Unit (#9948).
+pub const BEHIND_FROM: i32 = 4;
 
 /// The share of seats that a tribe augment was shown to in the whole game (R9949001).
 #[derive(Serialize)]
@@ -739,6 +746,14 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
                 winners.len(),
             ),
             none: of_seats(&|seat| seat.traps_bought + seat.fields_bought == 0),
+            behind: share(
+                winners.iter().filter(|seat| seat.behind > 0).count(),
+                winners.len(),
+            ),
+            won_behind: share(
+                notes().map(|note| note.won_behind).sum(),
+                notes().map(|note| note.won_late).sum(),
+            ),
         },
         tribe_offers: {
             let shown = |of: &dyn Fn(&Finish) -> bool| {
@@ -909,6 +924,11 @@ pub fn print(report: &Report) {
         backrow.traps_bought,
         backrow.fields_bought,
         backrow.spells_bought
+    );
+    println!(
+        "{:.0}% of winners end with a Unit in the backrow, and so do {:.0}% of the warbands that win a fight from tavern Tier {BEHIND_FROM} on",
+        100.0 * backrow.behind,
+        100.0 * backrow.won_behind
     );
     for row in &report.field_traps {
         println!(

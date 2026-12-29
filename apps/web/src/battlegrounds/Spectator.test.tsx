@@ -5,6 +5,8 @@
 import { act, cleanup, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { BgCardView } from "@jackioh/run";
+
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { COMBAT_SEEN_MS } from "./config.ts";
@@ -18,7 +20,12 @@ const at = (testId: string): HTMLElement => screen.getByTestId(testId);
 /** A shop with a warband on the board, from a later round of the played lobby. */
 function theirShop(seat = 2): BgWatched {
   const { view } = fightWhere((fight) => fight.round > 4);
-  const own = { ...shopView().own, board: view.own.board, backrow: view.own.backrow };
+  const { own: round1 } = shopView();
+  // Another round's shop, whose cards may share a number with the warband's.
+  const { units, spell, backrow } = round1.shop;
+  const apart = <Card extends BgCardView | null>(card: Card): Card => (card === null ? card : { ...card, uid: card.uid + 100_000 });
+  const shop = { ...round1.shop, units: units.map(apart), spell: apart(spell), backrow: apart(backrow) };
+  const own = { ...round1, shop, board: view.own.board, backrow: view.own.backrow };
   return { view: { ...view, seat, phase: "shop", own }, fight: null };
 }
 

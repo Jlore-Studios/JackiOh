@@ -1,29 +1,37 @@
-//! SPEC §8.18 BG #11 Paltry Felinor (R9249052, R9249053, R9249020, R129).
-//! FvH #97 awake: no turn passes in a combat, so a Dormant Unit would never wake. Any Unit printed at `cost`,
-//! the whole catalog's, on its base face.
+//! SPEC §8.18 BG #11 Paltry Felinor (R9249052, R9249053, R9964002).
+//! As many of its Felinor Tokens as find an open lane, on its own face.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "battlegrounds-011";
 
-pub fn script() -> CardScripts {
-    let base = Script {
-        death: Some(hook(|ctx| {
-            let cost = param(&*ctx, "cost");
-            vec![summon_random(json_as(json!({ "query": { "type": "Unit", "cost": cost } })))]
+const FELINOR: &str = "core-t-felinor";
+
+fn litter(radiant: bool) -> Script {
+    Script {
+        death: Some(hook(move |ctx| {
+            (0..param(&*ctx, "tokens"))
+                .map(|_| summon(json_as(json!({ "defId": FELINOR, "radiant": radiant }))))
+                .collect()
         })),
         ..Script::default()
-    };
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    }
+}
+
+pub fn script() -> CardScripts {
+    CardScripts {
+        base: litter(false),
+        radiant: litter(true),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{FELINOR, ID};
     use crate::testing::*;
 
-    fn left(radiant: bool, cost: i32) {
+    /// The Units p1 has once it has died: how many are Felinor Tokens, and the first one's stats.
+    fn left(radiant: bool) -> (usize, (i32, i32)) {
         let mut s = scenario(json!({
             "p1": { "field": [card_spec(ID, radiant)], "hand": [HIT_JOB], "mana": 10, "library": crate::filler(4) },
             "p2": { "library": crate::filler(4) },
@@ -31,18 +39,19 @@ mod tests {
         let me = s.unit_at(P1, 1);
         s.play(HIT_JOB, pick::targets(pick::instance(&me)));
         s.expect_in_zone(&me, "graveyard");
-        let unit = s.unit_at(P1, 1);
-        assert_eq!(query_cost(&crate::card_def(&unit.def_id)), cost);
-        assert!(unit.slumber.is_none() && !unit.radiant);
+        let units = units_of(&s, P1);
+        assert!(units.iter().all(|unit| unit.def_id == FELINOR && unit.radiant == radiant));
+        let first = s.stats(&units[0]);
+        (units.len(), (first.attack, first.health))
     }
 
     #[test]
-    fn base_death_summons_a_2_cost_unit_awake() {
-        left(false, 2);
+    fn r9964002_base_death_summons_3_felinor_tokens() {
+        assert_eq!(left(false), (3, (1, 1)));
     }
 
     #[test]
-    fn radiant_death_summons_a_4_cost_unit_awake() {
-        left(true, 4);
+    fn r9964002_radiant_death_summons_3_radiant_ones() {
+        assert_eq!(left(true), (3, (2, 2)));
     }
 }

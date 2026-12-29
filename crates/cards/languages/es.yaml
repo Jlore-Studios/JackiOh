@@ -10851,10 +10851,10 @@ cards:
     base: "Rajar"
     radiant: "Rajar"
   battlegrounds-011:
-    from: "d396a7ea-b3a12d75"
+    from: "d396a7ea-b681c9af"
     name: "Felinor insignificante"
-    base: "Estertor: Invoca una Unidad de costo ({cost}) al azar."
-    radiant: "Estertor: Invoca una Unidad de costo ({cost}) al azar."
+    base: "Estertor: Invoca {tokens|Ficha de Felinor|Fichas de Felinor}."
+    radiant: "Estertor: Invoca {tokens|Ficha de Felinor Radiante|Fichas de Felinor Radiantes}."
   battlegrounds-012:
     from: "ebf9e02a-8a14ecbf"
     name: "Reanimador Felinor"
@@ -10954,10 +10954,10 @@ cards:
     base: "Pieza de nave estelar, A distancia\nAl final del turno: Gana +2 de ataque."
     radiant: "Pieza de nave estelar, A distancia\nAl final del turno: Gana +4 de ataque."
   battlegrounds-031:
-    from: "f0df4479-a0ff63a1"
+    from: "f0df4479-b81a3229"
     name: "Comandante de la flota estelar"
-    base: "Daña primero\nTu Nave estelar despega en cuanto tiene {threshold} Piezas de nave estelar."
-    radiant: "Daña primero\nTu Nave estelar despega en cuanto tiene {threshold} Piezas de nave estelar."
+    base: "Tu Nave estelar despega en cuanto tiene {threshold} Piezas de nave estelar."
+    radiant: "Tu Nave estelar despega en cuanto tiene {threshold} Piezas de nave estelar."
   battlegrounds-032:
     from: "a5f9f45d-84a2ad1d"
     name: "Una cría diminuta"
@@ -11083,10 +11083,10 @@ cards:
     base: "Se revela cuando muere tu última Unidad: Arrebata la Unidad enemiga con mayor ataque durante este combate."
     radiant: "Se revela cuando muere tu última Unidad: Arrebata las {units|Unidad enemiga|Unidades enemigas} con mayor ataque durante este combate."
   battlegrounds-055:
-    from: "ff1a67c4-97999413"
+    from: "ff1a67c4-3a1300a5"
     name: "Tesla"
-    base: "Se revela cuando se invoca una Unidad enemiga, una vez por combate: Inflígele {damage} de daño."
-    radiant: "Se revela cuando se invoca una Unidad enemiga, una vez por combate: Inflígele {damage} de daño."
+    base: "Se revela cuando muere una Unidad enemiga, una vez por combate: Inflige X de daño a otra Unidad enemiga al azar, donde X es {multiplier}× el nivel de tu taberna."
+    radiant: "Se revela cuando muere una Unidad enemiga, una vez por combate: Inflige X de daño a otra Unidad enemiga al azar, donde X es {multiplier}× el nivel de tu taberna."
   battlegrounds-056:
     from: "b0821bd6-0f0f9099"
     name: "Plagio: Clúster de cómputo"
@@ -11100,12 +11100,10 @@ cards:
     previews:
       "a friendly non-Token Unit dies each combat": "muere una Unidad aliada que no es Ficha en cada combate"
   battlegrounds-058:
-    from: "2df8307e-090758bd"
+    from: "2df8307e-d61dab2d"
     name: "Escuadrón sifón"
-    base: "Al inicio del combate: Se revela.\nAura: Las Unidades enemigas tienen −X de ataque, donde X es {multiplier}× su número."
-    radiant: "Al inicio del combate: Se revela.\nAura: Las Unidades enemigas tienen −X de ataque, donde X es {multiplier}× su número."
-    previews:
-      "−X Attack": "−X de ataque"
+    base: "Se revela cuando una Unidad aliada recibe daño, una vez por combate: Las Unidades enemigas pierden X de ataque, donde X es {multiplier}× el nivel de tu taberna."
+    radiant: "Se revela cuando una Unidad aliada recibe daño, una vez por combate: Las Unidades enemigas pierden X de ataque, donde X es {multiplier}× el nivel de tu taberna."
   battlegrounds-059:
     from: "ce5b01fa-440b05e6"
     name: "Rayo congelante"
@@ -11127,10 +11125,10 @@ cards:
     base: "Se revela cuando muere tu última Unidad: Si pierdes el combate, gana 1 de oro en la próxima tienda por cada una de tus Unidades que murió, hasta 4."
     radiant: "Se revela cuando muere tu última Unidad: Si pierdes el combate, gana 2 de oro en la próxima tienda por cada una de tus Unidades que murió, hasta 8."
   battlegrounds-063:
-    from: "e9bf22bb-df2dd9a5"
+    from: "e9bf22bb-f7598969"
     name: "Sensor de movimiento"
-    base: "Se revela cuando una Unidad enemiga ataca, una vez por combate: Inflígele {damage} de daño antes de que golpee."
-    radiant: "Se revela cuando una Unidad enemiga ataca, una vez por combate: Inflígele {damage} de daño antes de que golpee."
+    base: "Se revela cuando una Unidad enemiga ataca, una vez por combate: Inflígele X de daño antes de que golpee, donde X es {multiplier}× el nivel de tu taberna."
+    radiant: "Se revela cuando una Unidad enemiga ataca, una vez por combate: Inflígele X de daño antes de que golpee, donde X es {multiplier}× el nivel de tu taberna."
   battlegrounds-064:
     from: "635310e2-9182ae23"
     name: "Tarjeta de cliente frecuente"
@@ -11141,6 +11139,26 @@ cards:
     name: "Vale para otro día"
     base: "Elige una Unidad de la tienda. También estará en tu próxima tienda, por 1 menos de oro."
     radiant: "Elige una Unidad de la tienda. También estará en tu próxima tienda, por 2 menos de oro."
+  battlegrounds-066:
+    from: "4585e44c-74772660"
+    name: "Estímulo para becarios"
+    base: "Se revela cuando muere una Unidad aliada, una vez por combate: Invoca un Trabajador con +X/+X, donde X es {multiplier}× el nivel de tu taberna."
+    radiant: "Se revela cuando muere una Unidad aliada, una vez por combate: Invoca un Trabajador con +X/+X, donde X es {multiplier}× el nivel de tu taberna."
+  battlegrounds-067:
+    from: "07edf151-222cad7d"
+    name: "Masoquismo al descubierto"
+    base: "Se revela cuando una Unidad aliada recibe daño, una vez por combate: Inflige esa cantidad de daño + X a una Unidad enemiga al azar, donde X es {multiplier}× el nivel de tu taberna."
+    radiant: "Se revela cuando una Unidad aliada recibe daño, una vez por combate: Inflige esa cantidad de daño + X a una Unidad enemiga al azar, donde X es {multiplier}× el nivel de tu taberna."
+  battlegrounds-068:
+    from: "c0cd7366-63944db9"
+    name: "Plagio: Volcado de memoria"
+    base: "Se revela cuando muere una Unidad aliada que no sea Ficha, una vez por combate: Invoca una copia X/X sin cambios de ella, donde X es {multiplier}× el nivel de tu taberna."
+    radiant: "Se revela cuando muere una Unidad aliada que no sea Ficha, una vez por combate: Invoca una copia X/X sin cambios de ella, donde X es {multiplier}× el nivel de tu taberna."
+  battlegrounds-069:
+    from: "f831e15f-57695439"
+    name: "Péptidos de bolsillo"
+    base: "Se revela cuando el daño mataría a una Unidad aliada: {chance}% de probabilidad de restaurar toda su salud y otorgarle +{buff}/+{buff}."
+    radiant: "Se revela cuando el daño mataría a una Unidad aliada: {chance}% de probabilidad de restaurar toda su salud y otorgarle +{buff}/+{buff}."
   vaingloriousplus-001:
     from: "06950cd9-76124463"
     name: "Ozo"

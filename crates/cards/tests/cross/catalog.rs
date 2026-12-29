@@ -4085,6 +4085,7 @@ const BATTLEGROUNDS: &[SpecRow] = &[
     row("66", "Intern Stimmy", c(1), T::FieldTrap, &[], R::Rare, NO_STATS, NO_STATS),
     row("67", "Masochism Unmasked", c(1), T::FieldTrap, &[], R::Rare, NO_STATS, NO_STATS),
     row("68", "Plagiarized: Core Dump", c(1), T::FieldTrap, &[G::Plagiarized], R::Epic, NO_STATS, NO_STATS),
+    row("69", "Pocket Peptides", c(1), T::Trap, &[], R::Common, NO_STATS, NO_STATS),
 ];
 
 /// §8.19, `JackiOh_VaingloriousPlus_Cards.md` (R9663000).

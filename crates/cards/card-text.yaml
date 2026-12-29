@@ -19068,8 +19068,8 @@ battlegrounds-010: # GIGA Felinor
 battlegrounds-011: # Paltry Felinor
   zh:
     name: 微不足道的猫族
-    base: "亡语：召唤一个法力值消耗为({cost})的随机单位。"
-    radiant: "亡语：召唤一个法力值消耗为({cost})的随机单位。"
+    base: "亡语：召唤{tokens}个猫族衍生物。"
+    radiant: "亡语：召唤{tokens}个光辉的猫族衍生物。"
 battlegrounds-012: # Felinor Reanimator
   zh:
     name: 猫族复苏者
@@ -19197,8 +19197,8 @@ battlegrounds-030: # RR-5000
 battlegrounds-031: # Starfleet Commander
   zh:
     name: "星际舰队指挥官"
-    base: "先攻\n你的星舰集齐{threshold}个星舰部件后立即发射。"
-    radiant: "先攻\n你的星舰集齐{threshold}个星舰部件后立即发射。"
+    base: "你的星舰集齐{threshold}个星舰部件后立即发射。"
+    radiant: "你的星舰集齐{threshold}个星舰部件后立即发射。"
 battlegrounds-032: # A Wee Whelp
   zh:
     previews:
@@ -19430,8 +19430,8 @@ battlegrounds-065: # Rain Check
 battlegrounds-066: # Intern Stimmy
   zh:
     name: "实习生斯蒂米"
-    base: "当一个友方单位死亡时揭示，每场战斗一次：召唤{units}个法力值消耗等于你酒馆等阶的随机单位。"
-    radiant: "当一个友方单位死亡时揭示，每场战斗一次：召唤{units}个法力值消耗等于你酒馆等阶的随机单位。"
+    base: "当一个友方单位死亡时揭示，每场战斗一次：召唤一个具有+X/+X的工人，其中X等于{multiplier}×你的酒馆等阶。"
+    radiant: "当一个友方单位死亡时揭示，每场战斗一次：召唤一个具有+X/+X的工人，其中X等于{multiplier}×你的酒馆等阶。"
 battlegrounds-067: # Masochism Unmasked
   zh:
     name: "受虐揭面"
@@ -19442,6 +19442,11 @@ battlegrounds-068: # Plagiarized: Core Dump
     name: "抄袭：核心转储"
     base: "当一个友方非衍生物单位死亡时揭示，每场战斗一次：召唤一个它的X/X普通复制，其中X等于{multiplier}×你的酒馆等阶。"
     radiant: "当一个友方非衍生物单位死亡时揭示，每场战斗一次：召唤一个它的X/X普通复制，其中X等于{multiplier}×你的酒馆等阶。"
+battlegrounds-069: # Pocket Peptides
+  zh:
+    name: "口袋多肽"
+    base: "当伤害将要杀死一个友方单位时揭示：有{chance}%的几率为其恢复所有生命值并使其获得+{buff}/+{buff}。"
+    radiant: "当伤害将要杀死一个友方单位时揭示：有{chance}%的几率为其恢复所有生命值并使其获得+{buff}/+{buff}。"
 vaingloriousplus-001: # Ozo
   flavour: He throws the ring, chases the ring and is somehow always already under the ring.
   voice:
