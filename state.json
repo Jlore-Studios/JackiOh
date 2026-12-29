@@ -39869,17 +39869,17 @@
     "what": "build #10098 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-29T01:14:25Z",
+    "at": "2026-12-29T01:29:14Z",
     "notes": [
-      "delivered suggest on muse-1 (run 52420347971): suggested",
-      "delivered review #10091 on claude-6 (run 52420097050): approved",
-      "delivered review #10053 on claude-4 (run 52419185162): approved",
-      "started build #10098 on muse-1 (its run is not listed yet)",
-      "started build #10099 on claude-3 (run 52424404695)",
-      "nothing more to start: nothing is queued",
-      "#10099: typed it Task",
-      "#10098: typed it Task",
-      "runner gate: started 0 of 24 waiting run(s); 24 wait for room (103 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered suggest on muse-2 (run 52423447462): suggested",
+      "started build #10103 on muse-2 (run 52425980909)",
+      "started build #10105 on claude-8 (run 52426129309)",
+      "started build #10098 on muse-1 (run 52426294418)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8519 behind #10020, #10025, #10035, #10044, #10048, #10069, #10071, #10083 and #10095 (`apps/web/src/i18n/zh-CN.json`, `e2e/support/testids.ts`, `e2e/scripts/spec-map.json` and 4 more), until 21:27 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "#10105: typed it Bug",
+      "#10103: typed it Feature",
+      "runner gate: started 0 of 25 waiting run(s); 25 wait for room (66 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -40596,7 +40596,7 @@
     "52426129309": "2026-12-29T01:34:22Z",
     "52426294418": "2026-12-29T01:35:35Z"
   },
-  "loop_tick": "2026-12-29T01:14:25Z",
+  "loop_tick": "2026-12-29T01:29:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
