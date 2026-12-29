@@ -10359,6 +10359,7 @@
       "queued_at": "2026-12-29T19:11:32Z",
       "run_id": "52594406694",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1820,
       "started_at": "2026-12-29T19:15:49Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -73002,9 +73003,33 @@
         "title": "Patch: the AI screens its Crit weight",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "a10ae08219fd0d11d5d326dcd42e7299798689a3",
+        "issue": 10225,
+        "merged_at": "2026-12-29T19:46:24Z",
+        "n": 1820,
+        "pr": 10249,
+        "queued_at": "2026-12-29T19:46:24Z",
+        "sha": "e6dffe3607baf4dba9565be001ddcef56f6d28bb",
+        "status": "queued",
+        "title": "Patch: Drag cards onto the field to play them in Battlegrounds",
+        "tries": 0
       }
     ],
-    "count": 1819
+    "count": 1820
   },
   "statistics": {
     "at": "2026-12-29T19:38:37Z"
