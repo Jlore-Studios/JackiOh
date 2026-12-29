@@ -70253,7 +70253,8 @@
     ],
     "runs": [
       "2026-12-29T04:15:39Z,52447139515,claude-1,opus,build,10131,hard,interrupted,5-hour cap,0,0,0,0,,100,100,,,1.1,,none,,0,,,",
-      "2026-12-29T04:08:16Z,52443797349,claude-8,opus,review,10127,hard,approved,,17.9,10,4200,317269,0.6257,43,50,,,17,claude-8,none,,1,,,"
+      "2026-12-29T04:08:16Z,52443797349,claude-8,opus,review,10127,hard,approved,,17.9,10,4200,317269,0.6257,43,50,,,17,claude-8,none,,1,,,",
+      "2026-12-29T04:11:08Z,52428690474,claude-4,sonnet+opus,build,10110,medium,built,,115,226,97842,22533838,7.3744,25,7,,,4.3,,none,other,2,,,"
     ]
   },
   "version": 1
