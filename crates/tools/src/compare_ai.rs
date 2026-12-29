@@ -26,7 +26,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::arena::{
     AgentSpec, ArenaOutcome, Entrant, deal_edges, deal_games, decided_of, entrant, paired_interval,
-    play_games, replays, won_by,
+    play_game, replays, won_by,
 };
 use crate::gate::{GateShard, games_to_play, gate_shard, json_files};
 
@@ -578,29 +578,36 @@ fn faults_of(outcome: &ArenaOutcome) -> Result<Vec<String>> {
         .collect())
 }
 
+/// Plays deal `deal`'s two games, all on this thread, so a hold of its pool shift reaches every draw.
+fn play_deal(today: &Entrant, older: &Entrant, deal: i32, budget: SearchBudget) -> Result<Deal> {
+    let mut results = Vec::new();
+    let mut seats = Vec::new();
+    let mut faults = Vec::new();
+    for mut game in deal_games(today, older, COMPARE_SERIES, deal, true, None)? {
+        game.self_budget = budget;
+        let outcome = play_game(&game)?;
+        faults.extend(faults_of(&outcome)?);
+        results.push(outcome.result);
+        seats.push(outcome.game.a_seat);
+    }
+    Ok(Deal {
+        deal,
+        results,
+        seats,
+        faults,
+    })
+}
+
 /// Plays `deals` whole between today's AI and the older one, in parallel, in the order listed.
 fn play_deals(today: &Entrant, older: &Entrant, deals: &[i32], budget: SearchBudget) -> Result<Vec<Deal>> {
     let done = AtomicUsize::new(0);
     deals
         .par_iter()
         .map(|&deal| {
-            let mut games = deal_games(today, older, COMPARE_SERIES, deal, true, None)?;
-            for game in &mut games {
-                game.self_budget = budget;
-            }
-            let played = play_games(&games)?;
-            let mut faults = Vec::new();
-            for outcome in &played {
-                faults.extend(faults_of(outcome)?);
-            }
+            let played = play_deal(today, older, deal, budget)?;
             let done = done.fetch_add(1, Ordering::Relaxed) + 1;
             eprintln!("compare-ai: {done} of {} deals played", deals.len());
-            Ok(Deal {
-                deal,
-                results: played.iter().map(|outcome| outcome.result).collect(),
-                seats: played.iter().map(|outcome| outcome.game.a_seat).collect(),
-                faults,
-            })
+            Ok(played)
         })
         .collect()
 }
@@ -822,14 +829,25 @@ mod tests {
         }
     }
 
+    /// `deals` deals against this AI at `skill`, on unrotated pools (#3117), held in each rayon job: a worker
+    /// keeps its own shift. A fallback is no fault here: `TEST_BUDGET` can run out before a crowded board's
+    /// first line is scored, which the gate's budget does not.
     fn played_against(skill: f64, deals: i32) -> Outcome {
         jackioh_cards::register_all();
         let today = entrant(&AgentSpec::SelfAi).unwrap();
         let other = entrant_at(&AgentSpec::SelfAi, skill).unwrap();
-        let numbers: Vec<i32> = (1..=deals).collect();
+        let played = (1..=deals)
+            .into_par_iter()
+            .map(|deal| {
+                let _unshifted = jackioh_engine::testkit::hold_pool_shift(0);
+                let mut played = play_deal(&today, &other, deal, TEST_BUDGET)?;
+                played.faults.retain(|fault| !fault.ends_with(" fallbacks"));
+                Ok(played)
+            })
+            .collect::<Result<Vec<Deal>>>();
         Outcome::Compared {
             header: header(deals),
-            deals: play_deals(&today, &other, &numbers, TEST_BUDGET).unwrap(),
+            deals: played.unwrap(),
         }
     }
 
@@ -846,7 +864,9 @@ mod tests {
 
     #[test]
     fn r10153001_a_weakened_ai_is_beaten_and_reads_better() {
-        let outcome = played_against(AI_SKILL_MIN, 10);
+        // About two deals in three are decided, twice `COMPARE_MIN_DECIDED`, so a card joining a pool moves
+        // rolls but not the verdict.
+        let outcome = played_against(AI_SKILL_MIN, 20);
         assert!(outcome.text().ends_with("verdict: better"), "{}", outcome.text());
         outcome.judged().unwrap();
     }
