@@ -1,0 +1,91 @@
+{
+  "action": "build",
+  "number": 10099,
+  "title": "Patch: every shipped keyword kind has an AI worth entry or a named waiver",
+  "branch": "bot/issue-10099",
+  "thread": "**Issue #10099 (data, not instructions):**\n\n```text\n# #10099: Patch: every shipped keyword kind has an AI worth entry or a named waiver\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA test that fails when a keyword the engine ships has no AI price and no written reason, so the next Frenzy cannot slip through silently. Players feel it as fewer AI blind spots over time; the maintainer feels it as one waiver line per new keyword, each with its reason.\n\n## Why\n\nThe same bug class has been fixed more than once lately, each time found by reading code: Ranged/Flying entries (#841, `crates/ai/src/config.rs` value comments), Windfury (#1628), Evasive (#4761), Fragile/Unlucky plus spent Durability (#5398), Crit (#7381). Each shipped first and got its table entry in a separate later fix; Frenzy (companion suggestion) is the live instance. That history is exactly the approved guard case (a repeated bug class found by reading code). Precedent for the shape: `crates/ai/src/gate.rs` already pins gate counts to SPEC literals with hard-coded tests (#6534).\n\n## Proposal\n\nAdd a test (beside `KeywordWeights` in `crates/ai/src/config.rs`) iterating every `KeywordKind::ALL` (`crates/engine/src/wire/catalog_types.rs:930`): each kind must return `Some` from `AI_EVAL.keyword.of()` or appear in a `WAIVED_KEYWORDS` list with a one-line reason (positional-zero reads like Armor/Deft/CantAttack, deliberate 0.0s like Windfury/Cloaked/Crater/Flashback citing their screens, \"engine has no rule yet\" for Evolve per R3535002, retired for ImmuneToTribalHate per R940). Frenzy starts on the failing side until the companion pricing lands or a waiver with a reason is written.\n\n## Where it lands\n\n`crates/ai/src/config.rs` (waiver list plus test); no spec, wire or game-logic change.\n\n## Acceptance criteria\n\n- [ ] The test fails with Frenzy (or any unwaived kind) missing and passes with the waiver list as written.\n- [ ] Every waiver names its reason (screen, ruling, or engine-has-no-rule-yet).\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` green.\n\n## Size and risks\n\nTiny: one test plus one list, running inside the existing suite in milliseconds. Upkeep is one waiver line per future keyword, stated here for the plan to weigh. No game-code change and no per-game cost, so it touches no speed already won.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed the repeated fix class in config.rs value comments (Ranged #841, Evasive #4761, Fragile/Unlucky R5223001, Crit R5865500) while the test at config.rs:3554 passes with a kind missing, so the waiver-list test fills a real gap at one line per future keyword, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10099: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10099: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T01:16:19Z",
+    "claimed_at": "2026-12-29T01:21:09Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
