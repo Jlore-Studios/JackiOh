@@ -34359,6 +34359,24 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10151,
+          10150,
+          10107,
+          10083,
+          10071,
+          10069
+        ],
+        "building": [],
+        "ends": "2026-12-29T09:03:56Z",
+        "paths": [
+          "docs/i18n.md",
+          "apps/web/README.md",
+          "apps/web/src/i18n/i18n.test.ts"
+        ],
+        "since": "2026-12-29T07:03:56Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T06:33:53Z",
