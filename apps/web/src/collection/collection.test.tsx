@@ -6,6 +6,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { cosmeticName } from "../cards/cosmeticNames.ts";
 import { CATALOG } from "@jackioh/cards";
 import { GLOBAL_PACK_NAME, PROFICIENCY_LEVELS, PROFICIENCY_LEVEL_PLAYS, SET_TRACK_LEVELS, SET_TRACK_UNLOCK_LEVEL } from "@jackioh/server-config";
 import { SHIPPED_SETS, newestShippedSet, type CardDef } from "@jackioh/shared";
@@ -108,6 +109,7 @@ import { expectEmptyState } from "../test/empty.ts";
 import { settle } from "../test/settle.ts";
 import { stubServer } from "../test/stubServer.ts";
 import { grantTestid as G } from "../economy/GrantReveal.tsx";
+import { facePickerPath } from "../net/navigate.ts";
 import AccountCosmeticTiles from "./AccountCosmeticTiles.tsx";
 import { HOVER_DELAY_MS } from "../cards/inspect/constants.ts";
 import OwnedCards from "./OwnedCards.tsx";
@@ -743,7 +745,7 @@ describe("R1655000 a card in context", () => {
     for (const kind of ["foil", "finish", "border"] as const) {
       const strip = screen.getByTestId(T.strip(kind));
       for (const cosmetic of cosmeticsOf(kind)) {
-        expect(within(strip).getByTestId(T.stripItem(cosmetic.id))).toHaveTextContent(cosmetic.name);
+        expect(within(strip).getByTestId(T.stripItem(cosmetic.id))).toHaveTextContent(cosmeticName(cosmetic.id));
       }
     }
     // R3015007: the Default, then Full art and the Sketch (offered to Big D-fender), and R3017001 its side of each part 6 pair; no strip of versions or augments.
@@ -1836,6 +1838,28 @@ describe("R1655000 the account's cosmetics as tiles", () => {
     fireEvent.click(within(screen.getByTestId(T.tile("table-astral"))).getByRole("button"));
     expect(readCosmetics().table).toBe("table-astral");
     expect(screen.getByTestId(T.tile("table-astral"))).toHaveAttribute("data-equipped", "true");
+  });
+});
+
+describe("R10039001 the Collection's profile pictures and frames", () => {
+  it("R10039001 an owned tile opens the account's picker and writes no setting; a locked one does nothing", () => {
+    window.history.replaceState(null, "", "/collection");
+    render(
+      <AccountCosmeticsOwned owned={new Set(["frame-prism"])}>
+        <AccountCosmeticTiles />
+      </AccountCosmeticsOwned>,
+    );
+    const press = (id: string): void => {
+      fireEvent.click(within(screen.getByTestId(T.tile(id))).getByRole("button"));
+    };
+    const at = (): string => window.location.pathname + window.location.search;
+    expect(screen.getByTestId(T.tile("picture-void"))).toHaveTextContent("MythicLocked");
+    press("picture-void");
+    expect(at()).toBe("/collection");
+    press("frame-prism");
+    expect(at()).toBe(facePickerPath());
+    expect(localStorage.getItem(COSMETICS_SETTINGS_KEY)).toBeNull();
+    window.history.replaceState(null, "", "/");
   });
 });
 

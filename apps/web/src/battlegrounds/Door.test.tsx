@@ -109,7 +109,9 @@ describe("R9262000 the mode shows only where the server says it is on", () => {
     render(<App />);
     const card = await found(playTestid.battlegrounds);
     expect(commandActions().find((entry) => entry.id === "action-battlegrounds")?.path).toBe(paths.battlegrounds);
-    fireEvent.click(card.closest("a") ?? card.querySelector("a") ?? card);
+    // R9987000: the first press picks the card, and the second opens the door.
+    fireEvent.click(card);
+    fireEvent.click(card);
     await found(bgTestid.door);
     expect(window.location.pathname).toBe(paths.battlegrounds);
     expect(document.title).toBe("Battlegrounds · JackiOh");
@@ -122,7 +124,7 @@ describe("R9262000 the mode shows only where the server says it is on", () => {
     render(<App />);
     await found(playTestid.battlegrounds);
     const drawn = screen.getByTestId(playGroupTestid("online")).querySelectorAll("[data-card]");
-    expect([...drawn].map((card) => card.getAttribute("data-card"))).toEqual(["bo1", "random", "battlegrounds", "bo3"]);
+    expect([...drawn].map((card) => card.getAttribute("data-card"))).toEqual(["bo1", "random", "battlegrounds", "bo3", "daily"]);
   });
 
   it("signed out, the door says an account is needed and reads nothing of anyone", async () => {
@@ -279,6 +281,20 @@ describe("R9565000 the ranked queue's Cancel that canceled nothing", () => {
     }, SLOW);
     return me;
   }
+
+  it("R9262002 a wait that ends with no game and no Leave is said to have expired, on the door that saw it", async () => {
+    serve(true, { queued: false, battlegroundsQueued: false });
+    signIn();
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    rememberQueued("battlegrounds");
+    at(paths.battlegrounds);
+    render(<App />);
+    expect(await found(bgTestid.queueStatus)).toHaveTextContent("In the queue.");
+    for (let read = 0; read < QUEUE_ENDED_AFTER_READS; read += 1) await settle({ advance: POLL_MS });
+
+    expect(readWaiting()).toBeNull();
+    expect(screen.getByTestId(bgTestid.queueStatus)).toHaveTextContent("Your queue expired. Find a match to queue again.");
+  });
 
   it("R9565000 with no game, ends with the ticket left and the door not saying it expired", async () => {
     const me = await cancelTooLate();

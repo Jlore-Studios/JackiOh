@@ -22,7 +22,7 @@ fn patch() -> Script {
         cry: Some(hook(|ctx| {
             let lucky = lucky_of(ctx);
             let scope = json!({ "side": "any", "zones": ["field", "hand"] });
-            let buffs = ctx.rng.lucky_coin(lucky);
+            let buffs = flip_coin(ctx, lucky).heads();
             let patch = json!({ "scope": scope, "times": 1 });
             vec![
                 report_chance(ChanceRoll::coin(buffs, lucky, "Buff every card", "Nerf every card")),

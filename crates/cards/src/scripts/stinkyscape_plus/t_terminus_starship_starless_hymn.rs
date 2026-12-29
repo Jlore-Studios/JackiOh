@@ -1,6 +1,6 @@
 //! S+ Starless Hymn, a Terminus Starship (SPEC §8.12 row T-terminus-starship-starless-hymn;
-//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000).
-//! One of the ten #6216 added, 7 mana of pieces: No Turning Back and The Far Vagabond summon it holding
+//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R9994000, R767000).
+//! One of the ten #6216 added: No Turning Back and The Far Vagabond summon it holding
 //! its loadout; its script is the shared Terminus hull (`c080_the_last_voyage::terminus_hull`).
 
 use jackioh_engine::prelude::*;
@@ -9,9 +9,13 @@ pub const ID: &str = "stinkyscapeplus-t-terminus-starship-starless-hymn";
 
 const TRILA: &str = "stinkyscape-108"; // Trila 3 (3)
 const REPEATER: &str = "stinkyscape-059"; // Repeater mk5 (4)
+const REPEATER_MK4: &str = "stinkyscape-055"; // Repeater mk4 (3)
 
-/// R3539001: the fixed loadout it comes holding.
-pub const PIECES: &[&str] = &[TRILA, REPEATER];
+/// R3539001, R9994000: the fixed loadout it comes holding, 6 mana of pieces.
+pub const PIECES: &[&str] = &[TRILA, REPEATER_MK4];
+
+/// R767000: its (7) loadout until issue #9994.
+pub const PIECES_BEFORE_9994: &[&str] = &[TRILA, REPEATER];
 
 pub fn script() -> CardScripts {
     crate::scripts::stinkyscape_plus::c080_the_last_voyage::terminus_hull()

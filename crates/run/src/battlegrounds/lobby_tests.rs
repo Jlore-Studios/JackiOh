@@ -9,8 +9,8 @@ use super::rules::{Stream, Table};
 use super::testing::{Lobby, SALT, STRONG, botted, entry, setup};
 use super::{
     BgAction, BgDamageParts, BgEffect, BgEntry, BgFightView, BgFile, BgFilter, BgFoe, BgHeld, BgHeroLeft,
-    BgOutcome, BgPace, BgPair, BgPhase, BgResult, BgRule, BgSelect, BgSetup, BgStep, BgTrigger, BgWho,
-    bg_all_ready, bg_content, bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view,
+    BgOutcome, BgPace, BgPair, BgPhase, BgResult, BgRule, BgSelect, BgSetup, BgStep, BgTrigger, BgWatchTurn,
+    BgWho, bg_all_ready, bg_content, bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view, bg_watched,
 };
 use crate::config::{
     BG_ACTIONS_MAX, BG_GOLD_MAX, BG_GOLD_START, BG_GOLD_STEP, BG_HERO_HEALTH, BG_HERO_OPTIONS,
@@ -1145,4 +1145,61 @@ fn a_seat_knows_the_first_of_its_units_that_fell_until_it_leaves() {
     lobby.next_shop();
     assert!(lobby.seat(a).fallen.is_empty(), "nobody fell");
     assert_eq!(hand(&lobby).len(), 1);
+}
+
+#[test]
+fn r9939000_a_cycle_visits_every_living_seat_and_wraps() {
+    let mut lobby = Lobby::new("watch", 6);
+    for seat in [2, 0, 5] {
+        lobby.act(seat, BgAction::Concede);
+    }
+    let turned = |now, turn| bg_watched(&lobby.state, 2, Some(now), Some(turn)).expect("someone");
+    let round = |turn| {
+        let mut now = 3;
+        [(); 4].map(|()| {
+            now = turned(now, turn);
+            now
+        })
+    };
+    assert_eq!(
+        bg_watched(&lobby.state, 2, None, None),
+        Some(3),
+        "the next seat first"
+    );
+    assert_eq!(round(BgWatchTurn::Next), [4, 1, 3, 4]);
+    assert_eq!(round(BgWatchTurn::Previous), [1, 4, 3, 1]);
+}
+
+#[test]
+fn r9939000_a_dead_watched_seat_gives_way_to_a_living_one() {
+    let mut lobby = Lobby::new("watch", 4);
+    assert_eq!(
+        bg_watched(&lobby.state, 0, None, None),
+        None,
+        "a living seat watches nobody"
+    );
+    assert_eq!(
+        bg_watched(&lobby.state, 0, Some(1), Some(BgWatchTurn::Next)),
+        None
+    );
+    assert_eq!(bg_watched(&lobby.state, 9, None, None), None, "no such seat");
+    lobby.act(0, BgAction::Concede);
+    assert_eq!(
+        bg_watched(&lobby.state, 0, Some(3), None),
+        Some(3),
+        "kept while it lives"
+    );
+    lobby.act(3, BgAction::Concede);
+    assert_eq!(
+        bg_watched(&lobby.state, 0, Some(3), None),
+        Some(1),
+        "round, past the viewer"
+    );
+    assert_eq!(
+        bg_watched(&lobby.state, 0, Some(3), Some(BgWatchTurn::Previous)),
+        Some(2)
+    );
+    lobby.act(1, BgAction::Concede);
+    assert_eq!(lobby.state.phase, BgPhase::Over);
+    assert_eq!(bg_watched(&lobby.state, 0, Some(2), None), None);
 }

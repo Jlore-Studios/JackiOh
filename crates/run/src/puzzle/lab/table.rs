@@ -4,8 +4,8 @@ use jackioh_engine::reduce::legal_actions;
 use jackioh_engine::state::{GameState, find_instance};
 use jackioh_engine::wire::{ActionBody, PLAYER_IDS, PlayerId, Row, Selection, Zone};
 
+use super::board::{Aim, ENEMY, LANES, Move, OWN};
 use super::kit::Kit;
-use super::step::{Aim, ENEMY, LANES, Move, OWN};
 
 fn aim_of(state: &GameState, solver: PlayerId, target: &Selection) -> Option<Aim> {
     let side = |player: PlayerId| if player == solver { OWN as u8 } else { ENEMY as u8 };
@@ -56,11 +56,21 @@ pub(super) fn move_of(kit: &Kit, state: &GameState, solver: PlayerId, body: &Act
         ActionBody::SwitchPosition { instance_id } => Some(Move::Switch {
             lane: lane_of(instance_id)?,
         }),
+        ActionBody::Activate { instance_id, .. }
+            if matches!(aim_at(state, solver, instance_id)?, Aim::Unit(..)) =>
+        {
+            Some(Move::Tribute {
+                lane: lane_of(instance_id)?,
+            })
+        }
         ActionBody::Activate {
             instance_id, targets, ..
         } => Some(Move::Activate {
             lane: lane_of(instance_id)?,
-            at: aim_of(state, solver, targets.as_ref()?.first()?)?,
+            at: match targets.as_ref().and_then(|targets| targets.first()) {
+                Some(target) => aim_of(state, solver, target)?,
+                None => Aim::Nothing,
+            },
         }),
         ActionBody::Play {
             instance_id,

@@ -378,20 +378,9 @@ button.modifier-badge[data-open="true"] {
 }
 
 /* The whole label, laid on the page beside its badge (ModifierBadge.tsx places it, inside a 16px
-   gutter), so a long one is read on touch without pushing the hero row apart. */
-.modifier-full {
-  position: fixed;
-  z-index: var(--z-drag);
-  padding: var(--space-4) var(--space-6);
-  border: 1px solid color-mix(in srgb, var(--mana) 55%, var(--line-bright));
-  border-radius: var(--radius-md);
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-3);
-  color: var(--text);
-  font-size: var(--type-sm);
-  line-height: max(1.35, var(--line-floor, 0));
-  overflow-wrap: anywhere;
-}
+   gutter), so a long one is read on touch without pushing the hero row apart. The rule itself
+   lives in badgeBubble.css (#10108): the bubble module loads that sheet on every route, so no
+   copy stays here. */
 
 /* #2877: the hero's status tray (`HeroTray.tsx`): the seat's modifiers, secrets and Rift flag in
    one row hung off the plate, out of flow, toward the field — above your hero, below the
@@ -470,6 +459,12 @@ button.modifier-badge[data-open="true"] {
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-2);
+}
+
+/* #10108: an entry keeps its height, so a list taller than its cap scrolls. `.modifier-badge` hides
+   its overflow, which lets a flex column squash it until its text is gone before anything scrolls. */
+.hero-tray-list > * {
+  flex: none;
 }
 
 /* #2877: the Jade Counter (R961) and the Credits (R1840005) ride on the portrait as health and

@@ -15,8 +15,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/prompts"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/status"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/waiting"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
@@ -78,16 +80,16 @@ func idleNow(ctx *hctx.Context) {
 	}, "seed")
 }
 
-// Every account's 15 lanes spare: a survey starts in each of the six areas, in turn, each asking for
+// Every account's 15 lanes spare: a survey starts in each of the seven areas, in turn, each asking for
 // `suggestions.per_survey` (4), each holding a lane of its own, spread over the
-// accounts by the load balancer; a seventh waits for an area. The status says which area each
+// accounts by the load balancer; an eighth waits for an area. The status says which area each
 // surveys.
 func TestSurveys_SeveralRunAtOnceEachOnItsOwnArea(t *testing.T) {
 	ctx := spareNight(20, 6)
-	assertEqual(t, len(ctx.Cfg.SuggestionAreas), 6)
+	assertEqual(t, len(ctx.Cfg.SuggestionAreas), 7)
 	idleNow(ctx)
 	var got []string
-	for i := range 7 {
+	for i := range 8 {
 		planned := surveyClaim(ctx, strconv.Itoa(101+i))
 		if planned.Get("action") != "suggest" {
 			got = append(got, fmt.Sprint(planned.Get("action")))
@@ -97,14 +99,14 @@ func TestSurveys_SeveralRunAtOnceEachOnItsOwnArea(t *testing.T) {
 			planned.Get("count"), " ", planned.Get("provider")))
 	}
 	assertEqual(t, got, []string{"1 rules 4 claude-3", "2 ai 4 claude-7", "3 server 4 claude-8",
-		"4 client 4 claude-1", "5 ui 4 claude-4", "6 tests 4 claude-6", "none"})
+		"4 client 4 claude-1", "5 ui 4 claude-4", "6 tests 4 claude-6", "7 battlegrounds 4 claude-5", "none"})
 	state := ctx.Store.Load()
 	lanes := plan.ReadLanes(ctx, state)
 	assertEqual(t, []string{lanes.Held[-1], lanes.Held[-5]}, []string{"claude-3", "claude-4"})
 	assertIn(t, "a survey with `claude-7`", lanes.Describe())
 	assertEqual(t, status.Record(state, -3).Str("area"), "server")
 	held, live := status.LanesNow(ctx, state)
-	assertEqual(t, held.Len(), 6)
+	assertEqual(t, held.Len(), 7)
 	assertIn(t, "a suggestion survey of `client`", strings.Join(status.RunningLines(ctx, state, live), "\n"))
 }
 
@@ -153,6 +155,27 @@ func TestSurveys_AnEndedSurveyGivesBackItsSlotAndArea(t *testing.T) {
 	}
 	assertEqual(t, got, []any{2, "client", 4, "ui", 5, "tests"})
 	assertEqual(t, dig(t, ctx.Store.Load(), "suggest", "running", "2", "taken_asks"), []any{"c:7"})
+}
+
+// #9960: Battlegrounds is a main mode, so the surveys have an area for it that names its rules, its server
+// and its screens, and the prompt names it beside the 1v1 game.
+func TestSurveys_BattlegroundsHasAnAreaOfItsOwn(t *testing.T) {
+	focus := ""
+	for _, area := range testsupport.MakeConfig().SuggestionAreas {
+		if area.ID == "battlegrounds" {
+			focus = area.Focus
+		}
+	}
+	for _, path := range []string{"crates/run/src/battlegrounds/", "crates/server/src/battlegrounds/",
+		"apps/web/src/battlegrounds/"} {
+		assertIn(t, "`"+path+"`", focus)
+	}
+	template, err := prompts.Load("suggest", config.PromptsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertIn(t, "two main modes: the 1v1 duel", template.Template)
+	assertIn(t, "Battlegrounds", template.Template)
 }
 
 // A survey claimed before #4026 (`suggest.provider`, lane 0) is read as running until its run

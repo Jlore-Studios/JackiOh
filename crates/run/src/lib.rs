@@ -38,9 +38,11 @@ pub use assault::{
 pub use battlegrounds::{
     BgAction, BgConstants, BgContent, BgEntry, BgFight, BgFile, BgPace, BgPhase, BgSeatSetup, BgSetup,
     BgState, BgStep, BgView, bg_all_ready, bg_bot_action, bg_bot_step, bg_constants, bg_content, bg_create,
-    bg_fights, bg_fold, bg_knows, bg_shop_seconds, bg_step, bg_view,
+    bg_fold, bg_knows, bg_shop_seconds, bg_step, bg_view,
 };
 pub use fight::{RunFightSetup, run_catalog_content, run_fight_report, run_fight_setup};
+
+use std::collections::BTreeSet;
 
 use jackioh_engine::config::PERCENT;
 use jackioh_engine::rng::Rng;
@@ -956,10 +958,35 @@ fn open_pool(content: &RunContent) -> impl Iterator<Item = &RunPoolCard> {
     content.pool.iter().filter(|c| !is_boss_card(c))
 }
 
+/// The pool's cards outside `deck`, in pool order: one pass over the pool with one set built up
+/// front, so each card roll (shop stock, fight-deck fill, the event card pick) scans the pool once.
+fn pool_outside_deck<'a>(content: &'a RunContent, deck: &BTreeSet<&str>) -> Vec<&'a RunPoolCard> {
+    open_pool(content)
+        .filter(|c| !deck.contains(c.id.as_str()))
+        .collect()
+}
+
+/// The passives an artifact roll may deal, in content order: a player's, not Unobtainable, not held,
+/// of `least` or better. One pass over the passives with one set built up front.
+fn matching_passives<'a>(
+    content: &'a RunContent,
+    held: &BTreeSet<&str>,
+    least: Option<RunTier>,
+) -> Vec<&'a RunPassiveDef> {
+    content
+        .passives
+        .iter()
+        .filter(|p| matches!(p.kind, RunPassiveKind::Combat | RunPassiveKind::Economic))
+        .filter(|p| !p.unobtainable && !held.contains(p.id.as_str()))
+        .filter(|p| least.is_none_or(|least| p.tier.is_some_and(|t| t >= least)))
+        .collect()
+}
+
 fn deal_deck(content: &RunContent, own: &[String], rng: &mut Rng) -> Vec<String> {
-    let rest: Vec<&String> = open_pool(content)
+    let own_set: BTreeSet<&str> = own.iter().map(String::as_str).collect();
+    let rest: Vec<&String> = pool_outside_deck(content, &own_set)
+        .into_iter()
         .map(|c| &c.id)
-        .filter(|id| !own.contains(id))
         .collect();
     let fill = RUN_ENEMY_DECK_SIZE.saturating_sub(own.len());
     // The whole list is shuffled even for a few cards or none: the draws move the cursor every later roll
@@ -977,13 +1004,8 @@ fn random_artifact(
     least: Option<RunTier>,
     rng: &mut Rng,
 ) -> Option<String> {
-    let open: Vec<&RunPassiveDef> = content
-        .passives
-        .iter()
-        .filter(|p| matches!(p.kind, RunPassiveKind::Combat | RunPassiveKind::Economic))
-        .filter(|p| !p.unobtainable && !held.contains(&p.id.as_str()))
-        .filter(|p| least.is_none_or(|least| p.tier.is_some_and(|t| t >= least)))
-        .collect();
+    let held_set: BTreeSet<&str> = held.iter().copied().collect();
+    let open = matching_passives(content, &held_set, least);
     rng.pick(&open).map(|p| p.id.clone())
 }
 
@@ -1744,7 +1766,8 @@ fn keep_count(state: &RunState, content: &RunContent, shown: usize) -> usize {
 }
 
 fn roll_shop(state: &RunState, content: &RunContent, rng: &mut Rng) -> Vec<RunShopItem> {
-    let cards: Vec<&RunPoolCard> = open_pool(content).filter(|c| !in_deck(state, &c.id)).collect();
+    let deck: BTreeSet<&str> = state.deck.iter().map(|c| c.id.as_str()).collect();
+    let cards = pool_outside_deck(content, &deck);
     let mut stock: Vec<RunShopItem> = rng
         .shuffle(&cards)
         .iter()
@@ -1756,9 +1779,18 @@ fn roll_shop(state: &RunState, content: &RunContent, rng: &mut Rng) -> Vec<RunSh
         })
         .collect();
     let mut held: Vec<String> = held_ids(state).into_iter().map(String::from).collect();
+    // One passives scan for every artifact slot: the growing `held` is a cheap re-filter of the
+    // small precomputed list, in the same content order each slot's own scan would give.
+    let initial: BTreeSet<&str> = held.iter().map(String::as_str).collect();
+    let eligible = matching_passives(content, &initial, None);
     for _ in 0..RUN_SHOP_ARTIFACTS {
-        let held_refs: Vec<&str> = held.iter().map(String::as_str).collect();
-        let Some(id) = random_artifact(content, &held_refs, None, rng) else {
+        let held_now: BTreeSet<&str> = held.iter().map(String::as_str).collect();
+        let open: Vec<&RunPassiveDef> = eligible
+            .iter()
+            .filter(|p| !held_now.contains(p.id.as_str()))
+            .copied()
+            .collect();
+        let Some(id) = rng.pick(&open).map(|p| p.id.clone()) else {
             break;
         };
         let price = passive_def(content, &id)
@@ -2125,7 +2157,8 @@ fn apply(
             spend_tickets(state, (-option.tickets).max(0))?;
             earn(state, option.coins.max(0), option.tickets.max(0));
             if option.card && deck_room(state) > 0 {
-                let open: Vec<&RunPoolCard> = open_pool(content).filter(|c| !in_deck(state, &c.id)).collect();
+                let deck: BTreeSet<&str> = state.deck.iter().map(|c| c.id.as_str()).collect();
+                let open = pool_outside_deck(content, &deck);
                 if let Some(card) = rng.pick(&open) {
                     state.deck.push(RunCard {
                         id: card.id.clone(),

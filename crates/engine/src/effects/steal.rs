@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::combat::{enter_new_side, is_active_on_field};
 use crate::effects::destroy::mark_destroyed_unpreventably;
+use crate::effects::health::{SetStatsArgs, set_stats};
 use crate::effects::radiant::{RadiantTarget, set_radiant};
 use crate::effects::targets::{TargetSpec, instance_by_id_or_spec, instance_on_its_stay};
 use crate::giga::{Size, entry_anchor, size_of};
@@ -32,6 +33,9 @@ pub struct StealTarget {
     /// `give_control` ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
+    /// R9994008 (#49): `steal` then sets the Attack and Health of the Unit it took to this (R2198000).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats: Option<i32>,
 }
 
 /// What `move_control` did with one card.
@@ -158,12 +162,26 @@ pub fn steal(args: StealTarget) -> Effect {
         else {
             return;
         };
-        if take_control(ctx, &card) == MoveOutcome::Moved && args.radiant == Some(true) {
+        if take_control(ctx, &card) != MoveOutcome::Moved {
+            return;
+        }
+        if args.radiant == Some(true) {
             let target = RadiantTarget {
                 instance_id: Some(card.id.clone()),
                 target: None,
             };
             (set_radiant(target).apply)(ctx);
+        }
+        if let Some(stats) = args.stats {
+            let target = TargetSpec::Instance {
+                instance_id: card.id.clone(),
+            };
+            (set_stats(SetStatsArgs {
+                target,
+                attack: stats,
+                health: stats,
+            })
+            .apply)(ctx);
         }
     })
 }

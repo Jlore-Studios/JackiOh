@@ -1,7 +1,8 @@
-//! SPEC §8.14 FvH #62 Tubbs (R5235000, R1839000, R1839001, R2259000, R386, §6.1).
+//! SPEC §8.14 FvH #62 Tubbs (R5235000, R688, R1839000, R1839001, R2259000, R386, §6.1).
 //! Dormant (`StaticFlags.slumber`, S+ #62's shape): it fills its zone, nothing reaches it until it awakens
 //! at the start of its controller's 3rd turn from now (Radiant 2nd, R1839001), summoning sick that turn
-//! (R2259000). The countdown is what its declared `dormant` tunes (R386).
+//! (R2259000). The countdown is what its declared `dormant` tunes (R386). Its Crater (#9994) is
+//! card data and Locks its zone as it enters (R688).
 
 use jackioh_engine::prelude::*;
 

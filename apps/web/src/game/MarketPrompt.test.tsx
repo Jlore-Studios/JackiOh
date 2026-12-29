@@ -12,6 +12,9 @@ import type { PendingOption, PlayerView } from "@jackioh/shared";
 import { INSPECT_HOVER, INSPECT_SHEET, closeInspect } from "../cards/index.ts";
 import { INSPECT_COMPLEXITY } from "../cards/inspect/testids.ts";
 import { LONG_PRESS_MS } from "../cards/inspect/index.ts";
+import es from "../i18n/es.json";
+import { resetLocaleForTests, setLocaleForTests } from "../i18n/i18n.ts";
+import zhCN from "../i18n/zh-CN.json";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import Prompt from "./Prompt.tsx";
 import { baseView, pendingFor, waitingPending } from "../test/fixtures.ts";
@@ -67,6 +70,7 @@ describe("R1000 the night market's stall", () => {
     expect(screen.getByRole("button", { name: "Lot, 30 yuan" })).toBeInTheDocument();
     // R432: a price is yuan, never a card's "cost N".
     expect(modal.textContent ?? "").not.toMatch(/cost \d/i);
+    expect(screen.queryByTestId("market-empty")).toBeNull();
   });
 
   it("R831002 a lot sold on its Radiant face shows that face and answers its own option, not the base lot", () => {
@@ -102,7 +106,7 @@ describe("R1000 the night market's stall", () => {
 
   it("R1000 with no lot it can buy the stall says so, and Leave stays", () => {
     renderMarket(marketView([BARTER, LEAVE]));
-    expect(screen.getByTestId("market-empty")).toHaveTextContent("Nothing on the stall you can buy.");
+    expect(screen.getByTestId("market-empty").textContent).toBe("Night market empty");
     expect(screen.getByTestId("prompt-option-none")).toBeInTheDocument();
   });
 
@@ -171,9 +175,33 @@ describe("R7769010 the item shop's stall is in gold", () => {
     expect(modal.textContent ?? "").not.toContain("¥");
   });
 
+  it("R7769010 an item shop with no lot it can buy says so by its own name", () => {
+    renderMarket(shopView([LEAVE]));
+    expect(screen.getByTestId("market-empty").textContent).toBe("Item shop empty");
+  });
+
   it("R7769010 a deal at the item shop sends the same answer as the night market's", () => {
     const onAction = renderMarket(shopView([LOT, LEAVE]));
     fireEvent.click(screen.getByTestId("prompt-option-mode:core-080"));
     sent(onAction, [{ pick: "mode", option: "core-080" }]);
+  });
+});
+
+describe("#10135 an empty stall in the reader's language", () => {
+  afterEach(() => {
+    // Unmounts first: the reset drops the stall's subscriber.
+    cleanup();
+    resetLocaleForTests();
+  });
+
+  it.each([
+    ["es", es, "yuan", "Mercado nocturno vacío"],
+    ["es", es, "gold", "Tienda de objetos vacía"],
+    ["zh-CN", zhCN, "yuan", "夜市为空"],
+    ["zh-CN", zhCN, "gold", "道具商店为空"],
+  ] as const)("#10135 an empty stall reads in %s (case %#)", (locale, dictionary, money, line) => {
+    setLocaleForTests(locale, dictionary);
+    renderMarket(baseView({ pending: pendingFor("market", [LEAVE], { budget: 50, money }) }));
+    expect(screen.getByTestId("market-empty").textContent).toBe(line);
   });
 });

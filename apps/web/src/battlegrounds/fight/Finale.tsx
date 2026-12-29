@@ -1,7 +1,7 @@
 // The end of a fight, told on its own board (#9952, R9952001): the survivors' stars and the winner's tavern's gather into
 // the damage, the round's cap holds it, and it flies into the hero it hits. `finale.ts` says what and when.
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type ReactElement } from "react";
+import { useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
 import type { BgFightView } from "@jackioh/run";
 import type { PlayerView } from "@jackioh/shared";
@@ -14,8 +14,9 @@ import { PageTitle } from "../../routes/PageTitle.tsx";
 import { Icon } from "../../icons/Icon.tsx";
 import { capLine, damageLine, foeName, headline, hitWords, outcomeOf } from "../FightResult.tsx";
 import { canMove } from "../moving.ts";
+import { seatName } from "../Standings.tsx";
 import { TierStar } from "../TierStar.tsx";
-import { useBattlegrounds } from "../store.ts";
+import { SpectatorContext, useBattlegrounds } from "../store.ts";
 import { bgTestid } from "../testids.ts";
 import { beatsOf, endingOf, marksOf, sideOfPlayer, starsOf, type Beats, type Mark, type Star } from "./finale.ts";
 import { blast, dash, flyStars, knock, shake } from "./flight.ts";
@@ -49,8 +50,9 @@ const tavernOf = (side: Side): string => `.${side === "you" ? "seat-you" : "seat
 const other = (side: Side): Side => (side === "you" ? "opponent" : "you");
 const MIDDLE_LANE = 3;
 
-const knockedOut = (outcome: ReturnType<typeof outcomeOf>, foe: string): string =>
-  outcome === "lost" ? t("You're knocked out") : t("{name} is knocked out", { name: foe });
+/** `watched` is the name of the player watched, for one who did not fight (R9939000). */
+const knockedOut = (outcome: ReturnType<typeof outcomeOf>, foe: string, watched: string | null): string =>
+  outcome === "lost" && watched === null ? t("You're knocked out") : t("{name} is knocked out", { name: outcome === "lost" ? (watched ?? "") : foe });
 
 type Reached = { shown: number; count: number; capped: boolean; hit: boolean };
 
@@ -163,7 +165,9 @@ export function Finale({ fight, last, whole, ends, onHit, onTold }: FinaleProps)
   useEffect(() => (measured && !whole ? play() : undefined), [measured, whole]);
 
   const outcome = outcomeOf(fight);
-  const foe = foeName(view, fight.foe);
+  const viewer = useContext(SpectatorContext);
+  const watched = viewer === null ? null : seatName(view, view.seat, viewer);
+  const foe = foeName(view, fight.foe, viewer);
   return (
     <div
       ref={setRoot}
@@ -204,14 +208,14 @@ export function Finale({ fight, last, whole, ends, onHit, onTold }: FinaleProps)
               <Icon name="swords" />
             </span>
           )}
-          <PageTitle>{ending === "out" ? knockedOut(outcome, foe) : headline(outcome)}</PageTitle>
+          <PageTitle>{ending === "out" ? knockedOut(outcome, foe, watched) : headline(outcome, watched)}</PageTitle>
           <p className="bg-heard">{t("Against {name}", { name: foe })}</p>
           {parts?.left !== undefined && loser !== undefined && (
             <p className="bg-heard" data-testid={bgTestid.hit} data-out={ending === "out" ? "true" : undefined}>
-              {hitWords(view, loser === "you" ? view.seat : fight.foe.seat, parts.left)}
+              {hitWords(view, loser === "you" ? view.seat : fight.foe.seat, viewer, parts.left)}
             </p>
           )}
-          <p>{damageLine(fight, outcome)}</p>
+          <p>{damageLine(fight, outcome, watched)}</p>
           {parts?.cap !== undefined && <p className="bg-told__cap">{capLine(parts.cap)}</p>}
         </div>
       )}

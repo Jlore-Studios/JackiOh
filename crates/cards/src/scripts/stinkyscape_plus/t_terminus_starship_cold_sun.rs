@@ -1,8 +1,8 @@
 //! S+ Cold Sun, a Terminus Starship (SPEC §8.12 row T-terminus-starship-cold-sun;
-//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000).
-//! One of the ten #6216 added, 7 mana of pieces since #7368 put Beam mk5 (4) by Chancemaker (3, R6510000;
+//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R9994000, R767000).
+//! One of the ten #6216 added; #7368 gave it Beam mk5 (4) by Chancemaker (3, R6510000;
 //! R7368001): No Turning Back and The Far Vagabond summon it holding its loadout; its script is the shared
-//! Terminus hull (`c080_the_last_voyage::terminus_hull`). Its old Beam mk4 stays for replays (R767000).
+//! Terminus hull (`c080_the_last_voyage::terminus_hull`). #9994 put Beam mk4 (3) back.
 
 use jackioh_engine::prelude::*;
 
@@ -12,8 +12,11 @@ const CHANCEMAKER: &str = "stinkyscapeplusplus-038"; // Chancemaker (3)
 const BEAM: &str = "stinkyscape-058"; // Beam mk5 (4)
 const BEAM_MK4: &str = "stinkyscape-054"; // Beam mk4 (3)
 
-/// R3539001, R7368001: the fixed loadout it comes holding.
-pub const PIECES: &[&str] = &[CHANCEMAKER, BEAM];
+/// R3539001, R9994000: the fixed loadout it comes holding, 6 mana of pieces.
+pub const PIECES: &[&str] = &[CHANCEMAKER, BEAM_MK4];
+
+/// R767000: its (7) loadout until issue #9994.
+pub const PIECES_BEFORE_9994: &[&str] = &[CHANCEMAKER, BEAM];
 
 /// R767000: its loadout until issue #7368, (6) since Chancemaker's (3) (R6510000).
 pub const PIECES_BEFORE_7368: &[&str] = &[CHANCEMAKER, BEAM_MK4];
@@ -24,7 +27,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, PIECES, PIECES_BEFORE_7368};
+    use super::{ID, PIECES, PIECES_BEFORE_7368, PIECES_BEFORE_9994};
     use crate::scripts::stinkyscape_plus::c080_the_last_voyage::assert_terminus;
 
     fn mana(pieces: &[&str]) -> i32 {
@@ -35,9 +38,9 @@ mod tests {
     /// The other (7) termini's shape: one Stinkyscape++ piece beside a Stinkyscape mk piece.
     #[test]
     fn r7368001_holds_7_mana_chancemaker_and_beam_mk5() {
-        assert_eq!(mana(PIECES), 7);
+        assert_eq!(mana(PIECES_BEFORE_9994), 7);
         assert_eq!(mana(PIECES_BEFORE_7368), 6, "Chancemaker (3) and Beam mk4 (3) until #7368");
-        assert_eq!(PIECES[0], PIECES_BEFORE_7368[0], "it keeps Chancemaker");
+        assert_eq!(PIECES_BEFORE_9994[0], PIECES_BEFORE_7368[0], "it keeps Chancemaker");
     }
 
     #[test]

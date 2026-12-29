@@ -486,7 +486,7 @@ pub const SOLVER_NEAR_MISS: i32 = 2;
 /// R9269001: the most near misses a report counts.
 pub const SOLVER_NEAR_MISS_CAP: usize = 99;
 /// R8354003: the generator's version; bumped with the sweep's golden.
-pub const PUZZLE_GENERATOR_VERSION: u32 = 8;
+pub const PUZZLE_GENERATOR_VERSION: u32 = 9;
 /// R8354000: an Easy deal's solution cards (hand and field), fewest and most.
 pub const EASY_SOLUTION_CARDS: (usize, usize) = (3, 5);
 /// R8354000: a Medium deal's solution cards.
@@ -505,7 +505,7 @@ pub const MEDIUM_HAND_CARDS: usize = 3;
 /// R8365000: the Extreme profile's name, in a seed and on the command line.
 pub const EXTREME_TIER_WORD: &str = "extreme";
 /// R9689000: the lab's cards, whose texts it plays; a card here needs its text in `puzzle/lab/kit.rs`.
-pub const PUZZLE_LAB_CARDS: [&str; 36] = [
+pub const PUZZLE_LAB_CARDS: [&str; 57] = [
     // Vanilla Units.
     "puzzlebox-001",
     "puzzlebox-002",
@@ -514,6 +514,15 @@ pub const PUZZLE_LAB_CARDS: [&str; 36] = [
     "traininggrounds-006",
     "traininggrounds-007",
     "traininggrounds-043",
+    // Vanilla GIGA Units, then ones that fly.
+    "felinorsvshumans-089",
+    "felinorsvshumans-193",
+    "stinkyscape-068",
+    "stinkyscapeplus-115",
+    "stinkyscapeplus-116",
+    // Units with a Cry, held alone.
+    "classic-071",
+    "puzzlebox-012",
     // Units with a Death.
     "puzzlebox-005",
     "puzzlebox-006",
@@ -529,6 +538,9 @@ pub const PUZZLE_LAB_CARDS: [&str; 36] = [
     "felinorsvshumans-120",
     "felinorsvshumans-140",
     "traininggrounds-032",
+    "puzzlebox-035",
+    // Coda Aeterna, which the Win goal alone deals.
+    "stinkyscapeplusplus-039",
     // Fuse Box.
     "puzzlebox-009",
     // Field Spells.
@@ -538,6 +550,11 @@ pub const PUZZLE_LAB_CARDS: [&str; 36] = [
     "core-014",
     "traininggrounds-031",
     "traininggrounds-035",
+    "puzzlebox-027",
+    "puzzlebox-030",
+    "puzzlebox-031",
+    "puzzlebox-032",
+    "puzzlebox-033",
     // Spells.
     "puzzlebox-004",
     "puzzlebox-020",
@@ -547,6 +564,14 @@ pub const PUZZLE_LAB_CARDS: [&str; 36] = [
     "core-016",
     "core-036",
     "core-044",
+    "puzzlebox-028",
+    "puzzlebox-029",
+    "puzzlebox-034",
+    "puzzlebox-036",
+    // Terminus Spells.
+    "puzzlebox-037",
+    "puzzlebox-038",
+    "stinkyscape-004-1",
 ];
 /// R9689000: the Armor of a Unit in Defense Position (§4.1), as the lab counts it.
 pub const PUZZLE_LAB_DEFENSE_ARMOR: i32 = 1;
@@ -599,7 +624,7 @@ pub const HARD_LAB: LabProfile = LabProfile {
         library: (0, 4),
         mana: (1, 5),
         health: (2, 20),
-        states: 25_000,
+        states: 12_000,
         proof: 200_000,
     },
     target: LabTarget {
@@ -718,6 +743,52 @@ pub const PUZZLE_LAB_DEATH_PERCENT: i32 = 65;
 pub const PUZZLE_LAB_RADIANT_PERCENT: i32 = 20;
 pub const PUZZLE_LAB_DAMAGED_PERCENT: i32 = 30;
 pub const PUZZLE_LAB_DRAW_PERCENT: i32 = 35;
+/// R9983013, a strawman: how often a deal is about each theme, in `Theme::ALL`'s order: Deaths, Lanes, Locks, Space,
+/// Terminus, Sky, Luck.
+pub const PUZZLE_LAB_THEMES: [i32; 7] = [1, 3, 5, 3, 4, 2, 3];
+/// R9983013, a strawman: the fewest and the most zones Locked at the start of a deal about Locks.
+pub const PUZZLE_LAB_LOCKS: (usize, usize) = (2, 6);
+/// R9983013, a strawman: the most mana of a deal about GIGA Units or a Terminus card, whose cards cost up to 5.
+pub const PUZZLE_LAB_THEME_MANA: usize = 5;
+/// R9983013, a strawman: the percent of a theme's cards that could stand on the field that start in the hand.
+pub const PUZZLE_LAB_HELD_PERCENT: i32 = 50;
+/// R9983013, a strawman: how many of the kit's cards one deal draws from, by the part they play: about a third of
+/// each, so that none is in more than a third of the puzzles.
+pub struct LabShelf {
+    pub deaths: usize,
+    pub plain: usize,
+    /// Field Spells for the solver's side alone, and ones for either.
+    pub fields: usize,
+    pub shared: usize,
+    pub spells: usize,
+    /// The theme's own cards.
+    pub staples: usize,
+}
+pub const PUZZLE_LAB_SHELF: LabShelf = LabShelf {
+    deaths: 5,
+    plain: 4,
+    fields: 2,
+    shared: 2,
+    spells: 3,
+    staples: 2,
+};
+/// R9983013, a strawman: how many shelves of a hundred have a card that draws, one of two.
+pub const PUZZLE_LAB_DRAWS_PERCENT: i32 = 70;
+/// R9983013: the cards the climb makes the most of, War Drum, Corpse Recycler, Sheeople, Updraft and Book of Knowledge,
+/// and how many deals of a hundred may have each on the shelf at all, a strawman.
+pub const PUZZLE_LAB_STRONG: [&str; 5] = [
+    "puzzlebox-026",
+    "traininggrounds-035",
+    "classic-082",
+    "puzzlebox-029",
+    "classic-024",
+];
+pub const PUZZLE_LAB_STRONG_PERCENT: i32 = 35;
+/// R9983013, a strawman: how many shelves a seed's positions are for: it keeps to one until its share is spent, so a
+/// strong card gets no second chance to be drawn.
+pub const PUZZLE_LAB_SHELVES: usize = 4;
+/// R9983013: the most puzzles of a hundred one card may be in, over a sweep of the tiers and the lab's goals.
+pub const PUZZLE_LAB_SHARE_MAX: usize = 33;
 /// R9689000, a strawman: the changes in a row that better nothing before a board is as good as it gets.
 pub const PUZZLE_LAB_STALE: u32 = 40;
 /// R9689000, a strawman: the fewest moves the answer of a board drawn at random takes for it to be bettered.

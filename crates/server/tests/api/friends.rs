@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{FRIEND_REQUESTS_PER_HOUR, MAX_FRIENDS, PRESENCE_TTL_MS, TERMS_VERSION};
+use jackioh_server::db::store::FacePatch;
 
 use crate::support::common::{
     api, api_expect, app_with_accounts, battlegrounds_game, battlegrounds_place, block, code_is, count,
@@ -291,6 +292,23 @@ mod b45_accept_decline_cancel_and_unfriend {
             assert_eq!(len(&held["outgoing"]), 0, "{held}");
         }
         assert_eq!(accept(&app, &bea, &request_id).await.0, 404);
+    }
+
+    #[tokio::test]
+    async fn r10039002_a_friend_carries_their_face_and_none_for_the_default() {
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
+        befriend(&app, &ada, &bea).await;
+        let face = async || friend_entry(&lists(&app, &ada).await, &bea.id).get("face").cloned();
+        assert_eq!(face().await, None, "never picked");
+
+        api_expect(200, &app, "PUT", "/api/profile/face", &bea.token, json!({ "picture": "picture-lotus" }))
+            .await;
+        assert_eq!(face().await, Some(json!({ "picture": "picture-lotus", "frame": "frame-plain" })));
+
+        // An id this build does not know draws as the default, and is no error.
+        let newer = FacePatch { picture: Some(Some("picture-newer".to_string())), frame: None };
+        q!(app, profiles_set_face(&bea.id, &newer));
+        assert_eq!(face().await, None);
     }
 
     #[tokio::test]
@@ -1069,21 +1087,43 @@ mod r9256005_a_friend_in_battlegrounds {
     use super::*;
 
     #[tokio::test(start_paused = true)]
-    async fn r9256005_a_friend_in_a_live_battlegrounds_game_is_in_match_and_not_watchable() {
+    async fn r9939001_a_friend_in_a_live_battlegrounds_game_is_in_match_naming_it_and_watchable() {
         let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
         heartbeat(&app, &bea).await;
-        battlegrounds_game(&app, &[&bea]).await;
+        let game = battlegrounds_game(&app, &[&bea]).await;
 
         for quiet_ms in [0, millis(PRESENCE_TTL_MS) + 1] {
             advance(quiet_ms).await;
             let entry = friend_entry(&lists(&app, &ada).await, &bea.id);
             assert_eq!(entry["status"], "inMatch", "{entry}");
-            assert!(entry["matchId"].is_null(), "{entry}");
-            assert_eq!(entry["watchable"], false, "{entry}");
+            assert_eq!(entry["matchId"], json!(game.id), "{entry}");
+            assert_eq!(entry["watchable"], true, "{entry}");
             assert!(entry.get("duos").is_none(), "{entry}");
             assert_eq!(entry["battlegrounds"], true, "{entry}");
         }
+    }
+
+    /// Whoever is in the game, and whoever is blocked with someone in it, is offered no Watch.
+    #[tokio::test]
+    async fn r9939001_a_battlegrounds_friend_is_not_watchable_from_the_game_or_across_a_block() {
+        let (app, [ada, bea, cyd, dov, eli]) = app_with_accounts(["Ada", "Bea", "Cyd", "Dov", "Eli"]).await;
+        for viewer in [&ada, &cyd, &dov, &eli] {
+            befriend(&app, viewer, &bea).await;
+        }
+        let mut game = battlegrounds_game(&app, &[&bea, &cyd]).await;
+        block(&app, &cyd, &ada).await;
+        block(&app, &dov, &cyd).await;
+
+        for (viewer, watchable) in [(&ada, false), (&cyd, false), (&dov, false), (&eli, true)] {
+            let entry = friend_entry(&lists(&app, viewer).await, &bea.id);
+            assert_eq!(entry["matchId"], json!(game.id), "{entry}");
+            assert_eq!(entry["watchable"], json!(watchable), "{}: {entry}", viewer.name);
+        }
+
+        battlegrounds_place(&app, &mut game, &bea).await;
+        let entry = friend_entry(&lists(&app, &eli).await, &bea.id);
+        assert_eq!((&entry["watchable"], &entry["matchId"]), (&json!(false), &Value::Null), "{entry}");
     }
 
     #[tokio::test]
@@ -1115,7 +1155,7 @@ mod r9256005_a_friend_in_battlegrounds {
             lists(&app, &ada).await;
 
             let calls = calls.lock().expect("the call log");
-            let reads = calls.iter().filter(|method| *method == "battlegrounds.playing").count();
+            let reads = calls.iter().filter(|method| *method == "battlegrounds.watchable").count();
             assert_eq!(reads, expected, "{calls:?}");
         }
     }

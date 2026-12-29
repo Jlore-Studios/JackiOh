@@ -78,7 +78,8 @@ run = true
 build = "cards, ai"
 cache = "ai"
 
-# The server's three groups, on the engine and the cards at opt-level 1.
+# The server's three groups, on the engine and the cards at opt-level 1. ci.yml's `db (store contract)` runs
+# this build's `server_store` and `jackioh-server` too (#9802), so the build keeps this name and both binaries.
 [[build]]
 build = "server"
 cache = "server"

@@ -353,6 +353,26 @@ fn main() {
     )
     .unwrap();
 
+    // R10101000: how a Chinese text writes each term, its label and its aliases, longest first.
+    let mut spellings: Vec<(&str, &str)> = Vec::new();
+    for (id, entry) in object(&terms["glossary"]) {
+        spellings.push((text(&entry["label"]), id));
+        for alias in entry.get("aliases").map(list).into_iter().flatten() {
+            spellings.push((text(alias), id));
+        }
+    }
+    spellings.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.chars().count()));
+    let rows: Vec<String> = spellings
+        .iter()
+        .map(|(spelling, id)| format!("({}, {})", lit(spelling), lit(id)))
+        .collect();
+    writeln!(
+        out,
+        "pub static CHINESE_SPELLINGS: &[(&str, &str)] = &[\n    {}\n];",
+        rows.join(",\n    ")
+    )
+    .unwrap();
+
     let target = PathBuf::from(std::env::var("OUT_DIR").expect("cargo sets it")).join("face_data.rs");
     std::fs::write(&target, out).unwrap_or_else(|error| panic!("{}: {error}", target.display()));
     println!("cargo:rerun-if-changed=build.rs");

@@ -63,7 +63,7 @@ const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
 
 /// R2476000: the cards that show what they remember. Palantir's base face Tributes on its first steal, so
 /// only its Radiant face counts; Memory Leak's Radiant face chooses no mode, so only its base face marks one.
-const REMEMBERED: [&str; 101] = [
+const REMEMBERED: [&str; 102] = [
     "core-022",
     "core-039",
     "classic-004",
@@ -172,6 +172,7 @@ const REMEMBERED: [&str; 101] = [
     "vainglorious-213",
     "stinkyscapeplus-084",
     "vaingloriousplus-011",
+    "puzzlebox-027",
 ];
 /// R8855000: the cards whose counts and once-a-turn offers `live_counts.rs` shows.
 const LIVE_COUNTS: [&str; 74] = [
@@ -254,8 +255,8 @@ const LIVE_COUNTS: [&str; 74] = [
 const LIVE_ON_BASE_ONLY: [&str; 4] =
     ["felinorsvshumans-054", "felinorsvshumans-068", "stinkyscape-016", "stinkyscapeplus-043"];
 
-/// R2476000: of `REMEMBERED`, the card whose base face alone previews and the one whose Radiant alone does.
-const BASE_FACE_ONLY: &str = "classicplus-034";
+/// R2476000: of `REMEMBERED`, the cards whose base face alone previews and the one whose Radiant alone does.
+const BASE_FACE_ONLY: [&str; 2] = ["classicplus-034", "puzzlebox-027"];
 const RADIANT_FACE_ONLY: &str = "classic-004";
 
 const RAPID_REPLENISH: &str = "core-010"; // Rapid Replenish: Combo 3, a free anchor
@@ -445,8 +446,8 @@ mod r280_the_core_cards_that_declare_preview {
             } else {
                 assert!(card.base.preview.is_some(), "{id} base");
             }
-            // R2476000: Memory Leak's Radiant face chose no mode.
-            let base_only = id == BASE_FACE_ONLY || LIVE_ON_BASE_ONLY.contains(&id.as_str());
+            // R2476000: Memory Leak's Radiant face chose no mode; R9983001: a Radiant Weighted Coin takes no turns.
+            let base_only = BASE_FACE_ONLY.contains(&id.as_str()) || LIVE_ON_BASE_ONLY.contains(&id.as_str());
             assert_eq!(card.radiant.preview.is_some(), !base_only, "{id} radiant");
         }
     }

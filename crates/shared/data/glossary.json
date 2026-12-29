@@ -312,7 +312,9 @@
       "label": "Starship Piece",
       "rule": "When it dies, a copy of it fuses into your Dormant Starship, which is summoned first if you have none",
       "section": "§6.1",
-      "aliases": []
+      "aliases": [
+        "Starship Pieces"
+      ]
     },
     {
       "id": "Starship",
@@ -794,8 +796,7 @@
       "aliases": [
         "exile",
         "exiles",
-        "exiled",
-        "Exiled"
+        "exiled"
       ]
     },
     {
@@ -875,13 +876,19 @@
     "their exile",
     "from exile",
     "graveyard or exile",
+    "graveyard and exile",
+    "both exiles",
+    "either exile",
+    "Roll Lock",
     "Exile, deal",
     "choose one",
     "Woozy counter",
     "Echoes of the Forgotten"
   ],
   "names": [
-    "Heroic Power"
+    "Heroic Power",
+    "Books of Buff",
+    "Books of Nerf"
   ],
   "ruled": [
     "Cry"

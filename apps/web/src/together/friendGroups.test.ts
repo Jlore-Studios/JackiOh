@@ -133,6 +133,13 @@ describe("R3732002 the friends list's groups, buttons and menus", () => {
     );
   });
 
+  it("R9939001 a friend in a Battlegrounds game the player may watch has Watch", () => {
+    const playing = friend("Ida", { status: "inMatch", matchId: "g-ida", watchable: true, battlegrounds: true });
+    expect(primaryActionOf(playing)).toBe("watch");
+    expect(primaryActionOf({ ...playing, watchable: false })).toBe("daily");
+    expect(statusLineOf(playing, NOW)).toBe("In a game");
+  });
+
   it("R9256005 a friend in a Battlegrounds game reads as in a game, not in a series", () => {
     const playing = friend("Ida", { status: "inMatch", matchId: null, battlegrounds: true });
     expect(statusLineOf(playing, NOW)).toBe("In a game");

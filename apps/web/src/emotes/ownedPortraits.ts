@@ -4,22 +4,10 @@
 
 import { createContext, createElement, useContext, type ReactElement, type ReactNode } from "react";
 
-import { PORTRAIT_IDS, isPortraitId, type PortraitId } from "@jackioh/shared";
+import { PORTRAIT_IDS, type PortraitId } from "@jackioh/shared";
 
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
-
-const PORTRAIT_COSMETIC_PREFIX = "portrait-";
-
-export function portraitCosmeticId(portrait: PortraitId): string {
-  return `${PORTRAIT_COSMETIC_PREFIX}${portrait}`;
-}
-
-/** The portrait a registry id names, else null: another kind's id, or a portrait this client does not know. */
-export function portraitOfCosmetic(id: string): PortraitId | null {
-  if (!id.startsWith(PORTRAIT_COSMETIC_PREFIX)) return null;
-  const portrait = id.slice(PORTRAIT_COSMETIC_PREFIX.length);
-  return isPortraitId(portrait) ? portrait : null;
-}
+import { portraitCosmeticId } from "./portraitCosmetic.ts";
 
 /** The registry ids every account owns with no row: the starters. */
 const STARTER_IDS: ReadonlySet<string> = new Set(COSMETICS.filter((cosmetic) => cosmetic.starter).map((cosmetic) => cosmetic.id));

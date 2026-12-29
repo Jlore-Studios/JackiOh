@@ -86,14 +86,6 @@
   margin: 0 auto;
 }
 
-.practice-lobby__header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-}
-
 /* ---- setup -------------------------------------------------------------------------------- */
 
 .practice-setup {
@@ -302,9 +294,10 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  min-height: var(--hit-min);
   max-width: 320px;
   color: var(--tavern-parchment, var(--pal-parchment));
-  font-size: var(--type-md);
+  font-size: var(--type-lg);
   line-height: max(1.35, var(--line-floor, 0));
   cursor: var(--cursor-glove-point, pointer);
 }
@@ -324,7 +317,7 @@
 
 .practice-setup__sandbox-note {
   display: block;
-  font-size: var(--type-sm);
+  font-size: var(--type-lg);
   color: var(--tavern-text-dim, #b8a98a);
 }
 
@@ -1100,7 +1093,7 @@
   .practice-tier__stat {
     justify-content: space-between;
     min-width: 0;
-    font-size: var(--type-sm);
+    font-size: var(--type-md);
   }
 }
 
@@ -1129,11 +1122,7 @@
     padding-top: 8px;
   }
 
-  .practice-lobby__header {
-    margin-top: -34px;
-  }
-
-  .practice-setup {
+    .practice-setup {
     gap: 10px;
   }
 
@@ -1177,7 +1166,7 @@
   }
 
   .practice-tier__tagline {
-    font-size: var(--type-sm);
+    font-size: var(--type-md);
   }
 
   .practice-tier__stats {
@@ -1188,7 +1177,7 @@
   }
 
   .practice-tier__stat {
-    font-size: var(--type-sm);
+    font-size: var(--type-md);
   }
 
   .practice-setup__footer {
