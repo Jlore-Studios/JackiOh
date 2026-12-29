@@ -2142,6 +2142,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | puzzlebox-026 | War Drum | Meets | Stats double 1/3 → 2/6 and your Units gain Rush too, so those played this turn can attack. |
 | battlegrounds-003 | Human Harbinger | Meets | Stats double 5/6 → 10/12, the aura 2 → 4, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-008 | Felinor Flagbearer | Meets | Stats double 3/3 → 6/6, the aura 1 → 2, and its Death's Prime is Radiant, itself twice the base Prime. |
+| battlegrounds-011 | Paltry Felinor | Meets | Stats double 2/2 → 4/4, and its 3 Felinor Tokens are Radiant, twice the base ones. |
 | battlegrounds-014 | Nine-Lives Accountant | Meets | Stats double 4/5 → 8/10 and each payment doubles +2/+2 → +4/+4; the ninth death pays on both faces. |
 | battlegrounds-015 | Plagiarized: Spark Plug | Meets | Stats double 2/3 → 4/6 and the gold it pays doubles, 1 → 2. |
 | battlegrounds-016 | Plagiarized: Copycat Drone | Meets | Stats double 4/4 → 8/8, and the copy it becomes is Radiant, itself twice the plain one. |
