@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use super::comps::{CompRow, Comps, Kind};
 use super::saved::{Header, join, kind, read};
 use super::tables::{Report, Row, report};
-use super::targets::{CARD_APART, COMP_APART, SEATS_MIN, TARGETS, Targets, missed};
+use super::targets::{CARD_APART, COMP_APART, SEATS_MIN, TARGETS, TIES_FROM, Targets, missed};
 use super::{Gift, SimArgs};
 use crate::sample_size::normal_quantile;
 
@@ -104,6 +104,7 @@ struct Part {
     way: Way,
     games: usize,
     rounds: f64,
+    /// Of the fights from round `TIES_FROM`, as the target counts them (R9969000).
     ties: f64,
     days: Vec<String>,
     /// What plays the newest day's again.
@@ -215,7 +216,7 @@ fn figures(days: &[Day]) -> anyhow::Result<Figures> {
             way,
             games: report.games,
             rounds: report.average_rounds,
-            ties: report.ties,
+            ties: report.later_ties,
             days: on.into_iter().collect(),
             commands,
             faults: report.faults,
@@ -453,7 +454,9 @@ fn parts(out: &mut String, figures: &Figures) {
             [] => String::new(),
         }),
         each("Rounds a game", &|part| format!("{:.1}", part.rounds)),
-        each("Fights tied", &|part| format!("{:.1}%", 100.0 * part.ties)),
+        each(&format!("Fights tied from round {TIES_FROM} on"), &|part| {
+            format!("{:.1}%", 100.0 * part.ties)
+        }),
         each("Outside the targets", &|part| {
             if held(part) {
                 part.outside.to_string()
@@ -900,16 +903,21 @@ mod tests {
         let mut told = report(&args, &content, &play_all(&args, &content));
         told.games = 4000;
         told.average_rounds = 13.5;
-        told.misses = vec!["fights tied: 8.1%, 8% at most".into()];
+        told.misses = vec!["fights tied from round 2 on: 8.1%, 8% at most".into()];
         let mut named = |ties: f64| {
-            told.ties = ties;
+            told.later_ties = ties;
             let out = out_of(Way::Own, &told, &BTreeMap::new());
             out.into_iter()
                 .map(|one| (one.what, one.how, one.sure))
                 .collect::<Vec<_>>()
         };
         assert_eq!(named(0.081), []);
-        let [what, how, sure] = ["fights tied", "8.1%, 8% at most", "over 4,000 games"].map(String::from);
+        let [what, how, sure] = [
+            "fights tied from round 2 on",
+            "8.1%, 8% at most",
+            "over 4,000 games",
+        ]
+        .map(String::from);
         assert_eq!(named(0.084), [(what, how, sure)]);
     }
 
