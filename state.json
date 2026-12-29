@@ -6772,6 +6772,19 @@
         "why": "no hard line holds: a test-only change to one web file (apps/web/src/i18n/i18n.test.ts), with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10161,
+          10083,
+          10069
+        ],
+        "building": [],
+        "ends": "2026-12-29T09:50:50Z",
+        "paths": [
+          "apps/web/src/i18n/i18n.test.ts"
+        ],
+        "since": "2026-12-29T07:50:50Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T07:26:18Z",
