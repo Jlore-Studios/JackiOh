@@ -50,7 +50,7 @@ import {
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { rulePairs } from "../test/cssSheet.ts";
-import { def } from "../test/catalog.ts";
+import { def, unrated } from "../test/catalog.ts";
 import { faceProblems, setMark } from "../test/faceSweep.tsx";
 
 const TOKEN_WORD = "Token";
@@ -226,7 +226,7 @@ describe("B12: the full face's DOM", () => {
 
   it("B12 no .cf-gem on a Token card or on an unknown card", () => {
     for (const id of ["core-t-rush", "core-051-1", "core-093-1", "core-095-1"]) {
-      expect(catalogFace(id).querySelector(".cf-gem"), id).toBeNull();
+      expect(catalogFace(id, false, "full", { def: unrated(id) }).querySelector(".cf-gem"), id).toBeNull();
       cleanup();
     }
     const unknown = renderFace({ defId: UNKNOWN_ID, name: "Nobody", type: "Spell", radiant: false });
@@ -1077,7 +1077,7 @@ describe("R503: the set mark and a token's printed rarity", () => {
 
   it("R503 a token with no printed rarity keeps Token's look: no gem, no crest, no printed rarity", () => {
     for (const id of ["core-t-rush", "classicplus-t-ai-01", "core-095-1"]) {
-      const cf = catalogFace(id);
+      const cf = catalogFace(id, false, "full", { def: unrated(id) });
       expect(cf.getAttribute("data-rarity"), id).toBe("Token");
       expect(cf.hasAttribute("data-printed-rarity"), id).toBe(false);
       expect(cf.querySelector(".cf-gem"), id).toBeNull();

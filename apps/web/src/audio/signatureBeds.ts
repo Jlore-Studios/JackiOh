@@ -76,6 +76,12 @@ export const SIGNATURE_BEDS: Readonly<Record<string, readonly SignatureBedStep[]
     { id: "whoosh", at: 0.4 },
     { id: "notify", at: 0.9 },
   ],
+  // Glitch (R9997000): a stuttering drop, the screen tearing, a crumble of pixels.
+  "classic-t-glitch": [
+    { id: "glitchDrop", at: 0 },
+    { id: "cursorTear", at: 0.35 },
+    { id: "crumble", at: 0.7 },
+  ],
 };
 
 /** R3389000: the bed of the signature `entry` makes its entrance in; none otherwise. */

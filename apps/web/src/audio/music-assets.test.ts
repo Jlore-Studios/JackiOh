@@ -168,7 +168,7 @@ describe("R631 the cards that play music", () => {
 
   it("R4596000 gives every Legendary and Mythic of the single-player Infinite Assault set an intro of its own, before it ships", () => {
     const cards = introCards(["Infinite Assault"]);
-    expect(cards).toHaveLength(44);
+    expect(cards).toHaveLength(46);
     for (const id of cards) expect(MUSIC_CARDS[id]?.intro, id).toBe(`intro-${id}`);
     for (const id of cards) expect(MUSIC_MANIFEST.files[`intro-${id}`], id).toBeDefined();
   });
@@ -199,9 +199,17 @@ describe("R631 the cards that play music", () => {
 
   it("R1352 R9663172 gives every Legendary and Mythic of the Vainglorious+ set, tokens printed so included, an intro of its own as it ships (#9663)", () => {
     const cards = introCards(["Vainglorious+"]);
-    expect(cards).toHaveLength(13);
+    expect(cards).toHaveLength(14);
     for (const id of cards) expect(MUSIC_CARDS[id]?.intro, id).toBe(`intro-${id}`);
     for (const id of cards) expect(MUSIC_MANIFEST.files[`intro-${id}`], id).toBeDefined();
+  });
+
+  it("R9997000 gives the tokens it rates Legendary or Mythic an intro each, and the Terminus Starships a Mythic's", () => {
+    const starships = Object.keys(CATALOG).filter((id) => id.includes("-t-terminus-starship-"));
+    expect(starships).toHaveLength(20);
+    const rated = ["core-095-1", "classic-t-glitch", "stinkyscape-t-drone-core-xxx", "vaingloriousplus-t-false-vacuum", "infiniteassault-216-1", "infiniteassault-235-1", ...starships];
+    for (const id of rated) expect(MUSIC_CARDS[id]?.intro, id).toBe(`intro-${id}`);
+    for (const id of starships) expect(MUSIC_MANIFEST.files[`intro-${id}`]?.duration, id).toBeGreaterThan(MUSIC_INTRO_LEGENDARY_MAX_S);
   });
 
   it("R1352 gives an intro to no card that is not printed Legendary or Mythic", () => {
