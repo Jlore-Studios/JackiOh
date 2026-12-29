@@ -4129,9 +4129,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-29T14:42:24Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-29T17:50:00Z; it can start again only in 2h 07m, more than the 20 minutes an item waits for its owner",
+      "owner": "claude-4",
+      "owner_since": "2026-12-29T19:22:13Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-29T17:50:00Z; it can start again only in 2h 07m, more than the 20 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-12-29T06:14:24Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -9574,7 +9574,7 @@
       "verdict_rounds": 0
     },
     "10229": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "difficulty": "hard",
       "failures": 0,
@@ -9590,14 +9590,14 @@
       },
       "issue": 10100,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-29T14:45:16Z",
-      "run_id": "52541660793",
+      "run_id": "pending:7792dc4f-1798572087",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-29T14:29:32Z",
+      "started_at": "2026-12-29T19:22:13Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -46731,9 +46731,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T19:21:12Z",
+    "at": "2026-12-29T19:22:13Z",
     "url": "",
-    "what": "review #10199 on muse-4"
+    "what": "revise #10229 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-29T19:05:42Z",
