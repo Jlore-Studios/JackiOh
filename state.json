@@ -6667,6 +6667,8 @@
       "stop_requested": false
     },
     "10157": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-29T06:36:14Z",
@@ -6680,8 +6682,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | tail -30; cat e2e/support/sweepParts.ts e2e/cypress/component/card-diorama.cy.tsx e2e/cypress/component/card-diorama-1.cy.tsx apps/web/src/cards/glitch.ts; cat apps/w\u2026\n- Bash: {\"command\": \"cat e2e/support/dioramaSweep.tsx apps/web/src/cards/depth.ts; grep -rn \\\"sweepParts\\\" --include=*.ts --include=*.tsx --include=*.json --include=*.mjs --include=*.sh . --exclude-dir=node_\u2026\n- Bash: {\"command\": \"cat e2e/support/sweepParts.ts e2e/cypress/component/card-diorama.cy.tsx e2e/cypress/component/card-diorama-1.cy.tsx apps/web/src/cards/glitch.ts; ls apps/web/src/wasm/pkg node_modules/.b\u2026\n- tool error: Exit code 2 // The two daily catalog sweeps' split (#9918): card-faces-1 plays every second of its sweep's sorted ids and // card-diorama-1 every third, card-faces and card-diorama the rest. card-fac\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10149/apps/web/src/cards/diorama.test.tsx\"}\n- Bash: {\"command\": \"sed -n 970,1025p e2e/scripts/spec-map.json; grep -n \\\"^## \\\\|^- 2026\\\" .bot-notes.md; tail -15 .bot-notes.md; (sh scripts/build-wasm.sh > /tmp/wasm.log 2>&1; echo exit $? >> /tmp/wasm.lo\u2026\n- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\nimport re\\ndef sub(p,prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert s.count(a)==1,(p,a,s.count(a)); s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('e2e/support/\u2026\n- Bash: {\"command\": \"while ! grep -q '^exit' /tmp/wasm.log; do sleep 5; done; tail -3 /tmp/wasm.log\", \"timeout\": 600000}\n- said: The WASM build is done, so the remaining checks can run side by side. I'll check the core count first so the browser specs don't get overloaded.\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p; uptime\\necho \\\"- wasm built, eslint clean; running vitest, 2 typechecks and both cypress specs in parallel (logs /tmp/c-*.log)\\\" >> .bot-notes.md\\nrun(){ n=$1\u2026\n- Bash: {\"command\": \"grep -rn \\\"max-old-space\\\" .github package.json apps/web/package.json e2e/package.json bot/web-gate.mjs scripts | head; echo \\\"NODE_OPTIONS=$NODE_OPTIONS\\\"\\ncat apps/web/tsconfig.json | \u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/cards/diorama.test.tsx e2e/support/sweepParts.ts e2e/cypress/component/card-diorama.cy.tsx e2e/cypress/component/card-diorama-1.cy.tsx; echo eslint $?; carg\u2026\n- Bash: {\"command\": \"sed -n 405,428p scripts/ci-scope.sh; sed -n 326,345p scripts/ci-scope.sh; grep -n \\\"e2e/\\\" scripts/ci-scope.sh | head -40; sed -n 78,110p scripts/ci-scope.sh\\n(pnpm --dir apps/web exec v\u2026\n- said: The scope tests and scans pass. I'll confirm directly that an edit to `sweepParts.ts` alone turns `web` on, using a throwaway commit object that no branch points to.\n- Bash: {\"command\": \"export GIT_INDEX_FILE=/tmp/idx; git read-tree HEAD; git update-index --add --cacheinfo 100644,$(git hash-object -w e2e/support/sweepParts.ts),e2e/support/sweepParts.ts\\nc=$(git -c user.n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: daily super run failed\"} --> Makes the super run's **`e2e component (1/4)`** job pass, the only one that failed. No game or client code changes, only tests and test support. ## Cause It isn't a flake. #10032 printed Glitch as Mythic and gave it a diorama f\u2026"
       },
       "issue": 10149,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T07:11:26Z",
         "from_run": "52465710971",
         "gates": [
           {
@@ -6800,7 +6805,14 @@
         "source": "build",
         "until": "2026-12-29T07:38:12Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-29T07:08:12Z",
+      "run_id": "pending:53784764-1798528230",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T07:11:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42579,9 +42591,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T07:04:09Z",
+    "at": "2026-12-29T07:11:26Z",
     "url": "",
-    "what": "build #10148 on claude-1"
+    "what": "review #10157 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T06:54:48Z",
