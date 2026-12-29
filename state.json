@@ -5470,7 +5470,9 @@
     "10131": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T05:05:39Z",
         "family": "claude",
