@@ -289,6 +289,7 @@ fn coop_match(length: usize) -> (DuosMatch, Vec<DuosActionRow>) {
             seat,
             nonce: format!("coop-{seq}"),
             body: legal.first().expect("a legal move").clone(),
+            judged: Vec::new(),
         };
         let result = duos_engine::reduce(pinned, &state, &action);
         assert!(result.error.is_none(), "{:?}", result.error);

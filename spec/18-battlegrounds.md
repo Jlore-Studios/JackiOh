@@ -210,6 +210,7 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - The balance pass (issue #9264): the numbers, and the daily check that holds the mode to its targets ([[R9264004]]).
 - The cards' voices and the shop's sounds (issue #9967): who speaks, how often ([[R9967000]]) and in what turn ([[R9967001]]).
 - The title screen's hand, Battlegrounds cards as often as the player plays the mode ([[R9961000]]).
+- Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked

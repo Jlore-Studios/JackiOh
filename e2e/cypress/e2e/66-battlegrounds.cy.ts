@@ -131,7 +131,7 @@ function expectButtonsApart(win: Window): void {
   expect(problems, "the shop's buttons").to.deep.eq([]);
 }
 
-/** On each sideways phone the shop's buttons keep apart, with a card for sale chosen and not, and its cards are wide enough. */
+/** On each sideways phone the shop's buttons keep apart, with a card for sale chosen and not, its cards are wide enough and its icons take a finger. */
 function checkShopSideways(): void {
   const rows = [`${ts(bgTestid.tavern)} .bg-card`, '.bg-row[data-area="units"] .bg-card', `${ts(bgTestid.hand)} .bg-card`];
   for (const { width, height } of PHONES_SIDEWAYS) {
@@ -145,6 +145,7 @@ function checkShopSideways(): void {
         expect(Math.min(...widths), `${selector} at ${String(width)}x${String(height)}`).to.be.at.least(HIT_MIN_PX);
       }
     });
+    expectHitAreas({ width, height });
     // Chosen, a card for sale puts Buy in the bar; chosen again, it is put down.
     cy.get(`${ts(bgTestid.tavern)} .bg-card`).first().click();
     cy.get(ts(bgTestid.buy)).should("be.visible");
@@ -248,6 +249,14 @@ function buyFor(lane: number): void {
   });
 }
 
+/** An augment, or a card at the start of a shop, may give a find: it lies over the shop until it is stepped away from. */
+function closeFind(): void {
+  cy.get("body").then(($body) => {
+    if ($body.find(ts(bgTestid.find)).length > 0) cy.get(ts(bgTestid.findClose)).click();
+  });
+  cy.get(ts(bgTestid.find)).should("not.exist");
+}
+
 /** From `round`'s shop to the person's place. */
 function playFrom(round: number): void {
   expect(round, "the round").to.be.at.most(ROUNDS_MOST);
@@ -257,6 +266,7 @@ function playFrom(round: number): void {
     cy.get("body").then(($body) => {
       if ($body.find(ts(bgTestid.augments)).length > 0) cy.get(`${ts(bgTestid.augments)} .button-primary`).first().click();
     });
+    closeFind();
     if (round <= E2E_BUYING_ROUNDS) buyFor(round);
     cy.get(ts(bgTestid.ready)).click();
     if (round === E2E_WATCHED_ROUND) {
@@ -331,11 +341,7 @@ describe("66 Battlegrounds", () => {
     cy.get(ts(bgTestid.augments)).should("not.exist");
     cy.get(`${ts(bgTestid.shop)} .bg-row[data-area="units"] .bg-card`).should("have.length", 5);
     checkScreen("late-shop");
-    // The pick may give a find, which lies over the shop until it is stepped away from.
-    cy.get("body").then(($body) => {
-      if ($body.find(ts(bgTestid.find)).length > 0) cy.get(ts(bgTestid.findClose)).click();
-    });
-    cy.get(ts(bgTestid.find)).should("not.exist");
+    closeFind();
     checkShopSideways();
     checkInsets();
   });

@@ -356,6 +356,39 @@ fn bg7_bg8_heroes_and_augments_are_enough_to_offer() {
     }
 }
 
+/// Every augment has an icon of its own, so one added without its own fails here instead of rendering
+/// nothing or another augment's.
+#[test]
+fn bg8_every_augment_has_its_own_icon() {
+    let content = content();
+    let mut icons = BTreeSet::new();
+    for augment in content.augments.values() {
+        assert!(!augment.icon.is_empty(), "{} has no icon", augment.id);
+        assert!(
+            icons.insert(augment.icon.clone()),
+            "two augments share the {} icon",
+            augment.icon
+        );
+    }
+    assert_eq!(icons.len(), content.augments.len());
+}
+
+/// Every hero power has an icon of its own, for the same reason.
+#[test]
+fn bg7_every_hero_power_has_its_own_icon() {
+    let content = content();
+    let mut icons = BTreeSet::new();
+    for hero in content.heroes.values() {
+        assert!(!hero.power.icon.is_empty(), "{} has no power icon", hero.id);
+        assert!(
+            icons.insert(hero.power.icon.clone()),
+            "two hero powers share the {} icon",
+            hero.power.icon
+        );
+    }
+    assert_eq!(icons.len(), content.heroes.len());
+}
+
 #[test]
 fn every_rule_names_cards_there_are_and_ids_are_one_cards() {
     let content = content();
