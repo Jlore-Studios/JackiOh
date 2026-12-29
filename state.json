@@ -1613,6 +1613,11 @@
       "failures": 0,
       "feedback_since": "2026-12-28T22:27:45Z",
       "forced": false,
+      "handoff_requested": {
+        "at": "2026-12-29T00:04:20Z",
+        "by": "squishy-squooby",
+        "to": "human"
+      },
       "interruptions": 0,
       "issue": 9941,
       "kind": "revise",
