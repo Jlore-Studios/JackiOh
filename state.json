@@ -3924,6 +3924,7 @@
         "by": "`muse` (medium), `claude` (strong)",
         "sha": "72d151ec63e5ce7b1ddffb1a4ba6e0229205ec66"
       },
+      "closed_at": "2026-12-29T03:22:13Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -3935,6 +3936,7 @@
       "kind": "review",
       "live": "reviewing",
       "merge_owner": "claude-6",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-29T02:06:06Z",
