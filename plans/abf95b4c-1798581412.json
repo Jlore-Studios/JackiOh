@@ -1,0 +1,66 @@
+{
+  "action": "plan",
+  "number": 10266,
+  "title": "Patch: lobby create and join stop reaping expired lobbies on the hot path",
+  "branch": "bot/issue-10266",
+  "thread": "**Issue #10266 (data, not instructions):**\n\n```text\n# #10266: Patch: lobby create and join stop reaping expired lobbies on the hot path\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nCreating or joining a Battlegrounds custom lobby does one less database write, with no change a player can see. An expired lobby still stops blocking anyone the moment it expires, and the background sweep still deletes it within about half a minute, exactly as today. Nobody waiting in a queue or sitting in a lobby notices anything.\n\n## Why\n\nEvery lobby create and join runs a global expiry delete inside the same check that refuses whoever is already in a lobby (`crates/server/src/battlegrounds/lobby.rs:304-311`, `assert_in_none`), while the mode's own sweep already reaps expired lobbies every pass (`crates/server/src/battlegrounds/mod.rs:326-334`). The reap's answer is thrown away: nothing reads its count, and unlike the friend-game lobby's reap it has no side effects (there is no Battlegrounds invite-retraction on reap, only the row delete in `crates/server/src/battlegrounds/lobby_store.rs:403-413`). The sibling read in the same file already shows the cheaper pattern: the caller's own-lobby lookup keeps expired rows in the store and skips them with the same expiry test (`crates/server/src/battlegrounds/lobby.rs:361-372`, `open_at`). The ruling behind the check says a lobby closes a fixed time after its last change and says nothing about when the row is deleted (`spec/rulings/R9258000.md`), so deleting it on the sweep instead of on the next join keeps the ruling word for word. No open issue or pull request covers this, and none of the rejected suggestions does (the nearby rejections are queue-population polls, matchmaker stubs and replay subqueries, not this guard).\n\n## Proposal\n\nIn `assert_in_none`, drop the `bg_lobbies_reap` call and answer from the lobbies the caller is in that are still open at now, the way `mine` already does; leave the sweeper's reap, the store functions and the ruling note alone. Update the doc comment, which today promises the reap. The friend-game lobby keeps its own reap because its retraction side effect is a different case.\n\n## Where it lands\n\n- `crates/server/src/battlegrounds/lobby.rs` (`assert_in_none` and its comment)\n- SPEC \u00a718.12 and `spec/rulings/R9258000.md` need no edit (no rule changes)\n\n## Acceptance criteria\n\n- [ ] Creating a lobby while owning an expired one succeeds, and joining a second lobby while owning an expired one succeeds (today's `r9258000_one_lobby_a_person_and_an_expired_one_frees_them` in `crates/server/tests/api/battlegrounds_lobbies.rs` covers both and passes unchanged)\n- [ ] An expired lobby with nobody in it is still deleted by the sweep (the same test's sweep half covers it)\n- [ ] `cargo test -p jackioh-server` is green, including the Battlegrounds lobby, ranked and store suites\n\n## Size and risks\n\nSmall: about five lines in one function, no migration, no spec change. It touches no speed already won: it strictly removes one write transaction per create and join on an indexed table, so there is nothing to slow down; the only timing change is that an expired row lingers until the next 30-second sweep instead of disappearing on the next join, which no read can observe because every read already filters by expiry. If the plan wants a number, count write transactions on the lobby-join path before and after under the existing load test.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed assert_in_none discards the reap count (lobby.rs:306-310) while the sweep already reaps (mod.rs:332-334) and reads filter by open_at, so dropping it changes no behavior, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10266: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10266: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-29T21:17:00Z",
+    "claimed_at": "2026-12-29T21:57:50Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10040 to close first",
+    "#10043 skipped: it waits for #10040 to close first",
+    "#10186 skipped: it waits for #10183, #10184 to close first",
+    "#10190 skipped: it waits for #10189 to close first",
+    "#10191 skipped: it waits for #10189 to close first"
+  ]
+}
