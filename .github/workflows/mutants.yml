@@ -82,7 +82,7 @@ env:
 jobs:
   plan:
     # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
     name: plan
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -140,7 +140,7 @@ jobs:
   # `areas` and three Rust and three web jobs, or a pull request's two and one.
   gate:
     # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
     name: runner gate (${{ github.event_name == 'pull_request' && 4 || 7 }} jobs)
     needs: plan
     runs-on: ubuntu-latest
@@ -152,7 +152,7 @@ jobs:
 
   areas:
     # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
     name: the areas
     needs: gate
     runs-on: ubuntu-latest
@@ -179,7 +179,7 @@ jobs:
 
   rust:
     # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (needs.plan.outputs.rust != '[]')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (needs.plan.outputs.rust != '[]')
     name: cargo-mutants (${{ matrix.area }} ${{ matrix.shard }})
     needs: [plan, gate]
     runs-on: ubuntu-latest
@@ -219,7 +219,7 @@ jobs:
 
   web:
     # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (needs.plan.outputs.web != '[]')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (needs.plan.outputs.web != '[]')
     name: stryker (${{ matrix.area }} ${{ matrix.shard }})
     needs: [plan, gate]
     runs-on: ubuntu-latest
@@ -258,7 +258,7 @@ jobs:
 
   report:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER != 'false' && (always())
+    if: vars.RELEASE_LINE_OWNER == 'true' && (always())
     name: report
     needs: [plan, rust, web]
     runs-on: ubuntu-latest
