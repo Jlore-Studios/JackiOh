@@ -1,4 +1,4 @@
-//! SPEC §8.19 VG+ #11 Jafka (R9663050, R9663051, R9663052, R5865403, R3540001, R81, R2198003, R10232009;
+//! SPEC §8.19 VG+ #11 Jafka (R9663050, R9663051, R9663052, R5865403, R3540001, R81, R2198003, R10232009, R767000;
 //! §6.3).
 //! Heroic, Mighty once her controller's cards have dealt damage `instances` times this game (`MightyTerms.hits`,
 //! R9663050; the count shows in hand). All her damage also applies Toxic (`damage_also_toxic`). Options, by key:

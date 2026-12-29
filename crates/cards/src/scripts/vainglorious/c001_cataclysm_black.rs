@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #1 Cataclysm Black (R5865650, R5865010, R5865100).
+//! SPEC §8.16 VG #1 Cataclysm Black (R5865650, R5865010, R5865100, R10232011).
 //! Destroy all Units (Radiant: the enemy's), then discard its caster's hand (R31's order); Cast on Discard
 //! cards cast once the discard resolves (R5865010), so a Unit among them lands on the emptied board.
 //! Its tests also prove R8144000.
