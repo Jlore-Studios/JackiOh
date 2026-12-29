@@ -132,6 +132,9 @@ function blockFrom(css: string, open: number): string {
   throw new Error("unbalanced braces");
 }
 
+/** What wears a table: the duel's board, and Battlegrounds' lanes (R9962002). */
+const MAT = ":is(.field, .bg-mat)";
+
 /** The inner text of the first rule of `css` whose selector `pattern` matches. */
 function ruleBody(css: string, pattern: RegExp): string {
   const match = pattern.exec(css);
@@ -715,9 +718,9 @@ describe("R1297000 the deck slots", () => {
     expect(surface).toMatch(/z-index:\s*-1\b/);
     expect(surface).toMatch(/background:\s*var\(--board-surface\)/);
     expect(surface).toMatch(/pointer-events:\s*none/);
-    expect(ruleBody(tableCss, /\.field\[data-table\]::before\s*\{/)).toMatch(/pointer-events:\s*none/);
+    expect(ruleBody(tableCss, /:is\(\.field, \.bg-mat\)\[data-table\]::before\s*\{/)).toMatch(/pointer-events:\s*none/);
     for (const table of cosmeticsOf("table").filter((cosmetic) => !cosmetic.default)) {
-      expect(tableCss, table.id).toContain(`.field[data-table="${table.id}"]::before`);
+      expect(tableCss, table.id).toContain(`${MAT}[data-table="${table.id}"]::before`);
     }
     // A card back is a look, never text.
     for (const back of cosmeticsOf("cardBack").filter((cosmetic) => !cosmetic.default)) {
@@ -1393,7 +1396,7 @@ describe("R1833000 the 36 earned cosmetics' looks", () => {
           expect(styles(cosmeticsCss, `.pile[data-card-back="${id}"]`), id).toBe(true);
           break;
         case "table":
-          expect(styles(tableCss, `.field[data-table="${id}"]`), id).toBe(true);
+          expect(styles(tableCss, `${MAT}[data-table="${id}"]`), id).toBe(true);
           // And the Collection's tile draws it at tile size.
           expect(styles(collectionCss, `.collection-miniboard[data-table="${id}"]`), id).toBe(true);
           break;
@@ -1705,7 +1708,7 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
           expect(animates(cosmeticsCss, `.cf-back[data-card-back="${id}"] `), id).toBe(true);
           break;
         case "table":
-          expect(animates(tableCss, `.field[data-table="${id}"] `), `${id} in a game`).toBe(true);
+          expect(animates(tableCss, `${MAT}[data-table="${id}"] `), `${id} in a game`).toBe(true);
           expect(animates(collectionCss, `:is(.tavern.app-shell, .cosmetic-look) .collection-miniboard[data-table="${id}"] `), `${id}'s mini board`).toBe(true);
           break;
         case "field":

@@ -32,7 +32,7 @@ function ghostFace(view: BgView, hero: BgHero | undefined, what: string): ReactN
   const source = carriedBy(view, what);
   if (source === null) return null;
   if (source.on === "power") return <span className="bg-ghost__name">{t(hero?.power.name ?? "")}</span>;
-  return <HeldCard card={source.card} table={source.on !== "hand"} />;
+  return <HeldCard card={source.card} table={source.on !== "hand"} own={source.on !== "shop"} />;
 }
 
 export function ShopScreen(): ReactElement {
@@ -49,7 +49,7 @@ export function ShopScreen(): ReactElement {
   return (
     <ShopContext.Provider value={table}>
       <ShopMotion view={view}>
-        <Backdrop />
+        <Backdrop seat={view.seat} />
         <Standings view={view} />
         <ShopHead />
         <TavernBar />

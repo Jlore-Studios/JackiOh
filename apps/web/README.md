@@ -1639,7 +1639,8 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 `src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find (#9260), the fight, its damage and the final
 places (#9261; SPEC §18), and its online half: the door, the ranked queue, custom lobbies and the live game (#9262), with
 its leaderboard and statistics (#9263). `/dev/battlegrounds` is a game against seven bots with no server, in the dev and e2e
-builds only: `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
+builds only: `?seed=` makes the game the same each time, `?skip=9` starts at round 9's shop and `?cosmetics=1` dresses every
+seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 
 - The mode shows only where `/api/auth/me` says `battlegroundsOpen: true` (R9262000). `net/battlegroundsOpen.ts` keeps the last answer for
   the Play hub, the command menu and chat links, and `BattlegroundsRoutes.tsx`, everything under `/battlegrounds` in one chunk, waits for one.
@@ -1674,6 +1675,11 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
 - `shop/events.ts` reads what happened in the shop from the views before and after it. Sound and speech listen with
   `onShopEvent`; `motion.tsx` plays the same list, over a table that is right at once.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
+- `wear.ts` says what a seat wears (R9962002): `BgTable.loadouts`, which the server froze (R9962000) and `online.ts` fills, or the
+  defaults. The viewer's own seat wears it too, never the device's picks. A card for sale or on offer is under `PLAIN_LOADOUT`: with no
+  `TheirCopy` above it a face counts every look as owned. The tavern's playmat is `game/table.css`'s, on `.bg-mat`. No full
+  face under `BattlegroundsScreen` is full bleed, a fight's preview included (`FullFacesFramed`, `cards/fullArt.ts`), so its
+  words and tribes stay.
 - `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in a
   time of its own (`Game`'s `maxViewMs`): `fight/pace.ts` makes the plan (R9952000) from `intensity.ts`, the number the music reads
   too, and from `fight/moments.ts`, what happens in each step. The input names the enemy's Traps, so nothing but those views may reach the

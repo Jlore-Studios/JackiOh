@@ -43,6 +43,7 @@ import type { SeatLoadout } from "./loadouts.ts";
 import type { StarshipLook } from "./art/starshipLooks.ts";
 import { foilFor } from "./frame.ts";
 import { identityOf } from "./fused.ts";
+import { pickIdOf } from "./lookOf.ts";
 import type { FaceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, useCardSettings } from "./settings.ts";
 import { localStorageOrNull, readStoredJson, setStored } from "../net/storage.ts";
@@ -833,7 +834,7 @@ function pickSourceOf(face: FaceModel): string {
  * A face's cosmetic attributes: when `worn`, the card's own picks (R1655000) where owned, over its kinds'
  * defaults (R1953001); a Created card's are its generator's (R1956001), and a Dormant Starship in play's its
  * own, whatever is fused into it (R8880000). Below a `TheirCopy` and not `worn`:
- * that seat's picks, all owned (R1834001, R1834004). Rarity rules hold over both; `animatedFoil` stills a
+ * that seat's picks, all owned (R1834001, R1834004), a Battlegrounds rewrite's its original's (R9962000). Rarity rules hold over both; `animatedFoil` stills a
  * foil and a moving finish or border (R1833000). It claims no slot: CardFace or MinionFace combines `animates` with
  * every other moving part of the face and makes one ranked claim (R3340000). Its hooks run on every face, worn or not.
  * R9235000: with `plain` it wears no foil, finish or border.
@@ -847,7 +848,7 @@ export function useCosmeticAppearance(face: FaceModel, worn: boolean, plain: boo
   const wears = plain
     ? wornCosmetics(face, null)
     : !worn && theirs !== null
-      ? wornCosmetics(face, DEFAULT_CARD_COSMETICS, theirs.cards[face.defId], () => true, rarityFoil)
+      ? wornCosmetics(face, DEFAULT_CARD_COSMETICS, theirs.cards[pickIdOf(face.defId)], () => true, rarityFoil)
       : wornCosmetics(face, worn ? DEFAULT_CARD_COSMETICS : null, card, (id) => ownsCosmetic(owned, source, id), rarityFoil);
   const foiled = wears.foil !== DEFAULT_CARD_COSMETICS.foil;
   const animates = foiled || MOVING_FINISHES_AND_BORDERS.has(wears.finish) || MOVING_FINISHES_AND_BORDERS.has(wears.border);

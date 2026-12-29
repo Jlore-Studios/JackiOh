@@ -644,13 +644,17 @@ the same transaction (R1044000); a failure is logged as `game.record.failed` and
 
 `/ws/battlegrounds` is authenticated as `/ws/match` is, and is a 404 before the upgrade while the mode is closed
 (R9249050). The client sends `hello {gameId?}` (without one, the game the account is in) and `action {nonce, action}`
-(a `BgAction`), or, once its seat is out, `watch {turn}` (`next` or `previous`); the server sends `view {view}`, `fight {fight}`, `clock {now, deadline}`, `ack {nonce}` and
+(a `BgAction`), or, once its seat is out, `watch {turn}` (`next` or `previous`); the server sends `loadouts {seats}`, `cardLoadouts {seat, cards}`, `view {view}`, `fight {fight}`, `clock {now, deadline}`, `ack {nonce}` and
 `error {code, message, nonce?}` (`malformed`, `illegal_action`, `forbidden`, `rate_limited`, `internal`), and to a seat that
 is out `watch {view}` and `watchFight {fight}`, the living seat it watches (R9939000). The frames are `jackioh_shared::host::battlegrounds`'s, and what they never hold is R9256004's. One actor plays a
 lobby:
 
 - `jackioh_shared`'s `BgHost` decides its clocks, bots and seats; the actor steps the `BgState`, a fresh salt from
   `api::crypto` each time, plays a phase's end on the blocking pool and shows each seat what changed for it;
+- `run_start` freezes what each seat wears (`loadout::freeze_lobby`, R9962000) from one batched read, before its
+  transaction, into the seat's row; a save never touches it and the write that ends the game clears it. A greeted
+  socket gets `loadouts` first, and `cardLoadouts` after the view or fight that showed it those cards, each once a
+  socket (R9962001; `jackioh_shared::battlegrounds_loadout` decides which);
 - it saves the lobby as each phase ends, as a player is placed and as the drain stops it (R9256002). A save that
   fails is `battlegrounds.save.failed` and the lobby plays on; one that finds the row another server's is
   `battlegrounds.row.lost`, closes the sockets with 1001 and lets go;
@@ -1965,6 +1969,8 @@ id; `battlegrounds_published_stats`, a row a patch, what the public route shows 
 Migration 0141 (R9983016, #9983) retires every generated puzzle made before generator version 9 as 0138 did those before
 version 8, so the pool fills again with ones that do not repeat the same few cards.
 
+Migration 0143 adds `battlegrounds_seats.loadout` (R9962000): what the seat wears while its game runs, null for the defaults.
+
 Migration 0097 adds `duos_match_checkpoints` (#4169), 0042's table for a co-op or 2v2 match: at most one
 row per live match, the `DuosState` its actor held after one log row, written by the restart drain and
 after every `MATCH_CHECKPOINT_MIN_ACTIONS`-th row while the match is played, and read by the next
@@ -2201,6 +2207,8 @@ node crates/server/tests/load/battlegrounds.mjs --ranked 5 --custom 5 --duels 10
 
 `--ranked` counts lobbies of eight people, `--custom` ones of one person and seven bots, and `--ranked 0 --custom 0` is
 what the duels feel alone. The first games are rushed to every stage of a game before anything is measured, about a minute.
+Every person and ladder bot owns and wears a cosmetic of every slot, on the account and on each of the mode's cards
+(R9962000), and a run in which no frame carries any fails.
 It prints the server's CPU and memory, the database's delay as the server itself measured it (`db.round_trip`), and the
 median, 95th and 99th percentile and most of: an action until its `ack` (refused ones apart), everyone's last Ready
 until the fights are there (`fights`: all four are made and the lobby is saved), until the next shop, and until the end
