@@ -1654,8 +1654,9 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
 - `shop/events.ts` reads what happened in the shop from the views before and after it. Sound and speech listen with
   `onShopEvent`; `motion.tsx` plays the same list, over a table that is right at once.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
-- `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in its
-  share of the time left (`Game`'s `maxViewMs`). The input names the enemy's Traps, so nothing but those views may reach the
+- `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in a
+  time of its own (`Game`'s `maxViewMs`): `fight/pace.ts` makes the plan (R9952000) from `intensity.ts`, the number the music reads
+  too, and from `fight/moments.ts`, what happens in each step. The input names the enemy's Traps, so nothing but those views may reach the
   screen. A fight that comes to another end than the host's is reported once and only its result is shown. Each view's `defs`
   define the fight's cards at `input.numbers`, so its stats are marked against the Battlegrounds card (R10022000).
 - `BattlegroundsMusic.tsx` holds the mode's music for as long as a game is on screen (R9953000). `modeMusic.ts` reads the moment
@@ -1666,7 +1667,12 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
   their card's picture (#9951). `heroState.ts` picks its face (R9951000). A new hero needs a bust in `portraits/index.ts` and colors in
   `heroLooks.ts`; `e2e/cypress/component/battlegrounds-heroes.cy.tsx` fails if any two look alike at 32 pixels, and draws the sheet
   `docs/battlegrounds/hero-portraits.png` with `--expose shots=1`.
-- `FightResult.tsx` adds nothing up: the damage's parts are the crate's (R9261001). `next()` says the fight was seen, once.
+- `fight/Finale.tsx` tells the damage on the fight's board (R9952001). `finale.ts` turns the host's parts into stars and beats, and
+  timers alone tell the count; `flight.ts` only draws what flies. Nothing is added up: the parts are the crate's (R9261001).
+  `FightResult.tsx` is the sum where there is no board. `next()` says the fight was seen, once.
+- `fight/Passage.tsx` is the motion between the tavern and its fight (R9952003): a copy of the screen that is left, over the one that
+  comes. It finds both by the class names and test ids of the shop's and the board's parts.
+- `bgLookup` (`face.ts`) hands the shared board the mode's words for the card game's ids, through `CatalogContext` (R9952002).
 - `FinalScreen.tsx` is the viewer's place, and everyone's once the game is over (R9261002). `local.ts` plays the bots on a
   round at a time after the person is out, while a screen listens.
 - `Spectator.tsx` is the screen of a viewer who is out of a game that goes on (R9939000): `table.watching`, which only `online.ts`

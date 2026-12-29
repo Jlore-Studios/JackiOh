@@ -7,6 +7,7 @@ import type { BgOfferView } from "@jackioh/run";
 
 import { Dialog } from "../game/Dialog.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { augmentText } from "./augmentText.ts";
 import { AugmentIcon, augmentTierWord } from "./bgIcons.tsx";
 import { bgContent } from "./content.ts";
 import { useBattlegrounds } from "./store.ts";
@@ -14,7 +15,7 @@ import { bgTestid } from "./testids.ts";
 
 export function AugmentPick({ offer }: { offer: BgOfferView }): ReactElement {
   useLocale();
-  const { act, refusal } = useBattlegrounds();
+  const { act, refusal, view } = useBattlegrounds();
   const { augments } = bgContent();
   return (
     <Dialog
@@ -38,10 +39,10 @@ export function AugmentPick({ offer }: { offer: BgOfferView }): ReactElement {
           return [
             // By its place, so a swap changes the option under the pointer and keeps the focus there.
             <li key={index} className="bg-augment" data-tier={augment.tier}>
-              <AugmentIcon id={id} size="lg" />
+              <AugmentIcon id={id} size="lg" numbers={view.own.augmentNumbers} />
               <p className="bg-augment__tier">{augmentTierWord(augment.tier)}</p>
               <h3>{name}</h3>
-              <p className="bg-augment__text">{t(augment.text)}</p>
+              <p className="bg-augment__text">{augmentText(augment, view.own.augmentNumbers)}</p>
               <div className="bg-augment__buttons">
                 <button
                   type="button"

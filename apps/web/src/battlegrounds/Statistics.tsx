@@ -25,6 +25,7 @@ import { AugmentIcon, HeroPowerIcon } from "./bgIcons.tsx";
 import { powerPrice } from "./HeroPick.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import YourStatistics from "./YourStatistics.tsx";
+import { augmentText } from "./augmentText.ts";
 import { bgContent, bgEntry } from "./content.ts";
 import { bgFace, tribeWord } from "./face.ts";
 import {
@@ -148,7 +149,7 @@ function About({ line, onClose }: { line: StatLine; onClose: () => void }): Reac
         <section className="bg-owned">
           <AugmentIcon id={id} size="sm" />
           <p className="bg-owned__note">{augmentTierWord(augment.tier)}</p>
-          <p>{t(augment.text)}</p>
+          <p>{augmentText(augment)}</p>
         </section>
       )}
     </Dialog>
