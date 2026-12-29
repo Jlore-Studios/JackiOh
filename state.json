@@ -4198,6 +4198,21 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10150,
+          10107,
+          10083,
+          10071,
+          10069
+        ],
+        "building": [],
+        "ends": "2026-12-29T09:04:00Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-29T07:04:00Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T06:34:51Z",
