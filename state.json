@@ -38170,9 +38170,11 @@
           10150,
           10107,
           10071,
+          9604,
           9606
         ],
         "building": [
+          9604,
           9606
         ],
         "ends": "2026-12-29T22:31:59Z",
@@ -38183,7 +38185,9 @@
           "docs/i18n.md",
           "e2e/cypress/component/languages.cy.tsx",
           "apps/web/src/i18n/language-data.test.ts",
+          "apps/web/public/old-browser.js",
           "apps/web/index.html",
+          "apps/web/src/net/old-browser.test.ts",
           "apps/web/src/settings/controls.test.tsx",
           "apps/web/src/static-pages.test.ts",
           "crates/tools/tests/language_data/mod.rs"
