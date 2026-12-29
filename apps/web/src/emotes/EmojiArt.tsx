@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 
 import { COLLECTED_EMOTE_IDS, isCollectedEmote, type CollectedEmoteId, type EmojiEmoteId } from "@jackioh/shared";
 
-import { collectedName } from "./collected.ts";
+import { collectedName } from "./collectedName.ts";
 import { CollectedArt } from "./CollectedArt.tsx";
 
 /** A shared face: the sticker's head, eyes and mouth. */

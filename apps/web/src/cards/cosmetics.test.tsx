@@ -96,7 +96,9 @@ import { INSPECT_FACE, INSPECT_FACE_BASE, INSPECT_FACE_RADIANT } from "./inspect
 import { MinionFace } from "./MinionFace.tsx";
 import { faceModel, type FaceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
+import { faceLoops } from "../profile/FaceArt.tsx";
 import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
+import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -559,7 +561,7 @@ describe("R1297000 the deck slots", () => {
     for (const kind of DECK_SLOT_KINDS) {
       const row = within(screen.getByTestId(collectionTestid.tiles(kind)));
       expect(row.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(
-        cosmeticsOf(kind).map((cosmetic) => cosmetic.name),
+        cosmeticsOf(kind).map((cosmetic) => COSMETIC_NAMES[cosmetic.id]),
       );
       expect(tile(DEFAULT_CARD_COSMETICS[kind])).toHaveAttribute("data-equipped", "true");
     }
@@ -1328,7 +1330,7 @@ describe("R1833000 the 36 earned cosmetics' looks", () => {
   const PICKED = COSMETICS.filter(
     (cosmetic) =>
       !cosmetic.default &&
-      !(["fullArt", "portrait", "version", "augment", "emote", ...STARSHIP_SLOT_KINDS] as readonly string[]).includes(cosmetic.kind),
+      !(["fullArt", "portrait", "version", "augment", "profilePicture", "profileFrame", "emote", ...STARSHIP_SLOT_KINDS] as readonly string[]).includes(cosmetic.kind),
   );
 
   it("R1833000 R2755000 every non-default foil, finish, border, table, field and card back has a rule that styles it", () => {
@@ -1650,7 +1652,7 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
     // some, a card's full art among them since #2655 (R2655000), its version and augments since #2725 (R2725000), and the
     // emotes since #10041 (R10041002).
     expect(CHASES.map((cosmetic) => cosmetic.id)).toEqual(COSMETICS.filter((cosmetic) => cosmetic.chase).map((cosmetic) => cosmetic.id));
-    expect(new Set(CHASES.map((cosmetic) => cosmetic.kind))).toEqual(new Set([...CARD_SLOT_KINDS, ...DECK_SLOT_KINDS, "fullArt", "version", "augment", "emote"]));
+    expect(new Set(CHASES.map((cosmetic) => cosmetic.kind))).toEqual(new Set([...CARD_SLOT_KINDS, ...DECK_SLOT_KINDS, "fullArt", "version", "augment", "profilePicture", "profileFrame", "emote"]));
     for (const { id } of COSMETICS) expect(isChaseCosmetic(id), id).toBe(CHASES.some((chase) => chase.id === id));
     expect(isChaseCosmetic("no-such-cosmetic")).toBe(false);
 
@@ -1709,6 +1711,13 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
           // R10041003: a chase sticker bursts in by its rarity, over the portrait and in the Collection's preview alike.
           expect(animates(collectedCss, `.emote-sticker[data-rarity="${rarity}"]`), id).toBe(true);
           break;
+        case "profilePicture":
+          // R10039000: a profile face moves its drawn parts, counted as they are drawn (profile/profileFace.test.tsx).
+          expect(faceLoops(id, "frame-plain"), id).toBeGreaterThan(0);
+          break;
+        case "profileFrame":
+          expect(faceLoops("picture-lotus", id), id).toBeGreaterThan(0);
+          break;
         default:
           throw new Error(`${id} is a chase of a kind no player equips`);
       }
@@ -1757,7 +1766,8 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
       ["card-back-qed", "Q.E.D.", "Mythic", 20],
     ] as const) {
       const back = COSMETICS.find((cosmetic) => cosmetic.id === id);
-      expect(back).toMatchObject({ kind: "cardBack", name, rarity, chase: false, starter: false, track: "hallOfFame", trackLevel });
+      expect(back).toMatchObject({ kind: "cardBack", rarity, chase: false, starter: false, track: "hallOfFame", trackLevel });
+      expect(COSMETIC_NAMES[id]).toBe(name);
       expect(isChaseCosmetic(id)).toBe(false);
       const look = new RegExp(`\\.pile\\[data-card-back="${id}"\\] \\{([^}]*)\\}`, "u").exec(cosmeticsCss)?.[1];
       expect(look, id).toContain("--card-back-look");

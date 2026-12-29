@@ -26,10 +26,6 @@ function entryOf(emote: CollectedEmoteId): (typeof COSMETICS)[number] {
   return found;
 }
 
-export function collectedName(emote: CollectedEmoteId): string {
-  return entryOf(emote).name;
-}
-
 /** R10041003: a chase emote's rarity (Legendary or Mythic), whose sticker is bigger; null for an Epic one. */
 export function chaseRarityOf(emote: CollectedEmoteId): CosmeticRarity | null {
   const entry = entryOf(emote);

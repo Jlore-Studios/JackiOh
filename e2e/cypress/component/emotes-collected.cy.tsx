@@ -6,7 +6,8 @@ import type { ReactElement } from "react";
 
 import { AccountCosmeticsOwned } from "../../../apps/web/src/cards/cosmetics.ts";
 import { collectionTestid } from "../../../apps/web/src/collection/collection.ts";
-import { chaseRarityOf, collectedName, emoteCosmeticId } from "../../../apps/web/src/emotes/collected.ts";
+import { chaseRarityOf, emoteCosmeticId } from "../../../apps/web/src/emotes/collected.ts";
+import { collectedName } from "../../../apps/web/src/emotes/collectedName.ts";
 import { EmojiArt } from "../../../apps/web/src/emotes/EmojiArt.tsx";
 import { EMOTE_SLOTS, resetPickedEmotesForTests } from "../../../apps/web/src/emotes/picked.ts";
 import { EmoteShow } from "../../../apps/web/src/emotes/ui.tsx";

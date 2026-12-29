@@ -25,9 +25,11 @@ import { STARSHIP_LOOK_STANDARD } from "../cards/art/starshipLooks.ts";
 import type { FaceModel } from "../cards/model.ts";
 import { emoteOfCosmetic } from "../emotes/collected.ts";
 import { EmojiArt } from "../emotes/EmojiArt.tsx";
-import { portraitOfCosmetic } from "../emotes/ownedPortraits.ts";
+import { portraitOfCosmetic } from "../emotes/portraitCosmetic.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import Backdrop from "../game/Backdrop.tsx";
+import { FACE_SLOT_KINDS, type FaceSlotKind } from "../profile/face.ts";
+import { ProfileFace } from "../profile/ProfileFace.tsx";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { EngineFailedNotice } from "../wasm/EngineFailedNotice.tsx";
 import { useEngineLoad } from "../wasm/useEngineReady.ts";
@@ -120,13 +122,17 @@ function isStarshipSlot(kind: string | undefined): kind is StarshipSlotKind {
   return STARSHIP_SLOT_KINDS.some((slot) => slot === kind);
 }
 
-/** Whether `id` has a look to draw: a foil, finish or border on a card the catalog has (`cardId`), and every playmat, backdrop, card back, portrait, emote (R10041002) and (R3335000) Starship cosmetic. */
+function isFaceSlot(kind: string | undefined): kind is FaceSlotKind {
+  return FACE_SLOT_KINDS.some((slot) => slot === kind);
+}
+
+/** Whether `id` has a look to draw: a foil, finish or border on a card the catalog has (`cardId`), and every playmat, backdrop, card back, portrait, (R3335000) Starship cosmetic, (R10039000) profile picture and frame and (R10041002) emote. */
 export function hasLook(id: string, cardId: string | null): boolean {
   const kind = entryOf(id)?.kind;
   if (isCardSlot(kind)) return cardId !== null && CATALOG[cardId] !== undefined;
   if (kind === "portrait") return portraitOfCosmetic(id) !== null;
   if (kind === "emote") return emoteOfCosmetic(id) !== null;
-  return kind === "table" || kind === "field" || kind === "cardBack" || isStarshipSlot(kind);
+  return kind === "table" || kind === "field" || kind === "cardBack" || isStarshipSlot(kind) || isFaceSlot(kind);
 }
 
 export function CosmeticLook({ id, cardId }: { id: string; cardId: string | null }): ReactElement | null {
@@ -169,6 +175,8 @@ export function CosmeticLook({ id, cardId }: { id: string; cardId: string | null
     );
   } else if (isStarshipSlot(kind)) {
     look = <StarshipPreview look={{ ...STARSHIP_LOOK_STANDARD, [kind]: id }} />;
+  } else if (isFaceSlot(kind)) {
+    look = <ProfileFace face={kind === "profilePicture" ? { picture: id } : { frame: id }} size="header" />;
   }
   return (
     <span className="cosmetic-look" data-testid={`cosmetic-look-${id}`} data-kind={kind}>

@@ -7,3 +7,15 @@
 .tavern.app-shell.leaderboard-screen .leaderboard-heading {
   margin-top: 18px;
 }
+
+/* R10039002: the player's picture before the name, which gives way first. */
+.leaderboard-name {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.leaderboard-name > :last-child:not(.profile-face) {
+  min-width: 0;
+}

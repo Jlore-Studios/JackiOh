@@ -22,6 +22,7 @@ import {
 
 import { getAudioEngine } from "../audio/index.ts";
 import { INSPECT_KEY_SHORTCUT } from "../cards/index.ts";
+import { cosmeticName } from "../cards/cosmeticNames.ts";
 import { useOwnsAccountCosmetic, type Cosmetic } from "../cards/cosmetics.ts";
 import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
 import { emoteCosmeticId, ownsEmote } from "../emotes/collected.ts";
@@ -327,7 +328,7 @@ function HandPicker({ token = null, browse, unjudged = false }: EmoteHandPickerP
                     token={token}
                     spend={{ kind: "cosmetic", tier, cosmeticId: shown.id }}
                     held={held}
-                    name={t(shown.name)}
+                    name={cosmeticName(shown.id)}
                     onRedeemed={setHeld}
                     onReveal={setGrant}
                   />
@@ -338,7 +339,7 @@ function HandPicker({ token = null, browse, unjudged = false }: EmoteHandPickerP
                     token={token}
                     spend={{ kind: "chase", cosmeticId: shown.id }}
                     held={held}
-                    name={t(shown.name)}
+                    name={cosmeticName(shown.id)}
                     onBar={setShard}
                     onReveal={setGrant}
                   />

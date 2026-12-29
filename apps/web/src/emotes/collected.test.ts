@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import { COLLECTED_EMOTE_IDS, DEALT_EMOJI_EMOTE_IDS, VOICE_EMOTE_IDS } from "@jackioh/shared";
 
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
-import { chaseRarityOf, collectedName, emoteCosmeticId, emoteOfCosmetic, ownsEmote } from "./collected.ts";
+import { chaseRarityOf, emoteCosmeticId, emoteOfCosmetic, ownsEmote } from "./collected.ts";
+import { collectedName } from "./collectedName.ts";
 
 describe("R10041002 the collected emotes are the registry's", () => {
   it("R10041002 one registry entry each, twelve Epic, eight Legendary and four Mythic, none owned from the start", () => {
