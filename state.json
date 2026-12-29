@@ -4727,9 +4727,11 @@
         "by": "`claude` (strong)",
         "sha": "221285d14693d815b2fa3c53dfdbbf48a437e60b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T02:09:49Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T02:34:39Z",
         "family": "claude",
@@ -4739,6 +4741,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; git log --oneline -2; git status --short\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10111/apps/web/src/game/OverflowNotices.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10111/apps/web/src/game/overflow.test.tsx\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/game/overflow.test.tsx'\\ns=open(p).read()\\ns=s.replace('import { noticeTestid, noticesFrom } from \\\"./OverflowNotices.tsx\\\";','import { NO_NOTICES, not\u2026\n- said: The two output tests are green on the unchanged function, and the read-count test fails at 8,000 reads for 2,000 events, as the plan expected. Now the change:\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-10111/apps/web/src/game/OverflowNotices.tsx\", \"old_string\": \" sources.forEach((source, index) => {\\n for (const [region, type] o\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/game/overflow.test.tsx src/game/Board.test.tsx src/game/Surfaces.render.test.tsx src/cards/eagerArt.test.tsx 2>&1 | tail -30\\npnpm --dir apps/web typecheck 2\u2026\n- said: The tests, eslint and the comment check pass. `typecheck` died with a Node abort (exit 134), so I'm checking whether that's memory:\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc-10111.log 2>&1; echo exit=$?; grep -iE \\\"heap|memory|error\\\" /tmp/tc-10111.log | head; tail -5 /tmp/tc-1011\u2026\n- said: With a larger heap, typecheck passes (exit 0). I have the old read count (8,000) from the failing run, so I'll measure the new one rather than work it out by hand:\n- Bash: {\"command\": \"f=apps/web/src/game/overflow.test.tsx; cp $f /tmp/overflow-10111.bak\\nsed -i 's| expect(long.reads()).toBeLessThanOrEqual(long.events.length);| process.stdout.write(`READS ${String(long.\u2026\n- Bash: {\"command\": \"grep -n \\\"animated=\\\\|animated={\\\" apps/web/src/game/Game.tsx | head; grep -rn \\\"animated=\\\" apps/web/src --include=*.tsx | grep -v test; sed -n 1855,1885p apps/web/src/game/animations.t\u2026\n- Bash: {\"command\": \"grep -rn \\\"<Board\\\\b\\\" apps/web/src --include=*.tsx | grep -v \\\"\\\\.test\\\\.tsx\\\\|src/test/\\\"; grep -rn \\\"animating=\\\" apps/web/src --include=*.tsx | grep -v \\\"\\\\.test\\\\.tsx\\\\|src/test/\\\";\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: overflow notices index the game events once per render\"} --> `noticesFrom` now walks each animated entry's events once, newest first, and stops as soon as every region asking for a notice has its event. Before, it copied and reversed the event list once\u2026"
       },
+      "interruptions": 0,
       "issue": 10111,
       "kind": "review",
       "live": "reviewing",
