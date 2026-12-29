@@ -35754,11 +35754,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T05:41:31Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-4` (claude, opus) rejected it: `apps/web/src/i18n/id.json:3718`: Book of Buff and Book of Nerf each have two Indonesian names, and the ledger the cards half must reuse gives the minority one; ",
-        "`claude-8` (claude, opus) rejected it: `crates/cards/languages/id.json:5`: The generated sidecar is stale: the last commit edited id.yaml and did not regenerate id.json, so the export test will fail i"
-      ],
-      "strikes": 2,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 1
     },
