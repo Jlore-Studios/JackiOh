@@ -7016,21 +7016,14 @@
         "reason": "`claude-7` stops mid-call: 5-hour usage is 70%, at or over its 70% cap; it resets at 2026-12-29T14:20:00Z",
         "trail": "it also fails on `main`.\n- Bash: {\"command\": \"echo \\\"- pass 4: classify needs a --visual fragment; checking whether the ai training_grounds r3135000 failure is main's\\\" >> .bot-notes.md\\ngit merge-base HEAD origin/main; git log --on\u2026\n- Bash: {\"command\": \"ls crates/cards/patches/pending | head -30; grep -ln '\\\"visual\\\"' -r crates/cards/patches/pending | head -3 | xargs -r cat; git log --diff-filter=A --format=%h -S'\\\"visual\\\": true' -3 --\u2026\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p; df -h . | tail -1; echo \\\"CTD=$CARGO_TARGET_DIR\\\"; mkdir -p ../wt4\\ngit worktree add --detach ../wt4/base d8ec6c72 >/dev/null 2>&1; git worktree add --detach \u2026\n- Bash: {\"command\": \"git show c77a79f07 --stat | grep patches; git show c77a79f07 -- crates/cards/patches/pending | head -40; cat crates/cards/patches/pending/*.json | head -40; grep -n \\\"visual\\\" crates/too\u2026\n- Bash: {\"command\": \"echo \\\"- r3135000 fails on base d8ec6c72 without this change, passes on origin/main f25d5dfe9 (#10037): main's, not ours. Next: visual fragment, then check merge with main tip in ../wt4/\u2026\n- Bash: {\"command\": \"sed -n 1465,1500p crates/tools/src/patches.rs; sed -n 2015,2110p crates/tools/src/patches.rs; for c in c77a79f07 4536c00a2 0880b1230; do git show $c --format=%s -- 'crates/cards/patches/\u2026\n- said: The fragment is needed. I'll check what the player note must hold, then make the trial merge with a throwaway identity and see how the zh-TW tables fare against the new `main`.\n- Bash: {\"command\": \"grep -n \\\"R724001\\\" -r spec/rulings/R0724*.md crates/cards/README.md crates/tools/src/patches.rs | cut -c1-900 | head; cat spec/rulings/R724001.md; grep -n \\\"fn .*player\\\\|no player\\\\|pl\u2026\n- tool error: Exit code 2 grep: spec/rulings/R0724*.md: No such file or directory crates/cards/README.md:403: notes, player, tier, plays }`, `player` the note players read on the Patch notes page, R724001; crates/\u2026\n- Bash: {\"command\": \"cd ../wt4/tip && git -c user.name=x -c user.email=x@localhost merge --no-commit --no-ff d68f8fc62 2>&1 | tail -5; git status --short | head\\npython3 - <<'E'\\nimport json\\na=json.load(ope\u2026\n- Bash: {\"command\": \"echo \\\"- pass 4: main moved: 42 zh-CN keys new, ~45 stale in zh-TW, plus conflict in i18n.test.ts imports; trial merge lives in ../wt4/tip (remove at end)\\\" >> .bot-notes.md\\ncd ../wt4/t\u2026\n- Bash: {\"command\": \"cd ../wt4/tip; python3 - <<'E'\\nimport json,re\\nb=json.load(open('apps/web/src/i18n/zh-TW.json'))\\ndef show(p,n=5):\\n print('##',p)\\n c=0\\n for k,v in b.items():\\n if re.search(p,k):\\n p\u2026\n- Bash: {\"command\": \"cd ../wt4/tip; target/release/jackioh translations --lang zh-TW 2>&1 | grep -v 'missing card \\\"\\\\|missing interface' | cut -c1-400 | head -40\\ntarget/release/jackioh translations --lang \u2026\n- Bash: {\"command\": \"cd ../wt4/tip; grep -n 'Flying, Ranged\\\\\\\\nDormant until\\\\|Infuse 0-100\\\\|\\\"Choose: Health 1' crates/cards/languages/zh-TW.yaml\\necho; git diff d8ec6c72 f25d5dfe9 -- crates/shared/data/s\u2026\n- said: Everything missing is now listed. I'll write the translations, removing the entries `main` retired, move my import so it merges cleanly, and add the fragment.\n- Bash: {\"command\": \"mkdir -p /tmp/tw4; cat > /tmp/tw4/apply.py <<'E'\\nimport json,sys\\nroot,cnpath=sys.argv[1],sys.argv[2]\\np=root+'/apps/web/src/i18n/zh-TW.json'\\nraw=open(p,encoding='utf8').read(); b=json\u2026\n- Bash: {\"command\": \"grep -rhoE '\\\"[^\\\"]*(Patcher Nanobots|Defensive Crystal|Hull Booster|Flaming Rounds)[^\\\"]*\\\": *\\\"[^\\\"]*\\\"' crates apps/web/src --include=*.json 2>/dev/null | cut -c1-300 | sort -u | head\u2026\n- said: The export is regenerated and stable on the second run. Next I'll set up the real merge in the throwaway worktrees and run the branch and merged checks at the same time.\n- Bash: {\"command\": \"sed -n 1,60p scripts/worktree.sh | grep -v '^#' \\nW=$PWD; git diff --name-only d68f8fc62 > /tmp/tw4/files; git ls-files -o --exclude-standard >> /tmp/tw4/files\\ncd ../wt4/base && git che\u2026\n- said: The merge with today's `main` is now clean. Next come the gates on both trees, run in parallel.\n- Bash: {\"command\": \"grep -oE '\\\"stinkyscapeplus-149\\\": \\\\{\\\"name\\\":\\\"[^\\\"]*\\\"' crates/cards/chinese.json; W=$PWD; T=$W/../wt4/tip\\n(cd $T && pnpm install --prefer-offline --silent && echo ok) > /tmp/tw4/pnp\u2026\n- said: Simplified calls Flaming Rounds \u70c8\u7130\u5f39, so mine should be \u70c8\u7130\u5f48. I'll look at how far the builds got.\n- Bash: {\"command\": \"sed -i '/Patcher Nanobots, Defensive Crystal/s/\\u706b\\u7130\\u5f48/\\u70c8\\u7130\\u5f48/' crates/cards/languages/zh-TW.yaml; grep -c \\u70c8\\u7130\\u5f48 crates/cards/languages/zh-TW.yaml\\nfo\u2026\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg ../wt4/tip/apps/web/src/wasm/pkg 2>&1 | head; for i in $(seq 56); do pgrep -f 'rustc --crate-name jackioh ' >/dev/null || [ $i -lt 3 ] || break; sleep 10; done; \u2026\n- Bash: {\"command\": \"echo \\\"- branch gates green so far; merged classify + web i18n pending\\\" >> .bot-notes.md\\n(cd apps/web && pnpm exec vitest run src/i18n src/wording.test.ts > /tmp/tw4/web.log 2>&1) & \\n\u2026\n- Bash: {\"command\": \"for i in $(seq 50); do pgrep -f 'rustc|build_script_build' >/dev/null || break; sleep 5; done; pgrep -fa 'rustc|cargo' | cut -c1-120\\nW=$PWD; cp crates/cards/languages/zh-TW.* ../wt4/bas\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10161; for i in $(seq 110); do pgrep -x 'rustc|cargo' >/dev/null || break; sleep 5; done; pgrep -xa 'rustc|cargo' | cut -c1-80; tail -45 /tmp/tw4/mer\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10161; echo \\\"- merged tree: translations 0 missing/0 leftover, classify --claims ok; last: cards+ai group and web i18n on merged tree, then cleanup\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/wt4/tip; (time CARGO_TARGET_DIR=$PWD/target cargo test -p jackioh-cards -p jackioh-ai --features jackioh-engine/testkit > /tmp/tw4/ai.log 2>&1); grep -a '\u2026\n- tool error: Exit code 137 78:build = \"cards, ai\" 79:cache = \"ai\" 80- 81-# The server's three groups, on the engine and the cards at opt-level 1. 82-[[build]] 83-build = \"server\" 84-cache = \"server\" 85- -- 129:bu\u2026"
       },
-      "hold": {
-        "ends": "2026-12-29T13:35:14Z",
-        "lifted": "2026-12-29T13:22:51Z",
-        "owner": "claude-7",
-        "since": "2026-12-29T13:15:14Z",
-        "until": "2026-12-29T13:20:00Z",
-        "why": "5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "issue": 9607,
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-29T10:43:02Z",
+        "claimed": true,
+        "claimed_at": "2026-12-29T13:23:13Z",
         "from_run": "52493411975",
         "gates": [
           {
@@ -7172,10 +7165,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52503495957",
+      "run_id": "pending:072496d7-1798550534",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-29T10:43:02Z",
+      "started_at": "2026-12-29T13:23:13Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -45310,9 +45303,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T13:17:06Z",
+    "at": "2026-12-29T13:23:13Z",
     "url": "",
-    "what": "revise #10201 on claude-4"
+    "what": "review #10161 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-29T13:06:50Z",
