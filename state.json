@@ -4107,9 +4107,11 @@
     "10089": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T23:32:15Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T00:27:26Z",
         "family": "muse",
@@ -4119,6 +4121,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the drawn and acting keyword test helpers live once in the cards testing prelude\"} -->\n- Moved the duplicated `drawn`/`aura` test helpers into the shared card-test prelude. [testing.rs](/home/runner/work/_temp/work/item-10081/crates/cards/src/testing.rs:45) now defines `drawn(s, card: impl Into<CardRef>)` (the whole kept drawn-keyword list in draw order, R781004/R3778000) and `aura` (t\u2026\n- How it was tested (all observed):\n- - `grep -rnE \"fn (drawn|aura)\\(.*KeywordKind\" crates/cards/src/scripts` prints nothing.\n- - `cargo test -p jackioh-cards --lib -- c111_shockwave447 t_drone_interceptor t_drone_corvette c065_keymaster_keenus c020_tnack_trav`: 60 passed, 0 failed.\n- - `cargo clippy -p jackioh-cards --all-targets -- -D warnings`: clean. It compiles every script's tests, so no other file became ambiguous.\n- - `cargo test -p jackioh-scans`: 203 passed. `cargo jackioh spec check`: ok. `comments`, `catalog`, `patches check`: ok. `cargo fmt --check`: clean.\n- Decisions the task left open:\n- - One departure from the plan (which said no `#[test]` body changes): `c111` line 191 changed `drawn(&s, &me(&s))` to `drawn(&s, me(&s))` because the new `impl Into<CardRef>` signature accepts the owned `String`, so clippy's needless-borrows lint failed the build. Same value asserted; rejected the \u2026\n- - Everything else follows the plan: `impl Into<CardRef>` signature with the card resolved once inside `aura`, `aura` built on `keywords_of` rather than `aura_combat_keywords`, private (non-re-exported) `drawn_combat_keywords` import, no scan/ruling/fragment.\n- Reviewers should note the `use jackioh_engine::effects::drawn_combat_keywords;` sits between `pub(crate) use` lines in `testing.rs` as `cargo fmt` ordered it.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10081 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10081/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10081,
       "kind": "review",
       "live": "reviewing",
