@@ -2342,9 +2342,10 @@ pub struct GameState {
     pub judged: crate::subsystems::judge::JudgeTape,
 }
 
-/// R9665000's mark; like the other derived fields, equality ignores it.
+/// R9665000's mark, then the autopilot's search's (`judge::next_action`); like the other derived fields,
+/// equality ignores it.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct SearchedWorld(pub bool);
+pub struct SearchedWorld(pub bool, pub bool);
 
 impl PartialEq for SearchedWorld {
     fn eq(&self, _other: &SearchedWorld) -> bool {
