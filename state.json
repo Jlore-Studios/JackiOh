@@ -8231,7 +8231,6 @@
           10229,
           10205,
           10200,
-          10173,
           10150,
           10107,
           10083,
@@ -8250,7 +8249,6 @@
           "apps/web/src/i18n/es.json",
           "apps/web/src/i18n/zh-CN.json",
           "apps/web/README.md",
-          "docs/implicit-states.md",
           "spec/14-economy.md"
         ],
         "since": "2026-12-29T14:23:10Z"
