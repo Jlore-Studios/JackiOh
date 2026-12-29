@@ -3112,11 +3112,6 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-8",
-      "paused": {
-        "at": "2026-12-29T07:54:12Z",
-        "interrupt": "usage",
-        "provider": "claude-6"
-      },
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
