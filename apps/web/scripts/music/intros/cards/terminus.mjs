@@ -30,4 +30,6 @@ export const CARDS = [
     tune: { tonic: "C", mode: "phrygian" },
   },
   { card: "vainglorious-096-2", family: "terminus", name: "Heir of the Last Light", set: "Vainglorious", type: "Unit", tags: ["Heroic", "Disciple", "Terminus", "Token"], rarity: "Mythic" },
+  // ---- Tokens #9997 gave a rarity: its tag names the family ----
+  { card: "vaingloriousplus-t-false-vacuum", family: "terminus", name: "False Vacuum", set: "Vainglorious+", type: "Spell", tags: ["Terminus", "Token"], rarity: "Mythic" },
 ];

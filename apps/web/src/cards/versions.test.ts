@@ -16,6 +16,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
+import { GLITCH_DEF_ID } from "@jackioh/engine/config";
 import { SHIPPED_SETS, setShips } from "@jackioh/shared";
 
 import levelPicks from "../wire/generated/levelPicks.json";
@@ -764,7 +765,8 @@ describe("R3343000 default looks", () => {
       // R3535000: none on a card of a held set, whose cards the server's `shipped_defs` leaves out (R4577000).
       const def = CATALOG[id];
       const rarity = def !== undefined && setShips(def.set) ? faceRarityOf(id) : null;
-      const expected = rarity === "Mythic" ? VERSION_FULL_ART_ID : rarity === "Legendary" ? VERSION_EXTENDED_ART_ID : null;
+      // R3343001, R674: the Glitch, printed Mythic (R9997000), keeps the normal face.
+      const expected = id === GLITCH_DEF_ID ? null : rarity === "Mythic" ? VERSION_FULL_ART_ID : rarity === "Legendary" ? VERSION_EXTENDED_ART_ID : null;
       expect(defaultLookOf(id), id).toBe(expected);
       if (expected === VERSION_FULL_ART_ID) counts.full += 1;
       if (expected === VERSION_EXTENDED_ART_ID) counts.extended += 1;

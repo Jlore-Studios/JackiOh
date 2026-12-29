@@ -397,7 +397,7 @@ describe("R9598000 the list of languages", () => {
     // A browser takes the focus from a button that is disabled; jsdom does not, so the test does.
     const calls = stalledLoad();
     const pickByKeyboard = async (): Promise<void> => {
-      await user.keyboard("{Enter}{End}{Enter}");
+      await user.keyboard("{Enter}{Home}{ArrowDown}{Enter}");
       expect(button).toBeDisabled();
       button.blur();
       expect(document.body).toHaveFocus();

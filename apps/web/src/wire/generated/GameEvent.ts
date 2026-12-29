@@ -5,6 +5,7 @@ import type { ChanceOutcome } from "./ChanceOutcome";
 import type { ControlHow } from "./ControlHow";
 import type { CounterKind } from "./CounterKind";
 import type { CounteredTo } from "./CounteredTo";
+import type { DeathPlace } from "./DeathPlace";
 import type { EmoteId } from "./EmoteId";
 import type { FengShuiOutcome } from "./FengShuiOutcome";
 import type { FleeOpponent } from "./FleeOpponent";
@@ -158,6 +159,10 @@ tokenFace?: TokenFace,
  * exiled (R1849002). In no view and no hash.
  */
 killerController?: PlayerId, 
+/**
+ * R9983002: where it stood, set only while a card on the field reads it (`tells_death_places`).
+ */
+fell?: DeathPlace, 
 /**
  * R2783001: the cue (Poisonous, else First Strike for §4.3's moved strike), as on `damage`; hidden
  * with the card (R97).

@@ -27,7 +27,7 @@ import {
 } from "./languageOffer.ts";
 import { navigate, paths } from "./navigate.ts";
 
-/** The game's languages as they will be once Spanish and Portuguese are on. */
+/** The game's languages as they will be once Portuguese is on too. */
 const WITH_SPANISH_AND_PORTUGUESE: readonly Locale[] = ["en", "zh-CN", "es", "pt-BR"];
 
 function browser(...languages: string[]): void {
@@ -92,12 +92,13 @@ describe("R9600000 the steps before the country", () => {
     expect(server.calls).toEqual([]);
   });
 
-  it("R9600000 a Spanish browser opens in Spanish with no country request, once Spanish is on", async () => {
+  it("R9600000 a Spanish browser opens in Spanish with no country request", async () => {
     const server = from("ES");
     browser("es-ES", "en");
     expect(bestLocale(window.navigator.languages, WITH_SPANISH_AND_PORTUGUESE)).toBe("es");
     await act(() => initLocale());
-    await ask(WITH_SPANISH_AND_PORTUGUESE);
+    expect(getLocale()).toBe("es");
+    await ask();
     expect(server.calls).toEqual([]);
   });
 

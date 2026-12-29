@@ -97,10 +97,10 @@ import { ChallengeToast } from "./together/ChallengeToast.tsx";
 import { LobbyInviteToast } from "./lobby/LobbyInviteToast.tsx";
 import { NotificationToast } from "./inbox/NotificationToast.tsx";
 import { usePresenceHeartbeat } from "./together/presence.ts";
-import { watchCoopOf, watchFriendOf } from "./together/watchLink.ts";
+import { watchBattlegroundsOf, watchCoopOf, watchFriendOf } from "./together/watchLink.ts";
 import CommandMenu from "./routes/CommandMenu.tsx";
 import { QueueFound } from "./routes/GameBanner.tsx";
-import { routeChunks, startScreen, watchRouteIntent } from "./routes/chunks.tsx";
+import { battlegroundsWatchChunk, routeChunks, startScreen, watchRouteIntent } from "./routes/chunks.tsx";
 import { routeChunk } from "./routes/routeChunk.tsx";
 import { ASSAULT_OPEN } from "./assault/config.ts";
 import { PUZZLES_OPEN } from "./puzzles/config.ts";
@@ -160,6 +160,7 @@ const TogetherRoute = routeChunks.together.Screen;
 const DailyRoute = routeChunks.daily.Screen;
 const DailyBoardRoute = routeChunks.dailyGame.Screen;
 const WatchRoute = routeChunks.watch.Screen;
+const BattlegroundsWatch = battlegroundsWatchChunk.Screen;
 
 export { shellTestid };
 
@@ -763,7 +764,7 @@ export function App(): ReactElement {
     }
 
     // #936 B50: a friend's live game, watched from their seat; the friend rides on `?friend=`, and a
-    // co-op game on `&coop=1` (R2881000).
+    // co-op game on `&coop=1` (R2881000), a Battlegrounds one on `&battlegrounds=1` (R9939001).
     const watchId = watchIdOf(path);
     if (watchId !== null) {
       const friendId = watchFriendOf(window.location.search);
@@ -772,7 +773,11 @@ export function App(): ReactElement {
         <Gated key={path} engine>
           {(account) => (
             <EngineGate>
-              <WatchRoute key={coop ? `${friendId}:coop` : friendId} matchId={watchId} friendId={friendId} coop={coop} token={account.token} />
+              {watchBattlegroundsOf(window.location.search) ? (
+                <BattlegroundsWatch key={friendId} gameId={watchId} friendId={friendId} token={account.token} />
+              ) : (
+                <WatchRoute key={coop ? `${friendId}:coop` : friendId} matchId={watchId} friendId={friendId} coop={coop} token={account.token} />
+              )}
             </EngineGate>
           )}
         </Gated>

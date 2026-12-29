@@ -33,7 +33,7 @@ pub fn parse_message(text: &str) -> Result<BgClientMessage, MalformedMessage> {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_run::battlegrounds::{BgAction, BgPhase};
+    use jackioh_run::battlegrounds::{BgAction, BgPhase, BgWatchTurn};
 
     use super::*;
 
@@ -64,6 +64,19 @@ mod tests {
     }
 
     #[test]
+    fn r9939000_a_watch_parses() {
+        for (text, turn) in [
+            (r#"{"type":"watch","turn":"next"}"#, BgWatchTurn::Next),
+            (r#"{"type":"watch","turn":"previous"}"#, BgWatchTurn::Previous),
+        ] {
+            assert_eq!(
+                parse_message(text).expect("a watch"),
+                BgClientMessage::Watch { turn }
+            );
+        }
+    }
+
+    #[test]
     fn everything_else_is_malformed() {
         for text in [
             "",
@@ -75,6 +88,8 @@ mod tests {
             r#"{"type":"action","nonce":"","action":{"type":"concede"}}"#,
             r#"{"type":"action","nonce":"srv-1","action":{"type":"concede"}}"#,
             r#"{"type":"action","nonce":"n1"}"#,
+            r#"{"type":"watch"}"#,
+            r#"{"type":"watch","turn":3}"#,
             r#"{"type":"action","nonce":"n1","action":{"type":"win"}}"#,
             r#"{"type":"action","nonce":"n1","action":{"type":"buy","uid":-1}}"#,
             r#"{"type":"action","nonce":"n1","action":{"type":"buy","uid":1,"seat":2}}"#,

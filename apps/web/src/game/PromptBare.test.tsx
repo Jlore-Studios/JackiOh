@@ -468,16 +468,24 @@ describe("#2738 a picker that needs more than a tap keeps its controls", () => {
         { key: "instance:h1", label: "One", instanceId: "h1" },
         { key: "instance:h2", label: "Two", instanceId: "h2" },
         { key: "instance:h3", label: "Three", instanceId: "h3" },
-      ], { min: 1, max: 2 }),
+      ], { min: 2, max: 2 }),
     );
     expect(modal()).toHaveAttribute("data-bare", "true");
     const confirm = screen.getByTestId("prompt-submit");
     expect(confirm.parentElement).toHaveClass("prompt-actions");
     expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByTestId("prompt-count-tap")).toBeNull();
     fireEvent.click(confirm);
     expect(onAction).not.toHaveBeenCalled();
+    // #10134: no count line here, so the tap itself shows the count words, until the picks change.
+    expect(modal().querySelector(".prompt-count")).toBeNull();
+    expect(screen.getByTestId("prompt-count-tap")).toHaveTextContent("Choose 2: 0 chosen");
 
     fireEvent.click(screen.getByTestId("prompt-option-instance:h1"));
+    expect(screen.queryByTestId("prompt-count-tap")).toBeNull();
+    fireEvent.click(confirm);
+    expect(screen.getByTestId("prompt-count-tap")).toHaveTextContent("Choose 2: 1 chosen");
+    expect(onAction).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("prompt-option-instance:h2"));
     expect(confirm).toHaveAttribute("aria-disabled", "false");
     fireEvent.click(confirm);
