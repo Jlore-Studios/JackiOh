@@ -1822,6 +1822,30 @@ fn r8851003_a_pack_of_a_tag_no_card_carries_opens_as_a_random_one() {
     }
 }
 
+/// A tag's pack holds only that tag's cards the deck lacks: with every one held it is empty, not random.
+#[test]
+fn a_pack_of_a_tag_whose_every_card_is_held_opens_empty() {
+    let content = content();
+    let mut state = start(&content);
+    state.artifacts.clear();
+    let tag = open_pool(&content)
+        .find_map(|c| c.tags.first().cloned())
+        .expect("the pool has a tag");
+    let template = state.deck[0].clone();
+    for card in open_pool(&content).filter(|c| c.tags.contains(&tag)) {
+        let mut held = template.clone();
+        held.id = card.id.clone();
+        state.deck.push(held);
+    }
+    let pack = open_pack(
+        &state,
+        &content,
+        &RunPackKind::Tag { tag },
+        &mut Rng::new("held", 0),
+    );
+    assert_eq!(pack, Vec::<String>::new());
+}
+
 /// DR3: an artifact's points are its tier's in `RUN_TIER_POINTS`; a non-artifact id is worth nothing.
 #[test]
 fn an_artifacts_points_follow_its_tier() {

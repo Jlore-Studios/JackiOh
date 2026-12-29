@@ -1,4 +1,4 @@
-// The viewer's hero on the table: the portrait with its Health and Armor, the hero power beside it, and a mark for each
+// The viewer's hero on the table: the portrait with its Health and Armor, the hero power beside it, and an icon for each
 // augment. A press on the portrait opens all three in words.
 
 import type { ReactElement } from "react";
@@ -6,79 +6,43 @@ import type { ReactElement } from "react";
 import type { BgHero } from "@jackioh/run";
 
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
-import { augmentTierWord } from "../AugmentPick.tsx";
-import { Coin } from "../Coin.tsx";
-import { powerPrice } from "../HeroPick.tsx";
 import { HeroPortrait } from "../HeroPortrait.tsx";
 import { lastOf } from "../Standings.tsx";
-import { bgContent } from "../content.ts";
+import { AugmentIcon, HeroPowerIcon, ownPowerShowing } from "../bgIcons.tsx";
 import { entryName } from "../face.ts";
 import { seatState } from "../heroState.ts";
 import { powerMove } from "../moves.ts";
 import { bgTestid } from "../testids.ts";
-import { useNote } from "./Note.tsx";
-import { markOf } from "./mark.ts";
 import { POWER, useShop } from "./table.ts";
 import "./heroSeat.css";
 
 function Power({ hero }: { hero: BgHero }): ReactElement {
   const { view, own, aim, make } = useShop();
-  const { ref, handlers, draw } = useNote<HTMLButtonElement>();
-  const { price } = hero.power;
-  const name = t(hero.power.name);
-  const refused = own.powerRefusal;
-  const ready = refused === undefined;
+  const showing = ownPowerShowing(view);
+  const left = showing?.usesLeft ?? null;
+  const rounds = showing?.roundsLeft ?? 0;
   return (
-    <>
-      <button
-        type="button"
-        className="button-secondary bg-power"
-        ref={ref}
-        {...handlers}
-        data-testid={bgTestid.power}
-        data-bg-drag={own.powerTargets !== undefined && ready ? POWER : undefined}
-        data-spent={ready ? undefined : "true"}
-        data-passive={price === undefined ? "true" : undefined}
-        data-aiming={aim?.on === "power" ? "true" : undefined}
-        onClick={() => {
-          make(powerMove(view));
-        }}
-      >
-        <span className="bg-heard">{`${name}, ${powerPrice(hero)}`}</span>
-        <span className="bg-power__mark" aria-hidden="true">
-          {markOf(name)}
+    <HeroPowerIcon
+      hero={hero.id}
+      showing={showing ?? undefined}
+      onUse={() => {
+        make(powerMove(view));
+      }}
+      drag={own.powerTargets !== undefined && own.powerRefusal === undefined ? POWER : undefined}
+      spent={own.powerRefusal !== undefined}
+      aiming={aim?.on === "power"}
+      testId={bgTestid.power}
+    >
+      {(rounds > 0 || left !== null) && (
+        <span className="bg-power__left" aria-hidden="true">
+          {rounds === 0
+            ? t("{count} left", { count: formatNumber(left ?? 0) })
+            : rounds === 1
+              ? t("Next round")
+              : t("Round {round}", { round: formatNumber(own.powerRound) })}
         </span>
-        {price !== undefined && <Coin amount={price} />}
-      </button>
-      {draw(
-        <>
-          <strong>{name}</strong>
-          <span className="bg-note__dim">{powerPrice(hero)}</span>
-          <span className="bg-note__line">{t(hero.power.text)}</span>
-          {refused !== undefined && price !== undefined && <span className="bg-note__dim">{t(refused)}</span>}
-        </>,
       )}
-    </>
-  );
-}
-
-function AugmentMark({ id }: { id: string }): ReactElement | null {
-  const { ref, handlers, read, draw } = useNote<HTMLLIElement>();
-  const augment = bgContent().augments[id];
-  if (augment === undefined) return null;
-  const name = t(augment.name);
-  return (
-    <li ref={ref} {...handlers} className="bg-mark" data-tier={augment.tier} onClick={read}>
-      <span className="bg-heard">{name}</span>
-      <span aria-hidden="true">{markOf(name)}</span>
-      {draw(
-        <>
-          <strong>{name}</strong>
-          <span className="bg-note__dim">{augmentTierWord(augment.tier)}</span>
-          <span className="bg-note__line">{t(augment.text)}</span>
-        </>,
-      )}
-    </li>
+    </HeroPowerIcon>
   );
 }
 
@@ -108,9 +72,11 @@ export function HeroSeat({ onOpen }: { onOpen: () => void }): ReactElement {
       </button>
       {hero !== undefined && <Power hero={hero} />}
       {own.augments.length > 0 && (
-        <ul className="bg-marks" aria-label={t("Augments")}>
+        <ul className="bg-marks" data-testid={bgTestid.heldAugments} aria-label={t("Augments")}>
           {own.augments.map((id, index) => (
-            <AugmentMark key={`${id}-${String(index)}`} id={id} />
+            <li key={`${id}-${String(index)}`}>
+              <AugmentIcon id={id} />
+            </li>
           ))}
         </ul>
       )}

@@ -1,5 +1,5 @@
 //! #97 Zephrys (SPEC §8.5, §10.7's scorer bullet, §6.3 Discover and Exile, §8, R29, R1446, R380, R33, R101, R222, R360, R2511001).
-//! `subsystems/scorer.rs` owns every weight and filter (§10.7); this card asks it for three `defId`s
+//! `subsystems/scorer.rs` owns the pool and the ranking, by the judge (R9991000); this card asks it for three `defId`s
 //! (§5.1), passing `{ radiant }` so the radiant face ranks radiant faces (§5.2). Tokens and #97 are
 //! out already (R29, B2.6, R387). The exile is the second effect: `apply_resumable` parks it on
 //! `state.work` until the answer (§10.6); §10.5 step 7's "or exile" bumps R55's counter.
@@ -27,16 +27,8 @@ fn zephyrs(radiant: bool) -> Script {
             // ranking is not redone when the hook is rebuilt to resume "exile this" (§10.7's dry run
             // plays every candidate).
             discover.query_fn = Some(Arc::new(move |at| {
-                let ids: Vec<String> = subsystems::top_three(
-                    at.state,
-                    at.controller,
-                    &subsystems::ScorerOptions {
-                        radiant: Some(radiant),
-                    },
-                )
-                .iter()
-                .map(|scored| scored.def.id.clone())
-                .collect();
+                let options = subsystems::ScorerOptions { radiant: Some(radiant) };
+                let ids = subsystems::offered_three(at.sink.state, at.controller, &options, None);
                 json_as::<CatalogQueryArgs>(json!({ "defId": ids }))
             }));
             vec![
@@ -291,15 +283,6 @@ mod tests {
         }
     }
 
-    /// Core cards that heal their own hero (#19 and #93 allowed too, for a looser scorer).
-    const HEALERS: &[&str] = &[
-        "core-005", "core-024", "core-047", "core-053", "core-056", "core-074", "core-095", "core-019", "core-093",
-    ];
-
-    /// Core cards that remove a whole enemy board by text (#87, #16, #55 allowed too; Lava Golem's
-    /// Tribute 3 may take enemy units, R101, so it is paid with the 7/7s).
-    const CLEARERS: &[&str] = &["core-017", "core-043", "core-088", "core-100", "core-087", "core-016", "core-055"];
-
     /// Core cards that deal 3 or more to the enemy hero from the 3 mana left after #97.
     const LETHAL_AT_3: &[&str] = &["core-024", "core-035", "core-044", "core-045", "core-068", "core-074"];
 
@@ -333,37 +316,8 @@ mod tests {
     mod n97_zephyrs_s10_7_s_dry_run_reads_what_a_card_s_text_does {
         use super::*;
 
-        #[test]
-        fn s10_7_hero_below_10_and_card_heals_high_at_5_health_the_three_best_core_cards_heal() {
-            crate::register_all();
-            // Nothing is lethal and no enemy board, so the heal criterion is the highest that applies.
-            let setup = json!({
-                "seed": "r5-zephyrs-heal",
-                "p1": { "hand": [ZEPHYRS, MENACE_FILLER], "health": 5 },
-            });
-            let core = core_top_three(&subsystems::rank(&resolving(&setup), P1, &options(None)));
-            assert_eq!(core.len(), 3);
-            assert_eq!(outside(&core, HEALERS), Vec::<String>::new(), "Core cards that do not heal");
-            offers_rank_at(&setup, &["lethal", "clear", "heal"]);
-        }
-
-        #[test]
-        fn s10_7_can_clear_the_enemy_board_high_facing_three_7_7s_the_three_best_core_cards_clear_the_board() {
-            crate::register_all();
-            // Three #25 7/7s (Armor 7): no Core unit answers one alone; the (4) clearers are affordable.
-            let setup = json!({
-                "seed": "r5-zephyrs-clear",
-                "p1": { "hand": [ZEPHYRS, MENACE_FILLER], "mana": 5 },
-                "p2": { "field": ["core-025", "core-025", "core-025"] },
-            });
-            let core = core_top_three(&subsystems::rank(&resolving(&setup), P1, &options(None)));
-            assert_eq!(core.len(), 3);
-            assert_eq!(outside(&core, CLEARERS), Vec::<String>::new(), "Core cards that do not clear the board");
-            offers_rank_at(&setup, &["lethal", "clear"]);
-        }
-
         /// R2511001: a Legacy card is its own card, so the offer is the ranking's top three as it
-        /// stands: Core #43 and TG #51 Legacy score alike and neither passes the other over.
+        /// stands, Core #43 and TG #51 Legacy each ranked for itself.
         #[test]
         fn r2511001_the_offer_is_the_ranking_s_top_three_a_core_card_and_its_legacy_card_both() {
             crate::register_all();
@@ -384,14 +338,9 @@ mod tests {
                 .map(|scored| scored.def.id.clone())
                 .collect();
             assert_eq!(top, first);
-            let score = |id: &str| {
-                ranked
-                    .iter()
-                    .find(|scored| scored.def.id == id)
-                    .map(priority_of)
-            };
-            assert_eq!(score("traininggrounds-051"), score("core-043"));
-            assert_eq!(score("core-043"), Some(json!("clear")));
+            for id in ["core-043", "traininggrounds-051"] {
+                assert!(ranked.iter().any(|scored| scored.def.id == id), "{id} is ranked");
+            }
         }
 
         #[test]
@@ -479,7 +428,7 @@ mod tests {
         }
     }
 
-    mod n97_zephyrs_s10_7_lethal_available_and_can_clear_the_enemy_board_as_the_board_has_them {
+    mod n97_zephyrs_s10_7_lethal_as_the_board_has_it {
         use super::*;
 
         #[test]
@@ -521,34 +470,27 @@ mod tests {
                 "p2": { "hand": [VANILLA], "field": [{ "def": SEVEN_SEVEN, "lane": 5 }], "library": LIBRARY },
             }));
 
-            assert_eq!(priority_of(&scored_on(&g, "core-034")), json!("clear"));
+            assert!(scored_on(&g, "core-034").score > scored_on(&g, VANILLA).score);
         }
 
         #[test]
-        fn s10_7_the_dry_run_sees_a_radiant_n55_lava_golem_clear_the_enemy_board_by_tributing_the_enemy_s_units_s8_n55_r101() {
+        fn r360_the_judge_prefers_the_golem_that_clears_the_enemy_board_to_the_one_summoned_for_them_s8_n55_r101() {
             crate::register_all();
-            // Lava Golem paid with p2's three 7/7s: the Radiant face leaves p2 no board.
+            // Lava Golem paid with p2's three 7/7s: the Radiant face leaves p2 no board, the base face a Golem.
             let g = scenario(json!({
                 "seed": "zephyrs-golem",
                 "p1": { "hand": [ZEPHYRS, VANILLA], "field": [D_FENDER, D_FENDER, D_FENDER], "library": LIBRARY },
                 "p2": { "hand": [VANILLA], "field": [SEVEN_SEVEN, SEVEN_SEVEN, SEVEN_SEVEN], "library": LIBRARY },
             }));
 
-            let radiant_golem = subsystems::rank(g.state(), P1, &options(Some(true)))
-                .into_iter()
-                .find(|entry| entry.def.id == "core-055");
-            assert_eq!(radiant_golem.as_ref().map(priority_of), Some(json!("clear")));
-        }
-
-        #[test]
-        fn r360_the_dry_run_sees_the_base_lava_golem_clear_nothing_paid_with_the_enemy_s_units_it_is_summoned_for_them() {
-            let g = scenario(json!({
-                "seed": "zephyrs-golem",
-                "p1": { "hand": [ZEPHYRS, VANILLA], "field": [D_FENDER, D_FENDER, D_FENDER], "library": LIBRARY },
-                "p2": { "hand": [VANILLA], "field": [SEVEN_SEVEN, SEVEN_SEVEN, SEVEN_SEVEN], "library": LIBRARY },
-            }));
-
-            assert_ne!(priority_of(&scored_on(&g, "core-055")), json!("clear"));
+            let golem = |radiant| {
+                subsystems::rank(g.state(), P1, &options(radiant))
+                    .into_iter()
+                    .find(|entry| entry.def.id == "core-055")
+                    .expect("the Golem is ranked")
+                    .score
+            };
+            assert!(golem(Some(true)) > golem(None));
         }
     }
 

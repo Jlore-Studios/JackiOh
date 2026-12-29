@@ -23,7 +23,7 @@ use crate::resolve::{CastAfterward, CastOptions, cast_card, lazy_part};
 use crate::script::{Effect, EffectContext, EffectPart, EngineSink};
 use crate::state::{CardInstance, CostRule, ModifierExpiry, ModifierKind, find_instance_mut, new_instance};
 use crate::subsystems::call_to_chaos::{CHAOS_CHAIN_KEY, CHAOS_TAG, chaos_chain_of};
-use crate::subsystems::perfect_hand::{RankPerfectHandOptions, rank_perfect_hand};
+use crate::subsystems::perfect_hand::{RankPerfectHandOptions, perfect_pick};
 use crate::wire::{CardType, Enchantment, PlayerId, Zone, ZoneName};
 
 /// How a cast verb casts (`resolve.CastOptions` minus R70's choices).
@@ -373,16 +373,12 @@ pub fn helpful_cast(args: HelpfulCastArgs) -> Effect {
                 .live_self()
                 .map(|card| card.def_id.clone())
                 .or_else(|| ctx.def_id.clone());
-            let ranked = rank_perfect_hand(
-                ctx.sink.state,
-                ctx.controller,
-                RankPerfectHandOptions {
-                    radiant: Some(radiant),
-                    self_def_id,
-                },
-            );
-            ranked.first().map(|top| CastDef {
-                def_id: top.def.id.clone(),
+            let options = RankPerfectHandOptions {
+                radiant: Some(radiant),
+                self_def_id,
+            };
+            perfect_pick(ctx.sink.state, ctx.controller, options, false).map(|def_id| CastDef {
+                def_id,
                 radiant: Some(radiant),
             })
         })),

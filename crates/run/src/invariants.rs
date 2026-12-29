@@ -754,6 +754,7 @@ fn check_open_pack(
     let enemy_deck = run_node(prior)
         .and_then(|n| n.enemy.as_ref())
         .map_or(&[][..], |e| &e.deck[..]);
+    let opened = opened_kind(content, kind);
     for (i, id) in cards.iter().enumerate() {
         if cards[..i].contains(id) {
             return Err(format!("walk: a pack deals {id} twice"));
@@ -761,9 +762,9 @@ fn check_open_pack(
         if in_deck(prior, id) {
             return Err(format!("walk: a pack deals {id}, in the deck already"));
         }
-        let admitted = match kind {
+        let admitted = match opened {
             RunPackKind::Boss => enemy_deck.contains(id),
-            _ => open_pool(content).any(|c| c.id == *id && pack_admits(content, kind, c)),
+            _ => open_pool(content).any(|c| c.id == *id && pack_admits(opened, c)),
         };
         if !admitted {
             return Err(format!(

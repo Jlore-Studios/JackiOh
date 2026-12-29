@@ -15,6 +15,8 @@ use jackioh_engine::{
 };
 use serde::{Deserialize, Serialize};
 
+use jackioh_engine::subsystems::recorded;
+
 use crate::baselines::{greedy_action_counted, random_action};
 use crate::config::{AI_BUDGET, AI_SKILL_MAX, MATCH_MAX_DECISION_ROWS};
 use crate::decide::decide;
@@ -553,7 +555,7 @@ fn play_match_capped(
             match result.error {
                 None => Some(Accepted {
                     body: chosen.clone(),
-                    action,
+                    action: recorded(action, &result.state),
                     next: result.state,
                 }),
                 Some(error) => {
@@ -568,7 +570,7 @@ fn play_match_capped(
                         if retry.error.is_none() {
                             return Some(Accepted {
                                 body: replacement,
-                                action: alternative,
+                                action: recorded(alternative, &retry.state),
                                 next: retry.state,
                             });
                         }
@@ -661,7 +663,7 @@ pub fn play_ai_turn(state: &GameState, seat: PlayerId, options: &mut AiOptions) 
         if result.error.is_some() {
             break;
         }
-        actions.push(action);
+        actions.push(recorded(action, &result.state));
         current = result.state;
     }
 
