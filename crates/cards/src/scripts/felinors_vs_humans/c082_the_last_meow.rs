@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #82 The Last Meow (R1, R63, R1136000, R1837000, R3539002, R5238009, R5260000, R5482000, R767000,
-//! R5888002, R5720001, R5382000, R6510008, R9455000, R9652009).
+//! R5888002, R5720001, R5382000, R6510008, R9455000, R9652009, R9988001).
 //! Terminus is a family tag (R1837000). In order: `exile_hand` and `exile_board` of its caster (R3539002);
 //! `fill_board` with FvH #82.1, every unit zone, a Locked one included (R1136000), Radiant on Radiant, no Cry
 //! (R1); then `watch_deaths` on Felinor (R5238009), run after each Felinor death's state check, so a dying
@@ -639,5 +639,97 @@ mod tests {
             let result = must(s.state().result, "the game is over");
             assert_eq!(result.winner, Winner::P2, "fused: {fused}");
         }
+    }
+
+    const DECK_FELINOR: &str = "core-043";
+
+    /// A dealt game's log: p1 plays the Meow over an unseen deck Felinor, then concedes. `None`: `seed` deals
+    /// no such turn.
+    fn unseen_meow_game(seed: &str, decks: &(Vec<String>, Vec<String>)) -> Option<Vec<Action>> {
+        let mut state = begin_game(&create_game(&CreateGameOptions {
+            seed: seed.to_string(),
+            decks: decks.clone(),
+            dealt: Some(vec![P1, P2]),
+            ..CreateGameOptions::default()
+        }))
+        .state;
+        let mut log: Vec<Action> = Vec::new();
+        for _ in 0..60 {
+            let player = seat_to_act(&state)?;
+            let holds = |cards: &[CardInstance], id: &str| cards.iter().any(|card| card.def_id == id);
+            let side = &state.players[player];
+            let legal = legal_actions(&state, player);
+            let meow = legal
+                .iter()
+                .find(|body| {
+                    matches!(body, ActionBody::Play { instance_id, .. }
+                    if side.hand.iter().any(|card| card.id == *instance_id && card.def_id == ID))
+                })
+                .filter(|_| holds(&side.library, DECK_FELINOR))
+                .cloned();
+            let played = meow.is_some();
+            let body = match meow {
+                Some(play) => play,
+                None if state.mulligan.is_some() => ActionBody::Mulligan {
+                    keep: side.hand.iter().map(|card| card.id.clone()).collect(),
+                },
+                None => ActionBody::EndTurn,
+            };
+            for (body, last) in [(body, false), (ActionBody::Concede, true)] {
+                if last && !played {
+                    break;
+                }
+                let action = Action::new(body, player, format!("meow-{}", log.len()));
+                let result = reduce(&state, &action);
+                if result.error.is_some() {
+                    return None;
+                }
+                log.push(action);
+                state = result.state;
+            }
+            if played {
+                return Some(log);
+            }
+        }
+        None
+    }
+
+    fn meow_decks() -> (Vec<String>, Vec<String>) {
+        let size = usize::try_from(DECK_SIZE).expect("a deck size");
+        let units: Vec<String> = crate::CATALOG
+            .values()
+            .filter(|def| def.set == SetName::Core && def.type_ == CardType::Unit && !def.token)
+            .filter(|def| !def.tags.contains(&Tag::Felinor))
+            .map(|def| def.id.clone())
+            .take(size)
+            .collect();
+        let mut p1 = vec![ID.to_string(), DECK_FELINOR.to_string()];
+        p1.extend(units.iter().take(size - 2).cloned());
+        (p1, units)
+    }
+
+    /// R9988001: without the dealt seats the fold charges for the unseen Felinor and refuses the Meow.
+    #[test]
+    fn r9988001_a_dealt_decks_meow_is_in_the_games_summary() {
+        crate::register_all();
+        let decks = meow_decks();
+        let (seed, log) = (0..200)
+            .map(|n| format!("r9988001-{n}"))
+            .find_map(|seed| unseen_meow_game(&seed, &decks).map(|log| (seed, log)))
+            .expect("some seed deals the turn");
+        let args = FoldArgs {
+            seed,
+            decks,
+            log,
+            dealt: Some(vec![P1, P2]),
+            ..FoldArgs::default()
+        };
+        assert_eq!(fold(&args).errors, vec![]);
+        let summary = summarize_game(&args).expect("a finished game");
+        assert_eq!(summary.seats.p1.played, [ID]);
+
+        // PREMISE: a fold told of no dealt seat refuses the play.
+        let built = FoldArgs { dealt: None, ..args };
+        assert_eq!(fold(&built).errors.len(), 1);
     }
 }
