@@ -8713,9 +8713,11 @@
     "10201": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T09:07:50Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T11:14:19Z",
         "family": "muse",
@@ -8725,6 +8727,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- | Bind | Ba\u011fla | no doc row; Ba\u011fla/Ba\u011fl\u0131 from the glossary rule |\n- | Float | Artan | plain Turkish |\n- | Activate | Etkinle\u015ftir | Yu-Gi-Oh! word re-voiced |\n- | Alt-Attack | Alternatif Sald\u0131r\u0131 | plain Turkish |\n- | When this awakens | Uyan\u0131nca | plain Turkish |\n- | When launched | F\u0131rlat\u0131l\u0131nca | HS word re-voiced (no Turkish HS) |\n- | Evolves when | Evrim ko\u015fulu | plain Turkish |\n- | Endless Evolve | Sonsuz Evrim | plain Turkish |\n- | Discover | Ke\u015ffet | HS word re-voiced (no Turkish HS) |\n- | Tribute | Kurban | Yu-Gi-Oh! word re-voiced |\n- | Embiggened | B\u00fcy\u00fct\u00fclm\u00fc\u015f | Labels table word |\n- | Recruit | Dev\u015firme | HS word re-voiced (no Turkish HS) |\n- | Fuse | Birle\u015ftir | Yu-Gi-Oh! word re-voiced |\n- | Transform | D\u00f6n\u00fc\u015ft\u00fcr | HS word re-voiced (no Turkish HS) |\n- | Vanilla | Sustur | HS Silence re-voiced; verb register like Dondur |\n- | Lock | Kilitle | plain Turkish |\n- | Choose one | Birini se\u00e7 | HS word re-voiced (no Turkish HS) |\n- | Counter | Kar\u015f\u0131 Koyma | HS word re-voiced (no Turkish HS) |\n- | Steal | \u00c7al | HS word re-voiced (no Turkish HS) |\n- | Unlock | Kilidi A\u00e7 | plain Turkish |\n- | Flicker | K\u0131rp\u0131\u015fma | plain Turkish |\n- | Bounce | Geri G\u00f6nder | plain Turkish |\n- | Nerf | Nerf | kept gamer slang |\n- | Buff | G\u00fc\u00e7lendir | plain Turkish |\n- | Allure | Ba\u015ftan \u00c7\u0131karma | plain Turkish |\n- | Freeze | Dondur | HS word re-voiced (no Turkish HS) |\n- | Awaken | Uyand\u0131r | HS word re-voiced (no Turkish HS) |\n- | Launch | F\u0131rlat | HS word re-voiced (no Turkish HS) |\n- | Jade Counter | Ye\u015fim Sayac\u0131 | plain Turkish |\n- | Plague Counter | Veba Sayac\u0131 | Yu-Gi-Oh! word re-voiced |\n- | Set health | Can\u0131 Ayarla | plain Turkish |\n- | Redirect | Y\u00f6nlendir | plain Turkish |\n- | Trigger a Cry | Sava\u015f Naras\u0131n\u0131 tetikle | tekrarlat says repeat; tetikle is the trigger verb (never Etkinle\u015ftir) |\n- | Exile | S\u00fcrg\u00fcn | Magic word re-voiced |\n- | Mark in a hand | Eldeki \u0130\u015faret | plain Turkish |\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9615 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9615/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9615,
       "kind": "review",
       "live": "reviewing",
