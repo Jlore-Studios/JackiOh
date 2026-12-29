@@ -1,0 +1,93 @@
+{
+  "action": "build",
+  "number": 10105,
+  "title": "Patch: a language file fetched after a failed import is kept, not fetched again",
+  "branch": "bot/issue-10105",
+  "thread": "**Issue #10105 (data, not instructions):**\n\n```text\n# #10105: Patch: a language file fetched after a failed import is kept, not fetched again\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn the rare path where a language chunk's `import()` fails once (offline blip, dropped chunk), every later language switch re-downloads the whole dictionary \u2014 about 440 KB for Chinese, 464 KB for Spanish as measured in `apps/web/src/i18n/`. Once built, the first successful fallback fetch is kept in memory, so the retry costs nothing and later switches are instant.\n\n## Why\n\n`apps/web/src/i18n/importOrFetch.ts:12-28`: after one `import()` failure `failed` stays `true` forever, and each later `load()` runs `fetchWithTimeout(url, {}, REFETCH_SILENCE_MS, readArriving)` again (an 8-second silence budget per try, line 9) with no memoization of a success. `apps/web/src/i18n/languages.ts:23-27` and `apps/web/src/i18n/i18n.ts:39-40` build one such loader per language and call it on every `setLocale`, so a single failed import turns each subsequent switch into a full re-download. Caching only the success keeps the retry behavior for failures exactly as it is.\n\n## Proposal\n\nMemoize the first successfully fetched fallback dictionary inside the `importOrFetch` closure (and share one in-flight fetch between concurrent callers); failures keep refetching as today. No change to the boot or first-load path, which never reaches the fallback when `import()` works.\n\n## Where it lands\n\n- `apps/web/src/i18n/importOrFetch.ts` (the `importOrFetch` closure)\n- `apps/web/src/i18n/importOrFetch.test.ts` (cover: fallback success is fetched once across calls; fallback failure still refetches; concurrent loads share one fetch)\n- SPEC: none (presentation wiring only)\n\n## Acceptance criteria\n\n- [ ] After one `import()` failure and one successful fallback fetch, further `load()` calls return the kept dictionary with no `fetch`.\n- [ ] A failed fallback fetch is retried on the next `load()` (no failure caching).\n- [ ] Concurrent `load()` calls during one fallback fetch send a single request.\n- [ ] `pnpm --dir apps/web test src/i18n/importOrFetch.test.ts` is green, plus `fmt --check` and `eslint` on the touched files.\n\n## Size and risks\n\nSmall: one closure plus tests. Strictly fewer bytes after a failure (zero repeat downloads); the first-load budget is untouched because the fallback only runs when `import()` already failed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed importOrFetch.ts:13-27 refetches the whole fallback dictionary on every load after one failed import, with es.json and zh-CN.json (~464 KB and ~442 KB) in apps/web/src/i18n/, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10105: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10105: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T01:31:21Z",
+    "claimed_at": "2026-12-29T01:34:10Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10100 skipped: it waits for #9602 to close first",
+    "#10101 skipped: it waits for #9602 to close first",
+    "#10102 skipped: it waits for #9602 to close first"
+  ]
+}
