@@ -3,16 +3,19 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { BgCardView } from "@jackioh/run";
+
 import { resetFxSettingsForTests, setFxSettings } from "../../fx/settings.ts";
 import BattlegroundsScreen from "../BattlegroundsScreen.tsx";
 import { BattlegroundsContext } from "../store.ts";
-import { card, lanes, shopView, testStore, type TestStore } from "../test/fixtures.ts";
+import { card, shopView, testStore, type TestStore } from "../test/fixtures.ts";
 import { bgTestid } from "../testids.ts";
 import { onShopEvent } from "./events.ts";
 
 const animate = vi.fn(() => ({ finished: new Promise<void>(() => undefined) }) as unknown as Animation);
 const wanted = card("bg-spikey-steven", { gold: 3 });
 const units = [wanted];
+const lanes = (own: BgCardView): (BgCardView | null)[] => [own, null, null, null, null];
 const base = shopView();
 const before = { ...base, own: { ...base.own, shop: { ...base.own.shop, units } } };
 const bought = { ...before, own: { ...before.own, hand: [wanted], shop: { ...before.own.shop, units: [] } } };

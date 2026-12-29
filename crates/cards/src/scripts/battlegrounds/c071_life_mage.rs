@@ -40,7 +40,7 @@ mod tests {
     use crate::testing::*;
 
     const SHIELDED: &str = "stand-in (1) 0/9 Divine Shield";
-    const MAGE: &str = "meditativeplus-007"; // the original: a Human with Divine Shield
+    const MAGE: &str = "meditativeplus-007"; // Life Mage: a Human with Divine Shield
 
     /// What p1 has gained once p2 hit the Units on `lanes`, and keeps.
     fn hit(radiant: bool, lanes: &[i32]) -> (Vec<(i32, i32)>, (i32, i32)) {

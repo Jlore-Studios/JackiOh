@@ -247,6 +247,7 @@ const BATTLEGROUNDS_REDRAWS: Readonly<Record<string, number>> = {
   "battlegrounds-030": 1,
   "battlegrounds-036": 1,
   "battlegrounds-056": 1,
+  "battlegrounds-083": 1,
 };
 /** R503, R9689002: the held Puzzle Box cards' redraws, found as the Felinors vs Humans table's are. */
 const PUZZLE_BOX_REDRAWS: Readonly<Record<string, number>> = {

@@ -31,6 +31,7 @@ import { FLOOR, LINE_TRAIL_MS } from "./config.ts";
 import { useBattlegroundsSound } from "./useBattlegroundsSound.ts";
 
 const TABLE = SOUND_TABLES.cardAudio;
+const lineMs: Readonly<Record<string, { ms?: number }>> = SOUND_TABLES.voiceManifest.files;
 const SURPRISE_AUDIT = "battlegrounds-061";
 const auditId = (): string => Object.values(bgContent().backrow).find((one) => one?.def === SURPRISE_AUDIT)?.id ?? "";
 
@@ -206,7 +207,9 @@ describe("R9967000 a card played in the shop", () => {
 
   it("R9967001 two played at once: the second waits or stays quiet, and is never spoken over the first", () => {
     const store = mount(shopView());
-    for (const id of cheapUnits().slice(0, 12)) play(store, card(id, { radiant: true }), 250);
+    // Three lines fit in the time the twelve take, whichever cards the pool holds.
+    const quick = cheapUnits().filter((id) => (lineMs[voiceKey(lookIdOf(bgEntry(id)?.def ?? ""), "play")]?.ms ?? Infinity) <= 1300);
+    for (const id of quick.slice(0, 12)) play(store, card(id, { radiant: true }), 250);
     wait(5000);
     expect(talking.heard.length).toBeGreaterThan(2);
     expect(talking.heard.length).toBeLessThan(12);

@@ -227,9 +227,9 @@ fn r9965005_a_unit_of_two_tribes_has_a_standing_gain_of_both_once() {
     // One of no tribe has nothing to give it to.
     let sunny = lobby.with(|table| {
         let card = table.take(0, "bg-chosen-by-the-sun");
-        table.seat_mut(0).board[0]
-            .replace(card)
-            .map(|old| table.give_back(&old));
+        if let Some(old) = table.seat_mut(0).board[0].replace(card) {
+            table.give_back(&old);
+        }
         table.seat(0).board[0].as_ref().map(|card| card.uid)
     });
     let standing: Vec<BgStanding> = lobby.seat(0).standing.clone();
@@ -299,7 +299,7 @@ fn r9965000_a_fights_gains_are_paid_to_its_own_units_the_fallen_and_the_sleeping
 }
 
 #[test]
-fn r9965000_a_fight_tells_which_units_gained_through_a_transform() {
+fn r9965000_r9965001_a_fight_tells_which_units_gained_and_drops_what_it_made() {
     let mut board = fight_of("lasts", fielded(&[STEVEN, CAT]), wall(1)).boards[0].clone();
     let ids: Vec<String> = fighters_of(&board, PlayerId::P1)
         .iter()
@@ -317,7 +317,7 @@ fn r9965000_a_fight_tells_which_units_gained_through_a_transform() {
     };
     board.skirmish.as_mut().expect("a skirmish").lasting = vec![
         kept(PlayerId::P1, unit(&ids[1])),
-        // R9965001: nobody the board sent in.
+        // Nobody the board sent in.
         kept(PlayerId::P1, unit("made")),
         kept(PlayerId::P2, LastingTo::Kin { name: "Beast".into() }),
         kept(PlayerId::P2, LastingTo::Starship),
@@ -339,6 +339,24 @@ fn r9965000_a_fight_tells_which_units_gained_through_a_transform() {
             ],
         ]
     );
+}
+
+#[test]
+fn r9965001_a_ghosts_side_keeps_nothing() {
+    let mut lobby = Lobby::new("ghost", 3);
+    close(&mut lobby);
+    let mut fights = lobby.state.fights.iter_mut();
+    let fight = fights.find(|fight| fight.pair.ghost).expect("a ghost of three");
+    let pair = fight.pair;
+    fight.gains = [stats(1, 1), stats(2, 2)].map(|gained| {
+        vec![BgGain {
+            to: BgGainTo::Starship,
+            gained,
+        }]
+    });
+    lobby.end();
+    let ship = |seat| lobby.seat(seat).starship;
+    assert_eq!((ship(pair.a), ship(pair.b)), (stats(1, 1), stats(0, 0)));
 }
 
 /// Every new rule on the board of every bot: each shop ends, and so does the game.

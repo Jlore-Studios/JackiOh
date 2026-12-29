@@ -4750,7 +4750,8 @@ mod r1178000_every_meditative_plus_entry_equals_its_fixture_row_while_the_set_is
         assert!(names.contains(&"Dogpile"));
         let others: Vec<&str> = entries()
             .into_iter()
-            .filter(|entry| entry.set != SetName::MeditativePlus && !entry.token)
+            // R9249053: a Battlegrounds rewrite shares its original's name.
+            .filter(|entry| entry.set != SetName::MeditativePlus && !entry.token && entry.look_of.is_none())
             .map(|entry| entry.name.as_str())
             .collect();
         let clashes: Vec<&&str> = names.iter().filter(|name| others.contains(name)).collect();
@@ -5591,6 +5592,8 @@ mod the_jlockeed_tag_spec_5_8_r278_b2_4 {
         assert_eq!(
             tagged,
             strings(&[
+                // R9249053: the rewrite of S's #125 has its name, and the tag with it.
+                "battlegrounds-078",
                 "classic-004",
                 "classicplus-048",
                 "classicplus-051",
