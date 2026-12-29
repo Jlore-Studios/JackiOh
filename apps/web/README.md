@@ -1687,6 +1687,10 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
   their card's picture (#9951). `heroState.ts` picks its face (R9951000). A new hero needs a bust in `portraits/index.ts` and colors in
   `heroLooks.ts`; `e2e/cypress/component/battlegrounds-heroes.cy.tsx` fails if any two look alike at 32 pixels, and draws the sheet
   `docs/battlegrounds/hero-portraits.png` with `--expose shots=1`.
+- Ten of its busts are the card game's heroes too (R10040001): `emotes/heroes/` maps each hero to its bust, its rarity, its entrance
+  and a Mythic one's dressing (R10040002), and `emotes/favorite.ts` holds the account's favorite (R10040000). A new hero there needs a
+  bust, colors in `emotes/portraitLook.ts`, a voice and five lines; `e2e/cypress/component/heroes.cy.tsx` fails if it looks like another
+  at 44 pixels, and draws `docs/heroes/` with `--expose shots=1`.
 - `fight/Finale.tsx` tells the damage on the fight's board (R9952001). `finale.ts` turns the host's parts into stars and beats, and
   timers alone tell the count; `flight.ts` only draws what flies. Nothing is added up: the parts are the crate's (R9261001).
   `FightResult.tsx` is the sum where there is no board. `next()` says the fight was seen, once.

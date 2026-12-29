@@ -1,0 +1,358 @@
+/* #10040's heroes (R10040001, R10040002): the bust in the portrait's oval, a Legendary or Mythic one's movement, the
+   entrance and a Mythic hero's dressing. Only opacity and transform animate, and nothing here is in the hero's flow:
+   the plate, the 44px portrait and its badges keep the box Mr. Vanilla gives them (#2877). */
+
+/* ---- the bust ------------------------------------------------------------------------------- */
+
+.hero-bust {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-bust > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-bust ~ .portrait-art-light {
+  opacity: 0.3;
+}
+
+/* Each moves its own way, one loop a hero. */
+.hero-bust[data-move] {
+  animation: hero-move-float var(--hero-move-ms) var(--ease-in-out) infinite alternate;
+  animation-play-state: var(--loop-play, running);
+}
+
+.hero-bust[data-move="freshjack"] {
+  animation-name: hero-move-bounce;
+}
+
+.hero-bust[data-move="yates"] {
+  animation-name: hero-move-prowl;
+}
+
+.hero-bust[data-move="wagtoggle"] {
+  animation-name: hero-move-hop;
+}
+
+.hero-bust[data-move="ky"] {
+  animation-name: hero-move-nod;
+}
+
+.hero-bust[data-move="yile"] {
+  animation-name: hero-move-lean;
+}
+
+@keyframes hero-move-float {
+  from { transform: translateY(2%) scale(1.02); }
+  to { transform: translateY(-3%) scale(1.02); }
+}
+
+@keyframes hero-move-bounce {
+  0%, 60% { transform: translateY(1%) rotate(0deg); }
+  75% { transform: translateY(-3%) rotate(-3deg); }
+  100% { transform: translateY(1%) rotate(3deg); }
+}
+
+@keyframes hero-move-prowl {
+  from { transform: translateX(-3%) scale(1.05); }
+  to { transform: translateX(3%) scale(1.1); }
+}
+
+@keyframes hero-move-hop {
+  0%, 40% { transform: translateY(2%); }
+  55% { transform: translateY(-4%) rotate(3deg); }
+  70%, 100% { transform: translateY(2%) rotate(-2deg); }
+}
+
+@keyframes hero-move-nod {
+  0%, 55% { transform: rotate(0deg); }
+  70% { transform: translateY(2%) rotate(3deg); }
+  85%, 100% { transform: rotate(-2deg); }
+}
+
+@keyframes hero-move-lean {
+  from { transform: translateX(-2%) skewX(-1deg); }
+  to { transform: translateX(3%) skewX(-5deg); }
+}
+
+/* A Mythic hero's answer to a hit, a win and a loss, over the face `Bust` already wears. */
+.hero-bust[data-mood="hurt"] {
+  animation: hero-mood-hurt var(--hero-react-ms) var(--ease-out) both;
+}
+
+.hero-bust[data-mood="won"] {
+  animation: hero-mood-won calc(2 * var(--hero-react-ms)) var(--ease-in-out) 2;
+}
+
+.hero-bust[data-mood="out"] {
+  animation: none;
+  transform: translateY(5%) rotate(-8deg);
+}
+
+@keyframes hero-mood-hurt {
+  0% { transform: scale(1); }
+  35% { transform: translateX(-6%) rotate(-9deg) scale(0.94); }
+  100% { transform: scale(1); }
+}
+
+@keyframes hero-mood-won {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7%) scale(1.05); }
+}
+
+/* ---- the dressing --------------------------------------------------------------------------- */
+
+/* Outside the plate's own border and first in the plate, so the portrait, its badges, the tray and the emote menu are
+   all drawn over it. */
+.hero-dressing {
+  position: absolute;
+  inset: -7px;
+  border: 3px solid var(--hero-ground);
+  border-radius: var(--radius-lg);
+  outline: 1px solid var(--hero-rim);
+  pointer-events: none;
+}
+
+.hero-dressing[data-hero="ky"] {
+  border-color: var(--pal-wood-600);
+}
+
+.hero-dressing-live {
+  position: absolute;
+  inset: -3px;
+  border: 3px dashed var(--hero-rim);
+  border-radius: inherit;
+  opacity: 0.35;
+  animation: hero-dressing-breathe var(--hero-dressing-ms) var(--ease-in-out) infinite alternate;
+  animation-play-state: var(--loop-play, running);
+}
+
+.hero-dressing[data-hero="ky"] > .hero-dressing-live {
+  border-style: dotted;
+  border-color: var(--pal-white);
+}
+
+@keyframes hero-dressing-breathe {
+  from { opacity: 0.15; }
+  to { opacity: 0.9; }
+}
+
+.hero-dressing-ornament {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+}
+
+.hero-dressing-ornament[data-end="start"] {
+  left: -7px;
+  top: -7px;
+}
+
+.hero-dressing-ornament[data-end="end"] {
+  right: -7px;
+  top: -7px;
+}
+
+.hero-dressing[data-mood="hurt"] {
+  border-color: var(--pal-red-600);
+}
+
+.hero-dressing[data-mood="won"] {
+  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--hero-rim) 85%, transparent);
+}
+
+.hero-dressing[data-mood="out"] {
+  opacity: 0.35;
+}
+
+/* A target's highlight, a pick and the glow are read on a bare plate, as on Mr. Vanilla's. */
+.hero:is([data-legal="true"], [data-glow], [data-selected="true"]) > .hero-dressing {
+  visibility: hidden;
+}
+
+/* ---- the entrance --------------------------------------------------------------------------- */
+
+.hero-entrance {
+  position: absolute;
+  inset: -100%;
+  z-index: var(--z-content);
+  pointer-events: none;
+}
+
+.hero-entrance > * {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.hero-entrance-burst {
+  border-radius: var(--radius-round);
+  background: var(--hero-lit);
+  box-shadow: inset 0 0 26px 14px color-mix(in srgb, var(--hero-light) 80%, transparent), 0 0 18px 6px color-mix(in srgb, var(--hero-lit) 70%, transparent);
+  animation: hero-entrance-burst var(--entrance-ms) var(--ease-out) both;
+}
+
+.hero-entrance-motif {
+  width: 100%;
+  height: 100%;
+  animation: hero-entrance-swell var(--entrance-ms) var(--ease-out) both;
+}
+
+.hero-entrance[data-hero="zephrys"] > .hero-entrance-motif {
+  animation-name: hero-entrance-spin;
+}
+
+.hero-entrance[data-hero="yates"] > .hero-entrance-motif {
+  animation-name: hero-entrance-slash;
+}
+
+.hero-entrance[data-hero="yile"] > .hero-entrance-motif {
+  animation-name: hero-entrance-dash;
+}
+
+/* The hero, large, landing on the portrait, which is a third of the entrance a side. */
+.hero-entrance-figure {
+  border-radius: var(--radius-round);
+  background: var(--hero-ground);
+  outline: 4px solid var(--hero-rim);
+  box-shadow: inset 0 0 22px 6px color-mix(in srgb, var(--hero-lit) 80%, transparent);
+  overflow: hidden;
+  animation: hero-entrance-land var(--entrance-ms) var(--ease-out) both;
+}
+
+.hero-entrance-figure > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes hero-entrance-burst {
+  0% { opacity: 0; transform: scale(0.2); }
+  30% { opacity: 0.95; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+@keyframes hero-entrance-swell {
+  0% { opacity: 0; transform: scale(0.4); }
+  35%, 60% { opacity: 1; transform: scale(1.05); }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+
+@keyframes hero-entrance-spin {
+  0% { opacity: 0; transform: rotate(-200deg) scale(0.4); }
+  40%, 60% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(120deg) scale(1.25); }
+}
+
+@keyframes hero-entrance-slash {
+  0%, 25% { opacity: 0; transform: translate(-18%, -30%) scale(1.2); }
+  40%, 65% { opacity: 1; transform: translate(0, 0); }
+  100% { opacity: 0; transform: translate(4%, 8%); }
+}
+
+@keyframes hero-entrance-dash {
+  0% { opacity: 0; transform: translateX(-60%); }
+  30%, 60% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(45%); }
+}
+
+@keyframes hero-entrance-land {
+  0% { opacity: 0; transform: scale(0.1); }
+  25%, 55% { opacity: 1; transform: scale(0.92); }
+  85% { opacity: 1; transform: scale(0.34); }
+  100% { opacity: 0; transform: scale(0.34); }
+}
+
+/* ---- the Collection's preview (collection/HeroTiles.tsx) ------------------------------------------------------- */
+
+.hero-tile-portrait {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 80px;
+}
+
+.hero-tile-portrait > .portrait-art,
+.hero-preview-portrait > .portrait-art {
+  width: 100%;
+  height: 100%;
+}
+
+/* A hero not owned yet is still shown whole: only a tile dims, never the preview. */
+.collection-tile[data-owned="false"] .hero-tile-portrait {
+  opacity: 0.55;
+}
+
+.hero-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(300px, 80vw);
+  height: 220px;
+  overflow: hidden;
+}
+
+.hero-preview-portrait {
+  position: relative;
+  display: block;
+  width: 160px;
+  height: 160px;
+}
+
+.hero-preview-portrait > .hero-dressing {
+  border-radius: var(--radius-round);
+}
+
+.hero-preview-actions,
+.hero-preview-lines {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-preview-lines {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.hero-preview-line {
+  width: 100%;
+  text-align: start;
+}
+
+.hero-preview-line > .hero-preview-line-kind {
+  display: block;
+  color: var(--text-dim);
+  font-size: var(--type-xs);
+}
+
+/* ---- Reduce Motion and Low graphics: the hero stands still, and has no entrance (HeroEntrance.tsx) ---------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bust,
+  .hero-bust[data-move],
+  .hero-bust[data-mood],
+  .hero-dressing-live {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion="true"] .hero-bust,
+:root[data-reduce-motion="true"] .hero-dressing-live {
+  animation: none;
+}
+
+:root[data-low-graphics="true"] .hero-bust[data-move],
+:root[data-low-graphics="true"] .hero-dressing-live {
+  animation: none;
+}

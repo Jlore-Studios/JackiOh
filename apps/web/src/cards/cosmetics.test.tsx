@@ -18,6 +18,9 @@ import { FLEET_TRACK_LEVELS, PROFICIENCY_LEVELS } from "@jackioh/server-config";
 import AccountCosmeticTiles from "../collection/AccountCosmeticTiles.tsx";
 import { CosmeticLook } from "../collection/CosmeticLook.tsx";
 import { collectionTestid } from "../collection/collection.ts";
+import { hasEntrance } from "../emotes/heroes/index.ts";
+import { portraitOfCosmetic } from "../emotes/portraitCosmetic.ts";
+import { SETTINGS_GROUPS } from "../settings/groups.ts";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
 import { MatchCardsContext } from "../game/catalog.ts";
 import { resetSettings } from "../settings/store.ts";
@@ -112,6 +115,7 @@ const cosmeticsCss = sheet("cosmetics.css");
 const cardsCss = sheet("cards.css");
 const setmarkCss = sheet("setmark.css");
 const tableCss = readFileSync(join(HERE, "..", "game", "table.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const heroesCss = readFileSync(join(HERE, "..", "emotes", "heroes", "heroes.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const collectedCss = readFileSync(join(HERE, "..", "emotes", "collected.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const collectionCss = readFileSync(join(HERE, "..", "collection", "collection.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -428,6 +432,33 @@ describe("R1295000 the cosmetics store and how a face wears it", () => {
     const { container } = render(<CardFace face={face("core-004")} worn />);
     expect(root(container).getAttribute("data-cosmetic-foil")).toBe(PICKS.foil);
     expect(root(container).getAttribute("data-cosmetic-motion")).toBe("static");
+  });
+});
+
+describe("R10040000 the favorite hero in the store", () => {
+  it("R10040000 a device that picked no favorite sends none", () => {
+    expect(readCosmetics()).not.toHaveProperty("portrait");
+    expect(writeCosmetics({ foil: "foil-none" })).not.toHaveProperty("portrait");
+    expect(normalizeCosmetics({ portrait: "" })).not.toHaveProperty("portrait");
+  });
+
+  it("R10040000 the favorite is kept beside the other picks, Mr. Vanilla among them, and null clears it", () => {
+    expect(writeCosmetics({ portrait: "portrait-vanilla" }).portrait).toBe("portrait-vanilla");
+    expect(writeCosmetics({ foil: "foil-none" }).portrait).toBe("portrait-vanilla");
+    // An id of a newer client's is kept.
+    expect(writeCosmetics({ portrait: "portrait-someday" }).portrait).toBe("portrait-someday");
+    expect(writeCosmetics({ portrait: null })).not.toHaveProperty("portrait");
+  });
+
+  it("R10040000 a group from the account with no favorite clears this device's", () => {
+    const group = SETTINGS_GROUPS.find(({ id }) => id === "cosmetics");
+    if (group === undefined) throw new Error("no cosmetics group");
+    writeCosmetics({ portrait: "portrait-ky" });
+    expect(group.read()).toMatchObject({ portrait: "portrait-ky" });
+    group.apply({ portrait: "portrait-yile" });
+    expect(readCosmetics().portrait).toBe("portrait-yile");
+    group.apply({});
+    expect(readCosmetics()).not.toHaveProperty("portrait");
   });
 });
 
@@ -1652,7 +1683,7 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
     // some, a card's full art among them since #2655 (R2655000), its version and augments since #2725 (R2725000), and the
     // emotes since #10041 (R10041002).
     expect(CHASES.map((cosmetic) => cosmetic.id)).toEqual(COSMETICS.filter((cosmetic) => cosmetic.chase).map((cosmetic) => cosmetic.id));
-    expect(new Set(CHASES.map((cosmetic) => cosmetic.kind))).toEqual(new Set([...CARD_SLOT_KINDS, ...DECK_SLOT_KINDS, "fullArt", "version", "augment", "profilePicture", "profileFrame", "emote"]));
+    expect(new Set(CHASES.map((cosmetic) => cosmetic.kind))).toEqual(new Set([...CARD_SLOT_KINDS, ...DECK_SLOT_KINDS, "fullArt", "version", "augment", "profilePicture", "profileFrame", "portrait", "emote"]));
     for (const { id } of COSMETICS) expect(isChaseCosmetic(id), id).toBe(CHASES.some((chase) => chase.id === id));
     expect(isChaseCosmetic("no-such-cosmetic")).toBe(false);
 
@@ -1706,6 +1737,11 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
           // R2725000: the Signature signs itself wherever it is worn, by its class on the face. R3015000: retired, kept
           // with its owners; a signed level signs by the same class.
           expect(animates(cosmeticsCss, '.cf.cf-full-art--signed[data-full-art-motion="animated"] '), id).toBe(true);
+          break;
+        case "portrait":
+          // R10040002: a chase hero's bust moves wherever its portrait is drawn (emotes/PortraitArt.tsx).
+          expect(heroesCss, id).toMatch(/\.hero-bust\[data-move\]\s*\{[^}]*animation:[^;]*infinite/);
+          expect(hasEntrance(portraitOfCosmetic(id) ?? "vanilla"), id).toBe(true);
           break;
         case "emote":
           // R10041003: a chase sticker bursts in by its rarity, over the portrait and in the Collection's preview alike.

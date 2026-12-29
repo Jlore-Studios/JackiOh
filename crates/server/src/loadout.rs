@@ -12,8 +12,8 @@ pub use jackioh_shared::deck::DeckSlots;
 pub use jackioh_shared::loadout::{
     AUGMENTS_KEY, AccountPicks, AccountSettings, CARD_SLOT_KINDS, CARDS_GROUP, COSMETICS_GROUP, CardStamp,
     DECK_SLOT_KINDS, EMOTE_HAND_KEYS, EMOTES_GROUP, FACE_SLOT_KINDS, FULL_ART_SETTING, Loadout,
-    STARSHIP_SLOT_KINDS, SeatCards, SeatLoadout, SeatPicks, cards_due, freeze_loadout, freeze_stamps,
-    setting_key, shown_defs, worn_stamps,
+    STARSHIP_SLOT_KINDS, SeatCards, SeatLoadout, SeatPicks, account_pick_kinds, cards_due, freeze_loadout,
+    freeze_stamps, setting_key, shown_defs, worn_stamps,
 };
 
 use std::collections::BTreeMap;

@@ -294,6 +294,18 @@ export const COSMETICS = [
   {"id":"emote-doomsayer-doom","kind":"emote","rarity":"Mythic","default":false,"starter":false,"chase":true},
   {"id":"emote-void-stare","kind":"emote","rarity":"Mythic","default":false,"starter":false,"chase":true},
   {"id":"emote-yilegpt-think","kind":"emote","rarity":"Mythic","default":false,"starter":false,"chase":true},
+  {"id":"portrait-silas","kind":"portrait","rarity":"Epic","default":false,"starter":false,"chase":false},
+  {"id":"portrait-zoomerbin","kind":"portrait","rarity":"Epic","default":false,"starter":false,"chase":false},
+  {"id":"portrait-drakebreeder","kind":"portrait","rarity":"Epic","default":false,"starter":false,"chase":false},
+  {"id":"portrait-jazakus","kind":"portrait","rarity":"Epic","default":false,"starter":false,"chase":false},
+  {"id":"portrait-jlease","kind":"portrait","rarity":"Epic","default":false,"starter":false,"chase":false},
+  {"id":"portrait-pancake","kind":"portrait","rarity":"Epic","default":false,"starter":false,"chase":false},
+  {"id":"portrait-zephrys","kind":"portrait","rarity":"Legendary","default":false,"starter":false,"chase":true},
+  {"id":"portrait-freshjack","kind":"portrait","rarity":"Legendary","default":false,"starter":false,"chase":true},
+  {"id":"portrait-yates","kind":"portrait","rarity":"Legendary","default":false,"starter":false,"chase":true},
+  {"id":"portrait-wagtoggle","kind":"portrait","rarity":"Legendary","default":false,"starter":false,"chase":true},
+  {"id":"portrait-ky","kind":"portrait","rarity":"Mythic","default":false,"starter":false,"chase":true},
+  {"id":"portrait-yile","kind":"portrait","rarity":"Mythic","default":false,"starter":false,"chase":true},
 ] as const;
 export const COSMETIC_LEVELS: Readonly<Record<string, { readonly variant: string; readonly rank: number; readonly adds: "art" | "fullArt" | "animated" | "signed"; readonly defaultOn?: readonly string[] }>> = {
   "version-full-art": {"variant":"full-art","rank":1,"adds":"fullArt","defaultOn":["Mythic"]},
