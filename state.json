@@ -6103,19 +6103,19 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-29T07:53:36Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "52487775231",
+      "run_id": "pending:baa43a02-1798538041",
       "runs_on": "ubuntu-latest",
       "source": "",
       "spot_check": true,
       "spot_check_n": 1805,
-      "started_at": "2026-12-29T09:06:45Z",
+      "started_at": "2026-12-29T09:54:43Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -43767,9 +43767,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T09:53:45Z",
+    "at": "2026-12-29T09:54:43Z",
     "url": "",
-    "what": "build #10100 on claude-4"
+    "what": "spot-check #10142 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-29T09:36:44Z",
@@ -70182,12 +70182,12 @@
         "reviewer": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-1",
+          "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "",
+        "run_id": "pending:baa43a02-1798538041",
         "sha": "217fc2a6d4b21a6a54723c908c398f677f067267",
-        "started_at": "2026-12-29T09:06:45Z",
+        "started_at": "2026-12-29T09:54:43Z",
         "status": "queued",
         "title": "Patch: an out-of-range Confirm answers a tap with its count words",
         "tries": 0
