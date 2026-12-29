@@ -267,6 +267,84 @@ describe("the lobby screen", () => {
     }
   });
 
+  it("a refused Copy with no link error says the worded note", async () => {
+    serve([lobby()]);
+    const writeText = vi.fn(() => Promise.reject(new Error("denied")));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      show();
+      fireEvent.click(await screen.findByTestId(lobbyTestid.copyCode, undefined, SLOW));
+      expect(await screen.findByTestId(lobbyTestid.copyNote, undefined, SLOW)).toHaveTextContent(
+        "Copying the code didn't work. Copy it by hand.",
+      );
+      expect(screen.queryByText("Copied.")).toBeNull();
+      expect(screen.queryByText("Link shared.")).toBeNull();
+      expect(writeText).toHaveBeenCalledWith(CODE);
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it("a Copy with no clipboard selects the visible code", async () => {
+    serve([lobby()]);
+    Reflect.deleteProperty(navigator, "clipboard");
+    try {
+      show();
+      fireEvent.click(await screen.findByTestId(lobbyTestid.copyCode, undefined, SLOW));
+      expect(await screen.findByTestId(lobbyTestid.copyNote, undefined, SLOW)).toHaveTextContent(
+        "Copying the code didn't work. Copy it by hand.",
+      );
+      expect(window.getSelection()?.toString()).toBe(CODE);
+      expect(screen.queryByText("Copied.")).toBeNull();
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it("a Copy link with no share sheet and no clipboard says the translated notice", async () => {
+    const cases = [
+      { locale: "zh-CN" as const, notice: "无法分享或复制链接，请手动复制链接。" },
+      { locale: "es" as const, notice: "No se puede compartir ni copiar el enlace. Cópialo a mano." },
+    ];
+    for (const { locale, notice } of cases) {
+      await setLocale(locale);
+      serve([lobby()]);
+      Reflect.deleteProperty(navigator, "share");
+      Reflect.deleteProperty(navigator, "clipboard");
+      try {
+        show();
+        fireEvent.click(await screen.findByTestId(lobbyTestid.copyLink, undefined, SLOW));
+        const note = await screen.findByTestId(lobbyTestid.copyNote, undefined, SLOW);
+        expect(note).toHaveTextContent(notice);
+        expect(note.textContent).not.toMatch(/typeerror/i);
+        expect(screen.queryByText("Copied.")).toBeNull();
+        expect(screen.queryByText("Link shared.")).toBeNull();
+      } finally {
+        cleanup();
+        resetLocaleForTests();
+        Reflect.deleteProperty(navigator, "share");
+        Reflect.deleteProperty(navigator, "clipboard");
+      }
+    }
+  });
+
+  it("#10128 a refused Copy follows a later language switch", async () => {
+    serve([lobby()]);
+    const writeText = vi.fn(() => Promise.reject(new Error("denied")));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      show();
+      fireEvent.click(await screen.findByTestId(lobbyTestid.copyCode, undefined, SLOW));
+      expect(await screen.findByTestId(lobbyTestid.copyNote, undefined, SLOW)).toHaveTextContent(
+        "Copying the code didn't work. Copy it by hand.",
+      );
+      await setLocale("zh-CN");
+      expect(screen.getByTestId(lobbyTestid.copyNote)).toHaveTextContent("复制代码失败，请手动复制。");
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
   it("a shared or copied link still says Link shared. / Copied.", async () => {
     serve([lobby()]);
     const share = vi.fn(() => Promise.resolve());

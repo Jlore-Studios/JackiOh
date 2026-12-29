@@ -374,6 +374,8 @@ What the client can do to be read (part 3, #8519):
 
 - A link is an element with `data-link-from` and `data-link-to`, each a `data-testid` of the card or
   hero it joins, or the showcase's "Cast by" caption.
+- A link that prints its cause's name (`data-text`, a wipe's plate) is read by that name alone, so its
+  `data-link-from` counts for nothing: the viewer has to see the name.
 - The effect canvases (`.fx-canvas`, `.aura-canvas`) are not read: they neither link nor cover.
 
 Each scenario's recall is held to a floor in `LEGIBILITY_FLOORS`, what the client measured when it

@@ -204,3 +204,50 @@ fn r8352000_a_position_round_trips_through_json() {
     .expect("lane 4");
     assert_eq!((unit.position, unit.damage), (Some(Position::Def), 1));
 }
+
+/// R9983000 (§3.2): the zones a side lists start Locked, a card standing in one or not, and no Unit is played there.
+#[test]
+fn r9983000_a_position_starts_with_the_zones_it_locks() {
+    setup();
+    let state = build_position(&position(json!({
+        "p1": { "field": [{ "def": "fx-1", "lane": 2 }], "hand": ["fx-2"], "mana": 5, "lockedUnits": [1, 2] },
+        "p2": { "lockedBackrow": [5] },
+    })))
+    .expect("the position builds");
+    let locked: Vec<(PlayerId, Row, i32)> = [P1, P2]
+        .into_iter()
+        .flat_map(|player| [Row::Units, Row::Backrow].map(|row| (player, row)))
+        .flat_map(|(player, row)| (1..=5).map(move |lane| (player, row, lane)))
+        .filter(|&(player, row, lane)| is_locked(&state, ZoneSlot { player, row, lane }))
+        .collect();
+    assert_eq!(
+        locked,
+        [(P1, Row::Units, 1), (P1, Row::Units, 2), (P2, Row::Backrow, 5)]
+    );
+    assert!(
+        state.players[P1].units[1].is_some(),
+        "a card stands in a Locked zone"
+    );
+    let held = state.players[P1].hand[0].id.clone();
+    let plays: Vec<i32> = legal_actions(&state, P1)
+        .into_iter()
+        .filter_map(|action| match action {
+            ActionBody::Play {
+                instance_id,
+                zone: Some(zone),
+                ..
+            } if instance_id == held => Some(zone.lane),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(plays, [3, 4, 5]);
+}
+
+#[test]
+fn r9983000_refuses_a_zone_no_side_has() {
+    refused(json!({ "p1": { "lockedUnits": [6] } }), "no units zone 6 to lock");
+    refused(
+        json!({ "p2": { "lockedBackrow": [0] } }),
+        "no backrow zone 0 to lock",
+    );
+}

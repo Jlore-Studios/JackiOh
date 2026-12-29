@@ -9326,6 +9326,44 @@
       attack: { voice: "robot" },
       death: { voice: "robot" },
     },
+    "puzzlebox-027": { // Weighted Coin
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-028": { // Double or Nothing
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-029": { // Updraft
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-030": { // The Floor Is Lava
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-031": { // Seesaw
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-032": { // Conveyor Belt
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-033": { // Deadbolt
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-034": { // Foreclosure
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-035": { // Wrecking Ball
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-036": { // Growing Pains
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-037": { // Flipside
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-038": { // Curtain Call
+      cast: { voice: "robot" },
+    },
     "battlegrounds-005": { // Neighborhood Watch
       play: { voice: "guard" },
       attack: { voice: "guard" },

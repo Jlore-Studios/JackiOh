@@ -332,6 +332,20 @@ pub struct ChanceOutcome {
     pub odds: i32,
 }
 
+/// R9983002: the row and the lanes a card filled as it died, `first` to `last` (a GIGA's two, R3546001).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct DeathPlace {
+    pub row: Row,
+    pub first: i32,
+    pub last: i32,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -523,6 +537,10 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         killer_controller: Option<PlayerId>,
+        /// R9983002: where it stood, set only while a card on the field reads it (`tells_death_places`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        fell: Option<DeathPlace>,
         /// R2783001: the cue (Poisonous, else First Strike for §4.3's moved strike), as on `damage`; hidden
         /// with the card (R97).
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1670,6 +1688,7 @@ impl GameEvent {
                 died_as,
                 token_face,
                 killer_controller,
+                fell,
                 via: _,
             } => GameEvent::Destroyed {
                 instance_id: instance_id.clone(),
@@ -1684,6 +1703,7 @@ impl GameEvent {
                 died_as: *died_as,
                 token_face: *token_face,
                 killer_controller: *killer_controller,
+                fell: *fell,
                 via: None,
             },
             GameEvent::ControlChanged {
@@ -2296,6 +2316,7 @@ mod tests {
                 died_as: None,
                 token_face: None,
                 killer_controller: None,
+                fell: None,
                 via: Some(KeywordKind::Poisonous),
             },
             GameEvent::Summoned {
@@ -2336,6 +2357,7 @@ mod tests {
             died_as,
             token_face: None,
             killer_controller: None,
+            fell: None,
             via: None,
         };
         let plain = serde_json::to_value(died(None)).unwrap();

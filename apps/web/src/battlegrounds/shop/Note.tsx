@@ -35,9 +35,12 @@ export type NoteState<T extends HTMLElement> = {
   draw: (words: ReactNode) => ReactNode;
 };
 
-/** Beside a mark at the window's left edge, so the column it stands in stays in sight; else over or under it. */
+/**
+ * Beside a mark at the window's left edge, so the column it stands in stays in sight; else over or under it. A note
+ * takes no press, so it cannot scroll: `bubblePlacement`'s height cap would only spill its words out of its box (#10108).
+ */
 function placeOf(rect: DOMRect, beside: boolean): CSSProperties {
-  const placed = bubblePlacement(rect);
+  const { maxHeight: _maxHeight, ...placed } = bubblePlacement(rect);
   if (!beside || window.innerWidth < window.innerHeight) return placed;
   const { left: _left, ...rest } = placed;
   const up = rect.top + rect.height / 2 >= window.innerHeight / 2;

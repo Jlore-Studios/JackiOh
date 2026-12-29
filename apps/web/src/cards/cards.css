@@ -1673,6 +1673,12 @@
   text-overflow: ellipsis;
 }
 
+/* With no sword and drop in the corners, long words ("Ficha de Hechizo de campo") take their room (#9602). */
+.cf:not(:has(.cf-stats)) :is(.cf-tags, .card-type) {
+  left: 6cqw;
+  right: 6cqw;
+}
+
 /* ---------------------------------------------------------------------------- sword, drop --- */
 
 .cf .cf-stats {

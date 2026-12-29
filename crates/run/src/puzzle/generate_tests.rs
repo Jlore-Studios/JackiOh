@@ -4,15 +4,15 @@
 use super::generate::{
     Card, EASY, MEDIUM, Profile, Spent, card_of, check, deal, deals_on, past, set_goal, slack, submit_alone,
 };
-use super::lab::answer_of;
-use super::plain::acts_where_it_stands;
+use super::lab::{Kit, answer_of};
+use super::plain::{acts_when_played, acts_where_it_stands};
 use super::rate::rate_lab;
 use super::*;
 use crate::config::{
     EASY_GOAL_SLACK, EASY_LAB, EASY_SOLUTION_CARDS, EXTREME_LAB, GENERATOR_MAX_CANDIDATES,
     GENERATOR_MAX_NODES, GENERATOR_MIN_ACCEPT_RATE, GENERATOR_SEARCH_NODES, HARD_LAB, LabProfile, MEDIUM_LAB,
-    PUZZLE_BAND_HARD, PUZZLE_GENERATOR_VERSION, PUZZLE_LAB_CARDS, PUZZLE_LOG_MAX_ACTIONS, PUZZLE_MANA_MAX,
-    SOLVER_NODES_EASY, SOLVER_NODES_MEDIUM, SOLVER_SOLUTION_CAP,
+    PUZZLE_BAND_HARD, PUZZLE_GENERATOR_VERSION, PUZZLE_LAB_CARDS, PUZZLE_LAB_SHARE_MAX,
+    PUZZLE_LOG_MAX_ACTIONS, PUZZLE_MANA_MAX, SOLVER_NODES_EASY, SOLVER_NODES_MEDIUM, SOLVER_SOLUTION_CAP,
 };
 use jackioh_engine::catalog::{RULE_MADE_DEF_IDS, catalog_version, find_def, registered_catalog};
 use jackioh_engine::config::PERCENT;
@@ -20,6 +20,7 @@ use jackioh_engine::position::FieldSetup;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{ActionBody, CardType, SetName};
 use serde_json::json;
+use std::collections::BTreeMap;
 
 /// Core #8, Mr. Vanilla: a 1-cost 4/4 with no text.
 const VANILLA: &str = "core-008";
@@ -41,35 +42,36 @@ const ASSAULTER: &str = "infiniteassault-003";
 
 /// R8354000: each goal family's fixed Easy seed, each kept soon.
 const EASY_SEEDS: [(GoalFamily, &str); 7] = [
-    (GoalFamily::Lethal, "p0"),
+    (GoalFamily::Lethal, "p8"),
     (GoalFamily::Mirror, "q2"),
-    (GoalFamily::ClearBoard, "p0"),
-    (GoalFamily::ClearAll, "p0"),
+    (GoalFamily::ClearBoard, "p1"),
+    (GoalFamily::ClearAll, "p5"),
     (GoalFamily::Survive, "q1"),
     (GoalFamily::ReachHealth, "q1"),
     (GoalFamily::Win, "p2"),
 ];
 
 const MEDIUM_SEEDS: [(GoalFamily, &str); 6] = [
-    (GoalFamily::Lethal, "s5"),
+    (GoalFamily::Lethal, "s4"),
     (GoalFamily::Mirror, "s3"),
-    (GoalFamily::ClearBoard, "s4"),
-    (GoalFamily::ClearAll, "s2"),
+    (GoalFamily::ClearBoard, "s7"),
+    (GoalFamily::ClearAll, "s5"),
     (GoalFamily::Survive, "s0"),
     (GoalFamily::ReachHealth, "s4"),
 ];
 
-const HARD_SEEDS: [(GoalFamily, &str); 3] = [
-    (GoalFamily::Lethal, "h1"),
-    (GoalFamily::ClearBoard, "h4"),
-    (GoalFamily::ClearAll, "h3"),
+const HARD_SEEDS: [(GoalFamily, &str); 4] = [
+    (GoalFamily::Lethal, "h18"),
+    (GoalFamily::ClearBoard, "h3"),
+    (GoalFamily::ClearAll, "h2"),
+    (GoalFamily::Win, "h7"),
 ];
 
 /// R8354003: FNV-1a over each `EASY_SEEDS` puzzle's JSON, and over Medium's and Hard's. A change to what a seed generates bumps
 /// `PUZZLE_GENERATOR_VERSION` and re-records this together: run the test and paste the value it prints.
-const EASY_SWEEP_GOLDEN: u64 = 0x705e_b998_fb02_2a91;
-const MEDIUM_SWEEP_GOLDEN: u64 = 0x6504_5759_e5c5_e05a;
-const HARD_SWEEP_GOLDEN: u64 = 0x8781_1d59_8342_b0ce;
+const EASY_SWEEP_GOLDEN: u64 = 0x7c6e_b8fc_715b_0a28;
+const MEDIUM_SWEEP_GOLDEN: u64 = 0xfdf5_df83_70fa_4860;
+const HARD_SWEEP_GOLDEN: u64 = 0x0d7a_2c40_135a_a916;
 
 /// R767000: the catalog version the per-pull-request generation runs on, a carried version, so a card patch
 /// to the build's catalog does not move the golden. When it is no longer carried, move it to a carried one
@@ -140,7 +142,7 @@ fn assert_judged(generated: &Generated, family: GoalFamily, version: &str) {
                 answer_of(&puzzle.position, puzzle.goal, lab.size.proof)
             });
             assert_eq!(again, Some(*answer), "{}", puzzle.id);
-            let target = if family == GoalFamily::ClearAll {
+            let target = if matches!(family, GoalFamily::ClearAll | GoalFamily::Win) {
                 &lab.clear_all
             } else {
                 &lab.target
@@ -190,10 +192,16 @@ fn assert_no_idle_text(puzzle: &Puzzle) {
     }
 }
 
+/// Whether the lab deals `family` at `tier`: Easy's and Medium's Win break The Puzzle Box instead (R8364006, R9983015).
+fn by_lab(tier: Tier, family: GoalFamily) -> bool {
+    let solved = family == GoalFamily::Win && matches!(tier, Tier::Easy | Tier::Medium);
+    GoalFamily::LAB.contains(&family) && !solved
+}
+
 /// R8445003: a seed's last candidate may run its searches past the cap, no more: its goal's number measured, or
 /// the plan's bettered, then its goal's; or a lab board's changes.
 fn most_nodes(tier: Tier, family: GoalFamily) -> u64 {
-    if GoalFamily::LAB.contains(&family) {
+    if by_lab(tier, family) {
         2 * lab_of(tier).positions as u64
     } else {
         GENERATOR_MAX_NODES + 2 * GENERATOR_SEARCH_NODES
@@ -805,6 +813,9 @@ fn daily_generator_acceptance_rates() {
     }
 }
 
+/// Stinkyscape++ #39, a Terminus Unit: its Death wins the game when nothing else of its controller's is left.
+const CODA_AETERNA: &str = "stinkyscapeplusplus-039";
+
 /// PB #4 and PB #16.
 const MANA_KEY: &str = "puzzlebox-004";
 const THE_PUZZLE_BOX: &str = "puzzlebox-016";
@@ -842,7 +853,7 @@ fn wins_without_the_key(made: &Generated) -> bool {
 #[test]
 fn r8363005_an_easy_deal_from_the_pool_holds_no_puzzle_box_card() {
     for (family, seed) in EASY_SEEDS {
-        if GoalFamily::LAB.contains(&family) || family == GoalFamily::Win {
+        if GoalFamily::LAB.contains(&family) {
             continue;
         }
         assert_eq!(boxed(&generated(Tier::Easy, family, seed)), Vec::<String>::new());
@@ -874,15 +885,90 @@ fn r8365000_an_extreme_deal_is_longer_than_hard() {
     assert!(made.puzzle.rating >= PUZZLE_BAND_HARD.1, "{}", made.puzzle.rating);
 }
 
-/// R9689004: the lab's own Units, the only ones of its boards.
+/// The seeds each lab goal of a tier has in the daily sweep of what cards its puzzles hold.
+const DAILY_SHARE_SEEDS: [(Tier, usize); 3] = [(Tier::Easy, 30), (Tier::Medium, 12), (Tier::Hard, 3)];
+
+/// R9983013: no card is in more than `PUZZLE_LAB_SHARE_MAX` percent of a sweep's puzzles.
+#[test]
+#[ignore = "daily: a puzzle takes seconds to deal, and a sweep needs a hundred; r9983013_no_card_is_in_more_than_a_third_of_a_quick_sweep holds quick ones per pull request"]
+fn r9983013_no_card_is_in_more_than_a_third_of_the_puzzles() {
+    jackioh_cards::register_all();
+    let (mut puzzles, mut held) = (0, BTreeMap::new());
+    for (tier, seeds) in DAILY_SHARE_SEEDS {
+        for family in GoalFamily::LAB.into_iter().filter(|family| by_lab(tier, *family)) {
+            for at in 0..seeds {
+                let Ok(made) = generate(&format!("share-{at}"), tier, family, catalog_version()) else {
+                    continue;
+                };
+                puzzles += 1;
+                let position = serde_json::to_string(&made.puzzle.position).expect("serializes");
+                for id in PUZZLE_LAB_CARDS {
+                    if position.contains(&format!("\"{id}\"")) {
+                        *held.entry(id).or_insert(0) += 1;
+                    }
+                }
+            }
+        }
+    }
+    let most = held.iter().max_by_key(|(_, count)| **count).expect("a card");
+    println!(
+        "[puzzle-gen] {puzzles} puzzles, {} cards, the most met {most:?}",
+        held.len()
+    );
+    assert!(
+        most.1 * PERCENT as usize <= PUZZLE_LAB_SHARE_MAX * puzzles,
+        "{most:?} of {puzzles}"
+    );
+}
+
+/// R9983015: the solver holds Coda Aeterna, and what is left of the turn is to have nothing but it to lose.
+#[test]
+fn r9983015_a_hard_win_puzzle_is_won_by_coda_aeterna() {
+    let (family, seed) = HARD_SEEDS[3];
+    assert_eq!(family, GoalFamily::Win);
+    let made = generated(Tier::Hard, family, seed);
+    assert_judged(&made, family, PINNED);
+    let hand = serde_json::to_string(&made.puzzle.position.p1.hand).expect("serializes");
+    assert!(hand.contains(CODA_AETERNA), "{hand}");
+    assert!(matches!(made.proof, Proof::Lab { .. }));
+    let mut without = made.puzzle.clone();
+    let hand = without.position.p1.hand.as_mut().expect("a hand");
+    hand.retain(|card| {
+        !serde_json::to_string(card)
+            .expect("serializes")
+            .contains(CODA_AETERNA)
+    });
+    assert_eq!(
+        on(PINNED, || answer_of(
+            &without.position,
+            Goal::Win,
+            HARD_LAB.size.proof
+        )),
+        None
+    );
+}
+
+/// R9689004: the lab stands a Unit on its boards only when its text can act there, and holds the others in hand,
+/// where theirs does.
 #[test]
 fn r9689004_no_unit_of_the_lab_has_idle_text() {
     jackioh_cards::register_all();
-    let idle: Vec<&str> = PUZZLE_LAB_CARDS
-        .iter()
-        .filter_map(|id| find_def(None, id))
-        .filter(|def| def.type_ == CardType::Unit && !acts_where_it_stands(def))
-        .map(|def| def.name.as_str())
-        .collect();
-    assert_eq!(idle, Vec::<&str>::new());
+    let kit = Kit::new().expect("the kit reads the catalog");
+    let mut held = 0;
+    for (_, piece) in kit
+        .all()
+        .filter(|(_, piece)| PUZZLE_LAB_CARDS.contains(&piece.id))
+    {
+        let def = find_def(None, piece.id).expect("a catalog card");
+        if def.type_ == CardType::Unit {
+            assert_eq!(piece.stands(), acts_where_it_stands(def), "{}", def.name);
+            assert!(
+                piece.stands() || piece.held() && acts_when_played(def),
+                "{}",
+                def.name
+            );
+            held += usize::from(!piece.stands());
+        }
+    }
+    assert!(held > 0, "a Cry is held");
 }
