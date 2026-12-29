@@ -3,6 +3,7 @@
 use jackioh_engine::wire::{KeywordKind, has_keyword};
 
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
+use super::grow::held_at;
 use super::rules::{
     Source, Stream, Table, aims_at_the_shop, backrow_radiant, card_mut, card_of, fielded_of, gain_keyword,
     keywords_of, lane_of, targets_of, traded_for, tribes_of,
@@ -15,7 +16,10 @@ use crate::config::{
 
 /// What everything `own` has changes: `lasting`, then its backrow's from the left.
 pub(super) fn passives(content: &BgContent, own: &BgSeat) -> Vec<BgPassive> {
-    let mut held: Vec<BgPassive> = held_passives(content, own).cloned().collect();
+    let hero = own.hero.as_ref().and_then(|hero| content.heroes.get(hero));
+    let mut held: Vec<BgPassive> = hero.map_or(Vec::new(), |hero| hero.power.passives.clone());
+    let augments = (0..own.augments.len()).filter_map(|index| held_at(content, own, index));
+    held.extend(augments.flat_map(|(augment, n)| augment.passives_at(n)));
     for card in own.backrow.iter().flatten() {
         if let Some(entry) = content.backrow.get(&card.id) {
             held.extend(
@@ -29,7 +33,7 @@ pub(super) fn passives(content: &BgContent, own: &BgSeat) -> Vec<BgPassive> {
     held
 }
 
-/// What `own`'s hero power and augments change, the hero's first.
+/// What `own`'s hero power and augments change, the hero's first, before their numbers have grown (`passives`).
 pub(super) fn held_passives<'c>(
     content: &'c BgContent,
     own: &'c BgSeat,
@@ -101,35 +105,21 @@ pub(super) fn price_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> i32 
     content.spells.get(&card.id).map_or(0, |spell| spell.price)
 }
 
-/// `BgPassive::WinningStreak`, while it holds.
-fn on_a_streak(content: &BgContent, own: &BgSeat) -> Vec<(i32, i32, i32)> {
-    passives(content, own)
-        .into_iter()
-        .filter_map(|passive| match passive {
-            BgPassive::WinningStreak {
-                from,
-                refresh_less,
-                refreshes,
-                attack,
-                health,
-            } if own.streak >= from => {
-                let less = if own.counts.refreshes < refreshes {
-                    refresh_less
-                } else {
-                    0
-                };
-                Some((less, attack, health))
-            }
-            _ => None,
-        })
-        .collect()
-}
-
 pub(super) fn refresh_price(content: &BgContent, own: &BgSeat) -> i32 {
     if own.counts.free_refreshes > 0 {
         return 0;
     }
-    let less: i32 = on_a_streak(content, own).iter().map(|(less, _, _)| less).sum();
+    let less: i32 = passives(content, own)
+        .iter()
+        .map(|passive| match passive {
+            BgPassive::WinningStreak {
+                from,
+                refresh_less,
+                refreshes,
+            } if own.streak >= *from && own.counts.refreshes < *refreshes => *refresh_less,
+            _ => 0,
+        })
+        .sum();
     (BG_REFRESH_PRICE - less).max(0)
 }
 
@@ -146,15 +136,25 @@ pub(super) fn tier_up_price(content: &BgContent, own: &BgSeat) -> Option<i32> {
     Some((cost - own.tier_up_less - less).max(0))
 }
 
-/// Whether the tavern takes `card`: what `sell` asks, and what the view tells the screen.
-pub(super) fn sells(content: &BgContent, card: &BgCard) -> bool {
-    content.units.contains_key(&card.id)
+/// Whether `card` is a Field Spell, the one backrow kind that sells (R9941000).
+fn field_spell(content: &BgContent, card: &BgCard) -> bool {
+    matches!(
+        content.backrow.get(&card.id).map(|entry| entry.kind),
+        Some(BgBackrowKind::FieldSpell)
+    )
 }
 
-/// What selling a Unit pays.
+/// Whether the tavern takes `card`: a Unit or a Field Spell (R9941000). What `sell` asks, and what the view tells
+/// the screen.
+pub(super) fn sells(content: &BgContent, card: &BgCard) -> bool {
+    content.units.contains_key(&card.id) || field_spell(content, card)
+}
+
+/// What selling a Unit or a Field Spell pays (R9941000): a Unit pays its tier plus `extra` on the first sale
+/// while Severance Package holds, else 1; a Field Spell pays a flat 1, outside that machinery.
 pub(super) fn sale_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> i32 {
-    if card.created {
-        return 0;
+    if !content.units.contains_key(&card.id) && field_spell(content, card) {
+        return BG_SELL_PRICE;
     }
     let tier = content.units.get(&card.id).map_or(0, |unit| unit.tier);
     passives(content, own)
@@ -354,6 +354,7 @@ impl Table<'_> {
         let held = passives(self.content, self.seat(seat));
         let mut size = BG_SHOP_UNITS[self.seat(seat).tier as usize - 1];
         let (mut attack, mut health) = (0, 0);
+        let mut shared = None;
         for passive in &held {
             match passive {
                 BgPassive::ShopUnits { n } => size += n,
@@ -364,6 +365,7 @@ impl Table<'_> {
                     attack += more;
                     health += longer;
                 }
+                BgPassive::SharedTribe { less } => shared = Some(*less),
                 _ => {}
             }
         }
@@ -377,7 +379,7 @@ impl Table<'_> {
             } else {
                 BgTiers::Tavern
             };
-            let tribe = if held.contains(&BgPassive::SharedTribe) && shop.units.is_empty() {
+            let tribe = if shared.is_some() && shop.units.is_empty() {
                 self.leftmost_tribe(seat)
             } else {
                 None
@@ -402,6 +404,9 @@ impl Table<'_> {
             let mut unit = self.offer(seat, &id);
             unit.attack = attack;
             unit.health = health;
+            if pick.filter.tribe.is_some() {
+                unit.less = shared.unwrap_or(0);
+            }
             shop.units.push(unit);
         }
         for (kind, place) in [
@@ -593,18 +598,12 @@ impl Table<'_> {
         if own.gold < price {
             return Err(poor(price));
         }
-        let mut card = BgCard {
+        let card = BgCard {
             kept: None,
             less: 0,
             ..card
         };
         let is_unit = self.content.units.contains_key(&card.id);
-        if is_unit {
-            for (_, attack, health) in on_a_streak(self.content, own) {
-                card.attack += attack;
-                card.health += health;
-            }
-        }
         let kind = self.content.backrow.get(&card.id).map(|entry| entry.kind);
         let own = self.seat_mut(seat);
         own.gold -= price;
@@ -747,11 +746,14 @@ impl Table<'_> {
         self.run_joined(seat, card, host);
     }
 
+    /// R9941000: Units and Field Spells sell, from the hand or wherever they stand; Traps and Field Traps do
+    /// not. A Field-Spell sale pays a flat 1 and sets off no Sold rule.
     pub(super) fn sell(&mut self, seat: usize, uid: u32) -> Result<(), String> {
         let own = self.seat(seat);
         let card = card_of(own, uid).ok_or(NO_CARD)?;
+        let unit = self.content.units.contains_key(&card.id);
         if !sells(self.content, card) {
-            return Err("Only Units can be sold.".into());
+            return Err("Only Units and Field Spells can be sold.".into());
         }
         let gold = sale_of(self.content, own, card);
         let lane = lane_of(&own.board, uid);
@@ -760,8 +762,10 @@ impl Table<'_> {
         self.give_back(&sold);
         let own = self.seat_mut(seat);
         own.gold += gold;
-        own.counts.units_sold += 1;
-        self.run_sold(seat, &sold, lane);
+        if unit {
+            own.counts.units_sold += 1;
+            self.run_sold(seat, &sold, lane);
+        }
         Ok(())
     }
 

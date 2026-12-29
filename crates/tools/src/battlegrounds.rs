@@ -35,9 +35,9 @@ use anyhow::{Context, bail};
 use jackioh_engine::rng::Rng;
 use jackioh_run::battlegrounds::combat::CombatEnd;
 use jackioh_run::battlegrounds::{
-    BgAction, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgOffer, BgPhase, BgSeat, BgSeatSetup,
-    BgSetup, BgState, BgStep, BgTribe, bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step, bg_content,
-    bg_create, bg_fold, bg_offer_of_tier, bg_offer_stands, bg_step,
+    BgAction, BgAugmentCategory, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgOffer, BgPhase, BgSeat,
+    BgSeatSetup, BgSetup, BgState, BgStep, BgTribe, bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step,
+    bg_content, bg_create, bg_fold, bg_offer_of_tier, bg_offer_stands, bg_step,
 };
 use jackioh_run::config::{
     BG_AUGMENT_ROUNDS, BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
@@ -49,6 +49,7 @@ use serde_json::Value;
 mod comps;
 mod daily;
 mod saved;
+mod springs;
 mod tables;
 mod targets;
 mod weigh;
@@ -56,6 +57,7 @@ mod weigh;
 use comps::Stood;
 use daily::{DailyArgs, daily};
 use saved::{Played, join, lines, read, rules};
+use springs::{Springs, note_springs};
 use tables::{STEP_SECONDS, print, report, step_seconds};
 use weigh::{Weighed, weigh};
 
@@ -193,6 +195,10 @@ struct Finish {
     augments: Vec<(String, i32)>,
     /// Every hero and augment it was shown.
     offered: Vec<String>,
+    /// Whether a tribe augment was among them (R9949001).
+    tribal: bool,
+    /// The options of its augment offers it swapped.
+    swaps: usize,
     /// Its last warband: each Unit's name, whether it is Radiant, and the Attack and Health it had gained.
     units: Vec<(String, bool, i32)>,
     /// The backrow of that warband.
@@ -245,6 +251,8 @@ struct Game {
     /// Each seat's shops, in nanoseconds; empty without `--time`.
     shops: Vec<u64>,
     weighed: Weighed,
+    /// By each Field Trap's name.
+    springs: BTreeMap<String, Springs>,
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
@@ -386,7 +394,8 @@ fn timed_step(state: &BgState, content: &BgContent, liking: i32, open: &mut [u64
     bg_bot_leaning_step(state, content, liking)
 }
 
-/// The step `--deal` takes in the bots' stead: the next hero or augment to pick, any of those offered.
+/// The step `--deal` takes in the bots' stead: the next hero or augment to pick, any of those offered. Every other
+/// seat swaps each option first, for the most that a player may be shown (R9949001).
 fn dealt_step(state: &BgState, seed: &str) -> Option<BgStep> {
     let mut rng = Rng::new(&format!("deal-{seed}-{}", state.steps), 0);
     state.seats.iter().enumerate().find_map(|(seat, own)| {
@@ -394,9 +403,17 @@ fn dealt_step(state: &BgState, seed: &str) -> Option<BgStep> {
             (_, BgPhase::Hero) if own.hero.is_none() => BgAction::PickHero {
                 id: rng.pick(&own.hero_offer)?.clone(),
             },
-            (Some(offer), BgPhase::Shop) if own.alive() => BgAction::PickAugment {
-                id: rng.pick(&offer.options)?.clone(),
-            },
+            (Some(offer), BgPhase::Shop) if own.alive() => {
+                let left = offer.swapped.iter().position(|swapped| !swapped);
+                match left.filter(|_| seat % 2 == 1) {
+                    Some(at) => BgAction::SwapAugment {
+                        id: offer.options[at].clone(),
+                    },
+                    None => BgAction::PickAugment {
+                        id: rng.pick(&offer.options)?.clone(),
+                    },
+                }
+            }
             _ => return None,
         };
         Some(BgStep::Act { seat, action })
@@ -508,6 +525,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     let mut rounds: Vec<RoundNote> = Vec::new();
     let mut longest = 0;
     let mut weighed = Weighed::default();
+    let mut springs = BTreeMap::new();
     let units_of = |card: &str| content.unit_of_def(card).map(|unit| unit.name.clone());
     let mut capped = Vec::new();
     let mut shops = Vec::new();
@@ -566,6 +584,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
                 };
                 note_round(&state, &mut note);
                 rounds.push(note);
+                note_springs(&mut springs, content, &state);
                 for (seat, own) in seats.iter_mut().zip(&state.seats) {
                     if own.alive() {
                         seat.warbands.push(stood(content, own, state.round));
@@ -625,6 +644,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         steps: count,
         shops,
         weighed,
+        springs,
     })
 }
 
@@ -649,6 +669,7 @@ fn count(seat: &mut Finish, content: &BgContent, state: &BgState, at: usize, act
     let own = &state.seats[at];
     match action {
         BgAction::PickAugment { id } => seat.augments.push((offer_name(content, id), state.round)),
+        BgAction::SwapAugment { .. } => seat.swaps += 1,
         BgAction::Buy { uid } => {
             let mut shown = own.shop.spell.iter().chain(&own.shop.backrow);
             let Some(card) = shown.find(|card| card.uid == *uid) else {
@@ -672,12 +693,14 @@ fn finish(seat: &mut Finish, content: &BgContent, own: &BgSeat) {
     seat.hero = hero.map(|id| offer_name(content, id)).unwrap_or_default();
     let offered = own.hero_offer.iter().chain(&own.seen_augments);
     seat.offered = offered.map(|id| offer_name(content, id)).collect();
+    let mut shown = own.seen_augments.iter().filter_map(|id| content.augments.get(id));
+    seat.tribal = shown.any(|augment| augment.category == BgAugmentCategory::Tribe);
     for fielded in own.fielded.iter().flat_map(|fielded| &fielded.warband.units) {
         let Some(unit) = content.unit_of_def(&fielded.card) else {
             continue;
         };
-        for tribe in &unit.tribes {
-            *seat.tribes.entry(*tribe).or_default() += 1;
+        for tribe in BgTribe::expand(&unit.tribes) {
+            *seat.tribes.entry(tribe).or_default() += 1;
         }
         let gained = fielded.buffs.map_or(0, |buffs| buffs.attack + buffs.health);
         seat.units.push((unit.name.clone(), fielded.radiant, gained));
@@ -719,10 +742,10 @@ fn offer_name(content: &BgContent, id: &str) -> String {
 mod tests {
     use super::saved::parse;
     use super::tables::{Report, Row};
-    use super::targets::{DAILY, LEAN, missed_dealt, missed_own};
+    use super::targets::{DAILY, LEAN, SEATS_MIN, missed_dealt, missed_own};
     use super::*;
-    use jackioh_run::battlegrounds::{BgAugmentCategory, BgAugmentTier};
-    use jackioh_run::config::BG_HERO_OPTIONS;
+    use jackioh_run::battlegrounds::{BG_TRIBES, BgAugmentTier};
+    use jackioh_run::config::{BG_AUGMENT_OPTIONS, BG_HERO_OPTIONS};
 
     fn told(args: &SimArgs, content: &BgContent) -> Report {
         report(args, content, &play_all(args, content))
@@ -738,6 +761,19 @@ mod tests {
     }
 
     #[test]
+    fn r9946000_an_all_unit_counts_toward_each_tribe_of_the_table() {
+        let content = bg_content();
+        let totem = &content.units["bg-tatches-the-totem"].def;
+        let units = serde_json::json!([{ "card": totem, "lane": 1 }]);
+        let own: BgSeat =
+            serde_json::from_value(serde_json::json!({ "fielded": { "warband": { "units": units } } }))
+                .expect("a seat");
+        let mut seat = Finish::default();
+        finish(&mut seat, &content, &own);
+        assert_eq!(seat.tribes, BG_TRIBES.map(|tribe| (tribe, 1)).into());
+    }
+
+    #[test]
     fn a_sim_plays_its_games_to_the_end_and_counts_every_seat() {
         jackioh_cards::register_all();
         let content = bg_content();
@@ -748,6 +784,25 @@ mod tests {
             let counted: u32 = report.heroes.iter().map(|row| row.seats).sum();
             assert_eq!(counted as usize, 2 * seats);
             assert!(report.fights > 0 && report.longest_fight > 0);
+        }
+    }
+
+    #[test]
+    fn r9947000_a_sim_reports_how_often_each_field_trap_springs() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let given = SimArgs {
+            games: 4,
+            gift: Some(Gift::Backrow),
+            ..args(8)
+        };
+        let report = told(&given, &content);
+        assert!(!report.field_traps.is_empty());
+        for row in &report.field_traps {
+            let named = content.backrow.values().find(|card| card.name == row.name);
+            assert!(named.is_some_and(|card| card.kind == BgBackrowKind::FieldTrap && card.tier == row.tier));
+            assert!(row.sprang > 0 && row.sprang <= row.combats, "{}", row.name);
+            assert_eq!(row.share, f64::from(row.sprang) / f64::from(row.combats));
         }
     }
 
@@ -816,13 +871,14 @@ mod tests {
         row.expect("it played").average_place
     }
 
-    /// Its games are what makes each gap over four standard errors wide.
+    /// Its games are what makes each gap over four standard errors wide: 3 and 5 stand 0.7 to 0.9 of a place apart,
+    /// and 160 games tell that within 0.15 (80 within 0.21, and once by chance the other way round).
     #[test]
     fn r9250001_strengths_1_3_and_5_finish_in_that_order() {
         jackioh_cards::register_all();
         let report = told(
             &SimArgs {
-                games: 80,
+                games: 160,
                 strengths: Some(vec![1, 3, 5, 1, 3, 5, 1, 5]),
                 ..args(8)
             },
@@ -870,6 +926,78 @@ mod tests {
         let [own, dealt] = [own, dealt].map(|args| told(&args, &content));
         assert_eq!([&own.faults, &dealt.faults], [&Vec::<String>::new(); 2]);
         [missed_own(&own, &DAILY), missed_dealt(&dealt, &DAILY)].concat()
+    }
+
+    #[test]
+    fn r9969000_ties_count_from_round_2() {
+        jackioh_cards::register_all();
+        let (args, content) = (args(8), bg_content());
+        let misses = |round: usize| {
+            let mut game = play(&args, &content, 0).expect("a game");
+            for (at, note) in game.rounds.iter_mut().enumerate() {
+                note.ties = if at + 1 == round { note.fights } else { 0 };
+            }
+            let report = report(&args, &content, &[Ok(game)]);
+            assert_eq!(
+                report.rounds[round - 1].ties,
+                1.0,
+                "the round's own share is shown"
+            );
+            let mut misses = report.misses.iter();
+            misses.any(|miss| miss.starts_with("fights tied"))
+        };
+        assert!(!misses(1));
+        assert!(misses(2));
+    }
+
+    #[test]
+    fn a_tribes_share_is_held_once_enough_warbands_are_told() {
+        jackioh_cards::register_all();
+        let (args, content) = (args(8), bg_content());
+        let mut report = report(&args, &content, &[play(&args, &content, 0)]);
+        let row = report.heroes[0].clone();
+        let mut misses = |rare: u32, told: u32| {
+            report.tribes = [rare, told - rare]
+                .map(|seats| Row { seats, ..row.clone() })
+                .to_vec();
+            let misses = missed_own(&report, &DAILY);
+            misses
+                .iter()
+                .filter(|miss| miss.starts_with("last warbands of"))
+                .count()
+        };
+        assert_eq!(misses(0, SEATS_MIN - 1), 0);
+        assert_eq!(misses(SEATS_MIN / 20 - 1, SEATS_MIN), 1);
+        assert_eq!(misses(SEATS_MIN / 20, SEATS_MIN), 0);
+    }
+
+    #[test]
+    fn r9949001_the_report_says_how_many_seats_met_a_tribe_augment() {
+        jackioh_cards::register_all();
+        let dealt = SimArgs {
+            deal: true,
+            games: 1,
+            ..args(8)
+        };
+        let content = bg_content();
+        let mut game = play(&dealt, &content, 0).expect("a game");
+        for (at, seat) in game.seats.iter_mut().enumerate() {
+            let options = seat.augments.len() * BG_AUGMENT_OPTIONS;
+            assert_eq!(seat.swaps, if at % 2 == 1 { options } else { 0 }, "seat {at}");
+            seat.tribal = at == 1 || at == 3;
+        }
+        let mut report = report(&dealt, &content, &[Ok(game)]);
+        let offers = &report.tribe_offers;
+        assert_eq!([offers.all, offers.kept, offers.swapped], [0.25, 0.0, 0.5]);
+        let mut misses = |games| {
+            report.games = games;
+            let misses = missed_dealt(&report, &DAILY);
+            misses
+                .iter()
+                .any(|miss| miss.starts_with("seats shown a tribe augment"))
+        };
+        assert!(!misses(SEATS_MIN as usize / 8 - 1));
+        assert!(misses(SEATS_MIN as usize / 8));
     }
 
     #[test]
@@ -935,7 +1063,6 @@ mod tests {
     fn a_weighed_sim_says_what_the_cards_of_its_fights_add() {
         jackioh_cards::register_all();
         let weighed = SimArgs {
-            games: 1,
             weigh: Some(8),
             ..args(4)
         };
@@ -990,12 +1117,13 @@ mod tests {
         serde_json::to_value(report(args, content, played)).expect("a report serializes")
     }
 
+    /// Its games give a card the `COMP_SEATS_MIN` seats a comp needs to be listed.
     #[test]
     fn three_runs_added_are_one_run_of_all_their_games() {
         jackioh_cards::register_all();
         let content = bg_content();
         let whole = SimArgs {
-            games: 7,
+            games: 10,
             weigh: Some(4),
             quick: true,
             ..args(8)
@@ -1005,10 +1133,10 @@ mod tests {
             games,
             ..whole.clone()
         };
-        let runs = [("c", part(5, 2)), ("a", part(0, 3)), ("b", part(3, 2))];
+        let runs = [("c", part(7, 3)), ("a", part(0, 4)), ("b", part(4, 3))];
         let (played_as, on, played) = saved(&runs, &content).expect("they add");
         let added = report(&played_as, &on, &played);
-        assert_eq!((added.games, added.faults.len()), (7, 0));
+        assert_eq!((added.games, added.faults.len()), (10, 0));
         assert!(!added.units_add.is_empty() && !added.comps.cards.is_empty());
         let text = |report: &Report| serde_json::to_string(report).expect("a report serializes");
         assert_eq!(text(&added), text(&told(&whole, &content)));

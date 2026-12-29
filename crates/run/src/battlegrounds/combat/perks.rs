@@ -30,6 +30,8 @@ pub(super) struct Perks {
 enum Owed {
     Death(CardInstance, usize),
     Trap(CardInstance),
+    /// In this card's place.
+    Summon(CardInstance, String, i32),
 }
 
 /// Whose `WarbandPerk::AttackFirst` decides it.
@@ -87,6 +89,13 @@ impl Perks {
                 ..
             } if *controller == player && self.first_dead.is_none() && is_unit_death(state, event) => {
                 self.first_dead = self.stood(instance_id);
+                let fall = |perk: &WarbandPerk| matches!(perk, WarbandPerk::FallSummon { .. });
+                if let Some(at) = self.left.iter().position(fall)
+                    && let Some(fallen) = self.first_dead.clone()
+                    && let WarbandPerk::FallSummon { card, health } = self.left.remove(at)
+                {
+                    self.owed.push(Owed::Summon(fallen, card, health));
+                }
             }
             GameEvent::HookResolving {
                 source_id,
@@ -169,6 +178,10 @@ impl Fight<'_> {
                         death_again(&mut self.state, &card, times).is_ok(),
                     ),
                     Owed::Trap(trap) => (WarbandPerk::ResetTrap, self.set_again(player, &trap)),
+                    Owed::Summon(fallen, card, health) => {
+                        let made = self.summon_for(player, &fallen, &card, health);
+                        (WarbandPerk::FallSummon { card, health }, made)
+                    }
                 };
                 if made {
                     self.stepped();
@@ -185,7 +198,7 @@ impl Fight<'_> {
     /// Back on its lane, unless its own text took it elsewhere than the graveyard. A Field Trap never left it.
     fn set_again(&mut self, player: PlayerId, trap: &CardInstance) -> bool {
         if is_field_trap(&self.state, trap) {
-            return set_down(&mut self.state, &trap.id).is_ok();
+            return set_down(&mut self.state, trap).is_ok();
         }
         let spent = find_instance(&self.state, &trap.id);
         let Zone::Field { lane, .. } = trap.zone else {
@@ -199,12 +212,25 @@ impl Fight<'_> {
         self.act(player, summon(args(set)))
     }
 
+    /// On `fallen`'s lane, or the first empty one if something else took that.
+    fn summon_for(&mut self, player: PlayerId, fallen: &CardInstance, card: &str, health: i32) -> bool {
+        let stats = json!({ "attack": 0, "health": health });
+        let mut summoned = json!({ "defId": card, "statsOverride": stats });
+        if let Zone::Field { lane, .. } = fallen.zone
+            && standing(&self.state, player)
+                .iter()
+                .all(|card| card.zone != fallen.zone)
+        {
+            summoned["lane"] = json!(lane);
+        }
+        self.act(player, summon(args(summoned)))
+    }
+
     /// `player`'s start of combat is over: its perks for that moment.
     pub(super) fn open(&mut self, player: PlayerId) {
         for perk in self.perks[player].left.clone() {
             let effect = match &perk {
                 WarbandPerk::StartDamage { n } => damage_all(args(json!({ "amount": n, "side": "enemy" }))),
-                WarbandPerk::StartSummon { card } => summon(args(json!({ "defId": card }))),
                 _ => continue,
             };
             self.perks[player].spend(&perk);

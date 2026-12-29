@@ -4,4 +4,4 @@ import type { BgFilter } from "./BgFilter";
 /**
  * What must hold for a rule to run; every one listed.
  */
-export type BgCondition = { "type": "diedLast" } | { "type": "attackedLast" } | { "type": "unitLeft" } | { "type": "event", filter: BgFilter, } | { "type": "rounds", rounds: Array<number>, } | { "type": "lossesInRow", n: number, } | { "type": "winsInRow", n: number, more: boolean, };
+export type BgCondition = { "type": "diedLast" } | { "type": "attackedLast" } | { "type": "unitLeft" } | { "type": "event", filter: BgFilter, } | { "type": "rounds", rounds: Array<number>, } | { "type": "lossesInRow", n: number, };

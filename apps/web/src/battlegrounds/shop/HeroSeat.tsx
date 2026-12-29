@@ -75,7 +75,7 @@ export function HeroSeat({ onOpen }: { onOpen: () => void }): ReactElement {
         <ul className="bg-marks" data-testid={bgTestid.heldAugments} aria-label={t("Augments")}>
           {own.augments.map((id, index) => (
             <li key={`${id}-${String(index)}`}>
-              <AugmentIcon id={id} />
+              <AugmentIcon id={id} numbers={own.augmentNumbers} />
             </li>
           ))}
         </ul>
