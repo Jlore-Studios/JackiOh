@@ -10441,7 +10441,7 @@
       "taken_asks": []
     },
     "10256": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-29T20:32:57Z",
@@ -10477,22 +10477,22 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-29T20:18:55Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-4",
+      "owner_since": "2026-12-29T21:25:50Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-29T21:51:17Z",
       "pending_request": false,
       "planned_at": "2026-12-29T20:33:01Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "muse-4",
       "queued_at": "2026-12-29T20:16:27Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52605534621",
+      "run_id": "pending:8567518f-1798579501",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T20:18:55Z",
+      "started_at": "2026-12-29T21:25:50Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -47126,9 +47126,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T21:24:48Z",
+    "at": "2026-12-29T21:25:50Z",
     "url": "",
-    "what": "review #10262 on claude-8"
+    "what": "build #10256 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-29T21:07:41Z",
