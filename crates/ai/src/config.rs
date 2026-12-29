@@ -575,6 +575,8 @@ const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
 
 const BATTLEGROUNDS_CARD: &str = "a Battlegrounds card: the AI plays no game that holds one (R9249052)";
+const PUZZLE_CARD: &str =
+    "played in puzzles alone (R8363000): its set is held from every deck and pack, so no AI game deals it";
 
 /// R9991000: the `reduce` calls the judge spends answering a question a tried play left open: enough for one
 /// question of eight answers, twice.
@@ -2849,6 +2851,8 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("meditativeplus-001-6", CLEAR_NO_REMOVAL),
     ("meditativeplus-004", LISTING_CANDIDATE),
     ("meditativeplus-005", CLEAR_UNLISTED),
+    ("puzzlebox-034", PUZZLE_CARD),
+    ("puzzlebox-036", PUZZLE_CARD),
     ("stinkyscape-001", CLEAR_NO_REMOVAL),
     ("stinkyscape-004-1", CLEAR_UNLISTED),
     ("stinkyscape-011-2", CLEAR_UNLISTED),

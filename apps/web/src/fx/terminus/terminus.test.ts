@@ -47,6 +47,7 @@ import {
   FELINORS_VS_HUMANS_TERMINUS_IDS,
   LAST_WORD,
   OLIVIAN_EXPANSE,
+  PUZZLE_BOX_TERMINUS_IDS,
   STINKYSCAPE_PLUS_PLUS_TERMINUS_IDS,
   STINKYSCAPE_PLUS_TERMINUS_IDS,
   TERMINUS_IDS,
@@ -344,7 +345,7 @@ describe("R3338000 the Terminus set pieces", () => {
     expect(pieceOf(last?.cues ?? [])).toBeUndefined();
   });
 
-  it("R3338000 TERMINUS_IDS, then Stinkyscape+'s, Felinors vs Humans', Stinkyscape++'s, Vainglorious' and Vainglorious+'s, are the catalog's Terminus cards, in its order", () => {
+  it("R3338000 TERMINUS_IDS, then Stinkyscape+'s, Felinors vs Humans', Stinkyscape++'s, Vainglorious', the Puzzle Box's and Vainglorious+'s, are the catalog's Terminus cards, in its order", () => {
     // R9249053: a Battlegrounds rewrite plays its original's set piece.
     const tagged = Object.keys(CATALOG).filter((id) => CATALOG[id]?.tags.includes("Terminus") === true && CATALOG[id].lookOf === undefined);
     expect(tagged).toEqual([
@@ -353,6 +354,7 @@ describe("R3338000 the Terminus set pieces", () => {
       ...FELINORS_VS_HUMANS_TERMINUS_IDS,
       ...STINKYSCAPE_PLUS_PLUS_TERMINUS_IDS,
       ...VAINGLORIOUS_TERMINUS_IDS,
+      ...PUZZLE_BOX_TERMINUS_IDS,
       ...VAINGLORIOUS_PLUS_TERMINUS_IDS,
     ]);
     expect(SET_PIECE_KEYS).toEqual(expect.arrayContaining([...TERMINUS_KEYS]));

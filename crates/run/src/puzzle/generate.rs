@@ -66,7 +66,12 @@ impl GoalFamily {
     ];
 
     /// R9689000: the goals the lab deals, and the only ones Hard and the Hall of Fame have.
-    pub const LAB: [GoalFamily; 3] = [GoalFamily::Lethal, GoalFamily::ClearBoard, GoalFamily::ClearAll];
+    pub const LAB: [GoalFamily; 4] = [
+        GoalFamily::Lethal,
+        GoalFamily::ClearBoard,
+        GoalFamily::ClearAll,
+        GoalFamily::Win,
+    ];
 
     /// The goals `tier` deals, in the order a day or a pool pass walks them.
     pub fn of_tier(tier: Tier) -> &'static [GoalFamily] {
@@ -185,10 +190,10 @@ fn way(tier: Tier, family: GoalFamily) -> Option<Way> {
     if !GoalFamily::of_tier(tier).contains(&family) {
         return None;
     }
-    let lab = GoalFamily::LAB.contains(&family);
+    // R8364006: a Unit that wins as it dies is the Puzzle Box's on Easy and Medium, and Coda Aeterna on Hard (R9983015).
+    let lab = GoalFamily::LAB.contains(&family) && family != GoalFamily::Win;
     Some(match tier {
         Tier::Easy if lab => Way::Lab(&EASY_LAB),
-        // R8364006: a Unit that wins as it dies is the Puzzle Box's.
         Tier::Easy if family == GoalFamily::Win => Way::Tight(&EASY),
         Tier::Easy => Way::Loose(&EASY),
         Tier::Medium if lab => Way::Lab(&MEDIUM_LAB),
@@ -458,6 +463,7 @@ fn lab_goal(family: GoalFamily) -> Goal {
     match family {
         GoalFamily::Lethal => Goal::Lethal,
         GoalFamily::ClearAll => Goal::ClearAll,
+        GoalFamily::Win => Goal::Win,
         _ => Goal::ClearBoard,
     }
 }

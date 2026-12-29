@@ -1959,6 +1959,9 @@ id; `battlegrounds_published_stats`, a row a patch, what the public route shows 
 `battlegrounds_player_heroes`, those by hero; and an index on 0132's games for their purge. Server-only, as 0132's.
 `tests/sql/82_battlegrounds_stats.sql` checks what each row may hold and what a deletion takes and leaves.
 
+Migration 0141 (R9983016, #9983) retires every generated puzzle made before generator version 9 as 0138 did those before
+version 8, so the pool fills again with ones that do not repeat the same few cards.
+
 Migration 0097 adds `duos_match_checkpoints` (#4169), 0042's table for a co-op or 2v2 match: at most one
 row per live match, the `DuosState` its actor held after one log row, written by the restart drain and
 after every `MATCH_CHECKPOINT_MIN_ACTIONS`-th row while the match is played, and read by the next
