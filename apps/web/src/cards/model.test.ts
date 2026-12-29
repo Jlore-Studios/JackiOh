@@ -632,7 +632,7 @@ describe("a face in play is the card as the view says it stands; the collection'
   it("R243 R3941002 a fused definition prints its own name, tags, keywords, stats and its ingredients' text, one keyword line", () => {
     const fused = fusedDef([def("core-011"), def("core-089")]);
     const f = faceModel({ defId: fused.id, def: fused, radiant: false, liveCost: 4, inPlay: {} });
-    expect(f).toMatchObject({ known: true, name: "Fused Unit", type: "Unit", tags: ["Human", "Token"] });
+    expect(f).toMatchObject({ known: true, name: "Fused Unit", type: "Unit", tags: ["Human", "Beast", "Token"] });
     // R3941002: Tempo Timmy's "Rush, First Strike" and Corpse Eater's "Rush" print as one line.
     const [, ...corpseEater] = def("core-089").base.text.split("\n");
     expect(f.text.full).toBe(["Rush, First Strike", ...corpseEater].join("\n"));

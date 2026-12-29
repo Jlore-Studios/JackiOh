@@ -943,10 +943,10 @@ fn glitchs_gem_prints_its_glyphs() {
 #[test]
 fn r923_in_play_the_views_tags_are_the_cards() {
     assert!(
-        printed("core-022", false, Locale::En).tags.is_empty(),
-        "PREMISE: the catalog's Carnivorous Cube has no tag"
+        printed("core-019", false, Locale::En).tags.is_empty(),
+        "PREMISE: the catalog's Midrange Menace has no tag"
     );
-    let face = in_play("core-022", false, Locale::En, json!({ "tags": ["Human"] }));
+    let face = in_play("core-019", false, Locale::En, json!({ "tags": ["Human"] }));
     assert_eq!(face.tags, vec![jackioh_engine::wire::Tag::Human]);
 }
 

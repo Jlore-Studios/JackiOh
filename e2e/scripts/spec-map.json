@@ -1821,6 +1821,7 @@
       "apps/web/src/economy/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/i18n/",
+      "apps/web/src/net/",
       "apps/web/src/packs/",
       "apps/web/src/routes/",
       "apps/web/src/shop/",

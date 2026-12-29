@@ -730,6 +730,8 @@ terms:
     "Minion": "Antek"
     "Trace": "Jejak"
     "Roll-Lock": "Kunci Peran"
+    "Beast": "Binatang"
+    "Fleet": "Armada"
     "Token": "Token"
   tagsShort:
     "Human": "Manu"
@@ -796,6 +798,8 @@ terms:
     "Minion": "Ante"
     "Trace": "Jejk"
     "Roll-Lock": "KPer"
+    "Beast": "Bina"
+    "Fleet": "Armd"
   rarities:
     "Common": "Biasa"
     "Rare": "Langka"

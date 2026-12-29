@@ -198,7 +198,7 @@ catalog's queries walk (`catalog.rs`'s `Lists`) are built once from the register
   trigger over `second_unit_play` and `units_played_this_turn` (R7772004), and `StaticFlags.replaces_plays`,
   an aura form of C #23's step-3 replacement (`PlayReplacement`, R7772005).
 - `subsystems/` holds the card-specific systems (fuse, rotation, scorer, the random policy
-  `ai_policy`, the judge `judge` (R9991000), the judge-driven `autopilot` that `reduce` drives through a turn, R1183002, heroic
+  `ai_policy`, the judge `judge` (R9991000), the `autopilot`, played by the judge's search, that `reduce` drives through a turn, R1183002, heroic
   power, combo index, Call to Chaos, quests, …), each tested through fixture scripts in
   `tests/rules/fixtures/`.
 - `slumber.rs` is Dormant (§6.1, R1839000–R1839003), a status that keeps a card on the field and out

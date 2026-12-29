@@ -14,6 +14,7 @@
 // at most once a turn per card by TRIGGER_LINE_CHANCE (`lineGate`); effects play once per entry. A
 // `damage` whose Unit left the view plays no `hurt` (`leftField`).
 
+import { FX_LUNGE_STRIKE_AT } from "../fx/constants.ts";
 import type { GameEvent, PlayerId, PlayerView, UnitView } from "@jackioh/shared";
 
 import { lastShuffleOf, newEventsSince, type AnimationEntry } from "../game/animations.ts";
@@ -370,7 +371,9 @@ export function createSoundDirector(
             if (effectsSent.has(sent)) continue;
             effectsSent.add(sent);
           }
-          send(cue, cue.delayMs + offset);
+          // R10182000: the swing sounds as the strike starts; with no entry (reduced motion) it sounds at once.
+          const strike = event.type === "attackDeclared" && cue.kind === "sfx" && cue.id === "attack" ? Math.round(FX_LUNGE_STRIKE_AT * entry.durationMs) : 0;
+          send(cue, cue.delayMs + offset + strike);
         }
       });
     },
