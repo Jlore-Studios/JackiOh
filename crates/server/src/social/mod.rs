@@ -33,7 +33,8 @@ use serde_json::{Value, json};
 use time::OffsetDateTime;
 
 use crate::api::http::{
-    ApiError, ApiErrorCode, ApiResult, RateLimiter, Req, create_rate_limiter, json as json_response,
+    ApiError, ApiErrorCode, ApiResult, RateLimiter, Req, account_key, create_rate_limiter,
+    json as json_response, rate_limited,
 };
 use crate::config::{
     CHALLENGES_PER_HOUR, CHAT_MESSAGES_PER_MINUTE, FRIEND_REQUESTS_PER_ADDRESS_PER_HOUR,
@@ -77,6 +78,18 @@ impl Default for Social {
             presence: presence::PresenceTouches::default(),
             live: live::LiveSockets::default(),
         }
+    }
+}
+
+impl Social {
+    /// B48: counts one try of `profile_id`'s against `CHALLENGES_PER_HOUR`, which every challenge and invite
+    /// shares, or refuses it with `refusal`. A door calls it before it reads anything, so each attempt counts.
+    pub(crate) fn count_challenge(&self, profile_id: &str, now: i64, refusal: &str) -> Result<(), ApiError> {
+        let key = account_key(profile_id);
+        if self.challenges.allow(&key, now) {
+            return Ok(());
+        }
+        Err(rate_limited(refusal, self.challenges.retry_after_ms(&key, now)))
     }
 }
 

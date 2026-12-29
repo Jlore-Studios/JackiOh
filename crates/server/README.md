@@ -669,6 +669,8 @@ lobby:
 `src/battlegrounds/` again, over `jackioh_shared::ranked::battlegrounds`'s rules, their rows `ranked_store.rs`'s. While the
 mode is closed nothing here runs but the sweep, which empties the queue.
 
+- A join of this queue and one of the card queue take the account's one lock (`Tx::queue_lock_account`) and look at the
+  other queue's tickets before they write their own, so two at once leave one ticket (R9257000).
 - `queue::sweep` runs for each enqueue and each matchmaker beat (R9257000), shared and waited for as the card queue's is
   (`api::queue::SweptQueue`, R9573000), a failed one logged as `battlegrounds.queue_failed`: it drops the tickets of people who may not play, starts
   each full lobby of people, then fills with ladder bots, while `LADDER_BOTS` is on, one for each ticket past its fallback time. A

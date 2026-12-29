@@ -835,11 +835,6 @@ impl BgSeat {
     }
 }
 
-/// The round's fights, so a host can send each seat its own (`BgPair`): empty outside `BgPhase::Combat`.
-pub fn bg_fights(state: &BgState) -> &[BgFight] {
-    &state.fights
-}
-
 fn is_zero(n: &i32) -> bool {
     *n == 0
 }
