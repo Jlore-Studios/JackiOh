@@ -454,7 +454,7 @@ fn open_stage_on(sink: &mut EngineSink<'_>, card_id: &str, stage: u32, live: boo
         return;
     };
     let mut memory = quest_memory_of(&card).unwrap_or_default();
-    let closing: Vec<String> = memory.active.drain(..).collect();
+    let closing = std::mem::take(&mut memory.active);
     let goals: Vec<String> = def.goals.iter().map(|goal| goal.id.clone()).collect();
     for id in closing.iter().chain(goals.iter()) {
         memory.progress.shift_remove(id);

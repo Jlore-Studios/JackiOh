@@ -188,7 +188,7 @@
 .settings-hint {
   margin: -3px 0 8px;
   max-width: 34ch;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   line-height: max(1.35, var(--line-floor, 0));
   color: var(--text-dim);
 }
@@ -272,7 +272,7 @@
   min-height: 0;
   margin: 0;
   overflow: hidden;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   line-height: max(1.35, var(--line-floor, 0));
   color: var(--text-dim);
 }
@@ -557,7 +557,7 @@
 
 .settings-sync__text {
   margin: 0;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   line-height: max(1.35, var(--line-floor, 0));
   color: var(--text-dim);
 }

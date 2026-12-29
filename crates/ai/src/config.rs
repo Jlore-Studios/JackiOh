@@ -2719,6 +2719,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
          the play), and Hard casts it on an open turn on both faces: vg_k.rs's scene (R7988001)",
     ),
     ("vainglorious-109", DISCOUNT_OFF_PLAY),
+    ("vainglorious-115", DISCOUNT_THEIRS),
     ("vainglorious-136", DISCOUNT_UNFOUND),
     (
         "vainglorious-139",
@@ -3156,6 +3157,17 @@ pub const LANE_HOOK_WAIVED: &[(&str, &str)] = &[];
 /// R7981005: the nodes `AI_TURN_HOOK_PROBE_NODES` grows by for each hand card of `AI_LANE_HOOKS`: a spawn
 /// and a firing for each of the four zones its play can take beside a taken one.
 pub const AI_LANE_HOOK_PROBE_NODES: usize = 8;
+
+/// R10126000: as `AI_LANE_HOOKS`, for a hook that reads the Units in its lane and beside it: S+ #40 Mender.
+/// Deal screen with R10126001, 400 games on improve-dev, 200-200, edge 0.000 (0.000 to 0.000), 0 decided (0–0), 0
+/// diverged vs control f7beb6cdf: inconclusive (R4319000), so mender_lanes.rs's scenes settle it.
+pub const AI_LANE_UNIT_HOOKS: &[&str] = &["stinkyscapeplus-040"];
+
+/// R10126000: the firings chained in each lane, the first included: a heal leaves the second nothing (R7391001).
+pub const AI_LANE_UNIT_HOOK_FIRINGS: usize = 2;
+
+/// R10126000: `AI_LANE_HOOK_PROBE_NODES` for `AI_LANE_UNIT_HOOKS`: a spawn, a firing and the chain in five lanes.
+pub const AI_LANE_UNIT_HOOK_PROBE_NODES: usize = 20;
 
 /// R7391001: the firings of a staying card's turn hooks a root probes in a chain, the first included.
 pub const AI_STAY_FIRING_PROBES: usize = 4;
@@ -5746,6 +5758,39 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// R10126000: a new Field Spell whose turn hook reads where it stands fails here until a list names it.
+    #[test]
+    fn r10126000_every_lane_reading_field_spell_is_listed() {
+        jackioh_cards::register_all();
+        const PHRASES: [&str; 5] = ["this lane", "its lane", "adjacent", "beside this", "next to this"];
+        let mut found: Vec<&str> = jackioh_cards::CATALOG
+            .iter()
+            .filter(|(_, def)| def.type_ == CardType::FieldSpell)
+            .filter(|(_, def)| {
+                [&def.base, &def.radiant]
+                    .iter()
+                    .any(|face| PHRASES.iter().any(|phrase| face.text.contains(phrase)))
+            })
+            .filter(|(id, _)| {
+                registered_entry(id).is_some_and(|scripts| {
+                    [&scripts.base, &scripts.radiant].iter().any(|script| {
+                        script.start_of_turn.is_some()
+                            || script.end_of_turn.is_some()
+                            || script.start_of_opponent_turn.is_some()
+                    })
+                })
+            })
+            .map(|(id, _)| id.as_str())
+            .collect();
+        found.sort_unstable();
+        let mut listed = [AI_LANE_HOOKS, AI_LANE_UNIT_HOOKS].concat();
+        listed.sort_unstable();
+        assert_eq!(
+            found, listed,
+            "AI_LANE_HOOKS names a hook that reads the zones beside it, AI_LANE_UNIT_HOOKS one that reads Units"
+        );
     }
 
     /// The streak a simulation plans for a quiz sequence at accuracy `p`: the expected run of right

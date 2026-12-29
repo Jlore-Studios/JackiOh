@@ -299,7 +299,7 @@ export const PLAY_VERDICT = "play-choice-verdict";
 /** R6371000: the Format picker under All random, and the format badge on the board's rail. */
 export const PLAY_FORMAT = "play-format";
 export const MATCH_FORMAT = "match-format";
-/** R1578000: the Play screen and a visitor's sign-in panel. R3729000: the hub of four groups of cards, the panel an Online card opens, the Private lobby's dialog, and the links under the groups. */
+/** R1578000: the Play screen and a visitor's sign-in panel. R3729000: the hub of three groups of cards, the panel an Online card opens, the Private lobby's dialog, and the links under the groups. */
 export const PLAY_SCREEN = "play-screen";
 export const PLAY_HUB = "play-hub";
 export const PLAY_QUEUE_PANEL = "play-queue-panel";
@@ -309,8 +309,11 @@ export const PLAY_PUZZLES = "play-puzzles";
 export const PLAY_BATTLEGROUNDS = "play-battlegrounds";
 export const PLAY_LOBBY = "play-lobby";
 export const PLAY_LOBBY_DIALOG = "play-lobby-dialog";
-/** R3729000: a group's section, `online`, `daily`, `friends` or `solo`. */
-export function playGroupId(group: "online" | "daily" | "friends" | "solo"): string {
+/** R9987000: the picked card's details, beside the cards or over them, and their button, which does the card's action. */
+export const PLAY_DETAIL = "play-detail";
+export const PLAY_DETAIL_GO = "play-detail-go";
+/** R3729000: a group's section, `online`, `friends` or `solo`. */
+export function playGroupId(group: "online" | "friends" | "solo"): string {
   return `play-group-${group}`;
 }
 /** R1578000: a visitor with no account is offered sign-in where the online controls would be. */

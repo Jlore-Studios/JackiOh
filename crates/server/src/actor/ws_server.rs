@@ -945,8 +945,14 @@ struct Admitted {
 }
 
 /// §9.8: the checks every socket's upgrade makes, in order: origin (R162), the address's handshakes (R190,
-/// R9577000), the upgrade, then the token. A refused one answers the response to send.
-async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> Result<Admitted, Response> {
+/// R9577000), the upgrade, then the token. A refused one answers the response to send,
+/// boxed for clippy's `result_large_err`.
+async fn admit(
+    app: &App,
+    req: Request,
+    options: &AttachOptions,
+    door: Door,
+) -> Result<Admitted, Box<Response>> {
     let allowed = options.allowed_origins.clone().unwrap_or_default();
     let trusted_proxy_hops = options.trusted_proxy_hops.unwrap_or(DEFAULT_TRUSTED_PROXY_HOPS);
 
@@ -954,7 +960,7 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
 
     if !origin_allowed(&allowed, &parts.headers) {
         door.log_origin_refused(&parts.headers);
-        return Err(StatusCode::FORBIDDEN.into_response());
+        return Err(Box::new(StatusCode::FORBIDDEN.into_response()));
     }
 
     let peer = parts
@@ -966,12 +972,12 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
     let Some(slot) = ConnectionSlot::claim(key, address.clone(), door, options.limits) else {
         door.log_too_many(options.limits.handshakes_per_address);
         // No address in the log line: the count is the signal.
-        return Err(StatusCode::TOO_MANY_REQUESTS.into_response());
+        return Err(Box::new(StatusCode::TOO_MANY_REQUESTS.into_response()));
     };
 
     let upgrade = match WebSocketUpgrade::from_request_parts(&mut parts, &()).await {
         Ok(upgrade) => upgrade,
-        Err(rejection) => return Err(rejection.into_response()),
+        Err(rejection) => return Err(Box::new(rejection.into_response())),
     };
     let token = upgrade_token(&parts.headers);
     let credential = match_credential(&parts.headers, &address);
@@ -1007,7 +1013,7 @@ pub async fn handle_with(app: Arc<App>, req: Request, options: &AttachOptions) -
         ..
     } = match admit(&app, req, options, Door::Match).await {
         Ok(admitted) => admitted,
-        Err(refused) => return refused,
+        Err(refused) => return *refused,
     };
 
     upgrade.on_upgrade(move |ws| async move {
@@ -1032,7 +1038,7 @@ pub async fn handle_watch(app: Arc<App>, req: Request) -> Response {
         ..
     } = match admit(&app, req, &options, Door::Watch).await {
         Ok(admitted) => admitted,
-        Err(refused) => return refused,
+        Err(refused) => return *refused,
     };
 
     upgrade.on_upgrade(move |ws| async move {
@@ -1061,7 +1067,7 @@ pub async fn handle_social(app: Arc<App>, req: Request) -> Response {
         ..
     } = match admit(&app, req, &options, Door::Social).await {
         Ok(admitted) => admitted,
-        Err(refused) => return refused,
+        Err(refused) => return *refused,
     };
 
     upgrade.on_upgrade(move |ws| async move {
@@ -1090,7 +1096,7 @@ pub async fn handle_duos(app: Arc<App>, req: Request) -> Response {
         ..
     } = match admit(&app, req, &options, Door::Duos).await {
         Ok(admitted) => admitted,
-        Err(refused) => return refused,
+        Err(refused) => return *refused,
     };
     let match_id = query_param(&query_pairs(&uri), "matchId");
 
@@ -1118,7 +1124,7 @@ pub async fn handle_battlegrounds(app: Arc<App>, req: Request) -> Response {
         ..
     } = match admit(&app, req, &options, Door::Battlegrounds).await {
         Ok(admitted) => admitted,
-        Err(refused) => return refused,
+        Err(refused) => return *refused,
     };
 
     upgrade.on_upgrade(move |ws| async move {

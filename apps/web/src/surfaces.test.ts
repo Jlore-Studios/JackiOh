@@ -309,8 +309,6 @@ const PILL_RULES: string[] = [
   "routes/landing.css: .landing .landing-news-count",
   "routes/lobby.css: .tavern.play-screen .play-mode-tile__waiting",
   "routes/lobby.css: .tavern.play-screen .play-trio-deck",
-  "routes/play-hub.css: .tavern.play-screen.play-hub .play-card__fact",
-  "routes/play-hub.css: .tavern.play-screen.play-hub .play-card__last",
   "routes/stats.css: .stats-current-patch",
   // R7324002: the switch's track and the trait chips.
   "routes/stats.css: .stats-switch__track",

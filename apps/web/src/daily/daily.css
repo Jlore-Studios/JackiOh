@@ -14,7 +14,7 @@
   border-radius: var(--radius-pill);
   background: var(--opponent);
   color: var(--text);
-  font-size: var(--type-xs);
+  font-size: var(--type-md);
   font-weight: var(--weight-bold);
   line-height: 1.6;
   text-align: center;
@@ -58,7 +58,7 @@
 
 .tavern.daily-screen .daily-panel__heading {
   margin: 0;
-  font-size: var(--type-xl);
+  font-size: var(--type-2xl);
 }
 
 /* The column may be narrower than a long name, which is then cut (`.daily-row__name .username`): an automatic
@@ -131,7 +131,7 @@
 .daily-row__meta,
 .daily-row__life {
   color: var(--text-dim);
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   font-variant-numeric: tabular-nums;
 }
 

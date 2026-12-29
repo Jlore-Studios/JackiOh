@@ -500,6 +500,18 @@ pub fn bounce(args: BounceArgs) -> Effect {
     })
 }
 
+/// R9994007 (VG #115): Bounce a card on the field, by id, its `costOverride` in the hand then `cost`.
+pub fn bounce_costing(instance_id: &str, cost: i32) -> Effect {
+    let instance_id = instance_id.to_string();
+    Effect::new("bounce", move |ctx| {
+        let Some(card) = crate::effects::targets::instance_on_its_stay(ctx, &instance_id) else {
+            return;
+        };
+        bounce_card(ctx, &card);
+        crate::effects::cost::override_in_hand(ctx, &card.id, cost);
+    })
+}
+
 /// §6.3 Bounce over a scope, in `cards_in_scope` order; unit tokens cease (§3.2, R11).
 pub fn bounce_all(args: BoardScope) -> Effect {
     Effect::new("bounceAll", move |ctx| {

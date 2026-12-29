@@ -1,6 +1,7 @@
-/* The Play hub (#3729, R3729000, R1578000, R1581000): every way to play as a card in one of four groups, and
-   one screen: the shell is the viewport's height and the page never scrolls; `.play-body` is the one
-   region that scrolls whatever the cards need. An Online card opens `.play-queue-panel`, a dialog over the hub.
+/* The Play hub (#3729, R3729000, R1578000, R1581000, R9987000): every way to play as a plaque in one of three
+   groups, the picked one's details beside them from 900 px, and one screen: the shell is the viewport's height
+   and the page never scrolls; `.play-body` is the one region that scrolls whatever the cards need. An Online
+   card's button opens `.play-queue-panel`, a dialog over the hub.
    Every rule sits under `.tavern.play-screen.play-hub`, because the series screen shares `.play-screen`.
    Tokens only (palette, spacing, type and surface scales); every card at least --hit-min tall. */
 
@@ -79,8 +80,18 @@
 }
 
 .tavern.play-screen.play-hub .play-cards {
-  display: flex;
+  display: grid;
   flex: 0 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-9);
+  min-width: 0;
+  /* Room for the picked plaque's ring, which the scrolling region would cut. */
+  padding: var(--space-2) var(--space-2) 0;
+}
+
+.tavern.play-screen.play-hub .play-list {
+  display: flex;
   flex-direction: column;
   gap: var(--space-7);
   min-width: 0;
@@ -102,8 +113,9 @@
 .tavern.play-screen.play-hub .play-group__heading {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--type-xl);
+  font-size: var(--type-3xl);
   font-weight: var(--weight-bold);
+  line-height: max(1.2, var(--line-floor, 0));
   color: var(--tavern-gold-pale);
 }
 
@@ -116,18 +128,18 @@
   list-style: none;
 }
 
-/* Past a phone's width the cards stand two to a row, and from 900 px, where the menus take their second column
-   (https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md), three to a row, so Best of 1, All random and Battlegrounds share the first Online row (R9959000). */
+/* Past a phone's width the plaques stand two to a row, and from 900 px the picked one's details stand beside them. Best
+   of 1, All random and Battlegrounds are the first three of Online (R9959000). */
 @media (min-width: 601px) {
   .tavern.play-screen.play-hub .play-group__cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-6);
+    gap: var(--space-4) var(--space-6);
   }
 }
 
 @media (min-width: 900px) {
-  .tavern.play-screen.play-hub .play-group__cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .tavern.play-screen.play-hub .play-cards {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 32%, 380px);
   }
 }
 
@@ -136,129 +148,121 @@
   min-width: 0;
 }
 
-/* --- a card: the emblem, its name, its line, and what a player should know before pressing it ---- */
-
-.tavern.play-screen.play-hub .play-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-6);
-  width: 100%;
-  min-height: var(--hit-min);
-  box-sizing: border-box;
-  padding: var(--space-5) var(--space-6);
-  border: 1px solid var(--tavern-brass);
-  border-radius: var(--radius-md);
-  background: var(--bg-raised);
-  color: var(--text);
-  align-self: stretch;
-  font: inherit;
-  font-family: var(--font-text);
-  font-size: var(--type-md);
-  font-weight: var(--weight-regular);
-  line-height: max(1.35, var(--line-floor, 0));
-  text-align: start;
-  text-decoration: none;
-  cursor: var(--cursor-glove-point, pointer);
-  transition: border-color calc(var(--motion-fast) * var(--anim-scale, 1)) var(--ease-out);
+/* The mode played last: its rim is lit where no plaque is picked, and the words are a screen reader's. */
+.tavern.play-screen.play-hub .play-card__last {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.tavern.play-screen.play-hub .play-card:hover:not(:disabled) {
-  border-color: var(--tavern-gold);
+@media (max-width: 899px) {
+  .tavern.play-screen.play-hub .play-card[data-last="true"] {
+    border-color: var(--tavern-gold);
+  }
 }
 
-.tavern.play-screen.play-hub .play-card:focus-visible {
-  outline: 2px solid var(--tavern-gold-pale);
-  outline-offset: var(--space-2);
-}
-
-.tavern.play-screen.play-hub .play-card:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.tavern.play-screen.play-hub .play-card[data-last="true"] {
-  border-color: var(--tavern-gold);
-}
-
-.tavern.play-screen.play-hub .play-card__icon {
-  width: 32px;
-  height: 32px;
-  fill: color-mix(in srgb, var(--tavern-gold) 16%, transparent);
-  stroke: var(--tavern-gold);
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.tavern.play-screen.play-hub .play-card__pip {
-  fill: var(--tavern-gold);
-  stroke: none;
-}
-
-.tavern.play-screen.play-hub .play-card__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.tavern.play-screen.play-hub .play-card__name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  font-family: var(--font-display);
-  font-size: var(--type-xl);
-  font-weight: var(--weight-bold);
-  color: var(--tavern-gold-pale);
-}
-
-.tavern.play-screen.play-hub .play-card__name .daily-badge {
+.tavern.play-screen.play-hub .play-card .daily-badge {
   margin-inline-start: 0;
 }
 
-.tavern.play-screen.play-hub .play-card__last {
-  padding: 0 var(--space-3);
-  border: 1px solid var(--tavern-teal);
-  border-radius: var(--radius-pill);
-  color: var(--tavern-teal);
-  font-size: var(--type-xs);
-  font-weight: var(--weight-semibold);
+/* --- the picked card's details: beside the cards, or in the sheet a tap opens (PlayDetail.tsx) ----- */
+
+.tavern.play-screen.play-hub .play-detail {
+  position: sticky;
+  top: var(--space-2);
+  min-width: 0;
+  border: 2px solid var(--tavern-brass);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-3);
+  overflow: hidden;
 }
 
-.tavern.play-screen.play-hub .play-card__line {
-  color: var(--tavern-text-dim);
-  font-size: var(--type-md);
-  font-weight: var(--weight-regular);
+/* The art's window: the picture fills it, whatever its shape (cards/art/art.css). */
+.play-detail__art {
+  position: relative;
+  display: block;
+  height: 210px;
+  background: var(--bg-sunken);
+  overflow: hidden;
+}
+
+.play-detail__art > .cf-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The Tower's climber stands above the middle of the scene, where the crop would take the head off: this window sits higher. */
+.play-detail__art[data-art="meditative-008"] > .cf-art {
+  bottom: auto;
+  height: 160%;
+}
+
+.play-detail__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  padding: var(--space-7) var(--space-8) var(--space-8);
+}
+
+.play-detail__about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.tavern.play-screen .play-detail__name {
+  margin: 0;
+  color: var(--tavern-gold-pale);
+  font-family: var(--font-display);
+  font-size: var(--type-4xl);
+  font-weight: var(--weight-bold);
+  line-height: max(1.15, var(--line-floor, 0));
+}
+
+.tavern.play-screen .play-detail__line {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--type-xl);
   line-height: max(1.4, var(--line-floor, 0));
 }
 
-.tavern.play-screen.play-hub .play-card__facts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
+.play-detail__facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--type-lg);
 }
 
-.tavern.play-screen.play-hub .play-card__fact {
-  padding: 0 var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--tavern-brass) 45%, transparent);
-  border-radius: var(--radius-pill);
-  color: var(--tavern-parchment);
-  font-size: var(--type-sm);
+.play-detail__fact {
+  display: grid;
+  grid-template-columns: minmax(3.5rem, auto) minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.play-detail__fact > dt {
+  color: var(--tavern-gold);
+  font-weight: var(--weight-semibold);
+}
+
+.play-detail__fact > dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
-.tavern.play-screen.play-hub .play-card__rank {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.tavern.play-screen.play-hub .play-card__waiting {
-  border-color: color-mix(in srgb, var(--tavern-teal) 45%, transparent);
-  color: var(--tavern-teal);
+.play-detail-sheet .play-detail__art {
+  width: 100%;
+  height: 160px;
+  border-radius: var(--radius-md);
 }
 
 /* --- Replays and Play together, under the groups --------------------------------------------- */
@@ -349,31 +353,21 @@
   margin: 0;
 }
 
-/* A phone: the cards pack tighter. */
+/* A phone: the groups pack tighter. */
 @media (max-width: 600px) {
   .tavern.play-screen.play-hub {
     padding-bottom: var(--space-5);
   }
 
-  .tavern.play-screen.play-hub .play-cards {
+  .tavern.play-screen.play-hub .play-list {
     gap: var(--space-6);
-  }
-
-  .tavern.play-screen.play-hub .play-card {
-    gap: var(--space-5);
-    padding: var(--space-4) var(--space-5);
-  }
-
-  .tavern.play-screen.play-hub .play-card__icon {
-    width: 28px;
-    height: 28px;
   }
 }
 
-/* A short desktop window (1280x720): the cards tighten so more of the hub shows before its scroll. */
+/* A short desktop window (1280x720): the groups tighten so more of the hub shows before its scroll. */
 @media (min-width: 601px) and (max-height: 800px) {
-  .tavern.play-screen.play-hub .play-cards {
-    gap: var(--space-6);
+  .tavern.play-screen.play-hub .play-list {
+    gap: var(--space-5);
   }
 
   .tavern.play-screen.play-hub .play-group {
@@ -381,14 +375,19 @@
   }
 
   .tavern.play-screen.play-hub .play-group__heading {
-    font-size: var(--type-lg);
+    font-size: var(--type-2xl);
   }
 
   .tavern.play-screen.play-hub .play-group__cards {
-    gap: var(--space-4);
+    gap: var(--space-3) var(--space-6);
   }
 
   .tavern.play-screen.play-hub .play-card {
-    padding: var(--space-4) var(--space-6);
+    min-height: 48px;
+    padding-block: var(--space-2);
+  }
+
+  .play-detail__art {
+    height: 150px;
   }
 }

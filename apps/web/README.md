@@ -175,12 +175,13 @@ the replays and the deck screens are not `.tavern`, and the tavern's bare-button
 link-button skip `top-bar-button` through a `:where(:not())` that adds no weight. The board's control bar
 (`placement="game"`) draws its own buttons.
 
-The buttons are four roles (#3219), each one skin in `src/buttons.css`, imported by `index.css` after the
+The buttons are five roles (#3219), each one skin in `src/buttons.css`, imported by `index.css` after the
 motion and drawn the same on every screen, in the tavern or not, on a menu or the board: `button-primary`
 (the one way on, `--primary-face`'s gold; the result panel's first action takes it by its place),
 `button-secondary` (on a `<button>` or an `<a>`), `button-danger` (`--danger`'s red, for the act that
-cannot be taken back: Concede, Delete account, Leave game, Leave fight) and `link-button` (a quiet text
-action). A `<button>` that names no role looks like the secondary. A control keeps only its own layout
+cannot be taken back: Concede, Delete account, Leave game, Leave fight) `link-button` (a quiet text
+action) and `button-plaque` (a way in a menu lists, white on charcoal, R9987001; `src/plaque/` lays it out, and
+`plaque.test.tsx` holds the menus to 14 px at least). A `<button>` that names no role looks like the secondary. A control keeps only its own layout
 (size, margin, place), and the tavern only sizes its buttons. A button that stays on and keeps its words
 (the shop's 1, 5 and 10, the Daily puzzle's past day, Both boards, the Collection's Show Radiant) also
 names `button-toggle`, which draws `aria-pressed="true"` as the `Segmented`'s chosen item (R9217000).
@@ -916,8 +917,8 @@ game/deckbuilder/       the deck workshop: up to ten named decks and five trios 
                         (workshop.css; R3956000: the pool and the deck beside each other from 601 px, the sidebar
                         232 px up to 760 px), taking turns only at 600 px and under
 routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen that does not scroll, whose one
-                        region (`.play-body`) holds `PlayHub`'s four groups of cards, Online, Daily, With
-                        friends and Solo, with Replays and Friends under them; the words, times and
+                        region (`.play-body`) holds `PlayHub`'s three groups of cards, Online, With friends
+                        and Solo, with Replays and Friends under them; the words, times and
                         needs of every card are `routes/playModes.ts`'s catalog (`playCards`, `GAME_MINUTES`).
                         For a visitor with no account (`token` null) a Sign in and the Solo cards, and no read
                         at all. An Online card opens `QueuePanel` (one dialog: the rank of the mode's ladder,
@@ -925,7 +926,7 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
                         server's refusal, and Find a match; Best of 1, Conquest, All Random, R257, R330), on
                         the last mode and deck used; the Private lobby card opens the private lobby's panels
                         (`lobby/LobbyPanel.tsx`, R3730000). It waits on /api/auth/me's currentMatchId and
-                        currentSeriesId; both ladders' ranks are read at mount and shown on their cards; a queue
+                        currentSeriesId; both ladders' ranks are read at mount and shown in their cards' details; a queue
                         it joined is remembered for the tab, so the player may leave while they wait and it
                         picks the wait up again (R765); inside the shell the search is the shell's banner
                         (R3729001) and Cancel there ends the wait here, outside it the hub draws its own beacon
@@ -937,6 +938,12 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
                         read keeping SERIES_POLL_SECONDS for the ticket (R3207000, R3207003)
 routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, line, time, needs, testid, action
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
+routes/PlayDetail.tsx   R9987000: what the picked card is, its art (`PLAY_ART`), words, facts and one button, in the
+                        panel beside the cards from 900 px and in the dialog a tap opens under it
+plaque/                 R9987001: `Plaque`, a menu's button in the `button-plaque` role (name, emblem, lines, tag), and
+                        R9987002's `ResetTag` and `ResetLine`, "Resets in 8h 12m"
+resetClock.ts           R9987002: the time to the next UTC day or Assault week in its two largest units, redrawn
+                        as it runs down
 routes/playTestids.ts   /play's testids, with no imports, which e2e/support/testids.ts mirrors
 shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or a puzzle stands in for it
 shell/FinishRow.tsx     R9712000: the row that finishes a screen, pinned to the foot of what scrolls (finish-row.css)
