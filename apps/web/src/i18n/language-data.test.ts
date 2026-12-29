@@ -251,6 +251,39 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(faults(TAG, SENTENCES)).toEqual([]);
   });
 
+  it("#9672 French puts a no-break space before : ; ! and ?", () => {
+    const bad = (text: string): boolean => {
+      if (/ [:;!?]/.test(text)) return true;
+      if (/[^\s\u00a0]:($| )/.test(text)) return true;
+      if (/[^\s\u00a0][;!?]($| )/.test(text)) return true;
+      if (/«(?!\u00a0)|(?<!\u00a0)»/.test(text)) return true;
+      return false;
+    };
+    expect(bad("Bonjour : monde"), "plain space").toBe(true);
+    expect(bad("Bonjour: monde"), "missing space").toBe(true);
+    expect(bad("Bonjour\u00a0: monde"), "no-break space").toBe(false);
+    const flat = (value: unknown, prefix: string, out: Array<[string, string]>): void => {
+      if (typeof value === "string") {
+        out.push([prefix, value]);
+      } else if (value !== null && typeof value === "object") {
+        for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+          if (prefix === "" && (key === "//" || key === "locale")) continue;
+          flat(child, prefix === "" ? key : `${prefix}.${key}`, out);
+        }
+      }
+    };
+    const dictionaries: Array<[string, unknown]> = [
+      ["fr.json", JSON.parse(readFileSync(join(HERE, "fr.json"), "utf8")) as Dictionary],
+      ["fr.yaml", JSON.parse(readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "fr.json"), "utf8"))],
+    ];
+    for (const [name, dictionary] of dictionaries) {
+      const entries: Array<[string, string]> = [];
+      flat(dictionary, "", entries);
+      const wrong = entries.flatMap(([key, text]) => (bad(text) ? [key] : []));
+      expect(wrong, name).toEqual([]);
+    }
+  });
+
   it("R9596000 each check catches a bad entry", () => {
     const only = (entry: unknown, tag = "es"): string[] => faults(tag, { "{count} cards": entry } as Dictionary);
     expect(only("cartas")).toEqual(['{count} cards: "other" has other {key}s']);
