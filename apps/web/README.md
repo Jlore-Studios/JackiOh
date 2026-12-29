@@ -1192,8 +1192,9 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         `GET /api/packs`' price (`POST /api/packs/buy`): a grid of pack tiles, each a PackObject
                         with its name, price chip and held count, and the newest shipped set as the Featured hero
                         (`FeaturedHero.tsx`); a tile or the hero's Buy opens the product detail (`PackDetail.tsx`:
-                        the larger pack, what's inside, a quantity from 1 to `PACKS_BUY_MAX` pinned to what the
-                        wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
+                        the pack on a stage in its set's colors, with more packs beside it for a larger quantity,
+                        up to `STAGE_PACKS_MAX`, R10188000; what's inside, a quantity from 1 to `PACKS_BUY_MAX`
+                        pinned to what the wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
                         and a Buy that asks first and sends the one spend on Confirm, R2378000), whose answer
                         flies a copy of the pack into the top bar's held-packs badge and shows a short
                         confirmation of the count bought, with "Open now" into the tray; the token picker shows both token
