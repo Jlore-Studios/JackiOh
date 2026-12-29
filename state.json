@@ -9455,7 +9455,7 @@
         "provider": "claude-4",
         "round_tier": "strong",
         "rounds_on": 10229,
-        "rounds_used": 0,
+        "rounds_used": 1,
         "since": "2026-12-29T20:53:55Z",
         "source": "conflict",
         "until": "2026-12-29T21:29:18Z"
