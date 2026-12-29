@@ -10,6 +10,8 @@ import type { CardDef } from "@jackioh/shared";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import made from "../../../../crates/tools/tests/fixtures/language.json";
+import trCards from "../../../../crates/cards/languages/tr.json";
+import trInterface from "./tr.json";
 import { CARD_TABLES, drawnName, listSeparator, loadCardTables, readerDef, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel } from "../cards/model.ts";
 import { DEFAULT_FILTER, matchesFilter } from "../game/deckbuilder/filters.ts";
@@ -257,5 +259,65 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(only({ one: "{count} carta" })).toEqual(['{count} cards: no "other"']);
     expect(only(" ")).toEqual(['{count} cards: "other" is blank']);
     expect(only({ one: "{count}", other: "{count}" }, "ko")).toEqual(['{count} cards: ko has no plural form "one"']);
+  });
+});
+
+type TrCards = {
+  readonly sentences: Readonly<Record<string, string>>;
+  readonly terms: Readonly<Record<string, unknown>>;
+  readonly cards: Readonly<Record<string, { readonly name?: string }>>;
+};
+
+/** Every Turkish string the two files hold: the interface, the card sentences, the terms and the card names. */
+function turkishStrings(): string[] {
+  const found: string[] = [];
+  const take = (value: unknown): void => {
+    if (typeof value === "string") found.push(value);
+    else if (Array.isArray(value)) value.forEach(take);
+    else if (typeof value === "object" && value !== null) Object.values(value).forEach(take);
+  };
+  take(trInterface as Dictionary);
+  const cards = trCards as unknown as TrCards;
+  take(cards.sentences);
+  take(cards.terms);
+  for (const entry of Object.values(cards.cards)) take(entry.name);
+  return found;
+}
+
+/**
+ * A placeholder with an ending or a question particle hung on it. Turkish endings change with the filled-in
+ * word, so nothing that changes may follow `}`, not even past a closing quote: `{name}'yi`, `"{name}"yi`,
+ * `{name} mı`, `{name} da`. A capital stays allowed (`{damage}X`).
+ */
+function hangsEnding(text: string): boolean {
+  return /}(?:"|“|”)?('|’|[a-zçğıöşü])/.test(text) || /}(?:"|“|”)? (mı|mi|mu|mü|de|da)(?![a-zçğıöşü])/.test(text);
+}
+
+describe("R9596000 Turkish", () => {
+  it("R9596000 Turkish puts no ending or particle on a filled-in word", () => {
+    expect(hangsEnding("{name}'yi")).toBe(true);
+    expect(hangsEnding("\u201c{name}\u201d'yi")).toBe(true);
+    expect(hangsEnding("{name} m\u0131")).toBe(true);
+    expect(hangsEnding("{name} da")).toBe(true);
+    expect(hangsEnding("{damage}X")).toBe(false);
+    expect(hangsEnding("{name} kart\u0131n\u0131")).toBe(false);
+    const bad = turkishStrings().filter(hangsEnding);
+    expect(bad).toEqual([]);
+  });
+
+  it("R9596000 Turkish says a sentence and a term one way in both its files", () => {
+    const cards = trCards as unknown as TrCards;
+    const shared = Object.keys(cards.sentences).filter((key) => key in (trInterface as Dictionary));
+    expect(shared.length).toBeGreaterThan(0);
+    for (const key of shared) {
+      expect((trInterface as Dictionary)[key], key).toBe(cards.sentences[key]);
+    }
+    for (const group of ["types", "tags", "rarities", "keywords"] as const) {
+      const terms = cards.terms[group] as Readonly<Record<string, string>>;
+      for (const [english, turkish] of Object.entries(terms)) {
+        const faced = (trInterface as Dictionary)[english];
+        if (typeof faced === "string") expect(faced, english).toBe(turkish);
+      }
+    }
   });
 });
