@@ -326,6 +326,7 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
                     &entry.label,
                     in_play.and_then(|play| play.params.as_ref()),
                 ),
+                display: entry.display.as_deref().map(|display| words.say(display)),
                 ..entry.clone()
             })
             .collect(),

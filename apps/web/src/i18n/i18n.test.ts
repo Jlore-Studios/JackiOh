@@ -12,7 +12,7 @@ import ts from "typescript";
 import { CATALOG } from "@jackioh/cards";
 import { SERIES_WINS_NEEDED } from "@jackioh/server-config";
 import { faceModel } from "../cards/model.ts";
-import { drawnName } from "../cards/chinese.ts";
+import { drawnName, wordsInSentence } from "../cards/chinese.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { LINE_LABELS } from "../cards/inspect/VoicePreview.tsx";
 import { conquestText } from "../routes/conquestCopy.ts";
@@ -55,6 +55,7 @@ import {
   nameCollator,
   parseLocale,
   resetLocale,
+  lookUpNamesWith,
   resetLocaleForTests,
   retryLocalePersist,
   seenTranslationCountForTests,
@@ -1903,6 +1904,52 @@ describe("R9596000 a language that is not finished", () => {
     expect(getLocale()).toBe("en");
     await expect(setLocale("es")).resolves.toBe("es");
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Ajustes", "es"]);
+  });
+
+  it("R10100000 a finished engine sentence reads whole in Chinese and Spanish, with its number, card name or keyword in place", async () => {
+    expect(Object.values(CATALOG).some((def) => def.name === "Logic Bomb"), "a card of two words").toBe(true);
+    const cases = [
+      ["Your Logic Bomb costs (2) less", "你的逻辑炸弹法力值消耗减少(2)点", "Bomba lógica te cuesta (2) menos"],
+      ["Your Radiant Logic Bomb costs (2) less", "你的光辉逻辑炸弹法力值消耗减少(2)点", "Bomba lógica Radiante te cuesta (2) menos"],
+      ["Your Units have First Strike", "你的单位具有先攻", "Tus Unidades tienen Daña primero"],
+      ["Your cards have Lucky 2", "你的牌具有幸运2", "Tus cartas tienen Suerte 2"],
+      ["You have Spell Damage +2", "你拥有法术伤害+2", "Tienes Daño con hechizos +2"],
+      // One word of the sentence's own: its tokens stand for numbers alone.
+      ["Misses 67", "未掷出67", "No sale 67"],
+      ["Misses the bus", "Misses the bus", "Misses the bus"],
+      // A crafted Field Spell's Activate joins two effects and drops the last stop.
+      ["Deal 3 damage to all enemies. Summon 2 Rush Tokens", "对所有敌人造成3点伤害。召唤2个突袭衍生物", "Inflige 3 de daño a todos los enemigos. Invoca 2 Fichas de Embestir"],
+      ["Deal 3 damage to all enemies. Do what nobody wrote", "Deal 3 damage to all enemies. Do what nobody wrote", "Deal 3 damage to all enemies. Do what nobody wrote"],
+      ["Your First Purchase costs (2) less", "你的First Purchase法力值消耗减少(2)点", "Your First Purchase costs (2) less"],
+    ] as const;
+    for (const [at, locale] of (["zh-CN", "es"] as const).entries()) {
+      await setLocale(locale);
+      for (const row of cases) expect(t(row[0]), row[0]).toBe(row[at + 1]);
+      const ability = t("Your opponent discards a random card");
+      const title = t("Activate {name}: {ability} {uses}", { name: "Logic Bomb", ability, uses: "(1)" });
+      expect(title).toContain(["你的对手随机弃掉一张牌", "Tu oponente descarta una carta al azar"][at]);
+      expect(title).not.toMatch(/Activate|opponent/u);
+      // A name the client was given is no captured value: a player called "Exile" is no card.
+      expect(t("{who}'s deck", { who: "Exile" })).toContain("Exile");
+      expect(t("Exile Enjoyer")).toBe("Exile Enjoyer");
+    }
+  });
+
+  it("R10100000 a sentence asked for before the names are there is asked for again", async () => {
+    await setLocale("es");
+    const sentence = "Your Logic Bomb costs (3) less";
+    const names = vi.fn((): string | null | undefined => undefined);
+    lookUpNamesWith(names);
+    try {
+      expect(t(sentence)).toBe(sentence);
+      names.mockImplementation((english) => (english === "Logic Bomb" ? "Bomba lógica" : null));
+      expect(t(sentence)).toBe("Bomba lógica te cuesta (3) menos");
+      names.mockReset();
+      expect(t(sentence), "the answer is kept").toBe("Bomba lógica te cuesta (3) menos");
+      expect(names).not.toHaveBeenCalled();
+    } finally {
+      lookUpNamesWith(wordsInSentence);
+    }
   });
 
   it("R9596000 the browser's tags match their language once it is on", () => {

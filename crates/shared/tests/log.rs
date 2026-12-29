@@ -483,6 +483,54 @@ fn r9596000_a_line_reads_in_one_language_whole() {
     assert_eq!(read[3], english[3], "no words for `your hero`");
 }
 
+/// The badge arrives from the engine finished: a card's name, a Radiant one or a keyword in it is the reader's too.
+#[test]
+fn r10100000_a_badge_in_the_log_names_its_card_in_the_readers_language() {
+    let badge = |label: &str| {
+        let modifier = json!({ "id": "m1", "label": label });
+        let gained = json!([{ "type": "modifierChanged", "player": "p1", "modifierId": "m1", "added": true }]);
+        view(
+            side("p1", json!({ "modifiers": [modifier] })),
+            side("p2", json!({ "hand": { "count": 4 } })),
+            gained,
+        )
+    };
+    let panther = name_of("core-032");
+    let costs = format!("Your {panther} costs (2) less");
+    let radiant = format!("Your Radiant {panther} costs (2) less");
+    let have = "Your Units have Lucky 2";
+
+    let zh = |label: &str| said(&badge(label), Locale::ZhCn)[0].clone();
+    let name = chinese_name_of("core-032");
+    assert_eq!(zh(&costs), format!("你获得了\"你的{name}法力值消耗减少(2)点\""));
+    assert_eq!(zh(&radiant), format!("你获得了\"你的光辉{name}法力值消耗减少(2)点\""));
+    assert_eq!(zh(have), "你获得了\"你的单位具有幸运2\"");
+
+    let file = json!({
+        "locale": "es",
+        "terms": { "radiantName": "{name} Radiante", "keywords": { "Lucky": "Suerte" } },
+        "sentences": {
+            "You": "Tú",
+            "{seat} gained {what}": "{seat}: ahora {what}",
+            "Your {name} costs ({n}) less": "{name} te cuesta ({n}) menos",
+            "Your Units have {keyword}": "Tus Unidades tienen {keyword}"
+        },
+        "cards": { "core-032": { "name": "Pantera suprema" } }
+    });
+    let language = Language::parse(&file.to_string()).expect("a language");
+    let es = |label: &str| {
+        let call = LogCall::View { view: Box::new(badge(label)), locale: Locale::Es };
+        let LogAnswer::Lines { lines } = apply_in(&call, Some(&language)) else { panic!("not lines") };
+        lines[0].as_ref().expect("a line").text.full.clone()
+    };
+    assert_eq!(es(&costs), "Tú: ahora \"Pantera suprema te cuesta (2) menos\"");
+    assert_eq!(es(&radiant), "Tú: ahora \"Pantera suprema Radiante te cuesta (2) menos\"");
+    assert_eq!(es(have), "Tú: ahora \"Tus Unidades tienen Suerte 2\"");
+    // A card with no name of its own there keeps the badge in English whole.
+    let other = costs.replace(&panther, &name_of("core-051"));
+    assert_eq!(es(&other), said(&badge(&other), Locale::En)[0]);
+}
+
 /// The line opens with a capital by the language's own letters; its words elsewhere, and a card's name, stay as written.
 #[test]
 fn r9596000_a_line_opens_with_a_capital_of_the_readers_language() {

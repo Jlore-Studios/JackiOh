@@ -149,35 +149,62 @@ let settled = false;
 
 const TOKEN = /\{(\w+)\}/g;
 
-/** The fewest words of its own a `{name}` key needs to match a finished sentence. */
+/** The fewest words of its own a `{name}` key needs for its tokens to stand for words of a finished sentence, not numbers alone. */
 const MIN_PATTERN_WORDS = 2;
 
 /** The translation memo keeps only the most recent entries; a dropped one is recomputed on its next use. */
 export const SEEN_TRANSLATIONS_MAX = 500;
 
+/**
+ * R10100000: the reader's words for a card's English name ("Radiant " before it or not) or a keyword with its number, which a finished
+ * sentence holds; null for any other text, undefined while the names are not there yet. `cards/chinese.ts` imports this module, so it
+ * hands the lookup in.
+ */
+export type NameLookup = (english: string) => string | null | undefined;
+
+let nameLookup: NameLookup = () => undefined;
+/** How often the names were asked for before they were there: a miss found that way is not kept. */
+let askedEarly = 0;
+
+export function lookUpNamesWith(lookup: NameLookup): void {
+  nameLookup = lookup;
+}
+
+function nameIn(english: string): string | null {
+  const own = nameLookup(english);
+  if (own === undefined) askedEarly += 1;
+  return own ?? null;
+}
+
+/** "3", "+2", "1,000" or "0.5". */
+const NUMBER = "([-+]?\\d[\\d.,]*)";
+
 function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function isEnclosed(key: string): boolean {
+  return [...key.matchAll(TOKEN)].every((match) => key[match.index - 1] === "(" && key[match.index + match[0].length] === ")");
 }
 
 function patternsOf(dictionary: Dictionary): Pattern[] {
   const patterns: Pattern[] = [];
   for (const key of Object.keys(dictionary)) {
     const names: string[] = [];
+    // A key with one word of its own ("{n} cards") would half-translate any sentence that ends the same way, so its tokens stand
+    // for numbers alone, unless each is in parentheses.
+    const own = wordCount(key.replace(TOKEN, " "));
+    const token = own < MIN_PATTERN_WORDS && !isEnclosed(key) ? NUMBER : "(.+?)";
     let source = "";
     let last = 0;
-    let enclosed = true;
     for (const match of key.matchAll(TOKEN)) {
       const end = match.index + match[0].length;
       const inParentheses = key[match.index - 1] === "(" && key[end] === ")";
-      enclosed &&= inParentheses;
-      source += escapeRegex(key.slice(last, match.index)) + (inParentheses ? "([^()]+?)" : "(.+?)");
+      source += escapeRegex(key.slice(last, match.index)) + (inParentheses ? "([^()]+?)" : token);
       names.push(match[1] ?? "");
       last = end;
     }
-    // A key with fewer than two words of its own ("{n} cards") would half-translate any sentence that
-    // ends the same way, so it answers only its own calls, unless each of its tokens is in parentheses.
-    const own = wordCount(key.replace(TOKEN, " "));
-    if (names.length > 0 && (own >= MIN_PATTERN_WORDS || (enclosed && own > 0))) {
+    if (names.length > 0 && own > 0) {
       const regex = new RegExp(`^${source}${escapeRegex(key.slice(last))}$`, "s");
       patterns.push({ key, names, regex, literal: key.replace(TOKEN, "").length });
     }
@@ -332,7 +359,7 @@ function composed(english: string, entry: Entry | undefined, params: Params): st
 
 /**
  * When a `{name}` key matches a complete English sentence, each value is looked up in turn, as the engine nests its sentences; a value is
- * shorter than its sentence, so the lookup ends. R9596000: a value that is a sentence with no words of its own leaves the whole in English.
+ * shorter than its sentence, so the lookup ends. R10100000: a value may also be a card's name or a keyword. R9596000: a value that is a sentence with no words of its own leaves the whole in English.
  */
 function matched(english: string): string | null {
   state.patterns ??= patternsOf(state.dictionary);
@@ -342,7 +369,7 @@ function matched(english: string): string | null {
     const values: Record<string, string> = {};
     for (const [index, name] of pattern.names.entries()) {
       const value = found[index + 1] ?? "";
-      const own = lookup(value);
+      const own = lookup(value) ?? nameIn(value);
       if (own === null && keepsWhole() && wordCount(value) >= SENTENCE_WORDS) return null;
       values[name] = own ?? value;
     }
@@ -366,6 +393,20 @@ export function inLanguage<T>(locale: Locale, dictionary: Dictionary, run: () =>
   }
 }
 
+/** The stop a language ends a sentence with, off a text whose English has none. */
+const STOP = /[.。]$/u;
+
+/**
+ * A text of several sentences ("Draw 2 cards. Gain 3 Jade": a crafted Field Spell's Activate joins its effects so), each looked up on
+ * its own; null unless every one has words. The last may lack the stop its entry has.
+ */
+function sentences(english: string): string | null {
+  const parts = english.split(/(?<=\.) /u);
+  if (parts.length < 2) return null;
+  const said = parts.map((part) => lookup(part) ?? (part.endsWith(".") ? null : (lookup(`${part}.`)?.replace(STOP, "") ?? null)));
+  return said.some((part) => part === null) ? null : said.join(state.locale === "zh-CN" ? "" : " ");
+}
+
 /** The language's words for a complete English sentence, null when it has none. */
 function lookup(english: string): string | null {
   const entry = Object.hasOwn(state.dictionary, english) ? state.dictionary[english] : undefined;
@@ -373,8 +414,9 @@ function lookup(english: string): string | null {
   if (state.locale === DEFAULT_LOCALE) return null;
   const seen = state.seen.get(english);
   if (seen !== undefined) return seen;
-  const found = matched(english);
-  keep(state.seen, english, found);
+  const early = askedEarly;
+  const found = matched(english) ?? sentences(english);
+  if (askedEarly === early) keep(state.seen, english, found);
   return found;
 }
 

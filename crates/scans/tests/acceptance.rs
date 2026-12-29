@@ -55,6 +55,8 @@
 //!  - Win pieces (R7053000): every card script whose code calls `win_game`, `flee` or `alt_win`, or sets
 //!    `WIN_ON_PLAY_KEY`, and every Wincon or Losecon card (or a card it names), has a win piece in
 //!    `apps/web/src/fx/wins/winCards.json` (CLAUDE.md rule 15);
+//!  - Sentences (R10100000): every sentence the engine or a card script writes for a player to read has an entry
+//!    in each language that is on, in the table each place that draws it reads (`src/sentences.rs`);
 //!  - Unique draws (R3563000, #5876, #5879, #5880): no card script says in its header
 //!    that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
@@ -117,6 +119,8 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use jackioh_scans::code_lines::script_code;
+use jackioh_scans::sentence_rules::RULES;
+use jackioh_scans::sentences::{Input, Report, Rules, Tables, languages_on, scan};
 use jackioh_scans::{
     TempRepo, is_identifier, item_end, rust_sources, without_line_comments, without_test_items,
 };
@@ -13225,4 +13229,244 @@ fn frame_probe_builds_the_jackioh_binary_its_spec_folds_with() {
         !calls.contains("cargo ") && !calls.contains("build:e2e"),
         "a busy port still built:\n{calls}"
     );
+}
+
+/// The keys of a JSON object at `path` under the root, or of the object `under` in it.
+fn json_keys(path: &str, under: Option<&str>) -> Vec<String> {
+    let text = fs::read_to_string(repo().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let json: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let table = under.map_or(&json, |key| &json[key]);
+    let table = table
+        .as_object()
+        .unwrap_or_else(|| panic!("{path}: a table of sentences"));
+    table.keys().cloned().collect()
+}
+
+/// The two tables a language's sentences are in: the screens' and the card faces' (`docs/i18n.md`).
+fn tables_of(tag: &str) -> Tables {
+    let web = format!("apps/web/src/i18n/{tag}.json");
+    let (shared, under) = if tag == "zh-CN" {
+        ("crates/shared/data/zh-CN.json".to_string(), None)
+    } else {
+        (format!("crates/cards/languages/{tag}.json"), Some("sentences"))
+    };
+    let (web_keys, shared_keys) = (json_keys(&web, None), json_keys(&shared, under));
+    Tables {
+        tag: tag.to_string(),
+        web: (web, web_keys),
+        shared: (shared, shared_keys),
+    }
+}
+
+/// R10100000: `cargo jackioh translations --lang <tag>` lists the same sentences for a language still hidden.
+#[test]
+fn r10100000_every_sentence_the_engine_or_a_script_writes_has_an_entry_in_each_language_that_is_on() {
+    let root = repo();
+    let mut sources = Vec::new();
+    for dir in [
+        "crates/engine/src",
+        "crates/cards/src",
+        "crates/shared/src/face",
+        "crates/shared/src/log",
+    ] {
+        let mut files = Vec::new();
+        rust_sources(&root.join(dir), &mut files);
+        files.sort();
+        for path in files {
+            let name = path.strip_prefix(&root).expect("under the root");
+            let text = fs::read_to_string(&path).expect("a source");
+            sources.push((name.to_string_lossy().replace('\\', "/"), text));
+        }
+    }
+    let i18n = fs::read_to_string(root.join("apps/web/src/i18n/i18n.ts")).expect("i18n.ts");
+    let on = languages_on(&i18n);
+    assert!(on.iter().any(|tag| tag == "zh-CN"), "LOCALES reads as {on:?}");
+    let read = |path: &str| -> Value {
+        serde_json::from_str(&fs::read_to_string(root.join(path)).expect("a JSON file")).expect("JSON")
+    };
+    let chinese = read("crates/cards/chinese.json");
+    let previews = chinese
+        .as_object()
+        .expect("cards")
+        .values()
+        .filter_map(|card| card["previews"].as_object())
+        .flat_map(|labels| labels.keys().cloned())
+        .collect();
+    let mut short_names: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let chaos = read("crates/shared/data/chaos-names.json");
+    for names in chaos.as_object().expect("editions").values() {
+        for (label, name) in names.as_object().expect("an edition's names") {
+            let name = name.as_str().expect("a name").to_string();
+            short_names.entry(label.clone()).or_default().insert(name);
+        }
+    }
+    let report = scan(&Input {
+        sources,
+        languages: on.iter().map(|tag| tables_of(tag)).collect(),
+        previews,
+        short_names,
+        rules: RULES,
+    });
+    assert!(
+        report.stale.is_empty(),
+        "crates/scans/src/sentence_rules.rs names what is no longer written:\n{}",
+        report.stale.join("\n")
+    );
+    assert!(
+        report.missing.is_empty(),
+        "{} sentences a player can read have no words in a language that is on (docs/ADDING_CARDS.md, row 11). Add each \
+         to the table named, or, when no player reads it, to crates/scans/src/sentence_rules.rs with the reason:\n{}",
+        report.missing.len(),
+        report.missing.join("\n")
+    );
+    assert!(
+        report.sentences >= 600,
+        "only {} sentences found",
+        report.sentences
+    );
+}
+
+/// A made-up scan: `source` as one card script, a language whose tables both hold `known`, and `rules`.
+fn made_up_scan(path: &str, source: &str, web: &[&str], shared: &[&str], rules: Rules<'static>) -> Report {
+    let keys = |of: &[&str]| of.iter().map(ToString::to_string).collect::<Vec<_>>();
+    scan(&Input {
+        sources: vec![(path.to_string(), source.to_string())],
+        languages: vec![Tables {
+            tag: "xx".to_string(),
+            web: ("web.json".to_string(), keys(web)),
+            shared: ("shared.json".to_string(), keys(shared)),
+        }],
+        previews: vec!["the damage it took".to_string()],
+        short_names: BTreeMap::new(),
+        rules,
+    })
+}
+
+const NO_RULES: Rules<'static> = Rules {
+    files: &[],
+    literals: &[],
+    composed: &[],
+};
+
+#[test]
+fn r10100000_the_scan_names_a_sentence_with_no_entry() {
+    const SCRIPT: &str = "crates/cards/src/scripts/set/c001_made_up.rs";
+    let missing = |source: &str, known: &[&str]| -> Vec<String> {
+        let report = made_up_scan(SCRIPT, source, known, known, NO_RULES);
+        assert!(report.stale.is_empty(), "{:?}", report.stale);
+        report
+            .missing
+            .iter()
+            .filter(|line| line.ends_with("web.json"))
+            .map(|line| line.split('"').nth(1).expect("the sentence").to_string())
+            .collect()
+    };
+    let named = |source: &str| missing(source, &[]);
+
+    // A plain label, one behind a helper and one behind a const.
+    assert_eq!(
+        named(r#"ActivationDecl { label: "Draw a card".to_string() }"#),
+        ["Draw a card"]
+    );
+    assert_eq!(
+        named(r#"fn words() -> String { "Freeze a Unit".into() }"#),
+        ["Freeze a Unit"]
+    );
+    assert_eq!(
+        named(r#"const LABEL: &str = "Summon a Drone";"#),
+        ["Summon a Drone"]
+    );
+    // Both arms of a choice, and each form of a counted word.
+    assert_eq!(
+        named(r#"let label = if radiant { "Gain two Jade" } else { "Gain one Jade" };"#),
+        ["Gain two Jade", "Gain one Jade"]
+    );
+    assert_eq!(
+        named(r#"label("Draw {cards|card|cards} now")"#),
+        ["Draw {cards} card now", "Draw {cards} cards now"]
+    );
+    // A filled-in number, whatever the entry calls it; and one word, where a field that is drawn holds it.
+    let counted = r#"format!("Deal {damage} damage to {}", name)"#;
+    assert_eq!(named(counted), ["Deal {damage} damage to {}"]);
+    assert_eq!(missing(counted, &["Deal {n} damage to {name}"]), [""; 0]);
+    assert_eq!(
+        named(r#"ActivationDecl { label: "Drill".to_string() }"#),
+        ["Drill"]
+    );
+    // A template with an entry of its own still needs one for the words it becomes.
+    assert_eq!(
+        missing(
+            r#"label("Draw {cards|card|cards} now")"#,
+            &["Draw {cards|card|cards} now"]
+        )
+        .len(),
+        2
+    );
+
+    // What no player reads: a comment, a test, a panic, and a card's preview label.
+    for source in [
+        "// \"A comment holds this\"\nfn f() {}",
+        "#[cfg(test)]\nmod tests { const T: &str = \"Only a test says it\"; }",
+        r#"fn f() { panic!("no such card here") }"#,
+        r#"fn f() -> i32 { g().expect("the card is there") }"#,
+        r#"preview("the damage it took", 3)"#,
+    ] {
+        assert_eq!(named(source), [""; 0], "{source}");
+    }
+
+    // A badge is drawn by the screens and by the game log, so one table is not enough; a label by the screens alone.
+    let badge = r#"pub const CHILL_BADGE: &str = "Skips a turn";"#;
+    let both = made_up_scan(SCRIPT, badge, &["Skips a turn"], &["Skips a turn"], NO_RULES);
+    assert!(both.missing.is_empty(), "{:?}", both.missing);
+    assert_eq!(both.sentences, 1);
+    let web_only = made_up_scan(SCRIPT, badge, &["Skips a turn"], &[], NO_RULES);
+    assert_eq!(
+        web_only.missing,
+        [format!(
+            "{SCRIPT}:1: \"Skips a turn\" has no xx entry in shared.json"
+        )]
+    );
+    let shared_only = made_up_scan(SCRIPT, badge, &[], &["Skips a turn"], NO_RULES);
+    assert_eq!(
+        shared_only.missing,
+        [format!(
+            "{SCRIPT}:1: \"Skips a turn\" has no xx entry in web.json"
+        )]
+    );
+
+    // A sentence put together from pieces is owed whole; an exemption that matches nothing is named.
+    let rules = Rules {
+        files: &[("crates/cards/src/gone.rs", "a file that is no longer there")],
+        literals: &[(SCRIPT, &["for a developer", "said nowhere"], "a developer's")],
+        composed: &[(SCRIPT, &["Draw a card", " and win"], &["Draw a card and win"])],
+    };
+    let source = r#"let label = format!("{}{}", "Draw a card", " and win"); log("for a developer");"#;
+    let report = made_up_scan(SCRIPT, source, &[], &["Draw a card and win"], rules);
+    assert_eq!(
+        report.missing,
+        [format!(
+            "{SCRIPT}:1: \"Draw a card and win\" has no xx entry in web.json"
+        )]
+    );
+    assert_eq!(
+        report.stale,
+        [
+            "crates/cards/src/gone.rs: an exempt file with no sentence in it".to_string(),
+            format!("{SCRIPT}: \"said nowhere\" is not written there"),
+        ]
+    );
+}
+
+/// A language no reader can pick yet owes nothing.
+#[test]
+fn r10100000_a_hidden_language_owes_nothing() {
+    let i18n = r#"
+export const LOCALES = {
+  en: { name: "English", matches: ["en"] },
+  "zh-CN": { name: "中文", matches: ["zh"] },
+  es: { name: "Español", matches: ["es"] },
+  "pt-BR": { name: "Português", matches: ["pt"], hidden: true },
+} as const;
+"#;
+    assert_eq!(languages_on(i18n), ["zh-CN", "es"]);
 }

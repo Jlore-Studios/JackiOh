@@ -37,8 +37,8 @@ pub fn own_words(text: &str) -> usize {
         .count()
 }
 
-/// Whether a key may match a finished sentence (`i18n.ts`'s `patternsOf`): it holds tokens and at least two
-/// words of its own, or every token stands in parentheses and it has one.
+/// Whether a key may match a finished sentence (`i18n.ts`'s `patternsOf`): it holds tokens and a word of its own.
+/// `words.rs` lets one with a single word stand for numbers alone.
 fn patterned(key: &str) -> bool {
     let tokens = tokens(key);
     if tokens.is_empty() {
@@ -46,16 +46,13 @@ fn patterned(key: &str) -> bool {
     }
     let mut stripped = String::new();
     let mut last = 0;
-    let mut enclosed = true;
     for (from, to) in &tokens {
         stripped.push_str(&key[last..*from]);
         stripped.push(' ');
         last = *to;
-        enclosed &= key[..*from].ends_with('(') && key[*to..].starts_with(')');
     }
     stripped.push_str(&key[last..]);
-    let words = own_words(&stripped);
-    words >= 2 || (enclosed && words > 0)
+    own_words(&stripped) > 0
 }
 
 /// The keys that match a finished sentence, most specific (longest literal) first, a tie as given.

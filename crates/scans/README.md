@@ -9,6 +9,8 @@ That is why CI's `rust (scans)` runs all of it for every change past the skip li
 
 - A new scan goes in `tests/acceptance.rs`. One that needs the built `jackioh`, or a value only a crate can
   give, goes in that crate's tests: the tools' are in `crates/tools/tests/tree.rs`.
+- `src/sentences.rs` finds the sentences the engine and the card scripts write for a player to read, and
+  `src/sentence_rules.rs` names what is exempt, with the reason (R10100000).
 - `src/lib.rs` holds what those tests share with the scans: a scratch git repository (`TempRepo`) and the
   readers of Rust source.
 - The tests need `git`, `cargo` (`cargo metadata` and one clippy run, no build of the workspace) and

@@ -19,7 +19,7 @@
 
 import type { CardDef, CardType, KeywordKind, Rarity, Tag } from "@jackioh/shared";
 
-import { getLocale, isZhCn, type Locale } from "../i18n/i18n.ts";
+import { getLocale, isZhCn, lookUpNamesWith, type Locale } from "../i18n/i18n.ts";
 import { importsOrFetches } from "../i18n/importOrFetch.ts";
 import type { Loader } from "../patches/loaders.ts";
 import { registeredCatalog } from "../wasm/index.ts";
@@ -146,6 +146,8 @@ export type ReaderTerms = {
   readonly separator?: string;
   /** A Fused token's name around the `{word}` its cards share. */
   readonly fusedName?: string;
+  /** How a text names a card's Radiant face around the card's `{name}` (R279). */
+  readonly radiantName?: string;
 };
 
 /** A language's card tables: for Chinese the pair of sidecars beside the catalog (R1303). */
@@ -319,3 +321,47 @@ export function readerKeyword(text: string): string {
   const rest = text.slice(term.length);
   return `${word}${isZhCn() ? rest.trim() : rest}`;
 }
+
+const RADIANT_PREFIX = "Radiant ";
+
+let named: { readonly catalog: ReturnType<typeof registeredCatalog>; readonly ids: ReadonlyMap<string, string> } | null = null;
+
+/** The card each English name is; the first of a shared one, as crates/shared's `Words::named` has it. */
+function idsByName(): ReadonlyMap<string, string> {
+  const catalog = registeredCatalog();
+  if (named?.catalog !== catalog) {
+    const ids = new Map<string, string>();
+    for (const def of Object.values(catalog)) if (!ids.has(def.name)) ids.set(def.name, def.id);
+    named = { catalog, ids };
+  }
+  return named.ids;
+}
+
+/** R10100000: the words `t()` finds for a card's name or a keyword inside an engine's finished sentence. */
+export function wordsInSentence(english: string): string | null | undefined {
+  if (isZhCn() && !tablesReady) return undefined;
+  let ids: ReadonlyMap<string, string>;
+  try {
+    ids = idsByName();
+  } catch {
+    // The engine, whose catalog this is, has not loaded yet.
+    return undefined;
+  }
+  const own = (name: string): string | null => {
+    const id = ids.get(name);
+    if (id === undefined) return null;
+    const words = readerNameOf(id, name);
+    return words === name ? null : words;
+  };
+  const name = own(english);
+  if (name !== null) return name;
+  const radiant = english.startsWith(RADIANT_PREFIX) ? own(english.slice(RADIANT_PREFIX.length)) : null;
+  if (radiant !== null) {
+    const form = isZhCn() ? `${CHINESE_TERMS.radiant}{name}` : (readerTerms()?.radiantName ?? `${RADIANT_PREFIX}{name}`);
+    return form.replace("{name}", () => radiant);
+  }
+  const keyword = readerKeyword(english);
+  return keyword === english ? null : keyword;
+}
+
+lookUpNamesWith(wordsInSentence);

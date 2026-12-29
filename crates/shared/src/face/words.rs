@@ -6,13 +6,21 @@
 
 use std::cell::Cell;
 
+use jackioh_engine::catalog::registered_catalog;
+
+use super::chinese::reader_keyword;
 use super::data::{ZH_CN, ZH_CN_PATTERNS, find};
 use super::language::{Language, Tongue};
 use super::pattern_keys::own_words;
+use super::refs::RADIANT_WORD;
 use super::types::Locale;
 
 /// The fewest words of its own a captured value holds to count as a sentence no entry translates (R9596000).
 const SENTENCE_WORDS: usize = 2;
+
+/// The fewest words of its own a key needs for its tokens to stand for words too, as `i18n.ts` has it: with fewer
+/// ("{n} cards") it would half-translate any sentence that ends the same way.
+const MIN_PATTERN_WORDS: usize = 2;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Words<'l> {
@@ -139,13 +147,17 @@ impl<'l> Words<'l> {
             let Some(values) = pattern.matches(&text) else {
                 continue;
             };
+            if pattern.numbers_only() && !values.iter().all(|(_, value)| is_number(value)) {
+                continue;
+            }
             let entry = self.entry(key)?;
             let mut said: Vec<Param<'_>> = Vec::with_capacity(values.len());
             for (name, value) in values {
                 let own = self
                     .entry(&value)
                     .map(str::to_string)
-                    .or_else(|| self.matched(&value));
+                    .or_else(|| self.matched(&value))
+                    .or_else(|| self.named(&value));
                 if own.is_none() && self.language.is_some() && own_words(&value) >= SENTENCE_WORDS {
                     return None;
                 }
@@ -155,6 +167,31 @@ impl<'l> Words<'l> {
         }
         None
     }
+
+    /// R10100000: a card's English name, "Radiant " before it or not, or a keyword with its number, that a finished
+    /// sentence holds, in the reader's words; `None` for any other value (a username) and for a card with no words.
+    fn named(self, value: &str) -> Option<String> {
+        let own_name = |english: &str| {
+            let (id, def) = registered_catalog().iter().find(|(_, def)| def.name == english)?;
+            let name = self.tongue(false).name(id, english, Some(def));
+            (name != english).then_some(name)
+        };
+        let radiant = |english: &str| {
+            let style = self.tongue(false).ref_style();
+            own_name(english).map(|name| format!("{}{name}{}", style.before, style.after))
+        };
+        own_name(value)
+            .or_else(|| radiant(value.strip_prefix(RADIANT_WORD)?))
+            .or_else(|| Some(reader_keyword(self, value)).filter(|word| word != value))
+    }
+}
+
+/// "3", "+2", "1,000" or "0.5".
+fn is_number(value: &str) -> bool {
+    value.contains(|c: char| c.is_ascii_digit())
+        && value
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, '.' | ',' | '+' | '-'))
 }
 
 pub fn fill(text: &str, params: &[Param<'_>]) -> String {
@@ -214,6 +251,16 @@ impl<'a> Pattern<'a> {
         }
         literals.push(key[last..].chars().collect());
         Pattern { literals, tokens }
+    }
+
+    /// Whether the key has too few words of its own to stand for more than numbers.
+    fn numbers_only(&self) -> bool {
+        let own: usize = self
+            .literals
+            .iter()
+            .map(|literal| own_words(&literal.iter().collect::<String>()))
+            .sum();
+        own < MIN_PATTERN_WORDS && !self.tokens.iter().all(|(_, enclosed)| *enclosed)
     }
 
     fn matches(&self, text: &[char]) -> Option<Vec<(&'a str, String)>> {
@@ -322,6 +369,14 @@ mod tests {
         assert!(Pattern::of("ends with {a").tokens.is_empty());
         assert_eq!(Pattern::of("costs ({n} now").tokens, vec![("n", false)]);
         assert_eq!(Pattern::of("costs {n}) now").tokens, vec![("n", false)]);
+    }
+
+    #[test]
+    fn r10100000_a_key_with_one_word_of_its_own_stands_for_numbers_alone() {
+        let zh = Words::new(Locale::ZhCn);
+        assert_eq!(zh.say("Misses 67"), "未掷出67");
+        assert_eq!(zh.say("Misses the bus"), "Misses the bus");
+        assert_eq!(zh.say("Lands 1–33"), "掷出1–33");
     }
 
     #[test]

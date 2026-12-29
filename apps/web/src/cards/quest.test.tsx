@@ -29,6 +29,7 @@ import { PREVIEW_TEXT_LIMIT } from "./constants.ts";
 import { overLimit } from "./fit.ts";
 import { questFaceText, questProgress, questWords, stageWords } from "../test/faceWords.ts";
 import { closeInspect } from "./inspect/store.ts";
+import { StateNotes } from "./inspect/StateNotes.tsx";
 import { INSPECT_EXTENDED, INSPECT_FACE, INSPECT_SHEET, INSPECT_STATES } from "./inspect/testids.ts";
 import { faceModel } from "./model.ts";
 import { hover } from "../test/ui.ts";
@@ -777,6 +778,40 @@ describe("R9022000 a staged Quest with no stage lines prints its quest once", ()
         closeInspect();
       });
       cleanup();
+    }
+  });
+});
+
+describe("R10100000 In Too Deep's panel in the reader's language", () => {
+  const LATER: QuestView = {
+    ...DEEPER,
+    stages: [
+      { name: "Initiation", state: "current", goals: ["Make an Acclaimed Unit Radiant"], reward: "Summon a random Acclaimed Unit" },
+    ],
+  };
+
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  it("R10100000 the inspect panel's quest goals, rewards and auras read in the reader's language", async () => {
+    const read = async (locale: "zh-CN" | "es"): Promise<string> => {
+      await setLocale(locale);
+      const { container } = render(<StateNotes face={faceModel({ defId: ITD, def: CATALOG[ITD], radiant: false, quest: LATER })} />);
+      const words = container.textContent ?? "";
+      cleanup();
+      return words;
+    };
+    const chinese = await read("zh-CN");
+    for (const words of ["消灭2个敌方永久物", "你的牌对敌人造成12点伤害", "放置3个瘟疫指示物", "使一个赞誉单位变为光辉", "召唤一个随机赞誉单位", "光环：你的单位拥有不可摧毁"]) {
+      expect(chinese, words).toContain(words);
+    }
+    const spanish = await read("es");
+    for (const words of ["Destruye 2 permanentes enemigos", "Tus cartas infligen 12 de daño a los enemigos", "Coloca 3 contadores de plaga", "Vuelve Radiante a una Unidad Aclamada", "Invoca una Unidad Aclamada al azar", "Aura: tus Unidades tienen Indestructible"]) {
+      expect(spanish, words).toContain(words);
+    }
+    for (const words of ["enemy permanents", "Your cards deal", "Plague Counters", "Make an Acclaimed", "your Units have"]) {
+      expect(chinese + spanish, words).not.toContain(words);
     }
   });
 });
