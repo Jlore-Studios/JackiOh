@@ -75372,7 +75372,8 @@
     "runs": [
       "2026-12-29T17:30:39Z,52570031420,claude-3,opus,plan,10244,hard,planned,,27.5,104,38240,10633602,5.2732,66,88,,,1.6,,none,,1,,,",
       "2026-12-29T17:50:40Z,52570240047,muse-1,muse-spark-1.3-contributor,revise,10239,medium,built,,21.6,0,0,0,,,,,,8.4,claude-8,none,other,1,,,",
-      "2026-12-29T17:55:51Z,52568256163,claude-4,opus,revise,10198,hard,built,,24.2,6,866,142305,0.7309,71,73,,,9.5,claude-7,none,other,1,,,"
+      "2026-12-29T17:55:51Z,52568256163,claude-4,opus,revise,10198,hard,built,,24.2,6,866,142305,0.7309,71,73,,,9.5,claude-7,none,other,1,,,",
+      "2026-12-29T17:53:01Z,52540093527,claude-7,opus,review,10107,hard,approved,,126.7,128,55494,7866804,8.8663,0,37,,,24.3,claude-7,none,,5,,,"
     ]
   },
   "version": 1
