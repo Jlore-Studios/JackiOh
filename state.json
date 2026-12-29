@@ -11192,6 +11192,8 @@
       }
     },
     "10276": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-29T21:37:43Z",
@@ -11205,8 +11207,11 @@
         "trail": "- Bash: {\"command\": \"cat >> crates/tools/ai-compare/v0.10.2b.patch <<'E'\\ndiff --git a/crates/ai/src/judge.rs b/crates/ai/src/judge.rs\\n--- a/crates/ai/src/judge.rs\\n+++ b/crates/ai/src/judge.rs\\n@@ -9,7 +9,\u2026\n- said: The edits are in and the tests are running in the background. Next are the release build and the two hand-run comparisons, plus the quick checks.\n- Bash: {\"command\": \"(until grep -q \\\"^exit\\\" /tmp/daily.log; do sleep 3; done; cargo build --release -p jackioh-tools > /tmp/rel.log 2>&1; J=$CARGO_TARGET_DIR/release/jackioh; for c in \\\"spec check\\\" \\\"patc\u2026\n- said: The edits are done and the checks are running in the background. I'll report when they finish.\n- Bash: {\"command\": \"grep -E \\\"^test |test result: .* [1-9][0-9]* passed|^exit|panicked\\\" /tmp/daily.log; cat /tmp/checks.log; tail -n 7 /tmp/cmp*.log; tail -3 /tmp/clippy.log; tail -1 /tmp/rel.log; git stat\u2026\n- Bash: {\"command\": \"rm -rf target/ai-compare /tmp/daily.log /tmp/rel.log /tmp/checks.log /tmp/cmp*.log /tmp/clippy.log; rmdir target 2>/dev/null; echo \\\"- all checks green (11 r10153001 tests, both compare-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #10242 from the after-merge spot-check\"} --> `cargo jackioh compare-ai` works against v0.10.2b again, and a daily test now fails when the last release's AI can't be built on today's engine. ## The finding, checked against `main` - **Default\u2026"
       },
       "issue": 10265,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T23:10:01Z",
         "from_run": "52619223851",
         "gates": [
           {
@@ -11325,7 +11330,14 @@
         "source": "build",
         "until": "2026-12-29T23:38:19Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-29T23:08:19Z",
+      "run_id": "pending:b56d4d58-1798585748",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T23:10:01Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47566,9 +47578,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T23:04:53Z",
+    "at": "2026-12-29T23:10:01Z",
     "url": "",
-    "what": "review #10273 on claude-6"
+    "what": "review #10276 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T22:55:57Z",
