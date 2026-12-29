@@ -10314,7 +10314,8 @@
         "reviews": [],
         "sha": "afe4b90d187ba4b2d342cd4fad4e60c9641dbe61",
         "tiers": {}
-      }
+      },
+      "waiting_comment": 8200806732
     },
     "10255": {
       "action": "build",
