@@ -154,7 +154,13 @@ mod reply {
     fn the_reply_takes_the_kill_the_enemys_bonus_gives_it_and_not_the_ais() {
         for (holder, kills) in [(HUMAN, true), (AI, false)] {
             for radiant in [false, true] {
-                let backrow = |side: PlayerId| if side == holder { json!([ANXIETY]) } else { json!([]) };
+                let backrow = |side: PlayerId| {
+                    if side == holder {
+                        json!([ANXIETY])
+                    } else {
+                        json!([])
+                    }
+                };
                 let mut state = handed_over(
                     json!({ "field": [VANILLA], "backrow": backrow(AI) }),
                     json!({ "field": [BIG_FELINOR], "backrow": backrow(HUMAN) }),
