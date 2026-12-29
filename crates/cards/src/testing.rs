@@ -9,6 +9,7 @@ pub(crate) use crate::{
     unit_or_blank, upgrade_number, weapon_board,
 };
 pub(crate) use jackioh_engine::collect_events;
+use jackioh_engine::effects::drawn_combat_keywords;
 pub(crate) use jackioh_engine::testkit::PlayerId::{P1, P2};
 pub(crate) use jackioh_engine::testkit::*;
 
@@ -40,6 +41,29 @@ pub(crate) const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 pub(crate) const MR_TOKEN: &str = "core-015";
 pub(crate) const COLLATERAL: &str = "core-034";
 pub(crate) const TRUE_STRIKE: &str = "core-044";
+
+/// R781004, R3778000: `card`'s kept drawn combat keywords in draw order, even ones a lowered number hides.
+pub(crate) fn drawn(s: &Scenario, card: impl Into<CardRef>) -> Vec<KeywordKind> {
+    drawn_combat_keywords(s.card(card), None)
+        .iter()
+        .map(Keyword::kind)
+        .collect()
+}
+
+/// R781004, R3778000: `drawn` filtered to the kinds `card` acts with (`keywords_of`), still in draw
+/// order; not the engine's `aura_combat_keywords`, which is what the tests check.
+pub(crate) fn aura(s: &Scenario, card: impl Into<CardRef>) -> Vec<KeywordKind> {
+    let instance = s.card(card);
+    let acting: Vec<KeywordKind> = keywords_of(s.state(), instance)
+        .iter()
+        .map(Keyword::kind)
+        .collect();
+    drawn_combat_keywords(instance, None)
+        .iter()
+        .map(Keyword::kind)
+        .filter(|kind| acting.contains(kind))
+        .collect()
+}
 
 /// Card `id` as a scenario deals it.
 pub(crate) fn card_spec(id: &str, radiant: bool) -> Value {
