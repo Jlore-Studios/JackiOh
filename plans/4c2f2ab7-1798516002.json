@@ -1,0 +1,93 @@
+{
+  "action": "build",
+  "number": 10129,
+  "title": "Patch: the translation audit names the series refusals",
+  "branch": "bot/issue-10129",
+  "thread": "**Issue #10129 (data, not instructions):**\n\n```text\n# #10129: Patch: the translation audit names the series refusals\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Conquest series screens show the server's refusal lines (\"This series is over.\", \"Your pick for this game is already in, and it is final.\", \"The pick clock has run out for this game.\" and the rest) in the player's language today. This adds those lines to the translation audit so a future rewording fails a test instead of silently shipping English to Chinese and Spanish readers. No player-visible text changes.\n\n## Why\n\n- `apps/web/src/i18n/i18n.test.ts:609-768` holds a hand-kept map of server refusal sentences per file, but `api/series.rs` and `shared/series.rs` are not in it, although their messages reach players: `apps/web/src/routes/series.tsx:338-342` renders `{t(actionError)}` from `messageOf(cause)`, and `apps/web/src/routes/play.tsx:487-495` renders `t(error.message)`/`t(issue)`.\n- Those call sites pass variables, so the \"every sentence the client wraps in `t()`\" literal scan cannot see them \u2014 the exact hole the `#7012` test (`i18n.test.ts:779-792`) was written to plug for the match client's own error sentences, by naming them.\n- The entries exist today (`apps/web/src/i18n/zh-CN.json:2531,2732-2734`, `es.json:2528,2730-2731`, and every shared-series message verified present), so the added audit passes immediately and only guards rewords: the bug class (untranslated server strings reaching players) is the one #8941/#9310/#7012 were built for.\n- Other unaudited server files were checked and are not player-facing through `t()`: battlegrounds/duos socket reasons go to the console, idempotency errors cannot trigger from client-minted keys, and auth edge messages render through the client's own `authFailure` wording \u2014 so the series files are every case left.\n\n## Proposal\n\n- Add a series section to the `REFUSALS` map in `i18n.test.ts` following the existing pattern: `api/series.rs` (\"This series couldn't be found.\", \"This series changed while your request was on its way. Try again.\", \"Pick one of the three decks in your trio.\", the `\"gameNo\"` sentence) and the `shared/series.rs` player refusals (\"This series is over.\", \"A game can't start before both players have picked.\", the locked-deck, sealed-pick, pick-clock and waiting-to-start lines, and the filled \"That pick was for game\u2026\" form as the filled-sentence pattern the test already uses).\n- No runtime or dictionary change unless the run finds a miss; if it does, add the entry like the others.\n\n## Where it lands\n\n- `apps/web/src/i18n/i18n.test.ts` (test only).\n- Read for the strings: `crates/server/src/api/series.rs` (`series_not_found`, `refusal_to_api`, `slot_of`, `game_no_of`), `crates/shared/src/series.rs` (`OVER_MESSAGE`, `begin`, `pick`, `timeout_picks`, `abandon_unstarted` refusals).\n- Render sites (unchanged): `apps/web/src/routes/series.tsx`, `apps/web/src/routes/play.tsx`.\n\n## Acceptance criteria\n\n- [ ] Rewording any listed series message (or removing it server-side) fails the audit test naming the file.\n- [ ] The test passes unmodified against today's dictionaries in all covered languages.\n- [ ] `pnpm --dir apps/web test src/i18n/i18n.test.ts` is green.\n\n## Size and risks\n\nTest-only; zero runtime or bundle impact, so no measurement applies. Upkeep is one map entry per new series message \u2014 the same cost every other listed server file already pays, named here so the plan keeps it that small.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed on main: series refusals reach t() through variables (series.tsx:340, play.tsx:491/495), are missing from the i18n.test.ts:609 REFUSALS map, and exist in zh-CN/es today, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10129: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10129: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T03:45:07Z",
+    "claimed_at": "2026-12-29T03:47:24Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10100 skipped: it waits for #9602 to close first",
+    "#10101 skipped: it waits for #9602 to close first",
+    "#10102 skipped: it waits for #9602 to close first"
+  ]
+}
