@@ -18,6 +18,9 @@ import { FLEET_TRACK_LEVELS, PROFICIENCY_LEVELS } from "@jackioh/server-config";
 import AccountCosmeticTiles from "../collection/AccountCosmeticTiles.tsx";
 import { CosmeticLook } from "../collection/CosmeticLook.tsx";
 import { collectionTestid } from "../collection/collection.ts";
+import { hasEntrance } from "../emotes/heroes/index.ts";
+import { portraitOfCosmetic } from "../emotes/portraitCosmetic.ts";
+import { SETTINGS_GROUPS } from "../settings/groups.ts";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
 import { MatchCardsContext } from "../game/catalog.ts";
 import { resetSettings } from "../settings/store.ts";
@@ -112,6 +115,7 @@ const cosmeticsCss = sheet("cosmetics.css");
 const cardsCss = sheet("cards.css");
 const setmarkCss = sheet("setmark.css");
 const tableCss = readFileSync(join(HERE, "..", "game", "table.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const heroesCss = readFileSync(join(HERE, "..", "emotes", "heroes", "heroes.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const collectedCss = readFileSync(join(HERE, "..", "emotes", "collected.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const collectionCss = readFileSync(join(HERE, "..", "collection", "collection.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -127,6 +131,9 @@ function blockFrom(css: string, open: number): string {
   }
   throw new Error("unbalanced braces");
 }
+
+/** What wears a table: the duel's board, and Battlegrounds' lanes (R9962002). */
+const MAT = ":is(.field, .bg-mat)";
 
 /** The inner text of the first rule of `css` whose selector `pattern` matches. */
 function ruleBody(css: string, pattern: RegExp): string {
@@ -431,6 +438,33 @@ describe("R1295000 the cosmetics store and how a face wears it", () => {
   });
 });
 
+describe("R10040000 the favorite hero in the store", () => {
+  it("R10040000 a device that picked no favorite sends none", () => {
+    expect(readCosmetics()).not.toHaveProperty("portrait");
+    expect(writeCosmetics({ foil: "foil-none" })).not.toHaveProperty("portrait");
+    expect(normalizeCosmetics({ portrait: "" })).not.toHaveProperty("portrait");
+  });
+
+  it("R10040000 the favorite is kept beside the other picks, Mr. Vanilla among them, and null clears it", () => {
+    expect(writeCosmetics({ portrait: "portrait-vanilla" }).portrait).toBe("portrait-vanilla");
+    expect(writeCosmetics({ foil: "foil-none" }).portrait).toBe("portrait-vanilla");
+    // An id of a newer client's is kept.
+    expect(writeCosmetics({ portrait: "portrait-someday" }).portrait).toBe("portrait-someday");
+    expect(writeCosmetics({ portrait: null })).not.toHaveProperty("portrait");
+  });
+
+  it("R10040000 a group from the account with no favorite clears this device's", () => {
+    const group = SETTINGS_GROUPS.find(({ id }) => id === "cosmetics");
+    if (group === undefined) throw new Error("no cosmetics group");
+    writeCosmetics({ portrait: "portrait-ky" });
+    expect(group.read()).toMatchObject({ portrait: "portrait-ky" });
+    group.apply({ portrait: "portrait-yile" });
+    expect(readCosmetics().portrait).toBe("portrait-yile");
+    group.apply({});
+    expect(readCosmetics()).not.toHaveProperty("portrait");
+  });
+});
+
 describe("R1295000 the cosmetics stylesheet", () => {
   it("R1295000 no border's declared colors fall in the Radiant gold range", () => {
     // The control: the window holds every color the Radiant face declares.
@@ -684,9 +718,9 @@ describe("R1297000 the deck slots", () => {
     expect(surface).toMatch(/z-index:\s*-1\b/);
     expect(surface).toMatch(/background:\s*var\(--board-surface\)/);
     expect(surface).toMatch(/pointer-events:\s*none/);
-    expect(ruleBody(tableCss, /\.field\[data-table\]::before\s*\{/)).toMatch(/pointer-events:\s*none/);
+    expect(ruleBody(tableCss, /:is\(\.field, \.bg-mat\)\[data-table\]::before\s*\{/)).toMatch(/pointer-events:\s*none/);
     for (const table of cosmeticsOf("table").filter((cosmetic) => !cosmetic.default)) {
-      expect(tableCss, table.id).toContain(`.field[data-table="${table.id}"]::before`);
+      expect(tableCss, table.id).toContain(`${MAT}[data-table="${table.id}"]::before`);
     }
     // A card back is a look, never text.
     for (const back of cosmeticsOf("cardBack").filter((cosmetic) => !cosmetic.default)) {
@@ -1362,7 +1396,7 @@ describe("R1833000 the 36 earned cosmetics' looks", () => {
           expect(styles(cosmeticsCss, `.pile[data-card-back="${id}"]`), id).toBe(true);
           break;
         case "table":
-          expect(styles(tableCss, `.field[data-table="${id}"]`), id).toBe(true);
+          expect(styles(tableCss, `${MAT}[data-table="${id}"]`), id).toBe(true);
           // And the Collection's tile draws it at tile size.
           expect(styles(collectionCss, `.collection-miniboard[data-table="${id}"]`), id).toBe(true);
           break;
@@ -1652,7 +1686,7 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
     // some, a card's full art among them since #2655 (R2655000), its version and augments since #2725 (R2725000), and the
     // emotes since #10041 (R10041002).
     expect(CHASES.map((cosmetic) => cosmetic.id)).toEqual(COSMETICS.filter((cosmetic) => cosmetic.chase).map((cosmetic) => cosmetic.id));
-    expect(new Set(CHASES.map((cosmetic) => cosmetic.kind))).toEqual(new Set([...CARD_SLOT_KINDS, ...DECK_SLOT_KINDS, "fullArt", "version", "augment", "profilePicture", "profileFrame", "emote"]));
+    expect(new Set(CHASES.map((cosmetic) => cosmetic.kind))).toEqual(new Set([...CARD_SLOT_KINDS, ...DECK_SLOT_KINDS, "fullArt", "version", "augment", "profilePicture", "profileFrame", "portrait", "emote"]));
     for (const { id } of COSMETICS) expect(isChaseCosmetic(id), id).toBe(CHASES.some((chase) => chase.id === id));
     expect(isChaseCosmetic("no-such-cosmetic")).toBe(false);
 
@@ -1674,7 +1708,7 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
           expect(animates(cosmeticsCss, `.cf-back[data-card-back="${id}"] `), id).toBe(true);
           break;
         case "table":
-          expect(animates(tableCss, `.field[data-table="${id}"] `), `${id} in a game`).toBe(true);
+          expect(animates(tableCss, `${MAT}[data-table="${id}"] `), `${id} in a game`).toBe(true);
           expect(animates(collectionCss, `:is(.tavern.app-shell, .cosmetic-look) .collection-miniboard[data-table="${id}"] `), `${id}'s mini board`).toBe(true);
           break;
         case "field":
@@ -1706,6 +1740,11 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
           // R2725000: the Signature signs itself wherever it is worn, by its class on the face. R3015000: retired, kept
           // with its owners; a signed level signs by the same class.
           expect(animates(cosmeticsCss, '.cf.cf-full-art--signed[data-full-art-motion="animated"] '), id).toBe(true);
+          break;
+        case "portrait":
+          // R10040002: a chase hero's bust moves wherever its portrait is drawn (emotes/PortraitArt.tsx).
+          expect(heroesCss, id).toMatch(/\.hero-bust\[data-move\]\s*\{[^}]*animation:[^;]*infinite/);
+          expect(hasEntrance(portraitOfCosmetic(id) ?? "vanilla"), id).toBe(true);
           break;
         case "emote":
           // R10041003: a chase sticker bursts in by its rarity, over the portrait and in the Collection's preview alike.

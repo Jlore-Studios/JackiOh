@@ -904,6 +904,23 @@ mod r2609000_a_watcher_keeps_a_seats_limits {
     }
 }
 
+// R10040000 — the heroes a watcher's board draws
+mod r10040000_the_heroes_a_watcher_sees {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn r10040000_a_watcher_is_sent_both_heroes() {
+        let w = world(false).await;
+        let watcher = w.watch(&w.watcher).await;
+        let sent = watcher.of_type("portraits");
+        assert_eq!(sent.len(), 1, "{:?}", watcher.frames());
+        let seat = w.p1.of_type("portraits").last().cloned().expect("the friend's own frame");
+        assert_eq!((&sent[0]["p1"], &sent[0]["p2"]), (&seat["p1"], &seat["p2"]));
+        // A seat's hand is its own (R1342); a watcher's comes in `spectatorHand`.
+        assert_eq!(sent[0]["emotes"], json!([]));
+    }
+}
+
 // R1351000 — a block mutes the players' emotes
 mod r1351000_a_block_mutes_the_players_emotes {
     use super::*;

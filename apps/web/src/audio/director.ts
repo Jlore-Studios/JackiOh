@@ -364,7 +364,9 @@ export function createSoundDirector(
         voiced.add(event);
         const view = item?.view ?? seen;
         if (view === null) return;
-        const offset = k > 0 ? PAIR_OFFSET_MS : 0;
+        // R10183000: a played Unit's thud waits for its charge, landing with it; the play's
+        // whoosh, impact and voice stay at the start.
+        const offset = k > 0 ? PAIR_OFFSET_MS + (entry.charge?.ms ?? 0) : 0;
         for (const cue of resolve(event, view)) {
           if (cue.kind === "effect" && RECURRING_HOOKS.has(cue.hook)) {
             const sent = `${cue.defId}|${cue.hook}`;

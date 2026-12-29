@@ -198,15 +198,23 @@ function ManaTray({
   const glinting = useLoopMotion(hindered > 0, REST_LOOP_RANK, hindered, `hindered:${String(hindered)}`);
   // R1224, R5389000: the tray's own label names the locked instalment count and the hindered
   // count after the base, joined as a phrase list in the reader's language (#6937, reader's digits).
-  // R3548004: infinite mana reads one state — the base alone, with no crystal row beside it.
+  // #10171: the same parts are printed in text beside the count, so a touch player with no hover
+  // reads them too; the title and the print share one list and can never disagree.
+  // R3548004: infinite mana reads one state — the base alone, with no crystal row beside it, so it
+  // names no counts even where the view still lists a rider or an instalment.
+  const marks: readonly string[] =
+    infinite === true
+      ? []
+      : [
+          ...(locked > 0 ? [t("{count} locked", { count: formatNumber(locked) })] : []),
+          ...(hindered > 0 ? [t("{count} hindered", { count: formatNumber(hindered) })] : []),
+        ];
   const title =
     infinite === true
       ? t("Mana: infinite")
-      : [
-          t("Mana {current}/{max}", { current: formatNumber(mana.current), max: formatNumber(mana.max) }),
-          ...(locked > 0 ? [t("{count} locked", { count: formatNumber(locked) })] : []),
-          ...(hindered > 0 ? [t("{count} hindered", { count: formatNumber(hindered) })] : []),
-        ].join(listSeparator());
+      : [t("Mana {current}/{max}", { current: formatNumber(mana.current), max: formatNumber(mana.max) }), ...marks].join(
+          listSeparator(),
+        );
   return (
     <span
       className="mana"
@@ -236,6 +244,7 @@ function ManaTray({
       <span className="mana-text">
         {infinite === true ? "∞" : `${formatNumber(mana.current)}/${formatNumber(mana.max)}`}
       </span>
+      {marks.length > 0 && <span className="mana-marks">{marks.join(listSeparator())}</span>}
       {credit !== undefined && (
         <span
           className="mana-credit"
@@ -546,6 +555,8 @@ type SeatProps = {
   aside?: ReactNode;
   /** The hero's seat label, over the default `You` or `Opponent` (a practice game's `AI · Easy`). */
   heroLabel?: string;
+  /** R10040002: how long the opening deal runs, while it does. */
+  entranceMs?: number | undefined;
 };
 
 function SeatPlate({
@@ -561,6 +572,7 @@ function SeatPlate({
   portraits,
   aside,
   heroLabel,
+  entranceMs,
 }: SeatProps): ReactElement {
   // A seat keeps what it drew over another region's change (`sameSeatProps`), so it listens for the language itself (R711000).
   useLocale();
@@ -584,6 +596,7 @@ function SeatPlate({
         pops={pops.get(testid.hero(side))}
         emotes={emotes?.(side)}
         portrait={portraits?.[seat.player]}
+        entranceMs={entranceMs}
         {...(heroLabel === undefined ? {} : { seatLabel: heroLabel })}
       />
       {aside === undefined || aside === null ? null : (
@@ -753,6 +766,7 @@ export default function Board({
   highlight = NO_HIGHLIGHT,
   movesLeft,
   enemyLabel,
+  entranceMs,
   ownLabel,
   controlExtras,
   animating,
@@ -1062,6 +1076,7 @@ export default function Board({
           notices={notices}
           emotes={emotes}
           portraits={portraits}
+          entranceMs={entranceMs}
           aside={heroAside?.enemy}
           {...(enemyLabel === undefined ? {} : { heroLabel: enemyLabel })}
         />
@@ -1112,7 +1127,7 @@ export default function Board({
             {transportBelow ? <div className="turn-over turn-over--field" ref={chipHostRef} /> : null}
           </div>
 
-          <Seat view={view} side="you" highlight={highlight} animating={animating} onClick={onClick} onControl={onControl} pops={pops} notices={notices} emotes={emotes} portraits={portraits} aside={heroAside?.own} {...(ownLabel === undefined ? {} : { heroLabel: ownLabel })} />
+          <Seat view={view} side="you" highlight={highlight} animating={animating} onClick={onClick} onControl={onControl} pops={pops} notices={notices} emotes={emotes} portraits={portraits} entranceMs={entranceMs} aside={heroAside?.own} {...(ownLabel === undefined ? {} : { heroLabel: ownLabel })} />
           <Hand side="you" seat={view.you.player} hand={yourHand} cap={view.you.handCap} view={view} highlight={highlight} animating={animating} onClick={onClick} notice={burnNotice("you")} />
         </HoveredHandCardProvider>
 

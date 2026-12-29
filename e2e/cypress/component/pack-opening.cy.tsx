@@ -11,10 +11,13 @@ import { PACK_SLOTS } from "@jackioh/server-config";
 
 import type { OpenedPackResponse } from "../../../apps/web/src/net/api.ts";
 import { PackScene } from "../../../apps/web/src/packs/PackOpening.tsx";
+import { grantTestid } from "../../../apps/web/src/economy/GrantReveal.tsx";
 import { openedPack } from "../../../apps/web/src/packs/fixtures.ts";
 import {
+  PACK_ALTAR_REST_MS,
   PACK_CHARGE_SETTLE_MS,
   PACK_CHARGE_TICK_MS,
+  PACK_DEAL_MS,
   PACK_SLOT_LIFT_PX,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
@@ -74,6 +77,66 @@ function TrackedScene(): React.JSX.Element {
       onClose={() => undefined}
     />
   );
+}
+
+/** R10189000: how long the whole opening's stand-in server takes: longer than the rest, so the rest covers it. */
+const SLOW_ANSWER_MS = PACK_ALTAR_REST_MS * 1.5;
+/** The five backs in the order the whole opening turns them, the Mythic last. */
+const TURN_ORDER = [4, 3, 2, 1, 0] as const;
+
+/** R10189000: one held pack from the tray to the empty altar, as the panel steps the scene, its answer slow. */
+function WholeOpening(): React.JSX.Element {
+  const [opened, setOpened] = useState<OpenedPackResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [empty, setEmpty] = useState(false);
+  return (
+    <PackScene
+      key={empty ? "empty" : "pack"}
+      pack={empty ? null : "Core"}
+      held={opened === null ? 1 : 0}
+      opened={empty ? null : opened}
+      busy={busy}
+      error={null}
+      left={0}
+      batch={[]}
+      onTear={() => {
+        setBusy(true);
+        window.setTimeout(() => {
+          setBusy(false);
+          setOpened({ ...openedPack(), unopened: 0 });
+        }, SLOW_ANSWER_MS);
+      }}
+      onNext={() => undefined}
+      onDone={() => {
+        setEmpty(true);
+      }}
+      onClose={() => undefined}
+    />
+  );
+}
+
+/** Drags the pack from its place in the tray to the middle of the altar, in steps the eye can follow. */
+function dragPackToAltar(): void {
+  cy.get(ts(packTestid.altar)).then(($altar) => {
+    const altar = $altar[0]!.getBoundingClientRect();
+    const to = { x: altar.left + altar.width / 2, y: altar.top + altar.height / 2 };
+    cy.get(ts(packTestid.pack)).then(($pack) => {
+      const pack = $pack[0]!.getBoundingClientRect();
+      const from = { x: pack.left + pack.width / 2, y: pack.top + pack.height / 2 };
+      const at = (share: number): object => ({
+        pointerId: 1,
+        button: 0,
+        clientX: from.x + (to.x - from.x) * share,
+        clientY: from.y + (to.y - from.y) * share,
+        force: true,
+        scrollBehavior: false,
+      });
+      cy.wrap($pack).trigger("pointerdown", at(0));
+      for (const share of [0.2, 0.4, 0.6, 0.8, 1]) cy.wrap($pack).trigger("pointermove", at(share));
+      cy.get(ts(packTestid.altar)).should("have.attr", "data-lit", "true");
+      cy.wrap($pack).trigger("pointerup", at(1));
+    });
+  });
 }
 
 function edgeOverlaps(a: DOMRect, b: DOMRect): boolean {
@@ -273,6 +336,10 @@ describe("#1308 the pack-opening scene", () => {
     cy.tick(PACK_TEAR_MS);
     // R3349000: the fixture's Mythic pull tears into its takeover first; a tap moves on to the grid.
     cy.get(`${ts(packTestid.takeover)} [data-testid="fullscreen-art"]`).click();
+    // R10189000: the cards fly out to their places first.
+    cy.get(ts(packTestid.slots)).should("have.attr", "data-dealing", "true");
+    cy.tick(PACK_DEAL_MS);
+    cy.get(ts(packTestid.slots)).should("not.have.attr", "data-dealing");
     cy.get(back).should("have.attr", "data-glow", "Epic");
     cy.get(back).then(($back) => {
       ($back[0] as HTMLElement & { focus(options?: { focusVisible?: boolean }): void }).focus({ focusVisible: true });
@@ -393,6 +460,9 @@ describe("#1308 the pack-opening scene", () => {
     const progress = PACK_TEAR_COMMIT_FRACTION + PACK_TEAR_FEEDBACK_STEP;
     cy.clock();
     cy.mount(<TrackedScene />);
+    // R10189000: placed on the altar first, which spends; the crimp then tears under the finger as the pack rests.
+    cy.get(ts(packTestid.pack)).click();
+    cy.get(ts(packTestid.pack)).should("have.attr", "data-spot", "altar").and("have.attr", "data-state", "sealed");
     cy.get(ts(packTestid.tear)).should("be.visible").then(($tear) => {
       const rect = $tear[0]!.closest(ts(packTestid.object))!.getBoundingClientRect();
       expect(rect.width, "the pack has a tracked width").to.be.greaterThan(0);
@@ -434,6 +504,80 @@ describe("#1308 the pack-opening scene", () => {
     });
   }
 
+  it("R10189000 the five cards ring the finish button, apart and on screen, at 1280x720", () => {
+    mountScene();
+    cy.get(ts(packTestid.skipAll)).click();
+    cy.get(ts(packTestid.equip(2))).should("exist");
+    cy.get(".pack-slot .cf").should("have.length", 5);
+    cy.get(ts(packTestid.done)).should(($done) => {
+      const doc = $done[0]!.ownerDocument;
+      const win = doc.defaultView!;
+      const done = $done[0]!.getBoundingClientRect();
+      const hud = doc.querySelector(ts(packTestid.bars))!.getBoundingClientRect();
+      const close = doc.querySelector(ts(packTestid.close))!.getBoundingClientRect();
+      const slots = Array.from(doc.querySelectorAll(".pack-slot"), (slot) => slot.getBoundingClientRect());
+      expect(slots, "five cards").to.have.length(5);
+      for (const [index, slot] of slots.entries()) {
+        expect(onScreen(slot, win), `card ${String(index)} is on the screen`).to.equal(true);
+        for (const [what, box] of [["the HUD", hud], ["the ✕", close], ["Done", done]] as const) {
+          expect(edgeOverlaps(slot, box), `${what} and card ${String(index)} overlap`).to.equal(false);
+        }
+        for (let other = index + 1; other < slots.length; other += 1) {
+          expect(edgeOverlaps(slot, slots[other]!), `cards ${String(index)} and ${String(other)} overlap`).to.equal(false);
+        }
+      }
+      // Clockwise from the upper left, the button inside them.
+      const [upperLeft, upperRight, lowerRight, foot, lowerLeft] = slots as [DOMRect, DOMRect, DOMRect, DOMRect, DOMRect];
+      for (const left of [upperLeft, lowerLeft]) expect(left.right).to.be.at.most(done.left);
+      for (const right of [upperRight, lowerRight]) expect(right.left).to.be.at.least(done.right);
+      expect(lowerLeft.top).to.be.greaterThan(upperLeft.top);
+      expect(lowerRight.top).to.be.greaterThan(upperRight.top);
+      expect(foot.top, "the last card closes the ring under the button").to.be.at.least(done.bottom);
+      expect(hud.bottom, "the button is clear of the HUD").to.be.at.most(done.top);
+    });
+  });
+
+  for (const { width, height } of [{ width: 1280, height: 720 }, { width: 390, height: 844 }] as const) {
+    // On the real clock, so `--config video=true` records an opening as a player sees it.
+    it(`R10189000 a whole opening, from the tray to the empty altar, at ${String(width)}x${String(height)}`, () => {
+      cy.viewport(width, height);
+      cy.mount(<WholeOpening />);
+      cy.get(ts(packTestid.pack)).should("have.attr", "data-spot", "tray");
+      dragPackToAltar();
+      cy.get(ts(packTestid.pack)).should("have.attr", "data-spot", "altar").and("have.attr", "data-state", "sealed");
+      // The pack sits in the socket, once it has slid there, in full color though it takes no press.
+      cy.get(ts(packTestid.pack)).should(($pack) => {
+        expect($pack.attr("aria-disabled"), "resting").to.equal("true");
+        expect($pack[0]!.ownerDocument.defaultView!.getComputedStyle($pack[0]!).opacity, "not faded").to.equal("1");
+        const pack = $pack[0]!.getBoundingClientRect();
+        const altar = $pack[0]!.ownerDocument.querySelector(ts(packTestid.altar))!.getBoundingClientRect();
+        expect(Math.abs(pack.left + pack.width / 2 - (altar.left + altar.width / 2)), "centered across").to.be.at.most(1);
+        expect(Math.abs(pack.top + pack.height / 2 - (altar.top + altar.height / 2)), "centered down").to.be.at.most(1);
+      });
+      cy.get(`${ts(packTestid.takeover)} [data-testid="fullscreen-art"]`).click();
+      cy.get(ts(packTestid.slots)).should("not.have.attr", "data-dealing");
+      for (const index of TURN_ORDER) {
+        const back = ts(packTestid.flip(index));
+        cy.get(back).trigger("pointerdown", { scrollBehavior: false });
+        cy.get(back).then(($back) => {
+          // The Common and the Rare turn on the click, the held ones when their charge is full.
+          if (index > 1) $back[0]!.click();
+        });
+        cy.get(ts(packTestid.slot(index))).should("have.attr", "data-revealed", "true");
+        // The dropped cosmetic's own reveal plays over the scene (R3349000); taps move it on.
+        if (index === 2) {
+          cy.get(ts(grantTestid.scene)).click();
+          cy.get(ts(grantTestid.scene)).click();
+          cy.get(ts(grantTestid.scene)).should("not.exist");
+        }
+      }
+      cy.get(ts(packTestid.done)).click({ scrollBehavior: false });
+      cy.get(ts(packTestid.scene)).should("have.attr", "data-dissolving", "true");
+      cy.get(ts(packTestid.altarEmpty)).should("be.visible");
+      cy.get(ts(packTestid.roomShop)).should("be.visible");
+    });
+  }
+
   it("under Reduce motion the results show at once with no animation", () => {
     writeSettings({ reduceMotion: true });
     mountScene();
@@ -472,6 +616,41 @@ describe("#1999 the pack-opening scene on a phone", () => {
       expectInReach(ts(packTestid.pack));
       expectInReach(ts(packTestid.skipAll));
       expectInReach(ts(packTestid.close));
+      expectNoSidewaysScroll();
+    });
+
+    it(`R10189000 sealed, the altar, the pack and the actions are in reach at ${size}`, () => {
+      cy.viewport(width, height);
+      cy.mount(
+        <PackScene
+          pack="Core"
+          held={3}
+          others={[
+            { pack: "global", count: 1 },
+            { pack: "Classic", count: 2 },
+            { pack: "Meditative", count: 12 },
+          ]}
+          opened={null}
+          busy={false}
+          error={null}
+          left={0}
+          batch={[]}
+          onTear={() => undefined}
+          onNext={() => undefined}
+          onClose={() => undefined}
+        />,
+      );
+      for (const testid of [packTestid.altar, packTestid.pack, packTestid.roomStack("global"), packTestid.skipAll, packTestid.close]) {
+        expectInReach(ts(testid));
+      }
+      cy.get(ts(packTestid.pack)).should(($pack) => {
+        const doc = $pack[0]!.ownerDocument;
+        const box = (testid: string): DOMRect => doc.querySelector(ts(testid))!.getBoundingClientRect();
+        const pack = $pack[0]!.getBoundingClientRect();
+        expect(edgeOverlaps(pack, box(packTestid.altar)), "the pack starts off the altar").to.equal(false);
+        expect(edgeOverlaps(pack, box(packTestid.skipAll)), "the actions are clear of the pack").to.equal(false);
+        expect(edgeOverlaps(box(packTestid.roomCount), box(packTestid.skipAll)), "and of its count").to.equal(false);
+      });
       expectNoSidewaysScroll();
     });
 

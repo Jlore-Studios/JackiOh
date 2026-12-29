@@ -610,6 +610,11 @@ describe("portraits and emotes", () => {
     expect(parseServerFrame(JSON.stringify({ type: "portraits", p1: "core-008", p2: "shredder" }))).toBeNull();
   });
 
+  it("R10040000 a watcher's `portraits` frame, its hand empty, still names both heroes and deals no hand", () => {
+    const frame = { type: "portraits", p1: "ky", p2: "gary", emotes: [], format: "all" };
+    expect(parseServerFrame(JSON.stringify(frame))).toMatchObject({ type: "portraits", p1: "ky", p2: "gary", emotes: null });
+  });
+
   it("R6371000 a `portraits` frame names the game's format, a drawn Random format as the one drawn, and none is all", () => {
     const h = connected();
     expect(h.client.snapshot().format).toBe("all");

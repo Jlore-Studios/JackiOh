@@ -3,6 +3,7 @@
 //! owned where worn, else the kind's default. A registry of the tests' own holds the rule, not the data.
 
 use jackioh_engine::EMOTE_HAND_SIZE;
+use jackioh_engine::wire::emotes::PortraitId;
 use jackioh_shared::cosmetics::{
     CardCosmetic, Cosmetic, CosmeticKind, CosmeticRarity, LevelAdds, OfferClause, OwnedCosmetics,
     VERSION_FULL_ART_ID, VariantLevel, registry,
@@ -642,6 +643,49 @@ fn r1834002_a_freeze_call_reads_from_bare_json() {
     assert_eq!(frozen.seat, Loadout::defaults().seat);
     let text: Value = serde_json::to_value(LoadoutAnswer::Frozen(frozen)).expect("serializes");
     assert!(text.get("frozen").is_some_and(|loadout| loadout.get("seat").is_some()));
+}
+
+#[test]
+fn r10040000_a_seat_wears_its_decks_hero_then_the_owned_favorite_then_vanilla() {
+    let picks = |favorite: Option<&str>, owned: &[&str]| SeatPicks {
+        owned: OwnedCosmetics {
+            cards: Vec::new(),
+            account: owned.iter().map(|id| (*id).to_owned()).collect(),
+        },
+        account: AccountPicks::of_settings(Some(&AccountSettings {
+            cosmetics: favorite.map(|id| ("portrait".to_owned(), id.to_owned())).into_iter().collect(),
+            ..AccountSettings::default()
+        })),
+        ..SeatPicks::default()
+    };
+    let ky = picks(Some("portrait-ky"), &["portrait-ky"]);
+    assert_eq!(ky.hero(None, false), PortraitId::Ky);
+    assert_eq!(ky.hero(Some("gary"), false), PortraitId::Gary);
+    // Mr. Vanilla picked on the deck is a pick, not the lack of one.
+    assert_eq!(ky.hero(Some("vanilla"), false), PortraitId::Vanilla);
+    for none in [
+        picks(None, &["portrait-ky"]),
+        picks(Some("portrait-ky"), &[]),
+        picks(Some("portrait-nobody"), &["portrait-nobody"]),
+        picks(Some("table-marble"), &["table-marble"]),
+    ] {
+        assert_eq!(none.favorite(), None);
+        assert_eq!(none.hero(None, false), PortraitId::Vanilla);
+        assert_eq!(none.hero(Some("gary"), false), PortraitId::Gary);
+    }
+}
+
+#[test]
+fn r10040000_all_random_wears_the_favorite_else_the_deal() {
+    let mut picks = SeatPicks::default();
+    assert_eq!(picks.hero(Some("timmy"), true), PortraitId::Timmy);
+    picks.account = account(&[(CosmeticKind::Portrait, "portrait-yile")], true);
+    assert_eq!(picks.hero(Some("timmy"), true), PortraitId::Timmy, "not owned");
+    picks.owned.account.push("portrait-yile".to_owned());
+    assert_eq!(picks.hero(Some("timmy"), true), PortraitId::Yile);
+    // A favorite of Mr. Vanilla, whom every account owns, is brought too.
+    picks.account = account(&[(CosmeticKind::Portrait, "portrait-vanilla")], true);
+    assert_eq!(picks.hero(Some("timmy"), true), PortraitId::Vanilla);
 }
 
 fn hand_picks(hand: &str, owned: &[&str]) -> SeatPicks {

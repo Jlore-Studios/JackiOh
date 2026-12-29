@@ -165,7 +165,7 @@ export function entranceEchoMs(D: number, landMs: number): number {
 }
 
 /** R2722001: when in its entry an entrance's card lands: after the hold (and a slam's anticipation), at FX_SLAM_AT of the motion. */
-export function entranceLandMs(entry: Pick<AnimationEntry, "slam" | "setPiece">, D: number): number {
+export function entranceLandMs(entry: Pick<AnimationEntry, "slam" | "setPiece" | "charge">, D: number): number {
   const wait = leadMs(entry);
   return wait + frac(FX_SLAM_AT, D - wait);
 }

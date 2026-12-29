@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { BG_ACTIONS_PER_SECOND, MATCH_OVER_CLOSE_CODE, SEAT_TAKEN_CLOSE_CODE } from "@jackioh/server-config";
 import type { BgPhase, BgView } from "@jackioh/run";
 
+import { DEFAULT_CARD_COSMETICS } from "../cards/cosmetics.ts";
+import type { SeatLoadout } from "../cards/loadouts.ts";
 import { ACTION_UNCONFIRMED_ERROR, NOT_CONNECTED_ERROR, RECONNECT_DELAYS_MS, type Timers } from "../game/net.ts";
 import { fakeSockets, type FakeSocket } from "../test/fakeSocket.ts";
 import { must } from "../test/stubServer.ts";
@@ -85,11 +87,45 @@ describe("the frames", () => {
     expect(h.game.snapshot()).toMatchObject({ connection: "open", table: null });
   });
 
-  it("knows the server's five and drops any other", () => {
-    for (const frame of [{ type: "view", view: {} }, { type: "fight", fight: {} }, { type: "clock", now: 1, deadline: null }, { type: "ack", nonce: "n" }, { type: "error", code: "illegal_action", message: "no" }]) {
+  it("R9962001 keeps what each seat wears from before the first view, and adds each card's picks to it", () => {
+    const h = harness();
+    h.game.connect();
+    h.socket().open();
+    const plain = { ...DEFAULT_CARD_COSMETICS };
+    const seats = [{ ...plain, table: "table-felt" }, plain];
+    h.socket().deliver({ type: "loadouts", seats });
+    expect(h.game.snapshot().table).toBeNull();
+    h.socket().deliver({ type: "view", view: shopView() });
+    const told = (): readonly SeatLoadout[] => must(h.game.snapshot().table?.loadouts, "loadouts");
+    expect(told()).toEqual([{ seat: seats[0], cards: {} }, { seat: plain, cards: {} }]);
+
+    const [mine, theirs] = told();
+    h.socket().deliver({ type: "cardLoadouts", seat: 1, cards: [{ cardId: "core-001", border: "border-bone", foil: "no-such-foil", augments: [] }] });
+    expect(told()[1]?.cards).toEqual({ "core-001": { border: "border-bone", foil: DEFAULT_CARD_COSMETICS.foil } });
+    expect(told()[0]).toBe(mine);
+    expect(told()[1]).not.toBe(theirs);
+    h.socket().deliver({ type: "cardLoadouts", seat: 1, cards: [{ cardId: "core-002", border: "border-bone", augments: [] }] });
+    expect(Object.keys(must(told()[1], "a seat").cards)).toEqual(["core-001", "core-002"]);
+    // A seat the lobby has not, and a view, change nothing.
+    const held = told();
+    h.socket().deliver({ type: "cardLoadouts", seat: 9, cards: [] });
+    h.socket().deliver({ type: "view", view: phased("shop", 2) });
+    expect(told()).toBe(held);
+    // The next socket says it all again, and no face is drawn anew for it.
+    h.socket().deliver({ type: "loadouts", seats });
+    told().forEach((seat, index) => {
+      expect(seat).toBe(held[index]);
+    });
+    // A seat that reads as nothing wears the defaults.
+    h.socket().deliver({ type: "loadouts", seats: [null, plain] });
+    expect(told()[0]?.seat).toEqual(plain);
+  });
+
+  it("knows the server's seven and drops any other", () => {
+    for (const frame of [{ type: "view", view: {} }, { type: "fight", fight: {} }, { type: "clock", now: 1, deadline: null }, { type: "ack", nonce: "n" }, { type: "error", code: "illegal_action", message: "no" }, { type: "loadouts", seats: [] }, { type: "cardLoadouts", seat: 0, cards: [] }]) {
       expect(parseBattlegroundsFrame(JSON.stringify(frame)), frame.type).toEqual(frame);
     }
-    for (const text of ["", "[]", "{", '{"type":"view"}', '{"type":"clock","now":"1","deadline":2}', '{"type":"new"}']) {
+    for (const text of ["", "[]", "{", '{"type":"view"}', '{"type":"clock","now":"1","deadline":2}', '{"type":"new"}', '{"type":"loadouts","seats":{}}', '{"type":"cardLoadouts","seat":"p1","cards":[]}']) {
       expect(parseBattlegroundsFrame(text), text).toBeNull();
     }
   });
@@ -99,7 +135,7 @@ describe("the frames", () => {
     const h = inGame(view);
     h.socket().deliver({ type: "fight", fight });
     h.socket().deliver({ type: "clock", now: 500, deadline: 20_500 });
-    expect(h.game.snapshot().table).toEqual({ view, fight, deadline: NOW + 20_000, refusal: null });
+    expect(h.game.snapshot().table).toEqual({ view, fight, deadline: NOW + 20_000, refusal: null, loadouts: null });
 
     // Another round's fight is not this one's, and a new phase starts with neither.
     h.socket().deliver({ type: "fight", fight: { ...fight, round: fight.round + 1 } });

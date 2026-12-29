@@ -431,6 +431,12 @@ lengths are the run crate's. After every output but `timer` and `clock` the serv
 the socket's frames (`BgClientMessage`, `BgServerMessage`, R9256004, a spectator's among them, R9939000) and a custom lobby as its route answers it (`BgLobbyView`, R9258000), which are generated for the client; the
 machine is not, since no browser runs a lobby.
 
+`src/battlegrounds_loadout.rs` is `src/loadout.rs`'s rule for a lobby, which has no deck and up to eight seats:
+`cards_to_freeze` (every card of the content, by the card its picks are held under, `look_of`; R9962000),
+`shown_in_view` and `shown_in_fight` (the cards a frame shows as somebody's; never the other side's Traps) and
+`picks_due` (which of their picks a socket is owed; R9962001). It takes the caller's `sent` set and draws nothing.
+`tests/battlegrounds_loadout.rs` holds it. Only the server calls it.
+
 ### Duos co-op (`src/host/duos.rs`, `src/host/again.rs`)
 
 The co-op host (`crates/server/src/duos/actor.rs`, fullsend SPEC S4 to S6, B35 to B40) is the twin of the

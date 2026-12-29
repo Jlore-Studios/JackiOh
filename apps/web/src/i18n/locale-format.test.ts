@@ -194,6 +194,7 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "packs/HeldPacksTray.tsx", english: "Unopened packs: {total}", keys: ["total"] },
   { file: "packs/HeldPacksTray.tsx", english: "{pack}: {count} unopened", keys: ["count"] },
   { file: "packs/HeldPacksTray.tsx", english: "Open all {count}", keys: ["count"] },
+  { file: "packs/PackAltar.tsx", english: "{pack}: {count} unopened", keys: ["count"] },
   { file: "packs/packs.ts", english: "Duplicate: +{card} card token bar, +{cosmetic} cosmetic token bar", keys: ["card", "cosmetic"] },
   { file: "packs/packs.ts", english: "{set}: {before} → {after} / {total}", keys: ["before", "after", "total"] },
   { file: "game/deckbuilder/FilterBar.tsx", english: "Filters · {count}", keys: ["count"] },

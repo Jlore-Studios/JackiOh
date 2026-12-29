@@ -29,7 +29,7 @@ export function HeroPick(): ReactElement {
   const picked = view.seats[view.seat]?.hero;
   return (
     <div className="bg-pick" data-testid={bgTestid.heroPick}>
-      <Backdrop />
+      <Backdrop seat={view.seat} />
       <header className="bg-pick__head">
         <PageTitle>{picked === undefined ? t("Pick your hero") : t("Waiting for the others")}</PageTitle>
         <ShopClock deadline={deadline} />

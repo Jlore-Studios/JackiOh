@@ -362,6 +362,27 @@ describe("R9486000 the faces of a Tower or Dungeon fight come from its seed", ()
     }
   });
 
+  it("R10040000 a favorite leaves a seeded fight's enemy as it was", () => {
+    for (const seed of SEEDS) {
+      for (const config of [tower, dungeon]) {
+        const drawn = practicePortraits(config(seed));
+        expect(practicePortraits(config(seed), undefined, "ky")).toEqual({ p1: "ky", p2: drawn.p2 });
+        // A Tower's saved deck: its own hero wins, and one with none brings the favorite.
+        expect(practicePortraits(config(seed), "shredder", "ky")).toEqual({ p1: "shredder", p2: drawn.p2 });
+        expect(practicePortraits(config(seed), null, "ky")).toEqual({ p1: "ky", p2: drawn.p2 });
+      }
+    }
+  });
+
+  it("R10040000 a practice deck brings its own hero, else the favorite, and the tutorial neither", () => {
+    const saved = (portrait: string | null): PracticeStartConfig => ({ seed: "s", difficulty: "easy", humanSeat: "p1", deck: { kind: "saved", index: 0, cards: [], portrait } });
+    expect(practicePortraits(saved("gary"), undefined, "yile").p1).toBe("gary");
+    expect(practicePortraits(saved("vanilla"), undefined, "yile").p1).toBe("vanilla");
+    expect(practicePortraits(saved(null), undefined, "yile").p1).toBe("yile");
+    expect(practicePortraits(saved(null)).p1).toBe("vanilla");
+    expect(practicePortraits({ ...saved(null), lesson: {} as NonNullable<PracticeStartConfig["lesson"]> }, undefined, "yile")).toEqual({ p1: "vanilla", p2: "vanilla" });
+  });
+
   it("R9486000 a free game still draws from Math.random", () => {
     const free: PracticeStartConfig = { seed: "seed-0", difficulty: "medium", humanSeat: "p1", deck: { kind: "random" } };
     const random = vi.spyOn(Math, "random").mockReturnValue(0);
