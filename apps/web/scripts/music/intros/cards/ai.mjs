@@ -47,4 +47,7 @@ export const CARDS = [
   { card: "infiniteassault-238", family: "ai", name: "Critical Temperature", set: "Infinite Assault", type: "Field Spell", tags: ["AI", "Overclock", "Commander"], rarity: "Legendary" },
   { card: "infiniteassault-239", family: "ai", name: "Zero-Day", set: "Infinite Assault", type: "Unit", tags: ["AI", "Jailbreak", "Commander"], rarity: "Mythic" },
   { card: "infiniteassault-240", family: "ai", name: "Unpatched", set: "Infinite Assault", type: "Trap", tags: ["AI", "Jailbreak", "Commander"], rarity: "Legendary" },
+  // ---- Tokens #9997 gave a rarity: their tag names the family ----
+  { card: "infiniteassault-216-1", family: "ai", name: "Singularity", set: "Infinite Assault", type: "Unit", tags: ["AI", "Singularity", "Token"], rarity: "Mythic" },
+  { card: "infiniteassault-235-1", family: "ai", name: "The Prime Generator, Iteration Two", set: "Infinite Assault", type: "Unit", tags: ["AI", "Commander", "Token"], rarity: "Mythic" },
 ];

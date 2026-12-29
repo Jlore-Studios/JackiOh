@@ -104,5 +104,5 @@
   "classic-088": { cast: { motif: "curse" } }, // Siphon Squad
   "classic-089": "none: vanilla", // Paul Allen's Ghost
   "classic-090": { bespoke: "shrineDescent", entrance: "abyssSurface", aura: { look: "abyssWhirl", palette: "Dark/shadow", scope: "zone" }, takeover: "abyss", signature: true }, // In Too Deep
-  "classic-t-glitch": "none: token with no text", // Glitch
+  "classic-t-glitch": { bespoke: "glitchOut", signature: true }, // Glitch
 }

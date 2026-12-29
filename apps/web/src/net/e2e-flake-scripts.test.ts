@@ -18,7 +18,7 @@ interface Outcome {
 
 interface Hunt {
   RUNS: number;
-  resolveSpec: (name: string, e2e: string[], component: string[]) => { path: string; component: boolean };
+  resolveSpec: (name: string, e2e: string[], component: string[]) => { path: string; component: boolean }[];
   outcomeOf: (status: number | null, output: string) => Outcome;
   summary: (spec: string, outcomes: Outcome[]) => string;
 }
@@ -93,21 +93,26 @@ describe("#6015 flake-hunt.mjs: one spec run N times, and its pass rate", () => 
   });
 
   it("finds a spec by its number, its file name or its path, and a component spec runs as one", () => {
-    const lobby = { path: "cypress/e2e/54-private-lobby.cy.ts", component: false };
+    const lobby = [{ path: "cypress/e2e/54-private-lobby.cy.ts", component: false }];
     expect(hunt.resolveSpec("54", e2e, component)).toEqual(lobby);
     expect(hunt.resolveSpec("54-private-lobby.cy.ts", e2e, component)).toEqual(lobby);
     expect(hunt.resolveSpec("cypress/e2e/54-private-lobby.cy.ts", e2e, component)).toEqual(lobby);
-    expect(hunt.resolveSpec("deckbuilder-layout.cy.tsx", e2e, component)).toEqual({
-      path: "cypress/component/deckbuilder-layout.cy.tsx",
-      component: true,
-    });
+    expect(hunt.resolveSpec("deckbuilder-layout.cy.tsx", e2e, component)).toEqual([
+      {
+        path: "cypress/component/deckbuilder-layout.cy.tsx",
+        component: true,
+      },
+    ]);
   });
 
-  it("refuses a name that is no spec, and a number two specs share", () => {
-    expect(() => hunt.resolveSpec("no-such-spec.cy.ts", e2e, component)).toThrow(/names 0 specs/);
+  it("a number two specs share resolves to both, in order, and a name that is no spec throws", () => {
     // 56-board-notices-overlay and 56-play-hub.
     expect(e2e.filter((spec) => spec.startsWith("56-")).length).toBeGreaterThan(1);
-    expect(() => hunt.resolveSpec("56", e2e, component)).toThrow(/names 2 specs: .*56-board-notices-overlay.*56-play-hub/);
+    expect(hunt.resolveSpec("56", e2e, component)).toEqual([
+      { path: "cypress/e2e/56-board-notices-overlay.cy.ts", component: false },
+      { path: "cypress/e2e/56-play-hub.cy.ts", component: false },
+    ]);
+    expect(() => hunt.resolveSpec("no-such-spec.cy.ts", e2e, component)).toThrow(/names 0 specs/);
   });
 
   it("a run whose test passed only on its second attempt is a failed run, though Cypress exits 0", () => {

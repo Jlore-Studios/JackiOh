@@ -552,6 +552,16 @@ describe("R711000 internationalisation and reader language", () => {
     expect(window.localStorage.getItem("jackioh.locale")).toBe("zh-CN");
 
     fireEvent.click(button);
+    fireEvent.click(document.querySelector('[data-testid="language-option-es"]') ?? button);
+    await vi.waitFor(() => {
+      expect(button).toHaveTextContent("ES");
+    });
+
+    expect(getLocale()).toBe("es");
+    expect(document.documentElement.lang).toBe("es");
+    expect(window.localStorage.getItem("jackioh.locale")).toBe("es");
+
+    fireEvent.click(button);
     fireEvent.click(document.querySelector('[data-testid="language-option-en"]') ?? button);
     await vi.waitFor(() => {
       expect(button).toHaveTextContent("EN");
@@ -1804,8 +1814,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN"]);
-    expect(HIDDEN).toEqual(["es", "pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es"]);
+    expect(HIDDEN).toEqual(["pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1827,6 +1837,22 @@ describe("R9596000 a language that is not finished", () => {
       expect(document.documentElement.lang, tag).toBe("en");
       expect(load, tag).not.toHaveBeenCalled();
     }
+  });
+
+  it("R9602000 a Spanish browser opens in Spanish, and a reader of another picks it", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["es-419", "en"]);
+    await initLocale();
+    expect(getLocale()).toBe("es");
+    expect(document.documentElement.lang).toBe("es");
+    expect([t("Settings"), t("{count} cards", { count: 3 })]).toEqual(["Ajustes", "3 cartas"]);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("es")).resolves.toBe("es");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Ajustes", "es"]);
   });
 
   it("R9596000 the browser's tags match their language once it is on", () => {

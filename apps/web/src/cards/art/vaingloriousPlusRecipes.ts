@@ -353,7 +353,7 @@ export const VAINGLORIOUS_PLUS_SCENES: readonly VgPlusScene[] = [
   {
     id: "vaingloriousplus-t-false-vacuum",
     template: "spell",
-    rank: "plain",
+    rank: "mythic",
     subject: [
       { part: "void-swirl", x: 50, y: 62, scale: 2, paint: "violet-700" },
       { part: "bubble-column", x: 72, y: 72, scale: 1.1, paint: "cyan-400" },
