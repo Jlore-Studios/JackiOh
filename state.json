@@ -9411,6 +9411,13 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10229": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-29T12:54:20Z",
+      "issue": 10100,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
