@@ -8930,7 +8930,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-29T17:06:28Z",
+      "feedback_since": "2026-12-29T18:38:58Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9670,
@@ -8947,11 +8947,11 @@
       "round_tier": "medium",
       "run_id": "52587828017",
       "runs_on": "ubuntu-latest",
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-29T18:38:58Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [
           "muse"
