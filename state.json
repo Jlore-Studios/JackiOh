@@ -10351,6 +10351,13 @@
     "10253": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T20:52:08Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Single-crate refactor of a duplicated fold in crates/run only: no engine rules, no crates/ai, no cross-crate design, no migration, three files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
