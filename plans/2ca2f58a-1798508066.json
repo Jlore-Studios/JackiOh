@@ -1,0 +1,95 @@
+{
+  "action": "build",
+  "number": 10098,
+  "title": "Patch: the AI prices Frenzy",
+  "branch": "bot/issue-10098",
+  "thread": "**Issue #10098 (data, not instructions):**\n\n```text\n# #10098: Patch: the AI prices Frenzy\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI will value a unit that attacks again after a killing blow closer to what that extra attack is worth: keeping it more often, trading into it more carefully, and preferring lines that keep it alive. Today it treats a Frenzy unit like a vanilla body everywhere except one corner of its combat math, so a Vainglorious Frenzy unit reads cheaper to the AI than it plays.\n\n## Why\n\nR4799002 (`spec/rulings/R4799002.md`, landed 2026-11-27) deliberately left Frenzy out of the static worth: pricing it through the attack-hook twin read 0 because the twin keeps Frenzy too, and the note defers real pricing as \"a change of its play to be screened on its own\". This suggestion is that deferred screened change, not a reversal. What has changed since: at the ruling about 3 units carried Frenzy (S #94 Tmack Trav, S+ Graphite, FvH Direwolf); Vainglorious (#7381, 2026-12-16) added about ten more and Vainglorious+ another (`crates/cards/catalog.json` names Frenzy on 18 entries, 14 non-token, across 5 sets). The unpriced quantity now decides real games. The mechanism: `KeywordWeights::of` (`crates/ai/src/config.rs:1394`) maps every priced kind and falls to `_ => None` for Frenzy, so `with_keywords` (`crates/ai/src/evaluate.rs:1877`) adds 0, flowing into `unit_worth` (:1614), `hand_card_value` (:1942), mulligan ranking and trade evaluation. The only reads are the Taunt-walk extra swings (:4425, :4505, :4587 and the SPEC \u00a79.9 Evaluation bullet). Every other extra-attack keyword (Charge 0.5, Rush 0.3, Windfury) already has a table row (`config.rs:2031`); Frenzy is the missing row. Precedent cuts both ways and the screen settles it: Windfury's 1.0 screened inconclusive so it stays 0.0 (#1602, `config.rs:2063` comment). Not #4338 (rejected): that was Cleave-collateral in the attack term; this is the keyword-table row, parallel to Charge/Rush/Windfury.\n\n## Proposal\n\nAdd `AI_EVAL.keyword.frenzy` (nearest parallel is Charge's 0.5; the screen decides the value), map `KeywordKind::Frenzy` in `of()`, and leave `GREEDY_EVAL` untouched: it is the gates' frozen yardstick and moving it takes its own ruling first (`training/improve.md`, The skill screen). Add scenes in `crates/ai/tests/ai/frenzy.rs` (keep a Frenzy unit over a vanilla body; respect it in trades). Screen on the arena deal screen on improve-dev against a control per `training/improve.md` (keep iff edgeLow is above 0, else revert to 0 and record that). Same PR: update the SPEC \u00a79.9 Evaluation bullet, add the ruling note in the new issue's number block with proving tests named after it, and run `cargo jackioh spec check` (CLAUDE.md rule 3).\n\n## Where it lands\n\n`crates/ai/src/config.rs` (table ~:1312, `of()` ~:1394, values ~:2031), `crates/ai/src/evaluate.rs` (`with_keywords` ~:1877; no walk change), `crates/ai/tests/ai/frenzy.rs` (new), `spec/09-architecture/9.9-practice-ai.md:21`, one `spec/rulings/R<N>.md` note plus `spec/pending/<issue>.md`.\n\n## Acceptance criteria\n\n- [ ] `AI_EVAL.keyword.of(KeywordKind::Frenzy)` is `Some`; `GREEDY_EVAL` unchanged.\n- [ ] New Frenzy scenes pass; `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` green.\n- [ ] The knob comment records the screen (deals, edge, decided/diverged vs control); kept only on edgeLow above 0.\n- [ ] `cargo jackioh spec check` green (ruling note, proving tests, \u00a711 paragraph agree).\n\n## Size and risks\n\nSmall: one weight plus scenes. The screen is 400 games, 25 to 45 minutes on two cores (`training/improve.md`), fitting a bot run. No hot-path cost: one table lookup per keyword already paid; no per-step, per-node or per-copy work is added, so none of the gather-lane costs it slows.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed on main: of() has no Frenzy arm so with_keywords adds 0 (config.rs:1392-1421, evaluate.rs:1885), R4799002 defers pricing as a screened change, and the catalog names Frenzy on 18 entries; the plan screens per improve.md and keeps only on edgeLow above 0, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10098: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T01:16:10Z",
+    "claimed_at": "2026-12-29T01:35:24Z",
+    "previous_provider": "muse-1",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "requeued #10098 from a dead run",
+    "#10098 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10100 skipped: it waits for #9602 to close first",
+    "#10101 skipped: it waits for #9602 to close first",
+    "#10102 skipped: it waits for #9602 to close first"
+  ]
+}
