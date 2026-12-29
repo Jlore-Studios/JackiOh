@@ -4395,6 +4395,13 @@
     "10110": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T04:19:05Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "no hard line holds: client-only effects, their tests and the benchmark's reader (about 28 files in apps/web, e2e and spec), with no engine, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
