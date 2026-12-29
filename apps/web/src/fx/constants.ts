@@ -579,3 +579,12 @@ export const FX_TEXT = {
   /** R9269003: a solved puzzle's execution. */
   solved: "Solved!",
 } as const;
+
+/** R8519001: how long a cause's link outlasts its entry, so a squeezed one can still be seen. */
+export const FX_LINK_TAIL_MS = 250;
+/** R8519001: how long the link to a cast waits for the face it points at to be held up. */
+export const FX_LINK_CAST_DELAY_MS = 160;
+/** R8519001: the shortest link drawn, in pixels, between two things that touch. */
+export const FX_LINK_MIN_PX = 28;
+/** R8519001: how far down the thing it reaches a link points, as a share of its height. */
+export const FX_LINK_AIM_Y = 0.2;

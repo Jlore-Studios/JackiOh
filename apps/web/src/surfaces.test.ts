@@ -259,6 +259,8 @@ const PILL_RULES: string[] = [
   "game/board.css: .power-used",
   "game/board.css: .stat",
   "game/board.css: .turn-mechanism-clock",
+  // R8519002: a merged run's count.
+  "game/causes.css: .cause-count",
   'game/clock.css: .clock-line[data-urgency="final"], .clock-line[data-urgency="last10"]',
   "game/deckbuilder/deckbuilder.css: .db-deck-meter",
   "game/deckbuilder/deckbuilder.css: .db-drag-ghost",
@@ -293,6 +295,8 @@ const PILL_RULES: string[] = [
   'game/prompt.css: .prompt[data-prompt-layout="cards"][data-bare] > .prompt-answer-stop',
   "game/showcase/showcase.css: .showcase-caption",
   "game/showcase/showcase.css: .showcase-ordinal",
+  // R8519000: what a held-up cause shrinks to.
+  "game/showcase/showcase.css: .showcase[data-tag] .showcase-card > .showcase-name",
   "game/spent.css: .card-unit > .spent-badge",
   "game/starscape.css: .starscape-node",
   "patches/patches.css: .patch-retry",

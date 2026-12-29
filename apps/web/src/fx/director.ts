@@ -330,6 +330,7 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
       }
       case "ghost":
       case "fog":
+      case "link":
       case "module": {
         const from = measure(cue.from);
         if (from === null) return null;

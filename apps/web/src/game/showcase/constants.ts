@@ -65,6 +65,9 @@ export const MULTICAST_TEXT = {
   said: "cast",
 } as const;
 
+/** R8519000: over a card held up as the cause of what is happening. */
+export const CAUSE_TEXT = { by: "Effect of {name}", unknown: "A card's effect" } as const;
+
 /** Issue #1493: `{whose}` is the reader's seat. */
 export const TRAP_REVEAL_TEXT = {
   caption: "Trap revealed",
@@ -90,6 +93,8 @@ export const showcaseTestid = {
   live: "showcase-live",
   ribbon: "showcase-ribbon",
   ordinal: "showcase-ordinal",
+  /** R8519000: the name a held-up cause shrinks to while it would stand over what its effects reach. */
+  name: "showcase-name",
   /** R7600000: under a played Smoothie, the Fruits it runs. */
   runs: "showcase-runs",
   /** R436: static Call to Chaos result, one line per effect, when effects do not draw. */
@@ -109,4 +114,4 @@ export const showcaseTestid = {
 } as const;
 
 /** `data-showcase` holds the practice AI; casts apply to either seat (R502). */
-export type ShowcaseKind = "played" | "set" | "hidden" | "cast" | "multicast" | "trap";
+export type ShowcaseKind = "played" | "set" | "hidden" | "cast" | "multicast" | "trap" | "cause";

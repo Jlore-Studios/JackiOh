@@ -252,6 +252,6 @@ The AI's sweep constants (`AI_SWEEP` in `crates/ai/src/sweep.rs`, R186, R390): `
 - `cargo jackioh spec check` is clean: every SPEC §11 row, R1–R439 and the blocks the workstreams used, has a ruling note with a proving test.
 - Fuzz gate: `cargo jackioh fuzz` runs 1,000 seeds with the full card pool and prints its own counts (seeds, panics, games over the action bound, replay mismatches, invariant violations, endings). CI plays seeds 1–200 on every pull request and the daily run 10,000, plain and with `--handicap`. The card pool is never reduced, and any exclusion must be a named entry in `POOL_EXCLUSIONS` (`crates/tools/src/fuzz.rs`) with a reason, printed on every run so a narrowing cannot be hidden.
 - `cargo jackioh golden check` folds the hotseat fixture to `HOTSEAT_HASH`.
-- `animations.test.ts` passes: every event type animated, reduced-motion path drains synchronously.
+- `animations.test.ts` passes: every event type animated, reduced-motion path drains synchronously but for the cause beats (R8519003).
 - A networked room-code game between two browsers completes and records a result.
 - The spec has a ruling note for every ruling the code makes; no ruling exists only in code comments.

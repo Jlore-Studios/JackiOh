@@ -10,6 +10,7 @@ import { chaosRollOf, type ChaosRoll } from "../../fx/chaos.ts";
 import { rollBatchOf, type RollBatch } from "../../fx/rolls.ts";
 import { faceDownCost, sideOf } from "../contract.ts";
 import { firesAgain } from "../animations.ts";
+import { castTotals } from "../causes.ts";
 import { createPlayTracker, type PlayTracker } from "../runs.ts";
 import { HIDDEN_CARD, cardInView } from "../faces.ts";
 
@@ -26,8 +27,10 @@ export type ShowcasePlay = {
   cost?: number;
   /** R502: set only for cards cast on draw. */
   castOnDraw?: true;
-  /** Another card cast it: that card's definition (null when the view hides it) and which of its casts this is, 1 on. */
-  castBy?: { defId: string | null; ordinal: number };
+  /** Another card cast it: that card's definition (null when the view hides it) and which of its casts this is, 1 on. R8519002: `total` is how many it makes, set once that is known and past one. */
+  castBy?: { defId: string | null; ordinal: number; total?: number };
+  /** R8519000: held up as the cause of the effects in flight, not as a play of its own. */
+  cause?: true;
   /** A trap reveal: which of the batch's `trapFired` events this is, 1 on, and how many there are. */
   trapReveal?: { ordinal: number; total: number };
   /** R7600000: a played Smoothie's Fruits, each on its face, as its `cardPlayed` names them. */
@@ -134,6 +137,7 @@ export function showcasePlays(
   const total = fresh.filter((event) => event.type === "trapFired" && !firesAgain(event)).length;
   let revealed = 0;
   const items: ShowcaseItem[] = [];
+  const casts: { by: string; ordinal: number; castBy: NonNullable<ShowcasePlay["castBy"]> }[] = [];
   fresh.forEach((event, at) => {
     const cast = plays.see(event);
     if (event.type === "trapFired") {
@@ -163,8 +167,14 @@ export function showcasePlays(
     if (onDraw) items.push({ play: { ...play, castOnDraw: true }, event });
     else if (cast !== null) {
       const by = cast.by.defId === HIDDEN_CARD ? null : cast.by.defId;
-      items.push({ play: { ...play, castBy: { defId: by, ordinal: cast.ordinal } }, event });
+      const castBy = { defId: by, ordinal: cast.ordinal };
+      casts.push({ by: cast.by.instanceId, ordinal: cast.ordinal, castBy });
+      items.push({ play: { ...play, castBy }, event });
     } else items.push({ play, event });
+  });
+  castTotals(casts, fresh).forEach((most, i) => {
+    const castBy = casts[i]?.castBy;
+    if (castBy !== undefined && most !== null && most > 1) castBy.total = most;
   });
   return items;
 }

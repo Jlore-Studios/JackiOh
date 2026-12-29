@@ -510,6 +510,12 @@ each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`hap
 deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `full`. `Game.tsx` writes it as
 `data-card-motion` and board.css reads it.
 
+**A chain of effects reads as its cause, then its effects** (R8519000–R8519004). `Game.tsx` hands the runner each new event's cause
+(`view.causes`), and `game/causes.ts` works out from them which card each entry answers, how deep it nests and how long its beat holds;
+the runner (`game/animations.ts`) plays the beats as entries of their own, with no events, so whatever listens to it must accept one.
+`game/CauseMarks.tsx` outlines the cause and its targets, `showcase/CardShowcase.tsx` holds up a cause the board has no place for, and
+`fx/motifs/causeLink.ts` draws the links, which alone go with the effects off or under reduced motion. The constants are in `causes.ts`.
+
 **A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
 account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
 times at most, still "Joining the match…"; `match-refused` shows once it does not.

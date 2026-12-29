@@ -175,21 +175,21 @@ export function scoreClip(clip: TrueClip, timeline: Timeline): ScenarioScore {
 }
 
 /**
- * Each scenario's recall floor: what the client of 2026-12-28 measured, rounded down to two decimals. A
- * floor only goes up (part 3, #8519): #9800 stamped the damage splats' cause-to-target edges
- * (`data-link-from`/`data-link-to`), raising plain-turn, trap-chain and death-chain, while board-wipe
- * and worst-1 score no splat-planned kind and stay at 0. A scenario recorded again is a new one, with
- * its floor measured anew.
+ * Each scenario's recall floor: what the client of 2026-12-29 measured, rounded down to two decimals. A
+ * floor only goes up: #8519 gave each cause its beat and each effect its link (R8519000, R8519001), which
+ * raised every one but the two already at 1. What is still missed has no link to read: a card that affects
+ * itself, one inside a closed pile, and a draw, which the tree lays to the hero and the board to the hand.
+ * A scenario recorded again is a new one, with its floor measured anew.
  */
 export const LEGIBILITY_FLOORS: Readonly<Record<string, number>> = {
   "plain-turn": 1,
-  "trap-chain": 0.43,
-  "board-wipe": 0,
+  "trap-chain": 0.62,
+  "board-wipe": 0.62,
   "death-chain": 1,
-  "joggs-box": 0.63,
-  "worst-1": 0,
-  "worst-2": 0.34,
-  "worst-3": 0.03,
+  "joggs-box": 0.69,
+  "worst-1": 1,
+  "worst-2": 0.5,
+  "worst-3": 0.13,
 };
 
 /** Why `score` fails its floor, or null when it holds it. */

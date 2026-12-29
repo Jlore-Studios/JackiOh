@@ -13,6 +13,7 @@ import {
   SET_PIECE_HOLD_MS,
   STARSHIP_SET_PIECE,
   createAnimationQueue,
+  planEntries,
   type AnimationEntry,
   type AnimationQueue,
   type RunnerSignal,
@@ -1959,6 +1960,41 @@ describe("B36 — the runner's signals, signal by signal", () => {
     act(() => queue.enqueue([{ type: "attackDeclared", attackerId: "u2", targetId: "u7", forced: false }], view));
     fx.pump(50);
     expect(callouts()).toContain("Windfury");
+  });
+
+  it("R8519001 an effect draws its cause's link, the beat before it draws nothing, and effects off draw neither", () => {
+    const view = fullBoardView();
+    const context = { causes: [{ sourceId: "u1" }], latest: view };
+    for (const [intensity, links] of [["normal", 1], ["off", 0]] as const) {
+      setFxSettings({ intensity });
+      const fx = fakeSeams();
+      const clock = fakeSchedule();
+      const queue = queueWith(clock);
+      const m = mountLayer(queue, view, fx);
+      act(() => queue.enqueue([{ type: "damage", sourceId: "u1", targetId: "u7", amount: 1, combat: false }], view, context));
+      expect(queue.inFlight()?.events, "the beat").toEqual([]);
+      fx.pump(50);
+      expect(m.game.querySelectorAll(".fx-dom > *")).toHaveLength(0);
+      act(() => clock.tick());
+      expect(queue.inFlight()?.type).toBe("damage");
+      fx.pump(50);
+      expect(m.count("link"), intensity).toBe(links);
+      cleanup();
+    }
+  });
+
+  it("R8519003 a still layer handed an entry that takes time draws what holds still, and no link", () => {
+    setReducedMotion(true);
+    const view = fullBoardView();
+    const fx = fakeSeams();
+    const { queue, send } = tapped(createAnimationQueue({ schedule: fakeSchedule().schedule, reducedMotion: true }));
+    const m = mountLayer(queue, view, fx);
+    const planned = planEntries([CLEAVE], view, false)[0];
+    if (planned === undefined) throw new Error("no entry");
+    send({ kind: "start", entry: planned });
+    fx.pump(50);
+    expect(m.count("callout")).toBe(1);
+    expect(m.count("link")).toBe(0);
   });
 
   it("R2789000 a still entry the runner hands a moving layer draws no still callout", () => {
