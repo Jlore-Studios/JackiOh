@@ -46699,9 +46699,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T19:32:07Z",
+    "at": "2026-12-29T19:35:52Z",
     "url": "",
-    "what": "review #10201 on claude-3"
+    "what": "suggestions (tests) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-29T19:14:26Z",
@@ -73154,6 +73154,27 @@
     ],
     "decided": [
       {
+        "at": "2026-12-14T06:41:51Z",
+        "number": 7179,
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:49:55Z",
+        "number": 7148,
+        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:36:13Z",
+        "number": 7145,
+        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -74531,31 +74552,15 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-12-29T08:58:08Z",
-        "number": 10170,
-        "reason": "The transitions are already pinned through fakes in apps/web/src/duos/socket.test.ts:735 covering 4401 plus setToken with voided and match-over closes nearby, which apps/web/src/battlegrounds/online.test.ts:2 names as the shared core tests",
-        "title": "Patch: the Duos and Battlegrounds socket's send, answer and refusal transitions hold in a unit test",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-29T09:12:54Z",
-        "number": 10171,
-        "title": "Patch: locked and hindered mana read on a touch screen",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-29T09:13:08Z",
-        "number": 10172,
-        "title": "Patch: the stats screens print what their headers mean",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
+      {
+        "at": "2026-12-14T06:41:51Z",
+        "number": 7179,
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "why": "closed unbuilt by a person (not planned)"
+      },
       {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
@@ -75749,23 +75754,26 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-12-29T08:58:08Z",
-        "number": 10170,
-        "reason": "The transitions are already pinned through fakes in apps/web/src/duos/socket.test.ts:735 covering 4401 plus setToken with voided and match-over closes nearby, which apps/web/src/battlegrounds/online.test.ts:2 names as the shared core tests",
-        "title": "Patch: the Duos and Battlegrounds socket's send, answer and refusal transitions hold in a unit test",
-        "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-29T19:33:26Z",
-    "last_area": "ui",
-    "last_run": "2026-12-29T08:48:39Z",
+    "idle_since": "2026-12-29T19:35:52Z",
+    "last_area": "tests",
+    "last_run": "2026-12-29T19:35:52Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-29T08:48:39Z",
+    "running": {
+      "1": {
+        "area": "tests",
+        "count": 4,
+        "last_run": "2026-12-29T19:35:52Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:7a24129a-1798572905",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-29T19:35:52Z",
     "taken_asks": []
   },
   "usage": null,
