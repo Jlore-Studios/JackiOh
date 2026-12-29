@@ -364,7 +364,7 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `GET` | `/api/stats/hall-of-fame` | none | the four Hall of Fame lists over `?mode=`, public and cached as the versions are (R4681001) |
 | `GET`, `PUT` | `/api/stats/player` | active | the caller's own tracked statistics and privacy setting (R654); a PUT keeps only R1142000's summary inputs, for catalog cards (R1771000) |
 | `GET` | `/api/replays`, `/api/replays/:matchId` | active | the caller's finished matches whose log is kept, each with the opponent's `profileId` and `username` (R1436) and, when a bot token drove a seat, `automated` by the seat each account began in (R8984000); one seat's steps of one (R768), or the sharer's seat's to a friend holding a share (§9.5), each page with both seats' frozen `loadouts` and the `cardLoadouts` of the cards its steps show (R1834003) and both seats' `portraits` (R3976000, `vanilla` before them); a page of a replay kept in memory waits for nothing, while an opening that is not kept folds its whole game behind `REPLAY_FOLDS_RUNNING_MAX` folds at once for the whole server (the co-op replays' too), a concurrent opening of the same match sharing that fold, and one that waits past `REPLAY_FOLD_WAIT_MS` is 429 `rate_limited` with `retryAfterMs` (`REPLAY_FOLD_RETRY_AFTER_MS`, R192, R3500000) |
-| `GET` | `/api/friends` | active | the caller's friends with their status (`offline`, `online`, `inMatch`), whether they may be watched and, `duos: true`, whether the game holding them is a co-op one (R2881000), `battlegrounds: true` whether it is a Battlegrounds one (R9256005), for an offline friend `lastSeenAt` when presence kept a heartbeat, for a friend in a watchable 1v1 game its `turn`, for an online friend with an unstarted lobby with an empty seat its `lobbyCode` (R3732001), the requests in and out, and the players the caller blocks (§9.4), read in one transaction by a fixed number of set-based queries whatever the number of friends |
+| `GET` | `/api/friends` | active | the caller's friends with their status (`offline`, `online`, `inMatch`), whether they may be watched and, `duos: true`, whether the game holding them is a co-op one (R2881000), `battlegrounds: true` whether it is a Battlegrounds one (R9256005, watched by R9939001), for an offline friend `lastSeenAt` when presence kept a heartbeat, for a friend in a watchable 1v1 game its `turn`, for an online friend with an unstarted lobby with an empty seat its `lobbyCode` (R3732001), the requests in and out, and the players the caller blocks (§9.4), read in one transaction by a fixed number of set-based queries whatever the number of friends |
 | `GET` | `/api/friends/recent` | active | `{ recent: [{ profileId, username, playedAt }] }`: the opponents of the caller's games between people, unranked and with no seat a bot token drove (R8805000), read a page of `RECENT_OPPONENTS_SCAN` at a time for up to `RECENT_OPPONENTS_MAX_PAGES` pages, each seat looking no further than its newest `RECENT_OPPONENTS_LOOKBACK` finished matches (a room, lobby, challenge, daily or unranked queue game, never one the ranked queue paired, so a ladder bot is never listed, R1452), newest first, at most `RECENT_OPPONENTS_MAX`, each once, leaving out the caller, friends and anyone a block stands between (R3732000) |
 | `POST`, `DELETE` | `/api/friends/requests`, `/:id/accept`, `/:id/decline`, `/api/friends/requests/:id`, `/api/friends/:profileId` | active | a request by exact `name#tag` (an unknown name and a blocked pair answer the same 404; `self`, `already_friends`, `already_requested`, `friend_cap` are 409; past `FRIEND_REQUESTS_PER_HOUR` per account, `FRIEND_REQUESTS_PER_ADDRESS_PER_HOUR` per address (R4008001), is 429; a mutual request is accepted at once), its answer or its cancel, and removing a friend (which deletes the replay shares between the two, either way, cancels every open challenge between them and frees its room (R1689000), and lets go a watch of either by the other) |
 | `POST`, `DELETE` | `/api/blocks`, `/api/blocks/:profileId` | active | block (removing the friendship, every request and every replay share either way, letting go a watch of either by the other, and muting the two's emotes in a live match between them, R1351000) and unblock |
@@ -644,9 +644,9 @@ the same transaction (R1044000); a failure is logged as `game.record.failed` and
 
 `/ws/battlegrounds` is authenticated as `/ws/match` is, and is a 404 before the upgrade while the mode is closed
 (R9249050). The client sends `hello {gameId?}` (without one, the game the account is in) and `action {nonce, action}`
-(a `BgAction`); the server sends `view {view}`, `fight {fight}`, `clock {now, deadline}`, `ack {nonce}` and
-`error {code, message, nonce?}` (`malformed`, `illegal_action`, `forbidden`, `rate_limited`, `internal`). The
-frames are `jackioh_shared::host::battlegrounds`'s, and what they never hold is R9256004's. One actor plays a
+(a `BgAction`), or, once its seat is out, `watch {turn}` (`next` or `previous`); the server sends `view {view}`, `fight {fight}`, `clock {now, deadline}`, `ack {nonce}` and
+`error {code, message, nonce?}` (`malformed`, `illegal_action`, `forbidden`, `rate_limited`, `internal`), and to a seat that
+is out `watch {view}` and `watchFight {fight}`, the living seat it watches (R9939000). The frames are `jackioh_shared::host::battlegrounds`'s, and what they never hold is R9256004's. One actor plays a
 lobby:
 
 - `jackioh_shared`'s `BgHost` decides its clocks, bots and seats; the actor steps the `BgState`, a fresh salt from
@@ -657,6 +657,8 @@ lobby:
 - a phase's end that fails calls the game off (R9256003), its sockets closed with 4411;
 - each seat has a 1v1 seat's `SeatGuard`, at `BG_ACTIONS_PER_SECOND` (R9265002), and hello gate, and the last `BG_NONCES_KEPT` nonces it had accepted are
   answered again without being done again;
+- a seat that is out keeps which seat it watches in memory alone (`show_watched`, over the run crate's `bg_watched`):
+  `watch` spends the seat's action budget and never steps the `BgState`;
 - the loop `battlegrounds.sweeper` drops finished actors once nobody watches or `REMATCH_OFFER_TTL_MS` has passed,
   and resumes a live game nobody has saved for `BG_RESUME_AFTER_MS`; it deletes the custom lobbies whose time is out too;
 - the write that ends or voids a custom lobby's game opens the lobby again (`Tx::battlegrounds_save`, R9258003), and
@@ -776,6 +778,14 @@ people's `/ws/duos` sockets, and again to one that reattaches; the hello answers
 the revokes of an unfriend, a block or a deleted account. A finished game's actor is reaped only once its
 watchers have had the result's view and been closed with 1000, or once `REMATCH_OFFER_TTL_MS` has passed
 since its end (R3694000).
+
+A friend's live Battlegrounds game is watched over it too (R9939001): a hello naming neither a 1v1 match nor a co-op
+game is read as a `battlegrounds_games` row, live, whose seats hold the friend and not the watcher, with no block
+between the watcher and anyone dealt a seat (`revoke_blocked` lets such a watcher go). The lobby's actor keeps the
+states of the last `SPECTATE_DELAY_MS` (`battlegrounds/spectate.rs`; with nobody watching, the newest alone) and
+sends `watch {view}`, `watchFight {fight}` and `clock {now, deadline}` of the seat watched, as `/ws/battlegrounds`
+sends a seat that is out; the watcher may send `watch {turn}`. It has no `watchers` count, loadouts or emotes. The
+end is the friend's final view and a close with 1000, and the actor is reaped after it.
 
 A watcher, of a 1v1 match or a co-op game, throws emotes from the sidelines (R2990000). As it attaches, after
 `loadouts` and before any view, it alone is sent `spectatorHand {emotes}`: `SPECTATOR_EMOTE_HAND_SIZE` distinct
@@ -1949,6 +1959,9 @@ Migration 0139 adds what ranked Battlegrounds adds up to (R9259000 to R9259005):
 id; `battlegrounds_published_stats`, a row a patch, what the public route shows of them; `battlegrounds_histories`, a row a person and game, whose key keeps a game from counting or paying twice;
 `battlegrounds_player_heroes`, those by hero; and an index on 0132's games for their purge. Server-only, as 0132's.
 `tests/sql/82_battlegrounds_stats.sql` checks what each row may hold and what a deletion takes and leaves.
+
+Migration 0141 (R9983016, #9983) retires every generated puzzle made before generator version 9 as 0138 did those before
+version 8, so the pool fills again with ones that do not repeat the same few cards.
 
 Migration 0097 adds `duos_match_checkpoints` (#4169), 0042's table for a co-op or 2v2 match: at most one
 row per live match, the `DuosState` its actor held after one log row, written by the restart drain and

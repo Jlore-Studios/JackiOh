@@ -2571,3 +2571,134 @@ fn r9179000_a_recorded_third_level_still_folds() {
     assert_eq!(folded.artifacts[0].level, 3);
     assert_eq!(folded.tickets, shop.tickets - price);
 }
+
+/// Every card roll scans the pool once: `pool_outside_deck` matches an open-pool-minus-deck scan
+/// element for element, boss cards excluded, for a partial deck, an empty one, a full one and
+/// unknown ids.
+#[test]
+fn single_pass_card_candidates_match_the_naive_filter() {
+    let content = content();
+    let naive = |deck: &[String]| -> Vec<String> {
+        content
+            .pool
+            .iter()
+            .filter(|c| !is_boss_card(c))
+            .map(|c| &c.id)
+            .filter(|id| !deck.contains(id))
+            .map(|id| (*id).clone())
+            .collect()
+    };
+    let single = |deck: &[String]| -> Vec<String> {
+        let set: BTreeSet<&str> = deck.iter().map(String::as_str).collect();
+        pool_outside_deck(&content, &set)
+            .into_iter()
+            .map(|c| c.id.clone())
+            .collect()
+    };
+    let deck: Vec<String> = content.pool.iter().take(7).map(|c| c.id.clone()).collect();
+    assert_eq!(single(&deck), naive(&deck));
+    assert_eq!(single(&[]), naive(&[]));
+    assert!(!single(&[]).is_empty());
+    assert!(
+        single(&[]).iter().all(|id| content
+            .pool
+            .iter()
+            .find(|c| &c.id == id)
+            .is_some_and(|c| !is_boss_card(c))),
+        "no boss card is dealt outside its boss's deck"
+    );
+    let full: Vec<String> = content.pool.iter().map(|c| c.id.clone()).collect();
+    assert_eq!(single(&full), Vec::<String>::new());
+    assert_eq!(single(&full), naive(&full));
+    let mut unknown = deck.clone();
+    unknown.push("no-such-card".into());
+    assert_eq!(single(&unknown), naive(&unknown));
+}
+
+/// Every artifact roll scans the passives once: `matching_passives` matches the old per-slot filter
+/// element for element, across tiers, held sets and `least` bounds, with Unobtainable, blessings and
+/// tierless passives kept out when a bound is set.
+#[test]
+fn single_pass_artifact_candidates_match_the_naive_filter() {
+    let mut content = content();
+    content.passives.push(RunPassiveDef {
+        id: "temp-tierless".into(),
+        name: "Temp Tierless".into(),
+        kind: RunPassiveKind::Combat,
+        text: "Tierless.".into(),
+        tier: None,
+        effect: None,
+        fight_effect: None,
+        starter: false,
+        unobtainable: false,
+        god: None,
+    });
+    let naive = |held: &[&str], least: Option<RunTier>| -> Vec<String> {
+        content
+            .passives
+            .iter()
+            .filter(|p| matches!(p.kind, RunPassiveKind::Combat | RunPassiveKind::Economic))
+            .filter(|p| !p.unobtainable && !held.contains(&p.id.as_str()))
+            .filter(|p| least.is_none_or(|least| p.tier.is_some_and(|t| t >= least)))
+            .map(|p| p.id.clone())
+            .collect()
+    };
+    let single = |held: &[&str], least: Option<RunTier>| -> Vec<String> {
+        let set: BTreeSet<&str> = held.iter().copied().collect();
+        matching_passives(&content, &set, least)
+            .into_iter()
+            .map(|p| p.id.clone())
+            .collect()
+    };
+    assert_eq!(single(&[], None), naive(&[], None));
+    assert!(single(&[], None).contains(&"temp-tierless".to_string()));
+    assert_eq!(
+        single(&[], Some(RunTier::Bronze)),
+        naive(&[], Some(RunTier::Bronze))
+    );
+    assert!(
+        !single(&[], Some(RunTier::Bronze)).contains(&"temp-tierless".to_string()),
+        "a tierless relic meets no bound"
+    );
+    for least in [None, Some(RunTier::Silver), Some(RunTier::Diamond)] {
+        assert_eq!(single(&[], least), naive(&[], least), "{least:?}");
+    }
+    let held = ["temp-greedy", "temp-picky", "temp-final-relic", "no-such-relic"];
+    for least in [None, Some(RunTier::Gold)] {
+        assert_eq!(single(&held, least), naive(&held, least), "{least:?}");
+    }
+    assert!(
+        single(&[], None).iter().all(|id| id != "temp-final-relic"),
+        "an Unobtainable relic is never dealt"
+    );
+    assert!(
+        single(&[], None)
+            .iter()
+            .all(|id| !id.starts_with("temp-blessing-")),
+        "a blessing is never dealt as a relic"
+    );
+    let all: Vec<&str> = content.passives.iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(single(&all, None), Vec::<String>::new());
+}
+
+/// `deal_deck` shuffles the whole outside-deck list even when the enemy deck needs no fill, so the
+/// rng cursor moves exactly as a partial deal's would and later rolls replay identically.
+#[test]
+fn deal_deck_with_a_full_enemy_deck_still_advances_the_rng() {
+    let content = content();
+    let open: Vec<String> = open_pool(&content).map(|c| c.id.clone()).collect();
+    let own: Vec<String> = open[..RUN_ENEMY_DECK_SIZE].to_vec();
+    let rest_len = open.len() - own.len();
+    assert!(rest_len > 0, "the test needs cards left over to shuffle");
+    let mut rng = Rng::new("full-deck", 0);
+    let deck = deal_deck(&content, &own, &mut rng);
+    assert_eq!(deck, own, "a full enemy deck takes no fill");
+    assert_eq!(
+        rng.cursor(),
+        u32::try_from(rest_len - 1).expect("a shuffled list fits a cursor"),
+        "shuffling the leftover list moves the cursor"
+    );
+    let mut again = Rng::new("full-deck", 0);
+    assert_eq!(deal_deck(&content, &own, &mut again), deck);
+    assert_eq!(again.cursor(), rng.cursor());
+}

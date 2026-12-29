@@ -85,6 +85,23 @@ describe("R1017000 R3941001 the face text limit", () => {
     }
   });
 
+  it("R3941001 a written form's keyword line gives the numbers its card has", () => {
+    // Certified Throwcon went from Brittle 3 to 2, and its written words kept the 3 (#9602).
+    let numbers = 0;
+    for (const [defId, forms] of Object.entries(SHORT_FORMS)) {
+      for (const radiant of FACES) {
+        const form = radiant ? forms.radiant : forms.base;
+        if (typeof form !== "object") continue;
+        const whole = printed(defId, radiant).full;
+        for (const [keyword] of (form.en.split("\n")[0] ?? "").matchAll(/\b(?:Armor|Brittle|Crit|Durability|Lucky|Tribute) \d+/gu)) {
+          numbers += 1;
+          expect(whole, `${defId} ${radiant ? "radiant" : "base"}`).toContain(keyword);
+        }
+      }
+    }
+    expect(numbers, "PREMISE: some written forms open with a numbered keyword").toBeGreaterThan(20);
+  });
+
   it("B15 R1017000 a clamped face's whole text fits the hover preview's limit, so no face clamps at 270 px", () => {
     // A clamp cuts the text at the rules box's last line, which holds only while the whole text fits
     // the preview's limit: past it the clamp ran off the 270 px face (issue #3920, Stinkyscape+ #4, #121).

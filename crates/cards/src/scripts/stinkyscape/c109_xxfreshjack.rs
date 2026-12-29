@@ -722,18 +722,36 @@ mod tests {
     ];
 
     #[test]
-    fn r5559000_with_the_real_catalog_the_pool_is_the_three_past_profe_yates() {
-        crate::register_all();
-        let pool = xxfreshjack_pool_ids();
+    fn r5559000_before_issue_9533_the_real_pool_is_the_three_past_profe_yates() {
+        let pool = before_9533(xxfreshjack_pool_ids);
         assert_eq!(
             pool,
             YATES_VERSIONS.iter().map(ToString::to_string).collect::<Vec<_>>(),
-            "past versions only: no current card is both S tier and Busted"
+            "past versions only: no card of v0.10.0k is both S tier and Busted"
         );
         assert!(
             !pool.iter().any(|id| id.starts_with("stinkyscapeplus-120@")),
             "Crawler's v0.6.5b run was complicated-only in its own version's list"
         );
+    }
+
+    #[test]
+    fn r5559000_the_pool_grows_as_the_record_moves() {
+        crate::register_all();
+        let both = |id: &str| {
+            tier_of_record(id) == Some(CardTier::S) && complexity_of(id) == Some(Complexity::Busted)
+        };
+        let (past, mut current): (Vec<String>, Vec<String>) = xxfreshjack_pool_ids()
+            .into_iter()
+            .partition(|id| split_past_id(id).is_some());
+        for id in YATES_VERSIONS {
+            assert!(past.iter().any(|held| held == id), "{id} is not in {past:?}");
+        }
+        assert!(past.iter().all(|id| both(id)), "{past:?}");
+        let mut expected: Vec<String> = crate::CATALOG.keys().filter(|id| both(id)).cloned().collect();
+        expected.sort();
+        current.sort();
+        assert_eq!(current, expected, "each current card that is both S tier and Busted, and no other");
     }
 
     #[test]

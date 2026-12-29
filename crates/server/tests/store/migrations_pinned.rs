@@ -151,7 +151,8 @@ const PINNED: &[(&str, &str)] = &[
     ("0138_retire_short_puzzles.sql", "89b6cbb9"),
     ("0139_battlegrounds_stats.sql", "23773250"),
     ("0140_synthetic_accounts.sql", "82424ac1"),
-    ("0141_profile_faces.sql", "e4206472"),
+    ("0141_retire_repeating_puzzles.sql", "6344065a"),
+    ("0142_profile_faces.sql", "e4206472"),
 ];
 
 /// `PINNED[name]`.
@@ -321,8 +322,13 @@ fn r9269005_migration_0131_retires_only_the_generated_hard_puzzles_before_versio
 
 /// `tests/sql/72_puzzles.sql` applies it over rows of each kind on a real Postgres.
 #[test]
-fn r9689006_migration_0138_retires_the_generated_puzzles_before_version_8() {
-    let name = "0138_retire_short_puzzles.sql";
+fn r9689006_r9983016_migrations_0138_and_0141_retire_the_generated_puzzles_before_versions_8_and_9() {
+    for (name, version) in [("0138_retire_short_puzzles.sql", 8), ("0141_retire_repeating_puzzles.sql", 9)] {
+        retires_before(name, version);
+    }
+}
+
+fn retires_before(name: &str, version: u32) {
     let (_, sql) = MIGRATIONS.iter().find(|(held, _)| *held == name).expect("the runner carries it");
     let statements: String =
         sql.lines().filter(|line| !line.starts_with("--")).collect::<Vec<_>>().join("\n");
@@ -330,10 +336,10 @@ fn r9689006_migration_0138_retires_the_generated_puzzles_before_version_8() {
     for clause in [
         "retired_reason = 'rules_changed'",
         "kind = 'generated'",
-        "generator_version < 8",
+        &format!("generator_version < {version}\n"),
         "retired_at is null",
     ] {
-        assert!(statements.contains(clause), "{clause}");
+        assert!(statements.contains(clause), "{name}: {clause}");
     }
-    assert!(!statements.contains("tier ="), "every tier's");
+    assert!(!statements.contains("tier ="), "{name}: every tier's");
 }

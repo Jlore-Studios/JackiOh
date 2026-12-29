@@ -1,4 +1,4 @@
--- §14.2, migration 0141 (R10039001, #10039): an account has picked no picture and no frame until it does, and no
+-- §14.2, migration 0142 (R10039001, #10039): an account has picked no picture and no frame until it does, and no
 -- client role can read the columns or write them.
 \set ON_ERROR_STOP on
 

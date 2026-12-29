@@ -175,7 +175,7 @@ export function FriendRow({
   // #3727: any friend can be challenged to a daily game; a live one needs them online and both free.
   const live = liveRefusalOf(friend, challengeRefusal) === null;
   const line = statusLineOf(friend, now);
-  const watchRoute = friend.matchId === null ? null : watchLink(friend.matchId, friend.profileId, friend.duos === true);
+  const watchRoute = friend.matchId === null ? null : watchLink(friend.matchId, friend.profileId, { coop: friend.duos === true, battlegrounds: friend.battlegrounds === true });
   const watch = (): void => {
     if (watchRoute === null) return;
     onLeave?.();

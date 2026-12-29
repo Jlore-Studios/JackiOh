@@ -421,7 +421,7 @@ pub(crate) fn sign_at(gotrue: &GoTrue, user_id: &str, mut claims: Value, exp: i6
     jsonwebtoken::encode(
         &Header::new(Algorithm::HS256),
         &claims,
-        &EncodingKey::from_secret(JWT_SECRET.as_bytes()),
+        &EncodingKey::from_secret(JWT_SECRET.as_bytes()).expect("a secret that is not empty"),
     )
     .expect("an HS256 token")
 }
@@ -2246,8 +2246,8 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         let mut claims = claims;
         claims["sub"] = json!(user_id);
         claims["exp"] = json!(FAR_FUTURE);
-        jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &EncodingKey::from_secret(secret))
-            .expect("an HS256 token")
+        let key = EncodingKey::from_secret(secret).expect("a secret that is not empty");
+        jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &key).expect("an HS256 token")
     }
 
     fn sign_claims(gotrue: &GoTrue, user_id: &str, claims: Value) -> String {

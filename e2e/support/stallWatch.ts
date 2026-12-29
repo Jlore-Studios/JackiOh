@@ -19,6 +19,8 @@ export const STALL_WEIGHT_FACTOR = 2;
 export const STALL_SAMPLE_MS = 1_000;
 /** One question to the browser may take this long; a browser that answers nothing is left alone. */
 export const STALL_ASK_TIMEOUT_MS = 5_000;
+/** What the line under the watch's starts with: where each page stood before it was killed (#10097). */
+export const STALL_WHERE = "[e2e] where it stood:";
 /** What the watch's line starts with. scripts/failures.py (CY_STALLED) reads it. */
 export const STALL_MARK = "[e2e] stalled:";
 
@@ -63,7 +65,11 @@ function renderers(socket: WebSocket): Promise<ProcessInfo[]> {
 async function browserSocket(port: string): Promise<WebSocket> {
   const response = await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(STALL_ASK_TIMEOUT_MS) });
   const { webSocketDebuggerUrl } = (await response.json()) as { webSocketDebuggerUrl: string };
-  const socket = new WebSocket(webSocketDebuggerUrl);
+  return openSocket(webSocketDebuggerUrl);
+}
+
+function openSocket(url: string): Promise<WebSocket> {
+  const socket = new WebSocket(url);
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       socket.close();
@@ -92,6 +98,46 @@ async function sampleRenderers(port: string): Promise<{ pid: number; busy: numbe
   }
 }
 
+/** Read in a page: the test and the Cypress command it is at, or its address where Cypress does not run. */
+const WHERE = `(() => {
+  const state = window.Cypress?.state;
+  const command = state?.("current");
+  if (!command) return "at " + location.pathname;
+  return "in \\"" + state("runnable")?.title + "\\" at cy." + command.get("name") + " (" + document.visibilityState + ")";
+})()`;
+
+/** Where one page stands. A page that says so runs its script; one that does not is blocked. */
+async function whereItStands(url: string): Promise<string> {
+  const socket = await openSocket(url);
+  try {
+    return await new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        resolve("a page that does not answer");
+      }, STALL_ASK_TIMEOUT_MS);
+      socket.onmessage = (message) => {
+        clearTimeout(timer);
+        const answer = JSON.parse(String(message.data)) as { result?: { result?: { value?: unknown } } };
+        resolve(`a page that answers, ${String(answer.result?.result?.value)}`);
+      };
+      socket.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: WHERE, returnByValue: true } }));
+    });
+  } finally {
+    socket.close();
+  }
+}
+
+/** Where every page of the browser stands, in one line; it never throws, so the kill that follows never waits on it. */
+export async function wherePagesStand(port: string): Promise<string> {
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(STALL_ASK_TIMEOUT_MS) });
+    const targets = (await response.json()) as { type: string; webSocketDebuggerUrl?: string }[];
+    const urls = targets.flatMap(({ type, webSocketDebuggerUrl }) => (type === "page" && webSocketDebuggerUrl !== undefined ? [webSocketDebuggerUrl] : []));
+    return (await Promise.all(urls.map(whereItStands))).join("; ");
+  } catch (cause) {
+    return `unknown, ${cause instanceof Error ? cause.message : String(cause)}`;
+  }
+}
+
 /**
  * Fails a spec that runs past its limit by killing the renderers of the browser it plays in.
  * `weight` is the run's own table: the component run's `componentWeight`, or the e2e run's
@@ -111,8 +157,11 @@ export function watchForStalls(on: Cypress.PluginEvents, weight: (name: string) 
       const pages = await sampleRenderers(port);
       if (turn !== mine) return;
       if (pages.length === 0) throw new Error("the browser lists no renderer");
+      const where = await wherePagesStand(port);
+      if (turn !== mine) return;
       const used = pages.map(({ pid, busy }) => `${String(pid)} used ${busy.toFixed(2)} s`).join(", ");
       console.log(`${line}; killing its page (CPU over ${String(STALL_SAMPLE_MS / MS_PER_S)} s: renderer ${used})`);
+      console.log(`${STALL_WHERE} ${where}`);
       for (const { pid } of pages) process.kill(pid, "SIGKILL");
     } catch (cause) {
       console.log(`${line}, and its page could not be killed: ${cause instanceof Error ? cause.message : String(cause)}`);

@@ -409,7 +409,8 @@ It keeps `AI_SEARCH.tribute_lines` (1) line one of whose steps played a card for
 `AI_SEARCH.tribute_line_units` (2) Units or more, best first (`tribute_paid`, R7318000): one step in, the
 play reads as the Units it sacrificed.
 A unit's "when this attacks" and "after this attacks" hooks count by one attack (R2688000; Frenzy is
-none, since the twin below holds it too, R4799002):
+none, since the twin below holds it too, R4799002, and its own weight, `keyword.frenzy`, stays 0, 0.5's screen
+having shown no gain, R10098000):
 `attack_hook_prices` walks the same two turns, within `AI_ATTACK_HOOK_PROBE_NODES`; at the start of each
 player's next turn it plays each of that player's units with a hook at the enemy hero, or at the first
 target `legal_actions` lists, beside the same attack by the unit's hookless twin (Vanilla, granted its
@@ -1183,7 +1184,7 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
 
 **The holds.** `src/config.rs`'s tests hold every registered catalog entry, tokens included, to the AI's
 lists: a card of a shape is on its list or on that list's waiver with the reason it is not (#6770, #6879,
-#6880, #6932, #7155, #7209). They read `registered_catalog()`, every set whatever its stage, so a held set's
+#6880, #6932, #7155, #7209, #10125). They read `registered_catalog()`, every set whatever its stage, so a held set's
 card is held to them from the day its entry or its script lands. Those that read the printed text fail on
 the catalog entry; those that read the script fail on the script, so a stub fails none of them until its
 real script lands:
@@ -1201,6 +1202,7 @@ real script lands:
 | `every_last_resort_card_is_listed_or_waived`, `every_refilled_last_resort_is_listed_or_waived` | a whole deck drawn, exiled, discarded or destroyed | text | `AI_LAST_RESORT`, `AI_LAST_RESORT_REFILLED` | `LAST_RESORT_WAIVED`, `LAST_RESORT_REFILLED_WAIVED` |
 | `every_doomed_card_is_listed_or_waived` | a field glow beside a start-of-turn hook, or a start-of-turn end of itself | text and script | `AI_HELD_WHILE_DOOMED` | `HELD_WHILE_DOOMED_WAIVED` |
 | `every_unsupported_card_is_listed_or_waived` | a Unit that can neither attack nor defend and has no Taunt, Tradable or not | text and script | `AI_HELD_UNSUPPORTED` | `HELD_UNSUPPORTED_WAIVED` |
+| `every_lane_hook_card_is_listed_or_waived` | a Field Spell whose turn hook reads the zones beside it | text | `AI_LANE_HOOKS` | `LANE_HOOK_WAIVED` |
 
 A card of a held set has no sweep yet, so it is waived as "unjudged" with its issue (or with what it does
 instead, when it only words like the shape), and a listing is a change of its own with a ruling and beam
@@ -1227,7 +1229,8 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   (`crates/scans/tests/acceptance.rs`, R9455000) fails a list or a named constant asked a raw `def_id`.
 - A keyword's worth, in `KeywordWeights` (`AI_EVAL.keyword`, with `GREEDY_EVAL`'s 0 and its pin), and its
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
-  `crits.rs`).
+  `crits.rs`). A kind with no weight, or 0, has a line in `WAIVED_KEYWORDS` saying what reads it instead or why
+  nothing does; `every_keyword_kind_is_priced_or_waived` fails on a new kind with neither (#10099).
 - A mechanic's reading of a card's static flags in `evaluate.rs` (Cast on Discard's in
   `doomed_hand_card_value`, R5865502; a held Trace's, priced at its rarity's `trace_cost`, the mean cost of the
   cards it may become, behind `EvalWeights::trace_cost_read`, R7993000), or in a module beside it with one call site there (a hit cap's,

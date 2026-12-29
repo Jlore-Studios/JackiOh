@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SERIES_POLL_SECONDS } from "@jackioh/server-config";
 
+import type { ConnectionState } from "../game/net.ts";
+
 import { GameResult, resultSaysOpponentLeft } from "../game/Result.tsx";
 import { navigate, paths } from "../net/navigate.ts";
 import { rematchOffer, rematchStatus, type RematchOfferResponse, type RematchStatusResponse } from "../net/api.ts";
@@ -36,7 +38,7 @@ function statusOf(overrides: Partial<RematchStatusResponse> = {}): RematchStatus
   return { youOffered: null, opponentOffer: null, opponentHere: true, matchId: null, ...overrides };
 }
 
-function renderButtons(connection: "open" | "closed" = "open", ranked = true) {
+function renderButtons(connection: ConnectionState = "open", ranked = true) {
   return render(<RematchButtons token={TOKEN} matchId={MATCH_ID} connection={connection} ranked={ranked} />);
 }
 
@@ -58,6 +60,78 @@ describe("RematchButtons", () => {
     });
     expect(screen.queryByTestId(rematchTestid.offer)).toBeNull();
     expect(screen.queryByTestId(rematchTestid.double)).toBeNull();
+  });
+
+  it("reconnecting keeps the incoming offer on screen with both offers disabled", async () => {
+    vi.mocked(rematchStatus).mockResolvedValue(statusOf({ opponentOffer: 1 }));
+    const { rerender } = renderButtons("open");
+    expect(await screen.findByTestId(rematchTestid.incoming)).toHaveTextContent(/wants a rematch/i);
+    expect(screen.getByTestId(rematchTestid.offer)).not.toBeDisabled();
+    expect(screen.getByTestId(rematchTestid.double)).not.toBeDisabled();
+
+    rerender(<RematchButtons token={TOKEN} matchId={MATCH_ID} connection="reconnecting" ranked />);
+    expect(screen.getByTestId(rematchTestid.incoming)).toHaveTextContent(/wants a rematch/i);
+    expect(screen.getByTestId(rematchTestid.offer)).toBeDisabled();
+    expect(screen.getByTestId(rematchTestid.double)).toBeDisabled();
+  });
+
+  it("connecting keeps the incoming offer on screen with both offers disabled", async () => {
+    vi.mocked(rematchStatus).mockResolvedValue(statusOf({ opponentOffer: 2 }));
+    const { rerender } = renderButtons("open");
+    expect(await screen.findByTestId(rematchTestid.incoming)).toHaveTextContent(/double-or-nothing/i);
+
+    rerender(<RematchButtons token={TOKEN} matchId={MATCH_ID} connection="connecting" ranked />);
+    expect(screen.getByTestId(rematchTestid.incoming)).toHaveTextContent(/double-or-nothing/i);
+    expect(screen.getByTestId(rematchTestid.offer)).toBeDisabled();
+    expect(screen.getByTestId(rematchTestid.double)).toBeDisabled();
+  });
+
+  it("reconnecting keeps the waiting line with both offers disabled", async () => {
+    vi.mocked(rematchStatus).mockResolvedValue(statusOf({ youOffered: 1 }));
+    const { rerender } = renderButtons("open");
+    expect(await screen.findByTestId(rematchTestid.status)).toHaveTextContent(/waiting for your opponent/i);
+
+    rerender(<RematchButtons token={TOKEN} matchId={MATCH_ID} connection="reconnecting" ranked />);
+    expect(screen.getByTestId(rematchTestid.status)).toHaveTextContent(/waiting for your opponent/i);
+    expect(screen.getByTestId(rematchTestid.offer)).toBeDisabled();
+    expect(screen.getByTestId(rematchTestid.double)).toBeDisabled();
+  });
+
+  it("reconnecting keeps the refusal alert with both offers disabled", async () => {
+    vi.mocked(rematchOffer).mockRejectedValue(new Error("finish your current match first"));
+    const { rerender } = renderButtons("open");
+    fireEvent.click(await screen.findByTestId(rematchTestid.offer));
+    expect(await screen.findByRole("alert")).toHaveTextContent("finish your current match first");
+
+    rerender(<RematchButtons token={TOKEN} matchId={MATCH_ID} connection="reconnecting" ranked />);
+    expect(screen.getByRole("alert")).toHaveTextContent("finish your current match first");
+    expect(screen.getByTestId(rematchTestid.offer)).toBeDisabled();
+    expect(screen.getByTestId(rematchTestid.double)).toBeDisabled();
+  });
+
+  it("back to open re-enables the offers without losing state and without an extra status read", async () => {
+    vi.mocked(rematchStatus).mockResolvedValue(statusOf({ youOffered: 2 }));
+    const { rerender } = renderButtons("open");
+    expect(await screen.findByTestId(rematchTestid.status)).toHaveTextContent(
+      "You offered double-or-nothing. Waiting for your opponent…",
+    );
+    await settle();
+    const reads = vi.mocked(rematchStatus).mock.calls.length;
+
+    rerender(<RematchButtons token={TOKEN} matchId={MATCH_ID} connection="reconnecting" ranked />);
+    expect(screen.getByTestId(rematchTestid.offer)).toBeDisabled();
+    expect(screen.getByTestId(rematchTestid.double)).toBeDisabled();
+    await settle();
+    expect(vi.mocked(rematchStatus).mock.calls.length).toBe(reads);
+
+    rerender(<RematchButtons token={TOKEN} matchId={MATCH_ID} connection="open" ranked />);
+    expect(screen.getByTestId(rematchTestid.offer)).not.toBeDisabled();
+    expect(screen.getByTestId(rematchTestid.double)).not.toBeDisabled();
+    expect(screen.getByTestId(rematchTestid.status)).toHaveTextContent(
+      "You offered double-or-nothing. Waiting for your opponent…",
+    );
+    await settle();
+    expect(vi.mocked(rematchStatus).mock.calls.length).toBe(reads);
   });
 
   it("R3791000 says the opponent has left, in place of the offers, the lean picker and the ranked note", async () => {
