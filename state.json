@@ -43732,14 +43732,16 @@
     "what": "build #10159 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-29T09:36:44Z",
+    "at": "2026-12-29T09:56:44Z",
     "notes": [
-      "delivered revise #10083 on claude-3 (run 52482536023): built",
-      "delivered review #10150 on claude-8 (run 52460907741): approved",
-      "started review #10083 on claude-3 (run 52494350022)",
-      "started review #10162 on claude-8 (run 52494523374)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 101%, too close to its 100% cap to start a long run (it starts under 90%); it resets at 2026-12-29T12:00:00Z; it can start a build or a plan again in 2h 10m; `claude-4` 5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-29T12:50:00Z; it can start a build or a plan again in 3h 00m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10159 behind #9670 (being built now), #9672 (being built now), #10069, #10083 and #10161 (`apps/web/src/i18n/i18n.test.ts`), until 03:50 at most",
-      "runner gate: started 0 of 8 waiting run(s); 8 wait for room (62 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #10142 on claude-4 (run 52495579598): interrupted",
+      "delivered review #10173 on claude-6 (run 52489240043): approved",
+      "delivered revise #10069 on claude-8 (run 52477201211): approved",
+      "found the run of #10160: 52495261992",
+      "started review #10142 on claude-8 (run 52497420227)",
+      "started build #10159 on claude-6 (run 52497561672)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 101%, too close to its 100% cap to start a long run (it starts under 90%); it resets at 2026-12-29T12:00:00Z; it can start a build or a plan again in 1h 52m; `claude-4` 5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-29T12:50:00Z; it can start a build or a plan again in 2h 42m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "runner gate: started 0 of 8 waiting run(s); 8 wait for room (75 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44463,7 +44465,7 @@
     "52497420227": "2026-12-29T10:06:04Z",
     "52497561672": "2026-12-29T10:06:56Z"
   },
-  "loop_tick": "2026-12-29T09:36:44Z",
+  "loop_tick": "2026-12-29T09:56:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
