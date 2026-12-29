@@ -66,7 +66,7 @@ function fetchLines(view: BgView): void {
 }
 
 /** The screen's one floor, for as long as it is up. */
-function useSaid(seed?: number): { floor: VoiceFloor; lines: Said } {
+function useSaid(seed?: number): Said {
   const [said] = useState<Said>(() => {
     // Through the page's engine of the moment, which a test may swap.
     const floor = createVoiceFloor({
@@ -86,9 +86,9 @@ function useSaid(seed?: number): { floor: VoiceFloor; lines: Said } {
 }
 
 /** The fight's lines alone, for a screen with no shop of the viewer's own (R9939001). */
-export const useFightLines = (): BoardLines => useSaid().fight;
+export const useFightLines = (): BoardLines => useSaid().lines;
 
-export function useBattlegroundsSound(view: BgView, seed?: number): BoardLines {
+export function useBattlegroundsSound(view: BgView, seed?: number): { floor: VoiceFloor; lines: BoardLines } {
   const said = useSaid(seed);
   const tables = useSoundTables();
   const inShop = view.phase === "shop";

@@ -22,7 +22,7 @@ import "./between.css";
 function Phase(end: FinalScreenProps): ReactElement {
   const { view, fight, watching } = useBattlegrounds();
   const { floor, lines } = useBattlegroundsSound(view);
-  const bartender = useBartender(view, floor);
+  const bartender = useBartender(view, floor, Boolean(watching));
   const out = view.phase === "over" || (view.seats[view.seat]?.place ?? null) !== null;
   if (out && view.phase !== "over" && watching) {
     return (

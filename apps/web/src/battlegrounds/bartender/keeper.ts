@@ -18,8 +18,8 @@ export type Keeper = {
   /** They have their lines: from now on they speak, first of what they missed a moment ago. */
   begin: (book: Book) => void;
   hear: (event: ShopEvent, view: BgView) => void;
-  /** Every view, whatever its phase. */
-  see: (view: BgView) => void;
+  /** Every view, whatever its phase. While the viewer watches another player they say nothing, and keep the farewell. */
+  see: (view: BgView, watching?: boolean) => void;
   /** Stops mid-word: the table is gone, or they were quieted. */
   hush: () => void;
   /** What the bubble says now. */
@@ -55,6 +55,7 @@ export function createKeeper(floor: VoiceFloor, seed: number): Keeper {
   let bubbleTimer: ReturnType<typeof setTimeout> | null = null;
   let spokenUntil = -Infinity;
   let lastPlay = -Infinity;
+  /** The viewer's place, once they are done watching the others. */
   let place: number | null | undefined;
 
   const now = (): number => performance.now();
@@ -170,10 +171,11 @@ export function createKeeper(floor: VoiceFloor, seed: number): Keeper {
       if (early !== null && now() - early.at < PRESSING_WAIT_MS) hear(early.event, early.view);
     },
     hear,
-    see(view) {
+    see(view, watching = false) {
       const before = place;
-      place = view.seats[view.seat]?.place ?? null;
-      if (place === null && view.phase !== "shop") hush();
+      place = watching ? null : (view.seats[view.seat]?.place ?? null);
+      // The view with the place comes before the first one watched, so a farewell may have begun.
+      if (watching || (place === null && view.phase !== "shop")) hush();
       if (view.phase === "shop") fetchNext(view.own.hand.flatMap(({ id }) => (id === undefined ? [] : [cardPool(id)])));
       // A page opened on a game already over had its farewell.
       if (place === null || before !== null || bartenderQuiet.read()) return;
