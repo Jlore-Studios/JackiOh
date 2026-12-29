@@ -3254,6 +3254,12 @@
         "tiers": {
           "claude": "strong"
         }
+      },
+      "wip": {
+        "at": "2026-12-29T15:30:39Z",
+        "provider": "claude-6",
+        "sha": "41c7b48ca2396240c3ee2d93c5f83434f3e19c81",
+        "start": "e627749539e8385829babbc3e5ce5494760be2df"
       }
     },
     "10074": {
