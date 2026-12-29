@@ -9374,6 +9374,7 @@
       "queued_at": "2026-12-29T14:13:10Z",
       "run_id": "52538977117",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1815,
       "started_at": "2026-12-29T14:14:48Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -71815,9 +71816,33 @@
         "title": "Patch: the AI screens its Evasive weight",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "15d85fb4327bd48d6b3cc7e9eb11e5c1cedb2b4b",
+        "issue": 10147,
+        "merged_at": "2026-12-29T15:21:58Z",
+        "n": 1815,
+        "pr": 10224,
+        "queued_at": "2026-12-29T15:21:58Z",
+        "sha": "896436ea7246066365c279940f1ed80a86acfbf3",
+        "status": "queued",
+        "title": "Patch: the AI screens its Crit weight",
+        "tries": 0
       }
     ],
-    "count": 1814
+    "count": 1815
   },
   "statistics": {
     "at": "2026-12-29T15:17:50Z"
