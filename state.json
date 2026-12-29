@@ -66291,13 +66291,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
@@ -67689,16 +67682,18 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-29T01:30:58Z",
+        "number": 10104,
+        "reason": "It lets the planner key the shared poll by matchId plus token, which R3207002 explicitly rejected, without naming that decision or what changed",
+        "title": "Patch: the rematch status poll follows the renewed token",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
       {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
@@ -68891,6 +68886,14 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-29T01:30:58Z",
+        "number": 10104,
+        "reason": "It lets the planner key the shared poll by matchId plus token, which R3207002 explicitly rejected, without naming that decision or what changed",
+        "salvage": "On a new token in joinRematchStatus (Rematch.tsx:106-121) stop the old single match-id poller and start one with the new token, keeping late-joiner replay with no extra read.",
+        "title": "Patch: the rematch status poll follows the renewed token",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-29T01:28:11Z",
