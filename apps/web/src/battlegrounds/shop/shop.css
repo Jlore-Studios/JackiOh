@@ -104,13 +104,14 @@
   gap: var(--space-5);
 }
 
+/* Round, and both sides from the row's own height: given a percentage height and `aspect-ratio`, WebKit sizes the width
+   from the icon on a later layout, and the row runs off the window (#10156). */
 .bg-control {
   position: relative;
   display: grid;
   align-self: center;
-  width: auto;
-  height: min(100%, 84px);
-  aspect-ratio: 1;
+  width: min(var(--counter), 84px);
+  height: min(var(--counter), 84px);
   padding: 0;
   place-items: center;
   border-radius: var(--radius-round);
@@ -312,6 +313,7 @@
     /* The hero's row and the hand's: a card's width comes from it (handRow.css). */
     --foot: clamp(72px, 20dvh, 236px);
     --ready: clamp(var(--hit-min), 9dvh, 88px);
+    --counter: clamp(46px, 8.4dvh, 92px);
 
     gap: var(--space-3) var(--space-5);
     grid-template-areas:
@@ -320,7 +322,7 @@
       "stand lanes lanes lanes lanes side"
       "stand . seat hand . purse";
     grid-template-columns: var(--stand) minmax(0, 1fr) auto minmax(0, max-content) minmax(0, 1fr) clamp(9.5rem, 14vw, 15rem);
-    grid-template-rows: clamp(46px, 8.4dvh, 92px) minmax(0, 1fr) minmax(0, 1.62fr) var(--foot);
+    grid-template-rows: var(--counter) minmax(0, 1fr) minmax(0, 1.62fr) var(--foot);
   }
 
   .bg-head {
@@ -404,8 +406,15 @@
     padding: var(--space-2);
     gap: var(--space-2) var(--space-3);
     --foot: 72px;
+    --counter: 46px;
 
-    grid-template-rows: 46px minmax(0, 1fr) minmax(0, 1.75fr) var(--foot);
+    grid-template-rows: var(--counter) minmax(0, 1fr) minmax(0, 1.75fr) var(--foot);
+  }
+
+  /* With augment marks and a card in hand, the hand's column is at least a finger wide: the hero's row beside it says
+     its whole width, and on a phone 320 px high would leave the hand less (#10156). */
+  .bg-shop:has(.bg-marks):not([data-hand="empty"]) {
+    grid-template-columns: var(--stand) minmax(0, 1fr) auto minmax(var(--hit-min), max-content) minmax(0, 1fr) clamp(9.5rem, 14vw, 15rem);
   }
 
   .bg-keeper {
