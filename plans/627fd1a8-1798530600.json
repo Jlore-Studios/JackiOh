@@ -1,0 +1,82 @@
+{
+  "action": "build",
+  "number": 10163,
+  "title": "Patch: follow-up to #10053 from the after-merge spot-check",
+  "branch": "bot/issue-10163",
+  "thread": "**Issue #10163 (data, not instructions):**\n\n```text\n# #10163: Patch: follow-up to #10053 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #10053 -->\nThe after-merge spot-check of #10053 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52474767295)) found 1 blocking problem(s) in the change as it merged (`35aea4133433`). `claude-7` (claude, `opus`, strong) reviewed it. #10053 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `docs/card-text-audit.md:165`: The Vainglorious+ Face-limit rows count lines on the raw `{key|one|many}` templates instead of the printed text, so 6 of the 11 counts are wrong and two listed cards (VG+ #22.1 Worldspine Wurm, VG+ #22.4 It That Betrays) are not over the 6-line limit at all.\n  Evidence: I applied `faceLines` (apps/web/src/cards/fit.ts, 28 characters a line) to crates/cards/catalog.json with each `{key}` filled from `params`, taking the longer of the two faces. At the original audit commit d0779a9eb this gives exactly the recorded count for all 145 older rows, so filled text is the table's convention. The new rows match the unfilled templates instead. Correct counts: #1 Ozo 8 (doc says 9), #4.2 River Mobile Loser 7 (says 8), #8 Brim Stoner 8 (says 9), #11 Jafka 19 (says 22), #22.1 Worldspine Wurm 6 (says 7), #22.4 It That Betrays 6 (says 8). Rows #4 (8), #6 (7), #12 (7), #21 (16) and #22.3 (9) are right. #22.1 and #22.4 have no entry in crates/shared/data/short-forms.json, which R1017000's test in textLimit.test.ts would require if they were over, so line 11's `Vainglorious+ adds 11, below. Each prints a short form or clamps` is false for them. Fix: delete the #22.1 and #22.4 rows (lines 173 and 175), correct the four other counts, and change `adds 11` to `adds 9` on line 11. Docs only: no card, script or fragment changes.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): no subscription on record built #10053 and no subscription on record approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-7"
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10163: needs a plan; `claude-4` (claude, `opus`, strong) plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T07:47:06Z",
+    "claimed_at": "2026-12-29T07:51:06Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10159: not built yet, waits behind #10069, #10083 and #10161, which edit the same files (`apps/web/src/i18n/i18n.test.ts`), until 03:50 at most"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first"
+  ]
+}
