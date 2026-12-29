@@ -65513,41 +65513,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-20T12:27:30Z",
-        "every": 5,
-        "findings": 0,
-        "head": "c2942019123a5690afed3982964083ebd9059011",
-        "issue": 7984,
-        "merged_at": "2026-12-20T12:15:31Z",
-        "n": 1295,
-        "pr": 8480,
-        "queued_at": "2026-12-20T12:15:31Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50624174027",
-        "sha": "3f6a6b201c1bf58ff22670b17480efde29be94f4",
-        "started_at": "2026-12-20T12:18:48Z",
-        "status": "done",
-        "title": "Patch: Vainglorious wave 2, the AI on the heroes of #13 to #40",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -69028,7 +68993,10 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-29T07:18:52Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 10159,
         "head": "c0100b49542569c947026595d12ab142fb344ba5",
         "issue": 10129,
         "last_why": "interrupted: `claude-4` stops before it starts: 5-hour usage is 52%, at or over its 50% cap outside its hours; it resets at 2026-12-29T07:50:00Z",
@@ -69042,12 +69010,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:a56f16ba-1798528301",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52470769091",
         "sha": "6b0e2a03a3c2fef2e986f3029c8d636e7868376c",
         "started_at": "2026-12-29T07:12:31Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the translation audit names the series refusals",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1797
