@@ -206,6 +206,8 @@ export type GameProps = {
   resultForm?: ResultForm;
   /** The opponent hero's seat label, drawn over the default `Opponent` (a practice game's `AI · Easy`). */
   enemyLabel?: string;
+  /** The near hero's, over the default `You`, where the viewer is not that player (a watched Battlegrounds fight). */
+  ownLabel?: string;
   /** Route controls drawn beside Concede on desktop and as rows of the `⋯` match menu on phones. */
   controlExtras?: ReactNode;
   /** The route's way back to its own result dialog from the board's result chip (practice). */
@@ -359,6 +361,7 @@ export default function Game({
   resultUnderReason,
   resultForm = "panel",
   enemyLabel,
+  ownLabel,
   controlExtras,
   onOpenResult,
   openResultTestId,
@@ -1211,6 +1214,7 @@ export default function Game({
         animating={animating}
         animated={animated}
         enemyLabel={enemyLabel}
+        ownLabel={ownLabel}
         controlExtras={controlExtras}
         turnClock={turnClock}
         endTurnLabel={endTurnLabel}

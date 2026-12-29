@@ -239,6 +239,11 @@ for file in $files; do
     crates/server/src/*/store.rs | crates/server/src/*_store.rs | crates/server/src/admin/accounts.rs | \
       crates/server/src/admin/daily.rs | \
       crates/server/src/runs.rs | crates/server/src/cli/seed_accounts.rs) on db_store ;;
+    # No SQL of their own, but the statements they run are what tests/store/round_trips.rs counts of a game's
+    # end and start (#10097, ci_scope_runs_the_store_suite_for_what_the_round_trip_pins_measure).
+    crates/server/src/api/results.rs | crates/server/src/api/game_records.rs | \
+      crates/server/src/economy/rewards.rs | crates/server/src/economy/grants.rs | \
+      crates/server/src/battlegrounds/records.rs | crates/server/src/battlegrounds/mod.rs) on db_store ;;
     crates/server/src/env.rs | crates/server/src/main.rs | crates/server/src/app.rs | \
       crates/server/src/api/catalog.rs | crates/server/Dockerfile | wrangler.jsonc | crates/server/.env.example | \
       crates/server/tests/deploy/*) on db_deploy ;;
@@ -371,6 +376,8 @@ for file in $files; do
     # i18n.test.ts reads the engine's Call to Chaos labels and modifier labels (R711000).
     crates/engine/src/view_for.rs | crates/engine/src/subsystems/*) on web ;;
     crates/server/tests/fixtures/practice-claim.json) on web ;;
+    # i18n.test.ts holds the series refusals the client translates to the words this file sends (#10129).
+    crates/server/src/api/series.rs) on web ;;
     # language-data.test.ts reads the made-up language's card words (R9596000).
     crates/tools/tests/fixtures/language.json) on web ;;
     crates/server/* | crates/tools/* | crates/scans/* | crates/*/README.md) ;;

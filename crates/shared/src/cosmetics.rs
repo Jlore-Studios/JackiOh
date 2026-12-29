@@ -56,6 +56,7 @@ use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
+use jackioh_engine::config::GLITCH_DEF_ID;
 use jackioh_engine::replay::fnv1a32_utf16_u32;
 use jackioh_engine::wire::emotes::{DEFAULT_PORTRAIT, PORTRAIT_IDS, PortraitId};
 use jackioh_engine::{CardDef, CardDefs, CardType, Rarity, SetName, Tag};
@@ -557,15 +558,16 @@ fn face_rarity(def: &CardDef) -> Option<Rarity> {
 /// R3343000: whether `cosmetic` is the look the Default variant draws on `card`: a level whose `default_on`
 /// lists the rarity the card's face prints ([`VariantLevel::default_on`]). Every account owns it there with
 /// no row ([`owns`]); it is offered nowhere there ([`offered`]). R3343001: every Default level draws it
-/// there.
+/// there, and the Glitch, though it prints Mythic (R9997000), keeps the normal face.
 pub fn is_default_look(cosmetic: &Cosmetic, card: &str) -> bool {
-    cosmetic.level.as_ref().is_some_and(|level| {
-        !level.default_on.is_empty()
-            && shipped_defs()
-                .get(card)
-                .and_then(face_rarity)
-                .is_some_and(|rarity| level.default_on.contains(&rarity))
-    })
+    card != GLITCH_DEF_ID
+        && cosmetic.level.as_ref().is_some_and(|level| {
+            !level.default_on.is_empty()
+                && shipped_defs()
+                    .get(card)
+                    .and_then(face_rarity)
+                    .is_some_and(|rarity| level.default_on.contains(&rarity))
+        })
 }
 
 /// R3343000: the level `card`'s Default variant draws in `registry` ([`is_default_look`]), none for the
@@ -5451,6 +5453,8 @@ mod tests {
         let mut seen = (0, 0);
         for card in shipped_defs().keys() {
             let expected = match face_of(card) {
+                // R3343001, R674: the Glitch, printed Mythic (R9997000), keeps the normal face.
+                _ if card == GLITCH_DEF_ID => None,
                 Some(Rarity::Mythic) => Some(VERSION_FULL_ART_ID),
                 Some(Rarity::Legendary) => Some(VERSION_EXTENDED_ART_ID),
                 _ => None,

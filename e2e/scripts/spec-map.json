@@ -939,6 +939,23 @@
       "apps/web/src/test/",
       "e2e/support/fxLayer.tsx"
     ],
+    "battlegrounds-spectator.cy.tsx": [
+      "apps/web/src/",
+      "apps/web/src/battlegrounds/",
+      "apps/web/src/battlegrounds/test/",
+      "apps/web/src/cards/",
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/settings/",
+      "apps/web/src/wasm/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
+      "e2e/support/hitAreas.ts",
+      "e2e/support/layout.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "board-layout.cy.tsx": [
       "apps/web/src/auth/",
       "apps/web/src/game/",

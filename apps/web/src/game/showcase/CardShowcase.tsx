@@ -731,6 +731,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
               data-testid={showcaseTestid.root}
               data-showcase={kind}
               data-showcase-def={face?.defId}
+              data-showcase-instance={showing.play.instanceId}
               data-seq={showing.seq}
               data-held={showing.cause === undefined ? undefined : showing.cause.effects ? "effects" : "beat"}
               data-tag={showing.cause?.tag === true ? "true" : undefined}

@@ -96,9 +96,10 @@ const PEAK_DB = -1.5;
  * R5677002 from 60 MiB for the Stinkyscape++ set's 11, and R8012000 from 61 MiB for the Vainglorious
  * set's first 12, R8017000 from 62 MiB for Vainglorious #209 to #215's 13, R8011000 from 63 MiB for
  * #4 to #44's 13, R8015000 from 64 MiB for #97 to #159's 12, R8014000 from 65 MiB for #81 to #96's 12, R8016000 from 66 MiB for #162 to #196's 12, and
- * R9663172 from 67 MiB for the Vainglorious+ set's 13, and R9953002 from 68 MiB for Battlegrounds' own music.
+ * R9663172 from 67 MiB for the Vainglorious+ set's 13, R9953002 from 68 MiB for Battlegrounds' own music, and R9997000
+ * from 77 MiB for the 16 tokens newly printed Legendary or Mythic.
  */
-const BUDGET_BYTES = 77 * 1024 * 1024;
+const BUDGET_BYTES = 79 * 1024 * 1024;
 const BLOCK_BYTES = 4096;
 const FILE_MODE = 0o644;
 const USAGE = "usage: node scripts/gen-music.mjs [--check] [--force] [--only <id>] [--root <webDir>] [--candidates]";

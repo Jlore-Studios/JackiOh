@@ -474,6 +474,8 @@ describe("scripts/ci-scope.sh", () => {
         "crates/ai/src/decide.rs",
         "crates/wasm/src/lib.rs",
         "crates/shared/src/series.rs",
+        // i18n.test.ts holds the series refusals to the words this file sends (#10129).
+        "crates/server/src/api/series.rs",
         // i18n.test.ts reads the engine's Call to Chaos and modifier labels (R711000).
         "crates/engine/src/view_for.rs",
         "crates/engine/src/subsystems/call_to_chaos_stinky.rs",

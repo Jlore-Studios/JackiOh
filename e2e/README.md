@@ -126,7 +126,8 @@ node scripts/refresh-weights.mjs --write          # the same, written into scrip
 ```
 
 `flake-hunt.mjs` takes a spec by its number, file name or path and starts nothing: serve the built client, and the
-server for a networked spec, as above. A run passes only when Cypress exits 0 and no test needed its second attempt
+server for a networked spec, as above. A number several specs share (56) hunts each match in turn, each with its
+own evidence directory and summary line, and the command fails when any spec failed a run. A run passes only when Cypress exits 0 and no test needed its second attempt
 (the e2e block retries once, and a hunt that let the retry pass would count the failures it looks for as passes).
 Each run keeps its evidence in `artifacts/flake-hunt/<spec>/run-<i>/`, a failed one its whole output as
 `cypress.log` beside its screenshots, and the command exits 1 when any run failed. A spec that failed a daily run
@@ -153,7 +154,8 @@ A spec whose page never returns (a blocked main thread, an endless loop) outlive
 those run in the page. `support/stallWatch.ts` (#9791, #9845) watches from Node in both runs: past `STALL_FLOOR_MS` (5 minutes), or
 `STALL_WEIGHT_FACTOR` (2) times its weight when that is longer — in `WEIGHTS` for an e2e spec, in `COMPONENT_WEIGHTS`
 for a component one — it prints
-`[e2e] stalled: <spec> …` with the CPU each renderer used over a second (near 1 s is a loop, near 0 a wait) and kills
+`[e2e] stalled: <spec> …` with the CPU each renderer used over a second (near 1 s is a loop, near 0 a wait), says
+under it where each page stood (`[e2e] where it stood:`, #10097: the test and Cypress command of a page that answers over DevTools, or that it does not answer, so its main thread is blocked), and kills
 the page. Cypress then fails that spec as a crashed renderer, plays the next one and exits non-zero. Nothing is retried.
 
 Chrome 155 kills its own network service now and then under Cypress 16, whose Chrome runs pause
@@ -372,6 +374,8 @@ What the client can do to be read (part 3, #8519):
 - A link is an element with `data-link-from` and `data-link-to`, each a `data-testid` of the card or
   hero it joins, or `showcase-face`, the card held up (`fx/motifs/causeLink.ts`). The showcase's "Cast by"
   caption counts as one too.
+- A link that prints its cause's name (`data-text`, a wipe's plate) is read by that name alone, so its
+  `data-link-from` counts for nothing: the viewer has to see the name.
 - The effect canvases (`.fx-canvas`, `.aura-canvas`) are not read: they neither link nor cover.
 
 Each scenario's recall is held to a floor in `LEGIBILITY_FLOORS`, what the client measured when it

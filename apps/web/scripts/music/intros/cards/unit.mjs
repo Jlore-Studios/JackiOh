@@ -274,4 +274,6 @@ export const CARDS = [
     card: "vaingloriousplus-022-4", family: "monster", name: "It That Betrays", set: "Vainglorious+", type: "Unit", tags: ["Other-Origins", "Token"], rarity: "Legendary",
     tune: { tonic: "Gb", mode: "phrygian", bpm: 102, prog: ["i", ["II", "i"]] },
   },
+  // ---- Tokens #9997 gave a rarity: a golem, the monster family as the other golems ----
+  { card: "core-095-1", family: "monster", name: "Chaos Golem", set: "Core", type: "Unit", tags: ["Golem", "Token"], rarity: "Legendary" },
 ];

@@ -683,6 +683,18 @@
       "loopEnd": null,
       "handoff": 6.428571
     },
+    "intro-core-095-1": {
+      "hash": "f5325ba80e1e8028",
+      "bytes": 77657,
+      "bpm": 113,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 6.371681,
+      "duration": 7.571681,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 6.371681
+    },
     "intro-core-096": {
       "hash": "c324f6a38daf6dad",
       "bytes": 102930,
@@ -874,6 +886,18 @@
       "loopStart": null,
       "loopEnd": null,
       "handoff": 9.375
+    },
+    "intro-classic-t-glitch": {
+      "hash": "2ecc160155a69ff9",
+      "bytes": 109306,
+      "bpm": 122,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.836066,
+      "duration": 11.036066,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.836066
     },
     "intro-classicplus-012": {
       "hash": "c56dd7bcbd7102f6",
@@ -2471,6 +2495,18 @@
       "loopEnd": null,
       "handoff": 8.695652
     },
+    "intro-stinkyscape-t-drone-core-xxx": {
+      "hash": "1e885533bd254501",
+      "bytes": 113365,
+      "bpm": 122,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.836066,
+      "duration": 11.036066,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.836066
+    },
     "intro-stinkyscape-t-dormant-starship": {
       "hash": "1737d20147b3bc6a",
       "bytes": 85974,
@@ -3228,124 +3264,244 @@
       "handoff": 9.411765
     },
     "intro-stinkyscapeplus-t-terminus-starship-ark-of-ashes": {
-      "hash": "c39a25b9836bd9e1",
-      "bytes": 89308,
+      "hash": "9893c9abf2190c99",
+      "bytes": 107845,
       "bpm": 130,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 7.384615,
-      "duration": 8.584615,
+      "intro": 9.230769,
+      "duration": 10.430769,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 7.384615
+      "handoff": 9.230769
     },
     "intro-stinkyscapeplus-t-terminus-starship-dying-ember": {
-      "hash": "76b3a2020e7c1a47",
-      "bytes": 88456,
+      "hash": "fcc5b98043263fca",
+      "bytes": 107272,
       "bpm": 131,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 7.328244,
-      "duration": 8.528244,
+      "intro": 9.160305,
+      "duration": 10.360305,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 7.328244
+      "handoff": 9.160305
     },
     "intro-stinkyscapeplus-t-terminus-starship-heat-death-pilgrim": {
-      "hash": "a3e906d7b2732a03",
-      "bytes": 88384,
+      "hash": "887001ec6ca82a0a",
+      "bytes": 107484,
       "bpm": 130,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 7.384615,
-      "duration": 8.584615,
+      "intro": 9.230769,
+      "duration": 10.430769,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 7.384615
+      "handoff": 9.230769
     },
     "intro-stinkyscapeplus-t-terminus-starship-entropys-wake": {
-      "hash": "be4074cbcb6062df",
-      "bytes": 86716,
+      "hash": "106c31fe35014e3a",
+      "bytes": 105333,
       "bpm": 133,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 7.218045,
-      "duration": 8.418045,
+      "intro": 9.022556,
+      "duration": 10.222556,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 7.218045
+      "handoff": 9.022556
     },
     "intro-stinkyscapeplus-t-terminus-starship-red-giant-requiem": {
-      "hash": "295273c7ef26972d",
-      "bytes": 86867,
+      "hash": "5e47af1f8ad950fa",
+      "bytes": 105213,
       "bpm": 133,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 7.218045,
-      "duration": 8.418045,
+      "intro": 9.022556,
+      "duration": 10.222556,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 7.218045
+      "handoff": 9.022556
     },
     "intro-stinkyscapeplus-t-terminus-starship-cold-exodus": {
-      "hash": "9bb338bd70595776",
-      "bytes": 83693,
+      "hash": "4ce2c853a35447b8",
+      "bytes": 101484,
       "bpm": 139,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 6.906475,
-      "duration": 8.106475,
+      "intro": 8.633094,
+      "duration": 9.833094,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 6.906475
+      "handoff": 8.633094
     },
     "intro-stinkyscapeplus-t-terminus-starship-omega-drift": {
-      "hash": "55034ab3a5b39f46",
-      "bytes": 89901,
+      "hash": "d72062d1a1b76bad",
+      "bytes": 109087,
       "bpm": 128,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 7.5,
-      "duration": 8.7,
+      "intro": 9.375,
+      "duration": 10.575,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 7.5
+      "handoff": 9.375
     },
     "intro-stinkyscapeplus-t-terminus-starship-farthest-shore": {
-      "hash": "f7733ed33563875a",
-      "bytes": 82945,
+      "hash": "0a9b9ec879ad22aa",
+      "bytes": 100555,
       "bpm": 140,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 6.857143,
-      "duration": 8.057143,
+      "intro": 8.571429,
+      "duration": 9.771429,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 6.857143
+      "handoff": 8.571429
     },
     "intro-stinkyscapeplus-t-terminus-starship-nightfall-covenant": {
-      "hash": "62301230ecf7d28b",
-      "bytes": 84523,
+      "hash": "3b6f7547bcc9f347",
+      "bytes": 102483,
       "bpm": 137,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 7.007299,
-      "duration": 8.207299,
+      "intro": 8.759124,
+      "duration": 9.959124,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 7.007299
+      "handoff": 8.759124
     },
     "intro-stinkyscapeplus-t-terminus-starship-vacuum-psalm": {
-      "hash": "f6a7518a54a120f3",
-      "bytes": 87307,
+      "hash": "d04d24f1847a2c37",
+      "bytes": 106373,
       "bpm": 132,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 7.272727,
-      "duration": 8.472727,
+      "intro": 9.090909,
+      "duration": 10.290909,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 7.272727
+      "handoff": 9.090909
+    },
+    "intro-stinkyscapeplus-t-terminus-starship-last-light": {
+      "hash": "e93da46aaae04186",
+      "bytes": 100681,
+      "bpm": 140,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.571429,
+      "duration": 9.771429,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.571429
+    },
+    "intro-stinkyscapeplus-t-terminus-starship-ashen-skiff": {
+      "hash": "68a03aa0971bc53a",
+      "bytes": 100528,
+      "bpm": 140,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.571429,
+      "duration": 9.771429,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.571429
+    },
+    "intro-stinkyscapeplus-t-terminus-starship-final-ferry": {
+      "hash": "269ddf56a1a1958e",
+      "bytes": 103050,
+      "bpm": 136,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.823529,
+      "duration": 10.023529,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.823529
+    },
+    "intro-stinkyscapeplus-t-terminus-starship-dusk-tender": {
+      "hash": "4467196dd557049f",
+      "bytes": 105283,
+      "bpm": 133,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.022556,
+      "duration": 10.222556,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.022556
+    },
+    "intro-stinkyscapeplus-t-terminus-starship-cinder-barge": {
+      "hash": "386abc4221afe899",
+      "bytes": 106644,
+      "bpm": 131,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.160305,
+      "duration": 10.360305,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.160305
+    },
+    "intro-stinkyscapeplus-t-terminus-starship-grave-horizon": {
+      "hash": "8c339ff34177022e",
+      "bytes": 104011,
+      "bpm": 135,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.888889,
+      "duration": 10.088889,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.888889
+    },
+    "intro-stinkyscapeplus-t-terminus-starship-long-goodbye": {
+      "hash": "02c889b25796019e",
+      "bytes": 107566,
+      "bpm": 130,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.230769,
+      "duration": 10.430769,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.230769
+    },
+    "intro-stinkyscapeplus-t-terminus-starship-cold-sun": {
+      "hash": "c22cd9c565b4b107",
+      "bytes": 109896,
+      "bpm": 127,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.448819,
+      "duration": 10.648819,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.448819
+    },
+    "intro-stinkyscapeplus-t-terminus-starship-final-harvest": {
+      "hash": "7dfca9dd2d25b69b",
+      "bytes": 110089,
+      "bpm": 127,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.448819,
+      "duration": 10.648819,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.448819
+    },
+    "intro-stinkyscapeplus-t-terminus-starship-starless-hymn": {
+      "hash": "0522e6c8ee808076",
+      "bytes": 105998,
+      "bpm": 132,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.090909,
+      "duration": 10.290909,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.090909
     },
     "intro-felinorsvshumans-002": {
       "hash": "b799d6ffaa7ca5ea",
@@ -4547,6 +4703,18 @@
       "loopEnd": null,
       "handoff": 8.391608
     },
+    "intro-infiniteassault-216-1": {
+      "hash": "83d0fc43d0f86e43",
+      "bytes": 98320,
+      "bpm": 144,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.333333,
+      "duration": 9.533333,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.333333
+    },
     "intro-infiniteassault-217": {
       "hash": "b29491d59506d0e9",
       "bytes": 73016,
@@ -4702,6 +4870,18 @@
       "loopStart": null,
       "loopEnd": null,
       "handoff": 8.633094
+    },
+    "intro-infiniteassault-235-1": {
+      "hash": "1345b1d86c243efa",
+      "bytes": 107921,
+      "bpm": 129,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.302326,
+      "duration": 10.502326,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.302326
     },
     "intro-infiniteassault-236": {
       "hash": "fb34de75cc92fd1d",
@@ -5806,6 +5986,18 @@
       "loopStart": null,
       "loopEnd": null,
       "handoff": 7.058824
+    },
+    "intro-vaingloriousplus-t-false-vacuum": {
+      "hash": "4c71a9133336e5dd",
+      "bytes": 107705,
+      "bpm": 52,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.230769,
+      "duration": 10.430769,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.230769
     }
   }
 }

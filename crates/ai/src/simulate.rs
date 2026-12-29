@@ -371,6 +371,8 @@ fn only_play_events(
                 instance_id == id
             }
             GameEvent::HookResolving { source_id, .. } => source_id == id,
+            // A swap of two empty boards says so too; `same_but_cast` sees one that moved anything.
+            GameEvent::Swapped { .. } => true,
             GameEvent::CardAnnounced { instance_id, .. }
             | GameEvent::EnteredGraveyard { instance_id, .. }
             | GameEvent::CardResolved { instance_id, .. } => instance_id == id,

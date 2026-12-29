@@ -2,12 +2,15 @@
 issue for people, titled for the cause and assigned to both owners, and a second workflow that meets
 it comments there once; a rate limit or GitHub's own failure proves nothing and passes. The script
 runs against stand-ins for curl (each call's answer from a table) and gh (an issue store in JSON,
-its --jq run by the real jq)."""
+its --jq run by the real jq). WrongSecretTest runs it as the workflows do, from each one's own step
+through action.yml, against a GitHub that accepts one token: #8241 section 4's three steps, with no
+live secret set wrong."""
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -17,13 +20,16 @@ from pathlib import Path
 
 #: The repository's root, two directories above this file (bot/tests/).
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = REPO_ROOT / ".github" / "actions" / "bot-token" / "check.sh"
+ACTION = REPO_ROOT / ".github" / "actions" / "bot-token"
+SCRIPT = ACTION / "check.sh"
+WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 TITLE = "`BOT_GITHUB_TOKEN` was refused"
 TOKEN = "ghp_not-a-real-token-0123456789"
 
 #: curl: `-o body -D headers -w '%{http_code}' ... url`; the answer is $FAKE_DIR/curl.json's entry
 #: for the call's kind (user, repo, push), {"code": 200, "headers": {...}, "body": "..."}; a kind
-#: with no entry is a 200 with no headers. Each call's arguments are logged, without the token.
+#: with no entry is a 200 with no headers. With an "accepts" entry, a call that does not carry that
+#: token is a 401, whatever its kind. Each call's arguments are logged, without the token.
 FAKE_CURL = r"""#!/usr/bin/env python3
 import json, os, sys
 args = sys.argv[1:]
@@ -33,7 +39,10 @@ kind = "push" if "git-receive-pack" in url else "user" if url.endswith("/user") 
 token = os.environ["FAKE_TOKEN"]
 with open(os.path.join(d, "calls.log"), "a") as log:
     log.write(kind + " " + " ".join(a.replace(token, "<token>") for a in args) + "\n")
-answer = json.load(open(os.path.join(d, "curl.json"))).get(kind, {"code": 200})
+answers = json.load(open(os.path.join(d, "curl.json")))
+answer = answers.get(kind, {"code": 200})
+if "accepts" in answers and not any(a.endswith(answers["accepts"]) for a in args):
+    answer = {"code": 401, "body": '{"message":"Bad credentials"}'}
 if answer.get("fail"):
     sys.stderr.write("curl: (6) Could not resolve host\n")
     sys.exit(6)
@@ -96,7 +105,7 @@ def expiry_in(days: int) -> str:
     return (datetime.now(timezone.utc) + timedelta(days=days, hours=1)).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
-class BotTokenCheckTest(unittest.TestCase):
+class FakeGitHubTest(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp(prefix="bot-token-"))
         self.addCleanup(shutil.rmtree, self.dir)
@@ -116,29 +125,35 @@ class BotTokenCheckTest(unittest.TestCase):
 
     def run_check(self, answers, workflow="promote-staging.yml", daily=False, token=TOKEN,
                   assignees="jgoetzmann,MaxGoetzmann"):
+        return self.run_command(f'bash "{SCRIPT}"', {
+            "TOKEN": token, "GH_TOKEN": "run-token", "DAILY": "true" if daily else "false",
+            "ASSIGNEES": assignees}, answers, workflow, token)
+
+    def run_command(self, command, step_env, answers, workflow, token):
+        """The check's command in a step's environment; (what it did, its `refused` output)."""
         (self.dir / "curl.json").write_text(json.dumps(answers))
         (self.dir / "calls.log").write_text("")
         output = self.dir / "output"
         output.write_text("")
         env = {
-            "PATH": self.path, "HOME": str(self.dir), "FAKE_DIR": str(self.dir), "FAKE_TOKEN": TOKEN,
-            "TOKEN": token, "GH_TOKEN": "run-token", "DAILY": "true" if daily else "false",
-            "ASSIGNEES": assignees,
+            "PATH": self.path, "HOME": str(self.dir), "FAKE_DIR": str(self.dir), "FAKE_TOKEN": token or TOKEN,
             "GITHUB_REPOSITORY": "acme/game", "GITHUB_JOB": "promote", "GITHUB_RUN_ID": "77",
             "GITHUB_WORKFLOW_REF": f"acme/game/.github/workflows/{workflow}@refs/heads/main",
             "GITHUB_SERVER_URL": "https://github.com", "GITHUB_API_URL": "https://api.github.com",
-            "GITHUB_OUTPUT": str(output),
+            "GITHUB_OUTPUT": str(output), "GITHUB_ACTION_PATH": str(ACTION), **step_env,
         }
-        r = subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, text=True)
-        self.assertNotIn(TOKEN, r.stdout + r.stderr)
-        for issue in self.store():
-            self.assertNotIn(TOKEN, json.dumps(issue))
+        r = subprocess.run(["bash", "-c", command], env=env, capture_output=True, text=True)
+        for secret in (TOKEN, token or TOKEN):
+            self.assertNotIn(secret, r.stdout + r.stderr)
+            self.assertNotIn(secret, json.dumps(self.store()))
         outputs = dict(line.split("=", 1) for line in output.read_text().split())
         return r, outputs.get("refused")
 
     def calls(self):
         return [line.split(" ", 1)[0] for line in (self.dir / "calls.log").read_text().splitlines()]
 
+
+class BotTokenCheckTest(FakeGitHubTest):
     def test_an_accepted_token_passes_after_one_call_for_each_permission(self):
         r, refused = self.run_check({"user": {"code": 200, "headers": CLASSIC}})
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -267,6 +282,71 @@ class BotTokenCheckTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
         self.assertEqual(self.store(), [])
         self.assertIn("in 30 days", r.stdout)
+
+
+class WrongSecretTest(FakeGitHubTest):
+    """#8241 section 4: what a dispatch of each workflow does with the secret wrong, then put back."""
+
+    WRONG = "ghp_a-wrong-secret-9876543210"
+    GITHUB = {"accepts": TOKEN, "user": {"code": 200, "headers": CLASSIC}}
+
+    def dispatch(self, workflow, secret):
+        """Runs the workflow's own "BOT_GITHUB_TOKEN is accepted" step: its `with:` and the action's
+        defaults make the inputs, action.yml's `env:` and `run:` the command, as a runner does."""
+        text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+        [step] = re.findall(r"(?m)^      - name: BOT_GITHUB_TOKEN is accepted\n((?:        .*\n)+)", text)
+        self.assertRegex(step, r"(?m)^        uses: \./(\.bot-token/)?\.github/actions/bot-token$")
+        action = (ACTION / "action.yml").read_text(encoding="utf-8")
+        known = {"secrets.BOT_GITHUB_TOKEN": secret, "vars.HUMAN_ALERT_ASSIGNEES": "ann,bo", "github.token": "run-token"}
+
+        def read(value):
+            # An expression this test does not know is a KeyError, never an empty string.
+            return re.sub(r"\$\{\{ ([\w.]+) \}\}", lambda m: known[m[1]], value.strip().strip('"'))
+
+        head = action[action.index("\ninputs:\n"):action.index("\noutputs:\n")]
+        inputs = {name: read(value) for name, value in
+                  re.findall(r'(?m)^  (\w+):\n(?:    .*\n)*?    default: (.*)$', head)}
+        [given] = re.findall(r"(?m)^        with:\n((?:          .*\n)+)", step)
+        inputs.update((name, read(value)) for name, value in re.findall(r"(?m)^          (\w+): (.*)$", given))
+        known.update((f"inputs.{name}", value) for name, value in inputs.items())
+        [env] = re.findall(r"(?m)^      env:\n((?:        .*\n)+)", action)
+        [command] = re.findall(r"(?m)^      run: (.*)$", action)
+        step_env = {name: read(value) for name, value in re.findall(r"(?m)^        (\w+): (.*)$", env)}
+        return self.run_command(command, step_env, self.GITHUB, workflow, secret)
+
+    def test_a_wrong_secret_opens_one_assigned_issue_a_second_workflow_comments_and_the_right_one_is_accepted(self):
+        # 1. One workflow with the secret wrong: one issue, titled for its cause, assigned to people.
+        r, refused = self.dispatch("promote-staging.yml", self.WRONG)
+        self.assertEqual((r.returncode, refused), (1, "true"), r.stderr)
+        [issue] = self.store()
+        self.assertEqual(issue["title"], TITLE)
+        self.assertEqual(issue["labels"], ["human", "priority:high"])
+        self.assertEqual(issue["assignees"], ["ann", "bo"])
+        self.assertIn("`GET /user` answered 401, so the token expired, was revoked or is wrong", issue["body"])
+        self.assertIn("`promote-staging.yml`'s job", issue["body"])
+        # 2. A second workflow, then the daily check: a comment each on that issue, and no new one.
+        for count, workflow in enumerate(("patches-ship.yml", "spec-fold.yml"), 1):
+            r, refused = self.dispatch(workflow, self.WRONG)
+            self.assertEqual((r.returncode, refused), (1, "true"), r.stderr)
+            [issue] = self.store()
+            self.assertEqual(len(issue["comments"]), count)
+            self.assertIn(f"`{workflow}`'s job", issue["comments"][-1])
+        # 3. The secret put back: spec-fold.yml's daily check reads it accepted and says nothing more.
+        before = self.store()
+        r, refused = self.dispatch("spec-fold.yml", TOKEN)
+        self.assertEqual((r.returncode, refused), (0, "false"), r.stderr)
+        self.assertEqual(self.calls(), ["user", "repo", "push"])
+        self.assertIn("BOT_GITHUB_TOKEN is accepted", r.stdout)
+        self.assertNotIn("::warning::", r.stdout)
+        self.assertEqual(self.store(), before)
+
+    def test_only_the_daily_check_reports_a_secret_that_is_not_set(self):
+        # The `daily` input reaches the script from spec-fold.yml alone.
+        r, refused = self.dispatch("patches-ship.yml", "")
+        self.assertEqual((r.returncode, refused, self.store()), (0, "false", []), r.stderr)
+        r, refused = self.dispatch("spec-fold.yml", "")
+        self.assertEqual((r.returncode, refused), (1, "true"), r.stderr)
+        self.assertIn("it is not set", self.store()[0]["body"])
 
 
 if __name__ == "__main__":

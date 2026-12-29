@@ -175,16 +175,20 @@ export function scoreClip(clip: TrueClip, timeline: Timeline): ScenarioScore {
 }
 
 /**
- * Each scenario's recall floor: what the client of 2026-12-29 measured, rounded down to two decimals. A
- * floor only goes up: #8519 gave each cause its beat and each effect its link (R8519000, R8519001), which
- * raised every one but the two already at 1. What is still missed has no link to read: a card that affects
- * itself, one inside a closed pile, and a draw, which the tree lays to the hero and the board to the hand.
- * A scenario recorded again is a new one, with its floor measured anew.
+ * Each scenario's recall floor: what the client measured, rounded down to two decimals (2026-12-29). A
+ * floor only goes up: #9800 stamped the damage splats' cause-to-target edges (`data-link-from`/
+ * `data-link-to`); #10110 gave each card a board wipe takes a plate naming its cause (R10110000) and
+ * links a played card's damage to its close-up rather than its caster's hero; #8519 gave each cause its
+ * beat and each effect its link (R8519000, R8519001). The reader matches a cause by name and a target
+ * hero by side, so a link to a hero also credits other effects of that card on that hero. What is still
+ * missed has no link to read: a card that affects itself, one inside a closed pile, and a draw, which the
+ * tree lays to the hero and the board to the hand. A scenario recorded again is a new one, with its floor
+ * measured anew.
  */
 export const LEGIBILITY_FLOORS: Readonly<Record<string, number>> = {
   "plain-turn": 1,
   "trap-chain": 0.62,
-  "board-wipe": 0.62,
+  "board-wipe": 0.75,
   "death-chain": 1,
   "joggs-box": 0.69,
   "worst-1": 1,

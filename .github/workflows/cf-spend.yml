@@ -86,7 +86,7 @@ concurrency:
 jobs:
   check:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: vars.PIPELINE_OWNER != 'false'
+    if: vars.PIPELINE_OWNER == 'true'
     name: warn when a container stops sleeping or Cloudflare's usage spend nears its backstop
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -67,6 +67,13 @@ export const bgTestid = {
   placed: (seat: number): string => `bg-placed-${String(seat)}`,
   again: "bg-again",
   leave: "bg-leave",
+  /** Watching the others once out (R9939000): the pop-up, whom it names, and the way round them. */
+  spectator: "bg-spectator",
+  watchPanel: "bg-watch-panel",
+  watchName: "bg-watch-name",
+  watchNext: "bg-watch-next",
+  watchPrevious: "bg-watch-previous",
+  watchedShop: "bg-watched-shop",
   ghost: "bg-drag-ghost",
   /** Off a game that is still on, and what the way out asks. */
   wayOut: "bg-way-out",

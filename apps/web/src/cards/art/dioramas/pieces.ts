@@ -198,14 +198,39 @@ function stinkyPieces(defId: string, radiant: boolean): PicturePieces | null {
 }
 
 /**
+ * A Terminus Starship's pieces (`terminusShipParts`): its sky's, its far light's, its streaks', a Radiant face's rays, its
+ * engine burn's and hull's, and its vignette. The burn and hull are `subject:` keys, so their loops turn about their own box.
+ */
+function shipPieces(defId: string, radiant: boolean): PicturePieces | null {
+  const parts = scenePainters("picturePieces").terminusShipParts(defId, radiant);
+  if (parts === null) return null;
+  const { head } = headAndBody(wholeSvg(defId, radiant));
+  const keyed = (name: string, markup: string, role: ArtRole | null, inSubject = false): PicturePiece[] =>
+    splitNodes(markup).map((node, n) => ({ key: `${name}:${n}`, markup: node, inSubject, role }));
+  return {
+    head,
+    transform: parts.transform,
+    pieces: [
+      ...keyed("sky", parts.sky, "back"),
+      ...keyed("beacon", parts.beacon, "back"),
+      ...keyed("streaks", parts.streaks, "back"),
+      ...keyed("rays", parts.rays, null),
+      ...keyed("subject:burn", parts.burn, "subject", true),
+      ...keyed("subject:hull", parts.hull, "subject", true),
+      { key: "vignette", markup: parts.vignette, inSubject: false, role: null },
+    ],
+  };
+}
+
+/**
  * R3350000: `defId`'s still picture on the face `radiant` says, in its pieces: a scene card's, else a Stinkyscape painter's
- * (a Stinkyscape+ card's under its overlay among them); null for a card drawn by neither. Memoised.
+ * (a Stinkyscape+ card's under its overlay among them), else a Terminus Starship's; null for a card drawn by none. Memoised.
  */
 export function picturePieces(defId: string, radiant: boolean): PicturePieces | null {
   const memo = `${defId}|${radiant}`;
   if (piecesCache.has(memo)) return piecesCache.get(memo) ?? null;
   if (piecesCache.size >= DIORAMA_CACHE_MAX) piecesCache.clear();
-  const pieces = scenePieces(defId, radiant) ?? stinkyPieces(defId, radiant);
+  const pieces = scenePieces(defId, radiant) ?? stinkyPieces(defId, radiant) ?? shipPieces(defId, radiant);
   piecesCache.set(memo, pieces);
   return pieces;
 }

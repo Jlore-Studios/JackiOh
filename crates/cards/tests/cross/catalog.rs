@@ -3882,6 +3882,18 @@ const PUZZLE_BOX: &[SpecRow] = &[
     row("24", "Live Wire", c(1), T::Unit, &[G::Ai], R::Rare, st(2, 1), st(4, 2)),
     row("25", "Trapdoor", c(1), T::Unit, &[G::Ai], R::Rare, st(1, 2), st(2, 4)),
     row("26", "War Drum", c(1), T::Unit, &[G::Ai], R::Epic, st(1, 3), st(2, 6)),
+    row("27", "Weighted Coin", c(1), T::FieldSpell, &[G::Ai], R::Rare, NO_STATS, NO_STATS),
+    row("28", "Double or Nothing", c(1), T::Spell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
+    row("29", "Updraft", c(1), T::Spell, &[G::Ai], R::Common, NO_STATS, NO_STATS),
+    row("30", "The Floor Is Lava", c(2), T::FieldSpell, &[G::Ai], R::Rare, NO_STATS, NO_STATS),
+    row("31", "Seesaw", c(2), T::FieldSpell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
+    row("32", "Conveyor Belt", c(1), T::FieldSpell, &[G::Ai], R::Rare, NO_STATS, NO_STATS),
+    row("33", "Deadbolt", c(1), T::FieldSpell, &[G::Ai], R::Rare, NO_STATS, NO_STATS),
+    row("34", "Foreclosure", c(2), T::Spell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
+    row("35", "Wrecking Ball", c(3), T::Unit, &[G::Ai], R::Epic, st(4, 6), st(8, 12)),
+    row("36", "Growing Pains", c(1), T::Spell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
+    row("37", "Flipside", c(3), T::Spell, &[G::Ai, G::Terminus], R::Epic, NO_STATS, NO_STATS),
+    row("38", "Curtain Call", c(4), T::Spell, &[G::Ai, G::Terminus], R::Epic, NO_STATS, NO_STATS),
 ];
 
 /// §8.18.
@@ -4983,11 +4995,11 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
     }
 
     #[test]
-    fn b2_5_prints_the_designer_s_rarity_on_the_classic_plus_tokens_he_rated_never_on_a_card_or_an_ai_generated_card()
-     {
+    fn b2_5_prints_the_designer_s_rarity_on_the_classic_plus_tokens_he_rated() {
         let printed: BTreeMap<String, String> = entries()
             .into_iter()
-            .filter(|entry| entry.set == SetName::ClassicPlus)
+            // R9997000 rates the T- tokens, not the designer.
+            .filter(|entry| entry.set == SetName::ClassicPlus && !entry.index.starts_with("T-"))
             .filter_map(|entry| {
                 entry.printed_rarity.map(|rarity| (entry.index.clone(), rarity.as_str().to_string()))
             })
@@ -5017,46 +5029,37 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
         }
         assert_eq!(printed, expected);
         // §7 prints a designer rarity on tokens of Meditative (keyed apart: their indices repeat Classic+ ones),
-        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000), FvH (R5235000), S++, VG (R5865100), VG+ (R9663000): every printed rarity is a token's.
-        assert!(entries().into_iter().filter(|entry| entry.printed_rarity.is_some()).all(
-            |entry| entry.token
-                && (entry.set == SetName::ClassicPlus
-                    || entry.set == SetName::Meditative
-                    || entry.set == SetName::MeditativePlus
-                    || entry.set == SetName::Stinkyscape
-                    || entry.set == SetName::TrainingGrounds
-                    || entry.set == SetName::StinkyscapePlus
-                    || entry.set == SetName::FelinorsVsHumans
-                    || entry.set == SetName::StinkyscapePlusPlus
-                    || entry.set == SetName::Vainglorious
-                    || entry.set == SetName::VaingloriousPlus)
-        ));
+        // R9997000: every printed rarity is a token's.
+        assert!(
+            entries().into_iter().filter(|entry| entry.printed_rarity.is_some()).all(|entry| entry.token)
+        );
     }
 
     #[test]
-    fn r1178000_prints_the_designer_s_rarity_on_meditative_plus_16_1_and_20_1_and_none_on_its_ai_helpers() {
-        const MEDITATIVE_PLUS_PRINTED: &[(&str, Option<&str>)] = &[
-            ("1.1", None),
-            ("1.2", None),
-            ("1.3", None),
-            ("1.4", None),
-            ("1.5", None),
-            ("1.6", None),
-            ("16.1", Some("Epic")),
-            ("20.1", Some("Rare")),
-        ];
-        let mut wrong: Vec<String> = Vec::new();
-        for entry in entries().into_iter().filter(|entry| entry.set == SetName::MeditativePlus) {
-            let printed = entry.printed_rarity.map(|rarity| rarity.as_str());
-            match MEDITATIVE_PLUS_PRINTED.iter().find(|(index, _)| *index == entry.index) {
-                None if printed.is_some() => wrong.push(format!("{} prints {printed:?}", entry.id)),
-                Some((_, rarity)) if printed != *rarity => {
-                    wrong.push(format!("{} prints {printed:?}, not {rarity:?}", entry.id));
-                }
-                _ => {}
-            }
-        }
-        assert_eq!(wrong, Vec::<String>::new());
+    fn r1178000_prints_the_designer_s_rarity_on_meditative_plus_16_1_and_20_1() {
+        let printed = |id: &str| CATALOG[id].printed_rarity.map(|rarity| rarity.as_str());
+        assert_eq!(printed("meditativeplus-016-1"), Some("Epic"));
+        assert_eq!(printed("meditativeplus-020-1"), Some("Rare"));
+    }
+
+    #[test]
+    fn r9997000_every_token_prints_a_rarity() {
+        let unrated: Vec<&str> = entries()
+            .into_iter()
+            .filter(|entry| entry.token && entry.printed_rarity.is_none())
+            .map(|entry| entry.id.as_str())
+            .collect();
+        assert_eq!(unrated, Vec::<&str>::new(), "tokens printing no rarity");
+        let printed = |id: &str| CATALOG[id].printed_rarity.map(|rarity| rarity.as_str());
+        assert_eq!(printed("core-t-rush"), Some("Common"));
+        assert_eq!(printed("classic-t-glitch"), Some("Mythic"));
+        assert_eq!(printed("vaingloriousplus-t-false-vacuum"), Some("Mythic"));
+        let starships: Vec<Option<&str>> = entries()
+            .into_iter()
+            .filter(|entry| entry.id.contains("-t-terminus-starship-"))
+            .map(|entry| entry.printed_rarity.map(|rarity| rarity.as_str()))
+            .collect();
+        assert_eq!(starships, vec![Some("Mythic"); 20], "the twenty Terminus Starships");
     }
 
     #[test]
@@ -5724,6 +5727,8 @@ mod the_tags_issue_1837_moves_r1837000 {
                 strings(&["core-100"]),
                 // FvH's #82.
                 landed(&["felinorsvshumans-082"]),
+                // PB's #37 Flipside and #38 Curtain Call.
+                strings(&["puzzlebox-037", "puzzlebox-038"]),
                 landed(&[
                     "stinkyscape-004-1",
                     "stinkyscape-004-2",

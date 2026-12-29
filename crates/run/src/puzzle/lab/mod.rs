@@ -2,13 +2,16 @@
 //! than `reduce` does. A Hard deal is searched here to the end, move by move, and only the line it settles on is
 //! played on the engine, which judges it as it does a player's. `lab/tests.rs` holds the two to each other.
 
+mod board;
 mod deal;
 mod kit;
+mod moves;
 #[cfg(test)]
 mod read;
 mod search;
 mod step;
 mod table;
+mod theme;
 
 pub(super) use deal::Dealer;
 pub use deal::LabAnswer;
@@ -16,6 +19,8 @@ pub(super) use kit::Kit;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod theme_tests;
 
 /// The lab's proof of a puzzle's position, or `None` for a board that is not the lab's or a turn past `most` positions.
 #[cfg(test)]
