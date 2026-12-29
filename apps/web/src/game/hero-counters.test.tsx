@@ -357,6 +357,7 @@ describe("#7105 the counter chips and the Rift flag open their notes on tap", ()
       expect(bubble.style.top).toBe("126px");
       expect(bubble.style.left).toBe("16px");
       expect(bubble.style.maxWidth).toBe("320px");
+      expect(bubble.style.maxHeight).toBe("658px");
     } finally {
       vi.unstubAllGlobals();
     }

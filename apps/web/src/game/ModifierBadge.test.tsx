@@ -74,6 +74,7 @@ describe("R169 a modifier badge read in full on touch", () => {
       expect(full.style.left).toBe("54px");
       expect(full.style.maxWidth).toBe("320px");
       expect(full.style.top).toBe("126px");
+      expect(full.style.maxHeight).toBe("702px");
       fireEvent.click(badge);
 
       vi.spyOn(badge, "getBoundingClientRect").mockReturnValue(rect(700));
@@ -81,6 +82,7 @@ describe("R169 a modifier badge read in full on touch", () => {
       full = screen.getByTestId(modifierFullTestid(LONG.id));
       expect(full.style.top).toBe("");
       expect(full.style.bottom).toBe("150px");
+      expect(full.style.maxHeight).toBe("678px");
       fireEvent.click(badge);
 
       // A phone narrower than the bubble: it takes the width between the two gutters.
@@ -90,6 +92,7 @@ describe("R169 a modifier badge read in full on touch", () => {
       full = screen.getByTestId(modifierFullTestid(LONG.id));
       expect(full.style.left).toBe("16px");
       expect(full.style.maxWidth).toBe("288px");
+      expect(full.style.maxHeight).toBe("702px");
     } finally {
       Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
       Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
