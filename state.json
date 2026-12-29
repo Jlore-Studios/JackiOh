@@ -8875,7 +8875,7 @@
       }
     },
     "10200": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -8943,16 +8943,16 @@
           "where": "task"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "muse-2",
       "queued_at": "2026-12-29T12:10:27Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52516573693",
+      "run_id": "pending:98e5ba91-1798547447",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-29T12:03:56Z",
+      "started_at": "2026-12-29T12:31:38Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -37221,9 +37221,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-29T12:10:30Z",
-      "owner_why": "its final audit of `5467aba0195c` asked for changes, and the auditor fixes its own findings",
+      "owner": "muse-2",
+      "owner_since": "2026-12-29T12:31:38Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` 5-hour usage is 75%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-29T13:00:00Z; it can start again only in 28m, more than the 20 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-12-29T06:39:25Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -45237,9 +45237,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T12:30:32Z",
+    "at": "2026-12-29T12:31:38Z",
     "url": "",
-    "what": "review #10168 on muse-1"
+    "what": "revise #10200 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-29T11:54:29Z",
