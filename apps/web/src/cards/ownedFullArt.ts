@@ -6,7 +6,7 @@
 // R1833000: the same answer's account list is mounted as `AccountCosmeticsOwned`
 // (`ViewerAccountCosmetics`) for the playmat, backdrop and card-back pickers and the viewer's side.
 
-import { createContext, createElement, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { createElement, useEffect, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 
 import { sessionIdFromToken } from "../auth/redirect.ts";
 import { getOwnedCosmetics, type OwnedCosmeticsResponse } from "../net/api.ts";
@@ -185,25 +185,6 @@ export function ViewerFullArt({
   return createElement(FullArtOwned, { owned: gated ? cards : "every" }, children);
 }
 
-/**
- * R10041001: where the read behind the account cosmetics stands. Until it is `ready` the ledger counts as empty (R1833000),
- * so whatever writes by what the account owns waits for it.
- */
-export type AccountCosmeticsRead =
-  | { kind: "ready" }
-  | { kind: "loading" }
-  | { kind: "failed"; cause: unknown; retry: () => void };
-
-const READ_READY: AccountCosmeticsRead = { kind: "ready" };
-const READ_LOADING: AccountCosmeticsRead = { kind: "loading" };
-
-const AccountCosmeticsReadContext = createContext<AccountCosmeticsRead>(READ_READY);
-
-/** The read of the `ViewerAccountCosmetics` above; `ready` with none above it, where no read decides. */
-export function useAccountCosmeticsRead(): AccountCosmeticsRead {
-  return useContext(AccountCosmeticsReadContext);
-}
-
 /** R1833000: `ViewerFullArt` for the account cosmetics the pickers and the viewer's side below it own. */
 export function ViewerAccountCosmetics({
   token,
@@ -218,46 +199,24 @@ export function ViewerAccountCosmetics({
 }): ReactElement {
   const session = token === null ? null : sessionOf(token);
   const [owned, setOwned] = useState<{ session: string; ids: ReadonlySet<string> } | null>(null);
-  const [failure, setFailure] = useState<{ session: string; cause: unknown } | null>(null);
   const forgets = useSyncExternalStore(subscribeForgotten, forgottenCount, forgottenCount);
   useEffect(() => {
     if (!gated || token === null) return;
     let current = true;
     read(token).then(
       (ids) => {
-        if (!current) return;
-        setOwned({ session: sessionOf(token), ids });
-        setFailure(null);
+        if (current) setOwned({ session: sessionOf(token), ids });
       },
-      (cause: unknown) => {
-        // Nothing counts as owned past the starters, and the next screen, or a retry, reads again.
-        if (current) setFailure({ session: sessionOf(token), cause });
+      () => {
+        // Nothing counts as owned past the starters, and the next screen reads again.
       },
     );
     return () => {
       current = false;
     };
   }, [gated, token, read, forgets]);
-  const answered = owned !== null && owned.session === session;
-  const ids = answered ? owned.ids : NO_ACCOUNT_COSMETICS;
-  const decided = !gated || session === null || answered;
-  const state = useMemo((): AccountCosmeticsRead => {
-    if (decided) return READ_READY;
-    if (failure === null || failure.session !== session) return READ_LOADING;
-    return {
-      kind: "failed",
-      cause: failure.cause,
-      retry: () => {
-        setFailure(null);
-        forgetOwnedCosmetics();
-      },
-    };
-  }, [decided, failure, session]);
-  return createElement(
-    AccountCosmeticsReadContext.Provider,
-    { value: state },
-    createElement(AccountCosmeticsOwned, { owned: gated ? ids : "every" }, children),
-  );
+  const ids = owned !== null && owned.session === session ? owned.ids : NO_ACCOUNT_COSMETICS;
+  return createElement(AccountCosmeticsOwned, { owned: gated ? ids : "every" }, children);
 }
 
 export function resetOwnedFullArtForTests(): void {

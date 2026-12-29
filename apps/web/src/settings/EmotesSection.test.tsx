@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { resetOwnedFullArtForTests } from "../cards/ownedFullArt.ts";
+import { rereadOwnedCosmetics, resetOwnedFullArtForTests } from "../cards/ownedFullArt.ts";
 import { collectionTestid as T } from "../collection/collection.ts";
 import { DEFAULT_EMOTE_HAND } from "../emotes/hand.ts";
 import { pickedEmoteHand, readEmoteSlots, resetPickedEmotesForTests, slotsOf, writeEmoteSlots } from "../emotes/picked.ts";
@@ -112,6 +112,21 @@ describe("R10041001 the Settings panel's Emotes tab", () => {
     expect(screen.getByTestId(T.emoteOption("popcorn"))).toHaveAttribute("data-owned", "false");
     expect(screen.getByTestId(T.emoteOption("party"))).toHaveAttribute("data-owned", "true");
     expect(getTokens).not.toHaveBeenCalled();
+  });
+
+  it("R10041001 shows an emote unlocked in place as owned, its ledger read again", async () => {
+    await openEmotes();
+    fireEvent.click(screen.getByTestId(T.emoteSlot("emoji1")));
+    expect(screen.getByTestId(T.emoteOption("crown"))).toHaveAttribute("data-owned", "false");
+    vi.mocked(getOwnedCosmetics).mockResolvedValue(ownedCosmeticsOf({ account: ["emote-popcorn", "emote-crown"] }));
+    act(() => {
+      rereadOwnedCosmetics();
+    });
+    await vi.waitFor(() => {
+      expect(screen.getByTestId(T.emoteOption("crown"))).toHaveAttribute("data-owned", "true");
+    });
+    expect(screen.getByTestId(T.emoteSlot("emoji1"))).toHaveAttribute("aria-pressed", "true");
+    expect(getOwnedCosmetics).toHaveBeenCalledTimes(2);
   });
 
   describe("a saved hand with a collected emote", () => {

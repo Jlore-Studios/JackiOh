@@ -1039,7 +1039,7 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         group as before (R633), and the hand of emotes under its Emotes tab
                         (collection/EmoteHandPicker.tsx over emotes/picked.ts, the `emotes` settings group,
                         R10041001; the Settings panel's Emotes tab, settings/EmotesSection.tsx, draws it too;
-                        nothing to press until `useAccountCosmeticsRead` says the ownership is read), with no list of what the account owns (R2731000) and no
+                        nothing to press until the ownership is read, collection/AccountCosmeticsRead.tsx), with no list of what the account owns (R2731000) and no
                         defaults of every card, so a card with no pick
                         of its own wears its kind's default (R1953001); a card of the Cards tab opens large
                         wearing its own picks

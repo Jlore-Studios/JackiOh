@@ -23,7 +23,6 @@ import {
 import { getAudioEngine } from "../audio/index.ts";
 import { INSPECT_KEY_SHORTCUT } from "../cards/index.ts";
 import { useOwnsAccountCosmetic, type Cosmetic } from "../cards/cosmetics.ts";
-import { useAccountCosmeticsRead } from "../cards/ownedFullArt.ts";
 import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
 import { emoteCosmeticId, ownsEmote } from "../emotes/collected.ts";
 import { EmojiArt, EMOJI_LABEL } from "../emotes/EmojiArt.tsx";
@@ -38,6 +37,7 @@ import { foldForSearch } from "../i18n/searchFold.ts";
 import { readFailureOf } from "../net/gate.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
+import { AccountCosmeticsRead } from "./AccountCosmeticsRead.tsx";
 import { collectionTestid as T } from "./collection.ts";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import ItemPreview, { usePreviewHold } from "./ItemPreview.tsx";
@@ -164,20 +164,23 @@ type EmoteHandPickerProps = {
 };
 
 export default function EmoteHandPicker(props: EmoteHandPickerProps): ReactElement {
-  const read = useAccountCosmeticsRead();
-  if (read.kind === "loading") return <Skeleton variant="panel" label={t("Loading your emotes…")} testId={T.emoteLoading} />;
-  if (read.kind === "failed") {
-    return (
-      <LoadFailed
-        what={t("Your emotes didn't load.")}
-        failure={readFailureOf(read.cause)}
-        onRetry={read.retry}
-        testId={T.emoteFailed}
-        retryTestId={T.emoteRetry}
-      />
-    );
-  }
-  return <HandPicker {...props} />;
+  return (
+    <AccountCosmeticsRead
+      token={props.token ?? null}
+      loading={<Skeleton variant="panel" label={t("Loading your emotes…")} testId={T.emoteLoading} />}
+      failed={(cause, retry) => (
+        <LoadFailed
+          what={t("Your emotes didn't load.")}
+          failure={readFailureOf(cause)}
+          onRetry={retry}
+          testId={T.emoteFailed}
+          retryTestId={T.emoteRetry}
+        />
+      )}
+    >
+      <HandPicker {...props} />
+    </AccountCosmeticsRead>
+  );
 }
 
 function HandPicker({ token = null, browse, unjudged = false }: EmoteHandPickerProps): ReactElement {
