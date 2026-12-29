@@ -10890,36 +10890,32 @@
     "10267": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-29T20:08:01Z",
+      "feedback_since": "2026-12-29T22:15:16Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10252,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The new spell and hero-power legs price the play on the board as it stands before the sale, with the Unit about to be sold still on it, so the bot can sell the very Unit that made the play worth it and end up worse off than on main.",
-          "evidence": "By hand from worth.rs, not run. Shipped hero bg-hero-the-felinors (price 2, addCopy of a Tier 3 or lower Unit): tavern tier 4, strength 5, full board of two bg-spikey-steven (4/2, Tier 1, no text) and three high-stat Units above Tier 3 that are not Human, gold 1, power ready, bot not leaning Human. weakest() is a Steven: kept 60+15+8=83, plus matched/2=35, minus sale 15, so weak=103. power_gain(): AddCopy = 60/2 + matched(copy) where two copies are held, 60+drawn(5)=60+115=175, so 205-30=175. 175-103=72 >= BG_BOT_LOOK, so it sells a Steven. Now one copy is left, so the power is worth 30+70-30=70 >= 50 and is used on the other. The bot spent its gold and its every-other-round power to get back the pair it already had, and the Radiant that the 175 was for never happens. On main it keeps the pair and can complete the set with the power next round. The spell leg has the same fault: bg-tireless-cultivation (price 2, transform, aim() favours the lowest-stat Unit for its tier) at gold 1 with an unmerged 2/2 Tier 4 bg-plagiarized-gestalt as the weakest gives gain 270-40-40-30=160 or 190-30=160 for typical(5)=230 less 40, weak 40+60-15=85, net 75, so it sells the Gestalt. If the other four have about 20 or more total printed stats each, the spell is then worth under BG_BOT_LOOK and is not bought at that step. Fix: value the play on the board without the weakest Unit (for example a copy of the view with that lane empty, gold raised by the sale and that uid dropped from the power's and the spell's targets), and require both that this gain is >= BG_BOT_LOOK and that it still is after subtracting weak. Excluding only target == weakest is not enough: in the Felinors case the aimed Unit may be the twin. Add a test with the real Felinors power and a pair as the weakest Units that asserts no Sell.",
-          "severity": "blocking",
-          "where": "crates/run/src/battlegrounds/bot.rs:468"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
+      "question": "",
       "queued_at": "2026-12-29T22:12:53Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52625463883",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-29T22:15:16Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
