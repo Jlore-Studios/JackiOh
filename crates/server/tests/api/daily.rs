@@ -1,5 +1,5 @@
 //! Daily games (SPEC §9.13): R3727000, R3727004, R3727005, R3727007, R3727008, R3934000, R4621000,
-//! R8433000, R8433001, R8433002, R8481000, R9175000.
+//! R8433000, R8433001, R8433002, R8481000, R9175000, R9985000.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};

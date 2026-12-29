@@ -142,6 +142,7 @@ impl Fight<'_> {
     /// A step was made: it is watched, and what it sets off follows, each a step too. A perk is spent before its
     /// step, so this ends.
     pub(super) fn shown(&mut self) {
+        self.steps += 1;
         (self.watch)(&mut self.state);
         let sides = [self.first, opponent_of(self.first)];
         for player in sides {
@@ -162,12 +163,16 @@ impl Fight<'_> {
         }
         for player in sides {
             for owed in std::mem::take(&mut self.perks[player].owed) {
-                let made = match owed {
-                    Owed::Death(card, times) => death_again(&mut self.state, &card, times).is_ok(),
-                    Owed::Trap(trap) => self.set_again(player, &trap),
+                let (perk, made) = match owed {
+                    Owed::Death(card, times) => (
+                        WarbandPerk::DeathAgain { times },
+                        death_again(&mut self.state, &card, times).is_ok(),
+                    ),
+                    Owed::Trap(trap) => (WarbandPerk::ResetTrap, self.set_again(player, &trap)),
                 };
                 if made {
                     self.stepped();
+                    self.fired(player, perk);
                 }
             }
         }
@@ -206,6 +211,7 @@ impl Fight<'_> {
             if self.act(player, effect) {
                 self.stepped();
             }
+            self.fired(player, perk);
         }
     }
 
@@ -226,6 +232,7 @@ impl Fight<'_> {
         if made {
             self.stepped();
         }
+        self.fired(player, WarbandPerk::FirstStrikes);
         made
     }
 
@@ -234,6 +241,7 @@ impl Fight<'_> {
         if self.perks[player].spend(&WarbandPerk::AttackAgain) {
             super::refresh_attacks(&mut self.state, id);
             self.strike(player, id);
+            self.fired(player, WarbandPerk::AttackAgain);
         }
     }
 
@@ -246,9 +254,13 @@ impl Fight<'_> {
         let Some(first) = perks.first_dead.clone() else {
             return false;
         };
-        let made = perks.spend(&WarbandPerk::SummonAgain) && summon_again(&mut self.state, &first).is_ok();
+        let spent = perks.spend(&WarbandPerk::SummonAgain);
+        let made = spent && summon_again(&mut self.state, &first).is_ok();
         if made {
             self.stepped();
+        }
+        if spent {
+            self.fired(player, WarbandPerk::SummonAgain);
         }
         made
     }

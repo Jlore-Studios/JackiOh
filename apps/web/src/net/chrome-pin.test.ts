@@ -1,6 +1,7 @@
 // @vitest-environment node
 // e2e/support/chrome-pin.ts: the Chrome for Testing pin retries its fetches, and a pin that cannot be set up stops
-// the run instead of keeping the broken Chrome (#5178), and it replaces Chrome 159 as it does 158 (box-ci-1's image).
+// the run instead of keeping the broken Chrome (#5178); Chrome 159 left the broken list after the smoke specs passed
+// on it under Cypress 16.6.0, so it is left as Cypress found it.
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -50,7 +51,7 @@ function googleChrome(version: string): Browser {
 /** A Chrome of a major the pin replaces. */
 const BROKEN = googleChrome("158.0.8127.36");
 
-/** The Chrome the private copy's runner box-ci-1 ships, on which every e2e spec failed at its start. */
+/** Chrome 159, off the broken list since the smoke specs passed on it under Cypress 16.6.0. */
 const CHROME_159 = googleChrome("159.0.8164.2");
 
 /** The build the stubbed index lists for the pinned milestone. */
@@ -109,15 +110,13 @@ describe.runIf(process.platform === "linux" && process.arch === "x64")("chrome-p
     expect(browsers[0]?.majorVersion).toBe(Number(pin.PINNED_CHROME_MILESTONE));
   });
 
-  it("Chrome 159 is replaced by Chrome for Testing, as 158 is", async () => {
+  it("Chrome 159 is left as Cypress found it: the smoke specs passed on it under Cypress 16.6.0", async () => {
     expect(pin.BROKEN_CHROME_MAJORS).toContain(158);
-    expect(pin.BROKEN_CHROME_MAJORS).toContain(159);
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(index()));
-    const browsers = await pin.pinChrome([CHROME_159], root, ON_CI);
-    expect(browsers).toHaveLength(1);
-    expect(browsers[0]?.name).toBe("chrome");
-    expect(browsers[0]?.path).toBe(binary);
-    expect(browsers[0]?.majorVersion).toBe(Number(pin.PINNED_CHROME_MILESTONE));
+    expect(pin.BROKEN_CHROME_MAJORS).not.toContain(159);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await pin.pinChrome([CHROME_159], root, ON_CI)).toEqual([CHROME_159]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("a Chrome of a major not listed is left as Cypress found it", async () => {

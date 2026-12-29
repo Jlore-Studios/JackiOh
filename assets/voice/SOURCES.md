@@ -22,6 +22,9 @@ computer-generated text-to-speech; this is the record of how they are made and u
   spoken as the phonemes `apps/web/scripts/kokoro-spoken.json5` gives them; the text players read is
   unchanged.
 
+The Battlegrounds bartenders' lines are a set of their own, rendered the same way by `gen-voice.mjs --bartenders`: the files are in
+`apps/web/public/audio/bartender/`, their voices and lines in `apps/web/src/battlegrounds/bartender/`.
+
 No line is a recording of a person, and no voice was cloned from one.
 
 ## Every voice is a blend

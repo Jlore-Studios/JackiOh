@@ -164,6 +164,11 @@ function zoneOfCard(view: PlayerView, zone: Zone, instanceId: string): string {
 export const ROLLED_ENTRY_MS = 1_200;
 /** R8389003: how long an `optionTaken` reveal holds, long enough to read the option. */
 export const OPTION_TAKEN_MS = 900;
+/**
+ * R10019000: how long a Heroic ability's pop-up holds, long enough to read its words. The effects speed
+ * divides it (R201), and it is never squeezed into the burst budget.
+ */
+export const HEROIC_OPTION_MS = 1_800;
 
 /** Every duration is the BUILD M5-T4 table's; `animations.test.ts` pins them literally. */
 export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
@@ -975,12 +980,13 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "hero-<side>",
     target: (e, view) => testid.hero(sideOf(view, e.controller)),
   },
-  // R5865403: a Heroic option begins to resolve: a marker, resolved at once as `hookResolving` is.
+  // R5865403, R10019000: a Heroic option begins to resolve. Its pop-up (showcase/HeroicBanner.tsx) holds
+  // the board before the option's own effects play.
   heroicOption: {
-    animation: "jk-loss-pop",
-    durationMs: 0,
-    testid: "hero-<side>",
-    target: (e, view) => testid.hero(sideOf(view, e.player)),
+    animation: "jk-banner",
+    durationMs: HEROIC_OPTION_MS,
+    testid: "turn-banner",
+    target: () => testid.banner,
   },
   // R8389003: the option a card took, chosen or rolled (fx/option.ts).
   optionTaken: {
@@ -1108,6 +1114,8 @@ export type AnimationEntry = {
   cast?: { by: string; ordinal: number };
   zone?: ZoneImpact;
   sweep?: Sweep;
+  /** R10019000: a Heroic ability's pop-up is shown while this entry holds (a cue, or an Activate it granted). */
+  heroic?: true;
   /** R2800000: a set-piece card's hook removed these cards in one run, which its set piece claims. */
   wipe?: Wipe;
   /** R2801000: Starship Pieces fused, one after another, into one Dormant Starship (`fuseRunAt`). */
@@ -1541,6 +1549,7 @@ function pinned(entry: AnimationEntry): boolean {
     entry.wipe !== undefined ||
     entry.rift !== undefined ||
     entry.type === "rolled" ||
+    entry.heroic === true ||
     entry.setPiece !== undefined ||
     entry.signature !== undefined
   );
@@ -1852,6 +1861,8 @@ export function planEntries(
       i += 2;
       continue;
     }
+    // R10019000: a cue the view names, or an Activate a Heroic ability granted, holds its pop-up's time.
+    const heroic = heroicAbilityOf(event, overlay);
     // R2657001: a face-up Field Trap firing again reveals nothing, so it plays as an activation does
     // (the `activated` row's time and its flare, fx/cues.ts), never the reveal's flip and hold.
     const shown = firesAgain(event) ? "activated" : event.type;
@@ -1862,14 +1873,56 @@ export function planEntries(
     out.push({
       events: [event],
       type: shown,
-      durationMs: durationFor(shown, reducedMotion),
+      durationMs: heroic === null ? (event.type === "heroicOption" ? 0 : durationFor(shown, reducedMotion)) : timed(HEROIC_OPTION_MS),
       frames,
       view: entryView,
       ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
+      ...(heroic === null ? {} : { heroic: true }),
     });
     i += 1;
   }
   return out;
+}
+
+/** The catalog card whose Iron Mandate gives other cards "Activate: Rotate this pile" (R5865992). */
+export const IRON_MANDATE_CARD = "vainglorious-069";
+export const IRON_MANDATE_OPTION = "ironMandate";
+/** R5865992: that Activate's id (the engine's `ROTATE_PILE_ABILITY`). */
+export const ROTATE_PILE_ABILITY = "rotatePile";
+
+/** A Heroic ability a pop-up names: the card as the event names it, and the ability's key. */
+export type HeroicAbility = {
+  instanceId: string;
+  /** The card that cast or used it, whose name the pop-up shows. */
+  defId: string;
+  option: string;
+  player: PlayerId;
+  /** True only for the cue of a Mighty play (R5865400). */
+  mighty: boolean;
+};
+
+/** The kept Heroic options of the Unit `instanceId` names: a Heroic card is a Unit, and its Activate is used from the field. */
+function grantsOf(view: PlayerView, instanceId: string): readonly string[] | undefined {
+  for (const seat of [view.you, view.opponent]) {
+    for (const unit of seat.units) {
+      if (unit?.instanceId === instanceId) return unit.heroic?.options;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * R10019000: the Heroic ability `event` begins, read against the view it is planned on: a `heroicOption`
+ * cue, or an `activated` whose ability is one the card's Heroic options granted (its ids are their keys), or
+ * a pile's rotation, Iron Mandate's. Null for anything else, and for a card the view hides (R97).
+ */
+export function heroicAbilityOf(event: GameEvent, view: PlayerView): HeroicAbility | null {
+  if (event.type !== "heroicOption" && event.type !== "activated") return null;
+  const { instanceId, defId, player } = event;
+  if (defId === HIDDEN_ID || instanceId === HIDDEN_ID) return null;
+  if (event.type === "heroicOption") return { instanceId, defId, player, option: event.option, mighty: event.mighty === true };
+  if (event.ability === ROTATE_PILE_ABILITY) return { instanceId, defId, player, option: IRON_MANDATE_OPTION, mighty: false };
+  return grantsOf(view, instanceId)?.includes(event.ability) === true ? { instanceId, defId, player, option: event.ability, mighty: false } : null;
 }
 
 /**
@@ -2156,17 +2209,19 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
 
   /**
    * Squeeze what is still waiting so the backlog fits the burst budget. Issue #124: each cast starts a
-   * segment of its own with `castBudgetMs`; what comes before the first cast keeps `budgetMs`.
+   * segment of its own with `castBudgetMs`; what comes before the first cast keeps `budgetMs`. R10019000:
+   * so does each Heroic pop-up, whose time comes on top of its segment's budget, so the effects between two
+   * pop-ups are not squeezed to the floor.
    */
   function fitBudget(budgetMs: number, castBudgetMs: number): void {
     let start = 0;
     // A cast in flight has spent part of its segment already; a cast at the head starts its own in the loop.
     let budget = current?.cast === undefined ? budgetMs : Math.max(0, castBudgetMs - current.durationMs);
     for (const [k, entry] of queue.entries()) {
-      if (entry.cast === undefined) continue;
+      if (entry.cast === undefined && entry.heroic !== true) continue;
       squeeze(start, k, budget);
       start = k;
-      budget = castBudgetMs;
+      budget = entry.cast !== undefined ? castBudgetMs : budgetMs + entry.durationMs;
     }
     squeeze(start, queue.length, budget);
   }

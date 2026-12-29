@@ -116,18 +116,6 @@ mod tests {
         s.unit(P1, 1).expect("Shockwave447").id
     }
 
-    fn drawn(s: &Scenario, id: &str) -> Vec<KeywordKind> {
-        drawn_combat_keywords(s.card(id), None)
-            .iter()
-            .map(Keyword::kind)
-            .collect()
-    }
-
-    fn aura(s: &Scenario, id: &str) -> Vec<KeywordKind> {
-        let acting: Vec<KeywordKind> = keywords_of(s.state(), s.card(id)).iter().map(Keyword::kind).collect();
-        drawn(s, id).into_iter().filter(|kind| acting.contains(kind)).collect()
-    }
-
     /// Shockwave447 on the field and the Book of Buff drawn next turn, after its Cry replaces the hands.
     fn with_book(seed: &str) -> (Scenario, String) {
         let mut s = scenario(json!({
@@ -200,7 +188,7 @@ mod tests {
             assert!(drawn(&s, &id).is_empty(), "before this change a Transform's Shockwave447 drew nothing");
 
             let (s, _, _) = played(false, "shockwave-kept-4991", 2);
-            assert_eq!(drawn(&s, &me(&s)).len(), 3, "and played it drew its 3");
+            assert_eq!(drawn(&s, me(&s)).len(), 3, "and played it drew its 3");
         });
     }
 
