@@ -45085,17 +45085,8 @@
     "what": "revise #10161 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-29T13:25:57Z",
-    "notes": [
-      "delivered review #10208 on claude-6 (run 52530304860): reviewed",
-      "delivered review #10161 on claude-7 (run 52529902516): built",
-      "delivered review #10214 on muse-4 (run 52526446433): approved",
-      "delivered revise #10199 on claude-1 (run 52519677114): built",
-      "started review #10161 on muse-4 (run 52531957989)",
-      "started review #10214 on claude-6 (run 52532188238)",
-      "started revise #10071 on claude-7 (run 52532365033)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-29T15:30:00Z; it can start a build or a plan again in 51m; `claude-1` 5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-29T17:00:00Z; it can start a build or a plan again in 3h 21m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10182 behind #10071, #10083 and #10150 (`apps/web/src/game/animations.ts`, `apps/web/src/fx/constants.ts`, `apps/web/src/fx/director.ts` and 9 more), until 07:45 at most; #10183 behind #10071, #10083, #10107, #10150, #10200, #10205 and #10214 (`apps/web/README.md`, `apps/web/src/game/animations.ts`, `apps/web/src/game/Game.tsx` and 9 more), until 07:45 at most; #10184 behind #10071, #10083 and #10150 (`apps/web/src/fx/types.ts`, `apps/web/src/fx/constants.ts`, `apps/web/src/fx/constants.test.ts` and 8 more), until 07:45 at most; #10185 behind #10071, #10083, #10107, #10150, #10200, #10205 and #10214 (`apps/web/README.md`, `apps/web/src/game/animations.ts`, `apps/web/src/game/Game.tsx` and 2 more), until 07:59 at most; #10194 behind #10100 (being built now) and #10198 (`crates/scans/tests/acceptance.rs`), until 07:59 at most; #10197 behind #10071, #10083, #10107, #10150 and #10173 (`docs/implicit-states.md`, `BUILD.md`, `crates/shared/README.md` and 3 more), until 08:23 at most"
-    ],
+    "at": "2026-12-29T13:46:40Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -45816,7 +45807,7 @@
     "52533517311": "2026-12-29T13:44:16Z",
     "52534561686": "2026-12-29T13:50:17Z"
   },
-  "loop_tick": "2026-12-29T13:25:57Z",
+  "loop_tick": "2026-12-29T13:46:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
