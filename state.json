@@ -10241,6 +10241,20 @@
     "10244": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          10178
+        ],
+        "building": [
+          10178
+        ],
+        "ends": "2026-12-29T20:02:35Z",
+        "paths": [
+          "crates/engine/tests/rules/backrow_piles.rs",
+          "spec/03-zones.md"
+        ],
+        "since": "2026-12-29T18:02:35Z"
+      },
       "handoff": {
         "at": "2026-12-29T17:30:39Z",
         "family": "claude",
