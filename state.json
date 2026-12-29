@@ -6743,6 +6743,13 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"cd apps/web/src/i18n; sed -n 1,75p i18n.test.ts; echo -----; sed -n 770,900p i18n.test.ts; echo ----; sed -n 1855,1915p i18n.test.ts; grep -n \\\"es\\\\.json\\\\|hasOwn\\\\|\\\\bes\\\\b\\\" i18n.test.\u2026\n- Bash: {\"command\": \"cd apps/web/src/i18n; cat i18n.ts | head -330; grep -rn -i \\\"spanish\\\\|es\\\\.json\\\" ../../README.md | cut -c1-300 | head -20; grep -rnil \\\"spanish is hidden\\\\|spanish.*hidden\\\" .. ../../.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10159; python3 - <<'E'\\nimport json\\nd=json.load(open('apps/web/src/i18n/es.json'))\\nfor k,v in d.items():\\n if any(s in k for s in [\\\"series\\\",\\\"dec\u2026\n- Bash: {\"command\": \"grep -n \\\"export async function setLocale\\\\|export function setLocale\\\" -B8 -A55 apps/web/src/i18n/i18n.ts; sed -n 200,216p apps/web/src/i18n/i18n.test.ts; grep -n \\\"ENGLISH_RUN =\\\\|HAN \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10159/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The finding holds.** `es` has no `hidden` in `LOCALES` (`apps/web/src/i18n/i18n.ts`), and R960200\u2026\n- Bash: {\"command\": \"git status --short\"}\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"no hard line holds: a test-only change to one web file (apps/web/src/i18n/i18n.test.ts), with no engine, AI, cross-crate or migration work\"} -->"
       },
+      "hold": {
+        "ends": "2026-12-29T08:35:03Z",
+        "owner": "claude-3",
+        "since": "2026-12-29T08:15:03Z",
+        "until": "2026-12-29T08:30:00Z",
+        "why": "it refused a call"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
