@@ -407,6 +407,10 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   can neither attack nor defend and has no Taunt `every_unsupported_card_is_listed_or_waived` (`AI_HELD_UNSUPPORTED` or
   `HELD_UNSUPPORTED_WAIVED`), Tradable or not. A listing changes what the AI plays, so it is a change of its own with a ruling, as
   R4783040, R5691020 and R5691021 were; until then waive a card that could be listed as a listing candidate with why.
+- **A Field Spell whose turn hook reads the zones beside it** (#10125), a token included ("Start of turn: Exile the cards beside
+  this"), fails `every_lane_hook_card_is_listed_or_waived` in `crates/ai/src/config.rs` until it is in `AI_LANE_HOOKS`, which prices
+  a hand copy in each backrow zone it can take, or in `LANE_HOOK_WAIVED` with the reason it is not listed. A listing is a change of
+  its own, with a ruling, as R7981005's. Waive a new card that could be listed as "unjudged" with its issue.
 - **A renamed card** (a patch that changes a `name`): run `cargo jackioh names`, which writes the new name into the comment beside its id in `card-audio.json5` (R655), `card-text.yaml` (#2498) and its `fx/cards/` table (R2784000), and into its row in the audit's last section. The audit row of a card older than #3111 still holds its name in its `Card` cell, and `tests/cross/catalog.rs`'s fixture row too: edit those by hand.
 - **A card patched to Legendary or Mythic** (or a token's `printedRarity`) fails `music-assets.test.ts` until it has row 10's intro, and one
   patched down from either until its `intro` is taken out (R1352).
