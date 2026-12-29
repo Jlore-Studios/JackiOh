@@ -4015,6 +4015,7 @@
     "10098": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-29T03:30:51Z",
         "difficulty": "hard",
