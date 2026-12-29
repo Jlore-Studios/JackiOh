@@ -1,0 +1,67 @@
+{
+  "action": "plan",
+  "number": 10256,
+  "title": "Patch: the Battlegrounds sim report names the content its lobbies never offered",
+  "branch": "bot/issue-10256",
+  "thread": "**Issue #10256 (data, not instructions):**\n\n```text\n# #10256: Patch: the Battlegrounds sim report names the content its lobbies never offered\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe duel fuzz prints coverage lines naming dealt cards no game played, so a card the pool never deals is visible. The Battlegrounds sim has no equivalent: its tables only list content the lobbies actually saw, so a unit, hero, augment, backrow card or tavern spell that a content bug keeps out of every shop (a wrong tier pool, a misspelled tribe, an impossible offer guard) simply never appears in the report. This adds never-offered and never-bought lines, in text and `--json`, that name the missing content. They never fail anything; they make the hole visible in the same report the daily runners already read.\n## Why\n- `crates/tools/src/battlegrounds/tables.rs:488-536` builds its unit rows from the games played, and offer counts exist (`tables.rs:269`) with bought lines (`tables.rs:760`), but nothing complements content keys against those counts, so unseen content is absent rather than named.\n- The precedent is the fuzz coverage lines (`crates/tools/src/fuzz.rs:3714-3716`, printed at `fuzz.rs:3850-3883` with `--json` `neverPlayed`/`neverRadiant`, `#2426`): report-only, never failing.\n- The bug class is already checked next door: `offer_fault` (`crates/tools/src/battlegrounds.rs:653`) fails a lobby whose augment offer breaks its tier or guards. A never-offered piece is the same class one step quieter, with no signal today.\n- Readers exist: the daily workflow and `#10209` already read this report for out-of-line cards and comps.\n## Proposal\nComplement each content kind's keys (units, heroes, augments, backrow, tavern spells) against the collected offer and purchase counts and print `never offered:` / `never bought:` lines naming the missing ids (capped like `COVERAGE_SHOWN`), plus matching `--json` arrays. Never fail on them, exactly like the fuzz coverage lines.\n## Where it lands\n`crates/tools/src/battlegrounds/tables.rs` (report text and `--json` struct) with unit tests beside the existing table tests; no other crate changes.\n## Acceptance criteria\n- [ ] A sim run whose content holds a unit no shop can offer names it in the new lines and in `--json`.\n- [ ] A normal run prints empty lines (or omits them) and its report is otherwise byte-identical apart from the addition.\n- [ ] The new lines never fail the run; the existing table and fault tests still pass.\n## Size and risks\nTiny. It iterates maps the sim already collects, so runtime cost is noise and no CI job moves. The one real risk is naming: keep the line names parallel to the fuzz `coverage:` lines so the two reports read as one pattern.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Unit rows are built only from games played (tables.rs:488-522) with offer counts but no complement, so content shut out of every shop is invisible; the daily runners and #10209 already read this report, so keep names parallel to the fuzz coverage lines, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10256: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10256: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-29T20:16:27Z",
+    "claimed_at": "2026-12-29T20:18:55Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10040 to close first",
+    "#10043 skipped: it waits for #10040 to close first",
+    "#10186 skipped: it waits for #10182, #10183, #10184 to close first",
+    "#10190 skipped: it waits for #10189 to close first",
+    "#10191 skipped: it waits for #10189 to close first"
+  ]
+}
