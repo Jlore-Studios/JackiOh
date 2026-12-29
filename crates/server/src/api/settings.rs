@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 use jackioh_engine::wire::utf16_len;
+use jackioh_engine::{EMOTE_HAND_SIZE, EMOTE_HAND_VOICE, picked_emote_hand};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -24,7 +25,10 @@ use crate::db::store::{
     PlayerSettingsMergeOutcome, PlayerSettingsRow,
 };
 use crate::economy::store::OwnedCosmetics;
-use crate::loadout::{CARD_SLOT_KINDS, COSMETICS_GROUP, DECK_SLOT_KINDS, STARSHIP_SLOT_KINDS, setting_key};
+use crate::loadout::{
+    CARD_SLOT_KINDS, COSMETICS_GROUP, DECK_SLOT_KINDS, EMOTE_HAND_KEYS, EMOTES_GROUP, STARSHIP_SLOT_KINDS,
+    setting_key,
+};
 
 fn is_group_id_shape(id: &str) -> bool {
     let mut words = id.split('-');
@@ -201,6 +205,41 @@ fn filter_cosmetics_group(
     Ok(refused)
 }
 
+/// R10041001: judges the hand of emotes the `emotes` group brings; one with no slot filled clears the pick.
+/// One that is not a hand is 400. One holding an emote the account does not own is left out whole for the
+/// stored one, as R4403000 leaves out a pick, so a shared device's copy strands no other setting. Answers
+/// whether it was.
+fn filter_emotes_group(
+    group: &mut PlayerSettingsGroup,
+    held: Option<&PlayerSettingsGroup>,
+    owned: &OwnedCosmetics,
+) -> Result<bool, ApiError> {
+    let slots: Vec<&PlayerSettingValue> = EMOTE_HAND_KEYS
+        .iter()
+        .filter_map(|key| group.values.get(*key))
+        .collect();
+    if slots.is_empty() {
+        return Ok(false);
+    }
+    let ids: Option<Vec<String>> = slots
+        .into_iter()
+        .map(|value| match value {
+            PlayerSettingValue::Text(id) => Some(id.clone()),
+            _ => None,
+        })
+        .collect();
+    let Some(ids) = ids.filter(|ids| picked_emote_hand(ids.iter().map(String::as_str)).is_some()) else {
+        return Err(bad_request(format!(
+            "\"{EMOTES_GROUP}\" must name {EMOTE_HAND_SIZE} different emotes, {EMOTE_HAND_VOICE} of them voice lines"
+        )));
+    };
+    if cosmetics::owned_emote_hand(&ids, &owned.account).is_some() {
+        return Ok(false);
+    }
+    group.values = held.map(|held| held.values.clone()).unwrap_or_default();
+    Ok(true)
+}
+
 pub async fn get_settings(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
@@ -218,16 +257,22 @@ pub async fn put_settings(app: &Arc<App>, req: Req) -> ApiResult {
     let sent = groups.len();
 
     let mut tx = app.db.begin(Some(&profile.id)).await?;
-    let refused = if let Some(picks) = groups.get_mut(COSMETICS_GROUP) {
+    let mut refused = Vec::new();
+    if groups.contains_key(COSMETICS_GROUP) || groups.contains_key(EMOTES_GROUP) {
         let owned = tx.economy_cosmetics_get(&profile.id).await?;
-        // R4403000 (#4418): the held cosmetics are read under the row lock the merge takes, so a concurrent
+        // R4403000 (#4418): the held picks are read under the row lock the merge takes, so a concurrent
         // device's committed write is seen, never reverted by the filter below.
         let held = tx.player_settings_get_for_update(&profile.id).await?;
-        let held_group = held.as_ref().and_then(|row| row.groups.get(COSMETICS_GROUP));
-        filter_cosmetics_group(picks, held_group, &owned)?
-    } else {
-        Vec::new()
-    };
+        let held_group = |id: &str| held.as_ref().and_then(|row| row.groups.get(id));
+        if let Some(picks) = groups.get_mut(COSMETICS_GROUP) {
+            refused = filter_cosmetics_group(picks, held_group(COSMETICS_GROUP), &owned)?;
+        }
+        if let Some(hand) = groups.get_mut(EMOTES_GROUP)
+            && filter_emotes_group(hand, held_group(EMOTES_GROUP), &owned)?
+        {
+            refused.push(EMOTES_GROUP.to_string());
+        }
+    }
     let outcome = tx
         .player_settings_merge(
             &PlayerSettingsMergeInput {

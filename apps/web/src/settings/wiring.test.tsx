@@ -108,6 +108,7 @@ describe("SETTINGS_SLOTS mounts every task's controls in its own section", () =>
       ["visuals", "card-device-tilt"],
       ["audio", "audio"],
       ["gameplay", "language"],
+      ["emotes", "emotes"],
     ]);
     for (const slot of SETTINGS_SLOTS) {
       expect(typeof slot.reset, slot.id).toBe("function");
