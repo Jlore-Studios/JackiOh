@@ -35,8 +35,11 @@ const PAGES: Record<string, string> = {
   staging: "https://staging.jackioh.com",
 };
 
-/** The sites whose backend holds a Roblox client secret. Amplify refuses a deploy that names a missing one. */
-const WITH_ROBLOX = ["staging"];
+/** Each site's own Roblox app: its page there lists that site's backend as the one return address. */
+const ROBLOX_APPS: Record<string, string> = {
+  production: "4541366497264561706",
+  staging: "8516697895454711891",
+};
 
 /** Each mail host with the secrets that hold its own login, so that no backend offers one host the other's. */
 const MAIL_LOGINS: Record<string, [string, string]> = {
@@ -86,10 +89,10 @@ describe("infra/amplify/amplify.jsonc", () => {
     it(`R9324004 ${name} asks our Worker who a Roblox player is, and never mails one at sign-up`, () => {
       expect(auth.emailVerification).toEqual({ sendOnSignUp: false, sendOnSignIn: true });
       const providers = auth.plugins.genericOAuth?.providers ?? [];
-      expect(providers).toHaveLength(WITH_ROBLOX.includes(name) ? 1 : 0);
-      if (providers.length === 0) return;
+      expect(providers).toHaveLength(1);
       expect(providers[0]).toMatchObject({
         providerId: "roblox",
+        clientId: ROBLOX_APPS[name],
         // R9324011: production's, for either backend.
         userInfoUrl: `${PAGES["production"]}${ROBLOX_PROFILE_PATH}`,
         scopes: ["openid", "profile"],

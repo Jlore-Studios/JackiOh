@@ -35,8 +35,22 @@
           "user": { "changeEmail": { "enabled": true } },
           "plugins": {
             // The emailed code (R664) signs in accounts that exist and never makes one.
-            "emailOtp": { "enabled": true, "otpLength": 8, "expiresIn": 3600, "disableSignUp": true }
-            // No Roblox until production has a client secret for it.
+            "emailOtp": { "enabled": true, "otpLength": 8, "expiresIn": 3600, "disableSignUp": true },
+            // Never the `email` scope: our Worker answers for Roblox's profile (R9324004).
+            "genericOAuth": {
+              "providers": [
+                {
+                  "providerId": "roblox",
+                  "name": "Roblox",
+                  "clientId": "4541366497264561706",
+                  "clientSecret": "${env:ROBLOX_CLIENT_SECRET}",
+                  "authorizationUrl": "https://apis.roblox.com/oauth/v1/authorize",
+                  "tokenUrl": "https://apis.roblox.com/oauth/v1/token",
+                  "userInfoUrl": "https://jackioh.com/api/auth/roblox-profile",
+                  "scopes": ["openid", "profile"]
+                }
+              ]
+            }
             // No `twoFactor`: Amplify asks for its code after a password alone, so our server keeps the
             // authenticator apps (R9324002).
           },
