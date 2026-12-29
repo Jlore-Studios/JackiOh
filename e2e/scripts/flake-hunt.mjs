@@ -1,5 +1,5 @@
 // `node scripts/flake-hunt.mjs <spec> [--runs <n>] [--browser <name>] [--before-each <command>] [--stop-at-first]`
-// (from e2e/, #6015): one spec run `--runs` (RUNS) times, a Cypress process each, and its pass rate: how a daily
+// (from e2e/, #6015): every spec `<spec>` names run `--runs` (RUNS) times, a Cypress process each, and its pass rate: how a daily
 // failure is shown to be chance, a fix to hold (fifty of fifty), and a new spec to be ready (#6014).
 //
 // <spec> is a path, file name or number ("54") under cypress/e2e or cypress/component. A run passes only when Cypress
@@ -11,7 +11,7 @@
 // 429 otherwise).
 //
 // Each run's evidence goes to `artifacts/flake-hunt/<spec>/run-<i>/` (E2E_ARTIFACTS), with `cypress.log` when it
-// failed. Exit 1 when any run failed, 2 for an unknown spec or a failed `--before-each`.
+// failed, one hunted spec after the other. Exit 1 when any run failed, 2 for no matching spec or a failed `--before-each`.
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -33,17 +33,17 @@ const RETRIED = /\(Attempt \d+ of \d+\) (.+)$/;
 /** A failed test's title where Mocha lists the spec's tests, "    1) the title": its summary's "  1) the suite" is indented less. */
 const FAILED_TITLE = /^\s{4,}\d+\) (.+)$/;
 
-/** The one spec `name` means among `e2e` and `component` (file names): `{ path, component }`; throws on none or several. */
+/** Every spec `name` means among `e2e` and `component` (file names), in build order: `{ path, component }` each; throws only when none match. */
 export function resolveSpec(name, e2e, component) {
   const base = name.split("/").pop() ?? "";
   const matches = [
     ...e2e.filter((spec) => spec === base || (/^\d+$/.test(name) && spec.startsWith(`${name}-`))).map((spec) => ({ path: `${SPEC_DIR}/${spec}`, component: false })),
     ...component.filter((spec) => spec === base).map((spec) => ({ path: `${COMPONENT_DIR}/${spec}`, component: true })),
   ];
-  if (matches.length !== 1) {
-    throw new Error(`"${name}" names ${String(matches.length)} specs${matches.length > 0 ? `: ${matches.map((match) => match.path).join(", ")}` : ""}`);
+  if (matches.length === 0) {
+    throw new Error(`"${name}" names ${String(matches.length)} specs`);
   }
-  return matches[0];
+  return matches;
 }
 
 /**
@@ -90,9 +90,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(2);
   }
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-  let spec;
+  let specs;
   try {
-    spec = resolveSpec(
+    specs = resolveSpec(
       names[0],
       readdirSync(join(root, SPEC_DIR)).filter((name) => name.endsWith(".cy.ts")),
       readdirSync(join(root, COMPONENT_DIR)).filter((name) => name.endsWith(".cy.tsx")),
@@ -101,34 +101,44 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.stderr.write(`flake-hunt: ${error.message}\n`);
     process.exit(2);
   }
-  const file = spec.path.split("/").pop();
-  rmSync(join(root, ARTIFACTS, file), { recursive: true, force: true });
 
-  const outcomes = [];
-  for (let run = 1; run <= runs; run += 1) {
-    const artifacts = `${ARTIFACTS}/${file}/run-${String(run)}`;
-    if (beforeEach !== null && spawnSync(beforeEach, { cwd: root, shell: true, stdio: "inherit" }).status !== 0) {
-      process.stderr.write(`flake-hunt: \`${beforeEach}\` failed before run ${String(run)}\n`);
-      process.exit(2);
+  let failed = false;
+  let stopped = false;
+  for (const spec of specs) {
+    const file = spec.path.split("/").pop();
+    rmSync(join(root, ARTIFACTS, file), { recursive: true, force: true });
+
+    const outcomes = [];
+    for (let run = 1; run <= runs; run += 1) {
+      const artifacts = `${ARTIFACTS}/${file}/run-${String(run)}`;
+      if (beforeEach !== null && spawnSync(beforeEach, { cwd: root, shell: true, stdio: "inherit" }).status !== 0) {
+        process.stderr.write(`flake-hunt: \`${beforeEach}\` failed before run ${String(run)}\n`);
+        process.exit(2);
+      }
+      const started = Date.now();
+      const result = spawnSync(
+        "pnpm",
+        ["exec", "cypress", "run", ...(spec.component ? ["--component"] : []), "--browser", browser, "--spec", spec.path],
+        { cwd: root, encoding: "utf8", maxBuffer: MAX_BUFFER, env: { ...process.env, E2E_ARTIFACTS: artifacts, E2E_KEEP_ASSETS: "1" } },
+      );
+      const output = `${result.stdout ?? ""}${result.stderr ?? ""}${result.error === undefined ? "" : `\n${String(result.error)}\n`}`;
+      const outcome = outcomeOf(result.status, output);
+      outcomes.push(outcome);
+      if (!outcome.passed) {
+        mkdirSync(join(root, artifacts), { recursive: true });
+        writeFileSync(join(root, artifacts, "cypress.log"), output);
+      }
+      const seconds = String(Math.round((Date.now() - started) / 1000));
+      const how = outcome.passed ? "passed" : outcome.retried && result.status === 0 ? "FAILED its first attempt" : "FAILED";
+      process.stdout.write(`run ${String(run)}/${String(runs)}: ${how} (${seconds} s)${outcome.passed ? "" : `, kept in e2e/${artifacts}`}\n`);
+      if (!outcome.passed && args.includes("--stop-at-first")) {
+        stopped = true;
+        break;
+      }
     }
-    const started = Date.now();
-    const result = spawnSync(
-      "pnpm",
-      ["exec", "cypress", "run", ...(spec.component ? ["--component"] : []), "--browser", browser, "--spec", spec.path],
-      { cwd: root, encoding: "utf8", maxBuffer: MAX_BUFFER, env: { ...process.env, E2E_ARTIFACTS: artifacts, E2E_KEEP_ASSETS: "1" } },
-    );
-    const output = `${result.stdout ?? ""}${result.stderr ?? ""}${result.error === undefined ? "" : `\n${String(result.error)}\n`}`;
-    const outcome = outcomeOf(result.status, output);
-    outcomes.push(outcome);
-    if (!outcome.passed) {
-      mkdirSync(join(root, artifacts), { recursive: true });
-      writeFileSync(join(root, artifacts, "cypress.log"), output);
-    }
-    const seconds = String(Math.round((Date.now() - started) / 1000));
-    const how = outcome.passed ? "passed" : outcome.retried && result.status === 0 ? "FAILED its first attempt" : "FAILED";
-    process.stdout.write(`run ${String(run)}/${String(runs)}: ${how} (${seconds} s)${outcome.passed ? "" : `, kept in e2e/${artifacts}`}\n`);
-    if (!outcome.passed && args.includes("--stop-at-first")) break;
+    process.stdout.write(`${summary(spec.path, outcomes)}\n`);
+    if (!outcomes.every((outcome) => outcome.passed)) failed = true;
+    if (stopped) break;
   }
-  process.stdout.write(`${summary(spec.path, outcomes)}\n`);
-  process.exit(outcomes.every((outcome) => outcome.passed) ? 0 : 1);
+  process.exit(failed ? 1 : 0);
 }
