@@ -6026,8 +6026,11 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixes": 1,
+      "ci_fixes": 0,
       "ci_on_head": true,
+      "ci_reruns": {
+        "ae9e38d27a585e388d1b480f01316e7354b64e13": 1
+      },
       "ci_run_id": 52465468193,
       "ci_sha": "ae9e38d27a585e388d1b480f01316e7354b64e13",
       "cleared": {
