@@ -131,7 +131,7 @@ function expectButtonsApart(win: Window): void {
   expect(problems, "the shop's buttons").to.deep.eq([]);
 }
 
-/** On each sideways phone the shop's buttons keep apart, with a card for sale chosen and not, and its cards are wide enough. */
+/** On each sideways phone the shop's buttons keep apart, with a card for sale chosen and not, its cards are wide enough and its icons take a finger. */
 function checkShopSideways(): void {
   const rows = [`${ts(bgTestid.tavern)} .bg-card`, '.bg-row[data-area="units"] .bg-card', `${ts(bgTestid.hand)} .bg-card`];
   for (const { width, height } of PHONES_SIDEWAYS) {
@@ -145,6 +145,7 @@ function checkShopSideways(): void {
         expect(Math.min(...widths), `${selector} at ${String(width)}x${String(height)}`).to.be.at.least(HIT_MIN_PX);
       }
     });
+    expectHitAreas({ width, height });
     // Chosen, a card for sale puts Buy in the bar; chosen again, it is put down.
     cy.get(`${ts(bgTestid.tavern)} .bg-card`).first().click();
     cy.get(ts(bgTestid.buy)).should("be.visible");

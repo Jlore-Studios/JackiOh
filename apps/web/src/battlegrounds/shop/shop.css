@@ -146,8 +146,7 @@
   opacity: 0.45;
 }
 
-.bg-control > .bg-coin,
-.bg-power > .bg-coin {
+.bg-control > .bg-coin {
   position: absolute;
   inset-block-start: calc(-1 * var(--space-2));
   inset-inline-end: calc(-1 * var(--space-4));
