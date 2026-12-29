@@ -8266,14 +8266,6 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"cat docs/art-direction/groups/drones.json; ls docs/art-direction docs/art-direction/groups | head -80; grep -rln \\\"art-direction\\\\|art_direction\\\" --include=* . --exclude-dir=node_module\u2026\n- Bash: {\"command\": \"cat scripts/art_direction.py | head -330; grep -n \\\"red eye\\\\|signal-red\\\\|drone\\\" -i docs/art-direction/direction.json | cut -c1-600\"}\n- Bash: {\"command\": \"python3 scripts/art_direction.py show $(python3 scripts/art_direction.py list drones | awk '{print $1}') | grep -E \\\"^# |^Card text|^Brief|^DRIFT|^Char|^Note|^Must|^- |^Stinky|^[A-Z][a-z\u2026\n- Bash: {\"command\": \"cat docs/art-direction/README.md; grep -rnil \\\"drone\\\" docs/art-direction/groups docs/art-direction/characters.json; grep -rn -i \\\"drone\\\" docs/art-direction/characters.json | cut -c1-40\u2026\n- Bash: {\"command\": \"grep -rn \\\"t-drone-interceptor\\\\|t-drone-corvette\\\\|stinkyscape-03[2-6]\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v wasm | cut -c1-260 | head -30; grep -n \\\"docs/\\\" scripts/c\u2026\n- Bash: {\"command\": \"head -14 apps/web/src/fx/cards/stinkyscape/droneCoreEight.ts; head -10 apps/web/src/fx/cards/stinkyscape/battleshipWarp.ts; head -8 apps/web/src/fx/cards/stinkyscape/droneCoreNine.ts; py\u2026\n- Bash: {\"command\": \"sed -n 300,378p scripts/ci-scope.sh; grep -n \\\"scans\\\" scripts/ci-scope.sh .github/ci/rust-test.toml | head; grep -n \\\"^fn \\\\|docs/\\\" crates/scans/tests/acceptance.rs | head -150; ls cra\u2026\n- Bash: {\"command\": \"for f in docs/art-direction/groups/drones.json; do printf '%s\\\\n' \\\"$f\\\" | sh scripts/ci-scope.sh 2>&1 | head -40; done; sed -n 1,60p scripts/ci-scope.sh; cat crates/scans/README.md | he\u2026\n- Bash: {\"command\": \"sed -n 76,150p scripts/ci-scope.sh; grep -rln \\\"meltdown\\\" apps/web/src | head; grep -rn \\\"interceptor\\\" apps/web/src/cards/art/*.tsx | cut -c1-200 | head; tail -40 crates/scans/tests/ac\u2026\n- said: The clashes go beyond the token's red eye: some core sizes break the group's \"each is larger than the last\" rule, and a few other briefs use red light. I'm writing the plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10194/.bot-plan.md\", \"content\": \"## Decisions\\n\\nEach brief was read against the group's `shared` and `avoid`. These lines change; the rest already fi\u2026\n- Bash: {\"command\": \"grep -oiwnE \\\"red|crimson|scarlet\\\" docs/art-direction/groups/drones.json; git status --short\"}\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-29T15:39:25Z",
-        "lifted": "2026-12-29T15:32:02Z",
-        "owner": "claude-8",
-        "since": "2026-12-29T15:19:25Z",
-        "until": "2026-12-29T15:30:00Z",
-        "why": "5-hour usage is 89%, too close to its 85% cap to start a long run (it starts under 75%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -8296,9 +8288,9 @@
       "queued_at": "2026-12-29T10:42:39Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "",
-      "run_id": "52542611706",
+      "run_id": "pending:f599004c-1798558288",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T14:34:37Z",
+      "started_at": "2026-12-29T15:32:32Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -45320,9 +45312,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T15:24:57Z",
+    "at": "2026-12-29T15:32:32Z",
     "url": "",
-    "what": "review #10205 on muse-4"
+    "what": "build #10194 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T15:26:42Z",
