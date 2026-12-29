@@ -11,8 +11,8 @@ import { faceModel, type FaceModel } from "../cards/model.ts";
 import { infoOfDef, type CardInfo, type CardLookup } from "../game/catalog.ts";
 import { currentCatalogLookup } from "../game/currentCatalog.ts";
 import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
-import { bgConstants, bgContent, bgEntry, type BgCardEntry } from "./content.ts";
-import { withModeTerms } from "./terms.ts";
+import { bgConstants, bgEntry, entryOfDef, type BgCardEntry } from "./content.ts";
+import { withModeTerms, type Explained } from "./terms.ts";
 import "./tierGem.css";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
@@ -36,6 +36,36 @@ function entryText(def: CardDef, text: string, locale: Locale): string {
   return face === undefined ? t(text) : own(face, locale);
 }
 
+/** The words of an entry's face. */
+function textOf(found: BgCardEntry | null, radiant: boolean): string {
+  if (found === null) return "";
+  return found.kind === "spell" || !radiant ? found.entry.text : found.entry.radiantText;
+}
+
+/** R9964000: how a card writes a number that follows its player's tavern, the number apart. */
+const PER_TIER = /(\+?\d{1,2}(?:\/\+?\d{1,2})?)(?: \w{1,9})? per tavern tier/u;
+
+/** R9964001: each card `face` names, by what it is in this mode, since its card in the card game may say something else. */
+function named({ mentions }: FaceModel): Explained[] {
+  return mentions.flatMap(({ defId, radiant }) => {
+    const found = entryOfDef(defId);
+    const card = CATALOG[defId];
+    if (found === null || card === undefined) return [];
+    const { entry, kind } = found;
+    const factor = radiant ? bgConstants().radiantFactor : 1;
+    const stats = kind === "unit" ? [`${formatNumber(factor * entry.attack)}/${formatNumber(factor * entry.health)}`] : [];
+    const words = entryText(card, textOf(found, radiant), getLocale()).split("\n");
+    const name = entryName(entry);
+    return [
+      {
+        id: `${entry.id}${radiant ? "-radiant" : ""}`,
+        label: radiant ? t("Radiant {name}", { name }) : name,
+        rule: [...stats, ...words].filter((line) => line !== "").join(" · "),
+      },
+    ];
+  });
+}
+
 /** What a Carnivorous Cube ate, as a line under its words (R9253004). */
 function withMeal(def: CardDef, meal: BgFaceCard["eaten"]): CardDef {
   const eaten = meal === undefined ? null : bgEntry(meal.id);
@@ -53,28 +83,31 @@ function withMeal(def: CardDef, meal: BgFaceCard["eaten"]): CardDef {
 function shopLines(card: BgFaceCard, def: CardDef): string[] {
   const damage = def.params?.find((param) => param.key === "damage");
   const grown = card.grown?.["damage"];
-  const multiplier = def.params?.find((param) => param.key === "multiplier");
   const tier = card.grown?.["tavernTier"];
+  // Read in English, whatever language the reader has: the number is written alike in all of them.
+  const each = card.id === undefined ? undefined : textOf(bgEntry(card.id), card.radiant).match(PER_TIER)?.[1];
   const will = card.will === undefined ? undefined : bgEntry(card.will)?.entry;
   const names = (card.worn ?? []).map((id) => bgEntry(id)?.entry).filter((entry) => entry !== undefined).map(entryName);
   return [
     ...(damage === undefined || grown === undefined
       ? []
       : [t("Its damage is now {amount}.", { amount: formatNumber((card.radiant ? damage.radiant : damage.base) + grown) })]),
-    // R9947000: a Field Trap's X, a multiple of its player's tavern tier.
-    ...(multiplier === undefined || tier === undefined
+    // R9947000: what a Field Trap's number per tavern tier comes to.
+    ...(each === undefined || tier === undefined
       ? []
-      : [t("X is now {amount}.", { amount: formatNumber((card.radiant ? multiplier.radiant : multiplier.base) * tier) })]),
-    ...(will === undefined ? [] : [t("Death: Add a {name} to your hand.", { name: entryName(will) })]),
+      : [t("That is {amount} now.", { amount: each.replace(/\d+/gu, (n) => formatNumber(Number(n) * tier)) })]),
+    ...(will === undefined ? [] : [t("Death: Get a {name}.", { name: entryName(will) })]),
     ...(names.length === 0 ? [] : [t("Equipped with {names}.", { names: names.join(readerComma()) })]),
   ];
 }
 
 /** The entry as a definition of the card game's shape, both of its faces, `more` under the words of each. */
-function defOf({ kind, entry }: BgCardEntry, card: CardDef, locale: Locale, more: readonly string[]): CardDef {
+function defOf(found: BgCardEntry, card: CardDef, locale: Locale, more: readonly string[]): CardDef {
+  const { kind, entry } = found;
   const { loc: _loc, params: _params, flavor: _flavor, ...rest } = card;
-  const wordsOf = (text: string): string => [entryText(card, text, locale), ...more].filter((line) => line !== "").join("\n");
-  const words = { base: wordsOf(entry.text), radiant: wordsOf(kind === "spell" ? entry.text : entry.radiantText) };
+  const wordsOf = (radiant: boolean): string =>
+    [entryText(card, textOf(found, radiant), locale), ...more].filter((line) => line !== "").join("\n");
+  const words = { base: wordsOf(false), radiant: wordsOf(true) };
   if (kind !== "unit") {
     // Its card's keywords are the entry's only where the entry still names them.
     const keywordsOf = (radiant: boolean): CardDef["base"]["keywords"] => {
@@ -146,7 +179,7 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
 
 /**
  * `face` with the mode's tier, terms and tribes. The entry's id kept the card's own words out; from here the card is its
- * catalog card, for its art and flavor.
+ * catalog card, for its art. R9964001: its flavor and its set, which do not help play this mode, stay out.
  */
 function inMode(face: FaceModel, found: BgCardEntry, defId: string, live?: BgFaceCard["tribes"]): FaceModel {
   const tribes = found.kind === "unit" ? (live ?? found.entry.tribes ?? []) : [];
@@ -155,23 +188,22 @@ function inMode(face: FaceModel, found: BgCardEntry, defId: string, live?: BgFac
   const shown: FaceModel = {
     ...face,
     defId,
+    known: false,
+    set: null,
     tier: found.entry.tier,
     // A Unit's portrait prints its cost alone.
     cost: { value: String(found.entry.tier), text: formatNumber(found.entry.tier), tone: "base", alt: null },
     tagChips: chips.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
   };
-  return withModeTerms(shown, found);
+  return withModeTerms(shown, found, named(face));
 }
 
 /** R9952002: the cards of a fight's board, which go by their catalog card's ids, as the mode has them. */
 export function bgLookup(locale: Locale): CardLookup {
   const today = currentCatalogLookup();
-  const { units, spells, backrow } = bgContent();
-  const ids = [units, spells, backrow].flatMap((kind) => Object.values(kind)).map(({ def, id }): [string, string] => [def, id]);
-  const entries = new Map(ids);
   const known = new Map<string, CardInfo | undefined>();
   const read = (defId: string, radiant: boolean): CardInfo | undefined => {
-    const found = bgEntry(entries.get(defId) ?? "");
+    const found = entryOfDef(defId);
     const drawn = CATALOG[defId];
     if (found === null || drawn === undefined) return today(defId, radiant);
     // With no rarity: a Unit that comes to a fight is not a Legendary's entrance.

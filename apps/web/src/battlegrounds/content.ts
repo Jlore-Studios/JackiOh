@@ -40,3 +40,15 @@ export function bgEntry(id: string): BgCardEntry | null {
   const card = backrow[id];
   return card === undefined ? null : { kind: "backrow", entry: card };
 }
+
+let byDef: ReadonlyMap<string, string> | null = null;
+
+/** The entry of a card of the catalog, by the card's id. */
+export function entryOfDef(def: string): BgCardEntry | null {
+  if (byDef === null) {
+    const { units, spells, backrow } = bgContent();
+    byDef = new Map([units, spells, backrow].flatMap((kind) => Object.values(kind)).map((entry) => [entry.def, entry.id]));
+  }
+  const id = byDef.get(def);
+  return id === undefined ? null : bgEntry(id);
+}

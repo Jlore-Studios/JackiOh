@@ -60,6 +60,8 @@ mod tribe_tests;
 mod view_tests;
 #[cfg(test)]
 mod walk_tests;
+#[cfg(test)]
+mod wording_tests;
 
 use std::collections::BTreeMap;
 

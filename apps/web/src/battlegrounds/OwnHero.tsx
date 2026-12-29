@@ -24,7 +24,7 @@ export function OwnHero({ hero, name, onClose }: { hero: BgHero; name: string; o
       <section className="bg-owned">
         <h3>{t(hero.power.name)}</h3>
         <HeroPowerIcon hero={hero.id} size="lg" />
-        <p className="bg-owned__note">{powerPrice(hero)}</p>
+        <p className="bg-heard">{powerPrice(hero)}</p>
         <p>{t(hero.power.text)}</p>
         {letters !== "" && <p>{t("Letters so far: {letters}", { letters })}</p>}
       </section>
@@ -40,7 +40,7 @@ export function OwnHero({ hero, name, onClose }: { hero: BgHero; name: string; o
                   <li key={index}>
                     <AugmentIcon id={id} px={44} numbers={augmentNumbers} />
                     <span>
-                      <strong>{t(augment.name)}</strong> <span className="bg-owned__note">{augmentTierWord(augment.tier)}</span>
+                      <strong>{t(augment.name)}</strong> <span className="bg-heard">{augmentTierWord(augment.tier)}</span>
                       <p>{augmentText(augment, augmentNumbers)}</p>
                     </span>
                   </li>,

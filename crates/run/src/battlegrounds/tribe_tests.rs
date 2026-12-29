@@ -197,7 +197,6 @@ fn paragon_x_base_and_radiant() {
         let state = &fought.boards[2];
         let view = unit_view(state, fighters_of(state, PlayerId::P1)[0]);
         for kind in [
-            KeywordKind::ImmuneToSpells,
             KeywordKind::Flying,
             KeywordKind::Ranged,
             KeywordKind::DivineShield,

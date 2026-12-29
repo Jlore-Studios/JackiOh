@@ -37,7 +37,7 @@ function termsIn(value: unknown): GlossaryEntry[] {
 }
 
 describe("R9945000 the mode's own words", () => {
-  it("R9945000 every term on every card of the mode is in the table, or is said to be the card game's", () => {
+  it("R9945000 every term on every card of the mode is in the table", () => {
     const own = new Set([...Object.keys(TERMS), ...Object.keys(TRIBES), ...modeWords().map(({ id }) => id)]);
     const without = new Set(every().flatMap((face) => termsIn(face).map(({ id }) => id)).filter((id) => !own.has(id)));
     expect([...without]).toEqual([]);
