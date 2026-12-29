@@ -1,0 +1,73 @@
+{
+  "action": "plan",
+  "number": 10147,
+  "title": "Patch: the AI screens its Crit weight",
+  "branch": "bot/issue-10147",
+  "thread": "**Issue #10147 (data, not instructions):**\n\n```text\n# #10147: Patch: the AI screens its Crit weight\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI counts the extra damage a crit is expected to deal when it values attackers. After this change that term is measured instead of reasoned, so the AI neither overpays for crit chance nor ignores it. A player notices it in practice games: crit units are drafted, played and traded at about the right rate.\n\n## Why\n\n`crates/ai/src/config.rs:2197` sets `crit: 1.0` by reasoning, unscreened (#5865): expected extra damage counts as Attack does. It is read in `crates/ai/src/evaluate.rs:1869` (hand and board faces) via `crit_expected_share`, while `GREEDY_EVAL` prices it at 0. Neighbouring weights earned their values on screens (Ranged reverted at 1.0; Fragile kept after an inconclusive screen at -0.5); Crit never had one, and no open issue or pull request covers it.\n\n## Proposal\n\nRun one deal screen on improve-dev per `training/improve.md`: candidate `crit: 0.5` against control `1.0`, 400 games, no other change. 0.5 tests whether full attack overprices a bonus that must land, meets shields and overkills; the odds weighting itself stays untouched. Keep the candidate only when its `edgeLow` is above 0; otherwise revert. Record the tally, decided split and diverged count in the knob comment.\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (the `crit` weight and its comment)\n- `training/improve.md` (the screen procedure it follows; no change to the file)\n- SPEC \u00a79.9 (the AI the screen measures)\n\n## Acceptance criteria\n\n- [ ] The screen ran on improve-dev deals 1-200 paired (400 games) with `--save`, candidate 0.5 vs control 1.0, and its tally is quoted in the config comment.\n- [ ] The knob holds 0.5 only if `edgeLow > 0`, else 1.0, with the decided/diverged counts recorded.\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nMedium compute (one 400-game screen), one constant changed. It touches no speed already won: no extra work per step, node or game copy, and nothing in the gather lane, the engine hooks, the unit views, the card history or the release/CI reuse changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Crit is an unscreened 1.0 by reasoning at crates/ai/src/config.rs:2197 read at crates/ai/src/evaluate.rs:1869 with GREEDY_EVAL at 0 and no open Crit work; the 400-game deal screen per training/improve.md measures the 0.5 arm, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10147: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10147: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-29T05:34:10Z",
+    "claimed_at": "2026-12-29T06:45:46Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10107: its turn came (it conflicts with `main` now)",
+    "#10131 is held for `claude-6` until 01:00 (5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first"
+  ]
+}
