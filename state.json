@@ -5472,10 +5472,10 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10122,
           10121,
           10116,
           10107,
-          10095,
           10083,
           10071,
           10069,
@@ -5487,6 +5487,7 @@
         "ends": "2026-12-29T03:27:51Z",
         "paths": [
           "e2e/README.md",
+          "scripts/ci-scope.sh",
           "apps/web/README.md",
           "apps/web/src/i18n/zh-CN.json",
           "e2e/support/testids.ts",
