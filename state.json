@@ -46274,12 +46274,19 @@
     "what": "revise #10237 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-29T17:43:38Z",
+    "at": "2026-12-29T17:51:38Z",
     "notes": [
-      "#10242: `bot selftest` red in CI run 52564780770; its other early jobs have until 2026-12-29T17:45:48Z to report",
-      "#10176 is held for `claude-4` until 11:50 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 60%))",
-      "#10178 is held for `claude-4` until 11:50 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 60%))",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (79 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10176: `claude-4` can start again, so its hold is lifted",
+      "#10178: `claude-4` can start again, so its hold is lifted",
+      "delivered revise #10198 on claude-4 (run 52568256163): built",
+      "delivered review #10107 on claude-7 (run 52540093527): approved",
+      "started review #10198 on claude-4 (run 52580897343)",
+      "started revise #10107 on claude-7 (run 52581063186)",
+      "started build #10187 on claude-6 (run 52581263125)",
+      "started build #10189 on claude-6 (run 52581446173)",
+      "started revise #10237 on claude-6 (run 52581649415)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10244 behind #10178 (being built now) (`crates/engine/tests/rules/backrow_piles.rs`, `spec/03-zones.md`), until 14:02 at most",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -47003,7 +47010,7 @@
     "52581446173": "2026-12-29T18:04:03Z",
     "52581649415": "2026-12-29T18:05:10Z"
   },
-  "loop_tick": "2026-12-29T17:43:38Z",
+  "loop_tick": "2026-12-29T17:51:38Z",
   "machine_disk": {
     "issue": null,
     "reading": {
