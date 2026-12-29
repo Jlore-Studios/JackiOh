@@ -8882,32 +8882,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-3",
-        "carried": {
-          "by": "`muse` (medium)",
-          "conflicts": [
-            "docs/i18n.md"
-          ],
-          "from": "11406e6f3f0ec195246e0f6a9d4a1725c1ac7159",
-          "main": "d20ae497c229dacda5f917d8094005dcb5ec82c3"
-        },
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "52587828017",
-            "tier": "medium"
-          }
-        ],
-        "sha": "f878a78b8aabb372fe217be32a858412e83aa62f",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "be9e39914ab22a7d9ae1126af3eccfb23c37438e",
+        "tiers": {}
       }
     },
     "10207": {
