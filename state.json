@@ -6973,6 +6973,13 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10160": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-29T05:44:17Z",
+      "issue": 9609,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
