@@ -146,6 +146,53 @@ describe("R10184000 a Spell's exit from the hand", () => {
     expect(cast!.cues.filter((cue) => cue.kind === "conceal").map((cue) => cue.kind === "conceal" && cue.mode)).not.toContain("under");
   });
 
+  // No play is open around these, so the runner marks no `cast` entry: only the missing payment tells them from a hand play.
+  const seats = [{ player: "p1" }, { player: "p2" }] as const;
+  const announced = (player: "p1" | "p2", instanceId: string, costPaid = 0): GameEvent => ({
+    type: "cardAnnounced", player, instanceId, defId: "core-035", cardType: "Spell", costPaid, targets: [],
+  });
+  const resolved = (player: "p1" | "p2", instanceId: string): GameEvent => ({
+    type: "cardResolved", player, instanceId, defId: "core-035", permanent: false, costPaid: 0,
+  });
+  const mana = (player: "p1" | "p2"): GameEvent => ({ type: "manaChanged", player, current: 3, max: 5 });
+
+  it.each(seats)("R10184000 a Spell a hook casts, with no play open, has no exit ($player)", ({ player }) => {
+    const cast = (id: string): GameEvent[] => [announced(player, id), played("core-035", { player, instanceId: id, costPaid: 0 }), resolved(player, id)];
+    const marker = (hook: "activate" | "death" | "startOfTurn"): GameEvent => ({ type: "hookResolving", sourceId: "u1", defId: "core-019", controller: player, hook });
+    const runs: Record<string, GameEvent[]> = {
+      // The Activate's own cost is paid before it, and is no payment for what it casts.
+      activate: [mana(player), { type: "activated", player, instanceId: "u1", defId: "core-019", ability: "pour" }, marker("activate"), ...cast("x1")],
+      // The second cast of one hook, whose first closed the hook's entry.
+      death: [marker("death"), ...cast("x1"), ...cast("x2")],
+      // The turn's refresh is no payment either, marked hook or not.
+      startOfTurn: [{ type: "turnStarted", player, turn: 5 }, mana(player), ...cast("x1"), marker("startOfTurn"), ...cast("x2")],
+      trap: [{ type: "trapFired", instanceId: "b1", defId: "core-041", controller: player, row: "backrow", lane: 1 }, ...cast("x1")],
+    };
+    for (const [name, events] of Object.entries(runs)) {
+      const planned = plan(events, fullBoardView());
+      const plays = planned.filter((p) => p.entry.events.some((event) => event.type === "cardPlayed"));
+      expect(plays.length, name).toBeGreaterThan(0);
+      expect(plays.every((p) => p.entry.cast === undefined), `${name}: the premise`).toBe(true);
+      expect(exits(all(planned)), name).toEqual([]);
+      // Today's flare, at once.
+      for (const play of plays) expect(bursts(play.cues).some((cue) => cue.delayMs === 0), name).toBe(true);
+    }
+  });
+
+  it.each(seats)("R10184000 a 0-cost Spell played from the hand has its exit, whatever hook ran before ($player)", ({ player }) => {
+    const events: GameEvent[] = [
+      // An Activate that cast nothing leaves its entry open.
+      { type: "hookResolving", sourceId: "u1", defId: "core-019", controller: player, hook: "activate" },
+      mana(player),
+      { type: "hookResolving", sourceId: "u2", defId: "core-019", controller: player, hook: "onPlayHook" },
+      announced(player, SPELL),
+      // A Trap answering the announce, before the `cardPlayed`.
+      { type: "trapFired", instanceId: "b1", defId: "core-041", controller: player === "p1" ? "p2" : "p1", row: "backrow", lane: 1 },
+      played("core-035", { player, costPaid: 0 }),
+    ];
+    expect(exits(all(plan(events, holding("core-035"))))).toHaveLength(1);
+  });
+
   it("R10184000 a card set face-down keeps today's cues on both seats", () => {
     const set = (defId: string, row: "backrow"): GameEvent[] => [
       played(defId, { instanceId: "c99", formerId: SPELL }),

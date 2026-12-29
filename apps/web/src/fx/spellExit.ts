@@ -36,7 +36,8 @@ export type SpellExit = {
 
 /**
  * The exit `event` plays in `entry`, or null: only a Spell (never a Field Spell) played out of a hand and read by this seat.
- * A card set face-down (a Cloaked Spell too, R227), a card another card cast, a cast on draw or from a deck (R502,
+ * A card set face-down (a Cloaked Spell too, R227), a card another card cast (in its play, or by a Death, an Activate, a Trap or any
+ * other hook, which `entry.cast` does not mark: `paidPlay`), a cast on draw or from a deck (R502,
  * R3920001) and a play from the graveyard (B5 E11) did not leave a hand, so they keep today's cues.
  */
 export function spellExitOf(entry: AnimationEntry, event: GameEvent, view: PlayerView, env: FxPlanEnv): SpellExit | null {
@@ -53,7 +54,9 @@ export function spellExitOf(entry: AnimationEntry, event: GameEvent, view: Playe
 }
 
 function leftAHand(event: CardPlayed, env: FxPlanEnv): boolean {
-  return !isFaceDownSet(event) && event.from === undefined && event.onDraw !== true && !env.memory.castOnDraw(event);
+  // A cast costs 0 (R70), so only a 0-cost play needs its payment looked up.
+  const played = event.costPaid > 0 || env.memory.paidPlay(event);
+  return played && !isFaceDownSet(event) && event.from === undefined && event.onDraw !== true && !env.memory.castOnDraw(event);
 }
 
 /** The exit's cues: the outline and fill over the card until the burst, then the burst (and its family's accent, and a ring on the card). */

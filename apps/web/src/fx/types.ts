@@ -611,6 +611,8 @@ export type FxMemory = {
   plays(): readonly FxPlay[];
   /** R502: whether this very `cardPlayed` (the object remembered) was a cast on draw. */
   castOnDraw(event: GameEvent): boolean;
+  /** R10184000: whether this very `cardPlayed` (the object remembered) followed its player's payment (made at a cost of 0 too), so was played and not cast. */
+  paidPlay(event: GameEvent): boolean;
   /** R2789000: the last FX_MEMORY_RECENT events, the planned entry's last. */
   recent(): readonly GameEvent[];
   /** R2789000: the targets `attackerId` declared attacks on since the last `turnStarted`, oldest first. */

@@ -12,6 +12,9 @@ use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
+const RAPID_REPLENISH: &str = "core-010";
+const BOOK_OF_HEAL: &str = "classic-003";
+const HEALING_FLASK: &str = "vainglorious-056";
 const RIGHT_HOUSE: &str = "core-003";
 const STOCKPILE: &str = "core-005";
 const VANILLA: &str = "core-008";
@@ -37,6 +40,35 @@ const LIBRARY: &[&str] =
 
 fn find_index(events: &[GameEvent], matches: impl Fn(&GameEvent) -> bool) -> i64 {
     events.iter().position(matches).map_or(-1, |at| at as i64)
+}
+
+/// The client reads a play from the hand off its payment (`apps/web/src/fx/memory.ts`, `paidPlay`).
+#[test]
+fn r10184000_a_0_cost_play_reports_its_mana_before_its_announce_and_an_activates_cast_does_not() {
+    register_all();
+    let mut g = scenario(json!({
+        "p1": {
+            "hand": [RAPID_REPLENISH],
+            "backrow": [{ "def": HEALING_FLASK, "faceUp": true }],
+            "library": LIBRARY,
+        },
+        "p2": { "library": LIBRARY },
+    }));
+    let paid_before = |events: &[GameEvent], def: &str| -> bool {
+        let announced = events
+            .iter()
+            .position(|event| matches!(event, GameEvent::CardAnnounced { def_id, cost_paid: 0, .. } if def_id == def))
+            .expect("announced at 0");
+        events[..announced].iter().any(|event| matches!(event, GameEvent::ManaChanged { player: P1, .. }))
+    };
+
+    let from = g.events().len();
+    g.play(RAPID_REPLENISH, json!({}));
+    assert!(paid_before(&g.events()[from..], RAPID_REPLENISH));
+
+    let from = g.events().len();
+    g.activate(HEALING_FLASK, json!({ "ability": "pour", "targets": [{ "pick": "hero", "player": "p1" }] }));
+    assert!(!paid_before(&g.events()[from..], BOOK_OF_HEAL));
 }
 
 mod r70_a_cast_on_draw_card_is_cast_through_10_5_s_steps_and_is_whole_before_the_draw_repeats {
