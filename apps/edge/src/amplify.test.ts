@@ -20,6 +20,7 @@ interface Auth {
   account: { accountLinking: Record<string, unknown> };
   plugins: { emailOtp: Record<string, unknown>; twoFactor?: unknown; genericOAuth?: { providers: Record<string, unknown>[] } };
   socialProviders: { google: { clientId: string } };
+  platform: { customEmail: { smtp: Record<string, unknown> } };
 }
 
 const source = read("infra/amplify/amplify.jsonc");
@@ -36,6 +37,12 @@ const PAGES: Record<string, string> = {
 
 /** The sites whose backend holds a Roblox client secret. Amplify refuses a deploy that names a missing one. */
 const WITH_ROBLOX = ["staging"];
+
+/** Each mail host with the secrets that hold its own login, so that no backend offers one host the other's. */
+const MAIL_LOGINS: Record<string, [string, string]> = {
+  "smtp.resend.com": ["${env:SMTP_USERNAME}", "${env:SMTP_PASSWORD}"],
+  "email-smtp.us-east-2.amazonaws.com": ["${env:SES_SMTP_USERNAME}", "${env:SES_SMTP_PASSWORD}"],
+};
 
 describe("infra/amplify/amplify.jsonc", () => {
   it("#9324 has no settings an environment could inherit by accident", () => {
@@ -87,6 +94,12 @@ describe("infra/amplify/amplify.jsonc", () => {
         userInfoUrl: `${PAGES["production"]}${ROBLOX_PROFILE_PATH}`,
         scopes: ["openid", "profile"],
       });
+    });
+
+    it(`#9324 ${name} mails as jackioh.com, over TLS, with the login of the host it names`, () => {
+      const { host, port, username, password, from } = auth.platform.customEmail.smtp;
+      expect([port, from]).toEqual([465, "JackiOh <no-reply@jackioh.com>"]);
+      expect([username, password]).toEqual(MAIL_LOGINS[String(host)]);
     });
 
     it(`R666 ${name}'s page offers only the providers its backend has`, () => {
