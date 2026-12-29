@@ -5733,9 +5733,11 @@
         "by": "`claude` (strong)",
         "sha": "4c26f4b6b36118f1d321a9a9d924dfa62d70657a"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-29T04:13:17Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T04:57:49Z",
         "family": "claude",
@@ -5745,6 +5747,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat > /tmp/edit_10125.py <<'E'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a)\\n s=s.replace(a,b)\\nrep('''/// exiles the ca\u2026\n- said: Everything passes so far: all 58 config tests, the 5 new ones included, and the comment-density check. Next I'm running clippy, the spec check, the scans and the full `jackioh-ai` suite side by side.\n- Bash: {\"command\": \"cargo test -p jackioh-ai > /tmp/ai_full.log 2>&1; echo \\\"exit $?\\\" >> /tmp/ai_full.log; grep -E \\\"^test result|FAILED|failed|^exit\\\" /tmp/ai_full.log\", \"description\": \"Run the full AI cr\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; CARGO_TARGET_DIR=/tmp/clippy-10125 cargo clippy -q -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -20; echo \\\"clippy ${PIPESTATUS[0]}\\\"\", \"timeo\u2026\n- Bash: {\"command\": \"cargo run -q -p jackioh-tools -- spec check 2>&1 | tail -5; cargo run -q -p jackioh-tools -- patches check 2>&1 | tail -3; cargo test -q -p jackioh-scans 2>&1 | grep -E \\\"test result|FAI\u2026\n- Bash: {\"command\": \"rm -rf /tmp/clippy-10125 /tmp/edit_10125.py; { printf '## State\\\\nBuilt per plan; config tests, fmt, clippy, spec/patches/comments checks and scans green. Left: full cargo test -p jackio\u2026\n- said: The rest is done, and the full AI suite is still running with no failures so far. I'll report when it finishes.\n- Bash: {\"command\": \"grep -E \\\"^test result|FAILED|^exit\\\" /tmp/ai_full.log; git status --short; sed -i '2s/.*/Done: everything green, full jackioh-ai suite included. Only the report is left./' .bot-notes.md\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hold lane-reading turn hooks to the catalog, listed or waived\"} --> ## What changed A Field Spell whose turn hook reads the zones beside it must now be in `AI_LANE_HOOKS`, or in the new waiver table `LANE_HOOK_WAIVED` with a reason. Otherwise a test fai\u2026"
       },
+      "interruptions": 0,
       "issue": 10125,
       "kind": "review",
       "live": "reviewing",
