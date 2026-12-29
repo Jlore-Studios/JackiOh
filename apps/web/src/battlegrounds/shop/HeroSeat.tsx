@@ -33,10 +33,14 @@ function Power({ hero }: { hero: BgHero }): ReactElement {
       aiming={aim?.on === "power"}
       testId={bgTestid.power}
     >
-      {rounds > 0 ? (
-        <span className="bg-power__left">{rounds === 1 ? t("Next round") : t("Round {round}", { round: formatNumber(own.powerRound) })}</span>
-      ) : (
-        left !== null && <span className="bg-power__left">{t("{count} left", { count: formatNumber(left) })}</span>
+      {(rounds > 0 || left !== null) && (
+        <span className="bg-power__left" aria-hidden="true">
+          {rounds === 0
+            ? t("{count} left", { count: formatNumber(left ?? 0) })
+            : rounds === 1
+              ? t("Next round")
+              : t("Round {round}", { round: formatNumber(own.powerRound) })}
+        </span>
       )}
     </HeroPowerIcon>
   );

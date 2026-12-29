@@ -236,7 +236,6 @@
   inset-block: 0;
   inset-inline-start: calc(100% + var(--space-6));
   align-content: center;
-  padding: 0;
   gap: var(--space-1) var(--space-3);
   grid-auto-flow: column;
   grid-template-rows: repeat(2, auto);

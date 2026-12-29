@@ -61,30 +61,25 @@
   box-shadow: 0 0 0 3px var(--selected);
 }
 
+/* Between two icons lies what a finger's band (index.css) reaches past one, so no tap lands on the wrong icon. */
 .bg-marks {
+  --mark: 32px;
+
   display: flex;
   grid-area: marks;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .bg-marks .bg-augicon {
-  position: relative;
-  width: 32px;
-  height: 32px;
-}
-
-/* A finger is wider than the icon: the press reaches into the gaps. */
-.bg-marks .bg-augicon::after {
-  position: absolute;
-  inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-1));
-  content: "";
+  width: var(--mark);
+  height: var(--mark);
 }
 
 /* Beside the hand there is height: the marks stand under the power. */
 @media (orientation: landscape) {
   .bg-seat {
     padding-inline-end: var(--space-4);
-    gap: var(--space-2) var(--space-5);
+    gap: var(--space-3) var(--space-5);
     grid-template-areas:
       "own power"
       "own marks";
@@ -105,12 +100,9 @@
 
   /* Past the Health badge, which stands out over the portrait's edge. */
   .bg-marks {
-    margin-inline-start: var(--space-5);
-  }
+    --mark: clamp(32px, 4dvh, 44px);
 
-  .bg-marks .bg-augicon {
-    width: clamp(32px, 4dvh, 44px);
-    height: clamp(32px, 4dvh, 44px);
+    margin-inline-start: var(--space-5);
   }
 }
 
@@ -127,16 +119,7 @@
   }
 
   .bg-marks {
-    display: grid;
     margin-inline-start: 0;
-    gap: var(--space-1);
-    grid-auto-flow: column;
-    grid-template-rows: repeat(2, 30px);
-  }
-
-  .bg-marks .bg-augicon {
-    width: 30px;
-    height: 30px;
   }
 
   .bg-own__health {

@@ -304,13 +304,13 @@ export function HeroPowerIcon({
           data-bg-drag={drag}
           data-spent={spent === true ? "true" : undefined}
           data-aiming={aiming === true ? "true" : undefined}
-          aria-label={label}
           aria-keyshortcuts={INSPECT_KEY_SHORTCUT}
           style={style}
           onClick={onUse}
           {...inspect.handlers}
           {...iconKeyHandlers(key, inspect.openSheet)}
         >
+          <span className="bg-heard">{label}</span>
           {badge}
           {children}
         </button>

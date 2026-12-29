@@ -679,16 +679,17 @@ describe("augment and hero power icons", () => {
 
   it("the power's badge wears its price on a coin, and tells when it is spent, poor or next", () => {
     const power = (): HTMLElement => at(bgTestid.power);
+    const heard = (): string => within(power()).getByText((_, el) => el?.className === "bg-heard").textContent;
     show(withHero("bg-hero-gary"));
     expect(power().dataset["state"]).toBe("usable");
     expect(power().querySelector(".bg-power__coin")?.textContent).toBe("1");
-    expect(power().getAttribute("aria-label")).toBe("Six Flips, 1 gold");
+    expect(heard()).toBe("Six Flips, 1 gold");
     cleanup();
 
     // The crate computes the refusal; the view carries its sentence.
     show(withHero("bg-hero-zephrys", { powerUses: 3, powerRefusal: "Three Wishes is spent for this game." }));
     expect(power().dataset["state"]).toBe("unusable");
-    expect(power().getAttribute("aria-label")).toContain("Three Wishes is spent for this game.");
+    expect(heard()).toContain("Three Wishes is spent for this game.");
     fireEvent.focus(power());
     expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("0 uses left");
     cleanup();
@@ -710,12 +711,14 @@ describe("augment and hero power icons", () => {
     show(withHero("bg-hero-big-d-fender"));
     expect(power().dataset["state"]).toBe("passive");
     expect(power().querySelector(".bg-power__coin")).toBeNull();
-    expect(power().getAttribute("aria-label")).toContain("Passive");
+    expect(heard()).toContain("Passive");
   });
 
   it("uses left and the next round are read on the badge", () => {
     show(withHero("bg-hero-zephrys", { powerUses: 1 }));
     expect(at(bgTestid.power).textContent).toContain("2 left");
+    // Drawn only: the name says "2 uses left" itself.
+    expect(within(at(bgTestid.power)).getByText("2 left").getAttribute("aria-hidden")).toBe("true");
     cleanup();
     const round = shopView().round;
     show(withHero("bg-hero-drake-breeder", { powerRound: round + 3 }));

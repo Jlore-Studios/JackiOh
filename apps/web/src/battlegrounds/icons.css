@@ -77,18 +77,6 @@
   margin-inline-end: var(--space-2);
 }
 
-.bg-fight-augments {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-block: var(--space-1);
-  gap: var(--space-2);
-}
-
-.bg-fight-augments:empty {
-  display: none;
-}
-
 /* Augments and powers beside their names. */
 .bg-placed__augments li,
 .bg-yours__game-augments li,
