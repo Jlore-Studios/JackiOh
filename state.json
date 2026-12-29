@@ -4772,6 +4772,13 @@
     "10117": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T04:09:07Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Single-crate change (jackioh-run plus its tests): no engine rules, no AI, no cross-crate design, no migration, far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
