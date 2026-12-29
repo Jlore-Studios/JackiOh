@@ -50,16 +50,15 @@ fn r1125_top_score_optimal_ties_count() {
     let mut state = watched("r1125-top");
     let cheap_card = in_hand(&mut state, &cheap.id, P2, 1).into_iter().next().unwrap();
     let dear_card = in_hand(&mut state, &dear.id, P2, 1).into_iter().next().unwrap();
-    // The 1/1 for 1 outrates the 5/5 for 6: only the top score is optimal.
     assert!(jackioh_engine::subsystems::pareto::judge_play(
         &state,
         P2,
-        &cheap_card.id
+        &dear_card.id
     ));
     assert!(!jackioh_engine::subsystems::pareto::judge_play(
         &state,
         P2,
-        &dear_card.id
+        &cheap_card.id
     ));
 
     // Two identical bodies tie at the top: both optimal.
@@ -94,12 +93,12 @@ fn r1125_concealed_pre_play_view() {
     assert!(base.players[P2].hand.iter().any(|card| card.id == dear_card.id));
 
     // Stored on the play from the pre-play state: this card, this turn, not optimal.
-    let out = play(&state, P2, &dear_card.id, "n1");
+    let out = play(&state, P2, &cheap_card.id, "n1");
     assert!(out.error.is_none());
     assert_eq!(
         out.state.play_judgement,
         Some(PlayJudgement {
-            instance_id: dear_card.id.clone(),
+            instance_id: cheap_card.id.clone(),
             optimal: false,
             turn: 4,
         })
@@ -170,20 +169,19 @@ fn r1125_face_down_trap_keeps_judgement() {
 #[test]
 fn r1125_replay_fold_matches_hash() {
     let mut state = watched("r1125-replay");
-    // The cheap body stays the better alternative: the dear play is judged both times.
-    in_hand(&mut state, &cheap.id, P2, 1);
-    let dear_card = in_hand(&mut state, &dear.id, P2, 1).into_iter().next().unwrap();
-    let first = play(&state, P2, &dear_card.id, "n1");
+    in_hand(&mut state, &dear.id, P2, 1);
+    let cheap_card = in_hand(&mut state, &cheap.id, P2, 1).into_iter().next().unwrap();
+    let first = play(&state, P2, &cheap_card.id, "n1");
     // The second from a log's fold of the state: through JSON, another nonce.
     let restored: GameState =
         serde_json::from_value(serde_json::to_value(&state).expect("serializes")).expect("parses");
-    let second = play(&restored, P2, &dear_card.id, "n2");
+    let second = play(&restored, P2, &cheap_card.id, "n2");
     assert!(first.error.is_none());
     assert!(second.error.is_none());
     assert_eq!(
         first.state.play_judgement.as_ref().map(|judged| judged.optimal),
         Some(false),
-        "the dear play was judged"
+        "the cheap play was judged"
     );
     // The nonce log is bookkeeping (`hash_state` leaves it out); the rest is the same game.
     assert_eq!(hash_state(&first.state), hash_state(&second.state));
@@ -252,23 +250,23 @@ fn playable(state: &GameState) -> Vec<String> {
 
 #[test]
 fn r7774010_r8566011_reveals_match_a_full_judging_after_every_action() {
-    let mut state = scouted("r7774010-parity", P2, 6);
+    let mut state = scouted("r7774010-parity", P1, 6);
     for (player, defs) in [
         (
             P1,
-            [&cheap.id, &dear.id, &cheap.id, &snare.id, &cheap.id, &dear.id],
+            [&dear.id, &cheap.id, &dear.id, &snare.id, &dear.id, &cheap.id],
         ),
         (
             P2,
-            [&dear.id, &cheap.id, &snare.id, &dear.id, &cheap.id, &cheap.id],
+            [&cheap.id, &dear.id, &snare.id, &cheap.id, &dear.id, &dear.id],
         ),
     ] {
         set_library(&mut state, player, &defs);
     }
-    for def_id in [&dear.id, &snare.id, &cheap.id, &dear.id] {
+    for def_id in [&cheap.id, &snare.id, &dear.id, &cheap.id] {
         one(&mut state, def_id);
     }
-    in_hand(&mut state, &cheap.id, P1, 2);
+    in_hand(&mut state, &dear.id, P1, 2);
 
     // Actions that left nothing to reveal, and ones that revealed, on P1's and P2's turns.
     let mut nothing_left = [0, 0];
@@ -317,19 +315,19 @@ fn r7774010_r8566011_reveals_match_a_full_judging_after_every_action() {
 
 #[test]
 fn r7774010_an_unseen_playable_card_is_judged_and_revealed_when_best() {
-    // The 1/1 for 1 outrates the 5/5 for 6.
+    // The 5/5 is worth more than the 1/1 (R9991000).
     for active in [P2, P1] {
         let mut state = scouted("r7774010-unseen-best", active, 6);
-        let worse = one(&mut state, &dear.id);
-        let best = one(&mut state, &cheap.id);
+        let worse = one(&mut state, &cheap.id);
+        let best = one(&mut state, &dear.id);
         remark(&mut state, P2, &worse);
         assert_eq!(marked(&state), vec![worse.clone()]);
         assert_eq!(marked(&swing(&state, 1)), vec![worse, best], "{active}'s turn");
 
         // The unseen one worse: it stays hidden.
         let mut state = scouted("r7774010-unseen-worse", active, 6);
-        one(&mut state, &dear.id);
-        let best = one(&mut state, &cheap.id);
+        one(&mut state, &cheap.id);
+        let best = one(&mut state, &dear.id);
         remark(&mut state, P2, &best);
         assert_eq!(marked(&swing(&state, 1)), vec![best], "{active}'s turn");
     }

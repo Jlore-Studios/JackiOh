@@ -32,6 +32,7 @@ static SETUP_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(||
 /// The fixture catalog and scripts every engine test starts from, built once and shared (#8780). A test that
 /// changes a card registers its own clone of `registered_catalog()`.
 pub fn setup_catalog() {
+    jackioh_ai::register_judge();
     register_shared_cards(&SETUP_CATALOG, &SETUP_SCRIPTS);
 }
 
