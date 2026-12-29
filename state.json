@@ -3079,7 +3079,7 @@
       "action": "revise",
       "asks": [],
       "audit_tier": "",
-      "audit_waits": "e3bf1865fad2613c61108aba7e4f93edf839d652",
+      "audit_waits": "6726d9e01e5aa00ef0d3af940a42cf316fdaef76",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -3110,7 +3110,7 @@
       "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-29T04:20:32Z",
-      "review_floor": "",
+      "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "52448135129",
