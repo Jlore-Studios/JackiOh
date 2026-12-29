@@ -9691,13 +9691,15 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
+          "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-29T19:51:46Z",
-        "built_by": "claude-7",
+        "at": "2026-12-29T21:34:27Z",
+        "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "7e739bf0aa358ae65a5c830b17d25eab4bb8e8f7"
+        "carried_from": "7e739bf0aa358ae65a5c830b17d25eab4bb8e8f7",
+        "resolved_by": "`claude` (strong)",
+        "sha": "82967ac921190a8051f773d56fc6d24085d245cd"
       },
       "cross_rounds": 0,
       "died": 0,
@@ -9710,7 +9712,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-3",
+      "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
