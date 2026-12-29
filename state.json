@@ -7321,6 +7321,13 @@
       "spot_check_of": 10053,
       "stop_requested": false
     },
+    "10164": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-29T07:04:09Z",
+      "issue": 10148,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
