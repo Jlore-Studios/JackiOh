@@ -73056,41 +73056,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10252": {
-        "at": "2026-12-29T19:59:13Z",
-        "why": "Confirmed sell_to_afford at crates/run/src/battlegrounds/bot.rs:440 scans only shop units while market at bot.rs:391 prices spells, backrow and powers too, so the widened scan with bot tests and sim comparison is a measured AI fix."
-      },
-      "10253": {
-        "at": "2026-12-29T19:59:19Z",
-        "why": "Confirmed shop.rs:180 and bot/worth.rs:246 repeat the same FuseFrom minimum defaulting to BG_FUSE_COPIES, so one shared helper on a cold path removes the drift risk with no behavior change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-28T09:42:38Z",
-      "2026-12-28T09:42:38Z",
-      "2026-12-28T09:42:38Z",
-      "2026-12-28T09:51:23Z",
-      "2026-12-28T09:51:23Z",
-      "2026-12-28T09:51:23Z",
-      "2026-12-28T11:27:22Z",
-      "2026-12-28T11:27:22Z",
-      "2026-12-28T11:34:28Z",
-      "2026-12-28T11:42:02Z",
-      "2026-12-28T11:42:02Z",
-      "2026-12-28T11:47:37Z",
-      "2026-12-28T11:47:37Z",
-      "2026-12-28T11:47:37Z",
-      "2026-12-28T12:01:56Z",
-      "2026-12-28T12:20:57Z",
-      "2026-12-28T12:20:57Z",
-      "2026-12-28T13:09:22Z",
-      "2026-12-28T13:55:10Z",
-      "2026-12-28T14:12:05Z",
-      "2026-12-28T15:13:18Z",
-      "2026-12-28T15:14:34Z",
-      "2026-12-28T15:14:34Z",
-      "2026-12-28T17:13:19Z",
       "2026-12-28T20:34:37Z",
       "2026-12-28T21:00:17Z",
       "2026-12-28T21:00:17Z",
@@ -73119,7 +73086,9 @@
       "2026-12-29T05:33:57Z",
       "2026-12-29T05:36:39Z",
       "2026-12-29T09:12:49Z",
-      "2026-12-29T09:12:49Z"
+      "2026-12-29T09:12:49Z",
+      "2026-12-29T19:59:22Z",
+      "2026-12-29T19:59:22Z"
     ],
     "decided": [
       {
