@@ -1,11 +1,11 @@
 //! SPEC §8.19 VG+ #14 J-lease V-Vain EX-plorer (R9663000, R9663070, R9663071, R9663072,
-//! R9663073, R9663074, R9663075, R9663076, R10005000, R10006000, R767000, R882).
+//! R9663073, R9663074, R9663075, R9663076, R10005000, R10006000, R10232010, R767000, R882).
 
 use jackioh_engine::effects::{choose_field_cost, field_craft_steps, field_craft_steps_before_10006};
 use jackioh_engine::mana::play_cost;
 use jackioh_engine::prelude::*;
 
-use crate::live_counts::{in_hand, of_goal};
+use crate::live_counts::{in_hand, worded};
 
 pub const ID: &str = "vaingloriousplus-014";
 
@@ -20,17 +20,22 @@ fn costs_with_this(ctx: &ConditionContext<'_>) -> i32 {
     costs_played(ctx.state, ctx.controller) + i32::from(new)
 }
 
+/// R10232010: "{1, 3, 6}", the different Costs played, lowest first; `NOTHING_REMEMBERED` before any.
+fn costs_listed(state: &GameState, player: PlayerId) -> PreviewValue {
+    let mut costs = different_costs_played(state, player).to_vec();
+    costs.sort_unstable();
+    let shown: Vec<String> = costs.iter().map(i32::to_string).collect();
+    let display = if shown.is_empty() { NOTHING_REMEMBERED.to_string() } else { shown.join(", ") };
+    worded("different Costs", costs_played(state, player), display)
+}
+
 fn face(secrets: bool) -> Script {
     Script {
         condition_met: Some(condition_hook(|ctx: ConditionContext<'_>| {
             ctx.zone == ConditionZone::Hand && costs_with_this(&ctx) >= param(&ctx, "cards")
         })),
         preview: Some(in_hand(|ctx| {
-            [of_goal(
-                "different Costs",
-                costs_played(ctx.state, ctx.controller),
-                param(ctx, "cards"),
-            )]
+            [costs_listed(ctx.state, ctx.controller)]
         })),
         cry: Some(hook(|ctx| {
             if costs_played(ctx.state, ctx.controller) < param(ctx, "cards") {
@@ -210,11 +215,14 @@ mod tests {
         }
 
         #[test]
-        fn r9663070_it_shows_the_count_in_hand() {
-            let s = ready("preview", false, &[0, 1, 3]);
-            let own = s.hand(P1)[0].id.clone();
-            let shown = ("different Costs".to_string(), 3, Some("3/5".to_string()));
-            assert_eq!(preview_seen(&s, P1, &own), [shown]);
+        fn r10232010_it_lists_the_costs_played_in_hand_lowest_first() {
+            for (costs, listed) in [(vec![6, 1, 3], "1, 3, 6"), (vec![0], "0"), (vec![], NOTHING_REMEMBERED)] {
+                let s = ready("preview", false, &costs);
+                let own = s.hand(P1)[0].id.clone();
+                let count = i32::try_from(costs.len()).expect("a few");
+                let shown = ("different Costs".to_string(), count, Some(listed.to_string()));
+                assert_eq!(preview_seen(&s, P1, &own), [shown]);
+            }
         }
     }
 

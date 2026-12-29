@@ -929,6 +929,8 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
         startOfNextTurn: t("Set face-down: reveal at the start of your next turn"),
         endOfNextTurn: t("Set face-down: reveal at the end of your next turn"),
         cloaked: t("Set face-down: reveal it with its Activate"),
+        // R10232002: Certified Throwcon's offer.
+        replaced: t("Set it as a Scout Trap"),
       };
       // #2646: a few ways are choice cards, each named for how the card lies and saying when it
       // reveals; more keep the plain list of sentences.
@@ -938,6 +940,7 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
         startOfNextTurn: t("Face-down"),
         endOfNextTurn: t("Face-down"),
         cloaked: t("Cloaked"),
+        replaced: t("Scout Trap"),
       };
       const cards = need.options.length <= DISCOVER_OPTION_LIMIT;
       const played = playedRef(interaction, view);

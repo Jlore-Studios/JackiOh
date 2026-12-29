@@ -56,7 +56,7 @@ mod tests {
 
     /// Fused into FvH #112 Jilliax Deluxe beside Durability Module, its end of turn is the fused card's.
     fn fused_it_burns_its_own_hero(radiant: bool) {
-        let mut s = fused_with(&format!("haywire-fused-{radiant}"), radiant, 1, ID, DURABILITY);
+        let mut s = fused_with(&format!("haywire-fused-{radiant}"), radiant, 2, ID, DURABILITY);
         s.end_turn();
         s.expect_health(P1, HERO_HEALTH - DAMAGE);
         s.expect_health(P2, HERO_HEALTH);

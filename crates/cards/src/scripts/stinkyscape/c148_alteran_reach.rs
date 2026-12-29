@@ -1,6 +1,6 @@
 //! S #148 Alteran Reach (SPEC §8.10 row S 148; §6.1 Indestructible, §6.2 Quickdraw, §6.3, R46, R640,
 //! Also R8566018, R8566009.
-//! R1847000–R1847002, R4154203, R2521008; its Cry Overloads, R4353021, R9280003).
+//! R1847000–R1847002, R4154203, R2521008, R4353021, R9280003).
 //! Indestructible is a keyword (R46), Quickdraw the static flag `setup.rs` reads, dealing it in the opening
 //! hand (R640). The travel is `subsystems::starscape_abilities`: an Activate for `STARSCAPE_TRAVEL_MANA`
 //! (R1847002) that moves its controller one node along their map, the player's and not the card's, charted
@@ -9,8 +9,9 @@
 //! (R767000). R5347010: a map holds no Mana node (each node a heal, a draw or damage, `STARSCAPE_CHART`);
 //! `script_kept_5347` charts as before, Mana among them.
 //! R8566017: the map is dealt (`STARSCAPE_DEALT_NODES` shuffled, each node rarely the Ancient Fleet) and its
-//! travels are "Activate 4" a turn, the free and paid travels sharing them (`starscape_abilities_dealt`);
-//! `script_before_balance_vg_ii` keeps the uniform chart and ♾️ travels.
+//! travels are "Activate 3" a turn, the free and paid travels sharing them (`starscape_abilities_dealt`);
+//! `script_before_10232` keeps four and the Overload its Cry had (R9280003), `script_before_balance_vg_ii` the
+//! uniform chart and ♾️ travels.
 
 use jackioh_engine::prelude::*;
 
@@ -33,36 +34,48 @@ fn alteran_reach(activations: Vec<ActivationDecl>) -> Script {
     }
 }
 
-/// R9280003: Overload, its Cry's.
+const OVERLOAD: i32 = 1;
+
+/// R9280003: Overload, its Cry's before #10232.
 fn overloading(script: Script) -> Script {
     Script {
-        cry: Some(hook(|ctx| vec![next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") })))])),
+        cry: Some(hook(|ctx| vec![next_turn_mana(json_as(json!({ "amount": -param_or(&*ctx, "mana", OVERLOAD) })))])),
         ..script
     }
 }
 
-/// R8566017: "Activate 4": travels a turn, free and paid together.
-const TRAVELS_A_TURN: i32 = 4;
+/// R8566017: "Activate 3": travels a turn, free and paid together.
+const TRAVELS_A_TURN: i32 = 3;
+const TRAVELS_A_TURN_BEFORE_10232: i32 = 4;
 
-fn dealt(free: i32) -> Script {
+fn dealt(free: i32, travels: i32) -> Script {
     alteran_reach(subsystems::starscape_abilities_dealt(
         free,
-        TRAVELS_A_TURN,
+        travels,
         EDGE_OF_THE_UNIVERSE,
     ))
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: overloading(dealt(FREE_TRAVELS)),
-        radiant: overloading(dealt(RADIANT_FREE_TRAVELS)),
+        base: dealt(FREE_TRAVELS, TRAVELS_A_TURN),
+        radiant: dealt(RADIANT_FREE_TRAVELS, TRAVELS_A_TURN),
+    }
+}
+
+/// R767000: before #10232, four travels a turn and a Cry that Overloaded.
+pub fn script_before_10232() -> CardScripts {
+    let CardScripts { base, radiant } = script_before_9280();
+    CardScripts {
+        base: overloading(base),
+        radiant: overloading(radiant),
     }
 }
 
 pub fn script_before_9280() -> CardScripts {
     CardScripts {
-        base: dealt(FREE_TRAVELS),
-        radiant: dealt(RADIANT_FREE_TRAVELS),
+        base: dealt(FREE_TRAVELS, TRAVELS_A_TURN_BEFORE_10232),
+        radiant: dealt(RADIANT_FREE_TRAVELS, TRAVELS_A_TURN_BEFORE_10232),
     }
 }
 
@@ -246,7 +259,7 @@ mod tests {
             }
 
             #[test]
-            fn r9280003_r4353021_its_cry_overloads_1_on_both_faces_and_a_summon_pays_none() {
+            fn r9280003_r4353021_it_overloads_nothing_since_issue_10232_nor_does_its_summon() {
                 for radiant in [false, true] {
                     let mut s = crate::scenario(json!({
                         "p1": { "hand": [card_spec(ID, radiant)], "library": crate::filler(4) },
@@ -254,7 +267,7 @@ mod tests {
                     }));
                     s.state_mut().players.p1.auto_end_turn = Some(false);
                     s.play(ID, json!({ "zone": 1 }));
-                    assert_eq!(s.state().players.p1.mana.next_turn_mod, -1, "radiant {radiant}");
+                    assert_eq!(s.state().players.p1.mana.next_turn_mod, 0, "radiant {radiant}");
                     let mut summoned = board("s148-summoned", radiant);
                     crate::run_as(&mut summoned, summon(json_as(json!({ "defId": ID, "radiant": radiant }))), P1);
                     assert_eq!(summoned.state().players.p1.mana.next_turn_mod, 0);
@@ -335,6 +348,7 @@ mod tests {
                     "a Friendly Drone summons a Drone Interceptor"
                 );
 
+                s.end_turn().end_turn();
                 travel(&mut s);
                 assert_eq!(
                     s.hand(P1).last().map(|card| card.def_id.clone()),
@@ -342,7 +356,6 @@ mod tests {
                     "a Jade Comet adds an Auspicious Rock"
                 );
 
-                s.end_turn().end_turn();
                 s.state_mut().players.p1.mana.current = 10;
                 travel(&mut s);
                 let spice = s.hand(P1).last().cloned().expect("a Spice Crate adds Spice");
@@ -485,6 +498,7 @@ mod tests {
                     "Mana gives back mana"
                 );
 
+                s.end_turn().end_turn();
                 let enemy = s.state().players.p2.hero.health;
                 travel(&mut s);
                 assert_eq!(
@@ -507,17 +521,17 @@ mod tests {
             fn r1847001_travels_a_turn_while_the_mana_lasts() {
                 let mut s = board("s148-many", false);
                 set_map(&mut s, heal_path(), 0);
-                s.state_mut().players.p1.mana.current = 2 * STARSCAPE_TRAVEL_MANA;
-                for _ in 0..3 {
+                s.state_mut().players.p1.mana.current = STARSCAPE_TRAVEL_MANA;
+                for _ in 0..2 {
                     travel(&mut s);
                 }
-                assert_eq!(at(&s, P1), 3, "one free, two paid");
+                assert_eq!(at(&s, P1), 2, "one free, one paid");
                 assert_eq!(mana(&s), 0);
                 s.expect_refused_with(travel, "more than your mana");
             }
 
             #[test]
-            fn r8566017_four_travels_a_turn_free_and_paid_together() {
+            fn r8566017_three_travels_a_turn_free_and_paid_together() {
                 let mut s = board("s148-four", false);
                 set_map(&mut s, heal_path(), 0);
                 s.state_mut().players.p1.mana.current = 10;
@@ -526,7 +540,7 @@ mod tests {
                 }
                 assert_eq!(at(&s, P1), TRAVELS_A_TURN);
                 assert_eq!(mana(&s), 10 - (TRAVELS_A_TURN - 1) * STARSCAPE_TRAVEL_MANA, "the first was free");
-                s.expect_refused_with(travel, "used 4 times this turn");
+                s.expect_refused_with(travel, "used 3 times this turn");
                 let view = crate::js(&s.view(P1));
                 assert_eq!(view["you"]["backrow"][0]["activations"][0]["usesLeft"], json!(0));
 
@@ -537,7 +551,7 @@ mod tests {
                 assert_eq!(
                     view["you"]["backrow"][0]["activations"][0]["usesLeft"],
                     json!(TRAVELS_A_TURN - 1),
-                    "a new turn, four again, one spent"
+                    "a new turn, three again, one spent"
                 );
             }
 
@@ -626,9 +640,8 @@ mod tests {
             }
 
             #[test]
-            fn declares_its_overload_alone() {
-                let params = crate::card_def(ID).params.unwrap_or_default();
-                assert_eq!(params.iter().map(|param| param.key.as_str()).collect::<Vec<_>>(), ["mana"]);
+            fn its_card_declares_no_numbers() {
+                assert!(crate::card_def(ID).params.is_none());
             }
         }
 
@@ -650,7 +663,7 @@ mod tests {
                 assert_eq!(mana(&s), STARSCAPE_TRAVEL_MANA, "the first two travels this turn are free");
                 travel(&mut s);
                 assert_eq!(mana(&s), 0, "the third costs its mana");
-                s.expect_refused_with(travel, "more than your mana");
+                s.expect_refused_with(travel, "used 3 times this turn");
 
                 s.end_turn().end_turn();
                 assert_eq!(s.state().active, P1);
@@ -686,7 +699,7 @@ mod tests {
             }
 
             #[test]
-            fn r8566017_four_travels_a_turn_two_of_them_free() {
+            fn r8566017_three_travels_a_turn_two_of_them_free() {
                 let mut s = board("s148-radiant-four", true);
                 set_map(&mut s, heal_path(), 0);
                 s.state_mut().players.p1.mana.current = 10;
@@ -694,7 +707,7 @@ mod tests {
                     travel(&mut s);
                 }
                 assert_eq!(mana(&s), 10 - (TRAVELS_A_TURN - 2) * STARSCAPE_TRAVEL_MANA, "two were free");
-                s.expect_refused_with(travel, "used 4 times this turn");
+                s.expect_refused_with(travel, "used 3 times this turn");
             }
 
             #[test]

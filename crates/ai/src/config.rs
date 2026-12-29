@@ -2034,6 +2034,14 @@ pub const AI_DEAL_CARD: &str = "vainglorious-190";
 /// opponent shows none (`evaluate::dead_in_hand`).
 pub const AI_TRADED_BY_FIELD_CARDS: [&str; 1] = ["meditative-026"];
 
+/// R10232011: VG #1 Cataclysm Black, a board clear that discards the hand, traded away unless the seat wants it
+/// cast (`evaluate::dead_in_hand`).
+pub const AI_TRADED_CLEARS: [&str; 1] = ["vainglorious-001"];
+/// R10232011: the other Cast on Discard cards in hand that make such a clear worth its discard.
+pub const AI_TRADED_CLEAR_DISCARD_CASTS: usize = 3;
+/// R10232011: the most other cards in hand its discard is no loss of.
+pub const AI_TRADED_CLEAR_SMALL_HAND: usize = 1;
+
 /// R9127000: the held effects no probe prices, so each firing counts the flat one: both players hold them,
 /// and a price for each side would no longer cancel out (R9020000).
 pub const AI_UNPRICED_HELD_EFFECTS: [&str; 2] = [

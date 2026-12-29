@@ -256,7 +256,7 @@ mod tests {
 
     #[test]
     fn r781004_fused_into_another_card_the_kept_card_draws_its_own() {
-        // M #47 饕餮's Activate eats an enemy Unit: the kept card carries the Aura and draws its own number
+        // M #47 饕餮's Alt-Attack eats an enemy Unit: the kept card carries the Aura and draws its own number
         // (Ranged, Flying already its own); the fusion wears the kept face (R77), so Radiant draws the Radiant number.
         for (radiant, count) in [(false, 2), (true, 4)] {
             let mut s = scenario(json!({
@@ -268,7 +268,12 @@ mod tests {
                 "p2": { "field": [{ "def": CORVETTE, "lane": 1 }], "library": [] },
             }));
             let taotie = s.unit(P1, 1).expect("饕餮").id;
-            s.activate(taotie.as_str(), json!({ "ability": "devour" }));
+            // The Radiant face declares its meal (R10232005).
+            let mut choice = json!({ "ability": "devour" });
+            if radiant {
+                choice["targets"] = pick::instance(&s.unit_at(P2, 1));
+            }
+            s.activate(taotie.as_str(), choice);
             assert!(s.unit(P2, 1).is_none(), "eaten");
             let drawn = drawn(&s, &taotie);
             assert_eq!(drawn.len(), count, "radiant {radiant}: {drawn:?}");

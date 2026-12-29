@@ -1,5 +1,6 @@
-//! SPEC §8.12 S+ #88 Colony Watcher (R1420, R3535000, R7619000).
-//! Its own `positionSwitched` trigger, the first time a stay (`first_time`, R7619000): the event names this
+//! SPEC §8.12 S+ #88 Colony Watcher (R1420, R3535000, R7619000, R767000).
+//! Its own `positionSwitched` trigger, each time since #10232 (`script_before_10232`: the first time a stay,
+//! `first_time`, R7619000): the event names this
 //! card and the Attack Position, so a move into Defense or another Unit's move does nothing. `recruit`
 //! (§6.3): the library's first summonable Unit from the top down (R4238000), into the leftmost open zone
 //! (R64, no Cry, R1), then the next for each more; one that finds none recruits nothing.
@@ -22,11 +23,11 @@ fn recruit_units(ctx: &EffectContext<'_>) -> Vec<Effect> {
     vec![recruit(json_as(json!({ "filter": { "type": "Unit" }, "count": count })))]
 }
 
-fn first_time_it_moves_to_attack_position() -> TriggerDef {
+fn it_moves_to_attack_position(once: bool) -> TriggerDef {
     TriggerDef::new(
         "recruitOnRising",
         &[GameEventType::PositionSwitched],
-        |ctx, event| {
+        move |ctx, event| {
             let GameEvent::PositionSwitched {
                 instance_id,
                 position,
@@ -35,22 +36,32 @@ fn first_time_it_moves_to_attack_position() -> TriggerDef {
                 return vec![];
             };
             let mine = ctx.self_.as_ref().is_some_and(|me| me.id == *instance_id);
-            if mine && *position == Position::Atk {
-                first_time(ctx, recruit_units(ctx))
-            } else {
-                vec![]
+            if !mine || *position != Position::Atk {
+                return vec![];
             }
+            let recruits = recruit_units(ctx);
+            if once { first_time(ctx, recruits) } else { recruits }
         },
     )
 }
 
 pub fn script() -> CardScripts {
     let base = Script {
-        triggers: vec![first_time_it_moves_to_attack_position()],
-        preview: Some(first_time_preview("The first time this switches from Defense Position to Attack Position")),
+        triggers: vec![it_moves_to_attack_position(false)],
         ..Script::default()
     };
     // One script: the face's count is `BASE_CARDS` or its declared `card`.
+    let radiant = base.clone();
+    CardScripts { base, radiant }
+}
+
+/// R767000: replays before #10232, which Recruited the first time alone.
+pub fn script_before_10232() -> CardScripts {
+    let base = Script {
+        triggers: vec![it_moves_to_attack_position(true)],
+        preview: Some(first_time_preview("The first time this switches from Defense Position to Attack Position")),
+        ..Script::default()
+    };
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -115,7 +126,7 @@ mod before_7619 {
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_10232};
     use crate::testing::*;
 
     const SPELL: &str = "stand-in (0) Spell";
@@ -140,6 +151,10 @@ mod tests {
             .filter_map(|lane| s.unit(P1, lane))
             .filter(|card| card.def_id == UNIT)
             .count()
+    }
+
+    fn before_10232(run: impl FnOnce()) {
+        crate::under_kept(ID, script_before_10232(), run);
     }
 
     fn library_units(s: &Scenario) -> usize {
@@ -189,7 +204,7 @@ mod tests {
             let mut s = board(false, "DEF");
             let watcher = s.unit_at(P1, 1);
             s.switch_position(&watcher);
-            assert!(first_time_spent(&s, &watcher));
+            assert!(!first_time_spent(&s, &watcher));
             assert_eq!(recruited(&s), 1, "one Unit");
             assert_eq!(s.unit_at(P1, 2).def_id, UNIT, "R64: the leftmost open zone");
             assert_eq!(library_units(&s), 4);
@@ -211,7 +226,8 @@ mod tests {
         }
 
         #[test]
-        fn the_first_time_only_a_second_rise_recruits_nothing_more() {
+        fn r767000_before_10232_a_second_rise_recruited_nothing_more() {
+            before_10232(|| {
             let mut s = board(false, "DEF");
             let watcher = s.unit_at(P1, 1);
             s.switch_position(&watcher);
@@ -222,6 +238,21 @@ mod tests {
             s.end_turn();
             s.switch_position(&watcher);
             assert_eq!(recruited(&s), 1);
+            });
+        }
+
+        #[test]
+        fn every_rise_recruits_again() {
+            let mut s = board(false, "DEF");
+            let watcher = s.unit_at(P1, 1);
+            for rise in 1..=2 {
+                s.switch_position(&watcher);
+                assert_eq!(recruited(&s), rise, "rise {rise}");
+                s.end_turn().end_turn();
+                s.switch_position(&watcher);
+                assert_eq!(recruited(&s), rise, "back down");
+                s.end_turn().end_turn();
+            }
         }
 
         #[test]
@@ -236,7 +267,6 @@ mod tests {
             }));
             let watcher = s.unit_at(P1, 1);
             s.switch_position(&watcher);
-            assert!(first_time_spent(&s, &watcher));
             assert!(s.unit(P1, 2).is_none());
         }
     }
@@ -250,7 +280,6 @@ mod tests {
             let watcher = s.unit_at(P1, 1);
             s.expect_stats(&watcher, json!({ "attack": 4, "health": 14 }));
             s.switch_position(&watcher);
-            assert!(first_time_spent(&s, &watcher));
             assert_eq!(recruited(&s), 4);
             assert_eq!(library_units(&s), 1);
             assert_no_prompt(&s);

@@ -175,7 +175,7 @@ const REMEMBERED: [&str; 102] = [
     "puzzlebox-027",
 ];
 /// R8855000: the cards whose counts and once-a-turn offers `live_counts.rs` shows.
-const LIVE_COUNTS: [&str; 74] = [
+const LIVE_COUNTS: [&str; 73] = [
     "classic-049",
     "classicplus-026",
     "core-064",
@@ -228,7 +228,6 @@ const LIVE_COUNTS: [&str; 74] = [
     "stinkyscapeplus-080",
     "stinkyscapeplus-086",
     "stinkyscapeplus-087",
-    "stinkyscapeplus-088",
     "stinkyscapeplus-092",
     "stinkyscapeplus-101",
     "stinkyscapeplus-161",

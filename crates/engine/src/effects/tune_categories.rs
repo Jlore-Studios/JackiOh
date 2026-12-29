@@ -358,7 +358,6 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
             "stealCost",
             "stitchCost",
             "threshold",
-            "trapCost",
         ],
     },
     TuneCategory {

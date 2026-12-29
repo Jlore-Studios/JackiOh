@@ -1,11 +1,10 @@
-//! #89 Corpse Eater (SPEC §8.4, §6.2, §10.3, §10.4, R4, R11, R38, R68, R78, R89, R219, R3139004, R4423000, R4423001).
-//! Both keyword lists are printed in `catalog.json` (§10.4 layer 1, §8), so no script grants them; only
-//! the gain doubles.
-//! "Attack again" is an `after_attack` hook, Tmack Trav's (R3139004, R2285001, R2521002): it runs only for
-//! a surviving attacker, and after a Unit target it is `may_attack_again` itself, an attack back with
-//! `keepSick`, so on arrival its Rush still allows a Unit, never the hero. No cap on repeats. A printed
-//! Brittle first ticks at its controller's start of turn t + 2 or later. `script_v0_5_11o` keeps the Eater
-//! with neither, for replays (R767000).
+//! #89 Corpse Eater (SPEC §8.4, §6.2, §10.3, §10.4, R4, R11, R38, R68, R78, R89, R219, R4423000, R4423001,
+//! R10232006). Both keyword lists are printed in `catalog.json` (§10.4 layer 1, §8), so no script grants them;
+//! only the gain doubles. Since #10232 only a friendly Unit's death feeds it, a Unit token's too (R10232006).
+//! `script_before_10232` keeps its "attack again", an `after_attack` hook, Tmack Trav's (R3139004, R2285001,
+//! R2521002): it runs only for a surviving attacker, and after a Unit target it is `may_attack_again` itself, an
+//! attack back with `keepSick`, so on arrival its Rush still allows a Unit, never the hero, with no cap on
+//! repeats. `script_v0_5_11o` keeps the Eater before that, for replays (R767000).
 //! A hand-zone trigger: "while in your hand" is the registry's doing (§10.3, R68). It reads the event, not
 //! the instance (R78 resets an instance leaving the field): R89's `destroyed` carries the attack and max
 //! health the layers computed at death (R38). A discard, burn or bounce is no death (§4.5 step 1, §6.2).
@@ -20,19 +19,32 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-089";
 
-/// `factor` is the radiant text: 1 gains its stats, 2 double. `kept` is what v0.6.9l and before ran
-/// (R767000): definition-typed deaths, no cap (R4423001).
-fn feed(factor: i32, kept: bool) -> TriggerDef {
+/// Which deaths feed it: `Friendly` its controller's (R10232006); the rest either side's but a token's, `Printed`
+/// those v0.6.9l and before counted (R767000): definition-typed deaths, no cap (R4423001).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Feeds {
+    Friendly,
+    AnySide,
+    Printed,
+}
+
+/// `factor` is the radiant text: 1 gains its stats, 2 double.
+fn feed(factor: i32, feeds: Feeds) -> TriggerDef {
+    let kept = feeds == Feeds::Printed;
     TriggerDef::new("corpse-eater-feed", &[GameEventType::Destroyed], move |ctx, event| {
         let GameEvent::Destroyed {
             def_id,
             attack,
             max_health,
+            controller,
             ..
         } = event
         else {
             return vec![];
         };
+        if feeds == Feeds::Friendly && *controller != ctx.controller {
+            return vec![];
+        }
 
         let dead = def_of(Some(&*ctx.state), def_id);
         // Only units feed it (R4423000).
@@ -44,8 +56,8 @@ fn feed(factor: i32, kept: bool) -> TriggerDef {
         if !unit {
             return vec![];
         }
-        // R11: a unit token ceases to exist and never reaches a graveyard, so it never died for this.
-        if dead.token {
+        // R11: before #10232 a Unit token never died for this.
+        if feeds != Feeds::Friendly && dead.token {
             return vec![];
         }
 
@@ -89,39 +101,45 @@ fn attack_again() -> Hook {
 }
 
 pub fn script() -> CardScripts {
-    eater(false)
+    grows(Feeds::Friendly)
 }
 
-fn eater(kept: bool) -> CardScripts {
-    let base = Script {
-        hand_triggers: vec![feed(1, kept)],
-        after_attack: Some(attack_again()),
+fn grows(feeds: Feeds) -> CardScripts {
+    let face = |factor| Script {
+        hand_triggers: vec![feed(factor, feeds)],
         ..Script::default()
     };
-    let radiant = Script {
-        hand_triggers: vec![feed(2, kept)],
+    CardScripts {
+        base: face(1),
+        radiant: face(2),
+    }
+}
+
+fn eater(feeds: Feeds) -> CardScripts {
+    let CardScripts { base, radiant } = grows(feeds);
+    let again = |face: Script| Script {
         after_attack: Some(attack_again()),
-        ..Script::default()
+        ..face
     };
-    CardScripts { base, radiant }
+    CardScripts {
+        base: again(base),
+        radiant: again(radiant),
+    }
+}
+
+/// R767000: before #10232.
+pub fn script_before_10232() -> CardScripts {
+    eater(Feeds::AnySide)
 }
 
 /// R767000: v0.6.9i and before (back to `script_v0_5_11o`'s), reading a death by the dead card's definition (R4423000).
 pub fn script_v0_6_9i() -> CardScripts {
-    eater(true)
+    eater(Feeds::Printed)
 }
 
 /// R767000: v0.5.11r and before: hand growth alone, no repeat attack.
 pub fn script_v0_5_11o() -> CardScripts {
-    let base = Script {
-        hand_triggers: vec![feed(1, true)],
-        ..Script::default()
-    };
-    let radiant = Script {
-        hand_triggers: vec![feed(2, true)],
-        ..Script::default()
-    };
-    CardScripts { base, radiant }
+    grows(Feeds::Printed)
 }
 
 #[cfg(test)]
@@ -149,19 +167,66 @@ mod tests {
         keywords.iter().map(|keyword| keyword.kind()).collect()
     }
 
-    mod n89_corpse_eater_printed_faces_s8_conventions {
+    /// R767000: `run` on the card as it was before #10232: Brittle 1 (Radiant 3), no Frenzy, and its script.
+    fn before_10232(run: impl FnOnce()) {
+        let old = |def: &mut CardDef| {
+            def.base.keywords.push(Keyword::Brittle { n: 1 });
+            def.radiant.keywords.retain(|keyword| keyword.kind() != KeywordKind::Frenzy);
+            def.radiant.keywords.push(Keyword::Brittle { n: 3 });
+        };
+        crate::under_kept_as(ID, script_before_10232(), old, run);
+    }
+
+    mod n89_corpse_eater_r10232006 {
         use super::*;
 
-        /// Both faces gain Brittle (1 base, 3 Radiant) and list the same keywords.
+        /// `player`'s Unit of `def` is attacked by the other's Duplicating Felinors and dies; p1 holds the Eater.
+        fn fed_by(player: PlayerId, def: &str, radiant: bool) -> Scenario {
+            let hand = json!([{ "def": EATER, "radiant": radiant }, FILLER]);
+            let victim = json!([{ "def": def, "lane": 1 }]);
+            let killer = json!([{ "def": FELINORS, "lane": 1 }]);
+            let mine = player == P1;
+            let mut s = scenario(json!({
+                "seed": SEED,
+                "active": if mine { "p2" } else { "p1" },
+                "p1": { "hand": hand, "field": if mine { victim.clone() } else { killer.clone() } },
+                "p2": { "hand": [FILLER], "field": if mine { killer } else { victim } },
+            }));
+            let victim = s.unit_at(player, 1);
+            s.attack(FELINORS, &victim);
+            assert_eq!(count_of(&s, GameEventType::Destroyed), 1);
+            s
+        }
+
         #[test]
-        fn the_keyword_cells_list_rush_and_brittle_on_both_faces_since_issue_4292() {
+        fn r10232006_it_has_rush_radiant_frenzy_too_and_neither_brittle_nor_a_second_attack() {
             crate::register_all();
             let def = crate::card_def(ID);
-            assert_eq!(kinds(&def.base.keywords), vec![KeywordKind::Rush, KeywordKind::Brittle]);
-            assert_eq!(kinds(&def.radiant.keywords), vec![KeywordKind::Rush, KeywordKind::Brittle]);
-            let brittle = |keywords: &[Keyword]| keywords.iter().find(|keyword| keyword.kind() == KeywordKind::Brittle).and_then(Keyword::n);
-            assert_eq!(brittle(&def.base.keywords), Some(1));
-            assert_eq!(brittle(&def.radiant.keywords), Some(3));
+            assert_eq!(kinds(&def.base.keywords), vec![KeywordKind::Rush]);
+            assert_eq!(kinds(&def.radiant.keywords), vec![KeywordKind::Rush, KeywordKind::Frenzy]);
+            let now = script();
+            assert!(now.base.after_attack.is_none() && now.radiant.after_attack.is_none());
+        }
+
+        #[test]
+        fn r10232006_an_enemy_units_death_feeds_it_nothing() {
+            for (radiant, printed) in [(false, 2), (true, 4)] {
+                let mut s = fed_by(P2, GARY, radiant);
+                s.expect_stats(EATER, json!({ "attack": printed, "maxHealth": printed }));
+            }
+        }
+
+        #[test]
+        fn r10232006_a_friendly_unit_tokens_death_feeds_it() {
+            for (radiant, printed, factor) in [(false, 2, 1), (true, 4, 2)] {
+                let token = crate::card_def(FELINOR_TOKEN);
+                let (attack, health) = (token.base.attack.unwrap_or(0), token.base.health.unwrap_or(0));
+                let mut s = fed_by(P1, FELINOR_TOKEN, radiant);
+                s.expect_stats(
+                    EATER,
+                    json!({ "attack": printed + factor * attack, "maxHealth": printed + factor * health }),
+                );
+            }
         }
     }
 
@@ -186,7 +251,8 @@ mod tests {
         }
 
         #[test]
-        fn on_either_side_an_enemy_unit_dying_feeds_it_too() {
+        fn r767000_before_10232_an_enemy_unit_dying_feeds_it_too() {
+            before_10232(|| {
             let mut s = scenario(json!({
                 "seed": SEED,
                 "p1": { "hand": [EATER, FILLER], "field": [{ "def": FELINORS, "lane": 1 }] },
@@ -196,6 +262,7 @@ mod tests {
             s.attack(FELINORS, GARY);
 
             s.expect_stats(EATER, json!({ "attack": 3, "maxHealth": 3 }));
+            });
         }
 
         #[test]
@@ -215,7 +282,7 @@ mod tests {
         }
 
         #[test]
-        fn r89_counts_the_layers_numbers_two_deaths_in_one_state_check_both_feed_it() {
+        fn r89_r10232006_of_two_deaths_in_one_state_check_the_friendly_one_feeds_it() {
             let mut s = scenario(json!({
                 "seed": SEED,
                 "active": "p2",
@@ -227,12 +294,13 @@ mod tests {
             let defender = s.unit(P1, 1).expect("p1's Gary");
             s.attack(&attacker, &defender);
 
-            // Both 1/1s die in the same check, so the Eater eats twice: 2/2 + 1/1 + 1/1.
-            s.expect_stats(EATER, json!({ "attack": 4, "maxHealth": 4 }));
+            // Both 1/1s die in the same check, and the Eater eats its holder's: 2/2 + 1/1.
+            s.expect_stats(EATER, json!({ "attack": 3, "maxHealth": 3 }));
         }
 
         #[test]
-        fn r11_a_unit_token_never_reaches_a_graveyard_so_it_never_feeds_the_eater() {
+        fn r11_r767000_before_10232_a_unit_token_never_feeds_the_eater() {
+            before_10232(|| {
             let mut s = scenario(json!({
                 "seed": SEED,
                 "active": "p2",
@@ -246,6 +314,7 @@ mod tests {
             s.expect_in_zone(&token, "gone");
             s.expect_stats(EATER, json!({ "attack": 2, "maxHealth": 2 }));
             assert_eq!(count_of(&s, GameEventType::Buffed), 0);
+            });
         }
 
         #[test]
@@ -340,7 +409,8 @@ mod tests {
         }
 
         #[test]
-        fn r11_the_radiant_face_excludes_tokens_too() {
+        fn r11_r767000_before_10232_the_radiant_face_excludes_tokens_too() {
+            before_10232(|| {
             let mut s = scenario(json!({
                 "seed": SEED,
                 "active": "p2",
@@ -356,6 +426,7 @@ mod tests {
 
             s.expect_in_zone(&token, "gone");
             s.expect_stats(EATER, json!({ "attack": 4, "maxHealth": 4 }));
+            });
         }
 
         #[test]
@@ -367,7 +438,7 @@ mod tests {
             }));
 
             s.play(EATER, json!({}));
-            assert_eq!(kinds(&s.stats(EATER).keywords), vec![KeywordKind::Rush, KeywordKind::Brittle]);
+            assert_eq!(kinds(&s.stats(EATER).keywords), vec![KeywordKind::Rush, KeywordKind::Frenzy]);
             assert!(s.card(EATER).granted_keywords.is_empty());
 
             s.attack(STRAAZA, GARY);
@@ -411,6 +482,7 @@ mod tests {
         /// often as it likes.
         #[test]
         fn r3139004_an_attack_on_a_unit_it_survives_frees_it_to_attack_again_with_no_cap() {
+            before_10232(|| {
             for radiant in [false, true] {
                 let mut s = fielded(radiant, &[FENDER, FENDER, FENDER]);
                 let first = s.unit_at(P2, 1);
@@ -426,10 +498,12 @@ mod tests {
                 s.attack(EATER, &first);
                 assert!(!s.card(EATER).exertion.attacked, "radiant {radiant}");
             }
+            });
         }
 
         #[test]
         fn r3139004_a_kill_also_frees_it_to_attack_again() {
+            before_10232(|| {
             let mut s = fielded(true, &[GARY, GARY]);
             let (first, second) = (s.unit_at(P2, 1), s.unit_at(P2, 2));
 
@@ -440,10 +514,12 @@ mod tests {
 
             s.expect_in_zone(&second, "graveyard");
             assert!(!s.card(EATER).exertion.attacked);
+            });
         }
 
         #[test]
         fn r3139004_an_attack_on_the_hero_gives_no_other() {
+            before_10232(|| {
             for radiant in [false, true] {
                 let mut s = fielded(radiant, &[FENDER]);
 
@@ -454,21 +530,25 @@ mod tests {
                 assert!(!offers(&s, &fender.id), "radiant {radiant}");
                 s.expect_refused(|s| s.attack(EATER, &fender));
             }
+            });
         }
 
         /// A dead attacker runs no `after_attack` (R2285001).
         #[test]
         fn r3139004_an_eater_that_dies_in_the_combat_attacks_no_more() {
+            before_10232(|| {
             let mut s = fielded(false, &[MENACE, FENDER]);
 
             s.attack(EATER, s.unit_at(P2, 1));
 
             s.expect_in_zone(EATER, "graveyard");
+            });
         }
 
         /// The turn it arrives its Rush still allows a Unit only (§6.1): the repeat keeps its summoning sickness.
         #[test]
         fn r3139004_r2521002_on_its_summon_turn_the_extra_attack_hits_a_unit_and_never_the_hero() {
+            before_10232(|| {
             for radiant in [false, true] {
                 let mut s = in_hand(radiant, &[FENDER, FENDER]);
                 s.play(EATER, json!({ "zone": 1 }));
@@ -482,6 +562,7 @@ mod tests {
                 s.attack(EATER, &second);
                 assert!(!s.card(EATER).exertion.attacked, "radiant {radiant}");
             }
+            });
         }
     }
 
@@ -492,6 +573,7 @@ mod tests {
         /// controller's next turn start (R638).
         #[test]
         fn r3139004_brittle_1_destroys_the_base_face_at_its_controllers_next_turn_start() {
+            before_10232(|| {
             let mut s = in_hand(false, &[FENDER]);
             s.play(EATER, json!({ "zone": 1 }));
             s.expect_in_zone(EATER, "field");
@@ -502,10 +584,12 @@ mod tests {
 
             assert_eq!(s.state().active, P1);
             s.expect_in_zone(EATER, "graveyard");
+            });
         }
 
         #[test]
         fn r3139004_brittle_3_destroys_the_radiant_face_at_its_controllers_third_turn_start() {
+            before_10232(|| {
             let mut s = in_hand(true, &[FENDER]);
             s.play(EATER, json!({ "zone": 1 }));
             for _ in 0..2 {
@@ -519,6 +603,7 @@ mod tests {
             s.end_turn();
 
             s.expect_in_zone(EATER, "graveyard");
+            });
         }
     }
 
@@ -529,8 +614,8 @@ mod tests {
         assert!(kept.base.after_attack.is_none() && kept.radiant.after_attack.is_none());
         assert_eq!(kept.base.hand_triggers.len(), 1);
         assert_eq!(kept.radiant.hand_triggers.len(), 1);
-        let now = script();
-        assert!(now.base.after_attack.is_some() && now.radiant.after_attack.is_some());
+        let next = script_before_10232();
+        assert!(next.base.after_attack.is_some() && next.radiant.after_attack.is_some());
         let old = |def: &mut CardDef| {
             def.base.keywords.retain(|keyword| keyword.kind() != KeywordKind::Brittle);
             def.radiant.keywords.retain(|keyword| keyword.kind() != KeywordKind::Brittle);
@@ -680,6 +765,7 @@ mod tests {
 
         #[test]
         fn r219_corpse_eater_gains_nothing_from_a_unit_suppressive_aura_starved_below_0_max_health_r38_s10_4() {
+            before_10232(|| {
             let mut g = scenario(json!({
                 "p1": { "hand": [EATER, SUPPRESSIVE_AURA, FILLER] },
                 "p2": { "hand": [FILLER], "field": [{ "def": GARY, "lane": 1 }] }, // 1/1
@@ -701,6 +787,7 @@ mod tests {
 
             // The unit had no attack or max health to give, so the −2 max health does not shrink the Eater.
             assert_eq!(js(&g.card(&eater).buffs), json!({ "attack": 0, "health": 0 }));
+            });
         }
     }
 }

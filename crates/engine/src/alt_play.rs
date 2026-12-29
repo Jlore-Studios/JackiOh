@@ -91,13 +91,24 @@ pub fn lent_cloaked_def_ids(state: &GameState, player: PlayerId) -> Vec<String> 
         .collect()
 }
 
-/// R783004: the way this card may be set face-down now (`RevealAt::Cloaked`).
+/// R783004, R10232002: the ways this hand card may be played into the backrow face-down now: set by its Cloaked,
+/// or as the card an optional `replacesPlays` aura gives.
 pub(crate) fn face_down_options(
     state: &GameState,
     card: &CardInstance,
     from_graveyard: bool,
 ) -> Vec<(SetKind, RevealAt)> {
-    if from_graveyard || !is_cloaked(state, card) {
+    if from_graveyard {
+        return Vec::new();
+    }
+    let mut ways = Vec::new();
+    if is_cloaked(state, card) {
+        ways.push(RevealAt::Cloaked);
+    }
+    if crate::play_rules::offered_replacement(state, card.controller, card).is_some() {
+        ways.push(RevealAt::Replaced);
+    }
+    if ways.is_empty() {
         return Vec::new();
     }
     let kind = match crate::faces::card_type_of_face(state, &card.def_id, card.radiant) {
@@ -107,7 +118,50 @@ pub(crate) fn face_down_options(
         // Not TRAP_TYPES: this match is exhaustive, so a new kind fails to compile here rather than slip by.
         CardType::Trap | CardType::FieldTrap => return Vec::new(),
     };
-    vec![(kind, RevealAt::Cloaked)]
+    ways.into_iter().map(|way| (kind, way)).collect()
+}
+
+/// `card` as a face-down play prices it: set (R783005), or as it is in hand while it waits to be replaced (R10232002).
+pub(crate) fn face_down_form(state: &GameState, card: &CardInstance, reveal: RevealAt) -> CardInstance {
+    let mut form = card.clone();
+    if reveal != RevealAt::Replaced {
+        form.set_as = Some(SetAs {
+            reveal,
+            set_turn: state.turn,
+            echo: None,
+            revealing: None,
+        });
+    }
+    form
+}
+
+/// The backrow zones a face-down play may name: the open ones, and for a replacement given Stack (R10232002) any that
+/// takes a Stack card and carries no Unit.
+pub(crate) fn face_down_zones(
+    state: &GameState,
+    player: PlayerId,
+    card: &CardInstance,
+    reveal: RevealAt,
+) -> Vec<ZoneChoice> {
+    let stacks = reveal == RevealAt::Replaced
+        && crate::play_rules::offered_replacement(state, player, card)
+            .is_some_and(|replacement| crate::wire::has_keyword(&replacement.keywords, KeywordKind::Stack));
+    if !stacks {
+        return open_backrow_zones(state, player);
+    }
+    crate::zones::slots_of(player, Row::Backrow)
+        .into_iter()
+        .filter(|slot| {
+            crate::zones::accepts_stack_card(state, *slot, Default::default())
+                && crate::zones::card_at(state, *slot)
+                    .is_none_or(|top| !crate::zones::is_standing_unit(state, top))
+        })
+        .map(|slot| ZoneChoice {
+            row: slot.row,
+            lane: slot.lane,
+            player: None,
+        })
+        .collect()
 }
 
 /// R1040, R1044, R783007: "Aura: Your <type>s have Cloaked." A card already set keeps its form when the aura

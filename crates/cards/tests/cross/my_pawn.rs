@@ -368,7 +368,8 @@ mod r152_the_ai_turns_lockout_ends_with_the_turn_it_was_set_for {
 mod r212_my_pawns_ai_turn_happened_after_the_window_it_was_handed_over_in {
     use super::*;
 
-    const CORPSE_EATER: &str = "core-089";
+    // Legacy: Corpse Eater, which any side's death still feeds (R10232006).
+    const CORPSE_EATER: &str = "traininggrounds-056";
 
     #[test]
     fn r212_r44_a_corpse_eater_drawn_during_my_pawns_ai_turn_does_not_feed_on_a_death_a_trap_dealt_earlier_in_the_same_window()

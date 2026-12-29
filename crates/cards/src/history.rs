@@ -4808,6 +4808,98 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:a-stolen-spell-is-stolen-back-once-a-turn",
         crate::scripts::stinkyscape::c139_wormhole::script_before_10123,
     ),
+    // R10232000 on: #10232.
+    // The same script twice: from v0.9.5k's next version on, Core #89's gain is a declared number (#10111).
+    (
+        crate::scripts::core::c089_corpse_eater::ID,
+        "v0.9.5k",
+        crate::scripts::core::c089_corpse_eater::script_before_10232,
+    ),
+    (
+        crate::scripts::core::c089_corpse_eater::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::core::c089_corpse_eater::script_before_10232,
+    ),
+    (
+        crate::scripts::meditative::c047_taotie::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::meditative::c047_taotie::script_before_10232,
+    ),
+    (
+        crate::scripts::meditative::c052_economic_anxiety::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::meditative::c052_economic_anxiety::script_before_10232,
+    ),
+    (
+        crate::scripts::stinkyscape::c116_megabase::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::stinkyscape::c116_megabase::script_before_10232,
+    ),
+    (
+        crate::scripts::stinkyscape::c148_alteran_reach::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::stinkyscape::c148_alteran_reach::script_before_10232,
+    ),
+    (
+        crate::scripts::classic::c090_in_too_deep::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::classic::c090_in_too_deep::script_before_10232,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c088_colony_watcher::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::stinkyscape_plus::c088_colony_watcher::script_before_10232,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c024_forced_propagation::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::stinkyscape_plus::c024_forced_propagation::script_before_10232,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c112_jilliax_deluxe::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::felinors_vs_humans::c112_jilliax_deluxe::script_before_10232,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c112_4_starpiece_module::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::felinors_vs_humans::c112_4_starpiece_module::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious::c089_eternal_forge::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious::c089_eternal_forge::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious::c114_scout_trap::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious::c114_scout_trap::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious::c115_scout_mine::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious::c115_scout_mine::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious::c116_contraption::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious::c116_contraption::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious::c196_certified_throwcon::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious::c196_certified_throwcon::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious_plus::c011_jafka::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious_plus::c011_jafka::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious_plus::c012_midnight_tumulation::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious_plus::c012_midnight_tumulation::script_before_10232,
+    ),
 ];
 
 /// R10006000, R767000: the last version whose crafted Field Spell had two Activates.
@@ -5055,6 +5147,14 @@ const ONE_ATTACK_BACK_KEY: &str = "fragment:activate-attack-is-alt-attack-and-a-
 
 fn refreshes_every_attack_at(version: &str) -> bool {
     ran_before(ONE_ATTACK_BACK_KEY, version)
+}
+
+/// R767000: issue #10232's fragment, for the cards whose scripts it changes. The Marketplace's floor
+/// (R10232001) is the engine's, so an older version folds with `ShippedCatalog::with_offers_at_any_price`.
+const VGP_BALANCE_II_KEY: &str = "fragment:vainglorious-plus-balance-changes-ii";
+
+fn offers_any_price_at(version: &str) -> bool {
+    ran_before(VGP_BALANCE_II_KEY, version)
 }
 
 /// Whether `version` is the one a kept key stands for or an older one.
@@ -6403,6 +6503,9 @@ fn build(at: usize) -> ShippedCatalog {
     }
     if refreshes_every_attack_at(&delta.version) {
         shipped = shipped.with_every_attack_refreshed();
+    }
+    if offers_any_price_at(&delta.version) {
+        shipped = shipped.with_offers_at_any_price();
     }
     match card_lists_at(&delta.version) {
         Some(lists) => shipped.with_card_lists(lists.clone()),
@@ -9078,7 +9181,7 @@ mod tests {
             }
         }
         for (id, key, script) in KEPT_SCRIPTS {
-            if *id == c090_in_too_deep::ID && *key != FIVE_MANA_KEY {
+            if *id == c090_in_too_deep::ID && ![FIVE_MANA_KEY, VGP_BALANCE_II_KEY].contains(key) {
                 assert!(
                     admits_a_trap(id, &script().base),
                     "{key}: In Too Deep's older script too"

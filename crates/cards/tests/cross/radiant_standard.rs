@@ -70,10 +70,6 @@ const STAT_EXCEPTIONS: &[(&str, &str)] = &[
         "vainglorious-111",
         "R7758000: VG #111 Jacobi Trash Plebian's Radiant 4/4 on its 4/4, the designer's printed numbers (the complete list); its Radiant Cry casts Radiant Teleport Beans on its allies",
     ),
-    (
-        "vaingloriousplus-011",
-        "R9663000: VG+ #11 Jafka's Radiant 4/16 on her 2/16, the designer's printed numbers; every number of her options rises and she is Mighty sooner",
-    ),
 ];
 
 /// R6510008: FvH #82.1 Weakened Shrinking Felinor, The Last Meow's token since issue #6510.
@@ -231,7 +227,6 @@ mod r275_the_radiant_power_standard_spec_5_2 {
                 FELINORS_VS_HUMANS_EXCEPTIONS.to_vec(),
                 vec![WEAKENED_SHRINKING_FELINOR],
                 VAINGLORIOUS_EXCEPTIONS.to_vec(),
-                vec!["vaingloriousplus-011"],
             ]
             .concat()
         );

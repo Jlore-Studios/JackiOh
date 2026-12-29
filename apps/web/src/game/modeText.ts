@@ -370,7 +370,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   // VG+ #11 Jafka: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
   "vaingloriousplus-011": {
     mercyIsNotForgiveness: { label: "Mercy Is Not Forgiveness", detail: "Toxic {toxic} all enemies." },
-    caressingMoonlight: { label: "Caressing Moonlight", detail: "Deal {damage} damage with Cleave to a Unit." },
+    caressingMoonlight: { label: "Caressing Moonlight", detail: "Deal {damage} Pierce damage with Cleave to a Unit." },
     twilightTrill: { label: "Twilight Trill", detail: "Trigger your opponent's Toxic {times|time|times}." },
     gentleButCruel: { label: "Gentle but Cruel", detail: "After another friendly Unit attacks, this attacks its target {attacks|time|times}." },
   },

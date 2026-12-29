@@ -34,12 +34,12 @@ mod tests {
     }
 
     #[test]
-    fn r5700001_the_base_face_plays_as_a_vanilla_4_4() {
-        hits_for(false, 4);
+    fn r5700001_the_base_face_plays_as_a_vanilla_7_7() {
+        hits_for(false, 7);
     }
 
     #[test]
-    fn r5700001_the_radiant_face_plays_as_a_vanilla_12_12() {
-        hits_for(true, 12);
+    fn r5700001_the_radiant_face_plays_as_a_vanilla_21_21() {
+        hits_for(true, 21);
     }
 }

@@ -32,7 +32,7 @@ fn economic_anxiety(yours_only: bool, poisonous: bool) -> Script {
 }
 
 pub fn base() -> Script {
-    economic_anxiety(false, false)
+    economic_anxiety(true, false)
 }
 
 pub fn radiant() -> Script {
@@ -41,8 +41,16 @@ pub fn radiant() -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: base(),
+        radiant: radiant(),
+    }
+}
+
+/// R767000: before #10232 the base face reached both players' Units.
+pub fn script_before_10232() -> CardScripts {
+    CardScripts {
         base: economic_anxiety(false, false),
-        radiant: economic_anxiety(true, true),
+        radiant: radiant(),
     }
 }
 
@@ -177,13 +185,23 @@ mod tests {
     }
 
     #[test]
-    fn r1120_the_base_face_bonuses_the_opponents_units_too() {
-        let mut s = anxiety_game();
-        s.end_turn();
-        let vanilla = s.unit(P2, 1).unwrap().id;
-        let ours = s.unit(P1, 1).unwrap().id;
-        s.attack(&vanilla, &ours);
-        assert_eq!(dealt(&s, &vanilla, &ours), Some(7));
+    fn r1120_neither_face_bonuses_the_opponents_units() {
+        let hit = |radiant: bool| {
+            let mut s = anxiety_game();
+            if radiant {
+                make_radiant(&mut s, ID);
+            }
+            s.end_turn();
+            let vanilla = s.unit(P2, 1).unwrap().id;
+            let ours = s.unit(P1, 1).unwrap().id;
+            s.attack(&vanilla, &ours);
+            dealt(&s, &vanilla, &ours)
+        };
+        assert_eq!([false, true].map(hit), [Some(4); 2]);
+        crate::register_all();
+        crate::under_kept(ID, script_before_10232(), || {
+            assert_eq!(hit(false), Some(7), "R767000: the base face's reached them");
+        });
     }
 
     #[test]

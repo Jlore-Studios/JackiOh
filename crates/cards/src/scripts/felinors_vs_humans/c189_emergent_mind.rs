@@ -119,14 +119,14 @@ mod tests {
             s.end_turn();
             s.end_turn();
             s.end_turn();
-            assert_eq!(stats(&s), (4, 4), "no plays remembered, no gain");
+            assert_eq!(stats(&s), (3, 3), "no plays remembered, no gain");
             s.end_turn();
             s.play(FILLER, json!({}));
             s.play(FILLER, json!({}));
             s.end_turn();
             s.end_turn();
             s.end_turn();
-            assert_eq!(stats(&s), (6, 6));
+            assert_eq!(stats(&s), (5, 5));
         }
     }
 
@@ -146,7 +146,7 @@ mod tests {
             s.end_turn();
             s.end_turn();
             s.end_turn();
-            assert_eq!(stats(&s), (14, 14));
+            assert_eq!(stats(&s), (12, 12));
         }
     }
 

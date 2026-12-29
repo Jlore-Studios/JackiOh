@@ -1,9 +1,10 @@
 //! SPEC §8.16 VG #116 Contraption (R5865100, R7774007, R77, R352, R35, R380, R384, R5236000, R5236002,
-//! R8688001).
+//! R8688001, R10232003, R767000).
 //! Activate once a turn (R384), spending a Durability (R5236000), spent out to the graveyard (R5236002): a
-//! Discover of a non-token Trap (R35's two types) printed at `trapCost` (R65), then a Choose one of VG #115
-//! Scout Mine or VG #114 Scout Trap; the two are fused (R77) into one card for its controller's hand at R77's
-//! fused cost (R352, R7774007). The Radiant face's fused card is Radiant.
+//! Discover of a non-token Spell printed at `spellCost` (R65), then a Choose one of VG #115 Scout Mine or VG
+//! #114 Scout Trap; the two are fused (R77) into one card for its controller's hand at R77's fused cost (R352,
+//! R7774007), a Trap, whose scout casts the Spell when it reveals (R10232003). The Radiant face's fused card is
+//! Radiant. `script_before_10232` Discovers a Trap (R35's two types) instead.
 
 use jackioh_engine::effects::{FuseCardsArgs, chosen_options, discover_from_catalog, fuse_cards};
 use jackioh_engine::prelude::*;
@@ -20,18 +21,38 @@ const MINE: &str = "mine";
 const TRAP: &str = "trap";
 
 /// The resume steps: the Discover's answer, then the scout's.
-const PICKED_TRAP: &str = "pickedTrap";
+const PICKED: &str = "pickedTrap";
 const PICKED_SCOUT: &str = "pickedScout";
-const TRAP_KEY: &str = "trap";
+const PICKED_KEY: &str = "trap";
 
-fn face(radiant: bool) -> Script {
+/// What the Discover offers: a Spell since #10232 (R10232003), a Trap before.
+#[derive(Clone, Copy)]
+struct Offer {
+    types: &'static [CardType],
+    word: &'static str,
+    cost_key: &'static str,
+}
+
+const SPELLS: Offer = Offer {
+    types: &[CardType::Spell],
+    word: "Spell",
+    cost_key: "spellCost",
+};
+const TRAPS: Offer = Offer {
+    types: TRAP_TYPES,
+    word: "Trap",
+    cost_key: "trapCost",
+};
+/// The Cost both offers print.
+const OFFER_COST: i32 = 2;
+
+fn face(radiant: bool, offer: Offer) -> Script {
+    let Offer { types, word, cost_key } = offer;
+    let shine = if radiant { "Radiant " } else { "" };
+    let prompt = format!("Contraption: Discover a {shine}{word}");
     let tinker = ActivationDecl {
         id: "tinker".to_string(),
-        label: if radiant {
-            "Discover a Radiant ({trapCost}) Cost Trap and fuse it with a Radiant Scout Mine or Scout Trap".to_string()
-        } else {
-            "Discover a ({trapCost}) Cost Trap and fuse it with a Scout Mine or Scout Trap".to_string()
-        },
+        label: format!("Discover a {shine}({{{cost_key}}}) Cost {word} and fuse it with a {shine}Scout Mine or Scout Trap"),
         uses: ActivationUses::Count(USES),
         cost: None,
         targets: Vec::new(),
@@ -40,13 +61,9 @@ fn face(radiant: bool) -> Script {
         has: None,
         run: hook(move |ctx| {
             vec![discover_from_catalog(json_as(json!({
-                "step": PICKED_TRAP,
-                "query": { "type": TRAP_TYPES, "cost": param(&*ctx, "trapCost") },
-                "prompt": if radiant {
-                    "Contraption: Discover a Radiant Trap"
-                } else {
-                    "Contraption: Discover a Trap"
-                },
+                "step": PICKED,
+                "query": { "type": types, "cost": param_or(&*ctx, cost_key, OFFER_COST) },
+                "prompt": prompt,
                 "radiant": radiant,
                 "data": {},
             })))]
@@ -56,9 +73,9 @@ fn face(radiant: bool) -> Script {
         activations: vec![tinker],
         resume: IndexMap::from([
             (
-                PICKED_TRAP,
+                PICKED,
                 hook(|ctx| {
-                    let Some(trap) = chosen_options(ctx).into_iter().next() else {
+                    let Some(picked) = chosen_options(ctx).into_iter().next() else {
                         return vec![];
                     };
                     let mut args = json!({
@@ -68,7 +85,7 @@ fn face(radiant: bool) -> Script {
                         "data": {},
                         "labels": {},
                     });
-                    args["data"][TRAP_KEY] = json!(trap);
+                    args["data"][PICKED_KEY] = json!(picked);
                     args["labels"][MINE] = json!("Scout Mine");
                     args["labels"][TRAP] = json!("Scout Trap");
                     vec![choose_mode(json_as(args))]
@@ -77,7 +94,7 @@ fn face(radiant: bool) -> Script {
             (
                 PICKED_SCOUT,
                 hook(move |ctx| {
-                    let Some(trap) = ctx.data.get(TRAP_KEY).and_then(Value::as_str).map(str::to_string) else {
+                    let Some(picked) = ctx.data.get(PICKED_KEY).and_then(Value::as_str).map(str::to_string) else {
                         return vec![];
                     };
                     let scout = match chosen_options(ctx).first().map(String::as_str) {
@@ -86,7 +103,12 @@ fn face(radiant: bool) -> Script {
                         _ => return vec![],
                     };
                     vec![fuse_cards(FuseCardsArgs {
-                        def_ids: Some(vec![trap, scout.to_string()]),
+                        def_ids: Some(if offer.types == TRAP_TYPES {
+                            vec![picked, scout.to_string()]
+                        } else {
+                            // R77: with no card kept, the first one's type is the fused card's.
+                            vec![scout.to_string(), picked]
+                        }),
                         to_hand: Some(PlayerSpec::SelfSide),
                         hand_price: Some(HandPrice::Fused),
                         radiant: radiant.then_some(true),
@@ -103,8 +125,16 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, SPELLS),
+        radiant: face(true, SPELLS),
+    }
+}
+
+/// R767000: before #10232, the Discover was of a Trap.
+pub fn script_before_10232() -> CardScripts {
+    CardScripts {
+        base: face(false, TRAPS),
+        radiant: face(true, TRAPS),
     }
 }
 
@@ -125,10 +155,10 @@ mod tests {
         s.state_mut().players[P1].auto_end_turn = Some(false);
         s.activate(ID, json!({ "ability": "tinker" }));
         let offered = s.prompt_modes();
-        assert!(!offered.is_empty(), "a (2) Cost Trap is offered");
+        assert!(!offered.is_empty(), "a (2) Cost Spell is offered");
         for option in &offered {
             let def = card_def(option);
-            assert!(TRAP_TYPES.contains(&def.type_), "{option} is no Trap");
+            assert_eq!(def.type_, CardType::Spell, "{option} is no Spell");
             assert_eq!(crate::query::query_cost(&def), 2, "{option} is not (2)");
         }
         s.answer(pick::mode(&offered[0]));
@@ -177,7 +207,7 @@ mod tests {
         }
 
         #[test]
-        fn r7774007_r77_a_discovered_trap_fused_with_a_scout_mine_goes_to_hand() {
+        fn r7774007_r77_a_discovered_spell_fused_with_a_scout_mine_goes_to_hand() {
             let s = tinkered(false, MINE);
             let card = fused_in_hand(&s);
             assert!(ingredients(&s, &card).contains(&SCOUT_MINE.to_string()));
@@ -185,9 +215,9 @@ mod tests {
             assert!(!card.radiant);
         }
 
-        /// R77: the (2) Trap and the (1) Scout cost 3.
+        /// R77: the (2) Spell and the (1) Scout cost 3.
         #[test]
-        fn r7774007_r77_the_fused_card_costs_the_trap_and_the_scout_together() {
+        fn r7774007_r77_the_fused_card_costs_the_spell_and_the_scout_together() {
             let s = tinkered(false, MINE);
             let card = fused_in_hand(&s);
             assert_eq!(card.cost_override, None, "no crafted price");
@@ -201,6 +231,67 @@ mod tests {
             assert!(ingredients(&s, &card).contains(&SCOUT_TRAP.to_string()));
             assert_eq!(jackioh_engine::prelude::durability_left(s.state(), s.card(ID)), Some(1));
         }
+    }
+
+    const DRAWS: &str = "stand-in (2) Spell";
+    const BIG: &str = "stand-in (1) 9/20";
+    const FIELD: &str = "stand-in (1) Field Spell";
+
+    /// p1 sets `scout` fused with `DRAWS`; p2 plays `trips`, its only play. The casts of the Spell, by Radiant.
+    fn casts_on_reveal(radiant: bool, scout: &str, trips: &str) -> usize {
+        let mut s = scenario(json!({
+            "active": "p2",
+            "p1": { "hand": [FILLER], "library": filler(6) },
+            "p2": { "hand": [trips], "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        run_as(
+            &mut s,
+            fuse_cards(FuseCardsArgs {
+                def_ids: Some(vec![scout.to_string(), DRAWS.to_string()]),
+                to_hand: Some(PlayerSpec::SelfSide),
+                hand_price: Some(HandPrice::Fused),
+                radiant: radiant.then_some(true),
+                ..FuseCardsArgs::default()
+            }),
+            P1,
+        );
+        let fused = fused_in_hand(&s);
+        assert!(TRAP_TYPES.contains(&def_of(Some(s.state()), &fused.def_id).type_), "R10232003: a Trap");
+        s.end_turn();
+        s.state_mut().players[P1].mana.current = 10;
+        s.play(fused.id.as_str(), json!({ "zone": 1 }));
+        s.end_turn();
+        assert!(s.backrow(P1, 1).is_some(), "it waits face-down");
+        s.play(trips, json!({ "zone": 1 }));
+        assert!(s.backrow(P1, 1).is_none(), "it revealed");
+        s.last_events()
+            .iter()
+            .filter(|event| matches!(event, GameEvent::CardPlayed { def_id, .. } if def_id == DRAWS))
+            .count()
+    }
+
+    #[test]
+    fn r10232003_the_scout_casts_the_spell_fused_into_it_when_it_reveals() {
+        for radiant in [false, true] {
+            assert_eq!(casts_on_reveal(radiant, SCOUT_TRAP, BIG), 1, "radiant {radiant}: Scout Trap");
+            assert_eq!(casts_on_reveal(radiant, SCOUT_MINE, FIELD), 1, "radiant {radiant}: Scout Mine");
+        }
+    }
+
+    #[test]
+    fn r767000_before_10232_it_discovered_a_trap() {
+        crate::register_all();
+        crate::under_kept(ID, script_before_10232(), || {
+            let mut s = scenario(json!({
+                "p1": { "hand": [FILLER], "backrow": [{ "def": ID, "faceUp": true }], "library": filler(6) },
+                "p2": { "hand": [FILLER], "library": filler(6) },
+            }));
+            s.activate(ID, json!({ "ability": "tinker" }));
+            assert!(s.prompt_modes().iter().all(|option| TRAP_TYPES.contains(&card_def(option).type_)));
+        });
     }
 
     mod radiant {

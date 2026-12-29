@@ -637,10 +637,10 @@
     },
     "meditative-047": {
       "base": {
-        "en": "Activate: Fuse a random enemy Unit on the field that isn't Immutable into this. This keeps its zone and damage and gains that Unit's stats, keywords, tags and text; the eaten Unit is gone, with no Death. Then Freeze this, and Freeze it again at the start of your next turn. After you use this, you can't use it again during your next turn."
+        "en": "Alt-Attack: Instead of attacking, fuse a random enemy Unit on the field that isn't Immutable into this. This keeps its zone and damage and gains that Unit's stats, keywords, tags and text; the eaten Unit is gone, with no Death."
       },
       "radiant": {
-        "en": "Activate: Fuse a random enemy Unit on the field that isn't Immutable into this. This keeps its zone and damage and gains that Unit's stats, keywords, tags and text; the eaten Unit is gone, with no Death."
+        "en": "Alt-Attack: Instead of attacking, choose an enemy Unit on the field that isn't Immutable and fuse it into this. This keeps its zone and damage and gains that Unit's stats, keywords, tags and text; the eaten Unit is gone, with no Death."
       }
     },
     "meditative-049-2": {
@@ -1738,10 +1738,10 @@
     },
     "felinorsvshumans-112": {
       "base": {
-        "en": "X is the mana you pay for this, and it can be 0.\nCry: Discover a Module that costs (X) or less: you choose among the four most expensive such Modules, a tie at the cut drawn at random. Then Discover a second Module the same way, never the first one again. Equip both into this, fusing them into it. If no second Module is left, the one you picked is equipped alone.\nThe Modules: Recursion Module, Durability Module, Haywire Module, Starpiece Module, Pylon Module, Power Module, Heavy Module, Utility Module, Twin Module, Viral Module, Perfect Module, Debuff Module and Indestructible Module."
+        "en": "X is the mana you pay for this, at least 1.\nCry: Choose a Module that costs (X) or less: you are offered the four most expensive such Modules, a tie at the cut drawn at random. Then choose a second Module the same way, never the first one again. Equip both into this, fusing them into it. If no second Module is left, the one you picked is equipped alone.\nThe Modules: Recursion Module, Durability Module, Haywire Module, Starpiece Module, Pylon Module, Power Module, Heavy Module, Utility Module, Twin Module, Viral Module, Perfect Module, Debuff Module and Indestructible Module."
       },
       "radiant": {
-        "en": "X is the mana you pay for this, and it can be 0.\nCry: Discover a Radiant Module that costs (X) or less: you choose among the four most expensive such Modules, a tie at the cut drawn at random. Then Discover a second Radiant Module the same way, never the first one again. Equip both into this, fusing them into it. If no second Module is left, the one you picked is equipped alone.\nThe Modules: Recursion Module, Durability Module, Haywire Module, Starpiece Module, Pylon Module, Power Module, Heavy Module, Utility Module, Twin Module, Viral Module, Perfect Module, Debuff Module and Indestructible Module."
+        "en": "X is the mana you pay for this, at least 1.\nCry: Choose a Radiant Module that costs (X) or less: you are offered the four most expensive such Modules, a tie at the cut drawn at random. Then choose a second Radiant Module the same way, never the first one again. Equip both into this, fusing them into it. If no second Module is left, the one you picked is equipped alone.\nThe Modules: Recursion Module, Durability Module, Haywire Module, Starpiece Module, Pylon Module, Power Module, Heavy Module, Utility Module, Twin Module, Viral Module, Perfect Module, Debuff Module and Indestructible Module."
       }
     },
     "felinorsvshumans-112-3": {
@@ -2379,15 +2379,15 @@
     },
     "vaingloriousplus-011": {
       "base": {
-        "en": "Ranged.\nEach time this deals damage, a Unit or hero that survives it gains that much Toxic.\nHeroic: As you play this, choose one of the four effects below. Once your cards have dealt damage {instances|time|times} this game, counting each target of each hit, this is Mighty and has all four.\nMercy Is Not Forgiveness: Give every enemy, the Units and the hero, Toxic {toxic}.\nCaressing Moonlight: Deal {damage} damage with Cleave to a Unit you choose: the Units beside it are hit too.\nTwilight Trill: The Toxic on every enemy deals its damage {times|time|times}, now.\nGentle but Cruel: After another Unit you control attacks, this attacks the same target {attacks|time|times}, if it is still there."
+        "en": "Ranged.\nEach time this deals damage, a Unit or hero that survives it gains that much Toxic.\nHeroic: As you play this, choose one of the four effects below. Once your cards have dealt damage {instances|time|times} this game, counting each target of each hit, this is Mighty and has all four.\nMercy Is Not Forgiveness: Give every enemy, the Units and the hero, Toxic {toxic}.\nCaressing Moonlight: Deal {damage} Pierce damage with Cleave to a Unit you choose: the Units beside it are hit too, and Armor stops none of it.\nTwilight Trill: The Toxic on every enemy deals its damage {times|time|times}, now.\nGentle but Cruel: After another Unit you control attacks, this attacks the same target {attacks|time|times}, if it is still there."
       }
     },
     "vaingloriousplus-012": {
       "base": {
-        "en": "Pierce.\nCry: Add a new Jafka to your hand.\nEach time this deals damage, a Unit or hero that survives it gains that much Toxic.\nCry: Choose how much mana to spend, from 0 to {most}. Spending 0, 1, 2, 3, 4 or 5 deals 1, 2, 4, 7, 11 or 16 damage, split at random among all enemy Units."
+        "en": "Pierce.\nCry: Add a new Jafka to your hand.\nEach time this deals damage, a Unit or hero that survives it gains that much Burn.\nCry: Choose how much mana to spend, from 0 to {most}. Spending 0, 1, 2 or 3 deals 1, 3, 6 or 10 damage, split at random among all enemy Units."
       },
       "radiant": {
-        "en": "Pierce.\nCry: Add a new Radiant Jafka to your hand.\nEach time this deals damage, a Unit or hero that survives it gains that much Toxic.\nCry: Choose how much mana to spend, from 0 to {most}. Spending 0, 1, 2, 3, 4 or 5 deals 2, 4, 8, 14, 22 or 32 damage, split at random among all enemy Units."
+        "en": "Pierce.\nCry: Add a new Radiant Jafka to your hand.\nEach time this deals damage, a Unit or hero that survives it gains that much Burn.\nCry: Choose how much mana to spend, from 0 to {most}. Spending 0, 1, 2 or 3 deals 2, 6, 12 or 20 damage, split at random among all enemy Units."
       }
     },
     "vaingloriousplus-013": {

@@ -38,7 +38,7 @@ fn r5691005_the_new_costs() {
         ("felinorsvshumans-018", 5),
         ("felinorsvshumans-050", 3),
         ("felinorsvshumans-170", 2),
-        ("felinorsvshumans-189", 3),
+        ("felinorsvshumans-189", 2),
         ("traininggrounds-037", 1),
         ("stinkyscapeplus-038", 1),
         ("core-090", 0),

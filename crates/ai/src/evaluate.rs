@@ -84,10 +84,11 @@ use crate::config::{
     AI_LIFT_ZONES_KEY, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
     AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_QUEST_PROBE_NODES, AI_SEARCH,
     AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT,
-    AI_SUMMON_WATCH_STATS_KEY, AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS,
-    AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
-    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_ANSWERS, AI_TURN_HOOK_PROBE_NODES,
-    AI_UNPRICED_HELD_EFFECTS, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_SUMMON_WATCH_STATS_KEY, AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRADED_CLEAR_DISCARD_CASTS,
+    AI_TRADED_CLEAR_SMALL_HAND, AI_TRADED_CLEARS, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS,
+    AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL,
+    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_ANSWERS, AI_TURN_HOOK_PROBE_NODES, AI_UNPRICED_HELD_EFFECTS,
+    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::config::{AI_BOUND_TURN_DISCOUNT, AI_TRAP_PROBE_OWN_PLAYS};
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
@@ -2055,12 +2056,27 @@ pub(crate) fn next_turn_crystals(side: &PlayerState) -> i32 {
 
 /// R4154400: whether `card` in `seat`'s hand is a dead Tradable card: Tradable now (lent ones included,
 /// R1864002) with an own cost that neither this turn's crystals nor the next refresh's pay (R4812000), or one
-/// the field cards tell it to trade (R9131020).
+/// the field cards tell it to trade (R9131020), or a clear it does not want cast (R10232011).
 /// A Trade swaps it for a draw (R2657003), so the move order tries it before the plays.
 pub fn dead_in_hand(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
     (own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
-        || traded_by_field_cards(state, seat, card))
+        || traded_by_field_cards(state, seat, card)
+        || unwanted_clear(state, seat, card))
         && is_tradable(state, card)
+}
+
+/// R10232011: whether `card` is a clear that discards the hand (`AI_TRADED_CLEARS`) and `seat` has none of the
+/// reasons to cast it: Cast on Discard cards enough to set off, a hand too small to miss, or a blow coming next
+/// turn that takes its hero to 0.
+fn unwanted_clear(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
+    if !AI_TRADED_CLEARS.contains(&identity_of(&card.def_id)) {
+        return false;
+    }
+    let side = &state.players[seat];
+    let others = || side.hand.iter().filter(|held| held.id != card.id);
+    others().count() > AI_TRADED_CLEAR_SMALL_HAND
+        && others().filter(|held| casts_on_discard(state, held)).count() < AI_TRADED_CLEAR_DISCARD_CASTS
+        && face_threat(state, seat.opponent()) < effective_life(state, seat)
 }
 
 /// R9131020: whether `card` is one the field cards tell `seat` to trade (`AI_TRADED_BY_FIELD_CARDS`): its own

@@ -1,6 +1,8 @@
 //! FvH #112 Jilliax Deluxe (SPEC §8.14 row 112, FV2 #112; §6.3 Discover and Fuse, R77, R348, R352, R387,
 //! R469, R5239005, R5262001, R5262002, R5482005, R5482006, R767000, R1852001, R1, §10.5, R275, R5263000, R65,
 //! R5050000, R23, R5239006).
+//! R10232004: since #10232 its X is at least 1 again (R348), and it Chooses rather than Discovers, from the same
+//! four in the same order (`DiscoverFromCatalogArgs.choose`); `script_before_10232` is what follows.
 //! R5262001: two chained Discovers (C+ #30's shape, R352) over the thirteen module tokens #112.1 to #112.13
 //! printed at X or less, `order: dearest` (R5239005): the four dearest, a tie at the cut drawn by the match
 //! rng, never a module already picked or fused in. X is the X paid as the Cry runs, carried in the prompt's
@@ -54,8 +56,10 @@ const PICKS_KEY: &str = "picks";
 const X_KEY: &str = "x";
 const FUSED_KEY: &str = "fused";
 
-const PROMPT: &str = "Discover one of the four dearest Modules";
-const RADIANT_PROMPT: &str = "Discover one of the four dearest Radiant Modules";
+const PROMPT: &str = "Choose one of the four dearest Modules";
+const RADIANT_PROMPT: &str = "Choose one of the four dearest Radiant Modules";
+const PROMPT_BEFORE_10232: &str = "Discover one of the four dearest Modules";
+const RADIANT_PROMPT_BEFORE_10232: &str = "Discover one of the four dearest Radiant Modules";
 
 /// R5262001: every module fused into the card `def_id` names, a fused ingredient read through.
 fn fused_modules(state: &GameState, def_id: &str) -> Vec<String> {
@@ -88,17 +92,26 @@ fn excluded_by(picks: &[String], fused: &[String]) -> Vec<String> {
     excluded
 }
 
-/// R5262001, R5239005: one Discover of the four dearest modules `x` affords, the Cry's state in its data.
-fn discover(radiant: bool, x: i32, picks: &[String], fused: &[String]) -> Effect {
+/// R5262001, R5239005: one offer of the four dearest modules `x` affords, the Cry's state in its data.
+fn offer(chooses: bool, radiant: bool, x: i32, picks: &[String], fused: &[String]) -> Effect {
+    let prompt = match (chooses, radiant) {
+        (true, false) => PROMPT,
+        (true, true) => RADIANT_PROMPT,
+        (false, false) => PROMPT_BEFORE_10232,
+        (false, true) => RADIANT_PROMPT_BEFORE_10232,
+    };
     let mut args = json!({
         "step": PICKED,
         "query": module_query(x, &excluded_by(picks, fused)),
         "count": OFFER,
         "order": "dearest",
-        "prompt": if radiant { RADIANT_PROMPT } else { PROMPT },
+        "prompt": prompt,
         "radiant": radiant,
         "data": {},
     });
+    if chooses {
+        args["choose"] = json!(true);
+    }
     args["data"][PICKS_KEY] = json!(picks);
     args["data"][X_KEY] = json!(x);
     args["data"][FUSED_KEY] = json!(fused);
@@ -143,18 +156,18 @@ fn fuse_picks(ctx: &EffectContext<'_>, radiant: bool, picks: &[String]) -> Vec<E
     effects
 }
 
-fn jilliax(radiant: bool) -> Script {
+fn jilliax_before_10232(radiant: bool) -> Script {
     Script {
         // R5482005: "X can be 0".
         static_flags: Some(StaticFlags {
             x_can_be_zero: Some(true),
             ..StaticFlags::default()
         }),
-        ..jilliax_before_5482(radiant)
+        ..jilliax(radiant, false)
     }
 }
 
-fn jilliax_before_5482(radiant: bool) -> Script {
+fn jilliax(radiant: bool, chooses: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             // R5262002: the X this play paid; a fused card is no X card, so its replay's X is 0.
@@ -163,7 +176,7 @@ fn jilliax_before_5482(radiant: bool) -> Script {
                 Some(def_id) => fused_modules(ctx.state, &def_id),
                 None => Vec::new(),
             };
-            vec![discover(radiant, x, &[], &fused)]
+            vec![offer(chooses, radiant, x, &[], &fused)]
         })),
         resume: IndexMap::from([(
             PICKED,
@@ -183,7 +196,7 @@ fn jilliax_before_5482(radiant: bool) -> Script {
                 if picks.len() < PICKS {
                     let left = query(&json_as(module_query(x, &excluded_by(&picks, &fused))));
                     if !left.is_empty() {
-                        return vec![discover(radiant, x, &picks, &fused)];
+                        return vec![offer(chooses, radiant, x, &picks, &fused)];
                     }
                 }
                 fuse_picks(ctx, radiant, &picks)
@@ -195,16 +208,24 @@ fn jilliax_before_5482(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: jilliax(false),
-        radiant: jilliax(true),
+        base: jilliax(false, true),
+        radiant: jilliax(true, true),
+    }
+}
+
+/// R767000: from #5482 to #10232 its X could be 0 and it Discovered.
+pub fn script_before_10232() -> CardScripts {
+    CardScripts {
+        base: jilliax_before_10232(false),
+        radiant: jilliax_before_10232(true),
     }
 }
 
 /// R767000: through #5482 its X was at least 1 (R348); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5482() -> CardScripts {
     CardScripts {
-        base: jilliax_before_5482(false),
-        radiant: jilliax_before_5482(true),
+        base: jilliax(false, false),
+        radiant: jilliax(true, false),
     }
 }
 
@@ -299,23 +320,23 @@ pub(crate) mod tests {
         use super::*;
 
         #[test]
-        fn r5262001_r5239005_x_4_offers_the_four_dearest_dearest_first() {
-            let s = played("jilliax-x4", false, 4);
+        fn r5262001_r5239005_x_5_offers_the_four_dearest_dearest_first() {
+            let s = played("jilliax-x5", false, 5);
             let offer = s.prompt_modes();
             assert_eq!(offer.len(), 4);
             assert_eq!(
-                sorted(offer[..3].to_vec()),
-                set_of(&[TWIN, VIRAL, PERFECT]),
-                "the three (4) modules first"
+                sorted(offer),
+                set_of(&[TWIN, VIRAL, PERFECT, DEBUFF]),
+                "the four (5) modules"
             );
-            assert!(offer[3] == HEAVY || offer[3] == UTILITY, "{offer:?}");
         }
 
         #[test]
         fn r5239005_a_tie_at_the_cut_is_drawn_at_random() {
             let mut seen: Vec<String> = Vec::new();
             for n in 0..20 {
-                let s = played(&format!("jilliax-tie-{n}"), false, 4);
+                let mut s = played(&format!("jilliax-tie-{n}"), false, 5);
+                s.answer(json!(VIRAL));
                 seen.push(s.prompt_modes()[3].clone());
             }
             assert!(
@@ -326,14 +347,16 @@ pub(crate) mod tests {
 
         #[test]
         fn r5262001_the_second_offer_never_repeats_the_first_pick() {
-            let mut s = played("jilliax-second", false, 4);
+            let mut s = played("jilliax-second", false, 5);
             s.answer(json!(VIRAL));
-            assert_eq!(sorted(s.prompt_modes()), set_of(&[TWIN, PERFECT, HEAVY, UTILITY]));
+            let offer = s.prompt_modes();
+            assert_eq!(sorted(offer[..3].to_vec()), set_of(&[TWIN, PERFECT, DEBUFF]), "the three (5) modules left");
+            assert!(offer[3] == HEAVY || offer[3] == UTILITY, "then a (4) one: {offer:?}");
         }
 
         #[test]
-        fn r5262001_x_1_offers_the_four_cheapest_modules() {
-            let s = played("jilliax-x1", false, 1);
+        fn r5262001_x_2_offers_the_four_cheapest_modules() {
+            let s = played("jilliax-x2", false, 2);
             assert_eq!(
                 sorted(s.prompt_modes()),
                 set_of(&[RECURSION, DURABILITY, HAYWIRE, STARPIECE])
@@ -344,12 +367,14 @@ pub(crate) mod tests {
         fn r5262001_x_6_offers_indestructible_then_debuff_first() {
             let s = played("jilliax-x6", false, 6);
             let offer = s.prompt_modes();
-            assert_eq!(&offer[..2], &[INDESTRUCTIBLE.to_string(), DEBUFF.to_string()]);
+            assert_eq!(offer[0], INDESTRUCTIBLE, "{offer:?}");
+            let fives = set_of(&[TWIN, VIRAL, PERFECT, DEBUFF]);
+            assert!(offer[1..].iter().all(|id| fives.contains(id)), "then three of the four (5) modules: {offer:?}");
         }
 
         #[test]
         fn r5262001_the_0_1_body_stands_while_its_discovers_are_open() {
-            let mut s = played("jilliax-body", false, 3);
+            let mut s = played("jilliax-body", false, 4);
             let jilliax = must(s.unit(P1, 1), "Jilliax on the field");
             s.expect_stats(jilliax.id.as_str(), json!({ "attack": 0, "health": 1 }));
             s.answer(json!(HEAVY));
@@ -357,8 +382,8 @@ pub(crate) mod tests {
             s.answer(json!(UTILITY));
             let fused = s.unit_at(P1, 1);
             assert_eq!(fused.id, jilliax.id, "R77: the same instance");
-            // 0/1 + Heavy 4/4 + Utility 3/1.
-            s.expect_stats(fused.id.as_str(), json!({ "attack": 7, "health": 6 }));
+            // 0/1 + Heavy 7/7 + Utility 4/2.
+            s.expect_stats(fused.id.as_str(), json!({ "attack": 11, "health": 10 }));
         }
 
         /// §10.5's step-4 window runs §4.5's check once a trigger resolves there: an enemy Kwzka's Allure
@@ -389,7 +414,7 @@ pub(crate) mod tests {
 
         #[test]
         fn r77_r5262001_both_picks_fuse_into_it_in_one_fusion() {
-            let s = fused_with("jilliax-fuse", false, 3, HEAVY, UTILITY);
+            let s = fused_with("jilliax-fuse", false, 4, HEAVY, UTILITY);
             let fused = s.unit_at(P1, 1);
             let parts = sorted(must(fused_id_parts(Some(s.state()), &fused.def_id), "a fused id"));
             assert_eq!(parts, set_of(&[ID, HEAVY, UTILITY]));
@@ -401,7 +426,7 @@ pub(crate) mod tests {
 
         #[test]
         fn r5262001_twin_summons_one_copy_of_the_whole_fused_card() {
-            let s = fused_with("jilliax-twin", false, 4, TWIN, HEAVY);
+            let s = fused_with("jilliax-twin", false, 5, TWIN, PERFECT);
             let fused = s.unit_at(P1, 1);
             let copy = must(s.unit(P1, 2), "the Twin's copy");
             assert_eq!(
@@ -409,12 +434,12 @@ pub(crate) mod tests {
                 "a copy of the card with both modules in"
             );
             assert!(s.unit(P1, 3).is_none(), "one copy");
-            assert_eq!(modules_at(&s, 2), set_of(&[TWIN, HEAVY]));
+            assert_eq!(modules_at(&s, 2), set_of(&[TWIN, PERFECT]));
         }
 
         #[test]
         fn r1852001_r5262001_starpiece_is_granted_once_fused() {
-            let s = fused_with("jilliax-starpiece", false, 1, STARPIECE, HAYWIRE);
+            let s = fused_with("jilliax-starpiece", false, 2, STARPIECE, HAYWIRE);
             let fused = s.unit_at(P1, 1);
             assert!(has_keyword(
                 &s.stats(fused.id.as_str()).keywords,
@@ -447,7 +472,7 @@ pub(crate) mod tests {
 
     /// R5262002, R9157000: fused, it costs the X paid, whatever the modules cost, and no X.
     fn fused_costs(radiant: bool) {
-        for (x, first, second) in [(1, STARPIECE, HAYWIRE), (4, TWIN, HEAVY)] {
+        for (x, first, second) in [(2, STARPIECE, HAYWIRE), (5, TWIN, PERFECT)] {
             let s = fused_with(&format!("jilliax-cost-{radiant}-{x}"), radiant, x, first, second);
             let fused = s.unit_at(P1, 1);
             let def = def_of(Some(s.state()), &fused.def_id);
@@ -465,18 +490,18 @@ pub(crate) mod tests {
 
         #[test]
         fn r469_r5262001_the_modules_go_in_on_their_radiant_faces() {
-            let s = fused_with("jilliax-radiant", true, 3, HEAVY, UTILITY);
+            let s = fused_with("jilliax-radiant", true, 4, HEAVY, UTILITY);
             let fused = s.unit_at(P1, 1);
             assert!(fused.radiant);
-            // 0/1 + Radiant Heavy 12/12 + Radiant Utility 6/2, Deft added.
+            // 0/1 + Radiant Heavy 21/21 + Radiant Utility 8/4, Deft added.
             let view = s.stats(fused.id.as_str());
-            assert_eq!((view.attack, view.health), (18, 15));
+            assert_eq!((view.attack, view.health), (29, 26));
             assert!(has_keyword(&view.keywords, KeywordKind::Deft));
         }
 
         #[test]
         fn r23_r5262001_a_radiant_viral_picked_first_still_takes_the_second() {
-            let s = fused_with("jilliax-viral", true, 4, VIRAL, PERFECT);
+            let s = fused_with("jilliax-viral", true, 5, VIRAL, PERFECT);
             let fused = s.unit_at(P1, 1);
             assert_eq!(modules_at(&s, 1), set_of(&[VIRAL, PERFECT]));
             let view = s.stats(fused.id.as_str());
@@ -485,25 +510,26 @@ pub(crate) mod tests {
         }
 
         #[test]
-        fn r5262001_r5239005_x_4_offers_the_four_dearest_dearest_first_the_second_without_the_first() {
-            let mut s = played("jilliax-radiant-x4", true, 4);
+        fn r5262001_r5239005_x_5_offers_the_four_dearest_dearest_first_the_second_without_the_first() {
+            let mut s = played("jilliax-radiant-x5", true, 5);
             let pending = must(s.state().pending.clone(), "the first Discover");
             assert_eq!(pending.prompt, RADIANT_PROMPT);
             let offer = s.prompt_modes();
             assert_eq!(offer.len(), 4);
             assert_eq!(
-                sorted(offer[..3].to_vec()),
-                set_of(&[TWIN, VIRAL, PERFECT]),
-                "the three (4) modules first"
+                sorted(offer),
+                set_of(&[TWIN, VIRAL, PERFECT, DEBUFF]),
+                "the four (5) modules"
             );
-            assert!(offer[3] == HEAVY || offer[3] == UTILITY, "{offer:?}");
             s.answer(json!(VIRAL));
-            assert_eq!(sorted(s.prompt_modes()), set_of(&[TWIN, PERFECT, HEAVY, UTILITY]));
+            let offer = s.prompt_modes();
+            assert_eq!(sorted(offer[..3].to_vec()), set_of(&[TWIN, PERFECT, DEBUFF]), "the three (5) modules left");
+            assert!(offer[3] == HEAVY || offer[3] == UTILITY, "then a (4) one: {offer:?}");
         }
 
         #[test]
         fn r1852001_r5262001_starpiece_is_granted_once_fused() {
-            let s = fused_with("jilliax-radiant-starpiece", true, 1, STARPIECE, HAYWIRE);
+            let s = fused_with("jilliax-radiant-starpiece", true, 2, STARPIECE, HAYWIRE);
             let fused = s.unit_at(P1, 1);
             assert!(fused.radiant);
             assert!(has_keyword(
@@ -520,7 +546,7 @@ pub(crate) mod tests {
 
         #[test]
         fn r5262001_twin_summons_two_copies() {
-            let s = fused_with("jilliax-radiant-twin", true, 4, TWIN, HEAVY);
+            let s = fused_with("jilliax-radiant-twin", true, 5, TWIN, PERFECT);
             let fused = s.unit_at(P1, 1);
             for lane in [2, 3] {
                 let copy = must(s.unit(P1, lane), "a Twin copy");
@@ -531,21 +557,19 @@ pub(crate) mod tests {
 
         #[test]
         fn r5262002_a_radiant_recursion_replay_runs_its_cry_with_x_0() {
-            let mut s = played("jilliax-loud", true, 1);
+            let mut s = played("jilliax-loud", true, 2);
             s.answer(json!(RECURSION));
             s.answer(json!(HAYWIRE));
             flashed_back(&mut s);
-            // X 0 affords the (0) modules; Recursion is fused in already, so Durability is all that is left.
-            assert_eq!(s.prompt_modes(), vec![DURABILITY.to_string()]);
-            s.answer(json!(DURABILITY));
-            assert!(s.state().pending.is_none(), "nothing is left for a second offer");
+            // X 0 affords no module: each costs (1) or more (R10232004).
+            assert!(s.state().pending.is_none(), "nothing is offered");
             let back = must(
                 s.unit(P1, 1).or_else(|| s.unit(P1, 2)),
                 "the replayed card on the field",
             );
             assert_eq!(
                 modules_at_card(&s, &back),
-                set_of(&[RECURSION, HAYWIRE, DURABILITY])
+                set_of(&[RECURSION, HAYWIRE])
             );
         }
     }
@@ -578,27 +602,39 @@ pub(crate) mod tests {
         use super::*;
 
         #[test]
-        fn r5482005_with_no_mana_it_is_played_for_x_0_and_fuses_the_two_0_modules() {
+        fn r10232004_its_x_is_1_at_least_and_with_no_mana_it_is_not_played() {
             for radiant in [false, true] {
-                let mut s = holding(radiant, 0);
-                assert_eq!(x_values(&s), vec![0], "radiant {radiant}");
-                assert!(s.can_play(ID), "radiant {radiant}: an X of 0 is offered with no mana");
-                s.play(ID, json!({ "zone": 1, "x": 0 }));
-                assert_eq!(
-                    sorted(s.prompt_modes()),
-                    set_of(&[RECURSION, DURABILITY]),
-                    "radiant {radiant}: the (0) Modules"
-                );
-                s.answer(json!(RECURSION));
-                s.answer(json!(DURABILITY));
-                assert!(s.state().pending.is_none(), "radiant {radiant}: both picks made");
-                assert_eq!(modules_at(&s, 1), set_of(&[RECURSION, DURABILITY]), "radiant {radiant}");
+                assert!(x_values(&holding(radiant, 0)).is_empty(), "radiant {radiant}");
+                assert!(!holding(radiant, 0).can_play(ID), "radiant {radiant}");
+                assert_eq!(x_values(&holding(radiant, 3)), vec![1, 2, 3], "radiant {radiant}");
             }
         }
 
         #[test]
-        fn r5482005_its_x_runs_from_0_to_its_players_mana() {
-            assert_eq!(x_values(&holding(false, 3)), vec![0, 1, 2, 3]);
+        fn r5482005_r767000_the_script_kept_from_before_issue_10232_takes_an_x_of_0() {
+            crate::under_kept(ID, super::super::script_before_10232(), || {
+                assert_eq!(x_values(&holding(false, 0)), vec![0]);
+                assert!(holding(false, 0).can_play(ID));
+                assert_eq!(x_values(&holding(false, 3)), vec![0, 1, 2, 3]);
+            });
+        }
+
+        /// R10232004: each offer is a Choose one of the modules, no Discover, on either face.
+        #[test]
+        fn r10232004_both_offers_are_a_choose_one_and_no_discover() {
+            let kinds = |radiant: bool| {
+                let mut s = played("jilliax-choose", radiant, 5);
+                let first = must(s.state().pending.clone(), "the first offer").kind;
+                let pick = s.prompt_modes()[0].clone();
+                s.answer(json!(pick));
+                [first, must(s.state().pending.clone(), "the second offer").kind]
+            };
+            for radiant in [false, true] {
+                assert_eq!(kinds(radiant), [PromptKind::Mode; 2], "radiant {radiant}");
+            }
+            crate::under_kept(ID, super::super::script_before_10232(), || {
+                assert_eq!(kinds(false), [PromptKind::Discover; 2]);
+            });
         }
 
         #[test]

@@ -18,9 +18,23 @@ pub struct PlayReplacement {
     pub keywords: Vec<Keyword>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
+    /// R10232002: only a play made face-down as `RevealAt::Replaced` is replaced.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub optional: Option<bool>,
 }
 
-/// R7772005: the acting replacements reaching this play; never a cast (R70).
+/// R10232002: the first optional replacement reaching this card of `player`'s hand, fixed with the play.
+pub fn offered_replacement(
+    state: &GameState,
+    player: PlayerId,
+    card: &CardInstance,
+) -> Option<PlayReplacement> {
+    reaching(state, player, card)
+        .into_iter()
+        .find(|replacement| replacement.optional == Some(true))
+}
+
+/// R7772005: the acting replacements forced on this play; never a cast (R70).
 pub fn play_replacements_for(
     state: &GameState,
     player: PlayerId,
@@ -30,6 +44,12 @@ pub fn play_replacements_for(
     if cast {
         return Vec::new();
     }
+    let mut forced = reaching(state, player, card);
+    forced.retain(|replacement| replacement.optional != Some(true));
+    forced
+}
+
+fn reaching(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<PlayReplacement> {
     let type_ = crate::faces::card_type_of(state, card);
     crate::damage::acting_texts_with(state, player, crate::texts::Feature::replaces_plays)
         .iter()
