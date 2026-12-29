@@ -4693,9 +4693,9 @@
         "kind": "revise",
         "model": "opus",
         "provider": "claude-7",
-        "round_tier": "strong",
+        "round_tier": "",
         "rounds_on": 10107,
-        "rounds_used": 1,
+        "rounds_used": 0,
         "since": "2026-12-29T13:56:32Z",
         "source": "ci",
         "until": "2026-12-29T14:03:04Z"
