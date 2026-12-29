@@ -3508,11 +3508,6 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-1",
-      "paused": {
-        "at": "2026-12-29T05:03:41Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-29T02:28:33Z",
