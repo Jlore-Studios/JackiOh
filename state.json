@@ -10463,19 +10463,12 @@
         "reason": "`claude-4` stops mid-call: 5-hour usage is 50%, at or over its 50% cap outside its hours; it resets at 2026-12-29T22:50:00Z",
         "trail": ""
       },
-      "hold": {
-        "ends": "2026-12-29T21:55:38Z",
-        "lifted": "2026-12-29T21:50:48Z",
-        "owner": "claude-4",
-        "since": "2026-12-29T21:35:38Z",
-        "until": "2026-12-29T21:50:00Z",
-        "why": "5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 40%)"
-      },
       "issue": 10178,
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-29T20:40:26Z",
+        "claimed": true,
+        "claimed_at": "2026-12-29T21:52:52Z",
         "from_run": "52579943693",
         "gates": [
           {
@@ -10607,9 +10600,9 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-29T20:38:42Z",
-      "run_id": "52609340991",
+      "run_id": "pending:40cdc434-1798581109",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T20:40:26Z",
+      "started_at": "2026-12-29T21:52:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47286,9 +47279,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T21:51:31Z",
+    "at": "2026-12-29T21:52:52Z",
     "url": "",
-    "what": "review #10254 on claude-4"
+    "what": "review #10259 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-29T21:30:19Z",
