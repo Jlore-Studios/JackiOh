@@ -37039,6 +37039,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T09:27:29Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-6` (claude, opus) rejected it: `crates/cards/languages/fr.yaml:721`: The filled-in word \"your\" is \"ton\", but every French sentence puts {whose} after its noun, so every log and showcase line a"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 1,
       "waiting_comment": 8179166884
