@@ -9222,13 +9222,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-1",
         "rejections": [],
-        "reviews": [],
-        "sha": "2853fe6f0a392c605bc4b9d6b27012318d52db43",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "52557317386",
+            "tier": "medium"
+          }
+        ],
+        "sha": "0ed7615c1312042d7b2a8172ebd7d607ca32b7ff",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "10239": {
