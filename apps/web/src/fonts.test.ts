@@ -46,6 +46,17 @@ function subsetFor(char: string, family = "Inter", style = "normal"): string | u
   return FACES.findLast((face) => face.family === family && face.style === style && face.ranges.some(([from, to]) => code >= from && code <= to))?.subset;
 }
 
+/** R10100000: the math KY's test bank asks in, which English draws too, so a translation of it downloads nothing its English does not. */
+const EXAM_SYMBOLS = "ᵖℓˣʸᵧ";
+
+/** The dictionary's words less each exam symbol that an entry's English holds as well. */
+function withoutExamSymbols(dictionary: string): string {
+  const entries = Object.entries(JSON.parse(dictionary) as Record<string, unknown>);
+  return entries
+    .map(([english, words]) => [...english, ...JSON.stringify(words)].filter((char) => !(EXAM_SYMBOLS.includes(char) && english.includes(char))).join(""))
+    .join("\n");
+}
+
 /** The characters of `text` that would download a file only another language's reader needs. */
 function newFontChars(text: string): string[] {
   return [...new Set(text)].filter((char) => !["latin", undefined].includes(subsetFor(char)));
@@ -70,8 +81,13 @@ describe("R9598000 the web fonts' subsets", () => {
     expect(newFontChars("Tiếng ğ")).toEqual(["ế", "ğ"]);
 
     expect(newFontChars(GLITCH_MARKS + GLITCH_GLYPHS)).toEqual([]);
+    const dictionary = read("apps/web/src/i18n/zh-CN.json");
+    expect(newFontChars(withoutExamSymbols(dictionary)), "zh-CN.json").toEqual([]);
+    // Every symbol let through is one the bank's English prints, and no entry adds one of its own.
+    const bank = read("crates/cards/src/ky_test_bank.rs");
+    expect([...EXAM_SYMBOLS].filter((char) => !bank.includes(char))).toEqual([]);
+    expect(newFontChars(withoutExamSymbols('{"Exam": "ˣ"}'))).toEqual(["ˣ"]);
     for (const path of [
-      "apps/web/src/i18n/zh-CN.json",
       "crates/cards/catalog.json",
       "crates/cards/chinese.json",
       "crates/cards/chinese-terms.json",

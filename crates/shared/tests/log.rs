@@ -488,7 +488,8 @@ fn r9596000_a_line_reads_in_one_language_whole() {
 fn r10100000_a_badge_in_the_log_names_its_card_in_the_readers_language() {
     let badge = |label: &str| {
         let modifier = json!({ "id": "m1", "label": label });
-        let gained = json!([{ "type": "modifierChanged", "player": "p1", "modifierId": "m1", "added": true }]);
+        let gained =
+            json!([{ "type": "modifierChanged", "player": "p1", "modifierId": "m1", "added": true }]);
         view(
             side("p1", json!({ "modifiers": [modifier] })),
             side("p2", json!({ "hand": { "count": 4 } })),

@@ -797,7 +797,7 @@ describe("R10100000 In Too Deep's panel in the reader's language", () => {
   it("R10100000 the inspect panel's quest goals, rewards and auras read in the reader's language", async () => {
     const read = async (locale: "zh-CN" | "es"): Promise<string> => {
       await setLocale(locale);
-      const { container } = render(<StateNotes face={faceModel({ defId: ITD, def: CATALOG[ITD], radiant: false, quest: LATER })} />);
+      const { container } = render(<StateNotes face={questFace(ITD, false, LATER)} />);
       const words = container.textContent ?? "";
       cleanup();
       return words;

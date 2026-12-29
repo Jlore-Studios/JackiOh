@@ -401,7 +401,7 @@ const STOP = /[.。]$/u;
  * its own; null unless every one has words. The last may lack the stop its entry has.
  */
 function sentences(english: string): string | null {
-  const parts = english.split(/(?<=\.) /u);
+  const parts = english.split(". ").map((part, at, all) => (at < all.length - 1 ? `${part}.` : part));
   if (parts.length < 2) return null;
   const said = parts.map((part) => lookup(part) ?? (part.endsWith(".") ? null : (lookup(`${part}.`)?.replace(STOP, "") ?? null)));
   return said.some((part) => part === null) ? null : said.join(state.locale === "zh-CN" ? "" : " ");

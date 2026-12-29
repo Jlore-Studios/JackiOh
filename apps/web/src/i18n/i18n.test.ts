@@ -57,6 +57,7 @@ import {
   parseLocale,
   resetLocale,
   lookUpNamesWith,
+  type NameLookup,
   resetLocaleForTests,
   retryLocalePersist,
   seenTranslationCountForTests,
@@ -1940,7 +1941,7 @@ describe("R9596000 a language that is not finished", () => {
   it("R10100000 a sentence asked for before the names are there is asked for again", async () => {
     await setLocale("es");
     const sentence = "Your Logic Bomb costs (3) less";
-    const names = vi.fn((): string | null | undefined => undefined);
+    const names = vi.fn<NameLookup>(() => undefined);
     lookUpNamesWith(names);
     try {
       expect(t(sentence)).toBe(sentence);

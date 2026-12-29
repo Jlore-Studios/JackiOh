@@ -235,7 +235,7 @@ fn graduate() -> Vec<Problem> {
         ),
         hard(
             "g40",
-            "The number of labelled trees on 6 vertices is?",
+            "The number of labeled trees on 6 vertices is?",
             "1296",
             &["720", "7776", "216"],
         ),

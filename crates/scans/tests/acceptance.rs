@@ -13407,6 +13407,7 @@ fn r10100000_the_scan_names_a_sentence_with_no_entry() {
     for source in [
         "// \"A comment holds this\"\nfn f() {}",
         "#[cfg(test)]\nmod tests { const T: &str = \"Only a test says it\"; }",
+        "#[cfg(all(test, feature = \"testkit\"))]\nmod tests { const T: &str = \"Only a test says it\"; }",
         r#"fn f() { panic!("no such card here") }"#,
         r#"fn f() -> i32 { g().expect("the card is there") }"#,
         r#"preview("the damage it took", 3)"#,

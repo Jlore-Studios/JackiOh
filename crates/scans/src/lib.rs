@@ -325,18 +325,21 @@ fn raw_prefix(code: &[char], at: usize) -> bool {
         || (code[at - 1] == 'b' && !(at > 1 && is_identifier(code[at - 2])))
 }
 
-/// Every string literal of `source` outside its comments and the items under `#[cfg(test)]`.
+/// Every string literal of `source` outside its comments and the items under `#[cfg(test)]` or `#[cfg(all(test, …))]`.
 pub fn string_literals(source: &str) -> Vec<StringLiteral> {
-    const TEST_ITEM: &str = "#[cfg(test)]";
+    const TEST_ITEMS: [&str; 2] = ["#[cfg(test)]", "#[cfg(all(test,"];
     let code: Vec<char> = source.chars().collect();
     let (blank, found) = blanked(&code);
     let mut tests = Vec::new();
-    let marker: Vec<char> = TEST_ITEM.chars().collect();
+    let markers = TEST_ITEMS.map(|marker| marker.chars().collect::<Vec<char>>());
     let mut at = 0;
-    while at + marker.len() <= blank.len() {
-        if blank[at..].starts_with(&marker) {
-            let item: String = blank[at + marker.len()..].iter().collect();
-            let end = at + marker.len() + item[..item_end(&item)].chars().count();
+    while at < blank.len() {
+        if markers.iter().any(|marker| blank[at..].starts_with(marker)) {
+            let from = (at..blank.len())
+                .find(|&to| blank[to] == ']')
+                .map_or(blank.len(), |to| to + 1);
+            let item: String = blank[from..].iter().collect();
+            let end = from + item[..item_end(&item)].chars().count();
             tests.push(at..end);
             at = end;
         } else {

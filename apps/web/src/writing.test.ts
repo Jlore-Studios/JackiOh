@@ -510,6 +510,25 @@ const PROPER_NAMES = [
   "Treasure Trove",
   "Mysterious Portal",
   "Arcane Dust",
+  // R10100000: names the engine's own sentences carry. The Marketplace (R1853000) and choices' names (S #7, S #112).
+  "Marketplace",
+  "Empty the Vaults",
+  "Upload Resume",
+  "The Interview",
+  "The Offer",
+  // Factions by the name S #163 lists them under: their cards print "Faction: " first.
+  "Vanguard Coalition",
+  "Golden Accord",
+  // S #36's ship, whose three tokens each add their layer to it.
+  "Drone Battleship",
+  // Families of cards and tokens, each card of which has a longer name, and FvH #25's rock.
+  "Minions",
+  "Minion",
+  "Treants",
+  "Shawarma",
+  "Jade Rock",
+  // The mark VG #80.3 gives, as cards print it (R5865963).
+  "Ignores Taunt",
 ];
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
