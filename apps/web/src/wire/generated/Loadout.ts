@@ -13,4 +13,10 @@ export type Loadout = { seat: SeatLoadout, cards: Array<CardPicks>, stamps?: Arr
  * R7859002: a bot token drives this seat, frozen with the loadout at the match's start; left out when
  * not, so every loadout frozen before #7859, a person's and a ladder bot's, reads `false`.
  */
-automated?: boolean, };
+automated?: boolean, 
+/**
+ * R10041000: the hand of emotes the account picked, as `EmoteId`s in the pool's order, frozen as the match
+ * starts; none when it picked none, and the match deals one (R1341). Its own account alone is told it
+ * (R1342), so it is never on [`SeatLoadout`].
+ */
+emotes?: Array<string>, };

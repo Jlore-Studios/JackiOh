@@ -3,7 +3,10 @@
 
 import type { ReactElement } from "react";
 
-import type { EmojiEmoteId } from "@jackioh/shared";
+import { COLLECTED_EMOTE_IDS, isCollectedEmote, type CollectedEmoteId, type EmojiEmoteId } from "@jackioh/shared";
+
+import { collectedName } from "./collectedName.ts";
+import { CollectedArt } from "./CollectedArt.tsx";
 
 /** A shared face: the sticker's head, eyes and mouth. */
 function Face({ children }: { children: ReactElement }): ReactElement {
@@ -44,6 +47,8 @@ export function Fist(): ReactElement {
 }
 
 export function EmojiArt({ emoji }: { emoji: EmojiEmoteId }): ReactElement {
+  // R10041003
+  if (isCollectedEmote(emoji)) return <CollectedArt emote={emoji} />;
   switch (emoji) {
     case "sob":
       return (
@@ -351,7 +356,7 @@ export function EmojiArt({ emoji }: { emoji: EmojiEmoteId }): ReactElement {
   }
 }
 
-/** Every sticker's accessible name: the menu item's `aria-label` and `title` (R1345). */
+/** Every sticker's accessible name: the menu item's `aria-label` and `title` (R1345); a collected one's is its cosmetic's (R10041002). */
 export const EMOJI_LABEL: Record<EmojiEmoteId, string> = {
   sob: "Sob",
   yawn: "Yawn",
@@ -372,4 +377,5 @@ export const EMOJI_LABEL: Record<EmojiEmoteId, string> = {
   gasp: "Gasp",
   salute: "Salute",
   party: "Party",
+  ...(Object.fromEntries(COLLECTED_EMOTE_IDS.map((emote) => [emote, collectedName(emote)])) as Record<CollectedEmoteId, string>),
 };
