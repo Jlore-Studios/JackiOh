@@ -67018,7 +67018,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10124": {
+        "at": "2026-12-29T03:23:12Z",
+        "why": "Confirmed on main: seat_page (replays.rs:593) re-reads public.matches via matches_seats (pg.rs:3750), replays_get (pg.rs:4124) and matches_mode_of (pg.rs:3643); plan must keep the seat-check order and measure via pinned counts."
+      }
+    },
     "auto_approved": [
       "2026-12-28T03:16:57Z",
       "2026-12-28T03:16:57Z",
