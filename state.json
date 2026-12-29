@@ -8064,6 +8064,38 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10202,
+          10200,
+          10179,
+          10150,
+          10107,
+          10083,
+          10071,
+          10069,
+          9670
+        ],
+        "building": [
+          9670
+        ],
+        "ends": "2026-12-29T13:45:06Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/game/animations.ts",
+          "apps/web/src/game/Game.tsx",
+          "apps/web/src/fx/types.ts",
+          "apps/web/src/fx/dom.ts",
+          "apps/web/src/fx/fx.css",
+          "apps/web/src/fx/css.test.ts",
+          "apps/web/src/fx/cues.test.ts",
+          "apps/web/src/audio/director.ts",
+          "apps/web/src/audio/director.test.ts",
+          "spec/rulings/R0200.md",
+          "spec/10-engine-guide/10.10-client-rendering.md"
+        ],
+        "since": "2026-12-29T11:45:06Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T11:22:30Z",
