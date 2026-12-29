@@ -70059,7 +70059,8 @@
       "2026-12-29T04:08:11Z,claude-8,stream,call,52443797349,50,2026-12-29T05:30:00Z,,,allowed,85,,"
     ],
     "runs": [
-      "2026-12-29T04:15:39Z,52447139515,claude-1,opus,build,10131,hard,interrupted,5-hour cap,0,0,0,0,,100,100,,,1.1,,none,,0,,,"
+      "2026-12-29T04:15:39Z,52447139515,claude-1,opus,build,10131,hard,interrupted,5-hour cap,0,0,0,0,,100,100,,,1.1,,none,,0,,,",
+      "2026-12-29T04:08:16Z,52443797349,claude-8,opus,review,10127,hard,approved,,17.9,10,4200,317269,0.6257,43,50,,,17,claude-8,none,,1,,,"
     ]
   },
   "version": 1
