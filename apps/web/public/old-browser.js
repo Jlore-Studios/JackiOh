@@ -15,9 +15,18 @@
   var WAIT_MS = 3000;
   /** `LOCALE_STORAGE_KEY` (i18n/i18n.ts). */
   var LOCALE_KEY = "jackioh.locale";
-  // Both sentences live here: zh-CN.json reaches only a browser that runs the client.
+  // The English and Chinese sentences, and the Spanish one (R9591000): zh-CN.json reaches only a browser that
+  // runs the client, so every language the game has switched on (`SHOWN_LOCALES` in i18n/i18n.ts) keeps its line
+  // here, with its tag and the starts of the browser's tags that mean it. Whoever switches the next one on
+  // adds its line; net/old-browser.test.ts fails on one with none. English is first: it is the fallback.
   var ENGLISH = "Your browser is too old for JackiOh. Update it, or try another one.";
   var CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
+  var SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
+  var LANGUAGES = [
+    { tag: "en", starts: ["en"], text: ENGLISH },
+    { tag: "zh-CN", starts: ["zh"], text: CHINESE },
+    { tag: "es", starts: ["es"], text: SPANISH }
+  ];
 
   var doc = window.document;
   var root = doc.getElementById("root");
@@ -59,31 +68,73 @@
     return lacks();
   }
 
-  function chinese() {
-    if (doc.documentElement.getAttribute("lang") === "zh-CN") return true;
+  /** Whether the browser's `language` means the start `start`, as `bestLocale` (i18n/i18n.ts) reads it. */
+  function startsWith(language, start) {
+    var lower = String(language || "").toLowerCase();
+    return lower === start || lower.indexOf(start + "-") === 0;
+  }
+
+  /** The first of the browser's `languages` a language in the table reads, the longest start winning. */
+  function bestMatch(languages) {
+    for (var i = 0; i < languages.length; i++) {
+      var best = null;
+      var longest = 0;
+      for (var j = 0; j < LANGUAGES.length; j++) {
+        for (var k = 0; k < LANGUAGES[j].starts.length; k++) {
+          var start = LANGUAGES[j].starts[k];
+          if (start.length > longest && startsWith(languages[i], start)) {
+            best = LANGUAGES[j];
+            longest = start.length;
+          }
+        }
+      }
+      if (best !== null) return best;
+    }
+    return null;
+  }
+
+  /** The language the line reads in: the page's own, else the saved choice, else the browser's, else English. */
+  function language() {
+    var i;
+    // The page's own language, when it names one the game has switched on. Every ordinary page says "en",
+    // so "en" here decides nothing. This keeps /zh-cn/ in Chinese (R9232000).
+    var page = String(doc.documentElement.getAttribute("lang") || "").toLowerCase();
+    for (i = 0; i < LANGUAGES.length; i++) {
+      if (LANGUAGES[i].tag !== "en" && page === LANGUAGES[i].tag.toLowerCase()) return LANGUAGES[i];
+    }
+    // The saved choice, when it names English or one the game has switched on. Any other value (a language
+    // hidden since it was kept, or written by hand) is ignored, as the client ignores it. A saved "en"
+    // still beats a Spanish browser.
     var saved = null;
     try {
       saved = window.localStorage.getItem(LOCALE_KEY);
     } catch (error) {
       void error;
     }
-    if (saved) return saved === "zh-CN";
-    return String(window.navigator.language || "").indexOf("zh") === 0;
+    if (saved === "en") return LANGUAGES[0];
+    for (i = 0; i < LANGUAGES.length; i++) {
+      if (saved === LANGUAGES[i].tag) return LANGUAGES[i];
+    }
+    // The browser's list, first language that one switched on reads. English can win a match.
+    // `navigator.languages` is missing in the oldest of these browsers, or empty: then the one language.
+    var kept = window.navigator.languages;
+    var asked = kept && kept.length > 0 ? kept : [window.navigator.language];
+    return bestMatch(asked) || LANGUAGES[0];
   }
 
   function show() {
     if (started()) return;
-    var zh = chinese();
+    var shown = language();
     var line = doc.createElement("div");
     line.setAttribute("role", "alert");
     line.setAttribute("data-testid", "old-browser");
-    line.setAttribute("lang", zh ? "zh-CN" : "en");
+    line.setAttribute("lang", shown.tag);
     // Styled here in plain values: an old browser may drop the stylesheet's newer ones.
     line.style.cssText =
       "position:fixed;top:0;left:0;right:0;z-index:2147483647;padding:16px;" +
       "background:#120b07;color:#ffffff;border-bottom:2px solid #d9a441;" +
       "font:18px/1.4 sans-serif;text-align:center";
-    line.textContent = zh ? CHINESE : ENGLISH;
+    line.textContent = shown.text;
     // Outside #root: static-pages.ts finds the root's end by the page's last closing div, and React owns what is inside.
     doc.body.appendChild(line);
     // The client may still start (the failure was not its own): the line goes when it does.

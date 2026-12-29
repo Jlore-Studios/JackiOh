@@ -6596,6 +6596,21 @@ fn e2e_spec_number(file_name: &str) -> Option<String> {
     (1..=99).contains(&number).then(|| format!("{number:02}"))
 }
 
+/// #10196: a spec's source, and after it that of each `e2e/support/` module it imports that declares
+/// tests (`describe(`), as spec 46's two files play `menusFit.ts`'s. A module of helpers alone is left
+/// out: importing one does not say the spec calls the server.
+fn with_support_tests(source: &str, support: impl Fn(&str) -> Option<String>) -> String {
+    let mut whole = source.to_string();
+    for import in source.split("\"../../support/").skip(1) {
+        let file = import.split('"').next().unwrap_or_default();
+        if let Some(module) = support(file).filter(|module| strip_ts_comments(module).contains("describe(")) {
+            whole.push('\n');
+            whole.push_str(&module);
+        }
+    }
+    whole
+}
+
 /// #9889: one line for each touching spec whose number `cited` names nowhere, and for each
 /// cited number no touching spec file holds (no file, or files that reach the server nowhere).
 fn networked_spec_gaps(cited: &[String], specs: &[(String, String)]) -> Vec<String> {
@@ -6647,7 +6662,8 @@ fn readme_e2e_networked_specs_match_server_use() {
         .map(|path| {
             let name = path.file_name().and_then(|name| name.to_str()).expect("a name");
             let source = fs::read_to_string(path).expect("a readable spec");
-            (name.to_string(), source)
+            let support = |file: &str| fs::read_to_string(repo().join("e2e/support").join(file)).ok();
+            (name.to_string(), with_support_tests(&source, support))
         })
         .collect();
     let gaps = networked_spec_gaps(&cited, &specs);
@@ -6655,6 +6671,25 @@ fn readme_e2e_networked_specs_match_server_use() {
         gaps.is_empty(),
         "e2e/README.md's networked specs list and e2e/cypress/e2e disagree (#9889): boot the server for every touching spec, cite every touched number: {gaps:?}"
     );
+}
+
+#[test]
+fn readme_e2e_networked_spec_scan_follows_tests_kept_in_support() {
+    let support = |file: &str| match file {
+        "tests.ts" => Some("describe(\"46\", () => { cy.freeAccount(p1); });".to_string()),
+        "helpers.ts" => Some("// describe( nothing\nexport const url = apiUrl(\"/x\");".to_string()),
+        _ => None,
+    };
+    let touches = |file: &str| {
+        let spec = format!("import {{ play }} from \"../../support/{file}\";\nplay(0);\n");
+        spec_touches_e2e_server(&strip_ts_comments(&with_support_tests(&spec, support)))
+    };
+    assert!(touches("tests.ts"));
+    assert!(
+        !touches("helpers.ts"),
+        "a module of helpers says nothing of the spec"
+    );
+    assert!(!touches("missing.ts"));
 }
 
 #[test]

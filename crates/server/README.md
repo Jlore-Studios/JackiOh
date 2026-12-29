@@ -229,7 +229,8 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `POST` | `/api/auth/second-factor` | none | starts an app: 201 `{ secret, uri }`, their only showing; 409 while one is on |
 | `POST` | `/api/auth/second-factor/prove` | none | `{ code }`: proves this session and turns a new app on; 400 `invalid_code`, 404 with no app, 429 past R9324003's limit |
 | `DELETE` | `/api/auth/second-factor` | none | turns the app off, from a session that proved it |
-| `GET` | `/api/profile` | active | the account screen: who the caller is, their record and win rate over the games they played, not a bot token's (R8984000), and when the account was made (`createdAt`, R3733000) |
+| `GET` | `/api/profile` | active | the account screen: who the caller is, their record and win rate over the games they played, not a bot token's (R8984000), and when the account was made (`createdAt`, R3733000), and the profile picture and frame it picked (`face`, null for each it never did, R10039001) |
+| `PUT` | `/api/profile/face` | active | `{ picture?, frame? }`: picks the profile picture, the frame around it or both, a key left out kept: 200 `{ face }`; 400 for an id of another kind or one the account does not own, nothing written (R10039001) |
 | `GET` | `/api/username/preview?name=…` | active | the exact username a save would give, tag included, or why it is refused (R1432–R1435) |
 | `PUT` | `/api/username` | active | save the previewed username: 200 `{ username }`; saving the name the caller already has writes nothing and answers 200 `{ username, preview }`, `preview` the cooldown verdict while the clock runs and the unchanged one otherwise; 409 with a fresh preview when the outcome changed or the cooldown blocks a new name (R1434, R1435) |
 | `POST` | `/api/username/skip` | active | answer the username prompt by keeping `Player#n` (R1435) |
@@ -668,6 +669,8 @@ lobby:
 `src/battlegrounds/` again, over `jackioh_shared::ranked::battlegrounds`'s rules, their rows `ranked_store.rs`'s. While the
 mode is closed nothing here runs but the sweep, which empties the queue.
 
+- A join of this queue and one of the card queue take the account's one lock (`Tx::queue_lock_account`) and look at the
+  other queue's tickets before they write their own, so two at once leave one ticket (R9257000).
 - `queue::sweep` runs for each enqueue and each matchmaker beat (R9257000), shared and waited for as the card queue's is
   (`api::queue::SweptQueue`, R9573000), a failed one logged as `battlegrounds.queue_failed`: it drops the tickets of people who may not play, starts
   each full lobby of people, then fills with ladder bots, while `LADDER_BOTS` is on, one for each ticket past its fallback time. A
@@ -2141,7 +2144,8 @@ Two main binaries: `tests/server.rs` is the general one over `tests/{api,actor,b
 `tests/server_store.rs` the store's, over `tests/store/` and `support/test_app.rs` alone, so that
 `tests/db/run.sh` builds and links only that, the engine, the cards and the AI at opt-level 0 through its
 `PROFILE_FLAGS`, which each of its `cargo` calls repeats, each finding the build fresh because every root
-`build.rs` hashes exists (CI's `db (store contract)` job stays under five minutes, #3162, #3410, #3436). A
+`build.rs` hashes exists (#3162, #3410, #3436). CI's `db (store contract)` job compiles nothing: it runs the
+binaries `rust (build tests server)` compiled, through `STORE_PREBUILT=1` (#9802). A
 `store::` test lives in `server_store` only, and every other area in `server` only. `tests/stats_memory.rs`
 (#5129) stands alone because its allocator counts what each thread holds: it holds a kept card total's cost,
 heap included, to a budget, and the count would slow every other test in the binary that holds it. So does
@@ -2209,7 +2213,7 @@ measured is in R9258005. Nothing else that is busy may run beside it.
 read; CI fails when a run changes it.
 `tests/export_cosmetics.rs` writes `apps/web/src/wire/generated/cosmetics.ts` from `cosmetics.json`,
 the card and deck slot cosmetics, the full arts and the portraits, the registry `crates/shared/src/cosmetics.rs` checks (R1295000, R1297000, R1313000, R1827000), and beside it
-`cosmeticOffers.ts`, each version's offered cards (R2725001), a module of its own so the client loads it after its first paint (#4714); CI fails when a run changes either.
+`cosmeticNames.ts`, their names, a module of its own so the first load has none (#3499), and `cosmeticOffers.ts`, each version's offered cards (R2725001), a module of its own so the client loads it after its first paint (#4714); CI fails when a run changes any of them.
 
 ## Conventions
 

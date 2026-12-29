@@ -556,9 +556,15 @@ mod r1303_the_chinese_tables {
             }
         }
         for (term, entry) in terms["glossary"].as_object().into_iter().flatten() {
+            // R10101000: the other ways the card texts write the term, never its label again.
+            let aliases = entry.get("aliases").map(|aliases| aliases.as_array().cloned().unwrap_or_default());
+            let mut seen = IndexSet::from([&entry["label"]]);
+            let fields = 2 + usize::from(aliases.is_some());
             if !plain(&entry["label"])
                 || !plain(&entry["rule"])
-                || entry.as_object().is_none_or(|e| e.len() != 2)
+                || entry.as_object().is_none_or(|e| e.len() != fields)
+                || aliases.iter().any(Vec::is_empty)
+                || aliases.iter().flatten().any(|alias| !plain(alias) || !seen.insert(alias))
             {
                 problems.push(format!("glossary {term}"));
             }

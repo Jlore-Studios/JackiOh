@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { upTo } from "../breakpoints.ts";
+import { parseSheet, type Rule } from "../test/cssSheet.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const read = (name: string): string => readFileSync(join(HERE, name), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
@@ -54,5 +55,61 @@ describe("#9527 Battlegrounds on a phone", () => {
     expect(sideways).toEqual(expect.arrayContaining(["between.css", "picks.css", "shop/heroSeat.css", "shop/shop.css", "standings.css"]));
     // The blocks before it set some of the same selectors at equal specificity.
     for (const name of sideways) expect(read(name).lastIndexOf("@media"), name).toBe(read(name).indexOf(SIDEWAYS));
+  });
+});
+
+/** The last class a selector names: the element a rule dresses, whatever it stands in. */
+const lastClass = (selector: string): string | undefined => selector.match(/\.[\w-]+/g)?.at(-1);
+
+const rulesOf = (name: string): Rule[] => parseSheet(readFileSync(join(HERE, name), "utf8")).rules;
+
+describe("#10156 Battlegrounds' round controls in WebKit", () => {
+  const sheets = globSync("**/*.css", { cwd: HERE }).flatMap((name) => rulesOf(name).map((rule) => ({ name, rule })));
+
+  /** The rules of `name` whose selector is exactly `selector`, under any `@media` or none. */
+  const only = (name: string, selector: string): Rule[] => rulesOf(name).filter((rule) => rule.selectors.includes(selector));
+
+  // WebKit sizes such an element's width from what it holds on a later layout; Chromium does not show it.
+  it("#10156 no Battlegrounds control takes its width from a percentage height", () => {
+    const round = new Set(
+      sheets
+        .filter(({ rule }) => (rule.decls.get("aspect-ratio") ?? "auto") !== "auto")
+        .flatMap(({ rule }) => rule.selectors.map(lastClass)),
+    );
+    expect([...round]).toEqual(expect.arrayContaining([".bg-bartender__face"]));
+    const unsized = sheets
+      .filter(({ rule }) => rule.decls.get("height")?.includes("%") === true)
+      .filter(({ rule }) => /^$|auto|content/.test(rule.decls.get("width") ?? ""))
+      .flatMap(({ name, rule }) => rule.selectors.filter((selector) => round.has(lastClass(selector))).map((selector) => `${name}: ${selector}`));
+    expect(unsized).toEqual([]);
+  });
+
+  it("#10156 the counter's buttons and the bartender are as wide as their row is high", () => {
+    for (const [name, selector] of [
+      ["shop/shop.css", ".bg-control"],
+      ["bartender/bartender.css", ".bg-keeper .bg-bartender .bg-bartender__face"],
+    ] as const) {
+      const [rule, ...more] = only(name, selector);
+      expect(more, selector).toEqual([]);
+      expect(rule?.decls.get("width"), selector).toContain("var(--counter)");
+      expect(rule?.decls.get("height"), selector).toBe(rule?.decls.get("width"));
+    }
+    const rows = rulesOf("shop/shop.css").filter((rule) => rule.decls.has("grid-template-rows") && rule.selectors.some((selector) => lastClass(selector) === ".bg-shop"));
+    expect(rows.filter((rule) => rule.media !== null)).toHaveLength(2);
+    for (const rule of rows) {
+      expect(rule.decls.get("grid-template-rows"), rule.media ?? "upright").toContain("var(--counter)");
+      // Sideways the row has a height of its own, so the variable is set to it there.
+      expect(rule.decls.has("--counter") || rule.media === null, rule.media ?? "upright").toBe(true);
+    }
+  });
+
+  it("#10156 the hero's seat is a size container upright only", () => {
+    const types = only("shop/heroSeat.css", ".bg-seat")
+      .filter((rule) => rule.decls.has("container-type"))
+      .map((rule) => [rule.media, rule.decls.get("container-type")]);
+    expect(types).toEqual([
+      [null, "size"],
+      ["@media (orientation: landscape)", "normal"],
+    ]);
   });
 });

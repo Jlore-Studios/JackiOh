@@ -38,7 +38,7 @@ use super::power::{
 use super::quest::{QuestFace, quest_face_text};
 use super::refs::{RADIANT_WORD, RefStyle, Shortened, find_refs};
 use super::short::{ascent_level_of, cut_text, in_language, short_form_of, summit_short_text, written_words};
-use super::spans::{Dressing, refs_in, rich};
+use super::spans::{Dressing, keyword_line, refs_in, rich};
 use super::stamped::{stamp_words, stamped_def};
 use super::state::{BadgeFacts, state_badges};
 use super::text::{Text, copied_text};
@@ -48,8 +48,8 @@ use super::tuning::{
 };
 use super::types::{
     CostTone, DefMap, EquippedFace, FaceCost, FaceCredits, FaceModel, FaceSource, FaceStats, GlossaryEntry,
-    Grew, HeroicOption, InPlay, LiveStats, Mention, QuestBox, StarshipFace, StarshipPieceRef, StatTone,
-    TagChip, TuningChip,
+    Grew, HeroicOption, InPlay, LiveStats, Mention, QuestBox, RichText, StarshipFace, StarshipPieceRef,
+    StatTone, TagChip, TuningChip,
 };
 use super::words::Words;
 
@@ -347,12 +347,6 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         .and_then(|face| face.heroic_options.as_ref())
         .map(|options| options.iter().map(|option| option.words.clone()).collect())
         .unwrap_or_default();
-    let mut english_quest_box: Option<QuestBox> = None;
-    let english = english.map(|face| {
-        english_quest_box = face.quest_box;
-        (face.name, face.text.full)
-    });
-
     let glitch = is_glitch(&source.def_id);
     let cost = if glitch {
         FaceCost {
@@ -505,7 +499,7 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
     });
     let mut english_chars: Vec<char> = english
         .as_ref()
-        .map_or_else(|| text.full.clone(), |(_, text)| text.chars().collect());
+        .map_or_else(|| text.full.clone(), |face| face.text.full.chars().collect());
     let hidden_words = if !tongue.is_english() {
         english_option_words
     } else {
@@ -540,17 +534,28 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         shortened: None,
         values: &face_values,
     };
+    // R10101000: a translated text marks the terms its English marks: that text, or the whole one where the
+    // English face has none like it.
+    let translates = |part: fn(&FaceModel) -> Option<&RichText>| {
+        let face = english.as_ref()?;
+        Some(part(face).unwrap_or(&face.text))
+    };
     // What the rules box prints in place of its whole text (issues #814, #1017; R2450000).
     let box_words = text_tongue.words(words);
     let box_text = |words: Words| quest_face_text(words, &tags, &text, quest.as_ref());
     let boxed = |found: QuestFace| QuestBox {
-        text: rich(&found.text, &dressing, words),
+        text: rich(
+            &found.text,
+            &dressing,
+            translates(|face| Some(&face.quest_box.as_ref()?.text)),
+            words,
+        ),
         less: found.less,
     };
     let quest_box = match box_words.tried(box_text) {
         Some(found) => found.map(boxed),
         // R9596000: the box holds the card's own lines too, so all of it is the English face's.
-        None if text_tongue.is_other() => english_quest_box,
+        None if text_tongue.is_other() => english.as_ref().and_then(|face| face.quest_box.clone()),
         None => box_text(Words::new(super::types::Locale::En)).map(boxed),
     };
     let ascent = ascent_level_of(&face_values);
@@ -641,7 +646,10 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
 
     let keyword_word = |keyword: &Keyword| tongue.keyword(keyword);
     let comma = tongue.comma();
-    let gained_words: Vec<String> = gained.iter().map(keyword_word).collect();
+    let gained_words: Vec<(KeywordKind, String)> = gained
+        .iter()
+        .map(|keyword| (keyword.kind(), keyword_word(keyword)))
+        .collect();
     let grants: Vec<String> = in_play.and_then(|play| play.grants.clone()).unwrap_or_default();
     let credits = credits_of(def.as_ref(), radiant);
 
@@ -712,9 +720,18 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         radiant,
         cost,
         stats,
-        text: rich(&text, &dressing, words),
-        short: short.as_ref().map(|cut| rich(cut, &short_dressing, words)),
-        summit: summit.as_ref().map(|cut| rich(cut, &dressing, words)),
+        text: rich(&text, &dressing, translates(|_| None), words),
+        short: short.as_ref().map(|cut| {
+            rich(
+                cut,
+                &short_dressing,
+                translates(|face| face.short.as_ref()),
+                words,
+            )
+        }),
+        summit: summit
+            .as_ref()
+            .map(|cut| rich(cut, &dressing, translates(|face| face.summit.as_ref()), words)),
         ascent,
         clamp: form == Some(ShortForm::Clamp),
         has_short_form: form.is_some(),
@@ -725,6 +742,7 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
                     tongue: *tongue,
                     ..printed_dressing
                 },
+                translates(|face| face.long.as_ref()),
                 words,
             )
         }),
@@ -737,13 +755,20 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         keywords,
         in_play: in_play.is_some(),
         vanilla,
-        gained_line: super::spans::rich_words(&gained_words.join(comma), words),
+        gained_line: keyword_line(&gained_words, comma, tongue),
         gained,
         grants: grants
             .iter()
             .map(|grant| super::spans::rich_words(grant, words))
             .collect(),
-        printed: printed_out.map(|text| rich(text, &printed_dressing, words)),
+        printed: printed_out.map(|text| {
+            rich(
+                text,
+                &printed_dressing,
+                translates(|face| face.printed.as_ref()),
+                words,
+            )
+        }),
         brittle,
         temporary,
         element: in_play.and_then(|play| play.element),
@@ -790,8 +815,8 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         heroic_options: (!heroic_options.is_empty()).then_some(heroic_options),
         chinese: tongue.is_chinese().then_some(true),
         flagged: (source.chinese == Some(true)).then_some(true),
-        english_name: english.as_ref().map(|(name, _)| name.clone()),
-        english_text: english.map(|(_, text)| text),
+        english_name: english.as_ref().map(|face| face.name.clone()),
+        english_text: english.as_ref().map(|face| face.text.full.clone()),
         attacks: in_play.and_then(|play| play.attacks),
         attack_reason: in_play.and_then(|play| play.attack_reason.clone()),
         switch_reason: in_play.and_then(|play| play.switch_reason.clone()),

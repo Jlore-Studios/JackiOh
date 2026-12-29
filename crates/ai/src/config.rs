@@ -2189,9 +2189,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         // R10098000: 0.5: 400 games on improve-dev, 197-203, edge -0.015 (-0.041 to +0.011), 7 decided (2–5),
         // 34 diverged vs control 125289e3a: inconclusive, reverted.
         frenzy: 0.0,
-        // #4761: an untuned start, as Immune to Spells': no removal or attack reaches it, though its
-        // owner's Spells can't buff it and it never defends. Screen inconclusive (R4319000); scenes in
-        // crates/ai/tests/ai/evasive.rs.
+        // #4761: by reasoning, as Immune to Spells': no removal or attack reaches it, though its owner's
+        // Spells can't buff it and it never defends. No screen has shown 1.0 to win: against 0 it was
+        // inconclusive, and #10145's 2.0 on 400 games on improve-dev, 201-197 (2 drawn), edge +0.010 (-0.010
+        // to +0.030), 4 decided (3–1), 15 diverged vs control d8ec6c72f: inconclusive (R4319000), reverted.
+        // Scenes in crates/ai/tests/ai/evasive.rs.
         evasive: 1.0,
         // R5223001: by reasoning (#5223): a Fragile unit's health past its first point soaks no hit
         // (R5236010: any hit that damages it destroys it), and soaking is what `health` prices, so each
@@ -2202,7 +2204,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         // R5223001: by reasoning, unscreened: `lucky` negated, since net luck is Lucky less Unlucky
         // (R5236020) and Lucky 1 with Unlucky 1 rolls as no luck.
         unlucky: -0.2,
-        // R5865500: by reasoning, unscreened (#5865): a crit's expected extra damage counts as Attack does.
+        // R5865500: a crit's expected extra damage counts as Attack does. #10147: 0.5: 400 games on
+        // improve-dev, 198-202, edge -0.010 (-0.030 to +0.010), 4 decided (1–3), 25 diverged vs control
+        // f294ff6e4: inconclusive (R4319000), reverted.
         crit: 1.0,
     },
     spell_damage: 0.5,

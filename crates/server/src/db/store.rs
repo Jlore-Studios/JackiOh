@@ -29,6 +29,7 @@ use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 use super::{fake, pg};
 use crate::bots::cosmetics::BotCosmetics;
 use crate::config::PersonaName;
+use crate::cosmetics::{ProfileFace, face_of, registry};
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, PlacedCounts, RankTier, SeasonRank, VisibleRank};
@@ -195,9 +196,26 @@ pub struct Profile {
     /// §9.5: every ending clears it.
     pub in_match_id: Option<String>,
     pub created_at: i64,
+    /// R10039001: the profile picture and frame picked, as registry ids; none until one is.
+    #[serde(default)]
+    pub picture: Option<String>,
+    #[serde(default)]
+    pub frame: Option<String>,
+}
+
+/// R10039001: what `profiles_set_face` changes: a slot left `None` keeps its pick, `Some(None)` unpicks it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FacePatch {
+    pub picture: Option<Option<String>>,
+    pub frame: Option<Option<String>>,
 }
 
 impl Profile {
+    /// R10039002: the face other players see beside the username; none when it is the default.
+    pub fn face(&self) -> Option<ProfileFace> {
+        face_of(registry(), self.picture.as_deref(), self.frame.as_deref())
+    }
+
     /// `Max`, or `Max#3` with a tag (R1432).
     pub fn username(&self) -> String {
         render_username(&self.username_base, self.username_tag)
@@ -1955,6 +1973,11 @@ impl Tx<'_> {
 
     pub async fn profiles_set_status(&mut self, profile_id: &str, status: ProfileStatus) -> StoreResult<()> {
         dispatch!(self, profiles_set_status(profile_id, status))
+    }
+
+    /// R10039001: writes the profile picture and frame `patch` names; the ownership check is the caller's.
+    pub async fn profiles_set_face(&mut self, profile_id: &str, patch: &FacePatch) -> StoreResult<()> {
+        dispatch!(self, profiles_set_face(profile_id, patch))
     }
 
     pub async fn profiles_set_glicko(
