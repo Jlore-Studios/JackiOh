@@ -63,6 +63,7 @@ fn turn_ended(state: &GameState) -> GameState {
         player_id: state.active,
         nonce: Default::default(),
         body: ActionBody::EndTurn {},
+        judged: Vec::new(),
     };
     let done = reduce(state, &action);
     assert!(done.error.is_none(), "{:?}", done.error);

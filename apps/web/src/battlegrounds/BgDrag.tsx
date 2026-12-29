@@ -21,6 +21,8 @@ type BgDragProps = {
   onDrop: (what: string, where: string) => void;
   /** The words the ghost carries. */
   nameOf: (what: string) => string;
+  /** What is in the air now, or null once it is let go. */
+  onLift?: (what: string | null) => void;
 };
 
 function sourceAt(target: EventTarget | null): HTMLElement | null {
@@ -38,12 +40,12 @@ function dropAt(point: Point): HTMLElement | null {
   return best?.drop ?? null;
 }
 
-export default function BgDrag({ onDrop, nameOf }: BgDragProps): ReactElement | null {
+export default function BgDrag({ onDrop, nameOf, onLift }: BgDragProps): ReactElement | null {
   const [drawn, setDrawn] = useState<Flight | null>(null);
   const ghost = useRef<HTMLDivElement | null>(null);
-  const latest = useRef(onDrop);
+  const latest = useRef({ onDrop, onLift });
   useLayoutEffect(() => {
-    latest.current = onDrop;
+    latest.current = { onDrop, onLift };
   });
 
   useEffect(() => {
@@ -69,6 +71,7 @@ export default function BgDrag({ onDrop, nameOf }: BgDragProps): ReactElement | 
       mark(null);
       swallowClick = true;
       setDrawn(null);
+      latest.current.onLift?.(null);
     }
 
     function onPointerDown(event: PointerEvent): void {
@@ -112,6 +115,7 @@ export default function BgDrag({ onDrop, nameOf }: BgDragProps): ReactElement | 
       flight = { pointerId: event.pointerId, what, pointer };
       mark(dropAt(pointer));
       setDrawn(flight);
+      latest.current.onLift?.(what);
     }
 
     function onPointerUp(event: PointerEvent): void {
@@ -123,7 +127,7 @@ export default function BgDrag({ onDrop, nameOf }: BgDragProps): ReactElement | 
       const { what } = flight;
       const where = dropAt({ x: event.clientX, y: event.clientY })?.dataset["bgDrop"];
       stop();
-      if (where !== undefined) latest.current(what, where);
+      if (where !== undefined) latest.current.onDrop(what, where);
     }
 
     function onPointerCancel(event: PointerEvent): void {

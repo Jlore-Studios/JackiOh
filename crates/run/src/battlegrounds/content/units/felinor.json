@@ -74,7 +74,7 @@
     "attack": 1,
     "health": 1,
     "text": "Death: Summon a Growing Felinor Sr.",
-    "radiantText": "Rush\nDeath: Summon a Radiant Growing Felinor Sr."
+    "radiantText": "Death: Summon a Radiant Growing Felinor Sr."
   },
   {
     "id": "bg-recurring-felinor",

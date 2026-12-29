@@ -679,9 +679,10 @@ mode is closed nothing here runs but the sweep, which empties the queue.
   `battlegrounds.career` with `tookMs`.
 - The transaction that opens a season resets every rating (`ratings::reset_season`, R9257004).
 - The transaction that ends a ranked game (`records::end_ranked`) saves it, rates it and records it (`record_game`, R9259000): it holds the people's accounts first
-  (`battlegrounds_accounts_hold`), adds the game to each one's history, pays those it was new to (`pay_game_rewards`, R9259002), and
+  (`battlegrounds_accounts_hold`), adds the game to each one's history, pays those it was new to (`pay_table_rewards`, R9259002), and
   last, under the lock of the patch's row in `battlegrounds_published_stats`, adds the seats their people finished to its totals and
   publishes them when due (R9259003), so games that end together never deadlock. No route reads the totals themselves.
+  Its last players wait for it, so each step is one statement of many rows (R10009000), which `tests/store/round_trips.rs` counts.
 - `api::retention::purge_battlegrounds` deletes finished games and their seats after a week, but for one whose rows somebody holds, which the next takes (R9259005); `battlegrounds.purged`.
 
 ### The co-op socket (§13)

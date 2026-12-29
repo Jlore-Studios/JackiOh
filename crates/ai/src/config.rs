@@ -576,6 +576,10 @@ const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 
 const BATTLEGROUNDS_CARD: &str = "a Battlegrounds card: the AI plays no game that holds one (R9249052)";
 
+/// R9991000: the `reduce` calls the judge spends answering a question a tried play left open: enough for one
+/// question of eight answers, twice.
+pub const JUDGE_ANSWER_NODES: usize = 16;
+
 /// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
 const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
 
@@ -1268,7 +1272,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vaingloriousplus-t-smoke",
-        "token placed onto the backrow only (VG+ #7, #8), never played from a hand",
+        "token placed onto the field only (VG+ #7, #8), never played from a hand",
     ),
 ];
 
@@ -2982,17 +2986,6 @@ pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-126", UNSUPPORTED_ACTIVATE),
     ("stinkyscapeplus-127", UNSUPPORTED_ACTIVATE),
     ("vainglorious-149", UNSUPPORTED_END_OF_TURN),
-    (
-        "vainglorious-151-1",
-        "a token Vainglorious #151 Skaarf summons into an enemy zone (R8566020): a stack base that neither \
-         attacks nor defends, whose worth is the Burn it lays on a Unit stacked on it when that Unit is attacked, \
-         and it reaches no hand, so no hold can reach it",
-    ),
-    (
-        "vainglorious-153-1",
-        "a token Vainglorious #153 Rona summons into the zone of a Unit it destroyed, on that Unit's side: it \
-         reaches no hand, so no hold can reach it, and its worth is the ground it takes up",
-    ),
 ];
 
 /// #7209: an unsupported Unit whose Activate pays it off alone.

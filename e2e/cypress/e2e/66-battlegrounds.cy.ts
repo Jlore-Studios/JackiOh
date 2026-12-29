@@ -1,5 +1,5 @@
 // 66 — Battlegrounds' screens (issues #9260, #9261; SPEC §18), with no server: `/dev/battlegrounds` on the e2e build, a game of
-// one person against seven bots, the same each time from its seed. The hero pick, the first shop, a find, an augment
+// one person against seven bots, the same each time from a seed the page finds (`fits`). The hero pick, the first shop, a find, an augment
 // pick and a late shop each fit one screen at every one of `MENU_SIZES`, their controls taking a tap across 44x44 px
 // (R2122000) and axe finding nothing serious at the two `viewports`, and at a phone held on its side. There and on two
 // more such phones (#9527) every Pick is reached, no two of the shop's controls overlap, a card is at least 44 px wide,
@@ -8,7 +8,7 @@
 // is then played from the hero pick to the places: a fight watched to its end and the rest skipped, the damage's sum and
 // the last screen held to the same checks. With `--expose shots=1` each screen is pictured, desktop and phone.
 
-import { E2E_BUYING_ROUNDS, E2E_HERO, E2E_LATE_ROUND, E2E_SEED, E2E_WATCHED_ROUND } from "../../../apps/web/src/battlegrounds/e2eSeed.ts";
+import { E2E_BUYING_ROUNDS, E2E_HERO, E2E_LATE_ROUND, E2E_WATCHED_ROUND } from "../../../apps/web/src/battlegrounds/e2eSeed.ts";
 import { bgTestid } from "../../../apps/web/src/battlegrounds/testids.ts";
 import { expectNoBlockingViolations } from "../../support/a11y.ts";
 import { MENU_SIZES, viewports } from "../../support/config.ts";
@@ -131,7 +131,7 @@ function expectButtonsApart(win: Window): void {
   expect(problems, "the shop's buttons").to.deep.eq([]);
 }
 
-/** On each sideways phone the shop's buttons keep apart, with a card for sale chosen and not, and its cards are wide enough. */
+/** On each sideways phone the shop's buttons keep apart, with a card for sale chosen and not, its cards are wide enough and its icons take a finger. */
 function checkShopSideways(): void {
   const rows = [`${ts(bgTestid.tavern)} .bg-card`, '.bg-row[data-area="units"] .bg-card', `${ts(bgTestid.hand)} .bg-card`];
   for (const { width, height } of PHONES_SIDEWAYS) {
@@ -145,6 +145,7 @@ function checkShopSideways(): void {
         expect(Math.min(...widths), `${selector} at ${String(width)}x${String(height)}`).to.be.at.least(HIT_MIN_PX);
       }
     });
+    expectHitAreas({ width, height });
     // Chosen, a card for sale puts Buy in the bar; chosen again, it is put down.
     cy.get(`${ts(bgTestid.tavern)} .bg-card`).first().click();
     cy.get(ts(bgTestid.buy)).should("be.visible");
@@ -281,7 +282,7 @@ describe("66 Battlegrounds", () => {
   });
 
   it("the hero pick, the first shop and a find fit every screen", () => {
-    cy.visit(`${ROUTE}?seed=${E2E_SEED}`);
+    cy.visit(`${ROUTE}?fits=opening`);
     cy.get(ts(bgTestid.heroPick), { timeout: BOOT_TIMEOUT }).should("be.visible");
     checkScreen("hero-pick");
     checkHeroesSideways();
@@ -323,7 +324,7 @@ describe("66 Battlegrounds", () => {
   });
 
   it("the augment pick and a late shop fit every screen", () => {
-    cy.visit(`${ROUTE}?seed=${E2E_SEED}&skip=${String(E2E_LATE_ROUND)}`);
+    cy.visit(`${ROUTE}?fits=late&skip=${String(E2E_LATE_ROUND)}`);
     cy.get(ts(bgTestid.augments), { timeout: BOOT_TIMEOUT }).should("be.visible");
     checkScreen("augment-pick");
 
@@ -342,7 +343,7 @@ describe("66 Battlegrounds", () => {
 
   it("a whole game, from the hero pick to the places", () => {
     cy.viewport(viewports.desktop.width, viewports.desktop.height);
-    cy.visit(`${ROUTE}?seed=${E2E_SEED}`);
+    cy.visit(`${ROUTE}?fits=whole`);
     cy.get(ts(bgTestid.heroPick), { timeout: BOOT_TIMEOUT }).should("be.visible");
     cy.get(".bg-hero button").first().click();
     playFrom(1);

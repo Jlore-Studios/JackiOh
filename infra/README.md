@@ -89,7 +89,7 @@ them and a share of what CI's runs going have yet to ask for, the merge queue's 
 first, which never wait (bot/README.md "The runner gate", bot/go/internal/cigate). The
 `CI_GATE_ENVIRONMENT` variable is what turns it on: ci.yml's `gate` job and super.yml's first
 jobs name the environment through it, as does the `gate` job of each scan (`cigate.Scans`: CodeQL, the
-mutants, the dependency audit and the shadow-ban sweep, which go behind all CI), so with the variable
+mutants, the dependency audit, the shadow-ban sweep and Battlegrounds' daily games, which go behind all CI), so with the variable
 unset nothing waits. Both are in
 `github.json`. While it is on, a pull request's run shows "Waiting" on `what the change touches` and
 starts within 30 seconds while runners are free; the loop's log says `runner gate: started …`. To
@@ -171,6 +171,7 @@ other variable or loose though the job can write. Exempt are `ci.yml`, `pr-title
 | `lock-conversations.yml` | `RELEASE_LINE_OWNER` | locks threads |
 | `dependency-audit.yml` | `RELEASE_LINE_OWNER` | the weekly vulnerable-dependency issue; its scans are loose |
 | `codeql.yml` | `RELEASE_LINE_OWNER` | CodeQL's daily scan of `main`, and an issue for the night bot for each new critical or high alert |
+| `battlegrounds.yml` | `RELEASE_LINE_OWNER` | the issue of what is broken in Battlegrounds; its games and their report are loose |
 | `dequeued.yml` | `RELEASE_LINE_OWNER` | labels pull requests the merge queue dropped |
 
 **Set `false` in every copy.** `github.json` has both `true` here (Settings -> Secrets and variables

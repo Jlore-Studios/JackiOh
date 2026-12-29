@@ -27,6 +27,7 @@ pub mod field_craft;
 pub mod fuse;
 pub mod glitch;
 pub mod hero_power;
+pub mod judge;
 pub mod ky_competition;
 pub mod ky_test;
 pub mod last_boards;
@@ -62,6 +63,7 @@ pub use copied_text::*;
 pub use craft::*;
 pub use fuse::*;
 pub use hero_power::*;
+pub use judge::{Judge, duos_verdicts_of, recorded, recorded_duos, register_judge, verdicts_of};
 pub use ky_competition::*;
 pub use ky_test::*;
 pub use last_boards::*;
@@ -84,6 +86,5 @@ pub use crate::config::{
     CHAOS_COST_DISCOUNT, CHAOS_HEAL, CHAOS_MANA, CHAOS_RUSH_TOKENS, CHAOS_UNIT_COST, CHAOS_UNIT_COUNT,
     CRAFTED_CARD_COST, DIE_INSECT_DAMAGE, DIE_INSECT_LUCKY, FIRST_GRADE, FUSE_MIN_INGREDIENTS,
     GRADE_A_DAMAGE, GRADE_D_CARDS, GRADE_D_DISCOUNT, LIFE_TAP_DAMAGE, LIFE_TAP_DRAW, PING_DAMAGE, PLUCK_COST,
-    SCORER_DRY_RUN_PLAYS, SCORER_LOW_HEALTH, SCORER_WEIGHTS, STEADY_SHOT_RAISE, STITCHING_INGREDIENTS,
-    STITCHING_MAX_COST, TANK_UP_ARMOR,
+    SCORER_DRY_RUN_PLAYS, STEADY_SHOT_RAISE, STITCHING_INGREDIENTS, STITCHING_MAX_COST, TANK_UP_ARMOR,
 };

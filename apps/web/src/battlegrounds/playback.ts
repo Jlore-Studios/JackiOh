@@ -5,7 +5,7 @@
 // the views define each at the numbers the fight gives it (`input.numbers`, and nothing else of the input).
 
 import { CATALOG } from "@jackioh/cards";
-import type { BgFightView, CombatInput, CombatReplay } from "@jackioh/run";
+import type { BgFightView, CombatInput, CombatReplay, PerkFiring } from "@jackioh/run";
 import type { CardDefs, GameEvent, PlayerView } from "@jackioh/shared";
 
 import { newEventsSince } from "../game/animations.ts";
@@ -14,7 +14,8 @@ import { COMBAT_SUM_MS, COMBAT_SUM_SHARE } from "./config.ts";
 import { bgConstants } from "./content.ts";
 
 export type Playback =
-  | { kind: "steps"; views: readonly PlayerView[] }
+  /** Every perk that fired, by the replay step it fired on: the strip lights the granting augment then. */
+  | { kind: "steps"; views: readonly PlayerView[]; firings: readonly PerkFiring[] }
   /** The engine could not play it on the host either: a tie, with nothing to show. */
   | { kind: "unplayed" }
   /** This engine came to something else than the host's, whose result is the one that counts. */
@@ -102,14 +103,23 @@ function definedAt(views: readonly PlayerView[], numbers: NonNullable<CombatInpu
   return views.map((view) => ({ ...view, defs: view.defs === undefined ? fight : { ...fight, ...view.defs } }));
 }
 
-export function playbackOf({ input, side, result, unplayed }: BgFightView): Playback {
+let latest: { key: string; playback: Playback } | null = null;
+
+/** The last fight asked for is kept, since its screen and its music both read it. */
+export function playbackOf(fight: BgFightView): Playback {
+  const key = JSON.stringify([fight.input, fight.side, fight.result.hash, fight.unplayed]);
+  if (latest?.key !== key) latest = { key, playback: played(fight) };
+  return latest.playback;
+}
+
+function played({ input, side, result, unplayed }: BgFightView): Playback {
   if (unplayed === true) return { kind: "unplayed" };
   try {
     const answer = battlegrounds({ replayCombat: { input, seat: side } });
     if (answer.answer !== "replay" || answer.replay.result.hash !== result.hash) return { kind: "mismatch" };
     const views = definedAt(stepsOf(answer.replay), input.numbers ?? {});
     markEnding(views);
-    return { kind: "steps", views };
+    return { kind: "steps", views, firings: answer.replay.perkFirings ?? [] };
   } catch {
     return { kind: "mismatch" };
   }

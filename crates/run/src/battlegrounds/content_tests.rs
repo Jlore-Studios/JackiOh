@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use jackioh_engine::catalog::registered_catalog;
+use jackioh_engine::config::SKIRMISH_LACKS;
 use jackioh_engine::state::GameState;
 use jackioh_engine::wire::{
     AttackHealth, CardType, FaceKind, Keyword, KeywordKind, PLAYER_IDS, SetName, Winner, fill_params,
@@ -12,7 +13,7 @@ use jackioh_engine::wire::{
 use super::combat::{CombatInput, Warband, WarbandPerk, WarbandUnit, run_combat, watch_combat};
 use super::content::{
     BACKROW_FILE, BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTribe, BgTrigger,
-    BgUnit, IDLE_KEYWORDS, UNIT_FILES, bg_content, written,
+    BgUnit, UNIT_FILES, bg_content, is_unused, words_of, written,
 };
 use crate::config::{BG_ACTIONS_MAX, BG_AUGMENT_ROUNDS, BG_HERO_OPTIONS, BG_POOL_COPIES, BG_TIER_MAX};
 
@@ -69,17 +70,73 @@ fn every_rule(content: &BgContent) -> Vec<(&str, &BgRule)> {
     out
 }
 
+fn strings<'a>(value: &'a serde_json::Value, out: &mut Vec<&'a str>) {
+    match value {
+        serde_json::Value::String(text) => out.push(text),
+        serde_json::Value::Array(items) => items.iter().for_each(|item| strings(item, out)),
+        serde_json::Value::Object(fields) => fields.values().for_each(|field| strings(field, out)),
+        _ => {}
+    }
+}
+
+/// The one name a keyword is part of; an id writes it with a dash.
+const TOKEN_NAMES: [&str; 2] = ["rush token", "rush-token"];
+
+#[test]
+fn r9944000_nothing_in_the_mode_has_gives_or_names_the_three() {
+    let content = content();
+    let value = serde_json::to_value(&content).expect("the content is JSON");
+    let mut texts = Vec::new();
+    strings(&value, &mut texts);
+    let named: Vec<&str> = texts
+        .iter()
+        .copied()
+        .filter(|text| {
+            let mut text = text.to_lowercase();
+            for name in TOKEN_NAMES {
+                text = text.replace(name, "");
+            }
+            let mut words = text.split(|c: char| !c.is_alphanumeric());
+            words.any(|word| {
+                SKIRMISH_LACKS
+                    .iter()
+                    .any(|kind| kind.as_str().eq_ignore_ascii_case(word))
+            })
+        })
+        .collect();
+    assert_eq!(named, Vec::<&str>::new());
+    // Both faces, keywords and words, were among what was read.
+    let cleaver = &content.units["bg-nurse-cleaver"];
+    assert!(texts.contains(&"Charge") && texts.contains(&"Charge, Cleave"));
+    assert_eq!(cleaver.keywords.len(), 2);
+    assert_eq!(cleaver.radiant_keywords.len(), 2, "its card prints Charge there");
+    assert_eq!(
+        content.units["bg-krul"].radiant_text.lines().next(),
+        Some("Windfury, Frenzy")
+    );
+    assert_eq!(content.units["bg-boulder-fist-ogre"].text, "");
+}
+
+/// Its Rush is inside a sentence, so its entry writes the sentence without it, and this keeps the number its card's.
+#[test]
+fn r9944000_jlockeeds_weapons_says_its_cards_words_less_rush() {
+    let content = content();
+    let weapons = &content.backrow["bg-jlockeeds-weapons"];
+    let card = &registered_catalog()[&weapons.def];
+    for (face, said) in [
+        (FaceKind::Base, &weapons.text),
+        (FaceKind::Radiant, &weapons.radiant_text),
+    ] {
+        assert_eq!(
+            *said,
+            fill_params(card, face, None).replace(", Rush and ", " and ")
+        );
+    }
+}
+
 /// R1320: "upgrade" and "degrade" are the old words for Buff and Nerf, so a tavern goes up a tier instead.
 #[test]
 fn r1320_no_text_of_the_mode_says_upgrade_or_degrade() {
-    fn strings<'a>(value: &'a serde_json::Value, out: &mut Vec<&'a str>) {
-        match value {
-            serde_json::Value::String(text) => out.push(text),
-            serde_json::Value::Array(items) => items.iter().for_each(|item| strings(item, out)),
-            serde_json::Value::Object(fields) => fields.values().for_each(|field| strings(field, out)),
-            _ => {}
-        }
-    }
     let value = serde_json::to_value(content()).expect("the content is JSON");
     let mut texts = Vec::new();
     strings(&value, &mut texts);
@@ -140,7 +197,7 @@ fn bg4_every_unit_is_a_unit_of_the_catalog_with_a_tier_and_sound_text() {
             }
             for keyword in &face.keywords {
                 assert!(
-                    has_keyword(keywords, keyword.kind()) || IDLE_KEYWORDS.contains(&keyword.kind().as_str()),
+                    has_keyword(keywords, keyword.kind()) || is_unused(keyword.kind()),
                     "{id}: the card's {keyword:?} would work in combat and its text does not say so"
                 );
             }
@@ -191,7 +248,7 @@ fn bg4_an_entry_copies_no_words_or_keywords_of_its_card() {
         );
         let faces = [("text", FaceKind::Base), ("radiantText", FaceKind::Radiant)];
         for ((key, face), said) in faces.into_iter().zip(says[&id.to_string()]) {
-            let card = fill_params(&catalog[def], face, None);
+            let card = words_of(&catalog[def], face);
             match entry.get(key) {
                 Some(own) => assert_ne!(*own, card, "{id}: {key} is its card's own, so leave it out"),
                 None => {
@@ -297,6 +354,39 @@ fn bg7_bg8_heroes_and_augments_are_enough_to_offer() {
             "{id}: picking an augment aims at nothing"
         );
     }
+}
+
+/// Every augment has an icon of its own, so one added without its own fails here instead of rendering
+/// nothing or another augment's.
+#[test]
+fn bg8_every_augment_has_its_own_icon() {
+    let content = content();
+    let mut icons = BTreeSet::new();
+    for augment in content.augments.values() {
+        assert!(!augment.icon.is_empty(), "{} has no icon", augment.id);
+        assert!(
+            icons.insert(augment.icon.clone()),
+            "two augments share the {} icon",
+            augment.icon
+        );
+    }
+    assert_eq!(icons.len(), content.augments.len());
+}
+
+/// Every hero power has an icon of its own, for the same reason.
+#[test]
+fn bg7_every_hero_power_has_its_own_icon() {
+    let content = content();
+    let mut icons = BTreeSet::new();
+    for hero in content.heroes.values() {
+        assert!(!hero.power.icon.is_empty(), "{} has no power icon", hero.id);
+        assert!(
+            icons.insert(hero.power.icon.clone()),
+            "two hero powers share the {} icon",
+            hero.power.icon
+        );
+    }
+    assert_eq!(icons.len(), content.heroes.len());
 }
 
 #[test]
