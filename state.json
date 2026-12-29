@@ -2190,9 +2190,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-28T22:13:58Z",
-      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
+      "owner": "claude-8",
+      "owner_since": "2026-12-29T06:37:15Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` 5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-29T08:00:00Z; it can start again only in 22m, more than the 20 minutes an item waits for its owner",
       "pending_at": "2026-12-28T18:43:44Z",
       "pending_by": "jgoetzmann",
       "pending_request": false,
@@ -3161,7 +3161,7 @@
       }
     },
     "10071": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -3185,17 +3185,17 @@
       "issue": 10040,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-7",
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-29T06:11:36Z",
       "round_tier": "strong",
-      "run_id": "52410766608",
+      "run_id": "pending:b98abbf8-1798526189",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-28T23:44:01Z",
+      "started_at": "2026-12-29T06:37:15Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -41940,9 +41940,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T06:36:14Z",
+    "at": "2026-12-29T06:37:15Z",
     "url": "",
-    "what": "build #10149 on claude-8"
+    "what": "revise #10071 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T06:22:05Z",
