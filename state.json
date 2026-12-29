@@ -8699,10 +8699,14 @@
         "approvals": [],
         "builder": "muse",
         "built_by": "muse-2",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "38ca84884470892c3cf58f1874d4b8900b0e06af",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "10201": {
