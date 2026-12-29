@@ -282,7 +282,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_it_runs_after_the_scans_a_failed_one_too_but_not_in_a_cancelled_run(self):
         self.assertIn("    needs: analyze\n", self.job)
-        self.assertIn("    if: vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && needs.analyze.result != 'skipped')\n", self.job)
+        self.assertIn("    if: vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && needs.analyze.result != 'skipped')\n", self.job)
 
     def test_only_this_job_may_write_issues_and_it_only_reads_the_alerts(self):
         grants = re.findall(r"(?m)^      ([a-z-]+: (?:read|write))\b", self.job)
