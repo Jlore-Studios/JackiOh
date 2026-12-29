@@ -7299,8 +7299,8 @@
     "10162": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
-      "cross_rounds": 1,
+      "audit_tier": "strong",
+      "cross_rounds": 2,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -7317,19 +7317,50 @@
       },
       "interruptions": 0,
       "issue": 9605,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The generated sidecar is stale: the last commit edited id.yaml and did not regenerate id.json, so the export test will fail in CI and the game would load the old sentences and an old glossary term.",
+          "evidence": "`git show --stat 6592784d9` touches apps/web/src/i18n/id.json and crates/cards/languages/id.yaml, not crates/cards/languages/id.json. Comparing the parsed files shows 17 sentences that differ (e.g. yaml `{zone} {whose}: Jebakan tertutup ditaruh`, json `\u2026dipasang`; yaml `Empat jenis Antekmu`, json the broken `Empat jenismu Antek`), plus glossary `Once Per Game` (`Sekali per game` vs `Sekali per permainan`). `r9596000_every_languages_card_words_are_exported` (crates/tools/tests/language_data/mod.rs:328) asserts that no export is stale. Fix: after all other yaml edits, run `cargo test -p jackioh-tools --test export_card_text` twice and commit what it writes.",
+          "severity": "blocking",
+          "where": "crates/cards/languages/id.json:5"
+        },
+        {
+          "claim": "The log line for a stat loss is mistranslated: `{target} menjadi {attack}/{health}` says the Unit BECAME those stats, but the values are signed changes, so a -1/-1 nerf reads as the Unit now being -1/-1.",
+          "evidence": "crates/shared/src/log/lines.rs, GameEvent::Buffed: this sentence is used only when attack or health is below 0, and both are passed through `signed(...)` as deltas. Spanish has `{target} recibi\u00f3 {attack}/{health}`. Use a verb for receiving a change, e.g. `{target} mendapat {attack}/{health}`, then regenerate the sidecar.",
+          "severity": "blocking",
+          "where": "crates/cards/languages/id.yaml (sentence \"{target} got {attack}/{health}\")"
+        },
+        {
+          "claim": "The action Freeze is translated `Beku`, which is the glossary's word for the state Frozen; the glossary's word for Freeze is `Bekukan`. This breaks the issue's 'same English term is the same Indonesian term everywhere'.",
+          "evidence": "id.yaml glossary: `Freeze: Bekukan`, `Frozen: Beku`. The web has `\"Freeze\": \"Beku\"` and `\"Freeze only\": \"Hanya beku\"`. `Freeze` labels the tavern button (apps/web/src/battlegrounds/shop/TavernBar.tsx:95) and mode choices whose detail is `Freeze a Unit.` (apps/web/src/game/modeText.ts:87, 252, 267). docs/i18n.md lists 'Freeze and Frozen' among the pairs not to share a word. Fix both entries to use `Bekukan`.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/id.json:2039"
+        },
+        {
+          "claim": "The small face drops Radiant from two of the summoned cards: the Indonesian makes only the Vain Crystal Radiant and leaves Blackclaw and Ghostwing reading as base cards.",
+          "evidence": "English: `a Radiant Vain Crystal, Blackclaw and Ghostwing`. Indonesian: `satu Kristal Sia-sia Bercahaya, Cakar Hitam, dan Sayap Hantu`. An adjective after the first noun does not carry to later ones. Spanish keeps it for all (`Invoca Radiantes \u2026`), and this file's own Starship faces put `Bercahaya` after the last name in a list. Put it after each name, e.g. `Cakar Hitam Bercahaya, dan Sayap Hantu Bercahaya`, then regenerate the sidecar.",
+          "severity": "blocking",
+          "where": "crates/cards/languages/id.yaml (sentence \"Costs ({discount}) less each turn.\\nSummon {turrets|Radiant Turret|Radiant Turrets}, \u2026\")"
+        },
+        {
+          "claim": "Roll-Lock is `Kunci Acak` ('random lock'), the dice reading the guide warns about, so the role-lock meaning is lost in the tag and in every `Kunci Acak: Atas/Tengah/Pendukung` name. The PR's reason, 'random-lock per guide', misreports the guide.",
+          "evidence": "docs/i18n.md, 'What Spanish taught': `Roll-Lock` is a pun on 'role lock', its cards 'are named for the five League of Legends roles, not for dice', and 'the other columns still say dice, so check yours'. The id column is one of those. Choose a role word (e.g. `Kunci Peran`) and change the tag, its `tagsShort` entry `Kack`, the name ledger, every `Roll Lock:` sentence in both files and the guide's id cell together.",
+          "severity": "blocking",
+          "where": "crates/cards/languages/id.yaml (terms.tags \"Roll-Lock\")"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2026-12-29T09:40:51Z",
+      "queued_at": "2026-12-29T09:57:59Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "52494523374",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "cross-review",
       "started_at": "2026-12-29T09:48:10Z",
       "stop_requested": false,
       "taken_asks": [],
