@@ -217,6 +217,8 @@ const SCRIPTED_BARE: &[(&str, &str)] = &[
     ("vainglorious-052", "its aura raises its own stats (R5039000, R8716000)"),
     ("vainglorious-162", "Joule's near Armor is her own (R5039000, R8716000)"),
     ("vainglorious-103", "Crystal Hoarder's aura raises its own stats (R7773001)"),
+    ("battlegrounds-090", "Anime Armor guards itself alone (R9966003)"),
+    ("battlegrounds-093", "Hired Shrimp's Poisonous is its own strike's (R9966004)"),
 ];
 
 /// Cards that print "Aura:" while their script sets no standing hook.

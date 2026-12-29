@@ -81,7 +81,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_HEALTH` | A point of the hero's Health or Armor: 6 | [[§18.11]] |
 | `BG_BOT_TRAP` | A Trap in a close fight: 20 | [[§18.11]] |
 | `BG_BOT_CLOSE` | How far apart two seats' streaks and tiers are for their fight to be called close: 4 | [[§18.11]] |
-| `BG_BOT_GIANT` | The Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it: [4, 6, 8, 10, 12, 15, 18, 23, 31, 40, 51, 62, 76, 94, 113, 134] | [[§18.11]] |
+| `BG_BOT_GIANT` | The Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it: [4, 6, 8, 10, 12, 14, 17, 23, 31, 40, 51, 63, 78, 96, 116, 134] | [[§18.11]] |
 | `BG_BOT_POISON` | Of that Unit, the percent a Poisonous one destroys: 45 | [[§18.11]] |
 | `BG_BOT_BEHIND` | In percent, what a trick for one fight is worth to a seat that is behind: 125 | [[§18.11]] |
 | `BG_BOT_LEADS_SMALL_FROM` | The weakest strength that sends its smallest Unit first when it is ahead: 4 | [[§18.11]] |
@@ -229,6 +229,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - The title screen's hand, Battlegrounds cards as often as the player plays the mode ([[R9961000]]).
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
+- Ten cards that beat a bigger warband by a trick, how often the smaller side wins ([[R9966000]]), and the bots that play them ([[R9966001]]) (issue #9966).
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked

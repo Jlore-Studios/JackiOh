@@ -19523,6 +19523,58 @@ battlegrounds-083: # The Kraken
     name: "克拉肯"
     base: "每场战斗中，首次此单位消灭一个单位时，永久获得其攻击力和生命值。"
     radiant: "每场战斗中，前{times}次此单位消灭一个单位时，永久获得其攻击力和生命值。"
+battlegrounds-090: # Anime Armor
+  zh:
+    name: "二次元护甲"
+    base: "此单位受到的前{hits}次攻击每次仅造成{cap}点伤害。"
+    radiant: "此单位受到的前{hits}次攻击每次仅造成{cap}点伤害。"
+    previews:
+      hits on this: 次攻击
+battlegrounds-091: # Sacked
+  zh:
+    name: "装袋"
+    base: "当一个敌方单位攻击时揭示：将它装进一个由你控制的麻袋，麻袋死亡时它会返回。该攻击结束。"
+    radiant: "当一个敌方单位攻击时揭示：将它装进一个由你控制的麻袋，麻袋死亡时它归你所有。该攻击结束。"
+battlegrounds-091-1: # Sack
+  zh:
+    name: "麻袋"
+    base: "亡语：召唤装在其中的单位，保持其原样。"
+    radiant: "亡语：召唤装在其中的单位，保持其原样。"
+battlegrounds-092: # Bad Luck Felinor
+  zh:
+    name: "霉运猫族"
+    base: "嘲讽\n亡语：消灭此单位的单位只剩{attack}点攻击力。"
+    radiant: "嘲讽，复生\n亡语：消灭此单位的单位只剩{attack}点攻击力。"
+battlegrounds-093: # Hired Shrimp
+  zh:
+    name: "打工虾"
+    base: "此单位攻击攻击力更高的单位时拥有剧毒。"
+    radiant: "圣盾\n此单位攻击攻击力更高的单位时拥有剧毒。"
+battlegrounds-094: # Paul Allen's Ghost
+  zh:
+    name: "保罗·艾伦的幽灵"
+    base: "当这张牌在你的墓地中时：你的最后一个单位死亡时，重新召唤此单位，每场战斗一次。"
+    radiant: "当这张牌在你的墓地中时：你的最后一个单位死亡时，重新召唤此单位，每场战斗一次。"
+battlegrounds-095: # Wormhole
+  zh:
+    name: "虫洞"
+    base: "当一个敌方单位攻击时揭示：它与其目标交换攻击力。"
+    radiant: "当一个敌方单位攻击时揭示：它与其目标交换攻击力。使该目标获得圣盾。"
+battlegrounds-096: # Soul Mirror
+  zh:
+    name: "灵魂之镜"
+    base: "攻击力最高的敌方单位受到等同于其攻击力的伤害。"
+    radiant: "攻击力最高的{units}个敌方单位受到等同于其攻击力的伤害。"
+battlegrounds-097: # Plagiarized: Social Engineer
+  zh:
+    name: "抄袭：社会工程师"
+    base: "战斗开始时：交换此单位与其对面的敌方单位的控制权。"
+    radiant: "战斗开始时：交换此单位与攻击力最高的敌方单位的控制权。"
+battlegrounds-098: # Normalization Module
+  zh:
+    name: "标准化模块"
+    base: "星舰部件\n发射时，攻击力最高的敌方单位失去其获得的攻击力和生命值。"
+    radiant: "星舰部件\n发射时，攻击力最高的{units}个敌方单位失去其获得的攻击力和生命值。"
 vaingloriousplus-001: # Ozo
   flavour: He throws the ring, chases the ring and is somehow always already under the ring.
   voice:

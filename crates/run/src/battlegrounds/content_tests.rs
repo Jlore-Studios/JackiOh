@@ -578,7 +578,7 @@ fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
             shipped += 1;
         }
     }
-    assert_eq!(shipped, 27);
+    assert_eq!(shipped, 30);
     for left_out in ["Bread and Butter", "Craft a Card"] {
         assert!(dealt.values().all(|name| *name != left_out), "{left_out} is here");
     }
@@ -588,7 +588,7 @@ fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
         .values()
         .filter(|card| card.kind == BgBackrowKind::Trap)
         .count();
-    assert_eq!((traps, content.backrow.len() - traps, sold), (19, 19, 30));
+    assert_eq!((traps, content.backrow.len() - traps, sold), (21, 19, 31));
 }
 
 /// The start of a round sets the gold and the free refreshes: `goldNext` is what a fight's end may pay.

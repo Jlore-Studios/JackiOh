@@ -287,5 +287,15 @@
     "text": "Your other Felinors have +1/+1.",
     "radiantText": "Your other Felinors have +2/+2.",
     "token": true
+  },
+  {
+    "id": "bg-bad-luck-felinor",
+    "name": "Bad Luck Felinor",
+    "def": "battlegrounds-092",
+    "tier": 3,
+    "trick": 40,
+    "tribes": ["Felinor"],
+    "attack": 3,
+    "health": 3
   }
 ]

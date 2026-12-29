@@ -397,5 +397,27 @@
     "price": 4,
     "rules": [{"on": "shopEnd", "effects": [{"type": "growStarship", "attack": 1, "health": 1}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "growStarship", "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-sacked",
+    "name": "Sacked",
+    "def": "battlegrounds-091",
+    "kind": "trap",
+    "tier": 2,
+    "trick": 65,
+    "price": 1,
+    "text": "When an enemy Unit attacks, stuff it into your Sack. When the Sack dies it returns. Tokens don't.",
+    "radiantText": "When an enemy Unit attacks, stuff it into your Sack. When the Sack dies, the Unit is yours."
+  },
+  {
+    "id": "bg-wormhole",
+    "name": "Wormhole",
+    "def": "battlegrounds-095",
+    "kind": "trap",
+    "tier": 3,
+    "trick": 50,
+    "price": 2,
+    "text": "When an enemy Unit attacks, it and the Unit it attacks swap Attack.",
+    "radiantText": "When an enemy Unit attacks, it and the Unit it attacks swap Attack. Yours gains Divine Shield."
   }
 ]

@@ -1080,7 +1080,7 @@ pub const BG_BOT_TRAP: i32 = 20;
 /// How far apart two seats' streaks and tiers are for their fight to be called close.
 pub const BG_BOT_CLOSE: i32 = 4;
 /// R9966001: the Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it.
-pub const BG_BOT_GIANT: [i32; 16] = [4, 6, 8, 10, 12, 15, 18, 23, 31, 40, 51, 62, 76, 94, 113, 134];
+pub const BG_BOT_GIANT: [i32; 16] = [4, 6, 8, 10, 12, 14, 17, 23, 31, 40, 51, 63, 78, 96, 116, 134];
 /// Of that Unit, the percent a Poisonous one destroys: it hits any of them.
 pub const BG_BOT_POISON: i32 = 45;
 /// In percent, what a trick for one fight is worth to a seat that is behind.

@@ -12,7 +12,7 @@ use crate::effects::summon::{SummonPlacement, summon_existing_card, summon_fresh
 use crate::effects::targets::{PlayerSpec, TargetSpec, instance_by_id_or_spec, player_of, self_on_its_stay};
 use crate::effects::tune::{TuneDirection, tune_once};
 use crate::script::Effect;
-use crate::state::{CardInstance, HeldCard, find_instance, find_instance_mut};
+use crate::state::{CardInstance, Exertion, HeldCard, find_instance, find_instance_mut};
 use crate::wire::{GameEvent, ZoneName};
 
 /// Whom it is summoned for: its controller when taken, or the holder's.
@@ -51,6 +51,9 @@ pub struct HoldArgs {
     /// R5347000: only the holder's Death returns it; else it stays exiled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_death: Option<bool>,
+    /// R9966002: it waits as it stood, without R78's reset, and comes back so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub as_it_was: Option<bool>,
 }
 
 /// R1850003: take `target`'s face-up permanent off the field, beneath the running card or a summoned
@@ -93,7 +96,16 @@ pub fn hold_beneath(args: HoldArgs) -> Effect {
         let token = crate::zones::is_unit_token(ctx.state, &card);
         let mut taken: CardInstance = card.clone();
         crate::zones::cease_to_exist(ctx.state, &mut taken);
-        crate::zones::reset_instance(&mut taken);
+        if args.as_it_was == Some(true) {
+            // R171: what it spent was that stay's.
+            taken.exertion = Exertion {
+                attacked: false,
+                switched: false,
+                attacks: None,
+            };
+        } else {
+            crate::zones::reset_instance(&mut taken);
+        }
         let holder_id = match &args.holder {
             None => me.unwrap_or_default(),
             Some(holder) => {

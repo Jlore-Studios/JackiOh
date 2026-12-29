@@ -633,6 +633,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-024", NO_RANKING),
     ("battlegrounds-035", NO_RANKING),
     ("battlegrounds-037", NO_RANKING),
+    ("battlegrounds-097", NO_RANKING),
     ("classic-058", NO_RANKING),
     ("classic-088", NO_RANKING),
     ("classicplus-018", NO_RANKING),
@@ -1310,6 +1311,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
 /// Test-pinned: sorted, reasoned, unlisted, a launch trigger on each face; every such card is listed or here.
 pub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-029", BATTLEGROUNDS_CARD),
+    ("battlegrounds-098", BATTLEGROUNDS_CARD),
     ("stinkyscape-090", CLEARED_2026_10_28),
     ("stinkyscape-106", CLEARED_2026_10_28),
     (
@@ -2986,6 +2988,8 @@ pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-048", ANSWER_IN_STEP),
     ("battlegrounds-050", ANSWER_IN_STEP),
     ("battlegrounds-063", ANSWER_IN_STEP),
+    ("battlegrounds-091", ANSWER_IN_STEP),
+    ("battlegrounds-095", ANSWER_IN_STEP),
     ("classicplus-001", ANSWER_IN_STEP),
     ("classicplus-002", ANSWER_IN_STEP),
     ("felinorsvshumans-124", ANSWER_IN_STEP),

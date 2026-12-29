@@ -1557,11 +1557,12 @@ mod tests {
         let mut older = String::new();
         for line in text.lines() {
             let mut line: Value = serde_json::from_str(line).expect("a line of JSON");
-            let dropped = line.as_object_mut().expect("an object").remove("tricks");
-            for round in line["rounds"].as_array_mut().into_iter().flatten() {
-                assert!(dropped.is_some());
-                let sizes = round.as_object_mut().expect("a round").remove("sizes");
-                assert!(sizes.is_some());
+            if let Some(game) = line.get_mut("Ok").and_then(Value::as_object_mut) {
+                assert!(game.remove("tricks").is_some());
+                for round in game["rounds"].as_array_mut().expect("rounds") {
+                    let sizes = round.as_object_mut().expect("a round").remove("sizes");
+                    assert!(sizes.is_some());
+                }
             }
             older.push_str(&format!("{line}\n"));
         }

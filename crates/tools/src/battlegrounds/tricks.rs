@@ -5,9 +5,11 @@
 use std::collections::BTreeMap;
 
 use jackioh_engine::rng::Rng;
-use jackioh_engine::wire::{KeywordKind, PlayerId, Winner, has_keyword};
-use jackioh_run::battlegrounds::combat::{CombatInput, WarbandCard, WarbandCast, WarbandUnit, run_combat};
-use jackioh_run::battlegrounds::{BgBackrowKind, BgContent, BgEffect, BgSpell, BgState};
+use jackioh_engine::wire::{KeywordKind, PLAYER_IDS, PlayerId, Winner, has_keyword};
+use jackioh_run::battlegrounds::combat::{
+    CombatInput, Warband, WarbandCard, WarbandCast, WarbandUnit, run_combat,
+};
+use jackioh_run::battlegrounds::{BgBackrowKind, BgContent, BgEffect, BgSpell, BgState, BgUnit};
 use jackioh_run::config::BG_LANES;
 use serde::{Deserialize, Serialize};
 
@@ -24,6 +26,11 @@ pub struct Trick {
     pub tied: Added,
     /// The share it wins without.
     pub before: Added,
+    /// The sides of all fights that had it as the bots played them, and those of them that lost.
+    #[serde(default)]
+    pub had: u32,
+    #[serde(default)]
+    pub lost: u32,
 }
 
 pub type Tricks = BTreeMap<String, Trick>;
@@ -34,6 +41,8 @@ pub fn join(into: &mut Tricks, other: &Tricks) {
         own.won.join(&trick.won);
         own.tied.join(&trick.tied);
         own.before.join(&trick.before);
+        own.had += trick.had;
+        own.lost += trick.lost;
     }
 }
 
@@ -75,6 +84,38 @@ fn opening(spell: &BgSpell) -> Option<WarbandCast> {
     spell.rules.iter().find_map(|rule| find(&rule.effects))
 }
 
+fn has(side: &Warband, card: &str) -> bool {
+    side.units.iter().any(|unit| unit.card == card)
+        || side.backrow.iter().any(|set| set.card == card)
+        || side.opening.iter().any(|cast| cast.card == card)
+}
+
+fn is_trick(unit: &BgUnit) -> bool {
+    !unit.token && (unit.trick > 0 || has_keyword(&unit.keywords, KeywordKind::Poisonous))
+}
+
+/// Who had which trick in the round's fights, and lost all the same.
+fn count(into: &mut Tricks, content: &BgContent, state: &BgState) {
+    let units = content.units.values().filter(|unit| is_trick(unit));
+    let units = units.map(|unit| (&unit.name, unit.def.clone()));
+    let traps = content.backrow.values().filter(|trap| trap.trick > 0);
+    let traps = traps.map(|trap| (&trap.name, trap.def.clone()));
+    let spells = content.spells.values().filter(|spell| spell.trick > 0);
+    let spells = spells.filter_map(|spell| Some((&spell.name, opening(spell)?.card)));
+    for (name, card) in units.chain(traps).chain(spells) {
+        for fight in &state.fights {
+            for side in PLAYER_IDS
+                .into_iter()
+                .filter(|side| has(fight.input.side(*side), &card))
+            {
+                let trick = into.entry(name.clone()).or_default();
+                trick.had += 1;
+                trick.lost += u32::from(fight.result.winner == won_by(side.opponent()));
+            }
+        }
+    }
+}
+
 /// `input` with `unit` in the place of its `at`th.
 fn with_unit(input: &CombatInput, side: PlayerId, at: usize, unit: WarbandUnit) -> CombatInput {
     let mut input = input.clone();
@@ -84,6 +125,7 @@ fn with_unit(input: &CombatInput, side: PlayerId, at: usize, unit: WarbandUnit) 
 
 /// One lopsided fight of the round's in `each`, with every trick its smaller side could hold.
 pub fn try_tricks(into: &mut Tricks, content: &BgContent, state: &BgState, each: u32) {
+    count(into, content, state);
     let mut rng = Rng::new(&format!("trick-{}-{}", state.seed, state.round), 0);
     for fight in &state.fights {
         let Some(side) = underdog(&fight.input) else {
@@ -119,11 +161,8 @@ pub fn try_tricks(into: &mut Tricks, content: &BgContent, state: &BgState, each:
                 lane: given_up.lane,
                 ..WarbandUnit::default()
             };
-            let tricks = content.units.values().filter(|unit| {
-                !unit.token
-                    && unit.tier <= tavern
-                    && (unit.trick > 0 || has_keyword(&unit.keywords, KeywordKind::Poisonous))
-            });
+            let tricks = content.units.values();
+            let tricks = tricks.filter(|unit| unit.tier <= tavern && is_trick(unit));
             for unit in tricks {
                 let mut with = with_unit(
                     input,

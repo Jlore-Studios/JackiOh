@@ -70,6 +70,9 @@ pub struct TrickRow {
     pub name: String,
     pub tier: i32,
     pub fights: u32,
+    /// The sides of all fights that had it, and the share of them that lost.
+    pub had: u32,
+    pub lost: f64,
     pub before: f64,
     pub won: f64,
     pub error: f64,
@@ -558,6 +561,8 @@ fn trick_rows(content: &BgContent, games: &[&Game]) -> Vec<TrickRow> {
             tier: tier_of(content, &name),
             name,
             fights: trick.won.fights,
+            had: trick.had,
+            lost: f64::from(trick.lost) / f64::from(trick.had.max(1)),
             before: trick.before.mean(),
             won: trick.won.mean(),
             error: trick.won.error(),
@@ -1158,20 +1163,30 @@ pub fn print(report: &Report) {
     }
     if !report.tricks.is_empty() {
         println!(
-            "\n{:<40}{:>5}{:>8}{:>8}{:>8}{:>7}{:>7}",
-            "What a trick adds to the smaller side", "tier", "fights", "before", "wins", "±", "ties"
+            "\n{:<40}{:>5}{:>8}{:>8}{:>8}{:>7}{:>7}{:>8}{:>7}",
+            "What a trick adds to the smaller side",
+            "tier",
+            "fights",
+            "before",
+            "wins",
+            "±",
+            "ties",
+            "had it",
+            "lost"
         );
     }
     for row in &report.tricks {
         println!(
-            "{:<40}{:>5}{:>8}{:>7.1}%{:>+7.1}%{:>7.1}{:>+6.1}%",
+            "{:<40}{:>5}{:>8}{:>7.1}%{:>+7.1}%{:>7.1}{:>+6.1}%{:>8}{:>6.1}%",
             row.name,
             row.tier,
             row.fights,
             100.0 * row.before,
             100.0 * row.won,
             100.0 * row.error,
-            100.0 * row.tied
+            100.0 * row.tied,
+            row.had,
+            100.0 * row.lost
         );
     }
     print_comps(&report.comps);

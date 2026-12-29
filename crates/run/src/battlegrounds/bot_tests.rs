@@ -401,6 +401,8 @@ fn r9966001_a_trap_that_is_a_trick_is_for_the_seat_behind() {
         lobby.field_strong(0);
         // A round before either would rather have the next tier.
         lobby.state.round = 6;
+        // One whose power takes no gold, which the Trap needs.
+        lobby.seat_mut(0).hero = Some("bg-hero-big-d-fender".into());
         lobby.seat_mut(1).tier = theirs;
         let trap = lobby.with(|table| {
             let card = table.take(0, "bg-traitorous-blood");

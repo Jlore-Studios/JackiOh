@@ -310,5 +310,15 @@
     "text": "Next combat: Your leftmost Unit has Cleave.",
     "token": true,
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "buff", "to": {"who": "leftmost"}, "keywords": [{"kind": "Cleave"}]}]}]}]
+  },
+  {
+    "id": "bg-soul-mirror",
+    "name": "Soul Mirror",
+    "def": "battlegrounds-096",
+    "tier": 5,
+    "trick": 60,
+    "price": 4,
+    "text": "Next combat: The enemy Unit with the most Attack takes damage equal to its Attack.",
+    "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "battlegrounds-096"}]}]}]
   }
 ]
