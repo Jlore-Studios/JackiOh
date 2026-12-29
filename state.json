@@ -46704,15 +46704,14 @@
     "what": "suggestions (battlegrounds) on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-29T19:14:26Z",
+    "at": "2026-12-29T19:30:26Z",
     "notes": [
-      "delivered revise #10199 on muse-4 (run 52584349418): built",
-      "delivered review #10198 on claude-4 (run 52580897343): approved",
-      "started review #10199 on muse-4 (run 52595365770)",
-      "started revise #10229 on claude-4 (run 52595545606)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-29T22:00:00Z; it can start a build or a plan again in 2h 36m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10244 behind #10178 (being built now) (`crates/engine/tests/rules/backrow_piles.rs`, `spec/03-zones.md`), until 14:02 at most",
+      "delivered revise #10241 on muse-1 (run 52590064425): approved",
+      "started suggest on muse-1 (run 52597974642)",
+      "started suggest on muse-2 (run 52598153113)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-29T22:00:00Z; it can start a build or a plan again in 2h 22m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10171 behind #10071, #10178 (being built now) and #10241 (`apps/web/src/game/board.css`, `apps/web/src/game/Board.tsx`, `apps/web/src/game/Board.test.tsx`), until 15:33 at most; #10172 behind #10229 (`apps/web/src/routes/stats.tsx`), until 15:33 at most; #10244 behind #10178 (being built now) (`crates/engine/tests/rules/backrow_piles.rs`, `spec/03-zones.md`), until 14:02 at most",
       "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (98 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (73 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -47436,7 +47435,7 @@
     "52597974642": "2026-12-29T19:36:02Z",
     "52598153113": "2026-12-29T19:37:05Z"
   },
-  "loop_tick": "2026-12-29T19:14:26Z",
+  "loop_tick": "2026-12-29T19:30:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
