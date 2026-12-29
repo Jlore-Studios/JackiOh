@@ -5693,6 +5693,13 @@
     "10135": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T05:14:56Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "no hard line holds: four files in apps/web, one client string with its es/zh-CN translations and tests; no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
