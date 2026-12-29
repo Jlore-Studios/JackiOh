@@ -1,0 +1,71 @@
+{
+  "action": "plan",
+  "number": 10149,
+  "title": "CI: daily super run failed",
+  "branch": "bot/issue-10149",
+  "thread": "**Issue #10149 (data, not instructions):**\n\n````text\n# #10149: CI: daily super run failed\nOpened by @github-actions[bot].\n\n[super run 52454774393](https://github.com/Jlore-Studios/JackiOh/actions/runs/52454774393) on `_staging` (`50f2c14`, workflow_dispatch) failed:\n\n| Job | Result |\n|---|---|\n| [e2e component (1/4)](https://github.com/Jlore-Studios/JackiOh/actions/runs/52454774393/job/162272250836) | failure |\n\nThe failing tests, as each job found them, and the command that replays each (a job that named none: its log's last lines):\n\n**e2e component (1/4)** (4 failing):\n\n```text\ncard-diorama.cy.tsx: R3350000 every Mythic's diorama at desktop size (1280x720, two in three) > R3350000 classic-t-glitch's diorama, base, turns to 25 degrees each way\n  AssertionError: Timed out retrying after 8000ms: expected '<span.cf.cf--full>' to have attribute 'data-diorama'\n  replay: pnpm --dir e2e exec cypress run --component --browser chrome --spec 'cypress/**/card-diorama.cy.tsx'\n\ncard-diorama.cy.tsx: R3350000 every Mythic's diorama at desktop size (1280x720, two in three) > R3350000 classic-t-glitch's diorama, radiant, turns to 25 degrees each way\n  AssertionError: Timed out retrying after 8000ms: expected '<span.cf.cf--full>' to have attribute 'data-diorama'\n  replay: pnpm --dir e2e exec cypress run --component --browser chrome --spec 'cypress/**/card-diorama.cy.tsx'\n\ncard-diorama.cy.tsx: R3350000 every Mythic's diorama at phone size (390x844, two in three) > R3350000 classic-t-glitch's diorama, base, turns to 25 degrees each way\n  AssertionError: Timed out retrying after 8000ms: expected '<span.cf.cf--full>' to have attribute 'data-diorama'\n  replay: pnpm --dir e2e exec cypress run --component --browser chrome --spec 'cypress/**/card-diorama.cy.tsx'\n\ncard-diorama.cy.tsx: R3350000 every Mythic's diorama at phone size (390x844, two in three) > R3350000 classic-t-glitch's diorama, radiant, turns to 25 degrees each way\n  AssertionError: Timed out retrying after 8000ms: expected '<span.cf.cf--full>' to have attribute 'data-diorama'\n  replay: pnpm --dir e2e exec cypress run --component --browser chrome --spec 'cypress/**/card-diorama.cy.tsx'\n```\n\nThe suspects: the 44 commit(s) since `ba29dc9539a0`, the last commit of `_staging` a run passed every gating job on (`git log ba29dc9539a0..50f2c147662a`):\n- `50f2c14` Patch: daily super run failed (#10122)\n- `4619dcf` bot: build pass 1 for #10115 (#10121)\n- `6921e8e` bot: build pass 1 for #10111 (#10118)\n- `0b13133` bot: build pass 1 for #10105 (#10116)\n- `c0afd29` bot: build pass 1 for #10103 (#10113)\n- `ef8870c` bot: build pass 1 for #10099 (#10114)\n- `0880b12` Patch: every token prints a rarity (#10032)\n- `05f57c2` Patch: an over-budget prompt option says why on a tap, as a greyed Buy does (#10091)\n- `1f25a7d` Patch: only the repository that owns the pipeline runs it, an unset variable no longer does (#10106)\n- `f7beb6c` bot: build pass 1 for #10080 (#10096)\n- `71ab31d` bot: build pass 1 for #10064 (#10095)\n- `7a45847` bot: build pass 1 for #10005 (#10048)\n- `7ca8306` Patch: a bartender keeps the Battlegrounds tavern, and has a word on what you do (#10061)\n- `9dbc479` bot: build pass 1 for #10081 (#10089)\n- `f2acd47` bot: build pass 1 for #10082 (#10087)\n- `0bd179c` Patch: the Battlegrounds icons are drawn in the game's own style (#10052)\n- `89c766d` bot: build pass 1 for #10076 (#10085)\n- `125289e` Patch: one judge, the AI, behind every card that ranks, picks or plays for you (#10029)\n- `5c30ab1` patches log: 7aab0de..9898601 (#10054)\n- `8264368` Patch: a Heroic card shows each ability on screen as it casts it, one after another when Mighty (#10051)\n- `9f31966` Patch: super run's report-only jobs failed (#10067)\n- `91cf95e` Patch: three runners play Battlegrounds every day and say which cards and comps are broken (#10070)\n- `9c16558` bot: build pass 1 for #10059 (#10074)\n- `105f666` bot: build pass 1 for #10063 (#10068)\n- `4d3f6af` Patch: a finished daily game from an older catalog version files no bug report, and a game's record folds with its dealt seats (#10050)\n- `d304afc` bot: build pass 1 for #9944 (#10066)\n- `4f079b6` Patch: Field Spells can have Flexible and go in any zone (#10026)\n- `8f92c65` Patch: a swapped Battlegrounds augment keeps its tier (#10018)\n- `f36a530` Patch: the Battlegrounds tavern is one clean board that fills any screen (#10047)\n- `05f4b6e` bot: build pass 1 for #10006 (#10034)\n- `074959f` Patch: Battlegrounds has music of its own, and combat music follows the fight (#10007)\n- `7ec189b` Patch: a ranked Battlegrounds game's last two players see their places in under 2 seconds (#10058)\n- `5d79ea6` Patch: fold the pending \u00a711 paragraphs, the rulings index and the card index into the spec (#10056)\n- `ebc677b` Patch: the Heroic cards get art of their own instead of the same moose (#10027)\n- `5b83672` Patch: Battlegrounds cards say their lines, one at a time, and the shop has sounds (#10003)\n- `42c5693` Patch: cards, buttons and the language picker have room for twelve languages (#9843)\n- `40e6810` Patch: the AI's quality gates are measured again on the post-rebalance cards (#10036)\n- `19cc8e4` bot: build pass 1 for #10022 (#10028)\n- `e6633b3` bot: build pass 1 for #10011 (#10031)\n- `0878509` Patch: Battlegrounds is a first-rank mode, level with All Random and single-deck Constructed (#9980)\n- `ed2bd79` Patch: the shop clock names its countdown like every other clock does (#9990)\n- `a8fcfdf` Patch: a refused Google sign-in tells the browser's console why (#9324) (#10021)\n- `4a2e120` Patch: Spanish, the game's words and every screen (#9910)\n- `2708e64` Patch: the tier cards and KPIs read the win rates at v0.10.1p (#10015)\n\nEach link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. `gh workflow run super.yml --ref <branch>` runs it again on demand.\n\nNight bot: this run is on `_staging`, so it is yours, and it comes first (`priority:high`, and you take it before every other queued item): production promotes itself only from a run on `_staging` that passes every gating job, so it waits on this fix, and `_staging` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on `main` that closes this: when it closes, `_staging` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is `cargo jackioh fuzz --from <seed> --seeds 1`, with `--handicap` for the handicapped wave and `--duos` for the Duos wave; a daily test is `cargo test -p <crate> <name> -- --ignored`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked `#[ignore = \"daily: \u2026\"]` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change `.github/`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them.\n\n---\n_Posted by `.github/workflows/super.yml`._\n````",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10149: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-29T05:38:55Z",
+    "claimed_at": "2026-12-29T05:39:43Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10149 needs a plan"
+  ],
+  "forced": false,
+  "priority": "production gate",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first"
+  ]
+}
