@@ -4498,9 +4498,11 @@
     "10113": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T01:32:59Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T01:58:04Z",
         "family": "muse",
@@ -4510,6 +4512,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: rematch offers stay on screen while the socket reconnects\"} -->\n- ## What changed\n- [Rematch.tsx](/home/runner/work/_temp/work/item-10103/apps/web/src/routes/Rematch.tsx:221) no longer hides the whole panel whenever the socket isn't open. The early return is now split: `status === null` still renders nothing (nothing known on first load), and `closed` / `refused` / `elsewhere` sti\u2026\n- [Rematch.test.tsx](/home/runner/work/_temp/work/item-10103/apps/web/src/routes/Rematch.test.tsx) gained five tests: reconnecting keeps the incoming offer with both buttons disabled, connecting does the same, reconnecting keeps the waiting line, reconnecting keeps the refusal alert, and flipping bac\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/routes/Rematch.test.tsx` \u2014 all 42 tests pass (37 existing, 5 new), including the existing `closed`-renders-nothing and R3791000 cases.\n- - `pnpm exec eslint` on both touched files \u2014 clean.\n- - `pnpm --dir apps/web typecheck` \u2014 clean (it core-dumped on the default Node heap, which is environmental; it passes with `NODE_OPTIONS=--max-old-space-size=6144`).\n- - No `spec check` impact: render-only change, no ruling added or cited.\n- ## Decisions the issue left open\n- - I kept the opponent-left line behind the same gate, so it also survives a reconnect rather than blinking out; `opponentLeftInResult` and the R3694000 `closed` behavior are untouched.\n- - I did not disable the lean picker \u2014 the issue and its acceptance criteria name only the two offer buttons, and the picker only writes local state and clears `error`.\n- - I added one test the plan didn't require (connecting keeps the incoming line) because the issue explicitly names both `connecting` and `reconnecting` and they share the gate, so pinning both was nearly free.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10103 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10103/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10103,
       "kind": "review",
       "live": "reviewing",
