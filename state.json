@@ -7607,7 +7607,8 @@
       "started_at": "2026-12-29T16:52:51Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 0,
+      "waiting_comment": 8194195708
     },
     "10178": {
       "action": "build",
