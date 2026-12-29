@@ -37746,6 +37746,8 @@
         ],
         "building": [],
         "ends": "2026-12-29T21:50:23Z",
+        "lifted": true,
+        "lifted_at": "2026-12-29T21:50:59Z",
         "paths": [
           "apps/web/src/i18n/id.json",
           "apps/web/README.md",
@@ -37755,7 +37757,8 @@
           "e2e/cypress/component/languages.cy.tsx",
           "apps/web/src/net/languageOffer.test.ts"
         ],
-        "since": "2026-12-29T19:50:23Z"
+        "since": "2026-12-29T19:50:23Z",
+        "why": "it waited 120 minutes behind #10071, #10107, #10150, #10200, #10205, #10229, #10237 and #10250, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-29T13:33:54Z",
