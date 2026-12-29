@@ -68215,41 +68215,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-20T20:35:26Z",
-        "every": 5,
-        "findings": 0,
-        "head": "f4fde9f457ec97649977c7979d1480a5647f7003",
-        "issue": 8492,
-        "merged_at": "2026-12-20T20:13:16Z",
-        "n": 1310,
-        "pr": 8495,
-        "queued_at": "2026-12-20T20:13:16Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50676118820",
-        "sha": "2df228bed7fbc21790465706cffd3c362facfc6f",
-        "started_at": "2026-12-20T20:29:54Z",
-        "status": "done",
-        "title": "Patch: a tab whose seat moved to another device, or whose match is gone, stops its turn clock, its warning beats and its Your turn title",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -71725,7 +71690,9 @@
           "provider": "claude-3"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-29T13:29:44Z",
         "every": 5,
+        "findings": 0,
         "head": "7937008c7c23743c451d8463ef901c9e3161755f",
         "issue": 10145,
         "merged_at": "2026-12-29T12:50:49Z",
@@ -71738,12 +71705,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:db4cc75b-1798550681",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52530304860",
         "sha": "06b1b582b3103f936e6c5d43ae808b748abb4098",
         "started_at": "2026-12-29T13:25:31Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the AI screens its Evasive weight",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1812
