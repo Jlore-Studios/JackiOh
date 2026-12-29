@@ -284,6 +284,31 @@ describe("R9596000 every language's sentences meet the checks", () => {
     }
   });
 
+  it("#9672 French agrees with nothing it cannot know: a filled-in type, a card's name, one opponent", () => {
+    const cards = JSON.parse(
+      readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "fr.json"), "utf8"),
+    ) as { cards: Record<string, { name: string }>; sentences: Record<string, string> };
+    const names = Object.values(cards.cards).map(({ name }) => name);
+    const bad = (key: string, text: string): boolean =>
+      // An article or a possessive against a type or a tag, whose gender and number vary.
+      /(?:^|[\s(])(?:le|la|les|un|une|des|du|de|ce|cette|ton|ta|tes|prochaine?) \{(?:type|tag|tribe)\}/iu.test(text) ||
+      /(?:^|\s)(?:ton|ta|prochaine?) \{what\}/iu.test(text) ||
+      // `radiantName` is one fixed form, and the Radiant face is linked by it.
+      names.some((name) => text.includes(`${name} Radieuse`)) ||
+      // English "they" for one player.
+      (/^(?:they|their|they're)\b/iu.test(key) && /^(?:ils|leurs?|eux)\b/iu.test(text) && !/^They make/u.test(key));
+    expect(bad("Next {type} costs {amount} less", "Le prochain {type} coûte {amount} de moins")).toBe(true);
+    expect(bad("Your {what} cost ({n})", "Ton {what} coûte ({n})")).toBe(true);
+    expect(bad("Add a Radiant Dagger to your hand.", "Ajoute une Dague Radieuse à ta main.")).toBe(true);
+    expect(bad("Their hand", "Leur main")).toBe(true);
+    expect(bad("Their hand", "Main adverse")).toBe(false);
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "fr.json"), "utf8")) as Dictionary;
+    const wrong = [...Object.entries(interfaceWords), ...Object.entries(cards.sentences)].flatMap(([key, entry]) =>
+      (typeof entry === "string" ? [entry] : Object.values(entry)).some((text) => bad(key, text)) ? [key] : [],
+    );
+    expect(wrong).toEqual([]);
+  });
+
   it("R9596000 each check catches a bad entry", () => {
     const only = (entry: unknown, tag = "es"): string[] => faults(tag, { "{count} cards": entry } as Dictionary);
     expect(only("cartas")).toEqual(['{count} cards: "other" has other {key}s']);
