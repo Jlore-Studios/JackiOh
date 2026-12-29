@@ -8669,8 +8669,8 @@
     "10200": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
-      "cross_rounds": 1,
+      "audit_tier": "strong",
+      "cross_rounds": 2,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -8678,19 +8678,92 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9672,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The active-modifier badge is mistranslated as a past-tense singular: \"Ton {what} a co\u00fbt\u00e9 ({n}) de moins\" says a card did cost less, while the English says your cards cost less now.",
+          "evidence": "crates/engine/src/cost_rules.rs cost_rule_text/types_text fill {what} with the plural (\"cards\", \"Units\", \"Spells\") when it is not \"next\", so French prints \"Ton Unit\u00e9s a co\u00fbt\u00e9 (1) de moins\". es.json has \"Tus {what} cuestan ({n}) menos\". Use \"Tes {what} co\u00fbtent ({n}) de moins\" / \"de plus\" / \"({n})\" in both files, then regenerate crates/cards/languages/fr.json.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/fr.json (\"Your {what} cost ({n})\", \"\u2026 less\", \"\u2026 more\") and the same three keys in crates/cards/languages/fr.yaml sentences"
+        },
+        {
+          "claim": "\"Reviens dans {seconds} secondes\" tells the player to come back after that many seconds, when the player must return before then or lose.",
+          "evidence": "French \"dans 30 secondes\" means 30 seconds from now; \"within\" is \"d'ici {seconds} secondes\" or \"en moins de {seconds} secondes\".",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/fr.json (\"It goes on without you. Come back within {seconds} seconds or it counts as a loss.\")"
+        },
+        {
+          "claim": "\"replenish N mana\" became \"rendent N mana\", so the added cards appear to give the mana instead of the effect; the fifth has \"et rend\", which is not the tu imperative.",
+          "evidence": "\"Ajoute 2 cartes Terminus au hasard \u00e0 ta main, rendent 3 mana\" for \"\u2026, replenish 3 mana\"; es.json has \"y rep\u00f3n 3 de man\u00e1\". Use the imperative, for example \"et recharge 3 mana\", matching the glossary's Replenish = Recharge.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/fr.json (five \"replenish\" entries: \"Add 2 random Paperclip cards\u2026\", \"Add 2 random Terminus cards\u2026\", \"Add 1 random Great Paperclip Theory card\u2026\", \"Add 1 random Paperclip card\u2026\", \"Add a random Acclaimed Stinkyscape Unit\u2026\")"
+        },
+        {
+          "claim": "\"une carte de chaque exil\" means a card from each exile, which changes the rule from one card to two.",
+          "evidence": "The same file translates \"either exile\" correctly elsewhere: \"4 cartes vont dans l'un ou l'autre exil\". Use \"D\u00e9couvre une carte de l'un ou l'autre exil et rends-la Radieuse.\"",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/fr.json (\"Discover a card from either exile and make it Radiant.\")"
+        },
+        {
+          "claim": "The instruction names a button that does not exist: \"appuie de nouveau sur V\u00e9rifier ici\" (press Verify again).",
+          "evidence": "\"Check again\" is the button's label (invite.tsx:525), and this file translates it \"Rev\u00e9rifier\". Write \"puis appuie sur Rev\u00e9rifier ici\".",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/fr.json (\"We emailed a confirmation link to {address}. Open it, then press Check again here.\")"
+        },
+        {
+          "claim": "Masculine articles and adjectives sit against filled names of unknown gender or number, which the issue and docs/i18n.md both forbid.",
+          "evidence": "{what} and {type} can be \"carte\", \"Unit\u00e9\" or \"Sort\", so these print \"Ton prochain carte co\u00fbte\", \"Le prochain Unit\u00e9 co\u00fbte\", \"Un Unit\u00e9 ne peut pas prendre\" and \"Les Sort co\u00fbtent\". The issue says \"write around a filled-in name whose gender is unknown\". Reword, for example \"Prochaine carte ({what}) : co\u00fbte ({n}) de moins\", \"Chaque {type} co\u00fbte {amount} de moins\", \"Ce type de carte ({type}) ne peut pas prendre {keyword}\", \"Chaque carte que tu joues devient : {name}\".",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/fr.json and crates/cards/languages/fr.yaml: \"Your next {what} costs\u2026\", \"Next {type} costs {amount} less\", \"{type}s cost {amount} less\", \"A {type} can't take {keyword}\", \"a {type} cannot be crafted\", \"a {type} takes no keywords\u2026\", \"Each card you play becomes a {name}\" / \"a Radiant {"
+        },
+        {
+          "claim": "English singular \"they\", meaning one opponent, friend or teammate, is translated as a French plural, so one person reads as several.",
+          "evidence": "\"ils ont commenc\u00e9\", \"Ils piochent\", \"Ils ne sont pas en ligne\", \"Tu les as d\u00e9j\u00e0 d\u00e9fi\u00e9s\", \"Leur main\", \"Ont fini leur tour\", \"l'IA joue pour eux\". es.json is singular (\"fue primero\", \"Termin\u00f3 su turno\", \"Oponente\"). Name the person or use a neutral form: \"ton adversaire a commenc\u00e9\", \"Main adverse\", \"Tour adverse\", \"Tour termin\u00e9\", \"l'IA joue \u00e0 sa place\", \"Pas en ligne\". Search the English for they/them/their and check each hit.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/fr.json: \"they went first\", \"They draw\", \"They take {damage} damage.\", \"Lock what they play\", \"Steal one of their permanents\", \"Their turn\", \"Their hand\", \"Their decks\", \"Their side\", \"Their last turn\", \"Their move\", \"Them\", \"you {n}\u00d7, them {m}\u00d7\", \"Ended their turn\", \"Disconnected:"
+        },
+        {
+          "claim": "\"cargo jackioh translations lists no missing interface sentence for fr\" is not met on this head: 85 are missing and 36 entries are leftovers.",
+          "evidence": "Comparing the keys of zh-CN.json (6,053) and fr.json (6,004) gives 85 missing, all present at base 28b6b4bd8. The ones I read are Battlegrounds text matching #10123, such as \"Start of combat\", \"Field Trap\", \"{name} is knocked out\" and \"Gain {n} gold now and {n} more next shop\u2026\". The PR body's \"0 interface sentences\" is out of date. Translate the 85, then run cargo jackioh translations --lang fr --prune.",
+          "severity": "blocking",
+          "where": "task"
+        },
+        {
+          "claim": "One card has two French names.",
+          "evidence": "This entry says \"Coalition Avant-garde\"; fr.yaml and every other entry say \"Faction : Coalition d'Avant-garde\". docs/i18n.md: \"One card has one name, everywhere it appears\". The entry also splits both names with \"Faction Radieuse : \u2026\".",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/fr.json (\"Add a Radiant Faction: ETHICS and a Radiant Faction: Vanguard Coalition to your hand\") against fr.yaml cards stinkyscape-095"
+        },
+        {
+          "claim": "Radiant after a card's name is written \"Radieuse\", against the rule this PR adds to docs/i18n.md that it is always \"Radieux\" there.",
+          "evidence": "\"Dague Radieuse\", \"Fus\u00e9e Radieuse\", \"La Pi\u00e8ce Radieuse\", \"Liche de Givre Imit\u00e9e Radieuse\", \"Faucheuse d'Ombres Imit\u00e9e Radieuse\", \"Saccageuse de Sang Imit\u00e9e Radieuse\", \"Traqueuse de la Mort Imit\u00e9e Radieuse\" and the five \"Faction : \u2026 Radieuse\". radiantName is the fixed \"{name} Radieux\", and the plan says refs.rs links the Radiant face only by it, so the cards issue would inherit wording that does not link. Change them, or change the rule and the term together.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/fr.json (at least 12 entries with a Radiant card named)"
+        },
+        {
+          "claim": "One word is left in English by accident and the others are plain French errors.",
+          "evidence": "\"Champ d'Ast\u00e9ro\u00efdes : Large\" (French \"large\" means wide; its pair is \"Petit\", so \"Grand\"). \"Cannon de verre\" should be \"Canon de verre\". \"personne d'autre la joue\" should be \"personne d'autre ne la joue\". \"Utilise que lettres\" should be \"N'utilise que des lettres\". \"Infuse aucun PV\" should be \"N'infuse aucun PV\".",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/fr.json: \"Asteroid Field: Large\", \"Glass cannon\", \"nobody else plays it\", \"Use letters, digits and _ only\u2026\", \"Infuse none of your hero's Health\u2026\" (2 entries)"
+        },
+        {
+          "claim": "The same English term is not the same French term everywhere, which is an acceptance item.",
+          "evidence": "\"Objet Cristal\" against the term \"Objet de cristal\"; \"Attaque Alt\" against \"Attaque alternative\"; \"M\u00e9ditatif+\" against \"Meditative+\", which docs/i18n.md says to keep; \"Les compteurs\" for Plague Counters, which are \"Marqueurs Peste\" everywhere else.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/fr.json: \"Summon a random Common/Rare/Epic Crystal Item.\", \"Alt-Attack: Gain Evasive and Ranged\", \"Play 8 Meditative+ cards\", \"The counters pay that much of the price; mana pays the rest.\""
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-29T16:29:26Z",
+      "queued_at": "2026-12-29T16:49:30Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
       "run_id": "52565670796",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "cross-review",
       "started_at": "2026-12-29T16:37:46Z",
       "stop_requested": false,
       "taken_asks": [],
