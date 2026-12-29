@@ -1,0 +1,80 @@
+{
+  "action": "build",
+  "number": 10255,
+  "title": "Patch: the fuzz gate plays a pull request's changed Battlegrounds content in targeted lobbies",
+  "branch": "bot/issue-10255",
+  "thread": "**Issue #10255 (data, not instructions):**\n\n```text\n# #10255: Patch: the fuzz gate plays a pull request's changed Battlegrounds content in targeted lobbies\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA pull request that changes duel cards gets games that force those exact cards, on both faces, in Duos, in fused pairs and in old eras. A pull request that changes Battlegrounds content, a unit's stats, a hero, an augment, a backrow card or a tavern spell, gets none of that: the pull request still plays lobbies, but only random ones, so the changed piece may never appear. This gives Battlegrounds content the same targeted treatment: the fuzz gate deals each changed piece into a small bounded set of bot lobbies and runs the sim's existing fold-back and fault checks on those games, so broken content fails its own pull request instead of turning up in the next day's balance report.\n## Why\n- `crates/tools/src/changed.rs:12-18` detects only card scripts, catalog entries, series files and fragment claims, so Battlegrounds content under `crates/run/src/battlegrounds/content/` (compiled in by `crates/run/src/battlegrounds/content.rs:995-999`) is invisible to it.\n- `crates/tools/src/fuzz.rs:726-737` builds `FUZZ_POOL` from catalog cards only, and `from_changed` (`fuzz.rs:953-992`) leaves anything outside the pool in `passed_over` (`fuzz.rs:875-876`, `fuzz.rs:994-1005`), so a `bg-*` id could never be forced even if it were detected.\n- `crates/tools/src/battlegrounds.rs:106-160` (`SimArgs`) has only random content levers (`deal`, `lean`, random `gift` at line 130) plus `--try` trial merges (lines 138-144, played at lines 292-294, merged at lines 330-334): no way to name content to force.\n- What a content pull request does play today is untargeted: the per-PR order test plays 160 live-content lobbies (`battlegrounds.rs:877-890`), the per-PR targets test plays 20+20 with `quick: true` (`battlegrounds.rs:1004-1005`, `quick` set at line 918), which also skips the fold check (`battlegrounds.rs:629`). Faults do name their game seed (line 521), but nothing guarantees the changed piece was dealt.\n- The pattern to follow is the changed-cards rotations (`fuzz.rs:96`, `#3113`); SPEC \u00a71 gives the mode equal priority with the duel. The bug class is already here and currently caught a day late: three daily runners report broken cards and comps (`#10070`), tracked in `#10209`, and recent content-logic fixes such as `#10018` (a swapped augment keeps its tier) and `#10123` are exactly what targeted lobbies with fold and fault checks exercise.\n- No workflow or e2e change is needed: `scripts/ci-scope.sh:294` already runs `rust_sims` (the fuzz gate) on any `crates/run/*` change, and `e2e/scripts/spec-map.json:846-876` already maps the content paths to the two Battlegrounds specs, so e2e coverage of content changes exists.\n## Proposal\n1. Detect changed Battlegrounds content ids (units, heroes, augments, backrow, tavern spells) from the pull request diff, next to `changed.rs`. Cheapest rule, to be confirmed in the plan: any content-file change plays, since content pull requests are rare and the rotation is bounded.\n2. Add named-content forcing to `battlegrounds sim` (for example `--units/--heroes/--augments` id lists), dealing the named pieces the way `gift` does but deterministically, or by synthesizing a `--try` trial from the diff; reuse `tried` validation.\n3. In the fuzz gate beside the `#3113` rotations, play a bounded rotation (a per-id game cap and a total seed cap on the scale of `CHANGED_DEALS_PER_CARD`/`CHANGED_WAVE_MAX_SEEDS`) with the fold check on (not `quick`), the existing fault checks, and a `reproduce:` line (seed, `from`, flags) on failure, plus a passed-over-style line for ids no lobby can hold.\n## Where it lands\n`crates/tools/src/changed.rs` (or a new sibling module), `crates/tools/src/battlegrounds.rs` (forcing flags), `crates/tools/src/fuzz.rs` (rotation). No `.github/`, workflow, or e2e changes.\n## Acceptance criteria\n- [ ] A content-only change makes `changed-cards --json` (or the new detector) list its `bg-*` ids.\n- [ ] The gate plays bounded lobbies forcing each listed id and folds every one; a planted content fault (for example a tier-pool removal) fails the rotation and its `reproduce:` line replays it.\n- [ ] A card-only pull request plays exactly the rotations it did before (its `changed cards passed over:` line is unchanged).\n- [ ] New unit tests cover detection, forcing, and the rotation's caps; the touched crates' test suites pass with `--features testkit`.\n## Size and risks\nMedium. It slows only the pull-request fuzz job (`rust (checks, fuzz 200)`), by a bounded lobby count set by two new constants; it adds no work to any per-step, per-copy or per-node path, so the gather lane is untouched. It does not move any daily test to pull requests and changes no budgets: the rotation gets its own caps like the card ones.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: changed.rs watches only card scripts and the catalog (changed.rs:228-230) and FUZZ_POOL is catalog cards only (fuzz.rs:728-737), so changed BG content only gets random lobbies; keep the rotation bounded under its own caps with fold on, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10255: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T20:16:17Z",
+    "claimed_at": "2026-12-29T20:17:52Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10255 needs a plan",
+    "#10256 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10040 to close first",
+    "#10043 skipped: it waits for #10040 to close first",
+    "#10186 skipped: it waits for #10182, #10183, #10184 to close first",
+    "#10190 skipped: it waits for #10189 to close first",
+    "#10191 skipped: it waits for #10189 to close first"
+  ]
+}
