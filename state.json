@@ -3989,9 +3989,11 @@
         "by": "`claude` (strong)",
         "sha": "40d61694495cbb2209f10d62a98915bed13a676b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T23:38:23Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T00:13:58Z",
         "family": "claude",
@@ -4001,6 +4003,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; echo ----; cat .bot-journal.md | head -50; git status; git log --oneline -3\"}\n- Bash: {\"command\": \"grep -n \\\"fn roll_packs\\\\|fn pack_admits\\\\|fn open_pack\\\\|fn deal_deck\\\\|fn open_pool\\\\|fn distinct\\\\|pack_admits\\\\|deal_deck\\\" -r crates/run/src; grep -n \\\"retain\\\\|run_catalog_content\\\u2026\n- Bash: {\"command\": \"sed -n 940,1035p crates/run/src/lib.rs; sed -n 1630,1720p crates/run/src/lib.rs; sed -n 740,780p crates/run/src/invariants.rs; sed -n 40,100p crates/run/src/fight.rs\"}\n- Bash: {\"command\": \"grep -n \\\"fn the_maps_dealt\\\\|MAP_SEEDS\\\\|fn fold\\\\|^use\\\\|^ use\\\\|fn run_placeholder\\\" -r crates/run/src/map_tests.rs crates/run/src/fight.rs; sed -n '/fn the_maps_dealt/,+45p' crates/r\u2026\n- Bash: {\"command\": \"grep -n -A12 \\\"^fn run_node\\\\|^pub fn run_node\\\\|fn in_deck\\\\|pub struct RunState\\\\b\\\" crates/run/src/lib.rs | head -70; grep -n \\\"fn start\\\\b\\\\|fn start(\\\\|fn content()\\\\|fn relic_with\\\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/run/src/map_tests.rs'\\ns=open(p).read()\\ni=s.index('/// R3583000, R3583001: the map\\\\'s deal is a function')\\nnew='''/// The deal of every enemy's deck and of \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p, a, b):\\n s=open(p).read(); assert s.count(a)==1, (p,a); open(p,'w').write(s.replace(a,b))\\np='crates/run/src/map_tests.rs'\\nsub(p,'assert_eq!(hash, 0, \\\"re-re\u2026\n- Bash: {\"command\": \"cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -E \\\"^.{0,12}(error|warning)|Finished\\\" -A6 | tail -20; cargo fmt --check && echo FMT-OK; cargo run --release -p jackioh\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='.bot-notes.md'\\ns=open(p).read()\\nopen(p,'w').write(\\\"\\\"\\\"## State\\n\\nDONE (build pass 1, sonnet). Plan followed as written. Pin recorded on unmodified code (0x50d6ac\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon run stops re-scanning the whole card pool to roll and open packs\"} --> The dungeon run now scans the card pool less when it rolls and opens reward packs, with the same results for every seed. No ruling, spec change or patch fragment is neede\u2026"
       },
+      "interruptions": 0,
       "issue": 10082,
       "kind": "review",
       "live": "reviewing",
