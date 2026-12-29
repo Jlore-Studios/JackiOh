@@ -47217,18 +47217,17 @@
     "what": "build #10190 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-29T21:30:19Z",
+    "at": "2026-12-29T21:47:56Z",
     "notes": [
-      "#10229: its own review goes to its final audit: `claude-4` is busy: its lanes are all taken",
-      "delivered review #10237 on muse-3 (run 52616869647): reviewed",
-      "delivered review #10259 on claude-4 (run 52609340991): interrupted",
-      "delivered revise #10243 on claude-8 (run 52607682504): approved",
-      "started review #10229 on claude-8 (run 52619016265)",
-      "started build #10265 on claude-8 (run 52619223851)",
-      "started build #10171 on muse-3 (run 52619439339)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-29T21:51:17Z; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-29T22:00:00Z; it can start a build or a plan again in 19m; `claude-4` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 40%); it resets at 2026-12-29T22:50:00Z; it can start a build or a plan again in 9m; `claude-6` 5-hour usage is 56%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-29T23:00:00Z; it can start a build or a plan again in 1h 19m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #10259 held for `claude-4` until 15:50 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 40%)); not built yet, as work ahead of them edits the same files: #9604 behind #10071, #10107, #10150, #10200, #10205, #10229, #10237, #10250 and #10259 (`e2e/scripts/spec-map.json`, `apps/web/README.md`, `apps/web/src/i18n/i18n.ts` and 5 more), until 15:50 at most; #9606 behind #10071, #10107, #10150, #10200, #10205, #10229, #10237 and #10250 (`apps/web/src/i18n/id.json`, `apps/web/README.md`, `apps/web/src/i18n/i18n.ts` and 4 more), until 15:50 at most; #9607 behind #10200, #10205 and #10229 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `docs/i18n.md` and 1 more), until 15:50 at most; #9609 behind #10200, #10205 and #10229 (`docs/i18n.md`), until 15:50 at most; #9612 behind #10071, #10107, #10150, #10200, #10205, #10229, #10237 and #10250 (`apps/web/src/i18n/th.json`, `apps/web/README.md`, `apps/web/src/i18n/i18n.ts` and 2 more), until 15:50 at most; #9616 behind #10071, #10107, #10150, #10200, #10205, #10229, #10237 and #10250 (`apps/web/README.md`, `apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts` and 3 more), until 16:31 at most",
-      "#10266: typed it Task",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (85 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10254 is held for `claude-4` until 15:50 (5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 40%))",
+      "#10259 is held for `claude-4` until 15:50 (5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 40%))",
+      "delivered build #9604 on claude-4 (run 52622152415): interrupted",
+      "delivered review #10267 on muse-2 (run 52616696657): approved",
+      "started review #10267 on claude-1 (run 52623439538)",
+      "started build #10190 on muse-2 (run 52623633617)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 56%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-29T23:00:00Z; it can start a build or a plan again in 54m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9616 behind #9606 (being built now), #10071, #10107, #10150, #10200, #10205, #10229 and #10237 (`apps/web/README.md`, `apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts` and 7 more), until 16:31 at most",
+      "#10269: typed it Task",
+      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (84 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -47950,7 +47949,7 @@
     "52623439538": "2026-12-29T22:03:23Z",
     "52623633617": "2026-12-29T22:04:33Z"
   },
-  "loop_tick": "2026-12-29T21:30:19Z",
+  "loop_tick": "2026-12-29T21:47:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
