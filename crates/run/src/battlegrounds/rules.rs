@@ -13,7 +13,7 @@ use super::content::{
     BgRule, BgSelect, BgTiers, BgTribe, BgTrigger, BgWho,
 };
 use super::shop::held_passives;
-use super::{BgCard, BgFind, BgFindTo, BgLater, BgMeal, BgSeat, BgStanding, BgState, BgWorn, content};
+use super::{BgCard, BgFind, BgFindTo, BgLater, BgMeal, BgSeat, BgStanding, BgState, BgWorn};
 use crate::config::{BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_NESTED_MAX, BG_SHARED_TRIBES, BG_TIER_MAX};
 
 /// A lobby being changed by one step: the state's copy, its content and its rng.
