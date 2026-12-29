@@ -37717,7 +37717,7 @@
       "verdict_rounds": 1
     },
     "9606": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "file_wait": {
         "behind": [
@@ -37756,7 +37756,7 @@
         "trail": "\"git grep -nE 'Indonesian|Bahasa|\\\"id-ID\\\"|\\\"id\\\",? *\\\"(pt|vi|th)|\\\\bLIVE|OFFERED|LANGUAGES\\\\b' -- apps crates e2e docs spec/rulings scripts ':!crates/cards/languages' ':!apps/web/src/i18\u2026\n- Bash: {\"command\": \"T=/home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work--temp-work-item-9606/a93e1d69-c806-4328-ac0a-db0b5d104e48/tool-results; sed -n 730,1080p $T/bbuk0wdb1.tx\u2026\n- Bash: {\"command\": \"sed -n 1,370p crates/tools/tests/language_data/mod.rs | cut -c1-300\"}\n- Bash: {\"command\": \"sed -n 1845,1990p apps/web/src/i18n/i18n.test.ts; git grep -nE \\\"HIDDEN|\\\\\\\"id\\\\\\\"\\\\)|'id'|\\\\\\\"id\\\\\\\",|\\\\\\\"in-ID\\\\\\\"|\\\\bID: ?\\\\\\\"\\\" -- 'apps/web/src/i18n' 'apps/web/src/net/*anguage*' ap\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9606/*/tasks/ba8ex2ds1.output; sed -n 1949,1975p apps/web/README.md | cut -c1-2500; cat spec/rulings/R9596000.md spec/rulings/R9602\u2026\n- Bash: {\"command\": \"sed -n 366,382p crates/tools/tests/language_data/mod.rs; sed -n 480,830p crates/tools/tests/language_data/mod.rs | cut -c1-220\"}\n- Bash: {\"command\": \"sed -n 600,985p crates/cards/languages/id.yaml | cut -c1-200\"}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9606/*/tasks/ba8ex2ds1.output; sed -n 131,170p docs/i18n.md; sed -n 171,213p docs/i18n.md | cut -c1-500; sed -n 487,548p docs/i18n.\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re,json,collections\\ns=open('crates/cards/languages/id.yaml').read()\\nh=[l[4:] for l in s.split('\\\\nterms:')[0].splitlines() if l.startswith('# ')]\\nm={}\\nfor l i\u2026\n- Bash: {\"command\": \"git grep -n \\\"pt-BR\\\" -- ':!crates/cards/languages' ':!docs/i18n.md' ':!spec' | cut -c1-230; git grep -nE 'country: ?\\\"ID\\\"|from\\\\(\\\"ID\\\"\\\\)|\\\"ID\\\"' -- apps e2e | head; grep -nE '^\\\\s*(i\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9606/*/tasks/ba8ex2ds1.output; sed -n 25,330p crates/shared/src/face/refs.rs\"}\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,re,collections\\nfrom pathlib import Path\\nc=json.load(open('crates/cards/catalog.json')); \\nsf=json.load(open('crates/shared/data/short-forms.json'))\\nidj=js\u2026\n- Bash: {\"command\": \"grep -niE 'screenshot|evidence' bot/README.md bot/prompts/*.md e2e/README.md | cut -c1-420 | head -40; cat e2e/support/evidence.ts 2>/dev/null || find e2e -name 'evidence.ts' | xargs cat\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9606/*/tasks/ba8ex2ds1.output; python3 - <<'E'\\nimport json,re\\nzh=json.load(open('apps/web/src/i18n/zh-CN.json')); i=json.load(ope\u2026\n- Bash: {\"command\": \"sed -n 100,170p docs/i18n.md | sed -n 14,32p; grep -nE '\\\\| *`?(Exile|Lock|Animated|Heroic|Flicker|Bounce|Embiggened|Stack|Tribute)`? *\\\\|' docs/i18n.md | cut -c1-700; git show c501a397c\u2026\n- Bash: {\"command\": \"grep -rn \\\"languages\\\" crates/tools/src/classify* crates/tools/src/patches* scripts/ci-scope.sh | cut -c1-260 | head -20; sed -n 320,350p docs/issues-and-patches.md | cut -c1-600; grep -\u2026\n- Bash: {\"command\": \"sed -n 126,160p apps/web/src/net/languageOffer.test.ts; grep -n \\\"End}\\\\|Home}\\\\|ArrowDown\\\" apps/web/src/i18n/LanguageButton.test.tsx; git grep -nE \\\"SHOWN_LOCALES\\\" -- apps e2e | grep \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,re\\nc=json.load(open('crates/cards/catalog.json'))\\nhdr=dict(l[4:].split(' -> ',1) for l in open('crates/cards/languages/id.yaml') if l.startswith('# ') and \u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9606/*/tasks/ba8ex2ds1.output | cut -c1-300 | head -40; (cd e2e && timeout 60 pnpm exec cypress version 2>&1 | tail -5); echo $CYPR\u2026\n- Bash: {\"command\": \"grep -nE \\\"spelling\\\" -r crates/shared/src/face/*.rs | cut -c1-200 | head -30; grep -n \\\"fn .*marks\\\\|fn term_at\\\\|is_latin\\\\|edge\\\" crates/shared/src/face/spans.rs | head -20; sed -n 30\u2026\n- said: Cypress works here, so the builder can take the screenshots itself. I'll check how keywords are matched and whether the translations build has finished, then write the plan.\n- Bash: {\"command\": \"sed -n 86,156p crates/shared/src/face/glossary.rs; sed -n 340,372p crates/shared/src/face/glossary.rs\"}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9606/*/tasks/ba8ex2ds1.output | cut -c1-300; ls -la target/release/jackioh 2>&1; ps aux --sort=-%cpu | grep -E 'rustc|cargo|jackioh\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,re\\nc=json.load(open('crates/cards/catalog.json'))\\nrefs=lambda x:x.get('refs') or []\\nsetof={k:x['set'] for k,x in c.items()}\\ncross=sum(any(setof.get(r)!=x\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9606/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's list of sets is older than the catalog. There are 1,929 cards and tokens today, among them a se\u2026\n- Bash: {\"command\": \"for i in $(seq 1 50); do o=$(cat /tmp/claude-1001/-home-runner-work--temp-work-item-9606/*/tasks/ba8ex2ds1.output); [ -n \\\"$o\\\" ] && break; sleep 2; done; echo \\\"$o\\\" | cut -c1-300 | hea\u2026\n- Bash: {\"command\": \"cut -c1-300 /tmp/claude-1001/-home-runner-work--temp-work-item-9606/*/tasks/ba8ex2ds1.output | head -40; ls -la target/release/jackioh 2>&1; git status --short\"}\n- said: Planned.\n- Bash: {\"command\": \"cut -c1-400 /tmp/claude-1001/-home-runner-work--temp-work-item-9606/*/tasks/ba8ex2ds1.output | head -60; (timeout 50 target/release/jackioh translations --lang id | cut -c1-200 | head -4\u2026\n- Bash: {\"command\": \"B=${CARGO_TARGET_DIR:-target}/release/jackioh; ls -la $B; timeout 50 $B translations --lang id | grep -v leftover\\\\ | cut -c1-220 | grep -E '^id|^ +(missing )?(interface|term)' | head; t\u2026\n- Bash: {\"command\": \"sed -n 236,262p crates/tools/src/translations.rs; B=$CARGO_TARGET_DIR/release/jackioh; [ -x $B ] || B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; timeout 50 $B translations\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='.bot-plan.md'; s=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,a; s=s.replace(a,b)\\nr(\\\"There are 1,929 cards and tokens today, among them\\\",\\\"There a\u2026\n- said: Planned."
       },
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-29T13:26:32Z",
       "owner_why": "it plans it",
@@ -37767,9 +37767,9 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-3",
-      "run_id": "52530484474",
+      "run_id": "pending:1b295bf5-1798581187",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T13:26:32Z",
+      "started_at": "2026-12-29T21:54:06Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -47279,9 +47279,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T21:52:52Z",
+    "at": "2026-12-29T21:54:06Z",
     "url": "",
-    "what": "review #10259 on claude-4"
+    "what": "build #9606 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-29T21:30:19Z",
