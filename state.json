@@ -66486,42 +66486,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-20T17:32:47Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 8507,
-        "head": "90af4601d33ff3d2c1296cf1656610bdcaaf4988",
-        "issue": 7998,
-        "merged_at": "2026-12-20T17:18:56Z",
-        "n": 1305,
-        "pr": 8472,
-        "queued_at": "2026-12-20T17:18:56Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50656592840",
-        "sha": "fe3b3860d90581f4ecca013b6a8c193ac1f80e8e",
-        "started_at": "2026-12-20T17:26:16Z",
-        "status": "done",
-        "title": "Patch: Vainglorious wave 2, the AI on VG-U's Disenchant, luck and Spell Damage",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -69996,7 +69960,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-29T10:11:22Z",
         "every": 5,
+        "findings": 0,
         "head": "12f2c90288c2af165fc8268f53f466db64f1ed9b",
         "issue": 10134,
         "last_why": "interrupted: `claude-4` stops before it starts: 5-hour usage is 73%, at or over its 70% cap; it resets at 2026-12-29T12:50:00Z",
@@ -70010,12 +69976,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:481bc5d7-1798538714",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52497420227",
         "sha": "217fc2a6d4b21a6a54723c908c398f677f067267",
         "started_at": "2026-12-29T10:05:54Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: an out-of-range Confirm answers a tap with its count words",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1806
