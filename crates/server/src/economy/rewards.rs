@@ -26,10 +26,10 @@ pub use jackioh_shared::economy::rewards::{
 
 use jackioh_shared::economy::rewards::{pay_game, starting_rewards};
 
-use super::grants::{Writing, store_refusal, write_grants};
+use super::grants::{Writing, add_payout, store_refusal, write_grants};
 use super::proficiency::{add_plays, counts_proficiency};
 use super::quests::fresh_seed;
-use super::store::GameJloreTotals;
+use super::store::{FleetTrack, GameJloreTotals, Payouts, QuestBook};
 use crate::config::JLORE_GAMES_DAILY_CAP;
 use crate::db::store::{StoreResult, Tx};
 
@@ -67,6 +67,40 @@ pub async fn pay_game_rewards(tx: &mut Tx<'_>, summary: &GameSummary) -> StoreRe
         add_plays(tx, &summary.profile_id, &summary.proficiency, summary.at).await?;
     }
     Ok(payout.economy)
+}
+
+/// [`pay_game_rewards`] to the people of one game in as many statements as to one of them, for a mode that moves no
+/// quest, Fleet track or proficiency (R9259002): it reads none.
+pub async fn pay_table_rewards(tx: &mut Tx<'_>, summaries: &[GameSummary]) -> StoreResult<()> {
+    let Some(first) = summaries.first() else {
+        return Ok(());
+    };
+    let ids: Vec<&str> = summaries
+        .iter()
+        .map(|summary| summary.profile_id.as_str())
+        .collect();
+    // Before the reads, not in their statement, which would see the accounts as they were before it waited.
+    tx.economy_lock_accounts(&ids).await?;
+    let (from, until) = utc_day_bounds(first.at);
+    let reads = tx.economy_payout_reads(&ids, from, until).await?;
+    let mut payouts = Payouts::default();
+    for (summary, (paid_today, tracks)) in summaries.iter().zip(reads) {
+        let records = GameRecords {
+            paid_today,
+            tracks,
+            quests: QuestBook::default(),
+            fleet: FleetTrack::default(),
+        };
+        let writing = Writing {
+            profile_id: &summary.profile_id,
+            reference: &None,
+            dev: false,
+            at: summary.at,
+        };
+        let payout = pay_game(&records, summary, &fresh_seed());
+        add_payout(&mut payouts, &writing, &payout.grants)?;
+    }
+    tx.economy_payouts_write(&payouts).await
 }
 
 pub fn jlore_cap_held_back(totals: GameJloreTotals, rate: i32) -> bool {

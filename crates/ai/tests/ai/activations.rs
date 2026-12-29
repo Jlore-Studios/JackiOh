@@ -17,7 +17,7 @@ use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{
-    AI, HUMAN, TWO_GUNS, budget_counter, install_two_guns, on_field, register_cards, row, unit,
+    AI, HUMAN, TWO_GUNS, act, budget_counter, install_two_guns, on_field, register_cards, row, unit,
 };
 
 const CANNON: &str = "stinkyscape-052";
@@ -491,5 +491,85 @@ mod r5678000 {
         );
         let (prices, _) = priced(&state);
         assert!(price_of(&prices, PRECISION_MK5, AI) > 0.0, "{prices:?}");
+    }
+}
+
+/// VG+ #14 J-lease's crafted Field Spell, one Activate for both of its effects.
+mod r10006000 {
+    use jackioh_engine::subsystems::craft::compile_crafted_def;
+    use jackioh_engine::subsystems::field_craft::field_recipe;
+    use jackioh_engine::wire::CraftFieldOption as Field;
+
+    use super::*;
+
+    /// A Field Spell `crafted` makes into a crafted one.
+    const STAND: &str = "vainglorious-053";
+    const MOST_ACTIONS: usize = 12;
+
+    /// `state` with its `STAND` the Field Spell of `options` at `cost`, and its id.
+    fn crafted(mut state: GameState, cost: i32, options: [Field; 2]) -> (GameState, String) {
+        let def = compile_crafted_def(&field_recipe(cost, options).expect("a known Cost"));
+        let side = &mut state.players[AI];
+        let card = side
+            .hand
+            .iter_mut()
+            .chain(side.backrow.iter_mut().flatten())
+            .find(|card| card.def_id == STAND)
+            .expect("the stand-in");
+        card.def_id = def.id.clone();
+        let id = card.id.clone();
+        state.transient_defs.insert(def.id.clone(), def);
+        (state, id)
+    }
+
+    /// The AI's actions to the end of its turn.
+    fn turn(mut state: GameState) -> Vec<ActionBody> {
+        let mut taken = Vec::new();
+        while state.active == AI && state.result.is_none() && taken.len() < MOST_ACTIONS {
+            let rng = create_rng("ai-crafted-field", taken.len() as u32);
+            let action = decide(&state, AI, &mut AiOptions::new(rng))
+                .expect("the AI acts")
+                .action;
+            state = act(&state, AI, &action);
+            taken.push(action);
+        }
+        taken
+    }
+
+    fn uses(taken: &[ActionBody], id: &str) -> usize {
+        taken
+            .iter()
+            .filter(|action| matches!(action, ActionBody::Activate { instance_id, .. } if instance_id == id))
+            .count()
+    }
+
+    #[test]
+    fn r10006000_the_ai_uses_a_crafted_field_spell() {
+        for (options, answers) in [
+            ([Field::BurstingGeyser, Field::RadiantCrystals], 0),
+            ([Field::RunicInscriptions, Field::EdgeOfTheWorld], 2),
+        ] {
+            let field = json!({ "field": [VANILLA], "backrow": [STAND] });
+            let state = board("ai-crafted-field", field, json!({ "field": [VANILLA] }));
+            let (state, id) = crafted(state, 3, options);
+            let taken = turn(state);
+            assert_eq!(uses(&taken, &id), 1, "{options:?}: {taken:?}");
+            let answered = taken
+                .iter()
+                .filter(|action| matches!(action, ActionBody::Answer { .. }))
+                .count();
+            assert!(answered >= answers, "{options:?}: {taken:?}");
+        }
+    }
+
+    #[test]
+    fn r10006000_the_ai_plays_a_crafted_field_spell_from_hand() {
+        let hand = json!({ "hand": [STAND], "field": [VANILLA], "mana": 3 });
+        let state = board("ai-crafted-field-hand", hand, json!({ "field": [VANILLA] }));
+        let (state, id) = crafted(state, 3, [Field::BurstingGeyser, Field::SnappingPlants]);
+        let taken = turn(state);
+        let played = |action: &ActionBody| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == id);
+        assert!(taken.iter().any(played), "{taken:?}");
+        assert_eq!(uses(&taken, &id), 1, "{taken:?}");
     }
 }
