@@ -9,13 +9,18 @@
   gap: 0 var(--space-5);
   grid-template-areas: "own power marks";
   grid-template-rows: minmax(0, 1fr);
+  /* The portrait and the power take their sides from the seat's height, as a percentage of it with `aspect-ratio`
+     misleads WebKit (#10156). */
+  container-type: size;
+
+  --mark: 32px;
 }
 
 .bg-own {
   position: relative;
   grid-area: own;
-  height: 100%;
-  aspect-ratio: 1;
+  width: 100cqh;
+  height: 100cqh;
   padding: 0;
   border-color: transparent;
   border-radius: var(--radius-round);
@@ -31,9 +36,8 @@
   position: relative;
   display: grid;
   grid-area: power;
-  width: auto;
-  height: clamp(var(--hit-min), 70%, 88px);
-  aspect-ratio: 1;
+  width: clamp(var(--hit-min), 70cqh, 88px);
+  height: clamp(var(--hit-min), 70cqh, 88px);
   padding: 0;
   place-items: center;
   border-color: transparent;
@@ -63,11 +67,15 @@
 
 /* Between two icons lies what a finger's band (index.css) reaches past one, so no tap lands on the wrong icon. */
 .bg-marks {
-  --mark: 32px;
-
   display: flex;
   grid-area: marks;
   gap: var(--space-3);
+}
+
+/* Exactly a mark high, with no line box under it: the power's height counts on it sideways. */
+.bg-marks > li {
+  display: flex;
+  height: var(--mark);
 }
 
 .bg-marks .bg-augicon {
@@ -84,10 +92,25 @@
       "own power"
       "own marks";
     grid-template-rows: minmax(0, 1fr) auto;
+    /* The seat's column is as wide as what it holds, and a size container would have no width of its own. */
+    container-type: normal;
+
+    --mark: clamp(32px, 4dvh, 44px);
   }
 
+  .bg-seat:has(> .bg-marks) {
+    --marks-row: var(--mark);
+  }
+
+  .bg-own {
+    width: var(--foot);
+    height: var(--foot);
+  }
+
+  /* The first row's height: the seat's, less the gap and the marks under the power. */
   .bg-power {
-    height: clamp(var(--hit-min), 100%, 128px);
+    width: clamp(var(--hit-min), var(--foot) - var(--space-3) - var(--marks-row, 0px), 128px);
+    height: clamp(var(--hit-min), var(--foot) - var(--space-3) - var(--marks-row, 0px), 128px);
   }
 
   .bg-own__health {
@@ -100,8 +123,6 @@
 
   /* Past the Health badge, which stands out over the portrait's edge. */
   .bg-marks {
-    --mark: clamp(32px, 4dvh, 44px);
-
     margin-inline-start: var(--space-5);
   }
 }
@@ -115,6 +136,7 @@
   }
 
   .bg-power {
+    width: 52px;
     height: 52px;
   }
 
