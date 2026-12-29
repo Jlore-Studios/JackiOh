@@ -200,9 +200,9 @@ function showRefusal(line: HTMLElement | null): void {
  * The one actions bar both prompt branches render (board-pick and cards): the Confirm/Ready
  * submit, Cancel and the board peek. The submit keeps `aria-disabled` (never `disabled`) so an
  * out-of-range tap still arrives; while out of range it carries the already-rendered count words
- * as its `title` and `aria-describedby`, and the tap draws those same words in the `notice` line
- * beside the bar (a greyed Buy shows its reason the same way), so the tap reports instead of
- * dying. In range it renders exactly as before.
+ * as its `title` and `aria-describedby` (a bare picker has no count line to name), and the tap draws
+ * those same words in the `notice` line over the buttons (a greyed Buy shows its reason the same
+ * way), so the tap reports instead of dying. In range it renders exactly as before.
  */
 function PromptActions(props: {
   showSubmit: boolean;
@@ -2096,7 +2096,8 @@ export function PromptModal(props: {
           inRange={inRange}
           hint={picker.uncounted === true || bare ? null : countText}
           hintId={countId}
-          notice={picker.uncounted === true || bare || !tappedCount ? null : countText}
+          // A bare picker draws no count line, so the tap is the one place it shows these words.
+          notice={tappedCount ? countText : null}
           onSubmit={() => send(selected)}
           onOutOfRange={tapOutOfRange}
           showCancel={!folded && !readOnly && props.onCancel !== undefined}
