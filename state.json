@@ -7052,16 +7052,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-7",
-        "rejections": [
-          "muse"
-        ],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
         "reviews": [],
-        "sha": "5e5e563d5c9a6235e46177738dcdad0a973c3f29",
-        "tiers": {
-          "muse": "medium"
-        }
+        "sha": "4586d43a64804efd7f1f8cb63e103f0a692e4d5a",
+        "tiers": {}
       },
       "waiting_comment": 8186729897
     },
