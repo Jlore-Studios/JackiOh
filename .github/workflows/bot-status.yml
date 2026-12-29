@@ -106,7 +106,7 @@ env:
 jobs:
   refresh:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER != 'false'
+    if: vars.RELEASE_LINE_OWNER == 'true'
     name: refresh
     runs-on: ubuntu-latest
     timeout-minutes: 345

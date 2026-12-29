@@ -21,6 +21,27 @@ import { DIORAMA as TEARS_OF_THE_KWZKI_TREE } from "./tearsOfTheKwzkiTree.ts";
 import { DIORAMA as SUPERNOVA } from "./supernova.ts";
 import { DIORAMA as ALNILAM } from "./alnilam.ts";
 import { DIORAMA as THE_ENIGMATA } from "./theEnigmata.ts";
+// The Terminus Starships (stinkyscapeplus.ts `terminusShipParts`):
+import { DIORAMA as TERMINUS_ARK_OF_ASHES } from "./terminusArkOfAshes.ts";
+import { DIORAMA as TERMINUS_DYING_EMBER } from "./terminusDyingEmber.ts";
+import { DIORAMA as TERMINUS_HEAT_DEATH_PILGRIM } from "./terminusHeatDeathPilgrim.ts";
+import { DIORAMA as TERMINUS_ENTROPYS_WAKE } from "./terminusEntropysWake.ts";
+import { DIORAMA as TERMINUS_RED_GIANT_REQUIEM } from "./terminusRedGiantRequiem.ts";
+import { DIORAMA as TERMINUS_COLD_EXODUS } from "./terminusColdExodus.ts";
+import { DIORAMA as TERMINUS_OMEGA_DRIFT } from "./terminusOmegaDrift.ts";
+import { DIORAMA as TERMINUS_FARTHEST_SHORE } from "./terminusFarthestShore.ts";
+import { DIORAMA as TERMINUS_NIGHTFALL_COVENANT } from "./terminusNightfallCovenant.ts";
+import { DIORAMA as TERMINUS_VACUUM_PSALM } from "./terminusVacuumPsalm.ts";
+import { DIORAMA as TERMINUS_LAST_LIGHT } from "./terminusLastLight.ts";
+import { DIORAMA as TERMINUS_ASHEN_SKIFF } from "./terminusAshenSkiff.ts";
+import { DIORAMA as TERMINUS_FINAL_FERRY } from "./terminusFinalFerry.ts";
+import { DIORAMA as TERMINUS_DUSK_TENDER } from "./terminusDuskTender.ts";
+import { DIORAMA as TERMINUS_CINDER_BARGE } from "./terminusCinderBarge.ts";
+import { DIORAMA as TERMINUS_GRAVE_HORIZON } from "./terminusGraveHorizon.ts";
+import { DIORAMA as TERMINUS_LONG_GOODBYE } from "./terminusLongGoodbye.ts";
+import { DIORAMA as TERMINUS_COLD_SUN } from "./terminusColdSun.ts";
+import { DIORAMA as TERMINUS_FINAL_HARVEST } from "./terminusFinalHarvest.ts";
+import { DIORAMA as TERMINUS_STARLESS_HYMN } from "./terminusStarlessHymn.ts";
 
 export const STINKYSCAPEPLUS_DIORAMAS: readonly Diorama[] = [
   // The scene cards':
@@ -43,4 +64,25 @@ export const STINKYSCAPEPLUS_DIORAMAS: readonly Diorama[] = [
   SUPERNOVA,
   ALNILAM,
   THE_ENIGMATA,
+  // The Terminus Starships':
+  TERMINUS_ARK_OF_ASHES,
+  TERMINUS_DYING_EMBER,
+  TERMINUS_HEAT_DEATH_PILGRIM,
+  TERMINUS_ENTROPYS_WAKE,
+  TERMINUS_RED_GIANT_REQUIEM,
+  TERMINUS_COLD_EXODUS,
+  TERMINUS_OMEGA_DRIFT,
+  TERMINUS_FARTHEST_SHORE,
+  TERMINUS_NIGHTFALL_COVENANT,
+  TERMINUS_VACUUM_PSALM,
+  TERMINUS_LAST_LIGHT,
+  TERMINUS_ASHEN_SKIFF,
+  TERMINUS_FINAL_FERRY,
+  TERMINUS_DUSK_TENDER,
+  TERMINUS_CINDER_BARGE,
+  TERMINUS_GRAVE_HORIZON,
+  TERMINUS_LONG_GOODBYE,
+  TERMINUS_COLD_SUN,
+  TERMINUS_FINAL_HARVEST,
+  TERMINUS_STARLESS_HYMN,
 ];

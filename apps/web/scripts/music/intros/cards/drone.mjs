@@ -13,4 +13,6 @@ export const CARDS = [
   { card: "stinkyscape-t-propagation-layer", family: "drone", name: "Drone Battleship (Propagation Layer)", set: "Stinkyscape", type: "Unit", tags: ["Token"], rarity: "Mythic" },
   // A layer of the Drone Battleship, which summons the Drone Interceptors and Corvettes the drone family plays.
   { card: "stinkyscape-t-meltdown-layer", family: "drone", name: "Drone Battleship (Meltdown Layer)", set: "Stinkyscape", type: "Unit", tags: ["Token"], rarity: "Mythic" },
+  // ---- Tokens #9997 gave a rarity: its tag names the family ----
+  { card: "stinkyscape-t-drone-core-xxx", family: "drone", name: "Drone Core XXX", set: "Stinkyscape", type: "Spell", tags: ["Drone Core", "Token"], rarity: "Mythic" },
 ];

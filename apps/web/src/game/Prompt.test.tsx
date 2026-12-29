@@ -1079,6 +1079,7 @@ describe("#10063 a preview and board highlights read as one helper line", () => 
       withCatalog(
         <PromptModal
           source="play"
+          view={baseView()}
           picker={{
             chrome: "target",
             title: "Choose a target",

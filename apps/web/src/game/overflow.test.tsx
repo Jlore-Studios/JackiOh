@@ -16,8 +16,8 @@ import Board from "./Board.tsx";
 import { animTestid } from "./animations.ts";
 import Game from "./Game.tsx";
 import Log from "./Log.tsx";
-import { noticeTestid, noticesFrom } from "./OverflowNotices.tsx";
-import { testid } from "./contract.ts";
+import { NO_NOTICES, noticeTestid, noticesFrom } from "./OverflowNotices.tsx";
+import { testid, type AnimationFrames } from "./contract.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { withCatalog } from "../test/board.tsx";
@@ -687,6 +687,133 @@ describe("R3910000 a draw the limit stopped on the deck pile", () => {
       `calc(${String(ANIMATIONS.drawLimited.durationMs)}ms * var(--anim-scale) * var(--anim-squeeze, 1))`,
     );
     expect(read("src/game/animations.css")).toContain('.pile-notice[data-kind="drawLimit"][data-playing="true"] > .pile-notice-tag');
+  });
+});
+
+describe("noticesFrom over a long event list", () => {
+  type Owner = "p1" | "p2";
+  const overflow = (player: Owner, instanceId: string): GameEvent => ({
+    type: "libraryOverflow",
+    player,
+    instanceId,
+    defId: PANTHER,
+    outcome: "graveyard",
+  });
+  const burned = (owner: Owner, instanceId: string): GameEvent => ({ type: "burned", instanceId, defId: SHEEPISH, owner });
+  const sideFor = (viewer: Owner, owner: Owner): "you" | "opponent" => (owner === viewer ? "you" : "opponent");
+
+  /** All four regions: p1's pile refuses a copy, p2's takes fatigue, and both hands burn. */
+  function fourRegions(viewer: Owner): Map<string, GameEventType> {
+    return new Map<string, GameEventType>([
+      [animTestid.library(sideFor(viewer, "p1")), "libraryOverflow"],
+      [animTestid.library(sideFor(viewer, "p2")), "fatigue"],
+      [animTestid.hand(sideFor(viewer, "p1")), "burned"],
+      [animTestid.hand(sideFor(viewer, "p2")), "burned"],
+    ]);
+  }
+
+  /** 2,000 events: older matches first, then each region's newest at a different depth, p1's pile's deepest. */
+  function longList(): GameEvent[] {
+    const events = Array.from({ length: 2000 }, (_, i) => hit(i % 2 === 0 ? "p1" : "p2", 1));
+    const at: [number, GameEvent][] = [
+      [3, overflow("p1", "old-1")],
+      [4, fatigue("p2", 1)],
+      [5, burned("p1", "old-2")],
+      [6, burned("p2", "old-3")],
+      [40, overflow("p1", "new-pile")],
+      [700, fatigue("p2", 2)],
+      [900, fatigue("p2", 3)],
+      [1200, burned("p1", "old-4")],
+      [1500, burned("p1", "new-hand-1")],
+      [1990, burned("p2", "new-hand-2")],
+      // Newer than p1's refusal, on the same pile, and not the type it is animating.
+      [1995, fatigue("p1", 9)],
+    ];
+    for (const [index, event] of at) events[index] = event;
+    return events;
+  }
+
+  /** The list behind a count of the events read out of it. */
+  function counted(events: GameEvent[]): { events: GameEvent[]; reads: () => number } {
+    let reads = 0;
+    const proxy = new Proxy(events, {
+      get(target, key, receiver): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) reads += 1;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    return { events: proxy, reads: () => reads };
+  }
+
+  it("noticesFrom picks the newest matching event for every animated region of a long event list", () => {
+    for (const viewer of ["p1", "p2"] as const) {
+      const notices = noticesFrom(seatView(viewer, longList()), fourRegions(viewer));
+      expect(notices.pile, viewer).toStrictEqual(
+        new Map([
+          [
+            sideFor(viewer, "p1"),
+            {
+              kind: "libraryFull",
+              card: { instanceId: "new-pile", defId: PANTHER },
+              outcome: "graveyard",
+              playing: true,
+              entry: 0,
+            },
+          ],
+          [sideFor(viewer, "p2"), { kind: "fatigue", count: 3, playing: true, entry: 0 }],
+        ]),
+      );
+      expect(notices.burn, viewer).toStrictEqual(
+        new Map([
+          [sideFor(viewer, "p1"), { card: { instanceId: "new-hand-1", defId: SHEEPISH }, playing: true, entry: 0 }],
+          [sideFor(viewer, "p2"), { card: { instanceId: "new-hand-2", defId: SHEEPISH }, playing: true, entry: 0 }],
+        ]),
+      );
+    }
+  });
+
+  it("noticesFrom keeps each animated entry to its own events", () => {
+    const pile = animTestid.library("you");
+    const hand = animTestid.hand("you");
+    const first: AnimationFrames = { frames: new Map([[pile, "fatigue"]]), events: [fatigue("p1", 1)] };
+    const second: AnimationFrames = {
+      frames: new Map<string, GameEventType>([
+        [pile, "libraryOverflow"],
+        [hand, "burned"],
+      ]),
+      events: [overflow("p1", "c1"), { type: "burned", instanceId: "c2", defId: SHEEPISH, owner: "p1", radiant: true }, burned("p2", "c3")],
+    };
+    const third: AnimationFrames = { frames: new Map([[pile, "libraryOverflow"]]), events: [overflow("p1", "c4")] };
+    const missing: AnimationFrames = { frames: new Map([[animTestid.hand("opponent"), "burned"]]), events: [hit("p2", 1)] };
+    const later = { kind: "libraryFull", card: { instanceId: "c4", defId: PANTHER }, outcome: "graveyard", entry: 2 };
+    const radiantBurn = { card: { instanceId: "c2", defId: SHEEPISH, radiant: true }, playing: false, entry: 1 };
+
+    const view = seatView("p1");
+    const notices = noticesFrom(view, third.frames, [first, second, third, missing]);
+    expect(notices.pile).toStrictEqual(new Map([["you", { ...later, playing: true }]]));
+    expect(notices.burn).toStrictEqual(new Map([["you", radiantBurn]]));
+
+    // The last entry plays too when the board's map only names the same type on its region.
+    const copied = noticesFrom(view, new Map(third.frames), [first, second, third]);
+    expect(copied.pile).toStrictEqual(new Map([["you", { ...later, playing: true }]]));
+    expect(noticesFrom(view, undefined, [first, second, third]).pile).toStrictEqual(new Map([["you", { ...later, playing: false }]]));
+    expect(noticesFrom(view, missing.frames, [missing])).toBe(NO_NOTICES);
+  });
+
+  it("noticesFrom reads each event at most once however many regions animate", () => {
+    const view = seatView("p1");
+    const long = counted(longList());
+    expect(noticesFrom({ ...view, events: long.events }, fourRegions("p1")).pile.size).toBe(2);
+    expect(long.reads()).toBeLessThanOrEqual(long.events.length);
+
+    const newest = counted([...longList(), fatigue("p1", 10)]);
+    noticesFrom({ ...view, events: newest.events }, new Map<string, GameEventType>([[animTestid.library("you"), "fatigue"]]));
+    expect(newest.reads(), "the walk stops at the last region's match").toBe(1);
+
+    const idle = counted(longList());
+    const damage = new Map<string, GameEventType>([[testid.hero("you"), "damage"]]);
+    expect(noticesFrom({ ...view, events: idle.events }, damage)).toBe(NO_NOTICES);
+    expect(idle.reads(), "no frame asks for a notice").toBe(0);
   });
 });
 

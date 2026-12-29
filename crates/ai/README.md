@@ -414,7 +414,8 @@ It keeps `AI_SEARCH.tribute_lines` (1) line one of whose steps played a card for
 `AI_SEARCH.tribute_line_units` (2) Units or more, best first (`tribute_paid`, R7318000): one step in, the
 play reads as the Units it sacrificed.
 A unit's "when this attacks" and "after this attacks" hooks count by one attack (R2688000; Frenzy is
-none, since the twin below holds it too, R4799002):
+none, since the twin below holds it too, R4799002, and its own weight, `keyword.frenzy`, stays 0, 0.5's screen
+having shown no gain, R10098000):
 `attack_hook_prices` walks the same two turns, within `AI_ATTACK_HOOK_PROBE_NODES`; at the start of each
 player's next turn it plays each of that player's units with a hook at the enemy hero, or at the first
 target `legal_actions` lists, beside the same attack by the unit's hookless twin (Vanilla, granted its
@@ -1232,7 +1233,8 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   (`crates/scans/tests/acceptance.rs`, R9455000) fails a list or a named constant asked a raw `def_id`.
 - A keyword's worth, in `KeywordWeights` (`AI_EVAL.keyword`, with `GREEDY_EVAL`'s 0 and its pin), and its
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
-  `crits.rs`).
+  `crits.rs`). A kind with no weight, or 0, has a line in `WAIVED_KEYWORDS` saying what reads it instead or why
+  nothing does; `every_keyword_kind_is_priced_or_waived` fails on a new kind with neither (#10099).
 - A mechanic's reading of a card's static flags in `evaluate.rs` (Cast on Discard's in
   `doomed_hand_card_value`, R5865502; a held Trace's, priced at its rarity's `trace_cost`, the mean cost of the
   cards it may become, behind `EvalWeights::trace_cost_read`, R7993000), or in a module beside it with one call site there (a hit cap's,

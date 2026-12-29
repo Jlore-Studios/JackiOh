@@ -38,7 +38,7 @@ concurrency:
 jobs:
   # Its name carries how many runners the run takes at once, which the gate reads (`cigate.Size`).
   gate:
-    if: vars.RELEASE_LINE_OWNER != 'false'
+    if: vars.RELEASE_LINE_OWNER == 'true'
     name: runner gate (5 jobs)
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -48,7 +48,7 @@ jobs:
       - run: echo "The runners have room for the scans."
 
   analyze:
-    if: vars.RELEASE_LINE_OWNER != 'false'
+    if: vars.RELEASE_LINE_OWNER == 'true'
     name: Analyze (${{ matrix.language }})
     needs: gate
     runs-on: ubuntu-latest
@@ -80,7 +80,7 @@ jobs:
   report:
     # It writes an issue, so only the repository that owns the release line runs it. A failed language does
     # not hide the others' findings, so it runs after one; not in a cancelled run, or when nothing was scanned.
-    if: vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && needs.analyze.result != 'skipped')
+    if: vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && needs.analyze.result != 'skipped')
     name: report
     # After the scans, so the run never takes more runners at once than the five its `gate` counts.
     needs: analyze
