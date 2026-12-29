@@ -3114,20 +3114,25 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-8",
+      "paused": {
+        "at": "2026-12-29T07:06:42Z",
+        "interrupt": "usage",
+        "provider": "claude-4"
+      },
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-29T06:49:24Z",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "52468440424",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
       "started_at": "2026-12-29T06:56:01Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
