@@ -12,13 +12,15 @@
 //! missing one takes no draws.
 
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::buff::{BuffAmount, buff, grant_keyword};
 use super::targets::{TargetSpec, instance_of};
 use crate::config::{ROLL_COIN_SIDES, ROLL_HEADS, ROLL_TAILS};
 use crate::prelude::json_as;
-use crate::script::{Effect, EffectContext};
+use crate::script::{CoinWeight, Effect, EffectContext};
+use crate::state::find_instance_mut;
+use crate::texts::Feature;
 use crate::wire::{GameEvent, Keyword, RollHit, RollKind, RollResult, Row, Zone};
 
 /// R2652001: the first face `wanted` holds for, else the first drawn.
@@ -30,9 +32,36 @@ fn kept_first(faces: Vec<i32>, wanted: impl Fn(i32) -> bool) -> RollResult {
     }
 }
 
+/// R9983001: where a card that decides coins keeps that tails is next.
+pub const TAILS_NEXT_KEY: &str = "tailsNext";
+
+/// R9983001: what the first card, in R68's order, that decides this coin has it land on; `None` with none.
+fn weighted_coin(ctx: &mut EffectContext<'_>) -> Option<bool> {
+    let state = &*ctx.sink.state;
+    let flipper = ctx.controller;
+    let (weight, id) = crate::state::active_first(state).into_iter().find_map(|player| {
+        crate::damage::acting_texts_with(state, player, Feature::weighs_coins)
+            .into_iter()
+            .filter_map(|card| Some((crate::scripts::flags_of(state, card).weighs_coins?, card)))
+            .find(|(weight, card)| *weight == CoinWeight::InTurns || card.controller == flipper)
+            .map(|(weight, card)| (weight, card.id.clone()))
+    })?;
+    if weight == CoinWeight::YoursHeads {
+        return Some(true);
+    }
+    let card = find_instance_mut(ctx.sink.state, &id)?;
+    let tails = card.memory.get(TAILS_NEXT_KEY).and_then(Value::as_bool) == Some(true);
+    card.memory
+        .insert(TAILS_NEXT_KEY.to_string(), Value::Bool(!tails));
+    Some(!tails)
+}
+
 /// R1440, R2652001: one coin at Lucky `lucky` (1 + X draws, heads if any) with every face. R5236020: below 0,
-/// 1 + |X|, tails if any.
+/// 1 + |X|, tails if any. R9983001: a decided one draws nothing.
 pub fn flip_coin(ctx: &mut EffectContext<'_>, lucky: i32) -> RollResult {
+    if let Some(heads) = weighted_coin(ctx) {
+        return kept_first(vec![if heads { ROLL_HEADS } else { ROLL_TAILS }], |_| true);
+    }
     let mut faces = Vec::new();
     ctx.rng.lucky(
         lucky,
@@ -186,7 +215,6 @@ fn total_for(heads: i32, tails: i32, per_heads: &BuffAmount, per_tails: &BuffAmo
     heads * of(per_heads) + tails * of(per_tails)
 }
 
-/// `flip_coins`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -227,7 +255,6 @@ pub fn flip_coins(args: FlipCoinsArgs) -> Effect {
     })
 }
 
-/// `flip_coin_keyword`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

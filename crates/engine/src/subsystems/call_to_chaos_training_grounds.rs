@@ -141,10 +141,6 @@ pub fn alternate_effects_held(state: &GameState, player: PlayerId) -> i32 {
 
 /// R2200002, R3135000: entry 9's step, adding when the turns begun since it was made are a positive multiple
 /// of `CHAOS_TG_EVERY` (the resolving turn not counted; extra turns, R846).
-#[expect(
-    clippy::modulo_one,
-    reason = "CHAOS_TG_EVERY is the designer's tunable and 1 now: the turns between two adds"
-)]
 pub fn alternate_step() -> Hook {
     hook(|ctx| {
         let now = ctx.state.players[ctx.controller].turns_started;
