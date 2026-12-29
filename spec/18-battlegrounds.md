@@ -81,6 +81,10 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_HEALTH` | A point of the hero's Health or Armor: 6 | [[§18.11]] |
 | `BG_BOT_TRAP` | A Trap in a close fight: 20 | [[§18.11]] |
 | `BG_BOT_CLOSE` | How far apart two seats' streaks and tiers are for their fight to be called close: 4 | [[§18.11]] |
+| `BG_BOT_GIANT` | The Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it: [4, 6, 8, 10, 12, 15, 18, 23, 31, 40, 51, 62, 76, 94, 113, 134] | [[§18.11]] |
+| `BG_BOT_POISON` | Of that Unit, the percent a Poisonous one destroys: 45 | [[§18.11]] |
+| `BG_BOT_BEHIND` | In percent, what a trick for one fight is worth to a seat that is behind: 125 | [[§18.11]] |
+| `BG_BOT_LEADS_SMALL_FROM` | The weakest strength that sends its smallest Unit first when it is ahead: 4 | [[§18.11]] |
 | `BG_BOT_STAY` | The rounds a Unit is expected to stay: 3 | [[§18.11]] |
 | `BG_BOT_GAME` | The round a game is expected to last to: 13 | [[§18.11]] |
 | `BG_BOT_LOOK` | What a card must be worth over its price to be bought before the shop is refreshed: 50 | [[§18.11]] |
@@ -193,7 +197,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - **What a bot is**: a policy over the actions a person has, by rules of thumb. It reads what [[§18.10]] shows its seat and nothing else, and draws its mistakes from that too ([[R9250000]]). It is never the card game's search AI (`crates/ai`), and never plays a fight out to see who wins.
 - **Strengths** ([[R9250001]]) are 1 to 5: one policy, on the same rules and the same view, that misjudges less (`BG_BOT_NOISE`) and sees more of what a card does (`BG_BOT_CARE`) as it rises. From `BG_BOT_ORDERS_FROM` a bot swaps augments and orders its lanes, and from `BG_BOT_FREEZES_FROM` it freezes a shop.
 - **A shop** takes a bot at most `BG_BOT_SHOP_BUDGET` actions, the last `BG_BOT_PICKS_KEPT` of them for finds and offers still open, and ends in Ready.
-- **Worth** is in tenths of a point of Attack or Health, read off the shop rules, the keywords and the words a Unit has, never off a card by name. A Starship Piece is worth its own stats and keywords in part again (`BG_BOT_PIECE`), since its Starship launches ([[R9253000]]). What a script gives for good is worth what its entry says a combat leaves ([[R9965006]]).
+- **Worth** is in tenths of a point of Attack or Health, read off the shop rules, the keywords and the words a Unit has, never off a card by name. A Starship Piece is worth its own stats and keywords in part again (`BG_BOT_PIECE`), since its Starship launches ([[R9253000]]). What a script gives for good is worth what its entry says a combat leaves ([[R9965006]]). A card that ignores size is worth a share of the best Unit an enemy has by that round ([[R9966001]]).
 - **Taste** ([[R9264000]]): a bot likes some heroes and augments for their own sake, and leans to one tribe all game, whatever its strength, so the best do not all choose alike.
 - A person who leaves is played by a bot from the next shop on, once their socket has been gone for the card game's disconnect grace, and has the seat back the moment they return ([[R9256001]]). A seat that changes hands is not Ready until its new player says so. The bot is of strength `BG_TAKEOVER_STRENGTH`, the middle one.
 

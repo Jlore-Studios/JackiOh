@@ -15,6 +15,7 @@ use crate::config::{
 };
 
 mod glue;
+mod tricks;
 mod worth;
 
 /// Whether a bot may play at `strength`: 1 to 5.
@@ -606,6 +607,9 @@ impl Bot<'_> {
             .iter()
             .map(|left| units.iter().map(|right| self.beside(left, right)).collect())
             .collect();
+        let bait = self.bait(&units);
+        // More than all the others lose by going a lane later.
+        let worth_it = 1 + leads.iter().sum::<i32>() * BG_BOT_LANE_STEP / 100;
         let score = |lanes: &[Option<usize>]| {
             let led: i32 = (0..)
                 .zip(lanes)
@@ -614,7 +618,8 @@ impl Bot<'_> {
             let pairs = lanes
                 .windows(2)
                 .filter_map(|pair| Some(beside[pair[0]?][pair[1]?]));
-            led + pairs.sum::<i32>()
+            let baited = bait.is_some_and(|small| lanes.first() == Some(&Some(small)));
+            led + pairs.sum::<i32>() + if baited { worth_it } else { 0 }
         };
         let now: Vec<Option<usize>> = self
             .own
