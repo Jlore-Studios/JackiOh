@@ -5622,6 +5622,8 @@
       "taken_asks": []
     },
     "10138": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T03:46:28Z",
@@ -5635,8 +5637,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the lobby's Copy buttons answer when the browser cannot copy\"} -->\n- Both lobby Copy buttons now answer in the player's language instead of failing silently or leaking programmer English.\n- **What changed**\n- - [roomLinkShare.ts](/home/runner/work/_temp/work/item-10128/apps/web/src/net/roomLinkShare.ts): `sendRoomLink` guards the double-absent case (no `navigator.share`, no `navigator.clipboard.writeText`) and rejects with the worded key `\"Sharing and copying aren't available. Copy the link by hand.\"` i\u2026\n- - [shared.tsx](/home/runner/work/_temp/work/item-10128/apps/web/src/lobby/shared.tsx): `LobbyCode` handles both unhandled code-copy cases. With no clipboard API it selects the visible `<code>` text (ref + selection API, as the deck editors' visible field is theirs) and leaves the worded note; a ref\u2026\n- - [zh-CN.json](/home/runner/work/_temp/work/item-10128/apps/web/src/i18n/zh-CN.json) and [es.json](/home/runner/work/_temp/work/item-10128/apps/web/src/i18n/es.json): entries for both new sentences, grouped with the other lobby copy notes.\n- - [LobbyScreen.test.tsx](/home/runner/work/_temp/work/item-10128/apps/web/src/lobby/LobbyScreen.test.tsx): four new tests \u2014 refused Copy alone, absent-clipboard Copy (asserts the visible code is selected), double-absent Copy link under `zh-CN` and `es` (asserts translated text, never a `TypeError`)\u2026\n- **How tested**\n- - `pnpm --dir apps/web test src/lobby/LobbyScreen.test.tsx src/i18n/i18n.test.ts src/net/roomLink.test.ts` \u2192 3 files, 158 tests, all pass (includes the `#8814` silence/priority tests, the dismiss-silence test, and the R711000 zh-CN literal/token scans).\n- - `pnpm --dir apps/web typecheck` \u2192 clean (needs `NODE_OPTIONS=--max-old-space-size=8192`; the default 2G heap OOMs on the full-web project regardless of this change).\n- - `pnpm exec eslint` on the three touched source/test files \u2192 clean. No Rust touched, so no fmt/clippy/spec runs apply.\n- **Decisions the issue left open**\n- - The two sentences are stored as raw English keys and translated at render through the existing `t(copyLinkError)`, not written as inline `t(\"\u2026\")` literals at set/throw time. The plan asked for literals so the R711000 scan would hold the translations, but that route is closed by the code: the `#63\u2026\n- - New sentences mirror the existing token-copy voice (`\"The copy failed. Select the token and copy it yourself.\"`): `\"Copying the code didn't work. Copy it by hand.\"` / `\"Sharing and copying aren't available. Copy the link by hand.\"`, with zh/es translations in the same voice.\n- - The `es` leg uses `setLocaleForTests(\"es\", esDictionary)` with the real `es.json`, because `setLocale` deliberately ignores unfinished hidden locales.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10128 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10128/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10128,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T04:53:01Z",
         "from_run": "52443560458",
         "gates": [
           {
@@ -5755,7 +5760,14 @@
         "source": "build",
         "until": "2026-12-29T05:21:42Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-29T04:51:42Z",
+      "run_id": "pending:74eeb099-1798519943",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T04:53:01Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -41286,9 +41298,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T04:40:01Z",
+    "at": "2026-12-29T04:53:01Z",
     "url": "",
-    "what": "build #10135 on claude-8"
+    "what": "review #10138 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-29T04:31:09Z",
