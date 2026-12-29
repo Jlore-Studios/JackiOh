@@ -160,7 +160,7 @@ describe("R5828000 the AI family's intros are an electronic stinger", () => {
   });
 
   it("R5828000 builds every AI intro in the new style, never the orchestral wrapper or its riser and tutti hold", () => {
-    expect(seen.cards.length).toBe(44);
+    expect(seen.cards.length).toBe(46);
     const family = seen.index.INTRO_FAMILIES.ai as Family;
     expect(family.descriptors).toEqual({
       opening: seen.ai.AI_OPENING,

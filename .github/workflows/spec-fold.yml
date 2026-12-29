@@ -55,7 +55,7 @@ concurrency:
 jobs:
   fold:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER != 'false'
+    if: vars.RELEASE_LINE_OWNER == 'true'
     name: fold the pending paragraphs
     runs-on: ubuntu-latest
     # A release build of the CLI first (the cache holds its dependencies, not the crates themselves).

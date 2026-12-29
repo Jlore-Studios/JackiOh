@@ -35,7 +35,7 @@ jobs:
   sync:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.RELEASE_LINE_OWNER != 'false' && (github.event_name != 'pull_request'
+      vars.RELEASE_LINE_OWNER == 'true' && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository)
     name: label what the queue dropped
     runs-on: ubuntu-latest

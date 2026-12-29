@@ -14,6 +14,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { GLITCH_DEF_ID } from "../wire/engineConfig.ts";
 import { CATALOG } from "@jackioh/cards";
 import { setShips } from "@jackioh/shared";
 
@@ -207,7 +208,9 @@ describe("R3350000 a Mythic's face draws its diorama", () => {
 
   describe("R3350000 every diorama face draws its still picture", () => {
     // One card a test: each draws its face twice and decodes every slice.
-    for (const id of DIORAMAS.keys()) {
+    // R674: the Glitch, printed Mythic (R9997000), wears its blank face, which draws no picture; only its takeover flies
+    // through its diorama.
+    for (const id of [...DIORAMAS.keys()].filter((key) => key !== GLITCH_DEF_ID)) {
       it(`R3350000 ${id}'s face, base and Radiant`, () => {
         for (const radiant of FACES) {
           const where = `${id} ${radiant ? "Radiant" : "base"}`;

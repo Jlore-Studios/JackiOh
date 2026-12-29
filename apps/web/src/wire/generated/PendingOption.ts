@@ -9,7 +9,12 @@ export type PendingOption = {
 /**
  * The selection to send back in an `answer` action.
  */
-key: string, label: string, instanceId?: string, defId?: string, player?: PlayerId, row?: Row, lane?: number, 
+key: string, label: string, 
+/**
+ * R10005000: what the option does, in the engine's words with its numbers filled; only on a crafted
+ * Field Spell's Discovers (VG+ #14).
+ */
+text?: string, instanceId?: string, defId?: string, player?: PlayerId, row?: Row, lane?: number, 
 /**
  * B5 E18: what the option counts against `budget`: a `pick` option's cost, a `market` lot's price, a
  * barter's yuan as a negative (R1000, R1001).

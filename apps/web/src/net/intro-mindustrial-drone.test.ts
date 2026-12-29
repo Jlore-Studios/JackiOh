@@ -353,8 +353,8 @@ describe("R5829001 the Drone Core family's swarm", () => {
       forces: "detuned-saws",
     });
     expect(triple(family.descriptors)).not.toBe(triple(familyOf(seen, "mindustrial").descriptors));
-    // Includes three Drone Battleship layers (R5834000).
-    expect(seen.drone.length).toBe(6);
+    // Includes three Drone Battleship layers (R5834000) and Drone Core XXX (R9997000).
+    expect(seen.drone.length).toBe(7);
     expectLimits(seen, seen.drone);
 
     expect(codeOf("drone.mjs")).not.toMatch(/orchestral|introRiser|introTutti|introEnding|mythicMotif/);
@@ -398,7 +398,7 @@ describe("R5829001 the Drone Core family's swarm", () => {
   it("R5829001 grows a Mythic's swarm in the drone's own style: a third saw, a faster buzz and a faster pulse", () => {
     const legendaries = seen.drone.filter((b) => b.card.rarity === "Legendary");
     const mythics = seen.drone.filter((b) => b.card.rarity === "Mythic");
-    expect(mythics.length).toBe(4);
+    expect(mythics.length).toBe(5);
     const rate = (b: Built): number => channelNotes(b.song, 0).length / b.song.parts.intro.beats;
     for (const b of mythics) {
       expect(rate(b), b.card.card).toBeGreaterThan(Math.max(...legendaries.map(rate)) * 1.5);

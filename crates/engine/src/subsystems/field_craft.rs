@@ -22,8 +22,8 @@ use crate::prelude::json_as;
 use crate::rng::Rng;
 use crate::script::{ActivationDecl, ActivationUses, CardScripts, Effect, EffectContext, Script, hook};
 use crate::wire::{
-    CardCost, CardDef, CardFace, CardType, CraftFieldOption, CraftRecipe, CraftVerb, Keyword, Param,
-    ParamBetter, Rarity, SetName, TargetDecl,
+    CardCost, CardDef, CardFace, CardType, CraftFieldOption, CraftRecipe, CraftVerb, FaceKind, Keyword,
+    Param, ParamBetter, Rarity, SetName, TargetDecl, fill_text,
 };
 
 const RUNIC_STEP: &str = "runicInscriptions";
@@ -212,6 +212,15 @@ fn words_of(option: CraftFieldOption, tier: usize) -> (&'static str, Vec<(&'stat
             vec![("cards", PORTAL_CARDS[tier])],
         ),
     }
+}
+
+/// R10005000: `option`'s words at `cost` as the crafted card prints them, its numbers filled; `None` for a
+/// Cost none is made at.
+pub fn field_words(option: CraftFieldOption, cost: i32) -> Option<String> {
+    let tier = tier_of(cost)?;
+    let def = compile_field_def(&field_recipe(cost, [option, option])?, &[option]);
+    let words = format!("{}.", words_of(option, tier).0);
+    Some(fill_text(&words, &def, FaceKind::Base, None))
 }
 
 /// The effects' words, one after the other.
