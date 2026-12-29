@@ -10812,9 +10812,11 @@
     "10262": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T20:09:11Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T20:49:46Z",
         "family": "muse",
@@ -10824,6 +10826,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one helper counts the copies a Radiant fuse takes\"} -->\n- What changed: added one shared `copies_to_fuse(&[BgPassive], tier)` helper in [content.rs](/home/runner/work/_temp/work/item-10253/crates/run/src/battlegrounds/content.rs) next to `BgPassive`, returning the minimum `FuseFrom` count covering the tier and defaulting to `BG_FUSE_COPIES`. The shop hint\u2026\n- How I tested it:\n- - `cargo test -p jackioh-run --features jackioh-engine/testkit battlegrounds::` \u2014 378 passed, 0 failed.\n- - Targeted runs: `r9260000_a_shop_card_says_it_completes_a_set`, all five `r9249002` fuse tests, and `a_bot_freezes_for_a_pair` \u2014 each passed.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-run --all-targets --features jackioh-engine/testkit -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (4685 rulings, 10480 proofs).\n- Decisions: I followed the plan with no departures. The helper takes a passives slice plus tier (the common denominator of both callers) and lives in `content.rs` as `pub(super)`; the `FuseFrom` arm in `Bot::passive()` was left alone because it prices the passive itself, a different computation. No \u2026\n- One thing a reviewer should know: bare `cargo clippy -p jackioh-run --all-targets -- -D warnings` (no features) fails on dead-code `chooser_options` in `crates/engine/src/view_for.rs:2166`, a file this change doesn't touch. That failure is pre-existing on this base, so I verified clippy with the `t\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10253 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10253/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10253,
       "kind": "review",
       "live": "reviewing",
