@@ -37325,6 +37325,32 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10251,
+          10250,
+          10237,
+          10229,
+          10205,
+          10201,
+          10200,
+          10199,
+          10150,
+          10107,
+          10071
+        ],
+        "building": [],
+        "ends": "2026-12-29T21:50:37Z",
+        "paths": [
+          "apps/web/src/patches/releases.ts",
+          "apps/web/README.md",
+          "apps/web/src/i18n/th.json",
+          "apps/web/src/i18n/i18n.ts",
+          "apps/web/src/i18n/i18n.test.ts",
+          "docs/i18n.md"
+        ],
+        "since": "2026-12-29T19:50:37Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T16:06:38Z",
