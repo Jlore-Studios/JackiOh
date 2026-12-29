@@ -7511,7 +7511,8 @@
     "10172": {
       "owner": "muse-4",
       "owner_since": "2026-12-29T09:12:44Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7962": {
       "action": "build",
@@ -69933,13 +69934,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -71330,6 +71324,13 @@
         "at": "2026-12-29T09:12:54Z",
         "number": 10171,
         "title": "Patch: locked and hindered mana read on a touch screen",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-29T09:13:08Z",
+        "number": 10172,
+        "title": "Patch: the stats screens print what their headers mean",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
