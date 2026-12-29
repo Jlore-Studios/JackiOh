@@ -1,7 +1,9 @@
 //! BG11's bots: what they read, and the choices a person would call sensible.
 
+use jackioh_engine::effects::buff::skirmish_pool_keywords;
+
 use super::bot::chosen;
-use super::content::BgTrigger;
+use super::content::{BgEffect, BgTrigger};
 use super::testing::{Lobby, STRONG, botted};
 use super::{
     BgAction, BgAugmentTier, BgCard, BgPhase, BgState, bg_bot_action, bg_bot_lean, bg_bot_step, bg_view,
@@ -214,6 +216,28 @@ fn a_bot_aims_and_lines_up() {
     // Woken again it has nothing left to move.
     lobby.seat_mut(0).ready = false;
     assert_eq!(plays(&mut lobby, BEST).len(), 1);
+}
+
+#[test]
+fn r9968000_a_bot_gives_no_random_keyword_to_a_unit_with_all_of_them() {
+    for with_token in [true, false] {
+        let mut lobby = bare("random", 4, 0);
+        let surgery = lobby.content.spells.get_mut("bg-plastic-surgery");
+        let effects = &mut surgery.expect("a spell").rules[0].effects;
+        effects.retain(|effect| matches!(effect, BgEffect::RandomKeyword { .. }));
+        assert_eq!(effects.len(), 1);
+        let full = lobby.field(0, "bg-gargantuar", 1);
+        lobby.with(|table| table.change(0, full, 0, 0, &skirmish_pool_keywords()));
+        let token = with_token.then(|| lobby.field(0, "bg-sheep-token", 2));
+        let spell = lobby.give(0, "bg-plastic-surgery");
+        let aimed = plays(&mut lobby, BEST)
+            .into_iter()
+            .find_map(|action| match action {
+                BgAction::Play { uid, target, .. } if uid == spell => target,
+                _ => None,
+            });
+        assert_eq!(aimed, token);
+    }
 }
 
 #[test]

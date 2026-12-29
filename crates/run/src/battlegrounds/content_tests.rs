@@ -83,7 +83,7 @@ fn strings<'a>(value: &'a serde_json::Value, out: &mut Vec<&'a str>) {
 const TOKEN_NAMES: [&str; 2] = ["rush token", "rush-token"];
 
 #[test]
-fn r9944000_nothing_in_the_mode_has_gives_or_names_the_three() {
+fn r9944000_r9968000_nothing_in_the_mode_has_gives_or_names_one_it_lacks() {
     let content = content();
     let value = serde_json::to_value(&content).expect("the content is JSON");
     let mut texts = Vec::new();

@@ -1752,7 +1752,7 @@ fn r9252000_a_radiant_one_still_gives_its_find() {
 }
 
 #[test]
-fn r9252000_keenus_gives_its_keywords_to_what_it_joins() {
+fn r9252000_r9968001_keenus_gives_its_keywords_to_what_it_joins() {
     for (radiant, given) in [(false, 2), (true, 3)] {
         for seed in 0..8 {
             let mut lobby = rich(&format!("keenus-{seed}"));
