@@ -1850,7 +1850,7 @@ fn group_project_raises_the_others() {
         let was = lobby.stats(0, group);
         lobby.end();
         assert_eq!(lobby.stats(0, group), was);
-        assert_eq!(lobby.stats(0, dummy), (1 + gain, 3 + gain));
+        assert_eq!(lobby.stats(0, dummy), (1 + 2 * gain, 3 + gain));
         assert_eq!(lobby.stats(0, human), (4, 2));
     }
 }
@@ -2045,8 +2045,8 @@ fn alphas_understudy_grows_only_with_a_beast() {
         assert_eq!((lobby.stats(0, understudy), lobby.stats(0, human)), (own, (4, 2)));
         let ogre = lobby.give(0, "bg-boulder-fist-ogre");
         lobby.play(0, ogre, 3, None);
-        assert_eq!(lobby.stats(0, understudy), (own.0 + gain, own.1 + gain));
-        assert_eq!(lobby.stats(0, ogre), (4 + gain, 5 + gain));
+        assert_eq!(lobby.stats(0, understudy), (own.0 + 2 * gain, own.1 + gain));
+        assert_eq!(lobby.stats(0, ogre), (4 + 2 * gain, 5 + gain));
     }
 }
 

@@ -179,8 +179,8 @@
     "tribes": ["Beast"],
     "attack": 2,
     "health": 4,
-    "rules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 1, "health": 1}, {"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 1}]}],
-    "radiantRules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}]}]
+    "rules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 2, "health": 1}, {"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 1}]}],
+    "radiantRules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 4, "health": 2}, {"type": "buff", "to": {"who": "this"}, "attack": 4, "health": 2}]}]
   },
   {
     "id": "bg-carnivorous-cube",
@@ -224,8 +224,8 @@
     "tribes": ["Beast"],
     "attack": 5,
     "health": 7,
-    "text": "After one of your Beasts destroys a Unit, give your Beasts +2/+1.",
-    "radiantText": "After one of your Beasts destroys a Unit, give your Beasts +4/+2."
+    "text": "After one of your Beasts destroys a Unit, give your Beasts +3/+2.",
+    "radiantText": "After one of your Beasts destroys a Unit, give your Beasts +6/+4."
   },
   {
     "id": "bg-high-evolutionary",

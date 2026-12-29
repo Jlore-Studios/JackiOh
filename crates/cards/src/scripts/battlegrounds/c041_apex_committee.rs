@@ -81,13 +81,13 @@ mod tests {
     }
 
     #[test]
-    fn base_a_beasts_kill_gives_your_beasts_2_1() {
-        assert_eq!(gains(false, 2), [(2, 1), (2, 1), (0, 0)]);
+    fn base_a_beasts_kill_gives_your_beasts_3_2() {
+        assert_eq!(gains(false, 2), [(3, 2), (3, 2), (0, 0)]);
     }
 
     #[test]
-    fn radiant_gives_them_4_2() {
-        assert_eq!(gains(true, 1), [(4, 2), (4, 2), (0, 0)]);
+    fn radiant_gives_them_6_4() {
+        assert_eq!(gains(true, 1), [(6, 4), (6, 4), (0, 0)]);
     }
 
     #[test]
@@ -112,8 +112,8 @@ mod tests {
     #[test]
     fn r8974001_a_beast_token_that_dies_killing_counts() {
         for token in ["battlegrounds-039-1", "core-t-sheep"] {
-            assert_eq!(traded(false, token), (2, 1), "{token}");
-            assert_eq!(traded(true, token), (4, 2), "{token}");
+            assert_eq!(traded(false, token), (3, 2), "{token}");
+            assert_eq!(traded(true, token), (6, 4), "{token}");
         }
     }
 }

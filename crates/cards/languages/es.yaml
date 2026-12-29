@@ -10922,10 +10922,9 @@ cards:
     base: "Al inicio del combate: Desencadena el Estertor de cada Unidad aliada."
     radiant: "Al inicio del combate: Desencadena el Estertor de cada Unidad aliada {times|vez|veces}."
   battlegrounds-025:
-    from: "e38bc407-3ad3b8e5"
     name: "Plagio: Trabajo en grupo"
-    base: "Al final del turno: Otorga +1/+1 a tus otras Unidades Plagiadas."
-    radiant: "Al final del turno: Otorga +2/+2 a tus otras Unidades Plagiadas."
+    base: "Al final del turno: Otorga +2/+1 a tus otras Unidades Plagiadas."
+    radiant: "Al final del turno: Otorga +4/+2 a tus otras Unidades Plagiadas."
   battlegrounds-026:
     from: "ab417391-9f958ddd"
     name: "Plagio: Historial de versiones"
@@ -11006,10 +11005,9 @@ cards:
     from: "9f5f413a-6a00f6a5"
     name: "Cachorrito"
   battlegrounds-040:
-    from: "56917c74-e25cc125"
     name: "Suplente de Alpha"
-    base: "Después de que juegues otra Bestia, otorga +1/+1 a esa Bestia y a esta carta."
-    radiant: "Después de que juegues otra Bestia, otorga +2/+2 a esa Bestia y a esta carta."
+    base: "Después de que juegues otra Bestia, otorga +2/+1 a esa Bestia y a esta carta."
+    radiant: "Después de que juegues otra Bestia, otorga +4/+2 a esa Bestia y a esta carta."
   battlegrounds-041:
     from: "048cccd8-c5a72765"
     name: "Comité de depredadores"

@@ -159,10 +159,10 @@
     "tribes": ["Plagiarized"],
     "attack": 3,
     "health": 4,
-    "text": "End of shop: Give your other Plagiarized Units +1/+1.",
-    "radiantText": "End of shop: Give your other Plagiarized Units +2/+2.",
-    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "others", "filter": {"tribe": "Plagiarized"}}, "attack": 1, "health": 1}]}],
-    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "others", "filter": {"tribe": "Plagiarized"}}, "attack": 2, "health": 2}]}]
+    "text": "End of shop: Give your other Plagiarized Units +2/+1.",
+    "radiantText": "End of shop: Give your other Plagiarized Units +4/+2.",
+    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "others", "filter": {"tribe": "Plagiarized"}}, "attack": 2, "health": 1}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "others", "filter": {"tribe": "Plagiarized"}}, "attack": 4, "health": 2}]}]
   },
   {
     "id": "bg-plagiarized-version-history",
