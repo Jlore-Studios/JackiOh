@@ -1,0 +1,177 @@
+{
+  "seed": 37979,
+  "catalogVersion": "v0.10.1p",
+  "decks": [
+    [
+      "infiniteassault-133",
+      "felinorsvshumans-134",
+      "traininggrounds-017",
+      "stinkyscapeplusplus-030",
+      "classicplus-026",
+      "meditative-084",
+      "stinkyscapeplus-010",
+      "vainglorious-058",
+      "stinkyscapeplus-037",
+      "vainglorious-038",
+      "stinkyscape-103",
+      "meditative-001",
+      "felinorsvshumans-146",
+      "core-038",
+      "battlegrounds-029",
+      "classicplus-021",
+      "classic-040",
+      "felinorsvshumans-064",
+      "infiniteassault-100",
+      "felinorsvshumans-119",
+      "felinorsvshumans-181",
+      "infiniteassault-012",
+      "vainglorious-042",
+      "classicplus-050",
+      "battlegrounds-064"
+    ],
+    [
+      "meditative-087",
+      "core-016",
+      "infiniteassault-116",
+      "infiniteassault-114",
+      "infiniteassault-150",
+      "vainglorious-028",
+      "vainglorious-011",
+      "felinorsvshumans-061",
+      "stinkyscapeplus-026",
+      "vainglorious-073",
+      "meditative-083",
+      "stinkyscape-046",
+      "stinkyscapeplus-140",
+      "stinkyscape-036",
+      "stinkyscape-031",
+      "vainglorious-059",
+      "vaingloriousplus-004",
+      "stinkyscape-063",
+      "infiniteassault-011",
+      "core-029",
+      "vainglorious-087",
+      "puzzlebox-013",
+      "classicplus-039",
+      "infiniteassault-055",
+      "meditative-048",
+      "vaingloriousplus-006",
+      "classicplus-060",
+      "infiniteassault-164",
+      "infiniteassault-198",
+      "stinkyscape-018",
+      "battlegrounds-022",
+      "vainglorious-005",
+      "vainglorious-126",
+      "core-031",
+      "stinkyscapeplusplus-027"
+    ]
+  ],
+  "start": "glitch-boards",
+  "glitchBoards": [
+    [
+      {
+        "defId": "classicplus-020",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-131",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-143",
+        "radiant": true
+      },
+      {
+        "defId": "vainglorious-215",
+        "radiant": true
+      },
+      {
+        "defId": "classicplus-076-1",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-t-terminus-starship-dusk-tender",
+        "radiant": false
+      },
+      {
+        "defId": "core-055",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-133",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:infiniteassault-163+stinkyscapeplusplus-016",
+        "radiant": true
+      }
+    ],
+    [
+      {
+        "defId": "stinkyscapeplus-093",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-156",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-015",
+        "radiant": true
+      },
+      {
+        "defId": "classic-062",
+        "radiant": true
+      },
+      {
+        "defId": "vainglorious-109",
+        "radiant": true
+      },
+      {
+        "defId": "classicplus-076-1",
+        "radiant": true
+      },
+      {
+        "defId": "classic-015",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-194",
+        "radiant": false
+      },
+      {
+        "defId": "vainglorious-056",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-025",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-175",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-009",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:stinkyscapeplus-107+felinorsvshumans-160",
+        "radiant": false
+      }
+    ]
+  ],
+  "handicaps": {
+    "p2": {
+      "deckSize": 35,
+      "extraDrawsPerTurn": 1,
+      "extraOpeningCards": 1,
+      "manaBonus": 1,
+      "manaCap": 8
+    }
+  },
+  "handicapped": true,
+  "endings": false,
+  "found": "Super run 52350442263 (#10045), handicapped wave: a Smoke moved to the bottom of its pile (R9663035) was uncovered again inside the same action, as the Trap on top of it fired on the next turn, and I4 did not take that turn (R1829000). Fixed in the same pull request, in the monitor."
+}

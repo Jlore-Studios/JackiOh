@@ -36,11 +36,12 @@ use crate::subsystems::activate::{ActivateAction, abilities_of, activate_ability
 use crate::subsystems::ai_policy::play_out_turn;
 use crate::subsystems::glitch::reset_match;
 use crate::subsystems::hero_power::power_ability_of;
+use crate::subsystems::judge::{JudgeTape, ask};
 use crate::triggers::{SettleOptions, settle};
 use crate::turn::{answer_draw, can_offer_draw, concede, end_turn, has_standing_draw_offer, offer_draw};
 use crate::wire::{
-    Action, ActionBody, ActionType, EventCause, GameEvent, GameOverReason, NON_ACTIVE_ACTION_TYPES,
-    PROMPT_OPEN_ACTION_TYPES, Phase, PlayerId, Winner, opponent_of,
+    Action, ActionBody, ActionType, EventCause, GameEvent, GameOverReason, JudgeVerdict,
+    NON_ACTIVE_ACTION_TYPES, PROMPT_OPEN_ACTION_TYPES, Phase, PlayerId, Winner, opponent_of,
 };
 use crate::zones::{BOTH_ROWS, active_units_of, card_at, carried_units_of, slots_of, standing_units_of};
 
@@ -252,8 +253,15 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
             let play = PlayAction::from_body(&action.body).expect("a play action body is a PlayAction");
             // MD-D28, R1125: judged pre-play, before §10.5 step 1, from the player's concealed view.
             if crate::subsystems::pareto::watching(sink.state, action.player_id) {
-                let optimal =
-                    crate::subsystems::pareto::judge_play(sink.state, action.player_id, &play.instance_id);
+                let optimal = ask(
+                    sink.state,
+                    |verdict| match verdict {
+                        JudgeVerdict::Optimal { optimal } => Some(*optimal),
+                        _ => None,
+                    },
+                    |state| crate::subsystems::pareto::judge_play(state, action.player_id, &play.instance_id),
+                    |optimal| JudgeVerdict::Optimal { optimal: *optimal },
+                );
                 let turn = sink.state.turn;
                 sink.state.play_judgement = Some(crate::state::PlayJudgement {
                     instance_id: play.instance_id.clone(),
@@ -671,7 +679,10 @@ fn puzzle_policy_step(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), 
     let (saved, events_at, rng) = (sink.state.clone(), sink.events.len(), sink.rng.clone());
     let counted = turn_action_counted(sink.state, action);
     if let Err(error) = apply_action(sink, action) {
+        // R9991001: what a refused step asked stays asked.
+        let judged = std::mem::take(&mut sink.state.judged);
         *sink.state = saved;
+        sink.state.judged = judged;
         sink.events.truncate(events_at);
         crate::causes::truncate(sink, events_at);
         #[cfg(feature = "testkit")]
@@ -698,7 +709,17 @@ fn run_autopilot(sink: &mut EngineSink<'_>, player: PlayerId) {
         };
         let nonce = format!("autopilot:{player}:t{turn}:a{}", status.actions);
         let chosen = if status.actions < AUTOPILOT_MAX_ACTIONS {
-            crate::subsystems::autopilot::choose(sink.state, player)
+            ask(
+                sink.state,
+                |verdict| match verdict {
+                    JudgeVerdict::Piloted { body } => Some(body.as_deref().cloned()),
+                    _ => None,
+                },
+                |state| crate::subsystems::autopilot::choose(state, player),
+                |body| JudgeVerdict::Piloted {
+                    body: body.clone().map(Box::new),
+                },
+            )
         } else {
             None
         };
@@ -744,7 +765,10 @@ fn autopilot_step_now(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), 
     let (saved, events_at, rng) = (sink.state.clone(), sink.events.len(), sink.rng.clone());
     let counted = turn_action_counted(sink.state, action);
     if let Err(error) = apply_action(sink, action) {
+        // R9991001: what a refused step asked stays asked.
+        let judged = std::mem::take(&mut sink.state.judged);
         *sink.state = saved;
+        sink.state.judged = judged;
         sink.events.truncate(events_at);
         crate::causes::truncate(sink, events_at);
         #[cfg(feature = "testkit")]
@@ -885,6 +909,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
 
     let mut next = state.clone();
     next.searched.0 = !drive_autopilot;
+    let taped = JudgeTape::open(&mut next, action);
     // R179: composed on entry if none (it came through JSON); a Fuse composes its own.
     crate::scripts::sync_fused_scripts(&mut next);
     crate::texts::carry_texts(state, &mut next);
@@ -933,6 +958,9 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     if next.may_have(crate::texts::Feature::scouts_plays) {
         views = crate::views::StillViews::default();
         crate::subsystems::pareto::reveal_scouted(&mut next);
+    }
+    if taped {
+        next.judged.close();
     }
 
     next.rng_cursor = rng.cursor();
