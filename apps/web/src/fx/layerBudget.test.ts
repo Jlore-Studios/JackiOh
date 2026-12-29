@@ -9,7 +9,7 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { ANOMALY_CODES } from "../cards/anomalies.ts";
-import { DIORAMAS } from "../cards/art/dioramas/index.ts";
+import { DIORAMAS } from "../cards/art/dioramas/table.ts";
 import { ART_PLANES } from "../cards/art/pictures.ts";
 import { anomalyMarkup } from "../cards/art/svg.ts";
 import { KEYWORD_CALLOUT_ICONS } from "../cards/keywordCallouts.ts";

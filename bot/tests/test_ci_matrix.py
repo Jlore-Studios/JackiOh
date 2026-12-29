@@ -279,16 +279,16 @@ class MatrixTests(unittest.TestCase):
         whole = matrix.outputs(self.repo.dir)
         self.assertEqual([entry["binary"] for entry in whole["rust_build_binaries"]], ["jackioh", "jackioh-server"])
         self.assertEqual([entry["part"] for entry in whole["web_left_out"]], ["audio", "fx, art"])
-        self.assertEqual([entry["suite"] for entry in whole["db_suites"]], ["sql invariants", "store contract"])
+        self.assertEqual([entry["suite"] for entry in whole["db_suites"]], ["sql invariants"])
         out = self.scoped(server_build="false", web_audio="false", db_sql="false", jackioh_build="true")
         # Each release binary is built on its own line (#6039, #9544).
         self.assertEqual([entry["binary"] for entry in out["rust_build_binaries"]], ["jackioh"])
         self.assertEqual([entry["part"] for entry in out["web_left_out"]], ["fx, art"])
-        self.assertEqual([entry["suite"] for entry in out["db_suites"]], ["store contract"])
-        out = self.scoped(web_audio="false", web_fx="false", db_sql="false", db_store="false", jackioh_build="false",
+        self.assertEqual(out["db_suites"], [])
+        out = self.scoped(web_audio="false", web_fx="false", db_sql="false", jackioh_build="false",
                           server_build="false")
         self.assertEqual((out["rust_build_binaries"], out["web_left_out"], out["db_suites"]), ([], [], []))
-        self.assertEqual(self.scoped(server_build="", web_fx="", db_store=""), whole)
+        self.assertEqual(self.scoped(server_build="", web_fx="", db_sql=""), whole)
         self.assertEqual({entry["package"] for entry in whole["rust_build_binaries"]}, {"jackioh-tools", "jackioh-server"})
 
     def test_the_daily_tests_start_a_job_for_each_part_on_its_line(self):
@@ -474,7 +474,7 @@ class ShardTests(unittest.TestCase):
         self.assertEqual([job["group"] for job in out["rust_test"]], [name for name in JOBS if "tools" not in name])
         self.assertNotIn("tools", [build["build"] for build in out["rust_test_build"]])
         self.assertEqual((out["rust_test_build_tools"], out["rust_test_tools"]), ([], []))
-        self.assertEqual([entry["suite"] for entry in out["db_suites"]], ["store contract"])
+        self.assertEqual(out["db_suites"], [])
         self.assertNotIn("rust (test tools", run.stderr)
         self.assertIn("rust (test server api 2/2)", run.stderr)
 
@@ -687,6 +687,30 @@ class RunnerTests(unittest.TestCase):
         part = {"name": "a", "scope": "a", "test": "-p jackioh-a", "shard": 1, "shards": 1}
         with self.assertRaisesRegex(SystemExit, "built at /somewhere/else and are unpacked at"):
             self.run_parts([part], built_at="/somewhere/else")
+
+    def test_a_script_is_told_where_one_unpacked_binary_is(self):
+        # #9802: crates/server/tests/db/run.sh runs `server_store` itself, from the archive `run` reads.
+        root = Path(tempfile.mkdtemp(prefix="ci-path-"))
+        try:
+            test = {"kind": "test", "target": "server_store", "executable": "/w/deps/server_store-1"}
+            unit = {"kind": "lib", "target": "jackioh_server", "executable": "/w/deps/jackioh_server-1"}
+            manifest = root / rust_tests.MANIFEST
+            manifest.parent.mkdir(parents=True)
+
+            def binary(target, built_at=root, **parts):
+                manifest.write_text(json.dumps({"root": str(built_at), "parts": parts}), encoding="utf-8")
+                with mock.patch.object(rust_tests, "ROOT", root):
+                    return rust_tests.binary(target)
+
+            self.assertEqual(binary("server_store", server=[unit, test], api=[unit, test]), test["executable"])
+            for target, parts in (("jackioh_server", {"server": [unit, test]}), ("server_store", {}),
+                                  ("server_store", {"a": [test], "b": [{**test, "executable": "/w/deps/server_store-2"}]})):
+                with self.assertRaisesRegex(SystemExit, f"test binaries named {target}, not one"):
+                    binary(target, **parts)
+            with self.assertRaisesRegex(SystemExit, "are unpacked at"):
+                binary("server_store", built_at="/somewhere/else", server=[test])
+        finally:
+            shutil.rmtree(root)
 
     def run_parts(self, parts, fail="", built_at=None):
         root = Path(tempfile.mkdtemp(prefix="ci-runner-"))
@@ -922,6 +946,43 @@ class WorkflowTests(unittest.TestCase):
                 self.assertIn(f'test "${result}" = skipped\n          else\n            test "${result}" = success', branch)
         # No job of ci.yml starts only to read its line and stop.
         self.assertNotIn("steps.scope.outputs.run", text)
+
+    def test_the_store_contract_runs_the_servers_build_and_skips_only_on_its_line(self):
+        # #9802: `db (store contract)` compiles nothing beside `rust (build tests server)`, whose archive holds
+        # both binaries it runs, and `db` takes its skip only for `db_store` exactly `false`.
+        text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+
+        def job(name):
+            body = text[text.index(f"\n  {name}:\n"):]
+            return body[:body.index("\n\n")]
+
+        body = job("db-store")
+        self.assertIn("\n    name: db (store contract)\n    needs: [changes, gate, rust-test-build-server]\n", body)
+        self.assertIn("SHARED: ${{ needs.rust-test-build-server.result != 'skipped' }}", body)
+        self.assertIn("run: sh crates/server/tests/db/run.sh", body)
+        [build] = matrix.outputs()["rust_test_build_server"]
+        self.assertIn(f"name: rust-tests-{build['artifact']}\n", body)
+        # A part that picks no target compiles every test binary of the package, `server_store` among them.
+        self.assertTrue(any(rust_tests.split(part["test"])[0][:2] == ["-p", "jackioh-server"]
+                            and not rust_tests.selects_targets(rust_tests.split(part["test"])[0])
+                            for part in build["parts"]))
+        summary = job("db")
+        self.assertRegex(summary, r"\n    needs: \[.*\bdb-store\b")
+        script = textwrap.dedent(summary[summary.index("        run: |\n") + len("        run: |\n"):])
+
+        def passes(store, line="true", **env):
+            told = {"FULL": "true", "DB": "true", "DB_DEPLOY": "false", "SUITES": "skipped", "SUITES_MATRIX": "[]",
+                    "CRATES": "skipped", "DEPLOY": "skipped", "STORE": store, "DB_STORE": line, **env}
+            return subprocess.run(["bash", "-e", "-c", script], capture_output=True,
+                                  env={**os.environ, **told}).returncode == 0
+
+        self.assertTrue(passes("success"))
+        self.assertTrue(passes("skipped", line="false"))
+        for result in ("failure", "cancelled", "skipped"):
+            self.assertFalse(passes(result), result)
+            self.assertFalse(passes(result, line=""), result)
+            self.assertFalse(passes(result, SUITES="success", SUITES_MATRIX="[1]"), result)
+        self.assertFalse(passes("success", SUITES="failure", SUITES_MATRIX="[1]"))
 
     def test_a_test_job_waits_for_its_own_build_alone(self):
         # #9215: each pair of PAIRS is a build and its test jobs, on the pair's own two matrices, with

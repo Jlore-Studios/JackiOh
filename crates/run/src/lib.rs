@@ -38,7 +38,7 @@ pub use assault::{
 pub use battlegrounds::{
     BgAction, BgConstants, BgContent, BgEntry, BgFight, BgFile, BgPace, BgPhase, BgSeatSetup, BgSetup,
     BgState, BgStep, BgView, bg_all_ready, bg_bot_action, bg_bot_step, bg_constants, bg_content, bg_create,
-    bg_fights, bg_fold, bg_knows, bg_shop_seconds, bg_step, bg_view,
+    bg_fold, bg_knows, bg_shop_seconds, bg_step, bg_view,
 };
 pub use fight::{RunFightSetup, run_catalog_content, run_fight_report, run_fight_setup};
 

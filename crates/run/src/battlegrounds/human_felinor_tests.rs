@@ -148,7 +148,11 @@ fn ours(content: &BgContent) -> Vec<String> {
         .units
         .values()
         .filter(|unit| {
-            !unit.token && (unit.tribes.contains(&BgTribe::Human) || unit.tribes.contains(&BgTribe::Felinor))
+            if unit.token {
+                return false;
+            }
+            let tribes = BgTribe::expand(&unit.tribes);
+            tribes.contains(&BgTribe::Human) || tribes.contains(&BgTribe::Felinor)
         })
         .map(|unit| unit.id.clone())
         .collect()
@@ -204,6 +208,7 @@ fn r9251000_a_death_as_the_board_is_made_ends_no_combat() {
             card: "core-046".into(),
             lane: 1,
             radiant: false,
+            ..WarbandCard::default()
         });
         let mut foes = fielded(&["bg-tubbs"]);
         for side in [&mut mined, &mut foes] {
@@ -349,6 +354,7 @@ fn bg_recurring_felinor_in_combat() {
                         card: FALSE_POSITIVE.into(),
                         lane,
                         radiant: false,
+                        ..WarbandCard::default()
                     })
                     .collect();
                 fight_of(
@@ -498,6 +504,7 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Neighborhood Watch",
         "Starfleet Commander",
         "Tatches the Totem",
+        "Genn",
         "Duplicating Felinors",
         "𓃠",
         "Felinor Forager",
@@ -529,7 +536,12 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
     assert_eq!(ours(&content).len(), names);
     for (tribe, file) in files {
         for entry in written(&UNIT_FILES[file..=file]) {
-            assert!(entry["tribes"].to_string().contains(tribe), "{}", entry["id"]);
+            // An All entry counts as its file's tribe (R9946000).
+            let tribes = entry["tribes"].as_array().expect("tribes");
+            let has = tribes
+                .iter()
+                .any(|entry| entry.as_str() == Some(tribe) || entry.as_str() == Some("All"));
+            assert!(has, "{}", entry["id"]);
         }
     }
 }

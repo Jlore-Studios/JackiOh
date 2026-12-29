@@ -391,7 +391,7 @@ pub fn retain_since(sink: &mut EngineSink<'_>, from: usize, kept: &[bool]) {
     causes.played_at.retain(|_, event| remap(event));
     causes
         .doomed_by
-        .retain(|_, doom| doom.parent.as_mut().is_none_or(&remap));
+        .retain(|_, doom| doom.parent.as_mut().is_none_or(remap));
     for frame in &mut causes.frames {
         frame.parent = frame
             .parent

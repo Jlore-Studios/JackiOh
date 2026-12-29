@@ -81,7 +81,7 @@ describe("every content icon", () => {
 
 describe("inspecting an icon", () => {
   it("hover opens an augment's name, tier and text, and a hold sheets it", () => {
-    render(<AugmentIcon id="bg-aug-rainy-day-jar" size="sm" />);
+    render(<AugmentIcon id="bg-aug-rainy-day-jar" size="sm" numbers={{ "bg-aug-rainy-day-jar": 4 }} />);
     const icon = screen.getByTestId(bgTestid.augmentIcon("bg-aug-rainy-day-jar"));
     hover(icon);
     const preview = screen.getByTestId(bgTestid.iconPreview);
@@ -95,7 +95,7 @@ describe("inspecting an icon", () => {
     hold(screen.getByTestId(bgTestid.augmentIcon("bg-aug-rainy-day-jar")));
     const sheet = screen.getByTestId(bgTestid.iconSheet);
     expect(sheet.textContent).toContain("Rainy Day Jar");
-    expect(sheet.textContent).toContain("Keep up to 4 unspent gold");
+    expect(sheet.textContent, "no seat holds it here").toContain("Keep up to 3–8 unspent gold");
   });
 
   it("hover, hold and keyboard focus open a power's text without using it", () => {
