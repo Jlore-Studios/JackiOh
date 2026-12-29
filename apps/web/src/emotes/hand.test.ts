@@ -4,12 +4,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { EmoteId } from "@jackioh/shared";
-import { EMOJI_EMOTE_IDS, EMOTE_HAND_SIZE, EMOTE_HAND_VOICE, EMOTE_IDS, VOICE_EMOTE_IDS, isVoiceEmote } from "@jackioh/shared";
+import { COLLECTED_EMOTE_IDS, DEALT_EMOJI_EMOTE_IDS, EMOJI_EMOTE_IDS, EMOTE_HAND_SIZE, EMOTE_HAND_VOICE, EMOTE_IDS, VOICE_EMOTE_IDS, isVoiceEmote } from "@jackioh/shared";
 import { dealEmoteHand } from "@jackioh/engine";
 
 import type { EmoteId as GeneratedEmoteId } from "../wire/generated/EmoteId.ts";
 import { dealEmoteHands } from "./deal.ts";
-import { DEFAULT_EMOTE_HAND, handFor, isEmoteHand } from "./hand.ts";
+import { DEFAULT_EMOTE_HAND, handFor, isEmoteHand, pickedHand } from "./hand.ts";
 
 // R1340: the hand-kept union and the one ts-rs writes from Rust's `EmoteId` are the same set of
 // strings, or this file does not typecheck.
@@ -19,18 +19,20 @@ const POOL_TYPES_AGREE: Same<EmoteId, GeneratedEmoteId> = true;
 const SEEDS = Array.from({ length: 300 }, (_, i) => `seed-${i.toString(16)}`);
 
 describe("R1340 the pool the client spells", () => {
-  it("R1340 twenty-four ids: the five voice lines, then the nineteen emoji, the same as the engine's", () => {
+  it("R1340 R10041002 the five voice lines, the nineteen emoji a deal draws from, then the collected, the same as the engine's", () => {
     expect(POOL_TYPES_AGREE).toBe(true);
-    expect(EMOTE_IDS).toHaveLength(24);
+    expect(EMOTE_IDS).toHaveLength(48);
     expect(VOICE_EMOTE_IDS).toHaveLength(5);
-    expect(EMOJI_EMOTE_IDS).toHaveLength(19);
+    expect(DEALT_EMOJI_EMOTE_IDS).toHaveLength(19);
+    expect(COLLECTED_EMOTE_IDS).toHaveLength(24);
+    expect(EMOJI_EMOTE_IDS).toEqual([...DEALT_EMOJI_EMOTE_IDS, ...COLLECTED_EMOTE_IDS]);
     expect(EMOTE_IDS).toEqual([...VOICE_EMOTE_IDS, ...EMOJI_EMOTE_IDS]);
-    // Every id the engine deals over a sweep of seeds is one the client knows, and it deals them all.
+    // Over a sweep of seeds the engine deals every free emote and no collected one.
     const dealt = new Set<string>();
     for (const seed of SEEDS) {
       for (const id of [...dealEmoteHand(seed, "p1"), ...dealEmoteHand(seed, "p2")]) dealt.add(id);
     }
-    expect([...dealt].sort()).toEqual([...EMOTE_IDS].sort());
+    expect([...dealt].sort()).toEqual([...VOICE_EMOTE_IDS, ...DEALT_EMOJI_EMOTE_IDS].sort());
   });
 });
 
@@ -84,5 +86,18 @@ describe("R1342 R1343 reading a hand off the wire, and the default before one ar
     expect(handFor(null, "p1")).toEqual(DEFAULT_EMOTE_HAND);
     expect(handFor({ p2: dealEmoteHand("s", "p2") }, "p1")).toEqual(DEFAULT_EMOTE_HAND);
     expect(handFor({ p2: dealEmoteHand("s", "p2") }, "p2")).toEqual(dealEmoteHand("s", "p2"));
+  });
+});
+
+describe("R10041000 a hand a player may pick", () => {
+  it("R10041000 is three voice lines and five emoji, listed in the pool's order whatever order it was picked in", () => {
+    const picked: EmoteId[] = ["void-stare", "threaten", "sob", "greetings", "popcorn", "oops", "fire", "crown"];
+    expect(pickedHand(picked)).toEqual(["greetings", "oops", "threaten", "sob", "fire", "popcorn", "crown", "void-stare"]);
+    expect(pickedHand(["wellPlayed", ...picked.filter((id) => id !== "sob")]), "four lines").toBeNull();
+    expect(pickedHand(["party", ...picked.filter((id) => id !== "oops")]), "two lines").toBeNull();
+    expect(pickedHand(picked.slice(1))).toBeNull();
+    expect(pickedHand([...picked.slice(1), "sob"])).toBeNull();
+    expect(pickedHand([...picked.slice(1), "an-emote-from-a-newer-client"])).toBeNull();
+    expect(pickedHand(null)).toBeNull();
   });
 });
