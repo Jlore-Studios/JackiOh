@@ -10715,6 +10715,7 @@
       "review_notes": "",
       "run_id": "52617035020",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1830,
       "started_at": "2026-12-29T21:24:48Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -73724,9 +73725,33 @@
         "title": "Patch: the AI is measured against its own older version, and the random and Hard-against-Easy gates go",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "d6d7777af8875e3945f51a56c10c2591160385b7",
+        "issue": 10253,
+        "merged_at": "2026-12-29T22:00:40Z",
+        "n": 1830,
+        "pr": 10262,
+        "queued_at": "2026-12-29T22:00:40Z",
+        "sha": "4844e31f5a79e5e96eede86ce3a8fd410291dae0",
+        "status": "queued",
+        "title": "Patch: one helper counts the copies a Radiant fuse takes",
+        "tries": 0
       }
     ],
-    "count": 1829
+    "count": 1830
   },
   "statistics": {
     "at": "2026-12-29T21:47:12Z"
