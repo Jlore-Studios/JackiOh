@@ -35725,9 +35725,10 @@
       "started_at": "2026-12-29T05:42:29Z",
       "stop_requested": false,
       "strike_log": [
-        "`claude-7` (claude, opus) rejected it: `apps/web/src/i18n/zh-TW.json:288`: Toxic and Poisonous share one word, \u5287\u6bd2, in the interface and the log, while the card terms and the PR's glossary table call T"
+        "`claude-7` (claude, opus) rejected it: `apps/web/src/i18n/zh-TW.json:288`: Toxic and Poisonous share one word, \u5287\u6bd2, in the interface and the log, while the card terms and the PR's glossary table call T",
+        "`muse-4` (muse, muse-spark-1.3-contributor) rejected it: `apps/web/src/i18n/zh-TW.json`: 44 interface sentences live in code have no zh-TW entry, and 41 stale keys remain; the mid-build main merge was"
       ],
-      "strikes": 1,
+      "strikes": 2,
       "taken_asks": [],
       "verdict_rounds": 3
     },
