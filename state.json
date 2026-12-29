@@ -8654,6 +8654,8 @@
     "10199": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -8661,15 +8663,84 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9613,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "All six keys with leading or trailing spaces lost those spaces in Vietnamese, so the screens that join them print glued text.",
+          "evidence": "The values are \"c\u1ee7a\", \"(b\u1ea1n)\", \":\", \", v\u00e0\", \"Nhi\u1ec7m V\u1ee5:\" and \"\u00b7\"; es.json keeps every space (\" de \", \" (t\u00fa)\", \": \", \" y \", \"Misi\u00f3n: \", \" \u00b7 \"). CardWheel.tsx:161 builds `${index + 1}${t(\" of \")}${length}`, which prints \"3c\u1ee7a10\". match.tsx:672 prints the name then \"(b\u1ea1n)\" with no space, ChangeList.tsx:140 prints \"label:before\", codeInput.ts:80 joins with \", v\u00e0\", DayScreen.tsx:155 and Briefing.tsx:91 join with \"\u00b7\". Restore the spaces. \" of \" is a count here, so use \" tr\u00ean \" as every other \"{n} of {m}\" entry does, not the possessive \"c\u1ee7a\".",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/vi.json (keys \" of \", \" (you)\", \": \", \", and \", \"Quest: \", \" \u00b7 \")"
+        },
+        {
+          "claim": "The translation drops \"next\", so the badge tells the player every Spell this turn gains the keyword.",
+          "evidence": "Both files have \"Ph\u00e9p c\u1ee7a b\u1ea1n trong l\u01b0\u1ee3t n\u00e0y nh\u1eadn {keyword}\". The engine writes this for ModifierKind::KeywordNextSpell (crates/engine/src/view_for.rs:1495). The sibling entries say \"Ph\u00e9p ti\u1ebfp theo c\u1ee7a b\u1ea1n\"; es says \"Tu pr\u00f3ximo Hechizo de este turno\". Write \"Ph\u00e9p ti\u1ebfp theo c\u1ee7a b\u1ea1n trong l\u01b0\u1ee3t n\u00e0y c\u00f3 {keyword}\" in both files.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/vi.json (\"Your next Spell this turn has {keyword}\") and crates/cards/languages/vi.yaml (same key)"
+        },
+        {
+          "claim": "The entries keep a one/many form in a language with one form, and seven of them print ungrammatical Vietnamese for any number above 1.",
+          "evidence": "docs/i18n.md says the form prints the number, a space, then the word, so \"{cards|l\u00e1 ng\u1eabu nhi\u00ean|c\u00e1c l\u00e1 ng\u1eabu nhi\u00ean}\" prints \"2 c\u00e1c l\u00e1 ng\u1eabu nhi\u00ean\"; \"c\u00e1c\" cannot follow a numeral. The guide says vi writes a plain {key} with the words around it, the plan says the same, and this PR's own \"What Vietnamese taught\" says it was done. Use e.g. \"Bi\u1ebfn H\u00ecnh {cards} l\u00e1 ng\u1eabu nhi\u00ean \u2026\", \"{attacks} l\u1ea7n\", \"{sigilTurns} l\u01b0\u1ee3t\".",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/vi.json (keys with {key|one|many}: \"Transform {cards|\u2026\", \"Mark {steal|\u2026\", \"Add {tokens|\u2026\", two \"Deal {damage} damage to {hits|\u2026\", two \"This gains \u201cEnd of turn: Summon {pieces|\u2026\", and the {attacks|, {times|, {sigilTurns|, {bulwarkTurns| ones)"
+        },
+        {
+          "claim": "\"Friend\" is often translated as bare \"b\u1ea1n\", the word this file uses for \"you\", so several sentences say something else or are broken.",
+          "evidence": "\"When a friend shares a replay with you\" => \"Khi b\u1ea1n chia s\u1ebb b\u1ea3n xem l\u1ea1i v\u1edbi b\u1ea1n\" (when you share a replay with you). \"Play a friend\" => \"Ch\u01a1i v\u1edbi b\u1ea1n\", \"Share with a friend\" => \"Chia s\u1ebb v\u1edbi b\u1ea1n\", \"Co-op with a friend\" => \"H\u1ee3p t\u00e1c v\u1edbi b\u1ea1n\", \"invite a friend\" => \"m\u1eddi b\u1ea1n\" (twice), \"Friend\" => \"B\u1ea1n\" (same as \"You\"), \"A friend who is online\" => \"B\u1ea1n \u0111ang tr\u1ef1c tuy\u1ebfn\" (you are online), \"A live game needs your friend online\" => \"c\u1ea7n b\u1ea1n b\u1ea1n tr\u1ef1c tuy\u1ebfn\", \"that player isn't your friend\" => \"kh\u00f4ng ph\u1ea3i b\u1ea1n b\u1ea1n\". Other entries already use \"m\u1ed9t ng\u01b0\u1eddi b\u1ea1n\" and \"b\u1ea1n b\u00e8\"; use those in all of them. Also \"your shared replays\" => \"b\u1ea3n xem l\u1ea1i b\u1ea1n chia s\u1ebb\" means replays you shared; es and zh say replays shared with you.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/vi.json (entries whose English has \"friend\")"
+        },
+        {
+          "claim": "\"Cosmetic\" has two translations, and one of them, \"m\u1ef9 ph\u1ea9m\", means makeup products.",
+          "evidence": "16 entries say \"m\u1ef9 ph\u1ea9m\" (\"Cosmetics\", \"Cosmetic\", \"Unlock all cosmetics\", \"Search cosmetics\", \"See and equip your cosmetics in the Collection\", \"that cosmetic is retired\" and others) and 28 say \"trang tr\u00ed\" (\"Cosmetic pack\", \"New cosmetic\", \"Deck cosmetics\"). The issue requires the same English term to be the same Vietnamese term everywhere. Use \"trang tr\u00ed\" / \"m\u00f3n trang tr\u00ed\" throughout.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/vi.json (entries whose English has \"cosmetic\")"
+        },
+        {
+          "claim": "The guide and the PR's glossary say the shop's Token is \"phi\u1ebfu\", but the word is used nowhere in the interface file.",
+          "evidence": "A search of vi.json for \"phi\u1ebfu\" finds 0 entries. The 38 entries matched for shop tokens and token bars keep the English word: \"Rare token\" => \"Token Hi\u1ebfm\", \"Card tokens\" => \"Token b\u00e0i\", \"Unlock {name}? This spends 1 Rare token.\" => \"T\u1ed1n 1 Token Hi\u1ebfm\". The plan settled \"Token\" on the board and \"phi\u1ebfu\" for the shop's voucher; es does this with \"Vale\". Translate the shop's tokens as \"phi\u1ebfu\".",
+          "severity": "blocking",
+          "where": "docs/i18n.md:87 and apps/web/src/i18n/vi.json (shop token entries)"
+        },
+        {
+          "claim": "The Jailbreak tag is \"B\u1ebb Kh\u00f3a\" in the interface and \"Jailbreak\" on the cards.",
+          "evidence": "vi.yaml terms.tags, the guide's vi column (docs/i18n.md:279) and the PR's glossary all say \"Jailbreak\"; vi.json says \"B\u1ebb Kh\u00f3a\". The tag is in ASSAULT_TAGS (filters.ts:109). es.json keeps \"Jailbreak\".",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/vi.json (\"Jailbreak\")"
+        },
+        {
+          "claim": "\"They BOOST your Units\" is translated as \"ch\u00fang Buff \u0110\u01a1n V\u1ecb c\u1ee7a b\u1ea1n\", which names a different keyword and states a wrong rule.",
+          "evidence": "R7771001: BOOSTED N ranks adds N to a Unit's rank. Buff is its own glossary keyword (\"Strengthen a card: one change per application\"), and ranked Field Spells print both words side by side (\"Your Units are BOOSTED \u2026 Buff the others, +1 rank\"). Use another verb, e.g. \"t\u0103ng h\u1ea1ng cho \u0110\u01a1n V\u1ecb c\u1ee7a b\u1ea1n\".",
+          "severity": "blocking",
+          "where": "crates/cards/languages/vi.yaml (glossary rule \"While a ranked Field Spell stands, \u2026\")"
+        },
+        {
+          "claim": "Two labels are translated in the wrong sense of the English word.",
+          "evidence": "\"Finish\" => \"Xong\" (done), but collection.ts:216 uses it as the cosmetic kind beside Foil and Border; es has \"Acabado\", and this file already says \"B\u1ec1 m\u1eb7t tr\u01a1n\" for \"Plain finish\". \"Stand\" => \"D\u1eebng\" (stop), but modeText.ts:279 uses it for \"Play it as itself\", the alternative to Equip; es has \"Sola\", zh \"\u72ec\u7acb\".",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/vi.json (\"Finish\", \"Stand\")"
+        },
+        {
+          "claim": "Three sentences change or garble the meaning.",
+          "evidence": "\"so a password alone can't get into this account\" => \"\u0111\u1ec3 m\u1eadt kh\u1ea9u kh\u00f4ng v\u00e0o \u0111\u01b0\u1ee3c t\u00e0i kho\u1ea3n n\u00e0y\" drops \"alone\" and says the password cannot get in. \"Never hides all names\" => \"Kh\u00f4ng bao gi\u1edd \u1ea9n m\u1ecdi t\u00ean\" reads as \"never hide any name\", the reverse of the Never option (zh: choosing \u4ece\u4e0d hides all names); quote the option names, e.g. \"Ch\u1ecdn \\\"Kh\u00f4ng bao gi\u1edd\\\" \u0111\u1ec3 \u1ea9n m\u1ecdi t\u00ean\". \"streak of 2 or more, your first 3 refreshes\" => \"th\u1eafng li\u00ean ti\u1ebfp t\u1eeb 2, 3 l\u1ea7n l\u00e0m m\u1edbi \u0111\u1ea7u ti\u00ean\" runs the two numbers together as \"from 2, 3 times\" and loses \"or more\"; write \"t\u1eeb 2 tr\u1eadn tr\u1edf l\u00ean\".",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/vi.json (\"Off. Turn it on to ask for a code \u2026\", \"\u2026 Always shows every name; Never hides all names.\", \"While you are on a winning streak of 2 or more, \u2026\")"
+        },
+        {
+          "claim": "The required second read of the whole file was not done.",
+          "evidence": "The issue's Done list asks for \"a second read of the whole file\" and the plan for both whole files beside the English. The report says the second read covered vi.yaml \"plus a systematic 50-entry vi.json sample\", out of 5,960 entries. The errors above are the kind that read is meant to catch. After fixing them, read all of vi.json beside the English.",
+          "severity": "blocking",
+          "where": "task"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-29T11:38:20Z",
+      "queued_at": "2026-12-29T12:11:30Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52516354125",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-29T12:02:33Z",
       "stop_requested": false,
       "taken_asks": [],
