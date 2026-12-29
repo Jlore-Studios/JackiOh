@@ -6621,8 +6621,11 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixes": 1,
+      "ci_fixes": 0,
       "ci_on_head": true,
+      "ci_reruns": {
+        "547e25da84d4d374bdbf90552548cb48995777e1": 1
+      },
       "ci_run_id": 52503181452,
       "ci_sha": "547e25da84d4d374bdbf90552548cb48995777e1",
       "cross_rounds": 1,
