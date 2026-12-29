@@ -10802,9 +10802,11 @@
     "10267": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T20:08:01Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T21:14:34Z",
         "family": "muse",
@@ -10814,6 +10816,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: bots sell their weakest Unit to afford a winning spell, backrow card or hero power\"} -->\n- Implemented the widened `sell_to_afford` scan so a bot one sale short of a game-swinging play sells its weakest Unit first.\n- What changed:\n- - [bot.rs](/home/runner/work/_temp/work/item-10252/crates/run/src/battlegrounds/bot.rs): `sell_to_afford` still checks shop Units exactly as before, then checks the shop spell/backrow card (only with hand room, since `buy` refuses a full hand) and the hero power. Each new leg needs the sale-bridged\u2026\n- - [worth.rs](/home/runner/work/_temp/work/item-10252/crates/run/src/battlegrounds/bot/worth.rs): added `power_gain()`, the hero-power worth without the gold gate (uses, round, and target gates kept). `power()` now checks `power_refusal` and delegates to it.\n- - [bot_tests.rs](/home/runner/work/_temp/work/item-10252/crates/run/src/battlegrounds/bot_tests.rs): two new tests at `BEST` strength with stubbed Gold-effect content \u2014 one for a 3-gold power at 2 gold, one for a 3-gold shop spell at 2 gold, both on a full board of four strong Units plus a sheep to\u2026\n- How tested (all observed):\n- - `cargo test -p jackioh-run --features jackioh-engine/testkit battlegrounds` \u2014 380 passed, 0 failed, 1 ignored.\n- - New tests plus the existing unit-sale test \u2014 3/3 pass.\n- - `cargo fmt --check` clean; `cargo clippy -p jackioh-run --all-targets --features jackioh-engine/testkit -- -D warnings` clean. Note: clippy without the testkit feature fails on pre-existing dead code (`chooser_options` in `crates/engine/src/view_for.rs`, only used by testkit), unrelated to this c\u2026\n- - `cargo jackioh spec check` \u2014 4684 rulings, 10476 proofs: ok.\n- - Before/after sim on the same seed and game count (`battlegrounds sim --games 20 --quick --seed sim10252`), baseline from a pristine worktree at the base commit built with an isolated target dir: before reports \"nothing that chance does not explain\" with Targets missed 0 and strength places 6.25/5\u2026\n- Decisions the issue left open:\n- - Netted with `weakest()`'s worth rather than a fresh `kept()` call, since `weakest()` already credits the sale gold and half the pair value; a bare-`kept()` reading would double-count the sale and drop the pair term.\n- - Factored a gold-ignoring power helper rather than calling `power()` (which is `None` by construction when gold is short) or matching on the refusal string.\n- - No spec edit and no new ruling: the scan reads only the seat's own view and shop, inside R9250000.\n- Reviewer notes: the spell test uses a passive hero (`bg-hero-big-d-fender`) so Gary's flips power can't preempt the sale; the power test overwrites Gary's power to a Gold effect with price 3. Both stubs are test-only content mutations.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10252 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10252/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: a reminder check sent this work back after a final report, so that earlier report is superseded; only the last final answer counts"
       },
+      "interruptions": 0,
       "issue": 10252,
       "kind": "review",
       "live": "reviewing",
