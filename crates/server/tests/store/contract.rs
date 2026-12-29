@@ -29,11 +29,11 @@ use jackioh_server::db::stats_files::{StatsFilesAt, StatsTables};
 use jackioh_server::db::store::{
     BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CodeAttempt, CollectionEntry,
     CollectionGrant, Db, DeckVersion, FoldedRecords, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode,
-    LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchRow, NewBot, PlayTelemetry,
-    PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions, Profile,
-    ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RecentGame, RedeemInviteCodeInput,
-    ReplayCursor, ReplayListRow, ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season,
-    SeasonStanding, SeriesRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket,
+    LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPhase, MatchRow, NewBot,
+    PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions,
+    Profile, ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RecentGame, RedeemInviteCodeInput,
+    ReplayCursor, ReplayListRow, ReplayPageOpen, ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio,
+    Season, SeasonStanding, SeriesRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket,
     TicketStatus, TutorialMergeInput, TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim,
     UsernameClaimOutcome, file_card_totals, thin_stats,
 };
@@ -7138,6 +7138,20 @@ mod replays {
         q!(harness, matches_finish(match_id, ended_at));
     }
 
+    /// #10124: the page open's one read answers what the three reads it stands for answer.
+    async fn page_open_matches_the_separate_reads(
+        harness: &StoreHarness,
+        id: &str,
+    ) -> Option<ReplayPageOpen> {
+        let open = q!(harness, replays_page_open(id));
+        let seats = q!(harness, matches_seats(id));
+        let replay = q!(harness, replays_get(id));
+        let mode = q!(harness, matches_mode_of(id));
+        let expected = seats.map(|seats| ReplayPageOpen { seats, replay, mode });
+        assert_eq!(open, expected, "{}: {id}", harness.name);
+        open
+    }
+
     /// For every limit and offset, each mode (series game, rematch's own, room, tickets, none);
     /// resultless, logless, live and foreign rows are left out. #4712: Postgres reads each seat apart
     /// and merges, the id breaking a tie.
@@ -7301,6 +7315,56 @@ mod replays {
         assert_eq!(mode_of(&queue_match), Some(json!("random")));
         assert_eq!(mode_of(&series_game), Some(json!("bo3")));
         assert_eq!(mode_of(&deleted), Some(Value::Null));
+
+        // #10124: a page open of each, in one read.
+        for id in order {
+            let open = must(page_open_matches_the_separate_reads(harness, id).await, "the open");
+            assert!(open.replay.is_some(), "{id}");
+            assert_eq!(Some(j(&open.mode)), mode_of(id), "{id}");
+        }
+        let purged = must(page_open_matches_the_separate_reads(harness, &no_log).await, "the open");
+        assert_eq!(purged.replay.map(|replay| replay.actions), Some(0));
+
+        let reserved_room: Room = from(spread(j(&room), json!({ "code": "DEF567", "hostProfileId": c.id })));
+        q!(harness, rooms_create(&reserved_room));
+        let room_reservation = id();
+        must(q!(harness, rooms_claim("DEF567", &b.id, &room_reservation, now)), "the claim");
+        let waiting: Vec<Ticket> = [&a.id, &c.id]
+            .into_iter()
+            .map(|profile_id| from(spread(j(&tickets[0]), json!({ "id": id(), "profileId": profile_id }))))
+            .collect();
+        for row in &waiting {
+            q!(harness, tickets_insert(row));
+        }
+        let queue_reservation = id();
+        assert!(q!(harness, tickets_claim_pair(&waiting[0].id, &waiting[1].id, &queue_reservation, now)));
+        for (unfinished, phase) in [
+            (&no_result, MatchPhase::Over),
+            (&live, MatchPhase::Live),
+            (&room_reservation, MatchPhase::Open),
+            (&queue_reservation, MatchPhase::Open),
+        ] {
+            let open = must(page_open_matches_the_separate_reads(harness, unfinished).await, "the open");
+            assert_eq!((open.seats.phase, open.replay), (phase, None), "{unfinished}");
+        }
+        for unknown in [id().as_str(), "not-a-match"] {
+            assert_eq!(page_open_matches_the_separate_reads(harness, unknown).await, None);
+        }
+
+        // Every result column apart from its neighbor, so none can be read as another.
+        let rated: ResultRow = from(json!({
+            "matchId": no_result,
+            "players": [a.id, b.id],
+            "winnerProfileId": b.id,
+            "reason": "concede",
+            "turns": 7,
+            "endedAt": now - 2_500,
+            "ratingBefore": [1100, 1200],
+            "ratingAfter": [1090, 1210],
+        }));
+        q!(harness, results_insert(&rated));
+        let open = must(page_open_matches_the_separate_reads(harness, &no_result).await, "the open");
+        assert_eq!(open.replay.map(|replay| replay.result), Some(rated));
     }
 
     /// R8805000: unranked games with no seat a bot token drove, over with a result and a kept log, newest
