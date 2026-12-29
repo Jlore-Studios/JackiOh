@@ -7024,30 +7024,17 @@
     "10161": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "cross_rounds": 2,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-29T09:41:19Z",
+      "feedback_since": "2026-12-29T13:50:06Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9607,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "44 interface sentences live in code have no zh-TW entry, and 41 stale keys remain; the mid-build main merge was never re-synced.",
-          "evidence": "Python key-set diff on the branch: zh-CN 5960 keys vs zh-TW 5957; 44 cn-only keys all confirmed live via exact t() call sites (e.g. t(\"Practice against the AI\"), t(\"A friend\"), t(\"Climb a tower of AI-made bosses. New every week.\") in playModes.ts/practice.tsx); 41 tw-only keys are superseded variants with no call site (e.g. 'Against the AI', 'Bring', 'Find the winning turn'). zh-CN changed 3 times in-range (f294ff6e4, e94849559, ae709f536) after the translation snapshot; plan required translating mid-build gains.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/zh-TW.json"
-        },
-        {
-          "claim": "Shared sentences trail current English: 7 current keys es has are missing and 5 superseded variants are held as translations.",
-          "evidence": "Set diff es.sentences minus zh-TW.sentences = 7 missing (Infuse 16/40 and 8/20 lines, two Choose-Health lines, three Starship-hold lines); zh-TW holds 5 stale variants (14/36, 7/18, first-2-plays lines, Patcher-Nanobots line); short-forms.json confirms 16/40 is current. File has 857 sentences vs the 859 claimed.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/zh-TW.yaml"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "muse-4",
@@ -7055,10 +7042,10 @@
       "queued_at": "2026-12-29T13:47:22Z",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "",
+      "round_tier": "medium",
       "run_id": "52534561686",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-29T13:50:06Z",
       "stop_requested": false,
       "taken_asks": [],
