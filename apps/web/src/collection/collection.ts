@@ -94,6 +94,9 @@ export const collectionTestid = {
   cosmeticsTab: (tab: string) => `collection-cosmetics-tab-${tab}`,
   // R10041001: the picked hand of emotes (EmoteHandPicker).
   emoteHand: "collection-emote-hand",
+  emoteLoading: "collection-emote-loading",
+  emoteFailed: "collection-emote-failed",
+  emoteRetry: "collection-emote-retry",
   emoteSlot: (slot: string) => `collection-emote-slot-${slot}`,
   emoteOption: (emote: string) => `collection-emote-option-${emote}`,
   emoteClear: "collection-emote-clear",

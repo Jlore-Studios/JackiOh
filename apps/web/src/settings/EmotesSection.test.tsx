@@ -6,8 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetOwnedFullArtForTests } from "../cards/ownedFullArt.ts";
 import { collectionTestid as T } from "../collection/collection.ts";
 import { DEFAULT_EMOTE_HAND } from "../emotes/hand.ts";
-import { pickedEmoteHand, readEmoteSlots, resetPickedEmotesForTests } from "../emotes/picked.ts";
-import { getCosmeticPacks, getOwnedCosmetics, getTokens } from "../net/api.ts";
+import { pickedEmoteHand, readEmoteSlots, resetPickedEmotesForTests, slotsOf, writeEmoteSlots } from "../emotes/picked.ts";
+import { withEmoteAt } from "../collection/EmoteHandPicker.tsx";
+import { getCosmeticPacks, getOwnedCosmetics, getTokens, type OwnedCosmeticsResponse } from "../net/api.ts";
 import { useAccount, type Account } from "../net/gate.ts";
 import { cosmeticPacksInfo, ownedCosmeticsOf, tokenBars } from "../shop/fixtures.ts";
 import { meBody } from "../test/stubServer.ts";
@@ -104,5 +105,60 @@ describe("R10041001 the Settings panel's Emotes tab", () => {
     expect(screen.getByTestId(T.emoteOption("popcorn"))).toHaveAttribute("data-owned", "false");
     expect(screen.getByTestId(T.emoteOption("party"))).toHaveAttribute("data-owned", "true");
     expect(getTokens).not.toHaveBeenCalled();
+  });
+
+  describe("a saved hand with a collected emote", () => {
+    const SAVED = withEmoteAt(DEFAULT_EMOTE_HAND, 7, "popcorn");
+    const openTab = (): void => {
+      writeEmoteSlots(slotsOf(SAVED));
+      render(<SettingsPanel onClose={noop} />);
+      fireEvent.click(screen.getByTestId("settings-tab-emotes"));
+    };
+    const expectKept = async (): Promise<void> => {
+      expect(await screen.findByTestId(T.emoteHand)).toHaveAttribute("data-picked", "true");
+      pickIn("voice1", "threaten");
+      expect(readEmoteSlots()).toEqual(slotsOf(withEmoteAt(SAVED, 0, "threaten")));
+    };
+
+    it("R10041001 has nothing to press while the ownership is unread, and is kept once it answers", async () => {
+      let answer: (owned: OwnedCosmeticsResponse) => void = noop;
+      vi.mocked(getOwnedCosmetics).mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      openTab();
+      await screen.findByTestId(T.emoteLoading);
+      expect(screen.queryByTestId(T.emoteHand)).toBeNull();
+      answer(ownedCosmeticsOf({ account: ["emote-popcorn"] }));
+      await expectKept();
+    });
+
+    it("R10041001 has nothing to press after a failed read but Try again, which reads it", async () => {
+      vi.mocked(getOwnedCosmetics).mockRejectedValueOnce(new Error("no answer"));
+      openTab();
+      const retry = await screen.findByTestId(T.emoteRetry);
+      expect(screen.getByTestId(T.emoteFailed)).toHaveTextContent("Your emotes didn't load.");
+      expect(screen.queryByTestId(T.emoteHand)).toBeNull();
+      expect(readEmoteSlots()).toEqual(slotsOf(SAVED));
+      fireEvent.click(retry);
+      await expectKept();
+      expect(getOwnedCosmetics).toHaveBeenCalledTimes(2);
+    });
+
+    it("R10041001 has nothing to press while the account itself did not load", async () => {
+      const retry = vi.fn();
+      vi.mocked(useAccount).mockReturnValue({ kind: "error", message: "no answer", retry });
+      openTab();
+      fireEvent.click(await screen.findByTestId("settings-emotes-account-retry"));
+      expect(retry).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId(T.emoteHand)).toBeNull();
+    });
+
+    it("R10041001 is changed as it is signed out, where no account answers for it", async () => {
+      vi.mocked(useAccount).mockReturnValue({ kind: "anonymous" });
+      openTab();
+      await expectKept();
+    });
   });
 });

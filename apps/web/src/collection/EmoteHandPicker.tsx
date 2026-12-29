@@ -4,7 +4,8 @@
 // `emotes/picked.ts` and synced (R633). A locked emote's press, or a hold on any emoji, opens the fullscreen preview, which
 // plays it, says how a collected one is earned and offers a held token (R2730000) or, for a chase, a full Chase Shard bar.
 // The Settings panel's Emotes tab (settings/EmotesPanel.tsx) and the Collection's draw it. This decides nothing (CLAUDE.md
-// rule 7): the server judges the hand and every spend.
+// rule 7): the server judges the hand and every spend. Until the account's ownership read answers nothing is drawn to press:
+// a saved hand with a collected emote would read as no pick, and a press would write over it.
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -22,6 +23,7 @@ import {
 import { getAudioEngine } from "../audio/index.ts";
 import { INSPECT_KEY_SHORTCUT } from "../cards/index.ts";
 import { useOwnsAccountCosmetic, type Cosmetic } from "../cards/cosmetics.ts";
+import { useAccountCosmeticsRead } from "../cards/ownedFullArt.ts";
 import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
 import { emoteCosmeticId, ownsEmote } from "../emotes/collected.ts";
 import { EmojiArt, EMOJI_LABEL } from "../emotes/EmojiArt.tsx";
@@ -30,8 +32,11 @@ import { EMOTE_SLOTS, handInSlots, slotsOf, useEmoteSlots, writeEmoteSlots } fro
 import { emoteShowInfo, playEmote } from "../emotes/play.ts";
 import type { EmoteShow as EmoteShowState } from "../emotes/session.ts";
 import { EmoteShow, VOICE_LABEL } from "../emotes/ui.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
+import { readFailureOf } from "../net/gate.ts";
+import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { collectionTestid as T } from "./collection.ts";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
@@ -150,17 +155,35 @@ function usePlayedEmote(emote: EmojiEmoteId | null): { show: EmoteShowState | nu
   };
 }
 
-export default function EmoteHandPicker({
-  token = null,
-  browse,
-}: {
+type EmoteHandPickerProps = {
   token?: string | null;
   /** Issue #3734: the Cosmetics tab's search, rarity chips, view and sort; every emote without it. */
   browse?: CosmeticsBrowse;
-}): ReactElement {
+  /** No account answers for what is owned (signed out): the stored hand is shown and edited as it is. */
+  unjudged?: boolean;
+};
+
+export default function EmoteHandPicker(props: EmoteHandPickerProps): ReactElement {
+  const read = useAccountCosmeticsRead();
+  if (read.kind === "loading") return <Skeleton variant="panel" label={t("Loading your emotes…")} testId={T.emoteLoading} />;
+  if (read.kind === "failed") {
+    return (
+      <LoadFailed
+        what={t("Your emotes didn't load.")}
+        failure={readFailureOf(read.cause)}
+        onRetry={read.retry}
+        testId={T.emoteFailed}
+        retryTestId={T.emoteRetry}
+      />
+    );
+  }
+  return <HandPicker {...props} />;
+}
+
+function HandPicker({ token = null, browse, unjudged = false }: EmoteHandPickerProps): ReactElement {
   const slots = useEmoteSlots();
   const owns = useOwnsAccountCosmetic();
-  const picked = handInSlots(slots, owns);
+  const picked = handInSlots(slots, unjudged ? undefined : owns);
   // With no pick the slots show the hand a first change starts from.
   const hand = picked ?? DEFAULT_EMOTE_HAND;
   const [at, setAt] = useState(0);
