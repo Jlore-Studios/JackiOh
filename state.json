@@ -9441,13 +9441,24 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-6",
+        "approvals": [
+          "muse"
+        ],
+        "builder": "",
+        "built_by": "",
         "rejections": [],
-        "reviews": [],
-        "sha": "3f9d1d9e305bb31139823d32c37811aa7ff6230c",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-3",
+            "run": "52616869647",
+            "tier": "medium"
+          }
+        ],
+        "sha": "7f0bb8511f132f48c89711452f8260a8dd5c6de0",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "10239": {
