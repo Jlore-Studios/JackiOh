@@ -3125,31 +3125,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-7",
         "carried": {
           "by": "`claude` (strong) twice",
           "conflicts": [
-            "apps/web/src/i18n/zh-CN.json"
+            "apps/web/src/wire/generated/cosmetics.ts"
           ],
-          "from": "624e107f07dd3bdda8081905d61798942a50c4fc",
-          "main": "7ca8306352fbe9419a603aecf4c12ce0b29592af"
+          "from": "e3bf1865fad2613c61108aba7e4f93edf839d652",
+          "main": "0880b1230d1d59fca902744639493636605976a8"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-4",
-            "run": "52433750592",
-            "tier": "strong"
-          },
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "52444901083",
+            "provider": "claude-7",
+            "run": "52448135129",
             "tier": "strong"
           }
         ],
-        "sha": "e3bf1865fad2613c61108aba7e4f93edf839d652",
+        "sha": "6726d9e01e5aa00ef0d3af940a42cf316fdaef76",
         "tiers": {
           "claude": "strong"
         }
