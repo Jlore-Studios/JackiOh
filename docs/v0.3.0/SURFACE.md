@@ -51,7 +51,7 @@ sub-issue.
 | V7 | `cargo jackioh fuzz --seeds 1000` finds no invariant breach and every game folds back to its hash | daily super run (CI: 200 seeds; the merge queue: 1,600 plain and handicapped and 200 Duos, failing only a seed its base passes) |
 | V8 | `cargo jackioh catalog check` and `patches check` pass on the moved data | CI `rust` job |
 | V9 | `replay(args, log)` of a game equals the live state's `hash_state` | fuzz + server actor test |
-| V10 | The AI gates pass at their `gateNeeded` counts: vs random 100, vs greedy 50, Hard vs Easy 50 | daily super run (`cargo jackioh gate --full`) |
+| V10 | The AI gates pass: vs greedy 50 at its `gateNeeded` count, and Hard vs Easy 4, every game clean (R10153000) | daily super run (`cargo jackioh gate --full`) |
 | V11 | No AI decision reads hidden information: two states that differ only in hidden cards redact identically | ported `observe` tests |
 | V12 | `crates/ai`'s `SHADOW_BAN` equals TS's 11 entries at cutover | AI unit test |
 | V13 | Every REST route answers with TS's status, headers and JSON body for the same request | `crates/server/tests/api/*` |
@@ -1240,12 +1240,13 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 | `catalog loc <path>` | `catalog.rs` | 22 | `gen-loc.ts` | §7.5 |
 | `catalog-version` | `catalog.rs` | 22 | `scripts/catalog-version.mjs` | prints the newest version in `patches.json` |
 | `patches <version> <date> "<title>"`, `patches check`, `patches ship`, `patches cut` | `patches.rs` | 22 | `packages/cards/scripts/{patches,patch,patches-io,versions,naming}.ts` | same files, same formats; from R1329000 to R3049000 a fragment could claim the win-rate table (`winRates`) and `ship` wrote each version's table to `patches/win_rates/<version>.json` with its blob in `shipped.json` (`winRatesBlob`); since R3049000 none is claimed or written, and those files stay the frozen tables of the versions before it; since R1366000 a fragment is `pending/<slug>.json` with no version, `plays` and `rule`, and `ship` names each version from its tier and records `tier` and `plays`; since R3944000 `ship` names only majors and micros, a major recording the micros it rolls up in `includes`, and `cut` (no TypeScript original) writes the day's patch, its `includes` the micros since the newest major or patch |
-| `gate [--full] [--shard k/K] [--out dir]`, `gate merge <dir>` | `gate.rs` | 22 | `pnpm ai:gate`, `gate-*.test.ts`, `gate-merge.ts` | the three matchups against `gateNeeded`, plus the perf gate |
+| `gate [--full] [--shard k/K] [--out dir]`, `gate merge <dir>` | `gate.rs` | 22 | `pnpm ai:gate`, `gate-*.test.ts`, `gate-merge.ts` | the two matchups (R10153000), plus the perf gate |
 | `sweep [ids…] [--pass2 …] [--report …]` | `sweep.rs` | 22 | `pnpm ai:sweep` | R186's two-pass sweep; prints `SHADOW_BAN` rows |
 | `stats [--games N] [--patch v] [--out file]` | `stats.rs` | 22 | `pnpm ai:stats` | R378's development run |
 | `golden check`, `golden bless [--seeds N]` (retired in #2578), `golden record` | `golden.rs` | 23 | — | §13 |
 | `spec check`, `spec index` | `spec.rs` | 28 | `pnpm rulings:coverage`, `rulings.test.ts` | §15 |
 | `arena …`, `agent` | `arena.rs`, `agent.rs` | 29 | `ladder/`, `duel.ts` | §14 |
+| `compare-ai [--against <version\|commit>] [--deals N] [--shard k/K]`, `compare-ai merge [dir]` | `compare_ai.rs` | #10153 | — | this build's AI against an older one on today's cards (R10153001) |
 | `bot-api openapi [--check]` | `bot_api.rs` | #7864 | — | the Bot API's `openapi.json` from the v1 snapshot (R7864000) |
 | `bot-play --server <url> --mode qualify\|arena\|solo` | `bot_play.rs` | #7864 | — | the Bot API's reference bot, through the facade and the match socket alone (R7864001) |
 
@@ -1332,7 +1333,7 @@ The referee holds the true state and sends each agent only `redact(state, seat)`
 `skillMiss` says the build answers it, and an arena refuses a `bin:` build without it below full skill; a
 miss whose one-ply probes panicked adds `"stats":{"simPanics":n}` and `"firstSimPanic"`, which the referee
 counts on the seat (R7672000). Both binaries
-must share an engine version: an `ai/*` branch differs from `main` only under `crates/ai/` and
+must share an engine version, so `compare-ai` builds an older AI's source on today's engine (R10153001): an `ai/*` branch differs from `main` only under `crates/ai/` and
 `training/history/` (CI enforces it, part 30).
 
 ### 14.2 `arena`

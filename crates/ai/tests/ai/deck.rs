@@ -942,7 +942,7 @@ mod r1370_a_deck_that_leans_on_a_set {
         use jackioh_ai::{AI_GATE, AI_GATE_BUDGET, Matchup, fixture_game_config, game_config};
         register_cards();
         for matchup in Matchup::ALL {
-            for n in 1..=AI_GATE.full_seeds[*matchup] {
+            for n in 1..=AI_GATE.full_seeds {
                 for config in [
                     game_config(*matchup, n, AI_GATE_BUDGET, AI_GATE.seed_series),
                     fixture_game_config(*matchup, n, AI_GATE_BUDGET, AI_GATE.seed_series),
@@ -1606,7 +1606,7 @@ mod r1390_the_ai_decks_soft_gate {
             assert_ne!(FIXTURE_SETS.contains(set), gated.contains(set), "{set:?}");
         }
         for matchup in Matchup::ALL {
-            for n in 1..=AI_GATE.full_seeds[*matchup] {
+            for n in 1..=AI_GATE.full_seeds {
                 let config = fixture_game_config(*matchup, n, AI_GATE_BUDGET, AI_GATE.seed_series);
                 for deck in [&config.decks.0, &config.decks.1] {
                     assert!(
