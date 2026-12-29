@@ -6520,14 +6520,10 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-8",
-        "rejections": [
-          "claude"
-        ],
+        "rejections": [],
         "reviews": [],
-        "sha": "27ea894c0659ceeaa0b5676ed66d43e48a677fd8",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "b3a0109b8b48c9190431e748feba63824c769ccf",
+        "tiers": {}
       }
     },
     "10151": {
