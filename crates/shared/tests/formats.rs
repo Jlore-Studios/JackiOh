@@ -1,7 +1,7 @@
 //! R6368000: which format picks pair and the format a pair plays (`jackioh_shared::formats`, §9.9).
 
 use indexmap::IndexSet;
-use jackioh_engine::{Format, FormatPick};
+use jackioh_engine::{Format, FormatPick, SetName};
 use jackioh_shared::formats::{formats_pair, resolve_format};
 
 /// Every pick: `all`, `random`, then each format in table order.
@@ -17,14 +17,15 @@ fn pick(text: &str) -> FormatPick {
 
 #[test]
 fn r6368000_formats_pair_answers_every_pair_of_picks() {
-    let order = ["all", "random", "core", "classic", "meditative", "stinkyscape"];
-    let table: [[bool; 6]; 6] = [
-        [true, false, false, false, false, false],
-        [false, true, true, true, true, true],
-        [false, true, true, false, false, false],
-        [false, true, false, true, false, false],
-        [false, true, false, false, true, false],
-        [false, true, false, false, false, true],
+    let order = ["all", "random", "core", "classic", "meditative", "stinkyscape", "vainglorious"];
+    let table: [[bool; 7]; 7] = [
+        [true, false, false, false, false, false, false],
+        [false, true, true, true, true, true, true],
+        [false, true, true, false, false, false, false],
+        [false, true, false, true, false, false, false],
+        [false, true, false, false, true, false, false],
+        [false, true, false, false, false, true, false],
+        [false, true, false, false, false, false, true],
     ];
     assert_eq!(picks(), order.map(pick).to_vec(), "the table's order is every pick's");
     let mut answered = 0;
@@ -36,7 +37,17 @@ fn r6368000_formats_pair_answers_every_pair_of_picks() {
             answered += 1;
         }
     }
-    assert_eq!(answered, 36);
+    assert_eq!(answered, 49);
+}
+
+#[test]
+fn r10232000_the_vainglorious_format_holds_the_two_vainglorious_sets_alone_and_is_the_tables_last() {
+    let vainglorious = [SetName::Vainglorious, SetName::VaingloriousPlus];
+    assert_eq!(Format::Vainglorious.sets(), vainglorious);
+    assert_eq!(Format::Vainglorious.row().name, "Vainglorious");
+    assert_eq!(Format::Vainglorious.newest_set(), Some(SetName::VaingloriousPlus));
+    assert_eq!(Format::ALL.last(), Some(&Format::Vainglorious));
+    assert_eq!(pick("vainglorious"), FormatPick::Format(Format::Vainglorious));
 }
 
 #[test]

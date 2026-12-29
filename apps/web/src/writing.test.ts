@@ -510,6 +510,8 @@ const PROPER_NAMES = [
   "Treasure Trove",
   "Mysterious Portal",
   "Arcane Dust",
+  // R10041002: the character of "BOOM! Big Max", whose emote is named after them.
+  "Big Max",
 ];
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
