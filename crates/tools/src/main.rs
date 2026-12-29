@@ -85,7 +85,7 @@ enum Command {
     RunSim(run_sim::Args),
     /// Whole Infinite Assault days with the AI in the player's seat, and how each level goes (#4583).
     AssaultSim(assault_sim::Args),
-    /// `battlegrounds sim`: whole Battlegrounds lobbies of bots, and how each hero, augment, Unit and comp places; `battlegrounds add`: saved runs as one (#9248, #9955).
+    /// `battlegrounds sim`: whole Battlegrounds lobbies of bots, and how each hero, augment, Unit and comp places; `battlegrounds add`: saved runs as one; `battlegrounds daily`: the days battlegrounds.yml has played (#9248, #9955, #9956).
     Battlegrounds(battlegrounds::Args),
     /// `fx census`: what each card's plays and hooks do on the board, from seeded games, with a suggested motif (#2788).
     Fx(fx_census::Args),
