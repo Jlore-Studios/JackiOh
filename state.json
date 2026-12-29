@@ -6402,6 +6402,8 @@
       }
     },
     "10151": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T05:29:01Z",
@@ -6415,8 +6417,11 @@
         "trail": "ld be translated: \"Stand\" (the choice to play a weapon as a Unit) and \"NEW\" (the pack badge). After fixing those, I'll do the full second read beside the English.\n- Bash: {\"command\": \"cd /tmp/pt; python3 - <<'E'\\nimport sys,json\\nsys.path.insert(0,'/tmp/pt')\\nfrom common import *\\nuk=ui_keys()\\nwith open('fix_u.tsv','a') as f:\\n for k,v in [(\\\"Stand\\\",\\\"Sozinha\\\"),(\\\"\u2026\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"limit\": 650}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9603; python3 -c \\\"\\nimport json;d=json.load(open('apps/web/src/i18n/es.json'))\\nfor k in ['Draw','Set','NEW','Face','Stand']: print(k,'=>',d.get(k))\u2026\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"offset\": 651, \"limit\": 700}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9603; python3 -c \\\"\\nimport json;d=json.load(open('apps/web/src/i18n/es.json'))\\nfor k in ['Discard','Draw','Trade','Keep it','Copy','Replay','Face',\u2026\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"offset\": 1351, \"limit\": 700}\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"offset\": 2051, \"limit\": 750}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9603; grep -n '\\\"name\\\":\\\"[^\\\"]*Mayor[^\\\"]*\\\"' -o crates/cards/catalog.json; grep -n 'Mayor' /tmp/pt/names_en.tsv\"}\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"offset\": 2801, \"limit\": 750}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9603; python3 -c \\\"\\nimport json;d=json.load(open('apps/web/src/i18n/es.json'))\\nfor k in ['draw','seat','match','left','right','Stack pile','lose 1'\u2026\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"offset\": 3551, \"limit\": 800}\n- tool error: File content (27621 tokens) exceeds maximum allowed tokens (25000). That count is for the range asked for. With this offset, set limit to 596 or less, or search for specific content. To read it anywa\u2026\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"offset\": 4351, \"limit\": 800}\n- tool error: File content (33345 tokens) exceeds maximum allowed tokens (25000). That count is for the range asked for. With this offset, set limit to 555 or less, or search for specific content. To read it anywa\u2026\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"offset\": 5151, \"limit\": 800}\n- tool error: File content (36373 tokens) exceeds maximum allowed tokens (25000). That count is for the range asked for. With this offset, set limit to 427 or less, or search for specific content. To read it anywa\u2026\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"offset\": 3551, \"limit\": 560}\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"offset\": 4111, \"limit\": 520}\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"offset\": 4631, \"limit\": 450}\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"offset\": 5081, \"limit\": 400}\n- Read: {\"file_path\": \"/tmp/pt/review.txt\", \"offset\": 5481, \"limit\": 461}\n- said: The second read of all 5,941 lines is done. Applying the fixes it turned up, by English key.\n- Bash: {\"command\": \"cd /tmp/pt; cat > fixes.py <<'E'\\nimport sys,json\\nsys.path.insert(0,'/tmp/pt')\\nfrom common import *\\nuk=ui_keys()\\nu=json.load(open(ROOT+'apps/web/src/i18n/pt-BR.json'))\\nnew={}\\ndef s\u2026\n- said: \"Draw\" and \"Discard\" didn't change, because they're also shared card sentences and those override the interface file. Checking what uses them.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9603; grep -rn '\\\"Draw\\\"\\\\|\\\"Discard\\\"' crates/shared/data crates/shared/src | head; grep -n '^ \\\"Draw\\\":\\\\|^ \\\"Discard\\\":' crates/cards/languages/es\u2026\n- Bash: {\"command\": \"cd /tmp/pt; python3 - <<'E'\\nimport sys,json\\nexec(open('fixes.py').read().split(\\\"with open('fix_u.tsv'\\\")[0])\\nu=json.load(open(ROOT+'apps/web/src/i18n/pt-BR.json'))\\nprint([k for k in\u2026\n- said: Two more fixes were also shadowed by shared sentences. Correcting them at the source.\n- Bash: {\"command\": \"cd /tmp/pt; python3 - <<'E'\\nimport sys\\nsys.path.insert(0,'/tmp/pt')\\nfrom common import *\\nsk=sent_keys()\\nwith open('/tmp/pt/fix_s.tsv','a') as f:\\n f.write(f'{sk.index(\\\"Your Units a\u2026\n- said: The card words are fixed. Now the web tests from the plan, then the glossary doc.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9603; pnpm --dir apps/web test src/i18n src/static-pages.test.ts src/net/first-load.test.ts src/icons/Icon.test.tsx src/cards/chinese.test.tsx 2>&1 |\u2026\n- said: The web tests pass (226 passed, 20 skipped). Before editing the doc, comparing every pt-BR cell in its tables with what the files actually use.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9603; python3 - <<'E'\\nimport re,sys,json\\nexec(open('/tmp/pt/terms.py').read())\\nused={}\\nused.update(d(TAG)); used.update(d(GL)); used.update(d(KW)\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9603; python3 - <<'E'\\nimport json,re\\nu=json.load(open('apps/web/src/i18n/pt-BR.json'))\\nfor k,v in u.items():\\n if re.search(r'\\\\b([Uu]pgrade|[Dd]e\u2026\n- said: No conflicts there. Updating `docs/i18n.md`: four glossary cells, the `Bind` bullet and a short section on what Portuguese taught.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9603; python3 - <<'E'\\np='docs/i18n.md'; L=open(p).read().split('\\\\n')\\ndef cell(row,old,new):\\n hit=[i for i,l in enumerate(L) if l.startswith('| '+\u2026\n- said: Checks are green. One last run of the web tests, since the interface file changed after their last run.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9603; pnpm --dir apps/web test src/i18n src/static-pages.test.ts src/net/first-load.test.ts src/icons/Icon.test.tsx src/cards/chinese.test.tsx 2>&1 |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9603; grep -c '^ name:' crates/cards/languages/pt-BR.yaml; git diff --stat HEAD; wc -l apps/web/src/i18n/pt-BR.json crates/cards/languages/pt-BR.yaml\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Portuguese (Brazil), the game's words and every screen\"} --> This adds the first half of `pt-BR`: the glossary, the shared face, glossary and log words, and all 5,941 interface sentences. The language stays hidden. The Hearthstone words below are from m\u2026"
       },
       "issue": 9603,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T06:43:50Z",
         "from_run": "52456761223",
         "gates": [
           {
@@ -6550,7 +6555,14 @@
         "source": "build",
         "until": "2026-12-29T07:11:26Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-29T06:41:26Z",
+      "run_id": "pending:2476f4ba-1798526588",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T06:43:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42269,9 +42281,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T06:42:55Z",
+    "at": "2026-12-29T06:43:50Z",
     "url": "",
-    "what": "review #10142 on claude-7"
+    "what": "review #10151 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-29T06:22:05Z",
