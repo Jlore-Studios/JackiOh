@@ -7173,6 +7173,8 @@
     "10162": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -7180,15 +7182,72 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9605,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "Book of Buff and Book of Nerf each have two Indonesian names, and the ledger the cards half must reuse gives the minority one; the task requires the same term everywhere.",
+          "evidence": "id.json:3718-3719 say 'Kitab Buff'/'Kitab Nerf', but 2064-2068, 2655, 2669 and 2670 say 'Buku Buff'/'Buku Nerf', as do id.yaml:1674 and 1683. The ledger at id.yaml:49 and 51 says 'Kitab', while id.yaml:50 has Book of Flame as 'Buku Api' and the Book tag is 'Buku'. Fix: 'Buku' at 3718-3719 and in ledger lines 49 and 51.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/id.json:3718"
+        },
+        {
+          "claim": "Dice of Doom, Dagger and Flare are left in English in some lines though they are translated elsewhere and in the ledger; none is in the PR's kept-in-English list.",
+          "evidence": "Dice of Doom: 'Dadu Malapetaka' at id.json:3025-3027, 3064 and ledger id.yaml:119, but English at id.json:4764 and id.yaml:1778-1779. Dagger/Flare: 'Belati'/'Suar' at id.json:4423-4426 and ledger id.yaml:111, 193, but English at id.yaml:1736-1737 ('\u03b1 (Dagger ke Reign) atau \u03b2 (Flare ke Eclipse)') and 1745-1746 ('Dagger ke Corvus'). Fix: use the ledger names in those lines.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/id.json:4764"
+        },
+        {
+          "claim": "Two rules texts drop 'your' from 'your next turn', so they state the wrong timing.",
+          "evidence": "id.json:3676 'It is destroyed at the start of your next turn' and 3678 'Every enemy Unit is destroyed at the start of your next turn' both end 'di awal giliran berikutnya' (the next turn, which is the opponent's). Every other 'your next turn' entry has 'giliranmu berikutnya'; zh-CN has \u4f60\u7684\u4e0b\u4e2a\u56de\u5408 and es 'tu pr\u00f3ximo turno'. Fix: 'di awal giliranmu berikutnya' in both.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/id.json:3676"
+        },
+        {
+          "claim": "Copy Cats' 'Usable every other round' is translated as 'usable on even-numbered rounds', a different rule.",
+          "evidence": "The value ends 'Bisa dipakai tiap ronde genap'; 'ronde genap' is an even round. zh-CN says \u6bcf\u4e24\u8f6e\u53ef\u4f7f\u7528\u4e00\u6b21 (once every two rounds) and es 'una ronda s\u00ed y una no'. Fix: 'Bisa dipakai sekali tiap dua ronde.'",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/id.json:5505"
+        },
+        {
+          "claim": "The notifications for winning or losing on time say 'punctually' instead of 'by the clock running out'.",
+          "evidence": "id.json:4344 'kamu menang tepat waktu' and 4346 'kamu kalah tepat waktu'; 'tepat waktu' means punctual, and id.json uses it that way for 'Just in time'. zh-CN says \u5bf9\u65b9\u8d85\u65f6\uff0c\u4f60\u8d62\u4e86 (they timed out, you won), es 'ganaste por tiempo'. Fix: for example 'kamu menang karena waktu lawan habis' / 'kamu kalah karena waktumu habis'.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/id.json:4344"
+        },
+        {
+          "claim": "The Dungeon run mode has two names, and 'run' is translated two ways.",
+          "evidence": "id.json:3795-3796 'Lari Dungeon', and about 25 entries from 3802 to 3988 use 'lari' ('Mulai lari', 'Larimu', 'Lari berakhir'). id.json:5327, 5330, 5331, 5351 and 5353 say 'Run Dungeon' and 'run', as do 207 and 1561 ('run-mu') and the ledger id.yaml:140 ('Run Dungeon'). 'Lari' is literally running on foot. Fix: one word throughout; the ledger's 'Run' is the better one.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/id.json:3795"
+        },
+        {
+          "claim": "Several interface terms are translated in one place and left in English, or worded differently, in another.",
+          "evidence": "Chase Shard: 'Pecahan Kejar' (3248, 3251, 5104, 5105, ledger) vs 'Chase Shard' (4080, 4100). Pity: 'kasihan' (3145, 3158, 3160, 3165, 3423, 3424, 5337) vs 'pity' (4067). Pack: 'pak' vs 'pack' (1449). Shared health pool: 'Kolam' (1368) vs 'Pool' (1364, 1366, 1367, 1383-1385). Double or nothing: 'Dobel atau hangus' (1444) vs English (1434, 1436, 1439, 1445, 2741, 2742). Best of 1: 'Terbaik dari 1' (81) vs 'Best of 1' (2511, 5055). Browser: 'peramban' vs 'Browser' (4231). Fix: one form each.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/id.json:4080"
+        },
+        {
+          "claim": "Rush Token Farm and Legacy: Rush Token Farm use different words for the same card name, against the guide.",
+          "evidence": "id.json:5384 and ledger id.yaml:473 'Tambak Token Serbu'; id.json:3611 and ledger id.yaml:304 'Warisan: Peternakan Token Serbu'. docs/i18n.md, Names and jokes: a 'Legacy:' card takes 'the word for Legacy and the old card's name'. es uses 'Granja de Fichas de Embestir' for both. 'Tambak' is a fish pond, so use 'Peternakan Token Serbu' in both.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/id.json:5384"
+        },
+        {
+          "claim": "Several lines are ungrammatical or say something else than the English.",
+          "evidence": "3687 'Kembalikan sisimu papan seperti semula' and 3689 'Kembalikan sisi lawanmu papan seperti semula' (should be 'sisi papanmu' / 'sisi papan lawanmu'). 3770 'This gains more Brittle' as 'mendapatkan Makin Lapuk' (gains 'More Brittle'; should be 'lebih banyak Lapuk'). 4652 'add copies of two' as 'tambahkan dua salinan' (two copies; zh-CN \u5176\u4e2d\u4e24\u5f20\u7684\u590d\u5236). id.yaml:1685-1688 'Vote you out' as 'Pilih kamu keluar', while the vote-out sentences say 'dikeluarkan ... lewat voting'. 3258 'Set tracks' as 'Set trek', while 4708 has 'Trek set'.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/id.json:3687"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-29T08:20:14Z",
+      "queued_at": "2026-12-29T08:26:37Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52480819527",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-29T08:21:45Z",
       "stop_requested": false,
       "taken_asks": [],
