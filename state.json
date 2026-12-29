@@ -7736,6 +7736,8 @@
         ],
         "building": [],
         "ends": "2026-12-29T13:45:26Z",
+        "lifted": true,
+        "lifted_at": "2026-12-29T13:49:24Z",
         "paths": [
           "apps/web/src/game/animations.ts",
           "apps/web/src/fx/constants.ts",
@@ -7750,7 +7752,8 @@
           "spec/rulings/R0200.md",
           "spec/10-engine-guide/10.10-client-rendering.md"
         ],
-        "since": "2026-12-29T11:45:26Z"
+        "since": "2026-12-29T11:45:26Z",
+        "why": "it waited 120 minutes behind #10071, #10083 and #10150, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
