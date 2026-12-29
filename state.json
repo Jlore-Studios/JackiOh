@@ -43386,21 +43386,9 @@
     "what": "suggestions (ui) on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-29T08:30:42Z",
+    "at": "2026-12-29T08:42:46Z",
     "notes": [
-      "#10083: `claude-3` can start again, so its hold is lifted",
-      "#10156: `claude-3` can start again, so its hold is lifted",
-      "#10159: `claude-3` can start again, so its hold is lifted",
-      "#9615: `claude-3` can start again, so its hold is lifted",
-      "#9613: `claude-3` can start again, so its hold is lifted",
-      "#9670: `claude-3` can start again, so its hold is lifted",
-      "#9672: `claude-3` can start again, so its hold is lifted",
-      "#10100: `claude-3` can start again, so its hold is lifted",
-      "#10102: `claude-3` can start again, so its hold is lifted",
-      "#10101: `claude-3` can start again, so its hold is lifted",
-      "#10145: `claude-3` can start again, so its hold is lifted",
-      "#10147: `claude-3` can start again, so its hold is lifted",
-      "runner gate: started 0 of 11 waiting run(s); 11 wait for room (106 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 8 waiting run(s); 8 wait for room (83 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44125,7 +44113,7 @@
     "52484784501": "2026-12-29T08:47:41Z",
     "52484957346": "2026-12-29T08:48:48Z"
   },
-  "loop_tick": "2026-12-29T08:30:42Z",
+  "loop_tick": "2026-12-29T08:42:46Z",
   "machine_disk": {
     "issue": null,
     "reading": {
