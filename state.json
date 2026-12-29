@@ -6480,6 +6480,8 @@
     "10151": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T05:29:01Z",
@@ -6493,15 +6495,30 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git status --short; for n in 5266 5438 5022 4354 5031 1402 2906 3841 3842 2676 2677; do echo \\\"== $n\\\"; sed -n ${n}p apps/web/src/i18n/pt-BR.json; done\"}\n- Bash: {\"command\": \"grep -niE 'dispar|desencade' apps/web/src/i18n/pt-BR.json crates/cards/languages/pt-BR.yaml docs/i18n.md\"}\n- Bash: {\"command\": \"grep -niE 'glitch|in the system|falha' apps/web/src/i18n/pt-BR.json crates/cards/languages/pt-BR.yaml; grep -nE '\\\\b(dele|dela|deles|delas)\\\\b|\\\\bele\\\\b|\\\\bela\\\\b' apps/web/src/i18n/pt-B\u2026\n- Bash: {\"command\": \"cd apps/web/src/i18n; grep -niE 'glitch' pt-BR.json; grep -niE 'glitch|in the system' ../../../../crates/cards/languages/pt-BR.yaml; grep -niE 'glitch' es-ES.json es.json 2>/dev/null | h\u2026\n- Bash: {\"command\": \"grep -nE '\\\\b([Dd]ele|[Dd]ela|[Dd]eles|[Dd]elas|[Ee]le|[Ee]la)\\\\b.*' apps/web/src/i18n/pt-BR.json | grep '{'; echo ==; grep -niE 'recuper' apps/web/src/i18n/pt-BR.json; echo ==; grep -nE\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10151; grep -niE '\\\"name\\\": *\\\"[^\\\"]*(glitch|in the system)' crates/cards/catalog.json; grep -niE 'glitch' crates/cards/languages/zh-CN.yaml | head -\u2026\n- tool error: Exit code 2 130: \"classic-018\": {\"id\":\"classic-018\",\"index\":\"18\",\"name\":\"Glitch in the System\",\"set\":\"Classic\",\"type\":\"Spell\",\"tags\":[],\"rarity\":\"Epic\",\"flavor\":\"Tech\",\"token\":false,\"cost\":3,\"loc\":33\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10151; ls crates/cards/languages; grep -nE -A1 'classic-(018|025|t-glitch):' crates/cards/languages/es.yaml crates/cards/languages/pt-BR.yaml\\ncat > \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10151/crates/cards/languages; sed -n 990,1002p pt-BR.yaml; for i in 018 025 t-glitch; do grep -A4 \\\"^ classic-$i:\\\" es.yaml; done; grep -c . pt-BR.ya\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10151; F=apps/web/src/i18n/pt-BR.json; grep -nE '\\\"(Put on|Put it on|Wear|Use|Equip|Wearing|Worn)[^\\\"]*\\\":' $F; grep -nE '\\\\{(name|player|who|opponen\u2026\n- said: The four findings hold on inspection. Spanish uses one verb for \"trigger\" and keeps \"Glitch\" everywhere. I'm applying the fixes now.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10151; printf '\\\\n## Pass 2\\\\n- fixing 4 review findings with /tmp/fix2.py, then export test \\u00d72, translations, web i18n tests\\\\n' >> .bot-notes.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10151; cargo run -q --release -p jackioh-tools -- translations --lang pt-BR | head -8\\npython3 - <<'E'\\nimport json,yaml\\nu=json.load(open('apps/web/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10151; printf -- '- done: 4 findings fixed, export/translations/web i18n/scans/spec checks green. Report sent.\\\\n' >> .bot-notes.md; grep -c '^ name:\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Portuguese (Brazil), the game's words and every screen\"} --> Closes #9603 This adds the first half of `pt-BR`: the glossary, the shared face, glossary and log words, and all 5,941 interface sentences. The language stays hidden until its cards are done. \u2026"
       },
       "issue": 9603,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The secret choices Attack and Defend have two Portuguese names each inside one prompt, which breaks the issue's done-when item that the same English term is the same Portuguese term everywhere.",
+          "evidence": "The choices are \"Attack\": \"Ataque\" and \"Defend\": \"Defender\"; secrets.ts:11-12, modeText.ts:69-70 and crates/shared/src/log/lines.rs:62-63 use them for the option, the secret and the log. The Fortify Mind guesses (modeText.ts:73-77) read \"Guess Attack\": \"Chutar Ataque\" but \"Guess Defend\": \"Chutar Defesa\", and their details read \"Ganha de Defender; perde para Atacar.\" and \"Ganha de Atacar; perde para Gan\u00e2ncia.\" So the button says Defesa while the choice and log say Defender, and the details say Atacar while the choice says Ataque. Fix: \"Chutar Defender\", \"Ganha de Defender; perde para Ataque.\" and \"Ganha de Ataque; perde para Gan\u00e2ncia.\" Spanish keeps one word each.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/pt-BR.json (\"Beats Defend; loses to Attack.\", \"Beats Attack; loses to Greed.\", \"Guess Defend\")"
+        },
+        {
+          "claim": "The shop term Chase is translated with two unrelated words, so the Chase Shard bar no longer names the cosmetics it buys; this breaks the same done-when item.",
+          "evidence": "\"Chase\": \"Cobi\u00e7ado\" (the label on a cosmetic in CosmeticPacks.tsx:541, GrantReveal.tsx:200 and PackOpening.tsx:829) and \"pick a chase\": \"escolha um item cobi\u00e7ado\", but \"Chase Shard\": \"Fragmento de Ca\u00e7ada\" (a hunt). One sentence mixes both: \"a barra de Fragmento de Ca\u00e7ada s\u00f3 compra um item cobi\u00e7ado\". Spanish uses Joya / Fragmento de joya and Chinese one word. Fix: use one word in all eight entries that contain Chase or chase, for example \"Fragmento Cobi\u00e7ado\" in the five that name the shard.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/pt-BR.json (\"Chase\", \"Chase Shard\")"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-29T07:57:06Z",
+      "queued_at": "2026-12-29T08:10:35Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52477555972",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-29T08:00:12Z",
       "stop_requested": false,
       "taken_asks": [],
