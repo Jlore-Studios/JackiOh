@@ -1933,4 +1933,28 @@ describe("R9596000 a language that is not finished", () => {
     resetLocaleForTests();
     expect(sentenceGap()).toBe(" ");
   });
+
+  // docs/i18n.md: one card has one name, everywhere it appears. The cards run ships the name in the language's card file, so a
+  // screen that says another one names a card there is none of.
+  it("#9670 a card has one name on the screens and in its language's card file", () => {
+    // Spanish names the card Burn apart from the counter, and the interface's "Burn" is the counter.
+    const counters = new Set(["es Burn"]);
+    const folder = join(SRC, "../../../crates/cards/languages");
+    const wrong: string[] = [];
+    let compared = 0;
+    for (const file of readdirSync(folder).filter((name) => name.endsWith(".json"))) {
+      const tag = file.replace(/\.json$/, "");
+      const { cards = {} } = JSON.parse(readFileSync(join(folder, file), "utf8")) as { cards?: Record<string, { name?: string }> };
+      const sentences = JSON.parse(readFileSync(join(SRC, "i18n", file), "utf8")) as Dictionary;
+      for (const [id, { name }] of Object.entries(cards)) {
+        const english = CATALOG[id]?.name;
+        const said = english === undefined ? undefined : sentences[english];
+        if (english === undefined || said === undefined || name === undefined || counters.has(`${tag} ${english}`)) continue;
+        compared += 1;
+        if (said !== name) wrong.push(`${tag} ${id} ${english}: ${name} on the card, ${JSON.stringify(said)} on the screens`);
+      }
+    }
+    expect(compared).toBeGreaterThan(0);
+    expect(wrong).toEqual([]);
+  });
 });
