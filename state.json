@@ -4131,19 +4131,14 @@
           10107,
           10083,
           10071,
-          10069,
-          10053
+          10069
         ],
         "building": [],
         "ends": "2026-12-29T09:03:30Z",
         "paths": [
           "docs/i18n.md",
           "apps/web/README.md",
-          "crates/shared/README.md",
-          "crates/shared/data/glossary.json",
-          "crates/cards/languages/es.yaml",
-          "crates/cards/languages/es.json",
-          "apps/web/src/cards/rules.test.ts"
+          "crates/shared/README.md"
         ],
         "since": "2026-12-29T07:03:30Z"
       },
