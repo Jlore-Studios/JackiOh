@@ -9,7 +9,7 @@ import type { BustProps } from "../../battlegrounds/portraits/ink.ts";
 import { Yates, Zephrys } from "../../battlegrounds/portraits/others.tsx";
 import { DrakeBreeder, FreshJack, Jazakus, Jlease, Ky, Silas, Yile, Zoomerbin } from "../../battlegrounds/portraits/people.tsx";
 import { COSMETICS } from "../../wire/generated/cosmetics.ts";
-import { portraitCosmeticId } from "../ownedPortraits.ts";
+import { portraitCosmeticId } from "../portraitCosmetic.ts";
 import { Pancake, Wagtoggle } from "./busts.tsx";
 
 export const HERO_BUSTS: Readonly<Partial<Record<PortraitId, (props: BustProps) => ReactElement>>> = {

@@ -150,6 +150,7 @@ impl FullArtPick {
 /// (`Augment`) layered on it, each per card and picked by the card's own pick alone (R2725000). R3335000:
 /// four account kinds dress every Starship the account launches: `StarshipHull`, `StarshipLivery` (colours
 /// and emblem), `StarshipTrail` (engine glow and launch trail) and `StarshipPieceSkin` (modules' recolour).
+/// R10039000: two account kinds dress the account itself, its `ProfilePicture` and the `ProfileFrame` around it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -172,6 +173,8 @@ pub enum CosmeticKind {
     StarshipLivery,
     StarshipTrail,
     StarshipPieceSkin,
+    ProfilePicture,
+    ProfileFrame,
 }
 
 impl CosmeticKind {
@@ -191,8 +194,8 @@ impl CosmeticKind {
     ];
 
     /// The kinds with exactly one default: [`Self::PICKED`], then `Portrait` (`portrait-vanilla`, R641,
-    /// R1827000).
-    pub const DEFAULTED: [Self; 11] = [
+    /// R1827000) and the profile's two, picked on the profile and never in the settings (R10039001).
+    pub const DEFAULTED: [Self; 13] = [
         Self::Foil,
         Self::Finish,
         Self::Border,
@@ -204,6 +207,8 @@ impl CosmeticKind {
         Self::StarshipTrail,
         Self::StarshipPieceSkin,
         Self::Portrait,
+        Self::ProfilePicture,
+        Self::ProfileFrame,
     ];
 
     /// R3335000: the four kinds that dress a launched Starship, in list order.
@@ -903,6 +908,15 @@ pub fn problems(cosmetics: &[Cosmetic]) -> Vec<String> {
                 "the id {id:?} is longer than a setting's {PLAYER_SETTINGS_TEXT_MAX_LENGTH} characters (R633)"
             ));
         }
+        // R10039000: a picture's and a frame's id say which it is, as a portrait's does.
+        for (kind, prefix) in [
+            (CosmeticKind::ProfilePicture, PICTURE_ID_PREFIX),
+            (CosmeticKind::ProfileFrame, FRAME_ID_PREFIX),
+        ] {
+            if cosmetic.kind == kind && !id.starts_with(prefix) {
+                out.push(format!("the {kind:?} {id:?} does not start with {prefix:?}"));
+            }
+        }
         if cosmetic.kind == CosmeticKind::Portrait {
             if portrait_of(id).is_none() {
                 out.push(format!("the portrait {id:?} names no portrait id (R641)"));
@@ -1242,6 +1256,60 @@ pub fn check_pick(
     }
 }
 
+/// R10039001: what [`check_pick`] says of `id` as the account's profile picture: one of the pictures, or a
+/// hero portrait the account owns (`portrait-<id>`, R1827000).
+pub fn check_picture_pick(
+    registry: &[Cosmetic],
+    owned: &OwnedCosmetics,
+    id: &str,
+) -> Result<(), PickRefusal> {
+    let kind = if portrait_of(id).is_some() {
+        CosmeticKind::Portrait
+    } else {
+        CosmeticKind::ProfilePicture
+    };
+    check_pick(registry, owned, kind, id, None)
+}
+
+/// R10039002: the picture and the frame other players see beside an account's name, each a registry id.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileFace {
+    /// A profile picture's id, or a hero portrait's.
+    pub picture: String,
+    pub frame: String,
+}
+
+/// R10039002: the face an account's stored picks draw: a pick never made, or an id this registry does not
+/// list for its slot, is the kind's default. `None` when both are defaults, which an answer leaves out.
+pub fn face_of(registry: &[Cosmetic], picture: Option<&str>, frame: Option<&str>) -> Option<ProfileFace> {
+    let resolve = |id: Option<&str>, kinds: &[CosmeticKind], default: CosmeticKind| {
+        registry
+            .iter()
+            .find(|cosmetic| kinds.contains(&cosmetic.kind) && Some(cosmetic.id.as_str()) == id)
+            .map_or_else(
+                || default_of(registry, default).to_string(),
+                |cosmetic| cosmetic.id.clone(),
+            )
+    };
+    let face = ProfileFace {
+        picture: resolve(
+            picture,
+            &[CosmeticKind::ProfilePicture, CosmeticKind::Portrait],
+            CosmeticKind::ProfilePicture,
+        ),
+        frame: resolve(frame, &[CosmeticKind::ProfileFrame], CosmeticKind::ProfileFrame),
+    };
+    let plain = face.picture == default_of(registry, CosmeticKind::ProfilePicture)
+        && face.frame == default_of(registry, CosmeticKind::ProfileFrame);
+    (!plain).then_some(face)
+}
+
 /// The Epic full art of `card`, if it has one (R1313000): what a pick of `true` names (R2655000); never the
 /// card's Animated art, also an Epic (R2715000).
 pub fn full_art_of<'r>(registry: &'r [Cosmetic], card: &str) -> Option<&'r Cosmetic> {
@@ -1269,8 +1337,8 @@ pub fn pack_cosmetics(cosmetics: &[Cosmetic]) -> Vec<Cosmetic> {
 /// The account cosmetics a duplicate's global roll may drop (R1661001): the playmats, backdrops, card backs
 /// and hero portraits that are neither a default nor a starter, in the registry's order. Every one is
 /// `GLOBAL_COSMETIC_FLOOR_RARITY` or better ([`problems`], R1661000); on the shipped registry, the five
-/// portraits but vanilla (R1827000), #1833's six playmats, six backdrops and six card backs (R1833000), then
-/// #10040's twelve heroes (R10040001).
+/// portraits but vanilla (R1827000), #1833's six playmats, six backdrops and six card backs (R1833000),
+/// #10039's profile pictures and frames (R10039000), then #10040's twelve heroes (R10040001).
 /// A Jlorious one is never among them (R2755000), nor a track's (R3335002).
 pub fn global_cosmetics(cosmetics: &[Cosmetic]) -> Vec<Cosmetic> {
     cosmetics
@@ -1431,6 +1499,12 @@ pub fn hall_rewards(solved: i64) -> impl Iterator<Item = &'static Cosmetic> {
 /// What a portrait's registry id starts with: `portrait-` and its `PortraitId` (R1827000).
 pub const PORTRAIT_ID_PREFIX: &str = "portrait-";
 
+/// R10039000: what a profile picture's id starts with.
+pub const PICTURE_ID_PREFIX: &str = "picture-";
+
+/// R10039000: what a profile frame's id starts with.
+pub const FRAME_ID_PREFIX: &str = "frame-";
+
 /// The registry id of `portrait`'s cosmetic (`portrait-gary`, R1827000).
 pub fn portrait_cosmetic_id(portrait: PortraitId) -> String {
     format!("{PORTRAIT_ID_PREFIX}{}", portrait.as_str())
@@ -1559,6 +1633,8 @@ mod tests {
                 CosmeticKind::StarshipPieceSkin,
                 true,
             ),
+            entry("picture-standard", CosmeticKind::ProfilePicture, true),
+            entry("frame-plain", CosmeticKind::ProfileFrame, true),
         ];
         cosmetics.extend(portraits());
         cosmetics
@@ -1729,6 +1805,10 @@ mod tests {
     /// R8366003: the Puzzle Hall of Fame's two card backs, which #8366 appends.
     const R8366003_NEW: usize = 2;
 
+    /// R10039000: the 24 profile pictures and 12 frames #10039 appends.
+    const R10039000_NEW: usize = 24 + 12;
+    const FACE_KINDS: [CosmeticKind; 2] = [CosmeticKind::ProfilePicture, CosmeticKind::ProfileFrame];
+
     /// The twelve heroes #10040 appends (R10040001).
     const R10040001_NEW: [(&str, CosmeticRarity); 12] = [
         ("portrait-silas", CosmeticRarity::Epic),
@@ -1745,9 +1825,21 @@ mod tests {
         ("portrait-yile", CosmeticRarity::Mythic),
     ];
 
+    /// The registry before #10040's twelve (R10040001).
+    fn before_r10040001(cosmetics: &[Cosmetic]) -> &[Cosmetic] {
+        &cosmetics[..cosmetics.len() - R10040001_NEW.len()]
+    }
+
+    /// The registry before #10039's 36 (R10039000).
+    fn before_r10039000(cosmetics: &[Cosmetic]) -> &[Cosmetic] {
+        let cosmetics = before_r10040001(cosmetics);
+        &cosmetics[..cosmetics.len() - R10039000_NEW]
+    }
+
     /// The registry before #8366's two (R8366003).
     fn before_r8366003(cosmetics: &[Cosmetic]) -> &[Cosmetic] {
-        &cosmetics[..cosmetics.len() - R10040001_NEW.len() - R8366003_NEW]
+        let cosmetics = before_r10039000(cosmetics);
+        &cosmetics[..cosmetics.len() - R8366003_NEW]
     }
 
     /// The registry before #3335's 35 (R3335000).
@@ -2236,6 +2328,7 @@ mod tests {
         assert!(
             cosmetics[..cosmetics.len()
                 - R10040001_NEW.len()
+                - R10039000_NEW
                 - R8366003_NEW
                 - R3335000_NEW
                 - R3017000_NEW
@@ -3529,6 +3622,8 @@ mod tests {
             {"id":"portrait-dfender","kind":"portrait","name":"D-fender","rarity":"Epic","default":false},
             {"id":"portrait-felinors","kind":"portrait","name":"Felinors","rarity":"Epic","default":false},
             {"id":"portrait-shredder","kind":"portrait","name":"Shredder","rarity":"Epic","default":false},
+            {"id":"picture-standard","kind":"profilePicture","name":"JackiOh","rarity":"Common","default":true},
+            {"id":"frame-plain","kind":"profileFrame","name":"Plain frame","rarity":"Common","default":true},
             {"id":"portrait-silas","kind":"portrait","name":"Silas","rarity":"Epic","default":false},
             {"id":"portrait-zoomerbin","kind":"portrait","name":"Zoomerbin","rarity":"Epic","default":false},
             {"id":"portrait-drakebreeder","kind":"portrait","name":"Drakebreeder","rarity":"Epic","default":false},
@@ -3726,11 +3821,16 @@ mod tests {
         // The shipped chases: two Legendary starters (every account owns them), #1833's fifteen (R1833000),
         // #2655's 42 full arts (R2655000), #2725's Full art version and Signature augment (R2725000), #2940's
         // Alt full art (R2940000), #2943's two (R2943000), #2944's two (R2944000), #3015's thirteen
-        // (R3015000, R3015001), #3017's three Legendary animated levels (R3017000) and #10040's six heroes
-        // (R10040001).
+        // (R3015000, R3015001), #3017's three Legendary animated levels (R3017000), #10039's thirteen profile
+        // pictures and frames (R10039000) and #10040's six heroes (R10040001).
         let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
         let chases: Vec<&Cosmetic> = cosmetics.iter().filter(|cosmetic| cosmetic.chase).collect();
-        assert_eq!(chases.len(), 17 + 42 + 7 + 13 + 3 + 6);
+        assert_eq!(chases.len(), 17 + 42 + 7 + 13 + 3 + 13 + 6);
+        assert!(
+            chases[17 + 42 + 7 + 13 + 3..17 + 42 + 7 + 13 + 3 + 13]
+                .iter()
+                .all(|cosmetic| FACE_KINDS.contains(&cosmetic.kind))
+        );
         assert_eq!(
             chases[17 + 42 + 7 + 13..17 + 42 + 7 + 13 + 3]
                 .iter()
@@ -4098,6 +4198,7 @@ mod tests {
         assert_eq!(
             cosmetics.len(),
             72 + R10040001_NEW.len()
+                + R10039000_NEW
                 + R8366003_NEW
                 + R3335000_NEW
                 + R3017000_NEW
@@ -4169,9 +4270,13 @@ mod tests {
                 .map(|(id, _, _)| (*id).to_owned()),
         );
         assert_eq!(global.len(), 5 + 18);
-        // #10040's heroes follow (R10040001).
-        global.extend(R10040001_NEW.iter().map(|(id, _)| (*id).to_owned()));
-        assert_eq!(ids(global_cosmetics(&cosmetics)), global);
+        assert_eq!(ids(global_cosmetics(before_r10039000(&cosmetics))), global);
+        // #10040's heroes come last (R10040001).
+        let every = ids(global_cosmetics(&cosmetics));
+        assert_eq!(
+            every[every.len() - R10040001_NEW.len()..],
+            R10040001_NEW.map(|(id, _)| id.to_owned())
+        );
         assert!(
             global_cosmetics(&cosmetics)
                 .iter()
@@ -4334,11 +4439,153 @@ mod tests {
         );
     }
 
+    /// R10039000: #10039's kind, by default, starter or earned, and rarity.
+    fn r10039000_count(kind: CosmeticKind, rarity: CosmeticRarity, starter: bool) -> usize {
+        registry()
+            .iter()
+            .filter(|cosmetic| {
+                cosmetic.kind == kind && cosmetic.rarity == rarity && cosmetic.starter == starter
+            })
+            .count()
+    }
+
+    #[test]
+    fn r10039000_the_registry_ships_24_pictures_and_12_frames_epic_or_better() {
+        use CosmeticKind::{ProfileFrame, ProfilePicture};
+        use CosmeticRarity::{Common, Epic, Legendary, Mythic};
+        let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
+        let new = &cosmetics[before_r10039000(&cosmetics).len()..before_r10040001(&cosmetics).len()];
+        assert!(new.iter().all(|cosmetic| {
+            matches!(cosmetic.kind, ProfilePicture | ProfileFrame) && !cosmetic.kind.is_per_card()
+        }));
+        for (kind, counts) in [(ProfilePicture, [1, 5, 9, 6, 3]), (ProfileFrame, [1, 2, 5, 3, 1])] {
+            assert_eq!(
+                [
+                    r10039000_count(kind, Common, true),
+                    r10039000_count(kind, Epic, true),
+                    r10039000_count(kind, Epic, false),
+                    r10039000_count(kind, Legendary, false),
+                    r10039000_count(kind, Mythic, false),
+                ],
+                counts,
+                "{kind:?}"
+            );
+            assert!(CosmeticKind::DEFAULTED.contains(&kind));
+            assert!(
+                !CosmeticKind::PICKED.contains(&kind),
+                "{kind:?} is no settings pick"
+            );
+        }
+        assert_eq!(new.len(), R10039000_NEW);
+        // An id says its kind.
+        let mut misnamed = defaults();
+        misnamed.push(Cosmetic {
+            rarity: Epic,
+            ..entry("pic-new", ProfilePicture, false)
+        });
+        assert_eq!(
+            problems(&misnamed),
+            ["the ProfilePicture \"pic-new\" does not start with \"picture-\""]
+        );
+    }
+
+    #[test]
+    fn r10039000_packs_the_global_roll_and_tokens_offer_the_earned_ones_only() {
+        let cosmetics = registry();
+        let faces = |list: Vec<Cosmetic>| {
+            list.into_iter()
+                .filter(|cosmetic| {
+                    matches!(
+                        cosmetic.kind,
+                        CosmeticKind::ProfilePicture | CosmeticKind::ProfileFrame
+                    )
+                })
+                .map(|cosmetic| cosmetic.id)
+                .collect::<Vec<_>>()
+        };
+        let earned: Vec<String> = faces(cosmetics.to_vec())
+            .into_iter()
+            .filter(|id| !owns_account_cosmetic(id, &[]))
+            .collect();
+        assert_eq!(earned.len(), 18 + 9);
+        assert_eq!(faces(global_cosmetics(cosmetics)), earned);
+        assert_eq!(faces(cosmetic_pack_cosmetics(cosmetics)), earned);
+        assert_eq!(faces(pack_cosmetics(cosmetics)), Vec::<String>::new());
+        // A token and the Chase Shard judge each by its rarity: no Rare token buys one, and a chase is one
+        // of the Legendary and Mythic.
+        for cosmetic in cosmetics.iter().filter(|cosmetic| earned.contains(&cosmetic.id)) {
+            assert!(cosmetic.rarity >= CosmeticRarity::Epic, "{}", cosmetic.id);
+            assert_eq!(cosmetic.chase, cosmetic.rarity.is_chase(), "{}", cosmetic.id);
+        }
+    }
+
+    #[test]
+    fn r10039001_the_picture_slot_takes_an_owned_portrait_and_the_frame_slot_none() {
+        let owned = OwnedCosmetics {
+            cards: Vec::new(),
+            account: vec!["portrait-gary".to_owned(), "picture-galaxy".to_owned()],
+        };
+        let picture = |id| check_picture_pick(registry(), &owned, id);
+        for id in [
+            "picture-standard",
+            "picture-temple",
+            "picture-galaxy",
+            "portrait-vanilla",
+            "portrait-gary",
+        ] {
+            assert_eq!(picture(id), Ok(()), "{id}");
+        }
+        for id in ["picture-void", "portrait-timmy"] {
+            assert_eq!(picture(id), Err(PickRefusal::NotOwned), "{id}");
+        }
+        for id in [
+            "frame-plain",
+            "table-wood",
+            "portrait-nobody",
+            "picture-newer",
+            "",
+        ] {
+            assert_eq!(picture(id), Err(PickRefusal::WrongKind), "{id}");
+        }
+        let frame = |id| check_pick(registry(), &owned, CosmeticKind::ProfileFrame, id, None);
+        assert_eq!(frame("frame-carved-wood"), Ok(()));
+        assert_eq!(frame("portrait-gary"), Err(PickRefusal::WrongKind));
+    }
+
+    #[test]
+    fn r10039002_an_unknown_id_resolves_to_its_default() {
+        let face = |picture, frame| {
+            super::face_of(registry(), picture, frame).map(|face| (face.picture, face.frame))
+        };
+        let of = |picture: &str, frame: &str| Some((picture.to_owned(), frame.to_owned()));
+        assert_eq!(face(None, None), None);
+        assert_eq!(face(Some("picture-standard"), Some("frame-plain")), None);
+        assert_eq!(face(Some("picture-newer"), Some("frame-newer")), None);
+        assert_eq!(
+            face(Some("frame-prism"), Some("picture-void")),
+            None,
+            "each in its own slot"
+        );
+        assert_eq!(
+            face(Some("picture-void"), Some("frame-newer")),
+            of("picture-void", "frame-plain")
+        );
+        assert_eq!(
+            face(None, Some("frame-prism")),
+            of("picture-standard", "frame-prism")
+        );
+        assert_eq!(
+            face(Some("portrait-gary"), None),
+            of("portrait-gary", "frame-plain")
+        );
+    }
+
     #[test]
     fn r2755000_the_jlorious_card_back_ships_after_the_full_arts_mythic_and_no_pool_offers_it() {
         let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
         let back = &cosmetics[cosmetics.len()
             - R10040001_NEW.len()
+            - R10039000_NEW
             - R8366003_NEW
             - R3335000_NEW
             - R3017000_NEW

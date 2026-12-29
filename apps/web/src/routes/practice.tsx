@@ -1015,9 +1015,6 @@ function PracticeScreen({
             <TutorialPath onStart={onStartLesson} />
           ) : (
             <>
-              <header className="practice-lobby__header">
-                <h2 className="section-heading">{t("Practice against the AI")}</h2>
-              </header>
               <PracticeSetup
                 saved={saved}
                 initial={initial}

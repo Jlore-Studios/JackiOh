@@ -16,7 +16,7 @@ import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts"
 import { withCatalog } from "../../test/board.tsx";
 import { baseView, emptySide } from "../../test/fixtures.ts";
 import { COSMETICS } from "../../wire/generated/cosmetics.ts";
-import { portraitCosmeticId } from "../ownedPortraits.ts";
+import { portraitCosmeticId } from "../portraitCosmetic.ts";
 import { emoteShowInfo } from "../play.ts";
 import { PortraitArt } from "../PortraitArt.tsx";
 import { PORTRAIT_LOOKS } from "../portraitLook.ts";

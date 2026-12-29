@@ -1,0 +1,19 @@
+{
+  "title": "Patch: profile pictures and frames to collect, pick and show",
+  "sources": "#10039",
+  "notes": "Two account cosmetic kinds, 24 profile pictures and 12 frames, picked on the account screen and shown beside the player's name (R10039000 to R10039003). visual because the cosmetic names, the default-look table and the pictures' loops are under apps/web/src/cards/ (R2529000): no card's look, text, numbers or play changes.",
+  "player": {
+    "title": "Profile pictures and frames",
+    "new": [
+      "Press your picture on the Account screen to pick a profile picture and a frame.",
+      "There are 24 pictures and 12 frames to collect, and any hero portrait you own can be your picture too.",
+      "Other players see your picture and frame beside your name."
+    ],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

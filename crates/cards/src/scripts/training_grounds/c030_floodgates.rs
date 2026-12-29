@@ -1,4 +1,4 @@
-//! SPEC §8.11 TG #30 Floodgates (R1420, R2194000, R2197003, R2197005; §6.1, R78, R89, R1360, R1875003).
+//! SPEC §8.11 TG #30 Floodgates (R1420, R2194000, R2197003, R2197005; §6.1, R78, R89, R1360, R783005, R1875003).
 //! Armor is a printed keyword (§6.1, R1360). The trigger is S #23 Warp Disruptor's arrival (R1875003) on
 //! either side (R2197003), never its own; each grants Armor {armorGain} (`grant_keyword`; stacks), kept until
 //! it leaves the field (R78). Death: `destroy_all` of its controller's Units as it died (R89). The end
@@ -119,11 +119,11 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s6_1_it_is_0_12_with_armor_3_and_a_5_damage_hit_deals_2() {
+        fn s6_1_it_is_0_15_with_armor_3_and_a_5_damage_hit_deals_2() {
             let mut s = board(false, json!([]), json!([FILLER]), json!([VANILLA]));
             let me = gates(&s);
             let view = s.stats(me.as_str());
-            assert_eq!((view.attack, view.max_health, view.armor), (0, 12, 3));
+            assert_eq!((view.attack, view.max_health, view.armor), (0, 15, 3));
             let theirs = s.unit_at(P2, 1).id;
             s.card_mut(theirs.as_str()).buffs = AttackHealth { attack: 1, health: 0 };
             crate::next_turn_of(&mut s, P2);

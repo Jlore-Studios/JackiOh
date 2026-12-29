@@ -31,7 +31,8 @@ import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { AccountCosmeticsOwned, resetCosmeticsForTests } from "../cards/cosmetics.ts";
 import { EMOJI_LABEL } from "./EmojiArt.tsx";
 import { writeFavoritePortrait } from "./favorite.ts";
-import { ownedPortraits, portraitCosmeticId, portraitOfCosmetic, PortraitsOwned } from "./ownedPortraits.ts";
+import { ownedPortraits, PortraitsOwned } from "./ownedPortraits.ts";
+import { portraitCosmeticId, portraitOfCosmetic } from "./portraitCosmetic.ts";
 import { portraitDefs } from "./portraits.ts";
 import { PortraitPicker } from "./PortraitPicker.tsx";
 

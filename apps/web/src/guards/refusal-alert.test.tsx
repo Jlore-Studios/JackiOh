@@ -56,10 +56,11 @@ import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
 import { LobbyScreen } from "../lobby/LobbyScreen.tsx";
 import { lobbyTestid } from "../lobby/testids.ts";
 import { clearReadCache } from "../net/readCache.ts";
-import PlayRoute, { playModeTestid, playTestid } from "../routes/play.tsx";
+import PlayRoute, { playTestid } from "../routes/play.tsx";
 import RematchButtons, { rematchTestid } from "../routes/Rematch.tsx";
 import SeriesRoute, { seriesTestid } from "../routes/series.tsx";
 import { baseView } from "../test/fixtures.ts";
+import { openMode } from "../test/playMode.ts";
 import { at, must, refusal, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
 import { dailyConstants } from "../wasm/index.ts";
 
@@ -790,7 +791,7 @@ async function playQueueRefusal(pick: "deck" | "trio" | "lean" | "format"): Prom
   });
   render(<PlayRoute token="tok-guard" />);
   await screen.findByTestId(playTestid.hub, undefined, SLOW);
-  fireEvent.click(screen.getByTestId(playModeTestid(mode)));
+  openMode(mode);
   const panel = await screen.findByTestId(playTestid.queuePanel, undefined, SLOW);
   if (pick === "deck") await within(panel).findByTestId(playTestid.deckSelect, undefined, SLOW);
   if (pick === "trio") await within(panel).findByTestId(playTestid.trioSelect, undefined, SLOW);
@@ -911,6 +912,7 @@ const EXEMPT: Record<string, string> = {
   "dungeon/start/StartScreen.tsx": "the refusal is keyed to the Embers and level it was about (R6707000) and goes when either changes, with its own test",
   "game/deckbuilder/DeckEditor.tsx": "a card the deck refused (`refusedCardId`): marks a card, not a send's alert",
   "inbox/InboxPanel.tsx": ACTION,
+  "profile/FacePicker.tsx": ACTION,
   "puzzles/BattleScreen.tsx": `Rematch is ${ACTION}; the rest is ${READ}`,
   "puzzles/RushScreen.tsx": READ,
   "replay/OpenedReplay.tsx": READ,

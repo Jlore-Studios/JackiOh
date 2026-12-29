@@ -96,7 +96,7 @@ async fn buy(app: &Arc<App>, token: &str, pack: &str) {
 }
 
 /// Gives `p1` `count` unopened Core packs in one row of the store, not through `buy`: a test that opens
-/// hundreds would pass the API's per-minute limit (R109).
+/// dozens would buy one by one past the API's per-minute limit (R109).
 async fn hold_core_packs(app: &App, count: i64) {
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     tx.economy_inventory_grant(&InventoryGrant {
@@ -1147,29 +1147,38 @@ async fn r1827000_r1833000_a_duplicate_drops_each_account_cosmetic_on_no_card_un
     let (app, _) = setup().await;
     grant_entire_catalog(&app, PROFILE, None).await.expect("R111's grant");
     // The shipped registry, whose global roll drops every portrait but vanilla (R1827000's five and R10040001's
-    // twelve) and the six playmats, six backdrops and six card backs (R1833000): every slot a duplicate, so each takes the
-    // global draw while one is left unowned.
+    // twelve), the six playmats, six backdrops and six card backs (R1833000), and the 18 profile pictures and
+    // nine frames that are no starters (R10039000): every slot a duplicate, so each takes the global draw while
+    // one is left unowned.
     let registry = shipped().expect("the registry");
     let global: Vec<String> = global_cosmetics(&registry).into_iter().map(|cosmetic| cosmetic.id).collect();
-    assert_eq!(global.len(), 5 + 12 + 18);
+    assert_eq!(global.len(), 5 + 12 + 18 + 27);
     assert_eq!(global.iter().filter(|id| portrait_of(id).is_some()).count(), 5 + 12);
     let pool = pack_pool(defs(&app), PackKind::Set(SetName::Core));
     let mut dropped = 0;
-    // A duplicate's global roll hits GLOBAL_COSMETIC_ROLL_WEIGHT times in TIER_WEIGHT_TOTAL, so a few hundred
-    // openings own them all.
-    let (openings, owned_openings) = (400, 3);
-    hold_core_packs(&app, openings + owned_openings).await;
-    for at in 0..openings {
+    // A duplicate's global roll hits GLOBAL_COSMETIC_ROLL_WEIGHT times in TIER_WEIGHT_TOTAL and a Mythic is the
+    // rarest of them, so only the seeds whose roll drops one are opened: at most an opening per cosmetic.
+    let offered = [pack_cosmetics(&registry), global_cosmetics(&registry)].concat();
+    let mut seeds = (0..100_000).map(|at| format!("r1827000-{at}"));
+    let owned_openings = 3;
+    hold_core_packs(&app, global.len() as i64 + owned_openings).await;
+    loop {
         let before = holdings(&app).await;
         if global.iter().all(|id| before.account_cosmetics.contains(id)) {
             break;
         }
-        let seed = format!("r1827000-{at}");
+        let drops_one = |seed: &String| {
+            let opening = roll_opening(&pool, &before, &offered, seed).expect("a roll");
+            opening.slots.iter().any(|slot| {
+                matches!(&slot.grant, SlotGrant::Cosmetic { cosmetic_id, .. } if global.contains(cosmetic_id))
+            })
+        };
+        let seed = seeds.find(drops_one).expect("a seed that drops an account cosmetic");
         let opened = open_pack(&app, PROFILE, PackKind::Set(SetName::Core), &registry, &seed)
             .await
             .expect("the opening");
         let log = last_log(&app).await;
-        assert_eq!(log.cosmetics, [pack_cosmetics(&registry), global_cosmetics(&registry)].concat());
+        assert_eq!(log.cosmetics, offered);
         let replayed = roll_opening(&pool, &before, &log.cosmetics, &log.seed).expect("the replay");
         assert_eq!(replayed.slots, opened.slots);
         assert_eq!(replayed.draws, log.draws);

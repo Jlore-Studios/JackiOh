@@ -12,7 +12,7 @@ import { loadSoundTables, setSoundTablesForTests } from "../audio/soundTablesLoa
 import { fakeAudioEngine, type FakeAudioEngine } from "../audio/test/fakeAudio.ts";
 import { AccountCosmeticsOwned, readCosmetics, resetCosmeticsForTests } from "../cards/cosmetics.ts";
 import { emoteShowInfo } from "../emotes/play.ts";
-import { portraitCosmeticId } from "../emotes/ownedPortraits.ts";
+import { portraitCosmeticId } from "../emotes/portraitCosmetic.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { collectionTestid as T } from "./collection.ts";
 import HeroTiles from "./HeroTiles.tsx";

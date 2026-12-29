@@ -715,6 +715,25 @@
   background: var(--bg-raised);
 }
 
+/* An out-of-range tap on Confirm/Ready answers with the count words, the way a greyed Buy shows its
+   reason (market.css `.marketplace-reason`): a row of its own over the buttons, as wide as the bar. Beside
+   them it was squeezed to a letter a line in a narrow dock and stretched them to its height. `width: 0`
+   keeps the words out of the bar's own width, so a bar sized by its buttons does not widen for them. */
+.prompt-actions:has(> .prompt-count-tap) {
+  flex-wrap: wrap;
+}
+
+.prompt-count-tap {
+  flex: none;
+  width: 0;
+  min-width: 100%;
+  color: var(--text);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .prompt-board-note {
   margin: 0;
   color: var(--text-dim);
@@ -1257,7 +1276,8 @@
 }
 
 /* The lines a bare picker keeps carry state the cards do not show, so they read over the dim. */
-.prompt[data-prompt-layout="cards"][data-bare] > :is(.prompt-budget, .mulligan-status, .prompt-streak, .prompt-sequence-clock) {
+.prompt[data-prompt-layout="cards"][data-bare] > :is(.prompt-budget, .mulligan-status, .prompt-streak, .prompt-sequence-clock),
+.prompt[data-prompt-layout="cards"][data-bare] > .prompt-actions > .prompt-count-tap {
   text-align: center;
   text-shadow: 0 1px 3px color-mix(in srgb, var(--pal-black) 85%, transparent);
 }
@@ -1335,6 +1355,11 @@
   border-radius: var(--radius-pill);
   background: var(--bg-raised);
   box-shadow: var(--shadow-2);
+}
+
+/* Two rows tall with a refused Confirm's count words (`.prompt-count-tap`), a pill's round end cut into them. */
+.prompt[data-prompt-kind][data-board-pick]:has(> .prompt-actions > .prompt-count-tap) {
+  border-radius: var(--radius-lg);
 }
 
 .prompt[data-prompt-kind][data-board-pick] > :is(.prompt-board-hint, .prompt-title) {

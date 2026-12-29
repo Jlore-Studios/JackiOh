@@ -8,7 +8,7 @@
 // read: both blocks get the one same text, which `provenanceDrift` (#7845) holds them to.
 //
 // An unmeasured spec keeps its weight; a component spec under COMPONENT_LISTED_FROM_S is left out and counts the
-// default. Two e2e specs sharing a number (56) share its key, at the slower one's time.
+// default. Two e2e specs sharing a number (46, 56) share its key, at the slower one's time.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";

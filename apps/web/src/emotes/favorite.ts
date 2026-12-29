@@ -5,7 +5,7 @@ import type { PortraitId } from "@jackioh/shared";
 import { DEFAULT_PORTRAIT, isPortraitId } from "@jackioh/shared";
 
 import { useCosmetics, useOwnsAccountCosmetic, writeCosmetics } from "../cards/cosmetics.ts";
-import { portraitCosmeticId, portraitOfCosmetic } from "./ownedPortraits.ts";
+import { portraitCosmeticId, portraitOfCosmetic } from "./portraitCosmetic.ts";
 
 /** The favorite the account picked and owns, else null. */
 export function useFavoritePortrait(): PortraitId | null {

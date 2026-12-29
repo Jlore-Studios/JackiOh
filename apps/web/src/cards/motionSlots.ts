@@ -220,6 +220,8 @@ export const MOTION_LOOP_KEYFRAMES: readonly string[] = [
   "cf-dormant-pulse",
   "portrait-breathe",
   "portrait-mote",
+  "face-turn",
+  "face-breathe",
 ];
 
 /**

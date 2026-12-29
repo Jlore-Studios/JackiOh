@@ -15,16 +15,27 @@ import { pipsWord, placementPlayersWord } from "../game/countWords.ts";
 import { getLeaderboard, keptPaths, ladderPath, type Ladder, type LeaderboardResponse } from "../net/api.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { cachedRead } from "../net/readCache.ts";
+import type { ProfileFace as ProfileFaceIds } from "../profile/face.ts";
+import { ProfileFace } from "../profile/ProfileFace.tsx";
 import { LadderRow } from "../rank/LadderRow.tsx";
 import { divisionNumeral, rankCaption, tierName } from "../rank/rank.ts";
 import RankCrest from "../rank/RankCrest.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { BackLink } from "./nav.tsx";
-import { Wordmark } from "./Wordmark.tsx";
 import { Segmented } from "../tabs/index.ts";
 
 import "../auth/tavern.css";
 import "./leaderboard.css";
+
+/** A row's name after its player's picture (R10039002); a bot token's row is no account's, so it has none. */
+function LadderName({ row }: { row: { username: string; automated?: boolean; face?: ProfileFaceIds } }): ReactElement {
+  return (
+    <span className="leaderboard-name">
+      {row.automated === true ? null : <ProfileFace face={row.face} size="list" />}
+      <Username name={row.username} />
+    </span>
+  );
+}
 
 export const leaderboardTestid = {
   screen: "leaderboard-screen",
@@ -106,7 +117,6 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
     <div className="app-shell tavern leaderboard-screen one-screen" data-testid={leaderboardTestid.screen}>
       <BackLink title={t("Leaderboard")} />
       <section className="panel panel--auth one-screen__frame">
-        <Wordmark />
         <Segmented
           label={t("Ladder")}
           testId={leaderboardTestid.ladder}
@@ -156,7 +166,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
                       key={row.profileId}
                       you={row.you}
                       place={<RankCrest rank={{ tier: "jlorious", position: row.position }} size="small" />}
-                      name={<Username name={row.username} />}
+                      name={<LadderName row={row} />}
                       badge={<AutomatedBadge automated={row.automated} owner={row.ownerUsername} />}
                     />
                   ))}
@@ -177,7 +187,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
                           key={row.profileId}
                           you={row.you}
                           place={<RankCrest tier={tier.tier} division={row.division} size="small" />}
-                          name={<Username name={row.username} />}
+                          name={<LadderName row={row} />}
                           badge={<AutomatedBadge automated={row.automated} owner={row.ownerUsername} />}
                           figure={[t("Division {division}", { division: divisionNumeral(row.division) }), pipsWord(row.pips)]}
                         />

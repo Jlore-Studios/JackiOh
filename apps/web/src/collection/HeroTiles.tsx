@@ -11,6 +11,7 @@ import { PORTRAITS, VOICE_EMOTE_IDS } from "@jackioh/shared";
 import { getAudioEngine } from "../audio/index.ts";
 import { useSoundTables } from "../audio/soundTablesLoader.ts";
 import { INSPECT_KEY_SHORTCUT } from "../cards/index.ts";
+import { cosmeticName } from "../cards/cosmeticNames.ts";
 import { useOwnsAccountCosmetic } from "../cards/cosmetics.ts";
 import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
 import { HERO_ENTRANCE_PREVIEW_MS } from "../emotes/config.ts";
@@ -18,7 +19,7 @@ import { useFavoritePortrait, writeFavoritePortrait } from "../emotes/favorite.t
 import { HeroEntrance, useEntrancesPlay } from "../emotes/heroes/HeroEntrance.tsx";
 import { HeroDressing } from "../emotes/heroes/HeroDressing.tsx";
 import { hasEntrance } from "../emotes/heroes/index.ts";
-import { portraitOfCosmetic } from "../emotes/ownedPortraits.ts";
+import { portraitOfCosmetic } from "../emotes/portraitCosmetic.ts";
 import { emoteShowInfo, playEmote } from "../emotes/play.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import { VOICE_LABEL } from "../emotes/ui.tsx";
@@ -48,13 +49,13 @@ function Tile({ tile, favorite, onPreview }: { tile: HeroTile; favorite: boolean
       <span className="hero-tile-portrait" aria-hidden="true">
         <PortraitArt portrait={portrait} still />
       </span>
-      <span className="collection-tile__name">{t(cosmetic.name)}</span>
+      <span className="collection-tile__name">{cosmeticName(cosmetic.id)}</span>
       <span className="collection-tile__rarity">{t(cosmetic.rarity)}</span>
       {owned ? (favorite ? <span className="collection-tile__lock">{t("Favorite")}</span> : null) : <span className="collection-tile__lock">{t("Locked")}</span>}
       <button
         type="button"
         className="collection-tile__button"
-        aria-label={t("Look at {name}", { name: t(cosmetic.name) })}
+        aria-label={t("Look at {name}", { name: cosmeticName(cosmetic.id) })}
         aria-haspopup="dialog"
         aria-keyshortcuts={INSPECT_KEY_SHORTCUT}
         {...hold}
@@ -145,7 +146,7 @@ export default function HeroTiles({ token = null, browse }: { token?: string | n
       {shown === null ? null : (
         <ItemPreview
           id={shown.cosmetic.id}
-          name={t(shown.cosmetic.name)}
+          name={cosmeticName(shown.cosmetic.id)}
           rarity={shown.cosmetic.rarity}
           owned={shown.owned}
           picture={
@@ -174,7 +175,7 @@ export default function HeroTiles({ token = null, browse }: { token?: string | n
                 token={token}
                 spend={{ kind: "cosmetic", tier: shownTier, cosmeticId: shown.cosmetic.id }}
                 held={held}
-                name={t(shown.cosmetic.name)}
+                name={cosmeticName(shown.cosmetic.id)}
                 onRedeemed={setHeld}
                 onReveal={setGrant}
               />
