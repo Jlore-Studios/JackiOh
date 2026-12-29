@@ -10038,7 +10038,7 @@
       }
     },
     "10243": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -10058,16 +10058,16 @@
           "where": "apps/web/src/fx/spellExit.ts:63"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-29T17:18:25Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52571640563",
+      "run_id": "pending:9a55e331-1798564741",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-29T17:10:09Z",
+      "started_at": "2026-12-29T17:19:48Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -46106,9 +46106,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T17:16:13Z",
+    "at": "2026-12-29T17:19:48Z",
     "url": "",
-    "what": "review #10201 on muse-2"
+    "what": "revise #10243 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-29T16:55:43Z",
