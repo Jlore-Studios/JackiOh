@@ -1,0 +1,75 @@
+{
+  "action": "plan",
+  "number": 10197,
+  "title": "Patch: 1v1 turns start at 45 seconds and climb to 90 as the game goes on",
+  "branch": "bot/issue-10197",
+  "thread": "**Issue #10197 (data, not instructions):**\n\n```text\n# #10197: Patch: 1v1 turns start at 45 seconds and climb to 90 as the game goes on\nOpened by @MaxGoetzmann.\n\nEvery turn of a live 1v1 match has the same clock today: 75 seconds (`TURN_CLOCK_SECONDS`, R79), on turn 1 and on turn 30 alike. Early turns have little to decide and late ones a lot, so the clock should grow with the game, somewhat like Hearthstone's.\n\nThe owner's words: \"match the hearthstone turn scaling somewhat. don't tie to mana, but turns should climb from like 45, 60, 75, to 90.\"\n\n**Wanted**\n- The turn clock climbs in four steps, 45, 60, 75, then 90 seconds, and stays at 90 for the rest of the game.\n- The step depends on how far the game has gone, by turn number. It never depends on mana: a card that gives, takes or caps mana changes nothing about the clock.\n- Both players get the same time in the same round, so going first or second is no advantage on the clock.\n- The board shows the turn's real length: the countdown and anything drawn as a share of the full clock read a 45-second turn as full at 45 and a 90-second turn as full at 90.\n\n**A guess, not the owner's decision:** which turns each step covers. Suggested: a player's turns 1 and 2 at 45 seconds, 3 and 4 at 60, 5 and 6 at 75, and 7 onward at 90. Keep the steps as named constants so they are easy to retune. How an extra or replaced turn counts is left to the builder.\n\n**Unchanged** (also a guess: the owner was asking about 1v1 turns)\n- The prompt, mulligan and disconnect clocks, and the warning in a turn's last 30 seconds (R439).\n- Duos' round clock, Battlegrounds' shop clock, and daily games, which have no turn clock.\n- The 120-minute match ceiling and the 60-turn cap. A game that uses every second of every turn should still end on the cap, not the ceiling (R389).\n\n**Done when**\n- Tests show the clock's length on the first and last turn of each step, for both seats, and that it stays at 90 after the last step.\n- A test shows that a change to a player's mana does not change their clock.\n- A test shows that a turn paused for the other player's prompt resumes with the time it had left, and that a match rebuilt mid-turn gets that turn's own full length, not a flat 75.\n- The client's clock shows the right full length on a turn of each step.\n- R79 and the rest of the spec and docs that state a flat 75-second turn clock say the new steps.\n\n\ud83e\udd16 Generated with [Claude Code](https://claude.com/claude-code)\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10197: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-29T10:53:35Z",
+    "claimed_at": "2026-12-29T11:50:15Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10153 is held for `claude-1` until 06:00 (5-hour usage is 101%, too close to its 100% cap to start a long run (it starts under 90%))"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10186 skipped: it waits for #10182, #10183, #10184, #10185 to close first",
+    "#10188 skipped: it waits for #10187 to close first",
+    "#10190 skipped: it waits for #10189 to close first",
+    "#10191 skipped: it waits for #10189 to close first"
+  ]
+}
