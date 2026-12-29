@@ -4,7 +4,8 @@
 // `instanceId`, `defId` or type (SPEC §10.8, R33), so the back cannot render a name or a
 // `card-<instanceId>` testid, and reports only a `zone` click. The view gives it a cost, shown as a
 // gem (R370). The viewer's own face-down trap is a public card the view marks `unrevealed` (R371).
-// B5 E21: a pile's `buried` count (never an identity) shows as depth beside the card.
+// B5 E21: a pile's `buried` count shows as depth beside the card; R10178000: its wheel shows `beneath`, under a
+// face-down top too.
 // R471: a face-down card's Plague Counters (`plague`) ride its back.
 // R1297000, R1834004: a face-down back wears the card back of the seat whose zone it lies in (B16).
 
@@ -64,7 +65,7 @@ export default function Backrow(props: BackrowProps): ReactElement | null {
             ...(plague === undefined ? {} : { plague }),
           }}
         />
-        <PileDepth buried={buried} top={null} />
+        <PileDepth buried={buried} beneath={entry.beneath} top={null} />
       </>
     );
   }
@@ -99,7 +100,7 @@ export default function Backrow(props: BackrowProps): ReactElement | null {
           onClick={props.onClick}
           pops={props.pops?.get(testId)}
         />
-        <PileDepth buried={buried} pile={pile} />
+        <PileDepth buried={buried} beneath={entry.beneath} pile={pile} />
       </>
     );
   }
@@ -123,7 +124,7 @@ export default function Backrow(props: BackrowProps): ReactElement | null {
         onClick={props.onClick}
         pops={props.pops?.get(testId)}
       />
-      <PileDepth buried={buried} pile={pile} />
+      <PileDepth buried={buried} beneath={entry.beneath} pile={pile} />
     </>
   );
 }

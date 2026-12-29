@@ -200,6 +200,9 @@ export function useInspectTrigger(
         const { subject: current, options: opts } = live.current;
         if (current === null || opts.hover === false || !hoverAllowed()) return;
         if (!hoverPointer(event.pointerType)) return;
+        // React tells a trigger of a pointer entering an overlay portalled out of it (a pile's open wheel):
+        // the pointer is on that overlay, not on this card.
+        if (event.target instanceof Node && !event.currentTarget.contains(event.target)) return;
         clearHoverTimer();
         const element = event.currentTarget;
         const hoverKey = current.key;

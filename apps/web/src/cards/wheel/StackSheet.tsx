@@ -1,5 +1,5 @@
-// A Stack pile opened as a wheel (#124, §3.2): its top card face up, every card beneath as a back (the
-// view names their number only). The dialog borrows the inspect layer's modal behavior (focus trap,
+// A Stack pile opened as a wheel (#124, §3.2): its top card, then each card beneath in pile order,
+// a face where the viewer may read it and a back where not (R10178000). The dialog borrows the inspect layer's modal behavior (focus trap,
 // scrim and Escape dismiss, focus restore) and closes by the one ✕ at its top right (R3221000).
 
 import { useRef, type ReactElement } from "react";
@@ -33,6 +33,9 @@ export const STACK_NOTES = {
   bottom: "Bottom of pile",
 } as const;
 
+/** R10178000: a card beneath the top that the viewer may read; `note` is said above its face when inspected. */
+export type BeneathCard = { id: string; face: FaceModel; note?: string; noteDetail?: string };
+
 export type StackSheetProps = {
   /** What the pile is, in words: "Stack pile". */
   title: string;
@@ -42,28 +45,37 @@ export type StackSheetProps = {
   topName: string;
   /** How many cards lie beneath it. */
   buried: number;
+  /** Those cards, top first, `null` for one the viewer may not read; absent, each is a back. */
+  beneath?: readonly (BeneathCard | null)[];
   onClose: () => void;
 };
 
-/** The wheel's items for a pile: its top, then one back per buried card. */
-export function stackItems(top: FaceModel | null, topName: string, buried: number): WheelItem[] {
+/** The wheel's items for a pile: its top, then each buried card, a back where nothing readable is listed. */
+export function stackItems(
+  top: FaceModel | null,
+  topName: string,
+  buried: number,
+  beneath: readonly (BeneathCard | null)[] = [],
+): WheelItem[] {
   const items: WheelItem[] = [{ key: "top", face: top, name: topName, note: t(STACK_NOTES.top) }];
   for (let k = 0; k < buried; k += 1) {
-    const last = k === buried - 1;
-    items.push({
-      key: `buried-${String(k)}`,
-      face: null,
-      name: t(STACK_UNKNOWN_NAME),
-      note: t(last ? STACK_NOTES.bottom : STACK_NOTES.buried),
-    });
+    const note = t(k === buried - 1 ? STACK_NOTES.bottom : STACK_NOTES.buried);
+    const card = beneath[k] ?? null;
+    if (card === null) {
+      items.push({ key: `buried-${String(k)}`, face: null, name: t(STACK_UNKNOWN_NAME), note });
+      continue;
+    }
+    // The inspect key is the pile's own: the board's card of the same id would open with it otherwise.
+    const inspect = { key: `pile-${card.id}`, note: card.note, noteDetail: card.noteDetail };
+    items.push({ key: `buried-${card.id}`, face: card.face, name: card.face.name, note, inspect });
   }
   return items;
 }
 
-export default function StackSheet({ title, top, topName, buried, onClose }: StackSheetProps): ReactElement {
+export default function StackSheet({ title, top, topName, buried, beneath, onClose }: StackSheetProps): ReactElement {
   const closeButton = useRef<HTMLButtonElement>(null);
   const modal = useModalOverlay(onClose, closeButton);
-  const items = stackItems(top, topName, buried);
+  const items = stackItems(top, topName, buried, beneath);
   return createPortal(
     <div className="inspect-layer inspect-layer--list" {...modal.layerProps}>
       <div className="inspect-scrim" data-testid={INSPECT_SCRIM} aria-hidden="true" {...modal.dismissProps} />

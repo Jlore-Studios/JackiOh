@@ -91,7 +91,7 @@ mod r1842000_a_layered_summon_stacks_its_units_in_one_zone_bottom_first {
         );
         let top = s.unit(P1, 1).expect("the pile's top");
         assert_eq!(top.def_id, guard.id);
-        // Rule 7: both seats see the top and how many are buried, never which.
+        // Rule 7: both seats see the top and how many are buried.
         for unit in [
             s.view(P1).you.units[0].clone(),
             s.view(P2).opponent.units[0].clone(),

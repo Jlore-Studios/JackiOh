@@ -14,6 +14,7 @@ import { stackTestid } from "../cards/wheel/StackSheet.tsx";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, emptySide, faceUpBackrow } from "../test/fixtures.ts";
+import { face } from "../wasm/index.ts";
 import Board from "./Board.tsx";
 import { testid } from "./contract.ts";
 
@@ -27,8 +28,22 @@ vi.mock("../cards/model.ts", async (importOriginal) => {
 
 const spy = vi.mocked(faceModel);
 
+// R10178000: a card beneath is built by `liveFace`, so its builds are counted at the crossing itself.
+vi.mock("../wasm/index.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../wasm/index.ts")>();
+  return { ...actual, face: vi.fn(actual.face) };
+});
+
+/** How many live faces of the card beneath were built. */
+function beneathBuilds(): number {
+  return vi.mocked(face).mock.calls.filter(([call]) => call.call === "live" && call.card.defId === BENEATH_DEF).length;
+}
+
 /** The pile top's card, seen nowhere else on the board, so the spy's calls filter cleanly. */
 const PILE_DEF = "core-002";
+
+/** A card beneath it, likewise. */
+const BENEATH_DEF = "core-073";
 
 function pileView(over: Partial<Extract<BackrowView, { faceDown: false }>> = {}): PlayerView {
   return baseView({
@@ -117,5 +132,36 @@ describe("#8073 a backrow pile builds its wheel's top face only when the wheel o
     // A redraw with the wheel open builds nothing again.
     rerender(withCatalog(<Board view={view} />));
     expect(pileSources()).toHaveLength(1);
+  });
+
+  it("R10178000 builds no face beneath while the wheel is closed", () => {
+    const beneath = [faceUpBackrow("p1", { defId: BENEATH_DEF, type: "Field Spell" }), { faceDown: true } as const];
+    const view = pileView({ beneath });
+    const { container, rerender } = render(withCatalog(<Board view={view} />));
+    expect(beneathBuilds()).toBe(0);
+    fireEvent.click(badgeIn(container));
+    expect(beneathBuilds()).toBe(1);
+    // A redraw of the same view with the wheel open builds nothing again.
+    rerender(withCatalog(<Board view={view} />));
+    expect(beneathBuilds()).toBe(1);
+  });
+
+  it("R10178000 the open wheel follows the pile as its top leaves, and a later pile starts closed", () => {
+    const lower = faceUpBackrow("p1", { defId: BENEATH_DEF, type: "Field Spell" });
+    const { container, rerender } = render(withCatalog(<Board view={pileView({ beneath: [lower, { faceDown: true }] })} />));
+    fireEvent.click(badgeIn(container));
+    const names = (): (string | null)[] =>
+      screen.getAllByTestId(wheelTestid.card).map((card) => card.getAttribute("aria-label")?.replace(/^Show /, "") ?? null);
+    const [top, under] = [CATALOG[PILE_DEF]?.name, CATALOG[BENEATH_DEF]?.name];
+    expect(names()).toEqual([top, under, "Unknown card"]);
+
+    const left = pileView({ defId: BENEATH_DEF, instanceId: "left", buried: 1, beneath: [{ faceDown: true }] });
+    rerender(withCatalog(<Board view={left} />));
+    expect(names()).toEqual([under, "Unknown card"]);
+
+    rerender(withCatalog(<Board view={pileView({ defId: BENEATH_DEF, instanceId: "left", buried: undefined })} />));
+    expect(screen.queryByTestId(stackTestid.sheet)).toBeNull();
+    rerender(withCatalog(<Board view={left} />));
+    expect(screen.queryByTestId(stackTestid.sheet)).toBeNull();
   });
 });
