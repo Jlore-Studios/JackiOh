@@ -7153,7 +7153,7 @@
         "provider": "claude-7",
         "round_tier": "strong",
         "rounds_on": 10161,
-        "rounds_used": 0,
+        "rounds_used": 3,
         "since": "2026-12-29T10:40:05Z",
         "source": "cross-review",
         "until": "2026-12-29T13:13:45Z"
