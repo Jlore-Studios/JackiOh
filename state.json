@@ -8767,6 +8767,8 @@
       }
     },
     "10202": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-29T09:05:42Z",
@@ -8780,8 +8782,11 @@
         "trail": "ds/patches/pending/keywords-bold-in-every-language.json\\nsnap(){ export GIT_INDEX_FILE=/tmp/w/idx; git read-tree HEAD; git add -A; T=$(git write-tree); GIT_AUTHOR_NAME=x GIT\u2026\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -q \\\"^done\\\" /tmp/cards.log; do sleep 2; done'; grep -a \\\"test result\\\\|FAILED\\\\|^error\\\" /tmp/cards.log | cut -c1-300; tail -1 /tmp/cards.log | cut -c1-2\u2026\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -q \\\"^done\\\" /tmp/cards.log; do sleep 2; done'; grep -a \\\"test result\\\\|FAILED\\\\|^error\\\" /tmp/cards.log | cut -c1-300; tail -1 /tmp/cards.log | cut -c1-2\u2026\n- said: The Chinese card tests pass (20). While clippy runs, I'm checking the opposite error: Spanish words that are bold more often than in the English.\n- Bash: {\"command\": \"cat > /tmp/w/over.py <<'E'\\nimport sys; sys.path.insert(0,'/tmp/w')\\nfrom gap import *\\ndef marks(t,P,own):\\n out=[];i=0;w=lat if own else asc\\n while i<len(t):\\n for s,id in P:\\n if t.s\u2026\n- said: Over-marking is almost nil. Two spellings mark something the English leaves plain (\"elige una Unidad\" and \"Apilada sobre algo\"), so I'm testing whether they can go.\n- Bash: {\"command\": \"grep -n '\\\"Stack\\\": \\\\[\\\\|\\\"Choose one\\\": \\\\[' crates/cards/languages/es.yaml\\npython3 - <<'E'\\np='crates/cards/languages/es.yaml'; s=open(p).read()\\ns=s.replace('\\\"Stack\\\": [\\\"Apila\\\", \u2026\n- Bash: {\"command\": \"timeout 117 bash -c 'until grep -q \\\"^done\\\" /tmp/clippy.log; do sleep 2; done'; tail -3 /tmp/clippy.log | cut -c1-250\"}\n- Bash: {\"command\": \"timeout 117 bash -c 'until grep -q \\\"^done\\\" /tmp/clippy.log; do sleep 2; done'; tail -3 /tmp/clippy.log | cut -c1-250\"}\n- Bash: {\"command\": \"grep -a -A25 \\\"error\\\" /tmp/clippy.log | head -40; grep -rn \\\"too_many_lines\\\\|too-many-lines\\\\|type-complexity\\\" Cargo.toml crates/shared/clippy.toml\"}\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/clippy.log | grep -A18 \\\"^error\\\" | head -30\"}\n- said: One small clippy lint, now fixed. Re-running clippy in the background, starting with the crates I touched.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/shared/src/face/language.rs'; s=open(p).read()\\ns=s.replace(\\\" let labels = terms.glossary.iter().map(|(id, label)| (id, label));\\\\n\\\",\\\"\\\").replace(\\\"let mut \u2026\n- Bash: {\"command\": \"timeout 117 bash -c 'until grep -q \\\"^done\\\" /tmp/clippy.log; do sleep 2; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/clippy.log | grep -A12 \\\"^error\\\" | head -30; tail -1 /tmp/clippy.log | \u2026\n- Bash: {\"command\": \"timeout 117 bash -c 'until grep -q \\\"^done\\\" /tmp/clippy.log; do sleep 2; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/clippy.log | grep -A12 \\\"^error\\\" | head -30; tail -1 /tmp/clippy.log | \u2026\n- said: Workspace clippy is clean. Now the five timed-out web files plus my two, with nothing else running.\n- Bash: {\"command\": \"cd apps/web; timeout 117 pnpm exec vitest run src/i18n/i18n.test.ts src/cards/cardState.test.tsx src/cards/art/pictures.test.ts src/cards/art/motifs.test.ts src/cards/art/art.test.ts src\u2026\n- said: All seven pass alone (282 tests), so the earlier failures were load. Last, I'm rebuilding for the lint fix and the trimmed spellings, then re-running the Rust suites.\n- Bash: {\"command\": \"nohup sh -c 'cargo test -p jackioh-shared -p jackioh-tools --test \\\"*\\\" --lib --features jackioh-engine/testkit --no-run > /tmp/build.log 2>&1; echo \\\"done $?\\\" >> /tmp/build.log' >/dev/\u2026\n- Bash: {\"command\": \"timeout 117 bash -c 'until grep -q \\\"^done\\\" /tmp/build.log; do sleep 2; done'; tail -1 /tmp/build.log | cut -c1-150\"}\n- Bash: {\"command\": \"nohup sh -c 'cd apps/web; NODE_OPTIONS=--max-old-space-size=6144 pnpm typecheck > /tmp/tsc.log 2>&1; echo \\\"done $?\\\" >> /tmp/tsc.log' >/dev/null 2>&1 &\\nnohup sh -c 'cargo test -p jacki\u2026\n- Bash: {\"command\": \"timeout 117 bash -c 'until grep -q \\\"^done\\\" /tmp/tsc.log && grep -q \\\"^done\\\" /tmp/s2.log; do sleep 2; done'; tail -4 /tmp/tsc.log | cut -c1-300; grep -a \\\"test result\\\\|FAILED\\\" /tmp/s\u2026\n- Bash: {\"command\": \"timeout 117 bash -c 'until grep -q \\\"^done\\\" /tmp/scans.log 2>/dev/null; do sleep 2; done'; grep -a \\\"test result\\\\|FAILED\\\\|^done\\\" /tmp/bin.log /tmp/scans.log | cut -c1-200; tail -1 /t\u2026\n- Bash: {\"command\": \"J=$(cat /tmp/w/J); $J spec check; $J comments check | tail -1; $J patches check | cut -c1-80; cargo fmt --check && echo fmt ok; timeout 100 bash -c 'until grep -q \\\"^done\\\" /tmp/scans.lo\u2026\n- Bash: {\"command\": \"timeout 117 bash -c 'until grep -q \\\"^done\\\" /tmp/scans.log 2>/dev/null; do sleep 2; done'; grep -a \\\"test result\\\\|FAILED\\\\|^done\\\" /tmp/bin.log /tmp/scans.log | cut -c1-200; tail -1 /t\u2026\n- Bash: {\"command\": \"timeout 117 bash -c 'until grep -q \\\"^done\\\" /tmp/scans.log 2>/dev/null; do sleep 2; done'; grep -a \\\"test result\\\\|FAILED\\\\|^done\\\" /tmp/bin.log /tmp/scans.log | cut -c1-200; tail -1 /t\u2026\n- said: Everything is green. One last check: the web tests outside `src/cards` that draw Chinese or other-language faces.\n- Bash: {\"command\": \"sed -i 's/^Everything written.*/DONE: all listed checks green (web heavy files pass alone). Only the final report is left./' .bot-notes.md\\ncd apps/web; F=$(grep -rlE 'zh-CN|chinese: tru\u2026\n- Bash: {\"command\": \"cd apps/web; F=$(grep -rlE 'zh-CN|chinese: true|setLocaleForTests' src --include=*.test.ts --include=*.test.tsx | grep -v \\\"^src/cards\\\\|^src/i18n\\\"); nohup sh -c \\\"pnpm exec vitest run \u2026\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -q \\\"^done\\\" /tmp/web2.log; do sleep 2; done'; grep -v \\\"::error\\\" /tmp/web2.log | grep \\\"FAIL\\\\|Test Files\\\\|Tests \\\\|Error:\\\" | sort | uniq -c | head -2\u2026\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -q \\\"^done\\\" /tmp/web2.log; do sleep 2; done'; grep -v \\\"::error\\\" /tmp/web2.log | grep \\\"FAIL\\\\|Test Files\\\\|Tests \\\\|Error:\\\" | sort | uniq -c | head -2\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: keywords are bold and explain themselves on a card in every language\"} --> A card's text now prints its keywords in bold, each with its rule, in every reader's language. Before this, only English did: the issue says Chinese already bolded its keywords, \u2026"
       },
       "issue": 10101,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T11:21:40Z",
         "from_run": "52487607129",
         "gates": [
           {
@@ -8912,7 +8917,14 @@
         "source": "build",
         "until": "2026-12-29T11:50:03Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-29T11:20:03Z",
+      "run_id": "pending:9aa1053b-1798543252",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T11:21:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44833,9 +44845,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T11:15:56Z",
+    "at": "2026-12-29T11:21:40Z",
     "url": "",
-    "what": "review #10200 on muse-2"
+    "what": "review #10202 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-29T11:06:44Z",
