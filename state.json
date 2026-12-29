@@ -5726,36 +5726,32 @@
     "10138": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-29T03:46:28Z",
+      "feedback_since": "2026-12-29T05:28:01Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10128,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "On a phone the lobby code cannot be selected, so the new fallback (select the code, then say \"Copy it by hand.\") tells the player to do something the page forbids. Fix: give `.lobby__code code` in apps/web/src/lobby/lobby.css `-webkit-user-select: all; user-select: all;`, as `.bots-token` has, and pin it in apps/web/src/highlight.test.ts beside the #8814 bot-token test.",
-          "evidence": "Under `@media (pointer: coarse)`, apps/web/src/index.css:470-474 sets `-webkit-user-select: none; user-select: none; -webkit-touch-callout: none` on `html`, and only input, textarea, contenteditable and `.chat-panel` take text selection back. The `<code>` is none of these, and `.lobby__code code` (lobby.css:42-45) sets only font-size and letter-spacing, so it stays unselectable. A Range added over `user-select: none` text is not usably highlighted or copied, and a long press selects nothing. This misses the acceptance criterion \"Tapping Copy with no clipboard API selects the visible code\" on touch devices, and the refused-write note has the same dead end. The repo already fixed this case: bots/bots.css:58-60 reads \"#8814: selectable under a coarse pointer too (#3260) ... the line a failed copy shows asks for that\", and highlight.test.ts checks it. The new LobbyScreen test cannot catch it, because jsdom matches no media query (highlight.test.ts says so in its header).",
-          "severity": "blocking",
-          "where": "apps/web/src/lobby/shared.tsx:138"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2026-12-29T05:22:36Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52456632062",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-29T05:28:01Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
