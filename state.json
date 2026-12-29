@@ -9029,6 +9029,13 @@
     "10211": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T13:09:09Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "none of the rule's five lines holds: no code changes, only a person dismissing alert 1258"
+      },
       "kind": "build",
       "live": "planning",
       "owner": "claude-3",
