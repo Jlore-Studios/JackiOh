@@ -70051,34 +70051,6 @@
   "spot_checks": {
     "checks": [
       {
-        "approver": {},
-        "builder": {},
-        "difficulty": "medium",
-        "done_at": "2026-12-21T02:45:52Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 8561,
-        "head": "676d0f0eef804953e07d8afd982d7d4491dfdeee",
-        "issue": 8394,
-        "merged_at": "2026-12-21T02:27:10Z",
-        "n": 1325,
-        "pr": 8400,
-        "queued_at": "2026-12-21T02:27:10Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50714934834",
-        "sha": "ec6595e8f4c11c27b794263e10a6f2d78b7e6c42",
-        "started_at": "2026-12-21T02:32:04Z",
-        "status": "done",
-        "title": "Patch: Death and Durability icons on the board, apart from the keyword chips",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
@@ -73562,7 +73534,10 @@
           "provider": "claude-7"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-29T21:15:39Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 10265,
         "head": "c014b72e62186240b8a6798b636f5d8cbe4a2ee8",
         "issue": 10153,
         "merged_at": "2026-12-29T21:03:36Z",
@@ -73575,12 +73550,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:89ec1996-1798578369",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52613925117",
         "sha": "5043a985195a4865d2af87f3b9b4b6c82608decc",
         "started_at": "2026-12-29T21:06:56Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the AI is measured against its own older version, and the random and Hard-against-Easy gates go",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1825
