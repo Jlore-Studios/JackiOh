@@ -11,7 +11,7 @@ import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { STAR_PATH } from "../star.ts";
 import { BgCard } from "../BgCard.tsx";
 import { bgConstants } from "../content.ts";
-import { isOpenTo, planMove, type BgRow } from "../moves.ts";
+import { lightsPlace, planMove, type BgRow } from "../moves.ts";
 import { bgTestid } from "../testids.ts";
 import { isStarshipPiece } from "../face.ts";
 import { piecesOf, type Pieces } from "./pieces.ts";
@@ -25,12 +25,13 @@ function slotTier(lane: number): number {
 }
 
 function Place({ on, lane, card, pieces }: { on: BgRow; lane: number; card: BgCardView | null; pieces: Pieces | null }): ReactElement {
-  const { view, own, carried, held, targets, make, press } = useShop();
+  const { view, own, carried, held, lit, make, press } = useShop();
   const locked = on === "backrow" && lane > own.slots;
   const place = zonePlace("you", on, lane);
   const opens = slotTier(lane);
+  const glows = held !== null && lightsPlace(view, held, { on, lane });
   return (
-    <div className="bg-place" data-bg-drop={`${on}-${String(lane)}`}>
+    <div className="bg-place" data-bg-drop={`${on}-${String(lane)}`} data-bg-empty={card === null && !locked ? "" : undefined}>
       <ZoneFrame
         testId={bgTestid.zone(on, lane)}
         side="you"
@@ -38,7 +39,7 @@ function Place({ on, lane, card, pieces }: { on: BgRow; lane: number; card: BgCa
         lane={lane}
         label={locked ? t("{place}, opens at {tier}", { place, tier: t("Tier {tier}", { tier: formatNumber(opens) }) }) : place}
         locked={locked}
-        legal={held !== null && isOpenTo(view, held, { on, lane })}
+        legal={glows}
         pickable={carried !== null && card === null}
         occupied={card !== null}
         onPick={() => {
@@ -61,7 +62,7 @@ function Place({ on, lane, card, pieces }: { on: BgRow; lane: number; card: BgCa
             card={card}
             table
             selected={carried?.on === on && carried.card.uid === card.uid}
-            legal={targets.includes(card.uid)}
+            legal={glows || lit.includes(card.uid)}
             pieces={isStarshipPiece(card) ? pieces : null}
             onPick={() => {
               press(card);
@@ -75,7 +76,7 @@ function Place({ on, lane, card, pieces }: { on: BgRow; lane: number; card: BgCa
 
 function Row({ on, cards, pieces }: { on: BgRow; cards: readonly (BgCardView | null)[]; pieces: Pieces | null }): ReactElement {
   return (
-    <div className="bg-row" data-area={on} data-bg-drop="side">
+    <div className="bg-row" data-area={on}>
       {cards.map((card, index) => (
         <Place key={index} on={on} lane={index + 1} card={card} pieces={pieces} />
       ))}
@@ -85,10 +86,10 @@ function Row({ on, cards, pieces }: { on: BgRow; cards: readonly (BgCardView | n
 
 export function Lanes(): ReactElement {
   useLocale();
-  const { view, own } = useShop();
+  const { view, own, fieldLit } = useShop();
   const pieces = piecesOf(view);
   return (
-    <div className="bg-lanes">
+    <div className="bg-lanes" data-bg-drop="side" data-lit={fieldLit ? "true" : undefined}>
       <Row on="units" cards={own.board} pieces={pieces} />
       <Row on="backrow" cards={own.backrow} pieces={pieces} />
     </div>

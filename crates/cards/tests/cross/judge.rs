@@ -127,6 +127,29 @@ fn r9991001_the_autopilots_turn_is_kept_action_by_action() {
     assert!(ended.players[P1].hand.len() > now.players[P1].hand.len(), "nothing more was played");
 }
 
+/// Another build's search, which passed over the attack this one makes: the fold plays that build's turn.
+#[test]
+fn r9991001_a_turn_piloted_by_another_search_folds_to_its_recorded_state() {
+    let start = board(
+        json!({ "hand": [OFFLOADING, VANILLA], "field": [VANILLA], "library": [FILLER, FILLER, FILLER], "mana": 9 }),
+        json!({ "hand": [FILLER], "library": [FILLER, FILLER] }),
+    );
+    let action = play_of(&start, P1, OFFLOADING);
+    let (now, _) = taken(&start, action.clone());
+
+    let play = play_of(&start, P1, VANILLA).body;
+    let piloted = |body: &ActionBody| JudgeVerdict::Piloted { body: Some(Box::new(body.clone())) };
+    let otherwise = Action { judged: vec![piloted(&play), piloted(&ActionBody::EndTurn)], ..action };
+    let (then, kept) = taken(&start, otherwise.clone());
+    assert_eq!(kept.judged, otherwise.judged, "each verdict was read back and none was asked again");
+    assert_eq!(then.active, P2);
+    assert_eq!(then.players[P2].hero.health, start.players[P2].hero.health, "it never attacked");
+    assert_ne!(hash_state(&then), hash_state(&now), "PREMISE: this build's search plays another turn");
+    let logged: Action =
+        serde_json::from_str(&serde_json::to_string(&kept).expect("json")).expect("an action");
+    assert_eq!(hash_state(&reduce(&start, &logged).state), hash_state(&then));
+}
+
 #[test]
 fn r9991001_a_search_and_a_view_leave_the_log_nothing() {
     let start =

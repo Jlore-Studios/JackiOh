@@ -1483,7 +1483,7 @@ pub const SCORER_DRY_RUN_PLAYS: usize = 8;
 /// (`subsystems::scorer::dry_runs_in`): the hundred or so steps `AI_SEARCH.expensive_def_nodes` charges.
 pub const SCORER_SEARCH_SAMPLE: usize = 200;
 
-/// R9991000: `SCORER_SEARCH_SAMPLE`, for a ranking inside a dry run.
+/// R9991000: `SCORER_SEARCH_SAMPLE` inside a dry run or the autopilot's search (R1183003), which no clock ends.
 pub const SCORER_NESTED_SAMPLE: usize = 40;
 
 /// R9991002: how far below the best play one is still Pareto Optimal, in the judge's points (`AI_EVAL`).
