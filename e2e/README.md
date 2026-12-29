@@ -126,7 +126,8 @@ node scripts/refresh-weights.mjs --write          # the same, written into scrip
 ```
 
 `flake-hunt.mjs` takes a spec by its number, file name or path and starts nothing: serve the built client, and the
-server for a networked spec, as above. A run passes only when Cypress exits 0 and no test needed its second attempt
+server for a networked spec, as above. A number several specs share (56) hunts each match in turn, each with its
+own evidence directory and summary line, and the command fails when any spec failed a run. A run passes only when Cypress exits 0 and no test needed its second attempt
 (the e2e block retries once, and a hunt that let the retry pass would count the failures it looks for as passes).
 Each run keeps its evidence in `artifacts/flake-hunt/<spec>/run-<i>/`, a failed one its whole output as
 `cypress.log` beside its screenshots, and the command exits 1 when any run failed. A spec that failed a daily run
