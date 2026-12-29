@@ -794,7 +794,7 @@ sentences:
   "{whose} {card} completed a quest": "A carta {card} {whose} concluiu uma missão"
   "{whose} {card} quest: {progress}/{goal}": "Missão de {card} {whose}: {progress}/{goal}"
   "{whose} {card} quest: {text}, {progress}/{goal}": "Missão de {card} {whose}: {text}, {progress}/{goal}"
-  "{whose} {card} triggered": "A carta {card} {whose} foi ativada"
+  "{whose} {card} triggered": "A carta {card} {whose} foi desencadeada"
   "{whose} {zone} was locked": "Bloqueio: {zone} {whose}"
   "{whose} {zone} was unlocked": "Desbloqueio: {zone} {whose}"
   "{whose} {zone}: a face-down Trap was set": "{zone} {whose}: uma Armadilha foi colocada virada"
@@ -900,9 +900,9 @@ sentences:
   "Steal the marked enemy permanents at the start of your next turn; one you have no room for is destroyed": "No início do seu próximo turno, roube os permanentes inimigos marcados; um para o qual não há lugar é destruído"
   "The Unit loses its next attack or position switch, and thaws at the end of the turn it could have made one": "A Unidade perde o próximo ataque ou mudança de posição e descongela no fim do turno em que poderia ter feito um deles"
   "A Dormant card awakens now": "Uma carta Dormente desperta agora"
-  "Your Dormant Starship awakens: every Cry fused into it fires, then every When launched": "Sua Nave Estelar Dormente desperta: cada Grito de Guerra fundido nela dispara e depois cada efeito Ao decolar"
+  "Your Dormant Starship awakens: every Cry fused into it fires, then every When launched": "Sua Nave Estelar Dormente desperta: cada Grito de Guerra fundido nela é desencadeado e depois cada efeito Ao decolar"
   "A public count each player has, that only rises": "Uma contagem pública que cada jogador tem e que só aumenta"
-  "Send to the exile pile, from anywhere; it triggers no Death": "Envie para o exílio, de qualquer lugar; não dispara Último Suspiro"
+  "Send to the exile pile, from anywhere; it triggers no Death": "Envie para o exílio, de qualquer lugar; não desencadeia Último Suspiro"
   "Mark cards in a hand; a later effect acts on the ones still there": "Marque cartas em uma mão; um efeito posterior age sobre as que ainda estiverem lá"
   "The Unit does what its \"Evolve:\" text says. A card evolves only once": "A Unidade faz o que o texto \"Evolução:\" dela diz. Uma carta só evolui uma vez"
   "A counter on a Unit or a hero: at the end of the turn it takes that much damage, and the Burn is then removed": "Um marcador em uma Unidade ou herói: no fim do turno, ele sofre essa quantidade de dano e a Queimadura é removida"
@@ -996,6 +996,9 @@ cards:
   classic-018:
     from: "09ba30bd-0ba9744b"
     name: "Falha no Sistema"
+  classic-025:
+    from: "89dfaf76-4c970be6"
+    name: "Lag no Sistema"
   classic-028:
     from: "c8e92071-853ed78c"
     name: "Segundo fôlego"
@@ -1020,6 +1023,9 @@ cards:
   classic-090:
     from: "0ae3ff5e-eb1548df"
     name: "Até o Pescoço"
+  classic-t-glitch:
+    from: "4b2aa7e8-6a00f6a5"
+    name: "Glitch"
   classicplus-001:
     from: "240c8738-793480f7"
     name: "Cogumelo da Perdição"
