@@ -10280,6 +10280,7 @@
           }
         ],
         "head": "afe4b90d187ba4b2d342cd4fad4e60c9641dbe61",
+        "interruptions": 0,
         "kind": "build",
         "model": "opus",
         "provider": "claude-4",
