@@ -7511,21 +7511,19 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10229,
           10150,
           10083,
           10071,
           10044,
-          10025,
-          10100
+          10025
         ],
-        "building": [
-          10100
-        ],
+        "building": [],
         "ends": "2026-12-29T16:22:51Z",
         "paths": [
+          "apps/web/src/i18n/es.json",
           "apps/web/src/i18n/zh-CN.json",
-          "apps/web/src/game/contract.ts",
-          "apps/web/src/i18n/es.json"
+          "apps/web/src/game/contract.ts"
         ],
         "since": "2026-12-29T14:22:51Z"
       },
