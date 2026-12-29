@@ -15,6 +15,8 @@ import { DIORAMA_THE_PRIME_GENERATOR as THE_PRIME_GENERATOR } from "./thePrimeGe
 import { DIORAMA_THE_SINGULARITY as THE_SINGULARITY } from "./theSingularity.ts";
 import { DIORAMA_TOTAL_COMPROMISE as TOTAL_COMPROMISE } from "./totalCompromise.ts";
 import { DIORAMA_ZERO_DAY as ZERO_DAY } from "./zeroDay.ts";
+import { DIORAMA as SINGULARITY_UNIT } from "./singularity.ts";
+import { DIORAMA as PRIME_GENERATOR_II } from "./thePrimeGeneratorIterationTwo.ts";
 
 export const INFINITE_ASSAULT_DIORAMAS: readonly Diorama[] = [
   EGO_DEATH,
@@ -31,4 +33,6 @@ export const INFINITE_ASSAULT_DIORAMAS: readonly Diorama[] = [
   THE_PRIME_GENERATOR,
   THERMAL_RUNAWAY,
   ZERO_DAY,
+  SINGULARITY_UNIT,
+  PRIME_GENERATOR_II,
 ];

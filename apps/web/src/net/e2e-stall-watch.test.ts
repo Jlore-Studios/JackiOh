@@ -19,6 +19,7 @@ interface Watch {
   STALL_SAMPLE_MS: number;
   STALL_ASK_TIMEOUT_MS: number;
   STALL_MARK: string;
+  STALL_WHERE: string;
   stallLimitMs: (spec: string, weight?: (name: string) => number) => number;
   watchForStalls: (on: (event: string, handler: Handler) => void, weight?: (name: string) => number) => void;
 }
@@ -38,9 +39,14 @@ const PORT = "36181";
 const CPU_FIRST = 4;
 const CPU_THEN = 4.06;
 
-/** The browser's DevTools socket: it lists a page and a GPU process, unless `silent`. */
+const BROWSER_URL = `ws://127.0.0.1:${PORT}/devtools/browser/x`;
+const PAGE_URL = `ws://127.0.0.1:${PORT}/devtools/page/y`;
+const STANDS = 'in "a test" at cy.click (visible)';
+
+/** The browser's DevTools socket: it lists a page and a GPU process, unless `silent`. Its page's says where it stands, unless `pageSilent`. */
 class BrowserSocket {
   static silent = false;
+  static pageSilent = false;
   static asked = 0;
   onopen: (() => void) | null = null;
   onerror: (() => void) | null = null;
@@ -53,6 +59,11 @@ class BrowserSocket {
   }
 
   send(): void {
+    if (this.url === PAGE_URL) {
+      if (BrowserSocket.pageSilent) return;
+      queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ id: 1, result: { result: { value: STANDS } } }) }));
+      return;
+    }
     if (BrowserSocket.silent) return;
     const cpuTime = BrowserSocket.asked === 0 ? CPU_FIRST : CPU_THEN;
     BrowserSocket.asked += 1;
@@ -81,9 +92,12 @@ describe("the component specs' stall watch", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     BrowserSocket.silent = false;
+    BrowserSocket.pageSilent = false;
     BrowserSocket.asked = 0;
     vi.stubGlobal("WebSocket", BrowserSocket);
-    vi.stubGlobal("fetch", async () => Response.json({ webSocketDebuggerUrl: `ws://127.0.0.1:${PORT}/devtools/browser/x` }));
+    vi.stubGlobal("fetch", async (url: string) =>
+      Response.json(url.endsWith("/json/list") ? [{ type: "page", webSocketDebuggerUrl: PAGE_URL }, { type: "iframe" }] : { webSocketDebuggerUrl: BROWSER_URL }),
+    );
     kill = vi.spyOn(process, "kill").mockReturnValue(true);
     log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     const handlers = new Map<string, Handler>();
@@ -117,6 +131,24 @@ describe("the component specs' stall watch", () => {
     expect(kill.mock.calls).toEqual([[PAGE_PID, "SIGKILL"]]);
     expect(printed().startsWith(`${watch.STALL_MARK} dungeon-tiles.cy.tsx did not end within`)).toBe(true);
     expect(printed()).toContain(`renderer ${String(PAGE_PID)} used 0.06 s`);
+  });
+
+  it("#10097 a stalled page says where it stands before it is killed", async () => {
+    launch();
+    fire("before:spec", { relative: LIGHT });
+    await vi.advanceTimersByTimeAsync(watch.STALL_FLOOR_MS + asking());
+    // scripts/failures.py shows the last lines before the crash: the mark's, then this one.
+    expect(printed().split("\n")[1]).toBe(`${watch.STALL_WHERE} a page that answers, ${STANDS}`);
+    expect(kill).toHaveBeenCalledTimes(1);
+  });
+
+  it("#10097 a page that does not answer is killed all the same", async () => {
+    BrowserSocket.pageSilent = true;
+    launch();
+    fire("before:spec", { relative: LIGHT });
+    await vi.advanceTimersByTimeAsync(watch.STALL_FLOOR_MS + asking() + watch.STALL_ASK_TIMEOUT_MS);
+    expect(printed()).toContain(`${watch.STALL_WHERE} a page that does not answer`);
+    expect(kill.mock.calls).toEqual([[PAGE_PID, "SIGKILL"]]);
   });
 
   it("#9791 a spec that ends in time is left alone", async () => {

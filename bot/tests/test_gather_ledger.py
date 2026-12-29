@@ -399,7 +399,7 @@ class WorkflowTests(unittest.TestCase):
                 self.assertNotIn(word, text, script.name)
 
     def test_a_failed_ledger_write_reaches_a_person(self):
-        self.assertRegex(GATHER, r"    if: \$\{\{ vars\.RELEASE_LINE_OWNER != 'false' && \(failure\(\)\) \}\}\n"
+        self.assertRegex(GATHER, r"    if: \$\{\{ vars\.RELEASE_LINE_OWNER == 'true' && \(failure\(\)\) \}\}\n"
                                  r"    name: [^\n]+\n    needs: \[gather, ledger\]\n")
         self.assertIn('sh training/gather-alert.sh "$GATHER_LEDGER_TITLE"', FILING)
 

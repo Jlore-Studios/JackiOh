@@ -1570,7 +1570,7 @@ mod i8_an_attack_or_a_switch_reduce_accepts_that_the_list_leaves_out {
         let (g, _, _) = board();
         let legal = legal_actions(g.state(), PlayerId::P1);
         assert_eq!(unlisted_accepted(g.state(), PlayerId::P1, &legal), no_violations());
-        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state()), no_violations());
+        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state(), reduce), no_violations());
     }
 
     #[test]
@@ -1712,7 +1712,7 @@ mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
         g.play(FIENDER, json!({ "zone": 1 }));
         let legal = legal_actions(g.state(), PlayerId::P1);
         assert_eq!(unlisted_accepted(g.state(), PlayerId::P1, &legal), no_violations());
-        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state()), no_violations());
+        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state(), reduce), no_violations());
     }
 }
 
@@ -1755,7 +1755,7 @@ mod i8_an_activation_reduce_accepts_that_the_list_leaves_out {
         assert_eq!(unlisted_accepted(g.state(), PlayerId::P1, &legal), no_violations());
 
         g.end_turn();
-        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state()), no_violations());
+        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state(), reduce), no_violations());
     }
 
     #[test]

@@ -16,7 +16,8 @@ let known: LanguageFiles | null = null;
 
 /**
  * The globs run in here, never at import: a script under `tsx` has no `import.meta.glob`. Kept, so that a file whose
- * `import()` failed is fetched from its address from then on (R9564000); the eager globs hold those addresses alone.
+ * `import()` failed is fetched from its address from then on, and the fetched file is kept (R9564000); the eager globs
+ * hold those addresses alone.
  */
 function files(): LanguageFiles {
   known ??= {

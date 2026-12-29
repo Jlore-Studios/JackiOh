@@ -46,7 +46,7 @@ function recorder(): SoundSink & { sent: { id: SfxId; delayMs: number }[] } {
 
 describe("R3389000 a signature's sound bed", () => {
   it("R3389000 every Classic signature has its own bed: known ids, at in [0, 1], at most SIGNATURE_BED_MAX_STEPS, no two equal", () => {
-    expect(CLASSIC_SIGNATURES).toHaveLength(11);
+    expect(CLASSIC_SIGNATURES).toHaveLength(12);
     expect(Object.keys(SIGNATURE_BEDS)).toEqual(CLASSIC_SIGNATURES);
     const beds = new Set<string>();
     for (const defId of CLASSIC_SIGNATURES) {

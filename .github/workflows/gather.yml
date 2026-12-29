@@ -108,7 +108,7 @@ jobs:
   # twenty-five; the parts start once it is done.
   build:
     # As `gather`'s.
-    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' || vars.GATHER_ON_PATCH == 'true') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' || vars.GATHER_ON_PATCH == 'true') }}
     name: build the lane's binary
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -140,7 +140,7 @@ jobs:
 
   gather:
     # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
-    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' || vars.GATHER_ON_PATCH == 'true') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' || vars.GATHER_ON_PATCH == 'true') }}
     name: gather the newest patch, part ${{ matrix.part }}
     needs: build
     runs-on: ubuntu-latest
@@ -274,7 +274,7 @@ jobs:
   ledger:
     # A run whose parts did not play (the lane is off) has no line to write.
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && needs.gather.result != 'skipped') }}
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && needs.gather.result != 'skipped') }}
     name: write the run's parts to the ledger
     needs: gather
     runs-on: ubuntu-latest
@@ -315,7 +315,7 @@ jobs:
 
   next:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && vars.GATHER_ON_PATCH == 'true') }}
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && vars.GATHER_ON_PATCH == 'true') }}
     name: start the next run
     needs: gather
     # A dispatch while the lane is off plays once.
@@ -352,7 +352,7 @@ jobs:
   # filed even when the chain is stopping.
   file:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled()) }}
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled()) }}
     name: file a day that has closed
     needs: gather
     runs-on: ubuntu-latest
@@ -406,7 +406,7 @@ jobs:
   # rerun of that job writes the lines from the figures the parts left.
   alert:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (failure()) }}
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (failure()) }}
     name: tell a person a part failed
     needs: [gather, ledger]
     runs-on: ubuntu-latest
