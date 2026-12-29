@@ -4924,6 +4924,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10107,
           10095,
           10083,
           10071,
@@ -4937,12 +4938,12 @@
         "building": [],
         "ends": "2026-12-29T03:27:51Z",
         "paths": [
+          "apps/web/README.md",
           "apps/web/src/i18n/zh-CN.json",
           "e2e/support/testids.ts",
           "e2e/scripts/spec-map.json",
           "e2e/README.md",
           "spec/10-engine-guide/10.10-client-rendering.md",
-          "apps/web/README.md",
           "apps/web/src/game/Game.tsx"
         ],
         "since": "2026-12-29T01:27:51Z"
