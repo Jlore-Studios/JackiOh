@@ -2788,9 +2788,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
-    /// R3575000: fullsend 3 lifted S+ #81 Doomsayer and S+ #157 Phantom Shipyard through the unban lane
-    /// (`neverPlayed` at Hard alone after their fixes; the owner chose to deal them anyway). R7563000: a later
-    /// sweep of record swept both again, so neither stays lifted; both are watched since R10023000's record.
+    /// R3575000 lifted S+ #81 and #157 by hand; R7563000's record swept both again, R10023000's watches both.
     #[test]
     fn r3575000_r7563000_a_later_sweep_ends_doomsayers_and_phantom_shipyards_lift() {
         jackioh_cards::register_all();
@@ -2852,8 +2850,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::Vainglorious));
     }
 
-    /// R9664001: ten earlier cards, each slow alone; R10023000's record swept all ten again, found no slow
-    /// decision, and bans one other card for one.
+    /// R9664001's ten slow cards.
     #[test]
     fn r9664001_r10023000_the_ten_slow_cards_are_no_longer_banned() {
         for def_id in [
@@ -2893,7 +2890,6 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(SHADOW_BAN.iter().all(|(_, why)| !why.contains("error")));
     }
 
-    /// R10023000: every banned card was swept again, so the ban is that record's four rows alone.
     #[test]
     fn r10023000_the_ban_is_the_four_cards_the_newest_record_bans() {
         let starts = [
@@ -2997,7 +2993,6 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         );
     }
 
-    /// The count: R10023000's record lifts all 16 of R9664001's rows and bans four.
     #[test]
     fn r7563000_r8388000_r10023000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
         jackioh_cards::register_all();
@@ -3074,7 +3069,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
-    /// R9018000: the seven R8927000's sweep did not reach. R10023000: S #39 is banned since, for no `error`.
+    /// R9018000: the seven R8927000's sweep did not reach.
     #[test]
     fn r9018000_the_last_cards_swept_again_hold_no_hidden_card_error_ban() {
         for def_id in [
@@ -3089,7 +3084,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             assert!(!SHADOW_UNBANNED.contains(&def_id), "{def_id}: lifted by hand");
             let row = SHADOW_BAN.iter().find(|(id, _)| *id == def_id);
             if def_id == "stinkyscape-039" {
-                // R10023000: a later record never saw its Radiant face played at Easy.
+                // R10023000.
                 assert!(
                     row.is_some_and(|(_, why)| why.starts_with("neverPlayed: easy (Radiant): ")),
                     "{row:?}"
@@ -3100,8 +3095,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
-    /// R9089000: seven `neverPlayed` bans judged again; R9186000 judges the nine cards the run did not reach,
-    /// and R9459000 four of these seven again, since their cost or text changed. R10023000: S+ #81 is watched.
+    /// R9089000's seven, less the four R9459000 pins.
     #[test]
     fn r9089000_the_cards_swept_again_hold_the_verdicts_of_the_new_record() {
         let row = |table: &[(&str, &'static str)], def_id: &str| {
@@ -3117,7 +3111,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
-    /// R9186000: the nine cards R9089000's sweep did not reach. R10023000 bans S #4 and lifts FvH #173.
+    /// R9186000: the nine cards R9089000's sweep did not reach.
     #[test]
     fn r9186000_the_cards_swept_again_hold_the_verdicts_of_the_new_record() {
         let row = |table: &[(&str, &'static str)], def_id: &str| {
@@ -3151,7 +3145,6 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     }
 
     /// R9459000: the four banned cards whose printed cost or text changed after the sweep that banned them.
-    /// R10023000 swept them again: S+ #52 alone is banned.
     #[test]
     fn r9459000_the_banned_cards_changed_since_their_sweep_hold_the_verdicts_of_the_new_record() {
         let row = |table: &[(&str, &'static str)], def_id: &str| {
