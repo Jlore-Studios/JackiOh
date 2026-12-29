@@ -5645,6 +5645,13 @@
     "10134": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T05:09:51Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "one line: the change is a two-file web-UI polish with no engine, AI, cross-crate, migration, or large-scale work, so none of the hard lines hold."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
