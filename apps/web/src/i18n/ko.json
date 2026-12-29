@@ -4198,7 +4198,7 @@
   "Under {hours} h left": "{hours}시간 미만 남음",
   "{hours} h left": "{hours}시간 남음",
   "{days} d {hours} h left": "{days}일 {hours}시간 남음",
-  "{count} day": "{count} day",
+  "{count} day": "{count}일",
   "{count} days": "{count}일",
   "{count} day, {time}": "{count}일, {time}",
   "{count} days, {time}": "{count}일, {time}",
