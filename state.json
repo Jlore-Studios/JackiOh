@@ -66543,13 +66543,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
@@ -67941,16 +67934,18 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-29T01:48:32Z",
+        "number": 10109,
+        "reason": "R2122000 already gives every button a 44px tap area through a layout-neutral band and rejected per-control height rules, so the 40px visual already takes a 44px tap",
+        "title": "Patch: card-bar buttons keep the 44px touch floor on coarse pointers",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
       {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
@@ -69143,6 +69138,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-29T01:48:32Z",
+        "number": 10109,
+        "reason": "R2122000 already gives every button a 44px tap area through a layout-neutral band and rejected per-control height rules, so the 40px visual already takes a 44px tap",
+        "title": "Patch: card-bar buttons keep the 44px touch floor on coarse pointers",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-29T01:46:35Z",
