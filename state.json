@@ -2759,36 +2759,32 @@
     "10053": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-28T17:14:37Z",
+      "feedback_since": "2026-12-28T23:37:18Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10016,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "Jel Japo's \"Smuggle\" is reworded to \"Shuffle\" on both faces, which overturns a recorded designer decision and breaks R8716000's rule that flavor words stay word for word.",
-          "evidence": "docs/vainglorious-plus-set.md:62, in 'The designer's calls of 2026-12-27': '\"Smuggle\" is flavor. Jel Japo's text keeps the word, which means \"shuffle into\"; it is no keyword.' R8716000 (Leaves alone): 'A joke, a reference or a line in character stays word for word, whatever the table says'. SPEC \u00a75.4 says the same: 'A joke or a line in character is outside the table and stays as written.' The script header (crates/cards/src/scripts/vainglorious_plus/c015_jel_japo.rs:4) also says '\"Smuggle\" is flavor, no keyword', and the source list and the \u00a78.19 row print Smuggle. The audit has a 'flavor' verdict for this case (e.g. VG #4.3, VG #82), but its Jel Japo row and the PR's decisions never mention the designer's call. The reword also changes what the AI does: crates/ai/src/candidates.rs:1384 `shuffles_into_own_deck` needs the word \"shuffle\", so Jel Japo in hand now counts as a refill that releases A Glimpse into the Endless Sea (R4783040), which the PR does not disclose. Fix: restore 'Smuggle' on both faces in catalog.json and \u5077\u8fd0 in card-text.yaml, and regenerate chinese.json. Drop vaingloriousplus-015 from the pending fragment's cards, notes ('4 reworded, 26 kept') and player text ('Four Vainglorious+ faces'). Make the audit row 'flavor' (\"Smuggle\" stays word for word) and correct the '4 changed, 26 kept' header. Then re-check the finale lesson: its seed was picked for four added past versions and there will be three, so run the finale suite, rescan with scripts/lesson-deal.ts if it fails, and correct the 'four rewordings' comment in finale.ts.",
-          "severity": "blocking",
-          "where": "crates/cards/catalog.json:1905"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
+      "question": "",
       "queued_at": "2026-12-28T23:34:40Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52409851342",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-28T23:37:18Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
