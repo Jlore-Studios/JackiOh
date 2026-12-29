@@ -7560,10 +7560,16 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-29T16:52:51Z",
       "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
+      "paused": {
+        "at": "2026-12-29T16:57:46Z",
+        "interrupt": "usage",
+        "provider": "claude-4"
+      },
       "pending_request": false,
       "planned_at": "2026-12-29T09:58:45Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -7573,11 +7579,13 @@
       "provider": "claude-4",
       "queued_at": "2026-12-29T09:41:25Z",
       "requested_by": "MaxGoetzmann",
+      "round_tier": "",
       "run_id": "52568446547",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T16:52:51Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "10178": {
       "action": "build",
