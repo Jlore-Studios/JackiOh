@@ -6902,36 +6902,17 @@
     "10160": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 2,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-29T08:54:51Z",
+      "feedback_since": "2026-12-29T10:20:56Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9609,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "\"Switch position\" is translated as \uc704\uce58 \ubcc0\uacbd / \uc704\uce58\ub97c \ubc14\uafb8\ub2e4 (change location), but the game's position is \ud45c\uc2dc (\uacf5\uaca9 \ud45c\uc2dc / \uc218\ube44 \ud45c\uc2dc), so the button, two choice prompts, a quest and the Freeze, Frozen and Deft rules tell the player to move a Unit instead of turning it to Attack or Defense Position.",
-          "evidence": "docs/i18n.md:437-438 give \uacf5\uaca9 \ud45c\uc2dc / \uc218\ube44 \ud45c\uc2dc, and this file uses them for \"Defense Position\" and \"only Attack-Position units may attack\". zh-CN has \u5207\u6362\u8868\u793a\u5f62\u5f0f, not a word for place. Affected in ko.json: \"Switch position\" (293), \"Switch the position of every enemy Unit.\" (1998, now \ubaa8\ub4e0 \uc801 \uc720\ub2db\uc758 \uc704\uce58\ub97c \ubc14\uafc9\ub2c8\ub2e4, which reads as moving them between lanes), \"Switch the position of all Units.\" (2000), \"Switch position 5 times with Units\" (3101), and the two shared Frozen sentences. Affected in ko.yaml: 475, 476, 902 (Deft), 920 (Frozen rule), 966 (Freeze rule). Fix: use a \ud45c\uc2dc wording everywhere, such as \ud45c\uc2dc \ud615\uc2dd \ubcc0\uacbd / \ud45c\uc2dc \ud615\uc2dd\uc744 \ubc14\uafc9\ub2c8\ub2e4, the same in both files, then rerun the export test for the sidecar.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ko.json:293"
-        },
-        {
-          "claim": "\"Trigger\" and the keyword \"Activate\" are both \ubc1c\ub3d9, which docs/i18n.md forbids by name, so an effect that triggers a Cry or Toxic reads as using an Activate ability, and the log's \"activated\" and \"triggered\" lines use the same verb.",
-          "evidence": "docs/i18n.md:50: \"Trigger\" is not \"Activate\"; Activate is a keyword, so an effect that triggers a Cry needs another verb. zh-CN (\u89e6\u53d1 / \u6fc0\u6d3b) and es (desencadena / Activar) keep them apart. ko.yaml:769 \"{seat} activated {card}\" and :862 \"{whose} {card} triggered\" both end in \ubc1c\ub3d9\ud588\uc2b5\ub2c8\ub2e4. ko.json has \"Trigger\": \ubc1c\ub3d9 (1778) beside \"Activate\": \ubc1c\ub3d9, and \uc804\ud22c\uc758 \ud568\uc131\uc744 \ubc1c\ub3d9\ud569\ub2c8\ub2e4 for triggering a Cry (4769, 4955, 5442, 5502, 5503), plus 5011 (Toxic), \"This does not trigger its Cry again\", \"The first Death you trigger each combat...\" and the four \"effects trigger ... additional time(s)\" auras. Triggering a Cry also has three wordings: the glossary's \uc804\ud22c\uc758 \ud568\uc131 \uc7ac\uc2e4\ud589, the rule at ko.yaml:964 \ub2e4\uc2dc \uc2e4\ud589\ud569\ub2c8\ub2e4, and \ubc1c\ub3d9\ud569\ub2c8\ub2e4. Fix: keep \ubc1c\ub3d9 for Activate, choose one other verb for trigger (the glossary already uses \uc2e4\ud589) and apply it in both files, including \"triggers no Death\" (970) and \"auras and triggers\" (921).",
-          "severity": "blocking",
-          "where": "crates/cards/languages/ko.yaml:862"
-        },
-        {
-          "claim": "The issue's second acceptance item asks for the glossary as a table in the pull request, with a reason for each word Hearthstone does not settle; the pull request has a prose sample that points to ko.yaml for the rest and contains unfinished text.",
-          "evidence": "The PR's Glossary section says \"full list verified in ko.yaml\" and gives reasons for about 15 words, while the guide marks many more as O, Y or M (for example Brittle \ubd80\uc2dd, Rank \ud2f0\uc5b4, Animated \uc0dd\uba85 \ubd80\uc5ec, Crater \ubd84\ud654\uad6c). It contains drafts such as \"Bastion\u2192\ubcf4\ub8e8? no \u2014 Bulwark\u2192\ubcf4\ub8e8\" and \"\ud50c\ub808\uc774\uc2a4? (no \u2014 full list in .bot-notes.md\". It is also stale: it lists \uc624\ub978\ucabd\uc9d1 \uc218\ud638\uc790, while the file now says \ub9de\ub294\uc9d1 \uc218\ud638\uc790. Fix: put a real English / Korean / source-or-reason table in the report that becomes the PR text, and correct the card-name list there.",
-          "severity": "blocking",
-          "where": "task"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
@@ -6939,10 +6920,10 @@
       "queued_at": "2026-12-29T10:19:35Z",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "",
+      "round_tier": "strong",
       "run_id": "52499904308",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-29T10:20:56Z",
       "stop_requested": false,
       "taken_asks": [],
