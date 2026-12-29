@@ -1,0 +1,93 @@
+{
+  "action": "build",
+  "number": 10135,
+  "title": "Patch: the night-market stall's empty line reads like every other empty list",
+  "branch": "bot/issue-10135",
+  "thread": "**Issue #10135 (data, not instructions):**\n\n```text\n# #10135: Patch: the night-market stall's empty line reads like every other empty list\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nTwo shops say an empty shelf in two different voices: the Marketplace panel says \"Marketplace empty\" while the night-market stall says \"Nothing on the stall you can buy.\" After this change the stall says it the same way, using its own title (\"Night market empty\", \"Item shop empty\" for the gold kind), matching the hand (\"Hand empty\") and the Marketplace panel.\n## Why\n- [PR #10095](https://github.com/Jlore-Studios/JackiOh/pull/10095) for [issue #10064](https://github.com/Jlore-Studios/JackiOh/issues/10064) (\"every empty list says it the same way\") moved the Marketplace panel from \"Nothing on offer\" to \"Marketplace empty\" ([Marketplace.tsx](apps/web/src/game/Marketplace.tsx)), \"as an empty hand does\" ([Marketplace.test.tsx](apps/web/src/game/Marketplace.test.tsx)), beside \"Hand empty\" ([Hand.tsx](apps/web/src/game/Hand.tsx), [TheirHand.tsx](apps/web/src/game/TheirHand.tsx)).\n- The stall was left out: same `market-empty` class, same `market-empty` testid root, a different sentence ([MarketPrompt.tsx](apps/web/src/game/MarketPrompt.tsx), pinned by [MarketPrompt.test.tsx](apps/web/src/game/MarketPrompt.test.tsx)). An audit of the board's empty wordings finds this the only list-state left outside the pattern (\"Empty space\" in [StarscapeMap.tsx](apps/web/src/game/StarscapeMap.tsx) names a map node, not a list).\n- One way to show one thing: players meet both shops in one game, and the empty shelf is the same moment.\n## Proposal\n- Say the stall's empty state as \"<title> empty\" from its existing title string, through the same testids and classes, updating the test and the language files exactly as #10095 did (component, tests, `es.json`, `zh-CN.json`, and any other locale holding the old sentence). This covers every case left in one patch; no further empty-list patch follows it.\n- Rejected: keeping the flavor sentence for the stall (the pattern's whole point is one voice for one moment), and routing the stall through the menus' `EmptyState` tankard (that component is the menus', R2108000; the board's lists keep their inline lines).\n## Where it lands\n- [MarketPrompt.tsx](apps/web/src/game/MarketPrompt.tsx), [MarketPrompt.test.tsx](apps/web/src/game/MarketPrompt.test.tsx), `apps/web/src/i18n/es.json`, `apps/web/src/i18n/zh-CN.json` (plus any other locale file holding the sentence).\n## Acceptance criteria\n- [ ] An empty stall reads \"<title> empty\" in the reader's language; a stocked stall is unchanged.\n- [ ] `pnpm --dir apps/web test src/game/MarketPrompt.test.tsx src/game/Marketplace.test.tsx` is green.\n## Size and risks\n- Tiny: one sentence plus translations and test updates. No behavior, layout, or perf change. Overlaps nothing open ([issue #10100](https://github.com/Jlore-Studios/JackiOh/issues/10100)/[issue #10101](https://github.com/Jlore-Studios/JackiOh/issues/10101) cover labels, badges, keywords and quest lines, not empty states).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: The stall keeps its own sentence under the same market-empty class (MarketPrompt.tsx:169-170) while Marketplace reads Marketplace empty (Marketplace.tsx:236) after #10095, the last board list outside the pattern, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10135: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10135: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T04:37:44Z",
+    "claimed_at": "2026-12-29T04:40:01Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10100 skipped: it waits for #9602 to close first",
+    "#10101 skipped: it waits for #9602 to close first",
+    "#10102 skipped: it waits for #9602 to close first"
+  ]
+}
