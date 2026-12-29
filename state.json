@@ -4847,9 +4847,11 @@
     "10121": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T02:18:26Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T02:44:00Z",
         "family": "muse",
@@ -4859,6 +4861,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a flake hunt runs every spec a shared number names\"} -->\n- Hunting `56` now hunts both 56 specs in turn instead of throwing, with numbers, shard weights, and the smoke list untouched.\n- What changed:\n- - [flake-hunt.mjs](/home/runner/work/_temp/work/item-10115/e2e/scripts/flake-hunt.mjs): `resolveSpec` returns the match list (in the existing build order) and throws only on zero matches, with the docstring updated. The main block resolves to that list and wraps the unchanged per-run loop in a per-\u2026\n- - [e2e-flake-scripts.test.ts](/home/runner/work/_temp/work/item-10115/apps/web/src/net/e2e-flake-scripts.test.ts): `Hunt` interface takes the list return; unique-number, file-name, and path cases expect one-element lists; the pinned `names 2 specs` throw became a `56`-resolves-to-both-paths-in-orde\u2026\n- - [README.md](/home/runner/work/_temp/work/item-10115/e2e/README.md): flake-hunt usage lines now say a shared number hunts each match in turn, each with its own evidence directory and summary line, failing when any spec fails.\n- How I tested it (all observed, none invented):\n- - `pnpm --dir apps/web test src/net/e2e-flake-scripts.test.ts` \u2014 21 passed.\n- - `node scripts/flake-hunt.mjs no-such-spec --runs 1` from `e2e/` \u2014 prints `flake-hunt: \"no-such-spec\" names 0 specs`, exits 2, without running Cypress.\n- - `node` eval of `resolveSpec` against the real spec dirs \u2014 `56` returns both 56 paths in order, `54` and the full `54` path each return a one-element list, unknown names throw `names 0 specs`.\n- - `pnpm --dir e2e typecheck` \u2014 passes (46 deck fixtures OK).\n- - `pnpm exec eslint` on both touched code files \u2014 clean.\n- Decisions the issue left open: `resolveSpec` returns a plain list rather than a single-or-array union, because one type keeps the main block to a single outer loop (rejected the plural-helper and union alternatives as extra contracts for no gain). Match order reuses the existing construction order \u2026\n- One thing a reviewer should look at twice: I did not run a real Cypress hunt for a unique name because that needs a served client and server; I verified resolution only. No Rust code changed, so no cargo checks were needed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10115 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10115/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10115,
       "kind": "review",
       "live": "reviewing",
