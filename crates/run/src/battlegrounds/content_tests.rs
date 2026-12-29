@@ -746,16 +746,12 @@ fn r9253003_the_beast_list_is_the_contents() {
 }
 
 /// R10226000: what the mode calls a Beast or Fleet prints that tag in the card game, and so does the card a rewrite
-/// looks like. Tatches the Totem is of every tribe by its five tribal tags, and prints neither.
+/// looks like. An All Unit prints neither for being All (Tatches the Totem).
 #[test]
 fn r10226000_every_beast_and_fleet_unit_of_the_mode_prints_the_tag() {
     jackioh_cards::register_all();
     let mut seen = 0;
-    for unit in content()
-        .units
-        .values()
-        .filter(|unit| unit.def != "meditative-087")
-    {
+    for unit in content().units.values() {
         for (tribe, tag) in [(BgTribe::Beast, Tag::Beast), (BgTribe::Fleet, Tag::Fleet)] {
             if !unit.tribes.contains(&tribe) {
                 continue;

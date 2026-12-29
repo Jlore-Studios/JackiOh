@@ -9,7 +9,7 @@
 pub const HANDICAP_SEED: &str = "226";
 
 /// The handicapped record's final state hash, which `golden check`, `replay-check` and `replay` all fold to.
-pub const HANDICAP_HASH: &str = "3a144e61";
+pub const HANDICAP_HASH: &str = "2495d981";
 
 /// The dungeon-fight record's seed (`RUN_START_FIXTURE_SEED` in the bin).
 pub const RUN_START_SEED: &str = "32";
@@ -45,16 +45,16 @@ pub const CLASSIC_HASH: &str = "78106798";
 pub const MEDITATIVE_HASH: &str = "48ae00fe";
 
 /// The state hash the Stinkyscape-format record ends on.
-pub const STINKYSCAPE_HASH: &str = "6ef69867";
+pub const STINKYSCAPE_HASH: &str = "fc7987ea";
 
 /// The state hash the Vainglorious-format record ends on.
-pub const VAINGLORIOUS_HASH: &str = "0466dc06";
+pub const VAINGLORIOUS_HASH: &str = "1d7d740a";
 
 /// The Duos wave's seed the played co-op record plays (`DUOS_PLAYED_SEED` in the bin, #8559).
 pub const DUOS_PLAYED_SEED: &str = "354";
 
 /// The `duos_hash` the played co-op record folds to.
-pub const DUOS_PLAYED_HASH: &str = "90f3ba1d";
+pub const DUOS_PLAYED_HASH: &str = "92b71f95";
 
 /// The endings-channel record's golden seed (`ENDINGS_FIXTURE_SEED` in the bin, #8559).
 pub const ENDINGS_SEED: &str = "69";

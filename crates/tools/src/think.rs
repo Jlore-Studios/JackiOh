@@ -997,7 +997,7 @@ mod tests {
         let found = inspect_duos(&input, None, None).unwrap();
         assert_eq!(found.at, input.log.len());
         assert_eq!(found.at, DUOS_PASS_AT + 2);
-        assert_eq!(found.hash, "7f23fef0");
+        assert_eq!(found.hash, "43ebfea8");
         assert!(found.result.is_some());
         assert!(found.seats_to_act.is_empty());
         assert_eq!(found.refused_at, None);
