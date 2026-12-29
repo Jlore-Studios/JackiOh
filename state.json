@@ -9485,6 +9485,8 @@
         ],
         "building": [],
         "ends": "2026-12-29T17:43:14Z",
+        "lifted": true,
+        "lifted_at": "2026-12-29T17:53:39Z",
         "paths": [
           "e2e/README.md",
           "apps/web/src/battlegrounds/ShopScreen.tsx",
@@ -9494,7 +9496,8 @@
           "apps/web/src/battlegrounds/battlegrounds.css",
           "e2e/cypress/e2e/66-battlegrounds.cy.ts"
         ],
-        "since": "2026-12-29T15:43:14Z"
+        "since": "2026-12-29T15:43:14Z",
+        "why": "it waited 120 minutes behind #10107 and #10150, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
