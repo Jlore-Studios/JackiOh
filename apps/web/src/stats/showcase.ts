@@ -7,7 +7,7 @@
 import { hasKeyword, type CardDefs, type KeywordKind } from "@jackioh/shared";
 
 import { currentCatalog } from "../game/currentCatalog.ts";
-import { formatNumber, t, type Params } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import {
   differentCardsWord,
   enemiesDownWord,
@@ -16,15 +16,15 @@ import {
   familiarGamesWord,
   marathonWord,
   playsColdWord,
-  recordGamesWord,
   starshipsWord,
   streakWord,
 } from "../game/countWords.ts";
 import type { Side } from "../game/contract.ts";
 import { below, shippedPool, shuffled, type RandomSource } from "../routes/landingFan.ts";
 import { SHOWCASE_MIN_PLAYS } from "./config.ts";
-import { NO_COUNTS, winPercent, type CardCounter, type CardCounters, type CardTally, type PlayerStats } from "./model.ts";
+import { NO_COUNTS, type CardCounter, type CardCounters, type CardTally, type PlayerStats } from "./model.ts";
 import type { PocketPick } from "./pocketPick.ts";
+import { grouped, recordLine } from "./recordLine.ts";
 import type { StageAnimation } from "./showcaseStage.ts";
 
 /** #4180: every catalog read happens in a call, never at import, since the showcase draws once the module is in. */
@@ -111,31 +111,12 @@ export type ShowcaseStat = {
   readonly side: Side;
 };
 
-export function recordLine(stats: PlayerStats): string {
-  const percent = winPercent(stats);
-  const games = recordGamesWord(stats.games);
-  const counts = { games, ...grouped({ won: stats.wins, lost: stats.losses, drawn: stats.draws, percent: percent ?? 0 }) };
-  if (stats.draws > 0) {
-    return percent === null
-      ? t("{games}: {won} won, {lost} lost, {drawn} drawn", counts)
-      : t("{games}: {won} won, {lost} lost, {drawn} drawn ({percent}% won)", counts);
-  }
-  return percent === null
-    ? t("{games}: {won} won, {lost} lost", counts)
-    : t("{games}: {won} won, {lost} lost ({percent}% won)", counts);
-}
-
 /** R1583000: "you play it 4× as often as everyone else", the ratio to a tenth; "nobody else plays it" at a base rate of 0. */
 export function pocketLine(pick: PocketPick): string {
   if (pick.baseRate === 0) return t("nobody else plays it");
   return t("you play it {n}× as often as everyone else", {
     n: formatNumber(Math.round((pick.playerRate / pick.baseRate) * 10) / 10, { maximumFractionDigits: 1 }),
   });
-}
-
-/** R711000: a line's counts, grouped as every other amount the client prints; strings pass as they are. */
-function grouped(params: Params): Params {
-  return Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "number" ? formatNumber(value) : value]));
 }
 
 function showable(id: string): boolean {
