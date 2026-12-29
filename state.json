@@ -3665,12 +3665,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-29T00:16:42Z",
-      "run_id": "52416461056",
+      "run_id": "pending:71e7c930-1798511572",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1780,
-      "started_at": "2026-12-29T00:23:38Z",
+      "started_at": "2026-12-29T02:33:39Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -40201,9 +40202,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T02:32:37Z",
+    "at": "2026-12-29T02:33:39Z",
     "url": "",
-    "what": "review #10113 on claude-6"
+    "what": "spot-check #10087 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-29T02:02:30Z",
@@ -66616,7 +66617,15 @@
         "n": 1780,
         "pr": 10087,
         "queued_at": "2026-12-29T02:20:33Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:71e7c930-1798511572",
         "sha": "f2acd4729afa838cb429c827936339377593cce2",
+        "started_at": "2026-12-29T02:33:39Z",
         "status": "queued",
         "title": "Patch: the dungeon run stops re-scanning the whole card pool to roll and open packs",
         "tries": 0
