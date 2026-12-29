@@ -6,15 +6,14 @@
 #   AI Girlfriend -> Pacar AI
 #   AP Rounds -> AP Rounds
 #   API Key Fishing -> API Key Fishing (kept)
-#   About Face -> Balik Arah
 #   Aerelret -> Aerelret
 #   After Burner -> After Burner
-#   AfterPlay -> AfterPlay (kept)
+#   AfterPlay -> Setelah Bermain
 #   Alfie Tankard -> Alfie Tankard
 #   All In on Red -> Habis-habisan di Merah
 #   Alpha -> Alpha
 #   Already Moving -> Sudah Bergerak
-#   Alt art -> Seni alternatif
+#   Alt art -> Seni alt
 #   Anguish Amulet -> Jimat Nestapa
 #   Anomaly Found! -> Anomali Ditemukan!
 #   Anti-oneshot Policy -> Polis Anti-Oneshot
@@ -45,10 +44,10 @@
 #   Blackfeather -> Blackfeather
 #   Blast Tremor -> Guncangan Ledakan
 #   Blessings -> Berkah
-#   Blitz (AI deck) -> Blitz (kept)
-#   Book of Buff -> Kitab Buff
+#   Blitz (AI deck) -> Kilat
+#   Book of Buff -> Buku Buff
 #   Book of Flame -> Buku Api
-#   Book of Nerf -> Kitab Nerf
+#   Book of Nerf -> Buku Nerf
 #   Boosting Session -> Sesi Boosting
 #   Bot Arena -> Arena Bot
 #   Bot Loser -> Pecundang Bawah
@@ -84,7 +83,6 @@
 #   Classic Golem -> Golem Klasik
 #   Claude's Datacenter -> Pusat Data Claude
 #   Claude's Datacenters -> Pusat Data Claude
-#   Clean Sweep -> Sapuan Bersih
 #   Clockwork -> Mekanisme jam
 #   Closed for Renovation -> Tutup Renovasi
 #   Clove -> Clove
@@ -128,7 +126,7 @@
 #   Dot Thimble -> Dot Thimble
 #   Double Counting -> Hitung Ganda
 #   Double Funeral -> Pemakaman Ganda
-#   Double or nothing / double-or-nothing -> double-or-nothing (kept)
+#   Double or nothing / double-or-nothing -> Dobel atau hangus
 #   Drake -> Drake
 #   Drone -> Drone
 #   Drone Battleship -> Kapal Tempur Drone
@@ -152,7 +150,7 @@
 #   Emergent Mind -> Pikiran Emergen
 #   Encore -> Encore (kept)
 #   End Times -> Akhir Zaman
-#   EndOfTurn -> EndOfTurn (kept)
+#   EndOfTurn -> Akhir Giliran
 #   Energy Booster -> Energy Booster
 #   Engine trail -> Jejak mesin
 #   Ever Growing Tree -> Pohon Tumbuh Abadi
@@ -168,7 +166,6 @@
 #   Extended art -> Seni diperluas
 #   Extra Rations -> Jatah Ekstra
 #   Extra Shelf -> Rak Ekstra
-#   Eye of the Storm -> Mata Badai
 #   Faction: ETHICS -> Faksi: ETHICS
 #   Faction: Golden Accord -> Faksi: Golden Accord
 #   Faction: Pegasus -> Faksi: Pegasus
@@ -183,7 +180,7 @@
 #   Field guide -> Panduan arena
 #   Fimbulwinter -> Fimbulwinter
 #   Final Gambit -> Gambit Terakhir
-#   Final boss -> Bos terakhir
+#   Final boss -> Bos akhir
 #   Fine-Tuned -> Setelan Halus
 #   Finis -> Finis (foil finish)
 #   Finish (foil) -> Finis
@@ -305,7 +302,7 @@
 #   Level Up! -> Naik Level!
 #   Life Tap -> Sedot Nyawa
 #   Light Ribbons -> Pita Cahaya
-#   Livery -> Corak
+#   Livery -> Livery (kept)
 #   Long Context -> Konteks Panjang
 #   Loop Unroller -> Pengurai Putaran
 #   Loopback, Who Returns -> Loopback, yang Kembali
@@ -363,10 +360,8 @@
 #   Narcour -> Narcour (kept)
 #   Neon sign -> Papan neon
 #   Nesting Grounds -> Tempat Bersarang
-#   Next Card Down -> Kartu Berikutnya Tertutup
 #   Night (finish) -> Malam
 #   No Notes -> Tanpa Not
-#   No Survivors -> Tak Ada yang Selamat
 #   Normal Grape -> Anggur Biasa
 #   Not Diskor -> Not Diskor
 #   Not Harmoni -> Not Harmoni
@@ -398,7 +393,7 @@
 #   Phantom Lancer -> Lancer Hantu
 #   Phinn -> Phinn
 #   Pickle -> Acar
-#   Piece skin -> Kulit modul
+#   Piece skin -> Kulit suku cadang
 #   Ping (power) -> Sentil
 #   Pixel -> Piksel
 #   Plagiarized: Compute Cluster -> Jiplakan: Klaster Komputasi
@@ -470,7 +465,7 @@
 #   Runic Inscriptions -> Prasasti Rune
 #   Rupture Cascade -> Riam Rekah
 #   Rush Token -> Token Serbu
-#   Rush Token Farm -> Tambak Token Serbu
+#   Rush Token Farm -> Peternakan Token Serbu
 #   Rush battle -> Pertarungan Rush
 #   SAW -> SAW
 #   Scandalous Top Hat -> Topi Tinggi Skandalus
@@ -566,7 +561,7 @@
 #   The Mother Pancake -> Induk Panekuk
 #   The Power to Thrive -> Kekuatan untuk Berkembang
 #   The Prime Generator -> Generator Prima
-#   The Prime Generator, Iteration Two -> The Prime Generator, Iteration Two
+#   The Prime Generator, Iteration Two -> Generator Prima, Iterasi Dua
 #   The Rerun -> Tayangan Ulang
 #   The River -> Sungai
 #   The Rock -> The Rock (kept)
@@ -577,7 +572,6 @@
 #   Thermal Runaway -> Pelarian Termal
 #   Thermal Throttler -> Pelambat Termal
 #   Thirteen Steps -> Tiga Belas Langkah
-#   Thirty-Four to Two -> Tiga Puluh Empat Lawan Dua
 #   Thorium -> Thorium
 #   Three Trapdoors -> Tiga Pintu Jebakan
 #   Three Wishes -> Tiga Permohonan
@@ -598,7 +592,6 @@
 #   Tripwire -> Kawat Jebakan
 #   Tsukuyomi -> Tsukuyomi (kept)
 #   Turret -> Turet
-#   Twelve and Twelve -> Dua Belas dan Dua Belas
 #   Twilight Trill -> Kicau Senja
 #   Two to Everyone -> Dua untuk Semua
 #   Tylannt -> Tylannt
@@ -651,22 +644,20 @@
 #   Zenith -> Zenit
 #   Zero-Day -> Zero-Day (kept)
 #   animated art -> seni animasi
-#   animated full art -> full art animasi
+#   animated full art -> seni penuh animasi
 #   co-op -> ko-op
-#   deviceTilt -> deviceTilt (kept)
+#   deviceTilt -> Miring perangkat
 #   emote -> emote (kept)
-#   full art -> full art (kept)
-#   full art (kept) -> full art (kept)
+#   full art -> seni penuh
 #   iKwzki -> iKwzki
 #   lethal -> lethal (kept)
 #   mayor -> Wali Kota
-#   pack -> pak (kept)
-#   pool -> pool (kept)
-#   pool (noun) -> pool (kept)
+#   pack -> pak
+#   pool -> kolam
 #   portrait -> potret
 #   rematch -> tanding ulang
 #   sandbox -> Bak pasir
-#   signed full art -> full art bertanda tangan
+#   signed full art -> seni penuh bertanda tangan
 #   xxFreshJack -> xxFreshJack (kept)
 terms:
   types:
@@ -1042,7 +1033,7 @@ sentences:
   "Bound: can't be played for {turns} turns": "Terikat: tak bisa dimainkan selama {turns} giliran"
   "Animated: this {type} stands in a unit zone as a Unit": "Hidup: {type} ini berdiri di zona unit sebagai Unit"
   "Animated on your turn: back to its backrow (lane {lane}) at the end of its controller's turn": "Hidup di giliranmu: kembali ke baris belakang (jalur {lane}) di akhir giliran pengendalinya"
-  "Created: made during the game": "Buatan: dibuat selama permainan"
+  "Created: made during the game": "Buatan: dibuat selama game"
   "Created by {name}": "Dibuat oleh {name}"
   "Past card: as it was in {version}": "Kartu lama: seperti di {version}"
   "Evolved: its Evolve has happened, or happens as it enters the field; it evolves only once": "Berevolusi: Evolusinya sudah terjadi, atau terjadi saat memasuki arena; ia berevolusi sekali saja"
@@ -1214,7 +1205,7 @@ sentences:
   "the penalty lands": "hukuman dijatuhkan"
   "the match resets": "pertandingan diulang"
   "the players swap seats": "para pemain bertukar tempat"
-  "other games' boards appear": "papan permainan lain muncul"
+  "other games' boards appear": "papan game lain muncul"
   "the match never happened": "pertandingan tak pernah terjadi"
   "auspicious (吉)": "membawa untung (吉)"
   "inauspicious (凶)": "membawa sial (凶)"
@@ -1241,11 +1232,11 @@ sentences:
   "Both players met a winning condition.": "Kedua pemain memenuhi syarat menang."
   "You met your winning condition.": "Kamu memenuhi syarat menangmu."
   "Your opponent met their winning condition.": "Lawanmu memenuhi syarat menangnya."
-  "Your card won the game.": "Kartumu memenangkan permainan."
-  "Your opponent's card won the game.": "Kartu lawanmu memenangkan permainan."
+  "Your card won the game.": "Kartumu memenangkan game."
+  "Your opponent's card won the game.": "Kartu lawanmu memenangkan game."
   "The puzzle was submitted.": "Teka-teki dikumpulkan."
-  "Your opponent was voted out of the game.": "Lawanmu dikeluarkan dari permainan lewat voting."
-  "You were voted out of the game.": "Kamu dikeluarkan dari permainan lewat voting."
+  "Your opponent was voted out of the game.": "Lawanmu dikeluarkan dari game lewat voting."
+  "You were voted out of the game.": "Kamu dikeluarkan dari game lewat voting."
   "Both players were voted out together.": "Kedua pemain dikeluarkan bersama lewat voting."
   "You escaped the universe. Your opponent draws.": "Kamu kabur dari semesta. Lawanmu seri."
   "Both players escaped the universe.": "Kedua pemain kabur dari semesta."
@@ -1398,7 +1389,7 @@ sentences:
   "{card} fused into {whose} Dormant Starship ({n} pieces)": "{card} menyatu ke Kapal Bintang Tertidur {whose} ({n} Suku Cadang)"
   "{whose} Starship launched as {name}": "Kapal Bintang {whose} meluncur sebagai {name}"
   "{card} voted to remove {who} ({votes} of {needed})": "{card} memilih mengeluarkan {who} ({votes} dari {needed})"
-  "{cards} agreed: {who} removed from the game": "{cards} setuju: {who} dikeluarkan dari permainan"
+  "{cards} agreed: {who} removed from the game": "{cards} setuju: {who} dikeluarkan dari game"
   "{seat} escaped the universe, leaving the other side a loss": "{seat}: kabur dari semesta, sisi lain kalah"
   "{seat} escaped the universe, leaving the other side a draw": "{seat}: kabur dari semesta, sisi lain seri"
   "{card} is held beneath {holder}": "{card} tersimpan di bawah {holder}"
@@ -1465,10 +1456,10 @@ sentences:
   "First Strike": "Serang Duluan"
   "First card costing {cost} or less becomes Radiant": "Kartu pertama berbiaya {cost} atau kurang menjadi Bercahaya"
   "Flying": "Terbang"
-  "For the rest of the game.\nStart of turn: Add 1 random Jlockeed card to your hand.": "Selama sisa permainan.\nAwal giliran: Tambahkan 1 kartu Jlockeed acak ke tanganmu."
-  "For the rest of the game.\nStart of turn: Add 1 random Radiant Jlockeed card to your hand. Each costs ({discount}) less.": "Selama sisa permainan.\nAwal giliran: Tambahkan 1 kartu Jlockeed Bercahaya acak ke tanganmu. Masing-masing berbiaya ({discount}) lebih murah."
-  "For the rest of the game.\nStart of turn: Add {cards} random Jlockeed cards to your hand.": "Selama sisa permainan.\nAwal giliran: Tambahkan {cards} kartu Jlockeed acak ke tanganmu."
-  "For the rest of the game.\nStart of turn: Add {cards} random Radiant Jlockeed cards to your hand. Each costs ({discount}) less.": "Selama sisa permainan.\nAwal giliran: Tambahkan {cards} kartu Jlockeed Bercahaya acak ke tanganmu. Masing-masing berbiaya ({discount}) lebih murah."
+  "For the rest of the game.\nStart of turn: Add 1 random Jlockeed card to your hand.": "Selama sisa game.\nAwal giliran: Tambahkan 1 kartu Jlockeed acak ke tanganmu."
+  "For the rest of the game.\nStart of turn: Add 1 random Radiant Jlockeed card to your hand. Each costs ({discount}) less.": "Selama sisa game.\nAwal giliran: Tambahkan 1 kartu Jlockeed Bercahaya acak ke tanganmu. Masing-masing berbiaya ({discount}) lebih murah."
+  "For the rest of the game.\nStart of turn: Add {cards} random Jlockeed cards to your hand.": "Selama sisa game.\nAwal giliran: Tambahkan {cards} kartu Jlockeed acak ke tanganmu."
+  "For the rest of the game.\nStart of turn: Add {cards} random Radiant Jlockeed cards to your hand. Each costs ({discount}) less.": "Selama sisa game.\nAwal giliran: Tambahkan {cards} kartu Jlockeed Bercahaya acak ke tanganmu. Masing-masing berbiaya ({discount}) lebih murah."
   "Healing on your enemies deals Pierce damage instead": "Pemulihan pada musuhmu memberikan kerusakan Tembus"
   "Indestructible": "Kebal Hancur"
   "Lifesteal": "Isap Nyawa"
@@ -1501,18 +1492,18 @@ sentences:
   "Your cards gain \"Combo: draw {amount}\"": "Kartumu mendapatkan \"Kombo: tarik {amount}\""
   "Your hero has {amount} Armor until your next turn": "Pahlawanmu memiliki {amount} Zirah sampai giliranmu berikutnya"
   "Your hero is immune to damage until your next turn": "Pahlawanmu kebal terhadap kerusakan sampai giliranmu berikutnya"
-  "Your next Spell aims at enemies when it harms and at your side when it helps": "Sihir berikutnya mengincar musuh saat melukai dan pihakmu saat membantu"
-  "Your next Spell becomes a different Book at the end of your turn": "Sihir berikutnya menjadi Buku lain di akhir giliranmu"
-  "Your next Spell costs health equal to {multiple} times its cost instead of mana": "Sihir berikutnya berbiaya nyawa sebesar {multiple} kali biayanya alih-alih mana"
-  "Your next Spell costs health equal to {multiple} times its cost instead of mana, and has Echo {echo}": "Sihir berikutnya berbiaya nyawa sebesar {multiple} kali biayanya alih-alih mana, dan memiliki Gema {echo}"
-  "Your next Spell gains Cast on draw": "Sihir berikutnya mendapatkan Dilontarkan saat ditarik"
-  "Your next Spell returns to your hand after it resolves (it can't cost less than ({floor}))": "Sihir berikutnya kembali ke tanganmu setelah selesai (berbiaya minimal ({floor}))"
-  "Your next Spell this turn has {keyword}": "Sihir berikutnya giliran ini memiliki {keyword}"
+  "Your next Spell aims at enemies when it harms and at your side when it helps": "Sihirmu berikutnya mengincar musuh saat melukai dan pihakmu saat membantu"
+  "Your next Spell becomes a different Book at the end of your turn": "Sihirmu berikutnya menjadi Buku lain di akhir giliranmu"
+  "Your next Spell costs health equal to {multiple} times its cost instead of mana": "Sihirmu berikutnya berbiaya nyawa sebesar {multiple} kali biayanya alih-alih mana"
+  "Your next Spell costs health equal to {multiple} times its cost instead of mana, and has Echo {echo}": "Sihirmu berikutnya berbiaya nyawa sebesar {multiple} kali biayanya alih-alih mana, dan memiliki Gema {echo}"
+  "Your next Spell gains Cast on draw": "Sihirmu berikutnya mendapatkan Dilontarkan saat ditarik"
+  "Your next Spell returns to your hand after it resolves (it can't cost less than ({floor}))": "Sihirmu berikutnya kembali ke tanganmu setelah selesai (berbiaya minimal ({floor}))"
+  "Your next Spell this turn has {keyword}": "Sihirmu berikutnya giliran ini memiliki {keyword}"
   "Your next refresh gives 0 mana": "Segarkan berikutnya memberimu 0 mana"
   "Your next {total} refreshes give 0 mana": "{total} segarkan berikutnya memberimu 0 mana"
-  "Your next {what} costs ({n})": "{what} berikutnya berbiaya ({n})"
-  "Your next {what} costs ({n}) less": "{what} berikutnya berbiaya ({n}) lebih murah"
-  "Your next {what} costs ({n}) more": "{what} berikutnya berbiaya ({n}) lebih mahal"
+  "Your next {what} costs ({n})": "{what} berikutnya milikmu berbiaya ({n})"
+  "Your next {what} costs ({n}) less": "{what} berikutnya milikmu berbiaya ({n}) lebih murah"
+  "Your next {what} costs ({n}) more": "{what} berikutnya milikmu berbiaya ({n}) lebih mahal"
   "Your turn ends": "Giliranmu berakhir"
   "Your turn ends after {n} more action": "Giliranmu berakhir setelah {n} aksi lagi"
   "Your turn ends after {n} more actions": "Giliranmu berakhir setelah {n} aksi lagi"
@@ -1613,7 +1604,7 @@ sentences:
   "An embiggen card has two prices. Its normal version costs the cheaper one; its Embiggened version costs more and does more.": "Kartu jumbo punya dua harga. Versi biasanya berbiaya yang lebih murah; versi Jumbonya berbiaya lebih banyak dan berbuat lebih banyak."
   "Choose one of this card's Heroic options as you play it, or play it Mighty at its dearer price for every option, in the order printed": "Pilih satu opsi Heroik kartu ini saat memainkannya, atau mainkan Perkasa di harga mahalnya demi semua opsi, sesuai urutan cetak"
   "Disciple of X means Cry: Add a new X to your hand, a Radiant X from a Radiant Disciple. X is a Heroic card": "Murid X berarti Pekik Tempur: Tambahkan X baru ke tanganmu, X Bercahaya dari Murid Bercahaya. X adalah kartu Heroik"
-  "This effect happens for you once a game, whichever copy makes it happen; later copies still play and do the rest of their text": "Efek ini terjadi untukmu sekali sepermainan, salinan mana pun yang mewujudkannya; salinan berikutnya tetap dimainkan dan menjalankan sisa teksnya"
+  "This effect happens for you once a game, whichever copy makes it happen; later copies still play and do the rest of their text": "Efek ini terjadi untukmu sekali segame, salinan mana pun yang mewujudkannya; salinan berikutnya tetap dimainkan dan menjalankan sisa teksnya"
   "Summon from deck, scanning top down": "Panggil dari Deck, memindai dari atas"
   "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 4": "Ke kartu: ia mendapatkan statistik, kata kunci, dan efek yang lain. Bersama: mereka menjadi satu Token Fusi dengan semuanya, biaya dibatasi 4"
   "Replace a card with another in place": "Ganti kartu dengan yang lain di tempat"
@@ -1682,10 +1673,10 @@ sentences:
   "Reveals when your hero would take lethal damage: Prevent it. Take the next turn with {mana} mana and Charge, then lose.": "Terungkap saat pahlawanmu akan menerima kerusakan fatal: Cegah. Ambil giliran berikutnya dengan {mana} mana dan Terjang, lalu kalah."
   "Reveals when your opponent's turn ends: Lock all lanes but one. Heroes go to 1 Health. Spells in hands are discarded. Fill your hand with free Book of Buffs.": "Terungkap saat giliran lawanmu berakhir: Kunci semua jalur kecuali satu. Pahlawan menjadi 1 Nyawa. Sihir di tangan dibuang. Penuhi tanganmu dengan Buku Buff gratis."
   "Animated\nThe first Unit played onto this is Equipped into it.\nEnd of turn: Gain {keywords|random combat keyword|random combat keywords}.\nRadiant at {goal|keyword|keywords}.": "Hidup\nUnit pertama yang dimainkan ke kartu ini Dipasang ke dalamnya.\nAkhir giliran: Dapatkan {keywords} kata kunci tempur acak.\nBercahaya dengan {goal} kata kunci."
-  "Indestructible\nStart of turn: Vote you out if they have more Units.\nActivate: Give your Units {keywords|random combat keyword|random combat keywords}.": "Kebal Hancur\nAwal giliran: Pilih kamu keluar jika mereka punya lebih banyak Unit.\nAktifkan: Berikan {keywords} kata kunci tempur acak ke Unitmu."
-  "Indestructible\nStart of turn: Vote you out below half Health.\nActivate: Add a copy of the last card you played, at ({surcharge}) more.": "Kebal Hancur\nAwal giliran: Pilih kamu keluar di bawah setengah Nyawa.\nAktifkan: Tambahkan satu salinan kartu terakhir yang kamu mainkan, dengan ({surcharge}) lebih banyak."
-  "Indestructible\nStart of turn: Vote you out below half Health.\nActivate: Add a Radiant copy of the last card you played, at ({surcharge}) more.": "Kebal Hancur\nAwal giliran: Pilih kamu keluar di bawah setengah Nyawa.\nAktifkan: Tambahkan satu salinan Bercahaya kartu terakhir yang kamu mainkan, dengan ({surcharge}) lebih banyak."
-  "Indestructible\nStart of turn: Vote you out if you Floated on your last turn.\nActivate: Allure a random enemy Unit and hand Unit.": "Kebal Hancur\nAwal giliran: Pilih kamu keluar jika giliran lalu kamu Bersisa.\nAktifkan: Pikat satu Unit musuh acak dan satu Unit tangan."
+  "Indestructible\nStart of turn: Vote you out if they have more Units.\nActivate: Give your Units {keywords|random combat keyword|random combat keywords}.": "Kebal Hancur\nAwal giliran: Keluarkan kamu lewat voting jika mereka punya lebih banyak Unit.\nAktifkan: Berikan {keywords} kata kunci tempur acak ke Unitmu."
+  "Indestructible\nStart of turn: Vote you out below half Health.\nActivate: Add a copy of the last card you played, at ({surcharge}) more.": "Kebal Hancur\nAwal giliran: Keluarkan kamu lewat voting di bawah setengah Nyawa.\nAktifkan: Tambahkan satu salinan kartu terakhir yang kamu mainkan, dengan ({surcharge}) lebih banyak."
+  "Indestructible\nStart of turn: Vote you out below half Health.\nActivate: Add a Radiant copy of the last card you played, at ({surcharge}) more.": "Kebal Hancur\nAwal giliran: Keluarkan kamu lewat voting di bawah setengah Nyawa.\nAktifkan: Tambahkan satu salinan Bercahaya kartu terakhir yang kamu mainkan, dengan ({surcharge}) lebih banyak."
+  "Indestructible\nStart of turn: Vote you out if you Floated on your last turn.\nActivate: Allure a random enemy Unit and hand Unit.": "Kebal Hancur\nAwal giliran: Keluarkan kamu lewat voting jika giliran lalu kamu Bersisa.\nAktifkan: Pikat satu Unit musuh acak dan satu Unit tangan."
   "Stack, Brittle 3\nDormant for {dormant|turn|turns}.\nAura: Units have Can't Defend and +{attack} Attack.\nA friendly Unit attacks each Unit they summon.": "Tumpuk, Lapuk 3\nTertidur selama {dormant} giliran.\nAura: Unit memiliki Tak Bisa Bertahan dan +{attack} Serangan.\nSatu Unit sekutu menyerang setiap Unit yang mereka panggil."
   "Stack\nAura: Units have Can't Defend and +{attack} Attack.\nAfter your opponent summons a Unit, a random friendly Unit attacks it.": "Tumpuk\nAura: Unit memiliki Tak Bisa Bertahan dan +{attack} Serangan.\nSetelah lawanmu memanggil satu Unit, satu Unit sekutu acak menyerangnya."
   "Stack, Brittle 5\nDormant for {dormant|turn|turns}.\nAura: Units have Can't Defend and +{attack} Attack.\nYour Units each attack each Unit they summon.": "Tumpuk, Lapuk 5\nTertidur selama {dormant} giliran.\nAura: Unit memiliki Tak Bisa Bertahan dan +{attack} Serangan.\nTiap Unitmu menyerang tiap Unit yang mereka panggil."
@@ -1733,8 +1724,8 @@ sentences:
   "Immutable, Crater, Rush\nCry: Summon {legs|Leg|Legs}.\nIndestructible with Legs.\nEnd of turn: Toxic {toxic} all enemies.": "Tak Berubah, Kawah, Serbu\nPekik Tempur: Panggil {legs} Kaki.\nKebal Hancur dengan Kaki.\nAkhir giliran: Toksin {toxic} semua musuh."
   "Immutable, Crater, Rush\nCry: Summon {legs|Leg|Legs} for them.\nIndestructible with Legs.\nEnd of turn: Toxic {toxic} all enemies.": "Tak Berubah, Kawah, Serbu\nPekik Tempur: Panggil {legs} Kaki untuk mereka.\nKebal Hancur dengan Kaki.\nAkhir giliran: Toksin {toxic} semua musuh."
   "Tribute 1, Can't attack, Can't Defend, Flying\nEnd of turn: Heal allies {heal}.\nAura: Allies ignore the first {pool} damage each turn.": "Tumbal 1, Tak Bisa Menyerang, Tak Bisa Bertahan, Terbang\nAkhir giliran: Pulihkan sekutu {heal}.\nAura: Sekutu mengabaikan {pool} kerusakan pertama tiap giliran."
-  "At random: α (Dagger to Reign) or β (Flare to Eclipse).\nAdd the first to your hand. The first play of each adds the next.": "Acak: α (Dagger ke Reign) atau β (Flare ke Eclipse).\nTambahkan yang pertama ke tanganmu. Permainan pertama tiap kartu menambahkan yang berikutnya."
-  "Choose one: α (Dagger to Reign) or β (Flare to Eclipse).\nAdd the first. The first play of each adds the next, Radiant.": "Pilih satu: α (Dagger ke Reign) atau β (Flare ke Eclipse).\nTambahkan yang pertama. Permainan pertama tiap kartu menambahkan yang berikutnya, Bercahaya."
+  "At random: α (Dagger to Reign) or β (Flare to Eclipse).\nAdd the first to your hand. The first play of each adds the next.": "Acak: α (Belati sampai Reign) atau β (Suar sampai Eclipse).\nTambahkan yang pertama ke tanganmu. Permainan pertama tiap kartu menambahkan yang berikutnya."
+  "Choose one: α (Dagger to Reign) or β (Flare to Eclipse).\nAdd the first. The first play of each adds the next, Radiant.": "Pilih satu: α (Belati sampai Reign) atau β (Suar sampai Eclipse).\nTambahkan yang pertama. Permainan pertama tiap kartu menambahkan yang berikutnya, Bercahaya."
   "Start of turn: Fuse a random Starship Piece into this.\nDormant until launched.\nActivate: Launch this as a Starship, free. It fuses no more.": "Awal giliran: Fusikan satu Suku Cadang Kapal acak ke kartu ini.\nTertidur sampai meluncur.\nAktifkan: Luncurkan kartu ini sebagai Kapal Bintang, gratis. Ia tak menyatu lagi."
   "Start of turn: Fuse a random Radiant Starship Piece into this.\nDormant until launched.\nActivate: Launch this as a Starship, free.": "Awal giliran: Fusikan satu Suku Cadang Kapal Bercahaya acak ke kartu ini.\nTertidur sampai meluncur.\nAktifkan: Luncurkan kartu ini sebagai Kapal Bintang, gratis."
   "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant After Burner, Ultralight Chassis, Spacemine, AP Rounds.": "Terbang, Jarak Jauh\nTertidur sampai meluncur, tak pernah lewat tangan. Membawa After Burner, Ultralight Chassis, Spacemine, AP Rounds Bercahaya."
@@ -1742,14 +1733,14 @@ sentences:
   "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Reality Stabilizer, AP Rounds, Noxious Rounds, Hull Repairer mk2.": "Terbang, Jarak Jauh\nTertidur sampai meluncur, tak pernah lewat tangan. Membawa Reality Stabilizer, AP Rounds, Noxious Rounds, Hull Repairer mk2 Bercahaya."
   "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Beam mk3, Cannon mk3, Volcanic Rounds, Hull Repairer mk1.": "Terbang, Jarak Jauh\nTertidur sampai meluncur, tak pernah lewat tangan. Membawa Beam mk3, Cannon mk3, Volcanic Rounds, Hull Repairer mk1 Bercahaya."
   "Add a Radiant Daglare to your hand. The first play of each from Daglare to Sceptumbra adds the next, Radiant, up to Reignclipse.": "Tambahkan satu Daglare Bercahaya ke tanganmu. Permainan pertama tiap kartu dari Daglare ke Sceptumbra menambahkan yang berikutnya, Bercahaya, sampai Reignclipse."
-  "Discover one of the eighteen Automa Units, Dagger to Corvus. It gains Starship Piece.": "Temukan satu dari delapan belas Unit Automa, Dagger ke Corvus. Ia mendapatkan Suku Cadang Kapal."
-  "Discover a Radiant one of the eighteen Automa Units, Dagger to Corvus. It gains Starship Piece.": "Temukan satu dari delapan belas Unit Automa, Dagger ke Corvus, yang Bercahaya. Ia mendapatkan Suku Cadang Kapal."
+  "Discover one of the eighteen Automa Units, Dagger to Corvus. It gains Starship Piece.": "Temukan satu dari delapan belas Unit Automa, Belati sampai Corvus. Ia mendapatkan Suku Cadang Kapal."
+  "Discover a Radiant one of the eighteen Automa Units, Dagger to Corvus. It gains Starship Piece.": "Temukan satu dari delapan belas Unit Automa, Belati sampai Corvus, yang Bercahaya. Ia mendapatkan Suku Cadang Kapal."
   "Stack\nPlayable on either side.\nCry: If you played this on your side, it becomes a {stats}/{stats}. Destroy the Units beneath this.": "Tumpuk\nBisa dimainkan di kedua sisi.\nPekik Tempur: Jika kamu memainkan kartu ini di sisimu, ia menjadi {stats}/{stats}. Hancurkan Unit di bawah kartu ini."
   "Stack\nPlayable on either side.\nCry: If you played this on your opponent's side, it becomes a {shrink}/{shrink}. Destroy the Units beneath this.": "Tumpuk\nBisa dimainkan di kedua sisi.\nPekik Tempur: Jika kamu memainkan kartu ini di sisi lawanmu, ia menjadi {shrink}/{shrink}. Hancurkan Unit di bawah kartu ini."
   "Cry: Summon a random ({cost}) Cost Unit left and right of this. Secretly give one of them Fragile. Your opponent sees Fragile on both.": "Pekik Tempur: Panggil satu Unit berbiaya ({cost}) acak di kiri dan kanan kartu ini. Beri satu di antaranya Rapuh diam-diam. Lawanmu melihat Rapuh pada keduanya."
   "Cry: Summon a random Radiant ({cost}) Cost Unit left and right of this. Secretly give one of them Fragile. Your opponent sees Fragile on both.": "Pekik Tempur: Panggil satu Unit Bercahaya berbiaya ({cost}) acak di kiri dan kanan kartu ini. Beri satu di antaranya Rapuh diam-diam. Lawanmu melihat Rapuh pada keduanya."
-  "Cry: Exile your non-Human Units from board, hand, deck and graveyard. For the rest of the game, your Humans have +{stats}/+{stats}. Shuffle in {humans|random Human Unit|random Human Units}.": "Pekik Tempur: Asingkan Unit non-Manusia dari arena, tangan, Deck, dan kuburan. Selama sisa permainan, Manusia milikmu memiliki +{stats}/+{stats}. Kocok {humans} Unit Manusia acak."
-  "Cry: Exile your non-Human Units from board, hand, deck and graveyard. For the rest of the game, your Humans have +{stats}/+{stats}. Shuffle in {humans|random Radiant Human Unit|random Radiant Human Units}.": "Pekik Tempur: Asingkan Unit non-Manusia dari arena, tangan, Deck, dan kuburan. Selama sisa permainan, Manusia milikmu memiliki +{stats}/+{stats}. Kocok {humans} Unit Manusia Bercahaya acak."
+  "Cry: Exile your non-Human Units from board, hand, deck and graveyard. For the rest of the game, your Humans have +{stats}/+{stats}. Shuffle in {humans|random Human Unit|random Human Units}.": "Pekik Tempur: Asingkan Unit non-Manusia dari arena, tangan, Deck, dan kuburan. Selama sisa game, Manusia milikmu memiliki +{stats}/+{stats}. Kocok {humans} Unit Manusia acak."
+  "Cry: Exile your non-Human Units from board, hand, deck and graveyard. For the rest of the game, your Humans have +{stats}/+{stats}. Shuffle in {humans|random Radiant Human Unit|random Radiant Human Units}.": "Pekik Tempur: Asingkan Unit non-Manusia dari arena, tangan, Deck, dan kuburan. Selama sisa game, Manusia milikmu memiliki +{stats}/+{stats}. Kocok {humans} Unit Manusia Bercahaya acak."
   "Cry: Add a Radiant Post Human Aesthetist to your hand.\nDeath: Shuffle a Radiant Yile Prime into your deck.": "Pekik Tempur: Tambahkan satu Estetis Pascamanusia Bercahaya ke tanganmu.\nNapas Terakhir: Kocok satu Prima Yile Bercahaya ke Deck-mu."
   "Exile your hand and board. Fill it with Weakened Shrinking Felinors. Lose when the last dies.\n({surcharge}) more per Felinor in hand or deck unless created.": "Asingkan tangan dan papanmu. Penuhi dengan Felinor Menyusut yang Lemah. Kalah saat yang terakhir mati.\n({surcharge}) lebih banyak per Felinor di tangan atau Deck kecuali buatan."
   "Exile your hand and board. Fill it with Radiant Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in deck unless created.": "Asingkan tangan dan papanmu. Penuhi dengan Felinor Menyusut yang Lemah Bercahaya. Kalah saat yang terakhir mati.\nBerbiaya ({surcharge}) lebih banyak per Felinor di Deck kecuali buatan."
@@ -1775,8 +1766,8 @@ sentences:
   "Choose one: a Unit Ignores Taunt; Discover from exile, Radiant; +{armor} lasting Armor; or a rare card to your hand.": "Pilih satu: Unit Mengabaikan Ejek; Temukan dari pengasingan, Bercahaya; +{armor} Zirah abadi; atau satu kartu langka ke tanganmu."
   "One fixed at random: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "Satu yang acaknya tetap: Unit menjadi Sihir Arena Hidup; Unit berlipat ganda tiap giliran; Unit mendapatkan Kebal Sihir, Kebal Hancur, dan Elak; atau {credits} Kredit."
   "Choose one: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "Pilih satu: Unit menjadi Sihir Arena Hidup; Unit berlipat ganda tiap giliran; Unit mendapatkan Kebal Sihir, Kebal Hancur, dan Elak; atau {credits} Kredit."
-  "One fixed at random: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "Satu yang acaknya tetap: State of the Game dan The Rock; API Key Fishing, Dice of Doom, dan keberuntungan tanpa batas; satu Fusatron-3000 dan Pekik Tempurnya; atau Unit terkuat."
-  "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "Pilih satu: State of the Game dan The Rock; API Key Fishing, Dice of Doom, dan keberuntungan tanpa batas; satu Fusatron-3000 dan Pekik Tempurnya; atau Unit terkuat."
+  "One fixed at random: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "Satu yang acaknya tetap: State of the Game dan The Rock; API Key Fishing, Dadu Malapetaka, dan keberuntungan tanpa batas; satu Fusatron-3000 dan Pekik Tempurnya; atau Unit terkuat."
+  "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "Pilih satu: State of the Game dan The Rock; API Key Fishing, Dadu Malapetaka, dan keberuntungan tanpa batas; satu Fusatron-3000 dan Pekik Tempurnya; atau Unit terkuat."
   "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow, Bloodreaver or Deathstalker to add to your hand.": "Pilih satu Frost Lich, Shadowreaper, The Hollow, Bloodreaver, atau Deathstalker Bercahaya Tiruan untuk ditambahkan ke tanganmu."
   "Indestructible\nCry: Destroy {minAttack}+ Attack enemies. Hero +{armor} Armor.\nActivate: {damage} damage, Pierce. Refreshes as you play.": "Kebal Hancur\nPekik Tempur: Hancurkan musuh berserangan {minAttack}+. Pahlawan +{armor} Zirah.\nAktifkan: {damage} kerusakan, Tembus. Tersegar saat kamu bermain."
   "Indestructible\nCry: Refill with your best dead Units, +{buff}/+{buff}. Hero +{armor} Armor.\nActivate: {damage} damage. Lifesteal.": "Kebal Hancur\nPekik Tempur: Isi ulang dengan Unit matimu yang terbaik, +{buff}/+{buff}. Pahlawan +{armor} Zirah.\nAktifkan: {damage} kerusakan. Isap Nyawa."
@@ -1790,7 +1781,7 @@ sentences:
   "Indestructible\nCry: {damage} Pierce damage to all enemy Units.\nActivate: Discover, fuse two ({humanCost}) or less Radiant Humans. It's (0), Temporary {temporary}.": "Kebal Hancur\nPekik Tempur: {damage} kerusakan Tembus ke semua Unit musuh.\nAktifkan: Temukan, fusikan dua Manusia Bercahaya berbiaya ({humanCost}) atau kurang. Berbiaya (0), Sementara {temporary}."
   "Indestructible, Immune to Spells\nAura: Shops sell Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} an enemy death; you +{creditBonus}%.": "Kebal Hancur, Kebal Sihir\nAura: Toko menjual Barang, kartu Vainglorious. Semua mendapatkan {credits} Kredit segiliran, {killCredits} per kematian musuh; kamu +{creditBonus}%."
   "Indestructible, Immune to Spells\nAura: Your shop sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a foe's death; you +{creditBonus}%.": "Kebal Hancur, Kebal Sihir\nAura: Tokomu menjual Barang, kartu Vainglorious. Semua mendapatkan {credits} Kredit segiliran, {killCredits} per kematian lawan; kamu +{creditBonus}%."
-  "Flying\nDisciple of Viola.\nCry: Gain a Radiant Harmony Note or Discord Note. Your next Viola starts with it.": "Terbang\nMurid Viola.\nPekik Tempur: Dapatkan satu Not Harmoni atau Not Diskor Bercahaya. Viola berikutnya mulai dengannya."
+  "Flying\nDisciple of Viola.\nCry: Gain a Radiant Harmony Note or Discord Note. Your next Viola starts with it.": "Terbang\nMurid Viola.\nPekik Tempur: Dapatkan satu Not Harmoni atau Not Diskor Bercahaya. Violamu berikutnya mulai dengannya."
   "Stack\nArmor +{nearArmor} against attacks from nearby lanes.\nActivate: Jump, even Locked.\nActivate: {damage} Pierce damage to this lane's Units.": "Tumpuk\nZirah +{nearArmor} terhadap serangan dari jalur dekat.\nAktifkan: Lompat, meski Terkunci.\nAktifkan: {damage} kerusakan Tembus ke Unit di jalur ini."
   "Summon Radiant Top Loser and Top Mobile Loser. Add Radiant Miho, Grumpjaw, Blackfeather, Rona, Glaive and Joule.": "Panggil Pecundang Atas dan Pecundang Keliling Atas Bercahaya. Tambahkan Miho, Grumpjaw, Blackfeather, Rona, Glaive, dan Joule Bercahaya."
   "Summon Radiant Jungle Loser and Jungle Mobile Loser. Add Radiant Krul, Taka, Alpha, Koshka, Catherine and Malene.": "Panggil Pecundang Hutan dan Pecundang Keliling Hutan Bercahaya. Tambahkan Krul, Taka, Alpha, Koshka, Catherine, dan Malene Bercahaya."
