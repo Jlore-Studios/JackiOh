@@ -5793,7 +5793,7 @@ fn yard_probe(
         }
         start.rng_cursor = after.rng_cursor;
     }
-    Some((settled > 0).then(|| total / settled as f64 / yards.len() as f64))
+    Some((settled > 0).then_some(total / settled as f64 / yards.len() as f64))
 }
 
 /// R2477000, R3575402: `turn_hook_probe` plus `yard_probe` on the start- and end-of-turn price: a shipyard's
@@ -6706,7 +6706,7 @@ fn yard_uses_on(
 ) -> Option<(Option<f64>, bool)> {
     let mut start = from.clone();
     let (mut total, mut reached, mut priced) = (0.0, 0_usize, false);
-    let mean = |total: f64, reached: usize, priced: bool| priced.then(|| total / reached as f64);
+    let mean = |total: f64, reached: usize, priced: bool| priced.then_some(total / reached as f64);
     for probe in 0..AI_YARD_PROBES.max(1) {
         let turns = match next_turn(&start, seat, probes) {
             None => None,

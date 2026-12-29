@@ -1184,7 +1184,7 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
 
 **The holds.** `src/config.rs`'s tests hold every registered catalog entry, tokens included, to the AI's
 lists: a card of a shape is on its list or on that list's waiver with the reason it is not (#6770, #6879,
-#6880, #6932, #7155, #7209). They read `registered_catalog()`, every set whatever its stage, so a held set's
+#6880, #6932, #7155, #7209, #10125). They read `registered_catalog()`, every set whatever its stage, so a held set's
 card is held to them from the day its entry or its script lands. Those that read the printed text fail on
 the catalog entry; those that read the script fail on the script, so a stub fails none of them until its
 real script lands:
@@ -1202,6 +1202,7 @@ real script lands:
 | `every_last_resort_card_is_listed_or_waived`, `every_refilled_last_resort_is_listed_or_waived` | a whole deck drawn, exiled, discarded or destroyed | text | `AI_LAST_RESORT`, `AI_LAST_RESORT_REFILLED` | `LAST_RESORT_WAIVED`, `LAST_RESORT_REFILLED_WAIVED` |
 | `every_doomed_card_is_listed_or_waived` | a field glow beside a start-of-turn hook, or a start-of-turn end of itself | text and script | `AI_HELD_WHILE_DOOMED` | `HELD_WHILE_DOOMED_WAIVED` |
 | `every_unsupported_card_is_listed_or_waived` | a Unit that can neither attack nor defend and has no Taunt, Tradable or not | text and script | `AI_HELD_UNSUPPORTED` | `HELD_UNSUPPORTED_WAIVED` |
+| `every_lane_hook_card_is_listed_or_waived` | a Field Spell whose turn hook reads the zones beside it | text | `AI_LANE_HOOKS` | `LANE_HOOK_WAIVED` |
 
 A card of a held set has no sweep yet, so it is waived as "unjudged" with its issue (or with what it does
 instead, when it only words like the shape), and a listing is a change of its own with a ruling and beam

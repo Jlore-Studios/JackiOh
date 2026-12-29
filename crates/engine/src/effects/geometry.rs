@@ -13,11 +13,11 @@ use crate::geometry::{BlackHole, ChainKind};
 use crate::script::{Effect, EffectContext};
 use crate::state::{BoardPlace, CardInstance, PendingChoice, find_instance, find_instance_mut};
 use crate::wire::{
-    CardType, GameEvent, KeywordKind, PLAYER_IDS, PromptKind, Row, Selection, Zone, ZoneRef, opponent_of,
+    CardType, GameEvent, KeywordKind, PLAYER_IDS, PlayerId, PromptKind, Row, Selection, Zone, ZoneRef,
+    opponent_of,
 };
 use crate::zones::BOTH_ROWS;
 
-/// `openBlackHole`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -56,20 +56,34 @@ pub fn open_black_hole(args: OpenBlackHoleArgs) -> Effect {
 /// R8364002 (PB #12 Rotator): every enemy Unit moves one lane right, the last wrapping round to the first.
 pub fn step_enemy_row() -> Effect {
     Effect::new("stepEnemyRow", |ctx| {
-        let player = opponent_of(ctx.controller);
-        for (instance_id, from_lane, to_lane) in crate::geometry::step_row_right(ctx.state, player) {
-            ctx.events.push(GameEvent::UnitMoved {
-                instance_id,
-                player,
-                row: Row::Units,
-                from_lane,
-                to_lane,
-            });
-        }
+        step_row_now(ctx, opponent_of(ctx.controller))
     })
 }
 
-/// `slashBoard`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct StepRowArgs {
+    pub player: PlayerId,
+}
+
+/// R9983006 (PB #32 Conveyor Belt): `step_enemy_row` for `player`'s Units.
+pub fn step_row(args: StepRowArgs) -> Effect {
+    Effect::new("stepRow", move |ctx| step_row_now(ctx, args.player))
+}
+
+fn step_row_now(ctx: &mut EffectContext<'_>, player: PlayerId) {
+    for (instance_id, from_lane, to_lane) in crate::geometry::step_row_right(ctx.state, player) {
+        ctx.events.push(GameEvent::UnitMoved {
+            instance_id,
+            player,
+            row: Row::Units,
+            from_lane,
+            to_lane,
+        });
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -407,7 +421,6 @@ pub fn line_damage_answered(rules: LineRules, ctx: &mut EffectContext<'_>) -> Ve
     effects
 }
 
-/// `chainLightning`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -494,7 +507,6 @@ pub(crate) fn chain_jumps(
     }
 }
 
-/// `chainUnits`' argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

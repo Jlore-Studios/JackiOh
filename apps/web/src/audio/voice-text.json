@@ -9997,6 +9997,44 @@
       "attack": "From the top!",
       "death": "One more time!"
     },
+    "puzzlebox-027": {
+      "cast": "Call it."
+    },
+    "puzzlebox-028": {
+      "cast": "Let it ride!"
+    },
+    "puzzlebox-029": {
+      "cast": "Up you go."
+    },
+    "puzzlebox-030": {
+      "cast": "Everyone off the floor!"
+    },
+    "puzzlebox-031": {
+      "cast": "What goes up..."
+    },
+    "puzzlebox-032": {
+      "cast": "Everybody shuffle along."
+    },
+    "puzzlebox-033": {
+      "cast": "Nobody gets in."
+    },
+    "puzzlebox-034": {
+      "cast": "Time's up. Out."
+    },
+    "puzzlebox-035": {
+      "play": "Clear the site!",
+      "attack": "Swinging!",
+      "death": "Bring it down!"
+    },
+    "puzzlebox-036": {
+      "cast": "Eat your greens!"
+    },
+    "puzzlebox-037": {
+      "cast": "Trade you."
+    },
+    "puzzlebox-038": {
+      "cast": "Take your bows."
+    },
     "battlegrounds-005": {
       "play": "Evening. We saw everything.",
       "attack": "Not on this street!",

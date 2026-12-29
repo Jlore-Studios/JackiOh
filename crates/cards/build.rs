@@ -519,7 +519,7 @@ fn history_files(
             let now = &catalog[id];
             let place = match folded.get(id) {
                 None => Some(ABSENT),
-                Some(old) if old == now => None,
+                Some(old) if alike(old, now) => None,
                 Some(old) => {
                     let patch = def_patch(old, now)
                         .unwrap_or_else(|| panic!("{}: \"{id}\" is not a JSON object", path.display()));
@@ -648,13 +648,26 @@ fn deltas_rs(patches_dir: &Path) -> String {
     out
 }
 
+/// R767000: `==`, and `grants` in the same order, which `==` ignores.
+fn alike(a: &serde_json::Value, b: &serde_json::Value) -> bool {
+    let grants = |value: &serde_json::Value| {
+        [
+            value.get("grants"),
+            value.pointer("/base/grants"),
+            value.pointer("/radiant/grants"),
+        ]
+        .map(|grants| grants.map(ToString::to_string))
+    };
+    a == b && grants(a) == grants(b)
+}
+
 /// R767000: what turns `now` into `old`: `old`'s differing or missing keys (`set`), the keys only
 /// `now` has (`unset`); `None` if either is not an object.
 fn def_patch(old: &serde_json::Value, now: &serde_json::Value) -> Option<serde_json::Value> {
     let (old, now) = (old.as_object()?, now.as_object()?);
     let set: serde_json::Map<String, serde_json::Value> = old
         .iter()
-        .filter(|(key, value)| now.get(*key) != Some(*value))
+        .filter(|(key, value)| now.get(*key).is_none_or(|held| !alike(held, value)))
         .map(|(key, value)| (key.clone(), value.clone()))
         .collect();
     let unset: Vec<&String> = now.keys().filter(|key| !old.contains_key(*key)).collect();
@@ -668,7 +681,6 @@ fn read_catalog_ids(path: &Path) -> Vec<String> {
     let object = value
         .as_object()
         .unwrap_or_else(|| panic!("{}: not a JSON object", path.display()));
-    // serde_json without `preserve_order` sorts keys; the order is not used, only membership.
     object.keys().cloned().collect()
 }
 

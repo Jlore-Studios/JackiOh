@@ -544,7 +544,7 @@ type SeatProps = {
   portraits?: BoardProps["portraits"];
   /** The route's chrome beside this seat's hero (`HeroAside`), drawn outside the hero's own clicks. */
   aside?: ReactNode;
-  /** The opponent hero's seat label (a practice game's `AI · Easy`); drawn only on the opponent's seat. */
+  /** The hero's seat label, over the default `You` or `Opponent` (a practice game's `AI · Easy`). */
   heroLabel?: string;
   /** R10040002: how long the opening deal runs, while it does. */
   entranceMs?: number | undefined;
@@ -588,7 +588,7 @@ function SeatPlate({
         emotes={emotes?.(side)}
         portrait={portraits?.[seat.player]}
         entranceMs={entranceMs}
-        {...(side === "opponent" && heroLabel !== undefined ? { seatLabel: heroLabel } : {})}
+        {...(heroLabel === undefined ? {} : { seatLabel: heroLabel })}
       />
       {aside === undefined || aside === null ? null : (
         <div className="hero-aside" data-side={side}>
@@ -758,6 +758,7 @@ export default function Board({
   movesLeft,
   enemyLabel,
   entranceMs,
+  ownLabel,
   controlExtras,
   animating,
   animated,
@@ -1117,7 +1118,7 @@ export default function Board({
             {transportBelow ? <div className="turn-over turn-over--field" ref={chipHostRef} /> : null}
           </div>
 
-          <Seat view={view} side="you" highlight={highlight} animating={animating} onClick={onClick} onControl={onControl} pops={pops} notices={notices} emotes={emotes} portraits={portraits} entranceMs={entranceMs} aside={heroAside?.own} />
+          <Seat view={view} side="you" highlight={highlight} animating={animating} onClick={onClick} onControl={onControl} pops={pops} notices={notices} emotes={emotes} portraits={portraits} entranceMs={entranceMs} aside={heroAside?.own} {...(ownLabel === undefined ? {} : { heroLabel: ownLabel })} />
           <Hand side="you" seat={view.you.player} hand={yourHand} cap={view.you.handCap} view={view} highlight={highlight} animating={animating} onClick={onClick} notice={burnNotice("you")} />
         </HoveredHandCardProvider>
 

@@ -6,19 +6,20 @@ use jackioh_engine::position::{DefRef, FieldEntry, FieldSetup, GamePosition, Pil
 use jackioh_engine::puzzle::{PuzzlePolicy, build_puzzle_game};
 use jackioh_engine::reduce::reduce;
 use jackioh_engine::rng::Rng;
-use jackioh_engine::wire::{Action, ActionBody, CardType, Row};
+use jackioh_engine::wire::{Action, ActionBody, Row};
 use serde::{Deserialize, Serialize};
 
 use super::super::Goal;
 use super::super::generate::{SOLVER, between};
-use super::kit::{Kit, Piece, Text};
+use super::board::{BACKROW, Board, ENEMY, LANES, OWN, Slot, UNITS};
+use super::kit::Kit;
 use super::search::{Entry, SURE, Walk};
-use super::step::{Board, ENEMY, LANES, OWN, Slot};
 use super::table;
+use super::theme::{Shelf, Theme};
 use crate::config::{
-    LabProfile, LabTarget, PUZZLE_DEAL_TURN, PUZZLE_LAB_DAMAGED_PERCENT, PUZZLE_LAB_DEATH_PERCENT,
-    PUZZLE_LAB_DRAW_PERCENT, PUZZLE_LAB_PLENTY, PUZZLE_LAB_RADIANT_PERCENT, PUZZLE_LAB_SCORE,
-    PUZZLE_LAB_STALE, PUZZLE_LAB_START, PUZZLE_LAB_TWICE_PERCENT,
+    LabProfile, LabSize, LabTarget, PUZZLE_DEAL_TURN, PUZZLE_LAB_DAMAGED_PERCENT, PUZZLE_LAB_DEATH_PERCENT,
+    PUZZLE_LAB_DRAW_PERCENT, PUZZLE_LAB_LOCKS, PUZZLE_LAB_PLENTY, PUZZLE_LAB_RADIANT_PERCENT,
+    PUZZLE_LAB_SCORE, PUZZLE_LAB_SHELVES, PUZZLE_LAB_STALE, PUZZLE_LAB_START, PUZZLE_LAB_TWICE_PERCENT,
 };
 
 /// R9689000: how hard a lab puzzle is, proven by a finished walk of its turn.
@@ -85,46 +86,11 @@ impl Found {
     }
 }
 
-/// The kit's cards a dealer draws from, by the part they play.
-struct Stock {
-    deaths: Vec<u8>,
-    plain: Vec<u8>,
-    fields: Vec<u8>,
-    hand: Vec<u8>,
-    draws: Vec<u8>,
-    breaks: Vec<u8>,
-}
-
-impl Stock {
-    fn new(kit: &Kit, goal: Goal) -> Stock {
-        let of = |wanted: &dyn Fn(&Piece) -> bool| -> Vec<u8> {
-            kit.all()
-                .filter(|(_, piece)| !piece.token && wanted(piece))
-                .map(|(at, _)| at)
-                .collect()
-        };
-        // Weapons and Level Up! only ever help the side that attacks.
-        let fields = |piece: &Piece| piece.kind == CardType::FieldSpell;
-        Stock {
-            deaths: of(&|piece| piece.kind == CardType::Unit && piece.text != Text::Plain),
-            plain: of(&|piece| piece.text == Text::Plain),
-            fields: of(&fields),
-            hand: of(&|piece| {
-                piece.held()
-                    // A Field Spell in hand is one more thing to clear, and a wall one more body.
-                    && (goal != Goal::ClearAll || piece.kind != CardType::Unit || piece.dies_loud())
-            }),
-            draws: of(&|piece| matches!(piece.text, Text::Study)),
-            breaks: of(&|piece| matches!(piece.text, Text::Jam)),
-        }
-    }
-}
-
-fn pick(rng: &mut Rng, from: &[u8]) -> u8 {
+pub(super) fn pick(rng: &mut Rng, from: &[u8]) -> u8 {
     from[rng.int(from.len() as i32) as usize]
 }
 
-fn odds(rng: &mut Rng, percent: i32) -> bool {
+pub(super) fn odds(rng: &mut Rng, percent: i32) -> bool {
     rng.int(PERCENT) < percent
 }
 
@@ -133,7 +99,8 @@ pub(in crate::puzzle) struct Dealer<'a> {
     kit: &'a Kit,
     pub(in crate::puzzle) goal: Goal,
     profile: &'a LabProfile,
-    stock: Stock,
+    /// What it deals about and from which cards, and the positions past which it picks others.
+    about: Option<(Theme, Shelf<'a>, usize)>,
     /// Every position its walks looked at.
     pub(in crate::puzzle) walked: usize,
 }
@@ -144,7 +111,7 @@ impl<'a> Dealer<'a> {
             kit,
             goal,
             profile,
-            stock: Stock::new(kit, goal),
+            about: None,
             walked: 0,
         }
     }
@@ -156,18 +123,18 @@ impl<'a> Dealer<'a> {
 
     /// What its goal's answers must be at least.
     pub(in crate::puzzle) fn target(&self) -> &'a LabTarget {
-        if self.goal == Goal::ClearAll {
+        if matches!(self.goal, Goal::ClearAll | Goal::Win) {
             &self.profile.clear_all
         } else {
             &self.profile.target
         }
     }
 
-    fn unit(&self, rng: &mut Rng) -> Slot {
+    fn unit(&self, shelf: &Shelf, rng: &mut Rng) -> Slot {
         let from = if odds(rng, PUZZLE_LAB_DEATH_PERCENT) {
-            &self.stock.deaths
+            &shelf.deaths
         } else {
-            &self.stock.plain
+            &shelf.plain
         };
         let piece = pick(rng, from);
         let radiant = odds(rng, PUZZLE_LAB_RADIANT_PERCENT);
@@ -179,70 +146,82 @@ impl<'a> Dealer<'a> {
         slot
     }
 
-    fn field(&self, rng: &mut Rng, side: usize) -> Slot {
-        loop {
-            let piece = pick(rng, &self.stock.fields);
-            // On the enemy's side only the ones that answer on their own.
-            let answers = matches!(
-                self.kit.piece(piece).text,
-                Text::Quake | Text::Recycle | Text::Arm
-            );
-            let arms = self.kit.piece(piece).text == Text::Arm;
-            if side == ENEMY && answers || side == OWN && !arms {
-                return self.kit.standing(piece, odds(rng, PUZZLE_LAB_RADIANT_PERCENT));
-            }
-        }
+    fn field(&self, shelf: &Shelf, rng: &mut Rng, side: usize) -> Slot {
+        let piece = pick(rng, &shelf.fields[side]);
+        self.kit.standing(piece, odds(rng, PUZZLE_LAB_RADIANT_PERCENT))
     }
 
-    fn random(&self, rng: &mut Rng) -> Board {
-        let size = &self.profile.size;
+    /// The sizes a deal about `theme` keeps to.
+    fn size(&self, theme: Theme) -> LabSize {
+        theme.size(&self.profile.size)
+    }
+
+    /// A board to climb from, of the fewest cards the size allows: a crowded one seldom has an answer at all.
+    fn random(&self, theme: Theme, shelf: &Shelf, rng: &mut Rng) -> Board {
+        let size = &self.size(theme);
         let mut board = Board::empty(
             between(rng, size.mana) as i32,
             [between(rng, size.health) as i32, PUZZLE_LAB_PLENTY],
         );
+        theme.set(shelf, &mut board, size, rng);
         for (side, (units, fields)) in [(size.own, size.own_fields), (size.enemy, size.enemy_fields)]
             .into_iter()
             .enumerate()
         {
-            for _ in 0..between(rng, units) {
-                let lane = open(rng, &board.units[side]);
-                board.units[side][lane] = self.unit(rng);
-            }
-            for _ in 0..between(rng, fields) {
-                let lane = open(rng, &board.fields[side]);
-                board.fields[side][lane] = self.field(rng, side);
+            for (unit, wanted) in [(true, units.0), (false, fields.0)] {
+                let rows = if unit { &board.units } else { &board.fields };
+                for _ in Board::count(&rows[side])..wanted {
+                    let slot = if unit {
+                        self.unit(shelf, rng)
+                    } else {
+                        self.field(shelf, rng, side)
+                    };
+                    // A GIGA with no room left stays out.
+                    let from = rng.int(LANES as i32) as usize;
+                    let _ = (0..LANES).any(|lane| board.place(side, (from + lane) % LANES, unit, slot));
+                }
             }
         }
-        let held = between(rng, size.hand);
         if self.goal == Goal::ClearAll && board.fields.iter().any(|row| Board::count(row) > 0) {
-            board.hold(pick(rng, &self.stock.breaks));
+            shelf.put(pick(rng, &shelf.breaks), &mut board, size, rng);
         }
-        if odds(rng, PUZZLE_LAB_DRAW_PERCENT) {
-            board.hold(pick(rng, &self.stock.draws));
+        if !shelf.draws.is_empty() && odds(rng, PUZZLE_LAB_DRAW_PERCENT) {
+            board.hold(pick(rng, &shelf.draws));
         }
-        while board.hand().count() < held {
-            board.hold(pick(rng, &self.stock.hand));
+        while board.hand().count() < size.hand.0 {
+            board.hold(pick(rng, &shelf.hand));
         }
         let library: Vec<u8> = (0..between(rng, size.library))
-            .map(|_| pick(rng, &self.stock.hand))
+            .map(|_| pick(rng, &shelf.hand))
             .collect();
         board.stack(&library);
         board
     }
 
-    /// `board` with one thing about it changed, or `None` for a change its size rules out.
-    fn changed(&self, board: &Board, rng: &mut Rng) -> Option<Board> {
-        let size = &self.profile.size;
+    /// `board` with one thing about it changed, or `None` for a change its size or its theme rules out.
+    fn changed(&self, theme: Theme, shelf: &Shelf, board: &Board, rng: &mut Rng) -> Option<Board> {
+        let size = &self.size(theme);
         let mut next = *board;
         let side = rng.int(2) as usize;
         let lane = rng.int(LANES as i32) as usize;
         let (units, fields) = [(size.own, size.own_fields), (size.enemy, size.enemy_fields)][side];
-        match rng.int(12) {
-            0..=2 => next.units[side][lane] = self.unit(rng),
+        match rng.int(if theme == Theme::Locks { 14 } else { 12 }) {
+            0..=2 => {
+                next.units[side][lane] = Slot::OPEN;
+                next.place(side, lane, true, self.unit(shelf, rng))
+                    .then_some(())?;
+            }
             3 => next.units[side][lane] = Slot::OPEN,
             4 => {
                 let other = rng.int(LANES as i32) as usize;
-                next.units[side].swap(lane, other);
+                let (here, there) = (next.units[side][lane], next.units[side][other]);
+                next.units[side][lane] = Slot::OPEN;
+                next.units[side][other] = Slot::OPEN;
+                for (lane, slot) in [(other, here), (lane, there)] {
+                    if slot.piece().is_some() {
+                        next.place(side, lane, true, slot).then_some(())?;
+                    }
+                }
             }
             5 => {
                 let slot = next.units[side][lane];
@@ -259,7 +238,11 @@ impl<'a> Dealer<'a> {
                 let health = self.kit.piece(slot.piece()?).face(slot.radiant()).health;
                 slot.wound(rng.int(health));
             }
-            7 => next.fields[side][lane] = self.field(rng, side),
+            7 => {
+                next.fields[side][lane] = Slot::OPEN;
+                next.place(side, lane, false, self.field(shelf, rng, side))
+                    .then_some(())?;
+            }
             8 => next.fields[side][lane] = Slot::OPEN,
             9 | 10 => {
                 let mut hand: Vec<u8> = board.hand().collect();
@@ -274,18 +257,19 @@ impl<'a> Dealer<'a> {
                     0 if at < pile.len() => {
                         pile.remove(at);
                     }
-                    1 => pile.insert(at, pick(rng, &self.stock.hand)),
-                    _ => *pile.get_mut(at)? = pick(rng, &self.stock.hand),
+                    1 => pile.insert(at, pick(rng, &shelf.hand)),
+                    _ => *pile.get_mut(at)? = pick(rng, &shelf.hand),
                 }
                 next.deal(&hand, &library);
             }
-            _ => {
+            11 => {
                 if rng.int(2) == 0 {
                     next.mana += if rng.int(2) == 0 { 1 } else { -1 };
                 } else {
                     next.health[OWN] += if rng.int(2) == 0 { 1 } else { -1 };
                 }
             }
+            _ => next.toggle_lock(side, rng.int(2) as usize, lane),
         }
         let within = |(low, high): (usize, usize), count: usize| (low..=high).contains(&count);
         let fits = within(units, Board::count(&next.units[side]))
@@ -293,7 +277,9 @@ impl<'a> Dealer<'a> {
             && within(size.hand, next.hand().count())
             && within(size.library, next.library().count())
             && within(size.mana, next.mana.max(0) as usize)
-            && within(size.health, next.health[OWN].max(0) as usize);
+            && within(size.health, next.health[OWN].max(0) as usize)
+            && next.locks() <= PUZZLE_LAB_LOCKS.1
+            && theme.stands(self.kit, &next);
         (fits && next != *board).then_some(next)
     }
 
@@ -329,7 +315,7 @@ impl<'a> Dealer<'a> {
     /// `board` walked to its end as the game plays it: a survey does not see a blow that fells the enemy hero cut a
     /// move short.
     fn walk(&mut self, board: Board) -> Option<Found> {
-        let mut walk = Walk::new(self.kit, self.goal, self.profile.size.proof);
+        let mut walk = Walk::proof(self.kit, self.goal, self.profile.size.proof);
         let found = found(&mut walk, board);
         self.walked += walk.states();
         found
@@ -344,18 +330,43 @@ impl<'a> Dealer<'a> {
         Some(bare.unwrap_or(found))
     }
 
-    /// One board, bettered a change at a time until it meets the target or `PUZZLE_LAB_STALE` changes in a row better
-    /// nothing.
-    pub(super) fn climb(&mut self, rng: &mut Rng) -> Option<Found> {
-        let start = self.random(rng);
+    /// R9983013: whether the theme is in the answer: with its cards gone, or its Locks open, no line reaches the goal,
+    /// or the fewest moves of one are others.
+    pub(super) fn matters(&mut self, theme: Theme, found: &Found) -> bool {
+        let Some(mut bare) = theme.stripped(self.kit, &found.board) else {
+            return true;
+        };
+        // The health a Lethal asks for stays.
+        bare.health = found.board.health;
+        let mut walk = Walk::proof(self.kit, self.goal, self.profile.size.proof);
+        let looked = walk.look(&bare);
+        self.walked += walk.states();
+        looked.is_ok_and(|entry| !entry.wins() || entry.moves != found.entry.moves)
+    }
+
+    /// Whether the proof will find what the climb did, and the answer turns on the theme.
+    pub(super) fn holds(&mut self, theme: Theme, found: &Found) -> bool {
+        self.walk(found.board)
+            .is_some_and(|proof| proof.meets(self.target()))
+            && self.matters(theme, found)
+    }
+
+    /// One board about `theme`, bettered a change at a time until it meets the target or `PUZZLE_LAB_STALE` changes in
+    /// a row better nothing.
+    pub(super) fn climb(&mut self, theme: Theme, shelf: &Shelf, rng: &mut Rng) -> Option<Found> {
+        let start = self.random(theme, shelf, rng);
+        if !theme.stands(self.kit, &start) {
+            return None;
+        }
         let mut best = self.weigh(&start, PUZZLE_LAB_START)?;
         let target = self.target();
         let mut stale = 0;
-        while stale < PUZZLE_LAB_STALE && !best.meets(target) {
+        let mut done = best.meets(target) && self.holds(theme, &best);
+        while stale < PUZZLE_LAB_STALE && !done {
             stale += 1;
-            let mut next = self.changed(&best.board, rng);
+            let mut next = self.changed(theme, shelf, &best.board, rng);
             if rng.int(PERCENT) < PUZZLE_LAB_TWICE_PERCENT {
-                next = next.and_then(|next| self.changed(&next, rng));
+                next = next.and_then(|next| self.changed(theme, shelf, &next, rng));
             }
             let Some(next) = next else {
                 continue;
@@ -367,6 +378,7 @@ impl<'a> Dealer<'a> {
                     stale = 0;
                 }
                 best = found;
+                done = best.meets(target) && self.holds(theme, &best);
             }
         }
         Some(best)
@@ -375,25 +387,36 @@ impl<'a> Dealer<'a> {
     /// The next board drawn that has an answer, bettered and proven, or why it is no puzzle.
     pub(in crate::puzzle) fn candidate(&mut self, rng: &mut Rng) -> Result<Found, &'static str> {
         let target = self.target();
-        let found = loop {
-            if let Some(found) = self.climb(rng) {
-                break found;
+        let (theme, shelf, until) = self
+            .about
+            .take()
+            .filter(|(_, _, until)| self.walked < *until)
+            .unwrap_or_else(|| {
+                let theme = Theme::drawn(rng, self.goal);
+                let until = self.walked + self.profile.positions / PUZZLE_LAB_SHELVES;
+                (theme, Shelf::new(self.kit, self.goal, theme, rng), until)
+            });
+        let climbed = loop {
+            if let Some(found) = self.climb(theme, &shelf, rng) {
+                break Some(found);
             }
-            if !self.deals_on() {
-                return Err("no board drawn has an answer");
+            if self.walked >= until {
+                break None;
             }
         };
+        self.about = Some((theme, shelf, until));
+        let found = climbed.ok_or("no board drawn has an answer")?;
         if !found.meets(target) {
             return Err("no change makes the board hard enough");
         }
-        self.proven(found)
-            .ok_or("the turn is too wide to prove")
-            .and_then(|found| {
-                found
-                    .meets(target)
-                    .then_some(found)
-                    .ok_or("the proof finds an easier answer")
-            })
+        let found = self.proven(found).ok_or("the turn is too wide to prove")?;
+        if !found.meets(target) {
+            return Err("the proof finds an easier answer");
+        }
+        if !self.matters(theme, &found) {
+            return Err("the answer does not turn on what the puzzle is about");
+        }
+        Ok(found)
     }
 
     /// `found` as a game position, and its shortest answer as the engine's actions, Submit included.
@@ -403,7 +426,7 @@ impl<'a> Dealer<'a> {
         seed: &str,
     ) -> Result<(GamePosition, Vec<Action>), &'static str> {
         let position = position(self.kit, &found.board, seed);
-        let mut walk = Walk::new(self.kit, self.goal, self.profile.size.proof);
+        let mut walk = Walk::proof(self.kit, self.goal, self.profile.size.proof);
         walk.look(&found.board)
             .map_err(|_| "the turn is too wide to prove")?;
         let mut state = build_puzzle_game(&position, self.goal.stop(PuzzlePolicy::V1))
@@ -446,12 +469,7 @@ fn found(walk: &mut Walk, board: Board) -> Option<Found> {
 
 #[cfg(test)]
 pub(super) fn answer(kit: &Kit, board: Board, goal: Goal, most: usize) -> Option<LabAnswer> {
-    found(&mut Walk::new(kit, goal, most), board).map(|found| found.answer())
-}
-
-fn open(rng: &mut Rng, row: &[Slot; LANES]) -> usize {
-    let lanes: Vec<usize> = (0..LANES).filter(|lane| row[*lane].piece().is_none()).collect();
-    lanes[rng.int(lanes.len() as i32) as usize]
+    found(&mut Walk::proof(kit, goal, most), board).map(|found| found.answer())
 }
 
 /// The dealt board as a game position.
@@ -481,10 +499,19 @@ pub(super) fn position(kit: &Kit, board: &Board, seed: &str) -> GamePosition {
             .map(|piece| PileSetup::Name(kit.piece(piece).id.to_string()))
             .collect()
     };
+    let locked = |at: usize, row: usize| -> Option<Vec<i32>> {
+        let lanes: Vec<i32> = (0..LANES)
+            .filter(|lane| board.is_locked(at, row, *lane))
+            .map(|lane| lane as i32 + 1)
+            .collect();
+        (!lanes.is_empty()).then_some(lanes)
+    };
     let side = |at: usize| SideSetup {
         field: Some(row(&board.units[at], Row::Units)),
         backrow: Some(row(&board.fields[at], Row::Backrow)),
         health: Some(board.health[at]),
+        locked_units: locked(at, UNITS),
+        locked_backrow: locked(at, BACKROW),
         ..SideSetup::default()
     };
     GamePosition {

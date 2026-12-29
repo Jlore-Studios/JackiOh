@@ -81,6 +81,18 @@ export const PUZZLE_BOX_SCENE_CARDS: readonly (readonly [string, readonly SceneP
   ["puzzlebox-024", [{ part: "rails", x: 50, y: 80, scale: 1.3 }, { part: "lightning", x: 36, y: 50, scale: 1.3 }, { part: "lightning", x: 66, y: 52, scale: 1.1, flip: -1 }]], // Live Wire
   ["puzzlebox-025", [{ part: "hatch", x: 50, y: 80, scale: 1.8 }]], // Trapdoor
   ["puzzlebox-026", [{ part: "barrel", x: 50, y: 80, scale: 1.5 }, { part: "blast-rings", x: 50, y: 50, scale: 1.3 }]], // War Drum
+  ["puzzlebox-027", [{ part: "coin", x: 50, y: 34, scale: 2.4 }, { part: "scales", x: 50, y: 92, scale: 1.2 }]], // Weighted Coin
+  ["puzzlebox-028", [{ part: "chess-piece", x: 38, y: 82, scale: 1 }, { part: "chess-piece", x: 62, y: 82, scale: 1.6, flip: -1 }, { part: "coin", x: 50, y: 40, scale: 1 }]], // Double or Nothing
+  ["puzzlebox-029", [{ part: "gust", x: 34, y: 78, scale: 1.4 }, { part: "gust", x: 66, y: 66, scale: 1.4, flip: -1 }, { part: "chess-piece", x: 50, y: 48, scale: 1.1 }]], // Updraft
+  ["puzzlebox-030", [{ part: "lava-flats", x: 50, y: 80, scale: 1.6 }, { part: "flames", x: 26, y: 84, scale: 1.6 }, { part: "flames", x: 76, y: 82, scale: 2 }, { part: "chess-piece", x: 50, y: 40, scale: 1.1 }]], // The Floor Is Lava
+  ["puzzlebox-031", [{ part: "boards", x: 50, y: 70, scale: 1.5 }, { part: "standing-stone", x: 50, y: 90, scale: 1 }, { part: "chess-piece", x: 24, y: 78, scale: 1.4 }, { part: "chess-piece", x: 76, y: 44, scale: 1.4 }]], // Seesaw
+  ["puzzlebox-032", [{ part: "conveyor", x: 50, y: 80, scale: 1.6 }, { part: "chess-piece", x: 28, y: 76, scale: 1.2 }, { part: "chess-piece", x: 50, y: 40, scale: 0.8 }, { part: "chess-piece", x: 72, y: 76, scale: 1.2 }]], // Conveyor Belt
+  ["puzzlebox-033", [{ part: "door", x: 50, y: 92, scale: 1.8 }, { part: "padlock", x: 50, y: 38, scale: 2 }]], // Deadbolt
+  ["puzzlebox-034", [{ part: "house", x: 34, y: 82, scale: 1 }, { part: "house", x: 66, y: 82, scale: 1, flip: -1 }, { part: "padlock", x: 50, y: 48, scale: 1.2 }]], // Foreclosure
+  ["puzzlebox-035", [{ part: "wrecking-ball", x: 68, y: 12, scale: 1.7 }, { part: "scrap-heap", x: 36, y: 90, scale: 1.2 }]], // Wrecking Ball
+  ["puzzlebox-036", [{ part: "chess-piece", x: 64, y: 90, scale: 3 }, { part: "chess-piece", x: 26, y: 88, scale: 0.7 }]], // Growing Pains
+  ["puzzlebox-037", [{ part: "chessboard", x: 50, y: 60, scale: 1.8 }, { part: "ring-arc", x: 50, y: 60, scale: 1.8 }]], // Flipside
+  ["puzzlebox-038", [{ part: "drapes", x: 50, y: 70, scale: 1.4 }, { part: "ghost", x: 34, y: 80, scale: 0.9 }, { part: "ghost", x: 66, y: 80, scale: 0.9, flip: -1 }]], // Curtain Call
 ];
 
 /** Salts the stream that varies a hall, so it shares no draw with the scene's own (scene.ts `SCENE_SALT`). */

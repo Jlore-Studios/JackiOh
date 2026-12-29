@@ -1,14 +1,17 @@
 //! R9689000: an engine state as the lab's board, for the tests that hold the two to each other.
 
+use jackioh_engine::effects::TAILS_NEXT_KEY;
+use jackioh_engine::giga::is_giga;
 use jackioh_engine::layers::unit_view;
 use jackioh_engine::state::{CardInstance, GameState};
 use jackioh_engine::wire::{KeywordKind, PLAYER_IDS, PlayerId, Position, Row, has_keyword};
 use jackioh_engine::zones::{card_at, slots_of};
 
-use super::kit::Kit;
-use super::step::{
-    ATTACKED, Board, DEFENSE, ENEMY, LAB_CARDS, OWN, RETURNED, RUSH, SHIELD, SICK, SWITCHED, Slot, USED,
+use super::board::{
+    ATTACKED, BACKROW, BIG, Board, DEFENSE, ENEMY, FLYING, LAB_CARDS, OWN, RETURNED, RUSH, SHIELD, SICK,
+    SWITCHED, Slot, TAILS, UNITS, USED,
 };
+use super::kit::Kit;
 
 /// The seats in the lab's order: the solver's, then the enemy's.
 fn seats(solver: PlayerId) -> [PlayerId; 2] {
@@ -36,20 +39,25 @@ pub(in crate::puzzle) fn read(kit: &Kit, state: &GameState, solver: PlayerId) ->
         for (lane, zone) in slots_of(seat, Row::Backrow).into_iter().enumerate() {
             if let Some(card) = card_at(state, zone) {
                 let mut slot = Slot::standing(kit.find(&card.def_id)?, card.radiant);
-                if side == OWN && jackioh_engine::subsystems::activate::uses_this_turn(state, card) > 0 {
+                if jackioh_engine::subsystems::activate::uses_this_turn(state, card) > 0 {
                     slot.mark(USED);
+                }
+                if card.memory.get(TAILS_NEXT_KEY).and_then(|next| next.as_bool()) == Some(true) {
+                    slot.mark(TAILS);
                 }
                 board.fields[side][lane] = slot;
             }
-            if player.locks.backrow[lane] {
-                board.lock(side, lane);
+            for (row, locks) in [(UNITS, &player.locks.units), (BACKROW, &player.locks.backrow)] {
+                if locks[lane] {
+                    board.lock(side, row, lane);
+                }
             }
         }
         board.tire(side, player.fatigue_count);
         if side == ENEMY && !player.library.is_empty() {
             return None;
         }
-        if player.locks.units.iter().any(|locked| *locked) || player.hero.armor != 0 {
+        if player.hero.armor != 0 {
             return None;
         }
     }
@@ -92,12 +100,19 @@ fn unit_slot(kit: &Kit, state: &GameState, unit: &CardInstance, own: bool) -> Op
     if unit.reborn_spent == Some(true) {
         slot.mark(RETURNED);
     }
+    if is_giga(unit) {
+        slot.mark(BIG);
+    }
+    for (kind, mark) in [(KeywordKind::Rush, RUSH), (KeywordKind::Flying, FLYING)] {
+        if has_keyword(&unit.granted_keywords, kind) {
+            slot.mark(mark);
+        }
+    }
     if own {
         for (is, mark) in [
             (unit.exertion.attacked, ATTACKED),
             (unit.exertion.switched, SWITCHED),
             (unit.summoned_turn == Some(state.turn), SICK),
-            (has_keyword(&unit.granted_keywords, KeywordKind::Rush), RUSH),
         ] {
             if is {
                 slot.mark(mark);
