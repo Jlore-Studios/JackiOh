@@ -37490,7 +37490,6 @@
       "asks": [],
       "file_wait": {
         "behind": [
-          10261,
           10250,
           10237,
           10229,
@@ -37503,8 +37502,8 @@
         "building": [],
         "ends": "2026-12-29T21:50:23Z",
         "paths": [
-          "apps/web/README.md",
           "apps/web/src/i18n/id.json",
+          "apps/web/README.md",
           "apps/web/src/i18n/i18n.ts",
           "apps/web/src/i18n/i18n.test.ts",
           "docs/i18n.md",
