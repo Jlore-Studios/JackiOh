@@ -1177,12 +1177,14 @@ packs/                  #1308: the card packs on /shop (R1580000, SPEC ยง14.3, ย
                         pack of the kind is open, shown a pack at a time, R3212000, R7052000), its token bars
                         pinned at the top from the answer and played once every card shows
                         (economy/OpeningBars.tsx, R1953000); the pity counters and the odds are on
-                        /purchases, not here (R1665000); the scene: its top crimp tracks the pointer and commits
-                        the one spend only at its tear threshold, using shared SFX and haptics, then finishes
-                        independently and shivers open for a late answer while an early release or refusal
-                        reseals it; click, Enter and Space keep the canned tear, and Reduce motion keeps the
-                        answer-gated instant path (R5568000); the best rarity tints the glow only from the
-                        answer, cards turn one at a time (Epic and above on a hold), and the scene keeps its
+                        /purchases, not here (R1665000); the scene is a room (R10189000, `PackAltar.tsx`, `altar.css`):
+                        the held packs in a tray and an altar, where placing the pack by a drag, a tap, Enter
+                        or Space is the one spend; it rests there while the server answers, then tears by
+                        itself or under the finger, waits open for a late answer, and reseals on a refusal,
+                        whose retry spends at the tear's threshold (R5568000); its cards fly out into a ring
+                        (a phone keeps its rows), and Next pack or Done dissolves them and brings the next
+                        held pack forward; Reduce motion keeps the answer-gated instant path; the best rarity tints the glow only from the
+                        tear, cards turn one at a time (Epic and above on a hold), and the scene keeps its
                         stinger and fx per rarity, skip-all, batch opening and a new cosmetic's Equip
                         (R1955000); the server decided every slot before anything animates (`packs.ts` holds the
                         pure model and the test ids, `fixtures.ts` the fixture responses, `packs.css` the look)

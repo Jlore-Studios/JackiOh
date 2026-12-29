@@ -3224,6 +3224,7 @@
   "{set} pack": "ซอง {set}",
   "Opening {pack}": "กำลังเปิด {pack}",
   "Opening…": "กำลังเปิด…",
+  "Drag or tap to place": "ลากหรือแตะเพื่อวาง",
   "Swipe or tap to open": "ปัดหรือแตะเพื่อเปิด",
   "Hold to reveal {rarity} card {n}": "กดค้างเพื่อเปิดการ์ด {rarity} ใบที่ {n}",
   "Reveal {rarity} card {n}": "เปิดเผยการ์ด {rarity} ใบที่ {n}",
