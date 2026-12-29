@@ -38430,6 +38430,8 @@
           9606
         ],
         "ends": "2026-12-29T22:31:59Z",
+        "lifted": true,
+        "lifted_at": "2026-12-29T22:32:56Z",
         "paths": [
           "apps/web/README.md",
           "apps/web/src/i18n/i18n.ts",
@@ -38442,7 +38444,8 @@
           "apps/web/src/static-pages.test.ts",
           "crates/tools/tests/language_data/mod.rs"
         ],
-        "since": "2026-12-29T20:31:59Z"
+        "since": "2026-12-29T20:31:59Z",
+        "why": "it waited 120 minutes behind #9606, #10150, #10200, #10205, #10229 and #10237, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
