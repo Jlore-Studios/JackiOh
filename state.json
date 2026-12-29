@@ -74582,6 +74582,9 @@
       "2026-12-29T14:18:30Z,claude-4,stream,call,52539158779,68,2026-12-29T17:50:00Z,,,allowed,70,,",
       "2026-12-29T14:18:45Z,claude-4,stream,call,52539158779,69,2026-12-29T17:50:00Z,,,allowed,70,,",
       "2026-12-29T14:19:00Z,claude-4,stream,call,52539158779,70,2026-12-29T17:50:00Z,,,allowed,70,,"
+    ],
+    "runs": [
+      "2026-12-29T14:19:01Z,52539158779,claude-4,opus,review,10201,medium,interrupted,5-hour cap,1.8,0,0,0,,60,70,,,3.8,claude-4,none,,1,,,"
     ]
   },
   "version": 1
