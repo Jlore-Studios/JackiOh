@@ -207,6 +207,18 @@ function iterationTitle(): string {
   );
 }
 
+/**
+ * R10172000: Decisiveness' tooltip, the Cards tab's sentence plus the versions' caveat. A header's tap
+ * sorts, so the sentence is the header's `title` for the pointer and the legend under the table and grid
+ * for a finger; both read it from here, so they cannot disagree.
+ */
+function runningDecisivenessMeaning(typical: number | undefined): string {
+  return t(
+    "Decisiveness: how far playing a card typically moves your chance of winning, one way or the other; ± is the swing itself, not a margin of error. A typical card: {typical}. Versions played before games recorded their turns have none.",
+    { typical: decisivenessText(typical) },
+  );
+}
+
 /** A row's card, and on Versions its play version, whether it is live, and the catalog it still needs (R4680000). */
 function rowData(row: RunningRow): Record<string, string | undefined> {
   if (row.until === undefined) return { "data-card-id": row.card };
@@ -405,6 +417,17 @@ export function RunningPanel({
   const cardOf = new Map(rows.map((row) => [row.id, row.card]));
   const sorted = sortCreated(rows, sort, band, (id, name) => nameOf(cardOf.get(id) ?? id, name), locale === "en" ? undefined : locale);
   const header = { sort, onSort: (col: CreatedColumn) => onSort(pressedSort(sort, col)) };
+  // R10172000: the key under the table and the grid, in the footnote type the page already has (#7840's
+  // classes). After the scroll box and the grid, never inside either; neither column can be hidden, so
+  // both lines always show.
+  const legend = (
+    <ul className="stats-sample-hint stats-cards-legend" data-testid={statsTestid.runningLegend}>
+      <li data-testid={statsTestid.runningLegendIteration}>
+        <strong>{t("Iteration")}:</strong> {iterationTitle()}
+      </li>
+      <li data-testid={statsTestid.runningLegendDecisiveness}>{runningDecisivenessMeaning(typical)}</li>
+    </ul>
+  );
   // R4680000: a row asks for its version's catalog once it nears the screen, so only the rows on screen load theirs.
   // #8886: the Grid mounts only the rows near the view, and watches the ones it has each time they change.
   const [root, setRoot] = useState<HTMLElement | null>(null);
@@ -417,121 +440,119 @@ export function RunningPanel({
 
   if (view === "grid") {
     return (
-      <VirtualGrid
-        keys={sorted.map((row) => row.id)}
-        testid={testids.grid}
-        labeledBy={labeledBy}
-        plain={plainDefOf !== undefined}
-        ranges={showRanges}
-        holdOpen={holdOpen}
-        figures={`${kind}|${String(showRanges)}|${locale}`}
-        onDrawn={watchGrid}
-        dataOf={(at) => {
-          const row = sorted[at];
-          return row === undefined ? {} : rowData(row);
-        }}
-        render={(at) => {
-          const row = sorted[at];
-          if (row === undefined) return null;
-          const plainDef = plainDefOf?.(row.id) ?? null;
-          const adjusted = adjustedOf(row);
-          return (
-            <>
-              <button
-                type="button"
-                className={`stats-grid-card${plainDef === null ? "" : " stats-grid-card--plain"}`}
-                onClick={(e) => onOpen(row.id, e.currentTarget)}
-                aria-label={labelOf(row, nameOf)}
-              >
-                {plainDef === null ? faceOf(row.id) : <PlainCard def={plainDef} />}
-              </button>
-              <dl className="stats-grid-figures">
-                <dt>{t("Tier")}</dt>
-                <dd data-figure="tier">
-                  <TierChip tier={row.hasEnoughGames ? row.tier : null} testid={statsTestid.tierCell} />
-                  {showRanges && <TierFitText fit={cardTierFit(row, band)} />}
-                </dd>
-                <dt>{t("Adjusted")}</dt>
-                <dd data-figure="adjusted" data-testid={statsTestid.adjustedCell}>
-                  {adjustedText(adjusted)}
-                  {showRanges && adjusted !== null && (
-                    <RangeText low={row.adjustedLow} high={row.adjustedHigh} digits={ADJUSTED_RANGE_DIGITS} testid={statsTestid.adjustedRange} />
-                  )}
-                </dd>
-                <dt>{t("Decisiveness")}</dt>
-                <dd data-figure="decisiveness" data-testid={statsTestid.decisivenessCell}>{decisivenessCell(row)}</dd>
-                <dt>{t("Win rate")}</dt>
-                <dd data-figure="winrate">
-                  <WinRateText row={row} />
-                </dd>
-                <dt>{t("AI competence")}</dt>
-                <dd data-testid={statsTestid.aiCompetenceCell} title={competenceTitle(competenceOf(row.card))}>
-                  {competenceText(competenceOf(row.card))}
-                </dd>
-                <dt>{t("Games")}</dt>
-                <dd>{formatNumber(row.games)}</dd>
-                <dt>{t("Since")}</dt>
-                <dd data-figure="since">
-                  <Since row={row} testid={testids.since} />
-                </dd>
-                <dt title={iterationTitle()}>{t("Iteration")}</dt>
-                <dd data-testid={testids.iteration}>{row.iteration ?? "—"}</dd>
-              </dl>
-            </>
-          );
-        }}
-      />
+      <>
+        <VirtualGrid
+          keys={sorted.map((row) => row.id)}
+          testid={testids.grid}
+          labeledBy={labeledBy}
+          plain={plainDefOf !== undefined}
+          ranges={showRanges}
+          holdOpen={holdOpen}
+          figures={`${kind}|${String(showRanges)}|${locale}`}
+          onDrawn={watchGrid}
+          dataOf={(at) => {
+            const row = sorted[at];
+            return row === undefined ? {} : rowData(row);
+          }}
+          render={(at) => {
+            const row = sorted[at];
+            if (row === undefined) return null;
+            const plainDef = plainDefOf?.(row.id) ?? null;
+            const adjusted = adjustedOf(row);
+            return (
+              <>
+                <button
+                  type="button"
+                  className={`stats-grid-card${plainDef === null ? "" : " stats-grid-card--plain"}`}
+                  onClick={(e) => onOpen(row.id, e.currentTarget)}
+                  aria-label={labelOf(row, nameOf)}
+                >
+                  {plainDef === null ? faceOf(row.id) : <PlainCard def={plainDef} />}
+                </button>
+                <dl className="stats-grid-figures">
+                  <dt>{t("Tier")}</dt>
+                  <dd data-figure="tier">
+                    <TierChip tier={row.hasEnoughGames ? row.tier : null} testid={statsTestid.tierCell} />
+                    {showRanges && <TierFitText fit={cardTierFit(row, band)} />}
+                  </dd>
+                  <dt>{t("Adjusted")}</dt>
+                  <dd data-figure="adjusted" data-testid={statsTestid.adjustedCell}>
+                    {adjustedText(adjusted)}
+                    {showRanges && adjusted !== null && (
+                      <RangeText low={row.adjustedLow} high={row.adjustedHigh} digits={ADJUSTED_RANGE_DIGITS} testid={statsTestid.adjustedRange} />
+                    )}
+                  </dd>
+                  <dt>{t("Decisiveness")}</dt>
+                  <dd data-figure="decisiveness" data-testid={statsTestid.decisivenessCell}>{decisivenessCell(row)}</dd>
+                  <dt>{t("Win rate")}</dt>
+                  <dd data-figure="winrate">
+                    <WinRateText row={row} />
+                  </dd>
+                  <dt>{t("AI competence")}</dt>
+                  <dd data-testid={statsTestid.aiCompetenceCell} title={competenceTitle(competenceOf(row.card))}>
+                    {competenceText(competenceOf(row.card))}
+                  </dd>
+                  <dt>{t("Games")}</dt>
+                  <dd>{formatNumber(row.games)}</dd>
+                  <dt>{t("Since")}</dt>
+                  <dd data-figure="since">
+                    <Since row={row} testid={testids.since} />
+                  </dd>
+                  <dt title={iterationTitle()}>{t("Iteration")}</dt>
+                  <dd data-testid={testids.iteration}>{row.iteration ?? "—"}</dd>
+                </dl>
+              </>
+            );
+          }}
+        />
+        {legend}
+      </>
     );
   }
 
   return (
-    <TableScroll labeledBy={labeledBy}>
-      <table ref={setRoot} className="stats-table" data-testid={testids.table}>
-        <thead>
-          <tr>
-            {visibleThumbnail && (
-              <th className="stats-th stats-th--thumb" scope="col">
-                {t("Card")}
-              </th>
-            )}
-            <SortHeader col="name" label={t("Name")} {...header} />
-            {visibleGames && <SortHeader col="games" label={t("Games")} {...header} />}
-            <SortHeader col="tier" label={t("Tier")} {...header} />
-            <SortHeader col="adjustedWinRate" label={t("Adjusted")} {...header} />
-            <SortHeader
-              col="decisiveness"
-              label={t("Decisiveness")}
-              title={t(
-                "Decisiveness: how far playing a card typically moves your chance of winning, one way or the other; ± is the swing itself, not a margin of error. A typical card: {typical}. Versions played before games recorded their turns have none.",
-                { typical: decisivenessText(typical) },
+    <>
+      <TableScroll labeledBy={labeledBy}>
+        <table ref={setRoot} className="stats-table" data-testid={testids.table}>
+          <thead>
+            <tr>
+              {visibleThumbnail && (
+                <th className="stats-th stats-th--thumb" scope="col">
+                  {t("Card")}
+                </th>
               )}
-              {...header}
-            />
-            <SortHeader col="winRate" label={t("Win rate")} {...header} />
-            <SortHeader col="aiCompetence" label={t("AI competence")} title={competenceTitle(null)} {...header} />
-            {visiblePlayRate && <SortHeader col="playRate" label={t("Play rate")} {...header} />}
-            <SortHeader col="date" label={t("Since")} {...header} />
-            <SortHeader col="iteration" label={t("Iteration")} title={iterationTitle()} {...header} />
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((row) => (
-            <RunningTableRow
-              key={row.id}
-              row={row}
-              kind={kind}
-              showRanges={showRanges}
-              band={band}
-              nameOf={nameOf}
-              plainDef={plainDefOf?.(row.id) ?? null}
-              visibleThumbnail={visibleThumbnail}
-              visibleGames={visibleGames}
-              visiblePlayRate={visiblePlayRate}
-              onOpen={onOpen}
-            />
-          ))}
-        </tbody>
-      </table>
-    </TableScroll>
+              <SortHeader col="name" label={t("Name")} {...header} />
+              {visibleGames && <SortHeader col="games" label={t("Games")} {...header} />}
+              <SortHeader col="tier" label={t("Tier")} {...header} />
+              <SortHeader col="adjustedWinRate" label={t("Adjusted")} {...header} />
+              <SortHeader col="decisiveness" label={t("Decisiveness")} title={runningDecisivenessMeaning(typical)} {...header} />
+              <SortHeader col="winRate" label={t("Win rate")} {...header} />
+              <SortHeader col="aiCompetence" label={t("AI competence")} title={competenceTitle(null)} {...header} />
+              {visiblePlayRate && <SortHeader col="playRate" label={t("Play rate")} {...header} />}
+              <SortHeader col="date" label={t("Since")} {...header} />
+              <SortHeader col="iteration" label={t("Iteration")} title={iterationTitle()} {...header} />
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((row) => (
+              <RunningTableRow
+                key={row.id}
+                row={row}
+                kind={kind}
+                showRanges={showRanges}
+                band={band}
+                nameOf={nameOf}
+                plainDef={plainDefOf?.(row.id) ?? null}
+                visibleThumbnail={visibleThumbnail}
+                visibleGames={visibleGames}
+                visiblePlayRate={visiblePlayRate}
+                onOpen={onOpen}
+              />
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
+    {legend}
+    </>
   );
 }
