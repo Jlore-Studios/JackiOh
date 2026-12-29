@@ -991,8 +991,8 @@ alone counted 51.
     `_production`, within `ReleaseJobs` (two super runs', 40) at once;
   - **`main`'s CI**;
   - **pull requests'**: ready before draft, oldest first;
-  - **the scans** (`Scans`, #9282: `codeql.yml`, `mutants.yml`, `dependency-audit.yml`, `sweep.yml`),
-    tests of `main` no pull request waits for. One starts, whatever its size, only when no run above it
+  - **the scans** (`Scans`, #9282: `codeql.yml`, `mutants.yml`, `dependency-audit.yml`, `sweep.yml`,
+    `battlegrounds.yml`), tests of `main` no pull request waits for. One starts, whatever its size, only when no run above it
     is left waiting and all of its jobs fit, or once it has waited `MaxWaitScan` (2 hours). A person's
     dispatch of one never waits.
   Past the target, each rung but the scans' still starts one run when none of its own holds more than `SmallJobs`,
