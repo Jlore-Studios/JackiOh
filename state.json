@@ -72884,7 +72884,8 @@
       "2026-12-29T09:55:48Z,52495427012,claude-4,opus,build,10100,hard,interrupted,5-hour cap,0,0,0,0,,73,73,,,506.6,claude-4,none,,0,,,",
       "2026-12-29T09:54:11Z,52494523374,claude-8,opus,review,10162,medium,reviewed,,4.4,20,16094,1224091,2.1976,61,65,,,7.3,claude-4,none,,1,,,",
       "2026-12-29T09:51:26Z,52493586906,claude-3,opus,plan,10176,hard,planned,,7.7,6,267,354795,2.017,11,18,,,1,,none,,1,,,",
-      "2026-12-29T09:57:56Z,52495579598,claude-4,opus,review,10142,medium,interrupted,5-hour cap,0,0,0,0,,73,73,,,,,none,,0,,,"
+      "2026-12-29T09:57:56Z,52495579598,claude-4,opus,review,10142,medium,interrupted,5-hour cap,0,0,0,0,,73,73,,,,,none,,0,,,",
+      "2026-12-29T10:00:03Z,52489240043,claude-6,opus,review,10173,hard,approved,,42.2,22,9517,1279150,1.4458,13,62,,,1.6,,none,,1,,,"
     ]
   },
   "version": 1
