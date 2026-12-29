@@ -10749,14 +10749,15 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-6",
       "queued_at": "2026-12-29T21:17:57Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52617035020",
+      "run_id": "pending:ac449cd6-1798586328",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1830,
-      "started_at": "2026-12-29T21:24:48Z",
+      "started_at": "2026-12-29T23:19:38Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47831,9 +47832,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T23:18:28Z",
+    "at": "2026-12-29T23:19:38Z",
     "url": "",
-    "what": "review #10267 on claude-1"
+    "what": "spot-check #10262 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-29T23:04:01Z",
@@ -74242,7 +74243,15 @@
         "n": 1830,
         "pr": 10262,
         "queued_at": "2026-12-29T22:00:40Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:ac449cd6-1798586328",
         "sha": "4844e31f5a79e5e96eede86ce3a8fd410291dae0",
+        "started_at": "2026-12-29T23:19:38Z",
         "status": "queued",
         "title": "Patch: one helper counts the copies a Radiant fuse takes",
         "tries": 0
