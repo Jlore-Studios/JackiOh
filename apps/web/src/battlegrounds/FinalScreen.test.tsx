@@ -63,6 +63,18 @@ describe("R9261002 the last screen", () => {
     expect(faces).toEqual(["won", ...Array.from({ length: 7 }, () => "out")]);
   });
 
+  it("shows each final augment's own icon beside its name", () => {
+    const view = seenBy(over, 0);
+    show(view);
+    const { augments } = bgContent();
+    const seat = view.seats.find((each) => (each.finish?.augments ?? []).length > 0) ?? view.seats[0];
+    const row = at(bgTestid.placed(seat?.seat ?? 0));
+    for (const id of seat?.finish?.augments ?? []) {
+      const icon = within(row).getByTestId(bgTestid.augmentIcon(id));
+      expect(icon.getAttribute("aria-label")).toContain(augments[id]?.name ?? id);
+    }
+  });
+
   it("starts a new game, and leaves", () => {
     const onAgain = vi.fn();
     const onLeave = vi.fn();

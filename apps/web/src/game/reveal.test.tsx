@@ -14,6 +14,7 @@ import { baseView, card, emptySide } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import Game from "./Game.tsx";
+import { HAND_EMPTY_TEXT } from "./Hand.tsx";
 import { revealTestid, revealedOpponentHand } from "./reveal.ts";
 import { THEIR_HAND_TITLE } from "./TheirHand.tsx";
 
@@ -134,8 +135,9 @@ describe("R434 the game-over screen lists 'Their hand'", () => {
 
   it("R434 an empty hand says so, and a game without a reveal shows no section", () => {
     renderGame(finished([]));
-    expect(screen.getByTestId(revealTestid.theirHand)).toHaveAttribute("data-count", "0");
-    expect(screen.getByTestId(revealTestid.theirHand)).toHaveTextContent("Their hand was empty.");
+    const section = screen.getByTestId(revealTestid.theirHand);
+    expect(section).toHaveAttribute("data-count", "0");
+    expect(section.querySelector(".their-hand__empty")?.textContent).toBe(HAND_EMPTY_TEXT);
     cleanup();
 
     renderGame(baseView({ phase: "over", result: { winner: "p1", reason: "concede" } }));
