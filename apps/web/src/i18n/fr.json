@@ -3690,7 +3690,10 @@
   },
   "The edge of the universe": "Le bord de l'univers",
   "Empty space": "Espace vide",
-  "Asteroids: add {amount} random Stinkyscape Resource to your hand": "Astéroïdes : ajoute {amount} Ressource Stinkyscape au hasard à ta main",
+  "Asteroids: add {amount} random Stinkyscape Resource to your hand": {
+    "one": "Astéroïdes : ajoute {amount} Ressource Stinkyscape au hasard à ta main",
+    "other": "Astéroïdes : ajoute {amount} Ressources Stinkyscape au hasard à ta main"
+  },
   "Friendly Drone: summon a Drone Interceptor": "Drone Amical : invoque un Intercepteur Drone",
   "Jade Comet: add an Auspicious Rock to your hand": "Comète de Jade : ajoute un Rocher Propice à ta main",
   "Spice Crate: add a Spice that costs (0) to your hand": "Caisse d'Épice : ajoute une Épice de coût (0) à ta main",

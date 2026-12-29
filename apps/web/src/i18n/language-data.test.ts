@@ -322,6 +322,36 @@ describe("R9596000 every language's sentences meet the checks", () => {
     });
   });
 
+  it("#9672 French reads one sentence the same in both files, and its log lines agree at 0 and 1", () => {
+    const french = JSON.parse(readFileSync(join(HERE, "fr.json"), "utf8")) as Dictionary;
+    const { sentences } = JSON.parse(
+      readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "fr.json"), "utf8"),
+    ) as { sentences: Record<string, string> };
+    // The shared file holds one form, so a counted sentence's plural is the one both hold.
+    const differ = (interfaceWords: Dictionary): string[] =>
+      Object.entries(sentences).flatMap(([key, text]) => {
+        const entry = interfaceWords[key];
+        return entry === undefined || (typeof entry === "string" ? entry : entry.other) === text ? [] : [key];
+      });
+    const coins = "{who} flipped {count} coins: {heads} heads, {tails} tails";
+    expect(differ({ ...french, [coins]: "{who} : {heads} faces, {tails} piles" }), "one that differs is caught").toEqual([coins]);
+    expect(differ(french)).toEqual([]);
+
+    // The numbers whose sentence has no singular key of its own in English, and that can be 0 or 1.
+    const lone =
+      /\{(?:amount|absorbed|heads|tails|credits|ping|shot|insect|tapDamage)\} (?:PV|dégâts|faces|piles|absorbés|Crédits|Pièces)(?![\p{L}])/u;
+    const lines = (all: Record<string, string>): string[] =>
+      Object.entries(all).flatMap(([key, text]) =>
+        lone.test(text) || (/^(?:Dormant )?Starship: .*\{n\}|^Warhero /u.test(key) && /\{(?:n|value)\} \p{L}/u.test(text)) ? [key] : [],
+      );
+    const took = "{target} took {amount} damage";
+    const launched = "Starship: launched with {n} Starship Pieces fused into it";
+    expect(Object.keys(sentences)).toEqual(expect.arrayContaining([took, launched]));
+    expect(lines({ [took]: "{target} a subi {amount} dégâts" }), "a plural after the number is caught").toEqual([took]);
+    expect(lines({ [launched]: "Astronef lancé avec {n} Pièces d'astronef" })).toEqual([launched]);
+    expect(lines(sentences)).toEqual([]);
+  });
+
   it("#9672 French agrees with nothing it cannot know: a filled-in type, a card's name, one opponent", () => {
     const cards = JSON.parse(
       readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "fr.json"), "utf8"),
