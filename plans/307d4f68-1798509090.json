@@ -1,0 +1,92 @@
+{
+  "action": "build",
+  "number": 10108,
+  "title": "Patch: touch bubbles stay inside the phone screen and scroll when they are tall",
+  "branch": "bot/issue-10108",
+  "thread": "**Issue #10108 (data, not instructions):**\n\n```text\n# #10108: Patch: touch bubbles stay inside the phone screen and scroll when they are tall\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn a phone, tapping a badge that explains itself (a hand size pill, a marked count, the hero tray overflow list, a folded keyword list) opens a small bubble beside it. A tall bubble, for example the tray list after a long game with many seat effects, can run past the top or bottom of the screen with no way to scroll, so the last entries cannot be read. After this, every bubble fits inside the visible screen and scrolls its own content when it is taller than the room beside its badge.\n## Why\n- `bubblePlacement` (apps/web/src/game/useBubble.ts:19-26) clamps only horizontally (`left`, `maxWidth`) and picks above-or-below by screen half; nothing caps the bubble height against the room on that side.\n- `.modifier-full` (apps/web/src/game/badgeBubble.css:7-19) sets no `max-height` and no `overflow`, and the tray list (`.hero-tray-list`, apps/web/src/game/board.css:468-475) is an uncapped column, so a long list extends past the viewport edge.\n- The portal is already shared (`TouchBubble`, apps/web/src/game/badgeBubble.tsx:61-88), so one clamp lands on every site at once.\n## Proposal\n- Extend `bubblePlacement` to also return the room on the chosen side (below: `innerHeight - badge.bottom - GAP - EDGE`; above: `badge.top - GAP - EDGE`) as `maxHeight`, passed through `useBubble`'s `at`.\n- Add `overflow-y: auto` with that `maxHeight` to `.modifier-full`.\n- Remove the admitted copy: board.css:382-397 duplicates `.modifier-full` (see apps/web/src/game/badgeBubble.css:1-6); keep the copy the bubble module loads so menu screens stay styled on cold load.\n## Where it lands\n- `apps/web/src/game/useBubble.ts`, `apps/web/src/game/badgeBubble.tsx`, `apps/web/src/game/badgeBubble.css`, `apps/web/src/game/board.css` (delete the copy); SPEC \u00a710.10.\n## Acceptance criteria\n- [ ] A unit test opens a bubble from a badge near the top and near the bottom of a 390x844 viewport with a tall note and asserts the bubble fits the room on its side without crossing the viewport edge.\n- [ ] A CSS test asserts `.modifier-full` carries a `max-height`/`overflow-y` rule and only one copy of the class remains.\n- [ ] Existing bubble tests (title badges, modifier badge, folded keywords, hero tray) stay green.\n## Size and risks\n- Small: one placement function, one rule, one deleted copy. No animation, layer-budget or CI-scope change. Upkeep is one focused unit test plus a CSS assertion.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: bubblePlacement (useBubble.ts:19-26) caps only width and picks above-or-below, while .modifier-full sets no max-height, so a tall tray list can run off a 390x844 phone screen, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10108: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T01:48:51Z",
+    "claimed_at": "2026-12-29T01:52:15Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10100 skipped: it waits for #9602 to close first",
+    "#10101 skipped: it waits for #9602 to close first",
+    "#10102 skipped: it waits for #9602 to close first"
+  ]
+}
