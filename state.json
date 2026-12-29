@@ -9730,17 +9730,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/fx/stage.test.tsx"
+          ],
+          "from": "7e739bf0aa358ae65a5c830b17d25eab4bb8e8f7",
+          "main": "25608583da0162ef370bab92af8f3d37a4568b0c"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-3",
-            "run": "52598974826",
+            "provider": "claude-8",
+            "run": "52607682504",
             "tier": "strong"
           }
         ],
-        "sha": "7e739bf0aa358ae65a5c830b17d25eab4bb8e8f7",
+        "sha": "82967ac921190a8051f773d56fc6d24085d245cd",
         "tiers": {
           "claude": "strong"
         }
