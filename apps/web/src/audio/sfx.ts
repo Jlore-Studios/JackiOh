@@ -11,56 +11,6 @@ import { noiseBuffer } from "./noise.ts";
 
 export { noiseBuffer };
 
-export const SFX_IDS: readonly SfxId[] = [
-  "draw", "play", "summon", "attack", "impact", "shieldShatter", "heal", "buff", "debuff",
-  "death", "burn", "trapSet", "trapSting", "spell", "mana", "turnStart", "victory",
-  "defeat", "uiClick", "uiHover", "whoosh", "radiant", "lock", "poof", "sand", "endTurn", "notify", "drain",
-  "cancel", "entrance", "fatigue", "refuse",
-  "manaCrack", "bloodDrain", "goldBurst", "castOnDraw", "chaosRoll", "brand", "heartbeat", "clockTick",
-  "emoteSob", "emoteYawn", "emoteLaugh", "emoteAngry", "emoteWahWah",
-  "sting",
-  "armorClank", "armorRing", "overkill", "crumble", "unlock", "steal", "give", "counterspell", "bleat", "fuse",
-  "degrade", "upgrade",
-  "emoteWave", "emoteClap", "emoteThumbsUp", "emoteFacepalm", "emoteShrug", "emoteThinking", "emoteHeart",
-  "emoteFire", "emoteSkull", "emoteSweat", "emoteCool", "emoteGasp", "emoteSalute", "emoteParty",
-  "emotePopcorn", "emoteCoffee", "emoteDice", "emoteMindBlown", "emoteClover", "emoteMelting",
-  "emoteSnail", "emoteVanillaNod", "emoteGaryWink", "emoteTimmyDash", "emoteDfenderBlock", "emoteShredderBeep",
-  "emoteCrown", "emoteTreasure", "emoteFelinorsPurr", "emoteSilasJuggle", "emoteFienderPounce", "emoteWagtoggleRoar",
-  "emoteBigMaxBoom", "emoteTyrantGlare", "emoteStarshipLaunch", "emoteDoomsayerDoom", "emoteVoidStare", "emoteYilegptThink",
-  "tapWood", "tapFelt", "tapStone", "tapNeon", "tapParchment", "tapAstral",
-  "pickUp", "dragOver", "drop", "returnToHand", "deal", "riffle",
-  "horn", "domeFlare", "bayDoor", "reactorPulse", "deckShear",
-  "organ",
-  "anomaly",
-  "playImpact", "trapSnap",
-  "auraTouch",
-  "starshipDock", "starshipIgnite", "starshipRoar", "starshipBeam", "starshipRepeater", "starshipCannon",
-  "starshipFlak", "starshipLauncher", "starshipRam", "starshipWreck",
-  "inkSummit", "plowHeave", "cursorTear", "seanceChant", "slateRap", "diceGong", "timberLash", "pencilArpeggio",
-  "silasScratch", "crucibleChoir", "hatchWeld", "pocketZip", "stadiumCheer", "jackpotReels", "pawnWaltz",
-  "wishWind", "heroicFanfare", "forgeAnvil",
-  "ballotBeep", "lullabySigh", "compactTut", "glitchDrop", "levelUpArp", "markerThunder", "stampTrill", "tillRattle",
-  "gavelSlam", "dockingChime", "keyboardPing", "synthSnap", "blobDrum", "warpSparkle", "tearChoir", "cackleThunder",
-  "kazooRatchet", "thrusterSniff", "marbleGong", "sanctumBell", "cashWhistle", "whisperClink", "crystalRise",
-  "bowlBreath", "peakFlute", "ticketHorn", "forgeQuench", "brushGuzheng", "wellGush", "minePick", "jadeZither",
-  "windChime", "marketGong", "chalkHush", "porcelainRoar", "bronzeGulp", "modemGuqin", "serverChoir", "dialupStutter",
-  "holoBow", "synthPops", "skullMutter", "keyJangle", "caneCrack", "caneThunder", "rootCreak", "chalkGasp",
-  "frostPages", "coinCheer", "totemDrums", "templeDie", "golemStomp", "klaxonSlam", "cellSlam", "hangarRev",
-  "vaultHiss", "safeChirp", "stoneChime", "magiChord", "lectureRumble", "pressStamp", "corvetteRoar", "popGasp",
-  "geigerHum", "wireRatchet", "beamWhine", "rattleSteam", "breechBoom", "flakWind", "crunchJackpot", "choirHulls",
-  "hornEcho", "jetSnap", "whiteRing", "hullDrills", "klaxonSputter", "moltenSnarl", "shutterPurr", "venomDrip",
-  // R5569000
-  "packHum",
-  // R5573000
-  "packCharge",
-  // R5571000: a new card's stamp slam.
-  "packStamp",
-  // R9967004
-  "coin",
-  // #5190
-  "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
-];
-
 /** Every card family a summon or spell may be given (types.ts SfxTimbre), for the tests. */
 export const SFX_TIMBRES: readonly SfxTimbre[] = [
   "human", "felinor", "ky", "cn", "fruit", "chaos", "quickdraw", "token", "field",
@@ -5354,6 +5304,7 @@ const coin: SfxRecipe = (ctx, out, at, { mine }) => {
   return len;
 };
 
+/** Every recipe, in the order of the `SfxId` union, which `SFX_IDS` takes from here. */
 export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   draw: { recipe: draw, durationMs: 180, gain: 1 },
   play: { recipe: play, durationMs: 260, gain: 0.82 },
@@ -5594,6 +5545,14 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   moltenSnarl: { recipe: moltenSnarl, durationMs: 1500, gain: 0.53 },
   shutterPurr: { recipe: shutterPurr, durationMs: 1400, gain: 0.68 },
   venomDrip: { recipe: venomDrip, durationMs: 1400, gain: 0.57 },
+  // R5569000: one bounded hum swell per hover session, quiet beside the stingers.
+  packHum: { recipe: packHum, durationMs: 700, gain: 0.2 },
+  // R5573000: one grain per charge tick, quiet (150 ms mirrors packs.ts's PACK_CHARGE_GRAIN_MS; literals per header).
+  packCharge: { recipe: packCharge, durationMs: 150, gain: 0.2 },
+  // R5571000: a new card's stamp slam, quiet beside the stingers.
+  packStamp: { recipe: packStamp, durationMs: 220, gain: 0.35 },
+  // R9967004
+  coin: { recipe: coin, durationMs: 320, gain: 0.5 },
   // #5190: the spell verbs' recipes, at a routine card's level (B57).
   elementWindUp: { recipe: elementWindUp, durationMs: 600, gain: 0.6 },
   elementBolt: { recipe: elementBolt, durationMs: 700, gain: 0.65 },
@@ -5604,14 +5563,10 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   shatter: { recipe: shatter, durationMs: 600, gain: 0.65 },
   morph: { recipe: morph, durationMs: 700, gain: 0.6 },
   revealGlint: { recipe: revealGlint, durationMs: 800, gain: 0.6 },
-  // R5569000: one bounded hum swell per hover session, quiet beside the stingers.
-  packHum: { recipe: packHum, durationMs: 700, gain: 0.2 },
-  // R5573000: one grain per charge tick, quiet (150 ms mirrors packs.ts's PACK_CHARGE_GRAIN_MS; literals per header).
-  packCharge: { recipe: packCharge, durationMs: 150, gain: 0.2 },
-  // R5571000: a new card's stamp slam, quiet beside the stingers.
-  packStamp: { recipe: packStamp, durationMs: 220, gain: 0.35 },
-  coin: { recipe: coin, durationMs: 320, gain: 0.5 },
 };
+
+/** Every id, read off the table: a list of its own would send each name to the player twice (#5190). */
+export const SFX_IDS = Object.keys(SFX) as readonly SfxId[];
 
 /** R655: runs `id`'s recipe shifted by `pitch` (a frequency ratio); returns the unshifted length in seconds. */
 export function renderSfx(
