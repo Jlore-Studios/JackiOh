@@ -10553,6 +10553,17 @@
         "why": "no hard line applies: a report-only change to four files in crates/tools, with no engine rules, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10242
+        ],
+        "building": [],
+        "ends": "2026-12-29T22:35:13Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-29T20:35:13Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T20:29:00Z",
