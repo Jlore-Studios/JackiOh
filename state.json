@@ -10202,27 +10202,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-3",
-        "rejections": [
-          "claude"
-        ],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "52567094515",
-            "tier": "medium"
-          }
-        ],
-        "sha": "e94c1fc4d97ec03db91f4a7b5f89f64a3f50145c",
-        "tiers": {
-          "claude": "strong",
-          "muse": "medium"
-        }
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "8c68f54d0649e8f86b01eb2f81375e53504bc61f",
+        "tiers": {}
       }
     },
     "10244": {
