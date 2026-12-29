@@ -69,6 +69,9 @@ pub struct SummonPlacement {
     /// A named lane ("this lane", Reborn's zone): fails when occupied or reserved, Locked or not (R47, R688).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane: Option<i32>,
+    /// R10014000: `lane` is a unit zone, read for a Flexible Field Spell alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit_row: Option<bool>,
     /// §3.2: a Stack card may enter an occupied unit zone, topping the pile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack: Option<bool>,
@@ -182,7 +185,8 @@ pub struct SummonArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exile_below: Option<bool>,
     /// R5048000 (S+ #121 Toxopid's Flexible Legs): a backrow `lane` for a fresh Flexible Unit (R3543000) to
-    /// stand in (R1081000): empty, unreserved, on the summoner's half (R3554003).
+    /// stand in (R1081000): empty, unreserved, on the summoner's half (R3554003). R10014000: `false` with a
+    /// `lane` names a Flexible Field Spell's unit zone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backrow: Option<bool>,
     /// R3541002: the fresh card enters Dormant for this many turns (`SummonPlacement.dormant_turns`).
@@ -206,6 +210,7 @@ impl SummonArgs {
         SummonPlacement {
             player: self.player,
             lane: self.lane,
+            unit_row: (self.backrow == Some(false)).then_some(true),
             stack: self.stack,
             radiant: self.radiant,
             armor_override: self.armor_override,
@@ -351,15 +356,35 @@ fn entry_zone(
         return Some((slot, false));
     }
     // R3546000: a GIGA or a wide Unit never stands in the backrow.
-    if row == Row::Units && flies && size == Size::One {
-        return first_entry_zone_where(state, player, Row::Backrow, allow).map(|slot| (slot, true));
+    if flies && size == Size::One {
+        return match row {
+            Row::Units => first_entry_zone_where(state, player, Row::Backrow, allow).map(|slot| (slot, true)),
+            Row::Backrow => {
+                first_entry_zone_where(state, player, Row::Units, allow).map(|slot| (slot, false))
+            }
+        };
     }
     None
 }
 
-/// R2248000: whether this Unit's face (§10.4) is Flexible (R3543000), so it may stand in the backrow.
+/// R2248000: whether this Unit's face (§10.4) is Flexible (R3543000), so it may stand in the backrow;
+/// R10014000: or a Flexible Field Spell, which may lie on a unit zone.
 fn summon_flies(state: &GameState, card: &CardInstance) -> bool {
-    card_type_of(state, card) == CardType::Unit && crate::layers::is_flexible(state, card)
+    match card_type_of(state, card) {
+        CardType::Unit => crate::layers::is_flexible(state, card),
+        CardType::FieldSpell => crate::layers::is_flexible_field_spell(state, card),
+        _ => false,
+    }
+}
+
+/// The row a fresh `probe` enters: its type's, or the unit row a named lane asks of a Flexible Field Spell
+/// (`SummonPlacement.unit_row`, R10014000).
+fn fresh_row(state: &GameState, probe: &CardInstance, at: &SummonPlacement) -> Option<Row> {
+    if at.unit_row == Some(true) && at.lane.is_some() && crate::layers::is_flexible_field_spell(state, probe)
+    {
+        return Some(Row::Units);
+    }
+    row_of(card_type_of(state, probe))
 }
 
 /// R2248000: whether a laneless summon of `card` finds a zone, a Flexible Unit's backrow included (R3543000),
@@ -503,7 +528,7 @@ pub(crate) fn summon_fresh(
 ) -> Option<CardInstance> {
     let mut probe = face_probe(def_id, player, at.radiant == Some(true));
     grant_before_landing(&mut probe, at);
-    let row = row_of(card_type_of(ctx.state, &probe))?;
+    let row = fresh_row(ctx.state, &probe, at)?;
     // R3554009: before the zone is read, so the card lands on it.
     exile_below(ctx, player, row, at);
     // R4327000: set by its Cloaked while its backrow has an open zone.
@@ -548,7 +573,7 @@ pub(crate) fn fresh_fits_at(
 ) -> bool {
     let mut probe = face_probe(def_id, player, at.radiant == Some(true));
     grant_before_landing(&mut probe, at);
-    let Some(row) = row_of(card_type_of(ctx.state, &probe)) else {
+    let Some(row) = fresh_row(ctx.state, &probe, at) else {
         return false;
     };
     let flies = summon_flies(ctx.state, &probe);

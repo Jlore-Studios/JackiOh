@@ -1,10 +1,11 @@
 //! One automatic combat between two warbands on the real engine (`skirmish`), every card with its own script
-//! (R9249020). This module decides who attacks whom (R9249021, R9249022) and when it is over (R9249023); the
+//! (R9249020). This module decides who attacks whom (R9249021, R9249022, R9944001) and when it is over (R9249023); the
 //! target is drawn among the enemy Units §4.2 lets the attacker name.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use jackioh_engine::catalog::registered_catalog;
+use jackioh_engine::layers::unit_has;
 use jackioh_engine::position::{DefRef, FieldEntry, FieldSetup, GamePosition, SideSetup};
 use jackioh_engine::replay::hash_state;
 use jackioh_engine::rng::Rng;
@@ -465,6 +466,8 @@ struct Fight<'a> {
     others: usize,
     /// Those of them that are a side's start of combat.
     starts: usize,
+    /// The Units whose Charge has come (R9944001).
+    charged: BTreeSet<String>,
     perks: PerPlayer<Perks>,
 }
 
@@ -580,6 +583,30 @@ impl Fight<'_> {
         launched
     }
 
+    /// R9944001, R9944002: the next Unit with Charge whose Charge has not come attacks once, outside its side's turns.
+    /// Whether there was one: a Unit that cannot attack now has lost it.
+    fn charge(&mut self) -> bool {
+        let next = [self.first, opponent_of(self.first)]
+            .into_iter()
+            .find_map(|side| {
+                fighters_of(&self.state, side)
+                    .into_iter()
+                    .find(|unit| {
+                        !self.charged.contains(&unit.id) && unit_has(&self.state, unit, KeywordKind::Charge)
+                    })
+                    .map(|unit| (side, unit.id.clone()))
+            });
+        let Some((side, id)) = next else {
+            return false;
+        };
+        self.charged.insert(id.clone());
+        refresh_attacks(&mut self.state, &id);
+        if self.strike(side, &id) {
+            self.strike_again(side, &id);
+        }
+        true
+    }
+
     fn run(&mut self) -> CombatEnd {
         let first = self.first;
         for player in [first, opponent_of(first)] {
@@ -605,6 +632,10 @@ impl Fight<'_> {
             }
             if let Some(end) = self.end() {
                 return end;
+            }
+            if self.charge() {
+                idle_sides = 0;
+                continue;
             }
             if burning
                 .take()
@@ -694,6 +725,7 @@ pub(super) fn fight_out(
         seen: Vec::new(),
         others: 0,
         starts: 0,
+        charged: BTreeSet::new(),
     };
     if let Some(side) = by_perk {
         fight.fired(side, WarbandPerk::AttackFirst);
