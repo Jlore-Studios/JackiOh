@@ -541,6 +541,7 @@ const CAP_EXEMPTIONS: &[(&str, &str, &str)] = &[(
 
 /// R8853000: numbers an owner's balance issue set past the cap, `(card, issue, what)`.
 const OWNER_NUMBERS: &[(&str, &str, &str)] = &[
+    ("core-049", "#9994", "a stolen Unit at 2/2, Radiant 8/8"),
     ("meditative-092", "#7203", "Armor 1, Radiant 4"),
     ("stinkyscape-128", "#5700", "Embiggened +1 Attack, Radiant +4"),
     ("stinkyscape-142", "#7867", "1 damage, Radiant 2, and Activate 2"),

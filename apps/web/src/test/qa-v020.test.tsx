@@ -318,7 +318,7 @@ describe("QA v0.2.0, Global Cosmetic", () => {
     expect(document.body).toHaveTextContent(`${nameOf("core-002")} now costs (1)`);
   });
 
-  it("item 9: the Find a match box repeats none of the queue's readout; the mode tiles and the games line carry it (R505, R640002)", async () => {
+  it("item 9: the Find a match box repeats none of the queue's readout; the mode's details and the games line carry it (R505, R640002, R9987000)", async () => {
     const ids = Array.from({ length: DECK_SIZE }, (_, i) => `core-${String(i + 1).padStart(3, "0")}`);
     const deck: SavedDeck = { id: "d1", name: "Aggro", cards: ids, catalogVersion: "v1", portrait: null, createdAt: 0, updatedAt: 0 };
     const decks: DecksResponse = {
@@ -348,7 +348,7 @@ describe("QA v0.2.0, Global Cosmetic", () => {
     fireEvent.click(screen.getByTestId(playModeTestid("bo1")));
     await screen.findByTestId(playTestid.deckSelect);
     await waitFor(() => {
-      expect(screen.getByTestId(playModeTestid("bo1")).closest("button")).toHaveTextContent("Usually under 50 s");
+      expect(screen.getByTestId(playTestid.detail)).toHaveTextContent("Usually under 50 s");
     });
     expect(screen.getByTestId(playTestid.recentGames)).toHaveTextContent("97 games played in the last hour");
     const box = screen.getByTestId(playTestid.queuePanel);

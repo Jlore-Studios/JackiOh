@@ -66,7 +66,6 @@ import {
 import LanguageButton from "./LanguageButton.tsx";
 import type { Dictionary, Locale } from "./i18n.ts";
 import zhCN from "./zh-CN.json";
-import es from "./es.json";
 import { files } from "../test/sourceFiles.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -841,14 +840,15 @@ describe("R711000 internationalisation and reader language", () => {
       return !(cut < 0 ? text : text.slice(0, cut)).includes(`"${sentence}"`);
     });
     expect(reworded.map(named)).toEqual([]);
-    // Spanish is hidden, so `setLocale` cannot show it: each sentence needs its own `es.json` key.
-    expect(held.filter(({ sentence }) => !Object.hasOwn(es, sentence)).map(named)).toEqual([]);
 
     const sent = [...held.filter(({ sentence }) => sentence !== template), filled];
     expect(sent.filter(({ sentence }) => t(sentence) !== sentence).map(named)).toEqual([]);
     await setLocale("zh-CN");
     const unread = sent.filter(({ sentence }) => !HAN.test(t(sentence)) || ENGLISH_RUN.test(t(sentence)));
     expect(unread.map(named)).toEqual([]);
+    // A load that fails keeps Chinese in force, which differs from the English too, so the switch is asserted.
+    await expect(setLocale("es")).resolves.toBe("es");
+    expect(sent.filter(({ sentence }) => t(sentence) === sentence).map(named)).toEqual([]);
   });
 
   it("R711000 every sentence the client wraps in t() has a zh-CN entry", () => {

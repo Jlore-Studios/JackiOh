@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #190 Deal with the Devil (R5865010, R7767003, R7767004, R7767005, R7767006, R7784009, R7784010,
-//! R8389003, R767000, R9131012, R177, R4665000, R9067000).
+//! R8389003, R767000, R9131012, R177, R4665000, R9067000, R9994005).
 //! Before #9131 (`script_before_9131`) Cast on Discard and its own "End of turn: Discard this" (E14). Since issue #8389 its four deals are declared
 //! modes (R81): a play names one, and a cast that names none rolls one (R7784010), its discard cast asking
 //! none (`discardCastRollsModes`, R8389003); an `optionTaken` cue names the deal as it begins (R8389003). Crowdsourced Help's Wardrum Blob
@@ -10,6 +10,9 @@
 //! its Field Spells and Traps in play, only Units gaining Fragile and Brittle; `script_before_9305` passes them by.
 //! Since #9067 (R9067000) it also adds a `radiantPlays` modifier, so each later play, a Spell too, resolves on its
 //! Radiant face (R214); the watch keeps the summons, the casts and Fragile. `script_before_9067` has the watch alone.
+//! Since #9994 (R9994005) Midas's Touch makes the first card (Radiant: two) played each turn Radiant and gives every
+//! permanent Brittle, Payday Loan pays its mana at once, and Metal Flesh and Crowdsourced Help changed their
+//! numbers; `script_before_9994` keeps the deals before.
 
 use jackioh_engine::effects::{chosen_options, give_brittle};
 use jackioh_engine::plague::reachable_permanents_on_field;
@@ -26,11 +29,16 @@ const METAL_FLESH: i32 = 0;
 const MIDAS: i32 = 1;
 const CROWDSOURCED: i32 = 2;
 const DEAL_NAMES: [&str; 4] = ["Metal Flesh", "Midas's Touch", "Crowdsourced Help", "Payday Loan"];
-/// "Set your HP to (1)".
+/// "Set your HP to (1)", until #9994 declared `health`.
 const METAL_FLESH_HEALTH: i32 = 1;
+/// R9994005: "Your first (Radiant: two) card(s) you play each turn".
+const MIDAS_PLAYS: i32 = 1;
+const MIDAS_PLAYS_RADIANT: i32 = 2;
 /// R7784009: each act's added chance to be harmful, in percent (Radiant: a little off).
-const OFF_STEP_BASE: i32 = 20;
-const OFF_STEP_RADIANT: i32 = 10;
+const OFF_STEP_BASE: i32 = 25;
+const OFF_STEP_RADIANT: i32 = 15;
+const OFF_STEP_BASE_BEFORE_9994: i32 = 20;
+const OFF_STEP_RADIANT_BEFORE_9994: i32 = 10;
 /// R7784009: the Blob's memory keys.
 pub const OFF_STEP: &str = "offStep";
 const OFF_ACTS: &str = "offActs";
@@ -44,7 +52,7 @@ const BRITTLE: &str = "brittle";
 fn metal_flesh(ctx: &EffectContext<'_>) -> Vec<Effect> {
     vec![
         set_health(json_as(
-            json!({ "to": { "of": "selfHero" }, "value": METAL_FLESH_HEALTH }),
+            json!({ "to": { "of": "selfHero" }, "value": param_or(ctx, "health", METAL_FLESH_HEALTH) }),
         )),
         gain_hero_armor(json_as(json!({ "amount": param(ctx, "armor") }))),
     ]
@@ -97,6 +105,40 @@ fn add_radiant_plays(ctx: &EffectContext<'_>) -> Option<Effect> {
 /// R9131012: Midas's Brittle, set as every "Brittle N" given is (R385).
 fn make_brittle(instance_id: &str, n: i32) -> Effect {
     give_brittle(json_as(json!({ "instanceId": instance_id, "n": n })))
+}
+
+/// R9994005: Fragile on a Unit, for a permanent of another type has no Health, and Brittle on every permanent.
+fn midas_wear(instance_id: &str, unit: bool, brittle: i32) -> Vec<Effect> {
+    let mut effects = Vec::new();
+    if unit {
+        effects.push(grant_keyword(json_as(json!({
+            "target": { "of": "instance", "instanceId": instance_id },
+            "keyword": { "kind": "Fragile" }
+        }))));
+    }
+    effects.push(make_brittle(instance_id, brittle));
+    effects
+}
+
+/// R9994005: their first plays each turn are Radiant, and their permanents, now and later, wear thin.
+fn midas_first_plays(ctx: &EffectContext<'_>, radiant: bool, brittle: i32) -> Vec<Effect> {
+    let plays = if radiant { MIDAS_PLAYS_RADIANT } else { MIDAS_PLAYS };
+    let mut effects = vec![add_player_modifier(json_as(json!({
+        "mod": { "kind": "radiantFirstPlays", "plays": plays, "expiry": { "until": "never" } },
+    })))];
+    for card in reachable_permanents_on_field(ctx.state, ctx.controller) {
+        if card.controller == ctx.controller {
+            effects.extend(midas_wear(&card.id, card_type_of(&*ctx.state, card) == CardType::Unit, brittle));
+        }
+    }
+    effects.push(watch_summons(WatchSummonsArgs {
+        step: MIDAS_STEP.to_string(),
+        label: format!("Whenever a permanent enters under you, it gains Fragile and Brittle {brittle}"),
+        hook: None,
+        data: Some(IndexMap::from([(BRITTLE.to_string(), json!(brittle))])),
+        units_only: None,
+    }));
+    effects
 }
 
 /// `since`: from #8566 it watches every later summon and play (R8566016), and from #9305 its Radiant face reaches the
@@ -155,8 +197,13 @@ fn midas(ctx: &EffectContext<'_>, radiant: bool, since: Since, brittle: Option<i
     effects
 }
 
-fn crowdsourced(radiant: bool) -> Vec<Effect> {
-    let step = if radiant { OFF_STEP_RADIANT } else { OFF_STEP_BASE };
+fn crowdsourced(radiant: bool, since: Since) -> Vec<Effect> {
+    let step = match (radiant, since >= Since::Issue9994) {
+        (false, true) => OFF_STEP_BASE,
+        (true, true) => OFF_STEP_RADIANT,
+        (false, false) => OFF_STEP_BASE_BEFORE_9994,
+        (true, false) => OFF_STEP_RADIANT_BEFORE_9994,
+    };
     vec![summon(json_as(
         json!({ "defId": WARDRUM_BLOB, "memory": { OFF_STEP: step } }),
     ))]
@@ -208,20 +255,23 @@ fn harmful_cast(radiant: bool) -> Effect {
     })
 }
 
-/// `no_growth`: #8566's stop on its controller's crystals (R8566015).
-fn payday_loan(ctx: &EffectContext<'_>, no_growth: bool) -> Vec<Effect> {
-    vec![
-        set_max_mana(json_as(json!({ "amount": param(ctx, "mana") }))),
-        lose_max_mana_each_turn(LoseMaxManaArgs {
-            amount: PAYDAY_UPKEEP,
-            player: None,
-            no_growth: no_growth.then_some(true),
-        }),
-    ]
+/// Since #8566 its controller's crystals stop growing (R8566015); since #9994 the mana comes at once (R9994005).
+fn payday_loan(ctx: &EffectContext<'_>, since: Since) -> Vec<Effect> {
+    let mana = param(ctx, "mana");
+    let mut effects = vec![set_max_mana(json_as(json!({ "amount": mana })))];
+    if since >= Since::Issue9994 {
+        effects.push(gain_mana(json_as(json!({ "amount": mana }))));
+    }
+    effects.push(lose_max_mana_each_turn(LoseMaxManaArgs {
+        amount: PAYDAY_UPKEEP,
+        player: None,
+        no_growth: (since >= Since::BalanceVgIi).then_some(true),
+    }));
+    effects
 }
 
 /// Which patch's text a face runs: #8389's declared modes, #8566's deals (R8566015, R8566016), #9131's (R9131012),
-/// #9305's Midas's Touch (R7784010), #9067's (R9067000).
+/// #9305's Midas's Touch (R7784010), #9067's (R9067000), #9994's deals (R9994005).
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Since {
     Start,
@@ -230,15 +280,17 @@ enum Since {
     BalanceVgIv,
     Issue9305,
     Issue9067,
+    Issue9994,
 }
 
 fn deal_effects(ctx: &mut EffectContext<'_>, deal: i32, radiant: bool, since: Since) -> Vec<Effect> {
     let brittle = (since >= Since::BalanceVgIv).then(|| param(&*ctx, BRITTLE));
     match deal {
         METAL_FLESH => metal_flesh(ctx),
+        MIDAS if since >= Since::Issue9994 => midas_first_plays(ctx, radiant, param(&*ctx, BRITTLE)),
         MIDAS => midas(ctx, radiant, since, brittle),
-        CROWDSOURCED => crowdsourced(radiant),
-        _ => payday_loan(ctx, since >= Since::BalanceVgIi),
+        CROWDSOURCED => crowdsourced(radiant, since),
+        _ => payday_loan(ctx, since),
     }
 }
 
@@ -309,8 +361,12 @@ fn face(radiant: bool, since: Since) -> Script {
                     return Vec::new();
                 }
                 let brittle = ctx.data.get(BRITTLE).and_then(Value::as_i64).and_then(|n| i32::try_from(n).ok());
-                let made = since >= Since::Issue9067 && made_radiant_as_played(ctx, &id);
-                midas_touch(&id, unit, made, brittle)
+                if since < Since::Issue9994 {
+                    let made = since >= Since::Issue9067 && made_radiant_as_played(ctx, &id);
+                    return midas_touch(&id, unit, made, brittle);
+                }
+                let lies = find_instance(&*ctx.state, &id).is_some_and(|card| card.zone.z() == ZoneName::Field);
+                brittle.filter(|_| lies).map(|n| midas_wear(&id, unit, n)).unwrap_or_default()
             }),
         )]),
         ..Script::default()
@@ -318,6 +374,13 @@ fn face(radiant: bool, since: Since) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: face(false, Since::Issue9994),
+        radiant: face(true, Since::Issue9994),
+    }
+}
+
+pub fn script_before_9994() -> CardScripts {
     CardScripts {
         base: face(false, Since::Issue9067),
         radiant: face(true, Since::Issue9067),
@@ -486,33 +549,149 @@ mod tests {
     }
 
     #[test]
+    fn r9994005_metal_flesh_sets_its_heros_health_to_5_or_10_with_armor() {
+        for (radiant, health, armor) in [(false, 5, 20), (true, 10, 40)] {
+            let s = devil(radiant, METAL_FLESH);
+            assert_eq!(s.state().players[P1].hero.health, health);
+            assert_eq!(jackioh_engine::damage::hero_armor_of(s.state(), P1), armor);
+        }
+    }
+
+    /// p1 plays the deal, then every other card of `hand`; which of them are Radiant.
+    fn played_after_midas(radiant: bool, hand: &[&str]) -> (Scenario, Vec<bool>) {
+        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        cards.extend(hand.iter().map(|def| json!(def)));
+        let mut s = scenario(json!({
+            "seed": "devil-first-plays",
+            "p1": { "hand": cards, "library": filler(6), "mana": 10 },
+            "p2": { "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        let ids: Vec<String> = s.hand(P1).iter().skip(1).map(|card| card.id.clone()).collect();
+        s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+        let made = ids
+            .iter()
+            .zip(1..)
+            .map(|(id, zone)| {
+                s.play(id, json!({ "zone": zone }));
+                s.card(id.as_str()).radiant
+            })
+            .collect();
+        (s, made)
+    }
+
+    #[test]
+    fn r9994005_midas_makes_the_first_plays_of_each_turn_radiant_its_own_counting() {
+        for (radiant, this_turn) in [(false, [false, false]), (true, [true, false])] {
+            let (mut s, made) = played_after_midas(radiant, &[VANILLA, VANILLA]);
+            assert_eq!(made, this_turn, "radiant {radiant}: the deal was the turn's first play");
+            s.end_turn();
+            s.end_turn();
+            s.state_mut().players[P1].mana.current = 10;
+            let drawn = s.hand(P1)[0].id.clone();
+            assert!(!s.card(drawn.as_str()).radiant, "Radiant only as it is played");
+            s.play(&drawn, json!({}));
+            assert!(s.card(drawn.as_str()).radiant, "radiant {radiant}: the next turn's first");
+        }
+    }
+
+    #[test]
+    fn r9994005_a_first_play_already_radiant_is_not_cued_again() {
+        for radiant in [false, true] {
+            let mut s = midas_taken(true);
+            let id = handed(&mut s, VANILLA, radiant);
+            s.play(id.as_str(), json!({ "zone": 2 }));
+            assert!(s.card(id.as_str()).radiant);
+            assert_eq!(radiant_cues(&s).len(), usize::from(!radiant), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r9994005_midas_wears_every_permanent_of_theirs_out_now_and_later() {
+        for radiant in [false, true] {
+            let mut s = devil_over_a_backrow(radiant, false);
+            for lane in [1, 2] {
+                let card = backrow_card(&s, P1, lane);
+                assert!(!card.radiant, "it makes nothing Radiant where it lies");
+                assert_eq!(brittle_of(&card), Some(2), "{}", card.def_id);
+                assert!(!fragile(&s, &card), "no Health to be Fragile: {}", card.def_id);
+                assert_eq!(brittle_of(&backrow_card(&s, P2, lane)), None, "not the opponent's");
+            }
+            assert_ne!(backrow_card(&s, P1, 2).face_up, Some(true), "the Trap stays face-down");
+            let wall = s.unit_at(P1, 1);
+            assert!(!wall.radiant && fragile(&s, &wall));
+            assert_eq!(brittle_of(&wall), Some(2));
+            let spare = s.hand(P1)[0].id.clone();
+            s.play(&spare, json!({}));
+            assert!(s.card(spare.as_str()).brittle.is_none(), "a Spell is no permanent");
+        }
+        let (s, _) = played_after_midas(false, &[VANILLA, FIELD_SPELL]);
+        let unit = s.unit_at(P1, 1);
+        assert!(fragile(&s, &unit));
+        assert_eq!(brittle_of(&unit), Some(2), "a Unit played later");
+        assert_eq!(brittle_of(&backrow_card(&s, P1, 2)), Some(2), "a Field Spell played later");
+    }
+
+    #[test]
+    fn r9994005_payday_loan_gives_its_mana_at_once() {
+        for (radiant, mana) in [(false, 8), (true, 10)] {
+            let s = devil(radiant, 3);
+            assert_eq!(s.state().players[P1].mana.current, 5 - 1 + mana, "radiant {radiant}");
+            crate::under_kept(ID, script_before_9994(), || {
+                assert_eq!(devil(radiant, 3).state().players[P1].mana.current, 5 - 1, "R767000");
+            });
+        }
+    }
+
+    /// 100%, 75%, 50%, 25%, then never.
+    #[test]
+    fn r9994005_a_base_blob_never_helps_from_its_fifth_act_and_a_radiant_one_slips_by_15() {
+        assert_eq!((OFF_STEP_BASE, OFF_STEP_RADIANT), (25, 15));
+        assert_eq!((0..5).map(|act| PERCENT - OFF_STEP_BASE * act).collect::<Vec<_>>(), [100, 75, 50, 25, 0]);
+        crate::under_kept(ID, script_before_9994(), || {
+            for (radiant, step) in [(false, 20), (true, 10)] {
+                let s = devil(radiant, CROWDSOURCED);
+                assert_eq!(s.card(WARDRUM_BLOB).memory.get(OFF_STEP), Some(&json!(step)), "R767000");
+            }
+        });
+    }
+
+    #[test]
     fn r7784010_metal_flesh_sets_its_heros_health_to_1_with_armor() {
-        let s = devil(false, METAL_FLESH);
-        assert_eq!(s.state().players[P1].hero.health, METAL_FLESH_HEALTH);
-        assert_eq!(jackioh_engine::damage::hero_armor_of(s.state(), P1), 20);
+        crate::under_kept_as(ID, script_before_9994(), crate::undeclared(&["health"]), || {
+            let s = devil(false, METAL_FLESH);
+            assert_eq!(s.state().players[P1].hero.health, METAL_FLESH_HEALTH);
+            assert_eq!(jackioh_engine::damage::hero_armor_of(s.state(), P1), 20);
+        });
     }
 
     #[test]
     fn r7784010_radiant_metal_flesh_sets_its_heros_health_to_1_with_armor_40() {
-        let s = devil(true, METAL_FLESH);
-        assert_eq!(s.state().players[P1].hero.health, METAL_FLESH_HEALTH);
-        assert_eq!(jackioh_engine::damage::hero_armor_of(s.state(), P1), 40);
+        crate::under_kept_as(ID, script_before_9994(), crate::undeclared(&["health"]), || {
+            let s = devil(true, METAL_FLESH);
+            assert_eq!(s.state().players[P1].hero.health, METAL_FLESH_HEALTH);
+            assert_eq!(jackioh_engine::damage::hero_armor_of(s.state(), P1), 40);
+        });
     }
 
     #[test]
     fn r7784010_midas_makes_its_units_radiant_and_fragile() {
-        let s = devil(false, MIDAS);
-        let wall = s.unit_at(P1, 1);
-        assert!(wall.radiant);
-        assert!(jackioh_engine::layers::unit_has(
-            s.state(),
-            &wall,
-            KeywordKind::Fragile
-        ));
-        assert!(
-            s.hand(P1).iter().all(|card| !card.radiant),
-            "the base face: its Units alone"
-        );
+        crate::under_kept(ID, script_before_9994(), || {
+            let s = devil(false, MIDAS);
+            let wall = s.unit_at(P1, 1);
+            assert!(wall.radiant);
+            assert!(jackioh_engine::layers::unit_has(
+                s.state(),
+                &wall,
+                KeywordKind::Fragile
+            ));
+            assert!(
+                s.hand(P1).iter().all(|card| !card.radiant),
+                "the base face: its Units alone"
+            );
+        });
     }
 
     fn brittle_of(card: &CardInstance) -> Option<i32> {
@@ -521,26 +700,28 @@ mod tests {
 
     #[test]
     fn r9131012_midas_gives_its_units_brittle_2_those_played_later_too_and_no_other_card() {
-        for radiant in [false, true] {
-            let mut s = scenario(json!({
-                "seed": "devil-midas-brittle",
-                "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }, VANILLA, SPELL],
-                    "field": [WALL],
-                    "library": filler(4),
-                    "mana": 10,
-                },
-                "p2": { "field": [WALL], "library": filler(4) },
-            }));
-            s.state_mut().players[P1].auto_end_turn = Some(false);
-            s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
-            s.play(VANILLA, json!({ "zone": 2 }));
-            for lane in [1, 2] {
-                assert_eq!(brittle_of(&s.unit_at(P1, lane)), Some(2), "radiant {radiant}, lane {lane}");
+        crate::under_kept(ID, script_before_9994(), || {
+            for radiant in [false, true] {
+                let mut s = scenario(json!({
+                    "seed": "devil-midas-brittle",
+                    "p1": {
+                        "hand": [{ "def": ID, "radiant": radiant }, VANILLA, SPELL],
+                        "field": [WALL],
+                        "library": filler(4),
+                        "mana": 10,
+                    },
+                    "p2": { "field": [WALL], "library": filler(4) },
+                }));
+                s.state_mut().players[P1].auto_end_turn = Some(false);
+                s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+                s.play(VANILLA, json!({ "zone": 2 }));
+                for lane in [1, 2] {
+                    assert_eq!(brittle_of(&s.unit_at(P1, lane)), Some(2), "radiant {radiant}, lane {lane}");
+                }
+                assert_eq!(brittle_of(&s.unit_at(P2, 1)), None, "not an enemy's");
+                assert!(s.hand(P1).iter().all(|card| card.brittle.is_none()), "radiant {radiant}: no Spell");
             }
-            assert_eq!(brittle_of(&s.unit_at(P2, 1)), None, "not an enemy's");
-            assert!(s.hand(P1).iter().all(|card| card.brittle.is_none()), "radiant {radiant}: no Spell");
-        }
+        });
     }
 
     #[test]
@@ -554,12 +735,14 @@ mod tests {
 
     #[test]
     fn r7784010_radiant_midas_makes_every_card_radiant() {
-        let s = devil(true, MIDAS);
-        let side = &s.state().players[P1];
-        for card in nonempty(side.hand.iter().chain(side.library.iter()).collect(), "cards") {
-            assert!(card.radiant, "{}", card.def_id);
-        }
-        assert!(s.unit_at(P1, 1).radiant);
+        crate::under_kept(ID, script_before_9994(), || {
+            let s = devil(true, MIDAS);
+            let side = &s.state().players[P1];
+            for card in nonempty(side.hand.iter().chain(side.library.iter()).collect(), "cards") {
+                assert!(card.radiant, "{}", card.def_id);
+            }
+            assert!(s.unit_at(P1, 1).radiant);
+        });
     }
 
     /// core-006, a Field Spell, and core-041, a Trap.
@@ -600,64 +783,72 @@ mod tests {
 
     #[test]
     fn r7784010_radiant_midas_reaches_field_spells_and_set_traps_without_fragile() {
-        let s = devil_over_a_backrow(true, false);
-        for lane in [1, 2] {
-            let card = backrow_card(&s, P1, lane);
-            assert!(card.radiant, "{}", card.def_id);
-            assert!(!fragile(&s, &card), "only Units gain Fragile: {}", card.def_id);
-            assert_eq!(brittle_of(&card), None, "nor Brittle (R9131012): {}", card.def_id);
-            assert!(!backrow_card(&s, P2, lane).radiant, "the opponent's stays");
-        }
-        assert_ne!(backrow_card(&s, P1, 2).face_up, Some(true), "the Trap stays face-down");
-        assert!(fragile(&s, &s.unit_at(P1, 1)), "the Unit still gains it");
-        assert_eq!(brittle_of(&s.unit_at(P1, 1)), Some(2));
+        crate::under_kept(ID, script_before_9994(), || {
+            let s = devil_over_a_backrow(true, false);
+            for lane in [1, 2] {
+                let card = backrow_card(&s, P1, lane);
+                assert!(card.radiant, "{}", card.def_id);
+                assert!(!fragile(&s, &card), "only Units gain Fragile: {}", card.def_id);
+                assert_eq!(brittle_of(&card), None, "nor Brittle (R9131012): {}", card.def_id);
+                assert!(!backrow_card(&s, P2, lane).radiant, "the opponent's stays");
+            }
+            assert_ne!(backrow_card(&s, P1, 2).face_up, Some(true), "the Trap stays face-down");
+            assert!(fragile(&s, &s.unit_at(P1, 1)), "the Unit still gains it");
+            assert_eq!(brittle_of(&s.unit_at(P1, 1)), Some(2));
+        });
     }
 
     #[test]
     fn r7784010_base_midas_leaves_the_backrow_alone() {
-        let s = devil_over_a_backrow(false, false);
-        for lane in [1, 2] {
-            assert!(!backrow_card(&s, P1, lane).radiant);
-        }
+        crate::under_kept(ID, script_before_9994(), || {
+            let s = devil_over_a_backrow(false, false);
+            for lane in [1, 2] {
+                assert!(!backrow_card(&s, P1, lane).radiant);
+            }
+        });
     }
 
     #[test]
     fn r7784010_r177_midas_does_not_tell_the_opponent_about_a_set_trap() {
-        // The view carries the redacted events of the play too.
-        let told = |trap_radiant: bool| js(&devil_over_a_backrow(true, trap_radiant).view(P2)).to_string();
-        let view = told(false);
-        assert!(view.contains("radiantSet"), "PREMISE: the view carries the Make Radiants: {view}");
-        assert!(!view.contains(TRAP), "{view}");
-        assert_eq!(told(true), view, "nor whether it was Radiant before");
+        crate::under_kept(ID, script_before_9994(), || {
+            // The view carries the redacted events of the play too.
+            let told = |trap_radiant: bool| js(&devil_over_a_backrow(true, trap_radiant).view(P2)).to_string();
+            let view = told(false);
+            assert!(view.contains("radiantSet"), "PREMISE: the view carries the Make Radiants: {view}");
+            assert!(!view.contains(TRAP), "{view}");
+            assert_eq!(told(true), view, "nor whether it was Radiant before");
+        });
     }
 
     /// R4665000: S #9 Ticketed stacked on its own Unit lies on the unit zone, a Field Spell in play.
     #[test]
     fn r7784010_r4665000_radiant_midas_reaches_a_field_spell_lying_on_a_unit_zone() {
-        const TICKETED: &str = "stinkyscape-009";
-        let mut s = scenario(json!({
-            "seed": "devil-lying",
-            "p1": {
-                "hand": [{ "def": ID, "radiant": true }, TICKETED, SPELL],
-                "field": [WALL, VANILLA],
-                "library": filler(4),
-                "mana": 10,
-            },
-            "p2": { "library": filler(4) },
-        }));
-        s.state_mut().players[P1].auto_end_turn = Some(false);
-        let covered = s.unit_at(P1, 2).id;
-        s.play(TICKETED, json!({ "targets": pick::id(&covered) }));
-        let lying = s.card(TICKETED).clone();
-        assert!(
-            jackioh_engine::zones::lies_on_unit_zone(s.state(), &lying),
-            "PREMISE: it lies there"
-        );
-        s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
-        let lying = s.card(lying.id.as_str()).clone();
-        assert!(lying.radiant);
-        assert!(!fragile(&s, &lying));
-        assert_eq!(brittle_of(&lying), None);
+        crate::under_kept(ID, script_before_9994(), || {
+            const TICKETED: &str = "stinkyscape-009";
+            let mut s = scenario(json!({
+                "seed": "devil-lying",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": true }, TICKETED, SPELL],
+                    "field": [WALL, VANILLA],
+                    "library": filler(4),
+                    "mana": 10,
+                },
+                "p2": { "library": filler(4) },
+            }));
+            s.state_mut().players[P1].auto_end_turn = Some(false);
+            let covered = s.unit_at(P1, 2).id;
+            s.play(TICKETED, json!({ "targets": pick::id(&covered) }));
+            let lying = s.card(TICKETED).clone();
+            assert!(
+                jackioh_engine::zones::lies_on_unit_zone(s.state(), &lying),
+                "PREMISE: it lies there"
+            );
+            s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+            let lying = s.card(lying.id.as_str()).clone();
+            assert!(lying.radiant);
+            assert!(!fragile(&s, &lying));
+            assert_eq!(brittle_of(&lying), None);
+        });
     }
 
     /// Radiant under `kept`, a Field Spell and a set Trap beside the Wall. `declares`: it takes a declared
@@ -808,21 +999,23 @@ mod tests {
 
     #[test]
     fn r8566016_midas_touch_makes_each_unit_summoned_or_played_later_radiant_and_fragile() {
-        let mut s = scenario(json!({
-            "seed": "devil-midas-lasts",
-            "p1": { "hand": [ID, VANILLA, SPELL], "field": [WALL], "library": filler(4), "mana": 10 },
-            "p2": { "library": filler(4) },
-        }));
-        s.state_mut().players[P1].auto_end_turn = Some(false);
-        s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
-        s.play(VANILLA, json!({ "zone": 2 }));
-        let played = s.unit_at(P1, 2);
-        assert!(played.radiant, "a Unit played later is Radiant");
-        assert!(jackioh_engine::layers::unit_has(s.state(), &played, KeywordKind::Fragile));
-        assert!(
-            s.hand(P1).iter().all(|card| !card.radiant),
-            "the base face reaches no card in hand"
-        );
+        crate::under_kept(ID, script_before_9994(), || {
+            let mut s = scenario(json!({
+                "seed": "devil-midas-lasts",
+                "p1": { "hand": [ID, VANILLA, SPELL], "field": [WALL], "library": filler(4), "mana": 10 },
+                "p2": { "library": filler(4) },
+            }));
+            s.state_mut().players[P1].auto_end_turn = Some(false);
+            s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+            s.play(VANILLA, json!({ "zone": 2 }));
+            let played = s.unit_at(P1, 2);
+            assert!(played.radiant, "a Unit played later is Radiant");
+            assert!(jackioh_engine::layers::unit_has(s.state(), &played, KeywordKind::Fragile));
+            assert!(
+                s.hand(P1).iter().all(|card| !card.radiant),
+                "the base face reaches no card in hand"
+            );
+        });
     }
 
     #[test]
@@ -932,7 +1125,8 @@ mod tests {
     /// Runs with `PEK`'s Cry as this effect, so a play of it stands in for any card that casts or summons.
     fn with_pek_doing(effect: fn() -> Effect, run: impl FnOnce()) {
         let face = || Script { cry: Some(hook(move |_ctx| vec![effect()])), ..Script::default() };
-        crate::under_kept(PEK, CardScripts { base: face(), radiant: face() }, run);
+        let pek = CardScripts { base: face(), radiant: face() };
+        crate::under_kept_all(vec![(ID, script_before_9994()), (PEK, pek)], run);
     }
 
     fn cast_of(def_id: &str, radiant: bool) -> Effect {
@@ -945,104 +1139,116 @@ mod tests {
 
     #[test]
     fn r9067000_a_spell_reaching_the_hand_later_resolves_on_its_radiant_face() {
-        let mut s = midas_taken(true);
-        assert_eq!(strike(&mut s), 8, "on the deal's turn");
-        assert_eq!(strike(&mut s), 8, "and no play spends it");
-        to_my_next_turn(&mut s);
-        assert_eq!(strike(&mut s), 8, "nor a turn's end");
-        let badges: Vec<String> = s.view(P1).you.modifiers.iter().map(|held| held.label.clone()).collect();
-        assert!(badges.contains(&"Each card you play becomes Radiant".to_string()), "{badges:?}");
+        crate::under_kept(ID, script_before_9994(), || {
+            let mut s = midas_taken(true);
+            assert_eq!(strike(&mut s), 8, "on the deal's turn");
+            assert_eq!(strike(&mut s), 8, "and no play spends it");
+            to_my_next_turn(&mut s);
+            assert_eq!(strike(&mut s), 8, "nor a turn's end");
+            let badges: Vec<String> = s.view(P1).you.modifiers.iter().map(|held| held.label.clone()).collect();
+            assert!(badges.contains(&"Each card you play becomes Radiant".to_string()), "{badges:?}");
+        });
     }
 
     #[test]
     fn r9067000_r214_a_later_play_offers_its_radiant_faces_choices() {
-        let mut s = midas_taken(true);
-        let pek = handed(&mut s, PEK, false);
-        s.expect_refused(|s| s.play(pek.as_str(), json!({})));
-        s.play(pek.as_str(), json!({ "modes": ["enemy"] }));
-        assert_eq!(s.unit_at(P1, 1).position, Some(Position::Atk), "its own Units stay");
-        assert_eq!(s.unit_at(P2, 1).position, Some(Position::Def));
+        crate::under_kept(ID, script_before_9994(), || {
+            let mut s = midas_taken(true);
+            let pek = handed(&mut s, PEK, false);
+            s.expect_refused(|s| s.play(pek.as_str(), json!({})));
+            s.play(pek.as_str(), json!({ "modes": ["enemy"] }));
+            assert_eq!(s.unit_at(P1, 1).position, Some(Position::Atk), "its own Units stay");
+            assert_eq!(s.unit_at(P2, 1).position, Some(Position::Def));
+        });
     }
 
     #[test]
     fn r9067000_a_later_unit_turns_radiant_once_and_gains_fragile() {
-        let mut s = midas_taken(true);
-        let played = handed(&mut s, VANILLA, false);
-        s.play(played.as_str(), json!({ "zone": 2 }));
-        let unit = s.unit_at(P1, 2);
-        assert!(unit.radiant && fragile(&s, &unit));
-        assert_eq!(brittle_of(&unit), Some(2));
-        assert_eq!(radiant_cues(&s), vec![played.clone()]);
-        assert!(
-            s.last_events().iter().any(|event| matches!(
-                event,
-                GameEvent::CardResolved { instance_id, radiant: Some(true), .. } if *instance_id == played
-            )),
-            "Radiant before its Cry, not after"
-        );
+        crate::under_kept(ID, script_before_9994(), || {
+            let mut s = midas_taken(true);
+            let played = handed(&mut s, VANILLA, false);
+            s.play(played.as_str(), json!({ "zone": 2 }));
+            let unit = s.unit_at(P1, 2);
+            assert!(unit.radiant && fragile(&s, &unit));
+            assert_eq!(brittle_of(&unit), Some(2));
+            assert_eq!(radiant_cues(&s), vec![played.clone()]);
+            assert!(
+                s.last_events().iter().any(|event| matches!(
+                    event,
+                    GameEvent::CardResolved { instance_id, radiant: Some(true), .. } if *instance_id == played
+                )),
+                "Radiant before its Cry, not after"
+            );
 
-        with_pek_doing(
-            || summon(json_as(json!({ "defId": VANILLA }))),
-            || {
-                let mut s = midas_taken(true);
-                let pek = handed(&mut s, PEK, true);
-                s.play(pek.as_str(), json!({}));
-                let unit = s.unit_at(P1, 2);
-                assert!(unit.radiant && fragile(&s, &unit), "a summoned Unit");
-                assert_eq!(radiant_cues(&s), vec![unit.id]);
-            },
-        );
+            with_pek_doing(
+                || summon(json_as(json!({ "defId": VANILLA }))),
+                || {
+                    let mut s = midas_taken(true);
+                    let pek = handed(&mut s, PEK, true);
+                    s.play(pek.as_str(), json!({}));
+                    let unit = s.unit_at(P1, 2);
+                    assert!(unit.radiant && fragile(&s, &unit), "a summoned Unit");
+                    assert_eq!(radiant_cues(&s), vec![unit.id]);
+                },
+            );
+        });
     }
 
     #[test]
     fn r9067000_r177_a_trap_set_later_is_cued_once_whichever_face_it_had() {
-        let set = |deals: usize, radiant: bool| {
-            let mut s = midas_taken_times(true, deals);
-            assert_eq!(radiant_plays_held(&s, P1), 1, "{deals} deals");
-            let trap = handed(&mut s, TRAP, radiant);
-            s.play(trap.as_str(), json!({ "zone": 1 }));
-            let card = backrow_card(&s, P1, 1);
-            assert!(card.radiant && card.face_up != Some(true));
-            assert_ne!(card.id, trap, "PREMISE: a set Trap takes a fresh id (R227)");
-            assert_eq!(radiant_cues(&s), vec![trap], "{deals} deals, Radiant {radiant}");
-            let told = js(&s.view(P2)).to_string();
-            assert!(told.contains("radiantSet") && !told.contains(TRAP), "{told}");
-            told
-        };
-        for deals in [1, 2] {
-            assert_eq!(set(deals, false), set(deals, true), "{deals} deals");
-        }
+        crate::under_kept(ID, script_before_9994(), || {
+            let set = |deals: usize, radiant: bool| {
+                let mut s = midas_taken_times(true, deals);
+                assert_eq!(radiant_plays_held(&s, P1), 1, "{deals} deals");
+                let trap = handed(&mut s, TRAP, radiant);
+                s.play(trap.as_str(), json!({ "zone": 1 }));
+                let card = backrow_card(&s, P1, 1);
+                assert!(card.radiant && card.face_up != Some(true));
+                assert_ne!(card.id, trap, "PREMISE: a set Trap takes a fresh id (R227)");
+                assert_eq!(radiant_cues(&s), vec![trap], "{deals} deals, Radiant {radiant}");
+                let told = js(&s.view(P2)).to_string();
+                assert!(told.contains("radiantSet") && !told.contains(TRAP), "{told}");
+                told
+            };
+            for deals in [1, 2] {
+                assert_eq!(set(deals, false), set(deals, true), "{deals} deals");
+            }
+        });
     }
 
     /// A Trap no play set is still cued on either face: its silence would tell a Radiant one (R177).
     #[test]
     fn r9067000_r177_a_trap_cast_by_an_effect_is_cued_whichever_face_it_had() {
-        let cast = |deals: usize, effect: fn() -> Effect| {
-            let mut told = String::new();
-            with_pek_doing(effect, || {
-                let mut s = midas_taken_times(true, deals);
-                let pek = handed(&mut s, PEK, true);
-                s.play(pek.as_str(), json!({}));
-                let card = backrow_card(&s, P1, 1);
-                assert!(card.radiant, "the watch reaches it");
-                assert_eq!(radiant_cues(&s), vec![card.id], "{deals} deals");
-                told = js(&s.view(P2)).to_string();
-            });
-            told
-        };
-        for deals in [1, 2] {
-            assert_eq!(cast(deals, || cast_of(TRAP, false)), cast(deals, || cast_of(TRAP, true)));
-        }
+        crate::under_kept(ID, script_before_9994(), || {
+            let cast = |deals: usize, effect: fn() -> Effect| {
+                let mut told = String::new();
+                with_pek_doing(effect, || {
+                    let mut s = midas_taken_times(true, deals);
+                    let pek = handed(&mut s, PEK, true);
+                    s.play(pek.as_str(), json!({}));
+                    let card = backrow_card(&s, P1, 1);
+                    assert!(card.radiant, "the watch reaches it");
+                    assert_eq!(radiant_cues(&s), vec![card.id], "{deals} deals");
+                    told = js(&s.view(P2)).to_string();
+                });
+                told
+            };
+            for deals in [1, 2] {
+                assert_eq!(cast(deals, || cast_of(TRAP, false)), cast(deals, || cast_of(TRAP, true)));
+            }
+        });
     }
 
     #[test]
     fn r9067000_an_already_radiant_card_played_face_up_is_not_cued_again() {
-        let mut s = midas_taken(true);
-        for (def, opts) in [(VANILLA, json!({ "zone": 2 })), (STRIKE, json!({ "targets": pick::hero("p2") }))] {
-            let id = handed(&mut s, def, true);
-            s.play(id.as_str(), opts);
-            assert!(radiant_cues(&s).is_empty(), "{def}");
-        }
+        crate::under_kept(ID, script_before_9994(), || {
+            let mut s = midas_taken(true);
+            for (def, opts) in [(VANILLA, json!({ "zone": 2 })), (STRIKE, json!({ "targets": pick::hero("p2") }))] {
+                let id = handed(&mut s, def, true);
+                s.play(id.as_str(), opts);
+                assert!(radiant_cues(&s).is_empty(), "{def}");
+            }
+        });
     }
 
     #[test]
@@ -1064,40 +1270,46 @@ mod tests {
     /// Classic #23 Devil's Pact makes the card a base Book of Flame, 4 damage (8 Radiant).
     #[test]
     fn r9067000_a_replaced_play_is_still_a_play() {
-        let mut s = midas_taken(true);
-        s.state_mut().players[P1].mods.push(json_as(json!({
-            "id": "m-pact",
-            "expiry": { "until": "never" },
-            "kind": "replacePlays",
-            "defId": "classic-016",
-            "radiant": false,
-        })));
-        let id = handed(&mut s, VANILLA, false);
-        let before = s.state().players[P2].hero.health;
-        s.play(id.as_str(), json!({ "zone": 2 }));
-        s.answer(pick::hero("p2"));
-        assert_eq!(before - s.state().players[P2].hero.health, 8);
+        crate::under_kept(ID, script_before_9994(), || {
+            let mut s = midas_taken(true);
+            s.state_mut().players[P1].mods.push(json_as(json!({
+                "id": "m-pact",
+                "expiry": { "until": "never" },
+                "kind": "replacePlays",
+                "defId": "classic-016",
+                "radiant": false,
+            })));
+            let id = handed(&mut s, VANILLA, false);
+            let before = s.state().players[P2].hero.health;
+            s.play(id.as_str(), json!({ "zone": 2 }));
+            s.answer(pick::hero("p2"));
+            assert_eq!(before - s.state().players[P2].hero.health, 8);
+        });
     }
 
     #[test]
     fn r9067000_the_base_face_leaves_later_spells_alone() {
-        let mut s = midas_taken(false);
-        assert_eq!(radiant_plays_held(&s, P1), 0);
-        assert_eq!(strike(&mut s), 4);
-        let trap = handed(&mut s, TRAP, false);
-        s.play(trap.as_str(), json!({ "zone": 1 }));
-        assert!(!backrow_card(&s, P1, 1).radiant);
-        assert!(radiant_cues(&s).is_empty());
+        crate::under_kept(ID, script_before_9994(), || {
+            let mut s = midas_taken(false);
+            assert_eq!(radiant_plays_held(&s, P1), 0);
+            assert_eq!(strike(&mut s), 4);
+            let trap = handed(&mut s, TRAP, false);
+            s.play(trap.as_str(), json!({ "zone": 1 }));
+            assert!(!backrow_card(&s, P1, 1).radiant);
+            assert!(radiant_cues(&s).is_empty());
+        });
     }
 
     #[test]
     fn r9067000_the_opponents_plays_keep_their_faces() {
-        let mut s = midas_taken(true);
-        s.end_turn();
-        let before = s.state().players[P1].hero.health;
-        s.play(STRIKE, json!({ "targets": pick::hero("p1") }));
-        assert_eq!(before - s.state().players[P1].hero.health, 4);
-        assert_eq!(radiant_plays_held(&s, P2), 0);
+        crate::under_kept(ID, script_before_9994(), || {
+            let mut s = midas_taken(true);
+            s.end_turn();
+            let before = s.state().players[P1].hero.health;
+            s.play(STRIKE, json!({ "targets": pick::hero("p1") }));
+            assert_eq!(before - s.state().players[P1].hero.health, 4);
+            assert_eq!(radiant_plays_held(&s, P2), 0);
+        });
     }
 
     #[test]

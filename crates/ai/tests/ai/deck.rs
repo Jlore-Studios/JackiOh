@@ -767,7 +767,7 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "classic-009",
                     "classicplus-062",
                     "core-038",
-                    "core-055",
+                    "core-057",
                 ],
             ),
             (
@@ -827,12 +827,12 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "classic-066",
                     "classicplus-037",
                     "core-001",
-                    "core-078",
-                    "core-072",
+                    "core-079",
+                    "core-062",
                     "core-066",
                     "classicplus-060",
-                    "core-093",
-                    "classic-061",
+                    "core-089",
+                    "classic-062",
                     "classicplus-024",
                 ],
             ),
@@ -873,7 +873,7 @@ mod r1370_a_deck_that_leans_on_a_set {
         // Recorded deals read the pools as they are, not as the pool probe (#3117) rotates them: `gatedSets`
         // (R1390) and R1420 keep a later set out, and a set's release re-pins them by design. Every pin is
         // dealt before any is compared, so one failure shows every new deck and cursor. Re-pinned when Pile On
-        // went to (6) (R7203031), the easy deck when #8341 moved costs, #8566 and #9280.
+        // went to (6) (R7203031), the easy deck when #8341 moved costs, #8566, #9280 and #9994.
         with_pool_shift(0, || {
             let mut dealt = Vec::new();
             let mut pinned = Vec::new();
@@ -2382,12 +2382,12 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "classicplus-018",
                     "classicplus-035",
                     "classic-050",
-                    "classicplus-065",
-                    "classic-028",
-                    "classic-041",
+                    "classicplus-064",
+                    "classic-027",
+                    "classic-037",
                     "core-050",
-                    "core-037",
-                    "core-053",
+                    "core-043",
+                    "core-057",
                 ],
             ),
             (
@@ -2419,13 +2419,13 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "core-002",
                     "classic-074",
                     "classicplus-073",
-                    "classic-058",
+                    "classic-056",
                     "core-052",
                     "classicplus-001",
                     "classicplus-032",
-                    "core-088",
+                    "core-085",
                     "classic-038",
-                    "classic-083",
+                    "classic-082",
                 ],
             ),
         ];

@@ -350,3 +350,10 @@ export function minuteSecondText(wholeSeconds: number): string {
   const seconds = total % SECONDS_PER_MINUTE;
   return `${formatNumber(minutes, { useGrouping: false })}:${formatNumber(seconds, { minimumIntegerDigits: SECONDS_DIGITS, useGrouping: false })}`;
 }
+
+/** R9987000: how many friends could take a challenge now, for the Play hub's Challenge a friend. */
+export function friendsOnlineWord(count: number): string {
+  if (count === 0) return t("No friends online");
+  const n = { count: formatNumber(count) };
+  return count === 1 ? t("{count} friend online", n) : t("{count} friends online", n);
+}

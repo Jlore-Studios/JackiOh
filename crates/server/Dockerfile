@@ -26,14 +26,14 @@
 # Build
 # ---------------------------------------------------------------------------
 # On bookworm, the runtime stage's Debian: the binary links the build image's glibc, and plain
-# `rust:1.97-slim` is trixie, whose binary asks for GLIBC_2.38 that bookworm's 2.36 does not have
+# `rust:1.101-slim` is trixie, whose binary asks for GLIBC_2.38 that bookworm's 2.36 does not have
 # (the rehearsal's first boot exited on exactly that). Every build stage starts from this one, so
 # all of them use the same toolchain, which cargo-chef's cached dependencies need.
 #
 # cargo-chef itself, at a pinned version and held to its own lock file, in a layer that is rebuilt
 # only when this line changes. The registry it was fetched from is dropped; the cook below fetches
 # the workspace's own.
-FROM rust:1.97-slim-bookworm AS chef
+FROM rust:1.101-slim-bookworm AS chef
 RUN apt-get update \
  && apt-get install -y --no-install-recommends g++ \
  && rm -rf /var/lib/apt/lists/*

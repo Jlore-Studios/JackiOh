@@ -81,7 +81,7 @@ moves), `packages/ai`, `apps/server` and `ladder/`. `apps/web` (TypeScript/React
 ```
 Cargo.toml                 workspace manifest: members = ["crates/*"], resolver = "3", [workspace.dependencies]
 Cargo.lock                 committed
-rust-toolchain.toml        channel "1.97.0", components rustfmt + clippy, targets wasm32-unknown-unknown
+rust-toolchain.toml        channel "1.101.0", components rustfmt + clippy, targets wasm32-unknown-unknown
 rustfmt.toml               max_width = 110, edition = "2024"
 .cargo/config.toml         [alias] jackioh = "run --release -p jackioh-tools --"
 crates/
@@ -167,7 +167,7 @@ Rules that follow from the tree:
 
 ## 2. Stack
 
-Toolchain: Rust **1.97.0**, edition **2024**, pinned in `rust-toolchain.toml`. Node **24.19.0** and
+Toolchain: Rust **1.101.0**, edition **2024**, pinned in `rust-toolchain.toml`. Node **24.19.0** and
 pnpm **11.3.0** remain for `apps/web` and `e2e` only.
 
 `[workspace.dependencies]` in the root `Cargo.toml` pins every third-party crate. A crate's own
@@ -177,7 +177,7 @@ on this list during Waves 1–3.
 | Crate | Version | Features | Used by |
 |---|---|---|---|
 | serde | 1.0.229 | derive | engine, cards, ai, wasm, server, tools |
-| serde_json | 1.0.151 | — (no `preserve_order`) | engine, cards, ai, wasm, server, tools |
+| serde_json | 1.0.151 | — (no `preserve_order`, but for `crates/cards/build.rs`: its `[build-dependencies]` alone turn it on) | engine, cards, ai, wasm, server, tools |
 | indexmap | 2.14.2 | serde | engine, cards, ai |
 | ts-rs | 12.0.1 | serde-compat, no-serde-warnings | engine (feature `ts`, off by default) |
 | wasm-bindgen | =0.2.129 | — | wasm |
@@ -189,7 +189,7 @@ on this list during Waves 1–3.
 | tower-http | 0.7.1 | cors, trace | server |
 | sqlx | 0.9.0 | runtime-tokio, tls-rustls, postgres, json, time, uuid | server |
 | futures-util | 0.3.34 | — (default-features = false) | server (the statistics' totals read as a stream, `db::pg::stats_totals_load`; already in the lock through sqlx) |
-| jsonwebtoken | 11.1.0 | — | server |
+| jsonwebtoken | 12.0.0 | aws_lc_rs | server |
 | reqwest | 0.13.5 | json, rustls-tls (default-features = false) | server (JWKS, Supabase Auth `/user` and admin calls) |
 | hmac | 0.13.0 | — | server |
 | sha2 | 0.11.0 | — | server |
@@ -1211,7 +1211,7 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 - **Kept on purpose**: E2E mode (fixture tokens and codes are a contract with `e2e/support/config.ts`),
   rematch offers held in memory, finished actors kept in memory through their rematch window (`Registry::reap_finished`), the `vanilla` portrait default for
   old rows, `matches.mode` fallbacks for old rows, the retired `loadouts` tables.
-- **Deploy**: `crates/server/Dockerfile` (multi-stage: `rust:1.97-slim` builds
+- **Deploy**: `crates/server/Dockerfile` (multi-stage: `rust:1.101-slim` builds
   `cargo build --release -p jackioh-server`; `debian:bookworm-slim` with `ca-certificates` runs
   `/app/jackioh-server release`), now run in a Cloudflare container behind the
   site's Worker (`wrangler.jsonc`, `apps/edge`), with the same env contract minus the Node-only keys
@@ -1451,7 +1451,7 @@ log.style: tracing JSON to stdout, server only
 
 Holes the Wave 2 reconcilers found, each settled once and applied to the code (`.fullsend/notes/spec-gaps.md` has the reasoning and `.fullsend/notes/reconcile-decisions.md` the per-crate decisions). Where a section above says otherwise, this section wins.
 
-- **§2, `jsonwebtoken`:** the workspace entry carries `features = ["aws_lc_rs"]` (without a provider 11.1 panics on the first verify; `rust_crypto` until #8237).
+- **§2, `jsonwebtoken`:** the workspace entry carries `features = ["aws_lc_rs"]` (without a provider it panics on the first verify; `rust_crypto` until #8237).
 - **§4.3, three more TS shapes:** an AI node budget or count (`SearchBudget`, `SearchStats`, `NodeCounter`, `find_lethal`'s limit, `MatchRecord.nodes`) is `usize`, the AI's config counts stay `i32`; a store's counts, caps, positions, sequence numbers and epoch ms are `i64` at the `Tx` boundary; TS's optional nullable `x?: T | null` is `Option<Option<T>>` with `#[serde(default, skip_serializing_if = "Option::is_none", with = "absent_or_null")]`.
 - **§5.1 / §10.1, the web's engine constants:** `engineConfig.ts` carries 13, `LIBRARY_CAP` included.
 - **§6.1, `view_for`'s clock:** `view_for_with_clock(state: &GameState, player: PlayerId, clock_ms: Option<i32>) -> PlayerView` sits beside `view_for` (TS's third argument, R79; the server's actor passes it).
@@ -1464,7 +1464,7 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§10.1, the bindings:** each returns `Result<String, JsError>` (`ai_to_act`: `Result<bool, JsError>`), the same JS type, throwing where TS threw. `validator("checkDeckDraft", …)` takes `{ name, cards, deckable: string[], portrait?, portraitKnown?, nameMaxLength }` (its TS argument holds two predicates; the binding rebuilds them).
 - **§11.2, handlers:** `pub async fn <name>(app: &Arc<App>, req: Req) -> ApiResult` (a handler that starts a match needs the `Arc` for `Registry::start`); `app::Handler`, `h!` and `api::http::dispatch` follow.
 - **§14.2, the arena's records:** `pilots` are both `"ai"` (R376's `Pilot` allows only `human`/`ai`); the two agents are named in the record's `id`, `dev:<patch>:arena:<a>-vs-<b>:<seed>`.
-- **§11.3, the Docker build stage** (part 35): `rust:1.97-slim-bookworm`, not `rust:1.97-slim` (that tag is Debian trixie, whose glibc 2.38 the bookworm runtime lacks; the binary would not start).
+- **§11.3, the Docker build stage** (part 35): `rust:1.101-slim-bookworm`, not `rust:1.101-slim` (that tag is Debian trixie, whose glibc 2.38 the bookworm runtime lacks; the binary would not start).
 - **§6.1 / §13.2, the unit view (#849, R849000):** `UnitView` carries `sick` (`combat::is_asleep`) and `attackReason` (`combat::why_cannot_declare`, now `pub`); a view field moves only the golden `v` hashes, so `golden bless` (retired in #2578) rewrote those alone.
 - **§6.3 / §9, price Auras over a player (issue #9125, R9125000):** `cost_rules` gains `cost_auras_over(state: &GameState, player: PlayerId) -> impl Iterator<Item = CostAura>`, the field's price Auras and bans reaching what `player` would play, whatever the card; `cost_auras_for` filters it for one card. The AI prices a hidden hand by it.
 - **§6.1 / §10.8, the Death icon (issue #8394, R8394000):** `UnitView` gains `hasDeath?: true` (`grants::has_death_ability`: the unit's current script has a Death hook, or it holds a granted Death, a script whose hook is always there reading `Script.death_when` for the condition; a Vanilla or Dormant card has none). `golden::view_texts` strips it, so no golden hash moves. Nothing else on the wire changes: the Durability icon reads the `Durability n` keyword the view already carries (R5236031).
