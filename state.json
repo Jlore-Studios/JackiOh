@@ -9349,6 +9349,8 @@
       }
     },
     "10208": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-29T10:37:04Z",
@@ -9362,8 +9364,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | tail -40; sed -n 2095,2215p crates/ai/src/config.rs; echo \\\"T=$CARGO_TARGET_DIR\\\"; git status --short; nproc; grep -n -i -A45 \\\"a screen\\\" training/improve.md | head \u2026\n- Bash: {\"command\": \"grep -n \\\"evasive\\\" -r crates/ai/src/config.rs; (time cargo build --release -p jackioh-tools) 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"set -e\\nD=/home/runner/work/_temp/screen-10145; mkdir -p $D\\ncp $CARGO_TARGET_DIR/release/jackioh $D/control-d8ec6c72f\\nsed -i '2195s/evasive: 1.0/evasive: 2.0/' crates/ai/src/config.rs;\u2026\n- Grep: {\"pattern\": \"available_parallelism|\\\"--jobs\\\"|\\\"--threads\\\"|rayon|thread::scope\", \"path\": \"crates/tools/src\", \"output_mode\": \"content\"}\n- said: The screen already plays its games across all four cores, and it needs all 400 for a readable answer, so I'll run it whole in the background.\n- Bash: {\"command\": \"D=/home/runner/work/_temp/screen-10145; exec $D/candidate arena --a self --b bin:$D/control-d8ec6c72f --set improve-dev --save evasive-screen.jsonl --out $D/out > $D/screen.log 2>&1\", \"d\u2026\n- Bash: {\"command\": \"echo \\\"- candidate built (5m19s), checksums differ; screen started in background, log in screen-10145/screen.log\\\" >> .bot-notes.md\\nsleep 60; wc -l evasive-screen.jsonl; head -c 600 eva\u2026\n- Bash: {\"command\": \"D=/home/runner/work/_temp/screen-10145; for i in $(seq 110); do pgrep -f \\\"$D/candidate arena\\\" >/dev/null || break; sleep 5; done; wc -l evasive-screen.jsonl; tail -n 2 $D/screen.log | \u2026\n- said: About 7 deals a minute, so roughly 16 minutes are left. The games are the measurement, so I can't shorten them. I'll check that all the cores are busy while I wait.\n- Bash: {\"command\": \"D=/home/runner/work/_temp/screen-10145; top -bn1 | head -14 | tail -8; for i in $(seq 115); do pgrep -f \\\"$D/candidate arena\\\" >/dev/null || break; sleep 5; done; wc -l evasive-screen.js\u2026\n- said: All four cores are busy, and 162 of the 200 deals are done.\n- Bash: {\"command\": \"D=/home/runner/work/_temp/screen-10145; for i in $(seq 115); do pgrep -f \\\"$D/candidate arena\\\" >/dev/null || break; sleep 5; done; wc -l evasive-screen.jsonl; tail -n 1 $D/screen.log | \u2026\n- Bash: {\"command\": \"D=/home/runner/work/_temp/screen-10145; grep -n '\\\"edge' $D/screen.log || tail -n 4 $D/screen.log; sed -n 2170,2197p crates/ai/src/config.rs\", \"description\": \"Print the screen's tally\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/config.rs';s=open(p).read()\\ni=s.index(\\\" // #4761: an untuned start\\\");j=s.index(\\\" evasive: 2.0,\\\\n\\\",i)\\ns=s[:i]+\\\"\\\"\\\" // #4761: by reasoning, as Im\u2026\n- Bash: {\"command\": \"set -o pipefail; (time cargo test -p jackioh-ai --no-run) 2>&1 | tail -9\", \"description\": \"Compile the AI crate's test binaries\", \"timeout\": 600000}\n- Bash: {\"command\": \"D=/home/runner/work/_temp/screen-10145; rm -f $D/*.exit\\nr(){ n=$1; shift; ( s=$SECONDS; \\\"$@\\\" > $D/$n.log 2>&1; echo \\\"$n exit $? in $((SECONDS-s))s\\\" > $D/$n.exit ) & }\\nr lib cargo t\u2026\n- tool error: Dangerous rm operation detected in `rm -f $D/*.exit`. The target '$D/*.exit' is a shell variable expansion: when $D is unset or empty it becomes `/`, `/*` or a top-level path. This requires explicit \u2026\n- Bash: {\"command\": \"D=/home/runner/work/_temp/screen-10145; for i in $(seq 110); do [ $(ls $D/*.exit 2>/dev/null | wc -l) = 4 ] && break; sleep 5; done; cat $D/*.exit; for n in lib ai slow clippy_doc; do ec\u2026\n- tool error: Exit code 1 cat: '/home/runner/work/_temp/screen-10145/*.exit': No such file or directory == lib tail: cannot open '/home/runner/work/_temp/screen-10145/lib.log' for reading: No such file or director\u2026\n- said: The `rm` was refused, and it wasn't needed because no `.exit` files exist yet. I'll run the same checks without it.\n- Bash: {\"command\": \"D=/home/runner/work/_temp/screen-10145\\nr(){ n=$1; shift; ( s=$SECONDS; \\\"$@\\\" > $D/$n.log 2>&1; echo \\\"$n exit $? in $((SECONDS-s))s\\\" > $D/$n.exit ) & }\\nr lib cargo test -p jackioh-ai\u2026\n- Bash: {\"command\": \"D=/home/runner/work/_temp/screen-10145; for i in $(seq 110); do [ \\\"$(ls $D | grep -c 'exit$')\\\" = 4 ] && break; sleep 5; done; cat $D/*.exit; for n in lib ai slow clippy_doc; do echo \\\"\u2026\n- said: One failure in the `ai` binary. I'll look at it.\n- Bash: {\"command\": \"D=/home/runner/work/_temp/screen-10145; grep -n -A25 '^failures:' $D/ai.log | head -60; grep FAILED $D/ai.log; grep -c 'evasive.*ok$' $D/ai.log\", \"description\": \"Show the failing test's \u2026\n- said: My diff changes only a comment, so either this fails on `main` too or it depends on how the tests are run. I'll run it alone and read the test.\n- Bash: {\"command\": \"sed -n 325,440p crates/ai/tests/ai/training_grounds.rs; for i in 1 2 3; do cargo test -p jackioh-ai --test ai -- r3135000_the_ai_holding 2>&1 | grep -E '^test |panicked|round '; done; gi\u2026\n- Bash: {\"command\": \"D=/home/runner/work/_temp/screen-10145\\necho \\\"- tests: lib, ai_slow, clippy, doc pass; ai: 1 failure r3135000_the_ai_holding_entry_nine (deterministic). Checking on base: config.rs temp\u2026\n- Bash: {\"command\": \"grep -rn '\\\"alternate\\\"' crates/engine/src crates/cards/src | head; cat spec/rulings/R3135000.md spec/rulings/R5888000.md | head -60; git show --stat e072375f8 be4772e08 816f5a437 | grep\u2026\n- said: It fails the same way on `main`'s code. The hand holds 10 cards at the failing check, so the Call was probably burned by the hand limit. I'll confirm that and check the final tree.\n- Bash: {\"command\": \"D=/home/runner/work/_temp/screen-10145; grep 'DBG effects' $D/base.log | sed -n 3p | grep -oE '.{120}alternate.{120}|\\\"burned[^,]*,' | head; grep -rnE 'pub const (HAND_LIMIT|MAX_HAND|HAN\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI screens its Evasive weight\"} --> The screen of `evasive: 2.0` against `1.0` was inconclusive, so the weight stays at **1.0**. The only change is the comment on `AI_EVAL.keyword.evasive` in `crates/ai/src/config.rs`, so the AI plays exactly as it \u2026"
       },
       "issue": 10145,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T12:19:59Z",
         "from_run": "52502526554",
         "gates": [
           {
@@ -9482,7 +9487,14 @@
         "source": "build",
         "until": "2026-12-29T12:47:20Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-29T12:17:20Z",
+      "run_id": "pending:b07a0fb5-1798546753",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T12:19:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45417,9 +45429,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T12:18:55Z",
+    "at": "2026-12-29T12:19:59Z",
     "url": "",
-    "what": "review #10207 on muse-2"
+    "what": "review #10208 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-29T12:00:49Z",
