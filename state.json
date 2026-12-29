@@ -2728,6 +2728,7 @@
       "run_id": "52434187850",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1800,
       "started_at": "2026-12-29T02:34:56Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -69336,9 +69337,25 @@
         "title": "Patch: the translation audit names the series refusals",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {},
+        "builder": {},
+        "difficulty": "medium",
+        "every": 5,
+        "head": "c0c2b15edc03f3eb9499c19288d2bd7dd8dc254d",
+        "issue": 10016,
+        "merged_at": "2026-12-29T07:39:43Z",
+        "n": 1800,
+        "pr": 10053,
+        "queued_at": "2026-12-29T07:39:43Z",
+        "sha": "35aea4133433fa0ab0a0036810f174ccb003156a",
+        "status": "queued",
+        "title": "Patch: Vainglorious+ is read for the card-text audit, like every older set",
+        "tries": 0
       }
     ],
-    "count": 1799
+    "count": 1800
   },
   "statistics": {
     "at": "2026-12-29T07:35:03Z"
