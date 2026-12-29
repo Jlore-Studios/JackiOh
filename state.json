@@ -6858,11 +6858,6 @@
       "owner": "claude-3",
       "owner_since": "2026-12-29T07:16:19Z",
       "owner_why": "it took it up",
-      "paused": {
-        "at": "2026-12-29T08:03:49Z",
-        "interrupt": "usage",
-        "provider": "claude-3"
-      },
       "pending_request": false,
       "planned_at": "2026-12-29T08:03:34Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
