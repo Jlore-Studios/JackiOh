@@ -167,7 +167,7 @@ export default function MarketPrompt(props: MarketProps) {
         </header>
         {lots.length === 0 ? (
           <p className="market-empty" data-testid="market-empty">
-            {t("Nothing on the stall you can buy.")}
+            {money === "gold" ? t("Item shop empty") : t("Night market empty")}
           </p>
         ) : (
           <ul className="market-stall" aria-label={t("The stall")}>
