@@ -67208,6 +67208,10 @@
       "10128": {
         "at": "2026-12-29T03:44:44Z",
         "why": "Confirmed on main: shared.tsx:129 swallows a refused code copy and roomLinkShare.ts:69 throws unguarded with no clipboard, while the deck editors guard and no test covers these cases."
+      },
+      "10129": {
+        "at": "2026-12-29T03:44:50Z",
+        "why": "Confirmed on main: series refusals reach t() through variables (series.tsx:340, play.tsx:491/495), are missing from the i18n.test.ts:609 REFUSALS map, and exist in zh-CN/es today."
       }
     },
     "auto_approved": [
