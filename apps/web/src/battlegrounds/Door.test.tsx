@@ -281,6 +281,20 @@ describe("R9565000 the ranked queue's Cancel that canceled nothing", () => {
     return me;
   }
 
+  it("R9262002 a wait that ends with no game and no Leave is said to have expired, on the door that saw it", async () => {
+    serve(true, { queued: false, battlegroundsQueued: false });
+    signIn();
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    rememberQueued("battlegrounds");
+    at(paths.battlegrounds);
+    render(<App />);
+    expect(await found(bgTestid.queueStatus)).toHaveTextContent("In the queue.");
+    for (let read = 0; read < QUEUE_ENDED_AFTER_READS; read += 1) await settle({ advance: POLL_MS });
+
+    expect(readWaiting()).toBeNull();
+    expect(screen.getByTestId(bgTestid.queueStatus)).toHaveTextContent("Your queue expired. Find a match to queue again.");
+  });
+
   it("R9565000 with no game, ends with the ticket left and the door not saying it expired", async () => {
     const me = await cancelTooLate();
     me.now = { queued: false, battlegroundsQueued: false };

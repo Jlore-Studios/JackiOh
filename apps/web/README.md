@@ -773,6 +773,12 @@ test's seed at run time instead of pinning one a card change re-deals (#2569); a
 the board mounted inside the shipped catalog. `src/test/helpers.test.ts` fails any test file that
 defines its own `settle`, `withCatalog`, `renderBoard` or `ensurePointerEvent` (#2215).
 
+What a first visit downloads is held to a gzip limit, and to what must stay out of it, by `net/first-load.test.ts` (#3499).
+Half of it reads the built client in `dist/`, as `net/check-assets.test.ts` does, through `src/test/builtClient.ts`: with no
+build here those tests skip, and `pnpm --dir apps/web build:e2e` makes one. In CI `web (client build)` runs both files on the
+client it builds, where a missing build fails them; a test that needs the build imports that helper and joins them there
+(`src/test/builtClient.test.ts`).
+
 `scripts/github-releases.ts` prints every shipped version's GitHub release as JSON (`src/patches/github.ts`:
 the Patch notes page as Markdown, a pre-release while only staging has the version), which
 `.github/workflows/releases.yml` publishes. It loads the WebAssembly module from `src/wasm/pkg` (a card's
@@ -1872,8 +1878,8 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
   `src/cards/art/sceneLoader.ts`), and with them the painters of the Stinkyscape, Stinkyscape+ and Training Grounds
-  pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`, and
-  `net/first-load.test.ts` keeps them out of the entry's graph): `EngineGate` and `useEngineReady` wait for both before a face draws,
+  pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`) and the Mythics' dioramas
+  (#3499, `cards/art/dioramas/table.ts`; `net/first-load.test.ts` keeps both out of the entry's graph): `EngineGate` and `useEngineReady` wait for both before a face draws,
   and a unit test that imports `cards/art/scene.ts` has the tables installed (`src/test/`, above). The cosmetic offers (`COSMETIC_OFFERS`, each
   version's offered cards, `wire/generated/cosmeticOffers.ts`) load in the same step from a chunk of their
   own (#4714, `loadCosmeticOffers` in `cards/versions.ts`, whose offer queries throw before they are in): the
