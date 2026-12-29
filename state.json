@@ -4545,6 +4545,8 @@
       "taken_asks": []
     },
     "10116": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T01:34:10Z",
@@ -4558,8 +4560,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; cd /home/runner/work/_temp/work/item-10105; cat apps/web/src/i18n/importOrFetch.ts apps/web/src/i18n/importOrFetch.test.ts apps/web/src/i18n/languages.ts spec/rulings/\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport pathlib\\ndef sub(path, old, new):\\n p = pathlib.Path(path)\\n s = p.read_text()\\n assert s.count(old) == 1, (path, old)\\n p.write_text(s.replace(old, new))\\n\\nf \u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -10; echo \\\"---eslint\\\"; pnpm exec eslint apps/web/src/i18n; echo \\\"eslint $?\\\"; echo \\\"---spec\\\"; cargo jackioh spec check 2>&1 | tail -10; ech\u2026\n- said: The typecheck crashed inside Node (abort, exit 134) without reporting a type error. I'll look at why.\n- Bash: {\"command\": \"grep -n '\\\"typecheck\\\"' apps/web/package.json; free -g; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | grep -v '^ *[0-9]*: 0x' | tail -20; echo \\\"exit ${PIPE\u2026\n- said: With a larger heap the typecheck passes, so the abort was Node running out of memory, not a type error. One last check: the new tests should fail against the old loader.\n- Bash: {\"command\": \"cd apps/web && f=src/i18n/importOrFetch.ts && cp $f /tmp/importOrFetch.new.ts && git show HEAD:apps/web/$f > $f && pnpm exec vitest run src/i18n/importOrFetch.test.ts 2>&1 | grep -E '\\u2\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a language file fetched after a failed import is kept, not fetched again\"} --> Once a language file's `import()` has failed, the first fallback fetch that succeeds is now kept. Later language switches reuse it instead of downloading the dictionary again\u2026"
       },
       "issue": 10105,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T02:28:10Z",
         "from_run": "52426129309",
         "gates": [
           {
@@ -4678,7 +4683,14 @@
         "source": "build",
         "until": "2026-12-29T02:54:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-29T02:24:59Z",
+      "run_id": "pending:63ef91b1-1798511228",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T02:28:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40205,9 +40217,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T02:18:26Z",
+    "at": "2026-12-29T02:28:10Z",
     "url": "",
-    "what": "build #10115 on muse-1"
+    "what": "review #10116 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T02:02:30Z",
