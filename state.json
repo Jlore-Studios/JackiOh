@@ -9323,14 +9323,14 @@
       "last_findings": [],
       "live": "reviewing",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-29T21:31:00Z",
       "round_tier": "strong",
-      "run_id": "52612166974",
+      "run_id": "pending:cfc9bb3d-1798580108",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-29T20:56:49Z",
+      "started_at": "2026-12-29T21:36:29Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -47042,9 +47042,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T21:25:50Z",
+    "at": "2026-12-29T21:36:29Z",
     "url": "",
-    "what": "build #10256 on muse-4"
+    "what": "review #10229 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T21:07:41Z",
