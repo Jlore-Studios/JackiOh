@@ -71,6 +71,8 @@ terms:
     "Minion": "ミニオン"
     "Trace": "痕跡"
     "Roll-Lock": "ロール固定"
+    "Beast": "野獣"
+    "Fleet": "艦隊"
     "Token": "トークン"
   tagsShort:
     "Human": "人間"
@@ -137,6 +139,8 @@ terms:
     "Minion": "ミニ"
     "Trace": "痕跡"
     "Roll-Lock": "ロール"
+    "Beast": "野獣"
+    "Fleet": "艦隊"
   rarities:
     "Common": "コモン"
     "Rare": "レア"
@@ -1008,6 +1012,9 @@ cards:
   core-065-1:
     from: "5d2b563d-b54f711c"
     name: "トゲトゲ枕"
+  core-071:
+    from: "4585e44c-76ba7f8d"
+    name: "インターンのスティミー"
   core-085:
     from: "84cd5c47-b136bcde"
     name: "無許可実験"
@@ -1113,6 +1120,9 @@ cards:
   meditative-097-6:
     from: "07ce0d89-8dd8f1b9"
     name: "大学"
+  stinkyscape-005:
+    from: "07edf151-89407e26"
+    name: "暴かれた被虐"
   stinkyscape-080:
     from: "abc28031-d693e12a"
     name: "銀河"
@@ -1218,6 +1228,9 @@ cards:
   felinorsvshumans-137:
     from: "b0821bd6-e909a609"
     name: "盗作：コンピュートクラスター"
+  felinorsvshumans-142:
+    from: "c0cd7366-780c13b2"
+    name: "盗作：コアダンプ"
   felinorsvshumans-148:
     from: "114e5e37-6d518706"
     name: "盗作：ハニーポットプロトコル"
@@ -1449,3 +1462,12 @@ cards:
   battlegrounds-064:
     from: "635310e2-9182ae23"
     name: "お得意様カード"
+  battlegrounds-066:
+    from: "4585e44c-0ac08bfd"
+    name: "インターンのスティミー"
+  battlegrounds-067:
+    from: "07edf151-222cad7d"
+    name: "暴かれた被虐"
+  battlegrounds-068:
+    from: "c0cd7366-63944db9"
+    name: "盗作：コアダンプ"
