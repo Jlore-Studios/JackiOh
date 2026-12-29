@@ -224,6 +224,18 @@
   transition: transform 80ms ease-out;
 }
 
+/* R10190000: the set-colored shock ring, swelling past the pack as it tears. */
+.pack-object__ring {
+  position: absolute;
+  inset: -8%;
+  display: block;
+  border: max(2px, 0.35rem) solid var(--pack-accent);
+  border-radius: var(--radius-round);
+  opacity: 0;
+  transform: scale(0.55);
+  pointer-events: none;
+}
+
 .pack-object[data-state="pressed"]:not([data-motion="reduce"]) .pack-object__wrap {
   transform: scale(0.96);
 }
@@ -351,8 +363,18 @@
 
 /* ------------------------------------------------------------------------- tearing and open --- */
 
+/* R10190000: the tracked crimp strains the pack under the finger, swelling toward the burst. */
+.pack-object[data-state="tracking"] .pack-object__wrap {
+  transform: scale(calc(1 + var(--tear-progress, 0) * 0.6)) rotate(calc(var(--tear-progress, 0) * -3deg));
+}
+
 .pack-object[data-state="tearing"] .pack-object__wrap {
   animation: pack-object-swell var(--pack-tear-ms) ease-in-out both;
+}
+
+/* R10190000: the ring swells past the pack in the set's color as it tears. */
+.pack-object[data-state="tearing"] .pack-object__ring {
+  animation: pack-object-ring var(--pack-tear-ms) ease-out both;
 }
 
 .pack-object[data-state="tracking"] .pack-object__seal--top {
@@ -391,15 +413,35 @@
 
 @keyframes pack-object-swell {
   from {
-    transform: scale(1);
+    transform: scale(1) rotate(0deg);
   }
 
-  40% {
-    transform: scale(1.08);
+  30% {
+    transform: scale(1.3) rotate(-5deg);
+  }
+
+  55% {
+    transform: scale(1.75) rotate(4deg);
+  }
+
+  75% {
+    transform: scale(2) rotate(-2deg);
   }
 
   to {
-    transform: scale(1);
+    transform: scale(2.1) rotate(0deg);
+  }
+}
+
+@keyframes pack-object-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.55);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.9);
   }
 }
 
@@ -440,6 +482,7 @@
 }
 
 .pack-object[data-motion="reduce"] .pack-object__tilt,
+.pack-object[data-motion="reduce"] .pack-object__wrap,
 .pack-object[data-motion="reduce"] .pack-object__sheen::before {
   transform: none;
 }

@@ -149,6 +149,23 @@ describe("#1663 the pack object", () => {
     expect(object()).toHaveAttribute("data-motion", "reduce");
   });
 
+  it("R10190000 the tear wears a set-colored ring that swells past the pack", () => {
+    const { rerender } = render(<PackObject pack="Stinkyscape" size="scene" state="tearing" testid={ID} />);
+    expect(object().querySelector(".pack-object__ring"), "the shock ring").not.toBeNull();
+    const sheet = readSheet("pack-object.css");
+    expect(sheet, "the ring wears the pack's accent").toMatch(/\.pack-object__ring\s*\{[^}]*var\(--pack-accent\)/);
+    expect(sheet, "the ring swells while tearing").toContain('.pack-object[data-state="tearing"] .pack-object__ring');
+    expect(sheet, "the ring swells past the pack").toContain("pack-object-ring");
+    expect(sheet, "the swell reads bigger, past twice").toContain("scale(2)");
+    expect(sheet, "reduced motion holds the tracked strain still").toContain(
+      '.pack-object[data-motion="reduce"] .pack-object__wrap',
+    );
+
+    rerender(<PackObject pack="Stinkyscape" size="scene" state="tracking" tearProgress={0.5} testid={ID} />);
+    expect(object().querySelector(".pack-object__ring"), "the ring rides along before the commit").not.toBeNull();
+    expect(readSheet("pack-object.css")).toContain('.pack-object[data-state="tracking"] .pack-object__wrap');
+  });
+
   it("R5572000 the seam glows only when a best rarity is given", () => {
     const { rerender } = render(<PackObject pack="Core" size="scene" testid={ID} />);
     expect(object(), "dark before the answer").not.toHaveAttribute("data-best");
@@ -248,9 +265,10 @@ describe("#1663 the pack's stylesheets", () => {
     );
   });
 
-  it("the pack object's shiver, swell, flash and R5572000 tearlight breathe are among them, and the check would catch a shadow", () => {
+  it("the pack object's shiver, swell, flash, R10190000 ring and R5572000 tearlight breathe are among them, and the check would catch a shadow", () => {
     expect([...keyframeProperties(readSheet("pack-object.css")).keys()].sort()).toEqual([
       "pack-object-flash",
+      "pack-object-ring",
       "pack-object-shiver",
       "pack-object-swell",
       "pack-tearglow-breathe",

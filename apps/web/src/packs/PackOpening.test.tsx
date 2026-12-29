@@ -72,6 +72,7 @@ import PackOpening, { PackScene, type PackSceneProps } from "./PackOpening.tsx";
 import {
   GRANT_TAKEOVER_SHORT_MS,
   PACK_ALTAR_REST_MS,
+  PACK_BURST_BY_PACK,
   PACK_BURSTS,
   PACK_CHARGE_SETTLE_MS,
   PACK_CHARGE_TICK_MS,
@@ -92,14 +93,21 @@ import {
   PACK_TEAR_MS,
   bestRarity,
   bestRaysCues,
+  burstPacks,
   chargeCues,
   chargeMomentFor,
+  COSMETIC_PACK,
+  DUNGEON_BOSS_PACK,
+  DUNGEON_ENEMY_PACK,
+  DUNGEON_FILTER_PACK,
+  DUNGEON_RANDOM_PACK,
   haulEntries,
   haulTally,
   holdMsFor,
   holdsToFlip,
   legendaryFlareCues,
   orderGrantsRarestLast,
+  packBurstCues,
   packTestid as T,
   percent,
   playStinger,
@@ -108,6 +116,7 @@ import {
   treatmentOf,
   withOpening,
 } from "./packs.ts";
+import { shopPacks } from "../shop/shop.ts";
 
 const TOKEN = "token-1";
 const NO_PACK = "no unopened pack of that kind";
@@ -340,6 +349,42 @@ describe("#1308 the pack model", () => {
     expect(flare.map((cue) => cue.kind)).toEqual(["rays", "burst"]);
     expect(flare[0]).toMatchObject({ kind: "rays", tone: "legendary", at });
     expect(flare[1]).toMatchObject({ kind: "burst", preset: "gold" });
+  });
+
+  it("every pack that opens has a burst entry", () => {
+    const ids = [...shopPacks(), COSMETIC_PACK, DUNGEON_ENEMY_PACK, DUNGEON_BOSS_PACK, DUNGEON_RANDOM_PACK, DUNGEON_FILTER_PACK];
+    expect(new Set(ids).size, "one entry per id, no doubles").toBe(ids.length);
+    expect([...burstPacks()].sort()).toEqual([...ids].sort());
+    for (const pack of ids) {
+      expect(PACK_BURST_BY_PACK[pack], `${pack} has a burst`).toBeDefined();
+      expect(packBurstCues(pack, "pack-object", 1).length, pack).toBeGreaterThan(0);
+    }
+    expect(packBurstCues("no-such-pack", "pack-object", 1), "an unknown pack bursts nothing").toEqual([]);
+  });
+
+  it("R10190000 a pack's burst throws its set's look past the pack's edges", () => {
+    for (const pack of burstPacks()) {
+      const expected = PACK_BURST_BY_PACK[pack]!;
+      const cues = packBurstCues(pack, "pack-object", 1);
+      expect(cues, pack).toHaveLength(expected.throws.length);
+      let count = 0;
+      for (const [index, cue] of cues.entries()) {
+        expect(cue.kind, pack).toBe("burst");
+        if (cue.kind !== "burst") continue;
+        expect(cue.at, pack).toEqual({ kind: "testid", testid: "pack-object" });
+        expect(cue.spread, pack).toBe("area");
+        expect(cue.delayMs, pack).toBe(0);
+        expect(cue.power, pack).toBeGreaterThanOrEqual(PACK_BURSTS.Legendary.power);
+        expect(cue.count, pack).toBe(expected.throws[index]!.count);
+        expect(cue.colors, pack).toEqual(expected.throws[index]!.colors);
+        count += cue.count;
+      }
+      expect(count, `${pack}'s throws stay within the Mythic reveal's scale`).toBeLessThanOrEqual(PACK_BURSTS.Mythic.count);
+    }
+    const half = packBurstCues("Core", "pack-object", 0.5);
+    expect(half[0]?.kind === "burst" ? half[0].count : 0, "the count follows the intensity").toBe(
+      Math.round(PACK_BURST_BY_PACK["Core"]!.throws[0]!.count * 0.5),
+    );
   });
 
   it("R5572000 only a Legendary or Mythic best plays its rays at the scene", () => {
@@ -3706,5 +3751,96 @@ describe("R10189000 the room keeps the held packs", () => {
     expect(screen.queryByTestId(T.roomCount)).toBeNull();
     expect(screen.getByTestId(T.haul)).toBeInTheDocument();
     expect(screen.queryByTestId(T.done), "the haul keeps the ✕ alone").toBeNull();
+  });
+});
+
+describe("R10190000 each set's pack swells, strains and bursts in its own way", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  /** The burst throws at the torn pack, never a reveal's or the room's motes. */
+  const burstAtPack = (): FxCue[] =>
+    playSpy.mock.calls
+      .flatMap((call: unknown[]) => call[0] as FxCue[])
+      .filter((cue) => cue.kind === "burst" && cue.at.kind === "testid" && cue.at.testid === T.object);
+
+  it("R10190000 the tear commits its set's burst past the pack's edges", () => {
+    const given = props({ pack: "Stinkyscape", error: NO_PACK });
+    render(<PackScene {...given} />);
+    expect(burstAtPack()).toEqual([]);
+
+    dragTear(PACK_TEAR_COMMIT_FRACTION);
+    expect(given.onTear, "the commit is the retry's spend").toHaveBeenCalledTimes(1);
+    const cues = burstAtPack();
+    expect(cues).toHaveLength(PACK_BURST_BY_PACK["Stinkyscape"]!.throws.length);
+    for (const cue of cues) {
+      expect(cue.kind).toBe("burst");
+      if (cue.kind !== "burst") continue;
+      expect(cue.spread, "thrown past the pack's edges").toBe("area");
+      expect(cue.power, "at or above the reveal bursts'").toBeGreaterThanOrEqual(PACK_BURSTS.Legendary.power);
+    }
+  });
+
+  it("R10190000 a tap past a refusal tears like the first and bursts", () => {
+    const given = props({ error: NO_PACK });
+    render(<PackScene {...given} />);
+    expect(screen.getByTestId(T.error)).toHaveTextContent(NO_PACK);
+
+    fireEvent.click(screen.getByTestId(T.pack));
+    expect(given.onTear, "the tap is the retry's spend").toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId(T.pack), "the retry tears under the finger").toHaveAttribute("data-state", "tearing");
+    expect(screen.queryByTestId(T.error), "the refusal hides for the tear").toBeNull();
+    expect(burstAtPack(), "the retry bursts in its pack's look").toHaveLength(PACK_BURST_BY_PACK["Core"]!.throws.length);
+  });
+
+  it("R10190000 skipped, hauled and reduced tears play no burst", () => {
+    writeSettings({ reduceMotion: true });
+    const still = props();
+    const { rerender } = render(<PackScene {...still} />);
+    fireEvent.click(screen.getByTestId(T.pack));
+    rerender(<PackScene {...still} opened={openedPack()} />);
+    expect(screen.queryByTestId(T.object), "reduced motion shows the answer at once").toBeNull();
+    expect(burstAtPack(), "the reduced tear bursts nothing").toEqual([]);
+    cleanup();
+    __resetSettingsForTests();
+
+    playSpy.mockClear();
+    const skipped = props();
+    const skippedRender = render(<PackScene {...skipped} />);
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(skipped.onTear).toHaveBeenCalledTimes(1);
+    skippedRender.rerender(<PackScene {...skipped} busy />);
+    skippedRender.rerender(<PackScene {...skipped} opened={openedPack()} />);
+    for (let index = 0; index < PACK_SLOTS; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
+    expect(burstAtPack(), "a skipped tear bursts nothing").toEqual([]);
+    cleanup();
+
+    playSpy.mockClear();
+    const batch = [openedPack(), openedPack()];
+    const sealed = props({ left: 1, batch });
+    const sealedRender = render(<PackScene {...sealed} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    expect(sealed.onTear, "the sealed haul asks for the batch").toHaveBeenCalledTimes(1);
+    sealedRender.rerender(<PackScene {...sealed} opened={batch[0]!} />);
+    expect(screen.getByTestId(T.haul), "the pack landed straight in the haul, never torn").toBeInTheDocument();
+    expect(burstAtPack(), "a hauled tear bursts nothing").toEqual([]);
+  });
+
+  it("R10190000 opening to landed keeps its bound", () => {
+    const slots = openedPack().slots.map((slot) => ({ ...slot, rarity: "Epic" as const, grant: { kind: "card" } as const }));
+    const answered = { ...openedPack(), slots };
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    fireEvent.click(screen.getByTestId(T.pack));
+    rerender(<PackScene {...given} opened={answered} />);
+
+    advance(PACK_ALTAR_REST_MS);
+    expect(screen.getByTestId(T.pack), "the rest over, the pack tears by itself").toHaveAttribute("data-state", "tearing");
+    advance(PACK_TEAR_MS);
+    expect(screen.getByTestId(T.slots), "the tear done, the cards fly out").toBeInTheDocument();
+    advance(PACK_DEAL_MS);
+    expect(screen.getByTestId(T.slots), "the flight done, the cards have landed").not.toHaveAttribute("data-dealing");
+    expect(PACK_TEAR_MS + PACK_DEAL_MS, "no new stage: the tear-to-landed envelope").toBeLessThanOrEqual(1700);
   });
 });

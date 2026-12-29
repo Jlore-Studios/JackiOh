@@ -2,13 +2,20 @@
 // extractions. Players read "relic"; the code keeps the run's word, artifact. Presentation only (rule 7): the run
 // answers every rule, and every word goes through `t()` at render.
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import type { RunContent, RunPackKind, RunPhase, RunState } from "@jackioh/run";
 import type { Tag } from "@jackioh/shared";
 
 import { readerTerms } from "../../cards/chinese.ts";
+import { pointerFrames } from "../../cards/pointerFrame.ts";
+import { resolveAnchor } from "../../fx/anchors.ts";
+import { FX_DEFAULT_SEED, FX_INTENSITY_SCALE } from "../../fx/constants.ts";
+import { capacityFor, createFxDirector, type FxDirector } from "../../fx/director.ts";
+import { defaultNow, defaultVisibility } from "../../fx/FxLayer.tsx";
 import { useFxSettings } from "../../fx/settings.ts";
+import { createSurface } from "../../fx/surface.ts";
+import type { FxShakeSink } from "../../fx/types.ts";
 import { reducedMotionNow } from "../../game/animations.ts";
 import { formatNumber, t } from "../../i18n/i18n.ts";
 import { keepCardsWord } from "../../game/countWords.ts";
@@ -18,6 +25,7 @@ import {
   DUNGEON_FILTER_PACK,
   DUNGEON_RANDOM_PACK,
   PACK_TEAR_MS,
+  packBurstCues,
 } from "../../packs/packs.ts";
 import PackObject from "../../packs/PackObject.tsx";
 import { useSetting } from "../../settings/store.ts";
@@ -191,6 +199,8 @@ function packTitle(keep: number): string {
   return keepCardsWord(keep);
 }
 
+const DUNGEON_NO_SHAKE: FxShakeSink = { apply: () => undefined, clear: () => undefined };
+
 /** Exactly `keep` cards are kept, or none with a Skip passive. */
 export function PackScreen({ run, content, phase, send, opened }: PackScreenProps): ReactElement {
   const [selected, setSelected] = useState<readonly string[]>([]);
@@ -199,7 +209,36 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
   const panelReduces = useSetting("reduceMotion");
   const reduced = panelReduces || reducedMotionNow(fx);
   const instant = reduced || fx.intensity === "off";
+  const intensity: number = FX_INTENSITY_SCALE[fx.intensity];
   const [stage, setStage] = useState<"sealed" | "tearing" | "open">(() => (instant ? "open" : "sealed"));
+  const director = useRef<FxDirector | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const domRef = useRef<HTMLDivElement | null>(null);
+
+  // R10190000: the sealed tear plays through the packs' own burst builder, on the same director the
+  // shop's scene mounts, so both tears burst alike; the instant path mounts none and plays nothing.
+  useLayoutEffect(() => {
+    if (instant) return undefined;
+    const surface = createSurface(canvasRef.current!);
+    const created = createFxDirector({
+      surface,
+      domRoot: domRef.current!,
+      now: defaultNow,
+      frames: pointerFrames(),
+      visibility: defaultVisibility(),
+      measure: resolveAnchor,
+      shakeSink: DUNGEON_NO_SHAKE,
+      seed: FX_DEFAULT_SEED,
+      capacity: capacityFor(window.innerWidth),
+    });
+    director.current = created;
+    return () => {
+      if (director.current === created) director.current = null;
+      created.dispose();
+      surface?.dispose();
+    };
+  }, [instant]);
+
   useEffect(() => {
     if (stage !== "tearing") return undefined;
     const timer = window.setTimeout(() => {
@@ -229,6 +268,9 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
           data-testid={dungeonMapTestid.packTear}
           onClick={() => {
             setStage("tearing");
+            director.current?.play(
+              packBurstCues(opened?.pack ?? DUNGEON_FILTER_PACK, dungeonMapTestid.packTearObject, intensity),
+            );
           }}
         >
           <PackObject
@@ -244,6 +286,12 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
           </PackObject>
           {opened?.boss === true ? <span className="dungeon-run-pack-tear__boss">{t("Boss")}</span> : null}
         </button>
+        {instant ? null : (
+          <div className="fx-layer dungeon-run-pack-fx" data-fx="on" aria-hidden="true">
+            <canvas ref={canvasRef} className="fx-canvas" />
+            <div ref={domRef} className="fx-dom" />
+          </div>
+        )}
       </section>
     );
   }

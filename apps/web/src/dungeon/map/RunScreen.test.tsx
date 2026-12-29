@@ -22,11 +22,12 @@ import { resetFxSettingsForTests, setFxSettings } from "../../fx/settings.ts";
 import { formatNumber, resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
 import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import type { StatusLine } from "../../statusLine.ts";
-import { PACK_TEAR_MS } from "../../packs/packs.ts";
+import { PACK_BURST_BY_PACK, PACK_TEAR_MS } from "../../packs/packs.ts";
 import { navTestid } from "../../routes/nav.tsx";
 import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts";
 import { TOAST_CLEAR_BOTTOM, windowToastStack } from "../../toast/stack.ts";
 import { readSheet } from "../../test/setup.ts";
+import type { FxCue } from "../../fx/types.ts";
 import { stubWideMap } from "../../test/phoneBar.ts";
 import { at } from "../../test/stubServer.ts";
 import { COPIED_MS } from "../../net/useCopied.ts";
@@ -60,6 +61,29 @@ vi.mock("../../wasm/index.ts", async (importOriginal) => {
     runMaxHp: (): number => plan.maxHp,
     runScore: (): number => plan.score,
     runEmbers: (): number => plan.embers,
+  };
+});
+
+/** R10190000: the pack screen's effects director, recording every cue it is asked to play. */
+const { playSpy } = vi.hoisted(() => ({ playSpy: vi.fn() }));
+vi.mock("../../fx/director.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../fx/director.ts")>();
+  return {
+    ...actual,
+    createFxDirector: () => ({
+      play: playSpy,
+      clear: () => undefined,
+      cut: () => undefined,
+      dismissBanner: () => undefined,
+      release: () => undefined,
+      pause: () => undefined,
+      resume: () => undefined,
+      active: () => 0,
+      particles: () => 0,
+      capacity: () => 0,
+      shedLevel: () => 0,
+      dispose: () => undefined,
+    }),
   };
 });
 
@@ -255,6 +279,7 @@ beforeEach(() => {
   plan.embers = 13;
   __resetSettingsForTests();
   resetFxSettingsForTests();
+  playSpy.mockClear();
 });
 
 afterEach(() => {
@@ -1016,6 +1041,55 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     render(<RunScreen dungeon={fakeDungeon(runWith(pack())).dungeon} />);
     expect(screen.queryByTestId(dungeonMapTestid.packTear)).not.toBeInTheDocument();
     expect(screen.getByTestId(dungeonMapTestid.packCard("core-002"))).toBeInTheDocument();
+  });
+
+  it("R10190000 the tap plays its pack's burst past the pack's edges", () => {
+    vi.useFakeTimers();
+    const reward = fakeDungeon(
+      runWith({ phase: "reward", artifact: null, packs: [{ type: "boss" }] }, { row: 3, col: 0 }),
+    );
+    const { rerender } = render(<RunScreen dungeon={reward.dungeon} />);
+    fireEvent.click(screen.getByTestId(dungeonMapTestid.pack(0)));
+    expect(reward.act).toHaveBeenCalledWith({ type: "openPack", index: 0 });
+
+    const opened = fakeDungeon(
+      runWith({ phase: "pack", cards: ["core-001", "core-002", "core-003", "core-004"], keep: 2 }, { row: 3, col: 0 }),
+    );
+    rerender(<RunScreen dungeon={opened.dungeon} />);
+    expect(screen.getByTestId(dungeonMapTestid.packTearObject)).toHaveAttribute("data-pack", "dungeon-boss");
+    fireEvent.click(screen.getByTestId(dungeonMapTestid.packTear));
+
+    const bursts = playSpy.mock.calls
+      .flatMap((call: unknown[]) => call[0] as FxCue[])
+      .filter((cue) => cue.kind === "burst");
+    expect(bursts).toHaveLength(PACK_BURST_BY_PACK["dungeon-boss"]!.throws.length);
+    for (const cue of bursts) {
+      expect(cue.kind).toBe("burst");
+      if (cue.kind !== "burst") continue;
+      expect(cue.at).toEqual({ kind: "testid", testid: dungeonMapTestid.packTearObject });
+      expect(cue.spread, "thrown past the pack's edges").toBe("area");
+    }
+  });
+
+  it("R10190000 the instant path plays no burst", () => {
+    const pack = (): RunPhase => ({ phase: "pack", cards: ["core-001", "core-002"], keep: 1 });
+    writeSettings({ reduceMotion: true });
+    render(<RunScreen dungeon={fakeDungeon(runWith(pack())).dungeon} />);
+    expect(screen.queryByTestId(dungeonMapTestid.packTear), "no tear under reduced motion").not.toBeInTheDocument();
+    expect(
+      playSpy.mock.calls.flatMap((call: unknown[]) => call[0] as FxCue[]).filter((cue) => cue.kind === "burst"),
+      "the instant path bursts nothing",
+    ).toEqual([]);
+    cleanup();
+
+    __resetSettingsForTests();
+    setFxSettings({ intensity: "off" });
+    render(<RunScreen dungeon={fakeDungeon(runWith(pack())).dungeon} />);
+    expect(screen.queryByTestId(dungeonMapTestid.packTear), "no tear with effects off").not.toBeInTheDocument();
+    expect(
+      playSpy.mock.calls.flatMap((call: unknown[]) => call[0] as FxCue[]).filter((cue) => cue.kind === "burst"),
+      "the instant path bursts nothing",
+    ).toEqual([]);
   });
 });
 

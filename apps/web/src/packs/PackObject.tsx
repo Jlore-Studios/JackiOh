@@ -162,6 +162,7 @@ export default function PackObject({
           <span className="pack-object__seal pack-object__seal--bottom" aria-hidden="true" />
           <span className="pack-object__seal pack-object__seal--top" aria-hidden="true" data-testid={part("tear")} />
           <span className="pack-object__tearlight" aria-hidden="true" />
+          <span className="pack-object__ring" aria-hidden="true" />
           <span className="pack-object__sheen" aria-hidden="true" />
           <span className="pack-object__flash" aria-hidden="true" />
         </span>
