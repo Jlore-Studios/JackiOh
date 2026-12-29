@@ -9168,18 +9168,26 @@
         "approvals": [
           "muse"
         ],
-        "builder": "claude",
-        "built_by": "claude-6",
+        "builder": "muse",
+        "built_by": "muse-3",
+        "carried": {
+          "by": "`muse` (medium)",
+          "conflicts": [
+            "docs/i18n.md"
+          ],
+          "from": "68c634f4b0de5b3540cf5bd68239f9b23099a7ce",
+          "main": "024ae067cb4af413805a56c30281002eeb62ece5"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "muse",
-            "provider": "muse-4",
-            "run": "52551960573",
+            "provider": "muse-3",
+            "run": "52570963568",
             "tier": "medium"
           }
         ],
-        "sha": "68c634f4b0de5b3540cf5bd68239f9b23099a7ce",
+        "sha": "11406e6f3f0ec195246e0f6a9d4a1725c1ac7159",
         "tiers": {
           "muse": "medium"
         }
