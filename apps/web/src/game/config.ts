@@ -129,3 +129,18 @@ export const HAND_LIFT_SCALE = { desktop: 1.22, tablet: 1.14, phone: 1.9, landsc
  * `game/board.css`). The phone on its side has no height to spare, so its lift stays put.
  */
 export const HAND_LIFT_RISE = { desktop: 0.1, tablet: 0.12, phone: 0.4 } as const;
+
+/**
+ * R10185000: a drawn card's reveal (DrawReveal.tsx) at speed 1, in three legs: out of the deck, turning face up and
+ * growing; held to be read; and home into the hand. The effects speed divides each (R201). The `drawn` row stays
+ * 250 ms, so the reveal plays on over the next moments of play and holds nothing back.
+ */
+export const DRAW_REVEAL_OUT_MS = 300;
+export const DRAW_REVEAL_HOLD_MS = 300;
+export const DRAW_REVEAL_HOME_MS = 300;
+
+/** R10185000: the share of a revealed card's width each card in flight stands over from the one before, so each shows. */
+export const DRAW_REVEAL_FAN_SHARE = 0.62;
+
+/** R10185000: the room kept, in pixels, between a revealed card and the control column or the hand it stands beside. */
+export const DRAW_REVEAL_GAP_PX = 12;
