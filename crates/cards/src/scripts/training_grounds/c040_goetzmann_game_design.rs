@@ -59,6 +59,7 @@ mod tests {
     use crate::testing::*;
 
     const DESIGN: &str = "traininggrounds-040";
+    const TOXOPID: &str = crate::scripts::stinkyscape_plus::c121_toxopid::ID;
 
     fn board(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
@@ -68,13 +69,15 @@ mod tests {
         }))
     }
 
-    /// The one card the play added to p1's hand.
+    /// The one card the play added to p1's hand. S+ #121 Toxopid, in any version, brings a Crawler after it by
+    /// its own rule as it enters a hand.
     fn added(s: &mut Scenario) -> CardInstance {
         let before: Vec<String> = s.hand(P1).iter().map(|card| card.id.clone()).collect();
         s.play(DESIGN, json!({}));
         let new: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| !before.contains(&card.id)).collect();
         let names: Vec<&str> = new.iter().map(|card| card.def_id.as_str()).collect();
-        assert_eq!(new.len(), 1, "one card added: {names:?}");
+        let brought = usize::from(names.first().is_some_and(|id| past_card_of(id) == TOXOPID));
+        assert_eq!(new.len(), 1 + brought, "one card added: {names:?}");
         new[0].clone()
     }
 
