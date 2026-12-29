@@ -4586,6 +4586,13 @@
     "10115": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T02:48:46Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard rule holds: it touches no engine rules, no AI, no cross-crate design, no migration, and only three files, so it is medium by elimination."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
