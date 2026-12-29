@@ -8080,6 +8080,34 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10205,
+          10200,
+          10173,
+          10150,
+          10107,
+          10083,
+          10071,
+          10044,
+          10025,
+          10100,
+          10183
+        ],
+        "building": [
+          10100,
+          10183
+        ],
+        "ends": "2026-12-29T16:23:10Z",
+        "paths": [
+          "apps/web/README.md",
+          "docs/implicit-states.md",
+          "apps/web/src/i18n/zh-CN.json",
+          "spec/14-economy.md",
+          "apps/web/src/i18n/es.json"
+        ],
+        "since": "2026-12-29T14:23:10Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T11:13:51Z",
