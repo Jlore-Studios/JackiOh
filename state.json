@@ -5834,42 +5834,32 @@
     "10140": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-29T03:25:56Z",
+      "feedback_since": "2026-12-29T06:29:47Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10124,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "`replays_page_open` tests series membership with `exists (select 1 from public.series ...)`, which Postgres plans as a sequential scan of the whole `series` table. That scan now runs on every page turn, every stranger's probe and every live or open id, where a kept replay's page turn used to read `series` not at all.",
-          "evidence": "The repo already records this trap at pg.rs:3936 (R6080000): \"`in_series` counts, since an `exists` scans `series`\". `matches_of_profile_sql!` therefore uses `(select count(*) > 0 from public.series s where ...) as in_series`. On main, `seat_page` called `matches_mode_of` only when `app.replays.cache.get` returned None, and that call goes through `series_with_game`, documented as answered by `series_games_idx` (GIN) without a scan. I ran both subquery forms on a throwaway local Postgres 18 with a cut-down schema, the same GIN index and vacuum-analyzed tables. At 2,000 / 10,000 / 20,000 series rows, `exists` chose `Seq Scan on series` every time (6.5 / 32 / 64 ms, custom and generic plans alike). `count(*) > 0` used a Bitmap Index Scan on `series_games_idx` (under 0.1 ms each time). A game outside any series, the common case, never stops the scan early, so the cost grows with the table and can outweigh the three round trips saved. Fix: use the `(select count(*) > 0 from public.series s where s.state -> 'games' @> ...) as in_series` form. To hold it (CLAUDE.md rule 15), make the statement a `pub const` and add it to the plan checks in `crates/server/tests/store/admin_plans.rs`, which fail on any Seq Scan, with `series_games_idx` among its required indexes.",
-          "severity": "blocking",
-          "where": "crates/server/src/db/pg.rs:4162"
-        },
-        {
-          "claim": "No test checks what `replays_page_open` returns from Postgres: its mode precedence, its result columns, its action count, or its `replay: None` cases. The store contract, which runs every such read on both the fake and Postgres, was not extended.",
-          "evidence": "`grep replays_page_open crates/server/tests` finds nothing. The API tests run on the fake, which has its own implementation. The only Postgres coverage, `pins_a_replay_page_open`, seeds an unshipped catalog version and asserts a 422 and a round-trip count, so a wrong mode, swapped `r_*` rating columns or a dropped `in_series` branch would still pass. A wrong mode is an input to the replay's fold. Fix: in `replays_list_with_modes_matches_the_per_row_reads` (contract.rs:7144), which already seeds plain, rematch, room, queue, series and deleted-seat matches, assert for each id that `replays_page_open(id)` equals `matches_seats(id)`, `replays_get(id)` and `matches_mode_of(id)` combined. Do the same for `no_result`, `no_log`, `live`, an open reservation and an unknown id.",
-          "severity": "blocking",
-          "where": "crates/server/tests/store/contract.rs:7248"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-29T06:27:44Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52464803194",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-29T06:29:47Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
