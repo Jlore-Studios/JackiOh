@@ -113,24 +113,55 @@ export function useLobbyRead<T>(code: string, source: LobbySource<T>): [LobbyRea
   return [read, reload];
 }
 
+/** The note a refused or impossible code copy leaves, in the player's words. Raw, as the link's
+ * errors are: the note below looks it up, so a later language switch re-reads it (#6465). */
+const CODE_COPY_FAILED = "Copying the code didn't work. Copy it by hand.";
+
 /** The lobby's code, and Copy for it and for its link. */
 export function LobbyCode({ code, url }: { code: string; url: string }): ReactElement {
   const [copied, setCopied] = useState<"code" | "shared" | "copied" | null>(null);
   const [copyLinkError, setCopyLinkError] = useState<string | null>(null);
+  const codeRef = useRef<HTMLElement | null>(null);
+  /** The visible code is the fallback field: select it so it can be copied by hand. */
+  const selectCode = useCallback((): void => {
+    const node = codeRef.current;
+    if (node === null) return;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  }, []);
   return (
     <div className="lobby__code">
       <span className="lobby__code-label">{t("Code")}</span>
-      <code data-testid={lobbyTestid.code}>{code}</code>
+      <code ref={codeRef} data-testid={lobbyTestid.code}>{code}</code>
       <button
         type="button"
         className="button-secondary"
         data-testid={lobbyTestid.copyCode}
         onClick={() => {
-          void attempt(() => navigator.clipboard.writeText(code)).then(() => {
-            // #8814: the note draws the link's error first, so an earlier one would hide Copied.
-            setCopyLinkError(null);
-            setCopied("code");
-          }, () => undefined);
+          // As the deck editors' always-visible field is theirs: with no clipboard API the visible code
+          // is selected and the same worded note is left, unless the link's error is already showing.
+          const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
+          if (clipboard === undefined || typeof clipboard.writeText !== "function") {
+            selectCode();
+            setCopyLinkError((before) => before ?? CODE_COPY_FAILED);
+            return;
+          }
+          void attempt(() => clipboard.writeText(code)).then(
+            () => {
+              // #8814: the note draws the link's error first, so an earlier one would hide Copied.
+              setCopyLinkError(null);
+              setCopied("code");
+            },
+            () => {
+              // A refused Copy says so in the player's words, unless the link's error is already
+              // showing: the first error is not hidden. Functional, as the refusal resolves after the
+              // click and a link error may have appeared in between.
+              setCopyLinkError((before) => before ?? CODE_COPY_FAILED);
+            },
+          );
         }}
       >
         {t("Copy")}
