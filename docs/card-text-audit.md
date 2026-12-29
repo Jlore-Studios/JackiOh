@@ -8,7 +8,7 @@ A row gives the entry, its verdict and why. A changed row shows the lines that d
 
 ## Face limit
 
-A face holds 6 lines of about 28 characters (R1017000). 166 entries ran past it on either face before this pass and 151 do after. Vainglorious+ adds 11, below. Each prints a short form or clamps, and needs its length for the reason given:
+A face holds 6 lines of about 28 characters (R1017000). 166 entries ran past it on either face before this pass and 151 do after. Vainglorious+ adds 9, below. Each prints a short form or clamps, and needs its length for the reason given:
 
 | Entry | Lines | Why it stays over |
 |---|---|---|
@@ -162,17 +162,15 @@ A face holds 6 lines of about 28 characters (R1017000). 166 entries ran past it 
 | VG #215.7 Fimbulwinter | 8 | 3 separate lines of rules, none of them a repeat. |
 | VG #219 Sovereigns Rise | 8 | One rule whose conditions all change what a player does. |
 | VG #220 The Forgotten | 9 | 5 separate lines of rules, none of them a repeat. |
-| VG+ #1 Ozo | 9 | Two Activates beside the keyword line, each with its rule. |
+| VG+ #1 Ozo | 8 | Two Activates beside the keyword line, each with its rule. |
 | VG+ #4 Roll Lock: River | 8 | The six cards it adds, by name. |
-| VG+ #4.2 River Mobile Loser | 8 | A summon for each coin count. |
+| VG+ #4.2 River Mobile Loser | 7 | A summon for each coin count. |
 | VG+ #6 Vamos Machine | 7 | One rule whose conditions all change what a player does. |
-| VG+ #8 Brim Stoner | 9 | 3 separate lines of rules, none of them a repeat. |
-| VG+ #11 Jafka | 22 | Four Heroic options, each with its rule. |
+| VG+ #8 Brim Stoner | 8 | 3 separate lines of rules, none of them a repeat. |
+| VG+ #11 Jafka | 19 | Four Heroic options, each with its rule. |
 | VG+ #12 Midnight Tumulation | 7 | 3 separate lines of rules, none of them a repeat. |
 | VG+ #21 Go Big or Go Home | 16 | The list of its prizes, which its mode menu shows. |
-| VG+ #22.1 Worldspine Wurm | 7 | 3 separate lines of rules, none of them a repeat. |
 | VG+ #22.3 Vigor | 9 | 3 separate lines of rules, none of them a repeat. |
-| VG+ #22.4 It That Betrays | 8 | 2 separate lines of rules, none of them a repeat. |
 | IA #235 The Prime Generator | 7 | 3 separate lines of rules, none of them a repeat. |
 
 ## Code that reads card text
