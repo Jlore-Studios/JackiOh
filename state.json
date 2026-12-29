@@ -66033,41 +66033,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-20T15:29:01Z",
-        "every": 5,
-        "findings": 0,
-        "head": "bc63efeddcf8d105fa4fe6ad5907343716e0d349",
-        "issue": 8424,
-        "merged_at": "2026-12-20T15:23:40Z",
-        "n": 1300,
-        "pr": 8484,
-        "queued_at": "2026-12-20T15:23:40Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50643548679",
-        "sha": "a3aacc6ebc933db72c5b55c90fde4f53cec2e721",
-        "started_at": "2026-12-20T15:24:47Z",
-        "status": "done",
-        "title": "Patch: the card you drag shows its cost and stats as the hand does, so an X card reads X and a discount stays green",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -69542,7 +69507,10 @@
         "approver": {},
         "builder": {},
         "difficulty": "medium",
+        "done_at": "2026-12-29T07:47:05Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 10163,
         "head": "c0c2b15edc03f3eb9499c19288d2bd7dd8dc254d",
         "issue": 10016,
         "merged_at": "2026-12-29T07:39:43Z",
@@ -69555,12 +69523,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:08fea049-1798529966",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52474767295",
         "sha": "35aea4133433fa0ab0a0036810f174ccb003156a",
         "started_at": "2026-12-29T07:40:23Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Vainglorious+ is read for the card-text audit, like every older set",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1800
