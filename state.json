@@ -10079,24 +10079,17 @@
     "10243": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 2,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-29T17:19:48Z",
+      "feedback_since": "2026-12-29T18:44:48Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10184,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "A Spell cast by a card's Activate, Death or other hook, with no play open, is treated as leaving a hand. When the opponent's Flare Gun, Healing Flask, Baptiste, Potion Launcher or Healing Treant casts a Spell, a card-sized exit burns out of their hand, though no card left it. The issue and R10184000 both say a card cast by another card has no exit and keeps today's cues.",
-          "evidence": "`spellExitOf` detects a cast only by `entry.cast !== undefined`. `planEntries` (apps/web/src/game/animations.ts:1800-1804) sets `cast` only when `plays.current() !== undefined`, and `createPlayTracker.see` (apps/web/src/game/runs.ts:114-122) opens a play only on `cardPlayed`; `hookResolving` and `trapFired` set `hook`, never an open play. c056_healing_flask.rs's Activate runs `cast_new`, and Healing Treant's Death casts Halcyon Potion (spec/08-catalog). `played_events` (crates/engine/src/play_steps.rs:1508) then emits an ordinary `cardPlayed` with no `from`; `onDraw` is set only for a cast on draw or from the deck. So `entry.cast` is undefined, `leftAHand` is true, and for the other seat `targetFor` returns `hand-opponent`, giving `form: \"hand\"`. The outline, fill and larger burst then play there instead of the small `castOpponent` burst. The only cast test in spellExit.test.ts puts the cast inside an open `cardPlayed` (Jogg's Box), so it misses this. Suggested fix: in `spellExitOf`, also return null when `event.costPaid === 0` and the cast came from a hook. `env.memory.plays()` lists open entries outermost first and the planned play is already remembered, so an entry with `hook !== undefined` just before this play marks it. For the viewer's own seat, the card being absent from `view.you.hand` is an exact test. A hook entry can stay open after an Activate that cast nothing, so check that a later 0-cost hand play is handled as intended. Add R10184000 tests with `hookResolving` (activate and death) followed by `cardAnnounced` and a 0-cost `cardPlayed`, for both seats, expecting no `spellExit` and today's cues.",
-          "severity": "blocking",
-          "where": "apps/web/src/fx/spellExit.ts:42"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
@@ -10107,7 +10100,7 @@
       "round_tier": "strong",
       "run_id": "52588886010",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-29T18:44:48Z",
       "stop_requested": false,
       "taken_asks": [],
