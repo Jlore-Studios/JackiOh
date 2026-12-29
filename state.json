@@ -37886,10 +37886,13 @@
         ],
         "building": [],
         "ends": "2026-12-29T21:50:41Z",
+        "lifted": true,
+        "lifted_at": "2026-12-29T21:51:05Z",
         "paths": [
           "docs/i18n.md"
         ],
-        "since": "2026-12-29T19:50:41Z"
+        "since": "2026-12-29T19:50:41Z",
+        "why": "it waited 120 minutes behind #10200, #10205 and #10229, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
