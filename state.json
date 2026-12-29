@@ -7775,6 +7775,16 @@
         "tiers": {}
       }
     },
+    "10176": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-29T09:41:25Z",
+      "requested_by": "MaxGoetzmann",
+      "stop_requested": false
+    },
     "7962": {
       "action": "build",
       "died": 2,
