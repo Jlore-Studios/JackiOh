@@ -1,4 +1,6 @@
 {
+  "2": "2",
+  "3": "3",
   "Back": "Retour",
   "Your turn": "Ton tour",
   "Opponent's turn": "Tour de ton adversaire",
@@ -84,7 +86,10 @@
   "New deal in {time}. No Jlore or XP.": "Nouvelle donne dans {time}. Ni Jlore ni XP.",
   "No friends online": "Aucun ami en ligne",
   "{count} friend online": "{count} ami en ligne",
-  "{count} friends online": "{count} amis en ligne",
+  "{count} friends online": {
+    "one": "{count} ami en ligne",
+    "other": "{count} amis en ligne"
+  },
   "{min} to {max} days a move": "Un coup tous les {min} à {max} jours",
   "Against the AI": "Contre l'IA",
   "Build your deck as you go": "Construis ton deck au fil du jeu",
@@ -105,7 +110,7 @@
   "Unrated, and each has one answer.": "Non classées, et chacune a une seule réponse.",
   "Your rating: {rating}": "Ton classement : {rating}",
   "{strikes} strikes and it ends": "{strikes} erreurs et c'est fini",
-  "{solved} of {total} solved": "{solved} sur {total} résolues",
+  "{solved} of {total} solved": "Résolues : {solved} sur {total}",
   "Race an opponent through the same puzzles": "Fais la course contre un adversaire sur les mêmes énigmes",
   "Conquest": "Conquête",
   "All random": "Tout au hasard",
@@ -258,9 +263,15 @@
   "Empty slot": "Emplacement vide",
   "unlimited uses this turn": "utilisations illimitées ce tour",
   "{count} use left this turn": "{count} utilisation restante ce tour",
-  "{count} uses left this turn": "{count} utilisations restantes ce tour",
+  "{count} uses left this turn": {
+    "one": "{count} utilisation restante ce tour",
+    "other": "{count} utilisations restantes ce tour"
+  },
   "cooling down: {count} more turn": "en recharge : encore {count} tour",
-  "cooling down: {count} more turns": "en recharge : encore {count} tours",
+  "cooling down: {count} more turns": {
+    "one": "en recharge : encore {count} tour",
+    "other": "en recharge : encore {count} tours"
+  },
   "Activate {name}: {ability} {uses}": "Activation {name} : {ability} {uses}",
   "{ability} ({uses})": "{ability} ({uses})",
   "{ability} — {why}": "{ability} — {why}",
@@ -278,9 +289,15 @@
   "used": "utilisé",
   "unused": "inutilisé",
   "{title}: {count} card. Show them": "{title} : {count} carte. La montrer",
-  "{title}: {count} cards. Show them": "{title} : {count} cartes. Les montrer",
+  "{title}: {count} cards. Show them": {
+    "one": "{title} : {count} carte. La montrer",
+    "other": "{title} : {count} cartes. Les montrer"
+  },
   "{title}: {count} card, {order}. Show them": "{title} : {count} carte, {order}. La montrer",
-  "{title}: {count} cards, {order}. Show them": "{title} : {count} cartes, {order}. Les montrer",
+  "{title}: {count} cards, {order}. Show them": {
+    "one": "{title} : {count} carte, {order}. La montrer",
+    "other": "{title} : {count} cartes, {order}. Les montrer"
+  },
   "Order hidden": "Ordre caché",
   "Deck": "Deck",
   "Graveyard": "Cimetière",
@@ -331,19 +348,37 @@
   "Attack": "Attaque",
   "Defend": "Défense",
   "Your turn ends in {count} second": "Ton tour se termine dans {count} seconde",
-  "Your turn ends in {count} seconds": "Ton tour se termine dans {count} secondes",
+  "Your turn ends in {count} seconds": {
+    "one": "Ton tour se termine dans {count} seconde",
+    "other": "Ton tour se termine dans {count} secondes"
+  },
   "Their turn ends in {count} second": "Le tour adverse se termine dans {count} seconde",
-  "Their turn ends in {count} seconds": "Le tour adverse se termine dans {count} secondes",
+  "Their turn ends in {count} seconds": {
+    "one": "Le tour adverse se termine dans {count} seconde",
+    "other": "Le tour adverse se termine dans {count} secondes"
+  },
   "You're reconnecting": "Tu te reconnectes",
   "Opponent reconnecting": "Adversaire en reconnexion",
   "You're reconnecting, {count} second left": "Tu te reconnectes, encore {count} seconde",
-  "You're reconnecting, {count} seconds left": "Tu te reconnectes, encore {count} secondes",
+  "You're reconnecting, {count} seconds left": {
+    "one": "Tu te reconnectes, encore {count} seconde",
+    "other": "Tu te reconnectes, encore {count} secondes"
+  },
   "Opponent reconnecting, {count} second left": "Adversaire en reconnexion, encore {count} seconde",
-  "Opponent reconnecting, {count} seconds left": "Adversaire en reconnexion, encore {count} secondes",
+  "Opponent reconnecting, {count} seconds left": {
+    "one": "Adversaire en reconnexion, encore {count} seconde",
+    "other": "Adversaire en reconnexion, encore {count} secondes"
+  },
   "Hand": "Main",
-  "{count} marked": "{count} marquées",
+  "{count} marked": {
+    "one": "{count} marquée",
+    "other": "{count} marquées"
+  },
   "Hand size {cap} for the rest of the game": "Taille de main {cap} pour le reste de la partie",
-  "{count} marked: at the start of the caster's next turn, steal each marked card still in the hand": "{count} marquées : au début du prochain tour du lanceur, dérobe chaque carte marquée encore en main",
+  "{count} marked: at the start of the caster's next turn, steal each marked card still in the hand": {
+    "one": "{count} marquée : au début du prochain tour du lanceur, dérobe chaque carte marquée encore en main",
+    "other": "{count} marquées : au début du prochain tour du lanceur, dérobe chaque carte marquée encore en main"
+  },
   "Hand empty": "Main vide",
   "Your hero": "Ton héros",
   "Emotes for {name}, your hero; hold, or Shift+F10, to inspect": "Émotes pour {name}, ton héros ; maintiens, ou Maj+F10, pour inspecter",
@@ -357,14 +392,20 @@
   "Temporal Rift has granted this player's one extra turn this game; another Rift grants none": "La Faille temporelle a déjà donné un tour supplémentaire à ce joueur cette partie ; une autre Faille n'en donne aucun",
   "Your modifiers": "Tes modificateurs",
   "Opponent modifiers": "Modificateurs adverses",
-  "{count} more effects": "{count} effets de plus",
+  "{count} more effects": {
+    "one": "{count} effet de plus",
+    "other": "{count} effets de plus"
+  },
   "{count} more effect": "{count} effet de plus",
   "{power}: Activate, spend ({x})": "{power} : Activation, dépense ({x})",
   "Used": "Utilisé",
   "{power}: used this turn": "{power} : utilisé ce tour",
   "Locked zone": "Zone verrouillée",
   "· {count} card": "· {count} carte",
-  "· {count} cards": "· {count} cartes",
+  "· {count} cards": {
+    "one": "· {count} carte",
+    "other": "· {count} cartes"
+  },
   "Unknown card": "Carte inconnue",
   "{name}: show it large": "{name} : montrer en grand",
   "Their hand": "Main adverse",
@@ -491,7 +532,10 @@
   "Stop comparing with {deck}": "Arrêter de comparer avec {deck}",
   "Cards in these decks are marked in the pool and can't be added here.": "Les cartes de ces decks sont marquées dans la réserve et ne peuvent pas être ajoutées ici.",
   "{count} card here is also in {names}. They stay until you take them out.": "{count} carte ici est aussi dans {names}. Elle reste jusqu'à ce que tu la retires.",
-  "{count} cards here are also in {names}. They stay until you take them out.": "{count} cartes ici sont aussi dans {names}. Elles restent jusqu'à ce que tu les retires.",
+  "{count} cards here are also in {names}. They stay until you take them out.": {
+    "one": "{count} carte ici est aussi dans {names}. Elle reste jusqu'à ce que tu la retires.",
+    "other": "{count} cartes ici sont aussi dans {names}. Elles restent jusqu'à ce que tu les retires."
+  },
   "Complete": "Complet",
   "Before you can queue this deck": "Avant de pouvoir chercher avec ce deck",
   "Your collection didn't load, so cards you don't own aren't flagged here.": "Ta collection ne s'est pas chargée, donc les cartes que tu ne possèdes pas ne sont pas signalées ici.",
@@ -561,7 +605,10 @@
   "Left out {cards} this version of JackiOh doesn't know ({numbers}).": "Laissé de côté : {cards} que cette version de JackiOh ne connaît pas ({numbers}).",
   "Left out {names}: a Token never goes in a deck.": "Laissé de côté : {names}. Un Jeton ne va jamais dans un deck.",
   "Left out {count} extra copy (a deck holds {max} of each card): {names}.": "{count} exemplaire en trop écarté (un deck contient {max} de chaque carte) : {names}.",
-  "Left out {count} extra copies (a deck holds {max} of each card): {names}.": "{count} exemplaires en trop écartés (un deck contient {max} de chaque carte) : {names}.",
+  "Left out {count} extra copies (a deck holds {max} of each card): {names}.": {
+    "one": "{count} exemplaire en trop écarté (un deck contient {max} de chaque carte) : {names}.",
+    "other": "{count} exemplaires en trop écartés (un deck contient {max} de chaque carte) : {names}."
+  },
   "Left out {cards} past the {size} a deck holds: {names}.": "Laissé de côté : {cards} au-delà des {size} qu'un deck contient : {names}.",
   "Import a deck": "Importer un deck",
   "Paste a deck code someone shared. It becomes a new deck; nothing you have is changed.": "Colle un code deck partagé. Il devient un nouveau deck ; rien de ce que tu as n'est changé.",
@@ -622,7 +669,10 @@
   "Import a trio": "Importer un trio",
   "Paste a trio code someone shared. Its decks become new decks and the trio a new trio; nothing you have is changed.": "Colle un code trio partagé. Ses decks deviennent de nouveaux decks et le trio un nouveau trio ; rien de ce que tu as n'est changé.",
   "{count} deck": "{count} deck",
-  "{count} decks": "{count} decks",
+  "{count} decks": {
+    "one": "{count} deck",
+    "other": "{count} decks"
+  },
   "The code's trio name couldn't be used, so the trio gets this one. You can rename it.": "Le nom de trio du code n'a pas pu servir, donc le trio reçoit celui-ci. Tu peux le renommer.",
   "Deck {number}: empty slot": "Deck {number} : emplacement vide",
   "The code's name for this deck couldn't be used, so it gets this one.": "Le nom du code pour ce deck n'a pas pu servir, donc il reçoit celui-ci.",
@@ -634,12 +684,21 @@
   "Import as new trio": "Importer comme nouveau trio",
   "{rest} and {last}": "{rest} et {last}",
   "Incomplete": "Incomplet",
-  "{count} not owned": "{count} non possédées",
+  "{count} not owned": {
+    "one": "{count} non possédée",
+    "other": "{count} non possédées"
+  },
   "Needs a fix": "À corriger",
   ", halved": ", réduit de moitié",
-  "{points} pts": "{points} pts",
+  "{points} pts": {
+    "one": "{points} pt",
+    "other": "{points} pts"
+  },
   "{points} pt": "{points} pt",
-  "{lines} lines": "{lines} lignes",
+  "{lines} lines": {
+    "one": "{lines} ligne",
+    "other": "{lines} lignes"
+  },
   "{lines} line": "{lines} ligne",
   "targets": "cibles",
   "{label} {n}": "{label} {n}",
@@ -865,13 +924,22 @@
   "You pasted “{text}”.": "Tu as collé « {text} ».",
   "{count} of {total} characters": "{count} sur {total} caractères",
   "about a minute": "environ une minute",
-  "about {count} minutes": "environ {count} minutes",
+  "about {count} minutes": {
+    "one": "environ {count} minute",
+    "other": "environ {count} minutes"
+  },
   "about an hour": "environ une heure",
-  "about {count} hours": "environ {count} heures",
+  "about {count} hours": {
+    "one": "environ {count} heure",
+    "other": "environ {count} heures"
+  },
   "No tries left for now. Try again later.": "Plus d'essais pour l'instant. Réessaie plus tard.",
   "No tries left for now. You can try again in {wait}.": "Plus d'essais pour l'instant. Tu pourras réessayer dans {wait}.",
   "{count} try left this hour": "encore {count} essai cette heure",
-  "{count} tries left this hour": "encore {count} essais cette heure",
+  "{count} tries left this hour": {
+    "one": "encore {count} essai cette heure",
+    "other": "encore {count} essais cette heure"
+  },
   "Two-step sign-in can't be checked just now.": "La connexion en deux étapes ne peut pas être vérifiée pour l'instant.",
   "Off. Turn it on to ask for a code from an authenticator app each time you sign in, so a password alone can't get into this account.": "Désactivée. Active-la pour demander un code d'une appli d'authentification à chaque connexion, pour qu'un mot de passe seul ne puisse pas entrer dans ce compte.",
   "Starting…": "Démarrage…",
@@ -1002,10 +1070,16 @@
   "Nobody here yet.": "Personne ici pour l'instant.",
   "Division {division}": "Division {division}",
   "{n} pip": "{n} cran",
-  "{n} pips": "{n} crans",
+  "{n} pips": {
+    "one": "{n} cran",
+    "other": "{n} crans"
+  },
   "Nobody is playing placements right now.": "Personne ne joue de placements pour l'instant.",
   "{n} player is still playing placements.": "{n} joueur joue encore des placements.",
-  "{n} players are still playing placements.": "{n} joueurs jouent encore des placements.",
+  "{n} players are still playing placements.": {
+    "one": "{n} joueur joue encore des placements.",
+    "other": "{n} joueurs jouent encore des placements."
+  },
   "Win rate": "Taux de victoire",
   "Games": "Parties",
   "Play rate": "Taux de jeu",
@@ -1056,7 +1130,10 @@
   "Every card's current version, over this major's patches since it last changed": "La version actuelle de chaque carte, sur les patchs de cette majeure depuis son dernier changement",
   "Since": "Depuis",
   "across {n} patch": "sur {n} patch",
-  "across {n} patches": "sur {n} patchs",
+  "across {n} patches": {
+    "one": "sur {n} patch",
+    "other": "sur {n} patchs"
+  },
   "Iteration": "Itération",
   "v1 is the card's first version. A new number (v2, v3) means what the card shows changed: its name, cost, text, keywords or stats. A new letter (v1b, v1c) means only how it plays changed.": "v1 est la première version de la carte. Un nouveau numéro (v2, v3) veut dire que ce que la carte montre a changé : son nom, coût, texte, mots-clés ou stats. Une nouvelle lettre (v1b, v1c) veut dire que seule sa façon de se jouer a changé.",
   "Experimental views": "Vues expérimentales",
@@ -1073,7 +1150,10 @@
   "Most buffed": "Les plus renforcées",
   "Most changed": "Les plus changées",
   "{n} change": "{n} changement",
-  "{n} changes": "{n} changements",
+  "{n} changes": {
+    "one": "{n} changement",
+    "other": "{n} changements"
+  },
   "live": "en direct",
   "Past versions only": "Versions passées uniquement",
   "Loading this version's card…": "Chargement de la carte de cette version…",
@@ -1113,7 +1193,10 @@
   "Relevant only": "Pertinents uniquement",
   "Show all": "Tout montrer",
   "{count} output hidden: not enough games": "{count} sortie cachée : pas assez de parties",
-  "{count} outputs hidden: not enough games": "{count} sorties cachées : pas assez de parties",
+  "{count} outputs hidden: not enough games": {
+    "one": "{count} sortie cachée : pas assez de parties",
+    "other": "{count} sorties cachées : pas assez de parties"
+  },
   "No output has enough games yet.": "Aucune sortie n'a encore assez de parties.",
   "Golem": "Golem",
   "More Call to Chaos": "Plus d'Appel du Chaos",
@@ -1121,9 +1204,15 @@
   "Unique {n} — {words}": "Unique {n} — {words}",
   "{group} — {words}": "{group} — {words}",
   "{count} outcome from another edition hidden": "{count} résultat d'une autre édition caché",
-  "{count} outcomes from other editions hidden": "{count} résultats d'autres éditions cachés",
+  "{count} outcomes from other editions hidden": {
+    "one": "{count} résultat d'une autre édition caché",
+    "other": "{count} résultats d'autres éditions cachés"
+  },
   "{count} outcome of a rare number of coins hidden": "{count} résultat d'un nombre rare de pièces caché",
-  "{count} outcomes of a rare number of coins hidden": "{count} résultats d'un nombre rare de pièces cachés",
+  "{count} outcomes of a rare number of coins hidden": {
+    "one": "{count} résultat d'un nombre rare de pièces caché",
+    "other": "{count} résultats d'un nombre rare de pièces cachés"
+  },
   "Crits": "Critiques",
   "Chances": "Chances",
   "No outcomes recorded yet.": "Aucun résultat enregistré pour l'instant.",
@@ -1171,7 +1260,10 @@
   "Win rate by patch": "Taux de victoire par patch",
   "No earlier patches to show yet.": "Pas encore de patchs antérieurs à montrer.",
   "Patch {patch}:": "Patch {patch} :",
-  "({games} games)": "({games} parties)",
+  "({games} games)": {
+    "one": "({games} partie)",
+    "other": "({games} parties)"
+  },
   "({games} game)": "({games} partie)",
   "Win rate by turn played": "Taux de victoire par tour joué",
   "No games recorded with this card played.": "Aucune partie enregistrée avec cette carte jouée.",
@@ -1195,11 +1287,14 @@
   "lost {n}×": "perdue {n}×",
   "taken down {n}×": "battue {n}×",
   "{n} game": "{n} partie",
-  "{n} games": "{n} parties",
-  "{games}: {won} won, {lost} lost, {drawn} drawn": "{games} : {won} gagnées, {lost} perdues, {drawn} nulles",
-  "{games}: {won} won, {lost} lost, {drawn} drawn ({percent}% won)": "{games} : {won} gagnées, {lost} perdues, {drawn} nulles ({percent} % gagnées)",
-  "{games}: {won} won, {lost} lost": "{games} : {won} gagnées, {lost} perdues",
-  "{games}: {won} won, {lost} lost ({percent}% won)": "{games} : {won} gagnées, {lost} perdues ({percent} % gagnées)",
+  "{n} games": {
+    "one": "{n} partie",
+    "other": "{n} parties"
+  },
+  "{games}: {won} won, {lost} lost, {drawn} drawn": "{games} : victoires {won}, défaites {lost}, nulles {drawn}",
+  "{games}: {won} won, {lost} lost, {drawn} drawn ({percent}% won)": "{games} : victoires {won}, défaites {lost}, nulles {drawn} ({percent} % gagnées)",
+  "{games}: {won} won, {lost} lost": "{games} : victoires {won}, défaites {lost}",
+  "{games}: {won} won, {lost} lost ({percent}% won)": "{games} : victoires {won}, défaites {lost} ({percent} % gagnées)",
   "You reached {wins} game wins, which took the series under the Best-of-3 rules it began with.": "Tu as atteint {wins} victoires, ce qui t'a donné la série selon ses règles de départ, au meilleur de 3.",
   "Your opponent reached {wins} game wins, which took the series under the Best-of-3 rules it began with.": "Ton adversaire a atteint {wins} victoires, ce qui lui a donné la série selon ses règles de départ, au meilleur de 3.",
   "You won a game with each of your {count} decks.": "Tu as gagné une partie avec chacun de tes {count} decks.",
@@ -1383,12 +1478,21 @@
   "Credits": "Crédits",
   "{cost} mana · {left} left": "{cost} mana · reste : {left}",
   "{left} Trade left": "{left} Échange restant",
-  "{left} Trades left": "{left} Échanges restants",
+  "{left} Trades left": {
+    "one": "{left} Échange restant",
+    "other": "{left} Échanges restants"
+  },
   "Marketplace": "Marché",
-  "{n} Credits": "{n} Crédits",
+  "{n} Credits": {
+    "one": "{n} Crédit",
+    "other": "{n} Crédits"
+  },
   "{left} left": "Reste : {left}",
   "Buffs": "Renforcements",
-  "Buy {name} for {n} Credits": "Achète {name} pour {n} Crédits",
+  "Buy {name} for {n} Credits": {
+    "one": "Achète {name} pour {n} Crédit",
+    "other": "Achète {name} pour {n} Crédits"
+  },
   "Marketplace empty": "Marché vide",
   "{who}: own Health spent, hits come off the pool": "{who} : PV personnels épuisés, les coups sont retirés de la réserve",
   "{who}: {health} Health": "{who} : {health} PV",
@@ -1401,7 +1505,10 @@
   "{health} Health": "{health} PV",
   "{current}/{max} mana": "{current}/{max} mana",
   "{count} card in hand": "{count} carte en main",
-  "{count} cards in hand": "{count} cartes en main",
+  "{count} cards in hand": {
+    "one": "{count} carte en main",
+    "other": "{count} cartes en main"
+  },
   "Ended their turn": "Tour terminé",
   "Playing": "En train de jouer",
   "Waiting": "En attente",
@@ -1506,13 +1613,19 @@
   "the server refused this match socket": "le serveur a refusé ce socket de partie",
   "The card list didn't load; the deck still plays.": "La liste des cartes ne s'est pas chargée ; le deck reste jouable.",
   "Loading the card list…": "Chargement de la liste…",
-  "{title}: {count} cards": "{title} : {count} cartes",
+  "{title}: {count} cards": {
+    "one": "{title} : {count} carte",
+    "other": "{title} : {count} cartes"
+  },
   "{title}: {count} card": "{title} : {count} carte",
   "({cost}) Cost": "Coût ({cost})",
   "{count} at {cost}": "{count} à {cost}",
   "Mana curve: {columns}": "Courbe de mana : {columns}",
   "{count} active modifier": "{count} modificateur actif",
-  "{count} active modifiers": "{count} modificateurs actifs",
+  "{count} active modifiers": {
+    "one": "{count} modificateur actif",
+    "other": "{count} modificateurs actifs"
+  },
   "Active modifiers": "Modificateurs actifs",
   "AI": "IA",
   "Leave this game?": "Quitter cette partie ?",
@@ -1542,7 +1655,10 @@
   "One of your saved decks, exactly as you saved it.": "Un de tes decks enregistrés, exactement comme tu l'as enregistré.",
   "{name} ({have} of {total} cards, not complete)": "{name} ({have} sur {total} cartes, incomplet)",
   "{count} card": "{count} carte",
-  "{count} cards": "{count} cartes",
+  "{count} cards": {
+    "one": "{count} carte",
+    "other": "{count} cartes"
+  },
   "Mana": "Mana",
   "+{bonus}, up to {cap}": "+{bonus}, jusqu'à {cap}",
   "up to {cap}": "jusqu'à {cap}",
@@ -1656,7 +1772,7 @@
   "Lesson {number}": "Leçon {number}",
   "{label}: lesson {number}, {title}": "{label} : leçon {number}, {title}",
   "Tutorial hidden": "Tutoriel caché",
-  "{done} of {total} lessons complete": "{done} leçons sur {total} terminées",
+  "{done} of {total} lessons complete": "Leçons terminées : {done} sur {total}",
   "Show tutorial": "Montrer le tutoriel",
   "Learn to play": "Apprendre à jouer",
   "Continue: Lesson {number}": "Continuer : Leçon {number}",
@@ -1816,7 +1932,10 @@
   "Enters your hand": "Entre dans ta main",
   "Delayed effect": "Effet retardé",
   "{n} line of code": "{n} ligne de code",
-  "{n} lines of code": "{n} lignes de code",
+  "{n} lines of code": {
+    "one": "{n} ligne de code",
+    "other": "{n} lignes de code"
+  },
   "Simple": "Simple",
   "Standard": "Standard",
   "Involved": "Élaboré",
@@ -1834,8 +1953,14 @@
   "Stack pile": "Pile",
   "Only the player who set it can see what it is. It springs by itself when its condition is met.": "Seul le joueur qui l'a posée peut voir ce que c'est. Elle se déclenche toute seule quand sa condition est remplie.",
   "Rest the pointer on a card to see it enlarged, with its keywords explained.": "Pose le pointeur sur une carte pour la voir en grand, avec ses mots-clés expliqués.",
-  "{name}, {price} yuan": "{name}, {price} yuans",
-  "Barter {name} for {gain} yuan": "Troque {name} contre {gain} yuans",
+  "{name}, {price} yuan": {
+    "one": "{name}, {price} yuan",
+    "other": "{name}, {price} yuans"
+  },
+  "Barter {name} for {gain} yuan": {
+    "one": "Troque {name} contre {gain} yuan",
+    "other": "Troque {name} contre {gain} yuans"
+  },
   "{name}, {price} gold": "{name}, {price} or",
   "Barter {name} for {gain} gold": "Troque {name} contre {gain} or",
   "{amount} gold": "{amount} or",
@@ -1871,15 +1996,21 @@
   "Enemy backrow": "Ligne arrière ennemie",
   "Lane {lane}": "Voie {lane}",
   "Spend {n} Plague Counter": "Dépense {n} Marqueur Peste",
-  "Spend {n} Plague Counters": "Dépense {n} Marqueurs Peste",
+  "Spend {n} Plague Counters": {
+    "one": "Dépense {n} Marqueur Peste",
+    "other": "Dépense {n} Marqueurs Peste"
+  },
   "Spend {n} Plague Counter ({where})": "Dépense {n} Marqueur Peste ({where})",
-  "Spend {n} Plague Counters ({where})": "Dépense {n} Marqueurs Peste ({where})",
+  "Spend {n} Plague Counters ({where})": {
+    "one": "Dépense {n} Marqueur Peste ({where})",
+    "other": "Dépense {n} Marqueurs Peste ({where})"
+  },
   "Pay the Embiggened cost": "Paie le coût de la version Grossie",
   "Pay ({cost})": "Paie ({cost})",
   "{name}, costs ({cost})": "{name}, coûte ({cost})",
   "Number {n}": "Nombre {n}",
   "{name}, over the budget": "{name}, hors budget",
-  "({spent}) of ({limit}) spent": "({spent}) sur ({limit}) dépensés",
+  "({spent}) of ({limit}) spent": "Dépensé : ({spent}) sur ({limit})",
   "Plague Counters": "Marqueurs Peste",
   "Plague cards": "Cartes Peste",
   "Place Plague Counters on a permanent you choose.": "Place des Marqueurs Peste sur un permanent que tu choisis.",
@@ -1899,7 +2030,10 @@
   "{name}: kept": "{name} : gardée",
   "{name}: going back": "{name} : repart",
   "You're ready. {count} card goes back and is redrawn once your opponent is ready too.": "Tu es prêt. {count} carte repart et est repiochée une fois ton adversaire prêt aussi.",
-  "You're ready. {count} cards go back and are redrawn once your opponent is ready too.": "Tu es prêt. {count} cartes repartent et sont repiochées une fois ton adversaire prêt aussi.",
+  "You're ready. {count} cards go back and are redrawn once your opponent is ready too.": {
+    "one": "Tu es prêt. {count} carte repart et est repiochée une fois ton adversaire prêt aussi.",
+    "other": "Tu es prêt. {count} cartes repartent et sont repiochées une fois ton adversaire prêt aussi."
+  },
   "Cast on draw!": "Lancé à la pioche !",
   "You drew": "Tu as pioché",
   "Opponent drew": "L'adversaire a pioché",
@@ -1954,7 +2088,10 @@
   "Changed": "Changée",
   "Changed only in details the card doesn't print": "Changée seulement dans des détails que la carte n'imprime pas",
   "{count} card changed in {version}": "{count} carte changée en {version}",
-  "{count} cards changed in {version}": "{count} cartes changées en {version}",
+  "{count} cards changed in {version}": {
+    "one": "{count} carte changée en {version}",
+    "other": "{count} cartes changées en {version}"
+  },
   "Cards {version} changed in this deck": "Cartes changées par {version} dans ce deck",
   "Added": "Ajoutées",
   "{set} tokens": "Jetons {set}",
@@ -1972,10 +2109,16 @@
   "Show the {cards}": "Montrer : {cards}",
   "Loading the patch notes…": "Chargement des notes de patch…",
   "{n} patch": "{n} patch",
-  "{n} patches": "{n} patchs",
+  "{n} patches": {
+    "one": "{n} patch",
+    "other": "{n} patchs"
+  },
   "Snapshots": "Instantanés",
   "{n} snapshot": "{n} instantané",
-  "{n} snapshots": "{n} instantanés",
+  "{n} snapshots": {
+    "one": "{n} instantané",
+    "other": "{n} instantanés"
+  },
   "Since the last patch": "Depuis le dernier patch",
   "Snapshots the next daily patch rolls up.": "Instantanés que le prochain patch quotidien regroupe.",
   "Rolls up {snapshots}.": "Regroupe {snapshots}.",
@@ -1994,7 +2137,10 @@
   "Usually under {n} s": "D'habitude moins de {n} s",
   "Usually under {n} min": "D'habitude moins de {n} min",
   "{count} game played in the last hour": "{count} partie jouée dans la dernière heure",
-  "{count} games played in the last hour": "{count} parties jouées dans la dernière heure",
+  "{count} games played in the last hour": {
+    "one": "{count} partie jouée dans la dernière heure",
+    "other": "{count} parties jouées dans la dernière heure"
+  },
   "Master volume": "Volume principal",
   "Sound effects volume": "Volume des effets",
   "Crowd volume": "Volume de la foule",
@@ -2167,7 +2313,7 @@
   "Coin flip": "Pile ou face",
   "Dice roll": "Lancer de dé",
   "{who} flipped a coin: {face}": "{who} a lancé une pièce : {face}",
-  "{who} flipped {count} coins: {heads} heads, {tails} tails": "{who} a lancé {count} pièces : {heads} faces, {tails} piles",
+  "{who} flipped {count} coins: {heads} heads, {tails} tails": "{who} a lancé {count} pièces : face {heads}, pile {tails}",
   "{who} rolled a {sides}-sided die: {face}": "{who} a lancé un dé à {sides} faces : {face}",
   "{who} rolled {count} {sides}-sided dice: {faces}": "{who} a lancé {count} dés à {sides} faces : {faces}",
   "{sentence} (Lucky rolled {count} more)": "{sentence} (la Chance a tiré {count} de plus)",
@@ -2192,7 +2338,10 @@
   "({base}) Cost, Embiggened (+{premium})": "Coût ({base}), Grossie (+{premium})",
   "A trio needs exactly {n} decks; this one has {count}.": "Un trio demande exactement {n} decks ; celui-ci en a {count}.",
   "{deck} has {count} card; every deck needs exactly {size}.": "{deck} a {count} carte ; chaque deck en demande exactement {size}.",
-  "{deck} has {count} cards; every deck needs exactly {size}.": "{deck} a {count} cartes ; chaque deck en demande exactement {size}.",
+  "{deck} has {count} cards; every deck needs exactly {size}.": {
+    "one": "{deck} a {count} carte ; chaque deck en demande exactement {size}.",
+    "other": "{deck} a {count} cartes ; chaque deck en demande exactement {size}."
+  },
   "{deck} cannot contain {card}: Token cards are never deckable.": "{deck} ne peut pas contenir {card} : les cartes Jeton ne vont jamais en deck.",
   "{deck} cannot contain {card}: only a rule makes it, and no deck holds it.": "{deck} ne peut pas contenir {card} : seule une règle la fabrique, et aucun deck ne la contient.",
   "{deck} cannot contain {card}: the {set} set has not shipped yet.": "{deck} ne peut pas contenir {card} : l'édition {set} n'est pas encore sortie.",
@@ -2222,9 +2371,15 @@
   "no free deck slot": "aucun emplacement de deck libre",
   "no free trio slot": "aucun emplacement de trio libre",
   "1 free deck slot": "1 emplacement de deck libre",
-  "{n} free deck slots": "{n} emplacements de deck libres",
+  "{n} free deck slots": {
+    "one": "{n} emplacement de deck libre",
+    "other": "{n} emplacements de deck libres"
+  },
   "1 free trio slot": "1 emplacement de trio libre",
-  "{n} free trio slots": "{n} emplacements de trio libres",
+  "{n} free trio slots": {
+    "one": "{n} emplacement de trio libre",
+    "other": "{n} emplacements de trio libres"
+  },
   "({min})+ Cost cards cost ({amount}) less": "Les cartes de coût ({min})+ coûtent ({amount}) de moins",
   "Next {type} costs {amount} less": "Prochaine carte ({type}) : {amount} de moins",
   "{type}s cost {amount} less": "Chaque {type} coûte {amount} de moins",
@@ -2240,7 +2395,10 @@
   "The first 2 cards you play each turn become Radiant": "Les 2 premières cartes que tu joues à chaque tour deviennent Radieuses",
   "Your turn ends": "Ton tour se termine",
   "Your turn ends after {n} more action": "Ton tour se termine après {n} action de plus",
-  "Your turn ends after {n} more actions": "Ton tour se termine après {n} actions de plus",
+  "Your turn ends after {n} more actions": {
+    "one": "Ton tour se termine après {n} action de plus",
+    "other": "Ton tour se termine après {n} actions de plus"
+  },
   "Healing on your enemies deals Pierce damage instead": "Les soins sur tes ennemis infligent des dégâts avec Perforation à la place",
   "Your hero has {amount} Armor until your next turn": "Ton héros a {amount} Armure jusqu'à ton prochain tour",
   "Your hero is immune to damage until your next turn": "Ton héros est immunisé aux dégâts jusqu'à ton prochain tour",
@@ -2320,7 +2478,10 @@
   "Lane 5, enemy Units": "Voie 5, Unités ennemies",
   "Lane 5, enemy backrow": "Voie 5, ligne arrière ennemie",
   "Choose a problem": "Choisis un problème",
-  "Night market: {yuan} yuan": "Marché nocturne : {yuan} yuans",
+  "Night market: {yuan} yuan": {
+    "one": "Marché nocturne : {yuan} yuan",
+    "other": "Marché nocturne : {yuan} yuans"
+  },
   "Choose a Unit to ignore Taunt": "Choisis une Unité pour ignorer Provocation",
   "Discover a card from the board your last game ended with": "Découvre une carte du plateau avec lequel ta dernière partie s'est terminée",
   "Place a Plague Counter on a permanent": "Place un Marqueur Peste sur un permanent",
@@ -2407,10 +2568,10 @@
   "that is more Plague Counters than the price": "c'est plus de Marqueurs Peste que le prix",
   "the rest of the price is more than your mana": "le reste du prix dépasse ton mana",
   "targeting that costs {required} discard, and you hold {held} card": "cibler ça coûte {required} défausse, et tu as {held} carte en main",
-  "targeting that costs {required} discards, and you hold {held} cards": "cibler ça coûte {required} défausses, et tu as {held} cartes en main",
-  "targeting that costs {required} discard, and you hold {held} cards": "cibler ça coûte {required} défausse, et tu as {held} cartes en main",
-  "targeting that costs {required} discards, and you hold {held} card": "cibler ça coûte {required} défausses, et tu as {held} carte en main",
-  "targeting those costs {cost} discards, and you hold {hand} cards": "cibler ça coûte {cost} défausses, et tu as {hand} cartes en main",
+  "targeting that costs {required} discards, and you hold {held} cards": "cibler ça coûte {required} défausses, cartes dans ta main : {held}",
+  "targeting that costs {required} discard, and you hold {held} cards": "cibler ça coûte {required} défausse, cartes dans ta main : {held}",
+  "targeting that costs {required} discards, and you hold {held} card": "cibler ça coûte {required} défausses, cartes dans ta main : {held}",
+  "targeting those costs {cost} discards, and you hold {hand} cards": "cibler ça coûte {cost} défausses, cartes dans ta main : {hand}",
   "X cannot be negative": "X ne peut pas être négatif",
   "X must be at least {min}": "X doit valoir au moins {min}",
   "X is above your mana after paying": "X dépasse ton mana après paiement",
@@ -2437,9 +2598,15 @@
   "{name} cannot be played without {n} legal targets": "{name} ne peut pas être jouée sans {n} cibles légales",
   "{name} cannot be played without something to act on": "{name} ne peut pas être jouée sans quelque chose sur quoi agir",
   "{name} needs {n} target for that choice": "{name} demande {n} cible pour ce choix",
-  "{name} needs {n} targets for that choice": "{name} demande {n} cibles pour ce choix",
+  "{name} needs {n} targets for that choice": {
+    "one": "{name} demande {n} cible pour ce choix",
+    "other": "{name} demande {n} cibles pour ce choix"
+  },
   "{name} takes at most {n} target for that choice": "{name} prend au plus {n} cible pour ce choix",
-  "{name} takes at most {n} targets for that choice": "{name} prend au plus {n} cibles pour ce choix",
+  "{name} takes at most {n} targets for that choice": {
+    "one": "{name} prend au plus {n} cible pour ce choix",
+    "other": "{name} prend au plus {n} cibles pour ce choix"
+  },
   "that is not a legal target for {name}": "ce n'est pas une cible légale pour {name}",
   "{name} cannot name the same target twice in one choice": "{name} ne peut pas nommer deux fois la même cible dans un choix",
   "{name} takes no mode choices": "{name} ne prend aucun choix de mode",
@@ -2623,7 +2790,10 @@
   "The Third Winter": "Le Troisième Hiver",
   "Destroy 1 Unit": "Détruis 1 Unité",
   "Destroy {n} Units": "Détruis {n} Unités",
-  "Gain {n} Credits, then Tribute this": "Gagne {n} Crédits, puis sacrifie ceci",
+  "Gain {n} Credits, then Tribute this": {
+    "one": "Gagne {n} Crédit, puis sacrifie ceci",
+    "other": "Gagne {n} Crédits, puis sacrifie ceci"
+  },
   "Crit 1 time in a row": "Obtiens 1 Critique d'affilée",
   "Crit {n} times in a row": "Obtiens {n} Critiques d'affilée",
   "Your Units' Crit from this becomes 100": "Le Critique de tes Unités devient 100 grâce à ceci",
@@ -2894,7 +3064,10 @@
   "Step {step} of {steps} · Turn {turn}": "Pas {step} sur {steps} · Tour {turn}",
   "Step {step} of {steps} · Round {round}": "Pas {step} sur {steps} · Manche {round}",
   "{turns} turn": "{turns} tour",
-  "{turns} turns": "{turns} tours",
+  "{turns} turns": {
+    "one": "{turns} tour",
+    "other": "{turns} tours"
+  },
   "Replays": "Replays",
   "Practice games on this device": "Parties d'entraînement sur cet appareil",
   "Loading the games kept on this device…": "Chargement des parties gardées sur cet appareil…",
@@ -3101,7 +3274,10 @@
   "Tommy Tempo animated art": "Tommy Tempo art animé",
   "J-lease J-Jungle EX-plorer animated art": "J-bail J-Jungle EX-plorateur art animé",
   "Quests": "Quêtes",
-  "Quests, {count} held": "Quêtes, {count} gardées",
+  "Quests, {count} held": {
+    "one": "Quêtes, {count} gardée",
+    "other": "Quêtes, {count} gardées"
+  },
   "No quests yet.": "Pas encore de quêtes.",
   "{progress} of {target}": "{progress} sur {target}",
   "{jlore} Jlore · {xp} XP": "{jlore} Jlore · {xp} XP",
@@ -3236,7 +3412,10 @@
   "Shop categories": "Catégories de boutique",
   "Unopened packs": "Boosters non ouverts",
   "Unopened packs: {total}": "Boosters non ouverts : {total}",
-  "{total} unopened packs": "{total} boosters non ouverts",
+  "{total} unopened packs": {
+    "one": "{total} booster non ouvert",
+    "other": "{total} boosters non ouverts"
+  },
   "Card and cosmetic tokens": "Jetons de cartes et cosmétiques",
   "Loading your tokens…": "Chargement de tes jetons…",
   "Card token bar": "Barre de jetons de cartes",
@@ -3251,7 +3430,7 @@
   "Random pack": "Booster au hasard",
   "Boss": "Boss",
   "Tap to open": "Touche pour ouvrir",
-  "{kept} of {keep} kept": "{kept} sur {keep} gardés",
+  "{kept} of {keep} kept": "Gardés : {kept} sur {keep}",
   "Card tokens": "Jetons de cartes",
   "Card tokens held: {count}": "Jetons de cartes gardés : {count}",
   "Cosmetic tokens": "Jetons cosmétiques",
@@ -3363,10 +3542,16 @@
   "played once. Just once.": "jouée une fois. Juste une fois.",
   "your #2, played {n}×": "ta n°2, jouée {n}×",
   "your #3, played {n}×": "ta n°3, jouée {n}×",
-  "{n} different cards played": "{n} cartes différentes jouées",
+  "{n} different cards played": {
+    "one": "{n} carte différente jouée",
+    "other": "{n} cartes différentes jouées"
+  },
   "{n} different card played": "{n} carte différente jouée",
   "seen {n} of {m} cards": "cartes vues : {n} sur {m}",
-  "dealt {n} damage": "a infligé {n} dégâts",
+  "dealt {n} damage": {
+    "one": "a infligé {n} dégât",
+    "other": "a infligé {n} dégâts"
+  },
   "hit for {n} once": "a frappé pour {n} une fois",
   "hit {n} harder than it needed to": "a frappé {n} de plus qu'il ne fallait",
   "attacked {n}×": "a attaqué {n}×",
@@ -3375,9 +3560,15 @@
   "made Radiant {n}×": "rendue Radieuse {n}×",
   "won {n} of the {m} games you played it in": "a gagné {n} des {m} parties où tu l'as jouée",
   "lost {n} of the {m} games you played it in": "a perdu {n} des {m} parties où tu l'as jouée",
-  "best streak: {n} wins": "meilleure série : {n} victoires",
+  "best streak: {n} wins": {
+    "one": "meilleure série : {n} victoire",
+    "other": "meilleure série : {n} victoires"
+  },
   "best streak: {n} win": "meilleure série : {n} victoire",
-  "longest game: {n} turns": "partie la plus longue : {n} tours",
+  "longest game: {n} turns": {
+    "one": "partie la plus longue : {n} tour",
+    "other": "partie la plus longue : {n} tours"
+  },
   "longest game: {n} turn": "partie la plus longue : {n} tour",
   "Use it or lose it": "Utilise-le ou perds-le",
   "Just in time": "Juste à temps",
@@ -3418,30 +3609,51 @@
   "traded away {n}×": "échangée {n}×",
   "pulled from a trade {n}×": "tirée d'un échange {n}×",
   "created {n}×": "créée {n}×",
-  "took down {n} enemies": "a battu {n} ennemis",
+  "took down {n} enemies": {
+    "one": "a battu {n} ennemi",
+    "other": "a battu {n} ennemis"
+  },
   "took down {n} enemy": "a battu {n} ennemi",
   "felled a {n}-Health giant": "a abattu un géant à {n} PV",
   "rose again {n}×": "est revenue {n}×",
   "shield popped {n}×": "bouclier brisé {n}×",
-  "shrugged off {n} damage": "a ignoré {n} dégâts",
-  "took {n} damage": "a subi {n} dégâts",
+  "shrugged off {n} damage": {
+    "one": "a ignoré {n} dégât",
+    "other": "a ignoré {n} dégâts"
+  },
+  "took {n} damage": {
+    "one": "a subi {n} dégât",
+    "other": "a subi {n} dégâts"
+  },
   "attacked twice in a turn {n}×": "a attaqué deux fois en un tour {n}×",
   "drained {n} Health": "a drainé {n} PV",
   "gave itself up {n}×": "s'est sacrifiée {n}×",
-  "froze {n} enemies": "a gelé {n} ennemis",
+  "froze {n} enemies": {
+    "one": "a gelé {n} ennemi",
+    "other": "a gelé {n} ennemis"
+  },
   "froze {n} enemy": "a gelé {n} ennemi",
   "frozen {n}×": "gelée {n}×",
   "thawed out {n}×": "a dégelé {n}×",
-  "shattered {n} frozen enemies": "a brisé {n} ennemis gelés",
+  "shattered {n} frozen enemies": {
+    "one": "a brisé {n} ennemi gelé",
+    "other": "a brisé {n} ennemis gelés"
+  },
   "shattered {n} frozen enemy": "a brisé {n} ennemi gelé",
   "played from the graveyard {n}×": "jouée depuis le cimetière {n}×",
   "saved {n} mana": "a économisé {n} mana",
   "countered {n}×": "contrée {n}×",
-  "stopped {n} plays cold": "a stoppé net {n} coups",
+  "stopped {n} plays cold": {
+    "one": "a stoppé net {n} coup",
+    "other": "a stoppé net {n} coups"
+  },
   "stopped {n} play cold": "a stoppé net {n} coup",
   "burned from a full hand {n}×": "brûlée à cause d'une main pleine {n}×",
   "bounced back to hand {n}×": "renvoyée en main {n}×",
-  "flew in {n} launched Starships": "a volé dans {n} Astronefs lancés",
+  "flew in {n} launched Starships": {
+    "one": "a volé dans {n} Astronef lancé",
+    "other": "a volé dans {n} Astronefs lancés"
+  },
   "flew in {n} launched Starship": "a volé dans {n} Astronef lancé",
   "drawn {n}×, played {m}×": "piochée {n}×, jouée {m}×",
   "Use default": "Utiliser par défaut",
@@ -3472,7 +3684,10 @@
   "Heal your hero by {amount}": "Rend {amount} PV à ton héros",
   "Draw {amount}": "Pioche {amount}",
   "Gain {amount} mana": "Gagne {amount} mana",
-  "Deal {amount} damage to the enemy hero": "Inflige {amount} dégâts au héros ennemi",
+  "Deal {amount} damage to the enemy hero": {
+    "one": "Inflige {amount} dégât au héros ennemi",
+    "other": "Inflige {amount} dégâts au héros ennemi"
+  },
   "The edge of the universe": "Le bord de l'univers",
   "Empty space": "Espace vide",
   "Asteroids: add {amount} random Stinkyscape Resource to your hand": "Astéroïdes : ajoute {amount} Ressource Stinkyscape au hasard à ta main",
@@ -3514,11 +3729,17 @@
   "Not enough games on this patch yet.": "Pas assez de parties sur ce patch pour l'instant.",
   "First player wins {share}% of decided games (±{margin})": "Le premier joueur gagne {share} % des parties décidées (±{margin})",
   "First player wins: unknown, no game was won": "Le premier joueur gagne : inconnu, aucune partie gagnée",
-  "Median {turns} turns": "Médiane {turns} tours",
+  "Median {turns} turns": {
+    "one": "Médiane {turns} tour",
+    "other": "Médiane {turns} tours"
+  },
   "Median {turns} turn": "Médiane {turns} tour",
   "{share}% of games reach fatigue": "{share} % des parties atteignent la fatigue",
   "Show 95% ranges": "Montrer les plages à 95 %",
-  "{count} ranked wins in a row": "{count} victoires classées d'affilée",
+  "{count} ranked wins in a row": {
+    "one": "{count} victoire classée d'affilée",
+    "other": "{count} victoires classées d'affilée"
+  },
   "Command menu": "Menu de commande",
   "Search pages, actions and cards": "Cherche pages, actions et cartes",
   "No matches": "Aucun résultat",
@@ -3583,7 +3804,7 @@
   "Discovery": "Découverte",
   "Hint": "Indice",
   "Field guide": "Guide de terrain",
-  "{found} of {total} found": "{found} sur {total} trouvées",
+  "{found} of {total} found": "Trouvées : {found} sur {total}",
   "Not found yet": "Pas encore trouvée",
   "Waiting in lesson {number}: {title}": "En attente dans la leçon {number} : {title}",
   "Field guide {found}/{total}": "Guide de terrain {found}/{total}",
@@ -3886,10 +4107,13 @@
   "Extract a card": "Extraire une carte",
   "Extract a relic": "Extraire une relique",
   "Extract nothing": "Ne rien extraire",
-  "Keep {count} cards": "Garde {count} cartes",
+  "Keep {count} cards": {
+    "one": "Garde {count} carte",
+    "other": "Garde {count} cartes"
+  },
   "Keep {count} card": "Garde {count} carte",
-  "{price} Coins needed, {held} held": "{price} Pièces requises, en réserve : {held}",
-  "{price} Tickets needed, {held} held": "{price} Tickets requis, en réserve : {held}",
+  "{price} Coins needed, {held} held": "Pièces requises : {price}, en réserve : {held}",
+  "{price} Tickets needed, {held} held": "Tickets requis : {price}, en réserve : {held}",
   "not enough to pay": "pas assez pour payer",
   "not enough max Health": "pas assez de PV max",
   "a starting deck holds {size} cards, not {count}": "un deck de départ contient {size} cartes, pas {count}",
@@ -3925,7 +4149,10 @@
   "Score": "Score",
   "There is no run to show.": "Il n'y a aucune run à montrer.",
   "Tickets": "Tickets",
-  "Buff a card for {price} Tickets": "Renforce une carte pour {price} Tickets",
+  "Buff a card for {price} Tickets": {
+    "one": "Renforce une carte pour {price} Ticket",
+    "other": "Renforce une carte pour {price} Tickets"
+  },
   "Buff a card": "Renforcer une carte",
   "Buff": "Renfort",
   "Buy {name}": "Acheter {name}",
@@ -3933,18 +4160,36 @@
   "Gain {n} max Health": "Gagner {n} PV max",
   "Event": "Événement",
   "Level a relic for Tickets": "Monte le niveau d'une relique avec des Tickets",
-  "Level up for {price} Tickets": "Monter de niveau pour {price} Tickets",
+  "Level up for {price} Tickets": {
+    "one": "Monter de niveau pour {price} Ticket",
+    "other": "Monter de niveau pour {price} Tickets"
+  },
   "Highest level": "Niveau le plus haut",
-  "Make a card Radiant for {price} Tickets": "Rends une carte Radieuse pour {price} Tickets",
+  "Make a card Radiant for {price} Tickets": {
+    "one": "Rends une carte Radieuse pour {price} Ticket",
+    "other": "Rends une carte Radieuse pour {price} Tickets"
+  },
   "Make a card Radiant": "Rendre une carte Radieuse",
-  "Remove a card for {price} Coins": "Retire une carte pour {price} Pièces",
-  "Remove {count} cards": "Retire {count} cartes",
+  "Remove a card for {price} Coins": {
+    "one": "Retire une carte pour {price} Pièce",
+    "other": "Retire une carte pour {price} Pièces"
+  },
+  "Remove {count} cards": {
+    "one": "Retire {count} carte",
+    "other": "Retire {count} cartes"
+  },
   "Remove these cards": "Retirer ces cartes",
   "Shrine": "Sanctuaire",
   "Sold": "Vendu",
   "Stock": "Stock",
-  "{price} Coins": "{price} Pièces",
-  "{price} Tickets": "{price} Tickets",
+  "{price} Coins": {
+    "one": "{price} Pièce",
+    "other": "{price} Pièces"
+  },
+  "{price} Tickets": {
+    "one": "{price} Ticket",
+    "other": "{price} Tickets"
+  },
   "Curse points": "Points de malédiction",
   "Daily run": "Run quotidienne",
   "Daily runs only": "Runs quotidiennes uniquement",
@@ -4096,7 +4341,10 @@
   "All card packs count toward the same pity.": "Tous les boosters comptent pour la même pitié.",
   "Guaranteed within": "Garanti sous",
   "Your progress": "Ta progression",
-  "{count} packs": "{count} boosters",
+  "{count} packs": {
+    "one": "{count} booster",
+    "other": "{count} boosters"
+  },
   "The card": "La carte",
   "In your hand": "Dans ta main",
   "On the board": "Sur le plateau",
@@ -4110,7 +4358,10 @@
   "Buy {name}? This spends 1 Rare token.": "Acheter {name} ? Ça dépense 1 jeton Rare.",
   "Buy {name}? This spends 1 Epic token.": "Acheter {name} ? Ça dépense 1 jeton Épique.",
   "Buy {name}? This spends 1 Legendary token.": "Acheter {name} ? Ça dépense 1 jeton Légendaire.",
-  "Collect {count} copies of this card to buy its looks": "Collectionne {count} exemplaires de cette carte pour acheter ses apparences",
+  "Collect {count} copies of this card to buy its looks": {
+    "one": "Collectionne {count} exemplaire de cette carte pour acheter ses apparences",
+    "other": "Collectionne {count} exemplaires de cette carte pour acheter ses apparences"
+  },
   "Collect {count} copy of this card to buy its looks": "Collectionne {count} exemplaire de cette carte pour acheter ses apparences",
   "No token you hold covers it": "Aucun jeton que tu possèdes ne le couvre",
   "Tilt with my phone": "Pencher avec mon téléphone",
@@ -4119,7 +4370,10 @@
   "Last updated {ago}": "Dernière mise à jour {ago}",
   "Collecting data": "Collecte de données",
   "{games} game": "{games} partie",
-  "{games} games": "{games} parties",
+  "{games} games": {
+    "one": "{games} partie",
+    "other": "{games} parties"
+  },
   "Data for patch {patch} is still being collected at this time.": "Les données pour le patch {patch} sont encore en collecte pour l'instant.",
   "See patch {patch}": "Voir le patch {patch}",
   "Collected on patch {patch}": "Collectées sur le patch {patch}",
@@ -4210,7 +4464,10 @@
   "Add friends on the Friends page to invite them here, or share the code.": "Ajoute des amis sur la page Amis pour les inviter ici, ou partage le code.",
   "Invited": "Invité",
   "The game starts in {seconds} second…": "La partie commence dans {seconds} seconde…",
-  "The game starts in {seconds} seconds…": "La partie commence dans {seconds} secondes…",
+  "The game starts in {seconds} seconds…": {
+    "one": "La partie commence dans {seconds} seconde…",
+    "other": "La partie commence dans {seconds} secondes…"
+  },
   "Pick a deck first.": "Choisis d'abord un deck.",
   "{name}'s lobby · {mode}": "Salon de {name} · {mode}",
   "{name}'s co-op lobby · {difficulty}": "Salon coop de {name} · {difficulty}",
@@ -4230,11 +4487,20 @@
   "{hours} h left": "Il reste {hours} h",
   "{days} d {hours} h left": "Il reste {days} j {hours} h",
   "{count} day": "{count} jour",
-  "{count} days": "{count} jours",
+  "{count} days": {
+    "one": "{count} jour",
+    "other": "{count} jours"
+  },
   "{count} day, {time}": "{count} jour, {time}",
-  "{count} days, {time}": "{count} jours, {time}",
+  "{count} days, {time}": {
+    "one": "{count} jour, {time}",
+    "other": "{count} jours, {time}"
+  },
   "{count} day per move": "{count} jour par coup",
-  "{count} days per move": "{count} jours par coup",
+  "{count} days per move": {
+    "one": "{count} jour par coup",
+    "other": "{count} jours par coup"
+  },
   "Your move ({count})": "À toi ({count})",
   "{count} waiting on you": "En attente de toi : {count}",
   "Won on time": "Gagnée au temps",
@@ -4319,7 +4585,10 @@
   "One saved deck": "Un deck enregistré",
   "A trio of decks": "Un trio de decks",
   "Your move in {count} game": "À toi dans {count} partie",
-  "Your move in {count} games": "À toi dans {count} parties",
+  "Your move in {count} games": {
+    "one": "À toi dans {count} partie",
+    "other": "À toi dans {count} parties"
+  },
   "Inbox": "Boîte de réception",
   "Inbox, {count} waiting for you": "Boîte de réception, en attente : {count}",
   "Nothing is waiting for you.": "Rien ne t'attend.",
@@ -4447,8 +4716,6 @@
   "Activate: Pull a Flying Unit down and deal damage to it. It loses Flying.": "Activation : fais descendre une Unité avec Vol et inflige-lui des dégâts. Elle perd Vol.",
   "Activate: Fuse this into a Unit. This does not trigger its Cry again.": "Activation : fusionne ceci dans une Unité. Ça ne redéclenche pas son Cri de guerre.",
   "0–1": "0–1",
-  "2": "2",
-  "3": "3",
   "4+": "4+",
   "Meditative+": "Meditative+",
   "Stinkyscape": "Stinkyscape",
@@ -4496,7 +4763,7 @@
   "Always": "Toujours",
   "Never": "Jamais",
   "Draw blocked ({count})": "Match nul bloqué ({count})",
-  "Offer draw blocked ({count} of your turns left)": "Proposition de nul bloquée ({count} de tes tours restants)",
+  "Offer draw blocked ({count} of your turns left)": "Proposition de nul bloquée (encore {count} de tes tours)",
   "Newest first": "Plus récentes d'abord",
   "Duo": "Duo",
   "Marked: made Radiant at the start of its marker's next turn": "Marquée : rendue Radieuse au début du prochain tour du joueur qui l'a marquée",
@@ -4514,7 +4781,10 @@
   "Assault strength": "Force d'assaut",
   "Assault strength at level {level}": "Force d'assaut au niveau {level}",
   "{rarity}: {count}": "{rarity} : {count}",
-  "{count} boosts": "{count} boosts",
+  "{count} boosts": {
+    "one": "{count} boost",
+    "other": "{count} boosts"
+  },
   "{count} boost": "{count} boost",
   "Choose your deck": "Choisis ton deck",
   "Saved decks": "Decks enregistrés",
@@ -4557,7 +4827,10 @@
   "Boosts: {count}": "Boosts : {count}",
   "×{count}": "×{count}",
   "New this level": "Nouveau à ce niveau",
-  "Deck: {count} cards": "Deck : {count} cartes",
+  "Deck: {count} cards": {
+    "one": "Deck : {count} carte",
+    "other": "Deck : {count} cartes"
+  },
   " · ": " · ",
   "Abandon this attempt?": "Abandonner cette tentative ?",
   "Abandon attempt": "Abandonner la tentative",
@@ -4566,7 +4839,10 @@
   "The Assault repelled you": "L'Assaut t'a repoussé",
   "Your record is kept. Start again from level 1 or your highest checkpoint.": "Ton record est gardé. Recommence depuis le niveau 1 ou ton plus haut point de contrôle.",
   "Assault repelled": "Assaut repoussé",
-  "You cleared this week's Infinite Assault in {turns} turns.": "Tu as nettoyé l'Assaut Infini de cette semaine en {turns} tours.",
+  "You cleared this week's Infinite Assault in {turns} turns.": {
+    "one": "Tu as nettoyé l'Assaut Infini de cette semaine en {turns} tour.",
+    "other": "Tu as nettoyé l'Assaut Infini de cette semaine en {turns} tours."
+  },
   "You cleared this week's Infinite Assault in {turns} turn.": "Tu as nettoyé l'Assaut Infini de cette semaine en {turns} tour.",
   "Back to this week": "Retour à cette semaine",
   "Attempt abandoned": "Tentative abandonnée",
@@ -4773,7 +5049,10 @@
   "Untouchable": "Intouchable",
   "Give a Unit Immune to Spells, Indestructible and Evasive.": "Donne à une Unité Immunité aux sorts, Indestructible et Esquive.",
   "Gain Credits": "Gagne des Crédits",
-  "Gain {credits} Credits.": "Gagne {credits} Crédits.",
+  "Gain {credits} Credits.": {
+    "one": "Gagne {credits} Crédit.",
+    "other": "Gagne {credits} Crédits."
+  },
   "State of the Game and The Rock": "État du Jeu et Le Rocher",
   "Summon State of the Game and The Rock in Defense Position, their Taunt working.": "Invoque l'État du Jeu et Le Rocher en Position de défense, avec leur Provocation active.",
   "Infinite luck": "Chance infinie",
@@ -4892,7 +5171,7 @@
   "Every signal": "Chaque signal",
   "not judged yet": "pas encore jugé",
   "Qualified": "Qualifié",
-  "Qualifier: won {wins} of the {needed} needed; played {games} of the last {window}": "Qualificatif : {wins} gagnées sur les {needed} requises ; {games} jouées sur les {window} dernières",
+  "Qualifier: won {wins} of the {needed} needed; played {games} of the last {window}": "Qualificatif : victoires {wins} sur les {needed} requises ; parties jouées {games} sur les {window} dernières",
   "Arena rating {rating}; arena games played: {games}": "Classement d'arène {rating} ; parties d'arène jouées : {games}",
   "Revoked {at}": "Révoqué le {at}",
   "Revoke {name}?": "Révoquer {name} ?",
@@ -5012,13 +5291,19 @@
   "Cast Coldsnap for your opponent.": "Lance Vague de Froid pour ton adversaire.",
   "Mark {steal|random card|random cards} in your opponent's hand; steal them at the start of your next turn.": "Marque {steal|carte au hasard|cartes au hasard} dans la main adverse ; dérobe-les au début de ton prochain tour.",
   "Gain +{armor} Armor for each time this game you've Frozen or Vanilla'd an enemy.": "Gagne +{armor} Armure pour chaque fois où tu as Gelé ou Réduit au silence un ennemi cette partie.",
-  "Vanilla all enemies, then deal {damage} damage to them.": "Réduis au silence tous les ennemis, puis inflige-leur {damage} dégâts.",
+  "Vanilla all enemies, then deal {damage} damage to them.": {
+    "one": "Réduis au silence tous les ennemis, puis inflige-leur {damage} dégât.",
+    "other": "Réduis au silence tous les ennemis, puis inflige-leur {damage} dégâts."
+  },
   "Gain “After you cast a Spell, gain Spell Damage +{spellDamage}.”": "Gagne « Après que tu lances un Sort, gagne Dégâts des sorts +{spellDamage}. »",
   "Gain “Can attack Units {attacks|time|times} a turn, each attack dealing {percent}% more than the last. Attacking a hero ends its attacks this turn.”": "Gagne « Peut attaquer des Unités {attacks|fois|fois} par tour, chaque attaque infligeant {percent} % de plus que la précédente. Attaquer un héros finit ses attaques ce tour. »",
   "Gain “Activate: Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn.”": "Gagne « Activation : tire une Unité ennemie en Position de défense devant ceci. Son Attaque vaut 0 ce tour. »",
   "Freeze all enemy Units and deal {damage} damage to them, {laneDamage} in this lane.": "Gèle toutes les Unités ennemies et inflige-leur {damage} dégâts, {laneDamage} dans cette voie.",
   "Toxic {toxic} all enemies.": "Inflige Empoisonnement {toxic} à tous les ennemis.",
-  "Deal {damage} damage with Cleave to a Unit.": "Inflige {damage} dégâts avec Enchaînement à une Unité.",
+  "Deal {damage} damage with Cleave to a Unit.": {
+    "one": "Inflige {damage} dégât avec Enchaînement à une Unité.",
+    "other": "Inflige {damage} dégâts avec Enchaînement à une Unité."
+  },
   "Trigger your opponent's Toxic {times|time|times}.": "Déclenche l'Empoisonnement adverse {times|fois|fois}.",
   "After another friendly Unit attacks, this attacks its target {attacks|time|times}.": "Après qu'une autre Unité amie attaque, ceci attaque sa cible {attacks|fois|fois}.",
   "Add {tokens|random Terminus token|random Terminus tokens} to your hand.": "Ajoute {tokens|jeton Terminus au hasard|jetons Terminus au hasard} à ta main.",
@@ -5214,7 +5499,10 @@
   "You solved the same number, so the fewer strikes win.": "Vous en avez résolu autant : le moins de strikes l'emporte.",
   "The same solves, strikes and time.": "Les mêmes résolutions, strikes et temps.",
   "You solved the same number with the same strikes, so the earlier last solve wins.": "Vous en avez résolu autant avec autant de strikes : la dernière résolution arrivée le plus tôt l'emporte.",
-  "{name}: {score} solved": "{name} : {score} résolues",
+  "{name}: {score} solved": {
+    "one": "{name} : {score} résolue",
+    "other": "{name} : {score} résolues"
+  },
   "Challenge sent. The battle starts when {name} accepts.": "Défi envoyé. La bataille commence quand {name} accepte.",
   "You won the battle!": "Tu as gagné la bataille !",
   "You lost the battle.": "Tu as perdu la bataille.",
@@ -5254,9 +5542,15 @@
   "Your Rush battle is on.": "Ta bataille Rush est en cours.",
   "Go to the battle": "Va à la bataille",
   "Play {count} more rated puzzle to be listed.": "Joue {count} énigme classée de plus pour être listé.",
-  "Play {count} more rated puzzles to be listed.": "Joue {count} énigmes classées de plus pour être listé.",
+  "Play {count} more rated puzzles to be listed.": {
+    "one": "Joue {count} énigme classée de plus pour être listé.",
+    "other": "Joue {count} énigmes classées de plus pour être listé."
+  },
   "Play {count} more rated battle to be listed.": "Joue {count} bataille classée de plus pour être listé.",
-  "Play {count} more rated battles to be listed.": "Joue {count} batailles classées de plus pour être listé.",
+  "Play {count} more rated battles to be listed.": {
+    "one": "Joue {count} bataille classée de plus pour être listé.",
+    "other": "Joue {count} batailles classées de plus pour être listé."
+  },
   "Puzzle rating": "Classement d'énigmes",
   "Puzzles solved": "Énigmes résolues",
   "Dailies solved": "Quotidiennes résolues",
@@ -5318,7 +5612,10 @@
   "too many replay requests; slow down": "trop de demandes de replay ; ralentis",
   "other replays are opening right now; try again in a moment": "d'autres replays s'ouvrent en ce moment ; réessaie dans un moment",
   "that month and year of birth cannot be right": "ce mois et cette année de naissance ne peuvent pas être bons",
-  "{reason} ({count} left)": "{reason} ({count} restants)",
+  "{reason} ({count} left)": {
+    "one": "{reason} ({count} restant)",
+    "other": "{reason} ({count} restants)"
+  },
   "A game against the AI": "Une partie contre l'IA",
   "A practice game runs in your browser, and its moves are never sent to a server, so no account is needed. Pick a difficulty and a deck, a random one or a preset deck, or one of your saved decks once your account is active, and play.": "Une partie d'entraînement tourne dans ton navigateur, et ses coups ne sont jamais envoyés à un serveur, donc aucun compte n'est requis. Choisis une difficulté et un deck, un au hasard ou un prédéfini, ou un de tes decks enregistrés une fois ton compte actif, et joue.",
   "The tutorial": "Le tutoriel",
@@ -5650,10 +5947,16 @@
   "Passive": "Passif",
   "Augment icons": "Icônes d'augment",
   "Power icons": "Icônes de pouvoir",
-  "{count} left": "{count} restants",
+  "{count} left": {
+    "one": "{count} restant",
+    "other": "{count} restants"
+  },
   "Next round": "Manche suivante",
   "{count} use left": "{count} utilisation restante",
-  "{count} uses left": "{count} utilisations restantes",
+  "{count} uses left": {
+    "one": "{count} utilisation restante",
+    "other": "{count} utilisations restantes"
+  },
   "Usable again next round": "Réutilisable à la prochaine manche",
   "Usable again in {count} rounds": "Réutilisable dans {count} manches",
   "{armor} Armor": "{armor} Armure",
@@ -5683,8 +5986,14 @@
   "You're knocked out": "Te voilà hors combat",
   "{name} is knocked out": "{name} est hors combat",
   "No fight this round": "Pas de combat cette manche",
-  "You take {damage} damage.": "Tu subis {damage} dégâts.",
-  "They take {damage} damage.": "Ton adversaire subit {damage} dégâts.",
+  "You take {damage} damage.": {
+    "one": "Tu subis {damage} dégât.",
+    "other": "Tu subis {damage} dégâts."
+  },
+  "They take {damage} damage.": {
+    "one": "Ton adversaire subit {damage} dégât.",
+    "other": "Ton adversaire subit {damage} dégâts."
+  },
   "A ghost takes no damage.": "Un fantôme ne subit aucun dégât.",
   "No one takes damage.": "Personne ne subit de dégâts.",
   "Against {name}": "Contre {name}",
@@ -5692,7 +6001,10 @@
   "your ghost": "ton fantôme",
   "{name} won the fight": "{name} a gagné le combat",
   "{name} lost the fight": "{name} a perdu le combat",
-  "{name} takes {damage} damage.": "{name} subit {damage} dégâts.",
+  "{name} takes {damage} damage.": {
+    "one": "{name} subit {damage} dégât.",
+    "other": "{name} subit {damage} dégâts."
+  },
   "{name} against {foe}": "{name} contre {foe}",
   "{name} fights them next": "{name} affronte ce joueur ensuite",
   "You're out": "Tu es hors jeu",
@@ -5707,7 +6019,10 @@
   "The fight against {name}": "Le combat contre {name}",
   "At most {damage} this round": "Au plus {damage} cette manche",
   "Won the last fight": "A gagné le dernier combat",
-  "Lost the last fight and took {damage} damage": "A perdu le dernier combat et subi {damage} dégâts",
+  "Lost the last fight and took {damage} damage": {
+    "one": "A perdu le dernier combat et subi {damage} dégât",
+    "other": "A perdu le dernier combat et subi {damage} dégâts"
+  },
   "Tied the last fight": "A fait match nul au dernier combat",
   "You're out. Stay to watch the standings, or leave.": "Tu es hors jeu. Reste pour regarder le classement, ou pars.",
   "Final places": "Places finales",

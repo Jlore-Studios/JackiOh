@@ -12,6 +12,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import made from "../../../../crates/tools/tests/fixtures/language.json";
 import { CARD_TABLES, drawnName, listSeparator, loadCardTables, readerDef, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel } from "../cards/model.ts";
+import * as countWords from "../game/countWords.ts";
 import { DEFAULT_FILTER, matchesFilter } from "../game/deckbuilder/filters.ts";
 import { rankCaption } from "../rank/rank.ts";
 import {
@@ -282,6 +283,43 @@ describe("R9596000 every language's sentences meet the checks", () => {
       const wrong = entries.flatMap(([key, text]) => (bad(text) ? [key] : []));
       expect(wrong, name).toEqual([]);
     }
+  });
+
+  it("#9672 French counts 0 with the singular, as it counts 1", () => {
+    const french = JSON.parse(readFileSync(join(HERE, "fr.json"), "utf8")) as Dictionary;
+    // Every helper that counts one thing by its number alone, and the ones that name something beside it.
+    const { minuteSecondText: _clock, friendsOnlineWord: _none, ...others } = countWords;
+    const counted: Array<[string, (count: number) => string]> = [
+      ...Object.entries(others).flatMap(([name, word]): Array<[string, (count: number) => string]> =>
+        word.length === 1 ? [[name, word as (count: number) => string]] : [],
+      ),
+      ["cardsWord", (n) => countWords.cardsWord(n)],
+      ["cardsWord, dotted", (n) => countWords.cardsWord(n, { dot: true })],
+      ["pileCountWord", (n) => countWords.pileCountWord("Deck", n)],
+      ["pileLabelWord", (n) => countWords.pileLabelWord("Deck", n, undefined)],
+      ["pileLabelWord, ordered", (n) => countWords.pileLabelWord("Deck", n, "Alpha")],
+      ["turnEndsWord, yours", (n) => countWords.turnEndsWord("you", n)],
+      ["turnEndsWord, theirs", (n) => countWords.turnEndsWord("opponent", n)],
+      ["reconnectGraceWord, yours", (n) => countWords.reconnectGraceWord("you", n)],
+      ["reconnectGraceWord, theirs", (n) => countWords.reconnectGraceWord("opponent", n)],
+      ["plagueCounterWord", (n) => countWords.plagueCounterWord(n, null)],
+      ["plagueCounterWord, placed", (n) => countWords.plagueCounterWord(n, "Alpha")],
+      ["changedCardsWord", (n) => countWords.changedCardsWord(n, "Alpha")],
+      ["daysAndTimeWord", (n) => countWords.daysAndTimeWord(n, "23:59:59")],
+    ];
+    expect(counted.length).toBeGreaterThan(40);
+    const wrong = (dictionary: Dictionary): string[] =>
+      inLanguage("fr", dictionary, () => counted.flatMap(([name, word]) => (word(0) === word(1).replace("1", "0") ? [] : [name])));
+    expect(wrong({ ...french, "{count} cards": "{count} cartes" }), "one form alone is caught").toEqual(["cardsWord"]);
+    expect(wrong(french)).toEqual([]);
+    inLanguage("fr", french, () => {
+      expect([0, 1, 2].map((n) => countWords.cardsWord(n))).toEqual(["0 carte", "1 carte", "2 cartes"]);
+      expect([0, 1, 2].map((n) => countWords.recordGamesWord(n))).toEqual(["0 partie", "1 partie", "2 parties"]);
+      expect([0, 1, 2].map((n) => countWords.handCardsWord(n))).toEqual(["0 carte en main", "1 carte en main", "2 cartes en main"]);
+      // English writes these one way at every number.
+      expect([0, 1, 2].map((n) => t("{n} Credits", { n: formatNumber(n) }))).toEqual(["0 Crédit", "1 Crédit", "2 Crédits"]);
+      expect([1, 2].map((damage) => t("You take {damage} damage.", { damage }))).toEqual(["Tu subis 1 dégât.", "Tu subis 2 dégâts."]);
+    });
   });
 
   it("#9672 French agrees with nothing it cannot know: a filled-in type, a card's name, one opponent", () => {
