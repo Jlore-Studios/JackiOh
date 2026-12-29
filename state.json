@@ -9028,6 +9028,13 @@
     },
     "10211": {
       "action": "plan",
+      "archived": {
+        "at": "2026-12-29T13:09:22Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "Alert 1258 looks like a false positive: dismiss it in Security -> Code scanning, then close this issue."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-29T13:09:09Z",
@@ -9036,21 +9043,17 @@
         "tier": "strong",
         "why": "none of the rule's five lines holds: no code changes, only a person dismissing alert 1258"
       },
-      "kind": "build",
       "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-29T12:58:41Z",
-      "owner_why": "it plans it",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-29T13:09:13Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_tier": "strong",
       "provider": "claude-3",
+      "question": "Alert 1258 looks like a false positive: dismiss it in Security -> Code scanning, then close this issue.",
       "run_id": "52525666937",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T12:58:41Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "10214": {
