@@ -45459,10 +45459,26 @@
     "what": "revise #10151 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-29T12:00:49Z",
+    "at": "2026-12-29T11:54:29Z",
     "notes": [
-      "started a night run, as a lane was free: #10199 (medium) is queued to review, for `claude-1`: review on `claude-1` (claude, `opus`, strong)",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (54 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10153 is held for `claude-1` until 06:00 (5-hour usage is 101%, too close to its 100% cap to start a long run (it starts under 90%))",
+      "delivered review #10201 on claude-6 (run 52517030183): interrupted",
+      "delivered revise #10173 on claude-6 (run 52516816068): interrupted",
+      "delivered review #10200 on claude-6 (run 52516573693): reviewed",
+      "delivered review #10199 on claude-1 (run 52516354125): reviewed",
+      "delivered plan #10197 on claude-3 (run 52514405910): planned",
+      "delivered build #10193 on muse-2 (run 52513671610): built",
+      "delivered revise #10179 on muse-3 (run 52512761747): built",
+      "delivered review #10202 on claude-7 (run 52509809118): approved",
+      "delivered build #10145 on claude-3 (run 52502526554): built",
+      "started review #10207 on muse-2 (run 52519053358)",
+      "started review #10208 on claude-3 (run 52519227685)",
+      "started revise #10107 on claude-7 (run 52519470095)",
+      "started revise #10199 on claude-1 (run 52519677114)",
+      "started revise #10151 on muse-3 (run 52519941416)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-29T12:50:00Z; it can start a build or a plan again in 24m; `claude-6` 5-hour usage is 75%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-29T13:00:00Z; it can start a build or a plan again in 34m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10182 behind #10071, #10083 and #10150 (`apps/web/src/game/animations.ts`, `apps/web/src/fx/constants.ts`, `apps/web/src/fx/director.ts` and 9 more), until 07:45 at most; #10183 behind #10069, #10071, #10083, #10107, #10150, #10179, #10200, #10202 and #10205 (`apps/web/README.md`, `apps/web/src/game/animations.ts`, `apps/web/src/game/Game.tsx` and 9 more), until 07:45 at most; #10184 behind #10071, #10083 and #10150 (`apps/web/src/fx/types.ts`, `apps/web/src/fx/constants.ts`, `apps/web/src/fx/constants.test.ts` and 8 more), until 07:45 at most; #10185 behind #10069, #10071, #10083, #10107, #10150, #10179, #10200, #10202 and #10205 (`apps/web/README.md`, `apps/web/src/game/animations.ts`, `apps/web/src/game/Game.tsx` and 2 more), until 07:59 at most; #10194 behind #10198 (`crates/scans/tests/acceptance.rs`), until 07:59 at most; #10197 behind #10069, #10071, #10083, #10107, #10150, #10173 and #10202 (`crates/shared/README.md`, `docs/implicit-states.md`, `BUILD.md` and 6 more), until 08:23 at most",
+      "pruned 2 plan file(s) older than 7 days",
+      "#10209: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46182,7 +46198,7 @@
     "52519677114": "2026-12-29T12:22:48Z",
     "52519941416": "2026-12-29T12:24:24Z"
   },
-  "loop_tick": "2026-12-29T11:36:58Z",
+  "loop_tick": "2026-12-29T11:54:29Z",
   "machine_disk": {
     "issue": null,
     "reading": {
