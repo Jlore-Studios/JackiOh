@@ -9254,6 +9254,8 @@
       }
     },
     "10236": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T15:32:32Z",
@@ -9267,8 +9269,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; cat .bot-journal.md | head -200; echo ----; git status; git diff --stat\", \"description\": \"Read notes, journal, and worktree status\"}\n- Bash: {\"command\": \"cat docs/art-direction/groups/drones.json; echo ----; sed -n 1,140p crates/scans/tests/acceptance.rs; echo; wc -l crates/scans/tests/acceptance.rs; grep -n \\\"fn repo_root\\\\|fn root\\\\|fn \u2026\n- Bash: {\"command\": \"cat docs/art-direction/README.md; python3 scripts/art_direction.py check | tail -15; cat docs/art-direction/direction.json | head -60; grep -n -i \\\"stinkyscape\\\\|drone\\\\|red\\\\b\\\" docs/ar\u2026\n- Bash: {\"command\": \"cat > /tmp/drones_edit.py <<'EOF'\\nimport sys\\np = sys.argv[1]\\ns = open(p, encoding=\\\"utf-8\\\").read()\\ndef sub(old, new):\\n global s\\n assert s.count(old) == 1, old\\n s = s.replace(old,\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np = \\\"crates/scans/tests/acceptance.rs\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\nheader_old = \\\"\\\"\\\"//! which spec 50 folds with, before the client, and builds nothin\u2026\n- Bash: {\"command\": \"cp docs/art-direction/groups/drones.json /tmp/drones.new.json && git show HEAD:docs/art-direction/groups/drones.json > docs/art-direction/groups/drones.json && cargo test -p jackioh-scan\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-scans 2>&1 | grep -v \\\"^ *Compiling\\\" | grep -E \\\"test result|FAILED|failed|panicked|^error\\\" | head -30; echo ---; cargo clippy -p jackioh-scans --all-targets -- -\u2026\n- Bash: {\"command\": \"cat crates/scans/README.md | head -40; cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone (build pass 1, sonnet): the ten briefs in drones.json; the scan + its self-test + header line in\\ncr\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Drone Interceptor's brief asks for a cyan light, like the rest of its swarm\"} --> Ten briefs in `docs/art-direction/groups/drones.json` changed, and a new scan stops red lights coming back. It follows the issue's plan with no departures. No card, ru\u2026"
       },
       "issue": 10194,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T15:52:15Z",
         "from_run": "52553396376",
         "gates": [
           {
@@ -9387,7 +9392,14 @@
         "source": "build",
         "until": "2026-12-29T16:17:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-29T15:47:34Z",
+      "run_id": "pending:59691917-1798559473",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T15:52:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45511,9 +45523,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T15:43:32Z",
+    "at": "2026-12-29T15:52:15Z",
     "url": "",
-    "what": "revise #10199 on muse-4"
+    "what": "review #10236 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T15:34:42Z",
