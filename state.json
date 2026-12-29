@@ -3098,7 +3098,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-29T02:31:33Z",
+      "feedback_since": "2026-12-29T04:22:03Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10039,
@@ -3115,11 +3115,11 @@
       "round_tier": "strong",
       "run_id": "52448135129",
       "runs_on": "ubuntu-latest",
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-29T04:22:03Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [
           "claude"
