@@ -10906,7 +10906,7 @@
       "started_at": "2026-12-29T21:37:43Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "10266": {
       "action": "build",
