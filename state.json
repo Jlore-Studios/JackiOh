@@ -8030,11 +8030,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T15:38:04Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-1` (claude, opus) rejected it: `apps/web/src/fx/spellExit.ts:63`: A Spell played by dragging (drag to play is on by default) does not burn away: the outline, fill and burst play over an empty ",
-        "`claude-7` (claude, opus) rejected it: `apps/web/src/fx/spellExit.ts:42`: A Spell cast by a card's Activate, Death or other hook, with no play open, is treated as leaving a hand. When the opponent's F"
-      ],
-      "strikes": 2,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 1
     },
