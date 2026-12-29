@@ -20,6 +20,7 @@ interface Auth {
   account: { accountLinking: Record<string, unknown> };
   plugins: { emailOtp: Record<string, unknown>; twoFactor?: unknown; genericOAuth?: { providers: Record<string, unknown>[] } };
   socialProviders: { google: { clientId: string } };
+  platform: { customEmail: { smtp: Record<string, unknown> } };
 }
 
 const source = read("infra/amplify/amplify.jsonc");
@@ -34,8 +35,17 @@ const PAGES: Record<string, string> = {
   staging: "https://staging.jackioh.com",
 };
 
-/** The sites whose backend holds a Roblox client secret. Amplify refuses a deploy that names a missing one. */
-const WITH_ROBLOX = ["staging"];
+/** Each site's own Roblox app: its page there lists that site's backend as the one return address. */
+const ROBLOX_APPS: Record<string, string> = {
+  production: "4541366497264561706",
+  staging: "8516697895454711891",
+};
+
+/** Each mail host with the secrets that hold its own login, so that no backend offers one host the other's. */
+const MAIL_LOGINS: Record<string, [string, string]> = {
+  "smtp.resend.com": ["${env:SMTP_USERNAME}", "${env:SMTP_PASSWORD}"],
+  "email-smtp.us-east-2.amazonaws.com": ["${env:SES_SMTP_USERNAME}", "${env:SES_SMTP_PASSWORD}"],
+};
 
 describe("infra/amplify/amplify.jsonc", () => {
   it("#9324 has no settings an environment could inherit by accident", () => {
@@ -79,14 +89,20 @@ describe("infra/amplify/amplify.jsonc", () => {
     it(`R9324004 ${name} asks our Worker who a Roblox player is, and never mails one at sign-up`, () => {
       expect(auth.emailVerification).toEqual({ sendOnSignUp: false, sendOnSignIn: true });
       const providers = auth.plugins.genericOAuth?.providers ?? [];
-      expect(providers).toHaveLength(WITH_ROBLOX.includes(name) ? 1 : 0);
-      if (providers.length === 0) return;
+      expect(providers).toHaveLength(1);
       expect(providers[0]).toMatchObject({
         providerId: "roblox",
+        clientId: ROBLOX_APPS[name],
         // R9324011: production's, for either backend.
         userInfoUrl: `${PAGES["production"]}${ROBLOX_PROFILE_PATH}`,
         scopes: ["openid", "profile"],
       });
+    });
+
+    it(`#9324 ${name} mails as jackioh.com, over TLS, with the login of the host it names`, () => {
+      const { host, port, username, password, from } = auth.platform.customEmail.smtp;
+      expect([port, from]).toEqual([465, "JackiOh <no-reply@jackioh.com>"]);
+      expect([username, password]).toEqual(MAIL_LOGINS[String(host)]);
     });
 
     it(`R666 ${name}'s page offers only the providers its backend has`, () => {

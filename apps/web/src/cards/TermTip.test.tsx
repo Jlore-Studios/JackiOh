@@ -15,6 +15,8 @@ import type { CardDef } from "@jackioh/shared";
 import { CardFace } from "./CardFace.tsx";
 import { TERM_HOVER_DELAY_MS } from "./constants.ts";
 import { GLOSSARY } from "../test/faceData.ts";
+import { resetLocaleForTests, setLocaleForTests, type Dictionary } from "../i18n/i18n.ts";
+import { loadLanguage } from "../i18n/languages.ts";
 import { faceModel, type FaceModel } from "./model.ts";
 import { CardDefsProvider, RefsInteractive } from "./refContext.tsx";
 import { startsOnTermTip, TERM_TOOLTIP_TESTID, TermTips } from "./TermTip.tsx";
@@ -90,6 +92,7 @@ afterEach(() => {
   act(() => closeInspect());
   cleanup();
   vi.useRealTimers();
+  resetLocaleForTests();
 });
 
 describe("R2098000 a term in a card's text shows its glossary line", () => {
@@ -337,5 +340,32 @@ describe("R2098000 a term in a card's text shows its glossary line", () => {
     fireEvent.pointerEnter(term, { pointerType: "mouse" });
     advance(PAST_ANY_DELAY_MS);
     expect(screen.queryByTestId(TERM_TOOLTIP_TESTID)).toBeNull();
+  });
+});
+
+describe("R10101000 a keyword in another language", () => {
+  it("R10101000 a Spanish card's keyword is bold and its tooltip is in Spanish", async () => {
+    // The files a reader of Spanish downloads.
+    const read = (path: string): unknown => JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), path), "utf8"));
+    const cards = read("../../../../crates/cards/languages/es.json") as {
+      readonly terms: { readonly glossary: Readonly<Record<string, string>> };
+      readonly sentences: Readonly<Record<string, string>>;
+    };
+    const sentences = read("../i18n/es.json") as Dictionary;
+    await loadLanguage("es", {
+      sentences: { es: () => Promise.resolve(sentences) },
+      cards: { es: () => Promise.resolve(cards) },
+    });
+    setLocaleForTests("es", sentences);
+
+    vi.useFakeTimers();
+    render(<Host />);
+    const spanish = cry(screen.getByTestId("host"));
+    expect(spanish).toHaveTextContent("Grito de batalla:");
+    fireEvent.pointerEnter(spanish, { pointerType: "mouse" });
+    advance(TERM_HOVER_DELAY_MS);
+    const rule = must(cards.sentences[GLOSSARY.Cry.rule], "Cry's rule in Spanish");
+    expect(rule).not.toBe(GLOSSARY.Cry.rule);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(`${must(cards.terms.glossary.Cry, "Cry in Spanish")} ${rule}`);
   });
 });

@@ -15,18 +15,14 @@ import { Plaque } from "../plaque/Plaque.tsx";
 import { BackLink } from "../routes/nav.tsx";
 import { useKeptScroll } from "../shell/useKeptScroll.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
-import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { PuzzleScreen } from "./PuzzleScreen.tsx";
 import { SignInFirst } from "./SignInFirst.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { useRead } from "./useRead.ts";
+import { cosmeticName } from "../cards/cosmeticNames.ts";
 
 function hallPath(puzzle: string | null): string {
   return puzzle === null ? paths.puzzlesHall : `${paths.puzzlesHall}?${new URLSearchParams({ puzzle }).toString()}`;
-}
-
-function backName(id: string): string {
-  return t(COSMETICS.find((cosmetic) => cosmetic.id === id)?.name ?? id);
 }
 
 /** R8366003: the card backs just granted, each drawn. */
@@ -39,7 +35,7 @@ export function EarnedBacks({ ids }: { ids: readonly string[] }): ReactElement |
           <span className="puzzle-back">
             <CardBack back={id} />
           </span>
-          {t("You earned the {name} card back. Put it on in your collection.", { name: backName(id) })}
+          {t("You earned the {name} card back. Put it on in your collection.", { name: cosmeticName(id) })}
         </p>
       ))}
     </div>
@@ -54,7 +50,7 @@ function Reward({ reward, solved }: { reward: PuzzleHall["rewards"][number]; sol
         <CardBack back={reward.cosmeticId} />
       </span>
       <span className="puzzle-reward__words">
-        <span className="puzzle-reward__name">{backName(reward.cosmeticId)}</span>
+        <span className="puzzle-reward__name">{cosmeticName(reward.cosmeticId)}</span>
         <FillBar
           label={earned ? t("Earned") : t("Solve {count} to earn it", { count: formatNumber(reward.at) })}
           size={reward.at}
