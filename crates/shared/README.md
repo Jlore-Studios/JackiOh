@@ -543,7 +543,7 @@ builds the records below).
 | `SeatPicks::freeze(&self, deck, deck_cards)` | the seat's `Loadout` as its match starts: `freeze_loadout` over the shipped registry, and the stamps its cards wear (`freeze_stamps`) | R1834002, R3013002 |
 | `freeze_loadout(registry, owned, account, deck, card_picks, deck_cards)` | each deck slot, card pick, full art and augment resolved to a registry id of its kind that the account owns where it is worn, the kind's default otherwise; a card listed only where it differs from the seat | R1834002, R1655000, R1953001, R2655000, R2715000, R2725000, R2949000 |
 | `freeze_stamps(stamps, deck_cards)`, `worn_stamps(rows)` | the stamps the cards of a deck wear, one per card; the stamps a proficiency row's level unlocked | R3013002, R3013001 |
-| `AccountPicks::of_settings(settings)` | the account's picks, from the text values of its `cosmetics` group and its Full-art switch (`AccountSettings`) | R633, R1834002 |
+| `AccountPicks::of_settings(settings)` | the account's picks, from the text values of its `cosmetics` and `emotes` groups and its Full-art switch (`AccountSettings`); the freeze keeps the hand of emotes on `Loadout::emotes` when the account owns it all | R633, R1834002, R10041000 |
 | `Loadout::defaults()` | what a seat wears when nothing is frozen for it: every kind's default | R1834002 |
 | `dealt_cards(&state)` | every card the decks dealt, by instance id: its seat and the card it was dealt as; a card minted after the deal (R943) is left out | R1834003 |
 | `shown_defs(&view, &dealt)` | the `(seat, card)` pairs a view shows: each card in it dealt from that seat's deck and still shown as dealt, wherever it is now; a face-down card, the other hand, a library, the events and the prompts show none | R1834003 |

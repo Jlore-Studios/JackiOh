@@ -14,6 +14,7 @@ import { readSettings as readPanelSettings } from "../settings/store.ts";
 import { type AnimatingMap, type Side, sideOf, testid } from "./contract";
 import { RIFFLE_MS } from "./config.ts";
 import { SLAM_BURST, UNIT_SLAM, type SlamTier } from "./damageFeel.ts";
+import { drawRevealEntries, revealsDraws } from "./drawReveal.ts";
 import { firstReveal, isFaceDownSet } from "./entrance.ts";
 import {
   createPlayTracker,
@@ -1132,6 +1133,12 @@ export type AnimationEntry = {
   setPiece?: EntrySetPiece;
   /** #3347: the decks riffle once this entry's own motion is over (`riffleEntries`). */
   riffle?: EntryRiffle;
+  /**
+   * R10185000: the cards of the viewer's own this entry draws, which DrawReveal.tsx shows large on their way to
+   * the hand in place of the effects layer's card back (`drawRevealEntries`). Absent: none, and the draw plays as
+   * any other.
+   */
+  drawReveal?: readonly string[];
   /** R3338000: a Terminus card's signature moment, one run of its hook's events (or its first cast), which its set piece claims. */
   signature?: EntrySignature;
   /**
@@ -1967,7 +1974,10 @@ export type AnimationQueue = {
 };
 
 /** The options a queue reads when it uses them, which `configure` can replace after it is built. */
-export type LiveQueueOptions = Pick<AnimationQueueOptions, "onSettled" | "slamOf" | "entranceOf" | "setPieceOf" | "landedOf" | "maxBatchMs">;
+export type LiveQueueOptions = Pick<
+  AnimationQueueOptions,
+  "onSettled" | "slamOf" | "entranceOf" | "setPieceOf" | "landedOf" | "maxBatchMs" | "drawRevealIn"
+>;
 
 /**
  * What the effects layer hears from the runner (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S4). It listens and
@@ -2027,6 +2037,11 @@ export type AnimationQueueOptions = {
   signatureOf?: (defId: string) => readonly GameEventType[] | "cast" | null;
   /** Issue #8515: the stand-in Unit a landing draws, read at every enqueue. Absent: no stand-in. */
   landedOf?: LandedResolver;
+  /**
+   * R10185000: the newest view of a board that shows draws large, read at every enqueue; null (or absent: a
+   * board with no reveal) marks nothing.
+   */
+  drawRevealIn?: () => PlayerView | null;
 };
 
 const EMPTY_ANIMATING: AnimatingMap = new Map<string, GameEventType>();
@@ -2154,6 +2169,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
     setPieceOf: options.setPieceOf,
     landedOf: options.landedOf,
     maxBatchMs: options.maxBatchMs,
+    drawRevealIn: options.drawRevealIn,
   };
   const burstBudgetMs = options.burstBudgetMs ?? BURST_BUDGET_MS;
   const castBudgetMs = options.castBudgetMs ?? CAST_BUDGET_MS;
@@ -2276,11 +2292,15 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
           ? entranced
           : setPieceEntries(entranced, claimOf, {
               reduced: reduced || settings.intensity === "off",
+              // R9952000: a view with a time of its own holds a short beat, or it would be cut off in the middle of it.
               // Stryker disable next-line StringLiteral: setPieceHoldMs reads only "off" and "short", so a Big moments of "" holds as "full" does
-              bigMoments: settings.bigMoments ?? "full",
+              bigMoments: live.maxBatchMs !== undefined && settings.bigMoments !== "off" ? "short" : (settings.bigMoments ?? "full"),
               speed: settings.speed,
             });
-      queue.push(...entries);
+      // R10185000: the draws this seat is shown large, judged against the newest view: none where card motion is
+      // not full (reduced motion, effects off, Low graphics).
+      const newest = revealsDraws(reduced, settings.intensity) ? (live.drawRevealIn?.() ?? null) : null;
+      queue.push(...(newest === null ? entries : drawRevealEntries(entries, events, view, newest)));
       owed = true;
       const speed = normalizeSpeed(settings.speed);
       const most = live.maxBatchMs ?? Infinity;

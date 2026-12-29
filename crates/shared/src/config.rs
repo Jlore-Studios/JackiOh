@@ -1629,8 +1629,8 @@ pub const DUOS_AI_STEP_DELAY_MS: i64 = 700;
 // A Battlegrounds lobby's pace (SPEC §18.1, #9256); its phases' seconds are `jackioh_run::config`'s.
 
 /// R9256000: what a combat's playback takes before its first attack, and for each attack or other step (R9254008).
-/// R9262005: enough that the client shows each step of a fight for a second, its share for the damage aside.
-pub const BG_PLAYBACK_LEAD_MS: i64 = 4_000;
+/// R9262005: a second or more for each step of a fight, its slow first and last blows (R9952000) and its damage aside.
+pub const BG_PLAYBACK_LEAD_MS: i64 = 7_000;
 pub const BG_PLAYBACK_ATTACK_MS: i64 = 1_500;
 /// R9256000: how often each bot takes one action.
 pub const BG_BOT_INTERVAL_MS: i64 = 2_000;
@@ -1967,9 +1967,9 @@ pub const XP_GAME_CAP: i32 = 2000;
 pub const XP_PRACTICE_SCALE: f64 = 0.5;
 /// SPEC §14.8, R1502000: a co-op game's share of the XP the same moves earn on the ladder, as practice's.
 pub const XP_COOP_SCALE: f64 = 0.5;
-/// SPEC §14.8, R9259002: the XP of a ranked Battlegrounds game per round its person played. A seat lives 10.6 rounds
-/// on average (#9264), so a game pays about `XP_LADDER_TARGET_MEAN`.
-pub const XP_PER_BATTLEGROUNDS_ROUND: i32 = 95;
+/// SPEC §14.8, R9259002: the XP of a ranked Battlegrounds game per round its person played. A seat lives 11.1 rounds
+/// on average (#9969), so a game pays about `XP_LADDER_TARGET_MEAN`.
+pub const XP_PER_BATTLEGROUNDS_ROUND: i32 = 90;
 /// SPEC §14.8: the XP a ladder game averages, over R1333001's measured games.
 pub const XP_LADDER_TARGET_MEAN: i32 = 1000;
 /// SPEC §14.9: how often a quest arrives while fewer than `QUEST_MAX_HELD` are held, in hours.

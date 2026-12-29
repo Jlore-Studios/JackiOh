@@ -510,6 +510,8 @@ const PROPER_NAMES = [
   "Treasure Trove",
   "Mysterious Portal",
   "Arcane Dust",
+  // R10041002: the character of "BOOM! Big Max", whose emote is named after them.
+  "Big Max",
 ];
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
@@ -894,6 +896,10 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
   {
     key: "Up to {players} players each pick 1 of {heroes} heroes. Every round you shop, then your warband fights another player's by itself. The last player left wins.",
     reason: "a game of Battlegrounds seats up to 8",
+  },
+  {
+    key: "A card's strongest form, a Unit with {factor} times its Attack and Health. {copies} copies of a Unit make one",
+    reason: "three copies fuse",
   },
   {
     key: "{copies} copies of a Unit become one Radiant copy with {factor} times its Attack and Health. It keeps what the copies gained.",

@@ -606,7 +606,6 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-024", NO_RANKING),
     ("battlegrounds-035", NO_RANKING),
     ("battlegrounds-037", NO_RANKING),
-    ("battlegrounds-058", NO_RANKING),
     ("classic-058", NO_RANKING),
     ("classic-088", NO_RANKING),
     ("classicplus-018", NO_RANKING),

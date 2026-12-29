@@ -75,7 +75,15 @@ impl Table<'_> {
     /// An augment for place `index` of `offer`, which the seat has now seen.
     fn draw_augment(&mut self, seat: usize, offer: &BgOffer, index: usize) -> Option<String> {
         let left = augments_left(&self.state, self.content, self.seat(seat), offer, index);
-        let id = self.rng(Stream::Seat(seat)).pick(&left)?.clone();
+        let total: i32 = left.iter().map(|(_, weight)| weight).sum();
+        if total == 0 {
+            return None;
+        }
+        let mut at = self.rng(Stream::Seat(seat)).int(total);
+        let (id, _) = left.into_iter().find(|(_, weight)| {
+            at -= weight;
+            at < 0
+        })?;
         self.seat_mut(seat).seen_augments.push(id.clone());
         Some(id)
     }
@@ -129,14 +137,14 @@ impl Table<'_> {
 /// The augments place `index` of `offer` is drawn from, or a new place at its end: of the round's tier, always, and
 /// the first of these that has any (R9249008): one the seat has not seen, one seen in an earlier round, one swapped
 /// away in this offer; and of each, first one that keeps both guards, then one that makes a category stand twice, then
-/// any.
+/// any. Each comes with its weight.
 pub(super) fn augments_left(
     state: &BgState,
     content: &BgContent,
     own: &BgSeat,
     offer: &BgOffer,
     index: usize,
-) -> Vec<String> {
+) -> Vec<(String, i32)> {
     let Some(tier) = tier_now(state) else {
         return Vec::new();
     };
@@ -169,7 +177,7 @@ pub(super) fn augments_left(
             left.clear();
         }
         if best == Some(rank) {
-            left.push(id.clone());
+            left.push((id.clone(), augment.weight));
         }
     }
     left

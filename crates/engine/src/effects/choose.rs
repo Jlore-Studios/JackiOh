@@ -1478,10 +1478,8 @@ pub fn discover_keyword(args: DiscoverKeywordArgs) -> Effect {
             },
         };
         let indestructible = crate::wire::has_keyword(&held, crate::wire::KeywordKind::Indestructible);
-        let pool = args
-            .pool
-            .clone()
-            .unwrap_or_else(super::buff::random_pool_keywords);
+        let pool = args.pool.clone();
+        let pool = pool.unwrap_or_else(|| super::buff::random_pool_in(ctx.state));
         let pool = crate::skirmish::had_here(ctx.state, pool);
         let mut candidates: Vec<crate::wire::Keyword> = Vec::new();
         for keyword in pool {
