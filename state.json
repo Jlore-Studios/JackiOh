@@ -9138,12 +9138,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-29T14:13:10Z",
-      "run_id": "52538977117",
+      "run_id": "pending:f3fd52d4-1798560142",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1815,
-      "started_at": "2026-12-29T14:14:48Z",
+      "started_at": "2026-12-29T16:03:08Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -45601,9 +45602,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T16:02:05Z",
+    "at": "2026-12-29T16:03:08Z",
     "url": "",
-    "what": "review #10239 on claude-8"
+    "what": "spot-check #10224 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T15:34:42Z",
@@ -72004,7 +72005,15 @@
         "n": 1815,
         "pr": 10224,
         "queued_at": "2026-12-29T15:21:58Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:f3fd52d4-1798560142",
         "sha": "896436ea7246066365c279940f1ed80a86acfbf3",
+        "started_at": "2026-12-29T16:03:08Z",
         "status": "queued",
         "title": "Patch: the AI screens its Crit weight",
         "tries": 0
