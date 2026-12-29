@@ -6756,11 +6756,6 @@
       "owner": "claude-1",
       "owner_since": "2026-12-29T07:02:20Z",
       "owner_why": "it took it up",
-      "paused": {
-        "at": "2026-12-29T09:23:56Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "planned_at": "2026-12-29T09:23:41Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
