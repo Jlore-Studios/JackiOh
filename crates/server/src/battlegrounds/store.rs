@@ -59,6 +59,13 @@ impl BgGameRow {
     }
 }
 
+/// Where a friend plays, as the friends list reads it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BgStanding {
+    pub game_id: String,
+    pub closed: bool,
+}
+
 /// One write of a live game: `state` for the lobby as it stands, none to end the game at `at`.
 #[derive(Clone, Debug)]
 pub struct BgSave {
@@ -138,6 +145,16 @@ impl Tx<'_> {
         bg_dispatch!(self, playing(profile_ids))
     }
 
+    /// R9939001: the live game of each of `profile_ids`, people and ladder bots, by who holds the seat, and whether it
+    /// is closed to `viewer`: a seat of it is theirs, or a block stands between them and someone dealt one.
+    pub async fn battlegrounds_watchable(
+        &mut self,
+        viewer: &str,
+        profile_ids: &[String],
+    ) -> StoreResult<BTreeMap<String, BgStanding>> {
+        bg_dispatch!(self, watchable(viewer, profile_ids))
+    }
+
     /// Every live seat of a person or a ladder bot, as profile and game.
     pub async fn battlegrounds_live_seats(&mut self) -> StoreResult<Vec<(String, String)>> {
         bg_dispatch!(self, live_seats())
@@ -180,10 +197,12 @@ pub fn remove_rows(tables: &mut BgTables, profile_id: &str) {
 }
 
 mod pg {
+    use std::collections::BTreeMap;
+
     use sqlx::Row;
     use time::OffsetDateTime;
 
-    use super::{BgGameRow, BgSave, BgSeatRow};
+    use super::{BgGameRow, BgSave, BgSeatRow, BgStanding};
     use crate::auth::is_uuid;
     use crate::db::pg::{PgTx, ms_of, run_as, uuid_text, uuid_text_or_null};
     use crate::db::store::StoreError;
@@ -418,6 +437,51 @@ mod pg {
         rows.iter().map(|row| uuid_text(row, "holder")).collect()
     }
 
+    pub async fn watchable(
+        t: &mut PgTx<'_>,
+        viewer: &str,
+        profile_ids: &[String],
+    ) -> Result<BTreeMap<String, BgStanding>, StoreError> {
+        let ids: Vec<&str> = profile_ids
+            .iter()
+            .map(String::as_str)
+            .filter(|id| is_uuid(id))
+            .collect();
+        if ids.is_empty() || !is_uuid(viewer) {
+            return Ok(BTreeMap::new());
+        }
+        run_as(t, None).await?;
+        let rows = sqlx::query(
+            "select coalesce(s.profile_id, s.bot_profile_id) as holder, s.game_id,
+                    exists (select 1 from public.battlegrounds_seats o
+                             where o.game_id = s.game_id
+                               and ($1::uuid in (o.profile_id, o.bot_profile_id)
+                                    or exists (select 1 from public.blocks k
+                                                where (k.blocker = $1::uuid
+                                                       and k.blocked in (o.profile_id, o.bot_profile_id))
+                                                   or (k.blocked = $1::uuid
+                                                       and k.blocker in (o.profile_id, o.bot_profile_id)))))
+                      as closed
+               from public.battlegrounds_seats s
+              where (s.profile_id = any($2::uuid[]) or s.bot_profile_id = any($2::uuid[])) and not s.over",
+        )
+        .bind(viewer)
+        .bind(ids)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter()
+            .map(|row| {
+                Ok((
+                    uuid_text(row, "holder")?,
+                    BgStanding {
+                        game_id: uuid_text(row, "game_id")?,
+                        closed: row.try_get("closed")?,
+                    },
+                ))
+            })
+            .collect()
+    }
+
     pub async fn live_seats(t: &mut PgTx<'_>) -> Result<Vec<(String, String)>, StoreError> {
         run_as(t, None).await?;
         let rows = sqlx::query(
@@ -447,7 +511,9 @@ mod pg {
 }
 
 mod fake {
-    use super::{BgGameRow, BgSave, BgTables};
+    use std::collections::BTreeMap;
+
+    use super::{BgGameRow, BgSave, BgStanding, BgTables};
     use crate::db::fake::FakeTx;
     use crate::db::store::StoreError;
 
@@ -550,6 +616,34 @@ mod fake {
         ids.sort();
         ids.dedup();
         Ok(ids)
+    }
+
+    pub fn watchable(
+        f: &mut FakeTx<'_>,
+        viewer: &str,
+        profile_ids: &[String],
+    ) -> Result<BTreeMap<String, BgStanding>, StoreError> {
+        crate::db::fake::call(f, "battlegrounds.watchable")?;
+        let tables = f.tables();
+        let shut_by = |owner: &str| {
+            owner == viewer
+                || tables.social.blocks.iter().any(|block| {
+                    let pair = (block.blocker.as_str(), block.blocked.as_str());
+                    pair == (viewer, owner) || pair == (owner, viewer)
+                })
+        };
+        let live = tables.battlegrounds.games.iter().flat_map(|row| {
+            let seats = row.seats.iter().filter(|seat| !seat.over);
+            seats.filter_map(move |seat| Some((seat.owner()?, row)))
+        });
+        Ok(live
+            .filter(|(owner, _)| profile_ids.iter().any(|id| id == owner))
+            .map(|(owner, row)| {
+                let closed = row.seats.iter().filter_map(|seat| seat.owner()).any(shut_by);
+                let game_id = row.id.clone();
+                (owner.to_string(), BgStanding { game_id, closed })
+            })
+            .collect())
     }
 
     pub fn live_seats(f: &mut FakeTx<'_>) -> Result<Vec<(String, String)>, StoreError> {

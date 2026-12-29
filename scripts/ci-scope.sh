@@ -376,6 +376,8 @@ for file in $files; do
     # i18n.test.ts reads the engine's Call to Chaos labels and modifier labels (R711000).
     crates/engine/src/view_for.rs | crates/engine/src/subsystems/*) on web ;;
     crates/server/tests/fixtures/practice-claim.json) on web ;;
+    # i18n.test.ts holds the series refusals the client translates to the words this file sends (#10129).
+    crates/server/src/api/series.rs) on web ;;
     # language-data.test.ts reads the made-up language's card words (R9596000).
     crates/tools/tests/fixtures/language.json) on web ;;
     crates/server/* | crates/tools/* | crates/scans/* | crates/*/README.md) ;;

@@ -250,6 +250,32 @@ describe("R9954001 the farewell", () => {
       keeper.hush();
     }
   });
+
+  it("R9954001 waits for the end while the viewer watches the others, though it had begun", () => {
+    const base = shop();
+    const out: BgView = { ...base, seats: base.seats.map((seat) => (seat.seat === base.seat ? { ...seat, place: 6 } : seat)) };
+    for (const begun of [0, 300]) {
+      const { keeper, shown } = keeping("dot", 6);
+      keeper.see(base);
+      // The server sends the viewer's own view first.
+      keeper.see(out);
+      wait(begun);
+      keeper.see(out, true);
+      expect(keeper.saying()).toBeNull();
+      expect(talking.engine.speaking()).toBe(false);
+      const before = [talking.heard.length, shown.length];
+      for (const phase of ["combat", "shop"] as const) {
+        keeper.see({ ...out, phase }, true);
+        wait(30_000);
+      }
+      expect([talking.heard.length, shown.length]).toEqual(before);
+      keeper.see({ ...out, phase: "over" });
+      wait(5000);
+      expect(linesOf("dot", "out")).toContain(keeper.saying());
+      expect(new Set(shown).size).toBe(shown.length);
+      keeper.hush();
+    }
+  });
 });
 
 describe("R9954002 quieting the bartender", () => {

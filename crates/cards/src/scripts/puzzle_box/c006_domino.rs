@@ -1,4 +1,4 @@
-//! SPEC §8.17 PB #6 Domino (R8363000, R8363002).
+//! SPEC §8.17 PB #6 Domino (R8363000, R8363002, R3546001).
 //! Its Death reads the lane it died in from `self_`, the card as it died (R89), and marks the Units standing
 //! next to it on the right of its own side: another Domino there falls in the next check, and so on along
 //! the row.
@@ -14,7 +14,7 @@ const RADIANT_REACH: i32 = 2;
 fn domino(printed: i32) -> Script {
     Script {
         death: Some(hook(move |ctx| {
-            let Some(at) = ctx.self_.as_ref().and_then(|me| slot_of(&*ctx.state, me)) else {
+            let Some((me, at)) = ctx.self_.as_ref().and_then(|me| Some((me, slot_of(&*ctx.state, me)?))) else {
                 return vec![];
             };
             // R1081000: a Domino that died standing in the backrow had no lane neighbours.
@@ -22,11 +22,14 @@ fn domino(printed: i32) -> Script {
                 return vec![];
             }
             let reach = param_or(&*ctx, "units", printed);
-            (at.lane + 1..=UNIT_ZONES.min(at.lane + reach))
-                .filter_map(|lane| card_at(&*ctx.state, ZoneSlot { lane, ..at }))
-                .map(|unit| {
-                    destroy(json_as(json!({ "target": { "of": "instance", "instanceId": unit.id } })))
-                })
+            let last = lanes_of(me).last().copied().unwrap_or(at.lane);
+            let mut next: Vec<&str> = (last + 1..=UNIT_ZONES.min(last + reach))
+                .filter_map(|lane| occupant_at(&*ctx.state, ZoneSlot { lane, ..at }))
+                .map(|unit| unit.id.as_str())
+                .collect();
+            next.dedup();
+            next.into_iter()
+                .map(|id| destroy(json_as(json!({ "target": { "of": "instance", "instanceId": id } }))))
                 .collect()
         })),
         ..Script::default()

@@ -10,8 +10,10 @@ import { MENU_TRACK } from "../audio/musicData.ts";
 import { holdMenuMusic } from "../audio/musicScene.ts";
 import { resetAudioSettingsForTests, writeAudioSettings } from "../audio/settings.ts";
 import { loadSoundTables } from "../audio/soundTablesLoader.ts";
+import { FakeSocket } from "../test/fakeSocket.ts";
 import { settle } from "../test/settle.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
+import BattlegroundsWatch from "./BattlegroundsWatch.tsx";
 import { stingOf } from "./modeMusic.ts";
 import { BattlegroundsContext } from "./store.ts";
 import { fightWhere, shopView, testStore, type TestStore, type Watched } from "./test/fixtures.ts";
@@ -258,4 +260,37 @@ describe("R9953000 Battlegrounds' music", () => {
     await skip();
     expect(now()).toMatchObject({ track: tavern, intro: null });
   });
+});
+
+it("R9953000 one who watches a friend's game hears the mode's music, in a fight's board too (R9939001)", async () => {
+  const sockets: FakeSocket[] = [];
+  vi.stubGlobal(
+    "WebSocket",
+    class extends FakeSocket {
+      constructor(url: string, protocols?: string[]) {
+        super(url, protocols);
+        sockets.push(this);
+      }
+    },
+  );
+  try {
+    render(<BattlegroundsWatch gameId="game" friendId="friend" token="tok" />);
+    const [socket] = sockets;
+    const watched = fightWhere(steps);
+    act(() => {
+      socket?.open();
+      socket?.deliver({ type: "watch", view: { ...watched.view, phase: "shop" } });
+    });
+    await settle();
+    expect(now().track).toEqual(tavern);
+    act(() => {
+      socket?.deliver({ type: "watch", view: watched.view });
+      socket?.deliver({ type: "watchFight", fight: watched.fight });
+    });
+    await settle();
+    expect(screen.getByTestId(bgTestid.battle)).toBeInTheDocument();
+    expect(now().track).toEqual(tavern);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

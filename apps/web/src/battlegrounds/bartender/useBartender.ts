@@ -18,7 +18,8 @@ export type Bartending = { who: BartenderId; keeper: Keeper };
 export const BartenderContext = createContext<Bartending | null>(null);
 export const useBartending = (): Bartending | null => useContext(BartenderContext);
 
-export function useBartender(view: BgView, floor: VoiceFloor, seed?: number): Bartending | null {
+/** `watching`: the viewer is out and sees another player's side, where no bartender is drawn (R9939000). */
+export function useBartender(view: BgView, floor: VoiceFloor, watching: boolean, seed?: number): Bartending | null {
   const who = bartenderOf(view);
   const [keeper] = useState(() => createKeeper(floor, seed ?? crypto.getRandomValues(new Uint32Array(1))[0] ?? 0));
 
@@ -39,8 +40,8 @@ export function useBartender(view: BgView, floor: VoiceFloor, seed?: number): Ba
 
   useLayoutEffect(() => onShopEvent(keeper.hear), [keeper]);
   useLayoutEffect(() => {
-    keeper.see(view);
-  }, [view, keeper]);
+    keeper.see(view, watching);
+  }, [view, watching, keeper]);
   useEffect(
     () =>
       bartenderQuiet.subscribe(() => {

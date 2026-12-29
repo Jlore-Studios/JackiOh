@@ -18911,6 +18911,106 @@ puzzlebox-026: # War Drum
     name: 出征鼓
     base: 亡语：你的单位在本回合中可以再次攻击。
     radiant: 亡语：你的单位获得突袭，并在本回合中可以再次攻击。
+puzzlebox-027: # Weighted Coin
+  flavour: It has two faces and one opinion.
+  voice:
+    cast: Call it.
+  zh:
+    name: 灌铅硬币
+    base: 光环：硬币依次掷出正面和反面，从正面开始。
+    radiant: 光环：你的硬币总是掷出正面。
+    previews:
+      starting with heads: 从正面开始
+puzzlebox-028: # Double or Nothing
+  flavour: The house always wins. The house is also on fire.
+  voice:
+    cast: Let it ride!
+  zh:
+    name: 加倍或归零
+    base: 选择一个单位。掷一枚硬币。正面：使其攻击力和生命值翻倍。反面：将其消灭。
+    radiant: 选择一个单位。掷一枚硬币。正面：使其攻击力和生命值翻倍，并获得突袭。反面：将其消灭。
+puzzlebox-029: # Updraft
+  flavour: Technically the fall is still included.
+  voice:
+    cast: Up you go.
+  zh:
+    name: 上升气流
+    base: 使一个单位获得飞行。抽{draw}张牌。
+    radiant: 使一个单位获得飞行。抽{draw}张牌。
+puzzlebox-030: # The Floor Is Lava
+  flavour: The sofa cushions sold out in minutes.
+  voice:
+    cast: Everyone off the floor!
+  zh:
+    name: 地板是岩浆
+    base: 在一个单位攻击后，对所有没有飞行的单位造成{damage}点伤害。
+    radiant: 在一个单位攻击后，对所有没有飞行的单位造成{damage}点伤害。
+puzzlebox-031: # Seesaw
+  flavour: Balance is a strong word for it.
+  voice:
+    cast: What goes up...
+  zh:
+    name: 跷跷板
+    base: 在一个单位死亡后，消灭其对面的单位。
+    radiant: 在你的一个单位死亡后，消灭其对面的单位。
+puzzlebox-032: # Conveyor Belt
+  flavour: Next stop, the lane you didn't want.
+  voice:
+    cast: Everybody shuffle along.
+  zh:
+    name: 传送带
+    base: 在一个单位死亡后，使其一方的所有单位向右移动一路。最右侧的移至第一路。
+    radiant: "在一个单位死亡后，使其一方的所有单位向右移动一路。最右侧的移至第一路。\n激活：以同样方式移动你的单位。"
+puzzlebox-033: # Deadbolt
+  flavour: One key. It was in the lane.
+  voice:
+    cast: Nobody gets in.
+  zh:
+    name: 死锁门闩
+    base: 在一个单位死亡后，锁定其所在的一路。
+    radiant: 在一个单位死亡后，锁定其所在一路中的敌方区域。
+puzzlebox-034: # Foreclosure
+  flavour: Notice was posted. On the inside.
+  voice:
+    cast: Time's up. Out.
+  zh:
+    name: 查封清退
+    base: 消灭所有位于被锁定区域中的永久物。解锁所有区域。
+    radiant: 消灭所有位于被锁定区域中的敌方永久物。解锁所有区域。
+puzzlebox-035: # Wrecking Ball
+  flavour: It is not angry. It just swings that way.
+  voice:
+    play: Clear the site!
+    attack: Swinging!
+    death: Bring it down!
+  zh:
+    name: 拆迁铁球
+    base: "巨型\n亡语：消灭此单位对面的所有牌。"
+    radiant: "巨型，突袭\n亡语：消灭此单位对面的所有牌。"
+puzzlebox-036: # Growing Pains
+  flavour: Doctor says it's just a phase. The roof disagrees.
+  voice:
+    cast: Eat your greens!
+  zh:
+    name: 成长之痛
+    base: 使一个单位变为巨型。消灭其变大时覆盖的所有牌。
+    radiant: 使一个单位变为巨型并获得突袭。消灭其变大时覆盖的所有牌。
+puzzlebox-037: # Flipside
+  flavour: You were always playing the other side.
+  voice:
+    cast: Trade you.
+  zh:
+    name: 反转面
+    base: 与你的对手交换战场。
+    radiant: 与你的对手交换战场。使你的单位获得突袭。
+puzzlebox-038: # Curtain Call
+  flavour: Everybody dies at the end. Then they bow.
+  voice:
+    cast: Take your bows.
+  zh:
+    name: 谢幕
+    base: 触发所有单位的亡语。
+    radiant: 触发所有单位的亡语{repeats}次。
 battlegrounds-001: # Plagiarized: Crash Test Dummy
   zh:
     name: 抄袭：碰撞测试假人
