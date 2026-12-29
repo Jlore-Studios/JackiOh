@@ -70982,41 +70982,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-20T01:36:17Z",
-        "every": 5,
-        "findings": 0,
-        "head": "ad2d24e07201374e6ed53d1481a08c5dc9423163",
-        "issue": 8412,
-        "merged_at": "2026-12-20T01:07:45Z",
-        "n": 1275,
-        "pr": 8431,
-        "queued_at": "2026-12-20T01:07:45Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50565450385",
-        "sha": "851395221dad624e74a28b705fa35911cabb14f1",
-        "started_at": "2026-12-20T01:32:36Z",
-        "status": "done",
-        "title": "Patch: the client reads the socket refusal and voided-match close codes from the server's config",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-4",
           "tier": "strong"
         },
@@ -74498,7 +74463,9 @@
           "provider": "claude-3"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-29T00:03:42Z",
         "every": 5,
+        "findings": 0,
         "head": "bbe88a8a7f966aa93a2d1174967ee0827bb2be9e",
         "issue": 9988,
         "merged_at": "2026-12-28T23:31:08Z",
@@ -74511,12 +74478,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:7661e91f-1798502296",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52412915951",
         "sha": "4d3f6af5494dd6b13e8fa3e15a2b21b3d093ae22",
         "started_at": "2026-12-28T23:58:59Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a finished daily game from an older catalog version files no bug report, and a game's record folds with its dealt seats",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1776
