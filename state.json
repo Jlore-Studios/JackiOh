@@ -8824,12 +8824,12 @@
       "feedback_since": "2026-12-29T16:30:58Z",
       "forced": false,
       "handoff": {
-        "at": "2026-12-29T14:19:01Z",
-        "family": "claude",
+        "at": "2026-12-29T17:13:31Z",
+        "family": "muse",
         "kind": "work",
         "notes": "## State\nRevision of #10201 (cross-review, 10 findings): DONE, every check green. Full second read of both Turkish files, 88 sentences main added since, 44 leftovers pruned, 4 new Turkish checks in language-data.test.ts, docs/i18n.md extended.\nLEFT: nothing; the cards are the next issue.\nDecisions: heads=tura, tails=yaz\u0131 (file had them swapped); wallet token=kupon, bot token=anahtar, pity=garanti, Rank=R\u00fctbe, permanent=kal\u0131c\u0131 kart; log lines are passive labels; Book of Nerf=Nerf Kitab\u0131; NEW stays English.\nDead ends: a huge heredoc is refused by the permission layer (use Write + short scripts); web typecheck needs NODE_OPTIONS=--max-old-space-size=5000 on this runner (3.1 GB with or without this change).\n## Log\n- all checks re-run after the last edit\n",
-        "provider": "claude-4",
-        "reason": "`claude-4` stops mid-call: 5-hour usage is 70%, at or over its 70% cap; it resets at 2026-12-29T17:50:00Z",
+        "provider": "muse-2",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": ""
       },
       "interruptions": 0,
