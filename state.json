@@ -5889,7 +5889,7 @@
       }
     },
     "10142": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -5919,7 +5919,7 @@
       "issue": 10134,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
@@ -5929,10 +5929,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52466622810",
+      "run_id": "pending:c2c7a806-1798531070",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2026-12-29T06:42:55Z",
+      "started_at": "2026-12-29T07:58:54Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -43222,9 +43222,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T07:57:37Z",
+    "at": "2026-12-29T07:58:54Z",
     "url": "",
-    "what": "revise #10069 on claude-8"
+    "what": "revise #10142 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-29T07:32:03Z",
