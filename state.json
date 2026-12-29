@@ -4426,7 +4426,7 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixed_head": "88bdc7a601ee2f3c3c43245623bbfad45dd0946c",
+      "ci_fixed_head": "ef6b8ba0302eb0cb4ce4e649fc23719111e96694",
       "ci_fixes": 1,
       "ci_on_head": true,
       "ci_run_id": 52491756653,
