@@ -1713,10 +1713,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T17:14:37Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-4` (claude, opus) rejected it: `crates/cards/catalog.json:1905`: Jel Japo's \"Smuggle\" is reworded to \"Shuffle\" on both faces, which overturns a recorded designer decision and breaks R8716000's"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 3
