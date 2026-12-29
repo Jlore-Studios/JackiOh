@@ -1073,7 +1073,7 @@ mod r2990000_a_watchers_emotes {
     //! A watcher throws emotes from its own emoji hand (R2990001) under its own limit (R2990002); each
     //! is relayed live to both players' match sockets and every other watcher, never to its sender or
     //! to one either way of a block (R2990003); none reaches the reducer, the log or the hash.
-    use jackioh_engine::{EMOJI_EMOTE_IDS, VOICE_EMOTE_IDS};
+    use jackioh_engine::{DEALT_EMOJI_EMOTE_IDS, VOICE_EMOTE_IDS};
     use jackioh_server::actor::engine::hash_state;
     use jackioh_server::config::{
         SPECTATOR_EMOTE_COOLDOWN_MS, SPECTATOR_EMOTE_HAND_SIZE, SPECTATOR_EMOTE_WINDOW_MAX,
@@ -1134,7 +1134,7 @@ mod r2990000_a_watchers_emotes {
             assert_eq!(hand.len(), SPECTATOR_EMOTE_HAND_SIZE, "{hand:?}");
             for id in &hand {
                 assert!(
-                    EMOJI_EMOTE_IDS.iter().any(|emoji| json!(emoji.as_str()) == *id),
+                    DEALT_EMOJI_EMOTE_IDS.iter().any(|emoji| json!(emoji.as_str()) == *id),
                     "{id} is not an emoji"
                 );
             }
@@ -1183,7 +1183,7 @@ mod r2990000_a_watchers_emotes {
      {
         let (w, _vic, sender, other) = two_watching().await;
         let hand = hand_of(&sender);
-        let outside = EMOJI_EMOTE_IDS
+        let outside = DEALT_EMOJI_EMOTE_IDS
             .iter()
             .map(|id| json!(id.as_str()))
             .find(|id| !hand.contains(id))

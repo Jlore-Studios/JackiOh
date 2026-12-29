@@ -160,12 +160,15 @@ def evaluate(expression: str, context: dict) -> bool:
 
 
 def run_of(name: str, event: str, branch: str, conclusion: str, head_repository: str) -> dict:
-    """The context of a `workflow_run` event: a finished run of workflow `name`."""
+    """The context of a `workflow_run` event: a finished run of workflow `name`, as GitHub sends it. The
+    event's `name` is the run's own, which super.yml's `run-name` sets for its half; `path` is the file."""
+    path, run_name = {"CI": (".github/workflows/ci.yml", "CI"),
+                      "super": (".github/workflows/super.yml", "super (gating)")}[name]
     return {
         "github": {
             "event_name": "workflow_run",
             "repository": REPO,
-            "event": {"workflow_run": {"name": name, "event": event, "head_branch": branch, "conclusion": conclusion,
+            "event": {"workflow_run": {"name": run_name, "path": path, "event": event, "head_branch": branch, "conclusion": conclusion,
                                        "head_repository": {"full_name": head_repository}}},
         },
         # As in the one repository that promotes (infra/README.md, The two owners).
@@ -180,7 +183,7 @@ RUNS = (
     ("CI", "push", "main", "success"),
     ("super", "pull_request", "promote/20261215-abc1234", "success"),
     ("super", "pull_request", "promote/20261215-abc1234", "failure"),
-    ("super", "schedule", "_staging", "success"),
+    ("super", "workflow_dispatch", "_staging", "success"),
 )
 
 
