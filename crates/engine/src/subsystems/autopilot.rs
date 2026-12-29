@@ -2,9 +2,8 @@
 //! (R9991000).
 //!
 //! `reduce::end_due_turns` takes `choose`'s action while `due`, until the turn ends, the other player owes
-//! one or `AUTOPILOT_MAX_ACTIONS` (then a timeout's, R79). `choose` is pure: their prompt's answers are tried
-//! on the concealed copy (R222, R1714000) on the dry run's seed (§9.3) and the best is given; else the judge's
-//! search says the turn's next action, a play, an attack or its end.
+//! one or `AUTOPILOT_MAX_ACTIONS` (then a timeout's, R79). `choose` is pure: a prompt gets its best answer,
+//! tried on the concealed copy (R222, R1714000) on the dry run's seed (§9.3); else the judge's search says.
 //!
 //! R1844000 (Stinkyscape #46, #47): as an aura, engaged each turn (`engage_aura`), reread each step
 //! (`aura_reach`); a count takes R456's actions, not answers, then hands the turn back
@@ -42,12 +41,11 @@ pub fn engage(sink: &mut EngineSink<'_>, player: PlayerId) {
     sink.events.push(GameEvent::AutopilotEngaged { player, turn });
 }
 
-/// R1844000: an autopilot aura's reach.
+/// R1844000.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AuraReach {
     /// The first this-many R456 actions.
     Actions(i32),
-    /// The whole turn.
     Turn,
 }
 
@@ -119,8 +117,8 @@ pub fn release_spent_aura(state: &mut GameState) {
     }
 }
 
-/// The active player owes an action: main phase, nothing open, or their prompt; R1844000: on an aura's turn,
-/// only with an aura acting and count left, or the last counted action's prompt open.
+/// The active player owes an action: main phase, nothing open, or their prompt; R1844000: an aura's turn also
+/// needs an aura acting and count left, or that prompt.
 pub fn due(state: &GameState) -> Option<PlayerId> {
     let player = state.active;
     let status = state.players[player].autopilot?;
@@ -140,7 +138,7 @@ pub fn due(state: &GameState) -> Option<PlayerId> {
     }
 }
 
-/// R1183003, R9991000: a trial's result in field order: a win, a lethal board, the judge's value; a loss is none.
+/// R1183003, R9991000: a trial's result, ranked in field order; a loss is none.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 struct Outcome {
     won: bool,
@@ -148,7 +146,6 @@ struct Outcome {
     value: f64,
 }
 
-/// R1183003: `body` tried on a concealed copy on the dry run's seed; `None` if refused or lost.
 fn trial(base: &GameState, player: PlayerId, body: &ActionBody) -> Option<Outcome> {
     trial_with(base, player, |sink| {
         let action = Action::new(body.clone(), player, "autopilot:trial".to_string());
@@ -156,7 +153,7 @@ fn trial(base: &GameState, player: PlayerId, body: &ActionBody) -> Option<Outcom
     })
 }
 
-/// R1183003: `run` on a copy of `base`, settled; `None` if refused or lost.
+/// R1183003: `run` on a copy of the concealed `base`, settled; `None` if refused or lost.
 fn trial_with(
     base: &GameState,
     player: PlayerId,
@@ -240,7 +237,7 @@ pub fn takes(kind: ActionType) -> bool {
     )
 }
 
-/// R1183003: `player`'s turn is the autopilot's, so a search offers what it `takes`.
+/// R1183003: a search then offers only what it `takes`.
 pub fn plays_turn_of(state: &GameState, player: PlayerId) -> bool {
     state.active == player
         && state.players[player]
@@ -248,7 +245,7 @@ pub fn plays_turn_of(state: &GameState, player: PlayerId) -> bool {
             .is_some_and(|status| status.turn == state.turn)
 }
 
-/// R1183003: the next action, `None` with none: their open prompt's best answer, else the judge's.
+/// R1183003: the next action, `None` with none.
 pub fn choose(state: &GameState, player: PlayerId) -> Option<ActionBody> {
     let actions = crate::reduce::legal_actions(state, player);
     if state

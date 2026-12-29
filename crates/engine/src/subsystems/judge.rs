@@ -1,7 +1,6 @@
-//! §10.7's judge (R9991000): how good a position is for a seat, by the practice AI's evaluation, and what it
-//! would do next there, by its search. `jackioh_cards::register_all()` lends the engine both. R9991001: what it
-//! decides inside an action is kept with the action (`Action.judged`, `recorded`), and a fold reads it back
-//! (`ask`).
+//! §10.7's judge (R9991000): the practice AI's evaluation of a position for a seat and its search's next action,
+//! lent by `jackioh_cards::register_all()`. R9991001: what it decides inside an action is kept with the action
+//! (`Action.judged`, `recorded`), and a fold reads it back (`ask`).
 
 use std::sync::{Arc, OnceLock};
 
@@ -13,7 +12,7 @@ use crate::wire::{Action, ActionBody, DuosAction, JudgeVerdict, PlayerId};
 pub struct Judge {
     /// Higher is better; the state is one its seat may read whole.
     pub value: fn(&GameState, PlayerId) -> f64,
-    /// R1183003: the seat's next action, no prompt open: pure, and by what the seat may know.
+    /// R1183003: no prompt open; pure, and by what the seat may know.
     pub next_action: fn(&GameState, PlayerId) -> Option<ActionBody>,
 }
 
