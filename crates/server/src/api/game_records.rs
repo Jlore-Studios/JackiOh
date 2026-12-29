@@ -71,13 +71,13 @@ pub(crate) struct Folded {
     pub refused: Vec<FoldError>,
 }
 
-/// #2213: a finished match as `record_result` reads it: the row, the log, the mode, which the fold and the
-/// game record both take, and the log's one fold, which its quests and its game record both read. The log is
-/// final: append-only, and `MatchActor::apply_action` refuses any action once the game has a result. An `Err`
-/// is the fold's failure (an unreadable log, a panic).
+/// #2213: a finished match as `record_result` reads it: the row, the log and its one fold, which its quests
+/// and its game record both read. The log is final: append-only, and `MatchActor::apply_action` refuses any
+/// action once the game has a result. An `Err` is the fold's failure (an unreadable log, a panic).
 pub(crate) struct Finished {
     pub row: MatchRow,
     pub log: Vec<MatchActionRow>,
+    /// `matches_mode_of`'s, for the fold and the record both: a second read is two more round trips.
     pub mode: Option<QueueMode>,
     pub folded: Result<Folded, String>,
 }
@@ -243,10 +243,12 @@ async fn record_finished_game_inner(
     finished: Option<Finished>,
     seats: &(MatchSeat, MatchSeat),
 ) -> Result<Option<GameRecord>, String> {
-    let found = finished.is_some();
-    let Some((finished, mode)) = finished.and_then(|finished| finished.mode.map(|mode| (finished, mode)))
-    else {
-        skipped(match_id, found);
+    let Some(finished) = finished else {
+        skipped(match_id, false);
+        return Ok(None);
+    };
+    let Some(mode) = finished.mode else {
+        skipped(match_id, true);
         return Ok(None);
     };
     let mut tx = app.db.begin(None).await.map_err(message_of)?;
