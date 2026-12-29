@@ -34256,7 +34256,7 @@
       "started_at": "2026-12-29T05:44:17Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "9610": {
       "failures": 0,
