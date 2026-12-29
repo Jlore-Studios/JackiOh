@@ -66,6 +66,13 @@ export async function sendRoomLink(url: string): Promise<"shared" | "copied"> {
     await navigator.share({ title: t(ROOM_LINK_SHARE_TITLE), url });
     return "shared";
   }
-  await navigator.clipboard.writeText(url);
+  // No share sheet and no clipboard: reaching `navigator.clipboard` unguarded throws a TypeError whose
+  // programmer English the lobby would show raw, so refuse with a worded sentence the lobby looks up in
+  // the player's language instead.
+  const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
+  if (clipboard === undefined || typeof clipboard.writeText !== "function") {
+    throw new Error("Sharing and copying aren't available. Copy the link by hand.");
+  }
+  await clipboard.writeText(url);
   return "copied";
 }

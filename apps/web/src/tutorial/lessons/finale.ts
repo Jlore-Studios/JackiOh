@@ -4,7 +4,8 @@
 // no Legendary or Mythic (R2533001). Deck order fixes the seed's deal (`scripts/lesson-deal.ts finale`); a
 // change that moves those random effects' pools (Fruit pools keep to the five Grapes, R382) moves the seed.
 // "-4" is the seed that wins within the lesson's turns, every Legendary and Mythic played; #9994 moved it, since
-// its costs change how the random effects play.
+// its costs change how the random effects play. #10053's "-28", for the three old faces its rewordings add to what
+// Goetzmann Game Design draws, leaves a Legendary unplayed on #9994's cards, where "-4" still plays them all.
 
 import type { TutorialLesson } from "../lessons.ts";
 
