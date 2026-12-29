@@ -2,8 +2,9 @@
 //! show no progress, and how often a player who moves at random gets there.
 
 use super::super::Goal;
+use super::board::{Board, ENEMY, Move, OWN};
 use super::kit::Kit;
-use super::step::{Bench, Board, ENEMY, Move, OWN, Scratch};
+use super::step::{Bench, Scratch};
 
 /// A certain win, as `Entry::chance` counts one.
 pub(in crate::puzzle) const SURE: u64 = 1 << 56;
@@ -80,9 +81,10 @@ pub(in crate::puzzle) fn reached(goal: Goal, board: &Board) -> bool {
     }
     let felled = board.health[ENEMY] <= 0;
     match goal {
-        Goal::Lethal | Goal::Win => felled,
+        Goal::Lethal => felled,
+        Goal::Win => felled || board.won == Some(OWN as u8),
         // A fallen enemy hero ends the game before Submit.
-        _ if felled => false,
+        _ if board.over() => false,
         Goal::ClearBoard => Board::count(&board.units[ENEMY]) == 0,
         Goal::ClearAll => board.permanents() == 0,
         Goal::Mirror | Goal::Survive | Goal::ReachHealth { .. } => false,
@@ -94,6 +96,11 @@ fn left(goal: Goal, board: &Board) -> i32 {
     match goal {
         Goal::ClearBoard => Board::count(&board.units[ENEMY]) as i32,
         Goal::ClearAll => board.permanents() as i32,
+        // Coda Aeterna wins as it dies on a bare side.
+        Goal::Win => {
+            let stand = Board::count(&board.units[OWN]) + Board::count(&board.fields[OWN]);
+            (stand + board.hand().count() + board.library().count()) as i32
+        }
         _ => board.health[ENEMY],
     }
 }
@@ -105,6 +112,10 @@ pub(in crate::puzzle) enum Stopped {
     Wide,
     /// A line reaches the goal in fewer moves than asked.
     Short,
+    /// R9983014: a line reaches the goal by a coin nothing decides.
+    Gamble,
+    /// A line goes where the lab does not follow.
+    Astray,
 }
 
 /// A walk of one board.
@@ -113,6 +124,8 @@ pub(in crate::puzzle) struct Walk<'a> {
     goal: Goal,
     /// Whether it asks for the most damage to the enemy hero, whatever that is, in place of the goal.
     survey: bool,
+    /// Whether the enemy hero's health tells two boards apart, as it must wherever a line may take all of it.
+    counted: bool,
     /// The most positions it looks at.
     most: usize,
     /// The fewest moves an answer may take before the walk gives the board up.
@@ -129,6 +142,7 @@ impl<'a> Walk<'a> {
             kit,
             goal,
             survey: false,
+            counted: goal == Goal::Lethal,
             most,
             floor: 0,
             memo: Memo::new(),
@@ -141,7 +155,16 @@ impl<'a> Walk<'a> {
     pub(in crate::puzzle) fn survey(kit: &'a Kit, most: usize) -> Walk<'a> {
         Walk {
             survey: true,
+            counted: false,
             ..Walk::new(kit, Goal::Lethal, most)
+        }
+    }
+
+    /// The walk that proves an answer: it holds the enemy hero's health to the point, whatever the goal.
+    pub(in crate::puzzle) fn proof(kit: &'a Kit, goal: Goal, most: usize) -> Walk<'a> {
+        Walk {
+            counted: true,
+            ..Walk::new(kit, goal, most)
         }
     }
 
@@ -173,9 +196,7 @@ impl<'a> Walk<'a> {
         if board.over() {
             return Ok(Entry::default());
         }
-        let key = board
-            .key(self.kit, self.goal == Goal::Lethal && !self.survey)
-            .max(1);
+        let key = board.key(self.kit, self.counted).max(1);
         if let Some(entry) = self.memo.get(key) {
             return if entry.wins() && depth + usize::from(entry.moves) < self.floor {
                 Err(Stopped::Short)
@@ -203,13 +224,18 @@ impl<'a> Walk<'a> {
             quiet: u8::MAX,
         };
         for at in from..from + count {
-            let mut next = *board;
-            Bench {
-                kit: self.kit,
-                board: &mut next,
-                scratch: &mut self.scratch,
+            let played = self.moves[at];
+            let next = self.after(board, played, true);
+            if self.scratch.astray {
+                return Err(Stopped::Astray);
             }
-            .make(self.moves[at]);
+            if self.scratch.gambled {
+                // A survey leaves it to the proof: only that knows how much damage is enough.
+                if !self.survey && self.gamble_wins(board, played, &next, depth)? {
+                    return Err(Stopped::Gamble);
+                }
+                continue;
+            }
             let after = self.look_from(&next, depth + 1)?;
             if !after.wins() {
                 continue;
@@ -253,7 +279,35 @@ impl<'a> Walk<'a> {
         Ok(found)
     }
 
-    /// The moves from `board`, each with the board it leaves and what that offers.
+    /// The board `played` leaves of `board`, a coin nothing decides landing `heads`.
+    fn after(&mut self, board: &Board, played: Move, heads: bool) -> Board {
+        let mut next = *board;
+        self.scratch.heads = heads;
+        Bench {
+            kit: self.kit,
+            board: &mut next,
+            scratch: &mut self.scratch,
+        }
+        .make(played);
+        next
+    }
+
+    /// Whether either side of the coin `played` flips still reaches the goal, `heads` the board its heads leave.
+    fn gamble_wins(
+        &mut self,
+        board: &Board,
+        played: Move,
+        heads: &Board,
+        depth: usize,
+    ) -> Result<bool, Stopped> {
+        if self.look_from(heads, depth + 1)?.wins() {
+            return Ok(true);
+        }
+        let tails = self.after(board, played, false);
+        Ok(self.scratch.astray || self.look_from(&tails, depth + 1)?.wins())
+    }
+
+    /// The moves from `board` no coin decides, each with the board it leaves and what that offers.
     pub(in crate::puzzle) fn nexts(&mut self, board: &Board) -> Vec<(Move, Board, Entry)> {
         let mut moves = Vec::new();
         let mut here = *board;
@@ -266,13 +320,10 @@ impl<'a> Walk<'a> {
         moves
             .into_iter()
             .filter_map(|played| {
-                let mut next = *board;
-                Bench {
-                    kit: self.kit,
-                    board: &mut next,
-                    scratch: &mut self.scratch,
+                let next = self.after(board, played, true);
+                if self.scratch.gambled {
+                    return None;
                 }
-                .make(played);
                 let entry = self.look(&next).ok()?;
                 Some((played, next, entry))
             })

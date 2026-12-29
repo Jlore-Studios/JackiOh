@@ -128,7 +128,7 @@ function ring(preset: string, at: FxAnchor, delayMs: number, D: number): Loose {
 function rays(tone: string, at: FxAnchor, delayMs: number, D: number): Loose {
   return { kind: "rays", tone, at, delayMs, durationMs: D - delayMs + FX_RAYS_TAIL_MS };
 }
-function splat(tone: string, amount: number, at: FxAnchor, delayMs: number, D: number, link?: { from: string; to: string }): Loose {
+function splat(tone: string, amount: number, at: FxAnchor, delayMs: number, D: number, link?: { from: string; to: string; play?: string }): Loose {
   return { kind: "splat", tone, amount, at, delayMs, durationMs: D - delayMs + FX_SPLAT_HOLD_MS, ...(link === undefined ? {} : { link }) };
 }
 function crack(at: FxAnchor, delayMs: number, D: number): Loose {
@@ -718,7 +718,7 @@ describe("B13 sourceAnchor and memory", () => {
     expectCues(plan([dmg("s42", ENEMY_2, 4, false)], 300, { prime: [played("p2", "s42", "classicplus-015")] }), [
       projectile("fire", heroT("opponent"), cardT(ENEMY_2), flight),
       burst("spark", cardT(ENEMY_2), "point", flight),
-      splat("damage", 4, cardT(ENEMY_2), flight, 300, { from: testid.hero("opponent"), to: testid.card(ENEMY_2) }),
+      splat("damage", 4, cardT(ENEMY_2), flight, 300, { from: testid.hero("opponent"), to: testid.card(ENEMY_2), play: "s42" }),
     ]);
   });
 
@@ -1794,6 +1794,7 @@ const CUE_KEYS: Record<FxCue["kind"], readonly string[]> = {
   ring: ["kind", "preset", "at", "delayMs", "durationMs"],
   shake: ["kind", "trauma", "delayMs"],
   splat: ["kind", "tone", "amount", "at", "delayMs", "durationMs"],
+  causeTag: ["kind", "text", "at", "link", "delayMs", "durationMs"],
   rays: ["kind", "tone", "at", "delayMs", "durationMs"],
   sheen: ["kind", "at", "delayMs", "durationMs"],
   ghost: ["kind", "from", "to", "delayMs", "durationMs"],

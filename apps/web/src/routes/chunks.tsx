@@ -87,6 +87,9 @@ export const routeChunks = {
   dailyGame: routeChunk(() => import("../daily/DailyBoard.tsx")),
 };
 
+/** R9939001: a friend's Battlegrounds game, watched at `/watch/:id` too, so its path alone names no chunk. */
+export const battlegroundsWatchChunk = routeChunk(() => import("../battlegrounds/BattlegroundsWatch.tsx"));
+
 export type RouteChunkName = keyof typeof routeChunks;
 
 /** Intent toward these starts the engine too. */

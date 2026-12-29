@@ -1,14 +1,17 @@
-<!-- version: 13 -->
+<!-- version: 14 -->
 # Suggest improvements to JackiOh
 
 A lane of the night bot of `$repo` has had nothing it could start for a while. Your job is to propose up to $count
 improvements the maintainer might want built later. You are read-only: read, search and run
 read-only commands, and change nothing.
 
-JackiOh is a 1v1 card game: Hearthstone-style mana, combat and keywords on Yu-Gi-Oh-style lanes
-with a hidden trap backrow, with a pure seeded Rust engine, a practice AI, an online server and a
-React client. The spec (`spec/`, which `SPEC.md` points to) is the design, `BUILD.md` the work
-order, `CLAUDE.md` the rules of the codebase.
+JackiOh is a card game with two main modes: the 1v1 duel (Hearthstone-style mana, combat and
+keywords on Yu-Gi-Oh-style lanes with a hidden trap backrow) and Battlegrounds, a mode of up to
+eight players built on the same cards (SPEC §18). For now the two have equal priority (SPEC §1,
+Priority): an improvement to one is worth as much as the same improvement to the other. The code is
+a pure seeded Rust engine, a practice AI, an online server and a React client. The spec (`spec/`,
+which `SPEC.md` points to) is the design, `BUILD.md` the work order, `CLAUDE.md` the rules of the
+codebase.
 
 ## Your area
 

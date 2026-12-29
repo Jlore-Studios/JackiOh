@@ -175,21 +175,23 @@ export function scoreClip(clip: TrueClip, timeline: Timeline): ScenarioScore {
 }
 
 /**
- * Each scenario's recall floor: what the client of 2026-12-28 measured, rounded down to two decimals. A
- * floor only goes up (part 3, #8519): #9800 stamped the damage splats' cause-to-target edges
- * (`data-link-from`/`data-link-to`), raising plain-turn, trap-chain and death-chain, while board-wipe
- * and worst-1 score no splat-planned kind and stay at 0. A scenario recorded again is a new one, with
- * its floor measured anew.
+ * Each scenario's recall floor: what the client measured, rounded down to two decimals (issue #10110,
+ * 2026-12-29). A floor only goes up (part 3, #8519): #9800 stamped the damage splats' cause-to-target
+ * edges (`data-link-from`/`data-link-to`); #10110 gave each card a board wipe takes a plate naming its
+ * cause (R10110000) and links a played card's damage to its close-up rather than its caster's hero.
+ * The reader matches a cause by name and a target hero by side, so worst-1's nine damage links also
+ * credit its 58 `shuffledIn`, which draw no link of their own. A scenario recorded again is a new one,
+ * with its floor measured anew.
  */
 export const LEGIBILITY_FLOORS: Readonly<Record<string, number>> = {
   "plain-turn": 1,
   "trap-chain": 0.43,
-  "board-wipe": 0,
+  "board-wipe": 0.75,
   "death-chain": 1,
-  "joggs-box": 0.63,
-  "worst-1": 0,
-  "worst-2": 0.34,
-  "worst-3": 0.03,
+  "joggs-box": 0.67,
+  "worst-1": 1,
+  "worst-2": 0.39,
+  "worst-3": 0.06,
 };
 
 /** Why `score` fails its floor, or null when it holds it. */
