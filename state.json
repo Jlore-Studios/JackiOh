@@ -7491,6 +7491,8 @@
       }
     },
     "10168": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T05:43:21Z",
@@ -7504,8 +7506,11 @@
         "trail": "- | AI | AI | Golem | \u0e40\u0e25\u0e21 |\n- | Plague | \u0e42\u0e23\u0e04 | Losecon | \u0e41\u0e1e\u0e49 |\n- | Catalyst | \u0e40\u0e23\u0e48\u0e07 | Miner | \u0e02\u0e38\u0e14 |\n- | Prime | \u0e44\u0e1e\u0e23\u0e4c | Item | \u0e40\u0e17\u0e21 |\n- | Acclaimed | \u0e22\u0e01 | Defense-Item | \u0e1b\u0e49\u0e2d\u0e07 |\n- | Wincon | \u0e0a\u0e19\u0e30 | Power-Item | \u0e1e\u0e25\u0e31\u0e07 |\n- | Potion | \u0e22\u0e32 | Crystal-Item | \u0e04\u0e23\u0e34\u0e2a |\n- | Terminus | \u0e2a\u0e34\u0e49\u0e19 | Utility-Item | \u0e2d\u0e40\u0e19\u0e01 |\n- | Quest | \u0e20\u0e32\u0e23 | Consumable-Item | \u0e43\u0e0a\u0e49 |\n- | Otherworldly | \u0e15\u0e48\u0e32\u0e07 | Heroic | \u0e27\u0e35\u0e23 |\n- | Other-Origins | \u0e16\u0e34\u0e48\u0e19 | Disciple | \u0e2a\u0e32\u0e27\u0e01 |\n- | Jelly Bean | \u0e1a\u0e35\u0e19 | Faction | \u0e1d\u0e48\u0e32\u0e22 |\n- | Drone Core | \u0e42\u0e14\u0e23\u0e19 | Starship | \u0e22\u0e32\u0e19 |\n- | Weapon | \u0e27\u0e38\u0e18 | Mindustrial | \u0e44\u0e21\u0e19\u0e4c |\n- | War Doctrine | \u0e2b\u0e25\u0e31\u0e01 | Mineral | \u0e41\u0e23\u0e48 |\n- | Swarm | \u0e1d\u0e39\u0e07 | Automa-\u03b1/\u03b2/\u03b3/\u03b4/\u03b6/\u03a9 | \u03b1/\u03b2/\u03b3/\u03b4/\u03b6/\u03a9 |\n- | Legacy | \u0e21\u0e23\u0e14\u0e01 | Paperclip | \u0e04\u0e25\u0e34\u0e1b |\n- | Resource | \u0e17\u0e23\u0e31\u0e1e | Hallucination | \u0e2b\u0e25\u0e2d\u0e19 |\n- | Batch | \u0e0a\u0e38\u0e14 | Recursion | \u0e0b\u0e49\u0e33 |\n- | Jailbreak | \u0e40\u0e1a\u0e23\u0e01 | Firewall | \u0e44\u0e1f\u0e23\u0e4c |\n- | Commander | \u0e1c\u0e1a. | Scraper | \u0e14\u0e39\u0e14 |\n- | Plagiarized | \u0e25\u0e2d\u0e01 | Singularity | \u0e0b\u0e34\u0e07 |\n- **Lines kept in English on purpose (everything else translated; second-read scan found no accidental leftover)**\n- - Numbers, symbols, pure placeholders (identical in es): `0\u20131`, `2`, `3`, `4+`, `40%`, `50%`, `80%`, `\u00b7`, `\u00d7{count}`, `{count} \u00d7 {item}`, `{stacks} \u00d7 {name}`, `{count} \u00d7 {pack}`, `{count} \u00d7 {slot}`, `{label} {n}`, `{node} {col}`, `{jlore} Jlore`, `{price} Jlore`, `\u03b1`, `\u03b2`.\n- - Language names: `English`, `\u7b80\u4f53\u4e2d\u6587`.\n- - Brands and in-jokes per the guide: `Jlorious`, `Jlore`, `KY`, `J-lease`, `NEW`, `M-O-U-S-E`.\n- - Set names per the guide: `Stinkyscape`, `Stinkyscape+`, `Stinkyscape++`, `Felinors vs Humans`, `Vainglorious`, `Vainglorious+`.\n- - Gaming notation (deliberate, see decisions): `1v1 \u00b7 {mode}`, `2v2`.\n- - Glossary word in Latin letters: `The AI` \u2192 `AI`. No patch-note, legal, username or deck-name keys exist in `zh-CN.json`.\n- **Handoff for the cards phase: Thai card names coined here, to copy verbatim**\n- People (by sound): \u0e44\u0e23\u0e0b\u0e31\u0e19 (Reizan), \u0e0a\u0e34\u0e19\u0e40\u0e01\u0e47\u0e15\u0e2a\u0e36 (Shingetsu), \u0e2a\u0e36\u0e04\u0e38\u0e42\u0e22\u0e21\u0e34 (Tsukuyomi), \u0e04\u0e25\u0e47\u0e2d\u0e14 (Claude's Datacenters \u2192 \u0e14\u0e32\u0e15\u0e49\u0e32\u0e40\u0e0b\u0e47\u0e19\u0e40\u0e15\u0e2d\u0e23\u0e4c\u0e02\u0e2d\u0e07\u0e04\u0e25\u0e47\u0e2d\u0e14), \u0e08\u0e47\u0e2d\u0e01 (Jogg's Box \u2192 \u0e01\u0e25\u0e48\u0e2d\u0e07\u0e08\u0e47\u0e2d\u0e01), \u0e40\u0e17\u0e2a\u0e25\u0e32 (Tesla). Latin kept: Jlockeed, KY, Aerelret, J-lease, Bram Barleymow, Alfie Tankard, Obadiah Grout, Dot Thimble.\n- Factions/sets/modes: \u0e02\u0e49\u0e2d\u0e15\u0e01\u0e25\u0e07\u0e17\u0e2d\u0e07 (Golden Accord), \u0e40\u0e1e\u0e01\u0e32\u0e0b\u0e31\u0e2a (Pegasus), \u0e41\u0e01\u0e19\u0e01\u0e23\u0e30\u0e42\u0e14\u0e14\u0e14\u0e32\u0e27 (Star-Jumper Core), \u0e42\u0e23\u0e25\u0e25\u0e47\u0e2d\u0e01 + \u0e1a\u0e19/\u0e1b\u0e48\u0e32/\u0e01\u0e25\u0e32\u0e07/\u0e0b\u0e31\u0e1e/\u0e25\u0e48\u0e32\u0e07 (Roll Lock), \u0e2a\u0e21\u0e23\u0e20\u0e39\u0e21\u0e34 (Battlegrounds), \u0e1a\u0e38\u0e01\u0e44\u0e21\u0e48\u0e2a\u0e34\u0e49\u0e19\u0e2a\u0e38\u0e14 (Infinite Assault), \u0e2b\u0e2d\u0e04\u0e2d\u0e22 (Tower), \u0e14\u0e31\u0e19\u0e40\u0e08\u0e35\u0e49\u0e22\u0e19 (Dungeon); Latin: Vainglorious, Stinkyscape, Felinors vs Humans.\n- Cards: \u0e04\u0e25\u0e37\u0e48\u0e19\u0e2b\u0e19\u0e32\u0e27 (Coldsnap), Permafrost (Latin), \u0e2b\u0e22\u0e01\u0e08\u0e31\u0e01\u0e23\u0e27\u0e32\u0e25 (Cosmic Jade), \u0e01\u0e2d\u0e07\u0e40\u0e23\u0e37\u0e2d\u0e42\u0e1a\u0e23\u0e32\u0e13 (Ancient Fleet), \u0e2a\u0e2b\u0e32\u0e22\u0e40\u0e1c\u0e48\u0e32\u0e41\u0e21\u0e27 (Felinor Companion), \u0e40\u0e1c\u0e48\u0e32\u0e41\u0e21\u0e27\u0e42\u0e15\u0e2d\u0e32\u0e27\u0e38\u0e42\u0e2a (Growing Felinor Sr.), \u0e41\u0e17\u0e47\u0e01\u0e42\u0e17\u0e40\u0e04\u0e19\u0e27\u0e2d\u0e23\u0e4c\u0e2e\u0e35\u0e42\u0e23\u0e48 (Warhero Token Tag), \u0e2b\u0e21\u0e27\u0e01\u0e17\u0e23\u0e07\u0e2a\u0e39\u0e07\u0e2d\u0e37\u0e49\u0e2d\u0e09\u0e32\u0e27 (Scandalous Top Hat), \u0e41\u0e1c\u0e48\u0e19\u0e2b\u0e19\u0e38\u0e19\u0e40\u0e1e\u0e34\u0e48\u0e21 (More Padding), \u0e01\u0e33\u0e41\u0e1e\u0e07\u0e2d\u0e34\u0e10 (Wa\u2026\n- Achievements, trinkets, locations and the Plagiarized/choice lines use the Thai names already in `th.json` (e.g. \u0e1e\u0e34\u0e2a\u0e39\u0e08\u0e19\u0e4c\u0e42\u0e14\u0e22\u0e2a\u0e23\u0e49\u0e32\u0e07, \u0e17\u0e2d\u0e22\u0e2b\u0e01, \u0e41\u0e21\u0e27\u0e25\u0e2d\u0e01, \u0e40\u0e2d\u0e47\u0e01\u0e0b\u0e4c\u0e40\u0e1e\u0e14\u0e34\u0e0a\u0e31\u0e19, \u0e40\u0e17\u0e01\u0e42\u0e2d\u0e40\u0e27\u0e2d\u0e23\u0e4c, \u0e41\u0e21\u0e48\u0e19\u0e49\u0e33, \u0e02\u0e38\u0e21\u0e17\u0e23\u0e31\u0e1e\u0e22\u0e4c, \u0e25\u0e2d\u0e01\u0e40\u0e25\u0e35\u0e22\u0e19: \u0e1c\u0e25\u0e1a\u0e27\u0e01\u0e25\u0e27\u0e07).\n- **For the reviewer**: the risk centers are the Roll-Lock departure (guide line 52 vs the table cell \u2014 I sided with line 52, es, ja and ko), the H-from-memory rows (copied from the guide, unchecked, no fluent reader available), and the ~150 coined card names above, which the cards phase must reuse e\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9611 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9611/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9611,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T08:16:31Z",
         "from_run": "52458634044",
         "gates": [
           {
@@ -7639,7 +7644,14 @@
         "source": "build",
         "until": "2026-12-29T08:43:35Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-29T08:13:35Z",
+      "run_id": "pending:4f65df32-1798532057",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T08:16:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -43534,9 +43546,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T08:05:31Z",
+    "at": "2026-12-29T08:16:31Z",
     "url": "",
-    "what": "review #10166 on claude-4"
+    "what": "review #10168 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-29T07:48:00Z",
