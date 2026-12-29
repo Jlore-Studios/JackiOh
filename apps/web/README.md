@@ -512,6 +512,16 @@ each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`hap
 deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `full`. `Game.tsx` writes it as
 `data-card-motion` and board.css reads it.
 
+**A drawn card is shown large** (R10185000, #10185). Your own draw crosses from the deck to the hand as a card,
+turning face up and grown large enough to read, right of the field (centered above the hand on a phone held upright),
+`DRAW_REVEAL_OUT_MS` out, `DRAW_REVEAL_HOLD_MS` held and `DRAW_REVEAL_HOME_MS` home at speed 1. `game/drawReveal.ts`
+marks the `drawn` entries the queue plans (never an opponent's, a burn, a cast on draw or a mulligan's replacements,
+and none below `full` card motion), the `flight` motif then flies no card back, and `game/DrawReveal.tsx` draws the
+card from the entry's `start` signal. It answers nothing, so the entry stays 250 ms and the board stays live under it;
+the card's hand slot is unseen (`data-draw-reveal`) until it lands, and a press, or the pointer or focus on that
+slot, ends it at once (no key does, R2126000). Several
+draws fan out, `DRAW_REVEAL_FAN_SHARE` of a card apart.
+
 **A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
 account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
 times at most, still "Joining the match…"; `match-refused` shows once it does not.
@@ -1055,7 +1065,10 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         (collection/CosmeticsFilters.tsx, cosmeticsBrowse.ts) (and a pack reveal's Equip,
                         collection/EquipButton.tsx, R1955000): the playmat, backdrop and card back as preview
                         tiles (collection/AccountCosmeticTiles.tsx), on the same store and `cosmetics` settings
-                        group as before (R633), with no list of what the account owns (R2731000) and no
+                        group as before (R633), and the hand of emotes under its Emotes tab
+                        (collection/EmoteHandPicker.tsx over emotes/picked.ts, the `emotes` settings group,
+                        R10041001; the Settings panel's Emotes tab, settings/EmotesSection.tsx, draws it too;
+                        nothing to press until the ownership is read, collection/AccountCosmeticsRead.tsx), with no list of what the account owns (R2731000) and no
                         defaults of every card, so a card with no pick
                         of its own wears its kind's default (R1953001); a card of the Cards tab opens large
                         wearing its own picks

@@ -36,6 +36,7 @@ import { formatNumber, t } from "../../i18n/i18n.ts";
 import { PRACTICE_PACING, PRACTICE_PACING_REDUCED, type PracticePacing } from "../../practice/config.ts";
 import { useControllerState, usePacedTable } from "../../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../../practice/controller.ts";
+import { emoteHandField, fightEmoteHand } from "../../emotes/picked.ts";
 import { practicePortraits, usePracticeEmotes } from "../../practice/emotes.ts";
 import { createPracticeHost, type PracticeHost } from "../../practice/host.ts";
 import type { PracticeStartConfig } from "../../practice/protocol.ts";
@@ -126,6 +127,7 @@ export function AssaultFightScreen({ state, day, looks = null, onAction, onHold,
     const config: PracticeStartConfig = {
       ...dealt,
       portraits: practicePortraits(dealt, saved === null ? undefined : saved.portrait),
+      ...emoteHandField(fightEmoteHand("tower", fight.seed)),
     };
     if (attempt.resume) {
       // R4582001: a kept fight resumes; one that does not fold is dealt fresh.

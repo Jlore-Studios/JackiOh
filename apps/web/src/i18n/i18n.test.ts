@@ -523,7 +523,7 @@ describe("R711000 internationalisation and reader language", () => {
     const langSlot = SETTINGS_SLOTS.find((slot) => slot.id === "language");
     expect(langSlot).toBeDefined();
     expect(langSlot?.section).toBe("gameplay");
-    const panel = render(createElement(() => langSlot?.render()));
+    const panel = render(createElement(() => langSlot?.render(true)));
     fireEvent.change(panel.getByTestId("setting-language"), { target: { value: "zh-CN" } });
     await vi.waitFor(() => {
       expect(getLocale()).toBe("zh-CN");

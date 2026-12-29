@@ -449,29 +449,29 @@ mod r633_the_body_is_checked_before_anything_is_stored {
 }
 
 /// R1834001, R1833000: cosmetics group's picks must be owned ids of their kinds.
+use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
+
+async fn own(app: &App, profile: &str, card: Option<&str>, id: &str) {
+    let mut tx = app.db.begin(Some(profile)).await.expect("a transaction");
+    let granted = tx
+        .economy_cosmetics_grant(&CosmeticGrant {
+            profile_id: profile.to_string(),
+            card_id: card.map(str::to_owned),
+            cosmetic_id: id.to_owned(),
+            delta: 1,
+            reason: EconomyReason::PackOpen,
+            reference: None,
+            dev: false,
+            at: wall_ms(),
+        })
+        .await
+        .expect("the grant");
+    assert!(granted, "{id} was already owned");
+    tx.commit().await.expect("the commit");
+}
+
 mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
     use super::*;
-
-    use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
-
-    async fn own(app: &App, profile: &str, card: Option<&str>, id: &str) {
-        let mut tx = app.db.begin(Some(profile)).await.expect("a transaction");
-        let granted = tx
-            .economy_cosmetics_grant(&CosmeticGrant {
-                profile_id: profile.to_string(),
-                card_id: card.map(str::to_owned),
-                cosmetic_id: id.to_owned(),
-                delta: 1,
-                reason: EconomyReason::PackOpen,
-                reference: None,
-                dev: false,
-                at: wall_ms(),
-            })
-            .await
-            .expect("the grant");
-        assert!(granted, "{id} was already owned");
-        tx.commit().await.expect("the commit");
-    }
 
     #[tokio::test]
     async fn r1834001_the_cosmetics_group_refuses_an_unowned_pick() {
@@ -613,5 +613,76 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
             .await,
         );
         assert_eq!(answer["groups"]["cosmetics"]["values"], values);
+    }
+}
+
+mod r10041001_the_emotes_group_holds_a_whole_hand_of_owned_emotes {
+    use super::*;
+
+    fn hand(last: &str) -> Value {
+        json!({
+            "voice1": "greetings", "voice2": "oops", "voice3": "threaten",
+            "emoji1": "laugh", "emoji2": "sob", "emoji3": "fire", "emoji4": "heart", "emoji5": last,
+        })
+    }
+
+    fn write(at: i64, values: Value) -> Value {
+        json!({ "groups": {
+            "emotes": { "at": at, "values": values },
+            "audio": { "at": at, "values": { "master": 0.5 } },
+        } })
+    }
+
+    #[tokio::test]
+    async fn r10041001_a_hand_is_saved_and_read_back() {
+        let f = setup().await;
+        let t = wall_ms() - 60_000;
+        own(&f.app, &f.profile, None, "emote-popcorn").await;
+        settings_of(put(&f.app, write(t, hand("popcorn")), TOKEN).await);
+        let held = settings_of(get(&f.app, TOKEN).await);
+        assert_eq!(held["groups"]["emotes"], json!({ "at": t, "values": hand("popcorn") }));
+
+        // No slot filled is the pick taken back: the next match deals a hand (R1341).
+        let answer = settings_of(put(&f.app, write(t + 1, json!({})), TOKEN).await);
+        assert_eq!(answer["groups"]["emotes"], json!({ "at": t + 1, "values": {} }));
+    }
+
+    #[tokio::test]
+    async fn r10041001_an_unowned_emote_keeps_the_stored_hand_and_the_rest_merges() {
+        let f = setup().await;
+        let t = wall_ms() - 60_000;
+        // Another account's emote is not this one's.
+        own(&f.app, &f.other, None, "emote-popcorn").await;
+        let answer = settings_of(put(&f.app, write(t, hand("popcorn")), TOKEN).await);
+        assert_eq!(answer["groups"]["emotes"]["values"], json!({}));
+        assert_eq!(answer["groups"]["audio"]["values"], json!({ "master": 0.5 }));
+
+        settings_of(put(&f.app, write(t + 1, hand("party")), TOKEN).await);
+        let answer = settings_of(put(&f.app, write(t + 2, hand("popcorn")), TOKEN).await);
+        assert_eq!(answer["groups"]["emotes"], json!({ "at": t + 2, "values": hand("party") }));
+    }
+
+    #[tokio::test]
+    async fn r10041001_a_misshapen_hand_is_400() {
+        let f = setup().await;
+        let with = |key: &str, value: Value| {
+            let mut values = hand("party");
+            values[key] = value;
+            values
+        };
+        let mut short = hand("party");
+        short.as_object_mut().expect("an object").remove("emoji5");
+        for values in [
+            short,
+            with("emoji5", json!("laugh")),
+            with("emoji5", json!("thanks")),
+            with("emoji5", json!("emote-from-the-future")),
+            with("emoji5", json!(true)),
+        ] {
+            let (status, body) = put(&f.app, write(1, values.clone()), TOKEN).await;
+            assert_eq!(status, 400, "{values}: {body}");
+            assert_eq!(body["error"]["code"], "bad_request");
+        }
+        assert!(stored(&f).await.is_empty());
     }
 }
