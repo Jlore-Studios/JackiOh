@@ -8216,6 +8216,29 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10205,
+          10202,
+          10200,
+          10179,
+          10150,
+          10107,
+          10083,
+          10071,
+          10069
+        ],
+        "building": [],
+        "ends": "2026-12-29T13:59:11Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/game/animations.ts",
+          "apps/web/src/game/Game.tsx",
+          "apps/web/src/fx/cues.test.ts",
+          "spec/10-engine-guide/10.10-client-rendering.md"
+        ],
+        "since": "2026-12-29T11:59:11Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T11:46:24Z",
