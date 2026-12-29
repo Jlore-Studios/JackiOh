@@ -5466,6 +5466,8 @@
       "verdict_rounds": 0
     },
     "10132": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T01:53:17Z",
@@ -5479,8 +5481,11 @@
         "trail": " my new CSS: surfaces (layer), type scale (10px is under the off-card minimum) and motion (duration or curve). I'm reading their rules and fixing the CSS to fit them.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10110/apps/web/src && grep -n \\\"OFF_FACE_MIN_PX\\\\b.*=\\\\|#5013 no sheet\\\" -A15 typescale.test.ts | head -50; grep -n \\\"#2109 no other stylesheet\\\" -B2\u2026\n- Bash: {\"command\": \"grep -n \\\"#2110 no other stylesheet\\\" -B30 -A20 motion.test.ts | head -90; grep -rn \\\"OFF_FACE_MIN_PX\\\\s*=\\\" --include=*.ts .; grep -n \\\"z-index\\\\|radius-sm\\\\|--z-\\\" surfaces.css | head \u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\-\\\\-motion-\\\\(ease\\\\|curve\\\\)[a-z-]*:\\\\|--ease[a-z-]*:\\\\|curve.*:\\\" motion.css | head; grep -n \\\"function offCurve\\\" -A20 motion.test.ts | head -30; grep -n \\\"function offSur\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np=\\\"fx/fx.css\\\"\\ns=open(p).read()\\na=s.index(\\\".fx-causeTag {\\\")\\nb=s.index(\\\"/* ------------------------------------------------------------------------ reduced mo\u2026\n- said: Those pass now. I'll check whether the full run turned up anything else.\n- Read: {\"file_path\": \"/tmp/webtest.log\", \"offset\": 20}\n- said: Besides the three style tests, two files unrelated to this change show failures with 5\u20137 s timings while the machine is loaded. I'll rerun those on their own once the full run ends.\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/webtest.log; do sleep 20; done; grep -E \\\"Test Files|Tests |^exit\\\" /tmp/webtest.log\", \"description\": \"Wait for the web test suite to finish\", \"timeout\": 59\u2026\n- Bash: {\"command\": \"ps -eo pid,etime,pcpu,args | grep -i \\\"[v]itest\\\" | head -12; wc -l /tmp/webtest.log; tail -c 600 /tmp/webtest.log\", \"description\": \"Check whether the web suite is still running\"}\n- said: The suite is still running, and it found one more style rule I broke: a fixed `3px` padding, which the spacing test forbids. Switching it to the spacing token.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10110/apps/web/src && python3 -I - <<'EOF'\\np=\\\"fx/fx.css\\\"\\ns=open(p).read()\\na=s.index(\\\".fx-causeTag {\\\")\\nb=s.index(\\\"/* ------------------------\u2026\n- said: That leaves one failure, `preview.test.ts`: the WASM module I built lacks the `preview` feature. I'll check how the project's test script builds it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10110 && grep -n '\\\"pretest\\\"\\\\|\\\"test\\\"\\\\|\\\"dev\\\"\\\\|\\\"build' apps/web/package.json; grep -n \\\"preview\\\" scripts/build-wasm.sh | head\", \"description\"\u2026\n- Bash: {\"command\": \"sh scripts/build-wasm.sh > /tmp/wasm.log 2>&1; echo $?; pnpm --dir apps/web exec vitest run src/game/preview.test.ts 2>&1 | grep -E \\\"Test Files|Tests |\\u00d7\\\"\", \"description\": \"Rebuild\u2026\n- Bash: {\"command\": \"wc -l /tmp/webtest.log; grep -E \\\"Test Files|Tests |^exit\\\" /tmp/webtest.log; grep \\\"\\u00d7\\\" /tmp/webtest.log; ps -eo pid,etime,pcpu,args | grep \\\"[w]orkers/forks\\\" | awk '{print $1, $2\u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/webtest.log; do sleep 20; done; grep -E \\\"Test Files|Tests |^exit\\\" /tmp/webtest.log; grep \\\"\\u00d7\\\" /tmp/webtest.log\", \"description\": \"Wait for the full w\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- layer-budgets cy 4/4, probe:frames 4/4 pass; CSS switched to tokens (--z-popover, --ease-out, --type-xs, --space-1)\\n- waiting on full web vitest run (/tm\u2026\n- Bash: {\"command\": \"sleep 420; wc -l /tmp/webtest.log; grep -c \\\"\\u00d7\\\" /tmp/webtest.log; tail -3 /tmp/webtest.log\", \"description\": \"Wait several minutes and check the web suite\", \"timeout\": 500000}\n- Bash: {\"command\": \"grep -E \\\"Test Files|Tests |^exit\\\" /tmp/webtest.log; grep \\\"\\u00d7\\\" /tmp/webtest.log\", \"description\": \"Read the full web suite result\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10110/apps/web && FILES=$(grep -oE \\\"\\u276f \\\\|web\\\\| src/[^ ]+\\\" /tmp/webtest.log | awk '{print $3}' | sort -u); echo $FILES; rm -rf dist; timeout 5\u2026\n- said: All 146 tests in those 8 files pass. The CSS changed after my legibility run (11px type, token layer and padding), so I'm rebuilding and running spec 64 once more against the final code.\n- Bash: {\"command\": \"pnpm --dir /home/runner/work/_temp/work/item-10110/apps/web exec vite preview --port 5173 --strictPort\", \"description\": \"Serve the rebuilt client on port 5173\", \"timeout\": 1200000, \"run_\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-10110/32d759d8-1ec3-408e-b836-5059714d93b7/tasks/b3g0gk7y4.output; cd /home/runner/work/_temp/work/item-10110 && pnpm --dir apps/we\u2026\n- said: The preview started before `dist` existed. The build is done now, so I'm starting it again.\n- Bash: {\"command\": \"pnpm --dir /home/runner/work/_temp/work/item-10110/apps/web exec vite preview --port 5173 --strictPort\", \"description\": \"Serve the built client on port 5173\", \"timeout\": 900000, \"run_in_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10110/e2e && pnpm exec cypress run --spec cypress/e2e/64-legibility.cy.ts > /tmp/spec64c.log 2>&1; echo $?; grep -n \\\"legibility \\\\|passing\\\\|failing\u2026\n- said: Spec 64 passes 12 of 12 on the final code with the same recalls. Cleaning up the preview server and build output.\n- Bash: {\"command\": \"ps -eo pid,args | grep \\\"[v]ite.js preview --port 5173\\\" \", \"description\": \"Find my preview server's process\"}\n- Bash: {\"command\": \"kill 189799 && rm -rf /home/runner/work/_temp/work/item-10110/apps/web/dist /home/runner/work/_temp/work/item-10110/e2e/artifacts/screenshots/zz-tmp-look.cy.ts && cd /home/runner/work/_t\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web apps/edge e2e; echo \\\"eslint $?\\\"; NODE_OPTIONS=--max-old-space-size=6144 pnpm --dir apps/web typecheck 2>&1 | tail -2; echo \\\"tsc ${PIPESTATUS[0]}\\\"; cargo jac\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: board wipes and the worst case read their causes like other fights do\"} --> In spec 64's legibility run, `board-wipe` recall goes from 0 to 0.75 and `worst-1` from 0 to 1.0. **What changed** - **Wipes (R10110000).** Each card a board wipe takes now show\u2026"
       },
       "issue": 10110,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T04:21:04Z",
         "from_run": "52428690474",
         "gates": [
           {
@@ -5599,7 +5604,14 @@
         "source": "build",
         "until": "2026-12-29T04:49:35Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-29T04:19:35Z",
+      "run_id": "pending:e697feea-1798518017",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T04:21:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41130,9 +41142,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T04:15:15Z",
+    "at": "2026-12-29T04:21:04Z",
     "url": "",
-    "what": "suggestions (ui) on muse-2"
+    "what": "review #10132 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-29T03:56:32Z",
