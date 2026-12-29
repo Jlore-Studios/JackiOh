@@ -4,7 +4,7 @@
 import { AUTH_PLACEHOLDER_EMAIL_DOMAIN, IPV6_RATE_LIMIT_PREFIX_BITS } from "../../web/src/wire/serverConfig.ts";
 import { SECURITY_HEADERS, type ServerSettings } from "./routing.ts";
 
-/** `infra/amplify/amplify.jsonc`'s `userInfoUrl`. Staging's Access lets this one path through (`infra/cloudflare.json`). */
+/** `infra/amplify/amplify.jsonc`'s `userInfoUrl`, on production's site for both backends (R9324011). */
 export const ROBLOX_PROFILE_PATH = "/api/auth/roblox-profile";
 
 export const ROBLOX_USERINFO_URL = "https://apis.roblox.com/oauth/v1/userinfo";

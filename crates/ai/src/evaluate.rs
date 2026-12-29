@@ -80,7 +80,8 @@ use crate::config::{
     AI_FILLED_LOCK_SHARE, AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS,
     AI_HELD_EFFECT_CARDS, AI_HELD_EFFECT_FLAT_FIRINGS, AI_HELD_EFFECT_PROBE_NODES, AI_HELD_EFFECT_SAMPLES,
     AI_INFINITE_LUCK_POINTS, AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS,
-    AI_LIFT_STEP, AI_LIFT_ZONES_KEY, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
+    AI_LANE_UNIT_HOOK_FIRINGS, AI_LANE_UNIT_HOOK_PROBE_NODES, AI_LANE_UNIT_HOOKS, AI_LIFT_STEP,
+    AI_LIFT_ZONES_KEY, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
     AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_QUEST_PROBE_NODES, AI_SEARCH,
     AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT,
     AI_SUMMON_WATCH_STATS_KEY, AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS,
@@ -535,8 +536,8 @@ pub struct TurnHookPrice {
     pub later: Vec<f64>,
     /// R7391001: the turn and the player on turn where it was priced, to count the firings since.
     pub priced_on: (i32, PlayerId),
-    /// R7981005: for a card whose turn hook reads the backrow zones beside it (`AI_LANE_HOOKS`), the backrow
-    /// lane it was priced in, so a copy in another lane reads none of it; `None` for every other card.
+    /// R7981005, R10126000: for a card whose turn hook reads where it stands (`is_lane_hook`), the backrow lane
+    /// it was priced in, so a copy in another lane reads none of it; `None` for every other card.
     pub lane: Option<i32>,
 }
 
@@ -576,12 +577,33 @@ impl HullKeyed for TurnHookPrice {
     }
 }
 
-/// R7981005: whether `def_id` is a card whose turn hook reads the backrow zones beside it (`AI_LANE_HOOKS`).
+/// R7981005, R10126000: whether `def_id` is a card whose turn hook reads where it stands: the backrow zones
+/// beside it (`AI_LANE_HOOKS`) or the Units in its lane and beside it (`AI_LANE_UNIT_HOOKS`).
 fn is_lane_hook(def_id: &str) -> bool {
-    AI_LANE_HOOKS.contains(&identity_of(def_id))
+    AI_LANE_HOOKS.contains(&identity_of(def_id)) || is_lane_unit_hook(def_id)
 }
 
-/// R7981005: the backrow lane `card` stands in when it is a lane-reading hook card (`AI_LANE_HOOKS`) in a
+fn is_lane_unit_hook(def_id: &str) -> bool {
+    AI_LANE_UNIT_HOOKS.contains(&identity_of(def_id))
+}
+
+/// R10126001: the turn-hook price hand card `card` reads in backrow `lane`, 0 where `prices` has none for it.
+pub(crate) fn lane_hook_read(prices: &Prices, card: &CardInstance, lane: i32) -> f64 {
+    prices
+        .turn_hooks
+        .iter()
+        .find(|entry| {
+            entry.lane == Some(lane)
+                && entry.def_id == card.def_id
+                && entry.radiant == card.radiant
+                && entry.controller == card.controller
+                && entry.grants.iter().eq(end_of_turn_grants(card))
+        })
+        // `+ 0.0`: a firing of -0 reads as an unpriced lane does.
+        .map_or(0.0, |entry| entry.price + entry.opponent_turn + 0.0)
+}
+
+/// R7981005: the backrow lane `card` stands in when it is a lane-reading hook card (`is_lane_hook`) in a
 /// backrow zone; `None` anywhere else and for every other card.
 fn lane_hook_lane(card: &CardInstance) -> Option<i32> {
     match card.zone {
@@ -5685,24 +5707,43 @@ fn spawned_turn_hook_probe(
     };
     Some(Some((
         price,
-        chained_firings(&placed, seat, &spawned.id, since, chains),
+        chained_firings(&placed, seat, &spawned.id, since, AI_STAY_FIRING_PROBES, chains),
     )))
 }
 
-/// R7981005: whether hand card `card` is priced zone by zone (`lane_hook_probes`): a Field Spell of
-/// `AI_LANE_HOOKS` that does not enter GIGA (R3546002), whose zone its play names.
+/// R7981005: whether hand card `card` is priced zone by zone (`lane_hook_probes`): a Field Spell whose
+/// hook reads where it stands (`is_lane_hook`) that does not enter GIGA (R3546002), whose zone its play names.
 fn probes_by_lane(world: &GameState, card: &CardInstance) -> bool {
     is_lane_hook(&card.def_id)
         && card_type_of_face(world, &card.def_id, card.radiant) == CardType::FieldSpell
         && !giga::enters_giga(world, card)
 }
 
-/// R7981005: hand card `card` of `seat`'s whose turn hook reads the backrow zones beside it (`AI_LANE_HOOKS`,
-/// VG #30 Thieves Gloves), set in each open backrow zone of the seat's that has a card beside it and probed
-/// there as `spawned_turn_hook_probe` probes the first entry zone, each price keyed by its lane (`key` the
-/// card's own). A zone with no card beside it is left unpriced: the hook takes nothing there (R5865704), so
-/// the card reads no hook in it. No chain is fired (R7391001), so no zone's stay reads a chain the zones
-/// before it spent `AI_STAY_FIRING_PROBE_NODES` on. With whether the counter refused, which ends the walk.
+/// R7981005, R10126000: the nodes `AI_TURN_HOOK_PROBE_NODES` grows by for hand card `card`.
+fn lane_hook_nodes(world: &GameState, card: &CardInstance) -> usize {
+    if !probes_by_lane(world, card) {
+        0
+    } else if is_lane_unit_hook(&card.def_id) {
+        AI_LANE_UNIT_HOOK_PROBE_NODES
+    } else {
+        AI_LANE_HOOK_PROBE_NODES
+    }
+}
+
+/// R10126000: whether an active Unit of `seat`'s covers `lane` or a lane beside it, in either row (R3556002).
+fn reaches_a_unit(world: &GameState, seat: PlayerId, lane: i32) -> bool {
+    active_units_of(world, seat)
+        .into_iter()
+        .any(|unit| giga::lanes_of(unit).iter().any(|held| (held - lane).abs() <= 1))
+}
+
+/// R7981005, R10126000: hand card `card` of `seat`'s whose turn hook reads where it stands (`is_lane_hook`),
+/// set in each open backrow zone of the seat's where that hook finds something and probed there as
+/// `spawned_turn_hook_probe` probes the first entry zone, each price keyed by its lane (`key` the card's own).
+/// For VG #30 Thieves Gloves that is a zone with a card beside it (R5865704), for S+ #40 Mender one that
+/// `reaches_a_unit`; any other zone is left unpriced, so the card reads no hook in it. Mender's is chained
+/// (`AI_LANE_UNIT_HOOK_FIRINGS`), as a heal leaves the next firing nothing to do; the Gloves' is not
+/// (R7391001). With whether the counter refused, which ends the walk.
 fn lane_hook_probes(
     world: &GameState,
     seat: PlayerId,
@@ -5717,10 +5758,18 @@ fn lane_hook_probes(
             .iter()
             .any(|other| (other.lane - slot.lane).abs() == 1 && card_at(world, *other).is_some())
     };
+    let reads_units = is_lane_unit_hook(&card.def_id);
+    let acts_in = |slot: &jackioh_engine::ZoneSlot| {
+        if reads_units {
+            reaches_a_unit(world, seat, slot.lane)
+        } else {
+            beside_taken(slot)
+        }
+    };
     let mut priced = Vec::new();
     for slot in backrow
         .iter()
-        .filter(|slot| is_open(world, **slot) && beside_taken(slot))
+        .filter(|slot| is_open(world, **slot) && acts_in(slot))
     {
         let Some(placed) = spawn_at(world, seat, card, *slot, counter) else {
             return (priced, true);
@@ -5735,7 +5784,18 @@ fn lane_hook_probes(
             priced.push(TurnHookPrice {
                 price,
                 opponent_turn,
-                later: Vec::new(),
+                later: if reads_units && price != 0.0 {
+                    chained_firings(
+                        &placed,
+                        seat,
+                        &spawned.id,
+                        since,
+                        AI_LANE_UNIT_HOOK_FIRINGS,
+                        counter,
+                    )
+                } else {
+                    Vec::new()
+                },
                 lane: Some(slot.lane),
                 ..key.clone()
             });
@@ -5793,7 +5853,7 @@ fn yard_probe(
         }
         start.rng_cursor = after.rng_cursor;
     }
-    Some((settled > 0).then(|| total / settled as f64 / yards.len() as f64))
+    Some((settled > 0).then_some(total / settled as f64 / yards.len() as f64))
 }
 
 /// R2477000, R3575402: `turn_hook_probe` plus `yard_probe` on the start- and end-of-turn price: a shipyard's
@@ -5878,16 +5938,15 @@ pub fn turn_hook_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCou
         .iter()
         .filter(|(_, _, card, _)| is_shipyard(world, card))
         .count();
-    // R7981005: each hand card whose hook reads the zones beside it is priced in each zone it can take.
-    let lane_hooks = candidates
+    // R7981005, R10126000: each hand card whose hook reads where it stands is priced in each zone it can take.
+    let lane_nodes: usize = candidates
         .iter()
-        .filter(|(_, _, card, in_hand)| *in_hand && probes_by_lane(world, card))
-        .count();
+        .filter(|(_, _, _, in_hand)| *in_hand)
+        .map(|(_, _, card, _)| lane_hook_nodes(world, card))
+        .sum();
     let probes = create_sub_counter(
         counter,
-        AI_TURN_HOOK_PROBE_NODES
-            + yards * (AI_YARD_PROBES.max(1) - 1)
-            + lane_hooks * AI_LANE_HOOK_PROBE_NODES,
+        AI_TURN_HOOK_PROBE_NODES + yards * (AI_YARD_PROBES.max(1) - 1) + lane_nodes,
     );
     let chains = create_sub_counter(counter, AI_STAY_FIRING_PROBE_NODES);
     let since = Prices::created_only(world, seat);
@@ -5908,7 +5967,12 @@ pub fn turn_hook_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCou
             spawned_turn_hook_probe(&sandbox, seat, card, &since, &probes, &chains)
         } else {
             turn_and_yard_probe(&sandbox, owner, &card.id, &since, &probes).map(|price| {
-                price.map(|price| (price, chained_firings(&sandbox, owner, &card.id, &since, &chains)))
+                price.map(|price| {
+                    (
+                        price,
+                        chained_firings(&sandbox, owner, &card.id, &since, AI_STAY_FIRING_PROBES, &chains),
+                    )
+                })
             })
         };
         match probed {
@@ -5944,7 +6008,7 @@ pub fn turn_hook_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCou
             priced.push(TurnHookPrice {
                 price,
                 opponent_turn,
-                later: chained_firings(&placed, seat, &spawned.id, &since, &chains),
+                later: chained_firings(&placed, seat, &spawned.id, &since, AI_STAY_FIRING_PROBES, &chains),
                 priced_on: (world.turn, world.active),
                 ..TurnHookPrice::key(&spawned)
             });
@@ -6183,13 +6247,14 @@ fn spawn_ref_field_spell(
     Some(card_at(&placed, slot).cloned().map(|card| (placed, card)))
 }
 
-/// R7391001: a staying card's firings after the first, chained, up to `AI_STAY_FIRING_PROBES`; empty when
+/// R7391001: a staying card's firings after the first, chained, `firings` at most in all; empty when
 /// its second repeats its first (within `AI_STAY_FIRING_REPEAT`), for a chance card or a spent counter.
 fn chained_firings(
     before: &GameState,
     owner: PlayerId,
     instance_id: &str,
     since: &Prices,
+    firings: usize,
     counter: &dyn NodeCounter,
 ) -> Vec<f64> {
     let Some(card) = find_instance(before, instance_id) else {
@@ -6200,7 +6265,7 @@ fn chained_firings(
     }
     let mut state = before.clone();
     let mut gains = Vec::new();
-    for _ in 0..AI_STAY_FIRING_PROBES {
+    for _ in 0..firings {
         let Some(after) = fire_turn_hooks(&state, owner, instance_id, counter) else {
             break;
         };
@@ -6706,7 +6771,7 @@ fn yard_uses_on(
 ) -> Option<(Option<f64>, bool)> {
     let mut start = from.clone();
     let (mut total, mut reached, mut priced) = (0.0, 0_usize, false);
-    let mean = |total: f64, reached: usize, priced: bool| priced.then(|| total / reached as f64);
+    let mean = |total: f64, reached: usize, priced: bool| priced.then_some(total / reached as f64);
     for probe in 0..AI_YARD_PROBES.max(1) {
         let turns = match next_turn(&start, seat, probes) {
             None => None,

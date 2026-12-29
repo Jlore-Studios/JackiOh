@@ -1916,35 +1916,6 @@ pub struct PlayerView {
     pub causes: Vec<crate::wire::EventCause>,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn boolean_discriminated_unions_read_their_boolean() {
-        let down: BackrowView = serde_json::from_str(r#"{"faceDown":true,"cost":2}"#).unwrap();
-        assert!(matches!(
-            down,
-            BackrowView::FaceDown(FaceDownBackrowView { cost: Some(2), .. })
-        ));
-        assert_eq!(
-            serde_json::to_string(&down).unwrap(),
-            r#"{"faceDown":true,"cost":2}"#
-        );
-        let elsewhere: PendingView = serde_json::from_str(r#"{"forYou":false,"pendingFor":"p2"}"#).unwrap();
-        assert!(matches!(
-            elsewhere,
-            PendingView::Elsewhere(PendingElsewhereView {
-                pending_for: PlayerId::P2,
-                ..
-            })
-        ));
-        assert!(serde_json::from_str::<PendingView>(r#"{"forYou":true,"pendingFor":"p2"}"#).is_err());
-        let hand: HandView = serde_json::from_str(r#"{"count":4}"#).unwrap();
-        assert_eq!(hand, HandView::Count { count: 4 });
-    }
-}
-
 /// R5865400, R5865401, R5865403: a card's Heroic state.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
@@ -1981,4 +1952,33 @@ pub struct HeroicView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub unlocked: Option<bool>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn boolean_discriminated_unions_read_their_boolean() {
+        let down: BackrowView = serde_json::from_str(r#"{"faceDown":true,"cost":2}"#).unwrap();
+        assert!(matches!(
+            down,
+            BackrowView::FaceDown(FaceDownBackrowView { cost: Some(2), .. })
+        ));
+        assert_eq!(
+            serde_json::to_string(&down).unwrap(),
+            r#"{"faceDown":true,"cost":2}"#
+        );
+        let elsewhere: PendingView = serde_json::from_str(r#"{"forYou":false,"pendingFor":"p2"}"#).unwrap();
+        assert!(matches!(
+            elsewhere,
+            PendingView::Elsewhere(PendingElsewhereView {
+                pending_for: PlayerId::P2,
+                ..
+            })
+        ));
+        assert!(serde_json::from_str::<PendingView>(r#"{"forYou":true,"pendingFor":"p2"}"#).is_err());
+        let hand: HandView = serde_json::from_str(r#"{"count":4}"#).unwrap();
+        assert_eq!(hand, HandView::Count { count: 4 });
+    }
 }

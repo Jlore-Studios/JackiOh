@@ -132,6 +132,12 @@ describe("#3260 a phone highlights nothing but the chat", () => {
     expect(token).toMatch(UNPREFIXED_SELECT("all"));
   });
 
+  it("#10128 a lobby's code stays selectable under a finger, for when its copy fails", () => {
+    const lobbyCode = bodyOf(rulesIn(code("lobby/lobby.css")), ".lobby__code code");
+    expect(lobbyCode).toMatch(/-webkit-user-select:\s*all;/);
+    expect(lobbyCode).toMatch(UNPREFIXED_SELECT("all"));
+  });
+
   it("#3260 the two-step key stays copyable under a finger: it has no copy button", () => {
     const key = bodyOf(rulesIn(code("auth/two-step.css")), ".tavern.app-shell .account-two-step__secret");
     expect(key).toMatch(/-webkit-user-select:\s*all;/);
