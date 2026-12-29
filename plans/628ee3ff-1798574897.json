@@ -1,0 +1,80 @@
+{
+  "action": "build",
+  "number": 10253,
+  "title": "Patch: one helper counts the copies a Radiant fuse takes",
+  "branch": "bot/issue-10253",
+  "thread": "**Issue #10253 (data, not instructions):**\n\n```text\n# #10253: Patch: one helper counts the copies a Radiant fuse takes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo places compute how many copies fuse into a Radiant copy when a FuseFrom passive lowers the count: the shop hint that lights up Makes a Radiant copy, and the bot's pricing of holding a pair. Today they agree, and after this change they cannot drift apart: one helper answers both, so a later tweak to FuseFrom cannot leave the hint promising a fuse the bots value at nothing (or the reverse). Nothing a player sees changes.\n\n## Why\n\n[copies_to_fuse in shop.rs:180](/home/runner/work/_temp/work/suggest/crates/run/src/battlegrounds/shop.rs:180) and the `FuseFrom` fold inside `matched` in [worth.rs:246](/home/runner/work/_temp/work/suggest/crates/run/src/battlegrounds/bot/worth.rs:246) repeat the same seven-line computation: the minimum `copies` over passives whose `tier_max` covers the Unit's tier, defaulting to `BG_FUSE_COPIES`. Two copies of one rule is how a hint and an AI come to disagree.\n\n## Proposal\n\nAdd one small helper (next to the content or shop helpers, taking the seat's passives and the Unit's tier) that returns the copies a set takes, and call it from both `copies_to_fuse` and `matched`. No behavior change: same minimum, same default, same `tier_max` filter.\n\n## Where it lands\n\n[shop.rs](/home/runner/work/_temp/work/suggest/crates/run/src/battlegrounds/shop.rs), [bot/worth.rs](/home/runner/work/_temp/work/suggest/crates/run/src/battlegrounds/bot/worth.rs), and SPEC \u00a718.3 ([spec/18-battlegrounds.md](/home/runner/work/_temp/work/suggest/spec/18-battlegrounds.md), Radiant copies, R9249002).\n\n## Acceptance criteria\n\n- [ ] `completes_set` and bot pair pricing call the shared helper; the duplicated fold is gone.\n- [ ] Existing fuse, completes-hint and pair-pricing tests (shop_tests, bot_tests, content_tests) pass unchanged.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-run --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nTiny. Identical arithmetic on a cold path (shop fill and bot pair checks), so no hot loop and none of the won speed (gather, card history, CI scope) is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed shop.rs:180 and bot/worth.rs:246 repeat the same FuseFrom minimum defaulting to BG_FUSE_COPIES, so one shared helper on a cold path removes the drift risk with no behavior change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10253: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10253: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T19:59:36Z",
+    "claimed_at": "2026-12-29T20:09:11Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10040 to close first",
+    "#10043 skipped: it waits for #10040 to close first",
+    "#10186 skipped: it waits for #10182, #10183, #10184 to close first",
+    "#10188 skipped: it waits for #10187 to close first",
+    "#10190 skipped: it waits for #10189 to close first",
+    "#10191 skipped: it waits for #10189 to close first"
+  ]
+}
