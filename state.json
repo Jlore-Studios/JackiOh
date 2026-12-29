@@ -8904,7 +8904,7 @@
       "feedback_since": "2026-12-29T23:12:27Z",
       "forced": false,
       "handoff": {
-        "at": "2026-12-29T23:02:00Z",
+        "at": "2026-12-29T23:14:32Z",
         "family": "claude",
         "kind": "work",
         "notes": "## State\nDone: CI fix (tr.json 2 card names match tr card file); ja topped up for main's new strings (124 sentences, Beast/Fleet, 3+3 name-only cards, leftovers pruned). Shard 5/6, export_card_text, typecheck (needs NODE_OPTIONS 8192), spec check, fmt green. Nothing left.\nDead end: full `pnpm --dir apps/web test` exceeds the 10 min shell limit; run shards.\n## Log\n- fixed, tested; reporting\n",
