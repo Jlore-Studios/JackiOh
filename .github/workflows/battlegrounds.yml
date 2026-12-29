@@ -61,7 +61,7 @@ jobs:
   # person's dispatch does not. Its name carries how many runners the run takes at once, which the gate reads.
   gate:
     # A copy of this repository runs it by hand only (infra/README.md, The two owners).
-    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
     name: runner gate (3 jobs)
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -72,7 +72,7 @@ jobs:
 
   # One build for the three: it takes longer than a job's games do.
   build:
-    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
     name: build the simulator
     needs: gate
     runs-on: ubuntu-latest
@@ -129,7 +129,7 @@ jobs:
           overwrite: true
 
   play:
-    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
     name: play (${{ matrix.job }})
     needs: build
     runs-on: ubuntu-latest
@@ -184,7 +184,7 @@ jobs:
 
   report:
     # A job whose game broke, or that never played, does not hide what the others found.
-    if: (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (!cancelled() && needs.build.result == 'success')
+    if: (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (!cancelled() && needs.build.result == 'success')
     name: report
     needs: [build, play]
     runs-on: ubuntu-latest
@@ -239,7 +239,7 @@ jobs:
   # The one job that writes, and only the issue: it runs nothing the run built.
   issue:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && needs.build.outputs.counts == 'true' && needs.report.result == 'success')
+    if: vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && needs.build.outputs.counts == 'true' && needs.report.result == 'success')
     name: keep the issue
     needs: [build, report]
     runs-on: ubuntu-latest

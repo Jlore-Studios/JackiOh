@@ -14,7 +14,7 @@ import { ALL_TRIBES, foilFor, frameRarity } from "./frame.ts";
 import { faceModel, type FaceModel, type FaceSource } from "./model.ts";
 import { legacyText, markedText, termsIn } from "../test/faceData.ts";
 import { keywordLineOrder } from "../wasm/index.ts";
-import { def } from "../test/catalog.ts";
+import { def, unrated } from "../test/catalog.ts";
 import { withoutHeroicOptions } from "../test/heroicText.ts";
 
 /** R4747000: `keywords` in the keyword line's one order, as the face model sorts them; a kind with no place keeps its own order after the rest. */
@@ -725,7 +725,7 @@ describe("R503: a token's printed rarity", () => {
 
   it("R503 a card that prints no rarity of its own has none, and its frame is its rarity", () => {
     for (const id of ["core-002", "core-t-rush", "classicplus-t-ai-01"]) {
-      const f = face(id, false);
+      const f = face(id, false, { def: unrated(id) });
       expect(f.printedRarity, id).toBeNull();
       expect(frameRarity(f), id).toBe(f.rarity);
     }
