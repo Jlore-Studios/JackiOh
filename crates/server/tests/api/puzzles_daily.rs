@@ -18,7 +18,7 @@ use jackioh_server::puzzles::{PuzzleKind, PuzzleProfile, PuzzleRow, TierCounts};
 use serde_json::{Value, json};
 use tokio::task::JoinHandle;
 
-use crate::support::deps::{call, empty_test_app, live_app};
+use crate::support::deps::{call, call_with_key, empty_test_app, live_app};
 use crate::support::engine::install_panicking_plays;
 use crate::support::puzzles::{Asked, SPELL, daily_stub, line_of, spell_puzzle, stub_generated};
 use crate::support::store::{Account, account, advance, fake_lock, q};
@@ -612,6 +612,28 @@ async fn an_attempt_on_a_daily_retired_in_its_day_is_refused_and_moves_nothing()
     let body = served(&app, &who, None).await;
     assert_ne!(id_of(&body, 0), Some(easy));
     assert_eq!(states(&body), ["unattempted", "unattempted", "unattempted"]);
+}
+
+/// R9529000: the resend of a stored daily answers as the first send did, its puzzle retired or its grace past.
+#[tokio::test]
+async fn a_daily_sent_again_with_its_key_moves_nothing() {
+    let (app, who, _) = solver().await;
+    let [easy, medium, _] = open(&app, &who).await;
+    let send = async |id: &str, key: &str| {
+        let log = line_of(&row(&app, id).await.puzzle);
+        let body = json!({ "puzzleId": id, "mode": "daily", "log": log, "clientMs": THINKING_MS });
+        let (status, _, answer) = call_with_key(&app, "POST", ATTEMPTS, Some(&who.token), body, key).await;
+        assert_eq!(status, 200, "{answer}");
+        answer
+    };
+    let (one, two) = ("00000000-0000-4000-8000-000000010131", "00000000-0000-4000-8000-000000010132");
+    let firsts = (send(&easy, one).await, send(&medium, two).await);
+    let before = profile(&app, &who).await;
+    assert_eq!((before.dailies, before.streak), (counts(1, 1, 0), 1), "{before:?}");
+    q!(app, puzzles_retire(&easy, now_ms(), "earlier_patch"));
+    next_day().await;
+    assert_eq!((send(&easy, one).await, send(&medium, two).await), firsts);
+    assert_eq!(profile(&app, &who).await, before);
 }
 
 #[tokio::test]

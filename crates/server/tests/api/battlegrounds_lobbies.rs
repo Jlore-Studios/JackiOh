@@ -196,6 +196,23 @@ async fn r9258000_seats_below_its_people_are_refused_and_bots_make_room() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn r9258000_people_coming_going_and_moving_leave_the_others_ready() {
+    let (app, [host, guest, third]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+    let code = make(&app, &host, json!({ "seats": 3 })).await;
+    ok_act(&app, &guest, &code, "join", Value::Null).await;
+    all_ready(&app, &[host.clone(), guest.clone()], &code).await;
+    let shown = async || readies(&view(&app, &host, &code).await);
+    ok_act(&app, &third, &code, "join", Value::Null).await;
+    assert_eq!(shown().await, [true, true, false], "a join");
+    ok_act(&app, &host, &code, "move", json!({ "profileId": guest.id, "seat": 2 })).await;
+    assert_eq!(shown().await, [true, false, true], "a move takes its Ready along");
+    ok_act(&app, &third, &code, "leave", Value::Null).await;
+    assert_eq!(shown().await, [true, false, true], "a leave");
+    ok_act(&app, &host, &code, "remove", json!({ "profileId": guest.id })).await;
+    assert_eq!(shown().await, [true, false, false], "a removal");
+}
+
+#[tokio::test(start_paused = true)]
 async fn r9258000_a_bot_takes_and_leaves_an_empty_seat() {
     let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
     let code = make(&app, &host, json!({ "seats": 3 })).await;

@@ -23,6 +23,7 @@ use jackioh_server::battlegrounds::{Player, content, start_game, sweep};
 use jackioh_server::config::{
     BG_ACTIONS_PER_SECOND, BG_RESUME_AFTER_MS, BG_TAKEOVER_STRENGTH, BOT_FALLBACK_MAX_SECONDS,
     DISCONNECT_GRACE_MS, MATCH_OVER_CLOSE_CODE, RATING_START, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
+    WATCH_HELLO_INTERVAL_MS,
 };
 use jackioh_server::economy::store::{EconomyTables, JloreGrant, JloreReason};
 use jackioh_server::seats::Seat;
@@ -1023,6 +1024,25 @@ async fn r9256001_a_socket_replaced_during_the_grace_keeps_the_seat() {
     h.actor().idle().await;
     h.wait_until(in_phase(2, BgPhase::Shop)).await;
     assert_eq!((h.state().seats[0].bot, second.close_code()), (None, None));
+}
+
+#[tokio::test(start_paused = true)]
+async fn hellos_repeated_on_one_socket_are_answered_once_an_interval() {
+    let h = lobby(1).await;
+    let me = h.seat(0).await;
+    let greeted = async || {
+        h.actor().idle().await;
+        settle().await;
+        me.of_type("view").len()
+    };
+    assert_eq!(greeted().await, 1);
+    for _ in 0..3 {
+        me.send_json(json!({ "type": "hello" })).await;
+    }
+    assert_eq!(greeted().await, 2, "the first alone");
+    tokio::time::sleep(ms(WATCH_HELLO_INTERVAL_MS)).await;
+    me.send_json(json!({ "type": "hello" })).await;
+    assert_eq!(greeted().await, 3);
 }
 
 #[tokio::test(start_paused = true)]

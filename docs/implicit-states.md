@@ -1732,7 +1732,7 @@ Gone with the dev dashboard's app (R9312000). The number stays, so the others ke
 
 ## 37. A daily game's reminder email and push
 
-**Checked at** `693a50910`, plus #9376's pull request. Since `21399d6f3` (`git log 21399d6f3.. -- <its files>`, less `6dc74c0a4`, #8870's own pull request, #8961): `d889df5c0` (#9051, R8852000) writes a move once and tells the players after its answer through a queue of its own (`DailyState.told`), the email and push still through `NotifyQueue`; `2889dbea3` (#9245, R9238000) adds the opponent's-turn read; `9b8989b7e` (#9054) changes the unsubscribe page's words; `468954334` (#9343), `75e64157e` (#9236), `02eb5c6bd` (#9014), `cc7dc698a` (#9002) and `e93f10dae` (#8939) change other store functions; none writes E, P, C, `capped_day` or `notify_lock` another way, so it moves no row.
+**Checked at** `4619dcf4e`. Since `693a50910` (`git log 693a50910.. -- <its files>`, less `54e91fdca`, #9376's own pull request, #9400): `4c6db26ab` (#9546, R9531000) queues a decision after an action only for the account that gained the move, which adds DN14, and reads the opponents' names only when an email is due; `f59a7db37` (#9545) no longer waits for the sweep's social pushes, and `2c1bded2d` (#9425) opens its transactions without naming an account; `da9687532` (#9763) adds the daily seeks' lock beside these store functions. The rest change other store functions: `ed1ba70b6` (#9384), `5f918fcd3` (#9447), `2211e4625` (#9633), `7b9d97c5f` (#9641), `288fc24f3` (#9636), `f55a2acb2` (#9642), `ef19f5fb8` (#9634), `3b0fc1742` (#9679), `86b3baf3a` (#9666), `32d1bec24` (#9484), `4718ea0a8` (#9744), `af57b406f` (#9797), `cc2a64f88` (#9792), `f32658684` (#9869), `8bf83b2ab` (#9904) and `a12d43d92` (#9908). None of these writes E, P, C, `capped_day` or `notify_lock` another way, so no earlier row moves.
 
 **Files:** `crates/server/src/daily/notify.rs` (`notify_one`, `claim_email`, `release_email`, `email_key`,
 `send_email`, `send_pushes`, `NotifyQueue`, `sweep`), `crates/server/src/daily/mod.rs` (`DailyState`'s `notify_lock`
@@ -1747,11 +1747,11 @@ when nothing was pushed); per UTC day, C (the day's player emails claimed, at mo
 `notify_lock` held across decide, claim, send and mark; and, read with them, whether the mailer
 (`PLAYER_RESEND_API_KEY`) and the VAPID keys are set.
 
-**What moves it:** a move that leaves the other player to act (the after-move `NotifyQueue` task); the hourly
+**What moves it:** a game's start, or an action by which an account gains the move (the after-move `NotifyQueue` task; any other action queues nothing, R9531000); the hourly
 sweep (`POST /daily-sweep`, `run_sweeper` while awake); a send's answer (an email's 2xx, a push's per-device
 answers); a store write that fails (the claim, the release, the mark); a new UTC day; a restart (the lock and
 `capped_day` gone; E, P and C kept); a second server (its own lock; the stores' marks shared). Its rows are DN1 to
-DN13 (DN for the daily notice).
+DN14 (DN for the daily notice).
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
 |---|---|---|---|---|
@@ -1768,10 +1768,11 @@ DN13 (DN for the daily notice).
 | DN11 | two servers notify one account at once | Reachable in an overlap | The push claim is in the store, so one push (#7934); each server's email reads the same E, so both send under one key and the mail service drops the second (#7849); **unspecified**: each server logs its own cap warning | Not checked |
 | DN12 | P claimed, the email's claim on C failing in the store | Reachable: an email and a push due on one account, the store failing `daily_email_claim` | The push still goes, or is due at the next sweep: §9.13 has a push go "when it is due, with no gap", and a profile the server did not reach "decided for at the next sweep" | **#8870: was a mismatch, fixed**: `notify_one` returned the count's error after P's claim had committed, so nothing was sent and P was not given back: the next sweep sent the email and no push. It now logs `daily.email.claim_failed` and goes on to the push. `…::an_email_whose_day_count_could_not_be_read_leaves_the_push_to_go` (new; failed before the fix) |
 | DN13 | P claimed, the server stopped before the push went | Reachable: a deploy between the claim and the push, a window the email's send (up to `PLAYER_EMAIL_TIMEOUT_MS`) holds open | **Unspecified** between two sources: `crates/server/README.md` has a profile "the server dropped at a stop" decided for by the next sweep (#3856), and #7934 claims before the send so no push goes twice. P stays claimed, so those games get no push, as DN4 | `…::a_push_claimed_by_a_server_stopped_before_its_send_does_not_go` (new) |
+| DN14 | an email or a push due on one game, and an action in another that passes the move to nobody | Reachable: a first mulligan, a play in the middle of a turn, or an action that ends the game, as a reminder comes due elsewhere | No decision is queued, and the reminder waits for the sweep (R9531000: "Reminders for a player's other games stay with the sweep") | `crates/server/tests/api/daily.rs::r9531000_only_a_passed_move_queues_a_notifier_decision` (the first mulligan and the play queue none; an ended game, and the reminder's wait, are read from the code) |
 
 ## 38. A bot token's conduct standing
 
-**Checked at** `693a50910`, plus #9376's pull request. Since `21399d6f3` (`git log 21399d6f3.. -- <its files>`, less `6dc74c0a4`, #8870's own pull request, #8961): `75e64157e` (#9236) reads the house bot of an arena result by its id, not from the whole list; `e19c8cf6e` (#9012) boxes the arena sweep's future; `conduct.rs`, `bot_conduct.rs`, `facade.rs` and the standing's store are unchanged; none writes S, the strikes, U, H or T, so it moves no row.
+**Checked at** `4619dcf4e`. Since `693a50910` (`git log 693a50910.. -- <its files>`, less `54e91fdca`, #9376's own pull request, #9400): `7fcf53e06` (#9427, R9412000) keeps a standing throttle's or suspension's reasons through a reassessment, which adds BC13 and BC14, and reads a qualifier's progress by the standing (R9412001); `651be9eb8` (#9448, R9413000) gives a token's seat that never connected a conduct row with the result, which adds BC15; `3b0fc1742` (#9679) marks an arena match's start in flight and moves no row. None writes S, the strikes, U, H or T another way, so no earlier row moves.
 
 **Files:** `crates/server/src/bot_api/conduct.rs` (`reassess`, `admission`, `admit`, `HourTally`, `flush_hour`,
 `note_block`, `get_standing`), `crates/shared/src/bot_conduct.rs` (`standing`, `lapse`, `admits`), the standing's
@@ -1779,13 +1780,13 @@ store (`crates/server/src/bot_api/store.rs`'s `bot_standing_*`, `bot_hour_counts
 `crates/server/src/bot_api/facade.rs` (`get_me`) and `crates/server/src/bot_api/arena.rs` (`get_qualify`).
 
 **Fields:** S (the standing: `probation`, `good`, `watch`, `throttled`, `suspended`, `disabled`), the strikes, U
-(`suspended_until`), the window's start (`standing_since`), the token's `revoked_at`, H (this hour's stored
+(`suspended_until`), the window's start (`standing_since`), the stored `reasons`, the token's `revoked_at`, H (this hour's stored
 `bot_hour_counts`) and T (the server's `HourTally`, counts not yet flushed).
 
-**What moves it:** a result's commit, an hour count past a hard limit, a block (each `reassess`, R7860012); a
+**What moves it:** a result's commit (with a row for a token's seat that never connected, R9413000), an hour count past a hard limit, a block (each `reassess`, R7860012); a
 request or upgrade refused (T, R7860010, R9757000); the token's once-a-minute touch (T flushed into H); a read that
 meets an ended suspension (`admission`, then `reassess`, R7860020); the owner's revoke; a restart (T gone). Its rows are BC1 to
-BC12 (BC for bot conduct).
+BC15 (BC for bot conduct).
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
 |---|---|---|---|---|
@@ -1801,6 +1802,9 @@ BC12 (BC for bot conduct).
 | BC10 | revoked by its owner, any standing | Reachable: `DELETE /api/account/bots/:id` | Judged no more, no feed row (`reassess_in_tx`: "a token its owner revoked plays no more") | `…::r7860012_a_token_its_owner_revoked_is_never_judged_again` (new) |
 | BC11 | `disabled` | Reachable: the review strike | The token revoked, the alert raised once, judged no more (R7860018) | `…::r7860018_a_disabled_token_is_revoked_and_raises_the_alert` |
 | BC12 | BC5 on a token its owner revoked | Reachable: a suspended token, the owner's `DELETE`, then the suspension's end | Read as ended, and nothing written: "An ended suspension reads as ended" (R7863000), and a revoked token is judged no more (BC10) | **#8870: was a mismatch, fixed**: `get_bot_standing` left the lapse to a reassessment, which a revoked token never gets, so its owner read `suspended` with an end in the past for good. `…::r7863000_a_revoked_tokens_ended_suspension_reads_as_ended` (new; failed before the fix) |
+| BC13 | `throttled` or `suspended`, reassessed with no change of standing | Reachable: a game that ends after the penalty began | The stored reasons stay, figures included; a change of standing writes the new decision's (R9412000) | `crates/server/tests/api/bot_conduct.rs::r9412000_a_throttled_token_keeps_its_reasons_after_a_clean_game`, `…::r9412000_a_suspended_token_keeps_its_reasons_when_another_game_ends`, `…::r9412000_a_new_decision_replaces_the_reasons` |
+| BC14 | BC5, and the reassessment that lapses it finds a new strike | Reachable: a game past a hard limit that ends once the suspension has | Suspended again, one strike more, with the new strike's reasons (R9412000: "a strike in the reassessment that ends a suspension is a change: it writes its own") | `…::r9412000_a_strike_in_the_pass_that_lapses_a_suspension_writes_its_own_reasons` |
+| BC15 | a token's seat that never connected, its game over by that disconnect | Reachable: a paired token that never opens its socket, or never returns after a restart | One conduct row, ending `abandon`, judged with the rest; none for a qualifier's seat, or where the server would have refused the token (revoked, expired, or a standing that does not admit the mode) (R9413000) | `crates/server/tests/actor/bot_token_seat.rs::r9413000_a_token_that_never_attaches_has_one_abandon_row_once_the_grace_runs_out`, `…::r9413000_a_seat_the_server_refused_is_no_abandon`, `crates/server/tests/api/bot_people.rs::r9413000_no_shows_past_the_limit_throttle_the_token`, `…::r9413000_a_revoked_expired_or_suspended_token_has_no_abandon`, `crates/server/tests/api/bot_arena.rs::r9413000_an_arena_no_show_counts_and_a_qualifiers_does_not` |
 
 ## 39. A token's Bot Arena ticket
 
@@ -1837,7 +1841,7 @@ matchmaker's beat (a pair, a house fill after `BOT_ARENA_WAIT_MS`, or a cancel);
 
 ## 40. A bot token's bound seat
 
-**Checked at** `693a50910`, plus #9376's pull request. Since `21399d6f3` (`git log 21399d6f3.. -- <its files>`, less `6dc74c0a4`, #8870's own pull request, #8961): `9456c0178` (#9223, R9208000) has a friend's join of a challenge whose token can no longer play start nothing, so it binds no seat; it reworded BS10 itself; `50a621d7a` (#9082, R9028000) keeps a token's queue presence under the token and reads the terms once a sweep; `99885e859` (#9001, R8983000) lets the token standings read start at a given ladder position; `75e64157e` (#9236) reads a match's ladder bots by id; `9b8989b7e` (#9054) and `e19c8cf6e` (#9012) change words and box futures; `seat.rs` and 0121 are unchanged; none writes A or B another way, so it moves no other row.
+**Checked at** `4619dcf4e`. Since `693a50910` (`git log 693a50910.. -- <its files>`, less `54e91fdca`, #9376's own pull request, #9400): `3b0fc1742` (#9679, R9575000) holds a socket for a match whose start is in flight, which adds BS12; `4718ea0a8` (#9744, R9565000) counts no churn for a token's Leave that lost to a pairing; `2211e4625` (#9633, R9573000) shares one pairing sweep at a time and `3f9f314b1` (#9678, R9574000) keeps a ticket whose request is in flight, both before any seat is bound; `1b9ef540b` (#9836) folds a rebuild's bot turns in one walk; `f55a2acb2` (#9642) keeps a token's best ladder position; `26fd83f75` (#9653) skips an empty challenge read; `32d1bec24` (#9484) and `ed1ba70b6` (#9384) keep the queue apart from Battlegrounds; `cc2a64f88` (#9792), `2c1bded2d` (#9425), `9f3cab808` (#9435), `f59a7db37` (#9545) and `f12222df6` (#9912) change reads, transactions, pushes and one refusal's code. `seat.rs` and 0121 are unchanged, and none writes A or B another way, so no earlier row moves.
 
 **Files:** `crates/server/src/bot_api/people.rs` (`bind_seats`, `bindings_of`, `seat_binding`, `get_match`,
 `post_report`), `crates/server/src/bot_api/people_store.rs` (`bot_people_seats_*`, `queue_terms_*`),
@@ -1854,7 +1858,7 @@ token's `revoked_at` and `expires_at`, its scopes and its standing. An arena sea
 **What moves it:** a pair, a series start or a join (B, in the start's transaction, then A as the match is created); a
 series' next game (A anew, B the series'); a game's end; the owner's revoke, the token's expiry and each reassessment
 (state 38); the match's or the series' delete (B with it, by cascade); an upgrade, which reads them all and writes
-none. Its rows are BS1 to BS11 (BS for a bound seat).
+none. Its rows are BS1 to BS12 (BS for a bound seat).
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
 |---|---|---|---|---|
@@ -1869,10 +1873,11 @@ none. Its rows are BS1 to BS11 (BS for a bound seat).
 | BS9 | both seats A with a B each | Reachable: two owners' tokens in the ranked queue | Each token its own seat (R7862001: two bots may meet) | `crates/server/tests/api/bot_people.rs::r7862001_a_token_never_meets_a_ticket_of_its_ip_cluster_in_ranked_and_two_bots_may_meet` |
 | BS10 | A with no B, or B with no A | Unreachable: one start writes both from one ticket or challenge (a server whose Bot API is off joins no token's challenge, Q29, R9208000), and a rematch of a token's match is refused (R8804000); representable when stored (a row deleted by hand), where `seat_refusal` fails closed | — | — |
 | BS11 | B naming a match and a series, or neither | Unreachable: 0121's `bot_people_seats_one_check` refuses it | — | — |
+| BS12 | the match named and its start in flight, B or A not written yet | Reachable: a token whose ticket names its game opens the socket before the match stands | The socket is held, neither seated nor refused, for at most `MATCH_START_WAIT_SECONDS`, then judged as BS1 to BS9 (R9575000). A series' game stands before anything names it | `crates/server/tests/actor/match_starts.rs::r9575000_a_socket_opened_between_the_claim_and_the_flags_waits_too` (a person's socket) and `crates/server/tests/api/bot_arena.rs::r9575000_a_token_whose_ticket_names_an_arena_game_joins_while_it_starts` (an arena seat's token); a bound seat's token is read from the code: `attach_as` waits before it reads the binding |
 
 ## 41. A Puzzle Rush run
 
-**Checked at** `693a50910`, plus #9376's pull request. Since `21399d6f3` (`git log 21399d6f3.. -- <its files>`, less `6dc74c0a4`, #8870's own pull request, #8961): `f536a3ebb` (#9077) opens the puzzles to players; `fdc7e3f53` (#9114) picks the next puzzle beside the judge and deals it in the answer's own write, which moves PR3 and tests PR13, a combination the map had left out; `6d745a3ac` (#9336, R9315000) remembers a passed serve check; `f0e1c5a40` (#9334) pushes a social read as a battle's run ends; `fbb3acfbb` (#9109, R9094000) empties old attempts' logs; `6d28e98de` (#8994) adds the server's clock to the answer; `2cd5e8492` (#8862), `d9bea5780` (#9013) and `5acd611dc` (#9047) add other puzzle routes and reads; none of these moves a row.
+**Checked at** `4619dcf4e`. Since `693a50910` (`git log 693a50910.. -- <its files>`, less `54e91fdca`, #9376's own pull request, #9400): `b2d0ffe7d` (#9787) has the pick read only the rating buckets nearest its aim, dealt puzzles left out, and deals what the full list would (`crates/server/tests/store/contract.rs`'s `r8358000_the_narrowed_read_deals_what_the_full_one_does`); `4954fff80` (#9432) marks a tier the pool runs short of for an account; `fba667568` (#9542, R9529000) answers a resent puzzle attempt as it did, a Rush answer left alone; `3f5e08cee` (#9637) counts recent requests for the pool; `af57b406f` (#9797) has the challenge purge answer its rows; `2c1bded2d` (#9425) opens transactions without naming an account. None writes a run's fields or J another way, so no row moves.
 
 **Files:** `crates/server/src/puzzles/rush.rs` (`RushRun`, `deal`, `drop_held`, `end`, `end_lapsed`, `post_start`,
 `get_run`, `post_submit`, `record`, `sweep`), `crates/server/src/puzzles/mod.rs` (`PuzzleState.judging`, `Judging`) and
@@ -1906,7 +1911,7 @@ the account's delete; a restart (J gone, with the requests it counted). Its rows
 
 ## 42. A Rush battle and its queue
 
-**Checked at** `693a50910`, plus #9376's pull request. Since `21399d6f3` (`git log 21399d6f3.. -- <its files>`, less `6dc74c0a4`, #8870's own pull request, #8961): `f536a3ebb` (#9077) opens the puzzles to players; `f0e1c5a40` (#9334, R8359002) pushes a social read to a player whose run an answer ends, and to both once the grace has passed; `fdc7e3f53` (#9114) picks a side's next puzzle from the list beside the judge; `6d28e98de` (#8994) names the friend in a friend battle's answer; `9b8989b7e` (#9054) changes words; `fbb3acfbb` (#9109), `5acd611dc` (#9047) and `d9bea5780` (#9013) change other store functions; none writes a battle's fields, a run's end or a `Waiter` another way, so it moves no row.
+**Checked at** `4619dcf4e`. Since `693a50910` (`git log 693a50910.. -- <its files>`, less `54e91fdca`, #9376's own pull request, #9400): `af57b406f` (#9797, R9756000) has a friend battle settled past its grace tell both players, and the sweep tell a purged challenge's, which adds to RB4; `e8bd7a6c0` (#9496, R9487000) refuses a Leave once the battle is on and added RB16 itself; `715c6016d` (#9725) reads a battle, its runs and its players in one transaction, and its next puzzle in the battle's; `b2d0ffe7d` (#9787) narrows a solo run's pick, a battle's list still drawn from the full read; `f59a7db37` (#9545) no longer waits for social pushes; `4954fff80` (#9432) and `2c1bded2d` (#9425) change another store function and how transactions open. No other row moves.
 
 **Files:** `crates/server/src/puzzles/battles.rs` (`Battle`, `open_battle`, `settle`, `rate`, `get_battle`, `sweep`,
 `BattleQueue`, `Forming`, `post_queue`, `delete_queue`), `crates/server/src/puzzles/rush.rs` (each side's run, state 41)
@@ -1925,7 +1930,7 @@ the grace; a ghost's last strike passing on the clock; an account's delete; a re
 | RB1 | made, before `starts_at` | Reachable: `RUSH_BATTLE_COUNTDOWN_MS` | Nothing dealt (R8359001) | `crates/server/tests/api/puzzles_battles.rs::r8359001_nothing_is_dealt_before_the_start` |
 | RB2 | both runs open | Reachable | One list for both, every solution 409 (R8359001) | `…::r8359001_both_runs_are_dealt_the_same_puzzles_whatever_each_attempted`, `…::r8359001_no_solution_is_shown_during_a_battle` |
 | RB3 | one run ended, the other open | Reachable: three strikes | Not settled until both end or the time is up (R8359001) | `…::r8359001_a_battle_settles_when_both_have_ended_or_at_the_deadline` |
-| RB4 | both ended, or the grace past, nothing at the judge | Reachable | Settled once, by the answer, a read or the sweep, and rated once (R8359001, R8359004) | `…::r8359001_a_battle_settles_when_both_have_ended_or_at_the_deadline`, `…::r8359001_the_sweep_settles_an_abandoned_battle_once` |
+| RB4 | both ended, or the grace past, nothing at the judge | Reachable | Settled once, by the answer, a read or the sweep, and rated once (R8359001, R8359004). Settled past the grace, a friend battle tells both players whoever settled it; a rated one tells nobody (R9756000) | `…::r8359001_a_battle_settles_when_both_have_ended_or_at_the_deadline`, `…::r8359001_the_sweep_settles_an_abandoned_battle_once`, `crates/server/tests/actor/social_live.rs::r9756000_the_sweep_tells::r9756000_a_friend_battle_no_timer_holds_leaves_both_sockets_once_settled`, `…::r9756000_the_sweep_tells::r9756000_a_rated_battle_settles_in_silence_whoever_the_opponent` |
 | RB5 | the grace past, a side's in-time answer at the judge, the opponent reads | Reachable: the judges busy | The read does not settle it (R8359001: "A read does not settle it while an answer that arrived in time is with the judge; the sweep does") | `…::r8359001_an_answer_being_judged_is_not_cut_off_by_the_opponents_read` |
 | RB6 | RB5, the answer sent under another spelling of the run's id (no hyphens, braces) | Reachable: any client that writes it so; every route reads such an id | As RB5 | **#8870: was a mismatch, fixed**: `post_submit` marked the path's own text while `settle` asked for the stored id, so the opponent's read settled the battle without the answer. Both now use the parsed id. `…::r8359001_an_answer_sent_under_another_spelling_of_its_run_is_not_cut_off` (new; failed before the fix with `left: String("over") right: "playing"`) |
 | RB7 | RB5, the answering player reads its own run | Reachable: a reload while the answer is out | As RB5: the run is the battle's, so ending it is what settles the battle without the answer | **#8870: was a mismatch, fixed**: `get_run` ended the run at the first read past the grace, so the answer was 409 and the battle settled without it. It now leaves a battle's run that is being judged. `…::r8359001_the_players_own_read_does_not_cut_off_an_answer_being_judged` (new; failed before the fix with `"finishedAt"` set where it expected `Null`) |
@@ -1941,7 +1946,7 @@ the grace; a ghost's last strike passing on the clock; an account's delete; a re
 
 ## 43. The Daily puzzle's slot and the streak
 
-**Checked at** `693a50910`, plus #9376's pull request: mapped by it.
+**Checked at** `4619dcf4e`. Since `693a50910` (`git log 693a50910.. -- <its files>`, less `54e91fdca`, #9376's own pull request, #9400): `fba667568` (#9542, R9529000) answers an account's attempt sent again with its `Idempotency-Key` as it did, before the puzzle's checks and again under the player's lock, which adds DZ21; `4954fff80` (#9432) marks a tier for the pool and `3f5e08cee` (#9637) counts recent requests, both apart from the Daily's maker; `2c1bded2d` (#9425) opens transactions without naming an account. None writes a slot, M, T or the streak another way, so no earlier row moves.
 
 **Files:** `crates/server/src/puzzles/daily.rs` (`DailyMaker`'s `making` and `tried`, `start`, `make`, `walk`, `store_candidate`,
 `live_of`, `get_daily`, `make_today`, `in_time`, `extend_streak`, `standing_streak`), `crates/server/src/puzzles/mod.rs`
@@ -1953,7 +1958,7 @@ and `streak_day` against today. M and T are one server's memory.
 
 **What moves it:** a request for today or a turn of the pool loop (each starts a walk where L is none); a walk's store, refusal,
 give-up or error; a retirement; midnight; an attempt's settling; the grace ending; a restart (M and T gone). Its rows are DZ1
-to DZ20.
+to DZ21.
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
 |---|---|---|---|---|
@@ -1977,10 +1982,11 @@ to DZ20.
 | DZ18 | a day's puzzle, the grace past | Reachable: the archive | Unrated, no daily, no streak; a solve still counts as any does (R8357001, R8357002) | `…::r8357002_the_archive_is_unrated_and_adds_no_daily` |
 | DZ19 | a slot's daily counted, then its replacement solved in time | Reachable: DZ4 after a solve | Puzzles solved goes up, dailies and the streak do not (R8357001) | the first DZ4 test |
 | DZ20 | `streak` over 0 with no `streak_day`, or 0 with one | Unreachable: `extend_streak` writes both. No check in 0124 ties them, so a row can hold it | — | — |
+| DZ21 | an attempt already stored, sent again with its key, its puzzle since retired (DZ4) or its day's grace past (DZ18) | Reachable: the answer lost on its way back | Answered as the stored send was, nothing moved: no second attempt, daily or streak (R9529000). With no key, or a new one, it is a later try, 409 on a retired puzzle | `crates/server/tests/api/puzzles.rs::r9529000_a_resend_answers_the_kept_result_after_the_puzzle_was_retired`, `…::r9529000_a_try_sent_twice_with_one_key_answers_the_same_and_counts_once` (both on an Infinite puzzle), `crates/server/tests/api/puzzles_daily.rs::a_daily_sent_again_with_its_key_moves_nothing` (new) |
 
 ## 44. The client's Rush run
 
-**Checked at** `693a50910`, plus #9376's pull request: mapped by it.
+**Checked at** `4619dcf4e`. Since `693a50910` (`git log 693a50910.. -- <its files>`, less `54e91fdca`, #9376's own pull request, #9400): `09adfc350` (#9594, R9562000) keeps the phone lit while a run is on, `070acdcfa` (#9840) warns in a run's last seconds, and `91097ece5` (#9648) words the guests' sign-in lines; all are in `RushScreen.tsx` and `BattleScreen.tsx` and only read the run. `useRushRun.ts` and `RushPlay.tsx` are unchanged, so no row moves.
 
 **Files:** `apps/web/src/puzzles/useRushRun.ts` (`held`, `asked`, `sending`, `pending`, `last`, `failure`, `take`, `post`, `resend`,
 `nextReadIn`), read by `RushPlay.tsx`, `RushScreen.tsx` and `BattleScreen.tsx`. The server's side is state 41.
@@ -2011,7 +2017,7 @@ are RC1 to RC14.
 
 ## 45. The daily board's sends and the opponent's turn
 
-**Checked at** `693a50910`, plus #9376's pull request: mapped by it.
+**Checked at** `4619dcf4e`. Since `693a50910` (`git log 693a50910.. -- <its files>`, less `54e91fdca`, #9376's own pull request, #9400): `25d980f27` (#9493) has the board's finished-game replay read its own session. The rest touch only `main.tsx`, away from the daily board's gate, still keyed by path: `39c603510` (#9381), `c03586086` (#9398), `09adfc350` (#9594), `6be21399b` (#9696), `b685e7acf` (#9710), `2f7ff85fd` (#9726), `f7ca75e6b` (#9751) and `b55c44ddb` (#9805). `opponentTurn.ts` is unchanged, and none writes a send, the held setting, the owed read or the playback, so no row moves.
 
 **Files:** `apps/web/src/daily/DailyBoard.tsx` (`sending`, `out`, `waiting`, `heldAutoEndTurn`, `owesRead`, `send` and the two
 effects that send later) and `apps/web/src/daily/opponentTurn.ts` (`playback`, `opening`, `loading`, `wanted`). The board is
@@ -2041,6 +2047,121 @@ Skip; the playback's timer and end; the unmount. Nothing is stored. Its rows are
 | OT13 | `loading`, an action taken | Reachable: an action between Replay last turn and its first step | **Unspecified**: it goes at once, since no playback shows yet, and its answer lands under the steps | Read from the code: not checked |
 | OT14 | an answer below the shown `seq` | Reachable: a read already out as End turn is answered | Dropped (#4846, the file's header) | › "#4846 a read already out when End turn is sent lands after its answer and is dropped" |
 | OT15 | an action waiting, nothing out and no playback | Unreachable at rest: the effect after the answer's render sends it or drops it | — | — |
+
+## 46. A Battlegrounds custom lobby
+
+**Checked at** `4619dcf4e`, plus #10131's pull request: mapped by it.
+
+**Files:** `crates/server/src/battlegrounds/lobby.rs`, `crates/server/src/battlegrounds/lobby_store.rs` (`BgLobby`, `BgLobbySeat`,
+`people`, `is_host`, `open_at`, `stamped`), `crates/server/src/battlegrounds/mod.rs` (`run_start`, `sweep`),
+`crates/server/src/battlegrounds/store.rs` (`battlegrounds_save`, which reopens) and migration `0133_battlegrounds_lobbies.sql`.
+
+**Fields:** the seats, each empty, a bot's of a strength, or a person's with `ready` and `joined`; `game_id` (none, or the game it
+plays); `expires_at` against now; `rev`, which every write moves by one. No field names the host: it is the person with the lowest
+`joined`.
+
+**What moves it:** create, join, leave, remove, move, settings, bot, ready and start; an account's deletion; a read that finds a block
+between two members; the write that ends or voids its game; the time running out, and the sweep. A write names the revision it read
+(`BgLobbyWrite::Changed` else). A restart changes nothing: it is all in the row. Its rows are BL1 to BL18.
+
+| # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
+|---|---|---|---|---|
+| BL1 | no game, in time, a seat empty | Reachable: create | Anyone with the code joins the first empty seat; Start is refused `not_ready` (§18.12, R9258000, R9258003) | `crates/server/tests/api/battlegrounds_lobbies.rs::r9258003_start_waits_for_every_ready_and_seat_and_names_a_busy_player` |
+| BL2 | no game, every seat filled, someone not Ready | Reachable | A join and an invite are refused `full`, Start `not_ready`, the host's own Ready counted (R9258003) | `…::r9258000_a_full_or_started_lobby_refuses_a_join_with_its_reason`, `…::an_invite_into_a_full_lobby_is_refused` (new), the BL1 test |
+| BL3 | no game, every seat filled, everyone Ready | Reachable | The host starts it (R9258003) | the BL1 test |
+| BL4 | BL3, a member in another game | Reachable: a member placed early in its last game, or in a queue's game | Refused `busy` with the name, and nothing is written (R9258003, R9256005) | the BL1 test |
+| BL5 | BL3, a member holding a ranked ticket | Reachable | The start takes the ticket (R9257000) | `crates/server/tests/api/battlegrounds_ranked.rs::r9257000_a_custom_lobbys_start_takes_its_peoples_tickets` |
+| BL6 | BL3 read, another write before the start's | Reachable: a leave during Start | Nothing starts; the lobby is as the other write left it (R9258003) | `…battlegrounds_lobbies.rs::r9258003_a_lobby_changed_under_a_start_starts_nothing` |
+| BL7 | BL3, the server at `BG_LIVE_GAMES_MAX` | Reachable | Refused `server_full`, and it stays open with its Readies (R9258005) | `…::r9258005_the_live_cap_counts_custom_games` |
+| BL8 | Ready set, then seats, a bot or the pace change | Reachable | Every Ready comes off; a change to the same values writes nothing (R9258000) | `…::r9258000_seats_below_its_people_are_refused_and_bots_make_room`, `…::r9258000_a_bot_takes_and_leaves_an_empty_seat` |
+| BL9 | Ready set, then someone comes, goes or moves | Reachable | The others' Readies stay (R9258000), where state 17's come off | `…::r9258000_people_coming_going_and_moving_leave_the_others_ready` (new) |
+| BL10 | the person with the lowest `joined` gone | Reachable: leave, or their account's deletion | The next longest seated is host, whatever the seat; who comes back is last (R9258000) | `…::r9258000_the_host_leaving_hands_the_role_on_and_the_last_person_closes_it`, `crates/server/tests/api/account.rs::delete_api_account::r9258000_a_deleted_account_leaves_its_lobby` |
+| BL11 | no person seated, bots or none | Unreachable at rest: `leave_in` deletes the lobby with its last person. A row can hold it (a profile's row deleted by hand takes its seat), and it goes with its time | — | the BL10 tests |
+| BL12 | two members a block separates, no game | Reachable: the block comes after both joined | The later to join goes at the next read, and is told of an unknown code (R9258000) | `…::r9258000_a_later_block_drops_the_later_member`, `…::r9258000_a_blocked_person_cannot_be_invited_or_join` |
+| BL13 | BL12 while its game runs | Reachable | Both stay until it ends (R9258000) | `…::r9258000_a_later_block_drops_the_later_member` |
+| BL14 | `game_id` set | Reachable: a start | Read and left, and nothing else; who only holds the code is not told the game (R9258003) | `…::r9258000_a_full_or_started_lobby_refuses_a_join_with_its_reason` |
+| BL15 | `game_id` set, `expires_at` past | Reachable: a game longer than `BG_LOBBY_TTL_MS` | No time out while it runs (R9258000) | `…::r9258000_one_lobby_a_person_and_an_expired_one_frees_them` (its `expires_at` set by hand), `crates/server/tests/store/contract.rs::battlegrounds::r9258003_r9258005_the_end_of_its_game_opens_a_lobby_again` |
+| BL16 | `game_id` set, its last person leaves | Reachable: Leave during the game | The lobby goes, they play on, and the end opens nothing (R9258000, R9258003) | `crates/server/tests/actor/battlegrounds.rs::r9258003_the_last_person_leaving_during_the_game_closes_the_lobby_and_the_game_plays_on` (new) |
+| BL17 | `game_id` naming a game that is over | Unreachable: the write that ends or voids it clears `game_id`, takes every Ready off and starts a new time out, a leave under way included (R9258003) | — | `…battlegrounds.rs::r9258003_one_person_and_seven_bots_play_and_return_to_the_lobby`, `…::r9258003_a_voided_game_reopens_its_lobby`, `crates/server/tests/store/postgres.rs`'s `r9258003_a_game_that_ends_during_a_leave_reopens_its_lobby_with_nobody_ready` |
+| BL18 | no game, `expires_at` past, the row still there | Reachable: until the sweep, or its person's next create or join | An unknown code, and its people are free at once (R9258000) | `…::r9258000_one_lobby_a_person_and_an_expired_one_frees_them` |
+
+## 47. A live Battlegrounds game's seat and row
+
+**Checked at** `4619dcf4e`, plus #10131's pull request: mapped by it.
+
+**Files:** `crates/server/src/battlegrounds/actor.rs` (`Core`, `SeatIo`, `attach`, `on_frame`, `save`, `let_go`, `halt`),
+`crates/server/src/battlegrounds/registry.rs` (`start`, `resume`, `forget`, `reap_finished`, `drain`), `crates/shared/src/host/battlegrounds.rs`
+(`BgHost`, `Person`) and `crates/server/src/battlegrounds/mod.rs` (`run_start`, `sweep`).
+
+**Fields,** per seat: `socket`, `generation` and `greeting` (as state 1's G and P); the machine's `connected`, its grace timer and
+`lapsed`; who plays it (`BgState.seats[_].bot`) and whether it is placed. Per game: the machine's `running` and `ending` (the round and phase
+its clock runs for, and the one it asked to end), `finished_at`, `halted`, `version` against the row's, and whether the registry has
+the actor.
+
+**What moves it:** `attach`; the transport closing; a `hello`; the grace, the phase's clock and the bots' timer; a phase's end; a
+concession; a save's answer; the drain; the sweep; a restart (a new actor from the row, every person away). Unlike state 1's, one
+`Presence` task reads the seat's own socket as it runs, so a replaced socket's close is no absence. Its rows are BG1 to BG24.
+
+| # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
+|---|---|---|---|---|
+| BG1 | G = 0, no socket, the grace running | Reachable: a start or a resume | Counted from the start, so who never comes is played by a bot from the next shop (R9256001, R744) | `crates/shared/tests/battlegrounds.rs::r9256001_a_lapsed_grace_hands_the_seat_over_at_the_next_shop`, `crates/server/tests/actor/battlegrounds.rs::r9256001_a_lobby_everyone_left_plays_on_to_its_places` |
+| BG2 | an open socket, `connected` | Reachable: `attach` | The view, the fight in a combat, and the clock (R9256004) | `…battlegrounds.rs::r9256004_a_reconnect_in_each_phase_gets_the_view_the_clock_and_the_fight` |
+| BG3 | an open socket, `greeting` = G | Reachable: a `hello`, or several | One queued absorbs the rest, and one a `WATCH_HELLO_INTERVAL_MS` is answered (R835001 and R2686000 name the 1v1 and co-op sockets; the server README gives each seat a 1v1 seat's `SeatGuard` and hello gate) | `…::hellos_repeated_on_one_socket_are_answered_once_an_interval` (new) |
+| BG4 | no socket, the grace running | Reachable: a drop | The seat stays theirs, and a phase waits its clock out for them (R9256000, R9256001) | `…::r9256001_a_dropped_socket_keeps_the_seat_for_the_grace`, `crates/shared/tests/battlegrounds.rs::r9256000_a_phase_ends_early_only_when_every_present_person_is_ready` |
+| BG5 | a socket replaced by a newer one | Reachable: a second tab | The older closes `SEAT_TAKEN_CLOSE_CODE`, its close starts no grace (R3767000, R9256001) | `…::r9256001_a_socket_replaced_during_the_grace_keeps_the_seat` (new) |
+| BG6 | `lapsed`, the seat still a person's | Reachable: the grace runs out in a shop or a combat | Theirs until the next shop starts; back before it, they keep it (R9256001) | `crates/shared/tests/battlegrounds.rs::r9256001_a_lapsed_grace_hands_the_seat_over_at_the_next_shop` |
+| BG7 | `lapsed`, a bot in the seat | Reachable: BG6, then a shop | The bot plays it, and the place is the person's (R9256001) | `…battlegrounds.rs::r9256001_two_people_and_a_leaver_finish_with_the_leavers_own_place` |
+| BG8 | `connected`, a bot in the seat | Reachable only until the host's `Seat` step, in the same task: BG7, then back | The seat at once, not Ready (R9256001) | the BG7 test, `crates/shared/tests/battlegrounds.rs::r9256001_a_person_back_has_the_seat_at_once` |
+| BG9 | `connected` with the grace running or `lapsed` | Unreachable: `on_attached` clears both, and `start_grace` starts none while `connected` | — | — |
+| BG10 | a seat dealt to a bot, attached | Unreachable from a socket (`seat_of` finds people's seats alone); the machine drops it | — | `…::r9256001_a_person_back_has_the_seat_at_once` |
+| BG11 | placed, the game live | Reachable: a concession, or no health left | Saved at once and free for another game; the socket goes on showing the lobby (R9256005) | `…battlegrounds.rs::r9256005_a_placed_player_may_start_another_game_while_the_lobby_plays_on` |
+| BG12 | `ending` = `running`, the phase still up | Reachable while the end's fights are played | Asked for once; what comes in waits its turn in the queue (§18.1, R9256000) | `crates/shared/tests/battlegrounds.rs::r9256000_each_phase_ends_on_its_clock` |
+| BG13 | every person away or placed, one of them alive | Reachable | It plays on at its clocks, since they may come back (R9256000) | the BG1 server test |
+| BG14 | no living seat dealt to a person | Reachable: the last one conceded or fell; a lobby of bots | Played out at once (R9256000) | `crates/shared/tests/battlegrounds.rs::r9256000_a_lobby_of_dealt_bots_plays_out_at_once` |
+| BG15 | a save failed, `version` still the row's | Reachable: the store is away at a phase's end | It plays on, and the next save makes it good (R9256002) | `…battlegrounds.rs::r9256002_a_lobby_plays_on_through_a_failed_save` |
+| BG16 | `version` behind the row's | Reachable: another server claimed the game | It writes nothing more, closes 1001 and lets go (R9256002) | `…::r9256002_a_game_no_server_plays_is_resumed_by_the_sweep_and_its_old_actor_lets_go` |
+| BG17 | over in memory, its end refused by the store | Reachable: the store away for every attempt at the end | "A save that fails, which the next one makes good" (R9256002) has no next one here: the actor lets go, nobody is shown an end, and the row plays on from its last save, which loses the concession that ended it. **Unspecified**: no source says what an end that will not write does | `…::r9256002_an_end_the_store_refuses_is_resumed_and_ended_by_the_sweep` (new) |
+| BG18 | over, `finished_at` set, a socket open | Reachable | Shown the end, no clock; a reconnect too; closed `MATCH_OVER_CLOSE_CODE` after `REMATCH_OFFER_TTL_MS` (R3694000, the server README) | `…::r9256004_a_reconnect_after_a_concession_ended_the_game_closes_nobody`, `…::r9256000_a_person_and_seven_bots_play_from_the_heroes_to_the_places` |
+| BG19 | over, no socket | Reachable: everyone leaves the final screen | Dropped at the next sweep (the server README) | `…::a_finished_game_nobody_watches_goes_at_the_next_sweep` (new) |
+| BG20 | the row live, no actor | Reachable: a restart, a crash, BG16 or BG17 | The first of its players back resumes it, or the sweep after `BG_RESUME_AFTER_MS` (R9256002) | `…::r9256002_a_restart_in_the_shop_and_in_combat_resumes_the_same_state`, the BG16 test |
+| BG21 | BG20, a state this build cannot play | Reachable: a changed content, or the mode closed since | Voided, no places, its people free (R9256003) | `…::r9256003_a_lobby_this_build_cannot_play_is_voided_without_places` |
+| BG22 | `halted`, a socket handed to it | Reachable: a start or a resume once the drain began, or a socket seated as its actor stops | Closed as the others were (R9256002: saved, and the next process resumes it) | `…::a_game_started_or_joined_once_the_drain_began_is_saved_and_let_go` (new) |
+| BG23 | live in memory, a phase's end that fails | No sequence known: `bg_resumes` refuses a state this build would fail on, and a started one holds only its own content | Called off, closed `MATCH_OVER_CLOSE_CODE` (R9256003, the server README) | read from the code: `advance` and `call_off` |
+| BG24 | two actors of one game in one process | Reachable only as a race, as state 8's A9: a socket's resume between `run_start`'s commit and its `registry.start`, with no await between the two, so the other must read the row, claim it and insert on another thread first | "Of two servers with one game the older writes nothing more and lets go" (R9256002); of one server's two, **unspecified** | Read from the code, not reached by a test: the start's actor takes the other's place in the map, and its first save finds the row claimed, so it lets go (BG16) and the next socket resumes the row. Nothing holds the displaced one any more, so a socket on it hears nothing until its client asks again (R9561000). That phase is played again |
+
+## 48. The online Battlegrounds client
+
+**Checked at** `4619dcf4e`, plus #10131's pull request: mapped by it.
+
+**Files:** `apps/web/src/battlegrounds/online.ts` (`table`, `seen`, `sayingAgain`, `show`, `saySeen`, `saySeenAgain`, `refusalAfter`) and
+`apps/web/src/game/gameSocket.ts` (`socket`, `pending`, `awaitingFirstView`, `refusedToken`), the core the co-op client shares. The page over
+it is `BattlegroundsRoute.tsx`.
+
+**Fields:** `connection`; `table` (none, or a view with its `deadline`, `fight` and `refusal`); `seen` (none, or the round whose fight was
+watched and the socket it was said on, none when said while down); `sayingAgain` (the timer after a refusal for the rate); `pending` (an action nobody has answered).
+
+**What moves it:** the five frames; the player's action; the fight's playback ending; a drop, a wake, a renewed token, Play here; the
+timer `SEEN_AGAIN_MS`; the page's unmount. Nothing is stored: a reload starts at OC1. The connection's own rows are state 7's, and
+`apps/web/src/duos/socket.test.ts` holds them on this core. Its rows are OC1 to OC16.
+
+| # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
+|---|---|---|---|---|
+| OC1 | no `table`, connecting or open | Reachable: the page opens | The hello names the game, and the page says it is joining (R9256004) | `apps/web/src/battlegrounds/online.test.ts` › "says the game's id first and nothing in the address" |
+| OC2 | `table`, no `deadline` or `fight` | Reachable: a new phase's view, before its clock | A new phase starts with neither (the file's `show`) | › "fills the store: the view, the fight, and a deadline on this device's clock" |
+| OC3 | `table` with `deadline`, and in a combat `fight` | Reachable | Counted on this device's clock (R9256004) | the same test |
+| OC4 | a `fight` of another round than the view's | Unreachable to the screen: `fought` drops it | — | the same test |
+| OC5 | reconnecting, `table` kept | Reachable: a drop in any phase | The board stays, and the next socket's view replaces it (R9256004) | › "comes back to the %s phase with the server's view" |
+| OC6 | reconnected in the same combat | Reachable | The fight on screen goes on, and `seen` is said on the new socket if the server has not heard it (R9256000) | › "keeps the fight on screen when it comes back in the same combat, and says it was seen on the new socket" |
+| OC7 | `seen` with no socket | Reachable: the playback ends while down | Nothing is asked of the player, and the next socket says it | › "says a fight seen while down on the next socket" |
+| OC8 | `seen`, refused `rate_limited`, `sayingAgain` running | Reachable | Said again a second later (R9265002) | › "R9265002 is told again a moment later when it was refused for the rate" |
+| OC9 | OC8, and the server heard it, the round ended, or the refusal was another | Reachable | Not said again (R9265002) | › "is not told again when %s" |
+| OC10 | OC8, then a drop | Reachable | Said once, on the next socket | › "is told once by the next socket when it was refused just before a drop" (new) |
+| OC11 | an action unanswered, then a drop | Reachable | The line says it may not have gone through (R6914000) | › "says that an unanswered action may be lost, and that one pressed while down was not sent" |
+| OC12 | OC11 with a watched fight the server has not heard, reconnected | Reachable: Concede as a fight ends, the socket drops, and the new one says the fight was seen | **Unspecified**: R6914000 keeps the line until an answer or a live send, of clients whose every send is the player's. Here the client's own send takes it down, so whoever conceded is no longer told it may be lost | › "a seen fight said again on a new socket takes down the warning of an unanswered concession" (new: what it does today) |
+| OC13 | an action pressed while down | Reachable | Not sent, and said so, over an earlier refused move but not over a settled refusal (R9862000) | › "R9862000 a move pressed while down after a refused one is a new refusal, since the shop may have put the first away" |
+| OC14 | `elsewhere`, `table` kept | Reachable: another tab | No reconnect until Play here (R3767000) | › "another tab takes the seat, and Play here takes it back", `apps/web/src/battlegrounds/BattlegroundsRoute.test.tsx` › "another tab takes the game, and Play here brings it back" |
+| OC15 | refused or closed, `table` kept or none | Reachable: the game gone (4404), called off or past its window (4411) | Final; the page keeps a final screen up, else asks how the game ended (R3694000, R9262001) | › "%s is final", `…BattlegroundsRoute.test.tsx` › "R9262001 a game over before the page came back tells its place and rating, and one that is not yours says so" |
+| OC16 | `sayingAgain` running after `close` | Unreachable: `close` clears it | — | — |
 
 ## Not states (versions)
 
