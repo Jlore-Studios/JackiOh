@@ -4781,9 +4781,11 @@
     "10119": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T01:52:15Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T02:33:41Z",
         "family": "muse",
@@ -4793,6 +4795,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: touch bubbles stay inside the phone screen and scroll when they are tall\"} -->\n- Every touch bubble now fits the room beside its badge and scrolls when it is taller than that room.\n- ## What changed\n- - [useBubble.ts](/home/runner/work/_temp/work/item-10108/apps/web/src/game/useBubble.ts): `bubblePlacement` also returns the chosen side's room as `maxHeight` (`innerHeight - badge.bottom - GAP - EDGE` below, `badge.top - GAP - EDGE` above, clamped at zero). It flows through the existing `useBubble\u2026\n- - [badgeBubble.css](/home/runner/work/_temp/work/item-10108/apps/web/src/game/badgeBubble.css): the single `.modifier-full` rule gains `overflow-y: auto`; the header comment now says the board copy is gone.\n- - [board.css](/home/runner/work/_temp/work/item-10108/apps/web/src/game/board.css): deleted the duplicated `.modifier-full` block, leaving a pointer comment plus `.hero-tray-list` untouched.\n- - Tests: new `#10108` test opens a bubble from a badge near the top and near the bottom at 390x844 and asserts the exact `maxHeight` room values plus the fit arithmetic (placed edge + cap ends at the 16px gutter); the sheet test asserts `overflow-y: auto` and zero `.modifier-full` blocks in `board.\u2026\n- ## How it was proved\n- - `pnpm --dir apps/web test src/game/badgeBubble.test.tsx` \u2014 9 passed.\n- - `pnpm --dir apps/web test src/game/ModifierBadge.test.tsx src/game/FoldedKeywords.test.tsx src/game/hero-counters.test.tsx` \u2014 22 passed.\n- - Also ran `touchTitles`, `Hero`, `Board` (70 passed) and `woozy`, `typography` (69 passed); eslint on all touched files clean.\n- - `pnpm --dir apps/web typecheck` passes, but only with `NODE_OPTIONS=--max-old-space-size=12288` \u2014 at the default heap Node OOMs (~2GB) without reporting any error, which is environmental, not a type error.\n- - `cargo jackioh spec check` \u2014 ok (4609 rulings, 10305 proofs); `cargo fmt --check` clean. No ruling or spec edit: this is presentation-only per CLAUDE.md rule 7.\n- ## Decisions the issue left open\n- - Room formula lives in `bubblePlacement`, clamped at zero, rejected a fixed-pixel fallback that would cross one edge or waste the other.\n- - Single source of the rule is `badgeBubble.css`; kept the old expectations and extended them rather than rewriting them.\n- - `lobby.css` keeps its own `.modifier-full` copy (out of the issue's file list; the series bubble shows one short line, so it never needs the scroll). The badgeBubble.css comment names this exception instead of claiming to be the only copy.\n- - `useBubbleClose` untouched: its capture-phase scroll handler already ignores scrolls from inside the bubble, so scrolling a tall bubble keeps it open today.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10108 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10108/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10108,
       "kind": "review",
       "live": "reviewing",
