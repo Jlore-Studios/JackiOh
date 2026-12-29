@@ -5176,6 +5176,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10127": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-29T01:45:31Z",
+      "issue": 10098,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
