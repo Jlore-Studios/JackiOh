@@ -203,6 +203,7 @@ const DOM_KINDS = {
   radar: "fx-radar-in",
   ship: "fx-ship-in",
   figure: "fx-figure-in",
+  spellExit: "fx-spell-exit-rise",
 } as const;
 
 const POP_GATE = normSelector('.game[data-fx-layer][data-fx-layer="on"]');

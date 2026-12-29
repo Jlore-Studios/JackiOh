@@ -325,6 +325,7 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
       case "wreck":
       case "scorch":
       case "figure":
+      case "spellExit":
       case "zone": {
         const box = measure(cue.at);
         return box === null ? null : { at: box };

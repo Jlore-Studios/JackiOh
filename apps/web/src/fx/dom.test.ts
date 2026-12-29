@@ -14,6 +14,8 @@ import { mergeStage } from "./layers.ts";
 import { TAKEOVER_ART_DRAWINGS, TAKEOVER_ART_PARTS } from "./takeoverArt.ts";
 import type { FxBox, FxDomCue, FxHoldCue, FxTakeoverCue, TakeoverLook } from "./types.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
+import { parseSheet } from "../test/cssSheet.ts";
+import { readSheet } from "../test/setup.ts";
 
 const AT: FxBox = { x: 100, y: 200, width: 80, height: 120 }; // center (140, 260)
 const TO: FxBox = { x: 700, y: 40, width: 60, height: 60 }; // center (730, 70)
@@ -939,5 +941,28 @@ describe("#3347 mountHold turns the stand-in toward its zone", () => {
 
   it("#3347 a stand-in with nothing to start from (a light that drops in) is not turned", () => {
     expect(rot(null)).toBe(0);
+  });
+});
+
+describe("R10184000 a Spell's exit in the page", () => {
+  const exit = (form: "card" | "hand"): FxDomCue => ({ kind: "spellExit", at: anchor, form, tint: { rim: "#ff7a1a", core: "#fff3b0", glow: "#e8401c" }, delayMs: 0, durationMs: 280 });
+
+  it("R10184000 the exit mounts on the card's box and takes no pointer event", () => {
+    const card = expectMounted(mountDomEffect(root, exit("card"), { at: AT }), exit("card"));
+    expectCovering(card, AT);
+    expect(card.getAttribute("data-form")).toBe("card");
+    expect(cssVar(card, "--fx-tint-core")).toBe("#fff3b0");
+    expect([...card.children].map((child) => child.className)).toEqual(["fx-spell-exit-outline", "fx-spell-exit-fill"]);
+    // The whole layer, this exit and its parts among them, takes no pointer event.
+    const all = parseSheet(readSheet("src/fx/fx.css")).rules.find((rule) => rule.selectors.includes(".fx-layer *"));
+    expect(all?.decls.get("pointer-events")).toContain("none");
+  });
+
+  it("R10184000 at a hand of backs it stands card-sized at the middle", () => {
+    const hand = expectMounted(mountDomEffect(root, exit("hand"), { at: AT }), exit("hand"));
+    expect(hand.getAttribute("data-form")).toBe("hand");
+    expect(cssVar(hand, "--fx-x")).toBe(`${AT.x + AT.width / 2}px`);
+    const rule = parseSheet(readSheet("src/fx/fx.css")).rules.find((r) => r.selectors.includes('.fx-spellExit[data-form="hand"]'));
+    expect(rule?.decls.get("width")).toContain("var(--card-w");
   });
 });

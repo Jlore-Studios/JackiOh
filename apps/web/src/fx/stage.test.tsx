@@ -2,14 +2,16 @@
 // a burst until the whole burst has played (BUILD M5-T4), so the layer carries a moved card with a
 // stand-in (B46), hides a card the burst has taken away (B47) and aims an attacker's lunge (B48).
 
-import type { GameEvent, PlayerView } from "@jackioh/shared";
+import type { CardView, GameEvent, PlayerView } from "@jackioh/shared";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { MIN_ENTRY_MS, createAnimationQueue, planEntries, type AnimationEntry } from "../game/animations.ts";
 import { setLanding } from "../game/drag/landing.ts";
 import { cssNumber } from "../test/cssNumber.ts";
+import { parseSheet } from "../test/cssSheet.ts";
 import { fullBoardView, withEvents } from "../test/fixtures.ts";
+import { readSheet } from "../test/setup.ts";
 import {
   FX_CONCEAL_AT,
   FX_FLYING_LUNGE_LIFT,
@@ -21,6 +23,7 @@ import {
   FX_MIND_CONTROL_FLIGHT_FRACTION,
   FX_PARTICLE_CAP,
   FX_SLAM_AT,
+  FX_SPELL_BURST_AT,
   FX_STARSHIP_RAM_TURN_DEG,
 } from "./constants.ts";
 import { createFxDirector, type FxDirectorOptions } from "./director.ts";
@@ -142,6 +145,28 @@ describe("B46 stand-ins are planned for every card the burst moves onto the boar
 });
 
 describe("B47 a card the burst has taken away stays hidden once its own motion ends", () => {
+  it("R10184000 a Spell's card is hidden from its burst on, while it is still animating", () => {
+    const D = 400;
+    const burst = Math.round(FX_SPELL_BURST_AT * D);
+    const { entry, view } = entryOf([play("p1", HAND)], D);
+    const shown = { ...view, you: { ...view.you, hand: (view.you.hand as CardView[]).map((c) => (c.instanceId === HAND ? { ...c, defId: "core-035" } : c)) } };
+    const spellEnv: FxPlanEnv = { ...env(), card: () => ({ type: "Spell" }) };
+    const spellEntry = { ...entry, events: [{ ...play("p1", HAND), defId: "core-035" } as GameEvent], view: shown };
+    expect(planStage(spellEntry, shown, spellEnv)).toEqual([
+      { kind: "conceal", testid: `hand-card-${HAND}`, mode: "under", delayMs: 0, durationMs: FX_HOLD_MAX_MS },
+      { kind: "conceal", testid: `hand-card-${HAND}`, mode: "now", delayMs: burst, durationMs: FX_HOLD_MAX_MS },
+    ]);
+    // "now" bites while the card still plays its lift (fx.css), where "after" waits for the lift to end.
+    const rules = parseSheet(readSheet("src/fx/fx.css")).rules;
+    const hides = rules.filter((rule) => rule.decls.get("opacity") === "0 !important").flatMap((rule) => rule.selectors);
+    expect(hides).toContain('[data-fx-concealed="now"]');
+    // And "under" only lowers it: the card stays drawn until the burst.
+    // Two attributes, so it outranks `[data-animating="cardPlayed"]`'s --z-modal (animations.css).
+    const under = rules.find((rule) => rule.selectors.includes('[data-animating][data-fx-concealed="under"]'));
+    expect(under?.decls.get("z-index")).toBe("var(--z-raised)");
+    expect(under?.decls.has("opacity")).toBe(false);
+  });
+
   it("B47 the viewer's spell leaves the hand after its lift, not before", () => {
     const D = 400;
     expect(stage([play("p1", HAND)], D)).toEqual([

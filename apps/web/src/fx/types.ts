@@ -467,7 +467,11 @@ export type FxHoldCue = {
   /** #2111, R2111000: it lands in a backrow zone, so it is laid down as a set, not slammed. */
   set?: true;
 };
-export type FxConcealCue = { kind: "conceal"; testid: string; mode: "now" | "after"; delayMs: number; durationMs: number };
+/**
+ * B47: the card at `testid` is hidden: "now", or "after" its own motion. R10184000: "under" leaves it drawn but below the
+ * effects layer (a card mid-play stands above it), so a Spell's exit can draw over it.
+ */
+export type FxConcealCue = { kind: "conceal"; testid: string; mode: "now" | "after" | "under"; delayMs: number; durationMs: number };
 export type FxLungeCue = {
   kind: "lunge";
   attacker: string;
@@ -481,6 +485,13 @@ export type FxLungeCue = {
   /** R3334002: a launched Starship with no weapons rams, turned prow first (`FX_STARSHIP_RAM_TURN_DEG`). */
   ram?: true;
 };
+
+/**
+ * R10184000: a Spell leaving the hand, over `at` until it bursts: its outline drawn, then filled with light in its
+ * flavor's colors (`tint`). `card` covers the hand card's box; `hand` is card-sized at the other seat's hand, whose
+ * cards it never shows.
+ */
+export type FxSpellExitCue = { kind: "spellExit"; at: FxAnchor; form: "card" | "hand"; tint: FxTint; delayMs: number; durationMs: number };
 
 export type FxCanvasCue = FxBurstCue | FxProjectileCue | FxShotCue | FxCrackCue | FxRingCue;
 export type FxDomCue =
@@ -514,7 +525,8 @@ export type FxDomCue =
   | FxDoctrineCue
   | FxWreckCue
   | FxScorchCue
-  | FxFigureCue;
+  | FxFigureCue
+  | FxSpellExitCue;
 export type FxStageCue = FxHoldCue | FxConcealCue | FxLungeCue | FxPullCue;
 export type FxCue = FxCanvasCue | FxShakeCue | FxDomCue | FxStageCue;
 

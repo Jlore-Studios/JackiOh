@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { planEntries } from "../game/animations.ts";
 import { baseView, card, emptySide, unit } from "../test/fixtures.ts";
 import { envOf } from "../test/signatures.ts";
-import { FX_FOG_HIT_FROM, FX_FOG_HIT_TO } from "./constants.ts";
+import { FX_FOG_HIT_AT } from "./constants.ts";
 import { planFx } from "./cues.ts";
 import type { FxCue, FxPlanEnv } from "./types.ts";
 
@@ -65,7 +65,7 @@ describe("planFx sweeps", () => {
     { type: "damage", sourceId: null, targetId: "e2", amount: 3, combat: false },
   ];
 
-  it("rolls one fog over the swept side and lands each hit inside its pass", () => {
+  it("R10184000 a sweep lands every hit on one beat", () => {
     const D = 600;
     const cues = plan(hits, pileView());
     const fogs = cues.filter((cue) => cue.kind === "fog");
@@ -73,11 +73,8 @@ describe("planFx sweeps", () => {
     expect(fogs[0]).toMatchObject({ tone: "damage", delayMs: 0 });
     const splats = cues.filter((cue) => cue.kind === "splat");
     expect(splats.map((cue) => (cue.kind === "splat" ? cue.amount : 0)).sort()).toEqual([2, 3]);
-    for (const cue of splats) {
-      if (cue.kind !== "splat") continue;
-      expect(cue.delayMs).toBeGreaterThanOrEqual(Math.round(D * FX_FOG_HIT_FROM));
-      expect(cue.delayMs).toBeLessThanOrEqual(Math.round(D * FX_FOG_HIT_TO));
-    }
+    // One wave: every number on the same beat, not lane by lane as the fog crosses.
+    expect(splats.map((cue) => (cue.kind === "splat" ? cue.delayMs : -1))).toEqual([Math.round(D * FX_FOG_HIT_AT), Math.round(D * FX_FOG_HIT_AT)]);
   });
 
   it("tints the fog with what cast it when the view names it", () => {
