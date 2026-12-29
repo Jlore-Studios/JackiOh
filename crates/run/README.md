@@ -185,6 +185,8 @@ and rules.
 | `bg_all_ready(&BgState)` | whether everyone still playing is ready, so the host may end the phase early |
 | `bg_shop_seconds(round, pace)` | how long the round's shop lasts at the lobby's `BgPace`, an augment round's extra time in it (BG2, R9258001) |
 | `bg_view(&BgState, &BgContent, seat) -> BgView` | what one seat may see: its own whole, with prices, texts and legal targets, and of the others only what BG10 shows, until the game is over: then each seat's last warband and augments too (`finish`, R9261002) |
+| `bg_watched(&BgState, seat, now, turn) -> Option<usize>` | the living seat a seat that is out watches: the one it watches `now` while that one lives, else the next living one, or the one before by its `turn`; `None` for a living seat or once the game is over (R9939000) |
+| `bg_living(&BgState, from, turn) -> Option<usize>` | the same round of the living from any seat, for a friend who watches and has none (R9939001) |
 | `bg_fights(&BgState) -> &[BgFight]` | in `Combat`, the round's fights: each pair's `CombatInput`, its result, its damage and what that is made of (`BgDamageParts`, R9261001). One with `refused` was not playable and counts as a tie: log it, it is a fault of the content |
 | `BgFightView::of(&BgState, seat) -> Option<BgFightView>` | the fight `seat` is in, with its side and its foe: what a host sends that player, and nobody else |
 | `bg_record(&BgState, &BgContent, seat) -> Option<BgSeatRecord>` | what a placed seat leaves its host to keep: its place, the rounds its person took an action in, its last warband, and what it counts for each hero, card, augment and tribe (R9259001) |
@@ -200,7 +202,7 @@ and rules.
   before nor one it shows: what the entry draws depends on it, so nothing a player has seen lets them work out what
   comes next. Save it in the log, which folds back only with it.
 - **Saved lobbies.** A field `BgState` or a seat gains reads as its default from an older save.
-- **Secrets.** `BgState` holds every hand, shop, Trap and the pool: send players `bg_view` and their own fight only.
+- **Secrets.** `BgState` holds every hand, shop, Trap and the pool: send players `bg_view` and their own fight only, and one who is out those of the seat `bg_watched` names.
   A Trap a hero power armed unseen is hidden from its own player too, until its fight.
 - **Equip** (R9252000). A hand card's `hosts` in the view are the Units it may join: play it onto one's lane, with no
   target. The host's `worn` names what it holds, `tribes` counts them and `grown` is what the shop raised (R9252001).
