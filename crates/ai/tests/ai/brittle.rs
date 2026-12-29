@@ -283,7 +283,7 @@ fn r3793000_the_engines_own_tick_agrees_with_the_read() {
 /// off a unit on either side, so the own side's weakening nets against the enemy's: Hard casts the base face
 /// when the enemy's board is the bigger and holds it when its own is (training/history/screen-6742-psy-op.md).
 const PSY_OP: &str = "stinkyscapeplusplus-012";
-const PSY_OP_MANA: i32 = 1;
+const PSY_OP_MANA: i32 = 0;
 const PSY_OP_EMBIGGENED_MANA: i32 = 2;
 /// Stand-in 2/2, a smaller unit than Mr. Vanilla.
 const SMALL: &str = "stand-in (2) 2/2";
@@ -389,7 +389,7 @@ fn psy_ops_own_side_weakening_nets_against_the_enemys() {
 }
 
 /// Three 4/4s against the AI's 2/2: the base face takes more off the enemy, Hard's evaluation scores the
-/// cast above holding the card, and Hard casts it at 1 mana on every seed at both budgets.
+/// cast above holding the card, and Hard casts it at no mana on every seed at both budgets.
 #[test]
 fn hard_casts_psy_op_when_the_enemy_board_outweighs_its_own() {
     for radiant in [false, true] {
@@ -400,7 +400,7 @@ fn hard_casts_psy_op_when_the_enemy_board_outweighs_its_own() {
 }
 
 /// The AI's three 4/4s against a 2/2: the base face costs the AI more than the enemy, its evaluation scores
-/// the cast below holding the card, and Hard holds it at 1 mana.
+/// the cast below holding the card, and Hard holds it at no mana.
 #[test]
 fn hard_holds_psy_op_when_its_own_board_outweighs_the_enemys() {
     for radiant in [false, true] {

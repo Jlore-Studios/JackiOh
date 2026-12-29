@@ -1396,6 +1396,13 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
         ModifierKind::RadiantNextPlay => "The next card you play becomes Radiant".to_string(),
         // R9067000: VG #190.
         ModifierKind::RadiantPlays => "Each card you play becomes Radiant".to_string(),
+        // R9994005: VG #190's Midas's Touch.
+        ModifierKind::RadiantFirstPlays { plays: 1 } => {
+            "The first card you play each turn becomes Radiant".to_string()
+        }
+        ModifierKind::RadiantFirstPlays { plays } => {
+            format!("The first {plays} cards you play each turn become Radiant")
+        }
         // B5 E10, R456: how much of the turn is left.
         ModifierKind::TurnEnds { actions_left, .. } => {
             if *actions_left == 0 {

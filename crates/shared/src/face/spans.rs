@@ -1,6 +1,6 @@
 //! A face's text as spans (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B10; SPEC §10.10): the one place that decides what rides
 //! on a card's plain words, so every surface prints them the same way:
-//! - glossary terms in bold (`Keyword`, `glossary.rs`);
+//! - glossary terms in bold (`Keyword`, `glossary.rs`), a translated text's those its English marks (R10101000);
 //! - on a Radiant face, what its base face lacks (`marks`, R277);
 //! - the names the card's `refs` link (`refs.rs`, R279), as references; a term inside a name is not bolded
 //!   ("Rush Token");
@@ -11,15 +11,15 @@
 //! A mark that crosses a name's edge is cut there, so marks and references nest; spans come out as a tree,
 //! outermost first.
 
-use jackioh_engine::wire::{CardDef, PreviewValue};
+use jackioh_engine::wire::{CardDef, KeywordKind, PreviewValue};
 
 use super::diff::TextRange;
-use super::glossary::{Token, entry, tokenize};
+use super::glossary::{Token, entry, tokenize, tokenize_own};
 use super::language::Tongue;
 use super::refs::{RefMatch, Shortened, find_named};
 use super::text::{Text, find_from};
 use super::tuning::number_title;
-use super::types::{Locale, RichText, Span};
+use super::types::{GlossaryEntry, Locale, RichText, Span};
 use super::words::Words;
 
 #[derive(Clone, Copy, Default)]
@@ -44,7 +44,7 @@ struct Insert {
 struct Term {
     start: usize,
     end: usize,
-    term: &'static str,
+    entry: GlossaryEntry,
 }
 
 struct Wrap {
@@ -259,10 +259,10 @@ impl Builder<'_> {
                 self.terms
                     .iter()
                     .find(|range| range.start <= from && from < range.end)
-                    .map(|range| range.term)
+                    .map(|range| range.entry.clone())
             };
             let numbers = self.numbers(from, to);
-            match term.and_then(entry) {
+            match term {
                 None => out.extend(numbers),
                 Some(entry) => out.push(Span::Keyword {
                     entry,
@@ -375,7 +375,56 @@ pub fn refs_in(chars: &[char], dressing: &Dressing<'_>) -> Vec<RefMatch> {
     find_named(chars, &named, shortened, dressing.tongue.ref_style())
 }
 
-pub fn spans_of(text: &Text, dressing: &Dressing<'_>, terms: bool, words: Words) -> Vec<Span> {
+/// The terms `spans` mark, each once.
+pub fn terms_marked(spans: &[Span]) -> Vec<&str> {
+    let mut out: Vec<&str> = Vec::new();
+    for span in spans {
+        let (own, children) = match span {
+            Span::Keyword { entry, children } => (Some(entry.id.as_str()), children),
+            Span::Card { children, .. } | Span::Mark { children } => (None, children),
+            _ => continue,
+        };
+        for id in own.into_iter().chain(terms_marked(children)) {
+            if !out.contains(&id) {
+                out.push(id);
+            }
+        }
+    }
+    out
+}
+
+/// The terms of a text, each with its entry in the words the text is in. `english` is what a text of another
+/// language translates (R10101000): the spans of the English face's own, whose terms alone it may mark.
+fn terms_of(chars: &[char], tongue: Tongue<'_>, english: Option<&[Span]>) -> Vec<Term> {
+    let (tokens, tongue) = match english {
+        None => (tokenize(chars), Tongue::English),
+        Some(spans) => {
+            let spellings = tongue.spellings(&terms_marked(spans));
+            (tokenize_own(chars, &spellings), tongue)
+        }
+    };
+    let mut out = Vec::new();
+    let mut at = 0;
+    for token in tokens {
+        match token {
+            Token::Text(plain) => at += plain.chars().count(),
+            Token::Term { text, term } => {
+                let end = at + text.chars().count();
+                if let Some(entry) = entry(term) {
+                    out.push(Term {
+                        start: at,
+                        end,
+                        entry: tongue.glossary(entry),
+                    });
+                }
+                at = end;
+            }
+        }
+    }
+    out
+}
+
+pub fn spans_of(text: &Text, dressing: &Dressing<'_>, english: Option<&[Span]>, words: Words) -> Vec<Span> {
     let chars = &text.full;
     let ref_matches = refs_in(chars, dressing);
     let ref_spans: Vec<(usize, usize)> = ref_matches.iter().map(|found| (found.start, found.end)).collect();
@@ -400,33 +449,13 @@ pub fn spans_of(text: &Text, dressing: &Dressing<'_>, terms: bool, words: Words)
             }),
     );
 
-    let mut term_ranges = Vec::new();
-    // R9596000: the glossary's spellings are English, and a word of another language may look like one.
-    if terms && !dressing.tongue.is_other() {
-        let mut at = 0;
-        for token in tokenize(chars) {
-            match token {
-                Token::Text(plain) => at += plain.chars().count(),
-                Token::Term { text, term } => {
-                    let length = text.chars().count();
-                    term_ranges.push(Term {
-                        start: at,
-                        end: at + length,
-                        term,
-                    });
-                    at += length;
-                }
-            }
-        }
-    }
-
     let inserts = inserts_of(chars, dressing.values);
     let emitted = vec![false; inserts.len()];
     let within: Vec<usize> = (0..wraps.len()).collect();
     let mut builder = Builder {
         text: chars,
         wraps,
-        terms: term_ranges,
+        terms: terms_of(chars, dressing.tongue, english),
         inserts,
         emitted,
         tuned: &text.tuned,
@@ -438,17 +467,22 @@ pub fn spans_of(text: &Text, dressing: &Dressing<'_>, terms: bool, words: Words)
     merged(spans)
 }
 
-pub fn rich(text: &Text, dressing: &Dressing<'_>, words: Words) -> RichText {
-    let spans = spans_of(text, dressing, true, words);
+/// `english` is the same text on the English face, for a face in another language. A text that reads as it does
+/// is English still (R9596000), terms and rules with it.
+pub fn rich(text: &Text, dressing: &Dressing<'_>, english: Option<&RichText>, words: Words) -> RichText {
+    let full = text.string();
+    let english = english.filter(|english| !dressing.tongue.is_english() && english.full != full);
+    let spans = spans_of(text, dressing, english.map(|english| &english.spans[..]), words);
     let unlinked = names_a_card(&spans).then(|| {
         let bare = Dressing {
             refs: &[],
             ..*dressing
         };
-        spans_of(text, &bare, true, words)
+        let english = english.map(|english| english.unlinked.as_ref().unwrap_or(&english.spans));
+        spans_of(text, &bare, english.map(Vec::as_slice), words)
     });
     RichText {
-        full: text.string(),
+        full,
         spans,
         unlinked,
     }
@@ -466,7 +500,35 @@ pub fn rich_words(words_text: &str, words: Words) -> RichText {
     let text = Text::plain(words_text);
     RichText {
         full: words_text.to_string(),
-        spans: spans_of(&text, &Dressing::default(), true, words),
+        spans: spans_of(&text, &Dressing::default(), None, words),
+        unlinked: None,
+    }
+}
+
+/// R10101000: a line of keywords, each written as `written` and marked as its own term, in `tongue`.
+pub fn keyword_line(keywords: &[(KeywordKind, String)], comma: &str, tongue: Tongue<'_>) -> RichText {
+    let mut spans = Vec::new();
+    for (kind, written) in keywords {
+        if !spans.is_empty() {
+            spans.push(Span::Text {
+                text: comma.to_string(),
+            });
+        }
+        let word = Span::Text {
+            text: written.clone(),
+        };
+        spans.push(match entry(kind.as_str()) {
+            Some(entry) => Span::Keyword {
+                entry: tongue.glossary(entry),
+                children: vec![word],
+            },
+            None => word,
+        });
+    }
+    let written: Vec<&str> = keywords.iter().map(|(_, written)| written.as_str()).collect();
+    RichText {
+        full: written.join(comma),
+        spans: merged(spans),
         unlinked: None,
     }
 }
@@ -510,7 +572,7 @@ mod tests {
             way: Way::Better,
             spell_damage: None,
         }];
-        let spans = spans_of(&t, &Dressing::default(), true, en());
+        let spans = spans_of(&t, &Dressing::default(), None, en());
         assert!(
             matches!(&spans[1], Span::Mark { children } if matches!(&children[0], Span::Number { printed: 3, way: Way::Better, .. }))
         );
@@ -543,7 +605,7 @@ mod tests {
                 values: &values,
                 ..Dressing::default()
             },
-            true,
+            None,
             en(),
         );
         let flat: String = spans.iter().map(text).collect();
@@ -635,7 +697,7 @@ mod tests {
             values: &values,
             ..Dressing::default()
         };
-        let spans = spans_of(&text, &dressing, true, en());
+        let spans = spans_of(&text, &dressing, None, en());
         let at = spans
             .iter()
             .position(|span| matches!(span, Span::Mark { .. }))
