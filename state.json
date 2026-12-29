@@ -7880,9 +7880,11 @@
         "by": "`claude` (strong)",
         "sha": "803732e38e74665d24cbe9511c614c1cf8999265"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T10:06:47Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T10:19:42Z",
         "family": "claude",
@@ -7892,6 +7894,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; cat .bot-journal.md | head -80; echo ----; grep -n \\\"series refusal\\\" -B3 -A60 apps/web/src/i18n/i18n.test.ts; grep -n \\\"es.json\\\\|\\\\bes\\\\b\\\" apps/web/src/i\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/i18n/i18n.test.ts'\\ns=open(p).read()\\nold=''' expect(reworded.map(named)).toEqual([]);\\n // Spanish is hidden, so `setLocale` cannot show it: each sent\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n- Build: test edit done in apps/web/src/i18n/i18n.test.ts, per plan. Next: run test, two mutations (reverted), typecheck, eslint, report.\\n\\n## \u2026\n- said: All 49 tests pass. Next, the two temporary `es.json` edits that the plan asks for, each reverted afterwards.\n- Bash: {\"command\": \"cp apps/web/src/i18n/es.json /tmp/es.json.orig\\nrun() { pnpm --dir apps/web exec vitest run src/i18n/i18n.test.ts -t \\\"series refusal\\\" 2>&1 | grep -v \\\"^\\\\s*$\\\" | head -30; cp /tmp/es.j\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -10; echo \\\"typecheck exit ${PIPESTATUS[0]}\\\"; pnpm exec eslint apps/web/src/i18n/i18n.test.ts; echo \\\"eslint exit $?\\\"\", \"timeout\": 600000}\n- said: The test fails on both edits, naming the file and the sentence, and `es.json` is restored. The typecheck aborted inside Node, so I'll check why.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo \\\"exit $?\\\"; head -40 /tmp/tc.log; grep -i \\\"heap\\\\|error TS\\\" /tmp/tc.log | head; free -g; node --version; grep '\\\"typecheck\\\"' ap\u2026\n- said: Node's default 2 GB heap on this runner is too small for `tsc`. I'll rerun with a larger heap, set for this command only and with no config change.\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=6144 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo \\\"exit $?\\\"; tail -20 /tmp/tc.log; git status --porcelain\", \"timeout\": 600000}\n- Bash: {\"command\": \"sed -i 's|^- Build: test edit done.*|- DONE: test edit; 49 tests pass; both es.json mutations failed then restored; typecheck (needs NODE_OPTIONS=--max-old-space-size=6144 here) and esli\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #10133 from the after-merge spot-check\"} --> The finding holds. `es` has no `hidden` in `LOCALES`, so Spanish is a language players can pick, but the series-refusal test never read the refusals through `t()` in Spanish. An `es.json` value l\u2026"
       },
+      "interruptions": 0,
       "issue": 10159,
       "kind": "review",
       "live": "reviewing",
