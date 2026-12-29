@@ -10,6 +10,7 @@ use crate::combat::{AttackTarget, attack_target_of, attack_targets, declare_atta
 use crate::config::{
     SKIRMISH_BACKROW_UNITS, SKIRMISH_HISTORY, SKIRMISH_LACKS, SKIRMISH_PIECES_LEAST, SKIRMISH_TURN,
 };
+use crate::effects::lasting::Lasting;
 use crate::effects::summon::{SummonCopyArgs, summon_copy_of};
 use crate::effects::targets::TargetSpec;
 use crate::loop_cap;
@@ -60,6 +61,14 @@ pub struct WaitingStarship {
     /// It waited before the skirmish began, so it needs no more pieces (R9264002).
     pub ready: bool,
     pub launched: bool,
+    /// What it has over its pieces, those of a copy too (R9965002).
+    #[serde(skip_serializing_if = "is_nothing")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<AttackHealth>", optional))]
+    pub gained: AttackHealth,
+}
+
+fn is_nothing(gained: &AttackHealth) -> bool {
+    *gained == AttackHealth::default()
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash)]
@@ -81,6 +90,10 @@ pub struct Skirmish {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<BTreeMap<String, Vec<String>>>", optional))]
     pub kin: BTreeMap<String, Vec<String>>,
+    /// R9965000.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Lasting>>", optional))]
+    pub lasting: Vec<Lasting>,
 }
 
 fn none_waits(starships: &PerPlayer<WaitingStarship>) -> bool {
