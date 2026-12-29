@@ -645,6 +645,7 @@ def test_the_sweep_notebook_triages_the_1v1_gate_on_the_fixture(monkeypatch):
     assert len(gate.games) == 3
     for matchup, rows in gate.games.groupby("matchup"):
         needed = gate_needed(matchup, len(rows))
+        needed = "none" if needed is None else needed
         assert f"{matchup}: {int(rows['won'].sum())}/{len(rows)} won (needed {needed})" in text
     assert "matchup" in text and "needed" in text
     timed = gate.games["slowest_decision_ms"].notna().sum()
@@ -694,7 +695,7 @@ def test_the_sweep_notebook_shows_a_failing_1v1_gate(monkeypatch, tmp_path):
     executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": failing_1v1_gate(tmp_path / "gate.jsonl")})
     assert not [output for output in outputs_of(executed) if output.output_type == "error"]
     text = streams(executed)
-    assert "ai-vs-random: 1/2 won (needed 2), FAILS: won 1, short of the 2 needed; 1 fallbacks; 2 replay errors" in text
+    assert "ai-vs-random: 1/2 won (needed none), FAILS: 1 fallbacks; 2 replay errors" in text
     assert "ai-vs-greedy: 0/1 won (needed 0), FAILS: 1 rejected; 1 sim panics; 1 thrown" in text
     assert (
         "gate:v3:ai-vs-random:1 (ai-vs-random, subject p1): not won after 40 actions; 1 fallbacks, 2 replay errors"
@@ -707,6 +708,19 @@ def test_the_sweep_notebook_shows_a_failing_1v1_gate(monkeypatch, tmp_path):
     )
     assert "3 of 3 games carry a decision time; the slowest 3:" in text
     assert "gate:v3:ai-vs-random:1" in text and "slowest_decision_ms" in text
+
+
+def test_the_sweep_notebook_counts_wins_for_greedy_alone(monkeypatch, tmp_path):
+    """R10153000: four lost games miss greedy's count, and miss none where no win counts."""
+    lines = [
+        f"[gate {matchup} game] " + json.dumps(gate_game(f"gate:v3:{matchup}:{n}", [], gate_row(4), won=False))
+        for matchup in ("ai-vs-greedy", "hard-vs-easy")
+        for n in range(1, 5)
+    ]
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": gate_write(tmp_path / "gate.jsonl", lines)})
+    text = streams(executed)
+    assert "ai-vs-greedy: 0/4 won (needed 2), FAILS: won 0, short of the 2 needed" in text
+    assert "hard-vs-easy: 0/4 won (needed none), passes" in text
 
 
 def test_the_sweep_notebook_names_a_refusal_panic_and_thrown_error_for_a_bad_1v1_game(monkeypatch, tmp_path):
@@ -746,7 +760,7 @@ def test_the_sweep_notebook_fails_a_won_1v1_game_with_only_a_thrown_error(monkey
     executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": path})
     assert not [output for output in outputs_of(executed) if output.output_type == "error"]
     text = streams(executed)
-    assert "ai-vs-random: 1/1 won (needed 1), FAILS: 1 thrown" in text
+    assert "ai-vs-random: 1/1 won (needed none), FAILS: 1 thrown" in text
     assert "gate:v3:ai-vs-random:1 (ai-vs-random, subject p1): won after 0 actions; 1 thrown" in text
     assert "    thrown (p1): controller ai threw: canned boom" in text
     assert not any("ai-vs-random" in line and "passes" in line for line in text.splitlines())

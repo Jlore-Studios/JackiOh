@@ -1689,7 +1689,7 @@ pub(crate) struct DealSaveLine {
 /// R850000: deal `deal`'s games between `a` and `b` on `<base>:<deal>`, numbered as the live screen
 /// numbers them: a paired deal holds games `2d - 1` and `2d` with the seats swapped, an unpaired one
 /// game `deal`.
-fn deal_games(
+pub(crate) fn deal_games(
     a: &Entrant,
     b: &Entrant,
     base: &str,

@@ -980,21 +980,23 @@ promotion, sweep and live practice keep the live table.
 controllers (the AI, `greedy_action` or `random_action`, §10.7's random policy) and returns its log,
 hash and bookkeeping; `play_ai_turn` plays one AI turn out. A turn that reaches `AI_MATCH.turn_actions` (100)
 is ended for its player, with no decision asked, so an endless combo still leaves a result (R9700000).
-The gates (`AI_GATE`, played by `cargo jackioh gate` through `play_gate_game`) are three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
-needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC §9.9, R8719000, last measured in R9890000); only wins count.
+The gates (`AI_GATE`, played by `cargo jackioh gate` through `play_gate_game`) are two matchups (`Matchup::GATES`, R10153000) whose subject alternates seats, every game folded back to its hash. A run of n games
+against greedy needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC §9.9, R8719000, last measured in R9890000);
+`hard-vs-easy` counts none (`gate_needed` is `None`) and is held to clean games alone. `ai-vs-random` is no gate: the perf
+yardstick and `cargo jackioh trace` still play it.
 
 | Matchup | Subject | Opponent | Full run | Smoke run |
 | --- | --- | --- | --- | --- |
-| `ai-vs-random` | the AI on Easy | random policy on Easy | 95 of 100 | 18 of 20 |
 | `ai-vs-greedy` | the AI on Easy | greedy baseline on Easy | 37 of 50 | 14 of 20 |
-| `hard-vs-easy` | the AI on Hard | the AI on Easy | 39 of 50 | 15 of 20 |
+| `hard-vs-easy` | the AI on Hard | the AI on Easy | 4 clean games | 4 clean games |
 
 The perf gate times every decision of one ai-vs-greedy game in a smoke run and six in a full run;
 both also time two hand-built wide boards. It holds them within the node budget and under
 `AI_GATE.max_decision_ms`, and its four pinned fixtures (`tests/fixtures/pinned-*.json`, #1240; `x-cost-width`
 with every set previewed, as the sweep that found it plays, R9185000) under `AI_GATE.pinned_decision_ms`.
-Tuning changes the weights in `src/config.rs`, never the floors, the seed counts or the brief's rates. The gates see only a broken AI; whether a change made it
-stronger is a screen's question (`training/improve.md`, How you measure).
+Tuning changes the weights in `src/config.rs`, never the floors or the seed counts. The gates see only a broken AI; whether a change made it
+stronger is a screen's question (`training/improve.md`, How you measure), and whether the AI is better or worse than an older
+version of itself is `cargo jackioh compare-ai`'s (R10153001, `crates/tools/README.md`).
 
 Every gate game is clean (B31): nothing refused or thrown, no fallback, a result, a log that folds to
 its hash, and no panic caught in an AI's search (`SearchStats.sim_panics`, summed in `MatchRecord`,
@@ -1279,10 +1281,11 @@ R8000000 and R9664000 did.
 cargo test -p jackioh-ai                      # every AI test (the unit tests, tests/ai.rs, ai_slow.rs) but the ignored ones
 cargo test -p jackioh-ai -- --include-ignored # and the daily ones: the many-game sweeps, `#[ignore = "daily: …"]`
 cargo test -p jackioh-ai --test ai_slow       # one binary: CI gives each its own job (#873); the fast tests per PR (`rust (test ai slow)`), the many-game and sweep tests are `#[ignore = "daily: …"]`, run by `-- --ignored`
-cargo jackioh gate                            # the three gates and the perf gate at smoke size
+cargo jackioh gate                            # the gates and the perf gate at smoke size
 cargo jackioh gate --full                     # at full size (the daily super run plays it in shards)
 cargo jackioh gate --duos                     # the Duos gate: the Easy AI team against a random team and a greedy team (--games N)
-cargo jackioh gate --measure                  # measure the AI's win rates across all matchups on fresh tuning deals (--games N)
+cargo jackioh gate --measure                  # measure the AI's win rate against greedy on fresh tuning deals (--games N)
+cargo jackioh compare-ai                      # today's AI against the last release's, on today's cards (R10153001)
 cargo jackioh gate --full --shard 1/4 --out ai-gate-shards && cargo jackioh gate merge ai-gate-shards
 cargo jackioh trace ai-vs-greedy 3            # one gate game, turn by turn
 cargo jackioh sweep core-011 classic-020      # the shadow-ban sweep over these ids (no ids: every card)
