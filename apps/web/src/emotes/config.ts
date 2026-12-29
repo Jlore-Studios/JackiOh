@@ -4,6 +4,9 @@
 /** An emoji sticker's whole show: pop, bounce, hold and fade (issue §4, "2s total"). */
 export const EMOTE_EMOJI_MS = 2000;
 
+/** R10041003: the rays of light that burst behind a Legendary or Mythic sticker. */
+export const CHASE_BURST_RAYS = 12;
+
 /** A voice-line bubble's least span, whatever the line (issue §3). */
 export const EMOTE_BUBBLE_MIN_MS = 2000;
 /** …and never longer. */

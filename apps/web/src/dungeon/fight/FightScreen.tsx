@@ -34,6 +34,7 @@ import { PRACTICE_PACING, PRACTICE_PACING_REDUCED, type PracticePacing } from ".
 import type { StatusLine } from "../../statusLine.ts";
 import { useControllerState, usePacedTable } from "../../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../../practice/controller.ts";
+import { emoteHandField, fightEmoteHand } from "../../emotes/picked.ts";
 import { usePracticeEmotes } from "../../practice/emotes.ts";
 import { createPracticeHost, type PracticeHost } from "../../practice/host.ts";
 import type { PracticeStartConfig } from "../../practice/protocol.ts";
@@ -107,6 +108,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
       humanSeat: "p1",
       deck: { kind: "random" },
       run: fight,
+      ...emoteHandField(fightEmoteHand("dungeon", fight.seed)),
     };
     if (attempt.resume) {
       // R3476000: a kept fight that does not fold is dealt fresh.
