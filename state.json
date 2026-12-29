@@ -3093,7 +3093,7 @@
       "started_at": "2026-12-28T22:02:10Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "muse",
