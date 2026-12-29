@@ -7,8 +7,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "battlegrounds-069";
 
 const DOSE_STEP: &str = "dose";
-
-const CHANCE: f64 = 0.5;
+const PERCENT: f64 = 100.0;
 
 /// The first Unit of `controller`'s that damage killed.
 fn first_hurt(state: &GameState, event: &ReplacedEvent, controller: PlayerId) -> Option<String> {
@@ -26,8 +25,9 @@ fn dose(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(id) = unit else {
         return Vec::new();
     };
-    let lives = ctx.rng.chance(CHANCE);
-    let mut effects = vec![report_chance(ChanceRoll::of(lives, CHANCE, 0, "Buffed", "Destroyed"))];
+    let odds = f64::from(param(&*ctx, "chance")) / PERCENT;
+    let lives = ctx.rng.chance(odds);
+    let mut effects = vec![report_chance(ChanceRoll::of(lives, odds, 0, "Buffed", "Destroyed"))];
     if lives {
         let target = json!({ "of": "instance", "instanceId": id });
         let gain = param(&*ctx, "buff");

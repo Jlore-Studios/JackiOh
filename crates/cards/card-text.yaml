@@ -19446,8 +19446,8 @@ battlegrounds-068: # Plagiarized: Core Dump
 battlegrounds-069: # Pocket Peptides
   zh:
     name: "口袋多肽"
-    base: "当伤害将要杀死一个友方单位时揭示：有50%的几率为其恢复所有生命值并使其获得+{buff}/+{buff}。"
-    radiant: "当伤害将要杀死一个友方单位时揭示：有50%的几率为其恢复所有生命值并使其获得+{buff}/+{buff}。"
+    base: "当伤害将要杀死一个友方单位时揭示：有{chance}%的几率为其恢复所有生命值并使其获得+{buff}/+{buff}。"
+    radiant: "当伤害将要杀死一个友方单位时揭示：有{chance}%的几率为其恢复所有生命值并使其获得+{buff}/+{buff}。"
 vaingloriousplus-001: # Ozo
   flavour: He throws the ring, chases the ring and is somehow always already under the ring.
   voice:

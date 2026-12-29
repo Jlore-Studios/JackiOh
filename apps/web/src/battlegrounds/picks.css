@@ -198,6 +198,8 @@
 
 .bg-find button {
   min-height: var(--hit-min);
+  padding-inline: 0;
+  font-size: clamp(var(--type-sm), 3.8vw, var(--type-lg));
   border-radius: var(--radius-md);
 }
 

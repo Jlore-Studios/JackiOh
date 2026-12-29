@@ -11090,10 +11090,9 @@ cards:
     base: "Se revela cuando muere una Unidad aliada que no sea Ficha, una vez por combate: Invoca una copia X/X sin cambios de ella, donde X es {multiplier}× el nivel de tu taberna."
     radiant: "Se revela cuando muere una Unidad aliada que no sea Ficha, una vez por combate: Invoca una copia X/X sin cambios de ella, donde X es {multiplier}× el nivel de tu taberna."
   battlegrounds-069:
-    from: "f831e15f-39da906d"
     name: "Péptidos de bolsillo"
-    base: "Se revela cuando el daño mataría a una Unidad aliada: 50% de probabilidad de restaurar toda su salud y otorgarle +{buff}/+{buff}."
-    radiant: "Se revela cuando el daño mataría a una Unidad aliada: 50% de probabilidad de restaurar toda su salud y otorgarle +{buff}/+{buff}."
+    base: "Se revela cuando el daño mataría a una Unidad aliada: {chance}% de probabilidad de restaurar toda su salud y otorgarle +{buff}/+{buff}."
+    radiant: "Se revela cuando el daño mataría a una Unidad aliada: {chance}% de probabilidad de restaurar toda su salud y otorgarle +{buff}/+{buff}."
   vaingloriousplus-001:
     from: "06950cd9-76124463"
     name: "Ozo"
