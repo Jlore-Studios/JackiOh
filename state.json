@@ -8131,6 +8131,29 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10150,
+          10083,
+          10071
+        ],
+        "building": [],
+        "ends": "2026-12-29T13:45:22Z",
+        "paths": [
+          "apps/web/src/fx/types.ts",
+          "apps/web/src/fx/constants.ts",
+          "apps/web/src/fx/constants.test.ts",
+          "apps/web/src/fx/director.ts",
+          "apps/web/src/fx/dom.ts",
+          "apps/web/src/fx/fx.css",
+          "apps/web/src/fx/css.test.ts",
+          "apps/web/src/fx/layers.ts",
+          "apps/web/src/fx/layerBudget.test.ts",
+          "apps/web/src/fx/cues.test.ts",
+          "spec/10-engine-guide/10.10-client-rendering.md"
+        ],
+        "since": "2026-12-29T11:45:22Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T11:36:50Z",
