@@ -5442,6 +5442,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10130": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-29T02:45:46Z",
+      "issue": 10117,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
