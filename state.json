@@ -38330,14 +38330,6 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": "- Bash: {\"command\": \"cd /tmp/w; cat > sp2.py <<'E'\\nimport sys; sys.path.insert(0,'/tmp/w')\\nfrom lib import *\\nfrom collections import Counter\\ny=yaml.safe_load(open(Y,encoding='utf8'))\\ntxt='\\\\n'.join(c.ge\u2026\n- Bash: {\"command\": \"cd /tmp/w; grep -n \\\"Tambahan statistik\\\" t*.txt | head; sed -i 's/Tambahan statistik pada kartu/Buff statistik pada kartu/' t*.txt; python3 asm.py >asm.log\\ncat > spw.py <<'E'\\nimport s\u2026\n- said: The words are in `id.yaml`, and the keyword check is down from 531 gaps to 15. All 15 are simple spellings, which I'm adding now. Next come the interface entries, then the second read.\n- Bash: {\"command\": \"cd /tmp/w; sed -i \\\"s/tx=s.split('\\\\\\\\\\\\\\\\nsentences:\\\\\\\\\\\\\\\\n')\\\\[1\\\\]/tx=s.split('\\\\\\\\\\\\\\\\nsentences:\\\\\\\\\\\\\\\\n')[1].replace('\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\n','\\\\\\\\\\\\\\\\n ')/; s/\\\\\\\"Exile\\\\\\\":\\\\[/\\\\\\\"\u2026\n- Bash: {\"command\": \"cd /tmp/w; W=/home/runner/work/_temp/work/item-9606; grep -n \\\"ark-of-ashes:\\\" -A5 $W/crates/cards/languages/id.yaml $W/crates/cards/languages/es.yaml | cut -c1-520; grep -n \\\"Holds Radi\u2026\n- Bash: {\"command\": \"cd /tmp/w; cat > iface.py <<'E'\\nimport json,yaml\\nW='/home/runner/work/_temp/work/item-9606/'\\nV='''Jebakan Arena\\nStimmy Magang\\nMasokisme Terbongkar\\nJiplakan: Core Dump\\nAwal tempur:\u2026\n- said: `cargo jackioh translations` now lists nothing missing or outdated for `id`, and all 22 export checks pass. Next is switching the language on, modeled on the Spanish go-live commit.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9606; sed -i 's/^\\\\(## Log\\\\)/translations lists nothing for id, export tests pass (22:37). Next: go-live code, docs, fragment, pictures, second read\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9606; grep -n \\\"hidden\\\\|tag:\\\\|matches\\\\|code\\\" apps/web/src/i18n/i18n.ts | head -60; grep -rn \\\"hidden language\\\\|R9596000\\\\|\\\\\\\"id\\\\\\\"\\\\|'id'\\\\|In\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9606; sed -n 1,525p e2e/cypress/component/languages.cy.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9606; sed -n 100,595p docs/i18n.md | cut -c1-1500; sed -n 1856,1920p apps/web/src/i18n/i18n.test.ts; sed -n 20,130p apps/web/src/net/languageOffer.te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9606; sed -n 1856,1935p apps/web/src/i18n/i18n.test.ts; sed -n 25,135p apps/web/src/net/languageOffer.test.ts; grep -n '\\\"en\\\", \\\"zh-CN\\\"' -r apps/we\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9606; sed -n 1,112p docs/i18n.md | cut -c1-700; echo =====; sed -n 112,330p docs/i18n.md | cut -c1-420\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9606; sed -n 330,595p docs/i18n.md | cut -c1-330; python3 - <<'E'\\nimport re\\nL=open('docs/i18n.md').read().split('\\\\n')\\nhdr=None\\nfor i,l in enumer\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9606; python3 - <<'E'\\nimport yaml\\nL=open('docs/i18n.md').read().split('\\\\n'); T=yaml.safe_load(open('crates/cards/languages/id.yaml'))['terms']\\nse\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9606; for w in \\\"[Pp]osisi [Ss]erang\\\\b\\\" \\\"[Pp]osisi [Mm]enyerang\\\" \\\"[Pp]osisi [Bb]ertahan\\\" \\\"sisa permainan\\\" \\\"sisa game\\\" \\\"[Kk]artu arena\\\" \\\"\u2026\n- Bash: {\"command\": \"cd /tmp/w; sed -i 's/Posisi Menyerang/Posisi Serang/g; s/kebal kerusakan/kebal terhadap kerusakan/g' t*.txt; grep -n \\\"[Kk]artu di arena\\\\|berkurang\\\\|Plagiat\\\\|posisi\\\" t*.txt | cut -c1\u2026\n- Bash: {\"command\": \"cd /tmp/w; sed -i 's/Begitu semuanya sudah memulihkan {heal} Nyawa/Begitu Unitmu memulihkan total {heal} Nyawa/' t10.txt; sed -i 's/tapi semuanya Bercahaya/tapi semua kartunya Bercahaya/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9606; export CARGO_TARGET_DIR=/home/runner/work/JackiOh/JackiOh/target; nohup sh scripts/build-wasm.sh > /tmp/w/wasm.log 2>&1 &\\ncd /tmp/w; cat >> pa\u2026\n- Bash: {\"command\": \"cd /tmp/w; tail -c +29501 pairs.txt | head -c 29500\"}\n- Bash: {\"command\": \"cd /tmp/w; tail -c +59001 pairs.txt | head -c 29500\"}\n- said: The first 790 lines agree with their English, so I'm reading on.\n- Bash: {\"command\": \"cd /tmp/w; tail -1 wasm.log; tail -c +88501 pairs.txt | head -c 29500\"}\n- Bash: {\"command\": \"cd /tmp/w; tail -c +118001 pairs.txt | head -c 29500\"}\n- Bash: {\"command\": \"cd /tmp/w; tail -c +147501 pairs.txt | head -c 29500\"}\n- Bash: {\"command\": \"cd /tmp/w; tail -c +177001 pairs.txt | head -c 29500\"}\n- said: Up to line 1864 there's one ambiguity to fix: 855, \"di sebelahnya\".\n- Bash: {\"command\": \"cd /tmp/w; tail -1 wasm.log; tail -c +206501 pairs.txt | head -c 29500\"}\n- Bash: {\"command\": \"cd /tmp/w; tail -c +236001 pairs.txt | head -c 29500\"}\n- Bash: {\"command\": \"cd /tmp/w; tail -c +265501 pairs.txt | head -c 29500\"}\n- Bash: {\"command\": \"cd /tmp/w; tail -c +295001 pairs.txt | head -c 29500\"}\n- Bash: {\"command\": \"cd /tmp/w; tail -c +324501 pairs.txt | head -c 29500\"}\n- Bash: {\"command\": \"cd /tmp/w; tail -c +354001 pairs.txt | head -c 29500\"}\n- Bash: {\"command\": \"cd /tmp/w; tail -c +383501 pairs.txt | head -c 29500\"}\n- Bash: {\"command\": \"cd /tmp/w; cat > fix2.py <<'E'\\nimport re,glob\\nR={855:[(\\\"tiap Unit di sebelahnya\\\",\\\"tiap Unit di sebelah kartu ini\\\")],\\n2862:[(\\\"Kamu boleh menawar\\\",\\\"Kamu boleh membarter\\\")],\\n324\u2026\n- tool error: Exit code 2 17 lines changed; missed set() <class 'dict'> ['names', 'kept', 'jokes'] names {'core-001': 'D-fender Besar', 'core-003': 'Pembela Rumah Benar', 'core-004': 'Gary si Penjudi', 'core-006':\u2026\n- said: Reapplying the lines, and checking the referenced card names while the WASM build runs.\n- Bash: {\"command\": \"cd /tmp/w; cat > refs.py <<'E'\\nimport sys,re,json,glob\\nsys.path.insert(0,'/tmp/w')\\nfrom lib import *\\nN=json.load(open('names.json'))['names']\\nen={}\\nfor k in cards: en.setdefault(k[\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 11:30pm (UTC)\n- said: You've hit your 5-hour limit \u00b7 resets 11:30pm (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-29T23:31:21Z",
-        "lifted": "2026-12-29T23:31:53Z",
-        "owner": "claude-3",
-        "since": "2026-12-29T23:11:21Z",
-        "until": "2026-12-29T23:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -38358,9 +38350,9 @@
       "planned_tier": "strong",
       "provider": "claude-3",
       "round_tier": "strong",
-      "run_id": "52621944427",
+      "run_id": "pending:6945d6f6-1798587198",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T21:54:06Z",
+      "started_at": "2026-12-29T23:34:07Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -47951,9 +47943,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T23:33:00Z",
+    "at": "2026-12-29T23:34:07Z",
     "url": "",
-    "what": "revise #10200 on claude-3"
+    "what": "build #9606 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-29T23:20:17Z",
