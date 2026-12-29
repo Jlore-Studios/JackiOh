@@ -40,13 +40,16 @@
 
 /* ---------------------------------------------------------------------------- colors per pack --- */
 
-.pack-object[data-pack="Core"] {
+/* Keyed on `data-pack` alone, so the Shop's stage wears them too (R10188000). They follow `.pack-object`'s
+   defaults, of the same specificity, and so win by order. */
+
+[data-pack="Core"] {
   --pack-foil-a: var(--pal-slate-700);
   --pack-foil-b: var(--pal-slate-900);
   --pack-accent: var(--pal-ink-300);
 }
 
-.pack-object[data-pack="Classic"] {
+[data-pack="Classic"] {
   --pack-foil-a: var(--pal-wood-600);
   --pack-foil-b: var(--pal-brass-950);
   --pack-accent: #e6b35c;
@@ -54,7 +57,7 @@
   --pack-crimp-b: #8c7220;
 }
 
-.pack-object[data-pack="Classic+"] {
+[data-pack="Classic+"] {
   --pack-foil-a: #2c5a2a;
   --pack-foil-b: #0f2e0a;
   --pack-accent: #9dff8a;
@@ -62,7 +65,7 @@
   --pack-crimp-b: #8c7220;
 }
 
-.pack-object[data-pack="Meditative"] {
+[data-pack="Meditative"] {
   --pack-foil-a: var(--pal-parchment);
   --pack-foil-b: #b8ad93;
   --pack-accent: var(--pal-red-600);
@@ -72,7 +75,7 @@
 }
 
 /* Meditative's paper turned to ink, its red seal kept: the set beside it, as Classic+ is Classic's. */
-.pack-object[data-pack="Meditative+"] {
+[data-pack="Meditative+"] {
   --pack-foil-a: #3a332b;
   --pack-foil-b: var(--pal-wood-900);
   --pack-accent: var(--pal-parchment);
@@ -81,7 +84,7 @@
 }
 
 /* Stinkyscape (#1884): the set mark's deep-space disc and its green planet. */
-.pack-object[data-pack="Stinkyscape"] {
+[data-pack="Stinkyscape"] {
   --pack-foil-a: var(--pal-jade-900);
   --pack-foil-b: var(--pal-slate-900);
   --pack-accent: var(--pal-jade-400);
@@ -90,7 +93,7 @@
 }
 
 /* Training Grounds (#2204): the set mark's practice-sword wood, its straw target and the target's red rings. */
-.pack-object[data-pack="Training Grounds"] {
+[data-pack="Training Grounds"] {
   --pack-foil-a: var(--pal-wood-600);
   --pack-foil-b: var(--pal-wood-900);
   --pack-accent: var(--pal-gold-300);
@@ -99,7 +102,7 @@
 }
 
 /* Stinkyscape+ (#3573): the Mindustrial set's riveted slate plate and its brass and ember trim. */
-.pack-object[data-pack="Stinkyscape+"] {
+[data-pack="Stinkyscape+"] {
   --pack-foil-a: var(--pal-slate-700);
   --pack-foil-b: var(--pal-slate-900);
   --pack-accent: var(--pal-copper-400);
@@ -109,7 +112,7 @@
 
 /* Felinors vs Humans (#5222): its mark's two halves, a Felinor's ember orange against a Human's blue, gold
    lightning between them. */
-.pack-object[data-pack="Felinors vs Humans"] {
+[data-pack="Felinors vs Humans"] {
   --pack-foil-a: var(--pal-blue-600);
   --pack-foil-b: var(--pal-blue-800);
   --pack-accent: var(--pal-gold-300);
@@ -119,7 +122,7 @@
 
 /* Stinkyscape++ (#5677): Stinkyscape's deep-space disc turned the other way, its green planet's two pluses
    for the accent and the planet's gold ring on the crimp. */
-.pack-object[data-pack="Stinkyscape++"] {
+[data-pack="Stinkyscape++"] {
   --pack-foil-a: var(--pal-slate-900);
   --pack-foil-b: var(--pal-jade-900);
   --pack-accent: var(--pal-jade-400);
@@ -129,7 +132,7 @@
 
 /* Vainglorious (#8144): its mark's crimson heater shield for the foil, the crown's gold for the accent and the
    crimp. */
-.pack-object[data-pack="Vainglorious"] {
+[data-pack="Vainglorious"] {
   --pack-foil-a: var(--pal-red-600);
   --pack-foil-b: var(--pal-lacquer-900);
   --pack-accent: var(--pal-gold-300);
@@ -139,7 +142,7 @@
 
 /* Vainglorious+ (#9663): Vainglorious's crimson shield sunk in the River's deep blue, its plus and its crystal for
    the accent, the crown's gold on the crimp. */
-.pack-object[data-pack="Vainglorious+"] {
+[data-pack="Vainglorious+"] {
   --pack-foil-a: var(--pal-blue-800);
   --pack-foil-b: var(--pal-red-600);
   --pack-accent: var(--pal-jade-400);
@@ -147,13 +150,13 @@
   --pack-crimp-b: var(--pal-lacquer-900);
 }
 
-.pack-object[data-pack="global"] {
+[data-pack="global"] {
   --pack-foil-a: #5b3fa0;
   --pack-foil-b: var(--pal-slate-900);
   --pack-accent: var(--pal-amethyst-300);
 }
 
-.pack-object[data-pack="cosmetic"] {
+[data-pack="cosmetic"] {
   --pack-foil-a: #8a2d6b;
   --pack-foil-b: #2a0f21;
   --pack-accent: #ff8ad0;
@@ -162,7 +165,7 @@
 }
 
 /* The dungeon run's reward packs (#3588), from palette.css: ember red for the beaten enemy's deck. */
-.pack-object[data-pack="dungeon-enemy"] {
+[data-pack="dungeon-enemy"] {
   --pack-foil-a: var(--pal-red-600);
   --pack-foil-b: var(--pal-wood-950);
   --pack-accent: var(--pal-copper-400);
@@ -171,7 +174,7 @@
 }
 
 /* Near-black foil with a gold face and a red seal for the boss's deck. */
-.pack-object[data-pack="dungeon-boss"] {
+[data-pack="dungeon-boss"] {
   --pack-foil-a: var(--pal-wood-800);
   --pack-foil-b: var(--pal-black);
   --pack-accent: var(--pal-gold-300);
@@ -180,7 +183,7 @@
 }
 
 /* Deep water blue for the random pack. */
-.pack-object[data-pack="dungeon-random"] {
+[data-pack="dungeon-random"] {
   --pack-foil-a: var(--pal-blue-800);
   --pack-foil-b: var(--pal-slate-900);
   --pack-accent: var(--pal-verdigris-400);
@@ -189,7 +192,7 @@
 }
 
 /* Aged brass for the type, tag or rarity pack. */
-.pack-object[data-pack="dungeon-filter"] {
+[data-pack="dungeon-filter"] {
   --pack-foil-a: var(--pal-brass-600);
   --pack-foil-b: var(--pal-brass-950);
   --pack-accent: var(--pal-brass-200);

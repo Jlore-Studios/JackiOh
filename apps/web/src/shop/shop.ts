@@ -79,6 +79,9 @@ export const shopTestid = {
   /** A dialog on desktop, a sheet on a phone (#5819). */
   detail: "shop-detail",
   detailObject: "shop-detail-object",
+  /** R10188000: the stage behind the detail's pack, and its fixed places, the front one being 0. */
+  stage: "shop-stage",
+  stageSlot: (index: number) => `shop-stage-slot-${String(index)}`,
   detailOdds: "shop-detail-odds",
   qty: "shop-qty",
   dec: "shop-qty-dec",
@@ -145,6 +148,9 @@ export const shopTestid = {
   chaseConfirm: (id: string) => `shard-confirm-${id}`,
   chaseCancel: (id: string) => `shard-cancel-${id}`,
 } as const;
+
+/** R10188000: the most packs the detail's stage draws; a larger quantity is said by its number alone. */
+export const STAGE_PACKS_MAX = 5;
 
 /** A bought pack's flight into its kind's unopened count; `shop.css` reads it as `--shop-fly-ms`. */
 export const SHOP_FLY_MS = 600;

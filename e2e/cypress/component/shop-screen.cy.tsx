@@ -605,6 +605,76 @@ describe("R10187000 the Shop is one framed cabinet", () => {
   }
 });
 
+/** R10188000: opens Core's page from a wallet of `jlore`; a buy answers with one pack gone. */
+function openStage(viewport: { width: number; height: number }, account: string): void {
+  const price = packsInfo().price;
+  cy.viewport(viewport.width, viewport.height);
+  serveFixtures({ wallet: { jlore: 10 * price }, buy: { pack: "Core", jlore: 5 * price, unopened: 5 } });
+  cy.mount(<ShopRoute token={account} />);
+  waitForPacks();
+  cy.get(byTestid(shopTileId("Core"))).click();
+  cy.get(byTestid(shopTestid.stage)).should("exist");
+}
+
+describe("R10188000 the pack's page shows the packs on a stage", () => {
+  for (const viewport of CABINET_VIEWPORTS) {
+    const size = `${String(viewport.width)}x${String(viewport.height)}`;
+
+    it(`R10188000 five packs fit the stage and Buy stays in reach at ${size}`, () => {
+      openStage(viewport, `token-stage-${size}`);
+      cy.get(byTestid(shopTestid.quick(5))).click();
+      cy.get(byTestid(shopTestid.stage)).should(($stage) => {
+        const root = $stage[0]!;
+        expect(running(root), "the drop has ended").to.eq(false);
+        const stage = root.getBoundingClientRect();
+        const packs = [...root.querySelectorAll<HTMLElement>(".pack-object")];
+        expect(packs, "the packs drawn").to.have.length(5);
+        for (const pack of packs) {
+          const box = pack.getBoundingClientRect();
+          expect(box.left, "a pack's left side").to.be.at.least(stage.left - EDGE_TOLERANCE_PX);
+          expect(box.right, "a pack's right side").to.be.at.most(stage.right + EDGE_TOLERANCE_PX);
+          expect(box.bottom, "a pack's foot").to.be.at.most(stage.bottom + EDGE_TOLERANCE_PX);
+        }
+        const dialog = root.closest<HTMLElement>(".dialog")!;
+        expect(dialog.scrollWidth, "no sideways overflow in the page").to.be.at.most(dialog.clientWidth);
+      });
+      expectNoHorizontalOverflow(viewport);
+      cy.get(byTestid(shopBuyId("Core"))).scrollIntoView();
+      cy.get(byTestid(shopBuyId("Core"))).should(($buy) => {
+        expectTappable($buy[0]!, `Buy at ${size}`);
+      });
+    });
+  }
+
+  if (SHOTS) {
+    for (const [device, viewport] of [["desktop", CABINET_VIEWPORTS[0]], ["phone", CABINET_VIEWPORTS[1]]] as const) {
+      it(`R10188000 choosing an amount and buying on a ${device}`, () => {
+        openStage(viewport, `token-stage-film-${device}`);
+        const hold = (): void => {
+          let shown = 0;
+          cy.then(() => {
+            shown = performance.now();
+          });
+          cy.get(byTestid(shopTestid.stage)).should(() => {
+            expect(performance.now() - shown, "the step's time in the film").to.be.at.least(FILM_HOLD_MS);
+          });
+        };
+        hold();
+        for (const id of [shopTestid.inc, shopTestid.inc, shopTestid.dec, shopTestid.quick(10), shopTestid.quick(1), shopTestid.quick(5)]) {
+          cy.get(byTestid(id)).click();
+          hold();
+        }
+        evidenceShot(`shop-stage/${device}-five`, { capture: "viewport" });
+        cy.get(byTestid(shopBuyId("Core"))).click();
+        hold();
+        cy.get(byTestid(SHOP_CONFIRM)).click();
+        cy.get(byTestid(SHOP_BOUGHT)).should("exist");
+        hold();
+      });
+    }
+  }
+});
+
 // R9598000: each tab, a pack's detail and the question before a purchase, in words about a third longer than English.
 /**
  * The Shop under a root that draws again with the language, as the app's does. Another account than the earlier tests', as

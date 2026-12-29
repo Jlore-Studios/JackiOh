@@ -1,5 +1,7 @@
 // The Card Packs product detail (#5819, part of #5816, §14.3): a link to "Odds & pity" on `/purchases`, a
-// quantity capped by `PACKS_BUY_MAX` and the wallet, and a Buy that asks first (R2683000's pattern). THE
+// quantity capped by `PACKS_BUY_MAX` and the wallet, and a Buy that asks first (R2683000's pattern). The
+// quantity also shows as packs on a stage (R10188000): fixed places marked on or off in the number's own
+// render, so the stylesheet moves them and nothing here times or queues a drop. THE
 // SERVER DECIDES (rule 7): the price and the wallet are the caller's reads, and a refusal shows the server's
 // words through `t()` (R711000) with nothing moved.
 // ONE SPEND AT A TIME (R2378000): while any spend of the tab is out, a press sends nothing. `onBought` hands
@@ -24,12 +26,15 @@ import { openTray } from "../packs/HeldPacksTray.tsx";
 import PackObject from "../packs/PackObject.tsx";
 import { packName, packTestid } from "../packs/packs.ts";
 import { followInApp } from "../routes/nav.tsx";
-import { SHOP_FLY_MS, buyCap, clampCount, shopTestid, shortfallOf } from "./shop.ts";
+import { SHOP_FLY_MS, STAGE_PACKS_MAX, buyCap, clampCount, shopTestid, shortfallOf } from "./shop.ts";
 import { shopPath } from "./storefront.ts";
 import { storefrontTopBarTestid } from "./StorefrontTopBar.tsx";
 import "./pack-grid.css";
 
 const QUICK_PICKS: readonly number[] = [1, 5, 10];
+
+/** R10188000: the places beside the front pack, the farther ones first so the nearer paint over them. */
+const BESIDE_SLOTS: readonly number[] = Array.from({ length: STAGE_PACKS_MAX - 1 }, (_, index) => STAGE_PACKS_MAX - 1 - index);
 
 function subscribeSheet(onChange: () => void): () => void {
   return subscribeTo(PHONE_SHEET_QUERY, onChange);
@@ -154,20 +159,35 @@ export default function PackDetail({
         sheet={sheet}
         actions={[]}
       >
-        <div className="shop-detail__object">
-          <PackObject pack={pack} size="hero" state={busy ? "pressed" : "idle"} testid={shopTestid.detailObject} />
-          {flights === 0 || reduced ? null : (
+        <div className="shop-stage" data-testid={shopTestid.stage} data-pack={pack} data-motion={reduced ? "reduce" : "full"}>
+          {BESIDE_SLOTS.map((slot) => (
+            // A screen reader meets the front pack alone; the quantity's <output> says the count.
             <span
-              key={flights}
-              ref={flyRef}
-              className="shop-fly"
+              key={slot}
+              className="shop-stage__slot"
+              data-testid={shopTestid.stageSlot(slot)}
+              data-slot={slot}
+              data-on={slot < qty}
               aria-hidden="true"
-              data-testid={shopTestid.fly(pack)}
-              style={{ "--shop-fly-ms": `${String(SHOP_FLY_MS)}ms` } as CSSProperties}
             >
-              <PackObject pack={pack} size="hero" />
+              <PackObject pack={pack} size="scene" />
             </span>
-          )}
+          ))}
+          <div className="shop-detail__object">
+            <PackObject pack={pack} size="scene" state={busy ? "pressed" : "idle"} testid={shopTestid.detailObject} />
+            {flights === 0 || reduced ? null : (
+              <span
+                key={flights}
+                ref={flyRef}
+                className="shop-fly"
+                aria-hidden="true"
+                data-testid={shopTestid.fly(pack)}
+                style={{ "--shop-fly-ms": `${String(SHOP_FLY_MS)}ms` } as CSSProperties}
+              >
+                <PackObject pack={pack} size="scene" />
+              </span>
+            )}
+          </div>
         </div>
         <p className="shop-detail__odds">
           <a href={paths.purchases} data-testid={shopTestid.detailOdds} onClick={followInApp(paths.purchases)}>

@@ -1,6 +1,7 @@
 /* The Card Packs grid and its product detail (#5819, part of #5816, SPEC §14.3): one tile per
    shipped pack kind, in a row per set family led by the set's mark (R10187000), two to four columns on
-   desktop and one or two on a phone, with even tile heights; the detail's quantity stepper and quick picks; and a bought pack's copy flying into the
+   desktop and one or two on a phone, with even tile heights; the detail's stage, where the quantity stands as
+   packs in the set's colors (R10188000), and its quantity stepper and quick picks; and a bought pack's copy flying into the
    top bar's held-packs badge (`--shop-fly-x`/`--shop-fly-y`, measured by `PackDetail`; up and right
    when no badge is drawn). The only keyframes here move transform and opacity,
    and they sit in the one gate below, as the shelf's flight did: with the system's reduced motion
@@ -121,11 +122,62 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The product detail's large pack, which the bought copy flies from. */
+/* R10188000: the stage in the set's colors (`[data-pack]`, pack-object.css), its foils mixed and darkened so
+   the pack and its accent glow stand out. It clips nothing and takes no transform: the bought pack's
+   copy flies out of it along a path measured in untransformed pixels. */
+.shop-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-self: stretch;
+  padding: var(--space-6) 0;
+  border: 1px solid color-mix(in srgb, var(--pack-accent) 55%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, color-mix(in srgb, var(--pack-foil-a), var(--pack-foil-b)) 55%, var(--pal-black));
+}
+
+/* The front pack, which the bought copy flies from. */
 .shop-detail__object {
   position: relative;
   display: flex;
   justify-content: center;
+}
+
+/* The packs beside and behind the front one, standing where the stepper's count puts them: each place is
+   fixed, its offset a share of a pack's width, and one not counted waits above the stage, unseen. */
+.shop-stage__slot {
+  --shop-slot-x: 0%;
+  --shop-slot-scale: 0.92;
+
+  position: absolute;
+  top: var(--space-6);
+  left: 50%;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  transform: translate(calc(var(--shop-slot-x) - 50%), 0) scale(var(--shop-slot-scale));
+}
+
+.shop-stage__slot[data-slot="1"] {
+  --shop-slot-x: -25%;
+}
+
+.shop-stage__slot[data-slot="2"] {
+  --shop-slot-x: 25%;
+}
+
+.shop-stage__slot[data-slot="3"] {
+  --shop-slot-x: -44%;
+  --shop-slot-scale: 0.84;
+}
+
+.shop-stage__slot[data-slot="4"] {
+  --shop-slot-x: 44%;
+  --shop-slot-scale: 0.84;
+}
+
+.shop-stage__slot[data-on="false"] {
+  opacity: 0;
+  transform: translate(calc(var(--shop-slot-x) - 50%), -30%) scale(var(--shop-slot-scale));
 }
 
 /* The copy of a bought pack, over the pack it was bought from, invisible until it flies. */
@@ -182,6 +234,13 @@
   :root:not([data-reduce-motion="true"]) .shop-tile:hover,
   :root:not([data-reduce-motion="true"]) .shop-tile:focus-visible {
     transform: translateY(-4px);
+  }
+
+  /* A drop and a lift are one transition, so it turns round from wherever it is and no press queues one. */
+  :root:not([data-reduce-motion="true"]) .shop-stage[data-motion="full"] .shop-stage__slot {
+    transition:
+      transform var(--motion-base) var(--ease-out),
+      opacity var(--motion-base) var(--ease-out);
   }
 
   :root:not([data-reduce-motion="true"]) .shop-fly {
