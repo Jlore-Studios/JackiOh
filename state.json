@@ -36072,6 +36072,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T09:07:50Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-4` (claude, opus) rejected it: `apps/web/src/i18n/tr.json:1141`: About 17 strings append \"oyuncusu\" (\"the player\") to a filled-in card, deck, quest, card count or lobby code, so they say somet"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 1,
       "waiting_comment": 8179159152
