@@ -43912,15 +43912,17 @@
     "what": "plan #10187 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-29T10:23:00Z",
+    "at": "2026-12-29T10:36:35Z",
     "notes": [
-      "#10162: `rust (test cards, ai)` red in CI run 52493015794; its other early jobs have until 2026-12-29T10:25:02Z to report",
-      "delivered build #10159 on claude-6 (run 52497561672): built",
-      "delivered revise #10168 on claude-6 (run 52489416586): built",
-      "started review #10180 on claude-6 (run 52500899658)",
-      "started review #10168 on claude-6 (run 52501052556)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 101%, too close to its 100% cap to start a long run (it starts under 90%); it resets at 2026-12-29T12:00:00Z; it can start a build or a plan again in 1h 31m; `claude-4` 5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-29T12:50:00Z; it can start a build or a plan again in 2h 21m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (77 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #10180 on claude-6 (run 52500899658): approved",
+      "delivered revise #10161 on claude-7 (run 52493411975): built",
+      "delivered review #10151 on claude-6 (run 52490976297): interrupted",
+      "started review #10161 on claude-7 (run 52503495957)",
+      "started plan #10196 on claude-3 (run 52503645185)",
+      "started plan #10187 on claude-3 (its run is not listed yet)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 101%, too close to its 100% cap to start a long run (it starts under 90%); it resets at 2026-12-29T12:00:00Z; it can start a build or a plan again in 1h 14m; `claude-4` 5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-29T12:50:00Z; it can start a build or a plan again in 2h 04m; `claude-6` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-29T13:00:00Z; it can start a build or a plan again in 1h 14m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "#10196: typed it Bug",
+      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (84 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44641,7 +44643,7 @@
     "52503495957": "2026-12-29T10:43:12Z",
     "52503645185": "2026-12-29T10:44:08Z"
   },
-  "loop_tick": "2026-12-29T10:23:00Z",
+  "loop_tick": "2026-12-29T10:36:35Z",
   "machine_disk": {
     "issue": null,
     "reading": {
