@@ -236,7 +236,8 @@ for file in $files; do
     # The store's SQL outside src/db/ (#8554): acceptance.rs holds every server source that runs
     # SQL to db_store (ci_scope_runs_the_store_suite_for_every_server_source_with_sql).
     crates/server/src/cli/seed_catalog.rs) on db_store db_deploy ;;
-    crates/server/src/*/store.rs | crates/server/src/*_store.rs | crates/server/src/admin/daily.rs | \
+    crates/server/src/*/store.rs | crates/server/src/*_store.rs | crates/server/src/admin/accounts.rs | \
+      crates/server/src/admin/daily.rs | \
       crates/server/src/runs.rs | crates/server/src/cli/seed_accounts.rs) on db_store ;;
     crates/server/src/env.rs | crates/server/src/main.rs | crates/server/src/app.rs | \
       crates/server/src/api/catalog.rs | crates/server/Dockerfile | wrangler.jsonc | crates/server/.env.example | \
@@ -343,6 +344,8 @@ for file in $files; do
     # The two fuzz modules hold their reports to failures.py's patterns.
     scripts/failures.py) on rust_tools_wasm rust_sims ;;
     scripts/findings.py | scripts/pool-probe.sh) on rust_tools_wasm ;;
+    # crates/tools/tests/battlegrounds_daily.rs runs it on what GitHub answers (#9956).
+    scripts/battlegrounds-daily.py) on rust_tools_wasm ;;
     # crates/tools/src/comments.rs runs both halves of `comments diff`; its go_* tests run the Go one (#5723).
     scripts/comments-go.go | scripts/comments-ts.mjs) on rust_tools_wasm ;;
     analysis/fixtures/dev-40.jsonl | analysis/fixtures/live-40.jsonl | analysis/fixtures/games.report.json) on rust_tools_wasm ;;
@@ -376,7 +379,7 @@ for file in $files; do
     infra/cloudflare.json | infra/amplify/amplify.jsonc) on web ;;
     docs/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
-    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pool-probe.sh | \
+    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pool-probe.sh | scripts/battlegrounds-daily.py | \
       scripts/mutants.sh | scripts/mutants-runner.sh) ;;
     *) on web ;;
   esac
@@ -409,7 +412,7 @@ for file in $files; do
     crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
     scripts/browse.sh | scripts/patches-ship.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/staging-fix.sh | \
       scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh | scripts/pool-probe.sh) ;;
-    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pull-image.sh | \
+    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pull-image.sh | scripts/battlegrounds-daily.py | \
       scripts/mutants.sh | scripts/mutants-runner.sh) ;;
     bot/web-gate.mjs) ;;
     crates/tools/src/main.rs | crates/tools/src/replay.rs | crates/tools/src/catalog.rs | crates/tools/src/patches.rs) on e2e ;;

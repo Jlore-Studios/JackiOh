@@ -6421,6 +6421,29 @@ mod tests {
             read_fragments(&pending_dir()).expect("crates/cards/patches/pending")
         }
 
+        /// All a held fragment may lack is the owner's name for its system, which the opening brings.
+        #[test]
+        fn r9265001_a_held_fragment_ships_once_it_moves_and_its_system_is_named() {
+            let held = read_fragments(&patches_dir().join("held")).expect("crates/cards/patches/held");
+            let newest = snapshot(&read_patches(&patches_json()).unwrap().last().unwrap().version);
+            for file in &held {
+                assert!(
+                    file.fragment.cards.is_empty(),
+                    "{}: a card's change is live, so its note is too",
+                    file.name
+                );
+                let mut files = fragments();
+                files.push(file.clone());
+                let mut problems = check_fragments(&CheckFragmentsArgs {
+                    files: &files,
+                    catalog: &catalog(),
+                    newest: &newest,
+                });
+                problems.retain(|problem| !problem.contains("the owner names no such system"));
+                assert!(problems.is_empty(), "{problems:#?}");
+            }
+        }
+
         fn sorted(mut items: Vec<String>) -> Vec<String> {
             items.sort();
             items

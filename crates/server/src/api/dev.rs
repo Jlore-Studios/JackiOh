@@ -16,6 +16,8 @@
 //!   tokens and quests are no part of any.
 //! - `POST /api/dev/bar/:bar` (R1310003): a token bar filled, paying as a pack's duplicates would
 //!   (§14.5).
+//! - `POST /api/dev/synthetic` (R9898000): the hidden mark on an account made for testing, the one tool
+//!   that names another account.
 //!
 //! The quest tools (§14.9) are `api/quests.rs`'s, behind this same [`dev_caller`]. R3074000: each tool
 //! writes its audit row (`api::admin::audit`) in its own transaction, and a grant of XP or Jlore is
@@ -45,6 +47,7 @@ use crate::economy::store::{
     CardProficiency, CosmeticGrant, CounterGrant, EconomyReason, JloreGrant, JloreReason, OwnedCosmetics,
     SetTrack, TrackGrant,
 };
+use crate::username::sign_in_name;
 use jackioh_shared::economy::bars::{BarKind, fill_bar as fill_bar_for};
 use jackioh_shared::economy::math::level_for_xp;
 
@@ -289,6 +292,43 @@ pub async fn cosmetics(app: &Arc<App>, req: Req) -> ApiResult {
     tx.commit().await?;
     log_dev(&profile, "cosmetics", written);
     Ok(json(200, json!({ "cosmetics": written })))
+}
+
+/// `POST /api/dev/synthetic` (R9898000) with `{ username, synthetic }`: 200 `{ username, synthetic }`, the
+/// account marked or cleared; 404 when nobody holds the name. Its audit row alone records it.
+pub async fn synthetic(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = dev_caller(app, &req)?;
+    let typed = str(&req.body, "username")?;
+    let Some(synthetic) = req.body.get("synthetic").and_then(Value::as_bool) else {
+        return Err(bad_request("\"synthetic\" must be true or false"));
+    };
+    let unknown = || ApiError::new(ApiErrorCode::NotFound, "no account has that username");
+    let (key, tag) = sign_in_name(&typed).ok_or_else(unknown)?;
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let named = tx
+        .profiles_get_by_username(&key, tag)
+        .await?
+        .ok_or_else(unknown)?;
+    let was = tx
+        .profiles_set_synthetic(&named.id, synthetic)
+        .await?
+        .ok_or_else(unknown)?;
+    audit(
+        &mut tx,
+        &profile.id,
+        "POST /api/dev/synthetic".to_string(),
+        json!({ "profileId": named.id, "synthetic": synthetic }),
+        json!({ "synthetic": was }),
+        json!({ "synthetic": synthetic }),
+        now_ms(),
+    )
+    .await?;
+    tx.commit().await?;
+    log_dev(&profile, "synthetic", 1);
+    Ok(json(
+        200,
+        json!({ "username": named.username(), "synthetic": synthetic }),
+    ))
 }
 
 /// Every cosmetic of the registry but each kind's default, which every account owns with no row

@@ -2,7 +2,7 @@
 //! on the paused clock.
 
 use std::collections::BTreeSet;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use serde_json::{Value, json};
 use tokio::time::Duration;
@@ -519,7 +519,7 @@ async fn r9259000_a_ranked_game_counts_and_pays_its_people_in_the_write_that_end
     other.hang_up().await;
     let before = left_behind(&h.app).await;
     let logs = record_logs();
-    fail_on(&h.app, "battlegrounds.totalsAdd", "the store is away").await;
+    fail_on(&h.app, "battlegrounds.gameCounted", "the store is away").await;
     let to_the_end = async {
         h.play(&me, mine, over).await;
         h.wait_until(over).await;
@@ -608,6 +608,39 @@ async fn r9259000_a_ranked_game_counts_and_pays_its_people_in_the_write_that_end
     assert_eq!(augments, own.augments.len() as i64);
     let patch = stats_patch(&h.app.catalog.version);
     assert!(bg.totals.keys().all(|(held, ..)| held == patch));
+}
+
+/// One statement a call on Postgres, whose round trips `tests/store/round_trips.rs` counts.
+#[tokio::test(start_paused = true)]
+async fn r10009000_the_places_of_a_ranked_game_wait_for_these_calls_alone() {
+    let h = ranked_lobby(2).await;
+    let calls: Arc<Mutex<Vec<String>>> = Arc::default();
+    let sink = Arc::clone(&calls);
+    fake_lock(&h.app).await.on_call = Some(Arc::new(move |method: &str| {
+        sink.lock().expect("the calls").push(method.to_string());
+        Ok(())
+    }));
+    let me = h.seat(0).await;
+    h.play(&me, h.row().await.seat_of(&h.people[0].id).expect("their seat"), over).await;
+    h.wait_until(over).await;
+    h.actor().idle().await;
+    let calls = calls.lock().expect("the calls").clone();
+    let end = calls.iter().position(|call| call == "battlegrounds.accountsHold").expect("the end");
+    assert_eq!(
+        calls[end..],
+        [
+            "battlegrounds.accountsHold",
+            "battlegrounds.save",
+            "battlegrounds.ratingsLock",
+            "battlegrounds.ratingsPut",
+            "battlegrounds.seatsRated",
+            "battlegrounds.historiesAdd",
+            "economy.lockMany",
+            "economy.payouts.reads",
+            "economy.payouts.write",
+            "battlegrounds.gameCounted",
+        ]
+    );
 }
 
 #[tokio::test(start_paused = true)]

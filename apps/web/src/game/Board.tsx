@@ -976,6 +976,7 @@ export default function Board({
               pressed={pressed}
               onPress={pressEndTurn}
             />
+            {/* `false` leaves the slot empty; null or undefined draws the view's snapshot. */}
             {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatClock(view.clockMs)}</span>)}
             {/* #7906: a phone's result chip's place (Result.tsx): out of flow, over End turn. */}
             {plate ? null : <div className="turn-over" ref={chipHostRef} />}

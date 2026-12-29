@@ -32,6 +32,8 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(made).toMatchObject({ defId: entry?.def, tier: entry?.tier, radiant: false });
     expect(made.text.full).toBe(entry?.text);
     expect(made.stats).toMatchObject({ attack: 2, health: 2 });
+    // A Unit's portrait on the table prints the cost, so the tier is that too (tierGem.css).
+    expect(made.cost).toEqual({ value: String(entry?.tier), text: String(entry?.tier), tone: "base", alt: null });
     expect(made.tagChips.map((chip) => chip.full)).toEqual(["Human"]);
     const { container } = render(<CardFace face={made} />);
     const gem = container.querySelector(".cost-gem");
@@ -87,6 +89,13 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(words(true, 4)).toMatch(/\nIts damage is now 6\.$/u);
   });
 
+  it("R9944001 Charge says what it does in this mode, in both languages", async () => {
+    const rule = (): string | undefined => face("bg-ravager").glossary.find((entry) => entry.id === "Charge")?.rule;
+    expect(rule()).toBe("Attacks at the start of combat");
+    await setLocale("zh-CN");
+    expect(rule()).toBe("在战斗开始时攻击");
+  });
+
   it("R9264002 a Starship Piece is explained as the mode plays it, in both languages", async () => {
     const rule = (): string | undefined => face("bg-more-padding").glossary.find((entry) => entry.id === "Starship Piece")?.rule;
     expect(rule()).toContain(`${String(bgConstants().starshipPieces)} or more of them launch`);
@@ -137,5 +146,23 @@ describe("R9260002 a Battlegrounds face", () => {
   it("R9260002 a Trap its player may not see has no face", () => {
     expect(bgFace({ radiant: false })).toBeNull();
     expect(face(PLAIN).tier).toBe(1);
+  });
+});
+
+describe("R10022000 a Battlegrounds face's marks", () => {
+  it("R10022000 a shop face marks stats against the entry, Radiant or not", () => {
+    // Boulderfist Ogre is 4/5 here and 6/7 in 1v1 (Radiant 8/10 and 18/21).
+    const tones = (attack: number, health: number, radiant = false): (string | null | undefined)[] => {
+      const { container } = render(<CardFace face={face("bg-boulder-fist-ogre", { attack, health, radiant })} />);
+      const read = ["attack", "health"].map((stat) => container.querySelector(`[data-face-${stat}]`)?.getAttribute("data-tone"));
+      cleanup();
+      return read;
+    };
+    expect(tones(4, 5)).toEqual(["base", "base"]);
+    expect(tones(5, 6)).toEqual(["buffed", "buffed"]);
+    expect(tones(3, 4)).toEqual(["reduced", "reduced"]);
+    expect(tones(8, 10, true)).toEqual(["base", "base"]);
+    expect(tones(9, 11, true)).toEqual(["buffed", "buffed"]);
+    expect(tones(7, 9, true)).toEqual(["reduced", "reduced"]);
   });
 });

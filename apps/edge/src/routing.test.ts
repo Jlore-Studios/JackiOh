@@ -654,6 +654,29 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       expect(loadIfAwake).toHaveBeenCalledOnce();
     });
 
+    it("#9892 a stale stats copy refreshes under the Worker's own cause", async () => {
+      const cache = mapCache();
+      const load = figures("first");
+      const loadIfAwake = vi.fn(() =>
+        Promise.resolve<Response | undefined>(new Response("second", { headers: { "Cache-Control": BROWSER } })),
+      );
+
+      await read(cache, CARDS, load, loadIfAwake);
+      vi.setSystemTime(START + 7 * HOUR_MS);
+      const stale = await read(cache, CARDS, load, loadIfAwake);
+
+      // The stale copy answers at once while the refresh carries the Worker's own cause.
+      expect(await stale.text()).toBe("first");
+      expect(load).toHaveBeenCalledOnce();
+      expect(loadIfAwake).toHaveBeenCalledOnce();
+      expect(loadIfAwake).toHaveBeenCalledWith("refresh");
+
+      // The refreshed copy is kept fresh, so the third read asks nothing.
+      const refreshed = await read(cache, CARDS, load, loadIfAwake);
+      expect(await refreshed.text()).toBe("second");
+      expect(loadIfAwake).toHaveBeenCalledOnce();
+    });
+
     it("R6005000 keeps no refresh the server did not mark public, and cancels the answer it does not keep (#6076)", async () => {
       const cache = mapCache();
       const unkept = [

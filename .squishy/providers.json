@@ -1,5 +1,5 @@
 {
-  "max_parallel": 16,
+  "max_parallel": 20,
   "machine_parallel": 0,
   "plan_lanes": 0,
   "start_headroom": {

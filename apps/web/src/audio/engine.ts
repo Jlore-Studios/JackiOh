@@ -393,6 +393,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   /** The manifest's bytes of every unseen line fetched this page. */
   let unseenBytes = 0;
   let unseenSpent = false;
+  /** R9967003: false while the newest `showCards` says no unseen card may come. */
+  let sweepUnseen = true;
   /** Unseen lines in flight, not to be kept unless one is asked for meanwhile. */
   const dropping = new Map<VoiceKey, Promise<ArrayBuffer | null>>();
   /** The board is animating (setBusy): background voice work waits. */
@@ -997,7 +999,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   /** R9521000: one unseen line, downloaded for the browser's cache and then let go. false when the sweep is done. */
   function fetchUnseen(manifest: VoiceManifest): boolean {
-    if (unseenSpent) return false;
+    if (unseenSpent || !sweepUnseen) return false;
     unseen ??= unseenLines(manifest);
     const key = peekUnseen(unseen);
     const file = key === undefined ? undefined : manifest.files[key];
@@ -1042,6 +1044,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       }
       for (const defId of cards.next) nextCards.add(defId);
       for (const set of cards.sets) setsSeen.add(set);
+      sweepUnseen = cards.unseen !== false;
       pumpPrefetch();
     } catch {
       // Background loading is best effort.

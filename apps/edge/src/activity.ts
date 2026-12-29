@@ -4,7 +4,15 @@
 import { DAILY_NEXT_PATH, DAILY_SWEEP_PATH, DASHBOARD_SUMMARY_PATH, HEALTH_PATH, READY_PATH } from "./routing.ts";
 
 /** A request's route class; `none` is a renewal with nothing open nor just closed. */
-export type ActivityCause = "api" | `ws/${string}` | "cron" | "image-check" | "next-due" | "summary" | "other" | "none";
+export type ActivityCause = "api" | `ws/${string}` | "cron" | "image-check" | "next-due" | "summary" | "refresh" | "other" | "none";
+
+/** #9892: the Worker's own stale-stats refresh, never a person's visit. */
+export const REFRESH_CAUSE: ActivityCause = "refresh";
+
+/** #9892: whether a cause counts as a person's visit. */
+export function isPersonCause(cause: ActivityCause): boolean {
+  return cause === "api" || cause.startsWith("ws/");
+}
 
 /** #6002: least time between two renewal lines of one cause. */
 export const ACTIVITY_LOG_EVERY_MS = 60_000;
@@ -52,6 +60,8 @@ export class Activity {
   constructor(
     private readonly now: () => number = Date.now,
     private readonly log: ActivityLog = console.log,
+    /** #9919: told when anything else ends and leaves only the refresh open, so the timer is renewed for it. */
+    private readonly outlived: (cause: ActivityCause) => void = () => undefined,
   ) {}
 
   /** A request or socket begins; returns its handle. */
@@ -77,6 +87,7 @@ export class Activity {
     this.open.delete(id);
     this.notePerson(open.cause);
     this.lastClosed = { cause: open.cause, at: this.now() };
+    if (open.cause !== REFRESH_CAUSE && this.onlyRefreshOpen()) this.outlived(open.cause);
   }
 
   /** #8166: holds a person's request waiting on the boot; undefined for any other cause. */
@@ -96,7 +107,7 @@ export class Activity {
 
   /** #7765: a person's request or socket is what a sweep-only wake must not have seen. */
   private static isPerson(cause: ActivityCause): boolean {
-    return cause === "api" || cause.startsWith("ws/");
+    return isPersonCause(cause);
   }
 
   /** #7765: remembers when a person's request or socket was last here. */
@@ -106,8 +117,8 @@ export class Activity {
 
   /**
    * #7765: whether a person's request or socket is open or waiting now, or began, moved or ended since `at`. The
-   * sweep's own `cron` cause and the object's own `image-check`/`next-due`/`summary` asks never count, so
-   * a wake only the sweep caused reads false.
+   * sweep's own `cron` cause and the object's own `image-check`/`next-due`/`summary`/`refresh` asks never
+   * count, so a wake only the sweep caused reads false.
    */
   personSince(at: number): boolean {
     if (this.personArrivedSince(at)) return true;
@@ -146,15 +157,31 @@ export class Activity {
       if (latest === undefined || open.touchedAt >= latest.touchedAt) latest = open;
     }
     if (latest !== undefined) return latest.cause;
-    if (this.lastClosed !== undefined && this.now() - this.lastClosed.at <= ACTIVITY_JUST_CLOSED_MS) {
-      return this.lastClosed.cause;
-    }
-    return "none";
+    return this.justClosed() ?? "none";
   }
 
-  /** The library renewed the idle timer: one line, at most once per `ACTIVITY_LOG_EVERY_MS` per cause. */
-  renewed(): void {
-    const cause = this.cause();
+  /** The last one to close, if it closed within `ACTIVITY_JUST_CLOSED_MS`. */
+  private justClosed(): ActivityCause | undefined {
+    if (this.lastClosed === undefined || this.now() - this.lastClosed.at > ACTIVITY_JUST_CLOSED_MS) return undefined;
+    return this.lastClosed.cause;
+  }
+
+  private onlyRefreshOpen(): boolean {
+    return this.open.size > 0 && [...this.open.values()].every(({ cause }) => cause === REFRESH_CAUSE);
+  }
+
+  /**
+   * #9919: whether only the Worker's own refresh asks for a renewal: nobody waits on the boot, and every open
+   * entry is a `refresh`, or none is open and the one just closed was. Never `cause()`, which names one entry
+   * of several.
+   */
+  onlyRefresh(): boolean {
+    if (this.waiting.size > 0) return false;
+    return this.open.size > 0 ? this.onlyRefreshOpen() : this.justClosed() === REFRESH_CAUSE;
+  }
+
+  /** The idle timer was renewed: one line, at most once per `ACTIVITY_LOG_EVERY_MS` per cause. */
+  renewed(cause: ActivityCause = this.cause()): void {
     const at = this.now();
     const last = this.loggedAt.get(cause);
     if (last !== undefined && at - last < ACTIVITY_LOG_EVERY_MS) return;
@@ -237,7 +264,86 @@ export function relaySocket(
   return outer;
 }
 
-/** Counts `answer` open until its socket closes, its body ends, or its client aborts. */
+/**
+ * #10000: the longest an answer waits for its reader to ask for the next piece. The object is not always
+ * told that a client hung up: the answer is then neither read on nor cancelled, and the library's count of
+ * it would keep the server, and the database behind it, awake until the next restart.
+ */
+export const ANSWER_STALL_MS = 60_000;
+
+/**
+ * #10000: `body`, piece by piece as its reader asks, calling `end` once it is over: read to its end, failed,
+ * cancelled, its client gone, or unread for `ANSWER_STALL_MS`. The last three cancel `body` too, which gives
+ * the library's own count back. The wait runs only between asks, so a slow server is never a stall.
+ */
+function untilUnread(
+  body: ReadableStream<Uint8Array>,
+  signal: AbortSignal | null,
+  end: () => void,
+): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  let stall: ReturnType<typeof setTimeout> | undefined;
+  let over = false;
+  let giveUp = (_why: string): void => undefined;
+  const hangUp = (): void => {
+    giveUp("the client hung up");
+  };
+  const wait = (): void => {
+    stall = setTimeout(() => {
+      giveUp("the answer was left unread");
+    }, ANSWER_STALL_MS);
+  };
+  const settle = (): void => {
+    over = true;
+    clearTimeout(stall);
+    signal?.removeEventListener("abort", hangUp);
+    end();
+  };
+  return new ReadableStream<Uint8Array>(
+    {
+      start(controller) {
+        giveUp = (why) => {
+          const reason = new Error(why);
+          settle();
+          controller.error(reason);
+          // A body that has already failed gave its count back itself.
+          reader.cancel(reason).catch(() => undefined);
+        };
+        if (signal?.aborted === true) {
+          hangUp();
+          return;
+        }
+        signal?.addEventListener("abort", hangUp, { once: true });
+        wait();
+      },
+      async pull(controller) {
+        clearTimeout(stall);
+        try {
+          const { done, value } = await reader.read();
+          if (over) return;
+          if (done) {
+            settle();
+            controller.close();
+            return;
+          }
+          controller.enqueue(value);
+          wait();
+        } catch (error) {
+          settle();
+          throw error;
+        }
+      },
+      async cancel(reason) {
+        settle();
+        await reader.cancel(reason);
+      },
+    },
+    // Nothing is read ahead: an ask is the reader's own.
+    { highWaterMark: 0 },
+  );
+}
+
+/** Counts `answer` open until its socket closes or its body is over (`untilUnread`). */
 export function track(
   activity: Activity,
   id: number,
@@ -260,14 +366,9 @@ export function track(
     );
     return runtime.answer(answer.status, outer, answer.headers);
   }
-  // A client that hung up never reads the rest; its count is given back now.
-  if (signal?.aborted === true) end();
-  signal?.addEventListener("abort", end, { once: true });
   if (answer.body === null) {
     end();
     return answer;
   }
-  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
-  answer.body.pipeTo(writable).then(end, end);
-  return new Response(readable, answer);
+  return new Response(untilUnread(answer.body, signal, end), answer);
 }

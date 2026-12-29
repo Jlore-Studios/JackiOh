@@ -10,7 +10,7 @@ use super::content::{BgContent, BgEffect, BgTrigger};
 use super::offers::augments_left;
 use super::rules::{Source, targets_of, tribes_of};
 use super::shop::{
-    completes_set, hosts_of, power_refusal, price_of, refresh_price, sale_of, slots_at, stats_of,
+    completes_set, hosts_of, power_refusal, price_of, refresh_price, sale_of, sells, slots_at, stats_of,
     tier_up_price,
 };
 use super::{
@@ -23,7 +23,7 @@ use crate::config::{
     BG_GOLD_START, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES,
     BG_RADIANT_FACTOR, BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
     BG_SELL_PRICE, BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP,
-    BG_SHOP_SLOW_PERCENT, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_UNIT_PRICE,
+    BG_SHOP_SLOW_PERCENT, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_TOP_PLACES, BG_UNIT_PRICE,
 };
 
 /// A card as its own player sees it. Its name, art and text are its entry's, by `id`.
@@ -50,6 +50,10 @@ pub struct BgCardView {
     pub dormant: i32,
     /// What it costs in the shop, or what selling it pays.
     pub gold: i32,
+    /// Its player may sell it, for `gold`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub sells: bool,
     /// The Units it may be aimed at as it is played, of the board or of the shop, absent when it is not aimed, and for
     /// a Unit in the shop.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -469,7 +473,10 @@ pub(super) fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
 }
 
 fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
-    let held = |card: &BgCard| card_view(content, own, card, sale_of(content, own, card));
+    let held = |card: &BgCard| BgCardView {
+        sells: sells(content, card),
+        ..card_view(content, own, card, sale_of(content, own, card))
+    };
     let sold = |card: &BgCard| card_view(content, own, card, price_of(content, own, card));
     let offered = |card: &BgCard| BgCardView {
         completes: completes_set(content, own, card),
@@ -520,7 +527,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
             swappable: (0..offer.options.len())
                 .map(|index| {
                     offer.swapped.get(index) == Some(&false)
-                        && !augments_left(state, content, own, &offer.beside(index)).is_empty()
+                        && !augments_left(state, content, own, offer, index).is_empty()
                 })
                 .collect(),
         }),
@@ -563,6 +570,7 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
         keywords: card.keywords.clone(),
         dormant: card.dormant,
         gold,
+        sells: false,
         targets: None,
         hosts: None,
         tribes: tribes_of(content, own, card),
@@ -632,6 +640,8 @@ pub struct BgConstants {
     pub augment_options: usize,
     pub damage_uncapped_alive: usize,
     pub starship_pieces: usize,
+    /// The places a ranked game counts and pays as a win.
+    pub top_places: i32,
 }
 
 pub fn bg_constants() -> BgConstants {
@@ -663,5 +673,6 @@ pub fn bg_constants() -> BgConstants {
         augment_options: BG_AUGMENT_OPTIONS,
         damage_uncapped_alive: BG_DAMAGE_UNCAPPED_ALIVE,
         starship_pieces: SKIRMISH_PIECES_LEAST,
+        top_places: BG_TOP_PLACES,
     }
 }

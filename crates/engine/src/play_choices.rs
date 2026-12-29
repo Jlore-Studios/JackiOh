@@ -238,15 +238,16 @@ pub fn paid_at_most(state: &GameState, player: PlayerId, limit: i32) -> bool {
     earlier.unwrap_or(&[]).iter().any(|paid| *paid <= limit)
 }
 
-/// R214: the face the choices answer: §10.5 step 3 may make it Radiant (#64) after step 1 reads them, and
-/// Radiant faces may declare others (#87, #48), so step 1 and `legal_actions` read step 5's face.
+/// R214: the face a play's choices (no cast's, R9067000) answer: §10.5 step 3 may make it Radiant (#64) after
+/// step 1 reads them, and Radiant faces may declare others (#87, #48), so step 1 and `legal_actions` read step
+/// 5's face.
 pub fn resolving_face(
     state: &GameState,
     player: PlayerId,
     card: &CardInstance,
     cost_paid: i32,
 ) -> CardInstance {
-    let face = if card.radiant || !play_made_radiant(state, player, card, cost_paid) {
+    let face = if card.radiant || !play_made_radiant(state, player, card, cost_paid, false) {
         card.clone()
     } else {
         CardInstance {
@@ -279,13 +280,20 @@ pub fn tagged_play_radiant(state: &GameState, player: PlayerId, card: &CardInsta
 }
 
 /// §10.5 step 3: Radiant by #64 (R213), a tag rule (Classic+ #68), Meditative #40 (R983), #53's next play
-/// (R831005) or Meditative+ #22's dearer price (R1181002, embiggen-stamped). Step 1 reads it for the face
-/// (R214), step 3 applies it.
-pub fn play_made_radiant(state: &GameState, player: PlayerId, card: &CardInstance, cost_paid: i32) -> bool {
+/// (R831005), VG #190's every play (R9067000, no `cast`) or Meditative+ #22's dearer price (R1181002,
+/// embiggen-stamped). Step 1 reads it for the face (R214), step 3 applies it.
+pub fn play_made_radiant(
+    state: &GameState,
+    player: PlayerId,
+    card: &CardInstance,
+    cost_paid: i32,
+    cast: bool,
+) -> bool {
     gifted_makes_radiant(state, player, cost_paid)
         || tagged_play_radiant(state, player, card)
         || crate::subsystems::feng_shui::rewards(state, player, card)
         || radiant_next_play(state, player)
+        || (!cast && radiant_plays(state, player))
         || crate::mana::garden_dearer_premium(state, card).is_some()
         // R7771005: VG #212's memory.
         || crate::ranks::memory_makes_radiant(state, player, card)
@@ -296,6 +304,13 @@ pub fn radiant_next_play(state: &GameState, player: PlayerId) -> bool {
     state.players[player].mods.iter().any(|modifier| {
         matches!(modifier.kind, ModifierKind::RadiantNextPlay)
             && crate::mana::modifier_is_live(state, modifier)
+    })
+}
+
+/// R9067000: whether a live `radiantPlays` modifier makes each of the player's plays Radiant.
+pub fn radiant_plays(state: &GameState, player: PlayerId) -> bool {
+    state.players[player].mods.iter().any(|modifier| {
+        matches!(modifier.kind, ModifierKind::RadiantPlays) && crate::mana::modifier_is_live(state, modifier)
     })
 }
 
@@ -410,6 +425,22 @@ fn flies(state: &GameState, card: &CardInstance) -> bool {
         return false;
     }
     crate::layers::is_flexible(state, card)
+}
+
+/// R10014000: whether a face-up Flexible Field Spell's play may take this unit zone: open or Tribute-freed, an
+/// occupied one under Stack.
+fn lies_in_unit_zone(state: &GameState, card: &CardInstance, slot: &ZoneSlot, tributes: &[String]) -> bool {
+    if slot.row != Row::Units
+        || !needs_zone(state, card)
+        || !crate::layers::is_flexible_field_spell(state, card)
+    {
+        return false;
+    }
+    if plays_on_stack(state, card) {
+        takes_stack_play(state, slot, tributes)
+    } else {
+        crate::zones::is_open(state, slot) || freed_by_tribute(state, slot, tributes)
+    }
 }
 
 /// R1081000: whether a Flexible Unit (R3543000) may stand in this backrow zone: open or Tribute-freed, any
@@ -649,6 +680,13 @@ fn legal_zones_unbound(
             }
         }
     }
+    if row == Row::Backrow {
+        slots.extend(
+            crate::zones::slots_of(player, Row::Units)
+                .into_iter()
+                .filter(|slot| lies_in_unit_zone(state, card, slot, tributes)),
+        );
+    }
     slots
         .into_iter()
         .map(|slot| ZoneChoice {
@@ -800,6 +838,14 @@ pub fn default_zone_for(
     });
     if own.is_some() || size != Size::One {
         return own;
+    }
+    // R10014000: open before Tribute-freed.
+    if row == Row::Backrow && crate::layers::is_flexible_field_spell(state, card) {
+        return crate::zones::first_free_zone(state, player, Row::Units).or_else(|| {
+            crate::zones::slots_of(player, Row::Units)
+                .into_iter()
+                .find(|slot| freed_by_tribute(state, slot, tributes))
+        });
     }
     if !flies(state, card) {
         return None;
@@ -1022,9 +1068,8 @@ pub fn tribute_value_of(state: &GameState, unit: &CardInstance) -> i32 {
 
 /// R9280004: `side`'s permanents Tributed like a Unit; never Dormant (R1839000) nor Untributable (R1220).
 pub fn tributed_like_units(state: &GameState, side: PlayerId) -> Vec<&CardInstance> {
-    crate::zones::slots_of(side, Row::Backrow)
+    crate::zones::backrow_and_lying_of(state, side)
         .into_iter()
-        .filter_map(|slot| crate::zones::card_at(state, slot))
         .filter(|&card| {
             crate::scripts::script_of(state, card)
                 .flags()
@@ -1070,9 +1115,8 @@ pub fn legal_tribute_units<'a>(
     }
     // R9663143: its player's own backrow, face-down cards among it.
     if crate::scripts::script_of(state, card).flags().tribute_backrow == Some(true) {
-        for slot in crate::zones::slots_of(player, Row::Backrow) {
-            if let Some(c) = crate::zones::card_at(state, slot)
-                && c.id != card.id
+        for c in crate::zones::backrow_and_lying_of(state, player) {
+            if c.id != card.id
                 && !crate::slumber::is_slumbering(c)
                 && !out.iter().any(|existing| existing.id == c.id)
                 && !crate::query::is_untributable(state, c)
@@ -1096,9 +1140,8 @@ pub fn legal_tribute_units<'a>(
                     }
                 }
             }
-            for slot in crate::zones::slots_of(side, Row::Backrow) {
-                if let Some(c) = crate::zones::card_at(state, slot)
-                    && c.id != card.id
+            for c in crate::zones::backrow_and_lying_of(state, side) {
+                if c.id != card.id
                     && !crate::slumber::is_slumbering(c)
                     && !out.iter().any(|existing| existing.id == c.id)
                     && !crate::query::is_untributable(state, c)
@@ -2939,6 +2982,19 @@ fn refuse_zone(
             return refuse("an Immutable card takes no Unit in".to_string());
         }
         return Ok(());
+    }
+    if row == Row::Backrow && zone.row == Row::Units && crate::layers::is_flexible_field_spell(state, card) {
+        let slot = ZoneSlot {
+            player,
+            row: zone.row,
+            lane: zone.lane,
+        };
+        if (1..=crate::zones::row_size(zone.row)).contains(&zone.lane)
+            && lies_in_unit_zone(state, card, &slot, tributes)
+        {
+            return Ok(());
+        }
+        return refuse(format!("that {} zone is not open", zone.row));
     }
     if zone.row != row {
         return refuse(format!("{name} goes in the {row} row"));

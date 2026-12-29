@@ -122,6 +122,14 @@ fn series_game() -> ApiError {
     )
 }
 
+/// §9.13 (#3727): a daily game's rematch is a new daily challenge (`POST /api/daily/challenges`).
+fn daily_game() -> ApiError {
+    ApiError::new(
+        ApiErrorCode::Daily,
+        "A daily game's rematch is a new daily challenge.",
+    )
+}
+
 /// R8804000: the bot cannot answer an offer, and its owner may not answer in its place.
 fn automated_seat() -> ApiError {
     ApiError::new(
@@ -432,15 +440,8 @@ async fn offer_rematch_route(app: &Arc<App>, req: Req) -> ApiResult {
     let stakes = stakes_of(&req.body)?;
     let lean = lean_of(&req.body)?;
     let (match_row, seat) = callers_match(app, &req, &profile).await?;
-    // §9.13 (#3727): a daily game's rematch is a new daily challenge (`POST /api/daily/challenges`).
     if one_tx!(app.db, |t| t.daily_games_get(&match_row.id).await?)?.is_some() {
-        return Ok(json(
-            409,
-            serde_json::json!({ "error": {
-                "code": "daily",
-                "message": "A daily game's rematch is a new daily challenge.",
-            } }),
-        ));
+        return Err(daily_game());
     }
     let match_id = offer_as(app, &match_row, seat, stakes, lean).await?;
     let created = RematchOfferBody { match_id };
@@ -560,13 +561,7 @@ async fn rematch_status_route(app: &App, req: Req) -> ApiResult {
         return Err(series_game());
     }
     if one_tx!(app.db, |t| t.daily_games_get(&match_row.id).await?)?.is_some() {
-        return Ok(json(
-            409,
-            serde_json::json!({ "error": {
-                "code": "daily",
-                "message": "A daily game's rematch is a new daily challenge.",
-            } }),
-        ));
+        return Err(daily_game());
     }
     // R1638000: refused before the book is read, as an offer is before it is recorded.
     if match_row.catalog_version != app.catalog.version {

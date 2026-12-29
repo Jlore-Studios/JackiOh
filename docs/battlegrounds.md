@@ -3,8 +3,8 @@
 2026-12-25 · written from the owner's request and answers of the same day (squishy-squooby)
 
 > **Status: the plan of record** (tracker #9248, part 1 #9249). The rules are spec §18 (`spec/18-battlegrounds.md`); where this plan and
-> the spec disagree, the spec wins and this file is the bug. A number marked _strawman_ is a named constant to
-> be tuned (CLAUDE.md rule 9: `BG_…` in `crates/run/src/config.rs`). The tracker lists the parts.
+> the spec disagree, the spec wins and this file is the bug. The mode's numbers are named constants
+> (CLAUDE.md rule 9: `BG_…` in `crates/run/src/config.rs`), tuned over simulated lobbies (BG3). The tracker lists the parts.
 
 ## Contents
 
@@ -28,6 +28,7 @@
 - [BG17. The switch, and opening](#bg17-the-switch-and-opening)
 - [BG18. The parts](#bg18-the-parts)
 - [BG19. Out of scope](#bg19-out-of-scope)
+- [BG20. Parity with All random and Best of 1](#bg20-parity-with-all-random-and-best-of-1)
 
 ## BG0. The mode in one page
 
@@ -69,7 +70,7 @@ Read into those, and open to a veto:
 
 ## BG2. The round
 
-| | Strawman |
+| | |
 | --- | --- |
 | Hero pick | 30 s |
 | Shop time | 35 s on round 1, 5 s more each round, 75 s at most; 15 s more on an augment round |
@@ -99,11 +100,12 @@ rounds) → the shop → the shop ends (end-of-shop effects, unspent gold lost) 
 - A Unit costs 3 gold and sells for 1. A refresh costs 1. Freezing keeps the whole shop for next round, free.
 - Going up a tier costs 1 less for each round you wait. Tier 6 is the top. Players read "tier up", never "upgrade", which is the old word for Buff (R1320).
 - **One pool.** The whole lobby draws Units from the same copies, whatever its size. Sold Units go back, a
-  Radiant copy as three; a dead player's Units go back too. Spells and backrow cards are not limited.
+  Radiant copy as the copies it took from the pool (a Created one took none); a dead player's Units go back too. Spells and backrow cards are not limited.
 - Bought cards go to your **hand** (10 at most), and are played from it onto a lane. Units can be moved between
   lanes freely in the shop. Lanes matter: adjacency and cleave are real, and Units attack from left to right.
 
 The numbers were tuned over simulated lobbies (#9264). `crates/tools/src/battlegrounds/targets.rs` holds what they are tuned to, and a daily check keeps them there.
+`.github/workflows/battlegrounds.yml` plays thousands more lobbies of bots every day and keeps one issue of the cards and comps that are out of line (#9956).
 
 ## BG4. Units, tribes and Radiant copies
 
@@ -116,13 +118,14 @@ The numbers were tuned over simulated lobbies (#9264). `crates/tools/src/battleg
   keywords: both are read from the card, so a card reworded in the card game is reworded here. A copy fails a test.
 - **A Cry** happens when the Unit is played from hand in the shop, never in combat, and is written as shop rules.
 - **Tribes.** Five, all in every game, plus tribeless Units: see the content files for the lists.
-- **Radiant copies.** Three copies of a Unit across your hand and board fuse at once into its Radiant copy: twice
-  the entry's stats, plus every lasting buff the three had, on its Radiant face. Playing it finds a Unit: pick 1
-  of 3 from the tier above yours (6 at most), fixed when the copy was made. Radiant copies never fuse again.
+- **Radiant copies.** Three copies of a Unit across your hand and board, Created ones and tokens too, fuse at once
+  into its Radiant copy: twice the entry's stats, plus every lasting buff the three had, on its Radiant face.
+  Playing it finds a Unit: pick 1 of 3 from the tier above yours (6 at most), fixed when the copy was made.
+  Radiant copies never fuse again.
 
 **Shop rules** are data, so a designer or the bot adds cards without engine code: a trigger (`cry`, `sold`,
 `bought`, `roundStart`, `shopEnd`, `refreshed`, `friendPlayed`, `spellCast`, …) and effects from one small
-vocabulary (buff someone, gain gold, find a card, refresh free, make Radiant, add a card, heal, …). Units, tavern
+vocabulary (buff someone, gain gold, find a card, refresh free, make Radiant, add a card, gain Armor, …). Units, tavern
 spells, hero powers and augments all use the same vocabulary.
 
 ## BG5. The backrow
@@ -139,7 +142,7 @@ The backrow is what makes this mode JackiOh's rather than a copy.
   a Unit attacked, a Unit dying (the first, the Nth, the last), combat starting, damage. Hearthstone's own
   secrets in Battlegrounds fire on the same two things. No Trap may prevent a player's elimination: none touches
   Health or Armor. Two pay their player in the shop after the combat (Shadowstep, Insurance Fraud).
-- One Trap of each name at a time.
+- One Trap or Field Trap of each name at a time. A Trap armed in secret does not count, since a refusal would name it.
 
 ## BG6. Tavern spells
 
@@ -158,12 +161,13 @@ going first. Most aim at a Unit on your board; Rain Check aims at one in the sho
 ## BG8. Augments
 
 - Offered at the start of rounds **3, 6 and 9**: pick 1 of 3. Each option can be swapped once, free. An option
-  you have seen never comes back in that game.
+  you have picked never comes back in that game, and one you have seen only when its tier has nothing new left.
 - Three tiers, **Silver, Gold, Prismatic**. One sequence of three tiers is drawn a game and is the same for the
-  whole lobby, so nobody loses to luck of the tier; the options differ per player.
-- Strawman weights of the sequences: GGG 22, GSG 18, SGG 12, GGP 12, GPG 10, GPS 6, SSG 5, SSP 5, SGP 5, PSG 4, GSP
+  whole lobby, so nobody loses to luck of the tier; the options differ per player. A swap keeps the tier: Gold for Gold, always.
+- Weights of the sequences: GGG 22, GSG 18, SGG 12, GGP 12, GPG 10, GPS 6, SSG 5, SSP 5, SGP 5, PSG 4, GSP
   2, PGG 2, and 1 each for PPP, PSP, SPP, GPP, PGP, PPG (TFT's published odds, as weights).
-- An offer's three options are of three different categories, and economy never stands beside streak. From round 6, a tribe augment is offered only for a tribe you field.
+- An offer's three options are of three different categories, and economy never stands beside streak, unless that leaves
+  its tier with nothing new to show ([R9249008](../spec/rulings/R9249008.md) has the order). From round 6, a tribe augment is offered only for a tribe you field.
 - Lessons taken from TFT: tier an augment by its power and not its kind; change how a game is played rather
   than add stats; nothing that only works for one build; every augment says which rounds it may be offered on.
 
@@ -173,6 +177,8 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 
 - The side with more Units attacks first; the seed breaks a tie. Sides alternate, each attacking from lane 1 to
   lane 5 and round again. A Unit with 0 Attack, or that can't attack, is passed by.
+- **Charge** means "Attacks at the start of combat.": before the first turn to attack, each Unit with it attacks once, the
+  first side's first. One summoned in the fight does so before the next turn to attack. Immutable, Lifesteal and Rush are not in the mode.
 - The target is a random enemy Unit; a Taunt must be attacked first, and a Flying or Evasive Unit out of reach is
   attacked last. **Heroes are not in the fight.**
 - Attacks are declared attacks, so the backrow's trap window opens on each.
@@ -210,6 +216,8 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 - It reads what `bg_view` gives its seat and nothing more, so it knows what a person there would.
 - Five strengths, 1 to 5: one policy with less noise and more care as it rises, never other rules. `cargo jackioh battlegrounds sim` plays lobbies of bots and
   reports places by strength, hero, augment and Unit, which is how the numbers are tuned.
+- The report opens with the cards and comps that place better or worse than chance explains, each held against seats of the same strength, tavern tier and round (#9955).
+  `--save` keeps a run's games and `cargo jackioh battlegrounds add` reports several as one. A card the bots play badly looks weak there, so a weak row is a question before it is a finding.
 - A person who leaves is played by a bot of middle strength (3) from the next shop on; their place still counts as theirs.
 
 ## BG12. Ranked, the rating and the leaderboard
@@ -227,7 +235,7 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 ## BG13. Custom lobbies
 
 - A code and a link, as other lobbies have. The host picks the number of seats (2 to 8), fills any of them with bots of a strength they
-  choose, and sets the shop time (normal, slow at 150% or fast at 60%, both _strawmen_). One person and seven bots is a practice game.
+  choose, and sets the shop time (normal, slow at 150% or fast at 60%). One person and seven bots is a practice game.
 - Everyone presses Ready and the host starts. A host who leaves hands the role to whoever has been there longest. After the game the
   lobby is open again. Its bots say they are bots.
 - Unrated, unpaid and out of the public statistics.
@@ -239,7 +247,7 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
   Filtered by patch, tier and tribe.
 - And yours: your average place, top 4 rate, 1sts, best heroes and last games, each with its place, hero, last warband, augments and rating
   change.
-- **From people's seats in ranked games only.** There is no gather lane: no self-play fills it, so it starts thin and grows.
+- **From people's seats in ranked games only.** There is no gather lane: no self-play fills it, so it starts thin and grows. The bots' daily games (#9956) are files of their workflow's runs and never reach it.
 - Counts are folded into totals as a game ends, one row a card a patch, in the game's own transaction. What the page
   shows of them moves only every so many games and seats, so it never tells which seats of a game were bots'. No game keeps its full record past 7 days.
 - On the server (§18.14, R9259000 to R9259005): `GET /api/battlegrounds/stats` and `GET /api/battlegrounds/me/stats`.
@@ -267,14 +275,52 @@ deploy resumes it from there; if the new build no longer has a card it holds, th
 
 `BATTLEGROUNDS` is an environment variable of the server, `on` in staging's vars and `off` in production's (`wrangler.jsonc`), as
 `LADDER_BOTS` is. Off, every route and the socket answer 404, and the client, which asks the server, shows no door. Dev and e2e builds have it on.
-Opening production is a part of its own, and it waits for the owner's word. It is two things in one change: that line, and the Terms'
-"AI opponents" section (`apps/web/src/routes/terms.tsx`) saying that a seat in a ranked lobby may be an AI's, with the Terms' version moved. A
-scan fails the line without the words (R9257005).
+Opening production is a part of its own, and it waits for the owner's word. It is four things in one change:
+
+1. That line, turned `on`.
+2. The Terms' "AI opponents" section (`apps/web/src/routes/terms.tsx`) saying that a seat in a ranked lobby may be an AI's, with the Terms'
+   version moved. A scan fails the line without the words (R9257005).
+3. The patch note, moved from `crates/cards/patches/held/battlegrounds.json` to `crates/cards/patches/pending/`. It waits there because
+   `patches ship` ships whatever is pending, and a scan fails the line without the move (R9265001).
+4. The owner naming #9248 in `SYSTEM_RELEASES` (`crates/tools/src/classify.rs`), which the note claims and `patches check` asks for (R2529000).
+
+The server's delay to its database, the `medianMs` of the `db.round_trip` line it logs as it starts, was measured on 2026-12-28: 28 to
+59 ms over five starts of staging and 15 ms at one start of production. A ranked game's last two players see their places once its end is
+saved, which is 12 round trips, up to 21 on a connection that has not saved one yet and two to four more for every 25th game (R10009000). The load test
+measured 0.7 s at 30 ms and 1.3 s at 60 ms. It was 150 to 270 round trips before issue #10009, some 9 to 16 s at 59 ms.
 
 ## BG18. The parts
 
-The night bot builds each part as its own pull request into `main`; a part names what it waits for ("Blocked by #n"). The tracker holds the list.
+Each part is its own pull request into `main` and names what it waits for ("Blocked by #n"). The night bot and a Claude session's agents built
+them. The tracker holds the list.
 
 ## BG19. Out of scope
 
-Duos (teams), parties in ranked, spectating, guests, quests that move in Battlegrounds, voice lines for new cards, hero skins, a gather lane, and a Roblox version.
+Duos (teams), parties in ranked, spectating (now issue #9939), guests, quests that move in Battlegrounds, hero skins, a gather lane, and a Roblox version.
+
+## BG20. Parity with All random and Best of 1
+
+For now Battlegrounds has the same priority as the 1v1 card game (spec §1). This table is what All random and Best of 1 have that
+Battlegrounds lacks or does less well, as of 2026-12-28 (#9959). A **gap, no issue known** has no issue named in the
+repository or in #9959; the second pass (#9940) has parts that are not listed here, so look through them before
+opening an issue.
+
+| Area | All random and Best of 1 | Battlegrounds (evidence) | Verdict |
+| --- | --- | --- | --- |
+| Learning the mode | A tutorial of five lessons at `/tutorial` (§9.10) | One page of rules, `apps/web/src/battlegrounds/HowToPlay.tsx` | Gap, no issue known |
+| Quests, sets and proficiency | Games move them | A game moves none (R9259002, which leaves quests of its own open; BG19) | Gap, no issue known |
+| Jlore and XP | Paid by the ladder | A ranked game pays at the ladder's rates under the same daily cap (R9259002, `crates/shared/src/economy/rewards.rs`) | Level |
+| Profile and match history | `/account` lists past games (`apps/web/src/routes/account.tsx`) | `/account` has none; a player's last ranked games are only in the Yours tab (`apps/web/src/battlegrounds/YourStatistics.tsx`) | Gap, no issue known |
+| Replays | `/replays`, and shares with friends | No replay screen (`apps/web/src/routes/replays.tsx`), and a finished game is deleted after `GAME_RECORD_RAW_RETENTION_DAYS` (R9259005) | Gap, no issue known |
+| Friends: invites and presence | A private lobby and a direct challenge | A custom lobby's members invite friends (R9258000) and a friend reads as in a game (R9256005, `friendGroups.test.ts`), but no friend can be challenged straight from the Friends page (`crates/server/src/social/challenges.rs`) | Gap, no issue known |
+| Chat and emotes in a game | Emotes at the table (`apps/web/src/emotes/`) | `BattlegroundsScreen.tsx` draws none | Gap, no issue known |
+| Spectating | Friends watch a live game | None (BG19) | Gap, issue #9939 |
+| Reconnecting | The seat waits and the player comes back | The player comes back, a bot playing meanwhile (R9256001), and a restarted server plays the lobby on (R9256002; `BattlegroundsRoute.test.tsx`, `online.test.ts`, `crates/server/tests/actor/battlegrounds.rs`) | Level. The bot is a difference that should stay: seven other players are not made to wait |
+| Statistics | Card statistics, with the gather lane behind them | Public and personal figures (R9259001, R9259003); no gather lane (BG19) | Difference that should stay: the mode's balance is tuned by its own simulator (BG3, `crates/tools/src/battlegrounds.rs`) |
+| The hub card | Rank, expected wait and "Last used" | None of the three: `PlayHub.tsx` draws them for queue cards only, and the mode's rating is a number on its door (R9257001) | Gap, no issue known (the wait and "Last used") |
+| Phone layout | Held by the e2e specs | `e2e/cypress/e2e/66-battlegrounds.cy.ts` checks every menu size and a phone held sideways | Level |
+| Client error reports | A browser crash is reported by its screen | The same, with the lobby's and game's ids taken out (`ID_ROUTES`, `apps/web/src/net/clientErrors.ts`) | Level |
+| Server alerts | A panic on a live action raises `bug.found` | Unusual rejections, the sweeper and the purge alert (`crates/server/src/alerts.rs`), but `battlegrounds.step.panicked`, `.save.failed` and `.voided` are only logged (`actor.rs`, `registry.rs`) | Gap, no issue known |
+| Admin dashboard | Peaks and daily figures count the games | `crates/server/src/admin/peaks.rs` counts matches and co-op games, and `daily.rs` reads `public.matches`: neither counts Battlegrounds | Gap, no issue known |
+| Tests on every pull request | Rust and web tests, and e2e smoke specs that play them | Rust and web tests; specs 66 and 68 are not smoke specs and run only when `e2e/scripts/spec-map.json` maps the change to them | Gap, no issue known |
+| Daily tests | Sweeps and the full e2e run | Whole-lobby sweeps (`crates/tools/src/battlegrounds.rs`, `crates/run/src/battlegrounds/walk_tests.rs`) and specs 66 and 68 in the full e2e run | Level |
