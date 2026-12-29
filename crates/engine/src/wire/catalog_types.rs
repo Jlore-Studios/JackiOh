@@ -574,6 +574,7 @@ format_table![
     Classic = "classic" { name: "Classic", sets: [Core, Classic, ClassicPlus] },
     Meditative = "meditative" { name: "Meditative", sets: [Core, Meditative, MeditativePlus] },
     Stinkyscape = "stinkyscape" { name: "Stinkyscape", sets: [Stinkyscape, StinkyscapePlus, StinkyscapePlusPlus] },
+    Vainglorious = "vainglorious" { name: "Vainglorious", sets: [Vainglorious, VaingloriousPlus] },
 ];
 
 impl Format {
