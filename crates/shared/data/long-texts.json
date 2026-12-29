@@ -2472,10 +2472,10 @@
     },
     "vaingloriousplus-t-smoke": {
       "base": {
-        "en": "Stack, Brittle 3.\nActivate: Move this under every other card in its zone, so the next one is on top. While it is under them, the top card has the same Activate, which brings this back to the top."
+        "en": "Stack, Flexible, Brittle 3.\nActivate: Move this under every other card in its zone, so the next one is on top. While it is under them, the top card has the same Activate, which brings this back to the top."
       },
       "radiant": {
-        "en": "Stack, Brittle 3.\nActivate 2: Move this under every other card in its zone, so the next one is on top. While it is under them, the top card has the same Activate, which brings this back to the top."
+        "en": "Stack, Flexible, Brittle 3.\nActivate 2: Move this under every other card in its zone, so the next one is on top. While it is under them, the top card has the same Activate, which brings this back to the top."
       }
     }
   }

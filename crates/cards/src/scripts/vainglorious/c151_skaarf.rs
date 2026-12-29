@@ -1,7 +1,7 @@
 //! SPEC §8.16 VG #151 Skaarf (R5865100, R81, R8566020).
 //! Cry: a #151.1 Goo Puddle summoned into the empty enemy zone its controller declared with the play (R81),
-//! the enemy's to control; Radiant on the Radiant face. Since #8566 the Puddle is a Flexible Unit, so
-//! the zone is a unit zone or a backrow zone, where it stands (R5048000, R1081000).
+//! the enemy's to control; Radiant on the Radiant face. The Puddle is a Flexible Field Spell (R10014000, R10014001), so
+//! the zone is a unit zone, where it lies, or a backrow zone.
 
 use jackioh_engine::prelude::*;
 
@@ -19,7 +19,7 @@ fn skaarf(radiant: bool) -> Script {
                         "defId": GOO_PUDDLE,
                         "player": "enemy",
                         "lane": lane,
-                        // R5048000: a fresh Flexible Unit's backrow lane.
+                        // R10014000: the row of the named lane.
                         "backrow": *row == Row::Backrow,
                         "radiant": radiant,
                     })))),
