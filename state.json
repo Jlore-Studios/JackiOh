@@ -6690,15 +6690,6 @@
       "failures": 0,
       "feedback_since": "2026-12-29T16:47:24Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-29T16:51:20Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "## State\nDone. Finding 1 held and is fixed (3 values in `apps/web/src/i18n/pt-BR.json`); findings 2\u20133 do not reproduce on this head \u2014 every group of the red CI job passes locally, twice for the named test. Tree holds only the 3-line fix on top of the branch; no extra worktrees. Final report written in the session's closing message (full PR description for the whole branch).\n\n## Log\n- pass 3: read the three-key evidence; no live t() call site in the tree, but the task demands every zh-CN entry translated and es+zh both translate them, so the finding holds; fixed the three values\n- r3135000 alone with CI's replay flags: ok (1 passed, 2058 filtered)\n- full ai test binary: 2059 passed, 0 failed\n- ai lib 229 passed, engine golden 9 passed, cards group 1530 passed \u2014 the whole red `rust (test cards, ai)` job is green on this head\n- translations --lang pt-BR: 0 missing terms/card-sentences/interface sentences (1927 cards missing, expected \u2014 the cards half); export_card_text 19 passed; scans 205 passed; spec/patches/catalog ok; fmt clean; web src/i18n 114 passed\n- pt-BR.json parity: 5960/5960 keys, same order, 130 identical-to-English entries left, all in the justified kept list\n",
-        "provider": "muse-1",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 9603,
       "kind": "review",
