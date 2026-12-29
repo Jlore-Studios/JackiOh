@@ -71,6 +71,8 @@ terms:
     "Minion": "มินเนี่ยน"
     "Trace": "ร่องรอย"
     "Roll-Lock": "โรลล็อก"
+    "Beast": "อสูร"
+    "Fleet": "กองเรือ"
     "Token": "โทเคน"
   tagsShort:
     "Human": "มนุษ"
@@ -137,6 +139,8 @@ terms:
     "Minion": "มิน"
     "Trace": "รอย"
     "Roll-Lock": "โรล"
+    "Beast": "อสูร"
+    "Fleet": "เรือ"
   rarities:
     "Common": "ธรรมดา"
     "Rare": "หายาก"

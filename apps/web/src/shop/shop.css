@@ -1,5 +1,5 @@
-/* The Jlore shop (#1309): the Shop screen's panels in the account page's tavern frame, wearing its
-   brass and parchment. The cosmetic packs' and the token cards' sections (the Chase Shard banner, the
+/* The Jlore shop (#1309): the Shop screen's panels on the storefront's cloth (storefront.css).
+   The cosmetic packs' and the token cards' sections (the Chase Shard banner, the
    chase tiles, the held pack and the reveal's slots) live in `cosmetics-tokens.css` (#5821).
 
    The Card Packs grid and its product detail live in `pack-grid.css` (#5819): the grid's tiles, the
@@ -8,8 +8,11 @@
 .shop-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 12px;
+  gap: var(--space-6);
+}
+
+.packs-panel + .shop-panel {
+  margin-top: var(--space-8);
 }
 
 .shop-heading {
@@ -21,8 +24,8 @@
 }
 
 .shop-wallet {
+  align-self: flex-start;
   font-size: var(--type-xl);
-  color: var(--tavern-gold-pale);
   font-variant-numeric: tabular-nums;
 }
 

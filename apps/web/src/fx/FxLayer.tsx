@@ -88,6 +88,7 @@ export type FxLayerProps = {
 };
 
 const SQUEEZE = "--anim-squeeze";
+const LUNGE_SQUEEZE = "--lunge-squeeze";
 const SCALE = "--anim-scale";
 
 /**
@@ -172,6 +173,10 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
   // Stryker disable next-line ArrayDeclaration: a constant dependency never changes, so the effect runs once either way
   []);
   const removeSqueeze = (): void => squeeze.current?.remove(SQUEEZE);
+  const removeSqueezes = (): void => {
+    squeeze.current?.remove(SQUEEZE);
+    squeeze.current?.remove(LUNGE_SQUEEZE);
+  };
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const domRef = useRef<HTMLDivElement | null>(null);
   const director = useRef<FxDirector | null>(null);
@@ -307,6 +312,8 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
           // owns no variables (the first layout effect), so it writes none.
           if (table > 0) squeeze.current?.set(SQUEEZE, (motionMs / table).toFixed(3));
           else removeSqueeze();
+          // R10182000: the lunge holds its own, for the entry it hands over to sets its own above.
+          if (entry.type === "attackDeclared" && table > 0) squeeze.current?.set(LUNGE_SQUEEZE, (motionMs / table).toFixed(3));
           const reached = riderSides(entry);
           if (reached.length > 0) {
             for (const side of reached) riderReached.current.add(side);
@@ -341,11 +348,11 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
           planEnv().memory.remember(signal.entry.events);
           return;
         case "idle":
-          removeSqueeze();
+          removeSqueezes();
           played.current = [];
           return;
         case "drain": {
-          removeSqueeze();
+          removeSqueezes();
           director.current?.clear();
           // Stryker disable next-line OptionalChaining: memory.current is set in the first render, before any signal can come
           memory.current?.clear();
@@ -360,7 +367,7 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
           director.current?.cut();
           return;
         case "reset":
-          removeSqueeze();
+          removeSqueezes();
           director.current?.clear();
           // Stryker disable next-line OptionalChaining: memory.current is set in the first render, before any signal can come
           memory.current?.clear();
@@ -372,7 +379,7 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
     const unsubscribe = queue.subscribeSignals(onSignal);
     return () => {
       unsubscribe();
-      removeSqueeze();
+      removeSqueezes();
     };
     // `planEnv` reads refs only, so the subscription depends on the queue alone.
   }, [queue]);

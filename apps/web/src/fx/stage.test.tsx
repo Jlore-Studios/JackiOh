@@ -12,6 +12,7 @@ import { setLanding } from "../game/drag/landing.ts";
 import { CardFace } from "../cards/CardFace.tsx";
 import { faceModel } from "../cards/model.ts";
 import { def } from "../test/catalog.ts";
+import { readRootVar } from "../game/rootVars.ts";
 import { cssNumber } from "../test/cssNumber.ts";
 import { fullBoardView, withEvents } from "../test/fixtures.ts";
 import {
@@ -24,6 +25,7 @@ import {
   FX_LUNGE_MIN_PX,
   FX_MIND_CONTROL_FLIGHT_FRACTION,
   FX_PARTICLE_CAP,
+  FX_SHOT_LAUNCH_AT,
   FX_SLAM_AT,
   FX_STARSHIP_RAM_TURN_DEG,
 } from "./constants.ts";
@@ -923,5 +925,55 @@ describe("R10183000 one stand-in charges and flies", () => {
     expect(opponent?.getAttribute("data-charge")).toBe("true");
     expect(opponent?.children).toHaveLength(1);
     expect(opponent?.querySelector(".card-back")).not.toBeNull();
+  });
+});
+
+describe("R10182000 the contact", () => {
+  const attack: GameEvent = { type: "attackDeclared", attackerId: MINE, targetId: ENEMY, forced: false };
+
+  it("R10182000 the spark and a Ranged shot land on the contact", () => {
+    const D = 700;
+    const contact = Math.round(FX_LUNGE_CONTACT_AT * D);
+    expect(stage([attack], D).find((c) => c.kind === "burst")).toMatchObject({ delayMs: contact });
+
+    const shot = shotCue();
+    expect(shot.delayMs).toBe(Math.round(FX_SHOT_LAUNCH_AT * D));
+    expect(shot.delayMs + shot.flightMs).toBe(contact);
+
+    function shotCue(): Extract<FxCue, { kind: "shot" }> {
+      const view = fullBoardView();
+      const units = view.you.units.map((u) => (u?.instanceId === MINE ? { ...u, keywords: [{ kind: "Ranged" as const }] } : u));
+      const ranged = { ...view, you: { ...view.you, units } };
+      const { entry, view: shown } = entryOf([attack], D, ranged);
+      const found = planStage(entry, shown, env()).find((c): c is Extract<FxCue, { kind: "shot" }> => c.kind === "shot");
+      if (found === undefined) throw new Error("no shot");
+      return found;
+    }
+  });
+
+  it("R10182000 a lunge in flight keeps its own squeeze when the next entry starts", () => {
+    const timers: (() => void)[] = [];
+    const queue = createAnimationQueue({ schedule: (fn) => timers.push(fn), reducedMotion: false });
+    const view = fullBoardView();
+    const utils = render(
+      <div className="game">
+        <FxLayer queue={queue} view={view} />
+      </div>,
+    );
+    const root = utils.container.querySelector(".game") as HTMLElement;
+    const hit: GameEvent = { type: "damage", sourceId: MINE, targetId: ENEMY, amount: 1, combat: true };
+    // A budget of 500 ms squeezes the lunge (460 ms of it) and the hit (300 ms) alike.
+    queue.configure({ maxBatchMs: 500 });
+    act(() => queue.enqueue([attack, hit], view));
+    const lunge = readRootVar(root, "--lunge-squeeze");
+    expect(Number(lunge)).toBeLessThan(1);
+    expect(lunge).toBe(readRootVar(root, "--anim-squeeze"));
+    act(() => timers.shift()?.());
+    expect(queue.inFlight()?.type).toBe("damage");
+    expect(readRootVar(root, "--lunge-squeeze")).toBe(lunge);
+    // The attacker home, then the end of the hit.
+    act(() => timers.shift()?.());
+    act(() => timers.shift()?.());
+    expect(readRootVar(root, "--lunge-squeeze")).toBe("");
   });
 });

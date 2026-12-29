@@ -76,16 +76,17 @@ export function shotCue(
   return { kind: "shot", shot: look.projectile, colors: look.colors, preset: look.particle, from, to, delayMs, flightMs, density };
 }
 
-/** #1442: a Ranged attacker's still lunge; its shot leaves at jk-lunge's 24% keyframe and lands as the entry ends (R200). */
+/** #1442: a Ranged attacker's still lunge; its shot leaves during the hang and lands on the lunge's contact (R10182000). */
 function shotCues(look: FlavorLook, attacker: string, target: string, c: Ctx): FxCue[] {
   const launch = frac(FX_SHOT_LAUNCH_AT, c.D);
+  const contact = frac(FX_LUNGE_CONTACT_AT, c.D);
   const cues: FxCue[] = [
     { kind: "lunge", attacker, target, delayMs: 0, durationMs: c.D, still: true },
-    shotCue(look, tid(attacker), tid(target), launch, c.D - launch, c.env.intensity),
+    shotCue(look, tid(attacker), tid(target), launch, contact - launch, c.env.intensity),
   ];
   if (look.projectile.motion === "arc" && look.projectile.shake === true) {
     const trauma = Math.min(1, FX_SHOT_SHAKE_TRAUMA * c.env.intensity);
-    if (trauma > 0) cues.push({ kind: "shake", trauma, delayMs: c.D });
+    if (trauma > 0) cues.push({ kind: "shake", trauma, delayMs: contact });
   }
   return cues;
 }
