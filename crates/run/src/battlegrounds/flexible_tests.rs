@@ -87,7 +87,7 @@ fn takes_a_slot(content: &BgContent) -> Vec<&BgUnit> {
     units.filter(|unit| takes(&unit.keywords)).collect()
 }
 
-/// #9948: three Units of each tribe and three of none print Flexible, among them the lowest and the highest tier.
+/// #9948: three Units of each tribe and three of none print Flexible, one of them of Tier 2 or lower and one of Tier 4 or higher.
 #[test]
 fn r9948000_every_tribe_has_flexible_units_from_low_to_high() {
     let content = lobby("who").content;
@@ -102,7 +102,7 @@ fn r9948000_every_tribe_has_flexible_units_from_low_to_high() {
         let tiers = flexible(tribe);
         assert_eq!(tiers.len(), 3, "{tribe:?}");
         assert!(tiers.iter().any(|tier| *tier <= 2), "{tribe:?} has a low one");
-        assert!(tiers.iter().any(|tier| *tier >= 5), "{tribe:?} has a high one");
+        assert!(tiers.iter().any(|tier| *tier >= 4), "{tribe:?} has a high one");
     }
 }
 

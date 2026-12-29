@@ -147,9 +147,10 @@ The backrow is what makes this mode JackiOh's rather than a copy.
   secrets in Battlegrounds fire on the same two things. No Trap may prevent a player's elimination: none touches
   Health or Armor. Two pay their player in the shop after the combat (Shadowstep, Insurance Fraud).
 - **A Unit with Flexible or Flying** may take a slot in place of a card, and fights from there (R9948000): so late in a
-  game a slot is a choice between a Trap, a Field Spell and a sixth Unit. The backrow takes `BG_BACKROW_UNITS` Units at a time, so a warband is 7 at
-  most and Traps and Field cards keep their place. Three Units of each tribe have it from the
-  start, one low, one in the middle and one high, and three tavern spells give it to any Unit for good.
+  game a slot is a choice between a Trap, a Field Spell and a sixth Unit. The backrow takes `BG_BACKROW_UNITS` Units at
+  a time, so a warband is 7 at most and Traps and Field cards keep their place. Three Units of each tribe and three of
+  none have it from the start, a set's lowest at Tier 1 or 2 and its highest at Tier 4 or more, and three tavern spells
+  give it to any Unit for good.
 - One Trap or Field Trap of each name at a time. A Trap armed in secret does not count, since a refusal would name it.
 
 ## BG6. Tavern spells
