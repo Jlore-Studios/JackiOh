@@ -42,6 +42,7 @@ import { frameRarity } from "./frame.ts";
 import type { FaceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, readCardSettings, useCardSettings, type BoardNamesOption } from "./settings.ts";
 import { isGlitch } from "./glitch.ts";
+import { pickIdOf } from "./lookOf.ts";
 import { getStored } from "../net/storage.ts";
 import {
   DEFAULT_VARIANT,
@@ -143,12 +144,13 @@ const FULL_ART_LEVELS: readonly string[] = Object.entries(COSMETIC_LEVELS)
 /**
  * R2725000: whether a copy of `defId` may wear full art at all: a full-art card, or one offered a level that adds the
  * full-art frame (R2940001: Alt full art; R3015002: the Sketch's full art), every level above it wearing it too;
- * R3343001: or one whose default look is full bleed (a Mythic's Full art); never the Glitch.
+ * R3343001: or one whose default look is full bleed (a Mythic's Full art); never the Glitch. R9962000: a Battlegrounds
+ * rewrite may where its original does.
  */
 export function wearsFullArt(defId: string): boolean {
-  const source = fullArtSource(defId);
+  const source = fullArtSource(pickIdOf(defId));
   return (
-    isFullArtCard(defId) ||
+    isFullArtCard(source) ||
     (!isGlitch(defId) && (isFullBleed(defaultLookOf(source)) || FULL_ART_LEVELS.some((id) => offeredOn(id, source))))
   );
 }
@@ -185,6 +187,22 @@ const FullArtAllowedContext = createContext(true);
 /** R1108000: the faces below it print full art only when `allowed` (practice.tsx: not in a lesson). */
 export function FullArtAllowed({ allowed, children }: { allowed: boolean; children?: ReactNode }): ReactElement {
   return createElement(FullArtAllowedContext.Provider, { value: allowed }, children);
+}
+
+const FullFacesFramedContext = createContext(false);
+
+/**
+ * R9962002: below it a full face keeps its frame, its words and its tribes whatever version it wears, for a mode whose
+ * cards are read off them (BattlegroundsScreen.tsx). A compact face or a board minion, which prints no words, still
+ * fills with its art.
+ */
+export function FullFacesFramed({ children }: { children?: ReactNode }): ReactElement {
+  return createElement(FullFacesFramedContext.Provider, { value: true }, children);
+}
+
+/** R9962002: whether a `FullFacesFramed` is above. */
+export function useFullFacesFramed(): boolean {
+  return useContext(FullFacesFramedContext);
 }
 
 /**
@@ -284,9 +302,11 @@ export function useCardLook(defId: string, worn: boolean = false, plain: boolean
   if (plain) return lookOn(source, null, fullArt);
   const own = worn || ownCopy;
   if (!own && theirs !== null) {
-    if (!fullArt) return lookOn(source, null, false);
-    const entry = theirs.cards[source];
-    return lookOn(source, wornLevel(levelOfPick(source, entry?.fullArt, entry?.augments), (id) => offeredOn(id, source)), fullArt);
+    // R9962000: a Battlegrounds rewrite wears its original's.
+    const original = fullArtSource(pickIdOf(defId));
+    if (!fullArt) return lookOn(original, null, false);
+    const entry = theirs.cards[original];
+    return lookOn(original, wornLevel(levelOfPick(original, entry?.fullArt, entry?.augments), (id) => offeredOn(id, original)), fullArt);
   }
   if (own) return ownCopyLook(source, shown?.defId === source ? { fullArt: shown.pick, augments: shown.augments } : stored, owned, fullArt);
   return lookOn(source, wornLevel(levelOfPick(source, fullArt, []), (id) => offeredOn(id, source) && owned === "every"), fullArt);
@@ -415,9 +435,10 @@ export function boardNameOf(
 }
 
 /**
- * Whether a copy of `defId` prints full art at all (R2725000: it wears the Full art version, R2940001: or Alt full art;
- * R3015002: any full-art level or one above it), not the Animated art's normal face (R2715000).
+ * Whether a copy of `defId` prints full art on its full face (R2725000: it wears the Full art version, R2940001: or Alt full art;
+ * R3015002: any full-art level or one above it; R9962002: none does below a `FullFacesFramed`), not the Animated art's normal face (R2715000).
  */
 export function useFullArt(defId: string, worn: boolean = false): boolean {
-  return isFullBleed(useCardLook(defId, worn).version);
+  const framed = useFullFacesFramed();
+  return isFullBleed(useCardLook(defId, worn).version) && !framed;
 }

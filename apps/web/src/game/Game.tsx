@@ -1263,6 +1263,7 @@ export default function Game({
         onControl={handleControl}
         emotes={heroEmotes}
         portraits={portraits}
+        entranceMs={opening?.totalMs}
       />
       {/* R502: the effects read the newest view for a number no event carries, and the showcase holds a
           cast on draw up as the runner reaches it. */}

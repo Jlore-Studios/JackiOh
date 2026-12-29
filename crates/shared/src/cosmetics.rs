@@ -17,6 +17,8 @@
 //! Legendary token reaches a Legendary chase, and no token a Mythic (R2728000). R1834001: every write of a
 //! pick is held to [`check_pick`], and a loadout freezes nothing else (`loadout::freeze_loadout`, R1834002).
 //!
+//! R10040001: #10040 appends twelve more heroes, six Epic, four Legendary and two Mythic, granted to nobody.
+//!
 //! R2725000: a card wears one version (`version-…`, [`CosmeticKind::Version`]) and the augments layered on it
 //! (`augment-…`, [`CosmeticKind::Augment`]), each owned card by card like a foil, on the cards its `offer`
 //! takes ([`offered`], R2725001). The 84 full arts before R2725000 are retired: kept with their owners, each
@@ -1364,8 +1366,9 @@ pub fn pack_cosmetics(cosmetics: &[Cosmetic]) -> Vec<Cosmetic> {
 /// The account cosmetics a duplicate's global roll may drop (R1661001): the playmats, backdrops, card backs,
 /// hero portraits and collected emotes that are neither a default nor a starter, in the registry's order. Every one is
 /// `GLOBAL_COSMETIC_FLOOR_RARITY` or better ([`problems`], R1661000); on the shipped registry, the five
-/// portraits but vanilla (R1827000), then #1833's six playmats, six backdrops and six card backs (R1833000) and the
-/// 24 emotes (R10041002).
+/// portraits but vanilla (R1827000), then #1833's six playmats, six backdrops and six card backs (R1833000),
+/// #10039's profile pictures and frames (R10039000), the 24 emotes (R10041002) and #10040's twelve heroes
+/// (R10040001).
 /// A Jlorious one is never among them (R2755000), nor a track's (R3335002).
 pub fn global_cosmetics(cosmetics: &[Cosmetic]) -> Vec<Cosmetic> {
     cosmetics
@@ -1877,6 +1880,27 @@ mod tests {
     const R10039000_NEW: usize = 24 + 12;
     const FACE_KINDS: [CosmeticKind; 2] = [CosmeticKind::ProfilePicture, CosmeticKind::ProfileFrame];
 
+    /// The twelve heroes #10040 appends (R10040001).
+    const R10040001_NEW: [(&str, CosmeticRarity); 12] = [
+        ("portrait-silas", CosmeticRarity::Epic),
+        ("portrait-zoomerbin", CosmeticRarity::Epic),
+        ("portrait-drakebreeder", CosmeticRarity::Epic),
+        ("portrait-jazakus", CosmeticRarity::Epic),
+        ("portrait-jlease", CosmeticRarity::Epic),
+        ("portrait-pancake", CosmeticRarity::Epic),
+        ("portrait-zephrys", CosmeticRarity::Legendary),
+        ("portrait-freshjack", CosmeticRarity::Legendary),
+        ("portrait-yates", CosmeticRarity::Legendary),
+        ("portrait-wagtoggle", CosmeticRarity::Legendary),
+        ("portrait-ky", CosmeticRarity::Mythic),
+        ("portrait-yile", CosmeticRarity::Mythic),
+    ];
+
+    /// The registry before #10040's twelve (R10040001).
+    fn before_r10040001(cosmetics: &[Cosmetic]) -> &[Cosmetic] {
+        &cosmetics[..cosmetics.len() - R10040001_NEW.len()]
+    }
+
     /// The registry before #10039's 36 (R10039000).
     fn before_r10039000(cosmetics: &[Cosmetic]) -> &[Cosmetic] {
         &cosmetics[..cosmetics.len() - R10039000_NEW]
@@ -1886,6 +1910,7 @@ mod tests {
     const R10041002_NEW: usize = 24;
 
     fn before_r10041002(cosmetics: &[Cosmetic]) -> &[Cosmetic] {
+        let cosmetics = before_r10040001(cosmetics);
         &cosmetics[..cosmetics.len() - R10041002_NEW]
     }
 
@@ -2380,6 +2405,7 @@ mod tests {
         }
         assert!(
             cosmetics[..cosmetics.len()
+                - R10040001_NEW.len()
                 - R10041002_NEW
                 - R10039000_NEW
                 - R8366003_NEW
@@ -3676,7 +3702,19 @@ mod tests {
             {"id":"portrait-felinors","kind":"portrait","name":"Felinors","rarity":"Epic","default":false},
             {"id":"portrait-shredder","kind":"portrait","name":"Shredder","rarity":"Epic","default":false},
             {"id":"picture-standard","kind":"profilePicture","name":"JackiOh","rarity":"Common","default":true},
-            {"id":"frame-plain","kind":"profileFrame","name":"Plain frame","rarity":"Common","default":true}
+            {"id":"frame-plain","kind":"profileFrame","name":"Plain frame","rarity":"Common","default":true},
+            {"id":"portrait-silas","kind":"portrait","name":"Silas","rarity":"Epic","default":false},
+            {"id":"portrait-zoomerbin","kind":"portrait","name":"Zoomerbin","rarity":"Epic","default":false},
+            {"id":"portrait-drakebreeder","kind":"portrait","name":"Drakebreeder","rarity":"Epic","default":false},
+            {"id":"portrait-jazakus","kind":"portrait","name":"Jazakus","rarity":"Epic","default":false},
+            {"id":"portrait-jlease","kind":"portrait","name":"Jlease","rarity":"Epic","default":false},
+            {"id":"portrait-pancake","kind":"portrait","name":"Pancake","rarity":"Epic","default":false},
+            {"id":"portrait-zephrys","kind":"portrait","name":"Zephrys","rarity":"Legendary","default":false,"chase":true},
+            {"id":"portrait-freshjack","kind":"portrait","name":"Freshjack","rarity":"Legendary","default":false,"chase":true},
+            {"id":"portrait-yates","kind":"portrait","name":"Yates","rarity":"Legendary","default":false,"chase":true},
+            {"id":"portrait-wagtoggle","kind":"portrait","name":"Wagtoggle","rarity":"Legendary","default":false,"chase":true},
+            {"id":"portrait-ky","kind":"portrait","name":"Ky","rarity":"Mythic","default":false,"chase":true},
+            {"id":"portrait-yile","kind":"portrait","name":"Yile","rarity":"Mythic","default":false,"chase":true}
         ]}"#;
         // R10041002: the registry's check wants every collected emote too.
         let emotes: String = COLLECTED_EMOTE_IDS
@@ -3873,13 +3911,13 @@ mod tests {
         // The shipped chases: two Legendary starters (every account owns them), #1833's fifteen (R1833000),
         // #2655's 42 full arts (R2655000), #2725's Full art version and Signature augment (R2725000), #2940's
         // Alt full art (R2940000), #2943's two (R2943000), #2944's two (R2944000), #3015's thirteen
-        // (R3015000, R3015001), #3017's three Legendary animated levels (R3017000), #10039's thirteen
-        // profile pictures and frames (R10039000) and #10041's twelve emotes (R10041002).
+        // (R3015000, R3015001), #3017's three Legendary animated levels (R3017000), #10039's thirteen profile
+        // pictures and frames (R10039000), #10041's twelve emotes (R10041002) and #10040's six heroes (R10040001).
         let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
         let chases: Vec<&Cosmetic> = cosmetics.iter().filter(|cosmetic| cosmetic.chase).collect();
-        assert_eq!(chases.len(), 17 + 42 + 7 + 13 + 3 + 13 + 12);
+        assert_eq!(chases.len(), 17 + 42 + 7 + 13 + 3 + 13 + 12 + 6);
         assert!(
-            chases[17 + 42 + 7 + 13 + 3..chases.len() - 12]
+            chases[17 + 42 + 7 + 13 + 3..chases.len() - 12 - 6]
                 .iter()
                 .all(|cosmetic| FACE_KINDS.contains(&cosmetic.kind))
         );
@@ -4056,7 +4094,8 @@ mod tests {
     }
 
     #[test]
-    fn r1827000_the_shipped_portraits_are_one_per_portrait_id_vanilla_the_starter_default_and_five_epic() {
+    fn r1827000_the_shipped_portraits_are_one_per_portrait_id_vanilla_the_starter_default_and_the_next_five_epic()
+     {
         let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
         let portraits: Vec<&Cosmetic> = cosmetics
             .iter()
@@ -4069,7 +4108,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             PORTRAIT_IDS.iter().copied().map(Some).collect::<Vec<_>>()
         );
-        for cosmetic in &portraits {
+        for cosmetic in &portraits[..6] {
             let vanilla = cosmetic.id == "portrait-vanilla";
             assert_eq!(cosmetic.default, vanilla, "{}", cosmetic.id);
             assert_eq!(cosmetic.starter, vanilla, "{}", cosmetic.id);
@@ -4094,7 +4133,19 @@ mod tests {
                 "portrait-timmy",
                 "portrait-dfender",
                 "portrait-felinors",
-                "portrait-shredder"
+                "portrait-shredder",
+                "portrait-silas",
+                "portrait-zoomerbin",
+                "portrait-drakebreeder",
+                "portrait-jazakus",
+                "portrait-jlease",
+                "portrait-pancake",
+                "portrait-zephrys",
+                "portrait-freshjack",
+                "portrait-yates",
+                "portrait-wagtoggle",
+                "portrait-ky",
+                "portrait-yile"
             ]
         );
         let in_packs = ids(cosmetic_pack_cosmetics(&cosmetics));
@@ -4121,6 +4172,36 @@ mod tests {
         assert_eq!(portrait_of("portrait-ulfric"), None);
         assert_eq!(portrait_of("table-wood"), None);
         assert_eq!(portrait_of("gary"), None);
+    }
+
+    #[test]
+    fn r10040001_twelve_heroes_six_epic_four_legendary_two_mythic_none_granted() {
+        let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
+        let heroes = &cosmetics[cosmetics.len() - R10040001_NEW.len()..];
+        assert_eq!(
+            heroes
+                .iter()
+                .map(|cosmetic| (cosmetic.id.as_str(), cosmetic.rarity))
+                .collect::<Vec<_>>(),
+            R10040001_NEW
+        );
+        for (rarity, count) in [
+            (CosmeticRarity::Epic, 6),
+            (CosmeticRarity::Legendary, 4),
+            (CosmeticRarity::Mythic, 2),
+        ] {
+            assert_eq!(heroes.iter().filter(|hero| hero.rarity == rarity).count(), count);
+        }
+        for hero in heroes {
+            assert_eq!(hero.kind, CosmeticKind::Portrait, "{}", hero.id);
+            assert!(
+                !hero.default && !hero.starter && !hero.earned_only(),
+                "{}",
+                hero.id
+            );
+            assert_eq!(hero.chase, hero.rarity.is_chase(), "{}", hero.id);
+            assert!(!owns_account_cosmetic(&hero.id, &[]), "{}", hero.id);
+        }
     }
 
     #[test]
@@ -4206,7 +4287,8 @@ mod tests {
         // #1833's 72, then each later append.
         assert_eq!(
             cosmetics.len(),
-            72 + R10041002_NEW
+            72 + R10040001_NEW.len()
+                + R10041002_NEW
                 + R10039000_NEW
                 + R8366003_NEW
                 + R3335000_NEW
@@ -4283,6 +4365,12 @@ mod tests {
             ids(global_cosmetics(before_r10039000(before_r10041002(&cosmetics)))),
             global
         );
+        // #10040's heroes come last (R10040001).
+        let every = ids(global_cosmetics(&cosmetics));
+        assert_eq!(
+            every[every.len() - R10040001_NEW.len()..],
+            R10040001_NEW.map(|(id, _)| id.to_owned())
+        );
         assert!(
             global_cosmetics(&cosmetics)
                 .iter()
@@ -4300,7 +4388,7 @@ mod tests {
     #[test]
     fn r10041002_one_entry_per_collected_emote_epic_or_better() {
         let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
-        let emotes = &cosmetics[before_r10041002(&cosmetics).len()..];
+        let emotes = &cosmetics[before_r10041002(&cosmetics).len()..before_r10040001(&cosmetics).len()];
         assert_eq!(
             emotes
                 .iter()
@@ -4648,6 +4736,7 @@ mod tests {
     fn r2755000_the_jlorious_card_back_ships_after_the_full_arts_mythic_and_no_pool_offers_it() {
         let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
         let back = &cosmetics[cosmetics.len()
+            - R10040001_NEW.len()
             - R10041002_NEW
             - R10039000_NEW
             - R8366003_NEW

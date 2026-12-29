@@ -287,6 +287,18 @@
     { "id": "emote-starship-launch", "kind": "emote", "name": "Starship launch", "rarity": "Mythic", "default": false, "starter": false, "chase": true },
     { "id": "emote-doomsayer-doom", "kind": "emote", "name": "Doomsayer's doom", "rarity": "Mythic", "default": false, "starter": false, "chase": true },
     { "id": "emote-void-stare", "kind": "emote", "name": "Void's stare", "rarity": "Mythic", "default": false, "starter": false, "chase": true },
-    { "id": "emote-yilegpt-think", "kind": "emote", "name": "YileGPT's thought", "rarity": "Mythic", "default": false, "starter": false, "chase": true }
+    { "id": "emote-yilegpt-think", "kind": "emote", "name": "YileGPT's thought", "rarity": "Mythic", "default": false, "starter": false, "chase": true },
+    { "id": "portrait-silas", "kind": "portrait", "name": "Silly Silas portrait", "rarity": "Epic", "default": false, "starter": false },
+    { "id": "portrait-zoomerbin", "kind": "portrait", "name": "Zoomerbin Oomen portrait", "rarity": "Epic", "default": false, "starter": false },
+    { "id": "portrait-drakebreeder", "kind": "portrait", "name": "Drake Breeder portrait", "rarity": "Epic", "default": false, "starter": false },
+    { "id": "portrait-jazakus", "kind": "portrait", "name": "Jazakus portrait", "rarity": "Epic", "default": false, "starter": false },
+    { "id": "portrait-jlease", "kind": "portrait", "name": "J-lease J-Jungle EX-plorer portrait", "rarity": "Epic", "default": false, "starter": false },
+    { "id": "portrait-pancake", "kind": "portrait", "name": "The Mother Pancake portrait", "rarity": "Epic", "default": false, "starter": false },
+    { "id": "portrait-zephrys", "kind": "portrait", "name": "Zephrys portrait", "rarity": "Legendary", "default": false, "starter": false, "chase": true },
+    { "id": "portrait-freshjack", "kind": "portrait", "name": "xxFreshJack portrait", "rarity": "Legendary", "default": false, "starter": false, "chase": true },
+    { "id": "portrait-yates", "kind": "portrait", "name": "Yates portrait", "rarity": "Legendary", "default": false, "starter": false, "chase": true },
+    { "id": "portrait-wagtoggle", "kind": "portrait", "name": "King Wagtoggle portrait", "rarity": "Legendary", "default": false, "starter": false, "chase": true },
+    { "id": "portrait-ky", "kind": "portrait", "name": "KY's Private Tutor portrait", "rarity": "Mythic", "default": false, "starter": false, "chase": true },
+    { "id": "portrait-yile", "kind": "portrait", "name": "Yile, Acceleration Supremacist portrait", "rarity": "Mythic", "default": false, "starter": false, "chase": true }
   ]
 }
