@@ -8036,7 +8036,7 @@
       "started_at": "2026-12-29T14:33:17Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "10186": {
       "failures": 0,
