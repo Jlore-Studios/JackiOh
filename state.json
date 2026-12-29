@@ -8231,6 +8231,8 @@
       }
     },
     "10199": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T09:09:17Z",
@@ -8244,8 +8246,11 @@
         "trail": "- | Starship Piece | Linh Ki\u1ec7n Phi Thuy\u1ec1n | straight Vietnamese for the English |\n- | Start of turn | \u0110\u1ea7u l\u01b0\u1ee3t | straight Vietnamese for the English |\n- | Steal | C\u01b0\u1edbp | straight Vietnamese for the English |\n- | Swarm | B\u1ea7y \u0110\u00e0n | straight Vietnamese for the English |\n- | Taunt | Khi\u00eau Kh\u00edch | straight Vietnamese for the English |\n- | Temporary | T\u1ea1m Th\u1eddi | straight Vietnamese for the English |\n- | Terminus | T\u1eadn C\u00f9ng | straight Vietnamese for the English |\n- | Token | Token | kept on the board; the shop voucher is phi\u1ebfu |\n- | Toxic | Nhi\u1ec5m \u0110\u1ed9c | straight Vietnamese for the English |\n- | Trace | D\u1ea5u V\u1ebft | straight Vietnamese for the English |\n- | Tradable | C\u00f3 Th\u1ec3 \u0110\u1ed5i | straight Vietnamese for the English |\n- | Trample | Gi\u00e0y X\u00e9o | straight Vietnamese for the English |\n- | Transform | Bi\u1ebfn H\u00ecnh | straight Vietnamese for the English |\n- | Trap | B\u1eaby | straight Vietnamese for the English |\n- | Tribute | Hi\u1ebfn T\u1ebf | straight Vietnamese for the English |\n- | Trigger a Cry | L\u1eb7p l\u1ea1i Khai Tr\u1eadn | kept; other triggers use ph\u00e1t \u0111\u1ed9ng, never K\u00edch Ho\u1ea1t |\n- | Unit | \u0110\u01a1n V\u1ecb | straight Vietnamese for the English |\n- | Unlock | M\u1edf Kh\u00f3a | straight Vietnamese for the English |\n- | Unlucky | Xui X\u1ebbo | straight Vietnamese for the English |\n- | Untributable | Kh\u00f4ng Th\u1ec3 Hi\u1ebfn T\u1ebf | straight Vietnamese for the English |\n- | Utility-Item | V\u1eadt Ph\u1ea9m Ti\u1ec7n \u00cdch | straight Vietnamese for the English |\n- | Vanilla | C\u00e2m L\u1eb7ng | straight Vietnamese for the English |\n- | War Doctrine | H\u1ecdc Thuy\u1ebft Chi\u1ebfn Tranh | straight Vietnamese for the English |\n- | Weapon | V\u0169 Kh\u00ed | straight Vietnamese for the English |\n- | When launched | Khi ph\u00f3ng | straight Vietnamese for the English |\n- | When this awakens | Khi th\u1ee9c t\u1ec9nh | straight Vietnamese for the English |\n- | Wincon | \u0110i\u1ec1u Ki\u1ec7n Th\u1eafng | straight Vietnamese for the English |\n- | Windfury | Cu\u1ed3ng Phong | straight Vietnamese for the English |\n- | Woozy | Cho\u00e1ng V\u00e1ng | straight Vietnamese for the English |\n- Short chip forms (`tagsShort`, each at most 4 characters and all distinct, checked by the existing tests): AI\u2192AI, Acclaimed\u2192VD, Automa-\u03a9\u2192\u03a9, Automa-\u03b1\u2192\u03b1, Automa-\u03b2\u2192\u03b2, Automa-\u03b3\u2192\u03b3, Automa-\u03b4\u2192\u03b4, Automa-\u03b6\u2192\u03b6, Batch\u2192L\u00f4, Book\u2192S\u00e1ch, CN\u2192CN, Call to Chaos\u2192H\u1ed7n, Catalyst\u2192XT, Commander\u2192CH, Consumable-Item\u2192Ti\u00eau, Cry\u2026\n- ## Lines kept in English on purpose\n- 101 unique values equal their key, all in this list: person, brand and in-joke names kept in Latin per the names rule (Aerelret, Alfie Tankard, Bram Barleymow, Bastion.exe, Dot Thimble, Obadiah Grout, Reizan, Shingetsu, Tsukuyomi, Q.E.D., Jlorious, KY, Fusatron-3000, M-O-U-S-E, Tesla); set and mode\u2026\n- ## Card names fixed for the cards issue\n- One Vietnamese name each, used everywhere it appears: Tr\u1ee5c Tr\u1eb7c H\u1ec7 Th\u1ed1ng (Glitch in the System), Ng\u01b0\u1eddi H\u00f9ng Cu\u1ed1i C\u00f9ng (The Last Hero), M\u00f9a \u0110\u00f4ng \u0110\u1ea7u Ti\u00ean/Th\u1ee9 Hai/Th\u1ee9 Ba (Winters), Th\u1eed Th\u00e1ch \u0110\u1ea7u Ti\u00ean/Th\u1ee9 Hai/Cu\u1ed1i C\u00f9ng (Trials), Ti\u1ebfng G\u1ecdi H\u1ed7n Mang (Call to Chaos), S\u00e1ch Buff/S\u00e1ch Nerf, Billy C\u01a1 B\u1eafp (Bu\u2026\n- A reviewer should look twice at the judgment calls: Burn as \"\u0111\u1ed1t\"/\"L\u1eeda\" outside the keyword, \"Ch\u1ed1t\" for \"lock in\", \"V\u01b0\u1ee3t H\u1ea7m\" for the Dungeon run, and the J-lease pun rendering.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9613 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9613/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9613,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T11:09:23Z",
         "from_run": "52488179730",
         "gates": [
           {
@@ -8379,7 +8384,14 @@
         "source": "build",
         "until": "2026-12-29T11:36:27Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-29T11:06:27Z",
+      "run_id": "pending:7a84ad84-1798542511",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T11:09:23Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44288,9 +44300,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T11:00:58Z",
+    "at": "2026-12-29T11:09:23Z",
     "url": "",
-    "what": "plan #10189 on claude-3"
+    "what": "review #10199 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-29T10:52:35Z",
