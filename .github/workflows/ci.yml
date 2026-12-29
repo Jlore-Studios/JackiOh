@@ -44,7 +44,8 @@
 #              pass (`e2e smoke (new specs, run k/3)`, #6014).
 #   db         sql, the store contract and the deploy rehearsal against a real Postgres, each
 #              only when the pull request touches what it tests (scripts/ci-scope.sh's `db_sql`,
-#              `db_store` and `db_deploy`); a skip passes.
+#              `db_store` and `db_deploy`); a skip passes. The store contract runs the binaries
+#              `rust (build tests server)` compiled (#9802).
 #   bot selftest  the harness's suite (bot/go: gofmt, go vet, go test), its binary's start under both
 #              bots' configs, the Python suite of what stays Python (.github/hygiene)
 #              and CI's own scripts, and actionlint over every workflow, only when the pull request
@@ -1971,7 +1972,7 @@ jobs:
   #                    memory (V22). Migration 0013 passed every superuser suite and then failed
   #                    the production deploy: this is the suite that would have caught it.
   # Per pull request only when it touches what they test (scripts/ci-scope.sh's `db`); daily in
-  # super.yml regardless. The rehearsal runs as jobs of its own, below.
+  # super.yml regardless. The store contract and the rehearsal run as jobs of their own, below.
   db-suite:
     name: db (${{ matrix.suite }})
     needs: [changes, gate]
@@ -1981,23 +1982,54 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each suite on its own line (`db_sql`, `db_store`), as rust-test's groups are: its suite,
-        # scope, line, script and whether it needs Rust (.github/ci/matrix.py's DB_SUITE_ENTRIES), from
-        # the `changes` job's `matrix` step, which leaves out a suite whose line is exactly `false`
-        # (#6084); super.yml runs both daily.
+        # Each suite that compiles nothing on its own line (`db_sql`), as rust-test's groups are: its
+        # suite, scope, line and script (.github/ci/matrix.py's DB_SUITE_ENTRIES), from the `changes`
+        # job's `matrix` step, which leaves out a suite whose line is exactly `false` (#6084); super.yml
+        # runs it daily.
         include: ${{ fromJSON(needs.changes.outputs.db_suites) }}
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        if: ${{ matrix.rust }}
-        with:
-          node: "false"
       - name: pre-pull postgres
         run: sh scripts/pull-image.sh postgres:16
       - name: ${{ matrix.suite }}
         env:
           SCRIPT: ${{ matrix.script }}
         run: sh "$SCRIPT"
+
+  # The store contract, on the binaries `rust (build tests server)` compiled (#6040, #9802): it had a build of
+  # its own, 149 to 247 s of a job that ran 6 to 11 minutes as its runner was fast or slow. It waits for that
+  # build alone, as `rust (test server)` does, and fails at the download under a red one. Whatever turns
+  # `db_store` on turns `rust_server` on, but a push to main may leave the server's tests to the queue build that
+  # passed them and still want this suite (.github/ci/main_scope.py): with that build skipped, it compiles its own.
+  db-store:
+    name: db (store contract)
+    needs: [changes, gate, rust-test-build-server]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.gate.result == 'success' && needs.changes.outputs.full == 'true' && needs.changes.outputs.db == 'true' && needs.changes.outputs.db_store != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SHARED: ${{ needs.rust-test-build-server.result != 'skipped' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        if: ${{ env.SHARED != 'true' }}
+        with:
+          node: "false"
+      - uses: actions/download-artifact@v8
+        if: ${{ env.SHARED == 'true' }}
+        with:
+          name: rust-tests-server
+          path: ${{ runner.temp }}
+      # At the workspace's root, the path they were built at, as `rust (test …)` unpacks them.
+      - name: the build's test binaries, where it compiled them
+        if: ${{ env.SHARED == 'true' }}
+        run: zstd -dc "$RUNNER_TEMP/rust-tests.tar.zst" | tar -xf -
+      - name: pre-pull postgres
+        run: sh scripts/pull-image.sh postgres:16
+      - name: store contract
+        env:
+          STORE_PREBUILT: ${{ env.SHARED == 'true' && '1' || '0' }}
+        run: sh crates/server/tests/db/run.sh
 
   # The deploy rehearsal, in two jobs that each finish under eight minutes. Its image is built by buildx
   # with its layer cache in GitHub's cache service, so an image whose Dockerfile and context have not
@@ -2074,7 +2106,7 @@ jobs:
 
   db:
     name: db
-    needs: [changes, db-suite, db-deploy-crates, db-deploy-boot]
+    needs: [changes, db-suite, db-store, db-deploy-crates, db-deploy-boot]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -2086,21 +2118,29 @@ jobs:
           DB_DEPLOY: ${{ needs.changes.outputs.db_deploy }}
           SUITES: ${{ needs.db-suite.result }}
           SUITES_MATRIX: ${{ needs.changes.outputs.db_suites }}
+          DB_STORE: ${{ needs.changes.outputs.db_store }}
+          STORE: ${{ needs.db-store.result }}
           CRATES: ${{ needs.db-deploy-crates.result }}
           DEPLOY: ${{ needs.db-deploy-boot.result }}
         run: |
-          echo "full=$FULL db=$DB db_deploy=$DB_DEPLOY suites=$SUITES deploy-crates=$CRATES deploy=$DEPLOY"
+          echo "full=$FULL db=$DB db_deploy=$DB_DEPLOY suites=$SUITES store=$STORE deploy-crates=$CRATES deploy=$DEPLOY"
           if [ "$FULL" = false ] || [ "$DB" = false ]; then
             echo "nothing the db suites test changed (scripts/ci-scope.sh); super.yml runs them daily"
             exit 0
           fi
           # A suite whose line says false is not in the matrix (#6084): a skip passes only for the
-          # matrix that is exactly empty (a change that reaches the deploy rehearsal alone).
+          # matrix that is exactly empty, and the store contract's for its line exactly `false`.
           if [ "$SUITES_MATRIX" = '[]' ]; then
-            echo "nothing the sql invariants or the store contract test changed: both skipped (scripts/ci-scope.sh)"
+            echo "nothing the sql invariants test changed: skipped (scripts/ci-scope.sh)"
             test "$SUITES" = skipped
           else
             test "$SUITES" = success
+          fi
+          if [ "$DB_STORE" = false ]; then
+            echo "nothing the store contract tests changed: skipped (scripts/ci-scope.sh)"
+            test "$STORE" = skipped
+          else
+            test "$STORE" = success
           fi
           if [ "$DB_DEPLOY" = false ]; then
             echo "nothing the deploy rehearsal tests changed (scripts/ci-scope.sh); super.yml runs it daily"
