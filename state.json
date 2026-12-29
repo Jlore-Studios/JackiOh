@@ -4078,6 +4078,33 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10151,
+          10150,
+          10143,
+          10139,
+          10138,
+          10083,
+          10071,
+          10069,
+          10053,
+          10044,
+          10025
+        ],
+        "building": [],
+        "ends": "2026-12-29T09:03:15Z",
+        "paths": [
+          "docs/i18n.md",
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/i18n/es.json",
+          "docs/ADDING_CARDS.md",
+          "apps/web/src/i18n/i18n.test.ts",
+          "crates/cards/languages/es.yaml",
+          "crates/cards/languages/es.json"
+        ],
+        "since": "2026-12-29T07:03:15Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T06:13:03Z",
