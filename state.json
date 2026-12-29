@@ -43714,20 +43714,14 @@
     "what": "review #10162 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-29T09:18:06Z",
+    "at": "2026-12-29T09:36:44Z",
     "notes": [
-      "delivered revise #10162 on claude-4 (run 52481775921): built",
-      "delivered revise #10151 on claude-6 (run 52480188960): built",
-      "delivered review #10161 on muse-2 (run 52474106260): approved",
-      "delivered build #10153 on claude-1 (run 52469317434): interrupted",
-      "started review #10162 on claude-4 (run 52490801376)",
-      "started review #10151 on claude-6 (run 52490976297)",
-      "started build #9672 on muse-2 (run 52491146871)",
-      "started plan #10172 on claude-3 (run 52491328511)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 101%, too close to its 100% cap to start a long run (it starts under 90%); it resets at 2026-12-29T12:00:00Z; it can start a build or a plan again in 2h 30m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10159 behind #9670 (being built now), #9672 (being built now), #10069, #10083, #10100 (being built now) and #10161 (`apps/web/src/i18n/i18n.test.ts`), until 03:50 at most",
-      "#10172: typed it Task",
-      "#10171: typed it Feature",
-      "runner gate: started 1 of 8 waiting run(s) (run 52462050164 on claude/battlegrounds-card-texts-9964, 44 job(s)); 7 wait for room (62 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered revise #10083 on claude-3 (run 52482536023): built",
+      "delivered review #10150 on claude-8 (run 52460907741): approved",
+      "started review #10083 on claude-3 (run 52494350022)",
+      "started review #10162 on claude-8 (run 52494523374)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 101%, too close to its 100% cap to start a long run (it starts under 90%); it resets at 2026-12-29T12:00:00Z; it can start a build or a plan again in 2h 10m; `claude-4` 5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-29T12:50:00Z; it can start a build or a plan again in 3h 00m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10159 behind #9670 (being built now), #9672 (being built now), #10069, #10083 and #10161 (`apps/web/src/i18n/i18n.test.ts`), until 03:50 at most",
+      "runner gate: started 0 of 8 waiting run(s); 8 wait for room (62 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44453,7 +44447,7 @@
     "52494350022": "2026-12-29T09:47:15Z",
     "52494523374": "2026-12-29T09:48:20Z"
   },
-  "loop_tick": "2026-12-29T09:18:06Z",
+  "loop_tick": "2026-12-29T09:36:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
