@@ -73033,7 +73033,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10252": {
+        "at": "2026-12-29T19:59:13Z",
+        "why": "Confirmed sell_to_afford at crates/run/src/battlegrounds/bot.rs:440 scans only shop units while market at bot.rs:391 prices spells, backrow and powers too, so the widened scan with bot tests and sim comparison is a measured AI fix."
+      }
+    },
     "auto_approved": [
       "2026-12-28T09:42:38Z",
       "2026-12-28T09:42:38Z",
