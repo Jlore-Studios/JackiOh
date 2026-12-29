@@ -9151,6 +9151,13 @@
     },
     "10210": {
       "action": "plan",
+      "archived": {
+        "at": "2026-12-29T13:21:32Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "alert 1257 looks like a false positive: a person with write access dismisses it, as a false positive, in Security -> Code scanning, then closes this issue."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-29T13:21:16Z",
@@ -9159,21 +9166,17 @@
         "tier": "strong",
         "why": "no hard line holds: no engine rules, AI, cross-crate design, migration or large change; the alert looks like a false positive for a person to dismiss, so no code changes"
       },
-      "kind": "build",
       "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-29T12:57:25Z",
-      "owner_why": "it plans it",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-29T13:21:20Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_tier": "strong",
       "provider": "claude-3",
+      "question": "alert 1257 looks like a false positive: a person with write access dismisses it, as a false positive, in Security -> Code scanning, then closes this issue.",
       "run_id": "52525460735",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T12:57:25Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "10211": {
