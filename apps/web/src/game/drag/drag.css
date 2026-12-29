@@ -240,6 +240,12 @@
   visibility: hidden;
 }
 
+/* R10184000: a dropped Spell burns away where it was let go: its ghost steps just under the effects layer (z-index 38)
+   while the exit draws over it, and fx.css's "now" takes it at the burst. */
+.drag-landing[data-fx-concealed="under"] {
+  z-index: var(--z-clock);
+}
+
 .drag-ghost[data-valid="true"] {
   border-color: var(--glow-ready, var(--pal-jade-400));
   box-shadow:

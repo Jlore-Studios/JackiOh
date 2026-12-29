@@ -489,9 +489,9 @@ export type FxLungeCue = {
 /**
  * R10184000: a Spell leaving the hand, over `at` until it bursts: its outline drawn, then filled with light in its
  * flavor's colors (`tint`). `card` covers the hand card's box; `hand` is card-sized at the other seat's hand, whose
- * cards it never shows.
+ * cards it never shows. `drop` is the director's alone: a `card` whose drag let it go on the board, covered where it rests.
  */
-export type FxSpellExitCue = { kind: "spellExit"; at: FxAnchor; form: "card" | "hand"; tint: FxTint; delayMs: number; durationMs: number };
+export type FxSpellExitCue = { kind: "spellExit"; at: FxAnchor; form: "card" | "hand" | "drop"; tint: FxTint; delayMs: number; durationMs: number };
 
 export type FxCanvasCue = FxBurstCue | FxProjectileCue | FxShotCue | FxCrackCue | FxRingCue;
 export type FxDomCue =

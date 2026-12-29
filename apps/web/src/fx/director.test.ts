@@ -25,6 +25,7 @@ import {
 } from "./constants.ts";
 import { capacityFor, createFxDirector, type FxDirector, type FxDirectorOptions } from "./director.ts";
 import { cueScreens, layerBudgetScreens, takeoverForm, TAKEOVER_ARTLESS, TAKEOVER_BARE, TAKEOVER_DARK, type FxDevice } from "./layers.ts";
+import { LANDING_CARD_TESTID } from "../game/drag/landing.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { PARTICLE_PRESETS } from "./presets.ts";
 import { resetShedForTests, SHED_AURAS, SHED_FACES, SHED_FULL, SHED_LOOPS, SHED_MAX, SHED_MOTES, SHED_STILL } from "./shed.ts";
@@ -1576,5 +1577,44 @@ describe("R4493001 the director's layer budget", () => {
     h.director.play([takeover()]);
     h.pumpTo(T0 + 20);
     expect(slicesOf(h)).toBe(SLICES);
+  });
+});
+
+describe("R10184000 a dropped card's effects play where it was let go", () => {
+  /** The page's landing ghost, holding the hand card `instanceId` a drag let go. */
+  function landed(instanceId: string): HTMLElement {
+    const ghost = document.createElement("div");
+    ghost.setAttribute("data-testid", LANDING_CARD_TESTID);
+    ghost.setAttribute("data-instance-id", instanceId);
+    ghost.getBoundingClientRect = () => new DOMRect(600, 400, 88, 120);
+    document.body.appendChild(ghost);
+    return ghost;
+  }
+  const at: FxAnchor = { kind: "testid", testid: "hand-card-c11" };
+  const cues: FxCue[] = [
+    { kind: "burst", preset: "spark", at, delayMs: 0, count: 3, spread: "area", power: 1 },
+    { kind: "ring", preset: "spark", at, delayMs: 0, durationMs: 100 },
+  ];
+
+  it.each([
+    ["c11", 0],
+    ["c12", cues.length],
+  ])("R10184000 with the ghost of %s up, the burst and ring of c11 measure its hand slot %i times", (ghostOf, slotReads) => {
+    const ghost = landed(ghostOf);
+    try {
+      const reads: FxAnchor[] = [];
+      const h = harness({
+        measure: (anchor) => {
+          reads.push(anchor);
+          return { x: 100, y: 600, width: 60, height: 82 };
+        },
+      });
+      h.director.play(cues);
+      h.frame(T0);
+      expect(h.director.particles()).toBeGreaterThan(0);
+      expect(reads).toHaveLength(slotReads);
+    } finally {
+      ghost.remove();
+    }
   });
 });

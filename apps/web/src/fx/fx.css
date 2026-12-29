@@ -631,6 +631,11 @@
   translate: -50% -50%;
 }
 
+/* A dropped card rests where it was let go (drag.css `.drag-landing`), so its exit stays on it. */
+.fx-spellExit[data-form="drop"] {
+  animation: none;
+}
+
 .fx-spell-exit-outline,
 .fx-spell-exit-fill {
   position: absolute;

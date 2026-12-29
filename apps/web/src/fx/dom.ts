@@ -545,12 +545,12 @@ export function mountDomEffect(root: HTMLElement, cue: FxDomCue, boxes: DomEffec
       break;
     }
     case "spellExit": {
-      // R10184000: the Spell's outline and its fill of light, over its card (`card`) or card-sized at a hand of backs.
+      // R10184000: the Spell's outline and its fill of light, over its card (`card`, `drop`) or card-sized at a hand of backs.
       const at = boxes.at ?? null;
       if (at === null) return null;
       el.setAttribute("data-form", cue.form);
-      if (cue.form === "card") cover(el, at);
-      else placeAtCenter(el, at);
+      if (cue.form === "hand") placeAtCenter(el, at);
+      else cover(el, at);
       tintVars(el, cue.tint);
       for (const part of ["outline", "fill"]) {
         const child = doc.createElement("div");
