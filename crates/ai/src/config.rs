@@ -90,6 +90,26 @@ pub const DUOS_AI_BUDGET: SearchBudget = SearchBudget {
     finalists: 3,
 };
 
+/// R1183003: each search of a turn the autopilot plays (Meditative+ #18, Stinkyscape #46 and #47), on the server
+/// and in the browser with no clock: a quarter of the practice AI's nodes.
+pub const AUTOPILOT_BUDGET: SearchBudget = SearchBudget {
+    nodes: 300,
+    lethal_nodes: 75,
+    determinizations: 3,
+    beam_width: 4,
+    root_branching: 20,
+    branching: 6,
+    max_depth: 8,
+    finalists: 3,
+};
+
+/// R1183003: after this many actions of a turn a search has half `AUTOPILOT_BUDGET`'s nodes, after twice as
+/// many a third, and so on.
+pub const AUTOPILOT_NODES_HALVED_AFTER: usize = 4;
+
+/// R1183003: the stream the autopilot's worlds are sampled on.
+pub const AUTOPILOT_SEED: &str = "autopilot";
+
 /// R6467000: the Duos gate's budget (`duos::duos_gate_game`): the one the server deals every AI-played
 /// Duos seat, so the gate measures the co-op AI that ships, as `AI_GATE_BUDGET` follows the browser's.
 pub const DUOS_GATE_BUDGET: SearchBudget = DUOS_AI_BUDGET;

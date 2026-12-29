@@ -38,7 +38,7 @@ pub fn own_words(text: &str) -> usize {
 }
 
 /// Whether a key may match a finished sentence (`i18n.ts`'s `patternsOf`): it holds tokens and a word of its own.
-/// `words.rs` lets one with a single word stand for numbers alone.
+/// `words.rs` has one with a single word stand only for numbers and what the language knows.
 fn patterned(key: &str) -> bool {
     let tokens = tokens(key);
     if tokens.is_empty() {

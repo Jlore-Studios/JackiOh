@@ -324,6 +324,9 @@ export function readerKeyword(text: string): string {
 
 const RADIANT_PREFIX = "Radiant ";
 
+/** The number a keyword carries ("Lucky 2", "Spell Damage +2"). */
+const KEYWORD_COUNT = / [-+]?\d[\d.,]*$/u;
+
 let named: { readonly catalog: ReturnType<typeof registeredCatalog>; readonly ids: ReadonlyMap<string, string> } | null = null;
 
 /** The card each English name is; the first of a shared one, as crates/shared's `Words::named` has it. */
@@ -350,8 +353,8 @@ export function wordsInSentence(english: string): string | null | undefined {
   const own = (name: string): string | null => {
     const id = ids.get(name);
     if (id === undefined) return null;
-    const words = readerNameOf(id, name);
-    return words === name ? null : words;
+    // "" where the table has none: a name that reads the same in both languages ("Tommy Tempo") is still known.
+    return readerNameOf(id, "") || null;
   };
   const name = own(english);
   if (name !== null) return name;
@@ -360,8 +363,10 @@ export function wordsInSentence(english: string): string | null | undefined {
     const form = isZhCn() ? `${CHINESE_TERMS.radiant}{name}` : (readerTerms()?.radiantName ?? `${RADIANT_PREFIX}{name}`);
     return form.replace("{name}", () => radiant);
   }
-  const keyword = readerKeyword(english);
-  return keyword === english ? null : keyword;
+  const terms = readerTerms();
+  const keyword = english.replace(KEYWORD_COUNT, "");
+  const known = terms !== undefined && (Object.hasOwn(terms.keywords, keyword) || Object.hasOwn(terms.glossary, keyword));
+  return known ? readerKeyword(english) : null;
 }
 
 lookUpNamesWith(wordsInSentence);

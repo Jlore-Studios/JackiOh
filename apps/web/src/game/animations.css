@@ -249,7 +249,7 @@
   animation-name: jk-trap-set;
 }
 
-/* --- attackDeclared: attacker lunges toward the target and back (350 ms) ---------------- */
+/* --- attackDeclared: attacker rises, hangs, strikes and goes home (700 ms, R10182000) ---- */
 
 /* The attacker rears up (lifts toward the viewer and draws back a touch), rushes the target, hits it
    at 70% (FX_LUNGE_CONTACT_AT, where the fx layer throws the contact spark) and recoils home before
@@ -263,9 +263,10 @@
   0% {
     transform: translate(0, 0) scale(1) rotate(0deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1);
-    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+    animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1);
   }
-  24% {
+  /* The rise: up and back from the target, then it hangs there. */
+  30% {
     transform:
       translate(
         calc(var(--fx-lunge-x, 0px) * -0.08),
@@ -274,9 +275,29 @@
       scale(calc(1.14 + var(--fx-lunge-lift, 0)))
       rotate(var(--fx-lunge-turn, 0deg)) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.12);
+    animation-timing-function: linear;
+  }
+  54.3% {
+    transform:
+      translate(
+        calc(var(--fx-lunge-x, 0px) * -0.11),
+        calc(var(--fx-lunge-y, calc(var(--lunge-distance) * var(--lunge-dir))) * -0.11)
+      )
+      scale(calc(1.16 + var(--fx-lunge-lift, 0)))
+      rotate(var(--fx-lunge-turn, 0deg)) var(--def-turn, rotate(0deg) scale(1));
+    filter: brightness(1.15);
     animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.7);
   }
-  70% {
+  /* The contact (FX_LUNGE_CONTACT_AT): a white flash for about a frame, then a beat held on the target. */
+  65.7% {
+    transform:
+      translate(var(--fx-lunge-x, 0px), var(--fx-lunge-y, calc(var(--lunge-distance) * var(--lunge-dir))))
+      scale(calc(1.08 + var(--fx-lunge-lift, 0) * 0.5), 0.97)
+      rotate(var(--fx-lunge-turn, 0deg)) var(--def-turn, rotate(0deg) scale(1));
+    filter: brightness(2.4);
+    animation-timing-function: linear;
+  }
+  68.1% {
     transform:
       translate(var(--fx-lunge-x, 0px), var(--fx-lunge-y, calc(var(--lunge-distance) * var(--lunge-dir))))
       scale(calc(1.08 + var(--fx-lunge-lift, 0) * 0.5), 0.97)
@@ -284,8 +305,7 @@
     filter: brightness(1.45);
     animation-timing-function: linear;
   }
-  /* A beat in contact, so the hit reads before the recoil. */
-  77% {
+  74.3% {
     transform:
       translate(
         calc(var(--fx-lunge-x, 0px) * 0.96),
@@ -302,9 +322,12 @@
   }
 }
 
+/* R10182000: the lunge keeps its own squeeze (`--lunge-squeeze`), since the next entry starts, and sets
+   its own `--anim-squeeze`, while the attacker goes home. `--lunge-ms` is what the art's swing takes. */
 [data-animating="attackDeclared"] {
+  --lunge-ms: calc(700ms * var(--anim-scale) * var(--lunge-squeeze, var(--anim-squeeze, 1)));
   animation-name: jk-lunge;
-  animation-duration: calc(350ms * var(--anim-scale) * var(--anim-squeeze, 1));
+  animation-duration: var(--lunge-ms);
   z-index: var(--z-veil);
 }
 

@@ -5,7 +5,6 @@ import { createContext, useContext, useEffect, useState } from "react";
 
 import type { BgAction, BgCardView, BgHero, BgRivalView, BgView } from "@jackioh/run";
 
-import { t } from "../../i18n/i18n.ts";
 import { FUSED_SHOWN_MS } from "../config.ts";
 import { bgContent, bgEntry } from "../content.ts";
 import {
@@ -14,14 +13,16 @@ import {
   placeOf,
   placesOnto,
   planMove,
+  rowOf,
   sourceOf,
   type BgAim,
   type BgMove,
   type BgPlace,
+  type BgRow,
   type BgSource,
 } from "../moves.ts";
 import { useBattlegrounds, type BgRefusal } from "../store.ts";
-import { cardName, hintOf, type Hint } from "./hints.ts";
+import { hintOf, type Hint } from "./hints.ts";
 
 /** What a drag calls the hero power. */
 export const POWER = "power";
@@ -46,6 +47,10 @@ export type ShopTable = {
   held: BgSource | null;
   aim: BgAim | null;
   targets: readonly number[];
+  /** The cards drawn lit: a lifted card's own, else `targets`. */
+  lit: readonly number[];
+  /** A spell from the hand is in the air, which the whole field takes (R10225000). */
+  fieldLit: boolean;
   /** The Radiant copies just made, for a moment. */
   fused: readonly BgCardView[];
   hint: Hint;
@@ -97,15 +102,14 @@ function joinedBy(card: BgCardView): readonly number[] {
   return (bgEntry(card.id ?? "")?.kind === "spell" ? card.targets : card.hosts) ?? [];
 }
 
-function carriedBy(view: BgView, what: string): BgSource | null {
+export function carriedBy(view: BgView, what: string): BgSource | null {
   return what === POWER ? { on: "power" } : sourceOf(view, Number(what));
 }
 
-/** The words a drag's ghost carries. */
-export function heldName(view: BgView, hero: BgHero | undefined, what: string): string {
+/** The row a dragged card from the hand goes to, or null for anything else. */
+export function heldRow(view: BgView, what: string): BgRow | null {
   const source = carriedBy(view, what);
-  if (source === null) return "";
-  return source.on === "power" ? t(hero?.power.name ?? "") : cardName(source.card);
+  return source?.on === "hand" ? rowOf(source.card) : null;
 }
 
 export function useShopTable(): ShopTable {
@@ -140,6 +144,8 @@ export function useShopTable(): ShopTable {
   const carried = found !== null && found.on !== "power" && found.on === chosen?.on ? found : null;
   const targets = aim !== null ? targetsOf(view, aim) : carried?.on === "hand" ? joinedBy(carried.card) : [];
   const me = view.seats[view.seat];
+  const flying = lifted === null ? null : carriedBy(view, lifted);
+  const flyingHand = flying?.on === "hand" ? flying.card : null;
 
   function put(): void {
     setChosen(null);
@@ -182,9 +188,11 @@ export function useShopTable(): ShopTable {
     me,
     hero: me?.hero === undefined ? undefined : bgContent().heroes[me.hero],
     carried,
-    held: lifted === null ? carried : carriedBy(view, lifted),
+    held: lifted === null ? carried : flying,
     aim,
     targets,
+    lit: lifted === null ? targets : flyingHand === null ? [] : joinedBy(flyingHand),
+    fieldLit: flyingHand !== null && bgEntry(flyingHand.id ?? "")?.kind === "spell",
     fused,
     hint: hintOf(view, carried, aim, targets, fused[0]),
     refused: refusal !== null && refusal !== heard ? refusal : null,

@@ -42,6 +42,7 @@ import {
   walletInfo,
 } from "../shop/fixtures.ts";
 import { shopTestid } from "../shop/shop.ts";
+import { SHOP_CATEGORIES } from "../shop/storefront.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import { accountTestid } from "./account.tsx";
@@ -426,6 +427,46 @@ describe("#5818 the storefront frame", () => {
       expect(screen.getByTestId(storefrontNavTestid.tab(category))).toHaveAttribute("aria-selected", "false");
     }
     expect(screen.getByTestId(storefrontNavTestid.nav)).toHaveAttribute("aria-label", "Shop categories");
+  });
+
+  it("R10187000 each section is a medallion whose name is its word alone", async () => {
+    serveShop();
+    render(<ShopRoute token={TOKEN} />);
+
+    const names = { featured: "Featured", packs: "Card packs", cosmetics: "Cosmetics", tokens: "Tokens" } as const;
+    const drawings = new Set<string>();
+    for (const category of SHOP_CATEGORIES) {
+      const tab = await screen.findByTestId(storefrontNavTestid.tab(category));
+      expect(tab).toHaveAccessibleName(names[category]);
+      const disc = tab.querySelector(".shop-medallion__disc")!;
+      expect(disc, category).toHaveAttribute("aria-hidden", "true");
+      drawings.add(disc.innerHTML);
+    }
+    expect(drawings.size, "each its own drawing").toBe(SHOP_CATEGORIES.length);
+  });
+
+  it("R10187000 a section change shows the next panel in the same press, from its top, and keeps the frame's nodes", async () => {
+    serveShop();
+    render(<ShopRoute token={TOKEN} />);
+    await screen.findByTestId(featuredHeroTestid.name, undefined, SLOW);
+
+    const root = screen.getByTestId(shopTestid.screen);
+    const body = screen.getByTestId(shopTestid.body);
+    const frame = [...root.children, screen.getByTestId(storefrontNavTestid.nav), body];
+    for (const [from, to] of [
+      ["featured", "packs"],
+      ["packs", "tokens"],
+      ["tokens", "cosmetics"],
+    ] as const) {
+      body.scrollTop = 400;
+      fireEvent.click(screen.getByTestId(storefrontNavTestid.tab(to)));
+      // No wait: the press itself has shown the one and hidden the other.
+      expect(screen.getByTestId(storefrontNavTestid.panel(to))).toBeVisible();
+      expect(screen.getByTestId(storefrontNavTestid.panel(from))).not.toBeVisible();
+      expect(body.scrollTop, `${to} opens at its top`).toBe(0);
+    }
+    expect([...root.children, screen.getByTestId(storefrontNavTestid.nav), screen.getByTestId(shopTestid.body)]).toEqual(frame);
+    for (const [at, node] of frame.entries()) expect(node.isConnected, String(at)).toBe(true);
   });
 
   it("arrow keys move between tabs, wrapping with focus", async () => {

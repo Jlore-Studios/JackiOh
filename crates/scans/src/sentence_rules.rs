@@ -79,6 +79,43 @@ pub const RULES: Rules<'static> = Rules {
             "a launched Starship's own name, which every language keeps",
         ),
         (
+            "crates/engine/src/config.rs",
+            &[
+                "Pure",
+                "Seeded",
+                "Async",
+                "Recursive",
+                "Generic",
+                "Static",
+                "Lazy",
+                "Mutable",
+                "Closure",
+                "Reducer",
+                "Iterator",
+                "Trait",
+                "Crate",
+                "Struct",
+                "Macro",
+                "Enum",
+                "The",
+                "River",
+                "Walls",
+                "Fountain",
+            ],
+            "the words of a crafted card's name, a card's words (R9596000)",
+        ),
+        (
+            "crates/engine/src/config.rs",
+            &["Fused ", "Launcher"],
+            "the start of a Fused token's name, whose form is each language's `fusedName`, and what a name is searched for",
+        ),
+        (
+            "crates/engine/src/effects/tune.rs",
+            &["Brittle"],
+            "the key a number is tuned under",
+        ),
+        ("crates/engine/src/work.rs", &[" of {}"], "the engine's own fault"),
+        (
             "crates/engine/src/numbers.rs",
             &["Spell Damage"],
             "the key a number is tuned under",
@@ -100,7 +137,7 @@ pub const RULES: Rules<'static> = Rules {
         ),
         (
             "crates/engine/src/wire/craft.rs",
-            &["HUGE {} {} Potion"],
+            &["{} {} Potion", "HUGE {} {} Potion"],
             "a crafted card's name",
         ),
         (
@@ -136,13 +173,18 @@ pub const RULES: Rules<'static> = Rules {
                 "Reveals when your opponent plays a Spell: ",
                 "Reveals when your opponent attacks: ",
                 "Activate: Tribute this. ",
+                "Pure",
+                "Closure",
+                "Cry: ",
+                "Death: ",
+                "Echo {}",
             ],
             "a crafted card's rules text: a card's face, which reads in English whole where it has no words (R9596000)",
         ),
         (
-            "crates/engine/src/subsystems/call_to_chaos_meditative.rs",
-            &["Field Trap"],
-            "a card type in a query",
+            "crates/engine/src/subsystems/field_craft.rs",
+            &["Durability {durability}", "Activate: {}."],
+            "a crafted Field Spell's rules text, a card's face too",
         ),
         (
             "crates/engine/src/subsystems/call_to_chaos_training_grounds.rs",
@@ -161,13 +203,43 @@ pub const RULES: Rules<'static> = Rules {
         ),
         (
             "crates/cards/src/scripts/classic_plus/t_ai_06_datacenter_fire.rs",
-            &[" damage to ", " for each one destroyed"],
+            &["Deal ", " damage to ", " for each one destroyed"],
             "what it finds in its own card's text",
         ),
         (
             "crates/cards/src/scripts/core/c018_bread_and_butter.rs",
             &["X = {multiplier} \u{00d7} the Float", "X = the Float"],
             "the start of a preview label its card's `previews` hold whole",
+        ),
+        (
+            "crates/cards/src/scripts/core/c031_kys_math_equation.rs",
+            &["Fib("],
+            "what it finds in its own card's text",
+        ),
+        (
+            "crates/cards/src/scripts/core/c040_echoes_of_the_forgotten.rs",
+            &["1 time {cards}", "{n} times {cards}"],
+            "a preview label its card's `previews` hold",
+        ),
+        (
+            "crates/cards/src/scripts/felinors_vs_humans/c126_generated_filler.rs",
+            &["Plagiarized"],
+            "a tag",
+        ),
+        (
+            "crates/cards/src/scripts/felinors_vs_humans/c165_synthetic_data.rs",
+            &["Plagiarized"],
+            "a tag",
+        ),
+        (
+            "crates/cards/src/scripts/meditative/c046_conjure_intellect.rs",
+            &["Book"],
+            "a tag",
+        ),
+        (
+            "crates/cards/src/versions.rs",
+            &["line {}: {}"],
+            "a kept version's record that does not parse",
         ),
         (
             "crates/cards/src/scripts/infinite_assault/c084_distributed_mind.rs",
@@ -190,19 +262,9 @@ pub const RULES: Rules<'static> = Rules {
             "a label its card's `previews` hold whole",
         ),
         (
-            "crates/cards/src/scripts/stinkyscape/c041_drone_sympathizer.rs",
-            &["Drone Core"],
-            "a tag",
-        ),
-        (
             "crates/cards/src/scripts/stinkyscape_plus_plus/c024_jelly_bean_jar.rs",
             &["Jelly Bean"],
             "a tag",
-        ),
-        (
-            "crates/cards/src/scripts/stinkyscape_plus/c061_1_shawarma_law.rs",
-            &["Can't attack", "Can't Defend"],
-            "a keyword",
         ),
         (
             "crates/cards/src/scripts/felinors_vs_humans/c131_pattern_recognition.rs",
@@ -220,15 +282,39 @@ pub const RULES: Rules<'static> = Rules {
             "a card's name, which it is known by",
         ),
         (
+            "crates/shared/src/face/fused.rs",
+            &["Tribute", "Lucky", "Unlucky", "Durability"],
+            "the keywords whose counts it adds up, looked up in a card's text",
+        ),
+        (
             "crates/shared/src/face/glitch.rs",
-            &["When played, the match is no longer the match. Nothing here is what it was."],
+            &[
+                "Glitch",
+                "When played, the match is no longer the match. Nothing here is what it was.",
+            ],
             "Glitch, whose face is never translated (R5049000)",
         ),
         (
             "crates/shared/src/face/glossary.rs",
-            &["Animated on your turn"],
+            &["Animated on your turn", "Brittle", "Buff", "Nerf"],
             "a glossary entry's id",
         ),
+        (
+            "crates/shared/src/face/language.rs",
+            &["Token {}"],
+            "a frame word of `terms`, whose own form is `tokenType`",
+        ),
+        (
+            "crates/shared/src/face/quest.rs",
+            &["Quest: ", "Stage ", "Reward: "],
+            "what it finds in a card's text, each language's in the `quest` of its `terms`",
+        ),
+        (
+            "crates/shared/src/face/tuning.rs",
+            &["Tribute"],
+            "a keyword's key",
+        ),
+        ("crates/shared/src/log/curve.rs", &["y = {body}"], "a formula"),
         (
             "crates/shared/src/face/heroic.rs",
             &["Heroic: ", "英勇："],
@@ -242,19 +328,22 @@ pub const RULES: Rules<'static> = Rules {
                 "One of these, fixed at random when made: ",
                 "One of these, fixed at random when it is made: ",
                 "One fixed at random: ",
+                "Starship",
+                "Fuse",
                 "X",
             ],
-            "a frame word of `terms`, an id, a glyph, and what it finds in a card's text",
+            "a frame word of `terms`, ids, a glyph, and what it finds in a card's text",
         ),
         (
             "crates/shared/src/face/refs.rs",
-            &["The Coin", "Jade Counter", "Fortify Mind"],
-            "names it finds in a card's text",
+            &["The Coin", "Coin", "Jade Counter", "Fortify Mind", "Radiant "],
+            "names it finds in a card's text, and the word before a Radiant one's",
         ),
         (
             "crates/shared/src/face/stamped.rs",
             &[
                 "Costs its Unit's Cost.",
+                "Costs ({cost}).",
                 "Deal {damage} damage and heal your hero by {heal}.",
             ],
             "a card's rules text, its Chinese beside it",
@@ -271,6 +360,9 @@ pub const RULES: Rules<'static> = Rules {
                 "Your ",
                 "Created ",
                 ", but not less than ({floor})",
+                "{subject} {verb} ({}) less{floor}",
+                "{subject} {verb} ({amount}) more{floor}",
+                "{} or {}",
             ],
             &[
                 "Your {what} cost ({n})",
@@ -317,6 +409,8 @@ pub const RULES: Rules<'static> = Rules {
                 "Your Units have {}{}",
                 " during your next turn",
                 "Your {named} have {attack:+}/{health:+}",
+                "Units",
+                "{named} Units",
                 "Next refresh {}{} mana",
             ],
             &[
@@ -335,6 +429,7 @@ pub const RULES: Rules<'static> = Rules {
                 "Your Units have {keyword} during your next turn",
                 "Your Units have {attack}/{health}",
                 "Your {tribe} Units have {attack}/{health}",
+                "Human",
                 "Next refresh +{n} mana",
                 "Next refresh −{n} mana",
             ],
@@ -350,6 +445,7 @@ pub const RULES: Rules<'static> = Rules {
                 "mode choice",
                 "{name} needs a mode choice for each of its {}",
                 "mode declaration",
+                "{count} {one}s",
             ],
             &[
                 "{name} cannot be played without {n} legal target",
@@ -362,6 +458,75 @@ pub const RULES: Rules<'static> = Rules {
                 "{name} takes {n} mode choices, not {count}",
                 "{name} needs a mode choice for each of its {n} mode declaration",
                 "{name} needs a mode choice for each of its {n} mode declarations",
+            ],
+        ),
+        // The numbers a card offers to set (`discover_number`), each with its value. A card's own number is offered
+        // under its bare key, which is no sentence.
+        (
+            "crates/engine/src/numbers.rs",
+            &[
+                "Cost",
+                "Attack",
+                "Health",
+                "Armor",
+                "Lucky",
+                "Spell Damage",
+                "Brittle",
+                "Echo",
+                "Activate",
+                "Tribute",
+                "Durability",
+                "Unlucky",
+                "Crit",
+                "Temporary",
+                "Plague Counters",
+            ],
+            &[
+                "Cost ({n})",
+                "Attack ({n})",
+                "Health ({n})",
+                "Armor ({n})",
+                "Lucky ({n})",
+                "Spell Damage ({n})",
+                "Brittle ({n})",
+                "Echo ({n})",
+                "Activate ({n})",
+                "Tribute ({n})",
+                "Durability ({n})",
+                "Unlucky ({n})",
+                "Crit ({n})",
+                "Temporary ({n})",
+                "Plague Counters ({n})",
+            ],
+        ),
+        (
+            "crates/engine/src/prompts.rs",
+            &["{} hero", "{} {} lane {lane}", "Your", "Enemy"],
+            &[
+                "Your hero",
+                "Enemy hero",
+                "Your Unit lane {lane}",
+                "Your Backrow lane {lane}",
+                "Enemy Unit lane {lane}",
+                "Enemy Backrow lane {lane}",
+            ],
+        ),
+        (
+            "crates/engine/src/subsystems/activate.rs",
+            &[
+                "that ability needs {} in your hand to discard",
+                "that ability needs {} to Tribute",
+                "that ability tributes {}",
+                "a {one}",
+                "{count} {one}s",
+            ],
+            &[
+                "that ability needs a card in your hand to discard",
+                "that ability needs {n} cards in your hand to discard",
+                "that ability needs a Unit to Tribute",
+                "that ability needs {n} Units to Tribute",
+                "that ability tributes a Unit",
+                "that ability tributes {n} Units",
             ],
         ),
         (
@@ -384,7 +549,7 @@ pub const RULES: Rules<'static> = Rules {
         ),
         (
             "crates/engine/src/trade.rs",
-            &["you have made this turn's {limit} {noun}"],
+            &["you have made this turn's {limit} {noun}", "Trade", "Trades"],
             &[
                 "you have made this turn's {limit} Trade",
                 "you have made this turn's {limit} Trades",
@@ -392,12 +557,18 @@ pub const RULES: Rules<'static> = Rules {
         ),
         (
             "crates/engine/src/effects/geometry.rs",
-            &["enemy Units", "enemy backrow"],
+            &["Lane {}, {side}", "enemy Units", "enemy backrow"],
             &["Lane {lane}, enemy Units", "Lane {lane}, enemy backrow"],
         ),
         (
             "crates/engine/src/subsystems/papaya.rs",
-            &["your backrow", "your Units", "enemy Units", "enemy backrow"],
+            &[
+                "Lane {}, {side}",
+                "your backrow",
+                "your Units",
+                "enemy Units",
+                "enemy backrow",
+            ],
             &[
                 "Lane {lane}, your backrow",
                 "Lane {lane}, your Units",
@@ -565,9 +736,21 @@ pub const RULES: Rules<'static> = Rules {
                 "Your opponent draws {n} cards",
             ],
         ),
+        // One keyword or two, and the Woozy that comes with them.
+        (
+            "crates/cards/src/scripts/felinors_vs_humans/c081_old_timer_catboy.rs",
+            &[" Woozy)"],
+            &[
+                "{keyword} (+{amount} Woozy)",
+                "{keyword} + {other} (+{amount} Woozy)",
+            ],
+        ),
         (
             "crates/cards/src/scripts/felinors_vs_humans/c101_dangerous_variant.rs",
-            &["Discover a {face}({cost}) Cost Unit to Transform this into"],
+            &[
+                "Discover a {face}({cost}) Cost Unit to Transform this into",
+                "Radiant ",
+            ],
             &[
                 "Discover a ({cost}) Cost Unit to Transform this into",
                 "Discover a Radiant ({cost}) Cost Unit to Transform this into",
@@ -600,7 +783,7 @@ pub const RULES: Rules<'static> = Rules {
         ),
         (
             "crates/cards/src/scripts/meditative/c097_jlockeeds_evil_blueprints.rs",
-            &["a Radiant building", "a building"],
+            &["{name}: Discover {building}", "a Radiant building", "a building"],
             &[
                 "{name}: Discover a building",
                 "{name}: Discover a Radiant building",
@@ -661,7 +844,7 @@ pub const RULES: Rules<'static> = Rules {
         ),
         (
             "crates/cards/src/scripts/stinkyscape_plus_plus/c006_spacemine_launcher.rs",
-            &["Summon a {shown}{} to attack an enemy Unit"],
+            &["Summon a {shown}{} to attack an enemy Unit", "Radiant "],
             &[
                 "Summon a {name} to attack an enemy Unit",
                 "Summon a Radiant {name} to attack an enemy Unit",

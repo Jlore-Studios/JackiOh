@@ -4,6 +4,8 @@
 import { CATALOG } from "@jackioh/cards";
 import type { ActionBody, AttackForecast, GameEvent, PendingOption, PlayerView } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { StrictMode, useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,6 +17,8 @@ import { testid, type Highlight } from "./contract.ts";
 import Game, { GAME_HOST_ATTRIBUTE, GAME_SCROLL_LOCK_ATTRIBUTE, sameHighlight } from "./Game.tsx";
 import { resultReason } from "./Result.tsx";
 import { NOT_CONNECTED_ERROR } from "./net.ts";
+import { FX_LUNGE_CONTACT_AT } from "../fx/constants.ts";
+import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { baseView, card, emptySide, faceDownBackrow, faceUpBackrow, pendingFor, unit, waitingPending, withEvents } from "../test/fixtures.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
@@ -31,6 +35,7 @@ afterEach(() => {
   vi.useRealTimers();
   window.localStorage.clear();
   __resetSettingsForTests();
+  resetFxSettingsForTests();
 });
 
 const START: GameEvent[] = [{ type: "turnStarted", player: "p1", turn: 3 }];
@@ -157,6 +162,45 @@ describe("issue #57 damage feel", () => {
     });
     expect(screen.getByTestId("game")).not.toHaveAttribute("data-hit-stop");
     expect(screen.getByTestId("fx-layer")).not.toHaveAttribute("data-paused");
+  });
+});
+
+describe("R10182000 a hit-stop under a lunge in flight", () => {
+  /** The selectors board.css pauses while the game holds its hit-stop. */
+  function paused(): string[] {
+    const css = readFileSync(join(import.meta.dirname, "board.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
+    return css
+      .split("}")
+      .filter((block) => block.includes("animation-play-state: paused;"))
+      .flatMap((block) => (block.split("{").at(-2) ?? "").split(",").map((selector) => selector.trim()))
+      .filter((selector) => !selector.includes("::"));
+  }
+
+  it.each([10, 20])("R10182000 a hit for %i at speed 2 freezes the Unit it hits and never the attacker going home", (amount) => {
+    setFxSettings({ speed: 2 });
+    const attacker = unit("p1", { instanceId: "u1" });
+    const target = unit("p2", { instanceId: "u6", health: 30, maxHealth: 30 });
+    const view = baseView({
+      you: emptySide("p1", { units: [attacker, null, null, null, null] }),
+      opponent: emptySide("p2", { units: [target, null, null, null, null] }),
+    });
+    const events: GameEvent[] = [
+      { type: "attackDeclared", attackerId: "u1", targetId: "u6", forced: false },
+      { type: "damage", sourceId: "u1", targetId: "u6", amount, combat: true },
+    ];
+    const { rerender } = render(<Game view={withEvents(view, START)} legal={[]} onAction={vi.fn()} />);
+    rerender(<Game view={withEvents(view, [...START, ...events])} legal={[]} onAction={vi.fn()} />);
+    // To the contact, where the hit starts.
+    act(() => {
+      vi.advanceTimersByTime(Math.round(FX_LUNGE_CONTACT_AT * (ANIMATIONS.attackDeclared.durationMs / 2)));
+    });
+
+    expect(screen.getByTestId("game")).toHaveAttribute("data-hit-stop", "true");
+    const card = (id: string): Element => screen.getByTestId(testid.card(id));
+    expect(card("u1")).toHaveAttribute("data-animating", "attackDeclared");
+    const frozen = (element: Element): boolean => paused().some((selector) => element.matches(selector));
+    expect(frozen(card("u6"))).toBe(true);
+    expect(frozen(card("u1"))).toBe(false);
   });
 });
 

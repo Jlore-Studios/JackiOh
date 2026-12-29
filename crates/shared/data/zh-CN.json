@@ -785,5 +785,18 @@
   "End of turn: Transform this into a random Radiant {rarity} card": "回合结束时：将此牌变形为一张随机光辉{rarity}牌",
   "End of turn: Transform this into a random {rarity} card": "回合结束时：将此牌变形为一张随机{rarity}牌",
   "It always costs ({cost})": "其法力值消耗始终为({cost})",
-  "Unknown effect": "未知效果"
+  "Unknown effect": "未知效果",
+  "Duo": "双人组",
+  "{label}: currently {value}": "{label}：当前为{value}",
+  "{label} now": "本回合：{label}",
+  "Human": "人类",
+  "Initiation": "入伙",
+  "Comradery": "同袍之谊",
+  "Steal your opponent's mana crystals": "夺取你对手的法力水晶",
+  "Steal your opponent's mana crystals, even past {max}": "夺取你对手的法力水晶，可超过{max}个",
+  "Empty the Vaults": "搬空金库",
+  "Discover a Radiant Acclaimed Unit or a Radiant Jelly Bean": "发现一张光辉赞誉单位牌或一张光辉软糖豆牌",
+  "Discover an Acclaimed Unit or a Jelly Bean": "发现一张赞誉单位牌或一张软糖豆牌",
+  "Anomaly Found!": "发现异常！",
+  "A Resource": "一个资源"
 }

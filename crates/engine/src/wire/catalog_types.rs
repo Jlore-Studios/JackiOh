@@ -244,6 +244,10 @@ string_union! {
         Minion = "Minion",
         Trace = "Trace",
         RollLock = "Roll-Lock",
+        /// R10226000: an animal or a monster. No tribal tag.
+        Beast = "Beast",
+        /// R10226000: a ship, a Starship Piece or a drone of one. No tribal tag.
+        Fleet = "Fleet",
         Token = "Token",
     }
 }

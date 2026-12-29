@@ -72,11 +72,16 @@ export const shopTestid = {
   wallet: "shop-wallet",
   /** The grid of one tile per shipped pack kind (#5819). */
   grid: "shop-grid",
+  /** One set family's row (R10187000), by its base set. */
+  row: (set: string) => `shop-row-${set}`,
   tile: (pack: string) => `shop-tile-${pack}`,
   price: (pack: string) => `shop-price-${pack}`,
   /** A dialog on desktop, a sheet on a phone (#5819). */
   detail: "shop-detail",
   detailObject: "shop-detail-object",
+  /** R10188000: the stage behind the detail's pack, and its fixed places, the front one being 0. */
+  stage: "shop-stage",
+  stageSlot: (index: number) => `shop-stage-slot-${String(index)}`,
   detailOdds: "shop-detail-odds",
   qty: "shop-qty",
   dec: "shop-qty-dec",
@@ -144,11 +149,27 @@ export const shopTestid = {
   chaseCancel: (id: string) => `shard-cancel-${id}`,
 } as const;
 
+/** R10188000: the most packs the detail's stage draws; a larger quantity is said by its number alone. */
+export const STAGE_PACKS_MAX = 5;
+
 /** A bought pack's flight into its kind's unopened count; `shop.css` reads it as `--shop-fly-ms`. */
 export const SHOP_FLY_MS = 600;
 
 export function shopPacks(): string[] {
   return [GLOBAL_PACK_NAME, ...SHIPPED_SETS];
+}
+
+/**
+ * R10187000: the shelf's rows, one per set family: a set with its `+` and `++` sets, which `SHIPPED_SETS` need not
+ * list side by side. Families stand in the order they first shipped, so the global pack's leads.
+ */
+export function packRows(): { set: string; packs: string[] }[] {
+  const rows = new Map<string, string[]>();
+  for (const pack of shopPacks()) {
+    const set = pack.replaceAll("+", "");
+    rows.set(set, [...(rows.get(set) ?? []), pack]);
+  }
+  return [...rows].map(([set, packs]) => ({ set, packs }));
 }
 
 export function withBought(unopened: PacksResponse["unopened"], bought: BoughtPackResponse): PacksResponse["unopened"] {

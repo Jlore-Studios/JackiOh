@@ -8,7 +8,7 @@ use std::cell::Cell;
 
 use jackioh_engine::catalog::registered_catalog;
 
-use super::chinese::reader_keyword;
+use super::chinese::{is_reader_keyword, reader_keyword};
 use super::data::{ZH_CN, ZH_CN_PATTERNS, find};
 use super::language::{Language, Tongue};
 use super::pattern_keys::own_words;
@@ -18,8 +18,9 @@ use super::types::Locale;
 /// The fewest words of its own a captured value holds to count as a sentence no entry translates (R9596000).
 const SENTENCE_WORDS: usize = 2;
 
-/// The fewest words of its own a key needs for its tokens to stand for words too, as `i18n.ts` has it: with fewer
-/// ("{n} cards") it would half-translate any sentence that ends the same way.
+/// The fewest words of its own a key needs for its tokens to stand for any words, as `i18n.ts` has it: with fewer
+/// ("{n} cards") it would half-translate any sentence that ends the same way, so each value has to be a number or
+/// known to the language.
 const MIN_PATTERN_WORDS: usize = 2;
 
 #[derive(Clone, Copy, Debug)]
@@ -142,14 +143,12 @@ impl<'l> Words<'l> {
 
     fn matched_among<'k>(self, keys: impl Iterator<Item = &'k str>, english: &str) -> Option<String> {
         let text: Vec<char> = english.chars().collect();
-        for key in keys {
+        'keys: for key in keys {
             let pattern = Pattern::of(key);
             let Some(values) = pattern.matches(&text) else {
                 continue;
             };
-            if pattern.numbers_only() && !values.iter().all(|(_, value)| is_number(value)) {
-                continue;
-            }
+            let narrow = pattern.is_narrow();
             let entry = self.entry(key)?;
             let mut said: Vec<Param<'_>> = Vec::with_capacity(values.len());
             for (name, value) in values {
@@ -158,6 +157,9 @@ impl<'l> Words<'l> {
                     .map(str::to_string)
                     .or_else(|| self.matched(&value))
                     .or_else(|| self.named(&value));
+                if own.is_none() && narrow && !is_number(&value) {
+                    continue 'keys;
+                }
                 if own.is_none() && self.language.is_some() && own_words(&value) >= SENTENCE_WORDS {
                     return None;
                 }
@@ -173,8 +175,8 @@ impl<'l> Words<'l> {
     fn named(self, value: &str) -> Option<String> {
         let own_name = |english: &str| {
             let (id, def) = registered_catalog().iter().find(|(_, def)| def.name == english)?;
-            let name = self.tongue(false).name(id, english, Some(def));
-            (name != english).then_some(name)
+            // "" where the language has none: a name that reads the same in both ("Tommy Tempo") is still known.
+            Some(self.tongue(false).name(id, "", Some(def))).filter(|name| !name.is_empty())
         };
         let radiant = |english: &str| {
             let style = self.tongue(false).ref_style();
@@ -182,7 +184,13 @@ impl<'l> Words<'l> {
         };
         own_name(value)
             .or_else(|| radiant(value.strip_prefix(RADIANT_WORD)?))
-            .or_else(|| Some(reader_keyword(self, value)).filter(|word| word != value))
+            .or_else(|| {
+                let keyword = value
+                    .rsplit_once(' ')
+                    .filter(|(_, count)| is_number(count))
+                    .map_or(value, |(keyword, _)| keyword);
+                is_reader_keyword(self, keyword).then(|| reader_keyword(self, value))
+            })
     }
 }
 
@@ -253,8 +261,8 @@ impl<'a> Pattern<'a> {
         Pattern { literals, tokens }
     }
 
-    /// Whether the key has too few words of its own to stand for more than numbers.
-    fn numbers_only(&self) -> bool {
+    /// Whether the key has too few words of its own for a value that is neither a number nor in the language's words.
+    fn is_narrow(&self) -> bool {
         let own: usize = self
             .literals
             .iter()
@@ -372,8 +380,12 @@ mod tests {
     }
 
     #[test]
-    fn r10100000_a_key_with_one_word_of_its_own_stands_for_numbers_alone() {
+    fn r10100000_a_key_with_one_word_of_its_own_stands_for_what_the_language_knows() {
         let zh = Words::new(Locale::ZhCn);
+        assert_eq!(zh.say("Trade offer now"), "本回合：交易提议");
+        assert_eq!(zh.say("Echo now"), "本回合：回响");
+        assert_eq!(zh.say("Echo of thunder now"), "Echo of thunder now");
+        assert_eq!(zh.say("Nobody wrote this now"), "Nobody wrote this now");
         assert_eq!(zh.say("Misses 67"), "未掷出67");
         assert_eq!(zh.say("Misses the bus"), "Misses the bus");
         assert_eq!(zh.say("Lands 1–33"), "掷出1–33");
@@ -382,6 +394,6 @@ mod tests {
     #[test]
     fn a_chinese_sentence_is_read_through_its_pattern() {
         let zh = Words::new(Locale::ZhCn);
-        assert_eq!(zh.say("Stage 2 of 3, Comradery"), "第2/3阶段，Comradery");
+        assert_eq!(zh.say("Stage 2 of 3, Comradery"), "第2/3阶段，同袍之谊");
     }
 }

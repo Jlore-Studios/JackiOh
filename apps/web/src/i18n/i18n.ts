@@ -119,7 +119,14 @@ export function bestLocale(languages: readonly string[], offered: readonly Local
   return DEFAULT_LOCALE;
 }
 
-type Pattern = { key: string; names: readonly string[]; regex: RegExp; literal: number };
+type Pattern = {
+  key: string;
+  names: readonly string[];
+  regex: RegExp;
+  literal: number;
+  /** Whether the key has too few words of its own for a value that is neither a number nor in the language's words. */
+  narrow: boolean;
+};
 
 type State = {
   locale: Locale;
@@ -149,7 +156,7 @@ let settled = false;
 
 const TOKEN = /\{(\w+)\}/g;
 
-/** The fewest words of its own a `{name}` key needs for its tokens to stand for words of a finished sentence, not numbers alone. */
+/** The fewest words of its own a `{name}` key needs for its tokens to stand for any words of a finished sentence. */
 const MIN_PATTERN_WORDS = 2;
 
 /** The translation memo keeps only the most recent entries; a dropped one is recomputed on its next use. */
@@ -177,7 +184,7 @@ function nameIn(english: string): string | null {
 }
 
 /** "3", "+2", "1,000" or "0.5". */
-const NUMBER = "([-+]?\\d[\\d.,]*)";
+const NUMBER = /^[-+]?\d[\d.,]*$/u;
 
 function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -191,22 +198,21 @@ function patternsOf(dictionary: Dictionary): Pattern[] {
   const patterns: Pattern[] = [];
   for (const key of Object.keys(dictionary)) {
     const names: string[] = [];
-    // A key with one word of its own ("{n} cards") would half-translate any sentence that ends the same way, so its tokens stand
-    // for numbers alone, unless each is in parentheses.
+    // A key with one word of its own ("{n} cards", "Cast: {name}") would half-translate any sentence that ends the same way, so
+    // each value has to be a number or known to the language, unless each is in parentheses.
     const own = wordCount(key.replace(TOKEN, " "));
-    const token = own < MIN_PATTERN_WORDS && !isEnclosed(key) ? NUMBER : "(.+?)";
     let source = "";
     let last = 0;
     for (const match of key.matchAll(TOKEN)) {
       const end = match.index + match[0].length;
       const inParentheses = key[match.index - 1] === "(" && key[end] === ")";
-      source += escapeRegex(key.slice(last, match.index)) + (inParentheses ? "([^()]+?)" : token);
+      source += escapeRegex(key.slice(last, match.index)) + (inParentheses ? "([^()]+?)" : "(.+?)");
       names.push(match[1] ?? "");
       last = end;
     }
     if (names.length > 0 && own > 0) {
       const regex = new RegExp(`^${source}${escapeRegex(key.slice(last))}$`, "s");
-      patterns.push({ key, names, regex, literal: key.replace(TOKEN, "").length });
+      patterns.push({ key, names, regex, literal: key.replace(TOKEN, "").length, narrow: own < MIN_PATTERN_WORDS && !isEnclosed(key) });
     }
   }
   // The most specific key first, before a shorter key that would also match the same sentence.
@@ -363,13 +369,14 @@ function composed(english: string, entry: Entry | undefined, params: Params): st
  */
 function matched(english: string): string | null {
   state.patterns ??= patternsOf(state.dictionary);
-  for (const pattern of state.patterns) {
+  next: for (const pattern of state.patterns) {
     const found = pattern.regex.exec(english);
     if (found === null) continue;
     const values: Record<string, string> = {};
     for (const [index, name] of pattern.names.entries()) {
       const value = found[index + 1] ?? "";
       const own = lookup(value) ?? nameIn(value);
+      if (own === null && pattern.narrow && !NUMBER.test(value)) continue next;
       if (own === null && keepsWhole() && wordCount(value) >= SENTENCE_WORDS) return null;
       values[name] = own ?? value;
     }

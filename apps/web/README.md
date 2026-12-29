@@ -949,8 +949,10 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
                         read keeping SERIES_POLL_SECONDS for the ticket (R3207000, R3207003)
 routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, line, time, needs, testid, action
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
-routes/PlayDetail.tsx   R9987000: what the picked card is, its art (`PLAY_ART`), words, facts and one button, in the
+routes/PlayDetail.tsx   R9987000: what the picked card is, its picture, words, facts and one button, in the
                         panel beside the cards from 900 px and in the dialog a tap opens under it
+modes/                  R10049000: a way to play's rendered scene (`ModeArt`; `ModeScene` behind its own screens, by
+                        `scenes.ts`'s paths; `scripts/mode-art/` makes the files), and R10049001's `WaitingLine`
 plaque/                 R9987001: `Plaque`, a menu's button in the `button-plaque` role (name, emblem, lines, tag), and
                         R9987002's `ResetTag` and `ResetLine`, "Resets in 8h 12m"
 resetClock.ts           R9987002: the time to the next UTC day or Assault week in its two largest units, redrawn
@@ -1119,10 +1121,12 @@ routes/QuestsPanel.tsx  /collection's Progress tab's quests (§14.9) from GET /a
 routes/NewsPanel.tsx    the landing's news (§14.13, #2875) from GET /api/news: the live entries, newest first (R2875001),
                         each with its reward in words (R2875003) and Claim, POST /api/news/:id/claim, a spend sent
                         once (R2875000); the bookmark's count is the entries the server says are unclaimed (R2875002)
-routes/shop.tsx         /shop (#1577, #1580, #5816, R1580000): the card pack storefront in its own dark frame
-                        (`shop/storefront.css`): the top bar (`shop/StorefrontTopBar.tsx`), the category nav
+routes/shop.tsx         /shop (#1577, #1580, #5816, R1580000): the card pack storefront, one cabinet of wood and brass
+                        that stands still while its section changes (R10187000, `shop/storefront.css`): the top bar (`shop/StorefrontTopBar.tsx`), the category nav
                         (`shop/StorefrontNav.tsx`: Featured, Card packs, Cosmetics and Tokens, chosen by `?c=`,
-                        `shop/storefront.ts`; a left rail on desktop, a tab strip on a phone), and the four
+                        `shop/storefront.ts`; a medallion each (`shop/medallions.tsx`), a left rail on desktop, a row on a phone; a new
+                        category needs its drawing there), Card packs in a row per set family (`packRows` in
+                        `shop/shop.ts`), prices and the balance on a plate with `economy/JloreMark.tsx`, and the four
                         categories' panels, all kept mounted with the inactive ones hidden, each folding the
                         answer of a spend (a buy's, an opening's) that it shows, and the page reading the rest
                         once, when the opening scene closes (R3211000), and at its foot one "Odds & pity" link to
@@ -1188,8 +1192,9 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         `GET /api/packs`' price (`POST /api/packs/buy`): a grid of pack tiles, each a PackObject
                         with its name, price chip and held count, and the newest shipped set as the Featured hero
                         (`FeaturedHero.tsx`); a tile or the hero's Buy opens the product detail (`PackDetail.tsx`:
-                        the larger pack, what's inside, a quantity from 1 to `PACKS_BUY_MAX` pinned to what the
-                        wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
+                        the pack on a stage in its set's colors, with more packs beside it for a larger quantity,
+                        up to `STAGE_PACKS_MAX`, R10188000; what's inside, a quantity from 1 to `PACKS_BUY_MAX`
+                        pinned to what the wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
                         and a Buy that asks first and sends the one spend on Confirm, R2378000), whose answer
                         flies a copy of the pack into the top bar's held-packs badge and shows a short
                         confirmation of the count bought, with "Open now" into the tray; the token picker shows both token

@@ -1,17 +1,19 @@
-//! §10.7's judge (R9991000): how good a position is for a seat, by the practice AI's evaluation, which
-//! `jackioh_cards::register_all()` lends the engine. R9991001: what it decides inside an action is kept with the
-//! action (`Action.judged`, `recorded`), and a fold reads it back (`ask`).
+//! §10.7's judge (R9991000): the practice AI's evaluation of a position for a seat and its search's next action,
+//! lent by `jackioh_cards::register_all()`. R9991001: what it decides inside an action is kept with the action
+//! (`Action.judged`, `recorded`), and a fold reads it back (`ask`).
 
 use std::sync::{Arc, OnceLock};
 
 use crate::duos::DuosState;
 use crate::state::GameState;
-use crate::wire::{Action, DuosAction, JudgeVerdict, PlayerId};
+use crate::wire::{Action, ActionBody, DuosAction, JudgeVerdict, PlayerId};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Judge {
     /// Higher is better; the state is one its seat may read whole.
     pub value: fn(&GameState, PlayerId) -> f64,
+    /// R1183003: no prompt open; pure, and by what the seat may know.
+    pub next_action: fn(&GameState, PlayerId) -> Option<ActionBody>,
 }
 
 static JUDGE: OnceLock<Judge> = OnceLock::new();
@@ -21,11 +23,22 @@ pub fn register_judge(judge: Judge) {
 }
 
 /// Panics when no judge is registered: such a build would play other games than the rest.
-pub fn value(state: &GameState, seat: PlayerId) -> f64 {
-    let judge = JUDGE
+fn judge() -> &'static Judge {
+    JUDGE
         .get()
-        .expect("no judge is registered: call jackioh_cards::register_all() first (R9991000)");
-    (judge.value)(state, seat)
+        .expect("no judge is registered: call jackioh_cards::register_all() first (R9991000)")
+}
+
+pub fn value(state: &GameState, seat: PlayerId) -> f64 {
+    (judge().value)(state, seat)
+}
+
+/// On a copy without the open tape, whose verdicts a step would read (R9991001), marked for R9665000.
+pub fn next_action(state: &GameState, seat: PlayerId) -> Option<ActionBody> {
+    let mut asked = state.clone();
+    asked.judged = JudgeTape::default();
+    asked.searched.1 = true;
+    (judge().next_action)(&asked, seat)
 }
 
 /// R9991001: the verdicts of the action in flight, those its log gives and those it reached, in the order asked.

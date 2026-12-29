@@ -201,9 +201,9 @@ SPEC §9.2: "The match actor (Durable Object or equivalent) is the only stateful
 the state in memory, one WebSocket per player, an alarm for the turn clock, and it appends every
 resolved action to the log."
 
-The binding constraint is the clock. SPEC §9.5 and R79 require a 75-second turn clock, a separate
-30-second prompt clock for a prompt held by the non-active player, a 60-second disconnect grace and a
-60-minute match ceiling. ARCHITECTURE-CCG §2.1 states the consequence plainly: **a stateless function
+The binding constraint is the clock. SPEC §9.5 and R79 require a turn clock (45 to 90 seconds by the
+turn, R10197000), a separate 30-second prompt clock for a prompt held by the non-active player, a
+60-second disconnect grace and a 120-minute match ceiling. ARCHITECTURE-CCG §2.1 states the consequence plainly: **a stateless function
 cannot run a timer** — it only reacts to requests, and "the opponent never sends one" is exactly the
 case the clock exists to handle. A player who closes their laptop mid-turn must lose the turn, then
 the match; nobody is going to send the request that makes that happen.
@@ -303,7 +303,7 @@ the client replaces at startup.
 
 | Clock | Value | Held by | Also stored on `matches` | Why stored |
 | --- | --- | --- | --- | --- |
-| Turn clock | 75 s (`TURN_CLOCK_SECONDS`) | actor timer (`tokio::time`) | `turn_deadline_at` | so both clients render it and a rebuild restores it |
+| Turn clock | 45, 60, 75, then 90 s by the turn number (`TURN_CLOCK_STEP_SECONDS`, R10197000) | actor timer (`tokio::time`) | `turn_deadline_at` | so both clients render it and a rebuild restores it |
 | Prompt clock | 30 s (`PROMPT_CLOCK_SECONDS`) | actor timer (`tokio::time`) | `prompt_deadline_at` | a trap prompt held by the non-active player pauses the turn clock (R79) |
 | Mulligan clock | 45 s (`MULLIGAN_CLOCK_SECONDS`) | actor timer (`tokio::time`) | `prompt_deadline_at` (the prompt clock never runs at the same time) | both mulligans are open at once (R265), so one deadline covers both seats and both clients render it; on expiry every seat still owing is timed out (R268) |
 | Disconnect grace | 60 s (`DISCONNECT_GRACE_SECONDS`) | actor timer (`tokio::time`) | `grace_deadline_at` | SPEC §9.5: "the grace countdown is stored on the match so both clients show it" |

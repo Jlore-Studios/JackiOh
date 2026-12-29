@@ -185,6 +185,17 @@ pub fn preview_label(
     label.to_string()
 }
 
+/// Whether `text` is a keyword or a glossary term the reader's language has a word for.
+pub fn is_reader_keyword(words: Words, text: &str) -> bool {
+    match words.tongue(false) {
+        Tongue::English => false,
+        Tongue::Chinese => find(CHINESE_KEYWORDS, text).is_some() || find(CHINESE_GLOSSARY, text).is_some(),
+        Tongue::Other(own) => [&own.terms.keywords, &own.terms.glossary]
+            .iter()
+            .any(|table| table.get(text).is_some_and(|word| !word.is_empty())),
+    }
+}
+
 /// R711000: a keyword or glossary term in a tuning change's English ("Armor 2") as the reader reads it
 /// ("护甲2"); as given when the reader's language has no table.
 pub fn reader_keyword(words: Words, text: &str) -> String {

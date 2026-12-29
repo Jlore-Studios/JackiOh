@@ -124,20 +124,20 @@ export const STARSHIP_CINEMATIC = {
 
 /**
  * R3334002: a broadside, as shares of the attack's row: the guns fire one after another from `fireAt`
- * (jk-lunge's 24% keyframe) to `lastAt`, at most `gunsMax`; a beam sweeps `beamSweep` strokes
+ * (in jk-lunge's hang) to `lastAt`, every shot landing on the contact (R10182000), at most `gunsMax`; a beam sweeps `beamSweep` strokes
  * `beamStep` apart, a repeater stutters `repeaterShots` bolts `repeaterStep` apart, flak bursts in
  * `flakClouds` clouds, spread across the target at `aimY` of its height; a cannon kicks back for
  * `recoilMs` and shakes the board `cannonTrauma`, a ram `ramTrauma`.
  */
 export const STARSHIP_BROADSIDE = {
-  fireAt: 0.24,
+  fireAt: 0.4,
   aimY: 0.5,
   lastAt: 0.5,
   gunsMax: 8,
   beamSweep: 3,
-  beamStep: 0.05,
+  beamStep: 0.025,
   repeaterShots: 4,
-  repeaterStep: 0.05,
+  repeaterStep: 0.025,
   flakClouds: 3,
   recoilMs: 180,
   cannonTrauma: 0.3,
@@ -565,13 +565,14 @@ function planLaunch(launch: StarshipLaunch, entry: AnimationEntry, view: PlayerV
   return { cues, replaces };
 }
 
-/** R3334002: one gun's shots, each landing on `to` as the attack's row ends (R200). */
+/** R3334002: one gun's shots, each landing on `to` on the lunge's contact (R10182000). */
 function gunCues(gun: BroadsideGun, card: string, to: FxAnchor, fireMs: number, c: Ctx): FxCue[] {
   const { i, D } = c;
   const B = STARSHIP_BROADSIDE;
   const from = picture(card, gun);
   const colors = [MODULE_KINDS[gun.kind].energy, ...rocketLook().colors];
   const density = i * c.share;
+  const contact = frac(FX_LUNGE_CONTACT_AT, D);
   const shot = (motion: FxShot, delayMs: number, target: FxAnchor = to): FxCue => ({
     kind: "shot",
     shot: motion,
@@ -580,7 +581,7 @@ function gunCues(gun: BroadsideGun, card: string, to: FxAnchor, fireMs: number, 
     from,
     to: target,
     delayMs,
-    flightMs: Math.max(0, D - delayMs),
+    flightMs: Math.max(0, contact - delayMs),
     density,
   });
   // A sweep's strokes and flak's clouds spread evenly across the target, at its middle's height.
@@ -613,7 +614,7 @@ function gunCues(gun: BroadsideGun, card: string, to: FxAnchor, fireMs: number, 
     case "flak":
       return [
         shot({ motion: "bolt", trail: "smoke" }, fireMs),
-        ...Array.from({ length: B.flakClouds }, (_, k) => burst(c, "smoke", aim(k, B.flakClouds), "area", D, STARSHIP_MOMENT_TUNING.flak, colors)),
+        ...Array.from({ length: B.flakClouds }, (_, k) => burst(c, "smoke", aim(k, B.flakClouds), "area", contact, STARSHIP_MOMENT_TUNING.flak, colors)),
       ];
     case "launcher":
       return [shot({ motion: "arc", sprites: [gun.weapon.sprite ?? "arrow"], turn: "spin", count: 1 }, fireMs)];
@@ -622,7 +623,7 @@ function gunCues(gun: BroadsideGun, card: string, to: FxAnchor, fireMs: number, 
 
 /**
  * R3334002: a launched Starship's attack: each mounted weapon fires by its kind, one after another, every
- * shot landing as the row ends; a ship with no weapons rams prow first, its exhaust at the start and its
+ * shot landing on the contact (R10182000); a ship with no weapons rams prow first, its exhaust at the start and its
  * prow sparking at the contact. The lunge and its turn are the stage's (stage.ts).
  */
 function planBroadside(event: Extract<GameEvent, { type: "attackDeclared" }>, entry: AnimationEntry, view: PlayerView, c: Ctx): SetPiecePlan | null {

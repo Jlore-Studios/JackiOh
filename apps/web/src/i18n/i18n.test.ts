@@ -12,7 +12,7 @@ import ts from "typescript";
 import { CATALOG } from "@jackioh/cards";
 import { SERIES_WINS_NEEDED } from "@jackioh/server-config";
 import { faceModel } from "../cards/model.ts";
-import { drawnName, wordsInSentence } from "../cards/chinese.ts";
+import { chineseName, drawnName, wordsInSentence } from "../cards/chinese.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { LINE_LABELS } from "../cards/inspect/VoicePreview.tsx";
 import { conquestText } from "../routes/conquestCopy.ts";
@@ -1911,15 +1911,38 @@ describe("R9596000 a language that is not finished", () => {
 
   it("R10100000 a finished engine sentence reads whole in Chinese and Spanish, with its number, card name or keyword in place", async () => {
     expect(Object.values(CATALOG).some((def) => def.name === "Logic Bomb"), "a card of two words").toBe(true);
+    const tempo = Object.values(CATALOG).find((def) => def.name === "Tommy Tempo");
+    const CHINESE_TEMPO = chineseName(tempo?.id ?? "", "");
+    expect(CHINESE_TEMPO).not.toBe("");
     const cases = [
       ["Your Logic Bomb costs (2) less", "你的逻辑炸弹法力值消耗减少(2)点", "Bomba lógica te cuesta (2) menos"],
       ["Your Radiant Logic Bomb costs (2) less", "你的光辉逻辑炸弹法力值消耗减少(2)点", "Bomba lógica Radiante te cuesta (2) menos"],
       ["Your Units have First Strike", "你的单位具有先攻", "Tus Unidades tienen Daña primero"],
       ["Your cards have Lucky 2", "你的牌具有幸运2", "Tus cartas tienen Suerte 2"],
       ["You have Spell Damage +2", "你拥有法术伤害+2", "Tienes Daño con hechizos +2"],
-      // One word of the sentence's own: its tokens stand for numbers alone.
+      // One word of the sentence's own: its tokens stand for numbers and for what the language has words for.
       ["Misses 67", "未掷出67", "No sale 67"],
       ["Misses the bus", "Misses the bus", "Misses the bus"],
+      ["Cast: Logic Bomb", "施放：逻辑炸弹", "Lanzar: Bomba lógica"],
+      ["Play: Logic Bomb", "打出：逻辑炸弹", "Jugar: Bomba lógica"],
+      ["Echo: Logic Bomb", "回响：逻辑炸弹", "Eco: Bomba lógica"],
+      ["Reveal: Logic Bomb", "揭示：逻辑炸弹", "Revelar: Bomba lógica"],
+      ["Cry: Logic Bomb", "战吼：逻辑炸弹", "Grito de batalla: Bomba lógica"],
+      // Not "Set: {set}", a card's series.
+      ["Set: Logic Bomb", "放置：逻辑炸弹", "Colocar: Bomba lógica"],
+      ["Cast: Nobody Wrote This", "Cast: Nobody Wrote This", "Cast: Nobody Wrote This"],
+      // A name Spanish keeps as it is, and a keyword it does.
+      ["Cast: Tommy Tempo", `施放：${CHINESE_TEMPO}`, "Lanzar: Tommy Tempo"],
+      ["Your Tommy Tempo costs (2) less", `你的${CHINESE_TEMPO}法力值消耗减少(2)点`, "Tommy Tempo te cuesta (2) menos"],
+      ["Your Units have Indestructible", "你的单位具有不可摧毁", "Tus Unidades tienen Indestructible"],
+      // A keyword opens the words, and they are no keyword.
+      ["Cast: Taunt and smile", "Cast: Taunt and smile", "Cast: Taunt and smile"],
+      ["Launch (4)", "发射(4)", "Despegar (4)"],
+      ["Lucky (2)", "幸运(2)", "Suerte (2)"],
+      ["Taunt (+1 Woozy)", "嘲讽（晕乎+1）", "Provocar (Mareo +1)"],
+      ["Divine Shield + Taunt (+3 Woozy)", "圣盾+嘲讽（晕乎+3）", "Escudo divino + Provocar (Mareo +3)"],
+      ["that ability needs a Unit to Tribute", "该能力需要1个单位来献祭", "esa habilidad necesita una Unidad para sacrificar"],
+      ["Your Human Units have +1/+1", "你的人类单位具有+1/+1", "Tus Unidades tienen +1/+1, de la tribu Humano"],
       // A crafted Field Spell's Activate joins two effects and drops the last stop.
       ["Deal 3 damage to all enemies. Summon 2 Rush Tokens", "对所有敌人造成3点伤害。召唤2个突袭衍生物", "Inflige 3 de daño a todos los enemigos. Invoca 2 Fichas de Embestir"],
       ["Deal 3 damage to all enemies. Do what nobody wrote", "Deal 3 damage to all enemies. Do what nobody wrote", "Deal 3 damage to all enemies. Do what nobody wrote"],

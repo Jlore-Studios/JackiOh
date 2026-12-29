@@ -75,11 +75,23 @@ const NOT_WRITTEN: &[&str] = &[
     "find",
 ];
 
-/// The fewest words of its own a literal has to be a sentence wherever it stands, whatever its letters.
+/// The fewest words of its own a literal has to be a sentence wherever it stands, whatever its letters: with one,
+/// `is_one_word` says.
 const SENTENCE_WORDS: usize = 2;
 
 /// The fields a screen draws: one word there is a whole label.
 const DRAWN_FIELDS: &[&str] = &["label", "prompt", "text", "reason"];
+
+/// The JSON keys of a query or an effect whose value is a word the engine looks up, never one it shows.
+const TERM_KEYS: &[&str] = &[
+    "\"tags\"",
+    "\"anyTags\"",
+    "\"notTags\"",
+    "\"kind\"",
+    "\"set\"",
+    "\"type\"",
+    "\"types\"",
+];
 
 /// The files whose sentences both the screens and the game log or a face print, where nothing beside the literal
 /// says so.
@@ -87,6 +99,7 @@ const BOTH_TABLES: &[&str] = &[
     "crates/cards/src/history.rs",
     "crates/cards/src/scripts/meditative_plus/c004_supply_drop.rs",
     "crates/cards/src/scripts/puzzle_box/c027_weighted_coin.rs",
+    "crates/cards/src/scripts/stinkyscape/c007_the_greatest_heist.rs",
     "crates/cards/src/scripts/stinkyscape_plus_plus/c042_5_year_plan.rs",
     "crates/engine/src/cost_rules.rs",
     "crates/engine/src/view_for.rs",
@@ -180,6 +193,24 @@ fn has_counted_word(key: &str) -> bool {
 /// Whether the literal is the value of a field, or of a JSON key, that a screen draws.
 fn is_drawn(literal: &StringLiteral) -> bool {
     field_of(literal).is_some_and(|field| DRAWN_FIELDS.contains(&field))
+}
+
+/// Whether the literal names a tag, a type, a set or a keyword for the engine to look up (`"tags": ["Fruit"]`), or
+/// is a tag's short form (`Tag::Human => "Hmn"`): each language's `terms` hold those words.
+fn is_term(literal: &StringLiteral) -> bool {
+    let before = literal.before.trim_end();
+    if let Some(arm) = before.strip_suffix("=>") {
+        let pattern = arm.trim_end().rsplit(char::is_whitespace).next();
+        return pattern.is_some_and(|pattern| pattern.starts_with("Tag::"));
+    }
+    let list = before
+        .rfind('[')
+        .filter(|open| !before[*open..].contains([']', '{']));
+    let key = before[..list.unwrap_or(before.len())].trim_end();
+    TERM_KEYS.iter().any(|term| {
+        key.strip_suffix(':')
+            .is_some_and(|key| key.trim_end().ends_with(term))
+    })
 }
 
 /// The field or JSON key the literal is given to.
@@ -307,6 +338,7 @@ pub fn scan(input: &Input<'_>) -> Report {
                 .inside
                 .iter()
                 .any(|name| NOT_WRITTEN.contains(&name.as_str()))
+                || is_term(&literal)
             {
                 continue;
             }

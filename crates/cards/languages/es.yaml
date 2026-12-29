@@ -71,6 +71,8 @@ terms:
     "Minion": "Esbirro"
     "Trace": "Rastro"
     "Roll-Lock": "Rol fijo"
+    "Beast": "Bestia"
+    "Fleet": "Flota"
     "Token": "Ficha"
   tagsShort:
     "Human": "Hum"
@@ -137,6 +139,8 @@ terms:
     "Minion": "Esb"
     "Trace": "Rstr"
     "Roll-Lock": "Rol"
+    "Beast": "Best"
+    "Fleet": "Flot"
   rarities:
     "Common": "Común"
     "Rare": "Rara"
@@ -1469,6 +1473,19 @@ sentences:
   "End of turn: Transform this into a random {rarity} card": "Al final del turno: Transforma esta carta en una carta al azar de rareza {rarity}"
   "It always costs ({cost})": "Siempre cuesta ({cost})"
   "Unknown effect": "Efecto desconocido"
+  "Duo": "Dúo"
+  "{label}: currently {value}": "{label}: ahora {value}"
+  "{label} now": "{label}, en este turno"
+  "Human": "Humano"
+  "Initiation": "Iniciación"
+  "Comradery": "Camaradería"
+  "Steal your opponent's mana crystals": "Arrebata los cristales de maná de tu oponente"
+  "Steal your opponent's mana crystals, even past {max}": "Arrebata los cristales de maná de tu oponente, incluso más allá de {max}"
+  "Empty the Vaults": "Vaciar las bóvedas"
+  "Discover a Radiant Acclaimed Unit or a Radiant Jelly Bean": "Descubre una Unidad Aclamada Radiante o una Gomita Radiante"
+  "Discover an Acclaimed Unit or a Jelly Bean": "Descubre una Unidad Aclamada o una Gomita"
+  "Anomaly Found!": "¡Anomalía encontrada!"
+  "A Resource": "Un Recurso"
 cards:
   core-001:
     from: "7f8c1af4-e93097b5"

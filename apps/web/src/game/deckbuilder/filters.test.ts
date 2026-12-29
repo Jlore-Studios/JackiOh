@@ -255,6 +255,8 @@ describe("the filter vocabulary (B31, B34)", () => {
       "Heroic",
       "Disciple",
       "Trace",
+      "Beast",
+      "Fleet",
     ]);
     // Only the ten AI tokens carry "AI", the Prime tokens "Prime" and Otherworldly Removal's three
     // tokens "Other-Origins" (R1837000), and the pool never offers a Token. "Resource" is offered

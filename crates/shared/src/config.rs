@@ -53,8 +53,10 @@ pub const GLITCH_ODDS_SCALE: u32 = 100;
 // The match host's numbers: clocks (SPEC §9.5, R79, R268, R744), relays (R738) and the rematch
 // window (R672, R2685000) that `host` decides with; the server re-exports them.
 
-/// R79: the turn clock of the active player ends a stalled turn.
-pub const TURN_CLOCK_SECONDS: i64 = 75;
+/// R79, R10197000: the active player's turn clock, climbing by turn number through these steps.
+pub const TURN_CLOCK_STEP_SECONDS: [i64; 4] = [45, 60, 75, 90];
+/// R10197000: rounds (a player-turn each) per step.
+pub const TURN_CLOCK_ROUNDS_PER_STEP: i32 = 2;
 /// R79: a prompt held by the non-active player (e.g. a trap on the opponent's turn).
 pub const PROMPT_CLOCK_SECONDS: i64 = 30;
 /// SPEC §11 R268: the mulligan clock: one deadline for both seats (open at once, R265), armed when the
