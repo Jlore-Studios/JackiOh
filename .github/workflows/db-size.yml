@@ -112,7 +112,7 @@ concurrency:
 jobs:
   check:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: vars.PIPELINE_OWNER != 'false'
+    if: vars.PIPELINE_OWNER == 'true'
     name: warn when ${{ matrix.site }}'s database nears its plan's cap
     runs-on: ubuntu-latest
     timeout-minutes: 10 # the size check takes under a minute; a report's scans can take a few more
@@ -317,7 +317,7 @@ jobs:
   # It reads no database and no Supabase API.
   usage:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: vars.PIPELINE_OWNER != 'false'
+    if: vars.PIPELINE_OWNER == 'true'
     name: watch the egress and Disk IO budgets a person reads each month
     runs-on: ubuntu-latest
     timeout-minutes: 5
