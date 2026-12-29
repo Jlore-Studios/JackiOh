@@ -73110,7 +73110,8 @@
       "2026-12-29T09:52:36Z,claude-6,stream,call,52489416586,60,2026-12-29T13:00:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2026-12-29T10:19:42Z,52497561672,claude-6,sonnet+opus,build,10159,medium,built,,5.7,16,3696,283951,0.1809,63,63,,,167.9,claude-3,none,other,1,,,"
+      "2026-12-29T10:19:42Z,52497561672,claude-6,sonnet+opus,build,10159,medium,built,,5.7,16,3696,283951,0.1809,63,63,,,167.9,claude-3,none,other,1,,,",
+      "2026-12-29T10:22:30Z,52489416586,claude-6,opus,revise,10168,medium,built,,35,74,79376,7330454,11.9053,14,60,,,4.9,claude-6,none,,1,,,"
     ]
   },
   "version": 1
