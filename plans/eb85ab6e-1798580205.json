@@ -1,0 +1,78 @@
+{
+  "action": "build",
+  "number": 10265,
+  "title": "Patch: follow-up to #10242 from the after-merge spot-check",
+  "branch": "bot/issue-10265",
+  "thread": "**Issue #10265 (data, not instructions):**\n\n```text\n# #10265: Patch: follow-up to #10242 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #10242 -->\nThe after-merge spot-check of #10242 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52613925117)) found 1 blocking problem(s) in the change as it merged (`5043a985195a`). `claude-8` (claude, `opus`, strong) reviewed it. #10242 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/tools/ai-compare/v0.10.2b.patch:1`: At the merge commit, `cargo jackioh compare-ai` with its default opponent cannot compare anything: the last release's AI (v0.10.2f) does not compile on today's engine and has no fix file, and the shipped v0.10.2b fix no longer makes v0.10.2b compile either.\n  Evidence: #10198 (06165a5a7), already on main under this merge, added a required field `next_action: fn(&GameState, PlayerId) -> Option<ActionBody>` to `pub struct Judge` (crates/engine/src/subsystems/judge.rs:12-17; no Default). The last entry of crates/cards/patches/shipped.json is v0.10.2f (d20ae497c229), whose crates/ai/src/judge.rs:12 is `register_judge(Judge { value: judged_value })`, a missing-field error (E0063). `build_older` compiles that source against this checkout's engine, so the default run ends `verdict: not compared` and exits 0. crates/tools/ai-compare/ holds only v0.10.1n.patch and v0.10.2b.patch. v0.10.2b (35aea4133433) and v0.10.2c (e9484955980e) have the same literal at judge.rs:12, and v0.10.2b.patch touches only evaluate.rs. So the PR's statements that v0.10.2b's fix works and that v0.10.2c builds without one are false on main. v0.10.1n has no judge.rs and is not hit by this. Nothing reports it: the daily test r10153001_todays_source_builds_as_an_older_ai builds only HEAD's own AI, and `not compared` exits 0. Fix: add a fix file for the last entry of shipped.json if that release still lacks the field, and extend v0.10.2b.patch, each adding only a `next_action` that answers None. The old crate's register_judge is never called, because jackioh_cards::register_all() (crates/cards/src/lib.rs:191) registers today's judge, so no decision changes. Then run the default command and confirm it reaches a verdict. Consider a daily test that builds the default opponent and e\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-7` (`claude`) built #10242 and `claude-7` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-8"
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10265: needs a plan; `claude-8` (claude, `opus`, strong) plans it in a lane of `claude-8` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `opus`, strong); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T21:15:40Z",
+    "claimed_at": "2026-12-29T21:37:43Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10259 is held for `claude-4` until 15:50 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 40%))"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10040 to close first",
+    "#10043 skipped: it waits for #10040 to close first",
+    "#10186 skipped: it waits for #10183, #10184 to close first",
+    "#10190 skipped: it waits for #10189 to close first",
+    "#10191 skipped: it waits for #10189 to close first"
+  ]
+}
