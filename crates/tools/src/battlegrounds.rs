@@ -1148,7 +1148,7 @@ mod tests {
         jackioh_cards::register_all();
         let content = bg_content();
         let whole = SimArgs {
-            games: 10,
+            games: 14,
             weigh: Some(4),
             quick: true,
             ..args(8)
@@ -1158,10 +1158,10 @@ mod tests {
             games,
             ..whole.clone()
         };
-        let runs = [("c", part(7, 3)), ("a", part(0, 4)), ("b", part(4, 3))];
+        let runs = [("c", part(9, 5)), ("a", part(0, 5)), ("b", part(5, 4))];
         let (played_as, on, played) = saved(&runs, &content).expect("they add");
         let added = report(&played_as, &on, &played);
-        assert_eq!((added.games, added.faults.len()), (10, 0));
+        assert_eq!((added.games, added.faults.len()), (14, 0));
         assert!(!added.units_add.is_empty() && !added.comps.cards.is_empty());
         let text = |report: &Report| serde_json::to_string(report).expect("a report serializes");
         assert_eq!(text(&added), text(&told(&whole, &content)));

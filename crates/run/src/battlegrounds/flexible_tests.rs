@@ -149,7 +149,7 @@ fn r9948000_the_backrow_takes_so_many_units_at_a_time() {
     }
     let late = lobby.give(0, ARMORY);
     let last = BG_LANES as i32;
-    assert!(BG_BACKROW_UNITS < BG_LANES);
+    const { assert!(BG_BACKROW_UNITS < BG_LANES) };
     assert_eq!(lobby.refused(0, put(late, slot(last))), full);
     // A Trap has the slots they leave, and a Unit over it is one too many as well.
     let trap = lobby.give(0, TRAP);

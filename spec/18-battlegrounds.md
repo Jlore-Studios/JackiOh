@@ -72,6 +72,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_GOLD` | A gold: 15 | [[§18.11]] |
 | `BG_BOT_TIER_WORTH` | A Unit's tier, over its stats: 15 | [[§18.11]] |
 | `BG_BOT_BODY` | A body on an empty lane: 30 | [[§18.11]] |
+| `BG_BOT_SLOT` | What a Flexible that opens the backrow to one more Unit is worth on top, with every lane taken: 60 | [[§18.11]] |
 | `BG_BOT_CARD` | A card not known yet: a random one, and what each tier of it adds: (30, 40) | [[§18.11]] |
 | `BG_BOT_PAIR_WORTH` | The second copy of a Unit: 70 | [[§18.11]] |
 | `BG_BOT_KIN_WORTH` | Each Unit fielded that shares its tribe: 8 | [[§18.11]] |
