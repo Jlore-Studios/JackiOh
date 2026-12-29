@@ -63695,42 +63695,6 @@
       {
         "approver": {
           "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-20T05:03:41Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 8461,
-        "head": "a0c0908720e8f87797437dda3e5c179ebb01214d",
-        "issue": 8435,
-        "merged_at": "2026-12-20T04:58:16Z",
-        "n": 1285,
-        "pr": 8456,
-        "queued_at": "2026-12-20T04:58:16Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50583514017",
-        "sha": "9b43ac0bd5ccf8c8a588687d5570d8cff517bbdd",
-        "started_at": "2026-12-20T04:59:15Z",
-        "status": "done",
-        "title": "Patch: the owner ratifies Vainglorious's readings of record, closing the designer's open questions",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
           "model": "sonnet",
           "provider": "claude-7",
           "tier": "medium"
@@ -67212,7 +67176,9 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-29T03:50:26Z",
         "every": 5,
+        "findings": 0,
         "head": "7183d651e2b460e0403902955b25134e20cc5e5d",
         "issue": 10065,
         "merged_at": "2026-12-29T03:40:10Z",
@@ -67225,12 +67191,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:061ee5c5-1798515659",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52442941565",
         "sha": "05f57c2c4254e43e26f3fd799da451ba2aa2d573",
         "started_at": "2026-12-29T03:41:40Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: an over-budget prompt option says why on a tap, as a greyed Buy does",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1785
