@@ -5,7 +5,7 @@
 //! Not counted as standing hooks: the card's own text, printed bare as a keyword (`conditional_keywords`,
 //! `set_stat`, `stat_line_when`, `plague_multiplier`, `targeting_discards`, `combat_keywords_follow`), and
 //! text labeled or timed by its own words (the trigger lists, `tribute_when`, `evolves_when`,
-//! `radiant_at_keywords`, `would_counter`, `activations`, `quests`, `stages`).
+//! `radiant_at_keywords`, `would_counter`, `would_allure`, `activations`, `quests`, `stages`).
 //!
 //! A new static flag fails until sorted into `AURA_FLAGS` or `NOT_AURA_FLAGS`.
 

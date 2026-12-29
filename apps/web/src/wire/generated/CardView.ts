@@ -80,6 +80,11 @@ conditionActive?: true,
  */
 counteredOnPlay?: true, 
 /**
+ * R10176000, §10.8: Stinkyscape #37's warning, only on the viewer's own hand card a readable field card
+ * would Allure at every price it could be played at now; never `false`.
+ */
+alluredOnPlay?: true, 
+/**
  * R1844001, §10.8: the Pareto hint (Stinkyscape #147), only on the viewer's own hand card the judge
  * calls optimal now while the hint shows; never `false`.
  */

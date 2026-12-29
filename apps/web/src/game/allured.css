@@ -1,0 +1,51 @@
+/* R10176000: Stinkyscape #37 Kwzka's warning on the viewer's own hand card. Card.tsx draws the elements and
+   this file is their look; none of it is a rule, since the engine put `alluredOnPlay` on the view
+   (CLAUDE.md rule 7).
+
+   A still, solid ring in Allure's pink and a sparkle badge in the countered warning's corner (a card never
+   wears both), so it reads by shape as well as by color. The Temporary 1 aura (#2437) is a dashed, moving
+   fuchsia edge just inside the ring. The colors are the palette table's (cards/marks.ts), handed in by
+   Card.tsx. The ring takes no pointer event; the badge does, for its tooltip, and a click or drag on it
+   reaches the card it sits in. */
+
+.allured-warning {
+  position: absolute;
+  inset: 0;
+  /* Above the aura (marks.css), which comes earlier in the card. */
+  z-index: var(--z-hover);
+  box-sizing: border-box;
+  border: 3px solid var(--allured-rim);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.allured-warning-badge {
+  position: absolute;
+  top: 4%;
+  right: 6%;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 22%;
+  aspect-ratio: 1;
+  border: 2px solid var(--allured-rim);
+  border-radius: var(--radius-round);
+  background: color-mix(in srgb, var(--allured-glow) 45%, var(--pal-black));
+  color: var(--allured-core);
+  line-height: 1;
+  pointer-events: auto;
+}
+
+/* ...but only where its card takes the pointer (animations.css `[data-animating]`, fx.css `[data-fx-concealed]`). */
+:is([data-animating], [data-fx-concealed], .fx-layer) .allured-warning-badge {
+  pointer-events: none;
+}
+
+.allured-warning-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
