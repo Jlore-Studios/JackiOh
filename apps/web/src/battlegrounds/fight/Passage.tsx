@@ -48,7 +48,7 @@ function ownOf(root: Element, at: End): Map<string, HTMLElement> {
 function pictureOf(root: HTMLElement): HTMLElement {
   const picture = root.cloneNode(true) as HTMLElement;
   for (const node of [picture, ...picture.querySelectorAll<HTMLElement>("[data-testid]")]) node.removeAttribute("data-testid");
-  for (const node of picture.querySelectorAll("video, audio, canvas, [aria-live]")) node.remove();
+  for (const node of picture.querySelectorAll("video, audio, canvas, [aria-live], .bg-bartender__says")) node.remove();
   return picture;
 }
 

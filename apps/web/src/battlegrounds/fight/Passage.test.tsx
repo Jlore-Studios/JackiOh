@@ -18,6 +18,7 @@ const animate = vi.fn(function (this: Element) {
 const shop = (
   <div className="bg-screen" data-testid="screen">
     <div className="bg-tavern" />
+    <p className="bg-bartender__says">Evening.</p>
     <div data-testid={bgTestid.zone("units", 1)}>
       <div className="bg-card" data-testid="mine" />
     </div>
@@ -73,6 +74,7 @@ describe("R9952003 from the tavern to its fight and back", () => {
     expect(over?.getAttribute("aria-hidden")).toBe("true");
     // Nothing in the picture is a second card, button or board to a test or a reader.
     expect(over?.querySelector("[data-testid]")).toBeNull();
+    expect(over?.textContent).toBe("");
     // The viewer's hero and Unit, on the screen that comes, each from where it stood.
     const own = to === "fight" ? [".bg-battle .hero", ".zone ~ div .card"] : [".bg-screen .bg-own", ".bg-screen .bg-card"];
     for (const part of own) expect(animate.mock.contexts).toContain(document.querySelector(part));

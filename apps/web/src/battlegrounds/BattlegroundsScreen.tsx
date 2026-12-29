@@ -9,6 +9,7 @@ import { FightScreen } from "./FightScreen.tsx";
 import { FinalScreen, type FinalScreenProps } from "./FinalScreen.tsx";
 import { HeroPick } from "./HeroPick.tsx";
 import { ShopScreen } from "./ShopScreen.tsx";
+import { BartenderContext, useBartender } from "./bartender/useBartender.ts";
 import { Passage, type Whereabouts } from "./fight/Passage.tsx";
 import { useBattlegroundsSound } from "./sound/useBattlegroundsSound.ts";
 import { useBattlegrounds } from "./store.ts";
@@ -20,23 +21,26 @@ import "./between.css";
 
 function Phase(end: FinalScreenProps): ReactElement {
   const { view, fight } = useBattlegrounds();
-  const lines = useBattlegroundsSound(view);
+  const { floor, lines } = useBattlegroundsSound(view);
+  const bartender = useBartender(view, floor);
   const out = view.phase === "over" || (view.seats[view.seat]?.place ?? null) !== null;
   const fights = !out && view.phase === "combat";
   const at: Whereabouts = fights ? (fight === null ? "wait" : "fight") : !out && view.phase === "shop" ? "shop" : "other";
   return (
-    <Passage at={at}>
-      {/* The fight is outside `.bg-screen`, whose rules would restyle the board. A host may send it after the phase. */}
-      {fights ? (
-        <BoardLinesContext.Provider value={lines}>
-          <FightScreen key={`${String(view.round)}-${fight === null ? "none" : "fight"}`} />
-        </BoardLinesContext.Provider>
-      ) : (
-        <div className="bg-screen" data-testid={bgTestid.screen}>
-          {out ? <FinalScreen {...end} /> : view.phase === "hero" ? <HeroPick /> : <ShopScreen />}
-        </div>
-      )}
-    </Passage>
+    <BartenderContext.Provider value={bartender}>
+      <Passage at={at}>
+        {/* The fight is outside `.bg-screen`, whose rules would restyle the board. A host may send it after the phase. */}
+        {fights ? (
+          <BoardLinesContext.Provider value={lines}>
+            <FightScreen key={`${String(view.round)}-${fight === null ? "none" : "fight"}`} />
+          </BoardLinesContext.Provider>
+        ) : (
+          <div className="bg-screen" data-testid={bgTestid.screen}>
+            {out ? <FinalScreen {...end} /> : view.phase === "hero" ? <HeroPick /> : <ShopScreen />}
+          </div>
+        )}
+      </Passage>
+    </BartenderContext.Provider>
   );
 }
 
