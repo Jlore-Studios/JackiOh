@@ -4299,6 +4299,13 @@
     "10099": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T02:04:17Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 2: the change is in crates/ai/src/ (config.rs), and each of the 29 waivers must state correctly how the AI's evaluation reads that keyword; a tie goes to hard"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
