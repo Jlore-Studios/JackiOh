@@ -73192,13 +73192,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -74590,15 +74583,17 @@
         "title": "Patch: the Battlegrounds sim report names the content its lobbies never offered",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-29T20:34:01Z",
+        "number": 10257,
+        "reason": "wide_fit.rs already holds stacking (lines 201-244) and board-swap whole-or-bounce (lines 262-304) for every stands_wide face, so the claimed placement-only gap is wrong on main",
+        "title": "Patch: nothing stacks onto a wide Unit, and a board swap moves it whole, for every face whose script stands wide",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
@@ -75792,6 +75787,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-29T20:34:01Z",
+        "number": 10257,
+        "reason": "wide_fit.rs already holds stacking (lines 201-244) and board-swap whole-or-bounce (lines 262-304) for every stands_wide face, so the claimed placement-only gap is wrong on main",
+        "title": "Patch: nothing stacks onto a wide Unit, and a board swap moves it whole, for every face whose script stands wide",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-29T20:25:15Z",
