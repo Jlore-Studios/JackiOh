@@ -8926,10 +8926,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "52634487963",
+      "run_id": "pending:4afd5470-1798586769",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-29T23:12:27Z",
+      "started_at": "2026-12-29T23:27:00Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -48007,9 +48007,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T23:25:53Z",
+    "at": "2026-12-29T23:27:00Z",
     "url": "",
-    "what": "review #10279 on claude-7"
+    "what": "revise #10205 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-29T23:04:01Z",
