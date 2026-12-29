@@ -9679,7 +9679,7 @@
         "provider": "claude-6",
         "round_tier": "medium",
         "rounds_on": 10237,
-        "rounds_used": 0,
+        "rounds_used": 3,
         "since": "2026-12-29T18:48:55Z",
         "source": "ci",
         "until": "2026-12-29T21:20:31Z"
