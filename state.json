@@ -4303,17 +4303,25 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9962,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
-      "queued_at": "2026-12-29T01:38:23Z",
+      "queued_at": "2026-12-29T06:45:11Z",
       "run_id": "52426900358",
       "runs_on": "ubuntu-latest",
+      "source": "conflict",
       "started_at": "2026-12-29T01:40:01Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-29T06:45:11Z",
+        "until": "2026-12-29T07:15:11Z",
+        "why": "it conflicts with `main` now"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -4333,18 +4341,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          10069,
-          10020
-        ],
-        "ends": "2026-12-29T08:20:31Z",
-        "from_run": "52426900358",
-        "head": "bea1f8b54d07a830c77793ade9d4921f8eaa62f4",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-29T06:20:31Z"
       }
     },
     "10108": {
@@ -41517,8 +41513,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-7",
-      "owner_since": "2026-12-28T22:28:42Z",
-      "owner_why": "it took it up",
+      "owner_since": "2026-12-29T06:45:11Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-29T01:37:54Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
