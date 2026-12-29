@@ -1,7 +1,7 @@
 {
   "title": "Patch: one judge, the AI, behind every card that ranks, picks or plays for you",
   "sources": "#9991",
-  "notes": "The cards that rank a pool, judge a play or play for a player ask the practice AI's own evaluation instead of four scores of their own, and a play within PARETO_CLOSE of the best is optimal (R9991000 to R9991002; R1125, R1183003, R1844002, R7780002, R9663091 and R9665000 amended). No printed text or number changes. `plays` is what the classifier found: a card named only because it was played, or on the board, when a judge's answer differed is listed too, and Pareto Optimality, both Scouts and three more that changed are not, since no game reached them.",
+  "notes": "The cards that rank a pool, judge a play or play for a player ask the practice AI's own evaluation instead of four scores of their own, and a play within PARETO_CLOSE of the best is optimal (R9991000 to R9991002; R1125, R1183003, R1844002, R7780002, R9663091 and R9665000 amended). No printed text or number changes. `plays` is what the classifier found: a card named only because it was played, or on the board, when a judge's answer differed is listed too, and Pareto Optimality, both Scouts and two more that changed are not, since no game reached them.",
   "player": {
     "title": "The AI on your cards is the AI you play against",
     "new": [],
