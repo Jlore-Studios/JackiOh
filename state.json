@@ -7044,10 +7044,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-7",
-        "rejections": [],
+        "rejections": [
+          "muse"
+        ],
         "reviews": [],
         "sha": "5e5e563d5c9a6235e46177738dcdad0a973c3f29",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       },
       "waiting_comment": 8186729897
     },
