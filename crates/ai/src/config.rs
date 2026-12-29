@@ -578,6 +578,10 @@ const BATTLEGROUNDS_CARD: &str = "a Battlegrounds card: the AI plays no game tha
 const PUZZLE_CARD: &str =
     "played in puzzles alone (R8363000): its set is held from every deck and pack, so no AI game deals it";
 
+/// R9991000: the `reduce` calls the judge spends answering a question a tried play left open: enough for one
+/// question of eight answers, twice.
+pub const JUDGE_ANSWER_NODES: usize = 16;
+
 /// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
 const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
 

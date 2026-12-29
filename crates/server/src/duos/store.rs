@@ -194,6 +194,7 @@ pub fn action_of(value: &Value) -> Result<DuosAction, serde_json::Error> {
         seat: logged.seat,
         nonce: logged.nonce,
         body: logged.body,
+        judged: Vec::new(),
     })
 }
 

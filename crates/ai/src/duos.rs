@@ -22,7 +22,7 @@ use jackioh_engine::duos::{
     DuosReplayInput, DuosState, duos_begin, duos_create, duos_fold, duos_hash, duos_legal_actions,
     duos_reduce, duos_seats_to_act, passed_card,
 };
-use jackioh_engine::subsystems::{self, AI_SKIPPED_ACTIONS};
+use jackioh_engine::subsystems::{self, AI_SKIPPED_ACTIONS, recorded_duos};
 use jackioh_engine::wire::{
     DUOS_SEATS, DuosAction, DuosActionBody, DuosCreateOptions, DuosDecks, DuosHandicaps, DuosOutcome,
     DuosSeat, PerTeam, Team,
@@ -1158,6 +1158,7 @@ fn duos_gate_game_capped(
             seat,
             nonce: format!("g{actions}"),
             body: chosen,
+            judged: Vec::new(),
         };
         let (refused, stepped) =
             accept_or_replace(&state, sent, || duos_random_action(&state, seat, &mut rngs[slot]));
@@ -1223,7 +1224,7 @@ fn accept_or_replace(
     let stepped = catch_unwind(AssertUnwindSafe(|| {
         let reduced = duos_reduce(state, &sent);
         if reduced.error.is_none() {
-            return Some((sent, reduced.state));
+            return Some((recorded_duos(sent, &reduced.state), reduced.state));
         }
         refused = true;
         let replaced = DuosAction {
@@ -1231,7 +1232,10 @@ fn accept_or_replace(
             ..sent
         };
         let retried = duos_reduce(state, &replaced);
-        retried.error.is_none().then_some((replaced, retried.state))
+        retried
+            .error
+            .is_none()
+            .then(|| (recorded_duos(replaced, &retried.state), retried.state))
     }));
     let round = state.round;
     let accepted = match stepped {
@@ -1699,6 +1703,7 @@ mod tests {
             seat,
             nonce: "g0".to_string(),
             body,
+            judged: Vec::new(),
         };
         let refused_body = DuosActionBody::Pass {
             instance_id: "no-such-card".to_string(),

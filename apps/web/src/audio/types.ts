@@ -136,8 +136,10 @@ export type VoiceLineKind = CardHook;
  * What `playVoice` accepts: a card's line or R644's emote line (`emote-<portrait>-<id>`). Numbered lines
  * are a pool's: a trigger's n-th (R1088, `trigger1` first), another hook's second on (R5188000, `play2`).
  */
-export type PlayableLineKind = VoiceLineKind | VoiceEmoteId | `${CardHook}${number}`;
-/** "<defId>-<line>", e.g. "core-004-play", "core-051-1-cast", "emote-gary-thanks". Parse from the END: defIds contain "-". */
+export type PlayableLineKind = VoiceLineKind | VoiceEmoteId | `${CardHook}${number}` | GuestLine;
+/** A line recorded outside the voice manifest and handed over by `addVoices`: a Battlegrounds bartender's (R9954003). */
+export type GuestLine = `bar-${string}`;
+/** "<defId>-<line>", e.g. "core-004-play", "core-051-1-cast", "emote-gary-thanks", "dot-bar-open1". Parse from the END: defIds contain "-". */
 export type VoiceKey = `${string}-${PlayableLineKind}`;
 
 type PersonaCommon = {
@@ -384,6 +386,8 @@ export type AudioEngine = SoundSink & {
   unlock(): void;
   /** Held while busy (the newest call only) and skipped while muted or with voice lines off. */
   preloadVoices(keys: readonly VoiceKey[]): void;
+  /** Recordings the voice manifest does not hold, by key and address: they play as its own do, and no sweep fetches one. */
+  addVoices(files: ReadonlyMap<VoiceKey, string>): void;
   /**
    * R9521000: the cards a view names, the next ones a library holds and the sets in play, for the sweep.
    * Always recorded (locked, muted and busy too); the sweep fetches them when it may run.

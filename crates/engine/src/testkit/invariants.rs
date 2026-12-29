@@ -4639,6 +4639,7 @@ pub fn duos_unlisted_accepted(
                 seat,
                 nonce: I8_NONCE.to_string(),
                 body: DuosActionBody::Duel { body },
+                judged: Vec::new(),
             };
             reducer(&probed, &action).error.is_none()
         },
@@ -5073,6 +5074,7 @@ pub fn duos_listed_refused(
             seat,
             nonce: I14_NONCE.to_string(),
             body: body.clone(),
+            judged: Vec::new(),
         };
         let sent = serde_json::to_string(body).unwrap_or_default();
         // I19, I21 and I22: the branch's own run record and target draws (R5432000, R5500000, R452,

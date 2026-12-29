@@ -10033,6 +10033,7 @@ mod duos_i18 {
                 seat,
                 nonce: "i18-duos-attack".to_string(),
                 body,
+                judged: Vec::new(),
             },
         );
         assert!(result.error.is_none(), "{:?}", result.error);
@@ -10212,6 +10213,7 @@ mod duos_i14 {
                 seat: DuosSeat::A1,
                 nonce: "r7358000-a1".to_string(),
                 body: DuosActionBody::Concede,
+                judged: Vec::new(),
             },
         )
         .state;
@@ -10221,6 +10223,7 @@ mod duos_i14 {
                 seat: DuosSeat::A2,
                 nonce: "r7358000-a2".to_string(),
                 body: DuosActionBody::Concede,
+                judged: Vec::new(),
             },
         )
         .state;
