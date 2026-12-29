@@ -5548,6 +5548,7 @@
       "queued_at": "2026-12-29T04:25:31Z",
       "run_id": "52449172621",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1795,
       "started_at": "2026-12-29T04:30:09Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -68655,9 +68656,33 @@
         "title": "Patch: a flake hunt runs every spec a shared number names",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "c0100b49542569c947026595d12ab142fb344ba5",
+        "issue": 10129,
+        "merged_at": "2026-12-29T06:43:42Z",
+        "n": 1795,
+        "pr": 10133,
+        "queued_at": "2026-12-29T06:43:42Z",
+        "sha": "6b0e2a03a3c2fef2e986f3029c8d636e7868376c",
+        "status": "queued",
+        "title": "Patch: the translation audit names the series refusals",
+        "tries": 0
       }
     ],
-    "count": 1794
+    "count": 1795
   },
   "statistics": {
     "at": "2026-12-29T06:36:56Z"
