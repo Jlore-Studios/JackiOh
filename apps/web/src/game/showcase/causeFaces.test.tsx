@@ -10,7 +10,7 @@ import { resetFxSettingsForTests } from "../../fx/settings.ts";
 import { __resetSettingsForTests } from "../../settings/store.ts";
 import { withCatalog } from "../../test/board.tsx";
 import { baseView, emptySide, unit, withEvents } from "../../test/fixtures.ts";
-import { legibilityBatch, type LegibilityBatch } from "../../test/legibilityClip.ts";
+import { legibilityBatch, playBatch, type LegibilityBatch } from "../../test/legibilityClip.ts";
 import { createAnimationQueue, type AnimationQueue } from "../animations.ts";
 import { CAUSE_FLOOR_MS, type EventCause } from "../causes.ts";
 import CardShowcase from "./CardShowcase.tsx";
@@ -173,4 +173,24 @@ describe("R8519004 a card the viewer may not read", () => {
     }
     expect(kinds).toEqual(new Set(["multicast", "trap"]));
   });
+
+  const kill = { type: "destroyed", instanceId: "u1", defId: "core-001", owner: "p1", controller: "p1" } as unknown as GameEvent;
+  const KILLS: [string, GameEvent[], EventCause[]][] = [
+    ["hit", [hit("hidden", "u1"), kill], [{}, { parent: 0, depth: 1 }]],
+    [
+      "attack",
+      [{ type: "attackDeclared", attackerId: "hidden", targetId: "u1", forced: false }, { ...hit("hidden", "u1"), combat: true } as GameEvent, kill],
+      [{}, {}, { parent: 1, depth: 1 }],
+    ],
+  ];
+  it.each(KILLS.flatMap(([name, events, causes]) => [false, true].map((reduced) => ({ name, events, causes, reduced }))))(
+    "R8519004 a kill by a hidden card's $name gets no beat, no mark and no card held up, reduced motion $reduced",
+    ({ events, causes, reduced }) => {
+      const batch = lateSpell(events, causes);
+      const { entries } = playBatch(batch, { reduced });
+      expect(entries.filter((entry) => entry.beat !== undefined || entry.cause !== undefined)).toEqual([]);
+      expect(entries).toEqual(playBatch(batch, { reduced, causes: false }).entries);
+      expect(play(batch, { reduced }).seen).toEqual([]);
+    },
+  );
 });

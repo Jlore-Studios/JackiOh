@@ -95,4 +95,16 @@ describe("R8519004 a source the viewer may not read", () => {
     expect(after.length, "what the hidden card did still plays").toBeGreaterThan(0);
     for (const entry of after) expect(entry.cause, entry.type).toBeUndefined();
   });
+
+  it("R8519004 what follows from a hidden card's hit gets no source, however far down", () => {
+    const events: GameEvent[] = [
+      { type: "damage", sourceId: "hidden", targetId: "u1", amount: 2, combat: false },
+      { type: "destroyed", instanceId: "u1" } as unknown as GameEvent,
+      { type: "healed", targetId: "u2", amount: 1 } as unknown as GameEvent,
+      hit("u2"),
+    ];
+    const plan = causePlan(events, [{}, { parent: 0, depth: 1 }, { parent: 1, depth: 2 }, { sourceId: "s", parent: 1, depth: 2 }]);
+    expect(plan?.nodes.slice(0, 3), "nor is the Unit it killed blamed").toEqual([null, null, null]);
+    expect(plan?.nodes[3], "a readable card under it is still a cause, at the top").toMatchObject({ actor: "s", level: 0 });
+  });
 });

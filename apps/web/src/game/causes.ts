@@ -45,7 +45,7 @@ const BOOKKEEPING: ReadonlySet<GameEventType> = new Set<GameEventType>(["cardAnn
 /** Which acting card answers for one event: `key` tells one run of that card's effects from another. */
 export type CauseNode = {
   key: string;
-  /** The acting card's instance, a hero's id, or R97's sentinel. */
+  /** The acting card's instance or a hero's id; R97's sentinel only for a hidden cast, its own beat (R8519004). */
   actor: string;
   /** How many other causes lie above this one. */
   level: number;
@@ -157,7 +157,8 @@ export function causePlan(events: readonly GameEvent[], causes: readonly EventCa
     const actor =
       sourceId ?? (parent === undefined ? null : (actsOf(events[parent]) ?? actors[parent] ?? targetIdOf(events[parent])));
     actors.push(actor);
-    if (actor === null) {
+    // R8519004: an event under a hidden card's hit keeps its parent (R8517001), and has no cause to show for it.
+    if (actor === null || actor === HIDDEN_CARD) {
       nodes.push(null);
       return;
     }
@@ -472,7 +473,7 @@ function linksOf(
 ): CauseLink[] {
   if (cause.instanceId === null) return [];
   if (cast) {
-    const caster = by === null || by.actor === HIDDEN_CARD ? null : placeOf(by.actor, entry, gone);
+    const caster = by === null ? null : placeOf(by.actor, entry, gone);
     return caster === null ? [] : [{ from: caster, to: CAUSE_FACE_TESTID }];
   }
   if (cause.at === null && cause.defId === null) return [];
