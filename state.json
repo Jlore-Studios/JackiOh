@@ -34430,6 +34430,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T05:42:29Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-7` (claude, opus) rejected it: `apps/web/src/i18n/zh-TW.json:288`: Toxic and Poisonous share one word, \u5287\u6bd2, in the interface and the log, while the card terms and the PR's glossary table call T"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 3
     },
