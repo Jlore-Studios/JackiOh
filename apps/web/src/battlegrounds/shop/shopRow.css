@@ -1,0 +1,110 @@
+/* What the tavern sells (ShopRow.tsx): every card as tall as the row, or as wide as its share of it. */
+
+.bg-tavern {
+  --between: var(--space-3);
+  /* A ware is a backrow card, 5 by 7: five sixths of a Unit's width at its height. */
+  --ware: 0.83;
+
+  position: relative;
+  display: flex;
+  grid-area: shop;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  gap: var(--between);
+  border: 1px solid color-mix(in srgb, var(--pal-brass-500) 30%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--pal-wood-700) 46%, transparent);
+  box-shadow: var(--shadow-inset-top);
+}
+
+.bg-tavern > .bg-cell {
+  --unit: min(calc((100cqh - 2 * var(--between)) * 0.86), calc((100cqw - 11 * var(--between)) / (var(--bg-units) + var(--ware) * var(--bg-wares))));
+
+  flex: none;
+  width: var(--unit);
+  height: calc(var(--unit) / 0.86);
+}
+
+.bg-tavern > .bg-cell[data-ware="true"] {
+  width: calc(var(--unit) * var(--ware));
+}
+
+.bg-tavern__gap {
+  width: var(--between);
+}
+
+/* A sign on the empty counter. */
+.bg-screen .bg-tavern > .bg-empty {
+  max-width: 80%;
+  padding: var(--space-6) var(--space-9);
+  border: 2px solid var(--pal-brass-600);
+  border-radius: var(--radius-md);
+  background: var(--pal-wood-700);
+  box-shadow: var(--shadow-2);
+  color: var(--pal-brass-200);
+  font-family: var(--font-display);
+  font-size: clamp(var(--type-xl), 3dvh, var(--type-4xl));
+  text-align: center;
+}
+
+.bg-frost {
+  position: absolute;
+  z-index: var(--z-content);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: bg-frost calc(var(--motion-slow) * var(--anim-scale)) var(--ease-out);
+  fill: var(--pal-ink-200);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.bg-tavern[data-frozen="true"] {
+  border-color: var(--pal-ink-300);
+  background: color-mix(in srgb, var(--pal-ink-400) 38%, var(--pal-wood-900));
+}
+
+@keyframes bg-frost {
+  from {
+    opacity: 0;
+    scale: 1.12 1.3;
+  }
+}
+
+/* A phone: two lines, four Units across. */
+@media (max-width: 600px) {
+  .bg-tavern {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .bg-tavern > .bg-cell {
+    --unit: min(calc((100cqh - 4 * var(--space-2)) * 0.43), calc((100cqw - 6 * var(--space-2)) / 4));
+  }
+
+  .bg-tavern__gap[data-break="true"] {
+    flex-basis: 100%;
+    height: 0;
+    margin-block-end: calc(-1 * var(--space-2));
+  }
+}
+
+/* Last in the sheet. A phone on its side: closer together, and a ware nearly a Unit's width and taller than it where the
+   row has the height, so that the narrowest of eight cards is a finger wide. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bg-tavern {
+    --between: var(--space-2);
+    --ware: 0.95;
+  }
+
+  .bg-tavern > .bg-cell[data-ware="true"] {
+    --tall: min(calc(var(--unit) * var(--ware) * 1.4), calc(100cqh - 2 * var(--between)));
+
+    width: calc(var(--tall) / 1.4);
+    height: var(--tall);
+  }
+}

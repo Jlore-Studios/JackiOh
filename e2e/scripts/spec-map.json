@@ -1415,6 +1415,19 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "heroic-popup.cy.tsx": [
+      "apps/web/src/cards/",
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/game/showcase/",
+      "apps/web/src/settings/",
+      "apps/web/src/test/",
+      "apps/web/src/wire/",
+      "e2e/support/evidence.ts",
+      "e2e/support/layout.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "hit-areas.cy.tsx": [
       "apps/web/src/",
       "apps/web/src/auth/",

@@ -6,12 +6,14 @@ import type { BgHero } from "@jackioh/run";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
+import { HeroPowerIcon } from "./bgIcons.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { ShopAlarm } from "./ShopAlarm.tsx";
 import { ShopClock } from "./ShopClock.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
 import { WayOut } from "./WayOut.tsx";
+import { Backdrop } from "./shop/Backdrop.tsx";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -27,6 +29,7 @@ export function HeroPick(): ReactElement {
   const picked = view.seats[view.seat]?.hero;
   return (
     <div className="bg-pick" data-testid={bgTestid.heroPick}>
+      <Backdrop />
       <header className="bg-pick__head">
         <PageTitle>{picked === undefined ? t("Pick your hero") : t("Waiting for the others")}</PageTitle>
         <ShopClock deadline={deadline} />
@@ -43,11 +46,21 @@ export function HeroPick(): ReactElement {
           const name = entryName(hero);
           return [
             <li key={id} className="bg-hero" data-picked={picked === id ? "true" : undefined}>
-              <HeroPortrait hero={id} moving />
+              <span className="bg-hero__round">
+                <HeroPortrait hero={id} moving />
+                <span className="bg-own__armor">
+                  <span aria-hidden="true">{formatNumber(hero.armor)}</span>
+                  <span className="bg-heard">{t("{armor} Armor", { armor: formatNumber(hero.armor) })}</span>
+                </span>
+              </span>
               <h2>{name}</h2>
-              <p className="bg-hero__armor">{t("{armor} Armor", { armor: formatNumber(hero.armor) })}</p>
-              <h3>{t(hero.power.name)}</h3>
-              <p className="bg-hero__price">{powerPrice(hero)}</p>
+              <div className="bg-hero__power">
+                <HeroPowerIcon hero={id} size="lg" />
+                <div className="bg-hero__named">
+                  <h3>{t(hero.power.name)}</h3>
+                  <p className={hero.power.price === undefined ? "bg-hero__price" : "bg-heard"}>{powerPrice(hero)}</p>
+                </div>
+              </div>
               <p className="bg-hero__text">{t(hero.power.text)}</p>
               <button
                 type="button"

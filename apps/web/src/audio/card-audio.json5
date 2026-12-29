@@ -6950,9 +6950,7 @@
       death: { voice: "elder" },
     },
     "vainglorious-018-1": { // Fallen Star
-      play: { voice: "elder" },
-      attack: { voice: "elder" },
-      death: { voice: "elder" },
+      cast: { voice: "elder" },
     },
     "vainglorious-019": { // Minion's Foot
       cast: { voice: "hustler" },
@@ -7566,9 +7564,7 @@
       death: { voice: "announcer" },
     },
     "vainglorious-151-1": { // Goo Puddle
-      play: { voice: "crone" },
-      attack: { voice: "crone" },
-      death: { voice: "crone" },
+      cast: { voice: "crone" },
     },
     "vainglorious-152": { // Lorelai
       play: { voice: "elder" },
@@ -7581,9 +7577,7 @@
       death: { voice: "brute" },
     },
     "vainglorious-153-1": { // Ruptured Ground
-      play: { voice: "brute" },
-      attack: { voice: "brute" },
-      death: { voice: "brute" },
+      cast: { voice: "brute" },
     },
     "vainglorious-154": { // Petal
       play: { voice: "elder" },

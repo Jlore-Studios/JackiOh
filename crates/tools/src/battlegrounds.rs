@@ -2,12 +2,13 @@
 //! [--deal] [--lean N] [--gift unit|spell|backrow] [--weigh N] [--raw FILE] [--from N] [--save FILE]`
 //! (docs/battlegrounds.md BG11): whole lobbies of bots (`bg_bot_step`), how each strength, hero, tribe, augment, Unit and backrow card places (`tables`), which cards
 //! and comps are out of line (`comps`, #9955), and what misses the balance pass's targets (`targets`, #9264).
-//! `battlegrounds add FILE…` reports several `--save`d runs as one (`saved`).
+//! `battlegrounds add FILE…` reports several `--save`d runs as one (`saved`), and `battlegrounds daily DAYS --out DIR`
+//! what the days of games the workflow keeps say together (`daily`, #9956).
 //!
 //! Game `n` folds from the seed `X-n`, its salts a count of its steps, its seats at strengths 1 to 5 in turn, all at
 //! `--strength`, or at `--strengths`, one a seat, moved on by a seat each game so that no strength keeps one. A step
-//! a bot was refused, a fight the engine refused, a game that runs past `STEPS_MAX`, an offer that breaks its guard
-//! and a log that does not fold back to its state are faults: each names its game, and any exits 1. A Unit or an
+//! a bot was refused, a fight the engine refused, a game that runs past `STEPS_MAX`, an offer of the wrong augments
+//! (`offer_fault`) and a log that does not fold back to its state are faults: each names its game, and any exits 1. A Unit or an
 //! augment counts for the seats that ended with it. The output is the same on any thread count, but for `--time`,
 //! which plays the games one after another and says what a bot's shop costs.
 //!
@@ -34,23 +35,27 @@ use anyhow::{Context, bail};
 use jackioh_engine::rng::Rng;
 use jackioh_run::battlegrounds::combat::CombatEnd;
 use jackioh_run::battlegrounds::{
-    BgAction, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgPhase, BgSeat, BgSeatSetup, BgSetup,
-    BgState, BgStep, BgTribe, bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step, bg_content, bg_create,
-    bg_fold, bg_offer_stands, bg_step,
+    BgAction, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgOffer, BgPhase, BgSeat, BgSeatSetup,
+    BgSetup, BgState, BgStep, BgTribe, bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step, bg_content,
+    bg_create, bg_fold, bg_offer_of_tier, bg_offer_stands, bg_step,
 };
-use jackioh_run::config::{BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_SEATS_MAX, BG_SEATS_MIN};
+use jackioh_run::config::{
+    BG_AUGMENT_ROUNDS, BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
+};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 mod comps;
+mod daily;
 mod saved;
 mod tables;
 mod targets;
 mod weigh;
 
 use comps::Stood;
-use saved::{Played, join, lines, read};
+use daily::{DailyArgs, daily};
+use saved::{Played, join, lines, read, rules};
 use tables::{STEP_SECONDS, print, report, step_seconds};
 use weigh::{Weighed, weigh};
 
@@ -71,6 +76,8 @@ enum Command {
     Sim(SimArgs),
     /// Several runs of `sim --save` reported as one run of all their games.
     Add(AddArgs),
+    /// The days `.github/workflows/battlegrounds.yml` has played, together: what is broken, how sure and since when.
+    Daily(DailyArgs),
 }
 
 #[derive(clap::Args, Debug)]
@@ -148,6 +155,29 @@ struct SimArgs {
     json: bool,
 }
 
+impl Default for SimArgs {
+    fn default() -> SimArgs {
+        SimArgs {
+            games: 1,
+            from: 0,
+            seats: BG_SEATS_MAX,
+            seed: "sim".into(),
+            strength: None,
+            strengths: None,
+            deal: false,
+            lean: None,
+            gift: None,
+            weigh: None,
+            quick: false,
+            trial: None,
+            raw: None,
+            save: None,
+            time: false,
+            json: false,
+        }
+    }
+}
+
 /// One seat at the end of its game.
 #[derive(Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -221,6 +251,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     match args.command {
         Command::Sim(args) => sim(&args),
         Command::Add(args) => add(&args),
+        Command::Daily(args) => daily(&args),
     }
 }
 
@@ -259,7 +290,7 @@ fn sim(args: &SimArgs) -> anyhow::Result<()> {
         std::fs::write(path, raw_lines(&played)?).with_context(|| format!("writing {}", path.display()))?;
     }
     if let Some(path) = &args.save {
-        std::fs::write(path, lines(args, &content, &played)?)
+        std::fs::write(path, lines(args, &content, rules(&content)?, &played)?)
             .with_context(|| format!("writing {}", path.display()))?;
     }
     show(args, &content, &played, args.json)
@@ -503,15 +534,8 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         };
         state = bg_step(&state, content, &entry)
             .map_err(|error| named(format!("round {}, {step:?} refused: {error}", state.round)))?;
-        let offers = state.seats.iter().filter_map(|own| own.offer.as_ref());
-        if let Some(offer) = offers
-            .into_iter()
-            .find(|offer| !bg_offer_stands(content, &offer.options))
-        {
-            return Err(named(format!(
-                "round {}, an offer breaks its guard: {:?}",
-                state.round, offer.options
-            )));
+        if let Some(fault) = offer_fault(&state, content) {
+            return Err(named(fault));
         }
         if step == BgStep::EndPhase {
             shops.extend(open.iter_mut().map(std::mem::take).filter(|nanos| *nanos > 0));
@@ -604,6 +628,22 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     })
 }
 
+/// What is wrong with an augment offer open in `state`: an option of another tier than the round's, or a guard broken
+/// on the first round of offers, when nothing has been seen (R9249008).
+fn offer_fault(state: &BgState, content: &BgContent) -> Option<String> {
+    let mut offers = state.seats.iter().filter_map(|own| own.offer.as_ref());
+    offers.find_map(|BgOffer { options, .. }| {
+        let what = if !bg_offer_of_tier(state, content, options) {
+            "is not all of the round's tier"
+        } else if state.round == BG_AUGMENT_ROUNDS[0] && !bg_offer_stands(content, options) {
+            "breaks its guards"
+        } else {
+            return None;
+        };
+        Some(format!("round {}, an offer {what}: {options:?}", state.round))
+    })
+}
+
 /// What `action`, about to be taken in `state`, adds to its seat's counts.
 fn count(seat: &mut Finish, content: &BgContent, state: &BgState, at: usize, action: &BgAction) {
     let own = &state.seats[at];
@@ -681,6 +721,7 @@ mod tests {
     use super::tables::{Report, Row};
     use super::targets::{DAILY, LEAN, missed_dealt, missed_own};
     use super::*;
+    use jackioh_run::battlegrounds::{BgAugmentCategory, BgAugmentTier};
     use jackioh_run::config::BG_HERO_OPTIONS;
 
     fn told(args: &SimArgs, content: &BgContent) -> Report {
@@ -690,21 +731,9 @@ mod tests {
     fn args(seats: usize) -> SimArgs {
         SimArgs {
             games: 2,
-            from: 0,
             seats,
             seed: "tools-test".into(),
-            strength: None,
-            strengths: None,
-            deal: false,
-            lean: None,
-            gift: None,
-            weigh: None,
-            quick: false,
-            trial: None,
-            raw: None,
-            save: None,
-            time: false,
-            json: false,
+            ..SimArgs::default()
         }
     }
 
@@ -740,6 +769,45 @@ mod tests {
             report.unpicked.len() + report.heroes.len() + report.augments.len(),
             16 + 36
         );
+    }
+
+    #[test]
+    fn an_offer_of_another_tier_is_a_fault() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let [first, next, _] = BG_AUGMENT_ROUNDS;
+        let mut state = BgState {
+            round: next,
+            augment_tiers: [BgAugmentTier::Gold; 3],
+            seats: vec![BgSeat::default(); 2],
+            ..BgState::default()
+        };
+        assert_eq!(offer_fault(&state, &content), None);
+        let of = |tier, category| {
+            let mut augments = content.augments.values();
+            augments
+                .find(|augment| augment.tier == tier && augment.category == category)
+                .map(|augment| augment.id.clone())
+                .expect("one of them")
+        };
+        let [economy, streak, silver] = [
+            of(BgAugmentTier::Gold, BgAugmentCategory::Economy),
+            of(BgAugmentTier::Gold, BgAugmentCategory::Streak),
+            of(BgAugmentTier::Silver, BgAugmentCategory::Shop),
+        ];
+        let mut offer = |round, options: [&String; 2]| {
+            state.round = round;
+            state.seats[1].offer = Some(BgOffer {
+                options: options.map(Clone::clone).to_vec(),
+                swapped: vec![false; 2],
+            });
+            offer_fault(&state, &content)
+        };
+        assert_eq!(offer(next, [&economy, &streak]), None, "a guard may give way");
+        let fault = offer(first, [&economy, &streak]).expect("the first offer keeps both");
+        assert!(fault.starts_with(&format!("round {first}, ")), "{fault}");
+        let fault = offer(next, [&economy, &silver]).expect("a silver option");
+        assert!(fault.starts_with(&format!("round {next}, ")), "{fault}");
     }
 
     fn place(report: &Report, strength: usize) -> f64 {
@@ -912,8 +980,8 @@ mod tests {
     /// Runs of `args`, saved and read back.
     fn saved(runs: &[(&str, SimArgs)], content: &BgContent) -> anyhow::Result<(SimArgs, BgContent, Played)> {
         let read = runs.iter().map(|(name, args)| {
-            let text = lines(args, content, &play_all(args, content))?;
-            parse(name, &text)
+            let text = lines(args, content, String::new(), &play_all(args, content))?;
+            parse(name, text.as_bytes())
         });
         join(read.collect::<anyhow::Result<_>>()?)
     }
@@ -975,7 +1043,7 @@ mod tests {
             ..args(2)
         };
         let text = |args: &SimArgs, content: &BgContent| {
-            lines(args, content, &play_all(args, content)).expect("they serialize")
+            lines(args, content, String::new(), &play_all(args, content)).expect("they serialize")
         };
         let trial = serde_json::json!({ "units": { "bg-krul": { "health": 90 } } });
         let changed = tried(&content, trial).expect("valid content");
@@ -993,7 +1061,8 @@ mod tests {
         };
         let first = text(&own, &content);
         let refused = |other: &str| {
-            let runs = [("first", first.as_str()), ("other", other)].map(|(name, text)| parse(name, text));
+            let runs = [("first", first.as_str()), ("other", other)]
+                .map(|(name, text)| parse(name, text.as_bytes()));
             let runs = runs.into_iter().collect::<anyhow::Result<_>>();
             runs.and_then(join).err().map(|error| error.to_string())
         };

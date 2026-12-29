@@ -1,0 +1,290 @@
+/* What is picked: a hero before the game (HeroPick.tsx), and over the shop an augment and a find. */
+
+.bg-pick {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-4);
+  gap: var(--space-3);
+  isolation: isolate;
+}
+
+.bg-pick__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.bg-pick__head .page-title {
+  margin-inline-end: auto;
+}
+
+.bg-screen .bg-pick__head .page-title {
+  font-size: clamp(var(--type-2xl), 4dvh, var(--type-5xl));
+}
+
+.bg-pick__note,
+.bg-dialog__note {
+  color: var(--pal-lacquer-300);
+}
+
+.bg-pick__note:empty,
+.bg-dialog__note:empty {
+  display: none;
+}
+
+.bg-heroes {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  gap: var(--space-3);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* On the smallest phones the longest power scrolls into sight. */
+  grid-template-rows: repeat(2, minmax(min-content, 1fr));
+}
+
+.bg-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-4);
+  gap: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  text-align: center;
+}
+
+.bg-hero[data-picked="true"] {
+  border-color: var(--selected);
+}
+
+/* One size for all of an offer: what the longest power's words leave of a card's height, and a card's width at most. */
+.bg-hero__round {
+  position: relative;
+  flex: none;
+  height: clamp(80px, 47dvh - 285px, 240px);
+  aspect-ratio: 1;
+}
+
+.bg-hero__round > .bg-portrait {
+  width: 100%;
+  height: 100%;
+}
+
+.bg-hero__round > .bg-own__armor {
+  inset-block: auto 4%;
+  inset-inline-end: 4%;
+}
+
+.bg-hero h2 {
+  font-size: clamp(var(--type-lg), min(2.8dvh, 4.6vw), var(--type-4xl));
+}
+
+.bg-hero h3 {
+  font-size: clamp(var(--type-md), min(2.2dvh, 4vw), var(--type-2xl));
+}
+
+.bg-hero__power {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.bg-hero__named {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  text-align: start;
+}
+
+.bg-hero__power > .bg-powericon {
+  width: clamp(40px, 6dvh, 72px);
+  height: clamp(40px, 6dvh, 72px);
+}
+
+.bg-hero__price {
+  padding-inline: var(--space-3);
+  border: 1px solid var(--pal-brass-600);
+  border-radius: var(--radius-md);
+  color: var(--pal-brass-200);
+  font-size: var(--type-sm);
+}
+
+.bg-hero__text {
+  font-size: clamp(var(--type-sm), min(1.9dvh, 3.6vw), var(--type-xl));
+  line-height: max(1.3, var(--line-floor, 0));
+}
+
+.bg-hero button {
+  flex: none;
+  width: 100%;
+  margin-block-start: auto;
+  border-radius: var(--radius-md);
+  font-size: var(--type-lg);
+  font-weight: var(--weight-bold);
+}
+
+.bg-dialog {
+  width: min(60rem, 100%);
+}
+
+.bg-dialog :is(ul, p, h3) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bg-augments,
+.bg-finds {
+  display: grid;
+  width: 100%;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+}
+
+.bg-augment {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  gap: var(--space-2);
+  border: 1px solid var(--pal-ink-200);
+  border-radius: var(--radius-lg);
+  background: var(--bg-sunken);
+}
+
+.bg-augment[data-tier="gold"] {
+  border-color: var(--pal-gold-300);
+}
+
+.bg-augment[data-tier="prismatic"] {
+  border-color: var(--pal-amethyst-300);
+}
+
+.bg-augment__tier {
+  color: var(--text-dim);
+}
+
+.bg-augment > .bg-augicon {
+  align-self: center;
+  width: 72px;
+  height: 72px;
+}
+
+.bg-augment h3 {
+  font-size: var(--type-xl);
+}
+
+
+.bg-augment__buttons {
+  display: grid;
+  margin-block-start: auto;
+  padding-block-start: var(--space-3);
+  gap: var(--space-3);
+  grid-template-columns: 1fr 1fr;
+}
+
+.bg-augment__buttons button {
+  min-height: var(--hit-min);
+  border-radius: var(--radius-md);
+}
+
+.bg-finds {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bg-find {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.bg-find .bg-cell {
+  aspect-ratio: 5 / 7;
+}
+
+.bg-find button {
+  min-height: var(--hit-min);
+  border-radius: var(--radius-md);
+}
+
+.bg-owned {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}
+
+.bg-owned__note {
+  color: var(--text-dim);
+}
+
+@media (max-width: 600px) {
+  .bg-hero {
+    padding: var(--space-3);
+  }
+
+  .bg-augments {
+    gap: var(--space-3);
+  }
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .bg-pick > .bg-heroes {
+    /* A portrait's height and that of the longest words, so that no card stands half empty. */
+    flex: 0 1 calc(min(25vw - 60px, 420px, 100dvh - 330px) + 17rem);
+    margin-block: auto;
+    gap: var(--space-5);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .bg-hero__round {
+    height: clamp(80px, min(25vw - 60px, 100dvh - 330px), 420px);
+  }
+}
+
+/* Last in the sheet: it wins over every rule above at equal specificity. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bg-pick {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+
+  /* Four in a row; a power with long words makes the list scroll, so every Pick can be reached. */
+  .bg-pick > .bg-heroes {
+    flex: 1;
+    margin-block: 0;
+    gap: var(--space-2);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: minmax(min-content, 1fr);
+  }
+
+  .bg-hero {
+    padding: var(--space-3);
+    gap: var(--space-1);
+  }
+
+  .bg-hero__round {
+    height: clamp(80px, 100dvh - 270px, 25vw - 60px);
+  }
+
+  .bg-augments {
+    gap: var(--space-3);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .bg-augment {
+    padding: var(--space-3);
+  }
+
+  /* A third of the dialog's width would make a card taller than the window: its height comes from the window. */
+  .bg-find .bg-cell {
+    height: calc(100dvh - 13rem);
+    aspect-ratio: auto;
+  }
+}

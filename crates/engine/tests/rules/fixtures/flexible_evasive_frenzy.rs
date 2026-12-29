@@ -20,6 +20,9 @@ pub const WALL: &str = "fef-wall";
 pub const FLEX_FIELD: &str = "fef-flex-field";
 /// A (0) Field Spell with Flexible and no stats.
 pub const BARE_FIELD: &str = "fef-bare-field";
+pub const PLAIN_FIELD: &str = "fef-plain-field";
+/// A (0) Field Spell with Flying and no Flexible, as S++ #43 prints.
+pub const FLYING_FIELD: &str = "fef-flying-field";
 /// A (0) 2/3 Unit with Evasive.
 pub const EVADER: &str = "fef-evader";
 /// A (0) 1/5 Unit with Evasive and Taunt.
@@ -78,6 +81,8 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         FRAIL,
         WALL,
         BARE_FIELD,
+        PLAIN_FIELD,
+        FLYING_FIELD,
         EVADER,
         EVASIVE_TAUNT,
         FRENZIED,
@@ -114,6 +119,14 @@ pub fn defs() -> Vec<CardDef> {
             "Field Spell",
             None,
             json!([{ "kind": "Flexible" }]),
+        ),
+        card(35442, PLAIN_FIELD, "Field Spell", None, json!([])),
+        card(
+            35443,
+            FLYING_FIELD,
+            "Field Spell",
+            None,
+            json!([{ "kind": "Flying" }]),
         ),
         card(
             35437,

@@ -552,6 +552,7 @@ fn r9249023_units_frozen_again_on_every_thaw_reach_the_cap_too() {
             find_instance_mut(state, card).expect("a Unit").frozen = Some(1);
         }
     })
+    .map(|(result, _)| result)
     .expect("a fight");
     assert_eq!(
         (result.winner, result.end, result.attacks),
@@ -580,6 +581,7 @@ fn r9254008_a_fight_that_only_burns_ends_as_the_attack_cap_does() {
             unit.counters.burn = Some(1);
         }
     })
+    .map(|(result, _)| result)
     .expect("a fight");
     assert_eq!(
         (result.winner, result.end, result.attacks),
@@ -892,7 +894,7 @@ const TUG: &str = "battlegrounds-042";
 const COMMANDER: &str = "battlegrounds-031";
 /// Stinkyscape++ #37, Splicing Matrix: a Starship Piece, "When launched, summon a copy of its Starship."
 const MATRIX: &str = "stinkyscapeplusplus-037";
-/// Stinkyscape #74, Paragon-X: a 10/1 Immutable, no Starship Piece until it is told so.
+/// Stinkyscape #74, Paragon-X: a 10/1 that prints Immutable.
 const PARAGON: &str = "stinkyscape-074";
 
 fn piece(lane: i32, attack: i32, health: i32) -> WarbandUnit {
@@ -1076,15 +1078,14 @@ fn r9253000_a_reborn_starship_returns_awake() {
     assert_eq!(fought.launches(PlayerId::P1), 1);
 }
 
+/// An Indestructible Unit is Immutable of itself (R4353000), in this mode too.
 #[test]
 fn r9253000_an_immutable_first_piece_refuses_none_after_it() {
-    let mut paragon = unit(1, 1, 1, &[Keyword::StarshipPiece]);
-    paragon.card = PARAGON.into();
     let mut fleet = side(vec![piece(2, 1, 1)]);
     fleet.starship = vec![
         StarshipPieceRecord {
-            stats: paragon.stats,
-            ..kept(PARAGON)
+            stats: Some(AttackHealth { attack: 1, health: 1 }),
+            ..kept(ROCK)
         },
         kept(TUG),
         kept(TUG),
@@ -1358,6 +1359,56 @@ fn r9255000_a_perk_runs_after_its_sides_start_and_is_the_same_on_replay() {
     assert_eq!(run_combat(&sent), Ok(result));
 }
 
+/// A recorded combat names each fired perk's step and side, so the client can light the granting augment
+/// or hero power. Each perk type has one granter (fights.rs builds warbands from them), so the perk is the
+/// source: the test holds each firing to a perk its side's warband brought, on a real replay step.
+#[test]
+fn perk_firings_name_their_step_and_source() {
+    let wall = WarbandPerk::StartSummon {
+        card: "felinorsvshumans-019-1".into(),
+    };
+    let opening = [WarbandPerk::StartDamage { n: 1 }, wall.clone()];
+    let given = input(
+        "firings",
+        with_perks(side(vec![printed(BOOK_WORM, 1), unit(3, 3, 3, &[])]), &opening),
+        side(vec![unit(1, 3, 6, &[]), unit(3, 3, 6, &[])]),
+    );
+    let replay = replay_combat(&given, PlayerId::P1).expect("a fight");
+    for perk in &opening {
+        let firing = replay
+            .perk_firings
+            .iter()
+            .find(|firing| firing.side == PlayerId::P1 && firing.perk == *perk)
+            .unwrap_or_else(|| panic!("no firing of {perk:?}: {:?}", replay.perk_firings));
+        assert!(firing.step < replay.steps.len(), "firing past the last step");
+    }
+    // AttackFirst decides the opener with no step of its own: it fires on the first look.
+    let one = with_perks(side(vec![unit(1, 1, 9, &[])]), &[WarbandPerk::AttackFirst]);
+    let two = side(vec![unit(1, 1, 9, &[]), unit(2, 1, 9, &[])]);
+    let replay = replay_combat(&input("firings-first", one, two), PlayerId::P1).expect("a fight");
+    assert!(
+        replay
+            .perk_firings
+            .iter()
+            .any(|firing| firing.side == PlayerId::P1
+                && firing.perk == WarbandPerk::AttackFirst
+                && firing.step == 0),
+        "no opening firing: {:?}",
+        replay.perk_firings
+    );
+    // Nothing spent, nothing recorded.
+    let replay = replay_combat(
+        &input(
+            "firings-none",
+            side(vec![unit(3, 4, 4, &[])]),
+            side(vec![unit(3, 4, 4, &[])]),
+        ),
+        PlayerId::P1,
+    )
+    .expect("a fight");
+    assert_eq!(replay.perk_firings, Vec::new());
+}
+
 #[test]
 fn r9255000_attacking_first_is_one_sides_or_nobodys() {
     let first = |ours: &[WarbandPerk], theirs: &[WarbandPerk]| {
@@ -1446,4 +1497,192 @@ fn r9255001_both_sides_last_units_are_answered() {
     // They kill each other, both return, and kill each other again.
     assert_eq!(watched.attacks().len(), 2);
     assert_eq!(watched.result.winner, Winner::Draw);
+}
+
+const US: PlayerId = PlayerId::P1;
+const THEM: PlayerId = PlayerId::P2;
+
+impl Watched {
+    /// The side and lane of the first `n` attackers.
+    fn attackers(&self, n: usize) -> Vec<(PlayerId, i32)> {
+        self.attacks().into_iter().map(|(from, _)| from).take(n).collect()
+    }
+}
+
+fn wall(lane: i32, keywords: &[Keyword]) -> WarbandUnit {
+    unit(lane, 1, 90, keywords)
+}
+
+#[test]
+fn r9944000_a_unit_summoned_from_the_catalog_fights_without_them() {
+    jackioh_cards::register_all();
+    let gone = jackioh_engine::config::SKIRMISH_LACKS;
+    let mut seen = BTreeSet::new();
+    for card in registered_catalog().values() {
+        let prints = |kind: &KeywordKind| jackioh_engine::wire::has_keyword(&card.base.keywords, *kind);
+        if card.type_ != CardType::Unit || !gone.iter().any(prints) {
+            continue;
+        }
+        let summon = [WarbandPerk::StartSummon {
+            card: card.id.clone(),
+        }];
+        let ours = with_perks(side(vec![unit(1, 0, 1, &[])]), &summon);
+        let fought = watch(&input("drawn", ours, side(vec![unit(3, 99, 999, &[])])));
+        for board in &fought.boards {
+            for unit in jackioh_engine::skirmish::fighters_of(board, US) {
+                let keywords = unit_view(board, unit).keywords;
+                let left = keywords.iter().find(|keyword| gone.contains(&keyword.kind()));
+                assert_eq!(left, None, "{}", unit.def_id);
+                if unit.def_id == card.id {
+                    seen.extend(gone.iter().filter(|kind| prints(kind)).map(|kind| kind.as_str()));
+                }
+            }
+        }
+    }
+    assert_eq!(seen.len(), gone.len(), "each was on a Unit that stood: {seen:?}");
+}
+
+#[test]
+fn r9944000_an_aura_reaches_a_unit_that_prints_immutable() {
+    let ours = behind(vec![printed(PARAGON, 1)], &[WEAPONS]);
+    let fought = watch(&input("reached", ours, side(vec![wall(3, &[])])));
+    let board = &fought.boards[0];
+    let paragon = jackioh_engine::skirmish::fighters_of(board, US)[0];
+    assert_eq!(unit_view(board, paragon).attack, 10 + 1);
+}
+
+#[test]
+fn r9944001_a_unit_with_charge_attacks_once_before_the_first_turn_and_keeps_its_place() {
+    let charger = wall(2, &[Keyword::Charge, Keyword::Windfury]);
+    let fought = watch(&input(
+        "charge",
+        side(vec![wall(1, &[]), charger]),
+        side(vec![wall(3, &[])]),
+    ));
+    let order = [(US, 2), (US, 1), (THEM, 3), (US, 2), (US, 2), (THEM, 3), (US, 1)];
+    assert_eq!(fought.attackers(order.len()), order);
+    let events: Vec<&GameEvent> = fought.events().collect();
+    let attack = |event: &&GameEvent| matches!(event, GameEvent::AttackDeclared { .. });
+    let start = |event: &&GameEvent| matches!(event, GameEvent::TurnStarted { .. });
+    let first = events.iter().position(attack).expect("it attacked");
+    let last_start = events.iter().rposition(start).expect("each side's start");
+    assert!(first > last_start, "both starts of combat come before it");
+}
+
+#[test]
+fn r9944001_a_trap_springs_on_a_charge() {
+    let ours = side(vec![wall(1, &[]), wall(2, &[Keyword::Charge])]);
+    let fought = watch(&input(
+        "sprung",
+        ours,
+        behind(vec![wall(3, &[])], &[FALSE_POSITIVE]),
+    ));
+    let sprung = |step: &&Vec<GameEvent>| {
+        step.iter()
+            .any(|event| matches!(event, GameEvent::TrapFired { .. }))
+    };
+    let charge = fought.steps.iter().find(sprung).expect("the Trap sprang");
+    let declared = charge.iter().find_map(|event| match event {
+        GameEvent::AttackDeclared { attacker_id, .. } => Some(fought.seat_of(attacker_id)),
+        _ => None,
+    });
+    assert_eq!(declared, Some((US, 2)));
+    assert!(
+        charge
+            .iter()
+            .any(|event| matches!(event, GameEvent::AttackCancelled { .. }))
+    );
+    assert_eq!(fought.attackers(3), [(US, 2), (US, 1), (THEM, 3)]);
+}
+
+#[test]
+fn r9944001_a_frozen_unit_loses_its_charge_and_a_reborn_one_has_no_second() {
+    let ours = side(vec![wall(1, &[]), wall(2, &[Keyword::Charge])]);
+    let mut attackers: Vec<String> = Vec::new();
+    let mut frozen = false;
+    fight_out(&input("iced", ours, side(vec![wall(3, &[])])), &mut |state| {
+        if !std::mem::replace(&mut frozen, true) {
+            find_instance_mut(state, "c2").expect("a Unit").frozen = Some(1);
+        }
+        for event in state.applied.last().into_iter().flat_map(|step| &step.events) {
+            if let GameEvent::AttackDeclared { attacker_id, .. } = event {
+                attackers.push(attacker_id.clone());
+            }
+        }
+    })
+    .expect("a fight");
+    assert_eq!(
+        attackers[..5],
+        ["c1", "c3", "c1", "c3", "c2"],
+        "it thaws in its turn"
+    );
+
+    let reborn = unit(2, 1, 1, &[Keyword::Charge, Keyword::Reborn]);
+    let fought = watch(&input(
+        "reborn",
+        side(vec![wall(1, &[]), reborn]),
+        side(vec![wall(3, &[])]),
+    ));
+    assert_eq!(fought.attackers(3), [(US, 2), (US, 1), (THEM, 3)]);
+}
+
+#[test]
+fn r9944001_a_charge_is_the_first_attack_a_perk_waits_for() {
+    let perks = [WarbandPerk::AttackAgain, WarbandPerk::FirstStrikes];
+    let ours = with_perks(side(vec![wall(1, &[]), wall(2, &[Keyword::Charge])]), &perks);
+    let fought = watch(&input("perked", ours, side(vec![wall(3, &[])])));
+    assert_eq!(fought.attackers(4), [(US, 2), (US, 2), (US, 1), (THEM, 3)]);
+    let lent = fought.events().find(|event| {
+        matches!(
+            event,
+            GameEvent::KeywordGranted { .. } | GameEvent::AttackDeclared { .. }
+        )
+    });
+    assert!(
+        matches!(lent, Some(GameEvent::KeywordGranted { instance_id, .. }) if fought.seat_of(instance_id) == (US, 2)),
+        "{lent:?}"
+    );
+}
+
+#[test]
+fn r9944002_the_side_that_attacks_first_charges_first_in_lane_order() {
+    let two = |lanes: [i32; 2]| side(lanes.map(|lane| wall(lane, &[Keyword::Charge])).to_vec());
+    let first = |warband| with_perks(warband, &[WarbandPerk::AttackFirst]);
+    let ours = watch(&input("ours", first(two([2, 3])), two([1, 4])));
+    assert_eq!(
+        ours.attackers(5),
+        [(US, 2), (US, 3), (THEM, 1), (THEM, 4), (US, 2)]
+    );
+    let theirs = watch(&input("theirs", two([2, 3]), first(two([1, 4]))));
+    assert_eq!(
+        theirs.attackers(5),
+        [(THEM, 1), (THEM, 4), (US, 2), (US, 3), (THEM, 1)]
+    );
+}
+
+#[test]
+fn r9944002_a_unit_with_charge_summoned_in_the_fight_attacks_before_the_next_turn() {
+    let ours = || side(vec![printed(LAR, 2), wall(4, &[])]);
+    let order = |charges: bool| {
+        let mut attackers: Vec<String> = Vec::new();
+        // No Death on this board summons a Unit with Charge, so the watcher gives it.
+        fight_out(&input("late", ours(), side(vec![wall(3, &[])])), &mut |state| {
+            for event in state.applied.last().into_iter().flat_map(|step| &step.events) {
+                if let GameEvent::AttackDeclared { attacker_id, .. } = event {
+                    let card = every_instance(state).find(|card| card.id == *attacker_id);
+                    attackers.push(card.map_or("gone".into(), |card| card.def_id.clone()));
+                }
+            }
+            let fresh = every_instance(state).find(|card| card.def_id == PING).cloned();
+            if let Some(ping) = fresh.filter(|ping| charges && ping.granted_keywords.is_empty()) {
+                let ping = find_instance_mut(state, &ping.id).expect("it stands");
+                ping.granted_keywords.push(Keyword::Charge);
+            }
+        })
+        .expect("a fight");
+        attackers.truncate(4);
+        attackers
+    };
+    assert_eq!(order(true), [LAR, PING, VANILLA, VANILLA]);
+    assert_eq!(order(false)[1], VANILLA);
 }

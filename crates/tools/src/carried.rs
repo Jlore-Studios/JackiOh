@@ -264,7 +264,8 @@ impl EraRun {
             ));
         }
         self.state = result.state;
-        self.log.push(action);
+        self.log
+            .push(jackioh_engine::subsystems::recorded(action, &self.state));
         self.view();
         Ok(())
     }

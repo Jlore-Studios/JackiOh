@@ -13,14 +13,13 @@
 //! its result files a bug report only when the match started on the build's own catalog version.
 
 use jackioh_engine::{
-    FoldArgs, FoldError, GameMode, GameRecord, GameSource, GameSummary, PerPlayer, Pilot, PlayerId,
-    RecordBuild,
+    FoldError, GameMode, GameRecord, GameSource, GameSummary, PerPlayer, Pilot, PlayerId, RecordBuild,
 };
-use serde_json::{Map, Value, json};
+use serde_json::json;
 
 use crate::actor::engine;
 use crate::actor::protocol::pilots_of;
-use crate::actor::registry::pinned_for;
+use crate::actor::registry::{pinned_for, stored_fold_args};
 use crate::api::http::log_alert;
 use crate::app::App;
 use crate::bug_reports::{Finding, FoundIn, refused_rows};
@@ -65,29 +64,6 @@ fn game_mode_of(mode: QueueMode) -> GameMode {
     }
 }
 
-pub(crate) fn fold_args_of(row: &MatchRow, log: Vec<Value>) -> Result<FoldArgs, serde_json::Error> {
-    let mut args = Map::new();
-    args.insert("seed".into(), json!(row.seed));
-    args.insert("decks".into(), serde_json::to_value(&row.decks)?);
-    args.insert("log".into(), Value::Array(log));
-    // R417, R678: frozen boards are setup, so the fold reads them as the live game did.
-    if let Some(last_boards) = &row.last_boards {
-        args.insert("lastBoards".into(), serde_json::to_value(last_boards)?);
-    }
-    if let Some(glitch_boards) = &row.glitch_boards {
-        args.insert("glitchBoards".into(), serde_json::to_value(glitch_boards)?);
-    }
-    // R3049000: so is the win-rate snapshot, or CN Tech and NA Tech pick other cards.
-    if let Some(win_rates) = &row.win_rates {
-        args.insert("winRates".into(), serde_json::to_value(win_rates)?);
-    }
-    // R6370000: and the format, or the fold's random pools draw other cards (R6369000).
-    if let Some(format) = row.format {
-        args.insert("format".into(), serde_json::to_value(format)?);
-    }
-    serde_json::from_value(Value::Object(args))
-}
-
 /// #2213: one fold of a finished match's log: its summary, or `None` when the log reaches no result, and
 /// the actions the fold refused.
 pub(crate) struct Folded {
@@ -101,6 +77,8 @@ pub(crate) struct Folded {
 pub(crate) struct Finished {
     pub row: MatchRow,
     pub log: Vec<MatchActionRow>,
+    /// `matches_mode_of`'s, for the fold and the record both: a second read is two more round trips.
+    pub mode: Option<QueueMode>,
     pub folded: Result<Folded, String>,
 }
 
@@ -113,25 +91,31 @@ pub(crate) async fn read_finished(app: &App, match_id: &str) -> Result<Option<Fi
         return Ok(None);
     };
     let log = tx.matches_actions(match_id).await?;
+    let mode = tx.matches_mode_of(match_id).await?;
     tx.commit().await?;
-    let folded = fold_log(app, &row, &log, false).await.map(|(folded, _)| folded);
-    Ok(Some(Finished { row, log, folded }))
+    let folded = fold_log(app, &row, &log, mode, false)
+        .await
+        .map(|(folded, _)| folded);
+    Ok(Some(Finished {
+        row,
+        log,
+        mode,
+        folded,
+    }))
 }
 
-/// #2213: one fold of a match's log, off the runtime (#1035). `read_swap` is asked only by the refile path,
-/// which has no credited seats to read a Glitch's seat swap from (R677). A panic on refused decks is the
-/// `Err`.
+/// #2213: one fold of a match's log, off the runtime (#1035), set up as every fold of a stored match is
+/// (`stored_fold_args`), the seats its `mode` dealt among it (R9988001). `read_swap` is asked only by the
+/// refile path, which has no credited seats to read a Glitch's seat swap from (R677). A panic on refused
+/// decks is the `Err`.
 async fn fold_log(
     app: &App,
     row: &MatchRow,
     log: &[MatchActionRow],
+    mode: Option<QueueMode>,
     read_swap: bool,
 ) -> Result<(Folded, bool), String> {
-    let mut entries = Vec::with_capacity(log.len());
-    for entry in log {
-        entries.push(serde_json::to_value(&entry.action).map_err(message_of)?);
-    }
-    let args = fold_args_of(row, entries).map_err(message_of)?;
+    let args = stored_fold_args(row, log.iter().map(|entry| entry.action.clone()).collect(), mode);
     let pinned = pinned_for(row);
     engine::off_runtime(app.engine_thread, move || {
         // R4552000: the turn rows beside the summary.
@@ -230,7 +214,7 @@ async fn refile_live_game_inner(app: &App, match_id: &str) -> Result<Option<Game
     // R677, R1451: each seat is filed under the account that plays it as the game ends, so after a Glitch's
     // seat swap a bot's `ai` goes on the seat it ended in. Only a game of a bot against a person can tell,
     // so only it folds the log again to read the swap (#1035).
-    let (folded, swapped) = fold_log(app, &row, &log, seated.began.p1 != seated.began.p2).await?;
+    let (folded, swapped) = fold_log(app, &row, &log, Some(mode), seated.began.p1 != seated.began.p2).await?;
     let build = build_of(None, &seated);
     file_game(app, &row, &log, folded, mode, seated.ended(swapped), build).await
 }
@@ -259,25 +243,21 @@ async fn record_finished_game_inner(
     finished: Option<Finished>,
     seats: &(MatchSeat, MatchSeat),
 ) -> Result<Option<GameRecord>, String> {
+    let Some(finished) = finished else {
+        skipped(match_id, false);
+        return Ok(None);
+    };
+    let Some(mode) = finished.mode else {
+        skipped(match_id, true);
+        return Ok(None);
+    };
     let mut tx = app.db.begin(None).await.map_err(message_of)?;
-    let mode = match &finished {
-        None => None,
-        Some(_) => tx.matches_mode_of(match_id).await.map_err(message_of)?,
-    };
-    let (finished, mode) = match (finished, mode) {
-        (Some(finished), Some(mode)) => (finished, mode),
-        (finished, _) => {
-            tx.commit().await.map_err(message_of)?;
-            skipped(match_id, finished.is_some());
-            return Ok(None);
-        }
-    };
     let profiles = tx
         .profiles_get_many(&[seats.0.profile_id.clone(), seats.1.profile_id.clone()])
         .await
         .map_err(message_of)?;
     tx.commit().await.map_err(message_of)?;
-    let Finished { row, log, folded } = finished;
+    let Finished { row, log, folded, .. } = finished;
     let folded = folded?;
     // R677, R1451: each seat under the account the result credits it to, as above.
     let swapped = credited_across(&row.players, seats);
@@ -377,12 +357,11 @@ async fn file_game(
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::Format;
     use jackioh_engine::state::LastBoardEntry;
+    use jackioh_engine::{Format, PLAYER_IDS};
 
     use super::*;
     use crate::actor::clock::initial_clocks;
-    use crate::actor::registry::stored_fold_args;
     use crate::db::store::MatchStatus;
 
     fn row(format: Option<Format>) -> MatchRow {
@@ -413,16 +392,23 @@ mod tests {
         }
     }
 
-    /// R6370000: the record's fold is built by key, out of the compiler's reach, so it is held to the
-    /// fold every other door makes: a format game's record folds in its format, and a game of every set in
-    /// none.
+    /// R6370000, R9988001: what the record's fold (`fold_log`) starts from: the format, the boards and, for
+    /// an All Random match alone, the seats dealt their decks, as the live game had them.
     #[test]
     fn r6370000_a_records_fold_takes_the_format_and_the_setup_every_other_fold_takes() {
         for format in [Some(Format::Core), None] {
             let row = row(format);
-            let args = fold_args_of(&row, Vec::new()).expect("the record's fold args");
-            assert_eq!(args.format, format);
-            assert_eq!(args, stored_fold_args(&row, Vec::new(), None), "{format:?}");
+            for (mode, dealt) in [
+                (Some(QueueMode::Random), Some(PLAYER_IDS.to_vec())),
+                (Some(QueueMode::Bo1), None),
+                (None, None),
+            ] {
+                let args = stored_fold_args(&row, Vec::new(), mode);
+                assert_eq!(args.format, format);
+                assert_eq!(args.dealt, dealt, "{mode:?}");
+                assert_eq!((&args.seed, &args.decks), (&row.seed, &row.decks));
+                assert!(args.last_boards.is_some() && args.glitch_boards.is_some());
+            }
         }
     }
 }
