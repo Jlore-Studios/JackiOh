@@ -496,7 +496,11 @@ render, so it never blocks.
 player's own input (CLAUDE.md rule 7); the engine sends nothing new. A card played from the hand flies on an
 arc to its tile (the effects layer's stand-in, `fx/stage.ts`), starting where a drag let go
 (`game/drag/landing.ts` `dropPointOfTestid`) and turned toward the tile (`--fx-rot`), inside the play row's own
-time. A deck riffles once per action, after its last `shuffledIn` or `traded` (`game/animations.ts`
+time. A played Unit charges first (`game/unitCharge.ts`, R10183000): the card swells and lights up for
+`UNIT_CHARGE_MS` (`game/damageFeel.ts`) while its picture comes out of the frame, then flies the same arc and lands
+on the slam beat; Large and heavier tiers wash dust into the neighboring lanes. The charge is one length for every
+Unit, shrinks with the effects speed and the burst budget, and stays off under reduced motion and with the effects
+off. A deck riffles once per action, after its last `shuffledIn` or `traded` (`game/animations.ts`
 `riffleEntries`, `RIFFLE_MS`, drawn by `Board.tsx`'s `pile-riffle` leaves); a mulligan's returned cards fly from
 their hand into it. The opening hand (a game whose first view is in the mulligan phase, `game/opening.ts`) is
 dealt a card at a time from the deck, `DEAL_STAGGER_MS` apart, the opponent's as backs; a tap ends it and goes

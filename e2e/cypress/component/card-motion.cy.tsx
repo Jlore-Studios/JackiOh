@@ -4,12 +4,12 @@
 // your drawn card is shown large on its way to your hand. All of
 // it is client-side presentation keyed on public events and the player's own input, so apps/web's vitest
 // suite proves the numbers (game/opening.test.ts, game/drag/tilt.test.ts, test/ux/drag-layer.test.tsx,
-// game/animations.riffle.test.ts); what only a browser can say is that each one draws, checked here at
+// game/animations.riffle.test.ts, game/unitCharge.test.ts); what only a browser can say is that each one draws, checked here at
 // desktop size and on a phone (`--expose shots=1` pictures each).
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/card-motion.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
-import type { ActionBody, GameEvent } from "@jackioh/shared";
+import type { ActionBody, CardView, GameEvent } from "@jackioh/shared";
 
 import { FX_SPEED_MIN } from "../../../apps/web/src/fx/constants.ts";
 import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/settings.ts";
@@ -71,6 +71,59 @@ function mount(initial: PlayerView, next?: PlayerView, legal: readonly ActionBod
   });
 }
 
+/** Stops the stand-in's own animations `ms` into them, so a frame of the charge can be read. */
+function seek(hold: Element, ms: number): void {
+  for (const animation of hold.getAnimations({ subtree: true })) {
+    animation.pause();
+    animation.currentTime = ms;
+  }
+}
+
+/** What of `el` reaches the screen: its own opacity times every ancestor's, 0 if it is hidden. */
+function seen(el: Element, win: Window): number {
+  if (win.getComputedStyle(el).visibility !== "visible") return 0;
+  let opacity = 1;
+  for (let node: Element | null = el; node !== null; node = node.parentElement) opacity *= Number(win.getComputedStyle(node).opacity);
+  return opacity;
+}
+
+/** Everything a hand face draws around its picture. */
+const CHROME = [".cf", ".cf-scale", ".cost-gem", ".card-name", ".card-type", ".card-text"] as const;
+
+/**
+ * R10183000: the card swells and lights up from where it rests, and its picture comes out of it:
+ * by the charge's end only the art and the Attack and Health are left of the stand-in.
+ */
+function chargeSwellsAndSheds(hold: HTMLElement, win: Window): void {
+  const chargeMs = parseFloat(hold.style.getPropertyValue("--fx-charge-ms"));
+  const picture = hold.querySelector(".fx-hold-picture");
+  const frame = hold.querySelector(".fx-hold-frame");
+  expect(picture, "picture copy").to.not.equal(null);
+  expect(frame, "fading copy").to.not.equal(null);
+  const part = (scope: Element | null, selector: string): Element => {
+    const found = scope?.querySelector(selector) ?? null;
+    expect(found, selector).to.not.equal(null);
+    return found as Element;
+  };
+  const brightness = (): number => Number(/brightness\(([\d.]+)\)/u.exec(win.getComputedStyle(hold).filter)?.[1]);
+
+  seek(hold, 0);
+  const rest = hold.getBoundingClientRect().height;
+  expect(brightness(), "starts unlit").to.be.closeTo(1, 0.01);
+  for (const selector of CHROME) expect(seen(part(frame, selector), win), `${selector} at the start`).to.be.closeTo(1, 0.01);
+
+  seek(hold, chargeMs - 1);
+  expect(hold.getBoundingClientRect().height, "swells").to.be.greaterThan(rest * 1.08);
+  expect(brightness(), "lights up").to.be.greaterThan(1.4);
+  for (const selector of CHROME) {
+    expect(seen(part(frame, selector), win), `${selector} faded`).to.be.lessThan(0.05);
+    expect(seen(part(picture, selector), win), `${selector} not in the picture copy`).to.equal(0);
+  }
+  expect(seen(part(picture, ".cf-art-frame"), win), "the art stays").to.be.closeTo(1, 0.01);
+  expect(seen(part(picture, ".cf-art"), win), "the art stays").to.be.closeTo(1, 0.01);
+  expect(seen(part(picture, ".cf-stats"), win), "Attack and Health stay").to.be.closeTo(1, 0.01);
+}
+
 describe("#3347 cards that move like cards, in a real browser", () => {
   before(() => {
     Cypress.config("defaultCommandTimeout", 20_000);
@@ -93,6 +146,47 @@ describe("#3347 cards that move like cards, in a real browser", () => {
       cy.get(`${GAME} .fx-hold`).should("exist");
       evidenceShot(`card-motion-flight-${size}`, { capture: "viewport", overwrite: true });
     });
+
+    // R10183000: a played Unit charges before it flies: the card swells and lights up while its
+    // picture comes out of the frame, then lands on the slam beat. A cheap Small one (core-077)
+    // and an expensive Large one (classicplus-064), neither Legendary nor Mythic. The played card
+    // stands mid-hand: the phone's edge card already peeks past the viewport, charge or no charge.
+    for (const { name, a, defId, cost } of [
+      { name: "cheap", a: "a", defId: "core-077", cost: 2 },
+      { name: "expensive", a: "an", defId: "classicplus-064", cost: 6 },
+    ] as const) {
+      it(`R10183000 ${a} ${name} Unit charges and lands at ${size}`, () => {
+        cy.viewport(w, h);
+        cy.then(slowly);
+        const before = fullBoardView();
+        const hand: CardView[] = Array.isArray(before.you.hand) ? [...before.you.hand] : [];
+        const at = hand.findIndex((c) => c.defId === defId);
+        const dealt: CardView = at < 0 ? card({ defId, cost }) : (hand.splice(at, 1)[0] as CardView);
+        hand.splice(1, 0, dealt);
+        before.you.hand = hand;
+        const charge: GameEvent[] = [
+          { type: "cardPlayed", player: "p1", instanceId: dealt.instanceId, defId, costPaid: cost },
+          { type: "summoned", player: "p1", instanceId: dealt.instanceId, defId, row: "units", lane: 3 },
+        ];
+        mount(before, withEvents(before, charge));
+        cy.get(`${GAME} .fx-hold`).should("exist").and("have.attr", "data-charge", "true");
+        cy.window().then((win) => {
+          cy.get(`${GAME} .fx-hold`).then(($hold) => {
+            const hold = $hold[0] as HTMLElement;
+            chargeSwellsAndSheds(hold, win);
+            // On the phone, the swollen card stays on screen (the animations still stand at the peak).
+            if (w >= 500) return;
+            const rect = hold.getBoundingClientRect();
+            expect(rect.left, "swollen card on screen").to.be.greaterThan(-2);
+            expect(rect.top, "swollen card on screen").to.be.greaterThan(-2);
+            expect(rect.right, "swollen card on screen").to.be.lessThan(w + 2);
+            expect(rect.bottom, "swollen card on screen").to.be.lessThan(h + 2);
+          });
+        });
+        // Cypress switches CSS animations off for a screenshot unless told not to, which would draw no charge.
+        evidenceShot(`card-motion-charge-${name}-${size}`, { capture: "viewport", overwrite: true, disableTimersAndAnimations: false });
+      });
+    }
 
     it(`#3347 the deck riffles when it is shuffled at ${size}`, () => {
       cy.viewport(w, h);
