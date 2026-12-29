@@ -667,16 +667,16 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
     let seat = seat_asked(&req)?;
     let (from, count) = page_query(&req)?;
     let mut tx = app.db.begin(None).await?;
-    let Some(seats) = tx.matches_seats(&match_id).await? else {
+    let Some(open) = tx.replays_page_open(&match_id).await? else {
         if tx.duos_matches_get(&match_id).await?.is_some() {
             return Err(ApiError::new(ApiErrorCode::NotFound, COOP_SCOPE_MESSAGE));
         }
         return Err(no_such_replay());
     };
-    if seats.players.contains(&profile.id) {
+    if open.seats.players.contains(&profile.id) {
         return Err(seated_refusal());
     }
-    let page = seat_page(app, tx, &seats, &match_id, from, count, |_| seat).await?;
+    let page = seat_page(app, tx, &open, &match_id, from, count, |_| seat).await?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     audit_game_read(
         &mut tx,
