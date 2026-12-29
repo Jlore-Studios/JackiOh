@@ -8814,7 +8814,7 @@
       "started_at": "2026-12-29T18:29:50Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 4,
       "votes": {
         "approvals": [],
         "builder": "claude",
