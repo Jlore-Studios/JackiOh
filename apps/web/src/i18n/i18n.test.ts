@@ -65,9 +65,9 @@ import {
   words,
 } from "./i18n.ts";
 import LanguageButton from "./LanguageButton.tsx";
+import zhTW from "./zh-TW.json";
 import type { Dictionary, Locale } from "./i18n.ts";
 import zhCN from "./zh-CN.json";
-import zhTW from "./zh-TW.json";
 import es from "./es.json";
 import { files } from "../test/sourceFiles.ts";
 
