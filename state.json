@@ -9420,6 +9420,8 @@
       }
     },
     "10241": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T14:31:58Z",
@@ -9433,8 +9435,11 @@
         "trail": "cd /home/runner/work/_temp/work/item-10182/apps/web; grep -A30 \\\"FAIL .*R10182000\\\\|FAIL .*B16 attackDeclared\\\\|FAIL .*Taunt: arrival\\\\|FAIL .*hit stagger\\\\|FAIL .*shot flies and the com\u2026\n- said: The remaining failures are all expected shifts in pinned times, plus one float rounding in my own new test. Updating them.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/apps/web/src; sed -n 140,240p game/animations.flavor.test.ts; sed -n 300,345p game/animations.flavor.test.ts; grep -n \\\"FX_SHOT_LAUNCH_AT\\\" fx/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/apps/web/src; grep -B3 -A18 \\\"FAIL .*Can't attack: a forced\\\\|FAIL .*Rush lands\\\" /tmp/vt.log | grep \\\"[-+] \\\\|\\\\\\\"\\\" \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/apps/web/src; python3 -I - <<'EOF'\\ndef sub(p,a,b,n=1):\\n s=open(p).read(); assert s.count(a)==n,(p,a,s.count(a)); open(p,'w').write(s.replace(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/apps/web; grep -B2 -A22 \\\"FAIL .*Brute's boulder\\\\|FAIL .*starts inside its entry\\\\|FAIL .*combat hit lands\\\\|FAIL .*melee attacker\\\\|FAIL .*ke\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/apps/web/src; grep -n \\\"preset: \\\\\\\"dust\\\\\\\", delayMs: 0\\\\|delayMs: 0 }\\\\|\\\\\\\"point\\\\\\\", 0)\\\" game/animations.flavor.test.ts fx/cues.test.ts | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/apps/web/src; python3 -I - <<'EOF'\\ndef sub(p,a,b,n=1):\\n s=open(p).read(); assert s.count(a)==n,(p,a,s.count(a)); open(p,'w').write(s.replace(\u2026\n- said: All 76 touched-area test files pass (2383 tests, 6 skipped). Now the full web suite in the background, plus typecheck, eslint and the spec check.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/apps/web; npx vitest run > /tmp/vtfull.log 2>&1; grep -E \\\"\\u00d7|FAIL|Test Files|Tests \\\" /tmp/vtfull.log | head -60\", \"timeout\": 5400000, \"ru\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182; (cd apps/web && NODE_OPTIONS=--max-old-space-size=6000 pnpm typecheck 2>&1 | tail -15); NODE_OPTIONS=--max-old-space-size=6000 pnpm exec eslin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/apps/web/src; python3 -I - <<'EOF'\\ndef sub(p,a,b,n=1):\\n s=open(p).read(); assert s.count(a)==n,(p,a,s.count(a)); open(p,'w').write(s.replace(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182; sed -i '44s/motifShot, timesOf, type CueSpec/motifShot, type CueSpec/' apps/web/src/fx/battleship.ts; (cd apps/web && NODE_OPTIONS=--max-old-s\u2026\n- said: Typecheck and ESLint are clean. Checking the component specs for timing assumptions while cargo runs.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/e2e/cypress/component; sed -n 425,500p starship-moments.cy.tsx; sed -n 125,185p keyword-beats.cy.tsx; grep -rn \\\"attackDeclared\\\\|jk-lunge\\\" *.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182; grep -rn \\\"attackDeclared\\\\|jk-lunge\\\" --include=*.md . 2>/dev/null | grep -v node_modules | grep -i \\\"350\\\\|lunge\\\" | head; ps aux | grep \\\"[\u2026\n- Bash: {\"command\": \"sleep 580; ps aux | grep -c \\\"[c]argo jackioh\\\"; tail -20 /tmp/claude-1001/-home-runner-work--temp-work-item-10182/866a0008-a1d6-4d63-b94b-1dbd4dff99ab/tasks/b8x606ihu.output\", \"timeout\"\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-10182/866a0008-a1d6-4d63-b94b-1dbd4dff99ab/tasks/bf4mg9rbf.output\"}\n- said: The spec check wants the note's template labels. Fixing.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182; python3 -I - <<'EOF'\\np='spec/rulings/R10182000.md'\\ns=open(p).read()\\nhead=s[:s.index('Presentation only')]\\nbody='''**Decision.** `attackDec\u2026\n- Bash: {\"command\": \"sleep 595; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-10182/866a0008-a1d6-4d63-b94b-1dbd4dff99ab/tasks/b8x606ihu.output\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 595; cat /tmp/claude-1001/-home-runner-work--temp-work-item-10182/866a0008-a1d6-4d63-b94b-1dbd4dff99ab/tasks/b8x606ihu.output | tail -30; wc -l /tmp/vtfull.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat /tmp/vtfull.log | tail -30\"}\n- said: A motion-token test (`#2110`) caught the new `700ms` fallback; there's also one slow-looking failure to check once the run ends.\n- Bash: {\"command\": \"sleep 598; wc -l /tmp/vtfull.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 598; wc -l /tmp/vtfull.log; grep -c \\\"\\u2713\\\\|\\u276f\\\" /tmp/vtfull.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -E \\\"\\u00d7|Test Files|Tests \\\" /tmp/vtfull.log | head -40; grep -A20 \\\"FAIL \\\" /tmp/vtfull.log | head -150\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/apps/web/src; sed -n 60,215p motion.test.ts; grep -n \\\"ease\\\\|cubic\\\" motion.css | head -30\"}\n- said: The motion-vocabulary test wants named curves in keyframes and BUILD-shaped durations. Both are fixed in the CSS; I'm not touching its allow-list.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/apps/web/src; python3 -I - <<'EOF'\\ndef sub(p,a,b,n=1):\\n s=open(p).read(); assert s.count(a)==n,(p,a,s.count(a)); open(p,'w').write(s.replace(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/apps/web/src; grep -n \\\"enteredGraveyard: {\\\" -A3 game/animations.test.ts | head; \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182/apps/web/src; python3 -I - <<'EOF'\\np='game/animations.test.ts'\\ns=open(p).read()\\na=s.index(' // A hero, a trade both survive, a kill with a s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10182; python3 -I - <<'EOF'\\ns=open('.bot-notes.md').read()\\na=s.index('## State'); b=s.index('## Plan')\\ns=s[:a]+'## State (build pass 2, sonnet)\\\\n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an attack hangs, then hits fast, and its damage number outlasts the blow\", \"next_model\": \"sonnet\"} --> An attack now rises and hangs, strikes in 80 ms, flashes white on contact and goes home while the hit plays. A damage number stays 900 ms past its ent\u2026"
       },
       "issue": 10182,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T16:26:51Z",
         "from_run": "52542117561",
         "gates": [
           {
@@ -9553,7 +9558,14 @@
         "source": "build",
         "until": "2026-12-29T16:55:11Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-29T16:25:11Z",
+      "run_id": "pending:82e7ca86-1798561554",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T16:26:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45559,9 +45571,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T16:21:54Z",
+    "at": "2026-12-29T16:26:51Z",
     "url": "",
-    "what": "revise #10200 on muse-2"
+    "what": "review #10241 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-29T16:11:41Z",
