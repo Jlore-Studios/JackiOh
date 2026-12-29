@@ -42,7 +42,7 @@ pub const ALIKE: usize = 4;
 /// How much the bots like the tribe they were dealt when a tribe is measured: they aim at it, and take the rest too.
 #[cfg(test)]
 pub const LEAN: i32 = 80;
-/// A row with fewer seats says nothing yet.
+/// A row with fewer seats says nothing yet, nor do the tribes' shares of fewer last warbands.
 pub const SEATS_MIN: u32 = 200;
 
 pub const TARGETS: Targets = Targets {
@@ -167,10 +167,10 @@ pub fn missed_own(report: &Report, targets: &Targets) -> Vec<String> {
         hold(stands, miss);
     }
     let told: u32 = report.tribes.iter().map(|row| row.seats).sum();
-    for row in &report.tribes {
+    for row in report.tribes.iter().filter(|_| told >= SEATS_MIN) {
         let (stands, miss) = least_of(
             &format!("last warbands of {}", row.name),
-            f64::from(row.seats) / f64::from(told.max(1)),
+            f64::from(row.seats) / f64::from(told),
             targets.met,
         );
         if !stands {

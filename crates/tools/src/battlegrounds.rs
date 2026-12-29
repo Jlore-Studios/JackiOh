@@ -690,7 +690,7 @@ fn offer_name(content: &BgContent, id: &str) -> String {
 mod tests {
     use super::saved::parse;
     use super::tables::{Report, Row};
-    use super::targets::{DAILY, LEAN, missed_dealt, missed_own};
+    use super::targets::{DAILY, LEAN, SEATS_MIN, missed_dealt, missed_own};
     use super::*;
     use jackioh_run::battlegrounds::{BgAugmentCategory, BgAugmentTier};
     use jackioh_run::config::BG_HERO_OPTIONS;
@@ -875,6 +875,27 @@ mod tests {
         };
         assert!(!misses(1));
         assert!(misses(2));
+    }
+
+    #[test]
+    fn a_tribes_share_is_held_once_enough_warbands_are_told() {
+        jackioh_cards::register_all();
+        let (args, content) = (args(8), bg_content());
+        let mut report = report(&args, &content, &[play(&args, &content, 0)]);
+        let row = report.heroes[0].clone();
+        let mut misses = |rare: u32, told: u32| {
+            report.tribes = [rare, told - rare]
+                .map(|seats| Row { seats, ..row.clone() })
+                .to_vec();
+            let misses = missed_own(&report, &DAILY);
+            misses
+                .iter()
+                .filter(|miss| miss.starts_with("last warbands of"))
+                .count()
+        };
+        assert_eq!(misses(0, SEATS_MIN - 1), 0);
+        assert_eq!(misses(SEATS_MIN / 20 - 1, SEATS_MIN), 1);
+        assert_eq!(misses(SEATS_MIN / 20, SEATS_MIN), 0);
     }
 
     #[test]
