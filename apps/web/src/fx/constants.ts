@@ -4,6 +4,8 @@
 export const FX_MAX_TAIL_MS = 900;            // T: nothing an entry starts outlives entry end + T
 export const FX_MAX_PARTICLE_LIFE_MS = 900;   // every preset's max life, ≤ FX_MAX_TAIL_MS
 export const FX_SPLAT_HOLD_MS = 650;          // splat duration = (D − delay) + hold
+/** R10110000: a cause tag outlasts its entry by this much: long enough to be read, inside FX_MAX_TAIL_MS (R200). */
+export const FX_CAUSE_TAG_TAIL_MS = 700;
 export const FX_RAYS_TAIL_MS = 600;           // rays duration  = (D − delay) + tail
 export const FX_ARROWS_TAIL_MS = 300;
 export const FX_CRACK_TAIL_MS = 400;

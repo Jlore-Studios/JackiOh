@@ -144,10 +144,13 @@ function sample(win: Window, t: number): Sample {
       const end = doc.querySelector(ts(id));
       return { testid: id, name: end === null ? null : nameIn(end) };
     };
+    // A link that prints its cause's name (`data-text`) is read by that name alone: its `from` test id is
+    // not what the viewer read.
     for (const drawn of all("[data-link-from][data-link-to]")) {
       if (!seen(drawn)) continue;
+      const printed = drawn.getAttribute("data-text")?.trim() ?? "";
       links.push({
-        from: refAt(drawn.getAttribute("data-link-from") ?? ""),
+        from: printed === "" ? refAt(drawn.getAttribute("data-link-from") ?? "") : { testid: null, name: printed },
         to: refAt(drawn.getAttribute("data-link-to") ?? ""),
       });
     }

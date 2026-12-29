@@ -35,6 +35,7 @@ import {
 import { FLAVOR_LOOKS, type FlavorLook } from "./flavors.ts";
 import { flavorLookOf } from "./flavorSource.ts";
 import { isSetPieceKey, type SetPieceKey } from "./setPieceKeys.ts";
+import { causeTagCue } from "./source.ts";
 import type { FxAnchor, FxCue, FxPlanEnv, FxSetPieceCue, FxTint, SetPieceShape } from "./types.ts";
 
 export { SET_PIECE_KEYS, isSetPieceKey, type SetPieceKey } from "./setPieceKeys.ts";
@@ -249,7 +250,7 @@ export type SetPiecePlan = { cues: FxCue[]; replaces: ReadonlySet<GameEvent> };
  * lamp lifts each card it exiles into its light in turn, a graveyard's as a card back rising from its
  * pile (at most FX_TERMINUS_LIFT_MAX), and ends in a slow exhale with no shake.
  */
-export function planSetPiece(entry: AnimationEntry, view: PlayerView, env: Pick<FxPlanEnv, "intensity">): SetPiecePlan | null {
+export function planSetPiece(entry: AnimationEntry, view: PlayerView, env: Pick<FxPlanEnv, "intensity" | "memory">): SetPiecePlan | null {
   const wipe = entry.wipe;
   const key = wipe === undefined ? undefined : setPieceKeyOf(wipe.by);
   const i = env.intensity;
@@ -284,6 +285,12 @@ export function planSetPiece(entry: AnimationEntry, view: PlayerView, env: Pick<
     ...(beats.length > 0 ? { beats } : {}),
   };
   const cues: FxCue[] = [piece];
+  // R10110000: each card taken wears a plate naming the wipe's card, from the start: a card is read before it goes.
+  const cause = { defId: wipe.by, sourceId: wipe.sourceId, fallback: wipe.anchor ?? testid.board };
+  for (const card of taken) {
+    const tag = causeTagCue(cause, card, view, env.memory, D);
+    if (tag !== null) cues.push(tag);
+  }
   taken.forEach((card, k) => {
     const n = taken.length;
     const startMs = staggered ? Math.round((k * swallow) / n) : 0;

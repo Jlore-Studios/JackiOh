@@ -170,6 +170,37 @@ describe("B39 — mountDomEffect mounts one element per cue", () => {
     expect(plain.hasAttribute("data-link-to")).toBe(false);
   });
 
+  it("R10110000 a cause tag mounts its words as data-text with both link ends and no text node", () => {
+    const tag: FxDomCue = { kind: "causeTag", text: "Twisting Nether", at: anchor, link: { from: "hero-p1", to: "card-taken" }, delayMs: 0, durationMs: 1300 };
+    const el = expectMounted(mountDomEffect(root, tag, { at: AT }), tag);
+    expect(el.getAttribute("data-text")).toBe("Twisting Nether");
+    expect(el.getAttribute("data-link-from")).toBe("hero-p1");
+    expect(el.getAttribute("data-link-to")).toBe("card-taken");
+    expect(el.textContent).toBe("");
+    expectCenteredOn(el, AT);
+    root.innerHTML = "";
+    expect(mountDomEffect(root, tag, {})).toBeNull();
+  });
+
+  it("Issue #10110 a link takes the showcase as its source only while it shows that very play", () => {
+    const from = (play: string): string | null => {
+      root.innerHTML = "";
+      const link = { from: "hero-p2", to: "card-target", play };
+      return expectMounted(mountDomEffect(root, { ...SPLAT_DAMAGE, link }, { at: AT }), SPLAT_DAMAGE).getAttribute("data-link-from");
+    };
+    expect(from("c7")).toBe("hero-p2");
+    const showcase = document.createElement("div");
+    showcase.setAttribute("data-testid", "showcase");
+    showcase.setAttribute("data-showcase-instance", "c7");
+    document.body.appendChild(showcase);
+    try {
+      expect(from("c7")).toBe("showcase-face");
+      expect(from("c8")).toBe("hero-p2");
+    } finally {
+      showcase.remove();
+    }
+  });
+
   it("B39 rays carry their tone and are centered on their box", () => {
     const el = expectMounted(mountDomEffect(root, RAYS, { at: AT }), RAYS);
     expect(el.getAttribute("data-tone")).toBe("mythic");

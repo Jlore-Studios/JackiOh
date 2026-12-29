@@ -39,7 +39,7 @@ import { planBattleship } from "./battleship.ts";
 import { planTerminus, planTerminusFollow } from "./terminus/index.ts";
 import { planWin } from "./wins/index.ts";
 import { shiftCues } from "./terminus/build.ts";
-import { sourceAnchor } from "./source.ts";
+import { causeOf, linkOf, sourceAnchor } from "./source.ts";
 import { planStarship } from "./starship.ts";
 import { shotCue } from "./stage.ts";
 import { entranceCues, entranceEchoMs, entranceLandMs } from "./takeover.ts";
@@ -257,9 +257,8 @@ function splat(D: number, tone: FxSplatTone, amount: number, at: FxAnchor, delay
  * a remembered trap's zone, or a remembered caster's hero); a hidden source stamps nothing (R202).
  */
 function splatLink(sourceId: string | null, p: Plan): FxSplatLink | undefined {
-  const src = sourceAnchor(sourceId, p.view, p.env.memory);
-  if (src === null || src.anchor.kind !== "testid") return undefined;
-  return { from: src.anchor.testid, to: p.tgt };
+  const cause = causeOf(sourceId, p.view, p.env.memory);
+  return linkOf(cause.anchor, anchor(p.tgt), cause.play);
 }
 
 /** R5865550: a critical strike's hit (`damage.crit`), whose splat prints a "!". */
@@ -1080,8 +1079,7 @@ function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxC
   let shots = 0;
   const cues: FxCue[] = [];
   // Issue #9800: the sweep's damage splats stamp the sweep source's edge, as the row's own do.
-  const sweepCause = sourceAnchor(sweep.sourceId, view, env.memory);
-  const sweepFrom = sweepCause !== null && sweepCause.anchor.kind === "testid" ? sweepCause.anchor.testid : null;
+  const sweepCause = causeOf(sweep.sourceId, view, env.memory);
   const fraction = new Map<string, number>();
   for (const side of sweep.sides) {
     const order = sweepOrder(entry, view, side);
@@ -1123,7 +1121,7 @@ function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxC
       }
       cues.push(burst(i, look.preset, at, "area", hit, "fogHit"));
       if (event.amount > 0) {
-        const link = event.type === "damage" && sweepFrom !== null && at.kind === "testid" ? { from: sweepFrom, to: at.testid } : undefined;
+        const link = event.type === "damage" ? linkOf(sweepCause.anchor, at, sweepCause.play) : undefined;
         cues.push(splat(D, event.type === "damage" ? "damage" : "heal", event.amount, at, hit, critOf(event), link));
       }
       if (event.type === "damage" && armorTookHalf(event.absorbed, event.amount)) cues.push(...shieldCues("small", at, D, hit, i));

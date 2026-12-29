@@ -71,6 +71,27 @@ describe("64 — the legibility benchmark (#8518)", () => {
     });
   });
 
+  it("a link that prints its cause's name is read by that name alone", () => {
+    cy.task<LegibilityClip>("legibilityClip", REPEATED).then((clip) => {
+      openClip(clip);
+      cy.window().then((win) => {
+        const card = sampleVisible(win, 0).faces.find((face) => face.testid?.startsWith("card-"));
+        const id = card?.testid ?? "";
+        expect(id, "a card on the board").to.not.equal("");
+        const box = win.document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+        const tag = win.document.createElement("div");
+        tag.setAttribute("data-link-from", "hero-p1");
+        tag.setAttribute("data-link-to", id);
+        tag.setAttribute("data-text", "A cause's name");
+        tag.style.cssText = `position:fixed;left:${String(box?.left)}px;top:${String(box?.top)}px;width:40px;height:10px;background:rgb(0,0,0);z-index:2147483647`;
+        win.document.body.appendChild(tag);
+        const drawn = sampleVisible(win, 0).links.find((link) => link.to.testid === id);
+        expect(drawn?.from, "the printed name, and no test id").to.deep.equal({ testid: null, name: "A cause's name" });
+        tag.remove();
+      });
+    });
+  });
+
   it("a floor above the measured recall fails", () => {
     const score = scores.find((known) => known.name === REPEATED);
     expect(score, "the trap chain's score").to.not.equal(undefined);

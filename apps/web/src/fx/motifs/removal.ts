@@ -2,9 +2,10 @@
 // damage motifs (damage.ts) each plays in the entry's phases (build.ts) and plans nothing without an
 // event it reads.
 
-import { LANES, testid } from "../../game/contract.ts";
+import { LANES, sideOf, testid } from "../../game/contract.ts";
 import { tid, tunedBurst } from "../build.ts";
 import { FX_CRACK_TAIL_MS } from "../constants.ts";
+import { causeTagCue } from "../source.ts";
 import type { FxCue } from "../types.ts";
 import { isFirstEntry, MOTIF_TUNING, motifBurst, motifRing, motifShake, readEvents, timesOf, type MotifPlanner } from "./build.ts";
 
@@ -13,6 +14,7 @@ const WIPED = ["destroyed", "exiled"] as const;
 /**
  * wipe: a wave rolls across both sides lane by lane at the play's first removal, and ends in one ring
  * over the board; every card removed flares where it stood. Each card's own death or exile still plays.
+ * R10110000: each card removed from the board also wears a plate naming the card that is resolving.
  */
 export const wipe: MotifPlanner = {
   reads: WIPED,
@@ -30,7 +32,14 @@ export const wipe: MotifPlanner = {
       }
       cues.push(motifRing(spec, t.D, tid(testid.board), t.L), ...motifShake(spec, t.L));
     }
-    for (const h of hits) cues.push(motifBurst(spec, h.at, "point", t.L, MOTIF_TUNING.small));
+    const play = env.memory.resolving();
+    for (const h of hits) {
+      cues.push(motifBurst(spec, h.at, "point", t.L, MOTIF_TUNING.small));
+      if (play === undefined || !h.tgt.startsWith(testid.card(""))) continue;
+      const cause = { defId: play.defId, sourceId: play.instanceId, fallback: testid.hero(sideOf(view, play.player)) };
+      const tag = causeTagCue(cause, h.tgt, view, env.memory, entry.durationMs);
+      if (tag !== null) cues.push(tag);
+    }
     return cues;
   },
 };

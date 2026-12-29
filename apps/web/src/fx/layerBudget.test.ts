@@ -147,6 +147,8 @@ const cinematic = (size: StarshipSize, still: boolean): Extract<FxDomCue, { kind
 /** Every DOM cue kind, at its largest cases. */
 const CASES: { readonly [K in FxDomCue["kind"]]: readonly Extract<FxDomCue, { kind: K }>[] } = {
   splat: (["damage", "heal", "loss", "absorb"] as const).map((tone) => ({ kind: "splat", tone, amount: 88, at: card, delayMs: 0, durationMs: 950 })),
+  // R10110000: the longest plate, its card's name cut at the card's own width.
+  causeTag: [{ kind: "causeTag", text: "Aaron, the Everlasting Grand Archivist of Forgotten Things", at: card, link: { from: "hero-p1", to: "card-x" }, delayMs: 0, durationMs: 3300 }],
   // A fan lands on a card, or on the whole board (a set piece's centre, a radiant set with no tracker), its largest case.
   rays: (["legendary", "mythic", "radiant", "holy", "victory"] as const).flatMap((tone) => [card, board].map((at) => ({ kind: "rays" as const, tone, at, delayMs: 0, durationMs: 850 }))),
   sheen: [card, board].map((at) => ({ kind: "sheen", at, delayMs: 0, durationMs: 400 })),

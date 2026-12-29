@@ -303,6 +303,7 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
     if (due + cue.durationMs <= at) return null;
     switch (cue.kind) {
       case "splat":
+      case "causeTag":
       case "rays":
       case "sheen":
       case "arrows":

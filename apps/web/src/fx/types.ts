@@ -110,7 +110,8 @@ export type FxShakeCue = { kind: "shake"; trauma: number; delayMs: number };
  * (`e2e/support/legibility.ts`): the cause's and the target's testids, from redacted view data alone
  * (CLAUDE.md rule 7, R202). The DOM writes them as `data-link-from`/`data-link-to`.
  */
-export type FxSplatLink = { from: string; to: string };
+/** Issue #10110: `play` is the source's instance where `from` is only its caster's hero; the showcase holding that play takes `from`'s place as the link mounts (dom.ts). */
+export type FxSplatLink = { from: string; to: string; play?: string };
 export type FxSplatCue = { kind: "splat"; tone: FxSplatTone; amount: number; at: FxAnchor; delayMs: number; durationMs: number; crit?: true; link?: FxSplatLink };
 export type FxRaysCue = { kind: "rays"; tone: FxRayTone; at: FxAnchor; delayMs: number; durationMs: number };
 export type FxSheenCue = { kind: "sheen"; at: FxAnchor; delayMs: number; durationMs: number };
@@ -124,6 +125,8 @@ export type FxCalloutCue = { kind: "callout"; keyword: KeywordKind; at: FxAnchor
 export type FxArrowsCue = { kind: "arrows"; direction: "up" | "down"; at: FxAnchor; delayMs: number; durationMs: number };
 export type FxBannerCue = { kind: "banner"; text: string; tone: FxBannerTone; delayMs: number; durationMs: number };
 export type FxResultCue = { kind: "result"; outcome: FxOutcome; text: string; delayMs: number; durationMs: number };
+/** R10110000: a plate on a card a board wipe takes, printing the name of the card that destroyed it, `link`ed to that card. */
+export type FxCauseTagCue = { kind: "causeTag"; text: string; at: FxAnchor; link: FxSplatLink; delayMs: number; durationMs: number };
 /** R502: a mana crystal cracking under #21 Hinder's refresh loss; the lasting mark is `manaMarks.ts`'s. */
 export type FxFractureCue = { kind: "fracture"; at: FxAnchor; delayMs: number; durationMs: number };
 /** Classic+ #24 Crushing Walls: walls close in from `at`'s left and right edges, each `reach` of its width deep. */
@@ -482,6 +485,7 @@ export type FxLungeCue = {
 export type FxCanvasCue = FxBurstCue | FxProjectileCue | FxShotCue | FxCrackCue | FxRingCue;
 export type FxDomCue =
   | FxSplatCue
+  | FxCauseTagCue
   | FxRaysCue
   | FxSheenCue
   | FxGhostCue

@@ -101,6 +101,14 @@ describe("the opponent's play is held up", () => {
     expect(screen.getByTestId(T.live)).toHaveTextContent("");
   });
 
+  it("Issue #10110 the showcase carries its play's instance, and none for a hidden play", () => {
+    const { next } = mountThen([played("p2", "c7", PANTHER)]);
+    expect(screen.getByTestId(T.root)).toHaveAttribute("data-showcase-instance", "c7");
+    advance(SHOWCASE_HOLD_MS);
+    next(withEvents(baseView(), [TURN, played("p2", "c7", PANTHER), played("p2", "hidden", "hidden")]));
+    expect(screen.getByTestId(T.root)).not.toHaveAttribute("data-showcase-instance");
+  });
+
   it("R201 holds for SHOWCASE_HOLD_MS divided by the effects speed", () => {
     setFxSettings({ speed: 2 });
     mountThen([played("p2", "c7", PANTHER)]);

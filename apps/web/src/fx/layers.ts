@@ -215,6 +215,7 @@ export const FX_SET_PIECE_LAYER_SCREENS: Readonly<Record<SetPieceShape, number>>
 /** R4493001: every other DOM cue's layers, its largest case's on a card (or on the board, where it always lands there). */
 export const FX_CUE_LAYER_SCREENS: Readonly<Record<Exclude<FxDomCue["kind"], "takeover" | "setPiece">, number>> = {
   splat: 0.03,
+  causeTag: 0.01,
   rays: 0.67,
   sheen: 0.04,
   ghost: 0.02,
