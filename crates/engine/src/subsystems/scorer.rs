@@ -712,9 +712,9 @@ pub fn rank(state: &GameState, viewer: PlayerId, options: &ScorerOptions) -> Vec
 
 /// R9665000: whether a ranking of `pool` cards reads its card number `at`: every one in a game, in a search's
 /// world one in so many that about `SCORER_SEARCH_SAMPLE` are, and in a dry run, whose rankings try no play,
-/// about `SCORER_NESTED_SAMPLE`. The rest are passed over (R9991000).
+/// or the autopilot's search, about `SCORER_NESTED_SAMPLE`. The rest are passed over (R9991000).
 pub fn dry_runs_in(state: &GameState, pool: usize, at: usize) -> bool {
-    let sample = if dry_running(state) {
+    let sample = if dry_running(state) || state.searched.1 {
         SCORER_NESTED_SAMPLE
     } else if state.searched.0 {
         SCORER_SEARCH_SAMPLE

@@ -133,7 +133,15 @@ fn reduce_on_sink_rng(sink: &mut EngineSink<'_>, action: &Action) -> ReduceResul
     if own_stream {
         sink.state.rng_cursor = sink.rng.cursor();
     }
-    let result = crate::reduce::reduce(sink.state, action);
+    // R1183002: in a search or a try an autopilot's turn stays owed, so no search nests.
+    let result = if sink.state.searched.0
+        || sink.state.searched.1
+        || crate::subsystems::scorer::dry_running(sink.state)
+    {
+        crate::reduce::reduce_unpiloted(sink.state, action)
+    } else {
+        crate::reduce::reduce(sink.state, action)
+    };
     if own_stream && result.error.is_none() {
         *sink.rng = Rng::new(&result.state.seed, result.state.rng_cursor);
     }
