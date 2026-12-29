@@ -5267,6 +5267,7 @@
       "round_tier": "strong",
       "run_id": "52443797349",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1792,
       "started_at": "2026-12-29T03:48:22Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -68044,7 +68045,7 @@
         "verdict": "clean"
       }
     ],
-    "count": 1791
+    "count": 1792
   },
   "statistics": {
     "at": "2026-12-29T05:38:56Z"
