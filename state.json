@@ -3796,6 +3796,13 @@
     "10076": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T00:07:55Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "no hard line holds: e2e-only pin removal across 4 files, no engine rules, AI, cross-crate design, migration, or 40-file scale"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
