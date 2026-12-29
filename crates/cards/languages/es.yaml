@@ -10739,6 +10739,69 @@ cards:
     name: "Tambor bélico"
     base: "Estertor: Tus Unidades pueden volver a atacar este turno."
     radiant: "Estertor: Tus Unidades ganan Embestir y pueden volver a atacar este turno."
+  puzzlebox-027:
+    from: "bfee2fdd-eba671ab"
+    name: "Moneda trucada"
+    base: "Aura: Todas las monedas alternan entre cara y cruz, empezando por cara."
+    radiant: "Aura: Tus monedas siempre salen cara."
+    previews:
+      "heads": "cara"
+      "tails": "cruz"
+  puzzlebox-028:
+    from: "1ad63aa0-074b45ce"
+    name: "Doble o nada"
+    base: "Elige una Unidad. Lanza una moneda. Cara: Duplica su ataque y su salud. Cruz: Destrúyela."
+    radiant: "Elige una Unidad. Lanza una moneda. Cara: Duplica su ataque y su salud y otórgale Embestir. Cruz: Destrúyela."
+  puzzlebox-029:
+    from: "1d96b603-61b1d2f5"
+    name: "Corriente ascendente"
+    base: "Otorga Volar a una Unidad. Roba {draw}."
+    radiant: "Otorga Volar a una Unidad. Roba {draw}."
+  puzzlebox-030:
+    from: "29984018-c0e99db1"
+    name: "El suelo es lava"
+    base: "Después de que una Unidad ataque, inflige {damage} de daño a todas las Unidades que no tengan Volar."
+    radiant: "Después de que una Unidad ataque, inflige {damage} de daño a todas las Unidades que no tengan Volar."
+  puzzlebox-031:
+    from: "d0237c3d-220b4bda"
+    name: "Subibaja"
+    base: "Después de que muera una Unidad, destruye la Unidad que está enfrente de ella."
+    radiant: "Después de que muera una Unidad aliada, destruye la Unidad que está enfrente de ella."
+  puzzlebox-032:
+    from: "3f53964d-377a2d67"
+    name: "Cinta transportadora"
+    base: "Después de que muera una Unidad, mueve todas las Unidades de su lado un carril a la derecha. La última pasa al primero."
+    radiant: "Después de que muera una Unidad, mueve todas las Unidades de su lado un carril a la derecha. La última pasa al primero.\nActivar: Mueve tus Unidades de la misma manera."
+  puzzlebox-033:
+    from: "7097f7a0-ebd5129e"
+    name: "Cerrojo"
+    base: "Después de que muera una Unidad, Bloquea su carril."
+    radiant: "Después de que muera una Unidad, Bloquea las zonas enemigas de su carril."
+  puzzlebox-034:
+    from: "43e0cd50-975fb67d"
+    name: "Ejecución hipotecaria"
+    base: "Destruye todos los permanentes que estén en una zona Bloqueada. Desbloquea todas las zonas."
+    radiant: "Destruye todos los permanentes enemigos que estén en una zona Bloqueada. Desbloquea todas las zonas."
+  puzzlebox-035:
+    from: "83f2d994-0df080db"
+    name: "Bola de demolición"
+    base: "Colosal\nEstertor: Destruye todas las cartas que estén enfrente de esta carta."
+    radiant: "Colosal, Embestir\nEstertor: Destruye todas las cartas que estén enfrente de esta carta."
+  puzzlebox-036:
+    from: "acdcf757-3fe0c334"
+    name: "Dolores de crecimiento"
+    base: "Vuelve Colosal a una Unidad. Destruye todas las cartas sobre las que crezca."
+    radiant: "Vuelve Colosal a una Unidad y otórgale Embestir. Destruye todas las cartas sobre las que crezca."
+  puzzlebox-037:
+    from: "003d0685-fcf1d6a6"
+    name: "La otra cara"
+    base: "Intercambia tu tablero con el de tu oponente."
+    radiant: "Intercambia tu tablero con el de tu oponente. Otorga Embestir a tus Unidades."
+  puzzlebox-038:
+    from: "10e88bab-b7f8e87e"
+    name: "Saludo final"
+    base: "Desencadena el Estertor de cada Unidad."
+    radiant: "Desencadena el Estertor de cada Unidad {repeats|vez|veces}."
   battlegrounds-001:
     from: "60eed58e-a6823cc3"
     name: "Plagio: Maniquí de pruebas de choque"
