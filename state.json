@@ -7013,108 +7013,32 @@
     "10160": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-29T05:44:17Z",
+      "feedback_since": "2026-12-29T08:54:51Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9609,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "\"Draw\" is the match-result word but is translated \ubf51\uae30 (to draw a card), so every drawn game is announced as \"card draw\"; it must be \ubb34\uc2b9\ubd80 here and at crates/cards/languages/ko.yaml:437.",
-          "evidence": "Result.tsx:46 RESULT_WORD.draw = \"Draw\" is rendered at line 175; fx/constants.ts:578, routes/series.tsx:66, routes/replayWords.ts:13, replay/gif/plan.ts:102, DuosBoard.tsx:212 and PracticeResult.tsx:33 also use it. modeText.ts:631 says \"draw\" is not the result word \"Draw\". es has Empate and zh-CN \u5e73\u5c40. The builder's report claims 'result-noun\u2192\ubb34\uc2b9\ubd80 everywhere'.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ko.json:11"
-        },
-        {
-          "claim": "The escape endings mean the other side gets a drawn game, but the Korean says they draw a card (\uc0c1\ub300\uac00 \ubf51\uc544\uc694, \ub2f9\uc2e0\uc774 \ubf51\uc2b5\ub2c8\ub2e4, AI\uac00 \ubf51\uc2b5\ub2c8\ub2e4, \ud300\uc6d0\uc774 \ubf51\uc544\uc694).",
-          "evidence": "Lines 1397, 1398, 3429, 3431, 3435 and 3436, plus ko.yaml's \"You escaped the universe. Your opponent draws.\" and \"Your opponent escaped the universe. You draw.\". es: 'Para tu oponente es un empate'. Leave 3672 \"Your opponent draws.\" until its use is checked.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ko.json:1397"
-        },
-        {
-          "claim": "The log's {whose} value does not fit its templates: \"the opponent's\" is \uc0c1\ub300\uc758 \uac83 (a pronoun, 'the opponent's one') and \"your\" is \ub0b4 (already possessive), while about 25 templates add \uc758 after it and others add nothing.",
-          "evidence": "names.rs whose() returns say(\"your\") or say(\"the opponent's\"). Line 847 '{whose}\uc758 \ub371\uc774 \ube44\uc5c8\uc2b5\ub2c8\ub2e4' renders '\ub0b4\uc758 \ub371\uc774\u2026' and '\uc0c1\ub300\uc758 \uac83\uc758 \ub371\uc774\u2026'; line 751 '{card}\uc774(\uac00) {whose} \ubb18\uc9c0\ub85c \uac14\uc2b5\ub2c8\ub2e4' renders '\uc0c1\ub300\uc758 \uac83 \ubb18\uc9c0\ub85c'. Fix: set the value to \uc0c1\ub300\uc758 (keep \ub0b4) and drop the \uc758 after {whose} in every template, in ko.yaml (580, 841-866) and in ko.json (value at line 2133, plus the six '{whose} \u2026 Trap \u2026 fired' entries).",
-          "severity": "blocking",
-          "where": "crates/cards/languages/ko.yaml:711"
-        },
-        {
-          "claim": "\"Play them in any order\" is translated \uc21c\uc11c\ub300\ub85c \ud480\uace0 ('solve them in order'), the opposite instruction; line 5360 has the same error.",
-          "evidence": "5270: '\uace0\ub978 \ud37c\uc990 20\uac1c, \uac01\uac01 \ub2f5\uc740 1\uac1c. \uc21c\uc11c\ub300\ub85c \ud480\uace0 \ub808\uc774\ud305\uc740 \uc548 \uc6c0\uc9c1\uc5ec\uc694.' 5360: '\u2026\uac01\uac01 \ub2f5 1\uac1c, \uc21c\uc11c\ub300\ub85c \uacc4\uc815 \uc5c6\uc774.' It should say \uc5b4\ub5a4 \uc21c\uc11c\ub85c\ub4e0 or \uc21c\uc11c\uc5d0 \uc0c1\uad00\uc5c6\uc774.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ko.json:5270"
-        },
-        {
-          "claim": "Two rules texts drop \"random\", so they no longer say the cards are picked at random.",
-          "evidence": "4997 'Transform {cards|random card|random cards} in your opponent's hand into Permafrost.' => '\uc0c1\ub300 \uc190\ud328\uc758 {cards}\uc7a5\uc744 \uc601\uad6c\ub3d9\ud1a0\ub85c \ubcc0\uc2e0\uc2dc\ud0b5\ub2c8\ub2e4.'; 4999 'Mark {steal|random card|random cards}\u2026' => '\uc0c1\ub300 \uc190\ud328\uc758 {steal}\uc7a5\uc744 \ud45c\uc2dc\ud569\ub2c8\ub2e4\u2026'. docs/i18n.md, Rules text: 'random' must survive. Add \ubb34\uc791\uc704 \uce74\ub4dc.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ko.json:4997"
-        },
-        {
-          "claim": "\"a coin flip is one\" means a coin flip counts as a luck-based roll, but the Korean says '\ub3d9\uc804 \ub358\uc9c0\uae30\ub294 1\ubc88\uc774\uba70' ('a coin flip is one time'), which misstates the rule.",
-          "evidence": "English key: 'Repeat a luck-based roll X extra times, keep the best; a coin flip is one, heads its better side unless the card says otherwise; \u2026'. It should say \ub3d9\uc804 \ub358\uc9c0\uae30\ub3c4 \uc774\ub7f0 \uad74\ub9bc\uc774\uba70.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/ko.yaml (glossary rule for Lucky)"
-        },
-        {
-          "claim": "\"Fragile\" is \ubd80\uc11c\uc9c0\uae30 here but \ud5c8\uc57d in the glossary and everywhere else, so the one-term rule fails on the very term the builder says was fixed.",
-          "evidence": "'Secretly choose the one that gains Fragile' => '\ubd80\uc11c\uc9c0\uae30\ub97c \uc5bb\uc744 1\uc7a5\uc744 \ubab0\ub798 \uace0\ub985\ub2c8\ub2e4'; ko.yaml has Fragile: \ud5c8\uc57d. The report lists 'Fragile\u2192\ud5c8\uc57d' as fixed.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ko.json:4630"
-        },
-        {
-          "claim": "The play surface is \uc804\uc7a5, the word this file gives the Battlegrounds mode, in some lines and \ubcf4\ub4dc or \ud544\ub4dc in others, though the PR says the words never collide.",
-          "evidence": "Eight ko.json entries whose English says 'board' use \uc804\uc7a5 (e.g. 'Tap a highlighted zone on the board.' => '\uc804\uc7a5\uc5d0\uc11c \ube5b\ub098\ub294 \uad6c\uc5ed\uc744\u2026', the drag setting, Low graphics), against 42 with \ubcf4\ub4dc. 'that card is not on the field' is \uc804\uc7a5\uc5d0 \uc5c6\uc5b4\uc694. ko.yaml uses \uc804\uc7a5 at 454, 587-590, 705, 805-806 and in glossary rules (892, 917, 921, 922, 924, 925, 929, 957, 961).",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ko.json:66"
-        },
-        {
-          "claim": "A dungeon \"run\" is translated \ub2ec\ub9ac\uae30 (jogging) in about 35 entries, so the mode reads as 'Dungeon jogging'.",
-          "evidence": "'Dungeon run' => '\ub358\uc804 \ub2ec\ub9ac\uae30', 'Abandon the run' => '\ub2ec\ub9ac\uae30 \ubc84\ub9ac\uae30', 'The card leaves the run' => '\uce74\ub4dc\uac00 \ub2ec\ub9ac\uae30\ub97c \ub5a0\ub098'. es uses Expedici\u00f3n and zh-CN \u63a2\u9669. Use one word such as \ud0d0\ud5d8 or \uc6d0\uc815 throughout.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ko.json:3795"
-        },
-        {
-          "claim": "Particles are attached directly to placeholders, against docs/i18n.md and the issue, and several are always wrong because the value ends in \uc7a5.",
-          "evidence": "{cards} is filled with a card count ('{count} cards' => '\uce74\ub4dc {count}\uc7a5'), so 602 '{cards}\uac00' renders '\uce74\ub4dc 2\uc7a5\uac00' and 532/536 '{cards}\ub97c' render '\uce74\ub4dc 2\uc7a5\ub97c'. A search found 37 entries with a bare \ub97c/\uac00/\uc640/\ub85c/\uc73c\ub85c after a placeholder, e.g. '{deck}\uc640 \ube44\uad50', '{names}\ub97c \ube90\uc5b4\uc694', '\uacf5\uaca9\ub825\uc774 {n}\uc73c\ub85c', '{enemy}\uc640 \uc2f8\uc6b0\uae30'. The search covered only some particles, so also check \uc774\uc5d0\uc694/\uc740/\ub294/\uc774/\uacfc. The PR says particles are 'never attached bare'.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ko.json:602"
-        },
-        {
-          "claim": "Misspelled Korean words show up in the interface: \ud2b8\ub9ac\ub3c4 for \ud2b8\ub9ac\uc624 (500, 591) and \ud32d for \ud329 (3209).",
-          "evidence": "'\ud2b8\ub9ac\ub3c4\uac00 {count}\uac1c\ub85c \uac00\ub4dd \ucc3c\uc5b4\uc694', '\ud2b8\ub9ac\ub3c4\uac00 \uc0ad\uc81c\ub410\uc5b4\uc694', '\uc548 \uc5f4\ub9b0 \ud32d {total}\uac1c'. Line 594 '\ud2b8\ub9ac\ub3c4 \uc0c8 \ud2b8\ub9ac\uc624\uac00 \ub3fc\uc694' should be \ud2b8\ub9ac\uc624\ub3c4.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ko.json:500"
-        },
-        {
-          "claim": "\"Apply again\" on the Job Application quest is translated \ub2e4\uc2dc \uc801\uc6a9 ('apply an effect again') instead of applying for the job again; 3741 has the same error.",
-          "evidence": "es: 'Volver a postularte' and 'Vuelve a postularte\u2026'. Use \ub2e4\uc2dc \uc9c0\uc6d0\ud558\uae30 and \ub2e4\uc2dc \uc9c0\uc6d0\ud558\ub418.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ko.json:3740"
-        },
-        {
-          "claim": "\"if the format drawn holds it\" is translated \uadf8\ub824\uc9c4 \ud615\uc2dd\uc774 \uc720\uc9c0\ub418\uba74 ('if the sketched format is maintained'), which is meaningless.",
-          "evidence": "The random format is the one picked, and the condition is that it includes the set: zh-CN \u82e5\u62bd\u5230\u7684\u8d5b\u5236\u5305\u542b\u8be5\u7cfb\u5217, es 'si el formato que sale lo incluye'. Use \ubf51\ud78c \ud615\uc2dd\uc5d0 \uadf8 \uc138\ud2b8\uac00 \uc788\uc73c\uba74.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ko.json:2555"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
+      "question": "",
       "queued_at": "2026-12-29T08:53:19Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52485907014",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-29T08:54:51Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
