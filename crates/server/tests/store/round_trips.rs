@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use axum::body::Body;
 use jackioh_run::puzzle::{Tier, band};
+use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::actor::ws_server::Socket;
 use jackioh_server::auth::Auth;
 use jackioh_server::config::{
@@ -18,7 +19,7 @@ use jackioh_server::config::{
     POOL_ROUND_TRIP_PINGS,
 };
 use jackioh_server::db::pg;
-use jackioh_server::db::store::{ChallengeRow, ChallengeState, Db, QueueMode};
+use jackioh_server::db::store::{ChallengeRow, ChallengeState, Db, MatchActionRow, QueueMode};
 use jackioh_server::economy::store::{JloreGrant, JloreReason};
 use jackioh_server::notifications::store::{NewNotification, NotificationKind};
 use jackioh_server::puzzles::battles::{Battle, BattleKind, Rival};
@@ -1569,6 +1570,91 @@ async fn pins_a_battlegrounds_start_whatever_its_people() {
     }
     println!("a start {costs:?}");
     assert_eq!(costs[1..], [BATTLEGROUNDS_START_ROUND_TRIPS; 2]);
+    pool.close().await;
+    admin.close().await;
+}
+
+/// #10124: a finished match with a result row and a kept log, seeded on the store alone (no engine
+/// game is played): its catalog version is unshipped, so opening it is refused without folding, while
+/// the page-open reads still run exactly as a watched replay's do.
+async fn seed_finished_replay(app: &Arc<jackioh_server::app::App>, id: &str, p1: &str, p2: &str) {
+    use jackioh_engine::{Action, ActionBody, PlayerId as Seat};
+    use jackioh_server::db::store::{MatchRow, ResultRow};
+
+    let now = app.daily.now();
+    let created_at = now - 3_600_000;
+    let row: MatchRow = serde_json::from_value(serde_json::json!({
+        "id": id,
+        "seed": "replay-pin-seed",
+        "players": [p1, p2],
+        "decks": [[], []],
+        "catalogVersion": "v0.0.1-old",
+        "status": "live",
+        "createdAt": created_at,
+        "finishedAt": null,
+        "clocks": serde_json::to_value(initial_clocks(created_at)).expect("clocks"),
+    }))
+    .expect("a match row");
+    let mut tx = app.db.begin(None).await.expect("a transaction");
+    tx.matches_create(&row).await.expect("the match row");
+    let log: Vec<MatchActionRow> = [Seat::P1, Seat::P2]
+        .into_iter()
+        .enumerate()
+        .map(|(n, seat)| MatchActionRow {
+            match_id: id.to_string(),
+            seq: i64::try_from(n + 1).expect("a small seq"),
+            action: Action::new(ActionBody::EndTurn, seat, format!("replay-pin-{n}")),
+            at: created_at,
+        })
+        .collect();
+    tx.matches_append_actions(&log).await.expect("the log");
+    let result: ResultRow = serde_json::from_value(serde_json::json!({
+        "matchId": id,
+        "players": [p1, p2],
+        "winnerProfileId": p1,
+        "reason": "concede",
+        "turns": 5,
+        "endedAt": now,
+        "ratingBefore": [1000, 1000],
+        "ratingAfter": [1000, 1000],
+    }))
+    .expect("a result row");
+    tx.results_insert(&result).await.expect("the result");
+    tx.matches_finish(id, now).await.expect("the finish");
+    tx.commit().await.expect("commit");
+}
+
+/// #10124: `GET /api/replays/:matchId` of a kept opening: the caller lookup, then one transaction
+/// holding the page open's single matches-row read, the fold already refused and kept. Before, 11:
+/// the seat check, the actions count, the row and the result read one statement each beside the same
+/// lookup and commit (an uncached open read two more, the series and the mode, for 14 against 9 now).
+const REPLAY_PAGE_OPEN_ROUND_TRIPS: usize = 8;
+
+#[tokio::test]
+async fn pins_a_replay_page_open() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (me, token) = active_user(&admin, &app).await;
+    let (other, _) = active_user(&admin, &app).await;
+    let match_id = uuid::Uuid::new_v4().to_string();
+    seed_finished_replay(&app, &match_id, &me, &other).await;
+    let path = format!("/api/replays/{match_id}");
+
+    // The first request opens the connection and prepares the statements; the opening is refused
+    // without folding (an unshipped catalog) and kept, so the measured page turn reads no log.
+    let (status, body) = get(&app, &path, &token).await;
+    assert_eq!(status, 422, "{body}");
+    settle(&pool).await;
+    let ready = proxy.ready();
+    let (status, body) = get(&app, &path, &token).await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["error"]["code"], "replay_unavailable", "{body}");
+    assert_eq!(body["error"]["details"]["reason"], "earlier_patch", "{body}");
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, REPLAY_PAGE_OPEN_ROUND_TRIPS);
     pool.close().await;
     admin.close().await;
 }
