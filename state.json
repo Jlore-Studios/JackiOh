@@ -6066,6 +6066,13 @@
     "10147": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T06:58:27Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 2 (the AI): it screens and may change AI_EVAL.keyword.crit in crates/ai/src/config.rs, a weight the AI's evaluation and so its decisions read"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
