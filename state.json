@@ -66228,6 +66228,10 @@
       "10103": {
         "at": "2026-12-29T01:30:51Z",
         "why": "Confirmed Rematch.tsx:221 hides the whole panel whenever connection is not open, so a mid-results reconnect clears the incoming, waiting and error lines the component already holds."
+      },
+      "10105": {
+        "at": "2026-12-29T01:31:03Z",
+        "why": "Confirmed importOrFetch.ts:13-27 refetches the whole fallback dictionary on every load after one failed import, with es.json and zh-CN.json (~464 KB and ~442 KB) in apps/web/src/i18n/."
       }
     },
     "auto_approved": [
