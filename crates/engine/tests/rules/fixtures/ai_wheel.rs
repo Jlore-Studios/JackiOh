@@ -186,11 +186,14 @@ pub static AI_WHEEL_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock::ne
             ASK_ENEMY.id.clone(),
             both(Script {
                 cry: Some(hook(|_ctx| {
-                    vec![choose_mode(json_as(json!({
-                        "options": ["left", "right"],
-                        "step": PICKED,
-                        "by": "enemy",
-                    })))]
+                    vec![
+                        damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 3 }))),
+                        choose_mode(json_as(json!({
+                            "options": ["left", "right"],
+                            "step": PICKED,
+                            "by": "enemy",
+                        }))),
+                    ]
                 })),
                 resume: IndexMap::from([(PICKED, hook(|_ctx| vec![]))]),
                 ..Script::default()
@@ -201,6 +204,7 @@ pub static AI_WHEEL_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock::ne
 
 /// Registers the header's catalog and scripts on this thread.
 pub fn register_ai_wheel() {
+    jackioh_ai::register_judge();
     setup_catalog();
     let mut defs = vanilla_catalog(2 * DECK_SIZE, 1);
     for card in [

@@ -8,7 +8,11 @@ import type { BgTribe } from "./BgTribe";
 /**
  * BG8.
  */
-export type BgAugment = { id: string, name: string, tier: BgAugmentTier, category: BgAugmentCategory, text: string, 
+export type BgAugment = { id: string, name: string, 
+/**
+ * The pictogram `bgIcons.tsx` draws for it, distinct across augments.
+ */
+icon: string, tier: BgAugmentTier, category: BgAugmentCategory, text: string, 
 /**
  * The rounds it may be offered on.
  */

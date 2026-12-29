@@ -105,6 +105,7 @@ rounds) → the shop → the shop ends (end-of-shop effects, unspent gold lost) 
   lanes freely in the shop. Lanes matter: adjacency and cleave are real, and Units attack from left to right.
 
 The numbers were tuned over simulated lobbies (#9264). `crates/tools/src/battlegrounds/targets.rs` holds what they are tuned to, and a daily check keeps them there.
+`.github/workflows/battlegrounds.yml` plays thousands more lobbies of bots every day and keeps one issue of the cards and comps that are out of line (#9956).
 
 ## BG4. Units, tribes and Radiant copies
 
@@ -246,7 +247,7 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
   Filtered by patch, tier and tribe.
 - And yours: your average place, top 4 rate, 1sts, best heroes and last games, each with its place, hero, last warband, augments and rating
   change.
-- **From people's seats in ranked games only.** There is no gather lane: no self-play fills it, so it starts thin and grows.
+- **From people's seats in ranked games only.** There is no gather lane: no self-play fills it, so it starts thin and grows. The bots' daily games (#9956) are files of their workflow's runs and never reach it.
 - Counts are folded into totals as a game ends, one row a card a patch, in the game's own transaction. What the page
   shows of them moves only every so many games and seats, so it never tells which seats of a game were bots'. No game keeps its full record past 7 days.
 - On the server (§18.14, R9259000 to R9259005): `GET /api/battlegrounds/stats` and `GET /api/battlegrounds/me/stats`.

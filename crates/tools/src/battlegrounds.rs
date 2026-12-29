@@ -2,7 +2,8 @@
 //! [--deal] [--lean N] [--gift unit|spell|backrow] [--weigh N] [--raw FILE] [--from N] [--save FILE]`
 //! (docs/battlegrounds.md BG11): whole lobbies of bots (`bg_bot_step`), how each strength, hero, tribe, augment, Unit and backrow card places (`tables`), which cards
 //! and comps are out of line (`comps`, #9955), and what misses the balance pass's targets (`targets`, #9264).
-//! `battlegrounds add FILE…` reports several `--save`d runs as one (`saved`).
+//! `battlegrounds add FILE…` reports several `--save`d runs as one (`saved`), and `battlegrounds daily DAYS --out DIR`
+//! what the days of games the workflow keeps say together (`daily`, #9956).
 //!
 //! Game `n` folds from the seed `X-n`, its salts a count of its steps, its seats at strengths 1 to 5 in turn, all at
 //! `--strength`, or at `--strengths`, one a seat, moved on by a seat each game so that no strength keeps one. A step
@@ -46,13 +47,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 mod comps;
+mod daily;
 mod saved;
 mod tables;
 mod targets;
 mod weigh;
 
 use comps::Stood;
-use saved::{Played, join, lines, read};
+use daily::{DailyArgs, daily};
+use saved::{Played, join, lines, read, rules};
 use tables::{STEP_SECONDS, print, report, step_seconds};
 use weigh::{Weighed, weigh};
 
@@ -73,6 +76,8 @@ enum Command {
     Sim(SimArgs),
     /// Several runs of `sim --save` reported as one run of all their games.
     Add(AddArgs),
+    /// The days `.github/workflows/battlegrounds.yml` has played, together: what is broken, how sure and since when.
+    Daily(DailyArgs),
 }
 
 #[derive(clap::Args, Debug)]
@@ -150,6 +155,29 @@ struct SimArgs {
     json: bool,
 }
 
+impl Default for SimArgs {
+    fn default() -> SimArgs {
+        SimArgs {
+            games: 1,
+            from: 0,
+            seats: BG_SEATS_MAX,
+            seed: "sim".into(),
+            strength: None,
+            strengths: None,
+            deal: false,
+            lean: None,
+            gift: None,
+            weigh: None,
+            quick: false,
+            trial: None,
+            raw: None,
+            save: None,
+            time: false,
+            json: false,
+        }
+    }
+}
+
 /// One seat at the end of its game.
 #[derive(Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -223,6 +251,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     match args.command {
         Command::Sim(args) => sim(&args),
         Command::Add(args) => add(&args),
+        Command::Daily(args) => daily(&args),
     }
 }
 
@@ -261,7 +290,7 @@ fn sim(args: &SimArgs) -> anyhow::Result<()> {
         std::fs::write(path, raw_lines(&played)?).with_context(|| format!("writing {}", path.display()))?;
     }
     if let Some(path) = &args.save {
-        std::fs::write(path, lines(args, &content, &played)?)
+        std::fs::write(path, lines(args, &content, rules(&content)?, &played)?)
             .with_context(|| format!("writing {}", path.display()))?;
     }
     show(args, &content, &played, args.json)
@@ -702,21 +731,9 @@ mod tests {
     fn args(seats: usize) -> SimArgs {
         SimArgs {
             games: 2,
-            from: 0,
             seats,
             seed: "tools-test".into(),
-            strength: None,
-            strengths: None,
-            deal: false,
-            lean: None,
-            gift: None,
-            weigh: None,
-            quick: false,
-            trial: None,
-            raw: None,
-            save: None,
-            time: false,
-            json: false,
+            ..SimArgs::default()
         }
     }
 
@@ -963,8 +980,8 @@ mod tests {
     /// Runs of `args`, saved and read back.
     fn saved(runs: &[(&str, SimArgs)], content: &BgContent) -> anyhow::Result<(SimArgs, BgContent, Played)> {
         let read = runs.iter().map(|(name, args)| {
-            let text = lines(args, content, &play_all(args, content))?;
-            parse(name, &text)
+            let text = lines(args, content, String::new(), &play_all(args, content))?;
+            parse(name, text.as_bytes())
         });
         join(read.collect::<anyhow::Result<_>>()?)
     }
@@ -1026,7 +1043,7 @@ mod tests {
             ..args(2)
         };
         let text = |args: &SimArgs, content: &BgContent| {
-            lines(args, content, &play_all(args, content)).expect("they serialize")
+            lines(args, content, String::new(), &play_all(args, content)).expect("they serialize")
         };
         let trial = serde_json::json!({ "units": { "bg-krul": { "health": 90 } } });
         let changed = tried(&content, trial).expect("valid content");
@@ -1044,7 +1061,8 @@ mod tests {
         };
         let first = text(&own, &content);
         let refused = |other: &str| {
-            let runs = [("first", first.as_str()), ("other", other)].map(|(name, text)| parse(name, text));
+            let runs = [("first", first.as_str()), ("other", other)]
+                .map(|(name, text)| parse(name, text.as_bytes()));
             let runs = runs.into_iter().collect::<anyhow::Result<_>>();
             runs.and_then(join).err().map(|error| error.to_string())
         };

@@ -212,6 +212,15 @@ describe("the statistics", () => {
     expect(await screen.findByRole("dialog", undefined, SLOW)).toBeTruthy();
   });
 
+  it("augment rows and the About dialog wear the augment's icon", async () => {
+    open("?tab=augments");
+    await found(bgTestid.statsTable);
+    const row = screen.getByTestId(bgTestid.statsRow(AUGMENT));
+    expect(within(row).getByTestId(bgTestid.augmentIcon(AUGMENT)).getAttribute("aria-label")).toContain(augments[AUGMENT]?.name ?? "");
+    fireEvent.click(screen.getByRole("button", { name: augments[AUGMENT]?.name }));
+    expect(within(screen.getByTestId(bgTestid.statsAbout)).getByTestId(bgTestid.augmentIcon(AUGMENT))).toBeInTheDocument();
+  });
+
   it("a tribe has no pick rate, and no tab names a gather lane", async () => {
     open("?tab=tribes");
     await found(bgTestid.statsTable);
@@ -273,6 +282,7 @@ describe("the Yours tab", () => {
     expect(first).toHaveTextContent("Place 3");
     expect(first).toHaveTextContent("Rating 1,012 +12");
     expect(first).toHaveTextContent(augments[AUGMENT]?.name ?? "no name");
+    expect(within(first).getByTestId(bgTestid.augmentIcon(AUGMENT)).getAttribute("aria-label")).toContain(augments[AUGMENT]?.name ?? "");
     expect(within(within(first).getByRole("list", { name: "Your Units" })).getAllByRole("img")).toHaveLength(1);
     expect(screen.getByTestId(bgTestid.yoursGame("g-2"))).toHaveTextContent("Rating 990 −10");
     expect(screen.queryByTestId(bgTestid.yoursMore)).toBeNull();

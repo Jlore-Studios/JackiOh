@@ -21,6 +21,7 @@ import BattlegroundsScreen from "../BattlegroundsScreen.tsx";
 import BattlegroundsWatch from "../BattlegroundsWatch.tsx";
 import { bgConstants, bgContent, bgEntry } from "../content.ts";
 import { playbackOf } from "../playback.ts";
+import { shopEvents, tellShopEvents } from "../shop/events.ts";
 import { BattlegroundsContext } from "../store.ts";
 import { card, playedLobby, shopView, someFights, spectating, testStore, type TestStore, type Watched } from "../test/fixtures.ts";
 import { talkingEngine, type Talking } from "../test/talking.ts";
@@ -161,7 +162,10 @@ describe("R9967000 a card played in the shop", () => {
       setAudioEngineForTests(talking.engine);
       const { rerender, unmount } = renderHook(({ view }) => useBattlegroundsSound(view, seed), { initialProps: { view: shopView() } });
       for (const id of units) {
-        for (const view of played(card(id))) rerender({ view });
+        const [held, out] = played(card(id));
+        rerender({ view: held });
+        rerender({ view: out });
+        tellShopEvents(shopEvents(held, out), out);
         wait(4000);
       }
       spoken += talking.heard.length;

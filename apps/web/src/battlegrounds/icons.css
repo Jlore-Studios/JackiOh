@@ -1,0 +1,242 @@
+/* The Battlegrounds icons (bgIcons.tsx): their sizes and states, and what they inspect to. iconArt.tsx draws the pictures. */
+
+.bg-augicon,
+.bg-powericon {
+  display: inline-block;
+  flex: none;
+  border-radius: var(--radius-md);
+  cursor: var(--cursor-glove-point, pointer);
+  line-height: 0;
+}
+
+:is(.bg-augicon, .bg-powericon)[data-size="sm"] {
+  width: 24px;
+  height: 24px;
+}
+
+:is(.bg-augicon, .bg-powericon)[data-size="lg"] {
+  width: 64px;
+  height: 64px;
+}
+
+.bg-augicon__svg,
+.bg-power__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bg-augicon[data-lit="true"] .bg-augicon__svg {
+  filter: drop-shadow(0 0 4px var(--pal-gold-300));
+}
+
+.bg-power__badge {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+}
+
+.bg-power__ring {
+  fill: none;
+  stroke: var(--pal-gold-300);
+  stroke-width: 2.4;
+}
+
+/* A passive power keeps its colors in a thin ring of stone; a spent one loses them. */
+.bg-power__badge[data-state="passive"] .bg-power__ring {
+  stroke: var(--pal-stone-500);
+  stroke-width: 1.6;
+}
+
+.bg-power__badge[data-state="unusable"] .bg-power__svg {
+  filter: grayscale(0.85) brightness(0.62);
+}
+
+/* The coin stands on the rim, half outside the round, so it never hides the picture. */
+.bg-power__coin {
+  position: absolute;
+  inset-block-start: 8%;
+  inset-inline-start: 92%;
+  width: max(16px, 36%);
+  line-height: 1;
+  translate: -50% -50%;
+}
+
+.bg-power__coin .bg-coin__amount {
+  font-size: max(var(--type-xs), 23cqi);
+}
+
+.bg-power__badge[data-state="unusable"] .bg-power__coin {
+  filter: grayscale(0.9) brightness(0.75);
+}
+
+/* Room for the coin where words follow. */
+.bg-powericon:has(.bg-power__coin) {
+  margin-inline-end: var(--space-2);
+}
+
+.bg-fight-augments {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: var(--space-1);
+  gap: var(--space-2);
+}
+
+.bg-fight-augments:empty {
+  display: none;
+}
+
+/* Augments and powers beside their names. */
+.bg-placed__augments li,
+.bg-yours__game-augments li,
+.bg-owned li:has(> .bg-augicon) {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* The hero's window: the power over its words, each augment before its own. */
+.bg-owned > .bg-powericon {
+  justify-self: center;
+  margin-block: var(--space-2);
+}
+
+.bg-owned > ul:has(.bg-augicon) {
+  display: grid;
+  width: min(36rem, 100%);
+  gap: var(--space-4);
+  justify-self: center;
+}
+
+.bg-owned li:has(> .bg-augicon) {
+  gap: var(--space-5);
+  text-align: start;
+}
+
+/* ---- the icon inspect overlays ---------------------------------------------------------------- */
+
+.bg-iconpreview {
+  z-index: var(--z-dialog);
+  display: flex;
+  max-width: 260px;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--line-bright);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-2);
+  color: var(--text);
+}
+
+.bg-iconpreview__frame {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+
+.bg-iconpreview__frame .bg-augicon,
+.bg-iconpreview__frame .bg-power__badge {
+  width: 48px;
+  height: 48px;
+}
+
+.bg-iconpreview__words {
+  min-width: 0;
+  font-size: var(--type-sm);
+  line-height: max(1.25, var(--line-floor, 0));
+}
+
+.bg-iconpreview p,
+.bg-iconsheet p {
+  margin: 0;
+}
+
+.bg-iconpreview__title {
+  font-weight: var(--weight-bold);
+}
+
+.bg-iconpreview__sub {
+  color: var(--pal-gold-300);
+}
+
+.bg-iconpreview__extra {
+  color: var(--text-dim);
+}
+
+.bg-iconsheet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  box-sizing: border-box;
+  width: min(22rem, calc(100vw - 2rem));
+  height: fit-content;
+  max-height: 100%;
+  margin: auto;
+  gap: var(--space-1);
+  padding: var(--space-6);
+  border: 1px solid var(--line-bright);
+  border-radius: var(--radius-lg);
+  overflow: auto;
+  background: var(--bg-raised);
+  color: var(--text);
+  text-align: center;
+  justify-items: center;
+}
+
+.bg-iconsheet__frame {
+  width: 72px;
+  height: 72px;
+}
+
+.bg-iconsheet__frame .bg-augicon,
+.bg-iconsheet__frame .bg-power__badge {
+  width: 72px;
+  height: 72px;
+}
+
+.bg-iconsheet__title {
+  font-size: var(--type-lg);
+  font-weight: var(--weight-bold);
+}
+
+.bg-iconsheet__sub {
+  color: var(--pal-gold-300);
+}
+
+.bg-iconsheet__extra {
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+}
+
+/* ---- the icon sheet (dev only) ---------------------------------------------------------------- */
+
+.bg-iconsheet-page {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.bg-iconsheet-page__row {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.bg-iconsheet-page figure {
+  display: grid;
+  margin: 0;
+  gap: var(--space-1);
+  justify-items: center;
+  text-align: center;
+}
+
+.bg-iconsheet-page figcaption {
+  font-size: var(--type-xs);
+  color: var(--text-dim);
+}

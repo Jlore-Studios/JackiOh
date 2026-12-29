@@ -40,15 +40,17 @@
   flex: 1;
   min-height: 0;
   gap: var(--space-3);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  /* On the smallest phones the longest power scrolls into sight. */
+  grid-template-rows: repeat(2, minmax(min-content, 1fr));
 }
 
 .bg-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: 0;
   padding: var(--space-4);
   gap: var(--space-2);
   border: 1px solid var(--line);
@@ -65,7 +67,7 @@
 .bg-hero__round {
   position: relative;
   flex: none;
-  height: clamp(80px, 50dvh - 290px, 240px);
+  height: clamp(80px, 47dvh - 285px, 240px);
   aspect-ratio: 1;
 }
 
@@ -89,15 +91,22 @@
 
 .bg-hero__power {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-4);
 }
 
-.bg-hero__power > .bg-coin {
-  flex: none;
-  width: clamp(22px, 3.4dvh, 32px);
+.bg-hero__named {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  text-align: start;
+}
+
+.bg-hero__power > .bg-powericon {
+  width: clamp(40px, 6dvh, 72px);
+  height: clamp(40px, 6dvh, 72px);
 }
 
 .bg-hero__price {
@@ -162,12 +171,10 @@
   color: var(--text-dim);
 }
 
-.bg-augment > .bg-mark {
+.bg-augment > .bg-augicon {
   align-self: center;
   width: 72px;
   height: 72px;
-  font-family: var(--font-display);
-  font-size: var(--type-4xl);
 }
 
 .bg-augment h3 {
@@ -253,14 +260,11 @@
     flex: 1;
     margin-block: 0;
     gap: var(--space-2);
-    overflow: hidden auto;
-    overscroll-behavior: contain;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: minmax(min-content, 1fr);
   }
 
   .bg-hero {
-    min-height: auto;
     padding: var(--space-3);
     gap: var(--space-1);
   }

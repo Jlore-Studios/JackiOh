@@ -25,6 +25,12 @@ export function usesLeftWord(usesLeft: number): string {
   return usesLeft === 1 ? t("{count} use left this turn", n) : t("{count} uses left this turn", n);
 }
 
+/** A Battlegrounds hero power's remaining uses (#9963): "1 use left", "2 uses left". */
+export function powerUsesLeftWord(usesLeft: number): string {
+  const n = { count: formatNumber(usesLeft) };
+  return usesLeft === 1 ? t("{count} use left", n) : t("{count} uses left", n);
+}
+
 export function cooldownTurnsWord(turns: number): string {
   const n = { count: formatNumber(turns) };
   return turns === 1 ? t("cooling down: {count} more turn", n) : t("cooling down: {count} more turns", n);
