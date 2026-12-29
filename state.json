@@ -6039,6 +6039,13 @@
     "10145": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T06:59:12Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 2 (The AI): it screens and may change AI_EVAL.keyword.evasive in crates/ai/src/config.rs, a weight the AI's decisions and search read"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
