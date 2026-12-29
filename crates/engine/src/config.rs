@@ -1701,6 +1701,8 @@ pub const MARKETPLACE_TABLE: &[MarketLot] = &[
 ];
 /// R2250002, R3047000: offers rolled to a player each turn start.
 pub const MARKETPLACE_OFFERS_PER_TURN: i32 = 4;
+/// R10232001: a rolled offer asks no less than its player's Credits less this.
+pub const MARKETPLACE_OFFER_FLOOR_GAP: i32 = 30;
 /// R7769020 (VG #98 ICE), §14.3: a card pack's slots; `jackioh-shared`'s `PACK_SLOTS`, which its test holds
 /// equal (the engine cannot reach the economy, CLAUDE.md rule 4).
 pub const CARD_PACK_SLOTS: usize = 5;

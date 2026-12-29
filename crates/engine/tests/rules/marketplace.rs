@@ -266,6 +266,60 @@ fn r1853001_r2250002_a_roll_draws_four_different_cards_by_the_lots_counts() {
     }
 }
 
+/// R10232001: `player` with `amount` Credits rolls their offers.
+fn rolled_with(state: &GameState, rng: &mut Rng, amount: Option<i32>) -> Vec<MarketOffer> {
+    let mut rich = state.clone();
+    rich.players[P1].market_credits = amount;
+    roll_offers(&rich, rng, MARKET_TABLE, P1)
+}
+
+fn dearest_face(def_id: &str) -> i32 {
+    let def = &registered_catalog()[def_id];
+    market_card_price(def, false).max(market_card_price(def, true))
+}
+
+#[test]
+fn r10232001_no_offer_asks_30_credits_less_than_its_player_holds() {
+    let state = board("r10232001-floor", "p1", json!({}), json!({}));
+    let mut dearest: Vec<i32> = MARKET_CARDS.iter().map(|id| dearest_face(id)).collect();
+    dearest.sort_unstable_by(|a, b| b.cmp(a));
+    let mut rng = Rng::new("r10232001-floor-draws", 0);
+    for floor in 1..=dearest[0] + 5 {
+        let reach = dearest.iter().filter(|price| **price >= floor).count();
+        for _ in 0..40 {
+            let offers = rolled_with(&state, &mut rng, Some(MARKETPLACE_OFFER_FLOOR_GAP + floor));
+            assert_eq!(
+                offers.len() as i32,
+                MARKETPLACE_OFFERS_PER_TURN,
+                "four offers still"
+            );
+            for (at, offer) in offers.iter().enumerate() {
+                let asked = dearest_face(&offer.def_id);
+                if at < reach {
+                    assert!(offer.price >= floor, "floor {floor}: {offer:?}");
+                } else {
+                    // Too few reach it: the dearest left, each on its dearer face.
+                    assert_eq!(asked, dearest[at], "floor {floor}: {offer:?}");
+                    assert_eq!(offer.radiant, Some(true));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn r10232001_a_player_with_30_credits_or_fewer_is_offered_every_card_as_before() {
+    let state = board("r10232001-poor", "p1", json!({}), json!({}));
+    for seed in 0..40 {
+        let seed = format!("r10232001-poor-{seed}");
+        let roll = |amount| rolled_with(&state, &mut Rng::new(&seed, 0), amount);
+        let unheld = roll(None);
+        for amount in [0, 1, MARKETPLACE_OFFER_FLOOR_GAP] {
+            assert_eq!(roll(Some(amount)), unheld);
+        }
+    }
+}
+
 #[test]
 fn r1853001_a_lot_is_radiant_one_time_in_five() {
     let state = board("r1853001-radiant", "p1", json!({}), json!({}));

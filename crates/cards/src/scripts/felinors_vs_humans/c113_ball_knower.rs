@@ -96,14 +96,15 @@ mod tests {
         (format!("{OFFER_OPTION_PREFIX}{at}"), cards[at].clone())
     }
 
-    /// Played on a seed whose first `past` (or current) option acts nothing from a hand: an old Tatches the
-    /// Totem (M #87) summons itself out of it after a tribal play like this one.
+    /// Played on a seed whose first `past` (or current) option acts nothing in a hand: an old Tatches the
+    /// Totem (M #87) summons itself out of it after a tribal play like this one, and an old Toxopid (S+ #121) adds
+    /// a Crawler as it enters.
     fn played_for_a_pick(radiant: bool, prefix: &str, past: bool) -> Scenario {
         let seed = seed_where(prefix, |seed| {
             let s = played(radiant, seed);
             let def = def_of(Some(s.state()), &place_of(&s, past).1);
             let face = if radiant { &def.radiant } else { &def.base };
-            !face.text.contains("in your hand")
+            !["in your hand", "enters your hand"].iter().any(|acts| face.text.contains(acts))
         });
         played(radiant, &seed)
     }
