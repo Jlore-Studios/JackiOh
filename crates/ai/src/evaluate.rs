@@ -2645,7 +2645,8 @@ fn lasting_mods_worth(
             | ModifierKind::LaunchWatch { .. }
             | ModifierKind::CritWatch { .. }
             | ModifierKind::RadiantPlays
-            | ModifierKind::FatigueImmune => 0.0,
+            | ModifierKind::FatigueImmune
+            | ModifierKind::RadiantFirstPlays { .. } => 0.0,
             // Lasting and unpriced: the keyword they give has no weight.
             ModifierKind::HandHasKeyword { .. } | ModifierKind::GigaUnitsAndFieldSpells => 0.0,
             // No card makes these `never`: they end with a turn or once used.

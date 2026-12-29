@@ -14,6 +14,8 @@ const SRC = dirname(fileURLToPath(import.meta.url));
 const PALETTE_MAX = 43;
 /** WCAG 2.2 AA's contrast for text (1.4.3). */
 const AA_TEXT_CONTRAST = 4.5;
+/** WCAG AAA for body text. */
+const AAA_TEXT_CONTRAST = 7;
 /** R5012000: the Tailwind defaults palette.css held before #5012; none comes back. */
 const TAILWIND_DEFAULTS = [
   "#6b7280",
@@ -192,6 +194,27 @@ describe("#2105 the palette", () => {
       const dimmed = luminance(PALETTE.get(dim?.[1] ?? "") ?? "", under, Number(dim?.[2]) / 100);
       expect(contrast(dimmed, luminance(under)), `--text-dim on ${background}`).toBeGreaterThanOrEqual(AA_TEXT_CONTRAST);
     }
+  });
+});
+
+describe("R9987001 a menu's plaque", () => {
+  it("R9987001 is quiet charcoal: its words are far past readable on it, and none of the primary's gold is in its face", () => {
+    const css = read("buttons.css");
+    /** A token that mixes a share of white into the darkest wood, as its hex-free luminance. */
+    const mixed = (token: string): number => {
+      const share = new RegExp(`${token}: color-mix\\(in srgb, var\\(--pal-white\\) (\\d+)%, var\\(--pal-wood-900\\)\\);`).exec(css)?.[1];
+      expect(share, `${token} mixes white into the wood`).toBeDefined();
+      return luminance(PALETTE.get("--pal-white") ?? "", PALETTE.get("--pal-wood-900"), Number(share) / 100);
+    };
+    const inks = { "--plaque-ink": luminance(resolved("buttons.css", "--plaque-ink") ?? ""), "--plaque-ink-soft": mixed("--plaque-ink-soft"), "the tag's --pal-brass-300": luminance(PALETTE.get("--pal-brass-300") ?? "") };
+    for (const face of ["--plaque-face", "--plaque-face-lit"]) {
+      for (const [ink, light] of Object.entries(inks)) {
+        // The softer line and the tag are 14 px bold or 16 px and up: they keep to AA on the lit face and AAA at rest.
+        const least = face === "--plaque-face" ? AAA_TEXT_CONTRAST : AA_TEXT_CONTRAST;
+        expect(contrast(mixed(face), light), `${ink} on ${face}`).toBeGreaterThanOrEqual(least);
+      }
+    }
+    expect(css).toMatch(/--primary-face: [^;]*--pal-gold-400/);
   });
 });
 

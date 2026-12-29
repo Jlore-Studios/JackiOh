@@ -64,7 +64,7 @@ mod tests {
     }
 
     #[test]
-    fn crumbles_at_t_plus_2_gains_3_zone_stays_locked() {
+    fn crumbles_at_t_plus_2_gains_5_zone_stays_locked() {
         let mut s = crash(false);
         s.play(ID, json!({ "zone": 2 }));
         s.end_turn();
@@ -76,7 +76,7 @@ mod tests {
         );
         s.expect_in_zone(ID, "graveyard");
         let in_hand = crate::resources_in_hand(&s, P1);
-        assert_eq!(in_hand.len(), 3);
+        assert_eq!(in_hand.len(), 5);
         assert!(in_hand.iter().all(|card| !card.radiant));
         assert!(is_locked(s.state(), zone(2)), "the Lock outlasts it");
     }
@@ -90,7 +90,7 @@ mod tests {
         s.play(NETHER, json!({}));
         s.expect_in_zone(ID, "graveyard");
         assert!(!crumbled(&s));
-        assert_eq!(crate::resources_in_hand(&s, P1).len(), 3);
+        assert_eq!(crate::resources_in_hand(&s, P1).len(), 5);
     }
 
     #[test]
@@ -99,9 +99,9 @@ mod tests {
             "p1": { "hand": [NETHER, FILLER], "library": filler(4), "backrow": [ID] },
             "p2": idle(),
         }));
-        set_param(s.card_mut(ID), "resources", 5);
+        set_param(s.card_mut(ID), "resources", 6);
         s.play(NETHER, json!({}));
-        assert_eq!(crate::resources_in_hand(&s, P1).len(), 5);
+        assert_eq!(crate::resources_in_hand(&s, P1).len(), 6);
     }
 
     #[test]
@@ -112,7 +112,7 @@ mod tests {
         s.end_turn();
         s.end_turn();
         let in_hand = crate::resources_in_hand(&s, P1);
-        assert_eq!(in_hand.len(), 3);
+        assert_eq!(in_hand.len(), 5);
         assert!(in_hand.iter().all(|card| card.radiant));
     }
 }

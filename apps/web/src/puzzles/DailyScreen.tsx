@@ -8,6 +8,8 @@ import { formatDay, formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { getDailyPuzzles, getOwnPuzzles, type DailyPuzzleState, type DailyPuzzles, type Puzzler } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
+import { Plaque } from "../plaque/Plaque.tsx";
+import { ResetLine } from "../plaque/ResetTag.tsx";
 import { BackLink } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
@@ -129,7 +131,7 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
       <div className="one-screen__body one-screen__stack">
         <section className="panel puzzles-panel">
           <h2>{heading}</h2>
-          <p>{past ? t("Past puzzles stay open to play, but move no rating and no streak.") : t("Three new puzzles a day, the same for everyone.")}</p>
+          <p>{past ? t("Past puzzles stay open to play, but move no rating and no streak.") : <ResetLine period="day" />}</p>
           {who === "account" ? (
             <p data-testid={own.kind === "ready" ? puzzlesTestid.dailyStreak : undefined} {...heldLine(own.kind !== "ready")}>
               {streakLine((own.kind === "ready" ? own.value : OWN_STAND_IN).streak)}
@@ -147,16 +149,15 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
             <ul className="puzzles-cards">
               {read.value.puzzles.map(({ tier, puzzle, state }) => (
                 <li key={tier}>
-                  <button
-                    type="button"
+                  <Plaque
+                    name={tierName(tier)}
                     className="puzzles-card"
                     data-testid={puzzlesTestid.dailyTier(tier)}
                     data-state={state}
                     disabled={puzzle === null}
                     onClick={() => navigate(dailyPath(day, tier))}
                   >
-                    <span className="puzzles-card__name">{tierName(tier)}</span>
-                    <span className="puzzles-card__line">
+                    <span className="plaque__line">
                       {puzzle === null
                         ? waits || busy
                           ? t("Still being made…")
@@ -165,7 +166,7 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
                           ? t("Rating {rating}", { rating: formatNumber(puzzle.rating) })
                           : `${stateLine(state)} · ${t("Rating {rating}", { rating: formatNumber(puzzle.rating) })}`}
                     </span>
-                  </button>
+                  </Plaque>
                 </li>
               ))}
             </ul>
