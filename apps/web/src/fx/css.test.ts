@@ -173,6 +173,7 @@ const EXISTING_DURATION_LITERALS = [
 
 const DOM_KINDS = {
   splat: "fx-splat-pop",
+  causeTag: "fx-cause-tag-in",
   rays: "fx-rays-spin",
   sheen: "fx-sheen-sweep",
   ghost: "fx-ghost-fly",

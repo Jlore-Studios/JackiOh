@@ -54,6 +54,7 @@ pub mod field_spell_stay;
 pub mod float_discount;
 pub mod fragile;
 pub mod freeze;
+pub mod frenzy;
 pub mod fused_activations;
 pub mod fvh_bomb_whisperer_bans;
 pub mod gauntlet;
