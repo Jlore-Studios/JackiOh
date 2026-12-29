@@ -96,7 +96,8 @@ The custom domains and Access are `infra/cloudflare.json`'s.
   errors) is logged (`server.image_check_failed`, `server.retire_failed`), the request goes through,
   and a later request asks again, no sooner than `IMAGE_CHECK_RETRY_MS` after the last try.
 - **It answers Amplify for Roblox** (R9324004). `GET /api/auth/roblox-profile` (`src/roblox.ts`) asks Roblox who
-  a player is, with the token Amplify sends, and adds a made-up address. It starts no container, and answers 404
+  a player is, with the token Amplify sends, and adds a made-up address. Both sites' backends ask jackioh.com's,
+  since Access guards staging's (R9324011). It starts no container, and answers 404
   while `AMPLIFY_BACKEND_URL` is empty. An address whose tokens Roblox keeps refusing, or a token sent too often,
   gets a 429 with `Retry-After`. A call Roblox has yet to answer counts as refused until it does, and an IPv6
   address counts by its /56, as the server's limits do (R190).

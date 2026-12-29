@@ -240,26 +240,34 @@ fn survive_one_blocking_line() {
     assert!(!best.hero_dead && best.health == 4);
 }
 
-/// VG #197 Tempo Discard: "End of turn: Give a card in your hand Cast on Discard.", a `choose_from_hand`
-/// prompt that parks the turn's end until the solver answers it.
+/// VG #197 Tempo Discard in `PARKING_VERSION`: "End of turn: Give a card in your hand Cast on Discard.", a
+/// `choose_from_hand` prompt that parks the turn's end until the solver answers it (random since #9994).
 const TEMPO_DISCARD: &str = "vainglorious-197";
+const PARKING_VERSION: &str = "v0.10.1d";
 
 /// The enemy's unit row is already empty, but Submit leaves the game running on Tempo Discard's prompt.
 fn submit_parked_on_a_prompt() -> Puzzle {
-    puzzle(
+    let parked = puzzle(
         Goal::ClearBoard,
         json!({
             "seed": "r8353000-parked-submit", "turn": 9, "active": "p1",
             "p1": { "hand": [VANILLA], "backrow": [{ "def": TEMPO_DISCARD, "faceUp": true }], "mana": 0 },
         }),
-    )
+    );
+    Puzzle {
+        catalog_version: PARKING_VERSION.to_string(),
+        ..parked
+    }
 }
 
 #[test]
 fn r8353000_a_prompt_parking_submit_is_walked_on() {
     let puzzle = submit_parked_on_a_prompt();
-    let opening = build_puzzle_game(&puzzle.position, puzzle.stop()).expect("builds");
-    let submitted = play(&opening, ActionBody::EndTurn, "submit");
+    let submitted = under_version(PARKING_VERSION, || {
+        let opening = build_puzzle_game(&puzzle.position, puzzle.stop()).expect("builds");
+        play(&opening, ActionBody::EndTurn, "submit")
+    })
+    .expect("a carried version");
     assert!(
         submitted.result.is_none() && submitted.pending.is_some(),
         "the turn's end is parked"

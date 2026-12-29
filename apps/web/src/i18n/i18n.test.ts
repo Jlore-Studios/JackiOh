@@ -30,6 +30,7 @@ import { SETTINGS_SLOTS } from "../settings/slots.ts";
 import { STALE_CATALOG_KEPT_MESSAGE, STALE_CATALOG_MESSAGE } from "../game/deckbuilder/sync.ts";
 import { assaultContent } from "../wasm/index.ts";
 import { bgContent } from "../battlegrounds/content.ts";
+import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import chineseJson from "../../../../crates/cards/chinese.json";
 import hallOfFame from "../../../../crates/run/src/puzzle/hall_of_fame.json";
@@ -67,7 +68,6 @@ import {
 import LanguageButton from "./LanguageButton.tsx";
 import type { Dictionary, Locale } from "./i18n.ts";
 import zhCN from "./zh-CN.json";
-import es from "./es.json";
 import { files } from "../test/sourceFiles.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -842,14 +842,15 @@ describe("R711000 internationalisation and reader language", () => {
       return !(cut < 0 ? text : text.slice(0, cut)).includes(`"${sentence}"`);
     });
     expect(reworded.map(named)).toEqual([]);
-    // Spanish is hidden, so `setLocale` cannot show it: each sentence needs its own `es.json` key.
-    expect(held.filter(({ sentence }) => !Object.hasOwn(es, sentence)).map(named)).toEqual([]);
 
     const sent = [...held.filter(({ sentence }) => sentence !== template), filled];
     expect(sent.filter(({ sentence }) => t(sentence) !== sentence).map(named)).toEqual([]);
     await setLocale("zh-CN");
     const unread = sent.filter(({ sentence }) => !HAN.test(t(sentence)) || ENGLISH_RUN.test(t(sentence)));
     expect(unread.map(named)).toEqual([]);
+    // A load that fails keeps Chinese in force, which differs from the English too, so the switch is asserted.
+    await expect(setLocale("es")).resolves.toBe("es");
+    expect(sent.filter(({ sentence }) => t(sentence) === sentence).map(named)).toEqual([]);
   });
 
   it("R711000 every sentence the client wraps in t() has a zh-CN entry", () => {
@@ -883,7 +884,7 @@ describe("R711000 internationalisation and reader language", () => {
     fed.push({ table: "modeText", value: cell.label });
     if (cell.detail !== undefined) fed.push({ table: "modeText", value: cell.detail });
     for (const anomaly of Object.values(ANOMALIES)) fed.push({ table: "ANOMALIES", value: anomaly.name });
-    for (const cosmetic of COSMETICS) fed.push({ table: "COSMETICS", value: cosmetic.name });
+    for (const { id } of COSMETICS) fed.push({ table: "COSMETICS", value: COSMETIC_NAMES[id] ?? "" });
     for (const words of [...Object.values(MARK_WORDS), UNKNOWN_MARK_WORDS]) {
       fed.push({ table: "MARK_WORDS", value: words.name });
       fed.push({ table: "MARK_WORDS", value: words.text });
@@ -949,11 +950,12 @@ describe("R711000 internationalisation and reader language", () => {
     let held = 0;
     for (const cosmetic of COSMETICS) {
       if (!("card" in cosmetic)) continue;
+      const name = COSMETIC_NAMES[cosmetic.id] ?? "";
       const cardName = (cards[cosmetic.card] as { name: unknown } | undefined)?.name;
-      expect(typeof cardName, `COSMETICS: ${JSON.stringify(cosmetic.name)} has no chinese.json name`).toBe("string");
-      const entry = (zhCN as Record<string, unknown>)[cosmetic.name];
-      expect(typeof entry, `COSMETICS: ${JSON.stringify(cosmetic.name)}`).toBe("string");
-      expect(entry as string, `COSMETICS: ${JSON.stringify(cosmetic.name)}`).toContain(cardName as string);
+      expect(typeof cardName, `COSMETICS: ${JSON.stringify(name)} has no chinese.json name`).toBe("string");
+      const entry = (zhCN as Record<string, unknown>)[name];
+      expect(typeof entry, `COSMETICS: ${JSON.stringify(name)}`).toBe("string");
+      expect(entry as string, `COSMETICS: ${JSON.stringify(name)}`).toContain(cardName as string);
       held += 1;
     }
     expect(held).toBeGreaterThan(0);
