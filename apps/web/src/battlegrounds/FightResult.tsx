@@ -1,5 +1,5 @@
-// The end of a fight (R9261001): whom the viewer fought, how it went, the tiers its damage adds up from, and the hero
-// who takes it. All of it is the host's result: the damage's parts are the crate's own.
+// The end of a fight (R9261001) where there is no board to tell it on (fight/Finale.tsx): whom the viewer fought, how it
+// went, the tiers its damage adds up from, and the hero who takes it. All of it is the host's result.
 
 import { useContext, useEffect, useRef, type CSSProperties, type ReactElement } from "react";
 
@@ -26,13 +26,13 @@ export function foeName(view: BgView, foe: BgFightView["foe"], viewer: number | 
 
 type Outcome = "won" | "lost" | "tied";
 
-function outcomeOf({ result, side }: BgFightView): Outcome {
+export function outcomeOf({ result, side }: BgFightView): Outcome {
   if (result.winner === "draw") return "tied";
   return result.winner === side ? "won" : "lost";
 }
 
 /** `watched` is the name of the player watched, for one who did not fight (R9939000). */
-function headline(outcome: Outcome, watched: string | null): string {
+export function headline(outcome: Outcome, watched: string | null): string {
   if (watched !== null && outcome !== "tied") {
     return outcome === "won" ? t("{name} won the fight", { name: watched }) : t("{name} lost the fight", { name: watched });
   }
@@ -40,13 +40,15 @@ function headline(outcome: Outcome, watched: string | null): string {
   return outcome === "lost" ? t("You lost the fight") : t("The fight was a tie");
 }
 
-function damageLine(fight: BgFightView, outcome: Outcome, watched: string | null): string {
+export function damageLine(fight: BgFightView, outcome: Outcome, watched: string | null): string {
   const damage = formatNumber(fight.damage);
   if (outcome === "tied") return t("No one takes damage.");
   if (outcome === "lost" && watched !== null) return t("{name} takes {damage} damage.", { name: watched, damage });
   if (outcome === "lost") return t("You take {damage} damage.", { damage });
   return fight.foe.ghost ? t("A ghost takes no damage.") : t("They take {damage} damage.", { damage });
 }
+
+export const capLine = (cap: number): string => t("At most {damage} this round", { damage: formatNumber(cap) });
 
 /** Its place in the order the sum is told in, which between.css turns into a delay. */
 const told = (at: number): CSSProperties => ({ "--told": at }) as CSSProperties;
@@ -90,23 +92,26 @@ function Sum({ fight, parts }: { fight: BgFightView; parts: BgDamageParts }): Re
       <p className="bg-sum__damage" style={told(end)}>
         <span className="bg-heard">{t("Damage")}</span>
         <strong data-testid={bgTestid.damage}>{formatNumber(damage)}</strong>
-        {parts.cap !== undefined && <span className="bg-sum__cap">{t("At most {damage} this round", { damage: formatNumber(parts.cap) })}</span>}
+        {parts.cap !== undefined && <span className="bg-sum__cap">{capLine(parts.cap)}</span>}
       </p>
     </div>
   );
 }
 
+type Left = NonNullable<BgDamageParts["left"]>;
+
+/** Whom it left with what, for a reader; a portrait shows the same. */
+export const hitWords = (view: BgView, seat: number, viewer: number | null, { health, armor }: Left): string =>
+  `${seatName(view, seat, viewer)}. ${t("{health} Health, {armor} Armor", { health: formatNumber(health), armor: formatNumber(armor) })}`;
+
 /** The hero who takes it, before and after. */
-function Hit({ view, seat, viewer, left, at }: { view: BgView; seat: number; viewer: number | null; left: NonNullable<BgDamageParts["left"]>; at: number }): ReactElement {
+function Hit({ view, seat, viewer, left, at }: { view: BgView; seat: number; viewer: number | null; left: Left; at: number }): ReactElement {
   const own = view.seats[seat];
-  const words = ({ health, armor }: { health: number; armor: number }): string =>
-    t("{health} Health, {armor} Armor", { health: formatNumber(health), armor: formatNumber(armor) });
-  const figure = ({ health, armor }: { health: number; armor: number }): string =>
-    armor > 0 ? `${formatNumber(health)}+${formatNumber(armor)}` : formatNumber(health);
+  const figure = ({ health, armor }: Left): string => (armor > 0 ? `${formatNumber(health)}+${formatNumber(armor)}` : formatNumber(health));
   return (
     <div className="bg-hit" style={told(at)} data-testid={bgTestid.hit} data-out={left.health <= 0 ? "true" : undefined}>
       <HeroPortrait hero={own?.hero} state={left.health <= 0 ? "out" : "hurt"} />
-      <span className="bg-heard">{`${seatName(view, seat, viewer)}. ${words(left)}`}</span>
+      <span className="bg-heard">{hitWords(view, seat, viewer, left)}</span>
       <span className="bg-hit__health" aria-hidden="true">
         {own !== undefined && <s>{figure(own)}</s>} <strong>{figure(left)}</strong>
       </span>

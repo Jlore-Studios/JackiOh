@@ -1,6 +1,7 @@
 //! Whom a skirmish's attacker may name (R9249022), and what its cards print (R9251000); `crates/run/src/battlegrounds/combat_tests.rs` has the rest.
 
 use jackioh_engine::combat::why_cannot_attack;
+use jackioh_engine::config::{SKIRMISH_KEYWORD_POOL, SKIRMISH_LACKS};
 use jackioh_engine::effects::{
     buff_this_turn, damage_all, destroy, grant_keyword, grant_random_keywords, launch_waiting_starship,
     random_pool_in, random_pool_keywords, set_stats, summon,
@@ -512,6 +513,8 @@ fn r9255000_a_field_trap_that_revealed_is_set_again_where_it_stands() {
     let trap = put_at(&mut state, &field_trap.id, back_slot(P1, 2));
     let plain = put_at(&mut state, &crater_trap().id, back_slot(P1, 3));
     let card = live_mut(&mut state, &trap.id);
+    card.memory.insert("tavernTier".into(), json!(4));
+    let was = card.clone();
     card.face_up = Some(true);
     card.memory.insert("sprung".into(), json!(true));
     let named = |state: &GameState| {
@@ -519,14 +522,14 @@ fn r9255000_a_field_trap_that_revealed_is_set_again_where_it_stands() {
         seen.contains(&format!("\"{}\"", field_trap.id))
     };
     assert!(named(&state));
-    set_down(&mut state, &trap.id).expect("a step");
+    set_down(&mut state, &was).expect("a step");
     let card = live(&state, &trap.id);
-    assert_eq!((card.face_up, card.memory.len()), (Some(false), 0));
+    assert_eq!((card.face_up, &card.memory), (Some(false), &was.memory));
     assert_eq!(card.zone, trap.zone);
     assert!(!named(&state), "face down");
     let before = hash_state(&state);
     assert!(
-        set_down(&mut state, &plain.id).is_err(),
+        set_down(&mut state, &plain).is_err(),
         "a Trap is spent as it springs"
     );
     assert_eq!(hash_state(&state), before);
@@ -548,17 +551,27 @@ fn r9255000_a_keyword_lent_is_taken_back() {
     assert!(!strikes_first(&state));
 }
 
-/// R9944000's three.
-const GONE: [Keyword; 3] = [Keyword::Immutable, Keyword::Lifesteal, Keyword::Rush];
+/// R9944000's three and R9968000's five.
+const GONE: [Keyword; 8] = [
+    Keyword::Immutable,
+    Keyword::Lifesteal,
+    Keyword::Rush,
+    Keyword::Deft,
+    Keyword::Evasive,
+    Keyword::Frenzy,
+    Keyword::Pierce,
+    Keyword::Trample,
+];
 
 #[test]
-fn r9944000_a_skirmish_strips_the_three_and_lands_no_grant_of_one() {
+fn r9944000_r9968000_a_skirmish_strips_what_it_lacks_and_lands_no_grant_of_one() {
+    assert!(GONE.iter().map(Keyword::kind).eq(SKIRMISH_LACKS));
     let mut state = board("r9944000-strip");
     let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 1));
     let card = live_mut(&mut state, &unit.id);
     card.granted_keywords = GONE.into_iter().chain([Keyword::Taunt]).collect();
     let held = |state: &GameState| unit_view(state, &live(state, &unit.id)).keywords;
-    assert_eq!(held(&state).len(), 4, "a game keeps them all");
+    assert_eq!(held(&state).len(), GONE.len() + 1, "a game keeps them all");
     assert!(is_immutable(&state, &live(&state, &unit.id)));
 
     state.skirmish = Some(Skirmish::default());
@@ -568,7 +581,7 @@ fn r9944000_a_skirmish_strips_the_three_and_lands_no_grant_of_one() {
     let target = json!({ "of": "instance", "instanceId": unit.id });
     let give = |keyword: Keyword| grant_keyword(json_as(json!({ "target": target, "keyword": keyword })));
     let lend = buff_this_turn(json_as(
-        json!({ "target": target, "attack": 1, "keywords": [Keyword::Rush, Keyword::Pierce] }),
+        json!({ "target": target, "attack": 1, "keywords": [Keyword::Rush, Keyword::Cleave] }),
     ));
     let grants: Vec<_> = GONE
         .into_iter()
@@ -581,13 +594,13 @@ fn r9944000_a_skirmish_strips_the_three_and_lands_no_grant_of_one() {
         &state.applied.last().expect("a step").events,
         GameEvent::KeywordGranted { keyword, .. } => keyword
     );
-    assert_eq!(told, [&Keyword::Reborn, &Keyword::Pierce]);
-    assert_eq!(held(&state), [Keyword::Taunt, Keyword::Reborn, Keyword::Pierce]);
+    assert_eq!(told, [&Keyword::Reborn, &Keyword::Cleave]);
+    assert_eq!(held(&state), [Keyword::Taunt, Keyword::Reborn, Keyword::Cleave]);
 }
 
 #[test]
-fn r9944000_a_random_keyword_in_a_skirmish_is_never_one_of_the_three() {
-    let mut state = board("r9944000-pool");
+fn r9968000_a_random_keyword_in_a_skirmish_is_from_its_own_list_and_none_comes_twice() {
+    let mut state = board("r9968000-pool");
     let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 1));
     assert_eq!(random_pool_in(&state), random_pool_keywords());
     state.skirmish = Some(Skirmish::default());
@@ -600,13 +613,8 @@ fn r9944000_a_random_keyword_in_a_skirmish_is_never_one_of_the_three() {
         .iter()
         .map(|keyword| keyword.kind().as_str())
         .collect();
-    let mut rest: Vec<&str> = random_pool_keywords()
-        .iter()
-        .filter(|keyword| !GONE.contains(keyword))
-        .map(|keyword| keyword.kind().as_str())
-        .collect();
+    let mut list = SKIRMISH_KEYWORD_POOL.to_vec();
     given.sort_unstable();
-    rest.sort_unstable();
-    assert_eq!(given, rest);
-    assert_eq!(rest.len(), every - 2, "Immutable was never in it");
+    list.sort_unstable();
+    assert_eq!(given, list);
 }

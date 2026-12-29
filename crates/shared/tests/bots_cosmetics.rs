@@ -290,6 +290,8 @@ fn r1834005_nothing_below_the_owner_floor_or_too_young() {
         row("foil-prism", None, widely, Some(long_ago)),
         row("table-velvet", Some("core-002"), widely, Some(long_ago)),
         row("portrait-gary", None, widely, Some(long_ago)),
+        // R10041002: a bot is dealt its hand.
+        row("emote-popcorn", None, widely, Some(long_ago)),
         row("foil-rainbow", Some("core-002"), widely, Some(long_ago)),
         row("table-tavern", None, widely, Some(long_ago)),
         row("foil-unheard-of", Some("core-002"), widely, Some(long_ago)),

@@ -75,7 +75,7 @@ fn loadout(cards: Vec<CardPicks>, stamps: Vec<CardStamp>) -> Loadout {
         },
         cards,
         stamps,
-        automated: false,
+        ..Loadout::defaults()
     }
 }
 

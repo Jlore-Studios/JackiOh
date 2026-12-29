@@ -371,8 +371,10 @@ pub fn summon_again(state: &mut GameState, card: &CardInstance) -> Result<(), En
     })
 }
 
-/// R9255000: a Field Trap that has revealed is face down again where it stands, as if it never had.
-pub fn set_down(state: &mut GameState, id: &str) -> Result<(), EngineError> {
+/// R9255000: a Field Trap that has revealed is face down again where it stands, as if it never had. `was` is the card
+/// before it did, whose memory it has back.
+pub fn set_down(state: &mut GameState, was: &CardInstance) -> Result<(), EngineError> {
+    let id = &was.id;
     let Some(player) = find_instance(state, id)
         .filter(|card| crate::traps::is_field_trap(state, card) && card.zone.z() == ZoneName::Field)
         .map(|card| card.controller)
@@ -383,7 +385,7 @@ pub fn set_down(state: &mut GameState, id: &str) -> Result<(), EngineError> {
         if let Some(card) = find_instance_mut(sink.state, id) {
             card.face_up = Some(false);
             card.revealed = None;
-            card.memory.clear();
+            card.memory.clone_from(&was.memory);
         }
         Ok(())
     })

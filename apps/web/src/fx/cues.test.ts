@@ -1560,6 +1560,18 @@ describe("B17 card flights", () => {
     });
   });
 
+  it("R10185000 a marked draw flies no card back and keeps its sparkle", () => {
+    forDs("drawn", (D) => {
+      const land = r(FX_MOTIF_PHASES.land * D);
+      const view = fullBoardView();
+      const events: GameEvent[] = [{ type: "drawn", player: "p1", instanceId: "cY", defId: "core-055" }];
+      const env = envOf();
+      env.memory.remember(events);
+      const entry: AnimationEntry = { ...entryFor(events, view, D), drawReveal: ["cY"] };
+      expectCues(planFx(entry, view, env), [burst("sparkle", tid("hand-you"), "point", land, FLAVOR_LOOKS.Spirit.colors)]);
+    });
+  });
+
   it("B17 bounced: smoke at the card and a card back flying to the owner's hand", () => {
     forDs("bounced", (D) => {
       expectCues(plan([{ type: "bounced", instanceId: MINE_3, defId: "core-017", owner: "p1" }], D), [

@@ -267,7 +267,12 @@ async function watch(watched: Watched, givenMs: number, sees: Sees): Promise<{ e
   // To the ms, as each step is drawn: a line may start just after one.
   const steps = new MutationObserver(() => ends.push(performance.now()));
   steps.observe(document.body, { subtree: true, attributeFilter: ["data-step"] });
-  for (let ms = 0; ms < givenMs && document.querySelector("[data-step]") !== null; ms += 50) {
+  // The board stands on once its steps are over, a step past the last.
+  const playing = (): boolean => {
+    const { step, steps: all } = document.querySelector<HTMLElement>("[data-step]")?.dataset ?? {};
+    return Number(step) < Number(all);
+  };
+  for (let ms = 0; ms < givenMs && playing(); ms += 50) {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(50);
     });

@@ -85,7 +85,11 @@ reads of them without drawing lives in three small modules that import no painte
 - `starshipParts.ts`: `StarshipArt` with `starshipArtOf` and `starshipArtKey`, the names' designs
   (`STARSHIP_DESIGN_NAMES`) and each piece's module (`STARSHIP_MODULE_IDS`, `starshipModuleOf`).
 
-A module the entry loads imports these, never a painter: `net/first-load.test.ts` fails on one that does.
+The Mythics' dioramas load with them too (#3499): `dioramas/table.ts` lists every card's, `sceneData.ts` alone imports it,
+and `dioramas/index.ts` reads it through scene.ts's `installedDioramas`, so `dioramaOf` is null for every card before the
+tables are in.
+
+A module the entry loads imports these, never a painter or `dioramas/table.ts`: `net/first-load.test.ts` fails on one that does.
 
 ## The Stinkyscape set's own art
 

@@ -1,0 +1,21 @@
+/* R9945001: how many of a Starship's pieces stand on the board, on each of them, over the portrait's top right. */
+.bg-pieces {
+  position: absolute;
+  z-index: var(--z-content);
+  inset-block-start: 4%;
+  inset-inline-end: 2%;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--pal-brass-950);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  color: var(--text);
+  font-size: clamp(var(--type-xs), 9cqw, var(--type-md));
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: var(--weight-bold);
+  pointer-events: none;
+}
+
+.bg-pieces[data-whole="true"] {
+  background: var(--pal-gold-300);
+  color: var(--pal-brass-950);
+}

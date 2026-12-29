@@ -55,14 +55,19 @@ export type LiveFacts = {
 export function liveFace(info: CardInfo, card: CardView, facts: LiveFacts = {}, locale: Locale = getLocale()): FaceModel {
   const answer = face({
     call: "live",
-    card,
+    card: { ...card, defId: idFor(info, card.defId) },
     ...(info.def === undefined ? {} : { def: info.def }),
     name: info.name,
     facts: { ...facts, tallies: facts.tallies === undefined ? undefined : [...facts.tallies] },
     locale,
   });
   if (answer.answer !== "face") throw new Error(`the face model answered ${answer.answer} for a card`);
-  return answer.face;
+  return info.finish?.(answer.face) ?? answer.face;
+}
+
+/** The id the face model reads a card's words by: its own, or the one a mode gave its definition (R9952002). */
+function idFor(info: CardInfo, defId: string): string {
+  return info.finish === undefined ? defId : (info.def?.id ?? defId);
 }
 
 /** `faceModel` in the reader's language `locale`, for a memo that lists the locale it draws in (R711000). */
@@ -218,9 +223,9 @@ export function namedFace(
   const listed = named.instanceId === undefined ? null : cardInView(view, named.instanceId);
   if (listed !== null && listed.defId === named.defId) return listedFace(lookup, view, listed, locale);
   const info = infoFor(lookup, view, named.defId, named.radiant);
-  return faceModel(
+  const model = faceModel(
     {
-      defId: named.defId,
+      defId: idFor(info, named.defId),
       def: info.def,
       name: info.name,
       type: info.type,
@@ -230,6 +235,7 @@ export function namedFace(
     },
     locale,
   );
+  return info.finish?.(model) ?? model;
 }
 
 /**
