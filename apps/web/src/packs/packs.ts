@@ -6,7 +6,7 @@
 // `CardFace` and mounts the fx director itself (`PackOpening.tsx`), over the cues built here.
 
 import { CATALOG } from "@jackioh/cards";
-import { GLOBAL_PACK_NAME } from "@jackioh/server-config";
+import { GLOBAL_PACK_NAME, PACK_SLOTS } from "@jackioh/server-config";
 import { SHIPPED_SETS, type PrintedRarity } from "@jackioh/shared";
 
 import { getAudioEngine } from "../audio/engine.ts";
@@ -47,6 +47,21 @@ export const PACK_CHARGE_SCALE = 0.08;
  */
 export const PACK_CHARGE_GRAIN_MS = 150;
 export const PACK_FLIP_MS = 350;
+/** R10189000: how long the altar's light takes to drain once a pack is placed (`--pack-altar-drain-ms`). */
+export const PACK_ALTAR_DRAIN_MS = 400;
+/** R10189000: how long a placed pack rests, from the placing, before its tear plays; a slower answer lengthens it. */
+export const PACK_ALTAR_REST_MS = 1000;
+/** R10189000: how far a pressed pack moves before the press is a drag and not a tap. */
+export const PACK_LIFT_SLOP_PX = 8;
+/** R10189000: one card's flight from the altar to its place, and the gap between one leaving and the next. */
+export const PACK_DEAL_FLIGHT_MS = 450;
+export const PACK_DEAL_STAGGER_MS = 60;
+/** R10189000: when the last card has landed: the Legendary flare and the token bars wait for it. */
+export const PACK_DEAL_MS = PACK_DEAL_FLIGHT_MS + PACK_DEAL_STAGGER_MS * (PACK_SLOTS - 1);
+/** R10189000: how long the cards take to whiten and dissolve once the player is done with them. */
+export const PACK_DISSOLVE_MS = 500;
+/** R10189000: the motes left where a pack was picked up. */
+export const PACK_MOTES: BurstTuning = { count: 14, power: 0.45 };
 /** R5571000: how long a NEW stamp takes to slam onto a flipped card. */
 export const PACK_STAMP_MS = 300;
 /** R5571000: how large a NEW stamp starts before it slams down (`--pack-stamp-from`). */
@@ -134,6 +149,15 @@ export const packTestid = {
   close: "pack-close",
   fx: "pack-fx",
   pack: "pack",
+  /** R10189000: the room: its altar, and its own tray, apart from the Shop's, which stays mounted behind. */
+  room: "pack-room",
+  altar: "pack-altar",
+  altarEmpty: "pack-altar-empty",
+  roomSpot: "pack-room-spot",
+  roomCount: "pack-room-count",
+  roomStack: (pack: string) => `pack-room-stack-${pack}`,
+  roomShop: "pack-room-shop",
+  done: "pack-done",
   object: "pack-object",
   tear: "pack-object-tear",
   bars: "pack-bars",
@@ -396,6 +420,16 @@ export function orderGrantsRarestLast<T extends { rarity: CosmeticRarity }>(item
     .map((item, index) => ({ item, index }))
     .sort((a, b) => RARITY_ORDER.indexOf(a.item.rarity) - RARITY_ORDER.indexOf(b.item.rarity) || a.index - b.index)
     .map(({ item }) => item);
+}
+
+/** R10189000: the motes that mark where a pack was picked up. */
+export function moteCues(testid: string, intensity: number): FxCue[] {
+  return [tunedBurst(intensity, "sparkle", tid(testid), "area", 0, PACK_MOTES)];
+}
+
+/** R10189000: the altar scene's three sounds, the board's own: a pack picked up, placed, and put back. */
+export function playAltar(sound: "pickUp" | "drop" | "returnToHand"): void {
+  getAudioEngine().playSfx(sound);
 }
 
 /**
