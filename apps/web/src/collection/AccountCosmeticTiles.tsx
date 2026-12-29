@@ -32,6 +32,7 @@ import TokenOffer, { offerTier, useHeldTokens } from "./TokenOffer.tsx";
 
 import "../game/table.css";
 import "../settings/settings.css";
+import { cosmeticName } from "../cards/cosmeticNames.ts";
 
 type TileKind = DeckSlotKind | FaceSlotKind;
 
@@ -96,14 +97,14 @@ function Tile({
       data-rarity={cosmetic.rarity}
     >
       <TilePicture kind={kind} id={cosmetic.id} equipped={equipped} />
-      <span className="collection-tile__name">{t(cosmetic.name)}</span>
+      <span className="collection-tile__name">{cosmeticName(cosmetic.id)}</span>
       <span className="collection-tile__rarity">{t(cosmetic.rarity)}</span>
       {/* R3335002: an earned-only one says how it is earned (its Fleet track level), and no token covers it. */}
       {owned ? null : <span className="collection-tile__lock">{earnWords(cosmetic) ?? t("Locked")}</span>}
       <button
         type="button"
         className="collection-tile__button"
-        aria-label={t(cosmetic.name)}
+        aria-label={cosmeticName(cosmetic.id)}
         aria-pressed={face ? undefined : worn}
         aria-disabled={owned ? undefined : true}
         aria-keyshortcuts={INSPECT_KEY_SHORTCUT}
@@ -186,7 +187,7 @@ export default function AccountCosmeticTiles({
       {shown === null ? null : (
         <ItemPreview
           id={shown.cosmetic.id}
-          name={t(shown.cosmetic.name)}
+          name={cosmeticName(shown.cosmetic.id)}
           rarity={shown.cosmetic.rarity}
           owned={shown.owned}
           picture={<TilePicture kind={shown.kind} id={shown.cosmetic.id} equipped={equipped} />}
@@ -197,7 +198,7 @@ export default function AccountCosmeticTiles({
                 token={token}
                 spend={{ kind: "cosmetic", tier: shownTier, cosmeticId: shown.cosmetic.id }}
                 held={held}
-                name={t(shown.cosmetic.name)}
+                name={cosmeticName(shown.cosmetic.id)}
                 onRedeemed={setHeld}
                 onReveal={setGrant}
               />

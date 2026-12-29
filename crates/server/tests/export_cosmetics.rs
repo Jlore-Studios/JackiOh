@@ -1,9 +1,12 @@
 //! Generates `apps/web/src/wire/generated/cosmetics.ts` from `cosmetics.json` (SPEC §11, R1295000, R633,
 //! R3015000: each level's place on its ladder, R3343000: each card's default look), and beside it
-//! `cosmeticOffers.ts`, each version's offer as the cards it takes (R2725001), which the client loads after
+//! `cosmeticNames.ts`, each cosmetic's English name, which only screens loaded later draw, so the first load
+//! carries none of it (#3499), `cosmeticOffers.ts`, each version's offer as the cards it takes (R2725001), which the client loads after
 //! its first paint, and `levelPicks.json`, the shared logic's reading of a card's picked art level (R3015005:
 //! `level_of_pick`, `levels_below`, `worn_level`) for a fixed set of picks, which the client's `versions.test.ts`
 //! holds its own copy to row by row. A JSON file has no header comment: it is generated, do not edit it.
+
+use std::collections::BTreeMap;
 
 use jackioh_server::config::PLAYER_SETTINGS_TEXT_MAX_LENGTH;
 use jackioh_server::cosmetics::{
@@ -15,6 +18,9 @@ const OUTPUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/web/src/wi
 
 const OFFERS_OUTPUT: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/web/src/wire/generated/cosmeticOffers.ts");
+
+const NAMES_OUTPUT: &str =
+    concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/web/src/wire/generated/cosmeticNames.ts");
 
 const LEVEL_PICKS_OUTPUT: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/web/src/wire/generated/levelPicks.json");
@@ -32,6 +38,14 @@ fn json(value: &impl serde::Serialize) -> String {
     serde_json::to_string(value).unwrap_or_else(|error| panic!("cosmetics.json: {error}"))
 }
 
+/// `cosmetic` as the registry's module holds it: every field but its name, which `render_names` writes.
+fn nameless(cosmetic: &Cosmetic) -> String {
+    let full = json(cosmetic);
+    let name = format!("\"name\":{},", json(&cosmetic.name));
+    assert_eq!(full.matches(&name).count(), 1, "{full}");
+    full.replace(&name, "")
+}
+
 /// The registry's text: the header, kinds, rarities, id cap, one line per entry, each level's place and
 /// each card's default look.
 fn render() -> String {
@@ -44,7 +58,7 @@ fn render() -> String {
     out.push_str(&format!("export const COSMETIC_ID_MAX_LENGTH = {PLAYER_SETTINGS_TEXT_MAX_LENGTH};\n"));
     out.push_str("export const COSMETICS = [\n");
     for cosmetic in &cosmetics {
-        out.push_str(&format!("  {},\n", json(cosmetic)));
+        out.push_str(&format!("  {},\n", nameless(cosmetic)));
     }
     out.push_str("] as const;\n");
     // R3015000: each level's variant, rank and what it adds.
@@ -57,14 +71,37 @@ fn render() -> String {
         out.push_str(&format!("  {}: {},\n", json(id), json(level)));
     }
     out.push_str("};\n");
-    // R3343000: each card whose Default draws a level's look, tokens by their printed rarity, to that level.
-    out.push_str("export const COSMETIC_DEFAULT_LOOKS: Readonly<Record<string, string>> = {\n");
-    let mut cards: Vec<&str> = shipped_defs().keys().map(String::as_str).collect();
-    cards.sort_unstable();
-    for card in cards {
+    // R3343000: each level a card's Default draws (tokens by their printed rarity), and those cards: by all but the
+    // last part of their ids, the last parts spaced, since the first load carries them (#3499).
+    out.push_str(
+        "export const COSMETIC_DEFAULT_LOOKS: Readonly<Record<string, Readonly<Record<string, string>>>> = {\n",
+    );
+    let mut looks: BTreeMap<String, BTreeMap<&str, Vec<&str>>> = BTreeMap::new();
+    for card in shipped_defs().keys() {
         if let Some(look) = default_look(&cosmetics, card) {
-            out.push_str(&format!("  {}: {},\n", json(&card), json(&look.id)));
+            let (group, last) = card.rsplit_once('-').unwrap_or_else(|| panic!("{card} has no `-`"));
+            looks.entry(look.id.clone()).or_default().entry(group).or_default().push(last);
         }
+    }
+    for (look, groups) in &mut looks {
+        out.push_str(&format!("  {}: {{\n", json(look)));
+        for (group, lasts) in groups {
+            lasts.sort_unstable();
+            out.push_str(&format!("    {}: {},\n", json(group), json(&lasts.join(" "))));
+        }
+        out.push_str("  },\n");
+    }
+    out.push_str("};\n");
+    out
+}
+
+/// The names' text: each cosmetic's English name by its id, in the registry's order.
+fn render_names() -> String {
+    let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
+    let mut out = String::from(HEADER);
+    out.push_str("export const COSMETIC_NAMES: Readonly<Record<string, string>> = {\n");
+    for cosmetic in &cosmetics {
+        out.push_str(&format!("  {}: {},\n", json(&cosmetic.id), json(&cosmetic.name)));
     }
     out.push_str("};\n");
     out
@@ -192,9 +229,18 @@ fn every_version_has_one_offer_line_and_the_registry_none() {
     assert!(!render().contains("COSMETIC_OFFERS"));
 }
 
+/// #3499: the first load carries the registry, so the names are in a module of their own.
+#[test]
+fn every_cosmetic_has_one_name_line_and_the_registry_none() {
+    let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
+    assert_eq!(render_names().matches("\n  \"").count(), cosmetics.len());
+    assert!(!render().contains("\"name\":"));
+}
+
 #[test]
 fn export_cosmetics() {
     write_if_changed(OUTPUT, &render());
+    write_if_changed(NAMES_OUTPUT, &render_names());
     write_if_changed(OFFERS_OUTPUT, &render_offers());
 }
 

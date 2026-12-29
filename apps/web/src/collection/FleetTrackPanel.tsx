@@ -13,6 +13,7 @@ import type { FleetTrackView } from "../wire/generated/FleetTrackView.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { collectionTestid as T, earnWords } from "./collection.ts";
 import { CosmeticLook } from "./CosmeticLook.tsx";
+import { cosmeticName } from "../cards/cosmeticNames.ts";
 
 function FleetReward({ id }: { id: string }): ReactElement | null {
   const cosmetic = COSMETICS.find((entry) => entry.id === id);
@@ -21,7 +22,7 @@ function FleetReward({ id }: { id: string }): ReactElement | null {
   return (
     <li className="collection-fleet__reward" data-testid={T.fleetReward(id)} data-rarity={cosmetic.rarity}>
       <CosmeticLook id={id} cardId={null} />
-      <span className="collection-tile__name">{t(cosmetic.name)}</span>
+      <span className="collection-tile__name">{cosmeticName(id)}</span>
       {earned === null ? null : <span className="collection-tile__rarity">{earned}</span>}
     </li>
   );

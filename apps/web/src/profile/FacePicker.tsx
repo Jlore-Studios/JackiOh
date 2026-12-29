@@ -18,6 +18,7 @@ import type { FacePicks, ProfileFace as FaceIds } from "./face.ts";
 import { ProfileFace } from "./ProfileFace.tsx";
 
 import "./facePicker.css";
+import { cosmeticName } from "../cards/cosmeticNames.ts";
 
 export const facePickerTestid = {
   dialog: "face-picker",
@@ -94,7 +95,7 @@ function SlotSection({
               }}
             >
               <Drawn slot={slot} id={cosmetic.id} shown={shown} />
-              <span className="face-picker__name">{t(cosmetic.name)}</span>
+              <span className="face-picker__name">{cosmeticName(cosmetic.id)}</span>
             </button>
           </li>
         ))}
@@ -120,7 +121,7 @@ function SlotSection({
                 >
                   <Drawn slot={slot} id={cosmetic.id} shown={shown} />
                   <span className="face-picker__name">
-                    <Icon name="lock" size="sm" /> {t(cosmetic.name)}
+                    <Icon name="lock" size="sm" /> {cosmeticName(cosmetic.id)}
                   </span>
                 </li>
               ))}

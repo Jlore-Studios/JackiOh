@@ -33,7 +33,7 @@ import {
   type ProfileResponse,
 } from "../net/api.ts";
 import { announceAccountChange, readFailureOf, type ReadFailure } from "../net/gate.ts";
-import { portraitCosmeticId } from "../emotes/ownedPortraits.ts";
+import { portraitCosmeticId } from "../emotes/portraitCosmetic.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";

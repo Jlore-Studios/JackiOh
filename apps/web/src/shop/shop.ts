@@ -24,6 +24,8 @@ import type {
   PacksResponse,
   TokenBarsResponse,
 } from "../net/api.ts";
+import { cosmeticName } from "../cards/cosmeticNames.ts";
+import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
 
 export type RegistryCosmetic = {
   readonly id: string;
@@ -41,7 +43,9 @@ export type RegistryCosmetic = {
   readonly card?: string | undefined;
 };
 
-export const REGISTRY: readonly RegistryCosmetic[] = COSMETICS as unknown as readonly RegistryCosmetic[];
+export const REGISTRY: readonly RegistryCosmetic[] = (COSMETICS as unknown as readonly Omit<RegistryCosmetic, "name">[]).map(
+  (cosmetic) => ({ ...cosmetic, name: COSMETIC_NAMES[cosmetic.id] ?? cosmetic.id }),
+);
 
 /** Mirrors `CosmeticRarity::tier`. */
 export const COSMETIC_TIER_ORDER: readonly CosmeticRarity[] = ["Common", "Rare", "Epic", "Legendary", "Mythic"];
@@ -291,7 +295,4 @@ export function cosmeticSlotOutcome(slot: CosmeticSlot, points: number): string 
   }
 }
 
-export function cosmeticName(id: string): string {
-  const name = REGISTRY.find((cosmetic) => cosmetic.id === id)?.name;
-  return name === undefined ? id : t(name);
-}
+export { cosmeticName };

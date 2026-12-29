@@ -2,7 +2,7 @@
 // wears (`face`, left out for the default) and takes a pick; this only names what to draw, and an id this build
 // does not know, or anything that is no id, draws as its kind's default (R10039002).
 
-import { portraitOfCosmetic } from "../emotes/ownedPortraits.ts";
+import { portraitOfCosmetic } from "../emotes/portraitCosmetic.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import type { ProfileFace } from "../wire/generated/ProfileFace.ts";
 

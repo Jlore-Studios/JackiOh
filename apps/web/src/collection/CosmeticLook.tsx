@@ -23,7 +23,7 @@ import {
 } from "../cards/cosmetics.ts";
 import { STARSHIP_LOOK_STANDARD } from "../cards/art/starshipLooks.ts";
 import type { FaceModel } from "../cards/model.ts";
-import { portraitOfCosmetic } from "../emotes/ownedPortraits.ts";
+import { portraitOfCosmetic } from "../emotes/portraitCosmetic.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import Backdrop from "../game/Backdrop.tsx";
 import { FACE_SLOT_KINDS, type FaceSlotKind } from "../profile/face.ts";

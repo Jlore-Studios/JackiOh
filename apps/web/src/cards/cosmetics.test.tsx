@@ -98,6 +98,7 @@ import { faceModel, type FaceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 import { faceLoops } from "../profile/FaceArt.tsx";
 import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
+import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -559,7 +560,7 @@ describe("R1297000 the deck slots", () => {
     for (const kind of DECK_SLOT_KINDS) {
       const row = within(screen.getByTestId(collectionTestid.tiles(kind)));
       expect(row.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(
-        cosmeticsOf(kind).map((cosmetic) => cosmetic.name),
+        cosmeticsOf(kind).map((cosmetic) => COSMETIC_NAMES[cosmetic.id]),
       );
       expect(tile(DEFAULT_CARD_COSMETICS[kind])).toHaveAttribute("data-equipped", "true");
     }
@@ -1758,7 +1759,8 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
       ["card-back-qed", "Q.E.D.", "Mythic", 20],
     ] as const) {
       const back = COSMETICS.find((cosmetic) => cosmetic.id === id);
-      expect(back).toMatchObject({ kind: "cardBack", name, rarity, chase: false, starter: false, track: "hallOfFame", trackLevel });
+      expect(back).toMatchObject({ kind: "cardBack", rarity, chase: false, starter: false, track: "hallOfFame", trackLevel });
+      expect(COSMETIC_NAMES[id]).toBe(name);
       expect(isChaseCosmetic(id)).toBe(false);
       const look = new RegExp(`\\.pile\\[data-card-back="${id}"\\] \\{([^}]*)\\}`, "u").exec(cosmeticsCss)?.[1];
       expect(look, id).toContain("--card-back-look");

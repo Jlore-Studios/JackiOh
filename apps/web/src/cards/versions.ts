@@ -148,12 +148,18 @@ export function levelOf(id: string): VariantLevel | null {
   return Object.hasOwn(COSMETIC_LEVELS, id) ? (COSMETIC_LEVELS[id] ?? null) : null;
 }
 
+const DEFAULT_LOOKS: ReadonlyMap<string, string> = new Map(
+  Object.entries(COSMETIC_DEFAULT_LOOKS).flatMap(([look, groups]) =>
+    Object.entries(groups).flatMap(([group, lasts]) => lasts.split(" ").map((last): [string, string] => [`${group}-${last}`, look])),
+  ),
+);
+
 /**
  * R3343000: the level whose look `defId`'s Default variant draws (the server's `default_look`, by the rarity its face
  * prints): null for a card whose Default is the normal face.
  */
 export function defaultLookOf(defId: string): string | null {
-  return Object.hasOwn(COSMETIC_DEFAULT_LOOKS, defId) ? (COSMETIC_DEFAULT_LOOKS[defId] ?? null) : null;
+  return DEFAULT_LOOKS.get(defId) ?? null;
 }
 
 /** R3015000: each variant's levels, lowest first, the variants in the registry's order of their first levels. */

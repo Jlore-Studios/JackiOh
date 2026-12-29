@@ -32,9 +32,10 @@ import {
   treatmentOf,
   type GrantTreatment,
 } from "../packs/packs.ts";
-import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
+import type { CosmeticRarity } from "../wire/generated/cosmetics.ts";
 
 import "./grantReveal.css";
+import { cosmeticName } from "../cards/cosmeticNames.ts";
 
 /** One variant-level grant the server named. */
 export type GrantItem = {
@@ -70,8 +71,7 @@ export function previousLookOf(item: GrantItem): string | null {
 
 export function grantNameOf(item: GrantItem): string {
   if (item.name !== undefined) return item.name;
-  const name = COSMETICS.find((cosmetic) => cosmetic.id === item.cosmeticId)?.name;
-  return name === undefined ? item.cosmeticId : t(name);
+  return cosmeticName(item.cosmeticId);
 }
 
 function GrantedFace({ item, level }: { item: GrantItem; level: string | null }): ReactElement | null {

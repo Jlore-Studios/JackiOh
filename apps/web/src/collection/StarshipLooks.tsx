@@ -18,6 +18,7 @@ import { useEquipNotice } from "./equipNotice.ts";
 import StarshipPreview from "./StarshipPreview.tsx";
 
 import "../settings/settings.css";
+import { cosmeticName } from "../cards/cosmeticNames.ts";
 
 function rowHint(kind: StarshipSlotKind): string {
   switch (kind) {
@@ -48,7 +49,7 @@ function StarshipTile({ kind, tile, equipped }: { kind: StarshipSlotKind; tile: 
       <div className="collection-tile__starship" aria-hidden="true">
         <StarshipPreview look={{ ...equipped, [kind]: cosmetic.id }} />
       </div>
-      <span className="collection-tile__name">{t(cosmetic.name)}</span>
+      <span className="collection-tile__name">{cosmeticName(cosmetic.id)}</span>
       <span className="collection-tile__rarity">{t(cosmetic.rarity)}</span>
       {owned ? null : (
         <span className="collection-tile__lock" data-testid={T.tileEarn(cosmetic.id)}>
@@ -58,7 +59,7 @@ function StarshipTile({ kind, tile, equipped }: { kind: StarshipSlotKind; tile: 
       <button
         type="button"
         className="collection-tile__button"
-        aria-label={t(cosmetic.name)}
+        aria-label={cosmeticName(cosmetic.id)}
         aria-pressed={worn}
         aria-disabled={owned ? undefined : true}
         onClick={() => {

@@ -5,6 +5,7 @@
 import { FACE_SIZE_PX, type FaceSize } from "../../../apps/web/src/profile/config.ts";
 import { facePickerTestid } from "../../../apps/web/src/profile/FacePicker.tsx";
 import { ProfileFace, faceTestid } from "../../../apps/web/src/profile/ProfileFace.tsx";
+import { cosmeticName } from "../../../apps/web/src/cards/cosmeticNames.ts";
 import { AccountCosmeticsOwned } from "../../../apps/web/src/cards/cosmetics.ts";
 import AccountRoute, { accountTestid } from "../../../apps/web/src/routes/account.tsx";
 import LeaderboardRoute, { leaderboardTestid } from "../../../apps/web/src/routes/leaderboard.tsx";
@@ -93,7 +94,7 @@ function Sheet() {
               <ProfileFace key={size} face={{ [slot]: entry.id }} size={size} />
             ))}
             <span>
-              {entry.name}
+              {cosmeticName(entry.id)}
               <br />
               {entry.rarity}
             </span>

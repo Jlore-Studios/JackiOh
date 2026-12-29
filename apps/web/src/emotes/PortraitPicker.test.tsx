@@ -29,7 +29,8 @@ import { pressBack } from "../test/history.ts";
 import { at } from "../test/stubServer.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { EMOJI_LABEL } from "./EmojiArt.tsx";
-import { ownedPortraits, portraitCosmeticId, portraitOfCosmetic, PortraitsOwned } from "./ownedPortraits.ts";
+import { ownedPortraits, PortraitsOwned } from "./ownedPortraits.ts";
+import { portraitCosmeticId, portraitOfCosmetic } from "./portraitCosmetic.ts";
 import { portraitDefs } from "./portraits.ts";
 import { PortraitPicker } from "./PortraitPicker.tsx";
 

@@ -7,7 +7,7 @@ import type { CSSProperties, ReactElement, ReactNode } from "react";
 
 import { useLoopMotion } from "../cards/cosmetics.ts";
 import { REST_LOOP_RANK } from "../cards/motionSlots.ts";
-import { portraitOfCosmetic } from "../emotes/ownedPortraits.ts";
+import { portraitOfCosmetic } from "../emotes/portraitCosmetic.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import { useEngineReady } from "../wasm/useEngineReady.ts";
 import { FACE_BREATH_MS, FACE_TURN_MS } from "./config.ts";
