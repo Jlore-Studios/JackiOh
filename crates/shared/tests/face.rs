@@ -2931,3 +2931,133 @@ fn r9650000_no_written_words_shorten_a_name_without_saying_whose() {
     }
     assert!(plain.is_empty(), "names shortened with no card given: {plain:#?}");
 }
+
+/// The terms a text prints in bold, as their id, their words and their entry's label and rule.
+fn bold(spans: &[Span]) -> Vec<[String; 4]> {
+    flatten(spans)
+        .into_iter()
+        .filter_map(|span| match span {
+            Span::Keyword { entry, children } => {
+                Some([entry.id.clone(), words(children), entry.label.clone(), entry.rule.clone()])
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+fn as_written(terms: &[[&str; 4]]) -> Vec<[String; 4]> {
+    terms.iter().map(|term| term.map(str::to_string)).collect()
+}
+
+const CRY_RULE: &str = "When you play this card or an effect casts it. Never when it enters play otherwise";
+const RUSH_RULE: &str = "May attack units, not heroes, on summon turn";
+
+/// A small language for R10101000: a spelling beside a label, a term with no rule, and words that only look
+/// like terms.
+fn with_keywords() -> Language {
+    Language::parse(
+        &json!({
+            "locale": "pt-BR",
+            "terms": {
+                "keywords": { "Rush": "Kuro" },
+                "glossary": { "Cry": "Krio", "Rush": "Kuro", "Taunt": "Moko", "Overload": "Troŝarĝo" },
+                "spellings": { "Cry": ["Kriu"] }
+            },
+            "sentences": { CRY_RULE: "Kiam vi ludas la karton", RUSH_RULE: "Rajtas ataki tuj" },
+            "cards": {
+                "core-002": { "base": "Kriu: Kriuĉa Moko detruas unu. Troŝarĝo ({mana})." },
+                "core-015": { "base": "Kriu: Alvoku Kuro Ĵetono." },
+                "core-t-rush": { "name": "Kuro Ĵetono" }
+            }
+        })
+        .to_string(),
+    )
+    .expect("a language")
+}
+
+fn in_keywords(source: Value) -> FaceModel {
+    ready();
+    let request: FaceCall =
+        serde_json::from_value(json!({ "call": "card", "locale": "pt-BR", "source": source }))
+            .expect("a FaceCall");
+    face_of(apply_in(&request, Some(&with_keywords())))
+}
+
+#[test]
+fn r10101000_a_keyword_is_bold_with_its_rule_in_the_readers_language() {
+    let face = in_keywords(json!({ "defId": "core-002", "radiant": false }));
+    let cry = ["Cry", "Kriu:", "Krio", "Kiam vi ludas la karton"];
+    let overload = ["Overload", "Troŝarĝo", "Overload", "You have that much less mana next turn"];
+    assert_eq!(
+        bold(&face.text.spans),
+        as_written(&[cry, overload]),
+        "not inside a longer word, nor a term its English does not mark; no rule, so its entry is English whole"
+    );
+    assert_eq!(words(&face.text.spans), face.text.full);
+
+    let linked = in_keywords(json!({ "defId": "core-015", "radiant": false }));
+    assert_eq!(bold(&linked.text.spans), as_written(&[cry]), "a term inside a linked name is plain");
+    let unlinked = linked.text.unlinked.expect("the text with no link");
+    let rush = ["Rush", "Kuro", "Kuro", "Rajtas ataki tuj"];
+    assert_eq!(bold(&unlinked), as_written(&[cry, rush]));
+
+    let gained = in_keywords(json!({
+        "defId": "core-015",
+        "radiant": false,
+        "inPlay": { "handKeywords": [{ "kind": "Rush" }, { "kind": "Armor", "n": 2 }] }
+    }));
+    assert_eq!(gained.gained_line.full, "Kuro, Armor 2");
+    let armor = ["Armor", "Armor 2", "Armor", "Reduce each damage instance by X"];
+    assert_eq!(bold(&gained.gained_line.spans), as_written(&[rush, armor]));
+}
+
+/// R1301: a card the Meditative mechanic flags is Chinese to every reader, its terms and their rules too.
+#[test]
+fn r10101000_a_flagged_card_bolds_its_chinese_for_an_english_reader() {
+    let face = in_play("stinkyscape-082", false, Locale::En, json!({ "chinese": true }));
+    let terms = bold(&face.text.spans);
+    let of = |id: &str| {
+        let [_, written, label, rule] =
+            terms.iter().find(|term| term[0] == id).unwrap_or_else(|| panic!("{id} in {terms:?}"));
+        (written.as_str(), label.as_str(), rule.as_str())
+    };
+    assert_eq!(of("Armor"), ("护甲2", "护甲", "每次受到的伤害减少X点"));
+    let (written, label, rule) = of("Cry");
+    assert_eq!((written, label), ("战吼：", "战吼"));
+    assert!(rule.starts_with("当你打出这张牌"), "{rule}");
+    let read = printed("stinkyscape-082", false, Locale::ZhCn);
+    assert_eq!(bold(&read.text.spans), terms, "as a reader of Chinese sees it");
+}
+
+/// R9596000: what reads in English is English whole.
+#[test]
+fn r10101000_a_face_left_in_english_keeps_english_terms_and_rules() {
+    let english = printed("core-019", false, Locale::En);
+    let face = in_keywords(json!({ "defId": "core-019", "radiant": false }));
+    assert!(!bold(&english.text.spans).is_empty());
+    assert_eq!(face.text, english.text);
+
+    // A rolled Heroic Power's words stay in the English reader's language on a flagged card.
+    let power = |chinese: bool| {
+        let play = json!({ "power": { "name": "recruit" } });
+        in_play("core-098", false, Locale::En, json!({ "chinese": chinese, "inPlay": play })).text
+    };
+    assert!(!bold(&power(false).spans).is_empty());
+    assert_eq!(power(true).full, power(false).full);
+    assert_eq!(bold(&power(true).spans), bold(&power(false).spans));
+}
+
+/// A gained keyword's line marks what the words of the line would: each keyword, whole.
+#[test]
+fn r10101000_an_english_gained_line_marks_each_keyword_as_its_text_does() {
+    ready();
+    use jackioh_shared::face::spans::{keyword_line, rich_words};
+    use jackioh_shared::face::{Tongue, Words};
+    let all: Vec<(KeywordKind, String)> = KeywordKind::ALL
+        .iter()
+        .filter(|kind| !KeywordKind::RETIRED.contains(kind))
+        .map(|kind| (*kind, kind.as_str().to_string()))
+        .collect();
+    let line = keyword_line(&all, ", ", Tongue::English);
+    assert_eq!(line, rich_words(&line.full, Words::new(Locale::En)));
+}

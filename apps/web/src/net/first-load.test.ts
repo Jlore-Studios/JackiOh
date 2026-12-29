@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { shellTestid } from "../auth/testids.ts";
 import { soundTablesNow } from "../audio/soundTablesLoader.ts";
 import { flavourNow } from "../cards/flavour.ts";
+import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
 import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
 import "../audio/engine.ts";
 import "../routes/landing.tsx";
@@ -697,6 +698,18 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
     const scripts = [...builtScripts().values()];
     for (const probe of probes) {
       expect(probe.split(".")).toHaveLength(3);
+      expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
+      for (const text of texts) expect(text).not.toContain(probe);
+    }
+  });
+
+  it("#10039 the entry chunk and its preloads hold no cosmetic's name", () => {
+    const texts = entryAndPreloads().map((file) => readFileSync(file, "utf8"));
+    // Names no other text of `src` holds; each must be in some built script, or it would pass vacuously.
+    const nameProbes = ["foil-holo-sweep", "picture-paperclip", "frame-carved-wood"].map((id) => COSMETIC_NAMES[id] ?? "");
+    const scripts = [...builtScripts().values()];
+    for (const probe of nameProbes) {
+      expect(probe).not.toBe("");
       expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
       for (const text of texts) expect(text).not.toContain(probe);
     }

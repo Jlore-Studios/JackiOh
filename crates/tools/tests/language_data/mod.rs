@@ -18,13 +18,17 @@ use indexmap::IndexMap;
 use jackioh_cards::CATALOG;
 use jackioh_engine::{CardDef, FaceKind, fill_params, param_placeholders};
 use jackioh_shared::config::TAG_SHORT_MAX_CHARS;
+use jackioh_shared::face::glossary::entry;
 use jackioh_shared::face::refs::{RADIANT_WORD, RefStyle, find_refs};
-use jackioh_shared::face::{FaceAnswer, FaceCall, FaceModel, Language, Locale, apply, apply_in};
+use jackioh_shared::face::spans::terms_marked;
+use jackioh_shared::face::{
+    FaceAnswer, FaceCall, FaceModel, Language, Locale, RichText, Tongue, apply, apply_in,
+};
 use serde_json::{Value, json};
 
 use crate::languages::{
-    Age, Entry, FACES, FOLDER, Source, TERM_GROUPS, TERM_TEMPLATES, fingerprint, parse, render, stamped,
-    unknown_cards, unknown_terms,
+    Age, Entry, FACES, FOLDER, SPELLINGS, Source, TERM_GROUPS, TERM_TEMPLATES, fingerprint, parse, render,
+    stamped, unknown_cards, unknown_terms,
 };
 
 /// A small made-up language under a hidden tag; `apps/web/src/i18n/language-data.test.ts` reads its JSON.
@@ -211,6 +215,28 @@ fn term_problems(source: &Source, problems: &mut Vec<String>) {
         {
             if own.as_str().is_none_or(untidy) {
                 problems.push(format!("terms.{group}: {term:?} is blank or has space at an end"));
+            }
+        }
+    }
+    // R10101000: a label is matched already, so a spelling that repeats it says nothing.
+    let labels = source.terms.get("glossary");
+    for (term, own) in source
+        .terms
+        .get(SPELLINGS)
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+    {
+        let mut seen: BTreeSet<&str> = labels
+            .and_then(|labels| labels.get(term)?.as_str())
+            .into_iter()
+            .collect();
+        for spelling in own.as_array().into_iter().flatten() {
+            let spelling = spelling.as_str().unwrap_or_default();
+            if untidy(spelling) || !seen.insert(spelling) {
+                problems.push(format!(
+                    "terms.spellings: {term:?} has {spelling:?} twice, or blank, or with space at an end"
+                ));
             }
         }
     }
@@ -560,4 +586,220 @@ fn r9599000_a_leftover_entry_fails_no_check_and_is_not_exported() {
     let shipped: Value = serde_json::from_str(&render("es", &source, &CATALOG)).expect("JSON");
     assert_eq!(shipped["cards"], json!({}));
     assert_eq!(shipped["terms"], json!({ "tags": { "Human": "Homo" } }));
+}
+
+/// R10101000: a term a translation has no word for, so it cannot be bold there: the language, the card, the
+/// term and why. A spelling comes before a row here, and a row before other words on the card.
+const UNMARKED: &[(&str, &str, &str, &str)] = &[
+    (
+        "zh-CN",
+        "battlegrounds-029",
+        "Fuse",
+        "it counts the Pieces in your Starship, with no verb",
+    ),
+    (
+        "zh-CN",
+        "stinkyscape-133",
+        "Fuse",
+        "it counts the Pieces in your Starship, with no verb",
+    ),
+    (
+        "zh-CN",
+        "stinkyscapeplus-086",
+        "Steal",
+        "a stat point is taken, not control of a card (R1303)",
+    ),
+    (
+        "es",
+        "meditativeplus-004",
+        "Choose one",
+        "its short form lists the choices alone",
+    ),
+];
+
+/// A term the English of a face marks and its translation does not.
+#[derive(Debug, PartialEq, Eq)]
+struct Gap {
+    card: String,
+    term: String,
+    /// The face and its text, for whoever reads the failure.
+    at: String,
+}
+
+fn drawn(id: &str, face: FaceKind, tag: &str, language: Option<&Language>) -> FaceModel {
+    let source = json!({ "defId": id, "radiant": face == FaceKind::Radiant });
+    face_of(
+        &json!({ "call": "card", "locale": tag, "source": source }),
+        language,
+    )
+}
+
+/// Every gap on the cards of `ids`, whose faces `tongue` draws. A face that reads in English, and a term the
+/// language has no label or rule for, are none (R9599000).
+fn gaps<'a>(
+    tag: &str,
+    ids: impl Iterator<Item = &'a String>,
+    tongue: Tongue<'_>,
+    language: Option<&Language>,
+) -> Vec<Gap> {
+    let mut out = Vec::new();
+    for id in ids {
+        for face in FACES {
+            let (english, own) = (drawn(id, face, "en", None), drawn(id, face, tag, language));
+            let texts: [(&str, Option<&RichText>, Option<&RichText>); 2] = [
+                ("text", Some(&english.text), Some(&own.text)),
+                ("short", english.short.as_ref(), own.short.as_ref()),
+            ];
+            for (part, english, own) in texts {
+                let (Some(english), Some(own)) = (english, own) else {
+                    continue;
+                };
+                if english.full == own.full {
+                    continue;
+                }
+                let marked = terms_marked(&own.spans);
+                for term in terms_marked(&english.spans) {
+                    let words = entry(term).expect("a term");
+                    if !marked.contains(&term) && tongue.glossary(words.clone()) != words {
+                        out.push(Gap {
+                            card: id.clone(),
+                            term: term.to_string(),
+                            at: format!("{face} {part}: {:?} for {:?}", own.full, english.full),
+                        });
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+fn language_gaps(tag: &str, source: &Source) -> Vec<Gap> {
+    jackioh_cards::register_all();
+    let language = Language::parse(&render(tag, source, &CATALOG)).expect("a language");
+    let ids = source.cards.keys().filter(|id| CATALOG.contains_key(id.as_str()));
+    gaps(tag, ids, Tongue::Other(&language), Some(&language))
+}
+
+/// The gaps with no row in `rows`, then the rows with no gap. A card whose words are out of date reads in
+/// English and proves nothing of its rows.
+fn unexplained(
+    tag: &str,
+    source: Option<&Source>,
+    gaps: &[Gap],
+    rows: &[(&str, &str, &str, &str)],
+) -> Vec<String> {
+    let rows: Vec<_> = rows.iter().filter(|(of, ..)| *of == tag).collect();
+    let missing = gaps
+        .iter()
+        .filter(|gap| {
+            !rows
+                .iter()
+                .any(|(_, card, term, _)| gap.card == *card && gap.term == *term)
+        })
+        .map(|gap| format!("{tag} {}: {} is not marked on the {}", gap.card, gap.term, gap.at));
+    let current = |id: &str| {
+        let age = |source: &Source| Some(source.cards.get(id)?.age(CATALOG.get(id)?));
+        source.is_none_or(|source| age(source) == Some(Age::Current))
+    };
+    let spare = rows
+        .iter()
+        .filter(|(_, card, term, _)| {
+            current(card) && !gaps.iter().any(|gap| gap.card == *card && gap.term == *term)
+        })
+        .map(|(_, card, term, _)| format!("{tag} {card}: {term} is marked, so its row in UNMARKED goes"));
+    missing.chain(spare).collect()
+}
+
+#[test]
+fn r10101000_every_keyword_the_english_marks_is_marked_in_every_language() {
+    jackioh_cards::register_all();
+    let chinese = gaps("zh-CN", CATALOG.keys(), Tongue::Chinese, None);
+    let mut problems = unexplained("zh-CN", None, &chinese, UNMARKED);
+    for (tag, path) in sources() {
+        let source = parse(&tag, &read(&path)).unwrap_or_else(|error| panic!("{error}"));
+        let gaps = language_gaps(&tag, &source);
+        problems.extend(unexplained(&tag, Some(&source), &gaps, UNMARKED));
+    }
+    assert!(
+        problems.is_empty(),
+        "{} to fix: list the words the card uses under terms.spellings (zh-CN: the term's aliases), or a row with \
+         its reason in UNMARKED\n{}",
+        problems.len(),
+        problems.join("\n")
+    );
+}
+
+/// R9599000: a card whose English changed, and a term with no label or no rule here, ask for no spelling.
+#[test]
+fn r10101000_an_outdated_entry_or_a_term_without_words_owes_no_spelling() {
+    let rule = "Enemies must attack Taunt units first";
+    let of = |terms: &str, from: &str| -> Source {
+        let yaml = format!(
+            "terms:\n  glossary: {{ {terms} }}\nsentences:\n  {rule}: Atacala primero\ncards:\n  core-019:\n{from}    base: \"Desafía\\nAl final del turno: Cúrala.\"\n"
+        );
+        parse("es", &yaml).unwrap_or_else(|error| panic!("{error}"))
+    };
+    let found = |source: &Source| -> Vec<(String, String)> {
+        language_gaps("es", source)
+            .into_iter()
+            .map(|gap| (gap.card, gap.term))
+            .collect()
+    };
+    let current = of("Taunt: Provocar", "");
+    let taunt = ("core-019".to_string(), "Taunt".to_string());
+    assert!(found(&current).contains(&taunt), "{:?}", found(&current));
+    assert!(
+        found(&current).iter().all(|gap| *gap == taunt),
+        "End of turn has no label"
+    );
+    assert!(
+        found(&of("End of turn: Al terminar", "")).is_empty(),
+        "nor a rule here"
+    );
+    let old = of("Taunt: Provocar", "    from: \"00000000-00000000\"\n");
+    assert!(found(&old).is_empty(), "its card reads in English");
+
+    let row = [("es", "core-019", "Taunt", "a reason")];
+    let gaps = language_gaps("es", &current);
+    assert!(unexplained("es", Some(&current), &gaps, &row).is_empty());
+    assert!(!unexplained("es", Some(&current), &gaps, &[]).is_empty());
+    let [spare] = unexplained("es", Some(&current), &[], &row)
+        .try_into()
+        .expect("one problem");
+    assert!(spare.contains("its row in UNMARKED goes"), "{spare}");
+    assert!(
+        unexplained("es", Some(&old), &[], &row).is_empty(),
+        "nor does its row fail"
+    );
+    assert!(
+        unexplained("tr", Some(&current), &[], &row).is_empty(),
+        "another language's"
+    );
+}
+
+#[test]
+fn r10101000_a_spelling_that_is_blank_or_repeated_is_a_fault() {
+    let of = |list: &str| {
+        let yaml = format!("terms:\n  glossary:\n    Exile: Exiliar\n  spellings:\n    Exile: {list}\n");
+        problems(
+            "es",
+            &parse("es", &yaml).unwrap_or_else(|error| panic!("{error}")),
+        )
+    };
+    assert_eq!(of("[exilia, Exilia]"), Vec::<String>::new());
+    for bad in ["[\"\"]", "[\"exilia \"]", "[exilia, exilia]", "[Exiliar]"] {
+        let found = of(bad);
+        assert!(
+            found.iter().any(|line| line.contains("terms.spellings")),
+            "{bad}: {found:?}"
+        );
+    }
+    assert!(!of("exilia").is_empty(), "a word where a list belongs");
+    // R9599000: a term there no longer is keeps its spellings in the file, and out of the export.
+    let gone = parse("es", "terms:\n  spellings:\n    Exlie: [x]\n    Exile: [y]").expect("a language");
+    assert_eq!(problems("es", &gone), Vec::<String>::new());
+    assert_eq!(unknown_terms(&gone), [(SPELLINGS, "Exlie")]);
+    let shipped: Value = serde_json::from_str(&render("es", &gone, &CATALOG)).expect("JSON");
+    assert_eq!(shipped["terms"], json!({ "spellings": { "Exile": ["y"] } }));
 }

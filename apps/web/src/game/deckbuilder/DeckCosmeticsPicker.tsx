@@ -13,6 +13,7 @@ import { BackLayer } from "../../net/backLayers.ts";
 import { DECK_COSMETICS_BUTTON } from "./testids.ts";
 import type { DeckItem } from "./sync.ts";
 import { useWorkshopPopover } from "./useWorkshopPopover.ts";
+import { cosmeticName } from "../../cards/cosmeticNames.ts";
 
 const DECK_COSMETIC_FIELDS: readonly { kind: DeckSlotKind; key: "tableCosmetic" | "fieldCosmetic" | "cardBackCosmetic"; label: string }[] = [
   { kind: "table", key: "tableCosmetic", label: "Playmat" },
@@ -84,7 +85,7 @@ export default function DeckCosmeticsPicker({
                     .filter((cosmetic) => owns(cosmetic.id))
                     .map((cosmetic) => (
                       <option key={cosmetic.id} value={cosmetic.id}>
-                        {t(cosmetic.name)}
+                        {cosmeticName(cosmetic.id)}
                       </option>
                     ))}
                 </select>
