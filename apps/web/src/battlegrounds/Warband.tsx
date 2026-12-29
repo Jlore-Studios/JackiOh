@@ -19,7 +19,7 @@ function PlacedCard({ card, name }: { card: BgFinishCard; name: string }): React
     <li>
       <span className="bg-card" role="img" aria-label={faceWords(face)} data-card={card.id} {...inspect.handlers}>
         <span className="bg-card__face" aria-hidden="true">
-          <CardFace face={face} defaultLooks />
+          <CardFace face={face} />
         </span>
       </span>
       {inspect.overlay}

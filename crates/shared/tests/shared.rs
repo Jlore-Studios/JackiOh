@@ -6,6 +6,8 @@
 mod again;
 #[path = "battlegrounds.rs"]
 mod battlegrounds;
+#[path = "battlegrounds_loadout.rs"]
+mod battlegrounds_loadout;
 #[path = "battlegrounds_ranked.rs"]
 mod battlegrounds_ranked;
 #[path = "board.rs"]

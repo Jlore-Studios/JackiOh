@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 
 import type { BgCardView } from "@jackioh/run";
 
+import { DEFAULT_CARD_COSMETICS } from "../../cards/cosmetics.ts";
 import LockIcon from "../../game/LockIcon.tsx";
 import { ZoneFrame } from "../../game/ZoneFrame.tsx";
 import { zonePlace } from "../../game/placeWords.ts";
@@ -13,8 +14,10 @@ import { BgCard } from "../BgCard.tsx";
 import { bgConstants } from "../content.ts";
 import { isOpenTo, planMove, type BgRow } from "../moves.ts";
 import { bgTestid } from "../testids.ts";
+import { useSeatLoadout } from "../wear.ts";
 import { useShop } from "./table.ts";
 import "../../game/board.css";
+import "../../game/table.css";
 import "./lanes.css";
 
 /** The tier that opens a backrow slot. */
@@ -58,6 +61,7 @@ function Place({ on, lane, card }: { on: BgRow; lane: number; card: BgCardView |
           <BgCard
             card={card}
             table
+            own
             selected={carried?.on === on && carried.card.uid === card.uid}
             legal={targets.includes(card.uid)}
             onPick={() => {
@@ -82,9 +86,10 @@ function Row({ on, cards }: { on: BgRow; cards: readonly (BgCardView | null)[] }
 
 export function Lanes(): ReactElement {
   useLocale();
-  const { own } = useShop();
+  const { own, view } = useShop();
+  const { table } = useSeatLoadout(view.seat).seat;
   return (
-    <div className="bg-lanes">
+    <div className="bg-lanes bg-mat" data-table={table === DEFAULT_CARD_COSMETICS.table ? undefined : table}>
       <Row on="units" cards={own.board} />
       <Row on="backrow" cards={own.backrow} />
     </div>

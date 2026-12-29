@@ -110,7 +110,7 @@ export function testStore(view: BgView, fight: BgFightView | null = null): TestS
   const listeners = new Set<() => void>();
   const acted: BgAction[] = [];
   let nexts = 0;
-  let table: BgTable = { view, deadline: null, fight, refusal: null };
+  let table: BgTable = { view, deadline: null, fight, refusal: null, loadouts: null };
   return {
     acted,
     subscribe(listener) {

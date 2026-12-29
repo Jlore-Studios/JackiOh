@@ -7,6 +7,7 @@ import type { BgCardView } from "@jackioh/run";
 import type { UnitView } from "@jackioh/shared";
 
 import { CardFace, MinionFace, type FaceModel } from "../cards/index.ts";
+import { useCardSettings } from "../cards/settings.ts";
 import { bgEntry } from "./content.ts";
 
 /** Whether its words, or what the shop gave it, act as it dies: the board's skull. */
@@ -38,7 +39,9 @@ function unitOf(card: BgCardView, face: FaceModel): UnitView {
   };
 }
 
-export function TableFace({ card, face }: { card: BgCardView; face: FaceModel }): ReactElement {
-  if (face.type === "Unit") return <MinionFace face={face} unit={unitOf(card, face)} defaultLooks eagerArt />;
-  return <CardFace face={face} layout="compact" onBoard defaultLooks eagerArt />;
+/** R9962002: a card for sale wears no look; one on the lanes its seat's, unless the board's setting draws them plain (R9235000). */
+export function TableFace({ card, face, sold }: { card: BgCardView; face: FaceModel; sold: boolean }): ReactElement {
+  const plain = useCardSettings().boardDefaultLooks || sold;
+  if (face.type === "Unit") return <MinionFace face={face} unit={unitOf(card, face)} defaultLooks={plain} eagerArt />;
+  return <CardFace face={face} layout="compact" onBoard defaultLooks={plain} eagerArt />;
 }

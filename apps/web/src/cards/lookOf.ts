@@ -19,6 +19,14 @@ export function lookIdOf(defId: string, defOf: DefOf | null = null): string {
   return lookDef(card, defOf)?.lookOf ?? card;
 }
 
+/**
+ * R9962000: the card whose picks a seat's copy of `defId` wears: a rewrite's `lookOf`, else itself. A past version wears
+ * none of its card's, so it is not `lookIdOf`.
+ */
+export function pickIdOf(defId: string): string {
+  return lookDef(defId)?.lookOf ?? defId;
+}
+
 /** R9249053: `[id, entry]` for each card of `defs`, in order: its own entry, else the one of the card it wears. */
 export function lookEntries<Entry>(
   defs: Readonly<Record<string, Pick<CardDef, "lookOf">>>,

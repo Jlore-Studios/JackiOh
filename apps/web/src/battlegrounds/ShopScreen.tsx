@@ -38,7 +38,7 @@ export function ShopScreen(): ReactElement {
   return (
     <ShopContext.Provider value={table}>
       <ShopMotion view={view}>
-        <Backdrop />
+        <Backdrop seat={view.seat} />
         <Standings view={view} />
         <ShopHead />
         <TavernBar />

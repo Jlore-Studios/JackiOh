@@ -6,13 +6,16 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import type { BgAction, BgFightView, BgView } from "@jackioh/run";
 
+import { cardsPicksOf, seatPicksOf, type SeatLoadout } from "../cards/loadouts.ts";
 import { INITIAL_SOCKET_STATE, createGameSocket, type SocketSeams, type SocketState } from "../game/gameSocket.ts";
 import { defaultTimers, isNumberOrNull, type SocketFactory, type SocketLike } from "../game/net.ts";
 import { matchSocketUrl, serverSocketUrl } from "../net/api.ts";
 import type { BgServerMessage } from "../wire/generated/BgServerMessage.ts";
+import { COSMETIC_KINDS } from "../wire/generated/cosmetics.ts";
 import { isRecord } from "../wire/json.ts";
 import { SEEN_AGAIN_MS } from "./config.ts";
 import type { BgRefusal, BgStore, BgTable } from "./store.ts";
+import { PLAIN_LOADOUT } from "./wear.ts";
 
 const BATTLEGROUNDS_PATH = "/ws/battlegrounds";
 
@@ -33,6 +36,8 @@ export function parseBattlegroundsFrame(text: string): BgServerMessage | null {
     (parsed.type === "view" && isRecord(parsed.view)) ||
     (parsed.type === "fight" && isRecord(parsed.fight)) ||
     (parsed.type === "clock" && typeof parsed.now === "number" && isNumberOrNull(parsed.deadline)) ||
+    (parsed.type === "loadouts" && Array.isArray(parsed.seats)) ||
+    (parsed.type === "cardLoadouts" && typeof parsed.seat === "number" && Array.isArray(parsed.cards)) ||
     (parsed.type === "ack" && typeof parsed.nonce === "string") ||
     (parsed.type === "error" && typeof parsed.code === "string" && typeof parsed.message === "string");
   return known ? (parsed as unknown as BgServerMessage) : null;
@@ -61,6 +66,8 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
   /** The round whose fight has been seen, and the socket that said so: another one says it again. */
   let seen: { round: number; on: SocketLike | null } | null = null;
   let sayingAgain: unknown = null;
+  /** R9962001: what the seats wear, which comes before the first view. */
+  let loadouts: readonly SeatLoadout[] | null = null;
 
   const socket = createGameSocket({
     ...options,
@@ -96,7 +103,7 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
   function show(view: BgView): void {
     const next = socket.viewed();
     const before = snapshot.table;
-    if (before === null) snapshot = { ...snapshot, table: { view, deadline: null, fight: null, refusal: null } };
+    if (before === null) snapshot = { ...snapshot, table: { view, deadline: null, fight: null, refusal: null, loadouts } };
     // A phase's clock and fight come after its view.
     const moved = before === null || before.view.phase !== view.phase || before.view.round !== view.round;
     patch(next, { view, ...(moved ? { deadline: null, fight: null } : {}) });
@@ -108,8 +115,30 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
     if (table !== null && table.view.phase === "combat" && table.view.round === fight.round) patch({}, { fight });
   }
 
+  /** Each socket is told again, so a seat that wears what it did keeps its object, its cards' picks with it. */
+  function dressed(seats: readonly unknown[]): void {
+    loadouts = seats.map((raw, seat) => {
+      const picks = seatPicksOf(raw) ?? PLAIN_LOADOUT.seat;
+      const held = loadouts?.[seat];
+      return held !== undefined && COSMETIC_KINDS.every((kind) => held.seat[kind] === picks[kind]) ? held : { seat: picks, cards: held?.cards ?? {} };
+    });
+    patch({}, { loadouts });
+  }
+
+  function cardsDressed(seat: number, cards: readonly unknown[]): void {
+    if (loadouts?.[seat] === undefined) return;
+    loadouts = loadouts.map((held, at) => (at === seat ? { ...held, cards: { ...held.cards, ...cardsPicksOf(cards) } } : held));
+    patch({}, { loadouts });
+  }
+
   function handle(frame: BgServerMessage): void {
     switch (frame.type) {
+      case "loadouts":
+        dressed(frame.seats);
+        return;
+      case "cardLoadouts":
+        cardsDressed(frame.seat, frame.cards);
+        return;
       case "view":
         show(frame.view);
         return;

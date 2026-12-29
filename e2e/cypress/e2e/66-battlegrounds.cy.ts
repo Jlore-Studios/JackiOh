@@ -6,7 +6,8 @@
 // and nothing lies under a notch or a home bar. The first shop's header names its clock and keeps one row on three
 // upright phones (#9977). On the way a card is bought by a drag, played by taps, and a refusal read. A whole game
 // is then played from the hero pick to the places: a fight watched to its end and the rest skipped, the damage's sum and
-// the last screen held to the same checks. With `--expose shots=1` each screen is pictured, desktop and phone.
+// the last screen held to the same checks. A late shop is held to them again with everyone in cosmetics, and a fight
+// wears each side's own (#9962). With `--expose shots=1` each screen is pictured, desktop and phone.
 
 import { E2E_BUYING_ROUNDS, E2E_HERO, E2E_LATE_ROUND, E2E_SEED, E2E_WATCHED_ROUND } from "../../../apps/web/src/battlegrounds/e2eSeed.ts";
 import { bgTestid } from "../../../apps/web/src/battlegrounds/testids.ts";
@@ -338,6 +339,33 @@ describe("66 Battlegrounds", () => {
     cy.get(ts(bgTestid.find)).should("not.exist");
     checkShopSideways();
     checkInsets();
+  });
+
+  it("R9962002 a late shop and a fight wear everyone's cosmetics, and still fit", () => {
+    cy.viewport(viewports.desktop.width, viewports.desktop.height);
+    cy.visit(`${ROUTE}?seed=${E2E_SEED}&skip=${String(E2E_LATE_ROUND)}&cosmetics=1`);
+    cy.get(`${ts(bgTestid.augments)} .button-primary`, { timeout: BOOT_TIMEOUT }).first().click();
+    cy.get(ts(bgTestid.augments)).should("not.exist");
+    cy.get("body").then(($body) => {
+      if ($body.find(ts(bgTestid.find)).length > 0) cy.get(`${ts(bgTestid.find)} .bg-card`).first().click();
+    });
+    cy.get(ts(bgTestid.find)).should("not.exist");
+    cy.get(".bg-mat[data-table]").should("be.visible");
+    // A Radiant copy keeps its own gold.
+    const lane = `${ts(bgTestid.shop)} .bg-row[data-area="units"] .bg-card`;
+    cy.get(lane).should("have.length", 5);
+    cy.get(`${lane}:not([data-radiant]) .cf[data-frame]`).should("have.length", 4);
+    cy.get(`${ts(bgTestid.tavern)} .cf[data-frame]`).should("not.exist");
+    checkScreen("cosmetics-shop");
+
+    cy.get(ts(bgTestid.ready)).click();
+    cy.get(`${ts(bgTestid.battle)}[data-step="2"]`, { timeout: BOOT_TIMEOUT }).should("be.visible");
+    // Each half its own: the two seats' outfits differ in every slot (`devLoadouts.ts`).
+    cy.get(".field").then(($field) => {
+      const { table, theirTable } = $field[0]?.dataset ?? {};
+      expect([table, theirTable].every((worn) => worn !== undefined) && table !== theirTable, `${String(table)} and ${String(theirTable)}`).to.eq(true);
+    });
+    picture("cosmetics-fight");
   });
 
   it("a whole game, from the hero pick to the places", () => {

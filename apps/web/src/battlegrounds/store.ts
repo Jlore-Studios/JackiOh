@@ -5,6 +5,8 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 
 import type { BgAction, BgFightView, BgView } from "@jackioh/run";
 
+import type { SeatLoadout } from "../cards/loadouts.ts";
+
 /** A refused action's sentence, in the crate's English; `count` tells two of the same apart. */
 export type BgRefusal = { text: string; count: number };
 
@@ -18,6 +20,8 @@ export type BgTable = {
   /** The viewer's fight of the round, while the phase is the combat. */
   fight: BgFightView | null;
   refusal: BgRefusal | null;
+  /** R9962000: what each seat wears, in seat order; null where the host names nothing. */
+  loadouts: readonly SeatLoadout[] | null;
 };
 
 export type BgStore = {

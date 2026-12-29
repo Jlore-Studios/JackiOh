@@ -51,7 +51,7 @@ const isSeat = (value: unknown): value is PlayerId => value === "p1" || value ==
  * One seat's picks, each a registry id of its kind (an unknown one its default), or null when one of the six is missing
  * or not a text. R3335000: a Starship kind a frame lacks (one frozen before #3335) reads as its default.
  */
-function seatPicksOf(raw: unknown): CardCosmetics | null {
+export function seatPicksOf(raw: unknown): CardCosmetics | null {
   if (!isRecord(raw)) return null;
   const out: Partial<Record<CosmeticKind, string>> = {};
   const starship: readonly CosmeticKind[] = STARSHIP_SLOT_KINDS;
@@ -91,6 +91,15 @@ function cardPicksOf(raw: Record<string, unknown>): CardPicks {
   return out;
 }
 
+/** The picks a frame's list of cards names, by card id; an entry with no card id is skipped. */
+export function cardsPicksOf(list: readonly unknown[]): Record<string, CardPicks> {
+  const cards: Record<string, CardPicks> = {};
+  for (const entry of list) {
+    if (isRecord(entry) && typeof entry.cardId === "string" && isSafeKey(entry.cardId)) cards[entry.cardId] = cardPicksOf(entry);
+  }
+  return cards;
+}
+
 /**
  * R1834003: a `cardLoadouts` payload, or null when its seat or its list is malformed; an entry with no card id is
  * skipped. R3013002: its `stamps`, when it has them, each a card id and a stamp of `1..PROFICIENCY_LEVELS`; any
@@ -98,10 +107,7 @@ function cardPicksOf(raw: Record<string, unknown>): CardPicks {
  */
 export function parseCardLoadouts(raw: unknown): CardLoadouts | null {
   if (!isRecord(raw) || !isSeat(raw.seat) || !Array.isArray(raw.cards)) return null;
-  const cards: Record<string, CardPicks> = {};
-  for (const entry of raw.cards as unknown[]) {
-    if (isRecord(entry) && typeof entry.cardId === "string" && isSafeKey(entry.cardId)) cards[entry.cardId] = cardPicksOf(entry);
-  }
+  const cards = cardsPicksOf(raw.cards);
   const stamps: Record<string, number> = {};
   for (const entry of Array.isArray(raw.stamps) ? (raw.stamps as unknown[]) : []) {
     if (isRecord(entry) && typeof entry.cardId === "string" && isSafeKey(entry.cardId) && isStampLevel(entry.stamp)) stamps[entry.cardId] = entry.stamp;

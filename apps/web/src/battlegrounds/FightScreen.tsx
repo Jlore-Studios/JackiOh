@@ -23,6 +23,7 @@ import { HERO_ART } from "./portraits/index.ts";
 import { playbackEnds, playbackOf, slotOf, type Playback } from "./playback.ts";
 import { BattlegroundsContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
+import { fightLoadouts } from "./wear.ts";
 
 const NOTHING_LEGAL: readonly ActionBody[] = [];
 const IGNORE = (): void => undefined;
@@ -41,7 +42,7 @@ type FightBoardProps = { fight: BgFightView; views: readonly PlayerView[]; onEnd
 function FightBoard({ fight, views, onEnd, onSkip }: FightBoardProps): ReactElement {
   useLocale();
   const store = useContext(BattlegroundsContext);
-  const { view, deadline } = useBattlegrounds();
+  const { view, deadline, loadouts } = useBattlegrounds();
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const busy = useBoardBusy(root);
   const [fx] = useFxSettings();
@@ -94,6 +95,7 @@ function FightBoard({ fight, views, onEnd, onSkip }: FightBoardProps): ReactElem
     const theirs = faceOf(view.seats[fight.foe.seat]?.hero);
     return own === null || theirs === null ? null : fight.side === "p1" ? { p1: own, p2: theirs } : { p1: theirs, p2: own };
   }, [view, fight]);
+  const worn = useMemo(() => fightLoadouts(loadouts, fight, view.seat), [loadouts, fight, view.seat]);
   return (
     <div className="app-shell app-shell--wide bg-battle" ref={setRoot} data-testid={bgTestid.battle} data-step={at} data-steps={views.length}>
       {board !== undefined && (
@@ -108,6 +110,7 @@ function FightBoard({ fight, views, onEnd, onSkip }: FightBoardProps): ReactElem
           heading={t("The fight against {name}", { name: foe })}
           enemyLabel={foe}
           portraits={portraits}
+          loadouts={worn}
           musicKey={store ?? undefined}
           phoneRailTop
           boardRail={

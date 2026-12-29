@@ -407,7 +407,9 @@ function CardFace({
   const cardLook = useCardLook(face.defId, worn, plain);
   // R2715000: the Animated art prints the normal face; R2725000: only the Full art version prints full art, and
   // R2940001 Alt full art.
-  const fullArtOn = isFullBleed(cardLook.version);
+  // R9962002: a Battlegrounds card is read off its full face, so there it keeps its frame and its words.
+  const framed = full && shopTier !== undefined;
+  const fullArtOn = isFullBleed(cardLook.version) && !framed;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
   const typeRef = useRef<HTMLSpanElement>(null);
@@ -463,7 +465,7 @@ function CardFace({
   // (R3046000) the version a full-art one prints, still, and no tier.
   // R9235000: a card in play wears every worn look; any other compact face only its full-art one (R3046000).
   const look = full ? cardLook : board ? wornBoardLook(face, cardLook) : (boardLookOf(face, cardLook) ?? NORMAL_LOOK);
-  const tier = full ? tierOfLook(look) : null;
+  const tier = full && !framed ? tierOfLook(look) : null;
   // R2725003: an animated full art lays the band over it and drifts it. R3015002: a signed level signs the name
   // across its full art, but in the viewer's own hand.
   // R3340000: a compact face's look carries the flags, its art moving by them (`artMoves`); only a full face sweeps and signs.
