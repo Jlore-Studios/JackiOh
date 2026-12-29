@@ -9117,12 +9117,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-29T12:17:20Z",
-      "run_id": "52519227685",
+      "run_id": "pending:db4cc75b-1798550681",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1810,
-      "started_at": "2026-12-29T12:19:59Z",
+      "started_at": "2026-12-29T13:25:31Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -45306,9 +45307,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T13:24:22Z",
+    "at": "2026-12-29T13:25:31Z",
     "url": "",
-    "what": "revise #10205 on claude-6"
+    "what": "spot-check #10208 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-29T13:06:50Z",
@@ -71717,7 +71718,15 @@
         "n": 1810,
         "pr": 10208,
         "queued_at": "2026-12-29T12:50:49Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:db4cc75b-1798550681",
         "sha": "06b1b582b3103f936e6c5d43ae808b748abb4098",
+        "started_at": "2026-12-29T13:25:31Z",
         "status": "queued",
         "title": "Patch: the AI screens its Evasive weight",
         "tries": 0
