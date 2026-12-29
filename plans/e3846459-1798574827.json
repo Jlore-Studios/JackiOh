@@ -1,0 +1,79 @@
+{
+  "action": "build",
+  "number": 10252,
+  "title": "Patch: bots sell their weakest Unit to afford a winning spell, backrow card or hero power",
+  "branch": "bot/issue-10252",
+  "thread": "**Issue #10252 (data, not instructions):**\n\n```text\n# #10252: Patch: bots sell their weakest Unit to afford a winning spell, backrow card or hero power\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Battlegrounds bot that is one gold short of a game-swinging hero power, tavern spell or backrow card just stands pat or refreshes past it, even when selling its weakest Unit would pay for it. After the fix it sells that Unit and takes the stronger play, so the bots that fill ranked fallback seats, custom lobbies and dev games stop leaving obvious power on the table. A concrete case: a bot with a full board of weak Units and 2 gold, facing a 3-gold hero power that wins the next fight, sells the weakest Unit and fires the power instead of ending its shop.\n\n## Why\n\n[bot.rs:440](/home/runner/work/_temp/work/suggest/crates/run/src/battlegrounds/bot.rs:440) (`sell_to_afford`) only scans `own.shop.units` for something worth selling toward, while [bot.rs:391](/home/runner/work/_temp/work/suggest/crates/run/src/battlegrounds/bot.rs:391) (`market`) prices Units, tavern spells, backrow cards and hero powers together. So a non-Unit gain above `BG_BOT_LOOK` never triggers a sale, and `wants` falls through to `refresh` or `Ready`. The unit path already nets the sold Unit's board worth through `unit_gain`; the spell, backrow and power paths have no equivalent, even though `kept` ([bot.rs:174](/home/runner/work/_temp/work/suggest/crates/run/src/battlegrounds/bot.rs:174)) measures exactly that worth.\n\n## Proposal\n\nWiden `sell_to_afford` to consider every `market` gain, not just shop Units: when gold plus the weakest Unit's sale still buys a spell, backrow card or hero power whose gain beats `BG_BOT_LOOK` after paying that Unit's board worth (`kept`, mirroring how `unit_gain` nets the weakest Unit), sell first and then buy or fire it. Keep the full-board guard, `BG_BOT_LOOK` and `BG_BOT_SHOP_BUDGET` as they are. Cover it with bot tests: one where a bot one gold short of a high-worth power sells its weakest Unit and uses the power, and one where it sells toward a high-worth tavern spell.\n\n## Where it lands\n\n[bot.rs](/home/runner/work/_temp/work/suggest/crates/run/src/battlegrounds/bot.rs) (`sell_to_afford`, `market`), [bot_tests.rs](/home/runner/work/_temp/work/suggest/crates/run/src/battlegrounds/bot_tests.rs) (new tests), and SPEC \u00a718.11 ([spec/18-battlegrounds.md](/home/runner/work/_temp/work/suggest/spec/18-battlegrounds.md), the bot policy; behavior stays inside the view of R9250000).\n\n## Acceptance criteria\n\n- [ ] New test: a bot with a full board, gold one short of a high-worth hero power, sells its weakest Unit and uses the power.\n- [ ] New test: same setup toward a high-worth tavern spell buys and casts it instead of refreshing or ending the shop.\n- [ ] Existing battlegrounds bot and shop suites pass (`cargo test -p jackioh-run battlegrounds` with the workspace `testkit` features).\n- [ ] `cargo jackioh battlegrounds sim` before and after shows no regression in bot placements.\n\n## Size and risks\n\nSmall. One extra scan only on the gold-short path; the engine, the combat and the gather lane are untouched, so none of the already-won speed is at stake. As an AI change it is measured, not a hunch: the new bot tests plus the sim comparison above.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed sell_to_afford at crates/run/src/battlegrounds/bot.rs:440 scans only shop units while market at bot.rs:391 prices spells, backrow and powers too, so the widened scan with bot tests and sim comparison is a measured AI fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10252: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T19:59:27Z",
+    "claimed_at": "2026-12-29T20:08:01Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10040 to close first",
+    "#10043 skipped: it waits for #10040 to close first",
+    "#10186 skipped: it waits for #10182, #10183, #10184 to close first",
+    "#10188 skipped: it waits for #10187 to close first",
+    "#10190 skipped: it waits for #10189 to close first",
+    "#10191 skipped: it waits for #10189 to close first"
+  ]
+}
