@@ -2621,20 +2621,26 @@
         "built_by": "claude-3",
         "carried": {
           "by": "`claude` (strong)",
-          "conflicts": [],
-          "from": "272fa6b1097b77f3b7b8e8e412c16f6193a602d7",
-          "main": "074959f0d0c013498e15b44f24f4d16ffd621167"
+          "conflicts": [
+            "crates/cards/src/scripts/vainglorious_plus/c014_j_lease_v_vain_ex_plorer.rs",
+            "crates/engine/src/effects/field_craft.rs",
+            "crates/engine/src/subsystems/field_craft.rs",
+            "crates/engine/tests/rules/vgp_s04.rs",
+            "spec/08-catalog/8.19-vainglorious-plus.md"
+          ],
+          "from": "3e8f9b78c31f4e064a55448a991bc5f3da9b8a3e",
+          "main": "d304afca9219c2ace830508ab5a4cb67b4a98a5a"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-3",
-            "run": "52392862612",
+            "run": "52407632305",
             "tier": "strong"
           }
         ],
-        "sha": "3e8f9b78c31f4e064a55448a991bc5f3da9b8a3e",
+        "sha": "e60672774d4d82cac9b48e1e09c3f5474550f13e",
         "tiers": {
           "claude": "strong"
         }
