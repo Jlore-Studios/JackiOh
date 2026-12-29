@@ -8731,16 +8731,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "muse",
-        "built_by": "muse-2",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
         "reviews": [],
-        "sha": "38ca84884470892c3cf58f1874d4b8900b0e06af",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "cffcc49c47c3a90a5f6569b57fad9e697268966a",
+        "tiers": {}
       }
     },
     "10201": {
