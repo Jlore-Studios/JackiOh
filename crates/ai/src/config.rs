@@ -2719,6 +2719,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
          the play), and Hard casts it on an open turn on both faces: vg_k.rs's scene (R7988001)",
     ),
     ("vainglorious-109", DISCOUNT_OFF_PLAY),
+    ("vainglorious-115", DISCOUNT_THEIRS),
     ("vainglorious-136", DISCOUNT_UNFOUND),
     (
         "vainglorious-139",
