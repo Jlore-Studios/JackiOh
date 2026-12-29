@@ -78,7 +78,8 @@ import {
   FX_RESULT_TRAUMA,
   FX_REWIND_TRAUMA,
   FX_SHAKE_MAX_PX,
-  FX_SHOT_LAUNCH_AT,
+  FX_LUNGE_STRIKE_AT,
+  FX_SPELL_SHOT_LAUNCH_AT,
   FX_SLAM_MAX_TRAUMA,
   FX_SLAM_STATS_MIN,
   FX_SLAM_TRAUMA_PER_STAT,
@@ -503,7 +504,7 @@ const impact: Recipe = (event, p) => {
   }
   const cues: FxCue[] = [];
   if (index < FX_FLAVOR_VOLLEY_MAX) {
-    const launch = frac(FX_SHOT_LAUNCH_AT, p.D);
+    const launch = frac(FX_SPELL_SHOT_LAUNCH_AT, p.D);
     cues.push(shotCue(look, src.anchor, anchor(p.tgt), launch, p.D - launch, p.env.intensity));
   }
   return [...cues, ...impactTail(event, p, p.D, look.particle)];
@@ -785,7 +786,8 @@ const lunge: Recipe = (event, p) => {
       preset = flavorLookOf(attacker.defId, event.attackerId, p.view)?.particle ?? "dust";
     }
   }
-  return [burst(p.env.intensity, preset, anchor(p.tgt, FOOT), "point", 0, "lungeDust")];
+  // R10182000: the dust is kicked up as the strike pushes off, not as the attacker rises.
+  return [burst(p.env.intensity, preset, anchor(p.tgt, FOOT), "point", frac(FX_LUNGE_STRIKE_AT, p.D), "lungeDust")];
 };
 
 const fizzle: Recipe = (event, p) => {

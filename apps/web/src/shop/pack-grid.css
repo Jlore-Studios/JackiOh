@@ -1,6 +1,6 @@
 /* The Card Packs grid and its product detail (#5819, part of #5816, SPEC §14.3): one tile per
-   shipped pack kind, two to four columns on desktop and one or two on a phone, with even tile
-   heights; the detail's quantity stepper and quick picks; and a bought pack's copy flying into the
+   shipped pack kind, in a row per set family led by the set's mark (R10187000), two to four columns on
+   desktop and one or two on a phone, with even tile heights; the detail's quantity stepper and quick picks; and a bought pack's copy flying into the
    top bar's held-packs badge (`--shop-fly-x`/`--shop-fly-y`, measured by `PackDetail`; up and right
    when no badge is drawn). The only keyframes here move transform and opacity,
    and they sit in the one gate below, as the shelf's flight did: with the system's reduced motion
@@ -10,14 +10,72 @@
    (R2122000): the tile and the quantity buttons set their own minimums, and the dialog's own row
    keeps its. */
 
+.shop-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* A row: its set's mark and name, then its packs. */
+.shop-row {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-7);
+  padding-top: var(--space-6);
+  border-top: 1px solid color-mix(in srgb, var(--pal-brass-500) 30%, transparent);
+}
+
+.shop-row__lead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.shop-row__mark {
+  display: block;
+  width: 4rem;
+  height: 4rem;
+}
+
+.shop-row__name {
+  margin: 0;
+  color: var(--pal-brass-200);
+  font-size: var(--type-xl);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* The room over each line of tiles is what its packs stand out by, and the lift's: the cloth clips what passes it. */
 .shop-grid {
   display: grid;
-  gap: var(--space-6);
+  gap: calc(var(--space-9) + var(--space-6)) var(--space-6);
+  padding-top: calc(var(--space-9) + var(--space-3));
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
   grid-auto-rows: 1fr;
 }
 
 @media (max-width: 600px) {
+  .shop-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .shop-row__lead {
+    flex-direction: row;
+  }
+
+  .shop-row__mark {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .shop-row__name {
+    text-align: start;
+  }
+
   .shop-grid {
     grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
   }
@@ -32,12 +90,18 @@
   gap: var(--space-4);
   min-height: 44px;
   padding: var(--space-6);
-  border: 1px solid color-mix(in srgb, var(--pal-brass-500) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pal-brass-500) 45%, transparent);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--pal-parchment) 5%, transparent);
+  background: color-mix(in srgb, var(--pal-parchment) 7%, transparent);
   color: inherit;
   font: inherit;
   cursor: var(--cursor-glove-point, pointer);
+  box-shadow: var(--shadow-1);
+}
+
+/* The pack breaks its tile's top edge, and still presses the tile. */
+.shop-tile > .pack-object {
+  margin-top: calc((var(--space-6) + var(--space-9)) * -1);
 }
 
 .shop-tile__name {

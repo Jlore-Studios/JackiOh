@@ -14,9 +14,9 @@
   gap: var(--space-5);
   min-width: 0;
   padding: var(--space-6);
-  border: 1px solid color-mix(in srgb, var(--pal-slate-100) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pal-brass-500) 45%, transparent);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--pal-slate-100) 6%, transparent);
+  background: color-mix(in srgb, var(--pal-parchment) 7%, transparent);
   color: var(--pal-slate-100);
 }
 
@@ -37,11 +37,22 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The held cosmetic pack: its pack object beside the count and Open. */
+/* The held cosmetic pack: a tile whose pack breaks its top edge, as a card pack's does (R10187000), beside the
+   count and Open. The margin is the pack's room. */
 .cosmetic-held {
   display: flex;
   align-items: center;
   gap: var(--space-7);
+  margin-top: var(--space-9);
+  padding: var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--pal-brass-500) 45%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--pal-wood-950) 45%, transparent);
+}
+
+.cosmetic-held > .pack-object {
+  flex: none;
+  margin-top: calc((var(--space-6) + var(--space-9)) * -1);
 }
 
 .cosmetic-held__info {

@@ -17,6 +17,7 @@ import {
   VOICE_DELAY_MS,
   VOICE_PRIORITY,
 } from "./constants.ts";
+import { FX_LUNGE_STRIKE_AT } from "../fx/constants.ts";
 import { createSoundDirector, type SoundDirector } from "./director.ts";
 import { createAudioEngine } from "./engine.ts";
 import { resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
@@ -1301,5 +1302,22 @@ describe("R3346000 a collapsed play and summon: the cost impact and the stats th
     expect(cueOf(sink, "playImpact")).toMatchObject({ params: { playTier: "massive", playType: "unit" }, delayMs: 0 });
     expect(cueOf(sink, "summon")).toMatchObject({ params: { slamTier: "tiny" }, delayMs: PAIR_OFFSET_MS });
     expect(cueOf(sink, "impact")).toBeUndefined();
+  });
+});
+
+describe("R10182000 the swing", () => {
+  const attack: GameEvent = { type: "attackDeclared", attackerId: "u1", targetId: "u6", forced: false };
+
+  it("R10182000 the swing sounds with the strike, and at once when no entry plays", () => {
+    const played = rig();
+    const view = begin(played.director, [attack]);
+    const entry = must(entriesOf(view, view.events)[0], "the lunge");
+    played.director.onEntryStart(entry);
+    expect(sfxSent(played.sink).find((c) => c.id === "attack")?.delayMs).toBe(Math.round(FX_LUNGE_STRIKE_AT * entry.durationMs));
+
+    const still = rig();
+    begin(still.director, [attack]);
+    still.director.onIdle();
+    expect(sfxSent(still.sink).find((c) => c.id === "attack")?.delayMs).toBe(0);
   });
 });

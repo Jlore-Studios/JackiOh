@@ -18,6 +18,7 @@ import {
   FX_CALLOUTS_PER_HIT,
   FX_CHARGE_LINE_SPREAD,
   FX_DEFT_FEINT_STEP,
+  FX_LUNGE_STRIKE_AT,
   FX_INTENSITY_SCALE,
   FX_MAX_TAIL_MS,
   FX_STACK_LAND,
@@ -146,7 +147,7 @@ describe("R2791000 the tempo keyword beats", () => {
     // The first attack dashes; the second does not.
     const charger = viewWith([{ kind: "Charge" }]);
     const attacks = [attack(MINE, FOE), attack(MINE, FOE_2)];
-    expect(kinds(pinned(attacks, 0, charger))).toEqual(["callout@0", "shot@0", "burst@210", "shake@210"]);
+    expect(kinds(pinned(attacks, 0, charger))).toEqual(["callout@0", "shot@0", "burst@460", "shake@460"]);
     expect(must(stream(attacks, charger)[0], "the first attack").beats.cues[1]).toMatchObject({
       kind: "shot",
       from: cardOf(MINE),
@@ -175,7 +176,7 @@ describe("R2791000 the tempo keyword beats", () => {
     // The first attack dashes; the second does not.
     const rusher = viewWith([{ kind: "Rush" }]);
     const attacks = [attack(MINE, FOE), attack(MINE, FOE_2)];
-    expect(kinds(pinned(attacks, 0, rusher))).toEqual(["callout@0", "shot@0", "burst@210", "shake@210"]);
+    expect(kinds(pinned(attacks, 0, rusher))).toEqual(["callout@0", "shot@0", "burst@460", "shake@460"]);
     expect(must(stream(attacks, rusher)[1], "the second attack").beats.cues).toEqual([]);
   });
 
@@ -332,14 +333,17 @@ describe("R2791000 the tempo keyword beats", () => {
     const deft = viewWith([{ kind: "Deft" }]);
     const switched: GameEvent = { type: "positionSwitched", instanceId: MINE, position: "DEF" };
     const events = [switched, attack(MINE, FOE)];
-    // D=350: out to the sidestep by Travel, back by Land, under a sheen.
-    expect(kinds(pinned(events, 1, deft))).toEqual(["callout@0", "shot@0", "shot@70", "sheen@0"]);
+    // D=700: out to the sidestep by Travel, back before the strike (R10182000), under a sheen.
+    expect(kinds(pinned(events, 1, deft))).toEqual(["callout@0", "shot@0", "shot@140", "sheen@0"]);
     const cues = must(stream(events, deft)[1], "the attack").beats.cues;
     expect(cues[0]).toMatchObject({ kind: "callout", keyword: "Deft", at: cardOf(MINE) });
     expect(cues[1]).toMatchObject({ kind: "shot", from: cardOf(MINE) });
     const feint = cues[1]?.kind === "shot" && cues[1].to.kind === "testid" ? cues[1].to.at : undefined;
     expect(feint?.x).toBeCloseTo(0.5 + FX_DEFT_FEINT_STEP, 10);
     expect(cues[2]).toMatchObject({ kind: "shot", to: cardOf(MINE) });
+    for (const cue of cues.slice(1)) {
+      if (cue.kind === "shot") expect(cue.delayMs + cue.flightMs).toBeLessThanOrEqual(Math.round(FX_LUNGE_STRIKE_AT * 700));
+    }
     expect(stream([attack(MINE, FOE)], deft).flatMap(({ beats }) => beats.cues)).toEqual([]);
     const nextTurn: GameEvent[] = [switched, { type: "turnStarted", player: "p2", turn: 4 }, attack(MINE, FOE)];
     expect(stream(nextTurn, deft).flatMap(({ beats }) => beats.cues)).toEqual([]);

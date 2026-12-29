@@ -1,0 +1,18 @@
+{
+  "title": "Patch: an attack hangs, then hits fast, and its damage number outlasts the blow",
+  "sources": "#10182",
+  "notes": "The attack's motion and timing (R10182000) and the damage number's longer hold. visual because the art's swing under apps/web/src/cards/ follows the new lunge (R2529000): no card's text, numbers or play changes.",
+  "player": {
+    "title": "Heavier attacks",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "An attacker now rises and hangs, strikes fast with a white flash, and goes home while the hit plays.",
+      "Damage and healing numbers stay on screen longer."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

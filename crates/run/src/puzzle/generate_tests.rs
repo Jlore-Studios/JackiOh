@@ -47,7 +47,7 @@ const EASY_SEEDS: [(GoalFamily, &str); 7] = [
     (GoalFamily::ClearBoard, "p1"),
     (GoalFamily::ClearAll, "p5"),
     (GoalFamily::Survive, "q1"),
-    (GoalFamily::ReachHealth, "q1"),
+    (GoalFamily::ReachHealth, "q37"),
     (GoalFamily::Win, "p2"),
 ];
 
@@ -69,9 +69,9 @@ const HARD_SEEDS: [(GoalFamily, &str); 4] = [
 
 /// R8354003: FNV-1a over each `EASY_SEEDS` puzzle's JSON, and over Medium's and Hard's. A change to what a seed generates bumps
 /// `PUZZLE_GENERATOR_VERSION` and re-records this together: run the test and paste the value it prints.
-const EASY_SWEEP_GOLDEN: u64 = 0x7c6e_b8fc_715b_0a28;
-const MEDIUM_SWEEP_GOLDEN: u64 = 0xfdf5_df83_70fa_4860;
-const HARD_SWEEP_GOLDEN: u64 = 0x0d7a_2c40_135a_a916;
+const EASY_SWEEP_GOLDEN: u64 = 0x9dd7_ea42_8eda_e7e1;
+const MEDIUM_SWEEP_GOLDEN: u64 = 0xd009_81ce_6185_35e0;
+const HARD_SWEEP_GOLDEN: u64 = 0x2571_dfea_dbef_e5b8;
 
 /// R767000: the catalog version the per-pull-request generation runs on, a carried version, so a card patch
 /// to the build's catalog does not move the golden. When it is no longer carried, move it to a carried one
@@ -613,7 +613,7 @@ fn r8354007_a_line_past_the_log_cap_is_cut() {
 }
 
 #[test]
-fn r8354000_the_pool_leaves_out_rule_made_craft_and_market_cards() {
+fn r8354000_the_pool_leaves_out_rule_made_craft_market_and_autopilot_cards() {
     jackioh_cards::register_all();
     let pool = puzzle_pool(registered_catalog());
     assert!(pool.len() > 100, "only {} cards in the pool", pool.len());
@@ -632,6 +632,14 @@ fn r8354000_the_pool_leaves_out_rule_made_craft_and_market_cards() {
                 def.id
             );
         }
+    }
+    // R1183003: a turn the AI plays would run its search at every node of the solver's.
+    for piloted in ["meditativeplus-018", "stinkyscape-046", "stinkyscape-047"] {
+        assert!(registered_catalog().contains_key(piloted), "PREMISE: {piloted}");
+        assert!(
+            pool.iter().all(|def| def.id != piloted),
+            "{piloted} is in the pool"
+        );
     }
     // Meditative #17 True Craft a Card and #42 CN Flea Market open prompts the solver cannot list.
     for left_out in ["meditative-017", "meditative-042"] {

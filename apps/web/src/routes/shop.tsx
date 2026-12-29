@@ -1,5 +1,6 @@
 // `/shop`: the card pack storefront (#5816, #5818, SPEC §14.1, §14.3–§14.6, R1580000). The frame is
-// its own dark storefront (no tavern parchment): a top bar with the way back, the Shop's name, the
+// one cabinet of wood and brass that stands still while its section changes (R10187000): a top bar
+// with the way back, the Shop's name, the
 // wallet and the held-packs badge; a four-category tablist driven by `?c=` (`shop/storefront.ts`);
 // the Featured hero for the newest set that ships; the Card Packs grid with its product detail and
 // the held-packs tray into the opening scene; and the Cosmetics and Tokens sections. Each panel holds
@@ -80,8 +81,9 @@ export default function ShopRoute({ token }: { token: string }): ReactElement {
           featured: <FeaturedHero token={token} bought={bought} onBought={setBought} />,
           packs: (
             <>
-              <Shop token={token} bought={bought} opened={opened} onChanged={setBought} />
+              {/* R10187000: the tray over the rows, which run to several screens: the badge and Open now lead to it. */}
               <PackOpening token={token} bought={bought} onChanged={onOpened} onClosed={onSceneClosed} />
+              <Shop token={token} bought={bought} opened={opened} onChanged={setBought} />
             </>
           ),
           cosmetics: <CosmeticPacks token={token} settled={settled} onChanged={onCosmeticChanged} />,
