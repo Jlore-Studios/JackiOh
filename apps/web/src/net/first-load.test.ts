@@ -33,7 +33,8 @@ const SOURCE = join(SRC, "patches/source.ts");
  * #4435, #4428, #4444, #4517, #4714 and #8811 (the animation planner, the move rules and the Dev tools:
  * 368,048 bytes measured, down from 386,130) and #9059 (the inbox's panel and the match result it brought:
  * 366,307 bytes measured, down from 372,917) and #9112 (the painters of three card sets and the Starships:
- * 323,399 bytes measured, down from 366,454), each of which would cross it again if its moved
+ * 323,399 bytes measured, down from 366,454) and #9962 (the showcase's stats: 333,692 bytes measured, down from
+ * 337,127), each of which would cross it again if its moved
  * data came back.
  */
 const FIRST_LOAD_GZIP_BUDGET_BYTES = 335_872; // 41 × 8192
@@ -330,6 +331,16 @@ it("#9059 the entry's static graph holds neither the inbox panel nor the match r
   expect(reachable.size).toBeGreaterThan(100);
   expect(reachable).toContain("inbox/InboxBell.tsx");
   for (const lazy of ["inbox/InboxPanel.tsx", "inbox/RecentSection.tsx", "daily/DailyClockPill.tsx", "game/Result.tsx", "game/TheirHand.tsx"]) {
+    expect(reachable.has(lazy), lazy).toBe(false);
+  }
+});
+
+it("#3499 the entry's static graph holds none of the showcase's stats", () => {
+  // The record in words is drawn at once; the stats and their stage come through `PlayerStatsCard.tsx`'s `lazy()`.
+  const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
+  expect(reachable).toContain("stats/PlayerStatsCard.tsx");
+  expect(reachable).toContain("stats/record.ts");
+  for (const lazy of ["stats/TableShowcase.tsx", "stats/showcase.ts", "stats/StatShowcase.tsx"]) {
     expect(reachable.has(lazy), lazy).toBe(false);
   }
 });
