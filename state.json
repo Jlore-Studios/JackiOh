@@ -6665,11 +6665,11 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-6",
+        "builder": "muse",
+        "built_by": "muse-3",
         "rejections": [],
         "reviews": [],
-        "sha": "6025934c427242333db5585fdf3c78546a6b2380",
+        "sha": "547e25da84d4d374bdbf90552548cb48995777e1",
         "tiers": {}
       }
     },
