@@ -6670,7 +6670,16 @@
       "failures": 0,
       "feedback_since": "2026-12-29T06:36:14Z",
       "issue": 10149,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9ddc194dc1622d3532a26dd4345c081646066703",
+        "tiers": {}
+      }
     },
     "7962": {
       "action": "build",
