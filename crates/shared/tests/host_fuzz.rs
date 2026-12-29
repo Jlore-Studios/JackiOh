@@ -45,6 +45,8 @@ const SECOND: i64 = 1000;
 
 const HOST_FUZZ_SEEDS: u64 = 16;
 const HOST_FUZZ_DAILY_SEEDS: u64 = 400;
+/// The daily tests each machine's seeds are split over.
+const HOST_FUZZ_DAILY_SHARDS: u64 = 4;
 const HOST_FUZZ_MAX_STEPS: usize = 600;
 const HOST_FUZZ_AFTER_END_STEPS: usize = 30;
 /// Every this many steps, the incremental fold is checked against a fold of the whole log from its start.
@@ -1729,9 +1731,9 @@ fn floors(machine: Machine) -> Floors {
     }
 }
 
-fn play_many<R: Rig>(seeds: u64) -> Coverage {
+fn play_many<R: Rig>(seeds: impl Iterator<Item = u64>) -> Coverage {
     let mut total = Coverage::default();
-    for n in 0..seeds {
+    for n in seeds {
         match play::<R>(n) {
             Ok(played) => total.add(&played.coverage),
             Err(failure) => panic!("{failure}"),
@@ -1743,7 +1745,7 @@ fn play_many<R: Rig>(seeds: u64) -> Coverage {
 
 #[test]
 fn the_duel_host_survives_random_events() {
-    let total = play_many::<DuelRig>(HOST_FUZZ_SEEDS);
+    let total = play_many::<DuelRig>(0..HOST_FUZZ_SEEDS);
     if let Err(violation) = check_floors(&total, &floors(Machine::Duel)) {
         panic!("host fuzz: duel: {violation:?}");
     }
@@ -1751,17 +1753,66 @@ fn the_duel_host_survives_random_events() {
 
 #[test]
 fn the_duos_host_survives_random_events() {
-    let total = play_many::<DuosRig>(HOST_FUZZ_SEEDS);
+    let total = play_many::<DuosRig>(0..HOST_FUZZ_SEEDS);
     if let Err(violation) = check_floors(&total, &floors(Machine::Duos)) {
         panic!("host fuzz: duos: {violation:?}");
     }
 }
 
+/// The `index`th of `HOST_FUZZ_DAILY_SHARDS` equal runs of the daily seeds, so the sweep's tests share the cores
+/// (#10045). Whole runs, not every fourth seed: a seed's remainder picks its kind of match, and one is slowest.
+fn daily_shard<R: Rig>(index: u64) {
+    const { assert!(HOST_FUZZ_DAILY_SEEDS.is_multiple_of(HOST_FUZZ_DAILY_SHARDS)) };
+    let each = HOST_FUZZ_DAILY_SEEDS / HOST_FUZZ_DAILY_SHARDS;
+    play_many::<R>(index * each..(index + 1) * each);
+}
+
 #[test]
-#[ignore = "daily: HOST_FUZZ_DAILY_SEEDS matches per machine; the per-PR tests the_duel_host_survives_random_events and the_duos_host_survives_random_events play HOST_FUZZ_SEEDS of them"]
-fn daily_host_fuzz_sweep() {
-    play_many::<DuelRig>(HOST_FUZZ_DAILY_SEEDS);
-    play_many::<DuosRig>(HOST_FUZZ_DAILY_SEEDS);
+#[ignore = "daily: a part of HOST_FUZZ_DAILY_SEEDS matches; the per-PR test the_duel_host_survives_random_events plays HOST_FUZZ_SEEDS of them"]
+fn daily_host_fuzz_sweep_duel_1() {
+    daily_shard::<DuelRig>(0);
+}
+
+#[test]
+#[ignore = "daily: a part of HOST_FUZZ_DAILY_SEEDS matches; the per-PR test the_duel_host_survives_random_events plays HOST_FUZZ_SEEDS of them"]
+fn daily_host_fuzz_sweep_duel_2() {
+    daily_shard::<DuelRig>(1);
+}
+
+#[test]
+#[ignore = "daily: a part of HOST_FUZZ_DAILY_SEEDS matches; the per-PR test the_duel_host_survives_random_events plays HOST_FUZZ_SEEDS of them"]
+fn daily_host_fuzz_sweep_duel_3() {
+    daily_shard::<DuelRig>(2);
+}
+
+#[test]
+#[ignore = "daily: a part of HOST_FUZZ_DAILY_SEEDS matches; the per-PR test the_duel_host_survives_random_events plays HOST_FUZZ_SEEDS of them"]
+fn daily_host_fuzz_sweep_duel_4() {
+    daily_shard::<DuelRig>(3);
+}
+
+#[test]
+#[ignore = "daily: a part of HOST_FUZZ_DAILY_SEEDS matches; the per-PR test the_duos_host_survives_random_events plays HOST_FUZZ_SEEDS of them"]
+fn daily_host_fuzz_sweep_duos_1() {
+    daily_shard::<DuosRig>(0);
+}
+
+#[test]
+#[ignore = "daily: a part of HOST_FUZZ_DAILY_SEEDS matches; the per-PR test the_duos_host_survives_random_events plays HOST_FUZZ_SEEDS of them"]
+fn daily_host_fuzz_sweep_duos_2() {
+    daily_shard::<DuosRig>(1);
+}
+
+#[test]
+#[ignore = "daily: a part of HOST_FUZZ_DAILY_SEEDS matches; the per-PR test the_duos_host_survives_random_events plays HOST_FUZZ_SEEDS of them"]
+fn daily_host_fuzz_sweep_duos_3() {
+    daily_shard::<DuosRig>(2);
+}
+
+#[test]
+#[ignore = "daily: a part of HOST_FUZZ_DAILY_SEEDS matches; the per-PR test the_duos_host_survives_random_events plays HOST_FUZZ_SEEDS of them"]
+fn daily_host_fuzz_sweep_duos_4() {
+    daily_shard::<DuosRig>(3);
 }
 
 /// #5761: Duos seed 292 diverged a write at step 100, and the rebuilt host, past its ceiling on `Arm`, wrote

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalog::{PoolHold, find_def};
 use crate::combat::{AttackTarget, attack_target_of, attack_targets, declare_attack};
-use crate::config::{SKIRMISH_HISTORY, SKIRMISH_PIECES_LEAST, SKIRMISH_TURN};
+use crate::config::{SKIRMISH_HISTORY, SKIRMISH_LACKS, SKIRMISH_PIECES_LEAST, SKIRMISH_TURN};
 use crate::effects::summon::{SummonCopyArgs, summon_copy_of};
 use crate::effects::targets::TargetSpec;
 use crate::loop_cap;
@@ -21,8 +21,8 @@ use crate::state::{
 };
 use crate::triggers::{SettleOptions, settle};
 use crate::wire::{
-    ActionType, AttackHealth, CardType, GameEvent, KeywordKind, PLAYER_IDS, PerPlayer, PlayerId, Row, Zone,
-    ZoneName,
+    ActionType, AttackHealth, CardType, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, PlayerId,
+    Row, Zone, ZoneName,
 };
 use crate::zones::{active_units_of, is_carried, slot_of};
 
@@ -96,6 +96,19 @@ pub fn is_kin(state: &GameState, instance_id: &str, name: &str) -> bool {
         .as_ref()
         .and_then(|skirmish| skirmish.kin.get(instance_id))
         .is_some_and(|names| names.iter().any(|known| known == name))
+}
+
+/// R9944000: whether no card of this game has `kind`, a skirmish's three.
+pub fn lacks(state: &GameState, kind: KeywordKind) -> bool {
+    is_skirmish(state) && SKIRMISH_LACKS.contains(&kind)
+}
+
+/// R9944000: `keywords` as a card of this game has them.
+pub(crate) fn had_here(state: &GameState, mut keywords: Vec<Keyword>) -> Vec<Keyword> {
+    if is_skirmish(state) {
+        keywords.retain(|keyword| !SKIRMISH_LACKS.contains(&keyword.kind()));
+    }
+    keywords
 }
 
 /// R9251000: `def_id`'s Attack and Health on a face, where the skirmish names them.
