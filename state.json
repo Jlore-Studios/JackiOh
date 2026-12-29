@@ -10755,11 +10755,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-29T21:15:40Z",
+        "at": "2026-12-29T23:07:46Z",
         "difficulty": "hard",
         "provider": "claude-8",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #10242, a hard change"
+        "why": "kept at the bot's own hard rating, which may not be lowered: no line of the rule clearly holds (4 files, all in crates/tools and its ruling), but it touches how the AI is compared across engine versions"
       },
       "failures": 0,
       "forced": false,
