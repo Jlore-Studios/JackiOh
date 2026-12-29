@@ -4136,6 +4136,29 @@ pub async fn replays_get(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<Repl
     replay_row(t, match_id, get(&counted, "actions")?).await
 }
 
+/// `replays_page_open`'s read. `in_series` counts, since an `exists` scans `series` (R6080000).
+pub const REPLAYS_PAGE_OPEN_SQL: &str = concat!(
+    "select m.id, m.status, m.seed, m.p1_profile_id, m.p2_profile_id, m.p1_deck, m.p2_deck,",
+    " m.catalog_version, m.turn_deadline_at, m.prompt_deadline_at, m.p1_disconnected_at,",
+    " m.p2_disconnected_at, m.ceiling_at, m.created_at, m.ended_at, m.p1_last_board,",
+    " m.p2_last_board, m.ranked, m.p1_portrait, m.p2_portrait, m.mode, m.stake,",
+    " m.p1_glitch_board, m.p2_glitch_board, m.final_hash, m.loadouts, m.win_rates, m.format,",
+    " m.room_code, m.room_mode,",
+    " (select count(*) from public.match_actions a where a.match_id = m.id) as actions,",
+    " (select t.mode from public.tickets t where t.match_id = m.id",
+    " order by t.enqueued_at, t.id limit 1) as ticket_mode,",
+    " (select count(*) > 0 from public.series s where s.state -> 'games'",
+    " @> jsonb_build_array(jsonb_build_object('matchId', m.id::text))) as in_series,",
+    " r.match_id as r_match_id, r.p1_profile_id as r_p1_profile_id,",
+    " r.p2_profile_id as r_p2_profile_id, r.winner_profile_id as r_winner_profile_id,",
+    " r.reason as r_reason, r.turns as r_turns,",
+    " r.p1_rating_before as r_p1_rating_before, r.p1_rating_after as r_p1_rating_after,",
+    " r.p2_rating_before as r_p2_rating_before, r.p2_rating_after as r_p2_rating_after,",
+    " r.ended_at as r_ended_at",
+    " from public.matches m left join public.results r on r.match_id = m.id",
+    " where m.id = $1::uuid",
+);
+
 /// R768 (#10124): a replay page open's one matches-row read, whatever the status, with the log length,
 /// the result and `matches_mode_of`'s inputs beside it: the actions count, the oldest ticket mode and
 /// the series membership. The mode follows `matches_mode_of`'s precedence, as `replay_list_row` does.
@@ -4149,31 +4172,11 @@ pub async fn replays_page_open(
         return Ok(None);
     }
     run_as(t, None).await?;
-    let row = sqlx::query(concat!(
-        "select m.id, m.status, m.seed, m.p1_profile_id, m.p2_profile_id, m.p1_deck, m.p2_deck,",
-        " m.catalog_version, m.turn_deadline_at, m.prompt_deadline_at, m.p1_disconnected_at,",
-        " m.p2_disconnected_at, m.ceiling_at, m.created_at, m.ended_at, m.p1_last_board,",
-        " m.p2_last_board, m.ranked, m.p1_portrait, m.p2_portrait, m.mode, m.stake,",
-        " m.p1_glitch_board, m.p2_glitch_board, m.final_hash, m.loadouts, m.win_rates, m.format,",
-        " m.room_code, m.room_mode,",
-        " (select count(*) from public.match_actions a where a.match_id = m.id) as actions,",
-        " (select t.mode from public.tickets t where t.match_id = m.id",
-        " order by t.enqueued_at, t.id limit 1) as ticket_mode,",
-        " exists (select 1 from public.series s where s.state -> 'games'",
-        " @> jsonb_build_array(jsonb_build_object('matchId', m.id::text))) as in_series,",
-        " r.match_id as r_match_id, r.p1_profile_id as r_p1_profile_id,",
-        " r.p2_profile_id as r_p2_profile_id, r.winner_profile_id as r_winner_profile_id,",
-        " r.reason as r_reason, r.turns as r_turns,",
-        " r.p1_rating_before as r_p1_rating_before, r.p1_rating_after as r_p1_rating_after,",
-        " r.p2_rating_before as r_p2_rating_before, r.p2_rating_after as r_p2_rating_after,",
-        " r.ended_at as r_ended_at",
-        " from public.matches m left join public.results r on r.match_id = m.id",
-        " where m.id = $1::uuid",
-    ))
-    .bind(match_id)
-    .fetch_optional(&mut **t)
-    .await
-    .map_err(db_error)?;
+    let row = sqlx::query(REPLAYS_PAGE_OPEN_SQL)
+        .bind(match_id)
+        .fetch_optional(&mut **t)
+        .await
+        .map_err(db_error)?;
     let Some(row) = row else {
         return Ok(None);
     };

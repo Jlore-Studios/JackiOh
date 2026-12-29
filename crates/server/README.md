@@ -2161,7 +2161,7 @@ what `tests/db/run.sh` sets, so a change to the store goes there. RLS and trigge
 real Postgres, so only the three Docker suites check them (CI's `db` job).
 `tests/store/stats_plans.rs` seeds the statistics' tables and holds each read's generic plan to its key (R5369000).
 `tests/store/admin_plans.rs` does the same for the dev dashboard's player search and an account's matches (R6080000),
-and for Recently played's read (R8805000).
+for Recently played's read (R8805000) and for a replay page open's (R768).
 `tests/store/notifications_plans.rs` does the same for a lobby's invitees (R5476000).
 
 `actor::perf` (#3429) plays random-policy matches at once through the actor on the in-memory store, on
