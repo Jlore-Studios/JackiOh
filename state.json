@@ -5536,12 +5536,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-4",
       "queued_at": "2026-12-29T04:25:31Z",
-      "run_id": "52449172621",
+      "run_id": "pending:7dd1f6fe-1798527261",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1795,
-      "started_at": "2026-12-29T04:30:09Z",
+      "started_at": "2026-12-29T06:55:05Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -42195,9 +42196,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T06:54:08Z",
+    "at": "2026-12-29T06:55:05Z",
     "url": "",
-    "what": "revise #10107 on claude-7"
+    "what": "spot-check #10133 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-29T06:34:02Z",
@@ -68610,7 +68611,15 @@
         "n": 1795,
         "pr": 10133,
         "queued_at": "2026-12-29T06:43:42Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:7dd1f6fe-1798527261",
         "sha": "6b0e2a03a3c2fef2e986f3029c8d636e7868376c",
+        "started_at": "2026-12-29T06:55:05Z",
         "status": "queued",
         "title": "Patch: the translation audit names the series refusals",
         "tries": 0
