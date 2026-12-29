@@ -1,0 +1,72 @@
+{
+  "action": "plan",
+  "number": 10172,
+  "title": "Patch: the stats screens print what their headers mean",
+  "branch": "bot/issue-10172",
+  "thread": "**Issue #10172 (data, not instructions):**\n\n```text\n# #10172: Patch: the stats screens print what their headers mean\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn the card-statistics screens, what an Iteration value (v1, v2, v1b) means and what the Decisiveness \u00b1 figure measures are explained only in hover tooltips. A tap on those headers sorts the column instead, so a player on a touch screen can never read the explanation. After this change the meaning is printed in a short legend under each table, the same words the tooltip shows, so every player reads them.\n\n## Why\n\n`apps/web/src/stats/RunningPanel.tsx:204-208` defines the Iteration meaning (R5035000) and `:501-509` the Decisiveness \u00b1 meaning, and both reach the screen only as `title` attributes (`RunningPanel.tsx:477` in the grid variant, `:508`, `:514`), whose tap sorts. The touch-title registry names both as gaps not yet closed (`apps/web/src/test/touchTitles.registry.ts`, the `iterationTitle` and Decisiveness entries: \"what a new number or letter means is hover-only\", \"what the \u00b1 swing means is hover-only\"). The Cards tab already solved this exact problem in #7840: header `title` for the pointer plus a legend under the table for a finger, both read from one function (`apps/web/src/routes/stats.tsx:144-160`, legend `:2822-2830`). No open issue or pull request covers these two headers (checked against #10100, #10101, #10102 and all open stats work). This covers every case left: Iteration (both table and grid sites), Decisiveness, and the two Experimental view explanations (`apps/web/src/routes/stats.tsx:3085-3094`), whose view-switch taps likewise swallow the hover-only meaning. Deliberately excluded: the Show-card-text and Plain-text toggles (`routes/cardText.tsx`, `stats/PlainText.tsx`) \u2014 tapping them reversibly shows what the mode does, so no legend is needed.\n\n## Proposal\n\nFollow #7840 exactly: keep each meaning in one function that feeds both the header's `title` and a printed legend list under each RunningPanel table and grid (and one line naming the picked Experimental view's meaning beside its switch). Move the three registry entries from `desktop-only` to `printed` with new `why` lines, and add panel tests asserting each legend prints the same sentence as its header's `title`.\n\n## Where it lands\n\n- `apps/web/src/stats/RunningPanel.tsx` (legend under table and grid variants, single-source meaning functions)\n- `apps/web/src/routes/stats.tsx` (Experimental views explanation line)\n- `apps/web/src/test/touchTitles.registry.ts` (three entries to `printed`)\n- stats panel tests for the legends\n- No SPEC section changes; presentation only (CLAUDE.md rule 7)\n\n## Acceptance criteria\n\n- [ ] Every Running table and grid prints an Iteration legend with the v-number/v-letter meaning and a Decisiveness legend with the \u00b1 meaning, in the reader's language\n- [ ] Each legend sentence matches its header's hover title word for word (single source, tested)\n- [ ] The Experimental views switch prints the picked view's explanation beside it\n- [ ] Header taps still sort; no tap opens anything new\n- [ ] `touchTitles.test.ts` passes with all three entries on the `printed` path\n- [ ] New `t()` sentences gain `zh-CN` entries (per `apps/web/src/i18n/i18n.test.ts:854`) and `es` entries as recent patches do\n\n## Size and risks\n\nSmall: two panels, no new interaction, no per-frame work and no new test job \u2014 the touched suites already run per pull request. The Experimental-views line is dev-accounts-only and rides along for one extra legend. Risk is vertical space under dense tables, verified by the existing component specs.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: RunningPanel.tsx:204-208 and :501-509 keep Iteration and Decisiveness meanings in hover-only titles that sort on tap, and touchTitles.registry.ts:155-156 plus tabs/Segmented.tsx:78 admit the gap #7840's legend pattern already closes, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10172: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10172: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-29T09:13:11Z",
+    "claimed_at": "2026-12-29T09:28:36Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10159: now waits behind #9670 (being built now), #9672 (being built now), #10069, #10083, #10100 (being built now) and #10161, which edit the same files (`apps/web/src/i18n/i18n.test.ts`), until 03:50 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first"
+  ]
+}
