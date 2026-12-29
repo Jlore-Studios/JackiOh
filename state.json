@@ -9400,42 +9400,17 @@
     "10229": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-29T19:22:13Z",
+      "feedback_since": "2026-12-29T21:49:35Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10100,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "HEAD's acceptance test r10100000_every_sentence_the_engine_or_a_script_writes_has_an_entry_in_each_language_that_is_on should fail: the last commit makes one-word literals owed (`is_one_word`) but adds no entries and no exemptions for them.",
-          "evidence": "Commit c3cf7350e (a cut-off WIP) touches only sentences.rs and dump.rs. I did not run the test, as this run was told not to run the branch's code. I ported the scan to Python and ran it over the tree. About 100 one-word literals are missing from each screen table (zh-CN.json, es.json) and about 86 from each face/log table; no sentence of two or more words is missing, which fits the scan being green before that commit. Examples: engine/src/starship.rs:562 'Launch ({cost})', effects/radiant.rs:388 'Unchanged', traps.rs:378 'Revealed'. False positives: config.rs:2772 'The'/'River', config.rs:1906 'Pure', shared/src/face/model.rs:1316 'Hmn', queried tags such as 'Fruit'. The PR's '208 passed' predates this commit. Fix: keep the widened check, add entries for the ones a player reads, and give the rest `composed` or exempt rows with a reason.",
-          "severity": "blocking",
-          "where": "crates/scans/src/sentences.rs:163"
-        },
-        {
-          "claim": "A throwaway debug program was committed. It is unformatted, so CI's `cargo fmt --check` fails, and it does not belong in the change.",
-          "evidence": "`rustfmt --edition 2024 --check crates/scans/examples/dump.rs` exits 1 with a diff; sentences.rs is clean. Cargo auto-discovers examples/, and ci.yml:484 runs `cargo fmt --check` over the workspace. The file came in with WIP commit c3cf7350e and nothing references it. Delete the file and the examples directory.",
-          "severity": "blocking",
-          "where": "crates/scans/examples/dump.rs:1"
-        },
-        {
-          "claim": "Engine prompts and labels with one word of their own still read in English in Chinese and Spanish, though the task wants every sentence a player can read translated.",
-          "evidence": "None of these has a key in es.json or zh-CN.json. Prompt titles: 'Cast: {name}', 'Play: {name}', 'Echo: {name}' (play_steps.rs:2586-2596) and 'Reveal: {name}', 'Cry: {name}' (cry_trigger.rs:265-266), drawn by t(props.pending.prompt) at Prompt.tsx:1372. Ability label: 'Launch ({cost})' (starship.rs:562), passed to t() at ActivateControl.tsx:124. Quest stage names: 'Initiation', 'Comradery' (c007_the_greatest_heist.rs:49,55), drawn by t(stage.name) at StateNotes.tsx:279. Roll outcomes drawn by the new t(row.label) at stats.tsx:972: 'Unchanged', 'Revealed', 'Holds', 'Captured', 'Costs ({cost})', 'Deal {amount}', 'Gain {amount}', 'Summon {count}', 'Reach {count}'. Their partners 'Made Radiant', 'Blows up' and 'Got away' are translated, so one table would mix languages.",
-          "severity": "blocking",
-          "where": "task"
-        },
-        {
-          "claim": "Entries for 'Cast: {name}' and the like will not work once added, because a key with one word of its own now matches numbers only and a card name is not a number.",
-          "evidence": "patternsOf uses NUMBER for every unparenthesised token when the key has fewer than MIN_PATTERN_WORDS (2) words of its own, and words.rs `numbers_only` does the same. 'Cast: {name}' has one word, so t('Cast: Logic Bomb') falls back to English even with an entry. The scan compares key shapes only, so it would pass while the player still sees English. When fixing the finding above, let such a key match when the captured value is a known card name or keyword (nameIn / Words::named), or make these prompts translatable another way, and add a test on 'Cast: Logic Bomb' in both languages.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/i18n.ts:162"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
@@ -9446,7 +9421,7 @@
       "round_tier": "strong",
       "run_id": "52621204289",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-29T21:49:35Z",
       "stop_requested": false,
       "taken_asks": [],
