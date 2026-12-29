@@ -6202,6 +6202,13 @@
     "10148": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T07:47:46Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "none of the five hard lines holds: one test file changes (crates/cards/tests/cross/self_generation.rs), with no engine, AI, migration or cross-crate design work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
