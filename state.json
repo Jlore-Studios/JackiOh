@@ -8502,11 +8502,11 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-1",
+        "builder": "muse",
+        "built_by": "muse-4",
         "rejections": [],
         "reviews": [],
-        "sha": "9696702d9e2453e66afd97d78c0868a43183bfa4",
+        "sha": "14f1441c28856e4e2e6d7f5d950d53af2574d572",
         "tiers": {}
       }
     },
