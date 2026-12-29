@@ -71,7 +71,8 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // #2798: Stinkyscape part two's 88 (R2801000: its six Starship cards among them; R3336000: the Propagation
     // layer's activate is in fx/battleship.ts, leaving its table entry none); R2797000: Stinkyscape
     // 001 to 090's 94; R2794000: Classic's 79 (its plays' motifs, its hooks' on their markers, its three
-    // Flourishes, Plague Nuke's set piece and its two marquee entrances); #2799: Training Grounds' 51.
+    // Flourishes, Plague Nuke's set piece and its two marquee entrances; R9997000: and the Glitch's signature, 80);
+    // #2799: Training Grounds' 51.
     // R3338000: Event Horizon's and The Big Crunch's set pieces, which were `none`; R3334004: the Dormant
     // Starship's, Starfleet Commander's and Preemptive Strike's signatures, which were `none`. R3400001: the
     // Training-Grounds Golem's signature, which was `none`. R3407000: xxFreshJack's, Megabase's, Edge of the
@@ -101,7 +102,8 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // R9689002: the Puzzle Box's six that answer a Death, each with its row.
     // R9249053: a Battlegrounds rewrite plays its original's entry, which is counted already.
     // #9663: Vainglorious+'s 29 (its 30 entries less Green Wurm's `none`): 1557.
-    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1557);
+    // R9997000: the Glitch's signature, which was `none`: 1558.
+    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1558);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });
@@ -117,7 +119,7 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     const view = fullBoardView();
     const intensity = FX_INTENSITY_SCALE.normal;
     const classic = [...FX_CARD_TABLE].filter(([defId, entry]) => defId.startsWith("classic-") && entry.kind !== "none");
-    expect(classic).toHaveLength(79);
+    expect(classic).toHaveLength(80);
     expect(galleryCards().filter((card) => card.defId.startsWith("classic-")).map((card) => card.defId)).toEqual(classic.map(([defId]) => defId));
     for (const [defId, entry] of classic) {
       const play = galleryPlayOf(defId, entry);
@@ -254,9 +256,9 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     expect(screen.getByTestId("game").querySelector("[data-animating]")).not.toBeNull();
   });
 
-  it("R3389001 the gallery lists and plays Classic's eleven signatures", () => {
+  it("R3389001 the gallery lists and plays Classic's signatures, the Glitch's among them", () => {
     const classic = gallerySignatures().find((group) => group.set === "Classic");
-    const ids = ["classic-004", "classic-007", "classic-009", "classic-028", "classic-033", "classic-044", "classic-045", "classic-056", "classic-080", "classic-085", "classic-090"];
+    const ids = ["classic-004", "classic-007", "classic-009", "classic-028", "classic-033", "classic-044", "classic-045", "classic-056", "classic-080", "classic-085", "classic-090", "classic-t-glitch"];
     expect(classic?.cards.map((card) => card.defId)).toEqual(ids);
     // Each is its recipe's play, on its fixture, over its own board.
     for (const card of classic?.cards ?? []) expect(card.play.kind, card.defId).toBe("recipe");

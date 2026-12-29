@@ -11,6 +11,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { GLITCH_DEF_ID } from "../wire/engineConfig.ts";
 import { CATALOG } from "@jackioh/cards";
 import { setShips } from "@jackioh/shared";
 
@@ -47,7 +48,8 @@ const ships = (id: string): boolean => {
   const def = CATALOG[id];
   return def !== undefined && setShips(def.set);
 };
-const MYTHICS = IDS.filter((id) => ships(id) && faceRarityOf(id) === "Mythic");
+// R3343001, R674: the Glitch, printed Mythic (R9997000), keeps the normal face.
+const MYTHICS = IDS.filter((id) => ships(id) && faceRarityOf(id) === "Mythic" && id !== GLITCH_DEF_ID);
 const LEGENDARIES = IDS.filter((id) => ships(id) && faceRarityOf(id) === "Legendary");
 const BELOW = IDS.filter((id) => !MYTHICS.includes(id) && !LEGENDARIES.includes(id));
 

@@ -9,7 +9,7 @@ import { SCENE_KIT } from "./sceneKit.ts";
 import { ALT_SCENE_RECIPES, SCENE_RECIPES } from "./sceneRecipes.ts";
 import { STARSHIP_DESIGNS } from "./starshipHulls.ts";
 import { anomalySvg, shipyardIdleOf, starshipModuleIconSvg, starshipModuleSvg, starshipSvg, stinkyParts, stinkyscapeSvg } from "./stinkyscape.ts";
-import { mindustrialOverlay, paintsUnderOverlay, stinkyscapePlusSvg } from "./stinkyscapeplus.ts";
+import { mindustrialOverlay, paintsUnderOverlay, stinkyscapePlusSvg, terminusShipParts } from "./stinkyscapeplus.ts";
 import { legacySvg, trainingGroundsSvg } from "./traininggrounds.ts";
 
 export { ALT_SCENE_RECIPES, drawFigure, SCENE_KIT, SCENE_RECIPES };
@@ -30,6 +30,7 @@ export const SCENE_TABLES: SceneTables = {
   stinkyscapePlusSvg,
   mindustrialOverlay,
   paintsUnderOverlay,
+  terminusShipParts,
   trainingGroundsSvg,
   legacySvg,
   STARSHIP_DESIGNS,

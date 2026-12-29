@@ -17,7 +17,15 @@ import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import LanguageButton from "../../../apps/web/src/i18n/LanguageButton.tsx";
-import { LOCALES, resetLocaleForTests, setLocaleForTests, t, useLocale, type Locale } from "../../../apps/web/src/i18n/i18n.ts";
+import {
+  LOCALES,
+  SHOWN_LOCALES,
+  resetLocaleForTests,
+  setLocaleForTests,
+  t,
+  useLocale,
+  type Locale,
+} from "../../../apps/web/src/i18n/i18n.ts";
 import chinese from "../../../apps/web/src/i18n/zh-CN.json";
 import { loadLanguage } from "../../../apps/web/src/i18n/languages.ts";
 import { BackLink } from "../../../apps/web/src/routes/nav.tsx";
@@ -483,7 +491,7 @@ describe("R9598000 the picker's list and the measure itself", () => {
     cy.mount(<TopBar />);
     cy.get("[data-testid=language-nav]").click();
     cy.get('[role="menuitemradio"]').should(($rows) => {
-      expect($rows).to.have.length(2);
+      expect($rows).to.have.length(SHOWN_LOCALES.length);
       for (const row of $rows.get()) {
         const box = row.getBoundingClientRect();
         expect(box.height, row.textContent ?? "").to.be.at.least(44);

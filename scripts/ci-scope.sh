@@ -239,6 +239,11 @@ for file in $files; do
     crates/server/src/*/store.rs | crates/server/src/*_store.rs | crates/server/src/admin/accounts.rs | \
       crates/server/src/admin/daily.rs | \
       crates/server/src/runs.rs | crates/server/src/cli/seed_accounts.rs) on db_store ;;
+    # No SQL of their own, but the statements they run are what tests/store/round_trips.rs counts of a game's
+    # end and start (#10097, ci_scope_runs_the_store_suite_for_what_the_round_trip_pins_measure).
+    crates/server/src/api/results.rs | crates/server/src/api/game_records.rs | \
+      crates/server/src/economy/rewards.rs | crates/server/src/economy/grants.rs | \
+      crates/server/src/battlegrounds/records.rs | crates/server/src/battlegrounds/mod.rs) on db_store ;;
     crates/server/src/env.rs | crates/server/src/main.rs | crates/server/src/app.rs | \
       crates/server/src/api/catalog.rs | crates/server/Dockerfile | wrangler.jsonc | crates/server/.env.example | \
       crates/server/tests/deploy/*) on db_deploy ;;

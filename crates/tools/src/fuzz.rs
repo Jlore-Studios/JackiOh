@@ -16,7 +16,7 @@
 //!
 //! At every step, INVARIANTS: every invariant `testkit::invariants` lists, where each is described, holds on
 //! every applicable state or action (stage "invariant"). Only the costly I6, I8 and I14 are sampled, by their
-//! strides (I14 also at setup); I13, I15 and the AI's concealed copy (R222, R686, R4592003, R1714000, #7583)
+//! strides (I8 and I14 also at setup); I13, I15 and the AI's concealed copy (R222, R686, R4592003, R1714000, #7583)
 //! ride I6's. Each game carries its `Strides`: a test asks for every state only when it tests that. The summary's `forecast attacks judged:`
 //! (`--json`'s `forecastJudged`) shows an I18 filter that judges nothing.
 //!
@@ -491,6 +491,7 @@ fn shown_ids(ids: &[String]) -> String {
 pub(crate) struct Strides {
     /// I6, with I13, I15 and the AI's concealed copy; also on the last state.
     pub(crate) hidden: usize,
+    /// I8; also at setup.
     pub(crate) unlisted: usize,
     /// I14; also at setup.
     pub(crate) listed: usize,
@@ -1997,6 +1998,7 @@ fn play_game_with_options(
     note_radiant(&mut radiant, &begun.events);
     let mut opening = monitor.after(&begun.events, &state);
     opening.extend(monitor.hidden(&state));
+    opening.extend(monitor.unlisted(&state, probe));
     let stepwise = opening.len();
     let branches = monitor.listed_findings(&state, probe);
     opening.extend(branches.iter().map(|found| found.message.clone()));
@@ -2139,7 +2141,7 @@ fn play_game_with_options(
             broken.extend(monitor.hidden(&state));
         }
         if log.len().is_multiple_of(unlisted_stride) {
-            broken.extend(monitor.unlisted(&state));
+            broken.extend(monitor.unlisted(&state, reduce));
         }
         let stepwise = broken.len();
         let mut branches: Vec<ListedFinding> = Vec::new();
@@ -6376,8 +6378,8 @@ pub(crate) mod tests {
 
         use super::*;
         use jackioh_engine::testkit::{
-            ANSWERED_MULLIGAN_ACTION, I14_NONCE, PROMPT_OPEN_END_TURN_ACTION, PROMPT_OPEN_PLAY_ACTION,
-            UNDEALT_KEEP_ACTION,
+            ANSWERED_MULLIGAN_ACTION, I8_NONCE, I14_NONCE, PROMPT_OPEN_END_TURN_ACTION,
+            PROMPT_OPEN_PLAY_ACTION, UNDEALT_KEEP_ACTION,
         };
 
         /// The seeds searched for a game with a prompt open that is no mulligan.
@@ -6977,6 +6979,59 @@ pub(crate) mod tests {
             assert_eq!(hash_state(&remembered.state), hash_state(&state));
             let wrong = judge_probe(&state, &remembered, None).expect("a moved nonce memory is no refusal");
             assert!(wrong.contains("moved the state"), "{wrong}");
+        }
+
+        /// A reducer that accepts the I8 forged trade at setup, as a mulligan bug that listed a
+        /// keep-subset but accepted a trade would.
+        fn accepts_forged_trade(state: &GameState, action: &Action) -> ReduceResult {
+            if action.nonce == I8_NONCE && matches!(action.body, ActionBody::Trade { .. }) {
+                return ReduceResult {
+                    state: state.clone(),
+                    events: Vec::new(),
+                    error: None,
+                };
+            }
+            reduce(state, action)
+        }
+
+        #[test]
+        fn i8_a_setup_that_accepts_a_forged_trade_fails_at_setup_with_the_setup_trace() {
+            register_all();
+            let Some(failure) = fuzz_deal_probed(1, decks_for_seed(1), accepts_forged_trade).err() else {
+                panic!("a reducer that accepts a forged trade must fail seed 1 at setup (I8, #10080)");
+            };
+            assert_eq!(failure.stage, FailureStage::Invariant, "{}", failure.message);
+            assert!(
+                failure.message.starts_with("I8 unlisted trade accepted"),
+                "{}",
+                failure.message
+            );
+            assert_eq!(failure.actions, 0, "{}", failure.message);
+            let trace = failure.trace.as_ref().expect("a setup failure carries its trace");
+            assert_eq!(trace.label, "setup", "{}", failure.message);
+            assert!(trace.action.is_none(), "setup carries no acting action");
+            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            assert!(text.contains("example: seed 1 ("), "{text}");
+            assert!(text.contains("[invariant]"), "{text}");
+            assert!(text.contains("  trace: setup"), "{text}");
+        }
+
+        #[test]
+        fn i8_a_clean_mulligan_setup_passes_the_unlisted_check() {
+            register_all();
+            let _preview = preview_every_set();
+            let state = begin_game(&create_game(&CreateGameOptions {
+                seed: "jackioh-fuzz-1".to_string(),
+                decks: decks_for_seed(1),
+                ..CreateGameOptions::default()
+            }))
+            .state;
+            assert!(
+                seat_to_act(&state).is_some(),
+                "seed 1 should owe a mulligan at setup, or the check is vacuous"
+            );
+            let monitor = create_invariant_monitor(&state);
+            assert_eq!(monitor.unlisted(&state, reduce), Vec::<String>::new());
         }
     }
 

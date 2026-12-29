@@ -575,6 +575,108 @@ describe("pick (C #44)", () => {
     expect(screen.getByTestId("prompt-budget")).toHaveTextContent("(0) of (5) spent");
   });
 
+  /** The words of the line a refused press draws on a card, or null while none is drawn there. */
+  const reason = (id: string): string | null => screen.queryByTestId(`prompt-over-budget-instance:${id}`)?.textContent ?? null;
+  const reasons = (): number => document.querySelectorAll("[data-testid^='prompt-over-budget-']").length;
+
+  /** Picks g2 out of a budget of 5, then presses g3, which no longer fits. */
+  function pressOver(): void {
+    fireEvent.click(option("g2"));
+    fireEvent.click(option("g3"));
+    expect(reason("g3")).toBe("Over the budget");
+  }
+
+  const tree = (view: PlayerView, onAction: (body: ActionBody) => void = vi.fn(), readOnly = false) => (
+    <CatalogContext.Provider value={lookup}>
+      <Prompt view={view} onAction={onAction} readOnly={readOnly} />
+    </CatalogContext.Provider>
+  );
+
+  it("R515 a press on a card over the budget shows why on that card and stages nothing", () => {
+    const onAction = renderPrompt(graveyardView({ budget: 5 }));
+    fireEvent.click(option("g2"));
+    expect(reasons()).toBe(0);
+    const before = ["title", "aria-label", "aria-disabled"].map((name) => option("g3").getAttribute(name));
+
+    option("g3").focus();
+    fireEvent.click(option("g3"));
+    expect(reason("g3")).toBe("Over the budget");
+    expect(option("g3")).toContainElement(screen.getByTestId("prompt-over-budget-instance:g3"));
+    expect(reasons()).toBe(1);
+    expect(screen.getByTestId("prompt-budget")).toHaveTextContent("(3) of (5) spent");
+    expect(option("g3")).toHaveAttribute("aria-pressed", "false");
+    expect(document.activeElement).toBe(option("g3"));
+    expect(["title", "aria-label", "aria-disabled"].map((name) => option("g3").getAttribute(name))).toEqual(before);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it("R515 the over-budget line goes with the next view", () => {
+    const view = graveyardView({ budget: 5 });
+    const { rerender } = render(tree(view));
+    pressOver();
+    rerender(tree(view));
+    expect(reason("g3")).toBe("Over the budget");
+    rerender(tree({ ...view }));
+    expect(reasons()).toBe(0);
+    expect(option("g2")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("R515 the over-budget line goes with a selection change, Confirm or a fold", () => {
+    renderPrompt(graveyardView({ budget: 5 }));
+    pressOver();
+    fireEvent.click(option("g1"));
+    expect(reasons()).toBe(0);
+    cleanup();
+
+    const onAction = renderPrompt(graveyardView({ budget: 5 }));
+    pressOver();
+    fireEvent.click(screen.getByTestId("prompt-submit"));
+    expect(reasons()).toBe(0);
+    answered(onAction, [{ pick: "instance", instanceId: "g2" }]);
+    cleanup();
+
+    renderPrompt(graveyardView({ budget: 5 }));
+    pressOver();
+    fireEvent.click(screen.getByTestId("prompt-peek"));
+    fireEvent.click(screen.getByTestId("prompt-peek"));
+    expect(reasons()).toBe(0);
+    expect(option("g2")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("R515 a press on another card over the budget moves the line to it", () => {
+    renderPrompt(graveyardView({ budget: 4 }));
+    fireEvent.click(option("g2"));
+    expect(greyed()).toEqual(["g1", "g3"]);
+    fireEvent.click(option("g1"));
+    expect(reason("g1")).toBe("Over the budget");
+    fireEvent.click(option("g3"));
+    expect(reason("g3")).toBe("Over the budget");
+    expect(reasons()).toBe(1);
+  });
+
+  it("R515 a replay's greyed card shows no line when pressed", () => {
+    render(tree(graveyardView({ budget: 3 }), vi.fn(), true));
+    fireEvent.click(screen.getByTestId("prompt-peek"));
+    expect(greyed()).toEqual(["g3"]);
+    fireEvent.click(option("g3"));
+    expect(reasons()).toBe(0);
+  });
+
+  it("R515 prompt.css draws the over-budget line at full strength and out of the flow", () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "prompt.css"), "utf8");
+    const rule = (selector: string): string => {
+      const start = css.indexOf(`\n${selector} {`);
+      expect(start).toBeGreaterThan(-1);
+      return css.slice(start, css.indexOf("}", start));
+    };
+    expect(rule(".prompt-card[data-over-budget]")).toContain("opacity: 1;");
+    expect(rule(".prompt-card[data-over-budget] > :not(.prompt-card-over)")).toContain("opacity: 0.45;");
+    expect(rule(".prompt-card-over")).toContain("position: absolute;");
+    expect(rule(".prompt-card-over")).not.toContain("nowrap");
+    // Raised, it paints over the sticky Confirm bar as the picker scrolls under it.
+    expect(rule(".prompt-card-over")).not.toContain("z-index");
+  });
+
   it("respects min and max: Confirm waits for min, and a pick past max is not taken", () => {
     const onAction = renderPrompt(graveyardView({ min: 1, max: 2 }));
     expect(screen.queryByTestId("prompt-budget")).toBeNull();
