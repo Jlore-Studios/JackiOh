@@ -7434,6 +7434,17 @@
         "why": "no hard line holds: a web-only presentation change (RunningPanel, routes/stats, the touch-title registry, tests) plus one ruling and small spec edits, 13 files, with no engine, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10229
+        ],
+        "building": [],
+        "ends": "2026-12-29T21:33:11Z",
+        "paths": [
+          "apps/web/src/routes/stats.tsx"
+        ],
+        "since": "2026-12-29T19:33:11Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T09:35:53Z",
