@@ -73579,17 +73579,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10266": {
-        "at": "2026-12-29T21:16:51Z",
-        "why": "Confirmed assert_in_none discards the reap count (lobby.rs:306-310) while the sweep already reaps (mod.rs:332-334) and reads filter by open_at, so dropping it changes no behavior."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-28T20:34:37Z",
-      "2026-12-28T21:00:17Z",
-      "2026-12-28T21:00:17Z",
-      "2026-12-28T21:00:17Z",
       "2026-12-28T22:44:31Z",
       "2026-12-28T23:07:44Z",
       "2026-12-28T23:07:44Z",
@@ -73618,7 +73609,8 @@
       "2026-12-29T19:59:22Z",
       "2026-12-29T19:59:22Z",
       "2026-12-29T20:16:11Z",
-      "2026-12-29T20:16:11Z"
+      "2026-12-29T20:16:11Z",
+      "2026-12-29T21:16:54Z"
     ],
     "decided": [
       {
