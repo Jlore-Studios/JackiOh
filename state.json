@@ -9668,6 +9668,15 @@
       "failures": 0,
       "feedback_since": "2026-12-29T18:05:00Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-29T18:43:14Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- DONE. CI revision of #10237: web typecheck failure fixed (types in src/fx/slam.test.ts and src/game/unitCharge.test.ts).\n- Green: web/edge/e2e/component typechecks, eslint, those two test files. Nothing left.\n- Note: web tsc needs `sh scripts/build-wasm.sh` first and NODE_OPTIONS=--max-old-space-size=8192 here (default heap OOMs).\n\n## Log\n- fixed, verified.\n",
+        "provider": "claude-6",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; git status; git diff c4966645bc038577a23cdba426b781d4e32c9840...HEAD -- apps/web/src/fx/slam.test.ts\", \"description\": \"Read notes, status, and slam test dif\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n- CI revision of #10237: `web (typecheck, eslint)` failed on apps/web/src/fx/slam.test.ts(27,40) TS2322. Build + review done by earlier runs.\\n- Ne\u2026\n- Bash: {\"command\": \"echo \\\"- building wasm then running web typecheck as CI does\\\" >> .bot-notes.md; sh scripts/build-wasm.sh > /tmp/wasm.log 2>&1; echo wasm=$?; tail -5 /tmp/wasm.log; pnpm --dir apps/web t\u2026\n- Bash: {\"command\": \"free -g; cd apps/web && NODE_OPTIONS=--max-old-space-size=8192 pnpm typecheck 2>&1 | tail -30\", \"description\": \"Typecheck the web with a larger heap\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10237 && sed -n '1,70p' apps/web/src/game/unitCharge.test.ts; grep -n -B3 -A20 'interface CardInfo' apps/web/src/cards/*.ts apps/web/src/fx/types.ts \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='apps/web/src/fx/slam.test.ts'\\ns=open(p).read()\\ns=s.replace('const EVENT: GameEvent = { type: \\\"summoned\\\"','const EVENT: Extract<GameEvent, { type: \\\"s\u2026\n- Bash: {\"command\": \"echo \\\"- fixed types in slam.test.ts + unitCharge.test.ts; all 4 typechecks green; running eslint + those tests\\\" >> .bot-notes.md\\npnpm exec eslint apps/web apps/edge e2e 2>&1 | tail -1\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n- DONE. CI revision of #10237: web typecheck failure fixed (types in src/fx/slam.test.ts and src/game/unitCharge.test.ts).\\n- Green: web/edge/e2e/c\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a played Unit charges with light before it drops onto the board\"} --> I fixed the CI failure. `web (typecheck, eslint)` failed because two of this branch's test files had type errors, and the failing `web` job was only reporting that result. - **`apps/w\u2026"
+      },
       "interruptions": 0,
       "issue": 10183,
       "kind": "revise",
