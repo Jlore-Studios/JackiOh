@@ -43509,14 +43509,21 @@
     "what": "build #10156 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-29T08:08:49Z",
+    "at": "2026-12-29T08:30:42Z",
     "notes": [
-      "delivered revise #10142 on claude-7 (run 52477372819): built",
-      "delivered review #10162 on muse-1 (run 52475277106): approved",
-      "started review #10162 on claude-4 (run 52480819527)",
-      "started suggest on muse-1 (run 52480992356)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-29T08:30:00Z; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9613 held for `claude-3` until 02:30 (it refused a call); #9615 held for `claude-3` until 02:30 (it refused a call); #9670 held for `claude-3` until 02:30 (it refused a call); #9672 held for `claude-3` until 02:30 (it refused a call); #10083 held for `claude-3` until 02:30 (it refused a call); #10100 held for `claude-3` until 02:30 (it refused a call); #10101 held for `claude-3` until 02:30 (it refused a call); #10102 held for `claude-3` until 02:30 (it refused a call); #10145 held for `claude-3` until 02:30 (it refused a call); #10147 held for `claude-3` until 02:30 (it refused a call); #10156 held for `claude-3` until 02:30 (it refused a call); #10159 held for `claude-3` until 02:30 (it refused a call); not built yet, as work ahead of them edits the same files: #9613 behind #10151 (`docs/i18n.md`), until 03:03 at most; #9615 behind #10151 (`docs/i18n.md`), until 03:03 at most; #9670 behind #10069, #10071, #10083, #10107, #10150, #10151 and #10161 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `docs/i18n.md` and 1 more), until 03:03 at most; #9672 behind #10069, #10071, #10083, #10107, #10150, #10151 and #10161 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `docs/i18n.md` and 1 more), until 03:03 at most; #10100 behind #10025, #10044, #10069, #10071, #10083, #10150, #10151 and #10161 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `docs/i18n.md` and 1 more), until 03:03 at most; #10101 behind #10069, #10071, #10083, #10107, #10150 and #10151 (`docs/i18n.md`, `apps/web/README.md`, `crates/shared/README.md`), until 03:03 at most; #10102 behind #10069, #10071, #10083, #10107 and #10150 (`apps/web/README.md`), until 03:04 at most; #10145 behind #10044 and #10144 (`crates/ai/src/config.rs`), until 03:03 at most; #10147 behind #10044 and #10144 (`crates/ai/src/config.rs`), until 03:03 at most; #10159 behind #10069, #10083 and #10161 (`apps/web/src/i18n/i18n.test.ts`), until 03:50 at most",
-      "runner gate: started 0 of 13 waiting run(s); 13 wait for room (100 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10083: `claude-3` can start again, so its hold is lifted",
+      "#10156: `claude-3` can start again, so its hold is lifted",
+      "#10159: `claude-3` can start again, so its hold is lifted",
+      "#9615: `claude-3` can start again, so its hold is lifted",
+      "#9613: `claude-3` can start again, so its hold is lifted",
+      "#9670: `claude-3` can start again, so its hold is lifted",
+      "#9672: `claude-3` can start again, so its hold is lifted",
+      "#10100: `claude-3` can start again, so its hold is lifted",
+      "#10102: `claude-3` can start again, so its hold is lifted",
+      "#10101: `claude-3` can start again, so its hold is lifted",
+      "#10145: `claude-3` can start again, so its hold is lifted",
+      "#10147: `claude-3` can start again, so its hold is lifted",
+      "runner gate: started 0 of 11 waiting run(s); 11 wait for room (106 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44240,7 +44247,7 @@
     "52482536023": "2026-12-29T08:33:06Z",
     "52482705531": "2026-12-29T08:34:12Z"
   },
-  "loop_tick": "2026-12-29T08:08:49Z",
+  "loop_tick": "2026-12-29T08:30:42Z",
   "machine_disk": {
     "issue": null,
     "reading": {
