@@ -1,5 +1,5 @@
-//! SPEC §8.16 VG #89 Eternal Forge (R384, R129).
-//! Activate 2, twice a turn (R384; once before #9686, `script_before_9686`, R767000): `add_to_hand` of a
+//! SPEC §8.16 VG #89 Eternal Forge (R384, R129, R9994002).
+//! Activate, once a turn (R384; twice from #9686 to #9994, `script_before_9994`, R767000): `add_to_hand` of a
 //! #87.1 Reforger; a full hand burns it (R129).
 
 use jackioh_engine::prelude::*;
@@ -7,7 +7,8 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "vainglorious-089";
 
 const REFORGER: &str = "vainglorious-087-1";
-const USES: i32 = 2;
+const USES: i32 = 1;
+const USES_BEFORE_9994: i32 = 2;
 const USES_BEFORE_9686: i32 = 1;
 
 fn face(radiant: bool, uses: i32) -> Script {
@@ -36,6 +37,13 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: face(false, USES),
         radiant: face(true, USES),
+    }
+}
+
+pub fn script_before_9994() -> CardScripts {
+    CardScripts {
+        base: face(false, USES_BEFORE_9994),
+        radiant: face(true, USES_BEFORE_9994),
     }
 }
 
@@ -74,18 +82,36 @@ mod tests {
     }
 
     #[test]
+    fn r9994002_it_adds_one_reforger_a_turn_on_either_face() {
+        for radiant in [false, true] {
+            let mut s = forge(radiant, vec![json!(SPELL)]);
+            s.activate(ID, json!({}));
+            let made = reforgers(&s);
+            assert_eq!(made.len(), 1);
+            assert_eq!(made[0].radiant, radiant);
+            s.expect_refused(|s| s.activate(ID, json!({})));
+            s.end_turn();
+            s.end_turn();
+            s.activate(ID, json!({}));
+            assert_eq!(reforgers(&s).len(), 2);
+        }
+    }
+
+    #[test]
     fn r384_base_adds_a_reforger_twice_a_turn_and_again_next_turn() {
-        let mut s = forge(false, vec![json!(SPELL)]);
-        s.activate(ID, json!({}));
-        s.activate(ID, json!({}));
-        let made = reforgers(&s);
-        assert_eq!(made.len(), 2);
-        assert!(made.iter().all(|card| !card.radiant));
-        s.expect_refused(|s| s.activate(ID, json!({})));
-        s.end_turn();
-        s.end_turn();
-        s.activate(ID, json!({}));
-        assert_eq!(reforgers(&s).len(), 3);
+        crate::under_kept(ID, script_before_9994(), || {
+            let mut s = forge(false, vec![json!(SPELL)]);
+            s.activate(ID, json!({}));
+            s.activate(ID, json!({}));
+            let made = reforgers(&s);
+            assert_eq!(made.len(), 2);
+            assert!(made.iter().all(|card| !card.radiant));
+            s.expect_refused(|s| s.activate(ID, json!({})));
+            s.end_turn();
+            s.end_turn();
+            s.activate(ID, json!({}));
+            assert_eq!(reforgers(&s).len(), 3);
+        });
     }
 
     #[test]
@@ -99,13 +125,15 @@ mod tests {
 
     #[test]
     fn radiant_adds_a_radiant_reforger_twice_a_turn() {
-        let mut s = forge(true, vec![json!(SPELL)]);
-        s.activate(ID, json!({}));
-        s.activate(ID, json!({}));
-        let made = reforgers(&s);
-        assert_eq!(made.len(), 2);
-        assert!(made.iter().all(|card| card.radiant));
-        s.expect_refused(|s| s.activate(ID, json!({})));
+        crate::under_kept(ID, script_before_9994(), || {
+            let mut s = forge(true, vec![json!(SPELL)]);
+            s.activate(ID, json!({}));
+            s.activate(ID, json!({}));
+            let made = reforgers(&s);
+            assert_eq!(made.len(), 2);
+            assert!(made.iter().all(|card| card.radiant));
+            s.expect_refused(|s| s.activate(ID, json!({})));
+        });
     }
 
     #[test]
@@ -115,7 +143,6 @@ mod tests {
         s.activate(ID, json!({}));
         assert!(reforgers(&s).is_empty());
         assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
-        s.activate(ID, json!({}));
         s.expect_refused(|s| s.activate(ID, json!({})));
     }
 }

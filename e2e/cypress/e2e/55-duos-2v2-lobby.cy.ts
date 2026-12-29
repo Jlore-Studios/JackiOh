@@ -11,6 +11,7 @@
 import { ROOM_CODE_LENGTH } from "../../../apps/web/src/wire/serverConfig.ts";
 import { accounts, apiUrl, bearerHeaders, routes, timeouts, type E2EAccount } from "../../support/config.ts";
 import { DuosSocket, duosPath, endLiveDuos, type Frame } from "../../support/duos.ts";
+import { openPlayCard } from "../../support/play.ts";
 import { PLAY_LOBBY, PLAY_LOBBY_DIALOG, heroId, ts } from "../../support/testids.ts";
 import { duosTestid } from "../../../apps/web/src/duos/testids.ts";
 import { lobbyTestid } from "../../../apps/web/src/lobby/testids.ts";
@@ -93,7 +94,7 @@ describe("55 2v2 lobby — four people in two teams from Create to the board", (
     // R3731000: the co-op panel, on /play under the duel's (R3732002), makes a 2v2 lobby, which has nothing to set.
     // R3729000: the panels open from Play's Private lobby card.
     cy.visitAs(host, routes.play());
-    cy.get(ts(PLAY_LOBBY), { timeout: timeouts.view }).should("not.be.disabled").click();
+    openPlayCard(PLAY_LOBBY);
     cy.get(ts(PLAY_LOBBY_DIALOG), { timeout: timeouts.view }).should("be.visible");
     cy.get(`${ts(lobbyTestid.panel)}[data-format="coop"]`, { timeout: timeouts.view })
       .find(ts(lobbyTestid.create2v2))

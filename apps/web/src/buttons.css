@@ -1,10 +1,12 @@
-/* The buttons' four roles (#3219), each with one skin, drawn the same on every screen: the tavern's
+/* The buttons' five roles (#3219), each with one skin, drawn the same on every screen: the tavern's
    menus and the others, the board and its dialogs.
 
      button-primary    the one way on, in the tavern's gold
      button-secondary  any other control, on a <button> or an <a>; a <button> with no role wears it
      button-danger     the act that cannot be taken back: Concede, Delete account, Leave
      link-button       a quiet text action
+     button-plaque     a way in a menu offers (a mode, a puzzle, a version), white on charcoal (R9987001);
+                       plaque/plaque.css lays it out
 
    A button that stays on and keeps its words also names `button-toggle`, a state and no role: on
    (`aria-pressed="true"`), it wears the Segmented's chosen look (R9217000). Off, it keeps its role's.
@@ -35,6 +37,14 @@
   --primary-face-ready-hover: linear-gradient(180deg, var(--pal-jade-200), var(--pal-jade-400) 55%, var(--pal-jade-500));
   --primary-shadow-ready: inset 0 1px 0 color-mix(in srgb, var(--pal-white) 45%, transparent), 0 2px 0 var(--pal-jade-900);
 
+  /* A menu's plaques (R9987001): quiet charcoal and white words, so the primary's gold is the one bright thing on the
+     screen. The picked or pointed-at one is a step lighter. */
+  --plaque-face: color-mix(in srgb, var(--pal-white) 13%, var(--pal-wood-900));
+  --plaque-face-lit: color-mix(in srgb, var(--pal-white) 20%, var(--pal-wood-900));
+  --plaque-edge: color-mix(in srgb, var(--pal-white) 22%, var(--pal-wood-900));
+  --plaque-ink: var(--pal-white);
+  --plaque-ink-soft: color-mix(in srgb, var(--pal-white) 78%, var(--pal-wood-900));
+
   /* The one red of an act that cannot be taken back: the opponent's, the color of a loss. */
   --danger: var(--pal-red-600);
 }
@@ -54,7 +64,7 @@ button,
 
 /* The shell's and the forms' hover for a button with no role, at index.css's old weight (0,3,1).
    A pressed or selected button keeps its own look (#8771): touch leaves the hover on the last tap. */
-.app-shell button:where(:not(.button-primary, .button-danger, .link-button, .cf-kw-more, .giga-placement-pad, [aria-pressed="true"], [aria-selected="true"], [data-selected="true"])):hover:not(:disabled),
+.app-shell button:where(:not(.button-primary, .button-danger, .button-plaque, .link-button, .cf-kw-more, .giga-placement-pad, [aria-pressed="true"], [aria-selected="true"], [data-selected="true"])):hover:not(:disabled),
 .form-card button:where(:not(.button-primary, .button-danger, .link-button, .giga-placement-pad, [aria-pressed="true"], [aria-selected="true"], [data-selected="true"])):hover:not(:disabled),
 .button-secondary:where(:not(.button-toggle[aria-pressed="true"])):hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--text-dim);
@@ -180,4 +190,29 @@ button,
   color: color-mix(in srgb, var(--text) 45%, transparent);
   text-decoration: none;
   opacity: 1;
+}
+
+/* ---- plaque: a way in a menu offers (R9987001) ---------------------------------------------- */
+
+.button-plaque {
+  border: 2px solid var(--plaque-edge);
+  background: var(--plaque-face);
+  color: var(--plaque-ink);
+  text-decoration: none;
+}
+
+.button-plaque:hover:not(:disabled) {
+  background: var(--plaque-face-lit);
+}
+
+/* The one whose details the screen shows. */
+.button-plaque[aria-current="true"] {
+  border-color: var(--pal-gold-400);
+  background: var(--plaque-face-lit);
+}
+
+.button-plaque:disabled {
+  border-color: var(--plaque-face);
+  background: none;
+  color: var(--plaque-ink-soft);
 }
