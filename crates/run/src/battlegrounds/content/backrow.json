@@ -35,6 +35,7 @@
     "def": "meditative-064",
     "kind": "trap",
     "tier": 3,
+    "trick": 65,
     "price": 2,
     "text": "When an enemy Unit attacks, it hits a Unit adjacent to it instead.",
     "radiantText": "When an enemy Unit attacks, it hits a Unit adjacent to it instead. Summon copies of those that die."
@@ -189,6 +190,7 @@
     "def": "battlegrounds-048",
     "kind": "trap",
     "tier": 4,
+    "trick": 45,
     "price": 2,
     "text": "After an enemy Unit attacks, transform it into a Sheep Token.",
     "radiantText": "After an enemy Unit attacks, transform it and the Units adjacent to it into Sheep Tokens."
@@ -199,6 +201,7 @@
     "def": "battlegrounds-049",
     "kind": "trap",
     "tier": 4,
+    "trick": 35,
     "price": 2,
     "text": "When your last Unit dies, destroy the Unit that destroyed it.",
     "radiantText": "When your last Unit dies, destroy the Unit that destroyed it and the Units adjacent to that."
@@ -209,6 +212,7 @@
     "def": "battlegrounds-061",
     "kind": "trap",
     "tier": 4,
+    "trick": 20,
     "price": 2,
     "text": "Start of combat: The enemy Unit with the most Attack loses half of it.",
     "radiantText": "Start of combat: The 2 enemy Units with the most Attack lose half of it."
@@ -261,6 +265,7 @@
     "def": "battlegrounds-054",
     "kind": "trap",
     "tier": 6,
+    "trick": 80,
     "price": 3,
     "text": "When your last Unit dies, steal the enemy Unit with the most Attack.",
     "radiantText": "When your last Unit dies, steal the 2 enemy Units with the most Attack."

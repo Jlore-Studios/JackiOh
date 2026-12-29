@@ -23,6 +23,7 @@
     "name": "The Banisher",
     "def": "meditative-072",
     "tier": 3,
+    "trick": 45,
     "attack": 2,
     "health": 2,
     "text": "A Unit this damages leaves the combat, with no Death or Reborn.",

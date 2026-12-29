@@ -158,6 +158,7 @@
     "name": "\"Miss\" Mrow",
     "def": "core-086",
     "tier": 5,
+    "trick": 60,
     "tribes": ["Felinor"],
     "attack": 1,
     "health": 1
