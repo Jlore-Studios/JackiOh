@@ -10270,6 +10270,13 @@
     "10252": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T21:18:47Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Not engine rules, crates/ai, cross-crate design, migration, or ~40 files: one bot heuristic in crates/run plus its tests."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
