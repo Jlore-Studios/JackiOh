@@ -2142,7 +2142,8 @@ Two main binaries: `tests/server.rs` is the general one over `tests/{api,actor,b
 `tests/server_store.rs` the store's, over `tests/store/` and `support/test_app.rs` alone, so that
 `tests/db/run.sh` builds and links only that, the engine, the cards and the AI at opt-level 0 through its
 `PROFILE_FLAGS`, which each of its `cargo` calls repeats, each finding the build fresh because every root
-`build.rs` hashes exists (CI's `db (store contract)` job stays under five minutes, #3162, #3410, #3436). A
+`build.rs` hashes exists (#3162, #3410, #3436). CI's `db (store contract)` job compiles nothing: it runs the
+binaries `rust (build tests server)` compiled, through `STORE_PREBUILT=1` (#9802). A
 `store::` test lives in `server_store` only, and every other area in `server` only. `tests/stats_memory.rs`
 (#5129) stands alone because its allocator counts what each thread holds: it holds a kept card total's cost,
 heap included, to a budget, and the count would slow every other test in the binary that holds it. So does
