@@ -317,24 +317,11 @@ impl Bot<'_> {
         if self.own.power_refusal.is_some() {
             return None;
         }
-        self.power_gain()
-    }
-
-    /// The hero power's worth over its price, whatever gold there is; `None` for what could not be used
-    /// for any other reason. `power` is this past the gold gate.
-    pub(super) fn power_gain(&self) -> Option<(i32, Option<u32>)> {
         let power = &self.content.heroes.get(self.seat.hero.as_ref()?)?.power;
-        let price = power.price?;
-        if power.uses.is_some_and(|uses| self.own.power_uses >= uses) {
-            return None;
-        }
-        if self.own.power_round > self.view.round {
-            return None;
-        }
         let targets = self.own.power_targets.as_deref();
         self.usable(&power.rules, targets)?;
         let (worth, target) = self.aim(&power.rules, BgTrigger::Power, None, targets.unwrap_or_default());
-        Some((worth - price * BG_BOT_GOLD + self.noise("power"), target))
+        Some((worth - power.price? * BG_BOT_GOLD + self.noise("power"), target))
     }
 
     /// Whether the rules would run: a Unit to aim at if they are aimed, and a slot and a Trap for one they arm.

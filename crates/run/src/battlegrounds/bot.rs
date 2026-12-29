@@ -4,6 +4,7 @@
 use jackioh_engine::rng::Rng;
 
 use super::content::{BG_TRIBES, BgBackrowKind, BgContent, BgEffect, BgRule, BgTribe, BgTrigger, BgWho};
+use super::shop::power_refused;
 use super::view::{BgCardView, BgOwnView, BgRivalView, BgView, bg_view};
 use super::{BgAction, BgFindTo, BgPhase, BgState, BgStep, bg_all_ready};
 use crate::config::{
@@ -436,42 +437,56 @@ impl Bot<'_> {
             .map(|(worth, _)| worth + self.stirred(BgTrigger::SpellCast, card) - price)
     }
 
-    /// A sale short of something much better than the weakest: that one pays for it. Units keep their
-    /// own netting in `unit_gain`; a spell, a backrow card or the hero power must beat `BG_BOT_LOOK`
-    /// after paying the weakest Unit's board worth.
+    /// A gold short of something much better than the weakest Unit: that one pays for it.
     fn sell_to_afford(&self) -> Option<BgAction> {
         let (weak, weakest) = self.weakest().filter(|_| self.empty_lanes() == 0)?;
         let gold = self.own.gold;
-        let affords = |price: i32| price > gold && price <= gold + weakest.gold;
-        if self
-            .own
-            .shop
-            .units
-            .iter()
-            .any(|card| affords(card.gold) && self.gain(card).is_some_and(|gain| gain >= BG_BOT_LOOK))
-        {
-            return Some(BgAction::Sell { uid: weakest.uid });
-        }
-        if self.own.hand.len() < BG_HAND_MAX
-            && self
-                .own
-                .shop
-                .spell
-                .iter()
-                .chain(&self.own.shop.backrow)
-                .any(|card| {
-                    affords(card.gold) && self.gain(card).is_some_and(|gain| gain - weak >= BG_BOT_LOOK)
-                })
-        {
-            return Some(BgAction::Sell { uid: weakest.uid });
-        }
-        if let Some((gain, _)) = self.power_gain() {
-            let price = self.content.heroes.get(self.seat.hero.as_ref()?)?.power.price?;
-            if affords(price) && gain - weak >= BG_BOT_LOOK {
-                return Some(BgAction::Sell { uid: weakest.uid });
+        let unit = self.own.shop.units.iter().any(|card| {
+            card.gold > gold
+                && card.gold <= gold + weakest.gold
+                && self.gain(card).is_some_and(|gain| gain >= BG_BOT_LOOK)
+        });
+        (unit || self.sale_pays(weak, weakest)).then_some(BgAction::Sell { uid: weakest.uid })
+    }
+
+    /// Whether selling `sold`, worth `weak` here, pays for a spell, a backrow card or the hero power that is worth
+    /// it. That is priced on the board the sale leaves, and has to be the very next thing the bot would do there.
+    fn sale_pays(&self, weak: i32, sold: &BgCardView) -> bool {
+        let own = self.once_sold(sold);
+        let after = Bot { own: &own, ..*self };
+        let Some((gain, play)) = best(after.market()) else {
+            return false;
+        };
+        let short = match &play {
+            BgAction::Buy { uid } => {
+                let shop = &self.own.shop;
+                let mut cards = shop.spell.iter().chain(&shop.backrow);
+                cards.any(|card| card.uid == *uid && card.gold > self.own.gold)
             }
+            BgAction::HeroPower { .. } => self.own.power_refusal.is_some(),
+            _ => false,
+        };
+        short && gain.min(gain - weak) >= BG_BOT_LOOK && after.wants() == Some(play)
+    }
+
+    /// What it would have with `sold` off its board and paid for.
+    fn once_sold(&self, sold: &BgCardView) -> BgOwnView {
+        let mut own = self.own.clone();
+        own.gold += sold.gold;
+        for lane in &mut own.board {
+            lane.take_if(|card| card.uid == sold.uid);
         }
-        None
+        let aimed = own.shop.spell.iter_mut().chain(&mut own.hand);
+        let targets = aimed.filter_map(|card| card.targets.as_mut());
+        for targets in targets.chain(&mut own.power_targets) {
+            targets.retain(|uid| *uid != sold.uid);
+        }
+        let hero = self.seat.hero.as_ref().and_then(|id| self.content.heroes.get(id));
+        own.power_refusal = hero.and_then(|hero| {
+            let used = (own.power_uses, own.power_round);
+            power_refused(&hero.power, own.gold, used, self.view.round)
+        });
+        own
     }
 
     /// By the curve, a round later for a hero about to go out.

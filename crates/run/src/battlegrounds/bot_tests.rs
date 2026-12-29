@@ -331,6 +331,39 @@ fn a_bot_sells_its_weakest_for_a_tavern_spell() {
     );
 }
 
+/// The pair that makes the power worth its price is not broken up to pay for it.
+#[test]
+fn a_bot_keeps_the_pair_its_hero_power_would_complete() {
+    let mut lobby = bare("keeps-pair", 4, 1);
+    lobby.seat_mut(0).hero = Some("bg-hero-the-felinors".into());
+    let high: Vec<String> = {
+        let units = lobby.content.units.iter();
+        let big = units.filter(|(_, unit)| unit.tier > 3 && unit.attack + unit.health >= 12);
+        big.map(|(id, _)| id.clone()).take(3).collect()
+    };
+    for (id, lane) in high.iter().zip(1..) {
+        lobby.field(0, id, lane);
+    }
+    let pair = [4, 5].map(|lane| lobby.field(0, "bg-spikey-steven", lane));
+    let lean = bg_bot_lean(&lobby.state, 0);
+    assert!(!lobby.content.units["bg-spikey-steven"].tribes.contains(&lean));
+    let done = plays(&mut lobby, BEST);
+    assert!(
+        !done.iter().any(|action| matches!(action, BgAction::Sell { .. })),
+        "{done:?}"
+    );
+    for uid in pair {
+        lane(&lobby, uid);
+    }
+    // It is the gold that was missing: with it, the power completes the set.
+    lobby.seat_mut(0).gold = 2;
+    lobby.seat_mut(0).ready = false;
+    assert!(matches!(
+        bg_bot_action(&lobby.state, &lobby.content, 0, BEST),
+        Some(BgAction::HeroPower { target: Some(uid), .. }) if pair.contains(&uid)
+    ));
+}
+
 /// R9249002: the last copy of a set is worth its Radiant Unit and its find, whatever the others came from.
 #[test]
 fn a_bot_counts_a_created_copy_towards_a_set() {

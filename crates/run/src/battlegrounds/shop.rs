@@ -3,7 +3,8 @@
 use jackioh_engine::wire::{KeywordKind, has_keyword};
 
 use super::content::{
-    BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger, copies_to_fuse,
+    BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgPower, BgTiers, BgTrigger,
+    copies_to_fuse,
 };
 use super::grow::held_at;
 use super::rules::{
@@ -938,18 +939,24 @@ impl Table<'_> {
 /// Why `own` cannot use its hero power on `round`, its target apart.
 pub(super) fn power_refusal(content: &BgContent, own: &BgSeat, round: i32) -> Option<String> {
     let power = &content.heroes.get(own.hero.as_ref()?)?.power;
+    power_refused(power, own.gold, (own.power_uses, own.power_round), round)
+}
+
+/// `power_refusal` for `gold`, `used` being how often the power was used and the first round it may be again.
+pub(super) fn power_refused(power: &BgPower, gold: i32, used: (i32, i32), round: i32) -> Option<String> {
+    let (uses, again) = used;
     let Some(price) = power.price else {
         return Some(format!("{} works on its own.", power.name));
     };
-    if power.uses.is_some_and(|uses| own.power_uses >= uses) {
+    if power.uses.is_some_and(|most| uses >= most) {
         return Some(format!("{} is spent for this game.", power.name));
     }
-    if own.power_round > round {
-        return Some(if own.power_round == round + 1 {
+    if again > round {
+        return Some(if again == round + 1 {
             "You can use your hero power again next round.".into()
         } else {
-            format!("You can use your hero power again on round {}.", own.power_round)
+            format!("You can use your hero power again on round {again}.")
         });
     }
-    (own.gold < price).then(|| poor(price))
+    (gold < price).then(|| poor(price))
 }
