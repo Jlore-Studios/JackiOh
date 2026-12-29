@@ -5141,11 +5141,11 @@
       "asks": [],
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-29T05:01:08Z",
+        "at": "2026-12-29T05:37:20Z",
         "difficulty": "hard",
-        "provider": "claude-3",
-        "tier": "strong",
-        "why": "Rule 2 (the AI) decides it: the change lands in crates/ai/src/config.rs, and the bot's earlier hard rating may not be lowered."
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search) does not hold: the change is a test-only catalog guard in crates/ai/src with no play, decision, or search change, so medium"
       },
       "failures": 0,
       "forced": false,
