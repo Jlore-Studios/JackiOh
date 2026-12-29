@@ -10084,6 +10084,8 @@
       "taken_asks": []
     },
     "10247": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T15:33:42Z",
@@ -10097,8 +10099,11 @@
         "trail": "- said: Confirmed that a Glitch reset returns the game to turn 0, so the steps restart with it. Writing the ruling now.\n- Bash: {\"command\": \"mkdir -p /tmp && cat > spec/rulings/R10197000.md <<'EOF'\\n---\\nid: R10197000\\ntitle: \\\"The 1v1 turn clock climbs 45, 60, 75, then 90 seconds with the turn number (issue #10197)\\\"\\ncards:\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef rep(p,old,new,count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old, s.count(old))\\n s=s.replace(old,new); open(p,'w').write(s)\\na='docs/architecture.\u2026\n- Bash: {\"command\": \"sed -n 1,20p e2e/cypress/e2e/05-reconnect.cy.ts; sed -n 260,325p e2e/cypress/e2e/05-reconnect.cy.ts\"}\n- said: The one e2e reference is spec 05's bound: its reload happens on player-turn 7, a 60 s turn.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef rep(p,old,new,count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old, s.count(old))\\n s=s.replace(old,new); open(p,'w').write(s)\\np='e2e/cypress/e2e/05\u2026\n- said: All 211 web tests pass. Now typechecks and ESLint, then the server actor suite again with the two fixes, spec and comments checks, and clippy.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -15; pnpm --dir apps/edge typecheck 2>&1 | tail -5; pnpm --dir e2e typecheck 2>&1 | tail -5; pnpm --dir e2e typecheck:component 2>&1 | tail -5; \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server actor:: 2>&1 | grep -E \\\"^test .*FAILED|panicked|^test result|^error\\\" | head; cargo jackioh spec check 2>&1 | tail -15; cargo jackioh comments\u2026\n- Bash: {\"command\": \"free -g; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; git diff -U0 crates/shared | grep \\\"^+.*//\\\" \", \"timeout\": 600000}\n- said: Web typecheck passes with a larger heap (the default OOM was Node's limit, not a type error). Tightening my comments:\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef rep(p,old,new,count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old, s.count(old))\\n s=s.replace(old,new); open(p,'w').write(s)\\nrep('crates/shared/sr\u2026\n- said: Comments check passes. Running workspace clippy, then the text scans and the full test suites of the touched crates.\n- Bash: {\"command\": \"cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -E \\\"^(error|warning)|-->|Finished\\\" | head -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-scans 2>&1 | grep -E \\\"FAILED|panicked|^test result|^error\\\" | head; cargo test -p jackioh-shared --features jackioh-engine/testkit 2>&1 | grep -E \\\"FAILED|panicked\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server 2>&1 | grep -E \\\"FAILED|panicked|^test result|^error\\\" | head -20; git status --porcelain -- apps/web/src/wire\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-wasm-core -p jackioh-wasm -p jackioh-tools 2>&1 | grep -E \\\"FAILED|panicked|^test result|^error\\\" | head -30; cargo jackioh classify --base origin/main --claims 2>&\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-10197/8bfa182b-5836-4898-8265-f7ac8533f430/tasks/b8l36b88f.output\"}\n- said: The whole server crate passes (2974 tests plus the rest; the only wire diff is the intended `serverConfig.ts`). Waiting on the wasm/tools tests and the classify check.\n- Bash: {\"command\": \"sleep 480; cat /tmp/claude-1001/-home-runner-work--temp-work-item-10197/8bfa182b-5836-4898-8265-f7ac8533f430/tasks/bhtynfous.output\", \"timeout\": 500000}\n- Bash: {\"command\": \"sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-10197/8bfa182b-5836-4898-8265-f7ac8533f430/tasks/bhtynfous.output; ps aux | grep -E \\\"cargo|jackioh\\\" | grep -v grep | h\u2026\n- said: That combined run hit the 10-minute background limit, so it reported nothing. Re-running it in pieces with a longer limit.\n- Bash: {\"command\": \"cargo test -p jackioh-wasm-core -p jackioh-wasm 2>&1 | grep -E \\\"FAILED|panicked|^test result|^error\\\" | head -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims 2>&1 | tail -15\", \"timeout\": 600000}\n- said: `classify` says Internal, so no patch fragment is needed, and the wasm crates pass. One risk left: an e2e spec that waits out the 60 s grace would now see a 45 s turn expire first. Checking for that.\n- Bash: {\"command\": \"grep -rn \\\"DISCONNECT_GRACE\\\\|turnDeadline\\\\|data-total-ms\\\\|graceMs\\\\|timeouts.grace\\\\|srv-turn\\\\|\\\\\\\"timeout\\\\\\\"\\\\|'timeout'\\\" e2e/cypress e2e/support e2e/scripts 2>/dev/null | grep -v\u2026\n- said: Only `05-reconnect` is affected, and it reloads on a 60 s turn without waiting the grace out; CI's e2e smoke is what will confirm it. Last, running the harness's own web gate, then a final diff read.\n- Bash: {\"command\": \"node bot/web-gate.mjs origin/main > /tmp/webgate.txt 2>&1; echo \\\"exit $?\\\" >> /tmp/webgate.txt; tail -30 /tmp/webgate.txt\", \"timeout\": 1800000, \"run_in_background\": true}\n- Bash: {\"command\": \"git diff crates/shared/src crates/server/src apps/web/src/game/Clock.tsx spec/rulings docs; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ni=s.index('## Log'); j=s.index('## Plan')\\n\u2026\n- said: The diff reads as intended. Waiting on the web gate.\n- Bash: {\"command\": \"sleep 420; cat /tmp/webgate.txt | tail -30\", \"timeout\": 500000}\n- Bash: {\"command\": \"sleep 540; grep -E \\\"Test Files|Tests |exit |FAIL|\\u2717|\\u00d7\\\" /tmp/webgate.txt | tail -20\", \"timeout\": 560000}\n- Bash: {\"command\": \"sleep 540; grep -E \\\"Test Files|Tests |^exit |FAIL|\\u2717|\\u00d7\\\" /tmp/webgate.txt | tail -20\", \"timeout\": 560000}\n- Bash: {\"command\": \"sed -i 's/^Build pass 1 (sonnet), 2026-12-29. All of the Plan is built; only the final web gate was running when last noted./Build pass 1 (sonnet), 2026-12-29. DONE: all of the Plan is b\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: 1v1 turns start at 45 seconds and climb to 90 as the game goes on\"} --> A live 1v1 turn clock now lasts 45 s on player-turns 1\u20134, 60 s on 5\u20138, 75 s on 9\u201312, and 90 s from turn 13 on. The length depends on the turn number only, never on mana. It is recor\u2026"
       },
       "issue": 10197,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T18:43:48Z",
         "from_run": "52553615330",
         "gates": [
           {
@@ -10217,7 +10222,14 @@
         "source": "build",
         "until": "2026-12-29T19:12:20Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-29T18:42:20Z",
+      "run_id": "pending:88a8c8e8-1798569783",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T18:43:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46247,9 +46259,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T18:38:58Z",
+    "at": "2026-12-29T18:43:48Z",
     "url": "",
-    "what": "revise #10205 on muse-3"
+    "what": "review #10247 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T18:30:20Z",
