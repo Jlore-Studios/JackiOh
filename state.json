@@ -3222,16 +3222,42 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/assault/fight/FightScreen.tsx",
+            "apps/web/src/cards/cosmetics.test.tsx",
+            "apps/web/src/emotes/PortraitPicker.tsx",
+            "apps/web/src/practice/emotes.ts",
+            "apps/web/src/routes/collection.tsx",
+            "apps/web/src/routes/practice.tsx",
+            "apps/web/src/wire/generated/cosmeticNames.ts",
+            "apps/web/src/wire/generated/cosmetics.ts",
+            "crates/server/README.md",
+            "crates/server/src/api/settings.rs",
+            "crates/server/src/loadout.rs",
+            "crates/server/tests/api/packs.rs",
+            "crates/shared/cosmetics.json",
+            "crates/shared/src/cosmetics.rs",
+            "crates/shared/src/loadout.rs",
+            "crates/shared/tests/loadout_freeze.rs",
+            "spec/09-architecture/9.5-matchmaking-lifecycle.md",
+            "spec/10-engine-guide/10.10-client-rendering.md",
+            "spec/14-economy.md"
+          ],
+          "from": "84c3472ce4870d6a2986a7cfe4ce945cf5cf29a1",
+          "main": "d20ae497c229dacda5f917d8094005dcb5ec82c3"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "52560962138",
+            "run": "52587490847",
             "tier": "strong"
           }
         ],
-        "sha": "84c3472ce4870d6a2986a7cfe4ce945cf5cf29a1",
+        "sha": "a425c1ad1eaed7ba4ee270989399debaf46b3226",
         "tiers": {
           "claude": "strong"
         }
