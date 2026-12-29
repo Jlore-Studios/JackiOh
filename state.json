@@ -3538,12 +3538,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "wip": {
-        "at": "2026-12-29T05:03:37Z",
-        "provider": "claude-1",
-        "sha": "58e5b86f5a3c9c1df83a30672d6f1b113dca12e5",
-        "start": "1b533327ac7839e978d4d7f58fb3fb0f81c02229"
       }
     },
     "10085": {
