@@ -6672,7 +6672,7 @@
       },
       "ci_run_id": 52503181452,
       "ci_sha": "547e25da84d4d374bdbf90552548cb48995777e1",
-      "cross_rounds": 1,
+      "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
