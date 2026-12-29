@@ -10243,12 +10243,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-29T19:11:32Z",
-      "run_id": "52594406694",
+      "run_id": "pending:7f5129f2-1798573718",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1820,
-      "started_at": "2026-12-29T19:15:49Z",
+      "started_at": "2026-12-29T19:49:23Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -46502,9 +46503,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T19:41:39Z",
+    "at": "2026-12-29T19:49:23Z",
     "url": "",
-    "what": "review #10243 on claude-3"
+    "what": "spot-check #10249 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-29T19:30:26Z",
@@ -72908,7 +72909,15 @@
         "n": 1820,
         "pr": 10249,
         "queued_at": "2026-12-29T19:46:24Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:7f5129f2-1798573718",
         "sha": "e6dffe3607baf4dba9565be001ddcef56f6d28bb",
+        "started_at": "2026-12-29T19:49:23Z",
         "status": "queued",
         "title": "Patch: Drag cards onto the field to play them in Battlegrounds",
         "tries": 0
