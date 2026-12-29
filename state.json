@@ -6507,12 +6507,16 @@
       "taken_asks": [],
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-3",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "bce7d212130db9ea10f77209bcff63bd7963149d",
-        "tiers": {}
+        "sha": "3f176e00d9ca15fc3486cc41205e9456ee709ac6",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "10152": {
