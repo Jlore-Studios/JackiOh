@@ -7005,7 +7005,7 @@
       }
     },
     "10161": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "medium",
       "cross_rounds": 2,
@@ -7031,7 +7031,7 @@
           "where": "crates/cards/languages/zh-TW.yaml"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "muse-4",
       "question": "",
@@ -7039,10 +7039,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "52531957989",
+      "run_id": "pending:63ea696d-1798552134",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-29T13:35:05Z",
+      "started_at": "2026-12-29T13:50:06Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -45080,9 +45080,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T13:44:06Z",
+    "at": "2026-12-29T13:50:06Z",
     "url": "",
-    "what": "revise #10071 on claude-6"
+    "what": "revise #10161 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-29T13:25:57Z",
