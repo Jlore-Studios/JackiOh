@@ -5990,17 +5990,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "spec/09-architecture/9.9-practice-ai.md"
+          ],
+          "from": "31648d1a59fb193dda9ed38cf84176d787eb7f2d",
+          "main": "b4a1c0e5441180ce8bd0799c14ffda198de884d5"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "52458045390",
+            "run": "52459177224",
             "tier": "strong"
           }
         ],
-        "sha": "31648d1a59fb193dda9ed38cf84176d787eb7f2d",
+        "sha": "ae9e38d27a585e388d1b480f01316e7354b64e13",
         "tiers": {
           "claude": "strong"
         }
