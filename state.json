@@ -72302,7 +72302,7 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-29T07:53:41Z",
+    "idle_since": null,
     "last_area": "ai",
     "last_run": "2026-12-29T05:13:27Z",
     "provider": null,
