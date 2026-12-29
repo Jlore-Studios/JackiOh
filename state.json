@@ -9043,6 +9043,15 @@
         "tier": "strong",
         "why": "none of the rule's five lines holds: no code changes, only a person dismissing alert 1258"
       },
+      "handoff": {
+        "at": "2026-12-29T13:01:29Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "# Plan (opus, strong)\n\n**Human required:** Alert 1258 looks like a false positive: dismiss it in Security -> Code scanning, then close this issue.\n\n## Decisions\n\n- **No code change.** The code is right as it stands, and only a person with write access can dismiss an alert. A change made only to quiet the scan was rejected.\n\n## Acceptance\n\n- Alert 1258 shows as dismissed, with a reason, in Security -> Code scanning. No test or ruling is needed, since nothing changes.\n\n# Notes\n\n",
+        "provider": "claude-3",
+        "reason": "its plan leaves nothing the bot may do",
+        "trail": "- Bash: {\"command\": \"sed -n 405,475p apps/web/src/routes/play.test.tsx; grep -n \\\"RegExp\\\" apps/web/src/routes/play.test.tsx; grep -rnE \\\"escapeRegExp|escapeRegex|RegExp\\\\.escape\\\" apps e2e --include=*.ts --\u2026\n- Bash: {\"command\": \"grep -rnE \\\"new RegExp\\\\(\\\" apps/web/src e2e apps/edge --include=*.ts --include=*.tsx --exclude-dir=node_modules | head -40; ls apps/web/src/test\", \"description\": \"List dynamic regular e\u2026\n- Bash: {\"command\": \"grep -rn \\\"export function playCards\\\" apps/web/src; f=$(grep -rln \\\"export function playCards\\\" apps/web/src); cat \\\"$f\\\" | head -230; grep -n \\\"playCards\\\\|resets\\\" apps/web/src/routes\u2026\n- Bash: {\"command\": \"sed -n 1,130p apps/web/src/routes/play.test.tsx; sed -n 855,870p apps/web/src/routes/play.test.tsx; git ls-files .github | grep -i codeql; cat .github/codeql* .github/codeql/* 2>/dev/nul\u2026\n- Bash: {\"command\": \"git log --oneline -i --grep=\\\"scanning alert\\\" | head; git log --oneline -i --grep=\\\"codeql\\\" | head; sed -n 20,155p apps/web/src/i18n/i18n.ts; sed -n 185,330p apps/web/src/i18n/i18n.ts\"\u2026\n- Bash: {\"command\": \"cat .github/workflows/codeql.yml | head -80; grep -n \\\"setLocale\\\\|resetLocaleForTests\\\\|addEventListener\\\\|localStorage\\\" apps/web/src/routes/play.test.tsx | head -40; grep -n \\\"resets:\u2026\n- tool error: Exit code 2 # CodeQL, GitHub's code scanning, in place of the repository's default setup, which scans every language # on every pull request and every push to `main`: its Rust scan took 24 minutes ea\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10211/.bot-plan.md\", \"content\": \"**Human required:** Alert 1258 looks like a false positive: dismiss it in Security -> Code scanning, then close this \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"none of the rule's five lines holds: no code changes, only a person dismissing alert 1258\"} -->"
+      },
       "live": "planning",
       "owner": "",
       "planned_at": "2026-12-29T13:09:13Z",
