@@ -4351,6 +4351,13 @@
     "10103": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T02:00:18Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "One rule decides it: a two-file web-only render gate plus tests matches no hard line (no engine rules, AI, cross-crate design, migration, or ~40 files)."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
