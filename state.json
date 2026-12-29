@@ -11196,6 +11196,8 @@
       }
     },
     "10273": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T21:25:50Z",
@@ -11209,8 +11211,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds sim report names the content its lobbies never offered\"} -->\n- The sim report now names content its lobbies never saw. Each game records two id sets \u2014 `shown` (shop cards dealt each step, detected by uid above the seat's pre-step `next_uid`, plus end-of-game hero offers and seen augments) and `bought` (shop `Buy` lookups, Units included). `Report.coverage` com\u2026\n- How it was proven:\n- - `cargo test -p jackioh-tools --bin jackioh battlegrounds::` \u2014 41 passed, 2 daily-ignored skipped, including 6 new tests (token-masked Unit, tier-7 backrow/spell, traded-unit uid rule, counts adding up, line capping/`none`, pre-coverage saves reporting no coverage) and the new `the_probe_leaves_co\u2026\n- - `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, and `cargo jackioh spec check` (4693 rulings, ok) all clean.\n- - By hand on this branch and a base worktree (`--games 2 --seats 8 --seed cov-compare --quick`): text differs only by the 8 added lines, `--json` adds only the `coverage` key (all 31 shared keys identical), and both save headers carry `rules: fde432c8f21e9e8d`.\n- Decisions not settled by the task: kind labels are capitalized single words (`Units`, `Heroes`, `Augments`, `Backrow`, `Spells`) to match the JSON keys and read as one pattern; JSON holds `pool`/`offered` counts with whole `neverOffered`/`neverBought` lists, mirroring the fuzz shape (rejected full \u2026\n- Reviewers may want a second look at the uid rule in `note_shown` \u2014 a traded Unit keeps its old uid and stays invisible, which is exactly the hole this reports, and gift/find/effect cards never enter `shown` or `bought`.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10256 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10256/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10256,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T22:34:25Z",
         "from_run": "52617214281",
         "gates": [
           {
@@ -11329,7 +11334,14 @@
         "source": "build",
         "until": "2026-12-29T23:00:13Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-29T22:30:13Z",
+      "run_id": "pending:f5ce36d6-1798583611",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T22:34:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47561,9 +47573,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T22:33:16Z",
+    "at": "2026-12-29T22:34:25Z",
     "url": "",
-    "what": "review #10272 on muse-3"
+    "what": "review #10273 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-29T22:12:11Z",
