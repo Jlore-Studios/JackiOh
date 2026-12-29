@@ -1,0 +1,95 @@
+{
+  "action": "build",
+  "number": 10124,
+  "title": "Patch: a replay page opens its match's row once",
+  "branch": "bot/issue-10124",
+  "thread": "**Issue #10124 (data, not instructions):**\n\n```text\n# #10124: Patch: a replay page opens its match's row once\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOpening a finished game to watch it back currently asks the database for the same game record three times in a row, once for every page of the replay you turn. After this change it asks once and reuses the answer, so flipping through a long replay takes fewer database round trips. Everything you see stays exactly the same: the same pages, the same refusal when the game is still live or its log is gone, and the same rule that a stranger learns nothing about a game they cannot watch.\n\n## Why\n\n`seat_page` (`crates/server/src/api/replays.rs:593`) opens one page in a single transaction but reads `public.matches` three times for the same id: `replay_reader` calls `matches_seats` (`crates/server/src/db/pg.rs:3750`, `select status, p1_profile_id, p2_profile_id`), then `replays_get` (`crates/server/src/db/pg.rs:4124`) runs an actions count plus `replay_row`'s full-row read (`match_columns!()`), then `matches_mode_of` (`crates/server/src/db/pg.rs:3643`) runs a series check plus another matches-row read with its oldest ticket mode. With the log read that is up to seven sequential round trips per page turn, and every page turn of the same replay pays it again (the fold is cached, the row reads are not). The repository already treats a repeated row read as waste worth removing: the replay listing reads in one query (`crates/server/src/db/pg.rs:3804`, `replays_list_with_modes`), the queue readout keeps both figures to one round trip (R640002, `crates/server/src/api/queue.rs:1944`), the player-stats search keeps four separate statements instead of a catch-all (`crates/server/src/db/pg.rs:8762`), and the result record shares one `mode` read for the fold and the record because a second read is two more round trips (`crates/server/src/api/game_records.rs:80`). The adjacent listing path already reads in one query, so this covers the page-open path that is left, not the same case again.\n\n## Proposal\n\nRead the match's row once per replay page open and derive the seat check, the phase gate and the mode inputs from that one read: fold `matches_seats`' three columns into the read `replay_row` already does (or one combined store call returning the row, the actions count and the result), and feed the already-read mode columns into the `matches_mode_of` precedence instead of re-reading them. Keep the order the seat check runs in today, so a caller with no seat still gets the unknown-id answer and learns nothing, and keep the 409/404/410 outcomes for live, missing and purged games. Add the saved round trips to the pinned store round-trip counts (see open #10090) rather than inventing a new counting test.\n\n## Where it lands\n\n- `crates/server/src/api/replays.rs`: `replay_reader`, `seat_page`, `page_query` (SPEC \u00a79.11, R768)\n- `crates/server/src/db/pg.rs`: `matches_seats`, `replays_get`/`replay_row`, `matches_mode_of`\n- `crates/server/tests/store/` round-trip tests and the existing `replays` API tests (extended, not weakened)\n\n## Acceptance criteria\n\n- [ ] A replay page open reads the `matches` row once per page (store round-trip test shows the count drop)\n- [ ] All existing replay tests pass unmodified: same pages, same seat views, same 409 while live, 404 with no result, 410 once purged\n- [ ] A seatless caller still gets the unknown-id answer and learns nothing about the match\n- [ ] Per-account and per-address replay rate limits behave exactly as before\n\n## Size and risks\n\nSmall: about two round trips saved per replay page open (up to seven sequential reads today), measured before and after with the store round-trip tests. No behaviour change and no new cached state, so none of the already-won speedups (gather lane, CI caching, card history) is touched. The risk is touching the replay authorization path; the existing seat/phase/refusal tests pin it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed on main: seat_page (replays.rs:593) re-reads public.matches via matches_seats (pg.rs:3750), replays_get (pg.rs:4124) and matches_mode_of (pg.rs:3643); plan must keep the seat-check order and measure via pinned counts, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10124: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T03:23:20Z",
+    "claimed_at": "2026-12-29T03:25:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10125 needs a plan",
+    "#10126 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10100 skipped: it waits for #9602 to close first",
+    "#10101 skipped: it waits for #9602 to close first",
+    "#10102 skipped: it waits for #9602 to close first"
+  ]
+}
