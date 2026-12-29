@@ -3678,6 +3678,13 @@
     "10080": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T00:54:51Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No engine rules, AI, migration, or multi-crate design: one fuzz setup check plus a testkit reducer seam with call-site updates, since the forging and gating code is unchanged"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
