@@ -13,7 +13,7 @@ const HELD: Readonly<Record<MomentKind, number>> = { starship: 0.8, trap: 0.55, 
 /** How much of the calm to come a step before the last blows takes on. */
 const LEAD_IN = 0.4;
 /** How sharply a longer fight's ends stand apart from its middle, tried in turn. */
-const SHARPNESS = [1, 1.5, 2, 3, 4, 6] as const;
+const SHARPNESS = [1, 1.5, 2, 3, 4, 6, 10, 20, 50] as const;
 
 const sum = (all: readonly number[]): number => all.reduce((total, one) => total + one, 0);
 

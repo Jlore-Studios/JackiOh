@@ -1,4 +1,5 @@
-// The time of a fight's steps (R9952000), over the fights of a lobby of bots on the real module.
+// The time of a fight's steps (R9952000), over the fights of a lobby of bots on the real module, and one longer than
+// any lobby has: two full boards of Units that barely hurt each other.
 
 import { describe, expect, it } from "vitest";
 
@@ -7,16 +8,18 @@ import { PACE_QUICK_LEAST, PACE_QUICK_MS, PACE_SLOW_MS } from "../config.ts";
 import { bgConstants } from "../content.ts";
 import { intensityOf } from "../intensity.ts";
 import { playbackEnds, playbackOf } from "../playback.ts";
-import { everyFight } from "../test/fixtures.ts";
+import { everyFight, fightFrom } from "../test/fixtures.ts";
 import { momentsOf } from "./moments.ts";
 import { calmOf, paceOf } from "./pace.ts";
 
 const { BG_PLAYBACK_LEAD_MS: LEAD = 0, BG_PLAYBACK_ATTACK_MS: ATTACK = 0 } = practiceConstants() as unknown as Record<string, number>;
 const total = (plan: readonly number[]): number => plan.reduce((sum, ms) => sum + ms, 0);
 
-/** Every fight the bots had, with the time the host's clock has for it (R9262005), shortest first. */
-const PACED = everyFight()
-  .flatMap(({ fight }) => {
+const wall = { units: [1, 2, 3, 4, 5].map((lane) => ({ card: "core-008", lane, stats: { attack: 1, health: 8 } })) };
+
+/** Every fight the bots had and the long one, with the time the host's clock has for each (R9262005), shortest first. */
+const PACED = [...everyFight().map(({ fight }) => fight), fightFrom({ seed: "long", p1: wall, p2: wall })]
+  .flatMap((fight) => {
     const playback = playbackOf(fight);
     if (playback.kind !== "steps") return [];
     const { views } = playback;
