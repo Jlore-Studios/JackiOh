@@ -1076,7 +1076,7 @@ function mountMatch(view: View, legal: Legal = [], clock: ReactElement = <MatchC
 
 /** 42 s left on the viewer's turn and 90 s of grace for an opponent who is away. */
 function MatchClock(): ReactElement {
-  return <Clock youMs={42_000} opponentMs={null} graceMs={{ you: null, opponent: 90_000 }} viewer="p1" activePlayer="p1" />;
+  return <Clock youMs={42_000} opponentMs={null} turn={5} graceMs={{ you: null, opponent: 90_000 }} viewer="p1" activePlayer="p1" />;
 }
 
 /** Mirror the hotseat route's hand-over bar. */
@@ -1161,7 +1161,7 @@ describe("B46 the game screen, route bar included, fits the viewport", () => {
     mountMatch(
       fullBoardView(),
       ONLY_END_TURN,
-      <Clock youMs={8_000} opponentMs={null} frame={frame} viewer="p1" activePlayer="p1" monotonic={() => 0} />,
+      <Clock youMs={8_000} opponentMs={null} turn={5} frame={frame} viewer="p1" activePlayer="p1" monotonic={() => 0} />,
     );
     cy.get(ts("hand-you")).should(($hand) => {
       const hand = $hand[0] as HTMLElement;

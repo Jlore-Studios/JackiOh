@@ -27,7 +27,7 @@ use jackioh_server::economy::grants::PACK_GRANT_REASON;
 use jackioh_server::economy::idempotency::Spent;
 use jackioh_server::economy::packs::{OpenedPack, OpenedPacks, open_pack_once, open_packs_once};
 use jackioh_server::economy::store::{
-    Counter, CounterGrant, EconomyReason, InventoryItem, JloreGrant, JloreReason,
+    Counter, CounterGrant, EconomyReason, InventoryGrant, InventoryItem, JloreGrant, JloreReason,
 };
 use jackioh_shared::economy::bars::{BarSettle, BarsSettled, card_bar_points, slot_bar_points};
 use jackioh_shared::economy::math::PityCounters;
@@ -93,6 +93,26 @@ async fn fund_of(app: &App, profile_id: &str, jlore: i64) {
 async fn buy(app: &Arc<App>, token: &str, pack: &str) {
     fund(app, price()).await;
     api_expect(200, app, "POST", "/api/packs/buy", token, json!({ "pack": pack })).await;
+}
+
+/// Gives `p1` `count` unopened Core packs in one row of the store, not through `buy`: a test that opens
+/// dozens would buy one by one past the API's per-minute limit (R109).
+async fn hold_core_packs(app: &App, count: i64) {
+    let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
+    tx.economy_inventory_grant(&InventoryGrant {
+        profile_id: PROFILE.to_string(),
+        item: InventoryItem::SetPack,
+        key: "Core".to_string(),
+        delta: count,
+        reason: EconomyReason::TokenBar,
+        reference: None,
+        dev: false,
+        at: app::now_ms(),
+    })
+    .await
+    .expect("the grant")
+    .expect("a grant the inventory takes");
+    tx.commit().await.expect("the commit");
 }
 
 async fn open(app: &Arc<App>, token: &str, pack: &str) -> OpenedPack {
@@ -1124,32 +1144,28 @@ async fn r1661001_an_account_cosmetic_a_duplicate_drops_is_owned_on_no_card_and_
 
 #[tokio::test]
 async fn r1827000_r1833000_a_duplicate_drops_each_account_cosmetic_on_no_card_until_all_are_owned() {
-    let (app, token) = setup().await;
+    let (app, _) = setup().await;
     grant_entire_catalog(&app, PROFILE, None).await.expect("R111's grant");
-    // The shipped registry, whose global roll drops the five portraits but vanilla (R1827000), the six
-    // playmats, six backdrops and six card backs (R1833000), the 18 profile pictures and nine frames that
-    // are no starters (R10039000), and the 24 emotes (R10041002): every slot a duplicate, so each takes the
-    // global draw while one is left unowned.
+    // The shipped registry, whose global roll drops every portrait but vanilla (R1827000's five and R10040001's
+    // twelve), the six playmats, six backdrops and six card backs (R1833000), the 18 profile pictures and nine
+    // frames that are no starters (R10039000), and the 24 emotes (R10041002): every slot a duplicate, so each
+    // takes the global draw while one is left unowned.
     let registry = shipped().expect("the registry");
     let global: Vec<String> = global_cosmetics(&registry).into_iter().map(|cosmetic| cosmetic.id).collect();
-    assert_eq!(global.len(), 5 + 18 + 27 + 24);
-    assert_eq!(global.iter().filter(|id| portrait_of(id).is_some()).count(), 5);
+    assert_eq!(global.len(), 5 + 12 + 18 + 27 + 24);
+    assert_eq!(global.iter().filter(|id| portrait_of(id).is_some()).count(), 5 + 12);
     let pool = pack_pool(defs(&app), PackKind::Set(SetName::Core));
     let mut dropped = 0;
     // A duplicate's global roll hits GLOBAL_COSMETIC_ROLL_WEIGHT times in TIER_WEIGHT_TOTAL and a Mythic is the
     // rarest of them, so only the seeds whose roll drops one are opened: at most an opening per cosmetic.
     let offered = [pack_cosmetics(&registry), global_cosmetics(&registry)].concat();
     let mut seeds = (0..100_000).map(|at| format!("r1827000-{at}"));
-    let batch: i64 = 20;
-    for at in 0.. {
+    let owned_openings = 3;
+    hold_core_packs(&app, global.len() as i64 + owned_openings).await;
+    loop {
         let before = holdings(&app).await;
         if global.iter().all(|id| before.account_cosmetics.contains(id)) {
             break;
-        }
-        if at % batch == 0 {
-            fund(&app, batch * price()).await;
-            let body = json!({ "pack": "Core", "count": batch });
-            api_expect(200, &app, "POST", "/api/packs/buy", &token, body).await;
         }
         let drops_one = |seed: &String| {
             let opening = roll_opening(&pool, &before, &offered, seed).expect("a roll");
@@ -1206,8 +1222,7 @@ async fn r1827000_r1833000_a_duplicate_drops_each_account_cosmetic_on_no_card_un
     }
 
     // Nothing is left to own: a later duplicate takes no global draw (R1661001).
-    for at in 0..3 {
-        buy(&app, &token, "Core").await;
+    for at in 0..owned_openings {
         let before = holdings(&app).await;
         let seed = format!("r1827000-owned-{at}");
         let opened = open_pack(&app, PROFILE, PackKind::Set(SetName::Core), &registry, &seed)

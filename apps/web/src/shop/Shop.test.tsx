@@ -17,7 +17,7 @@ import { DEFAULT_CARD_COSMETICS, readCardPicks, readCosmetics, resetCosmeticsFor
 import { setMarkOf } from "../cards/setMark.ts";
 import { REVEAL_STAGGER_MS, flightsMs, segmentMs } from "../economy/bars.ts";
 import { announceWallet } from "../economy/wallet.ts";
-import { resetFxSettingsForTests } from "../fx/settings.ts";
+import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import zhCN from "../i18n/zh-CN.json";
 import { keptPaths, type BoughtPackResponse, type CollectionResponse, type OpenedCosmeticPackResponse, type OwnedCosmeticsResponse } from "../net/api.ts";
@@ -47,6 +47,7 @@ import {
 import {
   REGISTRY,
   SHOP_FLY_MS,
+  STAGE_PACKS_MAX,
   affordableCount,
   buyCap,
   buyableThere,
@@ -1778,6 +1779,121 @@ describe("#1667 the Chase Shard bar", () => {
   });
 });
 
+/** R10188000: how many places on the stage hold a pack, the front one always among them. */
+function packsOnStage(): number {
+  const beside = Array.from({ length: STAGE_PACKS_MAX - 1 }, (_, index) => screen.getByTestId(T.stageSlot(index + 1)));
+  return 1 + beside.filter((slot) => slot.getAttribute("data-on") === "true").length;
+}
+
+/** What a press shows at once: the number, the total and the packs, with nothing awaited. */
+function expectAmount(count: number): void {
+  expect(text(T.qty)).toBe(formatNumber(count));
+  expect(text(T.total)).toContain(`${formatNumber(count * PACK_PRICE_JLORE)} Jlore`);
+  expect(packsOnStage(), `packs on the stage for ${String(count)}`).toBe(Math.min(count, STAGE_PACKS_MAX));
+}
+
+async function openStage(jlore: number, pack = "Core"): Promise<void> {
+  shopServer({ wallet: { status: 200, body: { jlore } } });
+  render(<Shop token={TOKEN} />);
+  await screen.findByTestId(T.wallet);
+  await openDetail(pack);
+}
+
+const press = (id: string): void => {
+  fireEvent.click(screen.getByTestId(id));
+};
+
+describe("R10188000 the pack's page shows the packs being bought on a stage", () => {
+  it("R10188000 raising the amount puts another pack on the stage, and lowering it takes one away", async () => {
+    await openStage(2500);
+    expectAmount(1);
+    press(T.inc);
+    expectAmount(2);
+    press(T.inc);
+    expectAmount(3);
+    press(T.dec);
+    expectAmount(2);
+    press(T.dec);
+    expectAmount(1);
+  });
+
+  it("R10188000 a quick pick fills the stage at once, and quick presses leave only the last amount's packs", async () => {
+    await openStage(2500);
+    press(T.quick(10));
+    expectAmount(10);
+    press(T.quick(1));
+    expectAmount(1);
+    press(T.quick(5));
+    expectAmount(5);
+    for (const id of [T.inc, T.dec, T.dec, T.dec, T.inc]) press(id);
+    expectAmount(4);
+    expect(screen.getAllByTestId(/^shop-stage-slot-/u), "the places are fixed: nothing is queued").toHaveLength(STAGE_PACKS_MAX - 1);
+  });
+
+  it("R10188000 the stage holds at most STAGE_PACKS_MAX packs while the number goes on", async () => {
+    await openStage((PACKS_BUY_MAX + 1) * PACK_PRICE_JLORE);
+    for (let count = 2; count <= PACKS_BUY_MAX; count += 1) {
+      press(T.inc);
+      expectAmount(count);
+    }
+    expect(packsOnStage()).toBe(STAGE_PACKS_MAX);
+    press(T.quick(1));
+    for (let count = 2; count < STAGE_PACKS_MAX; count += 1) press(T.inc);
+    expectAmount(STAGE_PACKS_MAX - 1);
+  });
+
+  it("R10188000 a wallet that covers one pack keeps one on the stage", async () => {
+    for (const jlore of [PACK_PRICE_JLORE, 0]) {
+      await openStage(jlore);
+      expect(packsOnStage(), `${String(jlore)} Jlore`).toBe(1);
+      expect(screen.getByTestId(T.inc)).toBeDisabled();
+      cleanup();
+      clearReadCache();
+    }
+  });
+
+  it.each([
+    ["the panel's switch", () => writeSettings({ reduceMotion: true })],
+    ["the effects' motion setting", () => setFxSettings({ motion: "reduce" })],
+  ])("R10188000 under reduced motion the packs change with no drop: %s", async (_name, reduce) => {
+    reduce();
+    await openStage(2500);
+    // The stylesheet's transition needs `full` (pack-grid.css), so the packs change at once.
+    expect(screen.getByTestId(T.stage)).toHaveAttribute("data-motion", "reduce");
+    press(T.quick(5));
+    expectAmount(5);
+    press(T.dec);
+    expectAmount(4);
+  });
+
+  it("R10188000 a screen reader meets one pack, and the stage wears its set's colors", async () => {
+    await openStage(2500, "Meditative");
+    press(T.quick(10));
+    const stage = screen.getByTestId(T.stage);
+    expect(stage).toHaveAttribute("data-pack", "Meditative");
+    expect(stage).toHaveAttribute("data-motion", "full");
+    for (let slot = 1; slot < STAGE_PACKS_MAX; slot += 1) {
+      expect(screen.getByTestId(T.stageSlot(slot))).toHaveAttribute("aria-hidden", "true");
+    }
+    const front = screen.getByTestId(T.detailObject);
+    expect(front.closest('[aria-hidden="true"]')).toBeNull();
+    const read = [...stage.querySelectorAll(".pack-object")].filter((pack) => pack.closest('[aria-hidden="true"]') === null);
+    expect(read).toEqual([front]);
+  });
+
+  it("R10188000 one pack flies from the front of the stage, however many were bought", async () => {
+    await openStage(2500);
+    press(T.quick(10));
+    press(T.buy("Core"));
+    press(T.confirm);
+    expect(await screen.findByTestId(T.bought)).toBeInTheDocument();
+    const copies = screen.getAllByTestId(T.fly("Core"));
+    expect(copies).toHaveLength(1);
+    expect(copies[0]!.parentElement, "it starts over the front pack").toContainElement(screen.getByTestId(T.detailObject));
+    expect(copies[0]!.closest(".shop-stage__slot")).toBeNull();
+  });
+});
+
 /* the stylesheet */
 
 type Block = { prelude: string; body: string };
@@ -1854,6 +1970,7 @@ describe("#5819 pack-grid.css", () => {
     expect(gated.map((rule) => flat(rule.prelude))).toEqual([
       ':root:not([data-reduce-motion="true"]).shop-tile',
       ':root:not([data-reduce-motion="true"]).shop-tile:hover,:root:not([data-reduce-motion="true"]).shop-tile:focus-visible',
+      ':root:not([data-reduce-motion="true"]).shop-stage[data-motion="full"].shop-stage__slot',
       ':root:not([data-reduce-motion="true"]).shop-fly',
     ]);
     const fly = gated.find((rule) => rule.prelude.endsWith(".shop-fly"))!;

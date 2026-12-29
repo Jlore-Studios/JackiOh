@@ -53,10 +53,42 @@ export type PlayCardId =
   | "puzzles"
   | "tutorial";
 
+/** A mode's own voice, a few words over its picture and beside its screen's title. What the mode is stays its line's to say. */
+export function modeTag(id: PlayCardId): string {
+  switch (id) {
+    case "bo1":
+      return t("One deck. No excuses.");
+    case "bo3":
+      return t("Every deck has to earn it.");
+    case "random":
+      return t("Blame the dice.");
+    case "battlegrounds":
+      return t("Shop nicely. Fight dirty.");
+    case "daily":
+      return t("Sleep on it.");
+    case "lobby":
+      return t("Knock first.");
+    case "challenge":
+      return t("Settle it.");
+    case "practice":
+      return t("Nobody's watching.");
+    case "dungeon":
+      return t("Getting in is the easy part.");
+    case "assault":
+      return t("It's a long way down.");
+    case "puzzles":
+      return t("It's right in front of you.");
+    case "tutorial":
+      return t("Start on page one.");
+  }
+}
+
 export type PlayCard = {
   id: PlayCardId;
   group: PlayGroup;
   name: string;
+  /** `modeTag`'s words. */
+  tag: string;
   /** A few words on what it is, or null where its name says it (R9987000). */
   line: string | null;
   /** How long a game takes, as a short phrase; null where the line says it. */
@@ -73,7 +105,7 @@ export type PlayCard = {
 
 /**
  * How long one game of a card takes, in minutes, shortest and longest: what a player should plan for, a
- * presentation estimate and no rule (the spec fixes only the 75 s turn clock and the 120 minute ceiling, §2.8).
+ * presentation estimate and no rule (the spec fixes only the 45 to 90 s turn clock, R10197000, and the 120 minute ceiling, §2.8).
  * The daily card has none: its line says how long a move may take (`DAILY_TIME_PER_MOVE_DAYS`).
  */
 export const GAME_MINUTES: Readonly<Record<Exclude<PlayCardId, "daily">, readonly [number, number]>> = {
@@ -139,6 +171,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
       id: "practice",
       group: "solo",
       name: t("Practice"),
+      tag: modeTag("practice"),
       line: t("Against the AI"),
       time: minutesText(GAME_MINUTES.practice),
       needs: null,
@@ -151,6 +184,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
       id: "dungeon",
       group: "solo",
       name: t("Dungeon run"),
+      tag: modeTag("dungeon"),
       line: t("Build your deck as you go"),
       time: minutesText(GAME_MINUTES.dungeon),
       needs: null,
@@ -166,6 +200,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
             group: "solo" as const,
             // #8350: the card opens The Tower, whose first version is the Infinite Assault.
             name: t("The Tower"),
+            tag: modeTag("assault"),
             line: t("Climb a tower of AI-made bosses"),
             time: minutesText(GAME_MINUTES.assault),
             needs: null,
@@ -182,6 +217,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
             id: "puzzles" as const,
             group: "solo" as const,
             name: t("Puzzles"),
+            tag: modeTag("puzzles"),
             line: t("Find the winning turn"),
             time: minutesText(GAME_MINUTES.puzzles),
             needs: null,
@@ -196,6 +232,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
       id: "tutorial",
       group: "solo",
       name: t("Tutorial"),
+      tag: modeTag("tutorial"),
       line: null,
       time: minutesText(GAME_MINUTES.tutorial),
       needs: null,
@@ -211,6 +248,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
     id,
     group: "online",
     name: t(MODE_LABEL[id]),
+    tag: modeTag(id),
     line,
     time: minutesText(GAME_MINUTES[id]),
     needs,
@@ -228,6 +266,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
             id: "battlegrounds" as const,
             group: "online" as const,
             name: t("Battlegrounds"),
+            tag: modeTag("battlegrounds"),
             line: t("Auto-battler, last one standing wins"),
             time: minutesText(GAME_MINUTES.battlegrounds),
             needs: null,
@@ -248,6 +287,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
       id: "daily",
       group: "online",
       name: t("Daily games"),
+      tag: modeTag("daily"),
       line: dailyWaiting > 0 ? yourMoveWord(dailyWaiting) : dailyLine(),
       time: null,
       needs: null,
@@ -260,6 +300,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
       id: "lobby",
       group: "friends",
       name: t("Private lobby"),
+      tag: modeTag("lobby"),
       line: t("Share a code to play"),
       time: minutesText(GAME_MINUTES.lobby),
       needs: null,
@@ -272,6 +313,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
       id: "challenge",
       group: "friends",
       name: t("Challenge a friend"),
+      tag: modeTag("challenge"),
       // R9987000: the panel says how many friends are online in its place once it has read them (`PlayDetail.tsx`).
       line: t("Play someone on your friends list"),
       time: minutesText(GAME_MINUTES.challenge),

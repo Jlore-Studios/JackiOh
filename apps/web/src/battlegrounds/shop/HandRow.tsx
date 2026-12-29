@@ -20,6 +20,7 @@ export function HandRow(): ReactElement {
           <li key={card.uid} data-bg-drop={`hand-${String(card.uid)}`} data-chosen={selected ? "true" : undefined}>
             <BgCard
               card={card}
+              own
               selected={selected}
               legal={lit.includes(card.uid)}
               fused={fused.some((made) => made.uid === card.uid)}

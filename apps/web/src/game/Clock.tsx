@@ -1,6 +1,7 @@
 // The match clock (BUILD M7-T1). It decides nothing: R79 fixes the behavior and the server's match
 // actor runs it, so a paused turn clock is a `turnDeadline` of `null` in the frame the server pushed,
-// not an inference drawn here (CLAUDE.md rule 7). Every length comes from the server's config. Time is
+// not an inference drawn here (CLAUDE.md rule 7). Every length comes from the server's config, the turn
+// clock's from the view's turn number (R10197000). Time is
 // monotonic: each frame is anchored to `performance.now()` on arrival and every repaint adds the delta
 // to the server's `now`, as `protocol.rs`'s `clock` message says, never `Date.now()`.
 // The last 30 seconds of a running turn clock (R439): the running side's line turns urgent and the
@@ -19,7 +20,8 @@ import {
   MATCH_CEILING_MS,
   MULLIGAN_CLOCK_MS,
   PROMPT_CLOCK_MS,
-  TURN_CLOCK_MS,
+  TURN_CLOCK_ROUNDS_PER_STEP,
+  TURN_CLOCK_STEP_SECONDS,
 } from "@jackioh/server-config";
 import { prefersReducedMotion } from "./animations.ts";
 import {
@@ -33,6 +35,7 @@ import {
   type TurnClockUrgency,
   type TurnClockUrgencyLevel,
 } from "./clockUrgency.ts";
+import { MS_PER_SECOND, PLAYER_TURNS_PER_ROUND } from "./clockConstants.ts";
 import { useSetting } from "../settings/index.ts";
 import { formatSeconds, t, useLocale } from "../i18n/i18n.ts";
 import { reconnectGraceWord } from "./countWords.ts";
@@ -62,6 +65,8 @@ export type ClockProps = {
   youMs: number | null;
   /** `PlayerView.clockMs` for the opponent. */
   opponentMs: number | null;
+  /** `PlayerView.turn`: which step of the turn clock this turn runs on (R10197000). */
+  turn: number;
   /** Per-player disconnect grace remaining (§9.5), or null when nobody is away. */
   graceMs?: { you: number | null; opponent: number | null };
   /** The last `clock` frame, whose deadlines tick between pushes; without one, `youMs`/`opponentMs`. */
@@ -114,6 +119,16 @@ function seatOf(side: ClockSide, viewer: Seat): Seat {
   return side === "you" ? viewer : other;
 }
 
+/**
+ * R10197000: the turn clock's full length on player-turn `turn`, as `host::clock::turn_clock_ms` picks it:
+ * each step covers `TURN_CLOCK_ROUNDS_PER_STEP` rounds and the last one holds.
+ */
+function turnClockMs(turn: number): number {
+  const perStep = TURN_CLOCK_ROUNDS_PER_STEP * PLAYER_TURNS_PER_ROUND;
+  const step = Math.min(Math.floor(Math.max(0, turn - 1) / perStep), TURN_CLOCK_STEP_SECONDS.length - 1);
+  return (TURN_CLOCK_STEP_SECONDS[step] ?? 0) * MS_PER_SECOND;
+}
+
 /** The whole readout, pure, so R79's pause is testable without a timer: `elapsedMs` is all that moves. */
 export function readClock(props: ClockProps, elapsedMs: number): ClockReadout {
   const viewer: Seat = props.viewer ?? "p1";
@@ -121,6 +136,7 @@ export function readClock(props: ClockProps, elapsedMs: number): ClockReadout {
   const clocks = frame?.clocks ?? null;
   const serverNow = frame === null ? null : frame.now + elapsedMs;
   const mulligan = props.mulligan === true;
+  const turnTotalMs = turnClockMs(props.turn);
   const mulliganMs =
     mulligan && clocks !== null && serverNow !== null && clocks.promptDeadline !== null
       ? clocks.promptDeadline - serverNow
@@ -153,13 +169,13 @@ export function readClock(props: ClockProps, elapsedMs: number): ClockReadout {
             side,
             kind: "turn",
             remainingMs: clocks.turnDeadline - serverNow,
-            totalMs: TURN_CLOCK_MS,
+            totalMs: turnTotalMs,
             paused: false,
           };
         }
         // R79, as the server reports it: the turn clock has no deadline right now. What is left on
         // it is whatever the last view carried, and it is not counting down.
-        return { side, kind: "turn", remainingMs: fallback, totalMs: TURN_CLOCK_MS, paused: true };
+        return { side, kind: "turn", remainingMs: fallback, totalMs: turnTotalMs, paused: true };
       }
     }
 
@@ -168,7 +184,7 @@ export function readClock(props: ClockProps, elapsedMs: number): ClockReadout {
       side,
       kind,
       remainingMs: fallback,
-      totalMs: kind === "prompt" ? PROMPT_CLOCK_MS : TURN_CLOCK_MS,
+      totalMs: kind === "prompt" ? PROMPT_CLOCK_MS : turnTotalMs,
       paused: false,
     };
   };
@@ -187,7 +203,7 @@ export function readClock(props: ClockProps, elapsedMs: number): ClockReadout {
             side: null,
             kind: "turn",
             remainingMs: clocks.turnDeadline - serverNow,
-            totalMs: TURN_CLOCK_MS,
+            totalMs: turnTotalMs,
             paused: false,
           }
       : sideOf(active, viewer) === "you"

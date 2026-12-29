@@ -67,7 +67,7 @@ export function ShopBar({ onFind }: { onFind: (() => void) | null }): ReactEleme
           {t("Sell ({price})", { price: formatNumber(carried.card.gold) })}
         </button>
       )}
-      {carried !== null && <InspectCardButton key={carried.card.uid} card={carried.card} />}
+      {carried !== null && <InspectCardButton key={carried.card.uid} card={carried.card} own={carried.on !== "shop"} />}
       {aim !== null && (
         <button type="button" className="button-secondary" data-testid={bgTestid.cancel} onClick={put}>
           {t("Cancel")}

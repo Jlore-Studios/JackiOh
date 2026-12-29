@@ -48,7 +48,7 @@ function frame(over: Partial<ClockFrame["clocks"]> = {}): ClockFrame {
 }
 
 function props(over: Partial<ClockProps> = {}): ClockProps {
-  return { youMs: null, opponentMs: null, viewer: "p1", activePlayer: "p1", monotonic: () => 0, ...over };
+  return { youMs: null, opponentMs: null, turn: 1, viewer: "p1", activePlayer: "p1", monotonic: () => 0, ...over };
 }
 
 /** Fake time in small steps, each its own `act`: one `act` would batch every tick into a single commit. */

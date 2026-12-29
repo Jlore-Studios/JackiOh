@@ -622,6 +622,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
           <Clock
             youMs={inMulligan ? mulliganMs : activeIsYou ? turnMs : null}
             opponentMs={inMulligan ? mulliganMs : activeIsYou ? null : turnMs}
+            turn={view.turn}
             graceMs={graceMs}
             mulligan={inMulligan}
             mulliganAnswered={view.mulligan?.youReady === true}
