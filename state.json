@@ -5050,11 +5050,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-29T04:08:01Z",
+        "at": "2026-12-29T05:01:08Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Rule 2 decides it: the change lands in crates/ai/src/config.rs, inside crates/ai/src/."
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2 (the AI) decides it: the change lands in crates/ai/src/config.rs, and the bot's earlier hard rating may not be lowered."
       },
       "failures": 0,
       "forced": false,
