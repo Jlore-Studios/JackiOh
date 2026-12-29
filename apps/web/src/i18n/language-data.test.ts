@@ -268,13 +268,29 @@ describe("#9607 one English term is one Traditional Chinese term", () => {
     .map((def) => def.name)
     .filter((name) => name.endsWith(" Token"));
 
+  // A placeholder is not English, so a key is searched without its `{name}`s.
   // Each pattern holds the forms a search for the term itself misses: another tense, a space for the hyphen, a plural.
   it.each([
     { term: "Steal", english: /\b(?:steal(?:s|ing)?|stole|stolen)\b/i, word: glossary.Steal, never: "偷" },
     { term: "Roll-Lock", english: /\broll[- ]locks?\b/i, word: tags["Roll-Lock"], never: `${tags["Roll-Lock"]}定` },
     { term: "Token", english: new RegExp(`\\b(?:${tokenNames.join("|")})s?\\b`), word: tags.Token, never: "代幣" },
+    { term: "Contraptions beside the card", english: /\bon each side\b/i, word: "兩側", never: "雙方" },
+    { term: "Privacy policy", english: /\bprivacy policy\b/i, word: "隱私權政策", never: "隱私政策" },
+    { term: "Trio", english: /\btrios?\b/i, word: "三套牌組", never: "三套組" },
+    { term: "Playmat", english: /\bplaymats?\b/i, word: "桌墊", never: "牌墊" },
+    { term: "Dungeon run", english: /\b(?:your|this|daily|dungeon) runs?\b/i, word: "探險", never: "闖關" },
+    { term: "Stats", english: /(?<!player )\bstats\b/, word: "屬性", never: "身材" },
+    { term: "Concede", english: /\bconced(?:e|ed|ing)\b/i, word: "認輸", never: "投降" },
+    { term: "Rematch", english: /\brematch\b/i, word: "再戰", never: "再來一局" },
+    { term: "Face-down", english: /\bface[- ]down\b/i, word: "背面", never: "蓋放" },
+    { term: "Ladder", english: /\bladder\b/i, word: "天梯", never: "階梯" },
+    { term: "Patch", english: /\bpatch(?:es)?\b(?! notes)/i, word: "版本", never: "本次更新" },
+    { term: "Mute", english: /\bmuted?\b/i, word: "靜音", never: "封鎖" },
+    { term: "Coin flip", english: /\bflip(?:s|ped)?\b/i, word: "拋", never: "擲" },
   ])("#9607 $term keeps its glossary word in every sentence", ({ english, word, never }) => {
-    const named = [...Object.entries(zhTW), ...Object.entries(zhTWCards.sentences)].filter(([key]) => english.test(key));
+    const named = [...Object.entries(zhTW), ...Object.entries(zhTWCards.sentences)].filter(([key]) =>
+      english.test(key.replace(/\{\w+\}/g, "")),
+    );
     expect(named.length).toBeGreaterThan(0);
     expect(named.filter(([, line]) => !line.includes(word) || line.includes(never))).toEqual([]);
   });
