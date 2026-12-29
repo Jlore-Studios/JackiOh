@@ -4249,11 +4249,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-29T01:43:04Z",
+        "at": "2026-12-29T01:43:58Z",
         "difficulty": "hard",
         "provider": "muse-1",
         "tier": "medium",
-        "why": "Rule 2 The AI: adds AI_EVAL.keyword.frenzy and changes AI evaluation/trade decisions in crates/ai/src/"
+        "why": "Rule 2 (The AI: crates/ai/src/) decides it: the change edits AI evaluation/search in crates/ai/src/config.rs and evaluate.rs"
       },
       "failures": 0,
       "forced": false,
