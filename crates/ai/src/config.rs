@@ -575,6 +575,8 @@ const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
 
 const BATTLEGROUNDS_CARD: &str = "a Battlegrounds card: the AI plays no game that holds one (R9249052)";
+const PUZZLE_CARD: &str =
+    "played in puzzles alone (R8363000): its set is held from every deck and pack, so no AI game deals it";
 
 /// R9991000: the `reduce` calls the judge spends answering a question a tried play left open: enough for one
 /// question of eight answers, twice.
@@ -2849,6 +2851,8 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("meditativeplus-001-6", CLEAR_NO_REMOVAL),
     ("meditativeplus-004", LISTING_CANDIDATE),
     ("meditativeplus-005", CLEAR_UNLISTED),
+    ("puzzlebox-034", PUZZLE_CARD),
+    ("puzzlebox-036", PUZZLE_CARD),
     ("stinkyscape-001", CLEAR_NO_REMOVAL),
     ("stinkyscape-004-1", CLEAR_UNLISTED),
     ("stinkyscape-011-2", CLEAR_UNLISTED),
@@ -3143,11 +3147,26 @@ pub const AI_TURN_HOOK_PROBE_ANSWERS: usize = 4;
 /// in each open backrow zone of its controller's beside a taken one, each price keyed by that lane
 /// (`evaluate::lane_hook_probes`), rather than once in the first entry zone: VG #30 Thieves Gloves, which
 /// exiles the cards beside it and summons a random Item into each of those zones (R5865704).
+/// Test-pinned: Field Spells; every card of its shape is listed or waived (#10125).
 pub const AI_LANE_HOOKS: &[&str] = &["vainglorious-030"];
+
+/// #10125: the cards of that shape not in `AI_LANE_HOOKS`, each with why. The AI never reads it.
+pub const LANE_HOOK_WAIVED: &[(&str, &str)] = &[];
 
 /// R7981005: the nodes `AI_TURN_HOOK_PROBE_NODES` grows by for each hand card of `AI_LANE_HOOKS`: a spawn
 /// and a firing for each of the four zones its play can take beside a taken one.
 pub const AI_LANE_HOOK_PROBE_NODES: usize = 8;
+
+/// R10126000: as `AI_LANE_HOOKS`, for a hook that reads the Units in its lane and beside it: S+ #40 Mender.
+/// Deal screen with R10126001, 400 games on improve-dev, 200-200, edge 0.000 (0.000 to 0.000), 0 decided (0–0), 0
+/// diverged vs control f7beb6cdf: inconclusive (R4319000), so mender_lanes.rs's scenes settle it.
+pub const AI_LANE_UNIT_HOOKS: &[&str] = &["stinkyscapeplus-040"];
+
+/// R10126000: the firings chained in each lane, the first included: a heal leaves the second nothing (R7391001).
+pub const AI_LANE_UNIT_HOOK_FIRINGS: usize = 2;
+
+/// R10126000: `AI_LANE_HOOK_PROBE_NODES` for `AI_LANE_UNIT_HOOKS`: a spawn, a firing and the chain in five lanes.
+pub const AI_LANE_UNIT_HOOK_PROBE_NODES: usize = 20;
 
 /// R7391001: the firings of a staying card's turn hooks a root probes in a chain, the first included.
 pub const AI_STAY_FIRING_PROBES: usize = 4;
@@ -5523,6 +5542,126 @@ mod tests {
         assert_eq!(missing, [TRADABLE_GRUM]);
     }
 
+    /// #10125: whether a line holds a turn hook and the zones beside "this". Blind spot: "beside it".
+    fn hooks_beside(text: &str) -> bool {
+        printed(&text.to_lowercase()).iter().any(|form| {
+            form.lines().any(|line| {
+                let words: Vec<&str> = line
+                    .split(|c: char| !c.is_alphanumeric())
+                    .filter(|word| !word.is_empty())
+                    .collect();
+                let turn_hook = (0..words.len()).any(|at| match words[at..] {
+                    ["start" | "end", "of", ref rest @ ..] => {
+                        rest.contains(&"turn") || rest.contains(&"turns")
+                    }
+                    _ => false,
+                });
+                let beside = (0..words.len()).any(|at| match words[at..] {
+                    ["beside", "this", ..]
+                    | ["adjacent" | "next", "to", "this", ..]
+                    | ["left" | "right", "of", "this", ..] => true,
+                    ["adjacent", noun, ..] => !["to", "lane", "lanes"].contains(&noun),
+                    _ => false,
+                });
+                turn_hook && beside
+            })
+        })
+    }
+
+    /// #10125: `LANE_HOOK_WAIVED`'s shape.
+    fn lane_hook_shape(id: &str) -> bool {
+        find_def(None, id).is_some_and(|def| {
+            [&def.base, &def.radiant].iter().any(|face| {
+                face.type_.unwrap_or(def.type_) == CardType::FieldSpell && hooks_beside(&face.text)
+            })
+        })
+    }
+
+    #[test]
+    fn every_lane_hook_card_is_listed_or_waived() {
+        let missing = unlisted_shapes(lane_hook_shape, AI_LANE_HOOKS, LANE_HOOK_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "Field Spells whose turn hook reads the zones beside them in neither AI_LANE_HOOKS nor \
+             LANE_HOOK_WAIVED: {missing:?}. List one whose worth is the backrow zone it takes (its own \
+             ruling, as R7981005) or waive it with the reason it is not"
+        );
+        for id in AI_LANE_HOOKS {
+            listed("AI_LANE_HOOKS", id);
+            assert!(
+                lane_hook_shape(id),
+                "AI_LANE_HOOKS lists {id}, whose turn hook reads no zone beside it"
+            );
+        }
+    }
+
+    #[test]
+    fn lane_hook_coverage_names_a_card_in_neither_list() {
+        coverage_names_each(AI_LANE_HOOKS, LANE_HOOK_WAIVED, |listed, waived| {
+            unlisted_shapes(lane_hook_shape, listed, waived)
+        });
+    }
+
+    /// #10125: a new card is named by its text, on one face alone and with no script registered.
+    #[test]
+    fn lane_hook_coverage_names_a_new_card_of_the_shape() {
+        const NEW_HOOK: &str = "test-lane-hook";
+        jackioh_cards::register_all();
+        let mut catalog = registered_catalog().clone();
+        let mut def = listed("AI_LANE_HOOKS", AI_LANE_HOOKS[0]).clone();
+        def.id = NEW_HOOK.to_string();
+        def.index = NEW_HOOK.to_string();
+        def.base.text = String::new();
+        def.radiant.text =
+            "Tradable\nEnd of turn: Draw a card. Bounce each card adjacent to this.".to_string();
+        catalog.insert(def.id.clone(), def);
+        register_catalog(catalog);
+        let missing = unlisted_shapes(lane_hook_shape, AI_LANE_HOOKS, LANE_HOOK_WAIVED);
+        let waived = unlisted_shapes(lane_hook_shape, AI_LANE_HOOKS, &[(NEW_HOOK, "a made-up waiver")]);
+        clear_overrides();
+        assert_eq!(missing, [NEW_HOOK]);
+        assert_eq!(waived, Vec::<&str>::new());
+    }
+
+    #[test]
+    fn lane_hook_waivers_are_sorted_reasoned_and_unlisted() {
+        waivers_hold(
+            "LANE_HOOK_WAIVED",
+            LANE_HOOK_WAIVED,
+            "AI_LANE_HOOKS",
+            AI_LANE_HOOKS,
+            lane_hook_shape,
+        );
+    }
+
+    /// #10125: S+ #40 Mender reads the lanes of Units, not the backrow zones `AI_LANE_HOOKS` prices.
+    #[test]
+    fn lane_hook_reads_a_turn_hook_on_the_zones_beside_it() {
+        for text in [
+            "Start of turn: Exile the cards beside this and replace each with a random Item.",
+            "Start of turn: Exile the cards beside this and replace each with a random Radiant Item.",
+            "End of turn: Buff the cards adjacent to this.",
+            "End of turn: Destroy the card next to this.",
+            "End of turn: Destroy the {cards|card|cards} to the right of this.",
+            "Start of turn: Draw a card. Exile the cards beside this.",
+            "Exile the cards beside this at the end of each of your turns.",
+            "At the start of your opponent's turn: Bounce each adjacent Field Spell.",
+        ] {
+            assert!(hooks_beside(text), "{text}");
+        }
+        for text in [
+            "End of turn: Heal your Units in this lane and adjacent lanes to full.",
+            "End of turn: Heal your Units in this lane and adjacent lanes to full and give them Divine Shield.",
+            "Cry: Exile the cards beside this.",
+            "Aura: The cards beside this are Immutable.",
+            "Start of turn: Draw a card.\nActivate: Exile the cards beside this.",
+            "End of turn: Damage a random Unit and the Units adjacent to it.",
+            "Start of turn: Exile a random enemy permanent.",
+        ] {
+            assert!(!hooks_beside(text), "{text}");
+        }
+    }
+
     /// #6258: each card an AI list names is a catalog card of the shape its comment pins, so renaming,
     /// removing or reworking it fails here instead of quietly dropping the AI's handling of it.
     #[test]
@@ -5594,6 +5733,7 @@ mod tests {
             |script| script.condition_met.is_some(),
         );
         of_type("AI_HELD_UNSUPPORTED", AI_HELD_UNSUPPORTED, CardType::Unit);
+        of_type("AI_LANE_HOOKS", AI_LANE_HOOKS, CardType::FieldSpell);
         of_type("AI_TRIGGER_PROBE_UNIT", &[AI_TRIGGER_PROBE_UNIT], CardType::Unit);
         let probe = listed("AI_TRIGGER_PROBE_UNIT", AI_TRIGGER_PROBE_UNIT);
         for face in [&probe.base, &probe.radiant] {
@@ -5617,6 +5757,39 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// R10126000: a new Field Spell whose turn hook reads where it stands fails here until a list names it.
+    #[test]
+    fn r10126000_every_lane_reading_field_spell_is_listed() {
+        jackioh_cards::register_all();
+        const PHRASES: [&str; 5] = ["this lane", "its lane", "adjacent", "beside this", "next to this"];
+        let mut found: Vec<&str> = jackioh_cards::CATALOG
+            .iter()
+            .filter(|(_, def)| def.type_ == CardType::FieldSpell)
+            .filter(|(_, def)| {
+                [&def.base, &def.radiant]
+                    .iter()
+                    .any(|face| PHRASES.iter().any(|phrase| face.text.contains(phrase)))
+            })
+            .filter(|(id, _)| {
+                registered_entry(id).is_some_and(|scripts| {
+                    [&scripts.base, &scripts.radiant].iter().any(|script| {
+                        script.start_of_turn.is_some()
+                            || script.end_of_turn.is_some()
+                            || script.start_of_opponent_turn.is_some()
+                    })
+                })
+            })
+            .map(|(id, _)| id.as_str())
+            .collect();
+        found.sort_unstable();
+        let mut listed = [AI_LANE_HOOKS, AI_LANE_UNIT_HOOKS].concat();
+        listed.sort_unstable();
+        assert_eq!(
+            found, listed,
+            "AI_LANE_HOOKS names a hook that reads the zones beside it, AI_LANE_UNIT_HOOKS one that reads Units"
+        );
     }
 
     /// The streak a simulation plans for a quiz sequence at accuracy `p`: the expected run of right
