@@ -123,7 +123,6 @@ const ALLOW: readonly Allowed[] = [
   { file: "battlegrounds/Statistics.tsx", text: "Backrow", why: "the statistics' tab of backrow cards, a card's kind and not a place label" },
   { file: "battlegrounds/Statistics.tsx", text: "Units", why: "the statistics' tab of Units, the card type and not the row" },
   { file: "battlegrounds/terms.ts", text: "Only Units with Flying or Ranged can attack it, until nothing else is left to attack", why: "a keyword's meaning on a card, not a place label" },
-  { file: "battlegrounds/terms.ts", text: "Does nothing in this mode, where no hero is in the fight", why: "a keyword's meaning on a card, not a place label" },
   { file: "battlegrounds/terms.ts", text: "A keyword Units fight with: {keywords}", why: "a keyword's meaning on a card, not a place label" },
   { file: "battlegrounds/terms.ts", text: "When you play this from your hand. Never in a fight", why: "a keyword's meaning on a card, not a place label" },
   { file: "battlegrounds/terms.ts", text: "Takes up its lane but stays out of fights until its rounds are over", why: "a keyword's meaning on a card, not a place label" },
