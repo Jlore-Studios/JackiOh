@@ -69860,34 +69860,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10171": {
-        "at": "2026-12-29T09:12:41Z",
-        "why": "Board.tsx:202-209 builds locked/hindered into the hover title while .mana-text prints only current/max, and touchTitles.registry.ts:33 admits those counts ride on hover only."
-      },
-      "10172": {
-        "at": "2026-12-29T09:12:47Z",
-        "why": "RunningPanel.tsx:204-208 and :501-509 keep Iteration and Decisiveness meanings in hover-only titles that sort on tap, and touchTitles.registry.ts:155-156 plus tabs/Segmented.tsx:78 admit the gap #7840's legend pattern already closes."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-28T05:47:29Z",
-      "2026-12-28T06:08:53Z",
-      "2026-12-28T06:08:53Z",
-      "2026-12-28T06:28:27Z",
-      "2026-12-28T06:28:27Z",
-      "2026-12-28T06:56:09Z",
-      "2026-12-28T06:56:09Z",
-      "2026-12-28T07:04:42Z",
-      "2026-12-28T07:04:42Z",
-      "2026-12-28T08:26:12Z",
-      "2026-12-28T08:26:12Z",
-      "2026-12-28T08:55:40Z",
-      "2026-12-28T08:55:40Z",
-      "2026-12-28T09:05:20Z",
-      "2026-12-28T09:05:20Z",
-      "2026-12-28T09:12:09Z",
-      "2026-12-28T09:12:09Z",
       "2026-12-28T09:42:38Z",
       "2026-12-28T09:42:38Z",
       "2026-12-28T09:42:38Z",
@@ -69938,7 +69912,9 @@
       "2026-12-29T04:37:30Z",
       "2026-12-29T05:33:57Z",
       "2026-12-29T05:33:57Z",
-      "2026-12-29T05:36:39Z"
+      "2026-12-29T05:36:39Z",
+      "2026-12-29T09:12:49Z",
+      "2026-12-29T09:12:49Z"
     ],
     "decided": [
       {
