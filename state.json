@@ -68087,7 +68087,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10148": {
+        "at": "2026-12-29T05:36:35Z",
+        "why": "R10014000 (spec/rulings/R10014000.md:9) newly lets a Flexible Field Spell lie on a unit zone, the sweep board in self_generation.rs:67 holds none, and Goo Puddle prints Flexible, so the second-board guard belongs."
+      }
+    },
     "auto_approved": [
       "2026-12-28T05:47:29Z",
       "2026-12-28T06:08:53Z",
