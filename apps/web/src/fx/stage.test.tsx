@@ -9,6 +9,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MIN_ENTRY_MS, createAnimationQueue, planEntries, type AnimationEntry } from "../game/animations.ts";
 import { UNIT_CHARGE_MS } from "../game/damageFeel.ts";
 import { setLanding } from "../game/drag/landing.ts";
+import { CardFace } from "../cards/CardFace.tsx";
+import { faceModel } from "../cards/model.ts";
+import { def } from "../test/catalog.ts";
 import { cssNumber } from "../test/cssNumber.ts";
 import { fullBoardView, withEvents } from "../test/fixtures.ts";
 import {
@@ -870,5 +873,55 @@ describe("R10183000 one stand-in charges and flies", () => {
     const hold = h.root.querySelector<HTMLElement>('[data-fx="hold"]');
     expect(hold?.getAttribute("data-charge")).toBe("true");
     expect(hold?.style.getPropertyValue("--fx-charge-ms")).toBe(`${String(UNIT_CHARGE_MS)}ms`);
+  });
+
+  it("R10183000 a charged card face splits into its picture and a whole card that fades", () => {
+    const hand = boardElement(`hand-card-${HAND}`, HAND_BOX);
+    hand.className = "card";
+    render(<CardFace face={faceModel({ defId: "core-019", def: def("core-019"), radiant: false })} layout="full" ownHand />, {
+      container: hand,
+    });
+    boardElement("zone-you-units-3", ZONE_BOX);
+    const h = directorHarness();
+    const { entry, view } = chargedEntry([play("p1", HAND), summon("p1", HAND)]);
+    h.director.play(planStage(entry, view, env()));
+    const hold = h.root.querySelector<HTMLElement>('[data-fx="hold"]');
+    expect(h.root.querySelectorAll('[data-fx="hold"]')).toHaveLength(1);
+    const [picture, frame] = Array.from(hold?.children ?? []);
+    expect(picture?.classList.contains("fx-hold-picture")).toBe(true);
+    expect(frame?.classList.contains("fx-hold-frame")).toBe(true);
+    // The fading card holds everything CardFace draws around its picture; the copy keeps the picture and stats.
+    for (const part of [".cf", ".cf-scale", ".cost-gem", ".card-name", ".card-type", ".card-text", ".cf-art-frame"]) {
+      expect(frame?.querySelector(part), part).not.toBeNull();
+    }
+    for (const kept of [".cf-art-frame", ".cf-stats"]) expect(picture?.querySelector(kept), kept).not.toBeNull();
+    expect(frame?.querySelector("[data-testid], [aria-label]")).toBeNull();
+  });
+
+  it("R10183000 an uncharged face and a charged card back stay one copy", () => {
+    const hand = boardElement(`hand-card-${HAND}`, HAND_BOX);
+    hand.className = "card";
+    render(<CardFace face={faceModel({ defId: "core-019", def: def("core-019"), radiant: false })} layout="full" ownHand />, {
+      container: hand,
+    });
+    boardElement("zone-you-units-3", ZONE_BOX);
+    const h = directorHarness();
+    const { entry, view } = entryOf([play("p1", HAND), summon("p1", HAND)], 400);
+    h.director.play(planStage(entry, view, env()));
+    const hold = h.root.querySelector<HTMLElement>('[data-fx="hold"]');
+    expect(hold?.children).toHaveLength(1);
+    expect(hold?.querySelector(".fx-hold-picture, .fx-hold-frame")).toBeNull();
+
+    const back = boardElement("hand-opponent", HAND_BOX);
+    back.innerHTML = '<div class="card card-back"><span class="card-back-mark"></span></div>';
+    place(back.firstElementChild as HTMLElement, HAND_BOX);
+    boardElement("zone-opponent-units-2", ZONE_BOX);
+    const theirs = directorHarness();
+    const charged = chargedEntry([play("p2", "c99"), summon("p2", "c99", 2)]);
+    theirs.director.play(planStage(charged.entry, charged.view, env()));
+    const opponent = theirs.root.querySelector<HTMLElement>('[data-fx="hold"]');
+    expect(opponent?.getAttribute("data-charge")).toBe("true");
+    expect(opponent?.children).toHaveLength(1);
+    expect(opponent?.querySelector(".card-back")).not.toBeNull();
   });
 });

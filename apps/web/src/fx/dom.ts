@@ -945,6 +945,21 @@ export function standInCopy(source: Element): HTMLElement {
   return copy;
 }
 
+/**
+ * R10183000: the picture comes out of the card. A charged face is drawn twice in the one stand-in:
+ * the copy keeps only its art and its Attack and Health (fx.css hides the rest), and a second whole
+ * copy over it, frame, panel and words, fades out. A card back has no picture and stays whole.
+ */
+function splitPicture(el: HTMLElement, source: Element): void {
+  const picture = el.firstElementChild;
+  if (picture === null || picture.querySelector(".cf-art-frame") === null) return;
+  picture.classList.add("fx-hold-picture");
+  const frame = el.ownerDocument.createElement("div");
+  frame.className = "fx-hold-frame";
+  frame.appendChild(standInCopy(source));
+  el.appendChild(frame);
+}
+
 export function landingBox(zone: FxBox, source: FxBox | null): FxBox {
   const height = Math.max(1, zone.height - 2);
   const aspect = source !== null && source.height > 0 ? source.width / source.height : CARD_ASPECT;
@@ -1040,6 +1055,7 @@ export function mountHold(
 
   if (parts.source !== null) {
     el.appendChild(standInCopy(parts.source));
+    if (el.hasAttribute("data-charge")) splitPicture(el, parts.source);
   } else {
     const glow = doc.createElement("div");
     glow.className = "fx-hold-glow";
