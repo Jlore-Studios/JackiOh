@@ -30,7 +30,7 @@ cards:
   classicplus-036:
     from: "4c2dbc4c-64ebb26f"
     name: Elvoki Ostojn
-    base: "Miksu {count|Osta Ŝtormo|Ostaj Ŝtormoj} en vian kartaron.\nPligranda (+2): {paidCount} anstataŭe."
+    base: "Miksu {count|karton|kartojn} Osta Ŝtormo en vian kartaron.\nPligranda (+2): {paidCount} anstataŭe."
   classicplus-036-1:
     from: "dbf426be-67b2871b"
     name: Osta Ŝtormo

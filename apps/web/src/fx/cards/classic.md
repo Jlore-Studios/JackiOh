@@ -114,7 +114,7 @@ gallery plays every entry.
 | `classic-088` | Siphon Squad | Field Trap | cast curse | 1.36 | bolt | cast: the census's bolt is noise; its Aura weakens, which curse draws |
 | `classic-089` | Paul Allen's Ghost | Unit | none: vanilla | — | none: vanilla | the census agrees: its Divine Shield has its own keyword beat |
 | `classic-090` | In Too Deep | Field Spell | signature; entrance abyssSurface; bespoke shrineDescent; aura abyssWhirl zone Dark/shadow; takeover abyss | 1.73 | bolt | signature (#3389): its own takeover tips the board into a spiral shaft, water rushing down it, and it surfaces; each quest step lights a shrine lower down its spiral; a whirlpool turns on its zone |
-| `classic-t-glitch` | Glitch | Spell | none: token with no text | — | not in census | a token with no text |
+| `classic-t-glitch` | Glitch | Spell | signature; bespoke glitchOut | 0.90 | not in census | a Mythic token with no text: its cast is its signature (R9997000) |
 
 ## Bespoke
 
