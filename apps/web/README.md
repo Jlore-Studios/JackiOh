@@ -71,7 +71,7 @@ the Fontsource packages and to what an English or Chinese reader is shown). Each
 `font-display: swap` behind a metric-matched local fallback, so text measures the same before and
 after a face lands, and `cards/fit.ts` refits every mounted box once `document.fonts` reports
 `loadingdone`. A font file's name carries its version, since `/fonts/*` is cached for a year
-(`public/_headers`, held by `net/cloudflare-config.test.ts`). A number that changes in place or stands in a column (the clock, a count, a price, a wallet, a bar, a rank, a stats table) takes `font-variant-numeric: tabular-nums`; headings and dialog and toast titles balance their lines and paragraphs wrap pretty (`index.css`, `text-wrap-style`); a card face takes neither, since `cards/fit.ts` measures its text (`src/typography.test.ts`).
+(`public/_headers`, held by `net/cloudflare-config.test.ts`). Dependabot leaves the two packages alone; to take a new version, bump both in `package.json`, copy their files to `public/fonts` under the new version's name with their licenses, rename them wherever `git grep` finds the old name, and rerun `scripts/font-fallbacks.py`. A number that changes in place or stands in a column (the clock, a count, a price, a wallet, a bar, a rank, a stats table) takes `font-variant-numeric: tabular-nums`; headings and dialog and toast titles balance their lines and paragraphs wrap pretty (`index.css`, `text-wrap-style`); a card face takes neither, since `cards/fit.ts` measures its text (`src/typography.test.ts`).
 
 The logo is `public/brand`: the mark (two fanned cards, a gold J), the wordmark beside it or under it,
 the stacked logo and the mark alone each on the tavern's wood, and opaque app icons, as SVGs, which a screen shows (smaller, and sharp at any size). Their PNGs are in
@@ -1055,7 +1055,10 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         (collection/CosmeticsFilters.tsx, cosmeticsBrowse.ts) (and a pack reveal's Equip,
                         collection/EquipButton.tsx, R1955000): the playmat, backdrop and card back as preview
                         tiles (collection/AccountCosmeticTiles.tsx), on the same store and `cosmetics` settings
-                        group as before (R633), with no list of what the account owns (R2731000) and no
+                        group as before (R633), and the hand of emotes under its Emotes tab
+                        (collection/EmoteHandPicker.tsx over emotes/picked.ts, the `emotes` settings group,
+                        R10041001; the Settings panel's Emotes tab, settings/EmotesSection.tsx, draws it too;
+                        nothing to press until the ownership is read, collection/AccountCosmeticsRead.tsx), with no list of what the account owns (R2731000) and no
                         defaults of every card, so a card with no pick
                         of its own wears its kind's default (R1953001); a card of the Cards tab opens large
                         wearing its own picks

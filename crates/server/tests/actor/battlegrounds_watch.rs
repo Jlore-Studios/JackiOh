@@ -14,8 +14,8 @@ use jackioh_server::battlegrounds::registry::registry;
 use jackioh_server::config::{SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS, SPECTATORS_PER_MATCH};
 
 use super::battlegrounds::{
-    Lobby, PERSON_PACE, act, answer_to, assert_told_as_shown, dressed_lobby, first_dies, in_phase, lobby,
-    over, shown, turn,
+    Lobby, PERSON_PACE, act, answer_to, assert_told_as_shown, dressed_lobby, first_dies, held_shop, in_phase,
+    lobby, over, shown, turn,
 };
 use super::duos::{PROMPTLY, WsClient, ms, settle};
 use crate::support::common::{api_expect, block};
@@ -263,13 +263,8 @@ async fn r9939001_a_game_takes_spectators_per_match_and_one_socket_an_account() 
 
 #[tokio::test(start_paused = true)]
 async fn r9939001_nothing_a_watcher_sends_reaches_the_game() {
-    let (h, _clients) = first_dies(2).await;
+    let (h, _clients) = held_shop(2).await;
     let (who, watcher) = fan(&h, 9, 1).await;
-    h.wait_until(|state| {
-        let done = state.seats.iter().all(|own| own.ready || own.bot.is_none() || !own.alive());
-        done && state.phase == BgPhase::Shop
-    })
-    .await;
     let before = h.state();
     let from = watcher.received();
     for sent in [
