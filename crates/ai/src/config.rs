@@ -576,6 +576,10 @@ const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 
 const BATTLEGROUNDS_CARD: &str = "a Battlegrounds card: the AI plays no game that holds one (R9249052)";
 
+/// R9991000: the `reduce` calls the judge spends answering a question a tried play left open: enough for one
+/// question of eight answers, twice.
+pub const JUDGE_ANSWER_NODES: usize = 16;
+
 /// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
 const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
 

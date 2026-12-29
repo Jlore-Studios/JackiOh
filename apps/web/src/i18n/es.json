@@ -5672,6 +5672,14 @@
   "Top tier": "Nivel máximo",
   "To tier {tier}": "Al nivel {tier}",
   "Augments: {count}": "Aumentos: {count}",
+  "Augment icons": "Iconos de aumentos",
+  "Power icons": "Iconos de poderes",
+  "{count} left": "quedan {count}",
+  "Next round": "Próxima ronda",
+  "{count} use left": "Queda {count} uso",
+  "{count} uses left": "Quedan {count} usos",
+  "Usable again next round": "Se puede volver a usar la próxima ronda",
+  "Usable again in {count} rounds": "Se puede volver a usar en {count} rondas",
   "Your hand is empty.": "Tu mano está vacía.",
   "Buy ({price})": "Comprar ({price})",
   "Sell ({price})": "Vender ({price})",
@@ -5876,5 +5884,11 @@
   "Your place": "Tu puesto",
   "Ranked ratings this season, the highest first.": "Puntuaciones clasificatorias de esta temporada, de mayor a menor.",
   "The first card you play each turn becomes Radiant": "La primera carta que juegas cada turno se vuelve Radiante",
-  "The first 2 cards you play each turn become Radiant": "Las primeras 2 cartas que juegas cada turno se vuelven Radiantes"
+  "The first 2 cards you play each turn become Radiant": "Las primeras 2 cartas que juegas cada turno se vuelven Radiantes",
+  "Quiet the bartender": "Silenciar a quien atiende la barra",
+  "Let the bartender talk": "Dejar hablar a quien atiende la barra",
+  "Bram Barleymow": "Bram Barleymow",
+  "Alfie Tankard": "Alfie Tankard",
+  "Obadiah Grout": "Obadiah Grout",
+  "Dot Thimble": "Dot Thimble"
 }

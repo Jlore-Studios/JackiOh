@@ -9,7 +9,9 @@ publish.workspace = true
 build = "build.rs"
 
 [dependencies]
-# Pure (SURFACE §3): serde, serde_json, indexmap and the engine. Nothing else.
+# Pure (SURFACE §3): serde, serde_json, indexmap, the engine and the AI, whose judge register_all() hands
+# the engine (R9991000). Nothing else.
+jackioh-ai = { workspace = true }
 jackioh-engine = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

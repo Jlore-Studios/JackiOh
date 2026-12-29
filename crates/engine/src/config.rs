@@ -1475,39 +1475,6 @@ pub const CHAOS_COST_DISCOUNT: i32 = 2;
 /// §8 #95: random Field Spells or Traps summoned into your backrow.
 pub const CHAOS_BACKROW_CARDS: i32 = 5;
 
-/// `SCORER_WEIGHTS`'s shape (`subsystems::scorer`).
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct ScorerWeights {
-    /// "lethal available → max".
-    pub lethal: f64,
-    /// "can clear the enemy board → high".
-    pub clears_board: f64,
-    /// Partial credit for answering some of the enemy board.
-    pub per_kill: f64,
-    /// "hero below 10 and card heals → high".
-    pub heal: f64,
-    /// The fallback: printed stats per mana.
-    pub stats_per_mana: f64,
-    /// The fallback's second half: what the card leaves beyond this turn.
-    pub draw_value: f64,
-}
-
-/// The weights, tunable apart from the scoring (§10.7: "engine constants, tested against fixed states");
-/// tests pin rankings, not numbers. The gaps keep §10.7's priorities strict: stats per mana < a low-health
-/// heal < a board clear < lethal.
-pub const SCORER_WEIGHTS: ScorerWeights = ScorerWeights {
-    lethal: 100_000.0,
-    clears_board: 10_000.0,
-    per_kill: 1_000.0,
-    heal: 5_000.0,
-    stats_per_mana: 10.0,
-    draw_value: 25.0,
-};
-
-/// §10.7: the hero health below which a heal becomes a priority (`subsystems::scorer`).
-pub const SCORER_LOW_HEALTH: i32 = 10;
-
 /// Plays per candidate the dry run tries, each at its strongest price in its first zone, varying targets
 /// heroes first (`targetRank`) (`subsystems::scorer`).
 pub const SCORER_DRY_RUN_PLAYS: usize = 8;
@@ -1515,6 +1482,12 @@ pub const SCORER_DRY_RUN_PLAYS: usize = 8;
 /// R9665000: about how many cards of its pool one ranking dry-runs in a search's world, evenly spread
 /// (`subsystems::scorer::dry_runs_in`): the hundred or so steps `AI_SEARCH.expensive_def_nodes` charges.
 pub const SCORER_SEARCH_SAMPLE: usize = 200;
+
+/// R9991000: `SCORER_SEARCH_SAMPLE`, for a ranking inside a dry run.
+pub const SCORER_NESTED_SAMPLE: usize = 40;
+
+/// R9991002: how far below the best play one is still Pareto Optimal, in the judge's points (`AI_EVAL`).
+pub const PARETO_CLOSE: f64 = 5.0;
 
 /// R753: Life Tap's draw (Radiant: from each deck) and self-damage (`subsystems::hero_power`).
 pub const LIFE_TAP_DRAW: i32 = 1;

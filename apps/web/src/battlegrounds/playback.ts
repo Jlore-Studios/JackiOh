@@ -5,7 +5,7 @@
 // the views define each at the numbers the fight gives it (`input.numbers`, and nothing else of the input).
 
 import { CATALOG } from "@jackioh/cards";
-import type { BgFightView, CombatInput, CombatReplay } from "@jackioh/run";
+import type { BgFightView, CombatInput, CombatReplay, PerkFiring } from "@jackioh/run";
 import type { CardDefs, GameEvent, PlayerView } from "@jackioh/shared";
 
 import { newEventsSince } from "../game/animations.ts";
@@ -14,7 +14,8 @@ import { COMBAT_SUM_MS, COMBAT_SUM_SHARE } from "./config.ts";
 import { bgConstants } from "./content.ts";
 
 export type Playback =
-  | { kind: "steps"; views: readonly PlayerView[] }
+  /** Every perk that fired, by the replay step it fired on: the strip lights the granting augment then. */
+  | { kind: "steps"; views: readonly PlayerView[]; firings: readonly PerkFiring[] }
   /** The engine could not play it on the host either: a tie, with nothing to show. */
   | { kind: "unplayed" }
   /** This engine came to something else than the host's, whose result is the one that counts. */
@@ -118,7 +119,7 @@ function played({ input, side, result, unplayed }: BgFightView): Playback {
     if (answer.answer !== "replay" || answer.replay.result.hash !== result.hash) return { kind: "mismatch" };
     const views = definedAt(stepsOf(answer.replay), input.numbers ?? {});
     markEnding(views);
-    return { kind: "steps", views };
+    return { kind: "steps", views, firings: answer.replay.perkFirings ?? [] };
   } catch {
     return { kind: "mismatch" };
   }

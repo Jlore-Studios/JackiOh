@@ -2,12 +2,14 @@
 
 import type { SfxId, SfxParams } from "../../audio/types.ts";
 import { bgEntry } from "../content.ts";
-import type { ShopEvent } from "./shopEvents.ts";
+import type { ShopEvent } from "../shop/events.ts";
 
 export type ShopSound = { id: SfxId; params?: SfxParams; delayMs?: number };
 
 export function soundsFor(event: ShopEvent): readonly ShopSound[] {
   switch (event.type) {
+    case "open":
+      return [];
     case "buy":
       return [{ id: "coin" }, { id: "returnToHand", delayMs: 60 }];
     case "sell":

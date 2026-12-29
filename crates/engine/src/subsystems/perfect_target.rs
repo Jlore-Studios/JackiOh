@@ -11,14 +11,11 @@ use crate::wire::{PlayerId, Selection, Winner, opponent_of};
 
 pub const PERFECT_TARGET_KEY: &str = "perfectTarget";
 
-/// What a play leaves, best highest: how the game stands, then the board and the heroes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+/// What a play leaves, best highest: how the game stands, then the judge's value (R9991000).
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 struct Worth {
     outlook: Outlook,
-    /// Units' stats and hero Health, the viewer's less the enemy's.
-    swing: i32,
-    /// Between equal boards (a Freeze): the target's own stats.
-    target: i32,
+    value: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -37,7 +34,7 @@ pub fn perfect_target_of(state: &GameState, card: &CardInstance, viewer: PlayerI
     let base = dry_run_base(state, viewer)?;
     let mut best: Option<(Worth, String)> = None;
     for action in dry_run_plays(&base, viewer, card) {
-        let Some((id, size)) = play_fields(&action)
+        let Some(id) = play_fields(&action)
             .first_target
             .and_then(|target| named(&base, target))
         else {
@@ -55,8 +52,7 @@ pub fn perfect_target_of(state: &GameState, card: &CardInstance, viewer: PlayerI
         crate::triggers::settle(&mut sink, crate::triggers::SettleOptions::default());
         let worth = Worth {
             outlook: outlook(&trial, viewer),
-            swing: strength(&trial, viewer) - strength(&trial, opponent_of(viewer)),
-            target: size,
+            value: crate::subsystems::judge::value(&trial, viewer),
         };
         // The first of equals: `dry_run_plays`' order, heroes and enemy Units before the viewer's own.
         if best.as_ref().is_none_or(|(held, _)| worth > *held) {
@@ -66,33 +62,12 @@ pub fn perfect_target_of(state: &GameState, card: &CardInstance, viewer: PlayerI
     best.map(|(_, id)| id)
 }
 
-fn named(state: &GameState, target: &Selection) -> Option<(String, i32)> {
+fn named(state: &GameState, target: &Selection) -> Option<String> {
     match target {
-        Selection::Hero { player } => Some((format!("{}{player}", crate::combat::HERO_TARGET_PREFIX), 0)),
-        Selection::Instance { instance_id } => {
-            let card = find_instance(state, instance_id)?;
-            let size = if card.zone.z() == crate::wire::ZoneName::Field {
-                size_of(state, card)
-            } else {
-                0
-            };
-            Some((instance_id.clone(), size))
-        }
+        Selection::Hero { player } => Some(format!("{}{player}", crate::combat::HERO_TARGET_PREFIX)),
+        Selection::Instance { instance_id } => find_instance(state, instance_id).map(|card| card.id.clone()),
         _ => None,
     }
-}
-
-fn size_of(state: &GameState, unit: &CardInstance) -> i32 {
-    let view = crate::layers::unit_view(state, unit);
-    view.attack + view.health
-}
-
-fn strength(state: &GameState, player: PlayerId) -> i32 {
-    let units: i32 = crate::zones::active_units_of(state, player)
-        .into_iter()
-        .map(|unit| size_of(state, unit))
-        .sum();
-    units + crate::duos_life::effective_life(state, player)
 }
 
 fn outlook(state: &GameState, viewer: PlayerId) -> Outlook {
