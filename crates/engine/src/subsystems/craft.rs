@@ -185,6 +185,9 @@ pub fn validate_recipe(recipe: &CraftRecipe, cost: i32, mode: Option<CraftMode>)
         return super::field_craft::validate_field(recipe);
     }
     let mut reasons: Vec<String> = Vec::new();
+    if recipe.one_activate.is_some() {
+        reasons.push("only a crafted Field Spell has one Activate for its effects".to_string());
+    }
     if !(0..=CRAFT_MAX_COST).contains(&cost) {
         reasons.push(format!("the cost is {cost}, outside 0 to {CRAFT_MAX_COST}"));
     }
@@ -1146,6 +1149,7 @@ fn preset_recipe(
         frame: None,
         item: None,
         field: None,
+        one_activate: None,
     }
 }
 
@@ -1315,6 +1319,7 @@ pub fn craft_potion_presets(rng: &mut Rng, frame: CraftFrame, offer: &CraftOffer
             frame: Some(frame),
             item: None,
             field: None,
+            one_activate: None,
         });
     }
     out

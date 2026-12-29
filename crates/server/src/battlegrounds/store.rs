@@ -121,6 +121,11 @@ impl Tx<'_> {
         Ok(saved)
     }
 
+    /// `battlegrounds_save` of a ranked game, which no lobby holds.
+    pub async fn battlegrounds_save_ranked(&mut self, save: &BgSave) -> StoreResult<bool> {
+        bg_dispatch!(self, save(save))
+    }
+
     /// R9258005: games not over, one no server holds yet among them.
     pub async fn battlegrounds_live_count(&mut self) -> StoreResult<i64> {
         bg_dispatch!(self, live_count())
@@ -341,13 +346,24 @@ mod pg {
             return Ok(false);
         }
         let state = sealed(t, &save.id, save.state.as_deref())?;
-        let done = sqlx::query(
-            "update public.battlegrounds_games
-                set version = version + 1, content_version = $3::text, state = $4::bytea, voided = $6::boolean,
-                    saved_at = to_timestamp($5::double precision / 1000.0),
-                    ended_at = case when $4::bytea is null
-                                    then to_timestamp($5::double precision / 1000.0) end
-              where id = $1::uuid and version = $2::bigint and ended_at is null",
+        let seats = columns(&save.seats)?;
+        let saved: bool = sqlx::query_scalar(
+            "with game as (
+               update public.battlegrounds_games
+                  set version = version + 1, content_version = $3::text, state = $4::bytea, voided = $6::boolean,
+                      saved_at = to_timestamp($5::double precision / 1000.0),
+                      ended_at = case when $4::bytea is null
+                                      then to_timestamp($5::double precision / 1000.0) end
+                where id = $1::uuid and version = $2::bigint and ended_at is null
+               returning id),
+             seated as (
+               update public.battlegrounds_seats t
+                  set hero = s.hero, place = s.place, over = s.over
+                 from game, unnest($7::smallint[], $8::text[], $9::smallint[], $10::boolean[])
+                   as s(seat, hero, place, over)
+                where t.game_id = game.id and t.seat = s.seat
+                  and (t.hero, t.place, t.over) is distinct from (s.hero, s.place, s.over))
+             select exists (select from game)",
         )
         .bind(save.id.as_str())
         .bind(save.held)
@@ -355,28 +371,13 @@ mod pg {
         .bind(state)
         .bind(save.at)
         .bind(save.voided)
-        .execute(&mut **t)
-        .await?;
-        if done.rows_affected() != 1 {
-            return Ok(false);
-        }
-        let seats = columns(&save.seats)?;
-        sqlx::query(
-            "update public.battlegrounds_seats t
-                set hero = s.hero, place = s.place, over = s.over
-               from unnest($2::smallint[], $3::text[], $4::smallint[], $5::boolean[])
-                 as s(seat, hero, place, over)
-              where t.game_id = $1::uuid and t.seat = s.seat
-                and (t.hero, t.place, t.over) is distinct from (s.hero, s.place, s.over)",
-        )
-        .bind(save.id.as_str())
         .bind(seats.seats)
         .bind(seats.heroes)
         .bind(seats.places)
         .bind(seats.overs)
-        .execute(&mut **t)
+        .fetch_one(&mut **t)
         .await?;
-        Ok(true)
+        Ok(saved)
     }
 
     pub async fn claim(t: &mut PgTx<'_>, id: &str, held: i64, at: i64) -> Result<bool, StoreError> {

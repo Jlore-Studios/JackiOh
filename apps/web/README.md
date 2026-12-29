@@ -1621,11 +1621,21 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
 - `moves.ts` turns a card and a place into an action, for a drag (`BgDrag.tsx`) and a tap alike. It pre-judges nothing: a
   move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
   board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.
+- `ShopScreen.tsx` puts the shop's parts on one board (R9950000), each a file of its own in `shop/` with the sheet it needs:
+  `table.ts` holds what they share, `TavernBar.tsx` the controls round `TavernKeeper.tsx` (the bartender's place), `ShopRow.tsx`,
+  `Lanes.tsx`, `HeroSeat.tsx`, `HandRow.tsx`, `Purse.tsx`, and `ShopBar.tsx` the hint and the chosen card's buttons. `Note.tsx` is
+  a mark's words, on a rest, a hold or the keyboard's focus. `shop.css` alone says where each part stands at each size.
+- `shop/events.ts` reads what happened in the shop from the views before and after it. Sound and speech listen with
+  `onShopEvent`; `motion.tsx` plays the same list, over a table that is right at once.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
 - `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in its
   share of the time left (`Game`'s `maxViewMs`). The input names the enemy's Traps, so nothing but those views may reach the
   screen. A fight that comes to another end than the host's is reported once and only its result is shown. Each view's `defs`
   define the fight's cards at `input.numbers`, so its stats are marked against the Battlegrounds card (R10022000).
+- `BattlegroundsMusic.tsx` holds the mode's music for as long as a game is on screen (R9953000). `modeMusic.ts` reads the moment
+  off the store, and a fight's step off the page (`bg-battle`'s `data-step`, and `bg-fight` once it is over), so keep those three
+  if you change `FightScreen.tsx`. `fightMusic.ts` turns the moment into a request, pure. `intensity.ts` is the one number for how
+  intense a fight is at each step (R9953001): anything that follows a fight's shape reads it, and computes none of its own.
 - `HeroPortrait.tsx` draws a hero everywhere: a bust of their own (`portraits/`, by hero id) in the card game's portrait frame, never
   their card's picture (#9951). `heroState.ts` picks its face (R9951000). A new hero needs a bust in `portraits/index.ts` and colors in
   `heroLooks.ts`; `e2e/cypress/component/battlegrounds-heroes.cy.tsx` fails if any two look alike at 32 pixels, and draws the sheet
@@ -1738,6 +1748,10 @@ fluid-soundfont-gm ffmpeg`); with any of them missing it exits 2.
   live in the manifest. The renderer crossfades into the audio before the loop's start, ending 0.1 s
   before the loop's end, and copies the loop's start from there to the file's end. So the jump is
   sample-exact even for a decoder that keeps AAC's 48 ms of encoder priming.
+- A track may be several stems that play in step (R9953001, `scripts/music/battlegrounds.mjs`): they lie one after another in its
+  file, each with its own loop, and the manifest's `stems` says where. They share the tempo, meter and intro, and each body is a
+  whole number of the track's `turn`, in bars. One gain is set from the stems' sum, or one for each where they never sound
+  together (`apart`). A request's `stems` sets their gains, and a change lands on the beat.
 - `node apps/web/scripts/gen-music.mjs --check` needs no renderer, runs anywhere, and is what
   `music-assets.test.ts` calls.
 - Each track is fetched under its manifest hash (`/audio/music/<id>.m4a?v=<hash>`), so Cloudflare caches

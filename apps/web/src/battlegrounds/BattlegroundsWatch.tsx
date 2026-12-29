@@ -14,6 +14,7 @@ import { navigate, paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { Loading, ShellPanel } from "../shell/Loading.tsx";
 import { watchTestid } from "../together/testids.ts";
+import { BattlegroundsMusic } from "./BattlegroundsMusic.tsx";
 import { FinalScreen } from "./FinalScreen.tsx";
 import { Spectator } from "./Spectator.tsx";
 import { useOnlineGame } from "./online.ts";
@@ -21,6 +22,8 @@ import { useFightLines } from "./sound/useBattlegroundsSound.ts";
 import { BattlegroundsContext, NO_SEAT, SpectatorContext } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 import "./battlegrounds.css";
+import "./places.css";
+import "./between.css";
 
 const CONNECTION: ConnectionLineTestids = { status: watchTestid.status, reconnect: watchTestid.reconnect, playHere: watchTestid.reconnect };
 
@@ -103,6 +106,12 @@ export default function BattlegroundsWatch({ gameId, friendId, token }: Battlegr
 
   return (
     <div className="watch-root" data-testid={watchTestid.screen} data-connection={connection}>
+      {/* First, so it holds the music before a fight's board asks for its own (R9953000). */}
+      {store !== null && (
+        <BattlegroundsContext.Provider value={store}>
+          <BattlegroundsMusic />
+        </BattlegroundsContext.Provider>
+      )}
       {screen()}
     </div>
   );

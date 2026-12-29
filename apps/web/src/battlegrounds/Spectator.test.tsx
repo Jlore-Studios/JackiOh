@@ -62,8 +62,10 @@ describe("a watched shop", () => {
     // The viewer is themselves in the standings, and the watched player is not.
     expect(at(bgTestid.standing(0))).toHaveTextContent("You");
     expect(at(bgTestid.standing(2))).not.toHaveTextContent("You");
-    // Nothing to press but the pop-up's, and not one of it is an action.
-    expect(within(shop).queryAllByRole("button")).toEqual([]);
+    // Nothing to press but the pop-up's and the standings, whose tiles only say more, and not one of it is an action.
+    const tiles = within(at(bgTestid.standings)).getAllByRole("button");
+    expect(within(shop).getAllByRole("button")).toEqual(tiles);
+    for (const tile of tiles) fireEvent.click(tile);
     for (const id of [bgTestid.watchNext, bgTestid.watchPrevious, bgTestid.again, bgTestid.leave]) fireEvent.click(at(id));
     expect(store.turns).toEqual(["next", "previous"]);
     expect([onAgain.mock.calls.length, onLeave.mock.calls.length]).toEqual([1, 1]);
