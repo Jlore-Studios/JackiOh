@@ -5260,6 +5260,13 @@
     "10129": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T04:24:59Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: two web test files and one ci-scope.sh row change, with no engine, AI, migration or cross-crate design work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
