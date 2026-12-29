@@ -34,8 +34,8 @@ use crate::config::{
 use crate::db::store::{
     ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CardRowsByKey,
     CodeAttempt, CodeAttemptResult, CollectionEntry, CollectionGrant, ConsentRow, Db, DeckVersion,
-    DeckVersionOutcome, EmoteEventRow, FavoriteCard, FoldedRecords, FrozenTrio, FunStats, GameRecordQuery,
-    InviteCluster, InviteCode, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow,
+    DeckVersionOutcome, EmoteEventRow, FacePatch, FavoriteCard, FoldedRecords, FrozenTrio, FunStats,
+    GameRecordQuery, InviteCluster, InviteCode, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow,
     MatchCheckpointRow, MatchClocks, MatchPhase, MatchPortraits, MatchRow, MatchSeats, MatchSignalRow,
     MatchStatus, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
     PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
@@ -489,6 +489,8 @@ impl FakeData {
             random_rating_volatility: number("randomRatingVolatility").unwrap_or(RATING_VOLATILITY_START),
             in_match_id: text("inMatchId"),
             created_at: input.get("createdAt").and_then(Value::as_i64).unwrap_or(0),
+            picture: text("picture"),
+            frame: text("frame"),
         };
         if input.get("consent").and_then(Value::as_bool).unwrap_or(true) {
             self.tables.age_checks.push(AgeCheckTableRow {
@@ -984,10 +986,26 @@ pub fn profiles_create(f: &mut FakeTx<'_>, input: &ProfileCreateInput) -> Result
         random_rating_volatility: RATING_VOLATILITY_START,
         in_match_id: None,
         created_at: input.at,
+        picture: None,
+        frame: None,
     };
     f.guard.next_profile += 1;
     f.tables().profiles.push(profile.clone());
     Ok(profile)
+}
+
+pub fn profiles_set_face(f: &mut FakeTx<'_>, profile_id: &str, patch: &FacePatch) -> Result<(), StoreError> {
+    call(f, "profiles.setFace")?;
+    let Some(row) = profile_of(f.tables(), profile_id) else {
+        return Err(StoreError::from(format!("no profile {profile_id}")));
+    };
+    if let Some(picture) = &patch.picture {
+        row.picture.clone_from(picture);
+    }
+    if let Some(frame) = &patch.frame {
+        row.frame.clone_from(frame);
+    }
+    Ok(())
 }
 
 pub fn profiles_set_status(
@@ -4312,6 +4330,8 @@ pub fn bots_create(f: &mut FakeTx<'_>, bot: &NewBot) -> Result<(), StoreError> {
         random_rating_volatility: RATING_VOLATILITY_START,
         in_match_id: None,
         created_at: bot.created_at,
+        picture: None,
+        frame: None,
     });
     tables.ladder_bots.push(BotTableRow {
         profile_id: bot.profile_id.clone(),

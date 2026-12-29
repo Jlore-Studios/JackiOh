@@ -7,8 +7,9 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 
 import type { MatchRanksResponse, VisibleRank } from "../net/api.ts";
 import { readSheet } from "../test/setup.ts";
+import { faceTestid } from "../profile/ProfileFace.tsx";
 import { rankWords } from "./rank.ts";
-import RankMoves, { rankMovesTestid } from "./RankMoves.tsx";
+import RankMoves, { ResultSeats, rankMovesTestid } from "./RankMoves.tsx";
 
 afterEach(cleanup);
 
@@ -68,6 +69,23 @@ describe("RankMoves", () => {
 
     rerender(<RankMoves seats={{ p1: half, p2: half }} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("R10039002 each move has its player's picture, the waiting copy too, and a result with no move the two players and theirs", () => {
+    const max = { ...seat("Max#3", true, grape(1), grape(2)), face: { picture: "picture-void", frame: "frame-ink" } };
+    const rowan = seat("Rowan", false, grape(1), grape(0));
+    const pictures = (): (string | null)[] => screen.getAllByTestId(faceTestid).map((face) => face.getAttribute("data-picture"));
+    const { rerender } = render(<ResultSeats seats={{ p1: rowan, p2: max }} />);
+    expect(screen.getAllByTestId(rankMovesTestid.move)).toHaveLength(2);
+    expect(pictures()).toEqual(["picture-void", "picture-standard"]);
+    rerender(<ResultSeats seats={{ p1: rowan, p2: max }} waiting />);
+    expect(pictures()).toEqual(["picture-void", "picture-standard"]);
+
+    const unmoved = ({ rankBefore: _before, rankAfter: _after, ...rest }: typeof max | typeof rowan): MatchRanksResponse["seats"]["p1"] => rest;
+    rerender(<ResultSeats seats={{ p1: unmoved(rowan), p2: unmoved(max) }} />);
+    expect(screen.queryByTestId(rankMovesTestid.move)).toBeNull();
+    expect(screen.getByTestId(rankMovesTestid.faces)).toHaveTextContent("Max#3 (you)Rowan");
+    expect(pictures()).toEqual(["picture-void", "picture-standard"]);
   });
 
   it("R2388000 the waiting block is hidden from assistive tech and holds no match-rank-move", () => {

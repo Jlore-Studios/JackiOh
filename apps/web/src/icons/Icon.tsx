@@ -36,7 +36,9 @@ export type IconName =
   | "blast"
   | "mirror"
   | "heart"
-  | "shield";
+  | "shield"
+  // R10039001: a picture or frame not owned yet (profile/FacePicker.tsx).
+  | "lock";
 
 export type IconSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
 
@@ -50,6 +52,8 @@ function IconPath({ name }: { name: IconName }): ReactElement {
   switch (name) {
     case "close":
       return <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />;
+    case "lock":
+      return <path d="M3.5 7.5h9v6h-9zM5.5 7.5v-2.5a2.5 2.5 0 0 1 5 0v2.5" />;
     case "check":
       return <path d="M3 8.5l3.5 3.5 6.5-8" />;
     case "spark":

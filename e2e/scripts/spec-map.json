@@ -952,6 +952,7 @@
     "board-layout.cy.tsx": [
       "apps/web/src/auth/",
       "apps/web/src/game/",
+      "apps/web/src/profile/",
       "apps/web/src/rank/",
       "apps/web/src/test/"
     ],
@@ -1650,6 +1651,18 @@
       "e2e/support/artPages.tsx",
       "e2e/support/layout.ts",
       "e2e/support/pixels.ts"
+    ],
+    "profile-faces.cy.tsx": [
+      "apps/web/src/cards/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/profile/",
+      "apps/web/src/routes/",
+      "apps/web/src/wire/",
+      "apps/web/src/wire/generated/",
+      "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ],
     "prompt-count-tap.cy.tsx": [
       "apps/web/src/game/",

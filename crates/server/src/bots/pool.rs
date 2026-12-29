@@ -32,8 +32,9 @@ use crate::config::{
     USERNAME_CHANGE_COOLDOWN_MS,
 };
 use crate::db::store::{
-    BotRow, QueueMode, RatedGameRow, StoreError, Ticket, UsernameClaim, UsernameClaimOutcome,
+    BotRow, FacePatch, QueueMode, RatedGameRow, StoreError, Ticket, UsernameClaim, UsernameClaimOutcome,
 };
+use crate::loadout::FACE_SLOT_KINDS;
 use crate::ranked::ladder::Ladder;
 use crate::username::{matches_lists, normalize_username, username_key};
 
@@ -273,6 +274,11 @@ pub async fn refresh_pool_after(
         };
         let mut tx = app.db.begin(None).await?;
         tx.bots_set_cosmetics(&bot.profile_id, &draw.cosmetics).await?;
+        // R10039003: on its profile, where every read of a player's face finds a person's.
+        let [picture, frame] =
+            FACE_SLOT_KINDS.map(|kind| Some(draw.cosmetics.account.get(kind).map(str::to_string)));
+        tx.profiles_set_face(&bot.profile_id, &FacePatch { picture, frame })
+            .await?;
         if let Some(decks) = &draw.decks {
             let version = bot
                 .decks_catalog_version
