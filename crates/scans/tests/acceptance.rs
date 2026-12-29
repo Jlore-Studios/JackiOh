@@ -11561,8 +11561,15 @@ fn gate_shape_rows(source: &str) -> Vec<(String, Vec<String>)> {
     let Some(array) = table.split("= [").nth(1) else {
         return Vec::new();
     };
-    let array = array.split("];").next().unwrap_or("");
+    // rustfmt breaks a long row's tuple over lines, its `]` and `)` apart.
+    let array: String = array
+        .split("];")
+        .next()
+        .unwrap_or("")
+        .split_whitespace()
+        .collect();
     array
+        .replace("],),", "]),")
         .split("]),")
         .filter_map(|row| {
             let mut quoted = row.split('"').skip(1).step_by(2).map(str::to_string);
@@ -11683,7 +11690,10 @@ fn the_gate_shape_scan_finds_each_gap() {
     assert_eq!(drawn_gate_shapes(fuzz), ["start", "endings"]);
     let golden = "\
 const GATE_SHAPE_FIXTURES: [(&str, &[&str]); 3] = [
-    (\"start\", &[\"dealt\", \"run-start\"]),
+    (
+        \"start\",
+        &[\"dealt\", \"run-start\"],
+    ),
     (\"endings\", &[\"endings\"]),
     (\"duos\", &[\"duos\"]),
 ];
