@@ -1,13 +1,15 @@
 //! Units in the backrow (#9948): who may stand there, how they fight there and what reads them.
 
+use jackioh_engine::layers::grants_flexible;
 use jackioh_engine::state::{GameState, find_instance};
 use jackioh_engine::wire::{AttackHealth, GameEvent, Keyword, KeywordKind, PlayerId, Row, Winner};
 use jackioh_engine::zones::slot_of;
 
 use super::combat::{CombatInput, CombatResult, Warband, WarbandPerk, WarbandUnit, watch_combat};
+use super::content::{BG_TRIBES, BgContent, BgUnit};
 use super::rules::shows;
 use super::testing::Lobby;
-use super::{BgAction, BgPhase};
+use super::{BgAction, BgPhase, BgTribe};
 use crate::config::{BG_BACKROW_SLOTS, BG_BACKROW_UNITS, BG_LANES, BG_TIER_MAX};
 
 /// A Beast with no text and no shop rule.
@@ -76,6 +78,66 @@ fn r9948000_the_backrow_takes_a_flexible_or_a_flying_unit_on_an_open_slot() {
         lobby.refused(0, put(late, slot(4))),
         "That backrow slot opens at a higher tavern tier."
     );
+}
+
+/// The Units the backrow takes as their entries print them, by the tribe of their own.
+fn takes_a_slot(content: &BgContent) -> Vec<&BgUnit> {
+    let takes = |keywords: &[Keyword]| keywords.iter().any(|keyword| grants_flexible(keyword.kind()));
+    let units = content.units.values();
+    units.filter(|unit| takes(&unit.keywords)).collect()
+}
+
+/// #9948: three Units of each tribe and three of none print Flexible, among them the lowest and the highest tier.
+#[test]
+fn r9948000_every_tribe_has_flexible_units_from_low_to_high() {
+    let content = lobby("who").content;
+    let flexible = |tribe: Option<BgTribe>| -> Vec<i32> {
+        let units = content.units.values();
+        let own = units.filter(|unit| unit.extra_keywords.contains(&Keyword::Flexible));
+        own.filter(|unit| unit.tribes.first() == tribe.as_ref())
+            .map(|unit| unit.tier)
+            .collect()
+    };
+    for tribe in BG_TRIBES.into_iter().map(Some).chain([None]) {
+        let tiers = flexible(tribe);
+        assert_eq!(tiers.len(), 3, "{tribe:?}");
+        assert!(tiers.iter().any(|tier| *tier <= 2), "{tribe:?} has a low one");
+        assert!(tiers.iter().any(|tier| *tier >= 5), "{tribe:?} has a high one");
+    }
+}
+
+/// Each of them, plain and Radiant, is played onto a slot, says so on its face, and the fight's board takes it there.
+#[test]
+fn r9948000_every_unit_that_prints_flexible_or_flying_fights_from_the_backrow_on_both_faces() {
+    let content = lobby("each").content;
+    let units = takes_a_slot(&content);
+    assert!(units.len() > 18, "{}", units.len());
+    for unit in units {
+        for radiant in [false, true] {
+            let name = format!("{} (Radiant: {radiant})", unit.id);
+            let text = if radiant { &unit.radiant_text } else { &unit.text };
+            assert!(
+                text.contains("Flexible") || text.contains("Flying"),
+                "{name}: {text}"
+            );
+            let mut lobby = lobby(&unit.id);
+            let uid = lobby.give(0, &unit.id);
+            let card = super::rules::card_mut(lobby.seat_mut(0), uid).expect("in hand");
+            card.radiant = radiant;
+            // Its Cry may ask for a Unit: there is none, so none is named.
+            lobby.act(0, put(uid, slot(1)));
+            assert_eq!(behind(&lobby, 1), Some(uid), "{name}");
+            lobby.end();
+            assert_eq!(lobby.state.fights[0].refused, None, "{name}");
+            let warband = &lobby.seat(0).fielded.as_ref().expect("a warband").warband;
+            let stood: Vec<(i32, bool, bool)> = warband
+                .units
+                .iter()
+                .map(|unit| (unit.lane, unit.backrow, unit.radiant))
+                .collect();
+            assert_eq!(stood, [(1, true, radiant)], "{name}");
+        }
+    }
 }
 
 #[test]
@@ -214,6 +276,22 @@ fn r9948000_what_reads_your_units_reads_those_behind() {
     let gold = lobby.seat(0).gold;
     lobby.act(0, BgAction::Sell { uid: sold });
     assert_eq!((behind(&lobby, 1), lobby.seat(0).gold), (None, gold + 1));
+}
+
+/// What a player is said to have fielded reads both rows, as every other count of tribes does.
+#[test]
+fn r9948000_the_tribe_fielded_most_counts_those_behind() {
+    let fielded = |behind: Option<&str>| {
+        let mut lobby = lobby("tribe");
+        lobby.field(0, "bg-tatches-the-totem", 1);
+        if let Some(id) = behind {
+            back(&mut lobby, id, 1);
+        }
+        lobby.act(0, BgAction::Concede);
+        lobby.seat(0).tribe
+    };
+    assert_eq!(fielded(None), Some(BgTribe::All));
+    assert_eq!(fielded(Some(WHELP)), Some(BgTribe::Beast), "one behind is no All");
 }
 
 #[test]

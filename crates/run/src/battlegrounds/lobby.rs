@@ -562,16 +562,14 @@ impl Table<'_> {
     }
 }
 
-/// The tribe `own` fielded most of as a shop closes or is conceded: All when every board Unit is effectively
-/// All, else what `most_fielded` says first, never All (R9946000).
+/// The tribe `own` fielded most of as a shop closes or is conceded: All when every Unit it fields, in either row, is
+/// effectively All, else what `most_fielded` says first, never All (R9946000, R9948000).
 fn fielded_tribe(content: &BgContent, own: &BgSeat) -> Option<BgTribe> {
-    let mut board = own.board.iter().flatten();
-    let any = board.next().is_some();
-    let all = any
-        && own.board.iter().flatten().all(|card| {
-            BG_TRIBES
-                .iter()
-                .all(|tribe| tribes_of(content, own, card).contains(tribe))
+    let mut fielded = standing(content, own).peekable();
+    let all = fielded.peek().is_some()
+        && fielded.all(|card| {
+            let tribes = tribes_of(content, own, card);
+            BG_TRIBES.iter().all(|tribe| tribes.contains(tribe))
         });
     if all {
         return Some(BgTribe::All);
