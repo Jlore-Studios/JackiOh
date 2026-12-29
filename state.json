@@ -5968,6 +5968,7 @@
       "run_id": "52477372819",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1805,
       "started_at": "2026-12-29T07:58:54Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -69728,9 +69729,33 @@
         "title": "Patch: Vainglorious+ is read for the card-text audit, like every older set",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "12f2c90288c2af165fc8268f53f466db64f1ed9b",
+        "issue": 10134,
+        "merged_at": "2026-12-29T09:06:20Z",
+        "n": 1805,
+        "pr": 10142,
+        "queued_at": "2026-12-29T09:06:20Z",
+        "sha": "217fc2a6d4b21a6a54723c908c398f677f067267",
+        "status": "queued",
+        "title": "Patch: an out-of-range Confirm answers a tap with its count words",
+        "tries": 0
       }
     ],
-    "count": 1804
+    "count": 1805
   },
   "statistics": {
     "at": "2026-12-29T08:58:28Z"
