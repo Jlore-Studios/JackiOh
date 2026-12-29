@@ -351,6 +351,34 @@
   white-space: nowrap;
 }
 
+/* A lifted card is its face, centered on a mouse and standing above a finger; the one left in its place fades. */
+.bg-ghost:has(> .bg-card) {
+  display: grid;
+  width: clamp(96px, 18vmin, 176px);
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  place-items: center;
+  aspect-ratio: 5 / 7;
+  container-type: size;
+  transform: translate(-50%, -50%);
+}
+
+.bg-ghost[data-finger="true"]:has(> .bg-card) {
+  transform: translate(-50%, calc(-100% - var(--space-4)));
+}
+
+.bg-ghost > .bg-card {
+  box-shadow: var(--shadow-2);
+}
+
+.bg-screen [data-bg-lifted] {
+  opacity: 0.35;
+}
+
 /* ---- a live game's own: the way out, the connection and the rating's change (#9262) ---------------------- */
 
 .bg-way-out {

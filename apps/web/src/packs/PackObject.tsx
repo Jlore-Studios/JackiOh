@@ -88,7 +88,8 @@ const OWN_EMBLEMS: Readonly<Record<string, string>> = {
   ),
 };
 
-function emblemOf(pack: string): string {
+/** The mark a pack wears: its own drawing, else its set's. */
+export function emblemOf(pack: string): string {
   return OWN_EMBLEMS[pack] ?? setMarkOf(pack).src;
 }
 

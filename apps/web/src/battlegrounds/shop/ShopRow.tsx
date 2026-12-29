@@ -12,7 +12,7 @@ import "./shopRow.css";
 
 export function ShopRow(): ReactElement {
   useLocale();
-  const { own, carried, targets, press } = useShop();
+  const { own, carried, lit, press } = useShop();
   const { units, spell, backrow, closed, frozen } = own.shop;
   const wares = [spell, backrow].filter((card) => card !== null);
   const cell = (card: BgCardView, kind: "unit" | "ware"): ReactElement => (
@@ -22,7 +22,7 @@ export function ShopRow(): ReactElement {
         table
         sold
         selected={carried?.on === "shop" && carried.card.uid === card.uid}
-        legal={targets.includes(card.uid)}
+        legal={lit.includes(card.uid)}
         onPick={() => {
           press(card);
         }}
