@@ -60,6 +60,7 @@ import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import type { DuosTeamRules } from "../wire/generated/DuosTeamRules.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
 import type { GameState } from "../wire/generated/GameState.ts";
+import type { JudgeVerdict } from "../wire/generated/JudgeVerdict.ts";
 import type { PracticeAnswer } from "../wire/generated/PracticeAnswer.ts";
 import type { PracticeCall } from "../wire/generated/PracticeCall.ts";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
@@ -299,7 +300,7 @@ export type CreateGameArgs = {
 };
 
 /** `error` is the engine's refusal, and then `state` is the input. */
-export type ReduceResult = { state: GameState; events: GameEvent[]; error?: string };
+export type ReduceResult = { state: GameState; events: GameEvent[]; judged?: JudgeVerdict[]; error?: string };
 
 export type FoldInput = CreateGameArgs & { log: readonly Action[] };
 
@@ -689,7 +690,7 @@ export type DuosCreateArgs = {
   dealt?: readonly DuosSeat[];
 };
 
-export type DuosReduceResult = { state: DuosState; events: DuosEvent[]; error?: string };
+export type DuosReduceResult = { state: DuosState; events: DuosEvent[]; judged?: JudgeVerdict[]; error?: string };
 
 function duosStateJson(state: DuosState): string {
   return JSON.stringify([STATE_MARK, state]);

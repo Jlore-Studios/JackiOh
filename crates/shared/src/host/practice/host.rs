@@ -24,8 +24,8 @@ use serde::{Deserialize, Serialize};
 
 use jackioh_ai::{AiOptions, SearchBudget, ai_to_act};
 use jackioh_engine::{
-    Action, ActionBody, CreateGameOptions, GameOverReason, GameState, PlayerId, ReplayInput, Rng,
-    ShippedCatalog, VERSIONS_SCHEME, outcome_for,
+    Action, ActionBody, CreateGameOptions, GameOverReason, GameState, JudgeVerdict, PlayerId, ReplayInput,
+    Rng, ShippedCatalog, VERSIONS_SCHEME, outcome_for,
 };
 use jackioh_run::puzzle::Verdict;
 
@@ -445,20 +445,34 @@ impl PracticeHost {
     /// R677: in the seat the player plays now; `Ok` when accepted, else the engine's reason. Nonces count
     /// by player, not seat, so a swap leaves both streams unbroken.
     fn apply(&mut self, body: ActionBody, human: bool) -> Result<(), String> {
+        self.apply_judged(body, human, Vec::new())
+    }
+
+    /// `apply`, of an action whose log row gives what the judge decided (R9991001).
+    fn apply_judged(
+        &mut self,
+        body: ActionBody,
+        human: bool,
+        judged: Vec<JudgeVerdict>,
+    ) -> Result<(), String> {
         let seat = if human { self.human_seat() } else { self.ai_seat() };
         let nonce = if human {
             format!("{HUMAN_NONCE}{}", self.human_count)
         } else {
             format!("{AI_NONCE}{}", self.ai_count)
         };
-        let action = Action::new(body, seat, nonce);
+        let action = Action {
+            judged,
+            ..Action::new(body, seat, nonce)
+        };
         let result = catch_unwind(AssertUnwindSafe(|| jackioh_engine::reduce(&self.game, &action)))
             .map_err(|payload| panic_text(&action.body, &*payload))?;
         if let Some(error) = result.error {
             return Err(error);
         }
         self.game = result.state;
-        self.log.push(action);
+        self.log
+            .push(jackioh_engine::subsystems::recorded(action, &self.game));
         if human {
             self.human_count += 1;
         } else {
@@ -484,7 +498,7 @@ impl PracticeHost {
         if action.player_id != seat {
             return Err(format!("{} is not the seat its player plays now", action.nonce));
         }
-        self.apply(action.body.clone(), human)
+        self.apply_judged(action.body.clone(), human, action.judged.clone())
     }
 
     /// The answer to a human action or AI move: the save, the game's end if it came, the snapshot.
