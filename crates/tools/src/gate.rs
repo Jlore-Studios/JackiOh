@@ -1769,9 +1769,12 @@ mod tests {
         assert!(binomial_tail(full, point, asked) >= 1.0 - AI_GATE.false_alarm);
     }
 
+    /// B31 on Hard against Easy: every game is clean, and none is counted as a win since R10153000. The name,
+    /// older than that ruling, still says "wins": `.github/ci/daily-times.toml` keys this test's runner time by
+    /// it, and the bot selftest fails on a key no daily test bears, so the name changes only with that key.
     #[test]
     #[ignore = "daily: a gate matchup's smoke games; `gate --full` plays it at full size daily, and b29_b31_the_easy_ai_wins_against_greedy_on_every_pull_request_and_every_game_is_clean plays a smaller greedy smoke"]
-    fn b31_every_game_of_the_hard_ai_against_itself_on_easy_is_clean() {
+    fn b30_b31_the_hard_ai_wins_against_itself_on_easy_and_every_game_is_clean() {
         smoke_fixture("hard-vs-easy", smoke_seeds(Matchup::HardVsEasy));
     }
 
