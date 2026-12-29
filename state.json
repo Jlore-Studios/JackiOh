@@ -3136,6 +3136,12 @@
             "provider": "claude-4",
             "run": "52433750592",
             "tier": "strong"
+          },
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "52444901083",
+            "tier": "strong"
           }
         ],
         "sha": "e3bf1865fad2613c61108aba7e4f93edf839d652",
