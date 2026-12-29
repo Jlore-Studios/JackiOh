@@ -878,6 +878,22 @@
       "e2e/support/play.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
+    ],
+    "69-emote-hand.cy.ts": [
+      "apps/web/src/collection/",
+      "apps/web/src/emotes/",
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/settings/",
+      "apps/web/src/wire/",
+      "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
+      "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
+      "e2e/support/online.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ]
   },
   "component": {
@@ -1252,6 +1268,22 @@
       "e2e/support/layout.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
+    ],
+    "emotes-collected.cy.tsx": [
+      "apps/web/src/cards/",
+      "apps/web/src/collection/",
+      "apps/web/src/emotes/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/routes/",
+      "apps/web/src/settings/",
+      "apps/web/src/shop/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
+      "e2e/support/layout.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ],
     "emotes-layout.cy.tsx": [
       "apps/web/src/emotes/",
@@ -1789,6 +1821,7 @@
       "apps/web/src/economy/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/i18n/",
+      "apps/web/src/net/",
       "apps/web/src/packs/",
       "apps/web/src/routes/",
       "apps/web/src/shop/",

@@ -1,0 +1,144 @@
+/* R10041001: the hand of emotes (EmoteHandPicker): eight slots, then the emotes that fit the chosen one. */
+
+/* In the Settings panel, the shell's skin with no box, table or scroll of its own, as the Dev tools wear it (dev-panel.css). */
+.tavern.app-shell.emote-settings {
+  display: contents;
+}
+
+.tavern.app-shell.emote-settings::before {
+  content: none;
+}
+
+.emote-settings .emote-hand {
+  padding-block: var(--space-4);
+  font-size: var(--type-md);
+}
+
+.tavern.app-shell.emote-settings .emote-hand > p {
+  font-size: inherit;
+}
+
+.tavern.app-shell .emote-hand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.tavern.app-shell .emote-hand > p {
+  margin: 0;
+}
+
+.tavern.app-shell .emote-hand__slots,
+.tavern.app-shell .emote-hand__voices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.tavern.app-shell button.emote-hand__slot:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.tavern.app-shell button.emote-hand__slot[data-kind="emoji"]:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
+  width: 56px;
+  padding: var(--space-2);
+}
+
+.tavern.app-shell .emote-hand__slot .emote-emoji-svg {
+  display: block;
+  width: 42px;
+  height: 42px;
+}
+
+.tavern.app-shell button.emote-hand__voice:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
+  min-height: 44px;
+  box-shadow: none;
+}
+
+/* No pick: the slots are what a first change starts from, so they are drawn as not yet the player's. */
+.tavern.app-shell .emote-hand[data-picked="false"] .emote-hand__slot {
+  border-style: dashed;
+}
+
+.tavern.app-shell button.emote-hand__clear:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
+  align-self: flex-start;
+  min-height: 44px;
+}
+
+.tavern.app-shell .emote-option {
+  width: 104px;
+}
+
+/* The panel is a phone's width at every size, so three to a row there too. */
+.tavern.app-shell.emote-settings .emote-option {
+  width: calc((100% - 2 * var(--space-4)) / 3);
+}
+
+.tavern.app-shell .emote-option__art {
+  display: block;
+  width: 60px;
+  height: 60px;
+}
+
+.tavern.app-shell .emote-option__art .emote-emoji-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tavern.app-shell .emote-option[data-owned="false"] .emote-option__art {
+  filter: grayscale(1) brightness(0.6);
+}
+
+/* A locked emote's press opens its preview, so it keeps the pointer. */
+.tavern.app-shell .emote-option[data-owned="false"] button.collection-tile__button:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+/* A grid of tiles moves nothing: only the one hovered, focused or in the hand does. */
+.tavern.app-shell .emote-option:not([data-equipped="true"]):not(:hover):not(:focus-within) .emote-emoji-svg * {
+  animation-play-state: paused;
+}
+
+.tavern.app-shell button.emote-hand__play:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
+  min-height: 44px;
+}
+
+.tavern.app-shell .emote-hand__preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(60vw, 240px);
+  height: min(60vw, 240px);
+  margin: 0 auto;
+}
+
+.tavern.app-shell .emote-hand__preview > .emote-emoji-svg {
+  width: 160px;
+  height: 160px;
+}
+
+/* The board hangs a sticker over its portrait; here it plays in the middle of the picture, at the still one's size. */
+.tavern.app-shell .emote-hand__preview .emote-sticker {
+  top: calc(50% - 80px);
+  bottom: auto;
+  width: 160px;
+  height: 160px;
+}
+
+@media (max-width: 600px) {
+  .tavern.app-shell .emote-option {
+    width: calc((100% - 2 * var(--space-4)) / 3);
+  }
+
+  .tavern.app-shell button.emote-hand__slot:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
+    min-width: 48px;
+    min-height: 48px;
+  }
+}

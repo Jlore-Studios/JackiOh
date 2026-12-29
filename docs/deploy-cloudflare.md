@@ -11,7 +11,7 @@ something goes wrong. The database and sign-in are on Supabase.
 | Purpose | The team sees main as it was at most six hours ago | What players use |
 | Address | https://staging.jackioh.com, behind Cloudflare Access: only the team signs in | https://jackioh.com |
 | Worker | `jackioh-staging` (`wrangler.jsonc` `env.staging`) | `jackioh` (`wrangler.jsonc`'s top level) |
-| Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every six hours, main's newest commit whose CI passed, its merge-queue build or its push run (`promote-staging.yml`) | `_production`, at least once a day and at most every six hours: the newest commit of `_staging` whose super run passed every gating job, or sooner on `/promote` (`promote-production.yml`) |
+| Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every six hours, main's newest commit whose CI passed, its merge-queue build or its push run (`promote-staging.yml`) | `_production`, by itself at most once every 24 hours: the newest commit of `_staging` whose super run passed every gating job, or sooner on `/promote` (`promote-production.yml`) |
 | Game server | one `jackioh-staging-server` container | one `jackioh-server` container |
 | Database and sign-in | AWS Amplify's `staging` environment (`infra/amplify/amplify.jsonc`, #8149); it was Supabase JackiOh-Staging, `exmjdaswedxhnzmpzqrq`, kept until a person deletes it | AWS Amplify's `production` environment, the same way; it was Supabase JackiOh-Production, `fuzpvmjdejvbjcarypyi` (section 8), kept until a person deletes it |
 | Routing and headers | `apps/web/public/_redirects` and `_headers`, `wrangler.jsonc` | the same |
@@ -37,7 +37,7 @@ owners' call of 2026-11-05):
 | --- | --- | --- | --- |
 | `main` | none | every merge, through the merge queue | the five required checks |
 | `_staging` | staging.jackioh.com | every six hours, by fast-forward to a snapshot of `main` (`promote-staging.yml`); while the super run on it is red, only to test the night bot's fix (section 2.2, the freeze) | that commit's merge-queue build or push-to-main CI run passed (#6039) |
-| `_production` | jackioh.com | on each passing gating run on `_staging`, at most once every `PROMOTE_EVERY_MINUTES` (six hours) and at least once a day (`promote-production.yml`) | the super run passed every gating job on that commit (§2.2) |
+| `_production` | jackioh.com | on each passing gating run on `_staging`, at most once every `PROMOTE_EVERY_MINUTES` (24 hours, counted from its last move of any kind), or sooner on `/promote` (`promote-production.yml`) | the super run passed every gating job on that commit (§2.2) |
 
 `_staging` is a pointer to "the commit of main that is live on staging.jackioh.com", and it only ever
 moves forward along main, so every commit on it is a commit of main. `_production` is a pointer to
@@ -84,9 +84,10 @@ The two, like the bots' state branches (`_bot-state`, `_bot-journal`, `_bot-usag
    whose `super.yml` has no `halves` input, the move and the schedule start the run whole.) When
    every gating job passed, the run's completion wakes `promote-production.yml`, which promotes the
    commit it tested without waiting on the report-only half (the daily promotion, section 2.1), unless
-   production moved less than `PROMOTE_EVERY_MINUTES` (six hours) ago: each promotion restarts the
+   production moved less than `PROMOTE_EVERY_MINUTES` (24 hours, the owner's call of 2026-12-29) ago: each promotion restarts the
    server, so the cap is the cap on restarts a day, and a run inside it is promoted on the first
-   wake-up past it. A promotion is a pull request from
+   wake-up past it (a person's `/promote` never waits). The move starts the run with
+   `BOT_GITHUB_TOKEN`, since the completion of a run the Actions token started wakes no workflow. A promotion is a pull request from
    `promote/<date>-<sha>` into `_production` listing the commits, opened with the Actions token so that
    super does not run on it a second time, and merged at once with a merge commit. When a job failed,
    super's report opens "CI: daily super run failed" for the night bot as `priority:high`, which the
@@ -323,7 +324,8 @@ JackiOh-Production.
 ## 5. Day-to-day operation
 
 - **Normal day:** merge to main as usual. Staging takes it within six hours of its CI passing;
-  production takes the commit of `_staging` the daily super run passed, the same day (section 2.1). A red daily
+  production takes the newest commit of `_staging` a super run passed, once 24 hours have passed since
+  it last moved (section 2.1). A red daily
   run goes to the night bot as `priority:high`, and production waits for the next one that passes; a
   promotion or deploy that fails goes to the night bot too.
 - **Ship to production sooner:** move `_staging` (Actions -> promote staging -> Run workflow) if the

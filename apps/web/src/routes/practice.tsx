@@ -69,6 +69,7 @@ import { deckChoiceFromValue, deckChoiceValue, isAutostartDeckValue, isDeckValue
 import { earningText, seedRequestOf, type PracticeEarning } from "../practice/earning.ts";
 import { createPracticeHost, type PracticeHost } from "../practice/host.ts";
 import { registeredCatalog } from "../wasm/index.ts";
+import { emoteHandField, pickedEmoteHand } from "../emotes/picked.ts";
 import { practicePortraits, usePracticeEmotes } from "../practice/emotes.ts";
 import { randomDeckLean, type PracticeStartConfig } from "../practice/protocol.ts";
 import { clearPracticeResume, readPracticeResumeState, writePracticeResume } from "../practice/resume.ts";
@@ -240,8 +241,8 @@ function configFor(choice: PracticeSetupChoice, params: PracticeParams): Practic
           ...(choice.sandbox === true ? { sandbox: true } : {}),
         };
   // R642, R3976000: the portraits are dealt with the config, so the board draws them, the kept game's
-  // summary holds them for its replay and a resume keeps them.
-  return { ...config, portraits: practicePortraits(config) };
+  // summary holds them for its replay and a resume keeps them. R10041000: as it keeps the picked hand of emotes.
+  return { ...config, portraits: practicePortraits(config), ...emoteHandField(pickedEmoteHand()) };
 }
 
 function lessonAutostartConfig(params: PracticeParams): PracticeStartConfig | null {

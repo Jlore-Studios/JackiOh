@@ -89,7 +89,7 @@ const HANDICAP_FIXTURE_SEED: u32 = 226;
 
 /// The state hash `HANDICAP_FIXTURE` ends on. Refresh it on a deliberate change to the fold, with the ruling
 /// that moved it, as `DUOS_HASH` is, or with the record of a new `HANDICAP_FIXTURE_SEED`.
-pub(crate) const HANDICAP_HASH: &str = "3a144e61";
+pub(crate) const HANDICAP_HASH: &str = "2495d981";
 
 /// The pinned dealt-seats record: `START_FIXTURE_SEED` played by `golden record --start dealt --core`, one line
 /// (#7646). Like the handicap and run-start ones, a seed whose record replays identically with every pool
@@ -119,6 +119,10 @@ const MEDITATIVE_FIXTURE: &str = include_str!("../tests/fixtures/meditative-gold
 /// `--core`: the format holds no Core card (R6369000), so a Stinkyscape card change moves it too (#7751).
 const STINKYSCAPE_FIXTURE: &str = include_str!("../tests/fixtures/stinkyscape-golden.json");
 
+/// The pinned format record: `VAINGLORIOUS_FIXTURE_SEED` played by `golden record --format vainglorious`, with no
+/// `--core`, as Stinkyscape's: a change to a Vainglorious or Vainglorious+ card its game holds moves it (R10232000).
+const VAINGLORIOUS_FIXTURE: &str = include_str!("../tests/fixtures/vainglorious-golden.json");
+
 /// The golden seed the start records above, `CORE_FIXTURE` and `MEDITATIVE_FIXTURE` share: 58, the shortest
 /// of the eight seeds that replay identically with every pool rotated, as
 /// `every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated` holds.
@@ -129,6 +133,11 @@ const START_FIXTURE_SEED: u32 = 58;
 /// and 94 (50) replay identically with every pool rotated, the Marketplace's lots included (#9450).
 #[cfg(test)]
 const STINKYSCAPE_FIXTURE_SEED: u32 = 94;
+
+/// The golden seed `VAINGLORIOUS_FIXTURE` records: 114 (70 steps), found by #7130's method: the only one of seeds
+/// 1..=240 that replays identically with every pool rotated (R10232000).
+#[cfg(test)]
+const VAINGLORIOUS_FIXTURE_SEED: u32 = 114;
 
 /// The state hash `DEALT_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
 pub(crate) const DEALT_HASH: &str = "928fe3bd";
@@ -148,8 +157,11 @@ pub(crate) const CLASSIC_HASH: &str = "78106798";
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
 pub(crate) const MEDITATIVE_HASH: &str = "48ae00fe";
 
-/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #9450.
-pub(crate) const STINKYSCAPE_HASH: &str = "6ef69867";
+/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #10226.
+pub(crate) const STINKYSCAPE_HASH: &str = "fc7987ea";
+
+/// The state hash `VAINGLORIOUS_FIXTURE` ends on.
+pub(crate) const VAINGLORIOUS_HASH: &str = "1d7d740a";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");
@@ -159,7 +171,7 @@ const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-go
 pub(crate) const DUOS_PLAYED_SEED: u32 = 354;
 
 /// The `duos_hash` `DUOS_PLAYED_FIXTURE` folds to.
-pub(crate) const DUOS_PLAYED_HASH: &str = "90f3ba1d";
+pub(crate) const DUOS_PLAYED_HASH: &str = "92b71f95";
 
 /// `duos_core_decks`' stream: `<prefix><seed>-duel<n>`.
 const DUOS_PLAYED_DECKS_STREAM: &str = "jackioh-golden-duos-decks-";
@@ -439,6 +451,15 @@ fn check_stinkyscape() -> Result<String, String> {
     check_start_text("stinkyscape", STINKYSCAPE_FIXTURE, STINKYSCAPE_HASH, &["format"])
 }
 
+fn check_vainglorious() -> Result<String, String> {
+    check_start_text(
+        "vainglorious",
+        VAINGLORIOUS_FIXTURE,
+        VAINGLORIOUS_HASH,
+        &["format"],
+    )
+}
+
 /// `check_start_text`, refusing a record that ends on none of `ENDINGS_TERMINAL_REASONS`.
 pub(crate) fn check_endings_text(text: &str, pinned: &str) -> Result<String, String> {
     let game: Value = serde_json::from_str(text.trim())
@@ -459,7 +480,7 @@ fn check_endings() -> Result<String, String> {
 }
 
 /// The start and format fixtures' outcomes, in the order `golden check` prints them.
-fn check_start_fixtures() -> [Result<String, String>; 7] {
+fn check_start_fixtures() -> [Result<String, String>; 8] {
     [
         check_dealt(),
         check_last_boards(),
@@ -468,11 +489,12 @@ fn check_start_fixtures() -> [Result<String, String>; 7] {
         check_classic(),
         check_meditative(),
         check_stinkyscape(),
+        check_vainglorious(),
     ]
 }
 
 /// The label `report_fixture` prints for each of `check_start_fixtures`, in its order.
-const START_FIXTURE_LABELS: [&str; 7] = [
+const START_FIXTURE_LABELS: [&str; 8] = [
     "dealt",
     "last-boards",
     "glitch-boards",
@@ -480,6 +502,7 @@ const START_FIXTURE_LABELS: [&str; 7] = [
     "classic",
     "meditative",
     "stinkyscape",
+    "vainglorious",
 ];
 
 /// The fixtures folded after the start ones, by label.
@@ -492,7 +515,10 @@ fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 2] {
 #[cfg(test)]
 const GATE_SHAPE_FIXTURES: [(&str, &[&str]); 4] = [
     ("start", &["dealt", "last-boards", "glitch-boards", "run-start"]),
-    ("format", &["core", "classic", "meditative", "stinkyscape"]),
+    (
+        "format",
+        &["core", "classic", "meditative", "stinkyscape", "vainglorious"],
+    ),
     ("endings", &["endings"]),
     ("duos", &["duos", "duos-played"]),
 ];
@@ -506,7 +532,7 @@ fn report_fixture(label: &str, outcome: &Result<String, String>) {
 }
 
 /// Prints the start and format fixtures' lines, each under its `START_FIXTURE_LABELS`.
-fn report_start_fixtures(starts: &[Result<String, String>; 7]) {
+fn report_start_fixtures(starts: &[Result<String, String>; 8]) {
     for (label, outcome) in START_FIXTURE_LABELS.iter().zip(starts) {
         report_fixture(label, outcome);
     }
@@ -535,7 +561,7 @@ pub struct Args {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Fold the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, played co-op and endings fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
+    /// Fold the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op and endings fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
     Check(CheckArgs),
     /// Retired with the 240 committed golden games (#2578).
     #[command(hide = true)]
@@ -546,7 +572,7 @@ enum Command {
 
 #[derive(clap::Args)]
 struct CheckArgs {
-    /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, played co-op and endings fixtures alone.
+    /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op and endings fixtures alone.
     #[arg(long, value_name = "PATH")]
     file: Option<PathBuf>,
     /// Replay only this seed (a record's number, as `golden record --seeds` writes it); repeatable; needs --file, and fails if the file lacks it.
@@ -594,7 +620,7 @@ struct RecordArgs {
     #[arg(long, value_name = "START", value_parser = parse_start, conflicts_with_all = ["duos", "radiant"])]
     start: Option<StartKind>,
     /// Set every game up in a format (R6369000), its decks dealt from that format's sets: core, classic,
-    /// meditative or stinkyscape.
+    /// meditative, stinkyscape or vainglorious.
     #[arg(long, value_name = "FORMAT", value_parser = parse_format, conflicts_with = "duos")]
     format: Option<Format>,
     /// Take the fuzz gate's endings channel in every game.
@@ -1566,7 +1592,7 @@ mod tests {
     }
 
     /// #7130: a no-file fixture that answers a pick from a random pool is moved by the next card that joins the
-    /// pool in any set (R380), whatever its decks hold. Folding all thirteen with every pool rotated, as the pool
+    /// pool in any set (R380), whatever its decks hold. Folding all fourteen with every pool rotated, as the pool
     /// probe does, holds them to records that no such card moves, in every pull request.
     #[test]
     fn every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated() {
@@ -1585,6 +1611,7 @@ mod tests {
         assert_eq!(check_classic(), Ok(CLASSIC_HASH.to_string()));
         assert_eq!(check_meditative(), Ok(MEDITATIVE_HASH.to_string()));
         assert_eq!(check_stinkyscape(), Ok(STINKYSCAPE_HASH.to_string()));
+        assert_eq!(check_vainglorious(), Ok(VAINGLORIOUS_HASH.to_string()));
         assert_eq!(check_duos_played(), Ok(DUOS_PLAYED_HASH.to_string()));
         assert_eq!(check_endings(), Ok(ENDINGS_HASH.to_string()));
     }
@@ -1948,7 +1975,7 @@ mod tests {
     }
 
     /// The start and format fixtures: label, text, pinned hash, `args` key and golden seed.
-    const START_FIXTURES: [(&str, &str, &str, &str, u32); 7] = [
+    const START_FIXTURES: [(&str, &str, &str, &str, u32); 8] = [
         ("dealt", DEALT_FIXTURE, DEALT_HASH, "dealt", START_FIXTURE_SEED),
         (
             "last-boards",
@@ -1985,6 +2012,13 @@ mod tests {
             STINKYSCAPE_HASH,
             "format",
             STINKYSCAPE_FIXTURE_SEED,
+        ),
+        (
+            "vainglorious",
+            VAINGLORIOUS_FIXTURE,
+            VAINGLORIOUS_HASH,
+            "format",
+            VAINGLORIOUS_FIXTURE_SEED,
         ),
     ];
 
@@ -2066,10 +2100,10 @@ mod tests {
             if key == "format" {
                 assert_eq!(game["args"]["format"].as_str(), Some(label), "{label}");
             }
-            let sets: &[SetName] = if label == "stinkyscape" {
-                Format::Stinkyscape.sets()
-            } else {
-                &[SetName::Core]
+            let sets: &[SetName] = match label {
+                "stinkyscape" => Format::Stinkyscape.sets(),
+                "vainglorious" => Format::Vainglorious.sets(),
+                _ => &[SetName::Core],
             };
             let decks = game["args"]["decks"].as_array().expect("decks");
             for id in decks.iter().flat_map(|deck| deck.as_array().expect("a deck")) {
@@ -2178,7 +2212,7 @@ mod tests {
         );
         let bad_format = parse_format("nope").unwrap_err();
         assert!(
-            bad_format.contains("core, classic, meditative, stinkyscape"),
+            bad_format.contains("core, classic, meditative, stinkyscape, vainglorious"),
             "{bad_format}"
         );
     }

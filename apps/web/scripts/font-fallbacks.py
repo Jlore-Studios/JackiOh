@@ -32,8 +32,8 @@ FREQUENCIES = {
 }
 
 PAIRS = [
-    ("Inter", "inter-5.3.0-latin-wght-normal.woff2", "LiberationSans-Regular.ttf", "Arial"),
-    ("Alegreya", "alegreya-5.3.0-latin-wght-normal.woff2", "LiberationSerif-Regular.ttf", "Times New Roman"),
+    ("Inter", "inter-6.0.0-latin-wght-normal.woff2", "LiberationSans-Regular.ttf", "Arial"),
+    ("Alegreya", "alegreya-6.0.0-latin-wght-normal.woff2", "LiberationSerif-Regular.ttf", "Times New Roman"),
 ]
 
 

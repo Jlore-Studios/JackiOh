@@ -44,6 +44,7 @@ describe("SETTINGS_GROUPS", () => {
       "fx",
       "cards",
       "cosmetics",
+      "emotes",
     ]);
   });
 
@@ -84,5 +85,19 @@ describe("SETTINGS_GROUPS", () => {
   it("keeps a cosmetic id it does not know, so a newer client's pick comes back intact (R1295000)", () => {
     group("cosmetics").apply({ foil: "a-foil-from-a-newer-client" });
     expect(group("cosmetics").read().foil).toBe("a-foil-from-a-newer-client");
+  });
+
+  it("R10041001 the emotes group is the whole picked hand, and no slot is no pick", () => {
+    expect(group("emotes").read()).toEqual({});
+    const hand = { voice1: "greetings", voice2: "oops", voice3: "threaten", emoji1: "sob", emoji2: "yawn", emoji3: "laugh", emoji4: "angry", emoji5: "popcorn" };
+    const listener = vi.fn();
+    const stop = group("emotes").subscribe(listener);
+    group("emotes").apply({ ...hand, notASlot: "sob" });
+    expect(group("emotes").read()).toEqual(hand);
+    expect(listener).toHaveBeenCalledTimes(1);
+    // Replaced whole: a slot the account's copy lacks is not kept from before.
+    group("emotes").apply({});
+    expect(group("emotes").read()).toEqual({});
+    stop();
   });
 });

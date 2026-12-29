@@ -395,7 +395,7 @@ describe("the production issue", () => {
     for (const command of ["`/promote`", "`/promote <sha>`", "`/skip-super <reason>`", "`/cancel`"]) {
       expect(only?.body).toContain(`| ${command} |`);
     }
-    expect(only?.body).toContain("**Next for production:** the next daily full test run (super) on `_staging` that passes every gating job puts the commit it tested live.");
+    expect(only?.body).toContain("**Next for production:** the newest full test run (super) on `_staging` that passed every gating job puts the commit it tested live, once 24 hours have passed since production last moved.");
     expect(only?.body).toContain("### How the sites move");
     expect(only?.body).toContain(
       "- **Staging** moves by itself every six hours: the `_staging` branch takes `main`'s newest commit whose checks (`ci.yml`) passed, and the site deploys it. While the full test run on `_staging` is red it holds still, until the night bot's fix closes \"CI: daily super run failed\"; then it takes `main`'s first green commit after that, and the full test run starts on it at once.",
@@ -573,7 +573,7 @@ describe("the daily promotion", () => {
     expect(gh(w).prs).toHaveLength(1);
     stagingRun(w, w.sha.c4 as string, 502);
     // Past the rate cap, which the first promotion started.
-    expect(ok(run(w, "workflow_run", later(360))).output).toContain("promoted=true");
+    expect(ok(run(w, "workflow_run", later(1440))).output).toContain("promoted=true");
     expect(tree(w, "_production")).toBe(tree(w, w.sha.c4 as string));
     expect(daily(issue(w, 1))).toBe("502");
   });
@@ -602,29 +602,68 @@ describe("the daily promotion", () => {
     expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
     commit(w, "c4", { "app.txt": "four\n" });
     stagingRun(w, w.sha.c4 as string, 502);
-    for (const minutes of [0, 359]) {
+    for (const minutes of [0, 360, 1439]) {
       const r = ok(run(w, "workflow_run", later(minutes)));
       expect(r.output).not.toContain("promoted=true");
-      expect(r.text).toContain(`production moved ${minutes} minute(s) ago, so it is promoted once that is 360.`);
+      expect(r.text).toContain(`production moved ${minutes} minute(s) ago, so it is promoted once that is 1440.`);
     }
     expect(tree(w, "_production")).toBe(tree(w, w.sha.c2 as string));
     expect(gh(w).prs).toHaveLength(1);
     expect(daily(issue(w, 1))).toBe("501");
-    expect(ok(run(w, "workflow_run", later(360))).output).toContain("promoted=true");
+    expect(ok(run(w, "workflow_run", later(1440))).output).toContain("promoted=true");
     expect(tree(w, "_production")).toBe(tree(w, w.sha.c4 as string));
     expect(daily(issue(w, 1))).toBe("502");
   });
 
-  it("#6016 takes its cap from PROMOTE_EVERY_MINUTES, which must stay under a day, the daily floor", () => {
+  it("#6016 takes its cap from PROMOTE_EVERY_MINUTES, which is never under a day, so production moves by itself at most once every 24 hours", () => {
     const w = started();
     stagingRun(w, w.sha.c2 as string, 501);
     ok(run(w, "workflow_run"));
     commit(w, "c4", { "app.txt": "four\n" });
     stagingRun(w, w.sha.c4 as string, 502);
-    expect(ok(run(w, "workflow_run", { ...later(30), PROMOTE_EVERY_MINUTES: "20" })).output).toContain("promoted=true");
-    const r = run(w, "workflow_run", { PROMOTE_EVERY_MINUTES: "1440" });
+    expect(ok(run(w, "workflow_run", { ...later(2000), PROMOTE_EVERY_MINUTES: "2000" })).output).toContain("promoted=true");
+    const r = run(w, "workflow_run", { PROMOTE_EVERY_MINUTES: "1439" });
     expect(r.status).toBe(1);
-    expect(r.text).toContain("PROMOTE_EVERY_MINUTES is 1440: it must stay under a day (1440)");
+    expect(r.text).toContain("PROMOTE_EVERY_MINUTES is 1439: it must be a day (1440) or more");
+  });
+
+  it("holds only production's own moves to one in 24 hours: /promote, /skip-super and a manual run go at once", () => {
+    // Production moved by itself at NOW; a newer passing run waits, and each way of asking does not.
+    const moved = (): World => {
+      const w = started();
+      stagingRun(w, w.sha.c2 as string, 501);
+      expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
+      commit(w, "c4", { "app.txt": "four\n" });
+      stagingRun(w, w.sha.c4 as string, 502);
+      expect(ok(run(w, "workflow_run", later(60))).output).not.toContain("promoted=true");
+      expect(tree(w, "_production")).toBe(tree(w, w.sha.c2 as string));
+      return w;
+    };
+    const asked = moved();
+    comment(asked, "/promote");
+    ok(run(asked, "issue_comment", later(60)));
+    superRun(asked, asked.sha.c4 as string, "success");
+    // The merge is dated when it is made, 90 minutes on, as GitHub dates it.
+    const merged = new Date((NOW + 90 * 60) * 1000).toISOString();
+    expect(ok(run(asked, "workflow_run", { ...later(90), GIT_AUTHOR_DATE: merged, GIT_COMMITTER_DATE: merged })).output).toContain("promoted=true");
+    expect(tree(asked, "_production")).toBe(tree(asked, asked.sha.c4 as string));
+
+    const skipped = moved();
+    comment(skipped, "/skip-super sign-in is down");
+    expect(ok(run(skipped, "issue_comment", later(60))).output).toContain("promoted=true");
+    expect(tree(skipped, "_production")).toBe(tree(skipped, skipped.sha.c4 as string));
+
+    const manual = moved();
+    ok(run(manual, "workflow_dispatch", { ...later(60), ACTOR: "maintainer" }));
+    superRun(manual, manual.sha.c4 as string, "success");
+    expect(ok(run(manual, "workflow_run", later(90))).output).toContain("promoted=true");
+    expect(tree(manual, "_production")).toBe(tree(manual, manual.sha.c4 as string));
+
+    // The 24 hours count from production's last move of any kind, the one asked for included.
+    commit(asked, "c5", { "app.txt": "five\n" });
+    stagingRun(asked, asked.sha.c5 as string, 503);
+    expect(ok(run(asked, "workflow_run", later(1500))).output).not.toContain("promoted=true");
+    expect(ok(run(asked, "workflow_run", later(90 + 1440))).output).toContain("promoted=true");
   });
 
   it("ignores a red run on staging, and a passing one on a commit production already has", () => {
@@ -1346,10 +1385,13 @@ describe("the workflow", () => {
     expect(WORKFLOW).not.toMatch(/^ {2}schedule:/mu);
     expect(SUPER).toMatch(/^ {2}schedule:\n {4}- cron: /mu);
     expect(WORKFLOW).toContain(
-      "github.event.workflow_run.name == 'super' && github.event.workflow_run.event != 'pull_request'\n            && github.event.workflow_run.head_branch == '_staging' && github.event.workflow_run.conclusion == 'success'",
+      "startsWith(github.event.workflow_run.path, '.github/workflows/super.yml') && github.event.workflow_run.event != 'pull_request'\n            && github.event.workflow_run.head_branch == '_staging' && github.event.workflow_run.conclusion == 'success'",
     );
     expect(WORKFLOW).toMatch(/^ {2}workflow_run:\n {4}workflows: \[CI, super\]\n {4}types: \[completed\]\n {4}branches: \[main, _staging, "promote\/\*\*"\]\n/mu);
-    expect(WORKFLOW).toContain("github.event.workflow_run.name == 'super' && github.event.workflow_run.event == 'pull_request'");
+    expect(WORKFLOW).toContain("startsWith(github.event.workflow_run.path, '.github/workflows/super.yml') && github.event.workflow_run.event == 'pull_request'");
+    // super.yml names each run for its half, and `workflow_run.name` is that name, never 'super' alone.
+    expect(SUPER).toMatch(/^run-name: super \(/mu);
+    expect(WORKFLOW).not.toContain("workflow_run.name == 'super'");
     expect(WORKFLOW).toContain("startsWith(github.event.workflow_run.head_branch, 'promote/')");
   });
 
@@ -1562,9 +1604,9 @@ else if (argv[0] === "run" && argv[1] === "list") {
     });
   });
 
-  it("holds the rate cap in the workflow equal to the script's, under a day", () => {
+  it("holds the rate cap in the workflow equal to the script's, a day", () => {
     const cap = /: "\$\{PROMOTE_EVERY_MINUTES:=(\d+)\}"/u.exec(readFileSync(SCRIPT, "utf8"))?.[1];
-    expect(cap).toBe("360");
+    expect(cap).toBe("1440");
     expect(WORKFLOW).toContain(`          PROMOTE_EVERY_MINUTES: "${cap}"\n`);
   });
 

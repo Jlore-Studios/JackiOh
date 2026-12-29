@@ -5,7 +5,7 @@
 // Run fights (R2706000) and Assault fights (R4582000) answer their result once over, never their log.
 
 import { LEAN_NEWEST } from "@jackioh/shared";
-import type { Action, ActionBody, CardDefs, DistributiveOmit, FormatPick, LeanPick, PlayerId, PortraitId } from "@jackioh/shared";
+import type { Action, ActionBody, CardDefs, DistributiveOmit, EmoteId, FormatPick, LeanPick, PlayerId, PortraitId } from "@jackioh/shared";
 import type { ReplayStep } from "@jackioh/engine";
 import type { Difficulty } from "@jackioh/engine/config";
 import type { AssaultAction, AssaultFightSetup, RunAction, RunFightSetup } from "@jackioh/run";
@@ -52,6 +52,8 @@ export type PracticeStartConfig = {
   lastBoard?: LastBoardCard[];
   /** R768: as dealt (R642), for the replay summary. */
   portraits?: { p1: PortraitId; p2: PortraitId };
+  /** R10041000: the hand of emotes the human's seat picked, fixed as the game was dealt; absent, it is dealt one (R1341). */
+  emoteHand?: readonly EmoteId[];
   /** R923000: the only game that accepts `sandbox` actions; no last board in or out (R508). Never a lesson. */
   sandbox?: true;
   /** #1113, tests only: the AI deck's `banned` ids (the R265/B34/R677 seeds' frozen pool); absent, the live ban. */

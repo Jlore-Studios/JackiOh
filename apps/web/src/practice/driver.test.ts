@@ -20,7 +20,7 @@ import {
   viewFor,
 } from "@jackioh/engine";
 import type { GameState, Rng } from "@jackioh/engine";
-import { AI_TUTORIAL, KY_COMPETITION_SECONDS, TUTORIAL_HUMAN, type Difficulty } from "@jackioh/engine/config";
+import { AI_TUTORIAL, FORMAT_TABLE, KY_COMPETITION_SECONDS, TUTORIAL_HUMAN, type Difficulty } from "@jackioh/engine/config";
 import { AI_DECK, AI_GATE_BUDGET, FIXTURE_BANNED_IDS, FIXTURE_GATED_SETS, SHADOW_BAN_IDS, aiToAct, buildAiDeck, lethalHint } from "@jackioh/ai";
 import { formatSets, newestShippedSet, opponentOf } from "@jackioh/shared";
 import type { Action, ActionBody, PlayerId } from "@jackioh/shared";
@@ -745,7 +745,7 @@ describe("the AI deck is dealt with aiBanned when set, and the live shadow ban w
 
 describe("R6372000 practice in a format", () => {
   /** Whether every card of `deck` is of a set `format` holds. */
-  function inFormat(deck: readonly string[], format: "core" | "classic" | "meditative" | "stinkyscape"): boolean {
+  function inFormat(deck: readonly string[], format: (typeof FORMAT_TABLE)[number]["format"]): boolean {
     const defs = registeredCatalog();
     const sets = formatSets(format) ?? [];
     return deck.every((id) => sets.some((set) => set === defs[id]?.set));
@@ -794,7 +794,7 @@ describe("R6372000 practice in a format", () => {
     const d = driver({ ...ENV, saves });
     const first = snapshotOf(d.send({ type: "start", config: asked }));
     const before = debugOf(d);
-    const drawn = (["core", "classic", "meditative", "stinkyscape"] as const).filter((format) =>
+    const drawn = FORMAT_TABLE.map((row) => row.format).filter((format) =>
       before.decks.every((deck) => inFormat(deck, format)),
     );
     expect(drawn.length, "both decks are one format's").toBeGreaterThan(0);

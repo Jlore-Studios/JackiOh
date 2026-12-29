@@ -141,3 +141,14 @@ func TestSupplyChain_DependabotLeavesTypeScriptMajorsToAPerson(t *testing.T) {
 	assertIn(t, "    ignore:\n      - dependency-name: \"typescript\"\n        update-types: [\"version-update:semver-major\"]\n",
 		dependabotEntry(t, "npm"))
 }
+
+// The page serves copies of the two Fontsource packages' files, named by version (R9598000), so a bump of the
+// packages alone is always red (#10228). `update-types` leaves security updates on, which a bare name would not.
+func TestSupplyChain_DependabotLeavesFontsourceToAPerson(t *testing.T) {
+	entry := dependabotEntry(t, "npm")
+	for _, name := range []string{"alegreya", "inter"} {
+		assertIn(t, "      - dependency-name: \"@fontsource-variable/"+name+"\"\n"+
+			"        update-types: [\"version-update:semver-major\", \"version-update:semver-minor\", \"version-update:semver-patch\"]\n",
+			entry)
+	}
+}

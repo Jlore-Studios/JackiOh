@@ -37,7 +37,7 @@ const FACES: Face[] = [...CSS.matchAll(/@font-face\s*\{([^}]*)\}/g)].flatMap((ru
   const ranges = [...(/unicode-range: ([^;]+);/.exec(body)?.[1] ?? "").matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/g)].map(
     ([, from, to]): [number, number] => [hex(from), hex(to ?? from)],
   );
-  return [{ family, style: /font-style: (\w+)/.exec(body)?.[1] ?? "", file, subset: /-5\.3\.0-(.+)-wght-/.exec(file)?.[1] ?? "", ranges }];
+  return [{ family, style: /font-style: (\w+)/.exec(body)?.[1] ?? "", file, subset: /-\d+\.\d+\.\d+-(.+)-wght-/.exec(file)?.[1] ?? "", ranges }];
 });
 
 /** The subset of `family` a browser downloads for `char`: the last declared that holds it, or none. */

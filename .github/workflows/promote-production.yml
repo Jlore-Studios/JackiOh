@@ -1,4 +1,4 @@
-# Moves production once a day by itself, and sooner on request, never past a red super run (#2750;
+# Moves production by itself at most once every 24 hours, and sooner on request, never past a red super run (#2750;
 # daily since 2026-11-03, the owners' call), taking its commits from the `_staging` branch (#3275, the
 # owners' call of 2026-11-05). promote-staging.yml moves `_staging` every six hours to main's newest
 # green commit, and each move starts super.yml's gating half there (#6016). The daily promotion: when a
@@ -131,15 +131,17 @@ permissions:
 jobs:
   promote:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    # A super run is told by its file: `workflow_run.name` is the run's name, and super.yml names each
+    # run for its half (`super (gating)`), so a test for 'super' let none through (#9912 to 2026-12-29).
     if: >-
       vars.PIPELINE_OWNER == 'true' && (github.event_name == 'workflow_dispatch'
       || (github.event_name == 'workflow_run'
         && github.event.workflow_run.head_repository.full_name == github.repository
         && ((github.event.workflow_run.name == 'CI' && github.event.workflow_run.conclusion == 'success'
             && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
-          || (github.event.workflow_run.name == 'super' && github.event.workflow_run.event == 'pull_request'
+          || (startsWith(github.event.workflow_run.path, '.github/workflows/super.yml') && github.event.workflow_run.event == 'pull_request'
             && startsWith(github.event.workflow_run.head_branch, 'promote/'))
-          || (github.event.workflow_run.name == 'super' && github.event.workflow_run.event != 'pull_request'
+          || (startsWith(github.event.workflow_run.path, '.github/workflows/super.yml') && github.event.workflow_run.event != 'pull_request'
             && github.event.workflow_run.head_branch == '_staging' && github.event.workflow_run.conclusion == 'success')))
       || (github.event_name == 'issue_comment' && !github.event.issue.pull_request
         && contains(github.event.issue.labels.*.name, 'production merge')
@@ -208,9 +210,9 @@ jobs:
           # The issue a command is on: a production issue that a fresh one has since taken over from
           # (the script's ROTATE_DAYS) is still read, so a command left there is carried out.
           COMMENT_ISSUE: ${{ github.event.issue.number }}
-          # Six hours: the least time between two daily promotions, each a restart of production's
-          # server (the script's header, #6016). Under a day, the daily floor.
-          PROMOTE_EVERY_MINUTES: "360"
+          # A day: production moves by itself at most once every 24 hours (the owner's call of
+          # 2026-12-29; the script's header). `/promote`, `/skip-super` and a manual run do not wait.
+          PROMOTE_EVERY_MINUTES: "1440"
         run: bash scripts/promote-production.sh
 
   # What went live, onto the technical log (R1369000). Production's tip is the promotion's merge
@@ -674,7 +676,7 @@ jobs:
       vars.PIPELINE_OWNER == 'true' && (!cancelled() && (needs.deploy.result == 'success' || needs.deploy.result == 'failure'
         || (needs.promote.result == 'failure' && github.event_name == 'workflow_run'
           && github.event.workflow_run.head_repository.full_name == github.repository
-          && github.event.workflow_run.name == 'super' && needs.promote.outputs.refused != 'true')))
+          && startsWith(github.event.workflow_run.path, '.github/workflows/super.yml') && needs.promote.outputs.refused != 'true')))
     name: report
     needs: [promote, deploy]
     runs-on: ubuntu-latest

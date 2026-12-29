@@ -8,9 +8,9 @@ use std::time::Duration;
 
 use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::{
-    Action, ActionBody, COIN_DEF_ID, CardCost, CreateGameArgs, DEFAULT_PORTRAIT, EMOTE_COOLDOWN_MS,
-    EMOTE_HAND_SIZE, EMOTE_IDS, EMOTE_WINDOW_MAX, EMOTE_WINDOW_MS, GameOverReason, GameResult, PLAYER_IDS,
-    Phase, PlayerId, Winner, deal_emote_hand, emote_gate, opponent_of,
+    Action, ActionBody, COIN_DEF_ID, COLLECTED_EMOTE_IDS, CardCost, CreateGameArgs, DEFAULT_PORTRAIT,
+    EMOTE_COOLDOWN_MS, EMOTE_HAND_SIZE, EMOTE_IDS, EMOTE_WINDOW_MAX, EMOTE_WINDOW_MS, GameOverReason,
+    GameResult, PLAYER_IDS, Phase, PlayerId, Winner, deal_emote_hand, emote_gate, opponent_of,
 };
 use jackioh_server::actor::match_actor::MatchActor;
 use jackioh_server::actor::ws_server::{
@@ -27,8 +27,10 @@ use jackioh_server::db::store::{
     Db, MatchRow, PlayerSettingsLimits, PlayerSettingsMergeInput, StartMatchInput,
 };
 use jackioh_server::economy::proficiency::{top_level, top_level_plays};
-use jackioh_server::economy::store::{CardPicks, CardProficiency};
+use jackioh_server::economy::store::{CardPicks, CardProficiency, CosmeticGrant, EconomyReason};
+use jackioh_server::loadout::EMOTE_HAND_KEYS;
 use jackioh_server::ranked::glicko2::{Glicko, rate_game_scored};
+use jackioh_shared::cosmetics::emote_cosmetic_id;
 use serde_json::{Value, json};
 use tracing::subscriber::DefaultGuard;
 
@@ -362,6 +364,45 @@ enum Walk {
     ToTurnOne,
 }
 
+/// Writes one settings group of `profile_id`'s, as a `PUT /api/settings` stores it.
+async fn save_group(app: &Arc<App>, profile_id: &str, group: &str, at: i64, values: &Value) {
+    let mut groups = serde_json::Map::new();
+    groups.insert(group.to_string(), json!({ "at": at, "values": values }));
+    let input: PlayerSettingsMergeInput =
+        serde_json::from_value(json!({ "profileId": profile_id, "groups": groups, "at": now() }))
+            .expect("a PlayerSettingsMergeInput");
+    let limits = PlayerSettingsLimits {
+        max_groups: i64::try_from(PLAYER_SETTINGS_GROUPS_MAX).expect("a cap"),
+        max_bytes: i64::try_from(PLAYER_SETTINGS_BYTES_MAX).expect("a cap"),
+    };
+    q!(app, player_settings_merge(&input, &limits));
+}
+
+/// R10041001: the `emotes` group's values for `hand`.
+fn hand_values(hand: &[&str]) -> Value {
+    EMOTE_HAND_KEYS.iter().zip(hand).map(|(key, id)| ((*key).to_string(), json!(id))).collect()
+}
+
+/// R10041002: grants `profile_id` every collected emote of `ids`.
+async fn own_emotes(app: &Arc<App>, profile_id: &str, ids: &[&str]) {
+    let mut tx = app.db.begin(None).await.expect("a store transaction");
+    for emote in COLLECTED_EMOTE_IDS.iter().filter(|emote| ids.contains(&emote.as_str())) {
+        tx.economy_cosmetics_grant(&CosmeticGrant {
+            profile_id: profile_id.to_string(),
+            card_id: None,
+            cosmetic_id: emote_cosmetic_id(*emote),
+            delta: 1,
+            reason: EconomyReason::PackOpen,
+            reference: None,
+            dev: false,
+            at: now(),
+        })
+        .await
+        .expect("economy.cosmetics.grant");
+    }
+    tx.commit().await.expect("the commit");
+}
+
 struct Options {
     decks: Decks,
     /// R642: the portraits dealt to the two seats, written onto the match row.
@@ -378,6 +419,8 @@ struct Options {
     /// R1834002: each profile's `cosmetics` group and card picks, which the seat's loadout freezes from.
     account_picks: Vec<(&'static str, Value)>,
     card_picks: Vec<(&'static str, Value)>,
+    /// R10041000: each profile's saved hand of emotes; it owns every collected one in it.
+    emote_hands: Vec<(&'static str, [&'static str; EMOTE_HAND_SIZE])>,
     /// R3013002: `(profile, card, stamp)`: the card at top proficiency, wearing that stamp.
     proficiency: Vec<(&'static str, &'static str, i64)>,
 }
@@ -398,6 +441,7 @@ impl Default for Options {
             economy_live: false,
             account_picks: Vec::new(),
             card_picks: Vec::new(),
+            emote_hands: Vec::new(),
             proficiency: Vec::new(),
         }
     }
@@ -526,17 +570,11 @@ async fn harness(options: Options) -> Harness {
     }
     // R1834002: the picks the seats' loadouts freeze from.
     for (profile_id, values) in &options.account_picks {
-        let input: PlayerSettingsMergeInput = serde_json::from_value(json!({
-            "profileId": profile_id,
-            "groups": { "cosmetics": { "at": 1, "values": values } },
-            "at": now(),
-        }))
-        .expect("a PlayerSettingsMergeInput");
-        let limits = PlayerSettingsLimits {
-            max_groups: i64::try_from(PLAYER_SETTINGS_GROUPS_MAX).expect("a cap"),
-            max_bytes: i64::try_from(PLAYER_SETTINGS_BYTES_MAX).expect("a cap"),
-        };
-        q!(app, player_settings_merge(&input, &limits));
+        save_group(&app, profile_id, "cosmetics", 1, values).await;
+    }
+    for (profile_id, hand) in &options.emote_hands {
+        own_emotes(&app, profile_id, hand).await;
+        save_group(&app, profile_id, "emotes", 1, &hand_values(hand)).await;
     }
     for (profile_id, picks) in &options.card_picks {
         let picks: CardPicks = serde_json::from_value(picks.clone()).expect("a CardPicks");
@@ -2052,6 +2090,123 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         h.p2.receive_json(json!({ "type": "emote", "emote": only_theirs }));
         h.idle().await;
         assert_eq!(relays(&h.p1), vec![json!({ "type": "emote", "from": "p2", "emote": only_theirs })]);
+    }
+}
+
+/// R10041000: the hand a seat's account saved, frozen onto the match's row as it starts.
+mod r10041000_a_seat_brings_the_hand_its_account_picked {
+    use super::*;
+
+    /// In the pool's order, so it is also the hand as the seat is sent it.
+    const PICKED: [&str; EMOTE_HAND_SIZE] =
+        ["greetings", "wellPlayed", "thanks", "laugh", "fire", "popcorn", "crown", "void-stare"];
+    const LATER: [&str; EMOTE_HAND_SIZE] =
+        ["thanks", "oops", "threaten", "sob", "heart", "wave", "gasp", "party"];
+
+    fn picked() -> Options {
+        Options { emote_hands: vec![("profile-1", PICKED)], ..Options::default() }
+    }
+
+    fn relays(socket: &Client) -> Vec<Value> {
+        socket.of_type("emote")
+    }
+
+    fn hand(socket: &Client) -> Value {
+        socket.of_type("portraits").last().expect("a portraits frame")["emotes"].clone()
+    }
+
+    fn emote(id: &str) -> Value {
+        json!({ "type": "emote", "emote": id })
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10041000_the_picked_hand_is_sent_to_its_own_seat_alone() {
+        let h = harness(picked()).await;
+        assert_eq!(hand(&h.p1), json!(PICKED));
+        assert_eq!(match_row(&h.app, MATCH_ID).await["loadouts"][0]["emotes"], json!(PICKED));
+        // The seat with no pick is dealt one from the match's seed, as before (R1341).
+        assert_eq!(hand(&h.p2), json!(deal_emote_hand(SEED, P2)));
+        assert!(match_row(&h.app, MATCH_ID).await["loadouts"][1].get("emotes").is_none());
+        // R1342: nothing the other seat is sent names a collected emote of the hand.
+        let theirs = json!(h.p2.messages()).to_string();
+        for id in ["popcorn", "void-stare"] {
+            assert!(!theirs.contains(id), "p2 was sent {id}");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10041000_no_pick_is_dealt_as_before() {
+        let h = harness(Options::default()).await;
+        assert_eq!(hand(&h.p1), json!(deal_emote_hand(SEED, P1)));
+        assert_eq!(hand(&h.p2), json!(deal_emote_hand(SEED, P2)));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10041000_the_same_hand_after_a_reconnect_and_a_rebuild() {
+        let h = harness(picked()).await;
+        // Another hand saved mid-game is the next game's.
+        save_group(&h.app, "profile-1", "emotes", 2, &hand_values(&LATER)).await;
+
+        h.p1.drop_transport();
+        h.idle().await;
+        let revived = Client::new();
+        h.actor.attach(P1, revived.socket());
+        h.idle().await;
+        assert_eq!(hand(&revived), json!(PICKED));
+
+        h.app.matches.stop(MATCH_ID).await;
+        let socket = Client::new();
+        h.app.matches.attach(&h.app, MATCH_ID, "profile-1", socket.socket()).await.expect("registry.attach");
+        let rebuilt = h.app.matches.actor_for(&h.app, MATCH_ID).await.expect("the actor");
+        settle().await;
+        rebuilt.idle().await;
+        settle().await;
+        assert_eq!(hand(&socket), json!(PICKED));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10041000_the_relay_refuses_one_outside_the_picked_hand() {
+        let h = harness(picked()).await;
+        // Owned, and in no hand of this match's: ownership alone does not let a seat send one.
+        own_emotes(&h.app, "profile-1", &["dice"]).await;
+        h.p1.clear();
+        h.p2.clear();
+        for id in EMOTE_IDS.iter().map(|id| id.as_str()).filter(|id| !PICKED.contains(id)) {
+            h.p1.receive_json(emote(id));
+        }
+        h.idle().await;
+        assert_eq!(relays(&h.p2), Vec::<Value>::new());
+        assert_eq!(errors(&h.p1), Vec::<Value>::new());
+        assert!(h.log.events().iter().any(|event| event == "match.emote.outside_hand"));
+
+        // R643: nor may the other seat send one of the picked hand's it was not dealt.
+        h.p2.receive_json(emote("popcorn"));
+        h.idle().await;
+        assert_eq!(relays(&h.p1), Vec::<Value>::new());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10041000_an_opponent_who_does_not_own_it_is_relayed_it_under_the_same_limit() {
+        let h = harness(picked()).await;
+        h.p1.clear();
+        h.p2.clear();
+        h.p1.receive_json(emote("void-stare"));
+        // R641: inside the cooldown, so it is dropped.
+        h.p1.receive_json(emote("crown"));
+        h.idle().await;
+        assert_eq!(relays(&h.p2), vec![json!({ "type": "emote", "from": "p1", "emote": "void-stare" })]);
+        assert_eq!(errors(&h.p1), Vec::<Value>::new());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10041000_a_block_mutes_a_collected_emote() {
+        let h = harness(Options { blocks: vec![("profile-2", "profile-1")], ..picked() }).await;
+        h.p1.clear();
+        h.p2.clear();
+        h.p1.receive_json(emote("void-stare"));
+        h.idle().await;
+        assert_eq!(relays(&h.p2), Vec::<Value>::new());
+        assert_eq!(errors(&h.p1), Vec::<Value>::new());
     }
 }
 

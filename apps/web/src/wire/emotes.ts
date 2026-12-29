@@ -1,5 +1,5 @@
 // Shared emote and portrait wire contract (docs/v0.3.0/SURFACE.md §10.4; SPEC §9.4 D5, §9.5,
-// §10.10, §10.11, R641–R645, R1340–R1345). These cosmetic values never reach `ActionBody`,
+// §10.10, §10.11, R641–R645, R1340–R1345, R10041000–R10041003). These cosmetic values never reach `ActionBody`,
 // `reduce`, replays, records or `PlayerView` (R643, R1342).
 // The deck-checked roster (D5, R641), dealt hand (R1341) and rate limit (R643) must match at both
 // separate deployables (§9.2): the hand's and the limit's numbers are the engine's config's,
@@ -8,9 +8,13 @@
 
 import { EMOTE_COOLDOWN_MS, EMOTE_WINDOW_MAX, EMOTE_WINDOW_MS } from "./engineConfig.ts";
 
-/** MN03's twenty-four emotes: five portrait-specific voice lines, then nineteen shared emoji (R1340, R643). */
+/**
+ * The pool (R1340, R643, R10041002): five portrait-specific voice lines, the nineteen emoji that are everybody's (with
+ * the lines, MN03's twenty-four, all a deal draws from), then the emoji an account collects, each the account cosmetic
+ * `emote-<id>` (`emotes/collected.ts`).
+ */
 export const VOICE_EMOTE_IDS = ["greetings", "wellPlayed", "oops", "thanks", "threaten"] as const;
-export const EMOJI_EMOTE_IDS = [
+export const DEALT_EMOJI_EMOTE_IDS = [
   "sob",
   "yawn",
   "laugh",
@@ -31,9 +35,37 @@ export const EMOJI_EMOTE_IDS = [
   "salute",
   "party",
 ] as const;
+export const COLLECTED_EMOTE_IDS = [
+  "popcorn",
+  "coffee",
+  "dice",
+  "mind-blown",
+  "clover",
+  "melting",
+  "snail",
+  "vanilla-nod",
+  "gary-wink",
+  "timmy-dash",
+  "dfender-block",
+  "shredder-beep",
+  "crown",
+  "treasure",
+  "felinors-purr",
+  "silas-juggle",
+  "fiender-pounce",
+  "wagtoggle-roar",
+  "big-max-boom",
+  "tyrant-glare",
+  "starship-launch",
+  "doomsayer-doom",
+  "void-stare",
+  "yilegpt-think",
+] as const;
+export const EMOJI_EMOTE_IDS = [...DEALT_EMOJI_EMOTE_IDS, ...COLLECTED_EMOTE_IDS] as const;
 export const EMOTE_IDS = [...VOICE_EMOTE_IDS, ...EMOJI_EMOTE_IDS] as const;
 
 export type VoiceEmoteId = (typeof VOICE_EMOTE_IDS)[number];
+export type CollectedEmoteId = (typeof COLLECTED_EMOTE_IDS)[number];
 export type EmojiEmoteId = (typeof EMOJI_EMOTE_IDS)[number];
 export type EmoteId = (typeof EMOTE_IDS)[number];
 
@@ -43,6 +75,11 @@ export function isEmoteId(value: unknown): value is EmoteId {
 
 export function isVoiceEmote(emote: EmoteId): emote is VoiceEmoteId {
   return (VOICE_EMOTE_IDS as readonly string[]).includes(emote);
+}
+
+/** R10041002: whether an account must own `emote` to bring it; every other is everybody's. */
+export function isCollectedEmote(emote: EmoteId): emote is CollectedEmoteId {
+  return (COLLECTED_EMOTE_IDS as readonly string[]).includes(emote);
 }
 
 // The engine's `deal_emote_hand`, via `@jackioh/engine`'s `dealEmoteHand`, deals each seat's hand (R1341).

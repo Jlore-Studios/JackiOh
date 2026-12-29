@@ -11,6 +11,10 @@ import { PACK_CHARGE_GRAIN_MS } from "../packs/packs.ts";
 import { FakeAudio, FakeNode, type FakeParam, type ParamEvent } from "./test/fakeAudio.ts";
 import type { SfxId, SfxParams } from "./types.ts";
 import { CARD_AUDIO } from "./soundTables.ts";
+import { COLLECTED_EMOTE_IDS } from "@jackioh/shared";
+import { chaseRarityOf } from "../emotes/collected.ts";
+import { EMOTE_EMOJI_MS } from "../emotes/config.ts";
+import { EMOJI_SFX } from "../emotes/play.ts";
 import { ANOMALY_CODES, type AnomalyCode } from "../cards/anomalies.ts";
 
 /** The SfxId union, in its declared order. */
@@ -30,6 +34,11 @@ const UNION_ORDER: SfxId[] = [
   // MN03, R1345: fourteen more emoji emotes.
   "emoteWave", "emoteClap", "emoteThumbsUp", "emoteFacepalm", "emoteShrug", "emoteThinking", "emoteHeart",
   "emoteFire", "emoteSkull", "emoteSweat", "emoteCool", "emoteGasp", "emoteSalute", "emoteParty",
+  // R10041003: the collected emotes.
+  "emotePopcorn", "emoteCoffee", "emoteDice", "emoteMindBlown", "emoteClover", "emoteMelting",
+  "emoteSnail", "emoteVanillaNod", "emoteGaryWink", "emoteTimmyDash", "emoteDfenderBlock", "emoteShredderBeep",
+  "emoteCrown", "emoteTreasure", "emoteFelinorsPurr", "emoteSilasJuggle", "emoteFienderPounce", "emoteWagtoggleRoar",
+  "emoteBigMaxBoom", "emoteTyrantGlare", "emoteStarshipLaunch", "emoteDoomsayerDoom", "emoteVoidStare", "emoteYilegptThink",
   // #1954: the playmat taps.
   "tapWood", "tapFelt", "tapStone", "tapNeon", "tapParchment", "tapAstral",
   // #3347: cards that move like cards.
@@ -153,6 +162,31 @@ const DURATION_MS: Record<SfxId, number> = {
   emoteGasp: 500,
   emoteSalute: 750,
   emoteParty: 850,
+  // R10041003.
+  emotePopcorn: 800,
+  emoteCoffee: 1000,
+  emoteDice: 850,
+  emoteMindBlown: 1000,
+  emoteClover: 900,
+  emoteMelting: 1000,
+  emoteSnail: 1000,
+  emoteVanillaNod: 600,
+  emoteGaryWink: 800,
+  emoteTimmyDash: 750,
+  emoteDfenderBlock: 900,
+  emoteShredderBeep: 800,
+  emoteCrown: 1500,
+  emoteTreasure: 1400,
+  emoteFelinorsPurr: 1600,
+  emoteSilasJuggle: 1500,
+  emoteFienderPounce: 1200,
+  emoteWagtoggleRoar: 1600,
+  emoteBigMaxBoom: 1600,
+  emoteTyrantGlare: 1500,
+  emoteStarshipLaunch: 1900,
+  emoteDoomsayerDoom: 1900,
+  emoteVoidStare: 1900,
+  emoteYilegptThink: 1700,
   // #1954: the playmat taps, as short and quiet as sand.
   tapWood: 160,
   tapFelt: 140,
@@ -964,6 +998,37 @@ describe("R1345 MN03's fourteen emoji sounds", () => {
   it("R1345 each is a short reaction, a second at most, at the five's level in the mix", () => {
     for (const id of NEW_EMOJI) {
       expect(SFX[id].durationMs, id).toBeLessThanOrEqual(1000);
+      expect(SFX[id].gain, id).toBe(SFX.emoteSob.gain);
+    }
+  });
+});
+
+describe("R10041003 the collected emotes' sounds", () => {
+  const COLLECTED = COLLECTED_EMOTE_IDS.map((emote) => ({ id: EMOJI_SFX[emote], chase: chaseRarityOf(emote) !== null }));
+  const runs = COLLECTED.map(({ id }) => runRecipe(id, SFX[id].recipe, SFX[id].durationMs, {}));
+
+  it("R10041003 each keeps every clause of the recipe contract and is a sound of its own", () => {
+    expect([
+      ...runs.flatMap(subsetProblems),
+      ...runs.flatMap(lengthProblems),
+      ...runs.flatMap(scheduleProblems),
+      ...runs.flatMap(stopProblems),
+      ...runs.flatMap(wiringProblems),
+      ...runs.flatMap(rampProblems),
+    ]).toEqual([]);
+    const shapes = runs.map((run) =>
+      JSON.stringify([
+        run.made.map((node) => node.kind),
+        run.paramEvents.map(({ event }) => [event.method, "value" in event ? event.value : null]),
+      ]),
+    );
+    expect(new Set(shapes).size).toBe(COLLECTED.length);
+  });
+
+  it("R10041003 an Epic one is a second at most, a Legendary or Mythic one longer but within its sticker's show", () => {
+    for (const { id, chase } of COLLECTED) {
+      expect(SFX[id].durationMs > 1000, id).toBe(chase);
+      expect(SFX[id].durationMs, id).toBeLessThanOrEqual(EMOTE_EMOJI_MS);
       expect(SFX[id].gain, id).toBe(SFX.emoteSob.gain);
     }
   });

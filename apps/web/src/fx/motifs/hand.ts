@@ -29,7 +29,8 @@ const FLIGHT_READS = ["drawn"] as const;
 
 /**
  * flight: a card back flying from the library into the hand, landing on the Land phase with its
- * sparkle (today's `draw` beats, phased so the flight lands inside the entry, R200).
+ * sparkle (today's `draw` beats, phased so the flight lands inside the entry, R200). R10185000: a
+ * draw shown large (DrawReveal.tsx) flies no back, or two cards would cross; its sparkle stays.
  */
 export const flight: MotifPlanner = {
   reads: FLIGHT_READS,
@@ -45,7 +46,9 @@ export const flight: MotifPlanner = {
       const side = sideOf(view, event.player);
       const from = tid(animTestid.library(side));
       const to = tid(animTestid.hand(side));
-      cues.push({ kind: "ghost", from, to, delayMs: t.T, durationMs: t.L - t.T });
+      if (entry.drawReveal?.includes(event.instanceId) !== true) {
+        cues.push({ kind: "ghost", from, to, delayMs: t.T, durationMs: t.L - t.T });
+      }
       cues.push(motifBurst(spec, to, "point", t.L, MOTIF_TUNING.small, "sparkle"));
     }
     return cues;

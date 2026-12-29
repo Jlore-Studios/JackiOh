@@ -1127,12 +1127,12 @@ async fn r1827000_r1833000_a_duplicate_drops_each_account_cosmetic_on_no_card_un
     let (app, token) = setup().await;
     grant_entire_catalog(&app, PROFILE, None).await.expect("R111's grant");
     // The shipped registry, whose global roll drops the five portraits but vanilla (R1827000), the six
-    // playmats, six backdrops and six card backs (R1833000), and the 18 profile pictures and nine frames
-    // that are no starters (R10039000): every slot a duplicate, so each takes the global draw while one
-    // is left unowned.
+    // playmats, six backdrops and six card backs (R1833000), the 18 profile pictures and nine frames that
+    // are no starters (R10039000), and the 24 emotes (R10041002): every slot a duplicate, so each takes the
+    // global draw while one is left unowned.
     let registry = shipped().expect("the registry");
     let global: Vec<String> = global_cosmetics(&registry).into_iter().map(|cosmetic| cosmetic.id).collect();
-    assert_eq!(global.len(), 5 + 18 + 27);
+    assert_eq!(global.len(), 5 + 18 + 27 + 24);
     assert_eq!(global.iter().filter(|id| portrait_of(id).is_some()).count(), 5);
     let pool = pack_pool(defs(&app), PackKind::Set(SetName::Core));
     let mut dropped = 0;

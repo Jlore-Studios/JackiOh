@@ -454,6 +454,160 @@ describe("the shop, by drag and by tap", () => {
   });
 });
 
+/**
+ * The field as a screen lays it: five lanes in a row over the backrow, 10px apart inside `.bg-lanes`, and every other
+ * drop below it. A point over none of them is outside.
+ */
+const LANE_LEFT = (lane: number): number => 50 + (lane - 1) * 100;
+const ROW_TOP = { units: 120, backrow: 260 } as const;
+const OUTSIDE = { clientX: 700, clientY: 20 };
+
+function layField(): void {
+  const box = (element: HTMLElement, left: number, top: number, width: number, height: number): void => {
+    element.getBoundingClientRect = () => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) });
+  };
+  let below = 500;
+  for (const drop of document.querySelectorAll<HTMLElement>("[data-bg-drop]")) {
+    const [on, number] = (drop.dataset["bgDrop"] ?? "").split("-");
+    if (on === "side") box(drop, 0, 100, 600, 300);
+    else if (on === "units" || on === "backrow") box(drop, LANE_LEFT(Number(number)), ROW_TOP[on], 90, 90);
+    else box(drop, 0, (below += 100), 90, 90);
+  }
+}
+
+/** A point on the field right of `lane`, between it and the next: nearer the next one. */
+const gapAfter = (lane: number): { clientX: number; clientY: number } => ({ clientX: LANE_LEFT(lane) + 96, clientY: ROW_TOP.units + 45 });
+const middleOf = (row: "units" | "backrow", lane: number): { clientX: number; clientY: number } => ({ clientX: LANE_LEFT(lane) + 45, clientY: ROW_TOP[row] + 45 });
+
+/** Lifts `from` and holds it over `end`; what it returns lets it go. */
+function carry(from: string, end: { clientX: number; clientY: number }, kind: "mouse" | "touch" = "mouse"): () => void {
+  layField();
+  const shared = { pointerType: kind, pointerId: 1, isPrimary: true, button: 0 };
+  const source = at(from);
+  fireEvent.pointerDown(source, { ...shared, clientX: 45, clientY: 800 });
+  fireEvent.pointerMove(source, { ...shared, clientX: 45, clientY: 800 - DRAG_THRESHOLD_PX - 1 });
+  // The field's marks are drawn once the card is up.
+  layField();
+  fireEvent.pointerMove(source, { ...shared, ...end });
+  return () => {
+    fireEvent.pointerUp(source, { ...shared, ...end });
+  };
+}
+
+const overNow = (): (string | undefined)[] => [...document.querySelectorAll<HTMLElement>('[data-drop="over"]')].map((drop) => drop.dataset["bgDrop"]);
+const zoneLit = (row: "units" | "backrow", lane: number): string | undefined => at(bgTestid.zone(row, lane)).dataset["legal"];
+const fieldLit = (): string | undefined => document.querySelector<HTMLElement>(".bg-lanes")?.dataset["lit"];
+
+describe("a card dragged onto the field", () => {
+  it.each(["mouse", "touch"] as const)("R10225000 a Unit let go between two lanes is played to the nearest empty one: %s", (kind) => {
+    const [held, own] = [card(STEVEN), card(TRAINER)];
+    const store = show(shopView({ hand: [held], board: lanes(null, null, own) }));
+    // Right of lane 2 the nearest lane is 3, which is held: the nearest empty one is 2.
+    const release = carry(bgTestid.card(held.uid), gapAfter(2), kind);
+    expect(overNow()).toEqual(["units-2"]);
+    release();
+    // Left of every lane, the field's own band.
+    carry(bgTestid.card(held.uid), { clientX: 5, clientY: ROW_TOP.units }, kind)();
+    // Right of lane 3 the nearest is 4, not the first free one.
+    carry(bgTestid.card(held.uid), gapAfter(3), kind)();
+    expect(store.acted).toEqual([2, 1, 4].map((lane) => ({ type: "play", uid: held.uid, lane })));
+    expect(overNow()).toEqual([]);
+  });
+
+  it("R10225000 a backrow card let go between places goes to the nearest empty slot", () => {
+    const [held, set] = [card(WELL), card(WELL)];
+    const store = show(shopView({ hand: [held], backrow: lanes(set), slots: 2 }));
+    carry(bgTestid.card(held.uid), { clientX: 5, clientY: ROW_TOP.backrow })();
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 2 }]);
+  });
+
+  it("R10225000 a card let go between places never replaces or Equips", () => {
+    const board = [card(STEVEN), card(STEVEN), card(STEVEN), card(STEVEN), card(STEVEN)];
+    const ears = card("bg-sentient-cat-ears", { hosts: board.map((unit) => unit.uid) });
+    const [well, set] = [card(WELL), card(WELL)];
+    const store = show(shopView({ hand: [ears, well], board, backrow: lanes(set), slots: 1 }));
+    for (const held of [ears, well]) {
+      carry(bgTestid.card(held.uid), gapAfter(1))();
+      carry(bgTestid.card(held.uid), { clientX: 5, clientY: ROW_TOP.backrow })();
+    }
+    expect(store.acted).toEqual([]);
+    expect(screen.queryByTestId(bgTestid.cancel)).toBeNull();
+  });
+
+  it("R10225000 a dragged card lights the places it can go", () => {
+    const [host, asleep, set] = [card(STEVEN), card(STEVEN), card(WELL)];
+    const [unit, well] = [card(TRAINER), card(WELL)];
+    const ears = card("bg-sentient-cat-ears", { hosts: [host.uid] });
+    const fortify = card(FORTIFY, { targets: [host.uid] });
+    show(shopView({ hand: [unit, well, ears, fortify], board: lanes(host, asleep), backrow: lanes(set), slots: 2 }));
+    const cardLit = (uid: number): string | undefined => at(bgTestid.card(uid)).dataset["legal"];
+    const state = (): unknown => ({
+      units: [1, 3].map((lane) => zoneLit("units", lane)),
+      backrow: [1, 2, 3].map((lane) => zoneLit("backrow", lane)),
+      cards: [host, asleep, set].map((own) => cardLit(own.uid)),
+      field: fieldLit(),
+    });
+    const nothing = { units: ["false", "false"], backrow: ["false", "false", "false"], cards: [undefined, undefined, undefined], field: undefined };
+    const cases: [number, object][] = [
+      [unit.uid, { units: ["false", "true"] }],
+      [well.uid, { backrow: ["true", "true", "false"], cards: [undefined, undefined, "true"] }],
+      [ears.uid, { units: ["false", "true"], cards: ["true", undefined, undefined] }],
+      [fortify.uid, { cards: ["true", undefined, undefined], field: "true" }],
+    ];
+    for (const [uid, changes] of cases) {
+      const release = carry(bgTestid.card(uid), OUTSIDE);
+      expect(state()).toEqual({ ...nothing, ...changes });
+      release();
+      expect(state()).toEqual(nothing);
+    }
+    carry(bgTestid.card(fortify.uid), OUTSIDE);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(state()).toEqual(nothing);
+  });
+
+  it("a card let go outside the field, or on a row that takes no such card, stays in the hand", () => {
+    const [unit, well] = [card(TRAINER, { targets: [] }), card(WELL)];
+    const store = show(shopView({ hand: [unit, well], board: lanes(), slots: 1 }));
+    carry(bgTestid.card(unit.uid), OUTSIDE)();
+    carry(bgTestid.card(well.uid), OUTSIDE)();
+    carry(bgTestid.card(unit.uid), middleOf("backrow", 1))();
+    carry(bgTestid.card(well.uid), middleOf("units", 1))();
+    expect(store.acted).toEqual([]);
+    expect(screen.queryByTestId(bgTestid.cancel)).toBeNull();
+    expect(within(at(bgTestid.hand)).getByTestId(bgTestid.card(unit.uid))).toBeTruthy();
+  });
+
+  it("a Cry let go between lanes asks for its Unit, then plays to that lane", () => {
+    const own = card(STEVEN);
+    const held = card(TRAINER, { targets: [own.uid] });
+    const store = show(shopView({ hand: [held], board: lanes(own) }));
+    carry(bgTestid.card(held.uid), gapAfter(2))();
+    expect(store.acted).toEqual([]);
+    expect(at(bgTestid.hint).textContent).toBe("Choose a Unit.");
+    tap(bgTestid.card(own.uid));
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 3, target: own.uid }]);
+  });
+
+  it("the card follows the pointer, and fades where it was", () => {
+    const held = card(STEVEN);
+    const store = show(shopView({ hand: [held] }));
+    const source = at(bgTestid.card(held.uid));
+    carry(bgTestid.card(held.uid), OUTSIDE, "touch");
+    const ghost = at(bgTestid.ghost);
+    expect(ghost.textContent).toContain(bgContent().units[STEVEN]?.name ?? "?");
+    expect(ghost.querySelector(".cf")).not.toBeNull();
+    expect(ghost.dataset["finger"]).toBe("true");
+    expect(ghost.style.translate).toBe(`${String(OUTSIDE.clientX)}px ${String(OUTSIDE.clientY)}px`);
+    // Nothing in it is found as a card.
+    expect(ghost.querySelector("[data-testid], [data-uid], [data-bg-drag]")).toBeNull();
+    expect(source.hasAttribute("data-bg-lifted")).toBe(true);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId(bgTestid.ghost)).toBeNull();
+    expect(source.hasAttribute("data-bg-lifted")).toBe(false);
+    expect(store.acted).toEqual([]);
+  });
+});
+
 describe("what the shop says", () => {
   it("a refusal is read out, and again when it comes twice", () => {
     const wanted = card(STEVEN, { gold: 3 });

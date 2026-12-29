@@ -1,16 +1,17 @@
-// The emote UI (issue §2, §5): your dealt hand's picker (R1343), also `inline` in `HeroInspect.tsx` (R1449,
+// The emote UI (issue §2, §5): your hand's menu (R1343, R10041000), also `inline` in `HeroInspect.tsx` (R1449,
 // R1330), the opponent's "Mute emotes" menu, and a hero's bubble/sticker. All cosmetic (R643).
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from "react";
 
 import type { EmojiEmoteId, EmoteId, VoiceEmoteId } from "@jackioh/shared";
-import { isVoiceEmote, type EmoteGate } from "@jackioh/shared";
+import { isCollectedEmote, isVoiceEmote, type EmoteGate } from "@jackioh/shared";
 
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { DEFAULT_LOCALE, getLocale, t } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
+import { chaseRarityOf } from "./collected.ts";
 import { EmojiArt, EMOJI_LABEL } from "./EmojiArt.tsx";
-import { EMOTE_MENU_EDGE_PX, EMOTE_MENU_TICK_MS } from "./config.ts";
+import { CHASE_BURST_RAYS, EMOTE_MENU_EDGE_PX, EMOTE_MENU_TICK_MS } from "./config.ts";
 import type { EmoteShow as EmoteShowState } from "./session.ts";
 import "./emotes.css";
 
@@ -102,7 +103,7 @@ export function EmoteMenu({
   disabled = false,
 }: {
   side: "you" | "opponent";
-  /** The seat's dealt hand (R1341): the menu shows these and nothing else. */
+  /** The seat's hand, picked (R10041000) or dealt (R1341): the menu shows these and nothing else. */
   hand: readonly EmoteId[];
   gate: () => EmoteGate;
   onPick: (emote: EmoteId) => void;
@@ -239,9 +240,23 @@ function bubbleText(show: EmoteShowState): string | null {
   return t(VOICE_LABEL[show.emote]);
 }
 
+/** R10041003: the rays that burst behind a Legendary or Mythic sticker (collected.css). */
+function ChaseBurst(): ReactElement {
+  return (
+    <span className="emote-burst" aria-hidden="true">
+      <svg viewBox="0 0 48 48">
+        {Array.from({ length: CHASE_BURST_RAYS }, (_, at) => (
+          <path key={at} d="M24 -2 l2.6 15 h-5.2 z" fill="var(--pal-gold-300)" transform={`rotate(${String((at * 360) / CHASE_BURST_RAYS)} 24 24)`} />
+        ))}
+      </svg>
+    </span>
+  );
+}
+
 /** A voice line's bubble or an emoji's sticker (issue §4), lasting as long as the show via `--emote-hold`. */
 export function EmoteShow({ show }: { show: EmoteShowState }): ReactElement {
   const isVoice = isVoiceEmote(show.emote);
+  const chase = isCollectedEmote(show.emote) ? chaseRarityOf(show.emote) : null;
   // Read once: every caller keys this by `show.key`, so a new show mounts afresh.
   const [holdMs] = useState(() => Math.max(0, show.until - Date.now()));
   return (
@@ -249,13 +264,17 @@ export function EmoteShow({ show }: { show: EmoteShowState }): ReactElement {
       className={isVoice ? "emote-show emote-bubble" : "emote-show emote-sticker"}
       data-testid="emote-bubble"
       data-emoji={isVoice ? undefined : show.emote}
+      data-rarity={chase ?? undefined}
       style={{ "--emote-hold": `${holdMs}ms` } as React.CSSProperties}
       role={isVoice ? "status" : undefined}
     >
       {isVoice ? (
         bubbleText(show)
       ) : (
-        <EmojiArt emoji={show.emote as EmojiEmoteId} />
+        <>
+          {chase === null ? null : <ChaseBurst />}
+          <EmojiArt emoji={show.emote as EmojiEmoteId} />
+        </>
       )}
     </span>
   );

@@ -36,7 +36,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parent.parent
-FONT = ROOT / "public" / "fonts" / "alegreya-5.3.0-latin-wght-normal.woff2"
+FONT = ROOT / "public" / "fonts" / "alegreya-6.0.0-latin-wght-normal.woff2"
 OUT = ROOT / "public" / "brand"
 PNG_OUT = ROOT.parent.parent / "photos" / "logo"
 

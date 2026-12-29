@@ -1,6 +1,6 @@
 // R3016001 (#3016): a card's equip and buy screen, opened from its hover or fullscreen preview (LookHover.tsx, OwnedCards.tsx). Fullscreen, modal, focus trapped, no list or grid, so R1953001's rule that no list or grid carries a spend button holds. It lists the card's variants as ladders (`cardLadders`, R3015007), lowest level first: an owned level has Equip (`writeCardLevel`, R3015005); the next level (R3015004) has Buy, which asks before it spends (R2683000, R2480000): an alert dialog naming the level and cost, a choice of held cosmetic tokens covering its rarity (R1305003; none covers a Mythic, R2728000) and, for a chase, a full Chase Shard bar (§14.6), then Confirm (one purchase) and Cancel (focused; with Escape it sends nothing and returns focus to Buy). With nothing to pay with, Buy is disabled and says what is missing, a card short of MAX_COPIES among it (a per-card cosmetic goes only on such a card, the server's `choice_of`); a level past the next names what it needs first. It decides nothing (rule 7): ownership is `useCanEquip`, tokens and bar are the server's answers, and a refusal shows the server's words and changes nothing. Hovering or focusing a rung shows that level in the three views (LookViews.tsx). R3221000: the screen is a `dialog` drawn through `Dialog.tsx`, over the preview it may open from, and Buy's question an `alertdialog` over it; Escape and Back close the top one alone. R3349000: a bought level reveals the card wearing it (`GrantReveal`) and marks the level new; the screen stays open under it.
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import { MAX_COPIES } from "@jackioh/engine/config";
 import type { CardDef } from "@jackioh/shared";
@@ -14,7 +14,7 @@ import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { copiesWord } from "../game/countWords.ts";
-import { buyChase, getCosmeticPacks, redeemCosmeticToken, type CosmeticTokenTier, type TokenBarState } from "../net/api.ts";
+import { buyChase, redeemCosmeticToken, type CosmeticTokenTier, type TokenBarState } from "../net/api.ts";
 import { Segmented } from "../tabs/index.ts";
 import { messageOf } from "../net/errors.ts";
 import { spendOutNow } from "../net/spending.ts";
@@ -22,7 +22,7 @@ import { REGISTRY, type RegistryCosmetic } from "../shop/shop.ts";
 import { NO_FULL_ART_ID, cardLadders, collectionTestid as T, equippedRung, type Rung } from "./collection.ts";
 import { LookHoverPanel, useLookHover, type LookHoverTrigger } from "./LookHover.tsx";
 import { markNewLevels } from "./newLevels.ts";
-import { coveringTiers, heldOf, useHeldTokens, type HeldTokens, type ReadState } from "./TokenOffer.tsx";
+import { coveringTiers, heldOf, useHeldTokens, useShardBar, type HeldTokens, type ReadState } from "./TokenOffer.tsx";
 import { RungPicture } from "./VariantLadders.tsx";
 
 export type PayWay = CosmeticTokenTier | "chase";
@@ -74,33 +74,6 @@ function questionWords(way: PayWay, name: string): string {
     case "chase":
       return t("Buy {name}? This spends your full Chase Shard bar.", { name });
   }
-}
-
-/** The Chase Shard bar `token`'s account fills, read once and again on `retry`, and where the read stands (R5857000); null with no token, while unread, or after a failed read. */
-function useShardBar(token: string | null): [TokenBarState | null, (bar: TokenBarState) => void, ReadState, () => void] {
-  const [bar, setBar] = useState<TokenBarState | null>(null);
-  const [tries, setTries] = useState(0);
-  const [failedTry, setFailedTry] = useState<number | null>(null);
-  useEffect(() => {
-    if (token === null) return undefined;
-    let current = true;
-    getCosmeticPacks(token).then(
-      (answer) => {
-        if (current) setBar(answer.shardBar);
-      },
-      () => {
-        if (current) setFailedTry(tries);
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [token, tries]);
-  const state: ReadState = bar !== null ? "read" : failedTry === tries ? "failed" : "reading";
-  const retry = useCallback((): void => {
-    setTries((count) => count + 1);
-  }, []);
-  return [bar, setBar, state, retry];
 }
 
 /** R5857000: where the reads a next level's Buy waits on stand: a failed one is "failed" whatever the other does; else one unanswered is "reading". */

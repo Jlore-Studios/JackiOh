@@ -9,5 +9,6 @@
  * four account kinds dress every Starship the account launches: `StarshipHull`, `StarshipLivery` (colours
  * and emblem), `StarshipTrail` (engine glow and launch trail) and `StarshipPieceSkin` (modules' recolour).
  * R10039000: two account kinds dress the account itself, its `ProfilePicture` and the `ProfileFrame` around it.
+ * R10041002: an emote the account may bring (`Emote`), one of the eight of its hand.
  */
-export type CosmeticKind = "foil" | "finish" | "border" | "table" | "field" | "cardBack" | "fullArt" | "portrait" | "version" | "augment" | "starshipHull" | "starshipLivery" | "starshipTrail" | "starshipPieceSkin" | "profilePicture" | "profileFrame";
+export type CosmeticKind = "foil" | "finish" | "border" | "table" | "field" | "cardBack" | "fullArt" | "portrait" | "version" | "augment" | "starshipHull" | "starshipLivery" | "starshipTrail" | "starshipPieceSkin" | "profilePicture" | "profileFrame" | "emote";

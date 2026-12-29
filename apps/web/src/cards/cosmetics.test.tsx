@@ -112,6 +112,7 @@ const cosmeticsCss = sheet("cosmetics.css");
 const cardsCss = sheet("cards.css");
 const setmarkCss = sheet("setmark.css");
 const tableCss = readFileSync(join(HERE, "..", "game", "table.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const collectedCss = readFileSync(join(HERE, "..", "emotes", "collected.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const collectionCss = readFileSync(join(HERE, "..", "collection", "collection.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** The balanced `{ … }` block of `css` opened at `open`, inner text without the braces. */
@@ -1323,12 +1324,13 @@ describe("R1833000 the 36 earned cosmetics' looks", () => {
 
   /**
    * The non-default entries of the kinds a player picks, as `[id, kind]`; a card's own version and augments (R2725000)
-   * are none, nor a Starship's (R3335000), which the painter draws (cards/starship.test.tsx).
+   * are none, nor a Starship's (R3335000), which the painter draws (cards/starship.test.tsx), nor an emote (R10041002),
+   * which `emotes/collectedArt.test.tsx` holds.
    */
   const PICKED = COSMETICS.filter(
     (cosmetic) =>
       !cosmetic.default &&
-      !(["fullArt", "portrait", "version", "augment", "profilePicture", "profileFrame", ...STARSHIP_SLOT_KINDS] as readonly string[]).includes(cosmetic.kind),
+      !(["fullArt", "portrait", "version", "augment", "profilePicture", "profileFrame", "emote", ...STARSHIP_SLOT_KINDS] as readonly string[]).includes(cosmetic.kind),
   );
 
   it("R1833000 R2755000 every non-default foil, finish, border, table, field and card back has a rule that styles it", () => {
@@ -1647,13 +1649,14 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
 
   it("R1953001 every Legendary and Mythic foil, finish, border, table, card back and field moves in a game, in the Collection's samples and on its mini boards", () => {
     // The chase mark is exactly Legendary and Mythic (R1333000), and every kind a player equips has
-    // some, a card's full art among them since #2655 (R2655000), and its version and augments since #2725 (R2725000).
+    // some, a card's full art among them since #2655 (R2655000), its version and augments since #2725 (R2725000), and the
+    // emotes since #10041 (R10041002).
     expect(CHASES.map((cosmetic) => cosmetic.id)).toEqual(COSMETICS.filter((cosmetic) => cosmetic.chase).map((cosmetic) => cosmetic.id));
-    expect(new Set(CHASES.map((cosmetic) => cosmetic.kind))).toEqual(new Set([...CARD_SLOT_KINDS, ...DECK_SLOT_KINDS, "fullArt", "version", "augment", "profilePicture", "profileFrame"]));
+    expect(new Set(CHASES.map((cosmetic) => cosmetic.kind))).toEqual(new Set([...CARD_SLOT_KINDS, ...DECK_SLOT_KINDS, "fullArt", "version", "augment", "profilePicture", "profileFrame", "emote"]));
     for (const { id } of COSMETICS) expect(isChaseCosmetic(id), id).toBe(CHASES.some((chase) => chase.id === id));
     expect(isChaseCosmetic("no-such-cosmetic")).toBe(false);
 
-    for (const { id, kind } of CHASES) {
+    for (const { id, kind, rarity } of CHASES) {
       switch (kind) {
         case "foil":
           expect(animates(cosmeticsCss, `.cf[data-cosmetic-foil="${id}"][data-cosmetic-motion="animated"]`), id).toBe(true);
@@ -1703,6 +1706,10 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
           // R2725000: the Signature signs itself wherever it is worn, by its class on the face. R3015000: retired, kept
           // with its owners; a signed level signs by the same class.
           expect(animates(cosmeticsCss, '.cf.cf-full-art--signed[data-full-art-motion="animated"] '), id).toBe(true);
+          break;
+        case "emote":
+          // R10041003: a chase sticker bursts in by its rarity, over the portrait and in the Collection's preview alike.
+          expect(animates(collectedCss, `.emote-sticker[data-rarity="${rarity}"]`), id).toBe(true);
           break;
         case "profilePicture":
           // R10039000: a profile face moves its drawn parts, counted as they are drawn (profile/profileFace.test.tsx).

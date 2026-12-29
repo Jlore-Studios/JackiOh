@@ -1,0 +1,138 @@
+/* R10185000: your drawn card on its way to your hand (DrawReveal.tsx). The box is placed where the card is read;
+   `.draw-reveal-card` flies in from the deck (`--from-*`) and out to the hand (`--to-*`) on `translate` and `scale`
+   alone, its back narrowing to nothing as its face widens: the turn. Click-through, above the effects layer and
+   under the prompt scrim, like the showcase. */
+
+.draw-reveal {
+  --draw-h: clamp(190px, 46vh, 340px);
+  --draw-w: calc(var(--draw-h) * 5 / 7);
+  --draw-step: calc(var(--draw-w) * var(--draw-fan-share, 0.62));
+  --draw-edge-l: max(8px, env(safe-area-inset-left));
+  --draw-edge-r: max(8px, env(safe-area-inset-right));
+
+  position: fixed;
+  top: calc(50% - var(--draw-h) / 2);
+  /* Left of the control column where it is measured (`--draw-right`), each later card over from the last,
+     never past the left edge. */
+  right: min(
+    calc(var(--draw-right, max(16px, env(safe-area-inset-right))) + var(--draw-place, 0) * var(--draw-step)),
+    calc(100vw - var(--draw-w) - var(--draw-edge-l))
+  );
+  z-index: var(--z-showcase);
+  width: var(--draw-w);
+  height: var(--draw-h);
+}
+
+.draw-reveal,
+.draw-reveal * {
+  pointer-events: none !important;
+}
+
+.draw-reveal-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: draw-reveal-out var(--draw-out-ms, 300ms) var(--ease-out) both;
+}
+
+.draw-reveal-back,
+.draw-reveal-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-3);
+}
+
+.draw-reveal-back {
+  overflow: hidden;
+  animation: draw-reveal-turn-back var(--draw-out-ms, 300ms) linear both;
+}
+
+.draw-reveal-face {
+  animation: draw-reveal-turn-face var(--draw-out-ms, 300ms) linear both;
+}
+
+.draw-reveal[data-phase="home"] .draw-reveal-card,
+.draw-reveal[data-phase="landed"] .draw-reveal-card {
+  animation: draw-reveal-home var(--draw-home-ms, 300ms) var(--ease-in) both;
+}
+
+/* The card's slot while the card flies to it: unseen, yet it takes the pointer, the drag and the focus. */
+.hand-you .hand-slot[data-draw-reveal="hidden"] {
+  opacity: 0;
+}
+
+/* Phones held upright: the field is the middle of the screen, so the card stands centered above the hand, fanned
+   out both ways. */
+@media (max-width: 600px) {
+  .draw-reveal {
+    --draw-h: clamp(180px, 38vh, 300px);
+
+    top: auto;
+    right: auto;
+    bottom: min(var(--draw-bottom, 30vh), calc(100dvh - var(--draw-h) - 8px));
+    left: clamp(
+      var(--draw-edge-l),
+      calc(50vw - var(--draw-w) / 2 + var(--draw-fan, 0) * var(--draw-step)),
+      calc(100vw - var(--draw-w) - var(--draw-edge-r))
+    );
+  }
+}
+
+/* Phones held sideways: little height, so the card keeps to the right side at what the height allows. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .draw-reveal {
+    --draw-h: calc(100dvh - 90px);
+
+    top: calc(50% - var(--draw-h) / 2);
+    right: min(
+      calc(max(16px, env(safe-area-inset-right)) + var(--draw-place, 0) * var(--draw-step)),
+      calc(100vw - var(--draw-w) - var(--draw-edge-l))
+    );
+    bottom: auto;
+    left: auto;
+  }
+}
+
+@keyframes draw-reveal-out {
+  from {
+    translate: var(--from-x, 0) var(--from-y, 0);
+    scale: var(--from-s, 0.4);
+  }
+  to {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes draw-reveal-home {
+  from {
+    translate: 0 0;
+    scale: 1;
+  }
+  to {
+    translate: var(--to-x, 0) var(--to-y, 0);
+    scale: var(--to-s, 0.4);
+  }
+}
+
+@keyframes draw-reveal-turn-back {
+  0% {
+    scale: 1 1;
+  }
+  50%,
+  100% {
+    scale: 0 1;
+  }
+}
+
+@keyframes draw-reveal-turn-face {
+  0%,
+  50% {
+    scale: 0 1;
+  }
+  100% {
+    scale: 1 1;
+  }
+}

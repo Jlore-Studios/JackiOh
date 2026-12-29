@@ -11,9 +11,12 @@
 pub use jackioh_shared::deck::DeckSlots;
 pub use jackioh_shared::loadout::{
     AUGMENTS_KEY, AccountPicks, AccountSettings, CARD_SLOT_KINDS, CARDS_GROUP, COSMETICS_GROUP, CardStamp,
-    DECK_SLOT_KINDS, FACE_SLOT_KINDS, FULL_ART_SETTING, Loadout, STARSHIP_SLOT_KINDS, SeatCards, SeatLoadout,
-    SeatPicks, cards_due, freeze_loadout, freeze_stamps, setting_key, shown_defs, worn_stamps,
+    DECK_SLOT_KINDS, EMOTE_HAND_KEYS, EMOTES_GROUP, FACE_SLOT_KINDS, FULL_ART_SETTING, Loadout,
+    STARSHIP_SLOT_KINDS, SeatCards, SeatLoadout, SeatPicks, cards_due, freeze_loadout, freeze_stamps,
+    setting_key, shown_defs, worn_stamps,
 };
+
+use std::collections::BTreeMap;
 
 use crate::db::store::{BotRow, PlayerSettingValue, PlayerSettingsRow, SavedDeck, StoreResult, Tx};
 
@@ -42,23 +45,24 @@ impl AccountPicksExt for AccountPicks {
     }
 }
 
-/// The row's `cosmetics` text values and `cards` Full-art switch as the plain record
+/// The row's `cosmetics` and `emotes` text values and `cards` Full-art switch as the plain record
 /// `AccountPicks::of_settings` reads (R633).
 fn settings_of(row: &PlayerSettingsRow) -> AccountSettings {
-    let cosmetics = row
-        .groups
-        .get(COSMETICS_GROUP)
-        .map(|group| {
-            group
-                .values
-                .iter()
-                .filter_map(|(key, value)| match value {
-                    PlayerSettingValue::Text(id) => Some((key.clone(), id.clone())),
-                    _ => None,
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let texts = |id: &str| -> BTreeMap<String, String> {
+        row.groups
+            .get(id)
+            .map(|group| {
+                group
+                    .values
+                    .iter()
+                    .filter_map(|(key, value)| match value {
+                        PlayerSettingValue::Text(id) => Some((key.clone(), id.clone())),
+                        _ => None,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
     let full_art = match row
         .groups
         .get(CARDS_GROUP)
@@ -67,7 +71,12 @@ fn settings_of(row: &PlayerSettingsRow) -> AccountSettings {
         Some(PlayerSettingValue::Bool(on)) => Some(*on),
         _ => None,
     };
-    AccountSettings { cosmetics, full_art }
+    AccountSettings {
+        cosmetics: texts(COSMETICS_GROUP),
+        full_art,
+        // R10041001
+        emotes: texts(EMOTES_GROUP),
+    }
 }
 
 /// The picks of `profile_id`'s seat in the caller's transaction: `bot`'s own when the seat is a ladder

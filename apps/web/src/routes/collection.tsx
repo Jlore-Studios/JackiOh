@@ -5,6 +5,7 @@
 // reads for itself, so one refused read never blanks the others (#1691). Until the economy goes live everyone owns
 // every card (§14.12). R3335001: the Fleet track's panel is the tracks' read's `fleet`, shown once that answer
 // holds one. R3335000: the Cosmetics tab's Starship tab equips the looks every Starship the account launches wears.
+// R10041001: its Emotes tab picks the hand of emotes every game brings.
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -15,6 +16,7 @@ import OwnedCards from "../collection/OwnedCards.tsx";
 import TracksPanel from "../collection/TracksPanel.tsx";
 import WalletPanel from "../collection/WalletPanel.tsx";
 import AccountCosmeticTiles from "../collection/AccountCosmeticTiles.tsx";
+import EmoteHandPicker from "../collection/EmoteHandPicker.tsx";
 import FleetTrackPanel from "../collection/FleetTrackPanel.tsx";
 import StarshipLooks from "../collection/StarshipLooks.tsx";
 import {
@@ -197,8 +199,8 @@ function Section<T>({
   );
 }
 
-/** R3335000: the Cosmetics tab's tabs: the board's slots, and the Starship's. */
-type CosmeticsTab = "board" | "starship";
+/** R3335000: the Cosmetics tab's tabs: the board's slots, the Starship's, and (R10041001) the hand of emotes. */
+type CosmeticsTab = "board" | "starship" | "emotes";
 
 export default function CollectionRoute({ token }: { token: string }): ReactElement {
   const section = collectionSectionOf(useSearch());
@@ -376,6 +378,12 @@ function CosmeticsSection({
                     <StarshipLooks browse={browse} />
                   </>
                 ),
+              },
+              {
+                id: "emotes",
+                label: t("Emotes"),
+                testId: collectionTestid.cosmeticsTab("emotes"),
+                panel: <EmoteHandPicker token={token} browse={browse} />,
               },
             ]}
           />

@@ -1,5 +1,6 @@
 // Practice's emote driver (R642–R645, R1341, R1344), all page side: the persona is presentation, not part of
-// the AI's decisions (issue §6). The hands (R1341) are dealt from the game's seed as a match deals them.
+// the AI's decisions (issue §6). A hand not picked (R10041000) is dealt from the game's seed (R1341)
+// as a match deals it.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -105,7 +106,9 @@ export function usePracticeEmotes(
   } | null>(null);
   if (config !== null && aiSeat !== null && deal?.config !== config) {
     const portraits = practicePortraits(config);
-    const hands = dealEmoteHands(config.seed);
+    const dealt = dealEmoteHands(config.seed);
+    // R10041000: the player's own seat brings the picked hand; the AI's is always dealt (R1344).
+    const hands = config.emoteHand === undefined ? dealt : { ...dealt, [opponentOf(aiSeat)]: config.emoteHand };
     setDeal({
       config,
       persona: dealPersona(config, aiSeat, hands[aiSeat]),

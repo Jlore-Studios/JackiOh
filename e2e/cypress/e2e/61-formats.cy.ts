@@ -28,7 +28,7 @@ const TOKEN_IDS: ReadonlySet<string> = new Set(Object.keys(TOKEN_NAMES).map((ind
 const MATCH_PATH = /^\/match\/([^/]+)$/;
 
 /** The ids `FORMAT_TABLE` writes. */
-const FORMAT_IDS = ["core", "classic", "meditative", "stinkyscape"];
+const FORMAT_IDS = ["core", "classic", "meditative", "stinkyscape", "vainglorious"];
 
 
 /** The Play hub's All random panel, with the Format picked to `format` (or left at All sets). */

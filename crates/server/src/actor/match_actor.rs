@@ -22,7 +22,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use jackioh_engine::{
     Action, ActionBody, EmoteId, GameOverReason, PLAYER_IDS, PerPlayer, Pilot, PlayerId, PlayerView,
-    PortraitId, Winner, deal_emote_hand, emote_gate, hand_holds, portrait_or_default,
+    PortraitId, Winner, deal_emote_hand, emote_gate, hand_holds, picked_emote_hand, portrait_or_default,
 };
 use jackioh_shared::bot_conduct::GameEnding;
 use jackioh_shared::bots::decide::BotChoice;
@@ -273,8 +273,8 @@ struct Shared {
     /// R1834002: both seats' loadouts by engine seat, as the row froze them.
     loadouts: (Loadout, Loadout),
     dealt_cards: BTreeMap<String, (PlayerId, String)>,
-    /// R1341, R1342: each account's emote hand by home seat, dealt once from the match seed (same after a
-    /// restart, reconnect or swap, R677).
+    /// R1341, R1342: each account's emote hand by home seat, the one its loadout froze (R10041000) or one
+    /// dealt from the match seed (same after a restart, reconnect or swap, R677).
     emote_hands: PerPlayer<Vec<EmoteId>>,
     inbox: mpsc::UnboundedSender<Task>,
     on_voided: Option<Box<dyn Fn() + Send + Sync>>,
@@ -381,14 +381,19 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
     let portraits = match_row
         .portraits
         .unwrap_or((portrait_or_default(None), portrait_or_default(None)));
-    let emote_hands = PerPlayer::new(
-        deal_emote_hand(&match_row.seed, PlayerId::P1),
-        deal_emote_hand(&match_row.seed, PlayerId::P2),
-    );
     let loadouts = match_row
         .loadouts
         .clone()
         .unwrap_or_else(|| (Loadout::defaults(), Loadout::defaults()));
+    // R10041000: the hand the row froze, else (none picked, or a row from before) R1341's deal.
+    let hand_of = |home: PlayerId, loadout: &Loadout| {
+        picked_emote_hand(loadout.emotes.iter().map(String::as_str))
+            .unwrap_or_else(|| deal_emote_hand(&match_row.seed, home))
+    };
+    let emote_hands = PerPlayer::new(
+        hand_of(PlayerId::P1, &loadouts.0),
+        hand_of(PlayerId::P2, &loadouts.1),
+    );
     let opening = engine::snapshot(&state);
     let telemetry =
         telemetry.unwrap_or_else(|| Recorder::new(pinned, &match_row.id, match_row.created_at, &opening));

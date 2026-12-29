@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EMOTE_IDS, type EmoteId, type GameEvent, type PlayerId } from "@jackioh/shared";
 
+import { dealEmoteHands } from "../emotes/deal.ts";
 import { bots, practiceConstants } from "../wasm/index.ts";
 import { baseView, withEvents } from "../test/fixtures.ts";
 import type { AiEmote } from "../wire/generated/AiEmote.ts";
@@ -31,7 +32,10 @@ const plan = vi.hoisted(() => ({ enabled: false, scripted: [] as AiEmote[][], re
 const receiveSpy = vi.hoisted(() => vi.fn(() => true));
 
 /** The `emit` the hook hands `useEmotes`; the real `send` calls it once the gate admits the emote. */
-const emitted = vi.hoisted(() => ({ emit: null as ((emote: EmoteId) => void) | null }));
+const emitted = vi.hoisted(() => ({
+  emit: null as ((emote: EmoteId) => void) | null,
+  hands: null as Record<PlayerId, readonly EmoteId[]> | null,
+}));
 
 vi.mock("../wasm/index.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../wasm/index.ts")>();
@@ -62,8 +66,9 @@ vi.mock("../wasm/index.ts", async (importOriginal) => {
 });
 
 vi.mock("../emotes/useEmotes.ts", () => ({
-  useEmotes: (opts: { emit?: (emote: EmoteId) => void }) => {
+  useEmotes: (opts: { emit?: (emote: EmoteId) => void; hands: Record<PlayerId, readonly EmoteId[]> | null }) => {
     emitted.emit = opts.emit ?? null;
+    emitted.hands = opts.hands;
     return {
       visible: () => null,
       send: () => false,
@@ -287,6 +292,26 @@ describe("R677 the answer to the player's emote follows the seat the player play
     expect(receiveSpy).toHaveBeenCalledTimes(1);
     expect(receiveSpy).toHaveBeenCalledWith("p2", "greetings");
     expect(receiveSpy).not.toHaveBeenCalledWith("p1", "greetings");
+  });
+});
+
+describe("R10041000 the hands a practice game brings", () => {
+  const PICKED: readonly EmoteId[] = ["greetings", "oops", "threaten", "sob", "fire", "popcorn", "crown", "void-stare"];
+
+  afterEach(cleanup);
+
+  it("R10041000 the player's seat brings the picked hand and the AI's is dealt; no pick deals both", () => {
+    for (const humanSeat of ["p1", "p2"] as const) {
+      const aiSeat = humanSeat === "p1" ? "p2" : "p1";
+      const dealt = dealEmoteHands(CONFIG_A.seed);
+      renderEmotes({ config: { ...CONFIG_A, humanSeat, emoteHand: PICKED }, snapshot: snapshotWith([], humanSeat), aiSeat });
+      expect(emitted.hands?.[humanSeat]).toEqual(PICKED);
+      expect(emitted.hands?.[aiSeat]).toEqual(dealt[aiSeat]);
+      cleanup();
+      renderEmotes({ config: { ...CONFIG_A, humanSeat }, snapshot: snapshotWith([], humanSeat), aiSeat });
+      expect(emitted.hands).toEqual(dealt);
+      cleanup();
+    }
   });
 });
 

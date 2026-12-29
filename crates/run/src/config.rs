@@ -485,7 +485,7 @@ pub const SOLVER_NEAR_MISS: i32 = 2;
 /// R9269001: the most near misses a report counts.
 pub const SOLVER_NEAR_MISS_CAP: usize = 99;
 /// R8354003: the generator's version; bumped with the sweep's golden.
-pub const PUZZLE_GENERATOR_VERSION: u32 = 9;
+pub const PUZZLE_GENERATOR_VERSION: u32 = 10;
 /// R8354000: an Easy deal's solution cards (hand and field), fewest and most.
 pub const EASY_SOLUTION_CARDS: (usize, usize) = (3, 5);
 /// R8354000: a Medium deal's solution cards.
@@ -798,8 +798,9 @@ pub const PUZZLE_LAB_TWICE_PERCENT: i32 = 35;
 pub const PUZZLE_LAB_PLENTY: i32 = PUZZLE_HEALTH_MAX;
 /// R8354000: text that heals, one card of which a Reach health deal deals first.
 pub const PUZZLE_HEAL_WORD: &str = "heal";
-/// R8354000: text that opens a prompt the solver cannot list.
-pub const PUZZLE_POOL_EXCLUDED_WORDS: [&str; 2] = ["craft", "market"];
+/// R8354000: text that opens a prompt the solver cannot list, or hands the turn to the AI, whose search would
+/// run at every node of the solver (R1183003).
+pub const PUZZLE_POOL_EXCLUDED_WORDS: [&str; 3] = ["craft", "market", "the ai plays"];
 /// R8354000: text that draws from the `Rng`, kept out of Easy and Medium deals.
 pub const PUZZLE_RNG_WORDS: [&str; 6] = ["random", "discover", "shuffle", "tradable", "crit", "chance"];
 /// R8354000: verbs two cards share, for the dealer's weights.

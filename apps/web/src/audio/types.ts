@@ -24,6 +24,11 @@ export type SfxId =
   // MN03, #545, R1345: the fourteen new emoji emotes, synthesized like the five.
   | "emoteWave" | "emoteClap" | "emoteThumbsUp" | "emoteFacepalm" | "emoteShrug" | "emoteThinking" | "emoteHeart"
   | "emoteFire" | "emoteSkull" | "emoteSweat" | "emoteCool" | "emoteGasp" | "emoteSalute" | "emoteParty"
+  // R10041003: the collected emotes, synthesized like the rest.
+  | "emotePopcorn" | "emoteCoffee" | "emoteDice" | "emoteMindBlown" | "emoteClover" | "emoteMelting"
+  | "emoteSnail" | "emoteVanillaNod" | "emoteGaryWink" | "emoteTimmyDash" | "emoteDfenderBlock" | "emoteShredderBeep"
+  | "emoteCrown" | "emoteTreasure" | "emoteFelinorsPurr" | "emoteSilasJuggle" | "emoteFienderPounce" | "emoteWagtoggleRoar"
+  | "emoteBigMaxBoom" | "emoteTyrantGlare" | "emoteStarshipLaunch" | "emoteDoomsayerDoom" | "emoteVoidStare" | "emoteYilegptThink"
   // #1954: the field's taps on every playmat but sand's (game/SandSurface.tsx TAP_SFX).
   | "tapWood" | "tapFelt" | "tapStone" | "tapNeon" | "tapParchment" | "tapAstral"
   // #3347: cards that move like cards (game/drag/cues.ts, game/Game.tsx's opening, audio/director.ts's riffle).

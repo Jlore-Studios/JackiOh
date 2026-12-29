@@ -10,6 +10,8 @@ import type { CardDef } from "@jackioh/shared";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import made from "../../../../crates/tools/tests/fixtures/language.json";
+import trCards from "../../../../crates/cards/languages/tr.json";
+import trInterface from "./tr.json";
 import { CARD_TABLES, drawnName, listSeparator, loadCardTables, readerDef, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel } from "../cards/model.ts";
 import * as countWords from "../game/countWords.ts";
@@ -383,5 +385,134 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(only({ one: "{count} carta" })).toEqual(['{count} cards: no "other"']);
     expect(only(" ")).toEqual(['{count} cards: "other" is blank']);
     expect(only({ one: "{count}", other: "{count}" }, "ko")).toEqual(['{count} cards: ko has no plural form "one"']);
+  });
+});
+
+type TrCards = {
+  readonly sentences: Readonly<Record<string, string>>;
+  readonly terms: Readonly<Record<string, unknown>>;
+  readonly cards: Readonly<Record<string, { readonly name?: string }>>;
+};
+
+/** Every Turkish string the two files hold: the interface, the card sentences, the terms and the card names. */
+function turkishStrings(): string[] {
+  const found: string[] = [];
+  const take = (value: unknown): void => {
+    if (typeof value === "string") found.push(value);
+    else if (Array.isArray(value)) value.forEach(take);
+    else if (typeof value === "object" && value !== null) Object.values(value).forEach(take);
+  };
+  take(trInterface as Dictionary);
+  const cards = trCards as unknown as TrCards;
+  take(cards.sentences);
+  take(cards.terms);
+  for (const entry of Object.values(cards.cards)) take(entry.name);
+  return found;
+}
+
+/**
+ * A placeholder with an ending or a question particle hung on it. Turkish endings change with the filled-in
+ * word, so nothing that changes may follow `}`, not even past a closing quote: `{name}'yi`, `"{name}"yi`,
+ * `{name} mı`, `{name} da`. A capital stays allowed (`{damage}X`).
+ */
+function hangsEnding(text: string): boolean {
+  return /}(?:"|“|”)?('|’|[a-zçğıöşü])/.test(text) || /}(?:"|“|”)? (mı|mi|mu|mü|de|da)(?![a-zçğıöşü])/.test(text);
+}
+
+/** The interface lines whose `{name}` is a player, the only ones that may call it "oyuncu". */
+const TURKISH_PLAYER_LINES: ReadonlySet<string> = new Set([
+  "{name}'s lobby · {mode}",
+  "{name}'s co-op lobby · {difficulty}",
+  "A new daily challenge to {name}, at the same mode and time per move.",
+  "{name}'s ghost",
+  "The board, seen from {name}'s side",
+  "{name}'s hand",
+  "{name}'s seat",
+  "Remove {name}",
+]);
+
+/** The words Turkish settles where English has one word for two things, or where the plain word is a wrong one. */
+const TURKISH_WORDS: readonly { readonly english: RegExp; readonly says: RegExp; readonly never?: RegExp }[] = [
+  { english: /\bCr(?:y|ies)\b/, says: /Savaş Nara/, never: /(?<!Savaş )Nara/ },
+  { english: /\b(?:Rare|Epic|Legendary|[Cc]ard|[Cc]osmetic) tokens?\b/, says: /kupon/i, never: /[Jj]eton/ },
+  { english: /\b[Bb]ot tokens?\b/, says: /anahtar/i, never: /[Jj]eton/ },
+  { english: /\bpity\b/i, says: /garanti/i },
+  { english: /\b[Cc]hallenge/, says: /meydan oku/i },
+  { english: /\bpermanents?\b/, says: /kalıcı kart/i },
+  { english: /\bheads\b/, says: /tura/ },
+  { english: /\btails\b/, says: /yazı/ },
+];
+
+/** The numbers written out in a sentence, its placeholders left out. */
+function writtenNumbers(text: string): string[] {
+  return text.replace(/\{[^{}]*\}/g, "").match(/\d+/g) ?? [];
+}
+
+describe("R9596000 Turkish", () => {
+  it("R9596000 Turkish puts no ending or particle on a filled-in word", () => {
+    expect(hangsEnding("{name}'yi")).toBe(true);
+    expect(hangsEnding("\u201c{name}\u201d'yi")).toBe(true);
+    expect(hangsEnding("{name} m\u0131")).toBe(true);
+    expect(hangsEnding("{name} da")).toBe(true);
+    expect(hangsEnding("{damage}X")).toBe(false);
+    expect(hangsEnding("{name} kart\u0131n\u0131")).toBe(false);
+    const bad = turkishStrings().filter(hangsEnding);
+    expect(bad).toEqual([]);
+  });
+
+  it("R9596000 Turkish says a sentence and a term one way in both its files", () => {
+    const cards = trCards as unknown as TrCards;
+    const shared = Object.keys(cards.sentences).filter((key) => key in (trInterface as Dictionary));
+    expect(shared.length).toBeGreaterThan(0);
+    for (const key of shared) {
+      expect((trInterface as Dictionary)[key], key).toBe(cards.sentences[key]);
+    }
+    for (const group of ["types", "tags", "rarities", "keywords"] as const) {
+      const terms = cards.terms[group] as Readonly<Record<string, string>>;
+      for (const [english, turkish] of Object.entries(terms)) {
+        const faced = (trInterface as Dictionary)[english];
+        if (typeof faced === "string") expect(faced, english).toBe(turkish);
+      }
+    }
+  });
+
+  /** Every sentence of both files, English beside Turkish. */
+  const pairs = (): [string, string][] => [
+    ...Object.entries(trInterface as Dictionary).filter((pair): pair is [string, string] => typeof pair[1] === "string"),
+    ...Object.entries((trCards as unknown as TrCards).sentences),
+  ];
+
+  it("R9596000 Turkish writes the log's seats as labels that suit you and the opponent", () => {
+    // "sen" and "rakip" fill these in, so a possessive ending fits neither: `{whose} destesinden`, `{whose}: destesi`.
+    const label = /\{(?:whose|seat)\}(?=[:.,)]| \(|$)/;
+    const person = /\{(?:whose|seat)\}: (?:\{\w+\} )?(?:deste|el|tahta|tur|oyun|sır|mezarlığ|sahas)(?:i|ı|u|ü|si|sı|sine|sından|sinden|ine|ına|ini|ını|una)(?![a-zçğıöşü])/;
+    expect(person.test("{whose}: destesi boş")).toBe(true);
+    expect(person.test("{whose}: deste boş")).toBe(false);
+    const lines = pairs().filter(([, turkish]) => /\{(?:whose|seat)\}/.test(turkish));
+    expect(lines.length).toBeGreaterThan(50);
+    expect(lines.filter(([, turkish]) => !label.test(turkish) || person.test(turkish))).toEqual([]);
+  });
+
+  it("R9596000 Turkish calls only a player oyuncu", () => {
+    const wrong = pairs().filter(([english, turkish]) => /\} oyuncusu/.test(turkish) && !TURKISH_PLAYER_LINES.has(english));
+    expect(wrong).toEqual([]);
+  });
+
+  it("R9596000 Turkish keeps one word for each thing", () => {
+    for (const { english, says, never } of TURKISH_WORDS) {
+      const lines = pairs().filter(([key]) => english.test(key));
+      expect(lines.length, String(english)).toBeGreaterThan(0);
+      const wrong = lines.filter(([, turkish]) => !says.test(turkish) || never?.test(turkish) === true);
+      expect(wrong.filter(([key]) => key !== "A battle cry"), String(english)).toEqual([]);
+    }
+  });
+
+  it("R9596000 Turkish keeps every number the English writes", () => {
+    // "Best of 1" and "1st place" are words in Turkish: Tek maç, Birincilik.
+    const wrong = pairs().filter(([english, turkish]) => {
+      const kept = writtenNumbers(turkish);
+      return !/Best of 1|1st place/.test(english) && writtenNumbers(english).some((number) => !kept.includes(number));
+    });
+    expect(wrong).toEqual([]);
   });
 });

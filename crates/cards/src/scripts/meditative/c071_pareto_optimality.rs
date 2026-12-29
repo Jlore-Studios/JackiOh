@@ -1,5 +1,5 @@
 //! Meditative #71, Pareto Optimality (SPEC §8.8 row 71), the card face of ME-PARETO
-//! (MD-D28–MD-D30, R1125, R1126, R64, R222, R17, R70, R643, R645).
+//! (MD-D28–MD-D30, R1125, R1126, R64, R222, R17, R70, R643, R645, R10041002).
 //! Cry: summon The Cane (`meditative-071-1`), remembered as `"cane"`. While this listens, each opponent
 //! play is judged against their other playable cards (`pareto.watching`); a `cardResolved` for a
 //! non-optimal one sends the Cane at a random enemy. Radiant: a Radiant Cane, and an opponent's emote
@@ -274,6 +274,15 @@ mod tests {
                 .iter()
                 .any(|body| matches!(body, ActionBody::Emote { .. }))
         );
+    }
+
+    #[test]
+    fn r10041002_radiant_hears_a_collected_emote() {
+        for emote in jackioh_engine::COLLECTED_EMOTE_IDS {
+            let mut s = pareto_game(true);
+            s.act(ActionBody::Emote { emote: *emote }, P2, emote.as_str());
+            s.expect_events(json!(["emoted", "attackDeclared"]));
+        }
     }
 
     /// Counterspell (Classic #17).

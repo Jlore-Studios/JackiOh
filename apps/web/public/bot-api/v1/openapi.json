@@ -888,7 +888,31 @@
           "cool",
           "gasp",
           "salute",
-          "party"
+          "party",
+          "popcorn",
+          "coffee",
+          "dice",
+          "mind-blown",
+          "clover",
+          "melting",
+          "snail",
+          "vanilla-nod",
+          "gary-wink",
+          "timmy-dash",
+          "dfender-block",
+          "shredder-beep",
+          "crown",
+          "treasure",
+          "felinors-purr",
+          "silas-juggle",
+          "fiender-pounce",
+          "wagtoggle-roar",
+          "big-max-boom",
+          "tyrant-glare",
+          "starship-launch",
+          "doomsayer-doom",
+          "void-stare",
+          "yilegpt-think"
         ]
       },
       "Format": {
@@ -896,7 +920,8 @@
           "core",
           "classic",
           "meditative",
-          "stinkyscape"
+          "stinkyscape",
+          "vainglorious"
         ]
       },
       "FormatPick": {

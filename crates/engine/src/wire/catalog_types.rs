@@ -244,6 +244,10 @@ string_union! {
         Minion = "Minion",
         Trace = "Trace",
         RollLock = "Roll-Lock",
+        /// R10226000: an animal or a monster. No tribal tag.
+        Beast = "Beast",
+        /// R10226000: a ship, a Starship Piece or a drone of one. No tribal tag.
+        Fleet = "Fleet",
         Token = "Token",
     }
 }
@@ -574,6 +578,7 @@ format_table![
     Classic = "classic" { name: "Classic", sets: [Core, Classic, ClassicPlus] },
     Meditative = "meditative" { name: "Meditative", sets: [Core, Meditative, MeditativePlus] },
     Stinkyscape = "stinkyscape" { name: "Stinkyscape", sets: [Stinkyscape, StinkyscapePlus, StinkyscapePlusPlus] },
+    Vainglorious = "vainglorious" { name: "Vainglorious", sets: [Vainglorious, VaingloriousPlus] },
 ];
 
 impl Format {
@@ -2293,7 +2298,7 @@ mod tests {
     #[test]
     fn r6368000_the_format_table_holds_one_row_per_format_and_every_formats_sets_ship() {
         use SetName::*;
-        let expected: [(Format, &str, &str, &[SetName]); 4] = [
+        let expected: [(Format, &str, &str, &[SetName]); 5] = [
             (Format::Core, "core", "Core", &[Core]),
             (
                 Format::Classic,
@@ -2312,6 +2317,12 @@ mod tests {
                 "stinkyscape",
                 "Stinkyscape",
                 &[Stinkyscape, StinkyscapePlus, StinkyscapePlusPlus],
+            ),
+            (
+                Format::Vainglorious,
+                "vainglorious",
+                "Vainglorious",
+                &[Vainglorious, VaingloriousPlus],
             ),
         ];
         assert_eq!(FORMAT_TABLE.len(), expected.len());

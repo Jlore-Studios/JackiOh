@@ -192,6 +192,11 @@ export type CardFaceProps = {
    */
   lazyArt?: boolean;
   /**
+   * R10185000: a face shown for a moment over the board (a drawn card's reveal) holds still and takes none of the
+   * moving slots from the cards that stay.
+   */
+  still?: boolean;
+  /**
    * #7458: an in-play face's delivered file loads with the board (CardArt `eagerArt`) instead of as the
    * window scrolls near. Off by default, so a grid, dialog, preview, sheet or log face keeps today's
    * `loading="lazy"` without touching it.
@@ -387,6 +392,7 @@ function CardFace({
   layout = "full",
   className,
   lazyArt = false,
+  still = false,
   eagerArt = false,
   fetchPriority,
   ascentLevel,
@@ -502,6 +508,7 @@ function CardFace({
     (artMoves || moving || signed || immersive || engaged || cosmeticAppearance.animates || diorama !== null) &&
       settings.animatedFoil &&
       !lazyArt &&
+      !still &&
       live.onScreen,
     { hovered: live.hovered, rarity: slotRarityOf(rarity) },
   );

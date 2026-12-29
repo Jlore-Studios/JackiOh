@@ -8,7 +8,7 @@ import type { ReactElement } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PortraitId } from "@jackioh/shared";
-import { EMOJI_EMOTE_IDS, EMOTE_IDS, PORTRAIT_IDS, VOICE_EMOTE_IDS } from "@jackioh/shared";
+import { DEALT_EMOJI_EMOTE_IDS, PORTRAIT_IDS, VOICE_EMOTE_IDS } from "@jackioh/shared";
 
 import { VOICE_PRIORITY } from "../audio/constants.ts";
 import { setAudioEngineForTests } from "../audio/engine.ts";
@@ -240,7 +240,7 @@ describe("the picker gives the focus back (#1569)", () => {
 });
 
 describe("the emote previews (R644)", () => {
-  it("R644 R1343 a tile's Preview opens the whole pool — five voice lines and every emoji a game may deal", () => {
+  it("R644 R1343 a tile's Preview opens the five voice lines and every emoji a game may deal", () => {
     render(picker("gary"));
     openPicker();
     expect(screen.queryByTestId("portrait-preview-panel")).toBeNull();
@@ -251,12 +251,12 @@ describe("the emote previews (R644)", () => {
     for (const emote of VOICE_EMOTE_IDS) {
       expect(within(panel).getByTestId(`emote-preview-${emote}`)).toBeInTheDocument();
     }
-    for (const emote of EMOJI_EMOTE_IDS) {
+    for (const emote of DEALT_EMOJI_EMOTE_IDS) {
       const item = within(panel).getByTestId(`emote-preview-${emote}`);
       expect(item).toHaveAttribute("aria-label", EMOJI_LABEL[emote]);
     }
-    // One control for each emote of the pool, whichever eight a game deals (R1340).
-    expect(within(panel).getAllByRole("button")).toHaveLength(EMOTE_IDS.length);
+    // One control for each emote that is everybody's (R1340); a collected one is previewed where it is picked (R10041001).
+    expect(within(panel).getAllByRole("button")).toHaveLength(VOICE_EMOTE_IDS.length + DEALT_EMOJI_EMOTE_IDS.length);
   });
 
   it("R644 a voice preview speaks the previewed portrait's own line and shows its bubble", () => {

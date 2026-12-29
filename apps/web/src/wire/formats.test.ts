@@ -47,6 +47,7 @@ describe("R6371000 the format table as the picker reads it", () => {
     expect(newestInFormat("classic")).toBe("Classic+");
     expect(newestInFormat("meditative")).toBe("Meditative+");
     expect(newestInFormat("stinkyscape")).toBe("Stinkyscape++");
+    expect(newestInFormat("vainglorious")).toBe("Vainglorious+");
     // No one format is known for all sets or a random one.
     expect(newestInFormat(FORMAT_ALL)).toBeNull();
     expect(newestInFormat(FORMAT_RANDOM)).toBeNull();
@@ -54,6 +55,12 @@ describe("R6371000 the format table as the picker reads it", () => {
       const newest = newestInFormat(row.format);
       expect(newest === null ? false : row.sets.includes(newest)).toBe(true);
     }
+  });
+
+  it("R10232000 Vainglorious is offered last, with its two sets and no other", () => {
+    expect(formatPicks().at(-1)).toBe("vainglorious");
+    expect(formatSets("vainglorious")).toEqual(["Vainglorious", "Vainglorious+"]);
+    expect(leanInFormat("Core", "vainglorious")).toBeNull();
   });
 
   it("R6371000 a lean outside the format reads as none, and all or random filter nothing", () => {
