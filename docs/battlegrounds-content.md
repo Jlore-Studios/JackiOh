@@ -52,8 +52,8 @@ Two are new to this mode. Both match how the cards are already drawn: the art di
 Ordinary people who are dangerous in a group. **Play pattern:** Buff the whole tribe, hold a Taunt line, share Divine Shield, and finish with Poisonous for everyone.
 
 - **Enablers:** Personal Trainer, Arg Arg Defender, Selfless Protector
-- **Scalers:** Joon Juicer, Bloodforged Crusader, Ravager
-- **Payoffs:** Human Harbinger, Siva 2, Radiant Saintess
+- **Scalers:** Joon Juicer, Bloodforged Crusader, Ravager, Life Mage, Tutorial Master
+- **Payoffs:** Human Harbinger, Siva 2, Radiant Saintess, Commander of the Guard
 - **Members:** Spikey Steven, Personal Trainer, Intrepid Initiate, The Trickster, Right-house defender, Arg Arg Defender, Knife Juggler, Cosplayer, Arm of the Jempire, Joon Juicer, Ravager, Selfless Protector, Human Harbinger, Bloodforged Crusader, Rush Token Boss, Starfleet Commander, Siva 2, Radiant Saintess, Felinor Fiender
 - **New:** Neighborhood Watch, Medina Outfitter, Life Mage, Tutorial Master, Commander of the Guard
 
@@ -62,8 +62,8 @@ Ordinary people who are dangerous in a group. **Play pattern:** Buff the whole t
 Cats that will not stay dead. **Play pattern:** Trade small bodies, refill lanes through Death and Reborn, steal the best enemy Unit.
 
 - **Enablers:** 𓃠, Duplicating Felinors, Growing Felinor
-- **Scalers:** Cosplayer, Right-Hand Felinor, Felinor Flagbearer
-- **Payoffs:** Shrinking Felinor, Felinor Commander, Felinor Fiender
+- **Scalers:** Cosplayer, Right-Hand Felinor, Felinor Flagbearer, Make-a-Wish Felinor
+- **Payoffs:** Shrinking Felinor, Felinor Commander, Felinor Fiender, Big Felinor
 - **Members:** Duplicating Felinors, 𓃠, Felinor Forager, Cosplayer, Right-Hand Felinor, Tubbs, Felinor Containment Chamber, Growing Felinor, Recurring Felinor, Sentient Cat Ears, Felinor Flagbearer, Guerilla Felinor, GIGA Felinor, Paltry Felinor, Shrinking Felinor, "Miss" Mrow, Felinor Reanimator, Felinor Fiender, Felinor Commander
 - **New:** Nine-Lives Accountant, Old-Timer Catboy, Make-a-Wish Felinor, Big Felinor
 
@@ -72,7 +72,7 @@ Cats that will not stay dead. **Play pattern:** Trade small bodies, refill lanes
 Knock-off machines that improve while nobody is looking. **Play pattern:** Survive the early rounds, grow every shop, come back by Reborn, copy what the enemy built.
 
 - **Enablers:** Plagiarized: Patient Machine, Plagiarized: Crash Test Dummy
-- **Scalers:** Plagiarized: Seedling Mind, Plagiarized: Emergent Mind, Plagiarized: Gestalt
+- **Scalers:** Plagiarized: Seedling Mind, Plagiarized: Emergent Mind, Plagiarized: Gestalt, Plagiarized: Ouroboros Engine
 - **Payoffs:** Plagiarized: Loopback, Who Returns, Plagiarized: Phoenix Protocol, Plagiarized: Model Collapse
 - **Members:** Plagiarized: Scrap Prototype, Plagiarized: Crash Test Dummy, Plagiarized: Patient Machine, Plagiarized: Seedling Mind, Plagiarized: Evolutionary Loop, Plagiarized: Spark Plug, Plagiarized: Cluster Drone, Plagiarized: Revenant Process, Plagiarized: Mirror Firewall, Plagiarized: Overparameterized, Plagiarized: Exponent, Plagiarized: Gestalt, Plagiarized: Emergent Mind, Plagiarized: Loopback, Who Returns, Plagiarized: Copycat Drone, Plagiarized: Assault Mainframe, Plagiarized: Phoenix Protocol, Plagiarized: Model Collapse
 - **New:** Plagiarized: Group Project, Plagiarized: Version History, Plagiarized: Ouroboros Engine
@@ -82,7 +82,7 @@ Knock-off machines that improve while nobody is looking. **Play pattern:** Survi
 Ships, and the parts that become one. **Play pattern:** Field Starship Pieces, lose them, and win with the Starship built from the wreckage.
 
 - **Enablers:** More Padding, Shield Booster, Spacemine
-- **Scalers:** Ultra Capacitor, RR-5000, Starport
+- **Scalers:** Ultra Capacitor, RR-5000, Starport, Anchor
 - **Payoffs:** Starfleet Commander, Splicing Matrix, Paragon-X
 - **Members:** More Padding, Ultralight Chassis, Shield Booster, Felinor Containment Chamber, Spacemine, Flaming Rounds, Shield Amplifier, Stratos, Servo Surge, Ultra Capacitor, Hull Booster, RR-5000, Reality Stabilizer, Overdrive Module, Starport, Starfleet Commander, Trila 3, Splicing Matrix, Paragon-X
 - **New:** Salvage Tug, Keel Layer, Anchor
@@ -92,8 +92,8 @@ Ships, and the parts that become one. **Play pattern:** Field Starship Pieces, l
 Everything with teeth. **Play pattern:** Attack first, grow on kills, attack again.
 
 - **Enablers:** A Wee Whelp, Boulder Fist Ogre, Direwolf
-- **Scalers:** Corpse Eater, Krul, Mulch Muncher
-- **Payoffs:** Carnivorous Cube, High Evolutionary, Blackclaw
+- **Scalers:** Corpse Eater, Krul, Mulch Muncher, Prem Panther, Grumpjaw
+- **Payoffs:** Carnivorous Cube, High Evolutionary, Blackclaw, The Kraken
 - **Members:** A Wee Whelp, Jewelosco Scarab, Sheeople, Boulder Fist Ogre, Space Invader, Lone Drifter, Corpse Eater, Vicious Fledgeling, Direwolf, Moths to the Flame, Recessive Replicators, Gargantuar, Krul, Carnivorous Cube, Twin Tyrant, Mulch Muncher, High Evolutionary, Blackclaw
 - **New:** Litter Runt, Alpha's Understudy, Apex Committee, Prem Panther, Lane Eater, Grumpjaw, The Kraken
 
@@ -459,7 +459,6 @@ Named after an existing card on purpose: Stimmycheck, Midlane Menace, Cull, Recy
 
 ## What was looked at first
 
-- **The Propagation's Wasp:** its script copies buffs too, so a buffed Wasp can fill the board with copies. In 2,000 lobbies it did little.
 - **Double Counting** with Carnivorous Cube, Recessive Replicators or Selfless Protector: ordinary.
 - **Siva 2** (every Human Poisonous) with Right-house defenders and Divine Shield: ordinary for tier 6.
 - **Growing Felinor:** four bodies from one tier-3 card: ordinary.
