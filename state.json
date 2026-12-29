@@ -69841,6 +69841,10 @@
       "10171": {
         "at": "2026-12-29T09:12:41Z",
         "why": "Board.tsx:202-209 builds locked/hindered into the hover title while .mana-text prints only current/max, and touchTitles.registry.ts:33 admits those counts ride on hover only."
+      },
+      "10172": {
+        "at": "2026-12-29T09:12:47Z",
+        "why": "RunningPanel.tsx:204-208 and :501-509 keep Iteration and Decisiveness meanings in hover-only titles that sort on tap, and touchTitles.registry.ts:155-156 plus tabs/Segmented.tsx:78 admit the gap #7840's legend pattern already closes."
       }
     },
     "auto_approved": [
