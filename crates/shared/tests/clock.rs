@@ -5,10 +5,10 @@ use jackioh_engine::PlayerId::{self, P1, P2};
 use jackioh_engine::config::KY_COMPETITION_SECONDS;
 use jackioh_shared::config::{
     DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES, MATCH_SERVER_ACTION_RETRY_MS, MULLIGAN_CLOCK_SECONDS,
-    PROMPT_CLOCK_SECONDS, TURN_CLOCK_SECONDS,
+    PROMPT_CLOCK_SECONDS,
 };
 use jackioh_shared::host::clock::{
-    ClockExpiry, ClockView, MatchClock, SequenceClockView, initial_clocks, match_ceiling_at,
+    ClockExpiry, ClockView, MatchClock, SequenceClockView, initial_clocks, match_ceiling_at, turn_clock_ms,
 };
 use jackioh_shared::host::timer::{Fx, TimerCommand, TimerKey};
 use serde_json::{Value, json};
@@ -46,7 +46,7 @@ impl Sim {
             fx: Fx::default(),
             timers: Vec::new(),
             expiries: Vec::new(),
-            turn_ms: int(TURN_CLOCK_SECONDS) * SECOND,
+            turn_ms: turn_clock_ms(1),
             prompt_ms: int(PROMPT_CLOCK_SECONDS) * SECOND,
             mulligan_ms: int(MULLIGAN_CLOCK_SECONDS) * SECOND,
             grace_ms: int(DISCONNECT_GRACE_SECONDS) * SECOND,
@@ -155,6 +155,11 @@ fn mulligan_window(owed: &[PlayerId]) -> ClockView {
     ClockView { turn: 0, active: P1, mulligan_owed: owed.to_vec(), ..view() }
 }
 
+/// A 90 s turn: it outlasts the mulligan, the grace and a question sequence.
+fn late() -> ClockView {
+    ClockView { turn: 13, ..view() }
+}
+
 fn asking_p2(id: &str) -> ClockView {
     ClockView { pending_for: Some(P2), prompt_id: Some(id.to_string()), ..view() }
 }
@@ -203,6 +208,68 @@ mod match_clock {
 
         h.sleep(1);
         assert_eq!(h.expiries, vec![ClockExpiry::Turn { player: P1 }]);
+    }
+
+    #[test]
+    fn r10197000_the_turn_clock_climbs_45_60_75_90_and_stays_at_90() {
+        // Each step's turns, both seats, to the turn cap.
+        let turns: [(i32, i64); 16] = [
+            (1, 45),
+            (2, 45),
+            (3, 45),
+            (4, 45),
+            (5, 60),
+            (6, 60),
+            (7, 60),
+            (8, 60),
+            (9, 75),
+            (10, 75),
+            (11, 75),
+            (12, 75),
+            (13, 90),
+            (14, 90),
+            (59, 90),
+            (60, 90),
+        ];
+        for (turn, seconds) in turns {
+            let active = if turn % 2 == 1 { P1 } else { P2 };
+            let length = seconds * SECOND;
+            let mut h = Sim::new(0);
+            h.sync(&ClockView { turn, active, ..view() });
+            assert_eq!(h.deadline("turnDeadline"), Some(h.now + length), "turn {turn}");
+            assert_eq!(h.remaining_for(active), Some(length), "turn {turn}");
+            h.sleep(length - 1);
+            assert_eq!(h.expiries, vec![], "turn {turn}");
+            h.sleep(1);
+            assert_eq!(h.expiries, vec![ClockExpiry::Turn { player: active }], "turn {turn}");
+        }
+    }
+
+    #[test]
+    fn r10197000_a_setup_question_runs_on_the_first_step() {
+        assert_eq!(turn_clock_ms(0), 45 * SECOND);
+        let mut h = Sim::new(0);
+        h.sync(&ClockView { turn: 0, active: P1, pending_for: Some(P1), ..view() });
+        assert_eq!(h.deadline("turnDeadline"), Some(h.now + 45 * SECOND));
+    }
+
+    #[test]
+    fn r10197000_a_paused_turn_resumes_with_the_time_it_had_left() {
+        for (turn, seconds) in [(5, 60), (13, 90)] {
+            let on = ClockView { turn, ..view() };
+            let left = (seconds - 20) * SECOND;
+            let mut h = Sim::new(0);
+            h.sync(&on);
+            h.sleep(20 * SECOND);
+            h.sync(&ClockView { pending_for: Some(P2), ..on.clone() });
+            h.sleep(25 * SECOND);
+            h.sync(&on);
+            assert_eq!(h.deadline("turnDeadline"), Some(h.now + left), "turn {turn}");
+            h.sleep(left - 1);
+            assert_eq!(h.expiries, vec![], "turn {turn}");
+            h.sleep(1);
+            assert_eq!(h.expiries, vec![ClockExpiry::Turn { player: P1 }], "turn {turn}");
+        }
     }
 
     #[test]
@@ -387,16 +454,16 @@ mod match_clock {
     #[test]
     fn keeps_the_turn_clock_running_while_a_player_is_disconnected_9_5() {
         let mut h = Sim::new(0);
-        h.sync(&view());
+        h.sync(&late());
         let deadline = h.deadline("turnDeadline");
 
         h.start_grace(P2, None);
         // §9.5: the clock keeps running while a player is disconnected.
         assert_eq!(h.deadline("turnDeadline"), deadline);
 
-        h.sleep(h.turn_ms);
+        h.sleep(turn_clock_ms(13));
         assert_eq!(h.expiries, vec![ClockExpiry::Grace { player: P2 }, ClockExpiry::Turn { player: P1 }]);
-        assert!(h.grace_ms < h.turn_ms);
+        assert!(h.grace_ms < turn_clock_ms(13));
     }
 
     #[test]
@@ -510,11 +577,11 @@ mod match_clock {
         assert_eq!(h.remaining_for(P2), Some(1));
         h.sleep(1);
         assert_eq!(h.expiries, vec![ClockExpiry::Mulligan]);
-        assert!(h.mulligan_ms < h.turn_ms);
 
         h.sync(&mulligan_window(&[P2]));
         h.sleep(h.mulligan_ms * 2);
         assert_eq!(h.expiries, vec![ClockExpiry::Mulligan]);
+        assert!(h.now - EPOCH > turn_clock_ms(60), "PREMISE: the window outlasted the longest turn");
     }
 
     #[test]
@@ -547,9 +614,10 @@ mod match_clock {
         assert_eq!(h.remaining_for(P1), Some(h.turn_ms));
         assert_eq!(h.remaining_for(P2), None);
 
-        h.sleep(h.mulligan_ms);
+        h.sleep(h.turn_ms - 1);
         assert_eq!(h.expiries, vec![]);
-        h.sleep(h.turn_ms - h.mulligan_ms);
+        assert!(h.now > EPOCH + h.mulligan_ms, "PREMISE: past the cancelled mulligan deadline");
+        h.sleep(1);
         assert_eq!(h.expiries, vec![ClockExpiry::Turn { player: P1 }]);
     }
 
@@ -709,7 +777,7 @@ mod r389_the_match_ceiling_doubled_with_the_turn_cap_patch_v0_2_0_b4_3 {
     use super::*;
 
     /// B4.3, R389: the engine's turn cap.
-    const PLAYER_TURNS_AT_CAP: i64 = 60;
+    const PLAYER_TURNS_AT_CAP: i32 = 60;
 
     #[test]
     fn r389_the_hard_ceiling_is_120_minutes_and_the_server_runs_with_it() {
@@ -719,7 +787,8 @@ mod r389_the_match_ceiling_doubled_with_the_turn_cap_patch_v0_2_0_b4_3 {
 
     #[test]
     fn r389_a_game_that_plays_every_turn_to_the_cap_at_a_full_turn_clock_ends_on_the_cap_not_the_ceiling() {
-        let longest_game_ms = PLAYER_TURNS_AT_CAP * int(TURN_CLOCK_SECONDS) * SECOND;
+        let longest_game_ms: i64 = (1..=PLAYER_TURNS_AT_CAP).map(turn_clock_ms).sum();
+        assert_eq!(longest_game_ms, 84 * MINUTE);
         assert!(longest_game_ms < int(MATCH_CEILING_MINUTES) * MINUTE);
         assert!(longest_game_ms > 60 * MINUTE);
     }
@@ -740,7 +809,7 @@ mod r1563006_the_question_sequence_clock {
         ClockView {
             pending_for: Some(P1),
             sequence: Some(SequenceClockView { player: P1, streak, prompt_id: prompt_id.to_string() }),
-            ..view()
+            ..late()
         }
     }
 
@@ -767,10 +836,10 @@ mod r1563006_the_question_sequence_clock {
         let mut h = Sim::new(0);
         h.sync(&asking(0, "q1"));
         h.sleep(50 * SECOND);
-        h.sync(&view());
+        h.sync(&late());
         h.sleep(20 * SECOND);
         assert_eq!(h.expiries, vec![]);
-        h.sync(&ClockView { turn: 3, ..asking(0, "q9") });
+        h.sync(&ClockView { turn: 15, ..asking(0, "q9") });
         h.sleep(sequence_ms() - 1);
         assert_eq!(h.expiries, vec![]);
         h.sleep(1);
@@ -781,10 +850,10 @@ mod r1563006_the_question_sequence_clock {
     fn r1563006_it_runs_beside_the_turn_clock_never_instead_of_it() {
         let mut h = Sim::new(0);
         h.sync(&asking(0, "q1"));
-        assert_eq!(h.remaining_for(P1), Some(h.turn_ms));
+        assert_eq!(h.remaining_for(P1), Some(turn_clock_ms(13)));
         h.sleep(sequence_ms());
         assert_eq!(h.expiries, vec![ClockExpiry::Sequence { player: P1 }]);
-        h.sleep(h.turn_ms - sequence_ms());
+        h.sleep(turn_clock_ms(13) - sequence_ms());
         assert_eq!(h.expiries, vec![ClockExpiry::Sequence { player: P1 }, ClockExpiry::Turn { player: P1 }]);
     }
 
@@ -806,7 +875,7 @@ mod r1563006_the_question_sequence_clock {
         assert_eq!(h.expiries, vec![]);
         h.sleep(10 * SECOND);
         assert_eq!(h.expiries, vec![ClockExpiry::Sequence { player: P1 }]);
-        assert!(h.now < EPOCH + h.turn_ms, "PREMISE: the turn clock has not run out");
+        assert!(h.now < EPOCH + turn_clock_ms(13), "PREMISE: the turn clock has not run out");
     }
 
     /// R1563006: a question met mid-sequence with no window open opens a full one (implicit-states §13 T15).

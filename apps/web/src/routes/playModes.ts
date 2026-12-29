@@ -73,7 +73,7 @@ export type PlayCard = {
 
 /**
  * How long one game of a card takes, in minutes, shortest and longest: what a player should plan for, a
- * presentation estimate and no rule (the spec fixes only the 75 s turn clock and the 120 minute ceiling, §2.8).
+ * presentation estimate and no rule (the spec fixes only the 45 to 90 s turn clock, R10197000, and the 120 minute ceiling, §2.8).
  * The daily card has none: its line says how long a move may take (`DAILY_TIME_PER_MOVE_DAYS`).
  */
 export const GAME_MINUTES: Readonly<Record<Exclude<PlayCardId, "daily">, readonly [number, number]>> = {

@@ -9,7 +9,7 @@ import type { ReactElement } from "react";
 import { registeredCatalog } from "@jackioh/engine";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
-import { DISCONNECT_GRACE_SECONDS, MATCH_OVER_CLOSE_CODE, MULLIGAN_CLOCK_MS, POST_GAME_FRAME_VERSION, RANK_STREAK_FLAME_LENGTH as N, SEAT_TAKEN_CLOSE_CODE, SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED, TURN_CLOCK_MS, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL, WS_CLOSE_NOT_FOUND } from "@jackioh/server-config";
+import { DISCONNECT_GRACE_SECONDS, MATCH_OVER_CLOSE_CODE, MULLIGAN_CLOCK_MS, POST_GAME_FRAME_VERSION, RANK_STREAK_FLAME_LENGTH as N, SEAT_TAKEN_CLOSE_CODE, SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED, TURN_CLOCK_STEP_SECONDS, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL, WS_CLOSE_NOT_FOUND } from "@jackioh/server-config";
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { resetAudioSettingsForTests } from "../audio/settings.ts";
@@ -518,6 +518,9 @@ describe("R268 the mulligan clock beside End turn", () => {
 });
 
 describe("R439 the turn clock's last 30 seconds beside End turn", () => {
+  /** R10197000: the turn clock's first step, which turn 4 runs on. */
+  const firstStepMs = (TURN_CLOCK_STEP_SECONDS[0] ?? 0) * 1000;
+
   function clockFrame(now: number, ms: number | null): string {
     return JSON.stringify({
       type: "clock",
@@ -560,6 +563,21 @@ describe("R439 the turn clock's last 30 seconds beside End turn", () => {
     }
   });
 
+  it("R10197000 the match board's clock reads its full length from the view's turn", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    act(() => {
+      live().onopen?.({});
+      live().onmessage?.({ data: JSON.stringify({ type: "view", view: baseView({ viewer: "p1", active: "p1", turn: 13 }) }) });
+      live().onmessage?.({ data: clockFrame(1_000_000, 90_000) });
+    });
+    expect(screen.getByTestId("turn-clock")).toHaveAttribute("data-total-ms", "90000");
+    act(() => {
+      live().onmessage?.({ data: JSON.stringify({ type: "view", view: baseView({ viewer: "p1", active: "p2", turn: 6 }) }) });
+      live().onmessage?.({ data: clockFrame(1_001_000, 60_000) });
+    });
+    expect(screen.getByTestId("turn-clock")).toHaveAttribute("data-total-ms", "60000");
+  });
+
   it("R439 a view on the next turn never reads the last turn's deadline, even before its own frame lands", () => {
     render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
     const now = 1_000_000;
@@ -574,14 +592,14 @@ describe("R439 the turn clock's last 30 seconds beside End turn", () => {
     // The viewer's turn begins: its view first, the server's fresh frame just after.
     act(() => {
       live().onmessage?.({
-        data: JSON.stringify({ type: "view", view: baseView({ viewer: "p1", active: "p1", turn: 4, clockMs: TURN_CLOCK_MS }) }),
+        data: JSON.stringify({ type: "view", view: baseView({ viewer: "p1", active: "p1", turn: 4, clockMs: firstStepMs }) }),
       });
     });
     expect(clockRoot(), "the old turn's 5 seconds are not the new turn's").toHaveAttribute("data-clock-urgency", "none");
-    expect(screen.getByTestId("clock-you")).toHaveTextContent(formatClock(TURN_CLOCK_MS));
+    expect(screen.getByTestId("clock-you")).toHaveTextContent(formatClock(firstStepMs));
 
     act(() => {
-      live().onmessage?.({ data: clockFrame(now + 1_000, TURN_CLOCK_MS) });
+      live().onmessage?.({ data: clockFrame(now + 1_000, firstStepMs) });
     });
     expect(clockRoot()).toHaveAttribute("data-clock-urgency", "none");
     expect(screen.getByTestId("clock-you")).toHaveAttribute("data-kind", "turn");

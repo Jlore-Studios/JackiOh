@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { MATCH_CEILING_MS, TURN_CLOCK_MS } from "@jackioh/server-config";
+import { MATCH_CEILING_MS, TURN_CLOCK_STEP_SECONDS } from "@jackioh/server-config";
 import Clock, { type ClockFrame, type ClockProps } from "./Clock.tsx";
 import { TURN_CLOCK_FINAL_MS } from "./clockConstants.ts";
 import { finalFraction, fuseGeometry } from "./clockUrgency.ts";
@@ -43,7 +43,7 @@ function urgentProps(leftMs: number, at: { ms: number }): ClockProps {
       ceilingAt: NOW + MATCH_CEILING_MS,
     },
   };
-  return { youMs: null, opponentMs: null, viewer: "p1", activePlayer: "p1", frame, monotonic: monotonicAt(at) };
+  return { youMs: null, opponentMs: null, turn: 1, viewer: "p1", activePlayer: "p1", frame, monotonic: monotonicAt(at) };
 }
 
 /** `fuseGeometry`'s 0–100 numbers in the units the spark now rides: viewport units, since the fuse
@@ -62,7 +62,7 @@ function sparkEl(): HTMLElement {
 describe("#7552 — the fuse spark rides translate, never left/top", () => {
   it("#7552 during urgency the spark element positions with translate only", () => {
     const left = TURN_CLOCK_FINAL_MS - 8_000;
-    expect(left).toBeLessThan(TURN_CLOCK_MS);
+    expect(left).toBeLessThan((TURN_CLOCK_STEP_SECONDS[0] ?? 0) * 1000);
     render(<Clock {...urgentProps(left, { ms: 0 })} />);
     expect(screen.getByTestId("turn-clock-fuse")).toHaveAttribute("data-urgency", "final");
 

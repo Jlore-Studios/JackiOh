@@ -21,7 +21,7 @@ use jackioh_server::config::{
     DISCONNECT_GRACE_SECONDS, MALFORMED_FRAMES_PER_WINDOW, MATCH_ACTIONS_PER_SECOND, MATCH_CEILING_MINUTES,
     MULLIGAN_CLOCK_SECONDS, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, RATING_DEVIATION_START,
     RATING_VOLATILITY_START, REJECTION_ALERT_THRESHOLD, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
-    SEAT_TAKEN_CLOSE_REASON, TURN_CLOCK_SECONDS,
+    SEAT_TAKEN_CLOSE_REASON,
 };
 use jackioh_server::db::store::{
     Db, MatchRow, PlayerSettingsLimits, PlayerSettingsMergeInput, StartMatchInput,
@@ -31,6 +31,7 @@ use jackioh_server::economy::store::{CardPicks, CardProficiency, CosmeticGrant, 
 use jackioh_server::loadout::EMOTE_HAND_KEYS;
 use jackioh_server::ranked::glicko2::{Glicko, rate_game_scored};
 use jackioh_shared::cosmetics::emote_cosmetic_id;
+use jackioh_shared::host::clock::turn_clock_ms;
 use serde_json::{Value, json};
 use tracing::subscriber::DefaultGuard;
 
@@ -71,8 +72,9 @@ fn float(value: impl Into<f64>) -> f64 {
     value.into()
 }
 
+/// R10197000: the full turn clock of turns 1 and 2, the first step.
 fn turn_ms() -> i64 {
-    int(TURN_CLOCK_SECONDS) * SECOND
+    turn_clock_ms(1)
 }
 
 fn mulligan_ms() -> i64 {
@@ -1203,6 +1205,10 @@ mod m6_t4_the_match_actor {
     {
         let h = harness(Options::default()).await;
 
+        // R10197000: the grace (60 s) outlasts a first-step turn (45 s), so p1's seat drops during turn 1:
+        // the turn clock runs out first, and the grace while p2 is still on turn 2.
+        h.p1.drop_transport();
+        h.idle().await;
         sleep_settled(turn_ms()).await;
         h.idle().await;
         assert_match(&h.last_row().await["action"], &json!({ "type": "timeout", "playerId": "p1" }));
@@ -1219,9 +1225,7 @@ mod m6_t4_the_match_actor {
         assert!(h.clocks().await["promptDeadline"].is_null());
         assert_eq!(h.actor.snapshot().active, P2);
 
-        h.p1.drop_transport();
-        h.idle().await;
-        sleep_settled(grace_ms()).await;
+        sleep_settled(grace_ms() - turn_ms()).await;
         h.idle().await;
         // R146: p2 is active by now, yet the result is stamped with p1's seat.
         assert_eq!(h.actor.snapshot().active, P2);
@@ -3165,7 +3169,8 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
         let at = h.actor.snapshot();
         assert_eq!((at.mulligan_owed.len(), at.phase, at.turn), (0, Phase::Main, 1));
 
-        sleep_settled(mulligan_ms()).await;
+        // R10197000: just short of turn 1's clock, which is as long as the mulligan's.
+        sleep_settled(turn_ms() - 1).await;
         h.idle().await;
         assert_eq!(h.rows().await.len(), 2);
         assert_eq!(errors(&h.p1), Vec::<Value>::new());

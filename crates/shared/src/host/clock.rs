@@ -22,8 +22,15 @@ use jackioh_engine::{PLAYER_IDS, PerPlayer, PlayerId};
 use super::timer::{Countdown, Fx, TimerKey};
 use crate::config::{
     DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES, MS_PER_MINUTE, MS_PER_SECOND, MULLIGAN_CLOCK_SECONDS,
-    PROMPT_CLOCK_SECONDS, TURN_CLOCK_SECONDS,
+    PROMPT_CLOCK_SECONDS, TURN_CLOCK_ROUNDS_PER_STEP, TURN_CLOCK_STEP_SECONDS,
 };
+
+/// R10197000: player-turn `turn`'s full clock; setup's turn 0 takes the first step, the last step holds.
+pub fn turn_clock_ms(turn: i32) -> i64 {
+    let per_step = TURN_CLOCK_ROUNDS_PER_STEP * PLAYER_IDS.len() as i32;
+    let step = usize::try_from((turn - 1).max(0) / per_step).unwrap_or(0);
+    TURN_CLOCK_STEP_SECONDS[step.min(TURN_CLOCK_STEP_SECONDS.len() - 1)] * MS_PER_SECOND
+}
 
 /// R79: the ceiling is one deadline from the match's start.
 pub fn match_ceiling_at(started_at: i64) -> i64 {
@@ -204,7 +211,7 @@ impl MatchClock {
             stopped: false,
             owner: None,
             turn_key: None,
-            remaining: TURN_CLOCK_SECONDS * MS_PER_SECOND,
+            remaining: turn_clock_ms(0),
             turn: Countdown::default(),
             holder: None,
             prompt_for: None,
@@ -218,10 +225,6 @@ impl MatchClock {
             sequence_player: None,
             ceiling: None,
         }
-    }
-
-    fn turn_ms() -> i64 {
-        TURN_CLOCK_SECONDS * MS_PER_SECOND
     }
 
     fn prompt_ms() -> i64 {
@@ -375,7 +378,7 @@ impl MatchClock {
             self.turn_key = Some(key);
             self.owner = Some(view.active);
             self.turn.cancel(TimerKey::Turn, fx);
-            self.remaining = Self::turn_ms();
+            self.remaining = turn_clock_ms(view.turn);
         }
 
         let pending_for = view.pending_for;
