@@ -5311,6 +5311,7 @@
     "10131": {
       "action": "build",
       "asks": [],
+      "interruptions": 0,
       "kind": "build",
       "last_findings": [],
       "live": "building",
