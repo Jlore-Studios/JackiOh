@@ -3214,20 +3214,23 @@
         "built_by": "claude-8",
         "carried": {
           "by": "`claude` (strong)",
-          "conflicts": [],
-          "from": "24d7c1a1cd00312ac58f579efc6d3dec7b12cef7",
-          "main": "102dafadf9b56caee2fb1ba6219d4149396a9b0d"
+          "conflicts": [
+            "apps/web/src/game/Board.tsx",
+            "apps/web/src/game/contract.ts"
+          ],
+          "from": "f005523fc6496967aba2a039988859cd5325a702",
+          "main": "42244493d210cf184c8cbfd0c2f97684118cc3db"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "52465847686",
+            "run": "52484608577",
             "tier": "strong"
           }
         ],
-        "sha": "f005523fc6496967aba2a039988859cd5325a702",
+        "sha": "e627749539e8385829babbc3e5ce5494760be2df",
         "tiers": {
           "claude": "strong"
         }
