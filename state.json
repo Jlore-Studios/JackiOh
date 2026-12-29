@@ -5972,9 +5972,11 @@
     "10142": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T04:39:03Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T05:07:15Z",
         "family": "muse",
@@ -5984,6 +5986,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an out-of-range Confirm answers a tap with its count words\"} -->\n- Tapping a greyed Confirm/Ready now shows the count words in a visible line by the actions bar and still sends nothing.\n- What changed and why: `PromptModal` in [Prompt.tsx](/home/runner/work/_temp/work/item-10134/apps/web/src/game/Prompt.tsx) keeps the last out-of-range tap (`countTap`, the view plus the picks it was tapped against, mirroring R515's `refusal`), and both `showSubmit` branches hand it to `PromptActions\u2026\n- How I tested it: `pnpm --dir apps/web test src/game/Prompt.test.tsx` passes all 80 tests, `pnpm --dir apps/web typecheck` is clean (it needed an 8G heap; the default heap core-dumped the tsc worker, which looks environmental), `pnpm exec eslint` on both touched files is clean, and `cargo fmt --chec\u2026\n- Decisions the issue left open: state lives in `PromptModal` rather than `PromptActions` so both submit branches share one lifetime; clearing is gate-based (view/pick identity) plus explicit clears in `send`, `pick`, and the fold toggle, with no timeout; the line sits first inside `.prompt-actions` \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10134 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10134/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10134,
       "kind": "review",
       "live": "reviewing",
