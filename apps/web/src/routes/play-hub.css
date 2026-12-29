@@ -402,6 +402,11 @@
   .play-detail .play-detail__art {
     height: 236px;
   }
+
+  /* A visitor's hub has the sign-in box above its cards, so the panel gives that height back and keeps its button in the window. */
+  .play-online--signed-out ~ * .play-detail__art {
+    height: 140px;
+  }
 }
 
 /* --- the wait: the mode's picture beside its lines and the status ------------------------------- */

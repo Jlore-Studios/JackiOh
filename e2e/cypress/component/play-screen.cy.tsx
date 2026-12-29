@@ -28,7 +28,10 @@ const VIEWPORTS = [
   { label: "phone", width: 390, height: 844 },
 ] as const;
 
-type Viewport = (typeof VIEWPORTS)[number];
+/** The shortest desktop window the menus are held to (spec 46). */
+const SHORT_DESKTOP = { width: 1280, height: 720 } as const;
+
+type Viewport = { readonly width: number; readonly height: number };
 
 /** Subpixel rounding between two boxes that start on the same line. */
 const EDGE_SLACK_PX = 1;
@@ -193,6 +196,20 @@ describe("#1578 #3729 the Play hub is one screen", () => {
       for (const group of ["online", "friends"] as const) cy.get(byTestid(playGroupTestid(group))).should("not.exist");
     });
   }
+
+  // R10049000: a mode's picture gives a visitor's hub the height the sign-in box takes, so the panel's button needs no scroll.
+  it("R10049000 signed out at 1280x720: the picked card's picture and its button are both in the window", () => {
+    cy.viewport(SHORT_DESKTOP.width, SHORT_DESKTOP.height);
+    cy.mount(<PlayRoute token={null} />);
+
+    cy.get(byTestid(playTestid.dungeon)).click();
+    cy.get(byTestid(playTestid.detail)).find(".mode-art__image").should("be.visible");
+    expectInView(SHORT_DESKTOP, [playTestid.signIn, playTestid.detailGo]);
+    cy.get(".play-body").should(($region) => {
+      const region = $region[0] as HTMLElement;
+      expect(region.scrollHeight, "the hub's region has nothing to scroll").to.be.at.most(region.clientHeight + EDGE_SLACK_PX);
+    });
+  });
 });
 
 /** #9499: the narrowest phone and the one the issue measured; both are under the 600 px of the touch sizes. */
