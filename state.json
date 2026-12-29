@@ -7388,6 +7388,8 @@
     "10168": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -7395,15 +7397,66 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9611,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "Five rules sentences with a {key|one|many} token were cut to a bare {key} and lost the noun and the word \"random\" that sat inside the token, so they print nonsense such as \"transform 2 in the opponent's hand\".",
+          "evidence": "Line 4997 'Transform {cards|random card|random cards} in your opponent's hand into Permafrost.' => '\u0e41\u0e1b\u0e25\u0e07{cards}\u0e43\u0e19\u0e21\u0e37\u0e2d\u0e04\u0e39\u0e48\u0e15\u0e48\u0e2d\u0e2a\u0e39\u0e49\u0e40\u0e1b\u0e47\u0e19 Permafrost'. Line 4999 (Mark {steal|random card|...}) => '\u0e2b\u0e21\u0e32\u0e22\u0e2b\u0e31\u0e27{steal}\u0e43\u0e19\u0e21\u0e37\u0e2d\u0e04\u0e39\u0e48\u0e15\u0e48\u0e2d\u0e2a\u0e39\u0e49 ...'. Line 5010 (Add {tokens|random Terminus token|...}) => '\u0e40\u0e1e\u0e34\u0e48\u0e21{tokens}\u0e02\u0e36\u0e49\u0e19\u0e21\u0e37\u0e2d'. Lines 5013 and 5014 (Deal {damage} damage to {hits|random enemy Unit|...}) => '\u0e17\u0e33 {damage} \u0e14\u0e32\u0e40\u0e21\u0e08\u0e43\u0e2a\u0e48{hits}\u0e43\u0e19\u0e2a\u0e19\u0e32\u0e21\u0e2b\u0e23\u0e37\u0e2d\u0e21\u0e37\u0e2d'. docs/i18n.md says a plain {key} needs its own counter word around it and that 'random' must survive. zh-CN keeps both ('{cards}\u5f20\u968f\u673a\u724c'), and th does it right for {pieces} ('\u0e0a\u0e34\u0e49\u0e19\u0e2a\u0e48\u0e27\u0e19\u0e22\u0e32\u0e19\u0e2d\u0e27\u0e01\u0e32\u0e28\u0e41\u0e1a\u0e1a\u0e2a\u0e38\u0e48\u0e21 {pieces} \u0e0a\u0e34\u0e49\u0e19'). Fix: write the noun, \u0e41\u0e1a\u0e1a\u0e2a\u0e38\u0e48\u0e21, {key} and a counter in each.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/th.json:4997"
+        },
+        {
+          "claim": "Short-form faces drop rules words: two lose \"random\" on a discard, and one loses its \"Choose one\".",
+          "evidence": "Lines 1164 and 1165 'Disenchant: they discard {discards|random card|random cards}' => '\u0e2a\u0e25\u0e32\u0e22: \u0e1e\u0e27\u0e01\u0e40\u0e02\u0e32\u0e17\u0e34\u0e49\u0e07 {discards} \u0e43\u0e1a', with no \u0e2a\u0e38\u0e48\u0e21, so it reads as a chosen discard. Line 1007 'Choose one: in {turns} ..., deal ...; or add ...' => '\u0e43\u0e19 {turns} \u0e40\u0e17\u0e34\u0e23\u0e4c\u0e19: \u0e14\u0e32\u0e40\u0e21\u0e08... \u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e1e\u0e34\u0e48\u0e21...', with no \u0e40\u0e25\u0e37\u0e2d\u0e01, while its shorter twin sentence keeps '\u0e40\u0e25\u0e37\u0e2d\u0e01:'. docs/i18n.md: 'Add no rule and drop none. \"May\", \"random\" ... all survive.' Fix: restore \u0e41\u0e1a\u0e1a\u0e2a\u0e38\u0e48\u0e21 and \u0e40\u0e25\u0e37\u0e2d\u0e01\u0e2b\u0e19\u0e36\u0e48\u0e07 within the short-face shape.",
+          "severity": "blocking",
+          "where": "crates/cards/languages/th.yaml:1164"
+        },
+        {
+          "claim": "Glossary terms are translated two ways within the same file, which fails the issue's 'the same English term is the same Thai term everywhere'.",
+          "evidence": "Line 5105 Legendary/Mythic = '\u0e40\u0e25\u0e40\u0e08\u0e19\u0e14\u0e32\u0e23\u0e35\u0e2b\u0e23\u0e37\u0e2d\u0e21\u0e34\u0e18\u0e34\u0e01' (table: \u0e15\u0e33\u0e19\u0e32\u0e19, \u0e40\u0e17\u0e1e\u0e1b\u0e01\u0e23\u0e13\u0e31\u0e21). Lines 5526 and 5527 Potion = '\u0e42\u0e1e\u0e0a\u0e31\u0e19' (table: \u0e22\u0e32\u0e27\u0e34\u0e40\u0e28\u0e29). Line 5807 and the Rare and Epic lines, Crystal Item = '\u0e44\u0e2d\u0e40\u0e17\u0e47\u0e21\u0e04\u0e23\u0e34\u0e2a\u0e15\u0e31\u0e25' (table: \u0e44\u0e2d\u0e40\u0e17\u0e21\u0e04\u0e23\u0e34\u0e2a\u0e15\u0e31\u0e25). Line 3611 Legacy = '\u0e40\u0e25\u0e01\u0e32\u0e0b\u0e35\u0e48' (table: \u0e21\u0e23\u0e14\u0e01). Line 5193 Permanents = '\u0e40\u0e1e\u0e2d\u0e23\u0e4c\u0e21\u0e32\u0e40\u0e19\u0e49\u0e19\u0e17\u0e4c' (guide: \u0e01\u0e32\u0e23\u0e4c\u0e14\u0e1a\u0e19\u0e2a\u0e19\u0e32\u0e21). 12 entries that name a Field Spell say '\u0e40\u0e27\u0e17\u0e2a\u0e19\u0e32\u0e21' (table: \u0e40\u0e27\u0e17\u0e21\u0e19\u0e15\u0e23\u0e4c\u0e2a\u0e19\u0e32\u0e21). None of these splits is in the PR's decisions. Fix: use the table's word in each, then rerun the per-term scan the plan asks for.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/th.json:5105"
+        },
+        {
+          "claim": "\"Damage\" has two Thai words, and the interface mostly uses the one the guide does not give.",
+          "evidence": "docs/i18n.md's phrase table gives '\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e04\u0e27\u0e32\u0e21\u0e40\u0e2a\u0e35\u0e22\u0e2b\u0e32\u0e22 {damage} \u0e2b\u0e19\u0e48\u0e27\u0e22\u0e41\u0e01\u0e48\u2026'. Counting entries in th.json, 53 contain \u0e14\u0e32\u0e40\u0e21\u0e08 and 28 contain \u0e04\u0e27\u0e32\u0e21\u0e40\u0e2a\u0e35\u0e22\u0e2b\u0e32\u0e22; the shared sentences have 30 and 42. The same rules phrase differs: line 388 'Deal damage to a target' => '\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e04\u0e27\u0e32\u0e21\u0e40\u0e2a\u0e35\u0e22\u0e2b\u0e32\u0e22\u0e41\u0e01\u0e48\u0e40\u0e1b\u0e49\u0e32\u0e2b\u0e21\u0e32\u0e22', line 5792 'Deal 2 damage to all enemies.' => '\u0e17\u0e33 2 \u0e14\u0e32\u0e40\u0e21\u0e08\u0e43\u0e2a\u0e48\u0e28\u0e31\u0e15\u0e23\u0e39\u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14', and Spell Damage is once '\u0e14\u0e32\u0e40\u0e21\u0e08\u0e40\u0e27\u0e17'. The PR does not record this split. Fix: use the guide's phrase in interface and shared rules text. If a short face truly needs \u0e14\u0e32\u0e40\u0e21\u0e08 to fit, record that as a decision.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/th.json:5007"
+        },
+        {
+          "claim": "Cards and a mode have more than one Thai name, although the guide says one card has one name everywhere and the cards phase is told to copy these names verbatim.",
+          "evidence": "Right-house defender is '\u0e1c\u0e39\u0e49\u0e1e\u0e34\u0e17\u0e31\u0e01\u0e29\u0e4c\u0e1a\u0e49\u0e32\u0e19\u0e02\u0e27\u0e32' (right-hand side) at line 5469 and in the PR's handoff list, but '\u0e1c\u0e39\u0e49\u0e1e\u0e34\u0e17\u0e31\u0e01\u0e29\u0e4c\u0e1a\u0e49\u0e32\u0e19\u0e16\u0e39\u0e01' in five other interface entries and at th.yaml:986. Coldsnap is '\u0e04\u0e25\u0e37\u0e48\u0e19\u0e2b\u0e19\u0e32\u0e27' (th.json:4996, 4998) but '\u0e2b\u0e19\u0e32\u0e27\u0e40\u0e09\u0e35\u0e22\u0e1a\u0e1e\u0e25\u0e31\u0e19' (th.yaml:1161, 1162). Permafrost is Latin (th.json:4995) but '\u0e40\u0e22\u0e37\u0e2d\u0e01\u0e41\u0e02\u0e47\u0e07\u0e16\u0e32\u0e27\u0e23' in those same yaml lines. Infinite Assault is '\u0e2d\u0e34\u0e19\u0e1f\u0e34\u0e19\u0e34\u0e15\u0e41\u0e2d\u0e2a\u0e0b\u0e2d\u0e25\u0e15\u0e4c' (th.json:4278, 4487, 4553, 4647) but '\u0e1a\u0e38\u0e01\u0e44\u0e21\u0e48\u0e2a\u0e34\u0e49\u0e19\u0e2a\u0e38\u0e14' (5354, 5355), and the handoff lists the second. Fix: pick one name each, use it in both files, and correct the handoff list.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/th.json:5469"
+        },
+        {
+          "claim": "Ordinary interface words are left in English and are missing from the PR's list of lines kept on purpose, which fails the issue's third done-when item.",
+          "evidence": "Identical to the key: 'Experimental' (1025), 'Commit' (1128), 'Chat' (1278), 'Spam' (1315), 'Simple' (1792), 'Aurora' (2951), 'Astral' (2972), 'Tarot' (2980), 'name#tag', '{points} pts', '{points} pt', '{points}/{budget} pts' and 'Permafrost'. zh-CN translates all of them (\u5b9e\u9a8c, \u63d0\u4ea4, \u804a\u5929, \u5783\u573e\u4fe1\u606f, \u7b80\u5355 ...). The PR body claims 'second-read scan found no accidental leftover' and lists none of these. Several match es only because the Spanish word is spelled the same. Fix: translate them, and list any kept on purpose with its reason.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/th.json:1025"
+        },
+        {
+          "claim": "The Combo reward line is mistranslated.",
+          "evidence": "'Your cards gain \"Combo X: X damage to the enemy hero\"' => '\"\u0e04\u0e2d\u0e21\u0e42\u0e1a X: X \u0e2a\u0e23\u0e49\u0e32\u0e07\u0e04\u0e27\u0e32\u0e21\u0e40\u0e2a\u0e35\u0e22\u0e2b\u0e32\u0e22\u0e41\u0e01\u0e48\u0e2e\u0e35\u0e42\u0e23\u0e48\u0e28\u0e31\u0e15\u0e23\u0e39\"', which reads 'X deals damage to the enemy hero', so the amount is lost. The same text is in th.yaml's sentences. Fix both: '\u0e04\u0e2d\u0e21\u0e42\u0e1a X: \u0e2a\u0e23\u0e49\u0e32\u0e07\u0e04\u0e27\u0e32\u0e21\u0e40\u0e2a\u0e35\u0e22\u0e2b\u0e32\u0e22 X \u0e2b\u0e19\u0e48\u0e27\u0e22\u0e41\u0e01\u0e48\u0e2e\u0e35\u0e42\u0e23\u0e48\u0e28\u0e31\u0e15\u0e23\u0e39'.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/th.json:2208"
+        },
+        {
+          "claim": "The list and label separators lost their spaces, so every joined list on the screens runs together.",
+          "evidence": "Lines 821-823 and 828: ', ' => ',', ': ' => ':', ' of ' => '\u0e02\u0e2d\u0e07', ', and ' => '\u0e41\u0e25\u0e30'; also 1430 ' (you)' => '(\u0e04\u0e38\u0e13)' and 1773 'Quest: ' => '\u0e20\u0e32\u0e23\u0e01\u0e34\u0e08:'. The client uses them as raw joiners: joined(parts, t(\", \")) in PoolGrid.tsx:171, tags in CardDetail.tsx:67, `${t(change.label)}${t(\": \")}${before}` in ChangeList.tsx:140, and `${n}${t(\" of \")}${total}` in CardWheel.tsx:161. Lists print 'a,b,c' and labels 'x:5'. es keeps the spaces, and zh-CN drops them only because it uses full-width marks. This file's own sentences and th.yaml's quest term ('\u0e20\u0e32\u0e23\u0e01\u0e34\u0e08: ', middle ', ') use the space. Fix: ', ', ': ', ' \u0e08\u0e32\u0e01 ' (as in '{count} \u0e08\u0e32\u0e01 {total}'), ' \u0e41\u0e25\u0e30 ', ' (\u0e04\u0e38\u0e13)', '\u0e20\u0e32\u0e23\u0e01\u0e34\u0e08: ', and the ', ' entry at th.yaml:333.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/th.json:821"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-29T08:58:57Z",
+      "queued_at": "2026-12-29T09:11:57Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52487201975",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-29T09:03:09Z",
       "stop_requested": false,
       "taken_asks": [],
