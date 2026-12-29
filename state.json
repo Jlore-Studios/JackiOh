@@ -8028,6 +8028,8 @@
       "stop_requested": false
     },
     "10198": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-29T07:22:45Z",
@@ -8041,8 +8043,11 @@
         "trail": "F'\\ndef sub(p,pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,a,s.count(a)); s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('crates/engine/src/subsy\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json,glob\\nfor p in glob.glob('crates/cards/patches/pending/*.json'):\\n f=json.load(open(p))\\n if not f['cards'] and not f.get('plays'): print(p,[k for k in f],\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-cards --color never --test cross --lib 2>&1 | grep -E '^error|panicked|test result' -A8 | cut -c1-700 | head -80)\", \"description\": \"Run every card and cross-card t\u2026\n- Bash: {\"command\": \"grep -n '\\\\-\\\\-system\\\\|`system`' docs/issues-and-patches.md docs/ADDING_CARDS.md crates/tools/README.md | cut -c1-500 | head; sed -n 322,336p docs/issues-and-patches.md; sed -n 414,426p\u2026\n- said: That's the documented way: no fragment, with the player line under a `## Player note` in the pull request. I'm removing the fragment and re-running classify without it, and reading the card results.\n- Bash: {\"command\": \"rm crates/cards/patches/pending/the-cards-where*.json /tmp/wt/crates/cards/patches/pending/the-cards-where*.json; T=/tmp/claude-1001/-home-runner-work--temp-work-item-10152/1e15c9d7-9b5c\u2026\n- Bash: {\"command\": \"git -C /tmp/wt log --oneline -2; git -C /tmp/wt status --short | head -3; git -C /tmp/wt diff --stat origin/main | tail -2; (cargo test -p jackioh-cards --color never --test cards --no-r\u2026\n- Bash: {\"command\": \"sleep 5; cat /tmp/claude-1001/-home-runner-work--temp-work-item-10152/*/tasks/$(ls -t /tmp/claude-1001/-home-runner-work--temp-work-item-10152/*/tasks | head -1) | head; git -C /tmp/wt l\u2026\n- said: Classification passes with nothing to claim. Its self-play also found the practice AI plays the same as before, so the candidate filter only affects autopilot turns.\n- Bash: {\"command\": \"date; git worktree remove --force /tmp/wt; echo \\\"- no fragment needed (use '## Player note' in PR body); classify --claims passes. Remaining: cards tests (running), engine/run/tools/sha\u2026\n- Bash: {\"command\": \"T=/tmp/claude-1001/-home-runner-work--temp-work-item-10152/1e15c9d7-9b5c-45c3-94a4-a00ee3d2347b/tasks; for i in $(seq 115); do grep -q 'exited with' $T/bly47oh7z.output && break; sleep 5\u2026\n- said: Of the card unit tests, 16,017 pass and 1 fails: my Pickle test, whose board differs from the one I measured. It draws two Voids at low mana. I'm switching it to the measured board.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/src/scripts/meditative_plus/c018_cognitive_offloading.rs'; s=open(p).read()\\na=s.index(\\\" #[test]\\\\n fn r1183003_pickle_is_cast\\\"); b=s.index(\\\" #[test\u2026\n- Bash: {\"command\": \"grep -n 'const FILLER' crates/cards/src/testing.rs crates/cards/src/*.rs | head -3; python3 - <<'EOF'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nfor i in('core-005','c\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='/tmp/h/src/main.rs'; s=open(p).read()\\ns=s.replace(''' if a[1]==\\\"pk\\\"''',''' if a[1]==\\\"pq\\\" { for (hand,ohand,olib) in [(vec![\\\"classic-008\\\"],2,4),(vec![\\\"classi\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='/tmp/h/src/main.rs'; s=open(p).read()\\ns=s.replace('for lib in [\\\"core-005\\\",\\\"core-100\\\",\\\"core-019\\\",\\\"core-097\\\",\\\"classic-008\\\"]','for lib in [\\\"core-100\\\",\\\"co\u2026\n- said: The autopilot casts Pickle on every variant of that board. Now the remaining suites, grouped so they share one compile, with clippy after. The clock is at about 100 of my 150 minutes.\n- Bash: {\"command\": \"echo \\\"- Pickle: autopilot==practice AI(1200) on 40 boards; vs full enemy deck both hold it (report). Running final suites.\\\" >> .bot-notes.md; cargo fmt; cargo test --color never --no-f\u2026\n- Bash: {\"command\": \"sleep 570; grep -E '^error|panicked|test result|FAILED$|^done' /tmp/tests.log | tail -20 | cut -c1-300; date\", \"description\": \"Check suite progress\", \"timeout\": 590000}\n- Bash: {\"command\": \"for i in $(seq 115); do grep -q '^done' /tmp/tests.log && break; sleep 5; done; grep -E '^error|panicked|test result|FAILED$|^done' /tmp/tests.log | tail -30 | cut -c1-300; tail -2 /tmp/\u2026\n- Bash: {\"command\": \"sed -i 's/\\\"library\\\": \\\\[VOID; 15\\\\], \\\"mana\\\": 1/\\\"library\\\": vec![VOID; 15], \\\"mana\\\": 1/' crates/cards/src/scripts/meditative_plus/c018_cognitive_offloading.rs; cargo fmt; (cargo tes\u2026\n- Bash: {\"command\": \"sleep 200; for i in $(seq 75); do grep -qE '^done|^error|test result' /tmp/tests.log && break; sleep 5; done; grep -E '^error|panicked|test result|FAILED$|^done' /tmp/tests.log | cut -c1\u2026\n- Bash: {\"command\": \"for i in $(seq 115); do grep -qE '^done|^error|re-record: 0x' /tmp/tests.log && break; sleep 5; done; grep -E '^error|panicked|re-record|test result|FAILED$|^done' /tmp/tests.log | cut -\u2026\n- Bash: {\"command\": \"ps aux --sort=-%cpu | grep -E 'rustc|deps/' | grep -v grep | head -8 | cut -c1-60,61-230 | grep -o 'crate-name [a-z_0-9]*\\\\|deps/[a-z_]*' ; uptime; for i in $(seq 90); do grep -qE '^done\u2026\n- Bash: {\"command\": \"for i in $(seq 110); do grep -qE '^done' /tmp/tests.log && break; sleep 5; done; grep -E '^error|panicked at|re-record|test result|FAILED$|^done' /tmp/tests.log | cut -c1-250; date\", \"de\u2026\n- said: Everything passes except the Easy golden, which I expected to re-record. I'll do that, then run clippy, the scans and the quick checks. There are about 15 minutes left.\n- Bash: {\"command\": \"sed -i 's/0x7c6e_b8fc_715b_0a28/0x9dd7_ea42_8eda_e7e1/' crates/run/src/puzzle/generate_tests.rs; cargo fmt; echo \\\"- all suites green; Easy golden re-recorded; last: clippy, scans, wire \u2026\n- Bash: {\"command\": \"timeout 330 cargo test -p jackioh-run --color never --lib -- each_easy_goal the_pool_leaves_out 2>&1 | grep -E '^error|panicked|re-record|test result|^test ' | head; timeout 60 cargo tes\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the cards where the AI plays your turn plan ahead instead of one step at a time\"} --> ## What changed Cognitive Offloading, Circadian Halfcycler and Circadian Fullcycler now take each action from the practice AI's own search (`decide`) instead of the si\u2026"
       },
       "issue": 10152,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T10:57:38Z",
         "from_run": "52472253905",
         "gates": [
           {
@@ -8166,7 +8171,14 @@
         "source": "build",
         "until": "2026-12-29T11:26:02Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-29T10:56:02Z",
+      "run_id": "pending:78b93e2d-1798541811",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T10:57:38Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44069,9 +44081,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T10:53:51Z",
+    "at": "2026-12-29T10:57:38Z",
     "url": "",
-    "what": "review #10162 on claude-8"
+    "what": "review #10198 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-29T10:36:35Z",
