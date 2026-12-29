@@ -9,6 +9,8 @@ export type MenuShellValue = {
   dev?: ReactNode;
   /** R7326000: the screen is a destination of the navigation, so its page header draws no Back. */
   destination?: boolean;
+  /** The mode's own words, beside its screen's title. */
+  tag?: string | null;
 };
 
 export const MenuShellContext = createContext<MenuShellValue | null>(null);

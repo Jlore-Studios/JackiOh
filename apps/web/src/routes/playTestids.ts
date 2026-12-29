@@ -62,6 +62,8 @@ export const playTestid = {
   detail: "play-detail",
   /** R9987000: the panel's button, which does the picked card's action. */
   detailGo: "play-detail-go",
+  /** The wait for an opponent: the mode's picture and lines beside the status. */
+  wait: "play-wait",
 } as const;
 
 /** R3729000: a group's section of the hub. */
