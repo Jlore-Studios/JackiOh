@@ -4074,7 +4074,6 @@
           10161,
           10151,
           10150,
-          10138,
           10083,
           10071,
           10069,
@@ -4087,8 +4086,7 @@
           "apps/web/src/i18n/i18n.ts",
           "apps/web/src/i18n/i18n.test.ts",
           "docs/i18n.md",
-          "apps/web/src/i18n/zh-CN.json",
-          "apps/web/src/i18n/es.json"
+          "apps/web/src/i18n/zh-CN.json"
         ],
         "since": "2026-12-29T07:03:15Z"
       },
