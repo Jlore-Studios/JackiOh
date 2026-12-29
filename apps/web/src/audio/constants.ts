@@ -356,9 +356,10 @@ export const MUSIC_RETRY_FIRST_MS = 15_000;
  * for Vainglorious #209 to #215's 13, by R8011000 from 63 MiB for #4 to #44's 13, by R8015000
  * from 64 MiB for #97 to #159's 12, by R8014000 from 65 for #81 to #96's 12, by R8016000 from 66
  * for #162 to #196's 12 (about 0.9 MB), and by R9663172 from 67 for the Vainglorious+ set's 13 (about 1.1 MB),
- * and by R9953002 from 68 for Battlegrounds' own music (about 8.4 MB, which only the mode loads).
+ * by R9953002 from 68 for Battlegrounds' own music (about 8.4 MB, which only the mode loads), and by R9997000 from 77
+ * for the 16 tokens newly printed Legendary or Mythic and the ten Terminus Starships re-rendered as Mythics (about 2 MB).
  */
-export const MUSIC_BUDGET_BYTES = 77 * 1024 * 1024;
+export const MUSIC_BUDGET_BYTES = 79 * 1024 * 1024;
 
 // ---- Patch v0.2.X sound polish (#259, R669): stings, the mix's panning, ducking and reverb ----
 /** A played card's rarity sting starts this long after the card whoosh, so the two read as one. */

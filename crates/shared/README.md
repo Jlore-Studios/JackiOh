@@ -939,7 +939,8 @@ from the written rows) and checks after every step that the log rebuilds the gam
 timer changes nothing, that a match ends once, that a restart holds the game and, on the 1v1 machine, that a silent
 table moves on: a clock other than the ceiling stays armed, and stays so while a copy of the host plays on from there
 with no seat acting (R4848000). `HOST_FUZZ_SEEDS` matches per machine run on every pull request and
-`daily_host_fuzz_sweep` plays `HOST_FUZZ_DAILY_SEEDS`; to rerun one failing seed, set
+the daily `daily_host_fuzz_sweep_duel_<k>` and `daily_host_fuzz_sweep_duos_<k>` split
+`HOST_FUZZ_DAILY_SEEDS` between them; to rerun one failing seed, set
 `REPRO = Some((Machine::Duel, <seed>))` (or `Duos`) in the file, as the failure's text says, and run `cargo test -p
 jackioh-shared --features jackioh-engine/testkit --test shared host_soak::repro`. The files under `tests/` are
 modules of the one binary `tests/shared.rs`; a new file is declared there, which `crates/scans/tests/acceptance.rs`

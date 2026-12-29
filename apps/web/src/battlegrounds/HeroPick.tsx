@@ -6,7 +6,7 @@ import type { BgHero } from "@jackioh/run";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
-import { Coin } from "./Coin.tsx";
+import { HeroPowerIcon } from "./bgIcons.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { ShopAlarm } from "./ShopAlarm.tsx";
 import { ShopClock } from "./ShopClock.tsx";
@@ -55,9 +55,11 @@ export function HeroPick(): ReactElement {
               </span>
               <h2>{name}</h2>
               <div className="bg-hero__power">
-                <h3>{t(hero.power.name)}</h3>
-                {hero.power.price !== undefined && <Coin amount={hero.power.price} />}
-                <p className={hero.power.price === undefined ? "bg-hero__price" : "bg-heard"}>{powerPrice(hero)}</p>
+                <HeroPowerIcon hero={id} size="lg" />
+                <div className="bg-hero__named">
+                  <h3>{t(hero.power.name)}</h3>
+                  <p className={hero.power.price === undefined ? "bg-hero__price" : "bg-heard"}>{powerPrice(hero)}</p>
+                </div>
               </div>
               <p className="bg-hero__text">{t(hero.power.text)}</p>
               <button

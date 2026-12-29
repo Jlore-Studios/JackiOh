@@ -957,14 +957,16 @@ fn open_pool(content: &RunContent) -> impl Iterator<Item = &RunPoolCard> {
 }
 
 fn deal_deck(content: &RunContent, own: &[String], rng: &mut Rng) -> Vec<String> {
-    let rest: Vec<String> = open_pool(content)
-        .filter(|c| !own.contains(&c.id))
-        .map(|c| c.id.clone())
+    let rest: Vec<&String> = open_pool(content)
+        .map(|c| &c.id)
+        .filter(|id| !own.contains(id))
         .collect();
     let fill = RUN_ENEMY_DECK_SIZE.saturating_sub(own.len());
+    // The whole list is shuffled even for a few cards or none: the draws move the cursor every later roll
+    // reads, so a partial deal would change what a saved run's seed deals.
     own.iter()
-        .cloned()
         .chain(rng.shuffle(&rest).into_iter().take(fill))
+        .cloned()
         .collect()
 }
 
@@ -1642,21 +1644,32 @@ fn buff(state: &mut RunState, index: usize) -> Result<(), String> {
     Ok(())
 }
 
+/// Appends `item` unless `out` holds it, so a list keeps its items in the order first seen.
+fn add_new<T: PartialEq + Clone>(out: &mut Vec<T>, item: &T) {
+    if !out.contains(item) {
+        out.push(item.clone());
+    }
+}
+
 fn distinct<T: PartialEq + Clone>(items: impl Iterator<Item = T>) -> Vec<T> {
     let mut out: Vec<T> = Vec::new();
     for item in items {
-        if !out.contains(&item) {
-            out.push(item);
-        }
+        add_new(&mut out, &item);
     }
     out
 }
 
 fn roll_packs(content: &RunContent, rng: &mut Rng) -> Vec<RunPackKind> {
-    let sets = distinct(open_pool(content).map(|c| c.set));
-    let types = distinct(open_pool(content).map(|c| c.card_type));
-    let tags = distinct(open_pool(content).flat_map(|c| c.tags.iter().cloned()));
-    let rarities = distinct(open_pool(content).map(|c| c.rarity));
+    // Each list is in first-seen pool order, which `rng.pick` indexes into.
+    let (mut sets, mut types, mut tags, mut rarities) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for card in open_pool(content) {
+        add_new(&mut sets, &card.set);
+        add_new(&mut types, &card.card_type);
+        for tag in &card.tags {
+            add_new(&mut tags, tag);
+        }
+        add_new(&mut rarities, &card.rarity);
+    }
     let set = rng.pick(&sets).map(|s| RunPackKind::Set { set: *s });
     let filters = [
         rng.pick(&types).map(|t| RunPackKind::CardType { card_type: *t }),
@@ -1674,21 +1687,28 @@ fn roll_packs(content: &RunContent, rng: &mut Rng) -> Vec<RunPackKind> {
     packs
 }
 
-/// R8851003: a pack rolled for a tag since taken off every card, which a saved run may still offer, opens as a
-/// random one.
-fn pack_admits(content: &RunContent, kind: &RunPackKind, card: &RunPoolCard) -> bool {
+/// The kind a pack opens as. R8851003: a pack rolled for a tag since taken off every card, which a saved run
+/// may still offer, opens as a random one.
+fn opened_kind<'a>(content: &RunContent, kind: &'a RunPackKind) -> &'a RunPackKind {
+    match kind {
+        RunPackKind::Tag { tag } if !open_pool(content).any(|c| c.tags.contains(tag)) => &RunPackKind::Random,
+        _ => kind,
+    }
+}
+
+/// Whether a pack of the `opened_kind` admits the card.
+fn pack_admits(kind: &RunPackKind, card: &RunPoolCard) -> bool {
     match kind {
         RunPackKind::Set { set } => card.set == *set,
         RunPackKind::CardType { card_type } => card.card_type == *card_type,
-        RunPackKind::Tag { tag } => {
-            card.tags.contains(tag) || !open_pool(content).any(|c| c.tags.contains(tag))
-        }
+        RunPackKind::Tag { tag } => card.tags.contains(tag),
         RunPackKind::Rarity { rarity } => card.rarity == *rarity,
         RunPackKind::Boss | RunPackKind::Random => true,
     }
 }
 
 fn open_pack(state: &RunState, content: &RunContent, kind: &RunPackKind, rng: &mut Rng) -> Vec<String> {
+    let kind = opened_kind(content, kind);
     let candidates: Vec<String> = match kind {
         RunPackKind::Boss => {
             let deck = run_node(state)
@@ -1698,7 +1718,7 @@ fn open_pack(state: &RunState, content: &RunContent, kind: &RunPackKind, rng: &m
         }
         _ => open_pool(content)
             .filter(|c| !in_deck(state, &c.id))
-            .filter(|c| pack_admits(content, kind, c))
+            .filter(|c| pack_admits(kind, c))
             .map(|c| c.id.clone())
             .collect(),
     };

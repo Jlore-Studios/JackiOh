@@ -157,6 +157,7 @@ import { gameDesign } from "./traininggrounds/goetzmannGameDesign.ts";
 import { seance } from "./traininggrounds/seance.ts";
 import { tutorialMaster } from "./traininggrounds/tutorialMaster.ts";
 import { graveRise } from "./classic/backFromTheGy.ts";
+import { glitchOut } from "./classic/glitch.ts";
 import { craterLock } from "./classic/bigMax.ts";
 import { pageMend } from "./classic/bookOfHeal.ts";
 import { taxSeizure } from "./classic/incomeTax.ts";
@@ -291,6 +292,7 @@ export const CARD_RECIPES = {
   secondGust,
   webRedirect,
   graveRise,
+  glitchOut,
   titanLeaf,
   tyrantCommand,
   craterLock,

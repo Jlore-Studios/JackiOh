@@ -251,11 +251,17 @@ describe("R9962002 the final places", () => {
       writeCardSettings({ opponentCosmetics: shown });
       show(over());
       const [mine, theirs] = [warband(0), [1, 2, 3].flatMap(warband)];
-      expect(Math.min(mine.length, theirs.length)).toBeGreaterThan(0);
-      const { foil: _foil, ...frame } = MINE.cards[pickIdOf(defOf(REWRITE))] ?? {};
-      for (const face of mine) expect(worn(face).slice(1)).toEqual([frame.finish, frame.border]);
-      const other = THEIRS.cards[pickIdOf(defOf(REWRITE))];
-      for (const face of theirs) expect(worn(face).slice(1)).toEqual(shown ? [other?.finish, other?.border] : [undefined, undefined]);
+      // A Radiant copy keeps its own gold, whoever's it is.
+      const isRadiant = (face: HTMLElement): boolean => face.dataset["radiantFace"] === "true";
+      const plain = (faces: HTMLElement[]): number => faces.filter((face) => !isRadiant(face)).length;
+      expect(Math.min(plain(mine), plain(theirs))).toBeGreaterThan(0);
+      const framed = ({ cards }: SeatLoadout): (string | undefined)[] => {
+        const picks = cards[pickIdOf(defOf(REWRITE))];
+        return [picks?.finish, picks?.border];
+      };
+      const none = [undefined, undefined];
+      for (const face of mine) expect(worn(face).slice(1)).toEqual(isRadiant(face) ? none : framed(MINE));
+      for (const face of theirs) expect(worn(face).slice(1)).toEqual(shown && !isRadiant(face) ? framed(THEIRS) : none);
       cleanup();
     }
   });

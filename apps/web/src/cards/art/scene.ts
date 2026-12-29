@@ -22,7 +22,7 @@ import type { SCENE_KIT, SceneryPartId } from "./sceneKit.ts";
 import type { ALT_SCENE_RECIPES, SCENE_RECIPES } from "./sceneRecipes.ts";
 import type { STARSHIP_DESIGNS } from "./starshipHulls.ts";
 import type { anomalySvg, shipyardIdleOf, starshipModuleIconSvg, starshipModuleSvg, starshipSvg, stinkyParts, stinkyscapeSvg } from "./stinkyscape.ts";
-import type { mindustrialOverlay, paintsUnderOverlay, stinkyscapePlusSvg } from "./stinkyscapeplus.ts";
+import type { mindustrialOverlay, paintsUnderOverlay, stinkyscapePlusSvg, terminusShipParts } from "./stinkyscapeplus.ts";
 import { mixHex, RADIANT_MIX, RADIANT_PALETTE } from "./themes.ts";
 import type { legacySvg, trainingGroundsSvg } from "./traininggrounds.ts";
 
@@ -263,6 +263,7 @@ export type ScenePainters = {
   readonly stinkyscapePlusSvg: typeof stinkyscapePlusSvg;
   readonly mindustrialOverlay: typeof mindustrialOverlay;
   readonly paintsUnderOverlay: typeof paintsUnderOverlay;
+  readonly terminusShipParts: typeof terminusShipParts;
   readonly trainingGroundsSvg: typeof trainingGroundsSvg;
   readonly legacySvg: typeof legacySvg;
   readonly STARSHIP_DESIGNS: typeof STARSHIP_DESIGNS;

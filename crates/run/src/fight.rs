@@ -2,6 +2,8 @@
 //! game itself: the caller starts one from `run_fight_setup` and sends the `RunAction::FightOver` that
 //! `run_fight_report` folds from the finished game.
 
+use std::collections::BTreeSet;
+
 use jackioh_engine::catalog::{deckable_pool, registered_catalog};
 use jackioh_engine::combat::attack_target_of;
 use jackioh_engine::config::{HUMAN_HANDICAP, Handicap};
@@ -66,8 +68,9 @@ pub fn run_catalog_content(catalog: &CardDefs) -> RunContent {
         .collect();
     let placeholder = run_placeholder_content();
     let mut enemies = placeholder.enemies;
+    let pooled: BTreeSet<&str> = pool.iter().map(|card| card.id.as_str()).collect();
     for enemy in &mut enemies {
-        enemy.deck.retain(|id| pool.iter().any(|card| &card.id == id));
+        enemy.deck.retain(|id| pooled.contains(id.as_str()));
     }
     RunContent {
         pool,

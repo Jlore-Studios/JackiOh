@@ -288,13 +288,10 @@ fn field_sites(state: &GameState, player: PlayerId) -> Vec<(&CardInstance, Trigg
     for card in crate::zones::active_units_of(state, player) {
         out.push((card, TriggerZone::Field));
     }
-    for slot in crate::zones::slots_of(player, Row::Backrow) {
+    for card in crate::zones::backrow_and_lying_of(state, player) {
         // R1081000: a backrow Unit is already a holder above. R3556000: a Dormant Field Spell's triggers are
         // off (R1839000).
-        if let Some(card) = crate::zones::card_at(state, slot)
-            && !crate::zones::is_standing_unit(state, card)
-            && !crate::slumber::is_slumbering(card)
-        {
+        if !crate::zones::is_standing_unit(state, card) && !crate::slumber::is_slumbering(card) {
             out.push((card, TriggerZone::Backrow));
         }
     }

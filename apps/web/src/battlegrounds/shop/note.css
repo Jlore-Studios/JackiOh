@@ -26,6 +26,19 @@
   display: block;
 }
 
+.bg-note__power {
+  display: grid;
+  align-items: center;
+  padding-block-start: var(--space-3);
+  gap: var(--space-5);
+  border-block-start: 1px solid var(--pal-brass-600);
+  grid-template-columns: 48px minmax(0, 1fr);
+}
+
+.bg-note__power > .bg-power__badge {
+  height: 48px;
+}
+
 .bg-note__dim {
   display: block;
   color: var(--text-dim);

@@ -532,6 +532,63 @@ mod i18_an_attacker_resummoned_from_the_hand {
         g.expect_in_zone(wall.as_str(), "exile");
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
     }
+
+    const SUPPRESSIVE_AURA: &str = "core-046";
+    const FRAIL: &str = "stand-in (1) 3/1";
+    const BRUTE: &str = "stand-in (1) 14/14";
+    const PREY: &str = "stand-in (1) 0/1";
+
+    /// p2's Frail, sent back to the hand by Vamos Machine, attacks `target` from there; p1 played `cards` first.
+    fn frail_attacks(cards: &[&str], target: &str) -> (Scenario, String, usize, Vec<String>) {
+        let mut hand = cards.to_vec();
+        hand.push(VANILLA);
+        let mut g = scenario(json!({
+            "p1": {
+                "hand": hand,
+                "field": [{ "def": BRUTE, "lane": 1 }, { "def": PREY, "lane": 2 }],
+                "mana": 10,
+            },
+            "p2": { "hand": [VANILLA], "field": [{ "def": FRAIL, "lane": 1 }], "backrow": [VAMOS_MACHINE] },
+        }));
+        let frail = g.unit_at(PlayerId::P2, 1).id;
+        g.attack(BRUTE, frail.as_str());
+        for card in cards {
+            g.play(*card, json!({}));
+        }
+        g.end_turn();
+        g.expect_in_zone(frail.as_str(), "hand");
+        let target_id = match target {
+            PREY => g.unit_at(PlayerId::P1, 2).id,
+            hero => hero.to_string(),
+        };
+        let mut monitor = create_invariant_monitor(g.state());
+        let attack = ActionBody::Attack { attacker_id: frail.clone(), target_id };
+        let _ = monitor.before(g.state(), PlayerId::P2, &attack);
+        g.act(attack, PlayerId::P2, "attack from the hand");
+        let found = monitor.after(g.last_events(), g.state());
+        (g, frail, monitor.forecast_judged(), found)
+    }
+
+    /// Fuzz seed 25549: Suppressive Aura takes the last Health of the Unit that comes back.
+    #[test]
+    fn r9663030_a_unit_its_return_to_the_field_kills_is_not_forecast() {
+        let (mut g, frail, _, found) = frail_attacks(&[SUPPRESSIVE_AURA], "hero-p1");
+        g.expect_in_zone(frail.as_str(), "graveyard");
+        assert_eq!(found, no_violations());
+    }
+
+    /// What the combat itself destroys, before the return, is still held to the forecast.
+    #[test]
+    fn r9663030_i18_still_judges_an_attack_from_the_hand_whose_unit_survives() {
+        for target in ["hero-p1", PREY] {
+            let (mut g, frail, judged, found) = frail_attacks(&[], target);
+            g.expect_in_zone(frail.as_str(), "field");
+            assert_eq!(found, no_violations(), "{target}");
+            assert_eq!(judged, 1, "{target}");
+            let killed = |event: &GameEvent| matches!(event, GameEvent::Destroyed { .. });
+            assert_eq!(g.last_events().iter().any(killed), target == PREY, "PREMISE: {target}");
+        }
+    }
 }
 
 /// I16, R78 (fuzz seed 2965): what Tension Bow lends a Unit attacking from its hand.
@@ -1513,7 +1570,7 @@ mod i8_an_attack_or_a_switch_reduce_accepts_that_the_list_leaves_out {
         let (g, _, _) = board();
         let legal = legal_actions(g.state(), PlayerId::P1);
         assert_eq!(unlisted_accepted(g.state(), PlayerId::P1, &legal), no_violations());
-        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state()), no_violations());
+        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state(), reduce), no_violations());
     }
 
     #[test]
@@ -1655,7 +1712,7 @@ mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
         g.play(FIENDER, json!({ "zone": 1 }));
         let legal = legal_actions(g.state(), PlayerId::P1);
         assert_eq!(unlisted_accepted(g.state(), PlayerId::P1, &legal), no_violations());
-        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state()), no_violations());
+        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state(), reduce), no_violations());
     }
 }
 
@@ -1698,7 +1755,7 @@ mod i8_an_activation_reduce_accepts_that_the_list_leaves_out {
         assert_eq!(unlisted_accepted(g.state(), PlayerId::P1, &legal), no_violations());
 
         g.end_turn();
-        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state()), no_violations());
+        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state(), reduce), no_violations());
     }
 
     #[test]
@@ -2215,6 +2272,26 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
 
         let raised = activated(jackioh_engine::effects::RAISE_FROM_PILE_ABILITY);
         assert_eq!(monitor.clone().after(&[raised], g.state()), no_violations());
+        let found = monitor.clone().after(&[activated("another")], g.state());
+        assert_eq!(entry_mismatches(&found).len(), 1, "{found:?}");
+    }
+
+    /// R9663035 (fuzz seeds 44776 and 37979): a Smoke goes to the bottom of its pile, and what then lies on top leaves
+    /// inside the same action.
+    #[test]
+    fn r9663035_i4_takes_the_turn_of_a_smoke_moved_down_and_uncovered_inside_one_action() {
+        let (mut g, monitor, _, fiender, _) = covered_on_an_earlier_turn();
+        let now = g.state().turn;
+        find_instance_mut(g.state_mut(), &fiender.id).expect("the Fiender").summoned_turn = Some(now);
+        let activated = |ability: &str| {
+            event(json!({
+                "type": "activated", "player": "p1", "instanceId": fiender.id, "defId": FIENDER,
+                "ability": ability,
+            }))
+        };
+
+        let moved = activated(jackioh_engine::effects::PILE_MOVE_ABILITY);
+        assert_eq!(monitor.clone().after(&[moved], g.state()), no_violations());
         let found = monitor.clone().after(&[activated("another")], g.state());
         assert_eq!(entry_mismatches(&found).len(), 1, "{found:?}");
     }

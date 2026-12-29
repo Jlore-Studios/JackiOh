@@ -4,6 +4,7 @@
 
 import type { BgCardView, BgView } from "@jackioh/run";
 
+import { bgEntry } from "../content.ts";
 import { fusedInto } from "../moves.ts";
 
 export type ShopEvent =
@@ -40,22 +41,25 @@ export function shopEvents(before: BgView | null, next: BgView): ShopEvent[] {
   const fresh = now.filter((card) => !uids(was).has(card.uid));
   const gone = was.filter((card) => !shown.has(card.uid));
   const kept = gone.filter((card) => held.has(card.uid) || fielded.has(card.uid));
-  const refreshed = fresh.length > 0 && gone.length > kept.length;
+  // Dealt anew: cards it did not hold, and of the old none but those an effect keeps.
+  const refreshed = fresh.length > 0 && now.every((card) => fresh.includes(card) || card.kept === true);
   // A third copy never reaches the hand: it leaves the shop as the Radiant one comes.
   const fused = new Set(made.map((card) => card.id));
   const third = kept.length > 0 || refreshed ? undefined : gone.find((card) => fused.has(card.id));
   for (const card of third === undefined ? kept : [third]) events.push({ type: "buy", card });
 
-  const paid = next.own.gold - before.own.gold;
-  for (const card of [...before.own.hand, ...fieldOf(before)]) {
-    const inHand = before.own.hand.includes(card);
-    if (fielded.has(card.uid)) {
-      if (inHand) events.push({ type: "play", card, uid: card.uid });
-      continue;
+  const isLeft = (card: BgCardView): boolean => !held.has(card.uid) && !(made.length > 0 && fused.has(card.id));
+  const joined = worn(before, next);
+  for (const card of before.own.hand) {
+    if (fielded.has(card.uid)) events.push({ type: "play", card, uid: card.uid });
+    else if (isLeft(card) && (joined || (card.id !== undefined && bgEntry(card.id)?.kind === "spell"))) events.push({ type: "play", card });
+  }
+  // A play or a hero power may take a card off the table too, and pays nothing for it.
+  if (before.own.powerUses === next.own.powerUses && !events.some(({ type }) => type === "play")) {
+    const paid = next.own.gold - before.own.gold;
+    for (const card of [...before.own.hand, ...fieldOf(before)]) {
+      if (card.sells === true && paid >= card.gold && !fielded.has(card.uid) && isLeft(card)) events.push({ type: "sell", card, gold: card.gold });
     }
-    if (held.has(card.uid) || (made.length > 0 && fused.has(card.id))) continue;
-    if (card.sells === true && paid >= card.gold && !worn(before, next)) events.push({ type: "sell", card, gold: card.gold });
-    else if (inHand) events.push({ type: "play", card });
   }
   if (refreshed) events.push({ type: "refresh" });
   if (before.own.shop.frozen !== next.own.shop.frozen) events.push({ type: "freeze", on: next.own.shop.frozen });

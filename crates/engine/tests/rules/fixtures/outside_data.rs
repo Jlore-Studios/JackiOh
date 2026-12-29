@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 
 use jackioh_engine::effects::{
     add_to_hand, autopilot, choose_mode, choose_target, damage, discover_from_catalog, discovered_code_card,
-    fuse_generated,
+    fuse_generated, gain_hero_armor,
 };
 use jackioh_engine::testkit::*;
 
@@ -95,7 +95,10 @@ pub static OUTSIDE_DATA_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock
             refill.id.clone(),
             both(Script {
                 cry: Some(hook(|_ctx| {
-                    vec![add_to_hand(json_as(json!({ "defId": "od-refill" })))]
+                    vec![
+                        gain_hero_armor(json_as(json!({ "amount": 1 }))),
+                        add_to_hand(json_as(json!({ "defId": "od-refill" }))),
+                    ]
                 })),
                 ..Script::default()
             }),
@@ -120,11 +123,14 @@ pub static OUTSIDE_DATA_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock
             ask_enemy.id.clone(),
             both(Script {
                 cry: Some(hook(|_ctx| {
-                    vec![choose_mode(json_as(json!({
-                        "options": ["left", "right"],
-                        "step": PICKED,
-                        "by": "enemy",
-                    })))]
+                    vec![
+                        damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 3 }))),
+                        choose_mode(json_as(json!({
+                            "options": ["left", "right"],
+                            "step": PICKED,
+                            "by": "enemy",
+                        }))),
+                    ]
                 })),
                 resume: IndexMap::from([(PICKED, hook(|_ctx| vec![]))]),
                 ..Script::default()
@@ -181,6 +187,7 @@ pub static OUTSIDE_DATA_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock
 });
 
 pub fn register_outside_data() {
+    jackioh_ai::register_judge();
     setup_catalog();
     let mut defs: CardDefs = registered_catalog().clone();
     for card in [

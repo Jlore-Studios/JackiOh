@@ -30,9 +30,14 @@ pub fn thaw_turn(state: &GameState, unit: &CardInstance) -> i32 {
     }
 }
 
-/// R9131001: a card acting in its backrow zone that is no Unit standing there (R1081000).
+/// R9131001: a card acting in its backrow zone that is no Unit standing there (R1081000), or a Flexible Field
+/// Spell lying on a unit zone (R10014000).
 pub fn acts_in_backrow(state: &GameState, card: &CardInstance) -> bool {
-    crate::zones::slot_of(state, card).is_some_and(|slot| slot.row == Row::Backrow)
+    let lies = || {
+        crate::zones::lies_on_unit_zone(state, card)
+            && crate::layers::prints_flexible_itself(crate::catalog::def_of(Some(state), &card.def_id))
+    };
+    (crate::zones::slot_of(state, card).is_some_and(|slot| slot.row == Row::Backrow) || lies())
         && crate::zones::acts_on_field(state, card)
         && !crate::zones::in_units_row_or_standing(state, card)
 }
@@ -185,9 +190,8 @@ pub fn thaw_at_cleanup(sink: &mut EngineSink<'_>, player: PlayerId) {
         .filter(|unit| !crate::slumber::is_slumbering(unit))
         .map(|unit| unit.id.clone())
         .chain(
-            crate::zones::slots_of(player, Row::Backrow)
+            crate::zones::backrow_and_lying_of(sink.state, player)
                 .into_iter()
-                .filter_map(|slot| crate::zones::card_at(sink.state, slot))
                 .filter(|card| card.frozen.is_some_and(|thaw| thaw <= turn))
                 .filter(|card| acts_in_backrow(sink.state, card))
                 .map(|card| card.id.clone()),

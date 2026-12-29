@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CHINESE } from "../cards/chinese.ts";
 import { resetLocaleForTests, setLocaleForTests } from "../i18n/i18n.ts";
 import { formatSeconds } from "../i18n/i18n.ts";
-import Prompt from "./Prompt.tsx";
+import Prompt, { PromptModal } from "./Prompt.tsx";
 import { IDLE, type Interaction } from "./actions.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, testid } from "./contract.ts";
 import { withCatalog } from "../test/board.tsx";
@@ -1031,6 +1031,7 @@ describe("R4781000 a target prompt keeps its list and also answers on the board"
     expect(blessed).toContain(testid.hero("opponent"));
     expect(blessed).toContain(testid.zone("opponent", "backrow", 3));
     expect(screen.getByTestId("prompt-modal")).toHaveTextContent("Highlighted on the board as well.");
+    expect(screen.queryByTestId("prompt-board-preview")).toBeNull();
 
     fireEvent.click(screen.getByTestId("prompt-option-instance:e1"));
     expect(onAction).toHaveBeenCalledTimes(1);
@@ -1054,6 +1055,7 @@ describe("R4781000 a target prompt keeps its list and also answers on the board"
     expect(kindOfModal()).toBe("target");
     expect(optionTestids()).toContain("prompt-option-instance:e1");
     expect(screen.getByTestId("prompt-modal")).toHaveTextContent("Highlighted on the board as well.");
+    expect(screen.queryByTestId("prompt-board-preview")).toBeNull();
 
     // A list click stages the pick and sends nothing until Confirm.
     fireEvent.click(screen.getByTestId("prompt-option-instance:e1"));
@@ -1065,6 +1067,42 @@ describe("R4781000 a target prompt keeps its list and also answers on the board"
       choiceId: "ch1",
       selection: [{ pick: "instance", instanceId: "e1" }],
     });
+  });
+});
+
+describe("#10063 a preview and board highlights read as one helper line", () => {
+  // No picker sets both today (`pickerForNeed`'s `mode` case alone sets `boards`), so the merge is
+  // drawn straight through `PromptModal` with a `target` picker carrying a preview board.
+  it("#10063 a target picker with both shows one status line saying both", () => {
+    const board = "Mr. Vanilla 1/1, ? | 2";
+    render(
+      withCatalog(
+        <PromptModal
+          source="play"
+          view={baseView()}
+          picker={{
+            chrome: "target",
+            title: "Choose a target",
+            items: [{ key: "instance:e1", label: "Enemy unit" }],
+            min: 1,
+            max: 1,
+            immediate: true,
+            initial: ["instance:e1"],
+            submit: () => ({}),
+            boards: new Map([["instance:e1", board]]),
+          }}
+          boardTestids={["card-e1"]}
+          onAction={vi.fn()}
+        />,
+      ),
+    );
+
+    const modal = screen.getByTestId("prompt-modal");
+    const preview = screen.getByTestId("prompt-board-preview");
+    expect(preview).toHaveTextContent("The board this leaves:");
+    expect(preview).toHaveTextContent("highlighted on the board.");
+    expect(modal.querySelectorAll(".prompt-board-preview, .prompt-board-note")).toHaveLength(1);
+    expect(modal.querySelectorAll('[role="status"]')).toHaveLength(1);
   });
 });
 
