@@ -5729,6 +5729,7 @@
   "{have} of {need} Starship Pieces": "{have} de {need} Piezas de nave estelar",
   "{name}: tap a lane to play it, or a Unit to Equip it to.": "{name}: toca un carril para jugarla, o una Unidad para Equipársela.",
   "Its damage is now {amount}.": "Ahora su daño es {amount}.",
+  "Your Starship has +{attack}/+{health}.": "Tu Nave estelar tiene +{attack}/+{health}.",
   "Equipped with {names}.": "Lleva Equipado: {names}.",
   "The shop has no Unit to use this on.": "La tienda no tiene ninguna Unidad con la que usar esto.",
   "Choose a Unit in the shop.": "Elige una Unidad de la tienda.",

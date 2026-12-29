@@ -5756,6 +5756,7 @@
   "{have} of {need} Starship Pieces": "星舰部件：{have}/{need}",
   "{name}: tap a lane to play it, or a Unit to Equip it to.": "{name}：点击一条战线打出，或点击一个单位为其装备。",
   "Its damage is now {amount}.": "当前伤害为{amount}点。",
+  "Your Starship has +{attack}/+{health}.": "你的星舰拥有+{attack}/+{health}。",
   "Equipped with {names}.": "已装备{names}。",
   "The shop has no Unit to use this on.": "商店中没有可以使用它的单位。",
   "Choose a Unit in the shop.": "选择商店中的一个单位。",
