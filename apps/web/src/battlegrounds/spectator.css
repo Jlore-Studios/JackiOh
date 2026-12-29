@@ -151,57 +151,7 @@
   }
 }
 
-@media (orientation: landscape) and (max-height: 500px) {
-  .bg-spectator {
-    grid-template-columns: minmax(0, 1fr) 10.5rem;
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .bg-watch {
-    flex-flow: column nowrap;
-    border-block-start: 0;
-    border-inline-start: 1px solid var(--line);
-    overflow: hidden auto;
-  }
-
-  /* The pop-up's column comes off the seats and the controls, not off the lanes. */
-  .bg-spectator .bg-battle .board {
-    grid-template-columns: calc(var(--face) + var(--space-8)) minmax(0, 1fr) 6.5rem;
-  }
-
-  /* The name over the two switches, where between them a long one would break into pieces. */
-  .bg-watch__who {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .bg-watch__who p {
-    order: -1;
-    flex-basis: 100%;
-  }
-
-  .bg-shop.bg-shop--watched {
-    --foot: 56px;
-
-    grid-template-areas:
-      "stand head"
-      "stand shop"
-      "stand lanes"
-      "stand hand";
-    grid-template-columns: var(--stand) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.75fr) var(--foot);
-  }
-
-  .bg-shop--watched .bg-head {
-    flex-direction: row;
-  }
-
-  .bg-shop--watched .bg-clock {
-    flex-direction: row;
-  }
-}
-
-/* The narrowest of them has no room for the standings beside a fight, which the shop shows again after it. */
+/* The narrowest phone on its side has no room for the standings beside a fight, which the shop shows again after it. */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) {
   .bg-spectator .bg-battle {
     --face: 76px;
@@ -254,5 +204,50 @@
 
   .bg-spectator .bg-battle .bg-fight-augments {
     grid-template-rows: auto;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .bg-spectator {
+    grid-template-columns: minmax(0, 1fr) 10.5rem;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .bg-watch {
+    flex-flow: column nowrap;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--line);
+    overflow: hidden auto;
+  }
+
+  /* The name over the two switches, where between them a long one would break into pieces. */
+  .bg-watch__who {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .bg-watch__who p {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .bg-shop.bg-shop--watched {
+    --foot: 56px;
+
+    grid-template-areas:
+      "stand head"
+      "stand shop"
+      "stand lanes"
+      "stand hand";
+    grid-template-columns: var(--stand) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.75fr) var(--foot);
+  }
+
+  .bg-shop--watched .bg-head {
+    flex-direction: row;
+  }
+
+  .bg-shop--watched .bg-clock {
+    flex-direction: row;
   }
 }
