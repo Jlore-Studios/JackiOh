@@ -6770,7 +6770,8 @@
       "spot_check_of": 10133,
       "started_at": "2026-12-29T07:24:02Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 8179156161
     },
     "10160": {
       "action": "review",
