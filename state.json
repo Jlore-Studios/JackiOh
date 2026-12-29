@@ -6518,6 +6518,16 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10153": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-29T06:59:03Z",
+      "requested_by": "MaxGoetzmann",
+      "stop_requested": false
+    },
     "7962": {
       "action": "build",
       "died": 2,
