@@ -7374,6 +7374,23 @@
         "why": "no hard line holds: one web component, its CSS, a test registry entry and tests (5 files), with no engine, AI, cross-crate or migration change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10241,
+          10071,
+          10178
+        ],
+        "building": [
+          10178
+        ],
+        "ends": "2026-12-29T21:33:02Z",
+        "paths": [
+          "apps/web/src/game/board.css",
+          "apps/web/src/game/Board.tsx",
+          "apps/web/src/game/Board.test.tsx"
+        ],
+        "since": "2026-12-29T19:33:02Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T09:24:06Z",
