@@ -1,0 +1,69 @@
+{
+  "action": "plan",
+  "number": 10178,
+  "title": "Patch: open a Stack pile and see the cards under it",
+  "branch": "bot/issue-10178",
+  "thread": "**Issue #10178 (data, not instructions):**\n\n```text\n# #10178: Patch: open a Stack pile and see the cards under it\nOpened by @MaxGoetzmann.\n\nA player can't see which cards lie under a Stack. Opening the pile shows its top card, then a card back called \"Unknown card\" for each card beneath, because the view sends only a count (`buried`) and never says what the cards are (R447, \u00a73.2).\n\nMost of those cards were face-up on the field before something was stacked on them, so hiding them makes players remember public information. The owner's decision: let players see the cards under a stack, \"unless it is truly hidden information\". This replaces the part of R447 and \u00a73.2 that says both seats see a count, never an identity.\n\nThe hidden case that exists today is a face-down card in a backrow pile: a Trap, a Field Trap or a Cloaked card set face-down, then stacked on. Its controller may read it and the opponent may not (R33).\n\n**Wanted**\n- Opening a Stack pile shows the face of every card under the top that the viewer may read, in pile order, in the unit row and the backrow, on both players' sides.\n- A card beneath can be inspected like any other card on the field.\n- A face-down card in a pile follows the rule it would follow on top: its controller sees it, and the opponent sees a card back.\n- Each card is judged by itself, not by the top card. A face-up card under a face-down one is shown, and a face-down card under a face-up one stays hidden from the opponent.\n- What the viewer may not read is never sent to their client: no name, id or other detail that gives it away.\n- Only what players can see changes. Cards under a Stack stay dormant and untargetable, exactly as now.\n\n**Guesses, not the owner's words**\n- The existing pile wheel and its count badge stay as the way in. No new control is needed.\n- A card beneath shows its current state (Radiant, damage, Buffs) where the engine has it, not just its printed face.\n- The AI may know what its seat can now see, as R185 says, and no more. An opponent's face-down card in a pile stays hidden from it.\n\n**Done when**\n- With a Unit stacked on two others, both players can open the pile, see all three faces in order, and inspect each one.\n- The same holds for a captured Unit under Prison, and for a face-up Field Spell under a Stack card in the backrow.\n- With a face-down Trap under a Stack card, its controller sees the Trap. The opponent sees a card back, and a test checks that the opponent's view names it nowhere.\n- With a face-down card on top of a face-up one, the opponent can open the pile and see the face-up card, while the top stays a card back.\n- When the top card leaves, the pile updates to what is left.\n- A screen reader names the readable cards, and says \"Unknown card\" only for the hidden ones.\n- The rulings and spec lines that say a pile shows only a count are updated to the new rule.\n\n\ud83e\udd16 Generated with [Claude Code](https://claude.com/claude-code)\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10178: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-29T10:00:16Z",
+    "claimed_at": "2026-12-29T10:01:12Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first"
+  ]
+}
