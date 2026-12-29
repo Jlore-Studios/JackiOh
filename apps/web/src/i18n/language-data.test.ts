@@ -9,6 +9,7 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardDef } from "@jackioh/shared";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import zhTWCards from "../../../../crates/cards/languages/zh-TW.json";
 import made from "../../../../crates/tools/tests/fixtures/language.json";
 import { CARD_TABLES, drawnName, listSeparator, loadCardTables, readerDef, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel } from "../cards/model.ts";
@@ -29,6 +30,7 @@ import {
   type Locale,
 } from "./i18n.ts";
 import { loadLanguage } from "./languages.ts";
+import zhTW from "./zh-TW.json";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -257,5 +259,23 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(only({ one: "{count} carta" })).toEqual(['{count} cards: no "other"']);
     expect(only(" ")).toEqual(['{count} cards: "other" is blank']);
     expect(only({ one: "{count}", other: "{count}" }, "ko")).toEqual(['{count} cards: ko has no plural form "one"']);
+  });
+});
+
+describe("#9607 one English term is one Traditional Chinese term", () => {
+  const { glossary, tags } = zhTWCards.terms;
+  const tokenNames = Object.values(CATALOG)
+    .map((def) => def.name)
+    .filter((name) => name.endsWith(" Token"));
+
+  // Each pattern holds the forms a search for the term itself misses: another tense, a space for the hyphen, a plural.
+  it.each([
+    { term: "Steal", english: /\b(?:steal(?:s|ing)?|stole|stolen)\b/i, word: glossary.Steal, never: "偷" },
+    { term: "Roll-Lock", english: /\broll[- ]locks?\b/i, word: tags["Roll-Lock"], never: `${tags["Roll-Lock"]}定` },
+    { term: "Token", english: new RegExp(`\\b(?:${tokenNames.join("|")})s?\\b`), word: tags.Token, never: "代幣" },
+  ])("#9607 $term keeps its glossary word in every sentence", ({ english, word, never }) => {
+    const named = [...Object.entries(zhTW), ...Object.entries(zhTWCards.sentences)].filter(([key]) => english.test(key));
+    expect(named.length).toBeGreaterThan(0);
+    expect(named.filter(([, line]) => !line.includes(word) || line.includes(never))).toEqual([]);
   });
 });
