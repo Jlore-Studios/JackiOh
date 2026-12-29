@@ -146,6 +146,7 @@ mod tests {
             },
             player_id: P1,
             nonce: "probe".to_string(),
+            judged: Vec::new(),
         };
         jackioh_engine::reduce::reduce(s.state(), &action).error.is_some()
     }
@@ -296,6 +297,7 @@ mod tests {
             body,
             player_id: P1,
             nonce: "i4".to_string(),
+            judged: Vec::new(),
         };
         let result = jackioh_engine::reduce::reduce(s.state(), &action);
         assert_eq!(result.error, None);

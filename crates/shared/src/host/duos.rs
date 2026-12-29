@@ -1284,6 +1284,7 @@ impl DuosHost {
             seat,
             nonce: nonce.clone(),
             body,
+            judged: Vec::new(),
         };
         // R1253000: pure `reduce` leaves nothing half-applied on panic, as the fold relies on.
         let reduced = catch_unwind(AssertUnwindSafe(|| duos_reduce(&self.game, &action)));
@@ -1313,6 +1314,8 @@ impl DuosHost {
             }
             return Some(ActionAnswer::Illegal { reason });
         }
+        // R9991001: as `duel.rs`'s row.
+        let action = jackioh_engine::subsystems::recorded_duos(action, &result.state);
         // §9.3: row before state, so the log is never behind the state.
         self.emit(DuosHostOutput::Append {
             seq,

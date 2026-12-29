@@ -213,6 +213,7 @@ fn played_out(position: &Value, rng: &mut Rng) -> GameState {
             player_id: PlayerId::P1,
             nonce: format!("n{step}"),
             body,
+            judged: Vec::new(),
         };
         let result = reduce(&state, &action);
         if result.error.is_some() || result.state.result.is_some() {
