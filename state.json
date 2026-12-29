@@ -6156,7 +6156,8 @@
     "10148": {
       "owner": "muse-3",
       "owner_since": "2026-12-29T05:36:33Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7962": {
       "action": "build",
@@ -68164,13 +68165,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -69561,6 +69555,13 @@
         "at": "2026-12-29T05:34:07Z",
         "number": 10147,
         "title": "Patch: the AI screens its Crit weight",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-29T05:36:41Z",
+        "number": 10148,
+        "title": "Patch: the every-card sweep also plays on a board with a Flexible Field Spell lying in a unit zone",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
