@@ -86,6 +86,16 @@ function kindOf(card: BgCardView): string | undefined {
   return card.id === undefined ? undefined : bgEntry(card.id)?.kind;
 }
 
+/**
+ * The rows a card held in hand may go to: a Unit the backrow has room for has both (R9948003). A Trap hidden from its
+ * own player is a backrow card.
+ */
+export function rowsOf(view: BgView, card: BgCardView): readonly BgRow[] {
+  if (kindOf(card) === "spell") return [];
+  if (!isUnit(card)) return ["backrow"];
+  return takesBehind(view, card) ? ["units", "backrow"] : ["units"];
+}
+
 /** The hero power: aimed first when it needs a Unit and there is one. */
 export function powerMove(view: BgView): BgMove {
   const { powerTargets, powerRefusal } = view.own;
@@ -132,7 +142,8 @@ export function planMove(view: BgView, source: BgSource, place: BgPlace): BgMove
   const lane = numberOf(source.card, place);
   // A card may join a Unit its own targets list, in the lane that Unit holds.
   if (there !== null && isUnit(there) && targets?.includes(there.uid) === true) return act({ type: "play", uid, lane, target: there.uid });
-  if (!isUnit(source.card) && place.on !== "backrow") return null;
+  // On a row that takes no such card it stays in the hand (R10225000).
+  if (place.on === "units" ? !isUnit(source.card) : isUnit(source.card) && source.card.flexible !== true && !isUnit(there)) return null;
   // Where it cannot stand nothing is aimed first: the refusal says why at once.
   const stands = place.on === "units" || (place.lane <= view.own.slots && takesBehind(view, source.card));
   if (stands && (targets?.length ?? 0) > 0 && !isUnit(there)) return { do: "aim", aim: { on: "card", uid, lane } };
@@ -149,14 +160,16 @@ export function placesOnto(source: BgSource, on: BgSource): boolean {
   return isUnit(card) ? onto || (on.on === "backrow" && card.flexible === true) : on.on === "backrow";
 }
 
-/** The free places `source` could go to, which glow. */
-export function isOpenTo(view: BgView, source: BgSource, place: Zone): boolean {
-  if (inZone(view, place) !== null || (place.on === "backrow" && place.lane > view.own.slots)) return false;
-  if (source.on === "power" || source.on === "shop") return false;
-  const { card } = source;
-  if (source.on === place.on) return true;
-  if (isUnit(card)) return place.on === "units" || takesBehind(view, card);
-  return place.on === "backrow" && kindOf(card) !== "spell";
+/**
+ * The places that glow for `source`: the free ones it could go to, and, for a card held in hand, the set backrow cards
+ * it would replace (R10225000). A glow is not "empty": only an empty place is snapped to (BgDrag.tsx).
+ */
+export function lightsPlace(view: BgView, source: BgSource, place: Zone): boolean {
+  if (source.on === "power" || source.on === "shop" || (place.on === "backrow" && place.lane > view.own.slots)) return false;
+  const there = inZone(view, place);
+  if (source.on === "hand") return rowsOf(view, source.card).includes(place.on) && (there === null || (place.on === "backrow" && !isUnit(there)));
+  if (there !== null) return false;
+  return source.on === place.on || (isUnit(source.card) && (place.on === "units" || takesBehind(view, source.card)));
 }
 
 /** The Radiant copies `next` holds that plain copies `before` held became: more than one after two sets at once. */

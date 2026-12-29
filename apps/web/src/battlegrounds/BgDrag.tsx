@@ -1,26 +1,30 @@
 // Carrying a card with a pointer, a finger as a mouse: `game/deckbuilder/DeckDrag.tsx`'s way, for Battlegrounds' table.
 // A press on a `[data-bg-drag]` that travels DRAG_THRESHOLD_PX lifts it, a ghost follows the pointer, and it is let go
 // at the smallest `[data-bg-drop]` whose box holds the point: the ghost is under the pointer, so a hit test would see
-// that. A finger in the hand lifts a card only by moving more up or down than across, since across scrolls the hand
+// that. A Unit or backrow card from the hand let go on the field between its places goes to the nearest empty one of
+// its row (R10225000), or of the nearer of its two (R9948003), and the mark under the pointer names that one before the release. A finger in the hand lifts a card only by moving more up or down than across, since across scrolls the hand
 // (battlegrounds.css leaves it `touch-action: pan-x`). Escape, a cancel or a blur drops it back. It reads no rule
 // (CLAUDE.md rule 7): what a drop asks for is `moves.ts`'s, and everything it does has a tap's path beside it.
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 import { closeInspect } from "../cards/index.ts";
 import { DRAG_THRESHOLD_PX, ghostTranslate } from "../game/drag/model.ts";
 import { readSettings } from "../settings/index.ts";
+import type { BgRow } from "./moves.ts";
 import { bgTestid } from "./testids.ts";
 
 type Point = { x: number; y: number };
 type Press = { pointerId: number; start: Point; from: HTMLElement; what: string };
-type Flight = { pointerId: number; what: string; pointer: Point };
+type Flight = { pointerId: number; what: string; pointer: Point; finger: boolean; from: HTMLElement };
 
 type BgDragProps = {
   /** `what` is the source's `data-bg-drag`, `where` the drop's `data-bg-drop`. */
   onDrop: (what: string, where: string) => void;
-  /** The words the ghost carries. */
-  nameOf: (what: string) => string;
+  /** What the ghost draws: a card's face, or words. */
+  ghostOf: (what: string) => ReactNode;
+  /** The rows a card from the hand may go to, none for anything else. */
+  rowsFor: (what: string) => readonly BgRow[];
   /** What is in the air now, or null once it is let go. */
   onLift?: (what: string | null) => void;
 };
@@ -40,12 +44,31 @@ function dropAt(point: Point): HTMLElement | null {
   return best?.drop ?? null;
 }
 
-export default function BgDrag({ onDrop, nameOf, onLift }: BgDragProps): ReactElement | null {
+/**
+ * `dropAt`, except that the field between places means an empty place of `rows`, when there is one: of the row nearest up
+ * or down that has any (R9948003), the one nearest across.
+ */
+function dropFor(point: Point, rows: readonly BgRow[]): HTMLElement | null {
+  const drop = dropAt(point);
+  if (drop?.dataset["bgDrop"] !== "side") return drop;
+  const byRow = rows.map((row) =>
+    [...drop.querySelectorAll<HTMLElement>(`[data-bg-drop^="${row}-"][data-bg-empty]`)].map((place) => {
+      const { left, top, width, height } = place.getBoundingClientRect();
+      return { place, across: Math.abs(point.x - (left + width / 2)), down: Math.abs(point.y - (top + height / 2)) };
+    }),
+  );
+  const downTo = (places: readonly { down: number }[]): number => Math.min(...places.map(({ down }) => down));
+  const [row = []] = byRow.filter((places) => places.length > 0).sort((a, b) => downTo(a) - downTo(b));
+  const [nearest] = row.sort((a, b) => a.across - b.across);
+  return nearest?.place ?? drop;
+}
+
+export default function BgDrag({ onDrop, ghostOf, rowsFor, onLift }: BgDragProps): ReactElement | null {
   const [drawn, setDrawn] = useState<Flight | null>(null);
   const ghost = useRef<HTMLDivElement | null>(null);
-  const latest = useRef({ onDrop, onLift });
+  const latest = useRef({ onDrop, onLift, rowsFor });
   useLayoutEffect(() => {
-    latest.current = { onDrop, onLift };
+    latest.current = { onDrop, onLift, rowsFor };
   });
 
   useEffect(() => {
@@ -66,6 +89,7 @@ export default function BgDrag({ onDrop, nameOf, onLift }: BgDragProps): ReactEl
     function stop(): void {
       press = null;
       if (flight === null) return;
+      flight.from.removeAttribute("data-bg-lifted");
       flight = null;
       root.removeAttribute("data-dragging");
       mark(null);
@@ -92,7 +116,9 @@ export default function BgDrag({ onDrop, nameOf, onLift }: BgDragProps): ReactEl
       const pointer = { x: event.clientX, y: event.clientY };
       if (flight !== null) {
         if (event.pointerId !== flight.pointerId) return;
-        mark(dropAt(pointer));
+        // Kept on the flight too: the ghost may not be drawn yet, and draws where the pointer is now.
+        flight.pointer = pointer;
+        mark(dropFor(pointer, latest.current.rowsFor(flight.what)));
         if (ghost.current !== null) ghost.current.style.translate = ghostTranslate(pointer);
         return;
       }
@@ -112,8 +138,9 @@ export default function BgDrag({ onDrop, nameOf, onLift }: BgDragProps): ReactEl
       } catch {
         // jsdom has no pointer capture, and a pointer that is already gone cannot be captured.
       }
-      flight = { pointerId: event.pointerId, what, pointer };
-      mark(dropAt(pointer));
+      from.setAttribute("data-bg-lifted", "");
+      flight = { pointerId: event.pointerId, what, pointer, finger: event.pointerType === "touch", from };
+      mark(dropFor(pointer, latest.current.rowsFor(what)));
       setDrawn(flight);
       latest.current.onLift?.(what);
     }
@@ -125,7 +152,7 @@ export default function BgDrag({ onDrop, nameOf, onLift }: BgDragProps): ReactEl
       }
       if (event.pointerId !== flight.pointerId) return;
       const { what } = flight;
-      const where = dropAt({ x: event.clientX, y: event.clientY })?.dataset["bgDrop"];
+      const where = dropFor({ x: event.clientX, y: event.clientY }, latest.current.rowsFor(what))?.dataset["bgDrop"];
       stop();
       if (where !== undefined) latest.current.onDrop(what, where);
     }
@@ -183,8 +210,15 @@ export default function BgDrag({ onDrop, nameOf, onLift }: BgDragProps): ReactEl
 
   if (drawn === null) return null;
   return (
-    <div ref={ghost} className="bg-ghost" data-testid={bgTestid.ghost} aria-hidden="true" style={{ translate: ghostTranslate(drawn.pointer) }}>
-      {nameOf(drawn.what)}
+    <div
+      ref={ghost}
+      className="bg-ghost"
+      data-testid={bgTestid.ghost}
+      data-finger={drawn.finger ? "true" : undefined}
+      aria-hidden="true"
+      style={{ translate: ghostTranslate(drawn.pointer) }}
+    >
+      {ghostOf(drawn.what)}
     </div>
   );
 }

@@ -125,6 +125,19 @@ export function BgCard({ card, table = false, sold = false, selected = false, le
   );
 }
 
+/** A lifted card under the pointer: its face alone, with none of the ids the card left in its place keeps. */
+export function HeldCard({ card, table }: { card: BgCardView; table: boolean }): ReactElement {
+  const locale = useLocale();
+  const face = bgFace(card, locale);
+  return (
+    <div className="bg-card" data-table={table ? (face?.type === "Unit" ? "unit" : "card") : undefined} data-radiant={card.radiant ? "true" : undefined}>
+      <span className="bg-card__face">
+        {face === null ? <CardBack /> : table ? <TableFace card={card} face={face} /> : <CardFace face={face} defaultLooks />}
+      </span>
+    </div>
+  );
+}
+
 /** A button that reads a card whole: the path to its words with no hover and no hold. */
 export function InspectCardButton({ card, testId = bgTestid.inspect }: { card: BgCardView; testId?: string }): ReactElement | null {
   const locale = useLocale();
