@@ -3,6 +3,7 @@
 package tests
 
 import (
+	"io/fs"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -90,4 +91,53 @@ func TestSupplyChain_PullRequestWorkflowsWithSecretsCheckOutTheDefaultBranch(t *
 		}
 	}
 	assertTrue(t, checked > 0, "neither command workflow checks out the repository")
+}
+
+// dependabotEntry is one ecosystem's block of .github/dependabot.yml, comments left out.
+func dependabotEntry(t *testing.T, ecosystem string) string {
+	t.Helper()
+	text := readText(t, filepath.Join(config.RepoRoot, ".github", "dependabot.yml"))
+	text = regexp.MustCompile(`(?m)^\s*#.*\n`).ReplaceAllString(text, "")
+	for _, entry := range strings.Split(text, "\n  - package-ecosystem: ")[1:] {
+		if name, body, _ := strings.Cut(entry, "\n"); name == ecosystem {
+			return body
+		}
+	}
+	t.Fatalf("dependabot.yml has no %s entry", ecosystem)
+	return ""
+}
+
+// Dependabot moves only the lock files of the directories it is given. Without /e2e its npm bump moved
+// e2e/package.json and left e2e/pnpm-lock.yaml behind, which failed every `e2e smoke` shard (#9826).
+func TestSupplyChain_DependabotCoversEveryPnpmLock(t *testing.T) {
+	entry := dependabotEntry(t, "npm")
+	locks := 0
+	err := filepath.WalkDir(config.RepoRoot, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && slices.Contains([]string{"node_modules", "target", ".git"}, d.Name()) {
+			return filepath.SkipDir
+		}
+		if d.Name() != "pnpm-lock.yaml" {
+			return nil
+		}
+		rel, err := filepath.Rel(config.RepoRoot, filepath.Dir(path))
+		if err != nil {
+			return err
+		}
+		dir := "/" + strings.TrimPrefix(filepath.ToSlash(rel), ".")
+		assertIn(t, `      - "`+dir+`"`+"\n", entry, dir+"/pnpm-lock.yaml is in no directory Dependabot's npm entry lists")
+		locks++
+		return nil
+	})
+	assertTrue(t, err == nil, err)
+	assertTrue(t, locks > 0, "no pnpm-lock.yaml found")
+}
+
+// TypeScript 7's main entry no longer exports the compiler API typescript-eslint and the web's tests import,
+// so a major is a person's to take: in the weekly group it turned the other bumps red with it (#9826).
+func TestSupplyChain_DependabotLeavesTypeScriptMajorsToAPerson(t *testing.T) {
+	assertIn(t, "    ignore:\n      - dependency-name: \"typescript\"\n        update-types: [\"version-update:semver-major\"]\n",
+		dependabotEntry(t, "npm"))
 }

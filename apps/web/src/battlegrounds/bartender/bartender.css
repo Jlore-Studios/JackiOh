@@ -11,8 +11,10 @@
   display: contents;
 }
 
+/* As large as the counter's row, both sides said: a percentage height with `aspect-ratio` misleads WebKit (#10156). */
 .bg-keeper .bg-bartender .bg-bartender__face {
-  height: 100%;
+  width: var(--counter);
+  height: var(--counter);
 }
 
 .bg-keeper .bg-bartender .bg-bartender__says {
