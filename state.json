@@ -73140,7 +73140,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10255": {
+        "at": "2026-12-29T20:16:03Z",
+        "why": "changed.rs watches only card scripts and the catalog (changed.rs:228-230) and FUZZ_POOL is catalog cards only (fuzz.rs:728-737), so changed BG content only gets random lobbies; keep the rotation bounded under its own caps with fold on."
+      }
+    },
     "auto_approved": [
       "2026-12-28T20:34:37Z",
       "2026-12-28T21:00:17Z",
