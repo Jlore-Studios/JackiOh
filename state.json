@@ -9405,6 +9405,7 @@
       "ci_on_head": true,
       "ci_run_id": 52566172851,
       "ci_sha": "0ed7615c1312042d7b2a8172ebd7d607ca32b7ff",
+      "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
