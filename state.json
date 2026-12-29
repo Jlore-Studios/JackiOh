@@ -34137,6 +34137,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T05:44:17Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-4` (claude, opus) rejected it: `apps/web/src/i18n/ko.json:11`: \"Draw\" is the match-result word but is translated \ubf51\uae30 (to draw a card), so every drawn game is announced as \"card draw\"; it must b"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 2
     },
