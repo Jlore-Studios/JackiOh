@@ -41,7 +41,10 @@
     "tier": 3,
     "tribes": ["Beast"],
     "attack": 4,
-    "health": 3
+    "health": 2,
+    "extraKeywords": [{ "kind": "Charge" }],
+    "text": "Charge, Frenzy, First Strike",
+    "radiantText": "Charge, Frenzy, First Strike"
   },
   {
     "id": "bg-the-propagations-wasp",
@@ -60,8 +63,8 @@
     "tribes": ["Beast"],
     "attack": 5,
     "health": 7,
-    "text": "Rush, Windfury",
-    "radiantText": "Rush, Windfury, First Strike"
+    "text": "Windfury",
+    "radiantText": "Windfury, First Strike"
   },
   {
     "id": "bg-recessive-replicators",

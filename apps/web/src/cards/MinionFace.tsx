@@ -354,26 +354,29 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
           </span>
         )}
 
-        <span className="stats">
-          <span className="stat stat-attack" data-attack={unit.attack} data-tone={attackTone} data-tuned={face.tuning?.attack}>
-            {unit.attack}
-          </span>
-          <span
-            className="stat stat-health"
-            data-health={unit.health}
-            data-max-health={unit.maxHealth}
-            data-tone={healthTone}
-            data-tuned={face.tuning?.health}
-          >
-            {unit.health}
-            <span className="cf-max">/{unit.maxHealth}</span>
-          </span>
-          {unit.armor > 0 && (
-            <span className="stat stat-armor" data-armor={unit.armor} {...fxAttributesOf(plan, "Armor")}>
-              {unit.armor}
+        {/* R10014000: a Field Spell lying on a unit zone has no Attack or Health to draw. */}
+        {face.stats === null ? null : (
+          <span className="stats">
+            <span className="stat stat-attack" data-attack={unit.attack} data-tone={attackTone} data-tuned={face.tuning?.attack}>
+              {unit.attack}
             </span>
-          )}
-        </span>
+            <span
+              className="stat stat-health"
+              data-health={unit.health}
+              data-max-health={unit.maxHealth}
+              data-tone={healthTone}
+              data-tuned={face.tuning?.health}
+            >
+              {unit.health}
+              <span className="cf-max">/{unit.maxHealth}</span>
+            </span>
+            {unit.armor > 0 && (
+              <span className="stat stat-armor" data-armor={unit.armor} {...fxAttributesOf(plan, "Armor")}>
+                {unit.armor}
+              </span>
+            )}
+          </span>
+        )}
 
         {/* R4747000: the icons run in the face's sorted order, with the face's words (`keywordWords` follows `face.keywords`). */}
         {keywordsOffFace ? null : <KeywordIcons keywords={face.keywords} words={face.keywordWords} join={face.keywordJoin} armor={unit.armor} foldOpens={foldOpens} />}

@@ -1045,7 +1045,7 @@ pub const BG_BOT_KEYWORDS: [(KeywordKind, i32, i32); 15] = [
     (KeywordKind::Ranged, 15, 0),
     (KeywordKind::Flying, 25, 0),
     (KeywordKind::Evasive, 25, 0),
-    (KeywordKind::Lifesteal, 10, 2),
+    (KeywordKind::Charge, 0, 5),
     (KeywordKind::Frenzy, 0, 4),
     (KeywordKind::Indestructible, 120, 0),
     (KeywordKind::Armor, 15, 0),

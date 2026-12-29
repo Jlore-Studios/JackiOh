@@ -61,6 +61,11 @@ pub fn random_pool_keywords() -> Vec<Keyword> {
         .collect()
 }
 
+/// R21's pool in `state`'s game: a skirmish's leaves out what no card has there (R9944000).
+pub fn random_pool_in(state: &GameState) -> Vec<Keyword> {
+    crate::skirmish::had_here(state, random_pool_keywords())
+}
+
 fn amount_of(attack: Option<i32>, health: Option<i32>) -> BuffAmount {
     BuffAmount { attack, health }
 }
@@ -215,8 +220,11 @@ fn grant_to(ctx: &mut EffectContext<'_>, unit: &mut CardInstance, keyword: &Keyw
     }
 }
 
-/// After Immutable lets it through (R5113000).
+/// After Immutable lets it through (R5113000). R9944000: one the game has no card with lands nowhere.
 fn land_grant(ctx: &mut EffectContext<'_>, unit: &mut CardInstance, keyword: &Keyword, report: bool) {
+    if crate::skirmish::lacks(ctx.sink.state, keyword.kind()) {
+        return;
+    }
     let animated = keyword.kind() == KeywordKind::Animated;
     let was = animated && crate::animated::ready_to_animate(ctx.sink.state, &unit.id);
     match find_instance_mut(ctx.sink.state, &unit.id) {
@@ -408,14 +416,13 @@ pub fn grant_ability(args: GrantAbilityArgs) -> Effect {
 /// Pool keywords this unit holds from no source (§10.4, R21).
 fn pool_candidates(ctx: &EffectContext<'_>, unit: &CardInstance) -> Vec<Keyword> {
     let held = unit_view(ctx.sink.state, unit).keywords;
-    candidates_beside(&held)
+    candidates_beside(random_pool_in(ctx.sink.state), &held)
 }
 
-/// R21, R781004: combat keywords `held` leaves open: none held, no Taunt beside Indestructible (R347).
-pub fn candidates_beside(held: &[Keyword]) -> Vec<Keyword> {
+/// R21, R781004: the combat keywords of `pool` that `held` leaves open: none held, no Taunt beside Indestructible (R347).
+pub fn candidates_beside(pool: Vec<Keyword>, held: &[Keyword]) -> Vec<Keyword> {
     let indestructible = has_keyword(held, KeywordKind::Indestructible);
-    random_pool_keywords()
-        .into_iter()
+    pool.into_iter()
         .filter(|keyword| !has_keyword(held, keyword.kind()))
         .filter(|keyword| !(indestructible && keyword.kind() == KeywordKind::Taunt))
         .collect()
@@ -451,7 +458,7 @@ pub fn draw_combat_keywords(args: DrawCombatKeywordsArgs) -> Effect {
         let mut held = unit_view(ctx.sink.state, &me).keywords;
         let mut drawn: Vec<Keyword> = Vec::new();
         for _ in 0..args.count.max(0) {
-            let candidates = candidates_beside(&held);
+            let candidates = candidates_beside(random_pool_in(ctx.sink.state), &held);
             let Some(keyword) = ctx.sink.rng.pick(&candidates).cloned() else {
                 break;
             };
@@ -493,7 +500,7 @@ fn top_up_onto(ctx: &mut EffectContext<'_>, card: &CardInstance, count: i32, key
     }
     let mut held = held_beside(ctx.sink.state, card, &kept);
     while kept.len() < want {
-        let candidates = candidates_beside(&held);
+        let candidates = candidates_beside(random_pool_in(ctx.sink.state), &held);
         let Some(keyword) = ctx.sink.rng.pick(&candidates).cloned() else {
             break;
         };
