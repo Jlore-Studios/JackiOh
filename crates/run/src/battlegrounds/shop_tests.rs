@@ -1656,7 +1656,7 @@ fn rolled(keywords: &[Keyword]) -> Vec<&'static str> {
 }
 
 #[test]
-fn r9968000_a_shop_rolls_every_keyword_of_the_list_and_no_other() {
+fn r9944000_r9968000_a_shop_rolls_every_keyword_of_the_list_and_no_other() {
     let mut surgery = std::collections::BTreeSet::new();
     let mut keenus = std::collections::BTreeSet::new();
     for seed in 0..60 {
