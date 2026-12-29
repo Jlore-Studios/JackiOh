@@ -4442,16 +4442,26 @@
         ],
         "builder": "claude",
         "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/server/src/loadout.rs",
+            "crates/server/tests/actor/battlegrounds_watch.rs",
+            "spec/14-economy.md"
+          ],
+          "from": "ef6b8ba0302eb0cb4ce4e649fc23719111e96694",
+          "main": "c4966645bc038577a23cdba426b781d4e32c9840"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "52540093527",
+            "run": "52581063186",
             "tier": "strong"
           }
         ],
-        "sha": "ef6b8ba0302eb0cb4ce4e649fc23719111e96694",
+        "sha": "b321a110e8afc262a4da52435cfe2eb56701f857",
         "tiers": {
           "claude": "strong"
         }
