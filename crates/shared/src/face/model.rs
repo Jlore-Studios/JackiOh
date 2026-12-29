@@ -677,7 +677,7 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         tongue.type_line(type_, token)
     };
     let frame = frame_tags(&tags);
-    let short_tags = tongue.is_english() && frame.len() >= TAG_SHORT_FROM_CHIPS;
+    let crowded = frame.len() >= TAG_SHORT_FROM_CHIPS;
     let tag_chips: Vec<TagChip> = frame
         .into_iter()
         .map(|tag| {
@@ -685,10 +685,11 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
                 FrameTag::AllTribes => tongue.all_tribes().to_string(),
                 FrameTag::Tag(tag) => tongue.tag_word(*tag).to_string(),
             };
-            let text = match &tag {
-                FrameTag::Tag(tag) if short_tags => tag_short(*tag).to_string(),
-                _ => full.clone(),
+            let short = match &tag {
+                FrameTag::Tag(tag) if crowded => tongue.tag_short(*tag),
+                _ => None,
             };
+            let text = short.map_or_else(|| full.clone(), str::to_string);
             TagChip {
                 tag: tag.name(),
                 text,

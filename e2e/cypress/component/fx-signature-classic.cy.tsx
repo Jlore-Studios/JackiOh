@@ -1,4 +1,4 @@
-// R3389001: Classic's eleven signatures (apps/web/src/fx/cards/classic/) through the real board's effects
+// R3389001: Classic's twelve signatures (apps/web/src/fx/cards/classic/) through the real board's effects
 // layer, as the /dev/fx gallery plays them: each card over its gallery board, its entrance or its own cast
 // and its text's beat drawing on the canvas, at desktop size and on a phone. apps/web's vitest suite proves
 // the cues (fx/cards/classic/signatures.test.ts) and their budget (fx/cards/tiers.test.ts); what only a
@@ -43,8 +43,8 @@ describe("R3389001 Classic's signatures in a real browser", () => {
     window.localStorage.removeItem(FX_SETTINGS_KEY);
   });
 
-  it("R3389001 Classic has eleven signatures to capture", () => {
-    expect(CLASSIC_SIGNATURES).to.have.length(11);
+  it("R3389001 Classic has twelve signatures to capture, the Glitch's among them (R9997000)", () => {
+    expect(CLASSIC_SIGNATURES).to.have.length(12);
   });
 
   // Each play is new to the board, as the gallery's n-th play is (`galleryPlayId`).

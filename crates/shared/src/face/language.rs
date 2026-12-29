@@ -28,6 +28,8 @@ use super::words::{Words, fill};
 pub struct Terms {
     pub types: IndexMap<String, String>,
     pub tags: IndexMap<String, String>,
+    /// What a tag's chip prints on a row of two or more (R5375000); one with none prints its whole word.
+    pub tags_short: IndexMap<String, String>,
     pub rarities: IndexMap<String, String>,
     pub keywords: IndexMap<String, String>,
     /// A glossary entry's label by its id; its rule is a sentence.
@@ -184,6 +186,15 @@ impl<'a> Tongue<'a> {
             Tongue::Chinese => chinese::tag_word(tag),
             Tongue::Other(own) => there(own.terms.tags.get(tag.as_str())).unwrap_or(tag.as_str()),
             Tongue::English => tag.as_str(),
+        }
+    }
+
+    /// R5375000: a tag's short form in the reader's language; `None` where its chip prints the whole word.
+    pub fn tag_short(self, tag: Tag) -> Option<&'a str> {
+        match self {
+            Tongue::Chinese => None,
+            Tongue::Other(own) => there(own.terms.tags_short.get(tag.as_str())),
+            Tongue::English => Some(super::model::tag_short(tag)),
         }
     }
 

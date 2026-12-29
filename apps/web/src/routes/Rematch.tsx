@@ -218,7 +218,8 @@ export default function RematchButtons({
     if (answer.matchId !== null) navigate(paths.match(answer.matchId));
   });
 
-  if (connection !== "open" || status === null) return null;
+  if (status === null) return null;
+  if (connection === "closed" || connection === "refused" || connection === "elsewhere") return null;
   // R3791000: the opponent is gone (a person who left, or a ladder bot's linger over, which read the same, R1452):
   // one line in place of the offers, the wait, the picker and a refusal; nothing when the result says it already.
   if (!status.opponentHere) {
@@ -275,7 +276,7 @@ export default function RematchButtons({
         <button
           type="button"
           data-testid={rematchTestid.offer}
-          disabled={offering !== null}
+          disabled={offering !== null || connection !== "open"}
           aria-busy={offering === 1}
           onClick={() => void meet(1)}
         >
@@ -284,7 +285,7 @@ export default function RematchButtons({
         <button
           type="button"
           data-testid={rematchTestid.double}
-          disabled={offering !== null || !ranked}
+          disabled={offering !== null || !ranked || connection !== "open"}
           aria-busy={offering === 2}
           title={ranked ? undefined : t("Ranked games only")}
           onClick={() => void meet(2)}

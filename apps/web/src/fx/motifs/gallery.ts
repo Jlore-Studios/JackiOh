@@ -21,6 +21,7 @@ import { isAuraFieldType } from "../aura/looks.ts";
 import { entranceKeyOf } from "../cardFx.ts";
 import type { CardRecipeKey } from "../cards/bespoke.ts";
 import { graveRiseFixture } from "../cards/classic/backFromTheGy.ts";
+import { glitchOutFixture } from "../cards/classic/glitch.ts";
 import { pageMendFixture } from "../cards/classic/bookOfHeal.ts";
 import { taxSeizureFixture } from "../cards/classic/incomeTax.ts";
 import { sceptreLocketFixture } from "../cards/classic/infiniScepter.ts";
@@ -655,6 +656,7 @@ export const RECIPE_FIXTURES: { readonly [K in CardRecipeKey]: (view: PlayerView
   secondGust: secondGustFixture,
   webRedirect: webRedirectFixture,
   graveRise: graveRiseFixture,
+  glitchOut: glitchOutFixture,
   titanLeaf: titanLeafFixture,
   tyrantCommand: tyrantCommandFixture,
   craterLock: (_view, _instanceId, player) => [{ type: "locked", player, row: "units", lane: GALLERY_ENTRANCE_LANE }],
