@@ -7329,9 +7329,11 @@
         "by": "`claude` (strong)",
         "sha": "210d1b1b1fb83a3092e6fa2851deed2f1b6f072f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T07:04:09Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T07:42:31Z",
         "family": "claude",
@@ -7341,6 +7343,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; cat crates/cards/tests/cross/self_generation.rs; cat spec/rulings/R10014000.md\"}\n- Bash: {\"command\": \"grep -rn \\\"lies_on_unit_zone\\\\b\\\\|fn card_type_of\\\" crates/engine/src --include=*.rs | grep \\\"pub fn\\\"; grep -rn '\\\"row\\\"\\\\|row: Option\\\\|pub row' crates/engine/src/testkit* | head -20; \u2026\n- Bash: {\"command\": \"cd crates/engine/src; sed -n 705,735p zones.rs; sed -n 885,915p testkit/scenario.rs; sed -n 1250,1290p testkit/scenario.rs; grep -n \\\"pub fn find_instance\\\\|pub fn units_row\\\\|pub struct\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10148 && python3 -I - <<'EOF'\\np='crates/cards/tests/cross/self_generation.rs'\\ns=open(p).read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1,a\\n\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT-OK; cargo clippy -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh comments check 2>&1 | \u2026\n- Bash: {\"command\": \"until grep -q \\\"comments\\\\b.*\\\\|^ M\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-10148/7c85c403-5afb-4429-9b22-2498ce915d2e/tasks/bzz38ph7u.output; do sleep 20; done; cat /tmp/cl\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nDone: self_generation.rs second board + tests; 4 tests, fmt, clippy -p jackioh-cards, spec check, comments check green. Nothing left.\\\\n' >> .bot-notes.md; git stat\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the every-card sweep also plays on a board with a Flexible Field Spell lying in a unit zone\"} --> The every-card sweep in `crates/cards/tests/cross/self_generation.rs` now also runs on a second board. That board is the original plus a Goo Puddle (`vaing\u2026"
       },
+      "interruptions": 0,
       "issue": 10148,
       "kind": "review",
       "live": "reviewing",
