@@ -164,11 +164,25 @@ describe("the hub", () => {
     expect(screen.getByTestId(puzzlesTestid.streak)).toHaveTextContent("2 days");
     for (const card of [puzzlesTestid.infinite, puzzlesTestid.rush, puzzlesTestid.daily, puzzlesTestid.hall, puzzlesTestid.leaderboards]) expect(screen.getByTestId(card)).toBeEnabled();
     await waitFor(() => {
-      expect(screen.getByTestId(puzzlesTestid.daily)).toHaveTextContent("Solved today: 1 of 3");
+      expect(screen.getByTestId(puzzlesTestid.daily)).toHaveTextContent("1 of 3 solved");
     });
     fireEvent.click(screen.getByTestId(puzzlesTestid.tier("hard")));
     fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
     expect(window.location.pathname + window.location.search).toBe("/puzzles/infinite?tier=hard");
+  });
+
+  it("R9987000 R9987002 each card's second line is a number of the player's or a rule, and the Daily puzzle's tag says when it resets", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 30, 15, 48));
+    serve({ "GET /api/puzzles/me": () => ({ status: 200, body: { ...OWN, hallSolved: 4 } }) });
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.rating);
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.daily)).toHaveTextContent(/^Daily puzzle\d of 3 solvedResets in 8h 12m$/u);
+    });
+    expect(screen.getByTestId(puzzlesTestid.infinite)).toHaveTextContent(/^InfiniteYour rating: 1,040$/u);
+    expect(screen.getByTestId(puzzlesTestid.rush)).toHaveTextContent(/^Puzzle Rush3 strikes and it ends$/u);
+    expect(screen.getByTestId(puzzlesTestid.hall)).toHaveTextContent(/^Puzzle hall of fameSolved: 4$/u);
+    expect(screen.getByTestId(puzzlesTestid.leaderboards)).toHaveTextContent(/^Leaderboards$/u);
   });
 
   it("#9339 a guest's hub line links Sign in to the sign-in page", async () => {
@@ -208,14 +222,15 @@ describe("R9218000 the player's numbers arriving after the screen", () => {
     serve({ "GET /api/puzzles/me": () => own.reply, "GET /api/puzzles/daily": () => daily.reply });
     open("/puzzles");
     const hub = await screen.findByTestId(puzzlesTestid.hub);
-    const rating = lineIn(hub, ".puzzles-own");
-    const today = lineIn(screen.getByTestId(puzzlesTestid.daily), ".puzzles-card__note");
-    const hall = lineIn(screen.getByTestId(puzzlesTestid.hall), ".puzzles-card__note");
-    const lines = [rating, today, hall];
+    const rating = lineIn(screen.getByTestId(puzzlesTestid.infinite), ".plaque__line");
+    const streak = lineIn(hub, ".puzzles-own");
+    const today = lineIn(screen.getByTestId(puzzlesTestid.daily), ".plaque__line");
+    const hall = lineIn(screen.getByTestId(puzzlesTestid.hall), ".plaque__line");
+    const lines = [rating, streak, today, hall];
     const beside = lines.map((line) => line.parentElement?.children.length);
     for (const line of lines) expectHeld(line);
     for (const value of [puzzlesTestid.rating, puzzlesTestid.streak]) expect(screen.queryByTestId(value)).toBeNull();
-    expect(screen.getByTestId(puzzlesTestid.daily)).not.toHaveAccessibleName(/Solved today/u);
+    expect(screen.getByTestId(puzzlesTestid.daily)).not.toHaveAccessibleName(/solved/u);
 
     own.release({ status: 200, body: { ...OWN, hallSolved: 4 } });
     daily.release({ status: 200, body: { day: DAY, puzzles: [slot("easy", "solved"), slot("medium", "failed"), slot("hard")] } });
@@ -225,9 +240,9 @@ describe("R9218000 the player's numbers arriving after the screen", () => {
       expectShown(today);
     });
     for (const line of lines) expectShown(line);
-    expect(today).toHaveTextContent(`Solved today: 1 of ${String(PICKED)}`);
+    expect(today).toHaveTextContent(`1 of ${String(PICKED)} solved`);
     expect(hall).toHaveTextContent("Solved: 4");
-    expect(lineIn(hub, ".puzzles-own"), "filled where it stood").toBe(rating);
+    expect(screen.getByTestId(puzzlesTestid.rating), "filled where it stood").toBe(rating);
     expect(lines.map((line) => line.parentElement?.children.length)).toEqual(beside);
   });
 
@@ -267,8 +282,9 @@ describe("R9218000 the player's numbers arriving after the screen", () => {
     await settle();
     const lines = [
       lineIn(hub, ".puzzles-own"),
-      lineIn(screen.getByTestId(puzzlesTestid.daily), ".puzzles-card__note"),
-      lineIn(screen.getByTestId(puzzlesTestid.hall), ".puzzles-card__note"),
+      lineIn(screen.getByTestId(puzzlesTestid.infinite), ".plaque__line"),
+      lineIn(screen.getByTestId(puzzlesTestid.daily), ".plaque__line"),
+      lineIn(screen.getByTestId(puzzlesTestid.hall), ".plaque__line"),
     ];
     for (const line of lines) expectHeld(line);
     for (const value of [puzzlesTestid.rating, puzzlesTestid.streak]) expect(screen.queryByTestId(value)).toBeNull();
@@ -297,7 +313,7 @@ describe("R9218000 the player's numbers arriving after the screen", () => {
       expect(server.to("GET", "/api/puzzles/daily")).toHaveLength(1);
     });
     await settle();
-    expect(document.querySelector(".puzzles-held, .puzzles-own, .puzzles-card__note")).toBeNull();
+    expect(document.querySelector(".puzzles-held, .puzzles-own")).toBeNull();
     cleanup();
 
     open("/puzzles/daily");

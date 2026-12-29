@@ -19,6 +19,7 @@ import { ABANDON_REFUSED_REASON, ABANDON_TIMEOUT_REASON, abandonLiveGame, canAba
 import { getMatchRanks, type VisibleRank } from "../net/api.ts";
 import { announceAccountChange, withSession } from "../net/gate.ts";
 import { MATCH_FOUND_STATUS, type BannerGame, type LiveGame } from "../net/liveGame.ts";
+import { ProfileFace } from "../profile/ProfileFace.tsx";
 import { rankCaption } from "../rank/rank.ts";
 import { Named } from "../together/words.tsx";
 import { followInApp } from "./nav.tsx";
@@ -270,8 +271,8 @@ function LiveBanner({ game, abandon }: { game: LiveGame; abandon: Abandon }): Re
   );
 }
 
-/** The other seat of a match: its name, and its rank when the match is ranked. */
-type Opponent = { name: string; rank: VisibleRank | null };
+/** The other seat of a match: its name, its picture (R10039002, as the answer holds it), and its rank when the match is ranked. */
+type Opponent = { name: string; rank: VisibleRank | null; face: unknown };
 
 /**
  * The seat across from the player in a `GET /api/matches/:id/ranks` answer, never the player's own (`you`), or
@@ -284,11 +285,11 @@ function opponentOf(answer: unknown): Opponent | null {
   const { p1, p2 } = seats as { p1?: unknown; p2?: unknown };
   for (const seat of [p1, p2]) {
     if (typeof seat !== "object" || seat === null) continue;
-    const { you, username, rank } = seat as { you?: unknown; username?: unknown; rank?: unknown };
+    const { you, username, rank, face } = seat as { you?: unknown; username?: unknown; rank?: unknown; face?: unknown };
     if (you !== false) continue;
     if (typeof username !== "string" || username === "") return null;
     const ranks = ranked === true && typeof rank === "object" && rank !== null && typeof (rank as { tier?: unknown }).tier === "string";
-    return { name: username, rank: ranks ? (rank as VisibleRank) : null };
+    return { name: username, rank: ranks ? (rank as VisibleRank) : null, face };
   }
   return null;
 }
@@ -318,7 +319,7 @@ export function OpponentLine({ matchId }: { matchId: string }): ReactElement | n
   const sentence = opponent.rank === null ? t("You face {name}.") : t("You face {name}, {rank}.", { rank: rankCaption(opponent.rank) });
   return (
     <span data-testid={gameBannerTestid.queueFoundOpponent}>
-      <Named text={sentence} name={opponent.name} />
+      <ProfileFace face={opponent.face} size="row" /><Named text={sentence} name={opponent.name} />
     </span>
   );
 }

@@ -1,0 +1,80 @@
+/* A profile picture in its frame (#10039, ProfileFace.tsx, FaceArt.tsx).
+ *
+ * The box is `--face-size` square from the first draw. The picture is a circle inside it and the frame a ring
+ * over its edge, each a drawing of its own; a Legendary or Mythic one's moving part is one more drawing on top,
+ * so what moves is a whole element's transform or opacity (compositor-loops.test.ts). The loops share the
+ * cards' budget (R5389000) and hold still under Reduce motion, the system's or the app's. */
+
+.profile-face {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--face-size);
+  height: var(--face-size);
+  border-radius: var(--radius-round);
+  background: var(--pal-wood-700);
+  vertical-align: middle;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+/* The match bar's and the found notice's sentences read as they did (#2932, R3729001), so no space parts a face
+ * from the words after it there. */
+.match-ranks .profile-face,
+.queue-found .profile-face {
+  margin-inline-end: var(--space-2);
+}
+
+.face-art__picture {
+  position: absolute;
+  inset: 6%;
+  overflow: hidden;
+  border-radius: var(--radius-round);
+}
+
+.face-art__picture .portrait-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.face-art__layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.face-art__layer[data-move="turn"] {
+  animation: face-turn var(--face-turn) linear infinite;
+  animation-play-state: var(--loop-play, running);
+}
+
+.face-art__layer[data-move="breathe"] {
+  animation: face-breathe var(--face-breath) linear infinite;
+  animation-play-state: var(--loop-play, running);
+}
+
+@keyframes face-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* It starts at full strength, so one held still is drawn whole. */
+@keyframes face-breathe {
+  0% { opacity: 1; }
+  50% { opacity: 0.3; }
+  100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face-art__layer[data-move] {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion="true"] .face-art__layer[data-move] {
+  animation: none;
+}

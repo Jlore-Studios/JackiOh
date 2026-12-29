@@ -2860,7 +2860,7 @@ pub const CHAOS_VAIN_CRIT: i32 = 25;
 pub const CHAOS_VAIN_LUCKY: i32 = 2;
 /// R7784008 (VG #192, entry 1): the memory key VG #191 Vain Crystal keeps its Infusion level under.
 pub const CHAOS_VAIN_INFUSION_KEY: &str = "infusion";
-/// R7784008, R9131011: "50% infused", VG #191's second level (None, 50%, All; before #9131 its 40%).
+/// R7784008, R9994006: "40% infused", VG #191's second level (None, 40%, All; 50% from #9131 to #9994).
 pub const CHAOS_VAIN_INFUSION_LEVEL: i32 = 1;
 /// R7784007 (VG #192, entry 7): "their cards always cost (0)".
 pub const CHAOS_VAIN_TRACE_COST: i32 = 0;
