@@ -243,7 +243,7 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
       { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 }, tributes: ["u1", "e1"] },
     ]);
 
-    render(<Prompt view={view} interaction={interaction} onAction={onAction} />);
+    const { rerender } = render(<Prompt view={view} interaction={interaction} onAction={onAction} />);
 
     const count = document.querySelector(".prompt-count");
     expect(count).not.toBeNull();
@@ -252,15 +252,36 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     expect(confirm).toHaveAttribute("aria-disabled", "true");
     expect(confirm.getAttribute("title")).toBe(words);
     expect(confirm.getAttribute("aria-describedby")).toBe(count?.id);
+    // No visible line before the tap.
+    expect(screen.queryByTestId("prompt-count-tap")).toBeNull();
     fireEvent.click(confirm);
     expect(onAction).not.toHaveBeenCalled();
+    // The tap draws the count words in a live line by the bar.
+    const tap = screen.getByTestId("prompt-count-tap");
+    expect(tap).toHaveAttribute("role", "status");
+    expect(tap).toHaveTextContent(words);
 
+    // A pick change drops the line.
     fireEvent.click(screen.getByTestId("prompt-option-u1"));
-    fireEvent.click(screen.getByTestId("prompt-option-u2"));
-    expect(confirm).toHaveAttribute("aria-disabled", "false");
-    expect(confirm.getAttribute("title")).toBeNull();
-    expect(confirm.getAttribute("aria-describedby")).toBeNull();
+    expect(screen.queryByTestId("prompt-count-tap")).toBeNull();
+
+    // Out of range again (one of two picked): the tap shows the fresh count words and sends nothing ...
+    const oneWord = document.querySelector(".prompt-count")?.textContent ?? "";
+    expect(oneWord).not.toBe(words);
     fireEvent.click(confirm);
+    expect(screen.getByTestId("prompt-count-tap")).toHaveTextContent(oneWord);
+    expect(onAction).not.toHaveBeenCalled();
+    // ... and a new view drops it too.
+    rerender(<Prompt view={viewWith()} interaction={interaction} onAction={onAction} />);
+    expect(screen.queryByTestId("prompt-count-tap")).toBeNull();
+
+    // Back in range (u1 is still picked): an in-range tap sends exactly as before.
+    fireEvent.click(screen.getByTestId("prompt-option-u2"));
+    const submit = screen.getByTestId("prompt-submit");
+    expect(submit).toHaveAttribute("aria-disabled", "false");
+    expect(submit.getAttribute("title")).toBeNull();
+    expect(submit.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.click(submit);
     expect(onAction).toHaveBeenCalledWith({
       type: "play",
       instanceId: "h1",

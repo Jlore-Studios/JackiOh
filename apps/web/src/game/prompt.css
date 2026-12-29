@@ -715,6 +715,16 @@
   background: var(--bg-raised);
 }
 
+/* An out-of-range tap on Confirm/Ready answers with the count words beside the bar, the way a
+   greyed Buy shows its reason (market.css `.marketplace-reason`). In the flow, so nothing moves. */
+.prompt-count-tap {
+  align-self: center;
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: var(--type-xs);
+  overflow-wrap: anywhere;
+}
+
 .prompt-board-note {
   margin: 0;
   color: var(--text-dim);
