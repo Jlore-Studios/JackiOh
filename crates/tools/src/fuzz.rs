@@ -2127,7 +2127,8 @@ fn play_game_with_options(
 
         let action_type = action.action_type().as_str().to_string();
         let card = acting_card(&state, &action.body);
-        log.push(action);
+        // R9991001: what a host logs, so the fold below reads the verdicts back.
+        log.push(jackioh_engine::subsystems::recorded(action, &result.state));
         state = result.state;
         if state_paused(&state) {
             paused_steps.push(log.len());

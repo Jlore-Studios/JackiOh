@@ -594,7 +594,16 @@ pub fn forced_attack_best(args: ForcedAttackBestArgs) -> Effect {
         let pick = if ctx.sink.dry_running {
             targets.first().cloned()
         } else {
-            crate::subsystems::autopilot::best_forced_attack(ctx.state, &attacker, &targets)
+            crate::subsystems::judge::ask(
+                ctx.sink.state,
+                |verdict| match verdict {
+                    crate::wire::JudgeVerdict::Attack { at } => Some(*at),
+                    _ => None,
+                },
+                |state| crate::subsystems::autopilot::best_forced_attack(state, &attacker, &targets),
+                |at| crate::wire::JudgeVerdict::Attack { at: *at },
+            )
+            .and_then(|at| targets.get(at).cloned())
         };
         if let Some(target) = pick {
             force_attack(&mut ctx.sink, &attacker, &target);
