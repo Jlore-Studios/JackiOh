@@ -799,13 +799,14 @@ mod tests {
         row.expect("it played").average_place
     }
 
-    /// Its games are what makes each gap over four standard errors wide.
+    /// Its games are what makes each gap over four standard errors wide: 3 and 5 stand 0.7 to 0.9 of a place apart,
+    /// and 160 games tell that within 0.15 (80 within 0.21, and once by chance the other way round).
     #[test]
     fn r9250001_strengths_1_3_and_5_finish_in_that_order() {
         jackioh_cards::register_all();
         let report = told(
             &SimArgs {
-                games: 80,
+                games: 160,
                 strengths: Some(vec![1, 3, 5, 1, 3, 5, 1, 5]),
                 ..args(8)
             },
