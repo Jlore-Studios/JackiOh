@@ -65,6 +65,9 @@ src/practice/claim.test.ts`, after `sh scripts/build-wasm.sh`) and commits it wi
   whose edge is not 0, split into `wonBoth` and `lostBoth`) and `diverged` (the deals whose two
   games end on different hashes). A base that is a retired lane's name, or one followed by `:`, is
   refused: those were the gates' own seeds (R850001).
+- `cargo jackioh compare-ai` plays today's AI against an older version of itself on today's cards
+  (R10153001, `crates/tools/README.md`). It says whether the AI got better or worse since a release;
+  it is no screen for one change.
 - `cargo jackioh arena --a … --b … --set improve-dev [--games N] [--extend]` plays the improve
   lane's fixed dev set, deals `improve-dev:1` to `:200`, paired, 400 games unless `--games` says
   more, never fewer (R850001). A screen with fewer than `SCREEN_MIN_DECIDED` (20) decided deals

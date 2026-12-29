@@ -362,18 +362,13 @@ def test_load_1v1_gate_names_the_file_and_line_it_cannot_read_and_a_seed_it_has_
 
 
 def test_the_gate_floors_are_read_off_the_rust(tmp_path):
-    # SPEC §9.9's six `gate_needed` counts, hard-coded like the Rust's own test.
-    played = (("ai-vs-random", 100), ("ai-vs-random", 20), ("ai-vs-greedy", 50), ("ai-vs-greedy", 20), ("hard-vs-easy", 50), ("hard-vs-easy", 20))
-    assert [(matchup, games, gate_needed(matchup, games)) for matchup, games in played] == [
-        ("ai-vs-random", 100, 95),
-        ("ai-vs-random", 20, 18),
-        ("ai-vs-greedy", 50, 37),
-        ("ai-vs-greedy", 20, 14),
-        ("hard-vs-easy", 50, 39),
-        ("hard-vs-easy", 20, 15),
-    ]
+    # SPEC §9.9's two `gate_needed` counts, hard-coded like the Rust's own test; the others count no wins (R10153000).
+    assert [gate_needed("ai-vs-greedy", games) for games in (50, 20)] == [37, 14]
+    assert [gate_needed("ai-vs-random", 100), gate_needed("hard-vs-easy", 4)] == [None, None]
+    with pytest.raises(ValueError, match="unknown matchup 'ai-vs-nobody'"):
+        gate_needed("ai-vs-nobody", 20)
 
     bare = tmp_path / "gate.rs"
-    bare.write_text("pub const AI_GATE: AiGate = AiGate {\n    measured: ByMatchup {\n        ai_vs_random: MeasuredWins {\n            wins: 150,\n            games: 150,\n        },\n    },\n    false_alarm: 0.05,\n};\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="has no ai_vs_greedy"):
-        gate_needed("ai-vs-random", 20, bare)
+    bare.write_text("pub const AI_GATE: AiGate = AiGate {\n    false_alarm: 0.05,\n};\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no measured"):
+        gate_needed("ai-vs-greedy", 20, bare)

@@ -1,0 +1,24 @@
+diff --git a/crates/ai/src/duos.rs b/crates/ai/src/duos.rs
+index 6831527..77c82c8 100644
+--- a/crates/ai/src/duos.rs
++++ b/crates/ai/src/duos.rs
+@@ -1157,6 +1157,7 @@ fn duos_gate_game_capped(
+         let sent = DuosAction {
+             seat,
+             nonce: format!("g{actions}"),
++            judged: Vec::new(),
+             body: chosen,
+         };
+         let (refused, stepped) =
+diff --git a/crates/ai/src/evaluate.rs b/crates/ai/src/evaluate.rs
+index 9212604..2c45135 100644
+--- a/crates/ai/src/evaluate.rs
++++ b/crates/ai/src/evaluate.rs
+@@ -2646,6 +2646,7 @@ fn lasting_mods_worth(
+             | ModifierKind::RandomTargetsNextSpell
+             | ModifierKind::StarshipLaunchCost { .. }
+             | ModifierKind::UnitsAttack { .. }
++            | ModifierKind::RadiantPlays
+             | ModifierKind::LuckyNextCard { .. } => 0.0,
+         })
+         .sum()
