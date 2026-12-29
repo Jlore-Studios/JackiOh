@@ -1,5 +1,5 @@
-// The Play hub's catalog of ways to play (#3729, R3729000, SPEC §9.5): the four groups and each card's name, line,
-// time and need, in one place, so the screen restates none of them (CLAUDE.md rule 9). Nothing here is a rule
+// The Play hub's catalog of ways to play (#3729, R3729000, R9987000, SPEC §9.5): the three groups and each card's name,
+// line, time and need, in one place, so the screen restates none of them (CLAUDE.md rule 9). Nothing here is a rule
 // (rule 7): the modes' rules are the engine's and the server's, and these are the words that say what a card is.
 
 import { LOADOUT_DECKS } from "@jackioh/engine/config";
@@ -11,21 +11,20 @@ import { formatNumber, t } from "../i18n/i18n.ts";
 import { yourMoveWord } from "../game/countWords.ts";
 import { playTestid } from "./playTestids.ts";
 import { dailyConstants } from "../wasm/index.ts";
+import type { ResetPeriod } from "../resetClock.ts";
 import { ASSAULT_OPEN } from "../assault/config.ts";
 import { PUZZLES_OPEN } from "../puzzles/config.ts";
 
 /** R3729000: the hub's groups, in the order they are drawn. */
-export type PlayGroup = "online" | "daily" | "friends" | "solo";
+export type PlayGroup = "online" | "friends" | "solo";
 
-export const PLAY_GROUPS: readonly PlayGroup[] = ["online", "daily", "friends", "solo"];
+export const PLAY_GROUPS: readonly PlayGroup[] = ["online", "friends", "solo"];
 
 /** A group's heading, worded at render. */
 export function groupLabel(group: PlayGroup): string {
   switch (group) {
     case "online":
       return t("Online");
-    case "daily":
-      return t("Daily");
     case "friends":
       return t("With friends");
     case "solo":
@@ -58,12 +57,16 @@ export type PlayCard = {
   id: PlayCardId;
   group: PlayGroup;
   name: string;
-  /** One sentence on what it is. */
-  line: string;
-  /** How long a game takes, as a short phrase. */
-  time: string;
-  /** What it takes to start. */
-  needs: string;
+  /** A few words on what it is, or null where its name says it (R9987000). */
+  line: string | null;
+  /** How long a game takes, as a short phrase; null where the line says it. */
+  time: string | null;
+  /** What it takes to start, or null where it takes nothing. */
+  needs: string | null;
+  /** R9987002: what turns over, for the tag that says when; null for a mode that never does. */
+  resets: ResetPeriod | null;
+  /** The words on the panel's button, which does the card's action. */
+  go: string;
   testid: string;
   action: PlayAction;
 };
@@ -71,7 +74,7 @@ export type PlayCard = {
 /**
  * How long one game of a card takes, in minutes, shortest and longest: what a player should plan for, a
  * presentation estimate and no rule (the spec fixes only the 75 s turn clock and the 120 minute ceiling, §2.8).
- * The daily card has none: its time is a move every few days (`DAILY_TIME_PER_MOVE_DAYS`).
+ * The daily card has none: its line says how long a move may take (`DAILY_TIME_PER_MOVE_DAYS`).
  */
 export const GAME_MINUTES: Readonly<Record<Exclude<PlayCardId, "daily">, readonly [number, number]>> = {
   bo1: [10, 20],
@@ -108,13 +111,13 @@ export function minutesText([min, max]: readonly [number, number]): string {
   return t("{min}–{max} min", { min: formatNumber(min), max: formatNumber(max) });
 }
 
-/** The daily card's time: "A move every 1 to 14 days", from the shortest and longest time per move. */
-function dailyTime(): string {
+/** What the Daily card is: "1 to 14 days a move", from the shortest and longest time per move. */
+function dailyLine(): string {
   const days = dailyConstants().DAILY_TIME_PER_MOVE_DAYS;
   const min = days[0];
   const max = days.at(-1);
   if (min === undefined || max === undefined) return t("A move every few days");
-  return t("A move every {min} to {max} days", { min: formatNumber(min), max: formatNumber(max) });
+  return t("{min} to {max} days a move", { min: formatNumber(min), max: formatNumber(max) });
 }
 
 export type PlayCardsOptions = {
@@ -136,9 +139,11 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
       id: "practice",
       group: "solo",
       name: t("Practice"),
-      line: t("Play the AI with a deck you pick, at the level you choose."),
+      line: t("Against the AI"),
       time: minutesText(GAME_MINUTES.practice),
-      needs: t("Nothing to bring"),
+      needs: null,
+      resets: null,
+      go: t("Play"),
       testid: PLAY_CARD_TESTID.practice,
       action: { kind: "link", href: paths.practice },
     },
@@ -146,9 +151,11 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
       id: "dungeon",
       group: "solo",
       name: t("Dungeon run"),
-      line: t("Fight your way down a dungeon, one fight at a time."),
+      line: t("Build your deck as you go"),
       time: minutesText(GAME_MINUTES.dungeon),
-      needs: t("Nothing to bring"),
+      needs: null,
+      resets: null,
+      go: t("Play"),
       testid: PLAY_CARD_TESTID.dungeon,
       action: { kind: "link", href: paths.dungeon },
     },
@@ -159,9 +166,11 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
             group: "solo" as const,
             // #8350: the card opens The Tower, whose first version is the Infinite Assault.
             name: t("The Tower"),
-            line: t("Climb a tower of AI-made bosses. New every week."),
+            line: t("Climb a tower of AI-made bosses"),
             time: minutesText(GAME_MINUTES.assault),
-            needs: t("Nothing to bring"),
+            needs: null,
+            resets: "week" as const,
+            go: t("Play"),
             testid: PLAY_CARD_TESTID.assault,
             action: { kind: "link" as const, href: paths.tower },
           },
@@ -173,9 +182,11 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
             id: "puzzles" as const,
             group: "solo" as const,
             name: t("Puzzles"),
-            line: t("Find the winning turn, one puzzle at a time or against the clock."),
+            line: t("Find the winning turn"),
             time: minutesText(GAME_MINUTES.puzzles),
-            needs: t("Nothing to bring"),
+            needs: null,
+            resets: "day" as const,
+            go: t("Play"),
             testid: PLAY_CARD_TESTID.puzzles,
             action: { kind: "link" as const, href: paths.puzzles },
           },
@@ -185,37 +196,43 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
       id: "tutorial",
       group: "solo",
       name: t("Tutorial"),
-      line: t("Learn the game one lesson at a time."),
+      line: null,
       time: minutesText(GAME_MINUTES.tutorial),
-      needs: t("Nothing to bring"),
+      needs: null,
+      resets: null,
+      go: t("Play"),
       testid: PLAY_CARD_TESTID.tutorial,
       action: { kind: "link", href: paths.tutorial },
     },
   ];
   if (!signedIn) return solo;
   // R9959000: Best of 1, All random and Battlegrounds come first in Online, Conquest after them.
-  const queue = (id: "bo1" | "bo3" | "random", line: string, needs: string): PlayCard => ({
+  const queue = (id: "bo1" | "bo3" | "random", line: string, needs: string | null, go: string): PlayCard => ({
     id,
     group: "online",
     name: t(MODE_LABEL[id]),
     line,
     time: minutesText(GAME_MINUTES[id]),
     needs,
+    resets: null,
+    go,
     testid: PLAY_CARD_TESTID[id],
     action: { kind: "queue", mode: id },
   });
   return [
-    queue("bo1", t("One deck, one game, and rank on the line."), t("One saved deck")),
-    queue("random", t("The server deals you both a deck, so only skill counts."), t("Nothing to bring")),
+    queue("bo1", t("One game, ranked"), t("One saved deck"), t("Choose a deck")),
+    queue("random", t("Both players get a random deck"), null, t("Play")),
     ...(battlegrounds
       ? [
           {
             id: "battlegrounds" as const,
             group: "online" as const,
             name: t("Battlegrounds"),
-            line: t("Buy Units between fights and be the last player left."),
+            line: t("Auto-battler, last one standing wins"),
             time: minutesText(GAME_MINUTES.battlegrounds),
-            needs: t("Nothing to bring"),
+            needs: null,
+            resets: null,
+            go: t("Play"),
             testid: PLAY_CARD_TESTID.battlegrounds,
             action: { kind: "link" as const, href: paths.battlegrounds },
           },
@@ -223,19 +240,19 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
       : []),
     queue(
       "bo3",
-      t("Win a game with each of your {count} decks.", { count: formatNumber(LOADOUT_DECKS) }),
+      t("Win once with each of {count} decks", { count: formatNumber(LOADOUT_DECKS) }),
       t("A trio of decks"),
+      t("Choose a trio"),
     ),
     {
       id: "daily",
-      group: "daily",
+      group: "online",
       name: t("Daily games"),
-      line:
-        dailyWaiting > 0
-          ? yourMoveWord(dailyWaiting)
-          : t("A game played over days, one move at a time."),
-      time: dailyTime(),
-      needs: t("A deck, or nothing in All random"),
+      line: dailyWaiting > 0 ? yourMoveWord(dailyWaiting) : dailyLine(),
+      time: null,
+      needs: null,
+      resets: null,
+      go: t("Open"),
       testid: PLAY_CARD_TESTID.daily,
       action: { kind: "link", href: paths.daily },
     },
@@ -243,9 +260,11 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
       id: "lobby",
       group: "friends",
       name: t("Private lobby"),
-      line: t("Make a lobby, share its code, and start when you're both ready."),
+      line: t("Share a code to play"),
       time: minutesText(GAME_MINUTES.lobby),
-      needs: t("A friend"),
+      needs: null,
+      resets: null,
+      go: t("Open"),
       testid: PLAY_CARD_TESTID.lobby,
       action: { kind: "lobby" },
     },
@@ -253,9 +272,12 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
       id: "challenge",
       group: "friends",
       name: t("Challenge a friend"),
-      line: t("Challenge a friend who is online, and play when they accept."),
+      // R9987000: the panel says how many friends are online in its place once it has read them (`PlayDetail.tsx`).
+      line: t("Play someone on your friends list"),
       time: minutesText(GAME_MINUTES.challenge),
-      needs: t("A friend who is online"),
+      needs: null,
+      resets: null,
+      go: t("Choose a friend"),
       testid: PLAY_CARD_TESTID.challenge,
       action: { kind: "link", href: paths.together },
     },

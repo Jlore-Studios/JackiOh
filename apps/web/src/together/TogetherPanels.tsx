@@ -225,7 +225,6 @@ export function RecentTab({ onAdded }: { onAdded: () => void }): ReactElement {
   const [recent, reload] = usePolled(getRecentOpponents, null);
   return (
     <section className="lobby-card together-panel" aria-label={t("Recently played")}>
-      <p className="lobby-note">{t("People you played in a lobby, a challenge or a daily game.")}</p>
       {recent.kind === "loading" ? <Skeleton variant="rows" label={t("Loading…")} /> : null}
       {recent.kind === "failed" ? (
         <LoadFailed

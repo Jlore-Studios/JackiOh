@@ -28,7 +28,8 @@
 #              `others`, #6182), within a budget of their measured times (#6114); and the pool
 #              probe's cards leg in shards, for a change to the cards (`rust (pool probe, cards k/K)`).
 #   web        the browser's WASM module, restored from the cache when no Rust it is built from
-#              changed (#6032); the e2e client on it, built once for the run; typecheck and eslint, of the Worker in front of
+#              changed (#6032); the e2e client on it, built once for the run, and the tests that read it,
+#              the first load's limit among them (#3499); typecheck and eslint, of the Worker in front of
 #              the server (apps/edge) too;
 #              the web's and the Worker's unit tests in quarters, without the audio, fx and asset
 #              tests; and in one job, `web (left out)` (#6325), promote-production.test.ts only when
@@ -1415,6 +1416,12 @@ jobs:
   # This job and the three below it install the workspace, e2e/ included, and run no browser: the
   # Cypress binary that install would download (several hundred megabytes from Cypress's own
   # servers, which took this job to 8m 4s, the build itself 3 s, #2223) is for e2e smoke alone.
+  # The web's tests that read the built client (apps/web/src/test/builtClient.ts: what a first visit
+  # downloads, #3499, and the size of each file, #3183) run here on it, seconds more and no second
+  # download of it, whenever the unit shards run, which hold no build and leave them out.
+  # JACKIOH_BUILT_CLIENT makes a missing build fail them, where a checkout without one skips them
+  # (#9618 moved the shards off this job's artifact, and they skipped in every run after it unseen).
+  # They come after the upload, so a client that fails them can be downloaded and measured.
   web-build:
     name: web (client build)
     needs: [changes, wasm]
@@ -1444,6 +1451,19 @@ jobs:
           path: ${{ runner.temp }}/web-build.tgz
           if-no-files-found: error
           retention-days: 1
+      - name: vitest (built client)
+        if: ${{ needs.changes.outputs.web == 'true' }}
+        env:
+          JACKIOH_BUILT_CLIENT: "1"
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm exec vitest run --project web src/net/first-load.test.ts src/net/check-assets.test.ts 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/vitest-built-client.log"
+      - if: failure() || cancelled()
+        uses: ./.github/actions/failures
+        with:
+          job: web (client build)
 
   web-check:
     name: web (typecheck, eslint)
@@ -1481,7 +1501,8 @@ jobs:
   # 8m 1s, #2223). The audio and fx layers and the asset tests (the recorded voice and music, the
   # card art convention) run in super.yml instead: cosmetic, large, and broken on Linux by every new
   # card until its assets are rendered.
-  # promote-production.test.ts runs in `web (left out)` below. The tests that sweep many
+  # The tests that read the built client run in `web (client build)` above (#3499), and
+  # promote-production.test.ts in `web (left out)` below. The tests that sweep many
   # games (the tutorial lessons' other deals and random players) play their first game here and the
   # rest daily (src/test/daily.ts). The Worker's tests (vitest project `edge`, apps/edge) are dealt
   # out with the web's.
@@ -1518,7 +1539,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           pnpm exec vitest run --project web --project edge --shard="$SHARD/$SHARDS" \
             --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' \
-            --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts' 2>&1 \
+            --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts' \
+            --exclude '**/src/net/first-load.test.ts' --exclude '**/src/net/check-assets.test.ts' 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/vitest-unit.log"
       - if: failure() || cancelled()
         uses: ./.github/actions/failures

@@ -16,7 +16,8 @@ Chrome and Edge 111, Firefox 114, Safari and iOS 16.4, and newer: Vite's default
 
 A browser too old to run it is told so (R9591000). `public/old-browser.js`, a plain ES5 script of the
 site's own (the CSP refuses inline ones) that every page runs before the entry script, shows one line,
-in English or Chinese, when something has failed in a way an old browser causes and the client still has
+in the reader's language when the game has it switched on and in English otherwise, when something has
+failed in a way an old browser causes and the client still has
 not started a few seconds later. A slow connection, a failed download or an error of ours in a current
 browser shows nothing. It stays ES5 (`src/net/old-browser.test.ts`), and `eslint.config.js` bans regex
 lookbehind in the client and the Worker, which stops a whole file from parsing before Safari 16.4.
@@ -175,12 +176,13 @@ the replays and the deck screens are not `.tavern`, and the tavern's bare-button
 link-button skip `top-bar-button` through a `:where(:not())` that adds no weight. The board's control bar
 (`placement="game"`) draws its own buttons.
 
-The buttons are four roles (#3219), each one skin in `src/buttons.css`, imported by `index.css` after the
+The buttons are five roles (#3219), each one skin in `src/buttons.css`, imported by `index.css` after the
 motion and drawn the same on every screen, in the tavern or not, on a menu or the board: `button-primary`
 (the one way on, `--primary-face`'s gold; the result panel's first action takes it by its place),
 `button-secondary` (on a `<button>` or an `<a>`), `button-danger` (`--danger`'s red, for the act that
-cannot be taken back: Concede, Delete account, Leave game, Leave fight) and `link-button` (a quiet text
-action). A `<button>` that names no role looks like the secondary. A control keeps only its own layout
+cannot be taken back: Concede, Delete account, Leave game, Leave fight) `link-button` (a quiet text
+action) and `button-plaque` (a way in a menu lists, white on charcoal, R9987001; `src/plaque/` lays it out, and
+`plaque.test.tsx` holds the menus to 14 px at least). A `<button>` that names no role looks like the secondary. A control keeps only its own layout
 (size, margin, place), and the tavern only sizes its buttons. A button that stays on and keeps its words
 (the shop's 1, 5 and 10, the Daily puzzle's past day, Both boards, the Collection's Show Radiant) also
 names `button-toggle`, which draws `aria-pressed="true"` as the `Segmented`'s chosen item (R9217000).
@@ -771,6 +773,12 @@ test's seed at run time instead of pinning one a card change re-deals (#2569); a
 the board mounted inside the shipped catalog. `src/test/helpers.test.ts` fails any test file that
 defines its own `settle`, `withCatalog`, `renderBoard` or `ensurePointerEvent` (#2215).
 
+What a first visit downloads is held to a gzip limit, and to what must stay out of it, by `net/first-load.test.ts` (#3499).
+Half of it reads the built client in `dist/`, as `net/check-assets.test.ts` does, through `src/test/builtClient.ts`: with no
+build here those tests skip, and `pnpm --dir apps/web build:e2e` makes one. In CI `web (client build)` runs both files on the
+client it builds, where a missing build fails them; a test that needs the build imports that helper and joins them there
+(`src/test/builtClient.test.ts`).
+
 `scripts/github-releases.ts` prints every shipped version's GitHub release as JSON (`src/patches/github.ts`:
 the Patch notes page as Markdown, a pre-release while only staging has the version), which
 `.github/workflows/releases.yml` publishes. It loads the WebAssembly module from `src/wasm/pkg` (a card's
@@ -910,8 +918,8 @@ game/deckbuilder/       the deck workshop: up to ten named decks and five trios 
                         (workshop.css; R3956000: the pool and the deck beside each other from 601 px, the sidebar
                         232 px up to 760 px), taking turns only at 600 px and under
 routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen that does not scroll, whose one
-                        region (`.play-body`) holds `PlayHub`'s four groups of cards, Online, Daily, With
-                        friends and Solo, with Replays and Friends under them; the words, times and
+                        region (`.play-body`) holds `PlayHub`'s three groups of cards, Online, With friends
+                        and Solo, with Replays and Friends under them; the words, times and
                         needs of every card are `routes/playModes.ts`'s catalog (`playCards`, `GAME_MINUTES`).
                         For a visitor with no account (`token` null) a Sign in and the Solo cards, and no read
                         at all. An Online card opens `QueuePanel` (one dialog: the rank of the mode's ladder,
@@ -919,7 +927,7 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
                         server's refusal, and Find a match; Best of 1, Conquest, All Random, R257, R330), on
                         the last mode and deck used; the Private lobby card opens the private lobby's panels
                         (`lobby/LobbyPanel.tsx`, R3730000). It waits on /api/auth/me's currentMatchId and
-                        currentSeriesId; both ladders' ranks are read at mount and shown on their cards; a queue
+                        currentSeriesId; both ladders' ranks are read at mount and shown in their cards' details; a queue
                         it joined is remembered for the tab, so the player may leave while they wait and it
                         picks the wait up again (R765); inside the shell the search is the shell's banner
                         (R3729001) and Cancel there ends the wait here, outside it the hub draws its own beacon
@@ -931,6 +939,12 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
                         read keeping SERIES_POLL_SECONDS for the ticket (R3207000, R3207003)
 routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, line, time, needs, testid, action
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
+routes/PlayDetail.tsx   R9987000: what the picked card is, its art (`PLAY_ART`), words, facts and one button, in the
+                        panel beside the cards from 900 px and in the dialog a tap opens under it
+plaque/                 R9987001: `Plaque`, a menu's button in the `button-plaque` role (name, emblem, lines, tag), and
+                        R9987002's `ResetTag` and `ResetLine`, "Resets in 8h 12m"
+resetClock.ts           R9987002: the time to the next UTC day or Assault week in its two largest units, redrawn
+                        as it runs down
 routes/playTestids.ts   /play's testids, with no imports, which e2e/support/testids.ts mirrors
 shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or a puzzle stands in for it
 shell/FinishRow.tsx     R9712000: the row that finishes a screen, pinned to the foot of what scrolls (finish-row.css)
@@ -999,6 +1013,10 @@ routes/series.tsx       /series/:id: a Conquest series (R330–R336): score, bot
                         the history, forfeit between games, the result
 routes/SeriesPicker.tsx the deck-selection phase before each game, laid out as the mulligan (R331–R333,
                         R338): choose a deck that has not won, lock it in, wait sealed; one clock
+profile/                the profile picture and frame (#10039, R10039000 to R10039002): ProfileFace.tsx is the
+                        fixed box drawn beside a player's name, face.ts what an answer's `face` draws as,
+                        FaceArt.tsx the drawings, a chunk of its own, and FacePicker.tsx the picker the
+                        account's own picture opens
 routes/SeriesBanner.tsx the board's banner for a series game, each side's won decks as pips, and its
                         "Continue" once the game is over; while the match socket is open it takes the
                         socket's `series` frames and reads nothing after the result (R3213000)
@@ -1013,7 +1031,8 @@ routes/leaderboard.tsx  /leaderboard: the global ranked ladder (R608, R612) — 
                         puzzle leaderboards' (#9174);
                         rank/StreakFlame.tsx draws a ranked win streak as a flame on the account and a ranked match's
                         line (R2101000)
-routes/account.tsx      /account (#3733, R3733000): a profile header (the last game's portrait, name#tag with Copy,
+routes/account.tsx      /account (#3733, R3733000): a profile header (the picture and frame picked,
+                        else the last game's portrait, name#tag with Copy,
                         Member since, each ladder's rank, season record and flame) over a settings list of six
                         sections by `?section=` (routes/accountSections.ts: Overview, Match history, Sign-in &
                         security, Notifications, Privacy & data, Delete account; only the open one mounts); the
@@ -1625,6 +1644,8 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
   `table.ts` holds what they share, `TavernBar.tsx` the controls round `TavernKeeper.tsx` (the bartender's place), `ShopRow.tsx`,
   `Lanes.tsx`, `HeroSeat.tsx`, `HandRow.tsx`, `Purse.tsx`, and `ShopBar.tsx` the hint and the chosen card's buttons. `Note.tsx` is
   a mark's words, on a rest, a hold or the keyboard's focus. `shop.css` alone says where each part stands at each size.
+  A round control there takes its width from its row's variable or its container, since WebKit misreads a percentage
+  height with `aspect-ratio` on a later layout and sizes the width from what the control holds (#10156).
 - `bartender/` is who stands there. `who.ts` draws one of the four from the table every client is sent (R9954000), `remarks.ts` says
   what is worth a word, `keeper.ts` when it is said (R9954001), behind the cards on `useBattlegroundsSound`'s floor, and `quiet.ts` keeps
   the choice to quiet them (R9954002). Their words are `lines/<who>.json`, a line and its Chinese to each moment and card. After a
@@ -1857,8 +1878,8 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
   `src/cards/art/sceneLoader.ts`), and with them the painters of the Stinkyscape, Stinkyscape+ and Training Grounds
-  pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`, and
-  `net/first-load.test.ts` keeps them out of the entry's graph): `EngineGate` and `useEngineReady` wait for both before a face draws,
+  pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`) and the Mythics' dioramas
+  (#3499, `cards/art/dioramas/table.ts`; `net/first-load.test.ts` keeps both out of the entry's graph): `EngineGate` and `useEngineReady` wait for both before a face draws,
   and a unit test that imports `cards/art/scene.ts` has the tables installed (`src/test/`, above). The cosmetic offers (`COSMETIC_OFFERS`, each
   version's offered cards, `wire/generated/cosmeticOffers.ts`) load in the same step from a chunk of their
   own (#4714, `loadCosmeticOffers` in `cards/versions.ts`, whose offer queries throw before they are in): the
@@ -1908,7 +1929,7 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   `crates/cards` (the second and third generated from its `card-text.yaml`, #2498, each with a `"//"`
   entry that `flavour.ts` and `chinese.ts` drop).
 - The generated files (`src/wire/generated/`, `engineConfig.ts`, `serverConfig.ts`; among the first,
-  `generated/cosmetics.ts` is the server's cosmetics registry, the card slots, the deck slots and the full arts, R1295000, R1297000, R1313000, and `generated/cosmeticOffers.ts` beside it each version's offered cards, R2725001, #4714) are written by
+  `generated/cosmetics.ts` is the server's cosmetics registry, the card slots, the deck slots and the full arts, R1295000, R1297000, R1313000, `generated/cosmeticNames.ts` their names, which `cards/cosmeticNames.ts` alone reads into a sentence and the first load leaves out, #3499, and `generated/cosmeticOffers.ts` beside it each version's offered cards, R2725001, #4714) are written by
   `cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts`; CI fails when they
   differ from what is committed, so a Rust change that moves the wire commits them in the same change.
 - Three files hold a game's state, and nothing else imports the engine's game functions: `game/engine.ts`
@@ -1935,10 +1956,10 @@ game in your browser`, which the owner allows for search engines only: it is in 
 The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` is on (R9602000), and `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `vi` and `tr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
-2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.
+2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.
 3. Run `cargo test -p jackioh-tools --test export_card_text`. It checks the file, stamps each entry with the English it translates (`from`) and writes `<tag>.json` beside it; run it again and commit both. After a card's English changes, the same command leaves that entry's faces out (its whole entry, when the name changed) until someone translates it and deletes the old `from`. `cargo jackioh translations` lists what each language lacks or has out of date (R9599000).
 4. Run `pnpm --dir apps/web test src/i18n`, which holds the sentences to their keys.
-5. When it is ready for players, delete its `hidden: true`. The language button, the settings, the browser's match, the stored choice and the offer to its countries (below) all follow from that. Then check it on a phone and a desktop: `e2e/cypress/component/languages.cy.tsx` measures a sample of it (Room for a language, below).
+5. When it is ready for players, delete its `hidden: true` and add its tag, the starts of the browser's tags that mean it, and its sentence to `public/old-browser.js` (R9591000), whose test fails on a switched-on language with no line there. The language button, the settings, the browser's match, the stored choice and the offer to its countries (below) all follow from deleting `hidden`. Then check it on a phone and a desktop: `e2e/cypress/component/languages.cy.tsx` measures a sample of it (Room for a language, below).
 
 A file may be short: what is missing reads in English. A language not listed also needs its countries and the offer's words in `src/i18n/offerTable.ts` (it does not compile without them), a line in `LOCALES` (its name, short name, day format and the starts of the browser's tags that mean it) and a variant of `Locale` in `crates/shared/src/face/types.rs`, whose generated type `cargo test -p jackioh-shared --features ts,jackioh-engine/testkit` writes. Only a language's own reader downloads its files (`src/i18n/languages.ts`), which hands the card words to the lists (`cards/chinese.ts`) and to the module (`load_language`).
 

@@ -23,6 +23,7 @@ import { LeanSetPicker } from "../game/LeanNewest.tsx";
 import { formatNumber, t, together } from "../i18n/i18n.ts";
 import { cardsWord } from "../game/countWords.ts";
 import { loginPath, paths } from "../net/navigate.ts";
+import { useTimeToReset } from "../resetClock.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { useToastClearance } from "../toast/Toast.tsx";
 import { DeckPreview } from "./DeckPreview.tsx";
@@ -224,6 +225,11 @@ function tierStats(handicap: Handicap): TierStat[] {
   ];
 }
 
+/** When today's deal turns over, and that it earns nothing (R2882000, R9987002). */
+function DealNote(): ReactElement {
+  return <>{t("New deal in {time}. No Jlore or XP.", { time: useTimeToReset("day") })}</>;
+}
+
 export function PracticeSetup({
   saved,
   initial,
@@ -381,7 +387,7 @@ export function PracticeSetup({
           <span>
             <span className="practice-setup__sandbox-label">{t("Sandbox")}</span>
             <span className="practice-setup__sandbox-note" id={`${baseId}-sandbox-note`}>
-              {t("Dev tools to spawn any card and set up the board. The game counts for nothing.")}
+              {t("Spawn any card. Not counted.")}
             </span>
           </span>
         </label>
@@ -397,7 +403,7 @@ export function PracticeSetup({
             {t("Play today's deal")}
           </button>
           <span className="practice-setup__sandbox-note" id={`${baseId}-daily-note`}>
-            {t("Everyone gets the same decks today at the same difficulty and “More cards from” pick. A new deal comes at midnight UTC. It earns no Jlore or XP.")}
+            <DealNote />
           </span>
         </div>
 

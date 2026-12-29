@@ -471,6 +471,11 @@ fn r4327000_the_ai_is_offered_each_reveal_and_its_opponent_sees_placeholders() {
 fn r4327000_which_card_each_set_summon_is_changes_no_decision_of_its_opponent() {
     let a = super::support::act(&ayys_cast("r4327000-ai-blind"), AI, ActionBody::EndTurn);
     assert_eq!(a.active, HUMAN);
+    // R351: a face-down card's cost is public, and since #9994 the Asteroid's (0) is not the Ayy's (1).
+    let mut a = a;
+    for card in a.players[AI].backrow.iter_mut().flatten() {
+        card.cost_override = Some(1);
+    }
     let mut b = a.clone();
     for card in b.players[AI].backrow.iter_mut().flatten() {
         let ayy = card.def_id == AYY;

@@ -16,7 +16,7 @@ use jackioh_server::config::{
     BOT_PROMOTION_DEVIATION_BOOST, JLORIOUS_SIZE, LEADERBOARD_CACHE_TTL_SECONDS, MS_PER_SECOND,
     RANK_PLACEMENT_GAMES, RATING_DEVIATION_START, SEASON_RESET_STRENGTH,
 };
-use jackioh_server::db::store::{BotRating, MatchRow, SeriesRow, StoreError};
+use jackioh_server::db::store::{BotRating, FacePatch, MatchRow, SeriesRow, StoreError};
 use jackioh_server::ranked::board::{record_of, standings_of};
 use jackioh_server::ranked::glicko2::START_GLICKO;
 use jackioh_server::ranked::ladder::{
@@ -866,6 +866,61 @@ mod r640000_bots_on_the_ladder {
             for tell in ["\"kind\"", "\"pilot", "\"bot\""] {
                 assert!(!text.contains(tell), "{tell} in {text}");
             }
+        }
+    }
+
+    /// Issue #10039: a face stands wherever the name does, a bot's as a person's, and a default is left out.
+    #[tokio::test(start_paused = true)]
+    async fn r10039002_the_leaderboard_and_both_match_seats_carry_a_face_a_bots_as_a_persons() {
+        let app = test_app().await;
+        let token = add_user(&app, &format!("user-{A}"), "a@example.test", true);
+        seed_profile(
+            &app,
+            json!({ "id": A, "userId": format!("user-{A}"), "username": "Alice", "picture": "picture-lotus" }),
+        )
+        .await;
+        seed_profile(&app, json!({ "id": B, "userId": format!("user-{B}"), "username": "Bob" })).await;
+        for (id, ladder) in [("bot-1", tier_bottom(1) + 4)] {
+            seed_placed_bot(&app, id, 1000.0, ladder).await;
+            let worn = FacePatch {
+                picture: Some(Some("picture-void".to_string())),
+                frame: Some(Some("frame-prism".to_string())),
+            };
+            q!(app, profiles_set_face(id, &worn));
+        }
+        for id in [A, B] {
+            let placed = json!({ "games": RANK_PLACEMENT_GAMES, "ladder": tier_bottom(1) + 4, "floor": 1 });
+            put_rank(&app, merged(to_json(&fresh_rank(&season(), id, 0)), placed)).await;
+        }
+        let bots = json!({ "picture": "picture-void", "frame": "frame-prism" });
+        let alices = json!({ "picture": "picture-lotus", "frame": "frame-plain" });
+
+        let (status, _headers, listed) =
+            call(&app, "GET", "/api/leaderboard", Some(&token), Value::Null).await;
+        assert_eq!(status, 200, "{listed}");
+        let rows: Vec<&Value> = listed["tiers"]
+            .as_array()
+            .expect("tiers")
+            .iter()
+            .flat_map(|tier| tier["players"].as_array().expect("players"))
+            .collect();
+        let face = |id: &str| {
+            let row = rows.iter().find(|row| row["profileId"] == json!(id)).expect("a row");
+            row.get("face").cloned()
+        };
+        assert_eq!(face("bot-1"), Some(bots.clone()));
+        assert_eq!(face(A), Some(alices.clone()));
+        assert_eq!(face(B), None, "never picked");
+
+        for (id, other, seen) in [("m-bot", "bot-1", Some(bots)), ("m-bob", B, None)] {
+            let mut row = live_match(id, "s", true);
+            row.players.1 = other.to_string();
+            q!(app, matches_create(&row));
+            let (status, _headers, ranks) =
+                call(&app, "GET", &format!("/api/matches/{id}/ranks"), Some(&token), Value::Null).await;
+            assert_eq!(status, 200, "{ranks}");
+            assert_eq!(ranks["seats"]["p1"].get("face"), Some(&alices));
+            assert_eq!(ranks["seats"]["p2"].get("face"), seen.as_ref());
         }
     }
 

@@ -10,7 +10,6 @@ import { RefsInteractive } from "../../cards/refContext.tsx";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
-import { Wordmark } from "../../routes/Wordmark.tsx";
 import { FinishRow } from "../../shell/FinishRow.tsx";
 import { registeredCatalog } from "../../wasm/index.ts";
 import { ASSAULT_COMMANDER_CARDS_SHOWN, ASSAULT_RARITIES } from "../config.ts";
@@ -49,7 +48,6 @@ export function Briefing({ content, level, onFight, onAbandon, refusalLine }: Br
       <BackLink to={paths.tower} title={t("The Tower")} />
       {refusalLine}
       <section className="panel panel--auth assault-panel one-screen__frame">
-        <Wordmark />
         <div className="one-screen__body one-screen__stack">
           <p className="assault-kicker">{t("Level {level}", { level: formatNumber(level.level) })}</p>
           <h2>{t(level.enemy)}</h2>

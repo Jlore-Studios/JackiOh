@@ -20,6 +20,9 @@ pub const FACES: [FaceKind; 2] = [FaceKind::Base, FaceKind::Radiant];
 /// The groups of `terms` keyed as `chinese-terms.json`'s are.
 pub const TERM_GROUPS: [&str; 5] = ["types", "tags", "rarities", "keywords", "glossary"];
 
+/// R10101000: the group of `terms` that lists how the card texts write a glossary entry, by its id.
+pub const SPELLINGS: &str = "spellings";
+
 /// Each template of `terms`, the part it fills, and its English.
 pub const TERM_TEMPLATES: [(&str, &str, &str); 3] = [
     ("tokenType", "{type}", "Token {type}"),
@@ -148,10 +151,11 @@ pub fn unknown_cards<'a>(source: &'a Source, catalog: &CardDefs) -> Vec<&'a str>
 pub fn unknown_terms(source: &Source) -> Vec<(&'static str, &str)> {
     let known = chinese_terms();
     let mut unknown = Vec::new();
-    for group in TERM_GROUPS {
+    let groups = TERM_GROUPS.map(|group| (group, group));
+    for (group, named_in) in groups.into_iter().chain([(SPELLINGS, "glossary")]) {
         let own = source.terms.get(group).and_then(Value::as_object);
         for term in own.into_iter().flat_map(serde_json::Map::keys) {
-            if known[group].get(term).is_none() {
+            if known[named_in].get(term).is_none() {
                 unknown.push((group, term.as_str()));
             }
         }

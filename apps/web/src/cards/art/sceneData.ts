@@ -1,8 +1,10 @@
 // #4222: the scene data as one lazily-imported module. `sceneLoader.ts` is the only module that
-// imports this one, dynamically, so the kits, both recipe tables and the painters (#9112) leave the first
-// load and arrive in a chunk beside the engine module. Nothing else in the client names the kits or the
-// recipes, and nothing the entry loads names a painter: `first-load.test.ts` fails a static import that would.
+// imports this one, dynamically, so the kits, both recipe tables, the painters (#9112) and the dioramas (#3499)
+// leave the first load and arrive in a chunk beside the engine module. Nothing else in the client names the kits or the
+// recipes, and nothing the entry loads names a painter or the dioramas' table: `first-load.test.ts` fails a static
+// import that would.
 
+import { DIORAMAS } from "./dioramas/table.ts";
 import { drawFigure } from "./figureKit.ts";
 import type { SceneTables } from "./scene.ts";
 import { SCENE_KIT } from "./sceneKit.ts";
@@ -34,4 +36,5 @@ export const SCENE_TABLES: SceneTables = {
   trainingGroundsSvg,
   legacySvg,
   STARSHIP_DESIGNS,
+  DIORAMAS,
 };
