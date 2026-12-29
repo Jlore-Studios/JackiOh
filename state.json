@@ -7462,10 +7462,12 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "at": "2026-12-29T10:03:33Z",
+        "at": "2026-12-29T14:19:08Z",
         "built_by": "claude-6",
         "by": "`claude` (strong)",
-        "sha": "3125f037d9bfcdc013c5bd74d6e54ba58fd1d404"
+        "carried_from": "3125f037d9bfcdc013c5bd74d6e54ba58fd1d404",
+        "resolved_by": "`claude` (strong)",
+        "sha": "f2641fe611746b199872689f37ae332b54ccc08b"
       },
       "died": 0,
       "difficulty": "hard",
