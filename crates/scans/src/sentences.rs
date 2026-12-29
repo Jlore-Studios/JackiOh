@@ -75,7 +75,7 @@ const NOT_WRITTEN: &[&str] = &[
     "find",
 ];
 
-/// The fewest words of its own a literal has to be a sentence wherever it stands.
+/// The fewest words of its own a literal has to be a sentence wherever it stands, whatever its letters.
 const SENTENCE_WORDS: usize = 2;
 
 /// The fields a screen draws: one word there is a whole label.
@@ -156,6 +156,17 @@ fn own_words(text: &str) -> usize {
         .split(|c: char| !c.is_alphabetic())
         .filter(|word| !word.is_empty())
         .count()
+}
+
+/// Whether a literal with one word of its own reads as words, not as an id or a key: a word with a capital
+/// ("Unchanged", "Cast: {name}"), or a word set apart from what fills the template ("{turns} turns").
+fn is_one_word(text: &str) -> bool {
+    let words = shape(text);
+    let mut letters = words.chars().skip_while(|c| !c.is_alphabetic());
+    let capital = letters.next().is_some_and(char::is_uppercase);
+    let rest: Vec<char> = letters.take_while(|c| c.is_alphabetic()).collect();
+    let titled = capital && !rest.is_empty() && rest.iter().all(|c| c.is_lowercase());
+    own_words(text) == 1 && (titled || (words.contains(HOLE) && words.contains(' ')))
 }
 
 /// Whether a key holds a `{n|one|many}` the finished sentence no longer has: `t()` is asked for the words it becomes.
@@ -322,7 +333,8 @@ pub fn scan(input: &Input<'_>) -> Report {
                 }
             }
             let own = own_words(&literal.text);
-            let sentence = own >= SENTENCE_WORDS && literal.text.contains(' ');
+            let sentence =
+                (own >= SENTENCE_WORDS && literal.text.contains(' ')) || is_one_word(&literal.text);
             if piece || !(sentence || (own > 0 && is_drawn(&literal))) {
                 continue;
             }
