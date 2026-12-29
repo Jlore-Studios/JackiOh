@@ -10052,6 +10052,7 @@
       "queued_at": "2026-12-29T16:33:16Z",
       "run_id": "52565470992",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1825,
       "started_at": "2026-12-29T16:36:42Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -73784,9 +73785,33 @@
         "title": "Patch: Drag cards onto the field to play them in Battlegrounds",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "c014b72e62186240b8a6798b636f5d8cbe4a2ee8",
+        "issue": 10153,
+        "merged_at": "2026-12-29T21:03:36Z",
+        "n": 1825,
+        "pr": 10242,
+        "queued_at": "2026-12-29T21:03:36Z",
+        "sha": "5043a985195a4865d2af87f3b9b4b6c82608decc",
+        "status": "queued",
+        "title": "Patch: the AI is measured against its own older version, and the random and Hard-against-Easy gates go",
+        "tries": 0
       }
     ],
-    "count": 1824
+    "count": 1825
   },
   "statistics": {
     "at": "2026-12-29T20:58:38Z"
