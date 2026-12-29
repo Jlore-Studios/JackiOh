@@ -24,9 +24,7 @@ use serde_json::json;
 
 use crate::actor::rooms::{open_room, release_room};
 use crate::api::collection::caller_profile;
-use crate::api::http::{
-    ApiError, ApiResult, Req, account_key, log_info, log_warn, now_ms, rate_limited, str,
-};
+use crate::api::http::{ApiError, ApiResult, Req, log_info, log_warn, now_ms, str};
 use crate::api::queue::new_uuid;
 use crate::app::App;
 use crate::bot_api::people::plays_people;
@@ -65,13 +63,8 @@ pub async fn create_as(app: &Arc<App>, req: Req, token_id: Option<String>) -> Ap
     let now = now_ms();
 
     // Counted on every attempt, before anything is read (B43).
-    let key = account_key(&me);
-    if !app.social.challenges.allow(&key, now) {
-        return Err(rate_limited(
-            "too many challenges; try again later",
-            app.social.challenges.retry_after_ms(&key, now),
-        ));
-    }
+    app.social
+        .count_challenge(&me, now, "too many challenges; try again later")?;
 
     let mut tx = app.db.begin(Some(&me)).await?;
     let friend = if are_friends(&mut tx, &me, &friend_id).await? {

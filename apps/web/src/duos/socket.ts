@@ -13,7 +13,7 @@ import { forecastField } from "../game/forecastField.ts";
 import type { DuosActionBody } from "../wire/generated/DuosActionBody.ts";
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
-import { INITIAL_SOCKET_STATE, createGameSocket, type GameConnection, type SocketSeams, type SocketState } from "../game/gameSocket.ts";
+import { INITIAL_SOCKET_STATE, createGameSocket, type SocketSeams, type SocketState } from "../game/gameSocket.ts";
 import { defaultMonotonic, isNumberOrNull, parseAckErrorFrame, parseLegalList, socketUrlFor } from "../game/net.ts";
 import { matchSocketUrl, serverSocketUrl } from "../net/api.ts";
 import type { PingKind, PingTarget, ReceivedPing } from "../net/duos.ts";
@@ -126,8 +126,6 @@ export function parseDuosFrame(text: string): DuosServerFrame | null {
       return null;
   }
 }
-
-export type DuosConnection = GameConnection;
 
 export type DuosSnapshot = SocketState & {
   view: DuosView | null;

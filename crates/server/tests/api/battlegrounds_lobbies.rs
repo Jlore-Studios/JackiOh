@@ -10,7 +10,7 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::battlegrounds::lobby_store::BgLobby;
 use jackioh_server::battlegrounds::store::{BgGameRow, BgSave};
 use jackioh_server::battlegrounds::sweep;
-use jackioh_server::config::{BG_LIVE_GAMES_MAX, BG_LOBBY_TTL_MS};
+use jackioh_server::config::{BG_LIVE_GAMES_MAX, BG_LOBBY_TTL_MS, CHALLENGES_PER_HOUR};
 use jackioh_server::seats::Seat;
 
 use crate::actor::duos::{PROMPTLY, serve};
@@ -363,6 +363,35 @@ async fn r9258000_an_invite_reaches_the_friends_social_socket() {
     told = mine.received();
     ok_act(&app, &friend, &code, "leave", Value::Null).await;
     assert!(mine.wait_for(told, PROMPTLY, |frame| *frame == nudge).await.is_some(), "a leave is told");
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_invite_into_a_full_lobby_is_refused() {
+    let (app, [host, friend]) = app_with_accounts(["Ana", "Bo"]).await;
+    befriend(&app, &host, &friend).await;
+    let code = filled(&app, std::slice::from_ref(&host), 2, "normal").await;
+    let invited = act(&app, &host, &code, "invite", json!({ "profileId": friend.id })).await;
+    assert_eq!(refusal(invited), because("full"));
+}
+
+/// R3730005's allowance, which every challenge and invite shares.
+#[tokio::test(start_paused = true)]
+async fn an_invite_past_the_hourly_allowance_is_refused_with_its_own_words() {
+    let (app, [host, friend]) = app_with_accounts(["Ana", "Bo"]).await;
+    befriend(&app, &host, &friend).await;
+    let code = make(&app, &host, json!({})).await;
+    let friend_id = json!({ "profileId": friend.id });
+    // One that names no friend counts too: an attempt is counted before anything is read.
+    assert_eq!(act(&app, &host, &code, "invite", json!({ "profileId": host.id })).await.0, 404);
+    for _ in 1..CHALLENGES_PER_HOUR {
+        ok_act(&app, &host, &code, "invite", friend_id.clone()).await;
+    }
+    let (status, body) = act(&app, &host, &code, "invite", friend_id).await;
+    assert_eq!((status, &body["error"]["code"]), (429, &json!("rate_limited")), "{body}");
+    assert_eq!(body["error"]["message"], "too many invites; try again later");
+    let challenge = json!({ "friendId": friend.id });
+    let (status, body) = api(&app, "POST", "/api/challenges", &host.token, challenge).await;
+    assert_eq!((status, &body["error"]["message"]), (429, &json!("too many challenges; try again later")));
 }
 
 #[tokio::test(start_paused = true)]

@@ -29,8 +29,7 @@ use serde_json::{Value, json};
 use super::rush::{RushKind, RushRun, allowed, choose, end};
 use super::{PuzzleProfile, PuzzleRow, RatingMove, check_stored, ensure_open, uuid_param, whole};
 use crate::api::http::{
-    ApiError, ApiErrorCode, ApiResult, Req, account_key, caller_of, lock, log_info, log_warn, ok, ok_of,
-    rate_limited, str as text_field,
+    ApiError, ApiErrorCode, ApiResult, Req, caller_of, lock, log_info, log_warn, ok, ok_of, str as text_field,
 };
 use crate::app::{App, now_ms};
 use crate::bots::pool::bot_name_filter;
@@ -869,13 +868,8 @@ pub async fn post_challenge(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_of(&req)?.profile.id.clone();
     let friend_id = text_field(&req.body, "friendId")?.to_ascii_lowercase();
     let now = now_ms();
-    let key = account_key(&me);
-    if !app.social.challenges.allow(&key, now) {
-        return Err(rate_limited(
-            "too many challenges; try again later",
-            app.social.challenges.retry_after_ms(&key, now),
-        ));
-    }
+    app.social
+        .count_challenge(&me, now, "too many challenges; try again later")?;
     let mut tx = app.db.begin(Some(&me)).await?;
     let friend = if are_friends(&mut tx, &me, &friend_id).await? {
         tx.profiles_get_by_id(&friend_id).await?

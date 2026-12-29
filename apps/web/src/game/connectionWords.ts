@@ -1,4 +1,4 @@
-// A match socket's state in a player's words: the match bar's, the Duos screen's (whose DuosConnection names the same six states, #2644, R3767000) and the watch screen's (#7099).
+// A match socket's state in a player's words: the match bar's, the Duos screen's (whose GameConnection names the same six states, #2644, R3767000) and the watch screen's (#7099).
 
 import { formatNumber, t } from "../i18n/i18n.ts";
 import type { ConnectionState, SocketsFull } from "./net.ts";
