@@ -5247,7 +5247,8 @@
     "10128": {
       "owner": "muse-1",
       "owner_since": "2026-12-29T03:44:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10129": {
       "owner": "muse-1",
@@ -67283,13 +67284,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -68679,6 +68673,13 @@
         "at": "2026-12-29T03:24:28Z",
         "number": 10126,
         "title": "Patch: the AI prices Mender's heal in the lane it would land in",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-29T03:44:54Z",
+        "number": 10128,
+        "title": "Patch: the lobby's Copy buttons answer when the browser cannot copy",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
