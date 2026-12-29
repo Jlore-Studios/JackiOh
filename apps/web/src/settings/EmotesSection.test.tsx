@@ -1,6 +1,6 @@
 // R10041001: the Settings panel's Emotes tab, over the signed-in account's own ledger.
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetOwnedFullArtForTests } from "../cards/ownedFullArt.ts";
@@ -55,10 +55,17 @@ afterEach(() => {
   reset();
 });
 
+/** What `testId` finds once its effects ran too: a find alone can answer before a new panel subscribes to its store or reads. */
+async function settled(testId: string): Promise<HTMLElement> {
+  const found = await screen.findByTestId(testId);
+  await act(async () => Promise.resolve());
+  return found;
+}
+
 async function openEmotes(): Promise<void> {
   render(<SettingsPanel onClose={noop} />);
   fireEvent.click(screen.getByTestId("settings-tab-emotes"));
-  await screen.findByTestId(T.emoteHand);
+  await settled(T.emoteHand);
 }
 
 const pickIn = (slot: string, emote: string): void => {
@@ -73,7 +80,7 @@ describe("R10041001 the Settings panel's Emotes tab", () => {
     expect(screen.queryByTestId(T.emoteHand)).toBeNull();
     expect(useAccount).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("settings-tab-emotes"));
-    await screen.findByTestId(T.emoteHand);
+    await settled(T.emoteHand);
     expect(getTokens).toHaveBeenCalledWith("token-1");
   });
 
@@ -115,7 +122,7 @@ describe("R10041001 the Settings panel's Emotes tab", () => {
       fireEvent.click(screen.getByTestId("settings-tab-emotes"));
     };
     const expectKept = async (): Promise<void> => {
-      expect(await screen.findByTestId(T.emoteHand)).toHaveAttribute("data-picked", "true");
+      expect(await settled(T.emoteHand)).toHaveAttribute("data-picked", "true");
       pickIn("voice1", "threaten");
       expect(readEmoteSlots()).toEqual(slotsOf(withEmoteAt(SAVED, 0, "threaten")));
     };
@@ -128,7 +135,7 @@ describe("R10041001 the Settings panel's Emotes tab", () => {
         }),
       );
       openTab();
-      await screen.findByTestId(T.emoteLoading);
+      await settled(T.emoteLoading);
       expect(screen.queryByTestId(T.emoteHand)).toBeNull();
       answer(ownedCosmeticsOf({ account: ["emote-popcorn"] }));
       await expectKept();
@@ -137,7 +144,7 @@ describe("R10041001 the Settings panel's Emotes tab", () => {
     it("R10041001 has nothing to press after a failed read but Try again, which reads it", async () => {
       vi.mocked(getOwnedCosmetics).mockRejectedValueOnce(new Error("no answer"));
       openTab();
-      const retry = await screen.findByTestId(T.emoteRetry);
+      const retry = await settled(T.emoteRetry);
       expect(screen.getByTestId(T.emoteFailed)).toHaveTextContent("Your emotes didn't load.");
       expect(screen.queryByTestId(T.emoteHand)).toBeNull();
       expect(readEmoteSlots()).toEqual(slotsOf(SAVED));
@@ -150,7 +157,7 @@ describe("R10041001 the Settings panel's Emotes tab", () => {
       const retry = vi.fn();
       vi.mocked(useAccount).mockReturnValue({ kind: "error", message: "no answer", retry });
       openTab();
-      fireEvent.click(await screen.findByTestId("settings-emotes-account-retry"));
+      fireEvent.click(await settled("settings-emotes-account-retry"));
       expect(retry).toHaveBeenCalledTimes(1);
       expect(screen.queryByTestId(T.emoteHand)).toBeNull();
     });
