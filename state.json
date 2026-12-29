@@ -7637,8 +7637,11 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixes": 1,
+      "ci_fixes": 0,
       "ci_on_head": true,
+      "ci_reruns": {
+        "3ae1f66c54fb9a92f240eb11d6e2690ad3aa4a94": 1
+      },
       "ci_run_id": 52500678054,
       "ci_sha": "3ae1f66c54fb9a92f240eb11d6e2690ad3aa4a94",
       "cross_rounds": 1,
