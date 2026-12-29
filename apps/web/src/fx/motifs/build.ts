@@ -26,7 +26,7 @@ import {
 import type { FlavorLook } from "../flavors.ts";
 import { hitIdOf } from "../memory.ts";
 import { shieldCues } from "../shield.ts";
-import { sourceAnchor } from "../source.ts";
+import { causeOf, linkOf } from "../source.ts";
 import type { FxAnchor, FxBurstCue, FxCue, FxPlanEnv, FxPoint, FxPreset, FxRingCue, FxShotCue, FxSpread } from "../types.ts";
 import type { DrawnMotif } from "./names.ts";
 
@@ -110,8 +110,9 @@ export function motifShake(spec: MotifSpec, delayMs: number): FxCue[] {
  * One event a motif draws on, and where: its target's testid as the row recipe would find it. Issue
  * #9800: `cause` is what a damage's splat names as its cause, read as the rows read it (`sourceAnchor`: the
  * card, a fired trap's zone, a caster's hero), else null; `sourceOf` is only where the shot flies from.
+ * Issue #10110: `play` is the source's instance where `cause` is only its caster's hero (`causeOf`).
  */
-export type MotifHit = { event: GameEvent; tgt: string; at: FxAnchor; cause: FxAnchor | null };
+export type MotifHit = { event: GameEvent; tgt: string; at: FxAnchor; cause: FxAnchor | null; play?: string };
 
 /**
  * The entry's events of `types` a motif draws on, each with its target. Combat damage is never a card's,
@@ -136,8 +137,8 @@ export function readEvents(entry: AnimationEntry, view: PlayerView, env: FxPlanE
     }
     const tgt = targetFor(event, view);
     if (tgt === null) continue;
-    const cause = event.type === "damage" ? (sourceAnchor(event.sourceId, view, env.memory)?.anchor ?? null) : null;
-    hits.push({ event, tgt, at: tid(tgt), cause });
+    const cause = event.type === "damage" ? causeOf(event.sourceId, view, env.memory) : { anchor: null };
+    hits.push({ event, tgt, at: tid(tgt), cause: cause.anchor, ...(cause.play === undefined ? {} : { play: cause.play }) });
   }
   return hits;
 }
@@ -204,7 +205,7 @@ export function hitAnchor(view: PlayerView, id: string): FxAnchor | null {
  * damage's splat and its Armor flash, R1363), and a crack under a card destroyed. Each tail is the row's.
  * Issue #9800: a damage splat stamps the `cause` anchor's edge to its target for the legibility reader;
  * with a null cause, or an end that is no testid, it mounts no link. `cause` is required, so a caller
- * cannot leave its splat unlinked by omission.
+ * cannot leave its splat unlinked by omission; `play` is the hit's (`MotifHit`), where it has one.
  */
 export function hit(
   spec: CueSpec,
@@ -214,11 +215,12 @@ export function hit(
   land: number,
   tuning: BurstTuning,
   cause: FxAnchor | null,
+  play?: string,
 ): FxCue[] {
   const cues: FxCue[] = [motifBurst(spec, at, "area", land, tuning)];
   if (spec.row === "replace" && event.type === "damage") {
     if (event.amount > 0) {
-      const link = cause !== null && cause.kind === "testid" && at.kind === "testid" ? { from: cause.testid, to: at.testid } : undefined;
+      const link = linkOf(cause, at, play);
       const splat: Extract<FxCue, { kind: "splat" }> = {
         kind: "splat",
         tone: "damage",

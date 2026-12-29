@@ -2522,6 +2522,38 @@ fn r9596000_a_face_with_no_words_reads_in_english_whole_under_its_own_name() {
 }
 
 #[test]
+fn r5375000_a_crowded_tag_row_takes_the_languages_own_short_forms() {
+    ready();
+    let chips = |id: &str| -> Vec<(String, String)> {
+        let request: FaceCall = serde_json::from_value(
+            json!({ "call": "card", "locale": "es", "source": { "defId": id, "radiant": false } }),
+        )
+        .expect("a FaceCall");
+        let own = Language::parse(
+            r#"{ "locale": "es", "terms": {
+                "tags": { "Human": "Humano", "Felinor": "Felinor", "Catalyst": "Catalizador" },
+                "tagsShort": { "Human": "Hum", "Catalyst": "Cata", "Acclaimed": "" }
+            } }"#,
+        )
+        .expect("a language");
+        let face = face_of(apply_in(&request, Some(&own)));
+        face.tag_chips.into_iter().map(|chip| (chip.text, chip.full)).collect()
+    };
+    let pair = |text: &str, full: &str| (text.to_string(), full.to_string());
+    // Profe Yates: a tag with no short form of the language's own prints its whole word, never English's "Accl".
+    assert_eq!(
+        chips("stinkyscapeplus-004"),
+        [
+            pair("Hum", "Humano"),
+            pair("Felinor", "Felinor"),
+            pair("Cata", "Catalizador"),
+            pair("Acclaimed", "Acclaimed")
+        ]
+    );
+    assert_eq!(chips("core-001"), [pair("Humano", "Humano")], "one chip prints whole");
+}
+
+#[test]
 fn r9596000_a_past_versions_name_keeps_its_version() {
     use jackioh_shared::face::{chinese::shown_name, language::CardWords};
     let past = in_made_up(json!({ "defId": "core-001", "radiant": false, "inPlay": { "past": "v0.6.7b" } }));

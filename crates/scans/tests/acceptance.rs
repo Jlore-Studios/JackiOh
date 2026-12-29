@@ -2738,6 +2738,29 @@ fn ci_scope_runs_the_store_suite_for_every_server_source_with_sql() {
     );
 }
 
+/// #10097: a read added to one of these broke `pins_a_ranked_result`, and no pull request's CI saw it: none holds
+/// SQL, so the scan above asks nothing of them.
+#[test]
+fn ci_scope_runs_the_store_suite_for_what_the_round_trip_pins_measure() {
+    for path in [
+        "crates/server/src/api/game_records.rs",
+        "crates/server/src/api/results.rs",
+        "crates/server/src/battlegrounds/mod.rs",
+        "crates/server/src/battlegrounds/records.rs",
+        "crates/server/src/economy/grants.rs",
+        "crates/server/src/economy/rewards.rs",
+    ] {
+        assert!(
+            repo().join(path).is_file(),
+            "{path} moved: name its new path here and in scripts/ci-scope.sh"
+        );
+        assert!(
+            line_is(&scope_lines(&[(path, "x\n")]), "db_store"),
+            "scripts/ci-scope.sh leaves db_store off for {path}, whose statements crates/server/tests/store/round_trips.rs counts"
+        );
+    }
+}
+
 #[test]
 fn ci_scope_sql_scan_finds_each_way_to_run_sql() {
     for text in [

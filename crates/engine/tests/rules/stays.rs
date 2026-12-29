@@ -35,6 +35,7 @@ fn destroyed(id: &str) -> GameEvent {
         died_as: None,
         token_face: None,
         killer_controller: None,
+        fell: None,
         via: None,
     }
 }

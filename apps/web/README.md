@@ -1234,6 +1234,7 @@ together/useFriendActions.ts  what the drawer and the page do to a friend: Remov
                          sidelines (R2990000–R2990002): the socket's `spectatorHand` is the hand the
                          sideline strip's Send an emote offers while it is open, a pick goes out as
                          `{type:"emote"}` and shows at once as You, and the other watchers' relays show by name
+                         With &battlegrounds=1 it is battlegrounds/BattlegroundsWatch.tsx instead (R9939001)
   /duos/:matchId         duos/DuosRoute.tsx: the networked co-op board over /ws/duos; a watcher's emote
                          (`spectatorEmote`) shows in its sideline strip, as on /match/:id
 sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.tsx, sideline.css), the watchers'
@@ -1647,6 +1648,12 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
 - `FightResult.tsx` adds nothing up: the damage's parts are the crate's (R9261001). `next()` says the fight was seen, once.
 - `FinalScreen.tsx` is the viewer's place, and everyone's once the game is over (R9261002). `local.ts` plays the bots on a
   round at a time after the person is out, while a screen listens.
+- `Spectator.tsx` is the screen of a viewer who is out of a game that goes on (R9939000): `table.watching`, which only `online.ts`
+  fills, drawn by `WatchedShop.tsx` or the same `FightScreen.tsx` under a store of its own (`watchedStore`, which sends nothing),
+  and the pop-up docked beside it. `SpectatorContext` holds the viewer's own seat, so the screens name the watched one. `BattlegroundsWatch.tsx` is the same
+  screen for a friend's game (R9939001): `online.ts` with a `friendId` opens `/ws/watch`, and `NO_SEAT` is the viewer's seat. Each gives the fight its lines
+  through `BoardLinesContext` (`useBattlegroundsSound`, or `useFightLines` where there is no shop). The dev
+  page has no watching and keeps `FinalScreen.tsx`'s card. `e2e/cypress/component/battlegrounds-spectator.cy.tsx` measures it.
 - The content reaches `t()` through variables, so `i18n.test.ts` walks it: a new unit, hero or augment needs its Chinese.
 
 ## The tutorial
@@ -1925,7 +1932,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) already lists `es`, `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `vi` and `tr`, each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` is on (R9602000), and `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `vi` and `tr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.

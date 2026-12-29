@@ -191,6 +191,53 @@ describe("the end", () => {
   });
 });
 
+describe("watching once out", () => {
+  function watch(own: BgOwnGame, lobby: string | null = null): StubServer {
+    const server = serve(own, lobby);
+    const view = shopView();
+    play({ ...view, seats: view.seats.map((seat) => (seat.seat === 0 ? { ...seat, health: 0, place: 7 } : seat)) });
+    act(() => socket().deliver({ type: "watch", view: { ...view, seat: 3 } }));
+    expect(screen.getByTestId(bgTestid.watchName)).toHaveTextContent("Watching Player 4");
+    return server;
+  }
+
+  it("R9939000 Play again and Leave work while spectating a ranked game", async () => {
+    const own: BgOwnGame = { ranked: true, over: false, place: 7, seats: 8, rating: null };
+    const server = watch(own);
+    fireEvent.click(screen.getByTestId(bgTestid.watchNext));
+    expect(socket().frames().at(-1)).toEqual({ type: "watch", turn: "next" });
+    fireEvent.click(await screen.findByTestId(bgTestid.again, undefined, SLOW));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(paths.battlegrounds);
+    }, SLOW);
+    expect(server.to("POST", "/api/battlegrounds/queue")).toHaveLength(1);
+    cleanup();
+
+    at(paths.battlegroundsGame(GAME));
+    watch(own);
+    fireEvent.click(screen.getByTestId(bgTestid.leave));
+    expect(window.location.pathname).toBe(paths.battlegrounds);
+    expect(screen.queryByTestId(bgTestid.leaveDialog)).toBeNull();
+    expect(socket().frames().some((frame) => frame["type"] === "action")).toBe(false);
+  });
+
+  it("R9939000 Play again leads a custom lobby's player back to it while the game goes on", async () => {
+    watch({ ranked: false, over: false, place: 7, seats: 8, rating: null }, "K7Q2XM");
+    const again = await screen.findByTestId(bgTestid.again, undefined, SLOW);
+    expect(again).toHaveTextContent("Back to your lobby K7Q2XM");
+    fireEvent.click(again);
+    expect(window.location.pathname).toBe(paths.battlegroundsLobby("K7Q2XM"));
+  });
+
+  it("R9939000 another tab takes the watch, and Play here brings it back", () => {
+    watch({ ranked: true, over: false, place: 7, seats: 8, rating: null });
+    act(() => socket().drop(SEAT_TAKEN_CLOSE_CODE));
+    expect(screen.queryByTestId(bgTestid.spectator)).toBeNull();
+    fireEvent.click(screen.getByTestId(bgTestid.playHere));
+    expect(sockets).toHaveLength(2);
+  });
+});
+
 describe("the end's read stops", () => {
   /** How often an open end screen has asked, long after every try was due. */
   async function asked(answer: Reply): Promise<number> {

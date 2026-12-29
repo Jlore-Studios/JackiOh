@@ -575,6 +575,8 @@ const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
 
 const BATTLEGROUNDS_CARD: &str = "a Battlegrounds card: the AI plays no game that holds one (R9249052)";
+const PUZZLE_CARD: &str =
+    "played in puzzles alone (R8363000): its set is held from every deck and pack, so no AI game deals it";
 
 /// R9991000: the `reduce` calls the judge spends answering a question a tried play left open: enough for one
 /// question of eight answers, twice.
@@ -1371,6 +1373,9 @@ pub struct KeywordWeights {
     /// at the next turn's face, so this is the body's worth for it in trades.
     #[serde(rename = "Windfury")]
     pub windfury: f64,
+    /// R10098000: a kill of the Unit it attacked frees one more attack (R3543003): the body's worth for it.
+    #[serde(rename = "Frenzy")]
+    pub frenzy: f64,
     /// R3543002, R4353002: no attack may target it, nor a Spell or Field Spell while it is in play, its
     /// controller's own included, and it never stands in Defense Position.
     #[serde(rename = "Evasive")]
@@ -1417,6 +1422,7 @@ impl KeywordWeights {
             KeywordKind::Crater => Some(self.crater),
             KeywordKind::Flashback => Some(self.flashback),
             KeywordKind::Windfury => Some(self.windfury),
+            KeywordKind::Frenzy => Some(self.frenzy),
             KeywordKind::Evasive => Some(self.evasive),
             KeywordKind::Fragile => Some(self.fragile),
             KeywordKind::Unlucky => Some(self.unlucky),
@@ -2180,6 +2186,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         flashback: 0.0,
         // #1602: off; 1.0's screen was inconclusive (R4319000).
         windfury: 0.0,
+        // R10098000: 0.5: 400 games on improve-dev, 197-203, edge -0.015 (-0.041 to +0.011), 7 decided (2–5),
+        // 34 diverged vs control 125289e3a: inconclusive, reverted.
+        frenzy: 0.0,
         // #4761: an untuned start, as Immune to Spells': no removal or attack reaches it, though its
         // owner's Spells can't buff it and it never defends. Screen inconclusive (R4319000); scenes in
         // crates/ai/tests/ai/evasive.rs.
@@ -2842,6 +2851,8 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("meditativeplus-001-6", CLEAR_NO_REMOVAL),
     ("meditativeplus-004", LISTING_CANDIDATE),
     ("meditativeplus-005", CLEAR_UNLISTED),
+    ("puzzlebox-034", PUZZLE_CARD),
+    ("puzzlebox-036", PUZZLE_CARD),
     ("stinkyscape-001", CLEAR_NO_REMOVAL),
     ("stinkyscape-004-1", CLEAR_UNLISTED),
     ("stinkyscape-011-2", CLEAR_UNLISTED),
@@ -3303,6 +3314,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
         crater: 0.0,
         flashback: 0.0,
         windfury: 0.0,
+        frenzy: 0.0,
         evasive: 0.0,
         fragile: 0.0,
         unlucky: 0.0,
@@ -4308,6 +4320,7 @@ mod tests {
             crater,
             flashback,
             windfury,
+            frenzy,
             evasive,
             fragile,
             unlucky,
@@ -4335,6 +4348,7 @@ mod tests {
         assert_eq!(crater, 0.0, "crater");
         assert_eq!(flashback, 0.0, "flashback");
         assert_eq!(windfury, 0.0, "windfury");
+        assert_eq!(frenzy, 0.0, "frenzy");
         assert_eq!(evasive, 0.0, "evasive");
         assert_eq!(fragile, 0.0, "fragile");
         assert_eq!(unlucky, 0.0, "unlucky");

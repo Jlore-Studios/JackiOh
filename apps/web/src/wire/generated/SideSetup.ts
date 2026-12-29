@@ -5,4 +5,12 @@ import type { PileSetup } from "./PileSetup";
 /**
  * A key it does not read is refused by name (#6446).
  */
-export type SideSetup = { hand?: Array<PileSetup>, field?: Array<FieldSetup>, backrow?: Array<FieldSetup>, library?: Array<PileSetup>, graveyard?: Array<PileSetup>, exile?: Array<PileSetup>, health?: number, mana?: number, armor?: number, };
+export type SideSetup = { hand?: Array<PileSetup>, field?: Array<FieldSetup>, backrow?: Array<FieldSetup>, library?: Array<PileSetup>, graveyard?: Array<PileSetup>, exile?: Array<PileSetup>, health?: number, mana?: number, armor?: number, 
+/**
+ * R9983000: the lanes whose unit zone starts Locked (§3.2), a card standing in one or not.
+ */
+lockedUnits?: Array<number>, 
+/**
+ * R9983000: `locked_units` for the backrow.
+ */
+lockedBackrow?: Array<number>, };
