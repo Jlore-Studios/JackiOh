@@ -6762,14 +6762,6 @@
         "reason": "`claude-1` stops mid-call: 5-hour usage is 44%, at or over its 40% cap outside its hours; it resets at 2026-12-29T17:00:00Z",
         "trail": ": \"/home/runner/work/_temp/work/item-10153/crates/tools/src/compare_ai.rs\", \"limit\": 560}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10153/crates/tools/src/compare_ai.rs\", \"offset\": 561}\n- Bash: {\"command\": \"tail -c 700 crates/cards/patches/shipped.json; git log --oneline -12 --format='%H %ci %s'; git log --oneline -8 -- crates/ai/src crates/ai/data 2>/dev/null; cat crates/tools/ai-compare/*\u2026\n- Bash: {\"command\": \"git diff origin/main...HEAD -- spec docs training crates/*/README.md crates/tools/tests crates/tools/src/main.rs crates/tools/src/arena.rs crates/ai/src crates/ai/tests | cut -c1-2500\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n- RUN 2 (12:03, new machine, /tmp and target/ai-compare gone). main merged: last release is now v0.10.2b (35aea413), so the default compares with it. Doing: r\u2026\n- Bash: {\"command\": \"git diff --stat 35aea4133433fa0ab0a0036810f174ccb003156a HEAD -- crates/ai crates/engine/src; git diff 35aea4133433fa0ab0a0036810f174ccb003156a HEAD -- crates/ai/src ':!crates/ai/src/gat\u2026\n- Bash: {\"command\": \"F=/home/runner/work/_temp/work/.logins/claude-1/claude/projects/-home-runner-work--temp-work-item-10153/208df843-ea01-4d35-9e2e-25e69aacb8ba/tool-results/bfn9lbli4.txt; head -c 34000 $F \u2026\n- Bash: {\"command\": \"F=/home/runner/work/_temp/work/.logins/claude-1/claude/projects/-home-runner-work--temp-work-item-10153/208df843-ea01-4d35-9e2e-25e69aacb8ba/tool-results/bfn9lbli4.txt; tail -c +34000 $F\u2026\n- Bash: {\"command\": \"git diff origin/main...HEAD -- crates/tools/src/gate.rs | head -c 29500\"}\n- said: The release binary is built, and the last release has moved to v0.10.2b since the earlier run. I'll build both older AIs at once, and run the light checks beside them.\n- Bash: {\"command\": \"echo \\\"- release binary at /tmp/jackioh-run; building v0.10.2b (default) and v0.10.1n older AIs in parallel (1 deal each), plus fmt/spec/comments/patches/catalog; next: default 200 deals\u2026\n- Bash: {\"command\": \"git diff origin/main...HEAD -- crates/tools/src/gate.rs | tail -c +29400 | head -120; git diff origin/main...HEAD -- analysis ':!*.ipynb' | cut -c1-600; git diff origin/main...HEAD -- '*\u2026\n- Bash: {\"command\": \"set -e\\ngrep -n \\\"RadiantFirstPlays\\\" -r crates/ai/src crates/engine/src | head\\nR=$PWD; rm -rf /tmp/fx; mkdir -p /tmp/fx; \\nmk(){ v=$1; c=$2; d=/tmp/fx/$v; mkdir -p $d; git archive $c c\u2026\n- said: Both older AIs now build and play clean games. Next is the real comparison: its four shards run at once, one thread each, while the test binaries compile.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n- both older AIs build and play. 12:40ish: REAL run of default (v0.10.2b, 200 deals) as 4 parallel 1-thread shards -> target/ai-compare-shards, logs /tmp/cmp-\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/README.md';s=open(p).read()\\na=\\\"a struct field or a match arm that gives a new variant no value, and never change a decision. The report names it.\\\"\\nas\u2026\n- Bash: {\"command\": \"sed -n '/ADDING_CARDS\\\\|ModifierKind/p' docs/ADDING_CARDS.md | cut -c1-200 | head -5; which uv; grep -n \\\"deals\\\\b.*played\\\\|three matchups\\\" -r .github/workflows/super.yml; ls crates/to\u2026\n- Bash: {\"command\": \"date; tail -qn1 /tmp/cmp-?.out; cat /tmp/build-tests.out; free -g | sed -n 2p; ps aux --sort=-%cpu | head -8 | cut -c1-160; which uv python3; python3 -m pytest --version; ls analysis; ls\u2026\n- said: The comparison is at 42 of 200 deals, slowed by the compiles beside it. I'll set up the analysis tests meanwhile; that step is mostly download.\n- Bash: {\"command\": \"python3 -m venv /tmp/uv && /tmp/uv/bin/pip -q install uv 2>&1 | tail -2; export UV_PROJECT_ENVIRONMENT=/tmp/uvenv; timeout 200 /tmp/uv/bin/uv sync -q --frozen --project analysis --all-gr\u2026\n- Bash: {\"command\": \"D=/tmp/uv; for i in $(seq 1 28); do [ -s /tmp/build-tests.out ] && ! pgrep -f build-tests.sh >/dev/null && break; sleep 10; done; date; cat /tmp/build-tests.out; tail -qn1 /tmp/cmp-?.out\u2026\n- Bash: {\"command\": \"echo \\\"- test binaries built; running compare_ai+gate unit tests and full analysis pytest (UV_PROJECT_ENVIRONMENT=/tmp/uvenv, /tmp/uv/bin/uv) beside the comparison\\\" >> .bot-notes.md\\nex\u2026\n- said: All 67 tools tests and 143 analysis tests pass. Next, beside the games: clippy on the two crates I touched, the triage and tree tests, the scans, and the AI crate's gate and deck tests.\n- Bash: {\"command\": \"echo \\\"- 67 tools tests + 143 analysis ok; running clippy (ai, tools), scans, triage, tree, ai gate/deck tests\\\" >> .bot-notes.md\\ncat > /tmp/rest.sh <<'E'\\ncargo clippy -j2 -p jackioh-a\u2026\n- Bash: {\"command\": \"sleep 45; date; tail -qn1 /tmp/cmp-?.out /tmp/clippy.out; git diff 35aea4133433fa0ab0a0036810f174ccb003156a HEAD --stat -- crates/ai/src/shadow_ban.rs crates/ai/data; git log --oneline 3\u2026\n- Bash: {\"command\": \"for i in $(seq 1 57); do grep -q \\\"^done\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-10153/208df843-ea01-4d35-9e2e-25e69aacb8ba/tasks/brf6avhip.output && break; sleep 10; done; \u2026\n- Bash: {\"command\": \"echo \\\"- 12:55 clippy(ai,tools), scans, triage+tree ok; ai gate/deck tests compiling; comparison 145/200\\\" >> .bot-notes.md\\nfor i in $(seq 1 57); do [ $(grep -c \\\"^exit\\\" /tmp/cmp-?.out\u2026\n- Bash: {\"command\": \"D=0; for i in $(seq 1 57); do [ $(cat /tmp/cmp-?.out | grep -c \\\"^exit\\\") -ge 3 ] && break; sleep 10; done; date; tail -qn2 /tmp/cmp-?.out | cut -c1-220; grep \\\"test result\\\" /tmp/ai-*.o\u2026\n- Bash: {\"command\": \"echo \\\"- 13:08 v0.10.2b: 150 deals, 0 decided, clean (shard 3 finishing). ai gate/deck tests ok. Started v0.10.1n 90 deals as 3 parallel 1-thread shards -> target/ai-compare-n, logs /tmp\u2026\n- Bash: {\"command\": \"for i in $(seq 1 57); do grep -q \\\"^exit\\\" /tmp/cmp-3.out && break; sleep 10; done; date; tail -qn1 /tmp/n-?.out; tail -n1 /tmp/cmp-3.out; /tmp/jackioh-run compare-ai merge | tee /tmp/re\u2026\n- tool error: Exit code 137 This command was cut off: it was killed while Claude Code was shutting down, so any exit code comes from the kill, not from the command. It will not be rerun automatically and may be ha\u2026"
       },
-      "hold": {
-        "ends": "2026-12-29T14:27:21Z",
-        "lifted": "2026-12-29T14:20:33Z",
-        "owner": "claude-7",
-        "since": "2026-12-29T14:07:21Z",
-        "until": "2026-12-29T14:20:00Z",
-        "why": "5-hour usage is 74%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -6791,9 +6783,9 @@
       "queued_at": "2026-12-29T06:59:03Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "",
-      "run_id": "52536108653",
+      "run_id": "pending:9f4f7b43-1798554067",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T13:59:03Z",
+      "started_at": "2026-12-29T14:21:47Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -45418,9 +45410,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T14:20:52Z",
+    "at": "2026-12-29T14:21:47Z",
     "url": "",
-    "what": "review #10107 on claude-7"
+    "what": "build #10153 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-29T13:57:56Z",
