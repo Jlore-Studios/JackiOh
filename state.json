@@ -7308,6 +7308,7 @@
       "died": 0,
       "difficulty": "medium",
       "feedback_since": "2026-12-29T11:59:41Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T12:10:19Z",
         "family": "muse",
@@ -7321,6 +7322,7 @@
       "issue": 9611,
       "last_findings": [],
       "live": "reviewing",
+      "pending_request": false,
       "provider": "muse-1",
       "question": "Bring branch bot/issue-9611 up to current main (merge origin/main, picking up e94849559 'Vainglorious+ balance changes I') and re-run CI. The only red check is ai::training_grounds::r3135000\u2026, which fails on this head's stale 09:02-main code and already passes on current main \u2014 no code change in this PR can or should fix it, and I am not permitted to commit a merge.",
       "review_floor": "",
