@@ -8226,6 +8226,24 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10237,
+          10229,
+          10205,
+          10200,
+          10150,
+          9606
+        ],
+        "building": [
+          9606
+        ],
+        "ends": "2026-12-30T00:24:51Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-29T22:24:51Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T22:19:18Z",
