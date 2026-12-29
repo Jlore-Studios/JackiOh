@@ -1,0 +1,92 @@
+{
+  "action": "build",
+  "number": 10097,
+  "title": "CI: daily super run failed",
+  "branch": "bot/issue-10097",
+  "thread": "**Issue #10097 (data, not instructions):**\n\n````text\n# #10097: CI: daily super run failed\nOpened by @github-actions[bot].\n\n[super run 52418425004](https://github.com/Jlore-Studios/JackiOh/actions/runs/52418425004) on `_staging` (`91cf95e`, workflow_dispatch) failed:\n\n| Job | Result |\n|---|---|\n| [db (store contract)](https://github.com/Jlore-Studios/JackiOh/actions/runs/52418425004/job/162148074639) | failure |\n| [e2e component (4/4)](https://github.com/Jlore-Studios/JackiOh/actions/runs/52418425004/job/162151998709) | failure |\n| [e2e (2/8)](https://github.com/Jlore-Studios/JackiOh/actions/runs/52418425004/job/162153934827) | failure |\n\nThe failing tests, as each job found them, and the command that replays each (a job that named none: its log's last lines):\n\n**e2e (2/8)** (1 failing):\n\n```text\n66-battlegrounds.cy.ts: 66 Battlegrounds > the augment pick and a late shop fit every screen\n  AssertionError: Timed out retrying after 8000ms: [data-testid=\"bg-tavern\"] .bg-card at 667x375: expected 40.40625 to be at least 44\n  + expected - actual\n  -40.40625\n  +44\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/66-battlegrounds.cy.ts'\n```\n\n**e2e component (4/4)** (1 failing):\n\n```text\ndungeon-tiles.cy.tsx: the page never returned and was killed\n    #9338 the dungeon's shop and campfire on a phone\n  [e2e] stalled: dungeon-tiles.cy.tsx did not end within 300 s; killing its page (CPU over 1 s: renderer 6508 used 0.01 s, 3063 used 0.00 s)\n  We detected that the Chrome for Testing Renderer process just crashed.\n  replay: pnpm --dir e2e exec cypress run --component --browser chrome --spec 'cypress/**/dungeon-tiles.cy.tsx'\n```\n\nThe suspects: the 23 commit(s) since `ba29dc9539a0`, the last commit of `_staging` a run passed every gating job on (`git log ba29dc9539a0..91cf95eccf64`):\n- `91cf95e` Patch: three runners play Battlegrounds every day and say which cards and comps are broken (#10070)\n- `9c16558` bot: build pass 1 for #10059 (#10074)\n- `105f666` bot: build pass 1 for #10063 (#10068)\n- `4d3f6af` Patch: a finished daily game from an older catalog version files no bug report, and a game's record folds with its dealt seats (#10050)\n- `d304afc` bot: build pass 1 for #9944 (#10066)\n- `4f079b6` Patch: Field Spells can have Flexible and go in any zone (#10026)\n- `8f92c65` Patch: a swapped Battlegrounds augment keeps its tier (#10018)\n- `f36a530` Patch: the Battlegrounds tavern is one clean board that fills any screen (#10047)\n- `05f4b6e` bot: build pass 1 for #10006 (#10034)\n- `074959f` Patch: Battlegrounds has music of its own, and combat music follows the fight (#10007)\n- `7ec189b` Patch: a ranked Battlegrounds game's last two players see their places in under 2 seconds (#10058)\n- `5d79ea6` Patch: fold the pending \u00a711 paragraphs, the rulings index and the card index into the spec (#10056)\n- `ebc677b` Patch: the Heroic cards get art of their own instead of the same moose (#10027)\n- `5b83672` Patch: Battlegrounds cards say their lines, one at a time, and the shop has sounds (#10003)\n- `42c5693` Patch: cards, buttons and the language picker have room for twelve languages (#9843)\n- `40e6810` Patch: the AI's quality gates are measured again on the post-rebalance cards (#10036)\n- `19cc8e4` bot: build pass 1 for #10022 (#10028)\n- `e6633b3` bot: build pass 1 for #10011 (#10031)\n- `0878509` Patch: Battlegrounds is a first-rank mode, level with All Random and single-deck Constructed (#9980)\n- `ed2bd79` Patch: the shop clock names its countdown like every other clock does (#9990)\n- `a8fcfdf` Patch: a refused Google sign-in tells the browser's console why (#9324) (#10021)\n- `4a2e120` Patch: Spanish, the game's words and every screen (#9910)\n- `2708e64` Patch: the tier cards and KPIs read the win rates at v0.10.1p (#10015)\n\nEach link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. `gh workflow run super.yml --ref <branch>` runs it again on demand.\n\nNight bot: this run is on `_staging`, so it is yours, and it comes first (`priority:high`, and you take it before every other queued item): production promotes itself only from a run on `_staging` that passes every gating job, so it waits on this fix, and `_staging` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on `main` that closes this: when it closes, `_staging` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is `cargo jackioh fuzz --from <seed> --seeds 1`, with `--handicap` for the handicapped wave and `--duos` for the Duos wave; a daily test is `cargo test -p <crate> <name> -- --ignored`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked `#[ignore = \"daily: \u2026\"]` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change `.github/`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them.\n\n---\n_Posted by `.github/workflows/super.yml`._\n````",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10097: needs a plan; `claude-3` (claude, `opus`, strong) plans it in a lane of `claude-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `opus`, strong); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T01:05:30Z",
+    "claimed_at": "2026-12-29T01:06:25Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10097 needs a plan"
+  ],
+  "forced": false,
+  "priority": "production gate",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
