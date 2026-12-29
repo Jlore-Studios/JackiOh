@@ -9703,7 +9703,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-29T18:44:48Z",
+      "feedback_since": "2026-12-29T20:30:57Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10184,
@@ -9717,14 +9717,14 @@
       "queued_at": "2026-12-29T20:30:13Z",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "strong",
+      "round_tier": "medium",
       "run_id": "52607682504",
       "runs_on": "ubuntu-latest",
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-29T20:30:57Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [
           "claude"
