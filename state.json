@@ -42947,17 +42947,13 @@
     "what": "spot-check #10053 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-29T07:12:42Z",
+    "at": "2026-12-29T07:32:03Z",
     "notes": [
-      "delivered build #10152 on claude-6 (run 52471131773): interrupted",
-      "delivered review #10133 on claude-7 (run 52470769091): reviewed",
-      "delivered revise #10140 on claude-7 (run 52464803194): built",
-      "started review #10140 on claude-7 (run 52472064131)",
-      "started build #10152 on claude-7 (run 52472253905)",
-      "started plan #10159 on claude-3 (run 52472441324)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 40%); it resets at 2026-12-29T07:50:00Z; it can start a build or a plan again in 24m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9613 behind #10151 (`docs/i18n.md`), until 03:03 at most; #9615 behind #10151 (`docs/i18n.md`), until 03:03 at most; #9670 behind #10069, #10071, #10083, #10107, #10150 and #10151 (`docs/i18n.md`, `apps/web/README.md`, `apps/web/src/i18n/i18n.test.ts`), until 03:03 at most; #9672 behind #10069, #10071, #10083, #10107, #10150 and #10151 (`docs/i18n.md`, `apps/web/README.md`, `apps/web/src/i18n/i18n.test.ts`), until 03:03 at most; #10100 behind #10025, #10044, #10053, #10069, #10071, #10083, #10138, #10143, #10150 and #10151 (`docs/i18n.md`, `apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/es.json` and 3 more), until 03:03 at most; #10101 behind #10053, #10069, #10071, #10083, #10107, #10150 and #10151 (`docs/i18n.md`, `apps/web/README.md`, `crates/shared/README.md` and 4 more), until 03:03 at most; #10102 behind #10069, #10071, #10083, #10107 and #10150 (`apps/web/README.md`), until 03:04 at most; #10145 behind #10044 and #10144 (`crates/ai/src/config.rs`), until 03:03 at most; #10147 behind #10044 and #10144 (`crates/ai/src/config.rs`), until 03:03 at most",
-      "#10159: typed it Task",
-      "runner gate: started 0 of 14 waiting run(s); 14 wait for room (82 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #10140 on claude-7 (run 52472064131): approved",
+      "started review #10053 on claude-7 (run 52474767295)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 40%); it resets at 2026-12-29T07:50:00Z; it can start a build or a plan again in 8m; `claude-6` 5-hour usage is 82%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-29T08:00:00Z; it can start a build or a plan again in 18m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9613 behind #10151 (`docs/i18n.md`), until 03:03 at most; #9615 behind #10151 (`docs/i18n.md`), until 03:03 at most; #9670 behind #10069, #10071, #10083, #10107, #10150, #10151 and #10161 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `docs/i18n.md` and 1 more), until 03:03 at most; #9672 behind #10069, #10071, #10083, #10107, #10150, #10151 and #10161 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `docs/i18n.md` and 1 more), until 03:03 at most; #10100 behind #10025, #10044, #10069, #10071, #10083, #10138, #10150, #10151 and #10161 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `docs/i18n.md` and 2 more), until 03:03 at most; #10101 behind #10069, #10071, #10083, #10107, #10150 and #10151 (`docs/i18n.md`, `apps/web/README.md`, `crates/shared/README.md`), until 03:03 at most; #10102 behind #10069, #10071, #10083, #10107 and #10150 (`apps/web/README.md`), until 03:04 at most; #10145 behind #10044 and #10144 (`crates/ai/src/config.rs`), until 03:03 at most; #10147 behind #10044 and #10144 (`crates/ai/src/config.rs`), until 03:03 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 13 waiting run(s); 13 wait for room (69 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43678,7 +43674,7 @@
     "52474274626": "2026-12-29T07:37:01Z",
     "52474767295": "2026-12-29T07:40:32Z"
   },
-  "loop_tick": "2026-12-29T07:12:42Z",
+  "loop_tick": "2026-12-29T07:32:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
