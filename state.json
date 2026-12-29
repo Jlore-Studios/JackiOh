@@ -66831,7 +66831,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10115": {
+        "at": "2026-12-29T02:15:24Z",
+        "why": "Confirmed on main that hunting 56 runs nothing because resolveSpec throws on several matches in e2e/scripts/flake-hunt.mjs:43 with both 56 specs present and the throw pinned in apps/web/src/net/e2e-flake-scripts.test.ts:110, and the fix keeps every number with no CI cost."
+      }
+    },
     "auto_approved": [
       "2026-12-28T01:51:04Z",
       "2026-12-28T01:51:04Z",
