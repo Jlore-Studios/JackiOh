@@ -533,10 +533,10 @@ describe("R711000 internationalisation and reader language", () => {
     expect(showsEasterEgg(flagged)).toBe(true);
 
     const { container } = render(createElement(Flavour, { defId: sampleDefId, easter: true }));
-    expect(container).toHaveTextContent("本來要把它翻譯成中文的——可它已經是中文了！");
+    expect(container).toHaveTextContent("本來要把它翻譯成中文的——但它已經是中文了！");
 
     render(createElement(CardDetail, { def: sampleDef, onClose: () => {}, easter: true }));
-    expect(document.body).toHaveTextContent("本來要把它翻譯成中文的——可它已經是中文了！");
+    expect(document.body).toHaveTextContent("本來要把它翻譯成中文的——但它已經是中文了！");
   });
 
   it("R711000 language button switches live without reload, sets <html lang> and persists in localStorage", async () => {
