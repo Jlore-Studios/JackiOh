@@ -4,7 +4,7 @@
 // formatting, ordering and grouping are the stylesheet author's choice.
 
 import { describe, expect, it } from "vitest";
-import { keyframeBodies, parseDecls, parseSheet, type Rule, type Sheet } from "../test/cssSheet.ts";
+import { keyframeBodies, parseDecls, parseSheet, rulePairs, type Rule, type Sheet } from "../test/cssSheet.ts";
 import { readSheet } from "../test/setup.ts";
 import { FX_FIGURES } from "./figures.ts";
 import { TAKEOVER_ART_PARTS } from "./takeoverArt.ts";
@@ -436,6 +436,38 @@ describe("B40 — fx.css", () => {
   it("B46 a stand-in's copy is still, except for what the board plays on the card it carries", () => {
     expect(declsFor(fx, ".fx-hold > .fx-hold-card:not([data-animating])").get("animation")).toBe("none");
     expect(declsFor(fx, ".fx-hold > .fx-hold-card").has("animation")).toBe(false);
+  });
+
+  it("R10183000 the flight never fills backwards over the charge, and the stats stay", () => {
+    const frames = (name: string): Map<string, Map<string, string>> => {
+      const out = new Map<string, Map<string, string>>();
+      for (const [sel, body] of rulePairs(keyframeBodies(fx).get(name) ?? "")) out.set(sel.trim(), parseDecls(body));
+      return out;
+    };
+    // The charge's last frame equals the flight's first, so the flight takes over unseen.
+    const charge = frames("fx-hold-charge");
+    const fly = frames("fx-hold-fly");
+    for (const prop of ["transform", "rotate", "opacity", "filter"]) {
+      expect(normValue(charge.get("100%")?.get(prop) ?? ""), `charge 100% ${prop}`).toBe(normValue(fly.get("0%")?.get(prop) ?? ""));
+    }
+    // The flight is delayed by the charge without a backwards fill, or its first frame would hide it.
+    // (One rule carries all three layers, so an uncharged hold draws exactly as it did.)
+    const flying = normValue(declsFor(fx, ".fx-dom > .fx-hold").get("animation") ?? "");
+    const flyAt = flying.indexOf("fx-hold-fly");
+    expect(flyAt).toBeGreaterThanOrEqual(0);
+    const nextAt = flying.indexOf("fx-hold-", flyAt + 1);
+    const flyPart = flying.slice(flyAt, nextAt < 0 ? undefined : nextAt);
+    expect(flyPart).toContain("--fx-charge-ms");
+    expect(flyPart).toContain("forwards");
+    expect(flyPart).not.toContain("both");
+    // The copy's chrome fades over the charge; its art and its Attack and Health stay.
+    const fade = [...fx.rules].find((rule) => normValue(rule.decls.get("animation") ?? "").includes("fx-hold-frame-fade"));
+    expect(fade).toBeDefined();
+    const fading = fade?.selectors.join(",") ?? "";
+    expect(fading).toContain(".cf-hand-name");
+    expect(fading).toContain(".cf-text-base");
+    expect(fading).not.toContain(".cf-stats");
+    expect(fading).not.toContain(".cf-art");
   });
 
   it("R502 the lasting crystal mark is drawn whether or not the layer is on, and holds still under the media query and the setting", () => {

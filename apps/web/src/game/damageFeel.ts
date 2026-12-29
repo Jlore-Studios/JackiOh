@@ -144,6 +144,20 @@ export const SLAM_BURST = Object.freeze({ hitStopMs: 200, shakePx: 12, anticipat
 /** Where in its landing motion a Unit hits the table (jk-summon-scale's 55% keyframe). */
 export const SLAM_LAND_AT = 0.55;
 
+/**
+ * R10183000: how long a played Unit charges before it flies: the card swells and lights up in the
+ * hand (or as a back, for the other seat) while its picture comes out of the frame. One length for
+ * every Unit, well under Hearthstone's second, so a turn of several plays does not drag; the
+ * effects speed divides it (R201) and the burst budget squeezes it with its entry. Client-only.
+ */
+export const UNIT_CHARGE_MS = 200;
+
+/**
+ * R10183000: the tiers whose landing throws dust into the neighboring lanes beside it (only the
+ * lanes that exist), at the landing beat, played or summoned. Tiny to Medium stay where they are.
+ */
+export const UNIT_SPLASH_TIERS: ReadonlySet<SlamTier> = new Set(["large", "huge", "massive"]);
+
 /** A slam's pitch varies by up to this much either way. */
 export const SLAM_PITCH_SPREAD = 0.05;
 

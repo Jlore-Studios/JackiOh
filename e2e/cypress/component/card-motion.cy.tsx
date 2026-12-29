@@ -3,18 +3,18 @@
 // shuffled, the opening hand is dealt a card at a time, and a dragged card leans with its speed. All of
 // it is client-side presentation keyed on public events and the player's own input, so apps/web's vitest
 // suite proves the numbers (game/opening.test.ts, game/drag/tilt.test.ts, test/ux/drag-layer.test.tsx,
-// game/animations.riffle.test.ts); what only a browser can say is that each one draws, checked here at
+// game/animations.riffle.test.ts, game/unitCharge.test.ts); what only a browser can say is that each one draws, checked here at
 // desktop size and on a phone (`--expose shots=1` pictures each).
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/card-motion.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
-import type { ActionBody, GameEvent } from "@jackioh/shared";
+import type { ActionBody, CardView, GameEvent } from "@jackioh/shared";
 
 import { FX_SPEED_MIN } from "../../../apps/web/src/fx/constants.ts";
 import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/settings.ts";
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
-import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { card, fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
 import { evidenceShot } from "../../support/evidence.ts";
 import { realTimePasses } from "../../support/noFixedWait.ts";
 
@@ -88,6 +88,43 @@ describe("#3347 cards that move like cards, in a real browser", () => {
       cy.get(`${GAME} .fx-hold`).should("exist");
       evidenceShot(`card-motion-flight-${size}`, { capture: "viewport", overwrite: true });
     });
+
+    // R10183000: a played Unit charges before it flies: the card swells and lights up while its
+    // picture comes out of the frame, then lands on the slam beat. A cheap Small one (core-077)
+    // and an expensive Large one (classicplus-064), neither Legendary nor Mythic. The played card
+    // stands mid-hand: the phone's edge card already peeks past the viewport, charge or no charge.
+    for (const { name, defId, cost } of [
+      { name: "cheap", defId: "core-077", cost: 2 },
+      { name: "expensive", defId: "classicplus-064", cost: 6 },
+    ] as const) {
+      it(`R10183000 a ${name} Unit charges and lands at ${size}`, () => {
+        cy.viewport(w, h);
+        cy.then(slowly);
+        const before = fullBoardView();
+        const hand: CardView[] = Array.isArray(before.you.hand) ? [...before.you.hand] : [];
+        const at = hand.findIndex((c) => c.defId === defId);
+        const dealt: CardView = at < 0 ? card({ defId, cost }) : (hand.splice(at, 1)[0] as CardView);
+        hand.splice(1, 0, dealt);
+        before.you.hand = hand;
+        const charge: GameEvent[] = [
+          { type: "cardPlayed", player: "p1", instanceId: dealt.instanceId, defId, costPaid: cost },
+          { type: "summoned", player: "p1", instanceId: dealt.instanceId, defId, row: "units", lane: 3 },
+        ];
+        mount(before, withEvents(before, charge));
+        cy.get(`${GAME} .fx-hold`).should("exist").and("have.attr", "data-charge", "true");
+        if (w < 500) {
+          // On the phone, the swollen card stays on screen.
+          cy.get(`${GAME} .fx-hold`).then(($hold) => {
+            const rect = $hold[0]?.getBoundingClientRect();
+            expect(rect?.left ?? -1, "swollen card on screen").to.be.greaterThan(-2);
+            expect(rect?.top ?? -1, "swollen card on screen").to.be.greaterThan(-2);
+            expect(rect?.right ?? 9999, "swollen card on screen").to.be.lessThan(w + 2);
+            expect(rect?.bottom ?? 9999, "swollen card on screen").to.be.lessThan(h + 2);
+          });
+        }
+        evidenceShot(`card-motion-charge-${name}-${size}`, { capture: "viewport", overwrite: true });
+      });
+    }
 
     it(`#3347 the deck riffles when it is shuffled at ${size}`, () => {
       cy.viewport(w, h);

@@ -464,6 +464,11 @@ export type FxHoldCue = {
   delayMs: number;
   landMs: number;
   durationMs: number;
+  /**
+   * R10183000: a played Unit's charge ahead of its flight: the stand-in swells and lights up for
+   * this long before the flight starts, then lands on `landMs` as it would without it.
+   */
+  chargeMs?: number;
   /** #2111, R2111000: it lands in a backrow zone, so it is laid down as a set, not slammed. */
   set?: true;
 };

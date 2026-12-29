@@ -994,6 +994,11 @@ export function mountHold(
   el.setAttribute("inert", "");
   el.style.setProperty("--fx-ms", `${Math.max(0, cue.durationMs)}ms`);
   el.style.setProperty("--fx-land-ms", `${Math.max(0, cue.landMs)}ms`);
+  // R10183000: a played Unit's charge ahead of its flight; the flight starts at its end.
+  if (cue.chargeMs !== undefined && cue.chargeMs > 0) {
+    el.setAttribute("data-charge", "true");
+    el.style.setProperty("--fx-charge-ms", `${Math.max(0, cue.chargeMs)}ms`);
+  }
   if (parts.font !== null && parts.font !== "") el.style.setProperty("font-size", parts.font);
 
   const place = (land: FxBox): void => {
