@@ -5043,6 +5043,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T03:25:56Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-7` (claude, opus) rejected it: `crates/server/src/db/pg.rs:4162`: `replays_page_open` tests series membership with `exists (select 1 from public.series ...)`, which Postgres plans as a sequent"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
