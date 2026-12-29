@@ -5209,11 +5209,13 @@
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-29T03:31:23Z",
+      "round_tier": "strong",
       "run_id": "52443797349",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T03:48:22Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [
           "claude"
