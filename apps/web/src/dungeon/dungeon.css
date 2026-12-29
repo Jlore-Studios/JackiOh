@@ -265,6 +265,11 @@
   margin-right: 0;
 }
 
+/* As on the Collection, a menu's words are 14 px at least (R9987001). */
+.dungeon-browser.deckbuilder.app-shell :is(.db-chip, .db-filter-clear, .db-group-label) {
+  font-size: var(--type-md);
+}
+
 .dungeon-browser .db-pool-frame {
   display: block;
   min-height: 0;

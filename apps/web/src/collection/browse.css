@@ -192,7 +192,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-1) var(--space-4);
   min-width: 0;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   font-variant-numeric: tabular-nums;
 }
 
@@ -295,20 +295,20 @@
 .collection-screen .collection-deck-tile__count {
   grid-area: count;
   color: var(--text-dim);
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   font-variant-numeric: tabular-nums;
 }
 
 .collection-screen .collection-deck-tile__status {
   grid-area: status;
   justify-self: start;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
 }
 
 .collection-screen .collection-deck-tile__modes {
   grid-area: modes;
   color: var(--text-dim);
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
 }
 
 /* New deck: a tile that is a door, so it keeps to its one line, centred. */
@@ -331,6 +331,11 @@
   .collection-screen .collection-body {
     overflow-y: visible;
   }
+}
+
+/* The deck builder packs its filters at 12 px; the Collection is a menu, so its words are 14 px at least (R9987001). */
+.collection-screen.deckbuilder.app-shell :is(.db-chip, .db-filter-clear, .db-group-label) {
+  font-size: var(--type-md);
 }
 
 /* ---- under a finger ---------------------------------------------------------------------------- */
