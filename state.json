@@ -4218,6 +4218,8 @@
       }
     },
     "10091": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T00:13:04Z",
@@ -4231,8 +4233,11 @@
         "trail": "\\b|submit|showWhole|choiceId\", \"path\": \"/home/runner/work/_temp\u2026\n- Bash: {\"command\": \"cat spec/rulings/R0515.md; grep -n \\\"OVER_BUDGET\\\\|over the budget\\\\|Over the budget\\\" -ri apps/web/src --include=*.ts --include=*.tsx --include=*.json --include=*.css | head -30\", \"desc\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10065/apps/web/src/game/Prompt.tsx\", \"offset\": 180, \"limit\": 240}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10065/apps/web/src/game/Prompt.tsx\", \"offset\": 1040, \"limit\": 150}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10065/apps/web/src/game/Prompt.tsx\", \"offset\": 1360, \"limit\": 200}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10065/apps/web/src/game/Prompt.tsx\", \"offset\": 1700, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10065/apps/web/src/game/Prompt.tsx\", \"offset\": 1920, \"limit\": 382}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10065/apps/web/src && sed -n 560,760p game/prompt.css; grep -n \\\"prompt-card-verdict\\\" -A22 game/prompt.css; grep -n 'aria-disabled=\\\"true\\\"' -B3 -A8\u2026\n- Bash: {\"command\": \"sed -n 1,80p game/PromptE18.test.tsx; sed -n 420,666p game/PromptE18.test.tsx; grep -n \\\"showWhole\\\\|pressedOn\\\" -B3 -A10 game/Marketplace.tsx\", \"description\": \"Read tests and Marketplac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10065 && grep -rn \\\"PromptModal\\\" apps/web/src --include=*.tsx --include=*.ts | grep -v \\\"^apps/web/src/game/Prompt.tsx\\\"; sed -n 20,60p apps/web/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10065/apps/web/src && sed -n 20,40p game/prompt.css; sed -n 90,170p game/prompt.css; grep -rn \\\"^\\\\s*--z-\\\" *.css | head; grep -rn \\\"z-\\\" game/prompt\u2026\n- Bash: {\"command\": \"sed -n 195,232p game/prompt.css; sed -n 1136,1175p game/prompt.css; sed -n 1215,1262p game/prompt.css; grep -rn \\\"opacity\\\" game/prompt.css | head -20; grep -n \\\"font-size.*type-xs\\\\|lin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10065 && cat > /tmp/edit_10065.py <<'EOF'\\nimport pathlib\\ndef sub(path, old, new, count=1):\\n p = pathlib.Path(path)\\n s = p.read_text()\\n assert s.\u2026\n- Bash: {\"command\": \"sed -n 1070,1105p apps/web/src/game/Prompt.test.tsx\", \"description\": \"Read the direct PromptModal test\"}\n- Bash: {\"command\": \"cat > /tmp/edit_10065b.py <<'EOF'\\nimport pathlib\\ndef sub(path, old, new):\\n p = pathlib.Path(path)\\n s = p.read_text()\\n assert s.count(old) == 1, (path, old, s.count(old))\\n p.write_t\u2026\n- said: The new tests pass (38 of 38). Now the neighboring test files, the stylesheet scans, typecheck, eslint and the spec check.\n- Bash: {\"command\": \"sed -i 's/^Planned (claude-3), nothing built yet. Pass 1 (this run, sonnet): building the plan below as written./Pass 1 (sonnet): plan built (Prompt.tsx, prompt.css, tests, registry, R05\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -10; echo \\\"typecheck=${PIPESTATUS[0]}\\\"; pnpm exec eslint apps/web/src/game apps/web/src/test 2>&1 | tail -15; echo \\\"eslint=${PIPESTATUS[0]}\\\"\u2026\n- said: Typecheck ran out of Node heap rather than reporting a type error. Retrying with a larger heap.\n- Bash: {\"command\": \"free -g; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -20; echo \\\"typecheck=${PIPESTATUS[0]}\\\"\", \"description\": \"Typecheck again with more heap\", \"tim\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -8; echo \\\"spec=${PIPESTATUS[0]}\\\"; cargo jackioh comments check 2>&1 | tail -8; echo \\\"comments=${PIPESTATUS[0]}\\\"\", \"description\": \"Run spec and co\u2026\n- said: Typecheck, eslint, `spec check` and `comments check` pass. jsdom computes no layout, so if the runner has a headless Chrome I'll render the new CSS once to see the line on a phone-width card.\n- Bash: {\"command\": \"which google-chrome chromium chromium-browser; ls ~/.cache/Cypress 2>/dev/null; grep -rn \\\"@import\\\" apps/web/src/index.css apps/web/src/game/prompt.css apps/web/src/surfaces.css | head;\u2026\n- Bash: {\"command\": \"d=$(mktemp -d) && python3 -I - \\\"$PWD/apps/web/src\\\" \\\"$d\\\" <<'EOF'\\nimport sys, pathlib\\nsrc, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])\\ncss = \\\"\\\".join((src / n).read_\u2026\n- Read: {\"file_path\": \"/tmp/tmp.B2oPR9qmKT/shot.png\"}\n- said: The render is what I wanted: over-budget cards stay greyed, the line reads at full strength, the Spanish words wrap inside the card, and no card moves. Last checks:\n- Bash: {\"command\": \"cargo jackioh patches check 2>&1 | tail -3; cargo jackioh classify --base origin/main --claims 2>&1 | tail -12; grep -n -i \\\"budget\\\" apps/web/README.md | head; git status --short\", \"des\u2026\n- Bash: {\"command\": \"git diff apps/web/src/game/Prompt.tsx spec apps/web/src/test\", \"description\": \"Review the source diff\"}\n- Bash: {\"command\": \"grep -rn \\\"max-old-space\\\\|NODE_OPTIONS\\\" .github/workflows/ci.yml apps/web/package.json .github/actions 2>/dev/null | head; node -e 'console.log(require(\\\"v8\\\").getHeapStatistics().heap\u2026\n- said: Typecheck also runs out of heap at this runner's default (about 2.2 GB). Before reporting that, I'll run the same command on an untouched copy of the base commit to see whether my change causes it.\n- Bash: {\"command\": \"sh scripts/worktree.sh tc-base-10065 HEAD 2>&1 | tail -3 && cp -r apps/web/src/wasm/pkg ../jackioh-wt/tc-base-10065/apps/web/src/wasm/ && git -C ../jackioh-wt/tc-base-10065 status --shor\u2026\n- said: The untouched base aborts the same way, so the heap limit isn't caused by this change. Removing the temporary worktree.\n- Bash: {\"command\": \"git worktree remove --force ../jackioh-wt/tc-base-10065 && git branch -D wt/tc-base-10065 && git status --short && sed -i 's/Next: other checks, then report./All checks green (11 web fil\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an over-budget prompt option says why on a tap, as a greyed Buy does\"} --> Tapping a card that would break a pick's budget now shows \"Over the budget\" in a line on that card, so a touch player learns why nothing was picked. It still stages and sends not\u2026"
       },
       "issue": 10065,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T00:49:59Z",
         "from_run": "52414978781",
         "gates": [
           {
@@ -4351,7 +4356,14 @@
         "source": "build",
         "until": "2026-12-29T01:15:44Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-29T00:45:44Z",
+      "run_id": "pending:846d8590-1798505360",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T00:49:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39833,9 +39845,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T00:43:11Z",
+    "at": "2026-12-29T00:49:59Z",
     "url": "",
-    "what": "review #10053 on claude-4"
+    "what": "review #10091 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-29T00:33:08Z",
