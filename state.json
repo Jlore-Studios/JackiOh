@@ -5911,7 +5911,7 @@
       }
     },
     "10142": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -5952,24 +5952,25 @@
       },
       "interruptions": 0,
       "issue": 10134,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-29T07:53:36Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "52477372819",
+      "run_id": "pending:349f0e20-1798535156",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1805,
-      "started_at": "2026-12-29T07:58:54Z",
+      "started_at": "2026-12-29T09:06:45Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -43344,9 +43345,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T09:05:42Z",
+    "at": "2026-12-29T09:06:45Z",
     "url": "",
-    "what": "build #10101 on claude-7"
+    "what": "spot-check #10142 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-29T08:42:46Z",
@@ -69749,7 +69750,15 @@
         "n": 1805,
         "pr": 10142,
         "queued_at": "2026-12-29T09:06:20Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:349f0e20-1798535156",
         "sha": "217fc2a6d4b21a6a54723c908c398f677f067267",
+        "started_at": "2026-12-29T09:06:45Z",
         "status": "queued",
         "title": "Patch: an out-of-range Confirm answers a tap with its count words",
         "tries": 0
