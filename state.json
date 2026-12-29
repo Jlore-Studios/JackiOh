@@ -11143,6 +11143,8 @@
       }
     },
     "10275": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T22:25:06Z",
@@ -11156,8 +11158,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the stats screens print what their headers mean\"} -->\n- What changed and why: on the Experimental tab's Running and Versions panels, the Iteration and Decisiveness meanings lived only in header `title` tooltips, which a tap sorts away from on touch screens. Each panel table and grid now prints a two-line legend under it (Iteration with a printed label, \u2026\n- How I tested it:\n- - `pnpm --dir apps/web test src/routes/stats.test.tsx` \u2014 231 passed, including 4 new `R10172000` tests (legend under table and grid on all three views matching each header's `title` word for word with the served \u00b112.1% typical value and outside the scroll box; zh-CN legend still equal to the titles\u2026\n- - `pnpm --dir apps/web test src/game/touchTitles.test.ts src/i18n/i18n.test.ts src/stats/versions.test.tsx src/stats/hallOfFame.test.tsx` \u2014 68 passed.\n- - `cargo jackioh spec check` \u2014 ok (4702 rulings). `cargo fmt --check` clean, `tsc` clean, eslint on the touched files clean (0 errors). No Rust files changed, so clippy has nothing new to cover.\n- Decisions: the grid's Decisiveness label stays without a `title` (the legend covers it, and a new `title` would add a hover-only site); the explanation line sits directly after the `Segmented` outside the loading/error/empty branches so it shows in every state; no new dictionary entries because eve\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10172 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10172/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10172,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T23:02:50Z",
         "from_run": "52627056591",
         "gates": [
           {
@@ -11276,7 +11281,14 @@
         "source": "build",
         "until": "2026-12-29T23:31:05Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-29T23:01:05Z",
+      "run_id": "pending:6c12efce-1798585323",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T23:02:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47517,9 +47529,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T22:56:23Z",
+    "at": "2026-12-29T23:02:50Z",
     "url": "",
-    "what": "revise #10268 on muse-4"
+    "what": "review #10275 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-29T22:55:57Z",
