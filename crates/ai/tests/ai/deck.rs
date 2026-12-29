@@ -2542,6 +2542,22 @@ mod r6368000_a_deck_dealt_in_a_format {
     }
 
     #[test]
+    fn r10232000_a_vainglorious_deck_is_full_and_holds_both_of_its_sets_and_no_other() {
+        register_cards();
+        for (who, base) in [("player", player()), ("ai", ai())] {
+            let opts = options(in_format(&base, Format::Vainglorious));
+            let mut plus = 0;
+            for n in 1..=100 {
+                let seed = format!("r10232000:{who}:{n}");
+                let deck = build_ai_deck(&mut create_rng(&seed, 0), DECK_SIZE, &opts);
+                assert_dealt_in(&deck, DECK_SIZE, Format::Vainglorious, &seed);
+                plus += of_set(&deck, SetName::VaingloriousPlus);
+            }
+            assert!(plus > 0, "{who}: no deck held a Vainglorious+ card");
+        }
+    }
+
+    #[test]
     fn r6368000_a_gated_set_of_the_format_is_dealt_to_a_player_and_never_to_a_gated_ai_deck() {
         register_cards();
         let (mut player_dealt, mut ai_dealt) = (0, 0);
@@ -2858,6 +2874,7 @@ mod r9288000_a_primed_deck {
             (Format::Classic, 2),
             (Format::Meditative, 2),
             (Format::Stinkyscape, 1),
+            (Format::Vainglorious, 1),
         ] {
             for lean in [None, format.newest_set()] {
                 let options = AiDeckOptions {

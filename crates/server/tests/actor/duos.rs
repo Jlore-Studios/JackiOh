@@ -2861,7 +2861,7 @@ mod r2881000_watching_a_coop_game {
 
         // R2990001: a voice line or an emoji outside the hand is dropped silently; R2990000: an id
         // outside the pool is `malformed`.
-        let outside = jackioh_engine::EMOJI_EMOTE_IDS
+        let outside = jackioh_engine::DEALT_EMOJI_EMOTE_IDS
             .iter()
             .map(|id| json!(id.as_str()))
             .find(|id| !hands[1].contains(id))

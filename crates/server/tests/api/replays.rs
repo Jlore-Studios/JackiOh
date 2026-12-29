@@ -1479,6 +1479,26 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
     }
 }
 
+/// R10041000: a hand of emotes is its own seat's alone (R1342), so no page of a replay carries one.
+#[tokio::test]
+async fn r10041000_a_replay_page_never_carries_a_hand() {
+    let (app, tokens) = app_with_players().await;
+    let played = played_game("replay-hands", PLAYED_ACTIONS);
+    let mut finish = Finish::new("replay-with-hand", &played, now_ms());
+    let picked = ["greetings", "oops", "threaten", "laugh", "sob", "fire", "popcorn", "void-stare"];
+    finish.row = json!({ "loadouts": [
+        { "seat": default_seat_loadout(), "cards": [], "emotes": picked },
+        { "seat": default_seat_loadout(), "cards": [] },
+    ] });
+    seed_finished(&app, finish, &played).await;
+    for token in [&tokens.a, &tokens.b] {
+        let (status, body) = get(&app, "/api/replays/replay-with-hand?from=0", token).await;
+        assert_eq!(status, 200, "{body}");
+        let page = body.to_string();
+        assert!(!page.contains("popcorn") && !page.contains("void-stare"), "{page}");
+    }
+}
+
 /// R3976000: every page of a replay carries both seats' portraits, whoever of its seats reads it,
 /// and `vanilla` for a match from before portraits.
 mod r3976000_a_replays_pages_carry_the_portraits {

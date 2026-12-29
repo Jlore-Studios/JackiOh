@@ -608,3 +608,15 @@ export function collectionTrackXpId(set: string): string {
 
 /** A card face's root (apps/web/src/cards/CardFace.tsx); `data-full-art="true"` when it prints full art (R1017001, R1313000). */
 export const CARD_FACE = ".cf";
+
+// R10041001: the picker of the hand of emotes, in Settings and in the Collection, mirroring `collectionTestid` in
+// apps/web/src/collection/collection.ts.
+export const COLLECTION_EMOTE_HAND = "collection-emote-hand";
+
+export function collectionEmoteSlotId(slot: string): string {
+  return `collection-emote-slot-${slot}`;
+}
+
+export function collectionEmoteOptionId(emote: string): string {
+  return `collection-emote-option-${emote}`;
+}
