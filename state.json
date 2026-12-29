@@ -4421,11 +4421,11 @@
       "asks": [],
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-29T02:40:09Z",
+        "at": "2026-12-29T02:50:14Z",
         "difficulty": "medium",
         "provider": "claude-4",
         "tier": "strong",
-        "why": "No hard line applies: one pure client function (noticesFrom) and its test, 2 files, with no engine, AI, cross-crate or migration work"
+        "why": "no hard line holds: one pure client function (noticesFrom) and its test file, two files in apps/web, with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
       "forced": false,
