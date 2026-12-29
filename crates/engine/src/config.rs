@@ -2411,6 +2411,9 @@ pub const SKIRMISH_PIECES_LEAST: usize = 3;
 pub const SKIRMISH_HERO_FLOOR: i32 = 1;
 /// Steps whose events it keeps: the client's `newEventsSince` needs the newest and the one before.
 pub const SKIRMISH_HISTORY: usize = 2;
+/// R9944000: the keywords no card has in a skirmish.
+pub const SKIRMISH_LACKS: [KeywordKind; 3] =
+    [KeywordKind::Immutable, KeywordKind::Lifesteal, KeywordKind::Rush];
 
 // ---- Duos co-op (#936, fullsend SPEC S1): duels whose teams share life and pass cards (`crate::duos`) ----
 
@@ -2778,7 +2781,7 @@ pub const FIELD_CRAFT_COSTS: [i32; 3] = [1, 3, 5];
 pub const FIELD_CRAFT_NAMES: [(&str, &str); FIELD_CRAFT_COSTS.len()] =
     [("The", "River"), ("Base", "Walls"), ("The", "Fountain")];
 
-/// R9663071: "Discover twice", an Activate each.
+/// R9663071: "Discover twice", one Activate doing both (R10006000).
 pub const FIELD_CRAFT_EFFECTS: usize = 2;
 
 /// R9663071: the crafted Field Spell's Durability, doubled on its own Radiant face.
