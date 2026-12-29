@@ -29,10 +29,7 @@ use crate::api::crypto::random_code;
 use crate::api::decks::{
     FrozenChoice, already_in_match, assert_free_to_play, format_at, freeze_choice, in_game, read_mode_choice,
 };
-use crate::api::http::{
-    ApiError, ApiErrorCode, ApiResult, Req, account_key, bad_request, json as json_response, ok,
-    rate_limited, str,
-};
+use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, ok, str};
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first, seed_override_of};
 use crate::app::{App, now_ms};
 use crate::config::{
@@ -545,7 +542,7 @@ async fn view(app: &App, lobby: &Lobby, caller: &str) -> Result<Value, ApiError>
         let shown = pick.filter(|_| shown_at(place));
         json!({
             "role": role(place),
-            "player": profile_at(lobby, place).map(&player).unwrap_or(Value::Null),
+            "player": profile_at(lobby, place).map(player).unwrap_or(Value::Null),
             "state": deck_state(pick, ready_at(lobby, place)),
             "deck": shown.and_then(pick_name),
             "random": shown.is_some_and(|pick| matches!(pick.frozen, FrozenChoice::Random { .. })),
@@ -1001,13 +998,8 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let friend_id = str(&req.body, "profileId")?.to_ascii_lowercase();
     let now = now_ms();
-    let key = account_key(&profile.id);
-    if !app.social.challenges.allow(&key, now) {
-        return Err(rate_limited(
-            "too many invites; try again later",
-            app.social.challenges.retry_after_ms(&key, now),
-        ));
-    }
+    app.social
+        .count_challenge(&profile.id, now, "too many invites; try again later")?;
     let lobby = load_open(app, &req, &profile.id).await?;
     // A block with the friend refuses the invite for the host, or in a 2v2 any member; the inviter's own
     // friendship already says theirs.

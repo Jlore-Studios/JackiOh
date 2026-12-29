@@ -49,8 +49,8 @@ grades). A line is an outcome, not one number the card declares, and most lines 
 | stinkyscapeplus-142 | Call to Chaos (Mindustrial-Swarm Edition) | 0, 2, twice, two, 3, three |
 | felinorsvshumans-100 | Call to Chaos (Felinors vs. Humans Edition) | three |
 | stinkyscapeplusplus-042 | 5 Year Plan | five, 1, 2, 3 |
-| vainglorious-191 | Vain Crystal | 50, 4, 8, 6, 14, 20, twice, 16, 12, 28, 40 |
-| vainglorious-192 | Call to Chaos (Vain Edition) | 50, 14, 25, 2, 0, 3 |
+| vainglorious-191 | Vain Crystal | 40, 3, 8, 5, 16, 7, 18, twice, 6, 10, 32, 14, 36 |
+| vainglorious-192 | Call to Chaos (Vain Edition) | 40, 14, 25, 2, 0, 3 |
 | vainglorious-193 | Call to Chaos (Glorious Edition) | 0, 2, 5, 10, 3 |
 | vaingloriousplus-021 | Go Big or Go Home | 1, 2, 3, 4, 5, 6, 7, 8, 0 |
 
@@ -127,7 +127,6 @@ Nerf can say which way to move it (R902).
 | stinkyscape-046 | Circadian Halfcycler | 3 |
 | stinkyscape-116 | Megabase | 10, 20, 40, 10000 |
 | traininggrounds-034 | Dino-size | 10, 20 |
-| vainglorious-190 | Deal with the Devil | 1 |
 
 ### A term of a formula
 
@@ -179,6 +178,7 @@ multiple is another card.
 | infiniteassault-096 | Exponential Growth | double |
 | infiniteassault-202 | Exponent | double |
 | infiniteassault-209 | Takeoff | double |
+| puzzlebox-028 | Double or Nothing | double |
 | battlegrounds-037 | High Evolutionary | double, triple |
 | battlegrounds-043 | Keel Layer | twice |
 
@@ -321,6 +321,7 @@ behind on a card that no longer exists.
 | stinkyscapeplus-166 | Mindustrial Revolution | 1 |
 | vainglorious-102 | Jamazon Jrime | 0 |
 | vainglorious-139 | Consumable Subscription | 0 |
+| vainglorious-190 | Deal with the Devil | 2 |
 
 ### A number on another form or another card
 

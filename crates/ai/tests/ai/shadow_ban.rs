@@ -2788,10 +2788,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
-    /// R3575000: fullsend 3 lifted S+ #81 Doomsayer and S+ #157 Phantom Shipyard through the unban lane
-    /// (`neverPlayed` at Hard alone after their fixes; the owner chose to deal them anyway). R7563000: a later
-    /// sweep of record swept both again, banned Doomsayer again and watches the Shipyard, so neither stays
-    /// lifted.
+    /// R3575000 lifted S+ #81 and #157 by hand; R7563000's record swept both again, R10023000's watches both.
     #[test]
     fn r3575000_r7563000_a_later_sweep_ends_doomsayers_and_phantom_shipyards_lift() {
         jackioh_cards::register_all();
@@ -2801,19 +2798,12 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
                 !SHADOW_UNBANNED.contains(&def_id),
                 "{def_id}: swept again, so no longer lifted"
             );
+            assert!(!SHADOW_BAN_IDS.contains(&def_id), "{def_id}: not banned");
+            assert!(
+                SHADOW_WATCH.iter().any(|(id, _)| *id == def_id),
+                "{def_id}: watched"
+            );
         }
-        assert!(
-            SHADOW_BAN_IDS.contains(&"stinkyscapeplus-081"),
-            "Doomsayer: banned again"
-        );
-        assert!(
-            !SHADOW_BAN_IDS.contains(&"stinkyscapeplus-157"),
-            "Phantom Shipyard: watched"
-        );
-        assert!(
-            SHADOW_WATCH.iter().any(|(id, _)| *id == "stinkyscapeplus-157"),
-            "Phantom Shipyard: watched"
-        );
     }
 
     /// R5678002: wave 2's sweep banned 6 of the set's 43 cards, within its fifth; the gate holds none of it.
@@ -2860,16 +2850,68 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::Vainglorious));
     }
 
-    /// R9664001: ten earlier cards, each slow alone.
+    /// R9664001's ten slow cards.
     #[test]
-    fn r9664001_the_earlier_cards_the_record_bans_are_slow_not_failing() {
+    fn r9664001_r10023000_the_ten_slow_cards_are_no_longer_banned() {
+        for def_id in [
+            "felinorsvshumans-051",
+            "felinorsvshumans-139",
+            "felinorsvshumans-178",
+            "stinkyscape-089",
+            "stinkyscape-159",
+            "stinkyscapeplus-004",
+            "stinkyscapeplus-018",
+            "stinkyscapeplus-147",
+            "stinkyscapeplusplus-005",
+            "stinkyscapeplusplus-038",
+        ] {
+            assert!(!SHADOW_UNBANNED.contains(&def_id), "{def_id}: lifted by hand");
+            assert!(
+                !SHADOW_BAN_IDS.contains(&def_id),
+                "{def_id}: no slow decision left"
+            );
+            assert_eq!(
+                SHADOW_WATCH.iter().any(|(id, _)| *id == def_id),
+                ![
+                    "felinorsvshumans-051",
+                    "felinorsvshumans-139",
+                    "stinkyscapeplusplus-038"
+                ]
+                .contains(&def_id),
+                "{def_id}: watched when at risk, and in neither table when cleared"
+            );
+        }
         let slow: Vec<&str> = SHADOW_BAN
             .iter()
-            .filter(|(id, why)| why.starts_with("timeout: ") && !id.starts_with("vaingloriousplus-"))
+            .filter(|(_, why)| why.starts_with("timeout: "))
             .map(|(id, _)| *id)
             .collect();
-        assert_eq!(slow.len(), 10, "{slow:?}");
+        assert_eq!(slow, ["traininggrounds-037"]);
         assert!(SHADOW_BAN.iter().all(|(_, why)| !why.contains("error")));
+    }
+
+    #[test]
+    fn r10023000_the_ban_is_the_four_cards_the_newest_record_bans() {
+        let starts = [
+            ("stinkyscape-004", "neverPlayed: easy (Radiant): "),
+            ("stinkyscape-039", "neverPlayed: easy (Radiant): "),
+            ("stinkyscapeplus-052", "neverPlayed: hard: "),
+            ("traininggrounds-037", "timeout: hard: "),
+        ];
+        assert_eq!(SHADOW_BAN_IDS.to_vec(), starts.map(|(id, _)| id));
+        for ((def_id, reason), (_, start)) in SHADOW_BAN.iter().zip(starts) {
+            assert!(reason.starts_with(start), "{def_id}: {reason}");
+            assert!(
+                !SHADOW_WATCH.iter().any(|(id, _)| id == def_id),
+                "{def_id}: banned, so not watched"
+            );
+        }
+        for def_id in ["vaingloriousplus-010", "vaingloriousplus-022"] {
+            assert!(
+                SHADOW_WATCH.iter().any(|(id, _)| *id == def_id),
+                "{def_id}: banned by R9664000's record, watched since"
+            );
+        }
     }
 
     /// R9664000: within the fifth R3114001 allows, and none for an error.
@@ -2921,7 +2963,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
 
     /// R5679005: the four lifted cards. R7563000: a later sweep judges them, so they leave the unban lane.
     #[test]
-    fn r5679005_r7563000_r8388000_r9664001_the_four_swept_again_hold_the_newest_records_verdicts() {
+    fn r5679005_r7563000_r8388000_r9664001_r10023000_the_four_swept_again_hold_the_newest_records_verdicts() {
         jackioh_cards::register_all();
         for def_id in [
             "stinkyscapeplusplus-005",
@@ -2934,12 +2976,9 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
                 !SHADOW_UNBANNED.contains(&def_id),
                 "{def_id}: swept again, so no longer lifted"
             );
-            let slow = def_id == "stinkyscapeplusplus-005";
-            assert_eq!(SHADOW_BAN_IDS.contains(&def_id), slow, "{def_id}: banned");
-            assert_eq!(
+            assert!(
                 SHADOW_WATCH.iter().any(|(id, _)| id == &def_id),
-                !slow && def_id != "stinkyscapeplusplus-037",
-                "{def_id}: watched, or in neither table when cleared"
+                "{def_id}: watched"
             );
         }
         let banned: Vec<&str> = SHADOW_BAN_IDS
@@ -2947,25 +2986,18 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             .copied()
             .filter(|def_id| def_of(None, def_id).set == SetName::StinkyscapePlusPlus)
             .collect();
-        assert_eq!(
-            banned,
-            ["stinkyscapeplusplus-005", "stinkyscapeplusplus-038"],
-            "the 2026-12-19 sweep's bans (R8388000) are cleared (R9186000), two slow cards banned since"
+        assert!(
+            banned.is_empty(),
+            "the 2026-12-19 sweep's bans (R8388000) are cleared (R9186000), and R9664001's two slow cards \
+             since (R10023000): {banned:?}"
         );
     }
 
-    /// The count: 10 rows of 2026-12-15, less 6 cleared since (R9186000) and S+ #69 (R9459000), and 50 of
-    /// 2026-12-19, less those cleared since: 27 Vainglorious (R8000000, R8001000), 4 (R8388000), 6 (R8927000), 7 (R9018000),
-    /// 2 (R9089000) and 2 (R9186000); then S+ #52 lifted, ten slow cards and VG+'s two (R9664001, R9664000).
     #[test]
-    fn r7563000_r8388000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
+    fn r7563000_r8388000_r10023000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
         jackioh_cards::register_all();
         assert!(SHADOW_UNBANNED.is_empty(), "{SHADOW_UNBANNED:?}");
-        assert_eq!(
-            SHADOW_BAN.len(),
-            (10 - 6 - 1) + (50 - 27 - 4 - 6 - 7 - 2 - 2) - 1 + 10 + 2,
-            "{SHADOW_BAN_IDS:?}"
-        );
+        assert_eq!(SHADOW_BAN.len(), 4, "{SHADOW_BAN_IDS:?}");
         for def_id in [
             "meditative-021",
             "meditative-033",
@@ -2983,8 +3015,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             "Meditative #21: cleared, so no row"
         );
         assert!(
-            SHADOW_BAN_IDS.contains(&"stinkyscapeplus-081"),
-            "Doomsayer: banned again"
+            !SHADOW_BAN_IDS.contains(&"stinkyscapeplus-081"),
+            "Doomsayer: watched"
         );
     }
 
@@ -3051,10 +3083,10 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         ] {
             assert!(!SHADOW_UNBANNED.contains(&def_id), "{def_id}: lifted by hand");
             let row = SHADOW_BAN.iter().find(|(id, _)| *id == def_id);
-            if def_id == "stinkyscapeplus-147" {
-                // R9664001: a later record found one slow decision.
+            if def_id == "stinkyscape-039" {
+                // R10023000.
                 assert!(
-                    row.is_some_and(|(_, why)| why.starts_with("timeout: ")),
+                    row.is_some_and(|(_, why)| why.starts_with("neverPlayed: easy (Radiant): ")),
                     "{row:?}"
                 );
             } else {
@@ -3063,8 +3095,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
-    /// R9089000: seven `neverPlayed` bans judged again; R9186000 judges the nine cards the run did not reach,
-    /// and R9459000 four of these seven again, since their cost or text changed.
+    /// R9089000's seven, less the four R9459000 pins.
     #[test]
     fn r9089000_the_cards_swept_again_hold_the_verdicts_of_the_new_record() {
         let row = |table: &[(&str, &'static str)], def_id: &str| {
@@ -3073,14 +3104,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
                 .find(|(id, _)| *id == def_id)
                 .map(|(_, reason)| *reason)
         };
-        let doomsayer = "stinkyscapeplus-081";
-        let reason = row(SHADOW_BAN, doomsayer).expect("S+ #81: banned again");
-        assert!(
-            reason.starts_with("neverPlayed: hard: "),
-            "R9664001, no error: {reason}"
-        );
-        assert_eq!(row(SHADOW_WATCH, doomsayer), None, "banned, so not watched");
-        for def_id in ["meditative-048", "stinkyscapeplus-089"] {
+        for def_id in ["meditative-048", "stinkyscapeplus-081", "stinkyscapeplus-089"] {
             assert!(!SHADOW_UNBANNED.contains(&def_id), "{def_id}: lifted by hand");
             assert_eq!(row(SHADOW_BAN, def_id), None, "{def_id}: lifted");
             assert!(row(SHADOW_WATCH, def_id).is_some(), "{def_id}: watched");
@@ -3096,19 +3120,16 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
                 .find(|(id, _)| *id == def_id)
                 .map(|(_, reason)| *reason)
         };
-        let ego_death = "felinorsvshumans-173";
-        let reason = row(SHADOW_BAN, ego_death).expect("FvH #173: banned again");
-        assert!(
-            reason.starts_with("neverPlayed: hard: "),
-            "no slow decision is left: {reason}"
-        );
-        assert_eq!(row(SHADOW_WATCH, ego_death), None, "banned, so not watched");
+        let olivian_expanse = "stinkyscape-004";
+        let reason = row(SHADOW_BAN, olivian_expanse).expect("S #4: banned again");
+        assert!(reason.starts_with("neverPlayed: easy (Radiant): "), "{reason}");
+        assert_eq!(row(SHADOW_WATCH, olivian_expanse), None, "banned, so not watched");
         let watched = [
             "felinorsvshumans-034",
             "felinorsvshumans-114",
+            "felinorsvshumans-173",
             "felinorsvshumans-183",
             "meditativeplus-022",
-            "stinkyscape-004",
             "stinkyscape-022",
         ];
         let cleared = ["felinorsvshumans-115", "stinkyscapeplusplus-041"];
@@ -3132,24 +3153,15 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
                 .find(|(id, _)| *id == def_id)
                 .map(|(_, reason)| *reason)
         };
-        for (def_id, starts, also) in [
-            ("meditative-026", "neverPlayed: hard: ", "; hard (Radiant): "),
-            ("stinkyscapeplus-053", "neverPlayed: hard (Radiant): ", ""),
-        ] {
-            let reason = row(SHADOW_BAN, def_id).unwrap_or_else(|| panic!("{def_id}: banned again"));
-            assert!(
-                reason.starts_with(starts) && reason.contains(also),
-                "{def_id}: {reason}"
-            );
-            assert!(!reason.contains("easy"), "{def_id}: played on Easy: {reason}");
-            assert_eq!(
-                row(SHADOW_WATCH, def_id),
-                None,
-                "{def_id}: banned, so not watched"
-            );
-        }
-        // S+ #52 since R9664001's record.
-        for def_id in ["stinkyscapeplus-069", "stinkyscapeplus-052"] {
+        let airblast_drill = "stinkyscapeplus-052";
+        let reason = row(SHADOW_BAN, airblast_drill).expect("S+ #52: banned again");
+        assert!(
+            reason.starts_with("neverPlayed: hard: ") && reason.contains("; hard (Radiant): "),
+            "{reason}"
+        );
+        assert!(!reason.contains("easy"), "played on Easy: {reason}");
+        assert_eq!(row(SHADOW_WATCH, airblast_drill), None, "banned, so not watched");
+        for def_id in ["meditative-026", "stinkyscapeplus-053", "stinkyscapeplus-069"] {
             assert!(!SHADOW_UNBANNED.contains(&def_id), "{def_id}: lifted by hand");
             assert_eq!(row(SHADOW_BAN, def_id), None, "{def_id}: no longer banned");
             assert!(row(SHADOW_WATCH, def_id).is_some(), "{def_id}: watched");

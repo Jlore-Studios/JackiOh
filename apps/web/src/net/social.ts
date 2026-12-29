@@ -7,11 +7,12 @@ import { sessionRequest, withSession } from "./gate.ts";
 import { cachedRead, keepRead, updateCachedRead } from "./readCache.ts";
 import { readSession } from "./session.ts";
 import type { BotBadge } from "../wire/generated/BotBadge.ts";
+import type { ProfileFace } from "../wire/generated/ProfileFace.ts";
 
 /** R1436 */
 export type PlayerRef = { profileId: string; username: string };
 
-/** B47; `watchable`: B50; `duos`: watched on the co-op board (R2881000); `battlegrounds`: R9256005. */
+/** B47; `watchable`: B50; `duos`: watched on the co-op board (R2881000); `battlegrounds`: watched on that mode's screens (R9939001). */
 export type Friend = PlayerRef & {
   status: "offline" | "online" | "inMatch";
   matchId: string | null;
@@ -25,6 +26,8 @@ export type Friend = PlayerRef & {
   turn?: number;
   /** R3732001, R3730000 */
   lobbyCode?: string;
+  /** R10039002: left out for the default. */
+  face?: ProfileFace;
 };
 
 /** R3732000 */

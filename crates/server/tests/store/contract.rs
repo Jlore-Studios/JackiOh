@@ -28,12 +28,12 @@ use jackioh_server::db::fake::{self, E2eStoreOptions, FakeCatalog, FakeData, Red
 use jackioh_server::db::stats_files::{StatsFilesAt, StatsTables};
 use jackioh_server::db::store::{
     BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CodeAttempt, CollectionEntry,
-    CollectionGrant, Db, DeckVersion, FoldedRecords, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode,
-    LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchRow, NewBot, PlayTelemetry,
-    PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions, Profile,
-    ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RecentGame, RedeemInviteCodeInput,
-    ReplayCursor, ReplayListRow, ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season,
-    SeasonStanding, SeriesRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket,
+    CollectionGrant, Db, DeckVersion, FacePatch, FoldedRecords, FrozenTrio, GameRecordQuery, InviteCluster,
+    InviteCode, LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPhase, MatchRow, NewBot,
+    PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions,
+    Profile, ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RecentGame, RedeemInviteCodeInput,
+    ReplayCursor, ReplayListRow, ReplayPageOpen, ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio,
+    Season, SeasonStanding, SeriesRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket,
     TicketStatus, TutorialMergeInput, TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim,
     UsernameClaimOutcome, file_card_totals, thin_stats,
 };
@@ -803,6 +803,30 @@ mod profiles {
         assert!(call!(harness, profiles_set_glicko(&id(), Ladder::Constructed, &after)).is_err());
     }
 
+    async fn r10039001_a_face_is_unpicked_until_set_and_a_slot_left_out_is_kept(harness: &StoreHarness) {
+        let profile = active_profile(harness, None).await;
+        let read = async || {
+            let read = must(q!(harness, profiles_get_by_id(&profile.id)), "the profile");
+            (read.picture, read.frame)
+        };
+        assert_eq!(read().await, (None, None));
+        let some = |id: &str| Some(id.to_string());
+        let steps = [
+            (Some(some("picture-lotus")), None, (some("picture-lotus"), None)),
+            (None, Some(some("frame-ink")), (some("picture-lotus"), some("frame-ink"))),
+            (Some(None), None, (None, some("frame-ink"))),
+            (None, None, (None, some("frame-ink"))),
+        ];
+        for (picture, frame, after) in steps {
+            let patch = FacePatch { picture, frame };
+            q!(harness, profiles_set_face(&profile.id, &patch));
+            assert_eq!(read().await, after, "{}: {patch:?}", harness.name);
+        }
+        let many = q!(harness, profiles_get_many(std::slice::from_ref(&profile.id)));
+        assert_eq!(many[0].frame, some("frame-ink"), "{}", harness.name);
+        assert!(call!(harness, profiles_set_face(&id(), &FacePatch::default())).is_err());
+    }
+
     /// R111, R1310000: why `db/fake.rs` carries a trigger at all.
     async fn r111_r1310000_grants_one_copy_of_each_starter_card_on_pending_active_idempotently(
         harness: &StoreHarness,
@@ -883,6 +907,7 @@ mod profiles {
         moves_the_rating_and_the_in_match_pointer,
         r890000_seat_claim_is_compare_and_set,
         r603_round_trips_the_whole_glicko_triple,
+        r10039001_a_face_is_unpicked_until_set_and_a_slot_left_out_is_kept,
         r111_r1310000_grants_one_copy_of_each_starter_card_on_pending_active_idempotently,
         r1705002_an_account_becoming_active_owns_the_added_starter_cards,
         scoped_in_match_read_returns_only_busy_owners,
@@ -7138,6 +7163,20 @@ mod replays {
         q!(harness, matches_finish(match_id, ended_at));
     }
 
+    /// #10124: the page open's one read answers what the three reads it stands for answer.
+    async fn page_open_matches_the_separate_reads(
+        harness: &StoreHarness,
+        id: &str,
+    ) -> Option<ReplayPageOpen> {
+        let open = q!(harness, replays_page_open(id));
+        let seats = q!(harness, matches_seats(id));
+        let replay = q!(harness, replays_get(id));
+        let mode = q!(harness, matches_mode_of(id));
+        let expected = seats.map(|seats| ReplayPageOpen { seats, replay, mode });
+        assert_eq!(open, expected, "{}: {id}", harness.name);
+        open
+    }
+
     /// For every limit and offset, each mode (series game, rematch's own, room, tickets, none);
     /// resultless, logless, live and foreign rows are left out. #4712: Postgres reads each seat apart
     /// and merges, the id breaking a tie.
@@ -7301,6 +7340,56 @@ mod replays {
         assert_eq!(mode_of(&queue_match), Some(json!("random")));
         assert_eq!(mode_of(&series_game), Some(json!("bo3")));
         assert_eq!(mode_of(&deleted), Some(Value::Null));
+
+        // #10124: a page open of each, in one read.
+        for id in order {
+            let open = must(page_open_matches_the_separate_reads(harness, id).await, "the open");
+            assert!(open.replay.is_some(), "{id}");
+            assert_eq!(Some(j(&open.mode)), mode_of(id), "{id}");
+        }
+        let purged = must(page_open_matches_the_separate_reads(harness, &no_log).await, "the open");
+        assert_eq!(purged.replay.map(|replay| replay.actions), Some(0));
+
+        let reserved_room: Room = from(spread(j(&room), json!({ "code": "DEF567", "hostProfileId": c.id })));
+        q!(harness, rooms_create(&reserved_room));
+        let room_reservation = id();
+        must(q!(harness, rooms_claim("DEF567", &b.id, &room_reservation, now)), "the claim");
+        let waiting: Vec<Ticket> = [&a.id, &c.id]
+            .into_iter()
+            .map(|profile_id| from(spread(j(&tickets[0]), json!({ "id": id(), "profileId": profile_id }))))
+            .collect();
+        for row in &waiting {
+            q!(harness, tickets_insert(row));
+        }
+        let queue_reservation = id();
+        assert!(q!(harness, tickets_claim_pair(&waiting[0].id, &waiting[1].id, &queue_reservation, now)));
+        for (unfinished, phase) in [
+            (&no_result, MatchPhase::Over),
+            (&live, MatchPhase::Live),
+            (&room_reservation, MatchPhase::Open),
+            (&queue_reservation, MatchPhase::Open),
+        ] {
+            let open = must(page_open_matches_the_separate_reads(harness, unfinished).await, "the open");
+            assert_eq!((open.seats.phase, open.replay), (phase, None), "{unfinished}");
+        }
+        for unknown in [id().as_str(), "not-a-match"] {
+            assert_eq!(page_open_matches_the_separate_reads(harness, unknown).await, None);
+        }
+
+        // Every result column apart from its neighbor, so none can be read as another.
+        let rated: ResultRow = from(json!({
+            "matchId": no_result,
+            "players": [a.id, b.id],
+            "winnerProfileId": b.id,
+            "reason": "concede",
+            "turns": 7,
+            "endedAt": now - 2_500,
+            "ratingBefore": [1100, 1200],
+            "ratingAfter": [1090, 1210],
+        }));
+        q!(harness, results_insert(&rated));
+        let open = must(page_open_matches_the_separate_reads(harness, &no_result).await, "the open");
+        assert_eq!(open.replay.map(|replay| replay.result), Some(rated));
     }
 
     /// R8805000: unranked games with no seat a bot token drove, over with a result and a kept log, newest
@@ -9927,7 +10016,9 @@ mod battlegrounds {
     use jackioh_run::battlegrounds::BgPace;
     use jackioh_server::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
     use jackioh_server::battlegrounds::ranked_store::{BgBoardCursor, BgBoardRule, BgRatingRow, BgTicketRow};
-    use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow};
+    use std::collections::BTreeMap;
+
+    use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow, BgStanding};
     use jackioh_server::config::BG_LOBBY_TTL_MS;
 
     fn person(id: &str) -> BgSeatRow {
@@ -10168,6 +10259,35 @@ mod battlegrounds {
         assert_eq!(q!(harness, battlegrounds_ticket_of(&a.id)), None, "it goes with the account");
     }
 
+    async fn r9939001_a_game_is_closed_to_who_sits_in_it_and_to_who_is_blocked_with_anyone_in_it(
+        harness: &StoreHarness,
+    ) {
+        let [a, b, bot, out, fan] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut row = game(&[&a, &b, &out], now);
+        let last = row.seats.len() - 1;
+        row.seats[last].bot_profile_id = Some(bot.id.clone());
+        q!(harness, battlegrounds_create(&row));
+        (row.seats[2].place, row.seats[2].over) = (Some(8), true);
+        assert!(q!(harness, battlegrounds_save(&save(&row, Some("{}"), now))));
+
+        let asked = [a.id.clone(), bot.id.clone(), out.id.clone(), fan.id.clone(), "no-id".to_string()];
+        let read = |closed: bool| {
+            let standing = BgStanding { game_id: row.id.clone(), closed };
+            BTreeMap::from([(a.id.clone(), standing.clone()), (bot.id.clone(), standing)])
+        };
+        assert_eq!(q!(harness, battlegrounds_watchable(&fan.id, &asked)), read(false), "who still plays");
+        assert_eq!(q!(harness, battlegrounds_watchable(&b.id, &asked)), read(true), "a seat of its own");
+        assert_eq!(q!(harness, battlegrounds_watchable(&out.id, &asked)), read(true), "placed or not");
+        for (blocker, blocked) in [(&fan, &b), (&b, &fan), (&fan, &bot), (&out, &fan)] {
+            q!(harness, blocks_add(&blocker.id, &blocked.id, now));
+            assert_eq!(q!(harness, battlegrounds_watchable(&fan.id, &asked)), read(true), "a block");
+            assert!(q!(harness, blocks_remove(&blocker.id, &blocked.id)));
+        }
+        assert_eq!(q!(harness, battlegrounds_watchable(&fan.id, &asked)), read(false));
+        assert!(q!(harness, battlegrounds_watchable(&fan.id, &[])).is_empty());
+    }
+
     async fn r9257000_a_ladder_bot_holds_its_live_seat_as_a_person_does(harness: &StoreHarness) {
         let [a, bot] = active_profiles(harness).await;
         let now = harness.now();
@@ -10251,6 +10371,7 @@ mod battlegrounds {
         r9257001_ratings_are_locked_written_and_listed,
         r9256002_a_game_is_saved_only_by_the_server_that_last_held_it,
         r9256005_a_person_has_one_live_seat_until_they_are_placed,
+        r9939001_a_game_is_closed_to_who_sits_in_it_and_to_who_is_blocked_with_anyone_in_it,
     );
 }
 

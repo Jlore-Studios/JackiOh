@@ -17,13 +17,14 @@ use jsonwebtoken::{Algorithm, EncodingKey, Header};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
-use jackioh_server::app::App;
+use jackioh_server::app::{App, now_ms};
 use jackioh_server::auth::{Auth, AuthError, SupabaseAuth, SupabaseAuthInput};
 use jackioh_server::config::{
     AUTH_PROVIDER_TIMEOUT_SECONDS, AUTH_SESSION_CHECK_TIMEOUT_SECONDS, AUTH_SESSION_LIVE_CACHE_SECONDS,
     AUTH_SESSION_OUTAGE_CACHE_SECONDS, EMAIL_CONFIRMED_CACHE_TTL_MS,
 };
 use jackioh_server::db::store::{Db, Profile};
+use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
 
 use crate::support::common::api_expect;
 use crate::support::deps::{call, json_request, send, test_app};
@@ -420,7 +421,7 @@ pub(crate) fn sign_at(gotrue: &GoTrue, user_id: &str, mut claims: Value, exp: i6
     jsonwebtoken::encode(
         &Header::new(Algorithm::HS256),
         &claims,
-        &EncodingKey::from_secret(JWT_SECRET.as_bytes()),
+        &EncodingKey::from_secret(JWT_SECRET.as_bytes()).expect("a secret that is not empty"),
     )
     .expect("an HS256 token")
 }
@@ -1462,6 +1463,95 @@ mod api_profile_reports_identity_and_the_ladder_record {
         assert!((win_rate - 1.0 / 3.0).abs() < 1e-5);
     }
 
+    async fn face_of(app: &Arc<App>) -> Value {
+        let (status, _, body) = call(app, "GET", "/api/profile", Some(TOKEN), Value::Null).await;
+        assert_eq!(status, 200, "{body}");
+        body["face"].clone()
+    }
+
+    async fn pick(app: &Arc<App>, body: Value) -> (u16, Value) {
+        let (status, _, answer) = call(app, "PUT", "/api/profile/face", Some(TOKEN), body).await;
+        (status, answer)
+    }
+
+    async fn own(app: &App, profile_id: &str, cosmetic_id: &str) {
+        let grant = CosmeticGrant {
+            profile_id: profile_id.to_owned(),
+            card_id: None,
+            cosmetic_id: cosmetic_id.to_owned(),
+            delta: 1,
+            reason: EconomyReason::PackOpen,
+            reference: None,
+            dev: false,
+            at: now_ms(),
+        };
+        assert!(q!(app, economy_cosmetics_grant(&grant)));
+    }
+
+    /// Issue #10039: a pick is the account's, so any device's read of the profile answers it.
+    #[tokio::test]
+    async fn r10039001_a_picked_picture_and_frame_are_saved_and_read_back() {
+        let app = test_app().await;
+        let profile = profile_of(&app, "e2e-p1").await;
+        assert_eq!(face_of(&app).await, json!({ "picture": null, "frame": null }), "never picked");
+
+        let (status, body) = pick(&app, json!({ "picture": "picture-lotus" })).await;
+        assert_eq!((status, &body["face"]), (200, &json!({ "picture": "picture-lotus", "frame": null })));
+        // A key left out keeps its pick.
+        let (status, body) = pick(&app, json!({ "frame": "frame-carved-wood" })).await;
+        let both = json!({ "picture": "picture-lotus", "frame": "frame-carved-wood" });
+        assert_eq!((status, &body["face"]), (200, &both));
+        assert_eq!(face_of(&app).await, both);
+
+        // An earned picture, a frame and a hero portrait, once each is owned.
+        for id in ["picture-void", "frame-prism", "portrait-timmy"] {
+            own(&app, &profile.id, id).await;
+        }
+        for face in [
+            json!({ "picture": "picture-void", "frame": "frame-prism" }),
+            json!({ "picture": "portrait-timmy", "frame": "frame-prism" }),
+            json!({ "picture": "portrait-vanilla", "frame": "frame-plain" }),
+            json!({ "picture": "picture-standard", "frame": "frame-plain" }),
+        ] {
+            let (status, body) = pick(&app, face.clone()).await;
+            assert_eq!((status, &body["face"]), (200, &face));
+            assert_eq!(face_of(&app).await, face);
+        }
+        let other = profile_of(&app, "e2e-p2").await;
+        assert_eq!((other.picture, other.frame), (None, None), "nobody else's");
+    }
+
+    #[tokio::test]
+    async fn r10039001_an_unowned_or_wrong_kind_pick_is_refused_and_writes_nothing() {
+        let app = test_app().await;
+        let (status, _) =
+            pick(&app, json!({ "picture": "picture-lotus", "frame": "frame-carved-wood" })).await;
+        assert_eq!(status, 200);
+        let before = face_of(&app).await;
+        for body in [
+            json!({ "picture": "picture-void" }),
+            json!({ "picture": "portrait-timmy" }),
+            json!({ "frame": "frame-prism" }),
+            // One refused half refuses the whole pick.
+            json!({ "picture": "picture-temple", "frame": "frame-prism" }),
+            json!({ "picture": "frame-plain" }),
+            json!({ "frame": "picture-standard" }),
+            json!({ "picture": "picture-nobody-made" }),
+            json!({ "picture": "" }),
+            json!({ "picture": null }),
+            json!({ "picture": 7 }),
+            json!({}),
+        ] {
+            let (status, answer) = pick(&app, body.clone()).await;
+            assert_eq!(status, 400, "{body}: {answer}");
+            assert_eq!(answer["error"]["code"], json!("bad_request"), "{body}");
+            assert_eq!(face_of(&app).await, before, "{body}");
+        }
+        let (status, _, _) =
+            call(&app, "PUT", "/api/profile/face", None, json!({ "picture": "picture-lotus" })).await;
+        assert_eq!(status, 401);
+    }
+
     #[tokio::test]
     async fn r612_sends_no_rating_here_or_in_api_auth_me() {
         let app = test_app().await;
@@ -2156,8 +2246,8 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         let mut claims = claims;
         claims["sub"] = json!(user_id);
         claims["exp"] = json!(FAR_FUTURE);
-        jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &EncodingKey::from_secret(secret))
-            .expect("an HS256 token")
+        let key = EncodingKey::from_secret(secret).expect("a secret that is not empty");
+        jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &key).expect("an HS256 token")
     }
 
     fn sign_claims(gotrue: &GoTrue, user_id: &str, claims: Value) -> String {

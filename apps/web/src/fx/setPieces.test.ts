@@ -23,6 +23,7 @@ import { endOf } from "../test/signatures.ts";
 import { entranceKeyOf } from "./cardFx.ts";
 import { FX_CARD_TABLE } from "./cards/tables.ts";
 import {
+  FX_CAUSE_TAG_TAIL_MS,
   FX_HOLD_MAX_MS,
   FX_INTENSITY_SCALE,
   FX_MAX_TAIL_MS,
@@ -46,7 +47,8 @@ import {
 } from "./setPieces.ts";
 import { entranceCues } from "./takeover.ts";
 import type { FxCue, FxSetPieceCue } from "./types.ts";
-import { cardOf, env } from "../test/fxPlan.ts";
+import { CATALOG } from "../wire/cards.ts";
+import { cardOf, env, played } from "../test/fxPlan.ts";
 
 const unitsOf = (view: PlayerView, side: "you" | "opponent"): UnitView[] => view[side].units.flatMap((u) => (u === null ? [] : [u]));
 
@@ -171,6 +173,46 @@ describe("R2800000 a board clear's set piece", () => {
     // No cue carries a definition: only the board's own testids.
     const text = JSON.stringify(planSetPiece(entry, view, env())?.cues);
     for (const defId of new Set([...units.map((u) => u.defId), wipe.by])) expect(text).not.toContain(defId);
+  });
+
+  it("R10110000 a board clear prints its cause's name on every card it takes, linked to that card", () => {
+    const view = fullBoardView();
+    const units = [...unitsOf(view, "you"), ...unitsOf(view, "opponent")];
+    for (const key of WIPE_KEYS) {
+      const defId = cardOf(key);
+      const entry = wipeEntry(defId, units, SET_PIECES[key].holdMs, view);
+      const planned = env();
+      planned.memory.remember([played("p1", "src", defId)]);
+      const cues = planSetPiece(entry, view, planned)?.cues ?? [];
+      const tags = cues.flatMap((c) => (c.kind === "causeTag" ? [c] : []));
+      expect(tags, key).toEqual(
+        units.map((u) => ({
+          kind: "causeTag",
+          text: CATALOG[defId]?.name,
+          at: { kind: "testid", testid: testid.card(u.instanceId) },
+          // The Spell that wiped is off the board: its caster's hero, and the play the showcase may still hold.
+          link: { from: testid.hero("you"), to: testid.card(u.instanceId), play: "src" },
+          delayMs: 0,
+          durationMs: entry.durationMs + FX_CAUSE_TAG_TAIL_MS,
+        })),
+      );
+      for (const tag of tags) expect(endOf(tag), key).toBeLessThanOrEqual(entry.durationMs + FX_MAX_TAIL_MS);
+      // No cue carries a definition (R202): the plate prints the name alone.
+      const text = JSON.stringify(cues);
+      for (const id of new Set([...units.map((u) => u.defId), defId])) expect(text, key).not.toContain(id);
+    }
+    // A source the planner never saw played still names the card, from the board.
+    const unknown = planSetPiece(wipeEntry(cardOf("nether"), units, undefined, view), view, env())?.cues ?? [];
+    expect(unknown.flatMap((c) => (c.kind === "causeTag" ? [c.link.from] : []))).toEqual(units.map(() => testid.board));
+    // A hidden hook makes no wipe, so nothing prints a name.
+    const hidden = planEntries(
+      [{ type: "hookResolving", sourceId: "hidden", defId: "hidden", controller: "p2", hook: "cry" }, ...units.map((u) => removal("destroyed", u))],
+      view,
+      false,
+      createPlayTracker(),
+      hasSetPiece,
+    );
+    for (const entry of hidden) expect(planFx(entry, view, env()).filter((c) => c.kind === "causeTag")).toEqual([]);
   });
 
   it("R2800000 a bounce into a hidden hand takes the side's next card", () => {

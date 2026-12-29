@@ -1,0 +1,253 @@
+/* Watching the others once out (R9939000): the watched player's screen, and the pop-up docked beside it, so neither is
+   ever over the other. The screens inside are a window tall by their own rules; here they fill their cell. */
+
+.bg-spectator {
+  display: grid;
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+/* A fight on the smallest phone is taller than its cell by its own buttons, which a scroll reaches. */
+.bg-spectator__stage {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+/* Inside the edge, or the stage's own clipping would hide it. */
+.bg-spectator__stage:focus-visible {
+  outline: 2px solid var(--radiant);
+  outline-offset: -2px;
+}
+
+.bg-spectator__stage > .bg-screen {
+  height: 100%;
+  padding: 0;
+}
+
+.bg-spectator__stage > .bg-battle {
+  height: 100%;
+  padding: var(--space-3);
+}
+
+/* Nothing to press, so no row for it. */
+.bg-shop.bg-shop--watched {
+  /* What the hand's cards take their width from where the shop is wide (handRow.css). */
+  --foot: clamp(56px, 16dvh, 180px);
+
+  grid-template-areas:
+    "stand"
+    "head"
+    "shop"
+    "lanes"
+    "hand";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 0.7fr);
+}
+
+.bg-shop--watched .bg-head {
+  flex-wrap: wrap;
+}
+
+.bg-watched-tier {
+  width: 6rem;
+}
+
+.bg-watched-tier > .bg-stars {
+  display: block;
+  overflow: visible;
+}
+
+.bg-watch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-3);
+  border-block-start: 1px solid var(--line);
+  background: var(--bg-raised);
+}
+
+.bg-watch :is(h2, p) {
+  margin: 0;
+}
+
+.bg-watch h2 {
+  font-size: var(--type-lg);
+}
+
+.bg-watch button {
+  min-width: var(--hit-min);
+  min-height: var(--hit-min);
+  border-radius: var(--radius-md);
+}
+
+.bg-watch__place {
+  text-align: center;
+}
+
+.bg-watch__who {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.bg-watch__who p {
+  min-width: 0;
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.bg-watch__keys {
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+}
+
+/* The tavern in one row, over the whole width: two would leave the smallest phone cards nobody can read. */
+@media (max-width: 600px) {
+  .bg-shop--watched .bg-tavern {
+    flex-wrap: nowrap;
+  }
+
+  .bg-shop--watched .bg-tavern > .bg-cell {
+    --unit: min(calc((100cqh - 2 * var(--space-2)) * 0.86), calc((100cqw - 9 * var(--space-2)) / (var(--bg-units) + 0.83 * var(--bg-wares))));
+  }
+}
+
+@media (orientation: landscape) {
+  .bg-shop.bg-shop--watched {
+    grid-template-areas:
+      "stand shop head"
+      "stand lanes head"
+      "stand hand head";
+    grid-template-columns: var(--stand) minmax(0, 1fr) clamp(7rem, 12vw, 12rem);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.62fr) var(--foot);
+  }
+
+  .bg-shop--watched .bg-head {
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+
+  .bg-shop--watched .bg-hand {
+    justify-content: center;
+  }
+}
+
+@media (hover: none) {
+  .bg-watch__keys {
+    display: none;
+  }
+}
+
+/* The narrowest phone on its side has no room for the standings beside a fight, which the shop shows again after it. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) {
+  .bg-spectator .bg-battle {
+    --face: 76px;
+
+    grid-template-areas: "arena";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bg-spectator .bg-battle > .bg-standings {
+    display: none;
+  }
+
+  .bg-spectator .bg-battle .board {
+    column-gap: var(--space-3);
+    grid-template-columns: calc(var(--face) + var(--space-4)) minmax(0, 1fr) 6.5rem;
+  }
+}
+
+/* Nor has a short phone held upright: its heroes are smaller too, and stand at the edge, so that the watched player's
+   power and augments go beside theirs in one row and stay off the lanes. */
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 780px) {
+  .bg-spectator .bg-battle {
+    --face: clamp(48px, 8.5dvh, 72px);
+    --row-share: calc((100cqh - 2 * var(--face) - var(--hit-min) - 64px) / 4);
+
+    grid-template-areas: "arena";
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .bg-spectator .bg-battle > .bg-standings {
+    display: none;
+  }
+
+  .bg-spectator .bg-battle .board {
+    gap: var(--space-2);
+  }
+
+  .bg-spectator .bg-battle .board > .seat {
+    justify-items: start;
+  }
+
+  .bg-spectator .bg-battle .seat > .hero-aside {
+    justify-self: start;
+  }
+
+  .bg-spectator .bg-battle .hero-seat {
+    inset-inline-start: calc(var(--face) + var(--space-7));
+    width: auto;
+  }
+
+  .bg-spectator .bg-battle .bg-fight-augments {
+    grid-template-rows: auto;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .bg-spectator {
+    grid-template-columns: minmax(0, 1fr) 10.5rem;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .bg-watch {
+    flex-flow: column nowrap;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--line);
+    overflow: hidden auto;
+  }
+
+  /* The name over the two switches, where between them a long one would break into pieces. */
+  .bg-watch__who {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .bg-watch__who p {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .bg-shop.bg-shop--watched {
+    --foot: 56px;
+
+    grid-template-areas:
+      "stand head"
+      "stand shop"
+      "stand lanes"
+      "stand hand";
+    grid-template-columns: var(--stand) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.75fr) var(--foot);
+  }
+
+  .bg-shop--watched .bg-head {
+    flex-direction: row;
+  }
+
+  .bg-shop--watched .bg-clock {
+    flex-direction: row;
+  }
+}

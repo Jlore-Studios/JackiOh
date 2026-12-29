@@ -3,10 +3,11 @@
 // only hides tiles. Pure; the route holds the state, so it survives a switch of tab.
 
 import { COSMETIC_RARITIES, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
-import { nameCollator, t } from "../i18n/i18n.ts";
+import { nameCollator } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import type { Ownership } from "../game/deckbuilder/filters.ts";
 import type { AccountTile } from "./collection.ts";
+import { cosmeticName } from "../cards/cosmeticNames.ts";
 
 export type CosmeticsSort = "registry" | "name" | "rarity";
 
@@ -42,7 +43,7 @@ export function browseTiles(tiles: readonly AccountTile[], browse: CosmeticsBrow
   const kept = tiles.filter(({ cosmetic, owned }) => {
     if (browse.rarities.size > 0 && !browse.rarities.has(cosmetic.rarity)) return false;
     if (browse.ownership !== "all" && owned !== (browse.ownership === "owned")) return false;
-    const name = foldForSearch(t(cosmetic.name));
+    const name = foldForSearch(cosmeticName(cosmetic.id));
     return words.every((word) => name.includes(word));
   });
   if (browse.sort === "registry") return kept;
@@ -54,7 +55,7 @@ export function browseTiles(tiles: readonly AccountTile[], browse: CosmeticsBrow
       const byKey =
         browse.sort === "rarity"
           ? order(left.tile) - order(right.tile)
-          : names.compare(t(left.tile.cosmetic.name), t(right.tile.cosmetic.name));
+          : names.compare(cosmeticName(left.tile.cosmetic.id), cosmeticName(right.tile.cosmetic.id));
       return byKey !== 0 ? byKey : left.at - right.at;
     })
     .map(({ tile }) => tile);

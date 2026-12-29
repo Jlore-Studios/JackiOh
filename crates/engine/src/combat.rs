@@ -1438,6 +1438,7 @@ fn attacker_becomes(sink: &mut EngineSink<'_>, open: &DeclaredAttack) {
         radiant: None,
         cost_override: None,
         chinese: None,
+        upgrade: None,
     });
     (effect.apply)(&mut ctx);
 }
@@ -3315,10 +3316,19 @@ impl OwedHook for OwedAllyAttack {
     const MARK: HookKind = HookKind::AllyAttack;
 }
 
-/// R2199000: cards acting on `player`'s side with an `allyAttack` hook, the attacker too, in R68's order.
+/// R2199000: cards acting on `player`'s side with an `allyAttack` hook, the attacker too, in R68's order;
+/// R9983004: then those across that hear enemy attacks.
 fn ally_attack_holders(state: &GameState, player: PlayerId) -> Vec<String> {
-    crate::damage::acting_texts_with(state, player, crate::texts::Feature::ally_attack)
-        .into_iter()
+    let own = crate::damage::acting_texts_with(state, player, crate::texts::Feature::ally_attack);
+    let across = crate::damage::acting_texts_with(
+        state,
+        opponent_of(player),
+        crate::texts::Feature::hears_enemy_attacks,
+    )
+    .into_iter()
+    .filter(|card| crate::scripts::flags_of(state, card).hears_enemy_attacks == Some(true));
+    own.into_iter()
+        .chain(across)
         .filter(|card| crate::scripts::script_of(state, *card).ally_attack.is_some())
         .map(|card| card.id.clone())
         .collect()

@@ -11,9 +11,9 @@ use jackioh_shared::host::again::again_window_lapsed;
 
 use crate::actor::contracts::one_tx;
 use crate::actor::match_actor::MATCH_OVER_CLOSE_REASON;
-use crate::actor::registry::rebuild_once;
+use crate::actor::registry::{AttachError, rebuild_once};
 use crate::actor::ws_server::{CLOSE_GOING_AWAY, Socket};
-use crate::api::http::lock;
+use crate::api::http::{ApiError, ApiErrorCode, lock};
 use crate::app::{App, now_ms};
 use crate::battlegrounds::actor::{BgActor, BgActorInput, create_actor, voided};
 use crate::battlegrounds::careers::Careers;
@@ -69,6 +69,14 @@ pub fn registry(app: &Arc<App>) -> Arc<BgRegistry> {
     let made = Arc::new(BgRegistry::default());
     held.push((Arc::downgrade(app), Arc::clone(&made)));
     made
+}
+
+/// The registry of `app` if one was made, never making one.
+pub fn registry_if_made(app: &App) -> Option<Arc<BgRegistry>> {
+    lock(&REGISTRIES)
+        .iter()
+        .find(|(owner, _)| owner.strong_count() > 0 && std::ptr::eq(owner.as_ptr(), app))
+        .map(|(_, found)| Arc::clone(found))
 }
 
 impl BgRegistry {
@@ -158,6 +166,37 @@ impl BgRegistry {
         let seat = actor.seat_of(profile_id).ok_or(BgAttachError::NotFound)?;
         actor.attach(seat, socket);
         Ok(())
+    }
+
+    /// R9939001: a friend's watch, once `social::watch` has judged it may, answered as a co-op game's is.
+    pub async fn attach_watcher(
+        &self,
+        app: &Arc<App>,
+        id: &str,
+        friend_id: &str,
+        watcher_id: &str,
+        socket: Socket,
+    ) -> Result<(), AttachError> {
+        let not_found = || AttachError::Api(ApiError::new(ApiErrorCode::NotFound, "no such game"));
+        let actor = self.actor_for(app, id).await.map_err(|error| match error {
+            BgAttachError::NotFound => not_found(),
+            BgAttachError::Internal(message) => AttachError::Internal(message),
+        })?;
+        let friend = actor.seat_owned_by(friend_id).ok_or_else(not_found)?;
+        actor
+            .attach_watcher(friend, watcher_id, socket)
+            .map_err(|refused| AttachError::Api(ApiError::new(ApiErrorCode::Conflict, refused.message())))
+    }
+
+    /// None for a game not in memory.
+    pub fn watcher_count(&self, id: &str) -> usize {
+        self.get(id).map_or(0, |actor| actor.watcher_count())
+    }
+
+    /// How many watchers `BgActor::revoke_watchers` let go, over every game in memory.
+    pub fn revoke_watchers(&self, revoked: impl Fn(&str, &str, &[&str]) -> bool) -> usize {
+        let actors: Vec<BgActor> = lock(&self.actors).values().cloned().collect();
+        actors.iter().map(|actor| actor.revoke_watchers(&revoked)).sum()
     }
 
     pub fn get(&self, id: &str) -> Option<BgActor> {

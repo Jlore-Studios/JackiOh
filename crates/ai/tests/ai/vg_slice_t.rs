@@ -100,13 +100,13 @@ fn r7997000_hard_plays_commander_of_the_guard_for_catherine_and_her_guards() {
     );
 }
 
-/// R7997001: an open turn with its one mana spare: Hard casts Coronation for a Heroic card and its Disciple.
+/// R7997001: an open turn with its two mana spare: Hard casts Coronation for a Heroic card and its Disciple.
 #[test]
 fn r7997001_hard_casts_coronation_on_a_spare_turn() {
     let seed = "vg-t-coronation";
     let state = board(
         seed,
-        json!({ "hand": [CORONATION], "mana": 1 }),
+        json!({ "hand": [CORONATION], "mana": 2 }),
         json!({ "hand": [LIB] }),
     );
     let coronation = instance_of(&state, CORONATION);

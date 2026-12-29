@@ -256,6 +256,12 @@ pub static ROUTES: &[Route] = &[
         h!(api::auth::get_profile),
     ),
     (
+        "PUT",
+        "/api/profile/face",
+        AuthLevel::Active,
+        h!(api::auth::put_profile_face),
+    ),
+    (
         "DELETE",
         "/api/account",
         AuthLevel::User,

@@ -380,6 +380,8 @@ export type BoardProps = {
   movesLeft?: boolean;
   /** The opponent hero's seat label, drawn over the default `Opponent` (a practice game's `AI · Easy`). */
   enemyLabel?: string;
+  /** The viewer's own hero's, over the default `You`: a watched player's name. */
+  ownLabel?: string;
   /** Route controls drawn as rows of the `⋯` match menu, beside Concede, on every layout (R7329000). */
   controlExtras?: ReactNode;
   animating?: AnimatingMap;

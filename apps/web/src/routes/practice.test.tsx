@@ -2182,6 +2182,20 @@ describe("R668 resuming a practice game after a reload", () => {
     expect(readPracticeResumeState()?.config.seed).toBe("resume1");
   });
 
+  it("a resumed game that fails on its board is picked up again by a reload instead", async () => {
+    keep(LEFT);
+    const { unmount } = renderRoute(routeHost({ act: "failed" }));
+    await screen.findByTestId("game");
+    concedeOnBoard();
+    await screen.findByTestId(T.error);
+    unmount();
+    const next = routeHost();
+    renderRoute(next);
+    await screen.findByTestId("game");
+    expect(next.requests.filter((body) => body.type === "resume")).toEqual([{ type: "resume", config: LEFT }]);
+    expect(next.starts()).toEqual([]);
+  });
+
   it("R3976000 a resumed game wears the portraits it kept", async () => {
     const kept: PracticeStartConfig = { ...LEFT, portraits: { p1: "gary", p2: "shredder" } };
     keep(kept);

@@ -36,7 +36,7 @@
   /* Derived: a problem, a dimmed line of prose, the sunken well a field sits in. */
   --tavern-danger: var(--pal-lacquer-400);
   --tavern-danger-text: #ffab96;
-  --tavern-text-dim: color-mix(in srgb, var(--tavern-parchment) 72%, transparent);
+  --tavern-text-dim: color-mix(in srgb, var(--tavern-parchment) 84%, transparent);
   --tavern-well: var(--pal-wood-950);
 
   --tavern-serif: var(--font-display);
@@ -352,9 +352,10 @@
    (routes/top-bar.css), nor a dialog's ✕, which keeps its own round size (game/dialog.css, R3221000), nor the Friends list's Offline
    heading, which keeps the heading's face as in the drawer (together.css, #3955), nor a dungeon map node, whose box is its
    badge (dungeon/map/run.css, #8946), nor the Dungeon's art buttons, the card to choose and the pack, which their art
-   fills (`.dungeon-card` in dungeon/dungeon.css, the `.dungeon-run-*` three in dungeon/map/run.css, #9524); `:where()`
+   fills (`.dungeon-card` in dungeon/dungeon.css, the `.dungeon-run-*` three in dungeon/map/run.css, #9524), nor a plaque, which
+   lays itself out (plaque/plaque.css, R9987001); `:where()`
    leaves the rule's weight as it was, so the sheets that outrank it still do. */
-.tavern.app-shell:where(:not(.deckbuilder)) button:where(:not(.top-bar-button)):not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]):where(:not(.dialog__close, .together-group__toggle, .dungeon-run-map__node, .dungeon-card, .dungeon-run-card, .dungeon-run-pack-pick, .dungeon-run-pack-tear, .bg-stats__sort)) {
+.tavern.app-shell:where(:not(.deckbuilder)) button:where(:not(.top-bar-button)):not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]):where(:not(.dialog__close, .together-group__toggle, .dungeon-run-map__node, .dungeon-card, .dungeon-run-card, .dungeon-run-pack-pick, .dungeon-run-pack-tear, .bg-stats__sort, .button-plaque)) {
   min-height: 44px;
   padding: 8px 18px;
   border-radius: var(--radius-md);
@@ -425,12 +426,12 @@
 }
 
 /* An anchor in prose ("play vs AI"). */
-.tavern.app-shell a:not(.link-button):not(.button-primary):not(.button-secondary):where(:not(.button-danger)) {
+.tavern.app-shell a:not(.link-button):not(.button-primary):not(.button-secondary):where(:not(.button-danger, .button-plaque)) {
   color: var(--tavern-gold);
   border-bottom: 1px solid color-mix(in srgb, var(--pal-brass-500) 55%, transparent);
 }
 
-.tavern.app-shell a:not(.link-button):not(.button-primary):not(.button-secondary):where(:not(.button-danger)):hover {
+.tavern.app-shell a:not(.link-button):not(.button-primary):not(.button-secondary):where(:not(.button-danger, .button-plaque)):hover {
   color: var(--tavern-gold-pale);
   border-bottom-color: var(--tavern-gold-pale);
 }

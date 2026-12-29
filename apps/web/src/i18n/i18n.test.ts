@@ -30,6 +30,7 @@ import { SETTINGS_SLOTS } from "../settings/slots.ts";
 import { STALE_CATALOG_KEPT_MESSAGE, STALE_CATALOG_MESSAGE } from "../game/deckbuilder/sync.ts";
 import { assaultContent } from "../wasm/index.ts";
 import { bgContent } from "../battlegrounds/content.ts";
+import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import chineseJson from "../../../../crates/cards/chinese.json";
 import hallOfFame from "../../../../crates/run/src/puzzle/hall_of_fame.json";
@@ -801,6 +802,56 @@ describe("R711000 internationalisation and reader language", () => {
     }
   });
 
+  it("#10129 every series refusal a player can meet is still the server's words, and reads in Chinese and Spanish", async () => {
+    // `routes/series.tsx` and `routes/play.tsx` hand the server's words to `t()` through a variable. Each is
+    // looked for in the file that writes it, so a reworded one fails here rather than falling back to English.
+    const SERIES: Record<string, readonly string[]> = {
+      "crates/server/src/api/series.rs": [
+        "This series couldn't be found.",
+        "This series changed while your request was on its way. Try again.",
+        "Pick one of the three decks in your trio.",
+        '"gameNo" must be the number of the game the pick is for',
+      ],
+      "crates/shared/src/series.rs": [
+        "This series is over.",
+        "A game can't start before both players have picked.",
+        "That deck has already won a game in this series, so it is locked.",
+        "That deck has already won a game in this series, so it is locked; pick another.",
+        "A game of this series is being played; pick your next deck when it ends.",
+        "Your pick for this game is already in, and it is final.",
+        "The pick clock has run out for this game.",
+        "Pick one of the three decks in your trio.",
+        "No game of this series is waiting to start.",
+        "A game is being played: concede the game instead. You can forfeit the series between games.",
+      ],
+    };
+    // Sent with its numbers in it: the source and the dictionaries hold the template, `t()` reads it filled.
+    const template = "That pick was for game {game_no}; this is game {picking_for}'s pick.";
+    const filled = { file: "crates/shared/src/series.rs", sentence: "That pick was for game 2; this is game 3's pick." };
+    const held = [
+      ...Object.entries(SERIES).flatMap(([file, sentences]) => sentences.map((sentence) => ({ file, sentence }))),
+      { file: filled.file, sentence: template },
+    ];
+    const named = ({ file, sentence }: { file: string; sentence: string }): string => `${file}: ${JSON.stringify(sentence)}`;
+
+    // The closing quote tells apart two messages with one beginning; a test module's copy does not count.
+    const reworded = held.filter(({ file, sentence }) => {
+      const text = readFileSync(join(SRC, "../../..", file), "utf8");
+      const cut = text.indexOf("#[cfg(test)]");
+      return !(cut < 0 ? text : text.slice(0, cut)).includes(`"${sentence}"`);
+    });
+    expect(reworded.map(named)).toEqual([]);
+
+    const sent = [...held.filter(({ sentence }) => sentence !== template), filled];
+    expect(sent.filter(({ sentence }) => t(sentence) !== sentence).map(named)).toEqual([]);
+    await setLocale("zh-CN");
+    const unread = sent.filter(({ sentence }) => !HAN.test(t(sentence)) || ENGLISH_RUN.test(t(sentence)));
+    expect(unread.map(named)).toEqual([]);
+    // A load that fails keeps Chinese in force, which differs from the English too, so the switch is asserted.
+    await expect(setLocale("es")).resolves.toBe("es");
+    expect(sent.filter(({ sentence }) => t(sentence) === sentence).map(named)).toEqual([]);
+  });
+
   it("R711000 every sentence the client wraps in t() has a zh-CN entry", () => {
     const files = sources(SRC);
     expect(files.length).toBeGreaterThan(100);
@@ -832,7 +883,7 @@ describe("R711000 internationalisation and reader language", () => {
     fed.push({ table: "modeText", value: cell.label });
     if (cell.detail !== undefined) fed.push({ table: "modeText", value: cell.detail });
     for (const anomaly of Object.values(ANOMALIES)) fed.push({ table: "ANOMALIES", value: anomaly.name });
-    for (const cosmetic of COSMETICS) fed.push({ table: "COSMETICS", value: cosmetic.name });
+    for (const { id } of COSMETICS) fed.push({ table: "COSMETICS", value: COSMETIC_NAMES[id] ?? "" });
     for (const words of [...Object.values(MARK_WORDS), UNKNOWN_MARK_WORDS]) {
       fed.push({ table: "MARK_WORDS", value: words.name });
       fed.push({ table: "MARK_WORDS", value: words.text });
@@ -898,11 +949,12 @@ describe("R711000 internationalisation and reader language", () => {
     let held = 0;
     for (const cosmetic of COSMETICS) {
       if (!("card" in cosmetic)) continue;
+      const name = COSMETIC_NAMES[cosmetic.id] ?? "";
       const cardName = (cards[cosmetic.card] as { name: unknown } | undefined)?.name;
-      expect(typeof cardName, `COSMETICS: ${JSON.stringify(cosmetic.name)} has no chinese.json name`).toBe("string");
-      const entry = (zhCN as Record<string, unknown>)[cosmetic.name];
-      expect(typeof entry, `COSMETICS: ${JSON.stringify(cosmetic.name)}`).toBe("string");
-      expect(entry as string, `COSMETICS: ${JSON.stringify(cosmetic.name)}`).toContain(cardName as string);
+      expect(typeof cardName, `COSMETICS: ${JSON.stringify(name)} has no chinese.json name`).toBe("string");
+      const entry = (zhCN as Record<string, unknown>)[name];
+      expect(typeof entry, `COSMETICS: ${JSON.stringify(name)}`).toBe("string");
+      expect(entry as string, `COSMETICS: ${JSON.stringify(name)}`).toContain(cardName as string);
       held += 1;
     }
     expect(held).toBeGreaterThan(0);

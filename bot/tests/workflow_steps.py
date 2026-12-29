@@ -3,7 +3,7 @@ workflow that only GitHub can run is still held to what it does with each answer
 
 A stand-in is a Python script on PATH. `curl` answers from the files of a folder, by the first of the
 routes its URL contains, in curl's `-w '\\n%{http_code}'` form; `gh` answers `issue list` with the
-open issue's number or nothing, and records every `issue create`."""
+open issue's number or nothing, records every `issue create`, and takes a closed issue off the list."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ sys.stdout.write("{}\n404")
 '''
 
 GH = r'''#!/usr/bin/env python3
-import json, os, sys
+import json, os, subprocess, sys
 args = sys.argv[1:]
 with open(os.environ["STUB_CALLS"], "a") as calls:
     calls.write(json.dumps({"tool": "gh", "args": args}) + "\n")
@@ -40,7 +40,16 @@ state = os.environ["STUB_ISSUES"]
 issues = json.load(open(state)) if os.path.exists(state) else []
 def flag(name):
     return args[args.index(name) + 1] if name in args else None
-if args[:2] == ["issue", "list"]:
+if args[:2] == ["issue", "list"] and "body" in (flag("--json") or "").split(","):
+    # A step that reads the bodies: its own --jq runs over the open issues, as gh runs it.
+    listed = [issue for issue in issues if issue.get("state") != "closed"]
+    sys.exit(subprocess.run(["jq", "-c", flag("--jq")], input=json.dumps(listed), text=True).returncode)
+elif args[:2] == ["issue", "close"]:
+    for issue in issues:
+        if issue["number"] == int(args[2]):
+            issue.update(state="closed", comment=flag("--comment"))
+    json.dump(issues, open(state, "w"))
+elif args[:2] == ["issue", "list"]:
     # The step's own --jq picks the number: PREFIX or TITLE in the environment says which issue.
     prefix, title = os.environ.get("PREFIX"), os.environ.get("TITLE")
     for issue in issues:
@@ -117,9 +126,9 @@ class Runner:
             subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
         return str(remote)
 
-    def open_issue(self, title):
+    def open_issue(self, title, body=""):
         issues = json.loads(self.issues.read_text()) if self.issues.exists() else []
-        issues.append({"number": 100 + len(issues), "title": title, "label": "human", "body": ""})
+        issues.append({"number": 100 + len(issues), "title": title, "label": "human", "body": body})
         self.issues.write_text(json.dumps(issues))
 
     def created(self):
