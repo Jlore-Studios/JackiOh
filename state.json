@@ -7063,6 +7063,8 @@
       }
     },
     "10161": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T05:42:29Z",
@@ -7076,8 +7078,11 @@
         "trail": "- | When launched | \u767c\u5c04\u6642 | H | Hearthstone's word (guide, unverified \u2014 a fluent reader wins) |\n- | Evolves when | \u9032\u5316\u689d\u4ef6 | O | no Hearthstone equivalent; ours |\n- | Endless Evolve | \u7121\u76e1\u9032\u5316 | O | no Hearthstone equivalent; ours |\n- | Discover | \u767c\u73fe | H | Hearthstone's Discover |\n- | Tribute | \u737b\u796d | Y | Tribute works as in Yu-Gi-Oh; its word (Taiwan \u737b\u796d, not \u796d\u54c1) |\n- | Embiggened | \u52a0\u78bc | O | no Hearthstone equivalent; ours |\n- | Heroic | \u82f1\u52c7 | O | no Hearthstone equivalent; ours |\n- | Recruit | \u62db\u52df | H | Hearthstone's Recruit |\n- | Fuse | \u878d\u5408 | Y | fusion works as in Yu-Gi-Oh |\n- | Transform | \u8b8a\u5f62 | H | Hearthstone's Transform |\n- | Vanilla | \u6c89\u9ed8 | H | Hearthstone's Silence (the mute effect) |\n- | Lock | \u9396\u5b9a | O | no Hearthstone equivalent; ours |\n- | Choose one | \u6289\u64c7 | H | Hearthstone's Choose One |\n- | Counter | \u53cd\u5236 | H | Hearthstone's Counterspell idea |\n- | Steal | \u596a\u53d6 | H | Hearthstone's take-control word |\n- | Unlock | \u89e3\u9396 | O | no Hearthstone equivalent; ours |\n- | Flicker | \u9583\u73fe | O | no Hearthstone equivalent; ours |\n- | Bounce | \u5f48\u56de | O | no Hearthstone equivalent; ours |\n- | Nerf | \u524a\u5f31 | O | no Hearthstone equivalent; ours |\n- | Buff | \u5f37\u5316 | O | no Hearthstone equivalent; ours |\n- | Allure | \u9b45\u60d1 | O | no Hearthstone equivalent; ours |\n- | Freeze | \u51cd\u7d50 | H | Hearthstone's Freeze |\n- | Awaken | \u559a\u9192 | H | Hearthstone's Awaken |\n- | Launch | \u767c\u5c04 | H | Hearthstone's launch word |\n- | Jade Counter | \u7fe0\u7389\u8a08\u6578\u7269 | O | no Hearthstone equivalent; ours |\n- | Plague Counter | \u761f\u75ab\u6307\u793a\u7269 | Y | a counter on a card, as in Yu-Gi-Oh |\n- | Set health | \u8a2d\u5b9a\u751f\u547d\u503c | O | no Hearthstone equivalent; ours |\n- | Redirect | \u8f49\u79fb | O | no Hearthstone equivalent; ours |\n- | Trigger a Cry | \u89f8\u767c\u6230\u543c | O | no Hearthstone equivalent; ours |\n- | Exile | \u653e\u9010 | M | Hearthstone has none; Magic's exile (not destroy) |\n- | Mark in a hand | \u6a19\u8a18 | O | no Hearthstone equivalent; ours |\n- | Evolve | \u9032\u5316 | O | no Hearthstone equivalent; ours |\n- | Burn | \u71c3\u71d2 | O | no Hearthstone equivalent; ours |\n- | Toxic | \u6bd2\u7d20 | O | no Hearthstone equivalent; ours |\n- | Radiant | \u5149\u8f1d | O | ours; Simplified \u5149\u8f89 in Traditional shapes (\u5149\u8f1d before the name) |\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9607 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9607/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9607,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T07:35:40Z",
         "from_run": "52458523821",
         "gates": [
           {
@@ -7212,7 +7217,14 @@
         "source": "build",
         "until": "2026-12-29T08:03:52Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-29T07:33:52Z",
+      "run_id": "pending:444825cf-1798529678",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T07:35:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -43033,9 +43045,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T07:28:07Z",
+    "at": "2026-12-29T07:35:40Z",
     "url": "",
-    "what": "review #10160 on muse-4"
+    "what": "review #10161 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-29T07:12:42Z",
