@@ -1,8 +1,8 @@
-// The seed that `/dev/battlegrounds`' browser test plays (e2e/cypress/e2e/66-battlegrounds.cy.ts) and what it needs of
-// it, which e2eSeed.test.ts checks in seconds. A change of the content deals every seed another game: that test then
-// names a seed that will do.
+// What `/dev/battlegrounds`' browser test needs of its games (e2e/cypress/e2e/66-battlegrounds.cy.ts). It asks the page for
+// one by name, `?fits=opening`, and the page looks for a seed that deals it (e2eGame.ts): a change of the content deals
+// every seed another game, so no seed is written down. Its phases wait for the test, however slow the machine.
 
-export const E2E_SEED = "bg-100";
+export type E2eGame = "opening" | "late" | "whole";
 
 /** Its hero offer holds Zephrys, whose power gives a find on round 1. */
 export const E2E_HERO = "bg-hero-zephrys";

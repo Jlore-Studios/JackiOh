@@ -83,6 +83,7 @@ import {
 import { CardBack, CardFace, useInspectTrigger, type FaceModel } from "../cards/index.ts";
 import { OwnCopy } from "../cards/fullArt.ts";
 import { drawnName } from "../cards/chinese.ts";
+import { FlaggedName } from "../cards/FlaggedName.tsx";
 import { pastVersionOf } from "../cards/fused.ts";
 import { setMarkOf } from "../cards/setMark.ts";
 import { formatNumber, formatSeconds, joined, t, useLocale } from "../i18n/i18n.ts";
@@ -1135,6 +1136,7 @@ function CardOption(props: {
         data-code={code === null ? undefined : "true"}
         data-price={face === null ? undefined : props.item.price}
         data-over-budget={props.over === true ? "true" : undefined}
+        data-flagged-name={flagged && defId !== undefined ? name : undefined}
         aria-pressed={props.pressed}
         aria-disabled={props.over === true || props.readOnly === true ? "true" : undefined}
         aria-label={label}
@@ -1214,20 +1216,20 @@ function ChoiceOption(props: { item: PickerItem; seed: string; pressed: boolean;
 
 function ListOption(props: { item: PickerItem; pressed: boolean; readOnly?: boolean; onPick: () => void }) {
   const info = useOptionCardInfo(props.item.defId ?? "", props.item.radiant === true, props.item.face, props.item.past);
-  const name =
-    props.item.defId === undefined
-      ? props.item.label
-      : `${nameOf(props.item.defId, info, isFlagged(props.item), props.item.past)} — ${props.item.where ?? props.item.label}`;
+  const flagged = isFlagged(props.item);
+  const name = props.item.defId === undefined ? null : nameOf(props.item.defId, info, flagged, props.item.past);
+  const flaggedName = flagged ? name : null;
   return (
     <li>
       <button
         type="button"
         data-testid={`prompt-option-${props.item.key}`}
+        data-flagged-name={flaggedName ?? undefined}
         aria-pressed={props.pressed}
         aria-disabled={props.readOnly === true ? "true" : undefined}
         onClick={props.onPick}
       >
-        {name}
+        <FlaggedName text={name === null ? props.item.label : `${name} — ${props.item.where ?? props.item.label}`} name={flaggedName} />
       </button>
     </li>
   );
@@ -1447,7 +1449,7 @@ function CardChoice(props: {
 /** #3633: the attribute an open cell pick sets on its game (prompt.css). */
 export const PROMPT_CELL_MARK = "data-prompt-cell";
 
-function PromptModal(props: {
+export function PromptModal(props: {
   picker: Picker;
   /** Which route opened it: an engine prompt (`view.pending`) or a play still being built (R81). */
   source: "engine" | "play";
@@ -1553,6 +1555,10 @@ function PromptModal(props: {
   const pressed = (key: string): boolean => selected.includes(key);
   // R7203050: the board the choices made so far would leave, where the engine names one for them.
   const leaves = selected.length === 0 ? undefined : picker.boards?.get(modesKey(selected));
+  // #10063: whether the dialog also lights the board. No picker sets both today (`pickerForNeed`'s
+  // `mode` case alone sets `boards`, never on a `target`/`cell` chrome), but one line says both when a
+  // future one does, so the dialog is never read twice.
+  const boardLit = (picker.chrome === "target" || picker.chrome === "cell") && props.boardTestids.length > 0;
 
   const live = useRef({ pick, keys: picker.boardKeys, lanes: picker.lanes, boardOnly: picker.boardOnly === true, lit: props.boardTestids });
   useLayoutEffect(() => {
@@ -2009,14 +2015,21 @@ function PromptModal(props: {
             )}
             {props.status}
             {body()}
-            {leaves === undefined ? null : (
+            {leaves === undefined && !boardLit ? null : leaves !== undefined && boardLit ? (
+              <p
+                className="prompt-board-preview prompt-board-note"
+                data-testid="prompt-board-preview"
+                role="status"
+              >
+                {t("The board this leaves: {board}, highlighted on the board.", { board: leaves })}
+              </p>
+            ) : leaves !== undefined ? (
               <p className="prompt-board-preview" data-testid="prompt-board-preview" role="status">
                 {t("The board this leaves: {board}", { board: leaves })}
               </p>
-            )}
-            {(picker.chrome === "target" || picker.chrome === "cell") && props.boardTestids.length > 0 ? (
+            ) : (
               <p className="prompt-board-note">{t("Highlighted on the board as well.")}</p>
-            ) : null}
+            )}
             {/* Shown only where the picker folds to a bar with no options in it (prompt.css). */}
             {props.source === "play" ? <BoardHint chrome={picker.chrome} /> : null}
           </>

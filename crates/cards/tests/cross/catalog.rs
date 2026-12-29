@@ -3329,7 +3329,7 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("16", "Lance", c(3), T::Unit, &[G::Human], R::Epic, st(9, 7), st(18, 14)),
     row("17", "Krul", c(2), T::Unit, &[], R::Epic, st(1, 9), st(2, 18)),
     row("18", "Celeste", c(1), T::Unit, &[G::Human], R::Legendary, st(1, 5), st(2, 10)),
-    row("18.1", "Fallen Star", c(1), T::Unit, &[G::Token], R::Token, st(0, 2), st(0, 4)),
+    row("18.1", "Fallen Star", c(1), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("19", "Minion's Foot", c(0), T::FieldSpell, &[G::Item, G::PowerItem], R::Common, NO_STATS, NO_STATS),
     row(
         "20",
@@ -3712,11 +3712,11 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("149", "The Kraken", c(4), T::Unit, &[], R::Epic, st(6, 28), st(12, 56)),
     row("150", "Munion Seed", c(1), T::FieldSpell, &[], R::Common, st(1, 1), st(2, 2)),
     row("151", "Skaarf", c(2), T::Unit, &[], R::Rare, st(6, 3), st(12, 6)),
-    // R8566020: a Unit since issue #8566.
-    row("151.1", "Goo Puddle", c(1), T::Unit, &[G::Token], R::Token, st(0, 1), st(0, 2)),
+    // R10014000: a Field Spell with Flexible, as Ruptured Ground and Fallen Star are.
+    row("151.1", "Goo Puddle", c(1), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("152", "Lorelai", c(3), T::Unit, &[], R::Rare, st(2, 6), st(4, 12)),
     row("153", "Rona", c(3), T::Unit, &[G::Human], R::Rare, st(6, 3), st(12, 6)),
-    row("153.1", "Ruptured Ground", c(1), T::Unit, &[G::Token], R::Token, st(0, 5), st(0, 10)),
+    row("153.1", "Ruptured Ground", c(1), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("154", "Petal", c(3), T::Unit, &[], R::Rare, st(2, 2), st(4, 4)),
     row("155", "Common Trace", X, T::Spell, &[G::Trace], R::Common, NO_STATS, NO_STATS),
     row("156", "Rare Trace", X, T::Spell, &[G::Trace], R::Rare, NO_STATS, NO_STATS),

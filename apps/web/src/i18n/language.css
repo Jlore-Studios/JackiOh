@@ -11,7 +11,7 @@
   padding: 4px 10px;
   font-size: var(--type-md);
   font-weight: var(--weight-semibold);
-  line-height: 1;
+  line-height: max(1, var(--line-floor, 0));
   white-space: nowrap;
 }
 
@@ -27,6 +27,63 @@
   min-width: 44px;
   height: 44px;
   padding: 0 14px;
+}
+
+/* R9598000: the list the button opens, on the page's body, its right edge on the button's. Each name is set in the
+   device's own faces, so a list that holds "Tiếng Việt" downloads no web font. */
+.language-menu {
+  position: fixed;
+  z-index: var(--z-drag);
+  top: var(--language-menu-top, 0);
+  right: var(--language-menu-right, 0);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  max-width: calc(100vw - 2 * var(--space-4));
+  max-height: calc(100dvh - var(--language-menu-top, 0px) - 2 * var(--space-4));
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+  border: 1px solid var(--tavern-brass, var(--line));
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-2);
+  list-style: none;
+}
+
+.language-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-system);
+  font-size: var(--type-lg);
+  text-align: start;
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+/* The current one's tick, before its name: `::before` is the shared hit area (index.css). */
+.language-menu__item::after {
+  order: -1;
+  flex: none;
+  width: 1em;
+  content: "";
+}
+
+.language-menu__item[aria-checked="true"]::after {
+  content: "✓" / "";
+}
+
+.language-menu__item:hover,
+.language-menu__item:focus-visible {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
 /* R7681000: the switch in flight and the notice when it did not happen. The status line is read, not drawn,

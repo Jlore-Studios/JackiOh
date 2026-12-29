@@ -31,6 +31,14 @@ export type { RolledPower } from "../wire/generated/RolledPower.ts";
 /** What a card's face shows: the module's answer. R9260002: Battlegrounds gives it the tier its cost gem prints instead. */
 export type FaceModel = DrawnFace & { tier?: number };
 
+/**
+ * R9598000, R1301: the `lang` of what is drawn in Simplified Chinese whatever the page's language is, so that the browser
+ * takes that language's faces and line rules; none for anything else, which is in the page's.
+ */
+export function flaggedLang(chinese: boolean | undefined): "zh-CN" | undefined {
+  return chinese === true ? "zh-CN" : undefined;
+}
+
 /** What a face is not: the answer a card call gives is always a face. */
 function faceOf(answer: ReturnType<typeof face>): FaceModel {
   if (answer.answer !== "face") throw new Error(`the face model answered ${answer.answer} for a card`);

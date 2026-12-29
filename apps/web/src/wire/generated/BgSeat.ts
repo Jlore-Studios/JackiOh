@@ -34,7 +34,11 @@ closedFrom: number, closedUntil: number, hand: Array<BgCard>,
 /**
  * By lane, `BG_LANES` of each.
  */
-board: Array<BgCard | null>, backrow: Array<BgCard | null>, finds: Array<BgFind>, offer: BgOffer | null, augments: Array<BgHeld>, seenAugments: Array<string>, standing: Array<BgStanding>, later: Array<BgLater>, nextCombat: Array<BgEffect>, backrowLess: number, 
+board: Array<BgCard | null>, backrow: Array<BgCard | null>, finds: Array<BgFind>, offer: BgOffer | null, augments: Array<BgHeld>, 
+/**
+ * Every augment shown, in order, each time it was (R9249008).
+ */
+seenAugments: Array<string>, standing: Array<BgStanding>, later: Array<BgLater>, nextCombat: Array<BgEffect>, backrowLess: number, 
 /**
  * The hero power: its rules' counts, its uses and the first round it may be used again.
  */

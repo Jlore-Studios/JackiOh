@@ -24,7 +24,7 @@
     linear-gradient(90deg, color-mix(in srgb, var(--pal-brass-500) 14%, transparent), color-mix(in srgb, var(--pal-brass-500) 5%, transparent)),
     color-mix(in srgb, var(--pal-wood-900) 82%, transparent);
   color: color-mix(in srgb, var(--tavern-parchment) 90%, transparent);
-  line-height: 1.45;
+  line-height: max(1.45, var(--line-floor, 0));
   text-align: left;
 }
 
@@ -68,7 +68,7 @@
   font-size: var(--type-lg);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-open);
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
   cursor: var(--cursor-glove-point, pointer);
   transition: transform 90ms ease-out, filter 140ms ease-out;
 }
