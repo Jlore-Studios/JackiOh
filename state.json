@@ -4444,14 +4444,6 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"sed -n '1,/^## Log/p' .bot-notes.md | head -80; ls -R patches 2>/dev/null | head -40; git grep -n -l \\\"\\\\-\\\\-visual\\\" -- docs crates spec CONTRIBUTING.md; git grep -n \\\"R2529000\\\" -- doc\u2026\n- Bash: {\"command\": \"(time cargo jackioh classify --base origin/main --claims --json) 2>&1 | tail -8; git log -1 --format=%h origin/main\", \"description\": \"Run the failing classify check locally\", \"timeout\": \u2026\n- said: The failure reproduces locally: the branch touches `apps/web/src/cards/` and has no fragment claiming it. Next I'll check the fragment docs, what `main` holds for this mode, and the journal.\n- Bash: {\"command\": \"ls -la .bot-journal.md .bot-notes.md 2>&1; grep -n \\\"^## State\\\" -A25 .bot-journal.md | cut -c1-600 | tail -60; grep -n -i \\\"fragment\\\" .bot-journal.md | cut -c1-400 | tail -20\", \"descri\u2026\n- Bash: {\"command\": \"grep -n -i \\\"visual\\\\|fragment\\\" docs/issues-and-patches.md | cut -c1-700 | head -40; ls crates/cards/patches crates/cards/patches/* | head -30; cat spec/rulings/R2529000.md | cut -c1-25\u2026\n- Bash: {\"command\": \"target=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $target patches --help 2>&1 | head -60; $target patches add --help 2>&1 | head -60; tail -n 25 crates/cards/patches/patch\u2026\n- Bash: {\"command\": \"git diff f25d5dfe9...HEAD -- apps/web/src/cards ':!*.test.*'; cat spec/rulings/R9962002.md; grep -rn -i \\\"held\\\\|hold\\\" spec/18-battlegrounds.md | grep -i \\\"note\\\\|patch\\\\|open\\\" | cut -\u2026\n- said: Precedent is clear: Battlegrounds changes under `cards/` claim `--visual` with a \"behind the scenes\" note while the mode is held (v0.10.1o). I'll add the fragment the same way.\n- Bash: {\"command\": \"sed -n 375,410p docs/issues-and-patches.md | cut -c1-900; ls crates/cards/patches/pending; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\n$J patches \\\"Battlegrounds shows th\u2026\n- said: The tool swept up the 42 cards that belong to the other pending fragment. This change plays no card, so I'll empty that list and write the player note.\n- Bash: {\"command\": \"cat > /tmp/fx.py <<'E'\\nimport json,sys\\np=sys.argv[1]; d=json.load(open(p))\\nd[\\\"cards\\\"]=[]\\nd[\\\"player\\\"][\\\"title\\\"]=\\\"Behind the scenes\\\"\\nd[\\\"player\\\"][\\\"changes\\\"]=[\\\"More groundwo\u2026\n- said: Classify is still red. It might read committed state only, so I'll check how it loads fragments.\n- Bash: {\"command\": \"grep -n \\\"visual\\\\|ls-files\\\\|ls-tree\\\\|\\\\\\\"HEAD\\\\\\\"\\\\|diff\\\" crates/tools/src/claims.rs | head -60; grep -n \\\"\\\\\\\"HEAD\\\\\\\"\\\\|merge-base\\\\|--name-only\\\" crates/tools/src/classify.rs crat\u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\nexport GIT_INDEX_FILE=/tmp/idx10107; git read-tree HEAD && git add crates/cards/patches/pending && T=$(git write-tree); unset \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-scans -p jackioh-cards -p jackioh-tools --features jackioh-engine/testkit --no-run 2>&1 | tail -15\\n(cargo test -p jackioh-scans > /tmp/scans.log 2>&1; echo \\\"scans\u2026\n- Bash: {\"command\": \"cd apps/web && (test -d src/wasm/pkg && pnpm exec vitest run src/wording.test.ts src/patches || pnpm test src/wording.test.ts src/patches) 2>&1 | tail -30\", \"description\": \"Run the web t\u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\nT=$(GIT_INDEX_FILE=/tmp/idx10107 git write-tree)\\nC=$(echo \\\"scratch check\\\" | GIT_AUTHOR_NAME=x GIT_AUTHOR_EMAIL=x@x GIT_COMM\u2026\n- Bash: {\"command\": \"for f in /tmp/scans.log /tmp/ct.log; do echo \\\"== $f\\\"; grep -E \\\"test result|FAILED|failed|panicked|error|Running|^(scans|ct)=\\\" $f | cut -c1-200; done; pgrep -af \\\"deps/(jackioh|accept\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-scans > /tmp/scans.log 2>&1; echo \\\"scans=$?\\\" >> /tmp/scans.log) &\\n(cargo test -p jackioh-cards -p jackioh-tools --features jackioh-engine/testkit -- patch histo\u2026\n- said: Scans pass (205) and so do the card tests (185 and 26). Only the tools tests and the web tests are left.\n- Bash: {\"command\": \"for i in $(seq 1 56); do grep -q '^ct=' /tmp/ct.log && ! pgrep -f \\\"vitest run|pnpm test|build-wasm\\\" >/dev/null && break; sleep 10; done; grep -E \\\"test result|FAILED|panicked|^(scans|c\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'E'\\n## State\\nCI pass: only cause of red was `rust (classify)` (cards/ look changed, no `visual` fragment). DONE: added crates/cards/patches/pending/battlegrounds-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a player's cosmetics show in Battlegrounds, to them and to the rest of the lobby\"} --> ## CI fix: the change needed a pending patch fragment **Cause.** The only real failure was `rust (classify)`; `rust` was red because it collects that job's result. Th\u2026"
       },
-      "hold": {
-        "ends": "2026-12-29T14:27:14Z",
-        "lifted": "2026-12-29T14:20:28Z",
-        "owner": "claude-7",
-        "since": "2026-12-29T14:07:14Z",
-        "until": "2026-12-29T14:20:00Z",
-        "why": "5-hour usage is 74%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "issue": 9962,
       "kind": "review",
@@ -4459,7 +4451,8 @@
       "live": "reviewing",
       "merge_owner": "claude-7",
       "own_review": {
-        "claimed_at": "2026-12-29T13:58:01Z",
+        "claimed": true,
+        "claimed_at": "2026-12-29T14:20:52Z",
         "from_run": "52519470095",
         "gates": [
           {
@@ -4589,10 +4582,10 @@
       "queued_at": "2026-12-29T13:56:32Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "52535938394",
+      "run_id": "pending:ae1440c6-1798553993",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-29T13:58:01Z",
+      "started_at": "2026-12-29T14:20:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -45425,9 +45418,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T14:16:52Z",
+    "at": "2026-12-29T14:20:52Z",
     "url": "",
-    "what": "plan #10225 on claude-3"
+    "what": "review #10107 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-29T13:57:56Z",
