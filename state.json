@@ -7386,16 +7386,15 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          10071,
-          10178
+          10259,
+          10071
         ],
-        "building": [
-          10178
-        ],
+        "building": [],
         "ends": "2026-12-29T21:33:02Z",
         "paths": [
-          "apps/web/src/game/Board.tsx",
-          "apps/web/src/game/Board.test.tsx"
+          "apps/web/src/test/touchTitles.registry.ts",
+          "apps/web/src/game/Board.test.tsx",
+          "apps/web/src/game/Board.tsx"
         ],
         "since": "2026-12-29T19:33:02Z"
       },
