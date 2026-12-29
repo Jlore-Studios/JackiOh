@@ -641,6 +641,20 @@ describe("e2e-smoke-selection", () => {
     expect(res.left).toEqual([]);
   });
 
+  it("#10196 spec 46's two files play every menu size once between them", () => {
+    const files = every.filter((name) => name.startsWith("46-"));
+    const parts = files.map((name) => {
+      const calls = [...readFileSync(join(E2E, "cypress/e2e", name), "utf8").matchAll(/^menusFitOneScreen\((\d+)\);$/gm)];
+      expect(calls, `${name} plays one part`).toHaveLength(1);
+      return Number(calls[0]?.[1]);
+    });
+    const support = readFileSync(join(E2E, "support/menusFit.ts"), "utf8");
+    const count = Number(/^const PARTS = (\d+);$/m.exec(support)?.[1]);
+    expect(support, "the sizes are dealt by their place in MENU_SIZES").toContain("MENU_SIZES.filter((_, at) => at % PARTS === part)");
+    expect(count, "PARTS").toBeGreaterThan(1);
+    expect(parts.sort(), "each part has one file").toEqual(Array.from({ length: count }, (_, part) => part));
+  });
+
   it("#5562 edited specs 46 and 47 never join", () => {
     const banned = ["46-menus-fit-one-screen.cy.ts", "47-tap-areas.cy.ts"];
     const res = select([], banned);

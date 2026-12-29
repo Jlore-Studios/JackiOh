@@ -17,7 +17,7 @@ import {
   makeFriends,
   profileOf,
 } from "../../support/daily.ts";
-import { PLAY_DAILY, PLAY_DAILY_BADGE, dailyModeId, togetherChallengeKindId, ts } from "../../support/testids.ts";
+import { PLAY_DAILY, PLAY_DAILY_BADGE, PLAY_DETAIL_GO, dailyModeId, togetherChallengeKindId, ts } from "../../support/testids.ts";
 import { dailyTestid } from "../../../apps/web/src/daily/testids.ts";
 import { togetherTestid } from "../../../apps/web/src/together/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
@@ -142,7 +142,8 @@ describe("52 Daily games — a friend's daily challenge, and the move passing be
 
     // The Play screen's Daily games carries the count of games waiting on seat one.
     cy.visitAs(one, routes.play());
-    cy.get(ts(PLAY_DAILY), { timeout: timeouts.view }).should("have.attr", "href", routes.daily());
+    cy.get(ts(PLAY_DAILY), { timeout: timeouts.view }).click();
+    cy.get(ts(PLAY_DETAIL_GO)).should("have.attr", "href", routes.daily());
     cy.get(ts(PLAY_DAILY_BADGE), { timeout: MOVE_TIMEOUT_MS }).should("be.visible");
 
     // Seat two sees the game under Their move on its own read; then the game ends, for the next run.

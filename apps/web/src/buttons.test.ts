@@ -1,4 +1,4 @@
-// #3219: the buttons' four roles (buttons.css), each drawn the same on every screen, and no other
+// #3219: the buttons' five roles (buttons.css), each drawn the same on every screen, and no other
 // sheet restating one's skin. #8771: no hover rule redraws a pressed or selected control.
 
 import { readFileSync } from "node:fs";
@@ -17,7 +17,7 @@ const SHEETS = cssFiles(SRC).map((path) => relative(SRC, path).replaceAll("\\", 
 const read = (sheet: string): string => readFileSync(join(SRC, sheet), "utf8");
 const code = (sheet: string): string => read(sheet).replace(/\/\*[\s\S]*?\*\//g, " ");
 
-const ROLES = ["button-primary", "button-secondary", "button-danger", "link-button"];
+const ROLES = ["button-primary", "button-secondary", "button-danger", "link-button", "button-plaque"];
 /** The one-offs #3219 pointed at a role: none keeps a skin of its own. */
 const ONE_OFFS = [
   "control-end-turn",
@@ -162,10 +162,11 @@ describe("#3219 the button roles", () => {
       "button-secondary": ["var(--bg-raised)", "var(--text)"],
       "button-danger": ["color-mix(in srgb, var(--danger) 22%, var(--bg-raised))", "var(--text)"],
       "link-button": ["none", "var(--pal-gold-400)"],
+      "button-plaque": ["var(--plaque-face)", "var(--plaque-ink)"],
     };
     const HOSTS = ["app-shell tavern", "app-shell tavern deckbuilder", "app-shell", "board"];
 
-    it("#3219 each role draws the same background and color inside and outside .tavern", () => {
+    it("#3219 R9987001 each role, the plaque among them, draws the same background and color inside and outside .tavern", () => {
       const drawn: string[] = [];
       const expected: string[] = [];
       for (const [name, [background, color]] of Object.entries(SKINS)) {

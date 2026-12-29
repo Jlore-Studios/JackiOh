@@ -6,7 +6,8 @@ import type { ReactElement } from "react";
 
 import Username from "../auth/Username.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
-import type { MatchRanksResponse } from "../net/api.ts";
+import type { MatchRanksResponse, VisibleRank } from "../net/api.ts";
+import { ProfileFace } from "../profile/ProfileFace.tsx";
 import { rankCaption } from "./rank.ts";
 import RankCrest from "./RankCrest.tsx";
 
@@ -17,6 +18,8 @@ export const rankMovesTestid = {
   move: "match-rank-move",
   /** The room kept, unseen, for the moves of a ranked result whose record has not landed yet. */
   waiting: "match-rank-moves-waiting",
+  /** The two players of a result that moved no rank. */
+  faces: "match-result-faces",
 } as const;
 
 export type RankMovesProps = {
@@ -28,10 +31,11 @@ export type RankMovesProps = {
   waiting?: boolean;
 };
 
-/** The viewer's move first, whichever seat they hold; a seat without both ends of one shows none. */
-export default function RankMoves({ seats, waiting = false }: RankMovesProps): ReactElement | null {
-  useLocale();
-  const moves = (["p1", "p2"] as const)
+type Move = { side: "p1" | "p2"; seat: MatchRanksResponse["seats"]["p1"]; before: VisibleRank; after: VisibleRank };
+
+/** The viewer's move first, whichever seat they hold; a seat without both ends of one has none. */
+function movesOf(seats: MatchRanksResponse["seats"], waiting: boolean): Move[] {
+  return (["p1", "p2"] as const)
     .flatMap((side) => {
       const seat = seats[side];
       const before = waiting ? seat.rank : seat.rankBefore;
@@ -39,6 +43,16 @@ export default function RankMoves({ seats, waiting = false }: RankMovesProps): R
       return before === undefined || after === undefined ? [] : [{ side, seat, before, after }];
     })
     .sort((one, other) => Number(other.seat.you) - Number(one.seat.you));
+}
+
+/** The result panel's seats (R10039002): their moves, or, with none (an unranked match, a series' earlier game), the two players alone. */
+export function ResultSeats({ seats, waiting = false }: RankMovesProps): ReactElement {
+  return movesOf(seats, waiting).length > 0 ? <RankMoves seats={seats} waiting={waiting} /> : <SeatFaces seats={seats} />;
+}
+
+export default function RankMoves({ seats, waiting = false }: RankMovesProps): ReactElement | null {
+  useLocale();
+  const moves = movesOf(seats, waiting);
   if (moves.length === 0) return null;
   // `div`s and `span`s, no `p`: the app shell dims every paragraph (index.css).
   return (
@@ -58,6 +72,7 @@ export default function RankMoves({ seats, waiting = false }: RankMovesProps): R
             {...(waiting ? {} : { "data-testid": rankMovesTestid.move })}
           >
             <div className="rank-move__name">
+              <ProfileFace face={seat.face} size={seat.you ? "seat" : "row"} />
               <span className="rank-move__who">
                 <Username name={seat.username} />
               </span>
@@ -75,6 +90,24 @@ export default function RankMoves({ seats, waiting = false }: RankMovesProps): R
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Both players of a result with no rank to show, the viewer first. */
+function SeatFaces({ seats }: { seats: MatchRanksResponse["seats"] }): ReactElement {
+  const order = [seats.p1, seats.p2].sort((one, other) => Number(other.you) - Number(one.you));
+  return (
+    <div className="rank-moves rank-moves--faces" data-testid={rankMovesTestid.faces}>
+      {order.map((seat) => (
+        <div key={seat.profileId} className="rank-move__name" data-you={seat.you ? "true" : "false"}>
+          <ProfileFace face={seat.face} size="seat" />
+          <span className="rank-move__who">
+            <Username name={seat.username} />
+          </span>
+          {seat.you ? <span className="rank-move__you">{t(" (you)")}</span> : null}
+        </div>
+      ))}
     </div>
   );
 }

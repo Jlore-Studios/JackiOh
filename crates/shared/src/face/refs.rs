@@ -57,7 +57,7 @@ impl<'a> RefStyle<'a> {
 const LATIN_END: char = '\u{024F}';
 const VIETNAMESE: std::ops::RangeInclusive<char> = '\u{1E00}'..='\u{1EFF}';
 
-fn is_latin(c: Option<&char>) -> bool {
+pub(super) fn is_latin(c: Option<&char>) -> bool {
     c.is_some_and(|c| c.is_alphanumeric() && (*c <= LATIN_END || VIETNAMESE.contains(c)))
 }
 

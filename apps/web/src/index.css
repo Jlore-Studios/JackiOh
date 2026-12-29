@@ -312,13 +312,13 @@ h3,
   max-width: 64ch;
 }
 
-.app-shell a:where(:not(.button-primary, .button-secondary, .button-danger, .link-button)) {
+.app-shell a:where(:not(.button-primary, .button-secondary, .button-danger, .link-button, .button-plaque)) {
   color: var(--you);
   text-decoration: none;
   border-bottom: 1px solid color-mix(in srgb, var(--you) 45%, transparent);
 }
 
-.app-shell a:where(:not(.button-primary, .button-secondary, .button-danger, .link-button)):hover {
+.app-shell a:where(:not(.button-primary, .button-secondary, .button-danger, .link-button, .button-plaque)):hover {
   color: var(--text);
   border-bottom-color: var(--text);
 }
