@@ -4171,6 +4171,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T12:54:20Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-8` (claude, opus) rejected it: `crates/scans/src/sentences.rs:163`: HEAD's acceptance test r10100000_every_sentence_the_engine_or_a_script_writes_has_an_entry_in_each_language_that_is_on shoul"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 8179169313
