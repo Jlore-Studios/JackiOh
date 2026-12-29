@@ -32,7 +32,7 @@ use crate::crits::{StrikeRead, crit_strike, strike_pierces_in};
 use crate::evaluate::{
     Prices, afflicted_before_swing, animating_attackers, can_swing, crumbles_before_swing, dead_in_hand,
     deft_in_defense, exiles_what_it_damages, face_threat, feng_shui_acts, feng_shui_verdict, kept_sick_bars,
-    plague_bomb_on_field,
+    lane_hook_read, plague_bomb_on_field,
 };
 use crate::lethal::ready_gap;
 use crate::reply::{face_value, fight, trade_value};
@@ -118,22 +118,87 @@ fn placement_key(state: &GameState, seat: PlayerId, zone: &ZoneChoice) -> String
     format!("{:?}/{zones}", half_of_lane(state, zone.lane))
 }
 
+/// R10126001: each action's `lane_hook_read`, 0 for all but a hand card's play into the seat's backrow; `None`
+/// when `prices` names no lane.
+fn lane_reads(
+    state: &GameState,
+    seat: PlayerId,
+    actions: &[ActionBody],
+    prices: &Prices,
+) -> Option<Vec<f64>> {
+    prices
+        .turn_hooks
+        .iter()
+        .any(|entry| entry.lane.is_some())
+        .then(|| {
+            actions
+                .iter()
+                .map(|action| {
+                    let (ActionBody::Play { instance_id, .. }, Some(zone)) = (action, play_zone(action))
+                    else {
+                        return 0.0;
+                    };
+                    if zone.row != Row::Backrow || zone.player.is_some_and(|player| player != seat) {
+                        return 0.0;
+                    }
+                    state.players[seat]
+                        .hand
+                        .iter()
+                        .find(|card| card.id == *instance_id)
+                        .map_or(0.0, |card| lane_hook_read(prices, card, zone.lane))
+                })
+                .collect()
+        })
+}
+
+/// R10126001: `actions` with each play's lanes sorted among their own places by `reads`, best first and ties as
+/// they came; and the reads so sorted.
+fn best_lanes_first(actions: &[ActionBody], reads: &[f64]) -> (Vec<ActionBody>, Vec<f64>) {
+    let mut groups: IndexMap<ActionBody, Vec<usize>> = IndexMap::new();
+    for (index, action) in actions.iter().enumerate() {
+        if play_zone(action).is_some() {
+            groups.entry(zone_group_key(action)).or_default().push(index);
+        }
+    }
+    let mut order: Vec<usize> = (0..actions.len()).collect();
+    for places in groups.values() {
+        let mut ranked = places.clone();
+        ranked.sort_by(|a, b| reads[*b].total_cmp(&reads[*a]));
+        for (place, index) in places.iter().zip(ranked) {
+            order[*place] = index;
+        }
+    }
+    order.iter().map(|at| (actions[*at].clone(), reads[*at])).unzip()
+}
+
 /// Per otherwise-identical play, one lane per placement (`placement_key`), the midlane's first (a Cry may
 /// read it: R685, C #22 Mid Runner, TG #5 Midlane Menace; R2203001) else the first, up to `cap` (`None`:
-/// all, the root's).
+/// all, the root's). R10126001: a card whose turn hook `prices` by lane is tried in its best lane first, and
+/// two lanes it reads differently are two placements.
 fn collapse_zones(
     state: &GameState,
     seat: PlayerId,
     actions: &[ActionBody],
     cap: Option<usize>,
+    prices: &Prices,
 ) -> Vec<ActionBody> {
+    let ranked = lane_reads(state, seat, actions, prices).map(|reads| best_lanes_first(actions, &reads));
+    let (actions, reads): (&[ActionBody], &[f64]) = match &ranked {
+        Some((actions, reads)) => (actions, reads),
+        None => (actions, &[]),
+    };
+    let read_of = |index: usize| reads.get(index).map_or(0, |read| read.to_bits());
     let midlane = midlane_lanes_of(state, seat);
-    let mut chosen: IndexMap<(ActionBody, String), usize> = IndexMap::new();
+    let mut chosen: IndexMap<(ActionBody, String, u64), usize> = IndexMap::new();
     for (index, action) in actions.iter().enumerate() {
         let Some(zone) = play_zone(action) else {
             continue;
         };
-        let key = (zone_group_key(action), placement_key(state, seat, zone));
+        let key = (
+            zone_group_key(action),
+            placement_key(state, seat, zone),
+            read_of(index),
+        );
         let in_midlane =
             |index: usize| play_zone(&actions[index]).is_some_and(|zone| midlane.contains(&zone.lane));
         match chosen.get(&key) {
@@ -152,7 +217,8 @@ fn collapse_zones(
                 return true;
             };
             let group = zone_group_key(action);
-            if chosen.get(&(group.clone(), placement_key(state, seat, zone))) != Some(index) {
+            let key = (group.clone(), placement_key(state, seat, zone), read_of(*index));
+            if chosen.get(&key) != Some(index) {
                 return false;
             }
             let placements = kept.entry(group).or_default();
@@ -977,12 +1043,35 @@ pub fn candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
 
 /// `candidate_set` on a legal_actions in hand.
 pub fn candidate_pool(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
-    pool(state, seat, legal, Some(zone_cap()), Sales::OwedFirst)
+    pool(
+        state,
+        seat,
+        legal,
+        Some(zone_cap()),
+        Sales::OwedFirst,
+        Prices::NONE,
+    )
 }
 
 /// `candidate_set` at the search's root, every placement of a play kept.
 pub fn root_candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
-    pool(state, seat, legal_actions(state, seat), None, Sales::OwedFirst)
+    priced_root_candidate_set(state, seat, Prices::NONE)
+}
+
+/// R10126001: `candidate_set` as `candidate_actions` lists it under `prices`, whose lanes the cap keeps.
+pub(crate) fn priced_candidate_set(state: &GameState, seat: PlayerId, prices: &Prices) -> Vec<ActionBody> {
+    let legal = legal_actions(state, seat);
+    pool(state, seat, legal, Some(zone_cap()), Sales::OwedFirst, prices)
+}
+
+/// R10126001: `root_candidate_set` as `root_candidate_actions` lists it under `prices`.
+pub(crate) fn priced_root_candidate_set(
+    state: &GameState,
+    seat: PlayerId,
+    prices: &Prices,
+) -> Vec<ActionBody> {
+    let legal = legal_actions(state, seat);
+    pool(state, seat, legal, None, Sales::OwedFirst, prices)
 }
 
 /// `collapse_zones`'s cap off the root.
@@ -1036,6 +1125,7 @@ fn pool(
     legal: Vec<ActionBody>,
     zone_cap: Option<usize>,
     sales: Sales,
+    prices: &Prices,
 ) -> Vec<ActionBody> {
     let skipped = subsystems::AI_SKIPPED_ACTIONS;
     let log = &state.players[seat].turn_log;
@@ -1055,7 +1145,7 @@ fn pool(
         Sales::Unsold => legal,
     };
     let capped = cap_tribute_sets(state, seat, legal);
-    collapse_zones(state, seat, &capped, zone_cap)
+    collapse_zones(state, seat, &capped, zone_cap, prices)
 }
 
 /// R5347012: whether `action` plays a sale the AI owes: a Created hand card (R943) that pays Credits as a
@@ -1398,7 +1488,8 @@ pub fn candidate_actions_in(
     legal: Vec<ActionBody>,
     prices: &Prices,
 ) -> Vec<ActionBody> {
-    in_move_order(state, seat, candidate_pool(state, seat, legal), prices)
+    let pool = pool(state, seat, legal, Some(zone_cap()), Sales::OwedFirst, prices);
+    in_move_order(state, seat, pool, prices)
 }
 
 /// R7234000: `candidate_actions` less `sell_owed_first`, for the lethal solver.
@@ -1413,13 +1504,19 @@ pub(crate) fn lethal_candidate_actions(
         legal_actions(state, seat),
         Some(zone_cap()),
         Sales::Unsold,
+        prices,
     );
     in_move_order(state, seat, pool, prices)
 }
 
 /// `candidate_actions` at the search's root: `root_candidate_set` in move order.
 pub fn root_candidate_actions(state: &GameState, seat: PlayerId, prices: &Prices) -> Vec<ActionBody> {
-    in_move_order(state, seat, root_candidate_set(state, seat), prices)
+    in_move_order(
+        state,
+        seat,
+        priced_root_candidate_set(state, seat, prices),
+        prices,
+    )
 }
 
 /// `actions` in move order: hero attacks, winning and even trades (each attacker's best) ranked together,
