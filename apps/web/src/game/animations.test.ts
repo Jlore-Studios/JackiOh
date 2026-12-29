@@ -1535,6 +1535,19 @@ describe("R10182000 the lunge hands over to the hit on its contact", () => {
     expect(lengths([attack(), { type: "manaChanged", player: "p1", current: 1, max: 2 }])).toEqual([700, 150]);
   });
 
+  it("R10182000 of two lunges in a row, the first attacker goes home under the second", () => {
+    const { clock, queue } = queued([attack("u1", "hero-p2"), attack("u2"), hit("u2", "u6")]);
+    expect(clock.calls[0]?.ms).toBe(CONTACT);
+    clock.tick();
+    expect(queue.inFlight()?.type).toBe("attackDeclared");
+    expect(queue.animating().get(testid.card("u1"))).toBe("attackDeclared");
+    expect(queue.animating().get(testid.card("u2"))).toBe("attackDeclared");
+    expect(clock.calls[0]?.ms).toBe(CONTACT);
+    clock.tick();
+    expect(queue.inFlight()?.type).toBe("damage");
+    expect(queue.animating().get(testid.card("u2"))).toBe("attackDeclared");
+  });
+
   it("R10182000 a hook's zero-length marker does not break the handover", () => {
     expect(lengths([attack(), hook, hit("u1", "u6")])).toEqual([CONTACT, 300]);
   });

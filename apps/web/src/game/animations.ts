@@ -1909,7 +1909,8 @@ export function handOverEntries(entries: readonly AnimationEntry[]): AnimationEn
     if (next === undefined || attackers.length === 0 || next.setPiece !== undefined) continue;
     if (next.durationMs < entry.durationMs - spanMs({ durationMs: entry.durationMs, handover: true })) continue;
     if (attackers.some((id) => next.frames.has(id))) continue;
-    out[i] = { ...entry, handover: true };
+    // `out[i]`, not `entry`: a lunge before this one may have added its attacker to these frames.
+    out[i] = { ...(out[i] ?? entry), handover: true };
     out[j] = { ...next, frames: new Map([...next.frames, ...attackers.map((id) => [id, "attackDeclared"] as const)]) };
   }
   return out;
