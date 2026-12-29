@@ -5,7 +5,7 @@ use jackioh_engine::wire::{KeywordKind, has_keyword};
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
 use super::rules::{
     Source, Stream, Table, aims_at_the_shop, backrow_radiant, card_mut, card_of, fielded_of, gain_keyword,
-    keywords_of, lane_of, shows, targets_of, traded_for, tribes_of,
+    keywords_of, lane_of, targets_of, traded_for, tribes_of,
 };
 use super::{BgCard, BgFind, BgFindTo, BgSeat, BgSeen, BgShop, BgWorn};
 use crate::config::{
@@ -255,8 +255,6 @@ fn join_refusal(content: &BgContent, card: &BgCard, host: &BgCard) -> Option<&'s
         Some("That lane is taken.")
     } else if host.dormant > 0 {
         Some("That Unit is Dormant: equip it once it wakes.")
-    } else if shows(content, host, KeywordKind::Immutable) {
-        Some("That Unit is Immutable: nothing can join it.")
     } else {
         None
     }
