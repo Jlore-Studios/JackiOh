@@ -643,7 +643,9 @@ describe("the daily promotion", () => {
     comment(asked, "/promote");
     ok(run(asked, "issue_comment", later(60)));
     superRun(asked, asked.sha.c4 as string, "success");
-    expect(ok(run(asked, "workflow_run", later(90))).output).toContain("promoted=true");
+    // The merge is dated when it is made, 90 minutes on, as GitHub dates it.
+    const merged = new Date((NOW + 90 * 60) * 1000).toISOString();
+    expect(ok(run(asked, "workflow_run", { ...later(90), GIT_AUTHOR_DATE: merged, GIT_COMMITTER_DATE: merged })).output).toContain("promoted=true");
     expect(tree(asked, "_production")).toBe(tree(asked, asked.sha.c4 as string));
 
     const skipped = moved();
