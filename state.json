@@ -9913,6 +9913,8 @@
     "10242": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "c014b72e62186240b8a6798b636f5d8cbe4a2ee8",
+      "ci_fixes": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-29T14:21:47Z",
