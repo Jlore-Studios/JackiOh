@@ -6,7 +6,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import { PORTRAITS } from "@jackioh/shared";
+import { DEALT_PORTRAIT_IDS, PORTRAITS } from "@jackioh/shared";
 
 import { CardFace, faceText } from "./CardFace.tsx";
 import { FULL_ART_CARDS, FULL_ARTS_OF_CARD, FULL_ART_TIERS, FullArtAllowed, isFullArtCard, showsFullArt } from "./fullArt.ts";
@@ -66,7 +66,7 @@ afterEach(() => {
 describe("R1017001 full-art faces", () => {
   it("R1017001 R2655001 the full-art cards are the registry's twenty-one, the hero portraits' cards among them, each in the catalog with three tiers", () => {
     // The six portrait cards keep theirs (R1017001), and the list is the registry's, by card id.
-    const names = Object.values(PORTRAITS).map((portrait) => portrait.cardName);
+    const names = DEALT_PORTRAIT_IDS.map((id) => PORTRAITS[id].cardName);
     for (const name of names) expect(HERO_NAMES.has(name), name).toBe(true);
     expect([...FULL_ART_CARDS].sort()).toEqual([...FULL_ART_IDS].sort());
     expect(HEROES).toHaveLength(FULL_ART_CARDS.size);

@@ -56,7 +56,6 @@ import {
   PACK_CLOSE,
   PACK_SCENE,
   PACK_SKIP_ALL,
-  PACK_SLOTS as PACK_SLOTS_ID,
   PACKS_TRAY_ENTRY,
   PLAY_DECK_SELECT,
   PLAY_QUEUE,
@@ -400,7 +399,10 @@ function buyAndOpenAGlobalPack(loop: Loop): void {
     expect(opened.slots, "§14.3: a card pack holds PACK_SLOTS slots").to.have.length(PACK_SLOTS);
     loop.opened = opened;
   });
-  cy.get(ts(PACK_SLOTS_ID), { timeout: timeouts.view }).should("be.visible");
+  // R10189000: every slot, not their wrapper, which has no box of its own in the desktop's ring.
+  for (let index = 0; index < PACK_SLOTS; index += 1) {
+    cy.get(ts(packSlotId(index)), { timeout: timeouts.view }).should("be.visible");
+  }
 }
 
 /** 4. §14.3, R5571000: a new card's slot is stamped NEW, and the collection holds it. */

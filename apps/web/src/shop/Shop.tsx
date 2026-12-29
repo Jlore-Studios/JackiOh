@@ -1,8 +1,11 @@
-// The Jlore shop (#1309, #1667, #5819, §14.1, §14.3): the wallet and one tile per shipped pack kind; a tile
-// opens its `PackDetail`. THE SERVER DECIDES (rule 7): price from `GET /api/packs`, balance from `GET /api/wallet`.
+// The Jlore shop (#1309, #1667, #5819, §14.1, §14.3): the wallet and one tile per shipped pack kind,
+// in a row per set family (R10187000); a tile opens its `PackDetail`. THE SERVER DECIDES (rule 7): price from `GET /api/packs`, balance from `GET /api/wallet`.
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useId, useState, type ReactElement } from "react";
 
+import { GLOBAL_PACK_NAME } from "@jackioh/server-config";
+
+import JloreMark from "../economy/JloreMark.tsx";
 import { announceWallet } from "../economy/wallet.ts";
 import "../economy/spend.css";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
@@ -18,11 +21,11 @@ import {
 } from "../net/api.ts";
 import { cachedRead } from "../net/readCache.ts";
 import { useSpendOut } from "../net/spending.ts";
-import PackObject from "../packs/PackObject.tsx";
+import PackObject, { emblemOf } from "../packs/PackObject.tsx";
 import { packName, withOpening } from "../packs/packs.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import PackDetail from "./PackDetail.tsx";
-import { shopPacks, shopTestid, withBought } from "./shop.ts";
+import { packRows, shopTestid, withBought } from "./shop.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import "./pack-grid.css";
 import "./shop.css";
@@ -59,6 +62,7 @@ export default function Shop({
   const reading = readDone !== readKey;
   const [selected, setSelected] = useState<string | null>(null);
   const spendOut = useSpendOut();
+  const rowId = useId();
 
   useEffect(() => {
     let canceled = false;
@@ -141,40 +145,54 @@ export default function Shop({
         ) : null
       ) : (
         <>
-          <p className="shop-wallet" data-testid={shopTestid.wallet}>
+          <p className="shop-wallet shop-plate" data-testid={shopTestid.wallet}>
+            <JloreMark />
             {t("{jlore} Jlore", { jlore: formatNumber(wallet.jlore) })}
           </p>
-          <div className="shop-grid" data-testid={shopTestid.grid}>
-            {shopPacks().map((pack) => {
-              const held = info.unopened.find((entry) => entry.pack === pack)?.count ?? 0;
-              return (
-                <button
-                  key={pack}
-                  type="button"
-                  className="shop-tile"
-                  data-testid={shopTestid.tile(pack)}
-                  onClick={() => {
-                    setSelected(pack);
-                  }}
-                >
-                  <PackObject
-                    pack={pack}
-                    size="shelf"
-                    state={selected === pack && spendOut ? "pressed" : "idle"}
-                    testid={shopTestid.packObject(pack)}
-                  />
-                  <span className="shop-tile__name">{packName(pack)}</span>
-                  <span className="shop-tile__price" data-testid={shopTestid.price(pack)}>
-                    {t("{price} Jlore", { price: formatNumber(info.price) })}
-                  </span>
-                  {held === 0 ? null : (
-                    <span className="shop-tile__badge" data-testid={shopTestid.held(pack)}>
-                      {t("{count} owned", { count: formatNumber(held) })}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+          <div className="shop-rows" data-testid={shopTestid.grid}>
+            {packRows().map(({ set, packs }, at) => (
+              <div key={set} className="shop-row" role="group" aria-labelledby={`${rowId}-${String(at)}`} data-testid={shopTestid.row(set)}>
+                <div className="shop-row__lead">
+                  <img className="shop-row__mark" src={emblemOf(set)} alt="" aria-hidden="true" draggable={false} decoding="async" />
+                  <h3 className="shop-row__name" id={`${rowId}-${String(at)}`}>
+                    {set === GLOBAL_PACK_NAME ? t("All sets") : t(set)}
+                  </h3>
+                </div>
+                <div className="shop-grid">
+                  {packs.map((pack) => {
+                    const held = info.unopened.find((entry) => entry.pack === pack)?.count ?? 0;
+                    return (
+                      <button
+                        key={pack}
+                        type="button"
+                        className="shop-tile"
+                        data-testid={shopTestid.tile(pack)}
+                        onClick={() => {
+                          setSelected(pack);
+                        }}
+                      >
+                        <PackObject
+                          pack={pack}
+                          size="shelf"
+                          state={selected === pack && spendOut ? "pressed" : "idle"}
+                          testid={shopTestid.packObject(pack)}
+                        />
+                        <span className="shop-tile__name">{packName(pack)}</span>
+                        <span className="shop-tile__price shop-plate" data-testid={shopTestid.price(pack)}>
+                          <JloreMark />
+                          {t("{price} Jlore", { price: formatNumber(info.price) })}
+                        </span>
+                        {held === 0 ? null : (
+                          <span className="shop-tile__badge" data-testid={shopTestid.held(pack)}>
+                            {t("{count} owned", { count: formatNumber(held) })}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
           {selected === null ? null : (
             <PackDetail

@@ -36,6 +36,7 @@ const SOURCE = join(SRC, "patches/source.ts");
  * 366,307 bytes measured, down from 372,917) and #9112 (the painters of three card sets and the Starships:
  * 323,399 bytes measured, down from 366,454) and #3499 again (the Mythics' dioramas, once CI ran this file on a build
  * again: 324,706 bytes measured, down from 336,564), each of which would cross it again if its moved data came back.
+ * #9962 moved the showcase's stats out as well: 321,625 bytes measured with it.
  */
 const FIRST_LOAD_GZIP_BUDGET_BYTES = 331_776; // 81 × 4096
 
@@ -331,6 +332,16 @@ it("#9059 the entry's static graph holds neither the inbox panel nor the match r
   expect(reachable.size).toBeGreaterThan(100);
   expect(reachable).toContain("inbox/InboxBell.tsx");
   for (const lazy of ["inbox/InboxPanel.tsx", "inbox/RecentSection.tsx", "daily/DailyClockPill.tsx", "game/Result.tsx", "game/TheirHand.tsx"]) {
+    expect(reachable.has(lazy), lazy).toBe(false);
+  }
+});
+
+it("#3499 the entry's static graph holds none of the showcase's stats", () => {
+  // The record in words is drawn at once; the stats and their stage come through `PlayerStatsCard.tsx`'s `lazy()`.
+  const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
+  expect(reachable).toContain("stats/PlayerStatsCard.tsx");
+  expect(reachable).toContain("stats/record.ts");
+  for (const lazy of ["stats/TableShowcase.tsx", "stats/showcase.ts", "stats/StatShowcase.tsx"]) {
     expect(reachable.has(lazy), lazy).toBe(false);
   }
 });

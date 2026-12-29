@@ -96,6 +96,8 @@ const ALLOW: readonly Allowed[] = [
   { file: "emotes/Portrait.tsx", text: "Hero armor", why: "the badge's title naming what its number counts" },
   { file: "emotes/PortraitPicker.tsx", text: "Hero portrait: {name}", why: "the portrait picker's own label, not a board place" },
   { file: "emotes/PortraitPicker.tsx", text: "Choose a hero portrait", why: "the portrait picker's dialog, not a board place" },
+  { file: "emotes/PortraitPicker.tsx", text: "No hero picked ({name})", why: "the portrait picker's choice of none, not a board place" },
+  { file: "routes/collection.tsx", text: "Your favorite hero plays every deck with no hero picked. A hero picked in the deck builder wins.", why: "the Heroes tab's explanation of a collected hero, not a board place" },
   { file: "game/Board.tsx", text: "Graveyard", why: "the pile's short name printed beside its count; its title reads the helper's words" },
   { file: "game/Board.tsx", text: "Exile", why: "the pile's short name printed beside its count; its title reads the helper's words" },
   { file: "game/Hand.tsx", text: "Hand", why: "the pile's short name printed beside its count; its label reads the helper's words" },

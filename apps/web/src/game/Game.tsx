@@ -87,6 +87,7 @@ import { questClaim } from "../fx/systemMoments.ts";
 import { anomalyClaim } from "../fx/anomaly.ts";
 import { starshipClaim } from "../fx/starship.ts";
 import { winClaim, winShapeOf } from "../fx/wins/index.ts";
+import DrawReveal from "./DrawReveal.tsx";
 import CardShowcase from "./showcase/CardShowcase.tsx";
 import { WearerProvider } from "./wearer.ts";
 import { useSetting } from "../settings/index.ts";
@@ -656,6 +657,8 @@ export default function Game({
       // Issue #8515: a Unit summoned and sent to attack in the same batch is drawn from its
       // `summoned` event, reading the newest view and the catalog at each enqueue.
       landedOf: createLandedResolver(() => view, () => catalog),
+      // R10185000: your own draws are shown large, judged against the newest view; a silent board shows none.
+      drawRevealIn: silent ? undefined : () => view,
       // R7053000: a winning card's win piece holds the `gameOver` entry before the result shows.
       setPieceOf: (entry) =>
         setPieceOf?.(entry) ?? winClaim(entry) ?? wipeClaim(entry) ?? signatureClaim(entry) ?? questClaim(entry) ?? starshipClaim(entry) ?? anomalyClaim(entry),
@@ -663,7 +666,7 @@ export default function Game({
         setShown(view);
       },
     });
-  }, [runner, view, catalog, setPieceOf, maxViewMs]);
+  }, [runner, view, catalog, setPieceOf, maxViewMs, silent]);
   // R3497000: the page-visibility source; the page's own unless a test injects one.
   const fallbackVisibility = useMemo(() => defaultVisibility(), []);
   const source = visibility ?? fallbackVisibility;
@@ -1260,6 +1263,7 @@ export default function Game({
         onControl={handleControl}
         emotes={heroEmotes}
         portraits={portraits}
+        entranceMs={opening?.totalMs}
       />
       {/* R502: the effects read the newest view for a number no event carries, and the showcase holds a
           cast on draw up as the runner reaches it. */}
@@ -1267,6 +1271,12 @@ export default function Game({
       {/* R2787000: the standing look of every Field Spell and lasting modifier the board shows, begun and
           ended with the shown view; the newest view's events say which play added a modifier. */}
       {silent ? null : <AuraLayer view={shown} latest={view} />}
+      {/* R10185000: your drawn card, shown large on its way to your hand, wearing the deck's card back and your picks. */}
+      {silent ? null : (
+        <WearerProvider seat={wearer} deck={deckCosmetics} loadouts={loadouts} viewer={shown.viewer}>
+          <DrawReveal view={view} shown={shown} queue={runner} host={host} />
+        </WearerProvider>
+      )}
       {/* R1655000: the showcase of the viewer's own play and their mulligan wear their cards' picks, as the board does. */}
       <WearerProvider seat={wearer} loadouts={loadouts} viewer={shown.viewer}>
       {silent ? null : <CardShowcase view={view} queue={runner} />}

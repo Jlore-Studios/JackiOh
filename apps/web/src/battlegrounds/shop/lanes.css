@@ -14,6 +14,31 @@
   background: color-mix(in srgb, var(--pal-brass-800) 44%, transparent);
 }
 
+/* R9962002: the playmat its seat wears (game/table.css), under every lane of it. The rows paint over it. */
+.bg-mat[data-table] {
+  position: relative;
+  overflow: hidden;
+}
+
+.bg-mat[data-table]::before {
+  inset: 0;
+  border-radius: inherit;
+}
+
+.bg-mat[data-table] > .bg-row {
+  position: relative;
+}
+
+/* A dragged spell may be let go anywhere on the field. */
+.bg-lanes[data-lit="true"] {
+  box-shadow: inset 0 0 0 2px var(--legal);
+}
+
+/* The playmat paints over the field's own inset shadow, so it draws the light itself. */
+.bg-mat[data-table][data-lit="true"]::before {
+  box-shadow: inset 0 0 0 2px var(--legal);
+}
+
 .bg-row {
   --room: calc(100cqh - 4 * var(--space-2));
   --lane: min(calc((100cqw - 6 * var(--space-2)) / 5), calc(var(--room) * 0.59 * 0.94));
