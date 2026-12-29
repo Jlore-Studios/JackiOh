@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HOVER_DELAY_MS, LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
-import { AugmentIcon, HeroPowerIcon, Pictogram } from "./bgIcons.tsx";
+import { AugmentIcon, HeroPowerIcon, Pictogram, PowerBadge } from "./bgIcons.tsx";
 import { bgContent } from "./content.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -48,6 +48,18 @@ afterEach(() => {
 });
 
 describe("every content icon", () => {
+  it("R9964001 a power you press shows its price, 0 gold included, and one that always works shows none", () => {
+    const prices = Object.values(bgContent().heroes).map(({ power }) => {
+      const { container } = render(<PowerBadge icon={power.icon} price={power.price} state={power.price === undefined ? "passive" : "usable"} />);
+      const shown = container.querySelector(".bg-power__coin")?.textContent;
+      cleanup();
+      expect(shown, power.name).toBe(power.price === undefined ? undefined : String(power.price));
+      return power.price;
+    });
+    expect(prices).toContain(0);
+    expect(prices).toContain(undefined);
+  });
+
   it("renders, and distinct ids render distinctly", () => {
     const { augments, heroes } = bgContent();
     expect(Object.keys(augments)).toHaveLength(36);
