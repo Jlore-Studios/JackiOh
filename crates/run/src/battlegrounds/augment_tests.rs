@@ -768,7 +768,7 @@ fn r9949000_every_number_a_text_says_grows() {
                     if matches!(pick.tiers, BgTiers::Above(1..)))
         };
         if rules.into_iter().any(above) {
-            assert!(augment.text.contains("(Tier 6 at Tier 6)"), "{id}");
+            assert!(augment.text.contains("tavern, up to Tier 6"), "{id}");
         }
         let Some(scale) = &augment.scale else {
             assert!(!augment.text.contains("{n}"), "{id}");
