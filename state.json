@@ -8575,84 +8575,32 @@
     "10200": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-29T09:27:29Z",
+      "feedback_since": "2026-12-29T12:31:38Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9672,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The filled-in word \"your\" is \"ton\", but every French sentence puts {whose} after its noun, so every log and showcase line about the reader's own side is ungrammatical. It needs a phrase that never changes, such as \"de ton c\u00f4t\u00e9\", in both fr.yaml and fr.json:2133, and each {whose} sentence must then be re-read with it.",
-          "evidence": "crates/shared/src/log/names.rs `whose()` says \"your\", and CardShowcase.tsx:126 uses t(\"your\"). The French sentences are \"Le deck {whose} est vide : fatigue {count}\", \"{card} est retourn\u00e9e dans la main {whose}\" and \"Le Pi\u00e8ge {whose} s'est d\u00e9clench\u00e9\". They print \"Le deck ton est vide\", \"dans la main ton\" and \"Le Pi\u00e8ge ton s'est d\u00e9clench\u00e9\". es.json has \"de tu lado\", and docs/i18n.md (What Spanish taught) requires such a phrase after the noun. About 40 sentences are affected.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/fr.yaml:721"
-        },
-        {
-          "claim": "\"Draw\" as a match result is translated \"Piocher\" (draw a card), and the other tie sentences have the same wrong sense. The result should be \"Match nul\" or \"\u00c9galit\u00e9\", in fr.json and fr.yaml.",
-          "evidence": "Result.tsx:46 RESULT_WORD, DuosBoard.tsx:212, series.tsx:66 and replayWords.ts:13 all use \"Draw\" for a tied game. zh-CN has \u5e73\u5c40 and es \"Empate\"; the plan warned about this exact key. Also wrong: fr.yaml:438 \"Draw\", fr.yaml:444 \"Draw. {why}\" => \"Pioche. {why}\", \"You escaped the universe. Your opponent draws.\" => \"Ton adversaire pioche.\" with its five variants (You draw, The AI draws, Their opponent draws, Your teammate draws), and fr.json:4485 \"Draw blocked ({count})\" => \"Pioche bloqu\u00e9e\" (DrawOffer.tsx:75, a draw offer).",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/fr.json:11"
-        },
-        {
-          "claim": "The same keyword has two French words: the interface does not use the glossary the change itself ships. The issue's second acceptance item requires one French term per English term everywhere.",
-          "evidence": "Comparing fr.yaml terms.keywords with fr.json: Frenzy is \"D\u00e9cha\u00eenement\" vs \"Fr\u00e9n\u00e9sie\" (all 7 sentences); Evasive \"Esquive\" vs \"\u00c9vasive\" (all 6); Cloaked \"Dissimulation\" vs \"Dissimul\u00e9\" (fr.json:3668 and fr.yaml:395); Immune to Spells \"Immunit\u00e9 aux sorts\" vs \"Immunis\u00e9e aux Sorts\" (fr.json:4453, 5431-5433); GIGA \"Colossal\" vs \"GIGA\"; Crit \"Critique\" vs \"Crit\". docs/i18n.md has the yaml's words in each case, and it says JackiOh's Frenzy must not take Hearthstone's word.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/fr.json:4411"
-        },
-        {
-          "claim": "Vanilla is \"R\u00e9duire au silence\" in the glossary but \"Vanille\" (the flavor) everywhere it is used, which also gives broken French. Use the glossary's verb and a matching state word such as \"R\u00e9duite au silence\". Only the card name Mr. Vanilla may keep \"Vanille\".",
-          "evidence": "No sentence in either file contains \"silence\". Examples: fr.json:4450 \"Vanille une Unit\u00e9 : elle perd son texte.\", fr.json:5004 \"Mets Vanille \u00e0 tous les ennemis\", fr.json:5523 \"Mets Vanille \u00e0 une Unit\u00e9 amie\", fr.yaml:612-613 \"Vanille\". The stamp in MinionFace.tsx:343 prints t(\"Vanilla\"). es has \"Silenciada\".",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/fr.json:1743"
-        },
-        {
-          "claim": "Set names the guide says to keep in English were translated: Stinkyscape is \"Puante Ville\", Vainglorious is \"Vaniteuse\", Felinors vs Humans is \"F\u00e9linors vs Humains\" and Meditative+ is \"M\u00e9ditative+\". Restore the English names in every sentence that uses them.",
-          "evidence": "docs/i18n.md, Names and jokes: \"Keep Meditative+, Stinkyscape, Stinkyscape+, Stinkyscape++, Felinors vs Humans and Vainglorious.\" es.json keeps them. Affected lines include fr.json:569, 2267-2268, 3107-3113, 3449, 3779-3780, 4440-4447, 4464-4467, 4634-4635, 4672-4675 and 5768-5769. No recorded decision explains the departure.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/fr.json:4441"
-        },
-        {
-          "claim": "The imperatives of renvoyer and envoyer are misspelled \"Renvoye\" and \"Envoye\"; the correct forms are \"Renvoie\" and \"Envoie\".",
-          "evidence": "A search of both files finds 13 entries: \"Bounce a Unit\" => \"Renvoye une Unit\u00e9\", \"Bounce all Units\", \"Bounce enemy Units\", \"Send it again\" => \"Renvoye-la\", four tutorial lines with \"envoye chaque Unit\u00e9 pr\u00eate\" or \"envoye tout le reste\", and in fr.yaml \"Bounce a permanent\" (379), \"Bounce a target permanent\", \"Bounce the enemy's field, then Nerf it\", \"Return 2 random cards from your graveyard to your hand\" and the Exile rule \"Envoye \u00e0 la pile d'exil\".",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/fr.json:406"
-        },
-        {
-          "claim": "\"Deck cosmetics\" has lost its first word: the value is \" cosm\u00e9tiques du deck\", with a leading space and a lowercase start. It should read \"Cosm\u00e9tiques du deck\".",
-          "evidence": "fr.json:442 is \"Deck cosmetics\": \" cosm\u00e9tiques du deck\". It is the button's label and title and the dialog's name in DeckCosmeticsPicker.tsx:47, 48 and 63.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/fr.json:442"
-        },
-        {
-          "claim": "Several short keys are translated in the wrong sense for where the client prints them. Fix these, then re-read every key of one to three words beside es.json and its call site.",
-          "evidence": "\"Exile\" => \"Exiler\" labels the exile pile (Board.tsx:631; es \"Exilio\", should be \"Exil\"). \"Finish\" => \"Terminer\" is a cosmetic kind (collection.ts:216; es \"Acabado\", should be \"Finition\"). \"Read\" => \"Lire\" is the state of a read news item (NewsPanel.tsx:147; es \"Le\u00eddo\", should be \"Lue\"). \"Apply again\" => \"Applique de nouveau\" is a job application (modeText.ts:213; es \"Volver a postularte\", should be \"Postule de nouveau\"). \"heads\" and \"tails\" => \"faces\" and \"piles\" name one coin's side (rolls.ts:72), printing \"a lanc\u00e9 une pi\u00e8ce : faces\"; they should be \"face\" and \"pile\". \"you\" => \"tu\" fills {who} in the vote line (names.rs:302), printing \"a vot\u00e9 pour exclure tu\"; it should be \"toi\".",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/fr.json:260"
-        },
-        {
-          "claim": "The glossary table in the pull request does not match the words the change ships, so the required table with a reason for each word is wrong for at least eight terms.",
-          "evidence": "The table says Crit \"Crit\", Immune to Spells \"Immunis\u00e9e aux sorts\", Cloaked \"Dissimul\u00e9\", Flexible \"Flexible\", GIGA \"GIGA\", Evasive \"\u00c9vasive\", Frenzy \"Fr\u00e9n\u00e9sie\" and Consumable-Item \"Objet consommable\". fr.yaml ships \"Critique\", \"Immunit\u00e9 aux sorts\", \"Dissimulation\", \"Polyvalence\", \"Colossal\", \"Esquive\", \"D\u00e9cha\u00eenement\" and \"Consommable\". Regenerate the table from fr.yaml.",
-          "severity": "blocking",
-          "where": "task"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "muse-2",
+      "question": "",
       "queued_at": "2026-12-29T12:10:27Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "medium",
       "run_id": "52521178753",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-29T12:31:38Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
