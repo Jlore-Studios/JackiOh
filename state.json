@@ -4790,6 +4790,8 @@
     "10119": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -4797,15 +4799,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10108,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The hero tray overflow list, the issue's own example of a tall bubble, does not scroll under the new cap: its entries are squashed until their text is cut off, so a long list is still unreadable. `.hero-tray-list` is a column flex container, and its `.modifier-badge` children have `overflow: hidden` (board.css:349), so their automatic minimum height is 0 and the default `flex-shrink: 1` shrinks them before anything overflows. Fix: stop the entries shrinking, e.g. `.hero-tray-list > * { flex: none; }` in board.css, and add a CSS test that fails without it.",
+          "evidence": "I measured a static page in headless Chrome that links the branch's real index.css, badgeBubble.css and board.css, with a `hero-tray-list modifier-full` span holding `.modifier-badge` children. With no cap each entry is 18.7px high. 12 entries with max-height 190px (a landscape phone's room): clientHeight 188, scrollHeight 188, so no scrolling, and each entry is 10.7px high around 17px of content. 40 entries at 190px: each entry is 6.0px, only padding and border, with the text gone. 40 entries at 782px (the PR's own portrait case): clientHeight 780, scrollHeight 780, entries 15.2px, no scrolling. `.hero-tray .modifier-badge { flex: none }` (board.css:418) does not reach the list, because TouchBubble portals it to document.body. The new tests only use a plain-text BadgeBubble note in jsdom, which does no layout, so they cannot see this.",
+          "severity": "blocking",
+          "where": "apps/web/src/game/board.css:457"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-29T03:02:00Z",
+      "queued_at": "2026-12-29T03:07:51Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52437943364",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-29T03:03:33Z",
       "stop_requested": false,
       "taken_asks": [],
