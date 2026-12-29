@@ -4930,14 +4930,15 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-3",
       "queued_at": "2026-12-29T03:08:54Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52439315166",
+      "run_id": "pending:1e307515-1798519995",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1790,
-      "started_at": "2026-12-29T03:13:56Z",
+      "started_at": "2026-12-29T04:53:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -41298,9 +41299,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T04:53:01Z",
+    "at": "2026-12-29T04:53:52Z",
     "url": "",
-    "what": "review #10138 on muse-1"
+    "what": "spot-check #10121 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-29T04:31:09Z",
@@ -67709,7 +67710,15 @@
         "n": 1790,
         "pr": 10121,
         "queued_at": "2026-12-29T04:52:14Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:1e307515-1798519995",
         "sha": "4619dcf4e642872449eace8198487f5bea91c07c",
+        "started_at": "2026-12-29T04:53:52Z",
         "status": "queued",
         "title": "Patch: a flake hunt runs every spec a shared number names",
         "tries": 0
