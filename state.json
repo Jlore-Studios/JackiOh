@@ -10702,9 +10702,11 @@
         "by": "`claude` (strong)",
         "sha": "296440791271f8208e69875d9f64c0f497858a76"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-29T17:55:31Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T21:22:14Z",
         "family": "claude",
@@ -10714,6 +10716,7 @@
         "reason": "`claude-4` stops mid-call: 5-hour usage is 50%, at or over its 50% cap outside its hours; it resets at 2026-12-29T22:50:00Z",
         "trail": ""
       },
+      "interruptions": 0,
       "issue": 10178,
       "kind": "review",
       "live": "reviewing",
