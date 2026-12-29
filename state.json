@@ -3814,12 +3814,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-3",
       "queued_at": "2026-12-29T00:45:44Z",
-      "run_id": "52420097050",
+      "run_id": "pending:061ee5c5-1798515659",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1785,
-      "started_at": "2026-12-29T00:49:59Z",
+      "started_at": "2026-12-29T03:41:40Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -40763,9 +40764,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T03:32:48Z",
+    "at": "2026-12-29T03:41:40Z",
     "url": "",
-    "what": "review #10127 on claude-8"
+    "what": "spot-check #10091 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-29T03:23:09Z",
@@ -67175,7 +67176,15 @@
         "n": 1785,
         "pr": 10091,
         "queued_at": "2026-12-29T03:40:10Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:061ee5c5-1798515659",
         "sha": "05f57c2c4254e43e26f3fd799da451ba2aa2d573",
+        "started_at": "2026-12-29T03:41:40Z",
         "status": "queued",
         "title": "Patch: an over-budget prompt option says why on a tap, as a greyed Buy does",
         "tries": 0
