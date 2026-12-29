@@ -11,7 +11,7 @@ import { faceModel, type FaceModel } from "../cards/model.ts";
 import { infoOfDef, type CardInfo, type CardLookup } from "../game/catalog.ts";
 import { currentCatalogLookup } from "../game/currentCatalog.ts";
 import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
-import { bgContent, bgEntry, type BgCardEntry } from "./content.ts";
+import { bgConstants, bgContent, bgEntry, type BgCardEntry } from "./content.ts";
 import { withModeTerms } from "./terms.ts";
 import "./tierGem.css";
 
