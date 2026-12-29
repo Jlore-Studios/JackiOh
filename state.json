@@ -40143,17 +40143,20 @@
     "what": "build #10111 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-29T01:29:14Z",
+    "at": "2026-12-29T01:43:26Z",
     "notes": [
-      "delivered suggest on muse-2 (run 52423447462): suggested",
-      "started build #10103 on muse-2 (run 52425980909)",
-      "started build #10105 on claude-8 (run 52426129309)",
-      "started build #10098 on muse-1 (run 52426294418)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8519 behind #10020, #10025, #10035, #10044, #10048, #10069, #10071, #10083 and #10095 (`apps/web/src/i18n/zh-CN.json`, `e2e/support/testids.ts`, `e2e/scripts/spec-map.json` and 4 more), until 21:27 at most",
+      "delivered suggest on muse-4 (run 52425336953): suggested",
+      "delivered review #10069 on claude-1 (run 52425176819): interrupted",
+      "started review #10069 on claude-4 (run 52428418682)",
+      "started build #10108 on muse-4 (run 52428551877)",
+      "started build #10110 on claude-4 (run 52428690474)",
+      "started build #10111 on claude-4 (its run is not listed yet)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8519 behind #10020, #10025, #10035, #10044, #10048, #10069, #10071, #10083, #10095 and #10107 (`apps/web/README.md`, `apps/web/src/i18n/zh-CN.json`, `e2e/support/testids.ts` and 4 more), until 21:27 at most",
       "pruned 1 plan file(s) older than 7 days",
-      "#10105: typed it Bug",
-      "#10103: typed it Feature",
-      "runner gate: started 0 of 25 waiting run(s); 25 wait for room (66 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10111: typed it Task",
+      "#10110: typed it Task",
+      "#10108: typed it Feature",
+      "runner gate: started 0 of 27 waiting run(s); 27 wait for room (89 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -40873,7 +40876,7 @@
     "52428551877": "2026-12-29T01:52:24Z",
     "52428690474": "2026-12-29T01:53:27Z"
   },
-  "loop_tick": "2026-12-29T01:29:14Z",
+  "loop_tick": "2026-12-29T01:43:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
