@@ -9753,6 +9753,7 @@
         "by": "`muse` (medium), `claude` (strong)",
         "sha": "1c483d1a4f41f0839ea7f36ce6424a2833d451b5"
       },
+      "closed_at": "2026-12-29T18:34:16Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -9765,6 +9766,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-7",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
