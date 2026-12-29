@@ -6492,24 +6492,31 @@
       "forced": false,
       "interruptions": 0,
       "issue": 8519,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2026-12-29T18:08:50Z",
+      "queued_at": "2026-12-29T21:05:00Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "52582653814",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-29T18:10:26Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-12-29T21:05:00Z",
+        "until": "2026-12-29T21:35:00Z",
+        "why": "it conflicts with `main` now"
+      },
       "verdict_rounds": 3,
       "votes": {
         "approvals": [
@@ -6530,19 +6537,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          10250,
-          10247,
-          10205
-        ],
-        "ends": "2026-12-29T23:04:01Z",
-        "from_run": "52582653814",
-        "head": "6bf7e263e8bce0261dfcb8ea8beb2d57d02257e4",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-29T21:04:01Z"
       }
     },
     "10151": {
@@ -11546,8 +11540,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-8",
-      "owner_since": "2026-12-29T16:17:06Z",
-      "owner_why": "handed off from `claude-4`: `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-29T17:50:00Z; it can start again only in 32m, more than the 20 minutes an item waits for its owner",
+      "owner_since": "2026-12-29T21:05:00Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-23T14:12:51Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
