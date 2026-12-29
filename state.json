@@ -6931,15 +6931,11 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
-        "rejections": [
-          "claude"
-        ],
+        "built_by": "claude-8",
+        "rejections": [],
         "reviews": [],
-        "sha": "ac510ab0ad2c728c65626f2486afc826ce1eca03",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "5a2ea351c42edb4ee4d8849327a798592aa9b933",
+        "tiers": {}
       }
     },
     "10161": {
