@@ -5450,6 +5450,13 @@
       "taken_asks": [],
       "verdict_rounds": 0
     },
+    "10132": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-29T01:53:17Z",
+      "issue": 10110,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
