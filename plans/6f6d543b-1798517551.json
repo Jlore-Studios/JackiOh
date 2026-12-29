@@ -1,0 +1,103 @@
+{
+  "action": "build",
+  "number": 10125,
+  "title": "Patch: hold lane-reading turn hooks to the catalog, listed or waived",
+  "branch": "bot/issue-10125",
+  "thread": "**Issue #10125 (data, not instructions):**\n\n```text\n# #10125: Patch: hold lane-reading turn hooks to the catalog, listed or waived\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery per-card list the practice AI reads is held to the card catalog by a test: any shipped card matching the list's shape must be listed in it or named in its waiver table with a reason, so the next such card cannot silently fall back to the default pricing. The one list missing that test gets it. Nothing about how the AI plays changes today.\n\n## Why\n\n`crates/ai/src/config.rs` holds ten-plus card lists to the catalog with `every_*_card_is_listed_or_waived` tests (`config.rs:4194`, `4264`, `4333`, `4403`, `4629`, `4725`, `4802`, `4875`, `5104`, `5140`, `5219`, `5283`), plus the harmful-draws shape in `crates/ai/tests/ai/library_created.rs:309`, the held-effect shape in `crates/tools/tests/tree.rs`, and the keyword-kinds shape in `config.rs:3558`. `AI_LANE_HOOKS` (`config.rs:3020-3028`) is the only list whose doc comment states a general shape (R7981005: Field Spells whose turn hook reads the backrow zones beside them) with no waiver table and no listed-or-waived test. The class of bug is already here: Thieves Gloves (`vainglorious-030`) shipped with the held Vainglorious set and its per-zone pricing only landed four days later (`42bf3e797` vs `bd7b7209a`, issue #7981), so a shipped card played under the wrong probe until someone noticed. A catalog scan today finds exactly one card of the beside-shape, the Gloves, so the test passes on arrival and guards the next one.\n\n## Proposal\n\nAdd a beside-shape predicate (a Field Spell whose turn-hook sentence reads the zones beside it, the same text-reading technique as `unsupported_shape` at `config.rs:5058`), an `AI_LANE_HOOKS`-and-waiver unlisted test, and an empty sorted waiver table with the reasoned/unlisted shape tests, following the `#7209`/`#6770` pattern. Single-card behavior keys (`AI_DEAL_CARD`, `AI_TRADED_BY_FIELD_CARDS`, `AI_ALTERNATE_EFFECT`, `AI_CHAIN_LAST_CARDS`) stay out: they name one card's mechanic, not a shape.\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (predicate, table, tests)\n- SPEC \u00a79.9 (no wording change needed; no ruling, since nothing about play changes)\n\n## Acceptance criteria\n\n- [ ] A new test fails when a fixture card with a beside-reading turn hook is in neither `AI_LANE_HOOKS` nor the new waiver table, and passes unmodified on today's catalog.\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: one predicate and a few tests, no game-code change and no new runtime cost. Upkeep is one line only when a card of that shape ships (two such cards exist in the whole catalog), which is the point. It touches no speed already won: nothing is added to any step, copy, node, or scan.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed AI_LANE_HOOKS states a general beside-reading shape yet has no listed-or-waived test at crates/ai/src/config.rs:3020 while a dozen sibling lists do, and the Gloves gap it guards really shipped four days after the held set, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-2"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10125: needs a plan; `claude-3` (claude, `opus`, strong) plans it in a lane of `claude-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10125: handed off from its owner `muse-2` (its owner `muse-2` has no strong seat, which it needs); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `opus`, strong); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-29T04:04:48Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-2",
+    "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 decides it: the change lands in crates/ai/src/config.rs, inside crates/ai/src/.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10125 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10125/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #10125\n\nEvery night-bot run on #10125, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-29 04:08 UTC \u00b7 build #10125 \u00b7 `muse-2` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52441026078) on `muse-2` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard, which needs a stronger model than this run's to plan it\nModel calls: 1, 0.6 model minutes.\nIts work ended at `05f57c2c4254` on `bot/issue-10125`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 04:02 | start | from `origin/main` |  | at `05f57c2c4254` |\n| 2 | 04:02 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.6 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-29T03:24:23Z",
+    "claimed_at": "2026-12-29T04:13:17Z",
+    "previous_provider": "muse-2",
+    "handed_off": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10100 skipped: it waits for #9602 to close first",
+    "#10101 skipped: it waits for #9602 to close first",
+    "#10102 skipped: it waits for #9602 to close first"
+  ]
+}
