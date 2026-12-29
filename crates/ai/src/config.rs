@@ -336,6 +336,11 @@ pub struct AiSearch {
     /// Infinite Assault fuzz games emitted 375, the Drone loop the sweep timed out on 2,002), so shipped
     /// decks search as before (#4595).
     pub free_events: i32,
+    /// R9665002: a simulated step pays one more node per this many cards it cast or played past `free_casts`:
+    /// about what each costs the clock beside an ordinary step.
+    pub casts_per_node: i32,
+    /// R9665002: the cards a step casts or plays free, its own among them, so an ordinary step pays its one node.
+    pub free_casts: i32,
     /// R8127000: cards whose Discovers each draw from the whole catalog (an empty query: every registered
     /// definition, sorted and shuffled), each one a step's worth of `reduce` several times over: FvH #34
     /// Half-True Craft a Card. A fused card holding one counts as it (R77).
@@ -532,6 +537,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5679003: 100 until #5679.
     events_per_node: 4,
     free_events: 1_000,
+    casts_per_node: 2,
+    free_casts: 5,
     // R8127000: unscreened, as R5224002's listing: only a listed card's Discovers and its recasts are
     // re-priced; heavy_steps.rs's r8127000_ tests settle it. A step that opens one took 0.32 to 0.37 ms on
     // the builder's runner against 0.045 ms for an ordinary play: about eight steps, so seven more nodes.
