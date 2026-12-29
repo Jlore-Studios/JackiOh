@@ -10494,9 +10494,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "muse-1",
-      "owner_since": "2026-12-29T20:15:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "owner": "muse-4",
+      "owner_since": "2026-12-29T22:56:23Z",
+      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-29T21:45:54Z",
       "planned_by": "`muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
@@ -11007,7 +11007,7 @@
       }
     },
     "10268": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": true,
       "ci_fixes": 1,
@@ -11022,15 +11022,15 @@
       "interruptions": 0,
       "issue": 10255,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "muse-4",
       "queued_at": "2026-12-29T22:27:57Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52620962627",
+      "run_id": "pending:f5e573da-1798584929",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2026-12-29T21:48:11Z",
+      "started_at": "2026-12-29T22:56:23Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47366,9 +47366,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T22:51:36Z",
+    "at": "2026-12-29T22:56:23Z",
     "url": "",
-    "what": "revise #10243 on muse-3"
+    "what": "revise #10268 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-29T22:43:58Z",
