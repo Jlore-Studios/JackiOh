@@ -1,0 +1,69 @@
+{
+  "action": "plan",
+  "number": 10159,
+  "title": "Patch: follow-up to #10133 from the after-merge spot-check",
+  "branch": "bot/issue-10159",
+  "thread": "**Issue #10159 (data, not instructions):**\n\n```text\n# #10159: Patch: follow-up to #10133 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #10133 -->\nThe after-merge spot-check of #10133 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52470769091)) found 1 blocking problem(s) in the change as it merged (`6b0e2a03a3c2`). `claude-7` (claude, `opus`, strong) reviewed it. #10133 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/web/src/i18n/i18n.test.ts:844`: The new test says Spanish is hidden and `setLocale` cannot show it, but Spanish was already live on the base commit, so the series refusals are never read through `t()` in Spanish, a language players can pick.\n  Evidence: The comment reads \"Spanish is hidden, so `setLocale` cannot show it: each sentence needs its own `es.json` key\", and the only Spanish check is `Object.hasOwn(es, sentence)`. In apps/web/src/i18n/i18n.ts, at both HEAD and base 102dafadf, the `es` entry of LOCALES has no `hidden: true`. 4536c00a2 (#10046, \"the language goes live\") is an ancestor of the base. The same test file contradicts the comment: line 1867 expects SHOWN_LOCALES to equal [\"en\", \"zh-CN\", \"es\"], and lines 1904-1905 run `setLocale(\"es\")` and read \"Ajustes\". apps/web/README.md:1928 also says `es` is on. Effect: an es.json value left in English passes, because `faults()` in language-data.test.ts checks only plural forms, blanks and tokens. The filled \"That pick was for game 2; this is game 3's pick.\" is never matched to its Spanish template, though the issue asks for all covered languages. No entry is wrong today. Fix: after the English and Chinese checks, `await setLocale(\"es\")` and require `t(sentence) !== sentence` for every row of `sent`, naming the file on failure. Then correct or remove the comment, and drop the `es.json` import and key check if nothing else needs them.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-3` (`claude`) built #10133 and `claude-3` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-7"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10159: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-29T07:18:53Z",
+    "claimed_at": "2026-12-29T07:24:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first"
+  ]
+}
