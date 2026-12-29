@@ -3,9 +3,10 @@
 import type { GameEvent } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
-import type { AnimationEntry, EntrySlam } from "../game/animations.ts";
+import { planEntries, slamEntries, type AnimationEntry, type EntrySlam } from "../game/animations.ts";
 import { testid } from "../game/contract.ts";
-import { UNIT_SLAM, type SlamTier } from "../game/damageFeel.ts";
+import { playTier, UNIT_SLAM, type SlamTier } from "../game/damageFeel.ts";
+import { createSlamResolver } from "../game/slamResolver.ts";
 import { baseView } from "../test/fixtures.ts";
 import { FX_INTENSITY_SCALE, FX_SLAM_AT } from "./constants.ts";
 import { planFx, slamLandMs, traumaForShakePx } from "./cues.ts";
@@ -112,5 +113,23 @@ describe("R701 the board under a landing Unit, by its tier", () => {
       expect(dustAt(kept, 2), tier).toHaveLength(0);
       expect(dustAt(kept, 4), tier).toHaveLength(0);
     }
+  });
+
+  it("R10183000 a landing's weight follows the stats, never the mana cost: a cheap Huge Unit washes its neighbors, an expensive Tiny one none", () => {
+    const view = baseView();
+    const landing = (costPaid: number, attack: number, health: number) => {
+      const events: GameEvent[] = [{ type: "cardPlayed", player: "p2", instanceId: "slammer", defId: "core-004", costPaid }, EVENT];
+      const lookup = () => ({ name: "Weighed", type: "Unit" as const, tags: [], text: "", attack, health });
+      const [entry] = slamEntries(planEntries(events, view, false), createSlamResolver(() => view, () => lookup), false);
+      const env: FxPlanEnv = { intensity: FX_INTENSITY_SCALE.normal, card: () => ({ rarity: "Common", attack, health, type: "Unit" }), memory: createFxMemory() };
+      const beside = planFx(entry!, view, env).filter(
+        (cue) => cue.kind === "burst" && cue.preset === "dust" && cue.at.kind === "testid" && cue.at.testid !== ZONE,
+      );
+      return { impact: playTier(costPaid), tier: entry!.slam?.tier, beside: beside.length };
+    };
+    const cheapHuge = landing(1, 16, 16);
+    expect(cheapHuge).toMatchObject({ impact: "light", tier: "huge" });
+    expect(cheapHuge.beside).toBeGreaterThan(0);
+    expect(landing(10, 1, 1)).toEqual({ impact: "massive", tier: "tiny", beside: 0 });
   });
 });
