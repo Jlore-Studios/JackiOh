@@ -81,7 +81,7 @@
   color: color-mix(in srgb, var(--pal-white) 82%, transparent);
   font-family: var(--font-display);
   font-size: var(--type-xl);
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
 }
 
 @media (max-width: 899px) {
@@ -98,7 +98,7 @@
   font-family: var(--font-display);
   font-size: var(--type-3xl);
   font-weight: var(--weight-bold);
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
   animation: waiting-line-in 400ms ease-out both;
 }
 

@@ -205,7 +205,7 @@
   font-family: var(--font-display);
   font-size: var(--type-2xl);
   font-weight: var(--weight-bold);
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
 }
 
 .play-detail__body {
