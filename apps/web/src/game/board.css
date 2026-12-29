@@ -461,6 +461,12 @@ button.modifier-badge[data-open="true"] {
   gap: var(--space-2);
 }
 
+/* #10108: an entry keeps its height, so a list taller than its cap scrolls. `.modifier-badge` hides
+   its overflow, which lets a flex column squash it until its text is gone before anything scrolls. */
+.hero-tray-list > * {
+  flex: none;
+}
+
 /* #2877: the Jade Counter (R961) and the Credits (R1840005) ride on the portrait as health and
    armor do (`emotes.css` anchors those): Jade top left, Credits top right, at the badges'
    overlay metrics, so gaining or spending one never moves the plate. #4251: Luck, Burn, Toxic

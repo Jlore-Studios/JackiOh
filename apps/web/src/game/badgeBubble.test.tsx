@@ -173,6 +173,16 @@ describe("#6988 BadgeBubble", () => {
     expect([...board.matchAll(/\.modifier-full\s*\{/g)]).toHaveLength(0);
   });
 
+  it("#10108 the hero tray list's entries never shrink, so a capped list scrolls", () => {
+    // jsdom lays nothing out, so this is proved as text: the list is a flex column, and its
+    // `.modifier-badge` entries hide their overflow, so without `flex: none` they are squashed
+    // to fit the cap and the list never scrolls.
+    const board = readFileSync(join(HERE, "board.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const entries = [...board.matchAll(/\.hero-tray-list\s*>\s*\*\s*\{([^}]*)\}/g)].map((match) => match[1] ?? "");
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatch(/flex:\s*none/);
+  });
+
   it("#6988 only one bubble is open: tapping a second badge closes the first", () => {
     render(
       <>
