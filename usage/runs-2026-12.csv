@@ -7579,3 +7579,17 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-29T20:29:00Z,52605534621,claude-3,opus,plan,10256,medium,planned,,7.4,18,13222,698862,1.2147,32,38,,,2.5,,none,other,1,,,
 2026-12-29T20:28:25Z,52603985486,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,11.6,0,0,0,,,,,,,,none,,2,1,0,4
 2026-12-29T20:32:39Z,52579943693,claude-4,opus,build,10178,hard,built,,112.6,120,69445,12418284,7.215,0,34,,,475.2,claude-4,none,,1,,,
+2026-12-29T20:45:16Z,52604243707,claude-7,sonnet+opus,build,10188,medium,built,,20.3,56,33257,2563990,2.2272,12,17,,,570.1,,none,,2,,,
+2026-12-29T20:48:24Z,52608479009,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,7,0,0,0,,,,,,,,none,,1,0,0,4
+2026-12-29T20:49:46Z,52603778854,muse-3,muse-spark-1.3-contributor,build,10253,medium,built,,13.4,0,0,0,,,,,,9.6,,none,other,2,,,
+2026-12-29T20:47:08Z,52595545606,claude-4,opus,revise,10229,hard,built,,34,36,12164,1230839,1.0741,32,35,,,276.9,claude-4,none,,1,,,
+2026-12-29T20:49:48Z,52594204899,claude-6,opus,review,10250,hard,approved,,55.9,134,58260,6418274,6.7903,32,54,,,1.7,,none,,5,,,
+2026-12-29T21:01:34Z,52603376388,claude-3,opus,build,10244,hard,infra,infra,,,,,,,,,,186.9,claude-3,none,,,,,
+2026-12-29T20:54:10Z,52587490847,claude-8,opus,revise,10071,hard,approved,,79.8,72,31913,5118350,4.5725,28,3,,,0.6,claude-8,none,,2,,,
+2026-12-29T20:59:05Z,52582653814,claude-8,opus,review,10150,hard,approved,,87.6,128,60724,6804711,7.2772,22,4,,,1.6,claude-8,none,,5,,,
+2026-12-29T21:01:12Z,52610923545,claude-7,sonnet+opus,review,10261,medium,approved,,9.6,12,6331,417286,0.7934,17,21,,,1.7,,none,,1,,,
+2026-12-29T21:04:57Z,52601273709,claude-7,opus,revise,10107,hard,approved,,18.1,38,19107,2162546,2.8992,10,22,,,0.7,claude-7,none,,2,,,
+2026-12-29T21:11:14Z,52613925117,claude-8,opus,review,10242,hard,reviewed,,2.4,18,16087,1103884,1.9041,6,12,,,,,none,,1,,,
+2026-12-29T21:14:40Z,52612546407,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,9.5,0,0,0,,,,,,,,none,,2,1,1,4
+2026-12-29T21:12:56Z,52612356337,muse-3,muse-spark-1.3-contributor,review,10262,medium,approved,,10,0,0,0,,,,,,5.3,,none,,1,,,
+2026-12-29T21:14:34Z,52603582410,muse-2,muse-spark-1.3-contributor,build,10252,medium,built,,32.5,0,0,0,,,,,,8.6,,none,,2,,,
