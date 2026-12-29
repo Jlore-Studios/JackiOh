@@ -3782,6 +3782,7 @@
       "queued_at": "2026-12-29T00:16:42Z",
       "run_id": "52416461056",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1780,
       "started_at": "2026-12-29T00:23:38Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -66745,9 +66746,33 @@
         "title": "Patch: a finished daily game from an older catalog version files no bug report, and a game's record folds with its dealt seats",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "40d61694495cbb2209f10d62a98915bed13a676b",
+        "issue": 10082,
+        "merged_at": "2026-12-29T02:20:33Z",
+        "n": 1780,
+        "pr": 10087,
+        "queued_at": "2026-12-29T02:20:33Z",
+        "sha": "f2acd4729afa838cb429c827936339377593cce2",
+        "status": "queued",
+        "title": "Patch: the dungeon run stops re-scanning the whole card pool to roll and open packs",
+        "tries": 0
       }
     ],
-    "count": 1779
+    "count": 1780
   },
   "statistics": {
     "at": "2026-12-29T02:15:27Z"
