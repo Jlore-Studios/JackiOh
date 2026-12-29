@@ -66464,7 +66464,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10108": {
+        "at": "2026-12-29T01:48:25Z",
+        "why": "bubblePlacement (useBubble.ts:19-26) caps only width and picks above-or-below, while .modifier-full sets no max-height, so a tall tray list can run off a 390x844 phone screen."
+      }
+    },
     "auto_approved": [
       "2026-12-28T01:51:04Z",
       "2026-12-28T01:51:04Z",
