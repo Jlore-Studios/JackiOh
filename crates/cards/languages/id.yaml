@@ -450,11 +450,11 @@
 #   Ringo -> Ringo
 #   River Loser -> Pecundang Sungai
 #   River Mobile Loser -> Pecundang Sungai Keliling
-#   Roll Lock: Bot -> Kunci Acak: Bawah
-#   Roll Lock: Jungle -> Kunci Acak: Hutan
-#   Roll Lock: Mid -> Kunci Acak: Tengah
-#   Roll Lock: Support -> Kunci Acak: Pendukung
-#   Roll Lock: Top -> Kunci Acak: Atas
+#   Roll Lock: Bot -> Kunci Peran: Bawah
+#   Roll Lock: Jungle -> Kunci Peran: Hutan
+#   Roll Lock: Mid -> Kunci Peran: Tengah
+#   Roll Lock: Support -> Kunci Peran: Pendukung
+#   Roll Lock: Top -> Kunci Peran: Atas
 #   Rollback -> Rollback
 #   Rollback Daemon -> Daemon Rollback
 #   Rona -> Rona
@@ -730,7 +730,7 @@ terms:
     "Disciple": "Murid"
     "Minion": "Antek"
     "Trace": "Jejak"
-    "Roll-Lock": "Kunci Acak"
+    "Roll-Lock": "Kunci Peran"
     "Token": "Token"
   tagsShort:
     "Human": "Manu"
@@ -796,7 +796,7 @@ terms:
     "Disciple": "Muri"
     "Minion": "Ante"
     "Trace": "Jejk"
-    "Roll-Lock": "Kack"
+    "Roll-Lock": "KPer"
   rarities:
     "Common": "Biasa"
     "Rare": "Langka"
@@ -1293,7 +1293,7 @@ sentences:
   "{seat} shuffled a card into the deck": "{seat}: mengocok kartu ke dalam Deck"
   "A hidden card was buffed": "Kartu tersembunyi di-Buff"
   "{target} gained +{attack}/+{health}": "{target} mendapatkan +{attack}/+{health}"
-  "{target} got {attack}/{health}": "{target} menjadi {attack}/{health}"
+  "{target} got {attack}/{health}": "{target} mendapatkan {attack}/{health}"
   "{target} lost {keyword}": "{target} kehilangan {keyword}"
   "{target} gained {keyword}": "{target} mendapatkan {keyword}"
   "{target} Plague Counters: {value}": "{target}, Penanda Wabah: {value}"
@@ -1749,7 +1749,7 @@ sentences:
   "Aura: Your Units have its stance: Immune to Spells, Armor {stanceArmor}, Indestructible or Evasive.\nStart of turn: Switch stance at random.": "Aura: Unitmu memiliki pendiriannya: Kebal Sihir, Zirah {stanceArmor}, Kebal Hancur, atau Elak.\nAwal giliran: Ganti pendirian secara acak."
   "Aura: Your Units have the stance you choose: Immune to Spells, Armor {stanceArmor}, Indestructible or Evasive.\nStart of turn: Choose another.": "Aura: Unitmu memiliki pendirian yang kamu pilih: Kebal Sihir, Zirah {stanceArmor}, Kebal Hancur, atau Elak.\nAwal giliran: Pilih yang lain."
   "Overload ({mana}), then Overload ({nextMana}) the turn after.\nYour next five turns: Coin, {fruits|Fruit|Fruits}, Mana Well, Radiant fusion, CN C35 Fighter.": "Beban Berlebih ({mana}), lalu Beban Berlebih ({nextMana}) giliran berikutnya.\nLima giliranmu berikutnya: Koin, {fruits} Buah, Sumur Mana, fusi Bercahaya, Pesawat Tempur C35 Tiongkok."
-  "Overload ({mana}), then Overload ({nextMana}) the turn after.\nYour next five turns: Radiant Coin, {fruits|Fruit|Fruits}, Mana Well, fusion and CN C35 Fighter.": "Beban Berlebih ({mana}), lalu Beban Berlebih ({nextMana}) giliran berikutnya.\nLima giliranmu berikutnya: Koin Bercahaya, {fruits} Buah, Sumur Mana, fusi, dan Pesawat Tempur C35 Tiongkok."
+  "Overload ({mana}), then Overload ({nextMana}) the turn after.\nYour next five turns: Radiant Coin, {fruits|Fruit|Fruits}, Mana Well, fusion and CN C35 Fighter.": "Beban Berlebih ({mana}), lalu Beban Berlebih ({nextMana}) giliran berikutnya.\nLima giliranmu berikutnya: Koin Bercahaya, {fruits} Buah Bercahaya, Sumur Mana Bercahaya, fusi Bercahaya, dan Pesawat Tempur C35 Tiongkok Bercahaya."
   "End of turn: Heal your unhurt hero and Units {percent}% of their missing Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown.": "Akhir giliran: Pulihkan pahlawan dan Unitmu yang tak terluka {percent}% dari Nyawa mereka yang hilang.\nAktifkan: Pulihkan semuanya {percent}% darinya. Jeda ekstra."
   "End of turn: Heal your unhurt hero and Units {percent}% of their max Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown.": "Akhir giliran: Pulihkan pahlawan dan Unitmu yang tak terluka {percent}% dari Nyawa maks mereka.\nAktifkan: Pulihkan semuanya {percent}% darinya. Jeda ekstra."
   "Animated on your turn, Pierce\nAttacks give +{gain} Attack; the third, Ignores Taunt.\nChoose one: First Strike and Rush; or Equip.": "Hidup di giliranmu, Tembus\nSerangan memberi +{gain} Serangan; yang ketiga, Mengabaikan Ejek.\nPilih satu: Serang Duluan dan Serbu; atau Pasang."
@@ -1774,7 +1774,7 @@ sentences:
   "Tradable\nEnd the turn: {ban}% you lose, {nothing}% nothing, {immune}% your hero is immune for {turns|turn|turns}.\nEmbiggened (+3): Lucky 3.": "Bisa Ditukar\nAkhiri giliran: {ban}% kamu kalah, {nothing}% tak terjadi apa-apa, {immune}% pahlawanmu kebal selama {turns} giliran.\nJumbo (+3): Hoki 3."
   "Tradable\nAbuse the glitch: {ban}% you lose, {nothing}% nothing, {immune}% your hero is immune for {turns|turn|turns}.\nEmbiggened (+3): Lucky 3.": "Bisa Ditukar\nManfaatkan glitch: {ban}% kamu kalah, {nothing}% tak terjadi apa-apa, {immune}% pahlawanmu kebal selama {turns} giliran.\nJumbo (+3): Hoki 3."
   "Indestructible\nCry: Add an Epic Disciple.\nQuest: Play its Heroic card.\nReward: Add an Epic, then a Legendary Disciple, then The Last Hero.": "Kebal Hancur\nPekik Tempur: Tambahkan satu Murid Epik.\nMisi: Mainkan kartu Heroiknya.\nHadiah: Tambahkan satu Epik, lalu satu Murid Legendaris, lalu Pahlawan Terakhir."
-  "Indestructible\nCry: Add a Radiant Epic Disciple.\nQuest: Play its Heroic card.\nReward: Radiant Epic, Legendary, The Last Hero.": "Kebal Hancur\nPekik Tempur: Tambahkan satu Murid Epik Bercahaya.\nMisi: Mainkan kartu Heroiknya.\nHadiah: Epik Bercahaya, Legendaris, Pahlawan Terakhir."
+  "Indestructible\nCry: Add a Radiant Epic Disciple.\nQuest: Play its Heroic card.\nReward: Radiant Epic, Legendary, The Last Hero.": "Kebal Hancur\nPekik Tempur: Tambahkan satu Murid Epik Bercahaya.\nMisi: Mainkan kartu Heroiknya.\nHadiah: Epik Bercahaya, Legendaris Bercahaya, Pahlawan Terakhir Bercahaya."
   "Indestructible\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nMighty at an empty deck.\nCry: Exile all your cards.": "Kebal Hancur\nHeroik: Aria Hijau, Sonata Cahaya Bintang, Requiem Besi, atau Nina Bobo Statis.\nPerkasa dengan Deck kosong.\nPekik Tempur: Asingkan semua kartumu."
   "Indestructible\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nAlways Mighty.\nCry: Exile all your cards.": "Kebal Hancur\nHeroik: Aria Hijau, Sonata Cahaya Bintang, Requiem Besi, atau Nina Bobo Statis.\nSelalu Perkasa.\nPekik Tempur: Asingkan semua kartumu."
   "Indestructible\nCry: {damage} Pierce damage to all enemy Units.\nActivate: Discover and fuse two ({humanCost}) or less Humans. Costs (0), Temporary {temporary}.": "Kebal Hancur\nPekik Tempur: {damage} kerusakan Tembus ke semua Unit musuh.\nAktifkan: Temukan dan fusikan dua Manusia berbiaya ({humanCost}) atau kurang. Berbiaya (0), Sementara {temporary}."
@@ -1820,13 +1820,13 @@ sentences:
   "Indestructible\nCry: A Radiant First Winter.\nQuest: Survive the Winters.\nReward: The next Winter, Radiant; then a Radiant Fimbulwinter replaces this.": "Kebal Hancur\nPekik Tempur: Musim Dingin Pertama Bercahaya.\nMisi: Selamat dari Musim-musim Dingin.\nHadiah: Musim Dingin berikutnya, Bercahaya; lalu Fimbulwinter Bercahaya menggantikan kartu ini."
   "Indestructible\nActivate: Summon a Frostburn and {giants|Hrimthurr|Hrimthurrs}.\nActivate: Permafrost {cards|card|cards} in their hand, or Coldsnap for them.": "Kebal Hancur\nAktifkan: Panggil satu Bakar Beku dan {giants} Hrimthurr.\nAktifkan: Permafrost {cards} kartu di tangan mereka, atau Jepretan Dingin untuk mereka."
   "Indestructible\nActivate: Summon a Radiant Frostburn and {giants|Hrimthurr|Hrimthurrs}.\nActivate: Permafrost {cards|card|cards} in their hand; Radiant Coldsnap for them.": "Kebal Hancur\nAktifkan: Panggil satu Bakar Beku Bercahaya dan {giants} Hrimthurr.\nAktifkan: Permafrost {cards} kartu di tangan mereka; Jepretan Dingin Bercahaya untuk mereka."
-  "Costs ({discount}) less each turn.\nSummon {turrets|Radiant Turret|Radiant Turrets}, {armories|Radiant Armory|Radiant Armories}, a Radiant Vain Crystal, Blackclaw and Ghostwing where each fits best.": "Berbiaya ({discount}) lebih murah tiap giliran.\nPanggil {turrets} Turet Bercahaya, {armories} Gudang Senjata Bercahaya, satu Kristal Sia-sia Bercahaya, Cakar Hitam, dan Sayap Hantu di tempat yang paling pas."
+  "Costs ({discount}) less each turn.\nSummon {turrets|Radiant Turret|Radiant Turrets}, {armories|Radiant Armory|Radiant Armories}, a Radiant Vain Crystal, Blackclaw and Ghostwing where each fits best.": "Berbiaya ({discount}) lebih murah tiap giliran.\nPanggil {turrets} Turet Bercahaya, {armories} Gudang Senjata Bercahaya, satu Kristal Sia-sia Bercahaya, Cakar Hitam Bercahaya, dan Sayap Hantu Bercahaya di tempat yang paling pas."
   "Cast on Discard. Disenchant: they discard {discards|random card|random cards}.\nEnd of turn: Exile a card in your graveyard.\nDeath: Summon an Echoes of the Forgotten.": "Dilontarkan saat dibuang. Urai: mereka membuang {discards} kartu acak.\nAkhir giliran: Asingkan satu kartu di kuburanmu.\nNapas Terakhir: Panggil satu Gema yang Terlupakan."
   "Cast on Discard. Disenchant: they discard {discards|random card|random cards}.\nEnd of turn: Exile a card in your graveyard.\nDeath: Summon a Radiant Echoes of the Forgotten.": "Dilontarkan saat dibuang. Urai: mereka membuang {discards} kartu acak.\nAkhir giliran: Asingkan satu kartu di kuburanmu.\nNapas Terakhir: Panggil satu Gema yang Terlupakan Bercahaya."
   "Flexible, Durability 3\nActivate 2: {damage} damage to an adjacent enemy Unit.\nActivate (2 Durability): Dash; {damage} damage and Freeze to enemy Units in the way.": "Luwes, Daya Tahan 3\nAktifkan 2: {damage} kerusakan ke satu Unit musuh sebelah.\nAktifkan (2 Daya Tahan): Meluncur; {damage} kerusakan dan Bekukan Unit musuh yang dilewati."
   "Flexible, Durability 5\nActivate 2: {damage} damage to an adjacent enemy Unit.\nActivate (2 Durability): Dash; {damage} damage and Freeze to enemy Units in the way.": "Luwes, Daya Tahan 5\nAktifkan 2: {damage} kerusakan ke satu Unit musuh sebelah.\nAktifkan (2 Daya Tahan): Meluncur; {damage} kerusakan dan Bekukan Unit musuh yang dilewati."
   "Summon Radiant River Loser and River Mobile Loser, triggering their Cries. Add Radiant Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner.": "Panggil Pecundang Sungai dan Pecundang Sungai Keliling Bercahaya, picu Pekik Tempur mereka. Tambahkan Skye, Mr. Vamos, Clove, Jafka, Ozo, dan Brim Stoner Bercahaya."
-  "Lucky 1\nCry: Flip {coins|coin|coins}. Summon a Radiant Minion on 0 heads, Crystal Miner on 1, Gold Miner on 2 or Minion Miner on 3.": "Hoki 1\nPekik Tempur: Lempar {coins} koin. Panggil satu Antek Bercahaya jika 0 gambar, Penambang Kristal jika 1, Penambang Emas jika 2, atau Penambang Antek jika 3."
+  "Lucky 1\nCry: Flip {coins|coin|coins}. Summon a Radiant Minion on 0 heads, Crystal Miner on 1, Gold Miner on 2 or Minion Miner on 3.": "Hoki 1\nPekik Tempur: Lempar {coins} koin. Panggil satu Antek Bercahaya jika 0 gambar, Penambang Kristal Bercahaya jika 1, Penambang Emas Bercahaya jika 2, atau Penambang Antek Bercahaya jika 3."
   "Reveals when your Unit would die on their turn: Bounce it and make it Radiant. With Ranged, it can attack once from hand; then it's resummoned.": "Terungkap saat Unitmu akan mati di giliran mereka: Pulangkan dan jadikan Bercahaya. Dengan Jarak Jauh, ia bisa menyerang sekali dari tangan; lalu dipanggil lagi."
   "Cry: Place {smokes|Smoke|Smokes} on either side.\nAura: Yours give your Units Frenzy.\nEnd of turn: Each of theirs Burns {burn} its lane, else hero.": "Pekik Tempur: Taruh {smokes} Asap di kedua sisi.\nAura: Milikmu memberi Amukan ke Unitmu.\nAkhir giliran: Masing-masing milik mereka memberi Luka Bakar {burn} ke jalurnya, jika tidak ke pahlawan."
   "Ranged; hits apply Toxic.\nHeroic: Mercy Is Not Forgiveness, Caressing Moonlight, Twilight Trill or Gentle but Cruel.\nMighty at {instances} hits dealt.": "Jarak Jauh; pukulan menerapkan Toksin.\nHeroik: Ampunan Bukanlah Maaf, Belaian Cahaya Bulan, Kicau Senja, atau Lembut tapi Kejam.\nPerkasa dengan {instances} pukulan."
