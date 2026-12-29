@@ -2689,6 +2689,15 @@
       "failures": 0,
       "feedback_since": "2026-12-29T02:34:56Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-29T02:48:27Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "## State\n\nCI `db (store contract)` failure (`pins_a_ranked_result`: got `[94, 94]`, wanted `[92, 92]`) is not this branch's doing. Ran `sh crates/server/tests/db/run.sh` locally on this head (main merged in, `2922c3821`): green, `376 passed; 0 failed`, `pins_a_ranked_result ... ok` against the branch's `RANKED_RESULT_ROUND_TRIPS = 89`. Branch diff touches no server/store code (cards text, glossary, tutorial seed, audit doc only), and `origin/main` still pins `89`, so the queue build's `92` expectation came from other heads in the merge queue, not this diff. Changed nothing; tree clean.\n\nNext: harness re-runs CI on this head with no commit (`ci_local: passed`).\n\n## Log\n\n- Verified branch diff is cards/glossary/tutorial/audit only; `round_trips.rs` untouched at `89` on both branch and `origin/main`.\n- Ran `sh crates/server/tests/db/run.sh` (both DB kinds): exit 0, final shard `376 passed; 0 failed`, `pins_a_ranked_result ... ok`.\n- Checked `git status` clean, no containers, no `../jackioh-wt/` worktrees left.\n",
+        "provider": "muse-2",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious+ is read for the card-text audit, like every older set\", \"ci_local\": \"passed\"} -->\n- ## Report\n- **CI failure (`db (store contract)` \u2192 `pins_a_ranked_result`): not this branch's doing, changed nothing.**\n- - The queue build wanted `[92, 92]` round trips and saw `[94, 94]`. This branch and `origin/main` both pin `RANKED_RESULT_ROUND_TRIPS = 89` in [round_trips.rs](crates/server/tests/store/round_trips.rs), so the `92` expectation came from other heads in that merge-queue build, not from this diff.\n- - This branch touches no store code: only `catalog.json`, `card-text.yaml`, `chinese.json`, the pending audit fragment, `glossary.json`, `rules.test.ts`, `finale.ts`, and the audit doc.\n- - Ran the failing check locally as CI runs it, on this head with `main` merged in:\n- ```\n- sh crates/server/tests/db/run.sh\n- test store::round_trips::pins_a_ranked_result ... ok\n- test result: ok. 376 passed; 0 failed\n- ```\n- Exit 0, tree left clean, no worktrees or containers behind. The harness can re-run CI on this head with no commit.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10053 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10053/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 10016,
       "kind": "revise",
