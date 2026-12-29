@@ -9150,6 +9150,13 @@
     "10210": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T13:21:16Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: no engine rules, AI, cross-crate design, migration or large change; the alert looks like a false positive for a person to dismiss, so no code changes"
+      },
       "kind": "build",
       "live": "planning",
       "owner": "claude-3",
