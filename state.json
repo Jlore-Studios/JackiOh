@@ -10786,6 +10786,8 @@
       }
     },
     "10261": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T20:11:47Z",
@@ -10799,8 +10801,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; ls apps/web/src/shop apps/web/src/packs; wc -l apps/web/src/shop/* apps/web/src/packs/*\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10188/apps/web/src/shop/PackDetail.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10188/apps/web/src/shop/pack-grid.css\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10188/apps/web/src/packs/PackObject.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10188/apps/web/src/packs/pack-object.css\"}\n- Bash: {\"command\": \"cd apps/web/src; cat shop/shop.ts | sed -n 1,313p; grep -n \\\"R1018\\\\|reduce motion stills\\\\|detailObject\\\\|shop-detail\\\\|function open\\\\|^function\\\\|^const\\\\|^describe\\\\|^import\\\\|setFxS\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10188/apps/web/src; sed -n 195,261p packs/PackObject.test.tsx; sed -n 200,260p shop/Shop.test.tsx; sed -n 700,745p shop/Shop.test.tsx; sed -n 1780,18\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10188; cat e2e/cypress/component/shop-screen.cy.tsx; cat spec/rulings/R10187000.md spec/pending/10187.md 2>/dev/null; ls spec/pending spec/rulings | \u2026\n- Bash: {\"command\": \"sed -n 70,420p e2e/cypress/component/shop-screen.cy.tsx\"}\n- Bash: {\"command\": \"cat spec/rulings/R10187000.md spec/pending/10187.md 2>/dev/null; ls spec/pending | tail -5; grep -n \\\"SHOP_DETAIL\\\\|SHOP_QTY\\\\|SHOP_\\\" e2e/support/testids.ts | head -30; grep -n \\\"PackDe\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -rn \\\"\\\\-\\\\-pack-foil\\\\|\\\\-\\\\-pack-accent\\\\|\\\\-\\\\-pack-crimp\\\\|\\\\-\\\\-pack-ink\\\\|\\\\-\\\\-pack-glow\\\" --include=*.css --include=*.tsx . | grep -v \\\"packs/pack-object.cs\u2026\n- said: The plan matches the code. Implementing it now.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10188 && cat > /tmp/edit.py <<'EOF'\\nimport re\\ndef sub(p, old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) >= 1, (p, old)\\n s = s.repl\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(p, old, new):\\n s = open(p).read(); assert old in s, old; open(p,\\\"w\\\").write(s.replace(old,new,1))\\np=\\\"apps/web/src/shop/Shop.test.tsx\\\"\\nsub(p,\\\" expectA\u2026\n- Bash: {\"command\": \"printf '%s\\\\n' \\\"$(tail -n1 spec/rulings/R10188000.md)\\\" > spec/pending/10188.md; sed -n 420,620p e2e/cypress/component/shop-screen.cy.tsx; grep -n \\\"shots\\\\|SHOTS\\\\|expose\\\" e2e/cypress\u2026\n- Bash: {\"command\": \"sed -n 420,482p apps/web/src/surfaces.test.ts; grep -n \\\"gradient\\\" apps/web/src/surfaces.css | head; grep -n \\\"pack-object.css\\\\|shop/\\\" apps/web/src/surfaces.test.ts\"}\n- Bash: {\"command\": \"grep -n \\\"function offSurface\\\\|function offShadow\\\" -A25 apps/web/src/surfaces.test.ts\"}\n- Bash: {\"command\": \"cat > /tmp/edit2.py <<'EOF'\\ndef sub(p, old, new):\\n s = open(p).read(); assert old in s, old; open(p,\\\"w\\\").write(s.replace(old,new,1))\\np=\\\"apps/web/src/shop/pack-grid.css\\\"\\ns=open(p)\u2026\n- said: The unit tests, stylesheet scans and spec check pass. Now I'll run the browser component spec, with screenshots and film.\n- Bash: {\"command\": \"cd e2e && timeout 590 pnpm exec cypress run --component --browser chrome --spec cypress/component/shop-screen.cy.tsx --expose shots=1 --config video=true > /tmp/cy.log 2>&1; echo $?; gre\u2026\n- said: All 51 component tests pass. Checking the screenshots by eye.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10188/e2e/artifacts/component/screenshots/shop-screen.cy.tsx/shop-stage/desktop-five.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10188/e2e/artifacts/component/screenshots/shop-screen.cy.tsx/shop-stage/phone-five.png\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10188; find e2e/artifacts -name \\\"*.mp4\\\"; which ffmpeg; git status --short\"}\n- said: The five packs fit on desktop and phone, but the far ones show only slivers. I'll fan them a little wider, re-run the spec, and find where the film went.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10188; sed -i 's/--shop-slot-x: -22%;/--shop-slot-x: -27%;/; s/--shop-slot-x: 22%;/--shop-slot-x: 27%;/; s/--shop-slot-x: -40%;/--shop-slot-x: -48%;/\u2026\n- Bash: {\"command\": \"sed -n 85,112p /tmp/cy.log\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10188; sed -i 's/--shop-slot-x: -27%;/--shop-slot-x: -25%;/; s/--shop-slot-x: 27%;/--shop-slot-x: 25%;/; s/--shop-slot-x: -48%;/--shop-slot-x: -44%;/\u2026\n- said: All 51 pass with the new spacing, and the film was written. One more look, then typecheck and lint.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10188/e2e/artifacts/component/screenshots/shop-screen.cy.tsx/shop-stage/desktop-five.png\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10188; pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm --dir e2e typecheck:component 2>&1 | tail -5; pnpm exec eslint apps/web/src/shop apps/web/s\u2026\n- said: The web typecheck crashed inside `node` without reporting type errors. Re-running it with a larger heap.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10188; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -8; echo \\\"exit ${PIPESTATUS[0]}\\\"; pnpm exec eslint apps/web\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10188; cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone and verified (unit tests, 51/51 component tests, typecheck, eslint, spec check). Departures: st\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a pack's page in the Shop shows the packs you are buying on a stage\"} --> A pack's page in the Shop now stands the pack on a stage in the set's colors, and the quantity shows there as packs, up to five (`STAGE_PACKS_MAX`). The number and total change at\u2026"
       },
       "issue": 10188,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T20:49:33Z",
         "from_run": "52604243707",
         "gates": [
           {
@@ -10919,7 +10924,14 @@
         "source": "build",
         "until": "2026-12-29T21:17:52Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-29T20:47:52Z",
+      "run_id": "pending:3dc25cd2-1798577314",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T20:49:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47105,9 +47117,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T20:40:26Z",
+    "at": "2026-12-29T20:49:33Z",
     "url": "",
-    "what": "review #10259 on claude-4"
+    "what": "review #10261 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-29T20:38:35Z",
