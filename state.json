@@ -6259,7 +6259,16 @@
       "failures": 0,
       "feedback_since": "2026-12-29T03:29:04Z",
       "issue": 10126,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "31648d1a59fb193dda9ed38cf84176d787eb7f2d",
+        "tiers": {}
+      }
     },
     "7962": {
       "action": "build",
