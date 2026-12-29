@@ -16,8 +16,8 @@ const OG_HEIGHT = 630;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "apps", "web", "public", "og.png");
-const ALEGREYA = join(ROOT, "apps", "web", "public", "fonts", "alegreya-5.3.0-latin-wght-normal.woff2");
-const INTER = join(ROOT, "apps", "web", "public", "fonts", "inter-5.3.0-latin-wght-normal.woff2");
+const ALEGREYA = join(ROOT, "apps", "web", "public", "fonts", "alegreya-6.0.0-latin-wght-normal.woff2");
+const INTER = join(ROOT, "apps", "web", "public", "fonts", "inter-6.0.0-latin-wght-normal.woff2");
 
 // Five fanned card backs, left to right: arc centers and leans measured off the original fan.
 const CARD_W = 132;

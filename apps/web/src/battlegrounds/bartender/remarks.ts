@@ -33,7 +33,7 @@ export type Remark = {
 const chatter = (chance: number, ...pools: string[]): Remark => ({ pools, chance, pressing: false, waitMs: CHATTER_WAIT_MS });
 const pressing = (chance: number, ...pools: Moment[]): Remark => ({ pools, chance, pressing: true, waitMs: PRESSING_WAIT_MS });
 
-const TRIBE_MOMENT: Readonly<Record<BgTribe, Moment>> = { Human: "human", Felinor: "felinor", Plagiarized: "plagiarized", Fleet: "fleet", Beast: "beast" };
+const TRIBE_MOMENT: Readonly<Record<Exclude<BgTribe, "All">, Moment>> = { Human: "human", Felinor: "felinor", Plagiarized: "plagiarized", Fleet: "fleet", Beast: "beast" };
 
 /** Cards that are a joke before anyone says a word. */
 export const JOKES: ReadonlySet<string> = new Set([
@@ -64,7 +64,7 @@ function momentsOf(card: BgCardView): readonly Moment[] {
   const { attack, health, tribes = [] } = found.entry;
   const size: Moment[] = attack + health >= BIG_STATS ? ["big"] : attack + health <= SMALL_STATS ? ["small"] : [];
   // One of every tribe is a word on none.
-  const kin = tribes.length > 2 ? [] : tribes.map((tribe) => TRIBE_MOMENT[tribe]);
+  const kin = tribes.length > 2 ? [] : tribes.flatMap((tribe) => (tribe === "All" ? [] : [TRIBE_MOMENT[tribe]]));
   return [...joke, ...size, ...kin, "play"];
 }
 

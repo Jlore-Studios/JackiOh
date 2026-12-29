@@ -896,6 +896,10 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
     reason: "a game of Battlegrounds seats up to 8",
   },
   {
+    key: "A card's strongest form, a Unit with {factor} times its Attack and Health. {copies} copies of a Unit make one",
+    reason: "three copies fuse",
+  },
+  {
     key: "{copies} copies of a Unit become one Radiant copy with {factor} times its Attack and Health. It keeps what the copies gained.",
     reason: "three copies fuse",
   },

@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { shellTestid } from "../auth/testids.ts";
 import { soundTablesNow } from "../audio/soundTablesLoader.ts";
 import { flavourNow } from "../cards/flavour.ts";
+import { BUILT, NO_BUILD } from "../test/builtClient.ts";
 import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
 import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
 import "../audio/engine.ts";
@@ -18,7 +19,6 @@ import "../routes/landing.tsx";
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const SRC = join(WEB, "src");
-const BUILT = join(WEB, "dist");
 const PATCHES = join(WEB, "../../crates/cards/patches/patches.json");
 const SOURCE = join(SRC, "patches/source.ts");
 
@@ -34,10 +34,10 @@ const SOURCE = join(SRC, "patches/source.ts");
  * #4435, #4428, #4444, #4517, #4714 and #8811 (the animation planner, the move rules and the Dev tools:
  * 368,048 bytes measured, down from 386,130) and #9059 (the inbox's panel and the match result it brought:
  * 366,307 bytes measured, down from 372,917) and #9112 (the painters of three card sets and the Starships:
- * 323,399 bytes measured, down from 366,454), each of which would cross it again if its moved
- * data came back.
+ * 323,399 bytes measured, down from 366,454) and #3499 again (the Mythics' dioramas, once CI ran this file on a build
+ * again: 324,706 bytes measured, down from 336,564), each of which would cross it again if its moved data came back.
  */
-const FIRST_LOAD_GZIP_BUDGET_BYTES = 335_872; // 41 × 8192
+const FIRST_LOAD_GZIP_BUDGET_BYTES = 331_776; // 81 × 4096
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -359,10 +359,31 @@ it("#9112 the entry's static graph holds no card painter", () => {
   }
 });
 
-it("#9112 each painter's probe is in that painter alone", () => {
+/** #3499: two dioramas' own slice names, runtime strings found in `src` outside the tests only in their files. */
+const DIORAMA_PROBES: Readonly<Record<string, string>> = {
+  "cards/art/dioramas/core/myPawn.ts": "enemy pieces",
+  "cards/art/dioramas/stinkyscapeplus/foreshadow.ts": "cables and ore",
+};
+
+it("#3499 the entry's static graph holds no Mythic's diorama", () => {
+  // One file a card, so each new Mythic would add to every visitor's first load. They ride the scene tables' chunk;
+  // `index.ts`, which the faces read them through, keeps to the slot it fills.
+  const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
+  expect(reachable).toContain("cards/art/dioramas/index.ts");
+  expect([...reachable].filter((path) => path === "cards/art/dioramas/table.ts" || /^cards\/art\/dioramas\/[^/]+\//u.test(path))).toEqual([]);
+  const table = join(SRC, "cards/art/dioramas/table.ts");
+  const importers = sources(SRC).filter((path) => {
+    // `import type` lines emit no bytes: only a value import joins the chunk.
+    const text = readFileSync(path, "utf8").split("\n").filter((line) => !/^\s*import\s+type\b/u.test(line)).join("\n");
+    return [...text.matchAll(/(?:from\s+|import\(\s*)["']([^"']+)["']/gu)].some((match) => resolveRelative(path, match[1] ?? "") === table);
+  });
+  expect(importers.map((path) => relative(SRC, path))).toEqual(["cards/art/sceneData.ts"]);
+});
+
+it("#9112 #3499 each painter's and diorama's probe is in its file alone", () => {
   const files = sources(SRC).map((path): [string, string] => [relative(SRC, path), readFileSync(path, "utf8")]);
-  for (const [painter, probe] of Object.entries(PAINTER_PROBES)) {
-    expect(files.filter(([, text]) => text.includes(probe)).map(([rel]) => rel)).toEqual([painter]);
+  for (const [holder, probe] of Object.entries({ ...PAINTER_PROBES, ...DIORAMA_PROBES })) {
+    expect(files.filter(([, text]) => text.includes(probe)).map(([rel]) => rel)).toEqual([holder]);
   }
 });
 
@@ -488,7 +509,7 @@ it("#4222 no non-test module statically imports scene data", () => {
   }
 });
 
-describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
+describe.skipIf(NO_BUILD)("#3499 first load", () => {
   /** The entry script and every file it preloads, as files under the built site. */
   function entryAndPreloads(): string[] {
     const html = readFileSync(join(BUILT, "index.html"), "utf8");
@@ -604,11 +625,11 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
     }
   });
 
-  it("#9112 the entry chunk and its preloads hold no card painter", () => {
+  it("#9112 #3499 the entry chunk and its preloads hold no card painter or diorama", () => {
     const texts = entryAndPreloads().map((file) => readFileSync(file, "utf8"));
     // Each must be in some built script, or it would pass vacuously.
     const scripts = [...builtScripts().values()];
-    for (const probe of Object.values(PAINTER_PROBES)) {
+    for (const probe of Object.values({ ...PAINTER_PROBES, ...DIORAMA_PROBES })) {
       expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
       for (const text of texts) expect(text).not.toContain(probe);
     }

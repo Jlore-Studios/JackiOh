@@ -107,6 +107,8 @@
 //!    reason (CLAUDE.md rule 15).
 //!  - Frame probe (#9875): `e2e/scripts/frame-probe.sh` rebuilds the root's `target/release/jackioh`,
 //!    which spec 50 folds with, before the client, and builds nothing on a busy port.
+//!  - Drone lights (#10194): no brief in `docs/art-direction/groups/drones.json` says red, crimson or
+//!    scarlet, as that swarm's lights are cyan and the red eyes are the war machines' (CLAUDE.md rule 15).
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -13260,4 +13262,50 @@ fn frame_probe_builds_the_jackioh_binary_its_spec_folds_with() {
         !calls.contains("cargo ") && !calls.contains("build:e2e"),
         "a busy port still built:\n{calls}"
     );
+}
+
+/// The cards of an art-direction group whose brief holds `red`, `crimson` or `scarlet` as a whole
+/// word, in any case.
+fn red_briefs(group: &Value) -> Vec<String> {
+    let cards = group["cards"].as_object().expect("the group's cards");
+    cards
+        .iter()
+        .filter(|(_, card)| {
+            let brief = card["brief"].as_str().expect("a card's brief");
+            brief.split(|c: char| !c.is_alphabetic()).any(|word| {
+                ["red", "crimson", "scarlet"]
+                    .iter()
+                    .any(|red| word.eq_ignore_ascii_case(red))
+            })
+        })
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+#[test]
+fn drone_briefs_ask_for_no_red_light() {
+    let path = repo().join("docs/art-direction/groups/drones.json");
+    let text = fs::read_to_string(&path).expect("drones.json");
+    let group: Value = serde_json::from_str(&text).expect("drones.json parses");
+    assert_eq!(
+        red_briefs(&group),
+        Vec::<String>::new(),
+        "the drone swarm is cyan and the red eyes are the war machines': these briefs in \
+         docs/art-direction/groups/drones.json ask for red (#10194)"
+    );
+}
+
+#[test]
+fn the_red_light_scan_finds_a_planted_red_eye() {
+    let group = serde_json::json!({ "cards": {
+        "eye": { "brief": "A drone with one red sensor eye." },
+        "glow": { "brief": "Red underglow and black smoke." },
+        "nebula": { "brief": "A CRIMSON nebula." },
+        "hot": { "brief": "Scarlet-hot plating." },
+        "cyan": { "brief": "A drone with one cyan light." },
+        "word": { "brief": "Scattered, shredded parts, tired and bored." }
+    } });
+    let mut found = red_briefs(&group);
+    found.sort();
+    assert_eq!(found, ["eye", "glow", "hot", "nebula"]);
 }

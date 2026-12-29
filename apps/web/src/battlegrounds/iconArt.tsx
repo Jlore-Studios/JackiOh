@@ -106,13 +106,6 @@ const ART: Readonly<Record<string, readonly Shape[]>> = {
     ["lacquer-400", box(2, 21, 16, 9)],
     ["copper-400", box(18, 21, 12, 9)],
   ],
-  badge: [
-    ["blue-800", "M10 17L5 30L10.5 28L14 31L17 19z"],
-    ["blue-800", "M22 17L27 30L21.5 28L18 31L15 19z"],
-    ["ink-400", spikes(16, 12, 10, 12, 9.5)],
-    ["parchment", disc(16, 12, 6.5)],
-    ["gold-300", spikes(16, 12.3, 5, 5, 2.3), "flat"],
-  ],
   candle: [
     ["slate-400", "M2 30V19A8 8 0 0 1 18 19V30z"],
     ["slate-700", "M10 16v8M7 19h6", 2],
@@ -174,12 +167,6 @@ const ART: Readonly<Record<string, readonly Shape[]>> = {
     ["gold-300", "M16 6L25 9V16Q24.5 23 16 26.5Q7.5 23 7 16V9z"],
     ["brass-600", "M16 7.5L23.8 10V16Q23.5 22 16 25z", "flat"],
   ],
-  flags: [
-    ["brass-300", "M11.5 4L21.5 30", 2.2],
-    ["brass-300", "M20.5 4L10.5 30", 2.2],
-    ["red-600", "M11.5 2Q6 7 0.5 6L5 18.5Q11 19 16 14z"],
-    ["ink-400", "M20.5 2Q26 7 31.5 6L27 18.5Q21 19 16 14z"],
-  ],
   snare: [
     ["slate-700", box(0.5, 12.5, 31, 8)],
     ["slate-400", oval(16, 16.5, 13.5, 14)],
@@ -193,6 +180,19 @@ const ART: Readonly<Record<string, readonly Shape[]>> = {
     ["slate-100", "M14 8L6 1Q-2 12 6 23L14 17z"],
     ["slate-100", "M18 8L26 1Q34 12 26 23L18 17z"],
     ["gold-300", box(12, 6.5, 8, 12)],
+  ],
+  apple: [
+    ["wood-600", "M16 8Q16 3 19 1", 2],
+    ["jade-400", "M18 5Q21 0 28 2Q25 8 18 5z"],
+    ["red-600", "M16 8Q22 4 27 8Q33 14 28 24Q24 32 16 30Q8 32 4 24Q-1 14 5 8Q10 4 16 8z"],
+    ["gold-300", spikes(16, 19.5, 5, 8, 3.6)],
+  ],
+  "punch-card": [
+    ["parchment", "M1.5 5H25L30.5 10.5V27H1.5z"],
+    ["red-600", box(1.5, 5, 6, 22), "flat"],
+    [INK, `${disc(12, 12, 2)}${disc(18, 12, 2)}${disc(12, 20.5, 2)}`, "flat"],
+    ["gold-300", disc(22, 20.5, 5.5)],
+    [INK, "M19.5 20.5L21.5 22.5L24.8 18.5", 1.8],
   ],
   // Prismatic.
   "coin-hand": [

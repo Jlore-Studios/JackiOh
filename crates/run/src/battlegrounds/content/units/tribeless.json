@@ -104,8 +104,10 @@
     "tier": 4,
     "attack": 2,
     "health": 2,
-    "rules": [{"on": "cry", "effects": [{"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}]}],
-    "radiantRules": [{"on": "cry", "effects": [{"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}]}]
+    "text": "Equip\nCry: Gain 2 random combat keywords.",
+    "radiantText": "Equip\nCry: Gain 3 random combat keywords.",
+    "rules": [{"on": "cry", "effects": [{"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}]}],
+    "radiantRules": [{"on": "cry", "effects": [{"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}]}]
   },
   {
     "id": "bg-unan",
