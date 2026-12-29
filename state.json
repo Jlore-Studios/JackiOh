@@ -9123,6 +9123,7 @@
       "queued_at": "2026-12-29T12:17:20Z",
       "run_id": "52519227685",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1810,
       "started_at": "2026-12-29T12:19:59Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -71447,9 +71448,33 @@
         "title": "Patch: an out-of-range Confirm answers a tap with its count words",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "7937008c7c23743c451d8463ef901c9e3161755f",
+        "issue": 10145,
+        "merged_at": "2026-12-29T12:50:49Z",
+        "n": 1810,
+        "pr": 10208,
+        "queued_at": "2026-12-29T12:50:49Z",
+        "sha": "06b1b582b3103f936e6c5d43ae808b748abb4098",
+        "status": "queued",
+        "title": "Patch: the AI screens its Evasive weight",
+        "tries": 0
       }
     ],
-    "count": 1809
+    "count": 1810
   },
   "statistics": {
     "at": "2026-12-29T12:38:03Z"
