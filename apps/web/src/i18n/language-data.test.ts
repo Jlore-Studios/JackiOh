@@ -293,6 +293,35 @@ function hangsEnding(text: string): boolean {
   return /}(?:"|“|”)?('|’|[a-zçğıöşü])/.test(text) || /}(?:"|“|”)? (mı|mi|mu|mü|de|da)(?![a-zçğıöşü])/.test(text);
 }
 
+/** The interface lines whose `{name}` is a player, the only ones that may call it "oyuncu". */
+const TURKISH_PLAYER_LINES: ReadonlySet<string> = new Set([
+  "{name}'s lobby · {mode}",
+  "{name}'s co-op lobby · {difficulty}",
+  "A new daily challenge to {name}, at the same mode and time per move.",
+  "{name}'s ghost",
+  "The board, seen from {name}'s side",
+  "{name}'s hand",
+  "{name}'s seat",
+  "Remove {name}",
+]);
+
+/** The words Turkish settles where English has one word for two things, or where the plain word is a wrong one. */
+const TURKISH_WORDS: readonly { readonly english: RegExp; readonly says: RegExp; readonly never?: RegExp }[] = [
+  { english: /\bCr(?:y|ies)\b/, says: /Savaş Nara/, never: /(?<!Savaş )Nara/ },
+  { english: /\b(?:Rare|Epic|Legendary|[Cc]ard|[Cc]osmetic) tokens?\b/, says: /kupon/i, never: /[Jj]eton/ },
+  { english: /\b[Bb]ot tokens?\b/, says: /anahtar/i, never: /[Jj]eton/ },
+  { english: /\bpity\b/i, says: /garanti/i },
+  { english: /\b[Cc]hallenge/, says: /meydan oku/i },
+  { english: /\bpermanents?\b/, says: /kalıcı kart/i },
+  { english: /\bheads\b/, says: /tura/ },
+  { english: /\btails\b/, says: /yazı/ },
+];
+
+/** The numbers written out in a sentence, its placeholders left out. */
+function writtenNumbers(text: string): string[] {
+  return text.replace(/\{[^{}]*\}/g, "").match(/\d+/g) ?? [];
+}
+
 describe("R9596000 Turkish", () => {
   it("R9596000 Turkish puts no ending or particle on a filled-in word", () => {
     expect(hangsEnding("{name}'yi")).toBe(true);
@@ -319,5 +348,45 @@ describe("R9596000 Turkish", () => {
         if (typeof faced === "string") expect(faced, english).toBe(turkish);
       }
     }
+  });
+
+  /** Every sentence of both files, English beside Turkish. */
+  const pairs = (): [string, string][] => [
+    ...Object.entries(trInterface as Dictionary).filter((pair): pair is [string, string] => typeof pair[1] === "string"),
+    ...Object.entries((trCards as unknown as TrCards).sentences),
+  ];
+
+  it("R9596000 Turkish writes the log's seats as labels that suit you and the opponent", () => {
+    // "sen" and "rakip" fill these in, so a possessive ending fits neither: `{whose} destesinden`, `{whose}: destesi`.
+    const label = /\{(?:whose|seat)\}(?=[:.,)]| \(|$)/;
+    const person = /\{(?:whose|seat)\}: (?:\{\w+\} )?(?:deste|el|tahta|tur|oyun|sır|mezarlığ|sahas)(?:i|ı|u|ü|si|sı|sine|sından|sinden|ine|ına|ini|ını|una)(?![a-zçğıöşü])/;
+    expect(person.test("{whose}: destesi boş")).toBe(true);
+    expect(person.test("{whose}: deste boş")).toBe(false);
+    const lines = pairs().filter(([, turkish]) => /\{(?:whose|seat)\}/.test(turkish));
+    expect(lines.length).toBeGreaterThan(50);
+    expect(lines.filter(([, turkish]) => !label.test(turkish) || person.test(turkish))).toEqual([]);
+  });
+
+  it("R9596000 Turkish calls only a player oyuncu", () => {
+    const wrong = pairs().filter(([english, turkish]) => /\} oyuncusu/.test(turkish) && !TURKISH_PLAYER_LINES.has(english));
+    expect(wrong).toEqual([]);
+  });
+
+  it("R9596000 Turkish keeps one word for each thing", () => {
+    for (const { english, says, never } of TURKISH_WORDS) {
+      const lines = pairs().filter(([key]) => english.test(key));
+      expect(lines.length, String(english)).toBeGreaterThan(0);
+      const wrong = lines.filter(([, turkish]) => !says.test(turkish) || never?.test(turkish) === true);
+      expect(wrong.filter(([key]) => key !== "A battle cry"), String(english)).toEqual([]);
+    }
+  });
+
+  it("R9596000 Turkish keeps every number the English writes", () => {
+    // "Best of 1" and "1st place" are words in Turkish: Tek maç, Birincilik.
+    const wrong = pairs().filter(([english, turkish]) => {
+      const kept = writtenNumbers(turkish);
+      return !/Best of 1|1st place/.test(english) && writtenNumbers(english).some((number) => !kept.includes(number));
+    });
+    expect(wrong).toEqual([]);
   });
 });
