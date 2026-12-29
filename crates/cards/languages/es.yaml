@@ -71,6 +71,8 @@ terms:
     "Minion": "Esbirro"
     "Trace": "Rastro"
     "Roll-Lock": "Rol fijo"
+    "Beast": "Bestia"
+    "Fleet": "Flota"
     "Token": "Ficha"
   tagsShort:
     "Human": "Hum"
@@ -137,6 +139,8 @@ terms:
     "Minion": "Esb"
     "Trace": "Rstr"
     "Roll-Lock": "Rol"
+    "Beast": "Best"
+    "Fleet": "Flot"
   rarities:
     "Common": "Común"
     "Rare": "Rara"

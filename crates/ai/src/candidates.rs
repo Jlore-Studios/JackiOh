@@ -1129,11 +1129,14 @@ fn pool(
 ) -> Vec<ActionBody> {
     let skipped = subsystems::AI_SKIPPED_ACTIONS;
     let log = &state.players[seat].turn_log;
+    let piloted = subsystems::autopilot::plays_turn_of(state, seat);
     let legal: Vec<ActionBody> = legal
         .into_iter()
         .filter(|action| {
             let kind = action.action_type();
             !skipped.contains(&kind)
+                // R1183003: a line of its turn holds only what the autopilot takes.
+                && (!piloted || subsystems::autopilot::takes(kind))
                 && kind != ActionType::Mulligan
                 && !played_out(log, action)
                 && !free_activates_spent(state, action)

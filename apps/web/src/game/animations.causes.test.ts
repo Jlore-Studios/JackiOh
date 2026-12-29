@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import { baseView, unit, withEvents } from "../test/fixtures.ts";
 import { legibilityBatch, playBatch, type LegibilityBatch } from "../test/legibilityClip.ts";
-import { MIN_ENTRY_MS, createAnimationQueue, planEntries, type AnimationEntry } from "./animations.ts";
-import { CAUSE_BEAT_MS, CAUSE_FLOOR_MS, CHAIN_LONG_CAUSES, causePlan, isCauseBeat, type EventCause } from "./causes.ts";
+import { MIN_ENTRY_MS, createAnimationQueue, planEntries, spanMs, type AnimationEntry } from "./animations.ts";
+import { CAUSE_BEAT_MS, CAUSE_FLOOR_MS, CHAIN_LONG_CAUSES, causeEntries, causePlan, isCauseBeat, timeBeats, withBeats, type EventCause } from "./causes.ts";
 
 const SCENARIOS = ["joggs-box", "death-chain", "worst-2"] as const;
 const BOX = "classicplus-047";
@@ -21,7 +21,7 @@ function shownMs(entries: readonly AnimationEntry[], beat: AnimationEntry): numb
   for (let i = entries.indexOf(beat) - 1; i >= 0; i -= 1) {
     const entry = entries[i];
     if (entry === undefined || entry.beat !== undefined) break;
-    ms += entry.durationMs;
+    ms += spanMs(entry);
   }
   return ms;
 }
@@ -59,7 +59,8 @@ describe("R8519000 a batch plays each cause, then its effects", () => {
     for (const beat of beats) expect(shownMs(entries, beat)).toBeGreaterThanOrEqual(CAUSE_BEAT_MS);
   });
 
-  it("R8519000 a plain attack's kill counts the lunge as its cause's time", () => {
+  /** An attack whose lunge is followed at once by a hit of the attacker's, as a cause names it. */
+  const attackBatch = (): LegibilityBatch => {
     const view = baseView();
     const [mine, theirs] = [unit("p1", { instanceId: "a" }), unit("p2", { instanceId: "b" })];
     const board = { ...view, you: { ...view.you, units: [mine, ...view.you.units.slice(1)] }, opponent: { ...view.opponent, units: [theirs, ...view.opponent.units.slice(1)] } };
@@ -68,12 +69,47 @@ describe("R8519000 a batch plays each cause, then its effects", () => {
       { type: "damage", sourceId: "a", targetId: "b", amount: 3, combat: true },
     ];
     const causes: EventCause[] = [{}, { sourceId: "a", parent: 0, depth: 1 }];
-    const batch: LegibilityBatch = { before: board, after: withEvents(board, events), fresh: events, causes };
-    const { entries } = playBatch(batch);
+    return { before: board, after: withEvents(board, events), fresh: events, causes };
+  };
+
+  it("R8519000 a plain attack's kill counts the lunge as its cause's time", () => {
+    const { entries } = playBatch(attackBatch());
     const lunge = entries.find((entry) => entry.type === "attackDeclared");
     const beat = entries.find(isCauseBeat);
     expect(beat?.cause?.at).toBe("card-a");
-    expect((lunge?.durationMs ?? 0) + (beat?.durationMs ?? 0)).toBe(CAUSE_BEAT_MS);
+    expect((lunge === undefined ? 0 : spanMs(lunge)) + (beat?.durationMs ?? 0)).toBe(CAUSE_BEAT_MS);
+  });
+
+  it("R8519000 a lunge goes home under the beat after it, and the effect after that has no mark of it", () => {
+    for (const batch of [attackBatch(), legibilityBatch("trap-chain")]) {
+      const [lunge, beat, effect] = playBatch(batch).entries;
+      if (lunge === undefined || beat === undefined || effect === undefined) throw new Error("no lunge, beat and effect");
+      expect(lunge.type).toBe("attackDeclared");
+      expect(isCauseBeat(beat)).toBe(true);
+      expect(spanMs(lunge)).toBeLessThan(lunge.durationMs);
+      expect([...beat.frames]).toEqual((lunge.handover ?? []).map((id) => [id, "attackDeclared"]));
+      expect([...effect.frames.values()]).not.toContain("attackDeclared");
+    }
+  });
+
+  it("R8519000 a lunge plays whole before a beat shorter than its way home", () => {
+    const { before, after, fresh, causes } = attackBatch();
+    const [attack, hit] = fresh;
+    if (attack === undefined || hit === undefined) throw new Error("no attack");
+    const queue: AnimationEntry[] = [
+      { events: [attack], type: "attackDeclared", durationMs: 700, frames: new Map([["card-a", "attackDeclared"]]), view: before, handover: ["card-a"] },
+      { events: [hit], type: "damage", durationMs: 300, frames: new Map([["card-b", "damage"], ["card-a", "attackDeclared"]]), view: before },
+    ];
+    const plan = causePlan(fresh, causes);
+    if (plan === null) throw new Error("no plan");
+    const caused = causeEntries(queue, fresh, plan, { speed: 1, beats: true, latest: after }).map((entry) =>
+      entry.opens === undefined ? entry : { ...entry, opens: { ...entry.opens, beat: { ...entry.opens.beat, ms: 600 } } },
+    );
+    const [lunge, beat, effect] = timeBeats(withBeats(caused));
+    expect(beat?.durationMs).toBe(140);
+    expect(beat?.frames.size).toBe(0);
+    expect(lunge?.handover).toBeUndefined();
+    expect([...(effect?.frames ?? [])]).toEqual([["card-b", "damage"]]);
   });
 
   it("R8519000 events with no causes plan exactly as before", () => {
@@ -104,7 +140,8 @@ describe("R8519000 a batch plays each cause, then its effects", () => {
 describe("R8519002 nesting and long chains", () => {
   it("R8519002 a Death that triggers a Death nests, the child's beat smaller", () => {
     const beats = beatsOf(playBatch(legibilityBatch("death-chain")).entries).flatMap((entry) => entry.cause ?? []);
-    expect(beats.map((cause) => cause.level)).toEqual([0, 1, 2]);
+    // The attacker over them (level 0) owes no beat: its lunge and its hits showed it for a whole one (R10182000).
+    expect(beats.map((cause) => cause.level)).toEqual([1, 2]);
     const scales = beats.map((cause) => cause.scale);
     expect(scales).toEqual([...scales].sort((a, b) => b - a));
     expect(new Set(scales).size).toBe(scales.length);

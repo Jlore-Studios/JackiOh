@@ -942,7 +942,7 @@ mod r1370_a_deck_that_leans_on_a_set {
         use jackioh_ai::{AI_GATE, AI_GATE_BUDGET, Matchup, fixture_game_config, game_config};
         register_cards();
         for matchup in Matchup::ALL {
-            for n in 1..=AI_GATE.full_seeds[*matchup] {
+            for n in 1..=AI_GATE.full_seeds {
                 for config in [
                     game_config(*matchup, n, AI_GATE_BUDGET, AI_GATE.seed_series),
                     fixture_game_config(*matchup, n, AI_GATE_BUDGET, AI_GATE.seed_series),
@@ -1606,7 +1606,7 @@ mod r1390_the_ai_decks_soft_gate {
             assert_ne!(FIXTURE_SETS.contains(set), gated.contains(set), "{set:?}");
         }
         for matchup in Matchup::ALL {
-            for n in 1..=AI_GATE.full_seeds[*matchup] {
+            for n in 1..=AI_GATE.full_seeds {
                 let config = fixture_game_config(*matchup, n, AI_GATE_BUDGET, AI_GATE.seed_series);
                 for deck in [&config.decks.0, &config.decks.1] {
                     assert!(
@@ -2016,6 +2016,40 @@ mod r817000_a_random_deck_holds_at_most_two_quickdraw_cards {
             let mut rng = create_rng(&format!("r2511001:theme:{n}"), 0);
             let deck = build_ai_deck(&mut rng, DECK_SIZE, &opts);
             assert_eq!(deck.len(), DECK_SIZE as usize, "seed {n}");
+            assert_eq!(rng.cursor(), DECK_SIZE as u32 + 1, "seed {n}");
+        }
+    }
+
+    /// R10226001: no card asks for a Beast or a Fleet Unit, so a pool of them and untagged cards rolls no theme.
+    #[test]
+    fn r10226001_beast_and_fleet_are_never_a_theme() {
+        register_cards();
+        let only = |tag: Option<Tag>| -> Vec<String> {
+            let mut ids: Vec<String> = query(&CatalogQueryArgs::default())
+                .into_iter()
+                .filter(|def| def.tags == tag.into_iter().collect::<Vec<Tag>>())
+                .map(|def| def.id.clone())
+                .collect();
+            ids.sort();
+            ids
+        };
+        let mut kept: IndexSet<String> = only(None).into_iter().take(DECK_SIZE as usize).collect();
+        for tag in [Tag::Beast, Tag::Fleet] {
+            let ids = only(Some(tag));
+            assert!(
+                ids.len() >= AI_DECK.min_theme_size as usize,
+                "{tag}: {}",
+                ids.len()
+            );
+            kept.extend(ids);
+        }
+        let banned: Vec<String> = ai_pool().into_iter().filter(|id| !kept.contains(id)).collect();
+        let opts = options(json!({ "banned": banned, "gatedSets": [] }));
+        for n in 1..=SEEDS {
+            let mut rng = create_rng(&format!("r10226001:theme:{n}"), 0);
+            let deck = build_ai_deck(&mut rng, DECK_SIZE, &opts);
+            assert_eq!(deck.len(), DECK_SIZE as usize, "seed {n}");
+            // As many draws as the pools above that hold no theme.
             assert_eq!(rng.cursor(), DECK_SIZE as u32 + 1, "seed {n}");
         }
     }

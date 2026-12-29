@@ -101,7 +101,7 @@ mod tests {
         assert_eq!(def.cost, CardCost::Fixed(2));
         assert_eq!(def.type_, CardType::Unit);
         assert_eq!(def.rarity, Rarity::Common);
-        assert!(def.tags.is_empty());
+        assert_eq!(def.tags, vec![Tag::Beast]);
         assert_eq!(
             [def.base.attack, def.base.health, def.radiant.attack, def.radiant.health],
             [Some(5), Some(9), Some(10), Some(18)]

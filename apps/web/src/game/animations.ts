@@ -50,7 +50,7 @@ import {
   type Wipe,
   type ZoneImpact,
 } from "./runs.ts";
-import { FX_FLAVOR_LIVE, FX_STARSHIP_FUSE_STAGGER_MS } from "../fx/constants.ts";
+import { FX_FLAVOR_LIVE, FX_STARSHIP_FUSE_STAGGER_MS, FX_LUNGE_CONTACT_AT } from "../fx/constants.ts";
 import { isRecord } from "../wire/json.ts";
 import { prefersReducedMotion } from "../settings/motion.ts";
 
@@ -455,7 +455,8 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
   },
   attackDeclared: {
     animation: "jk-lunge",
-    durationMs: 350,
+    // R10182000: rise and hang, strike, contact and the way home; the next entry may start at the contact.
+    durationMs: 700,
     testid: "card-<attackerId>",
     fx: { recipe: "lunge" },
     target: (e, view) => locateInstance(view, e.attackerId),
@@ -1135,6 +1136,8 @@ export type AnimationEntry = {
   wipe?: Wipe;
   /** R2801000: Starship Pieces fused, one after another, into one Dormant Starship (`fuseRunAt`). */
   fuse?: StarshipFuse;
+  /** R10182000: a lunge whose next entry starts at its contact: the attackers going home under it (`handOverEntries`). */
+  handover?: readonly string[];
   /** R2801000: a Starship launched, which the Starship's set piece claims (`starshipClaim`). */
   launch?: StarshipLaunch;
   /** R3337003: an Anomaly laid, its side's cards going and its board's coming, which its set piece claims (`anomalyClaim`). */
@@ -1933,6 +1936,35 @@ export function planEntries(
   return out;
 }
 
+/** R10182000: how long `entry` holds the queue: to its contact for a lunge that hands over, else its whole time. */
+export function spanMs(entry: Pick<AnimationEntry, "durationMs" | "handover">): number {
+  return entry.handover !== undefined ? Math.round(FX_LUNGE_CONTACT_AT * entry.durationMs) : entry.durationMs;
+}
+
+/**
+ * R10182000: marks each lunge whose way home can play under the next timed entry, and adds its attacker
+ * to that entry's frames as `attackDeclared`, so the motion runs on without restarting. A lunge plays
+ * whole when nothing timed follows, when the next entry frames the attacker itself (its CSS motion would
+ * replace the lunge), is shorter than the way home, or is a set piece (whose hold delays every motion).
+ * Zero-length entries (a hook's marker) are passed over, and under reduced motion every entry is one.
+ */
+export function handOverEntries(entries: readonly AnimationEntry[]): AnimationEntry[] {
+  const out = [...entries];
+  for (const [i, entry] of entries.entries()) {
+    if (entry.type !== "attackDeclared" || entry.durationMs <= 0) continue;
+    const attackers = [...entry.frames].filter(([, type]) => type === "attackDeclared").map(([id]) => id);
+    const j = entries.findIndex((next, k) => k > i && next.durationMs > 0);
+    const next = out[j];
+    if (next === undefined || attackers.length === 0 || next.setPiece !== undefined) continue;
+    if (next.durationMs < entry.durationMs - spanMs({ durationMs: entry.durationMs, handover: attackers })) continue;
+    if (attackers.some((id) => next.frames.has(id))) continue;
+    // `out[i]`, not `entry`: a lunge before this one may have added its attacker to these frames.
+    out[i] = { ...(out[i] ?? entry), handover: attackers };
+    out[j] = { ...next, frames: new Map([...next.frames, ...attackers.map((id) => [id, "attackDeclared"] as const)]) };
+  }
+  return out;
+}
+
 /** The catalog card whose Iron Mandate gives other cards "Activate: Rotate this pile" (R5865992). */
 export const IRON_MANDATE_CARD = "vainglorious-069";
 export const IRON_MANDATE_OPTION = "ironMandate";
@@ -2099,6 +2131,8 @@ const EMPTY_ANIMATING: AnimatingMap = new Map<string, GameEventType>();
  */
 export const BURST_BUDGET_MS = 2_400;
 export const MIN_ENTRY_MS = 120;
+/** R10182000: the least time an attacker is left unmarked under the entry its lunge handed over to: two frames. */
+export const LUNGE_RELEASE_GAP_MS = 32;
 
 /**
  * R201: the viewer's effects speed divides every non-zero duration, never below `MIN_ENTRY_MS`. A
@@ -2224,6 +2258,10 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
 
   const queue: AnimationEntry[] = [];
   let current: AnimationEntry | null = null;
+  /** R10182000: the attackers still going home from a lunge that handed over, and the time that takes. */
+  let homing: { ids: readonly string[]; ms: number } | null = null;
+  /** R10182000: `current`'s marks less the attackers who are home; null while it shows all of them. */
+  let released: AnimatingMap | null = null;
   /** The plays still resolving, across batches (issue #124): a cast can come in the batch after a prompt. */
   const plays = createPlayTracker();
   /** R2722001: the cards whose entrance this queue has made, so each makes it once. */
@@ -2257,7 +2295,8 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
     let total = 0;
     for (const entry of segment) {
       if (pinned(entry)) fixed += entry.durationMs;
-      else total += entry.durationMs;
+      // R10182000: a lunge that hands over takes only the time to its contact.
+      else total += spanMs(entry);
     }
     const room = Math.max(0, budgetMs - fixed);
     if (total <= room) return;
@@ -2308,16 +2347,35 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
         continue;
       }
       current = next;
+      released = null;
+      const home = homing;
+      homing = null;
       notify();
       // Captured before the signal, so a listener that drains or resets inside `start` leaves this
       // entry's timer a no-op instead of ending whatever runs next.
       const mine = epoch;
       signal({ kind: "start", entry: next });
+      const span = spanMs(next);
+      const end = (ms: number): void =>
+        schedule(() => {
+          if (mine !== epoch) return;
+          current = null;
+          if (next.handover !== undefined) homing = { ids: next.handover, ms: next.durationMs - span };
+          pump();
+        }, ms);
+      const release = home === null ? 0 : Math.min(home.ms, span - LUNGE_RELEASE_GAP_MS);
+      if (home === null || release <= 0) {
+        end(span);
+        return;
+      }
+      // R10182000: the attacker's mark goes once it is home, so its next lunge, in this batch or a later one,
+      // starts its motion again.
       schedule(() => {
         if (mine !== epoch) return;
-        current = null;
-        pump();
-      }, next.durationMs);
+        released = new Map([...next.frames].filter(([id]) => !home.ids.includes(id)));
+        notify();
+        end(span - release);
+      }, release);
       return;
     }
   }
@@ -2344,7 +2402,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       const entranced = live.entranceOf === undefined ? riffled : entranceEntries(riffled, live.entranceOf, { seen: entered });
       // R2785000: the action's set piece, if any entry is one; none on a silent board, reduced or with the effects off.
       const claimOf: SetPieceClaimer = (entry) => live.setPieceOf?.(entry) ?? takeoverClaim(entry);
-      const entries =
+      const pieced =
         options.setPieces === false
           ? entranced
           : setPieceEntries(entranced, claimOf, {
@@ -2357,7 +2415,8 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       // R10185000: the draws this seat is shown large, judged against the newest view: none where card motion is
       // not full (reduced motion, effects off, Low graphics).
       const newest = revealsDraws(reduced, settings.intensity) ? (live.drawRevealIn?.() ?? null) : null;
-      const revealed = newest === null ? entries : drawRevealEntries(entries, events, view, newest);
+      const handed = handOverEntries(pieced);
+      const revealed = newest === null ? handed : drawRevealEntries(handed, events, view, newest);
       const waiting = queue.length;
       queue.push(...(chain === null ? revealed : withBeats(revealed)));
       owed = true;
@@ -2368,7 +2427,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       pump();
     },
     animating() {
-      return current === null ? EMPTY_ANIMATING : current.frames;
+      return current === null ? EMPTY_ANIMATING : (released ?? current.frames);
     },
     inFlight() {
       return current;
@@ -2384,6 +2443,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       const cut = current === null ? [...queue] : [current, ...queue];
       queue.length = 0;
       current = null;
+      homing = null;
       notify();
       settle();
       signal({ kind: "drain", entries: cut });
@@ -2401,6 +2461,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       epoch += 1;
       queue.length = 0;
       current = null;
+      homing = null;
       owed = false;
       plays.clear();
       entered.clear();

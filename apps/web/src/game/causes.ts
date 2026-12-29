@@ -7,7 +7,7 @@
 import type { GameEvent, GameEventType, PlayerId, PlayerView } from "@jackioh/shared";
 
 import { normalizeSpeed } from "../fx/settings.ts";
-import { animationRow, animTestid, locateInstance, type AnimationEntry } from "./animations.ts";
+import { animationRow, animTestid, locateInstance, spanMs, type AnimationEntry } from "./animations.ts";
 import { cardInView, HIDDEN_CARD } from "./cardInView.ts";
 import { sideOf, testid } from "./contract.ts";
 
@@ -525,13 +525,41 @@ function introduced(event: GameEvent): readonly string[] {
 }
 
 /**
+ * R10182000: adds `beat`, which the next entry's plan did not count on: a lunge that handed over to that entry hands
+ * over to the beat, or plays whole when the beat is shorter than its way home. Answers the attackers that entry loses.
+ */
+function addBeat(out: AnimationEntry[], beat: AnimationEntry): readonly string[] {
+  const at = out.findLastIndex((entry) => entry.durationMs > 0);
+  const lunge = out[at];
+  const homing = lunge?.handover;
+  if (lunge === undefined || homing === undefined) {
+    out.push(beat);
+    return [];
+  }
+  const fits = beat.durationMs >= lunge.durationMs - spanMs(lunge);
+  if (!fits) {
+    const { handover: _, ...whole } = lunge;
+    out[at] = whole;
+  }
+  out.push(fits ? { ...beat, frames: new Map(homing.map((id) => [id, "attackDeclared"] as const)) } : beat);
+  return homing;
+}
+
+function withoutFrames(entry: AnimationEntry, ids: readonly string[]): AnimationEntry {
+  return ids.length === 0 ? entry : { ...entry, frames: new Map([...entry.frames].filter(([id]) => !ids.includes(id))) };
+}
+
+/**
  * R8519000: the beats' lengths, once every other entry of the batch has its own (the speed, the set pieces and
  * the burst budget are in them). A card already on show since its play, its firing or its attack owes only
  * the rest of its beat, and one owing nothing opens none; it owes the whole beat again once it has left the board or another
- * cause has had one. A set piece's hold on the first effect counts too.
+ * cause has had one. A set piece's hold on the first effect counts too. A lunge that hands over counts up to its
+ * contact (R10182000).
  */
 export function timeBeats(entries: readonly AnimationEntry[]): AnimationEntry[] {
   const out: AnimationEntry[] = [];
+  /** The attackers a beat took over from the next timed entry. */
+  let taken: readonly string[] = [];
   const shown = new Map<string, number>();
   entries.forEach((entry, i) => {
     if (entry.beat !== undefined && entry.cause !== undefined) {
@@ -543,7 +571,7 @@ export function timeBeats(entries: readonly AnimationEntry[]): AnimationEntry[] 
         const next = entries[i + 1];
         const left = entry.beat.ms - had - (next?.cause?.key === entry.cause.key ? (next.setPiece?.holdMs ?? 0) : 0);
         if (left > 0) {
-          out.push({ ...entry, durationMs: left });
+          taken = addBeat(out, { ...entry, durationMs: left });
           shown.set(id, had + left);
         }
         return;
@@ -551,9 +579,10 @@ export function timeBeats(entries: readonly AnimationEntry[]): AnimationEntry[] 
     }
     // An announce and its play are one showing: the play does not start the count again.
     for (const event of entry.events) for (const id of introduced(event)) if (!shown.has(id) || event.type !== "cardPlayed") shown.set(id, 0);
-    for (const [id, ms] of shown) shown.set(id, ms + entry.durationMs);
+    for (const [id, ms] of shown) shown.set(id, ms + spanMs(entry));
     for (const event of entry.events) for (const id of leaving(event)) shown.delete(id);
-    out.push(entry);
+    out.push(withoutFrames(entry, taken));
+    if (entry.durationMs > 0) taken = [];
   });
   return out;
 }

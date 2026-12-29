@@ -1,7 +1,7 @@
 //! Meditative+ #18 Cognitive Offloading (SPEC §8.9 row 18, R58, R635, R1183002, R1183003, R386).
 //! Cast on draw (§2.4, `StaticFlags.cast_on_draw`; never dealt at setup, R635; the draw repeats once cast,
 //! R58): temporary mana (`gain_mana`, §2.3), a draw, then `autopilot` (R1183002): on its caster's own turn
-//! the engine plays the rest of it by the §10.7 judge (`subsystems::autopilot`, R1183003), at most
+//! the engine plays the rest of it by the practice AI's search (`subsystems::autopilot`, R1183003), at most
 //! `AUTOPILOT_MAX_ACTIONS` actions, and ends it; on the opponent's turn it only gains and draws.
 
 use jackioh_engine::prelude::*;
@@ -116,8 +116,34 @@ mod tests {
         }
 
         #[test]
+        fn r1183003_pickle_is_cast_with_nothing_else_to_gain() {
+            // Bare boards: nothing of p1's gains from a cast, and Pickle itself does nothing this turn. p2's deck
+            // is short, so each of Pickle's three choices costs them something.
+            let board = |hand: Value| {
+                scenario(json!({
+                    "seed": "offload-pickle-alone",
+                    "turn": 9,
+                    "p1": { "hand": hand, "library": vec![VOID; 15], "mana": 1 },
+                    "p2": { "hand": [TIMMY, TIMMY, TIMMY], "library": [FILLER, FILLER, FILLER, FILLER] },
+                }))
+            };
+            // PREMISE: cast, it leaves the position no better than doing nothing, so one step at a time passes.
+            let mut still = board(json!([PICKLE]));
+            let standing = jackioh_ai::judged_value(still.state(), P1);
+            still.play(PICKLE, json!({}));
+            let cast = jackioh_ai::judged_value(still.state(), P1);
+            assert!(cast <= standing, "{cast} cast, {standing} held");
+
+            let mut s = board(json!([ID, PICKLE]));
+            s.play(ID, json!({}));
+            assert_eq!(s.state().active, P2, "the turn was played and ended");
+            assert!(def_ids(&s.state().players.p1.graveyard).contains(&PICKLE.to_string()));
+            let pending = s.state().pending.clone().expect("its choice opens on p2's turn");
+            assert_eq!(pending.player_id, P2);
+        }
+
+        #[test]
         fn r1183002_the_seats_own_actions_are_refused_while_the_opponent_answers() {
-            // Pickle does nothing this turn, so the judge casts it for what its Initiate gains.
             let mut s = on_top("offload-pickle", false, json!([PICKLE]), json!([INITIATE]));
             s.end_turn();
             // The autopilot cast Pickle on p1's turn: R1279000 defers p2's choice, so no prompt paused the

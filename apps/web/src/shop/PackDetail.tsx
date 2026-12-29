@@ -11,6 +11,7 @@ import { PACK_FLOOR_RARITY, PACK_SLOTS } from "@jackioh/server-config";
 
 import { PHONE_SHEET_QUERY } from "../breakpoints.ts";
 import { useReducedMotion } from "../economy/FillBar.tsx";
+import JloreMark from "../economy/JloreMark.tsx";
 import "../economy/spend.css";
 import { Dialog } from "../game/Dialog.tsx";
 import { queryList, subscribeTo } from "../game/mediaQuery.ts";
@@ -215,7 +216,8 @@ export default function PackDetail({
             </button>
           ))}
         </div>
-        <p className="shop-detail__total" data-testid={shopTestid.total}>
+        <p className="shop-detail__total shop-plate" data-testid={shopTestid.total}>
+          <JloreMark />
           {t("{price} Jlore", { price: formatNumber(total) })}
         </p>
         {short > 0 ? (

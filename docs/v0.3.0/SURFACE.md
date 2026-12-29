@@ -51,7 +51,7 @@ sub-issue.
 | V7 | `cargo jackioh fuzz --seeds 1000` finds no invariant breach and every game folds back to its hash | daily super run (CI: 200 seeds; the merge queue: 1,600 plain and handicapped and 200 Duos, failing only a seed its base passes) |
 | V8 | `cargo jackioh catalog check` and `patches check` pass on the moved data | CI `rust` job |
 | V9 | `replay(args, log)` of a game equals the live state's `hash_state` | fuzz + server actor test |
-| V10 | The AI gates pass at their `gateNeeded` counts: vs random 100, vs greedy 50, Hard vs Easy 50 | daily super run (`cargo jackioh gate --full`) |
+| V10 | The AI gates pass: vs greedy 50 at its `gateNeeded` count, and Hard vs Easy 4, every game clean (R10153000) | daily super run (`cargo jackioh gate --full`) |
 | V11 | No AI decision reads hidden information: two states that differ only in hidden cards redact identically | ported `observe` tests |
 | V12 | `crates/ai`'s `SHADOW_BAN` equals TS's 11 entries at cutover | AI unit test |
 | V13 | Every REST route answers with TS's status, headers and JSON body for the same request | `crates/server/tests/api/*` |
@@ -1240,12 +1240,13 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 | `catalog loc <path>` | `catalog.rs` | 22 | `gen-loc.ts` | §7.5 |
 | `catalog-version` | `catalog.rs` | 22 | `scripts/catalog-version.mjs` | prints the newest version in `patches.json` |
 | `patches <version> <date> "<title>"`, `patches check`, `patches ship`, `patches cut` | `patches.rs` | 22 | `packages/cards/scripts/{patches,patch,patches-io,versions,naming}.ts` | same files, same formats; from R1329000 to R3049000 a fragment could claim the win-rate table (`winRates`) and `ship` wrote each version's table to `patches/win_rates/<version>.json` with its blob in `shipped.json` (`winRatesBlob`); since R3049000 none is claimed or written, and those files stay the frozen tables of the versions before it; since R1366000 a fragment is `pending/<slug>.json` with no version, `plays` and `rule`, and `ship` names each version from its tier and records `tier` and `plays`; since R3944000 `ship` names only majors and micros, a major recording the micros it rolls up in `includes`, and `cut` (no TypeScript original) writes the day's patch, its `includes` the micros since the newest major or patch |
-| `gate [--full] [--shard k/K] [--out dir]`, `gate merge <dir>` | `gate.rs` | 22 | `pnpm ai:gate`, `gate-*.test.ts`, `gate-merge.ts` | the three matchups against `gateNeeded`, plus the perf gate |
+| `gate [--full] [--shard k/K] [--out dir]`, `gate merge <dir>` | `gate.rs` | 22 | `pnpm ai:gate`, `gate-*.test.ts`, `gate-merge.ts` | the two matchups (R10153000), plus the perf gate |
 | `sweep [ids…] [--pass2 …] [--report …]` | `sweep.rs` | 22 | `pnpm ai:sweep` | R186's two-pass sweep; prints `SHADOW_BAN` rows |
 | `stats [--games N] [--patch v] [--out file]` | `stats.rs` | 22 | `pnpm ai:stats` | R378's development run |
 | `golden check`, `golden bless [--seeds N]` (retired in #2578), `golden record` | `golden.rs` | 23 | — | §13 |
 | `spec check`, `spec index` | `spec.rs` | 28 | `pnpm rulings:coverage`, `rulings.test.ts` | §15 |
 | `arena …`, `agent` | `arena.rs`, `agent.rs` | 29 | `ladder/`, `duel.ts` | §14 |
+| `compare-ai [--against <version\|commit>] [--deals N] [--shard k/K]`, `compare-ai merge [dir]` | `compare_ai.rs` | #10153 | — | this build's AI against an older one on today's cards (R10153001) |
 | `bot-api openapi [--check]` | `bot_api.rs` | #7864 | — | the Bot API's `openapi.json` from the v1 snapshot (R7864000) |
 | `bot-play --server <url> --mode qualify\|arena\|solo` | `bot_play.rs` | #7864 | — | the Bot API's reference bot, through the facade and the match socket alone (R7864001) |
 
@@ -1332,7 +1333,7 @@ The referee holds the true state and sends each agent only `redact(state, seat)`
 `skillMiss` says the build answers it, and an arena refuses a `bin:` build without it below full skill; a
 miss whose one-ply probes panicked adds `"stats":{"simPanics":n}` and `"firstSimPanic"`, which the referee
 counts on the seat (R7672000). Both binaries
-must share an engine version: an `ai/*` branch differs from `main` only under `crates/ai/` and
+must share an engine version, so `compare-ai` builds an older AI's source on today's engine (R10153001): an `ai/*` branch differs from `main` only under `crates/ai/` and
 `training/history/` (CI enforces it, part 30).
 
 ### 14.2 `arena`
@@ -1543,4 +1544,4 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 
 **§3.2 / §6.1 / §10.8, a card's size (issue #9762, R9762000–R9762003):** `giga.rs` gains `Size` (`One`, `Wide`, `Giga`, `Side`; `slots`, `fits`, `first_anchor`), `size_of`, `entry_size` and `open_anchor`, and `entry_anchor` and `entry_anchor_where` take a `Size`; `spanned_slots`, `wide_slots`, `fits`, `wide_fits`, `first_anchor` and `first_wide_anchor` go. `CardView` gains `wide: Option<bool>` (a GIGA one in the viewer's own hand), and `PublicBackrowView` and `FaceDownBackrowView` gain it beside `giga`. `engineConfig.ts` and the WebAssembly module's constants gain `GIGA_LANES`. No state field is added, so a game without a wide GIGA hashes as before.
 
-**§6.1 / §7 / §10.7, one judge, and its verdicts in the log (issue #9991, R9991000–R9991002):** `subsystems::judge` is the engine's one opinion of a position: `Judge { value: fn(&GameState, PlayerId) -> f64 }`, registered once by `jackioh_cards::register_all()` (`register_judge`) from `jackioh_ai::register_judge()`, so `jackioh-cards` depends on `jackioh-ai`, and asking with none registered panics. `Action` and `DuosAction` gain `judged: Vec<JudgeVerdict>` (absent while empty, generated `JudgeVerdict.ts`), which a host fills with `subsystems::recorded(action, &after)` or `recorded_duos` before it logs the action; `verdicts_of` and `duos_verdicts_of` read them, and the WASM module's `reduce` and `duos_reduce` answer them as `judged`. `GameState` and `DuosState` gain `judged`, never serialized. `config` loses `SCORER_WEIGHTS` and `SCORER_LOW_HEALTH` and gains `PARETO_CLOSE` and `SCORER_NESTED_SAMPLE`; `ScorePriority` is `Value` or `Lethal`.
+**§6.1 / §7 / §10.7, one judge, and its verdicts in the log (issue #9991, R9991000–R9991002):** `subsystems::judge` is the engine's one opinion of a position: `Judge { value: fn(&GameState, PlayerId) -> f64 }`, registered once by `jackioh_cards::register_all()` (`register_judge`) from `jackioh_ai::register_judge()`, so `jackioh-cards` depends on `jackioh-ai`, and asking with none registered panics. `Action` and `DuosAction` gain `judged: Vec<JudgeVerdict>` (absent while empty, generated `JudgeVerdict.ts`), which a host fills with `subsystems::recorded(action, &after)` or `recorded_duos` before it logs the action; `verdicts_of` and `duos_verdicts_of` read them, and the WASM module's `reduce` and `duos_reduce` answer them as `judged`. `GameState` and `DuosState` gain `judged`, never serialized. `config` loses `SCORER_WEIGHTS` and `SCORER_LOW_HEALTH` and gains `PARETO_CLOSE` and `SCORER_NESTED_SAMPLE`; `ScorePriority` is `Value` or `Lethal`. Issue #10152 adds `Judge.next_action: fn(&GameState, PlayerId) -> Option<ActionBody>`, the practice AI's search for the next action of a turn the autopilot plays (R1183003), and `jackioh_ai`'s `AUTOPILOT_BUDGET`.
