@@ -376,7 +376,6 @@ fn the_briefs_plagiarized_and_tribeless_units_are_in_the_pool() {
         "Patient Machine",
         "Seedling Mind",
         "Evolutionary Loop",
-        "Glitch Specter",
         "Spark Plug",
         "Cluster Drone",
         "Revenant Process",
@@ -392,6 +391,7 @@ fn the_briefs_plagiarized_and_tribeless_units_are_in_the_pool() {
         "Assault Mainframe",
         "Phoenix Protocol",
         "Model Collapse",
+        "Ouroboros Engine",
     ] {
         assert_eq!(
             named(&format!("Plagiarized: {name}")).tribes,
@@ -401,8 +401,6 @@ fn the_briefs_plagiarized_and_tribeless_units_are_in_the_pool() {
     for name in [
         "Chosen by the Sun",
         "I'M WILL BE YOUR DOOM",
-        "Nuestro hogar, nuestras tumbas",
-        "Flame Tongue Totem",
         "The Banisher",
         "Midrange Menace",
         "Gatling Pea",
@@ -429,7 +427,6 @@ fn every_unit_this_issue_added_ends_its_fights() {
         "bg-plagiarized-exponent",
         "bg-plagiarized-loopback",
         "bg-plagiarized-phoenix-protocol",
-        "bg-flame-tongue-totem",
         "bg-sentient-cat-ears",
     ] {
         assert!(content.units.contains_key(id), "{id}");

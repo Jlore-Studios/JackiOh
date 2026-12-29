@@ -47,27 +47,6 @@
     "radiantText": "Charge, First Strike"
   },
   {
-    "id": "bg-the-propagations-wasp",
-    "name": "The Propagation's Wasp",
-    "def": "stinkyscape-091",
-    "tier": 4,
-    "tribes": ["Beast"],
-    "attack": 4,
-    "health": 4,
-    "extraKeywords": [{ "kind": "Flexible" }]
-  },
-  {
-    "id": "bg-rampaging-rhino",
-    "name": "Rampaging Rhino",
-    "def": "meditative-002",
-    "tier": 4,
-    "tribes": ["Beast"],
-    "attack": 5,
-    "health": 7,
-    "text": "Windfury",
-    "radiantText": "Windfury, First Strike"
-  },
-  {
     "id": "bg-recessive-replicators",
     "name": "Recessive Replicators",
     "def": "stinkyscapeplus-093",
@@ -267,5 +246,48 @@
     "health": 16,
     "text": "Armor 3\nDamage this deals to a Unit is dealt again after the enemy's next attack.",
     "radiantText": "Armor 6\nDamage this deals to a Unit is dealt again after the enemy's next attack."
+  },
+  {
+    "id": "bg-prem-panther",
+    "name": "Prem Panther",
+    "def": "battlegrounds-080",
+    "tier": 3,
+    "tribes": ["Beast"],
+    "attack": 3,
+    "health": 5,
+    "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}}, "attack": 2, "health": 1}]
+  },
+  {
+    "id": "bg-lane-eater",
+    "name": "Lane Eater",
+    "def": "battlegrounds-081",
+    "tier": 3,
+    "tribes": ["Beast"],
+    "attack": 3,
+    "health": 4,
+    "rules": [{"on": "ate", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}}, "attack": 2, "health": 2}]}],
+    "radiantRules": [{"on": "ate", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}}, "attack": 4, "health": 4}]}]
+  },
+  {
+    "id": "bg-grumpjaw",
+    "name": "Grumpjaw",
+    "def": "battlegrounds-082",
+    "tier": 4,
+    "tribes": ["Beast"],
+    "attack": 3,
+    "health": 6,
+    "extraKeywords": [{"kind": "Flexible"}],
+    "rules": [{"on": "shopEnd", "effects": [{"type": "eatInShop", "n": 1}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "eatInShop", "n": 2}]}]
+  },
+  {
+    "id": "bg-the-kraken",
+    "name": "The Kraken",
+    "def": "battlegrounds-083",
+    "tier": 6,
+    "tribes": ["Beast"],
+    "attack": 8,
+    "health": 14,
+    "leaves": [{"type": "buff", "to": {"who": "this"}, "attack": 8, "health": 8}]
   }
 ]

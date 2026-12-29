@@ -42,6 +42,8 @@ mod content_tests;
 #[cfg(test)]
 mod flexible_tests;
 #[cfg(test)]
+mod glue_card_tests;
+#[cfg(test)]
 mod glue_tests;
 #[cfg(test)]
 mod hero_tests;

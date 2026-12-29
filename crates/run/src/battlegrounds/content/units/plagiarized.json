@@ -59,17 +59,6 @@
     "radiantText": "The first time one of your Units dies, gain +4/+4 and Reborn."
   },
   {
-    "id": "bg-plagiarized-glitch-specter",
-    "name": "Plagiarized: Glitch Specter",
-    "def": "felinorsvshumans-127",
-    "tier": 2,
-    "tribes": ["Plagiarized"],
-    "attack": 4,
-    "health": 1,
-    "text": "Has First Strike while you have a Trap that hasn't sprung.",
-    "radiantText": "Has First Strike while you have a Trap that hasn't sprung."
-  },
-  {
     "id": "bg-plagiarized-cluster-drone",
     "name": "Plagiarized: Cluster Drone",
     "def": "felinorsvshumans-140",
@@ -144,8 +133,8 @@
     "def": "felinorsvshumans-189",
     "tier": 4,
     "tribes": ["Plagiarized"],
-    "attack": 3,
-    "health": 3,
+    "attack": 2,
+    "health": 2,
     "text": "End of shop: Gain +1/+1 for each card you played this shop.",
     "radiantText": "End of shop: Gain +2/+2 for each card you played this shop.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 1, "perCardPlayed": true}]}],
@@ -243,5 +232,15 @@
     "extraKeywords": [{ "kind": "Flexible" }],
     "text": "Start of combat: Give enemy Units −3/−3. They keep at least 1 Health.",
     "radiantText": "Start of combat: Give enemy Units −6/−6. They keep at least 1 Health."
+  },
+  {
+    "id": "bg-plagiarized-ouroboros-engine",
+    "name": "Plagiarized: Ouroboros Engine",
+    "def": "battlegrounds-077",
+    "tier": 4,
+    "tribes": ["Plagiarized"],
+    "attack": 3,
+    "health": 4,
+    "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Plagiarized"}}, "attack": 2, "health": 1}]
   }
 ]

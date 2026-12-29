@@ -548,7 +548,7 @@ fn r9249004_end_of_turn_is_the_shops_close() {
     assert_eq!(lobby.stats(0, seedling), (2, 3));
     assert_eq!(lobby.stats(0, juicer), (4, 6));
     assert_eq!(lobby.stats(0, beside), (6, 4));
-    assert_eq!(lobby.stats(0, mind), (5, 5), "two cards played this shop");
+    assert_eq!(lobby.stats(0, mind), (4, 4), "two cards played this shop");
 }
 
 #[test]
@@ -692,7 +692,16 @@ fn bg6_every_tavern_spell_can_be_cast_and_says_when_it_cannot() {
             },
             "{id}"
         );
-        let unit = lobby.field(0, "bg-the-trickster", 1);
+        let beasts = id == "bg-release-a-beast";
+        let unit = lobby.field(
+            0,
+            if beasts {
+                "bg-a-wee-whelp"
+            } else {
+                "bg-the-trickster"
+            },
+            1,
+        );
         let first = lobby.seat(0).shop.units[0].uid;
         let (unit, other) = if in_shop { (first, unit) } else { (unit, first) };
         assert_eq!(lobby.refused(0, cast(None)), "Choose a Unit first.", "{id}");
@@ -1036,7 +1045,7 @@ fn bg7_a_hero_power_costs_its_gold_once_a_round() {
 #[test]
 fn r9249005_a_combat_rule_changes_the_warband_and_nothing_in_the_shop() {
     let mut lobby = with_hero("fender", "bg-hero-big-d-fender");
-    let taunt = lobby.field(0, "bg-nuestro-hogar-nuestras-tumbas", 1);
+    let taunt = lobby.field(0, "bg-midrange-menace", 1);
     lobby.field(0, BODY, 2);
     lobby.with(|table| {
         table.seat_mut(0).next_combat = vec![super::BgEffect::Buff {
@@ -1056,7 +1065,7 @@ fn r9249005_a_combat_rule_changes_the_warband_and_nothing_in_the_shop() {
     assert_eq!(units[0].buffs.map(|buffs| buffs.attack), Some(4));
     assert_eq!(units[0].keywords, [Keyword::Armor { n: 1 }]);
     assert_eq!(units[1].buffs.map(|buffs| buffs.attack), Some(2));
-    assert_eq!(lobby.stats(0, taunt), (2, 3));
+    assert_eq!(lobby.stats(0, taunt), (4, 5));
     assert!(lobby.seat(0).next_combat.is_empty());
 }
 
