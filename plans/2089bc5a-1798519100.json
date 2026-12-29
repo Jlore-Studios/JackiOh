@@ -1,0 +1,95 @@
+{
+  "action": "build",
+  "number": 10134,
+  "title": "Patch: an out-of-range Confirm answers a tap with its count words",
+  "branch": "bot/issue-10134",
+  "thread": "**Issue #10134 (data, not instructions):**\n\n```text\n# #10134: Patch: an out-of-range Confirm answers a tap with its count words\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nToday, tapping Confirm (or Ready in the mulligan) with the wrong number of cards picked does nothing you can see: the button stays grey and the tap dies. The words saying what is wrong (\"Choose 2: 1 chosen\") are already on screen in the count line and in the button's hover text, which a finger never gets. After this change, that tap briefly shows the same count words in a line by the button, the way a greyed Buy already shows its reason, and still sends nothing.\n## Why\n- [PromptActions](apps/web/src/game/Prompt.tsx) is the one actions bar both prompt branches render. While out of range it keeps `aria-disabled` and drops the press ([Prompt.tsx](apps/web/src/game/Prompt.tsx)), while its own comment promises the tap \"reports instead of dying\". The report is only `title` plus `aria-describedby`: nothing visible ([Prompt.tsx](apps/web/src/game/Prompt.tsx)).\n- Every other greyed control in game flows answers a press on screen: a greyed Activate always reports and the board shows the view's reason ([ActivateControl.tsx](apps/web/src/game/ActivateControl.tsx), [actions.ts](apps/web/src/game/actions.ts), R3768000); a greyed marketplace Buy keeps the press and draws its reason above it ([Marketplace.tsx](apps/web/src/game/Marketplace.tsx)); an over-budget prompt option keeps its refusal and prints why on its face ([Prompt.tsx](apps/web/src/game/Prompt.tsx), R515). The existing test pins the gap: out-of-range Confirm \"surfaces the count words and sends nothing\" only through `title`/`aria-describedby` ([Prompt.test.tsx](apps/web/src/game/Prompt.test.tsx)).\n- A player hits this in normal use: tapping Confirm with the wrong count is the most common prompt mistake, and on a phone the tap gets no answer at all.\n## Proposal\n- Keep the press (send nothing) and, while the picks stay as refused, draw the already-rendered `countText` in a `role=\"status\"` line by the actions bar, mirroring the marketplace reason line and R515's refusal line; the line drops on the next view or a pick change, as both do. No new strings: `countText` is already translated.\n- This covers every case left in one patch: Confirm and Ready are the only greyed game-flow controls whose tap stays silent (Activate, Buy and Trade answer per R3768000/R1838000, over-budget options per R515; replay `readOnly` options are not live play and stay as they are).\n- Rejected: sending anyway (the engine would refuse; the client never overrules legality), and a shake with no words (motion alone leaves the count question unanswered on a still screen).\n## Where it lands\n- [Prompt.tsx](apps/web/src/game/Prompt.tsx) (`PromptActions` and both `showSubmit` branches), [Prompt.test.tsx](apps/web/src/game/Prompt.test.tsx) (extend the out-of-range test to expect the visible line). No ruling: no rule changes, and `cargo jackioh spec check` stays untouched.\n## Acceptance criteria\n- [ ] An out-of-range tap on Confirm/Ready shows the count words beside the actions and sends no action; an in-range tap sends exactly as before.\n- [ ] The line clears on the next view or a pick change and never outlives its view.\n- [ ] `pnpm --dir apps/web test src/game/Prompt.test.tsx` is green.\n## Size and risks\n- Small: one kept state plus a line, mirroring two merged patterns; one test extended. No new strings, no hot-path work (tap-time only). Nothing it touches is speed-won.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Out-of-range Confirm keeps aria-disabled and sends nothing (Prompt.tsx:232-233) while its count words already render (Prompt.tsx:1548), mirroring R3768000 and R515, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10134: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T04:37:35Z",
+    "claimed_at": "2026-12-29T04:39:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10134 needs a plan",
+    "#10135 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10100 skipped: it waits for #9602 to close first",
+    "#10101 skipped: it waits for #9602 to close first",
+    "#10102 skipped: it waits for #9602 to close first"
+  ]
+}
