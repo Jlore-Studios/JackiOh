@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::config::Handicap;
-use crate::wire::actions::ActionBody;
+use crate::wire::actions::{ActionBody, JudgeVerdict};
 use crate::wire::catalog_types::{CardDefs, PlayerId};
 use crate::wire::events::GameEvent;
 use crate::wire::string_union;
@@ -305,6 +305,10 @@ pub struct DuosAction {
     pub seat: DuosSeat,
     pub nonce: String,
     pub body: DuosActionBody,
+    /// R9991001: what the judge decided in either duel as this was applied, as `Action.judged`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(optional, as = "Option<Vec<JudgeVerdict>>"))]
+    pub judged: Vec<JudgeVerdict>,
 }
 
 string_union! {

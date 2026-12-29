@@ -10,7 +10,9 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { Standings, seatName } from "./Standings.tsx";
+import { AugmentIcon } from "./bgIcons.tsx";
 import { WarbandRow } from "./Warband.tsx";
+import { Bartender } from "./bartender/Bartender.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
 import { seatState } from "./heroState.ts";
@@ -55,7 +57,7 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
   const { finish } = seat;
   const key = bgTestid.placed(seat.seat);
   const side = seat.seat === view.seat ? "you" : "opponent";
-  const picked = (finish?.augments ?? []).flatMap((id) => (augments[id] === undefined ? [] : [t(augments[id].name)]));
+  const picked = (finish?.augments ?? []).flatMap((id) => (augments[id] === undefined ? [] : [{ id, name: t(augments[id].name) }]));
   return (
     <li className="bg-placed" data-testid={key} data-self={seat.seat === view.seat ? "true" : undefined}>
       <span className="bg-placed__place">
@@ -74,8 +76,11 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
       </div>
       {picked.length > 0 && (
         <ul className="bg-placed__augments" aria-label={t("Augments")}>
-          {picked.map((name, index) => (
-            <li key={index}>{name}</li>
+          {picked.map(({ id, name }, index) => (
+            <li key={index}>
+              <AugmentIcon id={id} size="sm" />
+              <span>{name}</span>
+            </li>
           ))}
         </ul>
       )}
@@ -96,6 +101,7 @@ function Places({ result, ...ways }: FinalScreenProps): ReactElement {
     <div className="bg-final" data-testid={bgTestid.place}>
       <header className="bg-final__head">
         <PageTitle>{placeWords(view)}</PageTitle>
+        <Bartender />
         {result}
         <Ways {...ways} />
       </header>
@@ -123,6 +129,7 @@ export function FinalScreen(props: FinalScreenProps): ReactElement {
         <PageTitle>{placeWords(view)}</PageTitle>
         <p>{t("You're out. Stay to watch the standings, or leave.")}</p>
         {props.result}
+        <Bartender />
         <Ways {...props} />
       </div>
     </div>

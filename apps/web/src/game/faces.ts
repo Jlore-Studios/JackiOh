@@ -24,7 +24,8 @@ import { useKept } from "./useKept.ts";
 /** R97: the id and definition an event or a prompt carries in place of a card the viewer may not read. */
 export const HIDDEN_CARD = "hidden";
 
-function infoFor(lookup: CardLookup | null, view: PlayerView, defId: string, radiant: boolean): CardInfo {
+/** The catalog's card, else the match's definition from the view, else an unknown card drawn by its id. */
+export function infoFor(lookup: CardLookup | null, view: PlayerView, defId: string, radiant: boolean): CardInfo {
   const fromCatalog = lookup?.(defId, radiant);
   if (fromCatalog !== undefined) return fromCatalog;
   const defs = view.defs;
