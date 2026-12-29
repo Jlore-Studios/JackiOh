@@ -7261,12 +7261,15 @@
         ],
         "building": [],
         "ends": "2026-12-29T21:33:02Z",
+        "lifted": true,
+        "lifted_at": "2026-12-29T21:36:12Z",
         "paths": [
           "apps/web/src/test/touchTitles.registry.ts",
           "apps/web/src/game/Board.test.tsx",
           "apps/web/src/game/Board.tsx"
         ],
-        "since": "2026-12-29T19:33:02Z"
+        "since": "2026-12-29T19:33:02Z",
+        "why": "it waited 120 minutes behind #10071 and #10259, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
