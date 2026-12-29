@@ -13,8 +13,9 @@ use jackioh_engine::wire::{CardDef, CardType, Keyword, KeywordKind, Tag, keyword
 use serde::Deserialize;
 
 use super::chinese;
-use super::data::{CHINESE_GLOSSARY, find};
+use super::data::{CHINESE_GLOSSARY, CHINESE_SPELLINGS, find};
 use super::fused::{FUSED_LINE, FUSED_NAME};
+use super::glossary::row_of;
 use super::heroic::HeroicForm;
 use super::pattern_keys::matching_order;
 use super::quest::StageForm;
@@ -34,6 +35,8 @@ pub struct Terms {
     pub keywords: IndexMap<String, String>,
     /// A glossary entry's label by its id; its rule is a sentence.
     pub glossary: IndexMap<String, String>,
+    /// R10101000: the other ways its card texts write a glossary entry, by its id ("exilia" for Exile).
+    pub spellings: IndexMap<String, Vec<String>>,
     pub all_tribes: Option<String>,
     /// What joins a list of keywords.
     pub comma: Option<String>,
@@ -102,6 +105,24 @@ pub struct Language {
     pub cards: IndexMap<String, CardWords>,
     /// The sentences that match a finished one, in matching order (`pattern_keys.rs`).
     pub(super) patterns: Vec<String>,
+    /// R10101000: every label and spelling with its term, longest first.
+    spellings: Vec<(String, &'static str)>,
+}
+
+fn spellings_of(terms: &Terms) -> Vec<(String, &'static str)> {
+    let more = terms
+        .spellings
+        .iter()
+        .flat_map(|(id, all)| all.iter().map(move |spelling| (id, spelling)));
+    let mut out: Vec<(String, &'static str)> = terms
+        .glossary
+        .iter()
+        .chain(more)
+        .filter(|(_, spelling)| !spelling.is_empty())
+        .filter_map(|(id, spelling)| Some((spelling.clone(), row_of(id)?.id)))
+        .collect();
+    out.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.chars().count()));
+    out
 }
 
 /// A word that is there: an empty one is missing, so no face or sentence is ever blank.
@@ -125,6 +146,7 @@ impl Language {
             .cloned()
             .collect();
         Ok(Language {
+            spellings: spellings_of(&file.terms),
             locale: file.locale,
             terms: file.terms,
             sentences: file.sentences,
@@ -262,6 +284,25 @@ impl<'a> Tongue<'a> {
                 ..entry
             },
             None => entry,
+        }
+    }
+
+    /// R10101000: how a text in these words writes the terms `ids`, longest first. English has its own table.
+    pub fn spellings(self, ids: &[&str]) -> Vec<(&'a str, &'static str)> {
+        let named = |id: &str| ids.contains(&id);
+        match self {
+            Tongue::English => Vec::new(),
+            Tongue::Chinese => CHINESE_SPELLINGS
+                .iter()
+                .filter(|(_, id)| named(id))
+                .copied()
+                .collect(),
+            Tongue::Other(own) => own
+                .spellings
+                .iter()
+                .filter(|(_, id)| named(id))
+                .map(|(spelling, id)| (spelling.as_str(), *id))
+                .collect(),
         }
     }
 

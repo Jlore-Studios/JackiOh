@@ -9,6 +9,7 @@ import {
   PROMPT_CLOCK_SECONDS,
   TURN_CLOCK_SECONDS,
 } from "../../../apps/web/src/wire/serverConfig.ts";
+import { LOG_OVERSCAN_ROWS } from "../../../apps/web/src/game/config.ts";
 import { nameOf } from "../../support/cards.ts";
 import { accounts, apiUrl, bearerHeaders, routes, seedFor, server, timeouts } from "../../support/config.ts";
 import {
@@ -162,8 +163,26 @@ function readView($body: JQuery<HTMLElement>): ViewFingerprint {
   };
 }
 
+/**
+ * The log mounts only the rows near its box (#4614), and for a frame or two after a view lands it still holds the
+ * rows of the view before, so a reading taken then counts lines the settled log does not mount. It has settled once
+ * the prompt's own line is its newest and only the overscan is mounted above its box.
+ */
+function logSettled(): void {
+  cy.get(ts("log")).should(($log) => {
+    const top = $log[0]?.getBoundingClientRect().top ?? 0;
+    const rows = $log.find("li[data-log-key]").get();
+    expect(rows.at(-1)?.getAttribute("data-event"), "the log's newest line is the prompt's").to.eq("promptOpened");
+    expect(
+      rows.filter((row) => row.getBoundingClientRect().bottom <= top).length,
+      "the log's rows mounted above its box",
+    ).to.be.at.most(LOG_OVERSCAN_ROWS);
+  });
+}
+
 function fingerprint(): Cypress.Chainable<ViewFingerprint> {
   cy.settled();
+  logSettled();
   return cy.get("body", { log: false }).then(($body) => readView($body));
 }
 

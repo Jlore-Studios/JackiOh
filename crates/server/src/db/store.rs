@@ -29,6 +29,7 @@ use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 use super::{fake, pg};
 use crate::bots::cosmetics::BotCosmetics;
 use crate::config::PersonaName;
+use crate::cosmetics::{ProfileFace, face_of, registry};
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, PlacedCounts, RankTier, SeasonRank, VisibleRank};
@@ -195,9 +196,26 @@ pub struct Profile {
     /// §9.5: every ending clears it.
     pub in_match_id: Option<String>,
     pub created_at: i64,
+    /// R10039001: the profile picture and frame picked, as registry ids; none until one is.
+    #[serde(default)]
+    pub picture: Option<String>,
+    #[serde(default)]
+    pub frame: Option<String>,
+}
+
+/// R10039001: what `profiles_set_face` changes: a slot left `None` keeps its pick, `Some(None)` unpicks it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FacePatch {
+    pub picture: Option<Option<String>>,
+    pub frame: Option<Option<String>>,
 }
 
 impl Profile {
+    /// R10039002: the face other players see beside the username; none when it is the default.
+    pub fn face(&self) -> Option<ProfileFace> {
+        face_of(registry(), self.picture.as_deref(), self.frame.as_deref())
+    }
+
     /// `Max`, or `Max#3` with a tag (R1432).
     pub fn username(&self) -> String {
         render_username(&self.username_base, self.username_tag)
@@ -634,6 +652,16 @@ pub struct ReplayRow {
     pub row: MatchRow,
     pub result: ResultRow,
     pub actions: i64,
+}
+
+/// R768: a replay page open's one matches-row read: the seats in every status, the finished match's
+/// replay row with a result (neither while live nor open, nor with no result), and `matches_mode_of`'s
+/// answer derived from the same row. `None` for an id nothing holds.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ReplayPageOpen {
+    pub seats: MatchSeats,
+    pub replay: Option<ReplayRow>,
+    pub mode: Option<QueueMode>,
 }
 
 /// R768: a `GET /api/replays` page's edge, the last shown row's end time and match id; the next page
@@ -1947,6 +1975,11 @@ impl Tx<'_> {
         dispatch!(self, profiles_set_status(profile_id, status))
     }
 
+    /// R10039001: writes the profile picture and frame `patch` names; the ownership check is the caller's.
+    pub async fn profiles_set_face(&mut self, profile_id: &str, patch: &FacePatch) -> StoreResult<()> {
+        dispatch!(self, profiles_set_face(profile_id, patch))
+    }
+
     pub async fn profiles_set_glicko(
         &mut self,
         profile_id: &str,
@@ -2293,6 +2326,12 @@ impl Tx<'_> {
     /// A finished match with a result, whatever is left of its log.
     pub async fn replays_get(&mut self, match_id: &str) -> StoreResult<Option<ReplayRow>> {
         dispatch!(self, replays_get(match_id))
+    }
+
+    /// R768: a replay page open's one matches-row read (`ReplayPageOpen`): the seats, the replay row and
+    /// the mode inputs in a single query, as `replays_list_with_modes` reads its page in one.
+    pub async fn replays_page_open(&mut self, match_id: &str) -> StoreResult<Option<ReplayPageOpen>> {
+        dispatch!(self, replays_page_open(match_id))
     }
 
     /// The finished matches with a result and an unpurged log `profile_id` sat in, newest ended first (the

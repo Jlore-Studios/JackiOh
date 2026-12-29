@@ -4715,6 +4715,82 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         WIDE_WALL_KEY,
         crate::scripts::meditative::c097_7_the_great_wall::script_before_9762,
     ),
+    // R9994000 to R9994010: #9994.
+    (
+        crate::scripts::core::c049_snom_bunny_mind_control::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::core::c049_snom_bunny_mind_control::script_before_9994,
+    ),
+    (
+        crate::scripts::meditative::c026_alternate_fate::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::meditative::c026_alternate_fate::script_before_9994,
+    ),
+    (
+        crate::scripts::meditative::c096_meditative_journey::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::meditative::c096_meditative_journey::script_before_9994,
+    ),
+    (
+        crate::scripts::stinkyscape::c026_zolarketh::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::stinkyscape::c026_zolarketh::script_before_9994,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_9994,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::script_before_9994,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c087_1_reforger::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c087_1_reforger::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c089_eternal_forge::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c089_eternal_forge::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c114_scout_trap::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c114_scout_trap::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c115_scout_mine::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c115_scout_mine::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c191_vain_crystal::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c191_vain_crystal::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c192_call_to_chaos_vain_edition::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c192_call_to_chaos_vain_edition::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c197_tempo_discard::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c197_tempo_discard::script_before_9994,
+    ),
     // R10006000: #10006.
     (
         crate::scripts::vainglorious_plus::c014_j_lease_v_vain_ex_plorer::ID,
@@ -4953,6 +5029,9 @@ const WIDE_WALL_KEY: &str = "fragment:mr-wide-and-the-great-wall-fill-your-whole
 /// R9686000, R767000: issue #9686's fragment. A version before it folds with a played card's rank remembered
 /// unboosted (R9686003, `ShippedCatalog::with_unboosted_memory`).
 const BALANCE_CHANGES_V_KEY: &str = "fragment:vainglorious-balance-changes-v";
+
+/// R9994000, R767000: issue #9994's fragment, for the cards whose scripts it changes.
+const VGP_BALANCE_I_KEY: &str = "fragment:vainglorious-plus-balance-changes-i";
 
 /// R9686003: whether `version` ran before `BALANCE_CHANGES_V_KEY`'s fragment.
 fn remembers_unboosted_at(version: &str) -> bool {

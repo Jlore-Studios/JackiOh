@@ -200,8 +200,9 @@ function showRefusal(line: HTMLElement | null): void {
  * The one actions bar both prompt branches render (board-pick and cards): the Confirm/Ready
  * submit, Cancel and the board peek. The submit keeps `aria-disabled` (never `disabled`) so an
  * out-of-range tap still arrives; while out of range it carries the already-rendered count words
- * as its `title` and `aria-describedby`, so the tap reports instead of dying. In range it renders
- * exactly as before.
+ * as its `title` and `aria-describedby` (a bare picker has no count line to name), and the tap draws
+ * those same words in the `notice` line over the buttons (a greyed Buy shows its reason the same
+ * way), so the tap reports instead of dying. In range it renders exactly as before.
  */
 function PromptActions(props: {
   showSubmit: boolean;
@@ -210,7 +211,11 @@ function PromptActions(props: {
   /** The count line's words, or null where the branch renders no count line. */
   hint: string | null;
   hintId: string;
+  /** The out-of-range tap's line, or null where none is showing: the same count words. */
+  notice: string | null;
   onSubmit: () => void;
+  /** Records an out-of-range tap for its line; sends nothing. */
+  onOutOfRange: () => void;
   extras?: ReactNode;
   showCancel: boolean;
   onCancel?: () => void;
@@ -220,6 +225,11 @@ function PromptActions(props: {
 }) {
   return (
     <div className="prompt-actions">
+      {props.showSubmit && props.notice !== null ? (
+        <span ref={showRefusal} className="prompt-count-tap" data-testid="prompt-count-tap" role="status">
+          {props.notice}
+        </span>
+      ) : null}
       {props.extras}
       {props.showSubmit ? (
         <button
@@ -231,6 +241,7 @@ function PromptActions(props: {
           aria-describedby={props.inRange || props.hint === null ? undefined : props.hintId}
           onClick={() => {
             if (props.inRange) props.onSubmit();
+            else props.onOutOfRange();
           }}
         >
           {props.submitLabel}
@@ -1513,6 +1524,10 @@ export function PromptModal(props: {
   // drawn only while both are current.
   const [refusal, setRefusal] = useState<{ key: string; view: PlayerView; picks: readonly string[] } | null>(null);
   const refused = refusal !== null && refusal.view === props.view && refusal.picks === selected ? refusal.key : undefined;
+  // The last out-of-range tap on Confirm/Ready, with the view and picks it was tapped against: its
+  // line is drawn only while both are still current, as R515's refusal line is above.
+  const [countTap, setCountTap] = useState<{ view: PlayerView; picks: readonly string[] } | null>(null);
+  const tappedCount = countTap !== null && countTap.view === props.view && countTap.picks === selected;
   const panel = useRef<HTMLDivElement>(null);
   // #3633: an open cell pick marks its game, where prompt.css crosses the zones it offers. It read
   // `.game:has([data-prompt-kind="cell"])`, and a `:has()` on the game made every change under it
@@ -1553,9 +1568,15 @@ export function PromptModal(props: {
   function send(keys: readonly string[]): void {
     if (readOnly) return;
     setRefusal(null);
+    setCountTap(null);
     const out = picker.submit(keys);
     if (out.interaction !== undefined) props.onInteraction?.(out.interaction);
     if (out.action !== undefined) props.onAction(out.action);
+  }
+
+  /** Records an out-of-range tap on Confirm/Ready for its line; sends nothing. */
+  function tapOutOfRange(): void {
+    setCountTap({ view: props.view, picks: selected });
   }
 
   /** Stages a value without sending it: the X stepper's − and +. */
@@ -1571,6 +1592,7 @@ export function PromptModal(props: {
       return;
     }
     setRefusal(null);
+    setCountTap(null);
     if (picker.immediate) {
       send([key]);
       return;
@@ -1987,7 +2009,9 @@ export function PromptModal(props: {
               inRange={inRange}
               hint={confirms ? countText : null}
               hintId={countId}
+              notice={confirms && tappedCount ? countText : null}
               onSubmit={() => send(selected)}
+              onOutOfRange={tapOutOfRange}
               extras={extras.map((item) => (
                 <PlainOption key={item.key} item={item} pressed={pressed(item.key)} readOnly={readOnly} onPick={() => pick(item.key)} />
               ))}
@@ -2072,13 +2096,17 @@ export function PromptModal(props: {
           inRange={inRange}
           hint={picker.uncounted === true || bare ? null : countText}
           hintId={countId}
+          // A bare picker draws no count line, so the tap is the one place it shows these words.
+          notice={tappedCount ? countText : null}
           onSubmit={() => send(selected)}
+          onOutOfRange={tapOutOfRange}
           showCancel={!folded && !readOnly && props.onCancel !== undefined}
           onCancel={props.onCancel}
           showPeek={isCardLayout(picker) || readOnly}
           folded={folded}
           onToggleFold={() => {
             setRefusal(null);
+            setCountTap(null);
             setFolded((was) => !was);
           }}
         />

@@ -9,7 +9,6 @@ import { paths } from "../../net/navigate.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import { BackLink } from "../../routes/nav.tsx";
-import { Wordmark } from "../../routes/Wordmark.tsx";
 import { FinishRow } from "../../shell/FinishRow.tsx";
 import {
   ASSAULT_DAYS_PER_WEEK,
@@ -95,7 +94,6 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
       <BackLink to={paths.tower} title={t("The Tower")} />
       {refusalLine}
       <section className="panel panel--auth assault-panel one-screen__frame">
-        <Wordmark />
         <div className="one-screen__body one-screen__stack">
           <p className="assault-kicker">{t("Infinite Assault")}</p>
           <p>{t("This week's Assault · {date}", { date: formatDay(day.date) })}</p>

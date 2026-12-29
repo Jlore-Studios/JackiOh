@@ -1,14 +1,14 @@
 //! R6080000: the player lookups' generic plans read through their indexes, as `stats_plans.rs` holds
-//! R5369000's, and so do Recently played's read (R8805000) and the record's and recent opponents' (R8984000).
-//! Database only (`DATABASE_URL`).
+//! R5369000's, and so do Recently played's read (R8805000), the record's and recent opponents' (R8984000)
+//! and a replay page open's (R768). Database only (`DATABASE_URL`).
 
 use serde_json::Value;
 use sqlx::{AssertSqlSafe, PgPool, Row};
 
 use jackioh_server::db::pg::{
     MATCHES_OF_PROFILE_BEFORE_SQL, MATCHES_OF_PROFILE_SQL, PROFILES_SEARCH_USERNAME_SQL,
-    REPLAYS_RECENT_PEOPLE_BEFORE_SQL, REPLAYS_RECENT_PEOPLE_SQL, RESULTS_RECENT_OPPONENTS_MANY_SQL,
-    RESULTS_RECENT_OPPONENTS_SQL, RESULTS_RECORD_SQL,
+    REPLAYS_PAGE_OPEN_SQL, REPLAYS_RECENT_PEOPLE_BEFORE_SQL, REPLAYS_RECENT_PEOPLE_SQL,
+    RESULTS_RECENT_OPPONENTS_MANY_SQL, RESULTS_RECENT_OPPONENTS_SQL, RESULTS_RECORD_SQL,
 };
 
 use jackioh_server::db::kind::query_text;
@@ -123,6 +123,14 @@ const RECENT_PEOPLE_READS: &[Read] = &[
     },
 ];
 
+/// #10124: every page turn runs it, for a stranger's probe too, so no table's size may show in it.
+const REPLAY_PAGE_READS: &[Read] = &[Read {
+    name: "a replay page open",
+    sql: REPLAYS_PAGE_OPEN_SQL,
+    indexes: &["matches_pkey", "series_games_idx"],
+    unsorted: false,
+}];
+
 /// R8984000: the games a token drove are found by the bot tables' own indexes and taken away. The seat counts'
 /// covering indexes are CHECK 29's (`tests/sql/`): a generic plan reads them only once the visibility map is
 /// set, which another shard's open transaction holds back.
@@ -220,6 +228,11 @@ async fn r8805000_the_recent_read_walks_each_seats_index() {
 #[tokio::test]
 async fn r8984000_the_record_and_recent_opponents_read_through_their_indexes() {
     plans_hold(OWN_GAMES_READS).await;
+}
+
+#[tokio::test]
+async fn a_replay_page_open_reads_through_its_indexes() {
+    plans_hold(REPLAY_PAGE_READS).await;
 }
 
 /// Seeds the accounts and their matches, then holds each read's generic plan to its `Read`.

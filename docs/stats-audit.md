@@ -161,6 +161,7 @@ What was drawn shows as an Output, a play or a board change; no outcome has a na
 | vainglorious-129 | 5v5 ARAM |
 | vainglorious-161 | Ocean Tracenami |
 | vainglorious-177 | Malene |
+| vainglorious-197 | Tempo Discard |
 | vainglorious-200 | In Pursuit of Arcane Dust |
 | vainglorious-215-6 | Hrimthurr |
 | vainglorious-215-7 | Fimbulwinter |

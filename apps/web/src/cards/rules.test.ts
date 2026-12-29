@@ -859,6 +859,8 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
     // Every alias is a spelling a card prints, never a retired variant.
     const printed: Readonly<Partial<Record<GlossaryTermId, readonly string[]>>> = {
       "Plague Counter": ["Plague Counters"],
+      // R10101000: the cards print the plural, which bolded only its "Starship" before.
+      "Starship Piece": ["Starship Pieces"],
       Bounce: ["Bounced", "bounced"],
       "Mark in a hand": ["Mark", "marked"],
       // Issue #814: the lowercase second half of a compound trigger bolds as the term.
@@ -1217,6 +1219,8 @@ describe("R910000: a trigger or verb bolds wherever a card uses it, in every cas
       expect(PLAYED_TEXTS.some(({ text }) => text.includes(spelling)), spelling).toBe(true);
     }
     for (const spelling of PLAIN_SPELLINGS) expect(termsOf(spelling), spelling).toEqual([]);
+    // R10101000: Playtester's Books, in the plural no reference links.
+    expect(termsIn("Add 2 Books of Buff or 2 Books of Nerf to your hand.")).toEqual([]);
   });
 
   it("R910000 a §6.1 keyword bolds as the keyword a card has, and a verb spelled like it stays plain", () => {
@@ -1283,6 +1287,7 @@ describe("R1852000: Starship Piece, Starship, When launched and Launch", () => {
     expect(GLOSSARY.Launch.section).toBe("§6.3");
     expect(termsIn("Starship Piece. When launched, gain 2 random Combat Keywords.")).toEqual(["Starship Piece", "When launched"]);
     expect(termsIn("If you are building a ship, Launch it.")).toEqual(["Launch"]);
+    expect(termsIn("Draw 2 Starship Pieces.")).toEqual(["Starship Piece"]);
   });
 });
 
