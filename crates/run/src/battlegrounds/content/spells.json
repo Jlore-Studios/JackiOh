@@ -60,7 +60,7 @@
     "def": "core-063",
     "tier": 3,
     "price": 3,
-    "text": "Give a Unit +2/+2 and 1 random combat keyword.",
+    "text": "Give a Unit +2/+2 and a random combat keyword.",
     "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 2, "health": 2}, {"type": "randomKeyword", "to": {"who": "target"}}]}]
   },
   {
@@ -213,7 +213,7 @@
     "def": "core-051",
     "tier": 3,
     "price": 4,
-    "text": "Choose one of your Units. Discover a Unit of its tribe.",
+    "text": "Choose a Unit on your board. Discover a Unit of its tribe.",
     "rules": [{"on": "cast", "target": {"tribal": true}, "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern"}, "likeTarget": true}]}]
   },
   {

@@ -103,21 +103,21 @@ describe("inspecting an icon", () => {
     render(<HeroPowerIcon hero="bg-hero-gary" size="sm" onUse={onUse} testId={bgTestid.powerIcon("bg-hero-gary")} />);
     const icon = screen.getByTestId(bgTestid.powerIcon("bg-hero-gary"));
     hover(icon);
-    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("Flip a coin 4 times");
+    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("Flip 4 coins");
     expect(onUse).not.toHaveBeenCalled();
     fireEvent.pointerLeave(icon, { pointerType: "mouse" });
     cleanup();
 
     render(<HeroPowerIcon hero="bg-hero-gary" size="sm" onUse={onUse} testId={bgTestid.powerIcon("bg-hero-gary")} />);
     hold(screen.getByTestId(bgTestid.powerIcon("bg-hero-gary")));
-    expect(screen.getByTestId(bgTestid.iconSheet).textContent).toContain("Flip a coin 4 times");
+    expect(screen.getByTestId(bgTestid.iconSheet).textContent).toContain("Flip 4 coins");
     expect(onUse).not.toHaveBeenCalled();
     cleanup();
 
     render(<HeroPowerIcon hero="bg-hero-gary" size="sm" onUse={onUse} testId={bgTestid.powerIcon("bg-hero-gary")} />);
     const focused = screen.getByTestId(bgTestid.powerIcon("bg-hero-gary"));
     fireEvent.focus(focused);
-    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("Flip a coin 4 times");
+    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("Flip 4 coins");
     expect(onUse).not.toHaveBeenCalled();
     fireEvent.blur(focused);
     fireEvent.keyDown(focused, { key: "i" });

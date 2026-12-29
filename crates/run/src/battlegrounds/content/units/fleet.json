@@ -45,8 +45,8 @@
     "tribes": ["Fleet"],
     "attack": 2,
     "health": 2,
-    "text": "Starship Piece\nA Unit this damages takes the same damage again after its side next attacks.",
-    "radiantText": "Starship Piece\nA Unit this damages takes the same damage again after its side next attacks."
+    "text": "Starship Piece\nDamage this deals to a Unit is dealt again after the enemy's next attack.",
+    "radiantText": "Starship Piece\nDamage this deals to a Unit is dealt again after the enemy's next attack."
   },
   {
     "id": "bg-shield-amplifier",
@@ -130,8 +130,8 @@
     "tribes": ["Fleet"],
     "attack": 3,
     "health": 3,
-    "text": "Starship Piece\nWhen launched, summon a copy of the Starship.",
-    "radiantText": "Starship Piece\nWhen launched, summon 2 copies of the Starship."
+    "text": "Starship Piece\nWhen your Starship launches, summon a copy of it.",
+    "radiantText": "Starship Piece\nWhen your Starship launches, summon 2 copies of it."
   },
   {
     "id": "bg-ultra-capacitor",
@@ -141,8 +141,8 @@
     "tribes": ["Fleet"],
     "attack": 1,
     "health": 2,
-    "text": "Starship Piece\nWhen launched, give the Starship +2/+2 for each other Starship Piece in it.",
-    "radiantText": "Starship Piece\nWhen launched, give the Starship +4/+4 for each other Starship Piece in it."
+    "text": "Starship Piece\nWhen your Starship launches, give it +2/+2 for each other Starship Piece in it.",
+    "radiantText": "Starship Piece\nWhen your Starship launches, give it +4/+4 for each other Starship Piece in it."
   },
   {
     "id": "bg-salvage-tug",

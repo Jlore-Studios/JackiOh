@@ -175,7 +175,8 @@
     "tier": 3,
     "tribes": ["Beast"],
     "attack": 4,
-    "health": 5
+    "health": 5,
+    "text": "After this destroys a Unit, gain a random combat keyword."
   },
   {
     "id": "bg-moths-to-the-flame",
@@ -261,7 +262,7 @@
     "tribes": ["Beast"],
     "attack": 6,
     "health": 16,
-    "text": "Armor 3\nA Unit this damages takes the same damage again after its side next attacks.",
-    "radiantText": "Armor 6\nA Unit this damages takes the same damage again after its side next attacks."
+    "text": "Armor 3\nDamage this deals to a Unit is dealt again after the enemy's next attack.",
+    "radiantText": "Armor 6\nDamage this deals to a Unit is dealt again after the enemy's next attack."
   }
 ]

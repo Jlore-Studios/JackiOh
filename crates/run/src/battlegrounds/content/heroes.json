@@ -88,7 +88,7 @@
     "name": "Silly Silas",
     "def": "core-052",
     "armor": 9,
-    "power": {"name": "Change Places", "text": "Swap one of your Units into the shop, then Discover one from it of the same tier or lower.", "price": 0, "rules": [{"on": "power", "target": {"inShop": true}, "effects": [{"type": "trade", "to": {"who": "target"}}]}], "icon": "swap"}
+    "power": {"name": "Change Places", "text": "Put one of your Units in the shop, then Discover a Unit from the shop of the same tier or lower.", "price": 0, "rules": [{"on": "power", "target": {"inShop": true}, "effects": [{"type": "trade", "to": {"who": "target"}}]}], "icon": "swap"}
   },
   {
     "id": "bg-hero-jazakus",
@@ -102,7 +102,7 @@
     "name": "xxFreshJack",
     "def": "stinkyscape-109",
     "armor": 0,
-    "power": {"name": "Own Ship", "text": "You start each combat with a Starship waiting, 1/1 per tavern tier.", "passives": [{"type": "starship", "card": "bg-more-padding"}], "icon": "ship"}
+    "power": {"name": "Own Ship", "text": "You start each combat with a Starship of 1/1 per tavern tier. It launches when your last Unit dies.", "passives": [{"type": "starship", "card": "bg-more-padding"}], "icon": "ship"}
   },
   {
     "id": "bg-hero-drake-breeder",

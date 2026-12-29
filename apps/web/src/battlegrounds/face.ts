@@ -11,7 +11,7 @@ import { faceModel, type FaceModel } from "../cards/model.ts";
 import { infoOfDef, type CardInfo, type CardLookup } from "../game/catalog.ts";
 import { currentCatalogLookup } from "../game/currentCatalog.ts";
 import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
-import { bgConstants, bgEntry, entryOfDef, type BgCardEntry } from "./content.ts";
+import { bgConstants, bgContent, bgEntry, entryOfDef, type BgCardEntry } from "./content.ts";
 import { withModeTerms, type Explained } from "./terms.ts";
 import "./tierGem.css";
 
@@ -45,9 +45,15 @@ function textOf(found: BgCardEntry | null, radiant: boolean): string {
 /** R9964000: how a card writes a number that follows its player's tavern, the number apart. */
 const PER_TIER = /(\+?\d{1,2}(?:\/\+?\d{1,2})?)(?: \w{1,9})? per tavern tier/u;
 
+/** The Tokens a text names, by their names in English. */
+const TOKEN_NAME = /\b[A-Z][a-z]+ Token/gu;
+
 /** R9964001: each card `face` names, by what it is in this mode, since its card in the card game may say something else. */
-function named({ mentions }: FaceModel): Explained[] {
-  return mentions.flatMap(({ defId, radiant }) => {
+function named({ mentions }: FaceModel, printed: string): Explained[] {
+  // A Unit whose card in the card game names no Token has no mention of the one its words here name.
+  const tokens = [...printed.matchAll(TOKEN_NAME)].flatMap(([name]) => Object.values(bgContent().units).find((unit) => unit.name === name)?.def ?? []);
+  const extra = [...new Set(tokens)].filter((defId) => !mentions.some((mention) => mention.defId === defId));
+  return [...mentions, ...extra.map((defId) => ({ defId, radiant: false }))].flatMap(({ defId, radiant }) => {
     const found = entryOfDef(defId);
     const card = CATALOG[defId];
     if (found === null || card === undefined) return [];
@@ -195,7 +201,7 @@ function inMode(face: FaceModel, found: BgCardEntry, defId: string, live?: BgFac
     cost: { value: String(found.entry.tier), text: formatNumber(found.entry.tier), tone: "base", alt: null },
     tagChips: chips.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
   };
-  return withModeTerms(shown, found, named(face));
+  return withModeTerms(shown, found, named(face, face.vanilla ? "" : textOf(found, face.radiant)));
 }
 
 /** R9952002: the cards of a fight's board, which go by their catalog card's ids, as the mode has them. */

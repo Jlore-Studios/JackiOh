@@ -47,17 +47,22 @@ const NO_WORDS: [&str; 34] = [
     "hero's",
 ];
 /// Read as they are written, since "costs 1 less gold" is right.
-const NO_PHRASES: [&str; 10] = [
+const NO_PHRASES: [&str; 15] = [
     "Cost ",
     "(0)",
     "(1)",
     "to your hand",
     "in your hand from",
-    "tavern's tier or lower",
     "zone",
     "tavern tier or lower",
+    "tavern's tier or lower",
     "in the combat phase",
     "×",
+    "lane 1",
+    "lane 2",
+    "lane 3",
+    "1 random",
+    "When launched",
 ];
 
 struct Said {

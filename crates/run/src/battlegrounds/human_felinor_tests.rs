@@ -6,7 +6,7 @@ use jackioh_engine::layers::unit_view;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::skirmish::fighters_of;
 use jackioh_engine::state::{CardInstance, GameState};
-use jackioh_engine::wire::{CardType, GameEvent, KeywordKind, PlayerId, has_keyword};
+use jackioh_engine::wire::{GameEvent, KeywordKind, PlayerId, has_keyword};
 
 use super::combat::{CombatEnd, CombatInput, CombatResult, Warband, WarbandCard, watch_combat};
 use super::content::{BgContent, BgTribe, UNIT_FILES, bg_content, written};
@@ -136,10 +136,6 @@ impl Fought {
             })
             .count()
     }
-}
-
-fn def(content: &BgContent, id: &str) -> String {
-    content.units[id].def.clone()
 }
 
 /// Every Human and Felinor a shop may hold.

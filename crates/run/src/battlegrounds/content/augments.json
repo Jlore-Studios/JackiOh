@@ -306,7 +306,7 @@
     "name": "Midlane Menace",
     "tier": "gold",
     "category": "board",
-    "text": "In combat, your Unit in lane 3 has Cleave and +{n}/+{n}. Grows with your tavern's tier.",
+    "text": "In combat, the Unit in your middle lane has Cleave and +{n}/+{n}. Grows with your tavern's tier.",
     "rounds": [3, 6, 9],
     "scale": {"with": "tier", "n": [1, 1, 2, 3, 4, 5]},
     "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"lane": 3}}, "attack": 1, "health": 1, "keywords": [{"kind": "Cleave"}]}]}],
@@ -340,7 +340,7 @@
     "name": "Bunk Bed",
     "tier": "prismatic",
     "category": "board",
-    "text": "In combat, when your Unit in lane 1 dies, the leftmost Unit in your hand takes its place.",
+    "text": "In combat, when the Unit in your leftmost lane dies, the leftmost Unit in your hand takes its place.",
     "rounds": [3, 6, 9],
     "passives": [{"type": "bunk"}],
     "icon": "bunk"

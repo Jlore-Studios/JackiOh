@@ -18,8 +18,8 @@ const MOST: Readonly<Record<"en" | "zh-CN", { card: number; pick: number }>> = {
 };
 
 const NO_WORDS: Readonly<Record<"en" | "zh-CN", RegExp>> = {
-  en: /\b(?:Costs? [A-Z]|Tributes?|graveyard|turns?|mana|deck|draws?|Aura|Reveals?|Created|Crater|Crit|Exiled?|Vanilla|Stack|Burns?|Dormant|Immune|friendly|permanently|additional|X|tavern(?:'s)? tier or lower|your hand from|to your hand)\b|\(\d+\)|\{/iu,
-  "zh-CN": /法力|费用|献祭|坟场|墓地|回合|牌库|抽牌|光环|揭示|放逐|白板|叠放|燃烧|休眠|免疫|额外|置入你的手牌|X|\{/u,
+  en: /\b(?:Costs? [A-Z]|Tributes?|graveyard|turns?|mana|deck|draws?|Aura|Reveals?|Created|Crater|Crit|Exiled?|Vanilla|Stack|Burns?|Dormant|Immune|friendly|permanently|additional|X|tavern(?:'s)? tier or lower|your hand from|to your hand|lane \d|1 random|When launched)\b|\(\d+\)|\{/iu,
+  "zh-CN": /法力|费用|献祭|坟场|墓地|回合|牌库|抽牌|光环|揭示|放逐|白板|叠放|燃烧|休眠|免疫|额外|第\d条战线|1个随机|置入你的手牌|X|\{/u,
 };
 
 type Said = { id: string; text: string; most: number };
@@ -68,6 +68,11 @@ describe.each(["en", "zh-CN"] as const satisfies readonly Locale[])("R9964000 th
   });
 });
 
+const names = (text: string | undefined, name: string): boolean => {
+  const at = (text ?? "").indexOf(name);
+  return at >= 0 && !/\p{L}/u.test((text ?? "").charAt(at - 1)) && !/[a-rt-z]/u.test((text ?? "").charAt(at + name.length));
+};
+
 describe("R9964001 what stands beside a card", () => {
   it("R9964001 each card a text names is explained by its own words in this mode", () => {
     const beside = (id: string, radiant = false): Map<string, string> =>
@@ -76,10 +81,23 @@ describe("R9964001 what stands beside a card", () => {
     expect(beside("bg-paltry-felinor", true).get("bg-felinor-token-radiant")).toBe("2/2");
     const prime = beside("bg-human-harbinger").get("bg-human-harbinger-prime");
     expect(prime).toContain(bgEntry("bg-human-harbinger-prime")?.entry.text.split("\n")[0]);
+    // "A Worker with +1/+1 per tavern tier" is added up from what the Worker is.
+    expect(beside("bg-intern-stimmy").get("bg-worker")).toBe("1/2");
+    const tokens = Object.values(bgContent().units).filter((unit) => unit.token === true);
+    expect(tokens.length).toBeGreaterThan(10);
+    const unsaid = everyCard().flatMap((id) => {
+      const text = bgFace({ id, radiant: false })?.text.full;
+      const said = tokens.filter(({ name }) => names(text, name));
+      return said
+        .filter(({ name }) => !said.some((longer) => longer.name !== name && longer.name.includes(name)))
+        .filter((token) => !(beside(id).get(token.id) ?? "").startsWith(`${String(token.attack)}/${String(token.health)}`))
+        .map(({ name }) => `${id} names ${name}`);
+    });
+    expect(unsaid).toEqual([]);
     for (const id of everyCard()) {
       for (const { mentions, glossary } of faces(id).flatMap((card) => bgFace(card) ?? [])) {
         const named = glossary.filter((entry) => entry.id.startsWith("bg-"));
-        expect(named.length, `${id} names ${mentions.map((mention) => mention.defId).join()}`).toBe(mentions.length);
+        expect(named.length, `${id} names ${mentions.map((mention) => mention.defId).join()}`).toBeGreaterThanOrEqual(mentions.length);
       }
     }
   });

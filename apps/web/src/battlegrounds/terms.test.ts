@@ -8,7 +8,7 @@ import type { Keyword } from "@jackioh/shared";
 import { faceModel, type FaceModel } from "../cards/model.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import type { GlossaryEntry } from "../wire/generated/GlossaryEntry.ts";
-import { bgConstants, bgContent } from "./content.ts";
+import { bgConstants, bgContent, bgEntry } from "./content.ts";
 import { bgFace } from "./face.ts";
 import { TERMS, TRIBES, modeWords } from "./terms.ts";
 import { card } from "./test/fixtures.ts";
@@ -39,7 +39,9 @@ function termsIn(value: unknown): GlossaryEntry[] {
 describe("R9945000 the mode's own words", () => {
   it("R9945000 every term on every card of the mode is in the table", () => {
     const own = new Set([...Object.keys(TERMS), ...Object.keys(TRIBES), ...modeWords().map(({ id }) => id)]);
-    const without = new Set(every().flatMap((face) => termsIn(face).map(({ id }) => id)).filter((id) => !own.has(id)));
+    // A card the text names is explained by its own words (R9964001), under its id.
+    const isCard = (id: string): boolean => bgEntry(id.replace(/-radiant$/u, "")) !== null;
+    const without = new Set(every().flatMap((face) => termsIn(face).map(({ id }) => id)).filter((id) => !own.has(id) && !isCard(id)));
     expect([...without]).toEqual([]);
   });
 

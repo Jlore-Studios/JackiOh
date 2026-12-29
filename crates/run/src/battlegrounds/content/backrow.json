@@ -118,8 +118,8 @@
     "kind": "fieldSpell",
     "tier": 5,
     "price": 5,
-    "text": "After one of your Units attacks and destroys a Unit, it becomes Radiant.",
-    "radiantText": "After one of your Units attacks, it becomes Radiant."
+    "text": "Each of your Units becomes Radiant after it attacks and destroys a Unit.",
+    "radiantText": "Each of your Units becomes Radiant after it attacks."
   },
   {
     "id": "bg-jlockeeds-weapons",

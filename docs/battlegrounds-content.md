@@ -30,7 +30,7 @@ The rules are R9964000, and two tests hold them (`wording_tests.rs`, and `wordin
 4. **"Your Humans have +1/+1"** holds while the card stands. **"Give"** and **"gain"** happen once.
 5. **"Get a Felinor Token"**, never "add to your hand". **"Is free"** or **"costs 1 less gold"**, never a number in brackets.
 6. **"A random Unit"** is of the tavern's tier or lower without saying so. Say any other tier: "of your tavern's tier", "Tier 6", "one tier above your tavern, up to Tier 6".
-7. **A number that grows with the tavern** is "2 damage per tavern tier". The card in its slot adds what that comes to.
+7. **A number that grows with the tavern** is "2 damage per tavern tier", and one of something is "a random Unit", not "1 random Unit". A lane is "your middle lane": no screen numbers one. The card in its slot adds what that comes to.
 8. **"For good"** only where a gain made in a combat stays after it.
 9. **Leave out what the kind of card says**: a Trap is used up, a Field Trap springs once each combat.
 10. **A card you name** is explained beside yours by its own text in this mode, so give a new Token an entry (`"token": true`), the last of its file.
