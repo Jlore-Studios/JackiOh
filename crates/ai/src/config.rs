@@ -2202,7 +2202,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         // R5223001: by reasoning, unscreened: `lucky` negated, since net luck is Lucky less Unlucky
         // (R5236020) and Lucky 1 with Unlucky 1 rolls as no luck.
         unlucky: -0.2,
-        // R5865500: by reasoning, unscreened (#5865): a crit's expected extra damage counts as Attack does.
+        // R5865500: a crit's expected extra damage counts as Attack does. #10147: 0.5: 400 games on
+        // improve-dev, 198-202, edge -0.010 (-0.030 to +0.010), 4 decided (1–3), 25 diverged vs control
+        // f294ff6e4: inconclusive (R4319000), reverted.
         crit: 1.0,
     },
     spell_damage: 0.5,
