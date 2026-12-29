@@ -5158,6 +5158,13 @@
     "10125": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T04:08:01Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Rule 2 decides it: the change lands in crates/ai/src/config.rs, inside crates/ai/src/."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
