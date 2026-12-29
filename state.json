@@ -6580,16 +6580,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "",
-        "built_by": "",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
         "reviews": [],
-        "sha": "3f176e00d9ca15fc3486cc41205e9456ee709ac6",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "6025934c427242333db5585fdf3c78546a6b2380",
+        "tiers": {}
       }
     },
     "10152": {
