@@ -10218,10 +10218,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-3",
         "rejections": [],
         "reviews": [],
-        "sha": "65d739d2b01315143fb82dae960fd5953702a9cc",
+        "sha": "5d2412bf64d8cc7ddafc9fa65076fd9058e2e449",
         "tiers": {}
       }
     },
