@@ -13940,6 +13940,13 @@
     "10444": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T18:30:02Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "UI-only change on one component path plus a small badge and tests; touches none of the hard lines (engine rules, AI, cross-crate design, migration, 40+ files)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
