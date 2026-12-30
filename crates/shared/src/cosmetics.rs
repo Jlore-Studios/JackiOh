@@ -52,7 +52,7 @@
 //! [`offered`], [`owns`]), and its variant's ladder starts at the level above it. Full art's is the Mythics',
 //! Extended art's the Legendaries'. R3343001: Prismatic's first level adds the full-art frame.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fmt;
 use std::sync::OnceLock;
 
@@ -686,24 +686,48 @@ pub fn level_of_pick<'r>(
     full_art: Option<&FullArtPick>,
     augments: &[String],
 ) -> Option<&'r Cosmetic> {
-    level_of_pick_indexed(&FreezeIndex::of(registry), registry, card, full_art, augments)
+    level_of_pick_in(&registry, registry, card, full_art, augments)
 }
 
-/// R1834002: [`level_of_pick`] over `index`'s point lookups, built once per `freeze_loadout` call: the
-/// `level` closure, the id match and the `On(true)` full art all read the maps, while the augment
-/// step-up still walks `ladder`, a handful of levels whose rank-sorted order matters.
-pub(crate) fn level_of_pick_indexed<'r>(
-    index: &FreezeIndex<'r>,
+/// The point lookups [`level_of_pick_in`] makes. The registry answers each with a scan, right for one card; a
+/// match's freeze, which asks for every card of a deck, answers them from its index (`loadout::FreezeIndex`).
+pub(crate) trait LevelLookups<'r> {
+    /// The first entry with this id.
+    fn by_id(&self, id: &str) -> Option<&'r Cosmetic>;
+    /// The first level with this id.
+    fn level(&self, id: &str) -> Option<&'r Cosmetic>;
+    /// What [`full_art_of`] answers for `card`.
+    fn full_art(&self, card: &str) -> Option<&'r Cosmetic>;
+}
+
+impl<'r> LevelLookups<'r> for &'r [Cosmetic] {
+    fn by_id(&self, id: &str) -> Option<&'r Cosmetic> {
+        self.iter().find(|cosmetic| cosmetic.id == id)
+    }
+
+    fn level(&self, id: &str) -> Option<&'r Cosmetic> {
+        self.iter()
+            .find(|cosmetic| cosmetic.id == id && cosmetic.level.is_some())
+    }
+
+    fn full_art(&self, card: &str) -> Option<&'r Cosmetic> {
+        full_art_of(self, card)
+    }
+}
+
+/// [`level_of_pick`], its point lookups answered by `lookups`; a step up still walks `registry`'s [`ladder`].
+pub(crate) fn level_of_pick_in<'r>(
+    lookups: &impl LevelLookups<'r>,
     registry: &'r [Cosmetic],
     card: &str,
     full_art: Option<&FullArtPick>,
     augments: &[String],
 ) -> Option<&'r Cosmetic> {
-    let level = |id: &str| index.level(id);
+    let level = |id: &str| lookups.level(id);
     let mut worn = match full_art {
         None | Some(FullArtPick::On(false)) => None,
-        Some(FullArtPick::On(true)) => index.full_art(card).and(level(VERSION_FULL_ART_ID)),
-        Some(FullArtPick::Id(id)) => match index.by_id(id) {
+        Some(FullArtPick::On(true)) => lookups.full_art(card).and(level(VERSION_FULL_ART_ID)),
+        Some(FullArtPick::Id(id)) => match lookups.by_id(id) {
             Some(cosmetic) if cosmetic.level.is_some() => Some(cosmetic),
             Some(cosmetic)
                 if cosmetic.kind == CosmeticKind::FullArt && cosmetic.card.as_deref() == Some(card) =>
@@ -1212,83 +1236,13 @@ pub fn registry() -> &'static [Cosmetic] {
     REGISTRY.get_or_init(|| shipped().expect("cosmetics.json passes cosmetics::problems"))
 }
 
-/// R1834002: the point lookups `loadout::freeze_loadout` reads once per call: each map keeps the
-/// registry's first match, as `.find` does, so the indexed answers read exactly what the linear scans
-/// read. The maps are built per call and dropped (README.md, host contract).
-#[derive(Debug)]
-pub(crate) struct FreezeIndex<'r> {
-    entry: BTreeMap<(CosmeticKind, &'r str), &'r Cosmetic>,
-    by_id: BTreeMap<&'r str, &'r Cosmetic>,
-    level_by_id: BTreeMap<&'r str, &'r Cosmetic>,
-    defaults: BTreeMap<CosmeticKind, &'r str>,
-    full_art_by_card: BTreeMap<&'r str, &'r Cosmetic>,
-}
-
-impl<'r> FreezeIndex<'r> {
-    pub(crate) fn of(registry: &'r [Cosmetic]) -> Self {
-        let mut index = FreezeIndex {
-            entry: BTreeMap::new(),
-            by_id: BTreeMap::new(),
-            level_by_id: BTreeMap::new(),
-            defaults: BTreeMap::new(),
-            full_art_by_card: BTreeMap::new(),
-        };
-        for cosmetic in registry {
-            index
-                .entry
-                .entry((cosmetic.kind, cosmetic.id.as_str()))
-                .or_insert(cosmetic);
-            index.by_id.entry(cosmetic.id.as_str()).or_insert(cosmetic);
-            if cosmetic.level.is_some() {
-                index.level_by_id.entry(cosmetic.id.as_str()).or_insert(cosmetic);
-            }
-            if cosmetic.default {
-                index
-                    .defaults
-                    .entry(cosmetic.kind)
-                    .or_insert(cosmetic.id.as_str());
-            }
-            if cosmetic.kind == CosmeticKind::FullArt
-                && cosmetic.rarity == CosmeticRarity::Epic
-                && cosmetic.id.starts_with(FULL_ART_ID_PREFIX)
-                && let Some(card) = cosmetic.card.as_deref()
-            {
-                index.full_art_by_card.entry(card).or_insert(cosmetic);
-            }
-        }
-        index
-    }
-
-    /// What `registry.iter().find(|cosmetic| cosmetic.kind == kind && cosmetic.id == id)` answers.
-    pub(crate) fn entry(&self, kind: CosmeticKind, id: &str) -> Option<&'r Cosmetic> {
-        self.entry.get(&(kind, id)).copied()
-    }
-
-    /// What `default_of` answers for `kind`.
-    pub(crate) fn default(&self, kind: CosmeticKind) -> &'r str {
-        self.defaults.get(&kind).copied().unwrap_or("")
-    }
-
-    /// What `registry.iter().find(|cosmetic| cosmetic.id == id)` answers.
-    pub(crate) fn by_id(&self, id: &str) -> Option<&'r Cosmetic> {
-        self.by_id.get(id).copied()
-    }
-
-    /// What `registry.iter().find(|cosmetic| cosmetic.id == id && cosmetic.level.is_some())` answers.
-    pub(crate) fn level(&self, id: &str) -> Option<&'r Cosmetic> {
-        self.level_by_id.get(id).copied()
-    }
-
-    /// What `full_art_of` answers for `card`.
-    pub(crate) fn full_art(&self, card: &str) -> Option<&'r Cosmetic> {
-        self.full_art_by_card.get(card).copied()
-    }
-}
-
 /// The id of `kind`'s default in `registry`: what a slot wears when nothing else is picked or owned.
 /// `FullArt` has none (R1313000), so it answers `""`.
 pub fn default_of(registry: &[Cosmetic], kind: CosmeticKind) -> &str {
-    FreezeIndex::of(registry).default(kind)
+    registry
+        .iter()
+        .find(|cosmetic| cosmetic.kind == kind && cosmetic.default)
+        .map_or("", |cosmetic| cosmetic.id.as_str())
 }
 
 /// R1834001: whether an account whose ledger holds `owned` owns `cosmetic` where it is worn: on `card`, or on
@@ -1421,7 +1375,16 @@ pub fn face_of(registry: &[Cosmetic], picture: Option<&str>, frame: Option<&str>
 /// The Epic full art of `card`, if it has one (R1313000): what a pick of `true` names (R2655000); never the
 /// card's Animated art, also an Epic (R2715000).
 pub fn full_art_of<'r>(registry: &'r [Cosmetic], card: &str) -> Option<&'r Cosmetic> {
-    FreezeIndex::of(registry).full_art(card)
+    registry
+        .iter()
+        .find(|cosmetic| cosmetic.card.as_deref() == Some(card) && is_still_full_art(cosmetic))
+}
+
+/// Whether `cosmetic` is some card's Epic full art, the one [`full_art_of`] answers for that card.
+pub(crate) fn is_still_full_art(cosmetic: &Cosmetic) -> bool {
+    cosmetic.kind == CosmeticKind::FullArt
+        && cosmetic.rarity == CosmeticRarity::Epic
+        && cosmetic.id.starts_with(FULL_ART_ID_PREFIX)
 }
 
 /// The cosmetics a duplicate may drop (R1301002): the per-card ones neither default nor starter, in registry
