@@ -14021,6 +14021,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10469": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-30T19:54:33Z",
+      "issue": 10462,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
