@@ -9956,10 +9956,12 @@
           10205,
           10150,
           9604,
+          9614,
           10042
         ],
         "building": [
           9604,
+          9614,
           10042
         ],
         "ends": "2026-12-30T07:11:16Z",
@@ -9970,7 +9972,8 @@
           "apps/web/src/i18n/language-data.test.ts",
           "apps/web/src/i18n/id.json",
           "apps/web/src/i18n/es.json",
-          "apps/web/src/i18n/pt-BR.json"
+          "apps/web/src/i18n/pt-BR.json",
+          "apps/web/src/i18n/vi.json"
         ],
         "since": "2026-12-30T05:11:16Z"
       },
