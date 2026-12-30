@@ -10961,11 +10961,16 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
+      "paused": {
+        "at": "2026-12-30T20:39:19Z",
+        "interrupt": "usage",
+        "provider": "claude-8"
+      },
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-30T17:27:11Z",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "52834861290",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
