@@ -18,7 +18,7 @@
   filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--pal-black) 70%, transparent));
 }
 
-.zone:has(> .card) > .zone-lock {
+.zone:is([data-pair], :has(> .card)) > .zone-lock {
   top: 3px;
   left: 3px;
   width: 16px;
