@@ -33774,10 +33774,12 @@
           10200,
           10150,
           9607,
+          9616,
           10191
         ],
         "building": [
           9607,
+          9616,
           10191
         ],
         "ends": "2026-12-30T01:46:01Z",
@@ -33789,7 +33791,10 @@
           "apps/web/src/net/languageOffer.test.ts",
           "apps/web/src/settings/controls.test.tsx",
           "apps/web/src/static-pages.test.ts",
-          "apps/web/README.md"
+          "apps/web/README.md",
+          "crates/tools/tests/language_data/mod.rs",
+          "apps/web/public/old-browser.js",
+          "apps/web/src/net/old-browser.test.ts"
         ],
         "since": "2026-12-29T23:46:01Z"
       },
