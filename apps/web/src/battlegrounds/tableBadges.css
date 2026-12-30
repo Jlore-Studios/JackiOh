@@ -1,22 +1,31 @@
 /* #10444: a table portrait's keyword chips and marks on a phone held upright (TableBadges.tsx).
    The badge is a sibling of the face inside `.bg-card` (`position: relative`, battlegrounds.css), so it
    is the card's own box it stands in: absolutely placed, it never widens the card. It stands in the
-   top inner corner, as a field card's stack does in its zone (board.css, "Phone portrait"): the price
-   coin (`.bg-price`) and the Starship piece count (`.bg-pieces`) stand at the card's other edge. Only
-   the "+n" takes a press (cards.css gives the button its pointer back, as in the phone's stack): the
-   marks and the gaps let a press through to the card, whose own press target (`.bg-card__press`) covers
-   it whole. */
+   top inner corner below the tier/cost gem, as a field card's stack stands in its zone's corner
+   (board.css, "Phone portrait"): the gem stays readable, and the price coin (`.bg-price`) and the
+   Starship piece count (`.bg-pieces`) stand at the card's other edge. Only the "+n" takes a press
+   (cards.css gives the button its pointer back, as in the phone's stack): the marks and the gaps let
+   a press through to the card, whose own press target (`.bg-card__press`) covers it whole. */
 
 .table-badges {
   position: absolute;
   z-index: var(--z-popover);
-  inset-block-start: 2px;
+  /* Below the compact face's cost gem (cards.css: 30cqw tall at 1cqh on a small face, which a table
+     portrait is): the corner alone would paint over the tier the badge claims to keep clear, and the
+     duel hides its gem under its stack instead (board.css). Here the tier stays visible. */
+  inset-block-start: calc(2px + 32cqmin);
   inset-inline-start: 2px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-1);
   pointer-events: none;
+}
+
+/* A Unit's portrait wears the minion gem instead (cards.css: 24cqmin tall at 0.5cqh), so its badge
+   starts higher, still below the gem and clear of the price, the pieces and the stats. */
+.bg-card[data-table="unit"] .table-badges {
+  inset-block-start: calc(2px + 22cqmin);
 }
 
 /* The marks' wrapper is no box: each mark is a flex item of the badge, as in the phone's stack. */

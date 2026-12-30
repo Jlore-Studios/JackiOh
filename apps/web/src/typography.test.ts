@@ -222,9 +222,9 @@ const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "rank/ladderRow.css": [".ladder"],
   "routes/stats.css": [".stats-table", ".stats-grid-figures dd", ".stats-pager-page"],
   "cards/cards.css": [
-    ":is(.cf, .field-badges) .keyword",
-    ":is(.cf, .field-badges) .cf-kw-more",
-    ":is(.cf, .field-badges) button.cf-kw-more",
+    ":is(.cf, .field-badges, .table-badges) .keyword",
+    ":is(.cf, .field-badges, .table-badges) .cf-kw-more",
+    ":is(.cf, .field-badges, .table-badges) button.cf-kw-more",
   ],
   "cards/tallies.css": [".tally-badge"],
 };
@@ -240,8 +240,8 @@ const FACE_NUMERIC = [
   "cards/cards.css: .cf .cf-num",
   "cards/cards.css: .cf .cost-gem",
   "cards/cards.css: .cf .stat",
-  "cards/cards.css: :is(.cf, .field-badges) .keyword, :is(.cf, .field-badges) .cf-kw-more",
-  "cards/cards.css: :is(.cf, .field-badges) button.cf-kw-more",
+  "cards/cards.css: :is(.cf, .field-badges, .table-badges) .keyword, :is(.cf, .field-badges, .table-badges) .cf-kw-more",
+  "cards/cards.css: :is(.cf, .field-badges, .table-badges) button.cf-kw-more",
   "cards/cardstate.css: .cf .cf-state-text",
 ];
 

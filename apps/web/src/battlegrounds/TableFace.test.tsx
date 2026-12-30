@@ -133,6 +133,12 @@ describe("#10444 a phone's table portrait stands its keyword chips and marks bes
     // the gaps let a press through to the card, whose own press target covers it whole.
     expect(body(".table-badges")).toContain("pointer-events: none;");
     expect(body(".table-badges")).not.toContain("width");
+    // Below the tier/cost gem it claims to keep clear: the corner alone would paint over the gem,
+    // which sits top-left on every table face (minion: 24cqmin at 0.5cqh; small compact: 30cqw at
+    // 1cqh, cards.css). jsdom draws no boxes, so the sheet's own top is what pins the clearance.
+    expect(body(".table-badges")).not.toContain("inset-block-start: 2px;");
+    expect(body(".table-badges")).toContain("32cqmin");
+    expect(body('.bg-card[data-table="unit"] .table-badges')).toContain("22cqmin");
   });
 });
 
