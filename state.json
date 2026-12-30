@@ -33900,11 +33900,6 @@
       "owner": "claude-6",
       "owner_since": "2026-12-29T23:20:46Z",
       "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
-      "paused": {
-        "at": "2026-12-30T00:11:44Z",
-        "interrupt": "usage",
-        "provider": "claude-6"
-      },
       "pending_request": false,
       "planned_at": "2026-12-29T18:26:58Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
