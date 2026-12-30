@@ -80,6 +80,7 @@ pub mod secret_comparisons;
 pub mod series;
 pub mod settings;
 pub mod shares;
+pub mod shop;
 pub mod social;
 pub mod stats;
 pub mod tokens;

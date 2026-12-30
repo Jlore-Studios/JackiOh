@@ -16,6 +16,8 @@
   gap: var(--space-7);
   padding: var(--space-7);
   overflow-y: auto;
+  /* An arrival's light and a hero's entrance reach past a phone's sides. */
+  overflow-x: hidden;
   background: color-mix(in srgb, var(--pal-black) 72%, transparent);
   color: var(--pal-slate-100);
   cursor: var(--cursor-glove-point, pointer);
@@ -86,6 +88,86 @@
     grant-grow var(--grant-wipe) var(--ease-out) both;
 }
 
+/* R10042003: an account cosmetic arrives as what it is, in no card's box: light behind it for a Legendary, and more,
+   for longer, for a Mythic. */
+.grant-arrival {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.grant-arrival > * {
+  position: relative;
+}
+
+.grant-item:is([data-rarity="Legendary"], [data-rarity="Mythic"]) .grant-arrival::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  border-radius: var(--radius-round);
+  background: color-mix(in srgb, var(--grant-glow) 45%, transparent);
+  filter: blur(2.5rem);
+  pointer-events: none;
+}
+
+.grant-item[data-rarity="Mythic"] .grant-arrival::before {
+  inset: -30%;
+}
+
+/* The Collection cuts an entrance to its preview's box; here it takes the room it wants, under the words. */
+.grant-hero .hero-preview {
+  overflow: visible;
+}
+
+.grant-arrival > .grant-line,
+.grant-arrival + .grant-name,
+.grant-scene .grant-actions {
+  position: relative;
+  z-index: var(--z-content);
+}
+
+.grant-arrival[data-look="hero"] > .grant-line,
+.grant-arrival[data-look="hero"] + .grant-name {
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--pal-black) 72%, transparent);
+}
+
+.grant-face .profile-face {
+  display: block;
+  width: clamp(9rem, 30vw, 13rem);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.grant-line {
+  max-width: 20rem;
+  color: var(--pal-slate-100);
+  font-style: italic;
+  text-align: center;
+}
+
+.grant-scene[data-moment="mythic"] .grant-arrival {
+  margin: var(--space-9) 0;
+  scale: 1.25;
+}
+
+.grant-scene[data-motion="full"] .grant-arrival::before {
+  animation: grant-light var(--grant-wipe) var(--ease-out) both;
+}
+
+.grant-scene[data-motion="full"] .grant-arrival[data-look="hero"] .grant-land,
+.grant-scene[data-motion="full"] .grant-arrival[data-look="picture"] .grant-land {
+  animation: grant-land var(--grant-wipe) var(--ease-out) both;
+}
+
+/* The frame closes round the picture, which is there from the start. */
+.grant-scene[data-motion="full"] .grant-arrival[data-look="frame"] .face-art__frame {
+  animation: grant-close var(--grant-wipe) var(--ease-out) both;
+}
+
 .grant-name {
   margin: 0;
   font-size: var(--type-lg);
@@ -116,6 +198,47 @@
   to {
     opacity: 1;
     clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes grant-light {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes grant-land {
+  0% {
+    opacity: 0;
+    transform: translateY(-3rem) scale(1.4);
+  }
+
+  70% {
+    opacity: 1;
+    transform: translateY(0) scale(0.94);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes grant-close {
+  from {
+    opacity: 0;
+    transform: scale(1.9) rotate(-30deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
   }
 }
 
