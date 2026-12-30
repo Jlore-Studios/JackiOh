@@ -11544,6 +11544,8 @@
       "suggestion": true
     },
     "10387": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T12:21:07Z",
@@ -11557,8 +11559,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: private-lobby create stops reaping expired lobbies on the hot path\"} -->\n- `POST /api/lobbies` no longer sweeps the whole lobby table on the hot path. `create` in [mod.rs](/home/runner/work/_temp/work/item-10365/crates/server/src/lobby/mod.rs) now does one `lobbies_count_open_by_host` read for the per-format cap check, and the hourly retention sweep keeps owning expiry pl\u2026\n- How I tested it (all observed, none skipped):\n- - `cargo test -p jackioh-server --test server api::lobbies` \u2014 48 passed, including the new `r3730004_a_lobby_create_reaps_nothing_and_leaves_a_strangers_expired_lobby_for_the_sweep`, which records store calls, creates a lobby while another account's expired lobby sits stored, and asserts zero `lobb\u2026\n- - `cargo test -p jackioh-server --test server api::retention` \u2014 13 passed, covering the sweep deleting expired lobbies (started or not) and sparing live ones.\n- - `cargo test -p jackioh-server --test server actor::social_live` \u2014 54 passed, including the surviving R7642000 sweep socket test that still proves invite retraction.\n- - `cargo fmt --check` clean, `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean, and `cargo jackioh spec check` (4769 rulings, 10689 proofs), `comments check`, `catalog check`, `patches check` all ok.\n- Decisions the issue left open, and what I rejected:\n- - Deleted the reap unconditionally rather than copying #10284's keep-a-reap-for-the-caller's-own-expired-lobby shape, because the 1v1 cap query already takes `now` and later reads refuse expired rows, so a self-reap would be dead weight.\n- - Removed `r7642000_a_lobby_reaped_by_a_new_lobby_sends_lobby_invite_gone` outright instead of rewriting it to assert silence, since it pinned the removed behavior and R7642000 stays proven by the sweep test.\n- - No spec or ruling changes; fixed the stale \"as creation's reap already deletes\" comment in the retention test as a plain edit.\n- One thing worth a second look: the diff is small but the deleted socket test means no test now observes that a create produces *no* socket noise \u2014 deliberate, since asserting absence would pin timing noise rather than a rule.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10365 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10365/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10365,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T13:15:39Z",
         "from_run": "52748851084",
         "gates": [
           {
@@ -11677,7 +11682,14 @@
         "source": "build",
         "until": "2026-12-30T13:44:20Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-30T13:14:20Z",
+      "run_id": "pending:bd51ff13-1798636503",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T13:15:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45484,9 +45496,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T13:07:16Z",
+    "at": "2026-12-30T13:15:39Z",
     "url": "",
-    "what": "plan #10368 on claude-8"
+    "what": "review #10387 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-30T12:56:08Z",
