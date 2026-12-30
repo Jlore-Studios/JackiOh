@@ -77,11 +77,6 @@
   margin-inline-end: var(--space-2);
 }
 
-/* The uses/rounds-left badge hangs off the icon's rim, as in the shop. */
-.bg-powericon {
-  position: relative;
-}
-
 /* Augments and powers beside their names. */
 .bg-placed__augments li,
 .bg-yours__game-augments li,
