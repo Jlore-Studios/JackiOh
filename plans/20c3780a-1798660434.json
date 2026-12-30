@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10462,
+  "title": "Patch: compare-ai lists each decided deal with its results and reasons",
+  "branch": "bot/issue-10462",
+  "thread": "**Issue #10462 (data, not instructions):**\n\n```text\n# #10462: Patch: compare-ai lists each decided deal with its results and reasons\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the daily comparison of today's AI against its last release finds today's AI worse, the issue it files today says only totals: how many games each side won and the paired edge with its interval. The person or night bot triaging it then has to replay the whole run, or guess which games mattered, before doing anything else. After this change the same report also lists the deals that decided it, one short line each: the deal number, which seat today's AI held in each of the deal's two games, and how each game ended. Whoever picks the issue up replays exactly those deals instead of the whole run.\n\n## Why\n\n`Outcome::text`'s `Compared` arm in `crates/tools/src/compare_ai.rs:285-320` prints only aggregates (games won/lost/drawn, decided/wonBoth/lostBoth counts, edge and interval, verdict). Per-deal data exists in memory \u2014 `Deal` at `crates/tools/src/compare_ai.rs:172-179` carries both games' `Option<GameResult>` (`crates/engine/src/wire/events.rs:302-305`: winner plus `GameOverReason`) and today's seat in each \u2014 but only faults reach the output: `faults()` at `crates/tools/src/compare_ai.rs:257-265` names a deal solely when a game was not clean. So a clean `worse` verdict, the common decline case, names no deal at all.\n\nThat verdict is filed as an issue with no deal data in it. `.github/workflows/ai-decline.yml` opens `Patch: the AI plays worse than its last release, or broke a game` (or comments on the open one) and hands it to the night bot, and `.github/ci/ai_decline.py:108-118` fills the body with the run log trimmed to `QUOTED_CHARS = 20000` (`ai_decline.py:45,91-93`) plus canned advice: play more deals and `git log -- crates/ai` between the two commits. The per-deal lines this change adds land inside that quoted tail (they print just before the verdict, which `text()` documents as its last line at `compare_ai.rs:267` and `ai_decline.py`'s `VERDICT` regex parses), so the issue carries them with no workflow change. The named deals replay directly: compare-ai plays them through the arena's shared `deal_games` (`compare_ai.rs:27-28`, `crates/tools/src/arena.rs:1692`) on seeds `compare-ai:<d>` (`compare_ai.rs:68`), a base the arena does not refuse (`arena.rs:193-199`) and plays at the same `AI_GATE_BUDGET` default (`arena.rs:541`, `compare_ai.rs:652`).\n\n## Proposal\n\nIn `Outcome::text`'s `Compared` arm, after the tally and before the `verdict` line, print one line per decided deal in deal order: the deal number, today's seat in each game, and each game's result as won/lost/drawn with its `GameOverReason` (unfinished games marked so). Cap the section (for example 60 lines plus a `+N more decided` note) so a fully-decided 200-deal run still fits the issue quote's tail half. Cover it with unit tests on hand-built `Deal`s in the style of the existing tests at `compare_ai.rs:784+` (no games played), and update the `compare-ai` row and `The AI against an older AI` section in `crates/tools/README.md:69,83-109`.\n\n## Where it lands\n\n- `crates/tools/src/compare_ai.rs` (`Outcome::text`, plus unit tests in its `#[cfg(test)]` module)\n- `crates/tools/README.md` (the `compare-ai` row and report description)\n- SPEC \u00a79.9 (R10153001, cited by the module docs; no spec change needed \u2014 the verdict format and meaning are unchanged)\n\n## Acceptance criteria\n\n- [ ] A `worse` (and a `no difference shown`) run prints one line per decided deal before the `verdict` line, each naming the deal, today's seats, and both games' results with reasons\n- [ ] The `verdict` line stays the report's last line and keeps its exact `^\\[compare-ai\\] verdict: ...$` shape, so `ai_decline.py`'s `VERDICT`/`PROGRESS` parsing and `bot/tests/test_ai_decline.py` still pass unchanged\n- [ ] A capped fully-decided run's tail (verdict plus table) fits in 10000 characters, the issue quote's last half\n- [ ] `cargo test -p jackioh-tools compare_ai` passes, including new tests with hand-built decided, drawn, and unfinished deals\n- [ ] The named deals replay through `cargo jackioh arena --a self --b <agent> --seed compare-ai --paired`, dealing the same games\n\n## Size and risks\n\nSmall: one display block, unit tests, and a README row. It touches no hot path \u2014 the lines print once per run, not per game or per node \u2014 so none of the measured speed (gather lane, CI scope, card history) moves. It changes no gate, verdict, exit code, or workflow file: `ai-decline.yml` and `ai_decline.py` need no edit since they already quote the log's head and tail. The one risk is a future parser reading compare-ai's stdout strictly; the verdict regex and the progress-line regex are both unaffected because the new lines use neither shape.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry`.\n\n**Judge:** would approve it: Confirmed Outcome::text Compared prints only aggregates at crates/tools/src/compare_ai.rs:310-327 while Deal already holds both results and seats, so listing decided deals gives triage replayable seeds, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10462: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T19:32:25Z",
+    "claimed_at": "2026-12-30T19:54:33Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
