@@ -11653,10 +11653,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-3",
+        "built_by": "claude-6",
         "rejections": [],
         "reviews": [],
-        "sha": "4e56477cba41ca7c3a9830babae64be511ea8c1b",
+        "sha": "73060760f9406de9857157d4ceddd258e272f387",
         "tiers": {}
       }
     },
