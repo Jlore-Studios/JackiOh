@@ -40686,3 +40686,4 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-30T18:09:39Z,claude-3,stream,call,52802340691,98,2026-12-30T19:30:00Z,,,allowed_warning,,,
 2026-12-30T18:31:24Z,claude-3,stream,call,52802340691,99,2026-12-30T19:30:00Z,,,allowed_warning,,,
 2026-12-30T19:23:51Z,claude-3,refusal,call,52802340691,100,2026-12-30T19:30:00Z,,,rejected,,,2026-12-30T19:30:00Z
+2026-12-30T19:39:31Z,claude-6,ping,before,52825206515,10,2026-12-31T00:00:00Z,,,allowed,70,,
