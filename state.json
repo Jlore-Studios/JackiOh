@@ -70911,7 +70911,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10333": {
+        "at": "2026-12-30T09:09:23Z",
+        "why": "Confirmed on main: the I34 doc limits cause checks to the played path (invariants.rs:113), branch_state_findings (invariants.rs:1171) never calls cause_findings, and the I14 path already captures each branch record and builds its log (invariants.rs:5012-5015)."
+      }
+    },
     "auto_approved": [
       "2026-12-29T09:12:49Z",
       "2026-12-29T09:12:49Z",
