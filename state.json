@@ -37076,7 +37076,7 @@
       "waiting_comment": 8179166884
     },
     "9673": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -37132,22 +37132,22 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "",
-      "owner_since": "2026-12-30T03:47:10Z",
-      "owner_why": "released from its hold: `claude-3` it refused a call; its limit resets at 2026-12-30T04:30:00Z; it can start again only in 42m, more than the 20 minutes an item waits for its owner",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-30T10:34:09Z",
+      "owner_why": "it took it up; released from its hold: `claude-3` it refused a call; its limit resets at 2026-12-30T04:30:00Z; it can start again only in 42m, more than the 20 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-12-30T01:27:51Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-27T16:10:05Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "52652791814",
+      "run_id": "pending:0588b8d4-1798626806",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-30T01:14:24Z",
+      "started_at": "2026-12-30T10:34:09Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 8208955424
@@ -45002,9 +45002,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T10:33:11Z",
+    "at": "2026-12-30T10:34:09Z",
     "url": "",
-    "what": "build #9610 on claude-7"
+    "what": "build #9673 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-30T10:18:55Z",
