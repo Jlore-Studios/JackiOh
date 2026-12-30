@@ -34706,6 +34706,8 @@
           10304
         ],
         "ends": "2026-12-30T08:42:46Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T08:44:59Z",
         "paths": [
           "apps/web/src/i18n/i18n.ts",
           "apps/web/public/old-browser.js",
@@ -34724,7 +34726,8 @@
           "apps/web/src/battlegrounds/FindPick.tsx",
           "apps/web/src/i18n/zh-TW.json"
         ],
-        "since": "2026-12-30T06:42:46Z"
+        "since": "2026-12-30T06:42:46Z",
+        "why": "it waited 120 minutes behind #9604, #10205, #10267, #10304, #10311, #10314, #10323, #10327 and #10328, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
