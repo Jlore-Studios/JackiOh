@@ -307,7 +307,7 @@ fn r1563009_giving_your_hero_armor_is_no_block() {
 
 #[test]
 fn r1563007_every_free_prompt_offers_four_keywords_two_hats_and_three_verbs_and_its_presets_use_them() {
-    for cost in 0..=4 {
+    for cost in 0..=CRAFT_MAX_COST {
         for n in 0..30 {
             let mut rng = Rng::new(&format!("offer-{cost}-{n}"), 0);
             let offer = must(roll_offer(&mut rng, None, cost), "a free prompt's offer");
@@ -489,7 +489,10 @@ fn r1182002_from_scratch_is_the_free_crafters_chain_with_its_flag() {
     let mut state = crafting("scratch-open", "pm-scratch-crafter", false);
     let cost = open_as(&state, PromptKind::Number, P1);
     let keys: Vec<&str> = cost.options.iter().map(|option| option.key.as_str()).collect();
-    assert_eq!(keys, vec!["mode:0", "mode:1", "mode:2", "mode:3", "mode:4"]);
+    assert_eq!(
+        keys,
+        vec!["mode:0", "mode:1", "mode:2", "mode:3", "mode:4", "mode:5"]
+    );
     let (seed, cursor) = (state.seed.clone(), state.rng_cursor);
     assert_eq!(answer_keys(&mut state, &["mode:2"]).error, None);
     let pending = open_as(&state, PromptKind::Craft, P1);

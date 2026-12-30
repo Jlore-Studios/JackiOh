@@ -243,9 +243,9 @@ fn r9020000_hard_plays_the_taunt_over_consumable_subscription_facing_lethal() {
 /// On `main` before issue #9020 each of these rivals was played on every cursor.
 #[test]
 fn r9020000_hard_plays_consumable_subscription_over_a_rival_on_an_early_quiet_board() {
-    for rival in ["stand-in (4) 2/4", "stand-in (4) 3/2"] {
+    for rival in ["stand-in (5) 2/4", "stand-in (5) 3/2"] {
         for enemy in [json!([]), json!([TWO])] {
-            let state = scene(&[SUBSCRIPTION, rival], 4, 30, enemy);
+            let state = scene(&[SUBSCRIPTION, rival], 5, 30, enemy);
             assert_eq!(
                 first_plays(&state),
                 vec![Some(SUBSCRIPTION.to_string()); CURSORS as usize],

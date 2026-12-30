@@ -108,7 +108,7 @@ window (#2783); the `/dev/fx` gallery plays every entry.
 | `classicplus-062` | KY's Papaya | Spell | cast wipe Nerd/chalk | 1.45 | wipe | the census agrees |
 | `classicplus-063` | Fruit Tree | Field Spell | cast send; trigger send; aura bloom zone | 1.45 | bolt | cast and trigger: no census family reads addedToHand and shuffledIn, which send (#2793) reads; its trigger plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
 | `classicplus-064` | Mulch Muncher | Unit | none: vanilla | — | none: vanilla | the census agrees |
-| `classicplus-065` | Three Grapes | Spell | cast send | 1.28 | bolt | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
+| `classicplus-065` | Two Grapes | Spell | cast send | 1.28 | bolt | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
 | `classicplus-065-1` | Rotten Grape | Spell | cast drain | 0.97 | none: no motif reads healthLost | the census predates the motifs of #2786 and #2793; drain reads the hook's commonest own event |
 | `classicplus-065-2` | Normal Grape | Spell | cast bolt | 0.97 | bolt | the census agrees |
 | `classicplus-065-3` | Large Grape | Spell | cast bolt | 1.12 | bolt | the census agrees |

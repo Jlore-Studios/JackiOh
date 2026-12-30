@@ -302,6 +302,8 @@ pub struct ShippedCatalog {
     refreshes_every_attack: bool,
     /// R10232001: its games' Marketplace offered cards at any price.
     offers_any_price: bool,
+    /// R10343000: the most a Nerf, a fusion or a craft could make a card cost in its games, if less than now.
+    card_cost_cap: Option<i32>,
 }
 
 /// R2173000: a shipped version's BUSTED and complicated lists (R1846000), sorted. R5558000: and, where its
@@ -368,6 +370,7 @@ impl ShippedCatalog {
             remembers_unboosted: false,
             refreshes_every_attack: false,
             offers_any_price: false,
+            card_cost_cap: None,
         }
     }
 
@@ -421,6 +424,14 @@ impl ShippedCatalog {
     /// R9652000: with its launch cost.
     pub fn with_launch_cost(self, launch_cost: i32) -> ShippedCatalog {
         ShippedCatalog { launch_cost, ..self }
+    }
+
+    /// R10343000, R767000: with its Nerfs, fusions and crafts stopping at `cap`.
+    pub fn with_card_cost_cap(self, cap: i32) -> ShippedCatalog {
+        ShippedCatalog {
+            card_cost_cap: Some(cap),
+            ..self
+        }
     }
 
     /// R9686003, R767000.
@@ -658,6 +669,14 @@ pub(crate) fn copies_keep_numbers() -> bool {
 /// R9280000: §2.3's cap: `MAX_MANA`, or the folding version's (R767000).
 pub fn standard_mana_cap() -> i32 {
     folding().map_or(MAX_MANA, |shipped| shipped.mana_cap)
+}
+
+/// R10343000: `cap` (`FUSE_COST_CAP`, `TUNE_COST_CAP` or `CRAFT_MAX_COST`), or the folding version's if lower
+/// (R767000).
+pub fn standard_cost_cap(cap: i32) -> i32 {
+    folding()
+        .and_then(|shipped| shipped.card_cost_cap)
+        .map_or(cap, |earlier| earlier.min(cap))
 }
 
 /// R9652000: the launch's cost, or the folding version's (R767000).

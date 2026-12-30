@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #130 Exponential Reconstructor (§2.4, §5.1, §6.3; R62, R65, R78, R101, R215, R382, R1420,
-//! R3535000, R3563000, R3565000, R3565001, R5382005, R386).
+//! R3535000, R3563000, R3565000, R3565001, R5382005, R386, R10343001).
 //! It asks no Tribute of its own; `script_before_5382` replays Tribute 1 off `staticFlags.tribute` (§6.3, R101,
 //! R767000). At its controller's turn start (R62), before their draw, one `addRandomFromCatalog` from
 //! `query::AUTOMA_DELTA` (R3565001, R8851000): Scepter, Antumbra, Quad, Sei and Vela. "No Tribute" is the add's `tribute`

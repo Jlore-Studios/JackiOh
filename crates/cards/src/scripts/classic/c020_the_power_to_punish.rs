@@ -1,4 +1,4 @@
-//! C #20 The Power to Punish (SPEC §8.6 row 20; R386, R458, R177, R8148000, R4353021).
+//! C #20 The Power to Punish (SPEC §8.6 row 20; R386, R458, R177, R8148000, R4353021, R10343001).
 //! The damage meets Armor since #9686; `script_before_9686` keeps the Pierce (R346: Armor is skipped at §4.4
 //! step 2) and the Cry's Overload (`next_turn_mana`, waived on a card added with no Overload, R5382004),
 //! `script_before_9131` the Pierce alone, `script_v0_5_2` neither (R767000). Activate (R384): once per turn,
