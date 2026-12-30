@@ -11738,6 +11738,13 @@
       "owner_since": "2026-12-30T12:18:25Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
+    "10367": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-30T10:10:02Z",
+      "issue": 9608,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
