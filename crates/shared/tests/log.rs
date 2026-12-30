@@ -1591,7 +1591,7 @@ fn r10317001_a_fight_is_told_in_the_modes_words() {
         { "type": "summoned", "player": "p1", "instanceId": "s1", "defId": "stinkyscape-t-dormant-starship", "row": "backrow", "lane": 3 },
         { "type": "marked", "instanceId": "u1", "mark": "duo", "color": "red", "added": true },
         { "type": "healed", "targetId": "hero-p1", "amount": 2 },
-        { "type": "cardPlayed", "player": "p1", "instanceId": "c2", "defId": "core-011", "costPaid": 0 },
+        { "type": "cardPlayed", "player": "p1", "instanceId": "c2", "defId": "core-044", "costPaid": 0 },
         { "type": "marked", "instanceId": "u1", "mark": "frozen", "color": "blue", "added": true },
         { "type": "starshipFused", "player": "p2", "instanceId": "s1", "pieceId": "c3", "defId": "core-008", "pieces": 2 },
         { "type": "destroyed", "instanceId": "s9", "defId": SHIP, "owner": "p1", "controller": "p1", "attack": 3, "maxHealth": 4, "killerId": null },
@@ -1599,7 +1599,7 @@ fn r10317001_a_fight_is_told_in_the_modes_words() {
         { "type": "damage", "sourceId": "u1", "targetId": "e1", "amount": 3, "combat": true, "absorbed": 0 },
         { "type": "damageNullified", "instanceId": "u1", "sourceId": "e1", "targetId": "u1", "amount": 3, "combat": true },
     ]);
-    let (unit, foe, spell) = (name_of("core-032"), name_of("core-008"), name_of("core-011"));
+    let (unit, foe, spell) = (name_of("core-032"), name_of("core-008"), name_of("core-044"));
     let told: Vec<Option<String>> = fought(events.clone(), Locale::En);
     assert!(told[..7].iter().all(Option::is_none), "{told:?}");
     let told: Vec<String> = told.into_iter().flatten().collect();
