@@ -4,10 +4,10 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use jackioh_engine::config::Difficulty;
-use jackioh_engine::jlards::{BoughtCard, JlardsSetup, Pile, buys_of, valor_of};
+use jackioh_engine::jlards::{BoughtCard, JlardsSetup, Pile, buys_of, owned_cards_of, valor_of};
 use jackioh_engine::{
     Action, ActionBody, CreateGameOptions, GameEvent, GameResult, GameState, PerPlayer, PlayerId, Rng,
-    active_units_of, begin_game, create_game, reduce, seat_to_act, unit_view,
+    active_units_of, begin_game, create_game, find_def, reduce, seat_to_act, unit_view,
 };
 
 use crate::baselines::random_action;
@@ -122,6 +122,8 @@ pub struct JlardsTurnRow {
     pub health: i32,
     /// Its Units' Attack and Health on the field.
     pub board: i32,
+    /// The cards of its whole deck, wherever they are, tokens aside.
+    pub deck: usize,
 }
 
 /// One game, as the simulation counts it.
@@ -264,6 +266,10 @@ fn row_of(state: &GameState) -> JlardsTurnRow {
     let player = state.active;
     let side = &state.players[player];
     JlardsTurnRow {
+        deck: owned_cards_of(state, player)
+            .into_iter()
+            .filter(|card| find_def(Some(state), &card.def_id).is_some_and(|def| !def.token))
+            .count(),
         turn: side.turns_started,
         player,
         mana: side.mana.current,

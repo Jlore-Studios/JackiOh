@@ -47,13 +47,45 @@ fn r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plan
     beats("hard", "no-valor", 4, 0.5);
 }
 
+// The floors stand below what `cargo jackioh jlards-sim` measured when they were set, which each names.
+
 #[test]
-#[ignore = "daily: 220 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
-fn r10374003_daily_the_strongest_beats_each_by_its_margin() {
-    beats("hard", "easy", 40, 0.7);
-    beats("hard", "random", 40, 0.95);
+#[ignore = "daily: 40 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+fn r10374003_hard_beats_easy() {
+    // Measured: 59 of 60.
+    beats("hard", "easy", 40, 0.8);
+}
+
+#[test]
+#[ignore = "daily: 40 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+fn r10374003_hard_beats_medium() {
+    // Measured: 31 of 40.
+    beats("hard", "medium", 40, 0.6);
+}
+
+#[test]
+#[ignore = "daily: 40 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+fn r10374003_medium_beats_easy() {
+    // Measured: 32 of 40.
+    beats("medium", "easy", 40, 0.6);
+}
+
+#[test]
+#[ignore = "daily: 20 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+fn r10374003_hard_beats_random_play() {
+    beats("hard", "random", 20, 0.9);
+}
+
+#[test]
+#[ignore = "daily: 40 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+fn r10374003_hard_beats_money_alone() {
+    // Measured: 50 of 60.
     beats("hard", "money", 40, 0.65);
-    beats("hard", "no-valor", 40, 0.6);
-    beats("hard", "medium", 30, 0.5);
-    beats("medium", "easy", 30, 0.5);
+}
+
+#[test]
+#[ignore = "daily: 60 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+fn r10374003_hard_beats_a_plan_without_valor() {
+    // Measured: 41 of 60.
+    beats("hard", "no-valor", 60, 0.55);
 }

@@ -362,6 +362,10 @@ fn print_report(report: &Report) {
         report.games, report.seconds, report.games_a_minute
     );
     println!(
+        "{} decisions, {:.0} nodes each and {} at most",
+        report.decisions, report.nodes, report.most_nodes
+    );
+    println!(
         "policy a wins {}, Player 1 wins {}, {} draws",
         report.a.text(),
         report.player_one.text(),

@@ -133,11 +133,14 @@ fn r10374000_a_turn_plays_its_unit_and_buys_with_the_mana_left() {
 
 #[test]
 fn r10374000_early_mana_buys_income_and_late_mana_valor() {
+    // The starting deck and two bought Units, which the mana is for.
+    let mut library: Vec<String> = starting_deck();
+    library.extend(["core-030", "core-030"].map(str::to_string));
     let late = |valor: i32| {
         let mut s = game(json!({
             "seed": "jlards-phase",
-            "turn": if valor > 0 { 35 } else { 3 },
-            "p1": { "mana": 2, "library": [COPPER, COPPER, COPPER, COPPER, COPPER, COPPER, COPPER, SILVER] },
+            "turn": match valor { 0 => 3, 1 => 57, _ => 35 },
+            "p1": { "mana": 2, "library": library },
         }));
         if let Some(jlards) = s.state_mut().jlards.as_mut() {
             jlards
@@ -151,6 +154,11 @@ fn r10374000_early_mana_buys_income_and_late_mana_valor() {
     assert!(
         matches!(early[..], [(ref id, _)] if id == SILVER || id == GOLD),
         "{early:?}"
+    );
+    let capped = late(1);
+    assert!(
+        matches!(capped[..], [(ref id, _)] if id == TIX || id == ROBUX),
+        "{capped:?} with the turn limit near"
     );
     let last = late(90);
     assert!(

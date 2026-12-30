@@ -32,6 +32,8 @@ pub struct JlardsWeights {
     /// held, so that Valor pays little until enough of it is in sight to win by.
     pub valor: f64,
     pub valor_late: f64,
+    /// Added to `valor` as the turn limit nears, where the side with more Valor wins.
+    pub valor_cap: f64,
     /// Each Glory reward, once its threshold is reached.
     pub glory: [f64; JLARDS_GLORY_THRESHOLDS.len()],
     /// What a card fair for its cost gives when played: `fair` and `fair_per_cost` a mana.
@@ -67,14 +69,15 @@ pub struct JlardsWeights {
 pub const JLARDS_WEIGHTS: JlardsWeights = JlardsWeights {
     valor: 50.0,
     valor_late: 100.0,
+    valor_cap: 400.0,
     glory: [2.0, 4.0, 6.0],
     fair: 1.0,
     fair_per_cost: 2.1,
     body_over_fair: 2.0,
     text_share: 0.7,
     radiant_text: 1.7,
-    shop_mana: 2.5,
-    shop_soft: 8.0,
+    shop_mana: 2.0,
+    shop_soft: 6.5,
     shop_turns: 4.0,
     deck: 0.6,
     turn_share: 0.92,
@@ -94,6 +97,7 @@ impl JlardsWeights {
             "glory_3" => &mut self.glory[2],
             "valor" => &mut self.valor,
             "valor_late" => &mut self.valor_late,
+            "valor_cap" => &mut self.valor_cap,
             "fair" => &mut self.fair,
             "fair_per_cost" => &mut self.fair_per_cost,
             "body_over_fair" => &mut self.body_over_fair,
@@ -121,6 +125,8 @@ pub const JLARDS_ROOT_BUYS: usize = 4;
 pub const JLARDS_STEP_BUYS: usize = 2;
 /// The splits of a turn's mana between plays and the shop that `turn_worth` tries.
 const MANA_SPLITS: i32 = 4;
+/// The player turns before the turn limit in which `JlardsWeights::valor_cap` grows to its whole.
+const CAP_NEARS: i32 = 20;
 /// How late `JlardsWeights::valor_late` counts.
 const VALOR_LATE_POWER: i32 = 4;
 /// The concave part of playing a share of the hand: the best cards go first.
@@ -412,8 +418,13 @@ impl JlardsPrices {
     /// `world` as the root of a decision of `seat`'s; `None` in any other game. `error` is how far its buying
     /// strays, as a share of a purchase's worth (`buy_error`), and `mind` what else is its own.
     pub fn root(world: &GameState, seat: PlayerId, error: f64, mind: &JlardsMind) -> Option<JlardsPrices> {
-        let w = &mind.weights;
         let jlards = world.jlards.as_ref()?;
+        let left = (TURN_CAP_PLAYER_TURNS - world.turn).clamp(0, CAP_NEARS);
+        let near = 1.0 - f64::from(left) / f64::from(CAP_NEARS);
+        let w = &JlardsWeights {
+            valor: mind.weights.valor + mind.weights.valor_cap * near * near,
+            ..mind.weights
+        };
         let mut reads: IndexMap<(String, bool), CardRead> = IndexMap::new();
         let mut read = |def_id: &str, radiant: bool| {
             *reads
