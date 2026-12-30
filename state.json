@@ -10624,6 +10624,8 @@
       }
     },
     "10327": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T06:44:18Z",
@@ -10637,8 +10639,11 @@
         "trail": "grep -n 'mount\\\\|stub' e2e/cypress/component/deckbuilder-layout.cy.tsx | head -30\"}\n- Bash: {\"command\": \"mkdir -p /tmp/thfont && cd /tmp/thfont && timeout 60 npm pack @fontsource/noto-sans-thai @fontsource/noto-serif-thai 2>&1 | tail -2; for f in *.tgz; do mkdir -p x_$f && tar xzf $f -C x_$\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test export_card_text > /tmp/exp5.log 2>&1; grep -E 'FAILED|test result' /tmp/exp5.log; cat e2e/cypress/support/room.ts | head -120; grep -n 'screenshot\\\\|c\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\nu=lambda s:re.sub(r'\\\\\\\\u\\\\{([0-9a-f]+)\\\\}',lambda m:chr(int(m[1],16)),s)\\nfor l in open('/tmp/exp5.log'):\\n if re.match(r' left',l): print(u(l)[:1500])\\nE\\nl\u2026\n- Bash: {\"command\": \"cat > e2e/cypress/component/zz-thai-tmp.cy.tsx <<'E'\\nimport { CATALOG, CATALOG_VERSION } from \\\"@jackioh/cards\\\";\\nimport type { CardDef } from \\\"@jackioh/shared\\\";\\nimport { DECK_NAME_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9612\\nsed -i 's/\\u0e04\\u0e27\\u0e31\\u0e19\\u0e08\\u0e32\\u0e07\\u0e46 \\u0e40\\u0e23\\u0e37\\u0e2d\\u0e07\\u0e23\\u0e2d\\u0e07/\\u0e04\\u0e27\\u0e31\\u0e19\\u0e08\\u0e3\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nC=json.load(open('crates/cards/catalog.json'));T=json.load(open('crates/cards/languages/th.json'))['cards'];E=json.load(open('crates/cards/languages/es.json\u2026\n- said: Down to 18 seconds, all passing, with nothing cut on the board or in the deck builder. I'll look at the pictures themselves.\n- Read: {\"file_path\": \"/tmp/th/art2/component/screenshots/zz-thai-tmp.cy.tsx/picked.png\"}\n- Read: {\"file_path\": \"/tmp/th/art2/component/screenshots/zz-thai-tmp.cy.tsx/board-desktop.png\"}\n- Read: {\"file_path\": \"/tmp/th/art2/component/screenshots/zz-thai-tmp.cy.tsx/board-phone.png\"}\n- Read: {\"file_path\": \"/tmp/th/art2/component/screenshots/zz-thai-tmp.cy.tsx/decks-phone.png\"}\n- Read: {\"file_path\": \"/tmp/th/art2/component/screenshots/zz-thai-tmp.cy.tsx/decks-desktop.png\"}\n- Read: {\"file_path\": \"/tmp/th/art/component/screenshots/zz-thai-tmp.cy.tsx/settings-gameplay-phone.png\"}\n- Bash: {\"command\": \"grep -rn 'lang=\\\"th\\\"\\\\|lang=.th' apps/web/src --include=*.css | head; F=$(grep -rln 'line-floor' apps/web/src --include=*.css | head -3); echo $F; grep -n 'font-family\\\\|--font\\\\|line-f\u2026\n- Bash: {\"command\": \"sed -n 295,330p apps/web/src/fonts.css; grep -n 'font-text:\\\\|font-display:\\\\|font-ui:' -A4 -r apps/web/src/*.css | head -40; grep -n '@font-face' -A9 apps/web/src/fonts.css | head -30\"}\n- said: Likely cause: Chrome groups faces by exact weight range, and Alegreya's is `400 900`, so my split-weight face lost to it. Fixing that in the throwaway spec.\n- Bash: {\"command\": \"python3 - <<'E'\\nP='e2e/cypress/component/zz-thai-tmp.cy.tsx';s=open(P).read()\\ns=s.replace(''' const words = await loadLanguage(''',''' {\\n const f = new FontFace(\\\"Alegreya\\\", Uint8Arr\u2026\n- Read: {\"file_path\": \"/tmp/th/art3/component/screenshots/zz-thai-tmp.cy.tsx/picked.png\"}\n- Read: {\"file_path\": \"/tmp/th/art3/component/screenshots/zz-thai-tmp.cy.tsx/faces-170.png\"}\n- Read: {\"file_path\": \"/tmp/th/art3/component/screenshots/zz-thai-tmp.cy.tsx/decks-desktop.png\"}\n- Bash: {\"command\": \"cat /tmp/th/faces-170.txt; rm e2e/cypress/component/zz-thai-tmp.cy.tsx; rm -rf /tmp/thfont; git status --short\"}\n- Bash: {\"command\": \"python3 - <<'E'\\nP='apps/web/src/net/old-browser.test.ts';s=open(P).read()\\ns=s.replace(''' }\\n });\\n it(\\\"R9591000 says it in Thai''',''' }\\n });\\n\\n it(\\\"R9591000 says it in Thai''').r\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,re,yaml,collections\\nC=json.load(open('crates/cards/catalog.json'));T=yaml.load(open('crates/cards/languages/th.yaml'),Loader=yaml.CSafeLoader)['cards']\\nn=c\u2026\n- said: All green: the 23 language component specs, 292 web tests and clippy. Now the broader Rust suites that read these files, running in the background while I go through the names for the table.\n- Bash: {\"command\": \"git fetch -q origin main 2>/dev/null; cargo test -p jackioh-scans > /tmp/scans.log 2>&1; echo scans $?; grep -E 'FAILED|test result' /tmp/scans.log | head; cargo test -p jackioh-tools > \u2026\n- Bash: {\"command\": \"B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; time timeout 100 $B classify --base origin/main --claims 2>&1 | tail -15; $B spec check | tail -1; $B comments check | tail -1\u2026\n- Bash: {\"command\": \"f=/home/runner/work/_temp/work/.logins/claude-1/claude/projects/-home-runner-work--temp-work-item-9612/b4c8ad8e-b73f-41dc-accd-6ffc656abda9/tool-results/bx569tfvm.txt; tail -n +18 $f | t\u2026\n- Bash: {\"command\": \"f=/home/runner/work/_temp/work/.logins/claude-1/claude/projects/-home-runner-work--temp-work-item-9612/b4c8ad8e-b73f-41dc-accd-6ffc656abda9/tool-results/bx569tfvm.txt; tail -n +18 $f | t\u2026\n- Bash: {\"command\": \"grep -nE -B1 -A3 'Sheepish|Right-[Hh]ouse|Crop Dusting|The House$|Me no Likey|Ace in the Hole|Fear Mongerer|Guy Att|WILL BE YOUR DOOM|Fed Fauci|Bear Honeypot|Turtinator|Groom Shroom|Shad\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nt=json.load(open('crates/cards/languages/th.json'))['cards']; c=json.load(open('crates/cards/catalog.json'))\\nW=[\\\"Sheepish\\\",\\\"Right-house defender\\\",\\\"Rig\u2026\n- tool error: Exit code 1 core-003 Right-house defender | \u0e1c\u0e39\u0e49\u0e1e\u0e34\u0e17\u0e31\u0e01\u0e29\u0e4c\u0e1a\u0e49\u0e32\u0e19\u0e16\u0e39\u0e01 core-041 Sheepish | \u0e2d\u0e31\u0e1a\u0e2d\u0e32\u0e22\u0e02\u0e32\u0e22\u0e41\u0e01\u0e30 core-078 /fullsend | /\u0e25\u0e38\u0e22\u0e2a\u0e38\u0e14\u0e15\u0e31\u0e27 core-083 Transmogulate | \u0e41\u0e1b\u0e25\u0e07\u0e01\u0e32\u0e22\u0e21\u0e31\u0e48\u0e27 classic-021 Turtinator | \u0e40\u0e15\u0e48\u0e32\u0e15\u0e34\u0e40\u0e19\u0e40\u0e15\u2026\n- said: `jackioh-scans` passes (208) and `classify` reports an App change with no claims. I'm waiting for the tools crate's tests to finish.\n- Bash: {\"command\": \"for i in $(seq 58); do grep -q '^tools' /tmp/claude-1001/-home-runner-work--temp-work-item-9612/*/tasks/b4bmu5aq0.output && break; sleep 10; done; cat /tmp/claude-1001/-home-runner-work-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Thai, every card, and the language goes live\"} --> Thai is complete and on. Every card has its Thai name, both faces and preview labels, and the interface is caught up. Thai is now in the language picker, and a browser set to Thai opens in it. Flavour a\u2026"
       },
       "issue": 9612,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T08:18:45Z",
         "from_run": "52697072473",
         "gates": [
           {
@@ -10768,7 +10773,14 @@
         "source": "build",
         "until": "2026-12-30T08:45:31Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-30T08:15:31Z",
+      "run_id": "pending:f5991e71-1798618655",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T08:18:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44692,9 +44704,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T08:09:30Z",
+    "at": "2026-12-30T08:18:45Z",
     "url": "",
-    "what": "build #9604 on claude-1"
+    "what": "review #10327 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-30T07:41:44Z",
