@@ -72412,7 +72412,8 @@
     "runs": [
       "2026-12-30T05:15:04Z,52684750103,muse-3,muse-spark-1.3-contributor,revise,10268,medium,built,,0,0,0,0,,,,,,25.6,claude-3,none,other,0,,,",
       "2026-12-30T05:24:06Z,52677373555,muse-2,muse-spark-1.3-contributor,build,10300,medium,built,,36.9,0,0,0,,,,,,7.7,,none,other,2,,,",
-      "2026-12-30T05:25:05Z,52684288279,claude-3,opus,plan,10301,medium,planned,,15.5,20,11176,787293,1.1345,24,26,,,60.8,,none,other,1,,,"
+      "2026-12-30T05:25:05Z,52684288279,claude-3,opus,plan,10301,medium,planned,,15.5,20,11176,787293,1.1345,24,26,,,60.8,,none,other,1,,,",
+      "2026-12-30T05:35:46Z,52687751040,claude-8,opus,build,10293,hard,interrupted,5-hour cap,0,0,0,0,,87,87,,,158.2,claude-3,none,cap,0,,,"
     ]
   },
   "version": 1
