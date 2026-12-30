@@ -74282,17 +74282,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10466": {
-        "at": "2026-12-30T20:30:07Z",
-        "why": "Confirmed assert_in_none still reaps globally on BG create/join (lobby.rs:306-320) while the sweeper owns expiry (mod.rs:341-348) and reads filter by open_at, mirroring merged #10387."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-29T19:59:22Z",
-      "2026-12-29T19:59:22Z",
-      "2026-12-29T20:16:11Z",
-      "2026-12-29T20:16:11Z",
       "2026-12-29T21:16:54Z",
       "2026-12-30T00:21:55Z",
       "2026-12-30T03:45:12Z",
@@ -74320,7 +74311,8 @@
       "2026-12-30T19:19:25Z",
       "2026-12-30T19:20:32Z",
       "2026-12-30T19:20:32Z",
-      "2026-12-30T19:32:19Z"
+      "2026-12-30T19:32:19Z",
+      "2026-12-30T20:30:09Z"
     ],
     "decided": [
       {
