@@ -13406,7 +13406,7 @@
       }
     },
     "10435": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -13426,16 +13426,16 @@
           "where": "spec/09-architecture/9.9-practice-ai.md:25"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-30T17:42:32Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52804310215",
+      "run_id": "pending:51182190-1798652590",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-30T17:38:00Z",
+      "started_at": "2026-12-30T17:43:53Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47838,9 +47838,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T17:38:00Z",
+    "at": "2026-12-30T17:43:53Z",
     "url": "",
-    "what": "review #10435 on claude-4"
+    "what": "revise #10435 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-30T17:25:36Z",
