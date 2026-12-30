@@ -48,67 +48,13 @@
     }
   },
   "items": {
-    "8263": {
-      "action": "build",
-      "died": 0,
-      "failures": 0,
-      "forced": false,
-      "interruptions": 0,
-      "kind": "build",
-      "live": "building",
-      "owner": "claude-squishy",
-      "owner_since": "2026-12-18T12:17:21Z",
-      "owner_why": "it took it up",
-      "pending_request": false,
-      "planned_at": "2026-12-18T12:47:59Z",
-      "planned_by": "`claude-squishy` (claude, `opus`, strong)",
-      "planned_by_id": "claude-squishy",
-      "planned_tier": "strong",
-      "pr": 8270,
-      "provider": "claude-squishy",
-      "round_tier": "strong",
-      "run_id": "50293063303",
-      "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T12:17:21Z",
-      "stop_requested": false,
-      "strikes": 0,
-      "verdict_rounds": 1
-    },
-    "8270": {
-      "cleared": {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-squishy",
-          "tier": "strong"
-        },
-        "at": "2026-12-18T12:48:13Z",
-        "built_by": "claude-squishy",
-        "by": "`claude` (strong)",
-        "sha": "8f97f24b7d6173a7caab02931dae7241a32f5d41"
-      },
-      "closed_at": "2026-12-18T14:15:39Z",
-      "difficulty": "hard",
-      "failures": 0,
-      "feedback_since": "2026-12-18T12:17:21Z",
-      "issue": 8263,
-      "kind": "revise",
-      "merge_owner_gave_up": {
-        "at": "2026-12-18T12:54:31Z",
-        "provider": "claude-squishy",
-        "sha": "8f97f24b7d6173a7caab02931dae7241a32f5d41"
-      },
-      "merged": true
-    },
     "8872": {
       "action": "build",
-      "asks": [],
       "died": 0,
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
-      "last_findings": [],
       "live": "building",
       "owner": "claude-squishy",
       "owner_since": "2026-12-23T02:33:23Z",
@@ -120,15 +66,12 @@
       "planned_tier": "strong",
       "pr": 8874,
       "provider": "claude-squishy",
-      "question": "",
       "round_tier": "strong",
       "run_id": "51228503420",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-23T02:33:23Z",
       "stop_requested": false,
-      "strike_log": [],
       "strikes": 0,
-      "taken_asks": [],
       "verdict_rounds": 1
     },
     "8874": {
@@ -151,27 +94,7 @@
       "issue": 8872,
       "kind": "revise",
       "merge_owner": "claude-squishy",
-      "merged": true,
-      "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-squishy",
-        "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-squishy",
-            "run": "51228503420",
-            "tier": "strong"
-          }
-        ],
-        "sha": "f34818cd08c0add770a6dea9c849b248cb129e80",
-        "tiers": {
-          "claude": "strong"
-        }
-      }
+      "merged": true
     }
   },
   "labels_synced": "1be798633e20723f",
@@ -373,8 +296,8 @@
     }
   },
   "pruned": {
-    "at": "2026-12-23T02:33:02Z",
-    "dropped": 0,
+    "at": "2026-12-30T02:59:39Z",
+    "dropped": 2,
     "shed": 2
   },
   "rate_limited_until": null,
