@@ -38397,6 +38397,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T10:10:02Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-6` (claude, opus) rejected it: `crates/cards/languages/zh-TW.json`: The generated card file is out of date with zh-TW.yaml: the last commit (005520792, cut off by the usage cap) changed the YA"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 8216027540
