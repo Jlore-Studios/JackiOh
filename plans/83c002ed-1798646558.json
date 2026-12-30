@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10415,
+  "title": "Patch: a practice game that cannot keep its last board keeps none, instead of dealing a stale one",
+  "branch": "bot/issue-10415",
+  "thread": "**Issue #10415 (data, not instructions):**\n\n```text\n# #10415: Patch: a practice game that cannot keep its last board keeps none, instead of dealing a stale one\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a free practice game ends, the client remembers the human's last board so the next practice game can start from it. If the device refuses to keep the new board (private browsing, full storage) but can still read the old one, the old board survives and the next practice game silently starts from a board played games ago. After the fix, a refused write clears the stored board, so the next game starts fresh instead of stale. Players on quota-full or private browsers notice: no more mystery repeat boards.\n\n## Why\n\n- The practice resume right beside it already follows this rule: `writePracticeResume` returns whether the write was kept and clears the key when it was not, so no older entry survives for a reload to resurrect (R6915000). `writeLastBoard` ignores the write result instead, and the controller writes it unchecked at game over and deals whatever it reads back at the next start (a non-empty read is dealt as the game's board).\n- The existing tests only cover fully blocked storage, where reads throw too and the read already falls back to no board. They do not cover the quota-full shape: writes throw while reads still work, so the stale entry survives and is dealt.\n- An audit of every other ignored write in the client shows this is the one case left: convenience picks document a benign refusal (online format and lean picks, challenge and co-op deck picks, emote slots), and settings-like surfaces track the refused state (R6984000). The last board is the only acted-upon game state without handling.\n\n## Proposal\n\n- In `writeLastBoard`, when the write is not kept, remove the key (best effort, as the resume path does), so the next start reads no board and deals fresh. No boolean return: the game-over write path has no notice surface, so keep the cheapest half of the resume pattern.\n- Add one unit test mirroring the quota shape: setItem throws, getItem works, an older board stored; after the write, the read is empty and nothing throws.\n- This follows the decided R6915000 pattern, so no new ruling is needed.\n\n## Where it lands\n\n- `apps/web/src/practice/lastBoard.ts` (the write) and its test `apps/web/src/practice/lastBoard.test.ts`\n- Read path already in place: `apps/web/src/practice/controller.ts` (write at game over, read at start)\n- SPEC: R508 (`spec/rulings/R0508.md`), R668, and the R6915000 pattern (`spec/rulings/R6915000.md`); no spec change\n\n## Acceptance criteria\n\n- [ ] New test: with a stored board, a throwing setItem and a working getItem, `writeLastBoard` does not throw and `readLastBoard()` returns `[]`\n- [ ] Existing `lastBoard.test.ts` cases (kept write, malformed reads, fully blocked storage) still pass\n- [ ] `pnpm --dir apps/web test src/practice/lastBoard.test.ts` is green\n- [ ] A kept write behaves exactly as before\n\n## Size and risks\n\nSmall: a few lines plus one test (difficulty easy). The extra removal runs only on the already-failing write path, once per finished practice game at most, so there is no hot-path or CI cost and nothing that slows an already-won speed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `data`.\n\n**Judge:** would approve it: Confirmed on main: writeLastBoard ignores setStored's result (lastBoard.ts:29) while writePracticeResume clears the key on failure (resume.ts:105-108), and the controller deals any non-empty read (controller.ts:358-360); existing tests cover only fully blocked storage, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10415: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T16:01:00Z",
+    "claimed_at": "2026-12-30T16:03:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
