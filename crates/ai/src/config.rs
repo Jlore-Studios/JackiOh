@@ -3235,6 +3235,10 @@ pub const AI_STAY_FIRING_REPEAT: f64 = 0.5;
 /// face-up backrow cards together.
 pub const AI_ACTIVATION_PROBE_NODES: usize = 20;
 
+/// R5678000, R10343012: the most prompts of its user's own one probed use answers, each at its best: S++ #14
+/// Precision Miner mk5 Discovers twice.
+pub const AI_ACTIVATION_PROBE_ANSWERS: usize = 2;
+
 /// R3575400, R3575404: the most nodes a decision's re-keyed Activate probes (`evaluate::activation_prices`)
 /// spend on the seat's own hand cards with an ability and its own Dormant cards acting for their
 /// awakening, priced as the seat holds them now: a spawn (two nodes on a full unit row) for a hand card,
