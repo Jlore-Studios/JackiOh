@@ -12471,6 +12471,23 @@
         "why": "Rule 2 names crates/ai/src/ and the change is in crates/ai/src/sweep.rs; it is report-only and changes no AI decision, but the rule says to rate hard when in doubt"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10351,
+          10405
+        ],
+        "building": [
+          10405
+        ],
+        "ends": "2026-12-30T17:45:16Z",
+        "paths": [
+          "crates/tools/README.md",
+          "crates/ai/src/sweep.rs",
+          "crates/ai/tests/ai/shadow_ban.rs",
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-30T15:45:16Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-30T15:24:05Z",
