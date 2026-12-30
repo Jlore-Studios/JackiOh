@@ -1,0 +1,72 @@
+{
+  "action": "build",
+  "number": 10316,
+  "title": "Patch: Espa\u00f1ol (es) catches up with the game's new and changed words",
+  "branch": "bot/issue-10316",
+  "thread": "**Issue #10316 (data, not instructions):**\n\n````text\n# #10316: Patch: Espa\u00f1ol (es) catches up with the game's new and changed words\nOpened by @github-actions[bot].\n\n<!-- weekly-translations:es -->\nEspa\u00f1ol (`es`) is behind the game's English: **74 missing or outdated entries, 338 English words**, on `main` as [the weekly run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52694485607) read it. Each reads in English until it is translated (R9599000).\n\n**Wanted**\n\n- Translate every entry `cargo jackioh translations --lang es --out <file>` writes, following `docs/i18n.md` (Taking a batch, and its tables for this language). Run it yourself first: the list below is from the run, and `main` has moved since.\n- Remove this language's leftover entries with `--prune`.\n- Change no English, no other language and no rule. Turn no language on or off.\n\n**Done when**\n\n- On the branch, `cargo jackioh translations --lang es` prints `es: nothing missing or outdated`.\n- `cargo test -p jackioh-tools --test export_card_text` and `pnpm --dir apps/web test src/i18n` pass, and the files they write are committed.\n\n**The list**\n\n```text\nmissing interface sentence \"Lanky dancer, always spinning\"\nmissing interface sentence \"All slang, no cap\"\nmissing interface sentence \"Warm farmhand with a hatchery\"\nmissing interface sentence \"Courtly brewer, dubious bottles\"\nmissing interface sentence \"Breathless explorer\"\nmissing interface sentence \"Diner mother, sweet and firm\"\nmissing interface sentence \"A genie choosing his words\"\nmissing interface sentence \"Streamer talking to chat\"\nmissing interface sentence \"A low growl, never hurried\"\nmissing interface sentence \"A candle king, shrill and proud\"\nmissing interface sentence \"Dry, exact, disappointed\"\nmissing interface sentence \"Clipped, already leaving\"\nmissing interface sentence \"Favorite\"\nmissing interface sentence \"Your favorite\"\nmissing interface sentence \"Make favorite\"\nmissing interface sentence \"Look at {name}\"\nmissing interface sentence \"Play entrance\"\nmissing interface sentence \"Entrances are off with Reduce motion or Low graphics\"\nmissing interface sentence \"Your favorite hero plays every deck with no hero picked. A hero picked in the deck builder wins.\"\nmissing interface sentence \"Your favorite ({name})\"\nmissing interface sentence \"No hero picked ({name})\"\nmissing interface sentence \"Silly Silas portrait\"\nmissing interface sentence \"Zoomerbin Oomen portrait\"\nmissing interface sentence \"Drake Breeder portrait\"\nmissing interface sentence \"Jazakus portrait\"\nmissing interface sentence \"J-lease J-Jungle EX-plorer portrait\"\nmissing interface sentence \"The Mother Pancake portrait\"\nmissing interface sentence \"Zephrys portrait\"\nmissing interface sentence \"xxFreshJack portrait\"\nmissing interface sentence \"Yates portrait\"\nmissing interface sentence \"King Wagtoggle portrait\"\nmissing interface sentence \"KY's Private Tutor portrait\"\nmissing interface sentence \"Yile, Acceleration Supremacist portrait\"\nmissing interface sentence \"After you summon a Unit, deal 1 damage to a random enemy.\"\nmissing interface sentence \"After you summon a Unit, deal 3 damage to a random enemy.\"\nmissing interface sentence \"Popcorn\"\nmissing interface sentence \"Coffee\"\nmissing interface sentence \"Mind blown\"\nmissing interface sentence \"Clover\"\nmissing interface sentence \"Melting\"\nmissing interface sentence \"Snail\"\nmissing interface sentence \"Mr. Vanilla's nod\"\nmissing interface sentence \"Gary's wink\"\nmissing interface sentence \"Timmy's dash\"\nmissing interface sentence \"D-fender's block\"\nmissing interface sentence \"Shredder's beep\"\nmissing interface sentence \"Crown\"\nmissing interface sentence \"Treasure\"\nmissing interface sentence \"Felinors' purr\"\nmissing interface sentence \"Silas's juggle\"\nmissing interface sentence \"Fiender's pounce\"\nmissing interface sentence \"Wagtoggle's roar\"\nmissing interface sentence \"Big Max's boom\"\nmissing interface sentence \"Tyrant's glare\"\nmissing interface sentence \"Starship launch\"\nmissing interface sentence \"Doomsayer's doom\"\nmissing interface sentence \"Void's stare\"\nmissing interface sentence \"YileGPT's thought\"\nmissing interface sentence \"Emote\"\nmissing interface sentence \"Free\"\nmissing interface sentence \"Your emotes\"\nmissing interface sentence \"{name}, locked\"\nmissing interface sentence \"You get eight random emotes each game. Change one below to bring your own instead.\"\nmissing interface sentence \"You bring these eight emotes into every game. A change counts from your next game.\"\nmissing interface sentence \"Random emotes each game\"\nmissing interface sentence \"Your deck's portrait speaks the line.\"\nmissing interface sentence \"Everyone has the first ones. The rest come from packs, cosmetic packs, tokens and the Chase Shard. Press a locked one, or hold any, to see and hear it.\"\nmissing interface sentence \"How to get it: a cosmetic pack, a duplicate card, or an Epic or Legendary token.\"\nmissing interface sentence \"How to get it: a cosmetic pack, a duplicate card, a Legendary token or a full Chase Shard bar.\"\nmissing interface sentence \"How to get it: a cosmetic pack, a duplicate card or a full Chase Shard bar.\"\nmissing interface sentence \"Unlock with your full Chase Shard bar\"\nmissing interface sentence \"Your emotes didn't load.\"\nmissing interface sentence \"Loading your emotes\u2026\"\nmissing interface sentence \"Play the emote\"\n```\n\n---\n_Kept by `.github/workflows/translations.yml`: while this waits, each weekly run rewrites it._\n````",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10316: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T06:35:16Z",
+    "claimed_at": "2026-12-30T06:35:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10316 needs a plan",
+    "#10186: now waits behind #9604 (being built now), #10042 (being built now), #10150, #10205, #10229, #10286, #10311 and #10314, which edit the same files (`apps/web/README.md`, `spec/10-engine-guide/10.10-client-rendering.md`, `apps/web/src/game/showcase/constants.ts` and 5 more), until 01:33 at most",
+    "#10304: now waits behind #9604 (being built now), #10042 (being built now), #10150, #10205, #10229, #10286, #10311 and #10314, which edit the same files (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/tr.json`, `docs/i18n.md` and 4 more), until 01:11 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
