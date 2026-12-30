@@ -70724,41 +70724,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-21T23:07:15Z",
-        "every": 5,
-        "findings": 0,
-        "head": "d35aeb6d47c9a80f75fbe9721986fb36ec42c225",
-        "issue": 8680,
-        "merged_at": "2026-12-21T23:00:47Z",
-        "n": 1370,
-        "pr": 8711,
-        "queued_at": "2026-12-21T23:00:47Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50920776931",
-        "sha": "91f32a596407b9d499b0232ae47410b238efda37",
-        "started_at": "2026-12-21T23:02:44Z",
-        "status": "done",
-        "title": "Patch: FvH Bomb and Whisperer of KY are re-proved after the search placeholder fix, for their unban",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -74242,7 +74207,9 @@
           "provider": "claude-4"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-30T19:41:02Z",
         "every": 5,
+        "findings": 0,
         "head": "cdcb9943ec8990f4db209ce96ef4fc0cd6545a35",
         "issue": 10394,
         "merged_at": "2026-12-30T18:12:30Z",
@@ -74255,12 +74222,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:0279c539-1798659435",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52825206515",
         "sha": "c2ec77fd13f4d3eb8b851176d7dcfd266e160431",
         "started_at": "2026-12-30T19:37:47Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a patches promotion or log is stuck",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1871
