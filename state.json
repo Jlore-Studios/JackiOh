@@ -33800,11 +33800,6 @@
       "asks": [],
       "audit_tier": "",
       "died": 0,
-      "escalated": {
-        "at": "2026-12-29T16:05:28Z",
-        "consult": true,
-        "why": "`claude-7` (claude, opus) rejected it: `apps/web/src/i18n/zh-TW.json:288`: Toxic and Poisonous share one word, \u5287\u6bd2, in the interface and the log, while the card terms and the PR's glossary table call T; `muse-4` (muse, muse-spark-1.3-contributor) rejected it: `apps/web/src/i18n/zh-TW.json`: 44 interface sentences live in code have no zh-TW entry, and 41 stale keys remain; the mid-build main merge was; `claude-7` (claude, opus) rejected it: `apps/web/src/i18n/zh-TW.json:5964`: The card Ever Growing Tree has two different Traditional names in the same file, which breaks the issue's 'same English term"
-      },
       "failures": 0,
       "file_wait": {
         "behind": [
