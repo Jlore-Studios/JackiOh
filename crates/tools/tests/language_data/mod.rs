@@ -182,6 +182,10 @@ const MISREAD: &[(&str, &str, &[&str])] = &[
     ("th", "เกณฑ์พลการ์ดบนสนาม", &[]),
     ("th", "เลือกการ์ดบนสนามหนึ่งใบในมือ", &[]),
     ("th", "เลือกการ์ดบนสนามสองใบในมือ", &[]),
+    // "That much" with nothing it counts reads as "only".
+    ("th", "ค่าร่ายเท่านั้น", &[]),
+    // The cost straight after the excluded word reads as the cost of what is excluded.
+    ("th", "ไม่ใช่อาวุธค่าร่าย", &[]),
 ];
 
 /// Each `MISREAD` wording `own` holds without its English beside it.
@@ -573,11 +577,64 @@ fn a_wording_that_said_another_rule_is_caught() {
             true,
         ),
         ("stinkyscape-081", FaceKind::Base, "ค้นพบอาวุธหายาก", false),
+        ("classic-018", FaceKind::Base, "การ์ดทุกใบบนสนามที่มีค่าร่ายเท่านั้น", true),
+        ("classic-064", FaceKind::Base, "จั่วจำนวนเท่านั้น", false),
+        (
+            "stinkyscapeplusplus-003",
+            FaceKind::Base,
+            "ชิ้นส่วนยานอวกาศที่ไม่ใช่อาวุธค่าร่าย ({cost})",
+            true,
+        ),
     ] {
         let english = &CATALOG[card].face(face).text;
         assert_eq!(!misread("th", english, own).is_empty(), caught, "{card}: {own}");
         assert_eq!(misread("es", english, own), Vec::<&str>::new());
     }
+}
+
+/// Spanish wrote a few lines two ways before this was checked.
+const TWO_WORDINGS: &[&str] = &["es"];
+
+/// Each English line of a face that `source` says in more than one way (docs/i18n.md: the same English phrase is
+/// always the same translation).
+fn reworded(source: &Source) -> Vec<String> {
+    let mut said: IndexMap<&str, (&str, &str)> = IndexMap::new();
+    let mut found = Vec::new();
+    for (id, entry) in &source.cards {
+        let Some(card) = CATALOG.get(id).filter(|card| entry.age(card) == Age::Current) else {
+            continue;
+        };
+        for face in FACES {
+            let own = entry.face(face).map_or("", String::as_str);
+            for (english, own) in card.face(face).text.split('\n').zip(own.split('\n')) {
+                if own.is_empty() {
+                    continue;
+                }
+                let (first, wording) = *said.entry(english).or_insert((id, own));
+                if wording != own {
+                    found.push(format!(
+                        "{id} {face}: says {english:?} as {own:?}, {first} as {wording:?}"
+                    ));
+                }
+            }
+        }
+    }
+    found
+}
+
+#[test]
+fn a_line_with_the_same_english_reads_the_same_on_every_card() {
+    for (tag, path) in sources() {
+        if TWO_WORDINGS.contains(&tag.as_str()) {
+            continue;
+        }
+        let source = parse(&tag, &read(&path)).expect("a language");
+        assert_eq!(reworded(&source), Vec::<String>::new(), "{tag}");
+    }
+    let yaml = "cards:\n  stinkyscapeplusplus-002:\n    base: \"ก\\nข\"\n  stinkyscapeplusplus-003:\n    base: \"ก\\nค\"";
+    let two = reworded(&parse("th", yaml).expect("a language"));
+    assert_eq!(two.len(), 1, "{two:?}");
+    assert!(two[0].starts_with("stinkyscapeplusplus-003 base"), "{two:?}");
 }
 
 /// A card or glossary change leaves every language's file sound: here core-076 without the preview label its
