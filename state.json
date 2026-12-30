@@ -14879,6 +14879,13 @@
     "10483": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T23:46:28Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: one bot-pricing function in crates/run (not crates/ai/src or crates/engine/src), one test and a ruling, about five files, no migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
