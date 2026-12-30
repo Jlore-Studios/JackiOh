@@ -1708,7 +1708,8 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   screen. A fight that comes to another end than the host's is reported once and only its result is shown. Each view's `defs`
   define the fight's cards at `input.numbers`, so its stats are marked against the Battlegrounds card (R10022000).
   `stepsOf` gives a step in which nothing is seen to happen no time of its own, and keeps each event's cause, which the board's
-  marks and links are drawn from (R10317002).
+  marks and links are drawn from (R10317002). A view holds its own step's events alone: the board is told every step, and the
+  log is told from all of them through `LogStepsContext` (`game/logSteps.ts`, R10337000), so a skip or a slow page loses no line.
 - What only the card game has stays off a fight's board (R10317000): the engine's side cleans the views
   (`crates/run/src/battlegrounds/combat/shown.rs`), and `FightScreen.tsx` sets `BoardModeContext` (`game/boardMode.ts`), which `Card`,
   `Log` and `CardShowcase` read. Its default is the card game, so a new difference between the two boards goes there, never by the page.
