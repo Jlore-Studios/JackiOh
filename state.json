@@ -13718,42 +13718,32 @@
     "10455": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-30T17:28:51Z",
+      "feedback_since": "2026-12-30T19:16:10Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10443,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "In landscape (every desktop window) the empty-hand outline is as wide as its text, not card-sized, so it is about half a card wide, and the hero beside it still slides sideways when the last hand card leaves; this misses the issue's 'card-sized' and 'reads correctly at desktop' criteria and contradicts R10443000 ('sized as the hand's cards are', 'at desktop and phone widths, upright and on its side'). Fix: add `width: var(--card);` to `.bg-hand > li.bg-hand-empty`.",
-          "evidence": "Beside the hero, .bg-hand is `container-type: normal` in a `minmax(0, max-content)` column (shop.css, landscape block). The outline has only `flex: 0 1 var(--card)` and no width, so its max-content contribution is its text; a real card li contains a .bg-card with `width: var(--card)`. I measured a static page using the branch's own stylesheets in headless Chrome. At a 1920x937 viewport the card li is 131.0px wide, the 'Hand empty' outline 71.4px and the zh-CN outline 44.0px (the min-width floor), all 183.4px high; .bg-seat's left edge moves from 670.8 to 700.6 (en) and 714.3 (zh). At 1366x625 the card is 86.4px, en 71.4px, zh 44.0px, and the seat's left edge moves from 458.8 to 466.3 and 480.0. With `width: var(--card)` added, the outline, hand and seat boxes equal the one-card case exactly at both sizes in both languages.",
-          "severity": "blocking",
-          "where": "apps/web/src/battlegrounds/shop/handRow.css:49"
-        },
-        {
-          "claim": "No test measures the outline against a card or runs in landscape, so the desktop half of the ruling is claimed as proven while it is false. Add a landscape desktop case (for example 1366x768 or 1920x1080) asserting that the outline's width and height equal the hand card's li within SLACK_PX, and that .bg-seat and .bg-hand keep their left and width between the empty and one-card hands. Assert the same card-size equality in the portrait case.",
-          "evidence": "The only viewport is 390x844. The outline's size check is `box.width * box.height > 0`, and readRows records only top and height, never left or width. HandRow.test.tsx:103-109 checks only that the `--card` declarations exist, which holds although the rendered outline is 71px against a 131px card.",
-          "severity": "blocking",
-          "where": "e2e/cypress/component/battlegrounds-hand-empty.cy.tsx:52"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-30T19:13:02Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52821500033",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-30T19:16:10Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
