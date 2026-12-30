@@ -352,6 +352,7 @@ impl Table<'_> {
                 if (side == 1 && ghost) || !self.seat(seat).alive() {
                     continue;
                 }
+                self.pay_out(seat, &fight.gains[side]);
                 let died: Vec<u32> = standing(self.content, self.seat(seat))
                     .filter(|card| card.died)
                     .map(|card| card.uid)

@@ -81,6 +81,7 @@ fn fingerprint(script: &Script) -> Value {
             "quests": script.quests.is_some(),
             "tributeWhen": script.tribute_when.is_some(),
             "wouldCounter": script.would_counter.is_some(),
+            "wouldAllure": script.would_allure.is_some(),
             "startOfOpponentTurn": script.start_of_opponent_turn.is_some(),
             "attackMods": script.attack_mods.is_some(),
         },

@@ -353,7 +353,7 @@ fn mulch_muncher_base_and_radiant() {
 
 #[test]
 fn apex_committee_base_and_radiant() {
-    for ((_, name), (attack, health)) in faces("bg-apex-committee").into_iter().zip([(2, 1), (4, 2)]) {
+    for ((_, name), (attack, health)) in faces("bg-apex-committee").into_iter().zip([(3, 2), (6, 4)]) {
         let units = [name.as_str(), "bg-boulder-fist-ogre", STEVEN];
         let fought = fight_of("apex", fielded(&units), weak(1, 1));
         let (before, after) = (stats(&fought, 2), stats(&fought, fought.boards.len() - 1));
@@ -373,7 +373,7 @@ fn apex_committee_base_and_radiant() {
 
 #[test]
 fn r8974001_apex_committee_counts_a_token_that_dies_killing() {
-    for ((_, name), gain) in faces("bg-apex-committee").into_iter().zip([(2, 1), (4, 2)]) {
+    for ((_, name), gain) in faces("bg-apex-committee").into_iter().zip([(3, 2), (6, 4)]) {
         for token in ["bg-runt", "bg-sheep-token"] {
             let mut ours = taunting(&[&name, token], 1);
             ours.units[0].keywords.push(Keyword::CantAttack);
@@ -487,6 +487,7 @@ fn tatches_the_totem_counts_once_for_each_tribe_in_the_shop() {
     for (tribe, gain) in BG_TRIBES.into_iter().zip(1..) {
         lobby.seat_mut(0).standing.push(BgStanding {
             tribe,
+            also: Vec::new(),
             attack: gain,
             health: gain,
         });

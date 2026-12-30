@@ -1,7 +1,9 @@
-//! SPEC §8.18 BG #26 Plagiarized: Version History (R9249052, R4589004).
+//! SPEC §8.18 BG #26 Plagiarized: Version History (R9249052, R4589004, R9965000).
 //! Each friendly return by Reborn counts, its own too, and the Unit that returned gains with the rest.
 
 use jackioh_engine::prelude::*;
+
+use crate::battlegrounds_lasting::{Kin, for_good};
 
 pub const ID: &str = "battlegrounds-026";
 
@@ -15,17 +17,7 @@ fn on_a_return() -> TriggerDef {
             return vec![];
         }
         let gain = param(&*ctx, "buff");
-        active_units_of(ctx.state, ctx.controller)
-            .into_iter()
-            .filter(|unit| tags_of(ctx.state, unit).contains(&Tag::Plagiarized))
-            .map(|unit| {
-                buff(json_as(json!({
-                    "target": { "of": "instance", "instanceId": unit.id },
-                    "attack": gain,
-                    "health": gain,
-                })))
-            })
-            .collect()
+        for_good(ctx, Kin::Plagiarized, gain, gain)
     })
 }
 
@@ -65,14 +57,14 @@ mod tests {
     }
 
     #[test]
-    fn base_gives_plagiarized_units_2_as_a_friendly_unit_returns() {
-        assert_eq!(gains(false, P1, 3), [2, 2, 0, 0]);
+    fn base_gives_plagiarized_units_1_as_a_friendly_unit_returns() {
+        assert_eq!(gains(false, P1, 3), [1, 1, 0, 0]);
         assert_eq!(gains(false, P2, 1), [0; 4], "an enemy's return is not its");
         assert_eq!(gains(false, P1, 4), [0; 3], "a death alone is no return");
     }
 
     #[test]
-    fn radiant_gives_them_4() {
-        assert_eq!(gains(true, P1, 3), [4, 4, 0, 0]);
+    fn radiant_gives_them_2() {
+        assert_eq!(gains(true, P1, 3), [2, 2, 0, 0]);
     }
 }
