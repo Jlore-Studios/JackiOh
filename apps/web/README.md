@@ -1736,7 +1736,10 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   at 44 pixels, and draws `docs/heroes/` with `--expose shots=1`.
 - `fight/Finale.tsx` tells the damage on the fight's board (R9952001). `finale.ts` turns the host's parts into stars and beats, and
   timers alone tell the count; `flight.ts` only draws what flies. Nothing is added up: the parts are the crate's (R9261001).
-  `FightResult.tsx` is the sum where there is no board. `next()` says the fight was seen, once.
+  `FightResult.tsx` is the sum where there is no board. `next()` says the fight was seen, once. With no time left it is all there at
+  once (R10353000).
+- Every motion of the mode starts through `animate` in `moving.ts`, which leaves out one the browser refuses (R10353000):
+  `fight/ending.test.tsx` fails on an `Element.animate` anywhere else.
 - `fight/Passage.tsx` is the motion between the tavern and its fight (R9952003): a copy of the screen that is left, over the one that
   comes. It finds both by the class names and test ids of the shop's and the board's parts.
 - `bgLookup` (`face.ts`) hands the shared board the mode's words for the card game's ids, through `CatalogContext` (R9952002).
