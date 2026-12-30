@@ -6559,7 +6559,7 @@
   "The shop's {piles} Prophet piles are paid with Prophet alone: no mana, no Buy. The card goes straight to your hand.": "商店里的{piles}堆先知牌只用先知点支付：不需要法力值，也不占用购买次数。买到的牌直接进入你的手牌。",
   "Premoves": "预先行动",
   "You can plan your turn while your opponent plays. Plays, attacks, buys and End turn line up with a number on each.": "你可以在对手的回合规划自己的回合。使用、攻击、购买和结束回合会依次排队，并各自标上序号。",
-  "Press one to take it and everything after it back, or clear them all. Your opponent sees none of it.": "点击其中一个即可撤回它以及之后的所有行动，也可以全部清除。你的对手完全看不到。",
+  "Press one to take back that move and all after it, or clear them all. Your opponent sees none of it.": "点击其中一个即可撤回它以及之后的所有行动，也可以全部清除。你的对手完全看不到。",
   "They happen in order as your turn starts. If one can't happen, or a card asks you something, the rest are dropped and you're told why.": "你的回合开始时，它们会依次执行。如果其中一个无法执行，或有卡牌需要你做选择，其余的会被取消，并告诉你原因。",
   "Won on Valor": "凭勇武获胜",
   "Lost on Valor": "因勇武落败",

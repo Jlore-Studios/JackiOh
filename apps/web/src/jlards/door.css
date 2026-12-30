@@ -9,3 +9,10 @@
 .jl-door__rank p {
   margin: 0;
 }
+
+/* The mode's picture lies behind the setup, so the line about the game stands on a ground of its own. */
+.practice-setup .jl-setup__hint {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+}
