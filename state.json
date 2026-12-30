@@ -9268,6 +9268,8 @@
       "waiting_comment": 8205885673
     },
     "10289": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T00:31:08Z",
@@ -9281,8 +9283,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Rare turns over white-hot, new cards keep an outline, and a big haul lands as a heap\"} -->\n- ## What changed\n- All four pack-reveal touches from #10191, under new ruling **R10191000** (presentation only, no request/grant/order/tally changes):\n- - **Rare turn:** a Rare flipped by hand with effects on charges, turns to its edge inside its spark cloud, and cools from white-hot over 700 ms (`PACK_RARE_CHARGE/EDGE/FACE/COOL_MS` = 150/150/200/200, fed to the sheet as custom properties). State flips at the press as today; only the stamp, its sou\u2026\n- - **New outline:** a lasting jade (`--pal-jade-400`) outline on every new card's face, fading in after the stamp lands and staying; silent in slots, named `New card` on the haul (which has no stamp).\n- - **Heap:** every Open all of 2+ packs lands first as one skippable button of up to 15 decorative backs with the total in front (~900 ms), then deals the whole mounted haul. Focus moves in/out of the heap; its clock waits under an open grant reveal; reduced motion never shows it; Low graphics keeps\u2026\n- - **Hover:** every face-down back grows 1.04\u00d7 on hover/`:focus-visible`; Epic+ keep their lift in the same transform.\n- Files match the plan's list; no i18n changes were needed (Skip, New card, `cardsWord` already translated).\n- ## How I tested it\n- - `vitest run src/packs/PackOpening.test.tsx`: **177/177 pass**, including 11 new `R10191000` tests (turn lengths/burst, Reveal-all, fx-off/Low-graphics, roll waits \u00d72 + drops, outline slot+haul, heap total/deal/cap/Low-graphics/single-pack, skip by press/Enter/Space with focus, heap under reveal, \u2026\n- - Gate suites: motion/surfaces/spacing/typography **84/84** (no new counts), PackObject + shop **49/49**.\n- - Cypress component spec: **35/35 pass**, including 8 new tests (heap layout at all `VIEWPORTS`, real-clock turn-per-rarity and heap-to-haul at 1280\u00d7720 and 390\u00d7844). Recording at `e2e/artifacts/component/videos/pack-opening.cy.tsx.mp4` (10 MB, gitignored) \u2014 **a person must attach it to the pull re\u2026\n- - `cargo jackioh spec check`: ok (4723 rulings). `cargo fmt --check`: clean. Web `tsc`: clean (needed a 6 GB heap on this machine). ESLint on changed web files: clean.\n- ## Decisions the issue left open\n- - Phase split 150/150/200/200 (charge/edge/face/cool) \u2014 rejected longer charge or cool; burst delayed to face turn-in (charge+edge) so the turn happens inside the cloud.\n- - Rare stamp sound scheduled at the press via the new `playStamp(delayMs)` rather than from the wake timer, so the audio engine owns its timing; zero-delay calls keep their exact recorded args.\n- - Heap latch as render-phase `useState` (like `answerSeen`), not a ref \u2014 a ref never re-rendered so the heap never appeared.\n- - Outline as a real element, not `::before`: the haul needs `role=\"img\"` + name, which a pseudo-element can't carry.\n- - Pending Rare wakes also cleared on Skip to haul (plan listed the other three); otherwise a roll would pop over the haul.\n- Watch closely in review: the `data-rare-turn` attribute is deliberately never cleared by Reveal all (dropping it would restart the face animation), and the heap's full-scene button sits before the HUD/\u2715 in DOM order so they paint above it without new z-indexes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10191 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10191/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10191,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T01:32:07Z",
         "from_run": "52646447870",
         "gates": [
           {
@@ -9401,7 +9406,14 @@
         "source": "build",
         "until": "2026-12-30T02:00:23Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-30T01:30:23Z",
+      "run_id": "pending:89d3ae23-1798594271",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T01:32:07Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -42967,9 +42979,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T01:14:24Z",
+    "at": "2026-12-30T01:32:07Z",
     "url": "",
-    "what": "plan #9673 on claude-3"
+    "what": "review #10289 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-30T01:21:55Z",
