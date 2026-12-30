@@ -11335,7 +11335,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "10367": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "difficulty": "hard",
       "failures": 0,
@@ -11351,14 +11351,14 @@
       },
       "issue": 9608,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-30T12:54:34Z",
-      "run_id": "52750083729",
+      "run_id": "pending:e920206e-1798639265",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-30T12:28:54Z",
+      "started_at": "2026-12-30T14:01:45Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36189,9 +36189,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-30T12:20:53Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-3`: 5-hour usage is 95% of its 100% cap, and a hard review spends about 6% of a 5-hour window over 26 minutes, 6% of it before the reset (its window resets at 2026-12-30T14:30:00Z): it would be cut off at the cap; it can start again only in 1",
+      "owner": "claude-6",
+      "owner_since": "2026-12-30T14:01:45Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-3`: 5-hour usage is 95% of its 100% cap, and a hard review spends about 6% of a 5-hour window over 26 minutes, 6% of it before the reset (its window resets at 2026-12-30T14:30:00Z): it would be cut off at the cap; it can start ",
       "pending_request": false,
       "planned_at": "2026-12-30T04:47:02Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -45710,9 +45710,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T14:00:49Z",
+    "at": "2026-12-30T14:01:45Z",
     "url": "",
-    "what": "build #9610 on claude-6"
+    "what": "revise #10367 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-30T13:46:40Z",
