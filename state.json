@@ -6619,10 +6619,12 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "at": "2026-12-29T22:38:49Z",
+        "at": "2026-12-30T00:44:45Z",
         "built_by": "claude-3",
         "by": "`claude` (strong)",
-        "sha": "0566aa020a6c3b2e8c62a9bfe448a4d82fa0f510"
+        "carried_from": "0566aa020a6c3b2e8c62a9bfe448a4d82fa0f510",
+        "resolved_by": "`claude` (strong)",
+        "sha": "1874f5c46cdda0ac79c3eb33135b36e975511dfe"
       },
       "cross_rounds": 2,
       "died": 0,
