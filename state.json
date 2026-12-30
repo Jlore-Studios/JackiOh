@@ -10488,6 +10488,8 @@
       "taken_asks": []
     },
     "10321": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T06:25:21Z",
@@ -10501,8 +10503,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #10289 from the after-merge spot-check\"} -->\n- Pinned the Open-all heap to the viewport so a scrolled scene can't carry it under the HUD.\n- **What changed**\n- - [packs.css](/home/runner/work/_temp/work/item-10315/apps/web/src/packs/packs.css): `.pack-heap` is now `position: fixed` instead of `absolute`, keeping `inset: 0`, centering, and transform/opacity-only motion. The comment records why no `z-index` was added: the HUD's `z-index: 38` and the later-i\u2026\n- - [pack-opening.cy.tsx](/home/runner/work/_temp/work/item-10315/e2e/cypress/component/pack-opening.cy.tsx): new case `R10191000 the heap stays pinned on a scrolled 844x390 scene`. It reaches the slots grid, scrolls the scene to its max, presses Skip to haul, asserts the total is on screen and clear\u2026\n- **How I tested it**\n- - `pnpm --dir e2e test:component --spec cypress/component/pack-opening.cy.tsx`: 37 passing, including the new case.\n- - Negative control with the heap temporarily back on `absolute`: the new case fails with exactly the reported symptom (`pack-bars covers \"15 cards\"`), everything else passes. Fix restored, suite re-run green.\n- - `pnpm --dir apps/web test src/packs/PackOpening.test.tsx`: 190 passed. `pnpm --dir e2e typecheck:component`, eslint on both files, and `cargo fmt --check` are all clean.\n- **Decisions the issue left open**\n- - Fixed positioning over a scroll reset or sticky: a reset would jank the player and miss the hand-flipped-last-card path; sticky still depends on in-flow position.\n- - No `z-index` on the heap over an explicit layer: anything above `auto` would put the heap over the \u2715 and steal its taps.\n- - One dedicated 844x390 case instead of widening `VIEWPORTS`: every `VIEWPORTS` test reruns per size, so a new entry multiplies CI time.\n- - No ruling, spec, or jsdom unit change: the fix is layout-only under the existing R10191000, and jsdom has no layout engine to observe the overlap.\n- **One departure from the plan worth a look**: the new test reaches the slots grid first (tick the tear, dismiss the Mythic takeover) because the sealed-pack stage doesn't overflow at 844x390 \u2014 setting `scrollTop` there stays at 0 and the assertion proved it. The scroll precondition only holds on th\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10315 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10315/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10315,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T07:00:34Z",
         "from_run": "52694493358",
         "gates": [
           {
@@ -10621,7 +10626,14 @@
         "source": "build",
         "until": "2026-12-30T07:28:41Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-30T06:58:41Z",
+      "run_id": "pending:935f501b-1798613975",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T07:00:34Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44308,9 +44320,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T06:56:03Z",
+    "at": "2026-12-30T07:00:34Z",
     "url": "",
-    "what": "plan #10320 on claude-3"
+    "what": "review #10321 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-30T06:52:36Z",
