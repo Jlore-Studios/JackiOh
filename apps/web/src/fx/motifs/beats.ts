@@ -60,6 +60,7 @@ import { shieldCues } from "../shield.ts";
 import type { FxAnchor, FxCue, FxPlanEnv, FxShotCue } from "../types.ts";
 import { flies, hit, hitAnchor, isFirstEntry, MOTIF_FOOT, MOTIF_TUNING, motifBurst, motifRing, motifShot, placeOf, sourceOf, timesOf, type CueSpec } from "./build.ts";
 import { calloutCue } from "./callout.ts";
+import { unitsShown } from "../../game/twoMan.ts";
 
 /** #2437: the Temporary badge's glyph, an hourglass in text presentation (U+FE0E), as the face model draws it. */
 const TEMPORARY_GLYPH = "\u231B\uFE0E";
@@ -151,7 +152,7 @@ function unitOf(view: PlayerView, id: string): UnitView | null {
   if (id === HIDDEN_ID) return null;
   for (const side of [view.you, view.opponent]) {
     const standing = side.backrow.map((slot) => (slot !== null && slot.faceDown === false ? slot.unit : undefined));
-    for (const unit of [...side.units, ...standing]) {
+    for (const unit of [...unitsShown(side), ...standing]) {
       if (unit !== null && unit !== undefined && unit.instanceId === id) return unit;
     }
   }
@@ -184,7 +185,7 @@ function handKeywordsOf(view: PlayerView, side: Side, instanceId: string): reado
 function spellDamageTotal(view: PlayerView, player: PlayerId): number {
   const sv = sideOf(view, player) === "you" ? view.you : view.opponent;
   let total = 0;
-  for (const unit of sv.units) {
+  for (const unit of unitsShown(sv)) {
     if (unit === null) continue;
     for (const keyword of unit.keywords) if (keyword.kind === "Spell Damage") total += keyword.n;
   }

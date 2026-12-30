@@ -18,6 +18,7 @@ import {
 import { chaosFlavor, FLAVOR_LOOKS } from "./flavors.ts";
 import { flavorLookOf } from "./flavorSource.ts";
 import type { FxCue, FxPoint } from "./types.ts";
+import { unitsShown } from "../game/twoMan.ts";
 
 const FOOT: FxPoint = { x: 0.5, y: 1 };
 const TOP: FxPoint = { x: 0.5, y: 0 };
@@ -157,7 +158,7 @@ export const FLAVOR_EXITS: Readonly<Record<Flavor, FlavorExit>> = {
 /** True when `view` draws `instanceId` face-up: a Unit on either board, or a public backrow card that is not its controller's own unrevealed Trap (R371). */
 function shownFaceUp(view: PlayerView, instanceId: string): boolean {
   for (const side of [view.you, view.opponent]) {
-    if (side.units.some((unit) => unit !== null && unit.instanceId === instanceId)) return true;
+    if (unitsShown(side).some((unit) => unit !== null && unit.instanceId === instanceId)) return true;
     if (side.backrow.some((slot) => slot !== null && slot.faceDown === false && slot.unrevealed !== true && slot.instanceId === instanceId)) return true;
   }
   return false;

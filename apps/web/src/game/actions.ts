@@ -43,6 +43,7 @@ import {
   type Highlight,
   type Side,
 } from "./contract.ts";
+import { placedRears, unitsShown } from "./twoMan.ts";
 
 type PlayBody = Extract<ActionBody, { type: "play" }>;
 type AttackBody = Extract<ActionBody, { type: "attack" }>;
@@ -334,7 +335,7 @@ export function playSourceTestid(view: PlayerView, instanceId: string): string {
  */
 export function activationsOnField(view: PlayerView, instanceId: string): readonly ActivationView[] | null {
   for (const side of [view.you, view.opponent]) {
-    for (const pile of side.units) {
+    for (const pile of unitsShown(side)) {
       if (pile !== null && pile.instanceId === instanceId) return pile.activations ?? null;
     }
     for (const slot of side.backrow) {
@@ -350,7 +351,7 @@ export function activationsOnField(view: PlayerView, instanceId: string): readon
  */
 export function isLaunchedStarship(view: PlayerView, instanceId: string): boolean {
   for (const side of [view.you, view.opponent]) {
-    for (const pile of side.units) {
+    for (const pile of unitsShown(side)) {
       if (pile !== null && pile.instanceId === instanceId) return pile.starship?.launched !== undefined;
     }
     for (const slot of side.backrow) {
@@ -911,7 +912,7 @@ export function highlightFor(
     // MD-D5, R1121: the attacker's `conditionTargets` inside the glow read yellow too — the drag
     // layer paints them while the attack is dragged or selected. Anything outside the glow is a
     // target the modifier would not apply to, so it stays green-or-dark as the engine listed it.
-    const attacker = view.you.units.find((unit) => unit?.instanceId === interaction.attackerId);
+    const attacker = unitsShown(view.you).find((unit) => unit?.instanceId === interaction.attackerId);
     const condition = new Set<string>();
     for (const id of attacker?.conditionTargets ?? []) {
       const where = testid.card(id);
@@ -1010,7 +1011,7 @@ function hasBoardPlace(view: PlayerView, selection: Selection): boolean {
   if (selection.pick !== "instance") return false;
   const { instanceId } = selection;
   const hand = Array.isArray(view.you.hand) ? view.you.hand : [];
-  const table = [view.you, view.opponent].flatMap((side) => [...side.units, ...side.backrow]);
+  const table = [view.you, view.opponent].flatMap((side) => [...unitsShown(side), ...side.backrow]);
   return (
     hand.some((card) => card.instanceId === instanceId) ||
     table.some((card) => card !== null && "instanceId" in card && card.instanceId === instanceId) ||
@@ -1200,7 +1201,7 @@ export function onClickTarget(
       // R849000: no attack listed; the notice is the engine's words, `UnitView.attackReason` (on the
       // viewer's own units only), else (R3821000) `UnitView.switchReason`, so a spent unit says it has
       // already acted. Nothing is sent.
-      const own = view.you.units.find((unit) => unit?.instanceId === target.instanceId);
+      const own = unitsShown(view.you).find((unit) => unit?.instanceId === target.instanceId);
       const reason = own?.attackReason ?? own?.switchReason;
       return reason === undefined ? { interaction } : { interaction, notice: reason };
     }
@@ -1371,6 +1372,8 @@ function ownUnitSlot(view: PlayerView, instanceId: string): { unit: UnitView; ro
   const index = view.you.units.findIndex((unit) => unit?.instanceId === instanceId);
   const standing = view.you.units[index];
   if (standing !== null && standing !== undefined) return { unit: standing, row: "units", lane: index + 1 };
+  const rear = placedRears(view.you).find(({ unit }) => unit.instanceId === instanceId);
+  if (rear !== undefined) return rear;
   const lane = view.you.backrow.findIndex((slot) => slot !== null && !slot.faceDown && slot.unit?.instanceId === instanceId);
   const slot = view.you.backrow[lane];
   if (slot === null || slot === undefined || slot.faceDown || slot.unit === undefined || slot.unit === null) return null;

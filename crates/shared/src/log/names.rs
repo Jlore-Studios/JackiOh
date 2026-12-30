@@ -28,7 +28,7 @@ pub fn find_card<'a>(view: &'a PlayerView, instance_id: &str, resolving: bool) -
         return None;
     }
     for side in [&view.you, &view.opponent] {
-        for unit in side.units.iter().flatten() {
+        for unit in side.units.iter().flatten().chain(side.rears()) {
             if unit.instance_id == instance_id {
                 return Some(Seen {
                     def_id: &unit.def_id,

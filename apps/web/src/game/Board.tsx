@@ -81,6 +81,7 @@ import { useCardSettings } from "../cards/settings.ts";
 // Order matters: highlights.css paints the glow over board.css's borders (S7); table.css restyles
 // both halves of board.css's field and so comes after it (R1297000, R1834004).
 import "./board.css";
+import "./twoMan.css";
 import "./table.css";
 import "./highlights.css";
 import "./inspectable.css";

@@ -703,6 +703,10 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub beneath: Option<Vec<BackrowView>>,
+    /// R10343025: the Two-Man cards that act from behind this one, left to right, which `buried` does not count.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rears: Option<Vec<UnitView>>,
     pub can_act: bool,
     /// R243, §6.3 Vanilla, R115: the unit's text, printed keywords and scripts are gone; never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -996,6 +1000,10 @@ pub struct PublicBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub beneath: Option<Vec<BackrowView>>,
+    /// R10343025: `UnitView.rears`, for a backrow pile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rears: Option<Vec<UnitView>>,
     /// R1081000: the Unit in this backrow zone when the public top card is one; Units are public in any zone,
     /// so this hides nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1939,6 +1947,16 @@ impl SideView {
                 .map(|shown| &shown.card)
                 .collect(),
         }
+    }
+
+    /// R10343025: every Two-Man card that acts from behind another on this side, unit zones then backrow.
+    pub fn rears(&self) -> impl Iterator<Item = &UnitView> {
+        let units = self.units.iter().flatten().filter_map(|unit| unit.rears.as_ref());
+        let backrow = self.backrow.iter().flatten().filter_map(|entry| match entry {
+            BackrowView::Public(card) => card.rears.as_ref(),
+            BackrowView::FaceDown(_) => None,
+        });
+        units.chain(backrow).flatten()
     }
 }
 

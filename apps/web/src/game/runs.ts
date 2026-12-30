@@ -8,6 +8,7 @@ import type { GameEvent, PlayerId, PlayerView, Row } from "@jackioh/shared";
 import { isAnomalyCode, type AnomalyCode } from "../cards/anomalies.ts";
 import { flavorSourceOf } from "../fx/flavorSource.ts";
 import { sideOf, testid, type Side } from "./contract";
+import { rearsOf, unitsShown } from "./twoMan.ts";
 
 /** R97's sentinel (the engine's `HIDDEN_ID`). */
 const HIDDEN = "hidden";
@@ -204,7 +205,7 @@ function shown(view: PlayerView, instanceId: string): boolean {
   if (publicPileOf(view, instanceId) !== null) return true;
   for (const side of SIDES) {
     const sv = seat(view, side);
-    if (sv.units.some((unit) => unit !== null && unit.instanceId === instanceId)) return true;
+    if (unitsShown(sv).some((unit) => unit !== null && unit.instanceId === instanceId)) return true;
     if (sv.carried?.some((unit) => unit !== null && unit.instanceId === instanceId) === true) return true;
     if (sv.backrow.some((slot) => slot !== null && !slot.faceDown && slot.instanceId === instanceId)) return true;
     if (sv.resolving.some((card) => card.instanceId === instanceId)) return true;
@@ -398,7 +399,7 @@ function fieldSide(view: PlayerView, instanceId: string): Side | null {
   if (instanceId === HIDDEN) return null;
   for (const side of SIDES) {
     const sv = seat(view, side);
-    if (sv.units.some((unit) => unit !== null && unit.instanceId === instanceId)) return side;
+    if (unitsShown(sv).some((unit) => unit !== null && unit.instanceId === instanceId)) return side;
     if (sv.backrow.some((slot) => slot !== null && !slot.faceDown && slot.instanceId === instanceId)) return side;
   }
   return null;
@@ -407,7 +408,7 @@ function fieldSide(view: PlayerView, instanceId: string): Side | null {
 /** The units zone the board shows `instanceId` in, or null. */
 function unitZone(view: PlayerView, instanceId: string): string | null {
   for (const side of SIDES) {
-    const lane = seat(view, side).units.findIndex((unit) => unit !== null && unit.instanceId === instanceId);
+    const lane = seat(view, side).units.findIndex((unit) => [unit, ...rearsOf(unit)].some((shown) => shown?.instanceId === instanceId));
     if (lane >= 0) return testid.zone(side, "units", lane + 1);
   }
   return null;

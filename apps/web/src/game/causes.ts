@@ -10,6 +10,7 @@ import { normalizeSpeed } from "../fx/settings.ts";
 import { animationRow, animTestid, locateInstance, spanMs, type AnimationEntry } from "./animations.ts";
 import { cardInView, HIDDEN_CARD } from "./cardInView.ts";
 import { sideOf, testid } from "./contract.ts";
+import { unitsShown } from "./twoMan.ts";
 
 /** The engine's cause of one event (R8517000), as a view sends it. */
 export type EventCause = NonNullable<PlayerView["causes"]>[number];
@@ -306,7 +307,7 @@ function namedCard(id: string, events: readonly GameEvent[], before: PlayerView,
   }
   const seatOf = (view: PlayerView | undefined): PlayerId | null => {
     for (const seat of view === undefined ? [] : [view.you, view.opponent]) {
-      if ([...seat.units, ...seat.backrow].some((card) => card !== null && "instanceId" in card && card.instanceId === id)) return seat.player;
+      if ([...unitsShown(seat), ...seat.backrow].some((card) => card !== null && "instanceId" in card && card.instanceId === id)) return seat.player;
     }
     return null;
   };

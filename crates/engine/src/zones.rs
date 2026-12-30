@@ -240,7 +240,7 @@ pub fn beneath_at(state: &GameState, slot: impl Into<ZoneSlot>) -> &[CardInstanc
 
 /// R10343020: the cards of `beneath`, a pile without its top, that act behind it: the marked ones, up to the
 /// first card dormant under them all.
-fn rears_among(beneath: &[CardInstance]) -> &[CardInstance] {
+pub fn rears_among(beneath: &[CardInstance]) -> &[CardInstance] {
     let run = beneath
         .iter()
         .take_while(|card| card.two_man == Some(true))
@@ -1962,12 +1962,15 @@ pub fn active_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance
 /// nothing else that counts, picks or sweeps Units sees.
 pub fn acting_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let mut units = active_units_of(state, player);
-    units.extend(
-        rears_of(state, player)
-            .into_iter()
-            .filter(|rear| rear.slumber.is_none() && stands_as_unit(state, rear)),
-    );
+    units.extend(rear_units_of(state, player));
     units
+}
+
+/// R10343020: `player`'s Two-Man rears that are Units and act, unit zones then backrow, by lane.
+pub fn rear_units_of(state: &GameState, player: PlayerId) -> impl Iterator<Item = &CardInstance> {
+    rears_of(state, player)
+        .into_iter()
+        .filter(|rear| rear.slumber.is_none() && stands_as_unit(state, rear))
 }
 
 /// R1839000: `active_units_of` keeping Dormant cards, for rules that see them; room is read off the zone

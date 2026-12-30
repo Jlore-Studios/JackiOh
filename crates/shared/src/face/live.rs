@@ -513,6 +513,7 @@ fn listed(view: &PlayerView) -> Vec<(LiveCard, bool)> {
             side.units
                 .iter()
                 .flatten()
+                .chain(side.rears())
                 .map(|unit| (LiveCard::from(unit), false)),
         );
         out.extend(
