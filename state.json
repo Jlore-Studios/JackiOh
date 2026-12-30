@@ -2129,6 +2129,8 @@
           9616
         ],
         "ends": "2026-12-30T01:32:47Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T01:33:05Z",
         "paths": [
           "apps/web/src/packs/packs.ts",
           "apps/web/README.md",
@@ -2136,7 +2138,8 @@
           "apps/web/src/i18n/i18n.test.ts",
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-29T23:32:47Z"
+        "since": "2026-12-29T23:32:47Z",
+        "why": "it waited 120 minutes behind #9607, #9616, #10150, #10205, #10229, #10254, #10267, #10281, #10286 and #10289, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
