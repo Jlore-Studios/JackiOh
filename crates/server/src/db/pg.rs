@@ -1573,7 +1573,7 @@ fn to_season_rank(row: SeasonRankDbRow) -> SeasonRank {
     SeasonRank {
         season_id: row.season_id,
         profile_id: row.profile_id,
-        // `season_ranks_format_check` (0076) pins the column to the two ladders.
+        // `season_ranks_format_check` (0145) pins the column to the ladders.
         format: Ladder::from_literal(&row.format).unwrap_or_default(),
         games: row.games,
         wins: row.wins,
@@ -1774,7 +1774,7 @@ fn to_rated_game(row: RatedGameDbRow) -> Result<RatedGameRow, StoreError> {
     Ok(RatedGameRow {
         id: row.id,
         kind: from_literal(&row.kind)?,
-        // `rated_games_format_check` (0076) pins the column to the two ladders.
+        // `rated_games_format_check` (0145) pins the column to the ladders.
         format: Ladder::from_literal(&row.format).unwrap_or_default(),
         season_id: row.season_id,
         patch_version: row.patch_version,

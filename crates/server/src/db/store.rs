@@ -2649,7 +2649,7 @@ impl Tx<'_> {
         dispatch!(self, ranked_rank(season_id, profile_id, ladder))
     }
 
-    /// The profile's badges (R607, R2778000): its rows on both ladders, oldest season first, Constructed
+    /// The profile's badges (R607, R2778000): its rows on every ladder, oldest season first, Constructed
     /// first within one.
     pub async fn ranked_ranks_of(&mut self, profile_id: &str) -> StoreResult<Vec<SeasonRank>> {
         dispatch!(self, ranked_ranks_of(profile_id))
