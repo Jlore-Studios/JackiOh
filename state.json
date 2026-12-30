@@ -13581,9 +13581,11 @@
     "10454": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T17:29:56Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T18:28:26Z",
         "family": "muse",
@@ -13593,6 +13595,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds table portraits move their keyword marks off the face on a phone held upright\"} -->\n- Table portraits on phone portrait now move keyword chips and marks into a corner badge beside the face, mirroring the duel's `FieldBadges` treatment.\n- What changed:\n- - `TableFace.tsx` reads `usePhonePortrait`; on portrait it passes `keywordsOffFace` (Unit branch) / `marksOffFace` (card branch) and renders the new badge as a sibling, still inside `.bg-card`. Desktop, tablet, and landscape render no badge element at all.\n- - `TableBadges.tsx` (new) renders keyword chips, `BoardMarks` (Durability), and one shared `FoldedKeywords` +n; it folds unconditionally at the face's own cap with no measuring loop, and renders nothing when there is nothing to draw.\n- - `tableBadges.css` (new) positions the badge absolutely in the card's top corner so the card never widens; chips and gaps let presses through, only the +n takes a press.\n- - `cards.css` extends the existing `:is(.cf, .field-badges)` chip/mark selectors with `.table-badges` (mechanical, 47 lines) so the badge reuses the same visuals. `pieces.css` and `board.css` untouched.\n- - `BgCard.tsx` ignores Enter/Space keys pressed on the badge's +n so keyboard use opens the words without picking the card (the duel's `Card.tsx` already guards this way).\n- Decisions: no new ruling (presentation only); marks-only badge since `BgCardView` names no activations; one badge component serves both `TableFace` branches; top corner following `FieldBadges`, accepting the same overlap trade-off the duel made (attack/health/tier stay clear at the face's other edg\u2026\n- How I tested it: new `TableFace.test.tsx` passes 9/9 (portrait lane and watched-shop portraits draw no face chips/marks with stats and tier intact, badge opens folded words in face order on tap, keys on the +n pick nothing, desktop renders today's tree exactly). Existing suites still pass: `field-b\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10444 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10444/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10444,
       "kind": "review",
       "live": "reviewing",
