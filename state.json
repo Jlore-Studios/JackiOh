@@ -11512,6 +11512,8 @@
       "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-30T20:12:02Z",
+      "review_floor": "",
+      "review_notes": "",
       "round_tier": "strong",
       "run_id": "52833461967",
       "runs_on": "ubuntu-latest",
