@@ -615,7 +615,10 @@ fn b6_each_faction_card_adds_two_of_its_cards_on_the_face_it_was_cast_on() {
             let added = new_in_hand(&before, &s);
             let picked = def_ids_sorted(&added);
             assert!(picked.len() == 2 && picked[0] != picked[1], "{name}, radiant {radiant}: {picked:?}");
-            assert!(picked.iter().all(|id| adds.contains(&id.as_str())), "{name}, radiant {radiant}: {picked:?}");
+            assert!(
+                picked.iter().all(|id| adds.contains(&id.as_str())),
+                "{name}, radiant {radiant}: {picked:?}"
+            );
             assert!(
                 added.iter().all(|card| card.radiant == radiant),
                 "{name}: every card it adds is on its face (radiant {radiant})"

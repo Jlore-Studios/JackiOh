@@ -4998,6 +4998,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     ),
     (
         crate::scripts::stinkyscape_plus::c096_open_enrollment::ID,
+        "v0.9.5k",
+        crate::scripts::stinkyscape_plus::c096_open_enrollment::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c096_open_enrollment::ID,
         VGP_REWORKS_KEY,
         crate::scripts::stinkyscape_plus::c096_open_enrollment::script_before_10343,
     ),
@@ -5013,6 +5018,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     ),
     (
         crate::scripts::stinkyscape_plus::c165_shadiris::ID,
+        "v0.9.5k",
+        crate::scripts::stinkyscape_plus::c165_shadiris::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c165_shadiris::ID,
         VGP_REWORKS_KEY,
         crate::scripts::stinkyscape_plus::c165_shadiris::script_before_10343,
     ),
@@ -5025,6 +5035,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::training_grounds::c031_level_up::ID,
         VGP_REWORKS_KEY,
         crate::scripts::training_grounds::c031_level_up::script_before_10343,
+    ),
+    (
+        crate::scripts::training_grounds::c038_tutorial_master::ID,
+        "v0.5.11s",
+        crate::scripts::training_grounds::c038_tutorial_master::script_before_10343,
     ),
     (
         crate::scripts::training_grounds::c038_tutorial_master::ID,

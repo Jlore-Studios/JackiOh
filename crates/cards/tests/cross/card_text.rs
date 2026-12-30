@@ -2261,7 +2261,8 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
         let mut zones = Vec::new();
         let from_hand =
             script.replacements.iter().any(|replacement| replacement.where_ == Some(ReplacementWhere::Hand));
-        if !script.hand_triggers.is_empty() || from_hand {
+        let cast_from_hand = script.flags().deck_cast_from_hand == Some(true);
+        if !script.hand_triggers.is_empty() || from_hand || cast_from_hand {
             zones.push("hand");
         }
         if !script.deck_triggers.is_empty() || script.cast_from_deck_when.is_some() {

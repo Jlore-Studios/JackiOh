@@ -19,7 +19,6 @@ fn zealotism(radiant: bool, playable_first: bool, all_mana: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let mana = if all_mana { ALL_MANA } else { param(&*ctx, "mana") };
-            eprintln!("DBG mana {mana} {all_mana} {:?}", ctx.sink.state.players[ctx.controller].mana);
             vec![
                 replace_hand_with_perfect(json_as(json!({ "radiant": radiant, "playableFirst": playable_first }))),
                 refresh_mana(json_as(json!({ "amount": mana }))),
@@ -308,7 +307,7 @@ mod tests {
             #[test]
             fn r416_with_only_this_card_in_hand_nothing_arrives_and_the_replenish_still_happens() {
                 crate::register_all();
-                let mut s = play(&json!({ "p1": { "hand": [] } }), false);
+                let mut s = play(&json!({ "p1": { "hand": [], "field": [MENACE] } }), false);
                 assert_eq!(s.hand(P1).len(), 0);
                 s.expect_mana(P1, 3);
             }
@@ -329,12 +328,12 @@ mod tests {
             fn r364_r10343005_the_replenish_gives_back_3_and_the_radiant_one_all_of_max_mana() {
                 fn left(radiant: bool) -> [i32; 3] {
                     [5, 6, 9].map(|mana| {
-                        let s = play(&json!({ "p1": { "hand": [SPELL], "mana": mana } }), radiant);
+                        let s = play(&json!({ "p1": { "hand": [SPELL], "field": [MENACE], "mana": mana } }), radiant);
                         s.state().players[P1].mana.current
                     })
                 }
                 crate::register_all();
-                // 0, 1 and 4 left once it is paid for; never past the max of 5.
+                // 0, 1 and 4 left once it is paid for; never past the max of 5. A Unit on the field keeps the turn alive (§2.5).
                 assert_eq!((left(false), left(true)), ([3, 4, 5], [5, 5, 5]));
                 let kept = crate::scripts::classic_plus::c027_zephrys_zealotism::script_before_10343();
                 crate::under_kept(ZEALOTISM, kept, || {

@@ -214,7 +214,7 @@ mod tests {
             eclipse_wall(&mut s);
             let healed = s.state().players[P1].hero.health - 1;
             assert!(healed > 0);
-            assert_eq!(crate::preview_seen(&s, P2, &id), vec![("Your Spells have healed".to_string(), healed, None)]);
+            assert_eq!(crate::preview_seen(&s, P2, &id), vec![("Your Spells have healed".to_string(), healed, Some(format!("{healed}/12")))]);
         }
     }
 }

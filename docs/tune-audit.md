@@ -140,7 +140,7 @@ number.
 | core-038 | Quickstriker | 2 |
 | core-070 | Spiteful Stab | 1, 30 |
 | core-076 | Field of Dreams | 1 |
-| classicplus-069 | Buff Billy | 2, 4 |
+| classicplus-069 | Buff Billy | 2 |
 | meditativeplus-020 | KY's Competition | three, 60, two, 2 |
 | meditativeplus-020-1 | Lil' Kenny | 4, 8, 12, 16, 20, 30 |
 | stinkyscapeplus-072 | Foreshadow | 1 |
