@@ -8,6 +8,8 @@
 //! - [`roll`]: the card pack roll (§14.3, §14.4; #1301, #1339): pool, holdings and seed to each slot's grant
 //!   and the next pity counters (R1301003, R1339002).
 //! - [`cosmetic_pack`]: the cosmetic pack roll (§14.6; #1306), on the cosmetics' scale.
+//! - [`shop`]: what the Shop sells by name for Jlore (§14.6): a cosmetic's price, the featured section at a time
+//!   and the hero bundles (R10042001, R10042002).
 //! - [`tiers`]: the tiered roll every drop goes through (§14.3, §14.6; R1339000).
 //! - [`math`]: pity (§14.4, R1298000, R1339001) and the set-track level curve (§14.7).
 //! - [`bars`]: the token bars (§14.5; R1305000, R1953000, R2728000): slot points, a bar settled into its
@@ -35,6 +37,7 @@ pub mod open;
 pub mod quests;
 pub mod rewards;
 pub mod roll;
+pub mod shop;
 #[cfg(test)]
 mod test_support;
 pub mod tiers;

@@ -8,9 +8,10 @@ use jackioh_server::api::collection::{GrantInput, grant_cards, owned_map};
 use jackioh_server::api::http::{ApiError, AuthLevel};
 use jackioh_server::app::{self, App};
 use jackioh_server::config::{
-    CARD_TOKEN_BAR_SIZE, CHASE_SHARD_PACKS, COSMETIC_PACK_FLOOR_RARITY, COSMETIC_PACK_SLOTS,
-    COSMETIC_TOKEN_BAR_SIZE_EPIC, COSMETIC_TOKEN_BAR_SIZE_LEGENDARY, COSMETIC_TOKEN_BAR_SIZE_PACK,
-    COSMETIC_TOKEN_BAR_SIZE_RARE, CosmeticTokenStep, PACK_FLOORED_SLOT,
+    CARD_TOKEN_BAR_SIZE, CHASE_SHARD_PACKS, COSMETIC_PACK_FLOOR_RARITY, COSMETIC_PACK_PRICE_JLORE,
+    COSMETIC_PACK_SLOTS, COSMETIC_TOKEN_BAR_SIZE_EPIC, COSMETIC_TOKEN_BAR_SIZE_LEGENDARY,
+    COSMETIC_TOKEN_BAR_SIZE_PACK, COSMETIC_TOKEN_BAR_SIZE_RARE, CosmeticTokenStep, PACK_FLOORED_SLOT,
+    PACKS_BUY_MAX,
 };
 use jackioh_server::cosmetics::{
     AUGMENT_ANIMATED_ID, Cosmetic, CosmeticKind, CosmeticRarity, FLEET_CAPSTONE, JLORIOUS_CARD_BACK,
@@ -29,14 +30,14 @@ use jackioh_server::economy::store::{
 };
 use jackioh_shared::economy::bars::{BarSettle, BarsSettled, cosmetic_bar_points};
 use jackioh_shared::economy::cosmetic_pack::{
-    CosmeticHoldings, CosmeticOpeningLog, CosmeticSlotGrant, roll_cosmetic_pack,
+    CosmeticHoldings, CosmeticOpeningLog, CosmeticSlotGrant, kind_odds, roll_cosmetic_pack,
 };
 use jackioh_shared::economy::roll::{PackKind, pack_pool};
 use jackioh_shared::economy::tiers::cosmetic_odds;
 
 use crate::support::common::{
-    PROFILE, api_expect, assert_busy, everything, full, grant_item, held, hold_turns, not_offered, poster,
-    three_cards, to, until_claims,
+    PROFILE, api_expect, assert_busy, everything, full, fund, grant_item, held, hold_turns, not_offered,
+    poster, three_cards, to, until_claims,
 };
 use crate::support::deps::{add_user, call, call_with_key, empty_test_app};
 use crate::support::store::{fake, uuid};
@@ -69,8 +70,9 @@ async fn buy_chase(
 
 const _: () = assert!(COSMETIC_PACK_SLOTS >= 2);
 
-const ROUTES: [(&str, &str); 3] = [
+const ROUTES: [(&str, &str); 4] = [
     ("GET", "/api/cosmetic-packs"),
+    ("POST", "/api/cosmetic-packs/buy"),
     ("POST", "/api/cosmetic-packs/open"),
     ("POST", "/api/cosmetic-packs/chase"),
 ];
@@ -237,6 +239,63 @@ fn new_references(before: &EconomyLedger, after: &EconomyLedger) -> Vec<Option<S
         .chain(after.counters[before.counters.len()..].iter().map(|row| row.reference.clone()))
         .chain(after.cosmetics[before.cosmetics.len()..].iter().map(|row| row.reference.clone()))
         .collect()
+}
+
+// Buying (R10042000)
+
+#[tokio::test]
+async fn r10042000_buys_one_or_several_cosmetic_packs() {
+    let (app, token) = setup().await;
+    let price = i64::from(COSMETIC_PACK_PRICE_JLORE);
+    fund(&app, 4 * price + 7).await;
+    let body = api_expect(200, &app, "POST", "/api/cosmetic-packs/buy", &token, json!({})).await;
+    assert_eq!(body, json!({ "jlore": 3 * price + 7, "unopened": 1 }));
+    let body = api_expect(200, &app, "POST", "/api/cosmetic-packs/buy", &token, json!({ "count": 3 })).await;
+    assert_eq!(body, json!({ "jlore": 7, "unopened": 4 }));
+
+    let ledger = ledger(&app).await;
+    let spends: Vec<(i64, Value)> =
+        ledger.jlore.iter().skip(1).map(|row| (row.delta, to(&row.reason))).collect();
+    assert_eq!(spends, vec![(-price, json!("pack_purchase")), (-3 * price, json!("pack_purchase"))]);
+    let packs: Vec<(InventoryItem, i64, EconomyReason)> =
+        ledger.inventory.iter().map(|row| (row.item, row.delta, row.reason)).collect();
+    assert_eq!(packs, vec![(InventoryItem::CosmeticPack, 1, EconomyReason::PackPurchase); 4]);
+
+    // A bought pack opens as an earned one does.
+    api_expect(200, &app, "POST", "/api/cosmetic-packs/open", &token, Value::Null).await;
+    assert_eq!(held(&app, InventoryItem::CosmeticPack, "").await, 3);
+}
+
+#[tokio::test]
+async fn r10042000_too_little_jlore_buys_no_cosmetic_pack() {
+    let (app, token) = setup().await;
+    fund(&app, 2 * i64::from(COSMETIC_PACK_PRICE_JLORE) - 1).await;
+    let before = everything(&app).await;
+    let body = api_expect(409, &app, "POST", "/api/cosmetic-packs/buy", &token, json!({ "count": 2 })).await;
+    assert_eq!(body["error"]["code"], json!("conflict"), "{body}");
+    for count in [json!(0), json!(PACKS_BUY_MAX + 1), json!(1.5), json!("2")] {
+        api_expect(400, &app, "POST", "/api/cosmetic-packs/buy", &token, json!({ "count": count })).await;
+    }
+    assert_eq!(everything(&app).await, before);
+}
+
+#[tokio::test]
+async fn r10042000_the_same_key_twice_buys_once() {
+    let (app, token) = setup().await;
+    let price = i64::from(COSMETIC_PACK_PRICE_JLORE);
+    fund(&app, 3 * price).await;
+    let key = uuid(10042001);
+    let path = "/api/cosmetic-packs/buy";
+    let (status, _, first) =
+        call_with_key(&app, "POST", path, Some(&token), json!({ "count": 2 }), &key).await;
+    assert_eq!((status, &first), (200, &json!({ "jlore": price, "unopened": 2 })));
+    let after = everything(&app).await;
+    let (status, _, again) =
+        call_with_key(&app, "POST", path, Some(&token), json!({ "count": 2 }), &key).await;
+    assert_eq!((status, again), (200, first), "the retry answers as the first try did");
+    let (status, _, _) = call_with_key(&app, "POST", path, Some(&token), json!({ "count": 1 }), &key).await;
+    assert_eq!(status, 422, "the key names one request");
+    assert_eq!(everything(&app).await, after);
 }
 
 // Opening (R1306000, R1306001)
@@ -871,15 +930,24 @@ async fn r1306002_get_reads_the_shard_bar_and_unopened_packs() {
     let (app, token) = setup().await;
     // One roll's odds: a slot's and the floored slot's (R1339000), and (R3015003) the chance a slot takes a
     // level past the next.
-    let odds = json!({
-        "slot": cosmetic_odds(None),
-        "flooredSlot": cosmetic_odds(Some(COSMETIC_PACK_FLOOR_RARITY)),
-        "levelSkip": level_skip_chance(),
-    });
+    // R10042000: and each new kind's chance for what the account owns at the read.
+    let odds = async || {
+        let pool = pack_pool(&app.catalog.defs, PackKind::Global);
+        let (kinds, floored) = kind_odds(&pool, &holdings(&app).await, &shipped().expect("the registry"));
+        assert!(kinds.hero > 0.0 && floored.hero > kinds.hero, "{kinds:?} {floored:?}");
+        json!({
+            "slot": cosmetic_odds(None),
+            "flooredSlot": cosmetic_odds(Some(COSMETIC_PACK_FLOOR_RARITY)),
+            "levelSkip": level_skip_chance(),
+            "kinds": kinds,
+            "flooredKinds": floored,
+        })
+    };
+    let price = COSMETIC_PACK_PRICE_JLORE;
     let body = api_expect(200, &app, "GET", "/api/cosmetic-packs", &token, Value::Null).await;
     assert_eq!(
         body,
-        json!({ "shardBar": { "points": 0, "size": CHASE_SHARD_PACKS }, "unopened": 0, "odds": odds })
+        json!({ "price": price, "shardBar": { "points": 0, "size": CHASE_SHARD_PACKS }, "unopened": 0, "odds": odds().await })
     );
 
     set_counter(&app, Counter::ChaseShardBar, 4).await;
@@ -887,7 +955,7 @@ async fn r1306002_get_reads_the_shard_bar_and_unopened_packs() {
     let body = api_expect(200, &app, "GET", "/api/cosmetic-packs", &token, Value::Null).await;
     assert_eq!(
         body,
-        json!({ "shardBar": { "points": 4, "size": CHASE_SHARD_PACKS }, "unopened": 3, "odds": odds })
+        json!({ "price": price, "shardBar": { "points": 4, "size": CHASE_SHARD_PACKS }, "unopened": 3, "odds": odds().await })
     );
 
     let (status, _, body) = call(&app, "POST", "/api/cosmetic-packs/open", Some(&token), Value::Null).await;
@@ -895,7 +963,7 @@ async fn r1306002_get_reads_the_shard_bar_and_unopened_packs() {
     let body = api_expect(200, &app, "GET", "/api/cosmetic-packs", &token, Value::Null).await;
     assert_eq!(
         body,
-        json!({ "shardBar": { "points": 5, "size": CHASE_SHARD_PACKS }, "unopened": 2, "odds": odds })
+        json!({ "price": price, "shardBar": { "points": 5, "size": CHASE_SHARD_PACKS }, "unopened": 2, "odds": odds().await })
     );
 }
 
@@ -1167,6 +1235,7 @@ async fn r2378000_an_opening_or_a_chase_sent_past_the_waiting_ones_is_refused_at
 
     for (path, body) in [
         ("/api/cosmetic-packs/open", Value::Null),
+        ("/api/cosmetic-packs/buy", json!({})),
         ("/api/cosmetic-packs/chase", json!({ "cosmeticId": "x" })),
     ] {
         let (status, _, answer) = call(&app, "POST", path, Some(&token), body).await;

@@ -9,8 +9,8 @@ import { castMove } from "../moves.ts";
 import { bgTestid } from "../testids.ts";
 import { useShop } from "./table.ts";
 
-/** `onFind` opens a find the viewer stepped away from; null when none waits. */
-export function ShopBar({ onFind }: { onFind: (() => void) | null }): ReactElement {
+/** `onAugment` opens the augment pick and `onFind` a find the viewer stepped away from; null when none waits. */
+export function ShopBar({ onAugment, onFind }: { onAugment: (() => void) | null; onFind: (() => void) | null }): ReactElement {
   useLocale();
   const { carried, aim, hint, refused, send, make, put } = useShop();
   const said = refused === null ? hint.text : t(refused.text);
@@ -71,6 +71,11 @@ export function ShopBar({ onFind }: { onFind: (() => void) | null }): ReactEleme
       {aim !== null && (
         <button type="button" className="button-secondary" data-testid={bgTestid.cancel} onClick={put}>
           {t("Cancel")}
+        </button>
+      )}
+      {onAugment !== null && (
+        <button type="button" className="button-primary" data-testid={bgTestid.augmentsOpen} onClick={onAugment}>
+          {t("Pick an augment")}
         </button>
       )}
       {onFind !== null && (

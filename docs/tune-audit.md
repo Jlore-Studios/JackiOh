@@ -201,7 +201,6 @@ around the number, and moving it would break the card.
 | classicplus-053 | Book of Tokens | 1 |
 | classicplus-062 | KY's Papaya | 4, 2, 3 |
 | meditative-022-1 | Fortify Mind | three |
-| meditative-097-7 | The Great Wall | 3 |
 | meditative-102 | Catboy Maid SSR+ | 1 |
 | meditativeplus-024 | Bob, Wisconsin's Strongest Soldier | 1 |
 | meditativeplus-025 | KY's Intuition | 3 |
@@ -229,7 +228,6 @@ around the number, and moving it would break the card.
 | vainglorious-049 | Drake Breeder | two |
 | vainglorious-054 | Viola | 3 |
 | vainglorious-067 | Vox | twice |
-| vainglorious-071 | Mr. Wide | 3 |
 | vainglorious-097-2 | Mimicked Deathstalker | two |
 | vainglorious-106 | Lyra | 8 |
 | vainglorious-152 | Lorelai | 2 |

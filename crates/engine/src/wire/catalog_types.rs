@@ -844,6 +844,9 @@ pub enum Keyword {
     Crit {
         n: i32,
     },
+    /// R10308000: a Unit stands in three unit zones, its whole side once GIGA (`giga.rs`), implying Can't
+    /// Defend (R10308001).
+    Wide,
 }
 
 string_union! {
@@ -921,6 +924,8 @@ string_union! {
         Unlucky = "Unlucky",
         /// R5865000: the crit chance in percent.
         Crit = "Crit",
+        /// R10308000: three unit zones, the whole side once GIGA, implying Can't Defend.
+        Wide = "Wide",
     }
 }
 
@@ -988,6 +993,7 @@ impl Keyword {
             Keyword::Fragile => KeywordKind::Fragile,
             Keyword::Unlucky { .. } => KeywordKind::Unlucky,
             Keyword::Crit { .. } => KeywordKind::Crit,
+            Keyword::Wide => KeywordKind::Wide,
         }
     }
 
@@ -1065,6 +1071,7 @@ impl Keyword {
             KeywordKind::Fragile => Keyword::Fragile,
             KeywordKind::Unlucky => Keyword::Unlucky { n },
             KeywordKind::Crit => Keyword::Crit { n },
+            KeywordKind::Wide => Keyword::Wide,
         }
     }
 }

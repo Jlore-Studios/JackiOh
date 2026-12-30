@@ -4,18 +4,18 @@
 
 import { useState, type ReactElement } from "react";
 
-import { DEFAULT_PORTRAIT, isVoiceEmote, type EmoteId } from "@jackioh/shared";
+import { isVoiceEmote, type EmoteId } from "@jackioh/shared";
 
 import { useOwnsAccountCosmetic } from "../cards/cosmetics.ts";
 import { emoteOfCosmetic } from "../emotes/collected.ts";
 import { EmojiArt, EMOJI_LABEL } from "../emotes/EmojiArt.tsx";
 import { handInSlots, useEmoteSlots } from "../emotes/picked.ts";
-import { EmoteShow, VOICE_LABEL } from "../emotes/ui.tsx";
-import { usePlayedEmote } from "../emotes/usePlayedEmote.ts";
+import { VOICE_LABEL } from "../emotes/ui.tsx";
 import { t } from "../i18n/i18n.ts";
 import SettingsButton from "../settings/SettingsButton.tsx";
 import { collectionTestid as T, wardrobeTiles, type AccountTile } from "./collection.ts";
-import { CosmeticPreview } from "./CosmeticPreview.tsx";
+import { CosmeticFullView } from "./CosmeticFullView.tsx";
+import { EmotePicture, EmotePlay, usePlayedEmote } from "./CosmeticPreview.tsx";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import WardrobeTile from "./WardrobeTile.tsx";
 import { useNewMark } from "./wardrobeWear.ts";
@@ -28,9 +28,9 @@ export default function WardrobeEmotes({ browse }: { browse: CosmeticsBrowse }):
   const owns = useOwnsAccountCosmetic();
   const hand = handInSlots(useEmoteSlots(), owns);
   const { isNew } = useNewMark();
-  const { show, play } = usePlayedEmote();
   const [previewing, setPreviewing] = useState<AccountTile | null>(null);
   const looked = previewing === null ? null : emoteOfCosmetic(previewing.cosmetic.id);
+  const { show, play } = usePlayedEmote(looked);
   const tiles = browseTiles(wardrobeTiles("emote", owns), browse);
   return (
     <div className="emote-hand" data-testid={T.emoteHand} data-picked={String(hand !== null)}>
@@ -78,27 +78,12 @@ export default function WardrobeEmotes({ browse }: { browse: CosmeticsBrowse }):
         </section>
       )}
       {previewing === null || looked === null ? null : (
-        <CosmeticPreview
+        <CosmeticFullView
           cosmetic={previewing.cosmetic}
           owned={owns(previewing.cosmetic.id)}
           token={null}
-          picture={
-            <span className="emote-hand__preview">
-              {show === null || show.emote !== looked ? <EmojiArt emoji={looked} /> : <EmoteShow key={show.key} show={show} />}
-            </span>
-          }
-          controls={
-            <button
-              type="button"
-              className="button-secondary emote-hand__play"
-              data-testid={T.emotePlay}
-              onClick={() => {
-                play(DEFAULT_PORTRAIT, looked);
-              }}
-            >
-              {t("Play the emote")}
-            </button>
-          }
+          picture={<EmotePicture emote={looked} show={show} />}
+          controls={<EmotePlay onPlay={play} />}
           onClose={() => {
             setPreviewing(null);
           }}

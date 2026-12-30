@@ -1,4 +1,4 @@
--- §9.5, migration 0144 (R10043000, #10043): an account has no favorites until it marks one, they are an object, a
+-- §9.5, migration 0145 (R10043000, #10043): an account has no favorites until it marks one, they are an object, a
 -- settings merge leaves them, and no client role can write them.
 \set ON_ERROR_STOP on
 

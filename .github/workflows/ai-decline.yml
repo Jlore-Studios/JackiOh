@@ -12,9 +12,9 @@
 #     day's opponent already has the decline in it.
 #   - The run is red only when the comparison itself broke, before a verdict.
 #
-# Why daily: the whole run is one runner for some 40 minutes (on four cores on 2026-12-30: 7 to build the tools
-# from nothing, 4 for the older AI, 25 for the 200 deals), so it is played whole, with no shard that would build
-# both again. Weekly would cost a seventh and measure less: a week-old AI seldom builds on today's engine (one of
+# Why daily: the whole run is one runner for some 40 minutes (its first on `main`, 2026-12-30: 6 to build the
+# tools from nothing, 34 for the older AI's build and the 200 deals), so it is played whole, with no shard that
+# would build both again. Weekly would cost a seventh and measure less: a week-old AI seldom builds on today's engine (one of
 # 24 hours already did not), and a day's few changes to the AI are quicker to search than a week's ninety. One
 # runner needs no place at the runner gate (bot/README.md).
 #
@@ -53,10 +53,12 @@ jobs:
     outputs:
       file: ${{ steps.report.outputs.file }}
     steps:
-      # The whole history: the older AI is read from its commit.
+      # Every commit, for the releases' ages, without the files' old contents, which took twelve minutes to fetch.
+      # git fetches the older AI's as compare-ai reads them.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       # No build cache: one run a day would hold gigabytes of the repository's to save minutes nobody waits for.
       - uses: ./.github/actions/setup

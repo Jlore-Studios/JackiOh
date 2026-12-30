@@ -80,11 +80,12 @@ export function advanceLogHistory(
   return { view, seats: { ...seats, [seat]: { events: view.events, window, kept, next } } };
 }
 
-export function useLogHistory(view: PlayerView, keep: (event: GameEvent) => LoggedLine | null): ViewerLog {
+/** Null for a log with no window to join (logSteps.ts): it keeps nothing. */
+export function useLogHistory(view: PlayerView | null, keep: (event: GameEvent) => LoggedLine | null): ViewerLog {
   const [history, setHistory] = useState<LogHistory>(EMPTY_LOG_HISTORY);
-  const current = advanceLogHistory(history, view, keep);
+  const current = view === null ? history : advanceLogHistory(history, view, keep);
   // Set while rendering, as Game.tsx resets its concede question: React re-renders before committing.
   if (current !== history) setHistory(current);
-  const seat = current.seats[view.viewer];
+  const seat = view === null ? undefined : current.seats[view.viewer];
   return { kept: seat?.kept ?? [], keys: seat?.window.map((entry) => entry.key) ?? [] };
 }

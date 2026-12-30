@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe("the fight strip's hero power", () => {
-  it("spent power reads unusable with its uses left, names the refusal on inspect, and never uses on tap", () => {
+  it("spent power reads unusable with its uses left on the badge, says it is spent once on inspect, and never uses on tap", () => {
     const base = shopView({ powerUses: 3, powerRefusal: "Three Wishes is spent for this game." });
     const view = { ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-zephrys" } : seat)) };
     const store = strip(view);
@@ -41,9 +41,9 @@ describe("the fight strip's hero power", () => {
     expect(icon.dataset["state"]).toBe("unusable");
     expect(icon.textContent).toContain("0 left");
     fireEvent.focus(icon);
-    const preview = screen.getByTestId(bgTestid.iconPreview).textContent ?? "";
-    expect(preview).toContain("Three Wishes is spent for this game.");
-    expect(preview).toContain("0 uses left");
+    // #10318: the sentence says it whole, so "0 uses left" does not follow it.
+    const said = screen.getByTestId(bgTestid.iconPreview).querySelector(".bg-iconpreview__extra");
+    expect(said?.textContent).toBe("Three Wishes is spent for this game.");
     fireEvent.click(icon);
     expect(store.acted).toEqual([]);
   });

@@ -327,6 +327,8 @@ describe("how to play", () => {
     const page = await found(bgTestid.rules);
     const { fuseCopies, unitPrice, sellPrice, damageUncappedAlive, augmentRounds, heroHealth, topPlaces } = bgConstants();
     expect([...page.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["A round", "Heroes", "The shop", "Triples", "The backrow", "Augments", "Damage", "Tribes", "Words on the cards", "Ranked games"]);
+    // #10318: on a panel, never on the room's picture.
+    expect(page.querySelectorAll(".panel h2")).toHaveLength(page.querySelectorAll("h2").length);
     expect(page).toHaveTextContent(`${String(fuseCopies)} copies of a Unit`);
     expect(page).toHaveTextContent(`Most Units cost ${String(unitPrice)} gold`);
     expect(page).toHaveTextContent(`rounds ${formatList(augmentRounds.map(String))}`);

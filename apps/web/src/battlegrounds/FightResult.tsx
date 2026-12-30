@@ -149,7 +149,8 @@ export function FightResult({ whole, sent, onSeen }: FightResultProps): ReactEle
         {fight !== null && outcome !== undefined && (
           <>
             <p>{t("Against {name}", { name: foeName(view, fight.foe, viewer) })}</p>
-            {parts !== undefined && <Sum fight={fight} parts={parts} />}
+            {/* R10317003: a ghost, which takes nothing, has nothing to add up. */}
+            {parts?.left !== undefined && <Sum fight={fight} parts={parts} />}
             {parts?.left !== undefined && loser !== undefined && <Hit view={view} seat={loser} viewer={viewer} left={parts.left} at={end} />}
             <p className="bg-between__line" style={told(end)}>
               {damageLine(fight, outcome, watched)}

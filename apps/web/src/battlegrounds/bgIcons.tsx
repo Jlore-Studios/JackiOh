@@ -206,6 +206,11 @@ export function AugmentIcon({
   );
 }
 
+/** Used up, which its refusal says whole. */
+function isSpent({ refusal, usesLeft }: { refusal?: string; usesLeft?: number | null }): boolean {
+  return usesLeft === 0 && refusal !== undefined;
+}
+
 /** What the viewer hears and reads of their hero power: its price in words, and, in the shop, whether it can
  * be used now and what is left of it. */
 export function powerWords(heroId: string, showing?: { refusal?: string; usesLeft?: number | null; roundsLeft?: number }): string {
@@ -214,7 +219,7 @@ export function powerWords(heroId: string, showing?: { refusal?: string; usesLef
   const price = entry.power.price === undefined ? t("Passive") : t("{amount} gold", { amount: formatNumber(entry.power.price) });
   const parts = [t(entry.power.name), price];
   if (showing?.refusal !== undefined) parts.push(t(showing.refusal));
-  if (showing?.usesLeft !== undefined && showing.usesLeft !== null) {
+  if (showing?.usesLeft !== undefined && showing.usesLeft !== null && !isSpent(showing)) {
     parts.push(powerUsesLeftWord(showing.usesLeft));
   }
   if ((showing?.roundsLeft ?? 0) > 0) {
@@ -251,7 +256,7 @@ function powerOverlay(
   if (entry === undefined) return null;
   const price = entry.power.price === undefined ? t("Passive") : t("{amount} gold", { amount: formatNumber(entry.power.price) });
   const extra = [
-    showing?.usesLeft === undefined || showing.usesLeft === null ? "" : powerUsesLeftWord(showing.usesLeft),
+    showing?.usesLeft === undefined || showing.usesLeft === null || isSpent(showing) ? "" : powerUsesLeftWord(showing.usesLeft),
     (showing?.roundsLeft ?? 0) <= 0
       ? ""
       : showing?.roundsLeft === 1
@@ -263,7 +268,7 @@ function powerOverlay(
     title: t(entry.power.name),
     sub: price,
     text: t(entry.power.text),
-    extra: extra.length === 0 ? undefined : extra.join(" "),
+    extra: extra.length === 0 ? undefined : extra.join("\n"),
     frame: <PowerBadge icon={entry.power.icon} price={entry.power.price} state={entry.power.price === undefined ? "passive" : showing?.refusal === undefined ? "usable" : "unusable"} />,
   };
 }

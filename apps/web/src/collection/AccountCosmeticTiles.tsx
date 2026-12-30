@@ -12,7 +12,7 @@ import { DECK_SLOT_KINDS, useOwnsAccountCosmetic, type CosmeticId, type DeckSlot
 import { t } from "../i18n/i18n.ts";
 import { accountTiles, collectionTestid as T, cosmeticKindWords, type AccountTile } from "./collection.ts";
 import { MiniBoard } from "./CosmeticLook.tsx";
-import { CosmeticPreview } from "./CosmeticPreview.tsx";
+import { CosmeticFullView } from "./CosmeticFullView.tsx";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import { useEquipNotice } from "./equipNotice.ts";
 import WardrobeTile from "./WardrobeTile.tsx";
@@ -109,7 +109,7 @@ export default function AccountCosmeticTiles({
         );
       })}
       {previewing === null ? null : (
-        <CosmeticPreview
+        <CosmeticFullView
           cosmetic={previewing.tile.cosmetic}
           owned={owns(previewing.tile.cosmetic.id)}
           token={token}

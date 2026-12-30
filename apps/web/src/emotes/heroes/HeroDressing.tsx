@@ -32,9 +32,18 @@ const ORNAMENTS: Readonly<Partial<Record<PortraitId, readonly [ReactElement, Rea
   ],
 };
 
-export function HeroDressing({ portrait, mood }: { portrait: PortraitId; mood: HeroState }): ReactElement | null {
+export function HeroDressing({
+  portrait,
+  mood,
+  still = false,
+}: {
+  portrait: PortraitId;
+  mood: HeroState;
+  /** Draw it with its loop held (a reveal's still, R10042003). */
+  still?: boolean;
+}): ReactElement | null {
   const wanted = isMythicHero(portrait);
-  const moving = useLoopMotion(wanted, REST_LOOP_RANK, MOTION_LOOP_COSTS.heroDressing, "hero-dressing");
+  const moving = useLoopMotion(wanted && !still, REST_LOOP_RANK, MOTION_LOOP_COSTS.heroDressing, "hero-dressing");
   const ornaments = ORNAMENTS[portrait];
   if (!wanted || ornaments === undefined) return null;
   const look = PORTRAIT_LOOKS[portrait];

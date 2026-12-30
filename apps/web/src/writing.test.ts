@@ -823,6 +823,11 @@ function staleRows(rows: readonly { key: string }[], keys: ReadonlySet<string>):
 
 /** The flagged keys whose number is never 1, each with a line saying why; where the noun agrees with another number (`1 of 30 cards`), the reason names it. */
 const NEVER_ONE: readonly { key: string; reason: string }[] = [
+  { key: "{price} Jlore · {slots} cosmetics · one is always {rarity} or better", reason: "a cosmetic pack holds 5 cosmetics" },
+  {
+    key: "The Shop's Featured section sells a few cosmetics by name. Everyone sees the same ones, and they change every {days} days.",
+    reason: "the featured cosmetics stand for 2 days",
+  },
   { key: "{count} players. A better place earns more rating.", reason: "a Battlegrounds game seats 8" },
   { key: "A trio is {count} decks with no card in common, for Conquest.", reason: "a Conquest trio holds 3 decks" },
   { key: "At least {floor} of your {size} cards come from {set}.", reason: "the floor is 15 cards of a 30-card deck" },

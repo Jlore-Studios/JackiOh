@@ -592,7 +592,8 @@ pub const TUNE_ATTACK_FLOOR: i32 = 0;
 /// B3.4 rule 3: a Degrade never takes current health below this.
 pub const TUNE_HEALTH_FLOOR: i32 = 1;
 /// B3.4 rule 3: keywords a Degrade never removes, as losing them helps: Untributable (R1220), Can't Defend
-/// (§8 #65.1), Crater (R2657005), Durability, Fragile and Unlucky (R5236005, R5236011, R5236021).
+/// (§8 #65.1), Crater (R2657005), Durability, Fragile and Unlucky (R5236005, R5236011, R5236021), Wide
+/// (R10308002).
 pub const TUNE_HARMFUL_KEYWORDS: &[KeywordKind] = &[
     KeywordKind::CantAttack,
     KeywordKind::Brittle,
@@ -602,6 +603,7 @@ pub const TUNE_HARMFUL_KEYWORDS: &[KeywordKind] = &[
     KeywordKind::Durability,
     KeywordKind::Fragile,
     KeywordKind::Unlucky,
+    KeywordKind::Wide,
 ];
 /// R2657005: harmful keywords a Buff's row may remove, in order; a Nerf never adds the first two. R5236011:
 /// a Nerf may add Fragile to a Unit.
@@ -837,7 +839,7 @@ pub const LAST_FACE_UP_SKIPPED_TAGS: &[Tag] = &[Tag::Ai];
 pub const ACTIVATE_UNLIMITED_CAP: i32 = 100;
 
 /// R4079000: a doubled or tripled stat's cap (S #119, S #10.2), and Core #89's and TG #56's gains'
-/// (R4423001).
+/// (R4423001) and VG+ #22.3's (R9966009).
 pub const MULTIPLIED_STAT_CAP: i32 = 999;
 
 // ---- v0.2.0: damage and combat (E5, E6, E35, E37) ----

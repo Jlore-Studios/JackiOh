@@ -12,7 +12,7 @@
 // `activations` are Activate controls beside the face. R2321000: `tallies` pills (cards/Tallies.tsx). R3338002: a
 // Ceaseless Void in the viewer's own hand drains its gem as its cost falls (cards/gemDrain.ts); no other card's does.
 
-import { memo, useMemo, useRef, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactElement } from "react";
+import { memo, useContext, useMemo, useRef, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactElement } from "react";
 
 import type { CardMark, CardType, CardView, PlayerId, RevealAt, UnitView } from "@jackioh/shared";
 
@@ -63,6 +63,7 @@ import { outcomeFor, splashFor } from "./attackOutcome.ts";
 import { sameHighlightAt } from "./cardHighlight.ts";
 import { cardLoops } from "./cardLoops.ts";
 import { BadgeBubble } from "./badgeBubble.tsx";
+import { BoardModeContext } from "./boardMode.ts";
 import { BoundChains, boundOf } from "./BoundChains.tsx";
 import FieldBadges from "./FieldBadges.tsx";
 import HandHints from "./HandHints.tsx";
@@ -285,6 +286,7 @@ function Card(props: CardProps): ReactElement {
   const portrait = usePhonePortrait();
   const offFace = props.onField === true && portrait;
   const acting = useActingSeat();
+  const mode = useContext(BoardModeContext);
   const wearer = useWearerSeat();
   const { cardBack } = useSeatDeckCosmetics(props.backOf ?? null);
   // R1295000: the viewer's own card wears the device's cosmetics, on a board that wears them; R1834004:
@@ -737,10 +739,9 @@ function Card(props: CardProps): ReactElement {
         </BadgeBubble>
       )}
 
-      {/* §3.2: the cards beneath a Stack pile are face-down and out of play. The view gives their
-          number only, so the pile shows a depth badge and no second card; a press opens the pile
-          as a wheel, the top with its face and every buried card as a back. */}
-      {buried > 0 && <PileDepth buried={buried} top={face} className="buried-badge" />}
+      {/* §3.2: the cards beneath a Stack pile are out of play, so the board shows a depth badge and no
+          second card; a press opens the pile as a wheel, each card beneath as the view lists it (R10178000). */}
+      {buried > 0 && <PileDepth buried={buried} beneath={unit?.beneath} top={face} className="buried-badge" />}
 
       {/* R384, R510: the card's Activate abilities, which the view lists on its controller's own
           view of a card acting on the field (ActivateControl.tsx). Nothing when it lists none.
@@ -778,7 +779,7 @@ function Card(props: CardProps): ReactElement {
           onClick={props.onClick}
         />
       )}
-      {props.switchTarget === true && unit !== undefined && unit !== null && (
+      {props.switchTarget === true && mode === "cards" && unit !== undefined && unit !== null && (
         <SwitchButton
           instanceId={unit.instanceId}
           reason={unit.switchReason}

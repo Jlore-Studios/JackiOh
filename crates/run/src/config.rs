@@ -440,9 +440,10 @@ pub const SOLVER_LANE_WORDS: [&str; 11] = [
     "zone",
 ];
 /// R8353001: keywords that read where a card stands (§6.1) or roll at random, which make a card lane-aware.
-pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 13] = [
+pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 14] = [
     KeywordKind::Cleave,
     KeywordKind::Giga,
+    KeywordKind::Wide,
     KeywordKind::Crater,
     KeywordKind::Stack,
     KeywordKind::Animated,
@@ -1079,6 +1080,14 @@ pub const BG_BOT_HEALTH: i32 = 6;
 pub const BG_BOT_TRAP: i32 = 20;
 /// How far apart two seats' streaks and tiers are for their fight to be called close.
 pub const BG_BOT_CLOSE: i32 = 4;
+/// R9966001: the Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it.
+pub const BG_BOT_GIANT: [i32; 16] = [4, 6, 8, 10, 12, 14, 17, 23, 31, 40, 51, 63, 78, 96, 116, 134];
+/// Of that Unit, the percent a Poisonous one destroys: it hits any of them.
+pub const BG_BOT_POISON: i32 = 45;
+/// In percent, what a trick for one fight is worth to a seat that is behind.
+pub const BG_BOT_BEHIND: i32 = 125;
+/// The weakest strength that sends its smallest Unit first when it is ahead.
+pub const BG_BOT_LEADS_SMALL_FROM: usize = 4;
 /// The rounds a Unit is expected to stay.
 pub const BG_BOT_STAY: i32 = 3;
 /// The round a game is expected to last to.

@@ -16,7 +16,8 @@ const lastOf = (fight: BgFightView): PlayerView => {
   if (last === undefined) throw new Error("not played");
   return last;
 };
-const DECIDED = everyFight().filter(({ fight }) => fight.parts !== undefined && fight.result.winner !== "draw");
+const WON = everyFight().filter(({ fight }) => fight.parts !== undefined && fight.result.winner !== "draw");
+const DECIDED = WON.filter(({ fight }) => fight.parts?.left !== undefined);
 const LONG = 60_000;
 
 describe("the damage told on the board", () => {
@@ -56,6 +57,17 @@ describe("the damage told on the board", () => {
       });
       expect(cards).toEqual(fight.result.survivors[winner].map(({ card }) => card));
     }
+  });
+
+  it("R10317003 nothing adds up against a ghost, and its words come at once", () => {
+    const ghosts = WON.filter(({ fight }) => fight.parts?.left === undefined);
+    expect(ghosts.length).toBeGreaterThan(0);
+    for (const { fight } of ghosts) {
+      expect(fight.foe.ghost).toBe(true);
+      expect(marksOf(fight, lastOf(fight))).toEqual([]);
+    }
+    const told = (ending: "ghost" | "tie") => beatsOf({ ending, marks: 0, stars: [] }, LONG, 1);
+    expect(told("ghost")).toEqual(told("tie"));
   });
 
   it("R9952001 a tie, a ghost, a hit and a knock-out are told apart", () => {

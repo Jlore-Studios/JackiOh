@@ -5,4 +5,8 @@ import type { PlayerView } from "./PlayerView";
 /**
  * One call of the log: a tagged union in, one out (README.md, host contract 2).
  */
-export type LogCall = { "call": "view", view: PlayerView, locale: Locale, } | { "call": "gap", locale: Locale, };
+export type LogCall = { "call": "view", view: PlayerView, locale: Locale, 
+/**
+ * Whose words: a board of a Battlegrounds fight is told in the mode's (`fights.rs`).
+ */
+battlegrounds?: boolean, } | { "call": "gap", locale: Locale, };

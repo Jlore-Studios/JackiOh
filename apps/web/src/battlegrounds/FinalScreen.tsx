@@ -1,7 +1,7 @@
 // The viewer's place: once they are out, with the others still playing, and at the end of the game, when everyone's
 // place, hero, last warband and augments are shown (R9261002).
 
-import { useContext, useEffect, useRef, type ReactElement, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, type ReactElement, type ReactNode } from "react";
 
 import type { BgRivalView, BgView } from "@jackioh/run";
 
@@ -105,6 +105,29 @@ function Places({ result, ...ways }: FinalScreenProps): ReactElement {
   useEffect(() => {
     list.current?.focus({ preventScroll: true });
   }, []);
+  // Its lowest places are under the window's foot: it opens as far down as the viewer's own reaches, and stays so while
+  // the header grows over it (the bartender's line), until the viewer takes the list in hand.
+  useLayoutEffect(() => {
+    const box = list.current;
+    const own = box?.querySelector<HTMLElement>('[data-self="true"]') ?? null;
+    if (box === null || own === null || !seated) return;
+    const reach = (): void => {
+      const under = own.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom;
+      if (under > 0) box.scrollTop += under;
+    };
+    reach();
+    if (typeof ResizeObserver === "undefined") return;
+    const sized = new ResizeObserver(reach);
+    sized.observe(box);
+    const taken = new AbortController();
+    for (const kind of ["wheel", "pointerdown", "keydown"]) {
+      box.addEventListener(kind, () => sized.disconnect(), { passive: true, signal: taken.signal });
+    }
+    return () => {
+      sized.disconnect();
+      taken.abort();
+    };
+  }, [seated]);
   const seats = [...view.seats].sort((a, b) => (a.place ?? 0) - (b.place ?? 0));
   return (
     <div className="bg-final" data-testid={bgTestid.place}>

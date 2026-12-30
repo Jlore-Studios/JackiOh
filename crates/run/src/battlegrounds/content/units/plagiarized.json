@@ -243,5 +243,17 @@
     "attack": 3,
     "health": 4,
     "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Plagiarized"}}, "attack": 2, "health": 1}]
+  },
+  {
+    "id": "bg-plagiarized-social-engineer",
+    "name": "Plagiarized: Social Engineer",
+    "def": "battlegrounds-097",
+    "tier": 4,
+    "trick": 70,
+    "tribes": ["Plagiarized"],
+    "attack": 4,
+    "health": 6,
+    "text": "Start of combat: Swap sides with the enemy Unit across from this.",
+    "radiantText": "Start of combat: Swap sides with the enemy Unit with the most Attack."
   }
 ]

@@ -41,13 +41,13 @@ pub const DEATH_WARDEN: &str = "giga-death-warden";
 pub const PLAIN_TRAP: &str = "giga-plain-trap";
 /// (0) 1/1 Unit token (R5359001, R11).
 pub const UNIT_TOKEN: &str = "giga-unit-token";
-/// (0) 2/6 wide Unit (R5865215).
+/// (0) 2/6 Unit with Wide (R10308000) and no script.
 pub const WIDE_UNIT: &str = "giga-wide";
-/// (0) 1/1 wide Unit with Reborn.
+/// (0) 1/1 Unit with Wide and Reborn.
 pub const REBORN_WIDE: &str = "giga-wide-reborn";
-/// (0) 2/6 wide Unit with GIGA (R9762000).
+/// (0) 2/6 Unit with Wide and GIGA (R9762000).
 pub const SIDE_UNIT: &str = "giga-side";
-/// (0) 1/1 wide Unit with GIGA and Reborn (R9762001).
+/// (0) 1/1 Unit with Wide, GIGA and Reborn (R9762001).
 pub const REBORN_SIDE: &str = "giga-side-reborn";
 /// `DEATH_WARDEN`'s Death damage to the enemy hero, were it run.
 pub const WARDEN_DEATH_HIT: i32 = 1;
@@ -96,17 +96,6 @@ fn tribute_1() -> Script {
     }
 }
 
-/// R5865215: it stands in three unit zones.
-fn wide() -> Script {
-    Script {
-        static_flags: Some(StaticFlags {
-            stands_wide: Some(true),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    }
-}
-
 pub fn scripts() -> IndexMap<String, CardScripts> {
     let entries: Vec<(&str, Script)> = vec![
         (
@@ -148,10 +137,6 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         (TRIBUTE_GIGA, tribute_1()),
         (TRIBUTE_PLAIN, tribute_1()),
         (TRIBUTE_STACKER, tribute_1()),
-        (WIDE_UNIT, wide()),
-        (REBORN_WIDE, wide()),
-        (SIDE_UNIT, wide()),
-        (REBORN_SIDE, wide()),
         (
             DEATH_WARDEN,
             Script {
@@ -179,6 +164,10 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         CRATER_GIGA,
         PLAIN_TRAP,
         UNIT_TOKEN,
+        WIDE_UNIT,
+        REBORN_WIDE,
+        SIDE_UNIT,
+        REBORN_SIDE,
     ] {
         all.insert(id.to_string(), both(Script::default()));
     }
@@ -287,13 +276,20 @@ pub fn defs() -> Vec<CardDef> {
             json!([{ "kind": "Stack" }]),
             json!(0),
         ),
-        card(35477, WIDE_UNIT, "Unit", Some((2, 6)), json!([]), json!(0)),
+        card(
+            35477,
+            WIDE_UNIT,
+            "Unit",
+            Some((2, 6)),
+            json!([{ "kind": "Wide" }]),
+            json!(0),
+        ),
         card(
             35478,
             REBORN_WIDE,
             "Unit",
             Some((1, 1)),
-            json!([{ "kind": "Reborn" }]),
+            json!([{ "kind": "Wide" }, { "kind": "Reborn" }]),
             json!(0),
         ),
         card(
@@ -301,7 +297,7 @@ pub fn defs() -> Vec<CardDef> {
             SIDE_UNIT,
             "Unit",
             Some((2, 6)),
-            json!([{ "kind": "GIGA" }]),
+            json!([{ "kind": "Wide" }, { "kind": "GIGA" }]),
             json!(0),
         ),
         card(
@@ -309,7 +305,7 @@ pub fn defs() -> Vec<CardDef> {
             REBORN_SIDE,
             "Unit",
             Some((1, 1)),
-            json!([{ "kind": "GIGA" }, { "kind": "Reborn" }]),
+            json!([{ "kind": "Wide" }, { "kind": "GIGA" }, { "kind": "Reborn" }]),
             json!(0),
         ),
         CardDef {

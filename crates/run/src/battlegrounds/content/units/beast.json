@@ -289,5 +289,15 @@
     "attack": 8,
     "health": 14,
     "leaves": [{"type": "buff", "to": {"who": "this"}, "attack": 8, "health": 8}]
+  },
+  {
+    "id": "bg-hired-shrimp",
+    "name": "Hired Shrimp",
+    "def": "battlegrounds-093",
+    "tier": 3,
+    "trick": 40,
+    "tribes": ["Beast"],
+    "attack": 2,
+    "health": 6
   }
 ]

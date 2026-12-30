@@ -12,7 +12,7 @@ import { attempt, messageOf } from "../net/errors.ts";
 import { drawnFace, type FacePicks, type FaceSlotKind } from "../profile/face.ts";
 import { ProfileFace } from "../profile/ProfileFace.tsx";
 import { collectionTestid as T, cosmeticKindWords, wardrobeTiles, type AccountTile } from "./collection.ts";
-import { CosmeticPreview } from "./CosmeticPreview.tsx";
+import { CosmeticFullView } from "./CosmeticFullView.tsx";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import WardrobeTile from "./WardrobeTile.tsx";
 import { useNewMark } from "./wardrobeWear.ts";
@@ -99,7 +99,7 @@ export default function FaceTiles({
         );
       })}
       {previewing === null ? null : (
-        <CosmeticPreview
+        <CosmeticFullView
           cosmetic={previewing.cosmetic}
           owned={owns(previewing.cosmetic.id)}
           token={token}

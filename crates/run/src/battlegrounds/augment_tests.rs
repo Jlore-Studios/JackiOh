@@ -14,7 +14,7 @@ use super::content::{
 use super::hero_tests::{bodies, fielded, fight_of, rich, seen};
 use super::rules::tribes_of;
 use super::testing::Lobby;
-use super::{BgAction, BgHeld, BgOffer, BgOutcome, BgResult, BgTribe, bg_view};
+use super::{BgAction, BgCardView, BgFind, BgFindTo, BgHeld, BgOffer, BgOutcome, BgResult, BgTribe, bg_view};
 use crate::config::{BG_AUGMENT_ROUNDS, BG_GOLD_START, BG_SHOP_UNITS, BG_TIER_MAX};
 
 /// A 4/2 Human with no text.
@@ -366,6 +366,59 @@ fn bg8_gifted_program_makes_field_cards_radiant_and_no_trap() {
     assert_eq!(
         backrow.iter().map(|card| card.radiant).collect::<Vec<_>>(),
         [true, false]
+    );
+}
+
+#[test]
+fn r10318000_gifted_program_shows_field_cards_radiant_wherever_the_shop_has_them() {
+    let shown = |lobby: &Lobby| {
+        let own = bg_view(&lobby.state, &lobby.content, 0).own;
+        let of = |card: Option<&BgCardView>| {
+            let card = card.expect("a card");
+            (card.radiant, card.gold)
+        };
+        [
+            of(own.backrow[0].as_ref()),
+            of(own.backrow[1].as_ref()),
+            of(own.hand.first()),
+            of(own.shop.backrow.as_ref()),
+            of(own.finds[0].options.first()),
+            of(own.board[0].as_ref()),
+        ]
+    };
+    let mut lobby = holding("bg-aug-gifted-program");
+    lobby.seat_mut(0).tier = 2;
+    for (slot, id) in [(1, "bg-tyrants-monocle"), (2, "bg-pocket-peptides")] {
+        let uid = lobby.give(0, id);
+        lobby.play(0, uid, slot, None);
+    }
+    lobby.give(0, "bg-suppressive-aura");
+    lobby.field(0, RUNT, 1);
+    let own = lobby.seat_mut(0);
+    let field = own.hand[0].clone();
+    own.shop.backrow = Some(field.clone());
+    own.finds.push(BgFind {
+        options: vec![field],
+        to: BgFindTo::Hand,
+    });
+    let with = shown(&lobby);
+    assert_eq!(
+        with.map(|(radiant, _)| radiant),
+        [true, false, true, true, true, false]
+    );
+    let held = &lobby.seat(0).hand[0];
+    assert!(
+        !held.radiant,
+        "its look alone: the card is the one that was bought"
+    );
+
+    lobby.seat_mut(0).augments.clear();
+    let without = shown(&lobby);
+    assert_eq!(without.map(|(radiant, _)| radiant), [false; 6]);
+    assert_eq!(
+        with.map(|(_, gold)| gold),
+        without.map(|(_, gold)| gold),
+        "at the same price"
     );
 }
 

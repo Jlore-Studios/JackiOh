@@ -11,7 +11,6 @@ import { useState, type ReactElement } from "react";
 
 import {
   DEALT_EMOJI_EMOTE_IDS,
-  DEFAULT_PORTRAIT,
   EMOJI_EMOTE_IDS,
   VOICE_EMOTE_IDS,
   isCollectedEmote,
@@ -28,8 +27,7 @@ import { emoteCosmeticId, ownsEmote } from "../emotes/collected.ts";
 import { EmojiArt, EMOJI_LABEL } from "../emotes/EmojiArt.tsx";
 import { DEFAULT_EMOTE_HAND } from "../emotes/hand.ts";
 import { EMOTE_SLOTS, handInSlots, slotsOf, useEmoteSlots, writeEmoteSlots } from "../emotes/picked.ts";
-import { EmoteShow, VOICE_LABEL } from "../emotes/ui.tsx";
-import { usePlayedEmote } from "../emotes/usePlayedEmote.ts";
+import { VOICE_LABEL } from "../emotes/ui.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
@@ -38,6 +36,7 @@ import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { AccountCosmeticsRead } from "./AccountCosmeticsRead.tsx";
 import { collectionTestid as T, howToGet } from "./collection.ts";
+import { EmotePicture, EmotePlay, usePlayedEmote } from "./CosmeticPreview.tsx";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import ItemPreview, { usePreviewHold } from "./ItemPreview.tsx";
 import TokenOffer, { offerTier, useHeldTokens, useShardBar } from "./TokenOffer.tsx";
@@ -160,9 +159,8 @@ function HandPicker({ token = null, browse, unjudged = false }: EmoteHandPickerP
   const [grant, setGrant] = useState<GrantItem | null>(null);
   const [held, setHeld] = useHeldTokens(COLLECTED.some((cosmetic) => !owns(cosmetic.id)) ? token : null);
   const [shard, setShard] = useShardBar(COLLECTED.some((cosmetic) => cosmetic.chase && !owns(cosmetic.id)) ? token : null);
-  const { show, play } = usePlayedEmote();
   // The preview's sticker is still until Play shows it as a game does, with its sound.
-  const played = show !== null && show.emote === previewing ? show : null;
+  const played = usePlayedEmote(previewing);
 
   const chosen = hand[at];
   const voice = chosen !== undefined && isVoiceEmote(chosen);
@@ -269,16 +267,10 @@ function HandPicker({ token = null, browse, unjudged = false }: EmoteHandPickerP
           name={labelOf(previewing)}
           rarity={shown?.rarity ?? "Free"}
           owned={shownOwned}
-          picture={
-            <span className="emote-hand__preview">
-              {played === null ? <EmojiArt emoji={previewing} /> : <EmoteShow key={played.key} show={played} />}
-            </span>
-          }
+          picture={<EmotePicture emote={previewing} show={played.show} />}
           controls={
             <>
-              <button type="button" className="button-secondary emote-hand__play" data-testid={T.emotePlay} onClick={() => play(DEFAULT_PORTRAIT, previewing)}>
-                {t("Play the emote")}
-              </button>
+              <EmotePlay onPlay={played.play} />
               {shown === null ? null : (
                 <p className="collection-preview__meta" data-testid={T.emoteEarn}>
                   {howToGet(shown)}
