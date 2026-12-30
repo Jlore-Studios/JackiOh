@@ -7860,9 +7860,10 @@
       "started_at": "2026-12-29T20:08:01Z",
       "stop_requested": false,
       "strike_log": [
-        "`claude-1` (claude, opus) rejected it: `crates/run/src/battlegrounds/bot.rs:468`: The new spell and hero-power legs price the play on the board as it stands before the sale, with the Unit about to be "
+        "`claude-1` (claude, opus) rejected it: `crates/run/src/battlegrounds/bot.rs:468`: The new spell and hero-power legs price the play on the board as it stands before the sale, with the Unit about to be ",
+        "CI still failed after 1 fix(es)"
       ],
-      "strikes": 1,
+      "strikes": 2,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
