@@ -420,6 +420,11 @@ for the reason its row gives.
 | stinkyscape-004-2 | KY's Last Exam | `damage` | The designer named its step in the card's own balance issue. |
 | stinkyscape-004-4 | Last Word | `mana` | It is as much mana as the turn could ever use; a smaller step would do nothing. |
 | stinkyscape-022 | Gatinsir | `chance` | The designer named its step in the card's own balance issue. |
+| stinkyscape-095 | Faction: Vanguard Coalition | `cards` | It gives different cards of the list its text names, and no more than the list holds. |
+| stinkyscape-159 | Faction: ETHICS | `cards` | It gives different cards of the list its text names, and no more than the list holds. |
+| stinkyscape-160 | Faction: Golden Accord | `cards` | It gives different cards of the list its text names, and no more than the list holds. |
+| stinkyscape-161 | Faction: Pegasus | `cards` | It gives different cards of the list its text names, and no more than the list holds. |
+| stinkyscape-162 | Faction: Star-Jumper Core | `cards` | It gives different cards of the list its text names, and no more than the list holds. |
 | stinkyscape-165 | The Trade Union | `trades` | Every turn already has one Trade. |
 | stinkyscape-174 | Aerelret | `chance` | The designer named its step in the card's own balance issue. |
 | battlegrounds-050 | Aerelret | `chance` | It keeps the step the designer named for the card it rewrites. |
@@ -437,12 +442,19 @@ for the reason its row gives.
 | stinkyscapeplusplus-002 | Starpiece Assembler mk4 | `cost` | No card the pool can give costs more. |
 | stinkyscapeplusplus-003 | Starpiece Assembler mk5 | `cost` | No card the pool can give costs more. |
 | stinkyscapeplusplus-025 | Jelly Bean Crumb | `costLimit` | 0 is a cost a card can have, so 0 is the least it can name. |
+| vainglorious-050 | Conjure Drakes | `drakes` | It gives different cards of the list its text names, and no more than the list holds. |
 | vainglorious-097-1 | MOUSE | `theirCost` | 0 is a cost a card can have, so 0 is the least it can name. |
+| vainglorious-163 | Roll Lock: Top | `units` | It gives different cards of the list its text names, and no more than the list holds. |
+| vainglorious-164 | Roll Lock: Jungle | `units` | It gives different cards of the list its text names, and no more than the list holds. |
+| vainglorious-165 | Roll Lock: Mid | `units` | It gives different cards of the list its text names, and no more than the list holds. |
+| vainglorious-166 | Roll Lock: Support | `units` | It gives different cards of the list its text names, and no more than the list holds. |
+| vainglorious-167 | Roll Lock: Bot | `units` | It gives different cards of the list its text names, and no more than the list holds. |
 | vaingloriousplus-019 | F2Per | `cost` | 0 is a cost a card can have, so 0 is the least it can name. |
 | infiniteassault-021 | Endless Production Line | `costLimit` | No card the pool can give costs more. |
 | infiniteassault-024 | Mass Deployment | `costLimit` | No card the pool can give costs more. |
 | infiniteassault-197 | Long Context | `handSize` | It holds a hand size between the game's own limit and what the table can show, one card at a time. |
 | infiniteassault-211 | Grey Goo | `transforms` | There are two adjacent Units. |
+| vaingloriousplus-004 | Roll Lock: River | `units` | It gives different cards of the list its text names, and no more than the list holds. |
 
 ## What issue #8854 changed
 

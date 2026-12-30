@@ -63,7 +63,8 @@ fn preview(lasts: bool) -> PreviewHook {
         }
         let counted = ctx.self_.memory.get(HEALED_KEY).and_then(Value::as_i64).unwrap_or(0) as i32;
         if lasts {
-            return vec![crate::live_counts::of_goal("Your Spells have healed", counted, param(&ctx, "heal"))];
+            let goal = param(&ctx, "heal");
+            return vec![crate::live_counts::of_goal(&format!("Every time your Spells heal {goal} in all"), counted, goal)];
         }
         vec![count_preview(&format!("After your Spells heal {} in all", param(&ctx, "heal")), counted)]
     })
@@ -165,7 +166,7 @@ mod tests {
             s.card_mut(id.as_str()).memory.insert(super::super::HEALED_KEY.to_string(), json!(21));
             eclipse_wall(&mut s);
             assert_eq!(radiant_in_hand(&s), 2, "25 healed is two twelves");
-            let label = "Your Spells have healed".to_string();
+            let label = "Every time your Spells heal 12 in all".to_string();
             assert_eq!(crate::preview_seen(&s, P1, &id), vec![(label, 1, Some("1/12".to_string()))]);
         }
 
@@ -207,13 +208,14 @@ mod tests {
         use super::*;
         #[test]
         fn r8686001_it_shows_the_health_its_spells_have_healed() {
+            let label = "Every time your Spells heal 12 in all";
             let mut s = harvest(false, 1);
             let id = s.card(ID).id.clone();
-            assert_eq!(crate::preview_seen(&s, P1, &id), vec![("Your Spells have healed".to_string(), 0, Some("0/12".to_string()))]);
+            assert_eq!(crate::preview_seen(&s, P1, &id), vec![(label.to_string(), 0, Some("0/12".to_string()))]);
             eclipse_wall(&mut s);
             let healed = s.state().players[P1].hero.health - 1;
             assert!(healed > 0);
-            assert_eq!(crate::preview_seen(&s, P2, &id), vec![("Your Spells have healed".to_string(), healed, Some(format!("{healed}/12")))]);
+            assert_eq!(crate::preview_seen(&s, P2, &id), vec![(label.to_string(), healed, Some(format!("{healed}/12")))]);
         }
     }
 }

@@ -10307,7 +10307,8 @@ stinkyscapeplus-164: # KPIs
     base: 消灭每张胜率低于这张牌的牌。
     radiant: 消灭每张胜率低于这张牌的敌方牌。
     previews:
-      would be destroyed: 将被消灭
+      every card with a lower win rate than this: 每张胜率低于这张牌的牌
+      every enemy card with a lower win rate than this: 每张胜率低于这张牌的敌方牌
 stinkyscapeplus-165: # Shadiris
   flavour: Sees the future clearly, and would like a word about snacks.
   voice:
@@ -14705,7 +14706,7 @@ vainglorious-118: # Eve of Harvest
     base: "法术伤害+1\n光环：你的法术拥有吸血。\n你的法术每累计恢复{heal}点生命值，使你手牌中的一张随机牌变为光辉。"
     radiant: "法术伤害+2\n光环：你的法术拥有吸血。\n你的法术每累计恢复{heal}点生命值，使你手牌中的一张随机牌变为光辉。"
     previews:
-      Your Spells have healed: 你的法术已恢复
+      "Every time your Spells heal {heal} in all": "你的法术每累计恢复{heal}点生命值"
 vainglorious-119: # Soulfire
   flavour: Burns twice as bright the second time around.
   voice:

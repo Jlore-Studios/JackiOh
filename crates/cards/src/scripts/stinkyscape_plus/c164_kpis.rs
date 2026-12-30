@@ -9,7 +9,11 @@ use jackioh_engine::subsystems;
 
 pub const ID: &str = "stinkyscapeplus-164";
 
-const WOULD_DESTROY: &str = "would be destroyed";
+/// The words of its text the preview counts, base and Radiant.
+const DESTROYED: [&str; 2] = [
+    "every card with a lower win rate than this",
+    "every enemy card with a lower win rate than this",
+];
 
 /// R10343016: what `controller`'s KPIs would destroy now that they may read; a Spell-immune Unit is passed by.
 fn seen_below(state: &GameState, controller: PlayerId, enemy_only: bool) -> Vec<String> {
@@ -28,7 +32,7 @@ fn face(enemy_only: bool) -> Script {
         preview: Some(condition_hook(move |ctx| -> Vec<PreviewValue> {
             let ids = seen_below(ctx.state, ctx.controller, enemy_only);
             vec![PreviewValue {
-                label: WOULD_DESTROY.to_string(),
+                label: DESTROYED[usize::from(enemy_only)].to_string(),
                 value: ids.len() as i32,
                 display: None,
                 ids: Some(ids),
@@ -162,7 +166,8 @@ mod tests {
         let values = must(kpis.preview, "its preview");
         assert_eq!(values.len(), 1);
         let ids = values[0].ids.clone().unwrap_or_default();
-        assert_eq!((values[0].label.as_str(), values[0].value), (WOULD_DESTROY, ids.len() as i32));
+        let label = DESTROYED[usize::from(kpis.radiant)];
+        assert_eq!((values[0].label.as_str(), values[0].value), (label, ids.len() as i32));
         ids
     }
 
