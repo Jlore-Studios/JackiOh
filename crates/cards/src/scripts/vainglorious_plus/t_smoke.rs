@@ -1,6 +1,6 @@
 //! SPEC §8.19 VG+ T-smoke Smoke (R9663034, R10014001, R10343020, R10343023), with what #7 and #8 place Smokes
 //! with. Stack, Flexible, Brittle and Two-Man-L are catalog data: on a zone where a Unit acts it stands in front
-//! of that Unit, which acts still and which nothing can attack or damage (R10343023).
+//! of that Unit, which acts still and which nothing can attack or damage (R10343023). Radiant, Brittle 5 (R276).
 //! `script_before_10343` keeps its Activate, up and down its pile, for replays (R9663035, R638, R1829000,
 //! R767000), and `smoke_lanes` #8's older reading of a side's Smokes (R9663036).
 
