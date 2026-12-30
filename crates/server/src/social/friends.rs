@@ -35,7 +35,7 @@ use crate::social::live::{nudge_friends, push_social, send_notification_gone};
 use crate::social::presence::{Standing, Status, standings};
 use crate::social::watch::{revoke_between, revoke_blocked};
 use crate::social::{PlayerRef, created, iso, no_content, not_found, param, profiles_by_id, refused};
-use crate::username::sign_in_name;
+use crate::username::{handle_key, sign_in_name};
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -235,7 +235,15 @@ pub async fn post_request(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(unknown());
     };
     let mut tx = app.db.begin(None).await?;
-    let Some(target) = tx.profiles_get_by_username(&name_key, tag).await? else {
+    // R10222006: a name with no tag is a handle first, `max` as well as `@max`.
+    let mut found = None;
+    if tag.is_none() {
+        found = tx.profiles_get_by_username(&handle_key(&name_key), None).await?;
+    }
+    if found.is_none() {
+        found = tx.profiles_get_by_username(&name_key, tag).await?;
+    }
+    let Some(target) = found else {
         return Err(unknown());
     };
     if target.id == me {

@@ -1023,6 +1023,26 @@ async fn r6080000_a_prefix_finds_people_whatever_its_case_and_the_answer_holds_n
 }
 
 #[tokio::test]
+async fn r10222006_a_search_by_name_finds_handles_too() {
+    let (app, tokens) = admin_app(false).await;
+    {
+        let mut data = fake_lock(&app).await;
+        seed_person(&mut data, &seeded_id("d", 1), "Zed", json!({}));
+        seed_person(&mut data, &seeded_id("d", 2), "Somebody @zed_2", json!({}));
+    }
+    for (typed, found) in [("zed", vec!["Somebody @zed_2", "Zed"]), ("@zed", vec!["Somebody @zed_2"])] {
+        let answer = players(&app, &tokens.dev, typed).await;
+        let names: Vec<&str> = answer["players"]
+            .as_array()
+            .expect("players")
+            .iter()
+            .filter_map(|player| player["username"].as_str())
+            .collect();
+        assert_eq!(names, found, "{typed}");
+    }
+}
+
+#[tokio::test]
 async fn r6080000_a_name_under_the_minimum_or_a_bare_tag_is_refused_writing_nothing() {
     let (app, tokens) = admin_app(false).await;
     let short = "A".repeat(ADMIN_PLAYERS_NAME_MIN_LENGTH - 1);

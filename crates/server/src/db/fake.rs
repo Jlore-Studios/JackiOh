@@ -52,7 +52,7 @@ use crate::ranked::board::counts;
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, PlacedCounts, SeasonRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
-use crate::username::username_key;
+use crate::username::{handle_key, username_key};
 
 // The tables
 
@@ -454,7 +454,10 @@ impl FakeData {
             .unwrap_or(ProfileStatus::Active);
         let (username_base, key, tag) = match text("username") {
             Some(base) => {
-                let key = username_key(&base);
+                let key = match base.split_once(" @") {
+                    Some((_, handle)) => handle_key(handle),
+                    None => username_key(&base),
+                };
                 let tag = match input.get("usernameTag").and_then(Value::as_i64) {
                     Some(tag) => Some(tag),
                     None => username_tag_for(&self.tables.profiles, &id, &key),

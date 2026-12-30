@@ -100,6 +100,72 @@ async fn r10222002_the_row_keeps_the_newest_word_and_goes_with_the_account() {
     pool.close().await;
 }
 
+#[tokio::test]
+async fn r10222006_a_player_goes_by_the_name_the_login_last_gave() {
+    let _one_at_a_time = PG_SERIAL.lock().await;
+    let Some(url) = database_url().filter(|_| super::on_amplify()) else { return };
+    let ids = ["abcdefghijklmnopqrstuvwx22", "abcdefghijklmnopqrstuvwx33"];
+    let auth_ids = ["zJloreName0000000000000000000001", "zJloreName0000000000000000000002"];
+    for auth_id in auth_ids {
+        not_in_amplify(&url, auth_id).await;
+    }
+    let pool = emptied(&url).await;
+    let accounts = Accounts::Pg(pool.clone());
+    let mut players = Vec::new();
+    for (auth_id, id) in auth_ids.into_iter().zip(ids) {
+        in_amplify(&url, auth_id).await;
+        let seen = SeenAccount { auth_id: auth_id.to_string(), email: None, email_verified: false };
+        let player = accounts.seen(&seen).await.expect("the write").expect("a live account");
+        accounts.link(&player, id).await.expect("the write");
+        players.push(player);
+    }
+    let hear = async |who: usize, version, standing, display_name: &str, handle: &str| {
+        let person = Person {
+            jlore_id: ids[who].to_string(),
+            standing,
+            version,
+            handle: handle.to_string(),
+            display_name: display_name.to_string(),
+            signed_out_at: 0,
+        };
+        assert!(accounts.heard(&person).await.expect("the write").is_some());
+    };
+    let db = Db::Pg(pool.clone(), super::test_only_engine_keys());
+    let names = async || {
+        let mut names = Vec::new();
+        let mut tx = db.begin(None).await.expect("a transaction");
+        for player in &players {
+            let profile = tx.profiles_get_by_id(player).await.expect("the read").expect("a profile");
+            assert!(profile.username_prompted, "asked for no name here");
+            names.push(profile.username());
+        }
+        tx.commit().await.expect("the commit");
+        names
+    };
+
+    hear(0, 1, Standing::Active, "Max", "max_g").await;
+    hear(1, 1, Standing::Active, "Max", "Maxine").await;
+    assert_eq!(names().await, ["Max @max_g", "Max @Maxine"], "one display name, two players");
+
+    // The second takes the handle the first gave up, and that news comes first.
+    hear(1, 2, Standing::Active, "Max", "Max_G").await;
+    assert_eq!(names().await, ["Player", "Max @Max_G"]);
+    hear(0, 2, Standing::Active, "Max", "max_h").await;
+    assert_eq!(names().await, ["Max @max_h", "Max @Max_G"]);
+
+    hear(0, 3, Standing::Closed, "Max", "max_h").await;
+    hear(1, 3, Standing::Closed, "Max", "Max_G").await;
+    assert_eq!(names().await, ["Player", "Player"], "neither shows who left");
+    hear(0, 4, Standing::Active, "Max", "max_h").await;
+    hear(1, 4, Standing::Banned, "Max", "Max_G").await;
+    assert_eq!(names().await, ["Max @max_h", "Max @Max_G"]);
+
+    for auth_id in auth_ids {
+        not_in_amplify(&url, auth_id).await;
+    }
+    pool.close().await;
+}
+
 /// Every list that leaves out a banned player leaves out one the login hides.
 #[test]
 fn r10222002_no_list_hides_the_banned_and_shows_who_left() {

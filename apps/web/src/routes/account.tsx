@@ -61,7 +61,7 @@ import { Wordmark } from "./Wordmark.tsx";
 import TwoStepSettings from "../auth/TwoStepSettings.tsx";
 import LinkedAccounts from "../auth/LinkedAccounts.tsx";
 import { useSecondsUntil } from "../auth/cooldown.ts";
-import Username from "../auth/Username.tsx";
+import Username, { splitHandle } from "../auth/Username.tsx";
 import UsernameField, { nextChangeSentence } from "../auth/UsernameField.tsx";
 import { messageOf } from "../net/errors.ts";
 import { useCopied } from "../net/useCopied.ts";
@@ -839,7 +839,7 @@ function leaveDeletedAccount(): void {
 function JloreAccount({ page }: { page: string }): ReactElement {
   return (
     <div>
-      <p>{t("Your email, password, and other ways to sign in are in your Jlore Studios account.")}</p>
+      <p>{t("Your name, email, password, and other ways to sign in are in your Jlore Studios account.")}</p>
       <p>
         <a href={page} data-testid={accountTestid.jlore}>
           {t("Open your Jlore Studios account")}
@@ -957,7 +957,7 @@ function DeleteAccount({ token }: { token: string }): ReactElement {
 /**
  * R1435: the username and the way to change it, or during the cooldown when it next may. A save is
  * announced so the gate reads the account again. Only an active account may change it (the preview
- * and the save are `auth: "active"`).
+ * and the save are `auth: "active"`), and a player of the Jlore Studios login changes it there (R10222006).
  */
 function AccountUsername({
   token,
@@ -977,7 +977,7 @@ function AccountUsername({
       <p className="account-username__name" data-testid={accountTestid.username}>
         <Username name={own.name} />
       </p>
-      {!canChange ? null : waiting && nextChangeAt !== null ? (
+      {!canChange || splitHandle(own.name).handle !== null ? null : waiting && nextChangeAt !== null ? (
         <p data-testid={accountTestid.usernameCooldown}>{nextChangeSentence(nextChangeAt)}</p>
       ) : (
         <UsernameField

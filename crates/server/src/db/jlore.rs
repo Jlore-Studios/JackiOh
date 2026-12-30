@@ -3,10 +3,11 @@
 
 use sqlx::Row as _;
 
-use crate::config::MIN_ACCOUNT_AGE_YEARS;
+use crate::config::{MIN_ACCOUNT_AGE_YEARS, USERNAME_DEFAULT_BASE};
 use crate::db::amplify::{Accounts, lock};
 use crate::db::store::StoreError;
 use crate::jlore::{Person, Standing};
+use crate::username::{away_username, login_username};
 
 /// What a session check needs of the row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,15 +36,21 @@ const LINK_SQL: &str = "with linked as (
   on conflict (profile_id) do nothing";
 
 /// Only a newer version writes, so notices may come late or twice.
-const HEARD_SQL: &str = "with heard as (
-    update public.jlore_accounts
-       set standing = $2, handle = $3, display_name = $4, signed_out_ms = $5, version = $6
-     where jlore_id = $1 and version < $6
-    returning user_id, standing),
-  shown as (
-    update public.profiles p set away = heard.standing in ('closed', 'banned')
-      from heard where p.id = heard.user_id)
-  select user_id::text from heard";
+const HEARD_SQL: &str = "update public.jlore_accounts
+     set standing = $2, handle = $3, display_name = $4, signed_out_ms = $5, version = $6
+   where jlore_id = $1 and version < $6
+  returning user_id::text";
+
+/// R10222006: a handle passes from one person to another, and the news of the second may come first. The
+/// one still holding it here is nameless until their own news comes.
+const FREE_HANDLE_SQL: &str =
+    "update public.profiles p set username_base = $3, username_key = '@' || j.jlore_id
+    from public.jlore_accounts j
+   where j.user_id = p.id and p.username_key = $1 and p.id <> $2::uuid";
+
+const SHOWN_SQL: &str = "update public.profiles
+     set away = $2, username_base = $3, username_key = $4, username_tag = null, username_prompted = true
+   where id = $1::uuid";
 
 fn is_newer(link: &HeldLink, person: &Person) -> bool {
     link.person
@@ -110,20 +117,47 @@ impl Accounts {
         Ok(())
     }
 
-    /// Notes the person as the login just described them, and hides one who left or was banned. Our id for
+    /// Notes the person as the login just described them, names them so (R10222006), and hides one who left or
+    /// was banned. Our id for
     /// them, or `None` when we do not know them or knew this already.
     pub async fn heard(&self, person: &Person) -> Result<Option<String>, StoreError> {
         match self {
-            Accounts::Pg(pool) => sqlx::query_scalar(HEARD_SQL)
-                .bind(&person.jlore_id)
-                .bind(person.standing.as_str())
-                .bind(&person.handle)
-                .bind(&person.display_name)
-                .bind(person.signed_out_at)
-                .bind(person.version)
-                .fetch_optional(pool)
-                .await
-                .map_err(StoreError::Db),
+            Accounts::Pg(pool) => {
+                let mut tx = pool.begin().await?;
+                let known: Option<String> = sqlx::query_scalar(HEARD_SQL)
+                    .bind(&person.jlore_id)
+                    .bind(person.standing.as_str())
+                    .bind(&person.handle)
+                    .bind(&person.display_name)
+                    .bind(person.signed_out_at)
+                    .bind(person.version)
+                    .fetch_optional(&mut *tx)
+                    .await?;
+                let Some(user_id) = known else {
+                    return Ok(None);
+                };
+                let left = person.standing == Standing::Closed;
+                let (base, key) = if left {
+                    away_username(&person.jlore_id)
+                } else {
+                    login_username(&person.display_name, &person.handle)
+                };
+                sqlx::query(FREE_HANDLE_SQL)
+                    .bind(&key)
+                    .bind(&user_id)
+                    .bind(USERNAME_DEFAULT_BASE)
+                    .execute(&mut *tx)
+                    .await?;
+                sqlx::query(SHOWN_SQL)
+                    .bind(&user_id)
+                    .bind(left || person.standing == Standing::Banned)
+                    .bind(&base)
+                    .bind(&key)
+                    .execute(&mut *tx)
+                    .await?;
+                tx.commit().await?;
+                Ok(Some(user_id))
+            }
             Accounts::Held(held) => {
                 let mut held = lock(held);
                 let link = held

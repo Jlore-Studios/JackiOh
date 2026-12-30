@@ -588,6 +588,15 @@ describe("R1435 the username on the account page", () => {
     expect(screen.queryByTestId(usernameTestid.input)).toBeNull();
   });
 
+  it("R10222006 a player of the Jlore Studios login finds no field here, since the name is changed there", () => {
+    vi.mocked(getProfile).mockResolvedValue(profileBody());
+    render(<AccountRoute token={TOKEN} me={activeMe({ name: "Max @max_g", nextChangeAt: null, promptOwed: false })} />);
+    openSection("security");
+
+    expect(screen.getByTestId("account-username").textContent).toBe("Max @max_g");
+    expect(screen.queryByTestId(usernameTestid.input)).toBeNull();
+  });
+
   it("R1435 a cooldown that has run out offers the field again", async () => {
     vi.mocked(getProfile).mockResolvedValue(profileBody());
     render(<AccountRoute token={TOKEN} me={activeMe({ name: "Max#3", nextChangeAt: Date.now() - 1_000, promptOwed: false })} />);

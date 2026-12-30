@@ -11,7 +11,7 @@ use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json
 use crate::app::App;
 use crate::config::{USERNAME_CHANGE_COOLDOWN_MS, USERNAME_CHANGE_COOLDOWN_SECONDS};
 use crate::db::store::{Profile, ProfileStatus, UsernameClaim, UsernameClaimOutcome};
-use crate::username::{normalize_username, parse_username, render_username, username_key};
+use crate::username::{is_named_by_login, normalize_username, parse_username, render_username, username_key};
 
 /// Unit conversion: the cooldown is stated in seconds and said in hours.
 const SECONDS_PER_HOUR: i64 = 3600;
@@ -25,6 +25,8 @@ const UNCHANGED_REASON: &str = "unchanged";
 const UNCHANGED_MESSAGE: &str = "That's already your username.";
 
 const CHANGED_MESSAGE: &str = "the username a save would give has changed since the preview";
+
+const NAMED_BY_LOGIN_MESSAGE: &str = "Change your name in your Jlore Studios account.";
 
 const NOT_A_USERNAME_MESSAGE: &str = "\"username\" must be a username as a preview gave it";
 
@@ -65,6 +67,14 @@ fn cooldown_preview(next_change_at: i64) -> Value {
     })
 }
 
+/// R10222006: a player of the Jlore Studios login is named there, for every site at once.
+fn named_here(profile: &Profile) -> Result<(), ApiError> {
+    if is_named_by_login(&profile.username_key) {
+        return Err(ApiError::new(ApiErrorCode::Conflict, NAMED_BY_LOGIN_MESSAGE));
+    }
+    Ok(())
+}
+
 /// R1435: a username preview against cooldown, filter (R1432, R1433), tag availability (R1434) and the
 /// current username.
 async fn preview(app: &App, profile: &Profile, raw: &str, now: i64) -> Result<Value, ApiError> {
@@ -96,6 +106,7 @@ fn refused(code: ApiErrorCode, message: impl Into<String>, preview: Value) -> Ap
 /// empty or missing `name` is previewed as typed, too short.
 pub async fn get_preview(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
+    named_here(&profile)?;
     let raw = req.query.get("name").map(String::as_str).unwrap_or("");
     Ok(json(200, preview(app, &profile, raw, now_ms()).await?))
 }
@@ -106,6 +117,7 @@ pub async fn get_preview(app: &Arc<App>, req: Req) -> ApiResult {
 /// verdict otherwise.
 pub async fn put_username(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
+    named_here(&profile)?;
     let sent = str(&req.body, "username")?;
     let Some((base, expected_tag)) = parse_username(&sent) else {
         return Err(bad_request(NOT_A_USERNAME_MESSAGE));

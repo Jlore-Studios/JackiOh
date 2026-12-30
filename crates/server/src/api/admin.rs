@@ -56,7 +56,7 @@ use crate::duos::replay::{DuosOpened, open_match};
 use crate::economy::news::post_problems;
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::Ladder;
-use crate::username::{parse_username, username_key};
+use crate::username::{handle_key, is_named_by_login, parse_username, username_key};
 
 /// Hex digits of a fresh UUID a post's id carries after its prefix (48 bits); the table's key refuses a
 /// clash.
@@ -960,7 +960,16 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
     let at = now_ms();
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     let mut found: Vec<Profile> = match &search {
-        NameSearch::Prefix(key) => tx.profiles_search_username(key, ADMIN_PLAYERS_PAGE + 1).await?,
+        // R10222006: the players of the Jlore Studios login first, by handle.
+        NameSearch::Prefix(key) => {
+            let mut found = tx
+                .profiles_search_username(&handle_key(key), ADMIN_PLAYERS_PAGE + 1)
+                .await?;
+            if !is_named_by_login(key) {
+                found.extend(tx.profiles_search_username(key, ADMIN_PLAYERS_PAGE + 1).await?);
+            }
+            found
+        }
         NameSearch::Exact(key, tag) => tx
             .profiles_get_by_username(key, Some(*tag))
             .await?

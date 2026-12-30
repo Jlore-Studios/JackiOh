@@ -240,7 +240,7 @@ describe("the rest of the site", () => {
 
   it("R10222005 the account page leaves the email, password and links to the login, and an app added here can only go", async () => {
     writeSession({ accessToken: TOKEN });
-    const account = <AccountRoute account={{ token: TOKEN, me: ME }} />;
+    const account = <AccountRoute token={TOKEN} me={ME} />;
     await show(accountSectionPath("security"), account);
     expect(screen.getByTestId(accountTestid.jlore).getAttribute("href")).toBe(`${LOGIN}/account?site=jackioh`);
     for (const gone of [changeEmailTestid.root, accountTestid.changePassword, linkedTestid.section, twoStepTestid.section]) {
@@ -263,7 +263,7 @@ describe("the rest of the site", () => {
 
   it("R10222004 deleting the account here says that the Jlore Studios account stays", async () => {
     writeSession({ accessToken: TOKEN });
-    await show(accountSectionPath("delete"), <AccountRoute account={{ token: TOKEN, me: ME }} />);
+    await show(accountSectionPath("delete"), <AccountRoute token={TOKEN} me={ME} />);
     fireEvent.click(screen.getByTestId(accountTestid.deleteStart));
     expect(screen.getByTestId(accountTestid.deleteKeeps)).toBeDefined();
   });
@@ -272,7 +272,7 @@ describe("the rest of the site", () => {
     writeSession({ accessToken: TOKEN });
     answers["/api/codes/status"] = { body: { redemptionEnabled: true, retryAfterMs: 0 } };
     answers["/api/jlore/address"] = { body: { emailVerified: false } };
-    await show(paths.invite, <InviteRoute account={{ token: TOKEN, me: ME }} />);
+    await show(paths.invite, <InviteRoute token={TOKEN} me={ME} />);
     expect(screen.getByTestId(inviteTestid.jlore).getAttribute("href")).toBe(`${LOGIN}/account?site=jackioh`);
     expect(screen.queryByTestId(changeEmailTestid.root)).toBeNull();
     fireEvent.click(screen.getByTestId(inviteTestid.checkAgain));
