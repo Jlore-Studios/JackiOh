@@ -502,6 +502,11 @@ pub struct AiAsk {
     /// The wall-clock cap for the search (`PRACTICE_AI_CLOCK_MS`), for a host with a clock.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub clock_ms: i64,
+    /// R10374003: in Jlore Jlards, the strength the AI plays at; absent in any other game, whose strengths are
+    /// handicaps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub difficulty: Option<Difficulty>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

@@ -1094,6 +1094,30 @@ search scores every line and finalist with the hand eval (`evaluate_priced` over
 each line's moves in `candidate_actions`' order. The crate has no build script, compiles no weights and
 extracts no features (#4702, R4702000). `git show d40d3a45:docs/learned-eval.md` is the record.
 
+## Jlore Jlards (§19.7)
+
+`decide` plays a game of the mode as it plays a duel, buying among its moves. What is the mode's own is
+`src/jlards.rs`, and every call into it stands behind `state.jlards`, so no other game's decisions read it:
+
+- **The score** (R10374000). `evaluate_priced` scores the board with the hand's, library's and graveyard's weights at 0
+  (`mode_weights`) and adds `mode_worth`: each side's Valor, Glory and Prophet and `deck_worth`, what its whole deck
+  gives over the turns left. `card_read` reads a card's mana, Valor, cost and worth when played from the catalog, so a
+  new pool card needs no entry here. While the seat's turn is open, `turn_potential` adds what the mana and Buys left
+  can still do. Unspent mana costs nothing (`unspent_price`).
+- **The shop.** `JlardsPrices::root` prices every pile once a decision, on both faces, by what a copy adds to the deck.
+  The search tries the best `JLARDS_ROOT_BUYS` at its root and `JLARDS_STEP_BUYS` after it (`ranked_buys`), and every
+  Prophet card it can pay for. A lethal line skips a card bought with mana, which goes to the graveyard.
+- **The next hand** (R10374002). `settle_deal` takes the Valor a simulated End turn's deal gave back off.
+- **Hidden cards** (R10374001). `unseen_deck` counts the opponent's deck from its purchases; `determinize` deals it.
+- **Strengths** (R10374003). `decide_jlards(state, seat, options, difficulty)` is the practice game's call:
+  `jlards_tier` holds each strength's budget, style and skill. A purchase's worth strays by `JLARDS_BUY_ERROR` for each
+  point of the style's temperature, so a ladder bot, which calls `decide_styled`, strays with no setting of its own.
+
+`src/jlards_play.rs` plays whole games between two `JlardsPolicy`s (`play_jlards`) for `cargo jackioh jlards-sim`: the
+AI at a strength, a baseline plan (`JlardsPlan`: Resources and Valor alone, no Valor, draft and Prophet cards alone) or
+random play. A policy may name weights of its own (`ai@quick:deck=0.8`), so tuning needs no build. The weights are `JLARDS_WEIGHTS`; tune them with the simulation and hold the result in
+`tests/ai/jlards_gate.rs`.
+
 ## Duos (§13.7)
 
 `src/duos.rs` plays a seat of a Duos game (`jackioh_engine::duos`): one AI plays both seats of team B,

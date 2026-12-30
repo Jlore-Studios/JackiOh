@@ -1447,6 +1447,9 @@ fn simulate_answering(
         }
         charge_announced(counter, state, action, &first);
         let mut current = first.state;
+        if matches!(action, ActionBody::EndTurn) {
+            crate::jlards::settle_deal(&mut current, &first.events, seat);
+        }
         let mut answered: usize = 0;
         let mut worked: usize = 0;
         while let (None, Some(pending)) = (&current.result, &current.pending) {
@@ -1491,11 +1494,21 @@ fn simulate_answering(
     }
 }
 
+/// What a crystal left unspent costs a passed line. In Jlore Jlards mana buys, and a line that leaves some unspent
+/// has forgone what it could buy (`jlards::mode_worth`), so it costs nothing twice.
+pub(crate) fn unspent_price(state: &GameState) -> f64 {
+    if state.jlards.is_some() {
+        0.0
+    } else {
+        AI_EVAL.unspent_mana
+    }
+}
+
 /// A passed turn's value: its hand eval less the unspent crystals, plus their Float discounts (R3695000).
 fn passed_score(state: &GameState, seat: PlayerId, prices: &Prices) -> f64 {
     let unspent = state.players[seat].turn_log.unspent_at_end.unwrap_or(0);
     evaluate_priced(state, seat, NextSwing::Enemy, &AI_EVAL, prices)
-        - AI_EVAL.unspent_mana * f64::from(unspent)
+        - unspent_price(state) * f64::from(unspent)
         + float_credit(state, seat, unspent, &AI_EVAL)
 }
 
@@ -2166,6 +2179,7 @@ fn tail_parts(state: &GameState, seat: PlayerId) -> Vec<String> {
     if let Some(lane) = state.slashed_lane {
         parts.push(format!("U{lane}"));
     }
+    parts.extend(crate::jlards::signature(state, seat));
     parts
 }
 

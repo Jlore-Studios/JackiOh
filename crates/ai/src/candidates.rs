@@ -34,6 +34,7 @@ use crate::evaluate::{
     deft_in_defense, exiles_what_it_damages, face_threat, feng_shui_acts, feng_shui_verdict, kept_sick_bars,
     lane_hook_read, plague_bomb_on_field,
 };
+use crate::jlards::{JLARDS_ROOT_BUYS, JLARDS_STEP_BUYS, ranked_buys};
 use crate::lethal::ready_gap;
 use crate::reply::{face_value, fight, trade_value};
 
@@ -1492,7 +1493,7 @@ pub fn candidate_actions_in(
     prices: &Prices,
 ) -> Vec<ActionBody> {
     let pool = pool(state, seat, legal, Some(zone_cap()), Sales::OwedFirst, prices);
-    in_move_order(state, seat, pool, prices)
+    in_move_order(state, seat, pool, JLARDS_STEP_BUYS, prices)
 }
 
 /// R7234000: `candidate_actions` less `sell_owed_first`, for the lethal solver.
@@ -1509,7 +1510,7 @@ pub(crate) fn lethal_candidate_actions(
         Sales::Unsold,
         prices,
     );
-    in_move_order(state, seat, pool, prices)
+    in_move_order(state, seat, pool, JLARDS_STEP_BUYS, prices)
 }
 
 /// `candidate_actions` at the search's root: `root_candidate_set` in move order.
@@ -1518,6 +1519,7 @@ pub fn root_candidate_actions(state: &GameState, seat: PlayerId, prices: &Prices
         state,
         seat,
         priced_root_candidate_set(state, seat, prices),
+        JLARDS_ROOT_BUYS,
         prices,
     )
 }
@@ -1530,6 +1532,7 @@ fn in_move_order(
     state: &GameState,
     seat: PlayerId,
     actions: Vec<ActionBody>,
+    most_buys: usize,
     prices: &Prices,
 ) -> Vec<ActionBody> {
     let mut hero_attacks: Vec<ActionBody> = Vec::new();
@@ -1544,6 +1547,8 @@ fn in_move_order(
     let mut disenchants: Vec<ActionBody> = Vec::new();
     // R1853004: Marketplace buys and sales (Credits, no mana); the opponent's are hidden (`observe::redact`).
     let mut market_deals: Vec<ActionBody> = Vec::new();
+    // R10374001: Jlore Jlards' purchases, the best of them alone: the first goes before the plays.
+    let mut purchases: Vec<ActionBody> = Vec::new();
     let mut late_attacks: Vec<(ActionBody, Option<f64>)> = Vec::new();
     let mut switches: Vec<ActionBody> = Vec::new();
     let mut ends: Vec<ActionBody> = Vec::new();
@@ -1586,8 +1591,7 @@ fn in_move_order(
             ActionBody::Trade { .. } => hand_trades.push(action),
             ActionBody::Disenchant { .. } => disenchants.push(action),
             ActionBody::MarketBuy { .. } | ActionBody::MarketSell { .. } => market_deals.push(action),
-            // Jlore Jlards (§19.3): the search does not weigh the shop.
-            ActionBody::Buy { .. } => {}
+            ActionBody::Buy { .. } => purchases.push(action),
             ActionBody::EndTurn => ends.push(action),
             _ => switches.push(action),
         }
@@ -1627,7 +1631,10 @@ fn in_move_order(
     let mut out: Vec<ActionBody> = Vec::new();
     out.extend(front.into_iter().map(|(action, _)| action));
     out.extend(dead_trades);
+    let mut purchases = ranked_buys(state, seat, purchases, most_buys, prices).into_iter();
+    out.extend(purchases.next());
     out.extend(round_robin(state, seat, &plays));
+    out.extend(purchases);
     out.extend(plague_aims_first(state, seat, answers));
     out.extend(hand_trades);
     out.extend(disenchants);

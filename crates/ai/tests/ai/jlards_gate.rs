@@ -1,0 +1,52 @@
+//! R10374003 (#10374): the strengths of Jlore Jlards held apart by games. The strongest beats the weakest, a
+//! random player, a plan that buys only Resources and Valor and one that never buys Valor, each by a margin; and
+//! each strength beats the one below. A handful of games a pairing runs per pull request, the measured margins
+//! daily.
+
+use jackioh_ai::*;
+use jackioh_engine::testkit::*;
+
+use super::support::register_cards;
+
+/// The share of `games` games `a` wins against `b`, seats changing every game, a draw half a win.
+fn share(a: &str, b: &str, games: usize) -> f64 {
+    register_cards();
+    let policy = |text: &str| JlardsPolicy::parse(text).expect("a policy");
+    let (a, b) = (policy(a), policy(b));
+    let mut won = 0.0;
+    for game in 0..games {
+        let seat = if game % 2 == 0 { PlayerId::P1 } else { PlayerId::P2 };
+        let seats = match seat {
+            PlayerId::P1 => PerPlayer::new(a, b),
+            PlayerId::P2 => PerPlayer::new(b, a),
+        };
+        let record = play_jlards(&format!("jlards-gate:{game}"), &seats);
+        assert_eq!(record.faults, Vec::<String>::new(), "game {game}");
+        let winner = record.result.map(|result| result.winner);
+        won += match winner {
+            Some(Winner::Draw) | None => 0.5,
+            Some(winner) => f64::from(winner == Winner::from(seat)),
+        };
+    }
+    won / games as f64
+}
+
+fn beats(a: &str, b: &str, games: usize, floor: f64) {
+    let won = share(a, b, games);
+    assert!(
+        won >= floor,
+        "{a} won {won:.2} of {games} against {b}, under {floor}"
+    );
+}
+
+#[test]
+fn r10374003_hard_beats_easy_and_random_play() {
+    beats("hard", "easy", 4, 0.75);
+    beats("ai@quick", "random", 6, 0.8);
+}
+
+#[test]
+fn r10374003_the_buy_policy_beats_money_alone_and_no_valor() {
+    beats("ai@quick", "money@quick", 20, 0.6);
+    beats("ai@quick", "no-valor@quick", 20, 0.6);
+}

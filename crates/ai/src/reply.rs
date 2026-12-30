@@ -36,7 +36,7 @@ use crate::evaluate::{
 use crate::lethal::{deft_ready_switch, ready_gap};
 use crate::simulate::{
     AnswersTried, LineStatus, SimStep, best_auto_answer, charge_announced, line_status, note_sim_panic,
-    own_prompt_answered, ranks_every_card, simulate, surcharge_nodes,
+    own_prompt_answered, ranks_every_card, simulate, surcharge_nodes, unspent_price,
 };
 use crate::types::{NodeCounter, StoppedBy};
 use jackioh_engine::combat::sweep_weight;
@@ -743,7 +743,11 @@ fn reduce_for(
     match catch_unwind(AssertUnwindSafe(|| reduce_unpiloted(state, &action))) {
         Ok(next) if next.error.is_none() => {
             charge_announced(counter, state, &action.body, &next);
-            Some(Ok(next.state))
+            let mut after = next.state;
+            if matches!(action.body, ActionBody::EndTurn) {
+                crate::jlards::settle_deal(&mut after, &next.events, actor);
+            }
+            Some(Ok(after))
         }
         Ok(next) => Some(Err(next.error.unwrap_or_default())),
         Err(payload) => Some(Err(note_sim_panic(counter, payload.as_ref()))),
@@ -1472,7 +1476,7 @@ fn replied_score(end: &GameState, after: &GameState, seat: PlayerId, unspent: i3
     } else {
         0.0
     };
-    evaluate_priced(after, seat, next, &AI_EVAL, prices) + spent - AI_EVAL.unspent_mana * f64::from(unspent)
+    evaluate_priced(after, seat, next, &AI_EVAL, prices) + spent - unspent_price(end) * f64::from(unspent)
         + float_credit(end, seat, unspent, &AI_EVAL)
 }
 
