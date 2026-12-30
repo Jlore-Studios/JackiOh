@@ -3463,6 +3463,7 @@
       "planned_at": "2026-12-30T09:53:01Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
+      "planned_model": "opus",
       "planned_tier": "strong",
       "previous_branch": "bot/old/issue-10100-20261230-0811",
       "previous_pr": 10229,
