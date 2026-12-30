@@ -12612,6 +12612,8 @@
       }
     },
     "10411": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T14:19:08Z",
@@ -12625,8 +12627,11 @@
         "trail": "- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/src/compare_ai.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\" Some(asked) => shipped\\n .iter()\\n .find(\\\"\\\"\\\"\\nassert s.count(a)==1\\ns=s.replace(a,\\\"\\\"\\\" // A day's cut\u2026\n- said: `json!` isn't imported in that module, so I'll qualify it. I'll run the tests with the old lookup first, to show the new test fails, then with the fix, then clippy.\n- Bash: {\"command\": \"sed -i 's/let shipped = json!(\\\\[/let shipped = serde_json::json!([/' crates/tools/src/compare_ai.rs; cargo fmt --check && echo fmt ok\\ncat >> .bot-notes.md <<'E'\\n\\n## State\\n\\n- Done: \u2026\n- Bash: {\"command\": \"bash /tmp/b10394.sh > /tmp/b10394.log 2>&1\", \"description\": \"Run the tests without and with the fix, then the checks\", \"timeout\": 3000000, \"run_in_background\": true}\n- said: The pieces share one build lock, so they have to run in sequence. I'll wait on the log and exit early at each stage.\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"=== FIX\\\" /tmp/b10394.log; do sleep 2; done'; cat /tmp/b10394.log\", \"description\": \"Wait for the result with the old lookup\", \"timeout\": 600000}\n- said: The new test fails with the old lookup, as it should. The run with the fix is next.\n- Bash: {\"command\": \"timeout 420 sh -c 'until grep -q \\\"=== CLIPPY\\\" /tmp/b10394.log; do sleep 2; done'; sed -n '/=== FIX/,$p' /tmp/b10394.log | cut -c1-190; git diff\", \"description\": \"Wait for the tests wit\u2026\n- said: All green with the fix. Clippy is the last one.\n- Bash: {\"command\": \"timeout 300 sh -c 'until grep -q \\\"=== DONE\\\" /tmp/b10394.log; do sleep 1; done'; sed -n '/=== CLIPPY/,$p' /tmp/b10394.log; cargo fmt --check && echo fmt ok; git status --short; sed -i '\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: a patches promotion or log is stuck\"} --> ## What was wrong `compare_ai::tests::r10153001_the_older_ai_defaults_to_the_last_release_and_every_fix_names_one`, which runs in `rust (test tools, wasm 3/3)`, looks the last shipped release up by its commit and e\u2026"
       },
       "issue": 10394,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T15:51:47Z",
         "from_run": "52768491876",
         "gates": [
           {
@@ -12745,7 +12750,14 @@
         "source": "build",
         "until": "2026-12-30T16:18:35Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-30T15:48:35Z",
+      "run_id": "pending:ec731ed6-1798645856",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T15:51:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46775,9 +46787,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T15:44:23Z",
+    "at": "2026-12-30T15:51:47Z",
     "url": "",
-    "what": "build #10405 on claude-7"
+    "what": "review #10411 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-30T15:29:39Z",
