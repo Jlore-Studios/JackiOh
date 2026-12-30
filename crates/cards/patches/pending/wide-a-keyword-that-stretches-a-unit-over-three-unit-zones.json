@@ -1,7 +1,7 @@
 {
   "title": "Patch: Wide, a keyword that stretches a Unit over three unit zones",
   "sources": "#10308",
-  "notes": "Wide is a keyword (R10308000 to R10308004): three unit zones and an implied Can't Defend, printed by Mr. Wide and The Great Wall, which so can no longer defend. The board stretches a wide Unit's picture over its zones.",
+  "notes": "Wide is a keyword (R10308000 to R10308004): three unit zones and an implied Can't Defend, printed by Mr. Wide and The Great Wall, which so can no longer defend. The board stretches a wide Unit's picture over its zones. The other plays below are the families classify names in its replays: both cards now have a past face, so a draw from the cards of the past (Ball Knower, Goetzmann Game Design, a fused past card) picks another.",
   "player": {
     "title": "Wide, a new keyword",
     "new": [
@@ -22,7 +22,18 @@
     "vainglorious-071"
   ],
   "plays": [
-    "meditative-097-7"
+    "meditative-097-7",
+    "classicplus-031",
+    "felinorsvshumans-015",
+    "felinorsvshumans-113",
+    "felinorsvshumans-161",
+    "stinkyscapeplus-012",
+    "traininggrounds-001",
+    "traininggrounds-040",
+    "vainglorious-017",
+    "vainglorious-034",
+    "vainglorious-045",
+    "vainglorious-046"
   ],
   "visual": true
 }
