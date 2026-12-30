@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use jackioh_engine::rng::Rng;
-use jackioh_engine::wire::{AttackHealth, PLAYER_IDS, PlayerId, Winner};
+use jackioh_engine::wire::{AttackHealth, Keyword, PLAYER_IDS, PlayerId, Winner};
 use jackioh_run::battlegrounds::combat::{CombatInput, Warband, run_combat};
 use jackioh_run::battlegrounds::{BgContent, BgState, BgUnit, bg_survivor_tiers};
 use serde::{Deserialize, Serialize};
@@ -184,6 +184,17 @@ pub fn weigh(into: &mut Weighed, content: &BgContent, state: &BgState, each: u32
                     .or_default()
                     .note(words, whole, without);
             }
+            // What one more Unit is worth in a slot, beside the cards that could have it (R9948000).
+            for (at, fielded) in warband.units.iter().enumerate().filter(|(_, unit)| unit.backrow) {
+                let tier = content.unit_of_def(&fielded.card).map_or(0, |unit| unit.tier);
+                let mut without = fight.input.clone();
+                side_mut(&mut without, side).units.remove(at);
+                let without = of(&without);
+                into.backrow
+                    .entry(format!("A Unit of tier {tier}"))
+                    .or_default()
+                    .note(whole.damage - without.damage, whole, without);
+            }
             for (at, fielded) in warband.units.iter().enumerate() {
                 let Some(unit) = content.unit_of_def(&fielded.card).filter(|unit| !unit.token) else {
                     continue;
@@ -202,7 +213,10 @@ pub fn weigh(into: &mut Weighed, content: &BgContent, state: &BgState, each: u32
                 let words = whole.damage - without.damage;
                 if fielded.buffs.is_some() || !fielded.keywords.is_empty() {
                     let body = &mut side_mut(&mut plain, side).units[at];
-                    (body.buffs, body.keywords) = (None, Vec::new());
+                    body.buffs = None;
+                    // In the backrow it needs the one it stands there by (R9948000).
+                    body.keywords
+                        .retain(|keyword| body.backrow && *keyword == Keyword::Flexible);
                     without = of(&plain);
                 }
                 into.units

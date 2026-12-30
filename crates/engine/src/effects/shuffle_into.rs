@@ -85,6 +85,10 @@ pub struct ShuffleIntoArgs {
     /// R8973000: without `copyOf`, the numbers printed on the card these copy (`copied_numbers`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copied_stamp: Option<StampedNumbers>,
+    /// R10232007 (S+ #24): with `copyOf`, R57's whole copy, its Buffs, enchantments and cost changes kept, as
+    /// `addToHand`'s `exact`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exact: Option<bool>,
 }
 
 /// Shuffle fresh copies into a library; a refused one is judged by `copy_of` (R316), maybe a Trap just set
@@ -99,6 +103,12 @@ pub fn shuffle_into(args: ShuffleIntoArgs) -> Effect {
             }
             let source = source_of(ctx.state, args.copy_of.as_deref()).cloned();
             carry_from(ctx.state, &mut card, source.as_ref());
+            if let Some(source) = source.as_ref().filter(|_| args.exact == Some(true)) {
+                super::add_to_hand::exact_riders(&mut card, source, false);
+                if let Some(enchantments) = crate::enchantments::united_enchantments([source]) {
+                    card.enchantments = Some(enchantments);
+                }
+            }
             print_on_copy(ctx.state, &mut card, args.copied_stamp.clone());
             card.stats_override = args.stats_override.or(card.stats_override);
             card.armor_override = args.armor_override.or(card.armor_override);

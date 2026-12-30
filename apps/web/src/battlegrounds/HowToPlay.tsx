@@ -91,6 +91,9 @@ export default function HowToPlay(): ReactElement {
           <p>
             {t("Traps, Field Spells and Field Traps go behind your Units. Slots open at the start: {slots}. More open as your tavern's tier goes up.", { slots: number(firstSlots) })}
           </p>
+          <p>
+            {t("A Unit with Flexible or Flying can also stand and fight in the backrow, where {units} Units fit at most.", { units: number(rules.backrowUnits) })}
+          </p>
           <p>{t("A Field Spell can be sold for {sale} gold.", { sale: formatNumber(rules.sellPrice) })}</p>
           <p>{t("Your opponent can't see what a Trap or a Field Trap is until something sets it off.")}</p>
         </Part>
@@ -117,7 +120,7 @@ export default function HowToPlay(): ReactElement {
           <Words words={(Object.keys(TRIBES) as BgTribe[]).map((id) => ({ id, label: tribeWord(id), rule: TRIBES[id]() }))} />
         </Part>
         <Part id="words" title={t("Words on the cards")}>
-          <p>{t("A word the card game has too, and that isn't here, means the same in Battlegrounds.")}</p>
+          <p>{t("A random card is of your tavern's tier or lower, unless the text says another tier. What a Unit gains in a fight is gone after it, unless the text says for good.")}</p>
           <Words words={modeWords()} />
         </Part>
         <Part id="ranked" title={t("Ranked games")}>

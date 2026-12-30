@@ -1,20 +1,29 @@
-//! SPEC §8.18 BG #66 Intern Stimmy (R9249052, R9249053, R9254001, R9947000, R129).
-//! Core #71 with no deck to Recruit from: as BG #11's, any Unit printed at that Cost, awake, on its base face.
+//! SPEC §8.18 BG #66 Intern Stimmy (R9249052, R9249053, R9254001, R9947000, R9964002).
+//! Core #71 with no deck to Recruit from: it sends IA #78.1, stronger with the tavern.
 
 use jackioh_engine::prelude::*;
 
-use crate::battlegrounds_traps::{field_trap, has_open_lane, mine_died, tavern_tier};
+use crate::battlegrounds_traps::{field_trap, has_open_lane, mine_died, times_tier};
 
 pub const ID: &str = "battlegrounds-066";
+
+const WORKER: &str = "infiniteassault-078-1";
 
 fn send(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> {
     if !mine_died(ctx, event) || !has_open_lane(ctx) {
         return Vec::new();
     }
-    let cost = tavern_tier(ctx);
-    (0..param(&*ctx, "units"))
-        .map(|_| summon_random(json_as(json!({ "query": { "type": "Unit", "cost": cost } }))))
-        .collect()
+    let more = times_tier(ctx);
+    let printed = crate::card_def(WORKER).base;
+    let stats = AttackHealth {
+        attack: printed.attack.unwrap_or(0) + more,
+        health: printed.health.unwrap_or(0) + more,
+    };
+    vec![summon(SummonArgs {
+        def_id: Some(WORKER.into()),
+        stats_override: Some(stats),
+        ..SummonArgs::default()
+    })]
 }
 
 pub fn script() -> CardScripts {
@@ -25,35 +34,34 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, WORKER};
     use crate::battlegrounds_traps::stage::*;
     use crate::testing::*;
 
-    /// The Costs of the Units p1 has once two of its own have died beside `more` walls.
-    fn sent(tier: i32, radiant: bool, more: usize) -> Vec<i32> {
-        let mine = [vec![PREY; 2], vec![WALL; more]].concat();
-        let mut s = staged_at(tier, ID, radiant, &mine, &["stand-in (1) 9/90", "stand-in (1) 9/90"]);
+    /// The Workers p1 has once two of its own have died.
+    fn sent(tier: i32, radiant: bool) -> Vec<(i32, i32)> {
+        let foe = "stand-in (1) 9/90";
+        let mut s = staged_at(tier, ID, radiant, &[PREY, PREY], &[foe, foe]);
         let second = s.unit_at(P1, 2).clone();
         strike(&mut s, 1, 1);
         let killer = s.unit_at(P2, 2);
         s.attack(killer, second);
         assert_no_prompt(&s);
         assert_eq!(springs(&s), 1);
-        let units = units_of(&s, P1).into_iter();
-        let sent = units.filter(|unit| !unit.def_id.starts_with("stand-in") && unit.slumber.is_none());
-        sent.map(|unit| query_cost(&crate::card_def(&unit.def_id))).collect()
+        assert!(board(&s, P1).iter().all(|(def, ..)| def == WORKER));
+        stats(&s, P1)
     }
 
     #[test]
-    fn r9947000_the_units_cost_is_the_tavern_tier() {
-        assert_eq!(sent(1, false, 0), [1]);
-        assert_eq!(sent(6, false, 0), [6]);
+    fn r9964002_r9947000_the_first_death_sends_one_worker_that_grows_with_the_tavern() {
+        assert_eq!(sent(1, false), [(2, 3)]);
+        assert_eq!(sent(6, false), [(7, 8)]);
     }
 
     #[test]
-    fn r9947000_radiant_sends_2_and_no_more_than_fit() {
-        assert_eq!(sent(2, true, 0), [2, 2]);
-        assert_eq!(sent(5, true, 3), [5]);
+    fn r9964002_radiant_grows_twice_as_much() {
+        assert_eq!(sent(1, true), [(3, 4)]);
+        assert_eq!(sent(6, true), [(13, 14)]);
     }
 
     #[test]
