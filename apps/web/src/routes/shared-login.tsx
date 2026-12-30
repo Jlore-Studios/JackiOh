@@ -237,7 +237,7 @@ export default function SharedLoginRoute(): ReactElement {
                   {opening ? t("Opening the sign-in page…") : t("Sign in")}
                 </button>
                 <button type="button" className="button-secondary" data-testid={sharedLoginTestid.create} disabled={opening} onClick={open}>
-                  {t("Create an account")}
+                  {t("Create account")}
                 </button>
               </div>
             )}
