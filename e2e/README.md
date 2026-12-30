@@ -433,6 +433,8 @@ out of the PR smoke list and runs in the daily super run. The spec keeps the cli
 requests out of Cypress's Command Log (`cy.intercept(…, { log: false })`, #3712): the voice
 prefetch fetches hundreds of lines' bytes (R9521000), and each logged request re-renders Cypress's reporter on the
 page's own main thread, which the idle window counted as the board's long tasks.
+The log itself is hidden too (`hideCommandLog`, #10368): a failed attempt's log stays open, and drawing it made the
+retry ten times worse than the attempt and stalled the phases after it.
 R5390000: the spec's loop phase keeps its injected busy loop on after its window until the effects
 director has shed a stage, polling the page root's `data-fx-shed` (`waitForShedStage`, up to
 `FRAME_PROBE_SHED_WAIT_SECONDS`), and fails if the stage stays below `SHED_LOOPS`.
