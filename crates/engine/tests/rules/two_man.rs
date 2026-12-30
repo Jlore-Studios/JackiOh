@@ -44,7 +44,7 @@ fn land_at(s: &mut Scenario, def_id: &str, at: ZoneSlot) -> String {
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
     let options = PlaceOnFieldOptions { stack: Some(true) };
     assert!(place_standing_on_field(state, &mut card, at, options));
-    run_on_sink(state, |sink| state_check(sink));
+    run_on_sink(state, state_check);
     card.id
 }
 
@@ -151,7 +151,7 @@ fn r10343020_a_card_stacked_on_a_pair_covers_both_and_the_pair_comes_back() {
             .all(|id| is_buried(s.state(), &live(s.state(), *id)))
     );
     live_mut(s.state_mut(), &cover).damage = 1;
-    run_on_sink(s.state_mut(), |sink| state_check(sink));
+    run_on_sink(s.state_mut(), state_check);
     assert_eq!(pile(&s, P1, 1), [mate.clone(), me.clone()]);
     assert!(is_rear(s.state(), &live(s.state(), &me)));
     assert!(aims(&s, P1, &me).is_empty(), "both came back sick (R1829000)");
@@ -183,7 +183,7 @@ fn r10343021_the_front_is_aimed_at_and_takes_the_hits_and_strike_backs_of_both()
     let offered = aims(&s, P2, &enemy);
     assert!(offered.contains(&mate) && !offered.contains(&me));
     s.attack(enemy.as_str(), mate.as_str());
-    assert_eq!(pile(&s, P1, 1), [me.clone()], "the front fell");
+    assert_eq!(pile(&s, P1, 1), [me.as_str()], "the front fell");
     let me = live(s.state(), &me);
     assert_eq!((me.damage, me.two_man), (0, None));
     s.end_turn();
@@ -196,8 +196,8 @@ fn r10343021_a_front_falling_on_its_own_turn_leaves_the_back_unit_awake() {
     let me = fighter(&s, P1);
     let mate = land(&mut s, SHIELD_MATE, P1, 1);
     live_mut(s.state_mut(), &mate).damage = 5;
-    run_on_sink(s.state_mut(), |sink| state_check(sink));
-    assert_eq!(pile(&s, P1, 1), [me.clone()]);
+    run_on_sink(s.state_mut(), state_check);
+    assert_eq!(pile(&s, P1, 1), [me.as_str()]);
     assert!(!aims(&s, P1, &me).is_empty(), "it was in play all along");
 }
 
@@ -259,7 +259,7 @@ fn r10343024_an_enemy_behind_the_named_card_holds_burn_that_comes_back() {
         "its own Burn hits it"
     );
     live_mut(s.state_mut(), &stoker).damage = 9;
-    run_on_sink(s.state_mut(), |sink| state_check(sink));
+    run_on_sink(s.state_mut(), state_check);
     s.end_turn().end_turn();
     assert_eq!(
         (damage_on(&s, &wall), burn(&s)),
