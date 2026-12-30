@@ -94,7 +94,6 @@ mod tests {
             fn r927_start_of_turn_adds_one_radiant_ky_or_cn_card_not_chinese() {
                 let mut s = standing("printer", false);
                 let before: Vec<String> = s.hand(P1).iter().map(|card| card.id.clone()).collect();
-                // The turn draw plus the Printer's card.
                 s.start_turn();
                 let hand = s.hand(P1);
                 assert_eq!(hand.len(), before.len() + 2);

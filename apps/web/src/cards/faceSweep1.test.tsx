@@ -20,7 +20,6 @@ describe("every catalog card draws its face once", () => {
   it("R503 the face sweep deals each catalog card once across its files, at most 36 faces a test", () => {
     const tests = Array.from({ length: SWEEP_FILES }, (_, file) => testsOfFile(file)).flat();
     const cards = tests.flatMap((test) => test.ids);
-    // The files' lists are disjoint and together hold every card.
     expect(new Set(cards).size).toBe(cards.length);
     expect(new Set(cards)).toEqual(new Set(Object.keys(CATALOG)));
     expect(facesIn(cards)).toBe(2 * Object.keys(CATALOG).length);

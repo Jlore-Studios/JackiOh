@@ -192,7 +192,6 @@ mod r451_the_last_spell_played_game_wide_classic_c57 {
                 stamped: None,
             })
         );
-        // With nothing to copy, it records nothing.
         let fresh = play(&game("r451-echo-empty"), P1, &PA.echo_copy.id, false);
         assert_eq!(query::last_spell_played(&fresh), None);
     }
@@ -232,7 +231,6 @@ mod r451_the_last_face_up_card_each_player_played_ai_autocomplete {
             face_up(&PA.field.id, CardType::FieldSpell)
         );
         assert_eq!(query::last_face_up_played(&state, P2), None);
-        // The records are copies: writing one changes nothing.
         let mut read = query::last_face_up_played(&state, P1);
         if let Some(read) = read.as_mut() {
             read.def_id = "nothing".to_string();
@@ -243,7 +241,6 @@ mod r451_the_last_face_up_card_each_player_played_ai_autocomplete {
         );
     }
 
-    /// R1121000.
     #[test]
     fn r1121000_an_echo_of_an_ai_spell_leaves_the_last_face_up_play_where_it_was() {
         let mut state = game("r1121000-echo-ai");

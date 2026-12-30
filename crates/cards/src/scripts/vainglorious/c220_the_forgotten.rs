@@ -65,7 +65,6 @@ mod tests {
     const OLD: &str = "stand-in (0) Spell";
 
     fn hand_of(radiant: bool, extra: &[Value]) -> Scenario {
-        // Stockpile keeps a play open, so no turn ends by itself.
         let mut hand = vec![card_spec(ID, radiant), json!(FILLER)];
         hand.extend(extra.iter().cloned());
         scenario(json!({

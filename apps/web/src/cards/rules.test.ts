@@ -931,7 +931,6 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
         { text: "ranks", term: "Rank" },
       ]),
     );
-    // The short forms the faces show.
     expect(termsIn("Ranks apply; your Units are BOOSTED 3 ranks.")).toEqual(["Rank"]);
     expect(termsIn("Vainglorious ranks apply.")).toEqual(["Rank"]);
     // A letter after "rank" keeps the compound plain: "lower-ranked", "top-ranked", "Ranked Lobby".

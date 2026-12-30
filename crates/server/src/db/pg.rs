@@ -11525,7 +11525,6 @@ mod tests {
                     let width = CARD_TALLIES_KEY_COLUMNS + TALLY_COLUMN_COUNT + if drills { 2 } else { 0 };
                     assert_eq!(selected(own), width, "{sql}");
                     assert_eq!(selected(rolled), width, "{sql}");
-                    // each branch keeps the sources, and with a list of patches the list, in `any(…)`
                     assert_eq!(
                         sql.matches("= any($").count(),
                         2 * (1 + usize::from(filters.patches)),

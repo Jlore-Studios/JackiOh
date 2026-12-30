@@ -65,7 +65,6 @@ fn r4587000_two_in_one_turn_add_up_and_an_older_one_is_replaced() {
         Some(1)
     );
 
-    // A past turn's record is replaced, not added to.
     state.turn += 1;
     buff(&mut state, &mut bench, &unit.id, 3, rush());
     assert_eq!(attack_of(&state, &unit.id), 5);

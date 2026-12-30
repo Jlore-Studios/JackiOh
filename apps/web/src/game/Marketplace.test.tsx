@@ -315,7 +315,6 @@ describe("R3047002 R7580003 a Buffed offer is drawn with its Buffs on it and a l
       "Draw 2 → 3",
     ]);
     expect(stockpile.querySelector(".market-price")).toHaveTextContent("38 Credits");
-    // A plain offer is its printed face, with no line.
     const plain = lot(2);
     expect(screen.queryByTestId(testid.marketBuffs(2))).toBeNull();
     expect(plain.querySelector(".marketplace-face [data-tuned]")).toBeNull();

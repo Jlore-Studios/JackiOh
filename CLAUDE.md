@@ -119,6 +119,7 @@ cargo test --workspace --tests --features jackioh-engine/testkit,jackioh-engine/
 cargo test -p jackioh-scans        # the repository's text scans, in under a minute: no build of the game (crates/scans)
 cargo jackioh catalog check        # catalog.json's shape and its census of cards and tokens by set
 cargo jackioh patches check        # every catalog change claimed by exactly one pending fragment
+cargo jackioh comments check       # each crate's and app's comments under their ceiling (comment-density.json): run it before you push, and over it cut comments, never raise the ceiling
 cargo jackioh spec check           # rule 3: ruling notes vs proving tests vs R-ids cited in code
 cargo jackioh spec next <N>        # rule 3: the lowest ruling id free in issue N's block
 cargo jackioh fuzz --seeds 200     # CI's fuzz gate: random-policy games with replay hashing; --from <seed> --seeds 1 replays one failing seed

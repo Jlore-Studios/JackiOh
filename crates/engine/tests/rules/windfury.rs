@@ -87,7 +87,6 @@ mod r636_windfury {
 
         state = attack_hero(&state, 1);
         assert_eq!(state.players.p2.hero.health, 27);
-        // After one attack it may declare another, in `legalActions` and in the reducer.
         assert!(offers_attack(&state, unit_in(&state, P1, 1)));
 
         state = attack_hero(&state, 1);
@@ -101,7 +100,6 @@ mod r636_windfury {
             }
         );
 
-        // A third is refused like any unit's second, and `legalActions` no longer lists it.
         assert!(!offers_attack(&state, unit_in(&state, P1, 1)));
         expect_refusal(act_result(&state, attack_body(&state, 1)).error, "already acted");
         assert_eq!(state.players.p2.hero.health, 24);
@@ -240,7 +238,6 @@ mod r636_windfury {
             .push(Keyword::Windfury);
         let next = attack_hero(&state, 1);
         let after = unit_in(&next, P1, 1);
-        // One attack made, one left, and the duelist's own switch still unspent.
         assert!(has_exertion(&next, after, ExertionKind::Attack));
         assert!(has_exertion(&next, after, ExertionKind::Switch));
     }

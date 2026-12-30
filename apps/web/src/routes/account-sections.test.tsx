@@ -157,7 +157,6 @@ describe("R3733000 the account screen's sections", () => {
       for (const row of where.filter((one) => one.section === section)) {
         expect(await within(panel).findByTestId(row.testid), `${section}: ${row.testid}`).toBeInTheDocument();
       }
-      // Sign out is at the foot of the list, whichever section is open.
       expect(screen.getByTestId(accountTestid.signOut)).toBeInTheDocument();
       expect(screen.getByTestId(accountTestid.list).lastElementChild).toContainElement(screen.getByTestId(accountTestid.signOut));
       cleanup();
@@ -170,7 +169,6 @@ describe("R3733000 the account screen's sections", () => {
       const item = await screen.findByTestId(accountTestid.listItem(section));
       expect(item, section).toHaveAttribute("aria-current", "page");
       expect(item).toHaveAttribute("href", `/account?section=${section}`);
-      // Notifications holds `/daily`'s own panel, a region of the same name inside the section's.
       expect(screen.getAllByRole("region", { name: item.textContent ?? "" }).length).toBeGreaterThan(0);
       expect(screen.getByTestId(accountTestid.screen).querySelector(".account-layout")).toHaveAttribute("data-open", "section");
       cleanup();

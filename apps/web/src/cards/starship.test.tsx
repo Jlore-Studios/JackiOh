@@ -275,7 +275,6 @@ describe("R3333000: a Starship's picture is built from what it holds", () => {
     const ten = PIECE_IDS.filter((_, k) => k % 5 === 0);
     for (const a of ten) for (const b of ten) lists.push(pieces([a, b]));
     for (let n = 3; n <= STARSHIP_MODULES_MAX; n += 1) lists.push(pieces(PIECE_IDS.slice(0, n)));
-    // A Radiant piece is drawn gilded on a base hull.
     lists.push([{ defId: BEAM, radiant: true }], [{ defId: SHIELD, radiant: false }, { defId: BEAM, radiant: true }]);
     const keys = new Set(lists.map((list) => list.map((piece) => `${piece.defId}${piece.radiant ? "*" : ""}`).join(",")));
     expect(keys.size).toBe(lists.length);
@@ -285,7 +284,6 @@ describe("R3333000: a Starship's picture is built from what it holds", () => {
     }
     // The memo key holds what the picture is drawn from, so two lists never share a cached picture.
     expect(new Set(lists.map((list) => starshipArtKey(starshipArtOf(list, false, undefined, false)))).size).toBe(lists.length);
-    // Each piece's module, in its own paint, is on the hull, oldest first.
     const list = pieces([BEAM, DRILL, SHIELD, CAPSULE]);
     const svg = shipSvg(list, true);
     const at = list.map((piece) => {
@@ -317,7 +315,6 @@ describe("R3333000: a Starship's picture is built from what it holds", () => {
       expect(starshipDesignOf(false, name), name).toBe("shipyard");
       expect(starshipDesignOf(true, name), name).toBe(STARSHIP_DESIGN_NAMES[name]);
     }
-    // A name no design has still wears one of the seven, the same each time.
     const odd = starshipDesignOf(true, "The Unlisted Barge");
     expect(LAUNCHED_DESIGNS).toContain(odd);
     expect(starshipDesignOf(true, "The Unlisted Barge")).toBe(odd);
@@ -442,7 +439,6 @@ describe("R3335000: a launched Starship wears its seat's Starship cosmetics", ()
     const trail = found(TRAILS[look.starshipTrail]);
     const skin = found(PIECE_SKINS[look.starshipPieceSkin]);
     const ship = starshipArtOf(list, true, named, false, look);
-    // The hull pick's design in place of its name's, and its livery, trail and skin.
     expect(ship).toEqual({ pieces: list, launched: true, design: "corsair", livery, trail, skin, radiant: false });
     // The standard picks keep what it draws without a look: its name's design in its own livery, no trail, no skin.
     const standard = starshipArtOf(list, true, named, false, STARSHIP_LOOK_STANDARD);
@@ -452,7 +448,6 @@ describe("R3335000: a launched Starship wears its seat's Starship cosmetics", ()
     // An id no cosmetic has reads as its kind's standard.
     const unknown = { starshipHull: "starship-hull-gone", starshipLivery: "constructor", starshipTrail: "", starshipPieceSkin: "toString" };
     expect(starshipSvg(starshipArtOf(list, true, named, false, unknown))).toBe(starshipSvg(standard));
-    // The look is drawn, and each pick alone changes the picture and its memo key.
     const svg = starshipSvg(ship);
     expect(svg).not.toBe(starshipSvg(standard));
     expect(starshipSvg({ ...ship, trail: null, skin: null })).toBe(starshipSvg({ ...standard, design: "corsair", livery }));
@@ -464,13 +459,11 @@ describe("R3335000: a launched Starship wears its seat's Starship cosmetics", ()
     }
     expect(svg).toContain(livery.stripe);
     for (const color of [trail.burn, trail.core, trail.streak]) expect(svg).toContain(color);
-    // Each piece's module in its skin's tones over its own paint.
     for (const piece of list) {
       const m = starshipModuleOf(piece.defId);
       expect(svg, piece.defId).toContain(moduleMarkup(m, { ...modulePaint(m), ...skin }));
       expect(svg, piece.defId).not.toContain(moduleMarkup(m, modulePaint(m)));
     }
-    // Every hull pick's design is the one drawn.
     for (const [id, design] of Object.entries(HULL_DESIGNS)) {
       if (design === null) continue;
       const worn = starshipArtOf(list, true, named, false, { ...STARSHIP_LOOK_STANDARD, starshipHull: id });
@@ -568,7 +561,6 @@ describe("R3335000: a launched Starship wears its seat's Starship cosmetics", ()
     }
     const every = LOOK_KINDS.flatMap((kind) => Object.keys(STARSHIP_LOOK_RECORDS[kind]));
     expect(new Set(every).size).toBe(every.length);
-    // Every registry entry of the four kinds has its look, and every look is a registry entry of its kind.
     for (const kind of LOOK_KINDS) {
       expect(cosmeticsOf(kind).map((cosmetic) => cosmetic.id).sort(), kind).toEqual(Object.keys(STARSHIP_LOOK_RECORDS[kind]).sort());
       expect(DEFAULT_CARD_COSMETICS[kind], kind).toBe(STARSHIP_LOOK_STANDARD[kind]);
@@ -603,7 +595,6 @@ describe("R3335000: a launched Starship wears its seat's Starship cosmetics", ()
         expect(starshipSvg({ ...starshipArtOf(biggest, true, named, radiant), design: design.id }).length, design.id).toBeLessThan(largest);
       }
       expect(shipSvg(biggest, false, named, radiant).length).toBeLessThan(largest);
-      // In every livery, trail and skin.
       for (const livery of Object.values(LIVERIES)) {
         for (const trail of Object.values(TRAILS)) {
           for (const skin of Object.values(PIECE_SKINS)) {
@@ -771,7 +762,6 @@ describe("R3334000: a Dormant Starship's shipyard idles", () => {
       setReducedMotion(false);
       writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
     }
-    // Back on, it idles again.
     expect(idlesOn([docked()])).toHaveLength(1);
   });
 
@@ -784,7 +774,6 @@ describe("R3334000: a Dormant Starship's shipyard idles", () => {
     expect(mine.length + theirs.length).toBeGreaterThan(COSMETIC_FOIL_ANIMATED_MAX);
     expect(idlesOn(mine, theirs)).toHaveLength(COSMETIC_FOIL_ANIMATED_MAX);
     cleanup();
-    // Their slots freed, one ship idles again.
     expect(idlesOn([dormantStarship("p1", [BEAM], { instanceId: "ship" })])).toHaveLength(1);
   });
 });

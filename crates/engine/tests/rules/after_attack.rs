@@ -191,7 +191,6 @@ mod script_after_attack {
         })));
         let resumed = game.state().clone();
         assert_eq!(resumed.pending, None);
-        // The Death finishes, then the hook, with the check's kill and its attacker alive.
         assert_eq!(
             notes(&resumed),
             vec![
@@ -313,7 +312,6 @@ mod r2396000_whenever_this_attacks {
         game.play(input(json!({
             "type": "attack", "attackerId": fused.id, "targetId": blocker.id, "playerId": "p1"
         })));
-        // The fused card died: its "Whenever" part ran as the snapshot, its "After" part did nothing.
         assert!(
             game.state()
                 .players

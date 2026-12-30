@@ -3605,7 +3605,6 @@ mod tests {
             );
             let id = s.unit_at(PlayerId::P1, 1).id;
             s.card_mut(&id).granted_keywords.push(Keyword::Cleave);
-            // The Golem has Taunt, so its neighbor needs it to be attacked.
             let target = s.unit_at(PlayerId::P2, 2).id;
             s.card_mut(&target).granted_keywords.push(Keyword::Taunt);
             assert_eq!(

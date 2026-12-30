@@ -10458,7 +10458,6 @@ pub(crate) mod tests {
             assert_eq!(forcing.dealt_none_line(seeds), None);
         }
 
-        /// The changed-handicap rotation stays capped and announces its Medium/Hard games.
         #[test]
         fn changed_handicap_rotation_stays_capped_and_announces_medium_hard() {
             const {

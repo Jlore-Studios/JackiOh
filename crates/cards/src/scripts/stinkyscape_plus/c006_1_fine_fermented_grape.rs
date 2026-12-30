@@ -149,7 +149,6 @@ mod tests {
         let grapes = |s: &Scenario| -> Vec<String> {
             leaves(s, &s.card(&id).def_id).into_iter().filter(|leaf| leaf != ID).collect()
         };
-        // Each of p1's turn ends fuses one, the opponent's between them none.
         for turn in 0..simple.len() {
             if turn > 0 {
                 s.end_turn();

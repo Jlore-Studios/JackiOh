@@ -369,7 +369,6 @@ describe("R1655000 the board's cards and the picks of each card", () => {
     expect(optionFrame()).toBeNull();
     cleanup();
 
-    // A Discover's cards are offered, not the viewer's copies yet.
     const discover = baseView({ ...hand, pending: pendingFor("discover", [{ key: `mode:${OWN}`, label: "Own", defId: OWN }]) });
     render(
       <WearerProvider seat="p1">
@@ -636,7 +635,6 @@ describe("R1834004 the other seat wears its frozen loadout", () => {
     expect(mythic?.getAttribute("data-cosmetic-foil")).toBeNull();
     expect(mythic?.getAttribute("data-finish")).toBe(THEIR_FINISH);
     expect(mythic?.getAttribute("data-frame")).toBe(THIRD_BORDER);
-    // A Radiant face wears none of the three.
     const radiant = faceOf("p2", "core-022");
     expect(radiant?.getAttribute("data-radiant-face")).toBe("true");
     for (const attribute of ["data-cosmetic-foil", "data-finish", "data-frame"]) expect(radiant?.getAttribute(attribute), attribute).toBeNull();

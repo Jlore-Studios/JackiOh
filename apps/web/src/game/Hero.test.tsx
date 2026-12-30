@@ -246,7 +246,6 @@ describe("#2877 the hero's status tray", () => {
     fireEvent.click(more());
 
     let list = open();
-    // The list is a portal into the body, and the chip names it.
     expect(list.parentElement).toBe(document.body);
     expect(more()).toHaveAttribute("aria-controls", list.getAttribute("id"));
     expect(more()).toHaveAttribute("aria-expanded", "true");

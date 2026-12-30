@@ -388,7 +388,6 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
         // Row open: R690 skips the (X)-cost Unit for the older one.
         state.players.p1.units[0] = None;
         assert_eq!(takes(state), Some(older.id.clone()));
-        // Both rows full: the read names nothing.
         put_at(state, &body.id, slot(P1, Row::Units, 1));
         for lane in 2..=5 {
             put_at(state, &plain_trap.id, slot(P1, Row::Backrow, lane));

@@ -145,7 +145,6 @@ mod tests {
             let target = s.unit_at(PlayerId::P2, 2);
             s.play("traininggrounds-046", json!({ "targets": pick::instance(&target) }));
 
-                // Target's lane and its neighbours across the line: untouched.
             s.expect_in_zone(&across_left, "field");
             s.expect_in_zone(&across_target, "field");
             s.expect_in_zone(&across_right, "field");

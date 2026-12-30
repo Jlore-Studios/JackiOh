@@ -549,7 +549,6 @@ describe("B17: everything Card.tsx rendered before, it still renders", () => {
     expect(inside(counted, '.counter.counter-plague[data-counter="plague"]')).toHaveTextContent("2");
     expect(inside(counted, ".counter-burn").getAttribute("title")).toBe("Burn Counters");
     expect(inside(counted, ".counter-toxic").getAttribute("title")).toBe("Toxic Counters");
-    // A unit with neither draws neither.
     const plain = cardRoot(yourUnit(view, 1).instanceId);
     expect(plain.querySelector(".counter-burn")).toBeNull();
     expect(plain.querySelector(".counter-toxic")).toBeNull();
@@ -679,7 +678,6 @@ describe("B18: Card picks its form from its props", () => {
       expect(name.textContent, u.defId).toBe(nameOf(u.defId));
       // R3339000: edge to edge for a full-art card and for an art-first one (Legendary or Mythic), up to the frame for the rest.
       expect(art.classList.contains("cf-art--full"), u.defId).toBe(printsFullArt(u.defId) || cf.getAttribute("data-art-first") === "true");
-      // Its stats, cost and chips stay on the face, full art or not.
       expect(inside(cf, ".stat-attack").getAttribute("data-attack"), u.defId).toBe(String(u.attack));
       inside(cf, ".cost-gem");
     }
@@ -815,7 +813,6 @@ describe("B19: what a face-up root adds", () => {
     expect(handRoot(curvature.instanceId).querySelector(".cf-cat-ears")).not.toBeNull();
     // No other card wears them: none has a granted tag.
     expect(document.querySelectorAll(".cf-cat-ears")).toHaveLength(2);
-    // A Felinor the definition prints is no grant, and with no definition to read there are none.
     expect(wearsCatEars(["Felinor"], ["Felinor"])).toBe(false);
     expect(wearsCatEars(undefined, ["Human"])).toBe(false);
     expect(wearsCatEars(["Human", "Felinor"], undefined)).toBe(false);
@@ -1287,7 +1284,6 @@ describe("#3633 a card draws again only for what it draws", () => {
     const prev = base();
     // A queue step hands every card a new map: one naming only other cards is the same to this one.
     expect(CardModule.sameCardProps(prev, { ...prev, animating: new Map([["card-u8", "destroyed"]]) as AnimatingMap })).toBe(true);
-    // The target and the pops a parent builds anew each render count by what they hold.
     expect(CardModule.sameCardProps(prev, { ...prev, target: { on: "unit", instanceId: "u1", side: "you", lane: 1 }, pops: { damage: 2 } })).toBe(true);
     expect(CardModule.sameCardProps(prev, { ...prev, pops: { damage: 3 } })).toBe(false);
     expect(CardModule.sameCardProps(prev, { ...prev, target: { on: "unit", instanceId: "u1", side: "you", lane: 2 } })).toBe(false);

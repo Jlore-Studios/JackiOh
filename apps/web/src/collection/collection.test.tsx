@@ -1432,7 +1432,6 @@ describe("R1655000 a card in context", () => {
   });
 
   it("R3343002 a Mythic's and a Legendary's Default rung is named and pictured by its default look, and its ladder starts above it", () => {
-    // Ceaseless Void, a Mythic Unit, and Silly Silas, a Legendary Unit, owning nothing.
     const VOID = "core-100";
     const SILAS = "core-052";
     const ladderOn = (defId: string, variant: string) => cardLadders(defId, () => false).find((ladder) => ladder.variant === variant);
@@ -1591,7 +1590,6 @@ describe("R3015007 a held token on a ladder", () => {
       expect(screen.queryByTestId(T.preview)).toBeNull();
     };
 
-    // Each variant's next level offers the cheapest held token covering it.
     for (const [id, words] of [
       [VERSION_ANIMATED_ID, "an Epic token"],
       [VERSION_FULL_ART_ID, "a Legendary token"],

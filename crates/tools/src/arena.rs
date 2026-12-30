@@ -2387,7 +2387,6 @@ mod tests {
         assert_eq!(report.records.len(), 4);
         assert!(report.tally.contains("\"deals\":2"), "{}", report.tally);
 
-        // A finished save, run again, plays nothing and prints its tally again.
         let file = std::fs::read(&path).unwrap();
         let calls = std::sync::atomic::AtomicUsize::new(0);
         let counting = |games: &[ArenaGame]| -> anyhow::Result<Vec<ArenaOutcome>> {

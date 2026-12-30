@@ -3107,7 +3107,6 @@ mod player_stats {
         assert_eq!(ids_of(&third), vec![e.id.clone()], "{}", harness.name);
         assert!(page_by_cursor(harness, 2, third.last()).await.is_empty());
 
-        // A row dropping behind the cursor is met later, not lost.
         put(harness, &a, 1, now + 6).await;
         let after_drop = page_by_cursor(harness, 2, first.last()).await;
         assert_eq!(ids_of(&after_drop), vec![tie_second.id.clone(), d.id.clone()], "{}", harness.name);
@@ -3143,7 +3142,6 @@ mod player_stats {
         }
         assert_eq!(walked, expected, "{}: by cursor", harness.name);
 
-        // A cursor standing on the banned row's own key still skips it.
         let on_banned = json!({ "games": 9, "updatedAt": now, "profileId": banned.id });
         let after_banned = page_by_cursor(harness, 10, Some(&on_banned)).await;
         assert_eq!(ids_of(&after_banned), vec![shown_2.id.clone()], "{}", harness.name);
@@ -8842,7 +8840,6 @@ mod social {
             expected,
             "blocked either way, unblocked kept"
         );
-        // The other side sees the same pair: a stands blocked for b and for c.
         let from_b = q!(harness, blocks_with(&b.id, &[a.id.clone(), c.id.clone(), d.id.clone()]));
         assert_eq!(from_b, [a.id.clone()].into());
         for who in [&b, &c, &d] {
@@ -9425,7 +9422,6 @@ mod social {
         q!(harness, shares_put(&share(&over, &a.id, &b.id, now - 3_000)));
         q!(harness, shares_put(&share(&over, &c.id, &b.id, now - 1_000)));
         q!(harness, shares_put(&share(&live, &a.id, &b.id, now - 1_000)));
-        // a held no seat in `elsewhere`: kept, never read.
         q!(harness, shares_put(&share(&elsewhere, &a.id, &b.id, now - 1_000)));
 
         assert_eq!(q!(harness, shares_by(&over, &a.id)), vec![b.id.clone(), d.id.clone()]);
@@ -10104,7 +10100,6 @@ mod battlegrounds {
         (row.version, row.saved_at, row.state) = (3, now + 1, Some("{}".to_string()));
         assert_eq!(q!(harness, battlegrounds_get(&row.id)), Some(row.clone()));
 
-        // The end keeps the places and nothing of the lobby, and is the last write.
         for (seat, place) in row.seats.iter_mut().zip([2, 1, 3]) {
             (seat.place, seat.over) = (Some(place), true);
         }
@@ -10131,7 +10126,6 @@ mod battlegrounds {
         q!(harness, battlegrounds_create(&row));
         assert_eq!(q!(harness, battlegrounds_get(&row.id)), Some(row.clone()));
 
-        // A save names no loadout, and changes none. One seat is out before the end.
         let mut written = save(&row, Some("{}"), now + 1);
         written.seats.iter_mut().for_each(|seat| seat.loadout = None);
         (written.seats[0].place, written.seats[0].over) = (Some(3), true);
@@ -10211,7 +10205,6 @@ mod battlegrounds {
         q!(harness, battlegrounds_create(&next));
         assert_eq!(q!(harness, battlegrounds_live_for(&a.id)), Some(next.id.clone()));
 
-        // Both over: the account may go, and its seats stay, empty.
         let mut end = save(&next, None, now);
         end.voided = true;
         end.seats.iter_mut().for_each(|seat| seat.over = true);
@@ -10249,7 +10242,6 @@ mod battlegrounds {
         let taken = BgLobby { code: first.code.clone(), ..lobby(&b, now) };
         assert_eq!(q!(harness, bg_lobbies_create(&taken)), BgLobbyWrite::Changed);
 
-        // Everything of it changes at once, two people swapping seats among it.
         let mut next = first.clone().stamped(now + 5);
         (next.seats, next.pace) = (vec![seated(&b, 1), seated(&a, 0)], BgPace::Fast);
         assert_eq!(q!(harness, bg_lobbies_write(&next)), BgLobbyWrite::Done);
@@ -10260,7 +10252,6 @@ mod battlegrounds {
         next.seats.swap(0, 1);
         assert_eq!(q!(harness, bg_lobbies_write(&next)), BgLobbyWrite::Done);
 
-        // Nobody is in two, however they would get there, and the refused write leaves nothing once undone.
         let mut other = lobby(&c, now);
         assert_eq!(q!(harness, bg_lobbies_create(&other)), BgLobbyWrite::Done);
         let both = BgLobby { seats: vec![seated(&c, 0), seated(&b, 1)], ..other.clone() }.stamped(now);
@@ -14997,12 +14988,10 @@ mod daily {
             );
         }
         assert_eq!(q!(harness, push_subs_count(&a.id)), 10, "{}", harness.name);
-        // Another account's devices are not counted.
         let other = push_sub(&b.id, "https://push.example.test/other", now);
         q!(harness, push_subs_add(&other));
         assert_eq!(q!(harness, push_subs_count(&a.id)), 10, "{}", harness.name);
         assert_eq!(q!(harness, push_subs_count(&b.id)), 1, "{}", harness.name);
-        // An endpoint moving to another profile moves its count along.
         let moved = PushSubRow { profile_id: b.id.clone(), ..held[0].clone() };
         q!(harness, push_subs_add(&moved));
         assert_eq!(q!(harness, push_subs_count(&a.id)), 9, "{}", harness.name);
@@ -15013,7 +15002,6 @@ mod daily {
             "{}",
             harness.name
         );
-        // A delete takes its count away.
         assert!(q!(harness, push_subs_delete(&held[1].endpoint, Some(&a.id))), "{}", harness.name);
         assert_eq!(q!(harness, push_subs_count(&a.id)), 8, "{}", harness.name);
         assert_eq!(
@@ -15028,7 +15016,6 @@ mod daily {
     async fn s913_daily_notify_and_push_subs_batch_reads_match_the_single_reads(harness: &StoreHarness) {
         let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
-        // `b` holds several devices; `a` and `c` hold none.
         let first = push_sub(&b.id, "https://push.example.test/one", now - 3_000);
         let second = push_sub(&b.id, "https://push.example.test/two", now - 2_000);
         let third = push_sub(&b.id, "https://push.example.test/three", now - 1_000);
@@ -15339,7 +15326,6 @@ mod daily {
             "{}: random with the oldest",
             harness.name
         );
-        // The claim holds to the same filter.
         assert_eq!(
             q!(
                 harness,
@@ -17260,7 +17246,6 @@ mod r7861000_bot_arena {
         );
         assert!(q!(harness, bot_arena_tickets_open()).is_empty(), "{}", harness.name);
         assert_eq!(q!(harness, bot_arena_held(&a.id)), 0, "{}", harness.name);
-        // A closed ticket frees its token for another.
         q!(harness, bot_arena_tickets_insert(&ticket(harness, &id(), &a1, &a.id, 700)));
     }
 
@@ -17345,11 +17330,9 @@ mod r7861000_bot_arena {
         // An old closed ticket under a newer open one.
         let under_open = closed(of(queued, 100), Cancelled, 200);
         let open = of(queued, 300);
-        // Another owner's only ticket: the others' later ones are not newer than it.
         let only = closed(ticket(harness, &id(), alone, &rival.id, 50), Cancelled, 60);
         // Two enqueued at once: the id decides which is newest.
         let twins = [closed(of(tied, 100), Cancelled, 200), closed(of(tied, 100), Cancelled, 200)];
-        // An open ticket older than a closed one.
         let old_open = of(waiting, 10);
         let after_it = closed(of(waiting, 20), Cancelled, 30);
 
@@ -17431,7 +17414,6 @@ mod r7861000_bot_arena {
                 row.id
             );
         }
-        // Put back as they were, so they go again; nothing else is left to take.
         assert_eq!(
             q!(harness, bot_arena_tickets_purge(cutoff)),
             ArenaTicketsPurged { tickets: 4, addresses: 0 },
@@ -17889,7 +17871,6 @@ mod r7862000_bot_people {
         let [owner, rival, other] = active_profiles::<3>(harness).await;
         let name = harness.name;
         let now = harness.now();
-        // Revoked, as a token may be in the middle of its game.
         let (token, idle) = (id(), id());
         q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "runner", Some(now))));
         q!(harness, bot_tokens_insert(&token_row(&idle, &owner.id, "idle", None)));
@@ -18057,7 +18038,6 @@ mod r8356000_puzzles {
         let name = &harness.name;
         assert_eq!(counted(q!(harness, puzzles_pick(&pick(Some(&p1.id), None)))), Some(2), "{name}");
         assert_eq!(counted(q!(harness, puzzles_pick(&pick(Some(&p2.id), None)))), Some(3), "{name}");
-        // The count is of all there is to pick from, whatever the offset.
         assert_eq!(counted(q!(harness, puzzles_pick(&pick(None, Some(2))))), Some(3), "{name}");
         assert_eq!(counted(q!(harness, puzzles_pick(&pick(None, Some(3))))), None, "{name}");
         for id in ["c-990", "c-900"] {
@@ -18098,7 +18078,6 @@ mod r8356000_puzzles {
         assert_eq!(picked(q!(harness, puzzles_pick(&pick(Some(&p1.id), None)))), Some("p-900".to_string()));
         assert_eq!(picked(q!(harness, puzzles_pick(&pick(Some(&p2.id), None)))), Some("p-950".to_string()));
         assert_eq!(q!(harness, puzzles_pick_count(&pick(Some(&p1.id), None))), 1, "{}", harness.name);
-        // By offset, in id order.
         assert_eq!(picked(q!(harness, puzzles_pick(&pick(None, Some(1))))), Some("p-950".to_string()));
         assert_eq!(picked(q!(harness, puzzles_pick(&pick(None, Some(2))))), None, "{}", harness.name);
 
@@ -18129,11 +18108,9 @@ mod r8356000_puzzles {
         assert!(q!(harness, puzzles_insert(&daily("s-b", DAY, Tier::Easy))), "{}", harness.name);
         assert!(!q!(harness, puzzles_insert(&daily("s-c", DAY, Tier::Easy))), "{}", harness.name);
         assert_eq!(q!(harness, puzzles_get("s-c")), None, "{}", harness.name);
-        // Another tier and another day are slots of their own.
         assert!(q!(harness, puzzles_insert(&daily("s-d", DAY, Tier::Hard))), "{}", harness.name);
         assert!(q!(harness, puzzles_insert(&daily("s-e", "2026-12-21", Tier::Easy))), "{}", harness.name);
         assert!(q!(harness, puzzles_insert(&puzzle("s-pool", Tier::Easy, 900.0))), "{}", harness.name);
-        // Retired, the slot takes its replacement, and still only one.
         q!(harness, puzzles_retire("s-b", 30, "rules_changed"));
         assert!(q!(harness, puzzles_insert(&daily("s-a", DAY, Tier::Easy))), "{}", harness.name);
         assert!(!q!(harness, puzzles_insert(&daily("s-c", DAY, Tier::Easy))), "{}", harness.name);
@@ -18214,7 +18191,6 @@ mod r8356000_puzzles {
         );
         assert_eq!((held.attempts, held.solves), (1, 1), "{name}: its attempts are kept");
         assert_ne!(held.created_at, 99, "{name}");
-        // An id of another kind is left as it is.
         q!(harness, puzzles_put_hall(&hall("h-pool", 2000.0)));
         let pool = q!(harness, puzzles_get("h-pool")).expect("stored");
         assert_eq!((pool.kind, pool.glicko.rating), (PuzzleKind::Generated, 900.0), "{name}");
@@ -18689,7 +18665,6 @@ mod r8356000_puzzles {
         q!(harness, rush_insert(&battle));
         q!(harness, rush_insert(&rush(&p2.id, &["r-1"])));
         assert_eq!(q!(harness, rush_open(&p1.id)), [first.clone(), battle.clone()], "{}", harness.name);
-        // More answers than puzzles dealt is refused.
         first.score = 2;
         assert!(call!(harness, rush_put(&first)).is_err(), "{}", harness.name);
         first.puzzles = vec!["r-1".to_string(), "r-2".to_string(), "r-3".to_string()];
@@ -18954,7 +18929,6 @@ mod r8984000_own_games {
         bind(harness, Some(&challenge), None, x, &theirs).await;
         a_game(harness, (o_id, p_id), (p_id, o_id), off, (Some(o_id), "concede"), now).await;
 
-        // Arena games, either seat.
         an_arena_game(harness, (o_id, &mine), (x, &theirs), Some(o_id), "hero-death", now).await;
         an_arena_game(harness, (x, &theirs), (o_id, &mine), None, "match-ceiling", now).await;
 

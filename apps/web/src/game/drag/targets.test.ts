@@ -341,7 +341,6 @@ describe("lockedZoneAt", () => {
     locked.setAttribute("data-locked", "true");
     expect(lockedZoneAt([locked], plan(["zone-you-units-1"]))?.testid).toBe("zone-you-units-2");
     expect(lockedZoneAt([locked], plan(["zone-you-backrow-1"]))).toBeNull();
-    // One zone of its row among others is enough.
     expect(lockedZoneAt([locked], plan(["zone-you-units-1", "zone-you-backrow-1"]))?.testid).toBe(
       "zone-you-units-2",
     );
