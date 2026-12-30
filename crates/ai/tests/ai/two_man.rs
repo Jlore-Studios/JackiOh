@@ -68,7 +68,7 @@ fn r10343020_the_unit_behind_is_worth_what_it_is_and_a_covered_one_is_not() {
 fn r10343020_the_unit_behind_threatens_the_face_and_finds_the_lethal() {
     let mut state = board(
         json!({ "field": [GLASS] }),
-        json!({ "field": [GLASS], "health": 4 }),
+        json!({ "field": [GLASS], "health": 5 }),
     );
     land(&mut state, SHIELD, HUMAN);
     assert_eq!(face_threat(&state, HUMAN), 5, "both of the pair may swing");
@@ -81,5 +81,5 @@ fn r10343020_the_unit_behind_threatens_the_face_and_finds_the_lethal() {
         AI_BUDGET.lethal_nodes,
         Prices::NONE,
     );
-    assert!(line.is_some_and(|line| line.len() == 1));
+    assert_eq!(line.as_ref().map(Vec::len), Some(2), "1 and 4: {line:?}");
 }
