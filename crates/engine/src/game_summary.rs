@@ -1264,6 +1264,8 @@ pub fn recorded_start(input: &FoldArgs) -> GameState {
         deck_sets: input.deck_sets.clone(),
         // R6369000: or its pools prefer no format.
         format: input.format,
+        // R10375001: or its empty decks are refused.
+        jlards: input.jlards,
         ..Default::default()
     })
 }

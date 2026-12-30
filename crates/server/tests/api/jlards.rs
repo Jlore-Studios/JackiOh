@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use jackioh_engine::config::JLARDS_EDITION;
 use jackioh_engine::{ActionBody, ActionType, PlayerId};
-use jackioh_server::actor::engine::{Pinned, legal_actions};
+use jackioh_server::actor::engine::{Pinned, legal_actions, summarize_with_swing_turns};
 use jackioh_server::actor::registry::stored_fold_args;
 use jackioh_server::api::queue::try_pair;
 use jackioh_server::app::{App, now_ms};
@@ -268,7 +268,7 @@ async fn assert_ranked_on_its_ladder(app: &Arc<App>, who: &Account) {
         assert_eq!((&standing["ladder"], &standing["record"]["games"]), (&json!(ladder), &json!(games)));
         let board = get(app, who, &format!("/api/leaderboard?ladder={ladder}")).await;
         assert_eq!(board["ladder"], json!(ladder));
-        assert_eq!(board["you"].is_null(), games == 0, "{ladder}: {board}");
+        assert_eq!(board["you"]["placementsPlayed"], json!(games), "{ladder}: {board}");
     }
 }
 
@@ -404,6 +404,12 @@ async fn r10375000_r10375002_a_person_and_a_bot_play_a_ranked_game_no_statistic_
     assert_ranked_on_its_ladder(&app, &a).await;
     let rated = q!(app, ranked_bot(&bot_id, Ladder::Jlards)).expect("the bot's rating on its ladder");
     assert_eq!(rated.games, 1, "the bot stands on it");
+
+    // The fold its quests read, and which files a bug where a log does not reach its result.
+    let log = q!(app, matches_actions(&match_id)).into_iter().map(|row| row.action).collect();
+    let row = row_of(&app, &match_id).await;
+    let args = stored_fold_args(&row, log, Some(QueueMode::Jlards));
+    assert!(summarize_with_swing_turns(Pinned::default(), &args).is_some(), "the log reaches its result");
 
     let data = fake_lock(&app).await;
     assert!(data.tables.game_records.is_empty(), "no card statistic, win rate or cosmetics figure");
