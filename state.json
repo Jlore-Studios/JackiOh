@@ -12993,36 +12993,32 @@
     "10438": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-30T15:17:28Z",
+      "feedback_since": "2026-12-30T19:17:03Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10404,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The public default_of, full_art_of (line 1423) and level_of_pick (line 689) now build a whole FreezeIndex (five BTreeMaps over 300 entries) for a single lookup, so every caller outside freeze_loadout gets about 130 to 200 times slower per lookup, on live server paths. Fix: put the original `.iter().find(...)` bodies back in default_of and full_art_of, and have level_of_pick do its point lookups by scanning (for example share its body through closures or a small lookup trait that the index and the slice both implement), so only freeze_loadout and SeatLoadout::defaults_of build an index.",
-          "evidence": "I timed a standalone copy of FreezeIndex::of over the shipped cosmetics.json with rustc -O: 33.1us per build, against 254ns for a full_art_of scan that misses and 158ns for a default_of scan. Callers: (1) face_of (cosmetics.rs:1398) calls default_of up to 4 times for an account with no picture or frame, about 130us instead of under 1us. Profile::face (server/src/db/store.rs:215) calls it, for every ladder row in shown_of (server/src/api/ranked.rs:729; read_ladder lists everyone and is re-read on a 15s cache) and for every friend (server/src/social/friends.rs:89). (2) keepable (server/src/api/card_picks.rs:262) calls level_of_pick for each uploaded entry, up to the whole catalog, while upload_card_picks holds the account lock in an open transaction; an entry with no fullArt did no registry lookup in level_of_pick before and now pays the full build, about 50ms for 1570 entries. (3) wear_full_arts (shared/src/bots/cosmetics.rs:529) calls full_art_of for every distinct card of a bot's decks. The change exists only to save server time, and the pull request text does not mention this cost.",
-          "severity": "blocking",
-          "where": "crates/shared/src/cosmetics.rs:1290"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-30T19:13:58Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52821649525",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-30T19:17:03Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
