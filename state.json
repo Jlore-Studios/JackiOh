@@ -11378,12 +11378,15 @@
           10301
         ],
         "ends": "2026-12-30T09:17:28Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T09:20:32Z",
         "paths": [
           "apps/web/README.md",
           "e2e/README.md",
           "crates/tools/README.md"
         ],
-        "since": "2026-12-30T07:17:28Z"
+        "since": "2026-12-30T07:17:28Z",
+        "why": "it waited 120 minutes behind #9604, #10205, #10268, #10301, #10311, #10314, #10323, #10327 and #10328, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
