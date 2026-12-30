@@ -73,4 +73,4 @@ The first time a player's Valor reaches a threshold they are owed its reward, pa
 
 ### 19.7 Online
 
-The mode is `jlards`, a mode of the queue, a room, a friend's challenge, a 1v1 private lobby and a rematch ([[§9.5]]), with a ranked ladder of its own ([[§9.12]], [[R10375000]]). Ladder bots fill its queue as they fill the others'. Its match keeps empty decks and the edition it was dealt under ([[R10375001]]), and no card statistic counts it ([[R10375002]]). The server offers it only where the `JLARDS` switch is on ([[R10375003]]).
+The mode is `jlards`, a mode of the queue, a room, a friend's challenge, a 1v1 private lobby and a rematch ([[§9.5]]), with a ranked ladder of its own ([[§9.12]], [[R10375000]]). Ladder bots fill its queue as they fill the others'. Its match keeps empty decks and the edition it was dealt under ([[R10375001]]), and no card statistic counts it ([[R10375002]]). The server offers it only where the `JLARDS` switch is on ([[R10375003]]), and the client shows it only where the server says so ([[R10378000]]). A listed game says when Valor decided it ([[R10378001]]).
