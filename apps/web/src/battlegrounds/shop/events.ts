@@ -14,6 +14,8 @@ export type ShopEvent =
   /** To a lane, onto a Unit, or cast; `uid` is where it stands now, absent for one that is used up. */
   | { type: "play"; card: BgCardView; uid?: number }
   | { type: "sell"; card: BgCardView; gold: number }
+  /** A Unit of the shop, eaten by the one on the table that is now `by` (R9965003). */
+  | { type: "eat"; card: BgCardView; by?: number }
   | { type: "refresh" }
   | { type: "freeze"; on: boolean }
   | { type: "tierUp"; tier: number }
@@ -61,6 +63,12 @@ export function shopEvents(before: BgView | null, next: BgView): ShopEvent[] {
       if (card.sells === true && paid >= card.gold && !fielded.has(card.uid) && isLeft(card)) events.push({ type: "sell", card, gold: card.gold });
     }
   }
+  const found = uids(next.own.finds.flatMap(({ options }) => options));
+  const eaten = refreshed ? [] : gone.filter((card) => !kept.includes(card) && card !== third && !found.has(card.uid) && before.own.shop.units.includes(card));
+  for (const card of eaten) {
+    const by = grownMost(before, next);
+    events.push(by === undefined ? { type: "eat", card } : { type: "eat", card, by });
+  }
   if (refreshed) events.push({ type: "refresh" });
   if (before.own.shop.frozen !== next.own.shop.frozen) events.push({ type: "freeze", on: next.own.shop.frozen });
   if (lastTier(next) > lastTier(before)) events.push({ type: "tierUp", tier: lastTier(next) });
@@ -72,6 +80,14 @@ export function shopEvents(before: BgView | null, next: BgView): ShopEvent[] {
 function worn(before: BgView, next: BgView): boolean {
   const count = (view: BgView): number => fieldOf(view).reduce((sum, card) => sum + (card.worn?.length ?? 0) + (card.eaten === undefined ? 0 : 1), 0);
   return count(next) > count(before);
+}
+
+/** The Unit on the table whose Attack and Health went up most: the one that ate. */
+function grownMost(before: BgView, next: BgView): number | undefined {
+  const size = ({ attack, health }: BgCardView): number => attack + health;
+  const was = new Map(fieldOf(before).map((card) => [card.uid, size(card)]));
+  const grown = fieldOf(next).map((card) => ({ uid: card.uid, by: size(card) - (was.get(card.uid) ?? size(card)) }));
+  return grown.filter(({ by }) => by > 0).sort((a, b) => b.by - a.by)[0]?.uid;
 }
 
 type Listener = (event: ShopEvent, view: BgView) => void;

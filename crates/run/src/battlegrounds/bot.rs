@@ -14,6 +14,7 @@ use crate::config::{
     BG_UNIT_PRICE,
 };
 
+mod glue;
 mod worth;
 
 /// Whether a bot may play at `strength`: 1 to 5.

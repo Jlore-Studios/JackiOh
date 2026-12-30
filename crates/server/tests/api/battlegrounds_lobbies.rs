@@ -14,7 +14,7 @@ use jackioh_server::config::{BG_LIVE_GAMES_MAX, BG_LOBBY_TTL_MS, CHALLENGES_PER_
 use jackioh_server::seats::Seat;
 
 use crate::actor::duos::{PROMPTLY, serve};
-use crate::support::common::{api, api_expect, app_with_accounts, block};
+use crate::support::common::{api, api_expect, app_with_accounts, block, record_store_calls};
 use crate::support::deps::empty_test_app;
 use crate::support::store::{Account, account, advance, befriend, fake_lock, q};
 
@@ -320,6 +320,41 @@ async fn r9258000_one_lobby_a_person_and_an_expired_one_frees_them() {
     fake_lock(&app).await.tables.battlegrounds.lobbies[0].game_id = None;
     sweep(&app).await.expect("a sweep");
     assert!(fake_lock(&app).await.tables.battlegrounds.lobbies.is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_only_a_caller_whose_own_lobby_ran_out_reaps_on_a_create_or_join() {
+    let (app, [host, guest, third]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+    let expired = make(&app, &third, json!({})).await;
+    advance(BG_LOBBY_TTL_MS).await;
+    let calls = record_store_calls(&app).await;
+    let reaps = || {
+        calls
+            .lock()
+            .expect("the call log")
+            .iter()
+            .filter(|method| method.as_str() == "bgLobbies.reap")
+            .count()
+    };
+    // A create and a join by people in no lobby write nothing, even with an expired lobby stored.
+    let fresh = make(&app, &host, json!({})).await;
+    ok_act(&app, &guest, &fresh, "join", Value::Null).await;
+    assert_eq!(reaps(), 0, "a clean create and join reap nothing");
+    assert!(
+        q!(app, bg_lobbies_get(expired.as_str())).is_some(),
+        "another person's expired lobby lingers for the sweep"
+    );
+    // Whose own lobby ran out is freed at once, with no sweep run.
+    let before = reaps();
+    let (status, renewed) = api(&app, "POST", LOBBIES, &third.token, json!({})).await;
+    assert_eq!(status, 201, "{renewed}");
+    assert_eq!(reaps(), before + 1, "an expired one of theirs reaps once");
+    assert!(q!(app, bg_lobbies_get(expired.as_str())).is_none(), "the reap freed them");
+    assert!(
+        q!(app, bg_lobbies_get(renewed["code"].as_str().expect("a code"))).is_some(),
+        "their new lobby is stored"
+    );
+    fake_lock(&app).await.on_call = None;
 }
 
 #[tokio::test(start_paused = true)]

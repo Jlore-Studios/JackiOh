@@ -34,10 +34,9 @@ Issues and pull requests share them (`docs/issues-and-patches.md`, Titles):
 | Part of a change split over several issues | `Patch (part n of m): <…>` |
 | A shipped card change | `Patch v<version>: <…>`, given by `patches-ship.yml` once it ships |
 
-No title names a version before it ships: `patches-ship.yml` retitles a card change's issue and pull
-request when it ships. The `pr title` check fails a pull request whose title breaks these, the older
-prefixes (`CI: `, `Architecture: `, …) included. `docs/issues-and-patches.md`, Titles, has the rest, the
-titles tools give their own pull requests among them.
+No title names a version before it ships. The `pr title` check fails a pull request whose title breaks
+these, the older prefixes (`CI: `, `Architecture: `, …) included. `docs/issues-and-patches.md`, Titles, has
+the rest, the titles tools give their own pull requests among them.
 
 ## Pull requests and commits
 

@@ -19,16 +19,6 @@
     "radiantText": "Start of combat: Summon a Ready… I'm on your opponent's side and a Radiant one on yours."
   },
   {
-    "id": "bg-nuestro-hogar-nuestras-tumbas",
-    "name": "Nuestro hogar, nuestras tumbas",
-    "def": "classicplus-028",
-    "tier": 3,
-    "attack": 2,
-    "health": 3,
-    "text": "Taunt, Reborn",
-    "radiantText": "Taunt, Divine Shield, Reborn"
-  },
-  {
     "id": "bg-the-banisher",
     "name": "The Banisher",
     "def": "meditative-072",
@@ -37,16 +27,6 @@
     "health": 2,
     "text": "A Unit this damages leaves the combat, with no Death or Reborn.",
     "radiantText": "Cleave\nA Unit this damages leaves the combat, with no Death or Reborn."
-  },
-  {
-    "id": "bg-flame-tongue-totem",
-    "name": "Flame Tongue Totem",
-    "def": "traininggrounds-021",
-    "tier": 3,
-    "attack": 0,
-    "health": 4,
-    "text": "Adjacent Units have +3 Attack.",
-    "radiantText": "Adjacent Units have +6 Attack."
   },
   {
     "id": "bg-midrange-menace",

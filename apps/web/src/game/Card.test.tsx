@@ -528,6 +528,8 @@ describe("B17: everything Card.tsx rendered before, it still renders", () => {
         expect(shield, u.defId).not.toBeNull();
         expect(shield?.getAttribute("data-icon"), u.defId).toBe("shield");
         expect(shield?.getAttribute("aria-label"), u.defId).toBe("Divine Shield");
+        // Without a role, axe finds the label prohibited on a span.
+        expect(shield?.getAttribute("role"), u.defId).toBe("img");
       } else {
         expect(shield, u.defId).toBeNull();
       }

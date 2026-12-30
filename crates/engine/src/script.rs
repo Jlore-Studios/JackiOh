@@ -1252,6 +1252,26 @@ pub fn would_counter_hook(
     Arc::new(f)
 }
 
+/// `Script.wouldAllure`'s argument.
+#[derive(Clone, Copy)]
+pub struct WouldAllureArgs<'a> {
+    pub state: &'a GameState,
+    pub self_: &'a CardInstance,
+    pub controller: PlayerId,
+    pub player: PlayerId,
+    /// The card played, or the hand card that could be.
+    pub card: &'a CardInstance,
+    pub cost_paid: i32,
+}
+
+pub type WouldAllureHook = Arc<dyn for<'a> Fn(WouldAllureArgs<'a>) -> bool + Send + Sync>;
+
+pub fn would_allure_hook(
+    f: impl for<'a> Fn(WouldAllureArgs<'a>) -> bool + Send + Sync + 'static,
+) -> WouldAllureHook {
+    Arc::new(f)
+}
+
 pub type ModeAllowedHook = Arc<dyn Fn(&GameState, PlayerId, &str) -> bool + Send + Sync>;
 
 pub fn mode_allowed_hook(
@@ -1467,6 +1487,8 @@ pub struct Script {
     /// Classic #87, R667: whether its trigger now counters `player`'s play paying `costPaid`; a PURE READ the
     /// trigger asks too, so they agree. It warns the viewer off a hand card (`counteredOnPlay`, §10.8).
     pub would_counter: Option<WouldCounterHook>,
+    /// Stinkyscape #37, R10176000: likewise whether it would Allure `card` (`alluredOnPlay`).
+    pub would_allure: Option<WouldAllureHook>,
     /// Classic #62, R400: "At the start of your opponent's turn": queued right after the active player's
     /// `startOfTurn` at R62's point, so R68's order holds.
     pub start_of_opponent_turn: Option<Hook>,
@@ -1592,6 +1614,7 @@ impl Script {
             stages,
             tribute_when,
             would_counter,
+            would_allure,
             start_of_opponent_turn,
             turn_hook_extra,
             cry_death_extra,
@@ -1668,6 +1691,7 @@ impl Script {
             && stages.is_empty()
             && tribute_when.is_none()
             && would_counter.is_none()
+            && would_allure.is_none()
             && start_of_opponent_turn.is_none()
             && turn_hook_extra.is_none()
             && cry_death_extra.is_none()
