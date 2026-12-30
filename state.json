@@ -12107,6 +12107,20 @@
         "why": "Line 1, engine rules: the change edits crates/engine/src/ (the I25/I27 monitor, plus the face-down and Tribute zone listings it exposes)"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10333
+        ],
+        "building": [
+          10333
+        ],
+        "ends": "2026-12-30T17:44:15Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/tests/rules/invariants.rs"
+        ],
+        "since": "2026-12-30T15:44:15Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-30T14:59:36Z",
