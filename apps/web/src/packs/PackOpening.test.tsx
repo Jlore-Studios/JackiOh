@@ -79,14 +79,24 @@ import {
   PACK_DISSOLVE_MS,
   PACK_HAUL_STAGGER_FACES,
   PACK_HAUL_STAGGER_MS,
+  PACK_HEAP_CARDS,
+  PACK_HEAP_MS,
   PACK_HOLD_LEGENDARY_MS,
   PACK_HOLD_MS,
   PACK_HOLD_MYTHIC_MS,
+  PACK_RARE_BURST_DELAY_MS,
+  PACK_RARE_CHARGE_MS,
+  PACK_RARE_COOL_MS,
+  PACK_RARE_EDGE_MS,
+  PACK_RARE_FACE_MS,
+  PACK_RARE_TURN_MS,
   PACK_RAYS_MS,
   PACK_SLOT_GLOW_EPIC_PX,
   PACK_SLOT_GLOW_LEGENDARY_PX,
   PACK_SLOT_GLOW_MYTHIC_PX,
   PACK_SLOT_GLOW_RARE_PX,
+  PACK_SLOT_HOVER_SCALE,
+  PACK_STAMP_MS,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
@@ -269,7 +279,15 @@ describe("#1308 the pack model", () => {
 
     const rare = revealCues("Rare", "pack-slot-0", 1);
     expect(rare).toEqual([
-      { kind: "burst", preset: "sparkle", at, delayMs: 0, count: PACK_BURSTS.Rare.count, spread: "area", power: PACK_BURSTS.Rare.power },
+      {
+        kind: "burst",
+        preset: "sparkle",
+        at,
+        delayMs: PACK_RARE_BURST_DELAY_MS,
+        count: PACK_BURSTS.Rare.count,
+        spread: "area",
+        power: PACK_BURSTS.Rare.power,
+      },
     ]);
     const epic = revealCues("Epic", "pack-slot-0", 1);
     expect(epic.map((cue) => cue.kind === "burst" && cue.preset)).toEqual(["arcane"]);
@@ -850,6 +868,8 @@ describe("#1308 the pack-opening scene", () => {
     const holdMs = holdMsFor(opened.slots[index]!.rarity);
     if (holdMs === null) {
       fireEvent.click(back);
+      // R10191000: a hand-turned Rare cools over its turn before its stamp, line or roll lands.
+      if (opened.slots[index]!.rarity === "Rare") advance(PACK_RARE_TURN_MS);
     } else {
       fireEvent.pointerDown(back);
       advance(holdMs);
@@ -1052,6 +1072,9 @@ describe("#1308 the pack-opening scene", () => {
     expect(engine.playSfx).toHaveBeenCalledWith("sting");
 
     fireEvent.click(screen.getByTestId(T.flip(3)));
+    // R10191000: the Rare's line waits for its turn to cool.
+    expect(screen.queryByTestId(T.outcome(3))).toBeNull();
+    advance(PACK_RARE_TURN_MS);
     expect(screen.getByTestId(T.outcome(3))).toHaveTextContent(SPENT);
     expect(engine.playSfx).toHaveBeenCalledWith("sting", { tier: "rare" });
 
@@ -1126,6 +1149,8 @@ describe("#1308 the pack-opening scene", () => {
     });
     fireEvent.click(screen.getByTestId(T.flip(2)));
     fireEvent.click(screen.getByTestId(T.flip(3)));
+    // R10191000: the Rare's line waits for its turn to cool.
+    advance(PACK_RARE_TURN_MS);
     const foil = screen.getByTestId(T.slot(2));
     expect(screen.getByTestId(T.outcome(2))).toHaveTextContent("New cosmetic: Void shimmer");
     expect(foil).toHaveTextContent("Mythic · Chase");
@@ -1471,6 +1496,9 @@ describe("#1308 the pack-opening scene", () => {
     const layer = screen.getByTestId(T.fx);
     expect(layer.querySelector("canvas")).not.toBeNull();
     fireEvent.click(screen.getByTestId(T.flip(3)));
+    expect(screen.getByTestId(T.slot(3))).toHaveAttribute("data-revealed", "true");
+    // R10191000: the Rare's line still waits for its turn to cool.
+    advance(PACK_RARE_TURN_MS);
     expect(revealed(3)).toBe(true);
   });
 
@@ -3179,6 +3207,8 @@ describe("R1955000 a revealed new cosmetic is equipped from the scene", () => {
     });
     fireEvent.click(screen.getByTestId(T.flip(2)));
     fireEvent.click(screen.getByTestId(T.flip(3)));
+    // R10191000: the Rare's Equip waits for its turn to cool.
+    advance(PACK_RARE_TURN_MS);
     for (const index of [2, 3]) {
       expect(screen.getByTestId(T.equip(index))).toHaveTextContent("Equipped");
       expect(screen.getByTestId(T.equip(index))).toBeDisabled();
@@ -3706,5 +3736,352 @@ describe("R10189000 the room keeps the held packs", () => {
     expect(screen.queryByTestId(T.roomCount)).toBeNull();
     expect(screen.getByTestId(T.haul)).toBeInTheDocument();
     expect(screen.queryByTestId(T.done), "the haul keeps the ✕ alone").toBeNull();
+  });
+});
+
+describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Open all lands as a heap", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  /** Like the scene's own `flipSlot`: a hold turns an Epic-or-better card, a click a lower one, and a
+      hand-turned Rare cools over its turn. */
+  function turnSlot(opened: OpenedPackResponse, index: number): void {
+    const back = screen.getByTestId(T.flip(index));
+    const holdMs = holdMsFor(opened.slots[index]!.rarity);
+    if (holdMs === null) {
+      fireEvent.click(back);
+      if (opened.slots[index]!.rarity === "Rare") advance(PACK_RARE_TURN_MS);
+    } else {
+      fireEvent.pointerDown(back);
+      advance(holdMs);
+    }
+  }
+
+  it("R10191000 a Common keeps its plain flip and a Rare turns white-hot over PACK_RARE_TURN_MS", () => {
+    expect(PACK_RARE_CHARGE_MS + PACK_RARE_EDGE_MS + PACK_RARE_FACE_MS + PACK_RARE_COOL_MS).toBe(PACK_RARE_TURN_MS);
+    expect(PACK_RARE_TURN_MS).toBe(700);
+    expect(PACK_RARE_BURST_DELAY_MS).toBe(PACK_RARE_CHARGE_MS + PACK_RARE_EDGE_MS);
+    expect(PACK_BURSTS.Rare.count).toBeLessThan(PACK_BURSTS.Epic.count);
+
+    torn();
+    // The Common turns plainly at the press: no turn attribute, its stamp at once, no burst.
+    fireEvent.click(screen.getByTestId(T.flip(4)));
+    expect(screen.getByTestId(T.slot(4))).not.toHaveAttribute("data-rare-turn");
+    expect(screen.getByTestId(T.stamp(4))).toHaveTextContent("NEW");
+    const commonCues = playSpy.mock.calls.flatMap((call: unknown[]) => call[0] as FxCue[]);
+    expect(commonCues.filter((cue) => cue.kind === "burst")).toHaveLength(0);
+    cleanup();
+
+    torn({ opened: singleRarity("Rare") });
+    engine.playSfx.mockClear();
+    playSpy.mockClear();
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    const slot = screen.getByTestId(T.slot(0));
+    // The state flips at the press, and the turn owns the slot: the decorative old back and the white
+    // it cools from, neither hearing the pointer nor joining the accessible tree.
+    expect(slot).toHaveAttribute("data-revealed", "true");
+    expect(slot).toHaveAttribute("data-rare-turn", "true");
+    const past = slot.querySelector(".pack-slot__past");
+    expect(past).not.toBeNull();
+    expect(past).toHaveAttribute("aria-hidden", "true");
+    expect(past?.querySelector("button, [data-testid]")).toBeNull();
+    const white = slot.querySelector(".pack-slot__white");
+    expect(white).not.toBeNull();
+    expect(white).toHaveAttribute("aria-hidden", "true");
+    // Nothing of the reveal lands yet: no stamp, and the sting stays at the press while the slam waits.
+    expect(screen.queryByTestId(T.stamp(0))).toBeNull();
+    expect(engine.playSfx.mock.calls).toEqual([
+      ["sting", { tier: "rare" }],
+      ["packStamp", undefined, PACK_RARE_TURN_MS],
+    ]);
+    const bursts = playSpy.mock.calls
+      .flatMap((call: unknown[]) => call[0] as FxCue[])
+      .filter((cue): cue is Extract<FxCue, { kind: "burst" }> => cue.kind === "burst");
+    expect(bursts).toHaveLength(1);
+    expect(bursts[0]).toMatchObject({ preset: "sparkle", delayMs: PACK_RARE_BURST_DELAY_MS });
+    expect(bursts[0]?.count).toBe(PACK_BURSTS.Rare.count);
+    advance(PACK_RARE_TURN_MS - 1);
+    expect(screen.queryByTestId(T.stamp(0)), "still turning").toBeNull();
+    advance(1);
+    expect(screen.getByTestId(T.stamp(0))).toHaveTextContent("NEW");
+    // The slam was the press's delayed one: cooling schedules no second sound.
+    expect(engine.playSfx.mock.calls).toHaveLength(2);
+  });
+
+  it("R10191000 Reveal all neither turns a Rare white-hot nor turns one again", () => {
+    torn({ opened: singleRarity("Rare") });
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    for (let index = 0; index < PACK_SLOTS; index += 1) {
+      expect(screen.getByTestId(T.slot(index))).not.toHaveAttribute("data-rare-turn");
+      expect(screen.getByTestId(T.stamp(index))).toHaveTextContent("NEW");
+    }
+
+    cleanup();
+    torn({ opened: singleRarity("Rare") });
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    expect(screen.getByTestId(T.slot(0))).toHaveAttribute("data-rare-turn", "true");
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    // The attribute stays, so the turn is not dropped and replayed; the stamp lands at once.
+    expect(screen.getByTestId(T.slot(0))).toHaveAttribute("data-rare-turn", "true");
+    expect(screen.getByTestId(T.stamp(0))).toHaveTextContent("NEW");
+    advance(PACK_RARE_TURN_MS);
+    expect(screen.queryByTestId(grantTestid.scene), "no roll was waiting").toBeNull();
+  });
+
+  it("R10191000 with effects off or Low graphics on a Rare flips plainly", () => {
+    setFxSettings({ intensity: "off" });
+    torn({ opened: singleRarity("Rare") });
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    expect(screen.getByTestId(T.slot(0))).not.toHaveAttribute("data-rare-turn");
+    expect(screen.getByTestId(T.stamp(0))).toHaveTextContent("NEW");
+    expect(engine.playSfx).toHaveBeenCalledWith("packStamp");
+    cleanup();
+
+    writeSettings({ lowGraphics: true });
+    torn({ opened: singleRarity("Rare") });
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    expect(screen.getByTestId(T.slot(0))).not.toHaveAttribute("data-rare-turn");
+    expect(screen.getByTestId(T.stamp(0))).toHaveTextContent("NEW");
+  });
+
+  it("R10191000 a Rare's roll waits for its turn, and two turned together both play", () => {
+    const fixture = openedPack();
+    const opened: OpenedPackResponse = {
+      ...fixture,
+      slots: fixture.slots.map((slot, index) =>
+        index === 0
+          ? { ...slot, rarity: "Rare" as const, grant: { kind: "cosmetic", cosmeticId: "full-art-gary-the-gambler", cosmeticRarity: "Epic" as const } }
+          : index === 1
+            ? { ...slot, rarity: "Rare" as const, grant: { kind: "cosmetic", cosmeticId: "version-alt-art", cosmeticRarity: "Epic" as const } }
+            : { ...slot, rarity: "Rare" as const, grant: { kind: "card" } as const },
+      ),
+    };
+    torn({ opened });
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    expect(screen.queryByTestId(grantTestid.scene), "the roll waits for the turn").toBeNull();
+    fireEvent.click(screen.getByTestId(T.flip(1)));
+    advance(PACK_RARE_TURN_MS);
+    // Both rolls play, rarest last with ties in slot order.
+    expect(screen.getByTestId(grantTestid.scene)).toBeInTheDocument();
+    expect(screen.getByTestId(grantTestid.item(0))).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.getByTestId(grantTestid.after(0))).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.getByTestId(grantTestid.item(1))).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.queryByTestId(grantTestid.scene)).toBeNull();
+    expect(screen.getByTestId(T.outcome(0))).toHaveTextContent(`New cosmetic: ${GARY}`);
+  });
+
+  it("R10191000 Reveal all, a finish button and unmount drop a waiting Rare turn", () => {
+    const fixture = openedPack();
+    const opened: OpenedPackResponse = {
+      ...fixture,
+      slots: fixture.slots.map((slot) =>
+        slot.grant.kind === "cosmetic"
+          ? { ...slot, rarity: "Rare" as const }
+          : { ...slot, rarity: "Rare" as const, grant: { kind: "card" } as const },
+      ),
+    };
+    torn({ opened });
+    fireEvent.click(screen.getByTestId(T.flip(2)));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    advance(PACK_RARE_TURN_MS * 2);
+    expect(screen.queryByTestId(grantTestid.scene), "Reveal all drops the waiting roll").toBeNull();
+    expect(screen.getByTestId(T.outcome(2))).toHaveTextContent(`New cosmetic: ${GARY}`);
+
+    cleanup();
+    const finishable = torn({ opened, left: 1 });
+    for (let index = 0; index < PACK_SLOTS; index += 1) fireEvent.click(screen.getByTestId(T.flip(index)));
+    fireEvent.click(screen.getByTestId(T.next));
+    advance(PACK_DISSOLVE_MS);
+    expect(finishable.onNext).toHaveBeenCalledTimes(1);
+    advance(PACK_RARE_TURN_MS * 2);
+    expect(screen.queryByTestId(grantTestid.scene), "a finish button drops the waiting rolls").toBeNull();
+
+    cleanup();
+    torn({ opened });
+    fireEvent.click(screen.getByTestId(T.flip(2)));
+    cleanup();
+    advance(PACK_RARE_TURN_MS * 2);
+  });
+
+  it("R10191000 a new card keeps its outline in its slot and in the haul, and an owned one has none", () => {
+    const opened = openedPack();
+    torn({ opened });
+    for (let index = 0; index < PACK_SLOTS; index += 1) turnSlot(opened, index);
+    for (const index of [0, 1, 4]) {
+      const outline = screen.getByTestId(T.slot(index)).querySelector(".pack-slot__new");
+      expect(outline, `slot ${String(index)}`).not.toBeNull();
+      expect(outline, `slot ${String(index)} is silent beside its stamp`).toHaveAttribute("aria-hidden", "true");
+    }
+    for (const index of [2, 3]) {
+      expect(screen.getByTestId(T.slot(index)).querySelector(".pack-slot__new"), `slot ${String(index)}`).toBeNull();
+    }
+    // The outline fades in after the stamp lands.
+    expect(screen.getByTestId(T.slot(4)).querySelector(".pack-slot__new")?.getAttribute("style")).toContain(
+      `${String(PACK_STAMP_MS)}ms`,
+    );
+    cleanup();
+
+    torn({ opened: singleRarity("Rare") });
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    expect(screen.getByTestId(T.slot(0)).querySelector(".pack-slot__new")?.getAttribute("style")).toContain(
+      `${String(PACK_RARE_TURN_MS + PACK_STAMP_MS)}ms`,
+    );
+    cleanup();
+
+    const first = openedPack();
+    const second = openedPack();
+    render(<PackScene {...props({ opened: second, batch: [first, second], left: 0 })} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    const haul = screen.getByTestId(T.haul);
+    for (const face of Array.from(haul.querySelectorAll(".pack-haul__face"))) {
+      const outline = face.querySelector(".pack-slot__new");
+      if (face.getAttribute("data-grant") === "card") {
+        expect(outline, "a new card's haul face").not.toBeNull();
+        expect(outline).toHaveAttribute("role", "img");
+        expect(outline).toHaveAccessibleName("New card");
+      } else {
+        expect(outline, "an owned pull's haul face").toBeNull();
+      }
+    }
+  });
+
+  it("R10191000 an Open all lands as a heap with its total, then deals the whole haul", () => {
+    expect(PACK_HEAP_MS).toBe(900);
+    expect(PACK_HEAP_CARDS).toBe(15);
+    const first = openedPack();
+    const second = openedPack();
+    render(<PackScene {...props({ opened: first, batch: [first, second], left: 1 })} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    const heap = screen.getByTestId(T.heap);
+    expect(heap.tagName).toBe("BUTTON");
+    expect(heap).toHaveAccessibleName("10 cards · Skip");
+    expect(screen.getByTestId(T.heapTotal)).toHaveTextContent("10 cards");
+    expect(heap.querySelectorAll(".pack-heap__card")).toHaveLength(2 * PACK_SLOTS);
+    // The haul stays mounted whole from the first frame: its order, tally and faces match after the deal.
+    const haul = screen.getByTestId(T.haul);
+    expect(haul).toHaveAttribute("data-heaped", "true");
+    const during = Array.from(haul.children).map((child) => child.textContent);
+    const tallyDuring = screen.getByTestId(T.haulTally).textContent;
+    advance(PACK_HEAP_MS - 1);
+    expect(screen.queryByTestId(T.heap), "still holding").not.toBeNull();
+    advance(1);
+    expect(screen.queryByTestId(T.heap)).toBeNull();
+    expect(screen.getByTestId(T.haul)).not.toHaveAttribute("data-heaped");
+    expect(Array.from(screen.getByTestId(T.haul).children).map((child) => child.textContent)).toEqual(during);
+    expect(screen.getByTestId(T.haulTally).textContent).toBe(tallyDuring);
+    expect(screen.getByTestId(T.haul).querySelectorAll(".pack-haul__face")).toHaveLength(2 * PACK_SLOTS);
+
+    // The heap draws at most PACK_HEAP_CARDS backs, whatever the haul holds.
+    cleanup();
+    const batch = [openedPack(), openedPack(), openedPack(), openedPack()];
+    render(<PackScene {...props({ opened: batch[3]!, batch, left: 0 })} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    expect(screen.getByTestId(T.heap).querySelectorAll(".pack-heap__card")).toHaveLength(PACK_HEAP_CARDS);
+
+    // Low graphics still plays it: only reduced motion never shows it.
+    cleanup();
+    writeSettings({ lowGraphics: true });
+    render(<PackScene {...props({ opened: first, batch: [first, second], left: 1 })} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    expect(screen.getByTestId(T.heap)).toBeInTheDocument();
+    cleanup();
+
+    // A single pack shows no heap.
+    render(<PackScene {...props({ opened: openedPack(), batch: [], left: 0 })} />);
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(screen.queryByTestId(T.heap)).toBeNull();
+    expect(screen.queryByTestId(T.haul)).toBeNull();
+  });
+
+  it("R10191000 a press, Enter or Space skips the heap, and focus stays in the scene", async () => {
+    vi.useRealTimers();
+    const first = openedPack();
+    const second = openedPack();
+    for (const input of ["press", "{Enter}", " "] as const) {
+      render(<PackScene {...props({ opened: first, batch: [first, second], left: 1 })} />);
+      fireEvent.click(screen.getByTestId(T.skipHaul));
+      const heap = screen.getByTestId(T.heap);
+      expect(heap, "the heap takes the focus").toHaveFocus();
+      if (input === "press") {
+        fireEvent.click(heap);
+      } else {
+        heap.focus();
+        await userEvent.setup().keyboard(input);
+      }
+      expect(screen.queryByTestId(T.heap), input).toBeNull();
+      expect(screen.getByTestId(T.haul)).not.toHaveAttribute("data-heaped");
+      expect(screen.getByTestId(T.scene), input).toHaveFocus();
+      cleanup();
+    }
+  });
+
+  it("R10191000 the heap waits under a cosmetic's reveal", () => {
+    const base = singleRarity("Common");
+    const first: OpenedPackResponse = {
+      ...base,
+      slots: base.slots.map((slot, index) =>
+        index === 2
+          ? { ...slot, grant: { kind: "cosmetic", cosmeticId: "full-art-gary-the-gambler", cosmeticRarity: "Epic" as const } }
+          : slot,
+      ),
+    };
+    const second = openedPack();
+    render(<PackScene {...props({ opened: first, batch: [first, second], left: 1 })} />);
+    // The grid deals face down, so a hand flip can open its roll before the haul.
+    advance(PACK_TEAR_MS);
+    advance(PACK_DEAL_MS);
+    fireEvent.click(screen.getByTestId(T.flip(2)));
+    expect(screen.getByTestId(grantTestid.scene)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    expect(screen.getByTestId(T.heap)).toBeInTheDocument();
+    advance(PACK_HEAP_MS);
+    expect(screen.queryByTestId(T.heap), "the heap's clock waits").not.toBeNull();
+    // The reveal walked its before on its own clock; one tap walks it off, then the heap deals.
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.queryByTestId(grantTestid.scene)).toBeNull();
+    advance(PACK_HEAP_MS);
+    expect(screen.queryByTestId(T.heap)).toBeNull();
+  });
+
+  it("R10191000 reduced motion shows no heap and no turn, only a still outline", () => {
+    writeSettings({ reduceMotion: true });
+    const opened = singleRarity("Rare");
+    render(<PackScene {...props({ opened })} />);
+    for (let index = 0; index < PACK_SLOTS; index += 1) {
+      expect(screen.getByTestId(T.slot(index))).not.toHaveAttribute("data-rare-turn");
+    }
+    for (let index = 0; index < PACK_SLOTS; index += 1) {
+      expect(screen.getByTestId(T.slot(index)).querySelector(".pack-slot__new"), `slot ${String(index)}`).not.toBeNull();
+    }
+    cleanup();
+
+    const first = openedPack();
+    const second = openedPack();
+    const scene = props({ opened: first, batch: [first, second], left: 1 });
+    const { rerender } = render(<PackScene {...scene} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    expect(screen.getByTestId(T.haul)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.heap), "reduced motion never shows it").toBeNull();
+    // Restoring motion with the haul up starts none.
+    writeSettings({ reduceMotion: false });
+    rerender(<PackScene {...scene} />);
+    expect(screen.queryByTestId(T.heap)).toBeNull();
+    expect(screen.getByTestId(T.haul)).toBeInTheDocument();
+  });
+
+  it("R10191000 every face-down back grows under the pointer and the focus, and Epic and above still lift", () => {
+    expect(PACK_SLOT_HOVER_SCALE).toBe(1.04);
+    const css = readSheet("packs.css");
+    expect(css).toMatch(/\.pack-slot__back:hover,\s*\.pack-slot__back:focus-visible\s*\{\s*transform:\s*scale\(var\(--pack-slot-hover-scale\)\);\s*\}/);
+    for (const rarity of ["Epic", "Legendary", "Mythic"]) {
+      expect(css, rarity).toContain(`.pack-slot__back[data-glow="${rarity}"]:hover`);
+      expect(css, rarity).toContain(`.pack-slot__back[data-glow="${rarity}"]:focus-visible`);
+    }
+    expect(css).toMatch(/translateY\(calc\(var\(--pack-slot-lift-px\) \* -1px\)\) scale\(var\(--pack-slot-hover-scale\)\)/);
   });
 });

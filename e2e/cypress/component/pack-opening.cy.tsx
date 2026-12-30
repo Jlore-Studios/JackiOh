@@ -18,6 +18,11 @@ import {
   PACK_CHARGE_SETTLE_MS,
   PACK_CHARGE_TICK_MS,
   PACK_DEAL_MS,
+  PACK_HEAP_MS,
+  PACK_HOLD_LEGENDARY_MS,
+  PACK_HOLD_MS,
+  PACK_HOLD_MYTHIC_MS,
+  PACK_RARE_TURN_MS,
   PACK_SLOT_LIFT_PX,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
@@ -325,7 +330,8 @@ describe("#1308 the pack-opening scene", () => {
     const back = ts(packTestid.flip(1));
     const slot = ts(packTestid.slot(1));
     const layer = ts(packTestid.charge(1));
-    const lifted = `matrix(1, 0, 0, 1, 0, -${String(PACK_SLOT_LIFT_PX)})`;
+    // R10191000: every back grows by the hover scale under focus; an Epic one keeps its lift in the same transform.
+    const lifted = `matrix(1.04, 0, 0, 1.04, 0, -${String(PACK_SLOT_LIFT_PX)})`;
     const style = (el: Element): CSSStyleDeclaration => el.ownerDocument.defaultView!.getComputedStyle(el);
     const named = (el: Element, name: string): CSSAnimation | undefined =>
       el.getAnimations().find((animation): animation is CSSAnimation => (animation as CSSAnimation).animationName === name);
@@ -456,6 +462,40 @@ describe("#1308 the pack-opening scene", () => {
     });
   });
 
+  for (const { width, height } of VIEWPORTS) {
+    it(`R10191000 the heap and its total are on screen, clear of the HUD and the ✕, at ${String(width)}x${String(height)}`, () => {
+      cy.viewport(width, height);
+      cy.clock();
+      mountHaul();
+      // An Open all of three packs lands as a heap of fifteen with its total in front.
+      cy.get(ts(packTestid.heap)).should("exist");
+      cy.get(ts(packTestid.heapTotal)).should("have.text", `${String(3 * PACK_SLOTS)} cards`);
+      cy.get(".pack-heap__card").should("have.length", 3 * PACK_SLOTS);
+      cy.get(ts(packTestid.heap)).should(($heap) => {
+        const doc = $heap[0]!.ownerDocument;
+        const win = doc.defaultView!;
+        const total = doc.querySelector(ts(packTestid.heapTotal))!;
+        expect(onScreen(total.getBoundingClientRect(), win), "the total is on the screen").to.equal(true);
+        const covers = [ts(packTestid.bars), ts(packTestid.close)].map((selector) => ({
+          selector,
+          rect: doc.querySelector(selector)!.getBoundingClientRect(),
+        }));
+        for (const words of textRects(total)) {
+          for (const { selector, rect } of covers) {
+            expect(edgeOverlaps(rect, words), `${selector} covers "${total.textContent ?? ""}"`).to.equal(false);
+          }
+        }
+      });
+      expectNoSidewaysScroll();
+      // The heap deals into the haul on its clock, the whole haul already underneath.
+      cy.get(ts(packTestid.haul)).should("have.attr", "data-heaped", "true");
+      cy.tick(PACK_HEAP_MS);
+      cy.get(ts(packTestid.heap)).should("not.exist");
+      cy.get(ts(packTestid.haul)).should("not.have.attr", "data-heaped");
+      cy.get(".pack-haul__face").should("have.length", 3 * PACK_SLOTS);
+    });
+  }
+
   it("R5568000 dragging the top strip past commit opens the pack", () => {
     const progress = PACK_TEAR_COMMIT_FRACTION + PACK_TEAR_FEEDBACK_STEP;
     cy.clock();
@@ -578,6 +618,81 @@ describe("#1308 the pack-opening scene", () => {
     });
   }
 
+  for (const { width, height } of [{ width: 1280, height: 720 }, { width: 390, height: 844 }] as const) {
+    // On the real clock, so `--config video=true` records each rarity's turn as a player sees it.
+    it(`R10191000 a pack of every rarity, turned by hand, at ${String(width)}x${String(height)}`, () => {
+      cy.viewport(width, height);
+      const fixture = openedPack();
+      // The shared fixture has no Legendary pull, so this pack names one slot of each rarity.
+      const every: OpenedPackResponse = {
+        ...fixture,
+        slots: (["Common", "Rare", "Epic", "Legendary", "Mythic"] as const).map((rarity, index) => ({
+          ...fixture.slots[index]!,
+          rarity,
+          grant: { kind: "card" } as const,
+        })),
+      };
+      cy.mount(
+        <PackScene
+          pack="Core"
+          opened={every}
+          busy={false}
+          error={null}
+          left={0}
+          batch={[]}
+          onTear={() => undefined}
+          onNext={() => undefined}
+          onClose={() => undefined}
+        />,
+      );
+      // A Mythic pull tears into its takeover first; a tap moves on to the grid.
+      cy.get(`${ts(packTestid.takeover)} [data-testid="fullscreen-art"]`).click();
+      cy.get(ts(packTestid.slots)).should("not.have.attr", "data-dealing");
+      // The Common and the Rare turn on a tap; the Epic, the Legendary and the Mythic wait for a hold.
+      cy.get(ts(packTestid.flip(0))).click({ scrollBehavior: false });
+      cy.get(ts(packTestid.stamp(0))).should("exist");
+      cy.get(ts(packTestid.flip(1))).click({ scrollBehavior: false });
+      cy.get(ts(packTestid.slot(1))).should("have.attr", "data-rare-turn", "true");
+      cy.get(ts(packTestid.stamp(1))).should("exist");
+      for (const [index, hold] of [
+        [2, PACK_HOLD_MS],
+        [3, PACK_HOLD_LEGENDARY_MS],
+        [4, PACK_HOLD_MYTHIC_MS],
+      ] as const) {
+        expect(hold, `slot ${String(index)} holds for ${String(hold)} ms`).to.be.greaterThan(0);
+        cy.get(ts(packTestid.flip(index))).trigger("pointerdown", { scrollBehavior: false });
+        cy.get(ts(packTestid.slot(index))).should("have.attr", "data-revealed", "true");
+      }
+      // Every flipped card keeps its outline once its stamp lands.
+      cy.get(".pack-slot .pack-slot__new").should("have.length", 5);
+    });
+
+    // On the real clock, so `--config video=true` records an Open all from its heap to its haul.
+    it(`R10191000 an Open all from its heap to its haul, at ${String(width)}x${String(height)}`, () => {
+      cy.viewport(width, height);
+      const batch = [openedPack(), openedPack()];
+      cy.mount(
+        <PackScene
+          pack="Core"
+          opened={batch[0]!}
+          busy={false}
+          error={null}
+          left={1}
+          batch={batch}
+          onTear={() => undefined}
+          onNext={() => undefined}
+          onClose={() => undefined}
+        />,
+      );
+      cy.get(ts(packTestid.skipHaul)).click({ scrollBehavior: false });
+      cy.get(ts(packTestid.heap)).should("exist");
+      cy.get(ts(packTestid.heapTotal)).should("have.text", `${String(2 * PACK_SLOTS)} cards`);
+      cy.get(ts(packTestid.heap)).should("not.exist");
+      cy.get(ts(packTestid.haul)).should("exist");
+      cy.get(".pack-haul__face").should("have.length", 2 * PACK_SLOTS);
+    });
+  }
+
   it("under Reduce motion the results show at once with no animation", () => {
     writeSettings({ reduceMotion: true });
     mountScene();
@@ -666,6 +781,8 @@ describe("#1999 the pack-opening scene on a phone", () => {
       // The Common and the Rare turn on a tap; the Mythic and the Epic wait for a hold.
       cy.get(ts(packTestid.flip(4))).click({ scrollBehavior: false });
       cy.get(ts(packTestid.flip(3))).click({ scrollBehavior: false });
+      // R10191000: the Rare's line waits for its turn to cool.
+      cy.tick(PACK_RARE_TURN_MS);
       cy.get(ts(packTestid.outcome(3))).should("exist");
       cy.get(".pack-slot").should(($slots) => {
         expect($slots, "five cards").to.have.length(5);

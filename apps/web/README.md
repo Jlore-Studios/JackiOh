@@ -1190,7 +1190,10 @@ packs/                  #1308: the card packs on /shop (R1580000, SPEC ยง14.3, ย
                         held pack forward; Reduce motion keeps the answer-gated instant path; the best rarity tints the glow only from the
                         tear, cards turn one at a time (Epic and above on a hold), and the scene keeps its
                         stinger and fx per rarity, skip-all, batch opening and a new cosmetic's Equip
-                        (R1955000); the server decided every slot before anything animates (`packs.ts` holds the
+                        (R1955000); a Rare turned by hand charges and cools from white-hot over
+                        `PACK_RARE_TURN_MS`, a new card keeps its outline, an Open all lands as a
+                        heap before its haul, and every back grows under the pointer (R10191000);
+                        the server decided every slot before anything animates (`packs.ts` holds the
                         pure model and the test ids, `fixtures.ts` the fixture responses, `packs.css` the look)
 shop/                   #1309: spending what the economy pays, on /shop (R1580000) beside the opening
                         (`Shop.tsx`, `TokenPicker.tsx`, `CosmeticPacks.tsx`, imported by
