@@ -43340,9 +43340,10 @@
     "what": "build #10042 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-30T03:29:26Z",
+    "at": "2026-12-30T03:38:35Z",
     "notes": [
-      "#10288: approved and green, so its strikes are cleared"
+      "#10286: `rust (classify)` red in CI run 52671264965; its other early jobs have until 2026-12-30T03:41:14Z to report",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (64 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44063,7 +44064,7 @@
     "52670770290": "2026-12-30T03:25:19Z",
     "52671486967": "2026-12-30T03:30:37Z"
   },
-  "loop_tick": "2026-12-30T03:29:26Z",
+  "loop_tick": "2026-12-30T03:38:35Z",
   "machine_disk": {
     "issue": null,
     "reading": {
