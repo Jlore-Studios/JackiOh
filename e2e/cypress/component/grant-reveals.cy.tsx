@@ -36,6 +36,14 @@ const ARRIVALS = [
   { look: "hero", item: { cosmeticId: "portrait-gary", cardId: null, rarity: "Legendary", name: "Gary" } },
   { look: "hero", item: { cosmeticId: "portrait-yile", cardId: null, rarity: "Mythic", name: "Yile" } },
 ] as const satisfies readonly { look: string; item: GrantItem }[];
+/** R10042003: an arrival whose art moves by itself, and that art. */
+const MOVING_ARRIVALS = [
+  { art: ".portrait-art", item: { cosmeticId: "portrait-yile", cardId: null, rarity: "Mythic" } },
+  { art: ".portrait-art", item: { cosmeticId: "portrait-gary", cardId: null, rarity: "Epic" } },
+  { art: ".emote-collected-svg", item: { cosmeticId: "emote-crown", cardId: null, rarity: "Legendary" } },
+  { art: ".face-art__picture [data-move]", item: { cosmeticId: "picture-void", cardId: null, rarity: "Mythic" } },
+  { art: ".face-art__frame [data-move]", item: { cosmeticId: "frame-prism", cardId: null, rarity: "Mythic" } },
+] as const satisfies readonly { art: string; item: GrantItem }[];
 const MYTHIC_GRANT: readonly GrantItem[] = [GRANTS[2]!];
 
 /** The scene as every caller holds it (PackOpening, CosmeticPacks, the Collection's views): dropped once it calls `onDone`. */
@@ -51,6 +59,29 @@ function GrantOwner({ items, onDone }: { items: readonly GrantItem[]; onDone: ()
       }}
     />
   );
+}
+
+/** The names of the animations running on `root` and all it holds. */
+function running(root: Element): string[] {
+  return root
+    .getAnimations({ subtree: true })
+    .filter((animation) => animation.playState === "running")
+    .map((animation) => (animation as CSSAnimation).animationName);
+}
+
+/** Reveals each of MOVING_ARRIVALS in turn, and checks it once its art is drawn. */
+function eachMovingArrival(check: (scene: Element, art: Element, id: string) => void): void {
+  mountGrants(
+    MOVING_ARRIVALS.map(({ item }) => item),
+    () => undefined,
+  );
+  for (const [index, { art, item }] of MOVING_ARRIVALS.entries()) {
+    cy.get(`${ts(grantTestid.after(index))} ${art}`).should(($art) => {
+      check($art[0]!.closest(ts(grantTestid.scene))!, $art[0]!, item.cosmeticId);
+    });
+    cy.get(ts(grantTestid.scene)).click();
+  }
+  cy.get(ts(grantTestid.scene)).should("not.exist");
 }
 
 function mountGrants(items: readonly GrantItem[], onDone: () => void): void {
@@ -174,6 +205,24 @@ describe("R3349000 grant reveals", () => {
         cy.get(ts(grantTestid.scene)).click();
       }
       cy.get(ts(grantTestid.scene)).should("not.exist");
+    });
+  }
+
+  it("R10042003 an arrival's art moves with the default settings", () => {
+    eachMovingArrival((_scene, art, id) => {
+      expect(running(art), `${id}'s art`).to.have.length.greaterThan(0);
+    });
+  });
+
+  for (const { name, choose } of [
+    { name: "with Big moments off", choose: () => setFxSettings({ bigMoments: "off" }) },
+    { name: "under Low graphics", choose: () => writeSettings({ lowGraphics: true }) },
+  ]) {
+    it(`R10042003 ${name} no part of an arrival moves`, () => {
+      choose();
+      eachMovingArrival((scene, _art, id) => {
+        expect(running(scene), `${id}'s scene`).to.deep.equal([]);
+      });
     });
   }
 
