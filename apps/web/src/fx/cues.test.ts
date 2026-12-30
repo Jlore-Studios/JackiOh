@@ -1807,6 +1807,7 @@ const CUE_KEYS: Record<FxCue["kind"], readonly string[]> = {
   ring: ["kind", "preset", "at", "delayMs", "durationMs"],
   shake: ["kind", "trauma", "delayMs"],
   splat: ["kind", "tone", "amount", "at", "delayMs", "durationMs"],
+  link: ["kind", "link", "from", "to", "delayMs", "durationMs"],
   causeTag: ["kind", "text", "at", "link", "delayMs", "durationMs"],
   rays: ["kind", "tone", "at", "delayMs", "durationMs"],
   sheen: ["kind", "at", "delayMs", "durationMs"],

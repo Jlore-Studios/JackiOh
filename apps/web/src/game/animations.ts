@@ -12,6 +12,19 @@ import type { FxDescriptor } from "../fx/types.ts";
 import { getFxSettings, normalizeSpeed, type FxBigMoments, type FxSettings } from "../fx/settings.ts";
 import { readSettings as readPanelSettings } from "../settings/store.ts";
 import { type AnimatingMap, type Side, sideOf, testid } from "./contract";
+import {
+  MERGED_ENTRY_MS,
+  causeEntries,
+  causePlan,
+  mergeRunAt,
+  timeBeats,
+  withBeats,
+  type CauseBeat,
+  type CauseContext,
+  type CausePlan,
+  type EntryCause,
+  type MergedRun,
+} from "./causes.ts";
 import { RIFFLE_MS } from "./config.ts";
 import { castOnDrawAt } from "./castOnDraw.ts";
 import { SLAM_BURST, UNIT_CHARGE_MS, UNIT_SLAM, type SlamTier } from "./damageFeel.ts";
@@ -1113,8 +1126,9 @@ export type AnimationEntry = {
   /**
    * A card another card cast (§6.3 Cast): its `cardPlayed` and the announce before it. `by` is the casting
    * card's definition (R97's sentinel when the view hides it), `ordinal` which of its casts this is, 1 on.
+   * R8519002: `total` is how many it makes in all, once that is known and the batch has causes.
    */
-  cast?: { by: string; ordinal: number };
+  cast?: { by: string; ordinal: number; total?: number };
   zone?: ZoneImpact;
   sweep?: Sweep;
   /** R10019000: a Heroic ability's pop-up is shown while this entry holds (a cue, or an Activate it granted). */
@@ -1156,6 +1170,12 @@ export type AnimationEntry = {
    * absent when nothing in the batch needs one, so entries planned without a resolver stay as they are.
    */
   landed?: readonly LandedUnit[];
+  /** R8519000: the card this entry's events answer, where it shows and what it reaches. Absent when the view names no cause. */
+  cause?: EntryCause;
+  /** R8519000: this entry is a cause beat: one with no events of its own, or a cast, whose face is the beat. */
+  beat?: CauseBeat;
+  /** R8519002: in a long chain, a run of repeats played once under its count. */
+  merged?: MergedRun;
 };
 
 /**
@@ -1604,7 +1624,10 @@ function pinned(entry: AnimationEntry): boolean {
     entry.type === "rolled" ||
     entry.heroic === true ||
     entry.setPiece !== undefined ||
-    entry.signature !== undefined
+    entry.signature !== undefined ||
+    // R8519000: a cause beat keeps its minimum whatever its effects are squeezed to; R8519002: a merged run its count.
+    entry.beat !== undefined ||
+    entry.merged !== undefined
   );
 }
 
@@ -1639,7 +1662,8 @@ function frameFor(event: GameEvent, view: PlayerView, plays: PlayTracker): strin
  * one gets a fresh tracker, which reads casts inside this batch alone. `wipeOf` names the cards with a set
  * piece, whose hook's run of removals plays as one wipe (R2800000); by default none does. R3338000:
  * `signatureOf` names a Terminus card's signature moment, its hook's run of those event types (one entry)
- * or its first cast (`"cast"`); by default none has one.
+ * or its first cast (`"cast"`); by default none has one. R8519002: `chain`, the batch's causes, merges a long
+ * chain's repeats that no other grouping takes; without one every event plans as it always did.
  */
 export function planEntries(
   events: readonly GameEvent[],
@@ -1649,6 +1673,7 @@ export function planEntries(
   wipeOf: (defId: string) => boolean = () => false,
   signatureOf: (defId: string) => readonly GameEventType[] | "cast" | null = () => null,
   landedOf?: LandedResolver,
+  chain: CausePlan | null = null,
 ): AnimationEntry[] {
   const out: AnimationEntry[] = [];
   const timed = (ms: number): number => (reducedMotion ? 0 : ms);
@@ -1914,6 +1939,23 @@ export function planEntries(
       i += 2;
       continue;
     }
+    const repeats = mergeRunAt(events, i, chain);
+    if (repeats !== null) {
+      const run = take(i, repeats.length);
+      landRun(run);
+      const entryView = overlay;
+      out.push({
+        events: run,
+        type: event.type,
+        durationMs: timed(MERGED_ENTRY_MS),
+        frames: frameMap(run.map((e) => [frameFor(e, entryView, plays), e.type] as const)),
+        view: entryView,
+        ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
+        merged: repeats.merged,
+      });
+      i += repeats.length;
+      continue;
+    }
     // R10019000: a cue the view names, or an Activate a Heroic ability granted, holds its pop-up's time.
     const heroic = heroicAbilityOf(event, overlay);
     // R2657001: a face-up Field Trap firing again reveals nothing, so it plays as an activation does
@@ -2018,8 +2060,11 @@ export function firesAgain(event: GameEvent): boolean {
 /* The runner */
 
 export type AnimationQueue = {
-  /** Plans `events` against `view` and appends them; starts the pump if it is idle. */
-  enqueue(events: readonly GameEvent[], view: PlayerView): void;
+  /**
+   * Plans `events` against `view` and appends them; starts the pump if it is idle. R8519000: `context` is
+   * their causes, which add the cause beats; without one they play as they always did.
+   */
+  enqueue(events: readonly GameEvent[], view: PlayerView, context?: CauseContext): void;
   /** Elements currently mid-animation, for `data-animating` (M5-T4). */
   animating(): AnimatingMap;
   inFlight(): AnimationEntry | null;
@@ -2319,25 +2364,29 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
    * Squeeze what is still waiting so the backlog fits the burst budget. Issue #124: each cast starts a
    * segment of its own with `castBudgetMs`; what comes before the first cast keeps `budgetMs`. R10019000:
    * so does each Heroic pop-up, whose time comes on top of its segment's budget, so the effects between two
-   * pop-ups are not squeezed to the floor.
+   * pop-ups are not squeezed to the floor. R8519000: and so does each cause beat.
    */
   function fitBudget(budgetMs: number, castBudgetMs: number): void {
     let start = 0;
     // A cast in flight has spent part of its segment already; a cast at the head starts its own in the loop.
     let budget = current?.cast === undefined ? budgetMs : Math.max(0, castBudgetMs - current.durationMs);
+    // R8519000: a cause beat's effects have a share of their own beside it.
+    if (current?.beat !== undefined) budget = Math.min(budgetMs, current.beat.effectsMs);
     for (const [k, entry] of queue.entries()) {
-      if (entry.cast === undefined && entry.heroic !== true) continue;
+      if (entry.cast === undefined && entry.heroic !== true && entry.beat === undefined) continue;
       squeeze(start, k, budget);
       start = k;
-      budget = entry.cast !== undefined ? castBudgetMs : budgetMs + entry.durationMs;
+      if (entry.beat !== undefined) budget = Math.min(budgetMs, entry.beat.effectsMs) + entry.durationMs;
+      else budget = entry.cast !== undefined ? castBudgetMs : budgetMs + entry.durationMs;
     }
     squeeze(start, queue.length, budget);
   }
 
   function pump(): void {
-    // Zero-duration entries (every entry under reduced motion, and `gameOver` always) are run
+    // Zero-duration entries (under reduced motion every event's, and `gameOver` always) are run
     // straight through in this loop: no timer is scheduled, so a full game's event queue drains
-    // synchronously inside `enqueue` (BUILD M5-T4 acceptance).
+    // synchronously inside `enqueue` (BUILD M5-T4 acceptance). R8519003: under reduced motion a cause beat
+    // is the one entry with a length, so a batch the view gives causes for holds for its beats alone.
     for (;;) {
       if (current !== null) return;
       const next = queue.shift();
@@ -2385,15 +2434,23 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
   }
 
   return {
-    enqueue(events, view) {
+    enqueue(events, view, context) {
       // Read live, so a change in the settings panel applies from the next action on (R201).
       const settings = readSettings();
       const reduced = reducedMotion || settings.motion === "reduce" || readPanelSettings().reduceMotion;
       const quiet = reduced || settings.intensity === "off";
       const landedOf = live.landedOf ?? options.landedOf;
-      const planned = planEntries(events, view, reduced, plays, options.wipeOf, options.signatureOf, landedOf);
+      const chain = causePlan(events, context?.causes);
+      const read = planEntries(events, view, reduced, plays, options.wipeOf, options.signatureOf, landedOf, chain);
+      // R8519000: a fight played against a clock (R9261000) marks its causes and waits for none.
+      const beats = live.maxBatchMs === undefined;
+      const planned = chain === null ? read : causeEntries(read, events, chain, { speed: settings.speed, beats, latest: context?.latest });
       const slammed = live.slamOf === undefined ? planned : slamEntries(planned, live.slamOf, reduced);
-      const scaled = slammed.map((entry) => ({ ...entry, durationMs: scaleForSpeed(entry.durationMs, settings.speed) }));
+      const scaled = slammed.map((entry) => ({
+        ...entry,
+        // R8519000: a cast that is a beat holds the beat's time, which has the speed in it, and holds it under reduced motion too (R8519003).
+        durationMs: entry.beat === undefined ? scaleForSpeed(entry.durationMs, settings.speed) : entry.beat.ms + scaleForSpeed(entry.slam?.anticipationMs ?? 0, settings.speed),
+      }));
       // #3347: with the effects off there are no leaves to wait for, so the riffle takes no time (its sound stays).
       const riffled = riffleEntries(scaled, { reduced: quiet, speed: settings.speed });
       const entranced = live.entranceOf === undefined ? riffled : entranceEntries(riffled, live.entranceOf, { seen: entered });
@@ -2416,11 +2473,14 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       // not full (reduced motion, effects off, Low graphics).
       const newest = revealsDraws(reduced, settings.intensity) ? (live.drawRevealIn?.() ?? null) : null;
       const handed = handOverEntries(charged);
-      queue.push(...(newest === null ? handed : drawRevealEntries(handed, events, view, newest)));
+      const revealed = newest === null ? handed : drawRevealEntries(handed, events, view, newest);
+      const waiting = queue.length;
+      queue.push(...(chain === null ? revealed : withBeats(revealed)));
       owed = true;
       const speed = normalizeSpeed(settings.speed);
       const most = live.maxBatchMs ?? Infinity;
       fitBudget(Math.min(most, burstBudgetMs / speed), Math.min(most, castBudgetMs / speed));
+      if (chain !== null) queue.push(...timeBeats(queue.splice(waiting)));
       pump();
     },
     animating() {

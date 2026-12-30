@@ -21,7 +21,7 @@ import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { opponentModifiers, pendingFor, waitingPending, yourModifiers } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { stubPhonePortrait } from "../test/phoneBar.ts";
-import { fakeReplaySource, foldedReplaySteps } from "../test/replay.ts";
+import { fakeReplaySource, firstBeatStep, foldedReplaySteps } from "../test/replay.ts";
 import type { FakeReplaySource } from "../test/replay.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
@@ -389,9 +389,9 @@ describe("the replay player", () => {
   });
 
   it("play advances one step per gap at the effects speed and pause stops it", async () => {
-    // Reduced motion drains the animations at once.
+    // Reduced motion drains the animations of a step with no causes at once (R8519003).
     writeSettings({ reduceMotion: true });
-    await open();
+    await open(fakeReplaySource(steps.map((step) => ({ ...step, view: { ...step.view, causes: [] } }))));
     // Looked up each time: a jump mounts the board, and its controls, afresh.
     const play = (): HTMLElement => screen.getByTestId(replayTestid.play);
     expect(play()).toHaveAttribute("aria-pressed", "false");
@@ -447,6 +447,25 @@ describe("the replay player", () => {
     expect(screen.getByTestId("animation-queue")).toBeInTheDocument();
     await advance(REPLAY_PLAY_GAP_MS);
     expect(shownStep(), "the animation is still in flight").toBe(animated);
+  });
+
+  it("R8519003 under reduced motion play waits for a step's cause beat, then goes on", async () => {
+    writeSettings({ reduceMotion: true });
+    const beat = firstBeatStep(steps);
+    await open();
+    await jump(beat - 1);
+    await press(replayTestid.play);
+    await advance(REPLAY_PLAY_GAP_MS);
+    expect(shownStep()).toBe(beat);
+    await advance(REPLAY_PLAY_GAP_MS);
+    expect(shownStep(), "the cause is still held up").toBe(beat);
+    // The beats end, and Play counts its gap from there.
+    await advance(10_000);
+    expect(shownStep()).toBe(beat);
+    await advance(REPLAY_PLAY_GAP_MS - 1);
+    expect(shownStep(), "not before the gap").toBe(beat);
+    await advance(1);
+    expect(shownStep()).toBe(beat + 1);
   });
 
   it("#6598 arrow keys do nothing before the opening step lands", async () => {
@@ -522,7 +541,7 @@ describe("the replay player", () => {
   });
 
   it("#6598 pausing drops a step still being fetched", async () => {
-    // Reduced motion drains the animations at once.
+    // Reduced motion leaves only the cause beats to wait for (R8519003).
     writeSettings({ reduceMotion: true });
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {
