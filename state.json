@@ -9595,7 +9595,7 @@
         "provider": "claude-3",
         "round_tier": "strong",
         "rounds_on": 9607,
-        "rounds_used": 0,
+        "rounds_used": 2,
         "since": "2026-12-30T01:53:26Z",
         "source": "build",
         "until": "2026-12-30T03:46:12Z"
