@@ -40,7 +40,7 @@ use jackioh_run::battlegrounds::combat::CombatEnd;
 use jackioh_run::battlegrounds::{
     BgAction, BgAugmentCategory, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgOffer, BgPhase, BgSeat,
     BgSeatSetup, BgSetup, BgState, BgStep, BgTribe, bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step,
-    bg_content, bg_create, bg_fold, bg_offer_of_tier, bg_offer_stands, bg_step,
+    bg_content, bg_create, bg_fold, bg_offer_of_tier, bg_offer_stands, bg_pool_fault, bg_step,
 };
 use jackioh_run::config::{
     BG_AUGMENT_ROUNDS, BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
@@ -873,6 +873,10 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
             )));
         }
     }
+    // BG3 (R9249001): a game that played to the end holds every copy whole; a gift bypasses the pool.
+    if let Some(error) = pool_error(args, content, &state, &setup.seed) {
+        return Err(error);
+    }
     let count = steps.len();
     let file = BgFile {
         setup: setup.clone(),
@@ -954,6 +958,17 @@ fn bought_id(state: &BgState, at: usize, action: &BgAction) -> Option<String> {
         .chain(own.shop.backrow.iter())
         .find(|card| card.uid == *uid)
         .map(|card| card.id.clone())
+}
+
+/// BG3 (R9249001): why the game that ended in `state` is not whole, named with its seed and round the
+/// way `play`'s other faults are. `None` for gift games, whose cards enter hands without passing
+/// through the pool, and for whole games.
+fn pool_error(args: &SimArgs, content: &BgContent, state: &BgState, seed: &str) -> Option<String> {
+    if args.gift.is_some() {
+        return None;
+    }
+    bg_pool_fault(state, content)
+        .map(|fault| format!("{seed}: round {}, pool not whole: {fault}", state.round))
 }
 
 /// What is wrong with an augment offer open in `state`: an option of another tier than the round's, or a guard broken
@@ -1094,6 +1109,79 @@ mod tests {
             let counted: u32 = report.heroes.iter().map(|row| row.seats).sum();
             assert_eq!(counted as usize, 2 * seats);
             assert!(report.fights > 0 && report.longest_fight > 0);
+        }
+    }
+
+    #[test]
+    fn a_planted_pool_fault_fails_the_game_with_its_seed_and_its_round() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let args = SimArgs {
+            games: 1,
+            seats: 2,
+            seed: "pool-fault".into(),
+            ..SimArgs::default()
+        };
+        let setup = BgSetup {
+            seed: format!("{}-0", args.seed),
+            seats: (0..args.seats)
+                .map(|seat| BgSeatSetup {
+                    name: format!("Seat {}", seat + 1),
+                    bot: Some(1),
+                    ..BgSeatSetup::default()
+                })
+                .collect(),
+            ..BgSetup::default()
+        };
+        let mut state = bg_create(&setup, &content).expect("a lobby");
+        // A dealt copy the pool never lost: one more copy accounted for than the pool holds.
+        let id = state.pool.keys().next().cloned().expect("a pooled Unit");
+        *state.pool.get_mut(&id).expect("the pool") += 1;
+        let error = pool_error(&args, &content, &state, &setup.seed).expect("the planted fault");
+        assert!(error.contains(&setup.seed), "{error}");
+        assert!(error.contains(&format!("round {}", state.round)), "{error}");
+        assert!(error.contains(&id), "{error}");
+        // A gift game skips the check: its cards enter hands without passing through the pool.
+        let gifted = SimArgs {
+            gift: Some(Gift::Backrow),
+            ..args
+        };
+        assert_eq!(pool_error(&gifted, &content, &state, &setup.seed), None);
+    }
+
+    #[test]
+    fn a_checked_sim_passes_on_dealt_leaned_weighed_and_quick_games() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let base = SimArgs {
+            games: 2,
+            seats: 2,
+            seed: "pool-checked".into(),
+            ..SimArgs::default()
+        };
+        for args in [
+            SimArgs {
+                deal: true,
+                ..base.clone()
+            },
+            SimArgs {
+                lean: Some(80),
+                ..base.clone()
+            },
+            SimArgs {
+                weigh: Some(20),
+                ..base.clone()
+            },
+            SimArgs {
+                quick: true,
+                ..base.clone()
+            },
+        ] {
+            let faults: Vec<String> = play_all(&args, &content)
+                .into_iter()
+                .filter_map(Result::err)
+                .collect();
+            assert_eq!(faults, Vec::<String>::new());
         }
     }
 
