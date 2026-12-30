@@ -279,7 +279,6 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
       "classicplus-005",
       "classicplus-034",
       "meditative-022-1",
-      "meditative-047",
       "meditativeplus-011",
       "meditativeplus-012",
       "meditativeplus-013",
@@ -634,11 +633,10 @@ describe("a face in play is the card as the view says it stands; the collection'
     const fused = fusedDef([def("core-011"), def("core-089")]);
     const f = faceModel({ defId: fused.id, def: fused, radiant: false, liveCost: 4, inPlay: {} });
     expect(f).toMatchObject({ known: true, name: "Fused Unit", type: "Unit", tags: ["Human", "Beast", "Token"] });
-    // R3941002: Tempo Timmy's "Rush, First Strike" and Corpse Eater's "Brittle 1, Rush" print as one line, in
-    // R4747000's order: the drawback Brittle before the combat keywords.
+    // R3941002: Tempo Timmy's "Rush, First Strike" and Corpse Eater's "Rush" print as one line.
     const [, ...corpseEater] = def("core-089").base.text.split("\n");
-    expect(f.text.full).toBe(["Brittle 1, Rush, First Strike", ...corpseEater].join("\n"));
-    expect(f.keywords.map((keyword) => keyword.kind)).toEqual(["Brittle", "Rush", "First Strike"]);
+    expect(f.text.full).toBe(["Rush, First Strike", ...corpseEater].join("\n"));
+    expect(f.keywords.map((keyword) => keyword.kind)).toEqual(["Rush", "First Strike"]);
     expect(f.stats).toMatchObject({ attack: 5, health: 5 });
   });
 

@@ -24,7 +24,7 @@ const FIELD_OF_DREAMS: &str = "core-076";
 const POINTMASTER: &str = "core-020";
 const TWINSPELL: &str = "core-079";
 const ZAO_GAO: &str = "core-080";
-const CORPSE_EATER: &str = "core-089";
+const CORPSE_EATER: &str = "traininggrounds-056"; // Legacy: Corpse Eater: Legacy: Corpse Eater, which any side's death still feeds (R10232006)
 const CRAFT: &str = "core-099";
 const MENACE: &str = "core-019";
 const CHAOS: &str = "core-095";
@@ -137,7 +137,7 @@ mod r215_a_hand_card_that_reaches_a_graveyard_is_the_printed_card_again {
     use super::*;
 
     #[test]
-    fn r215_r78_a_corpse_eater_that_fed_in_hand_was_discarded_by_zao_gao_and_came_back_by_reminisce_is_a_fresh_2_2_8_89()
+    fn r215_r78_a_corpse_eater_that_fed_in_hand_was_discarded_by_zao_gao_and_came_back_by_reminisce_is_a_fresh_5_5_8_89()
      {
         let mut g = scenario(json!({
             "p1": {
@@ -155,7 +155,7 @@ mod r215_a_hand_card_that_reaches_a_graveyard_is_the_printed_card_again {
 
         g.attack(POINTMASTER, &prey.id);
         g.expect_in_zone(&prey.id, "graveyard");
-        assert_eq!(g.stats(&eater.id).attack, 6);
+        assert_eq!(g.stats(&eater.id).attack, 9);
 
         g.play(ZAO_GAO, json!({}));
         g.expect_in_zone(&eater.id, "graveyard");
@@ -166,8 +166,8 @@ mod r215_a_hand_card_that_reaches_a_graveyard_is_the_printed_card_again {
         g.expect_in_zone(&eater.id, "hand");
 
         assert_eq!(g.card(&eater.id).buffs, AttackHealth { attack: 0, health: 0 });
-        assert_eq!(g.stats(&eater.id).attack, 2);
-        assert_eq!(g.stats(&eater.id).max_health, 2);
+        assert_eq!(g.stats(&eater.id).attack, 5);
+        assert_eq!(g.stats(&eater.id).max_health, 5);
     }
 
     #[test]

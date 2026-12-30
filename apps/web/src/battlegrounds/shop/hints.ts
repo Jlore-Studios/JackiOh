@@ -8,7 +8,7 @@ import { t } from "../../i18n/i18n.ts";
 import { HINTED_ROUNDS } from "../config.ts";
 import { bgEntry } from "../content.ts";
 import { bgFace, entryName } from "../face.ts";
-import type { BgAim } from "../moves.ts";
+import { type BgAim, takesBehind } from "../moves.ts";
 import type { CardSource } from "./table.ts";
 
 /** `drawn` is what the screen shows of it, if anything. */
@@ -36,13 +36,14 @@ function standingHint(view: BgView): Hint {
   return { text, drawn: view.round <= HINTED_ROUNDS ? text : null };
 }
 
-function chosenHint({ on, card }: CardSource): string {
+function chosenHint(view: BgView, { on, card }: CardSource): string {
   const name = cardName(card);
   if (on === "shop") return name;
   if (on !== "hand") return t("{name}: tap another lane to move it.", { name });
   const kind = card.id === undefined ? undefined : bgEntry(card.id)?.kind;
   if (kind === "spell") return name;
   if ((card.hosts?.length ?? 0) > 0) return t("{name}: tap a lane to play it, or a Unit to Equip it to.", { name });
+  if (takesBehind(view, card)) return t("{name}: tap a lane or a backrow lane to play it.", { name });
   return kind === "unit" ? t("{name}: tap a lane to play it.", { name }) : t("{name}: tap a backrow lane to set it.", { name });
 }
 
@@ -53,6 +54,6 @@ export function hintOf(view: BgView, source: CardSource | null, aim: BgAim | nul
   }
   if (fused !== undefined) return shown(t("Your copies became a Radiant {name}.", { name: cardName(fused) }));
   if (source === null) return standingHint(view);
-  const text = chosenHint(source);
+  const text = chosenHint(view, source);
   return { text, drawn: view.round <= HINTED_ROUNDS ? text : cardName(source.card) };
 }

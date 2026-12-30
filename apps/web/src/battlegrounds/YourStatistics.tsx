@@ -17,7 +17,7 @@ import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { RatingMove } from "./RatingMove.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { AugmentIcon } from "./bgIcons.tsx";
-import { WarbandRow } from "./Warband.tsx";
+import { WarbandRow, rowsOf } from "./Warband.tsx";
 import { BEST_HEROES_SHOWN } from "./config.ts";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
@@ -73,6 +73,7 @@ function Heroes({ heroes }: Pick<BgMyStatsView, "heroes">): ReactElement {
 function Game({ game }: { game: BgHistoryGame }): ReactElement {
   const { gameId, place, hero, finish, ratingBefore, ratingAfter } = game;
   const key = bgTestid.yoursGame(gameId);
+  const rows = rowsOf(finish);
   const augments = finish.augments.map((id) => {
     const augment = bgContent().augments[id];
     return augment === undefined ? { id, name: id } : { id, name: t(augment.name) };
@@ -92,8 +93,8 @@ function Game({ game }: { game: BgHistoryGame }): ReactElement {
         {ratingBefore !== null && ratingAfter !== null && <RatingMove before={ratingBefore} after={ratingAfter} />}
       </div>
       <div className="bg-placed__band">
-        <WarbandRow name={rowGroup("you", "units")} cards={finish.units} of={`${key}-units`} />
-        <WarbandRow name={rowGroup("you", "backrow")} cards={finish.backrow} of={`${key}-backrow`} />
+        <WarbandRow name={rowGroup("you", "units")} cards={rows.units} of={`${key}-units`} />
+        <WarbandRow name={rowGroup("you", "backrow")} cards={rows.backrow} of={`${key}-backrow`} />
         {finish.units.length + finish.backrow.length === 0 && <p className="bg-placed__none">{t("No warband")}</p>}
       </div>
       {augments.length > 0 && (

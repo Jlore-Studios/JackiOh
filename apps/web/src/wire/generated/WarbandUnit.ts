@@ -16,7 +16,11 @@ card: string,
 /**
  * 1-based, from the left.
  */
-lane: number, radiant?: boolean, 
+lane: number, 
+/**
+ * It stands in the backrow, which takes Flexible or Flying (R9948000).
+ */
+backrow?: boolean, radiant?: boolean, 
 /**
  * Summoned by a card (R943).
  */

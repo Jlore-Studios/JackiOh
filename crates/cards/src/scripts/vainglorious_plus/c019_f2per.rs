@@ -54,6 +54,8 @@ mod tests {
     }
 
     const WALL: &str = "stand-in (1) 0/30";
+    /// Its own Cry makes it Radiant, whichever face cast it.
+    const BLAZING_BATTLEMAGE: &str = "felinorsvshumans-047";
 
     /// The first card the last action announced after F2Per's own play, as (id, Radiant).
     fn first_cast(s: &Scenario) -> Option<(String, bool)> {
@@ -90,7 +92,7 @@ mod tests {
         let is_radiant = |seed: &str, radiant: bool| {
             let mut s = board(seed, radiant);
             s.play(ID, json!({}));
-            first_cast(&s).is_some_and(|(_, radiant)| radiant)
+            first_cast(&s).is_some_and(|(def_id, radiant)| radiant && def_id != BLAZING_BATTLEMAGE)
         };
         seed_where("f2per-radiant", |seed| is_radiant(seed, true));
         assert!((0..SEEDS).all(|at| !is_radiant(&format!("f2per-{at}"), false)));

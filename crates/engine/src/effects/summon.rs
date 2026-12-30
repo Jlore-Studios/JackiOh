@@ -297,7 +297,7 @@ fn zone_and_stance_for(
         if at.backrow_first == Some(true)
             && row == Row::Units
             && size == Size::One
-            && let Some(slot) = first_entry_zone(ctx.state, player, Row::Backrow)
+            && let Some(slot) = first_standing_zone(ctx.state, player, &|_| true)
         {
             return Some((slot, true));
         }
@@ -342,6 +342,13 @@ fn cloaked_set_zone(
     })
 }
 
+/// The leftmost backrow zone a summoned Unit would stand in (R1081000), none in a skirmish whose backrow holds as many
+/// as it takes (R9948000).
+fn first_standing_zone(state: &GameState, player: PlayerId, allow: &dyn Fn(i32) -> bool) -> Option<ZoneSlot> {
+    first_entry_zone_where(state, player, Row::Backrow, allow)
+        .filter(|_| crate::skirmish::backrow_has_room(state, player))
+}
+
 /// R64, R688, R2248000: a laneless summon's zone: its row's leftmost entry zone, else for a flier the
 /// backrow's, standing (R1081000).
 fn entry_zone(
@@ -358,7 +365,7 @@ fn entry_zone(
     // R3546000: a GIGA or a wide Unit never stands in the backrow.
     if flies && size == Size::One {
         return match row {
-            Row::Units => first_entry_zone_where(state, player, Row::Backrow, allow).map(|slot| (slot, true)),
+            Row::Units => first_standing_zone(state, player, allow).map(|slot| (slot, true)),
             Row::Backrow => {
                 first_entry_zone_where(state, player, Row::Units, allow).map(|slot| (slot, false))
             }
@@ -1278,7 +1285,7 @@ pub fn summon_random_with(with: SummonRandomWithArgs) -> Effect {
                             .iter()
                             .any(|keyword| crate::layers::grants_flexible(keyword.kind()))
                 })
-                && first_entry_zone(ctx.state, player, Row::Backrow).is_some()
+                && first_standing_zone(ctx.state, player, &|_| true).is_some()
         };
         // R3570002: a GIGA draw needs its four-zone fit (R129).
         if !rows
@@ -1676,6 +1683,9 @@ pub fn fill_board(args: FillBoardArgs) -> Effect {
             }
             if row == Row::Units && summon_flies(ctx.state, &probe) {
                 for slot in fill_backrow_zones(ctx.state, player) {
+                    if !crate::skirmish::backrow_has_room(ctx.state, player) {
+                        break;
+                    }
                     summon_fresh_standing(ctx, &args.def_id, player, &at(slot.lane));
                 }
             }
@@ -1763,7 +1773,7 @@ pub fn summon_random_from_hand(args: SummonRandomFromHandArgs) -> Effect {
         // R129: no zone, no pick; R5380002: empty Locked counts (R688); R2248000: a backrow zone for a Flying
         // hand Unit too.
         let a_flier_lands = || {
-            first_entry_zone(ctx.state, player, Row::Backrow).is_some()
+            first_standing_zone(ctx.state, player, &|_| true).is_some()
                 && units.iter().any(|card| summon_flies(ctx.state, card))
         };
         if first_entry_zone(ctx.state, player, Row::Units).is_none() && !a_flier_lands() {

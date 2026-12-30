@@ -7,7 +7,8 @@ use jackioh_engine::skirmish::{act, death_again, fighters_of, set_down, summon_a
 use jackioh_engine::state::{CardInstance, GameState, find_instance};
 use jackioh_engine::traps::is_field_trap;
 use jackioh_engine::wire::{
-    GameEvent, HookKind, Keyword, KeywordKind, PLAYER_IDS, PlayerId, Zone, ZoneName, has_keyword, opponent_of,
+    GameEvent, HookKind, Keyword, KeywordKind, PLAYER_IDS, PlayerId, Row, Zone, ZoneName, has_keyword,
+    opponent_of,
 };
 use serde_json::{Value, json};
 
@@ -212,11 +213,15 @@ impl Fight<'_> {
         self.act(player, summon(args(set)))
     }
 
-    /// On `fallen`'s lane, or the first empty one if something else took that.
+    /// On `fallen`'s lane, or the first empty one if something else took that or it stood in the backrow.
     fn summon_for(&mut self, player: PlayerId, fallen: &CardInstance, card: &str, health: i32) -> bool {
         let stats = json!({ "attack": 0, "health": health });
         let mut summoned = json!({ "defId": card, "statsOverride": stats });
-        if let Zone::Field { lane, .. } = fallen.zone
+        if let Zone::Field {
+            lane,
+            row: Row::Units,
+            ..
+        } = fallen.zone
             && standing(&self.state, player)
                 .iter()
                 .all(|card| card.zone != fallen.zone)

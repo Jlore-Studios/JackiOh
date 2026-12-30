@@ -340,3 +340,54 @@ fn r7403000_the_ai_keeps_a_tradable_card_it_can_cast_next_turn() {
         }
     }
 }
+
+mod r10232011_cataclysm_black {
+    use super::*;
+
+    const CLEAR: &str = "vainglorious-001";
+    const VANILLA: &str = "core-008";
+    /// VG #3 3-Mans Truther, "Cast on Discard".
+    const DISCARDED: &str = "vainglorious-003";
+
+    fn traded(hand: &[&str], health: i32, enemies: &[&str]) -> bool {
+        register_cards();
+        let mut held = vec![CLEAR];
+        held.extend(hand);
+        let state = scenario(json!({
+            "seed": "r10232011",
+            "p1": { "mana": 6, "health": health, "hand": held, "library": LIBRARY },
+            "p2": { "hand": [VANILLA], "field": enemies, "library": LIBRARY },
+        }))
+        .state()
+        .clone();
+        let clear = state.players[AI].hand.iter().find(|card| card.def_id == CLEAR);
+        let clear = clear.cloned().expect("Cataclysm Black in the AI's hand");
+        let dead = dead_in_hand(&state, AI, &clear);
+        let offered = candidate_actions(&state, AI, Prices::NONE)
+            .iter()
+            .any(|action| matches!(action, ActionBody::Trade { instance_id } if *instance_id == clear.id));
+        assert_eq!(offered, dead);
+        dead
+    }
+
+    #[test]
+    fn r10232011_the_ai_trades_it_unless_it_wants_it_cast() {
+        assert!(
+            traded(&[VANILLA; 4], 30, &[VANILLA]),
+            "a hand worth keeping, no danger"
+        );
+        assert!(!traded(&[VANILLA], 30, &[VANILLA]), "very few cards to lose");
+        assert!(
+            !traded(&[VANILLA; 4], 1, &[VANILLA]),
+            "their board kills it next turn"
+        );
+        assert!(
+            traded(&[DISCARDED, VANILLA, VANILLA, VANILLA], 30, &[VANILLA]),
+            "one Cast on Discard is not a lot"
+        );
+        assert!(
+            !traded(&[DISCARDED, DISCARDED, DISCARDED, VANILLA], 30, &[VANILLA]),
+            "its discard casts three"
+        );
+    }
+}

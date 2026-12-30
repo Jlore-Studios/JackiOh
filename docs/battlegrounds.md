@@ -38,6 +38,7 @@ Eight players, each with a hero, build a warband and fight each other in pairs u
 2. Each round opens with the **shop**: you spend gold on Units, one tavern spell and one backrow card a shop,
    refresh it, freeze it or raise your tavern tier for stronger cards.
 3. Your warband is the board the game already has: 5 Units on 5 lanes, and up to 5 backrow cards behind them.
+   A Unit with Flexible or Flying may stand in the backrow instead.
 4. Three copies of a Unit become one **Radiant** copy, twice as strong, and playing it finds you a Unit of the
    next tier.
 5. On rounds 3, 6 and 9 everyone picks 1 of 3 **augments**, the lobby all on the same tier.
@@ -145,6 +146,12 @@ The backrow is what makes this mode JackiOh's rather than a copy.
   a Unit attacked, a Unit dying (the first, the Nth, the last), combat starting, damage. Hearthstone's own
   secrets in Battlegrounds fire on the same two things. No Trap may prevent a player's elimination: none touches
   Health or Armor. Two pay their player in the shop after the combat (Shadowstep, Insurance Fraud).
+- **A Unit with Flexible or Flying** may take a slot in place of a card, and fights from there (R9948000): so late in a
+  game a slot is a choice between a Trap, a Field Spell and a sixth Unit. The backrow takes `BG_BACKROW_UNITS` Units at
+  a time, so a warband is 7 at most and Traps and Field cards keep their place. Three Units of each tribe and three of
+  none may stand there from the start, a set's lowest at Tier 1 or 2 and its highest at Tier 4 or more, and three
+  tavern spells give Flexible to any Unit for good. The Fleet's three are its Flying ones: with three Flexible Units
+  beside them it finished 0.52 places above the middle over 1,000 lobbies, against 0.38 before and 0.36 without.
 - One Trap or Field Trap of each name at a time. A Trap armed in secret does not count, since a refusal would name it.
 
 ## BG6. Tavern spells
@@ -185,14 +192,16 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 Where a word means something else here, the mode says so in its own (`apps/web/src/battlegrounds/terms.ts`).
 
 - The side with more Units attacks first; the seed breaks a tie. Sides alternate, each attacking from lane 1 to
-  lane 5 and round again. A Unit with 0 Attack, or that can't attack, is passed by.
+  lane 5 and round again, on one lane the Unit in front before the one in the backrow, which can be attacked as
+  any other (R9948001). A Unit with 0 Attack, or that can't attack, is passed by.
 - **Charge** means "Attacks at the start of combat.": before the first turn to attack, each Unit with it attacks once, the
-  first side's first. One summoned in the fight does so before the next turn to attack. Immutable, Lifesteal and Rush are not in the mode.
+  first side's first. One summoned in the fight does so before the next turn to attack. Immutable, Immune to Spells, Lifesteal and Rush are not in the mode.
 - The target is a random enemy Unit; a Taunt must be attacked first, and a Flying Unit out of reach is
   attacked last. **Heroes are not in the fight.**
 - Attacks are declared attacks, so the backrow's trap window opens on each.
 - A Unit summoned in the fight takes its lane's place in the order and can attack when it is reached. A summon
-  with no empty lane does nothing.
+  with no empty lane does nothing, save one with Flexible or Flying while its backrow has fewer than `BG_BACKROW_UNITS`
+  Units and an open zone (R9948000).
 - **A Starship** waits off the board: the Starship Pieces a side loses are set aside at half their Attack and Health,
   and 3 or more launch free as one Unit when that side's last Unit dies, before the next attack, once a combat. A
   Starship that waited before the combat needs no 3, and a card that asks for a launch gets a copy.

@@ -12,6 +12,7 @@ use super::springs::Springs;
 use super::targets::{ALIKE, TARGETS, TIES_FROM, missed};
 use super::weigh::{Added, Weighed, Weight};
 use super::{Finish, Game, SimArgs, offer_name};
+use crate::fuzz::COVERAGE_SHOWN;
 
 /// The rows each table prints at most.
 const ROWS_MAX: usize = 130;
@@ -132,7 +133,14 @@ pub struct BackrowUse {
     pub fields: f64,
     /// The share of seats that bought nothing for the backrow.
     pub none: f64,
+    /// The share of winners that end with a Unit in the backrow (R9948000), and that of the fights won from tavern Tier
+    /// `BEHIND_FROM` on.
+    pub behind: f64,
+    pub won_behind: f64,
 }
+
+/// The tavern tier from which a won fight's backrow is looked at for a Unit (#9948).
+pub const BEHIND_FROM: i32 = 4;
 
 /// The share of seats that a tribe augment was shown to in the whole game (R9949001).
 #[derive(Serialize)]
@@ -163,6 +171,33 @@ pub struct Pace {
     pub winners_from_behind: f64,
 }
 
+/// What one content kind's pool came to: how much of it the shops showed, and what they never
+/// did. Never bought means offered and never bought, as the fuzz counts never played among dealt
+/// cards; a never-offered card is named once, not twice. Heroes and augments are picked, not
+/// bought, so they hold no `never_bought`.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct CoverageKind {
+    pub pool: usize,
+    pub offered: usize,
+    pub never_offered: Vec<String>,
+    /// Of the offered ids, those no seat bought. `None` for heroes and augments.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub never_bought: Option<Vec<String>>,
+}
+
+/// The content no lobby was offered, by entry id, and what no seat bought of what was: a report,
+/// never a fault (#10256).
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Coverage {
+    pub units: CoverageKind,
+    pub heroes: CoverageKind,
+    pub augments: CoverageKind,
+    pub backrow: CoverageKind,
+    pub spells: CoverageKind,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
@@ -181,6 +216,10 @@ pub struct Report {
     pub faults: Vec<String>,
     /// The heroes and augments no seat was offered, or none picked.
     pub unpicked: Vec<String>,
+    /// The content no shop offered and what nothing bought of what was, by entry id. `None` when
+    /// no game finished or a game kept no offers, as games saved before it did.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coverage: Option<Coverage>,
     pub comps: Comps,
     pub pace: Pace,
     pub variety: Variety,
@@ -475,6 +514,118 @@ fn spring_rows(content: &BgContent, games: &[&Game]) -> Vec<SpringRow> {
     rows
 }
 
+/// One content kind's pool against what the games showed and bought.
+fn coverage_kind(
+    pool: BTreeSet<String>,
+    shown: &BTreeSet<String>,
+    bought: &BTreeSet<String>,
+    buys: bool,
+) -> CoverageKind {
+    let offered = pool.intersection(shown).count();
+    let never_offered: Vec<String> = pool.difference(shown).cloned().collect();
+    let never_bought = buys.then(|| {
+        pool.intersection(shown)
+            .filter(|id| !bought.contains(*id))
+            .cloned()
+            .collect()
+    });
+    CoverageKind {
+        pool: pool.len(),
+        offered,
+        never_offered,
+        never_bought,
+    }
+}
+
+/// The content no game was offered, and what nothing bought of what was, by entry id. `None` when
+/// no game finished or a game kept no offers, as games saved before coverage did: those would name
+/// every entry never offered.
+fn coverage(content: &BgContent, games: &[&Game]) -> Option<Coverage> {
+    if games.is_empty() || games.iter().any(|game| game.shown.is_empty()) {
+        return None;
+    }
+    let shown: BTreeSet<String> = games.iter().flat_map(|game| game.shown.iter().cloned()).collect();
+    let bought: BTreeSet<String> = games
+        .iter()
+        .flat_map(|game| game.bought.iter().cloned())
+        .collect();
+    Some(Coverage {
+        units: coverage_kind(
+            content
+                .units
+                .iter()
+                .filter(|(_, unit)| !unit.token)
+                .map(|(id, _)| id.clone())
+                .collect(),
+            &shown,
+            &bought,
+            true,
+        ),
+        heroes: coverage_kind(content.heroes.keys().cloned().collect(), &shown, &bought, false),
+        augments: coverage_kind(content.augments.keys().cloned().collect(), &shown, &bought, false),
+        backrow: coverage_kind(content.backrow.keys().cloned().collect(), &shown, &bought, true),
+        spells: coverage_kind(
+            content
+                .spells
+                .iter()
+                .filter(|(_, spell)| !spell.token)
+                .map(|(id, _)| id.clone())
+                .collect(),
+            &shown,
+            &bought,
+            true,
+        ),
+    })
+}
+
+/// The ids a line names, at most `COVERAGE_SHOWN` of them before counting the rest, as the fuzz's
+/// `Coverage::shown` does (its file is left alone so the fuzz jobs do not move).
+fn shown(ids: &[String]) -> String {
+    if ids.is_empty() {
+        "none".to_string()
+    } else if ids.len() > COVERAGE_SHOWN {
+        format!(
+            "{}, … (+{} more)",
+            ids[..COVERAGE_SHOWN].join(", "),
+            ids.len() - COVERAGE_SHOWN
+        )
+    } else {
+        ids.join(", ")
+    }
+}
+
+/// The report's `coverage:` lines, after `Never picked`. A test reads them here; `print` prints
+/// them.
+pub fn coverage_lines(coverage: &Option<Coverage>) -> Vec<String> {
+    let Some(coverage) = coverage else {
+        return Vec::new();
+    };
+    let mut lines = Vec::new();
+    for (kind, name) in [
+        (&coverage.units, "Units"),
+        (&coverage.heroes, "Heroes"),
+        (&coverage.augments, "Augments"),
+        (&coverage.backrow, "Backrow"),
+        (&coverage.spells, "Spells"),
+    ] {
+        lines.push(format!(
+            "  coverage: {} of {} {name} never offered: {}",
+            kind.never_offered.len(),
+            kind.pool,
+            shown(&kind.never_offered)
+        ));
+        if let Some(never_bought) = &kind.never_bought {
+            lines.push(format!(
+                "  coverage: {} of {} offered {name} never bought: {}",
+                never_bought.len(),
+                kind.offered,
+                shown(never_bought)
+            ));
+        }
+    }
+    lines
+}
+
 fn tier_of(content: &BgContent, name: &str) -> i32 {
     let units = content.units.values().filter(|unit| !unit.token);
     let units = units.map(|unit| (&unit.name, unit.tier));
@@ -578,6 +729,7 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         capped: games.iter().flat_map(|game| game.capped.clone()).collect(),
         faults: faults.collect(),
         unpicked,
+        coverage: coverage(content, &games),
         comps: comps(&seats, args.seats, args.deal),
         pace: pace(&games),
         variety: variety(&games),
@@ -594,6 +746,14 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
                 winners.len(),
             ),
             none: of_seats(&|seat| seat.traps_bought + seat.fields_bought == 0),
+            behind: share(
+                winners.iter().filter(|seat| seat.behind > 0).count(),
+                winners.len(),
+            ),
+            won_behind: share(
+                notes().map(|note| note.won_behind).sum(),
+                notes().map(|note| note.won_late).sum(),
+            ),
         },
         tribe_offers: {
             let shown = |of: &dyn Fn(&Finish) -> bool| {
@@ -765,6 +925,11 @@ pub fn print(report: &Report) {
         backrow.fields_bought,
         backrow.spells_bought
     );
+    println!(
+        "{:.0}% of winners end with a Unit in the backrow, and so do {:.0}% of the warbands that win a fight from tavern Tier {BEHIND_FROM} on",
+        100.0 * backrow.behind,
+        100.0 * backrow.won_behind
+    );
     for row in &report.field_traps {
         println!(
             "Field Trap {} (tier {}) springs in {:.0}% of the {} combats it is set in",
@@ -873,6 +1038,9 @@ pub fn print(report: &Report) {
     print_comps(&report.comps);
     if !report.unpicked.is_empty() {
         println!("\nNever picked: {}", report.unpicked.join(", "));
+    }
+    for line in coverage_lines(&report.coverage) {
+        println!("{line}");
     }
     println!("\nTargets missed: {}", report.misses.len());
     for miss in &report.misses {

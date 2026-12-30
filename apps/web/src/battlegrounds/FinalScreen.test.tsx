@@ -46,7 +46,10 @@ describe("R9261002 the last screen", () => {
       expect(within(row).getByRole("heading", { level: 2 }).textContent).toBe(seat.seat === view.seat ? "You" : seat.name);
       const hero = heroes[seat.hero ?? ""];
       expect(hero === undefined ? "" : row.textContent).toContain(hero === undefined ? "" : entryName(hero));
-      const wanted = [...(seat.finish?.units ?? []), ...(seat.finish?.backrow ?? [])].map(({ id }) => id);
+      const units = seat.finish?.units ?? [];
+      // R9948000: the Units in front, then those in the backrow beside its cards.
+      const lists = [units.filter((unit) => unit.backrow !== true), units.filter((unit) => unit.backrow === true), seat.finish?.backrow ?? []];
+      const wanted = lists.flat().map(({ id }) => id);
       expect([...row.querySelectorAll<HTMLElement>("[data-card]")].map((card) => card.dataset["card"])).toEqual(wanted);
       cards += wanted.length;
       for (const id of seat.finish?.augments ?? []) expect(row.textContent).toContain(augments[id]?.name);
