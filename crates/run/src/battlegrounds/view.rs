@@ -13,7 +13,7 @@ use super::content::{BgContent, BgEffect, BgTrigger};
 use super::fights::grown_of;
 use super::glue::{is_nothing, ship_of};
 use super::offers::augments_left;
-use super::rules::{Source, is_flexible, targets_of, tribes_of};
+use super::rules::{Source, backrow_radiant, is_flexible, targets_of, tribes_of};
 use super::shop::{
     completes_set, hosts_of, power_refusal, price_of, refresh_price, sale_of, sells, slots_at, stats_of,
     tier_up_price,
@@ -644,7 +644,7 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
     BgCardView {
         uid: card.uid,
         id: (!card.hidden).then(|| card.id.clone()),
-        radiant: card.radiant,
+        radiant: backrow_radiant(content, own, card),
         created: card.created,
         attack,
         health,

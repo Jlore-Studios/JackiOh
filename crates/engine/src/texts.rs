@@ -101,7 +101,7 @@ features! {
         reads_damage_turns, chains_enemies, spreads_enemies, chains_allies, delays_attack_damage,
         chains_attack_damage, first_attack_rider, crits_freeze, affected_by_spell_damage, stands_wide,
         mighty, credit_bonus_percent, market_shape, holds_at_half, lane_ward, indestructible_is_immutable,
-        near_attack_armor, takes_friendly_damage, replaces_plays, cant_be_frozen, cant_be_exiled, death_name,
+        near_attack_armor, takes_friendly_damage, gains_past_stat_cap, replaces_plays, cant_be_frozen, cant_be_exiled, death_name,
         tells_death_places, weighs_coins, hears_enemy_attacks,
 }
 

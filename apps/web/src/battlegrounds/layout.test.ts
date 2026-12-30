@@ -27,12 +27,16 @@ describe("#9527 Battlegrounds on a phone", () => {
     expect(body).toContain(`padding: ${padding};`);
   });
 
-  it("#9950 on a phone a tile of the standings shows its Health alone, where eight tiles have no room for the Armor too", () => {
+  it("#10318 a tile of the standings shows its Armor once: beside the Health, or on the portrait on a phone, whose bar has no room for it", () => {
     const standings = read("standings.css");
-    const start = standings.indexOf(".bg-standing__plus {");
-    expect(start).toBeGreaterThanOrEqual(0);
-    expect(start).toBeLessThan(standings.indexOf("@media"));
-    expect(standings.slice(start, standings.indexOf("}", start))).toContain("display: none;");
+    const shown = (selector: string): (string | undefined)[][] =>
+      rulesOf("standings.css")
+        .filter((rule) => rule.selectors.includes(selector) && rule.decls.has("display"))
+        .map((rule) => [rule.media ?? "", rule.decls.get("display")]);
+    const wide = "@media (min-width: 601px)";
+    const sideways = SIDEWAYS.slice(0, -2);
+    expect(shown(".bg-standing__plus")).toEqual([["", "none"], [wide, "inline"], [sideways, "none"]]);
+    expect(shown(".bg-standing__shield")).toEqual([[wide, "none"], [sideways, "block"]]);
     // #9262: the streak is said in the tile's note, and never drawn on the tile.
     expect(standings).not.toContain("streak");
   });
@@ -55,6 +59,26 @@ describe("#9527 Battlegrounds on a phone", () => {
     expect(sideways).toEqual(expect.arrayContaining(["between.css", "fight/fight.css", "picks.css", "shop/heroSeat.css", "shop/shop.css", "standings.css"]));
     // The blocks before it set some of the same selectors at equal specificity.
     for (const name of sideways) expect(read(name).lastIndexOf("@media"), name).toBe(read(name).indexOf(SIDEWAYS));
+  });
+});
+
+describe("R10318001 what a card says on a small screen", () => {
+  it("R10318001 a Unit's name wraps whole in the tavern and in a fight, and the card game's still ends its one line", () => {
+    const [rule, ...more] = rulesOf("names.css");
+    expect(more).toEqual([]);
+    expect(rule?.media ?? null).toBeNull();
+    expect(rule?.decls.get("white-space")).toBe("normal");
+    expect(rule?.decls.get("height")).toBe("auto");
+    // Nothing outside the mode's own two roots.
+    for (const selector of rule?.selectors ?? []) expect(selector).toMatch(/^:is\(\.bg-card, \.bg-battle\) /);
+    expect(read("../cards/cards.css")).toMatch(/\.cf \.card-name \{[^}]*white-space: nowrap;/);
+  });
+
+  it("R10318001 a pick's words stand beside its cards on a phone, either way up", () => {
+    const shown = rulesOf("picks.css")
+      .filter((rule) => rule.selectors.includes(".bg-find__words") && rule.decls.has("display"))
+      .map((rule) => [rule.media ?? "", rule.decls.get("display")]);
+    expect(shown).toEqual([["", "none"], ["@media (max-width: 600px) and (orientation: portrait)", "grid"], [SIDEWAYS.slice(0, -2), "grid"]]);
   });
 });
 

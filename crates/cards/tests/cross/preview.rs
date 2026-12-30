@@ -182,7 +182,7 @@ const REMEMBERED: [&str; 102] = [
     "puzzlebox-027",
 ];
 /// R8855000: the cards whose counts and once-a-turn offers `live_counts.rs` shows.
-const LIVE_COUNTS: [&str; 73] = [
+const LIVE_COUNTS: [&str; 74] = [
     "classic-049",
     "classicplus-026",
     "core-064",
@@ -256,6 +256,7 @@ const LIVE_COUNTS: [&str; 73] = [
     "battlegrounds-019",
     "battlegrounds-046",
     "battlegrounds-057",
+    "battlegrounds-090",
 ];
 /// R8855000: of `LIVE_COUNTS`, those whose Radiant face has nothing to count.
 const LIVE_ON_BASE_ONLY: [&str; 4] =

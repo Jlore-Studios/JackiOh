@@ -1,0 +1,12 @@
+/* A Unit's whole name on its portrait, in the tavern and in the fight: it wraps where the card game's one line would cut
+   it (cards.css). The plate stands on the Attack and Health and grows up over the art. */
+
+:is(.bg-card, .bg-battle) .cf[data-layout="minion"][data-card-type] .card-name:is(.card-name-compact-translucent, .card-name-hover) {
+  inset-inline: 1cqw;
+  height: auto;
+  max-height: 50cqh;
+  padding: 0.6cqh 1cqw;
+  line-height: max(1.08, var(--line-floor, 0));
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

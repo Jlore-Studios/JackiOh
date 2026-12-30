@@ -28,6 +28,8 @@ export const KEYWORD_CALLOUT_ICONS: Readonly<Partial<Record<KeywordKind, Keyword
   "Immune to Spells": { d: "M50 6 L88 28 V72 L50 94 L12 72 V28 Z" },
   Taunt: { d: "M30 14 H70 V52 C70 72 60 82 50 88 C40 82 30 72 30 52 Z" },
   "Can't Defend": { d: "M46 14 H30 V52 C30 72 38 82 44 88 Z M54 14 H70 V52 C70 72 62 82 56 88 Z" },
+  // R10308001: Wide keeps a Unit out of Defense Position too: an arrow pulled both ways.
+  Wide: { d: "M8 50 H92 M26 30 L8 50 L26 70 M74 30 L92 50 L74 70 M50 26 V74", line: true },
   "Can't attack": { d: "M50 8 A42 42 0 1 0 50 92 A42 42 0 1 0 50 8 Z M28 28 L72 72 M72 28 L28 72" },
   // R2791000: the tempo keywords' callout icons; a keyword with none draws no callout.
   Charge: { d: "M14 20 L38 50 L14 80 M38 20 L62 50 L38 80 M62 20 L86 50 L62 80", line: true },

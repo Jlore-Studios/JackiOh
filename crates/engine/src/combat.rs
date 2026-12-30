@@ -417,13 +417,14 @@ pub fn why_cannot_switch_in(
         return Err(EngineError::new("that unit has already acted this turn"));
     }
     // §4.1: no switch to Defense under Can't Defend (R2657000), an aura (R1849006), Indestructible
-    // (R2179000), Evasive (R3543002).
+    // (R2179000), Evasive (R3543002), Wide (R10308001).
     if to == Position::Def
         && (crate::scripts::flags_of(auras.state(), unit).never_defense == Some(true)
             || auras.unit_has(unit, KeywordKind::CantDefend)
             || crate::restrictions::defense_barred(auras.state())
             || (auras.unit_has(unit, KeywordKind::Indestructible) && !crate::layers::taunt_works(unit))
-            || auras.unit_has(unit, KeywordKind::Evasive))
+            || auras.unit_has(unit, KeywordKind::Evasive)
+            || auras.unit_has(unit, KeywordKind::Wide))
     {
         return Err(EngineError::new("that unit cannot be in Defense Position"));
     }

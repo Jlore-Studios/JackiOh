@@ -148,8 +148,10 @@ export function preferReducedMotion(win: Cypress.AUTWindow): void {
 
 /** BUILD M8: assertion timeouts; specs never sleep with `cy.wait(ms)`. */
 export const timeouts = {
-  /** BUILD M5-T4: R82 can make the longest burst; 4 s left too little CI slack, while 8 s still fails stalled assertions. */
+  /** BUILD M5-T4: one animation to show or end; 4 s left too little CI slack, while 8 s still fails stalled assertions. */
   animation: 8_000,
+  /** R8519000: a whole burst. Each cause holds a beat, so spec 31's trap, whose two tokens attack in turn, takes 12 s. */
+  settle: 20_000,
   /** M6-T4: a server view push or seat handover. */
   view: 10_000,
   game: 180_000,

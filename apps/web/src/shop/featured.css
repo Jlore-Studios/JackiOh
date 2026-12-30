@@ -1,0 +1,169 @@
+/* The featured cosmetics and the hero bundles (#10042, R10042001, R10042002): two sections of tiles under the pack in
+   Featured, and the dialog a tile opens. Built from the storefront frame's tokens, with its phone breakpoint and no
+   other. A tile holds still; a press opens the preview, where things move. */
+
+.shop-offers {
+  margin-top: var(--space-6);
+}
+
+.shop-offers__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+}
+
+.shop-offers__ends,
+.shop-offers__hint {
+  margin: 0;
+  color: var(--pal-brass-200);
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-offers__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-offers__grid--bundles {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+
+.shop-storefront .shop-offers__grid .shop-offer {
+  --offer-rarity: var(--rarity-epic);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  height: 100%;
+  min-height: var(--hit-min);
+  padding: var(--space-5) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--offer-rarity) 60%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--pal-wood-950) 45%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  white-space: normal;
+  box-shadow: var(--shadow-1);
+}
+
+.shop-storefront .shop-offers__grid .shop-offer[data-rarity="Legendary"] {
+  --offer-rarity: var(--rarity-legendary);
+}
+
+.shop-storefront .shop-offers__grid .shop-offer[data-rarity="Mythic"] {
+  --offer-rarity: var(--rarity-mythic);
+}
+
+.shop-offer__art {
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+}
+
+.shop-offer__art > .portrait-art,
+.shop-offer__art > .profile-face {
+  width: 100%;
+  height: 100%;
+}
+
+/* An emote's parts loop wherever it is drawn (emotes/collected.css, whose selectors this outranks). */
+.shop-offers__grid .shop-offer .shop-offer__art .emote-collected-svg [class*="ec-"] {
+  animation: none;
+}
+
+.shop-offer__art > .cosmetic-look[data-kind="cardBack"] {
+  width: 4.25rem;
+}
+
+.shop-offer__name {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.shop-offer__kind {
+  color: var(--pal-slate-100);
+  font-size: var(--type-sm);
+}
+
+.shop-offer__price,
+.shop-offer__owned {
+  margin-top: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-offer__owned {
+  color: var(--pal-brass-200);
+  font-weight: var(--weight-semibold);
+}
+
+/* A bundle's pieces side by side, the hero first and larger; one owned already is dimmed. */
+.shop-bundle__art {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.shop-bundle__art-piece .shop-offer__art {
+  width: 3rem;
+  height: 3rem;
+}
+
+.shop-bundle__art-piece:first-child .shop-offer__art {
+  width: 5rem;
+  height: 5rem;
+}
+
+.shop-bundle__art-piece[data-owned="true"] {
+  opacity: 0.4;
+}
+
+.shop-bundle__pieces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-bundle__piece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  height: 100%;
+  min-height: var(--hit-min);
+}
+
+/* The dialog: the preview is wider than a question's. */
+.dialog.shop-offer-dialog {
+  width: min(34rem, 100%);
+}
+
+.shop-offer-dialog .hero-preview-line {
+  min-height: var(--hit-min);
+}
+
+@media (max-width: 600px) {
+  .shop-offers__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .shop-offers__grid--bundles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

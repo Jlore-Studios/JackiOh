@@ -88,7 +88,7 @@ impl Weighed {
 }
 
 /// The average Unit of `tier` the pool deals.
-fn average(content: &BgContent, tier: i32) -> AttackHealth {
+pub fn average(content: &BgContent, tier: i32) -> AttackHealth {
     let of: Vec<&BgUnit> = content
         .units
         .values()
@@ -104,7 +104,7 @@ fn average(content: &BgContent, tier: i32) -> AttackHealth {
     }
 }
 
-fn side_mut(input: &mut CombatInput, side: PlayerId) -> &mut Warband {
+pub fn side_mut(input: &mut CombatInput, side: PlayerId) -> &mut Warband {
     match side {
         PlayerId::P1 => &mut input.p1,
         PlayerId::P2 => &mut input.p2,

@@ -917,7 +917,7 @@ describe("the picks over the shop", () => {
     names = options();
   });
 
-  it("R9260001 an augment is picked or swapped before anything else, and nothing closes the pick", () => {
+  it("R9260001 an augment is picked or swapped before a find", () => {
     const found = card(STEVEN);
     const augmentNumbers = Object.fromEntries(names.map((id) => [id, 5]));
     const store = show(shopView({ offer: { options: names, swapped: [false, true, false], swappable: [true, false, true] }, augmentNumbers, finds: [{ options: [found] }] }));
@@ -928,9 +928,6 @@ describe("the picks over the shop", () => {
       expect(pick.textContent).toContain(augment?.text.replaceAll("{n}", "5"));
       expect(pick.textContent).toContain(augment?.name);
     }
-    expect(pick.querySelector("[data-testid='dialog-close']")).toBeNull();
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByTestId(bgTestid.augments)).not.toBeNull();
     expect((at(bgTestid.swap(names[1] ?? "")) as HTMLButtonElement).disabled).toBe(true);
     tap(bgTestid.swap(names[0] ?? ""));
     tap(bgTestid.augment(names[2] ?? ""));
@@ -938,6 +935,78 @@ describe("the picks over the shop", () => {
       { type: "swapAugment", id: names[0] },
       { type: "pickAugment", id: names[2] },
     ]);
+  });
+
+  it("R9260001 the augment pick can be put aside to see the board, and its button and Ready bring it back", () => {
+    const offer = { options: names, swapped: [false, false, false], swappable: [true, true, true] };
+    const view = shopView({ offer, finds: [{ options: [card(STEVEN)] }] });
+    const store = show(view);
+    act(() => {
+      store.set({ refusal: { text: "Not enough gold: this costs 1.", count: 1 } });
+    });
+    for (const [leave, back] of [
+      [() => tap(bgTestid.augmentsClose), bgTestid.augmentsOpen],
+      [() => fireEvent.keyDown(document, { key: "Escape" }), bgTestid.ready],
+    ] as const) {
+      leave();
+      expect(screen.queryByTestId(bgTestid.augments)).toBeNull();
+      // The find still waits for the augment.
+      expect(screen.queryByTestId(bgTestid.find)).toBeNull();
+      expect(screen.queryByTestId(bgTestid.findOpen)).toBeNull();
+      tap(back);
+      // What was refused before is not said again of the pick.
+      expect(at(bgTestid.augments).textContent).not.toContain("Not enough gold");
+      expect(screen.queryByTestId(bgTestid.augmentsOpen)).toBeNull();
+    }
+    expect(store.acted).toEqual([]);
+
+    tap(bgTestid.augmentsClose);
+    act(() => {
+      store.set({ view: { ...view, round: view.round + 3 } });
+    });
+    expect(screen.queryByTestId(bgTestid.augments), "another round's offer opens by itself").not.toBeNull();
+    act(() => {
+      store.set({ view: { ...view, own: { ...view.own, offer: null, finds: [] } } });
+    });
+    tap(bgTestid.ready);
+    expect(store.acted).toEqual([{ type: "ready", round: view.round, phase: view.phase }]);
+  });
+
+  it("R10318001 each option of a find has its tribes and its words beside it, for a card too small to print them", () => {
+    const potions = ["bg-volcanic-potion", "bg-greater-healing-potion", "bg-blastcrystal-potion"].map((id) => card(id));
+    show(shopView({ finds: [{ options: potions, to: "cast" }] }));
+    const words = (): (string | null)[] => [...at(bgTestid.find).querySelectorAll(".bg-find__words")].map((element) => element.textContent);
+    expect(words()).toEqual(["Next combat: Your Units have +2 Attack.", "Next combat: Your Units have +3 Health.", "Next combat: Your leftmost Unit has Cleave."]);
+    cleanup();
+    show(shopView({ finds: [{ options: [card(TRAINER)] }] }));
+    expect(words()).toEqual([expect.stringMatching(/^Human.*Cry: /su)]);
+  });
+
+  it("R9249008 an option with no augment left to swap to cannot be swapped, and can still be picked", () => {
+    const store = show(shopView({ offer: { options: names, swapped: [false, false, false], swappable: [true, false, true] } }));
+    const spent = at(bgTestid.swap(names[1] ?? "")) as HTMLButtonElement;
+    expect(spent.disabled).toBe(true);
+    expect(spent.textContent).toBe("Swap");
+    tap(bgTestid.swap(names[1] ?? ""));
+    expect(store.acted).toEqual([]);
+    expect((at(bgTestid.swap(names[0] ?? "")) as HTMLButtonElement).disabled).toBe(false);
+    expect(at(bgTestid.augments).textContent).toContain("There is no other augment left to swap to.");
+    expect(at(bgTestid.augments).textContent).not.toContain("You can swap each option once.");
+    tap(bgTestid.swap(names[0] ?? ""));
+    tap(bgTestid.augment(names[1] ?? ""));
+    expect(store.acted).toEqual([
+      { type: "swapAugment", id: names[0] },
+      { type: "pickAugment", id: names[1] },
+    ]);
+  });
+
+  it("R9249008 the pick promises a swap on each option while there is one, a swapped option included", () => {
+    show(shopView({ offer: { options: names, swapped: [false, false, false], swappable: [true, true, true] } }));
+    expect(at(bgTestid.augments).textContent).toContain("You can swap each option once.");
+    cleanup();
+    show(shopView({ offer: { options: names, swapped: [false, true, false], swappable: [true, false, true] } }));
+    expect(at(bgTestid.augments).textContent).toContain("You can swap each option once.");
+    expect(at(bgTestid.swap(names[1] ?? "")).textContent).toBe("Swapped");
   });
 
   it("R9255004 a find says when its pick is cast, and when the others go back to the shop", () => {
@@ -1041,9 +1110,15 @@ describe("augment and hero power icons", () => {
     // The crate computes the refusal; the view carries its sentence.
     show(withHero("bg-hero-zephrys", { powerUses: 3, powerRefusal: "Three Wishes is spent for this game." }));
     expect(power().dataset["state"]).toBe("unusable");
-    expect(heard()).toContain("Three Wishes is spent for this game.");
+    // #10318: used up is said once, in a sentence of its own.
+    expect(heard()).toBe("Three Wishes, 1 gold, Three Wishes is spent for this game.");
     fireEvent.focus(power());
-    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("0 uses left");
+    expect(at(bgTestid.iconPreview).querySelector(".bg-iconpreview__extra")?.textContent).toBe("Three Wishes is spent for this game.");
+    cleanup();
+
+    show(withHero("bg-hero-zephrys", { powerUses: 1, powerRefusal: "Not enough gold: this costs 1." }));
+    fireEvent.focus(power());
+    expect(at(bgTestid.iconPreview).querySelector(".bg-iconpreview__extra")?.textContent).toBe("2 uses left\nNot enough gold: this costs 1.");
     cleanup();
 
     show(withHero("bg-hero-gary", { gold: 0, powerRefusal: "Not enough gold: this costs 1." }));

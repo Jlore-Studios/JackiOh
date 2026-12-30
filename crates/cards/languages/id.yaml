@@ -193,6 +193,7 @@ terms:
     "Can't Defend": "Tak Bisa Bertahan"
     "Flexible": "Luwes"
     "GIGA": "Raksasa"
+    "Wide": "Lebar"
     "Evasive": "Elak"
     "Frenzy": "Amukan"
     "Evolve": "Evolusi"
@@ -236,6 +237,7 @@ terms:
     "Flying": "Terbang"
     "Flexible": "Luwes"
     "GIGA": "Raksasa"
+    "Wide": "Lebar"
     "Cloaked": "Samaran"
     "Crater": "Kawah"
     "Flashback": "Kilas Balik"
@@ -3536,10 +3538,10 @@ cards:
     base: "Tak Bisa Menyerang\nAktifkan: Buff tiap kartu arenamu yang lain {times} kali."
     radiant: "Tak Bisa Menyerang\nAktifkan: Buff tiap kartu arenamu yang lain {times} kali."
   meditative-097-7:
-    from: "e6ab617f-252e75ce"
+    from: "e6ab617f-398fbb22"
     name: "Tembok Besar"
-    base: "Tumbal 3, Tak Berubah, Tak Bisa Menyerang\nMenempati 3 zona unit."
-    radiant: "Tumbal 3, Tak Berubah, Tak Bisa Menyerang, Zirah 2\nMenempati 3 zona unit."
+    base: "Tumbal 3, Lebar, Tak Berubah, Tak Bisa Menyerang"
+    radiant: "Tumbal 3, Lebar, Tak Berubah, Tak Bisa Menyerang, Zirah 2"
   meditative-097-8:
     from: "db881336-4c04c46e"
     name: "Penjara"
@@ -8258,10 +8260,10 @@ cards:
     base: "Daya Tahan 3\nBisa Ditumbalkan seperti Unit.\nAktifkan: Tambahkan satu kartu Tumbal acak ke tanganmu.\nAktifkan: Panggil satu Token Domba."
     radiant: "Daya Tahan 4\nBisa Ditumbalkan seperti Unit.\nAktifkan: Tambahkan satu kartu Tumbal Bercahaya acak ke tanganmu.\nAktifkan: Panggil satu Token Domba Bercahaya."
   vainglorious-071:
-    from: "f212561f-faa6cf1d"
+    from: "f212561f-5e426359"
     name: "Tuan Lebar"
-    base: "Tak Bisa Bertahan\nMenempati 3 zona unit."
-    radiant: "Tak Bisa Bertahan\nMenempati 3 zona unit."
+    base: "Lebar"
+    radiant: "Lebar"
   vainglorious-072:
     from: "0df62bec-0d3e1ce1"
     name: "Ringo"

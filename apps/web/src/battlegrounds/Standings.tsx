@@ -92,6 +92,7 @@ function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgR
         <span className="bg-standing__face" aria-hidden="true">
           <HeroPortrait hero={seat.hero} state={seatState(seat, last)} />
           {seat.place === null && <TierStar tier={seat.tier} className="bg-standing__tier" />}
+          {seat.place === null && seat.armor > 0 && <span className="bg-standing__shield">{formatNumber(seat.armor)}</span>}
           {next && (
             <span className="bg-standing__next">
               <Icon name="swords" size="sm" />

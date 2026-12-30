@@ -212,6 +212,7 @@
     "name": "Freeze Ray",
     "def": "battlegrounds-059",
     "tier": 2,
+    "trick": 10,
     "price": 1,
     "text": "Next combat: Freeze the enemy Unit with the most Attack and the Units adjacent to it.",
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "battlegrounds-059"}]}]}]
@@ -248,6 +249,7 @@
     "name": "Hit Job",
     "def": "battlegrounds-060",
     "tier": 5,
+    "trick": 50,
     "price": 4,
     "text": "Next combat: Destroy a random enemy Unit at the start.",
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "battlegrounds-060"}]}]}]
@@ -308,5 +310,15 @@
     "text": "Next combat: Your leftmost Unit has Cleave.",
     "token": true,
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "buff", "to": {"who": "leftmost"}, "keywords": [{"kind": "Cleave"}]}]}]}]
+  },
+  {
+    "id": "bg-soul-mirror",
+    "name": "Soul Mirror",
+    "def": "battlegrounds-096",
+    "tier": 5,
+    "trick": 60,
+    "price": 4,
+    "text": "Next combat: The enemy Unit with the most Attack takes damage equal to its Attack.",
+    "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "battlegrounds-096"}]}]}]
   }
 ]

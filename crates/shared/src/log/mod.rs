@@ -13,6 +13,7 @@
 
 pub mod chaos;
 pub mod curve;
+pub mod fights;
 pub mod lines;
 pub mod names;
 pub mod say;
@@ -66,6 +67,10 @@ pub enum LogCall {
         view: Box<PlayerView>,
         #[serde(default)]
         locale: Locale,
+        /// Whose words: a board of a Battlegrounds fight is told in the mode's (`fights.rs`).
+        #[serde(default)]
+        #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+        battlegrounds: bool,
     },
     /// The line a history keeps where it cannot join a window to the one before (R745).
     Gap {
@@ -88,7 +93,12 @@ pub enum LogAnswer {
     Line { line: LogLine },
 }
 
-pub fn view_lines(words: Words, view: &PlayerView) -> Vec<Option<LogLine>> {
+pub fn view_lines(words: Words, view: &PlayerView, battlegrounds: bool) -> Vec<Option<LogLine>> {
+    let describe = if battlegrounds {
+        fights::describe
+    } else {
+        lines::describe
+    };
     let no_defs: DefMap = IndexMap::new();
     let defs = view.defs.as_ref().unwrap_or(&no_defs);
     let missed = Cell::new(false);
@@ -103,9 +113,9 @@ pub fn view_lines(words: Words, view: &PlayerView) -> Vec<Option<LogLine>> {
         .zip(aims)
         .map(|(event, aims)| {
             missed.set(false);
-            let own: Vec<Span> = lines::describe(&names, event, aims)?;
+            let own: Vec<Span> = describe(&names, event, aims)?;
             let spans = match &english {
-                Some(english) if missed.get() => lines::describe(english, event, aims)?,
+                Some(english) if missed.get() => describe(english, event, aims)?,
                 Some(_) if !names.opens_with_card(event, &plain_words(&own)) => {
                     opening_capital(words.locale, own)
                 }
@@ -148,8 +158,10 @@ pub fn apply(call: &LogCall) -> LogAnswer {
 pub fn apply_in(call: &LogCall, language: Option<&Language>) -> LogAnswer {
     let words = Words::of(call.locale(), language);
     match call {
-        LogCall::View { view, .. } => LogAnswer::Lines {
-            lines: view_lines(words, view),
+        LogCall::View {
+            view, battlegrounds, ..
+        } => LogAnswer::Lines {
+            lines: view_lines(words, view, *battlegrounds),
         },
         LogCall::Gap { .. } => LogAnswer::Line {
             line: gap_line(words),

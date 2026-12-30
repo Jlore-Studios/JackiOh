@@ -122,6 +122,14 @@
 //! card, at most `CHANGED_HANDICAP_MAX_SEEDS` seeds, through the handicapped wave (`reproduce:` names
 //! `--handicap --cards …`). Each of the three widens its window past its cap and fails the gate as the wave does.
 //!
+//! Then the changed-Battlegrounds rotation (#10255): when the change touches Battlegrounds content, one
+//! bounded run of lobbies over the changed `bg-*` ids, after the duel rotations. `CHANGED_BG_DEALS_PER_ID`
+//! lobbies force each id, at most `CHANGED_BG_MAX_SEEDS` lobbies, each lobby forcing a window of the ids
+//! the way `--units` and friends force them, with the fold check on and the sim's fault checks; a failure
+//! prints a `reproduce:` line replaying it under `battlegrounds sim`, and ids no lobby held print in a
+//! `changed battlegrounds passed over:` line, so the duel line never changes. A change with no `bg-*` id
+//! plays nothing new.
+//!
 //! # The daily run's size (#3113, R6079000)
 //!
 //! The daily run deals each pool card `DAILY_DEALS_PER_CARD` deck slots (`daily_seeds(pool)`). super.yml
@@ -160,12 +168,14 @@ use jackioh_engine::{
     create_recorded_game, find_instance, fold, has_standing_draw_offer, hash_state, legal_actions,
     made_by_a_rule, mulligan_owed, opponent_of, reduce, seat_to_act, subsystems, validate_setup,
 };
-use jackioh_run::config::{RUN_ARTIFACT_LEVEL_MAX, RUN_DECK_MAX, RUN_STARTER_SIZE, RUN_TIERS};
+use jackioh_run::battlegrounds::{BgContent, bg_content};
+use jackioh_run::config::{BG_HAND_MAX, RUN_ARTIFACT_LEVEL_MAX, RUN_DECK_MAX, RUN_STARTER_SIZE, RUN_TIERS};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::agent::panic_message;
+use crate::battlegrounds::{SimArgs, play_forced};
 use crate::carried;
 use crate::changed;
 use crate::fused_pairs;
@@ -288,61 +298,67 @@ fn plays_changed(args: &Args) -> bool {
     args.from.is_none() && !args.handicap && !args.json && args.cards.is_empty()
 }
 
-/// The changed cards' wave, fused pairs and carried eras; the messages of what failed.
+/// The changed cards' wave, fused pairs and carried eras, and the changed Battlegrounds content's
+/// rotation; the messages of what failed.
 fn play_changed_cards(root: &Path) -> Vec<String> {
     let changed = changed::changed_cards(root);
     if let Some(warning) = &changed.warning {
         println!("warning: {warning}");
     }
-    if changed.ids.is_empty() {
+    if changed.ids.is_empty() && changed.bg_ids.is_empty() {
         return Vec::new();
     }
     println!("changed by this pull request: {}", changed.notes.join("; "));
     let mut failed = Vec::new();
-    let forcing = Forcing::from_changed(&changed.ids);
-    if forcing.cards.is_empty() {
-        println!("changed cards: none a deck can hold, so no wave or Radiant rotation");
-        if let Some(line) = forcing.passed_over_line() {
-            println!("{line}");
+    if !changed.ids.is_empty() {
+        let forcing = Forcing::from_changed(&changed.ids);
+        if forcing.cards.is_empty() {
+            println!("changed cards: none a deck can hold, so no wave or Radiant rotation");
+            if let Some(line) = forcing.passed_over_line() {
+                println!("{line}");
+            }
+        } else {
+            let forcing = forcing.widened(
+                CHANGED_DEALS_PER_CARD,
+                CHANGED_WAVE_MAX_SEEDS,
+                CHANGED_WINDOW_DECK_CEILING,
+            );
+            let seeds = rotation_seeds(forcing.cards.len(), forcing.per_seed, CHANGED_DEALS_PER_CARD)
+                .min(CHANGED_WAVE_MAX_SEEDS);
+            println!(
+                "changed cards: {} forced ({} a seed) over seeds 1..{seeds}: {}",
+                forcing.cards.len(),
+                forcing.per_seed,
+                shown_ids(&forcing.cards)
+            );
+            if let Some(line) = forcing.passed_over_line() {
+                println!("{line}");
+            }
+            if let Some(line) = forcing.dealt_none_line(seeds) {
+                println!("{line}");
+            }
+            let wave = play_wave(1, seeds, &forcing);
+            print!("{}", wave.summary());
+            if !wave.failures.is_empty() {
+                println!("{}", report(&wave.failures, seeds, wave.elapsed_ms));
+                failed.push(format!(
+                    "the changed cards' wave: {} of {seeds} seeds failed",
+                    wave.failures.len()
+                ));
+            }
+            failed.extend(play_radiant_rotation(&forcing));
+            failed.extend(play_changed_duos_rotation(&forcing));
+            failed.extend(play_changed_handicap_rotation(&forcing));
         }
-    } else {
-        let forcing = forcing.widened(
-            CHANGED_DEALS_PER_CARD,
-            CHANGED_WAVE_MAX_SEEDS,
-            CHANGED_WINDOW_DECK_CEILING,
-        );
-        let seeds = rotation_seeds(forcing.cards.len(), forcing.per_seed, CHANGED_DEALS_PER_CARD)
-            .min(CHANGED_WAVE_MAX_SEEDS);
-        println!(
-            "changed cards: {} forced ({} a seed) over seeds 1..{seeds}: {}",
-            forcing.cards.len(),
-            forcing.per_seed,
-            shown_ids(&forcing.cards)
-        );
-        if let Some(line) = forcing.passed_over_line() {
-            println!("{line}");
+        if let Err(error) = fused_pairs::play_changed(&changed.ids) {
+            failed.push(format!("{error:#}"));
         }
-        if let Some(line) = forcing.dealt_none_line(seeds) {
-            println!("{line}");
+        if let Err(error) = carried::play_changed(&changed.ids) {
+            failed.push(format!("{error:#}"));
         }
-        let wave = play_wave(1, seeds, &forcing);
-        print!("{}", wave.summary());
-        if !wave.failures.is_empty() {
-            println!("{}", report(&wave.failures, seeds, wave.elapsed_ms));
-            failed.push(format!(
-                "the changed cards' wave: {} of {seeds} seeds failed",
-                wave.failures.len()
-            ));
-        }
-        failed.extend(play_radiant_rotation(&forcing));
-        failed.extend(play_changed_duos_rotation(&forcing));
-        failed.extend(play_changed_handicap_rotation(&forcing));
     }
-    if let Err(error) = fused_pairs::play_changed(&changed.ids) {
-        failed.push(format!("{error:#}"));
-    }
-    if let Err(error) = carried::play_changed(&changed.ids) {
-        failed.push(format!("{error:#}"));
+    if !changed.bg_ids.is_empty() {
+        failed.extend(play_changed_bg_rotation(&changed.bg_ids));
     }
     failed
 }
@@ -468,6 +484,182 @@ fn play_changed_handicap_rotation(forcing: &Forcing) -> Vec<String> {
         ));
     }
     failed
+}
+
+/// The sorted `bg_ids` the Battlegrounds rotation can force, and the ones no lobby can hold, with why.
+/// Unknown ids never deal; ids no lobby of the run held are named after it.
+fn split_bg_ids(content: &BgContent, bg_ids: &[String]) -> (Vec<String>, Vec<PassedOver>) {
+    let mut known = Vec::new();
+    let mut passed_over = Vec::new();
+    for id in bg_ids {
+        if content.units.contains_key(id)
+            || content.heroes.contains_key(id)
+            || content.augments.contains_key(id)
+            || content.backrow.contains_key(id)
+            || content.spells.contains_key(id)
+        {
+            known.push(id.clone());
+        } else {
+            passed_over.push(PassedOver {
+                id: id.clone(),
+                reason: PASSED_OVER_UNKNOWN_BG,
+            });
+        }
+    }
+    known.sort();
+    known.dedup();
+    passed_over.sort();
+    passed_over.dedup();
+    (known, passed_over)
+}
+
+/// One window of `known`: `seed`'s turn of `per_seed` in turn, like `Forcing::for_seed`.
+fn bg_window(known: &[String], per_seed: usize, seed: u32) -> Vec<String> {
+    let count = known.len();
+    if per_seed >= count {
+        return known.to_vec();
+    }
+    let turn = usize::try_from(seed.saturating_sub(1)).unwrap_or(0) % count;
+    let first = (turn * per_seed) % count;
+    (first..first + per_seed)
+        .map(|at| known[at % count].clone())
+        .collect()
+}
+
+/// `window` split by kind, an id in each map that holds it, with the `battlegrounds sim` line replaying
+/// lobby `seed` with it.
+fn bg_lobby_args(content: &BgContent, seed: u32, window: &[String]) -> (SimArgs, String) {
+    let mut units = Vec::new();
+    let mut heroes = Vec::new();
+    let mut augments = Vec::new();
+    let mut backrow = Vec::new();
+    let mut spells = Vec::new();
+    for id in window {
+        if content.units.contains_key(id) {
+            units.push(id.clone());
+        }
+        if content.heroes.contains_key(id) {
+            heroes.push(id.clone());
+        }
+        if content.augments.contains_key(id) {
+            augments.push(id.clone());
+        }
+        if content.backrow.contains_key(id) {
+            backrow.push(id.clone());
+        }
+        if content.spells.contains_key(id) {
+            spells.push(id.clone());
+        }
+    }
+    let mut reproduce =
+        format!("cargo jackioh battlegrounds sim --games 1 --from {seed} --seed {CHANGED_BG_SEED}");
+    for (flag, ids) in [
+        ("units", &units),
+        ("heroes", &heroes),
+        ("augments", &augments),
+        ("backrow", &backrow),
+        ("spells", &spells),
+    ] {
+        if !ids.is_empty() {
+            reproduce.push_str(&format!(" --{flag} {}", ids.join(",")));
+        }
+    }
+    (
+        SimArgs::forced(
+            CHANGED_BG_SEED.to_string(),
+            seed,
+            units,
+            heroes,
+            augments,
+            backrow,
+            spells,
+        ),
+        reproduce,
+    )
+}
+
+/// The summary's passed-over line for the Battlegrounds rotation, if any.
+fn bg_passed_over_line(passed_over: &[PassedOver]) -> Option<String> {
+    if passed_over.is_empty() {
+        return None;
+    }
+    let entries: Vec<String> = passed_over
+        .iter()
+        .map(|passed| format!("{} ({})", passed.id, passed.reason))
+        .collect();
+    Some(format!(
+        "changed battlegrounds passed over: {}",
+        shown_ids(&entries)
+    ))
+}
+
+/// The changed Battlegrounds rotation (#10255): one bounded run of lobbies forcing the changed `bg-*`
+/// ids, with the fold check on and the sim's fault checks. Returns the messages of what failed; prints
+/// the run and its `reproduce:` and passed-over lines. Nothing when `bg_ids` is empty.
+fn play_changed_bg_rotation(bg_ids: &[String]) -> Vec<String> {
+    if bg_ids.is_empty() {
+        return Vec::new();
+    }
+    register_all();
+    play_changed_bg_on(&bg_content(), bg_ids)
+}
+
+/// `play_changed_bg_rotation` over `content`, so a test can plant a fault in it.
+fn play_changed_bg_on(content: &BgContent, bg_ids: &[String]) -> Vec<String> {
+    let (known, mut passed_over) = split_bg_ids(content, bg_ids);
+    if known.is_empty() {
+        if let Some(line) = bg_passed_over_line(&passed_over) {
+            println!("{line}");
+        }
+        return Vec::new();
+    }
+    let per_seed = widened_per_seed(
+        known.len(),
+        CHANGED_BG_DEALS_PER_ID,
+        CHANGED_BG_MAX_SEEDS,
+        CHANGED_BG_WINDOW_CEILING,
+    );
+    let seeds = rotation_seeds(known.len(), per_seed, CHANGED_BG_DEALS_PER_ID).min(CHANGED_BG_MAX_SEEDS);
+    println!(
+        "changed battlegrounds: {} forced ({} a lobby) over seeds 1..{seeds}: {}",
+        known.len(),
+        per_seed,
+        shown_ids(&known)
+    );
+    let mut held: IndexSet<String> = IndexSet::new();
+    let mut faults = 0;
+    for seed in 1..=seeds {
+        let window = bg_window(&known, per_seed, seed);
+        let (args, reproduce) = bg_lobby_args(content, seed, &window);
+        match play_forced(content, &args) {
+            Ok(game) => held.extend(game.forced),
+            Err(fault) => {
+                println!("{fault}");
+                println!("  reproduce: {reproduce}");
+                faults += 1;
+            }
+        }
+    }
+    passed_over.extend(
+        known
+            .iter()
+            .filter(|id| !held.contains(*id))
+            .map(|id| PassedOver {
+                id: (*id).clone(),
+                reason: PASSED_OVER_UNHELD,
+            }),
+    );
+    passed_over.sort();
+    if let Some(line) = bg_passed_over_line(&passed_over) {
+        println!("{line}");
+    }
+    if faults == 0 {
+        Vec::new()
+    } else {
+        vec![format!(
+            "the changed Battlegrounds rotation: {faults} of {seeds} lobbies failed"
+        )]
+    }
 }
 
 const CHANGED_IDS_SHOWN: usize = 40;
@@ -828,6 +1020,24 @@ pub const CHANGED_HANDICAP_DEALS_PER_CARD: u32 = 4;
 
 /// The most seeds the changed-handicap rotation plays.
 pub const CHANGED_HANDICAP_MAX_SEEDS: u32 = 16;
+
+/// Lobbies forcing each changed Battlegrounds piece, or `CHANGED_BG_MAX_SEEDS` lobbies if fewer.
+pub const CHANGED_BG_DEALS_PER_ID: u32 = 4;
+
+/// The most lobbies the changed-Battlegrounds rotation plays, in the same budget as the other rotations.
+pub const CHANGED_BG_MAX_SEEDS: u32 = 16;
+
+/// One lobby of the capped Battlegrounds rotation forces at most this many pieces: a hand holds no more.
+pub const CHANGED_BG_WINDOW_CEILING: usize = BG_HAND_MAX;
+
+/// What the Battlegrounds rotation passes over of an id unknown to the content.
+const PASSED_OVER_UNKNOWN_BG: &str = "unknown to Battlegrounds content";
+
+/// What it says of a known id no lobby of the rotation held.
+const PASSED_OVER_UNHELD: &str = "no lobby held it";
+
+/// The seed the rotation's lobbies play under, so a `reproduce:` line replays one.
+const CHANGED_BG_SEED: &str = "changed-bg";
 
 /// One seed of a capped plain or Duos rotation forces at most this many cards.
 pub const CHANGED_WINDOW_DECK_CEILING: usize = DECK_SIZE as usize;
@@ -10069,6 +10279,103 @@ pub(crate) mod tests {
             );
             const { assert!(CHANGED_DUOS_MAX_SEEDS <= CHANGED_WAVE_MAX_SEEDS) };
             const { assert!(CHANGED_DUOS_DEALS_PER_CARD <= CHANGED_DEALS_PER_CARD) };
+        }
+
+        /// The Battlegrounds rotation is bounded under its caps, folds every lobby, names what no
+        /// lobby held, and fails a planted fault with a `reproduce:` line that replays it (#10255).
+        #[test]
+        fn changed_bg_rotation_is_bounded_and_folds() {
+            use jackioh_run::battlegrounds::{BgAugmentCategory, BgAugmentTier};
+
+            register_all();
+            const {
+                assert!(CHANGED_BG_DEALS_PER_ID <= CHANGED_DEALS_PER_CARD);
+                assert!(CHANGED_BG_MAX_SEEDS <= CHANGED_WAVE_MAX_SEEDS);
+            }
+            for count in [1, 10, 100] {
+                let per_seed = FORCED_SET_CARDS_PER_SEED.min(count);
+                let seeds =
+                    rotation_seeds(count, per_seed, CHANGED_BG_DEALS_PER_ID).min(CHANGED_BG_MAX_SEEDS);
+                assert!(seeds > 0 && seeds <= CHANGED_BG_MAX_SEEDS, "{count} ids: {seeds}");
+            }
+            assert!(play_changed_bg_rotation(&[]).is_empty());
+            let content = bg_content();
+
+            let named = ids(&["bg-jewelosco-scarab", "bg-hero-gary", "bg-aug-stimmycheck"]);
+            assert_eq!(
+                bg_window(&named, named.len(), 1),
+                named,
+                "a window holds the whole list when it fits"
+            );
+            assert_eq!(
+                bg_window(&ids(&["a", "b", "c"]), 1, 2),
+                ids(&["b"]),
+                "past it, one window a lobby in turn"
+            );
+            let (known, passed_over) = split_bg_ids(&content, &named);
+            let mut sorted = named.clone();
+            sorted.sort();
+            assert_eq!(known, sorted);
+            assert_eq!(bg_passed_over_line(&passed_over), None);
+            let (known, passed_over) = split_bg_ids(&content, &ids(&["bg-no-such-piece"]));
+            assert!(known.is_empty());
+            assert_eq!(
+                bg_passed_over_line(&passed_over),
+                Some(
+                    "changed battlegrounds passed over: bg-no-such-piece (unknown to Battlegrounds content)"
+                        .to_string()
+                )
+            );
+            assert!(play_changed_bg_on(&content, &ids(&["bg-no-such-piece"])).is_empty());
+
+            assert!(
+                play_changed_bg_on(&content, &named).is_empty(),
+                "clean content holds every lobby, folds included"
+            );
+
+            let mut broken = content.clone();
+            broken.augments.clear();
+            for tier in [
+                BgAugmentTier::Silver,
+                BgAugmentTier::Gold,
+                BgAugmentTier::Prismatic,
+            ] {
+                for n in 0..3 {
+                    let mut augment = content.augments["bg-aug-stimmycheck"].clone();
+                    augment.id = format!("bg-aug-test-{tier:?}-{n}");
+                    augment.tier = tier;
+                    augment.category = BgAugmentCategory::Economy;
+                    broken.augments.insert(augment.id.clone(), augment);
+                }
+            }
+            let changed = ids(&["bg-aug-test-Silver-0"]);
+            let failed = play_changed_bg_on(&broken, &changed);
+            assert_eq!(failed.len(), 1, "{failed:?}");
+            assert!(
+                failed[0].starts_with("the changed Battlegrounds rotation: 4 of 4 lobbies failed"),
+                "{}",
+                failed[0]
+            );
+            let (known, _) = split_bg_ids(&broken, &changed);
+            let per_seed = widened_per_seed(
+                known.len(),
+                CHANGED_BG_DEALS_PER_ID,
+                CHANGED_BG_MAX_SEEDS,
+                CHANGED_BG_WINDOW_CEILING,
+            );
+            let (lobby, reproduce) = bg_lobby_args(&broken, 1, &bg_window(&known, per_seed, 1));
+            assert!(!lobby.quick, "the fold check stays on");
+            assert!(
+                reproduce.contains("--from 1")
+                    && reproduce.contains("--seed changed-bg")
+                    && reproduce.contains("--augments bg-aug-test-Silver-0"),
+                "{reproduce}"
+            );
+            let replay = match play_forced(&broken, &lobby) {
+                Err(fault) => fault,
+                Ok(_) => panic!("the reproduce line replays the fault"),
+            };
+            assert!(replay.starts_with("changed-bg-1: round 3, "), "{replay}");
         }
 
         fn synthetic_forcing(count: usize, per_seed: usize) -> Forcing {

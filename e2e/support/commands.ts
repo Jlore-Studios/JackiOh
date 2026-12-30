@@ -288,7 +288,7 @@ function captureAnimating(options: ActOptions): void {
 // waiting: BUILD M8 forbids fixed waits, so everything below is a retried assertion
 
 Cypress.Commands.add("settled", () => {
-  cy.get(ANIMATING, { timeout: timeouts.animation, log: false }).should("not.exist");
+  cy.get(ANIMATING, { timeout: timeouts.settle, log: false }).should("not.exist");
 });
 
 Cypress.Commands.add("expectAnimating", (event: EventType) => {

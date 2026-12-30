@@ -924,6 +924,8 @@ fn forbidden_defense(auras: &AuraTable<'_>, unit: &CardInstance, barred: bool) -
         Some("it has Can't Defend (R2657000)")
     } else if auras.unit_has(unit, KeywordKind::Evasive) {
         Some("it is Evasive (R3543002)")
+    } else if auras.unit_has(unit, KeywordKind::Wide) {
+        Some("it is Wide (R10308001)")
     } else if barred {
         Some("an aura bars Defense Position (R1849006)")
     } else {

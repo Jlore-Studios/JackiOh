@@ -15,7 +15,7 @@
 #   rust_sims          the simulations (#9215, #9719): `tools fuzz`, `tools duos, selfplay`, `tools assault`, and
 #                      ci.yml's `rust (fuzz slice k/K)`. Off for what no simulated game reaches: `crates/shared/*`,
 #                      `crates/scans/*`, `crates/wasm/*` outside `core/`, crate READMEs, `crates/tools/perf-corpus/*`,
-#                      the engine's, the cards', the AI's and the tools' `tests/*.rs`, and the nineteen tools modules
+#                      the engine's, the cards', the AI's and the tools' `tests/*.rs`, and the eighteen tools modules
 #                      acceptance.rs names; on for `main.rs`, every other tools module, every manifest, the fuzz
 #                      corpus and every compiled-in fixture
 #   scans              `rust (scans)`, the repository's text scans (crates/scans). It compiles no JackiOh crate
@@ -298,9 +298,10 @@ for file in $files; do
     crates/scans/*) on rust_tools_wasm ;;
     # crates/tools/tests/tree.rs holds its command table to the built `jackioh`.
     crates/tools/README.md) on rust_tools_wasm ;;
-    # The nineteen tools modules no simulated game reaches (#9719): the tools' tests alone, so a new module
+    # The eighteen tools modules no simulated game reaches (#9719): the tools' tests alone, so a new module
     # defaults to on. `replay.rs` stays on: the simulations reach it through `carried.rs`.
-    crates/tools/src/battlegrounds.rs | crates/tools/src/board.rs | crates/tools/src/bot_api.rs | \
+    # `battlegrounds.rs` stays on: the fuzz gate's changed-content rotation forces pieces through it (#10255).
+    crates/tools/src/board.rs | crates/tools/src/bot_api.rs | \
       crates/tools/src/bot_play.rs | crates/tools/src/duos_compare.rs | crates/tools/src/fx_census.rs | \
       crates/tools/src/legibility.rs | crates/tools/src/names.rs | crates/tools/src/perf.rs | \
       crates/tools/src/puzzle.rs | crates/tools/src/sample_size.rs | crates/tools/src/spec.rs | \
