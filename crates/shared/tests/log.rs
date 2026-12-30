@@ -90,7 +90,7 @@ fn board(events: Value) -> PlayerView {
 }
 
 fn call(view: &PlayerView, locale: Locale) -> Vec<Option<LogLine>> {
-    match apply(&LogCall::View { view: Box::new(view.clone()), locale }) {
+    match apply(&LogCall::View { view: Box::new(view.clone()), locale, battlegrounds: false }) {
         LogAnswer::Lines { lines } => lines,
         other => panic!("lines, got {other:?}"),
     }
@@ -473,7 +473,7 @@ fn r9596000_a_line_reads_in_one_language_whole() {
         "cards": { "core-032": { "name": "Nombre" } }
     });
     let language = Language::parse(&file.to_string()).expect("a language");
-    let call = LogCall::View { view: Box::new(view.clone()), locale: Locale::Es };
+    let call = LogCall::View { view: Box::new(view.clone()), locale: Locale::Es, battlegrounds: false };
     let LogAnswer::Lines { lines } = apply_in(&call, Some(&language)) else { panic!("not lines") };
     let read: Vec<String> = lines.into_iter().flatten().map(|line| line.text.full).collect();
     let english = said(&view, Locale::En);
@@ -506,7 +506,7 @@ fn r9596000_a_line_opens_with_a_capital_of_the_readers_language() {
         });
         let language = Language::parse(&file.to_string()).expect("a language");
         let locale = serde_json::from_value(json!(tag)).expect("a locale");
-        let call = LogCall::View { view: Box::new(view.clone()), locale };
+        let call = LogCall::View { view: Box::new(view.clone()), locale, battlegrounds: false };
         let LogAnswer::Lines { lines } = apply_in(&call, Some(&language)) else { panic!("not lines") };
         lines.into_iter().flatten().map(|line| line.text.full).collect()
     };
@@ -1543,8 +1543,12 @@ fn the_answer_is_json_a_host_can_read_with_one_entry_for_each_event() {
         { "type": "manaSpent", "player": "p1", "amount": 1, "for": "play" },
         { "type": "cardPlayed", "player": "p2", "instanceId": "c7", "defId": "core-032", "costPaid": 2 },
     ]));
-    let request =
-        serde_json::to_value(LogCall::View { view: Box::new(view), locale: Locale::ZhCn }).expect("JSON");
+    let request = serde_json::to_value(LogCall::View {
+        view: Box::new(view),
+        locale: Locale::ZhCn,
+        battlegrounds: false,
+    })
+    .expect("JSON");
     assert_eq!(request["call"], "view");
     assert_eq!(request["locale"], "zh-CN");
     let call: LogCall = serde_json::from_value(request).expect("a LogCall");
@@ -1556,6 +1560,73 @@ fn the_answer_is_json_a_host_can_read_with_one_entry_for_each_event() {
     assert_eq!(lines[2]["event"], "cardPlayed");
     assert_eq!(lines[2]["card"]["defId"], "core-032");
     assert!(lines[0].get("card").is_none(), "a line with no card carries none");
+}
+
+// ---- a Battlegrounds fight
+
+/// The lines of a board with a Starship on `p1`'s side that launched as "Ember of Departure", as a fight's replay names
+/// its definition.
+fn fought(events: Value, locale: Locale) -> Vec<Option<String>> {
+    let hull = registered_catalog()["stinkyscape-t-dormant-starship"].clone();
+    let mut named = hull;
+    named.name = "Ember of Departure".to_string();
+    let mut view = board(events);
+    view.defs = Some([(SHIP.to_string(), named)].into_iter().collect());
+    let call = LogCall::View { view: Box::new(view), locale, battlegrounds: true };
+    match apply(&call) {
+        LogAnswer::Lines { lines } => lines.into_iter().map(|line| line.map(|line| line.text.full)).collect(),
+        other => panic!("lines, got {other:?}"),
+    }
+}
+
+const SHIP: &str = "t-1:stinkyscape-t-dormant-starship!+core-008";
+
+#[test]
+fn r10317001_a_fight_is_told_in_the_modes_words() {
+    let events = json!([
+        { "type": "manaChanged", "player": "p1", "current": 1, "max": 1 },
+        { "type": "enteredGraveyard", "instanceId": "u1", "defId": "core-032", "owner": "p1" },
+        { "type": "addedToHand", "player": "p1", "instanceId": "c1", "defId": "core-011" },
+        { "type": "shuffledIn", "player": "p1", "instanceId": "c1", "defId": "core-011" },
+        { "type": "summoned", "player": "p1", "instanceId": "s1", "defId": "stinkyscape-t-dormant-starship", "row": "backrow", "lane": 3 },
+        { "type": "marked", "instanceId": "u1", "mark": "duo", "color": "red", "added": true },
+        { "type": "healed", "targetId": "hero-p1", "amount": 2 },
+        { "type": "cardPlayed", "player": "p1", "instanceId": "c2", "defId": "core-011", "costPaid": 0 },
+        { "type": "marked", "instanceId": "u1", "mark": "frozen", "color": "blue", "added": true },
+        { "type": "starshipFused", "player": "p2", "instanceId": "s1", "pieceId": "c3", "defId": "core-008", "pieces": 2 },
+        { "type": "destroyed", "instanceId": "s9", "defId": SHIP, "zone": { "z": "field", "player": "p1", "row": "backrow", "lane": 3 } },
+        { "type": "attackDeclared", "attackerId": "u1", "targetId": "e1", "forced": true, "strikesBack": true },
+        { "type": "damage", "sourceId": "u1", "targetId": "e1", "amount": 3, "combat": true, "absorbed": 0 },
+        { "type": "damageNullified", "instanceId": "u1", "sourceId": "e1", "targetId": "u1", "amount": 3, "combat": true },
+    ]);
+    let (unit, foe, spell) = (name_of("core-032"), name_of("core-008"), name_of("core-011"));
+    let told: Vec<Option<String>> = fought(events.clone(), Locale::En);
+    assert!(told[..7].iter().all(Option::is_none), "{told:?}");
+    let told: Vec<String> = told.into_iter().flatten().collect();
+    assert_eq!(
+        told,
+        [
+            format!("You cast {spell}"),
+            format!("{unit} was Frozen"),
+            format!("{foe} joined the opponent's Starship"),
+            "Ember of Departure was destroyed".to_string(),
+            format!("{unit} attacked {foe}"),
+            format!("{foe} took 3 damage"),
+            format!("{unit} prevented 3 damage to {unit}"),
+        ]
+    );
+    let chinese: Vec<String> = fought(events.clone(), Locale::ZhCn).into_iter().flatten().collect();
+    assert_eq!(chinese[1], format!("{}被冻结了", chinese_name_of("core-032")));
+    assert_eq!(chinese[3], "Ember of Departure被消灭了");
+
+    let own = english(&board(events));
+    for line in [
+        "You have 1/1 mana".to_string(),
+        format!("{unit} went to your graveyard"),
+        format!("You played {spell} for 0"),
+    ] {
+        assert!(own.contains(&line), "the card game still says {line:?}");
+    }
 }
 
 // ---- every sentence has its translation
@@ -1572,7 +1643,11 @@ fn ends_in_call(before: &str, call: &str) -> bool {
 /// of their own), which the dictionary must hold for Chinese.
 fn sentences() -> Vec<String> {
     let mut out = Vec::new();
-    for source in [include_str!("../src/log/lines.rs"), include_str!("../src/log/names.rs")] {
+    for source in [
+        include_str!("../src/log/lines.rs"),
+        include_str!("../src/log/fights.rs"),
+        include_str!("../src/log/names.rs"),
+    ] {
         let source = source.split("#[cfg(test)]").next().unwrap_or(source);
         let mut previous = "";
         for line in source.lines().map(str::trim).filter(|line| !line.starts_with("//")) {
