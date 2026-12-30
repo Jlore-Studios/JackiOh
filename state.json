@@ -11510,30 +11510,17 @@
     "10367": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-30T16:32:31Z",
+      "feedback_since": "2026-12-30T20:45:48Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9608,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The generated card file is out of date with zh-TW.yaml: the last commit (005520792, cut off by the usage cap) changed the YAML and not the JSON, so players would get the old, wrong wording and required CI checks fail. Fix: run `cargo test -p jackioh-tools --test export_card_text` twice (the first run rewrites the JSON) and commit crates/cards/languages/zh-TW.json.",
-          "evidence": "`git show --stat 005520792` lists language-data.test.ts, apps/web/src/i18n/zh-TW.json and zh-TW.yaml, but not crates/cards/languages/zh-TW.json. Parsing both files finds 45 differing card fields (names, faces, previews) and a differing `sentences` table. Examples, YAML against JSON: vainglorious-101 radiant \u4ee5\u7269\u6613\u7269 against \u8a0e\u50f9\u9084\u50f9 (haggling, for \"barter\"); meditative-057 \u4e0a\u4e00\u5f35\u724c against \u724c; stinkyscape-169 \u4f60\u7684\u82f1\u96c4\u53d7\u5230 against \u53d7\u5230; infiniteassault-196 has \u9078\u64c7\u4e00\u500b\u53cb\u65b9\u55ae\u4f4d only in the YAML. `r9596000_every_languages_card_words_are_exported` (crates/tools/tests/language_data/mod.rs) asserts that the JSON equals what the YAML generates.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/zh-TW.json"
-        },
-        {
-          "claim": "The test added in the last commit, `#9608 barter is no haggling, a rare card no rarity, the others not every other card, and with is not if`, fails on the committed tree because it reads the stale JSON. Regenerating the JSON should clear it; then run this test file, since the interrupted run did not get that far.",
-          "evidence": "I replayed the test's four rules over the card faces in the committed zh-TW.json with a script. Five faces break them: vainglorious-080-3 base and radiant (\u7a00\u6709\u7684\u512a\u5148, no \u7f55\u898b), vainglorious-099 base and radiant (\u5176\u4ed6\u724c, no \u5176\u9918) and vainglorious-101 radiant (\u8a0e\u50f9\u9084\u50f9, no \u4ee5\u7269\u6613\u7269). The YAML has the corrected words for all five. The JSON's `sentences` also still holds \u82e5\u5177\u6709\u9060\u7a0b for \"With Ranged\", which the fourth rule rejects.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/language-data.test.ts:872"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
@@ -11544,7 +11531,7 @@
       "round_tier": "strong",
       "run_id": "52836648495",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-30T20:45:48Z",
       "stop_requested": false,
       "taken_asks": [],
