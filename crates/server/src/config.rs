@@ -1384,12 +1384,13 @@ pub const BG_STATS_PUBLISH_SEATS: i64 = 20;
 // The rolls' numbers (drop tables, pity, token bars, cosmetic packs, track curve) are
 // `jackioh_shared::config`'s.
 pub use jackioh_shared::config::{
-    CARD_TIER_WEIGHTS, CARD_TOKEN_BAR_SIZE, CHASE_SHARD_PACKS, COSMETIC_PACK_FLOOR_RARITY,
-    COSMETIC_PACK_SLOTS, COSMETIC_TIER_WEIGHTS, COSMETIC_TOKEN_BAR_SIZE_EPIC,
-    COSMETIC_TOKEN_BAR_SIZE_LEGENDARY, COSMETIC_TOKEN_BAR_SIZE_PACK, COSMETIC_TOKEN_BAR_SIZE_RARE,
-    COSMETIC_TOKEN_CYCLE, CosmeticTokenStep, GLOBAL_COSMETIC_FLOOR_RARITY, GLOBAL_COSMETIC_ROLL_WEIGHT,
-    GLOBAL_PACK_NAME, LEVEL_SKIP_WEIGHT, OFFER_SAMPLE_PERCENT_SCALE, PACK_FLOOR_RARITY, PACK_FLOORED_SLOT,
-    PACK_SLOTS, PACK_UNOWNED_WEIGHTS, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS,
+    BUNDLE_PRICE_PERCENT, CARD_TIER_WEIGHTS, CARD_TOKEN_BAR_SIZE, CHASE_SHARD_PACKS,
+    COSMETIC_PACK_FLOOR_RARITY, COSMETIC_PACK_SLOTS, COSMETIC_PRICES_JLORE, COSMETIC_TIER_WEIGHTS,
+    COSMETIC_TOKEN_BAR_SIZE_EPIC, COSMETIC_TOKEN_BAR_SIZE_LEGENDARY, COSMETIC_TOKEN_BAR_SIZE_PACK,
+    COSMETIC_TOKEN_BAR_SIZE_RARE, COSMETIC_TOKEN_CYCLE, CosmeticPrices, CosmeticTokenStep,
+    FEATURED_PERIOD_DAYS, GLOBAL_COSMETIC_FLOOR_RARITY, GLOBAL_COSMETIC_ROLL_WEIGHT, GLOBAL_PACK_NAME,
+    LEVEL_SKIP_WEIGHT, OFFER_SAMPLE_PERCENT_SCALE, PACK_FLOOR_RARITY, PACK_FLOORED_SLOT, PACK_SLOTS,
+    PACK_UNOWNED_WEIGHTS, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS,
     PLAYER_SETTINGS_TEXT_MAX_LENGTH, PackUnownedWeights, RarityPoints, SET_TRACK_XP_PER_LEVEL,
     TIER_WEIGHT_TOTAL, TierWeights, VERSION_OFFER_MIN_CARDS, VERSION_OFFER_MIN_PER_SET,
 };
@@ -1407,6 +1408,10 @@ pub use jackioh_shared::config::{
 };
 /// §14.3: the Jlore a card pack costs, five ladder wins.
 pub const PACK_PRICE_JLORE: i32 = 100;
+/// §14.6, R10042000: the Jlore a cosmetic pack costs, twenty ladder games at an even win rate.
+pub const COSMETIC_PACK_PRICE_JLORE: i32 = 300;
+// §14.6: a Mythic by name stays cheaper than the bought packs that fill the Chase Shard bar.
+const _: () = assert!(COSMETIC_PRICES_JLORE.mythic < CHASE_SHARD_PACKS * COSMETIC_PACK_PRICE_JLORE as i64);
 /// §14.3, R3212000: the most packs one `POST /api/packs/open-all` request opens (R7052000's
 /// batch): each pack writes about seven ledger rows carrying its opening's log (tens of KB), so
 /// twenty keeps one statement to a few MB. The client opens every held pack by sending one request

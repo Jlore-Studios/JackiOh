@@ -5,7 +5,8 @@
 //!   (`cosmetic_pack::roll_cosmetic_pack`, `open::open_cosmetic_pack`): the pure roll from the shipped
 //!   sets' pool, the holdings and a seed to what each slot grants (R1306000, R1306001), and every write
 //!   an opening makes. This module reads the records, calls the decision and writes its grants.
-//! - [`open_cosmetic_pack_once`] and [`buy_chase_once`] each take an optional `Idempotency-Key`, under
+//! - [`buy_cosmetic_packs_once`] (R10042000) sells packs for Jlore, as `packs::buy_pack_once` sells card packs.
+//! - [`open_cosmetic_pack_once`], [`buy_cosmetic_packs_once`] and [`buy_chase_once`] each take an optional `Idempotency-Key`, under
 //!   which a retry answers as its first try did and spends nothing again (R2124000).
 //! - The routes, all `AuthLevel::Active`, each spend in the account's turn (`economy::spend_slots`,
 //!   R2378000).
@@ -16,7 +17,9 @@
 use std::sync::Arc;
 
 use jackioh_shared::economy::bars::{BarState, BarsSettled};
-use jackioh_shared::economy::cosmetic_pack::{CosmeticSlot, CosmeticSlotGrant};
+use jackioh_shared::economy::cosmetic_pack::{
+    CosmeticHoldings, CosmeticSlot, CosmeticSlotGrant, KindOdds, kind_odds,
+};
 use jackioh_shared::economy::ledger::{Counter, InventoryItem, LedgerGrant};
 use jackioh_shared::economy::open::{
     CosmeticPackInputs, PackRecords, RefusalReason, open_cosmetic_pack as decide,
@@ -29,12 +32,16 @@ use crate::api::collection::{caller_profile, owned_in};
 use crate::api::crypto::SystemIds;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, ok_of, optional_str, str};
 use crate::app::App;
-use crate::config::{CHASE_SHARD_PACKS, COSMETIC_PACK_FLOOR_RARITY, LEVEL_SKIP_WEIGHT, TIER_WEIGHT_TOTAL};
+use crate::config::{
+    CHASE_SHARD_PACKS, COSMETIC_PACK_FLOOR_RARITY, COSMETIC_PACK_PRICE_JLORE, LEVEL_SKIP_WEIGHT,
+    TIER_WEIGHT_TOTAL,
+};
 use crate::cosmetics::Cosmetic;
 use crate::db::store::Tx;
 use crate::economy::grants::{Writing, counters_of, grant_counter, internal_refusal, write_grants};
 use crate::economy::idempotency::{RequestKey, Spent, keep, replayed};
-use crate::economy::store::{CosmeticGrant, EconomyReason};
+use crate::economy::packs::buy_count_of;
+use crate::economy::store::{CosmeticGrant, EconomyReason, InventoryGrant, JloreGrant, JloreReason};
 use crate::economy::tokens::{choice_of, conflict, held, next_level_only, unsold};
 
 /// What opening a cosmetic pack answers.
@@ -52,13 +59,17 @@ pub struct OpenedCosmeticPack {
 
 /// A cosmetic pack's odds as `GET /api/cosmetic-packs` shows them (R1339000): one roll of a slot and of
 /// the floored slot on `COSMETIC_TIER_WEIGHTS`, the fallback included. R3015003: `level_skip`, the
-/// chance a slot that finds a level past the next one open grants it and every level below it.
+/// chance a slot that finds a level past the next one open grants it and every level below it. R10042000:
+/// `kinds` and `floored_kinds`, the same two slots' chance of a hero, an emote, a picture and a frame, for what
+/// the caller owns now.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CosmeticPackOdds {
     pub slot: TierOdds,
     pub floored_slot: TierOdds,
     pub level_skip: f64,
+    pub kinds: KindOdds,
+    pub floored_kinds: KindOdds,
 }
 
 /// R3015003: the chance an out-of-order pull is taken where one is open, as both odds `GET`s list it.
@@ -66,10 +77,19 @@ pub fn level_skip_chance() -> f64 {
     f64::from(LEVEL_SKIP_WEIGHT) / f64::from(TIER_WEIGHT_TOTAL)
 }
 
-/// What `GET /api/cosmetic-packs` reads back (R1306002, R1339000).
+/// What buying cosmetic packs answers (R10042000).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BoughtCosmeticPacks {
+    pub jlore: i64,
+    pub unopened: i64,
+}
+
+/// What `GET /api/cosmetic-packs` reads back (R1306002, R1339000), with a pack's price (R10042000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CosmeticPacks {
+    pub price: i32,
     pub shard_bar: BarState,
     pub unopened: i64,
     pub odds: CosmeticPackOdds,
@@ -77,6 +97,60 @@ pub struct CosmeticPacks {
 
 fn no_pack_held() -> ApiError {
     ApiError::new(ApiErrorCode::Conflict, "no unopened cosmetic pack")
+}
+
+/// R10042000: buys `count` cosmetic packs for `count` × `COSMETIC_PACK_PRICE_JLORE` in one transaction under the
+/// account's lock: one Jlore row of the total and one inventory row per pack, reason `pack_purchase`. A wallet
+/// that cannot cover the whole spend is 409, writing nothing. Under an `Idempotency-Key` (R2124000) as an opening.
+pub async fn buy_cosmetic_packs_once(
+    app: &App,
+    profile_id: &str,
+    count: usize,
+    request: Option<&RequestKey>,
+) -> Result<Spent<BoughtCosmeticPacks>, ApiError> {
+    let mut tx = app.db.begin(Some(profile_id)).await?;
+    tx.economy_lock_account(profile_id).await?;
+    if let Some(before) = replayed(&mut tx, profile_id, request).await? {
+        return Ok(before);
+    }
+    let at = crate::app::now_ms();
+    let reference = Some("cosmetic".to_string());
+    let total = i64::from(COSMETIC_PACK_PRICE_JLORE)
+        * i64::try_from(count).map_err(|_| ApiError::internal("a pack count past an i64"))?;
+    let jlore = tx
+        .economy_jlore_grant(&JloreGrant {
+            profile_id: profile_id.to_string(),
+            delta: -total,
+            reason: JloreReason::PackPurchase,
+            reference: reference.clone(),
+            dev: false,
+            at,
+        })
+        .await?
+        .ok_or_else(|| conflict("not enough Jlore for a cosmetic pack"))?;
+    let grant = InventoryGrant {
+        profile_id: profile_id.to_string(),
+        item: InventoryItem::CosmeticPack,
+        key: String::new(),
+        delta: 1,
+        reason: EconomyReason::PackPurchase,
+        reference,
+        dev: false,
+        at,
+    };
+    tx.economy_inventory_grant_all(&vec![grant; count]).await?;
+    let bought = BoughtCosmeticPacks {
+        jlore,
+        unopened: held(
+            &tx.economy_inventory_get(profile_id).await?,
+            InventoryItem::CosmeticPack,
+            "",
+        ),
+    };
+    keep(&mut tx, profile_id, request, &bought).await?;
+    tx.commit().await?;
+    tracing::info!(event = "cosmetic_packs.bought", "profileId" = %profile_id, count);
+    Ok(Spent::Now(bought))
 }
 
 /// §14.6: opens one unopened cosmetic pack in one transaction. Under the account's lock (R1301003) it
@@ -244,26 +318,45 @@ pub async fn buy_chase_once(
         at,
     )
     .await?;
-    let packs = cosmetic_packs_in(&mut tx, profile_id).await?;
+    let packs = cosmetic_packs_in(app, &mut tx, profile_id, registry).await?;
     keep(&mut tx, profile_id, request, &packs).await?;
     tx.commit().await?;
     tracing::info!(event = "cosmetic_packs.chase_bought", "profileId" = %profile_id, cosmetic = cosmetic_id);
     Ok(Spent::Now(packs))
 }
 
-async fn read_cosmetic_packs(app: &App, profile_id: &str) -> Result<CosmeticPacks, ApiError> {
+async fn read_cosmetic_packs(
+    app: &App,
+    profile_id: &str,
+    registry: &[Cosmetic],
+) -> Result<CosmeticPacks, ApiError> {
     let mut tx = app.db.begin(Some(profile_id)).await?;
-    let packs = cosmetic_packs_in(&mut tx, profile_id).await?;
+    let packs = cosmetic_packs_in(app, &mut tx, profile_id, registry).await?;
     tx.commit().await?;
     Ok(packs)
 }
 
 /// [`CosmeticPacks`] as `tx` reads them; a chase's purchase reads its answer through it before its
 /// commit.
-async fn cosmetic_packs_in(tx: &mut Tx<'_>, profile_id: &str) -> Result<CosmeticPacks, ApiError> {
+async fn cosmetic_packs_in(
+    app: &App,
+    tx: &mut Tx<'_>,
+    profile_id: &str,
+    registry: &[Cosmetic],
+) -> Result<CosmeticPacks, ApiError> {
     let counters = counters_of(&tx.economy_counters_get(profile_id).await?);
     let inventory = tx.economy_inventory_get(profile_id).await?;
+    let holdings = CosmeticHoldings::of(
+        owned_in(tx, profile_id).await?,
+        &tx.economy_cosmetics_get(profile_id).await?,
+    );
+    let (kinds, floored_kinds) = kind_odds(
+        &pack_pool(&app.catalog.defs, PackKind::Global),
+        &holdings,
+        registry,
+    );
     Ok(CosmeticPacks {
+        price: COSMETIC_PACK_PRICE_JLORE,
         shard_bar: BarState {
             points: counters.chase_shard,
             size: CHASE_SHARD_PACKS,
@@ -273,6 +366,8 @@ async fn cosmetic_packs_in(tx: &mut Tx<'_>, profile_id: &str) -> Result<Cosmetic
             slot: cosmetic_odds(None),
             floored_slot: cosmetic_odds(Some(COSMETIC_PACK_FLOOR_RARITY)),
             level_skip: level_skip_chance(),
+            kinds,
+            floored_kinds,
         },
     })
 }
@@ -280,7 +375,26 @@ async fn cosmetic_packs_in(tx: &mut Tx<'_>, profile_id: &str) -> Result<Cosmetic
 /// `GET /api/cosmetic-packs` (`AuthLevel::Active`): [`read_cosmetic_packs`].
 pub async fn get_cosmetic_packs(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    ok_of(&read_cosmetic_packs(app, &profile.id).await?)
+    let registry = shipped_registry()?;
+    ok_of(&read_cosmetic_packs(app, &profile.id, &registry).await?)
+}
+
+/// The shipped registry, whose failure to read is the server's fault.
+pub(crate) fn shipped_registry() -> Result<Vec<Cosmetic>, ApiError> {
+    crate::cosmetics::shipped().map_err(|error| ApiError::internal(format!("cosmetics.json: {error}")))
+}
+
+/// `POST /api/cosmetic-packs/buy` (`AuthLevel::Active`): `{ count? }`, 1 to `PACKS_BUY_MAX` packs and one when left
+/// out (R10042000), with an optional `Idempotency-Key` (R2124000); [`buy_cosmetic_packs_once`] in the account's
+/// spend turn (R2378000).
+pub async fn post_buy(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = caller_profile(&req)?;
+    let count = buy_count_of(&req.body)?;
+    let request = RequestKey::of(app, &req, "/api/cosmetic-packs/buy")?;
+    let _turn = app.spends.claim(&profile.id).await?;
+    buy_cosmetic_packs_once(app, &profile.id, count, request.as_ref())
+        .await?
+        .answer()
 }
 
 /// `POST /api/cosmetic-packs/open` (`AuthLevel::Active`), with an optional `Idempotency-Key`
@@ -290,8 +404,7 @@ pub async fn get_cosmetic_packs(app: &Arc<App>, req: Req) -> ApiResult {
 pub async fn post_open(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let request = RequestKey::of(app, &req, "/api/cosmetic-packs/open")?;
-    let registry = crate::cosmetics::shipped()
-        .map_err(|error| ApiError::internal(format!("cosmetics.json: {error}")))?;
+    let registry = shipped_registry()?;
     let _turn = app.spends.claim(&profile.id).await?;
     open_cosmetic_pack_once(app, &profile.id, &registry, &SystemIds.seed(), request.as_ref())
         .await?
@@ -306,8 +419,7 @@ pub async fn post_chase(app: &Arc<App>, req: Req) -> ApiResult {
     let cosmetic_id = str(&req.body, "cosmeticId")?;
     let card_id = optional_str(&req.body, "cardId")?;
     let request = RequestKey::of(app, &req, "/api/cosmetic-packs/chase")?;
-    let registry = crate::cosmetics::shipped()
-        .map_err(|error| ApiError::internal(format!("cosmetics.json: {error}")))?;
+    let registry = shipped_registry()?;
     let _turn = app.spends.claim(&profile.id).await?;
     buy_chase_once(
         app,

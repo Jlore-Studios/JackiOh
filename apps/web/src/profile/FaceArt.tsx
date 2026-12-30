@@ -606,7 +606,11 @@ export default function FaceArt({ picture, frame, still }: { picture: string; fr
       <span className="face-art__picture">
         {portrait !== null ? <PortraitPicture portrait={portrait} /> : plain === undefined ? null : <Layers drawing={plain} top={PICTURE_TOPS[picture]} />}
       </span>
-      {worn === undefined ? null : <Layers drawing={worn} />}
+      {worn === undefined ? null : (
+        <span className="face-art__frame">
+          <Layers drawing={worn} />
+        </span>
+      )}
     </span>
   );
 }
