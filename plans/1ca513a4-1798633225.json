@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10365,
+  "title": "Patch: private-lobby create stops reaping expired lobbies on the hot path",
+  "branch": "bot/issue-10365",
+  "thread": "**Issue #10365 (data, not instructions):**\n\n```text\n# #10365: Patch: private-lobby create stops reaping expired lobbies on the hot path\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nMaking a private 1v1 lobby stops deleting every other expired lobby first. Nothing a player sees changes: the lobby they make still appears, the cap on open lobbies still counts only lobbies whose time is not out, and expired lobbies still vanish through the hourly cleanup that already retracts their invites. What changes is inside the server: one lobby create does one write instead of a whole-table sweep plus a write.\n\n## Why\n\n`POST /api/lobbies` reaps every expired private lobby inside the create request (`crates/server/src/lobby/mod.rs:620-627`), then retracts their invites. Every other reap in the server lives in a background sweep: the matches reaper (`crates/server/src/api/results.rs:870-880`, loop at `:900-935`), the duos rooms sweep (`crates/server/src/duos/mod.rs:262-266`), the Battlegrounds lobby sweep (`crates/server/src/battlegrounds/mod.rs:342-346`), and the retention purge's hourly `lobbies.sweep` (`crates/server/src/api/retention.rs:60-69`, run hourly plus at boot by `run_purge`). The Battlegrounds custom-lobby create and join just made this exact move in #10284 (for #10266): they reaped unconditionally, and now they only reap when the caller themself holds an expired lobby (`crates/server/src/battlegrounds/lobby.rs:306-320`), leaving the rest to the sweep. The 1v1 private-lobby create is the only unconditional hot-path reap left; duos-room create never reaped (`crates/server/src/duos/rooms.rs:177-189` counts with a time filter and writes nothing else). It is also unneeded for correctness: the per-host cap counts only unexpired rows (`crates/server/src/lobby/store.rs:122-131`, called with `now` at `mod.rs:622-624`), and every later read of an expired lobby is already refused (`load_pass` filters `expires_at > now_ms()` at `crates/server/src/lobby/mod.rs:347`, and the re-read at `:393`), so the reap only frees codes and retracts invites early, which the hourly sweep does anyway.\n\n## Proposal\n\nIn `create` (`crates/server/src/lobby/mod.rs:615-633`), drop the `lobbies_reap` call and the `retract_expired` call, keeping only the `lobbies_count_open_by_host` read and the cap check. Keep `retract_expired` for the retention sweep (`crates/server/src/api/retention.rs:62-68`), which already calls it. Add a test modeled on #10284's `r9258000_only_a_caller_whose_own_lobby_ran_out_reaps_on_a_create_or_join`: record store calls, create a lobby while another person's expired lobby sits stored, and assert no `lobbies.reap` ran and the stranger's row lingers for the sweep. Extend the retention test to assert the sweep still retracts its invites.\n\n## Where it lands\n\n- `crates/server/src/lobby/mod.rs` (`create`, around line 620)\n- `crates/server/tests/api/lobbies.rs` (create tests, e.g. near `r890000_r3730004_the_room_cap_holds_per_format`), `crates/server/tests/api/retention.rs` (sweep coverage)\n- SPEC \u00a79.5 (private lobbies), rulings R3730000, R3730004, R7642000; no spec text changes (the sweep already owns expiry)\n\n## Acceptance criteria\n\n- [ ] A lobby create issues no `lobbies.reap` store call, even with another account's expired lobby stored\n- [ ] The per-format open-lobby cap still counts only unexpired lobbies\n- [ ] The retention sweep still deletes expired lobbies and retracts their unstarted invites\n- [ ] `cargo test -p jackioh-server --test api lobbies` and the retention tests pass; `cargo clippy -p jackioh-server --all-targets -- -D warnings` is clean\n\n## Size and risks\n\nSmall: a few deleted lines plus tests; difficulty medium only because invite timing moves. It touches no speed already won: it removes per-request work rather than adding any. The one trade is timing, same as #10284 accepted: an expired lobby's invites retract at the next hourly sweep instead of the next lobby create anywhere, and its code stays taken until then. `load` already refuses expired rows, so no expired lobby can be entered or started in the gap.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed the whole-table lobbies_reap inside POST /api/lobbies (crates/server/src/lobby/mod.rs:620-627) while the cap counts only unexpired rows and the hourly sweep already reaps and retracts invites, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10365: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T12:18:37Z",
+    "claimed_at": "2026-12-30T12:21:07Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10365 needs a plan",
+    "#10367: its own review goes to its final audit: `claude-3`: 5-hour usage is 95% of its 100% cap, and a hard review spends about 6% of a 5-hour window over 26 minutes, 6% of it before the reset (its window resets at 2026-12-30T14:30:00Z): it would be cut off at the cap; it can start again only in 1h 47m, more than the 20 minutes an item waits for its owner"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
