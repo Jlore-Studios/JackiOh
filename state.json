@@ -9937,6 +9937,8 @@
       }
     },
     "10311": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T04:34:02Z",
@@ -9950,8 +9952,11 @@
         "trail": "n/language-data.test.ts | cut -c1-500; sed -n '/Component/,/^## /p' e2e/README.md | head -60\"}\n- Bash: {\"command\": \"export NO_COLOR=1; J=$CARGO_TARGET_DIR/release/jackioh; echo \\\"- RUN 4: wasm + export test + scans + quick checks in parallel, logs /tmp/t4\\\" >> .bot-notes.md\\nt(){ n=$1; shift; s=$SECON\u2026\n- Bash: {\"command\": \"export NO_COLOR=1; free -m | sed -n 2p; uptime; tail -2 /tmp/t4/exp1.log\\nt(){ n=$1; shift; s=$SECONDS; \\\"$@\\\" > /tmp/t4/$n.log 2>&1; echo \\\"$n exit $? $((SECONDS-s))s\\\"; }\\nt tsc env NO\u2026\n- Bash: {\"command\": \"export NO_COLOR=1; cat /tmp/claude-1001/*/*/tasks/bf9dcxve9.output | tail -20\\necho \\\"- cargo/scans/tsc/eslint green; now vitest + e2e typechecks, then cypress x2\\\" >> .bot-notes.md\\nt()\u2026\n- said: The code checks are green. The two Cypress specs don't depend on each other, so I'll run them at the same time. First I'll check whether they share a Vite cache, which could make them clash.\n- Bash: {\"command\": \"cat e2e/cypress.config.ts | grep -v \\\"^ *//\\\" | head -90; grep -rn \\\"cacheDir\\\\|optimizeDeps\\\" e2e/*.ts apps/web/vite.config.ts | head; ls e2e/node_modules/.vite 2>&1 | head; git check-i\u2026\n- tool error: Exit code 1 import { resolve } from \"node:path\"; import react from \"@vitejs/plugin-react\"; import { defineConfig } from \"cypress\"; import { jackiohAliases } from \"../apps/web/aliases.ts\"; import { ho\u2026\n- Bash: {\"command\": \"cd e2e; export NO_COLOR=1 E2E_WINDOW_SIZE=1400,1300\\necho \\\"- cypress x2 running, artifacts /tmp/t4/art-{lang,deck}, logs /tmp/t4/cy-*.log\\\" >> ../.bot-notes.md\\nt(){ n=$1; shift; s=$SEC\u2026\n- Bash: {\"command\": \"sleep 5; tail -n +1 .bot-journal.md | grep -n -i \\\"joke\\\\|kept in english\\\\|stays english\\\\|per set\\\\|names kept\\\\|replaced\\\" | cut -c1-700 | head -40\\npython3 - <<'E'\\nimport json,yaml,\u2026\n- said: While Cypress runs I'll read the name pairs, because the pull request table has to say which jokes were replaced.\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nY=json.load(open('crates/cards/languages/tr.json'))['cards'];C=json.load(open('crates/cards/catalog.json'))\\nc=C['cards'] if 'cards' in C else C\\nc=c if isi\u2026\n- Bash: {\"command\": \"tail -c +29001 /tmp/t4/names.txt | head -c 29000\"}\n- Bash: {\"command\": \"tail -c +58001 /tmp/t4/names.txt; tail -n 5 /tmp/t4/cy-*.log\"}\n- said: Names read well and I have the joke replacements for the table. Checking on Cypress.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n- vitest, e2e typechecks green. Joke replacements for the table are collected (M.O.T.H.E.R=A.N.N.E, Sheepish=Mehcup, Daglare=Han\\u015fek, Macizon=Topufuk, For\u2026\n- said: The languages spec passes, 27 of 27. I'll look at its pictures while the deck builder spec finishes.\n- Read: {\"file_path\": \"/tmp/t4/art-lang/component/screenshots/languages.cy.tsx/languages/tr-board-phone.png\"}\n- Read: {\"file_path\": \"/tmp/t4/art-lang/component/screenshots/languages.cy.tsx/languages/tr-board-desktop.png\"}\n- Read: {\"file_path\": \"/tmp/t4/art-lang/component/screenshots/languages.cy.tsx/languages/tr-cards-270.png\"}\n- Read: {\"file_path\": \"/tmp/t4/art-lang/component/screenshots/languages.cy.tsx/languages/tr-cards-170.png\"}\n- Read: {\"file_path\": \"/tmp/t4/art-lang/component/screenshots/languages.cy.tsx/languages/tr-settings-gameplay-phone.png\"}\n- Read: {\"file_path\": \"/tmp/t4/art-lang/component/screenshots/languages.cy.tsx/languages/tr-settings-visuals-desktop.png\"}\n- Bash: {\"command\": \"until grep -q \\\"Run Finished\\\" /tmp/t4/cy-deck.log; do sleep 5; done; tail -n 8 /tmp/t4/cy-deck.log; grep -n \\\"failing\\\" -A20 /tmp/t4/cy-deck.log | head -30; find /tmp/t4/art-deck -name \u2026\n- Read: {\"file_path\": \"/tmp/t4/art-deck/component/screenshots/deckbuilder-layout.cy.tsx/languages/tr-decks-phone.png\"}\n- Read: {\"file_path\": \"/tmp/t4/art-deck/component/screenshots/deckbuilder-layout.cy.tsx/languages/tr-decks-desktop.png\"}\n- Bash: {\"command\": \"git status --short | grep -v \\\"^M \\\\|^A \\\"; git diff --check | head; $CARGO_TARGET_DIR/release/jackioh translations --lang tr; grep -rn \\\"max-width\\\\|ellipsis\\\" apps/web/src/game/*.css |\u2026\n- said: Both specs pass. One thing in the pictures needs checking: the desktop search hint ends at \"anaht\u2026\". I'll see whether English is cut there too, and why 20 cards have no translated face.\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nY=json.load(open('crates/cards/languages/tr.json'))['cards'];C=json.load(open('crates/cards/catalog.json'));c=C['cards'] if 'cards' in C else C\\nc=c if isin\u2026\n- Bash: {\"command\": \"sed -n 225,262p apps/web/src/game/deckbuilder/FilterBar.tsx; grep -rn -A14 \\\"filter-bar__search\\\\|deck-filter.*search\\\\|search\\\" apps/web/src/game/deckbuilder/*.css | head -70; grep -rn \u2026\n- Bash: {\"command\": \"grep -n '\\\"Yaln\\u0131zca sahip olduklar\\u0131m\\\\|sahip olduklar\\u0131m' apps/web/src/i18n/tr.json; grep -rn \\\"sahip olduklar\\u0131m\\\" apps/web/src e2e --include=*.ts --include=*.tsx | he\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/i18n/tr.json';s=open(p).read()\\nfor a,b in (('\\\"Owned only\\\": \\\"Sahip olduklar\\u0131m\\\"','\\\"Owned only\\\": \\\"Yaln\\u0131zca sahip olduklar\\u0131m\\\"'),('\\\"A\u2026\n- said: Seven pixels too long. \"Kart ara\u2026\" (\"search cards\", also the field's accessible name) fits both screens easily.\n- Bash: {\"command\": \"sed -i 's/\\\"Ad, metin ara\\u2026\\\"/\\\"Kart ara\\u2026\\\"/' apps/web/src/i18n/tr.json; grep -n 'Kart ara\\\\|\\\"Search cards\\\"' apps/web/src/i18n/tr.json\\nexport NO_COLOR=1\\nt(){ n=$1; shift; s=\u2026\n- Read: {\"file_path\": \"/tmp/t4/art-deck4/component/screenshots/deckbuilder-layout.cy.tsx/languages/tr-decks-desktop.png\"}\n- Bash: {\"command\": \"echo \\\"- all green, pictures looked at; only the final report is left\\\" >> .bot-notes.md; pnpm exec eslint e2e/cypress/component/deckbuilder-layout.cy.tsx && git diff --check -- e2e apps\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Turkish, every card, and the language goes live\"} --> Turkish (`tr`) is finished and on. All 1,933 cards and tokens have a Turkish name and every face that has text, 204 of them have preview labels, and the interface is caught up. A Turkish browser now \u2026"
       },
       "issue": 9616,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T05:46:37Z",
         "from_run": "52679911715",
         "gates": [
           {
@@ -10085,7 +10090,14 @@
         "source": "build",
         "until": "2026-12-30T06:13:53Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-30T05:43:53Z",
+      "run_id": "pending:4a6d4fab-1798609542",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T05:46:37Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43687,9 +43699,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T05:42:11Z",
+    "at": "2026-12-30T05:46:37Z",
     "url": "",
-    "what": "review #10305 on claude-1"
+    "what": "review #10311 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-30T05:25:13Z",
