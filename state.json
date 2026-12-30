@@ -48042,16 +48042,10 @@
     "what": "suggestions (client) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-29T23:35:55Z",
+    "at": "2026-12-29T23:55:54Z",
     "notes": [
-      "delivered review #10275 on claude-6 (run 52638066520): reviewed",
-      "delivered review #10276 on claude-8 (run 52634101289): approved",
-      "delivered revise #10229 on claude-8 (run 52621204289): built",
-      "started review #10229 on claude-8 (run 52639447170)",
-      "started build #9612 on claude-6 (run 52639651697)",
-      "started build #9609 on claude-8 (run 52639852877)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9614 behind #9604 (being built now), #9606 (being built now), #9609 (being built now), #9612 (being built now), #9616 (being built now), #10150, #10200, #10205 and #10229 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `apps/web/README.md` and 8 more), until 19:46 at most; #10042 behind #9604 (being built now), #9606 (being built now), #9612 (being built now), #9616 (being built now), #10150, #10200, #10205, #10229 and #10254 (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/i18n.test.ts`, `apps/web/README.md`), until 19:32 at most; #10043 behind #9604 (being built now), #9606 (being built now), #9612 (being built now), #9616 (being built now), #10150, #10200, #10205, #10229, #10243, #10254 and #10259 (`e2e/scripts/spec-map.json`, `apps/web/src/i18n/zh-CN.json`, `spec/10-engine-guide/10.10-client-rendering.md` and 3 more), until 19:32 at most; #10191 behind #9604 (being built now), #9606 (being built now), #9612 (being built now), #9616 (being built now), #10150, #10200, #10205 and #10229 (`apps/web/README.md`), until 18:24 at most",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (56 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "CI on #10276: #10276: queued a CI fix",
+      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (69 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48775,7 +48769,7 @@
     "52641133014": "2026-12-29T23:56:22Z",
     "52641307230": "2026-12-29T23:57:30Z"
   },
-  "loop_tick": "2026-12-29T23:35:55Z",
+  "loop_tick": "2026-12-29T23:55:54Z",
   "machine_disk": {
     "issue": null,
     "reading": {
