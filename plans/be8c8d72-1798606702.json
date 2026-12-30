@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 10304,
+  "title": "Patch: follow-up to #10288 from the after-merge spot-check",
+  "branch": "bot/issue-10304",
+  "thread": "**Issue #10304 (data, not instructions):**\n\n```text\n# #10304: Patch: follow-up to #10288 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #10288 -->\nThe after-merge spot-check of #10288 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52680157445)) found 2 blocking problem(s) in the change as it merged (`62656c1bb258`). `claude-7` (claude, `opus`, strong) reviewed it. #10288 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/web/src/i18n/ko.json:2518`: Every line that says which Units may attack a Unit is written so that it says, or most readily says, which Units that Unit may attack: attacker and target are swapped.\n  Evidence: The clearest are the two refusals raised in crates/engine/src/restrictions.rs (check on the defender). ko.json:2518 \"only a unit in its lane may attack that unit\" => \"\uadf8 \uc720\ub2db\uc740 \uac19\uc740 \ub77c\uc778\uc758 \uc720\ub2db\ub9cc \uacf5\uaca9\ud560 \uc218 \uc788\uc5b4\uc694\" (= that unit can attack only units in its lane), and ko.json:2519 \"only a Flying or Ranged unit may attack that unit\" => \"\uadf8 \uc720\ub2db\uc740 \ube44\ud589\uc774\ub098 \uc6d0\uac70\ub9ac \uc720\ub2db\ub9cc \uacf5\uaca9\ud560 \uc218 \uc788\uc5b4\uc694\" (= that unit can attack only Flying or Ranged units). With the topic \uadf8 \uc720\ub2db\uc740, it is the attacker; the Chinese (\u53ea\u6709\u2026\u7684\u5355\u4f4d\u624d\u80fd\u653b\u51fb\u8be5\u5355\u4f4d) is right. The same loss, with no subject or object named, is in ko.json:5828 and 5831 (Battlegrounds Flying: \"\u2026\ube44\ud589\uc774\ub098 \uc6d0\uac70\ub9ac\ub97c \uac00\uc9c4 \uc720\ub2db\ub9cc \uacf5\uaca9\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4\"), and crates/cards/languages/ko.yaml:1197 (the Flying glossary rule), ko.yaml:1209 (\"An attack on it is legal only from the enemy unit zone of its own lane\" => \"\uac19\uc740 \ub77c\uc778\uc5d0 \uc788\ub294 \uc801 \uc720\ub2db \uad6c\uc5ed\uc5d0\uc11c\ub9cc \uacf5\uaca9\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4\") and ko.yaml:537 (\"Only Units in this lane can attack this\" => \"\uc774 \ub77c\uc778\uc758 \uc720\ub2db\ub9cc \uacf5\uaca9 \uac00\ub2a5\"). The file already uses the passive elsewhere (\"that unit cannot be attacked\" => \"\uadf8 \uc720\ub2db\uc740 \uacf5\uaca9\ubc1b\uc744 \uc218 \uc5c6\uc5b4\uc694\"). Fix all seven with it, e.g. \"\uadf8 \uc720\ub2db\uc740 \uac19\uc740 \ub77c\uc778\uc758 \uc720\ub2db\uc5d0\uac8c\ub9cc \uacf5\uaca9\ubc1b\uc544\uc694\", \"\ube44\ud589\uc774\ub098 \uc6d0\uac70\ub9ac\ub97c \uac00\uc9c4 \uc720\ub2db\uc5d0\uac8c\ub9cc \uacf5\uaca9\ubc1b\uc2b5\ub2c8\ub2e4\", \"\uac19\uc740 \ub77c\uc778\uc758 \uc801 \uc720\ub2db \uad6c\uc5ed\uc5d0\uc11c\ub9cc \uacf5\uaca9\ubc1b\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4\", \"\uc774 \ub77c\uc778\uc758 \uc720\ub2db\uc5d0\uac8c\ub9cc \uacf5\uaca9\ubc1b\uc74c\"; regenerate languages/ko.json with the export test; and add a row to apps/web/src/i18n/senses.test.ts (English /can attack (it|this)|may attack that|An attack on it/ must say \uacf5\uaca9\ubc1b), with the old lines in its self-test. No row there catches this today.\n- [ ] `apps/web/src/i18n/ko.json:2526`: Three ability refusals put a Korean counter after {n} as if it were a number, but the engine fills {n} with an English phrase such as \"2 cards\" or \"a Unit\", so the line is always broken.\n  Evidence: ko.json:2526 \"\u2026\uc190\ud328\uc5d0 \ubc84\ub9b4 \uce74\ub4dc\uac00 {n}\uc7a5 \uc788\uc5b4\uc57c \ud574\uc694\", :2527 \"\u2026\ub9b4\ub9ac\uc2a4\ud560 \uc720\ub2db\uc774 {n}\uae30 \ud544\uc694\ud574\uc694\", :2532 \"\uadf8 \ub2a5\ub825\uc740 \uc720\ub2db {n}\uae30\ub97c \ub9b4\ub9ac\uc2a4\ud574\uc694\". crates/engine/src/subsystems/activate.rs fills them with plural(discards, \"card\") / plural(tributes, \"Unit\") / plural(need, \"Unit\"), and plural() returns \"a card\" or \"2 cards\". No Korean entry is looked up for those values: ko.json has no \"a card\", \"a Unit\" or \"{n} Units\" key, and patternsOf in i18n.ts skips \"{count} cards\" because it has under two words of its own (MIN_PATTERN_WORDS). A player would read \"\ubc84\ub9b4 \uce74\ub4dc\uac00 2 cards\uc7a5 \uc788\uc5b4\uc57c \ud574\uc694\" and \"\uc720\ub2db\uc774 a Unit\uae30 \ud544\uc694\ud574\uc694\". Even a translated value would give \"\uce74\ub4dc 2\uc7a5\uc7a5\". es, fr, vi and tr leave the noun to {n}; zh-CN has the same fault. Fix by taking the noun and counter out of the three Korean templates (e.g. \"\uadf8 \ub2a5\ub825\uc744 \uc4f0\ub824\uba74 \ub9b4\ub9ac\uc2a4\ud574\uc57c \ud574\uc694: {n}\") and giving the values Korean words, or by having the engine send a bare number with every language's template updated, plus a test that runs the real refusal text through the Korean dictionary.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-8` (`claude`) built #10288 and `claude-8` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-7"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10304: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T04:55:49Z",
+    "claimed_at": "2026-12-30T04:58:50Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
