@@ -13109,13 +13109,13 @@
       "asks": [],
       "file_wait": {
         "behind": [
-          10333
+          10453
         ],
-        "building": [
-          10333
-        ],
+        "building": [],
         "ends": "2026-12-30T18:41:20Z",
         "paths": [
+          "crates/engine/src/testkit/seams.rs",
+          "crates/engine/src/causes.rs",
           "crates/engine/src/testkit/invariants.rs",
           "crates/engine/tests/rules/invariants.rs"
         ],
