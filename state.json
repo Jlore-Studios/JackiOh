@@ -9721,6 +9721,19 @@
         "why": "no hard line holds: one perf measure, its budgets and tests, all in crates/tools (4 files); no engine rules, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10306,
+          10268
+        ],
+        "building": [],
+        "ends": "2026-12-30T08:26:12Z",
+        "paths": [
+          "crates/tools/src/battlegrounds.rs",
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-30T06:26:12Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-30T05:25:05Z",
