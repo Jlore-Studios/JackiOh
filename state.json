@@ -11628,6 +11628,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "10367": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T10:10:02Z",
@@ -11641,8 +11643,16 @@
         "trail": "nguage-d\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-shared -p jackioh-engine --features jackioh-engine/testkit --test shared r9596000 2>&1 | tail -8\", \"timeout\": 590000}\n- Bash: {\"command\": \"cd apps/web && node -e 'console.log(require(\\\"v8\\\").getHeapStatistics().heap_size_limit/1e6)'; pnpm exec tsc -p tsconfig.json --extendedDiagnostics 2>&1 | grep -iE \\\"memory|Check time|er\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-shared -p jackioh-engine --features jackioh-engine/testkit --all-targets -- -D warnings 2>&1 | tail -4; cargo clippy -p jackioh-tools --all-targets -- -D warnings\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9608; sed -n 1,60p scripts/worktree.sh; sed -n 1,60p apps/web/tsconfig.json; grep -n \\\"typecheck\\\" -B3 -A6 .github/workflows/ci.yml | head -60; cat a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9608/apps/web; NODE_OPTIONS=--max-old-space-size=6144 pnpm exec tsc -p tsconfig.json --extendedDiagnostics 2>&1 | grep -iE \\\"memory|Types|Check time|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9608; bash scripts/worktree.sh base9608 3f5a59ddd 2>&1 | tail -4; B=../jackioh-wt/base9608; cp -r apps/web/src/wasm/pkg $B/apps/web/src/wasm/; cd $B/\u2026\n- Bash: {\"command\": \"git worktree remove --force ../jackioh-wt/base9608 && git branch -D wt/base9608; git worktree list; rmdir ../jackioh-wt 2>/dev/null; date -u +%H:%M\\ncd e2e && (time timeout 580 pnpm exec\u2026\n- said: Every Traditional Chinese test passes. Only Indonesian fails, on the room check I added to it. I'll look at both.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9608; grep -vE \\\"^\\\\s*$\\\" /tmp/w/cy.log | sed -n 57,80p | cut -c1-500; D=e2e/artifacts/component/screenshots/languages.cy.tsx/languages; ls $D | grep\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9608/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/zh-TW-board-phone.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9608/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/zh-TW-board-desktop.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9608/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/zh-TW-cards-270.png\"}\n- said: Traditional Chinese reads well. The Indonesian failure is a false alarm: \"Deck\" and \"DEF\" are the same words in Indonesian. I'll check the helper and the remaining pictures.\n- Bash: {\"command\": \"sed -n 135,235p e2e/cypress/support/room.ts; grep -nE '^ \\\"(DEF|Deck)\\\":' apps/web/src/i18n/id.json; grep -rn \\\"expectRoomInStretched\\\" e2e/cypress --include=*.ts* | head\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9608/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/zh-TW-deckbuilder-phone.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9608/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/zh-TW-deckbuilder-desktop.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9608/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/zh-TW-settings-gameplay-phone.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9608/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/zh-TW-settings-visuals-desktop.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9608/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/zh-TW-cards-170.png\"}\n- said: One real cut: the deck builder's search placeholder (\"\u641c\u5c0b\u540d\u7a31\u3001\u6587\u5b57\u3001\u95dc\u9375\u2026\") doesn't fit its box. I'll check the English one and the room helper.\n- Bash: {\"command\": \"grep -nE \\\"\\u641c\\u5c0b\\u540d\\u7a31|\\\\\\\"Search \\\" apps/web/src/i18n/zh-TW.json; sed -n 150,215p e2e/support/room.ts; grep -rn \\\"Search name\\\" apps/web/src --include=*.tsx | head; grep -n\u2026\n- Bash: {\"command\": \"D=e2e/artifacts/component/screenshots/languages.cy.tsx/languages; sed -i 's/$//' /dev/null; python3 -c \\\"import PIL\\\" 2>&1; ls -la $D/zh-TW-settings-audio* $D/zh-TW-settings-visuals-phon\u2026\n- said: The English placeholder clips in the same box, but the Chinese one can fit, so I'll shorten it. For the helper, \"still in English\" should compare against the language actually being spoken.\n- Bash: {\"command\": \"python3 - <<'E'\\ndef r(p,*s):\\n t=open(p).read()\\n for a,b in s:\\n assert t.count(a)==1,(a,t.count(a)); t=t.replace(a,b)\\n open(p,'w').write(t)\\nr('apps/web/src/i18n/zh-TW.json',('\\\"\\u64\u2026\n- said: All 31 component tests pass, both languages included. Next, the last pictures and the final checks.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9608/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/zh-TW-deckbuilder-phone.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9608/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/zh-TW-settings-audio-phone.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9608/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/zh-TW-settings-visuals-phone.png\"}\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\n$J translations --lang zh-TW | head -3; $J classify --base origin/main --claims 2>&1 | tail -8 | cut -c1-400\\npnpm exec eslint\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAILED|failed|panicked\\\" | head\\npnpm exec vitest run --project web $(git grep -lE \\\"zh-TW|readsChinese|isZhCn|LANGUAGES\\\\b\\\" -- \u2026\n- Bash: {\"command\": \"sed -i '0,/^## Decisions/s//## State\\\\nEverything built and checked; only the final report is left.\\\\n\\\\n## Decisions/' .bot-notes.md\\ncargo test -p jackioh-shared -p jackioh-engine --fe\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test export_card_text 2>&1 | tail -3; git status --short | wc -l; date -u +%H:%M\", \"timeout\": 400000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Traditional Chinese, every card, and the language goes live\"} --> Traditional Chinese (`zh-TW`) now covers all 1,947 cards and tokens and every interface sentence, and it is switched on. **Nobody fluent has read these words.** The drafts and the second \u2026"
       },
       "issue": 9608,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-30T12:20:53Z",
+      "run_id": "pending:9bd62d18-1798633696",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T12:28:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45454,9 +45464,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T12:28:02Z",
+    "at": "2026-12-30T12:28:54Z",
     "url": "",
-    "what": "build #9610 on claude-6"
+    "what": "review #10367 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-30T12:02:59Z",
