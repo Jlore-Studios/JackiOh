@@ -11977,6 +11977,13 @@
     "10392": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T15:24:13Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11: test-only walks in one crate (crates/run), no engine rules, AI, cross-crate design, migration, or 40-file spread"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
