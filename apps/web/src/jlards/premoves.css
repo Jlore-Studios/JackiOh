@@ -201,13 +201,6 @@
   border-color: var(--selected);
 }
 
-.board .control.control-end-turn[data-turn-state="queue"] {
-  border: 2px dashed var(--selected);
-  background: var(--bg-raised);
-  color: var(--text);
-  box-shadow: none;
-}
-
 /* On End turn's corner, off its words. */
 .turn-mechanism > .jl-marks {
   translate: -25% -25%;
@@ -216,7 +209,7 @@
 /* A phone: the note goes over the moves, which have the width to themselves. */
 @media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
   .jl-premoves {
-    gap: 2px var(--space-1);
+    gap: var(--space-1);
     font-size: var(--type-xs);
   }
 

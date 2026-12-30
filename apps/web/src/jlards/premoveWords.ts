@@ -6,7 +6,8 @@ import { heroPlayerOfTargetId } from "../game/actions.ts";
 import type { CardLookup } from "../game/catalog.ts";
 import { cardInView } from "../game/cardInView.ts";
 import { listedFace, namedFace } from "../game/faces.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { heroPlace } from "../game/placeWords.ts";
+import { formatNumber, openingSmall, t } from "../i18n/i18n.ts";
 import type { Premove, Stop } from "./premoves.ts";
 
 /** A card's name as the board shows it; a card the viewer may not read is "a card". */
@@ -20,10 +21,9 @@ export function premoveLabel(lookup: CardLookup | null, view: PlayerView, body: 
     case "play":
       return t("Play {name}", { name: nameIn(lookup, view, body.instanceId) });
     case "attack": {
-      const name = nameIn(lookup, view, body.attackerId);
-      return heroPlayerOfTargetId(view, body.targetId) === null
-        ? t("{name} attacks {target}", { name, target: nameIn(lookup, view, body.targetId) })
-        : t("{name} attacks the hero", { name });
+      const hero = heroPlayerOfTargetId(view, body.targetId);
+      const target = hero === null ? nameIn(lookup, view, body.targetId) : openingSmall(heroPlace(hero === view.viewer ? "you" : "opponent"));
+      return t("Attack {target} with {name}", { target, name: nameIn(lookup, view, body.attackerId) });
     }
     case "switchPosition":
       return t("Switch {name}", { name: nameIn(lookup, view, body.instanceId) });

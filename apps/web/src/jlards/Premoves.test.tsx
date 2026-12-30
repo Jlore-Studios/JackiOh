@@ -125,7 +125,7 @@ describe("JJ9 a turn queued on the opponent's", () => {
     seated();
     queueThree();
     expect(within(at(LANE_3)).getByTestId(jlardsTestid.premoveMark(1))).toHaveAttribute("data-ghost", "true");
-    expect(within(at(LANE_1)).getByTestId(jlardsTestid.premoveMark(2))).toHaveAccessibleName("Take back move 2, Novice Acolyte attacks Novice Acolyte, and all after it");
+    expect(within(at(LANE_1)).getByTestId(jlardsTestid.premoveMark(2))).toHaveAccessibleName("Take back move 2, Attack Novice Acolyte with Novice Acolyte, and all after it");
     expect(at("mana-you")).toHaveAttribute("data-current", "1");
     expect(at(jlardsTestid.buys("you"))).toHaveTextContent("0");
     expect(within(at(jlardsTestid.premoves)).getAllByRole("listitem")).toHaveLength(3);

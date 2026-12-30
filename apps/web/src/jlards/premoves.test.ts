@@ -21,6 +21,7 @@ import {
   type Premove,
   type PremoveQueue,
 } from "./premoves.ts";
+import { premoveLabel } from "./premoveWords.ts";
 import { jlardsTestid } from "./testids.ts";
 
 beforeEach(resetIds);
@@ -240,5 +241,15 @@ describe("JJ9 the marks", () => {
       [jlardsTestid.pile(TIX), [[3, undefined]]],
       [testid.endTurn, [[4, undefined]]],
     ]);
+  });
+});
+
+describe("JJ9 a move in words", () => {
+  it("JJ9 names the enemy hero as the board does, and every kind of move by what it does", () => {
+    const view = theirTurn();
+    const said = (body: Premove): string => premoveLabel(null, view, body);
+    expect(said(attack("u1", "hero-p2"))).toMatch(/^Attack enemy hero with .+/u);
+    expect([said(play("h1")), said({ type: "trade", instanceId: "h1" }), said(buy(TIX))].map((words) => words.split(" ")[0])).toEqual(["Play", "Trade", "Buy"]);
+    expect(said(END)).toBe("End turn");
   });
 });
