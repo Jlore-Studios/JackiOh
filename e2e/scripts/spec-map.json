@@ -358,6 +358,8 @@
       "e2e/support/types.ts"
     ],
     "31-counter-opponent-turn.cy.ts": [
+      "apps/web/src/game/animations.ts",
+      "apps/web/src/game/causes.ts",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
@@ -794,6 +796,10 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "apps/web/src/wire/generated/",
+      "crates/run/src/config.rs",
+      "crates/run/src/fight.rs",
+      "crates/run/src/invariants.rs",
+      "crates/run/src/lib.rs",
       "e2e/support/config.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
@@ -849,6 +855,9 @@
       "apps/web/src/battlegrounds/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
+      "crates/run/src/battlegrounds/",
+      "crates/run/src/battlegrounds/bot/",
+      "crates/run/src/battlegrounds/combat/",
       "crates/run/src/battlegrounds/content/",
       "crates/run/src/battlegrounds/content/units/",
       "e2e/support/a11y.ts",
@@ -873,6 +882,9 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/lobby/",
       "apps/web/src/wire/",
+      "crates/run/src/battlegrounds/",
+      "crates/run/src/battlegrounds/bot/",
+      "crates/run/src/battlegrounds/combat/",
       "crates/server/src/battlegrounds/",
       "e2e/support/config.ts",
       "e2e/support/play.ts",
@@ -1880,6 +1892,7 @@
       "e2e/support/pixels.ts"
     ],
     "stack-wheel-and-sweeps.cy.tsx": [
+      "apps/web/src/cards/wheel/",
       "apps/web/src/game/",
       "apps/web/src/test/"
     ],

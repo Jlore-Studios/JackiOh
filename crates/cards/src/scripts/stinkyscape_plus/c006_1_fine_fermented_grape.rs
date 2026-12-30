@@ -122,7 +122,7 @@ mod tests {
     }
 
     /// R5560000: since issue #5560 the Grape is of the pool's simplest level (today the pool's two Grapes,
-    /// Three Grapes and Vine of Grapes, are both Simple, so the narrowing leaves it whole).
+    /// Two Grapes and Vine of Grapes, are both Simple, so the narrowing leaves it whole).
     #[test]
     fn r5560000_its_picks_are_of_the_simplest_level() {
         all_simplest(false);

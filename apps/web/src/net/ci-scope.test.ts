@@ -662,6 +662,11 @@ describe("scripts/ci-scope.sh", () => {
     expect(onFor("e2e/fixtures/legibility/trap-chain.json")).toContain("web");
   });
 
+  it("a legibility stream runs the tools' tests and the web's (#8520)", () => {
+    expect(onFor("e2e/fixtures/legibility/streams/trap-chain.json")).toContain("rust_tools_wasm");
+    expect(onFor("e2e/fixtures/legibility/streams/trap-chain.json")).toContain("web");
+  });
+
   // `web (left out)`'s promotion tests have their own line.
   const PROMOTE = {
     on: [

@@ -91,6 +91,7 @@ pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
 pub use offers::{bg_offer_of_tier, bg_offer_stands};
 pub use record::{BgCardCount, BgSeatRecord, BgStatKind, bg_record};
 pub use saved::{bg_content_version, bg_knows, bg_resumes};
+pub use shop::bg_pool_fault;
 pub use view::{
     BgCardView, BgConstants, BgFightView, BgFindView, BgFinish, BgFinishCard, BgOfferView, BgOwnView,
     BgRivalView, BgShopView, BgView, BgWatchTurn, bg_constants, bg_living, bg_shop_seconds, bg_view,

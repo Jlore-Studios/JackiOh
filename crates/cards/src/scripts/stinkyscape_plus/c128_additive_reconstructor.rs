@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #128 Additive Reconstructor (§2.4, §5.1; R62, R65, R382, R1420, R3535000, R3563000,
-//! R3565001, R1748003). At its controller's turn start (R62), before their draw, one `addRandomFromCatalog`
+//! R3565001, R1748003, R10343001, R767000). At its controller's turn start (R62), before their draw, one `addRandomFromCatalog`
 //! from the Automa Units (`query::AUTOMA`, R3565001, R8851000) printed (0) or (1), cost read out of play (R65):
 //! Dagger, Mace, Flare, Horizon and Crawler. No prompt: the match rng draws it. Radiant adds it Radiant. A full hand
 //! burns it (§2.4).

@@ -1843,7 +1843,7 @@ pub struct EvalWeights {
     /// §3.2, R13, R3695001: the share of its `unit_worth` a card dormant under one of the seat's own
     /// unit piles counts. It resumes when the cards above it leave.
     pub dormant_share: f64,
-    /// §3.2, R447: per card dormant under a pile the seat counts but does not read card by card: the
+    /// §3.2, R3695001: per card dormant under a pile the evaluation counts but does not value card by card: the
     /// enemy's unit piles, and every backrow pile, its own and the enemy's.
     pub dormant_card: f64,
     /// R2380000: the share of its awake `unit_worth` a Dormant card on the field (§6.1, R1839000)
@@ -2021,7 +2021,7 @@ pub const AI_HAND_PER_COST: f64 = 0.3;
 /// R7993000: the mean cost of the cards a Common Trace may become, to the half crystal; test-pinned.
 pub const AI_TRACE_COST_COMMON: f64 = 1.5;
 pub const AI_TRACE_COST_RARE: f64 = 2.0;
-pub const AI_TRACE_COST_EPIC: f64 = 2.5;
+pub const AI_TRACE_COST_EPIC: f64 = 3.0;
 pub const AI_TRACE_COST_LEGENDARY: f64 = 3.5;
 pub const AI_TRACE_COST_MYTHIC: f64 = 4.5;
 

@@ -3,7 +3,7 @@
 use jackioh_engine::config::SKIRMISH_KEYWORD_POOL;
 use jackioh_engine::wire::{Keyword, KeywordKind};
 
-use super::content::{BgAugment, BgAugmentCategory, BgAugmentTier, BgTrigger};
+use super::content::{BgAugment, BgAugmentCategory, BgAugmentTier, BgFilter, BgTrigger};
 use super::offers::augments_left;
 use super::rules::Source;
 use super::testing::{Lobby, entry};
@@ -443,15 +443,9 @@ fn bg4_a_cry_aims_only_where_it_may_and_waits_for_no_one() {
         lane: Some(2),
         target,
     };
-    assert_eq!(lobby.refused(0, play(None)), "Choose a Unit first.");
-    assert_eq!(
-        lobby.refused(0, play(Some(ship))),
-        "That Unit cannot be chosen for this."
-    );
-    assert_eq!(
-        lobby.refused(0, play(Some(second))),
-        "That Unit cannot be chosen for this."
-    );
+    for target in [None, Some(ship), Some(second)] {
+        assert_eq!(lobby.refused(0, play(target)), "Pick one of your Human Units.");
+    }
     assert_eq!(
         bg_view(&lobby.state, &lobby.content, 0).own.hand[0].targets,
         Some(vec![first])
@@ -678,18 +672,25 @@ fn bg6_every_tavern_spell_can_be_cast_and_says_when_it_cannot() {
             continue;
         }
         let in_shop = lobby.content.spells[id].rules.iter().any(|rule| rule.in_shop);
+        let wanted = lobby.content.spells[id]
+            .rules
+            .iter()
+            .find_map(|rule| rule.target.as_ref())
+            .and_then(super::shop::wanted_of);
         let shown = in_shop.then(|| std::mem::take(&mut lobby.seat_mut(0).shop.units));
         let refusal = lobby.refused(0, cast(None));
         if let Some(units) = shown {
             lobby.seat_mut(0).shop.units = units;
         }
+        let none = if in_shop {
+            "The shop has no Unit to use this on."
+        } else {
+            "You have no Unit to use this on."
+        };
+        let pick = wanted.as_ref().map(|wanted| wanted.pick.as_str());
         assert_eq!(
             refusal,
-            if in_shop {
-                "The shop has no Unit to use this on."
-            } else {
-                "You have no Unit to use this on."
-            },
+            wanted.as_ref().map_or(none, |wanted| wanted.none.as_str()),
             "{id}"
         );
         let beasts = id == "bg-release-a-beast";
@@ -704,10 +705,14 @@ fn bg6_every_tavern_spell_can_be_cast_and_says_when_it_cannot() {
         );
         let first = lobby.seat(0).shop.units[0].uid;
         let (unit, other) = if in_shop { (first, unit) } else { (unit, first) };
-        assert_eq!(lobby.refused(0, cast(None)), "Choose a Unit first.", "{id}");
+        assert_eq!(
+            lobby.refused(0, cast(None)),
+            pick.unwrap_or("Choose a Unit first."),
+            "{id}"
+        );
         assert_eq!(
             lobby.refused(0, cast(Some(other))),
-            "That Unit cannot be chosen for this.",
+            pick.unwrap_or("That Unit cannot be chosen for this."),
             "{id}"
         );
         // Less what every cast changes.
@@ -718,6 +723,51 @@ fn bg6_every_tavern_spell_can_be_cast_and_says_when_it_cannot() {
         before.spells_cast = lobby.seat(0).spells_cast;
         assert_ne!(before, *lobby.seat(0), "{id} changed nothing");
     }
+}
+
+#[test]
+fn r10354000_a_card_that_wants_a_kind_of_unit_says_which() {
+    let mut lobby = rich("rewind");
+    let rewind = lobby.give(0, "bg-rewind");
+    let cast = |target| BgAction::Play {
+        uid: rewind,
+        lane: None,
+        target,
+    };
+    let silent = lobby.field(0, "bg-more-padding", 1);
+    assert_eq!(lobby.refused(0, cast(None)), "You have no Unit with a Cry.");
+    assert_eq!(
+        lobby.refused(0, cast(Some(silent))),
+        "You have no Unit with a Cry."
+    );
+    let cry = lobby.field(0, "bg-personal-trainer", 2);
+    assert_eq!(lobby.refused(0, cast(None)), "Pick one of your Units with a Cry.");
+    assert_eq!(
+        lobby.refused(0, cast(Some(silent))),
+        "Pick one of your Units with a Cry."
+    );
+    lobby.act(0, cast(Some(cry)));
+}
+
+#[test]
+fn r10354000_every_kind_of_unit_the_content_aims_at_has_its_words() {
+    let content = super::bg_content();
+    let units = content
+        .units
+        .values()
+        .flat_map(|unit| unit.rules.iter().chain(unit.radiant_rules.iter().flatten()));
+    let spells = content.spells.values().flat_map(|spell| &spell.rules);
+    let powers = content.heroes.values().flat_map(|hero| &hero.power.rules);
+    let aimed = units.chain(spells).chain(powers);
+    let of_a_kind: Vec<_> = aimed
+        .filter(|rule| rule.target.is_some_and(|filter| filter != BgFilter::default()))
+        .collect();
+    assert!(of_a_kind.len() > 8, "{of_a_kind:?}");
+    for rule in of_a_kind {
+        let words = rule.target.as_ref().and_then(super::shop::wanted_of);
+        assert!(words.is_some() && !rule.in_shop, "{rule:?}");
+    }
+    assert!(super::shop::wanted_of(&BgFilter::default()).is_none());
 }
 
 #[test]
@@ -918,7 +968,7 @@ fn bg6_the_tutor_finds_the_targets_tribe() {
     let plain = lobby.field(0, &tribeless, 1);
     assert_eq!(
         lobby.refused(0, cast(plain)),
-        "That Unit cannot be chosen for this."
+        "You have no Unit that has a tribe."
     );
     let cat = lobby.field(0, "bg-duplicating-felinors", 2);
     lobby.act(0, cast(cat));

@@ -1,4 +1,4 @@
-//! M #38 H1B Printer (SPEC §8.8 row 38; MD-B20, R824000, R1748003, R927, R767000).
+//! M #38 H1B Printer (SPEC §8.8 row 38; MD-B20, R824000, R1748003, R927, R767000, R10343001).
 //! `anyTags` asks for any one tag (R1422); the Printer is excluded (R387), and R673 applies. Its cards are not
 //! Chinese (⚠ designer).
 

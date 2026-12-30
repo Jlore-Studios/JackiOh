@@ -1,32 +1,44 @@
-//! C #29 Book of Vital Kill (SPEC §8.6 row 29, §6.3 Set health; R18, R81, R317, R456, R97).
+//! C #29 Book of Vital Kill (SPEC §8.6 row 29, §6.3 Set health; R18, R81, R317, R456, R97, R767000).
 //! Set health hits either hero, a declared target (R81): no pipeline, not damage or heal, like R18's
 //! lose health. `setHealth` emits `healthSet` and runs no §4.4 step, so Armor, hit caps, Lifesteal and
 //! every "takes damage" or "is healed" trigger never see it. The base face then ends the turn (§2.2).
-//! No `params`: a Degrade has nothing to move, as 13 is good or bad by
+//! No `params`: a Degrade has nothing to move, as 17 is good or bad by
 //! whose hero it is.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-029";
 
-const VITAL_HEALTH: i32 = 13;
+const VITAL_HEALTH: i32 = 17;
 
-fn set_vital_health() -> Effect {
-    set_health(json_as(json!({ "to": { "of": "chosen" }, "value": VITAL_HEALTH })))
+/// R767000: before #10343.
+const EARLIER_VITAL_HEALTH: i32 = 13;
+
+fn set_vital_health(to: i32) -> Effect {
+    set_health(json_as(json!({ "to": { "of": "chosen" }, "value": to })))
 }
 
 pub fn script() -> CardScripts {
+    vital_kill(VITAL_HEALTH)
+}
+
+/// R767000: before #10343, set to 13.
+pub fn script_before_10343() -> CardScripts {
+    vital_kill(EARLIER_VITAL_HEALTH)
+}
+
+fn vital_kill(to: i32) -> CardScripts {
     let targets = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["hero"] }))];
 
     let base = Script {
         targets: targets.clone(),
-        cry: Some(hook(|_ctx| vec![set_vital_health(), end_turn(json_as(json!({})))])),
+        cry: Some(hook(move |_ctx| vec![set_vital_health(to), end_turn(json_as(json!({})))])),
         ..Script::default()
     };
 
     let radiant = Script {
         targets,
-        cry: Some(hook(|_ctx| vec![set_vital_health()])),
+        cry: Some(hook(move |_ctx| vec![set_vital_health(to)])),
         ..Script::default()
     };
 
@@ -89,34 +101,34 @@ mod tests {
             }
 
             #[test]
-            fn sets_the_enemy_hero_s_health_down_to_13_from_above() {
+            fn sets_the_enemy_hero_s_health_down_to_17_from_above() {
                 let mut s = scenario(json!({ "p1": { "hand": [VITAL, FILLER] }, "p2": { "hand": [FILLER], "library": [FILLER], "health": 30 } }));
                 play_at(&mut s, P2);
-                s.expect_health(P2, 13);
+                s.expect_health(P2, 17);
                 s.expect_health(P1, 30);
                 s.expect_in_zone(VITAL, "graveyard");
             }
 
             #[test]
-            fn sets_your_own_hero_s_health_up_to_13_from_below_not_a_heal() {
+            fn sets_your_own_hero_s_health_up_to_17_from_below_not_a_heal() {
                 let mut s = scenario(json!({ "p1": { "hand": [VITAL, FILLER], "health": 4 }, "p2": { "hand": [FILLER], "library": [FILLER] } }));
                 play_at(&mut s, P1);
-                s.expect_health(P1, 13);
+                s.expect_health(P1, 17);
                 assert!(s.events_of(GameEventType::Healed).is_empty());
             }
 
             #[test]
-            fn a_hero_above_its_starting_health_comes_down_to_13_too() {
+            fn a_hero_above_its_starting_health_comes_down_to_17_too() {
                 let mut s = scenario(json!({ "p1": { "hand": [VITAL, FILLER] }, "p2": { "hand": [FILLER], "library": [FILLER], "health": 45 } }));
                 play_at(&mut s, P2);
-                s.expect_health(P2, 13);
+                s.expect_health(P2, 17);
             }
 
             #[test]
-            fn a_hero_at_13_stays_at_13() {
-                let mut s = scenario(json!({ "p1": { "hand": [VITAL, FILLER] }, "p2": { "hand": [FILLER], "library": [FILLER], "health": 13 } }));
+            fn a_hero_at_17_stays_at_17() {
+                let mut s = scenario(json!({ "p1": { "hand": [VITAL, FILLER] }, "p2": { "hand": [FILLER], "library": [FILLER], "health": 17 } }));
                 play_at(&mut s, P2);
-                s.expect_health(P2, 13);
+                s.expect_health(P2, 17);
                 assert_eq!(s.events_of(GameEventType::HealthSet).len(), 1);
             }
 
@@ -127,7 +139,7 @@ mod tests {
                     "p2": { "hand": [FILLER], "library": [FILLER], "health": 30, "armor": 5 },
                 }));
                 play_at(&mut s, P2);
-                s.expect_health(P2, 13);
+                s.expect_health(P2, 17);
                 assert_eq!(hero_of(s.state(), P2).armor, 5);
                 assert!(s.events_of(GameEventType::Damage).is_empty());
                 assert!(s.events_of(GameEventType::Healed).is_empty());
@@ -141,7 +153,7 @@ mod tests {
                     "p2": { "hand": [FILLER], "library": [FILLER], "field": [FAUCI], "backrow": [{ "def": GAMBIT, "faceUp": false }], "health": 30 },
                 }));
                 play_at(&mut s, P2);
-                s.expect_health(P2, 13);
+                s.expect_health(P2, 17);
                 let gambit = s.backrow(P2, 1);
                 assert_eq!(gambit.as_ref().map(|card| card.def_id.clone()), Some(GAMBIT.to_string()));
                 assert_eq!(gambit.as_ref().and_then(|card| card.face_up), Some(false));
@@ -151,13 +163,13 @@ mod tests {
             }
 
             #[test]
-            fn e7_a_hit_cap_never_sees_it_anti_oneshot_armor_s_5_does_not_stop_30_13() {
+            fn e7_a_hit_cap_never_sees_it_anti_oneshot_armor_s_5_does_not_stop_30_17() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [VITAL, FILLER] },
                     "p2": { "hand": [FILLER], "library": [FILLER], "backrow": [ANTI_ONESHOT], "health": 30 },
                 }));
                 play_at(&mut s, P2);
-                s.expect_health(P2, 13);
+                s.expect_health(P2, 17);
                 assert!(s.events_of(GameEventType::Damage).is_empty());
             }
 
@@ -166,7 +178,7 @@ mod tests {
                 let mut s = scenario(json!({ "p1": { "hand": [VITAL, FILLER] }, "p2": { "hand": [FILLER], "library": [FILLER] } }));
                 let book = s.card(VITAL).clone();
                 play_at(&mut s, P2);
-                let expected = json!([{ "type": "healthSet", "player": "p2", "health": 13, "sourceId": book.id }]);
+                let expected = json!([{ "type": "healthSet", "player": "p2", "health": 17, "sourceId": book.id }]);
                 for viewer in [P1, P2] {
                     let view = s.view(viewer);
                     let seen: Vec<&GameEvent> = view
@@ -186,10 +198,19 @@ mod tests {
             }
 
             #[test]
+            fn r767000_a_game_from_before_issue_10343_sets_13() {
+                crate::under_kept(VITAL, script_before_10343(), || {
+                    let mut s = scenario(json!({ "p1": { "hand": [VITAL, FILLER] }, "p2": { "hand": [FILLER], "library": [FILLER], "health": 30 } }));
+                    play_at(&mut s, P2);
+                    s.expect_health(P2, 13);
+                });
+            }
+
+            #[test]
             fn then_ends_the_turn_so_the_opponent_is_up() {
                 let mut s = scenario(json!({ "p1": { "hand": [VITAL, FILLER] }, "p2": { "hand": [FILLER], "library": [FILLER], "health": 30 } }));
                 play_at(&mut s, P2);
-                s.expect_health(P2, 13);
+                s.expect_health(P2, 17);
                 assert_eq!(s.events_of(GameEventType::TurnEnded).len(), 1);
                 assert_eq!(s.state().active, P2);
             }
@@ -199,13 +220,13 @@ mod tests {
             use super::*;
 
             #[test]
-            fn sets_the_chosen_hero_s_health_to_13_adds_nothing_and_leaves_the_turn_going() {
+            fn sets_the_chosen_hero_s_health_to_17_adds_nothing_and_leaves_the_turn_going() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [card_spec(VITAL, true), FILLER] },
                     "p2": { "hand": [FILLER] },
                 }));
                 play_at(&mut s, P2);
-                s.expect_health(P2, 13);
+                s.expect_health(P2, 17);
                 assert_eq!(def_ids(&s.hand(P1)), vec![FILLER]);
                 assert!(s.events_of(GameEventType::TurnEnded).is_empty());
                 assert_eq!(s.state().active, P1);
@@ -218,7 +239,7 @@ mod tests {
                     "p2": { "hand": [FILLER] },
                 }));
                 play_at(&mut s, P1);
-                s.expect_health(P1, 13);
+                s.expect_health(P1, 17);
                 assert_eq!(s.state().active, P1);
             }
         }

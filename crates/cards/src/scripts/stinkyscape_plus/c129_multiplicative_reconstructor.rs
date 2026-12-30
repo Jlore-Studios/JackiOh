@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #129 Multiplicative Reconstructor (§2.4, §5.1; R62, R65, R78, R215, R382, R1420, R3535000,
-//! R3563000, R3565000, R3565001, R5382004).
+//! R3563000, R3565000, R3565001, R5382004, R10343001).
 //! At its controller's turn start (R62), before their draw, one `addRandomFromCatalog` from the Automa
 //! Units (`query::AUTOMA`, R3565001, R8851000) printed (2), cost read out of play (R65): Fortress and Zenith.
 //! "It has no Overload" is the add's `noOverload` rider (R5382004): the card's Cry pays nothing when

@@ -59,7 +59,7 @@ mod tests {
         let s = bag(radiant);
         let hand = s.hand(P1);
         let added: Vec<&CardInstance> = hand.iter().filter(|card| card.def_id != SPELL).collect();
-        assert_eq!(added.len(), 5, "three Items and two Reforgers: {added:?}");
+        assert_eq!(added.len(), 4, "three Items and a Reforger: {added:?}");
         let items = &added[..3];
         for item in items {
             let def = crate::card_def(&item.def_id);
@@ -67,34 +67,33 @@ mod tests {
             assert!(!def.token);
             assert_eq!(item.radiant, radiant);
         }
-        for reforger in &added[3..] {
-            assert_eq!(reforger.def_id, REFORGER, "the Reforgers come last");
-            assert_eq!(reforger.radiant, radiant);
-        }
+        let reforger = added[3];
+        assert_eq!(reforger.def_id, REFORGER, "the Reforger comes last");
+        assert_eq!(reforger.radiant, radiant);
     }
 
     #[test]
-    fn declares_items_3_and_reforgers_2() {
+    fn declares_items_3_and_reforgers_1() {
         let def = crate::card_def(ID);
-        for (key, count) in [("items", 3), ("reforgers", 2)] {
+        for (key, count) in [("items", 3), ("reforgers", 1)] {
             let param = def.params.as_ref().and_then(|params| params.iter().find(|p| p.key == key)).expect(key);
             assert_eq!((param.base, param.radiant), (count, count), "{key}");
         }
     }
 
     #[test]
-    fn r380_base_adds_three_random_items_then_two_reforgers() {
+    fn r380_base_adds_three_random_items_then_a_reforger() {
         check(false);
     }
 
     #[test]
-    fn r380_radiant_adds_three_radiant_items_then_two_radiant_reforgers() {
+    fn r380_radiant_adds_three_radiant_items_then_a_radiant_reforger() {
         check(true);
     }
 
-    /// R1420: with the set shipped, its three Items come with no preview, then the Reforgers.
+    /// R1420: with the set shipped, its three Items come with no preview, then the Reforger.
     #[test]
-    fn r1420_once_the_set_ships_its_items_are_reached_without_a_preview_and_the_reforgers_still_come() {
+    fn r1420_once_the_set_ships_its_items_are_reached_without_a_preview_and_the_reforger_still_comes() {
         assert!(jackioh_engine::set_ships(SetName::Vainglorious), "Vainglorious ships");
         let s = bag(false);
         let added: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id != SPELL).collect();
@@ -105,7 +104,7 @@ mod tests {
             assert!(def.tags.contains(&Tag::Item), "{} is an Item", card.def_id);
             assert_eq!(def.set, SetName::Vainglorious, "{}: a shipped set's Item", card.def_id);
         }
-        assert_eq!(added.iter().filter(|card| card.def_id == REFORGER).count(), 2);
+        assert_eq!(added.iter().filter(|card| card.def_id == REFORGER).count(), 1);
     }
 
     #[test]

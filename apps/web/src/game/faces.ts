@@ -13,8 +13,8 @@ import { useMemo } from "react";
 
 import type { CardDef, CardType, CardView, PlayerView } from "@jackioh/shared";
 
-import { faceModel, type FaceModel, type RolledPower } from "../cards/index.ts";
-import type { FaceSource } from "../cards/model.ts";
+// By path, not the barrel: cards/wheel/PileWheel.tsx builds its faces here.
+import { faceModel, type FaceModel, type FaceSource, type RolledPower } from "../cards/model.ts";
 import type { NamedTally } from "../cards/tallies.ts";
 import { getLocale, useLocale, type Locale } from "../i18n/i18n.ts";
 import { face } from "../wasm/index.ts";
@@ -63,7 +63,7 @@ export function liveFace(info: CardInfo, card: CardView, facts: LiveFacts = {}, 
     locale,
   });
   if (answer.answer !== "face") throw new Error(`the face model answered ${answer.answer} for a card`);
-  return info.finish?.(answer.face) ?? answer.face;
+  return info.finish?.(answer.face, card) ?? answer.face;
 }
 
 /** The id the face model reads a card's words by: its own, or the one a mode gave its definition (R9952002). */
