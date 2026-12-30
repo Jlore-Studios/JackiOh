@@ -1,13 +1,4 @@
-//! Jlore Jlards (§19, issue #10369): a duel whose decks are bought from one shared shop during the game, won at
-//! `JLARDS_GOAL` Valor or as a duel is. `GameState.jlards` holds all of it; without it a game hashes as before.
-//!
-//! - `pool`: the cards a shop is dealt from, and the counts and prices of its piles.
-//! - `deal`: the shop dealt from the seed, and the starting decks.
-//! - `shop`: the one purchase check, and the purchase.
-//! - `turn`: the hand played out and drawn anew at a turn's end, and the library that comes around.
-//! - `glory`: Valor, Prophet and the win.
-//! - `reward`: the Glory rewards, paid as a turn starts.
-//! - `view`: what a seat sees, premoves included.
+//! Jlore Jlards (§19): `GameState.jlards` holds all of it; without it a game hashes as before.
 
 pub mod deal;
 pub mod glory;
@@ -155,7 +146,6 @@ pub fn is_jlards(state: &GameState) -> bool {
     state.jlards.is_some()
 }
 
-/// `player`'s side of the mode; `None` in any other game.
 pub fn side_of(state: &GameState, player: PlayerId) -> Option<&JlardsSide> {
     state.jlards.as_ref().map(|jlards| &jlards.sides[player])
 }
@@ -164,7 +154,6 @@ pub(crate) fn side_mut(state: &mut GameState, player: PlayerId) -> Option<&mut J
     state.jlards.as_mut().map(|jlards| &mut jlards.sides[player])
 }
 
-/// `player`'s Valor; 0 in any other game, as `prophet_of` and `buys_of`.
 pub fn valor_of(state: &GameState, player: PlayerId) -> i32 {
     side_of(state, player).map_or(0, |side| side.valor)
 }
@@ -177,8 +166,7 @@ pub fn buys_of(state: &GameState, player: PlayerId) -> i32 {
     side_of(state, player).map_or(0, |side| side.buys)
 }
 
-/// Every card of `player`'s deck, wherever it is but exile: library, hand, graveyard, both fields (a stolen Unit
-/// is still its owner's) and what is resolving.
+/// Wherever each is but exile, a stolen Unit included.
 pub fn owned_cards_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let own = &state.players[player];
     let piles = own.library.iter().chain(&own.hand).chain(&own.graveyard);
@@ -195,7 +183,6 @@ pub fn owned_cards_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance>
     piles.chain(played.filter(|card| card.owner == player)).collect()
 }
 
-/// Sets the state of a new game of the mode: the shop and both sides, before anything is drawn.
 pub(crate) fn open(state: &mut GameState, setup: JlardsSetup) {
     let side = JlardsSide {
         buys: crate::config::JLARDS_BUYS_PER_TURN,
@@ -212,7 +199,6 @@ pub(crate) fn open(state: &mut GameState, setup: JlardsSetup) {
     }
 }
 
-/// Emits `buysChanged` for `player`.
 pub(crate) fn report_buys(sink: &mut EngineSink<'_>, player: PlayerId) {
     let buys = buys_of(sink.state, player);
     sink.events

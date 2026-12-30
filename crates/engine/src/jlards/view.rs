@@ -1,5 +1,4 @@
-//! What a seat sees of the mode (§19.6): the shop as it stands for them, both sides' counts, their own deck, and,
-//! on the other player's turn, what they could do if theirs had just begun.
+//! What a seat sees of the mode (§19.6).
 
 use indexmap::IndexMap;
 
@@ -62,9 +61,8 @@ fn side_view(state: &GameState, jlards: &Jlards, player: PlayerId, own: bool) ->
     }
 }
 
-/// `player`'s deck as they know it, counted by definition, face and zone, in the order the cards are met. A
-/// library card counts as they were last shown it (R311), one never shown to them not at all, nor one of theirs
-/// that stands face-down on the other side.
+/// Counted by definition, face and zone. A library card counts as they were last shown it (R311), one never
+/// shown to them not at all, nor one of theirs face-down on the other side.
 fn deck_of(state: &GameState, player: PlayerId) -> Vec<JlardsDeckCard> {
     let mut counts: IndexMap<(String, bool, ZoneName), i32> = IndexMap::new();
     for card in owned_cards_of(state, player) {
@@ -92,7 +90,6 @@ fn deck_of(state: &GameState, player: PlayerId) -> Vec<JlardsDeckCard> {
         .collect()
 }
 
-/// The actions a premove may queue.
 const PREMOVE_TYPES: &[ActionType] = &[
     ActionType::Play,
     ActionType::Attack,
@@ -105,9 +102,7 @@ const PREMOVE_TYPES: &[ActionType] = &[
     ActionType::EndTurn,
 ];
 
-/// On the other player's turn, what `player` could do if their own had just begun with everything as it stands:
-/// their Units rested, their mana with what a turn's start adds, no question open. `None` on their own turn, in
-/// setup and once the game is over.
+/// What `player` could do if their own turn had just begun with everything as it stands.
 pub fn premoves_of(state: &GameState, player: PlayerId) -> Option<Vec<ActionBody>> {
     if !is_jlards(state)
         || state.result.is_some()

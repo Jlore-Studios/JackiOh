@@ -1135,20 +1135,18 @@ impl Scenario {
         self
     }
 
-    /// §19: makes this a game of Jlore Jlards, its shop dealt from the scenario's seed. The mana, hands and
-    /// libraries set up stay; both sides start at 0 Valor and Prophet.
+    /// §19: makes this a game of Jlore Jlards; what was set up stays.
     pub fn jlards(&mut self) -> &mut Scenario {
         crate::jlards::open(&mut self.current, crate::jlards::JlardsSetup::default());
         for player in PLAYER_IDS {
             let side = &mut self.current.players[player];
-            // What was set up is what the hand gave.
             side.resource_mana = Some(side.mana.current);
             side.mana.max = crate::mana::max_mana_for(side);
         }
         self
     }
 
-    /// §19.3: a pile of `copies` of `def_id` at its printed cost, in place of any pile of it.
+    /// §19.3: a pile of `copies` of `def_id`.
     pub fn stock(&mut self, def_id: &str, copies: i32) -> &mut Scenario {
         let price = crate::catalog::query_cost(crate::catalog::def_of(Some(&self.current), def_id));
         let jlards = must(
@@ -1167,7 +1165,7 @@ impl Scenario {
         self
     }
 
-    /// §19.4: sets `player`'s Valor and Prophet as they stand, owing no reward.
+    /// §19.4: owes no reward.
     pub fn set_valor(&mut self, player: PlayerId, valor: i32, prophet: i32) -> &mut Scenario {
         let jlards = must(
             self.current.jlards.as_mut(),
@@ -1179,7 +1177,6 @@ impl Scenario {
         self
     }
 
-    /// §19.3: the active player buys a copy from the pile `pile`; refusal panics.
     pub fn buy(&mut self, pile: &str, radiant: bool) -> &mut Scenario {
         let active = self.current.active;
         let body = ActionBody::Buy {

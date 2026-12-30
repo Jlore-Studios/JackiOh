@@ -1,5 +1,4 @@
-//! The mode's turn (§19.1, §19.2): a hand played out and five new cards as a turn ends, a library that comes
-//! around, and mana that is only what the drawn cards gave.
+//! The mode's turn and mana (§19.1, §19.2).
 
 use crate::catalog::def_of;
 use crate::config::{JLARDS_BUYS_PER_TURN, JLARDS_HAND};
@@ -9,8 +8,7 @@ use crate::state::{CardInstance, GameState, PlayerState};
 use crate::wire::{GameEvent, PLAYER_IDS, Phase, PlayerId};
 use crate::zones::{LibraryPosition, MoveToZoneOptions, OffFieldZone, move_to_zone};
 
-/// Setup: both decks shuffled, five cards each, Player 1 first, no mulligan. Nothing in a starting deck asks a
-/// question, so nothing here pauses.
+/// Nothing in a starting deck asks a question, so nothing here pauses.
 pub(crate) fn deal_opening(sink: &mut EngineSink<'_>) {
     for player in PLAYER_IDS {
         let shuffled = sink.rng.shuffle(&sink.state.players[player].library);
@@ -21,13 +19,10 @@ pub(crate) fn deal_opening(sink: &mut EngineSink<'_>) {
     }
 }
 
-/// Whether `player` is drawing the hand of their next turn, which no draw limit holds down.
 pub(crate) fn deals_hand(state: &GameState, player: PlayerId) -> bool {
     is_jlards(state) && state.active == player && state.phase == Phase::End
 }
 
-/// After a turn's cleanup: mana, Buys and what the next purchase was given are lost, the hand goes to the
-/// graveyard, and the next turn's hand is drawn, casting what casts on draw.
 pub(crate) fn play_out_hand(sink: &mut EngineSink<'_>, player: PlayerId) {
     let side = &mut sink.state.players[player];
     side.resource_mana = Some(0);
@@ -45,8 +40,7 @@ pub(crate) fn play_out_hand(sink: &mut EngineSink<'_>, player: PlayerId) {
     crate::draw::draw(sink, player, JLARDS_HAND);
 }
 
-/// The hand to the graveyard: no discard, so nothing answers it. A token Unit ceases, as it does on its way to
-/// any graveyard (R11).
+/// No discard, so nothing answers it.
 fn sweep_hand(sink: &mut EngineSink<'_>, player: PlayerId) {
     let hand: Vec<CardInstance> = sink.state.players[player].hand.clone();
     if hand.is_empty() {
@@ -67,8 +61,7 @@ fn sweep_hand(sink: &mut EngineSink<'_>, player: PlayerId) {
     });
 }
 
-/// A draw found the library empty: the graveyard is shuffled into it, but for the cards whose catalog entry is a
-/// token, up to the library's room. False when that brought nothing back.
+/// False when nothing came back.
 pub(crate) fn recycle_library(sink: &mut EngineSink<'_>, player: PlayerId) -> bool {
     let returning: Vec<CardInstance> = sink.state.players[player]
         .graveyard
@@ -104,8 +97,7 @@ pub(crate) fn recycle_library(sink: &mut EngineSink<'_>, player: PlayerId) -> bo
     true
 }
 
-/// A turn's start in the mode refreshes nothing: what the hand gave stays, `natural` mana being only what lasting
-/// changes to max mana add, and a next-turn rider and "+N mana per turn" (`bonus`) come on top.
+/// `natural` mana is only what lasting changes to max mana add.
 pub(crate) fn start_mana(side: &mut PlayerState, natural: bool, bonus: i32) {
     side.mana.max = crate::mana::max_mana_for(side);
     let lasting = if natural {
@@ -123,7 +115,6 @@ pub(crate) fn start_mana(side: &mut PlayerState, natural: bool, bonus: i32) {
     crate::credit::take_instalment(side);
 }
 
-/// Mana a Currency card gave: this turn's max rises with it, so a Refresh gives it back once spent.
 pub(crate) fn gain_currency(side: &mut PlayerState, amount: i32) {
     if let Some(gained) = side.resource_mana.as_mut() {
         *gained = gained.saturating_add(amount.max(0));

@@ -460,7 +460,7 @@ fn r10370005_a_hundred_valor_wins_and_a_fallen_hero_loses_first() {
     let won = |mine: i32, theirs: i32| {
         let mut s = game(json!({ "p1": { "library": ["jlorejlards-005", SPELL, SPELL, SPELL, SPELL] } }));
         s.set_valor(P1, mine - 1, 0).set_valor(P2, theirs, 0).end_turn();
-        s.state().result.clone()
+        s.state().result
     };
     assert_eq!(won(99, 0), None);
     let result = won(100, 0).expect("a win");
@@ -469,7 +469,7 @@ fn r10370005_a_hundred_valor_wins_and_a_fallen_hero_loses_first() {
 
     let mut s = game(Value::Null);
     s.set_valor(P1, 100, 0).set_valor(P2, 100, 0).end_turn();
-    let drawn = s.state().result.clone().expect("a draw");
+    let drawn = s.state().result.expect("a draw");
     assert_eq!((drawn.winner, drawn.reason), (Winner::Draw, GameOverReason::Valor));
 
     let mut s = game(json!({
@@ -477,7 +477,7 @@ fn r10370005_a_hundred_valor_wins_and_a_fallen_hero_loses_first() {
         "p2": { "health": 1 },
     }));
     s.set_valor(P2, 100, 0).attack(UNIT, "hero");
-    let result = s.state().result.clone().expect("a win");
+    let result = s.state().result.expect("a win");
     assert_eq!(result.winner, Winner::from(P1), "a fallen hero loses whatever its Valor");
     assert_ne!(result.reason, GameOverReason::Valor);
 }
@@ -487,7 +487,7 @@ fn r10370005_the_turn_limit_is_decided_by_valor() {
     let at_limit = |mine: i32, theirs: i32| {
         let mut s = game(json!({ "turn": jackioh_engine::config::TURN_CAP_PLAYER_TURNS }));
         s.set_valor(P1, mine, 0).set_valor(P2, theirs, 0).end_turn();
-        let result = s.state().result.clone().expect("over");
+        let result = s.state().result.expect("over");
         (result.winner, result.reason)
     };
     assert_eq!(at_limit(7, 3), (Winner::from(P1), GameOverReason::Valor));

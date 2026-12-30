@@ -8,8 +8,7 @@ use crate::script::EngineSink;
 use crate::state::GameState;
 use crate::wire::{GameEvent, PlayerId, Winner};
 
-/// `player` gains `amount` Valor, or loses it below 0, never to less than 0. Each threshold reached for the
-/// first time is owed its reward. The change made; nothing in any other game.
+/// The change made. Each threshold first reached is owed its reward.
 pub fn change_valor(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) -> i32 {
     let Some(side) = side_mut(sink.state, player) else {
         return 0;
@@ -44,7 +43,6 @@ pub fn change_valor(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) ->
     total - before
 }
 
-/// `player` gains `amount` Prophet, or spends it below 0. Nothing in any other game.
 pub fn change_prophet(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) {
     let Some(side) = side_mut(sink.state, player) else {
         return;
@@ -61,7 +59,6 @@ pub fn change_prophet(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) 
     }
 }
 
-/// Who has more Valor; a draw if neither.
 pub fn valor_leader(state: &GameState) -> Winner {
     match valor_of(state, PlayerId::P1).cmp(&valor_of(state, PlayerId::P2)) {
         Ordering::Greater => Winner::from(PlayerId::P1),
@@ -70,7 +67,6 @@ pub fn valor_leader(state: &GameState) -> Winner {
     }
 }
 
-/// The winner once either player holds `JLARDS_GOAL` Valor: the one with more of it.
 pub fn valor_winner(state: &GameState) -> Option<Winner> {
     let most = valor_of(state, PlayerId::P1).max(valor_of(state, PlayerId::P2));
     (state.jlards.is_some() && most >= JLARDS_GOAL).then(|| valor_leader(state))

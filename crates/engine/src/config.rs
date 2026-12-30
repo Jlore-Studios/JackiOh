@@ -2896,18 +2896,14 @@ pub const CHAOS_VAIN_DISENCHANT_WATCH_CAP: i32 = 3;
 
 /// The edition of the pools and rules a game was dealt under; a replay of another is refused.
 pub const JLARDS_EDITION: u32 = 1;
-/// The Valor that wins.
 pub const JLARDS_GOAL: i32 = 100;
 /// The Valor each Glory reward is owed at.
 pub const JLARDS_GLORY_THRESHOLDS: &[i32] = &[10, 30, 60];
-/// The printed cost of the cards the first reward Discovers.
 pub const JLARDS_GLORY_DISCOVER_COST: i32 = 4;
 /// The second reward's prizes, and Radiant the third's: Jade Beauty, and Drone Core X, which summons the Drone
 /// Battleship.
 pub const JLARDS_GLORY_PRIZES: &[&str] = &["meditative-039-5", "stinkyscape-036"];
-/// The Calls to Chaos the third reward may cast instead.
 pub const JLARDS_GLORY_CHAOS_CASTS: i32 = 5;
-/// The cards of a hand, drawn as the turn before it ends.
 pub const JLARDS_HAND: i32 = 5;
 pub const JLARDS_BUYS_PER_TURN: i32 = 1;
 pub const JLARDS_COPPER_DEF_ID: &str = "jlorejlards-001";
@@ -2918,7 +2914,6 @@ pub const JLARDS_STARTING_ACOLYTES: usize = 3;
 /// A Radiant copy costs this many times the price, and at least `JLARDS_RADIANT_PRICE_STEP` more.
 pub const JLARDS_RADIANT_PRICE_MULTIPLIER: i32 = 2;
 pub const JLARDS_RADIANT_PRICE_STEP: i32 = 3;
-/// The shop's side stream off the game's seed.
 pub const JLARDS_SHOP_STREAM: &str = ":jlards-shop";
 /// The draft piles of a shop: `JLARDS_DRAFT_PILES`, so many of each price band.
 pub const JLARDS_DRAFT_CHEAP_PILES: usize = 4;
@@ -2926,10 +2921,8 @@ pub const JLARDS_DRAFT_MIDDLING_PILES: usize = 4;
 pub const JLARDS_DRAFT_DEAR_PILES: usize = 2;
 pub const JLARDS_DRAFT_PILES: usize =
     JLARDS_DRAFT_CHEAP_PILES + JLARDS_DRAFT_MIDDLING_PILES + JLARDS_DRAFT_DEAR_PILES;
-/// The dearest cheap and middling card; a dearer one is dear.
 pub const JLARDS_CHEAP_COST_MAX: i32 = 2;
 pub const JLARDS_MIDDLING_COST_MAX: i32 = 4;
-/// Of the draft piles, at least so many Traps or Field Spells, Units and Spells.
 pub const JLARDS_DRAFT_PERMANENT_MIN: usize = 1;
 pub const JLARDS_DRAFT_UNIT_MIN: usize = 4;
 pub const JLARDS_DRAFT_SPELL_MIN: usize = 2;

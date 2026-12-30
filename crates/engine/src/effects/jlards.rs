@@ -1,5 +1,4 @@
-//! Jlore Jlards' verbs (§19, issue #10370): Valor, Prophet, Buys, the shop's piles and cards gained. Each does
-//! nothing in a game of any other kind, but for `gain_currency`, which there is a plain `gain_mana`.
+//! Jlore Jlards' verbs (§19). In any other game only `gain_currency` acts, as `gain_mana`.
 
 use serde::{Deserialize, Serialize};
 
@@ -15,7 +14,6 @@ use crate::script::Effect;
 use crate::wire::{GameEvent, opponent_of};
 use crate::zones::{OffFieldZone, move_to_zone, report_graveyard_landing};
 
-/// An amount, and whose; the card's controller by default.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -25,7 +23,7 @@ pub struct JlardsAmountArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// "Gain N mana" on a Currency card: mana that also counts as the turn's maximum, so a Refresh can give it back.
+/// "Gain N mana" on a Currency card (§19.2).
 pub fn gain_currency(args: JlardsAmountArgs) -> Effect {
     Effect::new("gainCurrency", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -36,7 +34,7 @@ pub fn gain_currency(args: JlardsAmountArgs) -> Effect {
     })
 }
 
-/// "Gain N Valor"; below 0, "Lose N Valor", never to less than 0.
+/// "Gain N Valor"; below 0, "Lose N Valor".
 pub fn gain_valor(args: JlardsAmountArgs) -> Effect {
     Effect::new("gainValor", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -44,7 +42,6 @@ pub fn gain_valor(args: JlardsAmountArgs) -> Effect {
     })
 }
 
-/// `stealValor`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -52,7 +49,6 @@ pub struct StealValorArgs {
     pub amount: i32,
 }
 
-/// "Steal N Valor": the enemy loses up to N, and the card's controller gains what they lost.
 pub fn steal_valor(args: StealValorArgs) -> Effect {
     Effect::new("stealValor", move |ctx| {
         let thief = ctx.controller;
@@ -63,7 +59,6 @@ pub fn steal_valor(args: StealValorArgs) -> Effect {
     })
 }
 
-/// "Invoke N": gain N Prophet.
 pub fn invoke(args: JlardsAmountArgs) -> Effect {
     Effect::new("invoke", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -71,7 +66,6 @@ pub fn invoke(args: JlardsAmountArgs) -> Effect {
     })
 }
 
-/// "+N Buys": this turn's, or, cast while the hand is drawn, the coming turn's.
 pub fn gain_buys(args: JlardsAmountArgs) -> Effect {
     Effect::new("gainBuys", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -83,7 +77,6 @@ pub fn gain_buys(args: JlardsAmountArgs) -> Effect {
     })
 }
 
-/// "Your next purchase costs (N) less": adds up, and the turn's next purchase with mana spends all of it.
 pub fn discount_next_buy(args: JlardsAmountArgs) -> Effect {
     Effect::new("discountNextBuy", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -93,7 +86,6 @@ pub fn discount_next_buy(args: JlardsAmountArgs) -> Effect {
     })
 }
 
-/// "Your next purchase goes to your hand": the turn's next one with mana.
 pub fn next_buy_to_hand() -> Effect {
     Effect::new("nextBuyToHand", move |ctx| {
         let player = ctx.controller;
@@ -103,13 +95,12 @@ pub fn next_buy_to_hand() -> Effect {
     })
 }
 
-/// `choosePile`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ChoosePileArgs {
     pub step: String,
-    /// The kinds offered; every pile by default.
+    /// Every kind by default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kinds: Option<Vec<PileKind>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -118,7 +109,7 @@ pub struct ChoosePileArgs {
     pub data: StepData,
 }
 
-/// "Choose a pile" that holds copies, resuming at `step`, where `chosen_pile` reads it. Asks nothing with none.
+/// "Choose a pile" that holds copies; `chosen_pile` reads it at `step`. Asks nothing with none.
 pub fn choose_pile(args: ChoosePileArgs) -> Effect {
     Effect::new("choosePile", move |ctx| {
         let Some(jlards) = ctx.state.jlards.as_ref() else {
@@ -151,14 +142,12 @@ pub fn choose_pile(args: ChoosePileArgs) -> Effect {
     })
 }
 
-/// The pile `choose_pile` got, by its id.
 pub fn chosen_pile(ctx: &crate::script::EffectContext<'_>) -> Option<String> {
     chosen_options(ctx)
         .into_iter()
         .find(|id| crate::jlards::shop::pile_by_id(ctx.state, id).is_some())
 }
 
-/// `lockPile`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -166,11 +155,10 @@ pub struct LockPileArgs {
     /// The pile's id; absent, the one `choose_pile` got.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pile: Option<String>,
-    /// How many turns after this one it stays Locked, either player's: 1 is through the enemy's next turn.
+    /// 1 is through the enemy's next turn.
     pub turns: i32,
 }
 
-/// "Lock a pile": neither player buys from it until its lock ends; a longer lock on it stays.
 pub fn lock_pile(args: LockPileArgs) -> Effect {
     Effect::new("lockPile", move |ctx| {
         let Some(id) = args.pile.clone().or_else(|| chosen_pile(ctx)) else {
@@ -194,7 +182,6 @@ pub fn lock_pile(args: LockPileArgs) -> Effect {
     })
 }
 
-/// Where `gain_card` puts the card.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -205,7 +192,6 @@ pub enum GainTo {
     LibraryTop,
 }
 
-/// `gainCard`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -213,15 +199,13 @@ pub struct GainCardArgs {
     pub def_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// Whose deck it joins; the card's controller's by default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
     #[serde(default)]
     pub to: GainTo,
 }
 
-/// "Gain a card": a new one joins a deck, by its graveyard, its hand or the top of its library. No pile loses a
-/// copy.
+/// "Gain a card": a new one; no pile loses a copy.
 pub fn gain_card(args: GainCardArgs) -> Effect {
     Effect::new("gainCard", move |ctx| {
         if !is_jlards(ctx.state) {

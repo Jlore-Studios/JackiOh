@@ -1,6 +1,5 @@
-//! The Glory rewards (§19.4), paid as their player's turn starts, once the hand is known and before the main
-//! phase. They run as a cardless continuation (`GLORY_STEP` in `work::script_step_for`), so one that asks parks
-//! the rest as a card's own list does (R113).
+//! The Glory rewards (§19.4), a cardless continuation (`GLORY_STEP` in `work::script_step_for`), so one that
+//! asks parks the rest (R113).
 
 use indexmap::IndexMap;
 use serde_json::Value;
@@ -23,29 +22,19 @@ use crate::state::{GameState, PromptOption, Resume, find_instance_mut};
 use crate::subsystems::call_to_chaos::CHAOS_TAG;
 use crate::wire::{PlayerId, PromptKind, Selection};
 
-/// Every step of a reward starts with this, which no card's step does.
 const GLORY_STEP: &str = "@glory";
-/// Pays what is owed, `DUE_KEY`'s rewards in order.
 const PAY_STEP: &str = "@glory:pay";
-/// Takes the answer: a card to hand, or the casts.
 const TAKE_STEP: &str = "@glory:take";
 /// The rewards due, as places in `JLARDS_GLORY_THRESHOLDS`.
 const DUE_KEY: &str = "gloryDue";
-/// Which reward an answer is for, as `DUE_KEY`'s.
 const PLACE_KEY: &str = "gloryPlace";
-/// The last reward, whose prizes are Radiant.
 const LAST_PLACE: i64 = JLARDS_GLORY_THRESHOLDS.len() as i64 - 1;
-/// The answer that casts the Calls to Chaos.
 const CHAOS_OPTION: &str = "callsToChaos";
 
-/// The first reward's prompt.
 pub const GLORY_DISCOVER_PROMPT: &str = "Glory: Discover a card. It costs (0) this turn";
-/// The second's and the third's.
 pub const GLORY_PRIZE_PROMPT: &str = "Glory: Choose a prize";
-/// The third's last option.
 pub const GLORY_CHAOS_LABEL: &str = "5 Calls to Chaos";
 
-/// Pays `player` every reward their Valor has earned and not been paid; one that asks pauses the turn's start.
 pub(crate) fn pay_owed(sink: &mut EngineSink<'_>, player: PlayerId) {
     let Some(side) = side_mut(sink.state, player) else {
         return;
@@ -73,7 +62,6 @@ pub(crate) fn pay_owed(sink: &mut EngineSink<'_>, player: PlayerId) {
     );
 }
 
-/// A reward step's hook, for `work::script_step_for`; `None` for any other step.
 pub(crate) fn reward_step(step: &str) -> Option<Hook> {
     match step {
         PAY_STEP => Some(hook(|ctx| {
@@ -105,7 +93,6 @@ fn card_option(state: &GameState, def_id: &str, radiant: bool) -> PromptOption {
     }
 }
 
-/// Opens the prompt of the reward at `place` among the thresholds.
 fn offer(ctx: &mut EffectContext<'_>, place: i64) {
     let (kind, prompt, options) = match place {
         0 => (PromptKind::Discover, GLORY_DISCOVER_PROMPT, discover_options(ctx)),
@@ -135,7 +122,6 @@ fn offer(ctx: &mut EffectContext<'_>, place: i64) {
     );
 }
 
-/// Up to three of the draft pool's cards of `JLARDS_GLORY_DISCOVER_COST`, whether or not a pile sells them.
 fn discover_options(ctx: &mut EffectContext<'_>) -> Vec<PromptOption> {
     let pool: Vec<&str> = DRAFT_POOL
         .iter()
@@ -152,7 +138,6 @@ fn discover_options(ctx: &mut EffectContext<'_>) -> Vec<PromptOption> {
         .collect()
 }
 
-/// The prizes, Radiant beside the Calls to Chaos at the last threshold.
 fn prize_options(state: &GameState, last: bool) -> Vec<PromptOption> {
     let mut options: Vec<PromptOption> = JLARDS_GLORY_PRIZES
         .iter()
@@ -172,8 +157,6 @@ fn prize_options(state: &GameState, last: bool) -> Vec<PromptOption> {
     options
 }
 
-/// The answer: the Calls to Chaos cast at once, exiled as they resolve, or the card to hand at (0) until the turn
-/// ends.
 fn take(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(option) = chosen_options(ctx).into_iter().next() else {
         return Vec::new();
@@ -207,7 +190,6 @@ fn take(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })]
 }
 
-/// As `player`'s turn ends, the rewards that cost (0) this turn cost what they did.
 pub(crate) fn end_free_costs(state: &mut GameState, player: PlayerId) {
     let ids = side_mut(state, player).map(|side| std::mem::take(&mut side.free));
     for id in ids.unwrap_or_default() {

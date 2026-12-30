@@ -687,8 +687,7 @@ const END_WINDOW_STEP: &str = "window";
 const END_DELAYED_STEP: &str = "delayed";
 const END_CLEANUP_STEP: &str = "cleanup";
 const END_NEXT_STEP: &str = "next";
-/// Jlore Jlards' last step (§19.1): the new hand's draw is owed ahead of it, and its settle, the cap and the next
-/// turn are owed by it.
+/// Jlore Jlards' last step (§19.1).
 const END_HAND_STEP: &str = "hand";
 
 /// Whose turn a parked boundary is, read defensively: it came through JSON (§10.1).
@@ -856,7 +855,6 @@ fn end_of_turn_cleanup_settle(sink: &mut EngineSink, player: PlayerId) {
 
     if crate::jlards::is_jlards(sink.state) {
         crate::jlards::turn::play_out_hand(sink, player);
-        // R59: after the whole draw, as at a duel's turn start; one that asked owes it to its chain (R158).
         if !crate::work::paused(sink) {
             crate::state_check::state_check(sink);
         }
@@ -882,7 +880,6 @@ fn end_of_turn_hand_settle(sink: &mut EngineSink, player: PlayerId) {
     end_of_turn_next(sink, player);
 }
 
-/// The end of a turn past every step of it: the puzzle's stop, the turn cap, the next turn.
 fn end_of_turn_next(sink: &mut EngineSink, player: PlayerId) {
     // R8352001: a puzzle game stops here, past every end-of-turn step and before the next start of turn; it
     // reads no turn cap and takes no owed extra turn.
@@ -896,7 +893,7 @@ fn end_of_turn_next(sink: &mut EngineSink, player: PlayerId) {
     }
 
     if sink.state.turn >= TURN_CAP_PLAYER_TURNS {
-        // §19.5: the one with more Valor wins.
+        // §19.5.
         let leader = crate::jlards::glory::valor_leader(sink.state);
         if leader != Winner::Draw {
             end_game(sink, leader, GameOverReason::Valor);

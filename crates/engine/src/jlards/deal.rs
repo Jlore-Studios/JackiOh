@@ -1,5 +1,4 @@
-//! The shop dealt from the game's seed (§19.3) and the starting decks (§19.1). A side stream deals the shop, so
-//! the match's own draws do not move with it.
+//! The shop (§19.3), dealt off a side stream so the match's own draws do not move with it, and the decks.
 
 use crate::catalog::{find_def, query_cost};
 use crate::config::{
@@ -16,14 +15,12 @@ use crate::rng::Rng;
 use crate::state::GameState;
 use crate::wire::{CardDef, CardType};
 
-/// Both players' starting deck, before its shuffle.
 pub fn starting_deck() -> Vec<String> {
     let coppers = std::iter::repeat_n(JLARDS_COPPER_DEF_ID, JLARDS_STARTING_COPPERS);
     let acolytes = std::iter::repeat_n(JLARDS_ACOLYTE_DEF_ID, JLARDS_STARTING_ACOLYTES);
     coppers.chain(acolytes).map(str::to_string).collect()
 }
 
-/// The three price bands a draft pile is dealt in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Band {
     Cheap,
@@ -31,7 +28,6 @@ pub enum Band {
     Dear,
 }
 
-/// A draft card's band, by its printed cost.
 pub fn band_of(cost: i32) -> Band {
     if cost <= JLARDS_CHEAP_COST_MAX {
         Band::Cheap
@@ -42,7 +38,6 @@ pub fn band_of(cost: i32) -> Band {
     }
 }
 
-/// The draft piles still to deal in each band.
 struct Room {
     cheap: usize,
     middling: usize,
@@ -59,7 +54,6 @@ impl Room {
     }
 }
 
-/// The game's shop: the seven fixed piles, `JLARDS_DRAFT_PILES` draft piles by price, the Prophet piles.
 pub(crate) fn deal_shop(state: &GameState) -> Vec<Pile> {
     let mut rng = Rng::new(&format!("{}{}", state.seed, JLARDS_SHOP_STREAM), 0);
     let def = |def_id: &str| find_def(Some(state), def_id);
@@ -105,8 +99,7 @@ pub(crate) fn deal_shop(state: &GameState) -> Vec<Pile> {
 /// How many cards a dealing rule wants at least, and which types meet it.
 type Need = (usize, fn(CardType) -> bool);
 
-/// The first cards of the shuffled `pool` that keep the dealing rules: so many of each band, and at least so
-/// many Traps or Field Spells, Units and Spells.
+/// The first cards of the shuffled `pool` that keep the dealing rules.
 fn deal_draft<'a>(pool: &[&'a CardDef]) -> Vec<&'a CardDef> {
     let mut room = Room {
         cheap: JLARDS_DRAFT_CHEAP_PILES,
@@ -118,7 +111,6 @@ fn deal_draft<'a>(pool: &[&'a CardDef]) -> Vec<&'a CardDef> {
         (JLARDS_DRAFT_PERMANENT_MIN, is_backrow_type),
         (JLARDS_DRAFT_SPELL_MIN, |kind| kind == CardType::Spell),
         (JLARDS_DRAFT_UNIT_MIN, |kind| kind == CardType::Unit),
-        // The rest: whatever is left, band by band.
         (usize::MAX, |_| true),
     ];
     for (least, wanted) in needs {
@@ -142,7 +134,6 @@ fn deal_draft<'a>(pool: &[&'a CardDef]) -> Vec<&'a CardDef> {
     dealt
 }
 
-/// A Trap, a Field Trap or a Field Spell.
 pub fn is_backrow_type(kind: CardType) -> bool {
     !matches!(kind, CardType::Unit | CardType::Spell)
 }

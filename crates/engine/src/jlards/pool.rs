@@ -1,18 +1,13 @@
-//! The cards a shop of Jlore Jlards is dealt from (§19.3), and how many copies each pile holds.
-//!
-//! A row names a card of a shipped set or of the mode's own by its definition id; its price is its printed cost,
-//! read as the shop is dealt. Changing a table changes the shops of finished games, so raise `JLARDS_EDITION`
+//! The shop's pools (§19.3). Changing a table changes the shops of finished games, so raise `JLARDS_EDITION`
 //! with it once the mode is open.
 
 use crate::wire::Rarity;
 
-/// One of the seven piles every shop has.
 pub struct FixedPile {
     pub def_id: &'static str,
     pub copies: i32,
 }
 
-/// The Resource piles, cheapest first: Copper, Silver, Gold, Diamonds.
 pub const RESOURCE_PILES: &[FixedPile] = &[
     FixedPile {
         def_id: "jlorejlards-001",
@@ -32,7 +27,6 @@ pub const RESOURCE_PILES: &[FixedPile] = &[
     },
 ];
 
-/// The Valor piles, cheapest first: Tix, Robux, Jlore.
 pub const VALOR_PILES: &[FixedPile] = &[
     FixedPile {
         def_id: "jlorejlards-005",
@@ -48,7 +42,6 @@ pub const VALOR_PILES: &[FixedPile] = &[
     },
 ];
 
-/// The draft pool: `deal::deal_draft` picks `JLARDS_DRAFT_PILES` of these by cost and type.
 pub const DRAFT_POOL: &[&str] = &[
     // Up to (2).
     "jlorejlards-008", // Novice Acolyte
@@ -89,13 +82,11 @@ pub const DRAFT_POOL: &[&str] = &[
     "felinorsvshumans-013", // Mr. Small
 ];
 
-/// A card of the Prophet Shop and its price in Prophet.
 pub struct ProphetCard {
     pub def_id: &'static str,
     pub price: i32,
 }
 
-/// The Prophet pool: `JLARDS_PROPHET_PILES` of these a shop.
 pub const PROPHET_POOL: &[ProphetCard] = &[
     ProphetCard {
         def_id: "core-092",
@@ -115,7 +106,6 @@ pub const PROPHET_POOL: &[ProphetCard] = &[
     }, // Spell Tyrant
 ];
 
-/// How many copies a draft pile holds, by its card's rarity.
 pub fn draft_copies_of(rarity: Rarity) -> i32 {
     match rarity {
         Rarity::Common => 8,
@@ -125,7 +115,6 @@ pub fn draft_copies_of(rarity: Rarity) -> i32 {
     }
 }
 
-/// How many copies a Prophet pile holds, by its card's rarity.
 pub fn prophet_copies_of(rarity: Rarity) -> i32 {
     match rarity {
         Rarity::Mythic => 1,

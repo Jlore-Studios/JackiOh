@@ -206,8 +206,6 @@ string_union! {
         WarDoctrine = "War Doctrine",
         Swarm = "Swarm",
         Legacy = "Legacy",
-        Currency = "Currency",
-        Valor = "Valor",
         Resource = "Resource",
         Faction = "Faction",
         Starship = "Starship",
@@ -250,6 +248,8 @@ string_union! {
         Beast = "Beast",
         /// R10226000: a ship, a Starship Piece or a drone of one. No tribal tag.
         Fleet = "Fleet",
+        Currency = "Currency",
+        Valor = "Valor",
         Token = "Token",
     }
 }

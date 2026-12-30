@@ -7,12 +7,10 @@ use crate::state::{CardInstance, EngineError, GameState, new_instance};
 use crate::wire::{GameEvent, PlayerId, Zone};
 use crate::zones::OffFieldZone;
 
-/// A Radiant copy's price: twice the pile's, and at least (3) more.
 pub fn radiant_price_of(price: i32) -> i32 {
     (price * JLARDS_RADIANT_PRICE_MULTIPLIER).max(price + JLARDS_RADIANT_PRICE_STEP)
 }
 
-/// What a copy from `pile` costs `player` now, their discount (`NextBuy`) off a price in mana.
 pub fn price_for(state: &GameState, player: PlayerId, pile: &Pile, radiant: bool) -> i32 {
     let listed = if radiant {
         radiant_price_of(pile.price)
@@ -30,12 +28,10 @@ pub fn pile_by_id<'a>(state: &'a GameState, pile: &str) -> Option<&'a Pile> {
     state.jlards.as_ref()?.piles.iter().find(|entry| entry.id == pile)
 }
 
-/// Whether `pile` is Locked on the turn being played.
 pub fn is_locked(state: &GameState, pile: &Pile) -> bool {
     pile.locked_through.is_some_and(|through| state.turn <= through)
 }
 
-/// Why `player` cannot buy from the pile `pile` now: the turn, then the pile, then the price.
 pub fn why_buy_refused(
     state: &GameState,
     player: PlayerId,
@@ -77,9 +73,7 @@ pub fn why_buy_refused(
     Ok(())
 }
 
-/// The purchase, after `why_buy_refused`: the price and the Buy are paid, a copy is made, and it goes to the
-/// buyer's graveyard, or to their hand from a Prophet pile or by `NextBuy.to_hand`. Public, and nothing is
-/// played, so nothing but `bought` is answered on the way to the graveyard.
+/// After `why_buy_refused`. Nothing is played, so nothing but `bought` is answered.
 pub fn apply_buy(
     sink: &mut EngineSink<'_>,
     player: PlayerId,
@@ -142,7 +136,6 @@ pub fn apply_buy(
     Ok(())
 }
 
-/// A new card of the shop's or an effect's making, in no pile yet.
 pub(crate) fn made_card(
     state: &mut GameState,
     def_id: &str,

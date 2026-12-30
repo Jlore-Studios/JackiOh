@@ -5284,6 +5284,7 @@ pub(crate) mod tests {
                     !set_ships(def.set)
                         && !def.is_token()
                         && !made_by_a_rule(def)
+                        && dealt_to_decks(def.set)
                         && !EXCLUDED_IDS.contains(id.as_str())
                 })
                 .map(|(id, _)| id)
