@@ -12769,6 +12769,8 @@
       }
     },
     "10412": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T14:00:49Z",
@@ -12782,8 +12784,11 @@
         "trail": "e.mjs | head; (cd apps/web && ls node_modules/.bin | grep tsc; time NODE_OPTIONS=--max-old-space-size=5000 timeout 600 pnpm exec ts\u2026\n- said: If CI's runner has the same 2 GB default heap, this could be a real break caused by my change (typing a 1,957-card JSON), not a runner quirk. I'll wait for the number, then test that directly.\n- Bash: {\"command\": \"for i in $(seq 22); do grep -q \\\"Total time\\\" /tmp/ko/tsc2.log && break; sleep 5; done; grep -E \\\"error|Memory|Total time|Files:|Types|Instantiations|Check time|real\\\" /tmp/ko/tsc2.log; \u2026\n- said: No type errors, but it takes 3.3 GB against a 2.3 GB default heap. To see whether that's mine, I'll measure with `senses.test.ts` as it is on `main`, restoring mine right after.\n- Bash: {\"command\": \"S=apps/web/src/i18n/senses.test.ts; cp $S /tmp/ko/senses.mine.ts; echo \\\"- tsc needs 3.3GB with my senses.test.ts; measuring with main's (my copy: /tmp/ko/senses.mine.ts, RESTORE)\\\" >> .\u2026\n- said: `senses.test.ts` isn't the cause. The deciding test is whether `main`'s language files pass at this machine's default heap. Also, the shared face suite failed; looking at why at the same time.\n- Bash: {\"command\": \"grep -vE \\\"Compiling|^test .* ok$\\\" /tmp/ko/face.log | tail -40 | cut -c1-500\\nK=\\\"crates/cards/languages/ko.json apps/web/src/i18n/ko.json apps/web/src/i18n/senses.test.ts\\\"; mkdir -p /\u2026\n- Bash: {\"command\": \"echo \\\"- tsc: OOM at default heap on main's files too (runner); clean with 5GB. Running shared face (testkit) + bot/web-gate.mjs, then final export rerun, then report\\\" >> .bot-notes.md;\u2026\n- Bash: {\"command\": \"node bot/web-gate.mjs origin/main > /tmp/ko/gate.log 2>&1; echo \\\"exit $?\\\" >> /tmp/ko/gate.log\", \"timeout\": 1500000, \"run_in_background\": true}\n- Bash: {\"command\": \"git diff origin/main -- crates/cards/languages/ko.yaml | grep '^-' | head -20 | cut -c1-200; head -3 crates/cards/languages/ko.yaml; python3 - <<'E'\\nimport json\\na=json.load(open('apps/\u2026\n- said: Interface complete: 6,399 of 6,399 sentences. A quick look at whether the interface repeats any phrase the second read corrected:\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,re\\na=json.load(open('apps/web/src/i18n/ko.json'))\\nfor k,v in a.items():\\n v=v if isinstance(v,str) else ' / '.join(v.values())\\n if re.search(r'Ascent|\\\\bT\u2026\n- said: The interface already had it right. Waiting on the two final suites.\n- Bash: {\"command\": \"for i in $(seq 22); do grep -q \\\"^exit\\\" /tmp/ko/gate.log && break; sleep 5; done; grep -E \\\"FAIL|Tests |Test Files|^exit\\\" /tmp/ko/gate.log | head -20 | cut -c1-250; grep -vE \\\"Compilin\u2026\n- Bash: {\"command\": \"for i in $(seq 22); do grep -q \\\"^exit\\\" /tmp/ko/face.log && grep -q \\\"^exit\\\" /tmp/ko/gate.log && break; sleep 5; done; grep -E \\\"FAIL|Tests |Test Files|^exit\\\" /tmp/ko/gate.log | head \u2026\n- Bash: {\"command\": \"for i in $(seq 22); do grep -q \\\"^exit\\\" /tmp/ko/face.log && grep -q \\\"^exit\\\" /tmp/ko/gate.log && break; sleep 5; done; grep -cE \\\"\\u2713|\\u2717|\\u00d7\\\" /tmp/ko/gate.log; grep -E \\\"FAI\u2026\n- Bash: {\"command\": \"for i in $(seq 22); do grep -q \\\"^exit\\\" /tmp/ko/export5.log 2>/dev/null && grep -q \\\"^exit\\\" /tmp/ko/gate.log && break; sleep 5; done; grep -E \\\"FAIL|Tests |Test Files|^exit\\\" /tmp/ko/g\u2026\n- Bash: {\"command\": \"echo \\\"- 14:49 web gate + shared face + export rerun running in background; only the report is left after them\\\" >> .bot-notes.md; grep -E \\\"\\u2713|\\u2717|\\u00d7\\\" /tmp/ko/gate.log | cut\u2026\n- Bash: {\"command\": \"grep -E \\\"test result|^exit\\\" /tmp/ko/export5.log; for i in $(seq 21); do grep -q \\\"^exit\\\" /tmp/ko/gate.log && break; sleep 5; done; grep -E \\\"\\u00d7\\\" /tmp/ko/gate.log | cut -c1-200; g\u2026\n- said: Export is green twice in a row: 22 passed. No new web failures since the compile ended.\n- Bash: {\"command\": \"for i in $(seq 22); do grep -q \\\"^exit\\\" /tmp/ko/gate.log && break; sleep 5; done; grep -E \\\"\\u00d7\\\" /tmp/ko/gate.log | wc -l; grep -E \\\"Tests |Test Files|^exit\\\" /tmp/ko/gate.log | cut\u2026\n- Bash: {\"command\": \"for i in $(seq 22); do grep -q \\\"^exit\\\" /tmp/ko/gate.log && break; sleep 5; done; grep -E \\\"\\u00d7\\\" /tmp/ko/gate.log | wc -l; grep -E \\\"Tests |Test Files|^exit\\\" /tmp/ko/gate.log | cut\u2026\n- Bash: {\"command\": \"for i in $(seq 22); do grep -q \\\"^exit\\\" /tmp/ko/gate.log && break; sleep 5; done; ls -la --time-sync /tmp/ko/gate.log 2>/dev/null; stat -c '%y %s' /tmp/ko/gate.log; grep -E \\\"Tests |Tes\u2026\n- Bash: {\"command\": \"for i in $(seq 22); do grep -q \\\"^exit\\\" /tmp/ko/gate.log && break; sleep 5; done; grep -E \\\"Tests |Test Files|^exit\\\" /tmp/ko/gate.log | cut -c1-200; grep -E \\\"^ FAIL\\\" /tmp/ko/gate.log\u2026\n- Bash: {\"command\": \"for i in $(seq 23); do grep -q \\\"^exit\\\" /tmp/ko/gate.log && break; sleep 5; done; grep -E \\\"Tests |Test Files|^exit\\\" /tmp/ko/gate.log | cut -c1-200; date\", \"timeout\": 119000}\n- Bash: {\"command\": \"for i in $(seq 23); do grep -q \\\"^exit\\\" /tmp/ko/gate.log && break; sleep 5; done; grep -E \\\"Tests |Test Files|^exit\\\" /tmp/ko/gate.log | cut -c1-200; date\", \"timeout\": 119000}\n- Bash: {\"command\": \"for i in $(seq 23); do grep -q \\\"^exit\\\" /tmp/ko/gate.log && break; sleep 5; done; grep -E \\\"Tests |Test Files|^exit\\\" /tmp/ko/gate.log | cut -c1-200; grep -E \\\"\\u00d7\\\" /tmp/ko/gate.log\u2026\n- Bash: {\"command\": \"pkill -f vitest; sleep 1; cd apps/web; A=$(grep -rlE \\\"R2119000 while the delete|name the host each build is served from\\\" src *.ts --include=*.test.ts --include=*.test.tsx); B=$(grep -r\u2026\n- said: All five pass alone (471 passed), so those were load timeouts. Last: the component spec's typecheck, and a clean tree.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9610; (cd e2e && NODE_OPTIONS=--max-old-space-size=6000 timeout 112 pnpm exec tsc -p cypress/component/tsconfig.json > /tmp/ko/tsce.log 2>&1; echo \\\"\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Korean, every card, and the language goes live\"} --> Korean is finished and switched on. All 1,957 cards and tokens have a Korean name and both faces, and 203 of them have preview labels. All 6,399 interface sentences are translated, and so are the 200 \u2026"
       },
       "issue": 9610,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T15:52:46Z",
         "from_run": "52765302335",
         "gates": [
           {
@@ -12917,7 +12922,14 @@
         "source": "build",
         "until": "2026-12-30T16:20:05Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-30T15:50:05Z",
+      "run_id": "pending:154648b0-1798645925",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T15:52:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46787,9 +46799,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T15:51:47Z",
+    "at": "2026-12-30T15:52:46Z",
     "url": "",
-    "what": "review #10411 on claude-4"
+    "what": "review #10412 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-30T15:29:39Z",
