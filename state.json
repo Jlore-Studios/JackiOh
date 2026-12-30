@@ -72148,13 +72148,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -73547,15 +73540,17 @@
         "title": "Patch: the greedy baseline reads shown trap costs like the AI does",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-30T11:56:36Z",
+        "number": 10361,
+        "reason": "Greedy makes one determinize call per decision (baselines.rs:52-59) and determinize builds one ground (determinize.rs:401-407), so hoisting it saves zero builds unlike the skill miss's two uses (skill.rs:72-78)",
+        "title": "Patch: the greedy baseline reuses its determinization ground",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
@@ -74749,6 +74744,13 @@
         "number": 10360,
         "reason": "R762 froze greedy on its sampler on purpose (spec/rulings/R0762.md final sentence; baselines.rs:50-52), so removing Some(false) undoes a maintainer decision",
         "title": "Patch: the greedy baseline reads shown trap costs like the AI does",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-30T11:56:36Z",
+        "number": 10361,
+        "reason": "Greedy makes one determinize call per decision (baselines.rs:52-59) and determinize builds one ground (determinize.rs:401-407), so hoisting it saves zero builds unlike the skill miss's two uses (skill.rs:72-78)",
+        "title": "Patch: the greedy baseline reuses its determinization ground",
         "why": "rejected by the judge"
       }
     ],
