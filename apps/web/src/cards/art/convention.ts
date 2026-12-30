@@ -1,8 +1,9 @@
-// The real-art delivery convention (R660, ART.md): what a file in `apps/web/public/art/` must be for
-// the manifest to list it. Pure: it reads bytes it is handed, so convention.test.ts can hold the real
-// directory to it. Nothing in the bundle calls it.
+// The real-art delivery convention (R660, R10195000, ART.md): what a painted file must be for `files.json` to list it.
+// Pure: it reads the bytes it is handed, or what the list says the upload measured, so convention.test.ts holds the list
+// to it with no bucket and no network, and the upload (`apps/web/scripts/art-upload.ts`) refuses a file by the same rules.
+// Nothing in the bundle calls it.
 
-import { artFileName, artPlaneFileName, type ArtManifest } from "./manifest.ts";
+import { artFileName, artManifestOf, artPlaneFileName, type ArtFile, type ArtFiles, type ArtManifest } from "./manifest.ts";
 import type { ArtPlane } from "./pictures.ts";
 
 /** A delivered picture is square, this many pixels a side: the art window crops it (`object-fit: cover`). */
@@ -86,14 +87,31 @@ export function webpHasAlpha(bytes: Uint8Array): boolean {
 /** R8876000: the layers a picture delivered in layers always has: its backdrop, painted whole, and its subject, cut out. */
 export const ART_NEEDED_PLANES: readonly ArtPlane[] = ["far", "near"];
 
-/** What a delivered file breaks of the convention, or null when it meets it. */
-export function artFileProblem(bytes: Uint8Array): string | null {
+/** R10195000: how much of a file's SHA-256 (hex) the list and the bucket's key carry: 64 bits. */
+export const ART_HASH_CHARS = 16;
+const ART_HASH = new RegExp(`^[0-9a-f]{${String(ART_HASH_CHARS)}}$`);
+
+/** What the convention asks about a file: read from its bytes here, or from the list, where the upload wrote it. */
+export type ArtFacts = Omit<ArtFile, "hash">;
+
+/** A WebP file's facts, or null when the bytes are not a WebP file. */
+export function artFacts(bytes: Uint8Array): ArtFacts | null {
   const size = webpSize(bytes);
-  if (size === null) return "is not a WebP file";
-  if (size.width !== ART_SIDE_PX || size.height !== ART_SIDE_PX) {
-    return `is ${String(size.width)}x${String(size.height)}, not ${String(ART_SIDE_PX)}x${String(ART_SIDE_PX)}`;
+  return size === null ? null : { bytes: bytes.length, ...size, alpha: webpHasAlpha(bytes) };
+}
+
+function factsOf(file: Uint8Array | ArtFacts): ArtFacts | null {
+  return ArrayBuffer.isView(file) ? artFacts(file) : file;
+}
+
+/** What a delivered file breaks of the convention, or null when it meets it. */
+export function artFileProblem(file: Uint8Array | ArtFacts): string | null {
+  const facts = factsOf(file);
+  if (facts === null) return "is not a WebP file";
+  if (facts.width !== ART_SIDE_PX || facts.height !== ART_SIDE_PX) {
+    return `is ${String(facts.width)}x${String(facts.height)}, not ${String(ART_SIDE_PX)}x${String(ART_SIDE_PX)}`;
   }
-  if (bytes.length > ART_MAX_BYTES) return `is ${String(bytes.length)} bytes, over ${String(ART_MAX_BYTES)}`;
+  if (facts.bytes > ART_MAX_BYTES) return `is ${String(facts.bytes)} bytes, over ${String(ART_MAX_BYTES)}`;
   return null;
 }
 
@@ -103,7 +121,7 @@ export function artFileProblem(bytes: Uint8Array): string | null {
  */
 export function artDeliveryProblems(
   manifest: ArtManifest,
-  files: ReadonlyMap<string, Uint8Array>,
+  files: ReadonlyMap<string, Uint8Array | ArtFacts>,
   catalogIds: ReadonlySet<string>,
 ): string[] {
   const problems: string[] = [];
@@ -117,12 +135,12 @@ export function artDeliveryProblems(
     for (const radiant of faces) {
       const name = artFileName(id, radiant);
       listed.add(name);
-      const bytes = files.get(name);
-      if (bytes === undefined) {
+      const file = files.get(name);
+      if (file === undefined) {
         problems.push(`${name}: listed in the manifest but missing`);
         continue;
       }
-      const problem = artFileProblem(bytes);
+      const problem = artFileProblem(file);
       if (problem !== null) problems.push(`${name}: ${problem}`);
     }
     // R8876000: the base picture's layers, each a file of the same size and weight, every one but the backdrop see-through.
@@ -134,12 +152,12 @@ export function artDeliveryProblems(
     for (const plane of entry.planes) {
       const name = artPlaneFileName(id, plane);
       listed.add(name);
-      const bytes = files.get(name);
-      if (bytes === undefined) {
+      const file = files.get(name);
+      if (file === undefined) {
         problems.push(`${name}: listed in the manifest but missing`);
         continue;
       }
-      const problem = artFileProblem(bytes) ?? (plane !== "far" && !webpHasAlpha(bytes) ? "has no transparency, so it would hide the layers behind it" : null);
+      const problem = artFileProblem(file) ?? (plane !== "far" && factsOf(file)?.alpha !== true ? "has no transparency, so it would hide the layers behind it" : null);
       if (problem !== null) problems.push(`${name}: ${problem}`);
     }
   }
@@ -147,4 +165,27 @@ export function artDeliveryProblems(
     if (!listed.has(name)) problems.push(`${name}: in the art directory but not in the manifest`);
   }
   return problems.sort();
+}
+
+/** R10195000: every way the list breaks the convention: a hash that is not one, and all `artDeliveryProblems` finds. */
+export function artListProblems(files: ArtFiles, catalogIds: ReadonlySet<string>): string[] {
+  const hashes = Object.entries(files).flatMap(([name, file]) => (ART_HASH.test(file.hash) ? [] : [`${name}: ${file.hash} is not a hash`]));
+  return [...hashes, ...artDeliveryProblems(artManifestOf(files), new Map(Object.entries(files)), catalogIds)].sort();
+}
+
+/** R10195000: the list with `delivered`, painted files by name, added or replaced, in name order, and what is wrong with it. */
+export function withDelivery(
+  files: ArtFiles,
+  delivered: ReadonlyMap<string, { readonly hash: string; readonly bytes: Uint8Array }>,
+  catalogIds: ReadonlySet<string>,
+): { files: ArtFiles; problems: string[] } {
+  const next = new Map(Object.entries(files));
+  const problems: string[] = [];
+  for (const [name, { hash, bytes }] of delivered) {
+    const facts = artFacts(bytes);
+    if (facts === null) problems.push(`${name}: is not a WebP file`);
+    else next.set(name, { hash, ...facts });
+  }
+  const sorted = Object.fromEntries([...next].sort(([a], [b]) => (a < b ? -1 : 1)));
+  return { files: sorted, problems: [...problems, ...artListProblems(sorted, catalogIds)] };
 }

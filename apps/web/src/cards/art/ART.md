@@ -4,23 +4,38 @@ Every card draws procedural art (`procedural.ts`, `svg.ts`) until real art is de
 the procedural art stays the fallback after that: a card the manifest does not list, a face whose file
 fails to load, and a Radiant face with no file of its own (which shows the base file under a gold
 tint) all fall back without a request or an error. This file is the convention an artist's
-delivery meets (R660). `convention.ts` holds its numbers, and `convention.test.ts` holds the real
-directory and `manifest.ts` to them in CI's daily super run (the pull-request web tests leave the
-asset tests out).
+delivery meets (R660). `convention.ts` holds its numbers, and `convention.test.ts` holds the list of
+delivered files to them, in the daily super run and on every pull request that touches this folder.
 
 What to paint, card by card, and which pictures are done is `docs/art-direction/README.md`: it covers every
 catalog entry, grouped by theme.
 
-## A delivery is a file plus a manifest line
+## Where the files are (R10195000)
 
-1. Put the file(s) in `apps/web/public/art/`, named for the card's catalog id
-   (`crates/cards/catalog.json`, tokens included):
+Not in the repository: the whole set is several hundred MB, which every clone and CI run would carry. They are objects
+in the Cloudflare R2 bucket `jackioh-art`, which the site's Worker serves at `/art/`, and `files.json` here lists each
+one by name with its hash, weight, size and transparency. `ART_MANIFEST` is read from that list, and `artUrl` and
+`artLayers` (`manifest.ts`) are the one place a card becomes an address: `/art/core-002.<hash>.webp`. The hash makes a
+repaint a new object, so nothing already live changes when one is uploaded.
+
+The bucket is not made yet: `docs/deploy-cloudflare.md`, The card art bucket, has the steps. Until then `--local` (below)
+works and an upload fails.
+
+## A delivery is an upload
+
+1. Name the file(s) for the card's catalog id (`crates/cards/catalog.json`, tokens included), in any folder outside
+   the repository:
    - `<id>.webp` for the base face, for example `core-002.webp`;
    - `<id>-radiant.webp` for the Radiant face, for example `core-002-radiant.webp`. Optional: a
      card with only a base file shows it under a gold tint on its Radiant face.
-2. Add the card's line to `ART_MANIFEST` in `manifest.ts`, naming the faces delivered:
-   `"core-002": { base: true, radiant: true },` (or `{ base: true }`).
-3. Credit the artist, if they are credited, as the `artist` of the card's entry in
+2. Look at them in the game, uploading nothing: from the repository's root, with `<files>` their paths,
+   `pnpm exec tsx apps/web/scripts/art-upload.ts --local <files>`. It copies them to `apps/web/public/art/`, which git
+   ignores, and lists them, so `pnpm --dir apps/web dev` shows them. Don't commit that list.
+3. Upload them: the same command without `--local`, signed in with `wrangler login` or a `CLOUDFLARE_API_TOKEN` that may
+   write to R2. It refuses the whole delivery, before uploading anything, if one file breaks the convention, so give it a
+   card's flat picture and its layers together. Then commit `files.json`. The dev server shows an uploaded picture only
+   where `--local` has put it; everywhere else it draws the procedural art.
+4. Credit the artist, if they are credited, as the `artist` of the card's entry in
    `crates/cards/card-text.yaml` (`artist: Name`, beside its `flavour`, at most 60
    characters), then run `cargo test -p jackioh-tools --test export_card_text`, which writes it into
    `crates/cards/flavour.json`. The inspect views and the Card Almanac show it as "Art by Name". That
@@ -29,9 +44,7 @@ catalog entry, grouped by theme.
 ## A delivery in layers (R8876000)
 
 A flat file does not move. For a picture that does, deliver the same picture in layers as well, one file a depth plane,
-and list them:
-
-`"core-097": { base: true, planes: ["far", "near", "nearest"] },`
+and upload them in one call:
 
 | File | Holds | |
 |---|---|---|
@@ -64,13 +77,16 @@ and list them:
 
 ## What the check refuses
 
-`pnpm vitest run --project web apps/web/src/cards/art/convention.test.ts` fails, naming the file, on:
+`pnpm vitest run --project web apps/web/src/cards/art/convention.test.ts` fails, naming the file, on the list's entries that break the convention, and the upload refuses the same:
 
-- a manifest line for an id the catalog does not have, or one that lists neither face;
-- a listed file that is missing from `apps/web/public/art/`;
+- a name whose id the catalog does not have, or a card with layers and neither face;
 - a file that is not WebP, is not 512 x 512, or is over 96 KiB;
-- a file in `apps/web/public/art/` that no manifest line lists (a delivery that forgot its line);
-- `planes` with no base face, or without `far` or `near`, and a layer over the far one with no transparency.
+- layers with no base face, or without `far` or `near`, and a layer over the far one with no transparency;
+- a hash that is not one, and a picture committed to git.
+
+The check reads what the upload wrote in the list and never asks the bucket, so never write an entry by hand. To
+withdraw a picture, delete its lines from `files.json`: the card draws its procedural art again. An object the list does
+not name is never asked for.
 
 ## What loads when (#9112)
 

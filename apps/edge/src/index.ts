@@ -16,6 +16,8 @@ import { Activity, CLOUDFLARE_SOCKETS, activityCause, isPersonCause, track, type
 import { countryAnswer } from "./country.ts";
 import { ROBLOX_PROFILE_PATH, answersRobloxProfile, robloxProfile } from "./roblox.ts";
 import {
+  ART_PREFIX,
+  artFile,
   AWAKE_PATH,
   DAILY_NEXT_PATH,
   DAILY_SWEEP_CRON,
@@ -126,6 +128,8 @@ export interface Env extends ServerSettings {
   SERVER: DurableObjectNamespace<Server>;
   /** The web build's files (wrangler.jsonc `assets.binding`). */
   ASSETS: Fetcher;
+  /** R10195000: the card art's bucket. Unset until the bucket exists: a binding to a missing one fails the deploy. */
+  ART?: R2Bucket;
 }
 
 export class Server extends Container<Env> {
@@ -597,6 +601,7 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
     const file = keptOnlyIfFound(await env.ASSETS.fetch(request));
     return isModulePath(pathname) ? precompressedModule(file) : file;
   }
+  if (pathname.startsWith(ART_PREFIX)) return artFile(request.method, pathname.slice(ART_PREFIX.length), env.ART);
   // Only through the dashboard's binding, behind Cloudflare Access; the public hostnames start nothing for it.
   if (!viaAdmin && isAdminPath(pathname)) return notFound();
   // #6022: no server route, so before the gate.

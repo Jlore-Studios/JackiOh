@@ -28,8 +28,8 @@ const ENVIRONMENTS: [string, Environment][] = [
   ["staging", wrangler.env?.["staging"] ?? {}],
 ];
 
-/** `WORKER_ROUTES`: the server's routes and #9590's folders kept a year, #3183's module among them. */
-const WORKER_ROUTES = ["/api/*", "/ws/*", "/assets/*", "/fonts/*", "/audio/*"];
+/** `WORKER_ROUTES`: the server's routes, #9590's folders kept a year, #3183's module among them, and R10195000's card art. */
+const WORKER_ROUTES = ["/api/*", "/ws/*", "/assets/*", "/fonts/*", "/audio/*", "/art/*"];
 
 describe("wrangler.jsonc", () => {
   it("has exactly the two environments, production at the top level and staging", () => {
@@ -48,7 +48,7 @@ describe("wrangler.jsonc", () => {
     for (const [name, environment] of ENVIRONMENTS) expect(environment.assets?.not_found_handling, name).toBe("404-page");
   });
 
-  it("runs the Worker first for exactly /api/*, /ws/*, /assets/*, /fonts/* and /audio/* in both environments: every other path is a file, a rewrite or the 404 page", () => {
+  it("runs the Worker first for exactly /api/*, /ws/*, /assets/*, /fonts/*, /audio/* and /art/* in both environments: every other path is a file, a rewrite or the 404 page", () => {
     expect(wrangler.main).toBe("./apps/edge/src/index.ts");
     for (const [name, environment] of ENVIRONMENTS) expect(environment.assets?.run_worker_first, name).toEqual(WORKER_ROUTES);
   });

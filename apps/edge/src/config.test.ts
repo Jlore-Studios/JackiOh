@@ -129,7 +129,7 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     expect(worker.assets.directory).toBe("./apps/web/dist");
   });
 
-  it("runs the Worker for the server's paths and the folders kept a year alone", () => {
+  it("runs the Worker for the server's paths, the folders kept a year and the card art alone", () => {
     expect(worker.assets.run_worker_first).toEqual([...WORKER_ROUTES]);
   });
 

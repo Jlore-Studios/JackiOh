@@ -1,8 +1,8 @@
-// R660: the real-art delivery convention (convention.ts, ART.md). The first block holds the real
-// `apps/web/public/art/` and `ART_MANIFEST` to it, so CI says what is wrong with a delivery; the rest
-// prove each refusal on one real WebP file per bitstream (ImageMagick, base64) and bytes patched from them.
+// R660, R10195000: the real-art delivery convention (convention.ts, ART.md). The first block holds the checked-in list of
+// the bucket's files to it, with no bucket and no network, so CI says what is wrong with a delivery; the rest prove each
+// refusal on one real WebP file per bitstream (ImageMagick, base64) and bytes patched from them.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,10 +10,10 @@ import { describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
 
-import { ART_MANIFEST, artFileName, artUrl, type ArtManifest } from "./manifest.ts";
-import { ART_MAX_BYTES, ART_SIDE_PX, artDeliveryProblems, artFileProblem, webpHasAlpha, webpSize } from "./convention.ts";
+import { ART_FILES, ART_MANIFEST, artFileName, artLayers, artManifestOf, artObjectKey, artUrl, type ArtFile, type ArtFiles, type ArtManifest } from "./manifest.ts";
+import { ART_HASH_CHARS, ART_MAX_BYTES, ART_SIDE_PX, artDeliveryProblems, artFileProblem, artListProblems, webpHasAlpha, webpSize, withDelivery } from "./convention.ts";
 
-const ART_DIRECTORY = join(dirname(fileURLToPath(import.meta.url)), "../../../public/art");
+const WEB = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const CATALOG_IDS: ReadonlySet<string> = new Set(Object.keys(CATALOG));
 
 /** A lossy (VP8) 512x512 file. */
@@ -27,19 +27,14 @@ function bytesOf(base64: string): Uint8Array {
   return new Uint8Array(Buffer.from(base64, "base64"));
 }
 
-/** The files in the art directory by name, or none when the directory does not exist yet. */
-function deliveredFiles(): Map<string, Uint8Array> {
-  const files = new Map<string, Uint8Array>();
-  if (!existsSync(ART_DIRECTORY)) return files;
-  for (const name of readdirSync(ART_DIRECTORY)) {
-    files.set(name, new Uint8Array(readFileSync(join(ART_DIRECTORY, name))));
-  }
-  return files;
-}
+describe("R660 the delivered art meets the convention", () => {
+  it("R660 R10195000 every listed file is a catalog card's, has a hash and meets the convention, and the manifest is the list's", () => {
+    expect(artListProblems(ART_FILES, CATALOG_IDS)).toEqual([]);
+    expect(ART_MANIFEST).toEqual(artManifestOf(ART_FILES));
+  });
 
-describe("R660 the art directory meets the convention", () => {
-  it("R660 every manifest line names a catalog card whose files exist and meet the convention, and every file is listed", () => {
-    expect(artDeliveryProblems(ART_MANIFEST, deliveredFiles(), CATALOG_IDS)).toEqual([]);
+  it("R10195000 git holds no painted picture: they live in the bucket", () => {
+    expect(execFileSync("git", ["ls-files", "public/art"], { cwd: WEB, encoding: "utf8" })).toBe("");
   });
 
   it("R660 the convention's numbers: square 512 px files of at most 96 KiB", () => {
@@ -170,6 +165,95 @@ describe("R8876000 a delivery in layers", () => {
       "manifest: core-003 lists planes but no base face",
       "manifest: core-003 lists planes without far",
       "manifest: core-003 lists planes without near",
+    ]);
+  });
+});
+
+describe("R10195000 the list of the bucket's files", () => {
+  const HASH = "0123456789abcdef";
+  const FLAT: ArtFile = { hash: HASH, bytes: 60_000, width: 512, height: 512, alpha: false };
+  const CUT_OUT: ArtFile = { ...FLAT, alpha: true };
+  const LAYERED: ArtFiles = {
+    "core-002-far.webp": FLAT,
+    "core-002-near.webp": CUT_OUT,
+    "core-002-nearest.webp": CUT_OUT,
+    "core-002.webp": FLAT,
+    "core-003-radiant.webp": FLAT,
+    "core-003.webp": FLAT,
+  };
+
+  it("R10195000 the manifest is read from the names", () => {
+    expect(artManifestOf({})).toEqual({});
+    expect(artManifestOf(LAYERED)).toEqual({
+      "core-002": { base: true, planes: ["far", "near", "nearest"] },
+      "core-003": { base: true, radiant: true },
+    });
+    expect(artListProblems(LAYERED, CATALOG_IDS)).toEqual([]);
+  });
+
+  it("R10195000 a listed file is asked for on the site's own origin, by a name that holds its hash", () => {
+    const root = `${import.meta.env.BASE_URL}art/`;
+    const manifest = artManifestOf(LAYERED);
+    expect(artObjectKey("core-002.webp", HASH)).toBe(`core-002.${HASH}.webp`);
+    expect(artUrl("core-002", false, manifest, LAYERED)).toEqual({ src: `${root}core-002.${HASH}.webp`, tint: false });
+    expect(artUrl("core-003", true, manifest, LAYERED)).toEqual({ src: `${root}core-003-radiant.${HASH}.webp`, tint: false });
+    expect(artLayers("core-002", false, "whole", manifest, LAYERED)?.layers.map((layer) => layer.src)).toEqual([
+      `${root}core-002-far.${HASH}.webp`,
+      `${root}core-002-near.${HASH}.webp`,
+      `${root}core-002-nearest.${HASH}.webp`,
+    ]);
+    expect(artUrl("core-004", false, manifest, LAYERED)).toBeNull();
+  });
+
+  it("R10195000 the check reads what the list says of each file: its hash, size, weight, layers and card", () => {
+    const broken: ArtFiles = {
+      "core-002-far.webp": FLAT,
+      "core-002-near.webp": FLAT,
+      "core-002.webp": { ...FLAT, hash: "not-a-hash" },
+      "core-003-far.webp": FLAT,
+      "core-004.webp": { ...FLAT, height: 300 },
+      "core-005.webp": { ...FLAT, bytes: ART_MAX_BYTES + 1 },
+      "core-006.png": FLAT,
+      "core-999.webp": FLAT,
+    };
+    expect(artListProblems(broken, CATALOG_IDS)).toEqual([
+      "core-002-near.webp: has no transparency, so it would hide the layers behind it",
+      "core-002.webp: not-a-hash is not a hash",
+      "core-004.webp: is 512x300, not 512x512",
+      `core-005.webp: is ${String(ART_MAX_BYTES + 1)} bytes, over ${String(ART_MAX_BYTES)}`,
+      "core-006.png.webp: listed in the manifest but missing",
+      "core-006.png: in the art directory but not in the manifest",
+      "manifest: core-003 lists neither face",
+      "manifest: core-003 lists planes but no base face",
+      "manifest: core-003 lists planes without near",
+      "manifest: core-006.png is not a catalog card or token",
+      "manifest: core-999 is not a catalog card or token",
+    ]);
+  });
+
+  it("R10195000 a delivery adds or replaces its files in name order, with what was measured from their bytes", () => {
+    const bytes = bytesOf(LOSSY_512);
+    const again = "f".repeat(ART_HASH_CHARS);
+    const { files, problems } = withDelivery({ "core-003.webp": FLAT }, new Map([["core-003.webp", { hash: again, bytes }], ["core-002.webp", { hash: HASH, bytes }]]), CATALOG_IDS);
+    expect(problems).toEqual([]);
+    expect(Object.entries(files)).toEqual([
+      ["core-002.webp", { hash: HASH, bytes: bytes.length, width: 512, height: 512, alpha: false }],
+      ["core-003.webp", { hash: again, bytes: bytes.length, width: 512, height: 512, alpha: false }],
+    ]);
+  });
+
+  it("R10195000 a delivery with a file that breaks the convention is refused, naming it", () => {
+    const delivered = new Map([
+      ["core-002.webp", { hash: HASH, bytes: new Uint8Array(64) }],
+      ["core-003.webp", { hash: HASH, bytes: bytesOf(LOSSLESS_512_BY_384) }],
+      ["core-004-far.webp", { hash: HASH, bytes: bytesOf(LOSSY_512) }],
+    ]);
+    expect(withDelivery({}, delivered, CATALOG_IDS).problems).toEqual([
+      "core-002.webp: is not a WebP file",
+      "core-003.webp: is 512x384, not 512x512",
+      "manifest: core-004 lists neither face",
+      "manifest: core-004 lists planes but no base face",
+      "manifest: core-004 lists planes without near",
     ]);
   });
 });

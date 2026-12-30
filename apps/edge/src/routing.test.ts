@@ -284,8 +284,8 @@ describe("#3183 the engine's brotli-compressed module", () => {
     }
   });
 
-  it("matches what wrangler.jsonc routes: the Worker's routes are the server's and the folders kept a year", () => {
-    expect(WORKER_ROUTES).toEqual([...SERVER_ROUTES, ...KEPT_ROUTES]);
+  it("matches what wrangler.jsonc routes: the Worker's routes are the server's, the folders kept a year and the card art", () => {
+    expect(WORKER_ROUTES).toEqual([...SERVER_ROUTES, ...KEPT_ROUTES, "/art/*"]);
     expect(KEPT_ROUTES).toEqual(["/assets/*", "/fonts/*", "/audio/*"]);
   });
 

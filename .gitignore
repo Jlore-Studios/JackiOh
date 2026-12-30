@@ -45,6 +45,9 @@ target/
 .cache/
 apps/web/src/wasm/pkg/
 
+# Painted card art being looked at (`art-upload.ts --local`); the pictures live in the R2 bucket (R10195000).
+apps/web/public/art/
+
 # Mutation testing (scripts/mutants.sh, which writes target/mutants/): cargo-mutants' report when it
 # runs on its own, and Stryker's temporary files, log and report when it does.
 mutants.out/

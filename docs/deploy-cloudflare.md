@@ -276,6 +276,17 @@ one. Backups and point-in-time recovery taken before #5717 deployed still hold e
 (migration 0110 rewrites the live tables only): let them age out, or take a fresh one and delete the older. A secret reaches a container when it starts, so after
 setting one, run **deploy staging** by hand, or **promote production** with **redeploy** ticked.
 
+### The card art bucket
+
+The painted card art lives in one R2 bucket, `jackioh-art`, which both Workers serve at `/art/` (R10195000,
+`apps/edge/README.md`). It is not made yet. To make it, in this order, since a deploy that binds a missing bucket fails:
+
+1. The Cloudflare account -> R2: turn R2 on, which asks for a payment method.
+2. Make the bucket `jackioh-art`, with no public address (`wrangler r2 bucket create jackioh-art`).
+3. See that the deploy token (`CLOUDFLARE_API_TOKEN`) has the account's Workers R2 Storage permission (Edit).
+4. In `wrangler.jsonc`, at the top level and again under `env.staging`, which inherits no binding, add
+   `"r2_buckets": [{ "binding": "ART", "bucket_name": "jackioh-art" }]`.
+
 ### Staging's Access
 
 Staging is behind Cloudflare Access: Zero Trust team `jlorestudios` (`jlorestudios.cloudflareaccess.com`), the
@@ -451,7 +462,7 @@ JackiOh-Production.
 
 The Workers Paid plan is $5 a month. Static files cost nothing, but those under `/assets/`, `/fonts/`
 and `/audio/` are one Worker request per download (#9590), which a browser then keeps a year, out of the
-requests the plan includes. A container is billed for memory
+requests the plan includes. A painted card picture (`/art/`) will be one too, and one R2 read. A container is billed for memory
 and disk while it is awake, and for CPU while it works: about $27 a month on top of the plan for one
 `standard-1` container (1/2 vCPU, 4 GiB) awake all month, far less when it sleeps, and the plan's
 included usage covers the first hours. Each site ran `basic` (1/4 vCPU, 1 GiB, about $7 a month awake)

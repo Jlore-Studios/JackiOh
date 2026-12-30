@@ -2643,6 +2643,56 @@ describe("#9590 a file under the folders kept a year", () => {
   });
 });
 
+describe("R10195000 the painted card art", () => {
+  const KEY = "core-002.0123456789abcdef.webp";
+
+  function artEnv(bucket: { get: ReturnType<typeof vi.fn> } | undefined) {
+    const server = { idFromName: vi.fn(), get: vi.fn() };
+    const assets = { fetch: vi.fn() };
+    return { env: { ASSETS: assets, SERVER: server, ART: bucket } as unknown as Env, server, assets };
+  }
+
+  it("R10195000 a picture in the bucket is served for a year, and neither the build's files nor the server is asked", async () => {
+    const get = vi.fn((_key: string) => Promise.resolve({ body: "the picture", httpEtag: '"abc"' }));
+    const { env, server, assets } = artEnv({ get });
+
+    const answer = await worker.fetch(new Request(`https://jackioh.com/art/${KEY}`), env, REQUEST_CTX);
+
+    expect(get).toHaveBeenCalledExactlyOnceWith(KEY);
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get("Content-Type")).toBe("image/webp");
+    expect(answer.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(answer.headers.get("ETag")).toBe('"abc"');
+    expect(answer.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(await answer.text()).toBe("the picture");
+    const head = await worker.fetch(new Request(`https://jackioh.com/art/${KEY}`, { method: "HEAD" }), env, REQUEST_CTX);
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe("");
+    expect(server.get).not.toHaveBeenCalled();
+    expect(assets.fetch).not.toHaveBeenCalled();
+  });
+
+  it("R10195000 no bucket bound, no such object, no name or a write is a 404 no browser keeps", async () => {
+    const missing = vi.fn(() => Promise.resolve(null));
+    const found = vi.fn(() => Promise.resolve({ body: "the picture", httpEtag: '"abc"' }));
+    const cases: [string, ReturnType<typeof vi.fn> | undefined, string][] = [
+      [KEY, undefined, "GET"],
+      [KEY, missing, "GET"],
+      ["", found, "GET"],
+      [KEY, found, "POST"],
+    ];
+    for (const [key, get, method] of cases) {
+      const { env, server } = artEnv(get === undefined ? undefined : { get });
+      const answer = await worker.fetch(new Request(`https://jackioh.com/art/${key}`, { method }), env, REQUEST_CTX);
+      expect(answer.status, `${method} ${key}`).toBe(404);
+      expect(answer.headers.get("Cache-Control"), `${method} ${key}`).toBe("no-store");
+      expect(server.get).not.toHaveBeenCalled();
+    }
+    expect(missing).toHaveBeenCalledOnce();
+    expect(found).not.toHaveBeenCalled();
+  });
+});
+
 describe("#6022 whether the server is awake, asked without waking it", () => {
   beforeEach(() => {
     resetLibrary();

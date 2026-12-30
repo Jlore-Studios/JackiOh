@@ -17,6 +17,21 @@ regeneration of the card art. Agents read and write it; no person maintains it. 
   rarity gets, and what is never painted.
 - `seen.json`: a fingerprint of each card as it read when its brief was accepted. The script writes it.
 
+## What paints, and what comes first
+
+Decided in issue #10195. An image model paints the pictures, and the files live outside the repository, in an R2 bucket
+(`apps/web/src/cards/art/ART.md`, Where the files are). In this order:
+
+1. **The account and the cap.** A person opens the account with the provider, sets a low spending limit on it and saves
+   its key as a repository secret (`docs/repository-secrets.md`). Nothing is painted before that.
+2. **The trial.** OpenAI's GPT Image and Google's Gemini image model each paint the same three cards, a Common Unit, a
+   Spell and a Legendary in layers, for a few dollars at most. Compare them at about 90 pixels beside today's cards
+   (`art-upload.ts --local`). GPT Image is the one to beat. If neither gives clean layers, Qwen-Image-Layered (open,
+   Apache 2.0) splits a finished picture into them.
+3. **Before paying for more**, read on the provider's own pages that its terms allow use in a game, that it can deliver
+   transparent layers, and today's price.
+4. **The owner agrees a cap for the whole set**, having seen the trial. Only then is a group painted.
+
 ## Working a group
 
 ```
@@ -48,7 +63,8 @@ No CI job runs `check`.
 
 By the owner, in issue #8876:
 
-1. **Image files.** `direction.json`'s `medium` is `"webp"`, so `check` holds `done` to `ART_MANIFEST`.
+1. **Image files.** `direction.json`'s `medium` is `"webp"`, so `check` holds `done` to the list of
+   delivered files (`apps/web/src/cards/art/files.json`).
 2. **They move.** A picture is delivered flat and in layers, and the client gives the layers their parallax and motion
    (`ART.md`, A delivery in layers). `check` refuses an Epic, Legendary or Mythic, or a token printed as one, that is
    `done` without its layers. They are optional for the rest.

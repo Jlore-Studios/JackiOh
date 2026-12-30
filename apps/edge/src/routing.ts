@@ -64,8 +64,14 @@ export function isKeptPath(pathname: string): boolean {
   return KEPT_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
-/** Every path wrangler.jsonc's `assets.run_worker_first` sends here: the server's, and the folders kept a year. */
-export const WORKER_ROUTES = [...SERVER_ROUTES, ...KEPT_ROUTES] as const;
+/** R10195000: the painted card art, which this Worker answers from the R2 bucket bound as `ART` (`artFile`). */
+export const ART_ROUTE = "/art/*";
+
+/** `ART_ROUTE` as a path prefix; the rest of the path is the object's key. */
+export const ART_PREFIX = ART_ROUTE.slice(0, -1);
+
+/** Every path wrangler.jsonc's `assets.run_worker_first` sends here: the server's, the folders kept a year, and the card art. */
+export const WORKER_ROUTES = [...SERVER_ROUTES, ...KEPT_ROUTES, ART_ROUTE] as const;
 
 /** A held copy still being good (`If-None-Match`): the one answer outside 2xx that is a found file's. */
 const NOT_MODIFIED = 304;
@@ -120,6 +126,20 @@ export function precompressedModule(stored: Response): Response {
   // tell it from any other string. A disable covers only the line after it, so it stands last.
   // Stryker disable next-line StringLiteral: a Workers-only body hint no test can read (above)
   return new Response(stored.body, { status: 200, headers, encodeBody: "manual" });
+}
+
+/**
+ * R10195000: a painted card picture from the bucket, kept a year, since its key carries its content's hash
+ * (apps/web/src/cards/art/manifest.ts `artObjectKey`). With no bucket bound, or no such object, it is a 404 no browser
+ * keeps, and the card draws its procedural art.
+ */
+export async function artFile(method: string, key: string, bucket: Pick<R2Bucket, "get"> | undefined): Promise<Response> {
+  const reads = method === "GET" || method === "HEAD";
+  const object = bucket === undefined || key === "" || !reads ? null : await bucket.get(key);
+  if (object === null) return notFound();
+  const headers = new Headers({ "Content-Type": "image/webp", "Cache-Control": MODULE_CACHE_CONTROL, ETag: object.httpEtag });
+  withSecurityHeaders(headers);
+  return new Response(method === "HEAD" ? null : object.body, { headers });
 }
 
 /**

@@ -97,12 +97,10 @@ class Tracker:
         return [other for other in dict.fromkeys([*([based] if based else []), *kin]) if other != card_id]
 
     def manifest(self) -> dict[str, bool]:
-        """Each id ART_MANIFEST lists, one entry a line as ART.md shows, and whether it comes in layers."""
-        text = (ROOT / "apps/web/src/cards/art/manifest.ts").read_text(encoding="utf-8")
-        body = re.search(r"ART_MANIFEST[^=]*= \{(.*?)\};", text, re.DOTALL)
-        if body is None:
-            sys.exit("ART_MANIFEST is not where apps/web/src/cards/art/manifest.ts had it")
-        return {found[1]: "planes" in found[2] for found in re.finditer(r'"([a-z0-9-]+)":\s*\{([^}]*)\}', body.group(1))}
+        """Each id with a delivered picture (files.json, R10195000), and whether it comes in layers."""
+        files = read(ROOT / "apps/web/src/cards/art/files.json")
+        flat = [name.removesuffix(".webp") for name in files if not re.search(r"-(radiant|far|middle|near|nearest)\.webp$", name)]
+        return {card_id: f"{card_id}-far.webp" in files for card_id in flat}
 
 
 def check(tracker: Tracker) -> int:
@@ -133,10 +131,10 @@ def check(tracker: Tracker) -> int:
     if direction["medium"] == "webp":
         done = {card_id for card_id, card in tracker.cards.items() if card["status"] == "done"}
         listed = tracker.manifest()
-        errors += [f"{i} is done but ART_MANIFEST does not list it" for i in sorted(done - set(listed))]
+        errors += [f"{i} is done but files.json lists no picture of it" for i in sorted(done - set(listed))]
         errors += [f"{i} is done without its layers, which {rarity_of(catalog[i])} cards need" for i in sorted(done & set(listed) & set(catalog))
                    if rarity_of(catalog[i]) in LAYERED and not listed[i]]
-        errors += [f"{i} is in ART_MANIFEST but still todo" for i in sorted(listed) if tracker.cards.get(i, {}).get("status") == "todo"]
+        errors += [f"{i} is in files.json but still todo" for i in sorted(listed) if tracker.cards.get(i, {}).get("status") == "todo"]
     drift = [i for i in tracker.cards if i in catalog and tracker.seen.get(i) != fingerprint(catalog[i])]
     for error in errors:
         print(f"error: {error}")

@@ -9,8 +9,8 @@ One Cloudflare Worker per environment serves the whole site at one origin (`wran
 | Deployed by | `promote-production.yml`, from `_production` | `deploy-staging.yml`, from `main` once its CI passes |
 | Container | `jackioh-server` | `jackioh-staging-server` |
 
-`assets.run_worker_first` sends five prefixes to `src/index.ts`: `/api/*`, `/ws/*`, `/assets/*`,
-`/fonts/*` and `/audio/*`. Every other path is a static file from `apps/web/dist`, a rewrite or the 404
+`assets.run_worker_first` sends six prefixes to `src/index.ts`: `/api/*`, `/ws/*`, `/assets/*`,
+`/fonts/*`, `/audio/*` and `/art/*`. Every other path is a static file from `apps/web/dist`, a rewrite or the 404
 page, served by Cloudflare without running this code. No narrower rule may stand beside one of these
 (wrangler refuses to deploy a redundant rule; `config.test.ts` holds it).
 
@@ -29,6 +29,12 @@ page, served by Cloudflare without running this code. No narrower rule may stand
   (`src/routing.ts` `precompressedModule`), so the browser decodes it natively and compiles it while it
   downloads. A `_headers` rule could not do it: Cloudflare's asset Worker applies `_headers` to a response
   it built without `encodeBody: "manual"`, so the runtime would compress the stored file again.
+- `/art/*` (`ART_ROUTE`, R10195000): the painted card art, read from the R2 bucket bound as `ART` (`artFile`): the rest
+  of the path is the object's key, which holds its content's hash, so a found one is kept a year. Neither Worker binds
+  the bucket yet, since it is not made and a binding to a missing one fails the deploy
+  ([docs/deploy-cloudflare.md](../../docs/deploy-cloudflare.md), The card art bucket). Until then, and for a key the
+  bucket lacks, it is a `no-store` 404 and the card draws its procedural art. Each picture a browser does not hold is one
+  Worker request and one R2 read.
 
 The custom domains and Access are `infra/cloudflare.json`'s.
 
