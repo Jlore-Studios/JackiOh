@@ -8889,14 +8889,15 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-8",
       "queued_at": "2026-12-29T23:30:22Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52638066520",
+      "run_id": "pending:027e883c-1798600804",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1835,
-      "started_at": "2026-12-29T23:35:33Z",
+      "started_at": "2026-12-30T03:20:47Z",
       "stop_requested": false
     },
     "10276": {
@@ -43318,9 +43319,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T03:19:47Z",
+    "at": "2026-12-30T03:20:47Z",
     "url": "",
-    "what": "review #10243 on claude-1"
+    "what": "spot-check #10275 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-30T03:03:39Z",
@@ -69728,7 +69729,15 @@
         "n": 1835,
         "pr": 10275,
         "queued_at": "2026-12-29T23:51:42Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:027e883c-1798600804",
         "sha": "c4b379f7ba2b0e18506ba26d908f14bd5d1d5bf2",
+        "started_at": "2026-12-30T03:20:47Z",
         "status": "queued",
         "title": "Patch: the stats screens print what their headers mean",
         "tries": 0
