@@ -5064,7 +5064,7 @@ mod game_records {
                 "matchId": match_id,
                 "players": [a.id, b.id],
                 "winnerProfileId": a.id,
-                "reason": "concede",
+                "reason": if edition.is_some() { "valor" } else { "concede" },
                 "turns": 3,
                 "endedAt": ended_at,
                 "ratingBefore": [1000, 1000],
@@ -6889,11 +6889,10 @@ mod ranked {
         assert_eq!(q!(harness, ranked_bot(&bot.bot_id, Ladder::Random)), None);
 
         let game_id = id();
-        q!(
-            harness,
-            ranked_record_game(&rated_game(harness, &game_id, "v0.1", &a, &b, json!({ "format": "jlards" })))
-        );
-        assert_eq!(q!(harness, ranked_game(&game_id)).map(|row| row.format), Some(Ladder::Jlards));
+        let won = json!({ "format": "jlards", "reason": "valor" });
+        let game = rated_game(harness, &game_id, "v0.1", &a, &b, won);
+        q!(harness, ranked_record_game(&game));
+        assert_eq!(q!(harness, ranked_game(&game_id)), Some(game));
         let change: ResetChange =
             from(json!({ "profileId": a.id, "before": j(&glicko(987.5)), "after": j(&glicko(990.0)) }));
         q!(harness, ranked_reset_ratings(Ladder::Jlards, &[change]));
