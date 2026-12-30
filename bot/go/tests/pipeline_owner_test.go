@@ -49,6 +49,7 @@ var ownerOf = map[string]string{
 	"db-size.yml":            pipelineOwner,
 	"cf-spend.yml":           pipelineOwner,
 	"cutover.yml":            pipelineOwner,
+	"zap-baseline.yml":       pipelineOwner,
 	// What writes the release line.
 	"patches-ship.yml":      releaseLineOwner,
 	"releases.yml":          releaseLineOwner,
