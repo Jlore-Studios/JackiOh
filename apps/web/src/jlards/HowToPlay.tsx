@@ -67,7 +67,7 @@ export default function HowToPlay(): ReactElement {
           </Part>
           <Part id="deck" title={t("Your deck")}>
             <p>
-              {t("You both start with the same deck: {coppers} {copper} and {acolytes} {acolyte}. Everything else you buy while you play.", {
+              {t("You both start with the same deck: {coppers} {copper} cards and {acolytes} {acolyte} cards. Everything else you buy while you play.", {
                 coppers: formatNumber(JLARDS_STARTING_COPPERS),
                 copper: cardNameOf(JLARDS_COPPER_DEF_ID),
                 acolytes: formatNumber(JLARDS_STARTING_ACOLYTES),

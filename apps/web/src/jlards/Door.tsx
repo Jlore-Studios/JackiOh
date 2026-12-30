@@ -168,7 +168,7 @@ export default function Door({ token }: { token: string | null }): ReactElement 
           )}
           <div className="jl-door__side">
             <AgainstTheAi />
-            {token === null ? null : <LobbyPanel format="duel" mode="jlards" />}
+            {token === null ? null : <LobbyPanel format="duel" mode="jlards" boxed />}
           </div>
         </div>
       </div>

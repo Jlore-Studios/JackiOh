@@ -247,7 +247,7 @@ describe("#10378 how to play", () => {
     // #10318: on a panel, never on the room's picture.
     expect(page.querySelectorAll(".panel h2")).toHaveLength(headings.length);
     expect(page).toHaveTextContent(`Reach ${String(JLARDS_GOAL)} Valor`);
-    expect(page).toHaveTextContent(`${String(JLARDS_STARTING_COPPERS)} Copper and`);
+    expect(page).toHaveTextContent(`${String(JLARDS_STARTING_COPPERS)} Copper cards and`);
     expect(page).toHaveTextContent(`draw ${String(JLARDS_HAND)} new cards`);
     expect(page).toHaveTextContent(`${String(JLARDS_DRAFT_PILES)} piles that are different`);
     expect(page).toHaveTextContent(`buy ${String(JLARDS_BUYS_PER_TURN)} card each turn`);

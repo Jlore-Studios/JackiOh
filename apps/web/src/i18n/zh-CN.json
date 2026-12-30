@@ -6539,7 +6539,7 @@
   "How to win": "如何获胜",
   "Reach {goal} Valor, or bring the enemy hero down to 0 Health.": "达到{goal}点勇武，或将敌方英雄的生命值降至0点。",
   "After {turns} turns, counting both players', the player with more Valor wins.": "双方合计进行{turns}个回合后，勇武较多的玩家获胜。",
-  "You both start with the same deck: {coppers} {copper} and {acolytes} {acolyte}. Everything else you buy while you play.": "双方以相同的卡组开始：{coppers}张{copper}和{acolytes}张{acolyte}。其余的牌都在对局中购买。",
+  "You both start with the same deck: {coppers} {copper} cards and {acolytes} {acolyte} cards. Everything else you buy while you play.": "双方以相同的卡组开始：{coppers}张{copper}和{acolytes}张{acolyte}。其余的牌都在对局中购买。",
   "When your deck runs out, your graveyard is shuffled into a new one. A card you buy or play comes back that way, again and again.": "牌库抽空后，你的墓地会洗成新的牌库。你购买或使用过的牌会这样一次又一次地回来。",
   "Units, Spells, Traps and attacks work as in a normal game. In your turn you can also buy from the shop.": "单位、法术、陷阱和攻击与普通对局相同。在你的回合，你还可以从商店购买卡牌。",
   "When you end your turn, the rest of your hand goes to your graveyard and you draw {hand} new cards. Mana you didn't spend is lost.": "当你结束回合时，剩余的手牌会进入你的墓地，然后你抽{hand}张新牌。未使用的法力值会失去。",
