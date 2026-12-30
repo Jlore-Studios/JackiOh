@@ -500,6 +500,61 @@ describe("#1308 the pack-opening scene", () => {
     });
   }
 
+  it("R10191000 the heap stays pinned on a scrolled 844x390 scene", () => {
+    cy.viewport(844, 390);
+    cy.clock();
+    const batch = [openedPack(), openedPack(), openedPack()];
+    cy.mount(
+      <PackScene
+        pack="Core"
+        opened={batch[0]!}
+        busy={false}
+        error={null}
+        left={1}
+        batch={batch}
+        onTear={() => undefined}
+        onNext={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    // A short landscape screen scrolls to reach Skip to haul; the scroll stays when the haul mounts.
+    cy.get(ts(packTestid.pack)).should("exist");
+    cy.tick(PACK_TEAR_MS);
+    // R3349000: the fixture's Mythic pull tears into its takeover first; a tap moves on to the grid.
+    cy.get(`${ts(packTestid.takeover)} [data-testid="fullscreen-art"]`).click();
+    cy.get(ts(packTestid.slots)).should("exist");
+    cy.get(ts(packTestid.scene)).then(($scene) => {
+      $scene[0]!.scrollTop = $scene[0]!.scrollHeight;
+    });
+    cy.get(ts(packTestid.scene)).should(($scene) => {
+      expect($scene[0]!.scrollTop, "the scene is scrolled").to.be.greaterThan(0);
+    });
+    cy.get(ts(packTestid.skipHaul)).click({ scrollBehavior: false });
+    cy.get(ts(packTestid.heap)).should("exist");
+    cy.get(ts(packTestid.heapTotal)).should("have.text", `${String(3 * PACK_SLOTS)} cards`);
+    cy.get(ts(packTestid.heap)).should(($heap) => {
+      const doc = $heap[0]!.ownerDocument;
+      const win = doc.defaultView!;
+      const total = doc.querySelector(ts(packTestid.heapTotal))!;
+      expect(onScreen(total.getBoundingClientRect(), win), "the total is on the screen").to.equal(true);
+      const covers = [ts(packTestid.bars), ts(packTestid.close)].map((selector) => ({
+        selector,
+        rect: doc.querySelector(selector)!.getBoundingClientRect(),
+      }));
+      for (const words of textRects(total)) {
+        for (const { selector, rect } of covers) {
+          expect(edgeOverlaps(rect, words), `${selector} covers "${total.textContent ?? ""}"`).to.equal(false);
+        }
+      }
+    });
+    expectNoSidewaysScroll();
+    // A press skips the heap into the haul, whole underneath with no hold left.
+    cy.get(ts(packTestid.heap)).click();
+    cy.get(ts(packTestid.heap)).should("not.exist");
+    cy.get(ts(packTestid.haul)).should("not.have.attr", "data-heaped");
+    cy.get(".pack-haul__face").should("have.length", 3 * PACK_SLOTS);
+  });
+
   it("R10191000 a Rare's back charges and turns away in plain sight, and the white comes in with its face", () => {
     // On the real clock: the turn's layers stay mounted after it, so nothing here races its timer.
     mountScene({ ...openedPack(), slots: openedPack().slots.map((slot) => ({ ...slot, rarity: "Rare", grant: { kind: "card" } })) });
