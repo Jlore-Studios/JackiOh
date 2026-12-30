@@ -20,8 +20,8 @@ use jackioh_engine::{BackrowView, EMOTE_HAND_SIZE, GameState, PLAYER_IDS, Player
 use serde::{Deserialize, Serialize};
 
 use crate::cosmetics::{
-    Cosmetic, CosmeticKind, OwnedCosmetics, default_of, level_of_pick, offered, owned_emote_hand, owns,
-    owns_portrait, portrait_of, registry, worn_level,
+    Cosmetic, CosmeticKind, FreezeIndex, OwnedCosmetics, default_of, level_of_pick_indexed, offered,
+    owned_emote_hand, owns, owns_portrait, portrait_of, registry, worn_level,
 };
 use crate::deck::DeckSlots;
 
@@ -217,17 +217,22 @@ impl SeatLoadout {
     }
 
     pub fn defaults_of(registry: &[Cosmetic]) -> SeatLoadout {
+        Self::of_index(&FreezeIndex::of(registry))
+    }
+
+    /// R1834002: [`defaults_of`] over an index built once: the ten slot defaults from one pass.
+    pub(crate) fn of_index(index: &FreezeIndex<'_>) -> SeatLoadout {
         SeatLoadout {
-            table: default_of(registry, CosmeticKind::Table).to_string(),
-            field: default_of(registry, CosmeticKind::Field).to_string(),
-            card_back: default_of(registry, CosmeticKind::CardBack).to_string(),
-            foil: default_of(registry, CosmeticKind::Foil).to_string(),
-            finish: default_of(registry, CosmeticKind::Finish).to_string(),
-            border: default_of(registry, CosmeticKind::Border).to_string(),
-            starship_hull: default_of(registry, CosmeticKind::StarshipHull).to_string(),
-            starship_livery: default_of(registry, CosmeticKind::StarshipLivery).to_string(),
-            starship_trail: default_of(registry, CosmeticKind::StarshipTrail).to_string(),
-            starship_piece_skin: default_of(registry, CosmeticKind::StarshipPieceSkin).to_string(),
+            table: index.default(CosmeticKind::Table).to_string(),
+            field: index.default(CosmeticKind::Field).to_string(),
+            card_back: index.default(CosmeticKind::CardBack).to_string(),
+            foil: index.default(CosmeticKind::Foil).to_string(),
+            finish: index.default(CosmeticKind::Finish).to_string(),
+            border: index.default(CosmeticKind::Border).to_string(),
+            starship_hull: index.default(CosmeticKind::StarshipHull).to_string(),
+            starship_livery: index.default(CosmeticKind::StarshipLivery).to_string(),
+            starship_trail: index.default(CosmeticKind::StarshipTrail).to_string(),
+            starship_piece_skin: index.default(CosmeticKind::StarshipPieceSkin).to_string(),
         }
     }
 
@@ -512,7 +517,7 @@ impl SeatPicks {
 ///  - R3335000: a Starship slot wears the account's pick if owned (no deck carries one);
 ///  - each card of the deck wears its own pick of a kind when owned on the card (R1655000, R1953001);
 ///  - R3015005: it wears one level, frozen by its id with no augments: the level its own pick names, an older
-///    shape mapped as [`level_of_pick`] maps it, else Full art's first level on a full-art card while the
+///    shape mapped as [`level_of_pick`](crate::cosmetics::level_of_pick) maps it, else Full art's first level on a full-art card while the
 ///    Full-art cards setting is on; the highest of that level and the ones below it that the card is offered
 ///    and owns ([`worn_level`]), and none when no level is.
 pub fn freeze_loadout(
@@ -523,18 +528,15 @@ pub fn freeze_loadout(
     card_picks: &[CardPicks],
     deck_cards: &[String],
 ) -> Loadout {
-    let entry_of = |kind: CosmeticKind, id: &str| {
-        registry
-            .iter()
-            .find(|cosmetic| cosmetic.kind == kind && cosmetic.id == id)
-    };
+    let index = FreezeIndex::of(registry);
+    let entry_of = |kind: CosmeticKind, id: &str| index.entry(kind, id);
     let owned_pick = |kind: CosmeticKind, id: Option<&str>, card: Option<&str>| -> Option<String> {
         let cosmetic = entry_of(kind, id?)?;
         owns(cosmetic, card, owned).then(|| cosmetic.id.clone())
     };
-    let default = |kind: CosmeticKind| default_of(registry, kind).to_string();
+    let default = |kind: CosmeticKind| index.default(kind).to_string();
 
-    let mut seat = SeatLoadout::defaults_of(registry);
+    let mut seat = SeatLoadout::of_index(&index);
     for kind in DECK_SLOT_KINDS {
         let worn = match deck.and_then(|deck| deck.get(kind)) {
             Some(picked) => owned_pick(kind, Some(picked), None),
@@ -567,7 +569,7 @@ pub fn freeze_loadout(
             .and_then(|picks| picks.full_art.clone())
             .unwrap_or(FullArtPick::On(account.full_art));
         let augments = own.map_or(&[][..], |picks| picks.augments.as_slice());
-        let named = level_of_pick(registry, card, Some(&pick), augments);
+        let named = level_of_pick_indexed(&index, registry, card, Some(&pick), augments);
         if let Some(level) = worn_level(registry, named, |level| {
             offered(level, Some(card)) && owns(level, Some(card), owned)
         }) {
