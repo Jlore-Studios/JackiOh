@@ -11056,6 +11056,32 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10323,
+          10314,
+          10311,
+          10286,
+          10268,
+          10229,
+          10205,
+          9604,
+          9612,
+          9614
+        ],
+        "building": [
+          9604,
+          9612,
+          9614
+        ],
+        "ends": "2026-12-30T09:17:28Z",
+        "paths": [
+          "apps/web/README.md",
+          "e2e/README.md",
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-30T07:17:28Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-30T07:04:17Z",
