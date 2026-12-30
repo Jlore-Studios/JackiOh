@@ -2706,6 +2706,26 @@ fn redact_event(
             rebuild(shown)
         }
 
+        // §19.6: a purchase is public, its card's id only while its card can be read.
+        GameEventType::Bought => {
+            if !hidden(&instance) {
+                return event.clone();
+            }
+            hide(&mut shown, &["instanceId"]);
+            rebuild(shown)
+        }
+
+        // §19.1: a hand that left for the graveyard may have come round and be back in the library or a hand.
+        GameEventType::HandCleared => {
+            let ids = texts_at(&shown, "instanceIds").unwrap_or_default();
+            if !ids.iter().any(|id| hidden(id)) {
+                return event.clone();
+            }
+            let ids = ids.into_iter().map(|id| if hidden(&id) { HIDDEN_ID.to_string() } else { id });
+            shown.insert("instanceIds".to_string(), ids.collect());
+            rebuild(shown)
+        }
+
         // Id and definition go together; `cardResolved` (§10.5 step 7) is judged where the card is now (R97).
         // `player` and `permanent` (R61) are not identity; `radiant` is.
         GameEventType::CardResolved => {
@@ -3071,6 +3091,13 @@ fn redact_event(
         | GameEventType::MarketCreditsChanged
         // R7769005: a gain of a resource other than mana is a player, a kind and a number.
         | GameEventType::ResourceGained
+        // §19.6: the shop and both sides' counts are public.
+        | GameEventType::ValorChanged
+        | GameEventType::ProphetChanged
+        | GameEventType::BuysChanged
+        | GameEventType::GloryReached
+        | GameEventType::PileLocked
+        | GameEventType::LibraryRecycled
         // R1853003, R1861000: a sold card ceased where both saw it go, as a burned one (R317).
         | GameEventType::MarketSold => event.clone(),
         // R1843002: a flight names a player and what it leaves the other.
@@ -3564,6 +3591,8 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
         trades: trades_view(state, player_id),
         // R1853000, R1853003: the open Marketplace, as the viewer reads it.
         marketplace: crate::marketplace::marketplace_view(state, player_id),
+        // §19.6.
+        jlards: crate::jlards::view::jlards_view(state, player_id),
         // R3554000, R3554002: the hole and the slash, public on both seats.
         black_hole: state
             .black_hole

@@ -959,7 +959,6 @@ async fn r9257000_a_duel_passes_over_a_bot_in_a_lobby() {
         Player::Bot { profile_id: Some(near.clone()), name: "B".to_string(), strength: 1 },
     ];
     start_game(&app, seats, |taken| panic!("free: {taken:?}")).await.expect("a lobby");
-    // No match between two bots seats it either.
     assert_eq!(kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"), None);
 
     let (person, _) = new_person(&app, 1000.0).await;
@@ -972,7 +971,6 @@ async fn r9257000_a_duel_passes_over_a_bot_in_a_lobby() {
 async fn r1453_a_start_that_fails_lets_the_bot_go() {
     let (app, person, _, bot) = even_pair().await;
     ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
-    // The claim put the bot in the match; the player's in-match write fails.
     let refused = Arc::new(AtomicBool::new(false));
     let once = Arc::clone(&refused);
     fake_lock(&app).await.on_call = Some(Arc::new(move |method: &str| {
@@ -1140,7 +1138,6 @@ async fn a_game_against_a_ladder_bot_reads_that_bot_and_not_the_pool() {
     seeded_pool(&app).await;
     assert_eq!(bot_reads(&app, &person, &bot).await, [(0, 1), (0, 1)], "a start, then a rebuild");
 
-    // Two bots are one read between them.
     let first = new_bot(&app, BotSpec::rated(1000.0)).await;
     let second = new_bot(&app, BotSpec::rated(1100.0)).await;
     assert_eq!(bot_reads(&app, &first, &second).await, [(0, 1), (0, 1)], "a start, then a rebuild");
@@ -1841,7 +1838,6 @@ async fn r1555000_a_bot_match_plays_with_no_person_and_rates_both_bots() {
     let sides = serde_json::to_value(&rated.sides).expect("the sides");
     assert_eq!(sides[0]["pilot"], "ai", "{sides}");
     assert_eq!(sides[1]["pilot"], "ai", "{sides}");
-    // Rated sides follow the seats.
     let winner_side = usize::from(!winner_is_p1);
     assert_eq!(sides[winner_side]["botId"], json!(winner), "{sides}");
     assert_eq!(sides[1 - winner_side]["botId"], json!(loser), "{sides}");
@@ -2200,7 +2196,6 @@ mod r1989000_the_seed_coin_seats_the_bot {
     async fn r1989000_a_fixed_seed_set_seats_both_orders_and_the_same_seed_seats_the_same_way() {
         let _seeds = SEED_MAP.lock().await;
         let app = app_with_bots(true).await;
-        // One free bot per round, and a seated bot stays seated.
         let mut seen_person_first = false;
         let mut seen_bot_first = false;
         for (index, seed) in SEEDS.into_iter().enumerate() {

@@ -62,7 +62,6 @@ describe("#7195 the secret badges explain themselves on tap", () => {
 
     fireEvent.click(badge);
     const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
-    // The bubble carries the badge's own choice-naming text, and the badge is unchanged.
     expect(bubble.textContent).toBe(badge.textContent);
     expect(bubble).toHaveTextContent("Secret: Greed");
     expect(badge).toHaveTextContent("Secret: Greed");

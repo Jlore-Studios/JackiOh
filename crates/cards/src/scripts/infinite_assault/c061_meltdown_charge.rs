@@ -62,7 +62,6 @@ mod tests {
 
         #[test]
         fn r4587001_one_round_and_one_more_for_each_mana_left() {
-            // 4 mana, 3 paid: 1 left, so 2 rounds of 2.
             let mut s = board(false, 4);
             s.play(ID, json!({}));
             s.expect_health(P1, HERO_HEALTH - 4);

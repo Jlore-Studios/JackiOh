@@ -357,7 +357,6 @@ describe("#6015 refresh-weights.mjs: the shard tables from the super runs' logs"
     expect(refresh.readProvenance(together, "WEIGHTS")).toBe(newer);
     expect(refresh.readProvenance(together, "COMPONENT_WEIGHTS")).toBe(newer);
     expect(refresh.provenanceDrift(together)).toBeUndefined();
-    // Whatever the date, two blocks stamped alike agree.
     expect(refresh.provenanceDrift(both(source, older))).toBeUndefined();
 
     const onlyWeights = refresh.replaceProvenance(both(source, older), "WEIGHTS", newer);

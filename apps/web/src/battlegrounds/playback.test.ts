@@ -178,7 +178,6 @@ describe("the playback of a fight", () => {
     const steps = views.length;
     expect(steps).toBeGreaterThanOrEqual(fight.result.attacks);
     const whole = bgConstants().combatSecondsMax * 1000;
-    // With the host's deadline, with none, and with one already past.
     for (const [deadline, given] of [
       [null, whole],
       [whole * 10, whole],
@@ -212,7 +211,6 @@ describe("the playback of a fight", () => {
   it("R9261000 a step seen sooner leaves its time to the others", () => {
     const plan = [400, 200, 400];
     expect(plan.map((_, at) => slotOf(plan.slice(0, at).reduce((sum, ms) => sum + ms, 0), 1000, plan, at))).toEqual(plan);
-    // With half of the time gone, each has half of its own.
     expect(slotOf(500, 1000, plan, 0)).toBe(200);
     expect(slotOf(900, 1000, plan, 1)).toBeCloseTo(100 / 3);
     // No longer than its own where there is time to spare.
@@ -384,7 +382,6 @@ describe("the playback of a fight", () => {
     for (const view of views) {
       expect(view.defs?.[OGRE]?.base).toEqual({ ...printed?.base, ...numbers[OGRE].base });
       expect(view.defs?.[OGRE]?.radiant).toEqual({ ...printed?.radiant, ...numbers[OGRE].radiant });
-      // A card the fight gives no numbers is left to its catalog card.
       expect(view.defs?.[VANILLA]).toEqual(own[VANILLA]);
     }
     expect(new Set(views.map((view) => view.defs)).size).toBe(1);

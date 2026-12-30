@@ -155,7 +155,7 @@ impl FullArtPick {
 /// and emblem), `StarshipTrail` (engine glow and launch trail) and `StarshipPieceSkin` (modules' recolour).
 /// R10039000: two account kinds dress the account itself, its `ProfilePicture` and the `ProfileFrame` around it.
 /// R10041002: an emote the account may bring (`Emote`), one of the eight of its hand.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
     derive(ts_rs::TS),
@@ -686,15 +686,48 @@ pub fn level_of_pick<'r>(
     full_art: Option<&FullArtPick>,
     augments: &[String],
 ) -> Option<&'r Cosmetic> {
-    let level = |id: &str| {
-        registry
-            .iter()
+    level_of_pick_in(&registry, registry, card, full_art, augments)
+}
+
+/// The point lookups [`level_of_pick_in`] makes. The registry answers each with a scan, right for one card; a
+/// match's freeze, which asks for every card of a deck, answers them from its index (`loadout::FreezeIndex`).
+pub(crate) trait LevelLookups<'r> {
+    /// The first entry with this id.
+    fn by_id(&self, id: &str) -> Option<&'r Cosmetic>;
+    /// The first level with this id.
+    fn level(&self, id: &str) -> Option<&'r Cosmetic>;
+    /// What [`full_art_of`] answers for `card`.
+    fn full_art(&self, card: &str) -> Option<&'r Cosmetic>;
+}
+
+impl<'r> LevelLookups<'r> for &'r [Cosmetic] {
+    fn by_id(&self, id: &str) -> Option<&'r Cosmetic> {
+        self.iter().find(|cosmetic| cosmetic.id == id)
+    }
+
+    fn level(&self, id: &str) -> Option<&'r Cosmetic> {
+        self.iter()
             .find(|cosmetic| cosmetic.id == id && cosmetic.level.is_some())
-    };
+    }
+
+    fn full_art(&self, card: &str) -> Option<&'r Cosmetic> {
+        full_art_of(self, card)
+    }
+}
+
+/// [`level_of_pick`], its point lookups answered by `lookups`; a step up still walks `registry`'s [`ladder`].
+pub(crate) fn level_of_pick_in<'r>(
+    lookups: &impl LevelLookups<'r>,
+    registry: &'r [Cosmetic],
+    card: &str,
+    full_art: Option<&FullArtPick>,
+    augments: &[String],
+) -> Option<&'r Cosmetic> {
+    let level = |id: &str| lookups.level(id);
     let mut worn = match full_art {
         None | Some(FullArtPick::On(false)) => None,
-        Some(FullArtPick::On(true)) => full_art_of(registry, card).and(level(VERSION_FULL_ART_ID)),
-        Some(FullArtPick::Id(id)) => match registry.iter().find(|cosmetic| cosmetic.id == *id) {
+        Some(FullArtPick::On(true)) => lookups.full_art(card).and(level(VERSION_FULL_ART_ID)),
+        Some(FullArtPick::Id(id)) => match lookups.by_id(id) {
             Some(cosmetic) if cosmetic.level.is_some() => Some(cosmetic),
             Some(cosmetic)
                 if cosmetic.kind == CosmeticKind::FullArt && cosmetic.card.as_deref() == Some(card) =>
@@ -1342,12 +1375,16 @@ pub fn face_of(registry: &[Cosmetic], picture: Option<&str>, frame: Option<&str>
 /// The Epic full art of `card`, if it has one (R1313000): what a pick of `true` names (R2655000); never the
 /// card's Animated art, also an Epic (R2715000).
 pub fn full_art_of<'r>(registry: &'r [Cosmetic], card: &str) -> Option<&'r Cosmetic> {
-    registry.iter().find(|cosmetic| {
-        cosmetic.kind == CosmeticKind::FullArt
-            && cosmetic.card.as_deref() == Some(card)
-            && cosmetic.rarity == CosmeticRarity::Epic
-            && cosmetic.id.starts_with(FULL_ART_ID_PREFIX)
-    })
+    registry
+        .iter()
+        .find(|cosmetic| cosmetic.card.as_deref() == Some(card) && is_still_full_art(cosmetic))
+}
+
+/// Whether `cosmetic` is some card's Epic full art, the one [`full_art_of`] answers for that card.
+pub(crate) fn is_still_full_art(cosmetic: &Cosmetic) -> bool {
+    cosmetic.kind == CosmeticKind::FullArt
+        && cosmetic.rarity == CosmeticRarity::Epic
+        && cosmetic.id.starts_with(FULL_ART_ID_PREFIX)
 }
 
 /// The cosmetics a duplicate may drop (R1301002): the per-card ones neither default nor starter, in registry
@@ -4629,7 +4666,6 @@ mod tests {
             );
         }
         assert_eq!(new.len(), R10039000_NEW);
-        // An id says its kind.
         let mut misnamed = defaults();
         misnamed.push(Cosmetic {
             rarity: Epic,

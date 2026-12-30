@@ -197,6 +197,12 @@ fn result_reason(outcome: SeatOutcome, reason: GameOverReason, winner: Winner) -
                 "Your opponent escaped the universe and left you behind."
             }
         }
+        // §19.5
+        GameOverReason::Valor => match outcome {
+            SeatOutcome::Draw => "Both players have the same Valor.",
+            SeatOutcome::Win => "You have the most Valor.",
+            SeatOutcome::Loss => "Your opponent has the most Valor.",
+        },
         // R8352001: a puzzle's stop; its goal, not a winner, says how it went.
         GameOverReason::PuzzleSubmitted => "The puzzle was submitted.",
     }
@@ -878,6 +884,15 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             "{attacker}'s attack was canceled",
             vec![p("attacker", target(attacker_id))],
         ),
+        // §19: Jlore Jlards' mana has no maximum.
+        GameEvent::ManaChanged { player, current, .. } if view.jlards.is_some() => {
+            let mana = vec![p("seat", seat(*player)), p("current", *current)];
+            if names.is_you(*player) {
+                s("{seat} have {current} mana", mana)
+            } else {
+                s("{seat} has {current} mana", mana)
+            }
+        }
         GameEvent::ManaChanged { player, current, max } => {
             let mana = vec![p("seat", seat(*player)), p("current", *current), p("max", *max)];
             if names.is_you(*player) {
@@ -1352,6 +1367,35 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
         GameEvent::HookResolving { .. } => return None,
         // R7769005: a watcher's cue; the count's own event, or the shop's prompt, says it.
         GameEvent::ResourceGained { .. } => return None,
+        // §19.3: the shop's purchases and piles are public.
+        GameEvent::Bought { player, def_id, .. } => s(
+            "{seat} bought {card}",
+            vec![p("seat", seat(*player)), p("card", names.def(def_id))],
+        ),
+        GameEvent::PileLocked { pile, through } => s(
+            "The {card} pile is locked through turn {turn}",
+            vec![p("card", names.def(pile)), p("turn", *through)],
+        ),
+        // §19.4
+        GameEvent::ValorChanged { player, total, .. } => cap(s(
+            "{whose} Valor is {value}",
+            vec![p("whose", whose(*player)), p("value", *total)],
+        )),
+        GameEvent::ProphetChanged { player, total, .. } => cap(s(
+            "{whose} Prophet is {value}",
+            vec![p("whose", whose(*player)), p("value", *total)],
+        )),
+        GameEvent::GloryReached { player, threshold } => cap(s(
+            "{whose} Glory at {value} Valor is won",
+            vec![p("whose", whose(*player)), p("value", *threshold)],
+        )),
+        // §19.1
+        GameEvent::LibraryRecycled { player, .. } => cap(s(
+            "{whose} graveyard is shuffled into a new deck",
+            vec![p("whose", whose(*player))],
+        )),
+        // The count of Buys stands in the view, and the hand's leaving is the turn's end.
+        GameEvent::BuysChanged { .. } | GameEvent::HandCleared { .. } => return None,
         // R5865403, R5865402, R7781009: markers; the option's effects and the roll write their own lines
         GameEvent::HeroicOption { .. }
         | GameEvent::OptionTaken { .. }

@@ -410,7 +410,6 @@ mod tests {
         // Past the cap the kept row is gone, as if the cap had cut it.
         timed.game.record.decision_rows.retain(|row| row.at != slow.at);
         assert!(timed.game.subject_rows().all(|row| row.at != slow.at));
-        // The game line still carries the row, with its reason and stats.
         let line = serde_json::to_value(GameLine::of(&timed)).expect("a game line serialises");
         assert_eq!(line["slowestDecisionAt"], slow.at, "{line}");
         let past = line["slowestDecision"]

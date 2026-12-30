@@ -100,7 +100,6 @@ describe("Log: told from its steps", () => {
     expect(texts()).toHaveLength(2);
     rerender(log(1, step(new Set(events.slice(0, 1)))));
     expect(texts()).toHaveLength(3);
-    // One the board shows nothing of is told with the next one it does.
     rerender(log(1, step(new Set(events.slice(1)))));
     expect(texts()).toHaveLength(4);
     rerender(log(1, step()));

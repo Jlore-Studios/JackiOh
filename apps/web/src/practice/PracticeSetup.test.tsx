@@ -129,7 +129,6 @@ describe("R9143000 the setup keeps a saved deck by its id", () => {
       expect(select().value).toBe(picks.at(-1));
       cleanup();
     }
-    // With nothing picked, the list's arrival selects the remembered deck.
     const view = render(setup({ kind: "checking" }));
     expect(select().value).toBe("random");
     view.rerender(setup(ready(older, kept)));

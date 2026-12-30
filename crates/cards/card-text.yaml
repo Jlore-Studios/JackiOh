@@ -19150,8 +19150,8 @@ battlegrounds-025: # Plagiarized: Group Project
     death: I did my part...
   zh:
     name: 抄袭：小组项目
-    base: "回合结束时：使你的其他抄袭单位获得+2/+2。"
-    radiant: "回合结束时：使你的其他抄袭单位获得+4/+4。"
+    base: "回合结束时：使你的其他抄袭单位获得+2/+1。"
+    radiant: "回合结束时：使你的其他抄袭单位获得+4/+2。"
 battlegrounds-026: # Plagiarized: Version History
   flavour: Every change is saved, including the one where it died.
   voice:
@@ -19266,8 +19266,8 @@ battlegrounds-040: # Alpha's Understudy
     death: "Tell Alpha... I practiced."
   zh:
     name: "头狼替补"
-    base: "你打出另一个野兽后，使其和此单位获得+2/+1。"
-    radiant: "你打出另一个野兽后，使其和此单位获得+4/+2。"
+    base: "你打出另一个野兽后，使其和此单位获得+2/+2。"
+    radiant: "你打出另一个野兽后，使其和此单位获得+4/+4。"
 battlegrounds-041: # Apex Committee
   flavour: "They vote on every kill. It has always been unanimous."
   voice:
@@ -19418,7 +19418,7 @@ battlegrounds-064: # Frequent Buyer Card
   zh:
     name: "常客积分卡"
     base: "你每购买第5个单位后，将一张不高于你酒馆等阶的随机单位牌置入你的手牌。"
-    radiant: "你每购买第5个单位后，将2张不高于你酒馆等阶的随机单位牌置入你的手牌。"
+    radiant: "你每购买第3个单位后，将一张不高于你酒馆等阶的随机单位牌置入你的手牌。"
 battlegrounds-065: # Rain Check
   flavour: "Valid tomorrow. Tomorrow is not defined."
   voice:
@@ -19864,6 +19864,116 @@ vaingloriousplus-t-false-vacuum: # False Vacuum
     name: "假真空"
     base: "施放发现异常！，然后将它的另外{copies}张复制置入你的手牌。"
     radiant: "施放光辉发现异常！，然后将它的另外{copies}张光辉复制置入你的手牌。"
+jlorejlards-001: # Copper
+  flavour: It buys very little. It buys everything, eventually.
+  voice:
+    cast: Spend me first.
+  zh:
+    name: 铜币
+    base: 抽到时施放：获得{mana}点法力值。
+    radiant: 抽到时施放：获得{mana}点法力值。
+jlorejlards-002: # Silver
+  flavour: Twice the metal, half the enthusiasm.
+  voice:
+    cast: Second place spends fine.
+  zh:
+    name: 银币
+    base: 抽到时施放：获得{mana}点法力值。
+    radiant: 抽到时施放：获得{mana}点法力值。
+jlorejlards-003: # Gold
+  flavour: Heavy enough that you notice the day you lose it.
+  voice:
+    cast: Ooh. The heavy one.
+  zh:
+    name: 金币
+    base: 抽到时施放：获得{mana}点法力值。
+    radiant: 抽到时施放：获得{mana}点法力值。
+jlorejlards-004: # Diamonds
+  flavour: Forever is a long time to keep a receipt.
+  voice:
+    cast: Do not ask the price.
+  zh:
+    name: 钻石
+    base: 抽到时施放：获得{mana}点法力值。
+    radiant: 抽到时施放：获得{mana}点法力值。
+jlorejlards-005: # Tix
+  flavour: Discontinued everywhere but here.
+  voice:
+    cast: One tix. Admit one legend.
+  zh:
+    name: 门票币
+    base: 抽到时施放：获得{valor}点勇武。
+    radiant: 抽到时施放：获得{valor}点勇武。
+jlorejlards-006: # Robux
+  flavour: Someone's parents are about to read a statement.
+  voice:
+    cast: Purchase successful!
+  zh:
+    name: 罗宝币
+    base: 抽到时施放：获得{valor}点勇武。
+    radiant: 抽到时施放：获得{valor}点勇武。
+jlorejlards-007: # Jlore
+  flavour: The face on it has never once smiled.
+  voice:
+    cast: Behold. The face on the money.
+  zh:
+    name: Jlore币
+    base: 抽到时施放：获得{valor}点勇武。
+    radiant: 抽到时施放：获得{valor}点勇武。
+jlorejlards-008: # Novice Acolyte
+  flavour: Knows two verses and hums the rest.
+  voice:
+    play: Is this the right altar?
+    attack: Um. Smite?
+    death: I had... one more verse.
+  zh:
+    name: 见习侍僧
+    base: 战吼：祈求{prophet}。
+    radiant: 战吼：祈求{prophet}。
+jlorejlards-009: # Perish Priest
+  flavour: He does weddings too. Nobody books twice.
+  voice:
+    play: Gather close, dearly departing.
+    attack: Rest in pieces.
+    death: At last. My own service.
+  zh:
+    name: 殒命牧师
+    base: 战吼：每有一个相邻的单位，便祈求{prophet}。
+    radiant: 战吼：每有一个友方单位，便祈求{prophet}。
+jlorejlards-010: # Prophet Injection
+  flavour: Side effects include knowing how it ends.
+  voice:
+    cast: You may feel a small vision.
+  zh:
+    name: 先知注射
+    base: 祈求{prophet}。复原{refresh}点法力值。
+    radiant: 祈求{prophet}。复原{refresh}点法力值。
+jlorejlards-011: # Mythmaker
+  flavour: Every legend starts with someone who was not there.
+  voice:
+    play: Let me tell you how it happened.
+    attack: And then he struck!
+    death: Make it sound... better.
+  zh:
+    name: 神话编造者
+    base: 亡语：祈求{prophet}。
+    radiant: 亡语：祈求{prophet}。
+jlorejlards-012: # Pomegranate
+  flavour: Six seeds and you are staying the winter.
+  voice:
+    cast: Count the seeds.
+  zh:
+    name: 石榴
+    base: 祈求{prophet}。
+    radiant: 祈求{prophet}。
+jlorejlards-013: # Cursed Pig
+  flavour: The coins it swallowed were never yours.
+  voice:
+    cast: Oink. Your loss.
+  zh:
+    name: 诅咒之猪
+    base: 抽到时施放：失去{valor}点勇武。
+    radiant: 抽到时施放：失去{valor}点勇武。
 emotes:
   vanilla:
     greetings: Hello. I'm Mr. Vanilla. That's it.

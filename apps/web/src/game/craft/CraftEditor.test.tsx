@@ -494,7 +494,6 @@ describe("#7542 the craft ghost follows the pointer on translate", () => {
       // Inside the 8px threshold a press is still a click: no ghost yet.
       fireEvent.pointerMove(window, { pointerId: 1, clientX: 14, clientY: 14 });
       expect(document.querySelector(".craft-ghost")).toBeNull();
-      // Past the threshold the ghost shows at the pointer, on `translate`.
       fireEvent.pointerMove(window, { pointerId: 1, clientX: 60, clientY: 60 });
       const ghost = document.querySelector(".craft-ghost") as HTMLElement | null;
       expect(ghost).not.toBeNull();

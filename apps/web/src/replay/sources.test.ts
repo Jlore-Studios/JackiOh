@@ -281,7 +281,6 @@ describe("the online source", () => {
     await source.page(REPLAY_PAGE_STEPS, REPLAY_PAGE_STEPS);
     expect(source.portraits?.()).toBe(first);
 
-    // A finished match's first page names them before any later page.
     vi.mocked(getReplaySteps).mockResolvedValueOnce(page(0, PORTRAITS));
     const opened = await openOnlineMatchReplay("m-1");
     expect(opened.portraits?.()).toEqual(PORTRAITS);

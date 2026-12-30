@@ -72,7 +72,6 @@ mod e35_go_berserk {
             assert_eq!(side["units"][1]["berserk"], json!(true));
         }
 
-        // It attacks p1's own hero for 5 at p1's next start of turn.
         let mut game = recorder(&state);
         game.play(json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(game.state().players.p1.hero.health, 30);

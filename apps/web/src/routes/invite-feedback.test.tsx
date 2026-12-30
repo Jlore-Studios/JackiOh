@@ -504,7 +504,6 @@ describe("B23 signing out lands on the landing page", () => {
 
 describe("R192 a stated wait lifts by itself", () => {
   it("R192 no tries left says how long to wait, reads the status again when it runs out, and submit comes back", async () => {
-    // Advance deadline timers with the clock.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
     try {
       const wait = 17 * 60_000;
@@ -1041,7 +1040,6 @@ describe("R192 a 503 from a redemption is a pause", () => {
     await waitFor(() => {
       expect(getCodeStatus).toHaveBeenCalledTimes(2);
     });
-    // Disable before the status read returns to block another attempt.
     expect(submit()).toBeDisabled();
     fireEvent.click(submit());
     expect(redeemCode).toHaveBeenCalledTimes(1);
@@ -1164,7 +1162,6 @@ describe("R3147001 an account with no email address adds one before its code", (
 
     const panel = await screen.findByTestId(inviteTestid.addEmail);
     expect(panel).toHaveTextContent("This account has no email address yet.");
-    // There is no address to resend a confirmation to.
     expect(screen.queryByTestId(inviteTestid.resend)).toBeNull();
     expect(screen.getByTestId(inviteTestid.accountEmail)).toHaveTextContent("an account with no email address");
 

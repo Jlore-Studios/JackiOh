@@ -1135,6 +1135,58 @@ impl Scenario {
         self
     }
 
+    /// §19: makes this a game of Jlore Jlards; what was set up stays.
+    pub fn jlards(&mut self) -> &mut Scenario {
+        crate::jlards::open(&mut self.current, crate::jlards::JlardsSetup::default());
+        for player in PLAYER_IDS {
+            let side = &mut self.current.players[player];
+            side.resource_mana = Some(side.mana.current);
+            side.mana.max = crate::mana::max_mana_for(side);
+        }
+        self
+    }
+
+    /// §19.3: a pile of `copies` of `def_id`.
+    pub fn stock(&mut self, def_id: &str, copies: i32) -> &mut Scenario {
+        let price = crate::catalog::query_cost(crate::catalog::def_of(Some(&self.current), def_id));
+        let jlards = must(
+            self.current.jlards.as_mut(),
+            "a game of Jlore Jlards (`jlards()`)",
+        );
+        jlards.piles.retain(|pile| pile.id != def_id);
+        jlards.piles.push(crate::jlards::Pile {
+            id: def_id.to_string(),
+            kind: crate::jlards::PileKind::Draft,
+            def_id: def_id.to_string(),
+            left: copies,
+            price,
+            locked_through: None,
+        });
+        self
+    }
+
+    /// §19.4: owes no reward.
+    pub fn set_valor(&mut self, player: PlayerId, valor: i32, prophet: i32) -> &mut Scenario {
+        let jlards = must(
+            self.current.jlards.as_mut(),
+            "a game of Jlore Jlards (`jlards()`)",
+        );
+        let side = &mut jlards.sides[player];
+        side.valor = valor;
+        side.prophet = prophet;
+        self
+    }
+
+    pub fn buy(&mut self, pile: &str, radiant: bool) -> &mut Scenario {
+        let active = self.current.active;
+        let body = ActionBody::Buy {
+            pile: pile.to_string(),
+            radiant: radiant.then_some(true),
+        };
+        self.action(body, active, &format!("buy {pile} for {}", active.as_str()));
+        self
+    }
+
     pub fn start_turn(&mut self) -> &mut Scenario {
         self.direct(|sink| {
             let active = sink.state.active;
@@ -1855,7 +1907,6 @@ mod tests {
 
         #[test]
         fn routes_a_field_entry_by_its_defs_type_and_row_overrides_it() {
-            // core-006, a Field Spell, goes to the backrow.
             let s = scenario(json!({
                 "p1": {
                     "field": [{ "defId": "core-006", "row": "backrow", "lane": 1 }, { "defId": "core-025", "lane": 1 }],
@@ -1884,7 +1935,6 @@ mod tests {
                 },
             }));
 
-            // Two piles, not four zones.
             assert_eq!(def_ids(&pile_at(&s, PlayerId::P1, 1)), ["core-025", "core-043"]);
             assert_eq!(def_ids(&pile_at(&s, PlayerId::P1, 4)), ["core-025", "core-056"]);
             assert!(s.unit("p1", 2).is_none());
@@ -1939,7 +1989,6 @@ mod tests {
 
             let buried = pile_at(&s, PlayerId::P1, 1)[1].clone();
             assert_eq!(buried.def_id, "core-043");
-            // R13: dormant keeps its damage and position.
             assert_eq!(buried.damage, 4);
             assert_eq!(buried.position, Some(Position::Def));
             assert_ne!(s.unit("p1", 1).map(|card| card.id), Some(buried.id.clone()));
@@ -1958,7 +2007,6 @@ mod tests {
                 "add `stack: true` to entry [1]",
             );
 
-            // `stack: true` first: nothing under it, no lane.
             expect_throw_with(
                 || {
                     scenario(json!({ "p1": { "field": [{ "def": "core-025", "stack": true }] } }));
@@ -2037,7 +2085,6 @@ mod tests {
             assert_eq!(cost(&at("library")), 0);
             assert_eq!(at("graveyard").cost_mod, 2);
             assert_eq!(cost(&at("graveyard")), 6);
-            // Both layers at once.
             assert_eq!((at("exile").cost_mod, at("exile").cost_override), (-1, Some(1)));
             assert_eq!(cost(&at("exile")), 0);
 
@@ -2157,7 +2204,6 @@ mod tests {
             let mut poor =
                 scenario(json!({ "p1": { "hand": ["core-025"], "mana": 3, "field": [anchor()] } }));
             poor.expect_refused_with(|s| s.play("core-025", json!({})), "more than your mana");
-            // The refusal leaves the state alone.
             poor.expect_in_zone("core-025", "hand").expect_mana("p1", 3);
 
             // M4-T4: a card that costs more than all of it.
@@ -2354,7 +2400,6 @@ mod tests {
             let mut s = scenario(json!({ "p1": { "hand": ["core-025"], "field": [anchor()] } }));
             s.play("core-025", json!({}));
             s.expect_events(json!(["cardPlayed", "summoned"]));
-            // A subsequence: manaChanged sits between them.
             s.expect_events(json!(["manaChanged", "summoned"]));
             expect_throw_with(
                 || {
@@ -2522,7 +2567,6 @@ mod tests {
 
             open_prompt(&mut s);
             s.expect_refused_with(|s| s.answer(json!("b")), "has no such option");
-            // A refusal lacking the words still fails.
             expect_throw_with(
                 || {
                     s.expect_refused_with(|s| s.answer(json!("b")), "Taunt");

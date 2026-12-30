@@ -9,6 +9,7 @@
 
 import type { Action, ActionBody, CardDefs, EmoteId, GameEvent, PlayerId, PlayerView, SetName } from "@jackioh/shared";
 import type { Handicap } from "@jackioh/engine/config";
+import type { JlardsSetup } from "../wire/generated/JlardsSetup.ts";
 import type { JudgeVerdict } from "../wire/generated/JudgeVerdict.ts";
 
 import { messageOf } from "../net/errors.ts";
@@ -35,6 +36,8 @@ export type CreateGameArgs = {
    * engine validates it (R184) and folds it into the replay like the decks.
    */
   handicaps?: Partial<Record<PlayerId, Handicap>>;
+  /** Makes the game Jlore Jlards, whose `decks` are empty. */
+  jlards?: JlardsSetup;
 };
 
 export type EnginePort = {

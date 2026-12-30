@@ -328,7 +328,6 @@ fn r3888000_a_combo_number_is_not_drawn_on_the_field() {
     assert!(number(&played_offers(&state, &hand.id, DEGRADE)));
     assert!(!number(&offers(&state, &field.id, UPGRADE)));
     assert!(!number(&offers(&state, &field.id, DEGRADE)));
-    // Its stats still last.
     assert!(row(&offers(&state, &field.id, UPGRADE), TuneRow::Stats));
 }
 
@@ -428,7 +427,6 @@ fn r3888000_rush_and_charge_are_drawn_on_the_field_only_the_turn_the_unit_entere
         &offers(&state, &reborn.id, DEGRADE),
         TuneItem::Remove(KeywordKind::Rush)
     ));
-    // In a hand it is still to enter.
     let hand = place(&mut state, &rusher(), At::Hand);
     assert!(item(
         &offers(&state, &hand.id, DEGRADE),

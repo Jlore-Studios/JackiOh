@@ -1630,8 +1630,11 @@ pub struct MoveToZoneOptions {
 
 /// R2618000: whose graveyard a card lands in if not its owner's: its controller's, from the field or the
 /// resolving zone (its player, or a thief, E2), landing as theirs (as a Bounce does, R747) so a replacement
-/// (B5 E5, R460) reads that player's card. `None`: the owner's (R12).
-fn graveyard_keeper(instance: &CardInstance, zone: OffFieldZone) -> Option<PlayerId> {
+/// (B5 E5, R460) reads that player's card. `None`: the owner's (R12), always so in Jlore Jlards (R10370002).
+fn graveyard_keeper(state: &GameState, instance: &CardInstance, zone: OffFieldZone) -> Option<PlayerId> {
+    if crate::jlards::is_jlards(state) {
+        return None;
+    }
     match (zone, &instance.zone) {
         (OffFieldZone::Graveyard, Zone::Field { .. } | Zone::Resolving { .. }) => Some(instance.controller),
         _ => None,
@@ -1653,7 +1656,7 @@ pub fn move_to_zone(
     let (from, held_by) = (instance.zone.z(), instance.zone.player());
     let was_on_field = from == ZoneName::Field;
     let token = is_unit_token(state, instance);
-    let keeper = graveyard_keeper(instance, zone);
+    let keeper = graveyard_keeper(state, instance, zone);
     remove_from_any_zone(state, instance);
     // R174: leaving the field ends the stay.
     if was_on_field {

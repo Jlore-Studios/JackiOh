@@ -252,7 +252,6 @@ describe("R3100000 the coach's trades are the engine's own combat", () => {
     }
     expect(viewFor(state, "p1").result?.winner).toBe("p1");
 
-    // One more life and the same two blows leave the hero standing.
     const short = laid("r3100000-short", { p1: [DUELIST, DUELIST], p2: [], hero: { health: 6, armor: 2 } });
     expect(lethalOnBoard(coachCtx(short))).toBe(false);
   });

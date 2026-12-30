@@ -117,7 +117,6 @@ fn r7860006_abandon_share() {
             game.ending = GameEnding::Abandon;
         }
     });
-    // A loss is no abandon.
     let lost = games(20, |_, game| game.ending = GameEnding::Loss);
     assert_eq!(level(&lost, &quiet(), ConductSignal::Abandons), ConductLevel::Clear);
 }
@@ -131,7 +130,6 @@ fn r7860007_early_concede_share() {
         }
     };
     holds_share(ConductSignal::EarlyConcedes, 20, at_permille(BOT_EARLY_CONCEDE_BREACH_PERMILLE, 20), early);
-    // A concede on the early-concede turn or later is none.
     let late = games(20, |_, game| {
         game.ending = GameEnding::Concede;
         game.ended_turn = BOT_EARLY_CONCEDE_TURN;
@@ -160,7 +158,6 @@ fn r7860008_objection_share_and_its_minimum() {
     assert!(!reading.judged, "under the person minimum");
     assert_eq!(reading.level, ConductLevel::Clear);
     assert_eq!(next(&window, BotStanding::Good), BotStanding::Good);
-    // One more person game, objected, is judged and breaches.
     let window = games(20, |i, game| {
         game.vs_person = i <= few;
         game.objected = i <= few;
@@ -268,7 +265,6 @@ fn r7860012_each_standing_transition() {
     assert_eq!(disabling.suspension_ms, None);
     assert_eq!(next(&clean_games, BotStanding::Disabled), BotStanding::Disabled);
     assert_eq!(lapse(BotStanding::Disabled, Some(0), until), None);
-    // The wire's names are the table's.
     for each in BotStanding::ALL {
         assert_eq!(BotStanding::parse(each.as_str()), Some(each));
         assert_eq!(serde_json::to_value(each).expect("serializes"), serde_json::json!(each.as_str()));
@@ -292,10 +288,8 @@ fn r7860012_two_breaches_at_once_suspend() {
         assert_eq!(decision.standing, BotStanding::Suspended, "{prior:?}");
         assert_eq!((decision.strikes, decision.suspension_ms), (1, Some(BOT_SUSPENSION_BASE_MS)));
     }
-    // One of them alone throttles.
     let one = games(BOT_CONDUCT_MIN_GAMES, |_, game| game.idle_turns = TURNS);
     assert_eq!(next(&one, BotStanding::Good), BotStanding::Throttled);
-    // Under the minimum sample neither is judged.
     let few = games(BOT_CONDUCT_MIN_GAMES - 1, |_, game| {
         game.clock_turns = 4;
         game.idle_turns = TURNS;

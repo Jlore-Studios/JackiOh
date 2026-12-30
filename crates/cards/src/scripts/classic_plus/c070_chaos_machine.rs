@@ -114,7 +114,6 @@ mod tests {
             assert_eq!(tunes(s.last_events(), "upgraded").len(), 1);
             s.end_turn();
             assert_eq!(s.state().active, P1);
-            // p2's end of turn: nothing. p1's start of turn: one pair.
             assert_eq!(tunes(s.last_events(), "upgraded").len(), 1);
             assert_eq!(tunes(s.last_events(), "degraded").len(), 1);
             let down = tunes(s.last_events(), "degraded");

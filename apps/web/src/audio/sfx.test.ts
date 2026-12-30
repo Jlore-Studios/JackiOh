@@ -1196,7 +1196,6 @@ describe("R3334000 the Starship's moments", () => {
       expect(SFX[id].gain, id).toBe(STARSHIP_GAIN[id]);
       for (const params of [...PARAM_SETS, { amount: SHIP_SIZE_MAX }, { amount: Number.NaN }, { pan: -0.6 }]) runs.push(starshipRun(id, params));
     }
-    // Every count of pieces a dock may name, and past it.
     for (let amount = 0; amount <= SHIP_SIZE_MAX + 1; amount += 1) runs.push(starshipRun("starshipDock", { amount }));
     expect([
       ...runs.flatMap(subsetProblems),

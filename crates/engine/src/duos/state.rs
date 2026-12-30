@@ -207,6 +207,7 @@ fn create_duel(
         dealt,
         last_boards: None,
         glitch_boards: None,
+        jlards: None,
         // Co-op: no sandbox (R923000), deck mark (R2702000), snapshot (R3049000), set names (R4595000) or
         // format (R6369000).
         sandbox: None,

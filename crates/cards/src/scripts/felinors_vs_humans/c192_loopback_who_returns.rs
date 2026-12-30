@@ -121,7 +121,6 @@ mod tests {
         fn r4594004_the_return_gains_3_3_and_reborn() {
             let mut s = standing(false, "loopback-return");
             kill(&mut s);
-            // The reset body at 1 health, +3/+3.
             assert_eq!(stats(&s), (6 + 3, 1 + 3));
             assert!(has_reborn(&s), "Reborn again");
         }

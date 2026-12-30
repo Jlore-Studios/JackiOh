@@ -259,7 +259,6 @@ describe("R2205000 the discovery coach", () => {
     state = coachObserve(script, state, ctx(aiTurn(2), [shieldPopped], [], true));
     expect(state.found).toContain("y");
     expect(state.discoveryQueue).toEqual([]);
-    // The player's move starts the count again.
     state = coachObserve(script, state, ctx(myTurn(3), [played]));
     expect(state.discoveryQueue).toEqual(["x"]);
   });

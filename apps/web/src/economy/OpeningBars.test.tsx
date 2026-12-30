@@ -238,7 +238,6 @@ describe("#1658 the opening's two bars", () => {
     expect(screen.getByTestId(`${ID}-cosmetic`)).toHaveAttribute("data-state", "resting");
     expect(progress("card")).toBe(13);
     expect(kinds().sort()).toEqual(["cardToken", "cosmeticToken"]);
-    // The strongest of the two stings, once.
     expect(engine.playSfx).toHaveBeenCalledTimes(1);
     expect(engine.playSfx).toHaveBeenCalledWith("sting", { tier: "epic" });
   });
@@ -294,7 +293,6 @@ describe("#1953 the opening's HUD", () => {
     expect(screen.getByTestId(`${ID}-card`)).toHaveAttribute("data-state", "resting");
     expect(engine.playSfx).not.toHaveBeenCalled();
 
-    // No transform or filter to hold its flights.
     const body = ruleBody(".opening-hud");
     expect(body).toMatch(/position:\s*fixed/);
     expect(body).toMatch(/(^|;)\s*top:\s*0\s*;/);

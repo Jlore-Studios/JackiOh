@@ -1668,7 +1668,6 @@ mod tests {
         check_game_config(parse_matchup("ai-vs-random").unwrap()).unwrap();
     }
 
-    /// R5678003: the yardstick plays its frozen decks (`yardstick-decks.json`), not what the gate deals now.
     #[test]
     fn r5678003_the_yardstick_plays_its_frozen_decks_whatever_the_gate_deals() {
         use jackioh_engine::SetName;
@@ -2060,7 +2059,6 @@ mod tests {
             &shard_of("hard-vs-easy", AI_GATE.clean_seeds, second, false),
         );
 
-        // A game played twice fails the merge and is named.
         let name = "ai-vs-greedy";
         let total = full_seeds(parse_matchup(name).unwrap());
         write(

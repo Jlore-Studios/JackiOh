@@ -105,11 +105,9 @@ mod r3821000_the_view_says_why_your_own_unit_cannot_switch {
         );
 
         assert_eq!(switch_reason(&s, P1, &free), None);
-        // p1's turn: p2's Indestructible unit would be refused, but no seat is told so.
         assert_eq!(switch_reason(&s, P1, &their_wall), None);
         assert_eq!(switch_reason(&s, P2, &their_wall), None);
 
-        // p2's turn: p2 reads its own unit's refusal; p1 reads none.
         s.end_turn();
         assert_eq!(switch_reason(&s, P2, &their_wall).as_deref(), Some(NO_DEFENSE));
         assert_eq!(switch_reason(&s, P1, &my_wall), None);

@@ -141,7 +141,6 @@ describe("R2784000 #2796 Meditative's and Meditative+'s card animations", () => 
         expect(planCardMotif(entry, entry.view, env), card.defId).toBeNull();
         for (const event of entry.events) expect(planCardFx(event, { entry, view: entry.view, env, D: entry.durationMs }, own), `${card.defId} ${event.type}`).toBeNull();
       });
-      // A readable play draws its entry, and no cue names a card.
       const readable: GameEvent[] = [
         { type: "cardPlayed", player: "p2", instanceId: "ex", defId: card.defId, costPaid: 1 },
         ...fixtureOf(card.play, view, "ex", "p2"),

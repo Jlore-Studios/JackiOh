@@ -74,6 +74,7 @@ const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
 type Allowed = { file: string; text: string; why: string };
 
 const ALLOW: readonly Allowed[] = [
+  { file: "jlards/JlardsSetup.tsx", text: "You both start with the same small deck and buy the rest from a shared shop as you play. First to {goal} Valor wins, or bring the enemy hero down.", why: "the mode's rules, said whole before a game and never picked on the board" },
   { file: "puzzles/GoalPlacard.tsx", text: "Enemy Units left", why: "a count under a puzzle's goal, never picked on the board" },
   { file: "puzzles/words.ts", text: "Defeat the enemy hero", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "Submit with your Units matching the enemy's, lane by lane.", why: "a puzzle's goal, said whole once and never picked on the board" },
@@ -97,7 +98,9 @@ const ALLOW: readonly Allowed[] = [
   { file: "emotes/PortraitPicker.tsx", text: "Hero portrait: {name}", why: "the portrait picker's own label, not a board place" },
   { file: "emotes/PortraitPicker.tsx", text: "Choose a hero portrait", why: "the portrait picker's dialog, not a board place" },
   { file: "emotes/PortraitPicker.tsx", text: "No hero picked ({name})", why: "the portrait picker's choice of none, not a board place" },
-  { file: "routes/collection.tsx", text: "Your favorite hero plays every deck with no hero picked. A hero picked in the deck builder wins.", why: "the Heroes tab's explanation of a collected hero, not a board place" },
+  { file: "collection/FaceTiles.tsx", text: "A hero you own can be your picture too.", why: "a collected hero as a profile picture, not a board place" },
+  { file: "collection/Wardrobe.tsx", text: "Hero", why: "the wardrobe's tab of collected heroes, not a board place" },
+  { file: "collection/Wardrobe.tsx", text: "Your favorite hero plays every deck with no hero picked. Star several to bring a random one of them to each game against other players.", why: "the Hero tab's explanation of a collected hero, not a board place" },
   { file: "game/Board.tsx", text: "Graveyard", why: "the pile's short name printed beside its count; its title reads the helper's words" },
   { file: "game/Board.tsx", text: "Exile", why: "the pile's short name printed beside its count; its title reads the helper's words" },
   { file: "game/Hand.tsx", text: "Hand", why: "the pile's short name printed beside its count; its label reads the helper's words" },
@@ -122,6 +125,7 @@ const ALLOW: readonly Allowed[] = [
   { file: "battlegrounds/shop/hints.ts", text: "{name}: tap a backrow lane to set it.", why: "the shop hint's verb, with no lane number in it" },
   { file: "battlegrounds/shop/HeroSeat.tsx", text: "Your hero", why: "the button that opens the hero's power and augments, not a place the player picks" },
   { file: "battlegrounds/shop/HandRow.tsx", text: "Your hand is empty.", why: "the empty hand's words, not a place label" },
+  { file: "battlegrounds/shop/HandRow.tsx", text: "Hand empty", why: "the empty hand's outline words, as the duel's (R504), not a place label" },
   { file: "battlegrounds/Statistics.tsx", text: "Backrow", why: "the statistics' tab of backrow cards, a card's kind and not a place label" },
   { file: "battlegrounds/Statistics.tsx", text: "Units", why: "the statistics' tab of Units, the card type and not the row" },
   { file: "battlegrounds/terms.ts", text: "Only Units with Flying or Ranged can attack it, until nothing else is left to attack. It can also stand in your backrow", why: "a keyword's meaning on a card, not a place label" },

@@ -155,7 +155,6 @@ describe("R2784000 the damage and removal motifs", () => {
     for (const zone of [testid.zone("you", "backrow", 3), testid.zone("you", "units", 3), testid.zone("opponent", "units", 3), testid.zone("opponent", "backrow", 3)]) {
       expect(flared, zone).toContain(zone);
     }
-    // The target is the opponent's lane-3 unit.
     expect(flared).toContain(testid.card(view.opponent.units[2]?.instanceId ?? ""));
   });
 
@@ -286,7 +285,6 @@ describe("R2784000 the damage and removal motifs", () => {
           expectLinked(splats, testid.card("ex"), splats.length, `${defId} ${hook ?? "play"}`);
         }
       }
-      // Both recipes that plan their own damage number are among the ones read.
       expect([...drew]).toEqual(expect.arrayContaining(["meditative-007", "meditative-049-2"]));
     });
 
@@ -306,7 +304,6 @@ describe("R2784000 the damage and removal motifs", () => {
     for (const motif of FX_DRAWN_MOTIFS) {
       const entry = fixtureEntry(motif, 400);
       expect(planMotif(specOf(motif), entry, entry.view, envOf({ intensity: 0 })), motif).toEqual([]);
-      // Reduced motion gives every entry a duration of 0.
       expect(planMotif(specOf(motif), { ...entry, durationMs: 0 }, entry.view, envOf()), motif).toEqual([]);
     }
   });
@@ -467,7 +464,6 @@ describe("R2784000 a card's table entry plays by the play resolving now", () => 
     const removals = planAll(stream, view).filter(({ entry }) => entry.events.every((event) => event.type === "destroyed"));
     expect(removals).toHaveLength(2);
     expect(removals.map(({ cues }) => cues.filter((cue) => cue.kind === "shot" && cue.shot.motion === "beam").length)).toEqual([1, 0]);
-    // The second still flares the lane's zones and cracks its card.
     const second = removals[1]?.cues ?? [];
     const flared = second.flatMap((cue) => (cue.kind === "burst" && cue.at.kind === "testid" ? [cue.at.testid] : []));
     for (const zone of [testid.zone("you", "backrow", 3), testid.zone("you", "units", 3), testid.zone("opponent", "units", 3), testid.zone("opponent", "backrow", 3)]) {

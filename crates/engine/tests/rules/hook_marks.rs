@@ -645,7 +645,6 @@ fn r2783000_a_cry_paused_by_its_prompt_is_marked_once() {
             player_id: P1,
         },
     );
-    // The answer continues the run: no second marker.
     assert!(markers(&answered.events).is_empty());
     assert_eq!(answered.state.players.p2.hero.health, HERO_HEALTH - 1);
 }
@@ -680,7 +679,6 @@ fn r2783000_start_and_end_of_turn_hooks_are_marked() {
     let late = put_at(&mut state, &dusk().id, slot(P1, Row::Units, 2));
 
     let ended = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));
-    // p1's end of turn, then p2's start, where `dawn` answers.
     assert_eq!(
         markers(&ended.events),
         vec![
@@ -767,7 +765,6 @@ fn r2783000_a_face_down_traps_hook_reaches_its_controller_alone() {
             json!({ "type": "hookResolving", "sourceId": trap.id, "defId": hidden().id, "controller": "p1", "hook": "endOfTurn" })
         ]
     );
-    // The other seat learns neither that the hook ran nor whose.
     let theirs = view_events(&ended.state, P2);
     assert!(view_markers(&ended.state, P2).is_empty());
     assert!(!names_anywhere(&theirs, &trap.id));
@@ -849,7 +846,6 @@ fn r2783000_a_face_down_cloaked_card_is_never_named_to_the_other_seat() {
         causes: Vec::new(),
     });
 
-    // Its controller reads it; the other seat neither marker nor card.
     assert_eq!(
         view_markers(&state, P1),
         vec![
@@ -866,7 +862,6 @@ fn r2783000_a_face_down_cloaked_card_is_never_named_to_the_other_seat() {
 #[test]
 fn r2783000_a_marker_names_its_card_as_the_card_itself_is() {
     let mut state = playing("named");
-    // Public as the hook ran; in p1's hand now.
     let card = in_hand(&mut state, &crier().id, P1);
     state.applied.push(AppliedAction {
         nonce: "hook-marks-named".into(),
@@ -1358,7 +1353,6 @@ fn r3182000_an_activate_whose_cost_took_its_card_out_of_the_game_still_names_tha
         markers(&used.events),
         vec![(token.id.clone(), spent().id, P1, HookKind::Activate)]
     );
-    // All public: both seats read it, as its `destroyed`.
     for viewer in [P1, P2] {
         assert_eq!(
             view_markers(&used.state, viewer),
@@ -1411,7 +1405,6 @@ fn r5189000_an_attackers_when_attacks_and_after_attack_are_marked_around_its_com
         attacked.state.players.p2.hero.health,
         HERO_HEALTH - 2 - charger().base.attack.unwrap_or_default()
     );
-    // Both seats read a public card's markers.
     for viewer in [P1, P2] {
         let hooks: Vec<Value> = view_markers(&attacked.state, viewer)
             .into_iter()
@@ -1657,7 +1650,6 @@ fn r5189000_a_cardless_marker_is_withheld_where_only_a_hidden_card_holds_its_def
     // A copy in p1's hand alone: p2 reads no card of it, so p2's view withholds the marker.
     in_hand(&mut state, &forever().id, P1);
     assert_eq!(marked(&mut state), Some(vec![P2]));
-    // One on the field too, which both seats read.
     put_at(&mut state, &forever().id, slot(P1, Row::Units, 2));
     assert_eq!(marked(&mut state), None);
     // A copy in p1's library alone: neither seat reads it there (§9.1).

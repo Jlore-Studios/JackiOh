@@ -763,6 +763,8 @@ pub struct Prices {
     pub held_effects: Vec<HeldEffectPrice>,
     /// R9740000: the cards the seat could read as the root held them (`root_cards_of`). Empty outside a decision.
     pub root_cards: Vec<CardInstance>,
+    /// R10374000: what the root knows of Jlore Jlards; None in any other game and outside a decision.
+    pub jlards: Option<crate::jlards::JlardsPrices>,
 }
 
 /// R9127000: the gain of one firing of a held effect (`held_effect_prices`), keyed by its holder, its card's
@@ -858,6 +860,7 @@ impl Prices {
         created_since: None,
         held_effects: Vec::new(),
         root_cards: Vec::new(),
+        jlards: None,
     };
 
     /// R9740000: `card` as the root held it, when a line since made it Radiant or fused it (its root definition is
@@ -1883,7 +1886,7 @@ pub fn float_credit(state: &GameState, seat: PlayerId, float: i32, w: &EvalWeigh
 }
 
 /// A Unit's worth by its own stats and keywords at `unit_worth`'s weights, with no layers or damage.
-fn face_worth(attack: i32, health: i32, keywords: &[Keyword], w: &EvalWeights) -> f64 {
+pub(crate) fn face_worth(attack: i32, health: i32, keywords: &[Keyword], w: &EvalWeights) -> f64 {
     let mut value = w.health * f64::from(health) + w.armor_point * f64::from(armor_of(keywords));
     if !has_keyword(keywords, KeywordKind::CantAttack) {
         value += w.attack * f64::from(attack);
@@ -8470,6 +8473,13 @@ pub fn evaluate_priced(
             SeatOutcome::Loss => -w.win + turn,
             SeatOutcome::Draw => w.drawn,
         };
+    }
+
+    // R10374000: Jlore Jlards prices no hand or library card, but both sides' Valor, Prophet and whole decks.
+    if state.jlards.is_some() {
+        let weights = crate::jlards::mode_weights(w);
+        return score_board(&AuraTable::with_units(state), seat, next, &weights, prices)
+            + crate::jlards::mode_worth(state, seat, prices);
     }
 
     // #8787: each Unit's view is read once for the whole evaluation; the table lives for this call alone.

@@ -58,7 +58,6 @@ mod r923_granted_tags_md_b15 {
         );
         assert_eq!(live(&state, &granted.id).marked_destroyed, None);
         assert_eq!(live(&state, &untagged.id).marked_destroyed, Some(true));
-        // `upgrade` over a card scope with `tags: [CN]` reaches the granted card only.
         let events = run(
             &mut state,
             upgrade(json_as(
@@ -194,7 +193,6 @@ mod r923_granted_tags_md_b15 {
             Some(vec![Tag::Cn, Tag::Felinor])
         );
 
-        // No ingredient with a granted tag: none on the result.
         let a = new_instance(&mut state, &plain.id, P1, Zone::Gone { player: P1 });
         let b = new_instance(&mut state, &body.id, P1, Zone::Gone { player: P1 });
         let bare = fuse_with(
@@ -239,7 +237,6 @@ mod r923_granted_tags_md_b15 {
         // R351: the controller reads their own face-down trap, tags too.
         assert_eq!(mine["you"]["backrow"][0]["tags"], json!(["CN"]));
 
-        // The opponent reads a back and a count: no tags.
         let theirs = json_of(view_for(&state, P2));
         assert_eq!(theirs["opponent"]["hand"], json!({ "count": 3 }));
         assert_eq!(theirs["opponent"]["backrow"][0]["faceDown"], json!(true));
@@ -266,10 +263,8 @@ mod r924_face_down_picks_md_b16 {
         // CN.
         let trap = put_at(&mut state, &brittle_trap.id, slot(P2, Row::Backrow, 1));
         run(&mut state, grant_id(&trap.id));
-        // A face-up granted-CN unit: the filter refuses it.
         let foe = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         run(&mut state, grant_id(&foe.id));
-        // An untagged face-up unit: offered as usual.
         let other = put_at(&mut state, &body.id, slot(P2, Row::Units, 2));
         let declarer = first(in_hand(&mut state, &plain.id, P1, 1));
         let decl = TargetDecl::target(

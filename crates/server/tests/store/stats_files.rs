@@ -403,7 +403,6 @@ async fn r8150001_a_seed_writes_the_store_s_development_games_to_a_new_directory
     assert_eq!(report, SeedReport { versions: 1, rolled: 0, batches: 1 });
     let every = query(None, true, CardRows::All);
     assert_eq!(StatsFilesAt::Dir(dir.clone()).read(&every).await.expect("read"), stored(&db, &every).await);
-    // The batch came along, so the day folds nothing twice.
     let again = fold_file(&dir, &text, batch_named("gather-day:d:v0.2.4"), false, &[]).expect("read");
     assert!(again.outcome.is_some_and(|outcome| outcome.again));
     let refused = seed(&db, &dir).await.expect_err("a directory with an index is refused");

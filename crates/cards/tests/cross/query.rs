@@ -1041,11 +1041,8 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
             "stinkyscape-166",
             "stinkyscape-167",
         ]));
-        // Training Grounds.
         pool.extend(landed(&["traininggrounds-049"]));
-        // Stinkyscape+.
         pool.extend(landed(&["stinkyscapeplus-020", "stinkyscapeplus-025", "stinkyscapeplus-055"]));
-        // Felinors vs Humans.
         pool.extend(landed(&["felinorsvshumans-093"]));
         // Stinkyscape++ (R5677000): #18 Ice Miner mk5 and #38 Chancemaker, each Lucky 1.
         pool.extend(landed(&["stinkyscapeplusplus-018", "stinkyscapeplusplus-038"]));
@@ -1175,7 +1172,6 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         );
     }
 
-    /// A preview of every set opens the held sets (R1420) and leaves the shipped sets' 1/1 Units alone.
     #[test]
     fn r1080_r1420_a_preview_of_every_set_leaves_the_shipped_sets_1_1_units_as_they_are() {
         register();

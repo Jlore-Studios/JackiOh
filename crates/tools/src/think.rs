@@ -790,7 +790,6 @@ mod tests {
             json["foldErrors"].as_array().unwrap().len(),
             found.fold_errors.len()
         );
-        // The text names the position, the boards and the hand.
         assert!(
             text.contains(&format!(
                 "at {}/{} turn {} active {} seat {} hash {}",
@@ -805,7 +804,6 @@ mod tests {
         for name in &found.hand {
             assert!(text.contains(name), "{name} missing from:\n{text}");
         }
-        // The text names the legal count, the score and the decision with its line and stats.
         assert!(text.contains(&format!("seatToAct {to_act} legal {}", found.legal_count)));
         assert!(text.contains(&format!("eval {}", to_fixed(found.eval, EVAL_DECIMALS))));
         let reason = found.reason.expect("mid-game decides");
@@ -825,7 +823,6 @@ mod tests {
         // R185: the match seed rebuilds the libraries' order, so it is never printed.
         assert!(!text.contains(&input.seed));
         assert!(!serde_json::to_string(&found).unwrap().contains(&input.seed));
-        // The JSON parses back to the same inspection.
         let reparsed: Inspection = serde_json::from_value(json).unwrap();
         assert_eq!(reparsed, found);
     }
@@ -1014,7 +1011,6 @@ mod tests {
         let json = serde_json::to_string(&found).unwrap();
         assert!(json.contains("\"seatsToAct\":[]"), "{json}");
 
-        // A named seat is still inspected on its own, owing nothing.
         let one = inspect_duos(&input, None, Some(DuosSeat::B1)).unwrap();
         assert_eq!(one.seats.len(), 1);
         assert!(one.seats_to_act.is_empty());
