@@ -6892,7 +6892,7 @@
         "resolved_by": "`muse` (medium)",
         "sha": "f878a78b8aabb372fe217be32a858412e83aa62f"
       },
-      "cross_rounds": 2,
+      "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
