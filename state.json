@@ -8032,15 +8032,6 @@
       "failures": 0,
       "feedback_since": "2026-12-30T06:31:50Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-30T08:28:06Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nDONE: fixture regenerated, all CI tools groups + scans green locally. Only the report is left.\nCI failure = vainglorious golden fixture's view hash (v-p1, step 37) moved because the view gained `beneath` (new since main added that fixture). Fix: regenerate vainglorious-golden.json; verify only v-* hashes move. Then golden tests, scans, fmt, rest of tools tests.\n## Log\nreproduced: 10 golden tests fail locally, all from that fixture\nfixture regenerated: only v hashes moved from step 37. Next: tools+wasm+selfplay test binaries (never run on this branch), scans, clippy\nbuilt with CI's tools group flags; running groups to /tmp/t_*.log\ngolden + tools,wasm green; sims, scans, clippy running\n",
-        "provider": "claude-8",
-        "reason": "`claude-8` stops: 5-hour usage is 92%, at or over its 85% cap; it resets at 2026-12-30T11:30:00Z",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 10178,
       "kind": "review",
