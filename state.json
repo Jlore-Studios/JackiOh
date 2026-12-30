@@ -9903,6 +9903,7 @@
         "reason": "`claude-7` stops mid-call: 5-hour usage is 71%, at or over its 70% cap; it resets at 2026-12-30T10:30:00Z",
         "trail": ""
       },
+      "interruptions": 1,
       "issue": 9616,
       "kind": "revise",
       "live": "resolving",
