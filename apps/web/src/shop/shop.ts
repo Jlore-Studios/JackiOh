@@ -143,6 +143,25 @@ export const shopTestid = {
   chasePick: (id: string) => `shard-pick-${id}`,
   chaseCards: (id: string) => `shard-cards-${id}`,
   chasePreview: (id: string) => `shard-preview-${id}`,
+  // R10042001, R10042002: what the Shop sells by name, a cosmetic or a bundle by its id.
+  featuredCosmetics: "shop-featured-cosmetics",
+  bundles: "shop-bundles",
+  offersLoading: "shop-offers-loading",
+  offersLoadError: "shop-offers-load-error",
+  offersRetry: "shop-offers-retry",
+  endsIn: "shop-featured-ends-in",
+  offer: (id: string) => `shop-offer-${id}`,
+  offerPrice: (id: string) => `shop-offer-price-${id}`,
+  offerOwned: (id: string) => `shop-offer-owned-${id}`,
+  offerApart: (id: string) => `shop-offer-apart-${id}`,
+  offerDetail: "shop-offer-detail",
+  offerPiece: (id: string) => `shop-offer-piece-${id}`,
+  offerBuy: "shop-offer-buy",
+  offerShortfall: "shop-offer-shortfall",
+  offerError: "shop-offer-error",
+  offerAsk: "shop-offer-ask",
+  offerConfirm: "shop-offer-confirm",
+  offerCancel: "shop-offer-cancel",
   // R3221000: the question a chase's Buy asks, and its two answers.
   chaseAsk: (id: string) => `shard-ask-${id}`,
   chaseConfirm: (id: string) => `shard-confirm-${id}`,
@@ -154,6 +173,12 @@ export const STAGE_PACKS_MAX = 5;
 
 /** A bought pack's flight into its kind's unopened count; `shop.css` reads it as `--shop-fly-ms`. */
 export const SHOP_FLY_MS = 600;
+
+/** R10042001: how soon a refused read of the offers is tried again once the featured items are due to change. */
+export const OFFERS_RETRY_MS = 30_000;
+
+/** R10042001: the soonest an answer has the offers read again, so one that lands as the period turns asks once more. */
+export const OFFERS_REREAD_MIN_MS = 1_000;
 
 export function shopPacks(): string[] {
   return [GLOBAL_PACK_NAME, ...SHIPPED_SETS];
@@ -297,6 +322,33 @@ export function nextStepWords(step: CosmeticTokenStep): string {
     case "cosmeticPack":
       return t("Cosmetic pack");
   }
+}
+
+/** What a cosmetic sold by name is, for its tile and a bundle's list. */
+export function offeredKindWords(cosmeticId: string): string {
+  switch (REGISTRY.find((cosmetic) => cosmetic.id === cosmeticId)?.kind) {
+    case "portrait":
+      return t("Hero");
+    case "emote":
+      return t("Emote");
+    case "profilePicture":
+      return t("Picture");
+    case "profileFrame":
+      return t("Frame");
+    case "table":
+      return t("Playmat");
+    case "field":
+      return t("Backdrop");
+    case "cardBack":
+      return t("Card back");
+    default:
+      return t("Cosmetic");
+  }
+}
+
+/** The registry's rarity, or null for an id this build does not know. */
+export function rarityOf(cosmeticId: string): CosmeticRarity | null {
+  return REGISTRY.find((cosmetic) => cosmetic.id === cosmeticId)?.rarity ?? null;
 }
 
 /**

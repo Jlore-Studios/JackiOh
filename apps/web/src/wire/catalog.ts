@@ -199,6 +199,8 @@ export type Keyword =
   | { kind: "Toxic"; n: number }
   /** #3535: a permanent that fills its four zones under one frame. */
   | { kind: "GIGA" }
+  /** R10308000: a Unit that fills three unit zones side by side and never defends. */
+  | { kind: "Wide" }
   /** #3535: a Unit that may be played into the backrow. */
   | { kind: "Flexible" }
   /** #3535: a Unit that strikes again in the same combat. */
@@ -259,6 +261,7 @@ export const KEYWORD_KINDS = [
   "Starship",
   "Can't Defend",
   "GIGA",
+  "Wide",
   "Flexible",
   "Frenzy",
   "Evasive",

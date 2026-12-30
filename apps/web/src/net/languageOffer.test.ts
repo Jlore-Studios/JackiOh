@@ -29,7 +29,7 @@ import { navigate, paths } from "./navigate.ts";
 import { languageOfCountry } from "../i18n/offerTable.ts";
 
 /** The game's languages were Portuguese hidden. */
-const WITHOUT_PORTUGUESE: readonly Locale[] = ["en", "zh-CN", "es"];
+const WITHOUT_PORTUGUESE: readonly Locale[] = ["en", "zh-CN", "es", "id"];
 
 function browser(...languages: string[]): void {
   vi.spyOn(window.navigator, "languages", "get").mockReturnValue(languages);
@@ -141,6 +141,18 @@ describe("R9600000 the country's offer", () => {
     });
     expect(getLocale()).toBe("en");
     expect(document.documentElement.lang).toBe("en");
+  });
+
+  it("R9600000 an English browser in Indonesia is offered Indonesian", async () => {
+    const server = from("ID");
+    const tag = offered();
+    await act(() => initLocale());
+    await ask();
+    await waitFor(() => {
+      expect(tag()).toBe("id");
+    });
+    expect(server.to("GET", COUNTRY_PATH)).toHaveLength(1);
+    expect(getLocale()).toBe("en");
   });
 
   it("R9600000 a browser whose language the game lacks is offered the country's too", async () => {

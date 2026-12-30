@@ -37,9 +37,10 @@ fn changed_cards_json(root: &Path) -> Map<String, Value> {
     }
 }
 
-/// The shape `shard-specs.mjs` requires, and no other key.
+/// The shape `shard-specs.mjs` requires, and no other key: `bg_ids` names the Battlegrounds content
+/// ids the change adds or edits (#10255).
 fn assert_shape(object: &Map<String, Value>) {
-    for key in ["ids", "specs", "fixtures", "notes"] {
+    for key in ["ids", "bg_ids", "specs", "fixtures", "notes"] {
         strings(object, key);
     }
     match object.get("warning") {
@@ -48,7 +49,7 @@ fn assert_shape(object: &Map<String, Value>) {
     }
     let mut keys: Vec<&str> = object.keys().map(String::as_str).collect();
     keys.sort_unstable();
-    assert_eq!(keys, ["fixtures", "ids", "notes", "specs", "warning"]);
+    assert_eq!(keys, ["bg_ids", "fixtures", "ids", "notes", "specs", "warning"]);
 }
 
 #[test]
@@ -63,6 +64,7 @@ fn changed_cards_json_on_a_plain_commit_has_the_shape_shard_specs_requires() {
         "a commit that is no merge says so in `notes`: {object:?}"
     );
     assert!(strings(&object, "ids").is_empty(), "{object:?}");
+    assert!(strings(&object, "bg_ids").is_empty(), "{object:?}");
     assert!(strings(&object, "specs").is_empty(), "{object:?}");
     assert!(strings(&object, "fixtures").is_empty(), "{object:?}");
 }

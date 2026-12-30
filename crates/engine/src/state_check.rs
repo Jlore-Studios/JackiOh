@@ -192,7 +192,7 @@ fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
 /// R1849006: while an aura bars Defense Position (Stinkyscape #23), every Unit in it switches to Attack
 /// Position, active player's first (R68): an effect's switch (R20), no exertion, reported as
 /// `positionSwitched`. So do, aura or not, Indestructible (R2179000), Can't Defend (R2657000) and Evasive
-/// (R3543002) Units. A Dormant card waits (R4454005).
+/// (R3543002) and Wide (R10308001) Units. A Dormant card waits (R4454005).
 fn leave_defense(sink: &mut EngineSink<'_>) {
     let barred = crate::restrictions::defense_barred(sink.state);
     for player in active_first(sink.state) {
@@ -208,6 +208,7 @@ fn leave_defense(sink: &mut EngineSink<'_>) {
                 (crate::layers::taunt_works(&unit) || !has_keyword(&keywords, KeywordKind::Indestructible))
                     && !has_keyword(&keywords, KeywordKind::CantDefend)
                     && !has_keyword(&keywords, KeywordKind::Evasive)
+                    && !has_keyword(&keywords, KeywordKind::Wide)
             };
             if !barred && keeps_defending() {
                 continue;

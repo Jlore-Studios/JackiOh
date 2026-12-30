@@ -763,9 +763,16 @@ describe("R711000 internationalisation and reader language", () => {
         "that cosmetic is already owned",
       ],
       "economy/cosmetic_packs.rs": [
+        "not enough Jlore for a cosmetic pack",
         "no unopened cosmetic pack",
         "the Chase Shard bar isn't full",
         "the Chase Shard bar buys only a chase: a Legendary or Mythic cosmetic, but the Jlorious one",
+      ],
+      "economy/shop.rs": [
+        "not enough Jlore for this",
+        "that cosmetic is no longer featured",
+        "that cosmetic is already owned",
+        "everything in that bundle is already owned",
       ],
       "economy/packs.rs": ["no unopened pack of that kind", "not enough Jlore for a card pack", "Packs can't be opened all at once yet."],
       "economy/news.rs": ["That reward is already claimed.", "That news isn't posted.", "That news has expired."],
@@ -1895,8 +1902,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR"]);
-    expect(HIDDEN).toEqual(["id", "zh-TW", "ko", "th", "vi", "tr", "fr"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id"]);
+    expect(HIDDEN).toEqual(["zh-TW", "ko", "th", "vi", "tr", "fr"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1953,6 +1960,26 @@ describe("R9596000 a language that is not finished", () => {
     expect(getLocale()).toBe("en");
     await expect(setLocale("pt-BR")).resolves.toBe("pt-BR");
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Configurações", "pt-BR"]);
+  });
+
+  it("R9596000 an Indonesian browser opens in Indonesian, and a reader of another picks it", async () => {
+    // Older Android browsers name Indonesian by its former code, `in`.
+    for (const tag of ["id-ID", "in-ID"]) {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(getLocale(), tag).toBe("id");
+      expect(document.documentElement.lang, tag).toBe("id");
+      expect([t("Settings"), t("{count} cards", { count: 3 })], tag).toEqual(["Pengaturan", "3 kartu"]);
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+    }
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("id")).resolves.toBe("id");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Pengaturan", "id"]);
   });
 
   it("R9596000 the browser's tags match their language once it is on", () => {

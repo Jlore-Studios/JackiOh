@@ -17,6 +17,16 @@ export function showcaseHoldMs(speed: number): number {
   return Math.max(2 * SHOWCASE_FADE_MS, Math.round(SHOWCASE_HOLD_MS / normalizeSpeed(speed)));
 }
 
+/**
+ * R10186000: how long the opponent's play stays up once its hold is over, holding nothing: the practice AI and the
+ * tutorial's coach move on, and the next play takes its place at once.
+ */
+export const SHOWCASE_LINGER_MS = 800;
+
+export function showcaseLingerMs(speed: number): number {
+  return Math.round(SHOWCASE_LINGER_MS / normalizeSpeed(speed));
+}
+
 /** R502: cap cast-on-draw holds below the practice AI's `data-showcase` maximum (practice/config.ts). */
 export const SHOWCASE_CAST_HOLD_MS = 1800;
 export const SHOWCASE_CAST_HOLD_CAP_MS = 3600;
@@ -90,6 +100,8 @@ export const showcaseTestid = {
   back: "showcase-back",
   /** R370: on that back, the cost the view gives a card set face down. */
   cost: "showcase-cost",
+  /** R10317004: beside the card in a Battlegrounds fight, its name and what it does. */
+  words: "showcase-words",
   live: "showcase-live",
   ribbon: "showcase-ribbon",
   ordinal: "showcase-ordinal",

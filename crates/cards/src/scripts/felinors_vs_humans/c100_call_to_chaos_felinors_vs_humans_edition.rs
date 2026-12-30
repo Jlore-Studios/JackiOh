@@ -400,8 +400,7 @@ mod tests {
 
         /// R5865215: a Unit that stands in three unit zones, its anchor and the two to its right.
         fn stands_wide(def_id: &str) -> bool {
-            jackioh_engine::registered_entry(def_id)
-                .is_some_and(|entry| entry.base.flags().stands_wide == Some(true))
+            has_keyword(&card_def(def_id).base.keywords, KeywordKind::Wide)
         }
 
         /// R1080, R5262000: every unit zone of each side is filled as the entry resolves, read off the

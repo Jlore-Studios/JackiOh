@@ -397,6 +397,13 @@
   }
 }
 
+/* A hovered ware's keywords stand to its right, where the round and its clock are: they begin under those. */
+@media (orientation: landscape) and (min-height: 501px) {
+  body:has(.bg-shop) > .inspect-hover[data-side="right"] .inspect-side {
+    margin-block-start: clamp(calc(var(--space-11) * 2.4), 14dvh, calc(var(--space-11) * 4.4));
+  }
+}
+
 /* ---- a phone on its side ------------------------------------------------------------------------ */
 
 /* Last in the sheet: it wins over every rule above at equal specificity. */
@@ -462,5 +469,10 @@
   /* An odd one out takes the whole row. */
   .bg-bar > button:last-child:nth-of-type(odd) {
     grid-column: 1 / -1;
+  }
+
+  /* So small a portrait has its keywords beside the first line of a long name. */
+  .bg-row[data-area="backrow"] .cf[data-layout="minion"][data-card-type] .card-name.card-name-compact-translucent {
+    text-align: end;
   }
 }

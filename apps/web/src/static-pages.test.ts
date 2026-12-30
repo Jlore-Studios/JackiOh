@@ -671,7 +671,7 @@ describe("R9229000 what each page tells a search engine", () => {
         expect(blocks.map((block) => block["@type"])).toEqual(["VideoGame", "WebSite"]);
         const [game] = blocks;
         expect(game?.image).toBe(`${SITE_ORIGIN}/og.png`);
-        expect(game?.inLanguage).toEqual(["en", "zh-CN", "es", "pt-BR"]);
+        expect(game?.inLanguage).toEqual(["en", "zh-CN", "es", "pt-BR", "id"]);
         expect(game?.genre).toBe("Card game");
         expect(game?.offers?.price).toBe(0);
         continue;

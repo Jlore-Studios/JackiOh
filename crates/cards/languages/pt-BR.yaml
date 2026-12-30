@@ -193,6 +193,7 @@ terms:
     "Can't Defend": "Não pode defender"
     "Flexible": "Flexível"
     "GIGA": "Colossal"
+    "Wide": "Largo"
     "Evasive": "Evasão"
     "Frenzy": "Desenfreio"
     "Evolve": "Evolução"
@@ -256,6 +257,7 @@ terms:
     "Frozen": "Congelado"
     "Fuse": "Fundir"
     "GIGA": "Colossal"
+    "Wide": "Largo"
     "Heroic": "Heroico"
     "Immune to Spells": "Imunidade a feitiços"
     "Immutable": "Imutável"
@@ -1233,6 +1235,13 @@ sentences:
   "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 2, 6, 12 or 20 damage, split among enemy Units.": "Perfurar\nDiscípulo de Jafka.\nO dano aplica Queimadura.\nGrito de Guerra: Gaste de 0 a {most} de mana: 2, 6, 12 ou 20 de dano, dividido entre as Unidades inimigas."
   "Durability 2\nActivate: Discover a ({spellCost}) Cost Spell and fuse it into a Scout Mine or Scout Trap, which casts it on reveal.": "Durabilidade 2\nAtivar: Descubra um Feitiço de custo ({spellCost}) e funda-o em uma Mina Batedora ou Armadilha Batedora, que o lança ao se revelar."
   "Durability 2\nActivate: Discover a Radiant ({spellCost}) Cost Spell. Fuse it into a Radiant Scout Mine or Scout Trap, which casts it on reveal.": "Durabilidade 2\nAtivar: Descubra um Feitiço Radiante de custo ({spellCost}). Funda-o em uma Mina Batedora ou Armadilha Batedora Radiante, que o lança ao se revelar."
+  "{card} joined {whose} Starship": "{card} se juntou à Nave Estelar {whose}"
+  "{card} left the fight": "{card} deixou a luta"
+  "{pool} prevented {amount} damage to {target}": "{pool} evitou {amount} de dano a {target}"
+  "{seat} cast {card}": "{seat} lançou {card}"
+  "{seat} played {card}": "{seat} jogou {card}"
+  "{target} was Frozen": "Carta congelada: {target}"
+  "Fills three unit zones side by side, and can't be in Defense Position. With GIGA it fills your whole side": "Ocupa três zonas de unidades lado a lado e não pode ficar em Posição de defesa. Com Colossal, ocupa seu lado inteiro"
 cards:
   core-001:
     from: "7f8c1af4-e93097b5"
@@ -3550,10 +3559,10 @@ cards:
     base: "Não pode atacar\nAtivar: Fortaleça cada um dos seus outros permanentes {times|vez|vezes}."
     radiant: "Não pode atacar\nAtivar: Fortaleça cada um dos seus outros permanentes {times|vez|vezes}."
   meditative-097-7:
-    from: "e6ab617f-252e75ce"
+    from: "e6ab617f-398fbb22"
     name: "A Grande Muralha"
-    base: "Tributo 3, Imutável, Não pode atacar\nOcupa 3 zonas de unidades."
-    radiant: "Tributo 3, Imutável, Não pode atacar, Armadura 2\nOcupa 3 zonas de unidades."
+    base: "Tributo 3, Largo, Imutável, Não pode atacar"
+    radiant: "Tributo 3, Largo, Imutável, Não pode atacar, Armadura 2"
   meditative-097-8:
     from: "db881336-4c04c46e"
     name: "Prisão"
@@ -8270,10 +8279,10 @@ cards:
     base: "Durabilidade 3\nPode ser oferecida em Tributo como uma Unidade.\nAtivar: Adicione uma carta com Tributo aleatória à sua mão.\nAtivar: Evoque uma Ficha de Ovelha."
     radiant: "Durabilidade 4\nPode ser oferecida em Tributo como uma Unidade.\nAtivar: Adicione uma carta com Tributo Radiante aleatória à sua mão.\nAtivar: Evoque uma Ficha de Ovelha Radiante."
   vainglorious-071:
-    from: "f212561f-faa6cf1d"
+    from: "f212561f-5e426359"
     name: "Sr. Largo"
-    base: "Não pode defender\nOcupa 3 zonas de unidades."
-    radiant: "Não pode defender\nOcupa 3 zonas de unidades."
+    base: "Largo"
+    radiant: "Largo"
   vainglorious-072:
     from: "0df62bec-0d3e1ce1"
     name: "Ringo"
@@ -11234,6 +11243,58 @@ cards:
     radiant: "Nas primeiras {times|vez|vezes} que esta carta destruir uma Unidade em cada combate, ganhe o Ataque e a Vida dela para sempre."
     previews:
       "this destroys a Unit each combat": "esta carta destruir uma Unidade em cada combate"
+  battlegrounds-090:
+    from: "53a7081c-62141cd5"
+    name: "Armadura de Anime"
+    base: "Os primeiros {hits} golpes nesta carta causam só {cap} de dano cada."
+    radiant: "Os primeiros {hits} golpes nesta carta causam só {cap} de dano cada."
+    previews:
+      "hits on this": "golpes nesta carta"
+  battlegrounds-091:
+    from: "17d8661e-41be5209"
+    name: "No Saco"
+    base: "Revela-se quando uma Unidade inimiga ataca: Enfie-a num Saco que você controla; ela volta quando ele morrer. O ataque termina."
+    radiant: "Revela-se quando uma Unidade inimiga ataca: Enfie-a num Saco que você controla; ela será sua quando ele morrer. O ataque termina."
+  battlegrounds-091-1:
+    from: "2b476b5f-9b28692f"
+    name: "Saco"
+    base: "Último Suspiro: Evoque a Unidade enfiada nesta carta, como ela era, mas curada."
+    radiant: "Último Suspiro: Evoque a Unidade enfiada nesta carta, como ela era, mas curada."
+  battlegrounds-092:
+    from: "0a6e0bc8-4a494fc7"
+    name: "Felinor Azarado"
+    base: "Provocar\nÚltimo Suspiro: A Unidade que destruiu esta carta fica com só {attack} de Ataque."
+    radiant: "Provocar, Renascer\nÚltimo Suspiro: A Unidade que destruiu esta carta fica com só {attack} de Ataque."
+  battlegrounds-093:
+    from: "b8180ce0-c85f7525"
+    name: "Camarão Contratado"
+    base: "Esta carta tem Venenoso quando ataca uma Unidade com mais Ataque."
+    radiant: "Escudo Divino\nEsta carta tem Venenoso quando ataca uma Unidade com mais Ataque."
+  battlegrounds-094:
+    from: "56636072-591ab0c5"
+    name: "Fantasma do Paul Allen"
+    base: "Enquanto esta carta estiver no seu cemitério: Quando sua última Unidade morrer, evoque esta carta de novo, uma vez por combate."
+    radiant: "Enquanto esta carta estiver no seu cemitério: Quando sua última Unidade morrer, evoque esta carta de novo, uma vez por combate."
+  battlegrounds-095:
+    from: "4d1f3598-7021c8b0"
+    name: "Buraco de Minhoca"
+    base: "Revela-se quando uma Unidade inimiga ataca: Ela e o alvo dela trocam de Ataque entre si."
+    radiant: "Revela-se quando uma Unidade inimiga ataca: Ela e o alvo dela trocam de Ataque entre si. Conceda Escudo Divino ao alvo."
+  battlegrounds-096:
+    from: "ce5548dd-5ca430a0"
+    name: "Espelho da Alma"
+    base: "A Unidade inimiga com o maior Ataque sofre dano igual ao Ataque dela."
+    radiant: "As {units} Unidades inimigas com o maior Ataque sofrem dano igual ao Ataque delas."
+  battlegrounds-097:
+    from: "95bb7e41-aad4db14"
+    name: "Plagiado: Engenheiro Social"
+    base: "Início do combate: Troque o controle desta carta com o da Unidade inimiga à frente dela."
+    radiant: "Início do combate: Troque o controle desta carta com o da Unidade inimiga com o maior Ataque."
+  battlegrounds-098:
+    from: "5291063a-91a86e79"
+    name: "Módulo de Normalização"
+    base: "Peça de Nave Estelar\nAo decolar, a Unidade inimiga com o maior Ataque perde o Ataque e a Vida que ganhou."
+    radiant: "Peça de Nave Estelar\nAo decolar, as {units} Unidades inimigas com o maior Ataque perdem o Ataque e a Vida que ganharam."
   vaingloriousplus-001:
     from: "06950cd9-76124463"
     name: "Ozo"

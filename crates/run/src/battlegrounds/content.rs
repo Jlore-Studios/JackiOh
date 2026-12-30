@@ -771,6 +771,11 @@ pub struct BgUnit {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgEffect>>", optional))]
     pub leaves: Vec<BgEffect>,
+    /// R9966001: how much of the enemy's best Unit it takes out of a fight, in percent, however big that is. The bots
+    /// price it by that.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub trick: i32,
 }
 
 fn is_zero(n: &i32) -> bool {
@@ -797,6 +802,10 @@ pub struct BgSpell {
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub token: bool,
     pub rules: Vec<BgRule>,
+    /// As `BgUnit::trick`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub trick: i32,
 }
 
 /// BG5.
@@ -829,6 +838,10 @@ pub struct BgBackrow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiant_passives: Option<Vec<BgPassive>>,
+    /// As `BgUnit::trick`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub trick: i32,
 }
 
 /// BG7. `price` is absent for a passive power, whose rules and passives always hold.

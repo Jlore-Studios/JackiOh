@@ -20,11 +20,12 @@
 //! Nothing here fails the gate: a base the clone lacks and cannot fetch is a warning, and the fragments'
 //! cards are played alone.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
+use serde_json::Value;
 
 use crate::card_lists::{Sources, series_name};
 use crate::claims::{PENDING_DIR, fragments_at};
@@ -38,6 +39,10 @@ const SPECS_DIR: &str = "e2e/cypress/e2e";
 
 const FIXTURES_DIR: &str = "e2e/fixtures/decks";
 
+/// The Battlegrounds content subtree, compiled into the mode by `content.rs`: one file a tribe under
+/// `units/` and one each for heroes, augments, backrow cards and tavern spells.
+const BG_CONTENT_DIR: &str = "crates/run/src/battlegrounds/content";
+
 #[cfg(test)]
 const CORPUS_RECORDS_DIR: &str = "crates/tools/fuzz-corpus";
 
@@ -47,6 +52,9 @@ const SHORT_SHA: usize = 7;
 pub(crate) struct Changed {
     /// The changed catalog ids, sorted; some may be no deckable card (`Forcing::from_changed` drops them).
     pub ids: Vec<String>,
+    /// The changed Battlegrounds content ids, sorted: units, heroes, augments, backrow cards and tavern
+    /// spells (`bg_since_base`), plus the pending fragments' `bg-*` claims.
+    pub bg_ids: Vec<String>,
     /// The sorted `.cy.ts` names under `e2e/cypress/e2e/` the pull request adds or code-changes (#5562).
     pub specs: Vec<String>,
     /// The sorted `.json` names under `e2e/fixtures/decks/` the pull request adds or modifies (#5924);
@@ -63,6 +71,7 @@ pub(crate) fn changed_cards(root: &Path) -> Changed {
     let mut fragments = fragments_in(root);
     let mut changed = Changed::default();
     let mut ids = BTreeSet::new();
+    let mut bg_ids = BTreeSet::new();
     if let Some(base) = merge_base(root) {
         let short = &base[..base.len().min(SHORT_SHA)];
         match ensure_commit(root, &base)
@@ -70,14 +79,24 @@ pub(crate) fn changed_cards(root: &Path) -> Changed {
             .and_then(|diffed| specs_since_base(root, &base).map(|specs| (diffed, specs)))
             .and_then(|(diffed, specs)| {
                 fixtures_since_base(root, &base).map(|fixtures| (diffed, specs, fixtures))
+            })
+            .and_then(|(diffed, specs, fixtures)| {
+                bg_since_base(root, &base).map(|bg| (diffed, specs, fixtures, bg))
             }) {
-            Ok((diffed, specs, fixtures)) => {
+            Ok((diffed, specs, fixtures, bg)) => {
                 changed
                     .notes
                     .push(format!("the base {short}: {} cards changed", diffed.len()));
                 ids.extend(diffed);
                 changed.specs = specs.into_iter().collect();
                 changed.fixtures = fixtures.into_iter().collect();
+                if !bg.is_empty() {
+                    changed.notes.push(format!(
+                        "the base {short}: {} Battlegrounds content ids changed",
+                        bg.len()
+                    ));
+                }
+                bg_ids.extend(bg);
                 if let Ok(held) = fragments_at(root, &base) {
                     fragments.retain(|fragment| !held.contains(fragment));
                 }
@@ -98,8 +117,12 @@ pub(crate) fn changed_cards(root: &Path) -> Changed {
             .notes
             .push(format!("the pending patches claim {}", claimed.len()));
     }
+    let (bg_claimed, claimed): (BTreeSet<String>, BTreeSet<String>) =
+        claimed.into_iter().partition(|id| id.starts_with("bg-"));
     ids.extend(claimed);
+    bg_ids.extend(bg_claimed);
     changed.ids = ids.into_iter().collect();
+    changed.bg_ids = bg_ids.into_iter().collect();
     changed
 }
 
@@ -142,6 +165,9 @@ fn render(changed: &Changed, json: bool) -> anyhow::Result<String> {
     } else {
         format!("changed cards: {}", changed.ids.join(", "))
     }];
+    if !changed.bg_ids.is_empty() {
+        lines.push(format!("changed battlegrounds: {}", changed.bg_ids.join(", ")));
+    }
     lines.push(if changed.specs.is_empty() {
         "changed specs: none".to_string()
     } else {
@@ -291,6 +317,53 @@ fn specs_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>>
 /// included. Matched by full file name, which `check-fixtures.mjs` holds to the deck's `id`.
 fn fixtures_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>> {
     json_since_base(root, base, FIXTURES_DIR)
+}
+
+/// The Battlegrounds content ids the change adds or edits since `base` (#10255): an added entry or one
+/// whose serialized object moved names its `id`. A removal names nothing (it cannot be dealt) and a
+/// reflow or a comment-only touch names nothing, since the comparison is on parsed entries.
+fn bg_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>> {
+    let listing = git(
+        root,
+        &[
+            "diff",
+            "--no-renames",
+            "--name-only",
+            base,
+            "HEAD",
+            "--",
+            BG_CONTENT_DIR,
+        ],
+        &[],
+    )?;
+    let mut ids = BTreeSet::new();
+    for path in listing.lines().filter(|path| path.ends_with(".json")) {
+        let (before, after) = (show(root, base, path), show(root, "HEAD", path));
+        ids.extend(bg_entry_changes(before.as_deref(), after.as_deref()));
+    }
+    Ok(ids)
+}
+
+/// The entry ids `after` adds or moves against `before`, each file a JSON array of objects with an `id`.
+/// Entries parse as values, so whitespace never counts; an unparseable side reads as no entries, so a
+/// broken `before` names what `after` holds and a broken `after` names nothing.
+fn bg_entry_changes(before: Option<&str>, after: Option<&str>) -> BTreeSet<String> {
+    let entries = |text: Option<&str>| -> BTreeMap<String, String> {
+        text.and_then(|text| serde_json::from_str::<Vec<Value>>(text).ok())
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|entry| {
+                let id = entry.get("id")?.as_str()?.to_string();
+                Some((id, entry.to_string()))
+            })
+            .collect()
+    };
+    let (before, after) = (entries(before), entries(after));
+    after
+        .into_iter()
+        .filter(|(id, entry)| before.get(id).is_none_or(|was| was != entry))
+        .map(|(id, _)| id)
+        .collect()
 }
 
 /// The corpus records the change at `root`'s `HEAD` adds or edits, by file name (#6824); `Err` is the
@@ -758,6 +831,7 @@ mod tests {
             pull_request_cards(repo.path()),
             Changed {
                 ids: vec![],
+                bg_ids: vec![],
                 specs: vec![],
                 fixtures: vec![],
                 notes: vec![NOT_A_MERGE.to_string()],
@@ -794,9 +868,101 @@ mod tests {
     }
 
     #[test]
+    fn changed_bg_detection_names_added_and_edited_entries() {
+        const UNITS: &str = "crates/run/src/battlegrounds/content/units/human.json";
+        const AUGMENTS: &str = "crates/run/src/battlegrounds/content/augments.json";
+        fn unit(id: &str, health: i32) -> String {
+            format!(r#"{{ "id": "{id}", "health": {health} }}"#)
+        }
+        fn file(entries: &[String]) -> String {
+            format!("[\n{}\n]\n", entries.join(",\n"))
+        }
+        assert!(
+            bg_entry_changes(
+                Some(r#"[{ "id": "bg-a", "n": 1 }]"#),
+                Some("[ { \"n\" : 1, \"id\" : \"bg-a\" } ]"),
+            )
+            .is_empty(),
+            "a reflow names nothing"
+        );
+        assert!(
+            bg_entry_changes(Some(r#"[{ "id": "bg-a" }]"#), Some("[]")).is_empty(),
+            "a removal names nothing"
+        );
+        assert_eq!(
+            bg_entry_changes(Some("not json"), Some(r#"[{ "id": "bg-a" }]"#)),
+            BTreeSet::from(["bg-a".to_string()]),
+            "an unparseable before reads as no entries, so the entry counts as added"
+        );
+        assert!(
+            bg_entry_changes(Some(r#"[{ "id": "bg-a" }]"#), Some("not json")).is_empty(),
+            "an unparseable after names nothing"
+        );
+
+        let repo = ScratchRepo::new("jackioh-changed-bg");
+        repo.write(CATALOG, &catalog(&[entry("core-001", 1, "a")]));
+        repo.write(SCRIPT, &script("core-001", "one()"));
+        repo.write(UNITS, &file(&[unit("bg-unit-a", 3), unit("bg-unit-gone", 2)]));
+        repo.write(AUGMENTS, &file(&[unit("bg-aug-a", 1)]));
+        repo.commit("base");
+        repo.git(&["checkout", "-q", "-b", "topic"]);
+        repo.write(UNITS, &file(&[unit("bg-unit-a", 5)]));
+        repo.write(AUGMENTS, &file(&[unit("bg-aug-a", 1), unit("bg-aug-b", 1)]));
+        repo.write(&pending("bg.json"), &fragment(r#""bg-aug-claimed""#, ""));
+        repo.commit("topic");
+        repo.git(&["checkout", "-q", "main"]);
+        repo.write("main.txt", "main");
+        repo.commit("main moves on");
+        repo.git(&["merge", "-q", "--no-ff", "-m", "merge", "topic"]);
+
+        let changed = pull_request_cards(repo.path());
+        assert_eq!(
+            changed.bg_ids,
+            ["bg-aug-b", "bg-aug-claimed", "bg-unit-a"],
+            "an edited unit, an added augment and a fragment claim; no removal, no reflow, no card"
+        );
+        assert_eq!(changed.ids, Vec::<String>::new());
+        assert!(
+            render(&changed, false)
+                .expect("renders text")
+                .contains("changed battlegrounds: bg-aug-b, bg-aug-claimed, bg-unit-a")
+        );
+        let rendered = render(&changed, true).expect("renders json");
+        let parsed: serde_json::Value = serde_json::from_str(&rendered).expect("valid json");
+        assert_eq!(
+            parsed["bg_ids"],
+            serde_json::json!(["bg-aug-b", "bg-aug-claimed", "bg-unit-a"])
+        );
+    }
+
+    #[test]
+    fn a_card_only_change_lists_no_battlegrounds_id_and_keeps_the_duel_line() {
+        let (repo, base) = base_repo();
+        repo.write(SCRIPT, &script("core-001", "two()"));
+        assert_eq!(named_after(&repo, &base), set(&["core-001"]));
+        repo.git(&["checkout", "-q", "-b", "topic"]);
+        repo.write(SCRIPT, &script("core-001", "three()"));
+        repo.commit("topic");
+        repo.git(&["checkout", "-q", "main"]);
+        repo.write("main.txt", "main");
+        repo.commit("main moves on");
+        repo.git(&["merge", "-q", "--no-ff", "-m", "merge", "topic"]);
+        let changed = pull_request_cards(repo.path());
+        assert_eq!(changed.ids, ["core-001"]);
+        assert_eq!(changed.bg_ids, Vec::<String>::new());
+        assert!(
+            !render(&changed, false)
+                .expect("renders text")
+                .contains("changed battlegrounds:"),
+            "no new line for a card-only change"
+        );
+    }
+
+    #[test]
     fn plain_output_lists_the_ids_the_notes_and_the_warning() {
         let changed = Changed {
             ids: vec!["core-077".to_string()],
+            bg_ids: vec![],
             specs: vec!["56-board-notices-overlay.cy.ts".to_string()],
             fixtures: vec!["08-reserves-a.json".to_string()],
             notes: vec!["n".to_string()],

@@ -14,7 +14,9 @@ use jackioh_server::cosmetics::portrait_cosmetic_id;
 use jackioh_server::db::fake::OnCall;
 use jackioh_server::db::store::{MatchSeat, StartMatchInput};
 use jackioh_server::economy::spend_slots::SPEND_BUSY_MESSAGE;
-use jackioh_server::economy::store::{CosmeticGrant, EconomyReason, InventoryGrant, InventoryItem};
+use jackioh_server::economy::store::{
+    CosmeticGrant, EconomyReason, InventoryGrant, InventoryItem, JloreGrant, JloreReason,
+};
 use serde::Serialize;
 use serde_json::{Value, json};
 use tokio::sync::watch;
@@ -161,6 +163,28 @@ pub async fn grant_item(app: &App, item: InventoryItem, key: &str, delta: i64) {
     .await
     .expect("the grant")
     .expect("a grant the inventory takes");
+    tx.commit().await.expect("the commit");
+}
+
+/// Funds `p1`'s wallet as a game pays it (§14.8).
+pub async fn fund(app: &App, jlore: i64) {
+    fund_of(app, PROFILE, jlore).await;
+}
+
+/// Funds `profile_id`'s wallet as a game pays it (§14.8).
+pub async fn fund_of(app: &App, profile_id: &str, jlore: i64) {
+    let mut tx = app.db.begin(Some(profile_id)).await.expect("a transaction");
+    tx.economy_jlore_grant(&JloreGrant {
+        profile_id: profile_id.to_string(),
+        delta: jlore,
+        reason: JloreReason::Game,
+        reference: None,
+        dev: false,
+        at: app::now_ms(),
+    })
+    .await
+    .expect("the grant")
+    .expect("a grant the wallet takes");
     tx.commit().await.expect("the commit");
 }
 

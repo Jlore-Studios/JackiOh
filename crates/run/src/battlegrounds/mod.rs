@@ -58,6 +58,8 @@ mod record_tests;
 #[cfg(test)]
 mod saved_tests;
 #[cfg(test)]
+mod scam_tests;
+#[cfg(test)]
 mod shop_tests;
 #[cfg(test)]
 mod testing;

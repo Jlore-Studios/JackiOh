@@ -1490,6 +1490,7 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/packs/",
       "apps/web/src/settings/",
+      "e2e/support/evidence.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
@@ -1601,18 +1602,24 @@
       "apps/web/src/cards/",
       "apps/web/src/fonts.css",
       "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
       "apps/web/src/i18n/",
       "apps/web/src/index.css",
+      "apps/web/src/net/",
       "apps/web/src/routes/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
+      "apps/web/src/wasm/",
       "crates/cards/languages/",
       "e2e/support/artPages.tsx",
       "e2e/support/evidence.ts",
       "e2e/support/layout.ts",
       "e2e/support/pixels.ts",
+      "e2e/support/pool.ts",
       "e2e/support/portuguese.ts",
-      "e2e/support/room.ts"
+      "e2e/support/room.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ],
     "layer-budgets.cy.tsx": [
       "apps/web/src/cards/",
