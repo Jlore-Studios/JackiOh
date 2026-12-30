@@ -74424,15 +74424,6 @@
         "rejudge": [],
         "run_id": "52753025740",
         "taken_asks": []
-      },
-      "2": {
-        "area": "ui",
-        "count": 4,
-        "last_run": "2026-12-30T12:38:31Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "52751651320",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-30T12:46:57Z",
