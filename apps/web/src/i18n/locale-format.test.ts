@@ -128,6 +128,7 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "duos/LifeStrip.tsx", english: "{count} card in hand", keys: ["count"] },
   { file: "duos/LifeStrip.tsx", english: "{count} cards in hand", keys: ["count"] },
   { file: "replay/ReplayPlayer.tsx", english: "Step {step} of {steps} · Turn {turn}", keys: ["step", "steps", "turn"] },
+  { file: "replay/ReplayPlayer.tsx", english: "Step {n} of {total}", keys: ["n", "total"] },
   { file: "duos/DuosReplay.tsx", english: "Step {step} of {steps} · Round {round}", keys: ["step", "steps", "round"] },
   { file: "routes/stats.tsx", english: "Turn {turn}:", keys: ["turn"] },
   { file: "together/friendGroups.ts", english: "In a game · turn {turn}", keys: ["turn"] },
@@ -431,6 +432,7 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     const turn = 't("Step {step} of {steps} · Turn {turn}", ';
     expect(rawFixed("/x/replay/ReplayPlayer.tsx", `${turn}{ step: current + 1, steps: formatNumber(total), turn: at.step.turn })`)).toHaveLength(2);
     expect(rawFixed("/x/replay/ReplayPlayer.tsx", `${turn}{\n step: formatNumber(a),\n steps: formatNumber(b),\n turn: formatNumber(c),\n})`)).toEqual([]);
+    expect(rawFixed("/x/replay/ReplayPlayer.tsx", 't("Step {n} of {total}", { n: previewStep + 1, total })')).toHaveLength(2);
     const round = 't("Step {step} of {steps} · Round {round}", ';
     expect(rawFixed("/x/duos/DuosReplay.tsx", `${round}{ step: shown.at + 1, steps: steps.length, round: view.round })`)).toHaveLength(3);
     expect(rawFixed("/x/duos/DuosReplay.tsx", `${round}{ step: formatNumber(a), steps: formatNumber(b), round: formatNumber(c) })`)).toEqual([]);

@@ -158,6 +158,7 @@
     "name": "\"Miss\" Mrow",
     "def": "core-086",
     "tier": 5,
+    "trick": 60,
     "tribes": ["Felinor"],
     "attack": 1,
     "health": 1
@@ -197,6 +198,37 @@
     "health": 8,
     "text": "Your Felinors have +2/+2.\nStart of combat: Fill your board with Felinor Tokens.",
     "radiantText": "Your Felinors have +4/+4.\nStart of combat: Fill your board with Felinor Tokens."
+  },
+  {
+    "id": "bg-old-timer-catboy",
+    "name": "Old-Timer Catboy",
+    "def": "battlegrounds-074",
+    "tier": 2,
+    "tribes": ["Felinor"],
+    "attack": 3,
+    "health": 2,
+    "rules": [{"on": "friendSold", "once": "shop", "when": [{"type": "event", "filter": {"tribe": "Felinor"}}], "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}}, "attack": 1, "health": 1}]}],
+    "radiantRules": [{"on": "friendSold", "once": "shop", "when": [{"type": "event", "filter": {"tribe": "Felinor"}}], "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}}, "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-make-a-wish-felinor",
+    "name": "Make-a-Wish Felinor",
+    "def": "battlegrounds-075",
+    "tier": 3,
+    "tribes": ["Felinor"],
+    "attack": 2,
+    "health": 3,
+    "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}}, "attack": 2, "health": 1}]
+  },
+  {
+    "id": "bg-big-felinor",
+    "name": "Big Felinor",
+    "def": "battlegrounds-076",
+    "tier": 6,
+    "tribes": ["Felinor"],
+    "attack": 4,
+    "health": 12,
+    "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}}, "attack": 3, "health": 3}]
   },
   {
     "id": "bg-felinor-token",
@@ -255,5 +287,15 @@
     "text": "Your other Felinors have +1/+1.",
     "radiantText": "Your other Felinors have +2/+2.",
     "token": true
+  },
+  {
+    "id": "bg-bad-luck-felinor",
+    "name": "Bad Luck Felinor",
+    "def": "battlegrounds-092",
+    "tier": 3,
+    "trick": 40,
+    "tribes": ["Felinor"],
+    "attack": 3,
+    "health": 3
   }
 ]

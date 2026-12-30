@@ -2165,7 +2165,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-021 | 4-mana 7/7 | Meets | Stats double 7/7 → 14/14 and Reborn is added. |
 | battlegrounds-022 | Keymaster Keenus | Meets | Stats double 2/2 → 4/4 and it gains 6 keywords where the base gains 3. |
 | battlegrounds-024 | Z'Zoth | Meets | Stats double 6/8 → 12/16 and it triggers each Death twice. |
-| battlegrounds-025 | Plagiarized: Group Project | Meets | Stats double 3/4 → 6/8 and each end of turn gives +2/+2 where the base gives +1/+1. |
+| battlegrounds-025 | Plagiarized: Group Project | Meets | Stats double 3/4 → 6/8 and each end of turn gives +4/+4 where the base gives +2/+2. |
 | battlegrounds-027 | Coupon Clipper | Meets | Stats double 2/3 → 4/6 and each tavern spell gives +2/+4 where the base gives +1/+2. |
 | battlegrounds-028 | Exchange Student | Meets | Stats double 4/4 → 8/8 and each tribe's Unit gains +4/+4 where the base gives +2/+2. |
 | battlegrounds-030 | RR-5000 | Meets | Stats double 2/4 → 4/8 and each shop's Attack doubles +2 → +4. |
@@ -2175,7 +2175,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-037 | High Evolutionary | Meets | Stats double 7/7 → 14/14, and what a Beast has gained is tripled where the base doubles it: twice as much is added. |
 | battlegrounds-038 | Blackclaw | Meets | Stats double 6/16 → 12/32 and Armor 3 → 6; twice the damage Burns for twice as much. |
 | battlegrounds-039 | Litter Runt | Meets | Stats double 1/2 → 2/4 and its two Runts are Radiant, twice the base ones. |
-| battlegrounds-040 | Alpha's Understudy | Meets | Stats double 2/3 → 4/6 and the Buff doubles +1/+1 → +2/+2. |
+| battlegrounds-040 | Alpha's Understudy | Meets | Stats double 2/3 → 4/6 and the Buff doubles +2/+1 → +4/+2. |
 | battlegrounds-042 | Salvage Tug | Meets | Stats double 2/3 → 4/6 and the find comes twice. |
 | battlegrounds-043 | Keel Layer | Meets | Stats double 4/6 → 8/12, and a piece keeps twice what it gained where the base keeps it once. |
 | battlegrounds-045 | Prepare For Liftoff | Meets | It launches a copy of the Starship as the base does and deals 3 damage to every enemy Unit as well. |
@@ -2192,6 +2192,22 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-064 | Frequent Buyer Card | Meets | Each fifth Unit bought adds 2 Units where the base adds 1. |
 | battlegrounds-065 | Rain Check | Meets | The Unit kept is 2 gold cheaper where the base takes 1 off. |
 | battlegrounds-069 | Pocket Peptides | Meets | The gain doubles +7/+7 → +14/+14; the chance is 50% on both faces. |
+| battlegrounds-070 | Medina Outfitter | Meets | Stats double 2/3 → 4/6 and the first Trap of a shop gives +2/+2 where the base gives +1/+1. |
+| battlegrounds-073 | Commander of the Guard | Meets | It adds +3/+3 where the base gives Divine Shield alone. |
+| battlegrounds-074 | Old-Timer Catboy | Meets | Stats double 3/2 → 6/4 and the first Felinor sold in a shop gives +2/+2 where the base gives +1/+1. |
+| battlegrounds-076 | Big Felinor | Meets | It hears 6 deaths where the base hears 3; each gives +1/+1 on both faces. |
+| battlegrounds-078 | Jlockeed's Spacerace Propaganda | Meets | Each end of shop gives the Starship +2/+2 where the base gives +1/+1. |
+| battlegrounds-081 | Lane Eater | Meets | Stats double 3/4 → 6/8 and each Unit eaten gives +4/+4 where the base gives +2/+2. |
+| battlegrounds-082 | Grumpjaw | Meets | It eats 2 Units where the base eats 1. |
+| battlegrounds-083 | The Kraken | Meets | Stats double 8/14 → 16/28 and it takes in 2 Units a combat where the base takes 1. |
+| battlegrounds-090 | Anime Armor | Meets | Stats double 2/3 → 4/6; it shrugs off 4 hits, not 2. |
+| battlegrounds-091 | Sacked | Meets | The Unit that comes out of the Sack is yours, not the enemy's again. |
+| battlegrounds-092 | Bad Luck Felinor | Meets | Stats double 3/3 → 6/6, and Reborn curses a second killer. |
+| battlegrounds-093 | Hired Shrimp | Meets | Stats double 2/6 → 4/12, and Divine Shield gives it a second fight. |
+| battlegrounds-095 | Wormhole | Meets | The Unit attacked takes no damage of the blow at all. |
+| battlegrounds-096 | Soul Mirror | Meets | It hits 2 enemy Units, not 1. |
+| battlegrounds-097 | Plagiarized: Social Engineer | Meets | Stats double 4/6 → 8/12; it takes the strongest enemy Unit, wherever that stands. |
+| battlegrounds-098 | Normalization Module | Meets | Stats double 3/5 → 6/10; 2 enemy Units lose their gains, not 1. |
 | vaingloriousplus-001 | Ozo | Designer's word (effect half) | Stats 2/12 → 4/24; its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | vaingloriousplus-002 | Bo Knows Vainglorious | Designer's word (effect half) | Stats 7/7 → 14/14; its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | vaingloriousplus-003 | Skye | Designer's word (effect half) | Stats 7/2 → 14/4. |

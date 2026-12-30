@@ -212,6 +212,7 @@
     "name": "Freeze Ray",
     "def": "battlegrounds-059",
     "tier": 2,
+    "trick": 10,
     "price": 1,
     "text": "Next combat: Freeze the enemy Unit with the most Attack and the Units adjacent to it.",
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "battlegrounds-059"}]}]}]
@@ -248,9 +249,37 @@
     "name": "Hit Job",
     "def": "battlegrounds-060",
     "tier": 5,
+    "trick": 50,
     "price": 4,
     "text": "Next combat: Destroy a random enemy Unit at the start.",
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "battlegrounds-060"}]}]}]
+  },
+  {
+    "id": "bg-kethspiracy",
+    "name": "Kethspiracy",
+    "def": "felinorsvshumans-114",
+    "tier": 3,
+    "price": 2,
+    "text": "Give a Unit +1/+1 and Starship Piece.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 1, "health": 1, "keywords": [{"kind": "Starship Piece"}]}]}]
+  },
+  {
+    "id": "bg-release-a-beast",
+    "name": "Release a Beast",
+    "def": "vainglorious-176",
+    "tier": 3,
+    "price": 3,
+    "text": "One of your Beasts eats a random Unit in the shop and gains its Attack and Health.",
+    "rules": [{"on": "cast", "target": {"tribe": "Beast"}, "effects": [{"type": "eatInShop", "n": 1}]}]
+  },
+  {
+    "id": "bg-one-trick",
+    "name": "One Trick",
+    "def": "vainglorious-173",
+    "tier": 4,
+    "price": 4,
+    "text": "Pick one of your Units. For the rest of the game, Units of its tribe have +1/+1.",
+    "rules": [{"on": "cast", "target": {"tribal": true}, "effects": [{"type": "standingAs", "to": {"who": "target"}, "attack": 1, "health": 1}]}]
   },
   {
     "id": "bg-volcanic-potion",
@@ -281,5 +310,15 @@
     "text": "Next combat: Your leftmost Unit has Cleave.",
     "token": true,
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "buff", "to": {"who": "leftmost"}, "keywords": [{"kind": "Cleave"}]}]}]}]
+  },
+  {
+    "id": "bg-soul-mirror",
+    "name": "Soul Mirror",
+    "def": "battlegrounds-096",
+    "tier": 5,
+    "trick": 60,
+    "price": 4,
+    "text": "Next combat: The enemy Unit with the most Attack takes damage equal to its Attack.",
+    "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "battlegrounds-096"}]}]}]
   }
 ]

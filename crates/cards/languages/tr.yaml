@@ -193,6 +193,7 @@ terms:
     "Can't Defend": "Savunamaz"
     "Flexible": "Esneklik"
     "GIGA": "Devasa"
+    "Wide": "Geniş"
     "Evasive": "Kaçınma"
     "Frenzy": "Cinnet"
     "Evolve": "Evrim"
@@ -236,6 +237,7 @@ terms:
     "Flying": "Uçma"
     "Flexible": "Esneklik"
     "GIGA": "Devasa"
+    "Wide": "Geniş"
     "Cloaked": "Gizlenme"
     "Crater": "Krater"
     "Flashback": "Geri Dönüş"
@@ -346,7 +348,7 @@ terms:
     "Replenish": ["yenile"]
     "Set health": ["canını 13 yap"]
     "Stack": ["üstüne koy", "altına koy"]
-    "Starship": ["Yıldız Gemin", "Yıldız Gemini", "Yıldız Geminin", "Yıldız Gemisinin", "Yıldız Geminle"]
+    "Starship": ["Yıldız Gemin", "Yıldız Gemine", "Yıldız Gemini", "Yıldız Geminin", "Yıldız Gemisinin", "Yıldız Geminle"]
     "Starship Piece": ["Yıldız Gemisi Parçaların", "Yıldız Gemisi Parçalarından", "Yıldız Gemisi Parçalarının", "Yıldız Gemisi Parçasına", "Yıldız Gemisi Parçasıyla"]
     "Steal": ["çal", "çaldığında", "çalınmaz", "çalıp"]
     "Taunt": ["Kışkırtmaları", "Kışkırtmaya", "Kışkırtmayı"]
@@ -783,6 +785,12 @@ sentences:
   "{card} fused into {whose} Dormant Starship ({n} piece)": "{whose}: {card}, Uykudaki Yıldız Gemisiyle birleşti ({n} parça)"
   "{card} fused into {whose} Dormant Starship ({n} pieces)": "{whose}: {card}, Uykudaki Yıldız Gemisiyle birleşti ({n} parça)"
   "{whose} Starship launched as {name}": "{whose}: Yıldız Gemisi {name} adıyla fırlatıldı"
+  "{card} joined {whose} Starship": "{whose}: {card}, Yıldız Gemisiyle birleşti"
+  "{card} left the fight": "{card} dövüşten ayrıldı"
+  "{pool} prevented {amount} damage to {target}": "{target}: {amount} hasar önlendi ({pool})"
+  "{seat} cast {card}": "{seat}: {card} yapıldı"
+  "{seat} played {card}": "{seat}: {card} oynandı"
+  "{target} was Frozen": "{target} donduruldu"
   "{card} voted to remove {who} ({votes} of {needed})": "{card} oy verdi, çıkarılması istenen: {who} ({votes}/{needed})"
   "{cards} agreed: {who} removed from the game": "{cards} anlaştı, oyundan çıkarılan: {who}"
   "{seat} escaped the universe, leaving the other side a loss": "{seat}: evrenden kaçış, öteki tarafa yenilgi kaldı"
@@ -938,6 +946,7 @@ sentences:
   "Its damage ignores Armor": "Hasarı Zırhı yok sayar"
   "Can't be destroyed or damaged, can't be in Defense Position and never has Taunt, and a Unit with it is Immutable; can be exiled or tributed": "Yok edilemez, hasar alamaz, Savunma Pozisyonunda duramaz, asla Kışkırtma taşımaz ve onu taşıyan Birim Değişmez olur; sürgüne gönderilebilir veya kurban edilebilir"
   "Text, stats and keywords can't be changed by other cards": "Metnini, istatistiklerini ve anahtar kelimelerini başka kartlar değiştiremez"
+  "Fills three unit zones side by side, and can't be in Defense Position. With GIGA it fills your whole side": "Yan yana üç Birim bölgesini kaplar ve Savunma Pozisyonunda olamaz. Devasa ile tarafının tamamını kaplar"
   "May be played onto an occupied zone": "Dolu bir bölgeye oynanabilir"
   "Cannot declare attacks": "Saldırı ilan edemez"
   "Reduce each damage instance by X": "Aldığı her hasarı X azaltır"
@@ -3551,10 +3560,10 @@ cards:
     base: "Saldıramaz\nEtkinleştir: Öteki kalıcı kartlarının her birini {times} kez güçlendir."
     radiant: "Saldıramaz\nEtkinleştir: Öteki kalıcı kartlarının her birini {times} kez güçlendir."
   meditative-097-7:
-    from: "e6ab617f-252e75ce"
+    from: "e6ab617f-398fbb22"
     name: "Çin Seddi"
-    base: "Kurban 3, Değişmez, Saldıramaz\n3 Birim bölgesi kaplar."
-    radiant: "Kurban 3, Değişmez, Saldıramaz, Zırh 2\n3 Birim bölgesi kaplar."
+    base: "Kurban 3, Geniş, Değişmez, Saldıramaz"
+    radiant: "Kurban 3, Geniş, Değişmez, Saldıramaz, Zırh 2"
   meditative-097-8:
     from: "db881336-4c04c46e"
     name: "Hapishane"
@@ -8271,10 +8280,10 @@ cards:
     base: "Dayanıklılık 3\nBir Birim gibi kurban edilebilir.\nEtkinleştir: Eline rastgele bir Kurban kartı ekle.\nEtkinleştir: Bir Koyun Jetonu çağır."
     radiant: "Dayanıklılık 4\nBir Birim gibi kurban edilebilir.\nEtkinleştir: Eline rastgele bir Işıltılı Kurban kartı ekle.\nEtkinleştir: Bir Işıltılı Koyun Jetonu çağır."
   vainglorious-071:
-    from: "f212561f-faa6cf1d"
+    from: "f212561f-5e426359"
     name: "Bay Geniş"
-    base: "Savunamaz\n3 Birim bölgesi kaplar."
-    radiant: "Savunamaz\n3 Birim bölgesi kaplar."
+    base: "Geniş"
+    radiant: "Geniş"
   vainglorious-072:
     from: "0df62bec-0d3e1ce1"
     name: "Ringo"
@@ -10920,15 +10929,15 @@ cards:
     base: "Dövüş başında: Her dost Birimin Son Nefesini tetikle."
     radiant: "Dövüş başında: Her dost Birimin Son Nefesini {times} kez tetikle."
   battlegrounds-025:
-    from: "e38bc407-3ad3b8e5"
+    from: "e38bc407-5437dc33"
     name: "Çalıntı: Grup Ödevi"
-    base: "Tur sonunda: Öteki Çalıntı Birimlerine +1/+1 ver."
-    radiant: "Tur sonunda: Öteki Çalıntı Birimlerine +2/+2 ver."
+    base: "Tur sonunda: Öteki Çalıntı Birimlerine +2/+2 ver."
+    radiant: "Tur sonunda: Öteki Çalıntı Birimlerine +4/+4 ver."
   battlegrounds-026:
-    from: "ab417391-9f958ddd"
+    from: "ab417391-9b47270d"
     name: "Çalıntı: Sürüm Geçmişi"
-    base: "Bir dost Birim Yeniden Doğuş ile döndüğünde Çalıntı Birimlerine +{buff}/+{buff} ver."
-    radiant: "Bir dost Birim Yeniden Doğuş ile döndüğünde Çalıntı Birimlerine +{buff}/+{buff} ver."
+    base: "Bir dost Birim Yeniden Doğuş ile döndüğünde Çalıntı Birimlerine kalıcı olarak +{buff}/+{buff} ver."
+    radiant: "Bir dost Birim Yeniden Doğuş ile döndüğünde Çalıntı Birimlerine kalıcı olarak +{buff}/+{buff} ver."
   battlegrounds-027:
     from: "ae3925fe-2fcafa6e"
     name: "Kupon Kesen"
@@ -11004,10 +11013,10 @@ cards:
     from: "9f5f413a-6a00f6a5"
     name: "Cüce Yavru"
   battlegrounds-040:
-    from: "56917c74-e25cc125"
+    from: "56917c74-8e6efbcc"
     name: "Alpha'nın Yedeği"
-    base: "Başka bir Canavar oynadıktan sonra ona ve bu karta +1/+1 ver."
-    radiant: "Başka bir Canavar oynadıktan sonra ona ve bu karta +2/+2 ver."
+    base: "Başka bir Canavar oynadıktan sonra ona ve bu karta +2/+1 ver."
+    radiant: "Başka bir Canavar oynadıktan sonra ona ve bu karta +4/+2 ver."
   battlegrounds-041:
     from: "048cccd8-c5a72765"
     name: "Zirve Komitesi"
@@ -11157,6 +11166,134 @@ cards:
     name: "Cep Peptitleri"
     base: "Hasar bir dost Birimi öldüreceğinde açılır: %{chance} şansla canını tamamen yenile ve ona +{buff}/+{buff} ver."
     radiant: "Hasar bir dost Birimi öldüreceğinde açılır: %{chance} şansla canını tamamen yenile ve ona +{buff}/+{buff} ver."
+  battlegrounds-070:
+    from: "f8404d3f-f2c31311"
+    name: "Medina Donatımcısı"
+    base: "Her mağazada ilk kez bir Tuzak oynadığında İnsanlarına +1/+1 ver."
+    radiant: "Her mağazada ilk kez bir Tuzak oynadığında İnsanlarına +2/+2 ver."
+  battlegrounds-071:
+    from: "1b8b775b-bc9f80bb"
+    name: "Yaşam Büyücüsü"
+    base: "Kutsal Kalkan\nHer dövüşte İnsanlarının kaybettiği ilk Kutsal Kalkan onlara kalıcı olarak +{buff}/+{buff} verir."
+    radiant: "Kutsal Kalkan\nHer dövüşte İnsanlarının kaybettiği ilk Kutsal Kalkan onlara kalıcı olarak +{buff}/+{buff} verir."
+    previews:
+      "your Humans lose each combat": "İnsanlarının kaybettiği ilk Kutsal Kalkan"
+  battlegrounds-072:
+    from: "d8505cfb-89797905"
+    name: "Eğitim Ustası"
+    base: "Kışkırtma\nBu karta saldırıldığında İnsanlarına kalıcı olarak +{health} can ver."
+    radiant: "Kışkırtma\nBu karta saldırıldığında İnsanlarına kalıcı olarak +{health} can ver."
+  battlegrounds-073:
+    from: "c63bc3d4-15adf6d5"
+    name: "Muhafız Komutanı"
+    base: "Dövüş başında: İnsanlarına Kutsal Kalkan ver."
+    radiant: "Dövüş başında: İnsanlarına +3/+3 ve Kutsal Kalkan ver."
+  battlegrounds-074:
+    from: "ba1a1ad8-6513155f"
+    name: "Eski Toprak Kediçocuk"
+    base: "Her mağazada ilk kez başka bir Felinor sattığında Felinorlarına +1/+1 ver."
+    radiant: "Her mağazada ilk kez başka bir Felinor sattığında Felinorlarına +2/+2 ver."
+  battlegrounds-075:
+    from: "10720d46-69752c63"
+    name: "Bir Dilek Tut Felinoru"
+    base: "Kışkırtma\nSon Nefes: Felinorlarına kalıcı olarak +{attack}/+{health} ver."
+    radiant: "Kışkırtma\nSon Nefes: Felinorlarına kalıcı olarak +{attack}/+{health} ver."
+  battlegrounds-076:
+    from: "4cbff368-b2267265"
+    name: "Büyük Felinor"
+    base: "Her dövüşte ilk {times} kez Felinorlarından biri öldüğünde Felinorlarına kalıcı olarak +{buff}/+{buff} ver."
+    radiant: "Her dövüşte ilk {times} kez Felinorlarından biri öldüğünde Felinorlarına kalıcı olarak +{buff}/+{buff} ver."
+    previews:
+      "one of your Felinors dies each combat": "Felinorlarından biri öldüğünde"
+  battlegrounds-077:
+    from: "a2195f9d-f568e03d"
+    name: "Çalıntı: Ouroboros Motoru"
+    base: "Yeniden Doğuş\nBu kart Yeniden Doğuş ile döndüğünde Çalıntı Birimlerine kalıcı olarak +{attack}/+{health} ver."
+    radiant: "Yeniden Doğuş\nBu kart Yeniden Doğuş ile döndüğünde Çalıntı Birimlerine kalıcı olarak +{attack}/+{health} ver."
+  battlegrounds-078:
+    from: "81380472-899f2297"
+    name: "Jlockeed Uzay Yarışı Propagandası"
+    base: "Mağaza sonunda: Yıldız Gemine +1/+1 ver."
+    radiant: "Mağaza sonunda: Yıldız Gemine +2/+2 ver."
+  battlegrounds-079:
+    from: "b54055d4-814e33b1"
+    name: "Çapa"
+    base: "Yıldız Gemisi Parçası\nYıldız Gemisi Parçalarından biri öldüğünde Yıldız Gemine kalıcı olarak +{buff}/+{buff} ver."
+    radiant: "Yıldız Gemisi Parçası\nYıldız Gemisi Parçalarından biri öldüğünde Yıldız Gemine kalıcı olarak +{buff}/+{buff} ver."
+  battlegrounds-080:
+    from: "f809fc29-3bcaf6dd"
+    name: "Prim Panteri"
+    base: "Bu kart bir Birim yok ettikten sonra Canavarlarına kalıcı olarak +{attack}/+{health} ver."
+    radiant: "Bu kart bir Birim yok ettikten sonra Canavarlarına kalıcı olarak +{attack}/+{health} ver."
+  battlegrounds-081:
+    from: "6769167e-67650281"
+    name: "Koridor Yiyen"
+    base: "Canavarlarından biri bir Birim yediğinde Canavarlarına +2/+2 ver."
+    radiant: "Canavarlarından biri bir Birim yediğinde Canavarlarına +4/+4 ver."
+  battlegrounds-082:
+    from: "f54fc8b8-fece2207"
+    name: "Grumpjaw"
+    base: "Mağaza sonunda: Mağazadaki rastgele bir Birimi yer. Onun saldırısını ve canını kazanır."
+    radiant: "Mağaza sonunda: Mağazadaki rastgele 2 Birimi yer. Onların saldırısını ve canını kazanır."
+  battlegrounds-083:
+    from: "a0bc5272-0c9be9bd"
+    name: "Kraken"
+    base: "Bu kart her dövüşte ilk kez bir Birim yok ettiğinde onun saldırısını ve canını kalıcı olarak kazanır."
+    radiant: "Bu kart her dövüşte ilk {times} kez bir Birim yok ettiğinde onun saldırısını ve canını kalıcı olarak kazanır."
+    previews:
+      "this destroys a Unit each combat": "bir Birim yok ettiğinde"
+  battlegrounds-090:
+    from: "53a7081c-62141cd5"
+    name: "Anime Zırhı"
+    base: "Bu karta gelen vuruşların ilk {hits} tanesi, vuruş başına yalnızca {cap} hasar verir."
+    radiant: "Bu karta gelen vuruşların ilk {hits} tanesi, vuruş başına yalnızca {cap} hasar verir."
+    previews:
+      "hits on this": "Bu karta gelen vuruşların"
+  battlegrounds-091:
+    from: "17d8661e-41be5209"
+    name: "Çuvala Girdin"
+    base: "Bir düşman Birim saldırdığında açılır: Onu kontrol ettiğin bir Çuval içine tıkıştır; Çuval ölünce Birim geri döner. Saldırı biter."
+    radiant: "Bir düşman Birim saldırdığında açılır: Onu kontrol ettiğin bir Çuval içine tıkıştır; Çuval ölünce Birim senin olur. Saldırı biter."
+  battlegrounds-091-1:
+    from: "2b476b5f-9b28692f"
+    name: "Çuval"
+    base: "Son Nefes: Bu karta tıkıştırılan Birimi olduğu gibi ama canı yenilenmiş hâlde çağır."
+    radiant: "Son Nefes: Bu karta tıkıştırılan Birimi olduğu gibi ama canı yenilenmiş hâlde çağır."
+  battlegrounds-092:
+    from: "0a6e0bc8-4a494fc7"
+    name: "Uğursuz Felinor"
+    base: "Kışkırtma\nSon Nefes: Bu kartı yok eden Birimin yalnızca {attack} saldırısı kalır."
+    radiant: "Kışkırtma, Yeniden Doğuş\nSon Nefes: Bu kartı yok eden Birimin yalnızca {attack} saldırısı kalır."
+  battlegrounds-093:
+    from: "b8180ce0-c85f7525"
+    name: "Kiralık Karides"
+    base: "Bu kart, saldırısı daha yüksek bir Birime saldırırken Zehirli taşır."
+    radiant: "Kutsal Kalkan\nBu kart, saldırısı daha yüksek bir Birime saldırırken Zehirli taşır."
+  battlegrounds-094:
+    from: "56636072-591ab0c5"
+    name: "Paul Allen'ın Hayaleti"
+    base: "Bu kart mezarlığındayken: Son Birimin öldüğünde bu kartı yeniden çağır, her dövüşte bir kez."
+    radiant: "Bu kart mezarlığındayken: Son Birimin öldüğünde bu kartı yeniden çağır, her dövüşte bir kez."
+  battlegrounds-095:
+    from: "4d1f3598-7021c8b0"
+    name: "Solucan Deliği"
+    base: "Bir düşman Birim saldırdığında açılır: O ve hedefi saldırılarını değiş tokuş eder."
+    radiant: "Bir düşman Birim saldırdığında açılır: O ve hedefi saldırılarını değiş tokuş eder. Hedefe Kutsal Kalkan ver."
+  battlegrounds-096:
+    from: "ce5548dd-5ca430a0"
+    name: "Ruh Aynası"
+    base: "En yüksek saldırılı düşman Birim, kendi saldırısı kadar hasar alır."
+    radiant: "En yüksek saldırılı {units} düşman Birim, kendi saldırısı kadar hasar alır."
+  battlegrounds-097:
+    from: "95bb7e41-aad4db14"
+    name: "Çalıntı: Sosyal Mühendis"
+    base: "Dövüş başında: Bu kart ile karşısındaki düşman Birimin kontrolünü değiş tokuş et."
+    radiant: "Dövüş başında: Bu kart ile en yüksek saldırılı düşman Birimin kontrolünü değiş tokuş et."
+  battlegrounds-098:
+    from: "5291063a-91a86e79"
+    name: "Normalleştirme Modülü"
+    base: "Yıldız Gemisi Parçası\nFırlatılınca, en yüksek saldırılı düşman Birim kazanmış olduğu saldırıyı ve canı kaybeder."
+    radiant: "Yıldız Gemisi Parçası\nFırlatılınca, en yüksek saldırılı {units} düşman Birim kazanmış olduğu saldırıyı ve canı kaybeder."
   vaingloriousplus-001:
     from: "06950cd9-76124463"
     name: "Ozo"

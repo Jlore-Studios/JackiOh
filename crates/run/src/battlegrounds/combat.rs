@@ -27,6 +27,7 @@ use super::content::BgTribe;
 use crate::config::{BG_ATTACK_CAP, BG_HERO_HEALTH, BG_OTHER_STEP_CAP, BG_QUIET_ATTACKS};
 
 mod perks;
+mod shown;
 use perks::Perks;
 
 /// One Unit as it goes into a combat, its growth from earlier rounds included.
@@ -170,6 +171,10 @@ pub struct Warband {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<StarshipPieceRecord>>", optional))]
     pub starship: Vec<StarshipPieceRecord>,
+    /// What its Starship has over its pieces (R9965002).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub starship_gained: Option<AttackHealth>,
     /// The hero's health on the board, `BG_HERO_HEALTH` when absent; the result ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -324,13 +329,16 @@ pub fn run_combat(input: &CombatInput) -> Result<CombatResult, String> {
 pub fn replay_combat(input: &CombatInput, seat: PlayerId) -> Result<CombatReplay, String> {
     let mut steps: Vec<ReplayStep> = Vec::new();
     let mut fresh: Vec<usize> = Vec::new();
+    let mut ships = shown::ShipNames::new();
     let mut watch = |state: &mut GameState| {
         let own = state.applied.last().map_or(0, |step| step.events.len());
         fresh.push(viewed_of_newest(state, seat, own));
+        let mut view = view_for(state, seat);
+        shown::in_mode(&mut view, &mut ships);
         steps.push(ReplayStep {
             step: steps.len(),
             turn: state.turn,
-            view: view_for(state, seat),
+            view,
         });
     };
     let (result, perk_firings) = fight_out(input, &mut watch)?;
@@ -717,6 +725,9 @@ pub(super) fn fight_out(
             let held = &input.side(player).starship;
             let waiting = &mut skirmish.starships[player];
             waiting.ready = !held.is_empty();
+            let gained = input.side(player).starship_gained.unwrap_or_default();
+            waiting.gained.attack += gained.attack;
+            waiting.gained.health += gained.health;
             waiting.pieces.splice(0..0, held.iter().cloned());
         }
     }

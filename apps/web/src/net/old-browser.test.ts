@@ -22,6 +22,7 @@ const ENTRY_URL = `${ORIGIN}/assets/index-test.js`;
 const ENGLISH = "Your browser is too old for JackiOh. Update it, or try another one.";
 const CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
 const SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
+const INDONESIAN = "Perambanmu terlalu lawas untuk JackiOh. Perbarui, atau coba peramban lain.";
 const TURKISH = "Tarayıcın JackiOh için çok eski. Onu güncelle veya başka bir tarayıcı dene.";
 
 /** What the browser under the script has: all of it, or one thing missing. */
@@ -182,7 +183,7 @@ describe("public/old-browser.js (#9591)", () => {
     }
   });
 
-  it("R9591000 says it in Spanish for a Spanish browser, a saved choice of Spanish and a Spanish page", async () => {
+  it("R9591000 says it in Spanish or Indonesian for a browser, a saved choice and a page in it", async () => {
     const cases: [name: string, page: string, saved: string | null, language: string, languages: string[] | undefined, expected: string, lang: string][] = [
       ["a Spanish page", "es", null, "en-US", undefined, SPANISH, "es"],
       ["a saved choice of Spanish", "en", "es", "en-US", undefined, SPANISH, "es"],
@@ -191,6 +192,10 @@ describe("public/old-browser.js (#9591)", () => {
       ["a saved choice of English in a Spanish browser", "en", "en", "es-MX", undefined, ENGLISH, "en"],
       ["an English browser first", "en", null, "en-US", ["en-US", "es"], ENGLISH, "en"],
       ["est is not Spanish", "en", null, "est", undefined, ENGLISH, "en"],
+      ["an Indonesian page", "id", null, "en-US", undefined, INDONESIAN, "id"],
+      ["a saved choice of Indonesian", "en", "id", "en-US", undefined, INDONESIAN, "id"],
+      ["an Indonesian browser", "en", null, "id-ID", undefined, INDONESIAN, "id"],
+      ["an Indonesian browser with the older tag", "en", null, "in-ID", undefined, INDONESIAN, "id"],
     ];
     for (const [name, page, saved, language, languages, expected, lang] of cases) {
       document.documentElement.setAttribute("lang", page);

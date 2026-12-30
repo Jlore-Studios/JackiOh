@@ -63,6 +63,7 @@ pub mod ky_last_exam_bank;
 
 /// R9253003: the Beasts of the Battlegrounds mode, by card.
 pub mod battlegrounds_beasts;
+pub(crate) mod battlegrounds_lasting;
 pub(crate) mod battlegrounds_traps;
 
 pub mod census;
@@ -78,6 +79,9 @@ pub(crate) mod disciples;
 
 /// R767000: the Disciple scripts before issue #9652.
 mod before_9652;
+
+/// R767000: before #10308.
+mod before_10308;
 
 /// The hidden swaps for Roll Lock: River's cards (R9663014).
 pub(crate) mod river;

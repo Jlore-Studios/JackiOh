@@ -440,9 +440,10 @@ pub const SOLVER_LANE_WORDS: [&str; 11] = [
     "zone",
 ];
 /// R8353001: keywords that read where a card stands (§6.1) or roll at random, which make a card lane-aware.
-pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 13] = [
+pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 14] = [
     KeywordKind::Cleave,
     KeywordKind::Giga,
+    KeywordKind::Wide,
     KeywordKind::Crater,
     KeywordKind::Stack,
     KeywordKind::Animated,
@@ -1072,13 +1073,21 @@ pub const BG_BOT_KIN_WORTH: i32 = 8;
 /// Words that act in a fight, by its tier: a Death, an aura.
 pub const BG_BOT_WORDS_WORTH: i32 = 12;
 /// A Starship Piece's own stats again, and its own keywords', in percent: they fight once more in its Starship.
-pub const BG_BOT_PIECE: (i32, i32) = (50, 200);
+pub const BG_BOT_PIECE: (i32, i32) = (150, 200);
 /// A point of the hero's Health or Armor.
 pub const BG_BOT_HEALTH: i32 = 6;
 /// A Trap in a close fight.
 pub const BG_BOT_TRAP: i32 = 20;
 /// How far apart two seats' streaks and tiers are for their fight to be called close.
 pub const BG_BOT_CLOSE: i32 = 4;
+/// R9966001: the Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it.
+pub const BG_BOT_GIANT: [i32; 16] = [4, 6, 8, 10, 12, 14, 17, 23, 31, 40, 51, 63, 78, 96, 116, 134];
+/// Of that Unit, the percent a Poisonous one destroys: it hits any of them.
+pub const BG_BOT_POISON: i32 = 45;
+/// In percent, what a trick for one fight is worth to a seat that is behind.
+pub const BG_BOT_BEHIND: i32 = 125;
+/// The weakest strength that sends its smallest Unit first when it is ahead.
+pub const BG_BOT_LEADS_SMALL_FROM: usize = 4;
 /// The rounds a Unit is expected to stay.
 pub const BG_BOT_STAY: i32 = 3;
 /// The round a game is expected to last to.
@@ -1092,12 +1101,15 @@ pub const BG_BOT_HAND_FULL: usize = 8;
 /// Health and Armor from which a bot on a losing streak puts off its next tier.
 pub const BG_BOT_DANGER: i32 = 12;
 /// How often a trigger comes up, in tenths of a round.
-pub const BG_BOT_TRIGGERS: [(BgTrigger, i32); 12] = [
+pub const BG_BOT_TRIGGERS: [(BgTrigger, i32); 15] = [
     (BgTrigger::RoundStart, 10),
     (BgTrigger::ShopEnd, 10),
     (BgTrigger::Bought, 30),
     (BgTrigger::FriendPlayed, 25),
     (BgTrigger::SpellCast, 7),
+    (BgTrigger::TrapSet, 4),
+    (BgTrigger::FriendSold, 6),
+    (BgTrigger::Ate, 3),
     (BgTrigger::Refreshed, 10),
     (BgTrigger::TieredUp, 4),
     (BgTrigger::Won, 5),

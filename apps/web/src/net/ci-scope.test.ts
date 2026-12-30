@@ -657,8 +657,9 @@ describe("scripts/ci-scope.sh", () => {
     expect(onFor("scripts/comments-ts.mjs")).toContain("web");
   });
 
-  it("a legibility fixture runs the tools' tests", () => {
+  it("a legibility fixture runs the tools' tests, and the web's that play it (#8519)", () => {
     expect(onFor("e2e/fixtures/legibility/trap-chain.json")).toContain("rust_tools_wasm");
+    expect(onFor("e2e/fixtures/legibility/trap-chain.json")).toContain("web");
   });
 
   // `web (left out)`'s promotion tests have their own line.

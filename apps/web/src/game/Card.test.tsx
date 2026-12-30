@@ -36,11 +36,12 @@ import { wearsCatEars } from "../cards/CatEars.tsx";
 import { INSPECT_COMPLEXITY, INSPECT_FACE_DOWN_MARKS, INSPECT_LOC } from "../cards/inspect/testids.ts";
 import { markWords } from "../cards/marks.ts";
 import Board from "./Board.tsx";
+import { BoardModeContext } from "./boardMode.ts";
 import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
 import { COUNTERED_NOTE } from "./glow.ts";
 import Card, * as CardModule from "./Card.tsx";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
-import { renderBoard } from "../test/board.tsx";
+import { renderBoard, withCatalog } from "../test/board.tsx";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { baseView, card, emptySide, faceUpBackrow, fullBoardView } from "../test/fixtures.ts";
 import { readSheet } from "../test/setup.ts";
@@ -528,6 +529,8 @@ describe("B17: everything Card.tsx rendered before, it still renders", () => {
         expect(shield, u.defId).not.toBeNull();
         expect(shield?.getAttribute("data-icon"), u.defId).toBe("shield");
         expect(shield?.getAttribute("aria-label"), u.defId).toBe("Divine Shield");
+        // Without a role, axe finds the label prohibited on a span.
+        expect(shield?.getAttribute("role"), u.defId).toBe("img");
       } else {
         expect(shield, u.defId).toBeNull();
       }
@@ -550,6 +553,14 @@ describe("B17: everything Card.tsx rendered before, it still renders", () => {
     const plain = cardRoot(yourUnit(view, 1).instanceId);
     expect(plain.querySelector(".counter-burn")).toBeNull();
     expect(plain.querySelector(".counter-toxic")).toBeNull();
+  });
+
+  it("R10317000 the switch button is the card game's alone: a Battlegrounds fight's board has none", () => {
+    const { rerender } = render(withCatalog(<Board view={fullBoardView()} />));
+    expect(document.querySelectorAll("[data-testid^='switch-']").length).toBeGreaterThan(0);
+    rerender(<BoardModeContext.Provider value="battlegrounds">{withCatalog(<Board view={fullBoardView()} />)}</BoardModeContext.Provider>);
+    expect(document.querySelectorAll(".zone .card-unit").length).toBeGreaterThan(0);
+    expect(document.querySelectorAll("[data-testid^='switch-']")).toHaveLength(0);
   });
 
   it("B17 counters, the buried badge, the position tag and the switch button survive, outside .cf", () => {

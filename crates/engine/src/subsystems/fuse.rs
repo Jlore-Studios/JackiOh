@@ -24,8 +24,8 @@ use crate::script::{
     FlagOrCount, Hook, HookArgs, ModeAllowedHook, PlagueMultiplierHook, PlayAllowedHook, PreviewHook,
     QuestBook, Script, SetStat, SetStatHook, SpellDamageAura, SpellEchoAura, StatMod, StaticFlags,
     TargetCheck, TributeWhenHook, TriggerDef, TriggerExtraHook, TriggerRun, TriggerWhen, TuneMultiplier,
-    WouldCounterHook, attack_mod_hook, aura_hook, condition_hook, hook, mode_allowed_hook, play_allowed_hook,
-    read_hook, target_check, would_counter_hook,
+    WouldAllureHook, WouldCounterHook, attack_mod_hook, aura_hook, condition_hook, hook, mode_allowed_hook,
+    play_allowed_hook, read_hook, target_check, would_allure_hook, would_counter_hook,
 };
 use crate::state::{CardInstance, GameState, Grant, find_instance, find_instance_mut, new_instance};
 use crate::wire::{
@@ -1290,6 +1290,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 near_attack_armor: sum_defined(defined.iter().map(|f| f.near_attack_armor)),
                 // R9663010.
                 takes_friendly_damage: numbers(|f| f.takes_friendly_damage),
+                gains_past_stat_cap: flags(|f| f.gains_past_stat_cap),
                 // R7772005.
                 replaces_plays: defined.iter().find_map(|f| f.replaces_plays.clone()),
             })
@@ -1318,8 +1319,8 @@ fn combine_quests(records: &[Script]) -> Option<QuestBook> {
 /// `Script` hooks combine too: hooks run each in turn (`combine_hooks`), auras at once; lists concatenate;
 /// objects combine key by key; flags any-true, numbers the larger, amounts summed (`summed_count`).
 ///
-/// `cost`, `setStat`, `conditionMet`, `tributeWhen`, `plagueMultiplier`, `wouldCounter`, `attackMods`,
-/// `echoX`, `cry` and `aura` combine apart (`script_record`); `targetingDiscards` and `recordsPlayAs` ride no
+/// `cost`, `setStat`, `conditionMet`, `tributeWhen`, `plagueMultiplier`, `wouldCounter`, `wouldAllure`,
+/// `attackMods`, `echoX`, `cry` and `aura` combine apart (`script_record`); `targetingDiscards` and `recordsPlayAs` ride no
 /// fusion, read per ingredient.
 fn combine_objects(records: &[Script]) -> Script {
     let hooks = |read: fn(&Script) -> Option<Hook>, key: &str| {
@@ -1422,6 +1423,7 @@ fn combine_objects(records: &[Script]) -> Script {
         stages: concat(records.iter().map(|s| s.stages.clone())),
         tribute_when: None,
         would_counter: None,
+        would_allure: None,
         start_of_opponent_turn: hooks(|s| s.start_of_opponent_turn.clone(), "startOfOpponentTurn"),
         turn_hook_extra: None,
         cry_death_extra: None,
@@ -1529,8 +1531,8 @@ fn fused_attack_mods(faces: &[Face]) -> Option<AttackModHook> {
 }
 
 /// One ingredient's script, ready to combine: without `cost` (R77's min(sum, 4) over a Ceaseless Void hook,
-/// R65) or the members combined apart: `setStat`, `conditionMet` (R195, R196), `tributeWhen`, `wouldCounter`
-/// (R403, R667), `plagueMultiplier` (R471), `attackMods` (R1120), `echoX` (R802). Trigger ids and abilities
+/// R65) or the members combined apart: `setStat`, `conditionMet` (R195, R196), `tributeWhen`, `wouldCounter`,
+/// `wouldAllure` (R403, R667, R10176000), `plagueMultiplier` (R471), `attackMods` (R1120), `echoX` (R802). Trigger ids and abilities
 /// are namespaced so two "turn-end"s stay distinct, each in its place (R102, R384), each ability keeping its
 /// printing card (R3291000).
 fn script_record(script: &Script, def_id: &str, radiant: bool, index: usize) -> Script {
@@ -1552,6 +1554,7 @@ fn script_record(script: &Script, def_id: &str, radiant: bool, index: usize) -> 
         plague_multiplier: None,
         echo_x: None,
         would_counter: None,
+        would_allure: None,
         turn_hook_extra: None,
         cry_death_extra: None,
         death_extra: None,
@@ -1975,6 +1978,18 @@ fn fused_would_counter(scripts: &[&Script]) -> Option<WouldCounterHook> {
     }))
 }
 
+/// R10176000, R102: Allures what any ingredient would.
+fn fused_would_allure(scripts: &[&Script]) -> Option<WouldAllureHook> {
+    let hooks: Vec<WouldAllureHook> = scripts
+        .iter()
+        .filter_map(|script| script.would_allure.clone())
+        .collect();
+    if hooks.len() <= 1 {
+        return hooks.into_iter().next();
+    }
+    Some(would_allure_hook(move |args| hooks.iter().any(|hook| hook(args))))
+}
+
 /// One form's fused script, each ingredient on that form or its Radiant one (R469), member by member.
 fn fused_script(
     state: &GameState,
@@ -2006,6 +2021,7 @@ fn fused_script(
         .and_then(|index| in_cost_ingredient(faces[index].script.cost.as_ref(), index));
     combined.tribute_when = fused_tribute_when(&scripts);
     combined.would_counter = fused_would_counter(&scripts);
+    combined.would_allure = fused_would_allure(&scripts);
     combined.set_stat = fused_set_stat(&scripts);
     combined.condition_met = fused_condition_met(&scripts);
     combined.aura = fused_aura(&faces);

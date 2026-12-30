@@ -216,12 +216,12 @@ fn bg4_every_unit_is_a_unit_of_the_catalog_with_a_tier_and_sound_text() {
 }
 
 #[test]
-fn r9251002_no_unit_of_the_mode_is_giga() {
+fn r9251002_no_unit_of_the_mode_is_giga_or_wide() {
     for unit in content().units.values() {
         for keywords in [&unit.keywords, &unit.radiant_keywords] {
             assert!(
-                !has_keyword(keywords, KeywordKind::Giga),
-                "{} takes two lanes",
+                !has_keyword(keywords, KeywordKind::Giga) && !has_keyword(keywords, KeywordKind::Wide),
+                "{} takes more than one lane",
                 unit.id
             );
         }
@@ -578,7 +578,7 @@ fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
             shipped += 1;
         }
     }
-    assert_eq!(shipped, 26);
+    assert_eq!(shipped, 30);
     for left_out in ["Bread and Butter", "Craft a Card"] {
         assert!(dealt.values().all(|name| *name != left_out), "{left_out} is here");
     }
@@ -588,7 +588,7 @@ fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
         .values()
         .filter(|card| card.kind == BgBackrowKind::Trap)
         .count();
-    assert_eq!((traps, content.backrow.len() - traps, sold), (19, 18, 27));
+    assert_eq!((traps, content.backrow.len() - traps, sold), (21, 19, 31));
 }
 
 /// The start of a round sets the gold and the free refreshes: `goldNext` is what a fight's end may pay.
@@ -775,12 +775,12 @@ fn r10226000_every_beast_and_fleet_unit_of_the_mode_prints_the_tag() {
 /// The Fleet and Beast Units of `docs/battlegrounds-content.md`, in its order.
 const FLEET: &str = "More Padding, Ultralight Chassis, Shield Booster, Felinor Containment Chamber, Spacemine, \
     Flaming Rounds, Shield Amplifier, Stratos, Servo Surge, Ultra Capacitor, Hull Booster, RR-5000, \
-    Reality Stabilizer, Overdrive Module, Starport, Starfleet Commander, Trila 3, Paragon mk2, Splicing Matrix, \
-    Paragon-X, Salvage Tug, Keel Layer";
+    Reality Stabilizer, Overdrive Module, Starport, Starfleet Commander, Trila 3, Splicing Matrix, Paragon-X, \
+    Salvage Tug, Keel Layer, Anchor";
 const BEASTS: &str = "A Wee Whelp, Jewelosco Scarab, Sheeople, Boulder Fist Ogre, Space Invader, Lone Drifter, \
-    Corpse Eater, Vicious Fledgeling, Direwolf, Moths to the Flame, The Propagation's Wasp, Rampaging Rhino, \
+    Corpse Eater, Vicious Fledgeling, Direwolf, Moths to the Flame, \
     Recessive Replicators, Gargantuar, Krul, Carnivorous Cube, Twin Tyrant, Mulch Muncher, High Evolutionary, \
-    Blackclaw, Litter Runt, Alpha's Understudy, Apex Committee";
+    Blackclaw, Litter Runt, Alpha's Understudy, Apex Committee, Prem Panther, Lane Eater, Grumpjaw, The Kraken";
 
 #[test]
 fn every_fleet_and_beast_unit_of_the_brief_is_here() {

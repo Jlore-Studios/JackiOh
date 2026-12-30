@@ -6,9 +6,12 @@
 // A runner has no Thai, Japanese or Korean font, so their letters draw as boxes or blanks here: lines and heights are
 // measured, not shapes.
 
-import { CATALOG } from "@jackioh/cards";
+import { CATALOG, CATALOG_VERSION } from "@jackioh/cards";
+import { DECK_SIZE } from "@jackioh/engine/config";
+import { DECK_NAME_MAX_LENGTH, MAX_SAVED_DECKS, MAX_SAVED_TRIOS } from "@jackioh/server-config";
 import type { CardDef } from "@jackioh/shared";
 import type { ReactElement } from "react";
+import type { DecksResponse } from "../../../apps/web/src/net/api.ts";
 import { CardFace, faceModel, faceText } from "../../../apps/web/src/cards/index.ts";
 import { loadCardTables, readerDef } from "../../../apps/web/src/cards/chinese.ts";
 import { FIT_FLOOR_PX } from "../../../apps/web/src/cards/constants.ts";
@@ -32,11 +35,18 @@ import { BackLink } from "../../../apps/web/src/routes/nav.tsx";
 import { SettingsPanel, type SettingsSectionId } from "../../../apps/web/src/settings/index.ts";
 import { baseView, card, emptySide, faceUpBackrow, fullBoardView, unit } from "../../../apps/web/src/test/fixtures.ts";
 import { speakStretched, stretch } from "../../../apps/web/src/test/stretched.ts";
+import DeckWorkshop from "../../../apps/web/src/game/deckbuilder/DeckWorkshop.tsx";
+import { DB_RESULT_COUNT } from "../../../apps/web/src/game/deckbuilder/testids.ts";
+import indonesian from "../../../apps/web/src/i18n/id.json";
+import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
+import indonesianCards from "../../../crates/cards/languages/id.json";
 import { heightFor } from "../../support/artPages.tsx";
-import { evidenceShot } from "../../support/evidence.ts";
+import { evidenceShot, SHOTS } from "../../support/evidence.ts";
 import { FIT_BOXES, FIT_SETTLE_TIMEOUT_MS, expectNoHorizontalOverflow, must } from "../../support/layout.ts";
+import { poolSettled } from "../../support/pool.ts";
 import { expectRoomIn, expectRoomInStretched, roomProblems } from "../../support/room.ts";
 import { speakTurkish } from "../../support/turkish.ts";
+import { ts } from "../../support/testids.ts";
 
 const BOARD = ".game-board, [data-testid=board]";
 
@@ -581,3 +591,102 @@ describe("R9598000 the picker's list and the measure itself", () => {
     });
   });
 });
+
+// #9606: the finished language's own words, for a person to look at. Only a run asked for its pictures plays these.
+if (SHOTS) {
+  describe("R9596000 the screens in Indonesian", () => {
+    before(() => {
+      cy.wrap(loadWasm(), { timeout: 30_000 });
+    });
+
+    // Imported whole: this server serves a lazy `.json` as a script, which Chrome refuses.
+    beforeEach(() => {
+      cy.wrap(null).then(async () => {
+        await loadLanguage("id", { sentences: {}, cards: { id: () => Promise.resolve(indonesianCards) } });
+        setLocaleForTests("id", indonesian);
+      });
+    });
+
+    const DECK_ID = "00000000-0000-4000-8000-000000000001";
+    const workshopData = (cards: string[]): DecksResponse => ({
+      catalogVersion: CATALOG_VERSION,
+      decks: [{ id: DECK_ID, name: "Deck 1", cards, portrait: null, catalogVersion: CATALOG_VERSION, createdAt: 0, updatedAt: 0 }],
+      trios: [],
+      limits: { decks: MAX_SAVED_DECKS, trios: MAX_SAVED_TRIOS, nameLength: DECK_NAME_MAX_LENGTH },
+    });
+
+    /** For each type, the cards whose Indonesian text is the longest of those a face prints whole, the longest name and the widest tags. */
+    const longestInIndonesian = (): CardDef[] => {
+      const words: Readonly<Record<string, { readonly name?: string; readonly base?: string }>> = indonesianCards.cards;
+      const top = (defs: readonly CardDef[], size: (def: CardDef) => number, count: number): CardDef[] =>
+        [...defs].sort((a, b) => size(b) - size(a)).slice(0, count);
+      const model = (def: CardDef): ReturnType<typeof faceModel> => faceModel({ defId: def.id, def, radiant: false });
+      return [
+        ...new Set(
+          TYPES.flatMap((type) => {
+            const defs = DEFS.filter((def) => def.type === type && faceText(model(def)).less !== true);
+            return [
+              ...top(defs, ({ id }) => words[id]?.base?.length ?? 0, 2),
+              ...top(defs, ({ id, name }) => (words[id]?.name ?? name).length, 1),
+              ...top(defs, (def) => model(def).tagChips.length, 1),
+            ];
+          }),
+        ),
+      ];
+    };
+
+    for (const viewport of VIEWPORTS) {
+      it(`R9596000 the board, the deck builder and the settings on a ${viewport.label}`, () => {
+        cy.viewport(viewport.width, viewport.height);
+        cy.mount(
+          <CatalogContext.Provider value={lookupFromDefs(CATALOG)}>
+            <div className="app-shell app-shell--wide">
+              <Game view={fullBoardView()} legal={[]} onAction={() => undefined} />
+            </div>
+          </CatalogContext.Provider>,
+        );
+        cy.get(BOARD).should("be.visible");
+        expectNoHorizontalOverflow(viewport);
+        evidenceShot(`languages/id-board-${viewport.label}`, { capture: "viewport" });
+
+        cy.mount(
+          <DeckWorkshop
+            catalog={{ version: CATALOG_VERSION, cards: CATALOG }}
+            collection={Object.fromEntries(DEFS.map(({ id }) => [id, 1]))}
+            data={workshopData(DEFS.filter(({ set, token }) => set === "Vainglorious" && !token).slice(0, DECK_SIZE).map(({ id }) => id))}
+            profileId="component-spec"
+            api={{
+              syncDecks: cy.stub().resolves({ decks: [], trios: [], deletedTrios: [], deletedDecks: [] }),
+              importTrio: cy.stub().resolves({}),
+              getDeckVersions: cy.stub().resolves({ versions: [] }),
+              restoreDeckVersion: cy.stub().resolves({}),
+            }}
+            storage={null}
+            initialOpen={{ kind: "deck", id: DECK_ID }}
+          />,
+        );
+        cy.get(ts(DB_RESULT_COUNT)).should("be.visible");
+        poolSettled();
+        expectNoHorizontalOverflow(viewport);
+        evidenceShot(`languages/id-deckbuilder-${viewport.label}`, { capture: "viewport" });
+
+        for (const tab of ["gameplay", "visuals", "audio"] as const satisfies readonly SettingsSectionId[]) {
+          cy.mount(<SettingsPanel key={tab} onClose={() => undefined} initialTab={tab} />);
+          cy.get('[role="dialog"]').should("be.visible");
+          expectNoHorizontalOverflow(viewport);
+          evidenceShot(`languages/id-settings-${tab}-${viewport.label}`, { capture: "viewport" });
+        }
+      });
+    }
+
+    for (const { width, clampAllowed } of FIT_BOXES) {
+      it(`R9596000 the longest cards at ${String(width)} px`, () => {
+        const defs = longestInIndonesian();
+        cy.viewport(1280, 1200);
+        cy.mount(<Faces defs={defs} width={width} />);
+        expectFacesFit(defs, width, clampAllowed);
+        evidenceShot(`languages/id-cards-${String(width)}`);
+      });
+    }
+  });
+}

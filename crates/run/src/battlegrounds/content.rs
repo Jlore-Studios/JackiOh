@@ -140,6 +140,12 @@ pub enum BgTrigger {
     FriendPlayed,
     /// You cast a tavern spell from hand.
     SpellCast,
+    /// You played a Trap from hand, which is the event's card.
+    TrapSet,
+    /// You are selling another Unit, which is the event's card.
+    FriendSold,
+    /// A Unit of yours ate one: the event's card is the eater, which hears it too (R9965003).
+    Ate,
     Refreshed,
     TieredUp,
     /// You won, or lost, the combat just fought.
@@ -352,6 +358,17 @@ pub enum BgEffect {
         attack: i32,
         health: i32,
     },
+    /// R9965005: `Standing`, for the tribes of each, once for a Unit of several.
+    StandingAs {
+        to: BgSelect,
+        attack: i32,
+        health: i32,
+    },
+    /// R9965002: your Starship has this too, for the rest of the game.
+    GrowStarship {
+        attack: i32,
+        health: i32,
+    },
     /// These effects run as your next warband is built, and last that combat.
     NextCombat {
         effects: Vec<BgEffect>,
@@ -437,6 +454,12 @@ pub enum BgEffect {
     /// R9253004: they leave the game, and the Unit whose rule this is remembers the last of them.
     Eat {
         to: BgSelect,
+    },
+    /// R9965003: the Unit whose rule this is, or else the one the player chose, eats so many random Units of your
+    /// shop and gains their Attack and Health.
+    EatInShop {
+        #[serde(default = "one")]
+        n: i32,
     },
     /// Random targets.
     TriggerCry {
@@ -743,6 +766,16 @@ pub struct BgUnit {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiant_rules: Option<Vec<BgRule>>,
+    /// R9965006: what its script is expected to leave you for good after a combat, twice as much when Radiant. Only
+    /// the bots read it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgEffect>>", optional))]
+    pub leaves: Vec<BgEffect>,
+    /// R9966001: how much of the enemy's best Unit it takes out of a fight, in percent, however big that is. The bots
+    /// price it by that.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub trick: i32,
 }
 
 fn is_zero(n: &i32) -> bool {
@@ -769,6 +802,10 @@ pub struct BgSpell {
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub token: bool,
     pub rules: Vec<BgRule>,
+    /// As `BgUnit::trick`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub trick: i32,
 }
 
 /// BG5.
@@ -801,6 +838,10 @@ pub struct BgBackrow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiant_passives: Option<Vec<BgPassive>>,
+    /// As `BgUnit::trick`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub trick: i32,
 }
 
 /// BG7. `price` is absent for a passive power, whose rules and passives always hold.

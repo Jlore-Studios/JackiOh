@@ -28,6 +28,7 @@ import { boardShakeSink, resolveAnchor } from "./anchors.ts";
 import { FX_DEFAULT_SEED, FX_INTENSITY_SCALE, FX_MOBILE_WIDTH, FX_NEXT_REFRESH_MODIFIER_ID } from "./constants.ts";
 import { delayCues, planExecution, planFx, planHandover, planLethal, planResult } from "./cues.ts";
 import { planStillCallouts } from "./motifs/beats.ts";
+import { planCauseLinks } from "./motifs/causeLink.ts";
 import { planAnomalyStill } from "./anomaly.ts";
 import { planStarshipStill } from "./starship.ts";
 import { planTerminusStill } from "./terminus/index.ts";
@@ -299,6 +300,21 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
 
   // Runner signals. Declared after the director so a first `start` already has one to play into.
   useLayoutEffect(() => {
+    // R2789000: under reduced motion an entry shows its keyword callouts, held still;
+    // R2801000: and a Starship's launch, one still frame of it; R3338000: and a Terminus set piece's;
+    // R3337003: and an Anomaly's still title card.
+    const playStill = (entry: AnimationEntry): void => {
+      const target = director.current;
+      if (!live.current.still || target === null) return;
+      const env = planEnv();
+      env.memory.remember(entry.events);
+      target.play([
+        ...planStillCallouts(entry, entry.view, env),
+        ...planStarshipStill(entry, entry.view, env),
+        ...planTerminusStill(entry, entry.view, env),
+        ...planAnomalyStill(entry, entry.view, env),
+      ]);
+    };
     const onSignal = (signal: RunnerSignal): void => {
       switch (signal.kind) {
         case "start": {
@@ -319,29 +335,22 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
             for (const side of reached) riderReached.current.add(side);
             markMana();
           }
+          // R8519000: a cause beat plays no event: the marks and the showcase hold it.
+          if (entry.events.length === 0) return;
           const target = director.current;
-          if (!live.current.enabled || target === null) return;
+          if (!live.current.enabled || target === null) {
+            // R8519003: a cast's beat takes time under reduced motion too, and still draws only what holds still.
+            playStill(entry);
+            return;
+          }
           const env = planEnv();
           env.memory.remember(entry.events);
-          target.play([...planFx(entry, entry.view, env), ...planStage(entry, entry.view, env)]);
+          target.play([...planFx(entry, entry.view, env), ...planCauseLinks(entry, env.intensity), ...planStage(entry, entry.view, env)]);
           return;
         }
-        case "still": {
-          // R2789000: an entry of no duration (reduced motion): its keyword callouts, held still;
-          // R2801000: and a Starship's launch, one still frame of it; R3338000: and a Terminus set piece's;
-          // R3337003: and an Anomaly's still title card.
-          const target = director.current;
-          if (!live.current.still || target === null) return;
-          const env = planEnv();
-          env.memory.remember(signal.entry.events);
-          target.play([
-            ...planStillCallouts(signal.entry, signal.entry.view, env),
-            ...planStarshipStill(signal.entry, signal.entry.view, env),
-            ...planTerminusStill(signal.entry, signal.entry.view, env),
-            ...planAnomalyStill(signal.entry, signal.entry.view, env),
-          ]);
+        case "still":
+          playStill(signal.entry);
           return;
-        }
         case "pass":
           // R3407002: a hook's marker plays nothing, but its entry opens for the events after it (R2797000).
           if ((!live.current.enabled && !live.current.still) || director.current === null) return;

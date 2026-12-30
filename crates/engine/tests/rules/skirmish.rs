@@ -3,14 +3,15 @@
 use jackioh_engine::combat::why_cannot_attack;
 use jackioh_engine::config::{SKIRMISH_BACKROW_UNITS, SKIRMISH_KEYWORD_POOL, SKIRMISH_LACKS};
 use jackioh_engine::effects::{
-    buff_this_turn, damage_all, destroy, fill_board, grant_keyword, grant_random_keywords,
-    launch_waiting_starship, random_pool_in, random_pool_keywords, set_stats, steal, summon,
+    Lasting, LastingTo, buff_this_turn, damage_all, destroy, fill_board, grant_keyword,
+    grant_random_keywords, grow_starship, keep_for_good, launch_waiting_starship, random_pool_in,
+    random_pool_keywords, set_stats, steal, summon,
 };
 use jackioh_engine::position::{GamePosition, build_position};
 use jackioh_engine::replay::hash_state;
 use jackioh_engine::skirmish::{
-    FaceNumbers, Skirmish, act, attack, build_skirmish, burn_side, cast, death_again, launch_waiting,
-    set_down, summon_again, take_back, unit_targets,
+    FaceNumbers, Skirmish, WaitingStarship, act, attack, build_skirmish, burn_side, cast, death_again,
+    launch_waiting, set_down, summon_again, take_back, unit_targets,
 };
 use jackioh_engine::starship::{dormant_starship_of, launched_starship_of};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -684,4 +685,64 @@ fn r9968000_a_random_keyword_in_a_skirmish_is_from_its_own_list_and_none_comes_t
     given.sort_unstable();
     list.sort_unstable();
     assert_eq!(given, list);
+}
+
+#[test]
+fn r9965000_what_a_skirmish_leaves_for_good_is_added_up_by_player_and_by_whose_it_is() {
+    let gain = |attack: i32, health: i32| AttackHealth { attack, health };
+    let beasts = || LastingTo::Kin { name: "Beast".into() };
+    let unit = LastingTo::Unit {
+        instance_id: "u1".into(),
+    };
+    let mut state = board("r9965000");
+    run_as_p1(&mut state, keep_for_good(beasts(), gain(1, 1)));
+    assert!(state.skirmish.is_none(), "a game keeps none of it");
+    state.skirmish = Some(Skirmish::default());
+    let own = [
+        keep_for_good(beasts(), gain(1, 2)),
+        keep_for_good(unit.clone(), gain(5, 0)),
+        keep_for_good(beasts(), gain(1, 1)),
+    ];
+    act(&mut state, P1, &own).expect("a step");
+    act(&mut state, P2, &own[..1]).expect("a step");
+    let kept = |player, to, gained| Lasting { player, to, gained };
+    assert_eq!(
+        state.skirmish.expect("one").lasting,
+        [
+            kept(P1, beasts(), gain(2, 3)),
+            kept(P1, unit, gain(5, 0)),
+            kept(P2, beasts(), gain(1, 2)),
+        ]
+    );
+}
+
+#[test]
+fn r9965002_a_starship_that_waits_or_flies_has_what_its_side_gave_it() {
+    let mut state = fleet_board("r9965002");
+    state.skirmish = Some(Skirmish {
+        numbers: [(grunt().id, GRUNT)].into(),
+        ..Skirmish::default()
+    });
+    let give = || grow_starship(AttackHealth { attack: 2, health: 1 });
+    let last = put_at(&mut state, &grunt().id, unit_slot(P1, 2));
+    piece_dies(&mut state);
+    act(&mut state, P1, &[give(), launch_waiting_starship()]).expect("a step");
+    assert!(launch_waiting(&mut state, P1));
+    let copy = launched_starship_of(&state, P1).expect("launched").id.clone();
+    assert_eq!(
+        stats(&state, &copy),
+        (3, 4),
+        "a 1/3 of one piece, and what it was given"
+    );
+    act(&mut state, P1, &[give()]).expect("a step");
+    assert_eq!(stats(&state, &copy), (5, 5), "it flies already");
+    assert_eq!(stats(&state, &last.id), (2, 5));
+
+    // Its own Starship, with all of it. The other side's has none.
+    state.skirmish.as_mut().expect("one").starships.p1.ready = true;
+    kill(&mut state, &copy);
+    assert_eq!(launched_with_nobody_left(&mut state, &last.id), (5, 5));
+    let skirmish = state.skirmish.as_ref().expect("one");
+    assert_eq!(skirmish.starships.p2, WaitingStarship::default());
+    assert_eq!(skirmish.lasting.len(), 1);
 }

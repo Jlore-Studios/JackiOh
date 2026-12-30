@@ -5,7 +5,7 @@
 //! Not counted as standing hooks: the card's own text, printed bare as a keyword (`conditional_keywords`,
 //! `set_stat`, `stat_line_when`, `plague_multiplier`, `targeting_discards`, `combat_keywords_follow`), and
 //! text labeled or timed by its own words (the trigger lists, `tribute_when`, `evolves_when`,
-//! `radiant_at_keywords`, `would_counter`, `activations`, `quests`, `stages`).
+//! `radiant_at_keywords`, `would_counter`, `would_allure`, `activations`, `quests`, `stages`).
 //!
 //! A new static flag fails until sorted into `AURA_FLAGS` or `NOT_AURA_FLAGS`.
 
@@ -143,11 +143,10 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("sweepAdjacent", OWN),
     ("attacksOnlyAcross", OWN),
     ("immuneToToxic", OWN),
-    // R3550001, R5865213, R5865214, R5865215, R5865218: Vainglorious #66, #67, #71 and #72's.
+    // R3550001, R5865213, R5865214, R5865218: Vainglorious #66, #67 and #72's.
     ("attacksPerTurn", OWN),
     ("delaysAttackDamage", OWN),
     ("chainsAttackDamage", OWN),
-    ("standsWide", OWN),
     ("critsFreeze", OWN),
     // R5235000: FvH #100.1, #100.2's tribe immunity and #112.12's Radiant Toxic, each its own card's (#88
     // Cattail's `harmIgnoresTags`: a script kept for v0.7.0, R5382008).
@@ -217,6 +216,8 @@ const SCRIPTED_BARE: &[(&str, &str)] = &[
     ("vainglorious-052", "its aura raises its own stats (R5039000, R8716000)"),
     ("vainglorious-162", "Joule's near Armor is her own (R5039000, R8716000)"),
     ("vainglorious-103", "Crystal Hoarder's aura raises its own stats (R7773001)"),
+    ("battlegrounds-090", "Anime Armor guards itself alone (R9966003)"),
+    ("battlegrounds-093", "Hired Shrimp's Poisonous is its own strike's (R9966004)"),
 ];
 
 /// Cards that print "Aura:" while their script sets no standing hook.

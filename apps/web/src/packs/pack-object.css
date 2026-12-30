@@ -222,6 +222,26 @@
   box-shadow: 0 0 1.5rem var(--pack-glow, var(--pack-accent));
   transform-origin: 50% 70%;
   transition: transform 80ms ease-out;
+
+  /* R10190000: the swell's full size, how much of it the finger's tear strains to, where a committed tear's swell
+     starts (the finger's strain at the commit, `--tear-from`), and what it has left to grow. */
+  --pack-swell-full: 2.1;
+  --pack-strain: 0.6;
+  --pack-strain-turn: -3deg;
+  --pack-swell-from: calc(1 + var(--tear-from, 0) * var(--pack-strain));
+  --pack-swell-left: calc(var(--pack-swell-full) - var(--pack-swell-from));
+}
+
+/* R10190000: the set-colored shock ring, swelling past the pack as it tears. */
+.pack-object__ring {
+  position: absolute;
+  inset: -8%;
+  display: block;
+  border: max(2px, 0.35rem) solid var(--pack-accent);
+  border-radius: var(--radius-round);
+  opacity: 0;
+  transform: scale(0.55);
+  pointer-events: none;
 }
 
 .pack-object[data-state="pressed"]:not([data-motion="reduce"]) .pack-object__wrap {
@@ -351,8 +371,20 @@
 
 /* ------------------------------------------------------------------------- tearing and open --- */
 
+/* R10190000: the tracked crimp strains the pack under the finger, swelling toward the burst. */
+.pack-object[data-state="tracking"] .pack-object__wrap {
+  transform: scale(calc(1 + var(--tear-progress, 0) * var(--pack-strain)))
+    rotate(calc(var(--tear-progress, 0) * var(--pack-strain-turn)));
+  transition: none;
+}
+
 .pack-object[data-state="tearing"] .pack-object__wrap {
   animation: pack-object-swell var(--pack-tear-ms) ease-in-out both;
+}
+
+/* R10190000: the ring swells past the pack in the set's color as it tears. */
+.pack-object[data-state="tearing"] .pack-object__ring {
+  animation: pack-object-ring var(--pack-tear-ms) var(--ease-out) both;
 }
 
 .pack-object[data-state="tracking"] .pack-object__seal--top {
@@ -379,27 +411,48 @@
 
 /* ---------------------------------------------------------------------------------- motion --- */
 
+/* R10190000: a torn pack waiting on a late answer keeps the size its swell ended at. */
 @keyframes pack-object-shiver {
   from {
-    transform: translateX(calc(var(--pack-shiver-px) * -1px));
+    transform: translateX(calc(var(--pack-shiver-px) * -1px)) scale(var(--pack-swell-full));
   }
 
   to {
-    transform: translateX(calc(var(--pack-shiver-px) * 1px));
+    transform: translateX(calc(var(--pack-shiver-px) * 1px)) scale(var(--pack-swell-full));
   }
 }
 
 @keyframes pack-object-swell {
   from {
-    transform: scale(1);
+    transform: scale(var(--pack-swell-from)) rotate(calc(var(--tear-from, 0) * var(--pack-strain-turn)));
   }
 
-  40% {
-    transform: scale(1.08);
+  30% {
+    transform: scale(calc(var(--pack-swell-from) + var(--pack-swell-left) * 0.27)) rotate(-5deg);
+  }
+
+  55% {
+    transform: scale(calc(var(--pack-swell-from) + var(--pack-swell-left) * 0.68)) rotate(4deg);
+  }
+
+  75% {
+    transform: scale(calc(var(--pack-swell-from) + var(--pack-swell-left) * 0.91)) rotate(-2deg);
   }
 
   to {
-    transform: scale(1);
+    transform: scale(var(--pack-swell-full)) rotate(0deg);
+  }
+}
+
+@keyframes pack-object-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.55);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.9);
   }
 }
 
@@ -440,6 +493,7 @@
 }
 
 .pack-object[data-motion="reduce"] .pack-object__tilt,
+.pack-object[data-motion="reduce"] .pack-object__wrap,
 .pack-object[data-motion="reduce"] .pack-object__sheen::before {
   transform: none;
 }

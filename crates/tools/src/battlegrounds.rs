@@ -1,5 +1,5 @@
 //! `cargo jackioh battlegrounds sim --games N --seats S --seed X [--strength K | --strengths K,K,…] [--time] [--json]
-//! [--deal] [--lean N] [--gift unit|spell|backrow] [--weigh N] [--raw FILE] [--from N] [--save FILE]`
+//! [--deal] [--lean N] [--gift unit|spell|backrow] [--weigh N] [--trick N] [--raw FILE] [--from N] [--save FILE]`
 //! (docs/battlegrounds.md BG11): whole lobbies of bots (`bg_bot_step`), how each strength, hero, tribe, augment, Unit and backrow card places (`tables`), which cards
 //! and comps are out of line (`comps`, #9955), and what misses the balance pass's targets (`targets`, #9264).
 //! The report also names the content no shop offered and, of what was offered, nothing bought (`tables`
@@ -18,7 +18,8 @@
 //! take the choice from them: `--deal` deals each hero and augment at random among those offered, `--lean N` has each
 //! bot like a Unit of the tribe it was dealt by N, so the table says what aiming at one is worth, `--gift` puts one
 //! random card of a kind in every hand each second round and tables what each was worth, and `--weigh N` fights one
-//! fight in N again with each of its cards taken out (`weigh`).
+//! fight in N again with each of its cards taken out (`weigh`). `--trick N` fights one lopsided fight in N again with
+//! each trick put into the smaller side (`tricks`).
 //!
 //! ```text
 //! cargo jackioh battlegrounds sim --games 200
@@ -51,17 +52,21 @@ use serde_json::Value;
 
 mod comps;
 mod daily;
+mod lopsided;
 mod saved;
 mod springs;
 mod tables;
 mod targets;
+mod tricks;
 mod weigh;
 
 use comps::Stood;
 use daily::{DailyArgs, daily};
+use lopsided::Sizes;
 use saved::{Played, join, lines, read, rules};
 use springs::{Springs, note_springs};
 use tables::{BEHIND_FROM, STEP_SECONDS, print, report, step_seconds};
+use tricks::{Tricks, try_tricks};
 use weigh::{Weighed, weigh};
 
 /// Far more steps than a lobby of eight takes to end: past it a bot is stuck.
@@ -96,7 +101,7 @@ struct AddArgs {
 }
 
 #[derive(clap::ValueEnum, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
-enum Gift {
+pub(crate) enum Gift {
     Unit,
     Spell,
     Backrow,
@@ -104,60 +109,86 @@ enum Gift {
 
 /// Saved with a run, but for what changes neither its games nor its report.
 #[derive(clap::Args, Serialize, Deserialize, Clone, Debug, PartialEq)]
-struct SimArgs {
+pub(crate) struct SimArgs {
     /// At least 1.
     #[arg(long)]
-    games: u32,
+    pub(crate) games: u32,
     /// The first game's number, so that runs of one seed share no game.
     #[arg(long, default_value_t = 0)]
-    from: u32,
+    pub(crate) from: u32,
     #[arg(long, default_value_t = BG_SEATS_MAX)]
-    seats: usize,
+    pub(crate) seats: usize,
     /// What the games' seeds start with.
     #[arg(long, default_value = "sim")]
-    seed: String,
+    pub(crate) seed: String,
     /// Every bot at this strength, 1 to 5, instead of the five in turn.
     #[arg(long, conflicts_with = "strengths")]
-    strength: Option<usize>,
+    pub(crate) strength: Option<usize>,
     /// A strength for each seat, dealt on by a seat each game.
     #[arg(long, value_delimiter = ',')]
-    strengths: Option<Vec<usize>>,
+    pub(crate) strengths: Option<Vec<usize>>,
     /// Heroes and augments at random among those offered, whatever the bots like.
     #[arg(long)]
-    deal: bool,
+    pub(crate) deal: bool,
     /// How much each bot likes a Unit of the tribe it leans to, instead of the little it does by itself.
     #[arg(long)]
-    lean: Option<i32>,
+    pub(crate) lean: Option<i32>,
     /// One random card of a kind for every seat each second round, and what each was worth.
     #[arg(long)]
-    gift: Option<Gift>,
+    pub(crate) gift: Option<Gift>,
+    /// The named units dealt into hands in turn each second round, by id, whatever the bots like.
+    #[arg(long, value_delimiter = ',')]
+    #[serde(default)]
+    pub(crate) units: Vec<String>,
+    /// The named heroes picked whenever one is among a seat's offered heroes, by id.
+    #[arg(long, value_delimiter = ',')]
+    #[serde(default)]
+    pub(crate) heroes: Vec<String>,
+    /// The named augments picked whenever one is among a seat's offered augments, by id.
+    #[arg(long, value_delimiter = ',')]
+    #[serde(default)]
+    pub(crate) augments: Vec<String>,
+    /// The named backrow cards dealt into hands in turn each second round, by id.
+    #[arg(long, value_delimiter = ',')]
+    #[serde(default)]
+    pub(crate) backrow: Vec<String>,
+    /// The named tavern spells dealt into hands in turn each second round, by id.
+    #[arg(long, value_delimiter = ',')]
+    #[serde(default)]
+    pub(crate) spells: Vec<String>,
     /// Fights one fight in N again with each of its Units and backrow cards taken out.
     #[arg(long)]
-    weigh: Option<u32>,
-    /// Leaves out the check that each game's log folds back to its state, which takes as long as the game.
+    pub(crate) weigh: Option<u32>,
+    /// Fights one fight in N with a clearly smaller side again, each trick of its tavern tier in its warband.
     #[arg(long)]
-    #[serde(skip)]
-    quick: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) trick: Option<u32>,
+    /// Skips the check that each game's log folds back to its state, which takes as long as the game,
+    /// except for the invocation's first game, which still folds as a sample. Saved with the run,
+    /// so that added runs still report the sample; older headers without it read as a full run.
+    #[arg(long)]
+    #[serde(default)]
+    pub(crate) quick: bool,
     /// Plays the content with this JSON file merged onto it, so a number is tried without a build:
     /// `{"units": {"bg-krul": {"health": 9}}}`; a null takes a field or an entry away.
     #[arg(long = "try")]
     #[serde(skip)]
-    trial: Option<PathBuf>,
+    pub(crate) trial: Option<PathBuf>,
     /// Writes a line of JSON a seat, for a question no table answers.
     #[arg(long)]
     #[serde(skip)]
-    raw: Option<PathBuf>,
+    pub(crate) raw: Option<PathBuf>,
     /// Writes the games themselves, for `battlegrounds add`.
     #[arg(long)]
     #[serde(skip)]
-    save: Option<PathBuf>,
+    pub(crate) save: Option<PathBuf>,
     /// What a bot's shop costs too, in microseconds.
     #[arg(long)]
-    time: bool,
+    pub(crate) time: bool,
     /// The report as JSON.
     #[arg(long)]
     #[serde(skip)]
-    json: bool,
+    pub(crate) json: bool,
 }
 
 impl Default for SimArgs {
@@ -172,13 +203,45 @@ impl Default for SimArgs {
             deal: false,
             lean: None,
             gift: None,
+            units: Vec::new(),
+            heroes: Vec::new(),
+            augments: Vec::new(),
+            backrow: Vec::new(),
+            spells: Vec::new(),
             weigh: None,
+            trick: None,
             quick: false,
             trial: None,
             raw: None,
             save: None,
             time: false,
             json: false,
+        }
+    }
+}
+
+impl SimArgs {
+    /// One lobby of the fuzz gate's Battlegrounds rotation: game `index` of `seed` with these content
+    /// ids forced in, the fold check on (#10255).
+    pub(crate) fn forced(
+        seed: String,
+        index: u32,
+        units: Vec<String>,
+        heroes: Vec<String>,
+        augments: Vec<String>,
+        backrow: Vec<String>,
+        spells: Vec<String>,
+    ) -> SimArgs {
+        SimArgs {
+            games: 1,
+            from: index,
+            seed,
+            units,
+            heroes,
+            augments,
+            backrow,
+            spells,
+            ..SimArgs::default()
         }
     }
 }
@@ -246,10 +309,13 @@ struct RoundNote {
     units: usize,
     stats: i32,
     out: usize,
+    /// Absent from a game saved before R9966000, as `Game::tricks` is.
+    #[serde(default)]
+    sizes: Sizes,
 }
 
 #[derive(Serialize, Deserialize)]
-struct Game {
+pub(crate) struct Game {
     seats: Vec<Finish>,
     rounds: Vec<RoundNote>,
     longest: usize,
@@ -259,14 +325,24 @@ struct Game {
     /// Each seat's shops, in nanoseconds; empty without `--time`.
     shops: Vec<u64>,
     weighed: Weighed,
+    #[serde(default)]
+    tricks: Tricks,
     /// By each Field Trap's name.
     springs: BTreeMap<String, Springs>,
+    /// The forced content ids this lobby held: named heroes and augments picked, named units, tavern
+    /// spells and backrow cards dealt (#10255).
+    #[serde(default)]
+    pub(crate) forced: Vec<String>,
     /// The content entry ids the shops, hero offers and augment offers showed this game.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     shown: BTreeSet<String>,
     /// The content entry ids a seat bought out of a shop this game.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     bought: BTreeSet<String>,
+    /// Whether this game ran the log-fold check and matched. Skipped when false, so saves
+    /// of unfolded games read exactly as before and the probe hash does not move.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    folded: bool,
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
@@ -294,8 +370,10 @@ fn sim(args: &SimArgs) -> anyhow::Result<()> {
     if args.from.checked_add(args.games).is_none() {
         bail!("battlegrounds sim: --from and --games go past the last game's number");
     }
-    if args.weigh == Some(0) {
-        bail!("battlegrounds sim: --weigh must be at least 1");
+    for (option, each) in [("--weigh", args.weigh), ("--trick", args.trick)] {
+        if each == Some(0) {
+            bail!("battlegrounds sim: {option} must be at least 1");
+        }
     }
     if !(BG_SEATS_MIN..=BG_SEATS_MAX).contains(&args.seats) {
         bail!("battlegrounds sim: --seats is between {BG_SEATS_MIN} and {BG_SEATS_MAX}");
@@ -307,6 +385,7 @@ fn sim(args: &SimArgs) -> anyhow::Result<()> {
         let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
         content = tried(&content, serde_json::from_str(&text)?)?;
     }
+    check_forcing(&content, args)?;
     let played = play_all(args, &content);
     if let Some(path) = &args.raw {
         std::fs::write(path, raw_lines(&played)?).with_context(|| format!("writing {}", path.display()))?;
@@ -379,6 +458,150 @@ fn check_strengths(args: &SimArgs) -> anyhow::Result<()> {
         );
     }
     Ok(())
+}
+
+/// The `--units/--heroes/--augments/--backrow/--spells` ids no lobby can hold: unknown to `content`,
+/// which is the trial's when one is tried. Fails fast, naming the first.
+fn check_forcing(content: &BgContent, args: &SimArgs) -> anyhow::Result<()> {
+    let kinds: [(&str, &str, &[String]); 5] = [
+        ("units", "unit", &args.units),
+        ("heroes", "hero", &args.heroes),
+        ("augments", "augment", &args.augments),
+        ("backrow", "backrow card", &args.backrow),
+        ("spells", "tavern spell", &args.spells),
+    ];
+    for (flag, kind, ids) in kinds {
+        let known = |id: &String| match flag {
+            "units" => content.units.contains_key(id),
+            "heroes" => content.heroes.contains_key(id),
+            "augments" => content.augments.contains_key(id),
+            "backrow" => content.backrow.contains_key(id),
+            _ => content.spells.contains_key(id),
+        };
+        if let Some(id) = ids.iter().find(|id| !known(id)) {
+            bail!("battlegrounds sim: --{flag} names no such {kind}: {id}");
+        }
+    }
+    Ok(())
+}
+
+/// Whether `args` forces any Battlegrounds content into its lobbies.
+fn has_forcing(args: &SimArgs) -> bool {
+    !args.units.is_empty()
+        || !args.heroes.is_empty()
+        || !args.augments.is_empty()
+        || !args.backrow.is_empty()
+        || !args.spells.is_empty()
+}
+
+/// The step the forced picks take in the bots' stead: the first named hero among a hero-less seat's
+/// offered heroes, else the first named augment among a living seat's offered augments. Deterministic
+/// and stream-neutral: no draw, only picks among what the lobby offered.
+fn forced_step(state: &BgState, args: &SimArgs) -> Option<BgStep> {
+    if state.phase == BgPhase::Hero {
+        state.seats.iter().enumerate().find_map(|(seat, own)| {
+            if own.hero.is_some() {
+                return None;
+            }
+            args.heroes
+                .iter()
+                .find(|id| own.hero_offer.contains(id))
+                .map(|id| BgStep::Act {
+                    seat,
+                    action: BgAction::PickHero { id: id.clone() },
+                })
+        })
+    } else if state.phase == BgPhase::Shop {
+        state.seats.iter().enumerate().find_map(|(seat, own)| {
+            if !own.alive() {
+                return None;
+            }
+            let offer = own.offer.as_ref()?;
+            args.augments
+                .iter()
+                .find(|id| offer.options.contains(id))
+                .map(|id| BgStep::Act {
+                    seat,
+                    action: BgAction::PickAugment { id: id.clone() },
+                })
+        })
+    } else {
+        None
+    }
+}
+
+/// The named units, tavern spells and backrow cards dealt into hands on even rounds, the way `--gift`
+/// deals but deterministically: each living seat takes the first piece in flag order from its rotating
+/// place that fits its tier with room in hand. Tokens never deal, as in `give`. No stream is read, so
+/// the game, policy and `deal`/`gift` streams do not move. Called from `play` and from `fold_forced` at
+/// the same points, so a forced lobby folds. Returns the dealt ids, a seat each.
+fn maybe_force_deal(state: &mut BgState, content: &BgContent, args: &SimArgs) -> Vec<String> {
+    if state.phase != BgPhase::Shop || state.round % GIFT_EVERY != 0 || !has_forcing(args) {
+        return Vec::new();
+    }
+    let mut named: Vec<(i32, bool, &String, &String)> = Vec::new();
+    for id in &args.units {
+        if let Some(unit) = content.units.get(id) {
+            named.push((unit.tier, !unit.token, &unit.id, &unit.name));
+        }
+    }
+    for id in &args.spells {
+        if let Some(spell) = content.spells.get(id) {
+            named.push((spell.tier, !spell.token, &spell.id, &spell.name));
+        }
+    }
+    for id in &args.backrow {
+        if let Some(card) = content.backrow.get(id) {
+            named.push((card.tier, true, &card.id, &card.name));
+        }
+    }
+    if named.is_empty() {
+        return Vec::new();
+    }
+    let from = state.round as usize / GIFT_EVERY as usize;
+    state
+        .seats
+        .iter_mut()
+        .enumerate()
+        .filter_map(|(seat, own)| {
+            if !own.alive() || own.hand.len() >= BG_HAND_MAX {
+                return None;
+            }
+            let id = (0..named.len())
+                .map(|offset| &named[(from + seat + offset) % named.len()])
+                .find(|(tier, dealt, ..)| *dealt && *tier <= own.tier)
+                .map(|(_, _, id, _)| *id)?;
+            own.next_uid += 1;
+            own.hand.push(BgCard {
+                uid: own.next_uid,
+                id: id.clone(),
+                dormant: content.units.get(id).map_or(0, |unit| unit.dormant),
+                ..BgCard::default()
+            });
+            Some(id.clone())
+        })
+        .collect()
+}
+
+/// A forced lobby's log replayed from its start, dealing the named pieces at the same points `play`
+/// does, so its fold compares like an unforced one's.
+fn fold_forced(file: &BgFile, content: &BgContent, args: &SimArgs) -> Result<BgState, String> {
+    let mut state = bg_create(&file.setup, content)?;
+    for (index, entry) in file.steps.iter().enumerate() {
+        state = bg_step(&state, content, entry).map_err(|error| format!("step {index}: {error}"))?;
+        if entry.step == BgStep::EndPhase {
+            maybe_force_deal(&mut state, content, args);
+        }
+    }
+    Ok(state)
+}
+
+/// `args`' one lobby for the fuzz gate's Battlegrounds rotation; the `Err` names the game the way
+/// `play_all`'s do.
+pub(crate) fn play_forced(content: &BgContent, args: &SimArgs) -> Result<Game, String> {
+    let mut played = play_all(args, content);
+    debug_assert_eq!(played.len(), 1);
+    played.pop().expect("a forced lobby plays one game")
 }
 
 /// The strength `seat` plays game `index` at.
@@ -494,6 +717,7 @@ fn note_round(state: &BgState, content: &BgContent, note: &mut RoundNote) {
         note.all_steps += steps;
         note.hurried += usize::from(step_seconds(steps) < STEP_SECONDS);
         note.damage += fight.damage;
+        note.sizes.note(&fight.input, result.winner);
         let won = [
             (Winner::P1, fight.pair.a, PlayerId::P1),
             (Winner::P2, fight.pair.b, PlayerId::P2),
@@ -557,19 +781,19 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     let mut rounds: Vec<RoundNote> = Vec::new();
     let mut longest = 0;
     let mut weighed = Weighed::default();
+    let mut tricks = Tricks::default();
     let mut springs = BTreeMap::new();
     let units_of = |card: &str| content.unit_of_def(card).map(|unit| unit.name.clone());
     let mut capped = Vec::new();
     let mut shops = Vec::new();
     let mut open = vec![0; args.seats];
+    let mut forced: Vec<String> = Vec::new();
     let mut shown = BTreeSet::new();
     let mut bought = BTreeSet::new();
     note_shown(&mut shown, &[], &state);
     let liking = args.lean.unwrap_or(BG_BOT_TASTE_TRIBE);
-    while let Some(step) = args
-        .deal
-        .then(|| dealt_step(&state, &setup.seed))
-        .flatten()
+    while let Some(step) = forced_step(&state, args)
+        .or_else(|| args.deal.then(|| dealt_step(&state, &setup.seed)).flatten())
         .or_else(|| {
             if args.time {
                 timed_step(&state, content, liking, &mut open)
@@ -581,6 +805,13 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         let before: Vec<u32> = state.seats.iter().map(|own| own.next_uid).collect();
         if let BgStep::Act { seat, action } = &step {
             count(&mut seats[*seat], content, &state, *seat, action);
+            match action {
+                BgAction::PickHero { id } if args.heroes.contains(id) => forced.push(id.clone()),
+                BgAction::PickAugment { id } if args.augments.contains(id) => {
+                    forced.push(id.clone());
+                }
+                _ => {}
+            }
             if let Some(id) = bought_id(&state, *seat, action) {
                 bought.insert(id);
             }
@@ -633,6 +864,9 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
                 if let Some(each) = args.weigh {
                     weigh(&mut weighed, content, &state, each);
                 }
+                if let Some(each) = args.trick {
+                    try_tricks(&mut tricks, content, &state, each);
+                }
             } else {
                 let alive = state.seats.iter().filter(|own| own.alive()).count();
                 if let Some(note) = rounds.last_mut() {
@@ -650,6 +884,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
                         seat.gifts.extend(name.map(|name| (name, state.round, own.tier)));
                     }
                 }
+                forced.extend(maybe_force_deal(&mut state, content, args));
             }
         }
         steps.push(entry);
@@ -665,9 +900,21 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         setup: setup.clone(),
         steps,
     };
-    // A gift is no step of the log.
-    if args.gift.is_none() && !args.quick && bg_fold(&file, content).map_err(named)? != state {
-        return Err(named("its log folds to another state".into()));
+    // A gift is no step of the log. Quick mode skips the per-game fold except for the
+    // invocation's first game, so one sampled lobby still proves its log folds back.
+    // The flag below is the only proof the fold ran: `report()` reports the sample
+    // only when its game carries it, so removing the sampling fails the sample tests.
+    let folds = args.gift.is_none() && (!args.quick || index == args.from);
+    if folds {
+        let folded = if has_forcing(args) {
+            fold_forced(&file, content, args)
+        } else {
+            bg_fold(&file, content)
+        }
+        .map_err(named)?;
+        if folded != state {
+            return Err(named("its log folds to another state".into()));
+        }
     }
     for ((seat, own), dealt) in seats.iter_mut().zip(&state.seats).zip(&setup.seats) {
         finish(seat, content, own);
@@ -688,9 +935,12 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         steps: count,
         shops,
         weighed,
+        tricks,
         springs,
+        forced,
         shown,
         bought,
+        folded: folds,
     })
 }
 
@@ -1462,6 +1712,7 @@ mod tests {
         let whole = SimArgs {
             games: 10,
             weigh: Some(4),
+            trick: Some(4),
             quick: true,
             ..args(8)
         };
@@ -1475,8 +1726,33 @@ mod tests {
         let added = report(&played_as, &on, &played);
         assert_eq!((added.games, added.faults.len()), (10, 0));
         assert!(!added.units_add.is_empty() && !added.comps.cards.is_empty());
+        assert!(!added.tricks.is_empty());
         let text = |report: &Report| serde_json::to_string(report).expect("a report serializes");
         assert_eq!(text(&added), text(&told(&whole, &content)));
+    }
+
+    #[test]
+    fn r9966000_a_sim_reports_how_the_smaller_side_does_and_what_a_trick_adds_to_it() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let report = told(
+            &SimArgs {
+                games: 4,
+                trick: Some(1),
+                quick: true,
+                ..args(8)
+            },
+            &content,
+        );
+        let late = report.rounds.iter().skip(lopsided::LATE_FROM - 1);
+        let fights: usize = late.map(|row| row.smaller_fights).sum();
+        assert_eq!(report.smaller.fights, fights);
+        assert!(report.half.fights <= fights && fights > 0);
+        for kind in ["The Banisher", "Traitorous Blood", "Freeze Ray"] {
+            let row = report.tricks.iter().find(|row| row.name == kind);
+            let row = row.unwrap_or_else(|| panic!("no fight with {kind}"));
+            assert!(row.tier > 0 && row.fights > 0 && (0.0..=1.0).contains(&row.before));
+        }
     }
 
     #[test]
@@ -1497,6 +1773,28 @@ mod tests {
             16
         );
         assert_eq!(report, json(&turned));
+    }
+
+    #[test]
+    fn r9966000_a_run_saved_before_the_smaller_side_was_counted_still_reads() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let args = args(2);
+        let text = lines(&args, &content, String::new(), &play_all(&args, &content)).expect("they serialize");
+        let mut older = String::new();
+        for line in text.lines() {
+            let mut line: Value = serde_json::from_str(line).expect("a line of JSON");
+            if let Some(game) = line.get_mut("Ok").and_then(Value::as_object_mut) {
+                assert!(game.remove("tricks").is_some());
+                for round in game["rounds"].as_array_mut().expect("rounds") {
+                    let sizes = round.as_object_mut().expect("a round").remove("sizes");
+                    assert!(sizes.is_some());
+                }
+            }
+            older.push_str(&format!("{line}\n"));
+        }
+        let run = parse("older", older.as_bytes()).expect("it reads");
+        assert_eq!(json(&join(vec![run]).expect("one run"))["games"], 2);
     }
 
     #[test]
@@ -1546,6 +1844,130 @@ mod tests {
         }
         let cut = first.trim_end().rsplit_once('\n').expect("two games").0;
         assert!(refused(cut).expect("it is refused").contains("1 of its 2 games"));
+    }
+
+    /// Named content is dealt or picked within a few lobbies, unknown ids error, and the same seed
+    /// twice folds to the same report, fold check on (#10255).
+    #[test]
+    fn bg_forcing_deals_each_named_piece() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let named = || SimArgs {
+            games: 8,
+            seed: "forced".into(),
+            units: vec!["bg-jewelosco-scarab".into()],
+            heroes: vec!["bg-hero-gary".into()],
+            augments: vec!["bg-aug-stimmycheck".into()],
+            backrow: vec!["bg-plagiarized-false-positive".into()],
+            spells: vec!["bg-the-coin".into()],
+            ..args(8)
+        };
+        assert!(
+            !SimArgs::forced(
+                "forced".into(),
+                0,
+                vec!["bg-jewelosco-scarab".into()],
+                vec!["bg-hero-gary".into()],
+                vec!["bg-aug-stimmycheck".into()],
+                vec!["bg-plagiarized-false-positive".into()],
+                vec!["bg-the-coin".into()],
+            )
+            .quick
+        );
+        assert!(check_forcing(&content, &named()).is_ok());
+        for (flag, ids) in [
+            ("units", vec!["bg-no-such-unit".to_string()]),
+            ("heroes", vec!["bg-hero-nope".to_string()]),
+            ("augments", vec!["bg-aug-nope".to_string()]),
+            ("backrow", vec!["bg-backrow-nope".to_string()]),
+            ("spells", vec!["bg-spell-nope".to_string()]),
+        ] {
+            let mut wrong = named();
+            match flag {
+                "units" => wrong.units = ids,
+                "heroes" => wrong.heroes = ids,
+                "augments" => wrong.augments = ids,
+                "backrow" => wrong.backrow = ids,
+                _ => wrong.spells = ids,
+            }
+            let error = check_forcing(&content, &wrong).expect_err("an unknown id fails fast");
+            assert!(
+                error.to_string().contains(&format!("--{flag} names no such")),
+                "{error}"
+            );
+        }
+        let played = play_all(&named(), &content);
+        assert!(
+            played.iter().all(|game| game.is_ok()),
+            "no fault, so every fold held"
+        );
+        let mut held: Vec<String> = played
+            .iter()
+            .flatten()
+            .flat_map(|game| game.forced.clone())
+            .collect();
+        held.sort();
+        held.dedup();
+        for id in [
+            "bg-jewelosco-scarab",
+            "bg-hero-gary",
+            "bg-aug-stimmycheck",
+            "bg-plagiarized-false-positive",
+            "bg-the-coin",
+        ] {
+            assert!(held.contains(&id.to_string()), "{id} was never held: {held:?}");
+        }
+        let text = |played: &Played| serde_json::to_string(played).expect("a report serializes");
+        assert_eq!(text(&played), text(&play_all(&named(), &content)));
+    }
+
+    #[test]
+    fn quick_own_sample_folds_first_game() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let given = SimArgs {
+            games: 4,
+            from: 5,
+            quick: true,
+            ..args(8)
+        };
+        let report = told(&given, &content);
+        assert_eq!(report.faults, Vec::<String>::new());
+        assert_eq!(report.folded, vec![5]);
+        let json = serde_json::to_value(&report).expect("a report serializes");
+        assert_eq!(json["folded"], serde_json::json!([5]));
+    }
+
+    #[test]
+    fn quick_dealt_sample_folds_first_game() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let given = SimArgs {
+            games: 4,
+            from: 5,
+            deal: true,
+            lean: Some(LEAN),
+            quick: true,
+            ..args(8)
+        };
+        let report = told(&given, &content);
+        assert_eq!(report.faults, Vec::<String>::new());
+        assert_eq!(report.folded, vec![5]);
+    }
+
+    #[test]
+    fn quick_gift_sample_folds_nothing() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let given = SimArgs {
+            games: 2,
+            gift: Some(Gift::Unit),
+            quick: true,
+            ..args(2)
+        };
+        let report = told(&given, &content);
+        assert_eq!(report.faults, Vec::<String>::new());
+        assert_eq!(report.folded, Vec::<u32>::new());
     }
 
     /// In 50 lobbies the card stood six of its errors better than its like, over a bar of under four.

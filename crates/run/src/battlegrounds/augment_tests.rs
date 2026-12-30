@@ -14,7 +14,7 @@ use super::content::{
 use super::hero_tests::{bodies, fielded, fight_of, rich, seen};
 use super::rules::tribes_of;
 use super::testing::Lobby;
-use super::{BgAction, BgHeld, BgOffer, BgOutcome, BgResult, BgTribe, bg_view};
+use super::{BgAction, BgCardView, BgFind, BgFindTo, BgHeld, BgOffer, BgOutcome, BgResult, BgTribe, bg_view};
 use crate::config::{BG_AUGMENT_ROUNDS, BG_GOLD_START, BG_SHOP_UNITS, BG_TIER_MAX};
 
 /// A 4/2 Human with no text.
@@ -370,6 +370,59 @@ fn bg8_gifted_program_makes_field_cards_radiant_and_no_trap() {
 }
 
 #[test]
+fn r10318000_gifted_program_shows_field_cards_radiant_wherever_the_shop_has_them() {
+    let shown = |lobby: &Lobby| {
+        let own = bg_view(&lobby.state, &lobby.content, 0).own;
+        let of = |card: Option<&BgCardView>| {
+            let card = card.expect("a card");
+            (card.radiant, card.gold)
+        };
+        [
+            of(own.backrow[0].as_ref()),
+            of(own.backrow[1].as_ref()),
+            of(own.hand.first()),
+            of(own.shop.backrow.as_ref()),
+            of(own.finds[0].options.first()),
+            of(own.board[0].as_ref()),
+        ]
+    };
+    let mut lobby = holding("bg-aug-gifted-program");
+    lobby.seat_mut(0).tier = 2;
+    for (slot, id) in [(1, "bg-tyrants-monocle"), (2, "bg-pocket-peptides")] {
+        let uid = lobby.give(0, id);
+        lobby.play(0, uid, slot, None);
+    }
+    lobby.give(0, "bg-suppressive-aura");
+    lobby.field(0, RUNT, 1);
+    let own = lobby.seat_mut(0);
+    let field = own.hand[0].clone();
+    own.shop.backrow = Some(field.clone());
+    own.finds.push(BgFind {
+        options: vec![field],
+        to: BgFindTo::Hand,
+    });
+    let with = shown(&lobby);
+    assert_eq!(
+        with.map(|(radiant, _)| radiant),
+        [true, false, true, true, true, false]
+    );
+    let held = &lobby.seat(0).hand[0];
+    assert!(
+        !held.radiant,
+        "its look alone: the card is the one that was bought"
+    );
+
+    lobby.seat_mut(0).augments.clear();
+    let without = shown(&lobby);
+    assert_eq!(without.map(|(radiant, _)| radiant), [false; 6]);
+    assert_eq!(
+        with.map(|(_, gold)| gold),
+        without.map(|(_, gold)| gold),
+        "at the same price"
+    );
+}
+
+#[test]
 fn bg8_the_back_room_shows_one_unit_a_tier_above() {
     let mut lobby = holding("bg-aug-the-back-room");
     lobby.next_shop();
@@ -384,8 +437,8 @@ fn bg8_the_back_room_shows_one_unit_a_tier_above() {
 fn bg8_selective_breeding_fuses_low_units_from_two() {
     let mut lobby = holding_at("bg-aug-selective-breeding", 5);
     for (id, lane) in [
-        ("bg-group-leader", 1),
-        ("bg-group-leader", 2),
+        ("bg-arm-of-the-jempire", 1),
+        ("bg-arm-of-the-jempire", 2),
         ("bg-joon-juicer", 3),
         ("bg-joon-juicer", 4),
     ] {
@@ -395,13 +448,17 @@ fn bg8_selective_breeding_fuses_low_units_from_two() {
     let hand = &lobby.seat(0).hand;
     assert_eq!(
         (hand.len(), hand[0].copies, hand[0].id.as_str()),
-        (1, 2, "bg-group-leader")
+        (1, 2, "bg-arm-of-the-jempire")
     );
     assert!(lobby.seat(0).board[2].is_some() && lobby.seat(0).board[3].is_some());
     lobby.seat_mut(0).tier = 6;
     lobby.act(0, BgAction::Freeze { on: true });
     let ids: Vec<&str> = lobby.seat(0).hand.iter().map(|card| card.id.as_str()).collect();
-    assert_eq!(ids, ["bg-group-leader", "bg-joon-juicer"], "Tier 4 too, by then");
+    assert_eq!(
+        ids,
+        ["bg-arm-of-the-jempire", "bg-joon-juicer"],
+        "Tier 4 too, by then"
+    );
 }
 
 #[test]

@@ -117,17 +117,6 @@
     "radiantRules": [{"on": "cry", "effects": [{"type": "standing", "tribe": "Human", "attack": 2, "health": 2}, {"type": "standing", "tribe": "Felinor", "attack": 2, "health": 2}, {"type": "standing", "tribe": "Plagiarized", "attack": 2, "health": 2}, {"type": "standing", "tribe": "Fleet", "attack": 2, "health": 2}, {"type": "standing", "tribe": "Beast", "attack": 2, "health": 2}]}]
   },
   {
-    "id": "bg-group-leader",
-    "name": "Group leader",
-    "def": "traininggrounds-003",
-    "tier": 3,
-    "tribes": ["Human"],
-    "attack": 3,
-    "health": 5,
-    "text": "Your other Units have +1 Attack.",
-    "radiantText": "Your other Units have +2 Attack."
-  },
-  {
     "id": "bg-arm-of-the-jempire",
     "name": "Arm of the Jempire",
     "def": "stinkyscape-014",
@@ -247,6 +236,48 @@
     "radiantText": "Also has twice the Attack and Health of all your other Felinors."
   },
   {
+    "id": "bg-medina-outfitter",
+    "name": "Medina Outfitter",
+    "def": "battlegrounds-070",
+    "tier": 2,
+    "tribes": ["Human"],
+    "attack": 2,
+    "health": 3,
+    "rules": [{"on": "trapSet", "once": "shop", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "attack": 1, "health": 1}]}],
+    "radiantRules": [{"on": "trapSet", "once": "shop", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-life-mage",
+    "name": "Life Mage",
+    "def": "battlegrounds-071",
+    "tier": 3,
+    "tribes": ["Human"],
+    "attack": 2,
+    "health": 4,
+    "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "attack": 1, "health": 1}]
+  },
+  {
+    "id": "bg-tutorial-master",
+    "name": "Tutorial Master",
+    "def": "battlegrounds-072",
+    "tier": 4,
+    "tribes": ["Human"],
+    "attack": 3,
+    "health": 7,
+    "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "health": 2}]
+  },
+  {
+    "id": "bg-commander-of-the-guard",
+    "name": "Commander of the Guard",
+    "def": "battlegrounds-073",
+    "tier": 6,
+    "tribes": ["Human"],
+    "attack": 5,
+    "health": 8,
+    "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "keywords": [{"kind": "Divine Shield"}]}]}],
+    "radiantRules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "attack": 3, "health": 3, "keywords": [{"kind": "Divine Shield"}]}]}]
+  },
+  {
     "id": "bg-human-harbinger-prime",
     "name": "Human Harbinger Prime",
     "def": "felinorsvshumans-078-1",
@@ -257,5 +288,18 @@
     "text": "Taunt\nYour other Humans have +2/+2.",
     "radiantText": "Taunt\nYour other Humans have +4/+4.",
     "token": true
+  },
+  {
+    "id": "bg-wrong-house-attacker",
+    "name": "Wrong-House Attacker",
+    "def": "classicplus-006",
+    "tier": 4,
+    "trick": 45,
+    "tribes": ["Human"],
+    "attack": 2,
+    "health": 3,
+    "extraKeywords": [{"kind": "Charge"}],
+    "text": "Charge, Poisonous",
+    "radiantText": "Charge, Poisonous, Reborn"
   }
 ]

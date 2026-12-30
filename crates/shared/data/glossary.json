@@ -271,6 +271,13 @@
       "aliases": []
     },
     {
+      "id": "Wide",
+      "label": "Wide",
+      "rule": "Fills three unit zones side by side, and can't be in Defense Position. With GIGA it fills your whole side",
+      "section": "§6.1",
+      "aliases": []
+    },
+    {
       "id": "Cloaked",
       "label": "Cloaked",
       "rule": "Can be played face-down as a Trap. Activate: Reveal",

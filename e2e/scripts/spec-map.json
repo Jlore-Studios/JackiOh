@@ -879,6 +879,18 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "69-effect-chains.cy.ts": [
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/game/showcase/",
+      "apps/web/src/perf/",
+      "apps/web/src/wire/",
+      "e2e/fixtures/legibility/",
+      "e2e/support/config.ts",
+      "e2e/support/legibility.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts",
+      "e2e/support/virtualClock.ts"
+    ],
     "69-emote-hand.cy.ts": [
       "apps/web/src/collection/",
       "apps/web/src/emotes/",
@@ -1250,6 +1262,7 @@
       "apps/web/src/dungeon/map/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/i18n/",
+      "apps/web/src/packs/",
       "apps/web/src/shell/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
@@ -1586,16 +1599,22 @@
       "apps/web/src/cards/",
       "apps/web/src/fonts.css",
       "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
       "apps/web/src/i18n/",
       "apps/web/src/index.css",
+      "apps/web/src/net/",
       "apps/web/src/routes/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
+      "apps/web/src/wasm/",
       "e2e/support/artPages.tsx",
       "e2e/support/evidence.ts",
       "e2e/support/layout.ts",
       "e2e/support/pixels.ts",
-      "e2e/support/room.ts"
+      "e2e/support/pool.ts",
+      "e2e/support/room.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ],
     "layer-budgets.cy.tsx": [
       "apps/web/src/cards/",
