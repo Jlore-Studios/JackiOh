@@ -8074,24 +8074,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "52621510743",
-            "tier": "strong"
-          }
-        ],
-        "sha": "f04ad698b6eda9b33f13bda731c91f314f3764b2",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "edee42baa1bb1aa8a78391f383d1c85af1610d01",
+        "tiers": {}
       },
       "waiting_comment": 8200806732
     },
