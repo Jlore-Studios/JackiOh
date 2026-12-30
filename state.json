@@ -9900,11 +9900,11 @@
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "52717460743",
+            "run": "52763938271",
             "tier": "strong"
           }
         ],
-        "sha": "f14a97559162254cc0debd5956a09e53745e5194",
+        "sha": "d2140a8762314d5b686bd6eccd5a2bcd5315020c",
         "tiers": {
           "claude": "strong"
         }
