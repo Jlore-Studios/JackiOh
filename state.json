@@ -43335,10 +43335,9 @@
     "what": "build #10042 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-30T03:15:17Z",
+    "at": "2026-12-30T03:29:26Z",
     "notes": [
-      "started suggest on muse-1 (run 52670427406)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T05:30:00Z; it can start a build or a plan again in 1h 06m; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 54%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T04:00:00Z; it can start a build or a plan again in 36m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)"
+      "#10288: approved and green, so its strikes are cleared"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44059,7 +44058,7 @@
     "52670770290": "2026-12-30T03:25:19Z",
     "52671486967": "2026-12-30T03:30:37Z"
   },
-  "loop_tick": "2026-12-30T03:15:17Z",
+  "loop_tick": "2026-12-30T03:29:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
