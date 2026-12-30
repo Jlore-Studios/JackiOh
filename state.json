@@ -10512,7 +10512,7 @@
       }
     },
     "10327": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "cross_rounds": 1,
@@ -10534,7 +10534,7 @@
       "issue": 9612,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
@@ -10542,10 +10542,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52800610351",
+      "run_id": "pending:6308c6fc-1798662915",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-30T17:17:03Z",
+      "started_at": "2026-12-30T20:36:06Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -38539,9 +38539,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-30T18:45:47Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T21:30:00Z; it can start again only in 1h 44m, more than the 20 minutes an item waits for its owner",
+      "owner": "claude-8",
+      "owner_since": "2026-12-30T20:36:06Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T21:30:00Z; it can start again only in 1h 44m, more than the 20 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-12-29T16:11:15Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -47922,9 +47922,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T20:34:58Z",
+    "at": "2026-12-30T20:36:06Z",
     "url": "",
-    "what": "revise #10340 on claude-8"
+    "what": "revise #10327 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-30T20:22:01Z",
