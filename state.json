@@ -14041,7 +14041,7 @@
       "started_at": "2026-12-30T21:46:55Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [],
         "builder": "muse",
