@@ -11628,10 +11628,10 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-12-30T15:46:23Z",
-        "built_by": "claude-1",
+        "at": "2026-12-30T21:50:17Z",
+        "built_by": "claude-7",
         "by": "`claude` (strong)",
-        "sha": "4947d8f14352e9398f350a7a7fc7c809b153daf5"
+        "sha": "7e0c32651e2038d7f90dc79ccdd263e2437e2045"
       },
       "cross_rounds": 0,
       "died": 0,
