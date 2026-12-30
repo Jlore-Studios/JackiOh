@@ -8366,6 +8366,18 @@
       "ci_on_head": true,
       "ci_run_id": 52652151611,
       "ci_sha": "e178c6586c89b7be95a7af720da3cd3aa5ed5546",
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "at": "2026-12-30T04:40:50Z",
+        "built_by": "muse-3",
+        "by": "`claude` (strong)",
+        "sha": "8adc8cbc831efa12992ef82c93e9abd5e2642bed"
+      },
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -8386,6 +8398,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
+      "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
