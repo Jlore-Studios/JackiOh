@@ -22,8 +22,9 @@ use std::time::Instant;
 
 use anyhow::bail;
 use jackioh_ai::{JlardsPolicy, JlardsRecord, play_jlards};
+use jackioh_engine::config::TURN_CAP_PLAYER_TURNS;
 use jackioh_engine::jlards::PileKind;
-use jackioh_engine::{PLAYER_IDS, PerPlayer, PlayerId, Winner, find_def};
+use jackioh_engine::{GameOverReason, PLAYER_IDS, PerPlayer, PlayerId, Winner, find_def};
 use rayon::prelude::*;
 use serde::Serialize;
 
@@ -35,6 +36,8 @@ const FAULTS_SHOWN: usize = 10;
 const DECK_STEP: usize = 4;
 /// The own turns the table by turn shows.
 const TURNS_SHOWN: i32 = 20;
+/// JJ15 of docs/jlore-jlards.md: the lengths half of the games end within, in turns each.
+const TARGET_TURNS: std::ops::RangeInclusive<i32> = 9..=15;
 /// Normal quantile of a 95% interval.
 const Z95: f64 = 1.96;
 const PERCENT: f64 = 100.0;
@@ -159,6 +162,15 @@ struct Report {
     /// The turns each player took: the mean, and the length at each tenth of the games.
     turns_each: f64,
     turns_tenths: Vec<i32>,
+    /// The games within `TARGET_TURNS`, those that went to the turn limit, and those won by reaching the goal.
+    in_target: Share,
+    at_limit: Share,
+    by_valor: Share,
+    /// The games in which a side drew a card twice between two of its turns' ends, the most cards one did, and the
+    /// first such game.
+    came_round: usize,
+    most_came_round: usize,
+    first_came_round: Option<usize>,
     reasons: BTreeMap<String, usize>,
     /// Purchases a side, by the kind of pile.
     purchases: BTreeMap<String, f64>,
@@ -334,6 +346,8 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
     let mut purchases: BTreeMap<String, f64> = BTreeMap::new();
     let mut lengths: Vec<i32> = Vec::new();
     let mut valor: Vec<f64> = Vec::new();
+    let (mut in_target, mut at_limit, mut by_valor) = (Share::default(), Share::default(), Share::default());
+    let mut rounds: Vec<(usize, usize)> = Vec::new();
     let mut draws = 0;
     let mut faults = 0;
     let (mut nodes, mut most_nodes, mut decisions) = (0, 0, 0);
@@ -341,7 +355,18 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
     for (game, record) in records {
         a.add(won(record, seat_of_a(*game)));
         player_one.add(won(record, PlayerId::P1));
-        lengths.push((record.turns + 1) / 2);
+        let turns = (record.turns + 1) / 2;
+        lengths.push(turns);
+        let limit = record.turns >= TURN_CAP_PLAYER_TURNS;
+        in_target.add(f64::from(u8::from(TARGET_TURNS.contains(&turns))));
+        at_limit.add(f64::from(u8::from(limit)));
+        let on_valor = record
+            .result
+            .is_some_and(|result| result.reason == GameOverReason::Valor);
+        by_valor.add(f64::from(u8::from(on_valor && !limit)));
+        if record.came_round > 0 {
+            rounds.push((*game, record.came_round));
+        }
         faults += record.faults.len() + record.fallbacks;
         let reason = match record.result {
             Some(result) => {
@@ -380,6 +405,12 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
         draws,
         turns_each: mean(&lengths.iter().map(|turns| f64::from(*turns)).collect::<Vec<_>>()),
         turns_tenths: (0..=10).map(tenth).collect(),
+        in_target,
+        at_limit,
+        by_valor,
+        came_round: rounds.len(),
+        most_came_round: rounds.iter().map(|(_, cards)| *cards).max().unwrap_or(0),
+        first_came_round: rounds.first().map(|(game, _)| *game),
         reasons,
         purchases,
         final_valor: mean(&valor),
@@ -412,6 +443,20 @@ fn print_report(report: &Report) {
         "turns each: {:.1} on average; by tenths of the games {:?}",
         report.turns_each, report.turns_tenths
     );
+    println!(
+        "{} to {} turns each: {}; at the turn limit: {}; won by reaching the Valor goal: {}",
+        TARGET_TURNS.start(),
+        TARGET_TURNS.end(),
+        report.in_target.text(),
+        report.at_limit.text(),
+        report.by_valor.text()
+    );
+    if let Some(game) = report.first_came_round {
+        println!(
+            "a deck came round within one turn in {} games, {} cards at most; first in game {game}",
+            report.came_round, report.most_came_round
+        );
+    }
     let reasons: Vec<String> = report
         .reasons
         .iter()
