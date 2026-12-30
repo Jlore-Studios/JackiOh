@@ -9623,6 +9623,7 @@
     "10293": {
       "action": "build",
       "asks": [],
+      "failures": 0,
       "handoff": {
         "at": "2026-12-30T03:03:58Z",
         "family": "claude",
@@ -9644,8 +9645,10 @@
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
+      "pr": 10322,
       "provider": "claude-8",
-      "round_tier": "",
+      "question": "",
+      "round_tier": "strong",
       "run_id": "52695533457",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T06:32:58Z",
