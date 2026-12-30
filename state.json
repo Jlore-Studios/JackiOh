@@ -14948,7 +14948,8 @@
     "10483": {
       "owner": "muse-2",
       "owner_since": "2026-12-30T23:29:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7962": {
       "action": "build",
@@ -75337,13 +75338,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -76733,6 +76727,13 @@
         "at": "2026-12-30T23:29:44Z",
         "number": 10482,
         "title": "Patch: the bot's keyword table is held to the keywords Battlegrounds can show",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-30T23:29:52Z",
+        "number": 10483,
+        "title": "Patch: a find is never worth less than nothing to the Battlegrounds bots",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
