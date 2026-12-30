@@ -73910,6 +73910,10 @@
       "10443": {
         "at": "2026-12-30T17:22:51Z",
         "why": "Confirmed on main: an empty shop hand renders only a 1px heard-only line (HandRow.tsx:34, battlegrounds.css) with no visible placeholder, unlike the duel's R504 outline (Hand.tsx:72-76)."
+      },
+      "10444": {
+        "at": "2026-12-30T17:22:58Z",
+        "why": "Confirmed on main: TableFace.tsx:43-46 has no off-face path while the duel's Card.tsx:286-287 moves marks off the face on phone portrait, and both shop lanes and watched shop route through TableFace."
       }
     },
     "auto_approved": [
