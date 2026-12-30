@@ -77,7 +77,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_PAIR_WORTH` | The second copy of a Unit: 70 | [[§18.11]] |
 | `BG_BOT_KIN_WORTH` | Each Unit fielded that shares its tribe: 8 | [[§18.11]] |
 | `BG_BOT_WORDS_WORTH` | Words that act in a fight, by its tier: a Death, an aura: 12 | [[§18.11]] |
-| `BG_BOT_PIECE` | A Starship Piece's own stats again, and its own keywords', in percent: they fight once more in its Starship: (50, 200) | [[§18.11]] |
+| `BG_BOT_PIECE` | A Starship Piece's own stats again, and its own keywords', in percent: they fight once more in its Starship: (150, 200) | [[§18.11]] |
 | `BG_BOT_HEALTH` | A point of the hero's Health or Armor: 6 | [[§18.11]] |
 | `BG_BOT_TRAP` | A Trap in a close fight: 20 | [[§18.11]] |
 | `BG_BOT_CLOSE` | How far apart two seats' streaks and tiers are for their fight to be called close: 4 | [[§18.11]] |

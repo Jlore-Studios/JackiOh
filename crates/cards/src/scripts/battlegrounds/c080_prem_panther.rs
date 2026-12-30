@@ -40,13 +40,13 @@ mod tests {
     }
 
     #[test]
-    fn base_its_kill_gives_your_beasts_2_1_for_good() {
-        assert_eq!(hunted(false, 1), (vec![(2, 1), (2, 1), (0, 0)], (2, 1)));
+    fn base_its_kill_gives_your_beasts_2_2_for_good() {
+        assert_eq!(hunted(false, 1), (vec![(2, 2), (2, 2), (0, 0)], (2, 2)));
     }
 
     #[test]
-    fn radiant_gives_them_4_2() {
-        assert_eq!(hunted(true, 1), (vec![(4, 2), (4, 2), (0, 0)], (4, 2)));
+    fn radiant_gives_them_4_4() {
+        assert_eq!(hunted(true, 1), (vec![(4, 4), (4, 4), (0, 0)], (4, 4)));
     }
 
     #[test]

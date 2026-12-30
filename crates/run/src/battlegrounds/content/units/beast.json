@@ -255,7 +255,7 @@
     "tribes": ["Beast"],
     "attack": 3,
     "health": 5,
-    "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}}, "attack": 2, "health": 1}]
+    "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}}, "attack": 2, "health": 2}]
   },
   {
     "id": "bg-lane-eater",
