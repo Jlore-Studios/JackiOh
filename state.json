@@ -13444,7 +13444,7 @@
       }
     },
     "10440": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -13480,17 +13480,9 @@
         "reason": "planned on opus",
         "trail": "s/web/src/game/Board.tsx; grep -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; python3 - <<'E'\\np='.bot-plan.md'; s=open(p).read()\\nold=\\\" - When a step shows, drop the entries it covers from `burst`; otherwise `withBuffe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/shared/Cargo.toml crates/cards/Cargo.toml; ls crates/shared/tests; grep -n \\\"pub fn \\\\|thread_local\\\" \u2026\n- Bash: {\"command\": \"date; grep -E \\\"PROBE|GAME|^error|panicked\\\" -A2 /tmp/probe.log | cut -c1-200 | head -60; cat /tmp/time.log\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; python3 - <<'E'\\np='.bot-plan.md'; s=open(p).read()\\ni=s.index(\\\"## Acceptance\\\")\\ns=s[:i]+\\\"\\\"\\\"## Acceptance\\n\\nEngine, `crates/engine/tests\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; sed -n 40,60p crates/engine/src/testkit/seams.rs; sed -n 505,530p crates/wasm/core/src/lib.rs; grep -n \\\"REPLAY_PAGE_STEPS\\\" crates/engine/src\u2026\n- Bash: {\"command\": \"timeout 25 sh -c 'until [ -s /tmp/time.log ] || grep -q PROBE /tmp/probe.log; do sleep 2; done'; date; grep -E \\\"PROBE|GAME|^error|panicked\\\" -A2 /tmp/probe.log | cut -c1-200 | head -70;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; grep -n \\\"fn on_seats_swapped\\\" -A25 crates/shared/src/host/duel.rs | head -40; grep -rn \\\"newEventsSince(\\\" apps/web/src --include=*.ts --inc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; python3 - <<'E'\\np='.bot-plan.md'; s=open(p).read()\\nold=\\\" Replays are fixed through `page_of`.\\\"\\nassert old in s\\ns=s.replace(old,\\\" The re\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; sed -n 200,235p apps/web/src/replay/gif/plan.ts; git status --short | head; grep -n \\\"reduce(\\\" crates/engine/src/lib.rs; grep -n \\\"pub use re\u2026\n- Bash: {\"command\": \"date; grep -E \\\"PROBE|GAME|^error|panicked\\\" -A2 /tmp/probe.log | cut -c1-200 | head -70; tail -c 300 /tmp/probe.log; cat /tmp/time.log\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10440/.bot-plan.md\"}\n- Bash: {\"command\": \"timeout 20 sh -c 'until [ -s /tmp/time.log ]; do sleep 2; done'; date; grep -E \\\"PROBE|GAME|^error|panicked\\\" -A2 /tmp/probe.log | cut -c1-200 | head -70; tail -c 200 /tmp/probe.log; ps \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; grep -n \\\"stable\\\\|draws the same\\\\|perf\\\" docs/architecture.md | head -5; git grep -n \\\"PlayerView's keys\\\\|keys of PlayerView\\\\|playerViewKe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; sed -n 1,40p apps/web/src/fx/stage.ts; grep -n \\\"release()\\\" -B6 -A14 apps/web/src/fx/director.ts | head -60; sed -n 82,130p apps/web/src/game\u2026\n- Bash: {\"command\": \"date; grep -E \\\"PROBE|GAME|^error|panicked\\\" -A2 /tmp/probe.log | cut -c1-200 | head -70; cat /tmp/time.log; free -g | head -2\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; python3 - <<'E'\\np='.bot-plan.md'; s=open(p).read()\\nold=\\\" `release()` is right there, but check no stand-in for an entry still to play is dr\u2026\n- Bash: {\"command\": \"date; P=$(pgrep -x rustc | head -1); tr '\\\\0' ' ' < /proc/$P/cmdline | grep -oE \\\"crate-name [a-z_]+|--out-dir [^ ]+|opt-level=[0-9]|codegen-units=[0-9]+|--test|lto[=a-z-]*\\\" ; ps -o eti\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; sed -n 315,470p crates/engine/src/turn.rs | grep -v \\\"^\\\\s*//\\\" | head -140; sed -n 698,790p crates/engine/src/turn.rs | grep -v \\\"^\\\\s*//\\\"\"}\n- Bash: {\"command\": \"date; grep -E \\\"PROBE|GAME|^error|panicked\\\" /tmp/probe.log | cut -c1-200 | head -40; cat /tmp/time.log\"}\n- said: The turn's stages each call `settle`, so its checkpoints already cover turn starts and `turn.rs` needs no change. I'm taking it out of the plan.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; python3 - <<'E'\\np='.bot-plan.md'; s=open(p).read()\\nold=\\\" after the turn's start steps and draw in `turn.rs`; and after each action\\\"\\nasser\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; grep -n \\\"echo.rs\\\\|fn .*resolved\\\\|CardResolved\\\" crates/engine/src/play_steps.rs | head -12; grep -n \\\"pub fn .*\\\" crates/engine/src/echo.rs\u2026\n- Bash: {\"command\": \"timeout 28 sh -c 'until [ -s /tmp/time.log ] || grep -q GAME /tmp/probe.log; do sleep 1; done'; date; grep -E \\\"PROBE|GAME|^error|panicked\\\" /tmp/probe.log | cut -c1-200 | head -60; cat \u2026\n- Bash: {\"command\": \"timeout 28 sh -c 'until [ -s /tmp/time.log ] || grep -q GAME /tmp/probe.log; do sleep 1; done'; date; grep -E \\\"PROBE|GAME|^error|panicked\\\" /tmp/probe.log | cut -c1-200 | head -60; cat \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; git grep -n \\\"PlayerView {\\\" -- crates | grep -v \\\"fn \\\\|pub struct\\\\|view_for.rs\\\" | head; grep -n \\\"fn sink_of\\\" -A6 -r crates/engine/src/ef\u2026\n- Bash: {\"command\": \"cat /tmp/time.log; grep -E \\\"PROBE\\\" /tmp/probe.log | cut -c1-200 | awk '{print}' | sort -t= -k2 -n -r | head -30; grep GAME /tmp/probe.log; pgrep -x rustc | wc -l\"}\n- Bash: {\"command\": \"cat > /tmp/patch2.py <<'E'\\np='/tmp/scratch/crates/engine/src/triggers.rs'; s=open(p).read()\\nold=s[s.index(\\\" (Value::Array(a),Some(Value::Array(c))) if\\\"):s.index(\\\" _=>v.to_string().l\u2026\n- Bash: {\"command\": \"cat /tmp/time.log; grep -E \\\"PROBE\\\" /tmp/probe.log | sed -E 's/^.*PROBE/PROBE/' | cut -c1-170; grep -E \\\"test result\\\" /tmp/probe.log\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; python3 - <<'E'\\np='.bot-plan.md'; s=open(p).read()\\na=s.index(\\\"11. **Bound it.**\\\"); b=s.index(\\\"12. **Rulings:**\\\")\\ns=s[:a]+\\\"\\\"\\\"11. **Bo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; rm -rf /tmp/scratch /tmp/patch.py /tmp/patch2.py; python3 - <<'E'\\np='.bot-plan.md'; s=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; python3 - <<'E'\\np='.bot-plan.md'; s=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)\\nr(\\\"with \u2026\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-30T19:02:55Z",
-        "lifted": "2026-12-30T19:04:19Z",
-        "owner": "claude-3",
-        "since": "2026-12-30T18:42:55Z",
-        "until": "2026-12-30T19:02:20Z",
-        "why": "5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 5% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-30T16:56:26Z",
       "owner_why": "it plans it",
@@ -13503,9 +13495,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-30T16:54:09Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "52796851710",
+      "run_id": "pending:ee22a85f-1798672223",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-30T16:56:26Z",
+      "started_at": "2026-12-30T23:11:16Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 8231020793
@@ -48962,9 +48954,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T23:01:56Z",
+    "at": "2026-12-30T23:11:16Z",
     "url": "",
-    "what": "suggestions (rules) on muse-4"
+    "what": "build #10440 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-30T22:51:15Z",
