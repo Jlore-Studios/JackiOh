@@ -9449,6 +9449,32 @@
         "why": "no line of the rule holds: it only edits translation dictionaries, their generated JSON, one doc cell and two web tests (15 files), with no change to crates/engine/src, crates/ai/src or a migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10286,
+          10229,
+          10205,
+          10150,
+          9616,
+          10042,
+          10043
+        ],
+        "building": [
+          9616,
+          10042,
+          10043
+        ],
+        "ends": "2026-12-30T07:11:16Z",
+        "paths": [
+          "apps/web/src/i18n/id.json",
+          "docs/i18n.md",
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/i18n/es.json",
+          "apps/web/src/i18n/tr.json",
+          "apps/web/src/i18n/language-data.test.ts"
+        ],
+        "since": "2026-12-30T05:11:16Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-30T05:02:27Z",
