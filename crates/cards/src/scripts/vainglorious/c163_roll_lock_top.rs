@@ -121,7 +121,9 @@ pub(crate) mod proof {
     pub(crate) fn the_kept_script_adds_its_six(id: &str, kept: CardScripts) {
         crate::under_kept(id, kept, || {
             let s = cast(id, false, json!({}));
-            assert_eq!(def_ids(&s.hand(P1)[1..]), roll_lock(id).units);
+            // Mid Loser's Cry adds its card before them.
+            let hand = def_ids(&s.hand(P1));
+            assert!(hand.ends_with(&roll_lock(id).units.map(str::to_string)), "{hand:?}");
         });
     }
 

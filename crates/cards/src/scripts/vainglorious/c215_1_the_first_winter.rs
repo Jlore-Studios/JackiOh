@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #215.1 The First Winter (R7781004).
+//! SPEC §8.16 VG #215.1 The First Winter (R7781004, R767000).
 //! One `transform` per hand card.
 
 use jackioh_engine::prelude::*;

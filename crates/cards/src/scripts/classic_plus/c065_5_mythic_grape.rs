@@ -1,75 +1,23 @@
-//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5, R10343014, R380, R60, R387, R4, R247, R767000).
+//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5, R10343014, R380, R60, R387, R4, R247, R767000, R11).
 //! Discover (§6.3) one of the non-token Mythics of every set (R380), added to hand at the declared `setCost`, a full
 //! hand burning it (R4). A token's rarity never feeds a pool (§5), this Grape included (R387). Until #10343 it
-//! replaced the hand with random Mythics (R3563000), at their own prices since #8846 (R8846003).
+//! replaced the hand with random Mythics (R3563000), at their own prices since #8846 (R8846003): `history.rs` holds
+//! that script, so this one stays Simple (R5560000).
 
-use jackioh_engine::effects::{discovered_card, replace_hand_with_random};
+use crate::priced_discover::discover_at_set_cost;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-065-5";
 
-const PICKED: &str = "picked";
-/// The declared price, read as the Cry begins: by the pick the Grape is in its graveyard, its tuning gone (R78).
-const PRICE: &str = "price";
-
-fn face(radiant: bool) -> Script {
-    Script {
-        cry: Some(hook(move |ctx| {
-            vec![discover_from_catalog(json_as(json!({
-                "step": PICKED,
-                "query": { "rarity": "Mythic" },
-                "prompt": "Discover a Mythic card",
-                "radiant": radiant,
-                "data": { PRICE: param(&*ctx, "setCost") },
-            })))]
-        })),
-        resume: IndexMap::from([(
-            PICKED,
-            hook(move |ctx| {
-                let Some(card) = discovered_card(ctx) else {
-                    return vec![];
-                };
-                let price = ctx.data.get(PRICE).cloned();
-                vec![add_to_hand(json_as(json!({ "defId": card, "radiant": radiant, "costOverride": price })))]
-            }),
-        )]),
-        ..Script::default()
-    }
-}
-
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: face(false),
-        radiant: face(true),
-    }
-}
-
-/// A new hand of random Mythics, until #10343. `priced`: at the declared `setCost` (R386).
-fn new_hand(priced: bool) -> CardScripts {
-    let [base, radiant] = [false, true].map(|radiant| Script {
-        cry: Some(hook(move |ctx| {
-            let cost = priced.then(|| param(&*ctx, "setCost"));
-            let args = json!({ "query": { "rarity": "Mythic" }, "costOverride": cost, "radiant": radiant });
-            vec![replace_hand_with_random(json_as(args))]
-        })),
-        ..Script::default()
-    });
+    let [base, radiant] =
+        [false, true].map(|radiant| discover_at_set_cost(json!({ "rarity": "Mythic" }), "Discover a Mythic card", radiant));
     CardScripts { base, radiant }
-}
-
-/// R767000: before #10343.
-pub fn script_before_10343() -> CardScripts {
-    new_hand(false)
-}
-
-/// R767000: before #8846.
-pub fn script_before_8846() -> CardScripts {
-    new_hand(true)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::history::mythic_grape_before_10343;
     use crate::testing::*;
 
     const MYTHIC_GRAPE: &str = "classicplus-065-5";
@@ -81,7 +29,7 @@ mod tests {
             for (nerfed, cost) in [(false, 0), (true, 1)] {
                 crate::under_kept_as(
                     MYTHIC_GRAPE,
-                    script_before_8846(),
+                    mythic_grape_before_10343(true),
                     |def| {
                         def.params = json_as(json!([
                             { "key": "setCost", "base": 0, "radiant": 0, "better": "down", "step": 1, "min": 0 }
@@ -179,7 +127,7 @@ mod tests {
     #[test]
     fn r767000_r3563000_the_script_kept_before_10343_replaces_the_hand_with_distinct_mythics_at_their_own_cost() {
         for radiant in [false, true] {
-            crate::under_kept(MYTHIC_GRAPE, script_before_10343(), || {
+            crate::under_kept(MYTHIC_GRAPE, mythic_grape_before_10343(false), || {
                 let mut s = hand_of(radiant, "mythic-kept", 5);
                 let old: Vec<String> = s.hand(P1)[1..].iter().map(|card| card.id.clone()).collect();
                 s.play(MYTHIC_GRAPE, json!({}));
@@ -200,7 +148,7 @@ mod tests {
 
     #[test]
     fn r129_r767000_the_kept_script_draws_nothing_for_an_empty_hand() {
-        crate::under_kept(MYTHIC_GRAPE, script_before_10343(), || {
+        crate::under_kept(MYTHIC_GRAPE, mythic_grape_before_10343(false), || {
             let mut s = hand_of(false, "mythic-empty", 0);
             let cursor = s.state().rng_cursor;
             s.play(MYTHIC_GRAPE, json!({}));

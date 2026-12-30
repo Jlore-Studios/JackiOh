@@ -254,7 +254,7 @@ mod tests {
                 "hand": [card_spec(ID, true), FILLER],
                 "field": [BODY],
                 "backrow": [{ "def": PROJECTOR, "faceUp": true }],
-                "library": filler(3),
+                "library": [], // Room for every copy: a deck caps at 60.
                 "mana": 10,
             },
             "p2": idle(),
@@ -476,7 +476,7 @@ mod tests {
             "p1": {
                 "hand": [card_spec(ID, true), card_spec(ID, true), FILLER],
                 "field": [BODY],
-                "library": filler(3),
+                "library": [],
                 "mana": 10,
             },
             "p2": idle(),

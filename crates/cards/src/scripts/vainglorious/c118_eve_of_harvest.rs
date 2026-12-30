@@ -167,7 +167,7 @@ mod tests {
             eclipse_wall(&mut s);
             assert_eq!(radiant_in_hand(&s), 2, "25 healed is two twelves");
             let label = "Your Spells have healed".to_string();
-            assert_eq!(crate::preview_seen(&s, P1, &id), vec![(label, 1, None)]);
+            assert_eq!(crate::preview_seen(&s, P1, &id), vec![(label, 1, Some("1/12".to_string()))]);
         }
 
         #[test]
@@ -210,7 +210,7 @@ mod tests {
         fn r8686001_it_shows_the_health_its_spells_have_healed() {
             let mut s = harvest(false, 1);
             let id = s.card(ID).id.clone();
-            assert_eq!(crate::preview_seen(&s, P1, &id), vec![("Your Spells have healed".to_string(), 0, None)]);
+            assert_eq!(crate::preview_seen(&s, P1, &id), vec![("Your Spells have healed".to_string(), 0, Some("0/12".to_string()))]);
             eclipse_wall(&mut s);
             let healed = s.state().players[P1].hero.health - 1;
             assert!(healed > 0);

@@ -78,6 +78,7 @@ describe("R388 a card's changes, from two snapshots", () => {
   it("R388 writes stats as attack/health, X stats in brackets, and nothing for a face with none", () => {
     expect(statsText({ attack: 2, health: 3, keywords: [], text: "" })).toBe("2/3");
     expect(statsText({ attack: 0, health: 0, xStats: { attack: 3, health: 3 }, keywords: [], text: "" })).toBe("[3X/3X]");
+    expect(statsText({ attack: 2, health: 4, xStats: { attack: 1, health: 2 }, keywords: [], text: "" })).toBe("[2+X/4+2X]");
     expect(statsText({ keywords: [], text: "Deal 1 damage." })).toBe("");
   });
 

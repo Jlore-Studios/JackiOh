@@ -66,7 +66,7 @@ mod tests {
         crate::scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [card_spec(ID, radiant), HIT_JOB, FILLER],
+                "hand": [card_spec(ID, radiant), HIT_JOB],
                 "library": crate::filler(4),
                 "mana": 30,
             },
@@ -140,19 +140,15 @@ mod tests {
         }
 
         #[test]
-        fn r60_r387_repeats_are_allowed_and_it_never_adds_itself() {
-            for n in 0..64 {
+        fn r387_its_cards_differ_and_it_never_adds_itself() {
+            for n in 0..16 {
                 let mut s = game(false, &format!("tutorial-master-{n}"));
                 play_master(&mut s);
                 let cards = kill_master(&mut s);
                 cards.iter().for_each(|card| from_the_pool(card, false));
-                let mut defs: Vec<&str> = cards.iter().map(|card| card.def_id.as_str()).collect();
-                defs.sort_unstable();
-                if defs.windows(2).any(|pair| pair[0] == pair[1]) {
-                    return;
-                }
+                let different: IndexSet<&str> = cards.iter().map(|card| card.def_id.as_str()).collect();
+                assert_eq!(different.len(), ADDED, "{different:?}");
             }
-            panic!("no seed drew a repeat");
         }
 
         #[test]

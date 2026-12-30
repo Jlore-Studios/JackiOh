@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #165 Roll Lock: Mid (R5865100, R7779000, R8389005, R767000; §6.3, R64, §2.4, R4).
+//! SPEC §8.16 VG #165 Roll Lock: Mid (R5865100, R7779000, R8389005, R767000; §6.3, R64, §2.4, R4, R10343010).
 //! VG #163's script over this Roll Lock's row of `query::ROLL_LOCKS`, each Loser's Cry triggered once it is
 //! summoned (R8389005); `script_before_balance_vg_i` keeps the Cries untriggered for replays.
 

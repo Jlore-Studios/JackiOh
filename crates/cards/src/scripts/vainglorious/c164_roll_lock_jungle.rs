@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #164 Roll Lock: Jungle (R5865100, R7779000; §6.3, R64, §2.4, R4).
+//! SPEC §8.16 VG #164 Roll Lock: Jungle (R5865100, R7779000; §6.3, R64, §2.4, R4, R10343010, R767000).
 //! VG #163's script over this Roll Lock's row of `query::ROLL_LOCKS`.
 
 use jackioh_engine::prelude::*;

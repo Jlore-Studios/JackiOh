@@ -52,8 +52,9 @@ const HELPS_A_ROUND_RADIANT: i32 = 2;
 const PAYDAY_UPKEEP: i32 = 1;
 /// R8566016: Midas's Touch's watch step.
 const MIDAS_STEP: &str = "midas";
-/// R9131012: Midas's Touch's Brittle: its declared number, and the watch's data key.
+/// R9131012: Midas's Touch's Brittle: its declared number until #10343 dropped it, and the watch's data key.
 const BRITTLE: &str = "brittle";
+const BRITTLE_BEFORE_10343: i32 = 2;
 
 fn metal_flesh(ctx: &EffectContext<'_>) -> Vec<Effect> {
     vec![
@@ -303,7 +304,7 @@ enum Since {
 }
 
 fn deal_effects(ctx: &mut EffectContext<'_>, deal: i32, radiant: bool, since: Since) -> Vec<Effect> {
-    let brittle = (Since::BalanceVgIv..Since::Issue10343).contains(&since).then(|| param(&*ctx, BRITTLE));
+    let brittle = (Since::BalanceVgIv..Since::Issue10343).contains(&since).then(|| param_or(&*ctx, BRITTLE, BRITTLE_BEFORE_10343));
     match deal {
         METAL_FLESH => metal_flesh(ctx),
         MIDAS if since >= Since::Issue9994 => midas_first_plays(ctx, radiant, brittle),
@@ -643,16 +644,8 @@ mod tests {
     fn r9994005_r10343015_midas_makes_every_unit_of_theirs_fragile_now_and_later_and_wears_nothing_out() {
         for radiant in [false, true] {
             midas_over_a_backrow(radiant, None);
-            crate::under_kept_as(ID, script_before_10343(), brittle_2, || midas_over_a_backrow(radiant, Some(2)));
+            crate::under_kept(ID, script_before_10343(), || midas_over_a_backrow(radiant, Some(BRITTLE_BEFORE_10343)));
         }
-    }
-
-    /// The Brittle Midas's Touch gave before #10343.
-    fn brittle_2(def: &mut CardDef) {
-        let declared: Vec<Param> = json_as(json!([
-            { "key": BRITTLE, "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1 }
-        ]));
-        def.params.get_or_insert_with(Vec::new).extend(declared);
     }
 
     /// Fragile on every Unit, `brittle` on every permanent, theirs alone, at once and as each enters.
@@ -968,7 +961,7 @@ mod tests {
         };
         let helped = act(json!({}));
         assert_eq!(helped.len(), 1, "with nothing off, its helpful cast");
-        for (helps, harmful) in [(1, vec![0, 2, 4]), (2, vec![0, 3, 6])] {
+        for (helps, harmful) in [(1, vec![0, 2, 4, 6]), (2, vec![0, 3, 6])] {
             for acts in 0..=6 {
                 let casts = act(json!({ OFF_ROUND: helps, OFF_ACTS: acts }));
                 assert_eq!(casts != helped, harmful.contains(&acts), "{helps} a round, act {acts}: {casts:?}");

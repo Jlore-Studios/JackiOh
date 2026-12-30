@@ -296,7 +296,7 @@ mod tests {
 
         #[test]
         fn r174_r3951000_a_unit_that_dies_in_the_combat_it_wins_is_not_made_radiant() {
-            let mut s = board(false, json!({ "field": [FRAIL] }), json!({ "field": [prey(1)] }));
+            let mut s = board(false, json!({ "field": [FRAIL] }), json!({ "field": [prey(1 + STRONGER)] }));
             swing(&mut s, 1);
             assert!(s.unit(P2, 1).is_none(), "the prey died");
             s.expect_in_zone(FRAIL, "graveyard");
@@ -305,7 +305,8 @@ mod tests {
 
         #[test]
         fn r3951000_an_enemy_units_kill_never_counts() {
-            let mut s = board(false, json!({ "field": [prey(0)] }), json!({ "field": [VANILLA] }));
+            let frail = json!({ "def": VANILLA, "statsOverride": { "attack": 0, "health": 1 } });
+            let mut s = board(false, json!({ "field": [frail] }), json!({ "field": [VANILLA] }));
             s.end_turn();
             let attacker = s.unit(P2, 1).unwrap();
             let target = s.unit(P1, 1).unwrap();

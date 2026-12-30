@@ -6,7 +6,7 @@ What the pass over the catalog decided when Beast and Fleet became tags of the c
 and its picture's brief together; a tag goes on Units alone. The live list of each tag's cards is `spec/CARDS.md`,
 written from the catalog, so a later card is added there and not here.
 
-- **Beast**: an animal or a monster. 71 cards: 60 of the sets that ship and 11 of the Battlegrounds set.
+- **Beast**: an animal or a monster. 72 cards: 61 of the sets that ship and 11 of the Battlegrounds set.
 - **Fleet**: a Starship Piece on either face, a ship, a drone of one or a station. 152 cards: 147 and 5.
 
 A token's number is N.k after the card that makes it; a shared token has its name alone.
@@ -22,7 +22,7 @@ A token's number is N.k after the card that makes it; a shared token has its nam
 | Stinkyscape | #91 The Propagation's Wasp, #92 The Propagation's Hornet |
 | Training Grounds | #4 Boulder Fist Ogre |
 | Stinkyscape+ | #2 Lone Drifter, #3 High Evolutionary, #27 Gargantuar, #27.1 Imp, #83 Offworld Replicant, #86 Astrophage, #88 Colony Watcher, #92 Crystalline Chiton, #93 Recessive Replicators, #101 A Wee Whelp, #142.2 Swarm Golem, #161 Space Invader |
-| Felinors vs Humans | #14 Direwolf, #37 Old Grum, #93 Twin Tyrant, #102 Diving Gryphon, #111 Vicious Fledgeling |
+| Felinors vs Humans | #14 Direwolf, #37 Old Grum, #45 Subject 9 (since issue #10343), #93 Twin Tyrant, #102 Diving Gryphon, #111 Vicious Fledgeling |
 | Stinkyscape++ | #20 Zubron, #21 Hydrax |
 | Vainglorious | #17 Krul, #35 Grumpjaw, #40 Alpha, #45 Twilight Drake, #46 Midnight Drake, #47 Sunrise Drake, #48 Midday Drake, #51 GIGA Drake, #85 TmackTrogg, #86 TmackTroggasaur, #97.1 MOUSE, #149 The Kraken, #151 Skaarf, #188 Ghostwing, #189 Blackclaw |
 | Battlegrounds | #32 A Wee Whelp, #33 Corpse Eater, #34 Vicious Fledgeling, #35 Twin Tyrant, #36 Mulch Muncher, #37 High Evolutionary, #38 Blackclaw, #39 Litter Runt, #39.1 Runt, #40 Alpha's Understudy, #41 Apex Committee |
@@ -59,7 +59,7 @@ Issue #7619 took the Swarm tag off these, and they had none in its place.
 
 | Cards | Why |
 |---|---|
-| C #33 Joro, VG #34 Taka, VG #39 Coldlight Joracle, VG #154 Petal, FvH #45 Subject 9, VG+ #1 Ozo | People with an animal's features, or a person outright: they talk, plot or fight as one |
+| C #33 Joro, VG #34 Taka, VG #39 Coldlight Joracle, VG #154 Petal, VG+ #1 Ozo | People with an animal's features, or a person outright: they talk, plot or fight as one |
 | VG #63 Kestrel | An archer; only the name is a bird's |
 | C+ #19.2 Jungle Loser | A lazy hunter |
 | VG #94 Phinn, S+ #76.1 Ayy, S+ #84 Bogos Binted | A river giant with an anchor and two aliens, closer to people than to animals |

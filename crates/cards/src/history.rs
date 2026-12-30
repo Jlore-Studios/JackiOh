@@ -14,7 +14,8 @@ use jackioh_engine::config::{
     EARLIER_CARD_COST_CAP, EARLIER_MAX_MANA, EARLIER_STARSHIP_LAUNCH_COST, WIN_RATE_RECORD_MIN_GAMES,
 };
 use jackioh_engine::effects::{
-    SummonFittingArgs, cards_in_card_scope, discover_number, set_cost_mod, set_number, summon_fitting,
+    SummonFittingArgs, cards_in_card_scope, discover_number, replace_hand_with_random, set_cost_mod,
+    set_number, summon_fitting,
 };
 use jackioh_engine::market_auras::{destroyed_a_unit, destroyer_as_it_is_now};
 use jackioh_engine::prelude::{
@@ -3366,7 +3367,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         crate::scripts::classic_plus::c065_5_mythic_grape::ID,
         "fragment:vainglorious-balance-changes-iii",
-        crate::scripts::classic_plus::c065_5_mythic_grape::script_before_8846,
+        || mythic_grape_before_10343(true),
     ),
     (
         crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
@@ -4938,7 +4939,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         crate::scripts::classic_plus::c065_5_mythic_grape::ID,
         VGP_REWORKS_KEY,
-        crate::scripts::classic_plus::c065_5_mythic_grape::script_before_10343,
+        || mythic_grape_before_10343(false),
     ),
     (
         crate::scripts::stinkyscape::c065_miner_v4::ID,
@@ -6076,6 +6077,20 @@ pub(crate) fn healing_flask_before_8684() -> CardScripts {
         }
     }
     scripts
+}
+
+/// R767000, R10343014: C+ #65.5 Mythic Grape before #10343, a new hand of random Mythics; `priced`, before #8846, at
+/// the declared `setCost` (R386). Built here, as the Large Smoothie's below, so that its file stays Simple (R5560000).
+pub(crate) fn mythic_grape_before_10343(priced: bool) -> CardScripts {
+    let [base, radiant] = [false, true].map(|radiant| Script {
+        cry: Some(hook(move |ctx| {
+            let cost = priced.then(|| param(&*ctx, "setCost"));
+            let args = json!({ "query": { "rarity": "Mythic" }, "costOverride": cost, "radiant": radiant });
+            vec![replace_hand_with_random(json_as(args))]
+        })),
+        ..Script::default()
+    });
+    CardScripts { base, radiant }
 }
 
 /// R767000, R5560000: S+ #18 Large Smoothie before its three Fruits came from its pool's simplest

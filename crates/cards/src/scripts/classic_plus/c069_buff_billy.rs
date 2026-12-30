@@ -1,4 +1,4 @@
-//! C+ #69 Buff Billy (SPEC §8.7 row 69, R348, R386, R396, R21, R57, R65, R767000).
+//! C+ #69 Buff Billy (SPEC §8.7 row 69, R348, R386, R396, R21, R57, R65, R767000, R10343009).
 //! The stats are the catalog's `xStats` (E40), read by layer 1 off the X played (at least 1, R348); a Recruit
 //! or summon has no X and arrives 0/0. The Cry is X (2X) separate Upgrades of itself (R386), each drawn from
 //! what fits it on the field: only the stats and keyword rows remain (R396).

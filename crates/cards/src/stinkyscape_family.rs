@@ -739,7 +739,11 @@ pub(crate) fn miner_gains(id: &str, seed: &str, count: usize) {
     let in_hand = miner_mined(&s);
     assert_eq!(in_hand.len(), count);
     for resource in &in_hand {
-        assert!(card_def(&resource.def_id).resource.is_some(), "{}", resource.def_id);
+        assert!(
+            card_def(&resource.def_id).resource.is_some(),
+            "{}",
+            resource.def_id
+        );
         assert!(!resource.radiant);
     }
     assert_eq!(s.hand(PlayerId::P1).len(), hand + count, "each takes a hand slot");
@@ -840,7 +844,10 @@ pub(crate) fn miner_lucky_keeps_the_rarer(id: &str, seed: &str, kept: fn() -> ja
         let (commons, all) = crate::under_kept(id, kept(), || dig(&at));
         plain = (plain.0 + commons, plain.1 + all);
     }
-    assert!(lucky.0 * plain.1 < plain.0 * lucky.1, "{id}: {lucky:?} Commons of all with Lucky, {plain:?} without");
+    assert!(
+        lucky.0 * plain.1 < plain.0 * lucky.1,
+        "{id}: {lucky:?} Commons of all with Lucky, {plain:?} without"
+    );
 }
 
 pub(crate) fn miner_radiant_gain(id: &str, seed: &str, count: usize) {

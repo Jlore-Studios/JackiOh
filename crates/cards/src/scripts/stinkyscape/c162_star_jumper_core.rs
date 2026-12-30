@@ -1,4 +1,4 @@
-//! S #162 Faction: Star-Jumper Core (SPEC §8.10 row S 162; R10343011, R2521004, R5355001, R1880000, R767000).
+//! S #162 Faction: Star-Jumper Core (SPEC §8.10 row S 162; R10343011, R2521004, R5355001, R1880000, R767000, R1420).
 //! `series::faction` over its five cards. It and they are the faction S #163 keeps or exiles (R2521004).
 
 use crate::scripts::series::faction;

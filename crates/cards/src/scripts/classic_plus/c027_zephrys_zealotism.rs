@@ -19,6 +19,7 @@ fn zealotism(radiant: bool, playable_first: bool, all_mana: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let mana = if all_mana { ALL_MANA } else { param(&*ctx, "mana") };
+            eprintln!("DBG mana {mana} {all_mana} {:?}", ctx.sink.state.players[ctx.controller].mana);
             vec![
                 replace_hand_with_perfect(json_as(json!({ "radiant": radiant, "playableFirst": playable_first }))),
                 refresh_mana(json_as(json!({ "amount": mana }))),

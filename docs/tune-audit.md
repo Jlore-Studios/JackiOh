@@ -517,7 +517,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | stinkyscapeplus-125 | Omura | `cooldown` ↓ |
 | stinkyscapeplus-155 | The Far Vagabond | `setCost` ↓ |
 | stinkyscapeplus-162 | Edwin Van’Spacechief | `comboTimes` ↑ |
-| stinkyscapeplus-165 | Shadiris | `casts` ↑, `resources` ↑ |
+| stinkyscapeplus-165 | Shadiris | `casts` ↑ |
 | felinorsvshumans-016 | Travertine | `temporary` ↑ |
 | felinorsvshumans-016-2 | Living Travertine | `floatTimes` ↑ |
 | felinorsvshumans-017 | Jlockeed Shredder-14 | `times` ↑ |
@@ -679,7 +679,7 @@ percentage had no cap.
 | stinkyscapeplus-002 | Lone Drifter | `buff2` 1 → 2 |
 | stinkyscapeplus-006-2 | Stinky Cheese | `buff2` 1 → 2 |
 | stinkyscapeplus-022 | Cryofluid | `buff` 1 → 2; `buff2` 1 → 2 |
-| stinkyscapeplus-024 | Forced Propagation | `copy` 1 → 2; `copy2` 1 → 5 |
+| stinkyscapeplus-024 | Forced Propagation | `copy` 1 → 4 |
 | stinkyscapeplus-035 | Scatter | `damage2` 1 → 2 |
 | stinkyscapeplus-048 | Thorium | `buff` 1 → 2; `buff2` 1 → 2 |
 | stinkyscapeplus-055 | Thorium Reactor | `chance` 1 → 2, at most 100; `damage` 1 → 8 |
