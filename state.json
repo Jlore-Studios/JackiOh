@@ -69652,7 +69652,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10300": {
+        "at": "2026-12-30T04:06:56Z",
+        "why": "Confirmed: --quick skips the log-fold check (battlegrounds.rs:669) used by the daily 4000-lobby jobs (battlegrounds.yml:161), so random BG lobbies fold nowhere."
+      }
+    },
     "auto_approved": [
       "2026-12-29T04:37:30Z",
       "2026-12-29T04:37:30Z",
