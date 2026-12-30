@@ -10009,7 +10009,7 @@ mod duos {
     );
 }
 
-// Battlegrounds (SPEC §18; migrations 0132, 0133 and 0137; issues #9256, #9258 and #9257)
+// Battlegrounds (SPEC §18; migrations 0132, 0133, 0137 and 0143; issues #9256, #9258, #9257 and #9962)
 
 mod battlegrounds {
     use super::*;
@@ -10020,6 +10020,8 @@ mod battlegrounds {
 
     use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow, BgStanding};
     use jackioh_server::config::BG_LOBBY_TTL_MS;
+    use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
+    use jackioh_shared::loadout::CardPicks;
 
     fn person(id: &str) -> BgSeatRow {
         BgSeatRow { profile_id: Some(id.to_string()), ..BgSeatRow::default() }
@@ -10085,6 +10087,74 @@ mod battlegrounds {
         assert!(!q!(harness, battlegrounds_save(&save(&row, Some("{}"), now + 3))));
         assert!(!q!(harness, battlegrounds_claim(&row.id, 4, now + 3)));
         assert!(!q!(harness, battlegrounds_stale(now + 60_000)).contains(&row.id));
+    }
+
+    async fn r9962000_a_seats_loadout_outlives_every_save_and_goes_with_the_game(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut row = game(&[&a, &b], now);
+        let mut worn = Loadout::defaults();
+        worn.seat.table = "table-felt".to_string();
+        worn.cards = vec![CardPicks {
+            card_id: "core-001".to_string(),
+            border: Some("border-bone".to_string()),
+            ..CardPicks::default()
+        }];
+        row.seats[0].loadout = Some(worn);
+        q!(harness, battlegrounds_create(&row));
+        assert_eq!(q!(harness, battlegrounds_get(&row.id)), Some(row.clone()));
+
+        // A save names no loadout, and changes none. One seat is out before the end.
+        let mut written = save(&row, Some("{}"), now + 1);
+        written.seats.iter_mut().for_each(|seat| seat.loadout = None);
+        (written.seats[0].place, written.seats[0].over) = (Some(3), true);
+        assert!(q!(harness, battlegrounds_save(&written)));
+        let kept = must(q!(harness, battlegrounds_get(&row.id)), "the game");
+        assert_eq!(kept.seats[0].loadout, row.seats[0].loadout);
+        (written.held, written.state, written.at) = (2, None, now + 2);
+        assert!(q!(harness, battlegrounds_save(&written)));
+        let over = must(q!(harness, battlegrounds_get(&row.id)), "the game");
+        assert!(over.seats.iter().all(|seat| seat.loadout.is_none()), "{over:?}");
+    }
+
+    async fn r9962000_a_lobbys_wardrobes_are_read_together_as_one_is(harness: &StoreHarness) {
+        let people: [Profile; 3] = active_profiles(harness).await;
+        let limits = PlayerSettingsLimits { max_groups: 8, max_bytes: 8_192 };
+        for (who, card, cosmetic) in [(0, None, BOARD_COSMETIC), (1, Some("core-001"), FOIL_COSMETIC)] {
+            let id = &people[who].id;
+            let grant = CosmeticGrant {
+                profile_id: id.clone(),
+                card_id: card.map(str::to_string),
+                cosmetic_id: cosmetic.to_string(),
+                delta: 1,
+                reason: EconomyReason::PackOpen,
+                reference: None,
+                dev: false,
+                at: harness.now(),
+            };
+            assert!(q!(harness, economy_cosmetics_grant(&grant)));
+            for card_id in ["core-001", "core-002"] {
+                let foil = Some(FOIL_COSMETIC.to_string());
+                let picks = CardPicks { card_id: card_id.to_string(), foil, ..CardPicks::default() };
+                q!(harness, economy_card_picks_put(id, &picks, 1));
+            }
+            let input: PlayerSettingsMergeInput = serde_json::from_value(serde_json::json!({
+                "profileId": id, "groups": { "cosmetics": { "at": 1, "values": { "table": cosmetic } } }, "at": 1,
+            }))
+            .expect("a PlayerSettingsMergeInput");
+            q!(harness, player_settings_merge(&input, &limits));
+        }
+        let ids: Vec<String> = [&people[1].id, &people[2].id, &people[0].id].map(String::clone).to_vec();
+        let read = q!(harness, economy_wardrobes_get(&ids, &["core-001".to_string()]));
+        assert_eq!(read.len(), ids.len());
+        for (id, wardrobe) in ids.iter().zip(&read) {
+            assert_eq!(wardrobe.owned, q!(harness, economy_cosmetics_get(id)));
+            assert_eq!(wardrobe.settings, q!(harness, player_settings_get(id)));
+            let mut picks = q!(harness, economy_card_picks_get(id));
+            picks.retain(|picks| picks.card_id == "core-001");
+            assert_eq!(wardrobe.cards, picks, "the cards asked for");
+        }
+        assert_eq!((read[0].cards.len(), read[1].cards.len()), (1, 0));
     }
 
     async fn r9256005_a_person_has_one_live_seat_until_they_are_placed(harness: &StoreHarness) {
@@ -10370,6 +10440,8 @@ mod battlegrounds {
         r9257000_a_ladder_bot_holds_its_live_seat_as_a_person_does,
         r9257001_ratings_are_locked_written_and_listed,
         r9256002_a_game_is_saved_only_by_the_server_that_last_held_it,
+        r9962000_a_seats_loadout_outlives_every_save_and_goes_with_the_game,
+        r9962000_a_lobbys_wardrobes_are_read_together_as_one_is,
         r9256005_a_person_has_one_live_seat_until_they_are_placed,
         r9939001_a_game_is_closed_to_who_sits_in_it_and_to_who_is_blocked_with_anyone_in_it,
     );

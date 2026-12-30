@@ -15,9 +15,10 @@ use jackioh_server::api::results::reap_stuck_matches;
 use jackioh_server::app::App;
 use jackioh_server::config::{
     DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES, MATCH_RECORD_RESULT_ATTEMPTS,
-    MATCH_SERVER_ACTION_RETRY_MS, TURN_CLOCK_SECONDS,
+    MATCH_SERVER_ACTION_RETRY_MS,
 };
 use jackioh_server::db::store::{MatchActionRow, StoreError};
+use jackioh_shared::host::clock::turn_clock_ms;
 
 use crate::support::common::{JsonLogs, hand_holds};
 use crate::support::deps::empty_test_app;
@@ -411,7 +412,7 @@ mod m6_t4_crash_recovery {
         assert_eq!(before_p2["pending"]["forYou"], json!(false));
         assert_eq!(before_p2["pending"]["pendingFor"], "p1");
         // R79: p1 sees its turn clock; p2, off turn, none.
-        assert_eq!(before_p1["clockMs"], json!(TURN_CLOCK_SECONDS * 1000));
+        assert_eq!(before_p1["clockMs"], json!(turn_clock_ms(1)));
         assert_eq!(before_p2["clockMs"], Value::Null);
         let before_snapshot = actor.snapshot();
         let before_hash = jackioh_engine::hash_state(&actor.engine_state());
@@ -1196,7 +1197,7 @@ mod r776000_a_server_action_the_store_fails_to_take {
         let (h, actor, _p1, _p2) = attached().await;
         let appends = fail_first_append(&h).await;
 
-        advance_and_yield(TURN_CLOCK_SECONDS * 1000).await;
+        advance_and_yield(turn_clock_ms(1)).await;
         actor.idle().await;
         assert_eq!(appends.load(Ordering::SeqCst), 1);
         assert_eq!(logs.count("match.append.failed"), 1);
@@ -1230,9 +1231,13 @@ mod r776000_a_server_action_the_store_fails_to_take {
         let (h, actor, p1, _p2) = attached().await;
         p1.drop();
         actor.idle().await;
+        // R10197000: turn 1's 45 s clock runs out before the 60 s grace, so its row is written first and the
+        // store then fails the forfeit's.
+        advance_and_yield(turn_clock_ms(1)).await;
+        actor.idle().await;
         fail_first_append(&h).await;
 
-        advance_and_yield(DISCONNECT_GRACE_SECONDS * 1000).await;
+        advance_and_yield(DISCONNECT_GRACE_SECONDS * 1000 - turn_clock_ms(1)).await;
         actor.idle().await;
         assert_eq!(results(&h).await, Vec::<Value>::new());
         assert!(actor.snapshot().result.is_none());
@@ -1401,7 +1406,7 @@ mod r1253000_a_live_action_the_engine_panics_on {
         );
         assert_eq!(runs.load(Ordering::SeqCst), 0);
 
-        advance_and_yield(TURN_CLOCK_SECONDS * 1000).await;
+        advance_and_yield(turn_clock_ms(1)).await;
         actor.idle().await;
         assert_eq!(runs.load(Ordering::SeqCst), 1);
         let rows = results(&h).await;

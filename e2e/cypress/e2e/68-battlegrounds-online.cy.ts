@@ -281,7 +281,7 @@ describe("68 Battlegrounds online", () => {
     openDoor();
     cy.get(ts(bgTestid.rating)).should("contain.text", "Games this season: 0");
     cy.get(ts(bgTestid.queue)).should("not.be.disabled").click();
-    cy.get(ts(bgTestid.queueStatus), { timeout: timeouts.view }).should("contain.text", "In the queue");
+    cy.get(ts(bgTestid.queueStatus), { timeout: timeouts.view }).should("contain.text", "We'll take you to your game");
     cy.get(ts(bgTestid.queue)).should("be.disabled");
     tellClocks({ phaseMs: LONG_MS, fillMs: 0 });
 

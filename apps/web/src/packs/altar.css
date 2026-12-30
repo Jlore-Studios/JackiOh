@@ -1,0 +1,302 @@
+/* The room a pack is opened in (R10189000, PackAltar.tsx): the held packs in a tray, and the altar with a socket the
+   shape of a pack. It lies under the scene's own content for as long as the scene is open, dimmed while the cards
+   are out, and never plays an entrance: each pack mounts the scene afresh. The sealed pack is one button
+   (packs.css' .pack-hit) laid over the tray's spot or the socket by its `data-spot`, so it is one element all the
+   way. Every @keyframes moves only transform and opacity (PackObject.test.tsx). The scene's own reduced-motion
+   rule stills all of it. */
+
+.pack-room {
+  --pack-room-w: min(40vw, 12rem, 30vh);
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-below);
+  display: grid;
+  grid-template: "forward altar" auto "count altar" auto "others altar" minmax(0, 1fr) / 18rem minmax(0, 1fr);
+  gap: var(--space-4) var(--space-9);
+  padding: calc(var(--space-11) + var(--space-10)) var(--space-10);
+}
+
+.pack-room .pack-object[data-size="scene"] {
+  width: var(--pack-room-w);
+}
+
+.pack-room__wall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.8;
+}
+
+.pack-room__stone {
+  fill: var(--pack-tint, var(--pal-wood-900));
+}
+
+.pack-room__floor {
+  fill: var(--pal-wood-800);
+}
+
+.pack-room__joint {
+  fill: none;
+  stroke: var(--pal-black);
+  stroke-width: 3;
+}
+
+/* The board the tray's packs lie on. */
+.pack-room__shelf {
+  position: relative;
+  grid-area: 1 / 1 / 4 / 2;
+  margin: calc(var(--space-7) * -1);
+  border: 2px solid var(--pal-wood-700);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--pal-wood-800) 85%, transparent);
+  box-shadow: var(--shadow-2);
+}
+
+.pack-room__spot,
+.pack-room__shop,
+.pack-room .pack-hit {
+  position: relative;
+  grid-area: forward;
+  place-self: center;
+}
+
+.pack-room__spot {
+  display: block;
+  width: var(--pack-room-w);
+  aspect-ratio: 5 / 7;
+}
+
+/* The next pack of the kind, a step behind the forward one. */
+.pack-room__spot > .pack-object {
+  transform: translate(var(--space-3), var(--space-3));
+}
+
+.pack-room__count {
+  position: relative;
+  grid-area: count;
+  margin: var(--space-3) 0 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pack-room__others {
+  position: relative;
+  grid-area: others;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-2);
+  overflow: auto;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.pack-room__stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: 5.5rem;
+  min-height: 44px;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+.pack-room__stack .pack-object {
+  width: 3.5rem;
+}
+
+/* At this size the pack's own name does not fit its face; the label under it says it. */
+.pack-room__stack .pack-object__name {
+  display: none;
+}
+
+.pack-room__label {
+  font-size: var(--type-sm);
+  line-height: max(1.25, var(--line-floor, 0));
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------------------- the altar --- */
+
+.pack-altar {
+  position: relative;
+  grid-area: altar;
+  place-self: center;
+  width: calc(var(--pack-room-w) * 2.1);
+  aspect-ratio: 1;
+}
+
+.pack-altar__slab {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pack-altar__foot {
+  fill: var(--pal-black);
+  opacity: 0.6;
+}
+
+.pack-altar__edge {
+  fill: var(--pal-slate-900);
+}
+
+.pack-altar__top {
+  fill: var(--pal-slate-800);
+  stroke: var(--pal-slate-700);
+  stroke-width: 1.5;
+}
+
+.pack-altar__rim {
+  fill: var(--pal-slate-700);
+  stroke: var(--pal-brass-800);
+  stroke-width: 1.5;
+}
+
+.pack-altar__socket {
+  fill: var(--pal-wood-950);
+}
+
+.pack-altar__crimp,
+.pack-altar__channel,
+.pack-altar__flow {
+  fill: none;
+  stroke: var(--pal-slate-900);
+  stroke-width: 3;
+}
+
+.pack-altar__crimp {
+  stroke: var(--pal-slate-800);
+  stroke-width: 1.5;
+}
+
+/* The light: up at once while a pack is in hand, down over PACK_ALTAR_DRAIN_MS once it is placed. */
+.pack-altar__light {
+  opacity: 0;
+  transition: opacity var(--pack-altar-drain-ms) var(--ease-in);
+}
+
+.pack-altar[data-lit="true"] .pack-altar__light {
+  opacity: 1;
+  transition-duration: var(--motion-instant);
+}
+
+.pack-altar__flow {
+  stroke: var(--pal-brass-300);
+  stroke-width: 2;
+}
+
+.pack-altar__gem {
+  fill: var(--pal-brass-200);
+}
+
+.pack-altar__glow-in {
+  stop-color: var(--pal-gold-400);
+  stop-opacity: 0.45;
+}
+
+.pack-altar__glow-out {
+  stop-color: var(--pal-gold-400);
+  stop-opacity: 0;
+}
+
+.pack-altar__empty {
+  position: absolute;
+  inset: 16% 26%;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------------- the pack in it --- */
+
+.pack-room .pack-hit {
+  z-index: var(--z-content);
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+/* In hand it follows the pointer; let go short of the altar, the transition above takes it back. */
+.pack-room .pack-hit[data-held="dragging"] {
+  z-index: var(--z-raised);
+  transform: translate(var(--lift-x, 0), var(--lift-y, 0));
+  transition: none;
+}
+
+.pack-room .pack-hit[data-spot="altar"] {
+  grid-area: altar;
+  animation: pack-place var(--motion-fast) var(--ease-out) both;
+}
+
+/* A placed pack takes no press, but it is part of the scene: it keeps its full color, not a disabled button's fade. */
+.pack-hit[aria-disabled="true"] {
+  opacity: 1;
+  cursor: default;
+}
+
+@keyframes pack-place {
+  from {
+    transform: translate(var(--place-x, 0), var(--place-y, 0));
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+/* The room dims behind the cards: a layer's opacity, not a blur, which would repaint the screen. */
+.pack-room__dim {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background: var(--pack-tint, var(--pal-wood-950));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-slow) var(--ease-standard);
+}
+
+.pack-room[data-dim="true"] .pack-room__dim {
+  opacity: 0.72;
+}
+
+/* ---------------------------------------------------------------------------------- phone --- */
+
+/* A phone held upright: the altar above, the tray at the foot over the pinned actions. */
+@media (max-width: 600px) {
+  .pack-room {
+    --pack-room-w: min(36vw, 12rem, 30vh);
+
+    grid-template: "altar altar" minmax(0, 1fr) "forward others" auto "count others" auto / auto minmax(0, 1fr);
+    gap: var(--space-2) var(--space-6);
+    padding: var(--space-11) var(--space-7) calc(var(--space-11) + var(--space-11));
+  }
+
+  .pack-room:not(:has(.pack-room__others)) {
+    grid-template: "altar" minmax(0, 1fr) "forward" auto "count" auto / minmax(0, 1fr);
+  }
+
+  .pack-room__shelf {
+    grid-area: 2 / 1 / 4 / -1;
+    margin: calc(var(--space-3) * -1);
+  }
+
+  /* One row that scrolls sideways beside the forward pack. */
+  .pack-room__others {
+    flex-wrap: nowrap;
+    align-content: center;
+    align-items: center;
+    justify-content: flex-start;
+  }
+}

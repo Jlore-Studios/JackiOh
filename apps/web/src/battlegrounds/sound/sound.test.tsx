@@ -4,7 +4,9 @@
 import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CATALOG } from "@jackioh/cards";
 import type { BgCardView, BgFightView, BgView } from "@jackioh/run";
+import { setShips, type SetName } from "@jackioh/shared";
 
 import { HIDDEN_DEF_ID, VOICE_PRIORITY } from "../../audio/constants.ts";
 import { createAudioEngine, setAudioEngineForTests } from "../../audio/engine.ts";
@@ -378,6 +380,9 @@ describe("every card of the mode has its line", () => {
     const missing: string[] = [];
     for (const unit of Object.values(units)) {
       if (unit === undefined) continue;
+      // A Token of a set that has not shipped is recorded with its set (R1420).
+      const set = CATALOG[unit.def]?.set;
+      if (unit.token === true && typeof set === "string" && set !== "Battlegrounds" && !setShips(set as SetName)) continue;
       for (const hook of ["play", "attack", "death"] as const) if (!recorded(unit.def, hook)) missing.push(`${unit.def} ${hook}`);
     }
     for (const other of [...Object.values(spells), ...Object.values(backrow)]) {

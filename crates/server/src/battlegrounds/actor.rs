@@ -3,7 +3,7 @@
 //! everything, a phase's end included, whose fights are played on the blocking pool while the queue waits, so
 //! no action lands in between. The lock is never held across an await or while a socket is closed.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
@@ -15,10 +15,12 @@ use jackioh_run::battlegrounds::{
     BgAction, BgEntry, BgFightView, BgPhase, BgSeatRecord, BgState, BgStep, BgView, BgWatchTurn,
     bg_bot_action, bg_bot_step, bg_content_version, bg_record, bg_step, bg_view, bg_watched,
 };
+use jackioh_shared::battlegrounds_loadout::{SeatCard, picks_due, shown_in_fight, shown_in_view};
 use jackioh_shared::host::battlegrounds::{
     BgClientMessage, BgErrorCode, BgFacts, BgHost, BgHostEvent, BgHostOutput, BgServerMessage,
 };
 use jackioh_shared::host::timer::{TimerCommand, TimerKey};
+use jackioh_shared::loadout::Loadout;
 use jackioh_shared::ranked::battlegrounds_stats::stats_patch;
 
 use crate::actor::clock::{Timer, after};
@@ -33,7 +35,7 @@ use crate::app::{App, now_ms};
 use crate::battlegrounds::protocol::{encode, error_message, parse_message};
 use crate::battlegrounds::records::{RankedEnd, end_ranked};
 use crate::battlegrounds::registry::registry;
-use crate::battlegrounds::spectate::Spectate;
+use crate::battlegrounds::spectate::{Spectate, seats_worn};
 use crate::battlegrounds::store::{BgSave, BgSeatRow};
 use crate::battlegrounds::{content, lobby, release};
 use crate::config::{
@@ -92,6 +94,8 @@ struct SeatIo {
     /// What its socket was last sent: the view, and the round of the fight.
     seen: Option<BgView>,
     fought: Option<i32>,
+    /// R9962001: the cards whose picks it was told.
+    dressed: BTreeSet<SeatCard>,
     /// R9939000: once it is out, the living seat it watches, and what it was last sent of that one.
     watching: Option<usize>,
     watch_seen: Option<BgView>,
@@ -140,6 +144,8 @@ struct Shared {
     /// R9257001
     ranked: bool,
     seats: Vec<BgSeatRow>,
+    /// R9962000: what each seat wears, the whole game.
+    loadouts: Arc<[Loadout]>,
     inbox: mpsc::UnboundedSender<Task>,
     core: Mutex<Core>,
 }
@@ -228,7 +234,11 @@ pub(crate) fn create_actor(app: Arc<App>, input: BgActorInput) -> BgActor {
     } = input;
     let people: Vec<bool> = seats.iter().map(|seat| !seat.bot).collect();
     let state = Arc::new(state);
-    let mut spectate = Spectate::default();
+    let loadouts: Arc<[Loadout]> = seats
+        .iter()
+        .map(|seat| seat.loadout.clone().unwrap_or_else(Loadout::defaults))
+        .collect();
+    let mut spectate = Spectate::new(Arc::clone(&loadouts));
     spectate.record(&state, None, now_ms());
     let core = Core {
         host: BgHost::new(&people, facts_of(&app, &state)),
@@ -248,6 +258,7 @@ pub(crate) fn create_actor(app: Arc<App>, input: BgActorInput) -> BgActor {
             app,
             id,
             ranked,
+            loadouts,
             seats,
             inbox,
             core: Mutex::new(core),
@@ -519,17 +530,27 @@ impl BgActor {
             own.send(&BgServerMessage::View {
                 view: Box::new(view.clone()),
             });
+            self.dress(own, &shown_in_view(content(), &view));
             own.seen = Some(view);
         }
         if own.fought != Some(core.state.round)
             && let Some(fight) = BgFightView::of(&core.state, seat)
         {
+            let shown = shown_in_fight(content(), seat, &fight);
             own.send(&BgServerMessage::Fight {
                 fight: Box::new(fight),
             });
+            self.dress(own, &shown);
             own.fought = Some(core.state.round);
         }
         self.show_watched(core, seat);
+    }
+
+    /// R9962001: the picks of the cards it was just shown, each once.
+    fn dress(&self, own: &mut SeatIo, shown: &BTreeSet<SeatCard>) {
+        for (seat, cards) in picks_due(shown, &self.shared.loadouts, &mut own.dressed) {
+            own.send(&BgServerMessage::CardLoadouts { seat, cards });
+        }
     }
 
     /// R9939000: to a seat that is out, the seat it watches as that one's own player sees it.
@@ -543,15 +564,18 @@ impl BgActor {
             own.send(&BgServerMessage::Watch {
                 view: Box::new(view.clone()),
             });
+            self.dress(own, &shown_in_view(content(), &view));
             own.watch_seen = Some(view);
         }
         let fight = (watched, core.state.round);
         if own.watch_fought != Some(fight)
             && let Some(view) = BgFightView::of(&core.state, watched)
         {
+            let shown = shown_in_fight(content(), watched, &view);
             own.send(&BgServerMessage::WatchFight {
                 fight: Box::new(view),
             });
+            self.dress(own, &shown);
             own.watch_fought = Some(fight);
         }
     }
@@ -560,6 +584,8 @@ impl BgActor {
         let own = &mut core.seats[seat];
         (own.seen, own.fought) = (None, None);
         (own.watch_seen, own.watch_fought) = (None, None);
+        own.dressed.clear();
+        own.send(&seats_worn(&self.shared.loadouts));
         self.show(core, seat);
         core.seats[seat].send(&clock(core));
     }

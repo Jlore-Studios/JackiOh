@@ -992,10 +992,10 @@
 
 @keyframes fx-hold-fly {
   0% {
-    transform: translate(var(--fx-dx), var(--fx-dy)) scale(var(--fx-s));
+    transform: translate(var(--fx-dx), var(--fx-dy)) scale(calc(var(--fx-s) * var(--fx-swell, 1)));
     rotate: var(--fx-rot, 0deg);
     opacity: var(--fx-o0);
-    filter: brightness(1.05);
+    filter: brightness(var(--fx-lit, 1.05));
   }
   42% {
     transform: translate(calc(var(--fx-dx) * 0.5), calc(var(--fx-dy) * 0.5 - var(--fx-lift))) scale(1.3);
@@ -1035,11 +1035,70 @@
   height: var(--fx-h);
   z-index: 1;
   transform-origin: 50% 60%;
-  /* The fly holds its end state until the slam takes over at --fx-land-ms; the slam must not fill
-     backwards, or its first frame would override the flight. */
+  /* The flight holds its end state until the slam takes over at --fx-land-ms; the slam must not
+     fill backwards, or its first frame would override the flight.
+     R10183000: a played Unit's charge runs first when mountHold writes --fx-charge-ms: the card
+     swells and lights up from where it rests, then the flight takes over, starting at the charge's
+     end and lasting --fx-land-ms minus it. The flight must not fill backwards, or its first frame
+     would hide the charge, and the charge's last frame equals the flight's first. Without a charge
+     the first layer is a 0 ms stand-in that the flight replaces at once, so the flight draws
+     exactly as it did. */
   animation:
-    fx-hold-fly var(--fx-land-ms) cubic-bezier(0.4, 0, 0.85, 0.45) both,
+    fx-hold-charge var(--fx-charge-ms, 0ms) var(--ease-out) both,
+    fx-hold-fly calc(var(--fx-land-ms) - var(--fx-charge-ms, 0ms)) cubic-bezier(0.4, 0, 0.85, 0.45) var(--fx-charge-ms, 0ms) forwards,
     fx-hold-slam 300ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--fx-land-ms) forwards;
+}
+
+/* R10183000: how far the charge swells the card and how bright it burns, which the flight starts
+   from (an uncharged flight keeps the fallbacks in fx-hold-fly). */
+.fx-dom > .fx-hold[data-charge] {
+  --fx-swell: 1.12;
+  --fx-lit: 1.6;
+}
+
+/* R10183000: the charge. The card starts as it rests in the hand and ends swollen and lit, which is
+   the flight's first frame. */
+@keyframes fx-hold-charge {
+  0% {
+    transform: translate(var(--fx-dx), var(--fx-dy)) scale(var(--fx-s));
+    rotate: 0deg;
+    opacity: var(--fx-o0);
+    filter: brightness(1);
+  }
+  100% {
+    transform: translate(var(--fx-dx), var(--fx-dy)) scale(calc(var(--fx-s) * var(--fx-swell, 1)));
+    rotate: var(--fx-rot, 0deg);
+    opacity: var(--fx-o0);
+    filter: brightness(var(--fx-lit, 1.05));
+  }
+}
+
+/* R10183000: the picture comes out of the card while it charges (dom.ts splitPicture): the copy
+   keeps its art and its Attack and Health (.cf-stats), and the whole card over it (frame, panel,
+   name, gem, type line, rules box) fades away. The copy itself (.fx-hold-card) stays unanimated
+   (B46). */
+@keyframes fx-hold-frame-fade {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.fx-dom > .fx-hold[data-charge] > .fx-hold-frame {
+  position: absolute;
+  inset: 0;
+  animation: fx-hold-frame-fade var(--fx-charge-ms) var(--ease-out) both;
+}
+
+/* Inherited, so whatever the face draws is hidden but what stands inside the two boxes shown. */
+.fx-hold > .fx-hold-picture {
+  visibility: hidden;
+}
+
+.fx-hold > .fx-hold-picture :is(.cf-art-frame, .cf-stats) {
+  visibility: visible;
 }
 
 /* #2111, R2111000: a set's stand-in (stage.ts marks it data-land="set") flies alike but lands
@@ -1065,7 +1124,8 @@
     fx-hold-set 360ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--fx-land-ms) forwards;
 }
 
-.fx-hold > .fx-hold-card {
+.fx-hold > .fx-hold-card,
+.fx-hold-frame > .fx-hold-card {
   width: 100%;
   max-width: none;
   height: 100%;
@@ -1077,7 +1137,8 @@
 
 /* The copy plays only what the board plays on the card it carries (the director mirrors that card's
    `data-animating` onto it: a Cry's buff, a transform, a hit), and nothing else. */
-.fx-hold > .fx-hold-card:not([data-animating]) {
+.fx-hold > .fx-hold-card:not([data-animating]),
+.fx-hold-frame > .fx-hold-card {
   animation: none;
 }
 

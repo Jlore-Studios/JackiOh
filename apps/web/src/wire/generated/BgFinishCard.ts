@@ -16,4 +16,8 @@ keywords: Array<Keyword>,
 /**
  * As `BgCardView::vanilla`.
  */
-vanilla?: boolean, };
+vanilla?: boolean, 
+/**
+ * A Unit that stood in the backrow (R9948000).
+ */
+backrow?: boolean, };

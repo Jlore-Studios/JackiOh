@@ -39,6 +39,8 @@ mod combat_tests;
 #[cfg(test)]
 mod content_tests;
 #[cfg(test)]
+mod flexible_tests;
+#[cfg(test)]
 mod hero_tests;
 #[cfg(test)]
 mod human_felinor_tests;
@@ -60,6 +62,8 @@ mod tribe_tests;
 mod view_tests;
 #[cfg(test)]
 mod walk_tests;
+#[cfg(test)]
+mod wording_tests;
 
 use std::collections::BTreeMap;
 
@@ -626,9 +630,9 @@ pub struct BgFight {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub parts: Option<BgDamageParts>,
-    /// The lanes whose Unit died, by side; one that came back by Reborn died too.
+    /// The places whose Unit died, by side, numbered as `BgAction::Play`'s; one that came back by Reborn died too.
     pub fell: [Vec<i32>; 2],
-    /// The lanes whose Unit attacked, by side.
+    /// The places whose Unit attacked, by side.
     #[serde(default)]
     pub attacked: [Vec<i32>; 2],
     /// Units that died, by side, the summoned ones too.
@@ -691,7 +695,7 @@ pub enum BgAction {
         uid: u32,
     },
     /// A Unit from hand onto an empty lane, a backrow card onto an open slot (over the one there, which is lost)
-    /// or a tavern spell. Lanes are 1 to `BG_LANES`.
+    /// or a tavern spell. Lanes are 1 to `BG_LANES`; for a Unit, the backrow slots go on from there (R9948000).
     Play {
         uid: u32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -705,7 +709,7 @@ pub enum BgAction {
     Sell {
         uid: u32,
     },
-    /// To a lane, changing places with the card there.
+    /// To a lane, changing places with the card there. A Unit's are numbered as `Play`'s.
     Move {
         uid: u32,
         lane: i32,

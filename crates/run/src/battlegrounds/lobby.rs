@@ -6,7 +6,7 @@ use jackioh_engine::wire::Winner;
 
 use super::bot::is_strength;
 use super::content::{BG_TRIBES, BgBackrowKind, BgContent, BgTribe, BgTrigger};
-use super::rules::{Stream, Table, most_fielded, tribes_of};
+use super::rules::{Place, Stream, Table, most_fielded, places, standing, tribes_of};
 use super::shop::passives;
 use super::{
     BgAction, BgAugmentTier, BgEntry, BgFielded, BgFile, BgFindTo, BgFoe, BgOutcome, BgPair, BgPassive,
@@ -331,16 +331,16 @@ impl Table<'_> {
                     own.armor = left.armor;
                     own.health = left.health;
                 }
-                for (at, card) in own.board.iter_mut().enumerate() {
-                    if let Some(card) = card {
-                        let lane = at as i32 + 1;
-                        card.died = fight.fell[side].contains(&lane);
-                        card.attacked = fight.attacked[side].contains(&lane);
+                for place in places() {
+                    if let Some(card) = place.within(own) {
+                        let place = place.number();
+                        card.died = fight.fell[side].contains(&place);
+                        card.attacked = fight.attacked[side].contains(&place);
                     }
                 }
                 own.fallen = fight.fell[side]
                     .iter()
-                    .filter_map(|lane| own.board.get(*lane as usize - 1)?.as_ref())
+                    .filter_map(|place| Place::numbered(*place)?.on(own))
                     .map(|card| card.uid)
                     .collect();
             }
@@ -352,8 +352,10 @@ impl Table<'_> {
                 if (side == 1 && ghost) || !self.seat(seat).alive() {
                     continue;
                 }
-                let board = self.seat(seat).board.iter().flatten();
-                let died: Vec<u32> = board.filter(|card| card.died).map(|card| card.uid).collect();
+                let died: Vec<u32> = standing(self.content, self.seat(seat))
+                    .filter(|card| card.died)
+                    .map(|card| card.uid)
+                    .collect();
                 for uid in died {
                     self.last_words(seat, uid);
                 }
@@ -374,7 +376,8 @@ impl Table<'_> {
         }
         for seat in self.living() {
             self.spend_traps(seat);
-            for card in self.seat_mut(seat).board.iter_mut().flatten() {
+            let own = self.seat_mut(seat);
+            for card in own.board.iter_mut().chain(&mut own.backrow).flatten() {
                 card.dormant = (card.dormant - 1).max(0);
             }
         }
@@ -559,16 +562,14 @@ impl Table<'_> {
     }
 }
 
-/// The tribe `own` fielded most of as a shop closes or is conceded: All when every board Unit is effectively
-/// All, else what `most_fielded` says first, never All (R9946000).
+/// The tribe `own` fielded most of as a shop closes or is conceded: All when every Unit it fields, in either row, is
+/// effectively All, else what `most_fielded` says first, never All (R9946000, R9948000).
 fn fielded_tribe(content: &BgContent, own: &BgSeat) -> Option<BgTribe> {
-    let mut board = own.board.iter().flatten();
-    let any = board.next().is_some();
-    let all = any
-        && own.board.iter().flatten().all(|card| {
-            BG_TRIBES
-                .iter()
-                .all(|tribe| tribes_of(content, own, card).contains(tribe))
+    let mut fielded = standing(content, own).peekable();
+    let all = fielded.peek().is_some()
+        && fielded.all(|card| {
+            let tribes = tribes_of(content, own, card);
+            BG_TRIBES.iter().all(|tribe| tribes.contains(tribe))
         });
     if all {
         return Some(BgTribe::All);

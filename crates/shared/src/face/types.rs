@@ -41,6 +41,8 @@ pub enum Locale {
     Vi,
     #[serde(rename = "tr")]
     Tr,
+    #[serde(rename = "fr")]
+    Fr,
 }
 
 // ---- the spans a face's text is made of

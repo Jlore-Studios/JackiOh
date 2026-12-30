@@ -864,9 +864,14 @@ describe("card-audio.json5's layout and effects (R655)", () => {
   });
 });
 
-/** R644: the emotes section — the six portraits' five issue-§3 voice-line emotes each. */
+/** R644: the emotes section — the portraits' five issue-§3 voice-line emotes each. */
 describe("card-audio.json5 emotes (R644)", () => {
-  const EMOTE_PORTRAITS = ["vanilla", "gary", "timmy", "dfender", "felinors", "shredder"] as const;
+  const EMOTE_PORTRAITS = [
+    ...(["vanilla", "gary", "timmy", "dfender", "felinors", "shredder"] as const),
+    // R10040001: #10040's twelve.
+    ...(["silas", "zoomerbin", "drakebreeder", "jazakus", "jlease", "pancake"] as const),
+    ...(["zephrys", "freshjack", "yates", "wagtoggle", "ky", "yile"] as const),
+  ];
   const EMOTE_LINES = ["greetings", "wellPlayed", "oops", "thanks", "threaten"] as const;
   /** B34's charset plus digits, which "SHREDDER-10" needs and cards may not have. */
   const EMOTE_CHARSET = /^[A-Za-z0-9 ,.'!?-]+$/;
@@ -876,7 +881,7 @@ describe("card-audio.json5 emotes (R644)", () => {
       ) as Record<string, Json>)
     : {};
 
-  it("R644 names exactly the six portraits", () => {
+  it("R644 names exactly the eighteen portraits", () => {
     expect(Object.keys(EMOTES).sort()).toEqual([...EMOTE_PORTRAITS].sort());
   });
 

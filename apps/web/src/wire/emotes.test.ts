@@ -118,6 +118,18 @@ describe("portraits", () => {
       dfender: { cardName: "Big D-fender", flavour: "Low, steady bodyguard" },
       felinors: { cardName: "Duplicating Felinors", flavour: "Two cats talking at once" },
       shredder: { cardName: "Jlockeed Shredder-10", flavour: "Robot, all caps" },
+      silas: { cardName: "Silly Silas", flavour: "Lanky dancer, always spinning" },
+      zoomerbin: { cardName: "Zoomerbin Oomen", flavour: "All slang, no cap" },
+      drakebreeder: { cardName: "Drake Breeder", flavour: "Warm farmhand with a hatchery" },
+      jazakus: { cardName: "Jazakus", flavour: "Courtly brewer, dubious bottles" },
+      jlease: { cardName: "J-lease J-Jungle EX-plorer", flavour: "Breathless explorer" },
+      pancake: { cardName: "The Mother Pancake", flavour: "Diner mother, sweet and firm" },
+      zephrys: { cardName: "Zephrys", flavour: "A genie choosing his words" },
+      freshjack: { cardName: "xxFreshJack", flavour: "Streamer talking to chat" },
+      yates: { cardName: "Yates", flavour: "A low growl, never hurried" },
+      wagtoggle: { cardName: "King Wagtoggle", flavour: "A candle king, shrill and proud" },
+      ky: { cardName: "KY's Private Tutor", flavour: "Dry, exact, disappointed" },
+      yile: { cardName: "Yile, Acceleration Supremacist", flavour: "Clipped, already leaving" },
     });
   });
 
@@ -128,9 +140,15 @@ describe("portraits", () => {
     expect(portraitOrDefault("gary")).toBe("gary");
   });
 
-  it("picks the first portrait on a zero roll and clamps a one roll to the last", () => {
-    expect(pickPortrait(() => 0)).toBe(PORTRAIT_IDS[0]);
-    expect(pickPortrait(() => 1)).toBe(PORTRAIT_IDS[PORTRAIT_IDS.length - 1]);
+  it("picks the first portrait on a zero roll and clamps a one roll to the last it deals", () => {
+    expect(pickPortrait(() => 0)).toBe("vanilla");
+    expect(pickPortrait(() => 1)).toBe("shredder");
+  });
+
+  it("R10040001 deals the first six alone, in the order they were always dealt", () => {
+    const dealt = Array.from({ length: 60 }, (_unused, roll) => pickPortrait(() => roll / 60));
+    expect([...new Set(dealt)]).toEqual(["vanilla", "gary", "timmy", "dfender", "felinors", "shredder"]);
+    expect(dealt.filter((id) => id === "gary")).toHaveLength(10);
   });
 });
 

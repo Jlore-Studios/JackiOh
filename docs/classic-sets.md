@@ -604,9 +604,9 @@ A card's lines of code (Classic #48, Classic+ #44 and #45, E36) are card data an
 
 The limit read here is the turn cap: "There is a 30 turn cap, where an auto-draw happens"
 (`JackiOh_Mechanics.md`), §2.5, and R2, which is still marked decide. `TURN_CAP_PLAYER_TURNS` goes
-from 30 to 60: 30 turns each. **⚠ designer:** the other limit in the game is the 75-second turn clock
-(R79, `TURN_CLOCK_SECONDS` in `crates/server/src/config.rs`); if that is what was meant, the clock goes
-to 150 seconds instead and the cap stays 30.
+from 30 to 60: 30 turns each. **⚠ designer:** the other limit in the game is the turn clock, then a flat
+75 seconds (R79; since R10197000 it climbs by the turn, `TURN_CLOCK_STEP_SECONDS`); if that is what was
+meant, the clock goes to 150 seconds instead and the cap stays 30.
 
 Knock-on work:
 
@@ -619,8 +619,8 @@ Knock-on work:
   the usual end of a long game, and Super-Virus, Pile On, Last Hurrah, Rapid Draw and Second Wind bring
   it sooner. R2 loses "decide". **⚠ designer:** if "double" meant longer games that still end on the
   cap, the cap alone won't do it; the deck size or fatigue would have to change too.
-- The hard match ceiling (`MATCH_CEILING_MINUTES`, 60, R79): 60 player-turns at a full 75-second
-  clock is 75 minutes, and even a game that fatigues out at player-turn 48 can take 60, so a slow game
+- The hard match ceiling (`MATCH_CEILING_MINUTES`, 60, R79): 60 player-turns at a full clock, then a
+  flat 75 seconds, is 75 minutes, and even a game that fatigues out at player-turn 48 can take 60, so a slow game
   would hit the ceiling first. Raise it to 120 minutes (proposal) or accept that such games end as
   ceiling draws.
 - The AI weighs face damage "more as the turn cap nears" by reading the constant, so it adapts; the
@@ -2968,7 +2968,7 @@ Its three Spell tokens (`classicplus-032-1` … `-3`), Epic by the designer:
 - **Rulings (CL41):** a wrong answer gives nothing (the Spell was still played). Statements are plain
   text with Unicode maths (∫, ², √, subscripts), so the client needs no maths renderer. The AI will find
   the right answer by simulating each (every answer is a `reduce`), which is fine for a computer.
-  **⚠ designer:** the turn clock (75 s, R79) keeps running while a player works on a Hard problem; pause
+  **⚠ designer:** the turn clock (R79) keeps running while a player works on a Hard problem; pause
   it or give the prompt its own clock? Default: neither; the clock runs, as for every prompt. The bank
   ships with the engine, client bundle included, so a determined player can look answers up; keeping
   the keys server-only would cost hotseat and practice the card.

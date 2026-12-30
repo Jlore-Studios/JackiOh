@@ -31,6 +31,7 @@ use jackioh_run::battlegrounds::{
     BgContent, BgPace, BgSeatSetup, BgSetup, bg_content, bg_content_version, bg_create,
 };
 use jackioh_run::config::BG_SEATS_MAX;
+use jackioh_shared::battlegrounds_loadout::cards_to_freeze;
 use jackioh_shared::bots::names::draw_username;
 
 use crate::actor::contracts::one_tx;
@@ -48,6 +49,7 @@ use crate::config::{
     BG_LIVE_GAMES_MAX, BG_RESUME_AFTER_MS, BG_TAKEOVER_STRENGTH, MATCH_REAPER_INTERVAL_SECONDS,
 };
 use crate::db::store::StoreError;
+use crate::loadout::freeze_lobby;
 use crate::lobby::conflict;
 use crate::loops::FailingStreak;
 use crate::seats::{Seat, Taken};
@@ -232,6 +234,17 @@ async fn run_start(
     let state = bg_create(&setup, content()).map_err(ApiError::internal)?;
     let now = now_ms();
     let saved = serde_json::to_string(&state).map_err(|error| ApiError::internal(error.to_string()))?;
+    // Read before the transaction below, whose fence a deploy waits on.
+    let bots: Vec<String> = seats
+        .iter()
+        .filter_map(|seat| seat.bot_profile_id.clone())
+        .collect();
+    let mut worn = one_tx!(app.db, |t| {
+        freeze_lobby(&mut t, &people, &bots, &cards_to_freeze(content())).await?
+    })?;
+    for seat in &mut seats {
+        seat.loadout = seat.owner().and_then(|id| worn.remove(id));
+    }
     let row = BgGameRow {
         id: id.clone(),
         version: 1,

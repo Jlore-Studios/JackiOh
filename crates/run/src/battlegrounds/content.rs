@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::combat::WarbandPerk;
-use crate::config::{BG_AUGMENT_WEIGHT, BG_RADIANT_FACTOR, BG_UNIT_PRICE};
+use crate::config::{BG_AUGMENT_WEIGHT, BG_FUSE_COPIES, BG_RADIANT_FACTOR, BG_UNIT_PRICE};
 
 /// BG4: the five tribes, all in every game, and All: a Unit of every one (R9946000).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -132,7 +132,7 @@ pub enum BgTrigger {
     /// The hero power is used.
     Power,
     RoundStart,
-    /// The shop closes: what a Battlegrounds text calls "End of turn".
+    /// The shop closes: what a Battlegrounds text calls "End of shop".
     ShopEnd,
     /// You bought a card, which is the event's card.
     Bought,
@@ -192,7 +192,7 @@ pub struct BgFilter {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub text: bool,
-    /// Stands on that lane, from 1.
+    /// Stands on that lane, from 1, in front.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub lane: Option<i32>,
@@ -220,19 +220,21 @@ pub enum BgWho {
     Target,
     /// The card the trigger is about.
     Event,
-    /// On the lane to its left, to its right, or both.
+    /// On the lane to its left, to its right, or both, in its own row (R9948002).
     Left,
     Right,
     Adjacent,
-    /// Every Unit on the board, the source's own included.
+    /// Every Unit fielded, in both rows, the source's own included.
     Board,
     /// `Board` without the source.
     Others,
+    /// Those that stand in the backrow (R9948000).
+    Behind,
     /// Every Unit in hand.
     Hand,
     /// The first Unit the filter takes that fell in the combat just fought, while its player has it.
     FirstFallen,
-    /// The first Unit from the left that is not Dormant.
+    /// The first Unit from the left that is not Dormant, on one lane the one in front (R9948002).
     Leftmost,
     /// On the lane to the right of the Unit the player chose.
     TargetRight,
@@ -657,6 +659,19 @@ pub enum BgPassive {
     EveryTribe,
 }
 
+/// How many copies of a Unit of `tier` fuse into a Radiant one under `passives` (R9249002): the fewest
+/// `FuseFrom` count covering the tier, else `BG_FUSE_COPIES`.
+pub(super) fn copies_to_fuse(passives: &[BgPassive], tier: i32) -> usize {
+    passives
+        .iter()
+        .filter_map(|passive| match passive {
+            BgPassive::FuseFrom { copies, tier_max } if tier <= *tier_max => Some(*copies),
+            _ => None,
+        })
+        .min()
+        .unwrap_or(BG_FUSE_COPIES)
+}
+
 /// A Unit's price falls by `less` for each other Unit of `tribe` you field, to 0 at least.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
@@ -1035,7 +1050,7 @@ fn card_of(entry: &Map<String, Value>) -> &'static CardDef {
 }
 
 /// The keyword a part of a keyword line names, its number aside.
-fn keyword_named(part: &str) -> Option<KeywordKind> {
+pub(super) fn keyword_named(part: &str) -> Option<KeywordKind> {
     let name = part.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end();
     serde_json::from_value(name.into()).ok()
 }
@@ -1063,13 +1078,41 @@ pub(super) fn words_of(card: &CardDef, face: FaceKind) -> String {
     lines.join("\n")
 }
 
-/// A face whose words an entry leaves out says its card's own, so a card reworded in the card game is reworded here.
+/// A face whose words an entry leaves out says its card's own, so a card reworded in the card game is reworded here. Its
+/// `extraKeywords` go on the line of keywords of either, where it does not say them.
 fn with_its_cards_words(mut entry: Map<String, Value>) -> Map<String, Value> {
     let card = card_of(&entry);
+    let extra = entry.get("extraKeywords").and_then(Value::as_array);
+    let extra: Vec<String> = extra
+        .into_iter()
+        .flatten()
+        .filter_map(|keyword| keyword["kind"].as_str().map(str::to_string))
+        .collect();
     for (key, face) in [("text", FaceKind::Base), ("radiantText", FaceKind::Radiant)] {
-        entry.entry(key).or_insert_with(|| words_of(card, face).into());
+        let own = entry.get(key).and_then(Value::as_str).map(str::to_string);
+        let words = own.unwrap_or_else(|| words_of(card, face));
+        entry.insert(key.to_string(), with_keywords(words, &extra).into());
     }
     entry
+}
+
+/// `words` with the keywords named `extra` that its line of keywords, the first, lacks.
+pub(super) fn with_keywords(words: String, extra: &[String]) -> String {
+    let (first, rest) = words.split_once('\n').unwrap_or((&words, ""));
+    let listed = !first.is_empty() && first.split(", ").all(|part| keyword_named(part).is_some());
+    let (line, rest) = if listed { (first, rest) } else { ("", &words[..]) };
+    let mut parts: Vec<&str> = line.split(", ").filter(|part| !part.is_empty()).collect();
+    for keyword in extra {
+        if !parts.contains(&keyword.as_str()) {
+            parts.push(keyword);
+        }
+    }
+    let lines = [parts.join(", "), rest.to_string()];
+    lines
+        .into_iter()
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Its card's keywords on each face, less the unused ones, and the `extraKeywords` that face does not print.

@@ -1,4 +1,4 @@
-// The six portraits' colors and their motes' places (R1332): a pure function of the id, no clock, no
+// The portraits' colors and their motes' places (R1332): a pure function of the id, no clock, no
 // random, so a portrait draws the same wherever it is. Motes drift in `PORTRAIT_MOTE_PHASES` groups (R5391000).
 
 import type { PortraitId } from "@jackioh/shared";
@@ -32,6 +32,18 @@ export const PORTRAIT_LOOKS: Readonly<Record<PortraitId, PortraitLook>> = {
   dfender: { ground: ["#5aa8ff", "#0b1f4d"], light: "#d6ecff", rim: "#9fd4ff", mote: "#e8f5ff" },
   felinors: { ground: ["#ff6fcf", "#3a0a3f"], light: "#ffd1f0", rim: "#ff9be0", mote: "#ffe6f7" },
   shredder: { ground: ["#ff4d4d", "#1f0a0a"], light: "#ffb08a", rim: "#ff7a59", mote: "#ffd0bd" },
+  silas: { ground: ["#c6f24d", "#2c3a08"], light: "#f5ffd0", rim: "#dcff7a", mote: "#faffe6" },
+  zoomerbin: { ground: ["#ff7ab0", "#241552"], light: "#9ff3ff", rim: "#ff9fc6", mote: "#d3faff" },
+  drakebreeder: { ground: ["#ff6a3d", "#133a1c"], light: "#ffd9a8", rim: "#ff9a5e", mote: "#ffe8cc" },
+  jazakus: { ground: ["#b34dff", "#220840"], light: "#b6ffd2", rim: "#d08bff", mote: "#ccffdf" },
+  jlease: { ground: ["#d9a066", "#3a1f0c"], light: "#ffe9cf", rim: "#f0c08c", mote: "#fff5e8" },
+  pancake: { ground: ["#ff9fb0", "#5c1a2b"], light: "#fff1d6", rim: "#ffc2cb", mote: "#fff3e0" },
+  zephrys: { ground: ["#4d8dff", "#3d2203"], light: "#ffe9a0", rim: "#ffd24d", mote: "#fff3c4" },
+  freshjack: { ground: ["#38c6ff", "#07172e"], light: "#ffe0b8", rim: "#6fd8ff", mote: "#e0f7ff" },
+  yates: { ground: ["#c9ccd6", "#2a2433"], light: "#ffffff", rim: "#e6d9b0", mote: "#f7f2e2" },
+  wagtoggle: { ground: ["#ffb347", "#2b1740"], light: "#ffe7a8", rim: "#ffc56b", mote: "#fff0b8" },
+  ky: { ground: ["#8c7bff", "#170f45"], light: "#dcd6ff", rim: "#b3a6ff", mote: "#f0edff" },
+  yile: { ground: ["#4df0e0", "#06343f"], light: "#d5fffa", rim: "#7ff7ea", mote: "#e9fffc" },
 };
 
 /** One mote: start and size in percent of the oval, its drift group and how far into its drift. */

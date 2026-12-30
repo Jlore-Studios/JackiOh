@@ -33,7 +33,9 @@
     "tier": 2,
     "tribes": ["Fleet"],
     "attack": 3,
-    "health": 1
+    "health": 1,
+    "text": "Starship Piece\nDeath: Deal damage equal to its Attack to a random enemy Unit.",
+    "radiantText": "Starship Piece\nDeath: Deal damage equal to its Attack to 2 random enemy Units."
   },
   {
     "id": "bg-flaming-rounds",
@@ -42,7 +44,9 @@
     "tier": 2,
     "tribes": ["Fleet"],
     "attack": 2,
-    "health": 2
+    "health": 2,
+    "text": "Starship Piece\nDamage this deals to a Unit is dealt again after the enemy's next attack.",
+    "radiantText": "Starship Piece\nDamage this deals to a Unit is dealt again after the enemy's next attack."
   },
   {
     "id": "bg-shield-amplifier",
@@ -126,8 +130,8 @@
     "tribes": ["Fleet"],
     "attack": 3,
     "health": 3,
-    "text": "Starship Piece\nWhen launched, summon a copy of its Starship.",
-    "radiantText": "Starship Piece\nWhen launched, summon 2 copies of its Starship."
+    "text": "Starship Piece\nWhen your Starship launches, summon a copy of it.",
+    "radiantText": "Starship Piece\nWhen your Starship launches, summon 2 copies of it."
   },
   {
     "id": "bg-ultra-capacitor",
@@ -136,7 +140,9 @@
     "tier": 3,
     "tribes": ["Fleet"],
     "attack": 1,
-    "health": 2
+    "health": 2,
+    "text": "Starship Piece\nWhen your Starship launches, give it +2/+2 for each other Starship Piece in it.",
+    "radiantText": "Starship Piece\nWhen your Starship launches, give it +4/+4 for each other Starship Piece in it."
   },
   {
     "id": "bg-salvage-tug",
@@ -146,6 +152,8 @@
     "tribes": ["Fleet"],
     "attack": 2,
     "health": 2,
+    "text": "Starship Piece\nCry: Discover a Starship Piece.",
+    "radiantText": "Starship Piece\nCry: Discover 2 Starship Pieces, one at a time.",
     "rules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}}]}],
     "radiantRules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}, "times": 2}]}]
   },
@@ -157,6 +165,8 @@
     "tribes": ["Fleet"],
     "attack": 1,
     "health": 2,
+    "text": "Starship Piece, Ranged\nEnd of shop: Gain +2 Attack.",
+    "radiantText": "Starship Piece, Ranged\nEnd of shop: Gain +4 Attack.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 4}]}]
   },
@@ -168,8 +178,8 @@
     "tribes": ["Fleet"],
     "attack": 1,
     "health": 5,
-    "text": "Starship Piece\nEnd of turn: Add a random Starship Piece of your tavern tier or lower to your hand.",
-    "radiantText": "Starship Piece\nEnd of turn: Add 2 random Starship Pieces of your tavern tier or lower to your hand.",
+    "text": "Starship Piece\nEnd of shop: Get a random Starship Piece.",
+    "radiantText": "Starship Piece\nEnd of shop: Get 2 random Starship Pieces.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}, "n": 2}]}]
   },
@@ -180,7 +190,9 @@
     "tier": 5,
     "tribes": ["Fleet", "Human"],
     "attack": 4,
-    "health": 5
+    "health": 5,
+    "text": "Your Starship launches as soon as 3 of your Starship Pieces have died.",
+    "radiantText": "Your Starship launches as soon as 2 of your Starship Pieces have died."
   },
   {
     "id": "bg-keel-layer",
@@ -189,7 +201,9 @@
     "tier": 5,
     "tribes": ["Fleet"],
     "attack": 4,
-    "health": 6
+    "health": 6,
+    "text": "Your Starship keeps the Attack and Health its Starship Pieces had gained.",
+    "radiantText": "Your Starship keeps twice the Attack and Health its Starship Pieces had gained."
   },
   {
     "id": "bg-paragon-x",
@@ -199,7 +213,7 @@
     "tribes": ["Fleet"],
     "attack": 6,
     "health": 2,
-    "text": "Immune to Spells, Charge, Flying, Ranged, Divine Shield",
-    "radiantText": "Immune to Spells, Charge, Flying, Ranged, Divine Shield"
+    "text": "Charge, Flying, Ranged, Divine Shield",
+    "radiantText": "Charge, Flying, Ranged, Divine Shield"
   }
 ]
