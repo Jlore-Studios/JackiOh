@@ -24,10 +24,13 @@ mod tests {
     use crate::testing::*;
 
     const DIAMONDS: &str = "jlorejlards-004"; // Diamonds
+    /// Held, so the turn still has a play after the purchase and does not end itself.
+    const SPELL: &str = "stand-in (0) Spell";
 
     /// The mana left of 5 once these are played and Diamonds, a price of (4), are bought.
     fn left_after(faces: &[bool]) -> i32 {
-        let hand: Vec<Value> = faces.iter().map(|radiant| json!({ "def": ID, "radiant": radiant })).collect();
+        let mut hand: Vec<Value> = faces.iter().map(|radiant| json!({ "def": ID, "radiant": radiant })).collect();
+        hand.push(json!(SPELL));
         let mut s = scenario(json!({ "p1": { "hand": hand, "mana": 5 } }));
         s.jlards();
         for _ in faces {
