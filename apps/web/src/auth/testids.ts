@@ -102,6 +102,15 @@ export const loginTestid = {
   googleButton: "login-google-button",
 } as const;
 
+/** R10222005: `/login` on a site that uses the Jlore Studios login. */
+export const sharedLoginTestid = {
+  screen: "shared-login",
+  signIn: "shared-login-sign-in",
+  create: "shared-login-create",
+  notice: "shared-login-notice",
+  error: "shared-login-error",
+} as const;
+
 export const resetTestid = {
   screen: "reset-screen",
   form: "reset-form",
@@ -128,6 +137,8 @@ export const resetTestid = {
 } as const;
 
 export const inviteTestid = {
+  /** R10222003: the Jlore Studios account's page, to add an address on. */
+  jlore: "invite-jlore",
   input: "invite-code-input",
   submit: "invite-submit",
   error: "invite-error",

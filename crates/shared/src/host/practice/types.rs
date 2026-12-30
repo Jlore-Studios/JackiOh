@@ -8,6 +8,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use jackioh_engine::jlards::JlardsSetup;
 use jackioh_engine::{
     Action, ActionBody, CombatForecast, DeckMark, Difficulty, Format, FormatPick, GameResult, GameState,
     Handicap, LastBoardEntry, LeanPick, PerPlayer, PerPlayerOpt, PlayerId, PlayerView, PortraitId,
@@ -59,6 +60,8 @@ pub enum PracticeDeckChoice {
         #[cfg_attr(feature = "ts", ts(optional, type = "unknown"))]
         cosmetics: Option<Value>,
     },
+    /// R10376000: none: the game is Jlore Jlards (§19), which deals both decks and its shop from the seed.
+    Jlards,
 }
 
 /// SPEC §9.10, R291: a lesson's fixed decks, read by the host from the web's lesson (`tutorial/lessons.ts`).
@@ -198,6 +201,11 @@ impl PracticeConfig {
         self.is_run() || self.is_assault() || self.is_puzzle()
     }
 
+    /// R10376000: a game of Jlore Jlards (§19): no handicap, no last board brought or left.
+    pub fn is_jlards(&self) -> bool {
+        self.deck == PracticeDeckChoice::Jlards && !self.is_lesson() && !self.is_mode_fight()
+    }
+
     pub fn is_earning(&self) -> bool {
         self.earning == Some(true)
     }
@@ -328,6 +336,10 @@ pub struct PracticeReplaySetup {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub format: Option<Format>,
+    /// R10376000: the mode and its edition; absent in a duel.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub jlards: Option<JlardsSetup>,
 }
 
 /// R5125000: the Infinite Assault level a kept fight was.
@@ -458,6 +470,10 @@ pub struct PracticeDebug {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub sandbox: Option<bool>,
+    /// R10376000: present for Jlore Jlards, which its fold must be told.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub jlards: Option<JlardsSetup>,
 }
 
 /// What the store must record when the game ends (SPEC §9.5): the human's result, and what the claim and
@@ -502,6 +518,11 @@ pub struct AiAsk {
     /// The wall-clock cap for the search (`PRACTICE_AI_CLOCK_MS`), for a host with a clock.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub clock_ms: i64,
+    /// R10374003: in Jlore Jlards, the strength the AI plays at; absent in any other game, whose strengths are
+    /// handicaps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub difficulty: Option<Difficulty>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

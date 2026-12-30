@@ -8,7 +8,6 @@ import { createPortal } from "react-dom";
 import {
   AI_DIFFICULTY,
   DECK_SIZE,
-  DIFFICULTIES,
   DRAWS_PER_TURN,
   HUMAN_HANDICAP,
   type Difficulty,
@@ -40,7 +39,8 @@ import {
 } from "./decks.ts";
 import type { PracticeDeckChoice } from "./protocol.ts";
 import { practiceTestid } from "./testids.ts";
-import { DIFFICULTY_LABEL, DIFFICULTY_TAGLINE, TierCrest } from "./Tier.tsx";
+import { DIFFICULTY_TAGLINE } from "./Tier.tsx";
+import { TierPicker, type TierStat } from "./TierPicker.tsx";
 import "./practice.css";
 
 /** The random deck's pick (R1373, R924000), the sandbox (R923000). */
@@ -167,6 +167,9 @@ function previewFor(
         identity: t("One of your saved decks, exactly as you saved it."),
         cards: choice.cards,
       };
+    // Not among this setup's choices (`jlards/JlardsSetup.tsx` starts it); its cards are the mode's.
+    case "jlards":
+      return { title: t("Jlore Jlards"), identity: "", cards: null };
   }
 }
 
@@ -186,8 +189,6 @@ function optionLabel(value: string, label: string, saved: readonly PracticeSaved
     total: formatNumber(DECK_SIZE),
   });
 }
-
-type TierStat = { key: string; label: string; value: string; ahead: boolean };
 
 function tierStats(handicap: Handicap): TierStat[] {
   const human = HUMAN_HANDICAP;
@@ -283,52 +284,7 @@ export function PracticeSetup({
 
   return (
     <form id={formId} className="practice-setup" data-testid={practiceTestid.setup} onSubmit={submit}>
-      <fieldset className="practice-setup__difficulties">
-        <legend className="practice-setup__legend">
-          <h2 className="section-heading">{t("Choose your opponent")}</h2>
-        </legend>
-        <div className="practice-tiers">
-          {DIFFICULTIES.map((d) => {
-            const nameId = `${baseId}-${d}-name`;
-            const statsId = `${baseId}-${d}-stats`;
-            return (
-              <label key={d} className="practice-tier" data-tier={d} data-selected={difficulty === d ? "true" : "false"}>
-                <input
-                  className="practice-tier__radio"
-                  type="radio"
-                  name="practice-difficulty"
-                  value={d}
-                  checked={difficulty === d}
-                  onChange={() => {
-                    setDifficulty(d);
-                  }}
-                  aria-labelledby={nameId}
-                  aria-describedby={statsId}
-                  data-testid={practiceTestid.difficulty(d)}
-                />
-                <span className="practice-tier__socket" aria-hidden="true" />
-                <span className="practice-tier__crest">
-                  <TierCrest tier={d} />
-                </span>
-                <span className="practice-tier__heading">
-                  <span className="practice-tier__name" id={nameId}>
-                    {t(DIFFICULTY_LABEL[d])}
-                  </span>
-                  <span className="practice-tier__tagline">{t(DIFFICULTY_TAGLINE[d])}</span>
-                </span>
-                <span className="practice-tier__stats" id={statsId}>
-                  {tierStats(AI_DIFFICULTY[d]).map((stat) => (
-                    <span key={stat.key} className="practice-tier__stat" data-ahead={stat.ahead ? "true" : "false"}>
-                      <span className="practice-tier__stat-label">{stat.label}</span>{" "}
-                      <span className="practice-tier__stat-value">{stat.value}</span>
-                    </span>
-                  ))}
-                </span>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
+      <TierPicker difficulty={difficulty} onPick={setDifficulty} taglines={DIFFICULTY_TAGLINE} statsOf={(tier) => tierStats(AI_DIFFICULTY[tier])} />
 
       <div className="practice-setup__footer">
         <div className="practice-setup__deck">

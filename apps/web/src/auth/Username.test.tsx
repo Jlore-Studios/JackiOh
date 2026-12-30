@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
-import Username, { splitUsername } from "./Username.tsx";
+import Username, { splitHandle, splitUsername } from "./Username.tsx";
 
 afterEach(() => {
   cleanup();
@@ -48,6 +48,16 @@ describe("R1436 a username on screen", () => {
     expect(outer).toHaveAttribute("title", "Max");
     expect(outer?.querySelector(".username__tag")).toBeNull();
     expect(outer?.textContent).toBe("Max");
+  });
+
+  it("R10222006 a display name and its handle sit apart, and the title holds both", () => {
+    const { container } = render(<Username name="محمد علي @mo_2" />);
+    const outer = container.querySelector("bdi.username");
+    expect(outer).toHaveAttribute("title", "محمد علي @mo_2");
+    expect(outer?.querySelector(":scope > .username__base")?.textContent).toBe("محمد علي");
+    expect(outer?.querySelector(":scope > .username__handle")?.textContent).toBe(" @mo_2");
+    expect(outer?.querySelector(".username__tag")).toBeNull();
+    expect(splitHandle("Max#3")).toEqual({ shown: "Max#3", handle: null });
   });
 
   it("R1436 a row from a server that sends no username shows no name rather than failing", () => {
