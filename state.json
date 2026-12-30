@@ -15331,9 +15331,11 @@
     "10479": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T22:03:41Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T22:36:47Z",
         "family": "muse",
@@ -15343,6 +15345,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shop's covering dialogs show the phase clock\"} -->\n- The three covering dialogs now reuse the mounted `ShopClock` as their `Dialog` header, so a player reading options sees the same `m:ss` the shop head shows.\n- Changed files:\n- - [AugmentPick.tsx](/home/runner/work/_temp/work/item-10474/apps/web/src/battlegrounds/AugmentPick.tsx) \u2014 reads `deadline` from `useShop()` and passes `<ShopClock deadline={deadline} />` as the dialog `header`.\n- - [FindPick.tsx](/home/runner/work/_temp/work/item-10474/apps/web/src/battlegrounds/FindPick.tsx) \u2014 same change.\n- - [OwnHero.tsx](/home/runner/work/_temp/work/item-10474/apps/web/src/battlegrounds/OwnHero.tsx) \u2014 reads `view` and `deadline` from `useShop()` instead of `useBattlegroundso()` (same object, one subscription) and adds the same `header` clock.\n- - [screens.test.tsx](/home/runner/work/_temp/work/item-10474/apps/web/src/battlegrounds/screens.test.tsx) \u2014 four new tests: augment dialog ticks in step with the head, find dialog matches the head including `data-urgent`, hero sheet matches the head, and all three show no clock with a null deadline.\n- How I checked it:\n- - `pnpm --dir apps/web test src/battlegrounds/screens.test.tsx` \u2014 113 passed (109 existing plus 4 new).\n- - `pnpm --dir apps/web test src/battlegrounds/ShopClock.test.tsx` \u2014 6 passed.\n- - `eslint` on the four changed files \u2014 clean; `cargo fmt --check` \u2014 clean; `cargo jackioh spec check` \u2014 ok (4804 rulings, no new ruling cited).\n- - `pnpm --dir apps/web typecheck` \u2014 clean, but only with `NODE_OPTIONS=--max-old-space-size=6144`; the default ~2GB heap OOMs on this repo even without my change, so that's an environment limit rather than something this patch introduced.\n- Decisions the issue left open:\n- - Clock in `Dialog`'s `header`, not the `h2` title, so the ticking `m:ss` stays out of the dialog's accessible name (rejected title-fragment embedding).\n- - Reused `ShopClock` as-is \u2014 no new component, timer, testid, or words \u2014 so ticking, urgent threshold, and null-deadline behavior come free.\n- - No `ShopAlarm` in the dialogs, because the head's round-keyed alarm is still mounted and a second mount would double-beat; head and alarm behavior are unchanged.\n- - Left `picks.css` untouched because the header-above-title layout needs no title-row room and doesn't crowd the close button.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10474 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10474/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10474,
       "kind": "review",
       "live": "reviewing",
