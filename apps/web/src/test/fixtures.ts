@@ -187,6 +187,8 @@ const ALL_KEYWORDS: Keyword[] = [
   // R3535002, R3548000, R3572000: the Unprinted ones (Evolve, Burn, Toxic) are not here.
   { kind: "GIGA" },
   { kind: "Wide" },
+  { kind: "Two-Man-L" },
+  { kind: "Two-Man-R" },
   { kind: "Flexible" },
   { kind: "Frenzy" },
   { kind: "Evasive" },

@@ -576,9 +576,33 @@ pub fn deal_damage(sink: &mut DamageSink<'_>, args: DamageArgs) -> i32 {
     if crate::items::sets_aside(sink, &args) {
         return 0;
     }
+    let Some(args) = onto_front(sink.state, args) else {
+        return 0;
+    };
     // E6: before step 1, a Spell's hit is raised by its controller's Spell Damage.
     let raised = amount_in + spell_damage_for(sink.state, args.source.as_ref());
     land_hit(sink, &args, raised, 0, &[])
+}
+
+/// R10343021: a hit on a Two-Man rear is its front's, and no hit on a front that is no Unit; a rear's own Burn
+/// and Toxic stay its own.
+fn onto_front(state: &GameState, args: DamageArgs) -> Option<DamageArgs> {
+    let DamageTarget::Unit { instance } = &args.target else {
+        return Some(args);
+    };
+    let via = args.flags.and_then(|flags| flags.via);
+    if matches!(via, Some(KeywordKind::Burn | KeywordKind::Toxic)) {
+        return Some(args);
+    }
+    let front = crate::zones::front_of(state, instance).is_some();
+    let taker = crate::zones::taker_of(state, instance)?;
+    if !front {
+        return Some(args);
+    }
+    let target = DamageTarget::Unit {
+        instance: taker.clone(),
+    };
+    Some(DamageArgs { target, ..args })
 }
 
 /// §4.4 from step 1, raised already: Trample excess (step 9) and redirects (E9) re-enter here so they are not
@@ -1520,6 +1544,10 @@ fn project_hit_as(
             hero_hit_wearing(state, *player, amount, pierce, &mut pools.worn[*player]),
         ),
         DamageTarget::Unit { instance } => {
+            // R10343021: a Two-Man rear's hit is its front's.
+            let Some(instance) = crate::zones::taker_of(state, instance) else {
+                return 0;
+            };
             // R4591004: a Unit immune to damage takes nothing; R5237010: nor from a tag it is immune to
             // (`spell_damage_cannot_reach`).
             if crate::effects::firewall::units_immune_now(state, instance)

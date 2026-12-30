@@ -1579,6 +1579,14 @@ pub const WAIVED_KEYWORDS: &[(KeywordKind, &str)] = &[
         "no worth of its own: its zones (R10308000) and its missing Defense Position (R10308001) are read off the \
          board and `legal_actions`",
     ),
+    (
+        KeywordKind::TwoManL,
+        "no worth of its own: the pair it makes (R10343020) is read off the board and `legal_actions`",
+    ),
+    (
+        KeywordKind::TwoManR,
+        "no worth of its own: the pair it makes (R10343020) is read off the board and `legal_actions`",
+    ),
 ];
 
 /// Every weight `evaluate` reads, as numbers (AI_EVAL's shape without its literal types).

@@ -425,6 +425,8 @@ const MARKS: Readonly<Record<KeywordKind, string>> = {
   Toxic: "TX",
   GIGA: "GG",
   Wide: "WD",
+  "Two-Man-L": "2L",
+  "Two-Man-R": "2R",
   Flexible: "FX",
   Frenzy: "FZ",
   Evasive: "EA",

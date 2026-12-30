@@ -2366,7 +2366,7 @@
     },
     "vaingloriousplus-008": {
       "base": {
-        "en": "Cry: Place {smokes|Smoke|Smokes}, one at a time, each on any backrow zone, yours or your opponent's. On an occupied zone it covers the card there.\nAura: While a Smoke is on your side, your Units have Frenzy.\nAt the end of each of your turns, each Smoke on your opponent's side Burns {burn} the enemy Unit in its lane, or the enemy hero if that lane has none."
+        "en": "Cry: Place {smokes|Smoke|Smokes}, one at a time, each on any unit or backrow zone, yours or your opponent's. On a zone with a Unit it stands to the Unit's left; on any other card it covers that card.\nAura: Your Unit that shares a zone with a Smoke has Frenzy. An enemy Unit that shares one has Burn {burn}, and has it again as soon as it triggers."
       }
     },
     "vaingloriousplus-010": {
@@ -2472,10 +2472,10 @@
     },
     "vaingloriousplus-t-smoke": {
       "base": {
-        "en": "Stack, Flexible, Brittle 3.\nActivate: Move this under every other card in its zone, so the next one is on top. While it is under them, the top card has the same Activate, which brings this back to the top."
+        "en": "Stack, Flexible, Two-Man-L, Brittle 3.\nPut on a zone with a Unit, this stands to its left. The Unit can still attack and use its Activates, and nothing can attack or damage it while this is there."
       },
       "radiant": {
-        "en": "Stack, Flexible, Brittle 3.\nActivate 2: Move this under every other card in its zone, so the next one is on top. While it is under them, the top card has the same Activate, which brings this back to the top."
+        "en": "Stack, Flexible, Two-Man-L, Brittle 5.\nPut on a zone with a Unit, this stands to its left. The Unit can still attack and use its Activates, and nothing can attack or damage it while this is there."
       }
     },
     "jlorejlards-018": {
