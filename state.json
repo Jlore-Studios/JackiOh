@@ -9683,27 +9683,26 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10311,
           10286,
           10229,
           10205,
           10150,
-          9616,
           10042,
           10043
         ],
         "building": [
-          9616,
           10042,
           10043
         ],
         "ends": "2026-12-30T07:11:16Z",
         "paths": [
-          "apps/web/src/i18n/id.json",
-          "docs/i18n.md",
-          "apps/web/src/i18n/zh-CN.json",
-          "apps/web/src/i18n/es.json",
           "apps/web/src/i18n/tr.json",
-          "apps/web/src/i18n/language-data.test.ts"
+          "docs/i18n.md",
+          "apps/web/src/i18n/language-data.test.ts",
+          "apps/web/src/i18n/id.json",
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/i18n/es.json"
         ],
         "since": "2026-12-30T05:11:16Z"
       },
