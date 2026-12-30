@@ -524,14 +524,16 @@ span.dungeon-run-card {
   width: min(40vw, 12rem, calc((100vh - var(--shell-bottom, 0px)) * 0.3));
 }
 
-/* R10190000: a pack that short has room for its words alone. */
-@media (max-height: 380px) {
-  .dungeon-run-pack-tear .pack-object__emblem {
-    display: none;
-  }
+/* R10190000: the emblem gives up its room to the words as the pack shortens with the window. */
+.dungeon-run-pack-tear .pack-object__emblem {
+  min-height: 0;
+  object-fit: contain;
+}
 
+/* R10190000: a short window's small pack takes small words. */
+@media (max-height: 500px) {
   .app-shell .dungeon-run-pack-tear,
-  .dungeon-run-pack-tear__enemy {
+  .app-shell .dungeon-run-pack-tear__enemy {
     font-size: var(--type-xs);
   }
 }
