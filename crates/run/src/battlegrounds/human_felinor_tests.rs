@@ -479,7 +479,6 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Arg Arg Defender",
         "Knife Juggler",
         "Cosplayer",
-        "Group leader",
         "Arm of the Jempire",
         "Joon Juicer",
         "Ravager",
@@ -491,6 +490,10 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Radiant Saintess",
         "Felinor Fiender",
         "Neighborhood Watch",
+        "Medina Outfitter",
+        "Life Mage",
+        "Tutorial Master",
+        "Commander of the Guard",
         "Starfleet Commander",
         "Tatches the Totem",
         "Genn",
@@ -512,6 +515,9 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Felinor Reanimator",
         "Felinor Commander",
         "Nine-Lives Accountant",
+        "Old-Timer Catboy",
+        "Make-a-Wish Felinor",
+        "Big Felinor",
     ] {
         assert!(
             content

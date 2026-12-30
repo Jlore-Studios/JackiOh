@@ -1,9 +1,10 @@
 //! S #37 Kwzka (SPEC §8.10 row 37; §6.2, R56, R62, R66, R70, R82, R963, R1045000, R1876002, R1876004, R437,
-//! R275). While it acts on the field, each Unit the opponent plays (a play, R70: a summon is none) whose cost
+//! R275, R10176000). While it acts on the field, each Unit the opponent plays (a play, R70: a summon is none) whose cost
 //! paid (R56) is less than this card's cost now (R66) is Allured as it arrives (R963, R1045000): the engine's
 //! delayed steal at its controller's next turn start, destroyed with no room, carrying the public pink
 //! `allure` mark while it waits (R1876004). Death (§6.2): `remove_allures` (R1876002) clears every Allure
-//! mark on the field, both sides', and cancels its steal.
+//! mark on the field, both sides', and cancels its steal. R10176000: `wouldAllure` asks the trigger's own match
+//! (`allures`) ahead of a play, to mark hand cards.
 
 use jackioh_engine::prelude::*;
 
@@ -23,6 +24,12 @@ fn allure(instance_id: &str) -> Effect {
     })))
 }
 
+/// R1876004, R10176000: whether `me` Allures `card`, played by `player` for `cost_paid`: an enemy Unit, for less
+/// than `me` costs now.
+fn allures(state: &GameState, me: &CardInstance, controller: PlayerId, player: PlayerId, card: &CardInstance, cost_paid: i32) -> bool {
+    player != controller && card_type_of(state, card) == CardType::Unit && cost_paid < cost_now(state, me)
+}
+
 /// R1876004: the enemy Unit a `cardPlayed` names, still on the field, played for less than this costs now.
 fn cheaper_enemy_unit(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::CardPlayed {
@@ -35,14 +42,9 @@ fn cheaper_enemy_unit(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<Stri
         return None;
     };
     let me = ctx.self_.as_ref()?;
-    if *player == ctx.controller {
-        return None;
-    }
     let played = find_instance(ctx.state, instance_id)?;
-    if card_type_of(ctx.state, played) != CardType::Unit || !acts_on_field(ctx.state, played) {
-        return None;
-    }
-    (*cost_paid < cost_now(ctx.state, me)).then(|| played.id.clone())
+    (acts_on_field(ctx.state, played) && allures(ctx.state, me, ctx.controller, *player, played, *cost_paid))
+        .then(|| played.id.clone())
 }
 
 pub fn script() -> CardScripts {
@@ -55,6 +57,9 @@ pub fn script() -> CardScripts {
             })
             .with_when(|ctx, event| cheaper_enemy_unit(ctx, event).is_some()),
         ],
+        would_allure: Some(would_allure_hook(|args| {
+            allures(args.state, args.self_, args.controller, args.player, args.card, args.cost_paid)
+        })),
         death: Some(hook(|_ctx| vec![remove_allures()])),
         ..Script::default()
     };
@@ -162,5 +167,117 @@ mod tests {
         s.expect_stats(&kwzka, json!({ "attack": 12, "health": 18 }));
         s.play(VANILLA, json!({ "zone": 1 }));
         assert!(allured(&s, &s.unit_at(P2, 1)));
+    }
+
+    const POINTMASTER: &str = "core-020"; // Pointmaster: cheaper than Kwzka
+    const SPELL_2: &str = "stand-in (2) Spell";
+    const DORMANT: &str = "stinkyscape-017"; // Imprisoned Ship Smith: arrives Dormant
+    const YAMATO: &str = "stinkyscape-128"; // Jlockeed's Yamato Cannon: Embiggen, both prices below Kwzka
+    const JILLIAX: &str = "core-056"; // Jilliax: Embiggen, only the base price below Kwzka
+    const CHALICE: &str = "classic-087";
+
+    /// The definitions of `player`'s hand cards their own view gives `key: true`.
+    fn marked(s: &Scenario, player: PlayerId, key: &str) -> Vec<String> {
+        let view = js(&s.view(player));
+        must(view["you"]["hand"].as_array(), "their own hand")
+            .iter()
+            .filter(|card| card.get(key).is_some())
+            .map(|card| {
+                assert_eq!(card[key], json!(true), "never false");
+                must(card["defId"].as_str(), "a defId").to_string()
+            })
+            .collect()
+    }
+
+    fn warned(s: &Scenario) -> Vec<String> {
+        marked(s, P2, "alluredOnPlay")
+    }
+
+    #[test]
+    fn r10176000_a_cheaper_unit_in_the_enemys_hand_is_marked_a_3_cost_unit_and_a_2_cost_spell_are_not() {
+        for radiant in [false, true] {
+            let s = board(radiant, json!([POINTMASTER, MENACE, SPELL_2]), json!([]));
+            assert_eq!(warned(&s), [POINTMASTER], "radiant: {radiant}");
+        }
+    }
+
+    #[test]
+    fn r10176000_your_own_kwzka_marks_nothing_and_the_opponents_hand_stays_a_count() {
+        let mut s = board(false, json!([POINTMASTER]), json!([]));
+        let own = s.hand(P1)[0].id.clone();
+        s.card_mut(&own).def_id = POINTMASTER.to_string();
+        assert!(marked(&s, P1, "alluredOnPlay").is_empty());
+        let view = js(&s.view(P1));
+        assert_eq!(view["opponent"]["hand"], json!({ "count": 1 }));
+        assert!(!view.to_string().contains("alluredOnPlay"));
+    }
+
+    #[test]
+    fn r10176000_the_marked_unit_is_allured_when_played_and_the_unmarked_one_is_not() {
+        let mut s = board(false, json!([POINTMASTER, MENACE, FILLER]), json!([]));
+        assert_eq!(warned(&s), [POINTMASTER]);
+        s.play(POINTMASTER, json!({ "zone": 1 }));
+        s.play(MENACE, json!({ "zone": 2 }));
+        assert!(allured(&s, &s.unit_at(P2, 1)));
+        assert!(!allured(&s, &s.unit_at(P2, 2)));
+    }
+
+    #[test]
+    fn r10176000_the_mark_moves_with_either_cost_and_ends_when_kwzka_leaves() {
+        let mut s = board(false, json!([POINTMASTER, COLLATERAL, FILLER]), json!([]));
+        let kwzka = s.unit_at(P1, 1);
+        for (theirs, its, expected) in [(0, 0, true), (1, 0, false), (1, 1, true), (0, -1, false), (0, 0, true)] {
+            s.card_mut(POINTMASTER).cost_mod = theirs;
+            s.card_mut(&kwzka).cost_mod = its;
+            assert_eq!(warned(&s) == [POINTMASTER], expected, "hand {theirs}, Kwzka {its}");
+        }
+        s.play(COLLATERAL, json!({ "targets": [{ "pick": "instance", "instanceId": kwzka.id }] }));
+        assert!(s.unit(P1, 1).is_none(), "Kwzka left");
+        assert!(warned(&s).is_empty());
+    }
+
+    #[test]
+    fn r10176000_a_unit_that_arrives_dormant_is_neither_marked_nor_allured() {
+        let mut s = board(false, json!([DORMANT, FILLER]), json!([]));
+        assert!(warned(&s).is_empty());
+        s.play(DORMANT, json!({ "zone": 1 }));
+        assert!(!allured(&s, &s.unit_at(P2, 1)));
+
+        // Awakened for good (R3039000), it would arrive awake.
+        let mut awake = board(false, json!([DORMANT, FILLER]), json!([]));
+        awake.card_mut(DORMANT).awakened = Some(true);
+        assert_eq!(warned(&awake), [DORMANT]);
+        awake.play(DORMANT, json!({ "zone": 1 }));
+        assert!(allured(&awake, &awake.unit_at(P2, 1)));
+    }
+
+    #[test]
+    fn r10176000_an_embiggen_unit_is_marked_only_when_both_prices_are_below_kwzkas_cost() {
+        let mut s = board(false, json!([YAMATO, JILLIAX]), json!([]));
+        assert_eq!(warned(&s), [YAMATO]);
+        // Whether or not the mana is there.
+        s.state_mut().players.p2.mana.current = 0;
+        assert_eq!(warned(&s), [YAMATO]);
+        s.card_mut(JILLIAX).cost_mod = -1;
+        assert_eq!(warned(&s), [YAMATO, JILLIAX]);
+    }
+
+    #[test]
+    fn r10176000_a_unit_plague_chalice_would_counter_carries_only_its_warning() {
+        let mut s = scenario(json!({
+            "active": "p2",
+            "p1": {
+                "hand": [FILLER],
+                "field": [ID],
+                "backrow": [{ "def": CHALICE, "counters": { "plague": 2 } }],
+                "library": filler(6),
+            },
+            "p2": { "hand": [POINTMASTER], "library": filler(6), "mana": 10 },
+        }));
+        assert_eq!(marked(&s, P2, "counteredOnPlay"), [POINTMASTER]);
+        assert!(warned(&s).is_empty());
+        s.card_mut(CHALICE).counters.plague = Some(5);
+        assert!(marked(&s, P2, "counteredOnPlay").is_empty());
+        assert_eq!(warned(&s), [POINTMASTER]);
     }
 }

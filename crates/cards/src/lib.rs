@@ -63,6 +63,7 @@ pub mod ky_last_exam_bank;
 
 /// R9253003: the Beasts of the Battlegrounds mode, by card.
 pub mod battlegrounds_beasts;
+pub(crate) mod battlegrounds_lasting;
 pub(crate) mod battlegrounds_traps;
 
 pub mod census;
