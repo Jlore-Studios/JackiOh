@@ -8486,6 +8486,15 @@
       "failures": 0,
       "feedback_since": "2026-12-30T01:34:29Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-30T02:16:07Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-3",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz gate plays changed Battlegrounds content in targeted lobbies\"} -->\n- ## CI revision: no change made \u2014 the `web (left out)` failures are already on `main`\n- I ran the failing check locally before touching anything, and it fails identically with and without this branch, so I changed nothing.\n- - **Reproduced locally on this head.** After `sh scripts/build-wasm.sh`, `pnpm exec vitest run --project web` on the three files fails with the exact CI errors: `meditative-047` (`\u00d71.85` vs `\u00d71.96`), `stinkyscape-139` (`1.28` vs `1.19`), `traininggrounds-040` (`1.60` vs `1.73`).\n- - **This branch cannot cause them.** `git diff d28a1f0e...HEAD --name-only` lists only six files \u2014 `crates/tools/README.md`, `crates/tools/src/{battlegrounds,changed,fuzz}.rs`, `crates/tools/tests/changed_cards.rs`, `scripts/ci-scope.sh` \u2014 with zero changes under `apps/web`, `crates/engine`, `crate\u2026\n- - **Confirmed pre-existing on `main`.** I made an isolated worktree at the base commit `d28a1f0e6`, reused the wasm module (valid since every wasm input is byte-identical), and ran the same tests there: all three fail with the same ids and the same expected/received values. The worktree and its bra\u2026\n- - **The second `web` failure is the same cause.** Its log shows every piece passed and it fails only on `test \"$LEFT_OUT\" = success` because `LEFT_OUT=failure` \u2014 it gates on the left-out job above, so there is nothing separate to fix.\n- Per CLAUDE.md rule 12 I did not skip, ignore, or weaken any test. The stale motif-scale tables (`meditative.md`, `stinkyscape-2.md`, `traininggrounds.md` vs current catalog costs/rarities) belong to whoever owns those card/fx changes on `main`; this PR needs no edit for them.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10268 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10268/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 10255,
       "kind": "revise",
