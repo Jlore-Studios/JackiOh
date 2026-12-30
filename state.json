@@ -10370,6 +10370,7 @@
       "run_id": "52728686390",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1855,
       "started_at": "2026-12-30T10:14:16Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -71436,9 +71437,33 @@
         "title": "Patch: weekly hygiene, dead files and archives, 2026-12-30",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "5d2412bf64d8cc7ddafc9fa65076fd9058e2e449",
+        "issue": 10042,
+        "merged_at": "2026-12-30T10:41:18Z",
+        "n": 1855,
+        "pr": 10323,
+        "queued_at": "2026-12-30T10:41:18Z",
+        "sha": "1aa59897fd5356b92fbf1f5b4583c39389985fe1",
+        "status": "queued",
+        "title": "Patch: the Shop sells cosmetic packs, featured cosmetics and hero bundles for Jlore",
+        "tries": 0
       }
     ],
-    "count": 1854
+    "count": 1855
   },
   "statistics": {
     "at": "2026-12-30T10:31:00Z"
