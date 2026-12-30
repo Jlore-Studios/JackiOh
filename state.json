@@ -35380,7 +35380,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T01:14:24Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 8208955424
     },
     "9676": {
       "action": "review",
