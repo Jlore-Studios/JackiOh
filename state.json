@@ -8419,7 +8419,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-30T01:34:29Z",
+      "feedback_since": "2026-12-30T05:11:37Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10255,
@@ -8434,14 +8434,14 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "medium",
+      "round_tier": "",
       "run_id": "52684750103",
       "runs_on": "ubuntu-latest",
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-30T05:11:37Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 4,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
