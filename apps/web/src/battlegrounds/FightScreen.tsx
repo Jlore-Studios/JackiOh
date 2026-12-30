@@ -7,6 +7,7 @@ import type { BgFightView, PerkFiring } from "@jackioh/run";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { useFxSettings } from "../fx/settings.ts";
+import { BoardModeContext } from "../game/boardMode.ts";
 import { CatalogContext } from "../game/catalog.ts";
 import type { SeatFace } from "../game/contract.ts";
 import Game from "../game/Game.tsx";
@@ -125,6 +126,12 @@ function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: Fi
     return { ...base, you: withHero(base.you, stats("you")), opponent: withHero(base.opponent, stats("opponent")) };
   }, [views, at, last, playing, hit, lost, left, seats]);
 
+  const loser = lost === null ? undefined : seats[lost]?.seat;
+  // The table's own numbers come when the next round does.
+  const standing = useMemo(
+    () => (!hit || left === undefined ? view : { ...view, seats: view.seats.map((seat) => (seat.seat === loser ? { ...seat, ...left } : seat)) }),
+    [view, hit, left, loser],
+  );
   const portraits = useMemo(() => {
     const state = (side: "you" | "opponent"): HeroState => (hit && lost === side && left !== undefined ? (left.health <= 0 ? "out" : "hurt") : "idle");
     const own = faceOf(seats.you?.hero, state("you"));
@@ -161,54 +168,56 @@ function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: Fi
       data-out={hit && left !== undefined && left.health <= 0 ? (lost ?? undefined) : undefined}
     >
       <Backdrop seat={null} />
-      <Standings view={view} />
+      <Standings view={standing} />
       <div className="app-shell app-shell--wide bg-arena">
         {board !== undefined && (
-          <CatalogContext.Provider value={cards}>
-            <Game
-              view={board}
-              legal={NOTHING_LEGAL}
-              onAction={IGNORE}
-              replay
-              drainWhenHidden
-              showOfferDraw={false}
-              maxViewMs={slot}
-              heading={watched === undefined ? t("The fight against {name}", { name: foe }) : t("{name} against {foe}", { name: watched, foe })}
-              enemyLabel={foe}
-              {...(watched === undefined ? {} : { ownLabel: watched })}
-              portraits={portraits}
-              loadouts={worn}
-              heroAside={aside}
-              musicKey={store ?? undefined}
-              boardRail={
-                <>
-                  <p className="bg-battle__round">{t("Round {round}", { round: formatNumber(view.round) })}</p>
-                  {over && watched !== undefined ? null : over && sent ? (
-                    <p className="bg-battle__wait" role="status">
-                      {t("Waiting for the others")}
-                    </p>
-                  ) : (
-                    <button
-                      ref={go}
-                      type="button"
-                      className={over ? "button-primary bg-battle__go" : "button-secondary bg-battle__go"}
-                      data-testid={over ? bgTestid.next : bgTestid.skip}
-                      onClick={
-                        over
-                          ? onSeen
-                          : () => {
-                              setStage(() => "skipped");
-                            }
-                      }
-                    >
-                      {over ? t("Continue") : t("Skip")}
-                    </button>
-                  )}
-                  <WayOut />
-                </>
-              }
-            />
-          </CatalogContext.Provider>
+          <BoardModeContext.Provider value="battlegrounds">
+            <CatalogContext.Provider value={cards}>
+              <Game
+                view={board}
+                legal={NOTHING_LEGAL}
+                onAction={IGNORE}
+                replay
+                drainWhenHidden
+                showOfferDraw={false}
+                maxViewMs={slot}
+                heading={watched === undefined ? t("The fight against {name}", { name: foe }) : t("{name} against {foe}", { name: watched, foe })}
+                enemyLabel={foe}
+                {...(watched === undefined ? {} : { ownLabel: watched })}
+                portraits={portraits}
+                loadouts={worn}
+                heroAside={aside}
+                musicKey={store ?? undefined}
+                boardRail={
+                  <>
+                    <p className="bg-battle__round">{t("Round {round}", { round: formatNumber(view.round) })}</p>
+                    {over && watched !== undefined ? null : over && sent ? (
+                      <p className="bg-battle__wait" role="status">
+                        {t("Waiting for the others")}
+                      </p>
+                    ) : (
+                      <button
+                        ref={go}
+                        type="button"
+                        className={over ? "button-primary bg-battle__go" : "button-secondary bg-battle__go"}
+                        data-testid={over ? bgTestid.next : bgTestid.skip}
+                        onClick={
+                          over
+                            ? onSeen
+                            : () => {
+                                setStage(() => "skipped");
+                              }
+                        }
+                      >
+                        {over ? t("Continue") : t("Skip")}
+                      </button>
+                    )}
+                    <WayOut />
+                  </>
+                }
+              />
+            </CatalogContext.Provider>
+          </BoardModeContext.Provider>
         )}
       </div>
       {playing && !still && <Moments key={at} moments={moments[at] ?? []} you={fight.side} slot={slot} />}
