@@ -333,9 +333,7 @@ async fn r10375001_a_match_is_rebuilt_and_replayed_in_the_edition_it_froze() {
         let state = actor.engine_state();
         let (seat, body) = [P1, P2]
             .into_iter()
-            .find_map(|seat| {
-                choose(&legal_actions(Pinned::default(), &state, seat)).map(|body| (seat, body))
-            })
+            .find_map(|seat| choose(&legal_actions(Pinned::default(), &state, seat)).map(|body| (seat, body)))
             .expect("somebody has a move");
         actor.submit(seat, format!("early-{step}"), body).await;
         actor.idle().await;
@@ -398,7 +396,8 @@ async fn r10375000_r10375002_a_person_and_a_bot_play_a_ranked_game_no_statistic_
     }
     let match_id = found.expect("a bot filled the queue");
     let row = assert_of_the_mode(&app, &match_id, true).await;
-    let (person, seat_of_bot) = if row.players.0 == a.id { (P1, &row.players.1) } else { (P2, &row.players.0) };
+    let (person, seat_of_bot) =
+        if row.players.0 == a.id { (P1, &row.players.1) } else { (P2, &row.players.0) };
     assert_eq!(*seat_of_bot, bot_id);
 
     play_out(&app, &match_id, &[person]).await;
@@ -422,7 +421,8 @@ async fn r10375004_a_seat_may_send_twenty_actions_a_second() {
     settle().await;
     socket.clear();
     for n in 0..=JLARDS_ACTIONS_PER_SECOND {
-        let action = json!({ "type": "setAutoEndTurn", "enabled": n % 2 == 0, "nonce": format!("queued-{n}") });
+        let action =
+            json!({ "type": "setAutoEndTurn", "enabled": n % 2 == 0, "nonce": format!("queued-{n}") });
         socket.receive_json(json!({ "type": "action", "action": action }));
         settle().await;
         actor.idle().await;

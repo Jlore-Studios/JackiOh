@@ -23,9 +23,7 @@ use jackioh_shared::host::again::again_window_lapsed;
 use crate::actor::checkpoint;
 use crate::actor::contracts::one_tx;
 use crate::actor::engine::{self, CreateGameArgs};
-use crate::actor::match_actor::{
-    LiveSummary, MatchActor, MatchActorInput, create_match_actor, setup_of,
-};
+use crate::actor::match_actor::{LiveSummary, MatchActor, MatchActorInput, create_match_actor, setup_of};
 use crate::actor::starts::{Starting, Starts, Waited};
 use crate::actor::telemetry;
 use crate::actor::ws_server::Socket;
