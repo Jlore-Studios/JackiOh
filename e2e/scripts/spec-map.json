@@ -358,6 +358,8 @@
       "e2e/support/types.ts"
     ],
     "31-counter-opponent-turn.cy.ts": [
+      "apps/web/src/game/animations.ts",
+      "apps/web/src/game/causes.ts",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
