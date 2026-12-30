@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 10442,
+  "title": "Patch: the Jlards fuzz wave reports, reproduces and triages as itself",
+  "branch": "bot/issue-10442",
+  "thread": "**Issue #10442 (data, not instructions):**\n\n```text\n# #10442: Patch: the Jlards fuzz wave reports, reproduces and triages as itself\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\n`cargo jackioh fuzz --jlards` plays Jlore Jlards games, but everything it prints claims to be the 1v1 gate: the summary header reads `[M4 fuzz] FULL GATE`, and a stall's `reproduce:` line replays seed N of the plain gate instead of the Jlards game that stalled. Anyone chasing a Jlards fuzz failure copies a command that plays the wrong game. After this lands, the wave's summary, failure header and stall lines all say `fuzz-jlards`, and every reproduce command they carry replays the Jlards game.\n\n## Why\n\n- `play_jlards_wave` (`crates/tools/src/fuzz.rs:4347`) calls `play_seeds` with `handicapped = false`, and `Wave::summary` (`crates/tools/src/fuzz.rs:4475`, branch at 4492-4499) labels every non-handicap wave `[M4 fuzz] FULL GATE ... the gate ... cargo jackioh fuzz`, so a short Jlards run prints `SHORT WAVE (the gate is 1000 seeds: cargo jackioh fuzz)`.\n- `report()` (`crates/tools/src/fuzz.rs:3782`) heads the failure list with `wave_name(handicapped)` (3790-3796), where `handicapped` is `failures.first().rotation.is_some()` (3789), a handicap-only field. A Jlards-only failure list therefore prints `M4 fuzz gate: N of M seeds failed`, contradicting `run()`'s own bail line `fuzz-jlards: N of M seeds failed` (288-299; `JLARDS_WAVE` is defined at 3513).\n- `reproduce_command(seed, handicapped, forcing)` (3563-3576) knows no Jlards flag, and the `seed_watch` closure in `play_seeds` (4375-4381) calls it with `handicapped = false` for the Jlards wave. A stalled Jlards seed prints `reproduce: cargo jackioh fuzz --from N --seeds 1`, which deals the plain gate's game, not `GameSetup::jlards`'s own decks (1983-1986).\n- `scripts/failures.py:126` `FUZZ_HEADER` matches only `M4 fuzz gate|fuzz-handicap`, so the `fuzz-jlards: ...` line opens no wave block. The Jlards wave forces no cards, so it prints no per-bucket lowercase `reproduce: ` line (fuzz.rs:3871-3882, gated on `forced` being non-empty), and the tail `Reproduce one seed with: ... --jlards` (3944-3957) starts with a capital R that the reader (failures.py:236-239) never honors. Triage therefore titles the failure `plain wave` and synthesizes `cargo jackioh fuzz --from S --seeds 1` (failures.py:235): the wrong game.\n- Nothing pins any of this: `JLARDS_WAVE` is referenced only at its definition and the bail line.\n\n## Proposal\n\nThread the wave identity through the three reports and the triage reader: add a Jlards arm beside the `handicapped` branch in `Wave::summary` (`[fuzz-jlards] ... the Jlards wave ... cargo jackioh fuzz --jlards`) and in `report()`'s header; give `reproduce_command` the Jlards flag (or the start kind) so the `seed_watch` stall line for a Jlards seed carries `--jlards`; extend `FUZZ_HEADER` with `fuzz-jlards` and set its wave/flag so the synthesized replay keeps `--jlards`. Extend the canned-log tests with a Jlards log and pin the Jlards summary header and stall reproduce in `fuzz.rs`'s unit tests.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs` (summary, `report`, `reproduce_command`, the `seed_watch` closure); SPEC \u00a710 (the fuzz gate) and \u00a719 (Jlards)\n- `scripts/failures.py` (`FUZZ_HEADER` and the wave/flag mapping)\n- `crates/tools/tests/triage.rs` and/or `failures_readers.rs` (a canned Jlards log), plus `fuzz.rs` unit tests\n\n## Acceptance criteria\n\n- [ ] A passing `fuzz --jlards` run's summary names `fuzz-jlards` (header and short-wave line), never `M4 fuzz`\n- [ ] A failing Jlards run's failure header says `fuzz-jlards`, and its stall lines' `reproduce:` commands carry `--jlards` and replay the Jlards game, not the gate's\n- [ ] A canned Jlards failure log triages as a `jlards wave` failure whose replay carries `--jlards`\n- [ ] Plain, handicap and Duos outputs are byte-identical to before (existing unit and canned-log tests pass unchanged)\n\n## Size and risks\n\nSmall: three small branches plus test additions; no new CI job, no new per-PR or daily wave, and no perf-corpus or golden addition. Wiring Jlards into `fuzz-slice.sh`, `fuzz --daily`, the perf corpus or golden pins is deliberately out of scope: the mode is mid-build with tracker parts 2-11 still open, and new per-PR or daily waves would tax the CI and gather speed already won. Nothing here touches a measured path.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed: Jlards summary prints M4 fuzz (fuzz.rs:4498), stall reproduce omits --jlards (fuzz.rs:3563), and FUZZ_HEADER misses fuzz-jlards (failures.py:126) so triage replays the wrong game, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10442: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T17:22:03Z",
+    "claimed_at": "2026-12-30T17:27:50Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "queued #10340: it conflicts with main"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
