@@ -8630,25 +8630,25 @@
           "muse"
         ],
         "builder": "muse",
-        "built_by": "muse-3",
+        "built_by": "muse-4",
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "crates/tools/README.md"
+            "crates/tools/src/battlegrounds.rs"
           ],
-          "from": "8adc8cbc831efa12992ef82c93e9abd5e2642bed",
-          "main": "25513af7ee9e5892ecade8cf9c9958a8d1a862f0"
+          "from": "7f2a71472e7841d924e79720ef89aa698269f54b",
+          "main": "d91b0095f3de08b8e703f46f414c84732fc8f196"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "muse",
-            "provider": "muse-3",
-            "run": "52685625748",
+            "provider": "muse-4",
+            "run": "52701888109",
             "tier": "medium"
           }
         ],
-        "sha": "7f2a71472e7841d924e79720ef89aa698269f54b",
+        "sha": "6b4d662618270cc9baa9616763fd43c389c5ed42",
         "tiers": {
           "muse": "medium"
         }
