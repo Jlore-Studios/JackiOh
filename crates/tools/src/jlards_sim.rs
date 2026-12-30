@@ -187,6 +187,7 @@ fn kind_name(kind: PileKind) -> &'static str {
 }
 
 fn play_all(args: &Args) -> Vec<(usize, JlardsRecord)> {
+    jackioh_cards::register_all();
     (args.from..args.from + args.games)
         .into_par_iter()
         .map(|game| {
