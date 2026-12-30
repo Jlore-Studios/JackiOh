@@ -615,11 +615,19 @@
   color: var(--text-dim, var(--pal-slate-400));
 }
 
-/* #7840: the key under the Cards table, in the footnote type the page already has */
+/* #7840, R10172000: the key under the Cards table and under each Running and Versions table and
+   grid, in the footnote type the page already has */
 .stats-cards-legend {
   margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
+}
+
+/* R10172000: the picked Experimental view's explanation, printed under its switch in the same footnote type */
+.stats-experimental-view-explanation {
+  margin: var(--space-4) 0 0;
+  color: var(--text-dim, var(--pal-slate-400));
+  font-size: var(--type-sm);
 }
 
 /* R3022000: a card's balance tier chip is stats/tier.css's, which the card detail shares (R3185000) */

@@ -48,10 +48,10 @@ mod tests {
         (view.attack, view.health)
     }
 
-    /// Fused into FvH #112 Jilliax Deluxe for X 2 beside Starpiece Module, "this" is the fused card: its
+    /// Fused into FvH #112 Jilliax Deluxe for X 3 beside Starpiece Module, "this" is the fused card: its
     /// Attack doubles at the start of your next turn.
     fn fused_it_doubles_the_fused_card_s_attack(radiant: bool, attack: i32) {
-        let mut s = fused_with(&format!("power-fused-{radiant}"), radiant, 2, ID, STARPIECE);
+        let mut s = fused_with(&format!("power-fused-{radiant}"), radiant, 3, ID, STARPIECE);
         let fused = s.unit_at(P1, 1);
         assert_eq!(
             unit_view(s.state(), &fused).attack,
@@ -74,14 +74,14 @@ mod tests {
 
     #[test]
     fn r62_fused_into_jilliax_the_base_face_doubles_the_fused_card_s_attack() {
-        // 0/1 + Power 1/3 + Starpiece 2/2.
+        // 0/1 + Power 1/4 + Starpiece 2/2.
         fused_it_doubles_the_fused_card_s_attack(false, 3);
     }
 
     #[test]
     fn r62_fused_into_jilliax_the_radiant_face_doubles_the_fused_card_s_attack() {
-        // 0/1 + Radiant Power 2/6 + Radiant Starpiece 6/6.
-        fused_it_doubles_the_fused_card_s_attack(true, 8);
+        // 0/1 + Radiant Power 2/8 + Radiant Starpiece 4/4.
+        fused_it_doubles_the_fused_card_s_attack(true, 6);
     }
 
     #[test]
@@ -92,11 +92,11 @@ mod tests {
 
     #[test]
     fn r62_the_base_face_doubles_its_attack_at_the_start_of_your_turn() {
-        assert_eq!(doubled(false), (2, 3));
+        assert_eq!(doubled(false), (2, 4));
     }
 
     #[test]
     fn r62_the_radiant_face_doubles_its_attack_at_the_start_of_your_turn() {
-        assert_eq!(doubled(true), (4, 6));
+        assert_eq!(doubled(true), (4, 8));
     }
 }

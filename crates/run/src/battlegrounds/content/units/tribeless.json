@@ -5,7 +5,8 @@
     "def": "traininggrounds-006",
     "tier": 2,
     "attack": 2,
-    "health": 3
+    "health": 3,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-im-will-be-your-doom",
@@ -13,7 +14,9 @@
     "def": "battlegrounds-018",
     "tier": 2,
     "attack": 4,
-    "health": 7
+    "health": 7,
+    "text": "Start of combat: Summon a Ready… I'm on your opponent's side.",
+    "radiantText": "Start of combat: Summon a Ready… I'm on your opponent's side and a Radiant one on yours."
   },
   {
     "id": "bg-nuestro-hogar-nuestras-tumbas",
@@ -31,7 +34,9 @@
     "def": "meditative-072",
     "tier": 3,
     "attack": 2,
-    "health": 2
+    "health": 2,
+    "text": "A Unit this damages leaves the combat, with no Death or Reborn.",
+    "radiantText": "Cleave\nA Unit this damages leaves the combat, with no Death or Reborn."
   },
   {
     "id": "bg-flame-tongue-totem",
@@ -39,7 +44,9 @@
     "def": "traininggrounds-021",
     "tier": 3,
     "attack": 0,
-    "health": 4
+    "health": 4,
+    "text": "Adjacent Units have +3 Attack.",
+    "radiantText": "Adjacent Units have +6 Attack."
   },
   {
     "id": "bg-midrange-menace",
@@ -56,6 +63,9 @@
     "tier": 3,
     "attack": 2,
     "health": 4,
+    "extraKeywords": [{ "kind": "Flexible" }],
+    "text": "Armor 1\nStart of combat: Deal 1 damage to a random enemy Unit.\nEnd of shop: 1 more damage.",
+    "radiantText": "Armor 2\nStart of combat: Deal 2 damage to a random enemy Unit.\nEnd of shop: 2 more damage.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "remember", "to": {"who": "this"}, "key": "damage", "n": 1}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "remember", "to": {"who": "this"}, "key": "damage", "n": 2}]}]
   },
@@ -66,6 +76,8 @@
     "tier": 3,
     "attack": 2,
     "health": 3,
+    "text": "After you play a tavern spell, gain +1/+2.",
+    "radiantText": "After you play a tavern spell, gain +2/+4.",
     "rules": [{"on": "spellCast", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 2}]}],
     "radiantRules": [{"on": "spellCast", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 4}]}]
   },
@@ -116,7 +128,8 @@
     "tier": 5,
     "attack": 2,
     "health": 14,
-    "text": "Armor 1\nAura: Lethal damage your other Units would take is redirected to this."
+    "text": "Armor 1\nA hit that would kill another of your Units hits this instead.",
+    "radiantText": "Armor 4\nA hit that would kill another of your Units hits this instead."
   },
   {
     "id": "bg-armory",
@@ -124,7 +137,10 @@
     "def": "battlegrounds-023",
     "tier": 5,
     "attack": 0,
-    "health": 7
+    "health": 7,
+    "extraKeywords": [{ "kind": "Flexible" }],
+    "text": "Can't attack\nYour other Units have +2 Armor.",
+    "radiantText": "Can't attack\nYour other Units have +4 Armor."
   },
   {
     "id": "bg-exchange-student",
@@ -133,6 +149,8 @@
     "tier": 5,
     "attack": 4,
     "health": 4,
+    "text": "End of shop: Give a random Unit of each tribe you have +2/+2.",
+    "radiantText": "End of shop: Give a random Unit of each tribe you have +4/+4.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}, "random": 1}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}, "random": 1}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Plagiarized"}, "random": 1}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Fleet"}, "random": 1}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}, "random": 1}, "attack": 2, "health": 2}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}, "random": 1}, "attack": 4, "health": 4}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}, "random": 1}, "attack": 4, "health": 4}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Plagiarized"}, "random": 1}, "attack": 4, "health": 4}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Fleet"}, "random": 1}, "attack": 4, "health": 4}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}, "random": 1}, "attack": 4, "health": 4}]}]
   },
@@ -143,8 +161,8 @@
     "tier": 6,
     "attack": 8,
     "health": 6,
-    "text": "End of turn: Trigger the Cry of each adjacent Unit, with random targets.",
-    "radiantText": "End of turn: Trigger the Cry of each adjacent Unit 2 times, with random targets.",
+    "text": "End of shop: Trigger the Cry of each adjacent Unit, with random targets.",
+    "radiantText": "End of shop: Trigger the Cry of each adjacent Unit twice, with random targets.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "triggerCry", "to": {"who": "adjacent"}}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "triggerCry", "to": {"who": "adjacent"}, "times": 2}]}]
   },
@@ -154,6 +172,75 @@
     "def": "battlegrounds-024",
     "tier": 6,
     "attack": 6,
-    "health": 8
+    "health": 8,
+    "text": "Start of combat: Trigger the Death of each of your Units.",
+    "radiantText": "Start of combat: Trigger the Death of each of your Units twice."
+  },
+  {
+    "id": "bg-rush-token",
+    "name": "Rush Token",
+    "def": "core-t-rush",
+    "tier": 1,
+    "attack": 3,
+    "health": 3,
+    "token": true
+  },
+  {
+    "id": "bg-ready-im",
+    "name": "Ready… I'm",
+    "def": "meditative-070-1",
+    "tier": 1,
+    "attack": 2,
+    "health": 1,
+    "token": true
+  },
+  {
+    "id": "bg-imp",
+    "name": "Imp",
+    "def": "stinkyscapeplus-027-1",
+    "tier": 1,
+    "attack": 1,
+    "health": 1,
+    "text": "Charge",
+    "radiantText": "Charge",
+    "token": true
+  },
+  {
+    "id": "bg-worker",
+    "name": "Worker",
+    "def": "infiniteassault-078-1",
+    "tier": 1,
+    "attack": 1,
+    "health": 2,
+    "token": true
+  },
+  {
+    "id": "bg-decoy-server",
+    "name": "Decoy Server",
+    "def": "infiniteassault-154-1",
+    "tier": 1,
+    "attack": 0,
+    "health": 8,
+    "token": true
+  },
+  {
+    "id": "bg-wall-of-bricks",
+    "name": "Wall of Bricks",
+    "def": "felinorsvshumans-019-1",
+    "tier": 1,
+    "attack": 0,
+    "health": 5,
+    "text": "Can't attack, Taunt",
+    "radiantText": "Can't attack, Taunt",
+    "token": true
+  },
+  {
+    "id": "bg-paragon-mk1",
+    "name": "Paragon mk1",
+    "def": "stinkyscape-072",
+    "tier": 1,
+    "attack": 5,
+    "health": 1,
+    "token": true
   }
 ]
