@@ -9429,6 +9429,8 @@
       }
     },
     "10288": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T23:47:34Z",
@@ -9442,8 +9444,11 @@
         "trail": "- Bash: {\"command\": \"python3 - <<'E'\\np='docs/i18n.md'; t=open(p).read()\\ndef r(a,b):\\n global t\\n assert t.count(a)==1,(a,t.count(a)); t=t.replace(a,b)\\nr('\\u6bb5\\u4f4d | \\u30e9\\u30f3\\u30af | \\ud2f0\\uc5b4 |\u2026\n- Read: {\"file_path\": \"/tmp/ko/read_00\"}\n- Read: {\"file_path\": \"/tmp/ko/read_01\"}\n- said: The first two slices read well. One mismatch to settle: \"Warhero Token\" is \uc804\uc7c1\uc601\uc6c5 \uad50\ud658\uad8c in the log but \uc804\uc7c1\uc601\uc6c5 \ud1a0\ud070 in the choices I just wrote.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; grep -rhn \\\"arhero\\\" crates/cards/chinese.json apps/web/src/i18n/zh-CN.json crates/shared/data/zh-CN.json | cut -c1-260 | head -20; python3 - <\u2026\n- Read: {\"file_path\": \"/tmp/ko/read_02\"}\n- Read: {\"file_path\": \"/tmp/ko/read_03\"}\n- said: Slices 2 and 3 also read well. I'm making two fixes: Warhero Token takes one word everywhere, and line 1131 reads awkwardly.\n- Bash: {\"command\": \"cat > /tmp/ko/t.tsv <<'E'\\n1131\\t\\ucd08\\ub300 \\ucf54\\ub4dc\\uc5d0 \\uc4f0\\uc9c0 \\uc54a\\ub294 \\uae00\\uc790({never})\\ub77c\\uc11c, \\u201c{character}\\u201d \\uae00\\uc790\\ub294 \\ub4e4\\uc5b4\\uac0\u2026\n- Read: {\"file_path\": \"/tmp/ko/read_04\"}\n- Read: {\"file_path\": \"/tmp/ko/read_05\"}\n- Read: {\"file_path\": \"/tmp/ko/read_06\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; grep -n -i 'quickdraw' docs/i18n.md | cut -c1-400; python3 - <<'E'\\nimport json\\nz=json.load(open('apps/web/src/i18n/zh-CN.json')); k=json.load\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; python3 - <<'E'\\nimport json,re\\nz=json.load(open('apps/web/src/i18n/zh-CN.json')); k=json.load(open('apps/web/src/i18n/ko.json'))\\no=open('/tm\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; sed -n '340,366p' crates/cards/languages/ko.yaml; sed -n '540,547p' crates/cards/languages/ko.yaml; grep -n 'Quickdraw' crates/cards/languages/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; cat > /tmp/ko/t.tsv <<'E'\\n880\\t\\ucd08\\ub300 \\ucf54\\ub4dc\\uc5d0\\ub294 {never} \\uac19\\uc740 \\uae00\\uc790\\ub97c \\uc4f0\\uc9c0 \\uc54a\\uc73c\\ub2c8, \u2026\n- Read: {\"file_path\": \"/tmp/ko/late_00\"}\n- Read: {\"file_path\": \"/tmp/ko/late_01\"}\n- Read: {\"file_path\": \"/tmp/ko/late_02\"}\n- said: The tools build failed, so I'm checking why, and I'll carry on reading the last two slices.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9609/bfc39c6e-e822-41ab-b393-df199b4c8822/tasks/b8h227el8.output | tail -20; tail -c 1500 /tmp/ko/tools.log; tail -n1 /tmp/ko/wasm.\u2026\n- Read: {\"file_path\": \"/tmp/ko/late_03\"}\n- Read: {\"file_path\": \"/tmp/ko/late_04\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; ls -la /home/runner/work/JackiOh/JackiOh/target/release/jackioh; python3 - <<'E'\\nimport json,subprocess\\nZ=json.load(open('apps/web/src/i18n/z\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609/apps/web; ls src/i18n/*.test.ts src/fonts.test.ts src/writing.test.ts; timeout 550 pnpm exec vitest run src/i18n src/fonts.test.ts src/writing.t\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9609/apps/web/src/i18n/senses.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609/apps/web; python3 - <<'E'\\np='src/i18n/senses.test.ts'; s=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,(a,s.count(a)); s=s.repl\u2026\n- said: Every remaining hit is either a word I dropped (three lines, fixed in the Korean) or an honest second way to say it, handled in the row with a reason.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609/apps/web; python3 - <<'E'\\nimport json\\nL=list(json.load(open('src/i18n/zh-CN.json')))\\na=[(\\\"The code's name couldn't be used, so the deck gets\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609/apps/web; python3 - <<'E'\\nimport json\\nL=list(json.load(open('src/i18n/zh-CN.json')))\\na=[(\\\"We couldn't send an email just now. It may take up\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-9609/docs/i18n.md\", \"old_string\": \" word before you choose, and again at the end.\\n- **\\\"Trigger\\\"\", \"new_string\": \" word before\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; python3 - <<'E'\\nimport json\\nprint(json.load(open('apps/web/src/i18n/ko.json'))['Exile'],json.load(open('apps/web/src/i18n/zh-CN.json'))['Exil\u2026\n- said: Everything is green except the typecheck, which ran out of memory. I need to know whether my new test caused that or whether it already sits near the limit, so I'll measure both ways.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; grep -n '\\\"typecheck\\\"' apps/web/package.json; grep -n 'max-old-space\\\\|NODE_OPTIONS' -r .github/workflows package.json apps/web/package.json .\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609/apps/web; mv src/i18n/senses.test.ts /tmp/ko/senses.keep.ts\\nNODE_OPTIONS=--max-old-space-size=6000 pnpm exec tsc -p tsconfig.json --extendedDia\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609/apps/web; echo \\\"== with\\\"; pnpm typecheck > /tmp/ko/tc1.log 2>&1; echo \\\"exit $?\\\"; grep -E 'error TS|FATAL' /tmp/ko/tc1.log\\nmv src/i18n/sense\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609/apps/web; (NODE_OPTIONS=--max-old-space-size=4096 pnpm typecheck > /tmp/ko/tc3.log 2>&1; echo \\\"typecheck exit $?\\\"; grep -E 'error|FATAL' /tmp/\u2026\n- said: All green. I'll update the notes and pull the glossary with its sources so the PR table is exact.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; python3 - <<'E'\\nimport re,yaml\\np='.bot-notes.md'; s=open(p).read()\\ns+='\\\\n- Done: second read of all entries, senses.test.ts green, docs les\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Korean, the game's words and every screen\"} --> This adds the first half of Korean: the glossary, all 6,149 interface entries and all 657 shared sentences (log, glossary rules, choices, card faces). Korean is not registered, so no player can pick it yet\u2026"
       },
       "issue": 9609,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T01:06:06Z",
         "from_run": "52639852877",
         "gates": [
           {
@@ -9577,7 +9582,14 @@
         "source": "build",
         "until": "2026-12-30T01:33:26Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-30T01:03:26Z",
+      "run_id": "pending:0185b683-1798592716",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T01:06:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43123,9 +43135,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T01:05:01Z",
+    "at": "2026-12-30T01:06:06Z",
     "url": "",
-    "what": "review #10287 on muse-3"
+    "what": "review #10288 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-30T00:54:06Z",
