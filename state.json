@@ -43135,13 +43135,12 @@
     "what": "revise #10268 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-30T05:01:31Z",
+    "at": "2026-12-30T05:15:23Z",
     "notes": [
-      "delivered plan #10304 on claude-3 (run 52683057070): planned",
-      "delivered plan #9610 on claude-3 (run 52682420459): planned",
-      "started plan #10301 on claude-3 (run 52684288279)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 81%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T05:30:00Z; it can start a build or a plan again in 21m; `claude-8` 5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T06:30:00Z; it can start a build or a plan again in 21m; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 57%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T09:00:00Z; it can start a build or a plan again in 3h 51m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "#10304: typed it Task"
+      "delivered revise #10268 on muse-3 (run 52684750103): built",
+      "started revise #10268 on muse-3 (run 52685625748)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 81%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T05:30:00Z; it can start a build or a plan again in 11m; `claude-8` 5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T06:30:00Z; it can start a build or a plan again in 11m; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 57%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T09:00:00Z; it can start a build or a plan again in 3h 41m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10304 behind #9616 (being built now), #10042 (being built now), #10043 (being built now), #10150, #10205, #10229 and #10286 (`apps/web/src/i18n/id.json`, `docs/i18n.md`, `apps/web/src/i18n/zh-CN.json` and 3 more), until Wed 01:11 at most",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43861,7 +43860,7 @@
     "52684288279": "2026-12-30T05:08:18Z",
     "52685625748": "2026-12-30T05:18:13Z"
   },
-  "loop_tick": "2026-12-30T05:01:31Z",
+  "loop_tick": "2026-12-30T05:15:23Z",
   "machine_disk": {
     "issue": null,
     "reading": {
