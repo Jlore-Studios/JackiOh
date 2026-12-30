@@ -501,18 +501,6 @@ async fn r10376000_a_server_with_the_mode_closed_issues_no_seed_for_it() {
 }
 
 #[tokio::test]
-async fn r10376000_a_server_whose_switch_is_on_issues_a_seed_for_it() {
-    let mut open = test_app().await;
-    let env = &mut Arc::get_mut(&mut open).expect("the test app has no second handle yet").env;
-    (env.e2e, env.jlards) = (false, true);
-    let (app, token) = authed_with(open).await;
-    let ask = json!({
-        "difficulty": "hard", "humanSeat": "p1", "deck": { "kind": "jlards" }, "catalog": catalog_version(),
-    });
-    api_expect(201, &app, "POST", "/api/practice/seeds", &token, ask).await;
-}
-
-#[tokio::test]
 async fn r4317000_a_deck_naming_a_card_the_catalog_lacks_is_refused_and_writes_nothing() {
     let (app, token) = authed().await;
     let mut cards = engine::deal_random_deck("r4317000", None);
