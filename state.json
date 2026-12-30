@@ -9075,6 +9075,13 @@
         }
       }
     },
+    "10286": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-29T23:34:07Z",
+      "issue": 9606,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
