@@ -12215,6 +12215,13 @@
     "10406": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T15:28:50Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2 names crates/ai/src/ and the change is in crates/ai/src/sweep.rs; it is report-only and changes no AI decision, but the rule says to rate hard when in doubt"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
