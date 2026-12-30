@@ -869,6 +869,24 @@ describe("#9608 the cards in Traditional Chinese", () => {
     expect(caught("Summon a random one with Lucky 1.", "以幸運1隨機召喚一個。")).toBe(0);
   });
 
+  it("#9608 barter is no haggling, a rare card no rarity, the others not every other card, and with is not if", () => {
+    const faults = (lines: readonly FaceLine[]): FaceLine[] =>
+      lines.filter(({ english, line }) =>
+        // The night market's own rows say "Barter {name} for {gain}", 以…換取….
+        (/\bbarter\b(?! \{name\})/iu.test(english) && !line.includes("以物易物")) ||
+        (/\brare (?:card|one|number|roll)\b/u.test(english) && !line.includes("罕見")) ||
+        (/\bthe others cost\b/iu.test(english) && !line.includes("其餘")) ||
+        (/若(?:具有|擁有)/u.test(line) && !/\bif\b/iu.test(english)),
+      );
+    expect(faults([...FACE_LINES, ...LINES.map(([key, line]) => ({ at: key, english: key, line }))])).toEqual([]);
+    const caught = (english: string, line: string): number => faults([{ at: "", english, line }]).length;
+    expect(caught("You may barter.", "你可以討價還價。")).toBe(1);
+    expect(caught("Add a card, a rare one first.", "將一張牌置入你的手牌，稀有的優先。")).toBe(1);
+    expect(caught("The others cost (1) less.", "其他牌的消耗減少(1)點。")).toBe(1);
+    expect(caught("With Ranged, it can attack once from hand.", "若具有遠程，它可以從手牌攻擊一次。")).toBe(1);
+    expect(caught("With Ranged, it can attack once from hand.", "它獲得遠程，且可以從手牌攻擊一次。")).toBe(0);
+  });
+
   it("#9608 a Heroic option is called on its button what its card calls it", () => {
     const wrong = FACE_LINES.flatMap(({ at, english, line }) =>
       (/^Heroic: ([^.]+)\./u.exec(english)?.[1]?.split(/, | or /u) ?? []).flatMap((option) => {

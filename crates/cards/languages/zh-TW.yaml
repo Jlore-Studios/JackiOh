@@ -341,7 +341,7 @@ sentences:
   ", ": "、"
   "3 at random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos.": "隨機3個：一個虛榮水晶；手下；光輝樹人；幼龍；爆擊與幸運；克拉肯或黑爪；免費的痕跡；一個魔像；分解混沌；或混沌召喚。"
   "3 at random: free Heroic; 2 free Disciples; Items; Breaking Point, Krul; free Radiant Consumables; (5)+ cast; a quest; Crit chaos; or Call to Chaos.": "隨機3個：免費的英勇；2個免費的門徒；道具；臨界點、克魯爾；免費的光輝消耗品；施放(5)+；一個任務；爆擊混沌；或混沌召喚。"
-  "4 cards enter either exile": "4張牌進入任一放逐區"
+  "4 cards enter either exile": "共4張牌進入雙方放逐區"
   "A Bound card is chained in your hand and can't be played until its turns run out": "被束縛的牌被鎖鏈鎖在你的手牌中，回合數耗盡前無法打出"
   "A Dance with Fate": "與命運共舞"
   "A Dormant card awakens now": "一張休眠的牌立即甦醒"
@@ -374,7 +374,7 @@ sentences:
   "Add The Second Winter, Radiant, to your hand": "將第二個冬天以光輝形態置入你的手牌"
   "Add The Third Winter to your hand": "將第三個冬天置入你的手牌"
   "Add The Third Winter, Radiant, to your hand": "將第三個冬天以光輝形態置入你的手牌"
-  "Add a Radiant Daglare to your hand. The first play of each from Daglare to Sceptumbra adds the next, Radiant, up to Reignclipse.": "將一張光輝匕耀置入你的手牌。從匕耀到權影，每打出其中一張一次，就將下一張（光輝）加入手牌，直到君蝕。"
+  "Add a Radiant Daglare to your hand. The first play of each from Daglare to Sceptumbra adds the next, Radiant, up to Reignclipse.": "將一張光輝匕耀置入你的手牌。從匕耀到權影，每種首次打出時，將下一張（光輝）置入你的手牌，直到君蝕。"
   "Add a Radiant KY card to your hand. Reduce the cost of all Spells in your hand by ({discount}).": "將一張光輝KY牌置入你的手牌。使你手牌中所有法術的消耗減少({discount})點。"
   "Add a Radiant The Last Hero to your hand": "將一張光輝最後的英雄置入你的手牌"
   "Add a random Epic Disciple to your hand": "將一張隨機史詩門徒牌置入你的手牌"
@@ -396,8 +396,8 @@ sentences:
   "An embiggen card has two prices. Its normal version costs the cheaper one; its Embiggened version costs more and does more.": "加碼牌有兩種價格。其普通版本花費較低的價格；其加碼版本花費更多，效果也更強。"
   "Animated": "活化"
   "Animated\nThe first Unit played onto this is Equipped into it.\nEnd of turn: Gain {keywords|random combat keyword|random combat keywords}.\nRadiant at {goal|keyword|keywords}.": "活化\n在其上打出的第一張單位牌被裝備進它。\n回合結束時：獲得{keywords}個隨機戰鬥關鍵字。\n達到{goal}個關鍵字時變為光輝。"
-  "Animated on your turn, Pierce\nAttacks give +{gain} Attack; the third, Ignores Taunt.\nChoose one: First Strike and Rush; or Equip.": "你的回合活化，穿透\n攻擊使攻擊力+{gain}；第三次攻擊無視嘲諷。\n抉擇：先攻與突襲；或裝備。"
-  "Animated on your turn, Pierce\nAttacks give +{gain} Attack; the third, Ignores Taunt.\nChoose one: First Strike, Rush and Frenzy; or Equip.": "你的回合活化，穿透\n攻擊使攻擊力+{gain}；第三次攻擊無視嘲諷。\n抉擇：先攻、突襲與暴怒；或裝備。"
+  "Animated on your turn, Pierce\nAttacks give +{gain} Attack; the third, Ignores Taunt.\nChoose one: First Strike and Rush; or Equip.": "你的回合活化，穿透\n攻擊使攻擊力+{gain}；第三次攻擊後獲得無視嘲諷。\n抉擇：先攻與突襲；或裝備。"
+  "Animated on your turn, Pierce\nAttacks give +{gain} Attack; the third, Ignores Taunt.\nChoose one: First Strike, Rush and Frenzy; or Equip.": "你的回合活化，穿透\n攻擊使攻擊力+{gain}；第三次攻擊後獲得無視嘲諷。\n抉擇：先攻、突襲與暴怒；或裝備。"
   "Animated on your turn: back to its backrow (lane {lane}) at the end of its controller's turn": "你的回合活化：在其控制者的回合結束時回到其後場（第{lane}縱列）"
   "Animated: this {type} stands in a unit zone as a Unit": "活化：這張{type}作為單位位於單位區"
   "Any damage that lowers this Unit's Health destroys it": "任何使此單位生命值降低的傷害都會摧毀它"
@@ -406,7 +406,7 @@ sentences:
   "Armor 4\nAura: Chain enemy Units: a hit is dealt {chainSpread|time|times} again, split among them. Chain yours to split it, Armored first.": "護甲4\n光環：連鎖敵方單位：一次打擊會再造成{chainSpread}次，在它們之間分配。連鎖你的單位來分攤傷害，優先有護甲的。"
   "Armor Up": "全副武裝"
   "At random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos.": "隨機：一個虛榮水晶；手下；光輝樹人；幼龍；爆擊與幸運；克拉肯或黑爪；免費的痕跡；一個魔像；分解混沌；或混沌召喚。"
-  "At random: α (Dagger to Reign) or β (Flare to Eclipse).\nAdd the first to your hand. The first play of each adds the next.": "隨機：α（匕首至君臨）或β（耀斑至日蝕）。\n將第一張置入你的手牌。每次打出其中一張，就將下一張加入手牌。"
+  "At random: α (Dagger to Reign) or β (Flare to Eclipse).\nAdd the first to your hand. The first play of each adds the next.": "隨機：α（匕首至君臨）或β（耀斑至日蝕）。\n將第一張置入你的手牌。每種首次打出時，將下一張置入你的手牌。"
   "At the end of its owner's turn the count drops by 1; at 0 the card is discarded from their hand. Temporary alone is Temporary 1": "在其擁有者的回合結束時計數減少1；為0時從手牌中丟棄。沒有數字的臨時即臨時1"
   "At the start of turn, after a full turn cycle, the count drops by 1; at 0 the card is destroyed": "經過一整輪回合後，在回合開始時計數減少1；為0時這張牌被摧毀"
   "Attack": "攻擊"
@@ -440,7 +440,7 @@ sentences:
   "Bound: can't be played this turn": "被束縛：本回合無法打出"
   "Brittle 3\nAura: Lanes 2–4 are a Gauntlet; Units there fight only each other.\nActivate: +{brittleGain} Brittle, or Tribute this.": "易碎3\n光環：縱列2–4是夾道試煉；其中的單位只互相戰鬥。\n啟動：易碎+{brittleGain}，或獻祭此牌。"
   "Brittle 4\nEnd of turn: Every Unit eats a Shawarma: 1st, +{health} Health; 2nd, Can't attack; 3rd, Can't Defend and Brittle {brittle2}; no more.": "易碎4\n回合結束時：每個單位吃一份沙威瑪：第1份，生命值+{health}；第2份，無法攻擊；第3份，無法守備且易碎{brittle2}；沒有更多了。"
-  "Brittle 4\nEnd of turn: Gain a Narcor, or a Red Narcor ({redChance}%).\nDeath: If by Brittle, two a turn instead.": "易碎4\n回合結束時：獲得一個納科，或一個紅色納科（{redChance}%）。\n死亡之聲：若是因易碎而死，改為每回合獲得兩個。"
+  "Brittle 4\nEnd of turn: Gain a Narcor, or a Red Narcor ({redChance}%).\nDeath: If by Brittle, two a turn instead.": "易碎4\n回合結束時：獲得一張納科，或一張紅色納科（{redChance}%）。\n死亡之聲：若是因易碎而死，改為每回合獲得兩張。"
   "Brittle 4\nEnd of turn: Shawarmas: +{health} Health; Can't attack; Can't Defend, Brittle {brittle2}; no more. Yours eat one.\nActivate: Tribute this.": "易碎4\n回合結束時：沙威瑪：生命值+{health}；無法攻擊；無法守備、易碎{brittle2}；沒有更多了。你的單位只吃一份。\n啟動：獻祭此牌。"
   "Brittle {n}: crumbles at 0": "易碎{n}：降至0時碎裂"
   "Buff hand and Deck twice": "強化手牌和牌堆兩次"
@@ -450,7 +450,7 @@ sentences:
   "Can attack twice each turn": "每回合可以攻擊兩次"
   "Can be played face-down as a Trap. Activate: Reveal": "可以作為陷阱背面打出。啟動：揭示"
   "Can be played from your graveyard once, at its cost, but at least (1)": "可以從你的墓地以其消耗打出一次，但至少為(1)"
-  "Can be played into your backrow as well as into a unit zone, and is a unit in either. Every Flying unit has it": "可以被放置到你的後場或單位區，在兩處都是單位。所有飛行單位都具有靈活"
+  "Can be played into your backrow as well as into a unit zone, and is a unit in either. Every Flying unit has it": "可以被打出到你的後場或單位區，在兩處都是單位。所有飛行單位都具有靈活"
   "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 14/36, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles.": "無法攻擊\n戰吼：注入0-100%生命值，死亡之聲時失去：最高14/36，法術免疫。\n啟動：光輝破裂瀑流或寧靜飛彈。"
   "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 7/18, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both.": "無法攻擊\n戰吼：注入0-100%生命值，死亡之聲時失去：最高7/18，法術免疫。\n啟動：施放破裂瀑流、寧靜飛彈，或兩者。"
   "Can't attack\nEnd of turn: Attack a random enemy Unit. A kill across from your Bot Loser is its kill.": "無法攻擊\n回合結束時：隨機攻擊一個敵方單位。在你的下路菜雞對面的擊殺算它的擊殺。"
@@ -474,11 +474,11 @@ sentences:
   "Choose a zone. Its Jacobian stretches a unit square: summon a random Starship Piece in each zone it covers, for that zone's player.": "選擇一個區域。其雅可比矩陣將一個單位正方形拉伸：在其覆蓋的每個區域為該區域的玩家召喚一個隨機星艦組件。"
   "Choose one of this card's Heroic options as you play it, or play it Mighty at its dearer price for every option, in the order printed": "打出時選擇這張牌的一個英勇選項，或以較高的價格將其強力打出，按印刷順序獲得每個選項"
   "Choose one, in {turns|turn|turns}: {damage} Pierce Lifesteal damage to all enemies; or {cards} Radiant Jlockeed at ({suppliesCost}).\nEmbiggened (+1): Bigger, later.": "抉擇，{turns}回合後生效：對所有敵人造成{damage}點穿透生命竊取傷害；或獲得{cards}張消耗為({suppliesCost})的光輝Jlockeed牌。\n加碼(+1)：更大、更晚。"
-  "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "抉擇：版本現狀和巨石強森；API金鑰釣魚、末日骰子和無限幸運；一台融合機3000及其戰吼；或最強的單位。"
+  "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "抉擇：版本現狀和巨石強森；API金鑰釣魚、末日骰子和無限的運氣；一台融合機3000及其戰吼；或最強的單位。"
   "Choose one: a Unit Ignores Taunt; Discover from exile, Radiant; +{armor} lasting Armor; or a rare card to your hand.": "抉擇：一個單位無視嘲諷；從放逐中發現一張光輝牌；+{armor}點持久護甲；或將一張罕見的牌置入你的手牌。"
   "Choose one: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "抉擇：一個單位變為活化場地法術；一個單位每回合翻倍；一個單位獲得法術免疫、不可摧毀和閃避；或{credits}信用點。"
   "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to all enemies; or add {cards} Radiant Jlockeed cards at ({suppliesCost}) and Buff them {times|time|times}.\nEmbiggened (+1): Bigger.": "抉擇，{turns}回合後生效：對所有敵人造成{damage}點穿透生命竊取傷害；或將{cards}張消耗為({suppliesCost})的光輝Jlockeed牌置入你的手牌，並強化它們{times}次。\n加碼(+1)：更大。"
-  "Choose one: α (Dagger to Reign) or β (Flare to Eclipse).\nAdd the first. The first play of each adds the next, Radiant.": "抉擇：α（匕首至君臨）或β（耀斑至日蝕）。\n將第一張置入你的手牌。每次打出其中一張，就將下一張（光輝）加入手牌。"
+  "Choose one: α (Dagger to Reign) or β (Flare to Eclipse).\nAdd the first. The first play of each adds the next, Radiant.": "抉擇：α（匕首至君臨）或β（耀斑至日蝕）。\n將第一張置入你的手牌。每種首次打出時，將下一張（光輝）置入你的手牌。"
   "Choose: Health {health}, {armor} Armor; first 2 plays a turn Radiant, permanents Fragile, Brittle {brittle}; an odd Wardrum Blob; or {mana} mana, max -1 a turn.": "抉擇：生命值{health}、護甲{armor}；每回合前2張牌為光輝，永久物為脆弱、易碎{brittle}；一個奇特的戰鼓團塊；或{mana}點法力，上限每回合-1。"
   "Choose: Health {health}, {armor} Armor; first play a turn Radiant, permanents Fragile, Brittle {brittle}; an odd Wardrum Blob; or {mana} mana, max -1 a turn.": "抉擇：生命值{health}、護甲{armor}；每回合第一張牌為光輝，永久物為脆弱、易碎{brittle}；一個奇特的戰鼓團塊；或{mana}點法力，上限每回合-1。"
   "Cloaked": "隱匿"
@@ -489,7 +489,7 @@ sentences:
   "Controller's turn end, before cleanup": "在控制者的回合結束時，清理之前"
   "Controller's turn start, before the draw": "在控制者的回合開始時，抽牌之前"
   "Cost": "消耗"
-  "Costs ({discount}) less each turn.\nSummon {turrets|Radiant Turret|Radiant Turrets}, {armories|Radiant Armory|Radiant Armories}, a Radiant Vain Crystal, Blackclaw and Ghostwing where each fits best.": "每回合消耗減少({discount})。\n在最合適的位置召喚{turrets}座光輝防禦塔、{armories}座光輝軍械庫、一個光輝虛榮水晶、一個黑爪和一個幽靈之翼。"
+  "Costs ({discount}) less each turn.\nSummon {turrets|Radiant Turret|Radiant Turrets}, {armories|Radiant Armory|Radiant Armories}, a Radiant Vain Crystal, Blackclaw and Ghostwing where each fits best.": "每回合消耗減少({discount})。\n在最合適的位置召喚{turrets}座光輝防禦塔、{armories}座光輝軍械庫、一個光輝虛榮水晶、一個光輝黑爪和一個光輝幽靈之翼。"
   "Count": "數量"
   "Counter on a permanent, any number, reset on leaving the field": "放置在永久物上的指示物，數量不限，離開場上時重設"
   "Created by {name}": "由{name}生成"
@@ -499,8 +499,8 @@ sentences:
   "Crit 1 time in a row": "連續爆擊1次"
   "Crit {n} times in a row": "連續爆擊{n}次"
   "Cry: Add a Radiant Post Human Aesthetist to your hand.\nDeath: Shuffle a Radiant Yile Prime into your deck.": "戰吼：將一張光輝後人類美學家置入你的手牌。\n死亡之聲：將一張光輝至尊伊樂洗入你的牌堆。"
-  "Cry: Add a random embiggen card.\nAura: Embiggened versions cost their normal price. Any card may be played Radiant for ({premium}) more.": "戰吼：將一張隨機的加碼牌置入你的手牌。\n光環：加碼版本按原價計費。任何牌都可以多付({premium})以光輝打出。"
-  "Cry: Add a random embiggen card. It costs ({setCost}).\nAura: Embiggened versions cost their normal price. Play cards Radiant for ({premium}) more.": "戰吼：將一張隨機的加碼牌（消耗為({setCost})）置入你的手牌。\n光環：加碼版本按原價計費。多付({premium})即可將牌以光輝打出。"
+  "Cry: Add a random embiggen card.\nAura: Embiggened versions cost their normal price. Any card may be played Radiant for ({premium}) more.": "戰吼：將一張隨機的加碼牌置入你的手牌。\n光環：加碼版本只需普通版本的價格。任何牌都可以多付({premium})以光輝打出。"
+  "Cry: Add a random embiggen card. It costs ({setCost}).\nAura: Embiggened versions cost their normal price. Play cards Radiant for ({premium}) more.": "戰吼：將一張隨機的加碼牌（消耗為({setCost})）置入你的手牌。\n光環：加碼版本只需普通版本的價格。多付({premium})即可將牌以光輝打出。"
   "Cry: Choose one: Freeze enemy Units; take an enemy Unit, they get {coins|Coin|Coins}; Discover a Radiant Unit; or fill your hand with copies of a draw.": "戰吼：抉擇：凍結敵方單位；拿走一個敵方單位，對方獲得{coins}枚幸運幣；發現一張光輝單位牌；或將你的手牌填滿抽到的牌的複製品。"
   "Cry: Datacenters, Glitches, an AI Girlfriend, Viruses for them, and Nerf their cards.": "戰吼：資料中心、故障、一個AI女友、給對手的伊樂病毒，並削弱對手的牌。"
   "Cry: Do {picks} at random: Datacenters, Glitches, an AI Girlfriend, Viruses for them, or Nerf their cards.": "戰吼：隨機執行{picks}項：資料中心、故障、AI女友、給對手的伊樂病毒，或削弱對手的牌。"
@@ -508,7 +508,7 @@ sentences:
   "Cry: Exile your non-Human Units from board, hand, deck and graveyard. For the rest of the game, your Humans have +{stats}/+{stats}. Shuffle in {humans|random Radiant Human Unit|random Radiant Human Units}.": "戰吼：放逐你場上、手牌、牌堆和墓地中的非人類單位。在本局剩餘時間，你的人類擁有+{stats}/+{stats}。將{humans}張隨機光輝人類單位牌洗入牌堆。"
   "Cry: For the rest of your turn, an AI helps you make the Pareto Optimal plays.\nDeath: Shuffle in a Radiant IN33DH3 Prime.": "戰吼：在你的回合結束前，AI會幫你打出帕雷托最優的操作。\n死亡之聲：將一張光輝至尊IN33DH3洗入牌堆。"
   "Cry: In order: Freeze enemy Units; take an enemy Unit, they get {coins|Coin|Coins}; Discover a Radiant Unit; fill your hand with copies of a draw.": "戰吼：依序：凍結敵方單位；拿走一個敵方單位，對方獲得{coins}枚幸運幣；發現一張光輝單位牌；將你的手牌填滿抽到的牌的複製品。"
-  "Cry: Place {smokes|Smoke|Smokes} on either side.\nAura: Yours give your Units Frenzy.\nEnd of turn: Each of theirs Burns {burn} its lane, else hero.": "戰吼：在任意一方放置{smokes}團煙霧。\n光環：你的煙霧使你的單位獲得暴怒。\n回合結束時：對方的每團煙霧對其縱列造成{burn}點燃燒傷害，否則對英雄造成。"
+  "Cry: Place {smokes|Smoke|Smokes} on either side.\nAura: Yours give your Units Frenzy.\nEnd of turn: Each of theirs Burns {burn} its lane, else hero.": "戰吼：在任意一方放置{smokes}團煙霧。\n光環：你的煙霧使你的單位獲得暴怒。\n回合結束時：對方的每團煙霧對其縱列中的單位施加燃燒{burn}，若沒有則對英雄施加。"
   "Cry: Place {tokens|Plague Counter|Plague Counters} on this.\nActivate: Spend one to summon a Radiant Right-house defender or Wrong-House Attacker.": "戰吼：在此牌上放置{tokens}個瘟疫指示物。\n啟動：花費一個，召喚一個光輝對門守衛者或錯門攻擊者。"
   "Cry: Rotate every card on the field one step left or right. Cards crossing to your opponent's side are Bounced and cost (0). Overload ({mana}).": "戰吼：將場上的每張牌向左或向右旋轉一步。跨越到對手一側的牌被彈回且消耗為(0)。超載({mana})。"
   "Cry: Summon a random ({cost}) Cost Unit left and right of this. Secretly give one of them Fragile. Your opponent sees Fragile on both.": "戰吼：在此單位左右兩側各召喚一個消耗為({cost})的隨機單位。祕密使其中一個獲得脆弱。你的對手看到兩者都具有脆弱。"
@@ -574,8 +574,8 @@ sentences:
   "End of turn": "回合結束時"
   "End of turn: Become a random other Book": "回合結束時：變成另一本隨機的書"
   "End of turn: Become a random other Radiant Book": "回合結束時：變成另一本隨機的光輝書"
-  "End of turn: Heal your unhurt hero and Units {percent}% of their max Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown.": "回合結束時：按生命值上限為未受傷的英雄和單位恢復{percent}%。\n啟動：為它們全體恢復同樣的{percent}%。需要額外冷卻。"
-  "End of turn: Heal your unhurt hero and Units {percent}% of their missing Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown.": "回合結束時：按已損失生命值為未受傷的英雄和單位恢復{percent}%。\n啟動：為它們全體恢復同樣的{percent}%。需要額外冷卻。"
+  "End of turn: Heal your unhurt hero and Units {percent}% of their max Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown.": "回合結束時：按生命值上限為你自上回合以來未受到傷害的英雄和單位恢復{percent}%。\n啟動：為它們全體恢復同樣的{percent}%。需要額外冷卻。"
+  "End of turn: Heal your unhurt hero and Units {percent}% of their missing Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown.": "回合結束時：按已損失生命值為你自上回合以來未受到傷害的英雄和單位恢復{percent}%。\n啟動：為它們全體恢復同樣的{percent}%。需要額外冷卻。"
   "Enemies must attack Taunt units first": "敵人必須先攻擊具有嘲諷的單位"
   "Equip": "裝備"
   "Evolved: its Evolve has happened, or happens as it enters the field; it evolves only once": "已進化：其進化效果已發生，或在其進入場上時發生；只能進化一次"
@@ -583,8 +583,8 @@ sentences:
   "Exile": "放逐區"
   "Exile all your cards. Summon {starships|Terminus Starship|Terminus Starships}. Launch the weakest now and each turn start.\nCosts ({steepCost}) unless made or {launches} launched.": "放逐你的所有牌。召喚{starships}艘終點星艦。將最弱的一艘立即發射，並在每個回合開始時發射一艘。\n消耗({steepCost})，除非此牌是生成的，或已經發射過{launches}艘。"
   "Exile your cards, both boards. Summon {starships|Terminus Starship|Terminus Starships}. Launch your weakest now and at turn end.\nCosts ({steepCost}) unless made or {launches} launched.": "放逐你的牌和雙方場面。召喚{starships}艘終點星艦。將最弱的一艘立即發射，並在回合結束時發射一艘。\n消耗({steepCost})，除非此牌是生成的，或已經發射過{launches}艘。"
-  "Exile your hand and board. Fill it with Radiant Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in deck unless created.": "放逐你的手牌和場面。以光輝虛弱縮小貓族填滿。最後一隻死亡時你落敗。\n牌堆中每有一隻貓族，消耗增加({surcharge})，除非是生成的。"
-  "Exile your hand and board. Fill it with Weakened Shrinking Felinors. Lose when the last dies.\n({surcharge}) more per Felinor in hand or deck unless created.": "放逐你的手牌和場面。以虛弱縮小貓族填滿。最後一隻死亡時你落敗。\n手牌或牌堆中每有一隻貓族，消耗增加({surcharge})，除非是生成的。"
+  "Exile your hand and board. Fill it with Radiant Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in deck unless created.": "放逐你的手牌和場面。以光輝虛弱縮小貓族填滿場面。最後一隻死亡時你落敗。\n牌堆中每有一隻貓族，消耗增加({surcharge})，除非是生成的。"
+  "Exile your hand and board. Fill it with Weakened Shrinking Felinors. Lose when the last dies.\n({surcharge}) more per Felinor in hand or deck unless created.": "放逐你的手牌和場面。以虛弱縮小貓族填滿場面。最後一隻死亡時你落敗。\n手牌或牌堆中每有一隻貓族，消耗增加({surcharge})，除非是生成的。"
   "Exile your opponent's deck": "放逐你對手的牌堆"
   "Expedition Map": "探險地圖"
   "Extra effect if X or more cards were played earlier this turn": "如果本回合之前已打出X張或更多的牌，獲得額外效果"
@@ -601,8 +601,8 @@ sentences:
   "First Strike\nCry: If you have a Dormant Starship, launch it, then Discover one of the four Doctrines and cast it.": "先攻\n戰吼：若你有休眠星艦，將其發射，然後發現四種戰爭教條中的一張並施放。"
   "First card costing {cost} or less becomes Radiant": "第一張消耗為{cost}或更低的牌變為光輝"
   "First death: return at 1 health without Reborn": "第一次死亡時以1點生命值返回，並失去重生"
-  "Flexible\nAura: Units Armor +{armor}. With a lane friend, Indestructible.\nAura: {armoriesHeld}+ Armories: hero immune to damage.\nDeath: A Radiant Minion.": "靈活\n光環：單位護甲+{armor}。有同縱列友軍時不可摧毀。\n光環：{armoriesHeld}+座軍械庫：英雄免疫傷害。\n死亡之聲：一個光輝手下。"
-  "Flexible\nAura: Units Armor +{armor}. With a lane friend, Indestructible.\nAura: {armoriesHeld}+ Armories: hero immune to damage.\nDeath: A random Minion.": "靈活\n光環：單位護甲+{armor}。有同縱列友軍時不可摧毀。\n光環：{armoriesHeld}+座軍械庫：英雄免疫傷害。\n死亡之聲：一個隨機手下。"
+  "Flexible\nAura: Units Armor +{armor}. With a lane friend, Indestructible.\nAura: {armoriesHeld}+ Armories: hero immune to damage.\nDeath: A Radiant Minion.": "靈活\n光環：單位護甲+{armor}。同縱列有友方單位時，這張牌不可摧毀。\n光環：{armoriesHeld}+座軍械庫：英雄免疫傷害。\n死亡之聲：一個光輝手下。"
+  "Flexible\nAura: Units Armor +{armor}. With a lane friend, Indestructible.\nAura: {armoriesHeld}+ Armories: hero immune to damage.\nDeath: A random Minion.": "靈活\n光環：單位護甲+{armor}。同縱列有友方單位時，這張牌不可摧毀。\n光環：{armoriesHeld}+座軍械庫：英雄免疫傷害。\n死亡之聲：一個隨機手下。"
   "Flexible, Can't attack\nAura: Your four kinds of Minion have +{buff}/+{buff}.\nActivate 2: Summon a random one of them with Lucky {lucky}.": "靈活，無法攻擊\n光環：你的四種手下獲得+{buff}/+{buff}。\n啟動2：隨機召喚其中一隻，幸運{lucky}。"
   "Flexible, Can't attack\nAura: Your four kinds of Minion have +{buff}/+{buff}.\nActivate: Summon a random one of them.": "靈活，無法攻擊\n光環：你的四種手下獲得+{buff}/+{buff}。\n啟動：隨機召喚其中一隻。"
   "Flexible, Durability 3\nActivate 2: {damage} damage to an adjacent enemy Unit.\nActivate (2 Durability): Dash; {damage} damage and Freeze to enemy Units in the way.": "靈活，耐久度3\n啟動2：對相鄰的敵方單位造成{damage}點傷害。\n啟動（2耐久度）：衝刺；對沿途的敵方單位造成{damage}點傷害並凍結。"
@@ -719,11 +719,11 @@ sentences:
   "On the field and filling its zone, but out of play until it awakens: it can't attack, be attacked or be targeted, no effect reaches it, and its auras and triggers are off. An awakened card is never Dormant again": "在場上並佔據其區域，但在甦醒前不參與對局：無法攻擊、被攻擊或被選為目標，任何效果都無法影響它，其光環和觸發效果均失效。甦醒的牌永不再休眠"
   "Once per turn on your turn, click the card to do an effect; \"Activate X\" up to X times per turn, \"Activate ♾️\" any number of times": "在你的回合中每回合一次，點擊這張牌以執行一個效果；「啟動X」每回合最多X次，「啟動♾️」次數不限"
   "One at random: free Heroic; 2 free Disciples; Items; Breaking Point, Krul; free Radiant Consumables; (5)+ cast; a quest; Crit chaos; or Call to Chaos.": "隨機1個：免費的英勇；2個免費的門徒；道具；臨界點、克魯爾；免費的光輝消耗品；施放(5)+；一個任務；爆擊混沌；或混沌召喚。"
-  "One fixed at random: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "固定隨機1個：版本現狀和巨石強森；API金鑰釣魚、末日骰子和無限幸運；一台融合機3000及其戰吼；或最強的單位。"
+  "One fixed at random: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "固定隨機1個：版本現狀和巨石強森；API金鑰釣魚、末日骰子和無限的運氣；一台融合機3000及其戰吼；或最強的單位。"
   "One fixed at random: a Unit Ignores Taunt; Discover from exile, Radiant; +{armor} lasting Armor; or a rare card to your hand.": "固定隨機1個：一個單位無視嘲諷；從放逐中發現一張光輝牌；+{armor}點持久護甲；或將一張罕見的牌置入你的手牌。"
   "One fixed at random: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "固定隨機1個：一個單位變為活化場地法術；一個單位每回合翻倍；一個單位獲得法術免疫、不可摧毀和閃避；或{credits}信用點。"
   "One of the keywords Units fight with: Taunt, Rush, First Strike, Flying, Ranged, Poisonous, Reborn, Divine Shield, Windfury, Cleave, Deft, Lifesteal, Pierce, Trample, Frenzy": "單位用於戰鬥的關鍵字之一：嘲諷、突襲、先攻、飛行、遠程、劇毒、重生、聖盾術、風怒、順劈、靈巧、生命竊取、穿透、踐踏、暴怒"
-  "Only Units with Flying or Ranged can attack it, unless it is in Defense Position. It may be played into your backrow as well as into a unit zone": "只有具有飛行或遠程的單位才能攻擊它，除非它處於守備表示。它可以被放置到後場，也可以被放置到單位區"
+  "Only Units with Flying or Ranged can attack it, unless it is in Defense Position. It may be played into your backrow as well as into a unit zone": "只有具有飛行或遠程的單位才能攻擊它，除非它處於守備表示。它可以被打出到你的後場，也可以被打出到單位區"
   "Opponent": "對手"
   "Overload ({amount})": "超載({amount})"
   "Overload ({mana}), then Overload ({nextMana}) the turn after.\nYour next five turns: Coin, {fruits|Fruit|Fruits}, Mana Well, Radiant fusion, CN C35 Fighter.": "超載({mana})，下回合再超載({nextMana})。\n接下來的五個回合：幸運幣、{fruits}個水果、法力之井、光輝融合、中國C35戰鬥機。"
@@ -748,7 +748,7 @@ sentences:
   "Raise a card to its Radiant form. In hand or deck: cost unchanged, stats and text swap to the radiant form.": "將一張牌提升為光輝形態。在手牌或牌堆中：消耗不變，屬性和文字換成光輝形態的版本。"
   "Ranching": "牧場"
   "Ranged": "遠程"
-  "Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\"": "遠程，爆擊25\n每回合攻擊{attacks}次；其爆擊會凍結。\n加碼(+1)：耐久度1，「啟動：對一個弱小的敵人造成{burn}點燃燒。」"
+  "Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\"": "遠程，爆擊25\n每回合攻擊{attacks}次；其爆擊會凍結。\n加碼(+1)：耐久度1，「啟動：對一個弱小的敵人施加燃燒{burn}。」"
   "Ranged; hits apply Toxic.\nHeroic: Mercy Is Not Forgiveness, Caressing Moonlight, Twilight Trill or Gentle but Cruel.\nMighty at {instances} hits dealt.": "遠程；造成的傷害施加毒素。\n英勇：慈悲非寬恕、月光輕撫、暮色顫音或溫柔且殘忍。\n在造成{instances}次打擊後強力。"
   "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Cards whose unboosted rank is below their player's last BOOSTED rank become Radiant.": "段位生效；你的單位被代練{boost}段。\n光環：不計代練的段位低於其玩家上一次代練段位的牌變為光輝。"
   "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Cards whose unboosted rank isn't above their player's last BOOSTED rank become Radiant.": "段位生效；你的單位被代練{boost}段。\n光環：不計代練的段位不高於其玩家上一次代練段位的牌變為光輝。"
@@ -761,14 +761,14 @@ sentences:
   "Recruit a permanent. Make it Radiant.": "招募一個永久物。使其變為光輝。"
   "Reduce each damage instance by X": "每次受到的傷害減少X點"
   "Remove a unit's text and return it to its printed stats": "移除一個單位的文字，並使其回到印刷的屬性"
-  "Repeat a luck-based roll X extra times, keep the best; a coin flip is one, heads its better side unless the card says otherwise; Lucky given to it adds to X": "將一個基於運氣的判定額外重複X次，保留最好的結果；拋硬幣算一次，正面較好，除非牌面另有說明；賦予它的幸運會使X增加"
+  "Repeat a luck-based roll X extra times, keep the best; a coin flip is one, heads its better side unless the card says otherwise; Lucky given to it adds to X": "將一個基於運氣的判定額外重複X次，保留最好的結果；拋硬幣也屬於這種判定，正面為較好的一面，除非牌面另有說明；賦予它的幸運會使X增加"
   "Replace a card with another in place": "將一張牌在原位置替換為另一張牌"
   "Replace the Deck with Calls to Chaos": "將牌堆替換為混沌召喚"
   "Resources": "資源"
   "Return 2 random cards from your graveyard to your hand": "將你墓地中的2張隨機牌返回你的手牌"
   "Return to controller's hand": "移回其控制者的手牌"
   "Returns to hand · can't cost less than ({floor})": "回到手牌 · 消耗不會低於({floor})"
-  "Reveals when your Unit would die on their turn: Bounce it and make it Radiant. With Ranged, it can attack once from hand; then it's resummoned.": "當你的單位將在對方的回合中死亡時揭示：將其彈回並使其變為光輝。若具有遠程，它可以從手牌攻擊一次；然後被重新召喚。"
+  "Reveals when your Unit would die on their turn: Bounce it and make it Radiant. With Ranged, it can attack once from hand; then it's resummoned.": "當你的單位將在對方的回合中死亡時揭示：將其彈回並使其變為光輝。它獲得遠程，且可以從手牌攻擊一次；然後被重新召喚。"
   "Reveals when your hero would take lethal damage: Prevent it. Take the next turn with {mana} mana and Charge, then lose.": "當你的英雄將受到致命傷害時揭示：防止該傷害。獲得下一個回合，法力為{mana}，具有衝鋒，然後落敗。"
   "Reveals when your hero would take lethal damage: Prevent it. Take the next turn, your Units with Charge, then lose.": "當你的英雄將受到致命傷害時揭示：防止該傷害。獲得下一個回合，你的單位具有衝鋒，然後落敗。"
   "Reveals when your opponent's turn ends: Lock all lanes but one. Heroes go to 1 Health. Spells in hands are discarded. Fill your hand with free Book of Buffs.": "當你對手的回合結束時揭示：鎖定除一個縱列外的所有縱列。英雄生命值變為1。丟棄手牌中的法術。以免費的強化之書填滿你的手牌。"
@@ -779,7 +779,7 @@ sentences:
   "Rush\nDamage applies Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter.": "突襲\n造成的傷害施加毒素。\n受傷時：+1瘟疫指示物。\n回合開始時：每個瘟疫指示物使法力+{mana}。"
   "Rush, Frenzy\nAfter this attacks, its Death summons a Minion more and it gains Lucky +{lucky}.\nDeath: Summon {units|random Minion|random Minions}.": "突襲，暴怒\n攻擊後，其死亡之聲多召喚一個手下，且它獲得幸運+{lucky}。\n死亡之聲：召喚{units}個隨機手下。"
   "Rush, Frenzy\nAfter this attacks, its Death summons a Minion more and it gains Lucky +{lucky}.\nDeath: Summon {units|random Radiant Minion|random Radiant Minions}.": "突襲，暴怒\n攻擊後，其死亡之聲多召喚一個手下，且它獲得幸運+{lucky}。\n死亡之聲：召喚{units}個隨機光輝手下。"
-  "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\"": "突襲，遠程，爆擊25\n每回合攻擊{attacks}次；其爆擊會凍結。\n加碼(+1)：耐久度1，「啟動：對一個弱小的敵人造成{burn}點燃燒。」"
+  "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\"": "突襲，遠程，爆擊25\n每回合攻擊{attacks}次；其爆擊會凍結。\n加碼(+1)：耐久度1，「啟動：對一個弱小的敵人施加燃燒{burn}。」"
   "Send to the exile pile, from anywhere; it triggers no Death": "從任何位置置入放逐區，不會觸發死亡之聲"
   "Set: Secretly choose a card in their hand.\nReveals if they play it before the other cards you saw: Steal it. Otherwise, Tribute this.": "放置：祕密選擇對方手牌中的一張牌。\n若對方在打出你看到的其他牌之前打出它，則揭示：奪取它。否則，獻祭此牌。"
   "Some events may be missing here": "此處可能缺少一些事件"
@@ -787,7 +787,7 @@ sentences:
   "Spells": "法術"
   "Spells can't target it or affect it": "法術無法以其為目標或對其產生影響"
   "Stack": "堆疊"
-  "Stack\nArmor +{nearArmor} against attacks from nearby lanes.\nActivate: Jump, even Locked.\nActivate: {damage} Pierce damage to this lane's Units.": "堆疊\n對相鄰縱列攻擊的護甲+{nearArmor}。\n啟動：跳躍，即使被鎖定。\n啟動：對本縱列的單位造成{damage}點穿透傷害。"
+  "Stack\nArmor +{nearArmor} against attacks from nearby lanes.\nActivate: Jump, even Locked.\nActivate: {damage} Pierce damage to this lane's Units.": "堆疊\n對來自本縱列或相鄰縱列的攻擊，護甲+{nearArmor}。\n啟動：跳躍，即使被鎖定。\n啟動：對本縱列的單位造成{damage}點穿透傷害。"
   "Stack\nAura: Units have Can't Defend and +{attack} Attack.\nAfter your opponent summons a Unit, a random friendly Unit attacks it.": "堆疊\n光環：單位無法守備且攻擊力+{attack}。\n在你對手召喚一個單位後，一個隨機友方單位攻擊它。"
   "Stack\nAura: Units have Can't Defend and +{attack} Attack.\nAfter your opponent summons a Unit, your Units each attack it.": "堆疊\n光環：單位無法守備且攻擊力+{attack}。\n在你對手召喚一個單位後，你的每個單位都攻擊它。"
   "Stack\nPlayable on either side.\nCry: If you played this on your opponent's side, it becomes a {shrink}/{shrink}. Destroy the Units beneath this.": "堆疊\n可打出到任意一方。\n戰吼：如果你將此牌打出到你對手的一方，它變為{shrink}/{shrink}。摧毀此單位下方的單位。"
@@ -828,7 +828,7 @@ sentences:
   "Summon a Rush Token.": "召喚一個突襲衍生物。"
   "Summon a random Felinor.": "召喚一個隨機貓族。"
   "Summon an AI Girlfriend": "召喚一個AI女友"
-  "Summon from deck, scanning top down": "從牌堆頂開始往下尋找，召喚一個單位"
+  "Summon from deck, scanning top down": "從牌堆頂開始往下尋找，召喚第一張符合條件的永久物"
   "Summon {n} Claude's Datacenters": "召喚{n}個Claude的資料中心"
   "Summon {n} Radiant Yile's Viruses for your opponent": "為你的對手召喚{n}個光輝伊樂病毒"
   "Survive The First Winter by casting it": "施放第一個冬天並熬過它"
@@ -3042,8 +3042,8 @@ cards:
   meditative-025:
     from: "52b3b5c2-c7e50611"
     name: "青眼白貓族"
-    base: "獻祭2\n免疫基於種族標籤的仇恨。"
-    radiant: "獻祭2，不可變\n免疫基於種族標籤的仇恨。"
+    base: "獻祭2\n免疫基於種族標籤的有害效果。"
+    radiant: "獻祭2，不可變\n免疫基於種族標籤的有害效果。"
   meditative-026:
     from: "531d5259-6d60aecf"
     name: "另一種命運"
@@ -3267,10 +3267,10 @@ cards:
   meditative-057:
     from: "41583b83-9b6b750d"
     name: "蹭流量爆擊王"
-    base: "連擊：將你在這張牌之前打出的牌移回手牌。"
-    radiant: "連擊：將你在這張牌之前打出的牌移回手牌。使其變為光輝。"
+    base: "連擊：將你在這張牌之前打出的上一張牌移回手牌。"
+    radiant: "連擊：將你在這張牌之前打出的上一張牌移回手牌。使其變為光輝。"
     previews:
-      "the card you played before this": "你在這張牌之前打出的牌"
+      "the card you played before this": "你在這張牌之前打出的上一張牌"
   meditative-058:
     from: "b9b73877-f94143e4"
     name: "永久低年級生"
@@ -3572,8 +3572,8 @@ cards:
   meditative-099:
     from: "dd0a99ce-09101aa5"
     name: "偏執"
-    base: "光環：你的法術擁有隱匿。你以背面朝上設置的法術在設置時和揭示時都會結算。\n戰吼：抽{draw}張牌。"
-    radiant: "光環：你的法術擁有隱匿。你以背面朝上設置的法術在設置時和揭示時都會結算。你揭示的法術擁有回音+{echo}。\n戰吼：抽{draw}張牌。"
+    base: "光環：你的法術擁有隱匿。你背面朝上放置的法術在放置時和揭示時都會結算。\n戰吼：抽{draw}張牌。"
+    radiant: "光環：你的法術擁有隱匿。你背面朝上放置的法術在放置時和揭示時都會結算。你揭示的法術擁有回音+{echo}。\n戰吼：抽{draw}張牌。"
   meditative-100:
     from: "e250f71c-6a00f6a5"
     name: "油頭小子"
@@ -3606,7 +3606,7 @@ cards:
     from: "661ce90f-1fc49ddc"
     name: "車庫拍賣"
     base: "以幸運幣填滿你的手牌，然後丟棄你的手牌。"
-    radiant: "重複{rounds}次：以幸運幣填滿你的手牌，然後丟棄你的手牌。"
+    radiant: "執行以下效果{rounds}次：以幸運幣填滿你的手牌，然後丟棄你的手牌。"
   meditativeplus-001-4:
     from: "63e5b06d-8869d0b1"
     name: "練腿日"
@@ -3778,7 +3778,7 @@ cards:
     from: "37d8a3bb-23d565ae"
     name: "奧利維安蒼穹"
     base: "發現一張終點牌。若你的牌堆為空，其消耗為({setCost})。"
-    radiant: "發現一張終點牌。若你的牌堆為空，其消耗為({setCost})。若這張牌同時也是你手牌中的最後一張牌，當你打出它時，你贏得對局。"
+    radiant: "發現一張終點牌。若你的牌堆為空，其消耗為({setCost})。若這張牌同時也是你手牌中的最後一張牌，當你打出發現的那張牌時，你贏得對局。"
   stinkyscape-004-1:
     from: "be045bd5-afa1481a"
     name: "永別"
@@ -3824,8 +3824,8 @@ cards:
   stinkyscape-007:
     from: "d7b0bec6-cbacad5c"
     name: "驚天大劫案"
-    base: "戰吼：獲得一張隨機的讚譽單位牌和一張隨機的軟糖豆牌。\n任務：第1階段，入夥。使一個讚譽單位變為光輝。獎勵：召喚一個隨機的讚譽單位。\n任務：第2階段，同袍情誼。使2個由你控制的讚譽單位死亡。獎勵：重複{finds}次：隨機將一張發現異常！置入你的手牌，或獲得一張隨機的Stinkyscape資源。\n任務：第3階段，搬空金庫。奪取一張敵方的牌。獎勵：奪取你對手的法力水晶，即使超過5個。"
-    radiant: "戰吼：獲得一張隨機的光輝讚譽單位牌和一張隨機的光輝軟糖豆牌。\n任務：第1階段，入夥。使一個讚譽單位變為光輝。獎勵：召喚一個隨機的光輝讚譽單位。\n任務：第2階段，同袍情誼。使2個由你控制的讚譽單位死亡。獎勵：重複{finds}次：隨機將一張光輝發現異常！置入你的手牌，或獲得一張隨機的光輝Stinkyscape資源。\n任務：第3階段，搬空金庫。奪取一張敵方的牌。獎勵：奪取你對手的法力水晶，即使超過5個。"
+    base: "戰吼：獲得一張隨機的讚譽單位牌和一張隨機的軟糖豆牌。\n任務：第1階段，入夥。使一個讚譽單位變為光輝。獎勵：召喚一個隨機的讚譽單位。\n任務：第2階段，同袍情誼。使2個由你控制的讚譽單位死亡。獎勵：執行以下效果{finds}次：隨機將一張發現異常！置入你的手牌，或獲得一張隨機的Stinkyscape資源。\n任務：第3階段，搬空金庫。奪取一張敵方的牌。獎勵：奪取你對手的法力水晶，即使你的法力水晶因此超過5個。"
+    radiant: "戰吼：獲得一張隨機的光輝讚譽單位牌和一張隨機的光輝軟糖豆牌。\n任務：第1階段，入夥。使一個讚譽單位變為光輝。獎勵：召喚一個隨機的光輝讚譽單位。\n任務：第2階段，同袍情誼。使2個由你控制的讚譽單位死亡。獎勵：執行以下效果{finds}次：隨機將一張光輝發現異常！置入你的手牌，或獲得一張隨機的光輝Stinkyscape資源。\n任務：第3階段，搬空金庫。奪取一張敵方的牌。獎勵：奪取你對手的法力水晶，即使你的法力水晶因此超過5個。"
   stinkyscape-008:
     from: "eb1339e4-935dc089"
     name: "變出迷迭香脆餅"
@@ -4149,8 +4149,8 @@ cards:
   stinkyscape-057:
     from: "dcded6e3-00f267f7"
     name: "高射砲mk4"
-    base: "星艦組件\n啟動：對每個敵方單位造成隨機{least}到{most}點傷害，重複{rounds}次。"
-    radiant: "星艦組件\n啟動2：對每個敵方單位造成隨機{least}到{most}點傷害，重複{rounds}次。"
+    base: "星艦組件\n啟動：對每個敵方單位造成隨機{least}到{most}點傷害，共{rounds}次。"
+    radiant: "星艦組件\n啟動2：對每個敵方單位造成隨機{least}到{most}點傷害，共{rounds}次。"
   stinkyscape-058:
     from: "cca48b79-b36cfeb1"
     name: "光束砲mk5"
@@ -4169,8 +4169,8 @@ cards:
   stinkyscape-061:
     from: "dbded550-87331047"
     name: "高射砲mk5"
-    base: "幸運1，星艦組件\n啟動：對每個敵方單位造成隨機{least}到{most}點傷害，重複{rounds}次。"
-    radiant: "幸運1，星艦組件\n啟動2：對每個敵方單位造成隨機{least}到{most}點傷害，重複{rounds}次。"
+    base: "幸運1，星艦組件\n啟動：對每個敵方單位造成隨機{least}到{most}點傷害，共{rounds}次。"
+    radiant: "幸運1，星艦組件\n啟動2：對每個敵方單位造成隨機{least}到{most}點傷害，共{rounds}次。"
   stinkyscape-062:
     from: "4fd03ee3-fc18b53a"
     name: "採礦機mk1"
@@ -4255,12 +4255,12 @@ cards:
     from: "a9b7537c-1d6ee211"
     name: "奧札克"
     base: "戰吼：將一張隨機的礦工牌裝備到這張牌上。"
-    radiant: "戰吼：將一張隨機的光輝礦工牌裝備到這張牌上，重複{miners}次。"
+    radiant: "戰吼：將一張隨機的光輝礦工牌裝備到這張牌上，共{miners}次。"
   stinkyscape-079:
     from: "5357c2ac-f22b00c4"
     name: "虎鯨"
     base: "戰吼：從2張礦工牌中選擇一張，並將其裝備到這張牌上。\n加碼(+2)：提供的礦工牌為光輝。"
-    radiant: "戰吼：從2張礦工牌中選擇一張，並將其裝備到這張牌上，重複{miners}次。\n加碼(+2)：提供的礦工牌為光輝。"
+    radiant: "戰吼：從2張礦工牌中選擇一張，並將其裝備到這張牌上，共{miners}次。\n加碼(+2)：提供的礦工牌為光輝。"
   stinkyscape-080:
     from: "abc28031-d693e12a"
     name: "銀河"
@@ -4279,8 +4279,8 @@ cards:
   stinkyscape-083:
     from: "4feb09bf-b2386876"
     name: "光暈"
-    base: "戰吼：發現一張精良武器牌，並將其裝備到這張牌上，重複{weapons}次。"
-    radiant: "戰吼：發現一張史詩武器牌，並將其裝備到這張牌上，重複{weapons}次。"
+    base: "戰吼：發現一張精良武器牌，並將其裝備到這張牌上，共{weapons}次。"
+    radiant: "戰吼：發現一張史詩武器牌，並將其裝備到這張牌上，共{weapons}次。"
   stinkyscape-084:
     from: "06819462-b0aea0ba"
     name: "能量電池"
@@ -4784,7 +4784,7 @@ cards:
   stinkyscape-169:
     from: "4c11955c-16352874"
     name: "微型小行星"
-    base: "無法攻擊，無法守備\n死亡之聲：獲得{resources}張隨機的Stinkyscape資源。\n啟動：受到{selfDamage}點傷害。獻祭這張牌。"
+    base: "無法攻擊，無法守備\n死亡之聲：獲得{resources}張隨機的Stinkyscape資源。\n啟動：你的英雄受到{selfDamage}點傷害。獻祭這張牌。"
     radiant: "無法攻擊，無法守備\n死亡之聲：獲得{resources}張隨機的光輝Stinkyscape資源。\n啟動：獻祭這張牌。"
     previews:
       "random Stinkyscape Resource": "隨機的Stinkyscape資源"
@@ -4792,7 +4792,7 @@ cards:
   stinkyscape-170:
     from: "3741b51f-16352874"
     name: "中型小行星"
-    base: "無法攻擊，無法守備\n死亡之聲：獲得{resources}張隨機的Stinkyscape資源。\n啟動：受到{selfDamage}點傷害。獻祭這張牌。"
+    base: "無法攻擊，無法守備\n死亡之聲：獲得{resources}張隨機的Stinkyscape資源。\n啟動：你的英雄受到{selfDamage}點傷害。獻祭這張牌。"
     radiant: "無法攻擊，無法守備\n死亡之聲：獲得{resources}張隨機的光輝Stinkyscape資源。\n啟動：獻祭這張牌。"
     previews:
       "random Stinkyscape Resource": "隨機的Stinkyscape資源"
@@ -4800,7 +4800,7 @@ cards:
   stinkyscape-171:
     from: "a4b62c7d-16352874"
     name: "大型小行星"
-    base: "無法攻擊，無法守備\n死亡之聲：獲得{resources}張隨機的Stinkyscape資源。\n啟動：受到{selfDamage}點傷害。獻祭這張牌。"
+    base: "無法攻擊，無法守備\n死亡之聲：獲得{resources}張隨機的Stinkyscape資源。\n啟動：你的英雄受到{selfDamage}點傷害。獻祭這張牌。"
     radiant: "無法攻擊，無法守備\n死亡之聲：獲得{resources}張隨機的光輝Stinkyscape資源。\n啟動：獻祭這張牌。"
     previews:
       "random Stinkyscape Resource": "隨機的Stinkyscape資源"
@@ -4808,7 +4808,7 @@ cards:
   stinkyscape-172:
     from: "58e1b0f3-16352874"
     name: "巨型小行星"
-    base: "無法攻擊，無法守備\n死亡之聲：獲得{resources}張隨機的Stinkyscape資源。\n啟動：受到{selfDamage}點傷害。獻祭這張牌。"
+    base: "無法攻擊，無法守備\n死亡之聲：獲得{resources}張隨機的Stinkyscape資源。\n啟動：你的英雄受到{selfDamage}點傷害。獻祭這張牌。"
     radiant: "無法攻擊，無法守備\n死亡之聲：獲得{resources}張隨機的光輝Stinkyscape資源。\n啟動：獻祭這張牌。"
     previews:
       "random Stinkyscape Resource": "隨機的Stinkyscape資源"
@@ -4816,8 +4816,8 @@ cards:
   stinkyscape-173:
     from: "d7b85a34-e529576f"
     name: "廢棄香料塔"
-    base: "無法攻擊，無法守備\n死亡之聲：將{spices}張香料置入你的手牌。其消耗為({setCost})。\n啟動：受到{selfDamage}點傷害。獻祭這張牌。"
-    radiant: "無法攻擊，無法守備\n死亡之聲：將{spices}張光輝香料置入你的手牌。其消耗為({setCost})。\n啟動：受到{selfDamage}點傷害。獻祭這張牌。"
+    base: "無法攻擊，無法守備\n死亡之聲：將{spices}張香料置入你的手牌。其消耗為({setCost})。\n啟動：你的英雄受到{selfDamage}點傷害。獻祭這張牌。"
+    radiant: "無法攻擊，無法守備\n死亡之聲：將{spices}張光輝香料置入你的手牌。其消耗為({setCost})。\n啟動：你的英雄受到{selfDamage}點傷害。獻祭這張牌。"
   stinkyscape-174:
     from: "89f51861-c0b63bd8"
     name: "艾雷爾雷特"
@@ -5791,8 +5791,8 @@ cards:
   stinkyscapeplus-092:
     from: "a0cf139a-7d0cd907"
     name: "晶質石鱉"
-    base: "這張牌首次受到傷害並存活時，獲得{jade}點翠玉。"
-    radiant: "這張牌首次受到傷害並存活時，獲得{jade}點翠玉。"
+    base: "這張牌首次受到傷害並存活時，使你的翠玉指示物增加{jade}。"
+    radiant: "這張牌首次受到傷害並存活時，使你的翠玉指示物增加{jade}。"
     previews:
       "The first time this survives damage": "這張牌首次受到傷害並存活時"
   stinkyscapeplus-093:
@@ -6915,8 +6915,8 @@ cards:
   felinorsvshumans-084:
     from: "ee1edfd1-294d65aa"
     name: "𓃠"
-    base: "嘲諷，重生\n死亡之聲：獲得{jade}點翠玉。"
-    radiant: "返照，嘲諷，重生\n死亡之聲：獲得{jade}點翠玉。"
+    base: "嘲諷，重生\n死亡之聲：使你的翠玉指示物增加{jade}。"
+    radiant: "返照，嘲諷，重生\n死亡之聲：使你的翠玉指示物增加{jade}。"
   felinorsvshumans-085:
     from: "3847ef73-222bbdfa"
     name: "活體火焰藥水"
@@ -6935,8 +6935,8 @@ cards:
   felinorsvshumans-088:
     from: "8ec2735d-ddaa4ff3"
     name: "貓尾草"
-    base: "靈活，遠程，穿透\n免疫基於種族標籤的仇恨。"
-    radiant: "靈活，遠程，穿透，順劈\n免疫基於種族標籤的仇恨。"
+    base: "靈活，遠程，穿透\n免疫基於種族標籤的有害效果。"
+    radiant: "靈活，遠程，穿透，順劈\n免疫基於種族標籤的有害效果。"
   felinorsvshumans-089:
     from: "8e1cb414-d7a59285"
     name: "巨型貓族"
@@ -7325,8 +7325,8 @@ cards:
   felinorsvshumans-146:
     from: "f8f30cba-4a943a85"
     name: "抄襲：湧現行為"
-    base: "你在本局中每開始過一個回合，便使一個友方單位獲得+{buff}/+{buff}。"
-    radiant: "你在本局中每開始過一個回合，便使一個友方單位獲得+{buff}/+{buff}。"
+    base: "選擇一個友方單位。你在本局中每開始過一個回合，便使其獲得+{buff}/+{buff}。"
+    radiant: "選擇一個友方單位。你在本局中每開始過一個回合，便使其獲得+{buff}/+{buff}。"
     previews:
       "for each turn you've started this game": "你在本局中每開始過一個回合"
   felinorsvshumans-147:
@@ -7465,7 +7465,7 @@ cards:
     from: "f088b485-12e3f9d9"
     name: "抄襲：深層爬蟲"
     base: "回合開始時：從你的對手的牌堆中發現一張牌。"
-    radiant: "回合開始時：從你的對手的牌堆中發現一張牌，重複三次。"
+    radiant: "回合開始時：從你的對手的牌堆中發現一張牌，共三次。"
   felinorsvshumans-172:
     from: "32f91bd8-2f61f426"
     name: "抄襲：指數"
@@ -7734,8 +7734,8 @@ cards:
   stinkyscapeplusplus-024:
     from: "2acea8ee-9fcae9f6"
     name: "軟糖豆罐"
-    base: "回合開始時：施放一張隨機的軟糖豆牌。其目標皆為有益目標。"
-    radiant: "回合開始時：施放一張隨機的光輝軟糖豆牌。其目標皆為有益目標。"
+    base: "回合開始時：施放一張隨機的軟糖豆牌。其目標會以對你有益的方式選擇。"
+    radiant: "回合開始時：施放一張隨機的光輝軟糖豆牌。其目標會以對你有益的方式選擇。"
   stinkyscapeplusplus-025:
     from: "fe7662b8-f6b5ba19"
     name: "軟糖豆碎屑"
@@ -8242,8 +8242,8 @@ cards:
   vainglorious-065:
     from: "cee0d798-a2c484f6"
     name: "發條"
-    base: "法術傷害+1\n回合結束時：你的手牌中的一張隨機牌消耗減少({discount})點，重複{times}次。受法術傷害加成。"
-    radiant: "法術傷害+2\n回合結束時：你的手牌中的一張隨機牌消耗減少({discount})點，重複{times}次。受法術傷害加成。"
+    base: "法術傷害+1\n回合結束時：你的手牌中的一張隨機牌消耗減少({discount})點，共{times}次。受法術傷害加成。"
+    radiant: "法術傷害+2\n回合結束時：你的手牌中的一張隨機牌消耗減少({discount})點，共{times}次。受法術傷害加成。"
   vainglorious-066:
     from: "5ff0d5f3-dc5b9315"
     name: "男爵"
@@ -8352,8 +8352,8 @@ cards:
   vainglorious-080-3:
     from: "db73818f-4725f8d3"
     name: "機械故障mk1"
-    base: "以下其中一項（製作時隨機固定）：一個單位獲得無視嘲諷；從任一放逐區發現一張牌並使其變為光輝；你的英雄獲得護甲+{armor}，且無法降低；或將一張來自遊戲中任何地方的牌置入你的手牌，稀有的優先。"
-    radiant: "抉擇：一個單位獲得無視嘲諷；從任一放逐區發現一張牌並使其變為光輝；你的英雄獲得護甲+{armor}，且無法降低；或將一張來自遊戲中任何地方的牌置入你的手牌，稀有的優先。"
+    base: "以下其中一項（製作時隨機固定）：一個單位獲得無視嘲諷；從雙方放逐區發現一張牌並使其變為光輝；你的英雄獲得護甲+{armor}，且無法降低；或將一張來自遊戲中任何地方的牌置入你的手牌，優先罕見的牌。"
+    radiant: "抉擇：一個單位獲得無視嘲諷；從雙方放逐區發現一張牌並使其變為光輝；你的英雄獲得護甲+{armor}，且無法降低；或將一張來自遊戲中任何地方的牌置入你的手牌，優先罕見的牌。"
   vainglorious-080-4:
     from: "dc738322-fdb802e9"
     name: "機械故障mk2"
@@ -8521,8 +8521,8 @@ cards:
   vainglorious-099:
     from: "9d1b4aae-6eca7045"
     name: "榮耀"
-    base: "將{items}張隨機的道具牌置入你的手牌。每張擁有「分解：其他牌的消耗減少({discount})點。」"
-    radiant: "將{items}張隨機的光輝道具牌置入你的手牌。每張擁有「分解：其他牌的消耗減少({discount})點。」"
+    base: "將{items}張隨機的道具牌置入你的手牌。每張擁有「分解：其餘道具牌的消耗減少({discount})點。」"
+    radiant: "將{items}張隨機的光輝道具牌置入你的手牌。每張擁有「分解：其餘道具牌的消耗減少({discount})點。」"
   vainglorious-100:
     from: "9b6c0baf-0b6059a8"
     name: "街頭魔術師"
@@ -8532,7 +8532,7 @@ cards:
     from: "9ca80b1b-0ff788cf"
     name: "VG道具商店"
     base: "開啟道具商店。你有{gold}枚金幣可用於購買其中的道具，其中總有一個重鑄器。"
-    radiant: "開啟道具商店。你有{gold}枚金幣可用於購買其中的道具，其中總有一個重鑄器。你可以討價還價。"
+    radiant: "開啟道具商店。你有{gold}枚金幣可用於購買其中的道具，其中總有一個重鑄器。你可以用你手牌中的牌以物易物。"
   vainglorious-102:
     from: "249feda0-152d806d"
     name: "J馬遜J會員"
@@ -10347,8 +10347,8 @@ cards:
   infiniteassault-196:
     from: "45dd5a64-4a943a85"
     name: "湧現行為"
-    base: "你在本局中每開始過一個回合，便使一個友方單位獲得+{buff}/+{buff}。"
-    radiant: "你在本局中每開始過一個回合，便使一個友方單位獲得+{buff}/+{buff}。"
+    base: "選擇一個友方單位。你在本局中每開始過一個回合，便使其獲得+{buff}/+{buff}。"
+    radiant: "選擇一個友方單位。你在本局中每開始過一個回合，便使其獲得+{buff}/+{buff}。"
     previews:
       "for each turn you've started this game": "你在本局中每開始過一個回合"
   infiniteassault-197:
