@@ -74383,7 +74383,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10462": {
+        "at": "2026-12-30T19:32:17Z",
+        "why": "Confirmed Outcome::text Compared prints only aggregates at crates/tools/src/compare_ai.rs:310-327 while Deal already holds both results and seats, so listing decided deals gives triage replayable seeds."
+      }
+    },
     "auto_approved": [
       "2026-12-29T19:59:22Z",
       "2026-12-29T19:59:22Z",
