@@ -22,6 +22,7 @@ const ENTRY_URL = `${ORIGIN}/assets/index-test.js`;
 const ENGLISH = "Your browser is too old for JackiOh. Update it, or try another one.";
 const CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
 const SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
+const VIETNAMESE = "Trình duyệt của bạn quá cũ để chạy JackiOh. Hãy cập nhật hoặc thử trình duyệt khác.";
 
 /** What the browser under the script has: all of it, or one thing missing. */
 type Browser = { lookbehind?: boolean; findLast?: boolean; modules?: boolean; language?: string; languages?: string[] };
@@ -196,6 +197,25 @@ describe("public/old-browser.js (#9591)", () => {
       window.localStorage.clear();
       if (saved !== null) window.localStorage.setItem(LOCALE_STORAGE_KEY, saved);
       load({ modules: false, language, languages });
+      await vi.advanceTimersByTimeAsync(WAIT_MS);
+      expect(lines().map((line) => line.textContent), name).toEqual([expected]);
+      expect(lines().map((line) => line.getAttribute("lang")), name).toEqual([lang]);
+      lines()[0]?.remove();
+    }
+  });
+
+  it("R9591000 says it in Vietnamese for a Vietnamese browser and a saved choice of Vietnamese", async () => {
+    const cases: [name: string, saved: string | null, languages: string[], expected: string, lang: string][] = [
+      ["a Vietnamese browser with nothing saved", null, ["vi-VN"], VIETNAMESE, "vi"],
+      ["a saved choice of Vietnamese", "vi", ["en-US"], VIETNAMESE, "vi"],
+      ["a Vietnamese browser behind French", null, ["fr-FR", "vi"], VIETNAMESE, "vi"],
+      ["a saved choice of English in a Vietnamese browser", "en", ["vi-VN"], ENGLISH, "en"],
+    ];
+    for (const [name, saved, languages, expected, lang] of cases) {
+      document.documentElement.setAttribute("lang", "en");
+      window.localStorage.clear();
+      if (saved !== null) window.localStorage.setItem(LOCALE_STORAGE_KEY, saved);
+      load({ modules: false, languages });
       await vi.advanceTimersByTimeAsync(WAIT_MS);
       expect(lines().map((line) => line.textContent), name).toEqual([expected]);
       expect(lines().map((line) => line.getAttribute("lang")), name).toEqual([lang]);

@@ -103,7 +103,11 @@ describe("R9964001 what stands beside a card", () => {
     }
   });
 
-  it.each(["zh-CN", "es"] as const)("R9964001 a reader of %s has the same words and cards explained as one of English", async (locale) => {
+  it.each([
+    ["zh-CN", "普通葡萄", "亡语"],
+    ["es", "Uva Normal", "Estertor"],
+    ["vi", "Nho Thường", "Trăng Trối"],
+  ] as const)("R9964001 a reader of %s has the same words and cards explained as one of English", async (locale, normalGrape, dying) => {
     const explained = (): string[] =>
       everyCard().flatMap((id) => faces(id).map((card) => `${id} ${String(card.radiant)}: ${(bgFace(card)?.glossary ?? []).map((entry) => entry.id).sort().join()}`));
     const english = explained();
@@ -111,9 +115,9 @@ describe("R9964001 what stands beside a card", () => {
     await setLocale(locale);
     expect(explained()).toEqual(english);
     const grape = bgFace({ id: "bg-felinor-forager", radiant: false })?.glossary.find((entry) => entry.id === "bg-normal-grape");
-    expect(grape?.label).toBe(locale === "es" ? "Uva Normal" : "普通葡萄");
+    expect(grape?.label).toBe(normalGrape);
     const death = bgFace({ id: "bg-felinor-forager", radiant: false })?.glossary.find((entry) => entry.id === "Death");
-    expect([death?.label, death?.rule]).toEqual(locale === "es" ? ["Estertor", t("When this dies in a fight")] : ["亡语", t("When this dies in a fight")]);
+    expect([death?.label, death?.rule]).toEqual([dying, t("When this dies in a fight")]);
     expect(death?.rule).not.toBe("When this dies in a fight");
   });
 
