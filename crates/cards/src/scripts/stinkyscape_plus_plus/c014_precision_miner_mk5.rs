@@ -2,7 +2,7 @@
 //! Discover `resources` Resources one after another, each gained into the hand; `script_before_10343` one a use,
 //! twice a turn.
 
-use crate::scripts::series::precision_miner;
+use crate::scripts::series::{gathering, precision_miner};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplusplus-014";
@@ -10,7 +10,7 @@ pub const ID: &str = "stinkyscapeplusplus-014";
 const USES_BEFORE_10343: i32 = 2;
 
 pub fn script() -> CardScripts {
-    precision_miner::gathering()
+    gathering::precision_miner()
 }
 
 pub fn script_before_10343() -> CardScripts {

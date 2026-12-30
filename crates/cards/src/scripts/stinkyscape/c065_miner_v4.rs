@@ -2,7 +2,7 @@
 //! R5680001, R77, R102, R482, R1872000, R384, R1840002, R2250000, R5382003, R10343012, R767000). Lucky 1 is catalog
 //! data. `script_before_5382` keeps Activate 3 with no Lucky.
 
-use crate::scripts::series::miner;
+use crate::scripts::series::{gathering, miner};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-065";
@@ -14,7 +14,7 @@ const USES_BEFORE_10343: i32 = 2;
 const USES_BEFORE_5382: i32 = 3;
 
 pub fn script() -> CardScripts {
-    miner::gathering()
+    gathering::miner()
 }
 
 /// R767000: before #10343, a Resource a use.
