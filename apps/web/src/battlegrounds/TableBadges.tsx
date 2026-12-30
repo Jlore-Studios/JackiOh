@@ -3,8 +3,9 @@
 // whole width for the name, art and stats. Unlike that stack this badge holds marks only: a
 // `BgCardView` names no activations, so there is no control to move. It draws the face's own marks
 // (`keywordChips`' split, `BoardMarks`) and folds the rest into the face's "+n" unconditionally: a
-// table portrait is always tiny, so there is no room to measure for. TableFace.tsx renders it only
-// on the phone portrait layout; everywhere else the chips stay on the face.
+// table portrait is always tiny, so there is no room to measure for. Its caller (`BgCard`,
+// `WatchedShop`'s card, the drag ghost) renders it only on the phone portrait layout, as a sibling of
+// the `aria-hidden` face span inside the card's own box; everywhere else the chips stay on the face.
 
 import type { ReactElement } from "react";
 

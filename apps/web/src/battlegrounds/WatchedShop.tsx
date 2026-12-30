@@ -13,12 +13,14 @@ import { useInspectTrigger } from "../cards/inspect/index.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
 import { watchedHandPlace, watchedZonePlace } from "../game/placeWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { usePhonePortrait } from "../game/phoneBar.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { Backdrop } from "./shop/Backdrop.tsx";
 import { faceWords } from "./BgCard.tsx";
 import { Coin } from "./Coin.tsx";
 import { ShopClock } from "./ShopClock.tsx";
 import { Standings, seatName } from "./Standings.tsx";
+import TableBadges from "./TableBadges.tsx";
 import { TableFace } from "./TableFace.tsx";
 import { TierStars } from "./TierStars.tsx";
 import { bgFace } from "./face.ts";
@@ -38,6 +40,11 @@ function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; 
   const seat = useBattlegrounds().view.seat;
   const wear = useSeatLoadout(sold ? null : seat);
   const face = bgFace(card, locale);
+  // #10444: beside the hidden face, never inside it, so the "+n" stays a tab stop (axe
+  // `aria-hidden-focus`). It stays inside the card's own box (its positioning context); the card root
+  // keeps `role="img"` and the plain marks stay hidden with the face.
+  const portrait = usePhonePortrait();
+  const badged = table && face !== null && portrait;
   const inspect = useInspectTrigger(face === null ? null : { key: `bg-watched-${String(card.uid)}`, face }, { touchSheet: true });
   const words = [face === null ? t("Trap") : faceWords(face), ...(sold ? [t("{amount} gold", { amount: formatNumber(card.gold) })] : [])];
   return (
@@ -54,6 +61,7 @@ function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; 
         <span className="bg-card__face" aria-hidden="true">
           {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={sold} /> : <CardFace face={face} />}
         </span>
+        {badged && face !== null ? <TableBadges face={face} /> : null}
         {sold && (
           <span className="bg-price" aria-hidden="true">
             <Coin amount={card.gold} />

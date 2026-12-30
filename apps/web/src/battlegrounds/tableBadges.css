@@ -11,7 +11,7 @@
   position: absolute;
   z-index: var(--z-popover);
   /* Below the compact face's cost gem (cards.css: 30cqw tall at 1cqh on a small face, which a table
-     portrait is): the corner alone would paint over the tier the badge claims to keep clear, and the
+     portrait is): the corner alone would paint over the gem the badge claims to keep clear, and the
      duel hides its gem under its stack instead (board.css). Here the tier stays visible. */
   inset-block-start: calc(2px + 32cqmin);
   inset-inline-start: 2px;
@@ -19,13 +19,28 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-1);
+  /* The column stops above the name plate, as a face's own chip column does (cards.css, `.cf
+     .keywords`): the portrait is so small that three chips, or two and a "+n", would otherwise cover
+     the name and reach the attack gem. What does not fit wraps into a second column over the art, as
+     the face's does, instead of covering the name. `100%` is the card's own height (the badge's
+     containing block is `.bg-card`); the subtractions mirror the face's: the badge's own top, then the
+     stat gem and the name plate, in the face's units, which read the card's box as the badge's `cq`
+     units read its zone. */
+  max-height: calc(100% - (2px + 32cqmin) - var(--mf-stat, 28cqmin) - var(--mf-plate, 11cqh));
+  flex-wrap: wrap;
+  align-content: flex-start;
+  overflow: visible;
   pointer-events: none;
 }
 
 /* A Unit's portrait wears the minion gem instead (cards.css: 24cqmin tall at 0.5cqh), so its badge
-   starts higher, still below the gem and clear of the price, the pieces and the stats. */
+   starts higher, still below the gem and clear of the price, the pieces and the stats. Its room runs
+   to the same foot: the face's own stat and plate (cards.css, `--mf-stat` and `--mf-plate` on
+   `.cf[data-layout="minion"]`), which the badge, a sibling of the face, cannot inherit, so they are
+   restated. */
 .bg-card[data-table="unit"] .table-badges {
   inset-block-start: calc(2px + 22cqmin);
+  max-height: calc(100% - (2px + 22cqmin) - min(30cqmin, 26cqh) - max(11cqh, 10px));
 }
 
 /* The marks' wrapper is no box: each mark is a flex item of the badge, as in the phone's stack,
@@ -41,4 +56,24 @@
 /* Flex items keep their own size: the column never squeezes a chip. */
 .table-badges :is(.keyword, .cf-kw-more, .board-marks) {
   flex: none;
+}
+
+/* R8394000: the Durability icon rides outside the column, at the card's right edge halfway down, as
+   the phone's stack rides it at its zone's (board.css): the keyword column's room and fold never count
+   it, and it keeps clear of the gems, the price, the pieces, the stats and the name. `100cqw` is the
+   zone's width, which the card fills where the badge draws, so the mark's right edge lands at the
+   card's right edge less the badge's own inset. */
+.table-badges .board-marks {
+  position: absolute;
+  top: 48cqh;
+  left: calc(100cqw - 4px);
+  transform: translateX(-100%);
+}
+
+/* A face's fold takes no press band: a card is exempt from R2122000's hit area (cards.css, `.cf
+   button.cf-kw-more::before`), and the same holds beside the face. The global band (index.css) would
+   centre 44px on the chip, reaching past the portrait's middle and into the lane beside it, taking the
+   card's own taps to open the bubble; here, as on the face, the chip alone takes the press. */
+.table-badges button.cf-kw-more::before {
+  content: none;
 }

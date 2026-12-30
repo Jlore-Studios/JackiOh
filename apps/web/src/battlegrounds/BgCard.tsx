@@ -11,9 +11,11 @@ import { CardFace, type FaceModel } from "../cards/index.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { usePhonePortrait } from "../game/phoneBar.ts";
 import { Coin } from "./Coin.tsx";
 import { bgFace, shipWords } from "./face.ts";
 import type { Pieces } from "./shop/pieces.ts";
+import TableBadges from "./TableBadges.tsx";
 import { TableFace } from "./TableFace.tsx";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
@@ -64,6 +66,10 @@ export function BgCard({ card, table = false, sold = false, own = false, selecte
   const wear = useSeatLoadout(own ? seat : null);
   const face = bgFace(card, locale);
   const key = `bg-${testId ?? bgTestid.card(card.uid)}`;
+  // #10444: the caller's badge below stands beside the hidden face, never inside it, so the "+n" stays
+  // a tab stop (axe `aria-hidden-focus`) while the plain marks stay hidden with the face.
+  const portrait = usePhonePortrait();
+  const badged = table && face !== null && portrait;
   const inspect = useInspectTrigger(face === null ? null : { key, face }, { touchSheet: true });
   const completes = card.completes === true;
   const kept = sold && card.kept === true;
@@ -107,6 +113,7 @@ export function BgCard({ card, table = false, sold = false, own = false, selecte
         <span className="bg-card__face" aria-hidden="true">
           {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={sold} /> : <CardFace face={face} />}
         </span>
+        {badged && face !== null ? <TableBadges face={face} /> : null}
         {sold && (
           <span className="bg-price">
             <Coin amount={card.gold} />
@@ -146,12 +153,16 @@ export function HeldCard({ card, table, own }: { card: BgCardView; table: boolea
   const seat = useBattlegrounds().view.seat;
   const wear = useSeatLoadout(own ? seat : null);
   const face = bgFace(card, locale);
+  // #10444: the drag ghost draws the same portrait path, badge beside the face as on the table.
+  const portrait = usePhonePortrait();
+  const badged = table && face !== null && portrait;
   return (
     <TheirCopy loadout={wear}>
       <div className="bg-card" data-table={table ? (face?.type === "Unit" ? "unit" : "card") : undefined} data-radiant={card.radiant ? "true" : undefined}>
         <span className="bg-card__face">
           {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={!own} /> : <CardFace face={face} />}
         </span>
+        {badged && face !== null ? <TableBadges face={face} /> : null}
       </div>
     </TheirCopy>
   );

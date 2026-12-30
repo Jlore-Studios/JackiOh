@@ -11,10 +11,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BgCardView } from "@jackioh/run";
 
+import type { FaceModel } from "../cards/index.ts";
 import { keywordChips } from "../cards/MinionFace.tsx";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import { stubPhonePortrait } from "../test/phoneBar.ts";
 import { BgCard } from "./BgCard.tsx";
+import TableBadges from "./TableBadges.tsx";
 import { TableFace } from "./TableFace.tsx";
 import { bgFace } from "./face.ts";
 import { BattlegroundsContext } from "./store.ts";
@@ -47,11 +49,24 @@ function showLane(unit: BgCardView, onPick: () => void = () => undefined): void 
   );
 }
 
+/** As a table caller draws it on phone portrait (`BgCard`, `WatchedShop`'s card, the drag ghost): the
+    face hidden, the badge beside it inside the card, never inside the hidden span. */
+function showTableFace(card: BgCardView, face: FaceModel): void {
+  render(
+    <span className="bg-card">
+      <span className="bg-card__face" aria-hidden="true">
+        <TableFace card={card} face={face} sold />
+      </span>
+      <TableBadges face={face} />
+    </span>,
+  );
+}
+
 /** A watched-shop portrait draws the same shared path: `TableFace`, with its price and no press. */
 function showWatched(unit: BgCardView): void {
   const face = bgFace(unit);
   if (face === null) throw new Error("no face");
-  render(<TableFace card={unit} face={face} sold />);
+  showTableFace(unit, face);
 }
 
 const portrait = (): HTMLElement => screen.getByTestId("lane-portrait");
@@ -104,7 +119,7 @@ describe("#10444 a phone's table portrait stands its keyword chips and marks bes
     // No entry of the pool names Durability, so the face wears a gained one, as a Unit's would:
     // what matters here is the branch's wiring, the marks off the face and into the badge.
     const face = { ...base, keywords: [{ kind: "Durability", n: 2 } as const], keywordWords: ["Durability 2"] };
-    render(<TableFace card={backrow} face={face} sold />);
+    showTableFace(backrow, face);
     const drawn = document.querySelector(".cf") ?? (() => { throw new Error("no face"); })();
     expect(drawn.querySelector(".board-marks"), "no marks on the face").toBeNull();
     const badge = document.querySelector(".table-badges");
@@ -139,6 +154,63 @@ describe("#10444 a phone's table portrait stands its keyword chips and marks bes
     expect(body(".table-badges")).not.toContain("inset-block-start: 2px;");
     expect(body(".table-badges")).toContain("32cqmin");
     expect(body('.bg-card[data-table="unit"] .table-badges')).toContain("22cqmin");
+  });
+
+  it("the +n takes no 44px press band: the chip alone takes the press, as on the face", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const sheet = readFileSync(join(here, "tableBadges.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
+    const start = sheet.indexOf(".table-badges button.cf-kw-more::before {");
+    expect(start, "the band override").toBeGreaterThanOrEqual(0);
+    const rule = sheet.slice(start, sheet.indexOf("}", start)).replace(/\s+/g, " ");
+    // index.css centres a --hit-min band on every small button; on the face cards.css already opts out
+    // (`content: none`), since a band over the art would take the card's own taps. The badge opts out
+    // the same way: its band would span past the portrait's middle and into the lane beside it.
+    expect(rule).toContain("content: none;");
+  });
+
+  it("the column stops above the name plate and wraps, and Durability rides out of the column", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const sheet = readFileSync(join(here, "tableBadges.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
+    const body = (selector: string): string => {
+      const start = sheet.indexOf(`${selector} {`);
+      expect(start, selector).toBeGreaterThanOrEqual(0);
+      return sheet.slice(start, sheet.indexOf("}", start)).replace(/\s+/g, " ");
+    };
+    // jsdom draws no boxes, so the sheet's own bound is what pins the clearance: the card's own height
+    // less the badge's top, the stat gem and the name plate, as the face's own column bounds itself
+    // (cards.css, `.cf .keywords`). What does not fit wraps into a second column over the art.
+    expect(body(".table-badges")).toContain("max-height: calc(100% - (2px + 32cqmin)");
+    expect(body(".table-badges")).toContain("var(--mf-stat");
+    expect(body(".table-badges")).toContain("var(--mf-plate");
+    expect(body(".table-badges")).toContain("flex-wrap: wrap;");
+    expect(body('.bg-card[data-table="unit"] .table-badges')).toContain("max-height: calc(100% - (2px + 22cqmin)");
+    expect(body('.bg-card[data-table="unit"] .table-badges')).toContain("min(30cqmin, 26cqh)");
+    expect(body('.bg-card[data-table="unit"] .table-badges')).toContain("max(11cqh, 10px)");
+    // Durability stands at the card's right edge halfway down, outside the column's flow and fold, as
+    // the phone's stack stands it at its zone's (board.css), clear of the gems, the stats and the name.
+    expect(body(".table-badges .board-marks")).toContain("position: absolute;");
+  });
+
+  it("no focusable element sits under aria-hidden; the +n stays a tab stop beside the face", () => {
+    restore = stubPhonePortrait(true);
+    const focusable = 'button:not([disabled]), a[href], [role="button"], [tabindex]:not([tabindex="-1"])';
+    // The lane portrait: the real `BgCard`, badge beside its hidden face inside the card.
+    showLane(made(TRAINER, { keywords: [...MANY] }));
+    const root = portrait();
+    const hidden = root.querySelector('[aria-hidden="true"]');
+    expect(hidden, "the face stays hidden").not.toBeNull();
+    expect(hidden?.querySelector(focusable), "nothing focusable hidden").toBeNull();
+    const more = root.querySelector(".table-badges .cf-kw-more");
+    expect(more?.tagName, "the +n stays a button").toBe("BUTTON");
+    expect(more?.closest('[aria-hidden="true"]'), "beside the hidden face").toBeNull();
+    cleanup();
+    // The watched-shop portrait draws the same composition: face hidden, badge beside it.
+    showWatched(made(TRAINER, { keywords: [...MANY] }));
+    const watchedHidden = document.querySelector('[aria-hidden="true"]');
+    expect(watchedHidden?.querySelector(focusable), "nothing focusable hidden").toBeNull();
+    const watchedMore = document.querySelector(".table-badges .cf-kw-more");
+    expect(watchedMore?.tagName, "the +n stays a button").toBe("BUTTON");
+    expect(watchedMore?.closest('[aria-hidden="true"]'), "beside the hidden face").toBeNull();
   });
 });
 
