@@ -57,6 +57,8 @@ const SET_DIRS: Readonly<Record<string, string>> = {
   "Puzzle Box": "puzzlebox",
   // R5865552: the Vainglorious+ set's Mythics, over their placeholder scenes.
   "Vainglorious+": "vaingloriousplus",
+  // §8.20: the Jlore Jlards set's Mythic.
+  "Jlore Jlards": "jlorejlards",
 };
 
 const FACES = [false, true] as const;

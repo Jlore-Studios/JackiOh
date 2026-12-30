@@ -2477,6 +2477,42 @@
       "radiant": {
         "en": "Stack, Flexible, Brittle 3.\nActivate 2: Move this under every other card in its zone, so the next one is on top. While it is under them, the top card has the same Activate, which brings this back to the top."
       }
+    },
+    "jlorejlards-029": {
+      "base": {
+        "en": "Cry: {cards|random card|random cards} in your opponent's hand, the one they will play next turn, becomes a Cursed Pig. Then put {pigs|Cursed Pig|Cursed Pigs} into their graveyard. A Cursed Pig is their card from then on, and takes Valor from them each time they draw it."
+      },
+      "radiant": {
+        "en": "Cry: {cards|random card|random cards} in your opponent's hand, the one they will play next turn, become Cursed Pigs. Then put {pigs|Cursed Pig|Cursed Pigs} into their graveyard. A Cursed Pig is their card from then on, and takes Valor from them each time they draw it."
+      }
+    },
+    "jlorejlards-031": {
+      "base": {
+        "en": "Cry: Choose one of the shop's draft piles whose price is no more than the mana you have left after playing this. Move {copies|copy|copies} from it to your hand. You pay nothing, and it takes no Buy. If the pile is then empty, take every copy of that card in your opponent's hand, deck and graveyard into your hand too."
+      }
+    },
+    "jlorejlards-032": {
+      "base": {
+        "en": "Cry: Count the Kwzki Cultists you own, in your hand, deck and graveyard and on the field, this one included. Gain {valor} Valor for each."
+      }
+    },
+    "jlorejlards-036": {
+      "base": {
+        "en": "This is set face-down and reveals when your opponent buys a card from the shop with mana, which a card bought with Prophet is not. A new copy of that card, Radiant if theirs is, goes to your graveyard. The shop's pile does not lose it."
+      },
+      "radiant": {
+        "en": "This is set face-down and reveals when your opponent buys a card from the shop with mana, which a card bought with Prophet is not. A new Radiant copy of that card goes to your graveyard. The shop's pile does not lose it."
+      }
+    },
+    "jlorejlards-037": {
+      "base": {
+        "en": "This is set face-down and reveals when your opponent pays ({price}) or more mana for a card in the shop, so a Radiant copy counts at its higher price. Put {pigs|Cursed Pig|Cursed Pigs} into their graveyard."
+      }
+    },
+    "jlorejlards-038": {
+      "base": {
+        "en": "At the start of each of your turns, you may buy {buys|more card|more cards} from the shop that turn, and you gain {prophet} Prophet, which buys cards from the shop's Prophet piles."
+      }
     }
   }
 }

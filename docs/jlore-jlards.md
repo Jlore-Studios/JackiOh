@@ -258,8 +258,10 @@ pub struct JlardsView { pub piles: Vec<PileView>, pub you: JlardsSideView, pub o
 
 // Effects for card scripts (each does nothing in a game without the mode)
 gain_valor, steal_valor, invoke, gain_buys, lock_pile, discount_next_buy, next_buy_to_hand, gain_card (to graveyard, hand or
-library top), gain_currency (JJ #1 to #4), choose_pile and chosen_pile (which pile a Lock names)
-// Read helpers: valor_of, prophet_of, buys_of, owned_cards_of
+library top), gain_currency (JJ #1 to #4), choose_pile and chosen_pile (which pile a Lock names; `affordable`
+// offers only the piles the player has the price of now), gain_cards (a number of one card),
+take_from_pile (copies to the hand that are not bought, R10372001), return_to_library_top (picked graveyard cards)
+// Read helpers: valor_of, prophet_of, buys_of, owned_cards_of, mana_purchase (a Bought event paid in mana, R10372000)
 ```
 
 The files are `pool.rs` (the pools and the copies a pile holds), `deal.rs` (the shop's deal and the starting decks), `shop.rs`

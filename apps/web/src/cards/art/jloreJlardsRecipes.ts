@@ -107,6 +107,120 @@ export const JLORE_JLARDS_SCENE_CARDS: readonly (readonly [string, readonly Scen
     { part: "coin", x: 74, y: 70, scale: 0.8 },
     { part: "coin", x: 26, y: 76, scale: 0.6 },
   ]],
+  // Baby Witch: a small figure in a hat too big for her, a cauldron and a piglet in the smoke.
+  ["jlorejlards-028", [
+    { part: "smoke", x: 60, y: 46, scale: 1.3 },
+    { part: "ink-person", x: 36, y: 62, scale: 1.3 },
+    { part: "hat", x: 36, y: 44, scale: 1.1 },
+    { part: "cauldron", x: 64, y: 72, scale: 1.4 },
+    { part: "boar", x: 64, y: 50, scale: 0.8 },
+  ]],
+  // Mother Witch: a tall one over a great cauldron, a hand of cards half turned to pigs.
+  ["jlorejlards-029", [
+    { part: "moon", x: 70, y: 28, scale: 1.2 },
+    { part: "ink-person", x: 50, y: 52, scale: 1.9 },
+    { part: "cauldron", x: 50, y: 80, scale: 1.6 },
+    { part: "card-fan", x: 24, y: 66, scale: 1.1 },
+    { part: "boar", x: 78, y: 70, scale: 1 },
+    { part: "flames", x: 50, y: 92, scale: 1 },
+  ]],
+  // Cult Recruiter: a smiling figure at a folding table, cookies and a stack of pamphlets.
+  ["jlorejlards-030", [
+    { part: "table", x: 50, y: 82, scale: 1.4 },
+    { part: "ink-person", x: 50, y: 54, scale: 1.6 },
+    { part: "pancakes", x: 32, y: 70, scale: 0.9 },
+    { part: "pages", x: 68, y: 68, scale: 1.1 },
+    { part: "banner", x: 80, y: 44, scale: 1 },
+  ]],
+  // Cult Leader: a hooded figure on a throne of crates, hands out, the crowd's coins flowing in.
+  ["jlorejlards-031", [
+    { part: "rune-circle", x: 50, y: 46, scale: 1.7 },
+    { part: "throne", x: 50, y: 60, scale: 1.6 },
+    { part: "ink-person", x: 50, y: 54, scale: 1.5 },
+    { part: "candle", x: 26, y: 64, scale: 1 },
+    { part: "candle", x: 74, y: 64, scale: 1 },
+    { part: "coin-stack", x: 30, y: 82, scale: 1 },
+    { part: "coin-stack", x: 70, y: 82, scale: 1 },
+    { part: "crowd", x: 50, y: 92, scale: 1.3 },
+  ]],
+  // Kwzki Cultist: three of the same robed figure in a row, one candle each.
+  ["jlorejlards-032", [
+    { part: "ink-person", x: 26, y: 62, scale: 1.3 },
+    { part: "ink-person", x: 50, y: 58, scale: 1.6 },
+    { part: "ink-person", x: 74, y: 62, scale: 1.3 },
+    { part: "candle", x: 38, y: 78, scale: 0.9 },
+    { part: "candle", x: 62, y: 78, scale: 0.9 },
+    { part: "rune", x: 50, y: 30, scale: 1.1 },
+  ]],
+  // Harbinger: a bell-ringer on a standing stone, a crow with a letter.
+  ["jlorejlards-033", [
+    { part: "eclipse", x: 60, y: 32, scale: 1.3 },
+    { part: "standing-stone", x: 50, y: 80, scale: 1.4 },
+    { part: "ink-person", x: 46, y: 54, scale: 1.5 },
+    { part: "temple-bell", x: 70, y: 52, scale: 1.1 },
+    { part: "crow", x: 26, y: 42, scale: 1.1 },
+  ]],
+  // Tilted Towers: two towers leaning on each other over a crater, cranes building them back.
+  ["jlorejlards-034", [
+    { part: "crater", x: 50, y: 86, scale: 1.4 },
+    { part: "tower", x: 36, y: 54, scale: 1.6 },
+    { part: "skyline", x: 56, y: 48, scale: 1.3 },
+    { part: "tower-crane", x: 74, y: 54, scale: 1.4 },
+    { part: "debris", x: 50, y: 78, scale: 1.2 },
+  ]],
+  // Midnight Raid: a gloved hand in a lit strongbox, a sack by it and the moon behind.
+  ["jlorejlards-035", [
+    { part: "moon", x: 74, y: 28, scale: 1.2 },
+    { part: "treasure-chest", x: 50, y: 68, scale: 1.6 },
+    { part: "gloved-hand", x: 46, y: 48, scale: 1.3 },
+    { part: "sack", x: 24, y: 72, scale: 1.2 },
+    { part: "lantern", x: 78, y: 68, scale: 1 },
+  ]],
+  // Ambush Bid: a paddle and a gavel over a parcel, eyes in the dark behind the counter.
+  ["jlorejlards-036", [
+    { part: "counter", x: 50, y: 84, scale: 1.3 },
+    { part: "parcel", x: 50, y: 64, scale: 1.4 },
+    { part: "hammer", x: 72, y: 54, scale: 1.3 },
+    { part: "eye", x: 24, y: 44, scale: 0.9 },
+    { part: "eye", x: 36, y: 42, scale: 0.9 },
+    { part: "playing-card", x: 24, y: 72, scale: 1 },
+  ]],
+  // Clipped Wings: a caged bird, cut feathers and shears under a price board.
+  ["jlorejlards-037", [
+    { part: "cell-bars", x: 50, y: 50, scale: 1.6 },
+    { part: "bird", x: 50, y: 52, scale: 1.2 },
+    { part: "blade", x: 28, y: 72, scale: 1.2 },
+    { part: "leaves", x: 70, y: 76, scale: 1.1 },
+    { part: "boar", x: 78, y: 60, scale: 0.8 },
+  ]],
+  // Temple Marketplace: a temple front with a stall on each step and offerings before it.
+  ["jlorejlards-038", [
+    { part: "sun-disc", x: 50, y: 30, scale: 1.3 },
+    { part: "temple", x: 50, y: 54, scale: 1.8 },
+    { part: "market-stall", x: 24, y: 74, scale: 1.1 },
+    { part: "market-stall", x: 76, y: 74, scale: 1.1 },
+    { part: "incense", x: 50, y: 82, scale: 1 },
+    { part: "coin-stack", x: 50, y: 92, scale: 0.9 },
+  ]],
+  // Prophesized Jlore: one vast coin in the sky like an eclipse, a city and its people under it.
+  ["jlorejlards-039", [
+    { part: "god-rays", x: 50, y: 34, scale: 1.6 },
+    { part: "halo", x: 50, y: 38, scale: 2 },
+    { part: "coin", x: 50, y: 40, scale: 2.3 },
+    { part: "crown", x: 50, y: 16, scale: 1.1 },
+    { part: "skyline", x: 50, y: 74, scale: 1.5 },
+    { part: "statue", x: 26, y: 72, scale: 1.1 },
+    { part: "statue", x: 74, y: 72, scale: 1.1 },
+    { part: "crowd", x: 50, y: 92, scale: 1.4 },
+  ]],
+  // The Unconcerned Lion: a big cat asleep on the counter, an unpaid bill under its paw.
+  ["jlorejlards-040", [
+    { part: "rug", x: 50, y: 86, scale: 1.4 },
+    { part: "panther", x: 50, y: 62, scale: 2 },
+    { part: "sun-disc", x: 50, y: 44, scale: 1.3 },
+    { part: "scroll", x: 28, y: 78, scale: 1 },
+    { part: "spiky-pillow", x: 74, y: 76, scale: 1 },
+  ]],
 ];
 
 /** Salts the stream that varies a market, so it shares no draw with the scene's own (scene.ts `SCENE_SALT`). */
