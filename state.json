@@ -9565,6 +9565,8 @@
       "stop_requested": false
     },
     "10305": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T04:11:18Z",
@@ -9578,8 +9580,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the replay scrubber's label follows the thumb while it is held\"} -->\n- ## What changed and why\n- Holding the replay scrubber moved the thumb but left the \"Step X of N \u00b7 Turn T\" readout on the applied step, so the toolbar named two steps at once. The toolbar already held the drag in local state and moved the board only on release; the parents just never heard the held value. The fix wires that \u2026\n- - [`ReplayToolbar.tsx`](apps/web/src/replay/ReplayToolbar.tsx): new optional `onScrub?(index | null)` notify-only callback \u2014 called with the held index on pointer-down/change, with `null` on release/cancel. `onGoTo` timing, `widest`/R9625000, and keyboard handling are untouched.\n- - [`ReplayPlayer.tsx`](apps/web/src/replay/ReplayPlayer.tsx): keeps a small preview index from the callback and labels the readout from the target step's turn via `cache.get(k)`, falling back to the applied step's turn when the target page isn't held yet. The board still follows `at`.\n- - [`DuosReplay.tsx`](apps/web/src/duos/DuosReplay.tsx): same wiring; the preview reads `steps[k].round` directly since all steps are in memory.\n- - New mid-drag tests in [`ReplayPlayer.test.tsx`](apps/web/src/replay/ReplayPlayer.test.tsx) (names the target step and turn, board unmoved, release lands in one remount) and [`DuosReplay.test.tsx`](apps/web/src/duos/DuosReplay.test.tsx) (same for step/round, plus cancel restores the applied label \u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/replay/ReplayPlayer.test.tsx` \u2014 45 passed, including the new mid-drag test.\n- - `pnpm --dir apps/web test src/duos/DuosReplay.test.tsx src/replay/ReplayToolbar.test.tsx` \u2014 27 passed, including the new B41 test; existing hold/release, keyboard, and widest assertions unchanged.\n- - `pnpm --dir apps/web typecheck` \u2014 clean (first attempt OOMed at Node's default 2 GB heap, an environment limit; reran with `NODE_OPTIONS=--max-old-space-size=8192` and it passed).\n- - `pnpm exec eslint` on all five touched files \u2014 clean; `cargo fmt --check` \u2014 clean; `cargo jackioh spec check` \u2014 ok (4723 rulings).\n- - `git status` shows exactly the five intended files.\n- ## Decisions the issue left open\n- - **Report, don't lift** (as the plan narrowed it): the `scrub` state stays in the toolbar with its existing `dropScrub`/`scrubbing`/pointercancel handling, and the callback is notify-only \u2014 it never calls `onGoTo`. Rejected lifting state into the players, which would have moved that hold/release m\u2026\n- - **Synchronous in-memory turn lookup, never a fold or fetch**: `cache.get` in 1v1, `steps[k].round` in Duos. Rejected `cache.load`/`turnOf` in the preview path \u2014 async, could hit the source, and could reorder against the release `show`.\n- - **No ruling**: a label preview with no rule, card, or engine semantic, so no `R10299xxx` note; `spec check` stays clean with no new citation.\n- Reviewers may want a second look at the `onScrubRef` in the toolbar: the `pointercancel` listener only re-subscribes when a hold starts, so it reads the callback through a ref while every other call site uses the fresh prop directly.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10299 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10299/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: retrying model turn in 1000ms (attempt 2/2): no first model event within 300000ms"
       },
       "issue": 10299,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T04:58:08Z",
         "from_run": "52676909400",
         "gates": [
           {
@@ -9698,7 +9703,14 @@
         "source": "build",
         "until": "2026-12-30T05:26:51Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-30T04:56:51Z",
+      "run_id": "pending:3b611b69-1798606658",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T04:58:08Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -43288,9 +43300,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T04:53:32Z",
+    "at": "2026-12-30T04:58:08Z",
     "url": "",
-    "what": "plan #9610 on claude-3"
+    "what": "review #10305 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-30T04:45:33Z",
