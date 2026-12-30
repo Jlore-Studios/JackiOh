@@ -1143,14 +1143,7 @@ fn holds_placeholder(state: &GameState) -> bool {
 
 /// The AI's one entry point. `None` when !ai_to_act(state, seat); a panic there is a counted fallback.
 pub fn decide(state: &GameState, seat: PlayerId, options: &mut AiOptions) -> Option<Decision> {
-    // DEMONSTRATION for #10154, never for main: half of its decisions are the skill miss.
-    let mut decided = decide_styled(state, seat, options, &AI_STYLE_EXACT)?;
-    if !crate::skill::plays_best(0.5, &mut options.rng)
-        && let Some(action) = crate::skill::skill_miss_action(state, seat, &mut options.rng)
-    {
-        decided.action = action;
-    }
-    Some(decided)
+    decide_styled(state, seat, options, &AI_STYLE_EXACT)
 }
 
 /// `decide` under `style` (R1452), the ladder bots' entry point; at `AI_STYLE_EXACT`, `decide` draw for draw.
