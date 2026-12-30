@@ -7204,5 +7204,7 @@
   "You start each combat with a Starship of 1/1 per tavern tier. It launches when your last Unit dies.": "Empiezas cada combate con una Nave estelar de 1/1 por nivel de tu taberna. Despega cuando muere tu última Unidad.",
   "In combat, the Unit in your middle lane has Cleave and +{n}/+{n}. Grows with your tavern's tier.": "En combate, la Unidad de tu carril central tiene Rajar y +{n}/+{n}. Aumenta con el nivel de tu taberna.",
   "In combat, when the Unit in your leftmost lane dies, the leftmost Unit in your hand takes its place.": "En combate, cuando muere la Unidad de tu carril más a la izquierda, la Unidad más a la izquierda de tu mano ocupa su lugar.",
-  "Choose a Unit on your board. Discover a Unit of its tribe.": "Elige una Unidad de tu tablero. Descubre una Unidad de su tribu."
+  "Choose a Unit on your board. Discover a Unit of its tribe.": "Elige una Unidad de tu tablero. Descubre una Unidad de su tribu.",
+  "{text} (α)": "{text} (α)",
+  "{text} (β)": "{text} (β)"
 }

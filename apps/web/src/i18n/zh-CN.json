@@ -7264,5 +7264,7 @@
   "You start each combat with a Starship of 1/1 per tavern tier. It launches when your last Unit dies.": "每场战斗开始时，你有一艘星舰，你的酒馆每有一阶，它便有1/1。你的最后一个单位死亡时，它便发射。",
   "In combat, the Unit in your middle lane has Cleave and +{n}/+{n}. Grows with your tavern's tier.": "在战斗中，你中间战线上的单位拥有顺劈和+{n}/+{n}。随你的酒馆等阶提升。",
   "In combat, when the Unit in your leftmost lane dies, the leftmost Unit in your hand takes its place.": "战斗中，当你最左侧战线上的单位死亡时，你手牌中最左侧的单位取代它的位置。",
-  "Choose a Unit on your board. Discover a Unit of its tribe.": "选择你战场上的一个单位。发现一个与其同族的单位。"
+  "Choose a Unit on your board. Discover a Unit of its tribe.": "选择你战场上的一个单位。发现一个与其同族的单位。",
+  "{text} (α)": "{text}（α）",
+  "{text} (β)": "{text}（β）"
 }

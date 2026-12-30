@@ -11,8 +11,9 @@ import ts from "typescript";
 
 import { CATALOG } from "@jackioh/cards";
 import { SERIES_WINS_NEEDED } from "@jackioh/server-config";
+import { fillParams } from "@jackioh/shared";
 import { faceModel } from "../cards/model.ts";
-import { chineseName, drawnName, wordsInSentence } from "../cards/chinese.ts";
+import { chineseName, drawnName, readerDef, readerName, wordsInSentence, wordsOfFace } from "../cards/chinese.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { LINE_LABELS } from "../cards/inspect/VoicePreview.tsx";
 import { conquestText } from "../routes/conquestCopy.ts";
@@ -1993,11 +1994,54 @@ describe("R9596000 a language that is not finished", () => {
     }
   });
 
+  it("R10100000 a badge that says its card's own text reads as that card does", async () => {
+    // The scripts that call `fill_params` for a badge (crates/scans finds them), and every card that lasts as long.
+    const badges = ["classicplus-052", "stinkyscape-044", "stinkyscape-126", "stinkyscapeplus-026", "stinkyscapeplus-082", "stinkyscapeplus-132", "stinkyscapeplus-133", "stinkyscapeplus-166", "vainglorious-102", "vainglorious-139"];
+    const cards = Object.values(CATALOG).filter((def) => badges.includes(def.id) || /rest of the game/u.test(def.base.text));
+    expect(cards.length).toBeGreaterThan(badges.length);
+    const narcor = CATALOG["stinkyscape-039"];
+    if (narcor === undefined) throw new Error("no Narcor Project");
+    const last = (text: string): string => text.split("\n").at(-1) ?? "";
+    for (const [locale, later, mode] of [["zh-CN", "3个回合后：{}", "{}（α）"], ["es", "{}, en 3 turnos", "{} (α)"]] as const) {
+      await setLocale(locale);
+      for (const def of cards) {
+        for (const face of ["base", "radiant"] as const) {
+          const label = fillParams(def, face);
+          const own = fillParams(readerDef(def), face);
+          expect(own, def.id).not.toBe(label);
+          expect(t(label), def.id).toBe(own);
+          expect(t(`${label} in 3 turns`), def.id).toBe(later.replace("{}", () => own));
+          // The one badge that names its ladder after its text.
+          if (def.id === "stinkyscapeplus-132") expect(t(`${label} (α)`), def.id).toBe(mode.replace("{}", () => own));
+        }
+      }
+      for (const face of ["base", "radiant"] as const) expect(t(last(fillParams(narcor, face)))).toBe(last(fillParams(readerDef(narcor), face)));
+      // A number the badge carries is the one it says, with the word that goes with it.
+      const contract = CATALOG["classicplus-052"];
+      if (contract === undefined) throw new Error("no Permanent Defense Contract");
+      for (const count of [1, 7]) expect(t(fillParams(contract, "base", { cards: count }))).toBe(fillParams(readerDef(contract), "base", { cards: count }));
+    }
+  });
+
+  it("R10100000 a card's name that holds what stands between two tokens is read whole", async () => {
+    const colons = Object.values(CATALOG).filter((def) => def.name.includes(": "));
+    expect(colons.some((def) => def.id === "felinorsvshumans-144")).toBe(true);
+    for (const [locale, badge, later] of [["zh-CN", "{}：对敌方英雄造成20点伤害", "3个回合后：{}"], ["es", "{}: 20 de daño al héroe enemigo", "{}, en 3 turnos"]] as const) {
+      await setLocale(locale);
+      for (const def of colons) {
+        const english = `${def.name}: 20 damage to the enemy hero`;
+        const own = badge.replace("{}", () => readerName(def));
+        expect(t(english), def.id).toBe(own);
+        expect(t(`${english} in 3 turns`), def.id).toBe(later.replace("{}", () => own));
+      }
+    }
+  });
+
   it("R10100000 a sentence asked for before the names are there is asked for again", async () => {
     await setLocale("es");
     const sentence = "Your Logic Bomb costs (3) less";
     const names = vi.fn<NameLookup>(() => undefined);
-    lookUpNamesWith(names);
+    lookUpNamesWith(names, () => null);
     try {
       expect(t(sentence)).toBe(sentence);
       names.mockImplementation((english) => (english === "Logic Bomb" ? "Bomba lógica" : null));
@@ -2006,7 +2050,7 @@ describe("R9596000 a language that is not finished", () => {
       expect(t(sentence), "the answer is kept").toBe("Bomba lógica te cuesta (3) menos");
       expect(names).not.toHaveBeenCalled();
     } finally {
-      lookUpNamesWith(wordsInSentence);
+      lookUpNamesWith(wordsInSentence, wordsOfFace);
     }
   });
 

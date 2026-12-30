@@ -350,6 +350,11 @@ pub const RULES: Rules<'static> = Rules {
         ),
     ],
     composed: &[
+        (
+            "crates/cards/src/scripts/stinkyscape_plus/c132_great_paperclip_theory_ii.rs",
+            &["{text} ({mode})"],
+            &["{text} (α)", "{text} (β)"],
+        ),
         // Contraption's label and prompt: a Spell since #10232, a Trap before (R10232003), plain or Radiant.
         (
             "crates/cards/src/scripts/vainglorious/c116_contraption.rs",
@@ -899,6 +904,24 @@ pub const RULES: Rules<'static> = Rules {
                 "Whenever you summon or play a Unit, it becomes Radiant and gains Fragile",
                 "Whenever you summon or play a Unit, it becomes Radiant and gains Fragile and Brittle {n}",
             ],
+        ),
+    ],
+    printed: &[
+        (
+            "crates/cards/src/scripts/classic_plus/t_ai_06_datacenter_fire.rs",
+            "reads the formula its text ends with",
+        ),
+        (
+            "crates/cards/src/scripts/core/c031_kys_math_equation.rs",
+            "reads the formula its text ends with",
+        ),
+        (
+            "crates/cards/src/scripts/core/c070_spiteful_stab.rs",
+            "names the line its preview stands on, which the card's `previews` hold",
+        ),
+        (
+            "crates/cards/src/scripts/stinkyscape_plus/c004_profe_yates.rs",
+            "looks for words in every card's text",
         ),
     ],
 };

@@ -122,7 +122,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use jackioh_scans::code_lines::script_code;
 use jackioh_scans::sentence_rules::RULES;
-use jackioh_scans::sentences::{Input, Report, Rules, Tables, languages_on, scan};
+use jackioh_scans::sentences::{Faces, Input, Report, Rules, Tables, languages_on, scan};
 use jackioh_scans::{
     TempRepo, is_identifier, item_end, rust_sources, string_literals, without_line_comments,
     without_test_items,
@@ -13329,6 +13329,19 @@ fn json_keys(path: &str, under: Option<&str>) -> Vec<String> {
     table.keys().cloned().collect()
 }
 
+/// Each card's two texts in the JSON object at `path`, or in the object `under` in it; `text` reads a face's.
+fn faces_of(path: &str, under: Option<&str>, text: impl Fn(&Value) -> &Value) -> Faces {
+    let json = fs::read_to_string(repo().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let json: Value = serde_json::from_str(&json).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let cards = under.map_or(&json, |key| &json[key]);
+    let cards = cards.as_object().unwrap_or_else(|| panic!("{path}: cards by id"));
+    let face = |card: &Value, face: &str| text(&card[face]).as_str().unwrap_or_default().to_string();
+    cards
+        .iter()
+        .map(|(id, card)| (id.clone(), [face(card, "base"), face(card, "radiant")]))
+        .collect()
+}
+
 /// The two tables a language's sentences are in: the screens' and the card faces' (`docs/i18n.md`).
 fn tables_of(tag: &str) -> Tables {
     let web = format!("apps/web/src/i18n/{tag}.json");
@@ -13338,10 +13351,17 @@ fn tables_of(tag: &str) -> Tables {
         (format!("crates/cards/languages/{tag}.json"), Some("sentences"))
     };
     let (web_keys, shared_keys) = (json_keys(&web, None), json_keys(&shared, under));
+    let (cards, under) = if tag == "zh-CN" {
+        ("crates/cards/chinese.json".to_string(), None)
+    } else {
+        (shared.clone(), Some("cards"))
+    };
+    let faces = faces_of(&cards, under, |face| face);
     Tables {
         tag: tag.to_string(),
         web: (web, web_keys),
         shared: (shared, shared_keys),
+        cards: (cards, faces),
     }
 }
 
@@ -13390,6 +13410,7 @@ fn r10100000_every_sentence_the_engine_or_a_script_writes_has_an_entry_in_each_l
     let report = scan(&Input {
         sources,
         languages: on.iter().map(|tag| tables_of(tag)).collect(),
+        cards: faces_of("crates/cards/catalog.json", None, |face| &face["text"]),
         previews,
         short_names,
         rules: RULES,
@@ -13422,7 +13443,9 @@ fn made_up_scan(path: &str, source: &str, web: &[&str], shared: &[&str], rules: 
             tag: "xx".to_string(),
             web: ("web.json".to_string(), keys(web)),
             shared: ("shared.json".to_string(), keys(shared)),
+            cards: ("cards.json".to_string(), Faces::new()),
         }],
+        cards: Faces::new(),
         previews: vec!["the damage it took".to_string()],
         short_names: BTreeMap::new(),
         rules,
@@ -13433,6 +13456,7 @@ const NO_RULES: Rules<'static> = Rules {
     files: &[],
     literals: &[],
     composed: &[],
+    printed: &[],
 };
 
 #[test]
@@ -13565,6 +13589,7 @@ fn r10100000_the_scan_names_a_sentence_with_no_entry() {
         files: &[("crates/cards/src/gone.rs", "a file that is no longer there")],
         literals: &[(SCRIPT, &["for a developer", "said nowhere"], "a developer's")],
         composed: &[(SCRIPT, &["Draw a card", " and win"], &["Draw a card and win"])],
+        printed: &[(SCRIPT, "reads it for its words")],
     };
     let source = r#"let label = format!("{}{}", "Draw a card", " and win"); log("for a developer");"#;
     let report = made_up_scan(SCRIPT, source, &[], &["Draw a card and win"], rules);
@@ -13579,8 +13604,93 @@ fn r10100000_the_scan_names_a_sentence_with_no_entry() {
         [
             "crates/cards/src/gone.rs: an exempt file with no sentence in it".to_string(),
             format!("{SCRIPT}: \"said nowhere\" is not written there"),
+            format!("{SCRIPT}: reads no printed text"),
         ]
     );
+}
+
+/// A badge's label is the game log's too, however it reaches the badge.
+#[test]
+fn r10100000_the_scan_sees_a_badge_through_the_calls_and_the_choice_around_it() {
+    const SCRIPT: &str = "crates/cards/src/scripts/set/c001_made_up.rs";
+    let tables = |source: &str| -> Vec<String> {
+        let report = made_up_scan(SCRIPT, source, &[], &[], NO_RULES);
+        let table = |line: &String| line.rsplit(' ').next().expect("a table").to_string();
+        report.missing.iter().map(table).collect()
+    };
+    for source in [
+        r#"json!({ "label": "Lose a card" })"#,
+        r#"json!({ "label": format!("{name}: lose {mana} mana") })"#,
+        r#"json!({ "label": Some(String::from("Lose a card")) })"#,
+        r#"json!({ "label": if radiant { format!("Lose a card") } else { BADGE } })"#,
+        r#"json!({ "label": if radiant { BADGE } else if (paid) { OTHER } else { format!("Lose a card") } })"#,
+        r#"json!({ "label": match kind { Kind::A => BADGE, Kind::B(_) => "Lose a card" } })"#,
+        r#"let words = if radiant { "Lose a card" } else { BADGE }; json!({ "label": words })"#,
+        r#"let words: String = format!("Lose a card"); json!({ "label": words })"#,
+        r#"WatchSummonsArgs { label: if radiant { format!("Lose a card") } else { BADGE } }"#,
+    ] {
+        assert_eq!(tables(source), ["web.json", "shared.json"], "{source}");
+    }
+    for source in [
+        r#"ActivationDecl { label: format!("Lose a card") }"#,
+        r#"let words = "Lose a card"; json!({ "label": other })"#,
+        r#"json!({ "label": other, "prompt": format!("Lose a card") })"#,
+        r#"json!({ "label": other(words, "Lose a card") })"#,
+    ] {
+        assert_eq!(tables(source), ["web.json"], "{source}");
+    }
+}
+
+/// A badge that says its card's own text has no literal: the card's words are owed instead.
+#[test]
+fn r10100000_the_scan_asks_for_the_text_a_script_gives_a_badge() {
+    const SCRIPT: &str = "crates/cards/src/scripts/set/c001_made_up.rs";
+    const SOURCE: &str = "pub const ID: &str = \"set-001\";\nfn f() { fill_params(def_of(ID), face, None); }";
+    let faces =
+        |base: &str, radiant: &str| Faces::from([("set-001".to_string(), [base.into(), radiant.into()])]);
+    let missing = |source: &str, own: Faces, rules: Rules<'static>| {
+        let report = scan(&Input {
+            sources: vec![(SCRIPT.to_string(), source.to_string())],
+            languages: vec![Tables {
+                tag: "xx".to_string(),
+                web: ("web.json".to_string(), vec![]),
+                shared: ("shared.json".to_string(), vec![]),
+                cards: ("cards.json".to_string(), own),
+            }],
+            cards: faces("Taunt\nDraw.", "Draw two."),
+            previews: vec![],
+            short_names: BTreeMap::new(),
+            rules,
+        });
+        assert!(report.stale.is_empty(), "{:?}", report.stale);
+        report.missing
+    };
+    let owed = |face: &str| {
+        format!(
+            "{SCRIPT}:2: set-001's {face} text, which a badge says, has no xx words in cards.json, line for line"
+        )
+    };
+    assert_eq!(
+        missing(SOURCE, Faces::new(), NO_RULES),
+        [owed("base"), owed("radiant")]
+    );
+    assert_eq!(missing(SOURCE, faces("A\nB", ""), NO_RULES), [owed("radiant")]);
+    assert_eq!(missing(SOURCE, faces("A", "B"), NO_RULES), [owed("base")]);
+    assert_eq!(missing(SOURCE, faces("A\nB", "C"), NO_RULES), [""; 0]);
+    let of_another = SOURCE.replace("set-001", "set-002");
+    assert_eq!(
+        missing(&of_another, Faces::new(), NO_RULES),
+        [format!(
+            "{SCRIPT}:2: reads a printed text of no card its `ID` names"
+        )]
+    );
+    let in_a_test = format!("#[cfg(test)]\nmod tests {{ {SOURCE} }}");
+    assert_eq!(missing(&in_a_test, Faces::new(), NO_RULES), [""; 0]);
+    let exempt = Rules {
+        printed: &[(SCRIPT, "reads it for its words")],
+        ..NO_RULES
+    };
+    assert_eq!(missing(SOURCE, Faces::new(), exempt), [""; 0]);
 }
 
 /// ICE's face shows the set it opens (`display`), a word that comes from the set table, not from a literal of its own.

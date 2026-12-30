@@ -6,6 +6,7 @@
 
 use std::cell::Cell;
 
+use indexmap::IndexMap;
 use jackioh_engine::catalog::registered_catalog;
 
 use super::chinese::{is_reader_keyword, reader_keyword};
@@ -13,6 +14,7 @@ use super::data::{ZH_CN, ZH_CN_PATTERNS, find};
 use super::language::{Language, Tongue};
 use super::pattern_keys::own_words;
 use super::refs::RADIANT_WORD;
+use super::tuning::fill_params_text;
 use super::types::Locale;
 
 /// The fewest words of its own a captured value holds to count as a sentence no entry translates (R9596000).
@@ -169,7 +171,8 @@ impl<'l> Words<'l> {
 
     /// A `{name}` key that matches a complete English sentence looks each value up in turn; values are
     /// shorter than the sentence, so the lookup ends. R9596000: in a `Language`, a value that is a sentence
-    /// with no entry leaves the whole in English, so none reads half translated.
+    /// with no entry leaves the whole in English, so none reads half translated. A key whose every value is known
+    /// goes before a longer one that leaves a value as it is, and so does a card's own text (R10100000).
     fn matched(self, english: &str) -> Option<String> {
         if self.locale == Locale::ZhCn {
             return self.matched_among(ZH_CN_PATTERNS.iter().copied(), english);
@@ -178,32 +181,93 @@ impl<'l> Words<'l> {
     }
 
     fn matched_among<'k>(self, keys: impl Iterator<Item = &'k str>, english: &str) -> Option<String> {
+        // Several sentences are a card's text before they are any key's: no key is that long, and each would be tried
+        // on it.
+        if (english.contains(". ") || english.contains('\n'))
+            && let Some(own) = self.printed(english)
+        {
+            return Some(own);
+        }
         let text: Vec<char> = english.chars().collect();
-        'keys: for key in keys {
+        let mut partly: Option<Option<String>> = None;
+        for key in keys {
             let pattern = Pattern::of(key);
             let Some(values) = pattern.matches(&text) else {
                 continue;
             };
-            let narrow = pattern.is_narrow();
             let entry = self.entry(key)?;
-            let mut said: Vec<Param<'_>> = Vec::with_capacity(values.len());
-            for (name, value) in values {
+            let (mut said, mut unknown) = self.values_in(values);
+            if !unknown.is_empty() && pattern.tokens.len() > 1 {
+                // The text between two tokens may stand in a value too ("Plagiarized: Doomsday Clock: 20 damage"):
+                // the last place it stands is read where every value is known so.
+                let last = pattern.matches_last(&text).map(|values| self.values_in(values));
+                if let Some(other) = last.filter(|(_, unknown)| unknown.is_empty()) {
+                    (said, unknown) = other;
+                }
+            }
+            if !unknown.is_empty() && pattern.is_narrow() {
+                continue;
+            }
+            let whole =
+                self.language.is_none() || unknown.iter().all(|value| own_words(value) < SENTENCE_WORDS);
+            let own = whole.then(|| fill(entry, &said));
+            if unknown.is_empty() {
+                return own;
+            }
+            partly.get_or_insert(own);
+        }
+        self.printed(english).or(partly.flatten())
+    }
+
+    /// What a pattern's tokens stand for in the reader's words, and the values that are neither a number nor known
+    /// to the language.
+    fn values_in<'k>(self, values: Vec<Param<'k>>) -> (Vec<Param<'k>>, Vec<String>) {
+        let mut unknown = Vec::new();
+        let said = values
+            .into_iter()
+            .map(|(name, value)| {
                 let own = self
                     .entry(&value)
                     .map(str::to_string)
                     .or_else(|| self.matched(&value))
                     .or_else(|| self.named(&value));
-                if own.is_none() && narrow && !is_number(&value) {
-                    continue 'keys;
+                if own.is_none() && !is_number(&value) {
+                    unknown.push(value.clone());
                 }
-                if own.is_none() && self.language.is_some() && own_words(&value) >= SENTENCE_WORDS {
-                    return None;
-                }
-                said.push((name, own.unwrap_or(value)));
-            }
-            return Some(fill(entry, &said));
+                (name, own.unwrap_or(value))
+            })
+            .collect();
+        (said, unknown)
+    }
+
+    /// R10100000: the words for a card's filled face, or a line of one, which a script gives a rest-of-game badge as
+    /// its label. A card's text is a sentence, so one without a stop is not looked for.
+    fn printed(self, english: &str) -> Option<String> {
+        let tongue = self.tongue(false);
+        if tongue.is_english() || !english.contains('.') {
+            return None;
         }
-        None
+        registered_catalog().iter().find_map(|(id, def)| {
+            [(false, &def.base.text), (true, &def.radiant.text)]
+                .into_iter()
+                .find_map(|(radiant, text)| {
+                    let own = |line: Option<usize>, printed: &str| {
+                        let numbers = numbers_in(printed, english)?;
+                        let words = tongue.template(id, radiant)?;
+                        let words = match line {
+                            None => words,
+                            Some(_) if words.lines().count() != text.lines().count() => return None,
+                            Some(line) => words.lines().nth(line)?,
+                        };
+                        Some(fill_params_text(def, words, radiant, Some(&numbers)))
+                    };
+                    own(None, text).or_else(|| {
+                        text.lines()
+                            .enumerate()
+                            .find_map(|(line, printed)| own(Some(line), printed))
+                    })
+                })
+        })
     }
 
     /// R10100000: a card's English name, "Radiant " before it or not, or a keyword with its number, that a finished
@@ -228,6 +292,32 @@ impl<'l> Words<'l> {
                 is_reader_keyword(self, keyword).then(|| reader_keyword(self, value))
             })
     }
+}
+
+/// The numbers that fill a card's `template` to make `text` (`fill_params`), or `None` when none do.
+fn numbers_in(template: &str, text: &str) -> Option<IndexMap<String, i32>> {
+    let mut numbers = IndexMap::new();
+    let (mut template, mut text) = (template, text);
+    while let Some((before, rest)) = template.split_once('{') {
+        let (token, after) = rest.split_once('}')?;
+        text = text.strip_prefix(before)?;
+        let sign = usize::from(text.starts_with('-'));
+        let digits = text[sign..].bytes().take_while(u8::is_ascii_digit).count();
+        let (number, left) = text.split_at(sign + digits);
+        let number: i32 = number.parse().ok()?;
+        let mut words = token.split('|');
+        let key = words.next()?;
+        text = match (words.next(), words.next()) {
+            (Some(one), Some(many)) => {
+                left.strip_prefix(' ')?
+                    .strip_prefix(if number == 1 { one } else { many })?
+            }
+            _ => left,
+        };
+        numbers.insert(key.to_string(), number);
+        template = after;
+    }
+    (text == template).then_some(numbers)
 }
 
 /// "3", "+2", "1,000" or "0.5".
@@ -307,34 +397,51 @@ impl<'a> Pattern<'a> {
         own < MIN_PATTERN_WORDS && !self.tokens.iter().all(|(_, enclosed)| *enclosed)
     }
 
+    /// The values, each as short as lets the rest match.
     fn matches(&self, text: &[char]) -> Option<Vec<(&'a str, String)>> {
+        self.read(text, false)
+    }
+
+    /// The values, each as long as lets the rest match.
+    fn matches_last(&self, text: &[char]) -> Option<Vec<(&'a str, String)>> {
+        self.read(text, true)
+    }
+
+    fn read(&self, text: &[char], last: bool) -> Option<Vec<(&'a str, String)>> {
         let first = self.literals.first()?;
         if !text.starts_with(first) {
             return None;
         }
         let mut found = Vec::with_capacity(self.tokens.len());
-        self.go(text, 0, first.len(), &mut found).then_some(found)
+        self.go(text, 0, first.len(), last, &mut found).then_some(found)
     }
 
-    fn go(&self, text: &[char], i: usize, at: usize, found: &mut Vec<(&'a str, String)>) -> bool {
+    fn go(&self, text: &[char], i: usize, at: usize, last: bool, found: &mut Vec<(&'a str, String)>) -> bool {
         let Some(&(name, enclosed)) = self.tokens.get(i) else {
             return at == text.len();
         };
         let literal = &self.literals[i + 1];
-        for end in at + 1..=text.len() {
-            if enclosed && matches!(text[end - 1], '(' | ')') {
+        // An enclosed value stops before the first parenthesis.
+        let most = match text[at..].iter().position(|c| matches!(c, '(' | ')')) {
+            Some(to) if enclosed => at + to,
+            _ => text.len(),
+        };
+        let mut fits = |end: usize| {
+            if !text[end..].starts_with(literal) {
                 return false;
             }
-            if !text[end..].starts_with(literal) {
-                continue;
-            }
             found.push((name, text[at..end].iter().collect()));
-            if self.go(text, i + 1, end + literal.len(), found) {
+            if self.go(text, i + 1, end + literal.len(), last, found) {
                 return true;
             }
             found.pop();
+            false
+        };
+        if last {
+            (at + 1..=most).rev().any(&mut fits)
+        } else {
+            (at + 1..=most).any(&mut fits)
         }
-        false
     }
 }
 
@@ -425,6 +532,37 @@ mod tests {
         assert_eq!(zh.say("Misses 67"), "未掷出67");
         assert_eq!(zh.say("Misses the bus"), "Misses the bus");
         assert_eq!(zh.say("Lands 1–33"), "掷出1–33");
+    }
+
+    #[test]
+    fn r10100000_a_pattern_also_reads_from_the_last_place_its_text_stands() {
+        let pattern = Pattern::of("{name}: {n} damage");
+        let text: Vec<char> = "Copied: Clock: 20 damage".chars().collect();
+        let value = |values: Option<Vec<Param<'_>>>| values.map(|values| values[0].1.clone());
+        assert_eq!(value(pattern.matches(&text)).as_deref(), Some("Copied"));
+        assert_eq!(
+            value(pattern.matches_last(&text)).as_deref(),
+            Some("Copied: Clock")
+        );
+    }
+
+    #[test]
+    fn r10100000_a_filled_text_gives_its_numbers_back() {
+        let numbers = |text: &str| {
+            numbers_in("Add {cards|card|cards}. It costs ({less}) less, or 2.", text)
+                .map(|found| found.into_iter().collect::<Vec<_>>())
+        };
+        let found = |cards, less| Some(vec![("cards".to_string(), cards), ("less".to_string(), less)]);
+        assert_eq!(numbers("Add 1 card. It costs (3) less, or 2."), found(1, 3));
+        assert_eq!(numbers("Add 12 cards. It costs (-1) less, or 2."), found(12, -1));
+        for other in [
+            "Add 2 card. It costs (3) less, or 2.",
+            "Add 1 card. It costs (3) less, or 3.",
+            "Add a card. It costs (3) less, or 2.",
+            "Add 1 card. It costs (3) less, or 2. More.",
+        ] {
+            assert_eq!(numbers(other), None, "{other}");
+        }
     }
 
     #[test]

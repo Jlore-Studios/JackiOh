@@ -171,15 +171,29 @@ export const SEEN_TRANSLATIONS_MAX = 500;
 export type NameLookup = (english: string) => string | null | undefined;
 
 let nameLookup: NameLookup = () => undefined;
+/** The same for a text a card prints, a whole face or a line of one: a rest-of-game badge is its card's own words. */
+let printedLookup: NameLookup = () => undefined;
 /** How often the names were asked for before they were there: a miss found that way is not kept. */
 let askedEarly = 0;
 
-export function lookUpNamesWith(lookup: NameLookup): void {
+export function lookUpNamesWith(lookup: NameLookup, printed: NameLookup): void {
   nameLookup = lookup;
+  printedLookup = printed;
 }
 
 function nameIn(english: string): string | null {
   const own = nameLookup(english);
+  if (own === undefined) askedEarly += 1;
+  return own ?? null;
+}
+
+/** What stands between two sentences or lines of a card's text. */
+const SEVERAL = /\. |\n/u;
+
+/** A card's text is a sentence, so one without a stop is not asked for, nor counted as asked early. */
+function printedIn(english: string): string | null {
+  if (!english.includes(".")) return null;
+  const own = printedLookup(english);
   if (own === undefined) askedEarly += 1;
   return own ?? null;
 }
@@ -367,24 +381,46 @@ function composed(english: string, entry: Entry | undefined, params: Params): st
 /**
  * When a `{name}` key matches a complete English sentence, each value is looked up in turn, as the engine nests its sentences; a value is
  * shorter than its sentence, so the lookup ends. R10100000: a value may also be a card's name or a keyword. R9596000: a value that is a sentence with no words of its own leaves the whole in English.
+ * A key whose every value is known goes before a longer one that leaves a value as it is, and so does a card's own text.
  */
 function matched(english: string): string | null {
+  // Several sentences are a card's text before they are any key's: no key is that long, and each would be tried on it.
+  const printed = SEVERAL.test(english) ? printedIn(english) : null;
+  if (printed !== null) return printed;
   state.patterns ??= patternsOf(state.dictionary);
-  next: for (const pattern of state.patterns) {
+  let partly: string | null | undefined;
+  for (const pattern of state.patterns) {
     const found = pattern.regex.exec(english);
     if (found === null) continue;
-    const values: Record<string, string> = {};
-    for (const [index, name] of pattern.names.entries()) {
-      const value = found[index + 1] ?? "";
-      const own = lookup(value) ?? nameIn(value);
-      if (own === null && pattern.narrow && !NUMBER.test(value)) continue next;
-      if (own === null && keepsWhole() && wordCount(value) >= SENTENCE_WORDS) return null;
-      values[name] = own ?? value;
+    let read = valuesOf(pattern, found);
+    if (read.unknown.length > 0 && pattern.names.length > 1) {
+      // The text between two tokens may stand in a value too ("Plagiarized: Doomsday Clock: 20 damage"): the last place it stands is
+      // read where every value is known so.
+      const last = new RegExp(pattern.regex.source.replaceAll("+?)", "+)"), "s").exec(english);
+      const other = last === null ? null : valuesOf(pattern, last);
+      if (other !== null && other.unknown.length === 0) read = other;
     }
+    if (pattern.narrow && read.unknown.length > 0) continue;
     const entry = state.dictionary[pattern.key];
-    return entry === undefined ? null : fill(words(entry, state.locale, values), values);
+    const whole = !keepsWhole() || read.unknown.every((value) => wordCount(value) < SENTENCE_WORDS);
+    const own = entry === undefined || !whole ? null : fill(words(entry, state.locale, read.values), read.values);
+    if (read.unknown.length === 0) return own;
+    if (partly === undefined) partly = own;
   }
-  return null;
+  return printedIn(english) ?? partly ?? null;
+}
+
+/** What a pattern's tokens stand for in the language's words, and the values that are neither a number nor known to it. */
+function valuesOf(pattern: Pattern, found: RegExpExecArray): { values: Record<string, string>; unknown: string[] } {
+  const values: Record<string, string> = {};
+  const unknown: string[] = [];
+  for (const [index, name] of pattern.names.entries()) {
+    const value = found[index + 1] ?? "";
+    const own = lookup(value) ?? nameIn(value);
+    if (own === null && !NUMBER.test(value)) unknown.push(value);
+    values[name] = own ?? value;
+  }
+  return { values, unknown };
 }
 
 /**

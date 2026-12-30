@@ -484,6 +484,79 @@ fn r9596000_a_line_reads_in_one_language_whole() {
 }
 
 /// The badge arrives from the engine finished: a card's name, a Radiant one or a keyword in it is the reader's too.
+/// A rest-of-game badge is its card's own text, filled (`fill_params`): the log quotes it as the card prints it.
+#[test]
+fn r10100000_a_badge_that_says_its_cards_text_reads_as_the_card_does() {
+    use jackioh_engine::wire::{FaceKind, fill_params};
+    use jackioh_shared::face::language::Tongue;
+    use jackioh_shared::face::tuning::fill_params_text;
+
+    name_of("core-032"); // registers the catalog
+    let es = Language::parse(include_str!("../../cards/languages/es.json")).expect("a language");
+    let said = |label: &str, locale: Locale| {
+        let gained =
+            json!([{ "type": "modifierChanged", "player": "p1", "modifierId": "m1", "added": true }]);
+        let seat = side("p1", json!({ "modifiers": [{ "id": "m1", "label": label }] }));
+        let shown = view(seat, side("p2", json!({ "hand": { "count": 4 } })), gained);
+        let call = LogCall::View { view: Box::new(shown), locale };
+        let LogAnswer::Lines { lines } = apply_in(&call, (locale == Locale::Es).then_some(&es)) else {
+            panic!("not lines")
+        };
+        lines[0].as_ref().expect("a line").text.full.clone()
+    };
+    let badges = [
+        "classicplus-052",
+        "stinkyscape-039",
+        "stinkyscape-044",
+        "stinkyscape-126",
+        "stinkyscapeplus-026",
+        "stinkyscapeplus-082",
+        "stinkyscapeplus-132",
+        "stinkyscapeplus-133",
+        "stinkyscapeplus-166",
+        "vainglorious-102",
+        "vainglorious-139",
+    ];
+    for id in badges {
+        let def = &registered_catalog()[id];
+        for (radiant, face) in [(false, FaceKind::Base), (true, FaceKind::Radiant)] {
+            for (locale, tongue) in [(Locale::ZhCn, Tongue::Chinese), (Locale::Es, Tongue::Other(&es))] {
+                let own = tongue.template(id, radiant).expect("the card's words");
+                let mut own = fill_params_text(def, own, radiant, None);
+                let mut label = fill_params(def, face, None);
+                if id == "stinkyscape-039" {
+                    // Its badge is its Death alone.
+                    for text in [&mut own, &mut label] {
+                        *text = text.lines().last().expect("a line").to_string();
+                    }
+                }
+                let line = said(&label, locale);
+                assert!(line.contains(&format!("\"{own}\"")), "{id}: {line}");
+                let (lead, tail) =
+                    if locale == Locale::Es { ("", ", en 3 turnos") } else { ("3个回合后：", "") };
+                let line = said(&format!("{label} in 3 turns"), locale);
+                assert!(line.contains(&format!("\"{lead}{own}{tail}\"")), "{id}: {line}");
+                let line = said(&format!("{label} (α)"), locale);
+                assert!(line.contains(&own) && line.contains('α'), "{id}: {line}");
+            }
+        }
+    }
+
+    // A number the badge carries is the one it says; a card's name may hold what stands between two tokens.
+    let contract = &registered_catalog()["classicplus-052"];
+    let seven = indexmap::IndexMap::from([("cards".to_string(), 7)]);
+    let line = said(&fill_params(contract, FaceKind::Base, Some(&seven)), Locale::Es);
+    assert!(line.contains("7 cartas Jlockeed al azar"), "{line}");
+    let clock = "felinorsvshumans-144";
+    let label = format!("{}: 20 damage to the enemy hero", name_of(clock));
+    assert!(
+        said(&label, Locale::ZhCn)
+            .contains(&format!("\"{}：对敌方英雄造成20点伤害\"", chinese_name_of(clock)))
+    );
+    let spanish = Tongue::Other(&es).name(clock, "", None);
+    assert!(said(&label, Locale::Es).contains(&format!("\"{spanish}: 20 de daño al héroe enemigo\"")));
+}
+
 #[test]
 fn r10100000_a_badge_in_the_log_names_its_card_in_the_readers_language() {
     let badge = |label: &str| {

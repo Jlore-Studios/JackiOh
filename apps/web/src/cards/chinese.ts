@@ -17,7 +17,7 @@
 // and in the collection alike. Every other language's table is one file (R9596000), handed in by
 // i18n/languages.ts as its reader's language loads, and read here through the same `reader…` calls.
 
-import type { CardDef, CardType, KeywordKind, Rarity, Tag } from "@jackioh/shared";
+import { PARAM_PLACEHOLDER, fillParams, type CardDef, type CardType, type KeywordKind, type Rarity, type Tag } from "@jackioh/shared";
 
 import { getLocale, isZhCn, lookUpNamesWith, type Locale } from "../i18n/i18n.ts";
 import { importsOrFetches } from "../i18n/importOrFetch.ts";
@@ -369,4 +369,72 @@ export function wordsInSentence(english: string): string | null | undefined {
   return known ? readerKeyword(english) : null;
 }
 
-lookUpNamesWith(wordsInSentence);
+type Printed = { readonly def: CardDef; readonly face: "base" | "radiant"; readonly line: number | null; readonly text: string; readonly opening: string };
+
+let printed: { readonly catalog: ReturnType<typeof registeredCatalog>; readonly texts: readonly Printed[] } | null = null;
+
+/** Every face's text, and each line of one of several, that is a sentence. */
+function printedTexts(): readonly Printed[] {
+  const catalog = registeredCatalog();
+  if (printed?.catalog !== catalog) {
+    const texts: Printed[] = [];
+    const add = (def: CardDef, face: "base" | "radiant", line: number | null, text: string): void => {
+      if (text.includes(".")) texts.push({ def, face, line, text, opening: text.split("{", 1)[0] ?? "" });
+    };
+    for (const def of Object.values(catalog)) {
+      for (const face of ["base", "radiant"] as const) {
+        const lines = def[face].text.split("\n");
+        add(def, face, null, def[face].text);
+        if (lines.length > 1) for (const [line, text] of lines.entries()) add(def, face, line, text);
+      }
+    }
+    printed = { catalog, texts };
+  }
+  return printed.texts;
+}
+
+/** The numbers that fill `template` to make `text`, or null when none do. */
+function numbersIn(template: string, text: string): Record<string, number> | null {
+  const numbers: Record<string, number> = {};
+  let [from, at] = [0, 0];
+  for (const token of template.matchAll(PARAM_PLACEHOLDER)) {
+    const before = template.slice(from, token.index);
+    if (!text.startsWith(before, at)) return null;
+    at += before.length;
+    const digits = /^-?\d+/u.exec(text.slice(at))?.[0];
+    if (digits === undefined) return null;
+    const [whole, key = "", one, many] = token;
+    const count = Number(digits);
+    const word = one === undefined || many === undefined ? "" : ` ${count === 1 ? one : many}`;
+    at += digits.length;
+    if (!text.startsWith(word, at)) return null;
+    at += word.length;
+    numbers[key] = count;
+    from = token.index + whole.length;
+  }
+  return text.slice(at) === template.slice(from) ? numbers : null;
+}
+
+/** R10100000: the words for a card's filled face, or a line of one, which a script gives a rest-of-game badge as its label. */
+export function wordsOfFace(english: string): string | null | undefined {
+  if (isZhCn() && !tablesReady) return undefined;
+  let texts: readonly Printed[];
+  try {
+    texts = printedTexts();
+  } catch {
+    // The engine, whose catalog this is, has not loaded yet.
+    return undefined;
+  }
+  for (const { def, face, line, text, opening } of texts) {
+    if (!english.startsWith(opening)) continue;
+    const numbers = numbersIn(text, english);
+    if (numbers === null || isGlitch(def.id)) continue;
+    const own = entryOf(readerTable(), def.id)?.[face];
+    const lines = own?.split("\n") ?? [];
+    const words = line === null ? own : lines.length === def[face].text.split("\n").length ? lines[line] : undefined;
+    if (words) return fillParams({ ...def, [face]: { ...def[face], text: words } }, face, numbers);
+  }
+  return null;
+}
+
+lookUpNamesWith(wordsInSentence, wordsOfFace);

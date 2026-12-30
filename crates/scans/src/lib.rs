@@ -189,8 +189,20 @@ pub struct StringLiteral {
     pub text: String,
     /// The source right before it, trimmed: at most `BEFORE_CHARS` characters.
     pub before: String,
+    /// The field, JSON key, variable or constant it is given to, through the calls and the arms it stands in
+    /// (`label: if radiant { format!("…") } else { … }`), and the text that says so.
+    pub given_to: Option<GivenTo>,
     /// What opens each bracket it stands in, outermost first: `panic!`, `expect`, `#` for an attribute, or "".
     pub inside: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GivenTo {
+    Field(String),
+    /// A JSON object's key.
+    Key(String),
+    /// A `let`, a `const` or a `static`.
+    Name(String),
 }
 
 const BEFORE_CHARS: usize = 60;
@@ -370,10 +382,128 @@ pub fn string_literals(source: &str) -> Vec<StringLiteral> {
             line,
             text,
             before: before.trim().to_string(),
+            given_to: given_to(&code, &blank, from),
             inside: inside.clone(),
         });
     }
     out
+}
+
+/// The calls that hand on what they are given, by `opener`'s name.
+const HANDS_ON: [&str; 4] = ["format!", "Some", "from", "json!"];
+
+/// Where the bracket that `close` ends opens.
+fn opening(blank: &[char], close: usize) -> Option<usize> {
+    let mut depth = 0;
+    (0..=close).rev().find(|&at| {
+        match blank[at] {
+            ')' | ']' | '}' => depth += 1,
+            '(' | '[' | '{' => depth -= 1,
+            _ => {}
+        }
+        depth == 0
+    })
+}
+
+/// Where the `if` or `match` starts whose arms the brace at `open` opens.
+fn choice_start(blank: &[char], open: usize) -> Option<usize> {
+    let mut at = open;
+    while at > 0 {
+        at -= 1;
+        match blank[at] {
+            ')' | ']' | '}' => at = opening(blank, at)?,
+            '(' | '[' | '{' | ';' => return None,
+            _ => {
+                let word = |word: &str| {
+                    blank[at..].iter().copied().take(word.len()).eq(word.chars())
+                        && (at == 0 || !is_identifier(blank[at - 1]))
+                        && !blank.get(at + word.len()).copied().is_some_and(is_identifier)
+                };
+                if word("if") || word("match") {
+                    return Some(at);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Where the text before `at` ends, whitespace and `&` aside.
+fn end_before(blank: &[char], at: usize) -> usize {
+    (0..at)
+        .rev()
+        .find(|&to| !blank[to].is_whitespace() && blank[to] != '&')
+        .map_or(0, |to| to + 1)
+}
+
+/// The identifier that ends at `end`.
+fn name_ending(code: &[char], end: usize) -> String {
+    let from = (0..end)
+        .rev()
+        .find(|&at| !is_identifier(code[at]))
+        .map_or(0, |at| at + 1);
+    code[from..end].iter().collect()
+}
+
+fn given_to(code: &[char], blank: &[char], literal: usize) -> Option<GivenTo> {
+    let mut at = literal;
+    loop {
+        let end = end_before(blank, at);
+        let last = end.checked_sub(1)?;
+        match blank[last] {
+            '(' if HANDS_ON.contains(&opener(blank, last).as_str()) => {
+                at = (0..last)
+                    .rev()
+                    .find(|&to| !is_identifier(blank[to]) && !matches!(blank[to], '!' | ':'))
+                    .map_or(0, |to| to + 1);
+            }
+            '{' => {
+                let before = end_before(blank, last);
+                if name_ending(blank, before) == "else" {
+                    // The arm before it, whose own `if` the next turn finds.
+                    let arm = end_before(blank, before - "else".len()).checked_sub(1)?;
+                    at = opening(blank, arm).filter(|_| blank[arm] == '}')? + 1;
+                } else {
+                    at = choice_start(blank, last)?;
+                    let before = end_before(blank, at);
+                    if name_ending(blank, before) == "else" {
+                        let arm = end_before(blank, before - "else".len()).checked_sub(1)?;
+                        at = opening(blank, arm).filter(|_| blank[arm] == '}')? + 1;
+                    }
+                }
+            }
+            '>' if last > 0 && blank[last - 1] == '=' => {
+                let mut to = last - 1;
+                loop {
+                    to = to.checked_sub(1)?;
+                    match blank[to] {
+                        ')' | ']' | '}' => to = opening(blank, to)?,
+                        '(' | '[' => return None,
+                        '{' => break,
+                        _ => {}
+                    }
+                }
+                at = to + 1;
+            }
+            ':' if last > 0 && blank[last - 1] != ':' => {
+                let end = end_before(blank, last);
+                if code[end.checked_sub(1)?] != '"' {
+                    return Some(GivenTo::Field(name_ending(blank, end)));
+                }
+                return Some(GivenTo::Key(name_ending(code, end - 1)));
+            }
+            '=' if last > 0 && !matches!(blank[last - 1], '=' | '!' | '<' | '>' | '+') => {
+                let from = (0..last)
+                    .rev()
+                    .find(|&to| matches!(blank[to], ';' | '{' | '}'))
+                    .map_or(0, |to| to + 1);
+                let mut declared = blank[from..last].split(|c| *c == ':');
+                let name = declared.next()?;
+                return Some(GivenTo::Name(name_ending(name, end_before(name, name.len()))));
+            }
+            _ => return None,
+        }
+    }
 }
 
 /// The name a bracket at `at` follows, with a macro's `!`, a brace's when it is a type's; `#` for an attribute's; "" for any other.

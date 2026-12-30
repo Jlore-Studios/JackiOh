@@ -820,5 +820,18 @@
   "Vainglorious": "Vainglorious",
   "Puzzle Box": "谜题之盒",
   "Battlegrounds": "战场",
-  "Vainglorious+": "Vainglorious+"
+  "Vainglorious+": "Vainglorious+",
+  "{name}: {damage} damage to the enemy hero": "{name}：对敌方英雄造成{damage}点伤害",
+  "Hear back in {min} to {max} turns": "{min}到{max}个回合后收到回复",
+  "Play {n} cards of different costs in one turn": "在一个回合内打出{n}张法力值消耗各不相同的牌",
+  "Take or deal {n} or more damage in one hit": "单次受到或造成{n}点或更多伤害",
+  "{name}: lose {mana2} mana next turn": "{name}：下个回合失去{mana2}点法力值",
+  "{name}: 1 Mineral or Resource": "{name}：1个矿物或资源",
+  "{name}: {n} Minerals or Resources": "{name}：{n}个矿物或资源",
+  "{name}: two Minerals and a Resource in {turns} turns": "{name}：{turns}个回合后获得两个矿物和一个资源",
+  "{name}: two Minerals and a Resource": "{name}：两个矿物和一个资源",
+  "{name}: 1 Mineral and a Resource": "{name}：1个矿物和一个资源",
+  "{name}: {n} Minerals and a Resource": "{name}：{n}个矿物和一个资源",
+  "{text} (α)": "{text}（α）",
+  "{text} (β)": "{text}（β）"
 }

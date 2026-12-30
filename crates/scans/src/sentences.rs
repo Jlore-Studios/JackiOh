@@ -7,7 +7,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{StringLiteral, blank_code, string_literals};
+use crate::{
+    GivenTo, StringLiteral, blank_code, is_identifier, string_literals, without_line_comments,
+    without_test_items,
+};
 
 /// A file whose sentences no player reads, and why.
 pub type ExemptFile<'a> = (&'a str, &'a str);
@@ -18,10 +21,14 @@ pub type ExemptLiterals<'a> = (&'a str, &'a [&'a str], &'a str);
 /// A file, the literals in it that are parts of a sentence, and every sentence they make.
 pub type Composed<'a> = (&'a str, &'a [&'a str], &'a [&'a str]);
 
+/// A script that reads a card's printed text for something no badge says, and why.
+pub type ExemptPrinted<'a> = (&'a str, &'a str);
+
 pub struct Rules<'a> {
     pub files: &'a [ExemptFile<'a>],
     pub literals: &'a [ExemptLiterals<'a>],
     pub composed: &'a [Composed<'a>],
+    pub printed: &'a [ExemptPrinted<'a>],
 }
 
 /// What a language that is on has entries for, by the table's path and its keys.
@@ -31,12 +38,19 @@ pub struct Tables {
     pub web: (String, Vec<String>),
     /// The card faces' and the game log's.
     pub shared: (String, Vec<String>),
+    /// The cards' own words, which the screens and the log both read a card's text in.
+    pub cards: (String, Faces),
 }
+
+/// Each card's base and Radiant text by its id, empty for one with no words.
+pub type Faces = BTreeMap<String, [String; 2]>;
 
 pub struct Input<'a> {
     /// Each source's path in the repository and its text.
     pub sources: Vec<(String, String)>,
     pub languages: Vec<Tables>,
+    /// The catalog's.
+    pub cards: Faces,
     /// The preview labels `chinese.json` lists: a card's words, which R1303 and R9599000 hold.
     pub previews: Vec<String>,
     /// A Call to Chaos label to the short names `chaos-names.json` shows in its place.
@@ -265,8 +279,24 @@ struct Drawn {
     shared: bool,
 }
 
+/// The names a source gives a badge as its label, through `"label": <name>`.
+fn badge_names(source: &str) -> BTreeSet<String> {
+    const LABEL: &str = "\"label\":";
+    source
+        .split(LABEL)
+        .skip(1)
+        .map(|rest| {
+            rest.trim_start()
+                .chars()
+                .take_while(|c| is_identifier(*c))
+                .collect()
+        })
+        .filter(|name: &String| !name.is_empty())
+        .collect()
+}
+
 /// Who draws the sentence. A badge and a Quest's lines are read by the screens and by the face or the log.
-fn drawn_by(path: &str, literal: &StringLiteral) -> Drawn {
+fn drawn_by(path: &str, literal: &StringLiteral, badges: &BTreeSet<String>) -> Drawn {
     if path.starts_with("crates/shared/src/") {
         return Drawn {
             web: false,
@@ -285,7 +315,11 @@ fn drawn_by(path: &str, literal: &StringLiteral) -> Drawn {
             shared: false,
         };
     }
-    let json_key = literal.before.trim_end().ends_with("\":");
+    let given_to_badge = match &literal.given_to {
+        Some(GivenTo::Key(key)) => key == "text" || key == "label",
+        Some(GivenTo::Name(name)) => badges.contains(name),
+        _ => false,
+    };
     let badge = constant_of(literal).is_some_and(|name| name.contains("LABEL") || name.contains("BADGE"))
         || literal
             .inside
@@ -294,7 +328,7 @@ fn drawn_by(path: &str, literal: &StringLiteral) -> Drawn {
     let both = badge
         || BOTH_TABLES.contains(&path)
         || path.contains("call_to_chaos")
-        || (json_key && matches!(field_of(literal), Some("text" | "label")))
+        || given_to_badge
         || literal
             .inside
             .iter()
@@ -352,6 +386,64 @@ pub fn languages_on(i18n: &str) -> Vec<String> {
     on
 }
 
+/// What reads a card's own text: a script gives it to a badge, so no literal holds the words.
+const PRINTED: &[&str] = &["fill_params(", ".base.text", ".radiant.text"];
+
+/// The scripts that read a card's printed text, and each language that lacks a text of that script's card, whole
+/// or in as many lines as its English: a badge may be one line of it.
+fn printed_faces(input: &Input<'_>, report: &mut Report) {
+    let mut used = BTreeSet::new();
+    for (path, text) in input
+        .sources
+        .iter()
+        .filter(|(path, _)| path.contains("/scripts/"))
+    {
+        let code = without_test_items(&without_line_comments(text));
+        let Some(line) = code
+            .lines()
+            .position(|line| PRINTED.iter().any(|read| line.contains(read)))
+        else {
+            continue;
+        };
+        if let Some((file, _)) = input.rules.printed.iter().find(|(file, _)| file == path) {
+            used.insert(*file);
+            continue;
+        }
+        let at = format!("{path}:{}", line + 1);
+        let id = string_literals(text)
+            .into_iter()
+            .find(|literal| constant_of(literal) == Some("ID"))
+            .map(|literal| literal.text);
+        let Some((id, english)) =
+            id.and_then(|id| Some((input.cards.get(&id)?, id)).map(|(faces, id)| (id, faces)))
+        else {
+            report
+                .missing
+                .push(format!("{at}: reads a printed text of no card its `ID` names"));
+            continue;
+        };
+        for language in &input.languages {
+            let (table, faces) = &language.cards;
+            for (at_face, face) in ["base", "radiant"].into_iter().enumerate() {
+                let own = faces.get(&id).map_or("", |own| own[at_face].as_str());
+                if !english[at_face].is_empty()
+                    && (own.is_empty() || own.lines().count() != english[at_face].lines().count())
+                {
+                    report.missing.push(format!(
+                        "{at}: {id}'s {face} text, which a badge says, has no {} words in {table}, line for line",
+                        language.tag
+                    ));
+                }
+            }
+        }
+    }
+    for (file, _) in input.rules.printed {
+        if !used.contains(file) {
+            report.stale.push(format!("{file}: reads no printed text"));
+        }
+    }
+}
+
 struct Owed {
     at: String,
     sentence: String,
@@ -374,6 +466,7 @@ pub fn scan(input: &Input<'_>) -> Report {
         let is_here = |file: &str| path == file || (file.ends_with('/') && path.starts_with(file));
         // What each piece of a sentence put together is drawn by, for the sentences it makes.
         let mut made: BTreeMap<usize, (usize, Drawn)> = BTreeMap::new();
+        let badges = badge_names(&without_test_items(text));
         for literal in string_literals(text) {
             if literal
                 .inside
@@ -383,7 +476,7 @@ pub fn scan(input: &Input<'_>) -> Report {
             {
                 continue;
             }
-            let drawn = drawn_by(path, &literal);
+            let drawn = drawn_by(path, &literal, &badges);
             let mut piece = false;
             for (row, (_, pieces, _)) in rules
                 .composed
@@ -489,5 +582,6 @@ pub fn scan(input: &Input<'_>) -> Report {
             }
         }
     }
+    printed_faces(input, &mut report);
     report
 }
