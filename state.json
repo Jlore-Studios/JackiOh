@@ -10693,6 +10693,7 @@
     "10334": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-30T10:49:22Z",
         "difficulty": "medium",
