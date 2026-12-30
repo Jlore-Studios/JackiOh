@@ -17,11 +17,11 @@ damage: number,
  */
 parts?: BgDamageParts, 
 /**
- * The lanes whose Unit died, by side; one that came back by Reborn died too.
+ * The places whose Unit died, by side, numbered as `BgAction::Play`'s; one that came back by Reborn died too.
  */
 fell: [Array<number>, Array<number>], 
 /**
- * The lanes whose Unit attacked, by side.
+ * The places whose Unit attacked, by side.
  */
 attacked: [Array<number>, Array<number>], 
 /**

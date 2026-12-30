@@ -96,6 +96,13 @@
   height: 100%;
 }
 
+/* R9962002: the field the viewer's seat wears (game/table.css), over the planks and the whole of its screen. */
+.bg-backdrop + .board-backdrop {
+  z-index: var(--z-below);
+  inset: 0;
+  border-radius: 0;
+}
+
 .bg-plank {
   fill: color-mix(in srgb, var(--pal-wood-800) 62%, var(--pal-wood-950));
 }

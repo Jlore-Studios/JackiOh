@@ -777,7 +777,8 @@ pub fn event_surcharge_nodes(stepped: &ReduceResult) -> usize {
 /// R4595003: a step's event nodes beyond its one, one per `AI_SEARCH.events_per_node` past
 /// `AI_SEARCH.free_events`; the trigger probes' casts and hits pay it too (R5247000). R8038000: a step the
 /// engine's loop cap stopped (`loopCapped`, R3925000) counts at least `RESOLUTION_EVENT_CAP` events, the work
-/// the cap trips on whether one loop went round that often or it emitted that many.
+/// the cap trips on whether one loop went round that often or it emitted that many. R9665002: and one per
+/// `AI_SEARCH.casts_per_node` cards it cast or played past `AI_SEARCH.free_casts`.
 pub(crate) fn events_surcharge(events: &[GameEvent]) -> usize {
     let capped = events
         .iter()
@@ -788,9 +789,19 @@ pub(crate) fn events_surcharge(events: &[GameEvent]) -> usize {
     } else {
         events.len()
     };
-    let free = usize::try_from(AI_SEARCH.free_events).unwrap_or(0);
-    match usize::try_from(AI_SEARCH.events_per_node) {
-        Ok(per) if per > 0 => counted.saturating_sub(free) / per,
+    let casts = events
+        .iter()
+        .filter(|event| matches!(event, GameEvent::CardAnnounced { .. }))
+        .count();
+    past_free(counted, AI_SEARCH.free_events, AI_SEARCH.events_per_node)
+        + past_free(casts, AI_SEARCH.free_casts, AI_SEARCH.casts_per_node)
+}
+
+/// One per `per` of `count` past `free`.
+fn past_free(count: usize, free: i32, per: i32) -> usize {
+    let free = usize::try_from(free).unwrap_or(0);
+    match usize::try_from(per) {
+        Ok(per) if per > 0 => count.saturating_sub(free) / per,
         _ => 0,
     }
 }
@@ -1852,12 +1863,17 @@ fn row_zones(state: &GameState, player: PlayerId, row: Row) -> String {
         .join(",")
 }
 
-/// R5344008: whether an active Unit of `player` has Cleave, whose splash meets the Units beside its target
-/// (§6.1).
+/// R5344008: whether a Unit of `player` has Cleave, whose splash meets the Units beside its target (§6.1), a
+/// Dormant one read awake, as `evaluate::slumber_worth` prices it (R2380000).
 fn fields_a_cleave(auras: &AuraTable<'_>, player: PlayerId) -> bool {
-    active_units_of(auras.state(), player)
-        .into_iter()
-        .any(|unit| auras.unit_has(unit, KeywordKind::Cleave))
+    units_on_field_of(auras.state(), player).into_iter().any(|unit| {
+        if unit.slumber.is_none() {
+            return auras.unit_has(unit, KeywordKind::Cleave);
+        }
+        let mut awake = unit.clone();
+        awake.slumber = None;
+        auras.unit_has(&awake, KeywordKind::Cleave)
+    })
 }
 
 /// A position's signature parts, built once for both signatures (#8928). A part a rule adds is said only

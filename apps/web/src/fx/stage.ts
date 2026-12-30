@@ -100,6 +100,8 @@ function stageOf(event: GameEvent, c: Ctx): FxCue[] {
     delayMs: 0,
     landMs,
     durationMs: FX_HOLD_MAX_MS,
+    // R10183000: the stand-in charges before it flies, landing on `landMs` all the same.
+    ...(entry.charge === undefined ? {} : { chargeMs: entry.charge.ms }),
     ...(set ? { set: true as const } : {}),
   });
   const conceal = (id: string, mode: "now" | "after"): FxCue => ({
@@ -126,7 +128,10 @@ function stageOf(event: GameEvent, c: Ctx): FxCue[] {
       const played = entry.events.find(
         (e): e is Extract<GameEvent, { type: "cardPlayed" }> => e.type === "cardPlayed" && e.instanceId === event.instanceId,
       );
-      const wait = entry.slam?.instanceId === event.instanceId ? entry.slam.anticipationMs : 0;
+      // R10183000: the flight starts after the charge (and a slam's anticipation) and lands on
+      // the same slam beat the queue holds the board for; never the set piece's hold, which its own
+      // entry draws instead.
+      const wait = (entry.slam?.instanceId === event.instanceId ? entry.slam.anticipationMs : 0) + (entry.charge?.ms ?? 0);
       const landMs = wait + frac(FX_SLAM_AT, D - wait);
       // R502: a card cast as it was drawn never was in a hand, so it comes out of its Deck pile.
       if (played !== undefined && c.env.memory.castOnDraw(played)) {

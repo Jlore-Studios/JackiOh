@@ -6,13 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SEAT_TAKEN_CLOSE_CODE } from "@jackioh/server-config";
 import type { BgView } from "@jackioh/run";
 
+import { pickIdOf } from "../cards/lookOf.ts";
 import { paths } from "../net/navigate.ts";
 import { FakeSocket } from "../test/fakeSocket.ts";
 import { at, must, signIn } from "../test/stubServer.ts";
 import { watchTestid } from "../together/testids.ts";
 import { watchBattlegroundsOf, watchCoopOf, watchFriendOf, watchLink } from "../together/watchLink.ts";
 import BattlegroundsWatch from "./BattlegroundsWatch.tsx";
-import { playedLobby, seenBy, shopView } from "./test/fixtures.ts";
+import { bgContent } from "./content.ts";
+import { devLoadouts } from "./devLoadouts.ts";
+import { card, playedLobby, seenBy, shopView } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
 
 const GAME = "0b9d3a4e-5c1f-4a77-8e2d-6f1a9c3b7d10";
@@ -80,6 +83,21 @@ describe("R9939001 a friend's Battlegrounds game", () => {
     fireEvent.click(screen.getByTestId(bgTestid.leave));
     expect(window.location.pathname).toBe(paths.together);
     expect(socket().frames().some((frame) => frame["type"] === "action")).toBe(false);
+  });
+
+  it("R9962002 wears what the watched player does, a whole card framed under its full art", () => {
+    const held = card("bg-felinor-flagbearer");
+    const loadouts = devLoadouts(8);
+    const cardId = pickIdOf(must(bgContent().units["bg-felinor-flagbearer"], "the card").def);
+    watch(null);
+    act(() => {
+      socket().deliver({ type: "loadouts", seats: loadouts.map(({ seat }) => seat) });
+      socket().deliver({ type: "watch", view: { ...shopView({ hand: [held] }), seat: 0 } });
+      socket().deliver({ type: "cardLoadouts", seat: 0, cards: [{ cardId, border: "border-filigree", fullArt: "version-full-art" }] });
+    });
+    const face = must(screen.getByTestId(bgTestid.card(held.uid)).querySelector<HTMLElement>(".cf"), "a face");
+    expect([face.dataset["frame"], face.dataset["version"], face.dataset["fullArt"]]).toEqual(["border-filigree", "version-full-art", undefined]);
+    expect(document.querySelector<HTMLElement>(".bg-mat")?.dataset["table"]).toBe(must(loadouts[0], "a seat").seat.table);
   });
 
   it("R9939001 the end shows everyone's places, none of them the viewer's", () => {

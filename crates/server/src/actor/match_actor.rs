@@ -909,10 +909,14 @@ impl MatchActor {
     // Sending. §10.8: a socket carries only its player's own view.
 
     fn portraits_for(&self, home: PlayerId) -> ServerMessage {
+        self.portraits_with(&self.shared.emote_hands[home])
+    }
+
+    fn portraits_with(&self, emotes: &[EmoteId]) -> ServerMessage {
         portraits_message(
             self.shared.portraits.0,
             self.shared.portraits.1,
-            &self.shared.emote_hands[home],
+            emotes,
             self.shared.match_row.format,
             automated_of(&self.shared.loadouts),
         )
@@ -2315,6 +2319,8 @@ impl MatchActor {
         // R1834002: the seats' loadouts before any view, as a seat's socket has them.
         socket.send(encode(&loadouts_message(&self.shared.loadouts)));
         socket.send(encode(&spectator_hand_message(&hand)));
+        // R10040000: the heroes both seats wear, with no emote hand: a watcher's own is the one above.
+        socket.send(encode(&self.portraits_with(&[])));
         // The newcomer's first view, when one is already SPECTATE_DELAY_MS old.
         self.spectate_flush(&mut core, now_ms());
         if !replacing {

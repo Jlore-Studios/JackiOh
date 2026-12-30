@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 use tokio::time::Duration;
 
 use jackioh_run::battlegrounds::{
-    BgAction, BgFightView, BgPace, BgPhase, BgStatKind, BgState, bg_bot_action, bg_shop_seconds, bg_view,
-    bg_watched,
+    BgAction, BgBackrowKind, BgFightView, BgPace, BgPhase, BgStatKind, BgState, bg_bot_action,
+    bg_shop_seconds, bg_view, bg_watched,
 };
 use jackioh_run::config::{BG_AUGMENT_ROUNDS, BG_HERO_SECONDS, BG_SEATS_MAX, BG_SHOP_SECONDS_MAX};
 use jackioh_server::actor::guard::FLOOD_WINDOW_MS;
@@ -23,13 +23,17 @@ use jackioh_server::battlegrounds::store::{BgGameRow, BgTables};
 use jackioh_server::battlegrounds::{Player, content, start_game, sweep};
 use jackioh_server::config::{
     BG_ACTIONS_PER_SECOND, BG_RESUME_AFTER_MS, BG_TAKEOVER_STRENGTH, BOT_FALLBACK_MAX_SECONDS,
-    DISCONNECT_GRACE_MS, MATCH_OVER_CLOSE_CODE, RATING_START, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
-    WATCH_HELLO_INTERVAL_MS,
+    DISCONNECT_GRACE_MS, MATCH_OVER_CLOSE_CODE, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX,
+    RATING_START, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE, WATCH_HELLO_INTERVAL_MS,
 };
-use jackioh_server::economy::store::{EconomyTables, JloreGrant, JloreReason};
+use jackioh_server::db::store::{PlayerSettingsLimits, PlayerSettingsMergeInput};
+use jackioh_server::economy::store::{CosmeticGrant, EconomyReason, EconomyTables, JloreGrant, JloreReason};
 use jackioh_server::seats::Seat;
+use jackioh_shared::battlegrounds_loadout::{cards_to_freeze, look_of};
+use jackioh_shared::bots::cosmetics::BotCosmetics;
 use jackioh_shared::config::{XP_GAME_CAP, XP_PER_BATTLEGROUNDS_ROUND};
 use jackioh_shared::host::battlegrounds::BgServerMessage;
+use jackioh_shared::loadout::{CardPicks, Loadout};
 use jackioh_shared::ranked::battlegrounds_stats::{BgTally, stats_patch};
 
 use jackioh_server::actor::ws_server::SOCIAL_PATH;
@@ -289,12 +293,15 @@ async fn r9256004_a_reconnect_in_each_phase_gets_the_view_the_clock_and_the_figh
         me = h.seat(0).await;
         assert_eq!(before.wait_closed(PROMPTLY).await, Some(SEAT_TAKEN_CLOSE_CODE));
         let kinds: Vec<Value> = me.frames().iter().map(|frame| frame["type"].clone()).collect();
-        let expected =
-            if phase == BgPhase::Combat { vec!["view", "fight", "clock"] } else { vec!["view", "clock"] };
+        let expected = if phase == BgPhase::Combat {
+            vec!["loadouts", "view", "fight", "clock"]
+        } else {
+            vec!["loadouts", "view", "clock"]
+        };
         assert_eq!(kinds, expected, "{phase:?}");
-        assert_eq!(me.frames()[0]["view"], json!(bg_view(&view, content(), 0)), "{phase:?}");
+        assert_eq!(me.frames()[1]["view"], json!(bg_view(&view, content(), 0)), "{phase:?}");
         if phase == BgPhase::Combat {
-            assert_eq!(me.frames()[1]["fight"], json!(BgFightView::of(&view, 0)));
+            assert_eq!(me.frames()[2]["fight"], json!(BgFightView::of(&view, 0)));
         }
         let clock = me.of_type("clock").remove(0);
         let left = clock["deadline"].as_i64().expect("a deadline") - clock["now"].as_i64().expect("a time");
@@ -335,6 +342,11 @@ async fn r9256002_a_restart_in_the_shop_and_in_combat_resumes_the_same_state() {
 
 /// `count` people the ranked queue seats with the ladder's bots, wherever it seats them, over an open app.
 async fn ranked_lobby(count: u32) -> Lobby {
+    ranked_lobby_of(count, None).await
+}
+
+/// The same, everyone in it dressed: each bot in `wardrobe`, the people by `dress`.
+async fn ranked_lobby_of(count: u32, wardrobe: Option<&BotCosmetics>) -> Lobby {
     let env = ["BATTLEGROUNDS", "LADDER_BOTS"].map(|name| (name.to_string(), "on".to_string())).to_vec();
     let app = test_app_with(TestAppOptions { env, skip_fixtures: true, ..TestAppOptions::default() }).await;
     let mut people = Vec::new();
@@ -348,6 +360,12 @@ async fn ranked_lobby(count: u32) -> Lobby {
             "createdAt": now_ms(), "seedRating": 1000.0,
         }));
         q!(app, bots_create(&new));
+        if let Some(wardrobe) = wardrobe {
+            q!(app, bots_set_cosmetics(&uuid(1_000 + n), wardrobe));
+        }
+    }
+    if wardrobe.is_some() {
+        dress(&app, &people).await;
     }
     for who in &people {
         app.queue_presence.touch(&who.id, now_ms());
@@ -1132,6 +1150,255 @@ async fn a_game_started_or_joined_once_the_drain_began_is_saved_and_let_go() {
     assert!(h.row().await.ended_at.is_none());
 }
 
+// Cosmetics (R9962000, R9962001)
+
+/// Every card a seat may hold wears a border its account may wear and a foil it does not own; the account picks a
+/// playmat and an earned hull it owns, and a back it does not.
+async fn dress(app: &App, people: &[Account]) {
+    let limits = PlayerSettingsLimits {
+        max_groups: i64::try_from(PLAYER_SETTINGS_GROUPS_MAX).expect("a cap"),
+        max_bytes: i64::try_from(PLAYER_SETTINGS_BYTES_MAX).expect("a cap"),
+    };
+    let picks: Vec<CardPicks> = from(worn_cards("border-bone", Some("foil-galaxy")));
+    let mut tx = app.db.begin(None).await.expect("a store transaction");
+    for who in people {
+        let grant: CosmeticGrant = CosmeticGrant {
+            profile_id: who.id.clone(),
+            card_id: None,
+            cosmetic_id: HULL.to_string(),
+            delta: 1,
+            reason: EconomyReason::PackOpen,
+            reference: None,
+            dev: false,
+            at: now_ms(),
+        };
+        assert!(tx.economy_cosmetics_grant(&grant).await.expect("a grant"));
+        let values = json!({ "table": "table-felt", "cardBack": UNOWNED_BACK, "starshipHull": HULL });
+        let input: PlayerSettingsMergeInput = from(json!({
+            "profileId": who.id, "groups": { "cosmetics": { "at": 1, "values": values } }, "at": 1,
+        }));
+        tx.player_settings_merge(&input, &limits).await.expect("the settings");
+        tx.economy_card_picks_upload(&who.id, &picks, 1).await.expect("the cards' picks");
+    }
+    tx.commit().await.expect("commit");
+}
+
+const HULL: &str = "starship-hull-scout";
+const UNOWNED_BACK: &str = "card-back-nebula";
+
+fn worn_cards(border: &str, foil: Option<&str>) -> Value {
+    let cards = cards_to_freeze(content());
+    let worn = cards.into_iter().map(|card| match foil {
+        Some(foil) => json!({ "cardId": card, "border": border, "foil": foil }),
+        None => json!({ "cardId": card, "border": border }),
+    });
+    worn.collect::<Vec<Value>>().into()
+}
+
+/// What the seats wear, as the socket is told: a game that just restarted may tell it the clock first.
+async fn told_worn(client: &WsClient) -> Value {
+    client.wait_for(0, PROMPTLY, |frame| frame["type"] == "loadouts").await.expect("the seats' loadouts").2
+}
+
+/// As `lobby`, its people dressed before it starts.
+pub(super) async fn dressed_lobby(count: u32) -> Lobby {
+    let app = empty_test_app().await;
+    let mut people = Vec::new();
+    for n in 1..=count {
+        people.push(account(&app, n, "Player").await);
+    }
+    dress(&app, &people).await;
+    let id = start_game(&app, seats_of(&people), busy).await.expect("a game");
+    Lobby { served: serve(&app), app, people, id }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9962000_a_seat_wears_what_it_owned_as_the_game_started_through_a_reconnect_and_a_restart() {
+    let mut h = dressed_lobby(2).await;
+    let me = h.seat(0).await;
+    let worn = me.frames()[0].clone();
+    assert_eq!(worn["type"], "loadouts", "{worn}");
+    let seats = worn["seats"].as_array().expect("the seats").clone();
+    assert_eq!(seats.len(), BG_SEATS_MAX);
+    let plain = json!(Loadout::defaults().seat);
+    for seat in &seats[..2] {
+        assert_eq!((&seat["table"], &seat["starshipHull"]), (&json!("table-felt"), &json!(HULL)));
+        assert_eq!(seat["cardBack"], plain["cardBack"], "a back it does not own");
+    }
+    assert!(seats[2..].iter().all(|seat| *seat == plain), "a bot with no wardrobe: {worn}");
+
+    // It changes its mind mid-game, and the game goes on as it was.
+    h.play(&me, 0, in_phase(1, BgPhase::Combat)).await;
+    let dressed = me.of_type("cardLoadouts");
+    assert!(!dressed.is_empty());
+    let changed: Vec<CardPicks> = from(worn_cards("border-circuit", None));
+    for picks in &changed {
+        q!(h.app, economy_card_picks_put(&h.people[0].id, picks, 2));
+    }
+    let again = h.seat(0).await;
+    assert_eq!(told_worn(&again).await, worn);
+    assert_eq!(again.of_type("cardLoadouts")[0]["cards"][0]["border"], "border-bone");
+
+    registry(&h.app).drain().await;
+    let app = test_app_with(TestAppOptions { db: Some(h.app.db.clone()), ..TestAppOptions::default() }).await;
+    jackioh_server::seats::boot(&app).await.expect("the seat ledger boots");
+    signed_in_again(&app, &h.people[0]);
+    h = Lobby { served: serve(&app), app, ..h };
+    let me = h.seat(0).await;
+    assert_eq!(told_worn(&me).await, worn);
+    h.play(&me, 0, over).await;
+    h.wait_until(over).await;
+    settle().await;
+    assert!(h.row().await.seats.iter().all(|seat| seat.loadout.is_none()), "kept only while it runs");
+    // Its last warbands still wear it.
+    let last = h.seat(0).await;
+    assert_eq!(told_worn(&last).await, worn);
+    for frame in [me.of_type("cardLoadouts"), last.of_type("cardLoadouts")].concat() {
+        for card in frame["cards"].as_array().expect("cards") {
+            assert_eq!((&card["border"], &card["foil"]), (&json!("border-bone"), &Value::Null), "{frame}");
+        }
+    }
+}
+
+/// Holds `client`, whose own seat is `viewer`, to R9962001: a card's picks follow the frame that showed it, once a
+/// socket. Answers whose cards it was told the picks of. The bots of a `dressed_lobby` wear nothing.
+pub(super) fn assert_told_as_shown(client: &WsClient, viewer: Option<usize>) -> BTreeSet<usize> {
+    let (mut shown, mut told) = (BTreeSet::new(), BTreeSet::new());
+    let mut watched = None;
+    let as_seat =
+        |frame: &Value| frame["seat"].as_u64().and_then(|seat| usize::try_from(seat).ok()).expect("a seat");
+    for frame in client.frames() {
+        if frame["type"] == "cardLoadouts" {
+            for card in frame["cards"].as_array().expect("cards") {
+                let card = (as_seat(&frame), card["cardId"].as_str().expect("a card").to_string());
+                assert!(shown.contains(&card), "{card:?} was not shown to {viewer:?}");
+                assert!(told.insert(card), "told twice: {frame}");
+            }
+            continue;
+        }
+        assert!(!frame.to_string().contains("border-bone"), "picks outside their frame: {frame}");
+        let dressed = shown.iter().filter(|(seat, _): &&(usize, String)| *seat < 2);
+        assert_eq!(dressed.cloned().collect::<BTreeSet<_>>(), told, "shown and not told");
+        if frame["type"] == "watch" {
+            watched = Some(as_seat(&frame["view"]));
+        }
+        let whose = if frame["type"] == "watch" || frame["type"] == "watchFight" { watched } else { viewer };
+        if let Some(whose) = whose {
+            shown.extend(shows(&frame, whose));
+        }
+    }
+    told.into_iter().map(|(seat, _)| seat).collect()
+}
+
+/// The cards `frame` shows of `seat`, by the card their picks are held under, read off its JSON.
+fn shows(frame: &Value, viewer: usize) -> BTreeSet<(usize, String)> {
+    let look = |def: &str| look_of(def).to_string();
+    let def_of = |id: &str| {
+        let content = content();
+        let unit = content.units.get(id).map(|entry| entry.def.clone());
+        unit.or_else(|| content.spells.get(id).map(|entry| entry.def.clone()))
+            .or_else(|| content.backrow.get(id).map(|entry| entry.def.clone()))
+            .expect("an entry of the content")
+    };
+    let list = |value: &Value| value.as_array().cloned().unwrap_or_default();
+    let mut shown = BTreeSet::new();
+    match frame["type"].as_str() {
+        Some("view" | "watch") => {
+            let view = &frame["view"];
+            for place in ["hand", "board", "backrow"] {
+                for card in list(&view["own"][place]) {
+                    if let Some(id) = card["id"].as_str() {
+                        shown.insert((viewer, look(&def_of(id))));
+                    }
+                }
+            }
+            for (seat, rival) in list(&view["seats"]).iter().enumerate() {
+                for place in ["units", "backrow"] {
+                    for card in list(&rival["finish"][place]) {
+                        shown.insert((seat, look(&def_of(card["id"].as_str().expect("an id")))));
+                    }
+                }
+            }
+        }
+        Some("fight" | "watchFight") => {
+            let fight = &frame["fight"];
+            let foe = usize::try_from(fight["foe"]["seat"].as_u64().expect("a seat")).expect("a seat");
+            for side in ["p1", "p2"] {
+                let owner = if fight["side"] == side { viewer } else { foe };
+                for place in ["units", "opening", "backrow"] {
+                    for card in list(&fight["input"][side][place]) {
+                        let def = card["card"].as_str().expect("a card");
+                        let hidden = place == "backrow"
+                            && content().backrow.values().any(|entry| {
+                                entry.def == def && !matches!(entry.kind, BgBackrowKind::FieldSpell)
+                            });
+                        if !hidden {
+                            shown.insert((owner, look(def)));
+                        }
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    shown
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9962001_no_frame_names_picks_of_a_card_its_receiver_was_not_shown() {
+    let h = dressed_lobby(2).await;
+    let clients = [h.seat(0).await, h.seat(1).await];
+    tokio::join!(h.play(&clients[0], 0, over), h.play(&clients[1], 1, over));
+    h.wait_until(over).await;
+    settle().await;
+    let mut met = false;
+    for (viewer, client) in clients.iter().enumerate() {
+        met |= assert_told_as_shown(client, Some(viewer)).contains(&(1 - viewer));
+    }
+    assert!(met, "the two never met");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9962001_a_player_who_is_out_is_told_the_picks_of_what_they_watch() {
+    let (h, clients) = first_out(dressed_lobby(2).await).await;
+    let back = h.seat(0).await;
+    h.play(&clients[1], 1, |state| state.phase == BgPhase::Combat).await;
+    shown(&h).await;
+    assert_eq!(watched(&h, &back), 1);
+    assert!(!back.of_type("watchFight").is_empty());
+    assert!(assert_told_as_shown(&back, Some(0)).contains(&1), "{:?}", back.of_type("cardLoadouts"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9962000_a_ladder_bots_seat_wears_its_wardrobe_in_a_persons_form() {
+    let wardrobe: BotCosmetics = from(json!({
+        "wardrobe": { "cards": [], "account": [HULL] },
+        "account": { "picks": { "table": "table-felt", "starshipHull": HULL }, "fullArt": true },
+        "cards": worn_cards("border-bone", None),
+        "drawnAt": now_ms(),
+    }));
+    let h = ranked_lobby_of(1, Some(&wardrobe)).await;
+    let seat = h.row().await.seat_of(&h.people[0].id).expect("their seat");
+    let me = h.seat(0).await;
+    let seats = me.frames()[0]["seats"].as_array().expect("the seats").clone();
+    assert_eq!(seats.len(), BG_SEATS_MAX);
+    assert_eq!(seats[0]["table"], "table-felt");
+    assert!(seats.iter().all(|own| *own == seats[seat]), "a bot's seat reads as a person's: {seats:?}");
+    // And so do its cards, by the first fight that shows one: a warband may be empty in round 1.
+    let told = |bot: bool| {
+        let frames = me.of_type("cardLoadouts").into_iter();
+        let whose = frames.filter(|frame| (frame["seat"] != json!(seat)) == bot);
+        whose
+            .map(|frame| frame["cards"][0].as_object().expect("a card").keys().cloned().collect::<Vec<_>>())
+            .collect::<Vec<_>>()
+    };
+    let both = || !told(false).is_empty() && !told(true).is_empty();
+    h.play(&me, seat, |state| state.round >= 2 && both()).await;
+    let (mine, bots) = (told(false), told(true));
+    assert!(both(), "mine {mine:?}, a bot's {bots:?}");
+    assert!(mine.iter().chain(&bots).all(|keys| *keys == mine[0]), "mine {mine:?}, a bot's {bots:?}");
+}
+
 // Custom lobbies (R9258000 to R9258004)
 
 /// The first game of a custom lobby, started over HTTP, and the lobby's code.
@@ -1346,9 +1613,12 @@ const STURDY: i32 = 99;
 /// A game of `count` people and bots in round 2 or later whose first seat has just died in a fight, having sent nothing
 /// since round 1's shop; the others play on, their Health enough for the whole test.
 pub(super) async fn first_dies(count: u32) -> (Lobby, Vec<WsClient>) {
-    let h = lobby(count).await;
+    first_out(lobby(count).await).await
+}
+
+async fn first_out(h: Lobby) -> (Lobby, Vec<WsClient>) {
     let shop = in_phase(1, BgPhase::Shop);
-    let people = 0..count as usize;
+    let people = 0..h.people.len();
     for seat in people.clone() {
         let client = h.seat(seat).await;
         h.play(&client, seat, |state| shop(state) || state.seats[seat].hero.is_some()).await;
@@ -1446,7 +1716,10 @@ async fn r9939000_a_placed_player_watches_a_living_one_unasked() {
     let first = sent.iter().position(|frame| frame["type"] == "watch").expect("a watched view");
     assert!(sent[..first].iter().any(|frame| !frame["view"]["seats"][0]["place"].is_null()), "out before it");
 
-    // Each later move of theirs, and their fight.
+    // Each later move of theirs, and their fight. From a new shop: in this one they may have only Ready left.
+    let next = h.state().round + 1;
+    h.play(&clients[1], 1, in_phase(next, BgPhase::Shop)).await;
+    shown(&h).await;
     let from = me.received();
     h.play(&clients[1], 1, |state| state.phase == BgPhase::Combat).await;
     shown(&h).await;
@@ -1624,6 +1897,6 @@ async fn r9939000_a_reconnect_gets_the_watched_seat_again() {
     h.play(&clients[1], 1, |state| state.phase == BgPhase::Combat).await;
     let back = h.seat(0).await;
     let kinds: Vec<Value> = back.frames().iter().map(|frame| frame["type"].clone()).collect();
-    assert_eq!(kinds, ["view", "watch", "watchFight", "clock"]);
+    assert_eq!(kinds, ["loadouts", "view", "watch", "watchFight", "clock"]);
     assert_eq!(watched(&h, &back), seat);
 }

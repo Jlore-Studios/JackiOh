@@ -1,8 +1,9 @@
-//! SPEC §8.19 VG+ #11 Jafka (R9663050, R9663051, R9663052, R5865403, R3540001, R81, R2198003; §6.3).
+//! SPEC §8.19 VG+ #11 Jafka (R9663050, R9663051, R9663052, R5865403, R3540001, R81, R2198003, R10232009, R767000;
+//! §6.3).
 //! Heroic, Mighty once her controller's cards have dealt damage `instances` times this game (`MightyTerms.hits`,
 //! R9663050; the count shows in hand). All her damage also applies Toxic (`damage_also_toxic`). Options, by key:
 //! Mercy Is Not Forgiveness gives every enemy Toxic; Caressing Moonlight hits a declared Unit and the Units
-//! beside it; Twilight Trill runs the start-of-turn tick on the opponent's side (`trigger_toxic`, R9663051);
+//! beside it, with Pierce since #10232 (R10232009); Twilight Trill runs the start-of-turn tick on the opponent's side (`trigger_toxic`, R9663051);
 //! Gentle but Cruel answers another friendly Unit's attack with her own on its target (`follow_attacks`,
 //! R9663052), never one such a line made.
 
@@ -22,12 +23,14 @@ const GENTLE: &str = "gentleButCruel";
 const OPTIONS: [&str; 4] = [MERCY, MOONLIGHT, TRILL, GENTLE];
 
 /// The Mighty term's hits, by face.
-const HITS: i32 = 20;
-const RADIANT_HITS: i32 = 15;
+const HITS: i32 = 25;
+const RADIANT_HITS: i32 = 20;
+const HITS_BEFORE_10232: i32 = 20;
+const RADIANT_HITS_BEFORE_10232: i32 = 15;
 
-fn moonlight(ctx: &EffectContext<'_>) -> Vec<Effect> {
+fn moonlight(ctx: &EffectContext<'_>, pierces: bool) -> Vec<Effect> {
     let amount = param(ctx, "damage");
-    let hit = |to: Value| damage(json_as(json!({ "to": to, "amount": amount })));
+    let hit = |to: Value| damage(json_as(json!({ "to": to, "amount": amount, "ignoreArmor": pierces })));
     let chosen = TargetSpec::Chosen { index: None };
     let beside = adjacent_to_aimed(ctx, &chosen, &BoardScope::default(), TargetAim::Harm);
     let mut hits = vec![hit(json!({ "of": "chosen" }))];
@@ -35,10 +38,10 @@ fn moonlight(ctx: &EffectContext<'_>) -> Vec<Effect> {
     hits
 }
 
-fn option_effects(ctx: &EffectContext<'_>, option: &str) -> Vec<Effect> {
+fn option_effects(ctx: &EffectContext<'_>, option: &str, pierces: bool) -> Vec<Effect> {
     match option {
         MERCY => vec![toxic_all(json_as(json!({ "amount": param(ctx, "toxic"), "side": "enemy", "heroes": true })))],
-        MOONLIGHT => moonlight(ctx),
+        MOONLIGHT => moonlight(ctx, pierces),
         TRILL => vec![trigger_toxic(TriggerToxicArgs { player: PlayerSpec::Enemy, times: param(ctx, "times") })],
         _ => vec![],
     }
@@ -68,7 +71,7 @@ fn preview(hits: i32) -> PreviewHook {
     })
 }
 
-fn face(hits: i32) -> Script {
+fn face(hits: i32, pierces: bool) -> Script {
     let mut unit = TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }));
     unit.for_modes = Some(vec![MOONLIGHT.to_string(), MIGHTY.to_string()]);
     Script {
@@ -79,7 +82,7 @@ fn face(hits: i32) -> Script {
             "countsHits": true,
             "damageAlsoToxic": true,
         }))),
-        cry: Some(hook(|ctx| heroic_option_effects(ctx, &OPTIONS, |option| option_effects(ctx, option)))),
+        cry: Some(hook(move |ctx| heroic_option_effects(ctx, &OPTIONS, |option| option_effects(ctx, option, pierces)))),
         ally_attack: Some(hook(after_ally_attacks)),
         preview: Some(preview(hits)),
         ..Script::default()
@@ -88,8 +91,16 @@ fn face(hits: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(HITS),
-        radiant: face(RADIANT_HITS),
+        base: face(HITS, true),
+        radiant: face(RADIANT_HITS, true),
+    }
+}
+
+/// R767000: before #10232, Mighty at fewer hits and a Caressing Moonlight without Pierce.
+pub fn script_before_10232() -> CardScripts {
+    CardScripts {
+        base: face(HITS_BEFORE_10232, false),
+        radiant: face(RADIANT_HITS_BEFORE_10232, false),
     }
 }
 
@@ -99,7 +110,7 @@ mod tests {
 
     use super::*;
 
-    const WALL: &str = "stand-in (1) 0/60";
+    const WALL: &str = "stand-in (1) 0/90";
     const ALLY: &str = "stand-in (1) 1/30 Rush";
     const SMALL: &str = "stand-in (1) 0/1";
 
@@ -133,7 +144,7 @@ mod tests {
 
     #[test]
     fn mercy_gives_every_enemy_toxic() {
-        for (radiant, toxic) in [(false, 2), (true, 3)] {
+        for (radiant, toxic) in [(false, 3), (true, 6)] {
             let mut s = board(radiant, json!([ALLY]), walls());
             s.play(ID, json!({ "modes": [MERCY] }));
             assert_eq!([1, 2, 4].map(|lane| toxic_at(&s, lane)), [toxic; 3]);
@@ -145,7 +156,7 @@ mod tests {
 
     #[test]
     fn moonlight_hits_a_unit_and_its_neighbors_and_applies_toxic() {
-        for (radiant, amount) in [(false, 3), (true, 6)] {
+        for (radiant, amount) in [(false, 4), (true, 8)] {
             let mut s = board(radiant, json!([]), walls());
             let target = s.unit_at(P2, 1);
             s.play(ID, json!({ "modes": [MOONLIGHT], "targets": pick::instance(&target) }));
@@ -155,8 +166,23 @@ mod tests {
     }
 
     #[test]
+    fn r10232009_moonlight_pierces_armor_on_the_unit_and_beside_it() {
+        const ARMORED: &str = "stand-in (1) 0/60 Armor 3";
+        let hit = |radiant: bool| {
+            let mut s = board(radiant, json!([]), json!([{ "def": ARMORED, "lane": 1 }, { "def": ARMORED, "lane": 2 }]));
+            let target = s.unit_at(P2, 1);
+            s.play(ID, json!({ "modes": [MOONLIGHT], "targets": pick::instance(&target) }));
+            [1, 2].map(|lane| s.unit_at(P2, lane).damage)
+        };
+        assert_eq!([false, true].map(hit), [[4; 2], [8; 2]]);
+        crate::under_kept(ID, script_before_10232(), || {
+            assert_eq!([false, true].map(hit), [[1; 2], [5; 2]], "R767000: its Armor met it");
+        });
+    }
+
+    #[test]
     fn r9663051_trill_ticks_the_opponent_s_toxic_which_stays() {
-        for (radiant, times) in [(false, 3), (true, 4)] {
+        for (radiant, times) in [(false, 2), (true, 4)] {
             let mut s = board(radiant, json!([ALLY]), walls());
             let (poisoned, mine) = (s.unit_at(P2, 2).id, s.unit_at(P1, 1).id);
             s.card_mut(poisoned.as_str()).counters.toxic = Some(2);
@@ -268,7 +294,7 @@ mod tests {
 
     #[test]
     fn r9663050_at_the_count_she_is_mighty_with_every_option() {
-        for (radiant, hits, toxic, damage, times) in [(false, HITS, 2, 3, 3), (true, RADIANT_HITS, 3, 6, 4)] {
+        for (radiant, hits, toxic, damage, times) in [(false, HITS, 3, 4, 2), (true, RADIANT_HITS, 6, 8, 4)] {
             let mut s = board(radiant, json!([]), walls());
             let id = s.card(ID).id.clone();
             s.state_mut().players.p1.hits_dealt = Some(hits - 1);
@@ -289,6 +315,6 @@ mod tests {
         let mut s = board(false, json!([]), json!([]));
         s.state_mut().players.p1.hits_dealt = Some(HITS);
         s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY] }));
-        assert_eq!(s.state().players.p2.hero_toxic, Some(2));
+        assert_eq!(s.state().players.p2.hero_toxic, Some(3));
     }
 }

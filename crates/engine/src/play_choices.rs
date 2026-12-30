@@ -2252,7 +2252,8 @@ pub fn graveyard_play_choices_truncated(state: &GameState, player: PlayerId, car
 }
 
 /// R783004: face-down `play`s of a Cloaked hand card per price, payment, tribute set and open backrow zone,
-/// no targets or modes; a Spell resolving as set (R3806000) needs its picks (R703).
+/// no targets or modes; a Spell resolving as set (R3806000) needs its picks (R703). R10232002: and of one an aura
+/// may replace.
 fn face_down_play_actions(
     state: &GameState,
     player: PlayerId,
@@ -2261,15 +2262,8 @@ fn face_down_play_actions(
 ) -> Vec<PlayAction> {
     let mut out: Vec<PlayAction> = Vec::new();
     for (_, reveal) in crate::alt_play::face_down_options(state, card, false) {
-        let probe = CardInstance {
-            set_as: Some(crate::state::SetAs {
-                reveal,
-                set_turn: state.turn,
-                echo: None,
-                revealing: None,
-            }),
-            ..card.clone()
-        };
+        let probe = crate::alt_play::face_down_form(state, card, reveal);
+        let zones = crate::alt_play::face_down_zones(state, player, card, reveal);
         for price in play_prices(state, player, &probe) {
             if set_resolution_blocked(state, player, card, price.x, price.embiggen) {
                 continue;
@@ -2285,7 +2279,7 @@ fn face_down_play_actions(
                 &probe
             };
             for tributes in &legal_tribute_sets(state, player, tribute_probe) {
-                for zone in crate::alt_play::open_backrow_zones(state, player) {
+                for &zone in &zones {
                     for payment in &paid {
                         out.push(PlayAction {
                             instance_id: card.id.clone(),
@@ -3310,7 +3304,7 @@ fn why_face_down_refused(
         ));
     }
     if let Some(zone) = action.zone.as_ref() {
-        let open = crate::alt_play::open_backrow_zones(state, player);
+        let open = crate::alt_play::face_down_zones(state, player, card, reveal);
         if !open.contains(zone) {
             return refuse("no free backrow zone".to_string());
         }
@@ -3336,15 +3330,7 @@ fn why_face_down_refused(
         ));
     }
     // R1181002: Mountaintop Garden misses a face-down set, so prices read off the card stamped set.
-    let set = CardInstance {
-        set_as: Some(crate::state::SetAs {
-            reveal,
-            set_turn: state.turn,
-            echo: None,
-            revealing: None,
-        }),
-        ..card.clone()
-    };
+    let set = crate::alt_play::face_down_form(state, card, reveal);
     refuse_embiggen(state, &set, action.embiggen)?;
     let tributed = CardInstance {
         x: if chooses_tribute_x(state, card) {

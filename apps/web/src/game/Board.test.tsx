@@ -804,6 +804,120 @@ describe("Board", () => {
     expect(tray).toHaveAttribute("title", "Mana 2/4; 2 hindered");
   });
 
+  it("#10171 the tray prints its locked and hindered counts in the title's words", () => {
+    const lockedView = fullBoardView();
+    const lockedRender = render(
+      <Board
+        view={{
+          ...lockedView,
+          you: {
+            ...lockedView.you,
+            mana: { current: 3, max: 4 },
+            credit: { available: 3, owed: [1, 1, 1], locked: 1, used: true },
+          },
+        }}
+      />,
+    );
+    const lockedTray = screen.getByTestId("mana-you");
+    expect(lockedTray).toHaveAttribute("title", "Mana 3/4; 1 locked");
+    expect(lockedTray.querySelector(".mana-marks")).toHaveTextContent("1 locked");
+    lockedRender.unmount();
+
+    const hinderedView = fullBoardView();
+    const hinderedRender = render(
+      <Board
+        view={{
+          ...hinderedView,
+          you: {
+            ...hinderedView.you,
+            modifiers: [...hinderedView.you.modifiers, { id: "nextTurnMana", label: "Next refresh −2 mana" }],
+          },
+        }}
+      />,
+    );
+    const hinderedTray = screen.getByTestId("mana-you");
+    expect(hinderedTray).toHaveAttribute("title", "Mana 2/4; 2 hindered");
+    expect(hinderedTray.querySelector(".mana-marks")).toHaveTextContent("2 hindered");
+    hinderedRender.unmount();
+
+    const both = fullBoardView();
+    render(
+      <Board
+        view={{
+          ...both,
+          you: {
+            ...both.you,
+            mana: { current: 3, max: 4 },
+            credit: { available: 3, owed: [1, 1, 1], locked: 1, used: true },
+            modifiers: [...both.you.modifiers, { id: "nextTurnMana", label: "Next refresh −2 mana" }],
+          },
+        }}
+      />,
+    );
+    const tray = screen.getByTestId("mana-you");
+    expect(tray.querySelector(".mana-marks")).toHaveTextContent("1 locked; 2 hindered");
+    expect(tray).toHaveAttribute("title", "Mana 3/4; 1 locked; 2 hindered");
+  });
+
+  it("#10171 the printed counts write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const view = fullBoardView();
+      render(
+        <Board
+          view={{
+            ...view,
+            you: {
+              ...view.you,
+              mana: { current: 3, max: 4 },
+              credit: { available: 3, owed: [2, 1], locked: 1, used: true },
+              modifiers: [...view.you.modifiers, { id: "nextTurnMana", label: "Next refresh −2 mana" }],
+            },
+          }}
+        />,
+      );
+      const tray = screen.getByTestId("mana-you");
+      expect(tray.querySelector(".mana-marks")).toHaveTextContent(
+        `${arabicDigits(1)} locked; ${arabicDigits(2)} hindered`,
+      );
+      expect(tray).toHaveAttribute(
+        "title",
+        `Mana ${arabicDigits(3)}/${arabicDigits(4)}; ${arabicDigits(1)} locked; ${arabicDigits(2)} hindered`,
+      );
+    } finally {
+      restore();
+    }
+  });
+
+  it("#10171 a tray with nothing locked or hindered prints its mana alone", () => {
+    render(<Board view={fullBoardView()} />);
+    const tray = screen.getByTestId("mana-you");
+    expect(tray.querySelector(".mana-marks")).toBeNull();
+    expect(tray.textContent).toBe("2/4");
+  });
+
+  it("#10171 infinite mana prints no counts", () => {
+    const view = fullBoardView();
+    render(
+      <Board
+        view={{
+          ...view,
+          you: {
+            ...view.you,
+            infiniteMana: true,
+            mana: { current: 3, max: 4 },
+            credit: { locked: 1 },
+            modifiers: [...view.you.modifiers, { id: "nextTurnMana", label: "Next refresh −2 mana" }],
+          },
+        }}
+      />,
+    );
+    const tray = screen.getByTestId("mana-you");
+    expect(tray.querySelector(".mana-text")).toHaveTextContent("∞");
+    expect(tray.querySelector(".mana-marks")).toBeNull();
+    expect(tray).toHaveAttribute("title", "Mana: infinite");
+  });
+
   it("#6937 the mana text and the credit chip write the reader's digits", () => {
     const restore = writeArabicDigits();
     try {

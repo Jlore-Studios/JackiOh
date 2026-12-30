@@ -565,6 +565,54 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
     }
 
     #[tokio::test]
+    async fn r10040000_saves_a_favorite_the_account_owns() {
+        let f = setup().await;
+        own(&f.app, &f.profile, None, "portrait-ky").await;
+        let t = wall_ms() - 60_000;
+        for (n, id) in ["portrait-ky", "portrait-vanilla"].into_iter().enumerate() {
+            let at = t + i64::try_from(n).expect("a small index");
+            let write = json!({ "groups": { "cosmetics": { "at": at, "values": { "portrait": id } } } });
+            settings_of(put(&f.app, write, TOKEN).await);
+            let held = settings_of(get(&f.app, TOKEN).await);
+            assert_eq!(held["groups"]["cosmetics"]["values"], json!({ "portrait": id }));
+        }
+        // A later write that names none clears it.
+        let cleared = json!({ "groups": { "cosmetics": { "at": t + 10, "values": {} } } });
+        let answer = settings_of(put(&f.app, cleared, TOKEN).await);
+        assert_eq!(answer["groups"]["cosmetics"]["values"], json!({}));
+    }
+
+    #[tokio::test]
+    async fn r10040000_leaves_out_one_it_does_not_own() {
+        let f = setup().await;
+        own(&f.app, &f.other, None, "portrait-ky").await;
+        own(&f.app, &f.profile, None, "portrait-gary").await;
+        let t = wall_ms() - 60_000;
+        let write = |at: i64, id: &str| json!({ "groups": { "cosmetics": { "at": at, "values": { "portrait": id } } } });
+        let answer = settings_of(put(&f.app, write(t, "portrait-ky"), TOKEN).await);
+        assert_eq!(answer["groups"]["cosmetics"]["values"], json!({}));
+        // R4403000: a stored favorite outlives a later one the account does not own.
+        settings_of(put(&f.app, write(t + 1, "portrait-gary"), TOKEN).await);
+        let answer = settings_of(put(&f.app, write(t + 2, "portrait-ky"), TOKEN).await);
+        assert_eq!(answer["groups"]["cosmetics"]["values"], json!({ "portrait": "portrait-gary" }));
+    }
+
+    #[tokio::test]
+    async fn r10040000_refuses_another_kind() {
+        let f = setup().await;
+        for value in [json!("table-felt"), json!("ky"), json!("portrait-nobody"), json!(true)] {
+            let write = json!({ "groups": { "cosmetics": { "at": 1, "values": { "portrait": value } } } });
+            let (status, body) = put(&f.app, write, TOKEN).await;
+            assert_eq!(status, 400, "{value}: {body}");
+            assert_eq!(
+                body["error"]["message"],
+                json!("\"cosmetics.portrait\" is not a cosmetic id of its kind")
+            );
+        }
+        assert!(stored(&f).await.is_empty());
+    }
+
+    #[tokio::test]
     async fn r1834001_the_cosmetics_group_refuses_another_kind() {
         let f = setup().await;
         for (key, value) in [

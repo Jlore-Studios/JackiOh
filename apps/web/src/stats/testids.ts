@@ -89,6 +89,12 @@ export const statsTestid = {
   cardsLegendTier: "stats-cards-legend-tier",
   cardsLegendAdjusted: "stats-cards-legend-adjusted",
   cardsLegendDecisiveness: "stats-cards-legend-decisiveness",
+  /** R10172000: the printed key under each Running and Versions table and grid, to its Iteration and Decisiveness headers. */
+  runningLegend: "stats-running-legend",
+  runningLegendIteration: "stats-running-legend-iteration",
+  runningLegendDecisiveness: "stats-running-legend-decisiveness",
+  /** R10172000: the picked Experimental view's explanation, printed under its switch. */
+  experimentalViewExplanation: "stats-experimental-view-explanation",
   /** R8229000: Advanced's Tokens group and its Hide, Show and Only segments. */
   tokensHide: "stats-tokens-hide",
   tokensShow: "stats-tokens-show",
