@@ -16,7 +16,7 @@ use jackioh_shared::ranked::glicko2::START_GLICKO;
 use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::system_ids;
-use crate::api::decks::{assert_free_to_play, in_game};
+use crate::api::decks::{assert_free_to_play, seat_refusal};
 use crate::api::http::{ApiError, ApiResult, Req, json};
 use crate::api::queue::{
     JoinSweep, QueueSweeps, SweptQueue, already_queued, fallback_seconds, sweep_for_join,
@@ -226,7 +226,7 @@ async fn start(app: &Arc<App>, tickets: &[BgTicketRow], people: Vec<Player>, bot
         tickets: ids,
         lobby: None,
     };
-    match run_start(app, input, |taken| in_game(&taken.seat)).await {
+    match run_start(app, input, |taken| seat_refusal(&taken)).await {
         Ok(Started::ServerFull) => return false,
         Ok(Started::Game(_)) => {
             for ticket in tickets {

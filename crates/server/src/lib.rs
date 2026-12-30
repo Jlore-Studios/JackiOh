@@ -22,6 +22,7 @@
 //! - `notifications`: the in-game feed, pushed over `/ws/social` (SPEC §9.4, §9.13; R4039000).
 //! - `battlegrounds`: the Battlegrounds mode, behind `BATTLEGROUNDS` (R9249050).
 //! - `bot_api`: bot tokens and the `/api/bot/v1` facade (SPEC §9.14, R7858000 to R7858006).
+//! - `device_accounts`: a visitor's account with no sign-up, behind `GUEST_PLAY` (R10417000 to R10417004).
 
 #![warn(clippy::large_futures)]
 
@@ -43,6 +44,8 @@ pub mod cosmetics;
 // Daily games (SPEC §9.13).
 pub mod daily;
 pub mod db;
+// Device accounts (SPEC §9.4, #10417).
+pub mod device_accounts;
 pub mod economy;
 // Duos co-op (Fullsend SPEC S6).
 pub mod duos;

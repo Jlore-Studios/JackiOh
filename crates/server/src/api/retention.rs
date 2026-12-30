@@ -16,7 +16,8 @@
 //!    old version's card totals, rolled up first (`api::stats::roll_up_totals`, R5368000), and a bot
 //!    token's conduct and hour rows, old or of a token gone with its account (`purge_bot_records`, R7865001),
 //!    with the closed arena tickets and the address hashes of closed tickets in that step (R8776000);
-//!  - a finished Battlegrounds game and its seats (`purge_battlegrounds`, R9259005).
+//!  - a finished Battlegrounds game and its seats (`purge_battlegrounds`, R9259005);
+//!  - a device account nobody used for a while (`purge_device_accounts`, R10417004).
 //!
 //! It also empties an old puzzle attempt's log and keeps the row (`purge_puzzle_logs`, R9094000).
 
@@ -33,9 +34,10 @@ use crate::app::App;
 use crate::bot_api::store::BotRecordsPurged;
 use crate::config::{
     BOT_CONDUCT_RETENTION_DAYS, BOT_HOUR_COUNTS_RETENTION_DAYS, CODE_ATTEMPT_RETENTION_DAYS,
-    GAME_RECORD_RAW_RETENTION_DAYS, GAME_RECORD_REFILE_GRACE_SECONDS, GAME_RECORD_REFILE_WINDOW_SECONDS,
-    MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_SECOND, PLAY_TELEMETRY_RETENTION_DAYS,
-    PUZZLE_LOG_RETENTION_DAYS, QUEUE_TICKET_CANCELLED_KEEP_SECONDS, RETENTION_PURGE_INTERVAL_SECONDS,
+    DEVICE_ACCOUNT_UNUSED_DAYS, GAME_RECORD_RAW_RETENTION_DAYS, GAME_RECORD_REFILE_GRACE_SECONDS,
+    GAME_RECORD_REFILE_WINDOW_SECONDS, MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_SECOND,
+    PLAY_TELEMETRY_RETENTION_DAYS, PUZZLE_LOG_RETENTION_DAYS, QUEUE_TICKET_CANCELLED_KEEP_SECONDS,
+    RETENTION_PURGE_INTERVAL_SECONDS,
 };
 use crate::db::store::{RetentionPurgeInput, RetentionPurgeResult, StoreError};
 use crate::loops::FailingStreak;
@@ -101,6 +103,51 @@ pub async fn purge_battlegrounds(app: &App) -> Result<u64, StoreError> {
     let purged = tx.battlegrounds_games_purge(before).await?;
     tx.commit().await?;
     Ok(purged)
+}
+
+/// What one pass of `purge_device_accounts` did.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DevicesPurged {
+    pub deleted: u64,
+    /// Those the store refused to delete, each logged and tried again next pass.
+    pub refused: u64,
+}
+
+/// R10417004: deletes every device account unused for `DEVICE_ACCOUNT_UNUSED_DAYS`, whether `GUEST_PLAY` is on or
+/// not, but one in a game. Each goes in a transaction of its own, so a refusal holds back no other.
+pub async fn purge_device_accounts(app: &App) -> Result<DevicesPurged, StoreError> {
+    let before = now_ms() - DEVICE_ACCOUNT_UNUSED_DAYS * MS_PER_DAY;
+    let mut tx = app.db.begin(None).await?;
+    let unused = tx.device_accounts_unused(before).await?;
+    tx.commit().await?;
+    let mut purged = DevicesPurged::default();
+    for profile_id in unused {
+        if app.seats.of(&profile_id).is_some() {
+            continue;
+        }
+        match delete_unused_device(app, &profile_id, before).await {
+            Ok(true) => {
+                app.seats.forget_device(&profile_id);
+                purged.deleted += 1;
+            }
+            Ok(false) => {}
+            Err(error) => {
+                log_warn(
+                    "device_accounts.delete_refused",
+                    json!({ "message": error.to_string() }),
+                );
+                purged.refused += 1;
+            }
+        }
+    }
+    Ok(purged)
+}
+
+async fn delete_unused_device(app: &App, profile_id: &str, before: i64) -> Result<bool, StoreError> {
+    let mut tx = app.db.begin(None).await?;
+    let deleted = tx.device_accounts_delete_unused(profile_id, before).await?;
+    tx.commit().await?;
+    Ok(deleted)
 }
 
 /// What one pass of `purge_bot_records` took.
@@ -182,6 +229,7 @@ pub async fn run_purge(app: Arc<App>) {
     let mut logging = FailingStreak::new("duos.logs.purge");
     let mut puzzling = FailingStreak::new("puzzles.logs.purge");
     let mut lobbies_over = FailingStreak::new("battlegrounds.purge");
+    let mut leaving = FailingStreak::new("device_accounts.purge");
     let mut expiring = FailingStreak::new("idempotency.sweep");
     let mut lobbying = FailingStreak::new("lobbies.sweep");
     let mut settling = FailingStreak::new("practice.sweep");
@@ -285,6 +333,18 @@ pub async fn run_purge(app: Arc<App>) {
             Ok(purged) => log_info("battlegrounds.purged", json!({ "games": purged })),
             Err(error) => log_warn(
                 "battlegrounds.purge_failed",
+                json!({ "message": error.to_string() }),
+            ),
+        }
+        // R10417004: the device accounts nobody uses.
+        match leaving.track(purge_device_accounts(&app).await) {
+            Ok(purged) if purged == DevicesPurged::default() => {}
+            Ok(purged) => log_info(
+                "device_accounts.purged",
+                json!({ "accounts": purged.deleted, "refused": purged.refused }),
+            ),
+            Err(error) => log_warn(
+                "device_accounts.purge_failed",
                 json!({ "message": error.to_string() }),
             ),
         }

@@ -221,6 +221,11 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     expect(worker.vars.BATTLEGROUNDS).toBe(label === "production" ? "off" : "on");
   });
 
+  it("R10417000 keeps guest play off on both sites", () => {
+    expect(worker.vars.GUEST_PLAY).toBe("off");
+    expect(worker.vars.TURNSTILE_SITE_KEY).toBe("");
+  });
+
   // #4005 (R190): more trusted hops would hand the rate limits' key back to the caller's header.
   it("trusts exactly as many X-Forwarded-For entries as the Worker writes", () => {
     const spoofed = new Request(`${origin}/api/catalog`, {

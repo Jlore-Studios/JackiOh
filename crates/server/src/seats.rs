@@ -15,6 +15,7 @@ use indexmap::{IndexMap, IndexSet};
 
 use crate::actor::contracts::one_tx;
 use crate::app::App;
+use crate::config::DEVICE_ACCOUNTS_IN_GAMES_MAX;
 use crate::db::store::{SeatedProfile, SeriesRow, SeriesStatus, StoreError};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -32,7 +33,8 @@ pub enum Seat {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Taken {
     pub profile: String,
-    pub seat: Seat,
+    /// The seat it holds; none for a device account that holds nothing, refused at the cap (R10417003).
+    pub seat: Option<Seat>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -72,6 +74,8 @@ struct Inner {
     /// Each open read's `clock` mark: reconciles overlap, and one settling keeps an older one's stamps.
     reading: Vec<u64>,
     leases: u64,
+    /// R10417003: the device accounts met, seated or not.
+    devices: IndexSet<String>,
 }
 
 /// A profile's seat; `lease` is its pending reservation, `None` once committed.
@@ -85,6 +89,23 @@ impl Inner {
     fn touch(&mut self, profile: &str) {
         self.clock += 1;
         self.changed.insert(profile.to_string(), self.clock);
+    }
+
+    /// R10417003: the first of `profiles` that is a device account with no seat, when seating theirs would
+    /// pass the cap.
+    fn over_the_cap(&self, profiles: &[&str]) -> Option<String> {
+        let new: IndexSet<&str> = profiles
+            .iter()
+            .copied()
+            .filter(|profile| self.devices.contains(*profile) && !self.held.contains_key(*profile))
+            .collect();
+        let first = new.first()?;
+        let seated = self
+            .held
+            .keys()
+            .filter(|profile| self.devices.contains(*profile))
+            .count();
+        (seated + new.len() > DEVICE_ACCOUNTS_IN_GAMES_MAX).then(|| (*first).to_string())
     }
 }
 
@@ -119,7 +140,8 @@ impl Seats {
     }
 
     /// All or none (R1523000): a profile holding nothing or a seat admitting `seat` turns pending;
-    /// else the first other answers `Taken`, changing nothing.
+    /// else the first other answers `Taken`, changing nothing. R10417003: so does a device account past the
+    /// cap on how many hold a seat.
     pub fn reserve(&self, profiles: &[&str], seat: Seat) -> Result<Lease<'_>, Taken> {
         let mut inner = self.lock();
         for profile in profiles {
@@ -128,9 +150,12 @@ impl Seats {
             {
                 return Err(Taken {
                     profile: (*profile).to_string(),
-                    seat: held.seat.clone(),
+                    seat: Some(held.seat.clone()),
                 });
             }
+        }
+        if let Some(profile) = inner.over_the_cap(profiles) {
+            return Err(Taken { profile, seat: None });
         }
         inner.leases += 1;
         let id = inner.leases;
@@ -155,6 +180,21 @@ impl Seats {
             prior,
             done: false,
         })
+    }
+
+    /// R10417003: these are device accounts, which the cap counts from now on.
+    pub fn note_devices<'p>(&self, profiles: impl IntoIterator<Item = &'p str>) {
+        let mut inner = self.lock();
+        for profile in profiles {
+            if !inner.devices.contains(profile) {
+                inner.devices.insert(profile.to_string());
+            }
+        }
+    }
+
+    /// R10417004: a deleted device account.
+    pub fn forget_device(&self, profile: &str) {
+        self.lock().devices.swap_remove(profile);
     }
 
     pub fn of(&self, profile: &str) -> Option<Seat> {
@@ -445,8 +485,13 @@ async fn read_record(app: &App) -> Result<IndexMap<String, Seat>, StoreError> {
         })
         .collect();
     let battlegrounds = tx.battlegrounds_live_seats().await?;
+    let record = held_seats(&seated, &series, &duos, &battlegrounds);
+    // R10417003: after a restart no request has named them yet.
+    let people: Vec<String> = record.keys().cloned().collect();
+    let devices = tx.device_accounts_among(&people).await?;
     tx.commit().await?;
-    Ok(held_seats(&seated, &series, &duos, &battlegrounds))
+    app.seats.note_devices(devices.iter().map(String::as_str));
+    Ok(record)
 }
 
 /// R1523000: before the port opens and any loop starts, the epoch moves on, fencing an older
@@ -525,7 +570,7 @@ mod tests {
     fn taken(profile: &str, seat: Seat) -> Result<(), Taken> {
         Err(Taken {
             profile: profile.to_string(),
-            seat,
+            seat: Some(seat),
         })
     }
 
@@ -1080,5 +1125,61 @@ mod tests {
             }]
         );
         assert_eq!(seats.of("late"), None);
+    }
+
+    fn devices_seated(seats: &Seats, count: usize) {
+        for n in 0..count {
+            let id = format!("device-{n}");
+            seats.note_devices([id.as_str()]);
+            held(seats, &[&id], Seat::Battlegrounds(format!("b{n}")));
+        }
+    }
+
+    #[test]
+    fn r10417003_device_accounts_past_the_cap_get_no_seat_and_people_still_do() {
+        let seats = Seats::default();
+        devices_seated(&seats, DEVICE_ACCOUNTS_IN_GAMES_MAX - 1);
+        seats.note_devices(["late", "later"]);
+        let full = |profile: &str| {
+            Err(Taken {
+                profile: profile.to_string(),
+                seat: None,
+            })
+        };
+        assert_eq!(
+            seats.reserve(&["late", "later"], game("m1")).map(drop),
+            full("late"),
+            "two at once are counted together"
+        );
+        assert_eq!(seats.of("late"), None, "a refusal seats nobody");
+
+        // A pending reservation counts, and one given back does not.
+        let lease = seats
+            .reserve(&["late", "late"], game("m1"))
+            .expect("the last seat");
+        assert_eq!(seats.reserve(&["later"], game("m2")).map(drop), full("later"));
+        drop(lease);
+        held(&seats, &["late"], game("m1"));
+        assert_eq!(
+            seats.reserve(&["person", "later"], game("m2")).map(drop),
+            full("later")
+        );
+
+        // People are never counted, and a device account keeps the seat it has.
+        held(&seats, &["person", "other"], game("m3"));
+        held(&seats, &["late", "third"], game("m1"));
+        seats.end_game("late", "m1");
+        held(&seats, &["later"], game("m2"));
+
+        // A ledger refilled after a restart knows them from the record alone.
+        let restarted = Seats::default();
+        let record: IndexMap<String, Seat> = (0..DEVICE_ACCOUNTS_IN_GAMES_MAX)
+            .map(|n| (format!("device-{n}"), Seat::Battlegrounds(format!("b{n}"))))
+            .collect();
+        restarted.note_devices(record.keys().map(String::as_str));
+        restarted.fill(record);
+        restarted.note_devices(["later"]);
+        assert_eq!(restarted.reserve(&["later"], game("m2")).map(drop), full("later"));
+        held(&restarted, &["person"], game("m2"));
     }
 }

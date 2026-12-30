@@ -14,6 +14,7 @@ use jackioh_server::db::fake::OnCall;
 use jackioh_server::db::store::{
     ChatMessageRow, ChatReportRow, Db, ProfileCreateInput, ProfileStatus, StoreError,
 };
+use jackioh_server::device_accounts::store::DeviceAccount;
 
 fn args(list: &[&str]) -> Vec<String> {
     list.iter().map(|arg| (*arg).to_owned()).collect()
@@ -135,6 +136,32 @@ mod moderate_commands {
         let error =
             unban_profile(&db, "profile-999").await.expect_err("an unknown profile is refused").to_string();
         assert!(error.contains("no such profile"), "{error}");
+    }
+
+    /// Active, it would pass §9.4's gate on every route that asks only for that.
+    #[tokio::test]
+    async fn r10417001_unbanning_a_device_account_leaves_it_pending() {
+        let db = Db::fake();
+        let id = "10417000-0000-4000-8000-000000000001".to_string();
+        let mut tx = db.begin(None).await.expect("a transaction opens");
+        tx.device_accounts_create(&DeviceAccount {
+            profile_id: id.clone(),
+            key_hash: "a".repeat(64),
+            created_at: 0,
+            last_used_at: 0,
+        })
+        .await
+        .expect("the device account is made");
+        tx.commit().await.expect("the transaction commits");
+
+        ban_profile(&db, &id).await.expect("the ban lands");
+        assert_eq!(status_of(&db, &id).await, ProfileStatus::Banned);
+        assert_eq!(unban_profile(&db, &id).await.expect("the unban lands"), format!("unbanned {id}"));
+        assert_eq!(status_of(&db, &id).await, ProfileStatus::Pending);
+        assert_eq!(
+            unban_profile(&db, &id).await.expect("the second unban lands"),
+            format!("already pending {id}")
+        );
     }
 
     #[tokio::test]
