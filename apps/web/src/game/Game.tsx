@@ -37,6 +37,8 @@ import type { ChoiceHover } from "./choiceHover.ts";
 import Board from "./Board.tsx";
 import { useMarkBoardShown } from "./boardShown.ts";
 import { noteKeyInput, useFocusKeeper } from "./focusKeeper.ts";
+import CauseMarks from "./CauseMarks.tsx";
+import { freshCauses } from "./causes.ts";
 import ConfirmConcede from "./ConfirmConcede.tsx";
 import { TradeBar } from "./TradeControl.tsx";
 import DrawOfferNotice from "./DrawOffer.tsx";
@@ -846,7 +848,8 @@ export default function Game({
         )?.entrance;
         if (mythic !== undefined) setStill({ defId: mythic.defId, instanceId: mythic.instanceId, view: previous });
       }
-      runner.enqueue(fresh, previous);
+      // R8519000: with what caused each, for the beats, the marks and the links. A silent board (R2095000) shows none.
+      runner.enqueue(fresh, previous, silent ? undefined : { causes: freshCauses(view, fresh), latest: view });
       // R3497000: a hidden tab drains each new view instead of replaying the backlog on throttled
       // timers. Enqueue-then-drain, never skip-enqueue, so the drain signal still reaches `FxLayer`,
       // the director still owes then flushes on idle, and `onSettled` sets `shown`.
@@ -1302,6 +1305,7 @@ export default function Game({
           )}
         </p>
       )}
+      {silent ? null : <CauseMarks entry={inFlight} />}
       <OpponentAim view={shown} aim={shown.result === null ? (aim?.opponent ?? null) : null} />
 
       {(replay && !replayPrompt) || promptOver(shown, burst, inFlight) ? null : (
