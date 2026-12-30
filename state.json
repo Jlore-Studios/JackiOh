@@ -9941,17 +9941,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/test/replay.ts"
+          ],
+          "from": "5f2f2c8677ffa8af8e56ca7f9caea719a7170acf",
+          "main": "809f0772b1e8a41a64df3462ba35c0f8ac00f16e"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-1",
-            "run": "52693470525",
+            "provider": "claude-7",
+            "run": "52699471339",
             "tier": "strong"
           }
         ],
-        "sha": "5f2f2c8677ffa8af8e56ca7f9caea719a7170acf",
+        "sha": "d0fd6a64561bfdd461694db4e96d31fe98cfe093",
         "tiers": {
           "claude": "strong"
         }
