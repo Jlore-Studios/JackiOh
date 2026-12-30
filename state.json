@@ -10453,6 +10453,13 @@
     "10320": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T07:04:30Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one web component and its test file change, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
