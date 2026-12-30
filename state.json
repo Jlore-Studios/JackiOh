@@ -44650,18 +44650,18 @@
     "what": "review #10311 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-30T06:52:36Z",
+    "at": "2026-12-30T07:03:27Z",
     "notes": [
-      "#10314: `rust (classify)` red in CI run 52691491492; stopped the rest of it; the run that holds it, or is queued for it, reads its CI",
-      "#10305: approved and green, so its strikes are cleared",
-      "delivered suggest on muse-3 (run 52696037245): suggested",
-      "started build #10319 on muse-3 (run 52698574721)",
-      "started plan #10320 on claude-3 (run 52698683086)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 57%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T09:00:00Z; it can start a build or a plan again in 2h 03m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9608 behind #9604 (being built now), #9612 (being built now), #9614 (being built now), #10042 (being built now), #10205, #10229, #10267, #10286, #10311 and #10314 (`apps/web/README.md`, `apps/web/src/i18n/i18n.ts`, `apps/web/public/old-browser.js` and 15 more), until 02:42 at most; #9610 behind #9604 (being built now), #9612 (being built now), #9614 (being built now), #10042 (being built now), #10205, #10229, #10267, #10286, #10311 and #10314 (`apps/web/README.md`, `apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts` and 5 more), until 02:42 at most; #10186 behind #9604 (being built now), #9612 (being built now), #9614 (being built now), #10042 (being built now), #10205, #10229, #10286, #10311 and #10314 (`apps/web/README.md`, `spec/10-engine-guide/10.10-client-rendering.md`), until 01:33 at most; #10301 behind #10268 and #10306 (`crates/tools/src/battlegrounds.rs`, `crates/tools/README.md`), until 02:26 at most; #10304 behind #9604 (being built now), #9612 (being built now), #9614 (being built now), #10042 (being built now), #10205, #10229, #10286, #10311 and #10314 (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/tr.json`, `docs/i18n.md` and 6 more), until 01:11 at most",
-      "pruned 2 plan file(s) older than 7 days",
-      "#10320: typed it Task",
-      "#10319: typed it Task",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (64 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10268: approved and green, so its strikes are cleared",
+      "delivered plan #10320 on claude-3 (run 52698683086): planned",
+      "delivered build #10293 on claude-8 (run 52695533457): built",
+      "delivered review #10311 on claude-7 (run 52689342946): interrupted",
+      "delivered build #10042 on claude-4 (run 52681277897): built",
+      "started review #10322 on claude-8 (run 52700616555)",
+      "started review #10323 on claude-4 (run 52700774298)",
+      "started review #10311 on claude-7 (run 52700900400)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 57%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T09:00:00Z; it can start a build or a plan again in 1h 47m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9608 behind #9604 (being built now), #9612 (being built now), #9614 (being built now), #10205, #10229, #10267, #10286, #10311, #10314 and #10323 (`apps/web/src/i18n/i18n.test.ts`, `apps/web/README.md`, `apps/web/src/i18n/i18n.ts` and 15 more), until 02:42 at most; #9610 behind #9604 (being built now), #9612 (being built now), #9614 (being built now), #10205, #10229, #10267, #10286, #10311, #10314 and #10323 (`apps/web/src/i18n/i18n.test.ts`, `apps/web/README.md`, `apps/web/src/i18n/i18n.ts` and 5 more), until 02:42 at most; #10186 behind #9604 (being built now), #9612 (being built now), #9614 (being built now), #10205, #10229, #10286, #10311, #10314 and #10323 (`apps/web/README.md`, `spec/10-engine-guide/10.10-client-rendering.md`), until 01:33 at most; #10301 behind #10268 (`crates/tools/src/battlegrounds.rs`, `crates/tools/README.md`), until 02:26 at most",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -45384,7 +45384,7 @@
     "52700774298": "2026-12-30T07:11:13Z",
     "52700900400": "2026-12-30T07:12:06Z"
   },
-  "loop_tick": "2026-12-30T06:52:36Z",
+  "loop_tick": "2026-12-30T07:03:27Z",
   "machine_disk": {
     "issue": null,
     "reading": {
