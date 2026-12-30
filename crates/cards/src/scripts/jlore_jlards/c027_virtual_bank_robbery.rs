@@ -35,9 +35,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, ROBUX, TIX};
-    use jackioh_engine::testkit::*;
 
-    use crate::scenario;
+    use crate::testing::*;
 
     /// What the graveyard holds once this is played, each with its Radiant mark.
     fn loot(radiant: bool) -> Vec<(String, bool)> {

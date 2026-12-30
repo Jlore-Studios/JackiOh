@@ -30,9 +30,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{GOLD, ID};
-    use jackioh_engine::testkit::*;
 
-    use crate::scenario;
+    use crate::testing::*;
 
     /// The Radiant marks of the Golds in the graveyard once this is played.
     fn golds_after(radiant: bool) -> Vec<bool> {

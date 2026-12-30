@@ -24,9 +24,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
 
-    use crate::scenario;
+    use crate::testing::*;
 
     const SPELL: &str = "stand-in (9) Spell";
     const COPPER: &str = "jlorejlards-001"; // Copper

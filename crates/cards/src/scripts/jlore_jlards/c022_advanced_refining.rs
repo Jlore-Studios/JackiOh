@@ -25,9 +25,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{COPPER, DIAMONDS, GOLD, ID, SILVER};
-    use jackioh_engine::testkit::*;
 
-    use crate::scenario;
+    use crate::testing::*;
 
     /// Copper, Silver, Gold and Diamonds in the graveyard once this is played over `graveyard`.
     fn after(radiant: bool, graveyard: &[&str]) -> [usize; 4] {

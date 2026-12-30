@@ -19,9 +19,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{COPPER, ID, SILVER};
-    use jackioh_engine::testkit::*;
 
-    use crate::scenario;
+    use crate::testing::*;
 
     /// The Coppers and Silvers in the graveyard once this is played over five Coppers there.
     fn after(radiant: bool) -> (usize, usize) {

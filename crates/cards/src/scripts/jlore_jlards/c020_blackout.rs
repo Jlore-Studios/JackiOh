@@ -52,9 +52,8 @@ mod tests {
     use super::ID;
     use jackioh_engine::jlards::draft_piles_of;
     use jackioh_engine::jlards::shop::{is_locked, pile_by_id};
-    use jackioh_engine::testkit::*;
 
-    use crate::scenario;
+    use crate::testing::*;
 
     const MENACE: &str = "core-019"; // Midrange Menace
     const SPELL: &str = "stand-in (9) Spell";
@@ -70,9 +69,7 @@ mod tests {
 
     /// The draft piles that are Locked now.
     fn locked(s: &Scenario) -> Vec<String> {
-        let piles = draft_piles_of(s.state());
-        nonempty(&piles, "draft piles");
-        piles
+        nonempty(draft_piles_of(s.state()), "draft piles")
             .into_iter()
             .filter(|id| pile_by_id(s.state(), id).is_some_and(|pile| is_locked(s.state(), pile)))
             .collect()

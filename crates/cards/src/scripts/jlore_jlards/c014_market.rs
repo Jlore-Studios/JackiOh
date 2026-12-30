@@ -27,9 +27,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::jlards::buys_of;
-    use jackioh_engine::testkit::*;
 
-    use crate::scenario;
+    use crate::testing::*;
 
     const SPELL: &str = "stand-in (9) Spell";
 

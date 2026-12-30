@@ -31,9 +31,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::jlards::buys_of;
-    use jackioh_engine::testkit::*;
 
-    use crate::scenario;
+    use crate::testing::*;
 
     fn played(radiant: bool) -> Scenario {
         let mut s = scenario(json!({ "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 4 } }));
@@ -53,7 +52,7 @@ mod tests {
 
     #[test]
     fn radiant_stays_in_the_deck() {
-        let s = played(true);
+        let mut s = played(true);
         assert_eq!(buys_of(s.state(), PlayerId::P1), 5);
         s.expect_in_zone(ID, "graveyard");
     }

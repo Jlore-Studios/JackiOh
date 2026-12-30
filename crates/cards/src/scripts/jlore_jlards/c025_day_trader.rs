@@ -23,9 +23,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, SILVER};
-    use jackioh_engine::testkit::*;
 
-    use crate::scenario;
+    use crate::testing::*;
 
     /// The mana left of 3 once this is played over two Silvers and a Gold.
     fn mana_after(radiant: bool) -> i32 {

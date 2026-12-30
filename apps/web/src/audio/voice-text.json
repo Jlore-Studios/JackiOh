@@ -10290,6 +10290,58 @@
     },
     "jlorejlards-013": {
       "cast": "Oink. Your loss."
+    },
+    "jlorejlards-014": {
+      "cast": "Step right up, friend."
+    },
+    "jlorejlards-015": {
+      "play": "Drinks on me!",
+      "attack": "Keep the change.",
+      "death": "Put it... on credit."
+    },
+    "jlorejlards-016": {
+      "cast": "Patience pays interest."
+    },
+    "jlorejlards-017": {
+      "cast": "Sign here. And here."
+    },
+    "jlorejlards-018": {
+      "cast": "Package for you!"
+    },
+    "jlorejlards-019": {
+      "cast": "Somehow, I'm ready."
+    },
+    "jlorejlards-020": {
+      "cast": "Who turned that off?"
+    },
+    "jlorejlards-021": {
+      "cast": "Out with the dross."
+    },
+    "jlorejlards-022": {
+      "cast": "Purity: nearly perfect."
+    },
+    "jlorejlards-023": {
+      "play": "Everything must go!",
+      "attack": "Limited time offer!",
+      "death": "No... refunds..."
+    },
+    "jlorejlards-024": {
+      "play": "Psst. Over here.",
+      "attack": "You saw nothing.",
+      "death": "Shop's closed..."
+    },
+    "jlorejlards-025": {
+      "play": "Buy the dip!",
+      "attack": "Sell, sell, sell!",
+      "death": "Margin... called."
+    },
+    "jlorejlards-026": {
+      "play": "GOLD. FOR. YOU.",
+      "attack": "HEAVY HANDS.",
+      "death": "Melting... down..."
+    },
+    "jlorejlards-027": {
+      "cast": "Hands off the keyboard!"
     }
   },
   "emotes": {

@@ -21,9 +21,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
 
-    use crate::scenario;
+    use crate::testing::*;
 
     const ACOLYTE: &str = "jlorejlards-008"; // Novice Acolyte
 
