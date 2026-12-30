@@ -385,7 +385,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
   it("#9672 French agrees with nothing it cannot know: a filled-in type, a card's name, one opponent", () => {
     const cards = JSON.parse(
       readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "fr.json"), "utf8"),
-    ) as { cards: Record<string, { name: string }>; sentences: Record<string, string> };
+    ) as { cards: Record<string, FrenchCard>; sentences: Record<string, string> };
     const names = Object.values(cards.cards).map(({ name }) => name);
     const bad = (key: string, text: string): boolean =>
       // An article or a possessive against a type or a tag, whose gender and number vary.
@@ -405,6 +405,35 @@ describe("R9596000 every language's sentences meet the checks", () => {
       (typeof entry === "string" ? [entry] : Object.values(entry)).some((text) => bad(key, text)) ? [key] : [],
     );
     expect(wrong).toEqual([]);
+    expect(faceTexts(cards.cards).flatMap(([at, text]) => (bad(at, text) ? [`${at}: ${text}`] : []))).toEqual([]);
+  });
+
+  it("#9673 French card faces elide before a vowel, address one reader and keep their lines", () => {
+    const { cards } = JSON.parse(
+      readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "fr.json"), "utf8"),
+    ) as { cards: Record<string, FrenchCard> };
+    // "Révèle-le à": a pronoun after its verb does not elide, and nor does anything before "onze", "oui" or a y that
+    // sounds as a consonant ("de Yates").
+    const unelided = (text: string): boolean =>
+      /(?<![-\p{L}'])(?:le|la|de|que|ne|se|te|me|je|jusque|lorsque|puisque) (?!onz|oui\b)(?:[aeiouâàéèêëîïôöûùüœ]|y(?![aeiou]))/iu.test(text);
+    expect(unelided("Pioche une carte de Avatar.")).toBe(true);
+    expect(unelided("Quand la Unité meurt")).toBe(true);
+    expect(unelided("Disciple de Ysolde")).toBe(true);
+    expect(unelided("Disciple de Yates.")).toBe(false);
+    expect(unelided("Détruis-la et révèle-le à ton adversaire. Pioche une carte d'Avatar.")).toBe(false);
+    const formal = (text: string): boolean => /(?<!\p{L})(?:vous|votre|vos)(?!\p{L})/iu.test(text);
+    expect(formal("Piochez dans votre deck")).toBe(true);
+    const faces = faceTexts(cards);
+    expect(faces.length).toBeGreaterThan(3000);
+    expect(faces.flatMap(([at, text]) => (unelided(text) || formal(text) ? [`${at}: ${text}`] : []))).toEqual([]);
+    const lines = (text: string): number => text.split("\n").length;
+    const english = Object.fromEntries(
+      Object.values(CATALOG).flatMap((def) => [
+        [`${def.id} base`, def.base.text],
+        [`${def.id} radiant`, def.radiant.text],
+      ]),
+    );
+    expect(faces.flatMap(([at, text]) => (lines(text) === lines(english[at] ?? "") ? [] : [at]))).toEqual([]);
   });
 
   it("R9596000 each check catches a bad entry", () => {
@@ -421,6 +450,18 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(spaced("Quest: ", "任務：")).toEqual([]);
   });
 });
+
+type FrenchCard = { readonly name: string; readonly base?: string; readonly radiant?: string };
+
+/** Each face's text, with the card and the face it is on. */
+function faceTexts(cards: Readonly<Record<string, FrenchCard>>): Array<[string, string]> {
+  return Object.entries(cards).flatMap(([id, { base, radiant }]) =>
+    [
+      [`${id} base`, base],
+      [`${id} radiant`, radiant],
+    ].filter((entry): entry is [string, string] => entry[1] !== undefined),
+  );
+}
 
 type TrCards = {
   readonly sentences: Readonly<Record<string, string>>;
