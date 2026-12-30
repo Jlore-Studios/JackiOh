@@ -389,7 +389,7 @@ export type MeResponse = {
    */
   battlegroundsOpen?: boolean;
   /**
-   * R10375003: whether this server has Jlore Jlards open. Missing (an older server) means closed. A signed-out
+   * #10375: whether this server has Jlore Jlards open. Missing (an older server) means closed. A signed-out
    * page asks `GET /api/jlards/constants`, a 404 while closed.
    */
   jlardsOpen?: boolean;
