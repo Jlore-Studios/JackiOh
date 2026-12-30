@@ -34977,12 +34977,14 @@
           10205,
           9604,
           9612,
-          9614
+          9614,
+          10304
         ],
         "building": [
           9604,
           9612,
-          9614
+          9614,
+          10304
         ],
         "ends": "2026-12-30T08:42:46Z",
         "paths": [
@@ -35003,7 +35005,8 @@
           "crates/shared/src/face/chinese.rs",
           "crates/shared/tests/face.rs",
           "apps/web/src/battlegrounds/FindPick.tsx",
-          "crates/tools/tests/language_data/mod.rs"
+          "crates/tools/tests/language_data/mod.rs",
+          "apps/web/src/i18n/zh-TW.json"
         ],
         "since": "2026-12-30T06:42:46Z"
       },
