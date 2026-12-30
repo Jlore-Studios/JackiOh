@@ -442,7 +442,7 @@ mod tests {
         for (side, first) in [(LEFT, true), (RIGHT, false)] {
             for radiant in [false, true] {
                 let (mut s, me, wall) = mandated(radiant, json!([]));
-                assert_eq!(pile(&s, P1, 1), [me.id.clone()], "the play itself moves nothing");
+                assert_eq!(pile(&s, P1, 1), [me.id.as_str()], "the play itself moves nothing");
                 pair(&mut s, &me, &wall, side);
                 let (left, right) = if first { (&me, &wall) } else { (&wall, &me) };
                 assert_eq!(pile(&s, P1, 2), [left.id.clone(), right.id.clone()]);
