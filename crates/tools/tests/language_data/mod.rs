@@ -316,7 +316,9 @@ fn card_problems(id: &str, card: &CardDef, entry: &Entry, source: &Source, probl
         for (named, _) in &told {
             let written = bare(&CATALOG[named.as_str()].name);
             if !english.contains(written) && !(written == "The Coin" && english.contains("Coin")) {
-                problems.push(format!("{id} {face}: links {written}, which its English does not name"));
+                problems.push(format!(
+                    "{id} {face}: links {written}, which its English does not name"
+                ));
             }
         }
     }
@@ -647,6 +649,42 @@ const UNMARKED: &[(&str, &str, &str, &str)] = &[
         "meditativeplus-004",
         "Choose one",
         "its short form lists the choices alone",
+    ),
+    (
+        "th",
+        "stinkyscape-131",
+        "Starship",
+        "launching a Starship is one word in Thai, bold as Launch",
+    ),
+    (
+        "th",
+        "stinkyscape-144",
+        "Starship",
+        "launching a Starship is one word in Thai, bold as Launch",
+    ),
+    (
+        "th",
+        "stinkyscape-t-ai-05",
+        "Starship",
+        "launching a Starship is one word in Thai, bold as Launch",
+    ),
+    (
+        "th",
+        "stinkyscapeplus-075",
+        "Starship",
+        "launching a Starship is one word in Thai, bold as Launch",
+    ),
+    (
+        "th",
+        "stinkyscapeplus-087",
+        "Starship",
+        "launching a Starship is one word in Thai, bold as Launch",
+    ),
+    (
+        "th",
+        "stinkyscapeplus-142",
+        "Starship",
+        "launching a Starship is one word in Thai, bold as Launch",
     ),
 ];
 
