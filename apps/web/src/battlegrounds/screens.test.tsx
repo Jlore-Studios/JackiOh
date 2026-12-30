@@ -940,6 +940,33 @@ describe("the picks over the shop", () => {
     ]);
   });
 
+  it("R9249008 an option with no augment left to swap to cannot be swapped, and can still be picked", () => {
+    const store = show(shopView({ offer: { options: names, swapped: [false, false, false], swappable: [true, false, true] } }));
+    const spent = at(bgTestid.swap(names[1] ?? "")) as HTMLButtonElement;
+    expect(spent.disabled).toBe(true);
+    expect(spent.textContent).toBe("Swap");
+    tap(bgTestid.swap(names[1] ?? ""));
+    expect(store.acted).toEqual([]);
+    expect((at(bgTestid.swap(names[0] ?? "")) as HTMLButtonElement).disabled).toBe(false);
+    expect(at(bgTestid.augments).textContent).toContain("There is no other augment left to swap to.");
+    expect(at(bgTestid.augments).textContent).not.toContain("You can swap each option once.");
+    tap(bgTestid.swap(names[0] ?? ""));
+    tap(bgTestid.augment(names[1] ?? ""));
+    expect(store.acted).toEqual([
+      { type: "swapAugment", id: names[0] },
+      { type: "pickAugment", id: names[1] },
+    ]);
+  });
+
+  it("R9249008 the pick promises a swap on each option while there is one, a swapped option included", () => {
+    show(shopView({ offer: { options: names, swapped: [false, false, false], swappable: [true, true, true] } }));
+    expect(at(bgTestid.augments).textContent).toContain("You can swap each option once.");
+    cleanup();
+    show(shopView({ offer: { options: names, swapped: [false, true, false], swappable: [true, false, true] } }));
+    expect(at(bgTestid.augments).textContent).toContain("You can swap each option once.");
+    expect(at(bgTestid.swap(names[1] ?? "")).textContent).toBe("Swapped");
+  });
+
   it("R9255004 a find says when its pick is cast, and when the others go back to the shop", () => {
     const options = [card(STEVEN)];
     show(shopView({ finds: [{ options, to: "cast" }] }));
