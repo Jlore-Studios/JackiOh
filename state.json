@@ -72131,7 +72131,8 @@
     ],
     "runs": [
       "2026-12-30T04:01:04Z,52666368370,claude-8,opus,review,10150,hard,interrupted,5-hour cap,66.3,40,20810,3141301,2.4563,59,86,,,2.6,claude-8,none,,2,,,",
-      "2026-12-30T04:08:07Z,52659451389,muse-2,muse-spark-1.3-contributor,revise,10205,medium,approved,,64.2,0,0,0,,,,,,157.1,claude-7,none,cap,2,,,"
+      "2026-12-30T04:08:07Z,52659451389,muse-2,muse-spark-1.3-contributor,revise,10205,medium,approved,,64.2,0,0,0,,,,,,157.1,claude-7,none,cap,2,,,",
+      "2026-12-30T04:15:41Z,52664766882,claude-4,opus,review,10281,medium,approved,,62.4,112,58182,5357841,6.5236,27,3,,,2.6,claude-4,none,,5,,,"
     ]
   },
   "version": 1
