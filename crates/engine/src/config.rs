@@ -1840,6 +1840,10 @@ pub const STARSCAPE_CHART_BEFORE_5347: &[StarscapeReward] = &[
     StarscapeReward::Damage,
 ];
 
+/// R10440000: how many effects of one action a trail steps after (`trail.rs`); past it only each cast's end and
+/// each turn's start keep a step.
+pub const TRAIL_EFFECT_STEPS: usize = 128;
+
 // ---- Replays (R768, issue #508) ----
 
 /// R768: a replay checkpoints every this many accepted actions, bounding `reduce` calls per step or page

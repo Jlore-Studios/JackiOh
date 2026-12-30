@@ -5,6 +5,7 @@
 //! The hash's text is fixed (`docs/v0.3.0/SURFACE.md` §5.2; §4.4.1, §4.4.7; §6.1): practice saves store it,
 //! the hotseat fixture pins `"fa708f6b"`, golden traces (§13) and the server's migration checksum share it.
 
+use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -967,15 +968,26 @@ pub fn replay_open(input: &ReplayInput, record: &ReplayRecord, build_version: &s
             accepted: Vec::new(),
             states: vec![state.clone()],
             catalog_version: shipped.map(|shipped| shipped.version().to_string()),
+            trails: IndexMap::new(),
         };
         for action in &input.log {
-            let result = crate::reduce::reduce(&state, action);
+            // R10440000: a page reads a checkpoint's own step off its state, so its trail is kept here.
+            let checkpoint = (checkpoints.accepted.len() + 1).is_multiple_of(REPLAY_CHECKPOINT_EVERY);
+            let watched = if checkpoint {
+                &crate::wire::PLAYER_IDS[..]
+            } else {
+                &[]
+            };
+            let result = crate::reduce::reduce_watched(&state, action, watched);
             if result.error.is_some() {
                 continue;
             }
             state = result.state;
             checkpoints.accepted.push(action.clone());
             if checkpoints.accepted.len().is_multiple_of(REPLAY_CHECKPOINT_EVERY) {
+                if let Some(kept) = state.trail.kept() {
+                    checkpoints.trails.insert(checkpoints.states.len(), kept);
+                }
                 checkpoints.states.push(state.clone());
             }
         }
@@ -1077,6 +1089,9 @@ fn page_of(
         };
         if let Some(saved) = saved {
             state = saved.clone();
+            if let Some(kept) = checkpoints.trails.get(&(next / REPLAY_CHECKPOINT_EVERY)) {
+                state.trail = crate::trail::Trail::of(kept.clone());
+            }
         } else {
             let Some(action) = checkpoints.accepted.get(at) else {
                 break;
@@ -1084,7 +1099,10 @@ fn page_of(
             if page.reduces == REPLAY_CHECKPOINT_EVERY {
                 break;
             }
-            let result = crate::reduce::reduce(&state, action);
+            // R10440000: a shown step moves its board along with its events.
+            let seat = [seat_at(&state)];
+            let watched = if next >= from { &seat[..] } else { &[] };
+            let result = crate::reduce::reduce_watched(&state, action, watched);
             page.reduces += 1;
             if result.error.is_some() {
                 break;

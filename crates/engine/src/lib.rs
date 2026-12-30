@@ -130,6 +130,7 @@ pub mod texts;
 pub mod times_played;
 pub mod trace;
 pub mod trade;
+pub mod trail;
 pub mod traps;
 pub mod triggers;
 pub mod tuning;
