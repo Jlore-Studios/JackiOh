@@ -89,6 +89,9 @@ impl JlardsWeights {
     /// These weights with the one named `name` at `value`, for a simulation that tunes them.
     pub fn with(mut self, name: &str, value: f64) -> Result<JlardsWeights, String> {
         let weight = match name {
+            "glory_1" => &mut self.glory[0],
+            "glory_2" => &mut self.glory[1],
+            "glory_3" => &mut self.glory[2],
             "valor" => &mut self.valor,
             "valor_late" => &mut self.valor_late,
             "fair" => &mut self.fair,
@@ -124,6 +127,8 @@ const PLAYED_SHARE: (f64, f64) = (1.5, 0.5);
 /// The names a card's numbers go by in the catalog (`CardDef.params`).
 const MANA_PARAM: &str = "mana";
 const VALOR_PARAM: &str = "valor";
+const PROPHET_PARAM: &str = "prophet";
+const REFRESH_PARAM: &str = "refresh";
 
 /// What the deck reckoning knows of one face of a card.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -134,6 +139,8 @@ pub struct CardRead {
     /// What playing it takes and gives; 0 for a card that casts itself as it is drawn.
     pub cost: f64,
     pub power: f64,
+    /// The Prophet playing it gives, over its `power`.
+    pub prophet: f64,
     pub on_draw: bool,
 }
 
@@ -167,6 +174,7 @@ pub fn card_read(state: &GameState, def_id: &str, radiant: bool, w: &JlardsWeigh
     let script = if radiant { &scripts.radiant } else { &scripts.base };
     let on_draw = script.flags().cast_on_draw == Some(true);
     let mana = if on_draw { number(MANA_PARAM) } else { 0.0 };
+    let prophet = number(PROPHET_PARAM);
     if on_draw && (mana != 0.0 || valor != 0.0) {
         return CardRead {
             mana,
@@ -188,7 +196,7 @@ pub fn card_read(state: &GameState, def_id: &str, radiant: bool, w: &JlardsWeigh
         };
         let base = body(&def.base);
         // What the text is taken to give is judged on the base face, which the cost is fair for.
-        let text = if def.base.text.is_empty() || valor != 0.0 {
+        let text = if def.base.text.is_empty() || valor != 0.0 || prophet != 0.0 {
             0.0
         } else {
             w.text_share * (fair - base).max(0.0)
@@ -204,7 +212,7 @@ pub fn card_read(state: &GameState, def_id: &str, radiant: bool, w: &JlardsWeigh
             fair * w.body_over_fair * if radiant { w.radiant_text } else { 1.0 }
         };
         own.min(most) + text
-    } else if valor != 0.0 {
+    } else if valor != 0.0 || prophet != 0.0 {
         0.0
     } else {
         fair * if radiant { w.radiant_text } else { 1.0 }
@@ -212,8 +220,14 @@ pub fn card_read(state: &GameState, def_id: &str, radiant: bool, w: &JlardsWeigh
     CardRead {
         mana: 0.0,
         valor,
-        cost: if on_draw { 0.0 } else { cost },
+        // Mana a play gives back pays for the next one.
+        cost: if on_draw {
+            0.0
+        } else {
+            (cost - number(REFRESH_PARAM) - number(MANA_PARAM)).max(0.0)
+        },
         power,
+        prophet,
         on_draw,
     }
 }
@@ -226,6 +240,7 @@ pub struct DeckRead {
     pub valor: f64,
     pub cost: f64,
     pub power: f64,
+    pub prophet: f64,
 }
 
 impl DeckRead {
@@ -235,6 +250,7 @@ impl DeckRead {
         self.valor += card.valor;
         self.cost += card.cost;
         self.power += card.power;
+        self.prophet += card.prophet;
     }
 
     fn with(mut self, card: CardRead) -> DeckRead {
@@ -248,10 +264,11 @@ impl DeckRead {
     }
 }
 
-/// What one turn of `deck` gives the board and the next purchases, its mana split between them at its best.
-fn turn_worth(deck: &DeckRead, turns: f64, w: &JlardsWeights) -> f64 {
+/// What one turn of `deck` gives the board and the next purchases, a Prophet worth `prophet` and its mana split between them at its best.
+fn turn_worth(deck: &DeckRead, turns: f64, prophet: f64, w: &JlardsWeights) -> f64 {
     let seen = deck.seen();
-    let (mana, cost, power) = (seen * deck.mana, seen * deck.cost, seen * deck.power);
+    let (mana, cost) = (seen * deck.mana, seen * deck.cost);
+    let power = seen * (deck.power + prophet * deck.prophet);
     let shop = |left: f64| {
         w.shop_mana * (turns / (turns + w.shop_turns)) * left * w.shop_soft / (left + w.shop_soft)
     };
@@ -276,8 +293,23 @@ fn valor_worth(held: f64, w: &JlardsWeights) -> f64 {
     w.valor * held + w.valor_late * f64::from(JLARDS_GOAL) * near * near * near / 3.0
 }
 
-/// What `deck` gives its owner, who holds `valor`, over `turns` more turns.
-fn deck_worth(deck: &DeckRead, valor: f64, turns: f64, w: &JlardsWeights) -> f64 {
+/// The Glory rewards a side at `held` will reach by gaining `gained` more over the turns left, each worth the share of
+/// those turns that comes after it: one reached at the end does nothing.
+fn glory_ahead(held: f64, gained: f64, w: &JlardsWeights) -> f64 {
+    if gained <= 0.0 {
+        return 0.0;
+    }
+    JLARDS_GLORY_THRESHOLDS
+        .iter()
+        .map(|threshold| f64::from(*threshold))
+        .zip(w.glory)
+        .filter(|(threshold, _)| *threshold > held)
+        .map(|(threshold, worth)| worth * ((held + gained - threshold) / gained).clamp(0.0, 1.0))
+        .sum()
+}
+
+/// What `deck` gives its owner, who holds `valor` and to whom a Prophet is worth `prophet`, over `turns` more turns.
+fn deck_worth(deck: &DeckRead, valor: f64, turns: f64, prophet: f64, w: &JlardsWeights) -> f64 {
     if turns <= 0.0 {
         return 0.0;
     }
@@ -292,7 +324,9 @@ fn deck_worth(deck: &DeckRead, valor: f64, turns: f64, w: &JlardsWeights) -> f64
     }
     sum += share * (turns - whole);
     let gained = deck.seen() * deck.valor * turns;
-    w.deck * sum * turn_worth(deck, turns, w) + gained * valor_rate(valor + gained / 2.0, w)
+    w.deck * sum * turn_worth(deck, turns, prophet, w)
+        + gained * valor_rate(valor + gained / 2.0, w)
+        + glory_ahead(valor, gained, w)
 }
 
 /// What a seat ever buys: everything, or a baseline's share of the shop.
@@ -403,18 +437,34 @@ impl JlardsPrices {
             (left - wait).max(0.0)
         };
         let turns = PerPlayer::new(after_library(PlayerId::P1), after_library(PlayerId::P2));
-        let added = |player: PlayerId, card: CardRead| {
+        let added = |player: PlayerId, card: CardRead, prophet: f64| {
             let valor = f64::from(jlards.sides[player].valor);
-            deck_worth(&decks[player].with(card), valor, turns[player], w)
-                - deck_worth(&decks[player], valor, turns[player], w)
+            deck_worth(&decks[player].with(card), valor, turns[player], prophet, w)
+                - deck_worth(&decks[player], valor, turns[player], prophet, w)
         };
-        let mut piles: Vec<PileWorth> = Vec::new();
-        let mut prophet: PerPlayer<(f64, f64)> = PerPlayer::default();
         let sold = |pile: &&Pile| pile.left > 0 && mind.plan.buys(pile.kind);
+        let mut prophet: PerPlayer<(f64, f64)> = PerPlayer::default();
+        for pile in jlards
+            .piles
+            .iter()
+            .filter(sold)
+            .filter(|pile| pile.kind == PileKind::Prophet)
+        {
+            let card = read(&pile.def_id, false);
+            for player in PLAYER_IDS {
+                let rate = w.prophet * (added(player, card, 0.0).max(0.0) + w.held * card.power)
+                    / f64::from(pile.price.max(1));
+                let best = &mut prophet[player];
+                if rate > best.0 {
+                    *best = (rate, f64::from(pile.price));
+                }
+            }
+        }
+        let mut piles: Vec<PileWorth> = Vec::new();
         for pile in jlards.piles.iter().filter(sold) {
             for radiant in [false, true] {
                 let card = read(&pile.def_id, radiant);
-                let gain = added(seat, card);
+                let gain = added(seat, card, prophet[seat].0);
                 let mistake = if error > 0.0 {
                     mistake_in(world, seat, pile, radiant, error)
                 } else {
@@ -427,17 +477,6 @@ impl JlardsPrices {
                     worth: gain + judged,
                     judged,
                 });
-            }
-            if pile.kind == PileKind::Prophet {
-                let card = read(&pile.def_id, false);
-                for player in PLAYER_IDS {
-                    let rate = w.prophet * (added(player, card).max(0.0) + w.held * card.power)
-                        / f64::from(pile.price.max(1));
-                    let best = &mut prophet[player];
-                    if rate > best.0 {
-                        *best = (rate, f64::from(pile.price));
-                    }
-                }
             }
         }
         piles.sort_by(|a, b| b.worth.partial_cmp(&a.worth).unwrap_or(std::cmp::Ordering::Equal));
@@ -550,7 +589,7 @@ fn side_worth(state: &GameState, player: PlayerId, root: &JlardsPrices) -> f64 {
     } else {
         0.0
     };
-    deck_worth(&deck, valor, root.turns[player], w)
+    deck_worth(&deck, valor, root.turns[player], rate, w)
         + valor_worth(valor, w)
         + glory
         + rate * f64::from(side.prophet).min(most)

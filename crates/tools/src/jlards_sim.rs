@@ -114,7 +114,7 @@ struct CardRow {
     alone: Share,
     /// The mean own turn of a side's first copy.
     first_turn: f64,
-    /// Plays for each copy bought.
+    /// Plays for each copy bought, a starting deck's own cards' among them.
     played: f64,
 }
 
@@ -157,7 +157,7 @@ struct Report {
 }
 
 fn mean(values: &[f64]) -> f64 {
-    values.iter().sum::<f64>() / values.len().max(1) as f64
+    values.iter().fold(0.0, |sum, value| sum + value) / values.len().max(1) as f64
 }
 
 /// The seat `a` takes in game `n`.
