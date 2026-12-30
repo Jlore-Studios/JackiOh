@@ -125,10 +125,8 @@ export function usePremoves({
   );
 
   const onTakeBack = useCallback((n: number) => store.set(shown.viewer, takeBack(store.of(shown.viewer), n)), [store, shown.viewer]);
-  const onClear = useCallback(() => {
-    const at = store.of(shown.viewer);
-    store.set(shown.viewer, takeBack(at, at.ran + 1));
-  }, [store, shown.viewer]);
+  // A move already sent is then answered as any other is.
+  const onClear = useCallback(() => store.set(shown.viewer, NO_PREMOVES), [store, shown.viewer]);
 
   const left = useMemo(() => leftOf(shown, queue.moves.map(({ body }) => body)), [shown, queue.moves]);
   const board = useMemo<PremoveBoard | null>(

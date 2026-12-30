@@ -63,6 +63,11 @@ export type RunBoard = {
   error: string | null;
 };
 
+/** The notice of a stop lasts that turn, and that of a turn cut short the other player's. */
+function isOld(stop: Stop | null, view: PlayerView): boolean {
+  return stop !== null && (view.active === view.viewer) === (stop.why.kind === "turnOver");
+}
+
 /**
  * One step of the queue against what the board knows now: the queue after it, and the move to send, if any. Nothing is
  * sent before the player's own turn or while a question is open, and one move waits for the last one's answer. An
@@ -70,8 +75,8 @@ export type RunBoard = {
  */
 export function stepQueue(queue: PremoveQueue, { view, ready, error }: RunBoard): { queue: PremoveQueue; send?: Premove } {
   const [head, ...rest] = queue.moves;
-  if (head === undefined) return { queue: queue.ran > 0 ? NO_PREMOVES : queue };
   if (view.result !== null || view.turn < queue.since) return { queue: NO_PREMOVES };
+  if (head === undefined) return { queue: queue.ran > 0 || isOld(queue.stop, view) ? NO_PREMOVES : queue };
   if (queue.sent !== null) {
     if (newEventsSince(queue.sent.view.events, view.events).length > 0) {
       return stepQueue({ ...queue, moves: rest, ran: queue.ran + 1, last: head, sent: null }, { view, ready, error });

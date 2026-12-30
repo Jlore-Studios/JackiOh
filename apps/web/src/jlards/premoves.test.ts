@@ -202,6 +202,19 @@ describe("JJ9 the run", () => {
     expect(queue.stop).toEqual({ n: 1, label: "move 1", dropped: 2, why: { kind: "question" } });
   });
 
+  it("JJ9 keeps the notice of a stop for that turn, and that of a turn cut short for the other player's", () => {
+    const view = mine();
+    const over = after(view, { active: "p2" });
+    const asked = after(view, { pending: pendingFor("target", []) });
+    const sent = step(queued(play("h1"), attack("u1")), view).queue;
+    const question = step(sent, asked).queue;
+    expect(step(question, asked)).toEqual({ queue: question });
+    expect(step(question, over)).toEqual({ queue: NO_PREMOVES });
+    const cut = step(sent, over).queue;
+    expect(step(cut, over)).toEqual({ queue: cut });
+    expect(step(cut, mine({ turn: TURN + 3 }))).toEqual({ queue: NO_PREMOVES });
+  });
+
   it("JJ9 stops when the turn ends under it, silently where only End turn was left", () => {
     const view = mine();
     const over = after(view, { active: "p2" });
