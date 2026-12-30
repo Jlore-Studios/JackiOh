@@ -353,6 +353,8 @@
   "{attacker}'s attack was canceled": "{attacker}的攻击被取消了",
   "{seat} have {current}/{max} mana": "{seat}有{current}/{max}点法力值",
   "{seat} has {current}/{max} mana": "{seat}有{current}/{max}点法力值",
+  "{seat} have {current} mana": "{seat}有{current}点法力值",
+  "{seat} has {current} mana": "{seat}有{current}点法力值",
   "Turn {turn}: {seat} (extra turn)": "第{turn}回合：{seat}（额外回合）",
   "Turn {turn}: {seat}": "第{turn}回合：{seat}",
   "{seat} ended turn {turn} with {mana} mana unspent": "{seat}结束了第{turn}回合，剩余{mana}点法力值未用",

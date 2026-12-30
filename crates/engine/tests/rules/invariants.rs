@@ -27,6 +27,8 @@
 //!
 //! I29 (#6540): a card lying on a unit zone, no Unit, is no attacker or target of a declared or listed attack,
 //! takes no combat damage and switches no position (R4665000, §3.2); a card the step animates is a Unit.
+//!
+//! I34 (#10333): a dropped cause (R8517000) is found on I14's sampled branches, and once on a played step.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -10157,7 +10159,7 @@ mod duos_i14 {
     }
 
     /// The four mulligans open.
-    fn mulligans(seed: &str) -> DuosState {
+    pub(super) fn mulligans(seed: &str) -> DuosState {
         register();
         duos_begin(&duos_create(&DuosCreateOptions {
             seed: seed.to_string(),
@@ -11150,5 +11152,88 @@ mod i14_branch_listing {
                 assert!(finding.contains("R979000"), "{finding}");
             }
         }
+    }
+}
+
+/// I34 (R8517000) on I14's sampled branches (#10333), and once on the played path.
+mod i34_branches {
+    use super::duos_i14::mulligans;
+    use super::*;
+
+    /// Drops the newest step's last cause, its events left as they were.
+    fn drop_a_cause(state: &mut GameState) {
+        let entry = state.applied.last_mut().expect("the step's applied entry");
+        entry.causes.pop().expect("a step with events has causes");
+    }
+
+    fn i34(found: Vec<String>) -> Vec<String> {
+        found
+            .into_iter()
+            .filter(|finding| finding.contains("I34"))
+            .collect()
+    }
+
+    #[test]
+    fn i34_runs_on_i14_s_sampled_branches() {
+        let state = playing("i34-branches");
+        let causeless = |state: &GameState, action: &Action| -> ReduceResult {
+            let mut result = reduce(state, action);
+            drop_a_cause(&mut result.state);
+            result
+        };
+        let legal = vec![ActionBody::EndTurn; 2 * I14_LISTING_STRIDE + 1];
+        assert!(legal.len() <= I14_ACTION_CAP);
+        let found = i34(listed_refused(&state, P1, &legal, causeless));
+        assert_eq!(found.len(), legal.len().div_ceil(I14_LISTING_STRIDE), "{found:?}");
+        for finding in &found {
+            assert!(finding.starts_with("I14 branch:"), "{finding}");
+            assert!(finding.contains("I34 cause count"), "{finding}");
+        }
+        assert_eq!(
+            i34(listed_refused(&state, P1, &legal, reduce)),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn i34_runs_on_a_duos_branch() {
+        let state = mulligans("i34-duos-branch");
+        for seat in DUOS_SEATS {
+            let duel = seat.duel();
+            let body = duos_legal_actions(&state, seat)
+                .into_iter()
+                .find(|body| matches!(body, DuosActionBody::Duel { .. }))
+                .expect("a listed mulligan");
+            let causeless = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+                let mut result = duos_reduce(state, action);
+                drop_a_cause(&mut result.state.duels[duel]);
+                result
+            };
+            let legal = [body];
+            let found = i34(duos_listed_refused(&state, seat, &legal, causeless));
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(
+                found[0].starts_with(&format!("duel {duel}: I14 branch: after {seat} sent")),
+                "{}",
+                found[0]
+            );
+            assert!(found[0].contains("I34 cause count"), "{}", found[0]);
+            assert_eq!(
+                i34(duos_listed_refused(&state, seat, &legal, duos_reduce)),
+                Vec::<String>::new()
+            );
+        }
+    }
+
+    #[test]
+    fn i34_reports_a_played_fault_once() {
+        let state = playing("i34-played");
+        let mut monitor = create_invariant_monitor(&state);
+        monitor.before(&state, P1, &ActionBody::EndTurn);
+        let mut result = reduce(&state, &Action::new(ActionBody::EndTurn, P1, "i34-played"));
+        drop_a_cause(&mut result.state);
+        let found = i34(monitor.after(&result.events, &result.state));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].starts_with("I34 cause count"), "{}", found[0]);
     }
 }

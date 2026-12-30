@@ -996,22 +996,27 @@ fn stands_marked(state: &GameState, instance_id: &str) -> bool {
     find_instance(state, instance_id).is_some_and(|card| card.marked_destroyed == Some(true))
 }
 
-/// The state check spared `instance_id`, or every card it leaves unmarked when `None`: a hit that doomed one,
-/// with no `destroyed` since, dooms it no more.
-pub fn forget_dooming_hits(sink: &EngineSink<'_>, instance_id: Option<&str>) {
+/// The state check spared `instance_id`, or every card it leaves unmarked when `None` (a Flicker answering its
+/// death reset it, R78): a hit or a Destroy's mark on one, with no `destroyed` since, dooms it no more.
+pub fn forget_dooms(sink: &EngineSink<'_>, instance_id: Option<&str>) {
     if !recording() {
         return;
     }
     let state = &*sink.state;
     let events = &sink.events;
+    let stands = |doomed: &str, at: usize| {
+        let spared = match instance_id {
+            Some(id) => doomed == id,
+            None => find_instance(state, doomed).is_none_or(|card| card.marked_destroyed != Some(true)),
+        };
+        !spared
+            || events.iter().skip(at).any(
+                |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == doomed),
+            )
+    };
     with_stream(sink, |open| {
-        open.hits.retain(|hit| {
-            let spared = match instance_id {
-                Some(id) => hit.instance_id == id,
-                None => !stands_marked(state, &hit.instance_id),
-            };
-            !spared || died_since(events, &hit.instance_id, hit.at)
-        });
+        open.hits.retain(|hit| stands(&hit.instance_id, hit.at));
+        open.marks.retain(|mark| stands(&mark.instance_id, mark.at));
     });
 }
 
@@ -1304,6 +1309,55 @@ mod tests {
             .map(|mark| (mark.instance_id.as_str(), mark.at))
             .collect();
         assert_eq!(kept, [(&*spared, 0), (&*held, 1), ("c-dead", 1)]);
+    }
+
+    /// #10333, handicapped fuzz seed 2602: a Radiant Shadowstep's Flicker resets a Unit one Spell marked, and
+    /// the next Spell of the same step destroys it.
+    #[test]
+    fn r5432000_a_mark_the_state_check_spares_is_not_a_later_death_s() {
+        let mut state = board().state().clone();
+        let first = crate::zones::active_units_of(&state, PlayerId::P1)[0].clone();
+        let mut second = first.clone();
+        second.id = "second".to_string();
+        let target = crate::zones::active_units_of(&state, PlayerId::P2)[0].id.clone();
+        let seed = state.seed.clone();
+        let mut events: Vec<GameEvent> = Vec::new();
+        start_run_record();
+        let stream = open_stream(&seed, &events);
+        let mut rng = Rng::new(&seed, 0);
+        {
+            let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
+            for (by, spared) in [(&first, true), (&second, false)] {
+                let mut ctx = EffectContext::new(sink.reborrow(), PlayerId::P1);
+                ctx.self_ = Some(by.clone());
+                let destroy = crate::effects::destroy(crate::effects::DestroyArgs {
+                    target: crate::effects::TargetSpec::Instance {
+                        instance_id: target.clone(),
+                    },
+                });
+                (destroy.apply)(&mut ctx);
+                if spared {
+                    crate::state::find_instance_mut(ctx.sink.state, &target)
+                        .expect("the marked Unit")
+                        .marked_destroyed = None;
+                }
+                crate::state_check::state_check(&mut ctx.sink);
+            }
+        }
+        close_stream(stream, &events, true);
+        let record = take_run_record().expect("the record was open");
+        let log = record.log_for(&seed, &events);
+        let died = events
+            .iter()
+            .position(
+                |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == target),
+            )
+            .expect("the second list's mark was collected");
+        let by: Vec<Option<&str>> = log
+            .marks_before(&target, died)
+            .map(|mark| mark.by.instance_id.as_deref())
+            .collect();
+        assert_eq!(by, vec![Some("second")]);
     }
 
     #[test]
