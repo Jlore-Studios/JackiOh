@@ -890,7 +890,7 @@ sentences:
   "May be played onto an occupied zone": "埋まったゾーンにもプレイできる"
   "Cannot declare attacks": "攻撃を宣言できない"
   "Reduce each damage instance by X": "ダメージを受けるたびX軽減する"
-  "Repeat a luck-based roll X extra times, keep the best; a coin flip is one, heads its better side unless the card says otherwise; Lucky given to it adds to X": "幸運にもとづくロールをX回多く振り、最も良い結果を取る。コイントスも1回と数え、表が良い面（カードに別記がなければ適用）。幸運を得るとXが加算される"
+  "Repeat a luck-based roll X extra times, keep the best; a coin flip is one, heads its better side unless the card says otherwise; Lucky given to it adds to X": "幸運にもとづくロールをX回多く振り、最も良い結果を取る。コイントスもこのロールに含まれ、カードに別記がなければ表が良い面。幸運を得るとXが加算される"
   "Takes X off this card's Lucky on each luck-based roll; below 0, the roll is repeated that many extra times and the worst kept, a coin keeping tails if any": "このカードの幸運からロールごとにXを引く。0を下回ると、その回数分多く振って最も悪い結果を取り、コイントスは裏が出れば裏を取る"
   "Each hit this card deals has an X% chance to be a critical strike: double damage, with Pierce. Each miss makes the next roll likelier until a crit is sure, a crit starting it over; Lucky rolls again and keeps a crit": "このカードの攻撃がX%の確率で会心の一撃になる：ダメージ倍増＋貫通。外すたびに次回の確率が上がり、確定するまで続く。確定したら最初に戻る。幸運で振り直して会心が出ればそちらを取る"
   "Playing this adds X to your Woozy counter, which drops by 1 at your Start of turn; while it is up, new cards may blur": "これをプレイするとふらふらカウンターにX加算され、自分のターン開始時に1減る。立っている間、新しいカードはぼやけることがある"
@@ -984,7 +984,7 @@ sentences:
 cards:
   core-003:
     from: "6b35899f-bc481a5f"
-    name: "右の家の守護者"
+    name: "正しい家の守護者"
   core-006:
     from: "5bc387ba-4c81611d"
     name: "マナの井戸"

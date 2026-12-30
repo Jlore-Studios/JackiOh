@@ -2001,13 +2001,22 @@ describe("R9596000 a language that is not finished", () => {
       スカウト罠: "スカウトトラップ",
       デイリー対戦: "デイリー試合",
       各自分の: "自分の各",
+      右の家: "正しい家",
+      虚栄カード: "Vaingloriousカード",
     };
     const files = [join(SRC, "i18n/ja.json"), join(SRC, "../../../crates/cards/languages/ja.json")];
     const wrong = files.flatMap((file) => {
       const text = readFileSync(file, "utf8");
       return Object.entries(settled).flatMap(([other, word]) => (text.includes(other) ? [`${file}: ${other}, say ${word}`] : []));
     });
+    // The tier is 階級; ティア stands only inside the card name パランティア (Palantir).
+    for (const file of files) if (/(?<!パラン)ティア/.test(readFileSync(file, "utf8"))) wrong.push(`${file}: ティア, say 階級`);
     expect(wrong).toEqual([]);
+    // The heading beside a Battlegrounds card is the word the card prints.
+    const sentences = JSON.parse(readFileSync(join(SRC, "i18n/ja.json"), "utf8")) as Record<string, string>;
+    const copies = Object.entries(sentences).filter(([key]) => /\bplain cop(y|ies)\b/.test(key));
+    expect(copies.length).toBeGreaterThan(0);
+    expect(copies.filter(([, value]) => !value.includes(`${sentences["Plain"]}コピー`))).toEqual([]);
   });
 
   it("#9670 Japanese keeps apart two English sentences that mean different things", () => {
