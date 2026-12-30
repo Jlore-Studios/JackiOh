@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use crate::config::{HALF_HOLD_DIVISOR, NEAR_ATTACK_LANES};
+use crate::config::{HALF_HOLD_DIVISOR, MULTIPLIED_STAT_CAP, NEAR_ATTACK_LANES};
 use crate::damage::{DamageFlags, acting_texts_of, acting_texts_with};
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
@@ -85,17 +85,25 @@ pub fn friendly_damage_taker<'a>(state: &'a GameState, unit: &CardInstance) -> O
 }
 
 /// R9663010: `taker_id` gains its multiple of the `prevented` damage as Attack and Health, for good (§10.4
-/// layer 4).
+/// layer 4), each shown stat no higher than `MULTIPLIED_STAT_CAP` (R9966009).
 pub(crate) fn gain_prevented(sink: &mut EngineSink<'_>, taker_id: &str, prevented: i32) {
     let Some(taker) = find_instance(sink.state, taker_id) else {
         return;
     };
-    let Some(times) = crate::scripts::flags_of(sink.state, taker).takes_friendly_damage else {
+    let flags = crate::scripts::flags_of(sink.state, taker);
+    let Some(times) = flags.takes_friendly_damage else {
         return;
     };
     let times = crate::params::declared_or(sink.state, taker, FRIENDLY_DAMAGE_MULTIPLE_PARAM, times);
     let gain = prevented.saturating_mul(times.max(0));
-    if gain <= 0 {
+    let (attack, health) = if flags.gains_past_stat_cap == Some(true) {
+        (gain, gain)
+    } else {
+        let now = crate::layers::unit_view(sink.state, taker);
+        let left = |stat: i32| gain.min(MULTIPLIED_STAT_CAP - stat).max(0);
+        (left(now.attack), left(now.max_health))
+    };
+    if attack <= 0 && health <= 0 {
         return;
     }
     // Its own ability's gain, not the hitting card's (R8517000).
@@ -105,13 +113,13 @@ pub(crate) fn gain_prevented(sink: &mut EngineSink<'_>, taker_id: &str, prevente
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     if let Some(live) = find_instance_mut(sink.state, taker_id) {
-        live.buffs.attack = live.buffs.attack.saturating_add(gain);
-        live.buffs.health = live.buffs.health.saturating_add(gain);
+        live.buffs.attack = live.buffs.attack.saturating_add(attack);
+        live.buffs.health = live.buffs.health.saturating_add(health);
     }
     sink.events.push(GameEvent::Buffed {
         instance_id: taker_id.to_string(),
-        attack: gain,
-        health: gain,
+        attack,
+        health,
     });
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_source_span(sink, run_from, Some(&judge));

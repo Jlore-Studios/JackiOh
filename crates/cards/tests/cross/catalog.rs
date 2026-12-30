@@ -4109,6 +4109,16 @@ const BATTLEGROUNDS: &[SpecRow] = &[
     row("81", "Lane Eater", c(3), T::Unit, &[G::Beast], R::Common, st(3, 4), st(6, 8)),
     row("82", "Grumpjaw", c(4), T::Unit, &[G::Beast], R::Legendary, st(3, 6), st(6, 12)),
     row("83", "The Kraken", c(4), T::Unit, &[G::Beast], R::Epic, st(8, 14), st(16, 28)),
+    row("90", "Anime Armor", c(2), T::Unit, &[], R::Rare, st(2, 3), st(4, 6)),
+    row("91", "Sacked", c(1), T::Trap, &[], R::Common, NO_STATS, NO_STATS),
+    row("91.1", "Sack", c(1), T::Unit, &[G::Token], R::Token, st(0, 4), st(0, 8)),
+    row("92", "Bad Luck Felinor", c(2), T::Unit, &[G::Felinor], R::Common, st(3, 3), st(6, 6)),
+    row("93", "Hired Shrimp", c(2), T::Unit, &[G::Beast], R::Common, st(2, 6), st(4, 12)),
+    row("94", "Paul Allen's Ghost", c(4), T::Unit, &[], R::Rare, st(5, 6), st(10, 12)),
+    row("95", "Wormhole", c(2), T::Trap, &[], R::Rare, NO_STATS, NO_STATS),
+    row("96", "Soul Mirror", c(4), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("97", "Plagiarized: Social Engineer", c(3), T::Unit, &[G::Plagiarized], R::Epic, st(4, 6), st(8, 12)),
+    row("98", "Normalization Module", c(3), T::Unit, &[G::Fleet], R::Rare, st(3, 5), st(6, 10)),
 ];
 
 /// §8.19, `JackiOh_VaingloriousPlus_Cards.md` (R9663000).

@@ -12,14 +12,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::{
     COSMETIC_PACK_CARD_WEIGHTS, COSMETIC_PACK_FLOOR_RARITY, COSMETIC_PACK_SLOTS, LEVEL_SKIP_WEIGHT,
-    PACK_FLOORED_SLOT,
+    PACK_FLOORED_SLOT, TIER_WEIGHT_TOTAL,
 };
 use crate::cosmetics::{
-    Cosmetic, CosmeticRarity, OwnedCosmetics, cosmetic_pack_cosmetics, implying, is_default_look,
-    levels_below, offered,
+    Cosmetic, CosmeticKind, CosmeticRarity, OwnedCosmetics, cosmetic_pack_cosmetics, implying,
+    is_default_look, levels_below, offered,
 };
 use crate::economy::roll::PoolCard;
-use crate::economy::tiers::{cosmetic_tier, tier_draw};
+use crate::economy::tiers::{TierOdds, cosmetic_odds, cosmetic_tier, tier_draw};
 
 const _: () = assert!(COSMETIC_PACK_SLOTS >= 1);
 
@@ -142,42 +142,40 @@ impl CosmeticOpeningLog {
 /// there (R2725002). An account cosmetic has none. R3015003: a level only where it is the next, every level
 /// below it in `droppable` owned there.
 fn placements<'p>(
-    cosmetic: &Cosmetic,
-    droppable: &[Cosmetic],
+    cosmetic: &'p Cosmetic,
+    droppable: &'p [Cosmetic],
     pool: &'p [PoolCard],
-    holdings: &CosmeticHoldings,
+    holdings: &'p CosmeticHoldings,
 ) -> Vec<&'p str> {
-    open_places(cosmetic, droppable, pool, holdings, true)
+    open_places(cosmetic, droppable, pool, holdings, true).collect()
 }
 
 /// R3015003: the pool cards a level is open on out of order: offered, not owned, and some level below not.
 fn skip_placements<'p>(
-    cosmetic: &Cosmetic,
-    droppable: &[Cosmetic],
+    cosmetic: &'p Cosmetic,
+    droppable: &'p [Cosmetic],
     pool: &'p [PoolCard],
-    holdings: &CosmeticHoldings,
+    holdings: &'p CosmeticHoldings,
 ) -> Vec<&'p str> {
-    open_places(cosmetic, droppable, pool, holdings, false)
+    open_places(cosmetic, droppable, pool, holdings, false).collect()
 }
 
-/// The pool cards `cosmetic` is offered and not owned on, where every level below it is owned (`next`) or not.
+/// The pool cards `cosmetic` is offered and not owned on, where every level below it is owned (`next`) or not:
+/// none for an account cosmetic.
 fn open_places<'p>(
-    cosmetic: &Cosmetic,
-    droppable: &[Cosmetic],
+    cosmetic: &'p Cosmetic,
+    droppable: &'p [Cosmetic],
     pool: &'p [PoolCard],
-    holdings: &CosmeticHoldings,
+    holdings: &'p CosmeticHoldings,
     next: bool,
-) -> Vec<&'p str> {
-    if !cosmetic.kind.is_per_card() {
-        return Vec::new();
-    }
+) -> impl Iterator<Item = &'p str> {
     let below = levels_below(droppable, cosmetic);
     pool.iter()
+        .filter(|_| cosmetic.kind.is_per_card())
         .filter(|card| offered(cosmetic, Some(&card.id)))
         .filter(|card| !holdings.holds(&card.id, cosmetic))
-        .filter(|card| below.iter().all(|level| holdings.holds(&card.id, level)) == next)
+        .filter(move |card| below.iter().all(|level| holdings.holds(&card.id, level)) == next)
         .map(|card| card.id.as_str())
-        .collect()
 }
 
 /// Whether the account can still gain `cosmetic` in order: an account cosmetic not owned, or a per-card one
@@ -189,7 +187,9 @@ fn is_open(
     holdings: &CosmeticHoldings,
 ) -> bool {
     if cosmetic.kind.is_per_card() {
-        !placements(cosmetic, droppable, pool, holdings).is_empty()
+        open_places(cosmetic, droppable, pool, holdings, true)
+            .next()
+            .is_some()
     } else {
         !holdings.account_cosmetics.contains(&cosmetic.id)
     }
@@ -351,14 +351,102 @@ pub fn roll_cosmetic_pack(
     }
 }
 
+/// R10042000: one slot's chance of each kind an account wears or plays rather than a card: a hero, an emote, a
+/// profile picture and a profile frame. The chance left is every other cosmetic's, or nothing's.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct KindOdds {
+    pub hero: f64,
+    pub emote: f64,
+    pub picture: f64,
+    pub frame: f64,
+}
+
+/// What one tier holds for a slot that tries it: whether an out-of-order level is open there, and how many of its
+/// cosmetics are open in order, all of them and of each of [`KindOdds`]' kinds.
+#[derive(Default)]
+struct TierOpen {
+    skips: bool,
+    open: u32,
+    hero: u32,
+    emote: u32,
+    picture: u32,
+    frame: u32,
+}
+
+/// R10042000: the chance [`slot_grant`] gives each kind on `holdings` as they are, for an ordinary slot and for the
+/// floored one, worked out from the same tables, fallback order, skip draw and uniform pick rather than sampled.
+pub fn kind_odds(
+    pool: &[PoolCard],
+    holdings: &CosmeticHoldings,
+    registry: &[Cosmetic],
+) -> (KindOdds, KindOdds) {
+    let droppable = cosmetic_pack_cosmetics(registry);
+    let tiers = CosmeticRarity::ALL.map(|tier| {
+        let mut at = TierOpen::default();
+        for cosmetic in droppable.iter().filter(|cosmetic| cosmetic.rarity == tier) {
+            at.skips |= cosmetic.level.is_some()
+                && open_places(cosmetic, &droppable, pool, holdings, false)
+                    .next()
+                    .is_some();
+            if !is_open(cosmetic, &droppable, pool, holdings) {
+                continue;
+            }
+            at.open += 1;
+            match cosmetic.kind {
+                CosmeticKind::Portrait => at.hero += 1,
+                CosmeticKind::Emote => at.emote += 1,
+                CosmeticKind::ProfilePicture => at.picture += 1,
+                CosmeticKind::ProfileFrame => at.frame += 1,
+                _ => {}
+            }
+        }
+        at
+    });
+    let odds = |floor: Option<CosmeticRarity>| {
+        let TierOdds {
+            common,
+            rare,
+            epic,
+            legendary,
+            mythic,
+        } = cosmetic_odds(floor);
+        let mut odds = KindOdds::default();
+        for (rolled, chance) in CosmeticRarity::ALL
+            .into_iter()
+            .zip([common, rare, epic, legendary, mythic])
+        {
+            let mut reached = chance;
+            for tier in rolled.floored_fallback_order(floor.unwrap_or(CosmeticRarity::Common)) {
+                let Some(at) = tiers.get(usize::from(tier.tier())) else {
+                    continue;
+                };
+                if at.skips {
+                    reached *= 1.0 - f64::from(LEVEL_SKIP_WEIGHT) / f64::from(TIER_WEIGHT_TOTAL);
+                }
+                if at.open > 0 {
+                    let share = |count: u32| reached * f64::from(count) / f64::from(at.open);
+                    odds.hero += share(at.hero);
+                    odds.emote += share(at.emote);
+                    odds.picture += share(at.picture);
+                    odds.frame += share(at.frame);
+                    break;
+                }
+            }
+        }
+        odds
+    };
+    (odds(None), odds(Some(COSMETIC_PACK_FLOOR_RARITY)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cosmetics::CardCosmetic;
-    use crate::cosmetics::CosmeticKind;
     use crate::cosmetics::CosmeticRarity::{Common, Epic, Legendary, Mythic, Rare};
+    use crate::cosmetics::{CardCosmetic, registry, shipped_defs};
+    use crate::economy::roll::{PackKind, pack_pool};
     use crate::economy::test_support::{foil, four_foils};
-    use crate::economy::tiers::{RATE_TOLERANCE, TierOdds, cosmetic_odds};
+    use crate::economy::tiers::RATE_TOLERANCE;
     use jackioh_engine::wire::PrintedRarity;
 
     const DRAWS: usize = 20_000;
@@ -1100,5 +1188,156 @@ mod tests {
             registry(),
             &seed
         )));
+    }
+
+    /// Which of [`KindOdds`]' kinds a slot granted: a hero, an emote, a picture or a frame, in that order.
+    fn new_kind(grant: &CosmeticSlotGrant) -> Option<usize> {
+        let id = named(grant)?;
+        let kind = registry().iter().find(|cosmetic| cosmetic.id == id)?.kind;
+        [
+            CosmeticKind::Portrait,
+            CosmeticKind::Emote,
+            CosmeticKind::ProfilePicture,
+            CosmeticKind::ProfileFrame,
+        ]
+        .iter()
+        .position(|each| *each == kind)
+    }
+
+    /// A new account, one that opened `packs` packs, and one that owns every Epic account cosmetic, so its floored
+    /// slot leans on the fallback order.
+    fn accounts(pool: &[PoolCard], packs: usize) -> Vec<(&'static str, CosmeticHoldings)> {
+        let mut played = CosmeticHoldings::default();
+        for pack in 0..packs {
+            for slot in
+                roll_cosmetic_pack(pool, &played, registry(), &format!("r10042000-played-{pack}")).slots
+            {
+                if let CosmeticSlotGrant::Cosmetic {
+                    cosmetic_id,
+                    card_id,
+                    below,
+                    ..
+                } = slot.grant
+                {
+                    match card_id {
+                        Some(card) => {
+                            for id in below.into_iter().chain([cosmetic_id]) {
+                                played.card_cosmetics.insert((card.clone(), id));
+                            }
+                            played.owned.insert(card, i64::from(MAX_COPIES));
+                        }
+                        None => {
+                            played.account_cosmetics.insert(cosmetic_id);
+                        }
+                    }
+                }
+            }
+        }
+        let epics = CosmeticHoldings {
+            account_cosmetics: registry()
+                .iter()
+                .filter(|cosmetic| !cosmetic.kind.is_per_card() && cosmetic.rarity == Epic)
+                .map(|cosmetic| cosmetic.id.clone())
+                .collect(),
+            ..CosmeticHoldings::default()
+        };
+        vec![
+            ("a new account", CosmeticHoldings::default()),
+            ("some packs in", played),
+            ("every Epic account cosmetic", epics),
+        ]
+    }
+
+    #[test]
+    fn r10042000_the_kind_odds_match_the_roll() {
+        const SLOTS: usize = 4_000;
+        // The shipped registry on a few cards: the odds and the roll read the pool alike, and a handful is quick.
+        let pool: Vec<PoolCard> = pack_pool(shipped_defs(), PackKind::Global)
+            .into_iter()
+            .step_by(250)
+            .collect();
+        let droppable = cosmetic_pack_cosmetics(registry());
+        for (who, holdings) in accounts(&pool, 6) {
+            let (slot, floored) = kind_odds(&pool, &holdings, registry());
+            for (floor, odds) in [(None, slot), (Some(COSMETIC_PACK_FLOOR_RARITY), floored)] {
+                let mut landed = [0_u32; 4];
+                let mut rng = Rng::new(&format!("r10042000-{who}-{floor:?}"), 0);
+                for _ in 0..SLOTS {
+                    let rolled = cosmetic_tier(floor, &mut rng);
+                    let grant = slot_grant(
+                        rolled,
+                        floor.unwrap_or(Common),
+                        &pool,
+                        &droppable,
+                        &holdings,
+                        &mut rng,
+                    );
+                    if let Some(count) = new_kind(&grant).and_then(|at| landed.get_mut(at)) {
+                        *count += 1;
+                    }
+                }
+                for (count, chance) in
+                    landed
+                        .into_iter()
+                        .zip([odds.hero, odds.emote, odds.picture, odds.frame])
+                {
+                    let share = f64::from(count) / SLOTS as f64;
+                    assert!(
+                        (share - chance).abs() <= 1.5 * RATE_TOLERANCE,
+                        "{who}, floor {floor:?}: landed {share}, the odds say {chance} ({odds:?})"
+                    );
+                }
+            }
+        }
+        let every = CosmeticHoldings {
+            account_cosmetics: registry().iter().map(|cosmetic| cosmetic.id.clone()).collect(),
+            ..CosmeticHoldings::default()
+        };
+        let none = (KindOdds::default(), KindOdds::default());
+        assert_eq!(
+            kind_odds(&pool, &every, registry()),
+            none,
+            "nothing of a kind left to win"
+        );
+    }
+
+    /// The new kinds take no share of their own: a new account's packs hold one more often than not. Run with
+    /// `--nocapture` for the shares.
+    #[test]
+    fn r10042000_most_packs_hold_a_new_kind() {
+        const PACKS: usize = 600;
+        let pool: Vec<PoolCard> = pack_pool(shipped_defs(), PackKind::Global)
+            .into_iter()
+            .step_by(100)
+            .collect();
+        for (who, holdings) in accounts(&pool, 30).into_iter().take(2) {
+            let mut any = 0_usize;
+            let mut each = [0_usize; 4];
+            for pack in 0..PACKS {
+                let opening =
+                    roll_cosmetic_pack(&pool, &holdings, registry(), &format!("r10042000-{who}-{pack}"));
+                let kinds: BTreeSet<usize> = opening
+                    .slots
+                    .iter()
+                    .filter_map(|slot| new_kind(&slot.grant))
+                    .collect();
+                any += usize::from(!kinds.is_empty());
+                for kind in kinds {
+                    if let Some(count) = each.get_mut(kind) {
+                        *count += 1;
+                    }
+                }
+            }
+            let percent = |count: usize| 100.0 * count as f64 / PACKS as f64;
+            println!(
+                "{who}: a new kind in {:.0}% of packs; a hero {:.0}%, an emote {:.0}%, a picture {:.0}%, a frame {:.0}%",
+                percent(any),
+                percent(each[0]),
+                percent(each[1]),
+                percent(each[2]),
+                percent(each[3]),
+            );
+            assert!(percent(any) > 50.0, "{who}: {}%", percent(any));
+        }
     }
 }

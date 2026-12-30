@@ -81,6 +81,9 @@ const REPRINTS_NAME_IA_TOKENS: &[(&str, &str)] = &[
     ("felinorsvshumans-178", "infiniteassault-041-1"),
 ];
 
+/// R9966002: BG #91 makes its own set's Sack, which has the name of S #135.1.
+const NAMES_ANOTHER: &[(&str, &str)] = &[("battlegrounds-091", "stinkyscape-135-1")];
+
 /// A match that is the whole phrase is not inside it (R2198004: the phrase may be a card's own name).
 fn inside_rules_phrase(text: &str, at: usize, end: usize) -> bool {
     RULES_PHRASES.iter().any(|phrase| {
@@ -181,6 +184,7 @@ fn named_by(card: &CardDef) -> Vec<String> {
                 || set_ships(other.set)
                 || REPRINTS_NAME_IA_TOKENS.contains(&(card.id.as_str(), other.id.as_str()))
         })
+        .filter(|other| !NAMES_ANOTHER.contains(&(card.id.as_str(), other.id.as_str())))
         .filter(|other| names_of(other).iter().any(|name| texts.iter().any(|text| names(text, name))))
         .map(|other| other.id.clone())
         .collect()

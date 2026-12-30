@@ -921,6 +921,7 @@ const EXEMPT: Record<string, string> = {
   "routes/NewsPanel.tsx": READ,
   "routes/QuestsPanel.tsx": ACTION,
   "shell/QueueBanner.tsx": "the queue banner's Cancel is a one-press action with no pick beside it: pressing it again clears the last failure (R3729001)",
+  "shop/CosmeticOffers.tsx": "Buy is a one-press action with no pick beside it: pressing it again, or another offer, clears the last refusal",
   "shop/CosmeticPacks.tsx": ACTION,
   "shop/PackDetail.tsx": ACTION,
   "together/ChallengeToast.tsx": "answers an incoming challenge (Accept, Decline): no picks; each press clears the last answer",

@@ -955,16 +955,81 @@ export async function redeemCosmeticToken(
   return answer;
 }
 
-/** `GET /api/cosmetic-packs`: the Chase Shard bar, the packs unopened (R1306002) and the odds. */
+/** R10042000: one slot's chance of each kind an account wears or plays, for what the caller owns now (`KindOdds`, `crates/shared/src/economy/cosmetic_pack.rs`). */
+export type KindOdds = Record<"hero" | "emote" | "picture" | "frame", number>;
+
+/** `GET /api/cosmetic-packs`: a pack's price (R10042000), the Chase Shard bar, the packs unopened (R1306002) and the odds. */
 export type CosmeticPacksResponse = {
+  price: number;
   shardBar: TokenBarState;
   unopened: number;
   /** R3015003 `levelSkip`: as `PacksResponse`'s. */
-  odds: { slot: TierOdds; flooredSlot: TierOdds; levelSkip: number };
+  odds: { slot: TierOdds; flooredSlot: TierOdds; kinds: KindOdds; flooredKinds: KindOdds; levelSkip: number };
 };
 
 export function getCosmeticPacks(token: string): Promise<CosmeticPacksResponse> {
   return keptGet<CosmeticPacksResponse>(keptPaths.cosmeticPacks, token);
+}
+
+export type BoughtCosmeticPacksResponse = { jlore: number; unopened: number };
+
+/** `POST /api/cosmetic-packs/buy` (R10042000): `count` packs in one spend, all or nothing. */
+export async function buyCosmeticPacks(token: string, count = 1): Promise<BoughtCosmeticPacksResponse> {
+  const answer = await spendRequest<BoughtCosmeticPacksResponse>("/api/cosmetic-packs/buy", token, { count });
+  rememberRead(token, keptPaths.wallet, { jlore: answer.jlore } satisfies WalletResponse);
+  updateCachedRead<CosmeticPacksResponse>(token, keptPaths.cosmeticPacks, (before) => ({ ...before, unopened: answer.unopened }));
+  // The tokens' `cosmeticPack` is the same inventory item.
+  forgetReads(token, [keptPaths.tokens]);
+  return answer;
+}
+
+/** One featured cosmetic (R10042001): its price, and whether the caller owns it already. */
+export type FeaturedItem = { cosmeticId: string; price: number; owned: boolean };
+
+/** One hero bundle for the caller (R10042002): the hero first, `price` the unowned pieces' summed and `apart` what they cost by name. */
+export type BundleQuote = {
+  bundleId: string;
+  pieces: { cosmeticId: string; price: number; owned: boolean }[];
+  price: number;
+  apart: number;
+};
+
+/** `GET /api/shop`: what the Shop sells by name (§14.6), as the caller stands. */
+export type ShopResponse = {
+  jlore: number;
+  featured: FeaturedItem[];
+  /** How long the featured items still stand: a length, so a wrong device clock counts it down right. */
+  endsInMs: number;
+  bundles: BundleQuote[];
+  prices: { epic: number; legendary: number; mythic: number };
+  bundlePercent: number;
+  periodDays: number;
+};
+
+/** Never kept: every opening, token, chase and purchase changes what is owned, and the clock what is featured. */
+export function getShop(token: string): Promise<ShopResponse> {
+  return apiRequest<ShopResponse>("/api/shop", { token });
+}
+
+/** What a purchase by name answers: the balance after it and the cosmetics it granted. */
+export type BoughtCosmeticsResponse = { jlore: number; granted: string[] };
+
+async function buyCosmetics(token: string, path: string, body: unknown): Promise<BoughtCosmeticsResponse> {
+  const answer = await spendRequest<BoughtCosmeticsResponse>(path, token, body);
+  rememberRead(token, keptPaths.wallet, { jlore: answer.jlore } satisfies WalletResponse);
+  // R3206000: they are owned now, and a cosmetic pack's odds follow what is owned (R10042000).
+  forgetReads(token, [keptPaths.cosmetics, keptPaths.cosmeticPacks]);
+  return answer;
+}
+
+/** `POST /api/shop/featured` (R10042001). */
+export function buyFeatured(token: string, cosmeticId: string): Promise<BoughtCosmeticsResponse> {
+  return buyCosmetics(token, "/api/shop/featured", { cosmeticId });
+}
+
+/** `POST /api/shop/bundle` (R10042002): the pieces the account lacks. */
+export function buyBundle(token: string, bundleId: string): Promise<BoughtCosmeticsResponse> {
+  return buyCosmetics(token, "/api/shop/bundle", { bundleId });
 }
 
 /** What one cosmetic pack slot granted (R1306000, R1306001). */

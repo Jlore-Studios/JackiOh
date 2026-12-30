@@ -43,4 +43,9 @@ radiantRules?: Array<BgRule>,
  * R9965006: what its script is expected to leave you for good after a combat, twice as much when Radiant. Only
  * the bots read it.
  */
-leaves?: Array<BgEffect>, };
+leaves?: Array<BgEffect>, 
+/**
+ * R9966001: how much of the enemy's best Unit it takes out of a fight, in percent, however big that is. The bots
+ * price it by that.
+ */
+trick?: number, };

@@ -595,6 +595,12 @@ pub static ROUTES: &[Route] = &[
     ),
     (
         "POST",
+        "/api/cosmetic-packs/buy",
+        AuthLevel::Active,
+        h!(crate::economy::cosmetic_packs::post_buy),
+    ),
+    (
+        "POST",
         "/api/cosmetic-packs/open",
         AuthLevel::Active,
         h!(crate::economy::cosmetic_packs::post_open),
@@ -604,6 +610,25 @@ pub static ROUTES: &[Route] = &[
         "/api/cosmetic-packs/chase",
         AuthLevel::Active,
         h!(crate::economy::cosmetic_packs::post_chase),
+    ),
+    // R10042001, R10042002: cosmetics by name
+    (
+        "GET",
+        "/api/shop",
+        AuthLevel::Active,
+        h!(crate::economy::shop::get_shop),
+    ),
+    (
+        "POST",
+        "/api/shop/featured",
+        AuthLevel::Active,
+        h!(crate::economy::shop::post_featured),
+    ),
+    (
+        "POST",
+        "/api/shop/bundle",
+        AuthLevel::Active,
+        h!(crate::economy::shop::post_bundle),
     ),
     (
         "GET",

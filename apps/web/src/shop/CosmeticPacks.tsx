@@ -7,6 +7,9 @@
 // (R1665000). A refusal shows the server's words through `t()` (R711000) with nothing changed on screen. A
 // slot's new cosmetic is equipped from the reveal (R1955000).
 //
+// R10042000: the pack's tile sells packs for Jlore through the card packs' own detail (`PackDetail.tsx`), at the price
+// the read gives; `onBought` hands the balance to the page.
+//
 // A chase spends the whole bar and nothing takes it back, so its Buy asks first; only Confirm sends `buyChase`
 // (R2683000, as R2480000; R3221000: Cancel first and its close, Confirm last). Open and the chase Buy wait
 // while one of the tab's spends is out (R2378000), and their handlers check again.
@@ -14,6 +17,7 @@
 import { useEffect, useState, type CSSProperties, type ReactElement } from "react";
 
 import { CATALOG } from "@jackioh/cards";
+import { COSMETIC_PACK_FLOOR_RARITY, COSMETIC_PACK_SLOTS } from "@jackioh/server-config";
 
 import { CosmeticLook, hasLook } from "../collection/CosmeticLook.tsx";
 import EquipButton from "../collection/EquipButton.tsx";
@@ -28,15 +32,19 @@ import "../economy/spend.css";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
+import JloreMark from "../economy/JloreMark.tsx";
+import { announceWallet, useWallet } from "../economy/wallet.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import {
   buyChase,
+  buyCosmeticPacks,
   getCollection,
   getCosmeticPacks,
   getOwnedCosmetics,
   keptPaths,
   openCosmeticPack,
   type CollectionResponse,
+  type BoughtCosmeticPacksResponse,
   type CosmeticPacksResponse,
   type OpenedCosmeticPackResponse,
   type OwnedCosmeticsResponse,
@@ -45,9 +53,10 @@ import { paths } from "../net/navigate.ts";
 import { cachedRead } from "../net/readCache.ts";
 import { spendOutNow, useSpendOut } from "../net/spending.ts";
 import PackObject from "../packs/PackObject.tsx";
-import { COSMETIC_PACK, orderGrantsRarestLast } from "../packs/packs.ts";
+import { COSMETIC_PACK, orderGrantsRarestLast, } from "../packs/packs.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
+import { PackBuyDetail, focusFirstOf } from "./PackDetail.tsx";
 import {
   REGISTRY,
   buyableThere,
@@ -79,12 +88,15 @@ export default function CosmeticPacks({
   revision = 0,
   settled = 0,
   onChanged,
+  onBought,
   registry = REGISTRY,
 }: {
   token: string;
   revision?: number;
   settled?: number;
   onChanged?: (opened?: OpenedCosmeticPackResponse) => void;
+  /** A pack bought (R10042000): the balance and the packs held after it. */
+  onBought?: (bought: BoughtCosmeticPacksResponse) => void;
   registry?: readonly RegistryCosmetic[];
 }): ReactElement {
   // R2125000: a revisit starts on the answers the last visit kept and reads again behind them.
@@ -114,6 +126,8 @@ export default function CosmeticPacks({
   const reading = readDone !== readKey;
   // R2378000: Open and the chase Buy wait while one of the tab's spends is out.
   const spendOut = useSpendOut();
+  const jlore = useWallet(token);
+  const [buying, setBuying] = useState(false);
 
   useEffect(() => {
     let canceled = false;
@@ -298,6 +312,48 @@ export default function CosmeticPacks({
               <EmptyState text={t("No unopened packs.")} />
             </>
           )}
+          <button
+            type="button"
+            className="shop-tile cosmetic-buy"
+            data-testid={shopTestid.tile(COSMETIC_PACK)}
+            aria-haspopup="dialog"
+            disabled={jlore === null}
+            onClick={() => {
+              setBuying(true);
+            }}
+          >
+            <span className="shop-tile__name">{t("Buy a cosmetic pack")}</span>
+            <span className="shop-tile__price shop-plate" data-testid={shopTestid.price(COSMETIC_PACK)}>
+              <JloreMark />
+              {t("{price} Jlore", { price: formatNumber(info.price) })}
+            </span>
+          </button>
+          {buying && jlore !== null ? (
+            <PackBuyDetail
+              pack={COSMETIC_PACK}
+              description={t("{slots} cosmetics · one is always {rarity} or better", {
+                slots: formatNumber(COSMETIC_PACK_SLOTS),
+                rarity: t(COSMETIC_PACK_FLOOR_RARITY),
+              })}
+              oddsWords={t("Odds")}
+              price={info.price}
+              walletJlore={jlore}
+              flyTo={shopTestid.unopened}
+              buy={(count) => buyCosmeticPacks(token, count)}
+              onBought={(bought) => {
+                setInfo((before) => (before === null ? before : { ...before, unopened: bought.unopened }));
+                announceWallet(bought.jlore);
+                onBought?.(bought);
+              }}
+              onOpenNow={() => {
+                setBuying(false);
+                focusFirstOf([shopTestid.open, shopTestid.tile(COSMETIC_PACK)]);
+              }}
+              onClose={() => {
+                setBuying(false);
+              }}
+            />
+          ) : null}
           {opened === null ? null : (
             <div className="pack-slots" data-testid={shopTestid.reveal}>
               {opened.slots.map((slot, index) => {

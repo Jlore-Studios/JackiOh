@@ -81,6 +81,10 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_HEALTH` | A point of the hero's Health or Armor: 6 | [[§18.11]] |
 | `BG_BOT_TRAP` | A Trap in a close fight: 20 | [[§18.11]] |
 | `BG_BOT_CLOSE` | How far apart two seats' streaks and tiers are for their fight to be called close: 4 | [[§18.11]] |
+| `BG_BOT_GIANT` | The Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it: [4, 6, 8, 10, 12, 14, 17, 23, 31, 40, 51, 63, 78, 96, 116, 134] | [[§18.11]] |
+| `BG_BOT_POISON` | Of that Unit, the percent a Poisonous one destroys: 45 | [[§18.11]] |
+| `BG_BOT_BEHIND` | In percent, what a trick for one fight is worth to a seat that is behind: 125 | [[§18.11]] |
+| `BG_BOT_LEADS_SMALL_FROM` | The weakest strength that sends its smallest Unit first when it is ahead: 4 | [[§18.11]] |
 | `BG_BOT_STAY` | The rounds a Unit is expected to stay: 3 | [[§18.11]] |
 | `BG_BOT_GAME` | The round a game is expected to last to: 13 | [[§18.11]] |
 | `BG_BOT_LOOK` | What a card must be worth over its price to be bought before the shop is refreshed: 50 | [[§18.11]] |
@@ -173,7 +177,7 @@ One combat is a function of its two warbands and a seed, played by the card game
 - **Nothing in it lasts** ([[R9249005]]) but what a card gives "for good" ([[R9965000]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units attacked and which died. A Unit that became another in it is still the one of its lane.
 - **A copy made in combat** has its entry's numbers on the face it wears and the gains of the Unit it copied, never its own ([[R9252002]]).
 - **What returns the dead** never returns another of its own name ([[R9251003]]), so a combat ends.
-- **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened: when it is not, the player sees the server's result alone. The playback fits the time the server gives the combat ([[R9261000]]), slowest at its first and last blows ([[R9952000]]), with no time for a step in which nothing is seen to happen and each effect drawn from the card behind it ([[R10317002]]), and its music follows how intense the fight is at each step ([[R9953001]]). Its board shows nothing that only the card game has ([[R10317000]]), its log has the mode's words ([[R10317001]]), and a card it holds up covers no lane on a phone ([[R10317004]]).
+- **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened: when it is not, the player sees the server's result alone. The playback fits the time the server gives the combat ([[R9261000]]), slowest at its first and last blows ([[R9952000]]), with no time for a step in which nothing is seen to happen and each effect drawn from the card behind it ([[R10317002]]), and its music follows how intense the fight is at each step ([[R9953001]]). Its board shows nothing that only the card game has ([[R10317000]]), its log has the mode's words ([[R10317001]]) and tells the whole fight, a skipped one too ([[R10337000]]), and a card it holds up covers no lane on a phone ([[R10317004]]).
 
 ### 18.9 Damage, pairs and places
 
@@ -193,7 +197,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - **What a bot is**: a policy over the actions a person has, by rules of thumb. It reads what [[§18.10]] shows its seat and nothing else, and draws its mistakes from that too ([[R9250000]]). It is never the card game's search AI (`crates/ai`), and never plays a fight out to see who wins.
 - **Strengths** ([[R9250001]]) are 1 to 5: one policy, on the same rules and the same view, that misjudges less (`BG_BOT_NOISE`) and sees more of what a card does (`BG_BOT_CARE`) as it rises. From `BG_BOT_ORDERS_FROM` a bot swaps augments and orders its lanes, and from `BG_BOT_FREEZES_FROM` it freezes a shop.
 - **A shop** takes a bot at most `BG_BOT_SHOP_BUDGET` actions, the last `BG_BOT_PICKS_KEPT` of them for finds and offers still open, and ends in Ready.
-- **Worth** is in tenths of a point of Attack or Health, read off the shop rules, the keywords and the words a Unit has, never off a card by name. A Starship Piece is worth its own stats and keywords in part again (`BG_BOT_PIECE`), since its Starship launches ([[R9253000]]). What a script gives for good is worth what its entry says a combat leaves ([[R9965006]]).
+- **Worth** is in tenths of a point of Attack or Health, read off the shop rules, the keywords and the words a Unit has, never off a card by name. A Starship Piece is worth its own stats and keywords in part again (`BG_BOT_PIECE`), since its Starship launches ([[R9253000]]). What a script gives for good is worth what its entry says a combat leaves ([[R9965006]]). A card that ignores size is worth a share of the best Unit an enemy has by that round ([[R9966001]]).
 - **Taste** ([[R9264000]]): a bot likes some heroes and augments for their own sake, and leans to one tribe all game, whatever its strength, so the best do not all choose alike.
 - A person who leaves is played by a bot from the next shop on, once their socket has been gone for the card game's disconnect grace, and has the seat back the moment they return ([[R9256001]]). A seat that changes hands is not Ready until its new player says so. The bot is of strength `BG_TAKEOVER_STRENGTH`, the middle one.
 
@@ -225,6 +229,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - The title screen's hand, Battlegrounds cards as often as the player plays the mode ([[R9961000]]).
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
+- Ten cards that beat a bigger warband by a trick, how often the smaller side wins ([[R9966000]]), and the bots that play them ([[R9966001]]) (issue #9966).
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked

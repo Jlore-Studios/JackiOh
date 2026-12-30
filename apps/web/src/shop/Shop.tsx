@@ -39,12 +39,15 @@ export default function Shop({
   token,
   revision = 0,
   bought,
+  balance,
   opened,
   onChanged,
 }: {
   token: string;
   revision?: number;
   bought?: BoughtPackResponse | null;
+  /** The balance a cosmetic purchase of this page left (R10042000), which no card pack's answer says. */
+  balance?: WalletResponse | null;
   opened?: OpenedPackResponse | null;
   onChanged?: (bought: BoughtPackResponse) => void;
 }): ReactElement {
@@ -105,6 +108,12 @@ export default function Shop({
       setWallet({ jlore: bought.jlore });
       setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));
     }
+  }
+
+  const [foldedBalance, setFoldedBalance] = useState(balance);
+  if (balance !== foldedBalance) {
+    setFoldedBalance(balance);
+    if (balance !== undefined && balance !== null) setWallet(balance);
   }
 
   // R3211000: an opening's count shows with no read, folded during render as the bought fold is.

@@ -15,6 +15,7 @@ use crate::config::{
 };
 
 mod glue;
+mod tricks;
 mod worth;
 
 /// Whether a bot may play at `strength`: 1 to 5.
@@ -317,7 +318,7 @@ impl Bot<'_> {
                 .filter(|card| card.flexible)
                 .map(|card| (self.played(card), card)),
         );
-        let place = |slot: usize| (BG_LANES + slot) as i32 + 1;
+        let place = back_lane;
         let Some(slot) = self.unit_slot() else {
             // None is empty: the one whose card is worth least against that Unit.
             let (played, card) = flexible?;
@@ -593,7 +594,8 @@ impl Bot<'_> {
 
     // ---- The lanes ----
 
-    /// One step towards the best order of its Units in front, compact from the left, if that is better than this one.
+    /// One step towards the best order of its Units in front, compact from the left, if that is better than this
+    /// one, else one towards the best order of its Units behind.
     fn order(&self) -> Option<BgAction> {
         if self.strength < BG_BOT_ORDERS_FROM {
             return None;
@@ -606,6 +608,9 @@ impl Bot<'_> {
             .iter()
             .map(|left| units.iter().map(|right| self.beside(left, right)).collect())
             .collect();
+        let bait = self.bait(&units);
+        // More than all the others lose by going a lane later.
+        let worth_it = 1 + leads.iter().sum::<i32>() * BG_BOT_LANE_STEP / 100;
         let score = |lanes: &[Option<usize>]| {
             let led: i32 = (0..)
                 .zip(lanes)
@@ -614,7 +619,8 @@ impl Bot<'_> {
             let pairs = lanes
                 .windows(2)
                 .filter_map(|pair| Some(beside[pair[0]?][pair[1]?]));
-            led + pairs.sum::<i32>()
+            let baited = bait.is_some_and(|small| lanes.first() == Some(&Some(small)));
+            led + pairs.sum::<i32>() + if baited { worth_it } else { 0 }
         };
         let now: Vec<Option<usize>> = self
             .own
@@ -632,10 +638,78 @@ impl Bot<'_> {
                 wanted = (scored, order.to_vec());
             }
         });
-        let (lane, unit) = (0..).zip(wanted.1).find(|(at, unit)| now[*at] != *unit)?;
-        Some(BgAction::Move {
-            uid: units[unit?].uid,
-            lane: lane as i32 + 1,
+        if let Some((lane, unit)) = (0..).zip(wanted.1).find(|(at, unit)| now[*at] != *unit) {
+            return Some(BgAction::Move {
+                uid: units[unit?].uid,
+                lane: lane as i32 + 1,
+            });
+        }
+        self.order_behind()
+    }
+
+    /// One step towards the best order of its Units behind, by lane, if that is better than this one. Backrow
+    /// cards stay where they are: only open slots holding nothing or a Unit ever take one.
+    fn order_behind(&self) -> Option<BgAction> {
+        let mut behind: Vec<&BgCardView> = self
+            .own
+            .backrow
+            .iter()
+            .flatten()
+            .filter(|card| self.is_unit(card))
+            .collect();
+        // By uid, so equal orders are settled the same way from any order they stand in.
+        behind.sort_by_key(|card| card.uid);
+        if behind.is_empty() {
+            return None;
+        }
+        let open = self.own.slots as usize;
+        let eligible: Vec<usize> = (0..open)
+            .filter(|slot| {
+                self.own.backrow[*slot]
+                    .as_ref()
+                    .is_none_or(|held| self.is_unit(held))
+            })
+            .collect();
+        let leads: Vec<i32> = behind.iter().map(|card| self.lead(card)).collect();
+        let beside: Vec<Vec<i32>> = behind
+            .iter()
+            .map(|left| behind.iter().map(|right| self.beside(left, right)).collect())
+            .collect();
+        let score = |lanes: &[Option<usize>]| {
+            let led: i32 = (0..)
+                .zip(lanes)
+                .map(|(at, unit)| unit.map_or(0, |unit| leads[unit] * (100 - BG_BOT_LANE_STEP * at) / 100))
+                .sum();
+            let pairs = lanes
+                .windows(2)
+                .filter_map(|pair| Some(beside[pair[0]?][pair[1]?]));
+            led + pairs.sum::<i32>()
+        };
+        let now: Vec<Option<usize>> = (0..open)
+            .map(|slot| {
+                let uid = self.own.backrow[slot].as_ref()?.uid;
+                behind.iter().position(|card| card.uid == uid)
+            })
+            .collect();
+        let mut wanted = (score(&now), Vec::new());
+        let mut placed: Vec<usize> = Vec::with_capacity(behind.len());
+        assign(&mut placed, eligible.len(), behind.len(), &mut |order| {
+            let mut lanes: Vec<Option<usize>> = vec![None; open];
+            for (unit, at) in order.iter().enumerate() {
+                lanes[eligible[*at]] = Some(unit);
+            }
+            let scored = score(&lanes);
+            if scored > wanted.0 {
+                wanted = (scored, lanes);
+            }
+        });
+        // The best order may leave a slot empty that a Unit stands on now: the step is to one that takes a Unit.
+        (0..).zip(wanted.1).find_map(|(slot, unit)| {
+            let unit = unit.filter(|_| now[slot] != unit)?;
+            Some(BgAction::Move {
+                uid: behind[unit].uid,
+                lane: back_lane(slot),
+            })
         })
     }
 
@@ -662,6 +736,11 @@ fn set_on(card: &BgCardView, slot: usize) -> BgAction {
     }
 }
 
+/// `BgAction`'s lane for backrow `slot`: the lanes from 1, then the backrow's slots.
+fn back_lane(slot: usize) -> i32 {
+    (BG_LANES + slot) as i32 + 1
+}
+
 /// Every order of `n` things.
 fn orders(order: &mut Vec<Option<usize>>, n: usize, each: &mut impl FnMut(&[Option<usize>])) {
     if order.len() == n {
@@ -672,6 +751,21 @@ fn orders(order: &mut Vec<Option<usize>>, n: usize, each: &mut impl FnMut(&[Opti
         if !order.contains(&Some(next)) {
             order.push(Some(next));
             orders(order, n, each);
+            order.pop();
+        }
+    }
+}
+
+/// Every way `n` things take `e` places: each thing's place among the eligible ones, in thing order.
+fn assign(order: &mut Vec<usize>, e: usize, n: usize, each: &mut impl FnMut(&[usize])) {
+    if order.len() == n {
+        each(order);
+        return;
+    }
+    for next in 0..e {
+        if !order.contains(&next) {
+            order.push(next);
+            assign(order, e, n, each);
             order.pop();
         }
     }
