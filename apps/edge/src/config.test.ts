@@ -217,8 +217,8 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     expect(new Set(backends).size).toBe(ENVIRONMENTS.length);
   });
 
-  it("R9249050 opens Battlegrounds on staging and keeps it closed in production", () => {
-    expect(worker.vars.BATTLEGROUNDS).toBe(label === "production" ? "off" : "on");
+  it("R9249050 R10449000 opens Battlegrounds on staging and in production", () => {
+    expect(worker.vars.BATTLEGROUNDS).toBe("on");
   });
 
   // #4005 (R190): more trusted hops would hand the rate limits' key back to the caller's header.
