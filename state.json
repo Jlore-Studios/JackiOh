@@ -7417,9 +7417,9 @@
         "kind": "revise",
         "model": "opus",
         "provider": "claude-4",
-        "round_tier": "strong",
+        "round_tier": "",
         "rounds_on": 10229,
-        "rounds_used": 6,
+        "rounds_used": 0,
         "since": "2026-12-30T05:55:17Z",
         "source": "cross-review",
         "until": "2026-12-30T07:53:26Z"
