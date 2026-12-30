@@ -74299,12 +74299,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10468": {
-        "at": "2026-12-30T20:44:17Z",
-        "why": "Confirmed: Play counts unreachable reads (routes/play.tsx:418) but the shared follow path returns only ignore (net/liveGame.ts:419) and QueueBanner.tsx:28-90 has no unreachable line, stranding queued players off /play."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-29T21:16:54Z",
       "2026-12-30T00:21:55Z",
@@ -74334,7 +74329,8 @@
       "2026-12-30T19:20:32Z",
       "2026-12-30T19:20:32Z",
       "2026-12-30T19:32:19Z",
-      "2026-12-30T20:30:09Z"
+      "2026-12-30T20:30:09Z",
+      "2026-12-30T20:44:20Z"
     ],
     "decided": [
       {
