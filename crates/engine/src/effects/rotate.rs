@@ -63,52 +63,10 @@ pub struct StackOntoArgs {
 /// (R5865992). A GIGA, wide, carried or Dormant Unit on either side stays.
 pub fn stack_onto(args: StackOntoArgs) -> Effect {
     Effect::new("stackOnto", move |ctx| {
-        use crate::zones::{
-            PlaceOnFieldOptions, RemoveFromFieldOptions, card_at, place_standing_on_field, remove_from_field,
-            slot_of, zone_contents,
-        };
-        let (Some(this), Some(base)) = (
-            ctx.live_self().cloned(),
-            super::targets::instance_of(ctx, &args.target),
-        ) else {
+        let base = super::targets::instance_of(ctx, &args.target);
+        let Some(to) = top_pile(ctx, base, None) else {
             return;
         };
-        let (Some(from), Some(to)) = (slot_of(ctx.state, &this), slot_of(ctx.state, &base)) else {
-            return;
-        };
-        let fixed = |card: &CardInstance| {
-            crate::giga::size_of(card) != crate::giga::Size::One
-                || crate::zones::is_carried(ctx.state, card)
-                || crate::slumber::is_slumbering(card)
-        };
-        let stays = from == to
-            || from.row != Row::Units
-            || to.row != Row::Units
-            || base.controller != this.controller
-            || zone_contents(ctx.state, from).len() != 1
-            || card_at(ctx.state, to).is_none_or(|top| top.id != base.id)
-            || fixed(&this)
-            || fixed(&base);
-        if stays {
-            return;
-        }
-        remove_from_field(
-            ctx.state,
-            &this,
-            RemoveFromFieldOptions {
-                with_pile: Some(true),
-            },
-        );
-        let options = PlaceOnFieldOptions { stack: Some(true) };
-        if !place_standing_on_field(ctx.state, &mut this.clone(), to, options) {
-            place_standing_on_field(
-                ctx.state,
-                &mut this.clone(),
-                from,
-                PlaceOnFieldOptions { stack: None },
-            );
-            return;
-        }
         if let Some(pile) = crate::zones::pile_at_mut(ctx.state, to) {
             for card in pile.iter_mut() {
                 card.memory
@@ -119,13 +77,84 @@ pub fn stack_onto(args: StackOntoArgs) -> Effect {
                 }
             }
         }
-        ctx.events.push(GameEvent::UnitMoved {
-            instance_id: this.id.clone(),
-            player: from.player,
-            row: from.row,
-            from_lane: from.lane,
-            to_lane: to.lane,
-        });
+    })
+}
+
+/// The running Unit, alone in its unit zone, moves onto `base`'s pile: on top, or at `side` of the Units
+/// acting there (R10343022). Where it went, or `None` when it stays.
+fn top_pile(
+    ctx: &mut crate::script::EffectContext<'_>,
+    base: Option<CardInstance>,
+    side: Option<crate::zones::PairSide>,
+) -> Option<crate::zones::ZoneSlot> {
+    use crate::zones::{
+        PlaceOnFieldOptions, RemoveFromFieldOptions, card_at, place_in_pair, place_standing_on_field,
+        remove_from_field, slot_of, zone_contents,
+    };
+    let (this, base) = (ctx.live_self().cloned()?, base?);
+    let (from, to) = (slot_of(ctx.state, &this)?, slot_of(ctx.state, &base)?);
+    let fixed = |card: &CardInstance| {
+        crate::giga::size_of(card) != crate::giga::Size::One
+            || crate::zones::is_carried(ctx.state, card)
+            || crate::slumber::is_slumbering(card)
+    };
+    let stays = from == to
+        || from.row != Row::Units
+        || to.row != Row::Units
+        || base.controller != this.controller
+        || zone_contents(ctx.state, from).len() != 1
+        || card_at(ctx.state, to).is_none_or(|top| top.id != base.id)
+        || fixed(&this)
+        || fixed(&base);
+    if stays {
+        return None;
+    }
+    remove_from_field(
+        ctx.state,
+        &this,
+        RemoveFromFieldOptions {
+            with_pile: Some(true),
+        },
+    );
+    let options = PlaceOnFieldOptions { stack: Some(true) };
+    let landed = match side {
+        Some(side) => place_in_pair(ctx.state, &mut this.clone(), to, side),
+        None => place_standing_on_field(ctx.state, &mut this.clone(), to, options),
+    };
+    if !landed {
+        place_standing_on_field(
+            ctx.state,
+            &mut this.clone(),
+            from,
+            PlaceOnFieldOptions { stack: None },
+        );
+        return None;
+    }
+    ctx.events.push(GameEvent::UnitMoved {
+        instance_id: this.id.clone(),
+        player: from.player,
+        row: from.row,
+        from_lane: from.lane,
+        to_lane: to.lane,
+    });
+    Some(to)
+}
+
+/// `twoManWith`'s argument: the friendly Unit the running Unit pairs with, and the side it stands at.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct TwoManWithArgs {
+    pub target: super::targets::TargetSpec,
+    pub side: crate::zones::PairSide,
+}
+
+/// R10343022: the verb Two-Man: the running Unit moves to the friendly Unit's zone, no arrival (R638), and
+/// stands at `side` of it. The Units `stack_onto` leaves where they are stay here too.
+pub fn two_man_with(args: TwoManWithArgs) -> Effect {
+    Effect::new("twoManWith", move |ctx| {
+        let base = super::targets::instance_of(ctx, &args.target);
+        let _ = top_pile(ctx, base, Some(args.side));
     })
 }
 

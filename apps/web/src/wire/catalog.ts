@@ -201,6 +201,9 @@ export type Keyword =
   | { kind: "GIGA" }
   /** R10308000: a Unit that fills three unit zones side by side and never defends. */
   | { kind: "Wide" }
+  /** R10343020: landing on a zone where a Unit acts, it stands to its left, in front, or to its right, behind; both act. */
+  | { kind: "Two-Man-L" }
+  | { kind: "Two-Man-R" }
   /** #3535: a Unit that may be played into the backrow. */
   | { kind: "Flexible" }
   /** #3535: a Unit that strikes again in the same combat. */
@@ -262,6 +265,8 @@ export const KEYWORD_KINDS = [
   "Can't Defend",
   "GIGA",
   "Wide",
+  "Two-Man-L",
+  "Two-Man-R",
   "Flexible",
   "Frenzy",
   "Evasive",

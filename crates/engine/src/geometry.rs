@@ -402,7 +402,7 @@ fn place_contents(
     carried: Option<&str>,
     to: &ZoneSlot,
 ) -> bool {
-    cards.iter().rev().enumerate().all(|(placed, card)| {
+    let landed = cards.iter().rev().enumerate().all(|(placed, card)| {
         let options = crate::zones::PlaceOnFieldOptions {
             stack: Some(placed > 0),
         };
@@ -411,7 +411,9 @@ fn place_contents(
         } else {
             crate::zones::place_standing_on_field(state, &mut card.clone(), to, options)
         }
-    })
+    });
+    crate::zones::keep_pairs(state, cards);
+    landed
 }
 
 /// R3554001: at `player`'s turn start, unless the hole pulls at turn end (`pull_at_turn_end`).

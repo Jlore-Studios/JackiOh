@@ -86,7 +86,7 @@ fn standing_rules(state: &GameState) -> (Vec<String>, Vec<(String, i32)>) {
             .units
             .iter()
             .take(UNIT_ZONES as usize)
-            .filter_map(|pile| pile.as_ref().and_then(|pile| pile.first()));
+            .flat_map(|pile| pile.as_deref().map_or(&[][..], crate::zones::acting_in));
         let backrow = side
             .backrow
             .iter()

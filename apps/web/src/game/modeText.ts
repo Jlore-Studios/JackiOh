@@ -376,10 +376,13 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   },
   // VG #69 Yates: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
   "vainglorious-069": {
-    devastationFlail: { label: "Devastation Flail", detail: "Gain “Can attack Units {attacks|time|times} a turn, each attack dealing {percent}% more than the last. Attacking a hero ends its attacks this turn.”" },
+    devastationFlail: { label: "Devastation Flail", detail: "Gain “Can attack Units {attacks|time|times} a turn. Attacking a hero ends its attacks this turn.”" },
     wolfsMaw: { label: "Wolf's Maw", detail: "Gain “Activate: Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn.”" },
     overwhelm: { label: "Overwhelm", detail: "Freeze all enemy Units and deal {damage} damage to them, {laneDamage} in this lane." },
-    ironMandate: { label: "Iron Mandate", detail: "Stack this on a friendly Unit. This and the Units beneath gain “Activate: Rotate this pile. The new top gains Charge but can't attack a hero this turn.”" },
+    ironMandate: { label: "Iron Mandate", detail: "Gain “Activate: Two-Man with a friendly Unit. Usable once.”" },
+    // Its Activate's two sides (R10343022).
+    left: { label: "Left", detail: "Stand to the Unit's left: this takes the attacks and damage for both." },
+    right: { label: "Right", detail: "Stand to the Unit's right: the Unit takes the attacks and damage for both." },
   },
   // VG #96.1 The Last Hero: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
   "vainglorious-096-1": {
@@ -513,6 +516,7 @@ function combatKeywords(): Record<string, ModeText> {
 export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText>>>> = {
   // VG #22 and #23, radiant: standing adds Frenzy.
   "vainglorious-022": { stand: { label: "Stand", detail: "Play it as itself: it gains First Strike, Rush and Frenzy." } },
+  "vainglorious-069": { ironMandate: { label: "Iron Mandate", detail: "Gain “Activate: Two-Man with a friendly Unit. It becomes Radiant. Usable once.”" } },
   "vainglorious-023": { stand: { label: "Stand", detail: "Play it as itself: it gains First Strike, Rush and Frenzy." } },
   // C+ #40 Appropriations, radiant.
   "classicplus-040": {

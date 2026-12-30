@@ -735,7 +735,6 @@ percentage had no cap.
 | vainglorious-027 | Lucky Strike | `crit` 1 → 2, at most 100 |
 | vainglorious-029 | Serpent Mask | `heal` 1 → 5 |
 | vainglorious-050 | Conjure Drakes | `size` 1 → 2 |
-| vainglorious-069 | Yates | `percent` 1 → 4, at most 100 |
 | vainglorious-072 | Ringo | `attacks` 1 → 2 |
 | vainglorious-078-3 | Greater Healing Potion | `heal` 1 → 2 |
 | vainglorious-080-4 | Mechanic Break mk2 | `credits` 1 → 50 |

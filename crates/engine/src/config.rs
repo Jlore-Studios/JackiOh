@@ -647,6 +647,8 @@ pub const TUNE_ACTS_AT_PLAY: &[KeywordKind] = &[
     KeywordKind::Giga,
     KeywordKind::Woozy,
     KeywordKind::Flexible,
+    KeywordKind::TwoManL,
+    KeywordKind::TwoManR,
 ];
 /// R3888000: keywords acting only on a Unit's entry turn (§4.1), tuned on the field then, or if Reborn
 /// returns it sick (R83).
