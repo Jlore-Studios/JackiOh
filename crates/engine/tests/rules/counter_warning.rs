@@ -232,7 +232,7 @@ mod r10176000_the_allure_warning_on_the_viewers_hand {
         json_as(card)
     }
 
-    /// Allures its controller's opponent's Units played for less than `limit`, as Kwzka at that cost.
+    /// Kwzka at cost `limit`.
     fn allurer(limit: i32) -> Script {
         Script {
             triggers: vec![
@@ -293,7 +293,6 @@ mod r10176000_the_allure_warning_on_the_viewers_hand {
         all.insert(allure_trap().id, both(allurer(5)));
         register_scripts(all);
         for player in [P1, P2] {
-            // The dealt hand has cheap Units of its own.
             state.players[player]
                 .hand
                 .retain(|card| card.def_id.starts_with("cw-"));
@@ -331,7 +330,7 @@ mod r10176000_the_allure_warning_on_the_viewers_hand {
                 .filter(|card| card.def_id != unit_two().id)
                 .all(|card| card.allured_on_play.is_none())
         );
-        // R97: the opponent's hand is a bare count, whoever looks.
+        // R97: a bare count.
         assert_eq!(
             view_for(&state, P2).opponent.hand,
             HandView::Count {

@@ -1258,7 +1258,6 @@ pub struct WouldAllureArgs<'a> {
     pub state: &'a GameState,
     pub self_: &'a CardInstance,
     pub controller: PlayerId,
-    /// Whose play it is.
     pub player: PlayerId,
     /// The card played, or the hand card that could be.
     pub card: &'a CardInstance,
@@ -1488,9 +1487,7 @@ pub struct Script {
     /// Classic #87, R667: whether its trigger now counters `player`'s play paying `costPaid`; a PURE READ the
     /// trigger asks too, so they agree. It warns the viewer off a hand card (`counteredOnPlay`, §10.8).
     pub would_counter: Option<WouldCounterHook>,
-    /// Stinkyscape #37, R10176000: whether its trigger would Allure `card` as `player` plays it paying
-    /// `costPaid`; a PURE READ the trigger asks too. It warns the viewer of a hand card (`alluredOnPlay`,
-    /// §10.8).
+    /// Stinkyscape #37, R10176000: likewise whether it would Allure `card` (`alluredOnPlay`).
     pub would_allure: Option<WouldAllureHook>,
     /// Classic #62, R400: "At the start of your opponent's turn": queued right after the active player's
     /// `startOfTurn` at R62's point, so R68's order holds.

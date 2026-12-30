@@ -34,8 +34,7 @@ pub fn start_slumber_on_field(state: &GameState, card: &mut CardInstance, from_o
     card.slumber = slumber_on_entry(state, card);
 }
 
-/// R1839000: the Dormant status `card` would enter the field with, face-up; `None` if it would enter awake. A
-/// hand card may be asked too (R10176000).
+/// R1839000: the Dormant status `card` would enter with; `None` if awake. R10176000 asks of a hand card.
 pub fn slumber_on_entry(state: &GameState, card: &CardInstance) -> Option<Slumber> {
     if card.set_as.is_some() || card.awakened == Some(true) {
         return None;

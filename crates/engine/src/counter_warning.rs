@@ -1,10 +1,8 @@
-//! The warnings on a hand card, that playing it now gets it countered (R667, Classic #87) or Allured
-//! (R10176000, Stinkyscape #37); `view_for` sets `counteredOnPlay` and `alluredOnPlay`, the client only draws
-//! them (CLAUDE.md rule 7).
+//! A hand card's warnings that playing it now gets it countered (R667, Classic #87) or Allured (R10176000,
+//! Stinkyscape #37); the client only draws them (CLAUDE.md rule 7).
 //!
-//! They ask the field's `wouldCounter` and `wouldAllure` hooks, the predicates the triggers ask, so warning and
-//! trigger are one rule. Only readable cards count (R33, R97), and only when every price it could be played at
-//! now (R65) is countered, or Allured.
+//! They ask the hooks the triggers ask, so the two are one rule. Only readable cards count (R33, R97), and
+//! only when every price it could be played at now (R65) is hit.
 
 use indexmap::IndexSet;
 
@@ -15,8 +13,8 @@ use crate::state::{CardInstance, GameState};
 use crate::triggers::{TriggerHolder, TriggerZone, field_holders_where, triggers_on_event};
 use crate::wire::{GameEventType, PlayerId};
 
-/// The field cards `player` may read whose script has the hook and whose trigger would answer `event`; only
-/// the hook's holders are built, as a view asks per hand card.
+/// The field cards `player` may read that have the hook and answer `event`; only those are built, as every
+/// view asks.
 fn readable_holders(
     state: &GameState,
     player: PlayerId,
@@ -36,14 +34,12 @@ fn readable_holders(
         .collect()
 }
 
-/// The readable field cards whose counter would answer a play's announce.
 fn readable_counters(state: &GameState, player: PlayerId) -> Vec<TriggerHolder> {
     readable_holders(state, player, GameEventType::CardAnnounced, |script| {
         script.would_counter.is_some()
     })
 }
 
-/// R667: one of `counters` would counter `player`'s play paying `cost_paid`.
 fn price_countered(state: &GameState, counters: &[TriggerHolder], player: PlayerId, cost_paid: i32) -> bool {
     counters.iter().any(|holder| {
         holder.script.would_counter.as_ref().is_some_and(|would_counter| {
@@ -58,7 +54,7 @@ fn price_countered(state: &GameState, counters: &[TriggerHolder], player: Player
     })
 }
 
-/// `player`'s hand cards with an offered price (R65, R455), each of which passes `warns`.
+/// `player`'s hand cards whose every offered price (R65, R455) `warns`; none offered is no warning.
 fn hand_cards_at_every_price(
     state: &GameState,
     player: PlayerId,
@@ -86,8 +82,8 @@ pub fn countered_hand_cards(state: &GameState, player: PlayerId) -> IndexSet<Str
     })
 }
 
-/// R10176000: `player`'s hand cards Allured at every price now, by a field card `player` may read. A price a
-/// readable counter takes never reaches the field (R667), and a card entering Dormant is passed by (R1839000).
+/// R10176000: likewise Allured. A countered play never reaches the field (R667), and a card entering Dormant
+/// is passed by (R1839000).
 pub fn allured_hand_cards(state: &GameState, player: PlayerId) -> IndexSet<String> {
     let allurers = readable_holders(state, player, GameEventType::CardPlayed, |script| {
         script.would_allure.is_some()
