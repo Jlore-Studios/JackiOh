@@ -12270,6 +12270,13 @@
     "10404": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T16:51:47Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: the change is one function plus its helpers and one test inside jackioh-shared, not engine rules, AI, a migration, a cross-crate design or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
