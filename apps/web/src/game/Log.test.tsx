@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INSPECT_CLOSE, INSPECT_HOVER, INSPECT_SHEET, closeInspect } from "../cards/index.ts";
 import { HOVER_DELAY_MS } from "../cards/inspect/index.ts";
 import Log, { LOG_CARD_TESTID, keptLineFor } from "./Log.tsx";
+import { BoardModeContext, type BoardMode } from "./boardMode.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { LOG_HISTORY_LIMIT } from "./config.ts";
 import { testid } from "./contract.ts";
@@ -41,6 +42,29 @@ afterEach(() => {
 
 /** A card's printed name: the module names a card by the catalog it carries, with or without one in context. */
 const catalogName = (defId: string): string => CATALOG[defId]?.name ?? defId;
+
+describe("Log: whose words", () => {
+  it("R10317001 the card game's log says what a card cost, and a Battlegrounds fight's does not", () => {
+    const view = withEvents(baseView(), [
+      { type: "cardPlayed", player: "p1", instanceId: "c1", defId: "core-041", costPaid: 0 },
+      { type: "manaChanged", player: "p1", current: 3, max: 3 },
+    ]);
+    const said = (mode: BoardMode): string[] => {
+      render(
+        <BoardModeContext.Provider value={mode}>
+          <Log view={view} />
+        </BoardModeContext.Provider>,
+      );
+      const lines = [...screen.getByTestId(testid.log).querySelectorAll(".log-line")].map((li) => li.textContent);
+      cleanup();
+      return lines;
+    };
+    const name = catalogName("core-041");
+    expect(said("cards")[0]).toBe(`You played ${name} for 0`);
+    expect(said("cards")).toHaveLength(2);
+    expect(said("battlegrounds")).toEqual([`You played ${name}`]);
+  });
+});
 
 describe("Log: redacted events", () => {
   it("R177 says a hidden card was buffed rather than '+0/+0', and names a public buff in full", () => {

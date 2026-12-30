@@ -2,10 +2,13 @@
 //! and the public board, so an unreadable card is never named; the sentinel names none.
 
 use indexmap::IndexMap;
-use jackioh_engine::wire::{BackrowView, CardDef, GameEvent, PlayerId, PlayerView, QuestView, SideView};
+use jackioh_engine::wire::{
+    BackrowView, CardDef, CardType, GameEvent, PlayerId, PlayerView, QuestView, SideView,
+};
 use serde_json::Value;
 
 use crate::face::chinese::shown_name;
+use crate::face::fused::{DORMANT_STARSHIP_ID, DORMANT_STARSHIP_NAME};
 use crate::face::live::{HIDDEN_CARD, NamedCard};
 use crate::face::types::DefMap;
 use crate::face::words::Words;
@@ -211,9 +214,19 @@ impl<'a> Names<'a> {
         jackioh_engine::catalog::find_def(None, def_id).or_else(|| self.defs.get(def_id))
     }
 
-    /// `shown_name` of a card the view flags (R1301) or not.
+    /// `shown_name` of a card the view flags (R1301) or not. A Starship whose definition has a name of its own, as one
+    /// that launched in a fight has (R10317000), goes by it in every language.
     fn name(&self, def_id: &str, flagged: bool) -> String {
-        shown_name(def_id, self.definition(def_id), self.words.tongue(flagged))
+        let def = self.definition(def_id);
+        let hull = jackioh_engine::catalog::identity_of(def_id) == DORMANT_STARSHIP_ID;
+        match def.filter(|def| hull && def.name != DORMANT_STARSHIP_NAME) {
+            Some(ship) => ship.name.clone(),
+            None => shown_name(def_id, def, self.words.tongue(flagged)),
+        }
+    }
+
+    pub fn type_of(&self, def_id: &str) -> Option<CardType> {
+        self.definition(def_id).map(|def| def.type_)
     }
 
     pub fn say(&self, english: &str) -> String {

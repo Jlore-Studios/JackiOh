@@ -1,5 +1,5 @@
-// The augment pick (R9260001): three options over the shop, each swapped once for another. It comes before anything
-// else in the shop, so nothing closes it but a pick.
+// The augment pick (R9260001): three options over the shop, each swapped once for another. It closes for a look at the
+// board, which some of them depend on, and a button brings it back.
 
 import type { ReactElement } from "react";
 
@@ -10,26 +10,27 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import { augmentText } from "./augmentText.ts";
 import { AugmentIcon, augmentTierWord } from "./bgIcons.tsx";
 import { bgContent } from "./content.ts";
-import { useBattlegrounds } from "./store.ts";
+import { useShop } from "./shop/table.ts";
 import { bgTestid } from "./testids.ts";
 
-export function AugmentPick({ offer }: { offer: BgOfferView }): ReactElement {
+export function AugmentPick({ offer, onClose }: { offer: BgOfferView; onClose: () => void }): ReactElement {
   useLocale();
-  const { act, refusal, view } = useBattlegrounds();
+  const { send, refused, view } = useShop();
   const { augments } = bgContent();
   return (
     <Dialog
       role="dialog"
-      owed
       title={t("Pick an augment")}
       description={t("It lasts the whole game. You can swap each option once.")}
-      onClose={() => undefined}
+      onClose={onClose}
+      closeTestid={bgTestid.augmentsClose}
+      closeLabel={t("See the board")}
       actions={[]}
       testid={bgTestid.augments}
       className="bg-dialog"
     >
       <p className="bg-dialog__note" role="status">
-        {refusal !== null && t(refusal.text)}
+        {refused !== null && t(refused.text)}
       </p>
       <ul className="bg-augments">
         {offer.options.flatMap((id, index) => {
@@ -51,7 +52,7 @@ export function AugmentPick({ offer }: { offer: BgOfferView }): ReactElement {
                   disabled={offer.swapped[index] === true}
                   aria-label={t("Swap {name}", { name })}
                   onClick={() => {
-                    act({ type: "swapAugment", id });
+                    send({ type: "swapAugment", id });
                   }}
                 >
                   {offer.swapped[index] === true ? t("Swapped") : t("Swap")}
@@ -62,7 +63,7 @@ export function AugmentPick({ offer }: { offer: BgOfferView }): ReactElement {
                   data-testid={bgTestid.augment(id)}
                   aria-label={t("Pick {name}", { name })}
                   onClick={() => {
-                    act({ type: "pickAugment", id });
+                    send({ type: "pickAugment", id });
                   }}
                 >
                   {t("Pick")}

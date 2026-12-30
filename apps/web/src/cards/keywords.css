@@ -52,6 +52,7 @@
   --kw-period-launch: 1.6s;
   --kw-period-split: 2.8s;
   --kw-period-giga: 2.8s;
+  --kw-period-wide: 2.6s;
   --kw-period-flexible: 2s;
   --kw-period-frenzy: 1.2s;
   --kw-period-evasive: 2.4s;
@@ -560,6 +561,10 @@
   animation: kw-giga-pulse var(--kw-period-giga) var(--ease-in-out) infinite alternate;
 }
 
+.cf .kw-fx[data-keyword-fx="Wide"][data-kw-motion="on"] .kw-anim {
+  animation: kw-wide-stretch var(--kw-period-wide) var(--ease-in-out) infinite alternate;
+}
+
 .cf .kw-fx[data-keyword-fx="Flexible"][data-kw-motion="on"] .kw-anim {
   animation: kw-flexible-slide var(--kw-period-flexible) var(--ease-in-out) infinite alternate;
 }
@@ -963,6 +968,16 @@
   50% {
     transform: translateX(6%);
     opacity: 0.6;
+  }
+}
+
+/* R10308000: Wide's block squeezes in and is pulled out sideways. */
+@keyframes kw-wide-stretch {
+  from {
+    transform: scale(0.8, 1);
+  }
+  to {
+    transform: scale(1.12, 0.94);
   }
 }
 

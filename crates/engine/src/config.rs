@@ -592,7 +592,8 @@ pub const TUNE_ATTACK_FLOOR: i32 = 0;
 /// B3.4 rule 3: a Degrade never takes current health below this.
 pub const TUNE_HEALTH_FLOOR: i32 = 1;
 /// B3.4 rule 3: keywords a Degrade never removes, as losing them helps: Untributable (R1220), Can't Defend
-/// (§8 #65.1), Crater (R2657005), Durability, Fragile and Unlucky (R5236005, R5236011, R5236021).
+/// (§8 #65.1), Crater (R2657005), Durability, Fragile and Unlucky (R5236005, R5236011, R5236021), Wide
+/// (R10308002).
 pub const TUNE_HARMFUL_KEYWORDS: &[KeywordKind] = &[
     KeywordKind::CantAttack,
     KeywordKind::Brittle,
@@ -602,6 +603,7 @@ pub const TUNE_HARMFUL_KEYWORDS: &[KeywordKind] = &[
     KeywordKind::Durability,
     KeywordKind::Fragile,
     KeywordKind::Unlucky,
+    KeywordKind::Wide,
 ];
 /// R2657005: harmful keywords a Buff's row may remove, in order; a Nerf never adds the first two. R5236011:
 /// a Nerf may add Fragile to a Unit.

@@ -1698,6 +1698,11 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   too, and from `fight/moments.ts`, what happens in each step. The input names the enemy's Traps, so nothing but those views may reach the
   screen. A fight that comes to another end than the host's is reported once and only its result is shown. Each view's `defs`
   define the fight's cards at `input.numbers`, so its stats are marked against the Battlegrounds card (R10022000).
+  `stepsOf` gives a step in which nothing is seen to happen no time of its own, and keeps each event's cause, which the board's
+  marks and links are drawn from (R10317002).
+- What only the card game has stays off a fight's board (R10317000): the engine's side cleans the views
+  (`crates/run/src/battlegrounds/combat/shown.rs`), and `FightScreen.tsx` sets `BoardModeContext` (`game/boardMode.ts`), which `Card`,
+  `Log` and `CardShowcase` read. Its default is the card game, so a new difference between the two boards goes there, never by the page.
 - `BattlegroundsMusic.tsx` holds the mode's music for as long as a game is on screen (R9953000). `modeMusic.ts` reads the moment
   off the store, and a fight's step off the page (`bg-battle`'s `data-step`, and `bg-fight` once it is over), so keep those three
   if you change `FightScreen.tsx`. `fightMusic.ts` turns the moment into a request, pure. `intensity.ts` is the one number for how

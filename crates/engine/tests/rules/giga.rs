@@ -6,7 +6,9 @@
 use jackioh_engine::config::HAND_CAP;
 use jackioh_engine::effects::move_::bounce_card;
 use jackioh_engine::effects::transform::vanilla;
-use jackioh_engine::effects::{SwapArgs, grant_keyword, grant_keyword_cards, steal, summon, swap};
+use jackioh_engine::effects::{
+    SwapArgs, TuneDirection, grant_keyword, grant_keyword_cards, steal, summon, swap,
+};
 use jackioh_engine::giga::{is_giga, lanes_of, occupant_at};
 use jackioh_engine::state_check::state_check;
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -17,7 +19,7 @@ use jackioh_engine::view_for::view_for;
 use jackioh_engine::zones::{PlaceOnFieldOptions, place_on_field};
 
 use super::fixtures::giga::*;
-use super::fixtures::harness::{Bench, live, live_mut, run_effect, run_on_sink as run, slot};
+use super::fixtures::harness::{Bench, live, live_mut, run_effect, run_on_sink as run, slot, tune};
 
 /// p1's main phase, `p1` and `p2` as given, plain draws; tests end their own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -1470,6 +1472,142 @@ mod r9762003_the_view_carries_the_size {
                     assert_eq!((face.giga, face.wide), (shown, shown), "{def}")
                 }
                 other => panic!("no face-down {def} at the anchor: {other:?}"),
+            }
+        }
+    }
+}
+
+mod r10308000_wide_is_a_keyword {
+    use super::*;
+
+    /// A field or hand card's grant of Wide, as an effect gives any keyword.
+    fn give_wide(s: &mut Scenario, id: &str) {
+        run_effect(
+            s.state_mut(),
+            grant_keyword(json_as(
+                json!({ "target": { "of": "instance", "instanceId": id }, "keyword": { "kind": "Wide" } }),
+            )),
+            P1,
+        );
+    }
+
+    fn has_wide(s: &Scenario, id: &str) -> bool {
+        s.stats(id).keywords.contains(&Keyword::Wide)
+    }
+
+    fn switches(s: &Scenario) -> Vec<String> {
+        legal_actions(s.state(), P1)
+            .into_iter()
+            .filter_map(|action| match action {
+                ActionBody::SwitchPosition { instance_id, .. } => Some(instance_id),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r10308000_a_unit_whose_only_text_is_wide_fills_three_unit_zones_and_its_side_once_giga() {
+        for (def, lanes, zones) in [
+            (WIDE_UNIT, vec![1, 2, 3], 3),
+            (SIDE_UNIT, vec![1, 2, 3, 4, 5], SIDE_ZONES),
+        ] {
+            let mut s = board(
+                "r10308000-play",
+                json!({ "mana": 4, "hand": [def, PLAIN] }),
+                json!({}),
+            );
+            let id = s.card(def).id.clone();
+            let offered = if def == WIDE_UNIT { vec![1, 2, 3] } else { vec![1] };
+            assert_eq!(unit_lanes(&s, &id), offered, "{def}");
+            s.play(id.as_str(), json!({ "zone": 1 }));
+            assert_eq!(lanes_of(&live(s.state(), &id)), lanes, "{def}");
+            assert_eq!(filled(s.state(), P1).len(), zones, "{def}");
+        }
+    }
+
+    #[test]
+    fn r10308000_given_in_the_hand_it_is_the_size_the_unit_enters_at() {
+        let mut s = board(
+            "r10308000-hand",
+            json!({ "mana": 4, "hand": [PLAIN], "field": [field_unit(PLAIN, 5)] }),
+            json!({}),
+        );
+        let id = s.state().players[P1].hand[0].id.clone();
+        if let Some(card) = find_instance_mut(s.state_mut(), &id) {
+            card.granted_keywords.push(Keyword::Wide);
+        }
+        assert_eq!(unit_lanes(&s, &id), vec![1, 2]);
+        s.play(id.as_str(), json!({ "zone": 2 }));
+        assert_eq!(lanes_of(&live(s.state(), &id)), vec![2, 3, 4]);
+    }
+
+    #[test]
+    fn r10308000_given_or_lost_on_the_field_it_changes_no_size() {
+        let mut s = board(
+            "r10308000-field",
+            json!({ "field": [field_unit(WIDE_UNIT, 1), field_unit(PLAIN, 5)] }),
+            json!({}),
+        );
+        let wide = s.unit(P1, 1).expect("no wide Unit in lane 1").id;
+        let plain = s.unit(P1, 5).expect("no plain in lane 5").id;
+        run_effect(s.state_mut(), vanilla(json_as(json!({ "instanceId": wide }))), P1);
+        assert!(!has_wide(&s, &wide));
+        assert_eq!(
+            lanes_of(&live(s.state(), &wide)),
+            vec![1, 2, 3],
+            "Vanilla keeps the size"
+        );
+        give_wide(&mut s, &plain);
+        assert!(has_wide(&s, &plain));
+        assert_eq!(lanes_of(&live(s.state(), &plain)), vec![5]);
+        // R10308001: the Defense Position follows the keyword, not the size.
+        assert_eq!(switches(&s), vec![wide]);
+    }
+
+    #[test]
+    fn r10308001_a_unit_with_wide_is_never_in_defense_position_and_lists_wide_alone() {
+        let mut s = board(
+            "r10308001-defense",
+            json!({ "field": [field_unit(WIDE_UNIT, 1)] }),
+            json!({}),
+        );
+        let id = s.unit(P1, 1).expect("no wide Unit in lane 1").id;
+        assert_eq!(
+            s.stats(id.as_str()).keywords,
+            vec![Keyword::Wide],
+            "no Can't Defend is added"
+        );
+        assert!(switches(&s).is_empty(), "no switch to Defense is offered");
+        s.expect_refused_with(|s| s.switch_position(id.as_str()), "Defense Position");
+        if let Some(card) = find_instance_mut(s.state_mut(), &id) {
+            card.position = Some(Position::Def);
+        }
+        s.end_turn();
+        assert_eq!(
+            s.card(id.as_str()).position,
+            Some(Position::Atk),
+            "the check switches it back"
+        );
+    }
+
+    #[test]
+    fn r10308002_no_nerf_or_buff_takes_wide_off() {
+        for direction in [TuneDirection::Degrade, TuneDirection::Upgrade] {
+            for n in 0..60 {
+                let mut s = board(
+                    &format!("r10308002-{n}"),
+                    json!({ "hand": [WIDE_UNIT], "field": [field_unit(WIDE_UNIT, 1)] }),
+                    json!({}),
+                );
+                let field = s.unit(P1, 1).expect("no wide Unit in lane 1").id;
+                let hand = s.state().players[P1].hand[0].id.clone();
+                for id in [&field, &hand] {
+                    tune(&mut s, id, direction);
+                    assert!(
+                        card_keywords(s.state(), s.card(id.as_str())).contains(&Keyword::Wide),
+                        "{direction:?} {n}"
+                    );
+                }
             }
         }
     }

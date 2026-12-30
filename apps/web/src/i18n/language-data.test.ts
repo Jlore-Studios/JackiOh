@@ -250,7 +250,28 @@ function faults(tag: string, dictionary: Dictionary): string[] {
   });
 }
 
+/** The keys a language's file writes, in order: `JSON.parse` keeps the last of two lines with one key and says nothing. */
+function writtenKeys(json: string): string[] {
+  return [...json.matchAll(/^ {2}("(?:[^"\\]|\\.)*"):/gmu)].map((match) => JSON.parse(match[1] ?? "null") as string);
+}
+
+/** The keys written more than once. */
+function repeatedKeys(json: string): string[] {
+  const seen = new Set<string>();
+  return writtenKeys(json).filter((key) => seen.size === seen.add(key).size);
+}
+
 describe("R9596000 every language's sentences meet the checks", () => {
+  // Two branches that add the same sentences in different places merge with no conflict (#10328 beside #10338).
+  it("R9596000 each file writes a key once", () => {
+    for (const name of readdirSync(HERE).filter((file) => file.endsWith(".json"))) {
+      const json = readFileSync(join(HERE, name), "utf8");
+      expect(new Set(writtenKeys(json)).size, `${name}: every key was read`).toBe(Object.keys(JSON.parse(json) as Dictionary).length);
+      expect(repeatedKeys(json), name).toEqual([]);
+    }
+    expect(repeatedKeys('{\n  "One": "Uno",\n  "Two \\"x\\"": "Dos",\n  "One": "Un"\n}')).toEqual(["One"]);
+  });
+
   it("R9596000 each file names a language of LOCALES and holds no fault", () => {
     const files = readdirSync(HERE).filter((name) => name.endsWith(".json") && name !== "zh-CN.json");
     for (const name of files) {

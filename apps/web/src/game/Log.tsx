@@ -14,6 +14,7 @@ import type { GameEvent, PlayerView } from "@jackioh/shared";
 
 import { RulesText, useInspectTrigger, type FaceModel } from "../cards/index.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { BoardModeContext } from "./boardMode.ts";
 import { CatalogContext, withMatchDefs, type CardLookup } from "./catalog.ts";
 import { LOG_HISTORY_LIMIT, LOG_PIN_TOLERANCE_PX } from "./config.ts";
 import { testid } from "./contract.ts";
@@ -108,7 +109,8 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
   const catalog = useContext(CatalogContext);
   const lookup = withMatchDefs(catalog, view.defs);
   // One call for the whole window; the faces the mounted lines open are made on demand for them.
-  const lines = useMemo(() => logLines(view, locale), [view, locale]);
+  const mode = useContext(BoardModeContext);
+  const lines = useMemo(() => logLines(view, locale, mode), [view, locale, mode]);
   // R745: the lines that have left the window, and the key each window event keeps as it slides.
   const history = useLogHistory(view, keepFrom(view, lookup, lines));
 

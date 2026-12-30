@@ -357,6 +357,7 @@ const EXPECTED_ORDER: &[&str] = &[
     "Stack",
     "Flexible",
     "GIGA",
+    "Wide",
     "Woozy",
     "Spell Damage",
     "Lucky",

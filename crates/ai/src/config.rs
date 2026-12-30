@@ -1571,6 +1571,11 @@ pub const WAIVED_KEYWORDS: &[(KeywordKind, &str)] = &[
         KeywordKind::Durability,
         "no use left prices no Activate (R5223001)",
     ),
+    (
+        KeywordKind::Wide,
+        "no worth of its own: its zones (R10308000) and its missing Defense Position (R10308001) are read off the \
+         board and `legal_actions`",
+    ),
 ];
 
 /// Every weight `evaluate` reads, as numbers (AI_EVAL's shape without its literal types).
@@ -3134,6 +3139,11 @@ pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
         "meditative-049-2",
         "a token Meditative #49 YileGPT's Cry summons for the opponent, whose Start of turn hits its own \
          controller's hero and neighbours: a Unit to be rid of, not one held for support",
+    ),
+    (
+        "meditative-097-7",
+        "unjudged (#10308): Wide took its Defense Position (R10308003), so only Meditative #97's Discover deals this \
+         token and only a Taunt or attack from elsewhere puts its 50 health to use",
     ),
     ("stinkyscape-116", UNSUPPORTED_ACTIVATE),
     ("stinkyscape-169", UNSUPPORTED_ACTIVATE),
@@ -5308,6 +5318,7 @@ mod tests {
             && (keyed(KeywordKind::CantAttack) || text.contains("summoning sick until"))
             && (keyed(KeywordKind::CantDefend)
                 || keyed(KeywordKind::Evasive)
+                || keyed(KeywordKind::Wide)
                 || text.contains("always in attack position"))
             && !keyed(KeywordKind::Taunt)
     }

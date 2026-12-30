@@ -24,7 +24,7 @@ import { createPortal } from "react-dom";
 
 import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 
-import { CardBack, CardFace, costPhrase } from "../../cards/index.ts";
+import { CardBack, CardFace, RulesText, costPhrase } from "../../cards/index.ts";
 import { readerNameOf } from "../../cards/chinese.ts";
 import { FlaggedName } from "../../cards/FlaggedName.tsx";
 import { TheirCopy } from "../../cards/loadouts.ts";
@@ -42,6 +42,7 @@ import {
   type AnimationQueue,
   type RunnerSignal,
 } from "../animations.ts";
+import { BoardModeContext } from "../boardMode.ts";
 import { CatalogContext, type CardLookup } from "../catalog.ts";
 import { CAUSE_FLOOR_MS, isBookkeeping } from "../causes.ts";
 import { sideOf, type Side } from "../contract.ts";
@@ -228,6 +229,7 @@ function sameEvent(a: GameEvent, b: GameEvent): boolean {
 
 export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactElement {
   const lookup = useContext(CatalogContext);
+  const mode = useContext(BoardModeContext);
   // R1655000: a card the viewer played is their own copy, enlarged: it wears its picks.
   const wearer = useWearerSeat();
   const [showing, setShowing] = useState<Showing | null>(null);
@@ -773,6 +775,15 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
                   {badge === undefined ? null : <ShowcaseOrdinal ordinal={badge} total={castBy?.total} />}
                 </span>
               )}
+              {/* R10317004: a fight has no room for a readable card beside its lanes on a phone held upright. */}
+              {face !== null && mode === "battlegrounds" ? (
+                <span className="showcase-words" data-testid={showcaseTestid.words}>
+                  <strong>{face.name}</strong>
+                  <span>
+                    <RulesText rich={face.text} />
+                  </span>
+                </span>
+              ) : null}
               {face !== null && parts !== null ? (
                 <span className="showcase-caption" data-testid={showcaseTestid.runs}>
                   <FlaggedName text={t("{name}: {parts}", { name: face.name, parts })} name={face.chinese === true ? face.name : null} />

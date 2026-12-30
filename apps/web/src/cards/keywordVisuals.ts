@@ -353,6 +353,16 @@ export const KEYWORD_VISUALS: Readonly<Record<KeywordKind, KeywordVisual>> = {
     numbered: false,
     onField: false,
   },
+  // R10308001: Wide's three zones show its size (R9762003), but its missing Defense Position does not, and a Unit given
+  // Wide on the field keeps its size, so it is drawn there.
+  Wide: {
+    layer: "glyph",
+    priority: 50,
+    shape: "a block pulled out sideways by an arrow at each end",
+    motion: { keyframes: "kw-wide-stretch", when: "always" },
+    numbered: false,
+    onField: true,
+  },
   Flexible: {
     layer: "glyph",
     priority: 38,
