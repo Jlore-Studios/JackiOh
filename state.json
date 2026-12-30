@@ -9398,42 +9398,32 @@
     "10289": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-30T00:31:08Z",
+      "feedback_since": "2026-12-30T03:12:10Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10191,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The white layer covers the whole Rare turn from the press, so the player sees a flat white rectangle for 500 ms and never sees the back charge, turn to its edge, or the face turn in.",
-          "evidence": "`.pack-slot__white` animates `pack-rare-cool` (opacity 1 to 0) with a delay of charge+edge+face = 500 ms and fill mode `both`, so its `from` frame (opacity 1) applies during the delay. It is rendered after `.pack-slot__past` (PackOpening.tsx:1196-1201), and both are absolutely positioned with no z-index, so opaque white paints over the back from t=0. I reproduced the same layers, order, delays and keyframes on a standalone page in headless Chrome. At 0, 75, 150, 250, 350 and 500 ms the card is solid white and unrotated, with only the back's 1.06-scale rim showing, and the face first appears during the final 200 ms fade. The issue asks for 'the back charges, turns inside a cloud of sparks, and the face arrives white-hot and cools', and R10191000 says 'the face turns in under white'. The white must be invisible until the face starts turning in (charge+edge = 300 ms) and should turn with the face, for example as a child of the face or with the same rotateY keyframes. The unit test only checks that the elements exist, and the Cypress case only checks the attribute and the stamp. Add a component check that the white layer's computed opacity is 0 during the charge and edge phases and 1 as the face turns in.",
-          "severity": "blocking",
-          "where": "apps/web/src/packs/packs.css:832"
-        },
-        {
-          "claim": "When the last card turned in an Open all's last pack is a Rare, its turn is never shown, and its cosmetic roll then pops over the running heap.",
-          "evidence": "`reveal` puts the slot in `flipped` at the press, so `all` is true at once. `haul = ... || (isBatch && left === 0 && all)` then unmounts the slots grid in the same render, and the 700 ms turn has nothing to play on. This path never calls `clearPendingRare` (only skipAll, goHaul, finish and unmount do). The timer from line 711 therefore fires at 700 ms, about 200 ms before the 900 ms heap ends, and appends its item to `reveals`. GrantReveal opens over the heap, the heap's clock is cleared, and a fresh PACK_HEAP_MS heap plays after the reveal closes. The delayed stamp sound also plays over the heap. Before this change the roll opened at the press, ahead of the haul being seen. The comment in `goHaul` says a waiting Rare turn 'never pops its roll over the haul', and this path does that. Fix: make the automatic haul also wait until no hand-turned Rare is still uncooled, so the turn and its roll finish before the heap starts. Add an R10191000 test that turns a Rare with a cosmetic last in the batch's last pack.",
-          "severity": "blocking",
-          "where": "apps/web/src/packs/PackOpening.tsx:558"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
+      "question": "",
       "queued_at": "2026-12-30T03:09:19Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52668997193",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-30T03:12:10Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
