@@ -6131,6 +6131,35 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10289,
+          10286,
+          10229,
+          10205,
+          10150,
+          9616,
+          10042,
+          10043
+        ],
+        "building": [
+          9616,
+          10042,
+          10043
+        ],
+        "ends": "2026-12-30T07:33:59Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/game/showcase/constants.ts",
+          "apps/web/src/game/showcase/CardShowcase.tsx",
+          "apps/web/src/game/animations.ts",
+          "apps/web/src/audio/director.ts",
+          "apps/web/src/audio/director.test.ts",
+          "apps/web/src/game/Game.tsx",
+          "spec/10-engine-guide/10.10-client-rendering.md"
+        ],
+        "since": "2026-12-30T05:33:59Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-30T04:51:04Z",
