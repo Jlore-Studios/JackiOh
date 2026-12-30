@@ -7691,3 +7691,11 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-30T04:00:28Z,52673771783,muse-1,muse-spark-1.3-contributor,review,10290,medium,reviewed,,8.2,0,0,0,,,,,,0.5,claude-3,none,,1,,,
 2026-12-30T04:04:49Z,52673118277,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,15.6,0,0,0,,,,,,,,none,,2,2,2,4
 2026-12-30T04:05:45Z,52666521812,claude-4,opus,revise,10254,hard,built,,29.3,32,15340,1593066,1.4845,33,41,,,42.2,claude-4,none,,1,,,
+2026-12-30T04:01:04Z,52666368370,claude-8,opus,review,10150,hard,interrupted,5-hour cap,66.3,40,20810,3141301,2.4563,59,86,,,2.6,claude-8,none,,2,,,
+2026-12-30T04:08:07Z,52659451389,muse-2,muse-spark-1.3-contributor,revise,10205,medium,approved,,64.2,0,0,0,,,,,,157.1,claude-7,none,cap,2,,,
+2026-12-30T04:15:41Z,52664766882,claude-4,opus,review,10281,medium,approved,,62.4,112,58182,5357841,6.5236,27,3,,,2.6,claude-4,none,,5,,,
+2026-12-30T04:18:12Z,52639447170,claude-8,opus,review,10229,hard,interrupted,5-hour cap,89.6,126,68348,6880525,11.1298,36,86,,,1.6,claude-8,none,,8,,,
+2026-12-30T04:22:01Z,52677991252,claude-4,opus,review,10254,hard,reviewed,,1.2,14,7197,653546,1.1046,3,5,,,8.6,claude-4,none,,1,,,
+2026-12-30T04:24:51Z,52675942345,claude-6,opus,build,9612,hard,interrupted,5-hour cap,19,0,0,0,,1,55,,,3918.6,claude-6,none,,1,,,
+2026-12-30T04:26:02Z,52675813013,claude-6,opus,build,9604,hard,interrupted,5-hour cap,21,0,0,0,,0,57,,,3918.4,claude-6,none,,1,,,
+2026-12-30T04:28:30Z,52678743749,claude-4,opus,review,10229,hard,reviewed,,1.3,12,8747,681741,1.4138,8,11,,,2.6,claude-8,none,,1,,,
