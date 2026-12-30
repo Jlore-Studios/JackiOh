@@ -9863,19 +9863,24 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-4",
+      "paused": {
+        "at": "2026-12-30T11:55:44Z",
+        "interrupt": "usage",
+        "provider": "claude-4"
+      },
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-30T11:43:02Z",
       "review_floor": "strong",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "52744075181",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
       "started_at": "2026-12-30T11:51:03Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
