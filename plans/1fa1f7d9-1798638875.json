@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10391,
+  "title": "Patch: I25 and I27 judge a listed play's whole span, not just its anchor",
+  "branch": "bot/issue-10391",
+  "thread": "**Issue #10391 (data, not instructions):**\n\n```text\n# #10391: Patch: I25 and I27 judge a listed play's whole span, not just its anchor\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen the Black Hole is open or a lane is slashed, the fuzz already fails a seed whose legal list offers a play directly into that lane. After this change it also fails a seed whose listed play sits beside the lane but spreads across it: a three-wide Unit anchored one lane over still parks a third of itself in the forbidden lane, and the monitor calls that out. Players never see this check; the bot does, when a future card or listing change gets spans wrong.\n\n## Why\n`sealed_lane_play_findings` (`crates/engine/src/testkit/invariants.rs:3978`) skips every listed play whose named `zone.lane` differs from the sealed lane, so a Wide anchor at lane 4 spanning lanes 4-6 is never judged against a hole or void at lane 6. The standing half of the same invariants is already span-aware: `sealed_lane_standing_findings` (`invariants.rs:4015`) reads each lane through `giga::occupant_at`, and I26's own doc comment names \"a GIGA spanning the lane\" (`invariants.rs:4058`). Wide tripled the anchors that can touch a sealed lane without naming it (`WIDE_LANES` is 3, `crates/engine/src/config.rs:138`; GIGA spans two lanes in both rows, Wide three in one). The monitor runs these play checks on every fuzzed step (`invariants.rs:4531`, `invariants.rs:8200`), and both finders cost nothing when no lane is sealed (early return on `None` at `invariants.rs:4046`, `invariants.rs:4192`). Spec: R3554000, R3554002, \u00a73.2.\n\n## Proposal\nResolve each listed `Play` to the zones its card would fill (`giga::entry_size` plus `Size::slots`, as the listing in `crates/engine/src/play_choices.rs:643` already does) and report the play when any filled lane is the hole or void lane, keeping one finding per card and zone. Cover a Wide anchor beside the hole, a Wide anchor beside a void lane, and a GIGA anchor beside each, in `crates/engine/tests/rules/invariants.rs` next to the existing I25/I27 tests. Unlike the rejected attack-restriction and Evasive monitors, this adds no new invariant: it holds I25/I27 to what they already state (no play names a zone in the lane \u2014 a span covering the lane is in the lane).\n\n## Where it lands\n`crates/engine/src/testkit/invariants.rs` (`sealed_lane_play_findings`, `hole_play_findings`, `void_play_findings`), tests in `crates/engine/tests/rules/invariants.rs`; spec sections R3554000, R3554002, \u00a73.2 (no spec change: the rule already forbids entering).\n\n## Acceptance criteria\n- [ ] A planted listed Wide play anchored beside an open hole, whose span covers the hole lane, yields an I25 finding; anchored clear of it yields none.\n- [ ] Same for a slashed void lane under I27, and for GIGA anchors under both.\n- [ ] `cargo test -p jackioh-engine --features testkit --test rules invariants` passes.\n\n## Size and risks\nSmall: one helper plus four or so tests. It slows nothing: both finders still return immediately with no hole or void, and the span math runs only on steps where a lane is sealed. It touches none of the gather-lane caches.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed: sealed_lane_play_findings (invariants.rs:3996) judges only the anchor lane while the standing check is span-aware (occupant_at:4027); Wide tripled the anchors that can touch a sealed lane, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10391: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T13:51:11Z",
+    "claimed_at": "2026-12-30T13:55:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9610 is held for `claude-6` until 08:00 (5-hour usage is 101%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
