@@ -11471,6 +11471,13 @@
     "10386": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T13:47:36Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Config-only JSON map plus test cases: none of the hard lines (engine rules, AI, cross-crate design, migration, 40+ files) holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
