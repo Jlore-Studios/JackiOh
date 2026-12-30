@@ -34978,13 +34978,15 @@
           9612,
           9614,
           10186,
-          10304
+          10304,
+          10320
         ],
         "building": [
           9612,
           9614,
           10186,
-          10304
+          10304,
+          10320
         ],
         "ends": "2026-12-30T08:42:46Z",
         "paths": [
@@ -35006,7 +35008,8 @@
           "crates/shared/tests/face.rs",
           "apps/web/src/battlegrounds/FindPick.tsx",
           "crates/tools/tests/language_data/mod.rs",
-          "apps/web/src/i18n/zh-TW.json"
+          "apps/web/src/i18n/zh-TW.json",
+          "apps/web/src/battlegrounds/screens.test.tsx"
         ],
         "since": "2026-12-30T06:42:46Z"
       },
