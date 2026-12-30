@@ -137,7 +137,6 @@ mod tests {
         assert_eq!(mana_discounted_this_game(s.state(), P2), 3);
     }
 
-    /// R7619003: its own play at a discount counts.
     #[test]
     fn r7619003_its_own_discount_counts() {
         let mut s = board(false, false, json!([]));

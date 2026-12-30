@@ -57,7 +57,6 @@ mod r1021_a_hero_immune_to_damage {
             "type": "attack", "attackerId": attacker.id, "targetId": "hero-p2", "playerId": "p1"
         })));
         assert_eq!(hero_health(game.state(), P2), 30);
-        // Fatigue: an empty library draws nothing, takes no hit.
         let mut empty = game.state().clone();
         empty.players.p2.library.clear();
         let mut sink = sink_for(&mut empty);
@@ -90,7 +89,6 @@ mod r1021_a_hero_immune_to_damage {
                 &mut make_context(&mut sink, None, by(P2)),
             );
         }
-        // The hit was 0, so Lifesteal healed nothing.
         assert_eq!(hero_health(&state, P1), 30);
         assert_eq!(hero_health(&state, P2), 25);
     }
@@ -123,15 +121,12 @@ mod r1021_a_hero_immune_to_damage {
     fn r1021_it_ends_as_its_players_next_turn_begins() {
         let mut state = playing("dc-immune-turns");
         immune(&mut state, P1);
-        // Through the opponent's turn it holds.
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(state.active, P2);
         assert_eq!(immune_mods(&state, P1), 1);
-        // Gone as its player's next turn begins.
         state = act(&state, json!({ "type": "endTurn", "playerId": "p2" }));
         assert_eq!(state.active, P1);
         assert_eq!(immune_mods(&state, P1), 0);
-        // And a hit lands again.
         let mut sink = sink_for(&mut state);
         apply_effects(
             &[damage(json_as(

@@ -203,7 +203,6 @@ describe("R2789000 the combat keyword beats", () => {
     const cues = must(stream(events)[2], "the heal").beats.cues;
     expect(cues[1]).toMatchObject({ kind: "projectile", preset: "blood", from: cardOf(FOE_2), to: { kind: "testid", testid: testid.hero("you") } });
     expect(cues[3]).toMatchObject({ kind: "splat", tone: "heal", amount: 3 });
-    // The heal row's own rays and splat are replaced.
     const played = must(stream(events)[2], "the heal");
     const row = planFx(played.entry, played.entry.view, played.env);
     expect(row.filter((cue) => cue.kind === "splat")).toHaveLength(1);
@@ -254,7 +253,6 @@ describe("R2789000 the combat keyword beats", () => {
     expect(kinds(pinned(events, 0, view))).toEqual(["callout@0"]);
     const played = must(stream(events, view)[0], "the attack");
     expect(planStage(played.entry, played.entry.view, played.env).find((cue) => cue.kind === "lunge")).toMatchObject({ arc: true });
-    // A walker's lunge stays along the lane.
     const plain = must(stream(events, viewWith([]))[0], "the attack");
     expect(planStage(plain.entry, plain.entry.view, plain.env).find((cue) => cue.kind === "lunge")).not.toHaveProperty("arc");
   });
@@ -264,7 +262,6 @@ describe("R2789000 the combat keyword beats", () => {
     expect(kinds(pinned(events, 0))).toEqual(["callout@0"]);
     const cues = must(stream(events)[0], "the pop").beats.cues;
     expect(cues[0]).toMatchObject({ kind: "callout", keyword: "Divine Shield", at: cardOf(FOE), durationMs: FX_CALLOUT_MS });
-    // The ward row still draws the gold ring and shards, and no number lands.
     const played = must(stream(events)[0], "the pop");
     const row = planFx(played.entry, played.entry.view, played.env);
     expect(row.filter((cue) => cue.kind === "ring")).toHaveLength(1);
@@ -278,7 +275,6 @@ describe("R2789000 the combat keyword beats", () => {
     const cues = must(stream(events)[0], "the absorption").beats.cues;
     expect(cues[0]).toMatchObject({ kind: "callout", keyword: "Armor", at: cardOf(FOE_2), durationMs: FX_CALLOUT_MS });
     expect(cues[1]).toMatchObject({ kind: "splat", tone: "absorb", amount: 2, at: cardOf(FOE_2) });
-    // The armor row's shield flash still draws in planFx.
     const played = must(stream(events)[0], "the absorption");
     const row = planFx(played.entry, played.entry.view, played.env);
     expect(row.filter((cue) => cue.kind === "shield")).toHaveLength(1);
@@ -350,7 +346,6 @@ describe("R2789000 the combat keyword beats", () => {
     const cues = must(stream(arrival)[0], "the arrival").beats.cues;
     expect(cues[0]).toMatchObject({ kind: "callout", keyword: "Immutable", at: cardOf(MINE_3) });
     expect(cues[1]).toMatchObject({ kind: "ring", preset: "arcane" });
-    // Losing Immutable snaps nothing shut, and another keyword's grant draws no Immutable beat.
     const lost: GameEvent[] = [{ type: "keywordGranted", instanceId: MINE_3, keyword: { kind: "Immutable" }, lost: true }];
     expect(stream(lost)[0]?.beats.cues).toEqual([]);
     const other: GameEvent[] = [{ type: "keywordGranted", instanceId: MINE_3, keyword: { kind: "Taunt" } }];
@@ -366,7 +361,6 @@ describe("R2789000 the combat keyword beats", () => {
     const cues = must(stream([reborned], view)[0], "the return").beats.cues;
     expect(cues[0]).toMatchObject({ kind: "callout", keyword: "Reborn", at: cardOf(MINE), durationMs: FX_CALLOUT_MS });
     expect(cues[1]).toMatchObject({ kind: "ghost", from: { kind: "testid", testid: testid.zone("you", "units", 5) }, to: cardOf(MINE) });
-    // The same arrival without `via` draws no beat.
     const arrival: GameEvent = { type: "summoned", player: "p1", instanceId: MINE, defId: "core-004", row: "units", lane: 5 };
     expect(stream([arrival], view)[0]?.beats.cues).toEqual([]);
   });
@@ -383,7 +377,6 @@ describe("R2789000 the combat keyword beats", () => {
     expect(kinds(pinned(crumbled, 0, view))).toEqual(["callout@0"]);
     const played = must(stream(crumbled, view)[0], "the crumble");
     expect(planFx(played.entry, played.entry.view, played.env).filter((cue) => cue.kind === "burst").length).toBeGreaterThan(0);
-    // A plain unit's hit grows no cracks.
     expect(stream(events)[1]?.beats.cues).toEqual([]);
     // A crumble the view does not show as Brittle draws no beat (R202): the death row alone.
     // MINE_3 carries no keyword, so this is the flavorExits pin's stream staying silent.
@@ -400,7 +393,6 @@ describe("R2789000 the combat keyword beats", () => {
     const cues = must(stream(arrival)[0], "the arrival").beats.cues;
     expect(cues[0]).toMatchObject({ kind: "callout", keyword: "Immune to Spells", at: cardOf(MINE_3) });
     expect(cues[1]).toMatchObject({ kind: "ring", preset: "circuit" });
-    // Losing the ward raises nothing, and another keyword's grant draws no Immune beat.
     const lost: GameEvent[] = [{ type: "keywordGranted", instanceId: MINE_3, keyword: { kind: "Immune to Spells" }, lost: true }];
     expect(stream(lost)[0]?.beats.cues).toEqual([]);
     const other: GameEvent[] = [{ type: "keywordGranted", instanceId: MINE_3, keyword: { kind: "Taunt" } }];
@@ -413,7 +405,6 @@ describe("R2789000 the combat keyword beats", () => {
     const granted = must(stream(arrival)[0], "the arrival").beats.cues;
     expect(granted[0]).toMatchObject({ kind: "callout", keyword: "Taunt", at: cardOf(MINE_3) });
     expect(granted[1]).toMatchObject({ kind: "ring", preset: "dust" });
-    // Losing Taunt raises no wall.
     const lost: GameEvent[] = [{ type: "keywordGranted", instanceId: FOE, keyword: { kind: "Taunt" }, lost: true }];
     expect(stream(lost)[0]?.beats.cues).toEqual([]);
     // A forced attack on the wall pulls it toward the attacker; an unforced one does not.
@@ -448,7 +439,6 @@ describe("R2789000 the combat keyword beats", () => {
     expect(kinds(pinned(events, 0, view))).toEqual(["callout@0", "ring@50", "burst@150"]);
     const cues = must(stream(events, view)[0], "the switch").beats.cues;
     expect(cues[0]).toMatchObject({ kind: "callout", keyword: "Can't Defend", at: cardOf(MINE) });
-    // Another unit's switch draws no beat.
     expect(stream(events)[0]?.beats.cues).toEqual([]);
   });
 
@@ -544,7 +534,6 @@ describe("R2789000 the combat keyword beats", () => {
     expect(callouts.every((cue) => cue.kind === "callout" && cue.still === true && cue.delayMs === 0 && cue.durationMs === FX_CALLOUT_MS)).toBe(true);
     expect(callouts.map((cue) => (cue.kind === "callout" ? cue.keyword : ""))).toEqual(["Windfury", "Flying"]);
     for (const cue of callouts) expectInside([cue], 0, "a still callout");
-    // A hit with no keyword draws none.
     const plain = must(stream([attack(MINE, FOE_2), hitOf(MINE, FOE_2, 1)])[1], "the hit");
     expect(planStillCallouts(plain.entry, plain.entry.view, plain.env)).toEqual([]);
     // A defensive beat keeps its still callout too: Reborn's return rises still. Lane 5
@@ -565,7 +554,6 @@ describe("R2789000 the combat keyword beats", () => {
       expect(planBeats(entry, entry.view, env)).toEqual({ cues: [], replaces: new Set() });
       expect(planStillCallouts(entry, entry.view, env)).toEqual([]);
     }
-    // A defensive entry draws nothing either.
     const defensive: GameEvent[] = [{ type: "divineShieldLost", instanceId: FOE }];
     for (const { entry } of stream(defensive, fullBoardView(), undefined, env)) {
       expect(planBeats(entry, entry.view, env)).toEqual({ cues: [], replaces: new Set() });

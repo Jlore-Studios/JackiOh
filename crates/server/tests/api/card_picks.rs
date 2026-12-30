@@ -106,7 +106,6 @@ async fn r1834000_a_put_changes_only_the_callers_card_and_only_the_keys_it_names
         body,
         json!({ "cards": [{ "cardId": CARD, "foil": "foil-rainbow", "border": "border-wood" }] })
     );
-    // A key left out keeps its pick; `null` clears one.
     let (status, body) =
         put(&app, TOKEN, json!({ "cardId": CARD, "finish": "finish-linen", "border": null })).await;
     assert_eq!(status, 200, "{body}");
@@ -222,7 +221,6 @@ async fn r5497000_put_card_picks_refuses_rule_made_ids() {
         );
     }
     assert_eq!(get(&app, Some(TOKEN)).await, (200, json!({ "cards": [] })));
-    // An ordinary card still writes.
     let (status, body) = put(&app, TOKEN, json!({ "cardId": CARD, "foil": "foil-rainbow" })).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(body, json!({ "cards": [{ "cardId": CARD, "foil": "foil-rainbow" }] }));
@@ -562,7 +560,6 @@ async fn r2949000_r3015005_a_pick_listing_an_augment_is_400_and_writes_nothing()
     let app = test_app().await;
     let profile = profile_id_of(&app, USER).await;
     let nothing = json!({ "cards": [] });
-    // Each of the three owned on its own, and offered there.
     for id in ["version-full-art", "augment-animated", "augment-signature"] {
         own(&app, &profile, OFFERED, id).await;
     }
@@ -581,7 +578,6 @@ async fn r2949000_r3015005_a_pick_listing_an_augment_is_400_and_writes_nothing()
         "{:?}",
         economy_calls(&calls)
     );
-    // An empty list clears; the signed level is a level of its own, unowned.
     let (status, body) =
         put(&app, TOKEN, json!({ "cardId": OFFERED, "fullArt": "version-full-art", "augments": [] })).await;
     assert_eq!(status, 200, "{body}");

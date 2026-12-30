@@ -119,7 +119,6 @@ describe("#2799 Training Grounds' bespoke flourishes", () => {
     const scale = motifScale("traininggrounds-034", view, FX_INTENSITY_SCALE.normal);
     expect(attack[1]).toMatchObject({ preset: "dust", spread: "ring", at: tid(`card-${unit}`, MOTIF_FOOT), count: Math.round(MOTIF_TUNING.nova.count * scale) });
     expect(attack.find((cue) => cue.kind === "shake")).toEqual({ kind: "shake", trauma: Math.min(1, FX_DINO_STOMP_TRAUMA * scale), delayMs: 240 });
-    // A number the viewer may not read, or on a card the board does not show, draws nothing.
     const [hidden = [], gone = []] = run(
       "traininggrounds-034",
       [

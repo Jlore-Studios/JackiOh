@@ -197,7 +197,6 @@ mod r1845000_a_hidden_nerf_is_a_count_no_seat_reads {
                 "{player:?}'s cards hold no count in the copy"
             );
         }
-        // The game itself keeps them.
         assert_eq!(hidden_nerfs(&s, &held(&s, P1, &big_body.id)), Some(SECRET_NERFS));
     }
 }
@@ -422,7 +421,6 @@ mod r1845002_a_trade_offer {
 
     #[test]
     fn r1845002_no_trade_when_either_hand_is_empty() {
-        // The offerer's hand is empty once the trader is played.
         let mut s = board(
             "r1845002-empty-offerer",
             json!({ "hand": [TRADER.id], "field": [plain.id] }),
@@ -433,7 +431,6 @@ mod r1845002_a_trade_offer {
         assert!(stolen(s.events()).is_empty());
         assert!(s.hand(P1).is_empty());
 
-        // The opponent's is empty at their turn start, before its draw.
         let mut s = board(
             "r1845002-empty-taker",
             json!({ "hand": [TRADER.id, plain.id], "field": [plain.id] }),

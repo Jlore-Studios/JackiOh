@@ -154,7 +154,6 @@ function drawFace(card: CardDef, radiant: boolean): void {
   const whole = panel?.container ?? container;
   const refs = [...whole.querySelectorAll(".cf-ref")].map((ref) => ref.getAttribute("data-ref"));
   expect(refs, at).toEqual(findRefs(printed, (card.refs ?? []).map(def)).map((match) => match.id));
-  // A face on its own is not a control, and neither is its extended description.
   expect(container.querySelector(".cf-ref[tabindex]"), at).toBeNull();
   expect(whole.querySelector(".cf-ref[tabindex]"), at).toBeNull();
   if (radiant) {

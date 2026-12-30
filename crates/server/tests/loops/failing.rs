@@ -631,7 +631,6 @@ async fn a_route_that_throws_on_every_request_alerts_once_past_the_count_and_the
     }
     assert_eq!(route_alerts(&logs), 0);
     advance(ROUTE_FAILING_ALERT_MS - 1).await;
-    // Another method of the same pattern is another route, and it ends no run of `GET`'s.
     let (refused, _, _) =
         call(&app, "PUT", "/api/tutorial", Some(&ana.token), json!({ "completed": "bad" })).await;
     assert!((400..500).contains(&refused), "{refused}");

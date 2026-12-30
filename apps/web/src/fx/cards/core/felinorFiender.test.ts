@@ -102,7 +102,6 @@ describe("R3332001 Felinor Fiender's signature", () => {
       { kind: "testid", testid: "zone-you-units-2" },
       { kind: "testid", testid: "zone-you-units-5" },
     ]);
-    // Played by the other seat, it counts that side's Felinors, none here.
     expect(felinorZones(view, landingOf("p2", 3))).toEqual([]);
     // A unit granted the tag counts (its view's own tags); a face-down card and the landing card itself do not.
     const granted: PlayerView = {
@@ -120,7 +119,6 @@ describe("R3332001 Felinor Fiender's signature", () => {
     expect(felinorZones(view, landing)).toEqual([]);
     const { cues, D } = planPlay(view, landing);
     expect(cues.map((cue) => cue.kind)).toEqual(["ring", "burst", "burst", "shake"]);
-    // Planned with no board at all, it is the same landing.
     expect(felinorAssembly({ D, tgt: testid.zone("you", "units", 3), intensity: I })).toEqual(cues);
     expect(JSON.stringify(cues)).not.toMatch(/core-\d{3}|Felinor/);
   });

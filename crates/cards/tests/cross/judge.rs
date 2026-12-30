@@ -119,7 +119,6 @@ fn r9991001_the_autopilots_turn_is_kept_action_by_action() {
     assert!(steps >= 2, "{:?}", kept.judged);
     assert_eq!(now.active, P2, "it ended the turn");
 
-    // A judge that would have ended the turn at once.
     let idle =
         Action { judged: vec![JudgeVerdict::Piloted { body: Some(Box::new(ActionBody::EndTurn)) }], ..kept };
     let ended = reduce(&start, &idle).state;

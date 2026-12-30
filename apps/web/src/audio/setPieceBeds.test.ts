@@ -108,7 +108,6 @@ describe("R2800000 a set piece's sound bed", () => {
       const bed = setPieceBed({ setPiece: { key, holdMs } });
       expect(bed.map((cue) => (cue.kind === "sfx" ? cue.id : cue.kind)), key).toEqual(SET_PIECE_BEDS[key].map((step) => step.id));
       expect(bed.map((cue) => cue.delayMs), key).toEqual(SET_PIECE_BEDS[key].map((step) => Math.round(step.at * holdMs)));
-      // Every step is an existing recipe, inside the hold.
       for (const step of SET_PIECE_BEDS[key]) {
         expect(SFX_IDS, key).toContain(step.id);
         expect(step.at, key).toBeGreaterThanOrEqual(0);
@@ -116,7 +115,6 @@ describe("R2800000 a set piece's sound bed", () => {
       }
     }
     expect(setPieceBed({ setPiece: { key: "voidFold", holdMs: 1_000 } }).at(-1)).toEqual({ kind: "sfx", id: "entrance", params: { mythic: true }, delayMs: 1_000 });
-    // The takeover has its intro already, and an entry with no set piece has no bed.
     expect(setPieceBed({ setPiece: { key: TAKEOVER_SET_PIECE, holdMs: 1_000 } })).toEqual([]);
     expect(setPieceBed({})).toEqual([]);
   });
@@ -185,7 +183,6 @@ describe("R2801000 a Starship launch's sound bed", () => {
     const holdMs = STARSHIP_LAUNCH_HOLD_MS;
     const motionMs = ANIMATIONS.starshipLaunched.durationMs;
     const bed = setPieceBed({ setPiece: { key: STARSHIP_SET_PIECE, holdMs }, durationMs: holdMs + motionMs });
-    // Ignition, the roar, and after the hold the landing's thud.
     expect(bed).toEqual([
       { kind: "sfx", id: "starshipIgnite", delayMs: Math.round(STARSHIP_CINEMATIC.enginesFrom * holdMs) },
       { kind: "sfx", id: "starshipRoar", delayMs: Math.round(STARSHIP_CINEMATIC.climbAt * holdMs) },

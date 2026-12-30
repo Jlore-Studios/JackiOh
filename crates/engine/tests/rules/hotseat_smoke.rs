@@ -31,7 +31,6 @@ mod hotseat_smoke_m1_gate {
             for player in PLAYER_IDS {
                 let side = &state.players[player];
                 assert!(side.hand.len() <= 10);
-                // Nothing dead stands: no pile is an empty array.
                 for pile in &side.units {
                     assert!(pile.as_ref().is_none_or(|cards| !cards.is_empty()));
                 }

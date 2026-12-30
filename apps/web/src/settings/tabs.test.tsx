@@ -137,7 +137,6 @@ describe("#128 the tab the player used last opens next", () => {
     expect(shown()).toEqual(["audio"]);
     first.unmount();
 
-    // With no explicit tab the remembered one wins.
     render(<SettingsPanel onClose={noop} slots={[]} />);
     expect(shown()).toEqual(["visuals"]);
   });

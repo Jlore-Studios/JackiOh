@@ -181,7 +181,6 @@ mod r3557002_dormant_by_an_effect {
         s.end_turn().end_turn();
         let mid = s.card(&target).slumber;
         assert_ne!(before, mid, "its countdown ran");
-        // A card in a hand is not Dormant.
         let hand_card = s.hand(P1).first().map(|card| card.id.clone());
         if let Some(id) = hand_card {
             apply_now(

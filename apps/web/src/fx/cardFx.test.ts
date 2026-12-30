@@ -199,7 +199,6 @@ describe("R502 #27 Blood Ridden's blood drain", () => {
       { kind: "handCard", side: "opponent", pick: FX_BLOOD_PICK_BASE + FX_BLOOD_PICK_STRIDE },
     ]);
     expect(JSON.stringify(radiant)).not.toMatch(/core-\d+|hand-card-/);
-    // Whatever card it hides, the same cues.
     const other = planAll(bloodStream("p2", "hidden", "hidden", 2), fullBoardView(), envOf());
     expect(cuesFor(other, "radiantSet")).toEqual(radiant);
   });
@@ -338,7 +337,6 @@ describe("R502 the per-card table", () => {
     // Set face down (its fresh id's `formerId`, R227), it lands with no entrance, and the shared one stays.
     const set: GameEvent = { ...landing, instanceId: "f2", formerId: "f1" };
     expect(planCardFx(set, { entry: { ...entry, events: [set] }, view, env, D }, table)).toBeNull();
-    // A Unit's row is no Field Spell's landing.
     expect(planCardFx({ ...landing, row: "units", lane: 3 }, { entry, view, env, D }, table)).toBeNull();
     // R202: the hidden sentinel keys nothing.
     expect(planCardFx({ ...landing, defId: "hidden", instanceId: "hidden" }, { entry, view, env, D }, table)).toBeNull();

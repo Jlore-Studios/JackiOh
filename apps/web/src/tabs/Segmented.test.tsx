@@ -87,12 +87,10 @@ describe("#3222 Segmented component", () => {
     expect(onChange).toHaveBeenCalledWith("third");
 
     rerender(<Segmented options={options} value="third" onChange={onChange} label="Test Mode" testId="group" />);
-    // Wraps around to first
     fireEvent.keyDown(group, { key: "ArrowRight" });
     expect(onChange).toHaveBeenCalledWith("first");
 
     rerender(<Segmented options={options} value="first" onChange={onChange} label="Test Mode" testId="group" />);
-    // Wraps backward to third
     fireEvent.keyDown(group, { key: "ArrowLeft" });
     expect(onChange).toHaveBeenCalledWith("third");
   });

@@ -379,7 +379,6 @@ describe("R8750000 a targeted card is Disenchanted by dragging its arrow onto yo
     expect(mark()).toBeNull();
     dropOn(el("board"));
     expect(onAction).not.toHaveBeenCalled();
-    // The hand card, pressed again, lifts afresh with it.
     lift(el("hand-card-t1"));
     dropOn(...onMark());
     expect(onAction.mock.calls).toEqual([[DISENCHANT_T1]]);

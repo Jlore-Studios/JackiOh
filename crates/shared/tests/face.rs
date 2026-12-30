@@ -878,7 +878,6 @@ fn r2179001_a_temporary_card_in_hand_shows_its_count() {
     assert_eq!(face.temporary, Some(1));
 }
 
-/// R97: a card the view lists under the hidden sentinel, or under no id, has no face.
 #[test]
 fn r97_a_listed_card_under_the_sentinel_or_no_id_has_no_face() {
     let mut view = a_view();
@@ -960,14 +959,12 @@ fn r279_a_text_mentions_the_cards_it_names() {
     assert_eq!(mentioned, vec!["core-t-rush"]);
 }
 
-/// R243: a card in play the view gives no keywords of its own gains none.
 #[test]
 fn r243_a_card_in_play_with_no_keywords_of_its_own_gains_none() {
     let face = in_play("core-020", false, Locale::En, json!({ "inPlay": { "vanilla": true } }));
     assert!(face.gained.is_empty(), "{:?}", face.gained);
 }
 
-/// R1848000: a unit Frozen forever says so; one the view does not say it of does not.
 #[test]
 fn r1848000_a_unit_frozen_forever_says_so() {
     assert!(
@@ -976,7 +973,6 @@ fn r1848000_a_unit_frozen_forever_says_so() {
     assert!(!in_play("core-008", false, Locale::En, json!({})).frozen_forever);
 }
 
-/// A face shortens only the text it prints; only a clamped form clamps.
 #[test]
 fn a_short_form_is_the_printed_texts_and_only_a_clamped_one_clamps() {
     assert!(
@@ -2385,7 +2381,6 @@ fn r8393000_a_stamped_second_jolt_in_hand_reads_its_damage_raised_by_spell_damag
             })
             .collect();
         assert_eq!(raised, [("damage".to_string(), Some(raise))], "only the damage is marked raised");
-        // The face is what the cast deals.
         let jolt = built.hand(PlayerId::P1).remove(0);
         built.play(&jolt, json!({ "targets": pick::hero(PlayerId::P2) }));
         built.expect_health(PlayerId::P2, HERO - face_damage);
@@ -2823,7 +2818,6 @@ fn r9650000_a_shortened_name_is_a_reference_to_the_card_it_stands_for() {
     );
 }
 
-/// R9650000: every short name a form lists is one its words print and link, to a card its `refs` list.
 #[test]
 fn r9650000_every_short_name_listed_is_linked_in_its_words() {
     use jackioh_shared::face::data::{SHORT_FORMS, ShortForm};
@@ -3044,7 +3038,6 @@ fn r10101000_a_face_left_in_english_keeps_english_terms_and_rules() {
     assert!(!bold(&english.text.spans).is_empty());
     assert_eq!(face.text, english.text);
 
-    // A rolled Heroic Power's words stay in the English reader's language on a flagged card.
     let power = |chinese: bool| {
         let play = json!({ "power": { "name": "recruit" } });
         in_play("core-098", false, Locale::En, json!({ "chinese": chinese, "inPlay": play })).text

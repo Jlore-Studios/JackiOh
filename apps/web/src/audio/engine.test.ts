@@ -2860,7 +2860,6 @@ describe("R655 a card's effect and a Unit picked up to attack", () => {
     expect(entries.map((e) => e.effect)).toEqual(["thud", "rumble"]);
     const [first, second] = entries.map((e) => e.delayMs);
     expect(first).toBe(100);
-    // The second starts once the first has ended, and the gap after it.
     expect(must(second, "the second's delay") - must(first, "the first's delay")).toBeGreaterThan(EFFECT_SEQUENCE_GAP_MS);
     // Each effect is its own cue on the sfx bus, its sources starting at or after its own moment.
     const cues = cueGains(audio, bus.sfx, before);

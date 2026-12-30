@@ -437,7 +437,6 @@ describe("#1577 the shop screen", () => {
     await screen.findByTestId(packTestid.open("Core"), undefined, SLOW);
     await screen.findByTestId(shopTestid.wallet, undefined, SLOW);
 
-    // The tokens tab neither.
     fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("tokens")));
     await screen.findByTestId(shopTestid.cardBar, undefined, SLOW);
     for (const key of ["epic", "legendary", "mythic"]) {
@@ -532,7 +531,6 @@ describe("#5818 the storefront frame", () => {
     fireEvent.keyDown(list, { key: "ArrowRight" });
     expect(screen.getByTestId(storefrontNavTestid.tab("tokens"))).toHaveAttribute("aria-selected", "true");
 
-    // Past the end wraps to the start, and back the other way.
     fireEvent.keyDown(list, { key: "ArrowRight" });
     expect(screen.getByTestId(storefrontNavTestid.tab("featured"))).toHaveAttribute("aria-selected", "true");
     fireEvent.keyDown(list, { key: "ArrowLeft" });
@@ -1036,7 +1034,6 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
       expect(screen.getByTestId(shopTestid.cardBar)).toHaveTextContent("41 / 150");
       expect(screen.getByTestId(shopTestid.cosmeticBar)).toHaveTextContent("77 / 150");
     }, SLOW);
-    // The Tokens category shows the folded bars on its next visit, with no read.
     fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("tokens")));
     expect(screen.getByTestId(shopTestid.cardBar)).toHaveTextContent("41 / 150");
     fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));

@@ -161,7 +161,6 @@ fn r2250000_the_other_player_sees_a_hand_card_gained_not_which() {
     let count = state.players[P1].hand.len() as i32;
     assert_eq!(view_for(&state, P2).opponent.hand, HandView::Count { count });
 
-    // A game with no Credit carries no key.
     let fresh = board("r2250000-fresh", "p1", json!({}), json!({}));
     let state_json = serde_json::to_value(fresh.state()).expect("a state serializes");
     for player in ["p1", "p2"] {
@@ -234,7 +233,6 @@ fn r2250001_a_discarded_resource_pays_and_a_cast_by_an_effect_pays_nothing() {
     assert!((BASE_SELL.0..=BASE_SELL.1).contains(&paid[0]));
     assert!(state.players[P1].graveyard.iter().any(|card| card.id == id));
 
-    // Cast by an effect, it is no play: no Credits.
     let s = board("r2250001-cast", "p1", json!({ "hand": [COMMON_A] }), json!({}));
     let mut state = s.state().clone();
     let id = held_ids(&state, P1).remove(0);
@@ -307,7 +305,6 @@ fn r1840002_a_restricted_pool_rolls_only_its_own_rarities() {
     seen.sort();
     assert_eq!(seen, vec![LEGENDARY.to_string(), MYTHIC.to_string()]);
 
-    // A pool with no Resource gains and draws nothing.
     for pool in [vec![], vec!["fx-1".to_string()]] {
         let mut rng = Rng::new("resource-pool", 7);
         assert_eq!(roll_resource(&state, &mut rng, Some(pool.as_slice())), None);
@@ -348,7 +345,6 @@ fn r1840003_r2250000_a_resource_is_played_from_the_hand_like_any_card() {
     )));
     s.expect_in_zone(id.as_str(), "graveyard");
 
-    // On p2's turn, p2 naming p1's card and p1 playing its own are unlisted and refused.
     let s = board("r1840003-refuse", "p2", json!({ "hand": [COMMON_A] }), json!({}));
     let id = held_ids(s.state(), P1).remove(0);
     for (player, nonce) in [(P2, "theirs"), (P1, "off-turn")] {

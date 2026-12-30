@@ -63,7 +63,6 @@ mod tests {
             assert!(!has_keyword(&s.stats(&injector).keywords, KeywordKind::Rush));
             s.expect_stats(&enemy, json!({ "attack": 1, "health": 7 }));
             assert!(!has_keyword(&s.stats(&enemy).keywords, KeywordKind::Rush));
-            // The sick Unit played first can attack at once, with its 4 Attack.
             s.attack(&unit, &enemy);
             s.expect_stats(&enemy, json!({ "attack": 1, "health": 3 }));
         }

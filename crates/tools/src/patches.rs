@@ -7152,7 +7152,6 @@ mod tests {
                     strings(&["core-t-ghoul"])
                 );
                 assert_eq!(ids_of(&patches, "v0.1.1", ChangeKind::Changed).len(), 105);
-                // Nothing has ever been removed.
                 let removed: Vec<&PatchChange> = patches
                     .iter()
                     .flat_map(|patch| &patch.changes)
@@ -7385,7 +7384,6 @@ mod tests {
 
             #[test]
             fn r388_records_patch_v0_2_5_animated_removed_from_eighteen_field_spells_issue_218() {
-                // The eighteen, in catalog order.
                 let unanimated = strings(&[
                     "core-014",
                     "core-033",

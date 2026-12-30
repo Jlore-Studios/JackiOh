@@ -219,7 +219,6 @@ mod r5237000_watch_summons {
             second.as_str(),
             json!({ "attack": 1 + WATCH_BUFF, "health": 1 + WATCH_BUFF }),
         );
-        // A turn each later, the watcher still answers.
         s.end_turn().end_turn();
         s.play(PAWN, json!({}));
         let third = lane_id(&s, P1, 3);
@@ -227,7 +226,6 @@ mod r5237000_watch_summons {
             third.as_str(),
             json!({ "attack": 1 + WATCH_BUFF, "health": 1 + WATCH_BUFF }),
         );
-        // Each answer is once: earlier Units took nothing more.
         s.expect_stats(
             first.as_str(),
             json!({ "attack": 1 + WATCH_BUFF, "health": 1 + WATCH_BUFF }),

@@ -878,7 +878,6 @@ mod fuse_the_instance_the_result_keeps_r77_m3_t7 {
         assert_eq!(one.id, first.id);
         assert!(find_instance(&state, &played.id).is_none());
 
-        // A second call, with a fresh copy, leaves the first fusion alone.
         let again = put_at(&mut state, &ingredient_b().id, slot(P2, Row::Units, 2));
         let two = must(
             fuse_in(
@@ -925,7 +924,6 @@ mod fuse_traps_and_craft_a_card_r77_m3_t7 {
             .collect();
         on.sort();
         assert_eq!(on, vec!["attackDeclared", "cardPlayed"]);
-        // Two conditions, two trigger ids.
         let ids: IndexSet<String> = triggers.iter().map(|trigger| trigger.id.clone()).collect();
         assert_eq!(ids.len(), 2);
 
@@ -1057,7 +1055,6 @@ mod fuse_traps_and_craft_a_card_r77_m3_t7 {
             vec![crafted.id.clone()]
         );
 
-        // Under two cards, or with nowhere for the result, is no fusion.
         let mut lone = game("fuse-craft-one");
         let only = first_in_hand(&mut lone, &spell_a().id, "a Spell");
         let pair = first_in_hand(&mut lone, &spell_b().id, "another Spell");

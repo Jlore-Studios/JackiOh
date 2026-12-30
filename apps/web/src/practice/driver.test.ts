@@ -202,7 +202,6 @@ describe("B34 the core answers with the human's view and nothing else", () => {
       expect(started.snapshot.view.viewer).toBe(humanSeat);
       expectRule7(d, started, humanSeat, started.aiSeat);
 
-      // The page renders the human's hand from `defs`.
       const hand = started.snapshot.view.you.hand;
       expect(Array.isArray(hand)).toBe(true);
       for (const card of Array.isArray(hand) ? hand : []) {
@@ -954,7 +953,6 @@ describe("R187 B38 a practice game folds from (seed, decks, handicaps, log) to i
     if (response.type === "failed") expect(response.message.length).toBeGreaterThan(0);
     expect(JSON.stringify(response)).not.toContain('"library"');
 
-    // Refusing the dev channel is not refusing the game.
     expect(d.send({ type: "act", action: { type: "concede" } }).type).toBe("snapshot");
   });
 });
@@ -1302,7 +1300,6 @@ describe("R668 the practice save and resume", () => {
     // The same game a replay folds (R187).
     expect(hashState(fold({ seed: after.seed, decks: after.decks, handicaps: after.handicaps, log: after.log, ...(after.dealt === undefined ? {} : { dealt: after.dealt }) }).state)).toBe(before.hash);
 
-    // The AI's stream picks up at its cursor.
     const rngA = createRng("r658-next");
     const rngB = createRng("r658-next");
     let a = last;
@@ -1335,7 +1332,6 @@ describe("R668 the practice save and resume", () => {
     const other = driver({ ...ENV, saves });
     expect(other.send({ type: "resume", config: config({ seed: "not-this-one", humanSeat: "p1" }) }).type).toBe("failed");
     expect(other.send({ type: "resume", config: config({ seed: "r658-other", humanSeat: "p2" }) }).type).toBe("failed");
-    // A resume that fails leaves no game running.
     expect(other.send({ type: "aiStep" }).type).toBe("failed");
 
     const stale = driver({ ...ENV, saves: memorySaveStore({ ...kept, catalog: "v0.0.0-not-this" }) });
@@ -1399,15 +1395,12 @@ describe("R668 the practice save and resume", () => {
     const asked = config({ seed: "r8807000-unread", humanSeat: "p1" });
     const empty = driver({ ...ENV, saves: unreadable(memorySaveStore()) });
     expectFailed(empty.send({ type: "resume", config: asked }), false, "the slot was never read");
-    // No game is running after it.
     expectFailed(empty.send({ type: "aiStep" }), false, "no game");
 
-    // What this worker itself wrote is still there to resume.
     const saves = memorySaveStore();
     walked(saves, "r8807000-unread", 4);
     expect(driver({ ...ENV, saves: unreadable(saves) }).send({ type: "resume", config: asked }).type).toBe("started");
 
-    // A fight's resume still gets the machine's own answer.
     const fight = driver({ ...ENV, saves: unreadable(memorySaveStore()) }).send({
       type: "resume",
       config: { ...asked, run: RUN_SETUP },

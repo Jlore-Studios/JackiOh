@@ -578,7 +578,6 @@ async function deckHistoryRestore(): Promise<void> {
   };
   fireEvent.click(screen.getByTestId(DECK_HISTORY_BUTTON));
   await refused(1);
-  // Closing the panel and opening it again reads the list afresh and drops the refusal.
   fireEvent.keyDown(document, { key: "Escape" });
   fireEvent.click(screen.getByTestId(DECK_HISTORY_BUTTON));
   await within(await screen.findByTestId(DECK_HISTORY_PANEL)).findByTestId(deckHistoryRestoreId("v1"), undefined, SLOW);
@@ -912,7 +911,7 @@ const EXEMPT: Record<string, string> = {
   "dungeon/start/StartScreen.tsx": "the refusal is keyed to the Embers and level it was about (R6707000) and goes when either changes, with its own test",
   "game/deckbuilder/DeckEditor.tsx": "a card the deck refused (`refusedCardId`): marks a card, not a send's alert",
   "inbox/InboxPanel.tsx": ACTION,
-  "profile/FacePicker.tsx": ACTION,
+  "collection/FaceTiles.tsx": ACTION,
   "puzzles/BattleScreen.tsx": `Rematch is ${ACTION}; the rest is ${READ}`,
   "puzzles/RushScreen.tsx": READ,
   "replay/OpenedReplay.tsx": READ,

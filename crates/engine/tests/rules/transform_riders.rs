@@ -76,7 +76,6 @@ mod r921_transform_riders_md_b10 {
 
     #[test]
     fn r921_cost_override_prices_only_hand_or_deck_replacements_and_chinese_marks_any() {
-        // On the field the price is refused and the flag lands.
         let mut state = game("riders-field");
         let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         run(
@@ -92,7 +91,6 @@ mod r921_transform_riders_md_b10 {
         assert_eq!(new_card.cost_override, None);
         assert_eq!(new_card.chinese, Some(true));
 
-        // In a deck both riders land.
         let mut state = game("riders-deck");
         let deck = first(set_library(&mut state, P1, &[plain.id.as_str()]));
         run(

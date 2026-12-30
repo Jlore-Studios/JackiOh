@@ -607,11 +607,12 @@ export function wantedReplay(search: string): string | null {
   return id === null || id.length === 0 ? null : id;
 }
 
-/** R10039001: the account screen with its picture and frame picker open. */
-export function facePickerPath(): string {
-  return `${paths.account}?pick=face`;
+/** R10043002: the wardrobe on `kind`'s tab, a cosmetic kind as the registry names it. */
+export function wardrobePath(kind: string): string {
+  return `${paths.collectionSection("cosmetics")}&kind=${encodeURIComponent(kind)}`;
 }
 
+/** Links from before #10043 open the wardrobe's pictures by `?pick=face` on the account screen. */
 export function wantsFacePicker(search: string): boolean {
   return queryValue(search, "pick") === "face";
 }

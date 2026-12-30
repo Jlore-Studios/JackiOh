@@ -212,7 +212,6 @@ mod r2197001_adjacency_aura {
         let moved = put_at(&mut state, &plain.id, p1(Row::Units, 5));
         assert_eq!(attack(&state, &moved.id), printed);
 
-        // A new neighbour gets it, the source leaving takes it; nothing is stored.
         let next = put_at(&mut state, &plain.id, p1(Row::Units, 1));
         assert_eq!(attack(&state, &next.id), printed + BONUS);
         let source = live(&state, &source.id);

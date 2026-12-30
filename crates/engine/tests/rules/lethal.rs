@@ -396,12 +396,10 @@ mod r4032000_lethal_after_conversion_and_the_pool {
         assert_eq!(project_hit(&state, Some(&body), &unit(&wall), 3, &mut pools), 0);
         assert_eq!(project_hit(&state, Some(&body), &hero, 9, &mut pools), 7);
 
-        // The pool covers its own side only.
         let mut pools = ProjectedPools::default();
         let own = DamageTarget::Hero { player: P1 };
         assert_eq!(project_hit(&state, Some(&body), &own, 3, &mut pools), 3);
 
-        // A projection writes nothing.
         assert_eq!(damage_pool_left(&state, &live(&state, &pool)), Some(POOL_SIZE));
     }
 

@@ -87,7 +87,6 @@ async fn r8356003_the_pool_keeps_a_bucket_at_its_low_water() {
     assert_eq!(first.made, PUZZLE_GENERATE_PER_PASS * POOL_TIERS.len(), "{first:?}");
     let looping = tokio::spawn(run_pool_with(Arc::clone(&app), stub));
     wait_until_stocked(&app).await;
-    // A stocked pool makes nothing more.
     one_pass_later().await;
     let full = stored(&app).await;
     for _ in 0..3 {
@@ -95,7 +94,6 @@ async fn r8356003_the_pool_keeps_a_bucket_at_its_low_water() {
     }
     assert_eq!(stored(&app).await, full);
     assert_eq!(pass(&app, stub).await.expect("a pass").made, 0);
-    // A bucket emptied (each of its puzzles retired) is stocked again.
     let (low, _) = band(Tier::Easy);
     let lowest: Vec<String> = fake_lock(&app)
         .await
@@ -133,7 +131,6 @@ async fn wait_until_stored(app: &App, count: usize) {
         }
         one_pass_later().await;
     }
-    // Passes past the ceiling make nothing.
     for _ in 0..3 {
         one_pass_later().await;
     }
@@ -150,7 +147,6 @@ async fn r8356003_a_bucket_never_reached_stops_at_the_tier_ceiling() {
     for tier in POOL_TIERS {
         let counts = buckets(&app, tier).await;
         assert_eq!((counts[0], counts.iter().sum::<i64>()), (0, PUZZLE_POOL_TIER_MAX), "{counts:?}");
-        // The ceiling leaves every bucket the room to be stocked.
         assert!(PUZZLE_POOL_TIER_MAX >= PUZZLE_POOL_LOW_WATER * counts.len() as i64);
     }
     // Retired puzzles make room for as many, not a whole pass's worth.
@@ -212,7 +208,6 @@ async fn r8356003_the_pool_runs_nothing_while_closed() {
         one_pass_later().await;
     }
     assert_eq!(stored(&app).await, 0);
-    // Opened, the next pass stocks it.
     app.puzzles.set_open(true);
     one_pass_later().await;
     one_pass_later().await;
@@ -331,7 +326,6 @@ async fn r9092000_a_refused_or_failed_day_never_stops_the_pool_pass() {
     tokio::time::pause();
     let seeds = PUZZLE_GENERATE_PER_PASS * POOL_TIERS.len();
 
-    // Every Daily candidate refused.
     let app = live_app().await;
     let (generator, asked) = daily_stub(|_, _| false);
     app.puzzles.daily.set_generator(generator);
@@ -351,7 +345,6 @@ async fn r9092000_a_refused_or_failed_day_never_stops_the_pool_pass() {
     assert_eq!(easy, walked);
     looping.abort();
 
-    // The loop's read of the day fails.
     let app = live_app().await;
     let (generator, asked) = daily_stub(|_, _| true);
     app.puzzles.daily.set_generator(generator);
@@ -446,7 +439,6 @@ async fn r9411000_a_mark_is_good_for_one_pass() {
     }
     assert_eq!(made_by_a_pass(&app).await, 0);
 
-    // At the ceiling, one mark starts one pass.
     let easy = ids_of(&app, Tier::Easy).await;
     tried(&app, &who.id, &easy).await;
     let (status, body) = next_of(&app, "easy", &who).await;
@@ -592,7 +584,6 @@ async fn r9576000_a_live_match_stops_the_pass_after_the_seed_running() {
     // The seed already running finishes and is stored, and no other runs.
     assert_eq!((made, CUT_SEEDS.load(Ordering::SeqCst), stored(&app).await), (1, 1, 1));
     assert_eq!(made_by_a_pass(&app).await, 0);
-    // A finished match waiting to be reaped keeps nobody waiting.
     conceded_match(&app, "m-9576").await;
     assert_eq!(made_by_a_pass(&app).await, WHOLE_PASS);
 }
@@ -603,7 +594,6 @@ fn busy_lobby(taken: jackioh_server::seats::Taken) -> ApiError {
 
 #[tokio::test(start_paused = true)]
 async fn r9576000_a_live_co_op_or_battlegrounds_game_stops_the_pass() {
-    // Co-op, alone.
     let app = live_app().await;
     let host = account(&app, 1, "Ada").await;
     let guest = account(&app, 2, "Bea").await;
