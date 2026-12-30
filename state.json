@@ -8073,6 +8073,7 @@
         "by": "`claude` (strong)",
         "sha": "3b73c0dc3c31e70fbd574c71e8a145b5da5e3e22"
       },
+      "closed_at": "2026-12-30T11:46:34Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "hard",
@@ -8085,6 +8086,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-6",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
