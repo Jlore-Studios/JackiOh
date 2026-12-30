@@ -96,6 +96,9 @@ export function BgCard({ card, table = false, sold = false, own = false, selecte
         }}
         onKeyDown={(event) => {
           if (event.key !== "Enter" && event.key !== " ") return;
+          // #10444: a key on the badge's "+n" is that control's, not a pick of the card (Card.tsx
+          // keeps its own card action off a key pressed on a control inside it the same way).
+          if ((event.target as HTMLElement | null)?.closest?.(".table-badges") != null) return;
           event.preventDefault();
           event.stopPropagation();
           onPick();

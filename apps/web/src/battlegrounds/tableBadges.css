@@ -1,0 +1,33 @@
+/* #10444: a table portrait's keyword chips and marks on a phone held upright (TableBadges.tsx).
+   The badge is a sibling of the face inside `.bg-card` (`position: relative`, battlegrounds.css), so it
+   is the card's own box it stands in: absolutely placed, it never widens the card. It stands in the
+   top inner corner, as a field card's stack does in its zone (board.css, "Phone portrait"): the price
+   coin (`.bg-price`) and the Starship piece count (`.bg-pieces`) stand at the card's other edge. Only
+   the "+n" takes a press (cards.css gives the button its pointer back, as in the phone's stack): the
+   marks and the gaps let a press through to the card, whose own press target (`.bg-card__press`) covers
+   it whole. */
+
+.table-badges {
+  position: absolute;
+  z-index: var(--z-popover);
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  pointer-events: none;
+}
+
+/* The marks' wrapper is no box: each mark is a flex item of the badge, as in the phone's stack. */
+.table-badges .keywords {
+  display: contents;
+  font-size: max(var(--card-floor-chip), 9cqmin);
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* Flex items keep their own size: the column never squeezes a chip. */
+.table-badges :is(.keyword, .cf-kw-more, .board-marks) {
+  flex: none;
+}

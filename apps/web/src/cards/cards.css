@@ -2431,7 +2431,7 @@
 
 /* The zzz and the board marks (R8394000, below) share one size. */
 .cf .cf-sick,
-:is(.cf, .field-badges) .board-marks {
+:is(.cf, .field-badges, .table-badges) .board-marks {
   font-size: max(var(--card-floor-mark), 8cqmin);
 }
 
@@ -2614,7 +2614,7 @@
    On the face it stands at the portrait's right edge just under the summoning-sick zzz (`.cf-sick`, 30cqh, one line of
    `max(7px, 8cqmin)` at 1.3), clear of the chip column, the name plate and the stats (board-marks.cy.tsx lays it out).
    A phone draws it off the face (board.css). The Death icon is R9491000's skull, below. */
-:is(.cf, .field-badges) .board-marks {
+:is(.cf, .field-badges, .table-badges) .board-marks {
   display: flex;
   flex-direction: row-reverse;
   align-items: center;
@@ -2639,7 +2639,7 @@
   flex-direction: row;
 }
 
-:is(.cf, .field-badges) .board-mark {
+:is(.cf, .field-badges, .table-badges) .board-mark {
   display: flex;
   align-items: center;
   gap: 0.1em;
@@ -2650,20 +2650,20 @@
   white-space: nowrap;
 }
 
-:is(.cf, .field-badges) .board-mark[data-mark="durability"] {
+:is(.cf, .field-badges, .table-badges) .board-mark[data-mark="durability"] {
   background: var(--pal-slate-700);
 }
 
 /* R9659001: the attacks left, on the attack gem's gold so it is never taken for Durability, edged so it reads over any
    art; none left, it greys. */
-:is(.cf, .field-badges) .board-mark[data-mark="attacks"] {
+:is(.cf, .field-badges, .table-badges) .board-mark[data-mark="attacks"] {
   outline: 1px solid var(--pal-slate-900);
   background: var(--pal-gold-400);
   color: var(--pal-slate-900);
   font-size: 1.15em;
 }
 
-:is(.cf, .field-badges) .board-mark[data-mark="attacks"][data-n="0"] {
+:is(.cf, .field-badges, .table-badges) .board-mark[data-mark="attacks"][data-n="0"] {
   background: var(--pal-slate-800);
   color: var(--pal-slate-400);
 }
@@ -2797,8 +2797,8 @@
 }
 
 /* One chip per keyword, each in its own color, so "RU" and "LS" read apart at a glance. */
-:is(.cf, .field-badges) .keyword,
-:is(.cf, .field-badges) .cf-kw-more {
+:is(.cf, .field-badges, .table-badges) .keyword,
+:is(.cf, .field-badges, .table-badges) .cf-kw-more {
   --kw: var(--pal-slate-700);
 
   display: block;
@@ -2819,11 +2819,11 @@
   white-space: nowrap;
 }
 
-:is(.cf, .field-badges) .keyword[data-chip="hidden"] {
+:is(.cf, .field-badges, .table-badges) .keyword[data-chip="hidden"] {
   display: none;
 }
 
-:is(.cf, .field-badges) .cf-kw-more {
+:is(.cf, .field-badges, .table-badges) .cf-kw-more {
   --kw: #20242f;
 }
 
@@ -2832,7 +2832,7 @@
    takes the pointer back, as `.cf-term[data-tip]` does, and gives it up again where its card does not. The
    rule above keeps the chip's size; this resets what a button adds (its margin, its font and its cursor).
    buttons.css's hover for a button with no role skips the chip (`.cf-kw-more` in its `:where(:not())`). */
-:is(.cf, .field-badges) button.cf-kw-more {
+:is(.cf, .field-badges, .table-badges) button.cf-kw-more {
   appearance: none;
   margin: 0;
   font: inherit;
@@ -2850,52 +2850,52 @@
   content: none;
 }
 
-:is([data-animating], [data-fx-concealed], .fx-layer) :is(.cf, .field-badges) button.cf-kw-more {
+:is([data-animating], [data-fx-concealed], .fx-layer) :is(.cf, .field-badges, .table-badges) button.cf-kw-more {
   pointer-events: none;
 }
 
-:is(.cf, .field-badges) button.cf-kw-more[data-open="true"] {
+:is(.cf, .field-badges, .table-badges) button.cf-kw-more[data-open="true"] {
   outline: 1px solid var(--pal-white);
 }
 
-:is(.cf, .field-badges) button.cf-kw-more:focus-visible {
+:is(.cf, .field-badges, .table-badges) button.cf-kw-more:focus-visible {
   outline: 2px solid var(--selected, var(--pal-gold-400));
   outline-offset: 1px;
 }
 
-:is(.cf, .field-badges) .keyword[data-keyword="Taunt"] { --kw: #6b7488; }
-:is(.cf, .field-badges) .keyword[data-keyword="Rush"] { --kw: #c2610c; }
-:is(.cf, .field-badges) .keyword[data-keyword="Charge"] { --kw: #c0262d; }
-:is(.cf, .field-badges) .keyword[data-keyword="First Strike"] { --kw: #b58a0c; }
-:is(.cf, .field-badges) .keyword[data-keyword="Poisonous"] { --kw: #2f8f3a; }
-:is(.cf, .field-badges) .keyword[data-keyword="Lifesteal"] { --kw: #a3173f; }
-:is(.cf, .field-badges) .keyword[data-keyword="Reborn"] { --kw: #1f8fb8; }
-:is(.cf, .field-badges) .keyword[data-keyword="Divine Shield"] { --kw: var(--pal-brass-500); }
-:is(.cf, .field-badges) .keyword[data-keyword="Trample"] { --kw: #8a4b1c; }
-:is(.cf, .field-badges) .keyword[data-keyword="Cleave"] { --kw: #7240c9; }
-:is(.cf, .field-badges) .keyword[data-keyword="Pierce"] { --kw: #0f7f86; }
-:is(.cf, .field-badges) .keyword[data-keyword="Windfury"] { --kw: #2b86c5; }
-:is(.cf, .field-badges) .keyword[data-keyword="Temporary"] { --kw: #a8561f; }
-:is(.cf, .field-badges) .keyword[data-keyword="Deft"] { --kw: #b03a8c; }
-:is(.cf, .field-badges) .keyword[data-keyword="Untributable"] { --kw: #6b5a3e; }
-:is(.cf, .field-badges) .keyword[data-keyword="Equip"] { --kw: var(--pal-red-600); }
-:is(.cf, .field-badges) .keyword[data-keyword="Ranged"] { --kw: #7a5a1f; }
-:is(.cf, .field-badges) .keyword[data-keyword="Flying"] { --kw: #4f7fb8; }
-:is(.cf, .field-badges) .keyword[data-keyword="Cloaked"] { --kw: #5b4a7a; }
-:is(.cf, .field-badges) .keyword[data-keyword="Crater"] { --kw: var(--pal-wood-600); }
-:is(.cf, .field-badges) .keyword[data-keyword="Flashback"] { --kw: #c46a1a; }
-:is(.cf, .field-badges) .keyword[data-keyword="Tradable"] { --kw: #2f7a6a; }
-:is(.cf, .field-badges) .keyword[data-keyword="Indestructible"] { --kw: var(--pal-slate-700); }
-:is(.cf, .field-badges) .keyword[data-keyword="Immutable"] { --kw: #52607a; }
-:is(.cf, .field-badges) .keyword[data-keyword="Stack"] { --kw: #2f55c2; }
-:is(.cf, .field-badges) .keyword[data-keyword="Can't attack"] { --kw: var(--pal-slate-700); }
-:is(.cf, .field-badges) .keyword[data-keyword="Armor"] { --kw: #5d6d8a; }
-:is(.cf, .field-badges) .keyword[data-keyword="Lucky"] { --kw: #108a5e; }
-:is(.cf, .field-badges) .keyword[data-keyword="Animated"] { --kw: var(--pal-brass-600); }
-:is(.cf, .field-badges) .keyword[data-keyword="Animated on your turn"] { --kw: #7d5a1e; }
-:is(.cf, .field-badges) .keyword[data-keyword="Brittle"] { --kw: #5b7c96; }
-:is(.cf, .field-badges) .keyword[data-keyword="Spell Damage"] { --kw: #3552b8; }
-:is(.cf, .field-badges) .keyword[data-keyword="Immune to Spells"] { --kw: #6a3fb0; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Taunt"] { --kw: #6b7488; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Rush"] { --kw: #c2610c; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Charge"] { --kw: #c0262d; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="First Strike"] { --kw: #b58a0c; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Poisonous"] { --kw: #2f8f3a; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Lifesteal"] { --kw: #a3173f; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Reborn"] { --kw: #1f8fb8; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Divine Shield"] { --kw: var(--pal-brass-500); }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Trample"] { --kw: #8a4b1c; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Cleave"] { --kw: #7240c9; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Pierce"] { --kw: #0f7f86; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Windfury"] { --kw: #2b86c5; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Temporary"] { --kw: #a8561f; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Deft"] { --kw: #b03a8c; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Untributable"] { --kw: #6b5a3e; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Equip"] { --kw: var(--pal-red-600); }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Ranged"] { --kw: #7a5a1f; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Flying"] { --kw: #4f7fb8; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Cloaked"] { --kw: #5b4a7a; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Crater"] { --kw: var(--pal-wood-600); }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Flashback"] { --kw: #c46a1a; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Tradable"] { --kw: #2f7a6a; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Indestructible"] { --kw: var(--pal-slate-700); }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Immutable"] { --kw: #52607a; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Stack"] { --kw: #2f55c2; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Can't attack"] { --kw: var(--pal-slate-700); }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Armor"] { --kw: #5d6d8a; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Lucky"] { --kw: #108a5e; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Animated"] { --kw: var(--pal-brass-600); }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Animated on your turn"] { --kw: #7d5a1e; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Brittle"] { --kw: #5b7c96; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Spell Damage"] { --kw: #3552b8; }
+:is(.cf, .field-badges, .table-badges) .keyword[data-keyword="Immune to Spells"] { --kw: #6a3fb0; }
 
 /* Divine Shield: a golden bubble over the portrait, and under the name plate its rim would
    otherwise cross (R438: no keyword's treatment covers the name, the attack or the health). */
