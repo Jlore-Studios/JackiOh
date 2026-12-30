@@ -9636,6 +9636,10 @@
       "spot_check_of": 10288,
       "started_at": "2026-12-30T07:17:42Z",
       "stop_requested": false,
+      "strike_log": [
+        "CI still failed after 1 fix(es)"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 2
     },
