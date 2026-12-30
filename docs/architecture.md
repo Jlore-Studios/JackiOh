@@ -566,6 +566,8 @@ public by construction; anything without that prefix must never appear in a clie
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | Dashboard → Project Settings → API Keys → Publishable key |
 | `VITE_AMPLIFY_BACKEND_URL` | optional, `https://….backend.amplify.app` | R9324005: the Amplify backend this build signs in with, in place of Supabase. Empty on both sites until each moves (#8149); the server's `AMPLIFY_BACKEND_URL` names the same one |
 | `VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY` | optional | that backend's publishable key; public |
+| `VITE_JLORE_LOGIN_URL` | optional, https, no path | R10222005: the Jlore Studios login this site signs in through, in place of its own sign-in page. Empty on both sites until players move (#10222); the server's `JLORE_LOGIN_URL` names the same one |
+| `VITE_JLORE_ID_DOMAIN` | optional | the domain of that login's stand-in addresses, which are shown to nobody |
 | `VITE_SERVER_HTTP_URL` | `https://jackioh.com` | the site's own origin: its Worker hands `/api/*` and `/ws/*` to the server (§4.2) |
 | `VITE_SERVER_WS_URL` | `wss://jackioh.com/ws/match` | same host, WebSocket path |
 | `VITE_SITE_ORIGIN` | `https://jackioh.com` | #696: the host the bundle is served from, named by its canonical links, sitemap and robots.txt; `apps/web/.env.production` for production, `apps/web/.env.staging` for staging; unset, `SITE_ORIGIN` |

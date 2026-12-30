@@ -27,6 +27,11 @@ const COVERED_ELSEWHERE: readonly { file: string; draws: readonly string[]; why:
     why: "drawn by the app's `/battlegrounds` routes alone, inside the route's boundary",
   },
   {
+    file: "jlards/JlardsRoutes.tsx",
+    draws: ["practice.Screen"],
+    why: "drawn by the app's `/jlards` routes alone, inside the route's boundary",
+  },
+  {
     file: "routes/DevButton.tsx",
     draws: ["Suspense", "DevTools"],
     why: "the shell makes the button but a screen's top bar mounts it, never over a board, so the route's boundary takes it",

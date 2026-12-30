@@ -6,14 +6,23 @@
 
 import { GAME_EVENT_TYPES, type GameEvent, type GameEventType, type PlayerView } from "@jackioh/shared";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { targetFor } from "./animations.ts";
 import Game from "./Game.tsx";
-import { fullBoardView, pendingFor } from "../test/fixtures.ts";
+import { fullBoardView, jlardsView, pendingFor } from "../test/fixtures.ts";
+import { stubShopDocked } from "../test/phoneBar.ts";
 import { must } from "../test/stubServer.ts";
 
-afterEach(cleanup);
+// Jlore Jlards' piles are on the page wherever its shop stands beside the board; elsewhere its button stands for them.
+let restoreLayout: () => void;
+beforeEach(() => {
+  restoreLayout = stubShopDocked(true);
+});
+afterEach(() => {
+  cleanup();
+  restoreLayout();
+});
 
 /* The view: a full board, plus the three pieces of chrome that only appear on a condition. */
 
@@ -39,6 +48,7 @@ function chromeView(): PlayerView {
     drawOffer: { by: "p2" },
     events: [{ type: "drawOffered", player: "p2" }],
     result: { winner: "p1", reason: "concede" },
+    jlards: jlardsView(),
   });
 }
 

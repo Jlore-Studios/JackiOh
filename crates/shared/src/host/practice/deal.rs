@@ -3,6 +3,7 @@
 //! the game the worker dealt (R1303000, R2560000).
 
 use jackioh_ai::{AiDeckOptions, build_ai_deck, fixture_gated_sets};
+use jackioh_engine::jlards::JlardsSetup;
 use jackioh_engine::{
     AI_DIFFICULTY, AI_TUTORIAL, CreateGameOptions, DECK_SIZE, DeckMark, Format, FormatPick, Handicap,
     LastBoardEntry, LeanPick, PerPlayerOpt, PlayerId, Rng, SetName, SetupKind, TUTORIAL_HUMAN,
@@ -82,6 +83,7 @@ fn human_deck(
         }
         | PracticeDeckChoice::Saved { cards, .. } => Ok(cards.clone()),
         PracticeDeckChoice::Preset { id, cards: None } => Err(format!("unknown preset deck \"{id}\"")),
+        PracticeDeckChoice::Jlards => Err("a Jlore Jlards game deals its own decks".to_string()),
     }
 }
 
@@ -185,6 +187,9 @@ pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
     if let Some(assault) = &asked.assault {
         config.seed = assault.seed.clone();
     }
+    if config.is_jlards() {
+        return deal_jlards(config);
+    }
     let human = config.human_seat;
     let format = format_of(&config);
     let Deal {
@@ -243,8 +248,23 @@ pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
         format,
         ..CreateGameOptions::default()
     };
-    // `create_game` panics on an illegal deck, and a WebAssembly panic is a trap the page cannot catch, so
-    // the engine's own check goes first (R184).
+    checked(options, config)
+}
+
+/// R10376000: a game of Jlore Jlards (§19.1): the engine deals the decks and the shop from the seed, and
+/// neither seat has a handicap or a last board, so the tier is the AI's play alone.
+fn deal_jlards(config: PracticeConfig) -> Result<Opening, String> {
+    let options = CreateGameOptions {
+        seed: config.seed.clone(),
+        jlards: Some(JlardsSetup::default()),
+        ..CreateGameOptions::default()
+    };
+    checked(options, config)
+}
+
+/// `create_game` panics on an illegal deck, and a WebAssembly panic is a trap the page cannot catch, so the
+/// engine's own check goes first (R184).
+fn checked(options: CreateGameOptions, config: PracticeConfig) -> Result<Opening, String> {
     jackioh_engine::validate_setup(&options, jackioh_engine::registered_catalog(), SetupKind::New)
         .map_err(|error| error.to_string())?;
     Ok(Opening { options, config })

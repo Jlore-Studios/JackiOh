@@ -219,7 +219,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 | Cloudflare Zero Trust | the team's organisation, and a service token for staging's deploy check | Access |
 | Cloudflare | Web Analytics' automatic setup, **off** for jackioh.com (Analytics & Logs -> Web Analytics -> the site -> Manage site -> Disable). Cloudflare turns it on by default for a proxied zone and injects its beacon (`static.cloudflareinsights.com/beacon.min.js`) into every page on every hostname, which the CSP blocks and the privacy page's "no third-party trackers" rules out (#5132). `infra/` does not own it: its resource needs the account-wide Account Settings: Edit permission | every page (`public/_headers`' CSP) |
 | GitHub secret | `CLOUDFLARE_API_TOKEN`: the Edit Cloudflare Workers template, plus Containers if wrangler asks for it | both deploy jobs |
-| GitHub secrets | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`: the service token's pair | staging's live check |
+| GitHub secrets | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`: the service token's pair | staging's live check, and ZAP's scan of staging (`zap-baseline.yml`) |
 | GitHub secret | `CLOUDFLARE_BILLING_TOKEN`: a custom token with the account's Billing: Read alone | `cf-spend.yml` |
 | GitHub secret | `CLOUDFLARE_ANALYTICS_TOKEN`: a custom token with the account's Account Analytics: Read, and Containers: Read so the alert can name each site | `cf-spend.yml` |
 | GitHub secret | `BOT_GITHUB_TOKEN` (already set) | moving `_production` |

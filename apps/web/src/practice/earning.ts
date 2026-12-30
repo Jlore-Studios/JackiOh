@@ -25,6 +25,9 @@ export function seedRequestOf(config: PracticeStartConfig): PracticeSeedRequest 
       const preset = presetById(deck.id);
       return preset === undefined ? null : { ...base, deck: { kind: "cards", cards: [...preset.cards] } };
     }
+    // R10376000: paid as a Random deck's game is.
+    case "jlards":
+      return { ...base, deck: { kind: "jlards" } };
     case "saved":
       return { ...base, deck: { kind: "cards", cards: [...deck.cards] } };
   }

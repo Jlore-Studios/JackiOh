@@ -539,6 +539,20 @@ mod the_routes_r1435 {
         assert_eq!(me(&app, &token).await["nextChangeAt"], next);
     }
 
+    #[tokio::test]
+    async fn r10222006_a_player_of_the_login_changes_their_name_there() {
+        let app = test_app().await;
+        let token = add_user(&app, "user-named", "named@example.test", true);
+        fake_lock(&app).await.seed_profile(json!({
+            "id": "named", "userId": "user-named", "status": "active", "username": "Max @max_g",
+        }));
+        for (status, body) in [save(&app, &token, "Maxine").await, preview(&app, &token, "Maxine").await] {
+            assert_eq!(status, 409, "{body}");
+            assert_eq!(body["error"]["message"], "Change your name in your Jlore Studios account.");
+        }
+        assert_eq!(me(&app, &token).await["name"], "Max @max_g");
+    }
+
     /// R109: the preview counts against the per-account limit like every other request.
     #[tokio::test(start_paused = true)]
     async fn r1435_r109_the_preview_is_rate_limited_per_account() {

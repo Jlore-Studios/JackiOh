@@ -13,6 +13,8 @@ export const SERVER_ROUTE_TABLE: readonly (readonly [string, string])[] = [
   ["POST", "/api/auth/second-factor"],
   ["POST", "/api/auth/second-factor/prove"],
   ["DELETE", "/api/auth/second-factor"],
+  ["POST", "/api/jlore/notice"],
+  ["POST", "/api/jlore/address"],
   ["POST", "/api/account/bots"],
   ["GET", "/api/account/bots"],
   ["DELETE", "/api/account/bots/:id"],
