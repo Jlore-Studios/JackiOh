@@ -388,7 +388,8 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // R2801000: the pass's 83 and the Starship part's six; R3336000: Propagation layer is none; R3334004: the
     // Starship's three signatures. R3407000: four signatures join them (xxFreshJack, Megabase, Edge of the
     // Universe, the Stinkyscape Golem). R8566018: Drone Core XXX's battleship warp joins them.
-    expectGalleryPlays(new Set(parseFxCardTable(file.file, file.raw).keys()), 96);
+    // R10343017: and the four contracts.
+    expectGalleryPlays(new Set(parseFxCardTable(file.file, file.raw).keys()), 100);
   });
 
   it("R2784000 #2799 the gallery has a play for every Training Grounds entry other than none, and each plays its motif or recipe", () => {
