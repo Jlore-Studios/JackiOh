@@ -66202,41 +66202,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-21T08:26:36Z",
-        "every": 5,
-        "findings": 0,
-        "head": "c727a2b7708422360ad60057960eba01be9649d8",
-        "issue": 8513,
-        "merged_at": "2026-12-21T08:15:50Z",
-        "n": 1335,
-        "pr": 8541,
-        "queued_at": "2026-12-21T08:15:50Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50758676296",
-        "sha": "4d33cbf0cc1683cfa799be574f57118b82b8fab5",
-        "started_at": "2026-12-21T08:17:43Z",
-        "status": "done",
-        "title": "Patch: a met Mighty condition always plays Mighty, and a Mighty choice says Mighty, not Radiant",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-1",
           "tier": "strong"
         },
@@ -69717,7 +69682,9 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-30T03:28:04Z",
         "every": 5,
+        "findings": 0,
         "head": "7a4c78898e308c62a391a5b7ad2dbf1521be0a3f",
         "issue": 10172,
         "merged_at": "2026-12-29T23:51:42Z",
@@ -69730,12 +69697,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:027e883c-1798600804",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52670174249",
         "sha": "c4b379f7ba2b0e18506ba26d908f14bd5d1d5bf2",
         "started_at": "2026-12-30T03:20:47Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the stats screens print what their headers mean",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1838
