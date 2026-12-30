@@ -48233,10 +48233,9 @@
     "what": "review #10281 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-29T23:55:54Z",
+    "at": "2026-12-30T00:08:01Z",
     "notes": [
-      "CI on #10276: #10276: queued a CI fix",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (69 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 100%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T00:20:00Z; it can start a build or a plan again in 5m; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T04:00:00Z; it can start a build or a plan again in 2h 45m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9616 held for `claude-7` until 18:20 (5-hour usage is 100%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); #10279 held for `claude-7` until 18:20 (5-hour usage is 100%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); not built yet, as work ahead of them edits the same files: #9614 behind #9606 (being built now), #9609 (being built now), #10150, #10200, #10205 and #10229 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `apps/web/README.md` and 6 more), until 19:46 at most; #10042 behind #9606 (being built now), #10150, #10200, #10205, #10229, #10254 and #10281 (`apps/web/src/packs/packs.ts`, `spec/14-economy.md`, `apps/web/src/i18n/zh-CN.json` and 2 more), until 19:32 at most; #10043 behind #9606 (being built now), #10150, #10200, #10205, #10229, #10243, #10254, #10259 and #10281 (`spec/14-economy.md`, `e2e/scripts/spec-map.json`, `apps/web/src/i18n/zh-CN.json` and 4 more), until 19:32 at most; #10191 behind #9606 (being built now), #10150, #10200, #10205, #10229 and #10281 (`apps/web/src/packs/packs.ts`, `apps/web/src/packs/PackOpening.tsx`, `apps/web/src/packs/PackOpening.test.tsx` and 2 more), until 18:24 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48957,7 +48956,7 @@
     "52641463199": "2026-12-30T00:04:07Z",
     "52642497105": "2026-12-30T00:05:26Z"
   },
-  "loop_tick": "2026-12-29T23:55:54Z",
+  "loop_tick": "2026-12-30T00:08:01Z",
   "machine_disk": {
     "issue": null,
     "reading": {
