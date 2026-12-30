@@ -1040,6 +1040,63 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "card-<instanceId>",
     target: (e, view) => locateInstance(view, e.instanceId),
   },
+  // §19: Jlore Jlards.
+  // A purchase goes to its buyer's graveyard, or hand.
+  bought: {
+    animation: "jk-hand-edge",
+    durationMs: 250,
+    testid: "graveyard-<side>",
+    target: (e, view) => animTestid.graveyard(sideOf(view, e.player)),
+  },
+  // The Valor count ticks.
+  valorChanged: {
+    animation: "jk-badge-tick",
+    durationMs: 200,
+    testid: "hero-<side>",
+    target: (e, view) => testid.hero(sideOf(view, e.player)),
+  },
+  // So does Prophet's.
+  prophetChanged: {
+    animation: "jk-badge-tick",
+    durationMs: 200,
+    testid: "hero-<side>",
+    target: (e, view) => testid.hero(sideOf(view, e.player)),
+  },
+  // A marker: the view's own count shows it.
+  buysChanged: {
+    animation: "jk-badge-tick",
+    durationMs: 0,
+    testid: "hero-<side>",
+    target: (e, view) => testid.hero(sideOf(view, e.player)),
+  },
+  // A threshold passed.
+  gloryReached: {
+    animation: "jk-badge-tick",
+    durationMs: 300,
+    testid: "hero-<side>",
+    target: (e, view) => testid.hero(sideOf(view, e.player)),
+  },
+  // A pile shut.
+  pileLocked: {
+    animation: "jk-badge-tick",
+    durationMs: 200,
+    testid: "hero-<side>",
+    target: (_e, view) => testid.hero(sideOf(view, view.active)),
+  },
+  // The graveyard comes back as a new deck.
+  libraryRecycled: {
+    animation: "jk-shuffle-in",
+    durationMs: 300,
+    testid: "library-<side>",
+    target: (e, view) => animTestid.library(sideOf(view, e.player)),
+  },
+  // A turn's hand goes to the graveyard.
+  handCleared: {
+    animation: "jk-hand-edge",
+    durationMs: 250,
+    testid: "hand-<side>",
+    target: (e, view) => animTestid.hand(sideOf(view, e.player)),
+  },
   // R7769005: a resource other than mana was gained: a marker for a watcher, resolved at once as
   // `hookResolving` is; the count's own event (Credits, Jade, a card to hand, the shop) animates.
   resourceGained: {

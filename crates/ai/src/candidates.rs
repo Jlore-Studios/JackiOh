@@ -1586,6 +1586,8 @@ fn in_move_order(
             ActionBody::Trade { .. } => hand_trades.push(action),
             ActionBody::Disenchant { .. } => disenchants.push(action),
             ActionBody::MarketBuy { .. } | ActionBody::MarketSell { .. } => market_deals.push(action),
+            // Jlore Jlards (§19.3): the search does not weigh the shop.
+            ActionBody::Buy { .. } => {}
             ActionBody::EndTurn => ends.push(action),
             _ => switches.push(action),
         }

@@ -4816,6 +4816,23 @@ fn unlisted_forged(
             ));
         }
     }
+    // §19.3: every pile, both faces.
+    let piles = state.jlards.iter().flat_map(|jlards| &jlards.piles);
+    for (pile, radiant) in piles.flat_map(|pile| [(pile, None), (pile, Some(true))]) {
+        let body = ActionBody::Buy {
+            pile: pile.id.clone(),
+            radiant,
+        };
+        if accepts(body) {
+            found.push(format!(
+                "I8 unlisted buy accepted: {actor} may buy from the pile {} (Radiant: {}) on turn {}, though \
+                 {listing} does not list it (§19.3)",
+                pile.id,
+                radiant == Some(true),
+                state.turn
+            ));
+        }
+    }
     // I8's forged plays (§10.2, §10.5): R90's bound drops only choice combinations, so card- and zone-level
     // forging is exact; none with a prompt or mulligan open or the game over.
     if state.pending.is_none() && state.mulligan.is_none() && state.result.is_none() {

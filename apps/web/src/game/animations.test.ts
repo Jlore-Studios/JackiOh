@@ -182,6 +182,14 @@ const BUILD_DURATIONS: Record<GameEventType, number> = {
   critRolled: 0,
   outcomeRolled: 0,
   unitMoved: 400,
+  bought: 250,
+  valorChanged: 200,
+  prophetChanged: 200,
+  buysChanged: 0,
+  gloryReached: 300,
+  pileLocked: 200,
+  libraryRecycled: 300,
+  handCleared: 250,
   resourceGained: 0,
 };
 
@@ -331,6 +339,14 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   critRolled: { type: "critRolled", player: "p1", instanceId: "c4", defId: "core-004", crit: false },
   outcomeRolled: { type: "outcomeRolled", player: "p1", instanceId: "c4", defId: "core-004", landed: "hit", outcomes: [] },
   unitMoved: { type: "unitMoved", instanceId: "u3", player: "p1", row: "units", fromLane: 1, toLane: 2 },
+  bought: { type: "bought", player: "p1", pile: "jlorejlards-001", instanceId: "m1", defId: "jlorejlards-001", radiant: false, price: 0 },
+  valorChanged: { type: "valorChanged", player: "p1", amount: 2, total: 5 },
+  prophetChanged: { type: "prophetChanged", player: "p1", amount: 1, total: 3 },
+  buysChanged: { type: "buysChanged", player: "p1", buys: 2 },
+  gloryReached: { type: "gloryReached", player: "p1", threshold: 10 },
+  pileLocked: { type: "pileLocked", pile: "jlorejlards-001", through: 4 },
+  libraryRecycled: { type: "libraryRecycled", player: "p1", count: 12 },
+  handCleared: { type: "handCleared", player: "p1", instanceIds: ["h1", "h2"] },
   resourceGained: { type: "resourceGained", player: "p1", resource: "credits", amount: 7 },
 };
 
@@ -448,6 +464,14 @@ const SAMPLE_TARGETS: Record<GameEventType, string> = {
   critRolled: testid.hero("you"),
   outcomeRolled: testid.hero("you"),
   unitMoved: testid.card("u3"),
+  bought: animTestid.graveyard("you"),
+  valorChanged: testid.hero("you"),
+  prophetChanged: testid.hero("you"),
+  buysChanged: testid.hero("you"),
+  gloryReached: testid.hero("you"),
+  pileLocked: testid.hero("you"),
+  libraryRecycled: animTestid.library("you"),
+  handCleared: animTestid.hand("you"),
   resourceGained: testid.hero("you"),
 };
 

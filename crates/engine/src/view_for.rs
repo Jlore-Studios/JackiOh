@@ -3071,6 +3071,15 @@ fn redact_event(
         | GameEventType::MarketCreditsChanged
         // R7769005: a gain of a resource other than mana is a player, a kind and a number.
         | GameEventType::ResourceGained
+        // §19.6: the shop, both sides' counts and the graveyard a hand goes to are public.
+        | GameEventType::Bought
+        | GameEventType::ValorChanged
+        | GameEventType::ProphetChanged
+        | GameEventType::BuysChanged
+        | GameEventType::GloryReached
+        | GameEventType::PileLocked
+        | GameEventType::LibraryRecycled
+        | GameEventType::HandCleared
         // R1853003, R1861000: a sold card ceased where both saw it go, as a burned one (R317).
         | GameEventType::MarketSold => event.clone(),
         // R1843002: a flight names a player and what it leaves the other.
@@ -3564,6 +3573,8 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
         trades: trades_view(state, player_id),
         // R1853000, R1853003: the open Marketplace, as the viewer reads it.
         marketplace: crate::marketplace::marketplace_view(state, player_id),
+        // §19.6.
+        jlards: crate::jlards::view::jlards_view(state, player_id),
         // R3554000, R3554002: the hole and the slash, public on both seats.
         black_hole: state
             .black_hole

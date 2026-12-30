@@ -440,6 +440,8 @@ const PROPER_NAMES = [
   "Puzzle Box",
   // The eight-player mode and its set (R9249052).
   "Battlegrounds",
+  // The mode whose decks are bought during the game, and its set (§19).
+  "Jlore Jlards",
   // The puzzles' timed mode (§17.11), by its name, which a server refusal writes mid-sentence.
   "Puzzle Rush",
   // The single-player mode's name (#8350, R8350000), as the Play hub's card and the command menu write it.

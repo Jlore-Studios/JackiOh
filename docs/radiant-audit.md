@@ -2238,3 +2238,4 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | vaingloriousplus-022-4 | It That Betrays | Designer's word (effect half) | Stats 11/11 → 22/22; its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | vaingloriousplus-t-smoke | Smoke | Designer's word (effect half) | Its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | vaingloriousplus-t-false-vacuum | False Vacuum | Designer's word (effect half) | Its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
+| jlorejlards-009 | Perish Priest | Meets | Stats double 2/2 → 4/4; it Invokes for every friendly Unit, itself included, not only those beside it. |

@@ -207,6 +207,8 @@ string_union! {
         Swarm = "Swarm",
         Legacy = "Legacy",
         Resource = "Resource",
+        Currency = "Currency",
+        Valor = "Valor",
         Faction = "Faction",
         Starship = "Starship",
         Mindustrial = "Mindustrial",
@@ -475,6 +477,7 @@ set_table![
     PuzzleBox = "Puzzle Box" { stage: HeldSinglePlayer, segment: "puzzlebox", abbreviation: Some("PB"), shadow_ban_share: None },
     Battlegrounds = "Battlegrounds" { stage: HeldSinglePlayer, segment: "battlegrounds", abbreviation: Some("BG"), shadow_ban_share: None },
     VaingloriousPlus = "Vainglorious+" { stage: Shipped, segment: "vaingloriousplus", abbreviation: Some("VG+"), shadow_ban_share: Some((1, 5)) },
+    JloreJlards = "Jlore Jlards" { stage: HeldSinglePlayer, segment: "jlorejlards", abbreviation: Some("JJ"), shadow_ban_share: None },
 ];
 
 /// R924000: what "More cards from" picks for a Random deck (R1372, R1373): the newest shipped set, resolved
