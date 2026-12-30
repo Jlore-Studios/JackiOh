@@ -136,8 +136,7 @@ pub fn afflict(sink: &mut EngineSink<'_>, target: &DamageTarget, kind: Afflictio
     amount
 }
 
-/// R10343024: each enemy Unit paired with a card a `burns_duos_of` text names holds at least the Burn those
-/// texts give between them: raised as it is paired, and again once it has triggered.
+/// R10343024: each enemy Unit paired with a card `burns_duos_of` names holds at least the Burn those texts give.
 pub(crate) fn hold_duo_burns(sink: &mut EngineSink<'_>) {
     if !sink.state.may_have(crate::texts::Feature::burns_duos_of) {
         return;

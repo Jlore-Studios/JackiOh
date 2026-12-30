@@ -1,5 +1,4 @@
-//! Test-only cards for Two-Man (#10343, R10343020 to R10343024): a Field Spell in front, and the Unit whose
-//! Aura Burns who stands behind it. The Units are stand-ins.
+//! Test-only cards for Two-Man (#10343, R10343020 to R10343024).
 
 use jackioh_engine::testkit::*;
 

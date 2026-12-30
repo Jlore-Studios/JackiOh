@@ -850,7 +850,7 @@ pub enum Keyword {
     /// R10308000: a Unit stands in three unit zones, its whole side once GIGA (`giga.rs`), implying Can't
     /// Defend (R10308001).
     Wide,
-    /// R10343020: placed onto a Unit it stands at its left, the front of the pair (`zones::acting_in`).
+    /// R10343020: placed onto a Unit it stands at its left, in front.
     #[serde(rename = "Two-Man-L")]
     TwoManL,
     /// R10343020: placed onto a Unit it stands at its right, behind it.
@@ -935,9 +935,7 @@ string_union! {
         Crit = "Crit",
         /// R10308000: three unit zones, the whole side once GIGA, implying Can't Defend.
         Wide = "Wide",
-        /// R10343020: placed onto a Unit it stands in front of it.
         TwoManL = "Two-Man-L",
-        /// R10343020: placed onto a Unit it stands behind it.
         TwoManR = "Two-Man-R",
     }
 }

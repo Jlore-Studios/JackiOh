@@ -703,7 +703,7 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub beneath: Option<Vec<BackrowView>>,
-    /// R10343025: the Two-Man cards that act from behind this one, left to right, which `buried` does not count.
+    /// R10343025: the Two-Man cards acting from behind this one, left to right, not in `buried`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub rears: Option<Vec<UnitView>>,
@@ -1949,7 +1949,7 @@ impl SideView {
         }
     }
 
-    /// R10343025: every Two-Man card that acts from behind another on this side, unit zones then backrow.
+    /// R10343025: this side's Two-Man rears, unit zones then backrow.
     pub fn rears(&self) -> impl Iterator<Item = &UnitView> {
         let units = self.units.iter().flatten().filter_map(|unit| unit.rears.as_ref());
         let backrow = self.backrow.iter().flatten().filter_map(|entry| match entry {

@@ -28,8 +28,8 @@ use crate::zones::{BOTH_ROWS, MoveResult, OffFieldZone, PlaceOnFieldOptions, Zon
 
 /// Every unit on the field: unit zone tops by lane, the Units carriers hold (R446), then Units in backrow
 /// zones (R1081000), collected from here, not `backrow_of`. A card dormant under a Stack is off the field
-/// (§3.2, R13, R174), bar a Two-Man rear (R10343020), and §4.5 step 1 skips it: it keeps its damage, cannot be marked (R90) and, buried, does
-/// not return Reborn (R175).
+/// (§3.2, R13, R174), bar a Two-Man rear (R10343020): it keeps its damage, cannot be marked (R90), nor return
+/// Reborn (R175).
 pub(crate) fn units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
     let mut units: Vec<&CardInstance> = Vec::new();
