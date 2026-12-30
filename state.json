@@ -8772,11 +8772,11 @@
       "kind": "review",
       "live": "reviewing",
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-4",
       "queued_at": "2026-12-30T00:20:50Z",
-      "run_id": "52642497105",
+      "run_id": "pending:052e6ae2-1798595923",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-30T00:05:15Z",
+      "started_at": "2026-12-30T01:59:22Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -43048,9 +43048,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T01:54:44Z",
+    "at": "2026-12-30T01:59:22Z",
     "url": "",
-    "what": "review #10290 on claude-3"
+    "what": "review #10281 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-30T01:51:07Z",
