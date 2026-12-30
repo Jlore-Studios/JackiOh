@@ -308,6 +308,7 @@ terms:
     "Radiant": "Işıltılı"
   # The other ways the cards write each keyword, which is how it prints in bold (R10101000).
   spellings:
+    "Dormant": ["Uykudaki"]
     "Activate": ["Etkinleştirmesine", "etkinleştir"]
     "Allure": ["baştan çıkar", "baştan çıkardığı", "baştan çıkarılır", "baştan çıkarır"]
     "Armor": ["Zırhı"]
@@ -438,7 +439,7 @@ sentences:
   "Dormant: it awakens {n} of its controller's turns from now; until then nothing reaches it": "Uykuda: onu kontrol edenin {n} turu sonra uyanır; o zamana dek hiçbir şey ona ulaşamaz"
   "Frozen forever: can't attack, switch position or use its Activate, and never thaws": "Sonsuza dek Donmuş: saldıramaz, pozisyon değiştiremez, Etkinleştir gücünü kullanamaz ve asla çözülmez"
   "Starship: launched with {n} Starship Pieces fused into it": "Yıldız Gemisi: kendisiyle birleşen {n} Yıldız Gemisi Parçasıyla fırlatıldı"
-  "Dormant Starship: {n} Starship Pieces fused into it; its Activate launches it": "Uykuda Yıldız Gemisi: {n} Yıldız Gemisi Parçası onunla birleşti; Etkinleştir gücü onu fırlatır"
+  "Dormant Starship: {n} Starship Pieces fused into it; its Activate launches it": "Uykudaki Yıldız Gemisi: {n} Yıldız Gemisi Parçası onunla birleşti; Etkinleştir gücü onu fırlatır"
   "Activate: Spend ({x}): {words}": "Etkinleştir: ({x}) harca: {words}"
   "{n} line of code": "{n} satır kod"
   "{n} lines of code": "{n} satır kod"
@@ -719,8 +720,8 @@ sentences:
   "{whose} face-down Trap fired": "{whose}: kapalı Tuzak tetiklendi"
   "{whose} {card} triggered": "{whose}: {card} tetiklendi"
   "{whose} Trap {card} fired": "{whose}: {card} Tuzağı tetiklendi"
-  "{attacker} attacked {target} (forced)": "{attacker}, {target} hedefine saldırdı (zorunlu)"
-  "{attacker} attacked {target}": "{attacker}, {target} hedefine saldırdı"
+  "{attacker} attacked {target} (forced)": "{attacker} saldırdı, hedef: {target} (zorunlu)"
+  "{attacker} attacked {target}": "{attacker} saldırdı, hedef: {target}"
   "{attacker}'s attack was canceled": "Saldırı iptal edildi: {attacker}"
   "{seat} have {current}/{max} mana": "{seat}: mana {current}/{max}"
   "{seat} has {current}/{max} mana": "{seat}: mana {current}/{max}"
@@ -779,8 +780,8 @@ sentences:
   "{whose} Credits are {value}": "{whose}: Kredi {value}"
   "{seat} bought {card} for {credits} Credits": "{seat}: {card}, {credits} Kredi karşılığı alındı"
   "{seat} sold {card} for {credits} Credits": "{seat}: {card}, {credits} Kredi karşılığı satıldı"
-  "{card} fused into {whose} Dormant Starship ({n} piece)": "{whose}: {card}, Uykuda Yıldız Gemisiyle birleşti ({n} parça)"
-  "{card} fused into {whose} Dormant Starship ({n} pieces)": "{whose}: {card}, Uykuda Yıldız Gemisiyle birleşti ({n} parça)"
+  "{card} fused into {whose} Dormant Starship ({n} piece)": "{whose}: {card}, Uykudaki Yıldız Gemisiyle birleşti ({n} parça)"
+  "{card} fused into {whose} Dormant Starship ({n} pieces)": "{whose}: {card}, Uykudaki Yıldız Gemisiyle birleşti ({n} parça)"
   "{whose} Starship launched as {name}": "{whose}: Yıldız Gemisi {name} adıyla fırlatıldı"
   "{card} voted to remove {who} ({votes} of {needed})": "{card} oy verdi, çıkarılması istenen: {who} ({votes}/{needed})"
   "{cards} agreed: {who} removed from the game": "{cards} anlaştı, oyundan çıkarılan: {who}"
@@ -798,7 +799,7 @@ sentences:
   "Opponent": "Rakip"
   "your": "sen"
   "the opponent's": "rakip"
-  "you": "kahramanın"
+  "you": "sen"
   "your opponent": "rakip"
   "Both players swapped hero Health": "İki oyuncu kahramanlarının canlarını takas etti"
   "Both players swapped boards": "İki oyuncu tahtalarını takas etti"
@@ -827,7 +828,7 @@ sentences:
   "Add 2 Prime cards": "2 Yüce kart ekle"
   "Summon a Jade Beauty": "Bir Yeşim Güzeli çağır"
   "Bounce the enemy's field, then Nerf it": "Düşmanın sahasını geri gönder, sonra nerfle"
-  "Summon a CN Golem": "Bir Çin Golem çağır"
+  "Summon a CN Golem": "Bir Çin Golemi çağır"
   "Each turn, cast a random Call to Chaos": "Her tur rastgele bir Kaosun Çağrısı yap"
   "cards": "kartlar"
   "credit": "kredi"
@@ -922,7 +923,7 @@ sentences:
   "Summon {n} Claude's Datacenters": "{n} Claude'un Veri Merkezi çağır"
   "Summon {n} Radiant Yile's Viruses for your opponent": "Rakibin için {n} Işıltılı Yile'in Virüsü çağır"
   "Your Units have 16 or more total Attack and 16 or more total health at once": "Birimlerinin aynı anda toplam 16 veya daha fazla saldırısı ve 16 veya daha fazla canı olsun"
-  "Your cards deal 18 damage to enemies": "Kartların düşmanlara 18 hasar verir"
+  "Your cards deal 18 damage to enemies": "Kartların düşmanlara 18 hasar versin"
 
   "Enemies must attack Taunt units first": "Düşmanlar önce Kışkırtma Birimlerine saldırmalı"
   "May attack units, not heroes, on summon turn": "Çağrıldığı tur Birimlere saldırabilir, kahramanlara saldıramaz"
@@ -964,17 +965,17 @@ sentences:
   "Can be played face-down as a Trap. Activate: Reveal": "Tuzak olarak kapalı oynanabilir. Etkinleştir: Aç"
   "Locks its zone when it arrives as a Unit, or when it is revealed as a Trap": "Birim olarak gelince veya Tuzak olarak açılınca bölgesini kilitler"
   "Can be played from your graveyard once, at its cost, but at least (1)": "Mezarlığından bir kez, kendi bedeliyle ama en az (1) karşılığında oynanabilir"
-  "In your main phase, put it from your hand into your deck at a random position and draw a card, at no mana. One Trade per turn": "Ana evrende onu elinden destende rastgele bir yere koy ve bir kart çek, mana harcamazsın. Tur başına bir Takas"
-  "In your main phase, drag it from your hand to your graveyard for its effect, at no mana. It stays there": "Ana evrende, etkisi için onu elinden mezarlığına sürükle, mana harcamazsın. Orada kalır"
-  "When it dies, a copy of it fuses into your Dormant Starship, which is summoned first if you have none": "Ölünce bir kopyası Uykuda Yıldız Geminle birleşir; gemin yoksa önce o çağrılır"
-  "A tag: your Starship, Dormant or launched, built from the Starship Pieces fused into it. Every Starship has Flying and Ranged": "Bir etiket: onunla birleşen Yıldız Gemisi Parçalarından kurulan, Uykuda veya fırlatılmış Yıldız Gemin. Her Yıldız Gemisi Uçma ve Menzilli taşır"
+  "In your main phase, put it from your hand into your deck at a random position and draw a card, at no mana. One Trade per turn": "Ana evrede onu elinden destende rastgele bir yere koy ve bir kart çek, mana harcamazsın. Tur başına bir Takas"
+  "In your main phase, drag it from your hand to your graveyard for its effect, at no mana. It stays there": "Ana evrede, etkisi için onu elinden mezarlığına sürükle, mana harcamazsın. Orada kalır"
+  "When it dies, a copy of it fuses into your Dormant Starship, which is summoned first if you have none": "Ölünce bir kopyası Uykudaki Yıldız Geminle birleşir; gemin yoksa önce o çağrılır"
+  "A tag: your Starship, Dormant or launched, built from the Starship Pieces fused into it. Every Starship has Flying and Ranged": "Bir etiket: onunla birleşen Yıldız Gemisi Parçalarından kurulan, Uykudaki veya fırlatılmış Yıldız Gemin. Her Yıldız Gemisi Uçma ve Menzilli taşır"
   "Never in Defense Position": "Asla Savunma Pozisyonunda durmaz"
   "No attack may target it, and it can't be in Defense Position. While in play, Spells and Field Spells can't target it": "Hiçbir saldırı onu hedefleyemez ve Savunma Pozisyonunda duramaz. Oyundayken Büyüler ve Saha Büyüleri onu hedefleyemez"
   "An attack on it is legal only from the enemy unit zone of its own lane": "Ona yalnızca kendi koridorundaki düşman birim bölgesinden saldırılabilir"
   "While Berserk, at the start and end of its controller's turn this attacks its own hero": "Çıldırmışken, onu kontrol edenin turunun başında ve sonunda kendi kahramanına saldırır"
   "Can't attack, switch position, use its Activate or, as a Trap, reveal until it thaws: it loses its next chance to attack or switch, and thaws at the end of the turn it could have done it": "Çözülene dek saldıramaz, pozisyon değiştiremez, Etkinleştir gücünü kullanamaz, Tuzaksa açılamaz: sonraki saldırı veya pozisyon değiştirme şansını kaybeder ve bunu yapabileceği turun sonunda çözülür"
   "On the field and filling its zone, but out of play until it awakens: it can't attack, be attacked or be targeted, no effect reaches it, and its auras and triggers are off. An awakened card is never Dormant again": "Sahadadır ve bölgesini doldurur ama uyanana dek oyun dışıdır: saldıramaz, saldırıya uğrayamaz, hedeflenemez, hiçbir etki ona ulaşamaz, auraları ve tetiklenen etkileri kapalıdır. Uyanmış bir kart bir daha asla Uykuda olmaz"
-  "While a ranked Field Spell stands, every card in a hand, a graveyard or on the field has a rank, 0 or more. Ranked Field Spells use it: they BOOST your Units, make the lower-ranked Unit lose a fight, or give each Unit its rank's bonus": "Rütbeli bir Saha Büyüsü sahada durdukça eldeki, mezarlıktaki ve sahadaki her kartın 0 veya daha yüksek bir rütbesi vardır. Rütbeli Saha Büyüleri bunu kullanır: Birimlerini COŞTURUR, rütbesi düşük olan Birime dövüşü kaybettirir veya her Birime rütbesinin bonusunu verir"
+  "While a ranked Field Spell stands, every card in a hand, a graveyard or on the field has a rank, 0 or more. Ranked Field Spells use it: they BOOST your Units, make the lower-ranked Unit lose a fight, or give each Unit its rank's bonus": "Rütbeli bir Saha Büyüsü sahada durdukça eldeki, mezarlıktaki ve sahadaki her kartın 0 veya daha yüksek bir rütbesi vardır. Rütbeli Saha Büyüleri bunu kullanır: Birimlerini YÜKSELTİR, rütbesi düşük olan Birime dövüşü kaybettirir veya her Birime rütbesinin bonusunu verir"
   "One of the keywords Units fight with: Taunt, Rush, First Strike, Flying, Ranged, Poisonous, Reborn, Divine Shield, Windfury, Cleave, Deft, Lifesteal, Pierce, Trample, Frenzy": "Birimlerin dövüşürken kullandığı anahtar kelimelerden biri: Kışkırtma, Atılma, İlk Vuruş, Uçma, Menzilli, Zehirli, Yeniden Doğuş, Kutsal Kalkan, Rüzgar Öfkesi, Biçme, Çeviklik, Can Çalma, Zırh Delme, Ezip Geçme, Cinnet"
   "When you play this card or an effect casts it. Never when it enters play otherwise": "Bu kartı oynadığında veya bir etki onu yaptığında. Oyuna başka türlü girdiğinde asla"
   "When sent from the field to the GY": "Sahadan mezarlığa gönderilince"
@@ -990,7 +991,7 @@ sentences:
   "The mana a player leaves unspent when their turn ends. \"Float reduces cost\": whenever you Float, this costs that much less": "Bir oyuncunun turu bittiğinde harcamadan bıraktığı mana. “Artan mana bedeli düşürür”: ne zaman Artan mana bırakırsan bunun bedeli o kadar azalır"
   "Once per turn on your turn, click the card to do an effect; \"Activate X\" up to X times per turn, \"Activate ♾️\" any number of times": "Senin turunda, tur başına bir kez, karta tıklayıp bir etki yap; “Etkinleştir X” tur başına en fazla X kez, “Etkinleştir ♾️” istediğin kadar"
   "Use it in place of an attack: click the card to spend one of this Unit's attacks on the effect. It waits on summoning sickness as an attack does": "Saldırı yerine kullan: karta tıklayıp bu Birimin saldırılarından birini etkiye harca. Saldırı gibi çağrılma hastalığının geçmesini bekler"
-  "When this Dormant card awakens": "Bu Uykuda kart uyanınca"
+  "When this Dormant card awakens": "Bu Uykudaki kart uyanınca"
   "When the Starship this is fused into launches, after its Cries": "Bunun birleştiği Yıldız Gemisi fırlatılınca, onun Savaş Naralarından sonra"
   "When the condition after it comes true, this evolves": "Ardındaki koşul gerçekleşince bu evrimleşir"
   "This evolves again every time its condition is met, not only once": "Yalnızca bir kez değil, koşulu her gerçekleştiğinde yeniden evrimleşir"
@@ -1017,10 +1018,10 @@ sentences:
   "A hero's health becomes N": "Bir kahramanın canı N olur"
   "A hit, a chosen target or an attack moves to another": "Bir vuruş, seçilmiş bir hedef veya bir saldırı başkasına geçer"
   "Run a unit's Cry again": "Bir Birimin Savaş Narasını yeniden çalıştır"
-  "Steal the marked enemy permanents at the start of your next turn; one you have no room for is destroyed": "Gelecek turunun başında işaretli düşman kalıcı kartlarını çal; yerin yetmeyen kart yok edilir"
+  "Steal the marked enemy permanents at the start of your next turn; one you have no room for is destroyed": "Gelecek turunun başında işaretli düşman kalıcı kartlarını çal; yerinin yetmediği kart yok edilir"
   "The Unit loses its next attack or position switch, and thaws at the end of the turn it could have made one": "Birim sonraki saldırısını veya pozisyon değişimini kaybeder ve bunu yapabileceği turun sonunda çözülür"
-  "A Dormant card awakens now": "Uykuda bir kart şimdi uyanır"
-  "Your Dormant Starship awakens: every Cry fused into it fires, then every When launched": "Uykuda Yıldız Gemin uyanır: onunla birleşen her Savaş Narası, sonra her “Fırlatılınca” etkisi tetiklenir"
+  "A Dormant card awakens now": "Uykudaki bir kart şimdi uyanır"
+  "Your Dormant Starship awakens: every Cry fused into it fires, then every When launched": "Uykudaki Yıldız Gemin uyanır: onunla birleşen her Savaş Narası, sonra her “Fırlatılınca” etkisi tetiklenir"
   "A public count each player has, that only rises": "Her oyuncunun herkese açık sayacı, yalnızca yükselir"
   "Send to the exile pile, from anywhere; it triggers no Death": "Nerede olursa olsun sürgün yığınına gönder; Son Nefes tetiklenmez"
   "Mark cards in a hand; a later effect acts on the ones still there": "Bir eldeki kartları işaretle; daha sonraki bir etki hâlâ orada olanlara işler"
@@ -1096,7 +1097,7 @@ sentences:
   "Lucky 1\nGain {mana} mana. Inflation: your hand and deck each {chance}% chance to cost (1) more.\nEnd of turn: Radiant return, +5%.": "Şanslı 1\n{mana} mana kazan. Enflasyon: elindeki ve destendeki her kartın bedeli %{chance} şansla (1) artar.\nTur sonunda: Işıltılı döner, +%5."
   "Roll a d100. On 67, replace your hand with every Terminus card at (0).\nEnd of turn: Return to hand.\nEmbiggened (+1): Also gains Lucky +1 for good.": "100 yüzlü zar at. 67 gelirse elin tüm Son Durak kartları olur, bedelleri (0).\nTur sonunda: Eline döner.\nBüyütülmüş (+1): Ayrıca kalıcı Şanslı +1 kazanır."
   "Roll a d80 twice. On a 67, replace your hand with every Terminus card at (0).\nEnd of turn: Return to hand.\nEmbiggened (+1): Also gains Lucky +1 for good.": "80 yüzlü zarı iki kez at. 67 gelirse elin tüm Son Durak kartları olur, bedelleri (0).\nTur sonunda: Eline döner.\nBüyütülmüş (+1): Ayrıca kalıcı Şanslı +1 kazanır."
-  "Brittle 3\nAura: Lanes 2–4 are a Gauntlet; Units there fight only each other.\nActivate: +{brittleGain} Brittle, or Tribute this.": "Çürüme 3\nAura: 2–4. koridorlar bir Eldivendir; oradaki Birimler yalnızca birbirleriyle dövüşür.\nEtkinleştir: +{brittleGain} Çürüme veya bu kartı kurban et."
+  "Brittle 3\nAura: Lanes 2–4 are a Gauntlet; Units there fight only each other.\nActivate: +{brittleGain} Brittle, or Tribute this.": "Çürüme 3\nAura: 2–4. koridorlar bir Arenadır; oradaki Birimler yalnızca birbirleriyle dövüşür.\nEtkinleştir: +{brittleGain} Çürüme veya bu kartı kurban et."
   "Tradable\nAura: Cards in your hand have Tradable.\nA traded card: {exileChance}% exiled, {radiantChance}% Radiant.": "Takaslanabilir\nAura: Elindeki kartlar Takaslanabilir olur.\nTakas edilen kart: %{exileChance} sürgün, %{radiantChance} Işıltılı."
   "Tradable, Lucky 2\nAura: Cards in your hand have Tradable.\nA traded card: {exileChance}% exiled, {radiantChance}% Radiant.": "Takaslanabilir, Şanslı 2\nAura: Elindeki kartlar Takaslanabilir olur.\nTakas edilen kart: %{exileChance} sürgün, %{radiantChance} Işıltılı."
   "Lucky 1\n5% chance: a Radiant Anomaly Found!\n20% chance: an Anomaly Found!\nElse +1% and +4% next time.": "Şanslı 1\n%5 şans: bir Işıltılı Anomali Bulundu!\n%20 şans: bir Anomali Bulundu!\nYoksa sonraki sefere +%1 ve +%4."
@@ -1161,8 +1162,8 @@ sentences:
   "Choose one: a Unit Ignores Taunt; Discover from exile, Radiant; +{armor} lasting Armor; or a rare card to your hand.": "Birini seç: bir Birim Kışkırtmayı Yok Sayar; sürgünden Işıltılı keşfet; +{armor} kalıcı Zırh; veya eline nadir bir kart."
   "One fixed at random: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "Rastgele belirlenen biri: bir Birim Canlanma taşıyan Saha Büyüsü olur; bir Birim her tur ikiye katlanır; bir Birim Büyü Bağışıklığı, Yok Edilemez ve Kaçınma kazanır; veya {credits} Kredi."
   "Choose one: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "Birini seç: bir Birim Canlanma taşıyan Saha Büyüsü olur; bir Birim her tur ikiye katlanır; bir Birim Büyü Bağışıklığı, Yok Edilemez ve Kaçınma kazanır; veya {credits} Kredi."
-  "One fixed at random: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "Rastgele belirlenen biri: Oyunun Hali ve Kaya; API Anahtarı Avı, Kıyamet Zarı ve sonsuz şans; bir Füzyotron-3000 ve Savaş Narası; veya en güçlü Birimler."
-  "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "Birini seç: Oyunun Hali ve Kaya; API Anahtarı Avı, Kıyamet Zarı ve sonsuz şans; bir Füzyotron-3000 ve Savaş Narası; veya en güçlü Birimler."
+  "One fixed at random: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "Rastgele belirlenen biri: Oyunun Hâli ve Kaya; API Anahtarı Avı, Kıyamet Zarı ve sonsuz şans; bir Füzyotron-3000 ve Savaş Narası; veya en güçlü Birimler."
+  "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "Birini seç: Oyunun Hâli ve Kaya; API Anahtarı Avı, Kıyamet Zarı ve sonsuz şans; bir Füzyotron-3000 ve Savaş Narası; veya en güçlü Birimler."
   "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow, Bloodreaver or Deathstalker to add to your hand.": "Eline eklemek için bir Işıltılı Taklit Buz Lichi, Gölge Biçici, Boşluk, Kan Yağmacısı veya Ölüm Avcısı seç."
   "Indestructible\nCry: Destroy {minAttack}+ Attack enemies. Hero +{armor} Armor.\nActivate: {damage} damage, Pierce. Refreshes as you play.": "Yok Edilemez\nSavaş Narası: Saldırısı en az {minAttack} olan düşmanları yok et. Kahramana +{armor} Zırh.\nEtkinleştir: {damage} Zırh Delme hasarı. Kart oynadıkça yenilenir."
   "Indestructible\nCry: Refill with your best dead Units, +{buff}/+{buff}. Hero +{armor} Armor.\nActivate: {damage} damage. Lifesteal.": "Yok Edilemez\nSavaş Narası: Ölen en iyi Birimlerinle doldur, +{buff}/+{buff}. Kahramana +{armor} Zırh.\nEtkinleştir: {damage} hasar. Can Çalma."
@@ -1207,12 +1208,12 @@ sentences:
   "Aura: Not critting deals you {damage} damage, +{ramp} each time. Units: Crit +{crit}, Lucky +{lucky}.\nActivate: Tribute this.\nQuest: {streak|Crit|Crits} in a row.\nReward: Crit 100.": "Aura: Kritik vurmazsan {damage} hasar al, her seferinde +{ramp}. Birimler: Kritik +{crit}, Şanslı +{lucky}.\nEtkinleştir: Bu kartı kurban et.\nGörev: Üst üste {streak} Kritik.\nÖdül: Kritik 100."
   "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 12 cards.\nReward: Activate: Disenchant theirs.": "Aura: Turda 5 kez elinin en solundaki kartı türüne göre bir etki için parçala.\nGörev: 12 kart parçala.\nÖdül: Etkinleştir: Rakibininkini parçala."
   "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 8 cards.\nReward: Activate: Disenchant theirs.": "Aura: Turda 5 kez elinin en solundaki kartı türüne göre bir etki için parçala.\nGörev: 8 kart parçala.\nÖdül: Etkinleştir: Rakibininkini parçala."
-  "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: When a Unit attacks a Unit, the lower-ranked one is destroyed.": "Vainglorious rütbeleri geçerli. Birimlerin {boost} rütbe COŞTURULUR.\nAura: Bir Birim bir Birime saldırdığında düşük rütbeli olan yok edilir."
-  "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nEnd of turn: Nerf your top-ranked Unit, -1 rank. Buff the others, +1 rank.": "Vainglorious rütbeleri geçerli. Birimlerin {boost} rütbe COŞTURULUR.\nTur sonunda: En yüksek rütbeli Birimini nerfle, -1 rütbe. Ötekileri güçlendir, +1 rütbe."
-  "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nEnd of turn: Nerf your top-ranked Unit, -1 rank. Buff the others {buffs|time|times}, +1 rank.": "Rütbeler geçerli; Birimlerin {boost} rütbe COŞTURULUR.\nTur sonunda: En yüksek rütbeli Birimini nerfle, -1 rütbe. Ötekileri {buffs} kez güçlendir, +1 rütbe."
-  "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Cards whose unboosted rank is below their player's last BOOSTED rank become Radiant.": "Rütbeler geçerli; Birimlerin {boost} rütbe COŞTURULUR.\nAura: Coşturulmamış rütbesi, oyuncusunun son COŞTURULMUŞ rütbesinden düşük kartlar Işıltılı olur."
-  "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Cards whose unboosted rank isn't above their player's last BOOSTED rank become Radiant.": "Rütbeler geçerli; Birimlerin {boost} rütbe COŞTURULUR.\nAura: Coşturulmamış rütbesi, oyuncusunun son COŞTURULMUŞ rütbesinden yüksek olmayan kartlar Işıltılı olur."
-  "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Has the effects of Boosting Session, Unbalanced 5-Stack, Unit Mastery and Skill Based Match Making.": "Rütbeler geçerli; Birimlerin {boost} rütbe COŞTURULUR.\nAura: Boost Seansı, Dengesiz 5'li Grup, Birim Ustalığı ve Beceriye Dayalı Eşleştirme etkilerini taşır."
+  "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: When a Unit attacks a Unit, the lower-ranked one is destroyed.": "Vainglorious rütbeleri geçerli. Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Bir Birim bir Birime saldırdığında düşük rütbeli olan yok edilir."
+  "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nEnd of turn: Nerf your top-ranked Unit, -1 rank. Buff the others, +1 rank.": "Vainglorious rütbeleri geçerli. Birimlerin {boost} rütbe YÜKSELTİLİR.\nTur sonunda: En yüksek rütbeli Birimini nerfle, -1 rütbe. Ötekileri güçlendir, +1 rütbe."
+  "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nEnd of turn: Nerf your top-ranked Unit, -1 rank. Buff the others {buffs|time|times}, +1 rank.": "Rütbeler geçerli; Birimlerin {boost} rütbe YÜKSELTİLİR.\nTur sonunda: En yüksek rütbeli Birimini nerfle, -1 rütbe. Ötekileri {buffs} kez güçlendir, +1 rütbe."
+  "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Cards whose unboosted rank is below their player's last BOOSTED rank become Radiant.": "Rütbeler geçerli; Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Yükseltilmemiş rütbesi, oyuncusunun son YÜKSELTİLMİŞ rütbesinden düşük kartlar Işıltılı olur."
+  "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Cards whose unboosted rank isn't above their player's last BOOSTED rank become Radiant.": "Rütbeler geçerli; Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Yükseltilmemiş rütbesi, oyuncusunun son YÜKSELTİLMİŞ rütbesinden yüksek olmayan kartlar Işıltılı olur."
+  "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Has the effects of Boosting Session, Unbalanced 5-Stack, Unit Mastery and Skill Based Match Making.": "Rütbeler geçerli; Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Boost Seansı, Dengesiz 5'li Grup, Birim Ustalığı ve Beceriye Dayalı Eşleştirme etkilerini taşır."
   "Indestructible\nCry: Add The First Winter.\nQuest: Survive the three Winters by casting each.\nReward: Next Winter; then Fimbulwinter replaces this.": "Yok Edilemez\nSavaş Narası: İlk Kış ekle.\nGörev: Üç Kışı, her birini yaparak atlat.\nÖdül: Sıradaki Kış; sonra bu kartın yerine Fimbulwinter gelir."
   "Indestructible\nCry: A Radiant First Winter.\nQuest: Survive the Winters.\nReward: The next Winter, Radiant; then a Radiant Fimbulwinter replaces this.": "Yok Edilemez\nSavaş Narası: Bir Işıltılı İlk Kış.\nGörev: Kışları atlat.\nÖdül: Sıradaki Kış, Işıltılı; sonra bu kartın yerine bir Işıltılı Fimbulwinter gelir."
   "Indestructible\nActivate: Summon a Frostburn and {giants|Hrimthurr|Hrimthurrs}.\nActivate: Permafrost {cards|card|cards} in their hand, or Coldsnap for them.": "Yok Edilemez\nEtkinleştir: Bir Ayaz Yanığı ve {giants} Hrimthurr çağır.\nEtkinleştir: Rakibinin elinde {cards} kart Sürekli Don olur veya rakibin için Ani Soğuk."
@@ -1451,7 +1452,7 @@ cards:
     from: "2665dc5c-014c4871"
     name: "Mehcup"
     base: "Rakibin bir Birim oynadığında açılır: Çözümlendikten sonra onu bir Koyun Jetonu kartına dönüştür."
-    radiant: "Rakibin bir Birim oynadığında açılır: Çözümlendikten sonra onu bir Koyun Jetonu kartına dönüştür. Eline bir Lav Golem ekle. Bedeli ({setCost})."
+    radiant: "Rakibin bir Birim oynadığında açılır: Çözümlendikten sonra onu bir Koyun Jetonu kartına dönüştür. Eline bir Lav Golemi ekle. Bedeli ({setCost})."
   core-042:
     from: "1a745385-080ecae7"
     name: "Seçici Yetiştirme"
@@ -1524,7 +1525,7 @@ cards:
     radiant: "Savaş Narası: Eline ({cost}) bedelli rastgele {cards} Işıltılı Birim ekle. Bedelleri ({setCost})."
   core-055:
     from: "c02a54e3-c83b4951"
-    name: "Lav Golem"
+    name: "Lav Golemi"
     base: "Kurban 3, Kışkırtma\nDüşman Birimler de kurban edilebilir. Herhangi biri kullanılırsa bu kartı rakibin için çağır."
     radiant: "Kurban 3, Kışkırtma\nDüşman Birimler de kurban edilebilir."
   core-056:
@@ -1554,12 +1555,12 @@ cards:
     radiant: "Rakibin bir kart oynadığında, boş bir Birim bölgen varsa açılır: Tahtanı Atılma Jetonu ile doldur. Kart bir Birimse ona saldırırlar."
   core-061:
     from: "b8220880-1b45419f"
-    name: "Önyargılı Doktora Sonrası"
+    name: "Önyargılı Postdok"
     base: "Savaş Narası: Sahadaki bir İnsan Birimi seç. Onun susturulmuş bir kopyasını çağır."
     radiant: "Savaş Narası: Sahadaki herhangi bir Birimi seç. Onun susturulmuş bir kopyasını çağır."
   core-062:
     from: "d6241c84-de244743"
-    name: "Felinor Dostluğu"
+    name: "Felinorların Dostu"
     base: "Tahtanı Felinor Jetonu ile doldur."
     radiant: "Tahtanı Felinor Jetonu ile doldur. Birimlerine +{buff}/+{buff} ver."
   core-063:
@@ -1753,11 +1754,11 @@ cards:
   core-095:
     from: "bb895baa-a390924d"
     name: "Kaosun Çağrısı (Temel Sürüm)"
-    base: "Rastgele bir etki: (3) bedelli rastgele 3 Birim çağır; kahramanına 35 can yenile; tüm desteni çek ve 4 mana kazan, sonra destene rastgele 25 Temel kartı karıştır; eline rastgele 3 kart ekle, bedelleri (0); elini Işıltılı yap; 2 Işıltılı Atılma Jetonu çağır; elindeki ve destendeki kartların bedeli (2) azalır; bir Kaos Golem çağır; arka sırana rastgele 5 Saha Büyüsü veya Tuzak çağır, Tuzaklar yüzü kapalı; rastgele bir Kaosun Çağrısı yap."
-    radiant: "Listedeki sırayla işleyen üç farklı rastgele etki: (3) bedelli rastgele 3 Birim çağır; kahramanına 35 can yenile; tüm desteni çek ve 4 mana kazan, sonra destene rastgele 25 Temel kartı karıştır; eline rastgele 3 kart ekle, bedelleri (0); elini Işıltılı yap; 2 Işıltılı Atılma Jetonu çağır; elindeki ve destendeki kartların bedeli (2) azalır; bir Kaos Golem çağır; arka sırana rastgele 5 Saha Büyüsü veya Tuzak çağır, Tuzaklar yüzü kapalı; rastgele bir Kaosun Çağrısı yap."
+    base: "Rastgele bir etki: (3) bedelli rastgele 3 Birim çağır; kahramanına 35 can yenile; tüm desteni çek ve 4 mana kazan, sonra destene rastgele 25 Temel kartı karıştır; eline rastgele 3 kart ekle, bedelleri (0); elini Işıltılı yap; 2 Işıltılı Atılma Jetonu çağır; elindeki ve destendeki kartların bedeli (2) azalır; bir Kaos Golemi çağır; arka sırana rastgele 5 Saha Büyüsü veya Tuzak çağır, Tuzaklar yüzü kapalı; rastgele bir Kaosun Çağrısı yap."
+    radiant: "Listedeki sırayla işleyen üç farklı rastgele etki: (3) bedelli rastgele 3 Birim çağır; kahramanına 35 can yenile; tüm desteni çek ve 4 mana kazan, sonra destene rastgele 25 Temel kartı karıştır; eline rastgele 3 kart ekle, bedelleri (0); elini Işıltılı yap; 2 Işıltılı Atılma Jetonu çağır; elindeki ve destendeki kartların bedeli (2) azalır; bir Kaos Golemi çağır; arka sırana rastgele 5 Saha Büyüsü veya Tuzak çağır, Tuzaklar yüzü kapalı; rastgele bir Kaosun Çağrısı yap."
   core-095-1:
     from: "85038cdf-bf0c815f"
-    name: "Kaos Golem"
+    name: "Kaos Golemi"
     base: "Atılma, İlk Vuruş, Can Çalma, Kutsal Kalkan"
     radiant: "Hücum, İlk Vuruş, Can Çalma, Kutsal Kalkan"
   core-096:
@@ -2019,8 +2020,8 @@ cards:
   classic-039:
     from: "cf7d4d72-5d9d1025"
     name: "Salgın"
-    base: "Bir kalıcı kartın üstüne {tokens} Veba Sayacı koy. Düşmanınsa ve üstünde en az bedeli kadar Veba Sayacı varsa onu çal. Aksi halde üstündeki her Veba Sayacı için {drawPer} kart çek."
-    radiant: "Bir kalıcı kartın üstüne {tokens} Veba Sayacı koy. Düşmanınsa ve üstünde en az bedeli kadar Veba Sayacı varsa onu çal. Aksi halde üstündeki her Veba Sayacı için {drawPer} kart çek."
+    base: "Bir kalıcı kartın üstüne {tokens} Veba Sayacı koy. Düşmanınsa ve üstünde en az bedeli kadar Veba Sayacı varsa onu çal. Aksi hâlde üstündeki her Veba Sayacı için {drawPer} kart çek."
+    radiant: "Bir kalıcı kartın üstüne {tokens} Veba Sayacı koy. Düşmanınsa ve üstünde en az bedeli kadar Veba Sayacı varsa onu çal. Aksi hâlde üstündeki her Veba Sayacı için {drawPer} kart çek."
   classic-040:
     from: "a24697e3-9dfbab36"
     name: "MC Teknisyeni"
@@ -2028,7 +2029,7 @@ cards:
     radiant: "Savaş Narası: Rakibin {threshold} veya daha fazla kalıcı kart kontrol ediyorsa seçtiğin birini çal."
   classic-041:
     from: "8b5dcf9a-6276f84a"
-    name: "Oyunun Hali"
+    name: "Oyunun Hâli"
     base: "Yok Edilemez"
     radiant: "Yok Edilemez, Can Çalma"
   classic-042:
@@ -2094,7 +2095,7 @@ cards:
     radiant: "Bir darbe kahramanının canını 0 veya altına indireceğinde açılır: Darbeyi iptal et. Sonra kahramanına {heal} can yenile ve desteni çek."
   classic-053:
     from: "fd789657-17c24689"
-    name: "Veba Gezgini"
+    name: "Veba Sürüngeni"
     base: "Savaş Narası: Bir kalıcı kartın üstüne {tokens} Veba Sayacı koy.\nBu kartın üstüne ne zaman Veba Sayacı konsa {draw} kart çek."
     radiant: "Savaş Narası: Bir kalıcı kartın üstüne {tokens} Veba Sayacı koy.\nBu kartın üstüne ne zaman Veba Sayacı konsa {draw} kart çek."
   classic-054:
@@ -2363,7 +2364,7 @@ cards:
     from: "398acb43-849ff065"
     name: "Pofuduk Pençe"
     base: "Rakibinin destesinden rastgele bir Birim çal ve eline ekle. Bedeli ({setCost})."
-    radiant: "Rakibinin destesinden rastgele bir Birim çal ve eline ekle. Bedeli ({setCost}) olur ve Işıltılı hale gelir."
+    radiant: "Rakibinin destesinden rastgele bir Birim çal ve eline ekle. Bedeli ({setCost}) olur ve Işıltılı hâle gelir."
   classicplus-012-4:
     from: "04d03165-97836aad"
     name: "Pudra Püskürtme"
@@ -2554,8 +2555,8 @@ cards:
   classicplus-035:
     from: "769c309d-b2489c5e"
     name: "Sürüm Geri Alma"
-    base: "Takaslanabilir\n1, 2 veya 3 seç. Tahtayı o kadar tur önceki haline döndür."
-    radiant: "Takaslanabilir\n1, 2 veya 3 seç; ayrıca kendi tarafını, rakibinin tarafını veya ikisini birden seç. Tahtanın o kısmını o kadar tur önceki haline döndür."
+    base: "Takaslanabilir\n1, 2 veya 3 seç. Tahtayı o kadar tur önceki hâline döndür."
+    radiant: "Takaslanabilir\n1, 2 veya 3 seç; ayrıca kendi tarafını, rakibinin tarafını veya ikisini birden seç. Tahtanın o kısmını o kadar tur önceki hâline döndür."
   classicplus-036:
     from: "4c2dbc4c-64ebb26f"
     name: "Kemik Çağrısı"
@@ -2649,7 +2650,7 @@ cards:
     radiant: "Rastgele {casts} Büyü yap. Turu bitir."
   classicplus-048:
     from: "e0b0a31e-2ac2d0d3"
-    name: "Jlockeed Lobici"
+    name: "Jlockeed Lobicisi"
     base: "Savunamaz\nSon Nefes: Eline rastgele bir Jlockeed kartı ekle. Bedeli ({setCost})."
     radiant: "Son Nefes: Eline rastgele bir Işıltılı Jlockeed kartı ekle. Bedeli ({setCost})."
   classicplus-049:
@@ -2660,8 +2661,8 @@ cards:
   classicplus-050:
     from: "a3140222-dd59ade8"
     name: "Uyumlu Büyüme"
-    base: "Çekildiğinde yapılır: Rakibinden daha az Birim kontrol ediyorsan tüm Birimlere −{debuff}/−{debuff} ver. Aksi halde tüm Birimlere +{buff}/+{buff} ver. Rakibin gelecek tur {oppMana} mana kazanır."
-    radiant: "Çekildiğinde yapılır: Rakibinden daha az Birim kontrol ediyorsan düşman Birimlere −{debuff}/−{debuff} ver. Aksi halde kendi Birimlerine +{buff}/+{buff} ver. Rakibin gelecek tur {oppMana} mana kazanır."
+    base: "Çekildiğinde yapılır: Rakibinden daha az Birim kontrol ediyorsan tüm Birimlere −{debuff}/−{debuff} ver. Aksi hâlde tüm Birimlere +{buff}/+{buff} ver. Rakibin gelecek tur {oppMana} mana kazanır."
+    radiant: "Çekildiğinde yapılır: Rakibinden daha az Birim kontrol ediyorsan düşman Birimlere −{debuff}/−{debuff} ver. Aksi hâlde kendi Birimlerine +{buff}/+{buff} ver. Rakibin gelecek tur {oppMana} mana kazanır."
   classicplus-051:
     from: "8544ef57-ff116849"
     name: "Jlockeed J15 Savaş Uçağı"
@@ -2976,9 +2977,9 @@ cards:
     radiant: "Zırh 4\nTur sonunda: Düşman kahramana {damage} hasar ver. Sonra bu hasar kalıcı olarak {growth} artar."
   meditative-014:
     from: "97d902d9-cdf2eb48"
-    name: "Yüce Vakit"
-    base: "Destenden sıra numarası asal olan {draws} kart çek."
-    radiant: "Destenden sıra numarası asal olan her kartı çek."
+    name: "Asal Vakit"
+    base: "Destenden kart numarası asal olan {draws} kart çek."
+    radiant: "Destenden kart numarası asal olan her kartı çek."
   meditative-015:
     from: "87dfa232-8dc53687"
     name: "Kokuşuk Steven"
@@ -3072,8 +3073,8 @@ cards:
   meditative-030:
     from: "010db596-78442537"
     name: "Dönek E-Kedicik"
-    base: "Tur sonunda: Rakibinin daha yüksek bedelli bir kalıcı kartı varsa bu kartın kontrolü ona geçer. Aksi halde destene bir Aşk Bombası karıştır."
-    radiant: "Tur sonunda: Rakibinin daha yüksek bedelli bir kalıcı kartı ve daha büyük bir destesi varsa bu kartın kontrolü ona geçer. Aksi halde destene bir Işıltılı Aşk Bombası karıştır."
+    base: "Tur sonunda: Rakibinin daha yüksek bedelli bir kalıcı kartı varsa bu kartın kontrolü ona geçer. Aksi hâlde destene bir Aşk Bombası karıştır."
+    radiant: "Tur sonunda: Rakibinin daha yüksek bedelli bir kalıcı kartı ve daha büyük bir destesi varsa bu kartın kontrolü ona geçer. Aksi hâlde destene bir Işıltılı Aşk Bombası karıştır."
   meditative-030-1:
     from: "8c7615bb-7138c5c9"
     name: "Aşk Bombası"
@@ -3107,8 +3108,8 @@ cards:
   meditative-036:
     from: "ec0d949a-ce737874"
     name: "Çin Peptitleri"
-    base: "Bir Birim seç. %50 şansla: Onu {times} kez güçlendir. Aksi halde onu yok et."
-    radiant: "Şanslı 1\nBir Birim seç. %50 şansla: Onu {times} kez güçlendir. Aksi halde onu yok et."
+    base: "Bir Birim seç. %50 şansla: Onu {times} kez güçlendir. Aksi hâlde onu yok et."
+    radiant: "Şanslı 1\nBir Birim seç. %50 şansla: Onu {times} kez güçlendir. Aksi hâlde onu yok et."
   meditative-037:
     from: "44154c58-ea02e75b"
     name: "Şişede Çin"
@@ -3360,7 +3361,7 @@ cards:
     radiant: "Biçme\nBu kart bir Birime her hasar verdiğinde o Birimi sürgüne gönder."
   meditative-073:
     from: "a28ff393-ccda27fd"
-    name: "Tabak Doldurucu"
+    name: "Plaka Yükleyici"
     base: "Savaş Narası: Sahadaki her Zırh için +{per}/+{per} kazanır, kahramanlarınki dahil."
     radiant: "Savaş Narası: Sahadaki her Zırh için +{per}/+{per} kazanır, kahramanlarınki dahil."
     previews:
@@ -3382,7 +3383,7 @@ cards:
     radiant: "Rakibinin elindeki her kartı işaretle. Sonraki turunun başında, hâlâ rakibinin elinde olan her işaretli kartı çal."
   meditative-077:
     from: "588839ad-e423b2c6"
-    name: "Toplu Güçlendirici"
+    name: "Toptan Kart Paketi"
     base: "Elini rastgele Sıradan kartlarla doldur."
     radiant: "Elini rastgele Işıltılı Sıradan kartlarla doldur."
   meditative-078:
@@ -3495,11 +3496,11 @@ cards:
   meditative-095:
     from: "48bd64c7-da6736fe"
     name: "Kaosun Çağrısı (Meditatif Sürüm)"
-    base: "Rastgele bir etki: Elini tek bir kartta birleştir ve eline onun 1 kopyasını ekle, ikisinin de bedeli (1); eline bedelleri (0) olan rastgele 2 Çin kartı ekle; eline rastgele 2 Yüce kart ekle; kahramanın 10 Zırh kazanır; bir Yeşim Güzeli çağır; rastgele 2 Övgülü kart çağır; her düşman kalıcı kartı geri gönder, sonra geri gönderilen her kartı nerfle; bir Çin Golem çağır; oyunun geri kalanında her turunun başında rastgele bir Kaosun Çağrısı yap; rastgele bir Kaosun Çağrısı yap."
-    radiant: "Listedeki sırayla işleyen üç farklı rastgele etki: Elini tek bir kartta birleştir ve eline onun 1 kopyasını ekle, ikisinin de bedeli (1); eline bedelleri (0) olan rastgele 2 Çin kartı ekle; eline rastgele 2 Yüce kart ekle; kahramanın 10 Zırh kazanır; bir Yeşim Güzeli çağır; rastgele 2 Övgülü kart çağır; her düşman kalıcı kartı geri gönder, sonra geri gönderilen her kartı nerfle; bir Çin Golem çağır; oyunun geri kalanında her turunun başında rastgele bir Kaosun Çağrısı yap; rastgele bir Kaosun Çağrısı yap."
+    base: "Rastgele bir etki: Elini tek bir kartta birleştir ve eline onun 1 kopyasını ekle, ikisinin de bedeli (1); eline bedelleri (0) olan rastgele 2 Çin kartı ekle; eline rastgele 2 Yüce kart ekle; kahramanın 10 Zırh kazanır; bir Yeşim Güzeli çağır; rastgele 2 Övgülü kart çağır; her düşman kalıcı kartı geri gönder, sonra geri gönderilen her kartı nerfle; bir Çin Golemi çağır; oyunun geri kalanında her turunun başında rastgele bir Kaosun Çağrısı yap; rastgele bir Kaosun Çağrısı yap."
+    radiant: "Listedeki sırayla işleyen üç farklı rastgele etki: Elini tek bir kartta birleştir ve eline onun 1 kopyasını ekle, ikisinin de bedeli (1); eline bedelleri (0) olan rastgele 2 Çin kartı ekle; eline rastgele 2 Yüce kart ekle; kahramanın 10 Zırh kazanır; bir Yeşim Güzeli çağır; rastgele 2 Övgülü kart çağır; her düşman kalıcı kartı geri gönder, sonra geri gönderilen her kartı nerfle; bir Çin Golemi çağır; oyunun geri kalanında her turunun başında rastgele bir Kaosun Çağrısı yap; rastgele bir Kaosun Çağrısı yap."
   meditative-095-1:
     from: "0f68a768-45da0dce"
-    name: "Çin Golem"
+    name: "Çin Golemi"
     base: "Atılma, Zırh Delme, Biçme, Zehirli\nBu kart her Birim yok ettiğinde rakibinin destesine {viruses} Süper Virüs karıştır."
     radiant: "Atılma, Rüzgar Öfkesi, Zırh Delme, Biçme, Zehirli\nBu kart her Birim yok ettiğinde rakibinin destesine {viruses} Işıltılı Süper Virüs karıştır."
   meditative-096:
@@ -3516,7 +3517,7 @@ cards:
       "the cards that went on this journey": "Bu yolculuğa çıkan kartları"
   meditative-097:
     from: "901e1a54-8d9a1d60"
-    name: "Jlockeed'in Kötü Taslakları"
+    name: "Jlockeed'in Kötücül Planları"
     base: "Bir bina keşfet: Boş Arsa, Dilek Kuyusu, Okul, Mega Kilise, Sığınak, Üniversite, Çin Seddi, Hapishane ya da Jlockeed Genel Merkezi.\nPlanı parça parça tamamla."
     radiant: "Bir Işıltılı bina keşfet: Boş Arsa, Dilek Kuyusu, Okul, Mega Kilise, Sığınak, Üniversite, Çin Seddi, Hapishane ya da Jlockeed Genel Merkezi.\nIşıltılı planı parça parça tamamla."
   meditative-097-1:
@@ -3557,8 +3558,8 @@ cards:
   meditative-097-8:
     from: "db881336-4c04c46e"
     name: "Hapishane"
-    base: "Kurban 2\nRakibin bir Birim oynadıktan sonra: %{chance} şansla onu bu kartın altına istifle. Onu sen kontrol edersin."
-    radiant: "Kurban 2, Şanslı 1\nRakibin bir Birim oynadıktan sonra: %{chance} şansla onu bu kartın altına istifle. Onu sen kontrol edersin."
+    base: "Kurban 2\nRakibin bir Birim oynadıktan sonra: %{chance} şansla onu bu kartın altına koy. Onu sen kontrol edersin."
+    radiant: "Kurban 2, Şanslı 1\nRakibin bir Birim oynadıktan sonra: %{chance} şansla onu bu kartın altına koy. Onu sen kontrol edersin."
   meditative-097-9:
     from: "77c323f1-c4eb5534"
     name: "Jlockeed Genel Merkezi"
@@ -3576,7 +3577,7 @@ cards:
     radiant: "Aura: Büyülerin Gizlenme taşır. Kapalı kurduğun Büyüler hem kurulunca hem açılınca çözümlenir. Açtığın Büyüler Yankı +{echo} taşır.\nSavaş Narası: {draw} kart çek."
   meditative-100:
     from: "e250f71c-6a00f6a5"
-    name: "Gresçi"
+    name: "Briyantinli"
   meditative-101:
     from: "4708c8bc-2e01305a"
     name: "Gachakolik"
@@ -3773,7 +3774,7 @@ cards:
     from: "3725ac79-90582431"
     name: "Meteor"
     base: "Bir Birime {damage} hasar ver, fazlası yanındaki Birimlere ezip geçer. Bölgesini kilitle."
-    radiant: "Bir Birime {damage} hasar ver, fazlası yanındaki Birimlere, sonra da kahramanına ezip geçer. Bölgesini kilitle."
+    radiant: "Bir Birime {damage} hasar ver, fazlası yanındaki Birimlere, sonra da o Birimin tarafındaki kahramana ezip geçer. Bölgesini kilitle."
   stinkyscape-004:
     from: "37d8a3bb-23d565ae"
     name: "Olivian Enginliği"
@@ -3808,7 +3809,7 @@ cards:
     from: "b5c3b14b-4cef12d1"
     name: "Büyük Çöküş"
     base: "Her Kaosun Çağrısı kartından birer tane yap."
-    radiant: "Her Kaosun Çağrısı kartının Işıltılı halinden birer tane yap."
+    radiant: "Her Kaosun Çağrısı kartının Işıltılı hâlinden birer tane yap."
   stinkyscape-005:
     from: "07edf151-89407e26"
     name: "Maskesiz Mazoşizm"
@@ -4042,7 +4043,7 @@ cards:
   stinkyscape-036:
     from: "03b430c0-813bc523"
     name: "Drone Çekirdeği X"
-    base: "Artan mana bedeli düşürür.\nDrone Savaş Gemisi'nı çağır."
+    base: "Artan mana bedeli düşürür.\nDrone Savaş Gemisi'ni çağır."
     radiant: "Artan mana bedeli düşürür.\nBir Işıltılı Drone Savaş Gemisi çağır."
   stinkyscape-037:
     from: "d2f89cff-cc209a5d"
@@ -4083,7 +4084,7 @@ cards:
     from: "26a27f04-a3ba9671"
     name: "Büyük Ataş Teorisi I"
     base: "Eline bir Drone Çekirdeği I ekle. Oyunun geri kalanında, her Drone Çekirdeği kademesini ilk kez oynadığında eline sonraki kademeyi ekle."
-    radiant: "Eline bir Işıltılı Drone Çekirdeği I ekle. Oyunun geri kalanında, her Drone Çekirdeği kademesini ilk kez oynadığında eline sonraki kademenin Işıltılı halini ekle."
+    radiant: "Eline bir Işıltılı Drone Çekirdeği I ekle. Oyunun geri kalanında, her Drone Çekirdeği kademesini ilk kez oynadığında eline sonraki kademenin Işıltılı hâlini ekle."
   stinkyscape-045:
     from: "954fdae7-bb3d3be2"
     name: "Drone Komutanı"
@@ -4606,8 +4607,8 @@ cards:
   stinkyscape-139:
     from: "4d1f3598-5a70f9c9"
     name: "Solucan Deliği"
-    base: "Rakibin yalnızca kendi tarafını hedefleyen bir Büyü oynadığında açılır: Ona karşı koy ve onu yalnızca senin tarafını hedefleyerek kendin yap."
-    radiant: "Rakibin yalnızca kendi tarafını hedefleyen bir Büyü oynadığında açılır: Ona karşı koy, onu Işıltılı yap ve yalnızca senin tarafını hedefleyerek kendin yap."
+    base: "Rakibin yalnızca kendi tarafını hedefleyen bir Büyü oynadığında açılır: Ona karşı koy ve onu yalnızca kendi tarafını hedefleyerek kendin yap."
+    radiant: "Rakibin yalnızca kendi tarafını hedefleyen bir Büyü oynadığında açılır: Ona karşı koy, onu Işıltılı yap ve yalnızca kendi tarafını hedefleyerek kendin yap."
   stinkyscape-140:
     from: "517c158e-35e402ef"
     name: "Atılma Jetonu Fırlatıcı"
@@ -4686,8 +4687,8 @@ cards:
   stinkyscape-151:
     from: "f0554cf5-fc48e793"
     name: "Kaosun Çağrısı (Scape Sürümü)"
-    base: "Rastgele bir etki: Sahanın senin tarafını on Anomaliden rastgele biriyle değiştir; bir Drone Korveti ve bir Drone Önleyici çağır; tahtanı sürgüne gönder, sonra Drone Savaş Gemisi'nı çağır; eline Temel Sistem, Güvenli Sistem, Güvensiz Sistem ve Vahşi Sistem arasından rastgele 2 farklı Işıltılı kart ekle, bedelleri (0); eline rastgele 3 Yıldız Gemisi Parçası ekle, bedelleri (0); bölgelerine, oradaki kartların da üstüne, 8 Drone Önleyici çağır; rastgele 2 Yıldız Gemisi Parçasını Uykudaki Yıldız Gemisi kartınla birleştir, sonra onu fırlat; eline rastgele 3 Silah ekle, bedelleri (0); oyunun geri kalanında Pazar sana her tur 20 Krediye bir Kaosun Çağrısı sunar ve her turunun başında 20 Kredi kazanırsın; rastgele bir Kaosun Çağrısı yap."
-    radiant: "Listedeki sırayla işleyen üç farklı rastgele etki: Sahanın senin tarafını on Anomaliden rastgele biriyle değiştir; bir Drone Korveti ve bir Drone Önleyici çağır; tahtanı sürgüne gönder, sonra Drone Savaş Gemisi'nı çağır; eline Temel Sistem, Güvenli Sistem, Güvensiz Sistem ve Vahşi Sistem arasından rastgele 2 farklı Işıltılı kart ekle, bedelleri (0); eline rastgele 3 Yıldız Gemisi Parçası ekle, bedelleri (0); bölgelerine, oradaki kartların da üstüne, 8 Drone Önleyici çağır; rastgele 2 Yıldız Gemisi Parçasını Uykudaki Yıldız Gemisi kartınla birleştir, sonra onu fırlat; eline rastgele 3 Silah ekle, bedelleri (0); oyunun geri kalanında Pazar sana her tur 20 Krediye bir Kaosun Çağrısı sunar ve her turunun başında 20 Kredi kazanırsın; rastgele bir Kaosun Çağrısı yap."
+    base: "Rastgele bir etki: Sahanın senin tarafını on Anomaliden rastgele biriyle değiştir; bir Drone Korveti ve bir Drone Önleyici çağır; tahtanı sürgüne gönder, sonra Drone Savaş Gemisi'ni çağır; eline Temel Sistem, Güvenli Sistem, Güvensiz Sistem ve Vahşi Sistem arasından rastgele 2 farklı Işıltılı kart ekle, bedelleri (0); eline rastgele 3 Yıldız Gemisi Parçası ekle, bedelleri (0); bölgelerine, oradaki kartların da üstüne, 8 Drone Önleyici çağır; rastgele 2 Yıldız Gemisi Parçasını Uykudaki Yıldız Gemisi kartınla birleştir, sonra onu fırlat; eline rastgele 3 Silah ekle, bedelleri (0); oyunun geri kalanında Pazar sana her tur 20 Krediye bir Kaosun Çağrısı sunar ve her turunun başında 20 Kredi kazanırsın; rastgele bir Kaosun Çağrısı yap."
+    radiant: "Listedeki sırayla işleyen üç farklı rastgele etki: Sahanın senin tarafını on Anomaliden rastgele biriyle değiştir; bir Drone Korveti ve bir Drone Önleyici çağır; tahtanı sürgüne gönder, sonra Drone Savaş Gemisi'ni çağır; eline Temel Sistem, Güvenli Sistem, Güvensiz Sistem ve Vahşi Sistem arasından rastgele 2 farklı Işıltılı kart ekle, bedelleri (0); eline rastgele 3 Yıldız Gemisi Parçası ekle, bedelleri (0); bölgelerine, oradaki kartların da üstüne, 8 Drone Önleyici çağır; rastgele 2 Yıldız Gemisi Parçasını Uykudaki Yıldız Gemisi kartınla birleştir, sonra onu fırlat; eline rastgele 3 Silah ekle, bedelleri (0); oyunun geri kalanında Pazar sana her tur 20 Krediye bir Kaosun Çağrısı sunar ve her turunun başında 20 Kredi kazanırsın; rastgele bir Kaosun Çağrısı yap."
   stinkyscape-152:
     from: "504394c8-5c76d3d8"
     name: "Mabet"
@@ -4717,9 +4718,9 @@ cards:
     radiant: "Eline rastgele bir Işıltılı Katalizör kartı ekle. Bu kartı destene karıştır."
   stinkyscape-157:
     from: "9bfc7332-2e021cb0"
-    name: "Eldiven"
-    base: "Çürüme 3\nAura: Ortadaki 3 koridor bir Eldivenin içinde hapsolur. Oradaki Birimler yalnızca birbirlerine saldırabilir ve yalnızca birbirlerinden saldırı alabilir."
-    radiant: "Çürüme 3\nAura: Ortadaki 3 koridor bir Eldivenin içinde hapsolur. Oradaki Birimler yalnızca birbirlerine saldırabilir ve yalnızca birbirlerinden saldırı alabilir.\nEtkinleştir: Birini seç: bu karta +{brittleGain} Çürüme ver veya bu kartı kurban et."
+    name: "Arena"
+    base: "Çürüme 3\nAura: Ortadaki 3 koridor bir Arenanın içinde hapsolur. Oradaki Birimler yalnızca birbirlerine saldırabilir ve yalnızca birbirlerinden saldırı alabilir."
+    radiant: "Çürüme 3\nAura: Ortadaki 3 koridor bir Arenanın içinde hapsolur. Oradaki Birimler yalnızca birbirlerine saldırabilir ve yalnızca birbirlerinden saldırı alabilir.\nEtkinleştir: Birini seç: bu karta +{brittleGain} Çürüme ver veya bu kartı kurban et."
   stinkyscape-158:
     from: "a153229f-31e79e9b"
     name: "Stratos Sürüsü"
@@ -4946,8 +4947,8 @@ cards:
   stinkyscape-t-ai-07:
     from: "3d2bdd55-118614c1"
     name: "Savaş Altyordamı"
-    base: "Savaş Narası: Öteki Birimlerinin her birine rastgele bir Savaş anahtar kelimesi ver."
-    radiant: "Savaş Narası: Öteki Birimlerinin her birine rastgele 2 Savaş anahtar kelimesi ver."
+    base: "Savaş Narası: Öteki Birimlerinin her birine rastgele bir savaş anahtar kelimesi ver."
+    radiant: "Savaş Narası: Öteki Birimlerinin her birine rastgele 2 savaş anahtar kelimesi ver."
   stinkyscape-t-ai-08:
     from: "9953288e-fd54ba5e"
     name: "Drone Bağlantısı"
@@ -5156,11 +5157,11 @@ cards:
   traininggrounds-039:
     from: "5697387e-5aee02b3"
     name: "Kaosun Çağrısı (Eğitim Alanı Sürümü)"
-    base: "Rastgele bir etki: 2 Atılma Jetonu çağır, sonra sahadaki, elindeki ve destendeki Birimlerine Kışkırtma ve Kutsal Kalkan ver; elini Goetzmann Game Design ile doldur ve 2 mana yenile; eline rastgele 3 Eğitim Alanı kartı ekle, bedelleri (1), ve 2 mana kazan; 4 mana kazan ve 2 kart çek; rastgele 3 Eğitim Alanı kalıcı kartı çağır; eline rastgele 2 Işıltılı Eğitim Alanı kartı ekle, bedelleri (1), ve 1 mana kazan; 3 Atılma Jetonu çağır ve oyunun geri kalanında Birimlerin Atılma ve Zırh Delme taşır; bir Eğitim Alanı Golem çağır; oyunun geri kalanında her turunun başında eline rastgele bir Işıltılı Kaosun Çağrısı ekle; rastgele bir Kaosun Çağrısı yap."
-    radiant: "Listedeki sırayla işleyen üç farklı rastgele etki: 2 Atılma Jetonu çağır, sonra sahadaki, elindeki ve destendeki Birimlerine Kışkırtma ve Kutsal Kalkan ver; elini Goetzmann Game Design ile doldur ve 2 mana yenile; eline rastgele 3 Eğitim Alanı kartı ekle, bedelleri (1), ve 2 mana kazan; 4 mana kazan ve 2 kart çek; rastgele 3 Eğitim Alanı kalıcı kartı çağır; eline rastgele 2 Işıltılı Eğitim Alanı kartı ekle, bedelleri (1), ve 1 mana kazan; 3 Atılma Jetonu çağır ve oyunun geri kalanında Birimlerin Atılma ve Zırh Delme taşır; bir Eğitim Alanı Golem çağır; oyunun geri kalanında her turunun başında eline rastgele bir Işıltılı Kaosun Çağrısı ekle; rastgele bir Kaosun Çağrısı yap."
+    base: "Rastgele bir etki: 2 Atılma Jetonu çağır, sonra sahadaki, elindeki ve destendeki Birimlerine Kışkırtma ve Kutsal Kalkan ver; elini Goetzmann Game Design ile doldur ve 2 mana yenile; eline rastgele 3 Eğitim Alanı kartı ekle, bedelleri (1), ve 2 mana kazan; 4 mana kazan ve 2 kart çek; rastgele 3 Eğitim Alanı kalıcı kartı çağır; eline rastgele 2 Işıltılı Eğitim Alanı kartı ekle, bedelleri (1), ve 1 mana kazan; 3 Atılma Jetonu çağır ve oyunun geri kalanında Birimlerin Atılma ve Zırh Delme taşır; bir Eğitim Alanı Golemi çağır; oyunun geri kalanında her turunun başında eline rastgele bir Işıltılı Kaosun Çağrısı ekle; rastgele bir Kaosun Çağrısı yap."
+    radiant: "Listedeki sırayla işleyen üç farklı rastgele etki: 2 Atılma Jetonu çağır, sonra sahadaki, elindeki ve destendeki Birimlerine Kışkırtma ve Kutsal Kalkan ver; elini Goetzmann Game Design ile doldur ve 2 mana yenile; eline rastgele 3 Eğitim Alanı kartı ekle, bedelleri (1), ve 2 mana kazan; 4 mana kazan ve 2 kart çek; rastgele 3 Eğitim Alanı kalıcı kartı çağır; eline rastgele 2 Işıltılı Eğitim Alanı kartı ekle, bedelleri (1), ve 1 mana kazan; 3 Atılma Jetonu çağır ve oyunun geri kalanında Birimlerin Atılma ve Zırh Delme taşır; bir Eğitim Alanı Golemi çağır; oyunun geri kalanında her turunun başında eline rastgele bir Işıltılı Kaosun Çağrısı ekle; rastgele bir Kaosun Çağrısı yap."
   traininggrounds-039-1:
     from: "a37b2d8a-b82d49ca"
-    name: "Eğitim Alanı Golem"
+    name: "Eğitim Alanı Golemi"
     base: "Atılma, Kışkırtma, Zırh Delme, Kutsal Kalkan, Zırh 8"
     radiant: "Atılma, Kışkırtma, Zırh Delme, Kutsal Kalkan, Zırh 16"
   traininggrounds-040:
@@ -5228,7 +5229,7 @@ cards:
     radiant: "Bir düşman Birimi çal. Aşırı Yük ({loss})."
   traininggrounds-053:
     from: "41376bf9-1b45419f"
-    name: "Miras: Önyargılı Doktora Sonrası"
+    name: "Miras: Önyargılı Postdok"
     base: "Savaş Narası: Sahadaki bir İnsan Birimi seç. Onun susturulmuş bir kopyasını çağır."
     radiant: "Savaş Narası: Sahadaki herhangi bir Birimi seç. Onun susturulmuş bir kopyasını çağır."
   traininggrounds-054:
@@ -5433,7 +5434,7 @@ cards:
   stinkyscapeplus-028:
     from: "3c0d8683-65789089"
     name: "Zombi Kutusu"
-    base: "Elini nerfle. Uykuda bir Gargantuar çağır."
+    base: "Elini nerfle. Uykudaki bir Gargantuar çağır."
     radiant: "Elini nerfle. Bir Işıltılı Gargantuar çağır."
   stinkyscapeplus-029:
     from: "dadee5d9-86fc1383"
@@ -5593,7 +5594,7 @@ cards:
     radiant: "Esneklik\nTur başında: Eline bir Işıltılı Mineral ve bir Işıltılı Kaynak ekle."
   stinkyscapeplus-059:
     from: "3ab6e411-e815f053"
-    name: "Kütle Sürücü"
+    name: "Kütle Fırlatıcı"
     base: "Etkinleştir: {count} tur sonra eline rastgele {cards} Mineral veya Kaynak ekle. Minerallerin bedeli ({setCost})."
     radiant: "Etkinleştir: {count} tur sonra eline rastgele {cards} Işıltılı Mineral veya Işıltılı Kaynak ekle. Minerallerin bedeli ({setCost})."
   stinkyscapeplus-060:
@@ -5824,7 +5825,7 @@ cards:
     radiant: "Eline rastgele {cards} Işıltılı S seviyesi kart ekle (hiç yoksa A seviyesi). Bedelleri ({discount}) azalır."
   stinkyscapeplus-098:
     from: "e7367275-dc233705"
-    name: "Lanetli Gemi"
+    name: "Bahtsız Çift"
     base: "Eline rastgele bir çift ekle, her uca bir kart: iKwzki ve Shockwave447; Shadiris ve xxFreshJack; ya da Tylannt ve Siva 1. Buluştuklarında ikisi de Işıltılı olur."
     radiant: "Eline rastgele bir çift ekle, her uca bir kart: iKwzki ve Shockwave447; Shadiris ve xxFreshJack; ya da Tylannt ve Siva 1. Buluştuklarında ikisi de Işıltılı olur ve bedelleri ({setCost}) olur."
   stinkyscapeplus-099:
@@ -5876,7 +5877,7 @@ cards:
     radiant: "Savunamaz, Menzilli, Zırh Delme, Zırh 6\nSaldırıları bu koridordaki düşman Birimlere {sweepLane} kat, yandaki koridorlardakilere {sweepAdjacent} kat hasar verir."
   stinkyscapeplus-108:
     from: "bc9b0b54-3909b3b1"
-    name: "Sürücü"
+    name: "Sürü Topu"
     base: "Esneklik, Menzilli, Biçme, Zırh 2"
     radiant: "Esneklik, Menzilli, Zırh Delme, Biçme, Zırh 4"
   stinkyscapeplus-109:
@@ -6079,8 +6080,8 @@ cards:
   stinkyscapeplus-142:
     from: "465e77b0-1e6ca19e"
     name: "Kaosun Çağrısı (Mindustrial-Sürü Sürümü)"
-    base: "Rastgele bir etki: Eline rastgele {card} Büyük Ataş Teorisi kartı ekle, bedelleri (0), 2 mana yenile; eline rastgele {card2} (2) bedelli Birim ekle, onları iki kez güçlendir, bedelleri (0); (3) veya daha fazla bedelli rastgele iki Işıltılı Birim çağır, onları Devasa yap; rastgele {card3} Jlockeed kartı çağır veya yap; eline rastgele {card4} Son Durak kartı ekle, {replenish} mana yenile; eline Toxopid ekle, bedeli ({toxopidCost}); tüm düşmanlara {toxic} Toksin ve {burn} Yanık ver; oyunun geri kalanında bir Yıldız Gemisi fırlattığında rastgele bir Kaosun Çağrısı yap ve rastgele bir (2) bedelli Silah çağır; bir Mindustrial Golem ve bir Sürü Golem çağır; rastgele bir Kaosun Çağrısı yap."
-    radiant: "Listedeki sırayla işleyen üç farklı rastgele etki: Eline rastgele {card} Büyük Ataş Teorisi kartı ekle, bedelleri (0), 2 mana yenile; eline rastgele {card2} (2) bedelli Birim ekle, onları iki kez güçlendir, bedelleri (0); (3) veya daha fazla bedelli rastgele iki Işıltılı Birim çağır, onları Devasa yap; rastgele {card3} Jlockeed kartı çağır veya yap; eline rastgele {card4} Son Durak kartı ekle, {replenish} mana yenile; eline Toxopid ekle, bedeli ({toxopidCost}); tüm düşmanlara {toxic} Toksin ve {burn} Yanık ver; oyunun geri kalanında bir Yıldız Gemisi fırlattığında rastgele bir Kaosun Çağrısı yap ve rastgele bir (2) bedelli Silah çağır; bir Mindustrial Golem ve bir Sürü Golem çağır; rastgele bir Kaosun Çağrısı yap."
+    base: "Rastgele bir etki: Eline rastgele {card} Büyük Ataş Teorisi kartı ekle, bedelleri (0), 2 mana yenile; eline rastgele {card2} (2) bedelli Birim ekle, onları iki kez güçlendir, bedelleri (0); (3) veya daha fazla bedelli rastgele iki Işıltılı Birim çağır, onları Devasa yap; rastgele {card3} Jlockeed kartı çağır veya yap; eline rastgele {card4} Son Durak kartı ekle, {replenish} mana yenile; eline Toxopid ekle, bedeli ({toxopidCost}); tüm düşmanlara {toxic} Toksin ve {burn} Yanık ver; oyunun geri kalanında bir Yıldız Gemisi fırlattığında rastgele bir Kaosun Çağrısı yap ve rastgele bir (2) bedelli Silah çağır; bir Mindustrial Golem ve bir Sürü Golemi çağır; rastgele bir Kaosun Çağrısı yap."
+    radiant: "Listedeki sırayla işleyen üç farklı rastgele etki: Eline rastgele {card} Büyük Ataş Teorisi kartı ekle, bedelleri (0), 2 mana yenile; eline rastgele {card2} (2) bedelli Birim ekle, onları iki kez güçlendir, bedelleri (0); (3) veya daha fazla bedelli rastgele iki Işıltılı Birim çağır, onları Devasa yap; rastgele {card3} Jlockeed kartı çağır veya yap; eline rastgele {card4} Son Durak kartı ekle, {replenish} mana yenile; eline Toxopid ekle, bedeli ({toxopidCost}); tüm düşmanlara {toxic} Toksin ve {burn} Yanık ver; oyunun geri kalanında bir Yıldız Gemisi fırlattığında rastgele bir Kaosun Çağrısı yap ve rastgele bir (2) bedelli Silah çağır; bir Mindustrial Golem ve bir Sürü Golemi çağır; rastgele bir Kaosun Çağrısı yap."
   stinkyscapeplus-142-1:
     from: "f2b6b70b-74c0c61a"
     name: "Mindustrial Golem"
@@ -6088,7 +6089,7 @@ cards:
     radiant: "Atılma, Menzilli\nBu kart saldırdıktan sonra rastgele bir Işıltılı Mindustrial kartı çağır; o kart saldıramaz."
   stinkyscapeplus-142-2:
     from: "64be667f-bd0423df"
-    name: "Sürü Golem"
+    name: "Sürü Golemi"
     base: "Atılma\nBu kart saldırdıktan sonra bu kartın bir kopyasını çağır."
     radiant: "Atılma\nBu kart saldırdıktan sonra bu kartın bir kopyasını çağır."
   stinkyscapeplus-143:
@@ -6388,7 +6389,7 @@ cards:
     radiant: "Elinin en solundaki ve en sağındaki kartların bedeli (2) azalır."
   stinkyscapeplus-t-ai-07:
     from: "23cfd54c-d6f0c007"
-    name: "KY Doğru Arama Botu"
+    name: "KY'nin Çizgi Arama Botu"
     base: "Savaş Narası: Bir düşman bölgesi seç. Bu kart ile o bölge arasındaki çizgide duran tüm Birimlere 2 hasar ver."
     radiant: "Savaş Narası: Bir düşman bölgesi seç. Bu kart ile o bölge arasındaki çizgide duran tüm Birimlere 4 hasar ver."
   felinorsvshumans-001:
@@ -6542,8 +6543,8 @@ cards:
   felinorsvshumans-027:
     from: "a8bc3a0e-c8542c7c"
     name: "Monstruo Kitabı"
-    base: "Eline rastgele bir Kaos Golem ekle."
-    radiant: "Eline rastgele bir Işıltılı Kaos Golem ekle."
+    base: "Eline rastgele bir Kaos Golemi ekle."
+    radiant: "Eline rastgele bir Işıltılı Kaos Golemi ekle."
   felinorsvshumans-028:
     from: "a80de58a-1e81ee08"
     name: "Tasarım İlkeleri Kitabı"
@@ -7007,16 +7008,16 @@ cards:
   felinorsvshumans-100:
     from: "bb07217c-2404f184"
     name: "Kaosun Çağrısı (Felinors vs. Humans Sürümü)"
-    base: "Rastgele bir etki: Son Nefes veya Yeniden Doğuş taşıyan rastgele {felinors} Felinor çağır; Aura taşıyan rastgele {humans} İnsan çağır; rakibinin sahadaki, elindeki ve destesindeki Birimlerine Kırılgan ver; rastgele {plagiarized} Çalıntı kart yap; tahtanı rastgele Işıltılı Felinorlarla, rakibinin tahtasını rastgele İnsanlarla doldur; tahtanı rastgele Işıltılı İnsanlarla, rakibinin tahtasını rastgele Felinorlarla doldur; rakibinin sahadaki ve elindeki Birimlerini Devasa yap; Dayanıklılık {durability} taşıyan bir Işıltılı Kaos Otomatı çağır; bir Felinor Golem ve bir İnsan Golem çağır; rastgele bir Kaosun Çağrısı yap."
-    radiant: "Listedeki sırayla işleyen üç farklı rastgele etki: Son Nefes veya Yeniden Doğuş taşıyan rastgele {felinors} Felinor çağır; Aura taşıyan rastgele {humans} İnsan çağır; rakibinin sahadaki, elindeki ve destesindeki Birimlerine Kırılgan ver; rastgele {plagiarized} Çalıntı kart yap; tahtanı rastgele Işıltılı Felinorlarla, rakibinin tahtasını rastgele İnsanlarla doldur; tahtanı rastgele Işıltılı İnsanlarla, rakibinin tahtasını rastgele Felinorlarla doldur; rakibinin sahadaki ve elindeki Birimlerini Devasa yap; Dayanıklılık {durability} taşıyan bir Işıltılı Kaos Otomatı çağır; bir Felinor Golem ve bir İnsan Golem çağır; rastgele bir Kaosun Çağrısı yap."
+    base: "Rastgele bir etki: Son Nefes veya Yeniden Doğuş taşıyan rastgele {felinors} Felinor çağır; Aura taşıyan rastgele {humans} İnsan çağır; rakibinin sahadaki, elindeki ve destesindeki Birimlerine Kırılgan ver; rastgele {plagiarized} Çalıntı kart yap; tahtanı rastgele Işıltılı Felinorlarla, rakibinin tahtasını rastgele İnsanlarla doldur; tahtanı rastgele Işıltılı İnsanlarla, rakibinin tahtasını rastgele Felinorlarla doldur; rakibinin sahadaki ve elindeki Birimlerini Devasa yap; Dayanıklılık {durability} taşıyan bir Işıltılı Kaos Otomatı çağır; bir Felinor Golemi ve bir İnsan Golemi çağır; rastgele bir Kaosun Çağrısı yap."
+    radiant: "Listedeki sırayla işleyen üç farklı rastgele etki: Son Nefes veya Yeniden Doğuş taşıyan rastgele {felinors} Felinor çağır; Aura taşıyan rastgele {humans} İnsan çağır; rakibinin sahadaki, elindeki ve destesindeki Birimlerine Kırılgan ver; rastgele {plagiarized} Çalıntı kart yap; tahtanı rastgele Işıltılı Felinorlarla, rakibinin tahtasını rastgele İnsanlarla doldur; tahtanı rastgele Işıltılı İnsanlarla, rakibinin tahtasını rastgele Felinorlarla doldur; rakibinin sahadaki ve elindeki Birimlerini Devasa yap; Dayanıklılık {durability} taşıyan bir Işıltılı Kaos Otomatı çağır; bir Felinor Golemi ve bir İnsan Golemi çağır; rastgele bir Kaosun Çağrısı yap."
   felinorsvshumans-100-1:
     from: "bb2b39c2-00c14c9d"
-    name: "Felinor Golem"
+    name: "Felinor Golemi"
     base: "Atılma, Yeniden Doğuş\nİnsanlara bağışık.\nBu kartın dövüştüğü her Birimi baştan çıkar."
     radiant: "Atılma, Biçme, Yeniden Doğuş\nİnsanlara bağışık.\nBu kartın dövüştüğü her Birimi baştan çıkar."
   felinorsvshumans-100-2:
     from: "490464f6-5f38a1cb"
-    name: "İnsan Golem"
+    name: "İnsan Golemi"
     base: "Atılma, Kışkırtma\nFelinorlara bağışık.\nAura: Öteki İnsanların +{buff}/+{buff} kazanır."
     radiant: "Atılma, Kışkırtma\nFelinorlara bağışık.\nAura: Öteki İnsanların +{buff}/+{buff} kazanır."
   felinorsvshumans-101:
@@ -7079,8 +7080,8 @@ cards:
   felinorsvshumans-112:
     from: "0d1db7e1-716ba188"
     name: "Jilliax Deluxe"
-    base: "Savaş Narası: (X) veya daha az bedelli bir Modül seç, sonra bir tane daha; her biri en yüksek bedelli dördün arasından. İkisini de bu karta kuşan.\nModüller: Özyineleme Modülü, Dayanıklılık Modülü, Zıvana Modülü, Yıldız Parçası Modülü, Pilon Modülü, Güç Modülü, Ağır Modül, Yardımcı Modül, İkiz Modül, Viral Modül, Kusursuz Modül, Zayıflatma Modülü ve Yok Edilemez Modül."
-    radiant: "Savaş Narası: (X) veya daha az bedelli bir Işıltılı Modül seç, sonra bir tane daha; her biri en yüksek bedelli dördün arasından. İkisini de bu karta kuşan.\nModüller: Özyineleme Modülü, Dayanıklılık Modülü, Zıvana Modülü, Yıldız Parçası Modülü, Pilon Modülü, Güç Modülü, Ağır Modül, Yardımcı Modül, İkiz Modül, Viral Modül, Kusursuz Modül, Zayıflatma Modülü ve Yok Edilemez Modül."
+    base: "Savaş Narası: (X) veya daha az bedelli bir Modül seç, sonra bir tane daha; her biri en yüksek bedelli dördün arasından. İkisini de bu karta kuşan.\nModüller: Özyineleme Modülü, Dayanıklılık Modülü, Zıvanadan Çıkmış Modül, Yıldız Parçası Modülü, Pilon Modülü, Güç Modülü, Ağır Modül, Yardımcı Modül, İkiz Modül, Viral Modül, Kusursuz Modül, Zayıflatma Modülü ve Yok Edilemez Modül."
+    radiant: "Savaş Narası: (X) veya daha az bedelli bir Işıltılı Modül seç, sonra bir tane daha; her biri en yüksek bedelli dördün arasından. İkisini de bu karta kuşan.\nModüller: Özyineleme Modülü, Dayanıklılık Modülü, Zıvanadan Çıkmış Modül, Yıldız Parçası Modülü, Pilon Modülü, Güç Modülü, Ağır Modül, Yardımcı Modül, İkiz Modül, Viral Modül, Kusursuz Modül, Zayıflatma Modülü ve Yok Edilemez Modül."
   felinorsvshumans-112-1:
     from: "aacf1c1d-82d9bd47"
     name: "Özyineleme Modülü"
@@ -7093,7 +7094,7 @@ cards:
     radiant: "Zırh 2"
   felinorsvshumans-112-3:
     from: "67e335b4-5c7fcef7"
-    name: "Zıvana Modülü"
+    name: "Zıvanadan Çıkmış Modül"
     base: "Tur sonunda: Kahramanına {damage} hasar ver."
     radiant: "Tur sonunda: Kahramanına {damage} hasar ver."
   felinorsvshumans-112-4:
@@ -7874,8 +7875,8 @@ cards:
   vainglorious-004-2:
     from: "bd678b03-971a2c8f"
     name: "Orman Mobil Kaybedeni"
-    base: "Saldıramaz, Zehirli\nTur sonunda: Pareto Optimal düşmana saldır."
-    radiant: "Saldıramaz, Zırh Delme, Zehirli\nTur sonunda: Pareto Optimal düşmana saldır."
+    base: "Saldıramaz, Zehirli\nTur sonunda: Bu kart Pareto Optimal düşmana saldırır."
+    radiant: "Saldıramaz, Zırh Delme, Zehirli\nTur sonunda: Bu kart Pareto Optimal düşmana saldırır."
   vainglorious-004-3:
     from: "4c7c6ab4-f8a3ebe5"
     name: "Orta Koridor Mobil Kaybedeni"
@@ -8010,7 +8011,7 @@ cards:
     radiant: "Etkinleştir: Bir dost Birime bu tur İlk Vuruş ver. Rastgele düşman Birimlere {attacks} kez saldırır.\nAura: Birimlerin Kritik +{crit} kazanır."
   vainglorious-026:
     from: "180369b8-b9bc6815"
-    name: "Tiranın Tekgözlüğü"
+    name: "Tiranın Tek Gözlüğü"
     base: "Aura: Birimlerin Kritik +{crit} kazanır."
     radiant: "Aura: Birimlerin Kritik +{crit} kazanır."
   vainglorious-027:
@@ -8070,8 +8071,8 @@ cards:
   vainglorious-037:
     from: "64fcda1d-f5e67e19"
     name: "Ardan"
-    base: "Savaş Narası: Eldiven kartını yap.\nAura: Bu kart Eldiven içindeyken Yok Edilemez olur."
-    radiant: "Savaş Narası: Bir Işıltılı Eldiven yap.\nAura: Bu kart Eldiven içindeyken Yok Edilemez olur."
+    base: "Savaş Narası: Arena kartını yap.\nAura: Bu kart Arena içindeyken Yok Edilemez olur."
+    radiant: "Savaş Narası: Bir Işıltılı Arena yap.\nAura: Bu kart Arena içindeyken Yok Edilemez olur."
   vainglorious-038:
     from: "eb65111a-3342449f"
     name: "Miho"
@@ -8362,8 +8363,8 @@ cards:
   vainglorious-080-5:
     from: "dd7384b5-1665339e"
     name: "Mekanik Kırılma mk3"
-    base: "Üretilirken rastgele belirlenen biri: Oyunun Hali ve Kaya kartlarını Savunma Pozisyonunda çağır, Kışkırtmaları işler; eline API Anahtarı Avı ve Kıyamet Zarı ekle ve oyunun geri kalanında şansın sonsuz olsun; bir Füzyotron-3000 çağır ve Savaş Narasını tetikle; veya tahtanı en güçlü Birimlerle doldur."
-    radiant: "Birini seç: Oyunun Hali ve Kaya kartlarını Savunma Pozisyonunda çağır, Kışkırtmaları işler; eline API Anahtarı Avı ve Kıyamet Zarı ekle ve oyunun geri kalanında şansın sonsuz olsun; bir Füzyotron-3000 çağır ve Savaş Narasını tetikle; veya tahtanı en güçlü Birimlerle doldur."
+    base: "Üretilirken rastgele belirlenen biri: Oyunun Hâli ve Kaya kartlarını Savunma Pozisyonunda çağır, Kışkırtmaları işler; eline API Anahtarı Avı ve Kıyamet Zarı ekle ve oyunun geri kalanında şansın sonsuz olsun; bir Füzyotron-3000 çağır ve Savaş Narasını tetikle; veya tahtanı en güçlü Birimlerle doldur."
+    radiant: "Birini seç: Oyunun Hâli ve Kaya kartlarını Savunma Pozisyonunda çağır, Kışkırtmaları işler; eline API Anahtarı Avı ve Kıyamet Zarı ekle ve oyunun geri kalanında şansın sonsuz olsun; bir Füzyotron-3000 çağır ve Savaş Narasını tetikle; veya tahtanı en güçlü Birimlerle doldur."
   vainglorious-080-6:
     from: "7889277d-6d643a57"
     name: "Füzyotron-3000"
@@ -8446,7 +8447,7 @@ cards:
     radiant: "Eline rastgele {items} Işıltılı Eşya ve {reforgers} Işıltılı Yeniden Dövücü ekle."
   vainglorious-089:
     from: "49f8b4f1-dff960d2"
-    name: "Ebedi Dökümhane"
+    name: "Ebedi Demirhane"
     base: "Etkinleştir 2: Eline bir Yeniden Dövücü ekle."
     radiant: "Etkinleştir 2: Eline bir Işıltılı Yeniden Dövücü ekle."
   vainglorious-090:
@@ -8616,8 +8617,8 @@ cards:
   vainglorious-117:
     from: "704bbe25-8c7179c5"
     name: "Artçı Sarsıntı"
-    base: "Bir dost Birim saldırdıktan sonra bu tur Büyü Hasarı +{spellDamage} kazanır.\nEtkinleştir: Rastgele bir düşmana {damage} hasar ver; bir kez, artı sahip olduğun her Büyü Hasarı için bir kez daha."
-    radiant: "Bir dost Birim saldırdıktan sonra bu tur Büyü Hasarı +{spellDamage} kazanır.\nEtkinleştir: Rastgele bir düşmana {damage} hasar ver; bir kez, artı sahip olduğun her Büyü Hasarı için bir kez daha."
+    base: "Bir dost Birim saldırdıktan sonra bu tur Büyü Hasarı +{spellDamage} kazan.\nEtkinleştir: Rastgele bir düşmana {damage} hasar ver; bir kez, artı sahip olduğun her Büyü Hasarı için bir kez daha."
+    radiant: "Bir dost Birim saldırdıktan sonra bu tur Büyü Hasarı +{spellDamage} kazan.\nEtkinleştir: Rastgele bir düşmana {damage} hasar ver; bir kez, artı sahip olduğun her Büyü Hasarı için bir kez daha."
     previews:
       "per Spell Damage you have": "sahip olduğun her Büyü Hasarı için"
   vainglorious-118:
@@ -9027,7 +9028,7 @@ cards:
     from: "ce144cf9-f205c46a"
     name: "Kibirli Kristal"
     base: "Saldıramaz\nSavaş Narası: Bu karta kahramanının canının hiçbirini, %40 kadarını veya tamamını aşıla.\nSon Nefes: Kahramanın o kadar can kaybeder.\nHiçbiri: 3/8. Etkinleştir gücü Yırtılma Çağlayanı veya Huzur Füzeleri yapar.\n%40: 5/16, Büyü Bağışıklığı. Etkinleştir gücü ikisini de yapar.\nTamamı: 7/18, Büyü Bağışıklığı. Etkinleştir gücü ikisini de yapar, turda iki kez.\nEtkinleştir: Aşısının Büyülerini yap."
-    radiant: "Saldıramaz\nSavaş Narası: Bu karta kahramanının canının hiçbirini, %40 kadarını veya tamamını aşıla.\nSon Nefes: Kahramanın o kadar can kaybeder.\nHiçbiri: 6/16. Etkinleştir gücü bir Işıltılı Yırtılma Çağlayanı veya bir Işıltılı Huzur Füzeleri yapar.\n%40: 10/32, Büyü Bağışıklığı. Etkinleştir gücü ikisinin de Işıltılı halini yapar.\nTamamı: 14/36, Büyü Bağışıklığı. Etkinleştir gücü ikisinin de Işıltılı halini yapar, turda iki kez.\nEtkinleştir: Aşısının Büyülerini yap."
+    radiant: "Saldıramaz\nSavaş Narası: Bu karta kahramanının canının hiçbirini, %40 kadarını veya tamamını aşıla.\nSon Nefes: Kahramanın o kadar can kaybeder.\nHiçbiri: 6/16. Etkinleştir gücü bir Işıltılı Yırtılma Çağlayanı veya bir Işıltılı Huzur Füzeleri yapar.\n%40: 10/32, Büyü Bağışıklığı. Etkinleştir gücü ikisinin de Işıltılı hâlini yapar.\nTamamı: 14/36, Büyü Bağışıklığı. Etkinleştir gücü ikisinin de Işıltılı hâlini yapar, turda iki kez.\nEtkinleştir: Aşısının Büyülerini yap."
     previews:
       "that much Health": "o kadar can"
   vainglorious-191-1:
@@ -9043,8 +9044,8 @@ cards:
   vainglorious-192:
     from: "54349d4d-f8d5ef49"
     name: "Kaosun Çağrısı (Vain Sürümü)"
-    base: "Rastgele bir etki: canının %40 kadarı aşılanmış bir Kibirli Kristal çağır, Savaş Narası olmadan; tahtanı rastgele Minyonlarla (Bıçaklı Minyon, Tüfekli Minyon, Büyük Minyon veya Minyon Kaptanı) doldur; tahtanı Işıltılı Ağaç Adam kartlarıyla doldur; el sınırını 14 yap, sonra eline her Ejderden bir tane ekle; bir Işıltılı Atılma Jetonu çağır ve elindeki, tahtandaki ve destendeki her kart Kritik +25 ve Şanslı +2 kazanır; orta koridora Kraken veya Blackclaw çağır, oradaki kartı sürgüne gönder; elini, kartlarının bedeli hep (0) olan İz kartlarıyla doldur; Kibirli Golem veya Şan Golem çağır; elindeki ve destendeki kartlar Parçalama kazanır ve oyunun geri kalanında bir kart parçaladığında %25 şansla rastgele bir Kaosun Çağrısı yap; veya rastgele bir Kaosun Çağrısı yap."
-    radiant: "Listedeki sırayla işleyen 3 farklı rastgele etki: canının %40 kadarı aşılanmış bir Kibirli Kristal çağır, Savaş Narası olmadan; tahtanı rastgele Minyonlarla (Bıçaklı Minyon, Tüfekli Minyon, Büyük Minyon veya Minyon Kaptanı) doldur; tahtanı Işıltılı Ağaç Adam kartlarıyla doldur; el sınırını 14 yap, sonra eline her Ejderden bir tane ekle; bir Işıltılı Atılma Jetonu çağır ve elindeki, tahtandaki ve destendeki her kart Kritik +25 ve Şanslı +2 kazanır; orta koridora Kraken veya Blackclaw çağır, oradaki kartı sürgüne gönder; elini, kartlarının bedeli hep (0) olan İz kartlarıyla doldur; Kibirli Golem veya Şan Golem çağır; elindeki ve destendeki kartlar Parçalama kazanır ve oyunun geri kalanında bir kart parçaladığında %25 şansla rastgele bir Kaosun Çağrısı yap; veya rastgele bir Kaosun Çağrısı yap."
+    base: "Rastgele bir etki: canının %40 kadarı aşılanmış bir Kibirli Kristal çağır, Savaş Narası olmadan; tahtanı rastgele Minyonlarla (Bıçaklı Minyon, Tüfekli Minyon, Büyük Minyon veya Minyon Kaptanı) doldur; tahtanı Işıltılı Ağaç Adam kartlarıyla doldur; el sınırını 14 yap, sonra eline her Ejderden bir tane ekle; bir Işıltılı Atılma Jetonu çağır ve elindeki, tahtandaki ve destendeki her kart Kritik +25 ve Şanslı +2 kazanır; orta koridora Kraken veya Blackclaw çağır, oradaki kartı sürgüne gönder; elini, kartlarının bedeli hep (0) olan İz kartlarıyla doldur; Kibirli Golem veya Şan Golemi çağır; elindeki ve destendeki kartlar Parçalama kazanır ve oyunun geri kalanında bir kart parçaladığında %25 şansla rastgele bir Kaosun Çağrısı yap; veya rastgele bir Kaosun Çağrısı yap."
+    radiant: "Listedeki sırayla işleyen 3 farklı rastgele etki: canının %40 kadarı aşılanmış bir Kibirli Kristal çağır, Savaş Narası olmadan; tahtanı rastgele Minyonlarla (Bıçaklı Minyon, Tüfekli Minyon, Büyük Minyon veya Minyon Kaptanı) doldur; tahtanı Işıltılı Ağaç Adam kartlarıyla doldur; el sınırını 14 yap, sonra eline her Ejderden bir tane ekle; bir Işıltılı Atılma Jetonu çağır ve elindeki, tahtandaki ve destendeki her kart Kritik +25 ve Şanslı +2 kazanır; orta koridora Kraken veya Blackclaw çağır, oradaki kartı sürgüne gönder; elini, kartlarının bedeli hep (0) olan İz kartlarıyla doldur; Kibirli Golem veya Şan Golemi çağır; elindeki ve destendeki kartlar Parçalama kazanır ve oyunun geri kalanında bir kart parçaladığında %25 şansla rastgele bir Kaosun Çağrısı yap; veya rastgele bir Kaosun Çağrısı yap."
   vainglorious-192-1:
     from: "b2776947-0c1018ef"
     name: "Kibirli Golem"
@@ -9054,7 +9055,7 @@ cards:
       "Death: Summon {units}": "Son Nefes: Rastgele {units}"
   vainglorious-192-2:
     from: "840fb232-6252ba58"
-    name: "Şan Golem"
+    name: "Şan Golemi"
     base: "Atılma, Rüzgar Öfkesi\nBu kart saldırdığında rastgele bir Eşya çağır."
     radiant: "Atılma, Rüzgar Öfkesi\nBu kart saldırdığında rastgele bir Işıltılı Eşya çağır."
   vainglorious-193:
@@ -9108,17 +9109,17 @@ cards:
   vainglorious-201:
     from: "40a7955a-86b8c0fc"
     name: "Büyü Bilgisi"
-    base: "Büyülerin {kills} Birim daha yok ettiği her seferde Büyü Hasarı +{spellDamage} kazanır.\nEtkinleştir: Eline hasar veren rastgele bir Büyü ekle."
-    radiant: "Büyülerin {kills} Birim daha yok ettiği her seferde Büyü Hasarı +{spellDamage} kazanır.\nEtkinleştir: Eline hasar veren rastgele bir Işıltılı Büyü ekle."
+    base: "Büyülerinin {kills} Birim daha yok ettiği her seferde Büyü Hasarı +{spellDamage} kazan.\nEtkinleştir: Eline hasar veren rastgele bir Büyü ekle."
+    radiant: "Büyülerinin {kills} Birim daha yok ettiği her seferde Büyü Hasarı +{spellDamage} kazan.\nEtkinleştir: Eline hasar veren rastgele bir Işıltılı Büyü ekle."
     previews:
-      "Each time your Spells have destroyed {kills} more Units": "Büyülerin {kills} Birim daha yok ettiği her seferde"
+      "Each time your Spells have destroyed {kills} more Units": "Büyülerinin {kills} Birim daha yok ettiği her seferde"
   vainglorious-202:
     from: "37362ecc-ec31795e"
     name: "Kâğıt Ağırlıkları"
-    base: "Sen {kills} Birim daha yok ettiğin her seferde tarafın Şanslı +{lucky} kazanır.\nEtkinleştir: Eline rastgele bir şansa bağlı kart ekle."
-    radiant: "Sen {kills} Birim daha yok ettiğin her seferde tarafın Şanslı +{lucky} kazanır.\nEtkinleştir: Eline rastgele bir Işıltılı şansa bağlı kart ekle."
+    base: "Senin {kills} Birim daha yok ettiğin her seferde tarafın Şanslı +{lucky} kazanır.\nEtkinleştir: Eline rastgele bir şansa bağlı kart ekle."
+    radiant: "Senin {kills} Birim daha yok ettiğin her seferde tarafın Şanslı +{lucky} kazanır.\nEtkinleştir: Eline rastgele bir Işıltılı şansa bağlı kart ekle."
     previews:
-      "Each time you have destroyed {kills} more Units": "Sen {kills} Birim daha yok ettiğin her seferde"
+      "Each time you have destroyed {kills} more Units": "Senin {kills} Birim daha yok ettiğin her seferde"
   vainglorious-203:
     from: "c1077d3b-fa74caf7"
     name: "Snom Bunny Suyu"
@@ -9152,31 +9153,31 @@ cards:
   vainglorious-209:
     from: "90cd4b31-08260eb7"
     name: "Beceriye Dayalı Eşleştirme"
-    base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe COŞTURULUR.\nAura: Bir Birim başka bir Birime saldırdığında düşük rütbeli olan yok edilir."
-    radiant: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe COŞTURULUR.\nAura: Bir Birim başka bir Birime saldırdığında düşük rütbeli olan yok edilir."
+    base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Bir Birim başka bir Birime saldırdığında düşük rütbeli olan yok edilir."
+    radiant: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Bir Birim başka bir Birime saldırdığında düşük rütbeli olan yok edilir."
   vainglorious-210:
     from: "20bf5f5e-5c815f35"
     name: "Birim Ustalığı"
-    base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe COŞTURULUR.\nAura: Birimler, rütbelerinin bonus etkisini taşır."
-    radiant: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe COŞTURULUR.\nAura: Birimler, rütbelerinin bonus etkisini taşır."
+    base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Birimler, rütbelerinin bonus etkisini taşır."
+    radiant: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Birimler, rütbelerinin bonus etkisini taşır."
   vainglorious-211:
     from: "330f78e8-62d92f3c"
     name: "Dengesiz 5'li Grup"
-    base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe COŞTURULUR.\nTur sonunda: En yüksek rütbeli Birimini nerfle ve rütbesini 1 düşür. Öteki Birimlerini güçlendir ve rütbelerini 1 yükselt."
-    radiant: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe COŞTURULUR.\nTur sonunda: En yüksek rütbeli Birimini nerfle ve rütbesini 1 düşür. Öteki Birimlerini {buffs} kez güçlendir ve rütbelerini 1 yükselt."
+    base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nTur sonunda: En yüksek rütbeli Birimini nerfle ve rütbesini 1 düşür. Öteki Birimlerini güçlendir ve rütbelerini 1 yükselt."
+    radiant: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nTur sonunda: En yüksek rütbeli Birimini nerfle ve rütbesini 1 düşür. Öteki Birimlerini {buffs} kez güçlendir ve rütbelerini 1 yükselt."
   vainglorious-212:
     from: "2ca064e0-b6261774"
     name: "Boost Seansı"
-    base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe COŞTURULUR.\nAura: Her oyuncunun son oynadığı kartın COŞTURULMUŞ rütbesini hatırlar. Bir oyuncu, coşturulmamış rütbesi bundan düşük olan bir kart oynadığında onu Işıltılı yap.\nSenin son rütben, rakibinin son rütbesi."
-    radiant: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe COŞTURULUR.\nAura: Her oyuncunun son oynadığı kartın COŞTURULMUŞ rütbesini hatırlar. Bir oyuncu, coşturulmamış rütbesi bundan yüksek olmayan bir kart oynadığında onu Işıltılı yap.\nSenin son rütben, rakibinin son rütbesi."
+    base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Her oyuncunun son oynadığı kartın YÜKSELTİLMİŞ rütbesini hatırlar. Bir oyuncu, yükseltilmemiş rütbesi bundan düşük olan bir kart oynadığında onu Işıltılı yap.\nSenin son rütben, rakibinin son rütbesi."
+    radiant: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Her oyuncunun son oynadığı kartın YÜKSELTİLMİŞ rütbesini hatırlar. Bir oyuncu, yükseltilmemiş rütbesi bundan yüksek olmayan bir kart oynadığında onu Işıltılı yap.\nSenin son rütben, rakibinin son rütbesi."
     previews:
       "Your last rank": "Senin son rütben"
       "your opponent's last rank": "rakibinin son rütbesi"
   vainglorious-213:
     from: "358a9a62-1114f562"
     name: "Dereceli Lobi"
-    base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe COŞTURULUR.\nAura: Boost Seansı, Dengesiz 5'li Grup, Birim Ustalığı ve Beceriye Dayalı Eşleştirme etkilerini taşır."
-    radiant: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe COŞTURULUR.\nAura: Boost Seansı, Dengesiz 5'li Grup, Birim Ustalığı ve Beceriye Dayalı Eşleştirme etkilerini taşır."
+    base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Boost Seansı, Dengesiz 5'li Grup, Birim Ustalığı ve Beceriye Dayalı Eşleştirme etkilerini taşır."
+    radiant: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Boost Seansı, Dengesiz 5'li Grup, Birim Ustalığı ve Beceriye Dayalı Eşleştirme etkilerini taşır."
     previews:
       "Boosting Session": "Boost Seansı"
   vainglorious-214:
@@ -10721,7 +10722,7 @@ cards:
     radiant: "Bir dost Birim öldükten sonra bu tur {mana} mana kazan."
   puzzlebox-024:
     from: "e2ad8dc0-6551a2f4"
-    name: "Canlı Tel"
+    name: "Elektrikli Tel"
     base: "Son Nefes: Bu kartın sağındaki Birimin Son Nefesini tetikle."
     radiant: "Son Nefes: Bu kartın sağındaki Birimin Son Nefesini {repeats} kez tetikle."
   puzzlebox-025:
@@ -10996,7 +10997,7 @@ cards:
     radiant: "Zırh 6\nVerdiği hasar Yanık bırakır."
   battlegrounds-039:
     from: "c879dcd0-c8edbc22"
-    name: "Batının Cücesi"
+    name: "Yavruların Cücesi"
     base: "Son Nefes: {units} Cüce Yavru çağır."
     radiant: "Son Nefes: {units} Işıltılı Cüce Yavru çağır."
   battlegrounds-039-1:
@@ -11015,8 +11016,8 @@ cards:
   battlegrounds-042:
     from: "588eb0c2-6d057b1f"
     name: "Kurtarma Römorkörü"
-    base: "Yıldız Gemisi Parçası\nSavaş Narası: Meyhane seviyende ya da daha düşük seviyede bir Yıldız Gemisi Parçası keşfet."
-    radiant: "Yıldız Gemisi Parçası\nSavaş Narası: 2 kez, meyhane seviyende ya da daha düşük seviyede bir Yıldız Gemisi Parçası keşfet."
+    base: "Yıldız Gemisi Parçası\nSavaş Narası: Meyhane kademende ya da daha düşük kademede bir Yıldız Gemisi Parçası keşfet."
+    radiant: "Yıldız Gemisi Parçası\nSavaş Narası: 2 kez, meyhane kademende ya da daha düşük kademede bir Yıldız Gemisi Parçası keşfet."
   battlegrounds-043:
     from: "25d1f7f1-f7f34205"
     name: "Omurga Döşeyen"
@@ -11119,8 +11120,8 @@ cards:
   battlegrounds-062:
     from: "80ddc5e1-608132d0"
     name: "Sigorta Dolandırıcılığı"
-    base: "Son Birimin öldüğünde açılır: Dövüşü kaybedersen, ölen her Birimin için sonraki dükkânda 1 altın kazan, en fazla 4."
-    radiant: "Son Birimin öldüğünde açılır: Dövüşü kaybedersen, ölen her Birimin için sonraki dükkânda 2 altın kazan, en fazla 8."
+    base: "Son Birimin öldüğünde açılır: Dövüşü kaybedersen, ölen her Birimin için sonraki mağazada 1 altın kazan, en fazla 4."
+    radiant: "Son Birimin öldüğünde açılır: Dövüşü kaybedersen, ölen her Birimin için sonraki mağazada 2 altın kazan, en fazla 8."
   battlegrounds-063:
     from: "e9bf22bb-f7598969"
     name: "Hareket Sensörü"
@@ -11134,8 +11135,8 @@ cards:
   battlegrounds-065:
     from: "d4097a9b-59fae65a"
     name: "Ertelenmiş Bilet"
-    base: "Dükkândaki bir Birimi seç. Sonraki dükkânında da bulunur, 1 altın daha ucuza."
-    radiant: "Dükkândaki bir Birimi seç. Sonraki dükkânında da bulunur, 2 altın daha ucuza."
+    base: "Mağazadaki bir Birimi seç. Sonraki mağazanda da bulunur, 1 altın daha ucuza."
+    radiant: "Mağazadaki bir Birimi seç. Sonraki mağazanda da bulunur, 2 altın daha ucuza."
   battlegrounds-066:
     from: "4585e44c-74772660"
     name: "Stajyer Stimmy"
@@ -11243,8 +11244,8 @@ cards:
   vaingloriousplus-015:
     from: "9f058ff4-63594a63"
     name: "Jel Japo"
-    base: "Kurban 1, Geri Dönüş\nSavaş Narası: Destene gizlice rastgele {cards} BOZUK kart sok."
-    radiant: "Kurban 1, Geri Dönüş\nSavaş Narası: Destene gizlice rastgele {cards} Işıltılı BOZUK kart sok."
+    base: "Kurban 1, Geri Dönüş\nSavaş Narası: Destene gizlice rastgele {cards} ÇIĞRINDAN ÇIKMIŞ kart sok."
+    radiant: "Kurban 1, Geri Dönüş\nSavaş Narası: Destene gizlice rastgele {cards} Işıltılı ÇIĞRINDAN ÇIKMIŞ kart sok."
   vaingloriousplus-016:
     from: "d4474770-20b09fd6"
     name: "Çorak Titan"

@@ -477,7 +477,25 @@ const TURKISH_WORDS: readonly { readonly english: RegExp; readonly says: RegExp;
   { english: /\bpermanents?\b/, says: /kalıcı kart/i },
   { english: /\bheads\b/, says: /tura/i },
   { english: /\btails\b/, says: /yazı/i },
+  { english: /\bbusted\b/i, says: /[Çç]ığrından çıkmış|ÇIĞRINDAN ÇIKMIŞ/ },
+  { english: /\bGauntlet\b/, says: /Arena/ }, // lanes shut in to fight, never the glove (eldiven)
+  { english: /\bthen its hero\b/, says: /tarafındaki kahraman/ }, // a bare "kahramanına" is the reader's own
 ];
+
+/** Names whose last vowel is said another way than it is written, so their endings follow the sound. */
+const TURKISH_SAID_OTHERWISE: ReadonlySet<string> = new Set([
+  "Allen", "API", "Claude", "Drone", "fender", "Gary", "iPad", "Jlore", "Joracle", "Max", "Rager", "Wagtoggle",
+]);
+
+/** The endings after an apostrophe whose vowel is not of its word's kind (a, ı, o, u or e, i, ö, ü): `Gemisi'nı`. */
+function clashingEndings(text: string): string[] {
+  return [...text.matchAll(/(?<![A-Za-zÇĞİÖŞÜçğıöşü])([A-Za-zÇĞİÖŞÜçğıöşü]+)['’]([a-zçğıöşü]+)/g)].flatMap(([whole, word = "", ending = ""]) => {
+    const last = word.toLocaleLowerCase("tr").match(/[aıoueiöü](?=[^aıoueiöü]*$)/)?.[0];
+    const first = ending.match(/[aıoueiöü]/)?.[0];
+    if (last === undefined || first === undefined || TURKISH_SAID_OTHERWISE.has(word)) return [];
+    return "aıou".includes(last) === "aıou".includes(first) ? [] : [whole];
+  });
+}
 
 /** The numbers written out in a sentence, its placeholders left out. */
 function writtenNumbers(text: string): string[] {
@@ -554,6 +572,12 @@ describe("R9596000 Turkish", () => {
       return !/Best of 1|1st place/.test(english) && writtenNumbers(english).some((number) => !kept.includes(number));
     });
     expect(wrong).toEqual([]);
+  });
+
+  it("R9596000 Turkish endings after an apostrophe agree with their word", () => {
+    expect(clashingEndings("Drone Savaş Gemisi'nı çağır")).toEqual(["Gemisi'nı"]);
+    expect(clashingEndings("Drone Savaş Gemisi'ni çağır, Drone'u ve Baku'nun")).toEqual([]);
+    expect(turkishStrings().flatMap(clashingEndings)).toEqual([]);
   });
 
   it("R9596000 Turkish cards keep every number the English writes", () => {
