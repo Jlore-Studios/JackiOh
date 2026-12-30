@@ -453,10 +453,9 @@ const CONTRACTS: [&str; 4] = [
 /// `board` with one more card in the AI's hand, for (0) as its buy leaves it.
 fn holding(def_id: &str) -> GameState {
     let mut state = board("ai-market-contract", VANILLA);
-    state.players[AI].hand.push(json_as(json!({
-        "instanceId": "bought", "defId": def_id, "owner": AI, "radiant": false, "costOverride": 0,
-        "counters": {},
-    })));
+    let mut card = new_instance(&mut state, def_id, AI, Zone::Hand { player: AI });
+    card.cost_override = Some(0);
+    state.players[AI].hand.push(card);
     state
 }
 
