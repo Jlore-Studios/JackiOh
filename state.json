@@ -14589,7 +14589,6 @@
       "file_wait": {
         "behind": [
           10412,
-          10384,
           10367,
           10340,
           10328,
@@ -14603,7 +14602,6 @@
         "ends": "2026-12-31T00:55:35Z",
         "paths": [
           "apps/web/src/i18n/ko.json",
-          "apps/web/src/i18n/fr.json",
           "apps/web/src/i18n/zh-TW.json",
           "apps/web/src/i18n/es.json",
           "apps/web/src/i18n/pt-BR.json",
