@@ -41,7 +41,6 @@ mod tests {
 
     use jackioh_engine::effects::LastingTo;
 
-    /// What it has gained after it killed a 3/4, a 1/2 and a 5/6.
     fn swallowed(radiant: bool) -> (i32, i32) {
         let mut s = fight(
             json!([card_spec(ID, radiant)]),

@@ -15,7 +15,6 @@ pub(crate) enum Kin {
     Beast,
 }
 
-/// `kin`'s Units that `player` has on the field, by lane.
 fn units_of_kin(state: &GameState, player: PlayerId, kin: Kin) -> Vec<String> {
     let tagged = |tag: Tag| -> Vec<&CardInstance> {
         active_units_of(state, player)
@@ -53,7 +52,6 @@ fn gains(id: &str, attack: i32, health: i32) -> Effect {
     ))
 }
 
-/// "Gain +attack/+health for good", for the card itself.
 pub(crate) fn gain_for_good(ctx: &EffectContext<'_>, attack: i32, health: i32) -> Vec<Effect> {
     let Some(me) = ctx.self_.as_ref() else {
         return Vec::new();
@@ -90,7 +88,6 @@ pub(crate) fn first_times_preview(label: &'static str, limit: i32) -> PreviewHoo
     })
 }
 
-/// Whether `event` is a death by this card's hand (R42).
 pub(crate) fn is_my_kill(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     matches!((event, ctx.self_.as_ref()),
         (GameEvent::Destroyed { killer_id: Some(killer), .. }, Some(me)) if *killer == me.id)
@@ -131,7 +128,6 @@ pub(crate) mod stage {
     pub(crate) const FELINOR: &str = "core-t-felinor";
     pub(crate) const BEAST: &str = "traininggrounds-004"; // Boulder Fist Ogre
 
-    /// A combat of these two boards, p1's turn.
     pub(crate) fn fight(ours: Value, theirs: Value) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "field": ours, "library": crate::filler(4) },
@@ -141,14 +137,12 @@ pub(crate) mod stage {
         s
     }
 
-    /// `by`'s Unit in `from` attacks the other side's in `to`.
     pub(crate) fn strike(s: &mut Scenario, by: PlayerId, from: i32, to: i32) {
         let (attacker, target) = (s.unit_at(by, from).id, s.unit_at(by.opponent(), to).id);
         refresh_attacks(s.state_mut(), &attacker);
         attack(s.state_mut(), &attacker, &target).expect("an attack");
     }
 
-    /// What each of p1's Units has gained, by lane.
     pub(crate) fn gained(s: &Scenario) -> Vec<(i32, i32)> {
         let units = units_of(s, P1).into_iter();
         units.map(|unit| (unit.buffs.attack, unit.buffs.health)).collect()

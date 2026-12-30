@@ -42,7 +42,6 @@ mod tests {
     const SHIELDED: &str = "stand-in (1) 0/9 Divine Shield";
     const MAGE: &str = "meditativeplus-007"; // Life Mage: a Human with Divine Shield
 
-    /// What p1 has gained once p2 hit the Units on `lanes`, and keeps.
     fn hit(radiant: bool, lanes: &[i32]) -> (Vec<(i32, i32)>, (i32, i32)) {
         let foe = "stand-in (1) 1/90";
         let mine = json!([card_spec(ID, radiant), MAGE, SHIELDED, HUMAN]);

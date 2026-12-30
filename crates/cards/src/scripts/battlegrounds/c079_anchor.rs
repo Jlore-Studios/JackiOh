@@ -39,7 +39,6 @@ mod tests {
 
     const PADDING: &str = "stinkyscapeplusplus-028"; // More Padding: a Starship Piece
 
-    /// What p1's Starship has gained once the Unit on `lane` died.
     fn grown(radiant: bool, lane: i32, beside: Value) -> i32 {
         let mut s = fight(json!([card_spec(ID, radiant), beside]), json!(["stand-in (1) 90/90"]));
         strike(&mut s, P2, 1, lane);
