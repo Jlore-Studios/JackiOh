@@ -54451,7 +54451,7 @@
           "resets_at": "2026-12-30T23:10:00Z",
           "utilization": 0.82
         },
-        "observed_at": "2026-12-30T22:19:56Z",
+        "observed_at": "2026-12-30T22:20:49Z",
         "status": "allowed"
       }
     },
@@ -77895,7 +77895,8 @@
       "2026-12-30T22:06:29Z,claude-3,stream,call,52849357003,32,2026-12-31T00:30:00Z,,,allowed,,,",
       "2026-12-30T22:06:44Z,claude-3,stream,call,52849357003,33,2026-12-31T00:30:00Z,,,allowed,,,",
       "2026-12-30T22:06:59Z,claude-3,stream,call,52849357003,34,2026-12-31T00:30:00Z,,,allowed,,,",
-      "2026-12-30T22:16:57Z,claude-1,ping,before,52850920707,82,2026-12-30T23:10:00Z,,,allowed,40,,"
+      "2026-12-30T22:16:57Z,claude-1,ping,before,52850920707,82,2026-12-30T23:10:00Z,,,allowed,40,,",
+      "2026-12-30T22:15:32Z,claude-1,ping,before,52850751875,82,2026-12-30T23:10:00Z,,,allowed,40,,"
     ],
     "runs": [
       "2026-12-30T21:59:12Z,52844796490,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,16.3,0,0,0,,,,,,,,none,,2,2,2,4",
