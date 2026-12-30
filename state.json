@@ -14058,6 +14058,13 @@
     "10461": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T20:04:04Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: it changes one bot-valuation constant and its tests in crates/run plus one spec table row (3 files), with no engine rules, no crates/ai, no cross-crate design and no migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
