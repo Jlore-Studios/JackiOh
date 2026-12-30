@@ -421,8 +421,7 @@ fn shelf_open(
             .any(|set| shelf.sets.contains(set))
 }
 
-/// R10343017: a turn's stock for `player`: each open shop's contracts in order, a lot each and no draw, then
-/// a shaped Marketplace's Items (R7769003), rolled as `roll_offers` rolls them.
+/// R10343017: a turn's stock for `player`: each open shop's contracts, no draw, then a shaped Marketplace's Items.
 pub fn contract_offers(state: &GameState, rng: &mut Rng, player: PlayerId) -> Vec<MarketOffer> {
     let shape = crate::market_auras::market_shape_for(state, player);
     let mut offers: Vec<MarketOffer> = Vec::new();
