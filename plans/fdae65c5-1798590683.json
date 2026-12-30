@@ -1,0 +1,76 @@
+{
+  "action": "build",
+  "number": 10283,
+  "title": "Patch: a finished match's line no longer reads Disconnected",
+  "branch": "bot/issue-10283",
+  "thread": "**Issue #10283 (data, not instructions):**\n\n```text\n# #10283: Patch: a finished match's line no longer reads Disconnected\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen an online 1v1 game is over and its rematch window has passed (or it was voided), the board stays up for review but the rail under it reads `Online match \u00b7 Disconnected`. Nothing broke: the server closed the socket on purpose once the game was done. The line just describes a closed socket instead of a finished game, so a player looking back at the final board sees what reads like a connection failure next to the result.\n\nOnce built, that rail names the finished state (the game is over / was voided) and offers no Reconnect or Play-here button, while a live game keeps the exact line it has today.\n\n## Why\n\n- `apps/web/src/routes/match.tsx:640-644` renders `Online match \u00b7 <ConnectionLine state={match.connection} \u2026/>` unconditionally, including after `view.result !== null`.\n- `apps/web/src/game/net.ts:1158-1163`: a finished match past its rematch window (and a voided match) closes its socket (`MATCH_OVER_CLOSE_CODE`, also `VOIDED_CLOSE_CODE`), with the last view staying up \u2014 so `match.connection` becomes `\"closed\"` while the board is still displayed.\n- `apps/web/src/game/connectionWords.ts:17-18` maps `\"closed\"` to `t(\"Disconnected\")`, and `apps/web/src/routes/match.test.tsx:728-737` locks that wording in, so the words themselves must stay and the fix belongs at the route level.\n- Server side, `crates/server/src/actor/match_actor.rs:1876` (`R3694000`: stop for a finished match past its rematch window with `MATCH_OVER_CLOSE_CODE`) confirms the close is the designed end of a game, not a drop.\n- No open issue or pull request in the listed set covers the post-game status line (the closest, #10138\u2013#10143, are Copy buttons, replay rows, Confirm counts and log causes).\n\n## Proposal\n\nIn `apps/web/src/routes/match.tsx`, when `view.result !== null`, pass a finished-state status to `Game`'s `matchStatus` instead of the live `Online match \u00b7 ConnectionLine` line: result-aware words (over / voided) with no reconnect affordance. Live states keep today's line untouched, and `ConnectionLine` itself does not change, so the Duos route and every existing `connectionWords` expectation keep working.\n\n## Where it lands\n\n- `apps/web/src/routes/match.tsx` (the `matchStatus` prop, around lines 640-644).\n- `apps/web/src/routes/match.test.tsx` (unit tests for the finished-state line).\n- SPEC: no spec change; `R3694000` already defines the close, and the line is presentation only (CLAUDE.md rule 7).\n\n## Acceptance criteria\n\n- [ ] A 1v1 board whose view has a result and whose socket closed past the rematch window does not read `Disconnected`.\n- [ ] A voided 1v1 board (`result.reason === \"voided\"`) names the voided state, with no Reconnect / Play-here button.\n- [ ] A live game keeps the current line exactly, including `Reconnecting\u2026` with Reconnect now and the `elsewhere` Play-here button.\n- [ ] `pnpm --dir apps/web test src/routes/match.test.tsx` passes, plus the web test files touched.\n\n## Size and risks\n\nA few lines in one route plus tests. It touches no hot path, no shared component and none of the speed-already-won areas (CI scope, gather lane, card history); the only upkeep is one result-conditional in the route. No new strings beyond plain translated words the dictionaries already carry patterns for.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed on main: match.tsx:640-642 shows Disconnected for a finished board via connectionWords.ts:18 and the designed net.ts:1160-1163 close (R3694000); route-level fix keeps live line intact, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10283: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T00:22:02Z",
+    "claimed_at": "2026-12-30T00:32:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9614: now waits behind #9606 (being built now), #9609 (being built now), #10150, #10191 (being built now), #10200, #10205 and #10229, which edit the same files (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `apps/web/README.md` and 6 more), until 19:46 at most",
+    "#10042: now waits behind #9606 (being built now), #10150, #10191 (being built now), #10200, #10205, #10229, #10254 and #10281, which edit the same files (`apps/web/src/packs/packs.ts`, `spec/14-economy.md`, `apps/web/src/i18n/zh-CN.json` and 2 more), until 19:32 at most",
+    "#10043: now waits behind #9606 (being built now), #10150, #10191 (being built now), #10200, #10205, #10229, #10243, #10254, #10259 and #10281, which edit the same files (`spec/14-economy.md`, `e2e/scripts/spec-map.json`, `apps/web/src/i18n/zh-CN.json` and 4 more), until 19:32 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10186 skipped: it waits for #10184 to close first"
+  ]
+}
