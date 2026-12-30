@@ -74,6 +74,7 @@ export const LOCALES = {
   th: { name: "ไทย", short: "ไทย", load: fromData("th"), day: { dateStyle: "medium" }, matches: ["th"], hidden: true },
   vi: { name: "Tiếng Việt", short: "VI", load: fromData("vi"), day: { dateStyle: "medium" }, matches: ["vi"], hidden: true },
   tr: { name: "Türkçe", short: "TR", load: fromData("tr"), day: { dateStyle: "medium" }, matches: ["tr"] },
+  fr: { name: "Français", short: "FR", load: fromData("fr"), day: { dateStyle: "medium" }, matches: ["fr"], hidden: true },
 } as const satisfies Record<Locale, LocaleSpec>;
 
 /** The tags `crates/shared`'s faces and game log are drawn in. */
@@ -428,6 +429,15 @@ export function getLocale(): Locale {
 
 export function isZhCn(): boolean {
   return state.locale === "zh-CN";
+}
+
+/**
+ * R711000: a reader of Chinese in either script (#9607): a Traditional reader gets the easter egg line in
+ * Traditional. Nothing else follows it: a Meditative-flagged card still prints Simplified for every reader
+ * (R1301), and every other `isZhCn` gate keeps its behavior while the language is hidden.
+ */
+export function readsChinese(): boolean {
+  return state.locale === "zh-CN" || state.locale === "zh-TW";
 }
 
 function notify(): void {

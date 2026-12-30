@@ -759,6 +759,21 @@ describe("B42 a dropped play stays where it landed until the board shows the pla
     expect(document.querySelector('[data-landing="true"]')).toBeNull();
   });
 
+  it("R10184000 the landed card is the same node while the next card is lifted, so its Spell's exit keeps it hidden", () => {
+    renderGame();
+    dropH1OnLane4();
+    const landed = el("drag-landing");
+    landed.setAttribute("data-fx-concealed", "now");
+
+    lift(el("hand-card-s1"));
+    expect(document.documentElement).toHaveAttribute("data-dragging");
+    expect(el("drag-landing")).toBe(landed);
+    move(20, 20);
+    release(20, 20);
+    expect(el("drag-landing")).toBe(landed);
+    expect(landed).toHaveAttribute("data-fx-concealed", "now");
+  });
+
   it("B42 a drop that sends nothing leaves nothing behind", () => {
     const { onAction } = renderGame();
     lift(el("hand-card-h1"));

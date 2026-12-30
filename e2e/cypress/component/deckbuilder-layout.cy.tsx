@@ -37,7 +37,7 @@ import { DESKTOP_FIELD_FONT_PX, expectFontPx, expectNoFocusZoom } from "../../su
 import { resetLocaleForTests } from "../../../apps/web/src/i18n/i18n.ts";
 import { speakStretched } from "../../../apps/web/src/test/stretched.ts";
 import { evidenceShot } from "../../support/evidence.ts";
-import { expectNoHorizontalOverflow } from "../../support/layout.ts";
+import { expectNoHorizontalOverflow, must } from "../../support/layout.ts";
 import { expectRoomIn, expectRoomInStretched } from "../../support/room.ts";
 import { speakTurkish } from "../../support/turkish.ts";
 import { eachPoolCard, poolSettled, revealPoolCard } from "../../support/pool.ts";
@@ -684,6 +684,15 @@ describe("R9598000 the deck builder in a longer language", () => {
       mountWorkshop(FULL_DECKS, DECK_NAMES);
       poolWindowed();
       expectRoomIn(ts(WORKSHOP), speakTurkish);
+      // A field's hint overflows inside the field, where the room check cannot see it.
+      cy.get(".db-search").should(($search) => {
+        const field = $search[0] as HTMLInputElement;
+        const style = getComputedStyle(field);
+        const ruler = must(document.createElement("canvas").getContext("2d"), "a canvas");
+        ruler.font = `${style.fontSize} ${style.fontFamily}`;
+        const room = field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        expect(ruler.measureText(field.placeholder).width, `"${field.placeholder}" in the search field`).to.be.at.most(room);
+      });
       expectNoHorizontalOverflow(viewport);
       evidenceShot(`languages/tr-decks-${viewport.label}`, { capture: "viewport" });
     });
