@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 10461,
+  "title": "Patch: the bot's size-ignoring trick valuation reaches past round 16",
+  "branch": "bot/issue-10461",
+  "thread": "**Issue #10461 (data, not instructions):**\n\n```text\n# #10461: Patch: the bot's size-ignoring trick valuation reaches past round 16\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBots judge Poisonous and other size-ignoring tricks against how big an enemy's best Unit is expected to be by the round number. That expectation currently stops growing at round 16, so in long games the bots increasingly undervalue exactly the cards that beat a giant board. After this change the table runs to the round cap, and bots in rounds 17 and later price giant-killers like the lobby they are actually in.\n\n## Why\n\n`BG_BOT_GIANT` holds 16 entries (`crates/run/src/config.rs:1084`), and `giant()` clamps every later round to the last one (`crates/run/src/battlegrounds/bot/tricks.rs:17`), while a game can run to `BG_ROUNDS_MAX` = 30 (`crates/run/src/config.rs:1020`). Everything downstream of `giant()` \u2014 `trick()`, `trick_once()`, and Poisonous pricing (`tricks.rs:22-44`) \u2014 freezes with it. The expected game is 13 rounds (`BG_BOT_GAME`, `crates/run/src/config.rs:1094`), so this bites only stall and high-armor games that run long, which is also why it is small rather than urgent; it is still a real mispricing the sim can measure rather than a hunch, since `cargo jackioh battlegrounds sim` already compares bot performance.\n\n## Proposal\n\nExtend `BG_BOT_GIANT` to 30 entries derived from simulated bot lobbies (the analyses under `crates/tools/src/battlegrounds/`, e.g. `tables.rs`/`comps.rs`, already compute per-round board sizes), plus a test pinning the table's length to `BG_ROUNDS_MAX` so the next round-cap change updates both together. Measure bot-vs-bot win rate and trick-card pickup rates in the sim before and after; land it only if the sim calls it an improvement.\n\n## Where it lands\n\n- `crates/run/src/config.rs` (`BG_BOT_GIANT`)\n- `crates/run/src/battlegrounds/bot/tricks.rs` (the clamp stays as the safety net)\n- `crates/run/src/battlegrounds/bot_tests.rs` (length pin plus a late-round Poisonous pricing test)\n- SPEC \u00a718.11 (bot valuation constants table)\n\n## Acceptance criteria\n\n- [ ] `BG_BOT_GIANT` has one entry per round up to `BG_ROUNDS_MAX`, and a test fails if the two ever disagree in length.\n- [ ] New entries come from sim output recorded in the plan, not hand-picked numbers.\n- [ ] The sim comparison (same seeds, before vs after) shows neutral-or-better bot results and is quoted in the PR.\n- [ ] No engine, content, or server file changes; per-step bot cost is unchanged (one table lookup as today).\n\n## Size and risks\n\nSmall. It touches only bot valuation constants and tests, none of the speed-won paths (gather lane, WASM bundle, CI scope). If the sim shows no gain, the right outcome is to close it unbuilt and keep the clamp, which the acceptance criteria already say.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed BG_BOT_GIANT holds 16 entries (config.rs:1084) while games run to 30 (config.rs:1020) with later rounds clamped at tricks.rs:17, so extend it from sim output and land only on a neutral-or-better sim comparison, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10461: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10461: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T19:20:46Z",
+    "claimed_at": "2026-12-30T19:27:57Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
