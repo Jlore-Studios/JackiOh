@@ -29,8 +29,22 @@
     "vaingloriousplus-t-smoke"
   ],
   "plays": [
+    "classic-028",
+    "classic-030",
+    "classicplus-038",
+    "core-006",
+    "felinorsvshumans-029",
+    "felinorsvshumans-113",
+    "felinorsvshumans-160",
+    "meditativeplus-003",
+    "stinkyscape-004",
+    "stinkyscapeplus-112",
+    "traininggrounds-040",
     "vainglorious-069",
+    "vainglorious-097",
+    "vainglorious-174",
     "vaingloriousplus-008",
     "vaingloriousplus-t-smoke"
-  ]
+  ],
+  "visual": true
 }
