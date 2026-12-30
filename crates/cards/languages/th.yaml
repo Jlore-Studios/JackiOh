@@ -952,7 +952,7 @@ sentences:
   "Disciple of X means Cry: Add a new X to your hand, a Radiant X from a Radiant Disciple. X is a Heroic card": "สาวกของ X หมายถึง เสียงคำรามศึก: เพิ่ม X ใบใหม่เข้ามือ สาวกเรืองรองจะเพิ่ม X เรืองรอง โดย X คือการ์ดวีรกรรม"
   "This effect happens for you once a game, whichever copy makes it happen; later copies still play and do the rest of their text": "เอฟเฟกต์นี้เกิดกับคุณเกมละครั้ง ไม่ว่าสำเนาใบไหนทำให้เกิด สำเนาใบหลังยังลงได้และทำข้อความส่วนที่เหลือ"
   "Summon from deck, scanning top down": "อัญเชิญจากเด็ค โดยไล่หาจากบนลงล่าง"
-  "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 4": "ผสานเข้าการ์ดใบหนึ่ง: มันได้รับสเตตัส คีย์เวิร์ด และเอฟเฟกต์ของใบอื่น ผสานเข้าด้วยกัน: กลายเป็นโทเคนผสานหนึ่งใบที่มีทุกอย่างของทุกใบ ค่าร่ายสูงสุด 4"
+  "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 5": "ผสานเข้าการ์ดใบหนึ่ง: มันได้รับสเตตัส คีย์เวิร์ด และเอฟเฟกต์ของใบอื่น ผสานเข้าด้วยกัน: กลายเป็นโทเคนผสานหนึ่งใบที่มีทุกอย่างของทุกใบ ค่าร่ายสูงสุด 5"
   "Replace a card with another in place": "แทนที่การ์ดด้วยอีกใบในที่เดิม"
   "Remove a unit's text and return it to its printed stats": "ลบข้อความของยูนิตและคืนสเตตัสเป็นค่าที่พิมพ์ไว้"
   "Zone can't be played into": "โซนนี้ลงการ์ดไม่ได้"
