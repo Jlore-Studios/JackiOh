@@ -12901,9 +12901,11 @@
     "10433": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T16:03:17Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T16:30:59Z",
         "family": "muse",
@@ -12913,6 +12915,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a practice game that cannot keep its last board keeps none, instead of dealing a stale one\"} -->\n- What changed and why: `writeLastBoard` in [lastBoard.ts](/home/runner/work/_temp/work/item-10415/apps/web/src/practice/lastBoard.ts) now mirrors the decided R6915000 resume pattern \u2014 when `setStored` reports the write wasn't kept, it best-effort `removeStored`s the key, so a quota-full/private-brow\u2026\n- How I tested it, with observed output:\n- - `pnpm --dir apps/web test src/practice/lastBoard.test.ts` \u2014 5 passed (4 existing + 1 new).\n- - `pnpm --dir apps/web test src/practice/controller.test.ts` \u2014 41 passed, confirming the kept-write and deal paths behave exactly as before.\n- - `cargo jackioh spec check` \u2014 \"4778 rulings, 10704 proofs, 113690 citations ... ok\".\n- - `cargo fmt --check` \u2014 clean. No Rust code changed, so no clippy/cargo-test scope.\n- Decisions the issue left open: kept `writeLastBoard` as `void` instead of returning a boolean like `writePracticeResume`, because the game-over call site in `controller.ts` has no notice surface to show it in \u2014 the cheaper half of the resume pattern. Called `removeStored` with the default store so \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10415 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10415/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10415,
       "kind": "review",
       "live": "reviewing",
