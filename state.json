@@ -9590,6 +9590,7 @@
           }
         ],
         "head": "e2630c7dec3edc87d4df33b1560901f1b9ba2d61",
+        "interruptions": 0,
         "kind": "build",
         "model": "opus",
         "provider": "claude-3",
