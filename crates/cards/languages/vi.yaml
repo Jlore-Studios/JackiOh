@@ -2273,12 +2273,12 @@ cards:
       "for each Plague Counter on this": "cho mỗi Dấu Dịch Bệnh trên lá này"
   classicplus-004:
     from: "874975d1-19edeb71"
-    name: "Juhan Gậy Bự Nhất"
+    name: "Juhan Dơi Bự Nhất"
     base: "Chồng Bài\nKhi lá này được đánh ra lên một chồng, các lá bên dưới trở thành bản sao của lá này."
     radiant: "Chồng Bài, Đánh Phủ Đầu\nKhi lá này được đánh ra lên một chồng, các lá bên dưới trở thành bản sao của lá này."
   classicplus-005:
     from: "769dd113-9085af11"
-    name: "Gã Đánh Thuê"
+    name: "Guy Att"
     base: "Khai Trận: Tiêu diệt mọi lá hàng sau bạn điều khiển."
     radiant: "Khai Trận: Tiêu diệt mọi lá ở hàng sau."
   classicplus-006:
@@ -2288,7 +2288,7 @@ cards:
     radiant: "Đột Kích, Kịch Độc, Hút Máu, Tái Sinh"
   classicplus-007:
     from: "2d32a5e8-319fb751"
-    name: "Nhà Cái"
+    name: "Ngôi Nhà"
     base: "Khai Trận: Đặt {tokens} Dấu Dịch Bệnh lên lá này.\nKích Hoạt: Dùng một Dấu Dịch Bệnh từ lá này để triệu hồi một Hậu Vệ Đúng Nhà hoặc một Kẻ Tấn Công Nhầm Nhà."
     radiant: "Khai Trận: Đặt {tokens} Dấu Dịch Bệnh lên lá này.\nKích Hoạt: Dùng một Dấu Dịch Bệnh từ lá này để triệu hồi một Hậu Vệ Đúng Nhà Rạng Rỡ hoặc một Kẻ Tấn Công Nhầm Nhà Rạng Rỡ."
   classicplus-008:
@@ -6303,7 +6303,7 @@ cards:
     radiant: "Bay, Tầm Xa\nNgủ Yên đến khi phóng, không bao giờ bằng tay. Mang theo Bệ Phóng Mìn Không Gian Rạng Rỡ và Pháo Phòng Không mk3 Rạng Rỡ."
   stinkyscapeplus-t-terminus-starship-long-goodbye:
     from: "bf59a8f4-200d51ae"
-    name: "Lời Chào Dài Lâu"
+    name: "Lời Tạm Biệt Dài Lâu"
     base: "Bay, Tầm Xa\nNgủ Yên đến khi phóng, không bao giờ bằng tay. Mang theo Sẵn Sàng Nã Pháo Mạn và Đại Bác mk3."
     radiant: "Bay, Tầm Xa\nNgủ Yên đến khi phóng, không bao giờ bằng tay. Mang theo Sẵn Sàng Nã Pháo Mạn Rạng Rỡ và Đại Bác mk3 Rạng Rỡ."
   stinkyscapeplus-t-terminus-starship-cold-sun:
@@ -6671,8 +6671,8 @@ cards:
   felinorsvshumans-057:
     from: "86e153c7-424b3aa7"
     name: "Săn Bắn Dị Giới"
-    base: "Thêm một Lệnh Giết, một Xử Lý và một Bạn Đồng Hành Miêu Tộc vào tay bạn."
-    radiant: "Thêm một Lệnh Giết Rạng Rỡ, một Xử Lý Rạng Rỡ và một Bạn Đồng Hành Miêu Tộc Rạng Rỡ vào tay bạn."
+    base: "Thêm một Lệnh Giết, một Vật Ngã và một Bạn Đồng Hành Miêu Tộc vào tay bạn."
+    radiant: "Thêm một Lệnh Giết Rạng Rỡ, một Vật Ngã Rạng Rỡ và một Bạn Đồng Hành Miêu Tộc Rạng Rỡ vào tay bạn."
   felinorsvshumans-057-1:
     from: "ca1377d8-c75b0525"
     name: "Lệnh Giết"
@@ -6680,7 +6680,7 @@ cards:
     radiant: "Gây {damage} sát thương, hoặc {felinorDamage} nếu bạn điều khiển một Miêu Tộc."
   felinorsvshumans-057-2:
     from: "b73c7558-9d46d5ed"
-    name: "Xử Lý"
+    name: "Vật Ngã"
     base: "Xem {look} lá trên cùng bộ bài của bạn. Thêm một lá trong số đó vào tay bạn và bỏ các lá còn lại."
     radiant: "Xem {look} lá trên cùng bộ bài của bạn. Thêm một lá trong số đó vào tay bạn và biến nó thành Rạng Rỡ. Bỏ các lá còn lại."
   felinorsvshumans-057-3:
@@ -8451,8 +8451,8 @@ cards:
   vainglorious-096:
     from: "9076f9d7-5ecaa3ef"
     name: "Hành Trình Người Hùng"
-    base: "Bất Hoại\nKhai Trận: Thêm một Môn Đồ Sử Thi ngẫu nhiên vào tay bạn.\nNhiệm Vụ: Đánh ra lá Anh Dũng của Môn Đồ gần nhất lá này đã thêm.\nPhần thưởng: Thêm một lá nữa, rồi một lá Huyền Thoại ngẫu nhiên, rồi Người Hùng Cuối Cùng."
-    radiant: "Bất Hoại\nKhai Trận: Thêm một Môn Đồ Sử Thi Rạng Rỡ ngẫu nhiên vào tay bạn.\nNhiệm Vụ: Đánh ra lá Anh Dũng của Môn Đồ gần nhất lá này đã thêm.\nPhần thưởng: Thêm một lá nữa, rồi một lá Huyền Thoại Rạng Rỡ ngẫu nhiên, rồi một Người Hùng Cuối Cùng Rạng Rỡ."
+    base: "Bất Hoại\nKhai Trận: Thêm một Môn Đồ Sử Thi ngẫu nhiên vào tay bạn.\nNhiệm Vụ: Đánh ra lá Anh Dũng của Môn Đồ gần nhất lá này đã thêm.\nPhần thưởng: Thêm một Môn Đồ Sử Thi nữa, rồi một Môn Đồ Huyền Thoại ngẫu nhiên, rồi Người Hùng Cuối Cùng."
+    radiant: "Bất Hoại\nKhai Trận: Thêm một Môn Đồ Sử Thi Rạng Rỡ ngẫu nhiên vào tay bạn.\nNhiệm Vụ: Đánh ra lá Anh Dũng của Môn Đồ gần nhất lá này đã thêm.\nPhần thưởng: Thêm một Môn Đồ Sử Thi Rạng Rỡ nữa, rồi một Môn Đồ Huyền Thoại Rạng Rỡ ngẫu nhiên, rồi một Người Hùng Cuối Cùng Rạng Rỡ."
   vainglorious-096-1:
     from: "d2c112ac-e85fd233"
     name: "Người Hùng Cuối Cùng"
@@ -9776,7 +9776,7 @@ cards:
     radiant: "Vọng Âm 3\nGây {damage} sát thương lên một Đơn Vị địch."
   infiniteassault-099:
     from: "a31133d0-09e517f8"
-    name: "Triệu Hồi Sản Phẩm Lỗi"
+    name: "Thu Hồi Sản Phẩm Lỗi"
     base: "Thêm vào tay bạn một bản sao của một Đơn Vị đồng minh ngẫu nhiên đã chết trong trận này."
     radiant: "Thêm vào tay bạn {copies} bản sao của một Đơn Vị đồng minh ngẫu nhiên đã chết trong trận này."
     previews:
@@ -10963,12 +10963,12 @@ cards:
     radiant: "Giáp 6\nSát thương gây Bỏng."
   battlegrounds-039:
     from: "c879dcd0-c8edbc22"
-    name: "Mèo Mẹ Đẻ Lứa"
-    base: "Trăng Trối: Triệu hồi {units} Mèo Con Còi."
-    radiant: "Trăng Trối: Triệu hồi {units} Mèo Con Còi Rạng Rỡ."
+    name: "Con Út Còi Cọc"
+    base: "Trăng Trối: Triệu hồi {units} Con Còi."
+    radiant: "Trăng Trối: Triệu hồi {units} Con Còi Rạng Rỡ."
   battlegrounds-039-1:
     from: "9f5f413a-6a00f6a5"
-    name: "Mèo Con Còi"
+    name: "Con Còi"
   battlegrounds-040:
     from: "56917c74-8e6efbcc"
     name: "Diễn Viên Dự Bị Của Alpha"
