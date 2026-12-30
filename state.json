@@ -15199,6 +15199,18 @@
         "why": "No hard line holds: every change is in crates/tools (fuzz.rs and two READMEs), with no engine rule, AI, cross-crate design or migration, and only 3 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10470,
+          10469
+        ],
+        "building": [],
+        "ends": "2026-12-31T00:55:44Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-30T22:55:44Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-30T22:47:53Z",
