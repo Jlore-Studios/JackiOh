@@ -13860,9 +13860,11 @@
     "10456": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T17:27:50Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T18:40:05Z",
         "family": "muse",
@@ -13872,6 +13874,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Jlards fuzz wave reports, reproduces and triages as itself\"} -->\n- The Jlards fuzz wave now reports, reproduces, and triages as itself instead of the 1v1 gate.\n- **What changed**\n- - [fuzz.rs](/home/runner/work/_temp/work/item-10442/crates/tools/src/fuzz.rs): `Wave` carries an explicit `jlards` flag (set only by `play_jlards_wave`, threaded through `play_seeds`). `Wave::summary` prints `[fuzz-jlards] FULL JLARDS WAVE` and `SHORT WAVE (the Jlards wave is 1000 seeds: cargo jack\u2026\n- - [failures.py](/home/runner/work/_temp/work/item-10442/scripts/failures.py): `FUZZ_HEADER` matches `fuzz-jlards` and maps it to a `jlards` wave with a ` --jlards` replay flag, so triage titles failures `jlards wave` with keys like `fuzz jlards seed 12 (I7)` and replays `cargo jackioh fuzz --from 1\u2026\n- - New pinning tests in [fuzz.rs](/home/runner/work/_temp/work/item-10442/crates/tools/src/fuzz.rs) (`jlards_summary_names_the_jlards_wave`, `jlards_report_header_says_fuzz_jlards`, `jlards_stall_reproduce_carries_jlards`, plus Jlards asserts in the existing stall-command test), [triage.rs](/home/ru\u2026\n- **How I tested it**\n- - `cargo test -p jackioh-tools --bin jackioh fuzz::` \u2014 217 passed, 0 failed.\n- - `cargo test -p jackioh-tools --test triage --test failures_readers` \u2014 20 + 5 passed, including all pre-existing plain/handicap/Duos canned-log tests unchanged.\n- - `python3 -m unittest tests.test_failures tests.test_findings` in `bot/` \u2014 44 passed.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` and `cargo fmt --check` \u2014 clean.\n- - Live runs: `fuzz --jlards --from 1 --seeds 2` prints the `[fuzz-jlards]` header and Jlards short-wave line; plain and handicap 2-seed runs print the old `M4 fuzz` / `fuzz-handicap` lines byte-for-byte.\n- **Decisions the issue left open**\n- - Wave identity is an explicit `Wave.jlards` flag, not sniffed from failures (a passing wave has no failures to sniff), and `handicapped`/`jlards` stay two flags since the CLI already forbids the combination \u2014 no new enum.\n- - `report()` keys off the failures' starts rather than taking a new parameter, since a Jlards wave never mixes starts.\n- - The forced-bucket `reproduce:` appends ` --jlards` after `--handicap`, mirroring that line's existing order (unreachable in practice, as the flags conflict).\n- - `seed_watch`'s wave label also keys off `jlards` so watch output names the Jlards wave.\n- - No spec edit and no ruling: tool-output naming is not a game-semantics decision under CLAUDE.md rule 3. I did not run `cargo jackioh spec check` because it needs a release build and nothing in this diff touches `spec/`, rulings, or R-ids; the harness's own gate run will confirm.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10442 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10442/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10442,
       "kind": "review",
       "live": "reviewing",
