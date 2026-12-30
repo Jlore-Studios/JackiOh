@@ -6,7 +6,7 @@ import type { ReactElement } from "react";
 import type { BgCardView, BgFindView } from "@jackioh/run";
 
 import { Dialog } from "../game/Dialog.tsx";
-import { formatNumber, isZhCn, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, readsChinese, t, useLocale } from "../i18n/i18n.ts";
 import { BgCard, InspectCardButton } from "./BgCard.tsx";
 import { bgFace } from "./face.ts";
 import { useShop } from "./shop/table.ts";
@@ -38,7 +38,7 @@ export function FindPick({ finds, onClose }: { finds: readonly BgFindView[]; onC
     <Dialog
       role="dialog"
       title={find.to === "cast" ? t("Pick a card to cast now") : t("Pick a card for your hand")}
-      description={words.length > 0 ? words.join(isZhCn() ? "" : " ") : undefined}
+      description={words.length > 0 ? words.join(readsChinese() ? "" : " ") : undefined}
       onClose={onClose}
       closeTestid={bgTestid.findClose}
       closeLabel={t("See the board")}

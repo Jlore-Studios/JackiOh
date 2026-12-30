@@ -45,6 +45,16 @@ pub enum Locale {
     Fr,
 }
 
+impl Locale {
+    /// What stands between a keyword and its number: a space ("Armor 2"), and in Chinese, either script, nothing.
+    pub fn number_space(self) -> &'static str {
+        match self {
+            Locale::ZhCn | Locale::ZhTw => "",
+            _ => " ",
+        }
+    }
+}
+
 // ---- the spans a face's text is made of
 
 /// Which way a moved number went for the card's controller (B3.4, R386).

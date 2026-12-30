@@ -68,7 +68,6 @@ export const LOCALES = {
     load: fromData("zh-TW"),
     day: { year: "numeric", month: "long", day: "numeric" },
     matches: ["zh-tw", "zh-hk", "zh-mo", "zh-hant"],
-    hidden: true,
   },
   ko: { name: "한국어", short: "한국어", load: fromData("ko"), day: { dateStyle: "medium" }, matches: ["ko"], hidden: true },
   th: { name: "ไทย", short: "ไทย", load: fromData("th"), day: { dateStyle: "medium" }, matches: ["th"], hidden: true },
@@ -432,9 +431,9 @@ export function isZhCn(): boolean {
 }
 
 /**
- * R711000: a reader of Chinese in either script (#9607): a Traditional reader gets the easter egg line in
- * Traditional. Nothing else follows it: a Meditative-flagged card still prints Simplified for every reader
- * (R1301), and every other `isZhCn` gate keeps its behavior while the language is hidden.
+ * R711000: a reader of Chinese in either script (#9607): both get the easter egg line in their own, and neither
+ * puts a space between two sentences or before a keyword's number. A Meditative-flagged card still prints
+ * Simplified for every reader (R1301), and the other `isZhCn` gates are about the tables compiled in for `zh-CN`.
  */
 export function readsChinese(): boolean {
   return state.locale === "zh-CN" || state.locale === "zh-TW";

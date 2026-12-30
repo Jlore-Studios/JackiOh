@@ -1,0 +1,17 @@
+{
+  "title": "Patch: Traditional Chinese, every card, and the language goes live",
+  "sources": "#9608",
+  "notes": "Every card and token has its name, both faces and its preview labels in Traditional Chinese (zh-TW), and the language is on: a browser set to Traditional Chinese opens in it, the picker lists it, and an English browser in Taiwan, Hong Kong or Macao is offered it (R9596000, R9600000). A keyword's number follows its word with no space there, as the cards write it. Flavour and voice lines stay English, and a card the Meditative mechanic flags stays in Simplified (R1301).",
+  "player": {
+    "title": "JackiOh in Traditional Chinese",
+    "new": [
+      "The whole game, every card included, can be read in Traditional Chinese (繁體中文). Pick it with the language button or in the settings."
+    ],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

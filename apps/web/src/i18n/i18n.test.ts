@@ -1895,12 +1895,12 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id"]);
-    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "ko", "th", "vi", "tr", "fr"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id", "zh-TW"]);
+    expect(HIDDEN).toEqual(["pt-BR", "ko", "th", "vi", "tr", "fr"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
-      expect(bestLocale([tag]), tag).toBe(tag === "zh-TW" ? "zh-CN" : "en");
+      expect(bestLocale([tag]), tag).toBe("en");
 
       await expect(setLocale(tag), tag).resolves.toBe("en");
       expect(getLocaleSwitch(), tag).toEqual({ switching: null, failed: null });
@@ -1956,6 +1956,26 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Pengaturan", "id"]);
   });
 
+  it("R9596000 a Traditional Chinese browser opens in Traditional, and a reader of another picks it", async () => {
+    const opens = async (tag: string): Promise<Locale> => {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+      return getLocale();
+    };
+    for (const tag of ["zh-TW", "zh-HK", "zh-Hant"]) {
+      expect(await opens(tag), tag).toBe("zh-TW");
+      expect(document.documentElement.lang, tag).toBe("zh-TW");
+      expect([t("Settings"), t("{count} cards", { count: 3 })], tag).toEqual(["設定", "3張牌"]);
+    }
+    for (const tag of ["zh-CN", "zh"]) expect(await opens(tag), tag).toBe("zh-CN");
+
+    expect(await opens("en-US")).toBe("en");
+    await expect(setLocale("zh-TW")).resolves.toBe("zh-TW");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["設定", "zh-TW"]);
+  });
+
   it("R9596000 the browser's tags match their language once it is on", () => {
     const all = Object.keys(LOCALES) as Locale[];
     const best = (tag: string): Locale => bestLocale([tag], all);
@@ -1966,7 +1986,5 @@ describe("R9596000 a language that is not finished", () => {
     expect(["fr", "fr-FR", "fr-CA"].map(best)).toEqual(["fr", "fr", "fr"]);
     expect(best("est"), "a tag is matched by its parts").toBe("en");
     expect(bestLocale(["de", "vi", "en"], all), "the browser's order holds").toBe("vi");
-    // Until Traditional is on, its readers get Simplified, as they do today.
-    expect(bestLocale(["zh-TW"])).toBe("zh-CN");
   });
 });
