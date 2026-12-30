@@ -261,7 +261,7 @@ holds one back.
   three days and answers what no handler did:
   - an unclaimed trusted command (comment, diff comment or review), and a bare `approve` or
     `reject` on a suggestion (#929);
-  - an assignment nothing queued;
+  - an assignment nothing queued (on what people hold, `human` say, it answers once and takes itself off);
   - a newer review asking for changes on a bot pull request;
   - a failed, cancelled or broken CI run (`bot selftest` included) on a bot pull request's head
     (not one it stopped, unless an approval shipped that head unfixed, #5484), and a running one

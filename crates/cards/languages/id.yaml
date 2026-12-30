@@ -10906,15 +10906,15 @@ cards:
     base: "Awal tempur: Picu Napas Terakhir tiap Unit sekutu."
     radiant: "Awal tempur: Picu Napas Terakhir tiap Unit sekutu {times} kali."
   battlegrounds-025:
-    from: "e38bc407-3ad3b8e5"
+    from: "e38bc407-5437dc33"
     name: "Jiplakan: Tugas Kelompok"
-    base: "Akhir giliran: Beri Unit Jiplakan milikmu yang lain +1/+1."
-    radiant: "Akhir giliran: Beri Unit Jiplakan milikmu yang lain +2/+2."
+    base: "Akhir giliran: Beri Unit Jiplakan milikmu yang lain +2/+2."
+    radiant: "Akhir giliran: Beri Unit Jiplakan milikmu yang lain +4/+4."
   battlegrounds-026:
-    from: "ab417391-9f958ddd"
+    from: "ab417391-9b47270d"
     name: "Jiplakan: Riwayat Versi"
-    base: "Saat satu Unit sekutu kembali lewat Lahir Kembali, beri Unit Jiplakan milikmu +{buff}/+{buff}."
-    radiant: "Saat satu Unit sekutu kembali lewat Lahir Kembali, beri Unit Jiplakan milikmu +{buff}/+{buff}."
+    base: "Saat satu Unit sekutu kembali lewat Lahir Kembali, beri Unit Jiplakan milikmu +{buff}/+{buff} secara permanen."
+    radiant: "Saat satu Unit sekutu kembali lewat Lahir Kembali, beri Unit Jiplakan milikmu +{buff}/+{buff} secara permanen."
   battlegrounds-027:
     from: "ae3925fe-2fcafa6e"
     name: "Pemburu Kupon"
@@ -10990,10 +10990,10 @@ cards:
     from: "9f5f413a-6a00f6a5"
     name: "Bungsu"
   battlegrounds-040:
-    from: "56917c74-e25cc125"
+    from: "56917c74-8e6efbcc"
     name: "Pengganti Sang Alfa"
-    base: "Setelah kamu memainkan Binatang lain, beri Binatang itu dan kartu ini +1/+1."
-    radiant: "Setelah kamu memainkan Binatang lain, beri Binatang itu dan kartu ini +2/+2."
+    base: "Setelah kamu memainkan Binatang lain, beri Binatang itu dan kartu ini +2/+1."
+    radiant: "Setelah kamu memainkan Binatang lain, beri Binatang itu dan kartu ini +4/+2."
   battlegrounds-041:
     from: "048cccd8-c5a72765"
     name: "Komite Puncak"
@@ -11143,6 +11143,82 @@ cards:
     name: "Peptida Saku"
     base: "Terungkap saat kerusakan akan membunuh satu Unit sekutu: Peluang {chance}% memulihkannya sampai penuh dan memberinya +{buff}/+{buff}."
     radiant: "Terungkap saat kerusakan akan membunuh satu Unit sekutu: Peluang {chance}% memulihkannya sampai penuh dan memberinya +{buff}/+{buff}."
+  battlegrounds-070:
+    from: "f8404d3f-f2c31311"
+    name: "Pemasok Medina"
+    base: "Pertama kali kamu memainkan Jebakan tiap toko, beri Manusia milikmu +1/+1."
+    radiant: "Pertama kali kamu memainkan Jebakan tiap toko, beri Manusia milikmu +2/+2."
+  battlegrounds-071:
+    from: "1b8b775b-bc9f80bb"
+    name: "Penyihir Kehidupan"
+    base: "Perisai Suci\nPerisai Suci pertama yang hilang dari Manusia milikmu tiap tempur memberi mereka +{buff}/+{buff} secara permanen."
+    radiant: "Perisai Suci\nPerisai Suci pertama yang hilang dari Manusia milikmu tiap tempur memberi mereka +{buff}/+{buff} secara permanen."
+    previews:
+      "your Humans lose each combat": "hilang dari Manusia milikmu tiap tempur"
+  battlegrounds-072:
+    from: "d8505cfb-89797905"
+    name: "Master Tutorial"
+    base: "Ejek\nSaat kartu ini diserang, beri Manusia milikmu +{health} Nyawa secara permanen."
+    radiant: "Ejek\nSaat kartu ini diserang, beri Manusia milikmu +{health} Nyawa secara permanen."
+  battlegrounds-073:
+    from: "c63bc3d4-15adf6d5"
+    name: "Komandan Penjaga"
+    base: "Awal tempur: Beri Manusia milikmu Perisai Suci."
+    radiant: "Awal tempur: Beri Manusia milikmu +3/+3 dan Perisai Suci."
+  battlegrounds-074:
+    from: "ba1a1ad8-6513155f"
+    name: "Catboy Veteran"
+    base: "Pertama kali kamu menjual Felinor lain tiap toko, beri Felinor milikmu +1/+1."
+    radiant: "Pertama kali kamu menjual Felinor lain tiap toko, beri Felinor milikmu +2/+2."
+  battlegrounds-075:
+    from: "10720d46-69752c63"
+    name: "Felinor Pengabul Harapan"
+    base: "Ejek\nNapas Terakhir: Beri Felinor milikmu +{attack}/+{health} secara permanen."
+    radiant: "Ejek\nNapas Terakhir: Beri Felinor milikmu +{attack}/+{health} secara permanen."
+  battlegrounds-076:
+    from: "4cbff368-b2267265"
+    name: "Felinor Besar"
+    base: "{times} kali pertama satu Felinor milikmu mati tiap tempur, beri Felinor milikmu +{buff}/+{buff} secara permanen."
+    radiant: "{times} kali pertama satu Felinor milikmu mati tiap tempur, beri Felinor milikmu +{buff}/+{buff} secara permanen."
+    previews:
+      "one of your Felinors dies each combat": "satu Felinor milikmu mati tiap tempur"
+  battlegrounds-077:
+    from: "a2195f9d-f568e03d"
+    name: "Jiplakan: Mesin Ouroboros"
+    base: "Lahir Kembali\nSaat kartu ini Lahir Kembali, beri Unit Jiplakan milikmu +{attack}/+{health} secara permanen."
+    radiant: "Lahir Kembali\nSaat kartu ini Lahir Kembali, beri Unit Jiplakan milikmu +{attack}/+{health} secara permanen."
+  battlegrounds-078:
+    from: "81380472-899f2297"
+    name: "Propaganda Perlombaan Antariksa Jlockeed"
+    base: "Akhir toko: Beri Kapal Bintangmu +1/+1."
+    radiant: "Akhir toko: Beri Kapal Bintangmu +2/+2."
+  battlegrounds-079:
+    from: "b54055d4-814e33b1"
+    name: "Jangkar"
+    base: "Suku Cadang Kapal\nSaat salah satu Suku Cadang Kapal milikmu mati, beri Kapal Bintangmu +{buff}/+{buff} secara permanen."
+    radiant: "Suku Cadang Kapal\nSaat salah satu Suku Cadang Kapal milikmu mati, beri Kapal Bintangmu +{buff}/+{buff} secara permanen."
+  battlegrounds-080:
+    from: "f809fc29-3bcaf6dd"
+    name: "Prem Panther"
+    base: "Setelah kartu ini menghancurkan Unit, beri Binatangmu +{attack}/+{health} secara permanen."
+    radiant: "Setelah kartu ini menghancurkan Unit, beri Binatangmu +{attack}/+{health} secara permanen."
+  battlegrounds-081:
+    from: "6769167e-67650281"
+    name: "Pemakan Jalur"
+    base: "Saat salah satu Binatangmu memakan Unit, beri Binatangmu +2/+2."
+    radiant: "Saat salah satu Binatangmu memakan Unit, beri Binatangmu +4/+4."
+  battlegrounds-082:
+    from: "f54fc8b8-fece2207"
+    name: "Grumpjaw"
+    base: "Akhir toko: Makan satu Unit acak di toko. Dapatkan Serangan dan Nyawanya."
+    radiant: "Akhir toko: Makan 2 Unit acak di toko. Dapatkan Serangan dan Nyawa mereka."
+  battlegrounds-083:
+    from: "a0bc5272-0c9be9bd"
+    name: "Sang Kraken"
+    base: "Pertama kali kartu ini menghancurkan Unit tiap tempur, dapatkan Serangan dan Nyawa Unit itu secara permanen."
+    radiant: "{times} kali pertama kartu ini menghancurkan Unit tiap tempur, dapatkan Serangan dan Nyawa Unit itu secara permanen."
+    previews:
+      "this destroys a Unit each combat": "kartu ini menghancurkan Unit tiap tempur"
   vaingloriousplus-001:
     from: "06950cd9-76124463"
     name: "Ozo"

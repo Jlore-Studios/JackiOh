@@ -5,12 +5,13 @@ use std::collections::BTreeMap;
 use jackioh_engine::PlayerId;
 use jackioh_engine::config::{PERCENT, SKIRMISH_PIECES_LEAST};
 use jackioh_engine::effects::buff::skirmish_pool_keywords;
-use jackioh_engine::wire::{Keyword, KeywordKind};
+use jackioh_engine::wire::{AttackHealth, Keyword, KeywordKind};
 use serde::{Deserialize, Serialize};
 
 use super::combat::{CombatInput, CombatResult, WarbandUnit};
 use super::content::{BgContent, BgEffect, BgTrigger};
 use super::fights::grown_of;
+use super::glue::{is_nothing, ship_of};
 use super::offers::augments_left;
 use super::rules::{Source, is_flexible, targets_of, tribes_of};
 use super::shop::{
@@ -188,6 +189,10 @@ pub struct BgOwnView {
     #[serde(default)]
     pub augment_numbers: BTreeMap<String, i32>,
     pub standing: Vec<BgStanding>,
+    /// What its Starship has for good over its pieces (R9965002).
+    #[serde(default, skip_serializing_if = "is_nothing")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<AttackHealth>", optional))]
+    pub starship: AttackHealth,
     /// Why the hero power cannot be used now, a sentence; absent when it can.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -605,6 +610,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
                 .collect()
         },
         standing: own.standing.clone(),
+        starship: own.starship,
         power_refusal: power_refusal(content, own, state.round),
         power_targets: targets_of(content, own, &Source::Power, BgTrigger::Power),
         power_uses: own.power_uses,
@@ -650,7 +656,13 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
         hosts: None,
         tribes: tribes_of(content, own, card),
         worn: card.worn.iter().map(|worn| worn.id.clone()).collect(),
-        grown: card.memory.clone().into_iter().chain(tier).collect(),
+        grown: card
+            .memory
+            .clone()
+            .into_iter()
+            .chain(tier)
+            .chain(ship_of(content, own, card))
+            .collect(),
         completes: false,
         eaten: card.eaten.clone(),
         will: card.will.clone(),

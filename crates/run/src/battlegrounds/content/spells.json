@@ -253,6 +253,33 @@
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "battlegrounds-060"}]}]}]
   },
   {
+    "id": "bg-kethspiracy",
+    "name": "Kethspiracy",
+    "def": "felinorsvshumans-114",
+    "tier": 3,
+    "price": 2,
+    "text": "Give a Unit +1/+1 and Starship Piece.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 1, "health": 1, "keywords": [{"kind": "Starship Piece"}]}]}]
+  },
+  {
+    "id": "bg-release-a-beast",
+    "name": "Release a Beast",
+    "def": "vainglorious-176",
+    "tier": 3,
+    "price": 3,
+    "text": "One of your Beasts eats a random Unit in the shop and gains its Attack and Health.",
+    "rules": [{"on": "cast", "target": {"tribe": "Beast"}, "effects": [{"type": "eatInShop", "n": 1}]}]
+  },
+  {
+    "id": "bg-one-trick",
+    "name": "One Trick",
+    "def": "vainglorious-173",
+    "tier": 4,
+    "price": 4,
+    "text": "Pick one of your Units. For the rest of the game, Units of its tribe have +1/+1.",
+    "rules": [{"on": "cast", "target": {"tribal": true}, "effects": [{"type": "standingAs", "to": {"who": "target"}, "attack": 1, "health": 1}]}]
+  },
+  {
     "id": "bg-volcanic-potion",
     "name": "Volcanic Potion",
     "def": "vainglorious-078-2",

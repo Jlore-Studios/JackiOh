@@ -7,7 +7,7 @@ use jackioh_run::config::{BG_AUGMENT_OPTIONS, BG_COMBAT_SECONDS_MAX};
 use jackioh_shared::config::{BG_PLAYBACK_ATTACK_MS, BG_PLAYBACK_LEAD_MS};
 use serde::Serialize;
 
-use super::comps::{COMP_SEATS_MIN, CompRow, Comps, comps};
+use super::comps::{BESIDE, COMP_SEATS_MIN, CompRow, Comps, TOGETHER, Together, comps};
 use super::springs::Springs;
 use super::targets::{ALIKE, TARGETS, TIES_FROM, missed};
 use super::weigh::{Added, Weighed, Weight};
@@ -833,6 +833,30 @@ fn print_listed(comps: &Comps) {
     println!();
 }
 
+fn print_together(rows: &[Together]) {
+    if rows.iter().all(|row| row.all.is_none()) {
+        return;
+    }
+    println!(
+        "\n{TOGETHER} or more of a tribe against {BESIDE} of it, by place: below 0, keeping to it is better"
+    );
+    for row in rows {
+        for (who, gap) in [("all", row.all), ("aiming at it", row.aiming)] {
+            if let Some(gap) = gap {
+                println!(
+                    "  {:<12} {who:<12} {:>7} seats  {:+.2} against {:+.2}: {:+.2} ±{:.2}",
+                    format!("{:?}", row.tribe),
+                    gap.seats,
+                    gap.many,
+                    gap.few,
+                    gap.apart,
+                    gap.error
+                );
+            }
+        }
+    }
+}
+
 fn print_comps(comps: &Comps) {
     for (title, rows) in [
         ("Card, from its first round fielded", &comps.cards),
@@ -860,6 +884,7 @@ fn print_comps(comps: &Comps) {
             print_comp(row, "");
         }
     }
+    print_together(&comps.together);
     println!("\nA card or comp with under {COMP_SEATS_MIN} seats is left out.");
 }
 
