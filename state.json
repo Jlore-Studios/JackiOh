@@ -33268,6 +33268,7 @@
     "9606": {
       "action": "build",
       "asks": [],
+      "failures": 0,
       "file_wait": {
         "behind": [
           10250,
@@ -33317,7 +33318,9 @@
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
+      "pr": 10286,
       "provider": "claude-3",
+      "question": "",
       "round_tier": "strong",
       "run_id": "52637857314",
       "runs_on": "ubuntu-latest",
