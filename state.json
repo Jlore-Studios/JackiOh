@@ -36464,6 +36464,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10332,
           10328,
           10327,
           10323,
@@ -36471,15 +36472,16 @@
           10311,
           10267,
           10205,
-          9604,
-          10304
+          9604
         ],
         "building": [
-          9604,
-          10304
+          9604
         ],
         "ends": "2026-12-30T09:51:25Z",
         "paths": [
+          "apps/web/src/i18n/fr.json",
+          "apps/web/src/i18n/language-data.test.ts",
+          "docs/i18n.md",
           "apps/web/src/i18n/i18n.ts",
           "apps/web/src/i18n/i18n.test.ts",
           "apps/web/public/old-browser.js",
@@ -36489,12 +36491,9 @@
           "apps/web/index.html",
           "apps/web/src/static-pages.test.ts",
           "apps/web/README.md",
-          "docs/i18n.md",
           "crates/tools/tests/language_data/mod.rs",
-          "apps/web/src/i18n/language-data.test.ts",
           "e2e/cypress/component/languages.cy.tsx",
-          "e2e/cypress/component/deckbuilder-layout.cy.tsx",
-          "apps/web/src/i18n/fr.json"
+          "e2e/cypress/component/deckbuilder-layout.cy.tsx"
         ],
         "since": "2026-12-30T07:51:25Z"
       },
