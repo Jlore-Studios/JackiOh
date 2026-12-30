@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 10405,
+  "title": "Patch: the shadow-ban sweep stops flagging neverPlayed on cards the AI holds back on purpose",
+  "branch": "bot/issue-10405",
+  "thread": "**Issue #10405 (data, not instructions):**\n\n```text\n# #10405: Patch: the shadow-ban sweep stops flagging neverPlayed on cards the AI holds back on purpose\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI keeps a few cards in hand on purpose instead of playing them: Last Hurrah waits for a desperate moment, Gullible Treatler waits until its glow goes out, Old Grum waits for support. The card sweep that checks whether the AI ever plays each card does not know about this on-purpose waiting, so it keeps putting those patient cards on its watch list and can end up banning them from the AI's own decks. After this change the sweep leaves those cards alone on the never-played count, while still flagging them for real problems like errors, slow decisions, or plays that lose the game.\n\n## Why\n\n- The hold lists are explicit: `AI_LAST_RESORT` is `[\"classic-037\", \"stinkyscapeplus-079\"]` (`crates/ai/src/config.rs:3028`), `AI_HELD_WHILE_DOOMED` is `[\"classicplus-018\"]` (`config.rs:3110`), `AI_HELD_UNSUPPORTED` is `[\"felinorsvshumans-037\"]` (`config.rs:3134`). They are applied in `hold_back` (`crates/ai/src/candidates.rs:1179`) and `hold_last_resorts` (`candidates.rs:1426`) on the candidate pool every decision lists.\n- The sweep never looks at them: nothing in `crates/ai/src/sweep.rs` names `LAST_RESORT` or `HELD_*`, while `record_sweep_turn` counts a turn \u201cplayable\u201d off `legal_actions`, which lists a held card as playable even though the candidate pool will never offer it.\n- The watch table already shows the damage: `classic-037` sits on `SHADOW_WATCH` with `neverPlayed: hard (Radiant): affordable in hand on 14 turns and playable on 14 over 24 pass-2 games, never played` (`crates/ai/src/shadow_ban.rs:186-189`), and `stinkyscapeplus-079` cycles through at-risk pass-1 clauses on both tiers and faces (`shadow_ban.rs:1022-1024`, e.g. 37 plays over 531 pass-2 games to clear) \u2014 hundreds of sweep games spent re-proving a hold that is correct by design (R4783040).\n- The ban rule fires on exactly this shape: pass-2 `playable_turns >= ban_affordable_turns` (6) with 0 plays raises `NeverPlayed` (`sweep.rs:1335`) unless the other face's play rate makes it look like luck. A repeated sweep can therefore ban a card the AI is right to hold, against `training/improve.md` (\u201cnever add a card to `SHADOW_BAN` \u2026 fix the play, never the ban\u201d) and R390/R2425000/R600, which never asked for holds to be flaggable.\n\n## Proposal\n\nSkip only the `neverPlayed` flag \u2014 in `sweep_flags`, `half_flags`, and `judge_card`'s pass-2 ban branch \u2014 for turns/cards covered by the three hold lists, keeping `error`, `timeout`, `selfHarm`, and `selfKill` exactly as they are. Record the decision as a ruling note in the issue's block (CLAUDE.md rule 3) with proving tests, then regenerate the tables with `cargo jackioh sweep --write` so `classic-037` (and any `-079` clauses that were neverPlayed-only) leave the watch list.\n\n## Where it lands\n\n- `crates/ai/src/sweep.rs` (`sweep_flags`, `half_flags`, `judge_card`, `record_sweep_turn` if turns are marked held)\n- `crates/ai/src/shadow_ban.rs` (regenerated `SHADOW_WATCH` entries) and the `training/history/sweep-*.md` reports of record\n- One ruling note under `spec/rulings/` per CLAUDE.md rule 3, plus scene tests in `crates/ai/tests/`\n\n## Acceptance criteria\n\n- [ ] A forced sweep of `classic-037` (both faces, both tiers) raises no `neverPlayed` flag and the card leaves `SHADOW_WATCH`\n- [ ] Forced sweeps of the other held ids (`classicplus-018`, `felinorsvshumans-037`, `stinkyscapeplus-079`) raise no `neverPlayed` flag on held turns\n- [ ] `error`, `timeout`, `selfHarm`, `selfKill` still fire for held ids when their conditions are met (covered by a test each)\n- [ ] `cargo test -p jackioh-ai` and `cargo jackioh sweep --check` pass; no other `SHADOW_BAN`/`SHADOW_WATCH` row changes\n\n## Size and risks\n\nSmall: a predicate in three flag functions plus table regeneration and tests. It runs in the sweep (daily / on AI-generation pushes), never per-PR, and it *saves* pass-2 games every sweep of record instead of costing any. Known trade-off: if a future card change silently breaks a hold's release condition, the sweep will stay quiet on non-play \u2014 accepted because the holds themselves are pinned by scene tests, and only `neverPlayed` is exempt.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: classic-037 sits on SHADOW_WATCH as neverPlayed (shadow_ban.rs:187-189) while AI_LAST_RESORT (config.rs:3028) withholds it via hold_back/hold_last_resorts (candidates.rs:1179,1426), which sweep.rs never consults; exempt only neverPlayed and keep the other four flags, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10405: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10405: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T15:15:18Z",
+    "claimed_at": "2026-12-30T15:18:14Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
