@@ -15,10 +15,10 @@
 // set ships: no player meets it before then, and its files are owed with the patch that ships it. A held
 // set that a mode of its own plays (VOICED_HELD_SETS) renders its files as a shipped one does (R9967002).
 //
-//   node apps/web/scripts/gen-voice.mjs [--check] [--force] [--only <defId>] [--masters <dir>] [--bartenders] [--root <webDir>] [--catalog <file>]
+//   node apps/web/scripts/gen-voice.mjs [--check] [--force] [--only <defId>] [--masters <dir>] [--bartenders] [--takes <dir>] [--root <webDir>] [--catalog <file>]
 //   pnpm --filter @jackioh/web gen:voice
 //
-// THREE BACKENDS (R501, R5526000). Each voice names the synthesizer its lines render with:
+// FOUR BACKENDS (R501, R5526000, R10344001). Each voice names the synthesizer its lines render with:
 //   - "kokoro", every shipped voice's since R5526000: Kokoro-82M (Apache-2.0; assets/voice/SOURCES.md),
 //     spoken by kokoro-speak.py in a Python that has kokoro-requirements.txt (JACKIOH_KOKORO_PYTHON, or
 //     python3 or python on the PATH), on any OS. A voice is a blend of at least two of Kokoro's English
@@ -36,6 +36,10 @@
 //     the voice's own ffmpeg filter chain, peak-normalized and encoded by `ffmpeg` to the same mono
 //     AAC at 22050 Hz and about 32 kbps. One PowerShell process renders a whole batch, because each
 //     start costs about a second.
+//   - "recorded", the Battlegrounds bartender's alone (R10344001): the line was spoken elsewhere, by a text-to-speech
+//     voice this repository does not hold, and `--takes <dir>` names the folder with its take, `<key>.flac` or
+//     `<key>.wav`. A take is trimmed, leveled and encoded as a Kokoro line is. The voice's `voice` names that voice,
+//     and its `take` is raised to have every line's take read again.
 // Generate renders the keys whose backend this machine has. A key that needs rendering by a backend
 // this machine lacks is reported as a problem naming that backend, and its file is left alone.
 //
@@ -51,7 +55,7 @@
 // starting with the key it concerns, and exit 1; or `gen-voice: ok, <n> files, <bytes> bytes` and exit 0.
 // It also holds each entry's `ms` to its file's header and each line within MAX_SECONDS.
 // `--catalog <file>` checks the lines against another catalog.json than crates/cards/catalog.json.
-// `--bartenders` does all of this for the Battlegrounds bartenders' lines instead (R9954003): their voices, words and
+// `--bartenders` does all of this for the Battlegrounds bartender's lines instead (R9954003): their voice, words and
 // manifest are in src/battlegrounds/bartender/, their files in public/audio/bartender/, under a cap of their own.
 //
 // Exit codes: 0 ok, 1 a problem was found, 2 bad arguments or no synthesizer at all on this machine.
@@ -95,7 +99,7 @@ const FIT_SECONDS = 3.85;
 const FIT_MAX_TEMPO = 1.35;
 /** VOICE_BUDGET_BYTES in src/audio/constants.ts: the whole set, counted in whole disk blocks (R501, R1448, R1884000, R3596000, R5188001, R5222002). */
 const BUDGET_BYTES = 37 * 1024 * 1024;
-/** R9954003: the Battlegrounds bartenders' lines, which `--bartenders` renders and checks in place of the cards'. */
+/** R9954003: the Battlegrounds bartender's lines, which `--bartenders` renders and checks in place of the cards'. */
 const BARTENDERS_BUDGET_BYTES = 6 * 1024 * 1024;
 const BLOCK_BYTES = 4096;
 /** The mode every rendered file is written with. */
@@ -120,12 +124,15 @@ const EMOTE_PORTRAITS = [
 ];
 const EMOTE_LINES = ["greetings", "wellPlayed", "oops", "thanks", "threaten"];
 const EMOTE_PREFIX = "emote-";
-const BACKENDS = ["say", "sapi", "kokoro"];
+const BACKENDS = ["say", "sapi", "kokoro", "recorded"];
+/** What a take may be, the first there is. */
+const TAKE_FILES = [".flac", ".wav"];
 /** What each backend needs, as a key that needs rendering by one this machine lacks reports it. */
 const NEEDS = {
   say: "macOS say",
   sapi: "Windows SAPI and ffmpeg",
   kokoro: "Python with kokoro-requirements.txt and ffmpeg",
+  recorded: "its take (--takes <dir>) and ffmpeg",
 };
 /** SAPI voice ranges: SSML prosody rate in percent, the ffmpeg pitch shift in semitones. */
 const SAPI_RATE_RANGE = [-50, 100];
@@ -149,7 +156,7 @@ const KOKORO_PYTHONS = ["python3", "python"];
 /** What a voice's ffmpeg filter chain may contain: filter names, numbers, `=`, `:`, `,`, `.`, `|` and `-`. */
 const FILTER_CHARSET = /^[a-z0-9_=:,.|-]*$/;
 const USAGE =
-  "usage: node scripts/gen-voice.mjs [--check] [--force] [--only <defId>] [--masters <dir>] [--root <webDir>] [--catalog <file>]";
+  "usage: node scripts/gen-voice.mjs [--check] [--force] [--only <defId>] [--masters <dir>] [--bartenders] [--takes <dir>] [--root <webDir>] [--catalog <file>]";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** Found from the script, not from `--root`, so a temp copy of the web dir is still checked against it. */
@@ -171,22 +178,24 @@ function usage(message) {
 }
 
 function parseArgs(argv) {
-  const opts = { check: false, force: false, bartenders: false, only: null, masters: null, root: path.resolve(SCRIPT_DIR, ".."), catalog: CATALOG };
+  const opts = { check: false, force: false, bartenders: false, only: null, masters: null, takes: null, root: path.resolve(SCRIPT_DIR, ".."), catalog: CATALOG };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--check") opts.check = true;
     else if (arg === "--force") opts.force = true;
     else if (arg === "--bartenders") opts.bartenders = true;
-    else if (arg === "--only" || arg === "--masters" || arg === "--root" || arg === "--catalog") {
+    else if (arg === "--only" || arg === "--masters" || arg === "--takes" || arg === "--root" || arg === "--catalog") {
       const value = argv[++i];
       if (value === undefined || value.startsWith("--")) usage(`${arg} needs a value`);
       if (arg === "--only") opts.only = value;
       else if (arg === "--masters") opts.masters = path.resolve(value);
+      else if (arg === "--takes") opts.takes = path.resolve(value);
       else if (arg === "--root") opts.root = path.resolve(value);
       else opts.catalog = path.resolve(value);
     } else usage(`unknown argument ${arg}`);
   }
   if (opts.check && opts.masters !== null) usage("--masters renders, so it cannot go with --check");
+  if (opts.check && opts.takes !== null) usage("--takes renders, so it cannot go with --check");
   return opts;
 }
 
@@ -207,6 +216,11 @@ function sapiHash({ voice, rate, semitones, filter, text }) {
 /** `kokoro`: sha1(JSON.stringify({ v, backend, model, blend, accent, speed, semitones, filter, text })), first 16 hex chars. */
 function kokoroHash({ blend, accent, speed, semitones, filter, text }) {
   return sha({ v: HASH_VERSION, backend: "kokoro", model: KOKORO_MODEL, blend, accent, speed, semitones, filter, text });
+}
+
+/** `recorded` (R10344001): sha1(JSON.stringify({ v, backend, voice, take, text })), first 16 hex chars. */
+function recordedHash({ voice, take, text }) {
+  return sha({ v: HASH_VERSION, backend: "recorded", voice, take, text });
 }
 
 /** A Kokoro line's text as it is spoken: each word kokoro-spoken.json5 lists, in any case, as misaki's `[word](/phonemes/)`. */
@@ -258,6 +272,11 @@ function lineWant(voice, text, spokenForms, override = {}) {
   if (backend === "sapi") {
     const values = { voice: voice.voice, rate: voice.rate, semitones: voice.semitones, filter: voice.filter, text };
     return { backend, ...values, hash: sapiHash(values) };
+  }
+  if (backend === "recorded") {
+    const values = { voice: voice.voice, take: voice.take, text };
+    // Shaped as a Kokoro line is, with nothing done to the voice.
+    return { backend, ...values, semitones: 0, filter: "", hash: recordedHash(values) };
   }
   const values = {
     blend: voice.blend,
@@ -327,6 +346,11 @@ function voiceProblems(name, voice) {
     return typeof voice.say === "string" && voice.say !== "" ? [] : [`voice ${name}: no say voice`];
   }
   const problems = [];
+  if (backend === "recorded") {
+    if (typeof voice.voice !== "string" || voice.voice === "") problems.push(`voice ${name}: no recorded voice`);
+    if (!Number.isInteger(voice.take) || voice.take < 1) problems.push(`voice ${name}: take ${JSON.stringify(voice.take)} is not a whole number from 1`);
+    return problems;
+  }
   if (backend === "kokoro") {
     problems.push(...blendProblems(name, voice.blend));
     if (!Object.hasOwn(KOKORO_ACCENTS, voice.accent)) problems.push(`voice ${name}: accent ${JSON.stringify(voice.accent)}`);
@@ -1020,6 +1044,23 @@ async function renderKokoroAll(todo, voiceDir, masters, onDone) {
   }
 }
 
+/* -------------------------------------------------------------------------- the recorded backend --- */
+
+/** A line's take in `dir`; null when there is none. */
+function takeOf(dir, key) {
+  return TAKE_FILES.map((ending) => path.join(dir, `${key}${ending}`)).find((file) => fileSize(file) !== null) ?? null;
+}
+
+async function encodeTakes(todo, takes, voiceDir, masters, onDone) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gen-voice-takes-"));
+  if (masters !== null) fs.mkdirSync(masters, { recursive: true });
+  try {
+    await pool(todo, JOBS, async ([key, want]) => onDone(key, want, await encodeKokoro(key, want, takeOf(takes, key), dir, voiceDir, masters)));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /* ----------------------------------------------------------------------------------- durations --- */
 
 /** An MP4 box's body and end within buf[from, to), found by its type at that level; null when absent. */
@@ -1062,8 +1103,8 @@ function sortedObject(record) {
 }
 
 async function generate(ctx, opts) {
-  const available = { say: sayAvailable(), sapi: sapiAvailable(), kokoro: kokoroAvailable() };
-  if (!available.say && !available.sapi && !available.kokoro) {
+  const available = { say: sayAvailable(), sapi: sapiAvailable(), kokoro: kokoroAvailable(), recorded: opts.takes !== null && hasTool("ffmpeg") };
+  if (!Object.values(available).some(Boolean)) {
     console.error(
       "gen-voice: needs Python with kokoro-requirements.txt and ffmpeg, macOS say and afconvert, or Windows SAPI (powershell.exe) and ffmpeg",
     );
@@ -1084,7 +1125,7 @@ async function generate(ctx, opts) {
   const entries = {};
   for (const key of expected.keys()) if (manifest.files[key]) entries[key] = manifest.files[key];
 
-  const todo = { say: [], sapi: [], kokoro: [] };
+  const todo = { say: [], sapi: [], kokoro: [], recorded: [] };
   const problems = [];
   let kept = 0;
   for (const [key, want] of expected) {
@@ -1095,7 +1136,7 @@ async function generate(ctx, opts) {
       kept++;
       continue;
     }
-    if (!available[want.backend]) {
+    if (!available[want.backend] || (want.backend === "recorded" && takeOf(opts.takes, key) === null)) {
       // Stale, but this machine can't render it: leave its file and entry alone and say what it needs.
       problems.push(`${key}: needs ${NEEDS[want.backend]} to render`);
       continue;
@@ -1132,6 +1173,10 @@ async function generate(ctx, opts) {
   }
   if (todo.kokoro.length > 0) {
     await renderKokoroAll(todo.kokoro, files.voiceDir, opts.masters, (key, _want, failure) => finish(key, failure));
+  }
+
+  if (todo.recorded.length > 0) {
+    await encodeTakes(todo.recorded, opts.takes, files.voiceDir, opts.masters, (key, _want, failure) => finish(key, failure));
   }
 
   for (const orphan of orphans(files.voiceDir, expected)) {

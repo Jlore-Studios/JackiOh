@@ -1680,11 +1680,12 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   a mark's words, on a rest, a hold or the keyboard's focus. `shop.css` alone says where each part stands at each size.
   A round control there takes its width from its row's variable or its container, since WebKit misreads a percentage
   height with `aspect-ratio` on a later layout and sizes the width from what the control holds (#10156).
-- `bartender/` is who stands there. `who.ts` draws one of the four from the table every client is sent (R9954000), `remarks.ts` says
+- `bartender/` is who stands there. `who.ts` is who: the same one in every lobby (R10344000), `remarks.ts` says
   what is worth a word, `keeper.ts` when it is said (R9954001), behind the cards on `useBattlegroundsSound`'s floor, and `quiet.ts` keeps
   the choice to quiet them (R9954002). Their words are `lines/<who>.json`, a line and its Chinese to each moment and card. After a
-  change to one, `node scripts/gen-voice.mjs --bartenders` records it into `public/audio/bartender/` and `recordings.json`, under a cap
-  of its own (R9954003); `--only <who>` does one of them, and `--bartenders --check` is what the tests run.
+  change to one, the owner's computer speaks it again (`assets/voice/SOURCES.md`), and `node scripts/gen-voice.mjs --bartenders --takes <dir>`
+  puts that take, `<key>.flac`, into `public/audio/bartender/` and `recordings.json`, under a cap of its own (R9954003, R10344001).
+  `--bartenders --check` is what the tests run.
 - `shop/events.ts` reads what happened in the shop from the views before and after it. Sound and speech listen with
   `onShopEvent`; `motion.tsx` plays the same list, over a table that is right at once.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.

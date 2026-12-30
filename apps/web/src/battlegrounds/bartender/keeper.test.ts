@@ -120,7 +120,7 @@ describe("R9954001 what the bartender says", () => {
   }, 60_000);
 
   it("R9954001 the card's line comes first, and the bartender after it", () => {
-    const { keeper } = keeping("bram", 3);
+    const { keeper } = keeping("bobby", 3);
     cardLine();
     keeper.hear({ type: "open", round: 1 }, shop({}, 1));
     wait(10_000);
@@ -131,7 +131,7 @@ describe("R9954001 what the bartender says", () => {
   });
 
   it("R9954001 a card cuts in on them, and their bubble says the rest", () => {
-    const { keeper } = keeping("dot", 3);
+    const { keeper } = keeping("bobby", 3);
     keeper.hear({ type: "open", round: 1 }, shop({}, 1));
     wait(400);
     cardLine();
@@ -143,7 +143,7 @@ describe("R9954001 what the bartender says", () => {
   });
 
   it("R9954001 cards played one on another get no word", () => {
-    const { keeper, shown } = keeping("alfie", 5);
+    const { keeper, shown } = keeping("bobby", 5);
     const [unit = ""] = Object.keys(bgContent().units);
     for (let played = 0; played < 40; played += 1) {
       keeper.hear({ type: "play", card: card(unit), uid: 1 }, shop());
@@ -155,7 +155,7 @@ describe("R9954001 what the bartender says", () => {
   });
 
   it("R9954001 each moment has its own words", () => {
-    const [trap] = Object.values(bgContent().backrow).filter((one) => one?.kind === "trap" && !bookOf("grout").pools.has(`card:${one.id}`));
+    const [trap] = Object.values(bgContent().backrow).filter((one) => one?.kind === "trap" && !bookOf("bobby").pools.has(`card:${one.id}`));
     if (trap === undefined) throw new Error("no trap");
     const three = [card(trap.id), card(trap.id), card(trap.id), null, null];
     const { id: _hidden, ...unseen } = card(trap.id);
@@ -187,14 +187,14 @@ describe("R9954001 what the bartender says", () => {
     for (const [moment, event, view] of told) {
       const heard = new Set<Words>();
       for (let seed = 1; seed <= 12; seed += 1) {
-        const { keeper, shown } = keeping("grout", seed);
+        const { keeper, shown } = keeping("bobby", seed);
         keeper.hear(event, view);
         wait(6000);
         for (const words of shown) heard.add(words);
         keeper.hush();
       }
       expect(heard.size, moment).toBeGreaterThan(0);
-      const fits = [...linesOf("grout", moment), ...linesOf("grout", "chat")];
+      const fits = [...linesOf("bobby", moment), ...linesOf("bobby", "chat")];
       for (const words of heard) expect(fits, `${moment}: ${words[0]}`).toContain(words);
     }
   });
@@ -202,7 +202,7 @@ describe("R9954001 what the bartender says", () => {
   it("R9954001 the refresh that makes many gets a word, and no other", () => {
     let spoken = 0;
     for (let seed = 1; seed <= 12; seed += 1) {
-      const { keeper, shown } = keeping("bram", seed);
+      const { keeper, shown } = keeping("bobby", seed);
       keeper.hear({ type: "open", round: 2 }, shop());
       wait(12_000);
       const before = shown.length;
@@ -218,7 +218,7 @@ describe("R9954001 what the bartender says", () => {
   });
 
   it("R9954001 leaving the shop ends what they were saying, and a page opened on a game that is over hears no farewell", () => {
-    const { keeper } = keeping("bram", 3);
+    const { keeper } = keeping("bobby", 3);
     keeper.hear({ type: "open", round: 1 }, shop({}, 1));
     keeper.see(shop({}, 1));
     wait(300);
@@ -226,7 +226,7 @@ describe("R9954001 what the bartender says", () => {
     keeper.see({ ...shop({}, 1), phase: "combat" });
     expect(talking.engine.speaking()).toBe(false);
     expect(keeper.saying()).toBeNull();
-    const late = keeping("bram", 3);
+    const late = keeping("bobby", 3);
     const base = shop();
     late.keeper.see({ ...base, phase: "over", seats: base.seats.map((seat, at) => ({ ...seat, place: at + 1 })) });
     wait(3000);
@@ -237,7 +237,7 @@ describe("R9954001 what the bartender says", () => {
 describe("R9954001 the farewell", () => {
   it("R9954001 is said once as the viewer's place is known, and stays", () => {
     for (const [place, moment] of [[1, "first"], [3, "placed"], [6, "out"]] as const) {
-      const { keeper, shown } = keeping("dot", place);
+      const { keeper, shown } = keeping("bobby", place);
       const base = shop();
       const placed = (at: number): BgView => ({ ...base, seats: base.seats.map((seat) => (seat.seat === base.seat ? { ...seat, place: at } : seat)) });
       keeper.see(base);
@@ -246,7 +246,7 @@ describe("R9954001 the farewell", () => {
       keeper.see({ ...placed(place), phase: "over" });
       wait(5000);
       expect(shown).toHaveLength(1);
-      expect(linesOf("dot", moment)).toContain(keeper.saying());
+      expect(linesOf("bobby", moment)).toContain(keeper.saying());
       keeper.hush();
     }
   });
@@ -255,7 +255,7 @@ describe("R9954001 the farewell", () => {
     const base = shop();
     const out: BgView = { ...base, seats: base.seats.map((seat) => (seat.seat === base.seat ? { ...seat, place: 6 } : seat)) };
     for (const begun of [0, 300]) {
-      const { keeper, shown } = keeping("dot", 6);
+      const { keeper, shown } = keeping("bobby", 6);
       keeper.see(base);
       // The server sends the viewer's own view first.
       keeper.see(out);
@@ -271,7 +271,7 @@ describe("R9954001 the farewell", () => {
       expect([talking.heard.length, shown.length]).toEqual(before);
       keeper.see({ ...out, phase: "over" });
       wait(5000);
-      expect(linesOf("dot", "out")).toContain(keeper.saying());
+      expect(linesOf("bobby", "out")).toContain(keeper.saying());
       expect(new Set(shown).size).toBe(shown.length);
       keeper.hush();
     }
@@ -280,7 +280,7 @@ describe("R9954001 the farewell", () => {
 
 describe("R9954002 quieting the bartender", () => {
   it("R9954002 takes their voice and their bubble at once, and leaves the cards theirs", () => {
-    const { keeper, shown } = keeping("alfie", 3);
+    const { keeper, shown } = keeping("bobby", 3);
     bartenderQuiet.write(true);
     keeper.hear({ type: "open", round: 1 }, shop({}, 1));
     keeper.hear({ type: "tierUp", tier: 2 }, shop());
@@ -296,7 +296,7 @@ describe("R9954002 quieting the bartender", () => {
 
   it("R9954002 with the sound off they say it in the bubble alone", () => {
     talking.muted = true;
-    const { keeper, shown } = keeping("dot", 3);
+    const { keeper, shown } = keeping("bobby", 3);
     keeper.hear({ type: "open", round: 1 }, shop({}, 1));
     wait(300);
     expect(shown).toHaveLength(1);

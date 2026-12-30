@@ -225,7 +225,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - The balance pass (issue #9264): the numbers, and the daily check that holds the mode to its targets ([[R9264004]]).
 - Watching the players who are left, once out ([[R9939000]]), and a friend's game from the friends tab ([[R9939001]], issue #9939), in the online mode.
 - The cards' voices and the shop's sounds (issue #9967): who speaks, how often ([[R9967000]]) and in what turn ([[R9967001]]).
-- The bartender (issue #9954): one of four for each lobby ([[R9954000]]), what they say and when ([[R9954001]]), and the press that quiets them ([[R9954002]]).
+- The bartender (issue #9954): the same one in every lobby ([[R9954000]], [[R10344000]]), in one recorded voice ([[R10344001]]), what they say and when ([[R9954001]]), and the press that quiets them ([[R9954002]]).
 - The title screen's hand, Battlegrounds cards as often as the player plays the mode ([[R9961000]]).
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.

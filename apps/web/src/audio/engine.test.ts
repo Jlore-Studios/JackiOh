@@ -1303,18 +1303,18 @@ describe("R9954003 addVoices", () => {
   it("R9954003 a line of a mode's own is fetched from the address it was given, plays on the voice channel, and may be fetched ahead", async () => {
     const r = rig();
     const audio = unlocked(r);
-    const address = "/audio/bartender/dot-bar-open1.m4a?v=0123456789ab";
+    const address = "/audio/bartender/bobby-bar-open1.m4a?v=0123456789ab";
 
-    r.engine.addVoices(new Map([["dot-bar-open1", address]]));
-    r.engine.preloadVoices(["dot-bar-open1"]);
+    r.engine.addVoices(new Map([["bobby-bar-open1", address]]));
+    r.engine.preloadVoices(["bobby-bar-open1"]);
     await settle();
     expect(r.fetch.urls()).toEqual([address]);
 
-    expect(r.engine.playVoice("dot", "bar-open1", 0)).toBe(true);
+    expect(r.engine.playVoice("bobby", "bar-open1", 0)).toBe(true);
     await settle();
     expect(r.fetch.urls()).toEqual([address]);
     expect(voiceSources(audio, buses(audio).voice)).toHaveLength(1);
-    expect(lastVoice(r)).toMatchObject({ defId: "dot", line: "bar-open1", outcome: "file" });
+    expect(lastVoice(r)).toMatchObject({ defId: "bobby", line: "bar-open1", outcome: "file" });
   });
 });
 
