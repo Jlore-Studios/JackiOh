@@ -68469,41 +68469,6 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-21T15:46:54Z",
-        "every": 5,
-        "findings": 0,
-        "head": "05f770b3df72b32d46b1280e05f0e23c51195668",
-        "issue": 8664,
-        "merged_at": "2026-12-21T15:23:14Z",
-        "n": 1355,
-        "pr": 8668,
-        "queued_at": "2026-12-21T15:23:14Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50835755945",
-        "sha": "0f639188a7e1149d15fa3942df788358a92f0a89",
-        "started_at": "2026-12-21T15:35:54Z",
-        "status": "done",
-        "title": "Patch: the dashboard's Complete quest button re-checks its quest before sending",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-8",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-3"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-21T19:20:21Z",
         "every": 5,
         "findings": 0,
@@ -71977,7 +71942,10 @@
           "provider": "claude-3"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-30T11:15:37Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 10352,
         "head": "5d2412bf64d8cc7ddafc9fa65076fd9058e2e449",
         "issue": 10042,
         "merged_at": "2026-12-30T10:41:18Z",
@@ -71990,12 +71958,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:71f7c521-1798628921",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52737501707",
         "sha": "1aa59897fd5356b92fbf1f5b4583c39389985fe1",
         "started_at": "2026-12-30T11:09:23Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Shop sells cosmetic packs, featured cosmetics and hero bundles for Jlore",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1856
