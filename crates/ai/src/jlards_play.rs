@@ -1,4 +1,4 @@
-//! Whole games of Jlore Jlards between two policies (R10374004), for `cargo jackioh jlards-sim` and the strength
+//! Whole games of Jlore Jlards between two policies (R10374003), for `cargo jackioh jlards-sim` and the strength
 //! gates: a game is a function of its seed and its two policies.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -31,6 +31,10 @@ struct Move {
 
 /// Who plays a seat.
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "a run holds two, so a box would save nothing and take `Copy` away"
+)]
 pub enum JlardsPolicy {
     Random,
     Ai(JlardsTier),

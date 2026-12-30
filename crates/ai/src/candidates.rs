@@ -1547,7 +1547,7 @@ fn in_move_order(
     let mut disenchants: Vec<ActionBody> = Vec::new();
     // R1853004: Marketplace buys and sales (Credits, no mana); the opponent's are hidden (`observe::redact`).
     let mut market_deals: Vec<ActionBody> = Vec::new();
-    // R10374001: Jlore Jlards' purchases, the best of them alone: the first goes before the plays.
+    // R10374000: Jlore Jlards' purchases, the best of them alone: the first goes before the plays.
     let mut purchases: Vec<ActionBody> = Vec::new();
     let mut late_attacks: Vec<(ActionBody, Option<f64>)> = Vec::new();
     let mut switches: Vec<ActionBody> = Vec::new();

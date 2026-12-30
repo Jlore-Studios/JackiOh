@@ -806,11 +806,14 @@ pub(crate) fn signature(state: &GameState, seat: PlayerId) -> Option<String> {
     ))
 }
 
+/// A card of a deck by its definition and whether it is Radiant.
+pub(crate) type Owned = (String, bool);
+
 /// Both players' decks as the table can count them, for `determinize`: the starting deck, The Coin, and every
 /// purchase, less the cards `seat` can see.
-pub(crate) fn unseen_deck(public: &GameState, player: PlayerId) -> Option<Vec<(String, bool)>> {
+pub(crate) fn unseen_deck(public: &GameState, player: PlayerId) -> Option<Vec<Owned>> {
     let side = side_of(public, player)?;
-    let mut deck: Vec<(String, bool)> = starting_deck()
+    let mut deck: Vec<Owned> = starting_deck()
         .into_iter()
         .map(|def_id| (def_id, false))
         .collect();
@@ -846,7 +849,7 @@ pub(crate) fn draft_ids() -> Vec<String> {
 }
 
 /// The Traps a face-down card of `player`'s may be: those of their unseen deck, or of the draft pool.
-pub(crate) fn trap_ids(public: &GameState, unseen: &[(String, bool)]) -> Vec<String> {
+pub(crate) fn trap_ids(public: &GameState, unseen: &[Owned]) -> Vec<String> {
     let is_trap = |def_id: &str| {
         find_def(Some(public), def_id).is_some_and(|def| {
             TRAP_TYPES.contains(&def.type_) || jackioh_engine::alt_play::prints_cloaked(def)
@@ -866,9 +869,9 @@ pub(crate) fn trap_ids(public: &GameState, unseen: &[(String, bool)]) -> Vec<Str
 
 /// Deals `player`'s hidden hand and library from `unseen`: the hand from the cards that do not cast themselves,
 /// the library from the rest, shuffled.
-pub(crate) fn deal_hidden(next: &mut GameState, player: PlayerId, unseen: &[(String, bool)], rng: &mut Rng) {
+pub(crate) fn deal_hidden(next: &mut GameState, player: PlayerId, unseen: &[Owned], rng: &mut Rng) {
     let on_draw = |def_id: &str| scripts_for(next, def_id).base.flags().cast_on_draw == Some(true);
-    let (cast, held): (Vec<(String, bool)>, Vec<(String, bool)>) =
+    let (cast, held): (Vec<Owned>, Vec<Owned>) =
         unseen.iter().cloned().partition(|(def_id, _)| on_draw(def_id));
     let mut held = rng.shuffle(&held);
     let draft = draft_ids();

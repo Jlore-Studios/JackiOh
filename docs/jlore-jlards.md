@@ -195,7 +195,7 @@ until it runs, so it reveals nothing. It works in ranked, friend and practice ga
 - the score of a position counts Valor, Prophet, and what each deck will give over the turns left;
 - a **buy policy**: what a card is worth to this deck now (economy early, Valor and finishers late, answers to the enemy's
   board), weighed against what the same mana does on the board;
-- the practice strengths scale both the search and the buying mistakes;
+- the practice strengths scale both the search and the buying mistakes, with no handicap, since the mode deals both decks;
 - the bots of the queue and the ladder are the same AI, with the duel bots' pacing.
 
 `cargo jackioh jlards-sim` plays it against itself and prints lengths, win reasons, seat shares and what was bought.

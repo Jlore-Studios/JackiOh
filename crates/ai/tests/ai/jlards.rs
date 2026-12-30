@@ -139,7 +139,7 @@ fn r10374000_early_mana_buys_income_and_late_mana_valor() {
     let late = |valor: i32| {
         let mut s = game(json!({
             "seed": "jlards-phase",
-            "turn": match valor { 0 => 3, 1 => 57, _ => 35 },
+            "turn": match valor { 0 => 3, 1 => 49, _ => 35 },
             "p1": { "mana": 2, "library": library },
         }));
         if let Some(jlards) = s.state_mut().jlards.as_mut() {

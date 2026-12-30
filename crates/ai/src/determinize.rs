@@ -283,9 +283,9 @@ pub struct DetGround {
     card_pool: PerPlayer<Vec<String>>,
     /// Where in `card_pool` each card that side has not shown stands.
     unseen: PerPlayer<Vec<usize>>,
-    /// R10374002: in Jlore Jlards, the cards of the opponent's deck the seat cannot see, by definition and face;
+    /// R10374001: in Jlore Jlards, the cards of the opponent's deck the seat cannot see, by definition and face;
     /// None in any other game.
-    unseen_deck: Option<Vec<(String, bool)>>,
+    unseen_deck: Option<Vec<crate::jlards::Owned>>,
 }
 
 /// The `DetGround` of a public state: step 2's `seen` and library sides, step 3's pools and aura baseline,
@@ -405,9 +405,9 @@ pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
     }
 }
 
-/// R10374002: `det_ground` in Jlore Jlards: the opponent's hidden cards are those of the deck its purchases show,
+/// R10374001: `det_ground` in Jlore Jlards: the opponent's hidden cards are those of the deck its purchases show,
 /// and one that count cannot explain is of the draft pool, as is a hidden card of the seat's own library.
-fn jlards_ground(public_state: &GameState, seat: PlayerId, unseen: Vec<(String, bool)>) -> DetGround {
+fn jlards_ground(public_state: &GameState, seat: PlayerId, unseen: Vec<crate::jlards::Owned>) -> DetGround {
     let draft = crate::jlards::draft_ids();
     let traps = crate::jlards::trap_ids(public_state, &unseen);
     let aura_traps: Vec<String> = traps
@@ -514,7 +514,7 @@ pub fn determinize_on(
         }
     }
 
-    // R10374002: in Jlore Jlards the opponent's hand and library are the rest of the deck its purchases show.
+    // R10374001: in Jlore Jlards the opponent's hand and library are the rest of the deck its purchases show.
     if let Some(unseen) = &ground.unseen_deck {
         let mut unseen = unseen.clone();
         for def_id in &sampled[opp] {
