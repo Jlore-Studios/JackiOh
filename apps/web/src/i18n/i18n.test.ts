@@ -2010,7 +2010,8 @@ describe("R9596000 a language that is not finished", () => {
   it("#9670 a card has one name on the screens and in its language's card file", () => {
     // The interface's "Burn" is the counter, its "Exile" the zone and its "Duo" a mark, so a language may name the
     // card of the same English word apart (language-data.test.ts says why Traditional Chinese does).
-    const homonyms = new Set(["es Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo"]);
+    // Its "Copper", "Silver" and "Gold" are the metals of a border or a tier; the Jlore Jlards cards are coins.
+    const homonyms = new Set(["es Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "ko Copper", "ko Silver", "ko Gold"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;

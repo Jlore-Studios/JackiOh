@@ -412,7 +412,12 @@ const cardNumbersWrong = (lines: readonly CardLine[]): string[] =>
     .map(({ id, english, korean }) => `${id}: ${english} => ${korean}`);
 
 /** The interface's words that are also a card's name and mean something else there, each with its reason. */
-const NOT_THE_CARD: Readonly<Record<string, string>> = { Exile: "the zone exiled cards lie in" };
+const NOT_THE_CARD: Readonly<Record<string, string>> = {
+  Exile: "the zone exiled cards lie in",
+  Copper: "the metal, on a border; the card is a coin",
+  Silver: "the metal, on a tier; the card is a coin",
+  Gold: "the metal, on a tier; the card is a coin",
+};
 
 /** The cards the interface names, of those `cards` has a name for. */
 const namedInBoth = (cards: CardWords): readonly CardDef[] =>
