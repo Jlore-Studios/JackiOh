@@ -8463,11 +8463,11 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-1",
+        "builder": "muse",
+        "built_by": "muse-4",
         "rejections": [],
         "reviews": [],
-        "sha": "a3dc1884a985c32d6c76de56c260545be0f8fc9f",
+        "sha": "952301c172c4d64f5506b667f50db7810f2957b1",
         "tiers": {}
       }
     },
