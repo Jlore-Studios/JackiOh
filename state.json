@@ -10540,6 +10540,8 @@
       "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-30T13:22:26Z",
+      "review_floor": "",
+      "review_notes": "",
       "round_tier": "medium",
       "run_id": "52764082650",
       "runs_on": "ubuntu-latest",
