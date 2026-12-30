@@ -11421,6 +11421,8 @@
       }
     },
     "10351": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T08:29:35Z",
@@ -11434,8 +11436,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the perf suite holds a Battlegrounds lobby sim step to a time budget\"} -->\n- ## What changed (whole branch)\n- `cargo jackioh perf` gains a thirteenth measure, `battlegrounds` (`us/step`): each of the 10 timed passes plays 4 quick 8-seat lobbies from the fixed seed `perf-bg` through the bots' own choices, timed together as total seconds over total steps. It's judged like every other time measure (5x-headroo\u2026\n- ## The finding, and why I changed no code\n- The one blocking finding \u2014 workspace clippy exiting 101 \u2014 does not hold as a defect in this change:\n- - The gate log shows `signal: 9, SIGKILL: kill` with **zero lint diagnostics**, killing the `jackioh-cards` and `jackioh-engine` lib-test compiles. Those crates are untouched by this diff, and the diff changes no Cargo manifest, so the build graph is byte-identical to base. A SIGKILL during compila\u2026\n- - I ran the exact gate command myself: `cargo clippy --workspace --all-targets -- -D warnings` passes clean (exit 0, no warnings) in 2m59s.\n- Since no honest edit addresses a runner-side OOM, I left the code exactly as pass 1 built it and re-verified everything instead.\n- ## How it was tested (this pass, all observed)\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean; full-workspace clippy \u2014 clean.\n- - `cargo test -p jackioh-tools --features jackioh-engine/testkit --bin jackioh perf::` \u2014 31/31 pass, including the 3 new tests (per-step sample, 10x-slowdown crosses the budget while 1x passes, smoke leaves the lobbies out).\n- - `cargo test -p jackioh-tools --test perf` \u2014 2 pass, 1 daily ignored; the smoke test's twelve-name list is unchanged.\n- - Daily `perf_holds_every_budget` (`-- --ignored`) \u2014 passes, and its table shows the new row: `battlegrounds us/step 238.5 / 241.4 / 1400`. Wall time 27.87 s, under the 60 s entry in `.github/ci/daily-times.toml`, so no note needed there.\n- - `cargo jackioh spec check`, `comments check`, `catalog check`, `patches check` \u2014 all ok.\n- ## Decisions kept from the plan\n- `us/step` over the sample's total steps (live `bg_content()`, never frozen, so card churn can't eat the budget); 4 lobbies matching the daily workflow's `--quick`; serial `play`, never rayon; 5x headroom with the slowdown proof at 10x, rejecting the issue's 2x-crosses claim as incompatible with 5x.\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10301 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10301/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10301,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T11:01:26Z",
         "from_run": "52712127866",
         "gates": [
           {
@@ -11554,7 +11559,14 @@
         "source": "build",
         "until": "2026-12-30T11:28:54Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-30T10:58:54Z",
+      "run_id": "pending:66e890bc-1798628442",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T11:01:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45356,9 +45368,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T11:00:25Z",
+    "at": "2026-12-30T11:01:26Z",
     "url": "",
-    "what": "review #10348 on claude-3"
+    "what": "review #10351 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-30T10:32:51Z",
