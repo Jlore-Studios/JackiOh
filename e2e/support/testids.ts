@@ -275,6 +275,8 @@ export const SHOWCASE = "showcase";
 export const SHOWCASE_CAPTION = "showcase-caption";
 export const SHOWCASE_FACE = "showcase-face";
 export const SHOWCASE_BACK = "showcase-back";
+/** Which of its caster's casts the card held up is: "3/16". */
+export const SHOWCASE_ORDINAL = "showcase-ordinal";
 export const SHOWCASE_LIVE = "showcase-live";
 /** The effects layer's DOM half (`apps/web/src/fx/FxLayer.tsx`). */
 export const FX_DOM = "fx-dom";

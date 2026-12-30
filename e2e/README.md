@@ -1,6 +1,6 @@
 # `e2e/` — the Cypress suite
 
-The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36`, the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46` (two files, `46-menus-fit-one-screen` and `46-menus-fit-one-screen-1`, which share the window sizes between them, #10196), the tap areas' `47`, the tutorial's final exam's `48`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two unrelated files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59`, the dungeon run's `60-dungeon-run`, the Format picker's `61-formats`, every screen by keyboard and screen reader's `62-keyboard-and-landmarks`, the in-game chrome's overlays' `63-board-chrome-overlay`, the legibility benchmark's `64-legibility` (below), the Puzzles' `65-puzzles`, Battlegrounds' `66-battlegrounds`, the start's language retry's `67-language-retry`, Battlegrounds against the server, `68-battlegrounds-online`, the hand of emotes, `69-emote-hand`, and the wardrobe's, `70-wardrobe`. The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
+The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36`, the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46` (two files, `46-menus-fit-one-screen` and `46-menus-fit-one-screen-1`, which share the window sizes between them, #10196), the tap areas' `47`, the tutorial's final exam's `48`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two unrelated files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59`, the dungeon run's `60-dungeon-run`, the Format picker's `61-formats`, every screen by keyboard and screen reader's `62-keyboard-and-landmarks`, the in-game chrome's overlays' `63-board-chrome-overlay`, the legibility benchmark's `64-legibility` (below), the Puzzles' `65-puzzles`, Battlegrounds' `66-battlegrounds`, the start's language retry's `67-language-retry`, Battlegrounds against the server, `68-battlegrounds-online`, the hand of emotes, `69-emote-hand`, a Radiant Jogg's Box's casts shown one by one, `69-effect-chains` (below; two unrelated files share the number `69`), and the wardrobe's, `70-wardrobe`. The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
 
 Cypress runs against `apps/web` in `E2E=1` mode: the `/dev/hotseat` route for the local specs and
 a test server with fixture accounts for the networked ones, the Rust `jackioh-server` started with
@@ -376,7 +376,8 @@ folder. It runs daily, not in the PR smoke list.
 What the client can do to be read (part 3, #8519):
 
 - A link is an element with `data-link-from` and `data-link-to`, each a `data-testid` of the card or
-  hero it joins, or the showcase's "Cast by" caption.
+  hero it joins, or `showcase-face`, the card held up (`fx/motifs/causeLink.ts`). The showcase's "Cast by"
+  caption counts as one too.
 - A link that prints its cause's name (`data-text`, a wipe's plate) is read by that name alone, so its
   `data-link-from` counts for nothing: the viewer has to see the name.
 - The effect canvases (`.fx-canvas`, `.aura-canvas`) are not read: they neither link nor cover.
@@ -384,6 +385,10 @@ What the client can do to be read (part 3, #8519):
 Each scenario's recall is held to a floor in `LEGIBILITY_FLOORS`, what the client measured when it
 was recorded; a change that reads better raises it. A floor of 0 cannot catch a regression, so raise
 each as soon as its scenario reads anything.
+
+Spec `69-effect-chains.cy.ts` steps the recorded `joggs-box` the same way and reads the showcase itself: each
+card the Box casts is held up in order with its counter ("3/16"), the one the seat may not read as a card
+back, at the default settings, with the effects off and under reduced motion (R8519000, R8519003).
 
 A recording is frozen: no patch or rule change moves it, so what the floors measure is the client.
 Its cards' names alone follow the catalog: the client prints today's, so `legibilityClip` names the true

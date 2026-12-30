@@ -9,8 +9,7 @@ import { card, fullBoardView, withEvents } from "../test/fixtures.ts";
 import { FLAVOR_LOOKS, chaosFlavor } from "../fx/flavors.ts";
 import {
   FX_FLAVOR_VOLLEY_MAX,
-  FX_FOG_HIT_FROM,
-  FX_FOG_HIT_TO,
+  FX_FOG_HIT_AT,
   FX_INTENSITY_SCALE,
   FX_SPELL_SHOT_LAUNCH_AT,
 } from "../fx/constants.ts";
@@ -245,8 +244,8 @@ describe("#1443 a Chaos volley is uniform", () => {
   });
 });
 
-describe("#1443 a sweep volley lands each shot on its fog hit", () => {
-  it("#1443 four shots at delay 0, five splats at fog times", () => {
+describe("#1443 a sweep volley lands each shot on the fog's one beat (R10184000)", () => {
+  it("#1443 R10184000 four shots at delay 0, five splats on one beat", () => {
     const view = resolvingView("classic-036", "spell-1");
     const targets = [0, 1, 2, 3, 4].map((index) => enemyUnit(view, index));
     const events = targets.map((target) => dmg("spell-1", target, 2, false));
@@ -255,15 +254,12 @@ describe("#1443 a sweep volley lands each shot on its fog hit", () => {
     expect(entries[0]?.sweep).toBeDefined();
     const D = must(entries[0], "the entry").durationMs;
     expect(D).toBe(SWEEP_MS);
-    const fogHit = (k: number): number =>
-      Math.round(D * (FX_FOG_HIT_FROM + (FX_FOG_HIT_TO - FX_FOG_HIT_FROM) * (k / (targets.length - 1))));
+    const fogHit = Math.round(D * FX_FOG_HIT_AT);
     const cues = must(byEntry[0], "the entry's cues");
     const shots = shotsOf(cues);
     expect(shots).toHaveLength(FX_FLAVOR_VOLLEY_MAX);
-    shots.forEach((shot, k) => {
-      expect(shot).toMatchObject({ delayMs: 0, flightMs: fogHit(k) });
-    });
-    expect(splatsOf(cues).map((cue) => cue.kind === "splat" && cue.delayMs)).toEqual(targets.map((_, k) => fogHit(k)));
+    for (const shot of shots) expect(shot).toMatchObject({ delayMs: 0, flightMs: fogHit });
+    expect(splatsOf(cues).map((cue) => cue.kind === "splat" && cue.delayMs)).toEqual(targets.map(() => fogHit));
   });
 });
 

@@ -382,5 +382,15 @@
     "price": 5,
     "text": "When one of your non-Token Units dies, summon a plain copy of it, 1/1 per tavern tier.",
     "radiantText": "When one of your non-Token Units dies, summon a plain copy of it, 2/2 per tavern tier."
+  },
+  {
+    "id": "bg-jlockeeds-spacerace-propaganda",
+    "name": "Jlockeed's Spacerace Propaganda",
+    "def": "battlegrounds-078",
+    "kind": "fieldSpell",
+    "tier": 3,
+    "price": 4,
+    "rules": [{"on": "shopEnd", "effects": [{"type": "growStarship", "attack": 1, "health": 1}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "growStarship", "attack": 2, "health": 2}]}]
   }
 ]

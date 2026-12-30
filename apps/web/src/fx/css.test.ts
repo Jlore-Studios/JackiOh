@@ -205,6 +205,8 @@ const DOM_KINDS = {
   radar: "fx-radar-in",
   ship: "fx-ship-in",
   figure: "fx-figure-in",
+  link: "fx-link-in",
+  spellExit: "fx-spell-exit-rise",
 } as const;
 
 const POP_GATE = normSelector('.game[data-fx-layer][data-fx-layer="on"]');
@@ -565,6 +567,13 @@ describe("B40 — animations.css follows the squeeze and loses nothing", () => {
     for (const [n, count] of expected) {
       expect(counts.get(n) ?? 0, `calc(${n}ms …) occurrences`).toBeGreaterThanOrEqual(count);
     }
+  });
+
+  it("R8519001 a cause's line passes over a wipe's name plates, never under one", () => {
+    const plate = Number(layerOf(declsFor(fx, ".fx-causeTag").get("z-index")));
+    const line = Number(layerOf(declsFor(fx, ".fx-causeTag ~ .fx-link").get("z-index")));
+    expect(plate).toBeGreaterThan(0);
+    expect(line).toBeGreaterThanOrEqual(plate);
   });
 
   it("B50 the result overlay is a panel fixed on screen, and a finished game shows no turn", () => {

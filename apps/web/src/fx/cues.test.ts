@@ -1807,6 +1807,7 @@ const CUE_KEYS: Record<FxCue["kind"], readonly string[]> = {
   ring: ["kind", "preset", "at", "delayMs", "durationMs"],
   shake: ["kind", "trauma", "delayMs"],
   splat: ["kind", "tone", "amount", "at", "delayMs", "durationMs"],
+  link: ["kind", "link", "from", "to", "delayMs", "durationMs"],
   causeTag: ["kind", "text", "at", "link", "delayMs", "durationMs"],
   rays: ["kind", "tone", "at", "delayMs", "durationMs"],
   sheen: ["kind", "at", "delayMs", "durationMs"],
@@ -1845,6 +1846,7 @@ const CUE_KEYS: Record<FxCue["kind"], readonly string[]> = {
   doctrine: ["kind", "doctrine", "text", "tint", "at", "delayMs", "durationMs"],
   wreck: ["kind", "art", "at", "breakMs", "turn", "delayMs", "durationMs"],
   scorch: ["kind", "at", "delayMs", "durationMs"],
+  spellExit: ["kind", "at", "form", "tint", "delayMs", "durationMs"],
 };
 
 const ANCHOR_KEYS: Record<FxAnchor["kind"], { required: readonly string[]; optional: readonly string[] }> = {

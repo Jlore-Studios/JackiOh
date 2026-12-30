@@ -141,10 +141,10 @@ export const FX_ROLL_STAGGER = 0.05;
 export const FX_ROLL_LAND_LAST = 0.7;
 export const FX_ROLL_TUMBLE_FACES = 8;
 export const FX_ROLL_TUMBLE_STRIDE = 3;        // a die's walk through its faces, item i stepping this + i
-// Issue #124: a sweep's fog rolls over its row in one entry (SWEEP_MS), each unit's hit landing as the
-// fog reaches its lane; it spreads over the row grown by FX_FOG_PAD of its height on every side.
-export const FX_FOG_HIT_FROM = 0.2;
-export const FX_FOG_HIT_TO = 0.75;
+// Issue #124: a sweep's fog rolls over its row in one entry (SWEEP_MS), every hit and number landing on one beat
+// FX_FOG_HIT_AT of the entry in, as the bank crosses the row (R10184000); it spreads over the row grown by
+// FX_FOG_PAD of its height on every side.
+export const FX_FOG_HIT_AT = 0.45;
 export const FX_FOG_TAIL_MS = 500;
 export const FX_FOG_PUFFS = 7;
 export const FX_FOG_ICONS = 6;
@@ -584,3 +584,16 @@ export const FX_TEXT = {
   /** R9269003: a solved puzzle's execution. */
   solved: "Solved!",
 } as const;
+
+/** R8519001: how long a cause's link outlasts its entry, so a squeezed one can still be seen. */
+export const FX_LINK_TAIL_MS = 250;
+/** R8519001: how long the link to a cast waits for the face it points at to be held up. */
+export const FX_LINK_CAST_DELAY_MS = 160;
+/** R8519001: the shortest link drawn, in pixels, between two things that touch. */
+export const FX_LINK_MIN_PX = 28;
+/** R8519001: how far down the thing it reaches a link points, as a share of its height. */
+export const FX_LINK_AIM_Y = 0.2;
+
+// R10184000: a Spell's exit from the hand (spellExit.ts): the share of the `cardPlayed` entry's motion at which the card,
+// outlined and filled with light, bursts into motes.
+export const FX_SPELL_BURST_AT = 0.7;
