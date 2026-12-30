@@ -75136,6 +75136,10 @@
       "10474": {
         "at": "2026-12-30T22:02:03Z",
         "why": "Confirmed on main: ShopHead's clock (ShopHead.tsx:19) sits dimmed behind the three covering dialogs (ShopScreen.tsx:89-120, dialog.css:8-13) while HeroPick carries its own (HeroPick.tsx:35); reuse adds no new timer."
+      },
+      "10475": {
+        "at": "2026-12-30T22:02:08Z",
+        "why": "Confirmed: one 5s delay reads three ways at six sites (WatchRoute.tsx:428,535; BattlegroundsWatch.tsx:91,100; account.tsx:759; TogetherRoute.tsx:146) from SPECTATE_DELAY_MS (serverConfig.ts:139); keep the helper and dictionary churn small."
       }
     },
     "auto_approved": [
