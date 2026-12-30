@@ -64,12 +64,12 @@ fn a_beast_that_eats_feeds_the_pack_only_as_long_as_the_shop_has_units() {
     }
     lobby.cast(0, "bg-release-a-beast", Some(eater));
     // The Ogre is a 4/6; the Lane Eater hears its own meal.
-    assert_eq!(lobby.stats(0, eater), plus(beside, 4 + 2, 6 + 1));
-    assert_eq!(lobby.stats(0, jaw), plus(own, 2, 1));
+    assert_eq!(lobby.stats(0, eater), plus(beside, 4 + 2, 6 + 2));
+    assert_eq!(lobby.stats(0, jaw), plus(own, 2, 2));
     lobby.end();
     assert_eq!(lobby.state.phase, BgPhase::Combat);
-    assert_eq!(lobby.stats(0, jaw), plus(own, 2 + 4 + 2, 1 + 6 + 1));
-    assert_eq!(lobby.stats(0, eater), plus(beside, 4 + 4, 6 + 2));
+    assert_eq!(lobby.stats(0, jaw), plus(own, 2 + 4 + 2, 2 + 6 + 2));
+    assert_eq!(lobby.stats(0, eater), plus(beside, 4 + 4, 6 + 4));
 }
 
 #[test]

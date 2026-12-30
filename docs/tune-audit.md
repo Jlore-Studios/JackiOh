@@ -356,7 +356,7 @@ never reaches it.
 | battlegrounds-028 | Exchange Student | 2, 4 |
 | battlegrounds-030 | RR-5000 | 2, 4 |
 | battlegrounds-036 | Mulch Muncher | 1, 2 |
-| battlegrounds-040 | Alpha's Understudy | 3, 2, 6, 4 |
+| battlegrounds-040 | Alpha's Understudy | 2, 4 |
 | battlegrounds-042 | Salvage Tug | 2 |
 | battlegrounds-051 | Shadowstep | 2 |
 | battlegrounds-056 | Plagiarized: Compute Cluster | 1, 2, 4 |
@@ -367,7 +367,7 @@ never reaches it.
 | battlegrounds-073 | Commander of the Guard | 3 |
 | battlegrounds-074 | Old-Timer Catboy | 1, 2 |
 | battlegrounds-078 | Jlockeed's Spacerace Propaganda | 1, 2 |
-| battlegrounds-081 | Lane Eater | 2, 1, 4 |
+| battlegrounds-081 | Lane Eater | 2, 4 |
 | battlegrounds-082 | Grumpjaw | 2 |
 
 ### The number KY's Constant is named for

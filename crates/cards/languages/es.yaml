@@ -11010,8 +11010,8 @@ cards:
   battlegrounds-040:
     from: "56917c74-8e6efbcc"
     name: "Suplente de Alpha"
-    base: "Después de que juegues otra Bestia, otorga +3/+2 a esa Bestia y a esta carta."
-    radiant: "Después de que juegues otra Bestia, otorga +6/+4 a esa Bestia y a esta carta."
+    base: "Después de que juegues otra Bestia, otorga +2/+2 a esa Bestia y a esta carta."
+    radiant: "Después de que juegues otra Bestia, otorga +4/+4 a esa Bestia y a esta carta."
   battlegrounds-041:
     from: "048cccd8-c5a72765"
     name: "Comité de depredadores"
@@ -11223,8 +11223,8 @@ cards:
   battlegrounds-081:
     from: "6769167e-67650281"
     name: "Tragacarriles"
-    base: "Cuando una de tus Bestias devora una Unidad, otorga +2/+1 a tus Bestias."
-    radiant: "Cuando una de tus Bestias devora una Unidad, otorga +4/+2 a tus Bestias."
+    base: "Cuando una de tus Bestias devora una Unidad, otorga +2/+2 a tus Bestias."
+    radiant: "Cuando una de tus Bestias devora una Unidad, otorga +4/+4 a tus Bestias."
   battlegrounds-082:
     from: "f54fc8b8-fece2207"
     name: "Grumpjaw"

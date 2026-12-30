@@ -2045,8 +2045,8 @@ fn alphas_understudy_grows_only_with_a_beast() {
         assert_eq!((lobby.stats(0, understudy), lobby.stats(0, human)), (own, (4, 3)));
         let ogre = lobby.give(0, "bg-boulder-fist-ogre");
         lobby.play(0, ogre, 3, None);
-        assert_eq!(lobby.stats(0, understudy), (own.0 + 3 * gain, own.1 + 2 * gain));
-        assert_eq!(lobby.stats(0, ogre), (4 + 3 * gain, 6 + 2 * gain));
+        assert_eq!(lobby.stats(0, understudy), (own.0 + 2 * gain, own.1 + 2 * gain));
+        assert_eq!(lobby.stats(0, ogre), (4 + 2 * gain, 6 + 2 * gain));
     }
 }
 
