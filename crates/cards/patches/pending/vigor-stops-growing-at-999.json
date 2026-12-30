@@ -1,0 +1,19 @@
+{
+  "title": "Vigor stops growing at 999",
+  "sources": "#9966",
+  "notes": "VG+ #22.3 Vigor's gain from a friendly Unit's prevented damage takes its shown Attack and max Health no higher than 999 each (R9966009), as Corpse Eater's does (R4423001): two Radiant Vigors on opposite sides doubled each other without end. No catalog change; replays of older versions keep the uncapped gain (R767000). The Battlegrounds set is held, so none of its cards is claimed.",
+  "player": {
+    "title": "Vigor stops growing at 999",
+    "new": [],
+    "balance": [
+      "Vigor's gain stops at 999 Attack and Health. Two Radiant Vigors facing each other no longer grow without end."
+    ],
+    "changes": [],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "plays": [
+    "vaingloriousplus-022-3"
+  ]
+}

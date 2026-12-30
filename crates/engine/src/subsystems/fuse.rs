@@ -1290,6 +1290,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 near_attack_armor: sum_defined(defined.iter().map(|f| f.near_attack_armor)),
                 // R9663010.
                 takes_friendly_damage: numbers(|f| f.takes_friendly_damage),
+                gains_past_stat_cap: flags(|f| f.gains_past_stat_cap),
                 // R7772005.
                 replaces_plays: defined.iter().find_map(|f| f.replaces_plays.clone()),
             })

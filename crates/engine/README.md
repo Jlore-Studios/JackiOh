@@ -192,7 +192,7 @@ catalog's queries walk (`catalog.rs`'s `Lists`) are built once from the register
   steps: the half-Health hold (`holdsAtHalf`, step 3, in `unit_damage_cap`, R7772000), the lane ward
   (`laneWard`, read by `firewall::units_immune_now`, R7772001), near-attack Armor (`nearAttackArmor`, step 2;
   `damage::project_strike` projects an attacker's strike with it, R7772002) and `TrampleOnto::Right`
-  (R7772003), and the taker of its friends' damage (`takesFriendlyDamage`, step 4, R9663010; `damage::covered`
+  (R7772003), and the taker of its friends' damage (`takesFriendlyDamage`, step 4, R9663010, capped by R9966009; `damage::covered`
   forecasts it), with the reads `standing_named` and `no_enemy_unit_across` for a hero guard and
   `conditional_keywords`. `play_rules.rs` is its play rules (E31, E32): `pit_first_two_units`, a Field Trap's
   trigger over `second_unit_play` and `units_played_this_turn` (R7772004), and `StaticFlags.replaces_plays`,

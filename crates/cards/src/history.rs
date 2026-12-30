@@ -4900,7 +4900,16 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         VGP_BALANCE_II_KEY,
         crate::scripts::vainglorious_plus::c012_midnight_tumulation::script_before_10232,
     ),
+    // R9966009.
+    (
+        crate::scripts::vainglorious_plus::c022_3_vigor::ID,
+        VIGOR_CAP_KEY,
+        crate::scripts::vainglorious_plus::c022_3_vigor::script_before_9966,
+    ),
 ];
+
+/// R9966009, R767000: the last version whose Vigor had no cap.
+const VIGOR_CAP_KEY: &str = "fragment:vigor-stops-growing-at-999";
 
 /// R10006000, R767000: the last version whose crafted Field Spell had two Activates.
 const ONE_ACTIVATE_KEY: &str = "fragment:j-lease-v-vain-ex-plorer-s-field-spell-does-both-effects";
@@ -9736,6 +9745,30 @@ mod tests {
         let at = kept_row(&order[last], ID).expect("a kept row covers the version before it");
         assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (ID, ONE_ACTIVATE_KEY));
         let kept: fn() -> CardScripts = script_before_10006;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        assert_eq!(
+            kept_row("v0.10.1p", ID),
+            Some(at),
+            "the version that brought the card"
+        );
+        for version in &order[last + 1..] {
+            assert_ne!(
+                kept_row(version, ID),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
+    /// R9966009, R767000, R4779000.
+    #[test]
+    fn r9966009_r767000_games_before_it_fold_vigor_under_the_kept_script() {
+        use crate::scripts::vainglorious_plus::c022_3_vigor::{ID, script_before_9966};
+        let order = &HISTORY.order;
+        let last = resolve_kept_key(VIGOR_CAP_KEY, order, &HISTORY.fragments).expect("a version");
+        let at = kept_row(&order[last], ID).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (ID, VIGOR_CAP_KEY));
+        let kept: fn() -> CardScripts = script_before_9966;
         assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
         assert_eq!(
             kept_row("v0.10.1p", ID),

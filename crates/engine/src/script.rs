@@ -954,6 +954,9 @@ pub struct StaticFlags {
     /// R9663010 (VG+ #22.3): it takes other friendly Units' damage, gaining this many times it as stats.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes_friendly_damage: Option<i32>,
+    /// R767000: its gain has no cap, as before R9966009.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gains_past_stat_cap: Option<bool>,
     /// R7772002 (declared `nearArmor`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub near_attack_armor: Option<i32>,
