@@ -12796,6 +12796,8 @@
       "stop_requested": false
     },
     "10433": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T16:03:17Z",
@@ -12809,8 +12811,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a practice game that cannot keep its last board keeps none, instead of dealing a stale one\"} -->\n- What changed and why: `writeLastBoard` in [lastBoard.ts](/home/runner/work/_temp/work/item-10415/apps/web/src/practice/lastBoard.ts) now mirrors the decided R6915000 resume pattern \u2014 when `setStored` reports the write wasn't kept, it best-effort `removeStored`s the key, so a quota-full/private-brow\u2026\n- How I tested it, with observed output:\n- - `pnpm --dir apps/web test src/practice/lastBoard.test.ts` \u2014 5 passed (4 existing + 1 new).\n- - `pnpm --dir apps/web test src/practice/controller.test.ts` \u2014 41 passed, confirming the kept-write and deal paths behave exactly as before.\n- - `cargo jackioh spec check` \u2014 \"4778 rulings, 10704 proofs, 113690 citations ... ok\".\n- - `cargo fmt --check` \u2014 clean. No Rust code changed, so no clippy/cargo-test scope.\n- Decisions the issue left open: kept `writeLastBoard` as `void` instead of returning a boolean like `writePracticeResume`, because the game-over call site in `controller.ts` has no notice surface to show it in \u2014 the cheaper half of the resume pattern. Called `removeStored` with the default store so \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10415 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10415/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10415,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T16:36:21Z",
         "from_run": "52787209439",
         "gates": [
           {
@@ -12929,7 +12934,14 @@
         "source": "build",
         "until": "2026-12-30T17:04:47Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-30T16:34:47Z",
+      "run_id": "pending:365a0bc6-1798648536",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T16:36:21Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -46798,9 +46810,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T16:32:31Z",
+    "at": "2026-12-30T16:36:21Z",
     "url": "",
-    "what": "revise #10367 on claude-4"
+    "what": "review #10433 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-30T16:28:19Z",
