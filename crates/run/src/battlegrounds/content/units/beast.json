@@ -8,7 +8,7 @@
     "attack": 2,
     "health": 3,
     "text": "Cry: Discover a Tier 1 tavern spell.",
-    "radiantText": "Cry: Discover a Tier 1 tavern spell, 2 times.",
+    "radiantText": "Cry: Discover 2 Tier 1 tavern spells, one at a time.",
     "rules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "spell", "tiers": {"exactly": 1}}}]}],
     "radiantRules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "spell", "tiers": {"exactly": 1}}, "times": 2}]}]
   },
@@ -53,7 +53,8 @@
     "tier": 4,
     "tribes": ["Beast"],
     "attack": 4,
-    "health": 4
+    "health": 4,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-rampaging-rhino",
@@ -73,7 +74,9 @@
     "tier": 4,
     "tribes": ["Beast"],
     "attack": 4,
-    "health": 4
+    "health": 4,
+    "text": "Death: Resummon the first of your other Units to die.",
+    "radiantText": "Death: Resummon the first of your other Units to die, and make it Radiant."
   },
   {
     "id": "bg-gargantuar",
@@ -112,7 +115,8 @@
     "tier": 1,
     "tribes": ["Beast"],
     "attack": 3,
-    "health": 2
+    "health": 2,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-space-invader",
@@ -132,7 +136,9 @@
     "tier": 2,
     "tribes": ["Beast"],
     "attack": 3,
-    "health": 3
+    "health": 3,
+    "text": "Has +4/+4 while your board is full.",
+    "radiantText": "Has +8/+8 while your board is full."
   },
   {
     "id": "bg-litter-runt",
@@ -141,7 +147,8 @@
     "tier": 2,
     "tribes": ["Beast"],
     "attack": 2,
-    "health": 2
+    "health": 2,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-runt",
@@ -160,7 +167,9 @@
     "tier": 3,
     "tribes": ["Beast"],
     "attack": 3,
-    "health": 4
+    "health": 4,
+    "text": "When another of your Beasts dies, gain +2/+2.",
+    "radiantText": "When another of your Beasts dies, gain +4/+4."
   },
   {
     "id": "bg-vicious-fledgeling",
@@ -169,7 +178,8 @@
     "tier": 3,
     "tribes": ["Beast"],
     "attack": 4,
-    "health": 5
+    "health": 5,
+    "text": "After this destroys a Unit, gain a random combat keyword."
   },
   {
     "id": "bg-moths-to-the-flame",
@@ -201,6 +211,8 @@
     "tribes": ["Beast"],
     "attack": 4,
     "health": 6,
+    "text": "Cry: Eat another of your Units.\nDeath: Summon 2 copies of it.",
+    "radiantText": "Cry: Eat another of your Units.\nDeath: Fill your board with copies of it.",
     "rules": [{"on": "cry", "target": {}, "effects": [{"type": "eat", "to": {"who": "target"}}]}],
     "radiantRules": [{"on": "cry", "target": {}, "effects": [{"type": "eat", "to": {"who": "target"}}]}]
   },
@@ -211,7 +223,9 @@
     "tier": 5,
     "tribes": ["Beast"],
     "attack": 5,
-    "health": 9
+    "health": 9,
+    "text": "Start of combat: Deal 4 damage to 2 random enemy Units.",
+    "radiantText": "Start of combat: Deal 8 damage to 2 random enemy Units."
   },
   {
     "id": "bg-mulch-muncher",
@@ -230,7 +244,9 @@
     "tier": 5,
     "tribes": ["Beast"],
     "attack": 5,
-    "health": 7
+    "health": 7,
+    "text": "After one of your Beasts destroys a Unit, give your Beasts +2/+1.",
+    "radiantText": "After one of your Beasts destroys a Unit, give your Beasts +4/+2."
   },
   {
     "id": "bg-high-evolutionary",
@@ -248,6 +264,8 @@
     "tier": 6,
     "tribes": ["Beast"],
     "attack": 6,
-    "health": 16
+    "health": 16,
+    "text": "Armor 3\nDamage this deals to a Unit is dealt again after the enemy's next attack.",
+    "radiantText": "Armor 6\nDamage this deals to a Unit is dealt again after the enemy's next attack."
   }
 ]

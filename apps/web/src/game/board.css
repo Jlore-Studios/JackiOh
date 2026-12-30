@@ -554,6 +554,20 @@ button.modifier-badge[data-open="true"] {
   font-variant-numeric: tabular-nums;
 }
 
+/* #10171: the tray prints its locked and hindered counts in text beside the base count, so a touch
+   player with no hover reads the same words the title names. Scoped to a tray that holds the words,
+   so a tray with both counts at zero is exactly what it was: the wrap below never applies to it. */
+.mana:has(.mana-marks) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.mana-marks {
+  color: var(--pal-ink-200);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+
 /* R1223: the credit line beside the tray — what can still be borrowed, what is owed, used or not. */
 .mana-credit {
   display: inline-flex;
@@ -3594,6 +3608,39 @@ button.modifier-badge[data-open="true"] {
   .seat > .mana .mana-text {
     font-size: var(--type-xl-em);
     line-height: 1;
+  }
+
+  /* #10171: on a roomy layout the words take a second line under the crystals and the count, at the
+     tray's small type, with the credit chip standing to their right; the block padding comes off so
+     the tray keeps its height. Scoped to a tray that holds the words, so nothing moves without them. */
+  .seat > .mana:has(.mana-marks) {
+    display: inline-grid;
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    column-gap: var(--space-3);
+    row-gap: 0;
+    padding-block: 0;
+  }
+
+  .seat > .mana:has(.mana-marks) > .crystals {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .seat > .mana:has(.mana-marks) > .mana-text {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .seat > .mana:has(.mana-marks) > .mana-credit {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .seat > .mana:has(.mana-marks) > .mana-marks {
+    grid-column: 1 / span 2;
+    grid-row: 2;
   }
 
   /* Your hand's cards are drawn 1.3 to 1.5 times the field's here, so their type comes up to

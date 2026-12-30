@@ -33,7 +33,7 @@
     "def": "felinorsvshumans-055",
     "tier": 1,
     "price": 1,
-    "text": "Give a Unit +1/+1. Add a Felinor Token to your hand.",
+    "text": "Give a Unit +1/+1. Get a Felinor Token.",
     "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 1, "health": 1}, {"type": "add", "card": "bg-felinor-token"}]}]
   },
   {
@@ -42,8 +42,17 @@
     "def": "core-010",
     "tier": 1,
     "price": 2,
-    "text": "Your next 3 refreshes this shop cost (0).",
+    "text": "Your next 3 refreshes this shop are free.",
     "rules": [{"on": "cast", "effects": [{"type": "freeRefreshes", "n": 3}]}]
+  },
+  {
+    "id": "bg-teleport-beans",
+    "name": "Teleport Beans",
+    "def": "vainglorious-014",
+    "tier": 2,
+    "price": 1,
+    "text": "Give a Unit +1/+1 and Flexible.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 1, "health": 1, "keywords": [{"kind": "Flexible"}]}]}]
   },
   {
     "id": "bg-rewind",
@@ -60,7 +69,7 @@
     "def": "core-063",
     "tier": 3,
     "price": 3,
-    "text": "Give a Unit +2/+2 and 1 random combat keyword.",
+    "text": "Give a Unit +2/+2 and a random combat keyword.",
     "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 2, "health": 2}, {"type": "randomKeyword", "to": {"who": "target"}}]}]
   },
   {
@@ -73,12 +82,21 @@
     "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "keywords": [{"kind": "Reborn"}]}]}]
   },
   {
+    "id": "bg-base-camp",
+    "name": "Base Camp",
+    "def": "meditativeplus-001-1",
+    "tier": 3,
+    "price": 3,
+    "text": "Give a Unit Flexible. Give your Units in the backrow +2/+2.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "keywords": [{"kind": "Flexible"}]}, {"type": "buff", "to": {"who": "behind"}, "attack": 2, "health": 2}]}]
+  },
+  {
     "id": "bg-jelly-bean-crumb",
     "name": "Jelly Bean Crumb",
     "def": "stinkyscapeplusplus-025",
     "tier": 3,
     "price": 3,
-    "text": "Make a friendly Tier 1 Unit Radiant.",
+    "text": "Make one of your Tier 1 Units Radiant.",
     "rules": [{"on": "cast", "target": {"tierMax": 1, "plain": true}, "effects": [{"type": "makeRadiant", "to": {"who": "target"}}]}]
   },
   {
@@ -87,7 +105,7 @@
     "def": "felinorsvshumans-038",
     "tier": 3,
     "price": 0,
-    "text": "Gain 3 gold. Next round, you start with 4 less.",
+    "text": "Gain 3 gold. Your next shop starts with 4 less.",
     "rules": [{"on": "cast", "effects": [{"type": "gold", "n": 3}, {"type": "goldNext", "n": -4}]}]
   },
   {
@@ -96,7 +114,7 @@
     "def": "stinkyscape-124",
     "tier": 3,
     "price": 4,
-    "text": "Add 2 random Starship Pieces of your tavern tier or lower to your hand.",
+    "text": "Get 2 random Starship Pieces.",
     "rules": [{"on": "cast", "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}, "n": 2}]}]
   },
   {
@@ -105,8 +123,17 @@
     "def": "stinkyscapeplus-104",
     "tier": 3,
     "price": 2,
-    "text": "Transform a friendly Unit into a random Unit one tier higher. It keeps its stat gains.",
+    "text": "Transform one of your Units into a random one a tier higher, up to Tier 6. It keeps what it gained.",
     "rules": [{"on": "cast", "target": {}, "effects": [{"type": "transform", "to": {"who": "target"}, "up": 1}]}]
+  },
+  {
+    "id": "bg-adaptive-ui",
+    "name": "Adaptive UI",
+    "def": "core-074",
+    "tier": 4,
+    "price": 3,
+    "text": "Give a Unit +3/+3 and Flexible.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 3, "health": 3, "keywords": [{"kind": "Flexible"}]}]}]
   },
   {
     "id": "bg-book-of-stats",
@@ -123,7 +150,7 @@
     "def": "core-097",
     "tier": 4,
     "price": 3,
-    "text": "Discover the perfect Unit. (One you own a copy of or that shares a tribe with your board.)",
+    "text": "Discover a Unit you already have, or one that shares a tribe with your board.",
     "rules": [{"on": "cast", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "perfect": true}}]}]
   },
   {
@@ -132,7 +159,7 @@
     "def": "meditativeplus-019",
     "tier": 4,
     "price": 3,
-    "text": "Add a plain copy of a random Unit from your last opponent's board to your hand.",
+    "text": "Get a plain copy of a random Unit from your last opponent's board.",
     "rules": [{"on": "cast", "effects": [{"type": "addFoeUnit"}]}]
   },
   {
@@ -141,7 +168,7 @@
     "def": "stinkyscape-145",
     "tier": 4,
     "price": 3,
-    "text": "Your hero gains a random 3 to 6 Armor.",
+    "text": "Your hero gains 3 to 6 Armor.",
     "rules": [{"on": "cast", "effects": [{"type": "armor", "min": 3, "max": 6}]}]
   },
   {
@@ -150,7 +177,7 @@
     "def": "classicplus-050",
     "tier": 5,
     "price": 4,
-    "text": "Give all your Units +2/+2.",
+    "text": "Give your Units +2/+2.",
     "rules": [{"on": "cast", "effects": [{"type": "buff", "to": {"who": "board"}, "attack": 2, "health": 2}]}]
   },
   {
@@ -159,7 +186,7 @@
     "def": "classicplus-047",
     "tier": 5,
     "price": 5,
-    "text": "Cast 4 random tavern spells, on random friendly targets.",
+    "text": "Cast 4 random tavern spells on random Units of yours.",
     "rules": [{"on": "cast", "effects": [{"type": "castRandom", "n": 4}]}]
   },
   {
@@ -168,7 +195,7 @@
     "def": "core-026",
     "tier": 6,
     "price": 7,
-    "text": "Make a friendly Tier 4 or lower Unit Radiant.",
+    "text": "Make one of your Units of Tier 4 or lower Radiant.",
     "rules": [{"on": "cast", "target": {"tierMax": 4, "plain": true}, "effects": [{"type": "makeRadiant", "to": {"who": "target"}}]}]
   },
   {
@@ -177,7 +204,7 @@
     "def": "battlegrounds-065",
     "tier": 1,
     "price": 1,
-    "text": "Choose a Unit in the shop. It is in your next shop too, for 1 less gold.",
+    "text": "Choose a Unit in the shop. Your next shop has it too, for 1 less gold.",
     "rules": [{"on": "cast", "target": {}, "inShop": true, "effects": [{"type": "keep", "less": 1}]}]
   },
   {
@@ -186,7 +213,7 @@
     "def": "battlegrounds-059",
     "tier": 2,
     "price": 1,
-    "text": "Next combat: Freeze the enemy's highest-Attack Unit and the Units adjacent to it.",
+    "text": "Next combat: Freeze the enemy Unit with the most Attack and the Units adjacent to it.",
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "battlegrounds-059"}]}]}]
   },
   {
@@ -195,7 +222,7 @@
     "def": "core-062",
     "tier": 2,
     "price": 1,
-    "text": "Next combat: Fill your empty lanes with Felinor Tokens.",
+    "text": "Next combat: Fill your board with Felinor Tokens.",
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "core-062"}]}]}]
   },
   {
@@ -204,7 +231,7 @@
     "def": "felinorsvshumans-021",
     "tier": 2,
     "price": 1,
-    "text": "Give a Unit +1/+1 and “Death: Add a Scandalous Top Hat to your hand.” A Unit wears only one.",
+    "text": "Give a Unit +1/+1 and “Death: Get a Scandalous Top Hat.” A Unit wears only one.",
     "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 1, "health": 1}, {"type": "will", "to": {"who": "target"}, "card": "bg-scandalous-top-hat"}]}]
   },
   {
@@ -213,7 +240,7 @@
     "def": "core-051",
     "tier": 3,
     "price": 4,
-    "text": "Choose a friendly Unit. Discover a Unit of its tribe, of your tavern tier or lower.",
+    "text": "Choose a Unit on your board. Discover a Unit of its tribe.",
     "rules": [{"on": "cast", "target": {"tribal": true}, "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern"}, "likeTarget": true}]}]
   },
   {
@@ -231,7 +258,7 @@
     "def": "vainglorious-078-2",
     "tier": 1,
     "price": 0,
-    "text": "Next combat, your Units have +2 Attack.",
+    "text": "Next combat: Your Units have +2 Attack.",
     "token": true,
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "buff", "to": {"who": "board"}, "attack": 2}]}]}]
   },
@@ -241,7 +268,7 @@
     "def": "vainglorious-078-3",
     "tier": 1,
     "price": 0,
-    "text": "Next combat, your Units have +3 Health.",
+    "text": "Next combat: Your Units have +3 Health.",
     "token": true,
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "buff", "to": {"who": "board"}, "health": 3}]}]}]
   },
@@ -251,7 +278,7 @@
     "def": "vainglorious-078-1",
     "tier": 1,
     "price": 0,
-    "text": "Next combat, your leftmost Unit has Cleave.",
+    "text": "Next combat: Your leftmost Unit has Cleave.",
     "token": true,
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "buff", "to": {"who": "leftmost"}, "keywords": [{"kind": "Cleave"}]}]}]}]
   }

@@ -28,6 +28,9 @@
     "tribes": ["Felinor"],
     "attack": 2,
     "health": 3,
+    "extraKeywords": [{ "kind": "Flexible" }],
+    "text": "Death: Get a Normal Grape.",
+    "radiantText": "Death: Get 2 Normal Grapes.",
     "rules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "add", "card": "bg-normal-grape"}]}],
     "radiantRules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "add", "card": "bg-normal-grape", "n": 2}]}]
   },
@@ -39,8 +42,8 @@
     "tribes": ["Felinor"],
     "attack": 2,
     "health": 2,
-    "text": "Cry: If this is to the right of a Unit, give this and that Unit +2/+2.",
-    "radiantText": "Cry: If this is to the right of a Unit, give this and that Unit +4/+4.",
+    "text": "Cry: If there is a Unit to the left of this, give both +2/+2.",
+    "radiantText": "Cry: If there is a Unit to the left of this, give both +4/+4.",
     "rules": [{"on": "cry", "when": [{"type": "unitLeft"}], "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "left"}, "attack": 2, "health": 2}]}],
     "radiantRules": [{"on": "cry", "when": [{"type": "unitLeft"}], "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 4, "health": 4}, {"type": "buff", "to": {"who": "left"}, "attack": 4, "health": 4}]}]
   },
@@ -52,8 +55,8 @@
     "tribes": ["Felinor"],
     "attack": 7,
     "health": 8,
-    "text": "Dormant for 2 rounds.",
-    "radiantText": "Dormant for 2 rounds.",
+    "text": "Sits out its first 2 combats.",
+    "radiantText": "Sits out its first 2 combats.",
     "dormant": 2
   },
   {
@@ -63,7 +66,9 @@
     "tier": 2,
     "tribes": ["Felinor", "Fleet"],
     "attack": 2,
-    "health": 2
+    "health": 2,
+    "text": "Starship Piece\nDeath: Summon a Felinor Token with the same Attack and Health.",
+    "radiantText": "Starship Piece\nDeath: Summon a Felinor Token with the same Attack and Health, and Divine Shield."
   },
   {
     "id": "bg-growing-felinor",
@@ -73,8 +78,8 @@
     "tribes": ["Felinor"],
     "attack": 1,
     "health": 1,
-    "text": "Death: Summon a Growing Felinor Sr.",
-    "radiantText": "Death: Summon a Radiant Growing Felinor Sr."
+    "text": "Death: Summon a 2/2 that leaves a 3/3, which leaves a 4/4.",
+    "radiantText": "Death: Summon a 4/4 that leaves a 6/6, which leaves an 8/8 with Divine Shield."
   },
   {
     "id": "bg-recurring-felinor",
@@ -83,7 +88,10 @@
     "tier": 3,
     "tribes": ["Felinor"],
     "attack": 3,
-    "health": 3
+    "health": 3,
+    "extraKeywords": [{ "kind": "Flexible" }],
+    "text": "If this is dead when one of your Traps springs, resummon it.",
+    "radiantText": "If this is dead when one of your Traps springs, resummon it."
   },
   {
     "id": "bg-sentient-cat-ears",
@@ -93,8 +101,8 @@
     "tribes": ["Felinor"],
     "attack": 3,
     "health": 3,
-    "text": "Equip\nThe Unit this is Equipped to also counts as a Felinor.",
-    "radiantText": "Equip\nThe Unit this is Equipped to also counts as a Felinor."
+    "text": "Equip\nThe Unit it joins counts as a Felinor too.",
+    "radiantText": "Equip\nThe Unit it joins counts as a Felinor too."
   },
   {
     "id": "bg-felinor-flagbearer",
@@ -103,7 +111,9 @@
     "tier": 4,
     "tribes": ["Felinor"],
     "attack": 3,
-    "health": 4
+    "health": 4,
+    "text": "Your other Felinors have +1/+1.\nDeath: Summon a Felinor Flagbearer Prime.",
+    "radiantText": "Your other Felinors have +2/+2.\nDeath: Summon a Radiant Felinor Flagbearer Prime."
   },
   {
     "id": "bg-guerilla-felinor",
@@ -139,7 +149,9 @@
     "tier": 5,
     "tribes": ["Felinor"],
     "attack": 9,
-    "health": 9
+    "health": 9,
+    "text": "Death: Summon a plain copy of this that is 3/3 smaller.",
+    "radiantText": "Death: Summon a plain copy of this that is 3/3 smaller."
   },
   {
     "id": "bg-miss-mrow",
@@ -157,7 +169,9 @@
     "tier": 5,
     "tribes": ["Felinor"],
     "attack": 4,
-    "health": 6
+    "health": 6,
+    "text": "Death: Resummon your first 2 Felinors that died, except Felinor Reanimators.",
+    "radiantText": "Death: Resummon your first 4 Felinors that died, except Felinor Reanimators."
   },
   {
     "id": "bg-nine-lives-accountant",
@@ -167,6 +181,9 @@
     "tribes": ["Felinor"],
     "attack": 5,
     "health": 6,
+    "extraKeywords": [{ "kind": "Flexible" }],
+    "text": "Each time 9 of your Units have died, give your Felinors +2/+2 for good.",
+    "radiantText": "Each time 9 of your Units have died, give your Felinors +4/+4 for good.",
     "rules": [{"on": "friendDied", "every": 9, "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}}, "attack": 2, "health": 2}]}],
     "radiantRules": [{"on": "friendDied", "every": 9, "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}}, "attack": 4, "health": 4}]}]
   },
@@ -177,7 +194,9 @@
     "tier": 6,
     "tribes": ["Felinor"],
     "attack": 8,
-    "health": 8
+    "health": 8,
+    "text": "Your Felinors have +2/+2.\nStart of combat: Fill your board with Felinor Tokens.",
+    "radiantText": "Your Felinors have +4/+4.\nStart of combat: Fill your board with Felinor Tokens."
   },
   {
     "id": "bg-felinor-token",
@@ -187,6 +206,54 @@
     "tribes": ["Felinor"],
     "attack": 1,
     "health": 1,
+    "token": true
+  },
+  {
+    "id": "bg-growing-felinor-sr",
+    "name": "Growing Felinor Sr",
+    "def": "meditative-093-1",
+    "tier": 1,
+    "tribes": ["Felinor"],
+    "attack": 2,
+    "health": 2,
+    "text": "Death: Summon a 3/3 that leaves a 4/4.",
+    "radiantText": "Death: Summon a 6/6 that leaves an 8/8 with Divine Shield.",
+    "token": true
+  },
+  {
+    "id": "bg-growing-felinor-sr-sr",
+    "name": "Growing Felinor Sr Sr",
+    "def": "meditative-093-2",
+    "tier": 1,
+    "tribes": ["Felinor"],
+    "attack": 3,
+    "health": 3,
+    "text": "Death: Summon a 4/4.",
+    "radiantText": "Death: Summon an 8/8 with Divine Shield.",
+    "token": true
+  },
+  {
+    "id": "bg-growing-felinor-super-senior",
+    "name": "Growing Felinor Super Senior",
+    "def": "meditative-093-3",
+    "tier": 1,
+    "tribes": ["Felinor"],
+    "attack": 4,
+    "health": 4,
+    "text": "",
+    "radiantText": "Divine Shield",
+    "token": true
+  },
+  {
+    "id": "bg-felinor-flagbearer-prime",
+    "name": "Felinor Flagbearer Prime",
+    "def": "classicplus-046-1",
+    "tier": 1,
+    "tribes": ["Felinor"],
+    "attack": 5,
+    "health": 5,
+    "text": "Your other Felinors have +1/+1.",
+    "radiantText": "Your other Felinors have +2/+2.",
     "token": true
   }
 ]

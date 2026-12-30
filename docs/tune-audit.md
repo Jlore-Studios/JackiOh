@@ -125,7 +125,7 @@ Nerf can say which way to move it (R902).
 | meditativeplus-021 | Harmony Spirit | 3 |
 | stinkyscape-004-5 | 1v1 Final Destination | 1 |
 | stinkyscape-046 | Circadian Halfcycler | 3 |
-| stinkyscape-116 | Megabase | 10, 20, 40, 10000 |
+| stinkyscape-116 | Megabase | 8, 16, 32, 100, 200 |
 | traininggrounds-034 | Dino-size | 10, 20 |
 
 ### A term of a formula
@@ -151,7 +151,7 @@ number.
 | felinorsvshumans-091 | KY's Log Exp of the FFT | 2 |
 | stinkyscapeplusplus-023 | Probe Swarm | 1 |
 | vainglorious-062-1 | Second Jolt | twice |
-| vaingloriousplus-012 | Midnight Tumulation | 0, 1, 2, 4, 7, 11, 16, 8, 14, 22, 32 |
+| vaingloriousplus-012 | Midnight Tumulation | 0, 1, 3, 6, 10, 2, 12, 20 |
 
 ### Double, triple and half
 
@@ -220,7 +220,7 @@ around the number, and moving it would break the card.
 | felinorsvshumans-034 | Half-True Craft a Card | 2, 3 |
 | felinorsvshumans-074-1 | Yile, Acceleration Supremacist Prime | 2, four |
 | felinorsvshumans-081 | Old-Timer Catboy | 1, 2, 3 |
-| felinorsvshumans-112 | Jilliax Deluxe | 0, four |
+| felinorsvshumans-112 | Jilliax Deluxe | four |
 | felinorsvshumans-131 | Plagiarized: Pattern Recognition | two |
 | felinorsvshumans-150 | Plagiarized: Merge Conflict | two |
 | felinorsvshumans-171 | Plagiarized: Deep Crawler | three |

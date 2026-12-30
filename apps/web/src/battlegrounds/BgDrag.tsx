@@ -2,7 +2,7 @@
 // A press on a `[data-bg-drag]` that travels DRAG_THRESHOLD_PX lifts it, a ghost follows the pointer, and it is let go
 // at the smallest `[data-bg-drop]` whose box holds the point: the ghost is under the pointer, so a hit test would see
 // that. A Unit or backrow card from the hand let go on the field between its places goes to the nearest empty one of
-// its row (R10225000), and the mark under the pointer names that one before the release. A finger in the hand lifts a card only by moving more up or down than across, since across scrolls the hand
+// its row (R10225000), or of the nearer of its two (R9948003), and the mark under the pointer names that one before the release. A finger in the hand lifts a card only by moving more up or down than across, since across scrolls the hand
 // (battlegrounds.css leaves it `touch-action: pan-x`). Escape, a cancel or a blur drops it back. It reads no rule
 // (CLAUDE.md rule 7): what a drop asks for is `moves.ts`'s, and everything it does has a tap's path beside it.
 
@@ -23,8 +23,8 @@ type BgDragProps = {
   onDrop: (what: string, where: string) => void;
   /** What the ghost draws: a card's face, or words. */
   ghostOf: (what: string) => ReactNode;
-  /** The row a card from the hand goes to, or null for anything else. */
-  rowFor: (what: string) => BgRow | null;
+  /** The rows a card from the hand may go to, none for anything else. */
+  rowsFor: (what: string) => readonly BgRow[];
   /** What is in the air now, or null once it is let go. */
   onLift?: (what: string | null) => void;
 };
@@ -44,25 +44,31 @@ function dropAt(point: Point): HTMLElement | null {
   return best?.drop ?? null;
 }
 
-/** `dropAt`, except that the field between places means `row`'s empty place nearest across, when there is one. */
-function dropFor(point: Point, row: BgRow | null): HTMLElement | null {
+/**
+ * `dropAt`, except that the field between places means an empty place of `rows`, when there is one: of the row nearest up
+ * or down that has any (R9948003), the one nearest across.
+ */
+function dropFor(point: Point, rows: readonly BgRow[]): HTMLElement | null {
   const drop = dropAt(point);
-  if (row === null || drop?.dataset["bgDrop"] !== "side") return drop;
-  let best: { place: HTMLElement; far: number } | null = null;
-  for (const place of drop.querySelectorAll<HTMLElement>(`[data-bg-drop^="${row}-"][data-bg-empty]`)) {
-    const { left, width } = place.getBoundingClientRect();
-    const far = Math.abs(point.x - (left + width / 2));
-    if (best === null || far < best.far) best = { place, far };
-  }
-  return best?.place ?? drop;
+  if (drop?.dataset["bgDrop"] !== "side") return drop;
+  const byRow = rows.map((row) =>
+    [...drop.querySelectorAll<HTMLElement>(`[data-bg-drop^="${row}-"][data-bg-empty]`)].map((place) => {
+      const { left, top, width, height } = place.getBoundingClientRect();
+      return { place, across: Math.abs(point.x - (left + width / 2)), down: Math.abs(point.y - (top + height / 2)) };
+    }),
+  );
+  const downTo = (places: readonly { down: number }[]): number => Math.min(...places.map(({ down }) => down));
+  const [row = []] = byRow.filter((places) => places.length > 0).sort((a, b) => downTo(a) - downTo(b));
+  const [nearest] = row.sort((a, b) => a.across - b.across);
+  return nearest?.place ?? drop;
 }
 
-export default function BgDrag({ onDrop, ghostOf, rowFor, onLift }: BgDragProps): ReactElement | null {
+export default function BgDrag({ onDrop, ghostOf, rowsFor, onLift }: BgDragProps): ReactElement | null {
   const [drawn, setDrawn] = useState<Flight | null>(null);
   const ghost = useRef<HTMLDivElement | null>(null);
-  const latest = useRef({ onDrop, onLift, rowFor });
+  const latest = useRef({ onDrop, onLift, rowsFor });
   useLayoutEffect(() => {
-    latest.current = { onDrop, onLift, rowFor };
+    latest.current = { onDrop, onLift, rowsFor };
   });
 
   useEffect(() => {
@@ -112,7 +118,7 @@ export default function BgDrag({ onDrop, ghostOf, rowFor, onLift }: BgDragProps)
         if (event.pointerId !== flight.pointerId) return;
         // Kept on the flight too: the ghost may not be drawn yet, and draws where the pointer is now.
         flight.pointer = pointer;
-        mark(dropFor(pointer, latest.current.rowFor(flight.what)));
+        mark(dropFor(pointer, latest.current.rowsFor(flight.what)));
         if (ghost.current !== null) ghost.current.style.translate = ghostTranslate(pointer);
         return;
       }
@@ -134,7 +140,7 @@ export default function BgDrag({ onDrop, ghostOf, rowFor, onLift }: BgDragProps)
       }
       from.setAttribute("data-bg-lifted", "");
       flight = { pointerId: event.pointerId, what, pointer, finger: event.pointerType === "touch", from };
-      mark(dropFor(pointer, latest.current.rowFor(what)));
+      mark(dropFor(pointer, latest.current.rowsFor(what)));
       setDrawn(flight);
       latest.current.onLift?.(what);
     }
@@ -146,7 +152,7 @@ export default function BgDrag({ onDrop, ghostOf, rowFor, onLift }: BgDragProps)
       }
       if (event.pointerId !== flight.pointerId) return;
       const { what } = flight;
-      const where = dropFor({ x: event.clientX, y: event.clientY }, latest.current.rowFor(what))?.dataset["bgDrop"];
+      const where = dropFor({ x: event.clientX, y: event.clientY }, latest.current.rowsFor(what))?.dataset["bgDrop"];
       stop();
       if (where !== undefined) latest.current.onDrop(what, where);
     }

@@ -22,7 +22,7 @@ import { useLiveFace } from "../faces.ts";
 import { anchorOfTargetTestid, anchorOfTestid, gigaFootprintTestids, gigaHandLanes, gigaTargetTestid } from "../giga.ts";
 import BlockedMark, { type Blocked } from "./BlockedMark.tsx";
 import { dragCue } from "./cues.ts";
-import { setLanding } from "./landing.ts";
+import { LANDING_CARD_TESTID, LANDING_TESTID, setLanding } from "./landing.ts";
 import { stackUnder } from "./hitStack.ts";
 import {
   DISENCHANT_DROP_TESTID,
@@ -796,36 +796,39 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
     return () => tile?.removeAttribute("data-drag-over");
   }, [hovered]);
 
-  if (drawn === null) {
-    if (landed === null) {
-      if (returning === null) return null;
-      return (
-        <div className="drag-layer drag-returning" data-testid="drag-returning" aria-hidden="true" style={{ pointerEvents: "none" }}>
-          <MatchCardsProvider view={returning.view}>
-            <DragGhost
-              testId="drag-returning-card"
-              card={returning.card}
-              instanceId={returning.instanceId}
-              at={returning.at}
-              touch={false}
-              valid={false}
-              returning={{ dx: returning.dx, dy: returning.dy, ms: returning.ms }}
-            />
-          </MatchCardsProvider>
-        </div>
-      );
-    }
-    return (
-      <div className="drag-layer drag-landing" data-testid="drag-landing" aria-hidden="true" style={{ pointerEvents: "none" }}>
+  // R10184000: the landed card stays mounted while the next one is lifted: the effects layer marks it as its Spell burns
+  // away, and a new node would come back unmarked.
+  const landing =
+    landed === null ? null : (
+      <div key="landing" className="drag-layer drag-landing" data-testid={LANDING_TESTID} aria-hidden="true" style={{ pointerEvents: "none" }}>
         <MatchCardsProvider view={props.view}>
           <DragGhost
-            testId="drag-landing-card"
+            testId={LANDING_CARD_TESTID}
             card={landed.card}
             instanceId={landed.instanceId}
             at={landed.at}
             touch={false}
             valid
             landing
+          />
+        </MatchCardsProvider>
+      </div>
+    );
+
+  if (drawn === null) {
+    if (landing !== null) return landing;
+    if (returning === null) return null;
+    return (
+      <div className="drag-layer drag-returning" data-testid="drag-returning" aria-hidden="true" style={{ pointerEvents: "none" }}>
+        <MatchCardsProvider view={returning.view}>
+          <DragGhost
+            testId="drag-returning-card"
+            card={returning.card}
+            instanceId={returning.instanceId}
+            at={returning.at}
+            touch={false}
+            valid={false}
+            returning={{ dx: returning.dx, dy: returning.dy, ms: returning.ms }}
           />
         </MatchCardsProvider>
       </div>
@@ -838,37 +841,40 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
   const shape = reticleShape(spot, plan.arrow);
 
   return (
-    <div
-      className="drag-layer"
-      data-testid="drag-layer"
-      data-kind={plan.kind}
-      aria-hidden="true"
-      style={{ pointerEvents: "none" }}
-    >
-      {plan.arrow ? (
-        <DragArrow
-          from={drawn.from}
-          to={locked === null ? drawn.pointer : { x: locked.x, y: locked.y }}
-          sourceTestid={plan.sourceTestid}
-          valid={valid}
-          stop={locked === null ? null : arrowStop(locked, shape)}
-        />
-      ) : (
-        <MatchCardsProvider view={props.view}>
-          <DragGhost
-            card={sourceCard(props.view, plan.source.instanceId)}
-            instanceId={plan.source.instanceId}
-            at={drawn.pointer}
-            touch={drawn.touch}
+    <>
+      {landing}
+      <div
+        className="drag-layer"
+        data-testid="drag-layer"
+        data-kind={plan.kind}
+        aria-hidden="true"
+        style={{ pointerEvents: "none" }}
+      >
+        {plan.arrow ? (
+          <DragArrow
+            from={drawn.from}
+            to={locked === null ? drawn.pointer : { x: locked.x, y: locked.y }}
+            sourceTestid={plan.sourceTestid}
             valid={valid}
-            tilt={drawn.tilt}
+            stop={locked === null ? null : arrowStop(locked, shape)}
           />
-        </MatchCardsProvider>
-      )}
-      {spot.at === "target" ? (
-        <Reticle testid={spot.testid} box={drawn.reticle} shape={shape} />
-      ) : null}
-    </div>
+        ) : (
+          <MatchCardsProvider view={props.view}>
+            <DragGhost
+              card={sourceCard(props.view, plan.source.instanceId)}
+              instanceId={plan.source.instanceId}
+              at={drawn.pointer}
+              touch={drawn.touch}
+              valid={valid}
+              tilt={drawn.tilt}
+            />
+          </MatchCardsProvider>
+        )}
+        {spot.at === "target" ? (
+          <Reticle testid={spot.testid} box={drawn.reticle} shape={shape} />
+        ) : null}
+      </div>
+    </>
   );
 }
 

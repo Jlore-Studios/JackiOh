@@ -20,6 +20,7 @@ const TRAINER = "bg-personal-trainer";
 const COIN = "bg-the-coin";
 const FORTIFY = "bg-fortify";
 const WELL = "bg-mana-well";
+const WHELP = "bg-a-wee-whelp";
 
 type Row = (BgCardView | null)[];
 const lanes = (...cards: Row): Row => [...cards, ...Array.from<null>({ length: 5 - cards.length }).fill(null)];
@@ -107,6 +108,82 @@ describe("the shop, by drag and by tap", () => {
       tap(bgTestid.zone("units", 2));
     } else drag(bgTestid.card(held.uid), "units-2");
     expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 2 }]);
+  });
+
+  it.each(paths)("R9948000 plays a Flexible Unit to a lane or to an open backrow slot: %s", (path) => {
+    const held = card(WHELP, { flexible: true });
+    const store = show(shopView({ hand: [held], board: lanes(), backrow: lanes(), slots: 2 }));
+    if (path === "tap") {
+      tap(bgTestid.card(held.uid));
+      expect(at(bgTestid.hint).textContent).toBe("A Wee Whelp: tap a lane or a backrow lane to play it.");
+      const lit = (on: "units" | "backrow", lane: number): string | undefined => at(bgTestid.zone(on, lane)).dataset["legal"];
+      expect([lit("units", 1), lit("backrow", 1), lit("backrow", 2), lit("backrow", 3)]).toEqual(["true", "true", "true", "false"]);
+      tap(bgTestid.zone("backrow", 2));
+    } else drag(bgTestid.card(held.uid), "backrow-2");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 7 }]);
+  });
+
+  it("R9948000 lights no slot for a Unit once the backrow has as many as it takes", () => {
+    const flexible = (): BgCardView => card(WHELP, { flexible: true });
+    const [held, rear] = [flexible(), flexible()];
+    show(shopView({ hand: [held], backrow: lanes(rear, flexible()), slots: 5 }));
+    const lit = (on: "units" | "backrow", lane: number): string | undefined => at(bgTestid.zone(on, lane)).dataset["legal"];
+    tap(bgTestid.card(held.uid));
+    expect([lit("units", 1), lit("backrow", 3)]).toEqual(["true", "false"]);
+    expect(at(bgTestid.hint).textContent).toBe("A Wee Whelp: tap a lane to play it.");
+    tap(bgTestid.card(held.uid));
+    tap(bgTestid.card(rear.uid));
+    expect(lit("backrow", 3)).toBe("true");
+  });
+
+  it("R9948000 asks at once for a place a Unit cannot take, so the refusal comes before a target is chosen", () => {
+    const flexible = (): BgCardView => card(WHELP, { flexible: true });
+    const front = card(STEVEN);
+    const held = card(TRAINER, { flexible: true, targets: [front.uid] });
+    const store = show(shopView({ hand: [held], board: lanes(front), backrow: lanes(flexible(), flexible()), slots: 5 }));
+    drag(bgTestid.card(held.uid), "backrow-3");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 8 }]);
+  });
+
+  it.each(paths)("R9948000 plays a Flexible Unit over a backrow card: %s", (path) => {
+    const [held, set] = [card(WHELP, { flexible: true }), card(WELL)];
+    const store = show(shopView({ hand: [held], backrow: lanes(set), slots: 1 }));
+    if (path === "tap") {
+      tap(bgTestid.card(held.uid));
+      tap(bgTestid.card(set.uid));
+    } else drag(bgTestid.card(held.uid), "backrow-1");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 6 }]);
+  });
+
+  it.each(paths)("R9948000 moves a Unit between the rows, and changes places with one behind: %s", (path) => {
+    const [whelp, other, rear] = [card(WHELP, { flexible: true }), card(WHELP, { flexible: true }), card(WHELP, { flexible: true })];
+    const store = show(shopView({ board: lanes(whelp, other), backrow: lanes(null, rear), slots: 2 }));
+    if (path === "tap") {
+      tap(bgTestid.card(whelp.uid));
+      tap(bgTestid.zone("backrow", 1));
+      tap(bgTestid.card(rear.uid));
+    } else {
+      drag(bgTestid.card(whelp.uid), "backrow-1");
+      drag(bgTestid.card(whelp.uid), "backrow-2");
+      drag(bgTestid.card(rear.uid), "units-3");
+    }
+    expect(store.acted).toEqual([
+      { type: "move", uid: whelp.uid, lane: 6 },
+      { type: "move", uid: whelp.uid, lane: 7 },
+      ...(path === "tap" ? [] : [{ type: "move", uid: rear.uid, lane: 3 }]),
+    ]);
+  });
+
+  it("R9948000 a Cry played behind chooses its Unit in either row", () => {
+    const [front, rear] = [card(STEVEN), card(STEVEN)];
+    const held = card(TRAINER, { flexible: true, targets: [front.uid, rear.uid] });
+    const store = show(shopView({ hand: [held], board: lanes(front), backrow: lanes(rear), slots: 2 }));
+    tap(bgTestid.card(held.uid));
+    tap(bgTestid.zone("backrow", 2));
+    expect(at(bgTestid.hint).textContent).toBe("Choose a Unit.");
+    expect(at(bgTestid.card(rear.uid)).dataset["legal"]).toBe("true");
+    tap(bgTestid.card(rear.uid));
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 7, target: rear.uid }]);
   });
 
   it.each(paths)("sets a backrow card: %s", (path) => {
@@ -565,6 +642,85 @@ describe("a card dragged onto the field", () => {
     expect(state()).toEqual(nothing);
   });
 
+  /** Between two places of a row, nearer the one right of `lane`. */
+  const gapIn = (row: "units" | "backrow", lane: number): { clientX: number; clientY: number } => ({ clientX: LANE_LEFT(lane) + 96, clientY: ROW_TOP[row] + 45 });
+  const flexible = (): BgCardView => card(WHELP, { flexible: true });
+
+  it.each(["mouse", "touch"] as const)("R9948003 a Flexible Unit is dropped on a slot, or beside one, or beside a lane: %s", (kind) => {
+    const [held, own] = [flexible(), card(STEVEN)];
+    const store = show(shopView({ hand: [held], board: lanes(own), backrow: lanes(null, null, card(WELL)), slots: 4 }));
+    carry(bgTestid.card(held.uid), middleOf("backrow", 2), kind)();
+    // Slot 3 is nearest across and holds a card, which a near miss never replaces: 2 and 4 are left, and 2 is nearer.
+    const release = carry(bgTestid.card(held.uid), gapIn("backrow", 2), kind);
+    expect(overNow()).toEqual(["backrow-2"]);
+    release();
+    carry(bgTestid.card(held.uid), gapIn("units", 2), kind)();
+    // On that card itself it takes its place.
+    carry(bgTestid.card(held.uid), middleOf("backrow", 3), kind)();
+    expect(store.acted).toEqual([7, 7, 3, 8].map((lane) => ({ type: "play", uid: held.uid, lane })));
+  });
+
+  it("R9948003 a row with nothing empty leaves a near miss to the other", () => {
+    const held = flexible();
+    const store = show(shopView({ hand: [held], board: lanes(), backrow: lanes(card(WELL)), slots: 1 }));
+    carry(bgTestid.card(held.uid), gapIn("backrow", 1))();
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 2 }]);
+  });
+
+  it.each(["mouse", "touch"] as const)("R9948003 a third Unit goes to the lanes, and on a slot asks for what a tap does: %s", (kind) => {
+    const held = flexible();
+    const store = show(shopView({ hand: [held], board: lanes(), backrow: lanes(flexible(), flexible()), slots: 5 }));
+    carry(bgTestid.card(held.uid), gapIn("backrow", 3), kind)();
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 4 }]);
+    const lift = carry(bgTestid.card(held.uid), middleOf("backrow", 3), kind);
+    expect([zoneLit("units", 1), zoneLit("backrow", 3)]).toEqual(["true", "false"]);
+    lift();
+    tap(bgTestid.card(held.uid));
+    tap(bgTestid.zone("backrow", 3));
+    const [, dragged, tapped] = store.acted;
+    expect(dragged).toEqual({ type: "play", uid: held.uid, lane: 8 });
+    expect(tapped).toEqual(dragged);
+  });
+
+  it.each(["mouse", "touch"] as const)("R9948000 a Unit is dragged between the rows, and onto a Unit there: %s", (kind) => {
+    const [front, rear, plain] = [flexible(), flexible(), card(STEVEN)];
+    const store = show(shopView({ board: lanes(front, plain), backrow: lanes(null, rear), slots: 3 }));
+    const carried: [number, { clientX: number; clientY: number }][] = [
+      [front.uid, middleOf("backrow", 3)],
+      [front.uid, middleOf("backrow", 2)],
+      [rear.uid, middleOf("units", 4)],
+      [plain.uid, middleOf("backrow", 1)],
+    ];
+    for (const [uid, end] of carried) carry(bgTestid.card(uid), end, kind)();
+    // The last is refused, and the refusal says why.
+    expect(store.acted).toEqual([
+      { type: "move", uid: front.uid, lane: 8 },
+      { type: "move", uid: front.uid, lane: 7 },
+      { type: "move", uid: rear.uid, lane: 4 },
+      { type: "move", uid: plain.uid, lane: 6 },
+    ]);
+  });
+
+  it.each(["mouse", "touch"] as const)("R10225000 a backrow card drops where it did beside a Unit there: %s", (kind) => {
+    const [held, set, rear] = [card(WELL), card(WELL), flexible()];
+    const store = show(shopView({ hand: [held], board: lanes(), backrow: lanes(rear, set), slots: 3 }));
+    const release = carry(bgTestid.card(held.uid), middleOf("backrow", 3), kind);
+    expect([1, 2, 3].map((lane) => zoneLit("backrow", lane))).toEqual(["false", "true", "true"]);
+    expect(zoneLit("units", 1)).toBe("false");
+    release();
+    carry(bgTestid.card(held.uid), middleOf("backrow", 2), kind)();
+    carry(bgTestid.card(held.uid), { clientX: 5, clientY: ROW_TOP.backrow }, kind)();
+    expect(store.acted).toEqual([3, 2, 3].map((lane) => ({ type: "play", uid: held.uid, lane })));
+  });
+
+  it("R9948003 a dragged Flexible Unit lights both rows, and the set card it would replace", () => {
+    const [held, own, set, rear] = [flexible(), card(STEVEN), card(WELL), flexible()];
+    show(shopView({ hand: [held], board: lanes(own), backrow: lanes(set, rear), slots: 3 }));
+    carry(bgTestid.card(held.uid), OUTSIDE);
+    expect([1, 2].map((lane) => zoneLit("units", lane))).toEqual(["false", "true"]);
+    expect([1, 2, 3, 4].map((lane) => zoneLit("backrow", lane))).toEqual(["true", "false", "true", "false"]);
+  });
+
   it("a card let go outside the field, or on a row that takes no such card, stays in the hand", () => {
     const [unit, well] = [card(TRAINER, { targets: [] }), card(WELL)];
     const store = show(shopView({ hand: [unit, well], board: lanes(), slots: 1 }));
@@ -654,7 +810,7 @@ describe("what the shop says", () => {
     tap(bgTestid.card(wanted.uid));
     tap(bgTestid.inspect);
     const sheet = screen.getByRole("dialog");
-    expect(sheet.textContent).toContain("another friendly Human");
+    expect(sheet.textContent).toContain("another of your Humans");
     expect(sheet.querySelector(".cost-gem")?.getAttribute("data-tier")).toBe("1");
   });
 
@@ -736,7 +892,7 @@ describe("what the shop says", () => {
     const base = shopView({ augments: ["bg-aug-midlane-menace", "bg-aug-extra-shelf"], augmentNumbers: { "bg-aug-midlane-menace": 4 } });
     show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
     tap(bgTestid.heroInfo);
-    expect(at(bgTestid.heroDialog).textContent).toContain("Flip a coin 4 times.");
+    expect(at(bgTestid.heroDialog).textContent).toContain("Flip 4 coins for one of your Units");
     expect(at(bgTestid.heroDialog).textContent).toContain("has Cleave and +4/+4.");
     expect(at(bgTestid.heroDialog).textContent).toContain("Your shops show 1 more Unit.");
   });
@@ -919,13 +1075,13 @@ describe("augment and hero power icons", () => {
     });
     const tile = within(at(bgTestid.standing(2))).getByRole("button");
     expect(tile.textContent).toContain("Six Flips, 1 gold");
-    expect(tile.textContent).toContain("Flip a coin 4 times");
+    expect(tile.textContent).toContain("Flip 4 coins");
     fireEvent.click(tile);
     const note = at(bgTestid.note);
     expect(note.contains(screen.getByTestId(bgTestid.powerIcon("bg-hero-gary")))).toBe(true);
     expect(note.querySelector(".bg-power__svg")).not.toBeNull();
     expect(note.textContent).toContain("Six Flips");
-    expect(note.textContent).toContain("Flip a coin 4 times");
+    expect(note.textContent).toContain("Flip 4 coins");
   });
 
   it("the held augments stand by the hero, and read on hover", () => {

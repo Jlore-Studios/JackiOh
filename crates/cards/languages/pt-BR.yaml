@@ -2280,7 +2280,7 @@ cards:
     base: "Escudo Divino\nPara escolher esta carta como alvo de qualquer coisa que não seja um ataque, um jogador também precisa descartar {discard|carta aleatória|cartas aleatórias}."
     radiant: "Escudo Divino, Renascer\nPara escolher esta carta como alvo de qualquer coisa que não seja um ataque, um jogador também precisa descartar {discard|carta aleatória|cartas aleatórias}."
   classic-090:
-    from: "0ae3ff5e-eb1548df"
+    from: "0ae3ff5e-6e73de1b"
     name: "Até o Pescoço"
     base: "Indestrutível\nGrito de Guerra: Sobrecarga ({mana}).\nCada missão que você conclui oferece recompensas; a recompensa que você escolher define sua próxima missão."
     radiant: "Indestrutível\nGrito de Guerra: Sobrecarga ({mana}).\nCada missão que você conclui dá todas as recompensas que oferece, e você segue todos os caminhos."
@@ -8611,7 +8611,7 @@ cards:
     base: "Você vê a carta ótima de Pareto na mão do seu oponente.\nRevela-se quando ele a joga, se for uma carta de retaguarda: Devolva-a. Ela custa ({theirCost})."
     radiant: "Você vê a carta ótima de Pareto na mão do seu oponente.\nRevela-se quando ele a joga, se for uma carta de retaguarda: Devolva as cartas da retaguarda dele. Elas custam ({theirCost})."
   vainglorious-116:
-    from: "86a65e7e-75186021"
+    from: "86a65e7e-bd9a2a5d"
     name: "Geringonça"
     base: "Durabilidade 2\nAtivar: Descubra uma Armadilha de custo ({trapCost}) e funda-a com uma Mina Batedora ou uma Armadilha Batedora."
     radiant: "Durabilidade 2\nAtivar: Descubra uma Armadilha Radiante de custo ({trapCost}) e funda-a com uma Mina Batedora Radiante ou uma Armadilha Batedora Radiante."

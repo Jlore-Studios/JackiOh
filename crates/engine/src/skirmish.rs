@@ -7,7 +7,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalog::{PoolHold, find_def};
 use crate::combat::{AttackTarget, attack_target_of, attack_targets, declare_attack};
-use crate::config::{SKIRMISH_HISTORY, SKIRMISH_LACKS, SKIRMISH_PIECES_LEAST, SKIRMISH_TURN};
+use crate::config::{
+    SKIRMISH_BACKROW_UNITS, SKIRMISH_HISTORY, SKIRMISH_LACKS, SKIRMISH_PIECES_LEAST, SKIRMISH_TURN,
+};
 use crate::effects::summon::{SummonCopyArgs, summon_copy_of};
 use crate::effects::targets::TargetSpec;
 use crate::loop_cap;
@@ -24,7 +26,7 @@ use crate::wire::{
     ActionType, AttackHealth, CardType, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, PlayerId,
     Row, Zone, ZoneName,
 };
-use crate::zones::{active_units_of, is_carried, slot_of};
+use crate::zones::{active_units_of, is_carried, slot_of, standing_units_of};
 
 /// R9251000: what a card's faces print in a skirmish.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -87,6 +89,11 @@ fn none_waits(starships: &PerPlayer<WaitingStarship>) -> bool {
 
 pub fn is_skirmish(state: &GameState) -> bool {
     state.skirmish.is_some()
+}
+
+/// R9948000: whether one more Unit may stand in `player`'s backrow: always, but in a skirmish.
+pub(crate) fn backrow_has_room(state: &GameState, player: PlayerId) -> bool {
+    !is_skirmish(state) || standing_units_of(state, player).len() < SKIRMISH_BACKROW_UNITS
 }
 
 /// Whether the skirmish counts `instance_id` as a `name` (`Skirmish::kin`).

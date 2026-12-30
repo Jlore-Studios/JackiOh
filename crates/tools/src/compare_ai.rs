@@ -1077,4 +1077,23 @@ mod tests {
         assert_eq!(edges_of(deals), [0.0], "{}", outcome.text());
         outcome.judged().unwrap();
     }
+
+    /// Red when the engine now requires what the last release's AI lacks: add its fix. One deal is too few to
+    /// read worse, so a weaker AI does not fail it.
+    #[test]
+    #[ignore = "daily: a release build of the engine, the cards and the last release's AI, some four minutes; r10153001_an_older_ai_that_cannot_build_is_not_compared drives the same build to its refusal per pull request"]
+    fn r10153001_the_last_releases_ai_builds_and_plays() {
+        jackioh_cards::register_all();
+        let scratch = ScratchDir::new("compare-ai-last");
+        let places = Places {
+            scratch: scratch.path().to_path_buf(),
+            ..Places::of_this_checkout().unwrap()
+        };
+        // The daily job's clone is shallow.
+        let last = older(&places.today, None).unwrap();
+        crate::changed::ensure_commit(&places.history, &last.commit).unwrap();
+        let outcome = compare(&places, None, 1, &[1]).unwrap();
+        assert!(matches!(outcome, Outcome::Compared { .. }), "{}", outcome.text());
+        outcome.judged().unwrap();
+    }
 }

@@ -329,10 +329,12 @@ fn quest_completed(radiant: bool, defer_g: bool, numbers: QuestNumbers) -> Trigg
     )
 }
 
-/// R9280003: Overload, its Cry's.
+/// R9280003: Overload, its Cry's before #10232 (R767000).
+const OVERLOAD: i32 = 2;
+
 fn overloading(script: Script) -> Script {
     Script {
-        cry: Some(hook(|ctx| vec![next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") })))])),
+        cry: Some(hook(|ctx| vec![next_turn_mana(json_as(json!({ "amount": -param_or(&*ctx, "mana", OVERLOAD) })))])),
         ..script
     }
 }
@@ -416,16 +418,21 @@ fn in_too_deep(radiant: bool, defer_g: bool, numbers: QuestNumbers, spends: bool
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: overloading(in_too_deep(false, true, QUESTS, true)),
-        radiant: overloading(in_too_deep(true, true, QUESTS, true)),
+        base: in_too_deep(false, true, QUESTS, true),
+        radiant: in_too_deep(true, true, QUESTS, true),
+    }
+}
+
+pub fn script_before_10232() -> CardScripts {
+    let CardScripts { base, radiant } = script();
+    CardScripts {
+        base: overloading(base),
+        radiant: overloading(radiant),
     }
 }
 
 pub fn script_before_9280() -> CardScripts {
-    CardScripts {
-        base: in_too_deep(false, true, QUESTS, true),
-        radiant: in_too_deep(true, true, QUESTS, true),
-    }
+    script()
 }
 
 /// R767000: v0.6.9c and later versions after v0.5.11r: a line ending on J or K left the card on the field.
@@ -805,7 +812,7 @@ mod tests {
             }
 
             #[test]
-            fn r9280003_r4353021_its_cry_overloads_2_on_both_faces() {
+            fn r9280003_r4353021_its_cry_overloaded_2_on_both_faces_until_issue_10232() {
                 let overload = |radiant: bool| {
                     let mut hand = vec![json!({ "def": ITD, "radiant": radiant })];
                     hand.extend(SPARE_HAND.map(|def| json!(def)));
@@ -816,7 +823,7 @@ mod tests {
                     s.play(ITD, json!({}));
                     s.state().players.p1.mana.next_turn_mod
                 };
-                assert_eq!([overload(false), overload(true)], [-2, -2]);
+                assert_eq!([overload(false), overload(true)], [0, 0]);
                 crate::under_kept(ITD, script_before_9280(), || {
                     assert_eq!([overload(false), overload(true)], [0, 0], "R767000: none before #9280");
                 });

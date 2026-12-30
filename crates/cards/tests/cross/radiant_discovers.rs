@@ -245,10 +245,16 @@ fn open(row: &Row, s: &mut Scenario) {
     }
 }
 
-/// p1's open Discover as p1's own view has it.
+/// p1's open Discover, or a Choose one of cards (R10232004), as p1's own view has it.
 fn discover_shown(s: &Scenario) -> Option<Vec<PendingOption>> {
     match view_for(s.state(), P1).pending {
-        Some(PendingView::ForYou(asked)) if asked.kind == PromptKind::Discover => Some(asked.options),
+        Some(PendingView::ForYou(asked))
+            if asked.kind == PromptKind::Discover
+                || (asked.kind == PromptKind::Mode
+                    && asked.options.iter().all(|option| option.def_id.is_some())) =>
+        {
+            Some(asked.options)
+        }
         _ => None,
     }
 }
