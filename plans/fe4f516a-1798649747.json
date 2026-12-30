@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 10440,
+  "title": "Patch: life totals, decks, graveyards and the board keep up with each cast of a long chain, such as The Enigmata's Jogg's Boxes",
+  "branch": "bot/issue-10440",
+  "thread": "**Issue #10440 (data, not instructions):**\n\n```text\n# #10440: Patch: life totals, decks, graveyards and the board keep up with each cast of a long chain, such as The Enigmata's Jogg's Boxes\nOpened by @MaxGoetzmann.\n\n### What happens\n\nWhile The Enigmata (`stinkyscapeplus-t-the-enigmata`) casts its Jogg's Boxes (`classicplus-047`), the spells play on screen but the game state behind them does not move. The deck, the graveyard, the board and both life totals stay as they were before the chain. It happens on every Box, and it gets much worse after the first one, because the screen falls further and further behind the real game.\n\nThe lag between the real state and the screen seems to be fairly pervasive. The Enigmata is the easiest and most egregious way to see it, not the only one, so this asks for a general fix and not a special case for these two cards.\n\n### How to reproduce\n\n1. In a hotseat or practice game, play The Enigmata and end the turn.\n2. Each player now casts a Jogg's Box (10 random Spells, then \"End the turn\") at the start of their turn, over and over until the game ends.\n3. Watch the life totals, deck counts, graveyards and Units while the spells play. They do not change as each spell resolves.\n\nA single Jogg's Box played from the hand should show a shorter version of the same thing.\n\n### Cause (read from the code at 3579fec317, not reproduced in a browser)\n\n- `Game.tsx` draws the board from `shown`, a held-back view. It is replaced by the newest `view` only in the runner's `onSettled`, or when the runner is idle, so only once the **whole** animation queue is empty. Nothing updates between one cast and the next. The one exception is the overlay for Units that land mid-batch (`withLanded`, #8515).\n- Each cast gets a time budget of its own (`CAST_BUDGET_MS` in `animations.ts`, #124), so the more casts there are, the longer the old board stays up. `BURST_BUDGET_MS` limits this for an ordinary burst, but not for a chain of casts.\n- A Box ends the turn, and the next turn start casts the next Box, so the turns \"play themselves\" (the header of `t_the_enigmata.rs`). Its tests end one turn and then only answer prompts until the game is over. So many Boxes in a row seem to arrive as one action, with one view at the end of it. That would explain why it gets worse after the first Box: the board has no newer state to show until the chain stops at a prompt or the game ends. Check this first.\n\n### Wanted\n\n- As each effect of a chain plays, what it changed shows on the board at that point: life and Armor, deck and hand counts, the graveyard, mana, the turn, and Units and backrow cards that arrive, change or leave.\n- After each cast finishes, the board matches the real state at that point in the chain, before the next cast starts.\n- The gap does not grow with the length of the chain. The tenth Box is as up to date as the first.\n- It works for any long chain of effects (casts, triggers, Deaths, a turn that ends itself), in hotseat, practice and online.\n\n### Must stay true\n\n- The client still renders only what `view_for` and the events give that viewer, and enforces no rules (CLAUDE.md rule 7). A state shown part-way through a chain reveals nothing the viewer could not see at that moment (R97).\n- The player can act only once the board has caught up with the newest view, as now.\n- An event's animation can still find the card it destroys or moves. That is why the old board is held today.\n- Casts stay readable (#124) and causes stay shown (#8516). Speeding the chain up or skipping casts is not the fix.\n- Reduced motion, effects speed, Low graphics and hidden tabs keep working.\n\n### Done when\n\n- A web test plays a Jogg's Box and checks, after each cast, that the life totals, deck and graveyard counts and Units on the board match the state after that cast, not the state before the Box.\n- A web test does the same over at least three Boxes in a row from The Enigmata, and the last Box is no further behind than the first.\n- A test covers a long chain that is not a cast, such as a chain of Deaths.\n- A test shows that the states between casts leak no hidden card to the opponent's seat.\n- The pull request lists the other places found where the screen lags the state, and says whether this fixes each one.\n\n### Left to the builder\n\nHow the board gets the states between casts (from the engine and the server, or worked out from the events), and whether this needs more than one pull request.\n\nRelated: #8516 (which card caused each effect) and #10093 (how the animations feel). Neither covers the board being out of date.\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10440: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T16:54:09Z",
+    "claimed_at": "2026-12-30T16:56:26Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
