@@ -14,6 +14,7 @@ use super::combat::{
     watch_combat,
 };
 use super::content::{BgBackrow, BgBackrowKind, BgContent, BgPassive, BgTrigger};
+use super::glue::{BgGain, Lasts, is_nothing};
 use super::rules::{Place, Stream, Table, backrow_radiant, is_flexible, places, tribes_of};
 use super::shop::{gained_of, passives};
 use super::{BgCard, BgDamageParts, BgFielded, BgFight, BgPair};
@@ -27,6 +28,7 @@ struct Resolved {
     fell: [Vec<i32>; 2],
     attacked: [Vec<i32>; 2],
     deaths: [i32; 2],
+    gains: [Vec<BgGain>; 2],
 }
 
 /// The one place a lobby's combat is played.
@@ -36,14 +38,18 @@ fn resolve(input: &CombatInput) -> Result<Resolved, String> {
     let mut attacked: [Vec<i32>; 2] = Default::default();
     let mut deaths = [0; 2];
     let mut lent: Vec<String> = Vec::new();
+    let mut lasting = Lasts::default();
     let mut watch = |state: &GameState| {
         // The first look is the board before the combat: which Unit stood where.
         let Some(lanes) = &mut lanes else {
             let boards = PLAYER_IDS.map(|player| standing(state, player, input.side(player)));
             lent = boards.iter().filter_map(|(_, lent)| lent.clone()).collect();
-            lanes = Some(boards.map(|(units, _)| units));
+            let boards = boards.map(|(units, _)| units);
+            lasting.begin(&boards);
+            lanes = Some(boards);
             return;
         };
+        lasting.watch(state);
         let Some(step) = state.applied.last() else {
             return;
         };
@@ -86,6 +92,7 @@ fn resolve(input: &CombatInput) -> Result<Resolved, String> {
         fell,
         attacked,
         deaths,
+        gains: lasting.done(),
     })
 }
 
@@ -104,6 +111,7 @@ fn unplayed() -> Resolved {
         fell: Default::default(),
         attacked: Default::default(),
         deaths: [0; 2],
+        gains: Default::default(),
     }
 }
 
@@ -253,6 +261,7 @@ impl Table<'_> {
                 health: Some(own.health),
                 opening: own.opening,
                 starship,
+                starship_gained: Some(own.starship).filter(|gained| !is_nothing(gained)),
                 perks,
             },
             tier: own.tier,
@@ -293,6 +302,7 @@ impl Table<'_> {
                 fell,
                 attacked,
                 deaths,
+                gains,
             } = resolved;
             let (tier, loser) = if result.winner == Winner::P2 {
                 (theirs.tier, Some(a))
@@ -313,6 +323,7 @@ impl Table<'_> {
                 fell,
                 attacked,
                 deaths,
+                gains,
                 refused,
             });
         }

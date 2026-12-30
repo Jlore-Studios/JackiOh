@@ -119,6 +119,7 @@ export function remarksOn(event: ShopEvent, view: BgView, told: Told, mind: Mind
     case "triple":
       return [{ ...pressing(1, "triple"), afterMs: SHOP_MOTION_MS.gather + SHOP_MOTION_MS.shine }];
     case "buy":
+    case "eat":
       return [];
   }
 }

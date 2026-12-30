@@ -88,7 +88,7 @@ fn takes_a_slot(content: &BgContent) -> Vec<&BgUnit> {
 }
 
 /// #9948: three Units of each tribe and three of none, Tokens apart, one of them of Tier 2 or lower and one of Tier 4
-/// or higher: the Fleet's by Flying, since three with Flexible beside those put it past the balance target for a tribe,
+/// or higher: two of the Fleet's by Flying, since three with Flexible beside those put it past the balance target for a tribe,
 /// the rest by Flexible.
 #[test]
 fn r9948000_every_tribe_has_units_for_the_backrow_from_low_to_high() {
@@ -105,7 +105,7 @@ fn r9948000_every_tribe_has_units_for_the_backrow_from_low_to_high() {
         let flexible = own
             .iter()
             .filter(|unit| unit.extra_keywords.contains(&Keyword::Flexible));
-        let wanted = if tribe == Some(BgTribe::Fleet) { 0 } else { 3 };
+        let wanted = if tribe == Some(BgTribe::Fleet) { 1 } else { 3 };
         assert_eq!(flexible.count(), wanted, "{tribe:?}");
     }
 }

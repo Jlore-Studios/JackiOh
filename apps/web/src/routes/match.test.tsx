@@ -2342,6 +2342,48 @@ describe("a match voided mid-game (#1899)", () => {
   });
 });
 
+describe("#10283 a finished board's status line", () => {
+  it("#10283 a finished board closed past its rematch window says Game over, never Disconnected", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+    pushView(baseView({ viewer: "p1", active: "p1", result: { winner: "p1", reason: "hero-death" } }));
+    act(() => {
+      live().onclose?.({ code: MATCH_OVER_CLOSE_CODE, reason: "the match is over", wasClean: true });
+    });
+    const status = screen.getByTestId("match-status");
+    expect(status).toHaveAttribute("data-connection", "closed");
+    expect(status).toHaveTextContent("Game over");
+    expect(status).not.toHaveTextContent("Disconnected");
+    expect(status.parentElement).toHaveTextContent("Online match");
+    expect(screen.queryByTestId("match-reconnect")).toBeNull();
+    expect(screen.queryByTestId("match-play-here")).toBeNull();
+  });
+
+  it("#10283 a voided board names the voided state, with no Reconnect or Play here", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+    // What the server sends a voided match: its last view, then the close (R679).
+    pushView(baseView({ viewer: "p1", active: "p1", phase: "over", result: { winner: "draw", reason: "voided" } }));
+    act(() => {
+      live().onclose?.({ code: VOIDED_CLOSE_CODE, reason: "voided", wasClean: true });
+    });
+    const status = screen.getByTestId("match-status");
+    expect(status).toHaveAttribute("data-connection", "closed");
+    expect(status).toHaveTextContent("This match is no longer available.");
+    expect(screen.queryByTestId("match-reconnect")).toBeNull();
+    expect(screen.queryByTestId("match-play-here")).toBeNull();
+  });
+
+  it("#10283 a finished board whose socket is still open keeps the live line", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+    pushView(baseView({ viewer: "p1", active: "p1", result: { winner: "p1", reason: "hero-death" } }));
+    const status = screen.getByTestId("match-status");
+    expect(status).toHaveAttribute("data-connection", "open");
+    expect(status).toHaveTextContent("Connected");
+  });
+});
+
 describe("R9577001 a seat the server has no room for yet", () => {
   const refuse = (code: number): void => {
     act(() => {

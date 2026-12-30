@@ -170,6 +170,10 @@ pub struct Warband {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<StarshipPieceRecord>>", optional))]
     pub starship: Vec<StarshipPieceRecord>,
+    /// What its Starship has over its pieces (R9965002).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub starship_gained: Option<AttackHealth>,
     /// The hero's health on the board, `BG_HERO_HEALTH` when absent; the result ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -717,6 +721,9 @@ pub(super) fn fight_out(
             let held = &input.side(player).starship;
             let waiting = &mut skirmish.starships[player];
             waiting.ready = !held.is_empty();
+            let gained = input.side(player).starship_gained.unwrap_or_default();
+            waiting.gained.attack += gained.attack;
+            waiting.gained.health += gained.health;
             waiting.pieces.splice(0..0, held.iter().cloned());
         }
     }
