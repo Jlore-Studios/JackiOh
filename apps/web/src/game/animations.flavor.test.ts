@@ -9,6 +9,7 @@ import { FLAVOR_LOOKS, chaosFlavor, flavorLook } from "../fx/flavors.ts";
 import {
   FX_INTENSITY_SCALE,
   FX_LUNGE_CONTACT_AT,
+  FX_LUNGE_STRIKE_AT,
   FX_PARTICLE_CAP,
   FX_SHOT_LAUNCH_AT,
   FX_SHOT_SHAKE_TRAUMA,
@@ -151,8 +152,9 @@ describe("#1442 the looks", () => {
 
 describe("#1442 a Ranged attacker fires its flavor's shot", () => {
   it("#1442 a Ranged attacker stays in place and fires its flavor's shot at a Unit", () => {
-    const D = 350;
+    const D = 700;
     const launch = Math.round(FX_SHOT_LAUNCH_AT * D);
+    const contact = Math.round(FX_LUNGE_CONTACT_AT * D);
     const hustle = FLAVOR_LOOKS.Hustle;
     expect(CATALOG["core-004"]?.flavor).toBe("Hustle");
     expect(attack(rangedBoard(MINE), MINE, ENEMY, { D })).toEqual([
@@ -165,12 +167,12 @@ describe("#1442 a Ranged attacker fires its flavor's shot", () => {
         from: tid(`card-${MINE}`),
         to: tid(`card-${ENEMY}`),
         delayMs: launch,
-        flightMs: D - launch,
+        flightMs: contact - launch,
         density: FX_INTENSITY_SCALE.normal,
       },
     ]);
-    expect(launch).toBe(84);
-    expect(D - launch).toBe(266);
+    expect(launch).toBe(280);
+    expect(contact - launch).toBe(180);
   });
 
   it("#1442 … at a hero", () => {
@@ -242,7 +244,7 @@ describe("#1442 a Ranged attacker fires its flavor's shot", () => {
     const cues = attack(view, MINE, ENEMY, { D });
     expect(cues).toHaveLength(3);
     expect(cues[1]).toMatchObject({ kind: "shot", shot: FLAVOR_LOOKS.Brute.projectile, preset: "dust" });
-    expect(cues[2]).toEqual({ kind: "shake", trauma: FX_SHOT_SHAKE_TRAUMA, delayMs: D });
+    expect(cues[2]).toEqual({ kind: "shake", trauma: FX_SHOT_SHAKE_TRAUMA, delayMs: Math.round(FX_LUNGE_CONTACT_AT * D) });
     expect(attack(view, MINE, ENEMY, { D, intensity: FX_INTENSITY_SCALE.high })[2]).toMatchObject({
       kind: "shake",
       trauma: Math.min(1, FX_SHOT_SHAKE_TRAUMA * FX_INTENSITY_SCALE.high),
@@ -263,7 +265,7 @@ describe("#1442 a Ranged attacker fires its flavor's shot", () => {
     expect(attack(rangedBoard(MINE, { defId: "core-052" }), MINE, ENEMY)).toEqual(cues);
   });
 
-  it("#1442 the shot starts inside its entry and lands by its end", () => {
+  it("#1442 the shot starts inside its entry and lands on the contact (R10182000)", () => {
     for (const D of [MIN_ENTRY_MS, 350, 1200]) {
       for (const id of ["core-004", "core-019", "core-052"]) {
         const cues = attack(rangedBoard(MINE, { defId: id }), MINE, ENEMY, { D });
@@ -273,7 +275,7 @@ describe("#1442 a Ranged attacker fires its flavor's shot", () => {
           if (cue.kind === "lunge") expect(cue.durationMs).toBeLessThanOrEqual(D);
           if (cue.kind === "shot") {
             expect(cue.flightMs).toBeGreaterThan(0);
-            expect(cue.delayMs + cue.flightMs).toBe(D);
+            expect(cue.delayMs + cue.flightMs).toBe(Math.round(FX_LUNGE_CONTACT_AT * D));
           }
         }
       }
@@ -304,7 +306,7 @@ describe("#1442 reduced motion and the effects layer's off switch", () => {
 });
 
 describe("#1444 a Ranged attack into combat damage plays live", () => {
-  it("#1444 the shot flies and the combat hit lands at once with today's lunge timing", () => {
+  it("#1444 the shot flies and the combat hit lands at once with the lunge's timing", () => {
     const view = rangedBoard(MINE);
     const events: GameEvent[] = [
       attackEvent(MINE, ENEMY),
@@ -337,13 +339,14 @@ describe("#1444 a Ranged attack into combat damage plays live", () => {
       colors: hustle.colors,
       preset: hustle.particle,
       delayMs: launch,
-      flightMs: attackD - launch,
+      // R10182000: it lands on the contact, where the combat hit starts.
+      flightMs: Math.round(FX_LUNGE_CONTACT_AT * attackD) - launch,
     });
 
     const fxCues = planFx({ ...attackEntry, durationMs: attackD }, shown, attackEnv);
     // R2789000: and its callout over the shooter.
     expect(fxCues).toHaveLength(2);
-    expect(fxCues.find((cue) => cue.kind === "burst")).toMatchObject({ preset: "dust", delayMs: 0 });
+    expect(fxCues.find((cue) => cue.kind === "burst")).toMatchObject({ preset: "dust", delayMs: Math.round(FX_LUNGE_STRIKE_AT * attackD) });
     expect(fxCues.find((cue) => cue.kind === "callout")).toMatchObject({ keyword: "Ranged", delayMs: 0 });
 
     const damageEnv: FxPlanEnv = { intensity: FX_INTENSITY_SCALE.normal, card: () => undefined, memory: createFxMemory() };

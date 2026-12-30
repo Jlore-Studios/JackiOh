@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EMOTE_IDS, type EmoteId, type GameEvent, type PlayerId } from "@jackioh/shared";
 
+import { dealEmoteHands } from "../emotes/deal.ts";
 import { bots, practiceConstants } from "../wasm/index.ts";
 import { baseView, withEvents } from "../test/fixtures.ts";
 import type { AiEmote } from "../wire/generated/AiEmote.ts";
@@ -31,7 +32,10 @@ const plan = vi.hoisted(() => ({ enabled: false, scripted: [] as AiEmote[][], re
 const receiveSpy = vi.hoisted(() => vi.fn(() => true));
 
 /** The `emit` the hook hands `useEmotes`; the real `send` calls it once the gate admits the emote. */
-const emitted = vi.hoisted(() => ({ emit: null as ((emote: EmoteId) => void) | null }));
+const emitted = vi.hoisted(() => ({
+  emit: null as ((emote: EmoteId) => void) | null,
+  hands: null as Record<PlayerId, readonly EmoteId[]> | null,
+}));
 
 vi.mock("../wasm/index.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../wasm/index.ts")>();
@@ -62,8 +66,9 @@ vi.mock("../wasm/index.ts", async (importOriginal) => {
 });
 
 vi.mock("../emotes/useEmotes.ts", () => ({
-  useEmotes: (opts: { emit?: (emote: EmoteId) => void }) => {
+  useEmotes: (opts: { emit?: (emote: EmoteId) => void; hands: Record<PlayerId, readonly EmoteId[]> | null }) => {
     emitted.emit = opts.emit ?? null;
+    emitted.hands = opts.hands;
     return {
       visible: () => null,
       send: () => false,
@@ -290,6 +295,26 @@ describe("R677 the answer to the player's emote follows the seat the player play
   });
 });
 
+describe("R10041000 the hands a practice game brings", () => {
+  const PICKED: readonly EmoteId[] = ["greetings", "oops", "threaten", "sob", "fire", "popcorn", "crown", "void-stare"];
+
+  afterEach(cleanup);
+
+  it("R10041000 the player's seat brings the picked hand and the AI's is dealt; no pick deals both", () => {
+    for (const humanSeat of ["p1", "p2"] as const) {
+      const aiSeat = humanSeat === "p1" ? "p2" : "p1";
+      const dealt = dealEmoteHands(CONFIG_A.seed);
+      renderEmotes({ config: { ...CONFIG_A, humanSeat, emoteHand: PICKED }, snapshot: snapshotWith([], humanSeat), aiSeat });
+      expect(emitted.hands?.[humanSeat]).toEqual(PICKED);
+      expect(emitted.hands?.[aiSeat]).toEqual(dealt[aiSeat]);
+      cleanup();
+      renderEmotes({ config: { ...CONFIG_A, humanSeat }, snapshot: snapshotWith([], humanSeat), aiSeat });
+      expect(emitted.hands).toEqual(dealt);
+      cleanup();
+    }
+  });
+});
+
 describe("R9486000 the faces of a Tower or Dungeon fight come from its seed", () => {
   /** `practicePortraits` asks only whether the config has a `run` or an `assault` setup. */
   const tower = (seed: string): PracticeStartConfig => ({
@@ -335,6 +360,27 @@ describe("R9486000 the faces of a Tower or Dungeon fight come from its seed", ()
       expect(practicePortraits(tower(seed), "shredder")).toEqual({ p1: "shredder", p2: drawn.p2 });
       expect(practicePortraits(tower(seed), null)).toEqual({ p1: "vanilla", p2: drawn.p2 });
     }
+  });
+
+  it("R10040000 a favorite leaves a seeded fight's enemy as it was", () => {
+    for (const seed of SEEDS) {
+      for (const config of [tower, dungeon]) {
+        const drawn = practicePortraits(config(seed));
+        expect(practicePortraits(config(seed), undefined, "ky")).toEqual({ p1: "ky", p2: drawn.p2 });
+        // A Tower's saved deck: its own hero wins, and one with none brings the favorite.
+        expect(practicePortraits(config(seed), "shredder", "ky")).toEqual({ p1: "shredder", p2: drawn.p2 });
+        expect(practicePortraits(config(seed), null, "ky")).toEqual({ p1: "ky", p2: drawn.p2 });
+      }
+    }
+  });
+
+  it("R10040000 a practice deck brings its own hero, else the favorite, and the tutorial neither", () => {
+    const saved = (portrait: string | null): PracticeStartConfig => ({ seed: "s", difficulty: "easy", humanSeat: "p1", deck: { kind: "saved", index: 0, cards: [], portrait } });
+    expect(practicePortraits(saved("gary"), undefined, "yile").p1).toBe("gary");
+    expect(practicePortraits(saved("vanilla"), undefined, "yile").p1).toBe("vanilla");
+    expect(practicePortraits(saved(null), undefined, "yile").p1).toBe("yile");
+    expect(practicePortraits(saved(null)).p1).toBe("vanilla");
+    expect(practicePortraits({ ...saved(null), lesson: {} as NonNullable<PracticeStartConfig["lesson"]> }, undefined, "yile")).toEqual({ p1: "vanilla", p2: "vanilla" });
   });
 
   it("R9486000 a free game still draws from Math.random", () => {

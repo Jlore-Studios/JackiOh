@@ -85,9 +85,10 @@ if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
   st.edits.push({ number: Number(pos[2]), assignee: flag["--add-assignee"], labels });
   save();
 } else if (pos[0] === "workflow" && pos[1] === "run") {
-  if (st.startFails) { process.stderr.write("HTTP 403\n"); process.exit(1); }
+  if (st.startFails || (st.refusedTokens || []).includes(process.env.GH_TOKEN)) { process.stderr.write("HTTP 403\n"); process.exit(1); }
   // A workflow file from before #6016 declares no input, and GitHub refuses a dispatch that names one.
   if (st.noHalves && flag["-f"] !== undefined) { process.stderr.write("HTTP 422: Unexpected inputs provided: [\"halves\"]\n"); process.exit(1); }
+  (st.startedAs ??= []).push(process.env.GH_TOKEN);
   st.started.push(pos[2] + " --ref " + flag["--ref"] + (flag["-f"] === undefined ? "" : " -f " + flag["-f"]));
   save();
 } else if (pos[0] === "api" && /^repos\/acme\/game\/activity\?ref=refs\/heads\/_staging&per_page=1$/.test(pos[1])) {
@@ -118,6 +119,10 @@ interface Gh {
   /** The workflow runs it started. */
   started: string[];
   startFails: boolean;
+  /** The token each of them was started with. */
+  startedAs?: string[];
+  /** The tokens GitHub refuses to start a run with. */
+  refusedTokens?: string[];
   /** Staging's super.yml predates the `halves` input (#6016), so a dispatch naming it is refused. */
   noHalves?: boolean;
   log: string[];
@@ -619,6 +624,24 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     expect(staging(w)).toBe(w.sha.c2);
     // The move by hand started one, which the stand-in never lists, so this run starts another.
     expect(gh(w).started).toEqual([GATING, GATING]);
+  });
+
+  it("starts the super run with the bot's token, whose run wakes the promotion when it completes, and with the Actions token when that is refused", () => {
+    const w = world();
+    ok(run(w, "schedule", { GH_TOKEN: "actions", DISPATCH_TOKEN: "bot" }));
+    expect(staging(w)).toBe(w.sha.c3);
+    expect(gh(w).started).toEqual([GATING]);
+    expect(gh(w).startedAs).toEqual(["bot"]);
+
+    const refused = world();
+    edit(refused, (s) => {
+      s.refusedTokens = ["bot"];
+    });
+    const r = ok(run(refused, "schedule", { GH_TOKEN: "actions", DISPATCH_TOKEN: "bot" }));
+    expect(gh(refused).started).toEqual([GATING]);
+    expect(gh(refused).startedAs).toEqual(["actions"]);
+    expect(r.text).toContain("::warning::The bot's token could not start the super run on _staging, so the Actions token did");
+    expect(WORKFLOW).toContain("          DISPATCH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN || github.token }}\n");
   });
 
   it("a super run that does not start is a warning, and the next run starts it", () => {

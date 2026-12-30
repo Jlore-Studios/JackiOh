@@ -12,8 +12,9 @@ import { describe, expect, it } from "vitest";
 import { artMotionOf } from "../../fullArt.ts";
 import { fmt } from "../hash.ts";
 import { ART_MOVES, CENTER_ORIGIN, FIGURE_SUBJECT_ORIGIN, roleRule, type ArtMove } from "../motion.ts";
-import { DIORAMAS, dioramaSliceSvg, dioramaSliceUri } from "./index.ts";
+import { dioramaSliceSvg, dioramaSliceUri } from "./index.ts";
 import { LIFTABLE_MOVES, MOTION_STYLE, liftedSlice, liftSvg, sliceWindowUri } from "./lift.ts";
+import { DIORAMAS } from "./table.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA_PREFIX = "data:image/svg+xml,";

@@ -53,6 +53,7 @@ function sectionsFor(botApi: boolean): readonly SectionSpec[] {
     },
     { id: "visuals", title: "Visuals", controls: ["reduceMotion", "lowGraphics"] },
     { id: "audio", title: "Audio", controls: ["muteOpponentEmotes", "muteSpectatorEmotes"] },
+    { id: "emotes", title: "Emotes", controls: [] },
   ];
 }
 
@@ -248,7 +249,7 @@ export default function SettingsPanel({
                   ))}
                   {sectionSlots.map((slot) => (
                     <div key={slot.id} className="settings-slot" data-settings-slot={slot.id}>
-                      {slot.render()}
+                      {slot.render(section.id === active)}
                     </div>
                   ))}
                 </>

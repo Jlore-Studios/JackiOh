@@ -1,0 +1,132 @@
+# Once a day the AI plays its last release (#10154): `cargo jackioh compare-ai` (R10153001, crates/tools/README.md,
+# "The AI against an older AI"), which says better, worse, no difference shown or not compared.
+#
+# The opponent is the last release that is at least a day old (.github/ci/ai_decline.py says why): a card change
+# ships a version, a dozen a day, so the newest one is hours old and holds nearly every change the AI had.
+#
+# It reports and holds back nothing: no deploy, promotion or pull request reads this run.
+#   - The verdict and compare-ai's own words are the run's summary. `not compared` (the older AI no longer builds
+#     on today's engine) says so in its heading and as a warning on the run, never as a pass.
+#   - A scheduled run whose AI is shown to be worse, or that broke a game, opens one issue, or comments on the open
+#     one, and hands it to the night bot, as super.yml's report-only jobs do. Nothing here closes it: the next
+#     day's opponent already has the decline in it.
+#   - The run is red only when the comparison itself broke, before a verdict.
+#
+# Why daily: the whole run is one runner for some 40 minutes (its first on `main`, 2026-12-30: 6 to build the
+# tools from nothing, 34 for the older AI's build and the 200 deals), so it is played whole, with no shard that
+# would build both again. Weekly would cost a seventh and measure less: a week-old AI seldom builds on today's engine (one of
+# 24 hours already did not), and a day's few changes to the AI are quicker to search than a week's ninety. One
+# runner needs no place at the runner gate (bot/README.md).
+#
+# By hand: `gh workflow run ai-decline.yml --ref <branch>`, with `-f against=<version|commit>` and `-f deals=<n>`,
+# measures that branch's AI. It shows the verdict and files nothing.
+name: ai decline
+
+on:
+  schedule:
+    - cron: "37 10 * * *"
+  workflow_dispatch:
+    inputs:
+      against:
+        description: "The older AI, a shipped version or a commit; empty: the last release at least a day old"
+        type: string
+        default: ""
+      deals:
+        description: "The deals to play, each twice with the seats swapped; empty: compare-ai's own number"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-decline-${{ github.event_name == 'schedule' && 'day' || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  play:
+    # A copy of this repository runs it by hand only (infra/README.md, The two owners).
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
+    name: the AI against its last release
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      file: ${{ steps.report.outputs.file }}
+    steps:
+      # Every commit, for the releases' ages, without the files' old contents, which took twelve minutes to fetch.
+      # git fetches the older AI's as compare-ai reads them.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      # No build cache: one run a day would hold gigabytes of the repository's to save minutes nobody waits for.
+      - uses: ./.github/actions/setup
+        with:
+          node: "false"
+          rust-cache: "false"
+      - run: cargo build --release --locked -q -p jackioh-tools
+      - name: play
+        id: play
+        env:
+          AGAINST: ${{ inputs.against }}
+          DEALS: ${{ inputs.deals }}
+        run: |
+          set -euo pipefail
+          against=${AGAINST:-$(python3 .github/ci/ai_decline.py opponent)}
+          more=()
+          if [ -n "$DEALS" ]; then more+=("--deals=$DEALS"); fi
+          code=0
+          target/release/jackioh compare-ai "--against=$against" "${more[@]}" 2>&1 | tee "$RUNNER_TEMP/run.log" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: report
+        id: report
+        env:
+          CODE: ${{ steps.play.outputs.code }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          python3 .github/ci/ai_decline.py report --log "$RUNNER_TEMP/run.log" --exit "$CODE" \
+            --out "$RUNNER_TEMP/ai-decline" | tee -a "$GITHUB_STEP_SUMMARY"
+          if grep -q '^\[compare-ai\] verdict: not compared$' "$RUNNER_TEMP/run.log"; then
+            echo "::warning::The AI was not compared: the older one does not build on today's engine. The run's summary quotes the compiler."
+          fi
+          if [ -f "$RUNNER_TEMP/ai-decline/issue.md" ]; then
+            echo "::warning::The AI plays worse than its last release, or broke a game: see the run's summary."
+            echo "file=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: steps.report.outputs.file == 'true'
+        with:
+          name: ai-decline
+          path: ${{ runner.temp }}/ai-decline/issue.md
+          retention-days: 7
+          overwrite: true
+
+  # The one job that writes, and only the issue: it runs nothing the run built.
+  issue:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true' && (github.event_name == 'schedule' && needs.play.outputs.file == 'true')
+    name: file the decline
+    needs: play
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: ai-decline
+          path: ${{ runner.temp }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 .github/ci/ai_decline.py file --repo "$REPO" --body "$RUNNER_TEMP/issue.md" \
+            | tee -a "$GITHUB_STEP_SUMMARY"

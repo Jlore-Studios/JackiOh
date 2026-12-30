@@ -1339,27 +1339,27 @@ def load_1v1_gate(paths: str | Path | Iterable[str | Path]) -> OneVOneGate:
 
 # `AI_GATE`'s win-rate shape (`crates/ai/src/gate.rs`), read off the Rust so none is restated.
 GATE_SOURCE_PATH = Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "gate.rs"
+# The matchups a gate file may hold: the one whose wins count, and those that count none (R10153000: the
+# gate no longer plays `ai-vs-random`, whose older files still load, and holds `hard-vs-easy` to clean games).
+GATE_COUNTED = "ai-vs-greedy"
+GATE_UNCOUNTED = ("ai-vs-random", "hard-vs-easy")
 # The engine's `STATS_INTERVAL_Z`, which `wilson_interval` reads.
 WILSON_Z = 1.96
 
 
 @functools.cache
-def _gate_thresholds(path: str | Path = GATE_SOURCE_PATH) -> tuple[dict[str, tuple[int, int]], float]:
-    """`AI_GATE`'s `measured` (wins, games) by matchup and its `false_alarm`, read off `gate.rs`."""
+def _gate_thresholds(path: str | Path = GATE_SOURCE_PATH) -> tuple[tuple[int, int], float]:
+    """`AI_GATE`'s `measured` (wins, games) against greedy and its `false_alarm`, read off `gate.rs`."""
     text = Path(path).read_text(encoding="utf-8")
-    block = re.search(r"^\s*measured: ByMatchup \{(.*?)\n    \},", text, re.MULTILINE | re.DOTALL)
-    if block is None:
+    measured = re.search(
+        r"^\s*measured: MeasuredWins \{\s*wins: (\d+),\s*games: (\d+),?\s*\}", text, re.MULTILINE
+    )
+    if measured is None:
         raise ValueError(f"{path}: no measured")
-    measured = {}
-    for matchup in ("ai_vs_random", "ai_vs_greedy", "hard_vs_easy"):
-        match = re.search(rf"\b{matchup}: MeasuredWins \{{\s*wins: (\d+),\s*games: (\d+),?\s*\}}", block[1])
-        if match is None:
-            raise ValueError(f"{path}: measured has no {matchup}")
-        measured[matchup.replace("_vs_", "-vs-")] = (int(match[1]), int(match[2]))
     alarm = re.search(r"^\s*false_alarm: (\d+(?:\.\d+)?),", text, re.MULTILINE)
     if alarm is None:
         raise ValueError(f"{path}: no false_alarm")
-    return measured, float(alarm[1])
+    return (int(measured[1]), int(measured[2])), float(alarm[1])
 
 
 def _wilson_low(wins: int, games: int) -> float:
@@ -1384,17 +1384,21 @@ def _binomial_tail(games: int, rate: float, wins: int) -> float:
     )
 
 
-def gate_needed(matchup: str, games: int, path: str | Path = GATE_SOURCE_PATH) -> int:
+def gate_needed(matchup: str, games: int, path: str | Path = GATE_SOURCE_PATH) -> int | None:
     """The wins the 1v1 gate needs of `games` games of `matchup` (`gate_needed` in `gate.rs`, SPEC §9.9).
+
+    None for `ai-vs-random` and `hard-vs-easy`, which count no wins (R10153000).
 
     Read off the Rust's `measured` and `false_alarm`: the most wins an AI at the low end of its
     measurement's 95% Wilson interval reaches in 1 - `false_alarm` of runs of that size (R8719000).
     A draw counts for nothing, so a matchup passes when its wins reach this count.
     """
     measured, false_alarm = _gate_thresholds(path)
-    if matchup not in measured:
-        raise ValueError(f"unknown matchup {matchup!r}: expected one of {sorted(measured)}")
-    rate = _wilson_low(*measured[matchup])
+    if matchup in GATE_UNCOUNTED:
+        return None
+    if matchup != GATE_COUNTED:
+        raise ValueError(f"unknown matchup {matchup!r}: expected one of {sorted((GATE_COUNTED, *GATE_UNCOUNTED))}")
+    rate = _wilson_low(*measured)
     needed = 0
     while needed < games and _binomial_tail(games, rate, needed + 1) >= 1.0 - false_alarm:
         needed += 1

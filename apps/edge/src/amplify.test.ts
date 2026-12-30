@@ -41,12 +41,6 @@ const ROBLOX_APPS: Record<string, string> = {
   staging: "8516697895454711891",
 };
 
-/** Each mail host with the secrets that hold its own login, so that no backend offers one host the other's. */
-const MAIL_LOGINS: Record<string, [string, string]> = {
-  "smtp.resend.com": ["${env:SMTP_USERNAME}", "${env:SMTP_PASSWORD}"],
-  "email-smtp.us-east-2.amazonaws.com": ["${env:SES_SMTP_USERNAME}", "${env:SES_SMTP_PASSWORD}"],
-};
-
 describe("infra/amplify/amplify.jsonc", () => {
   it("#9324 has no settings an environment could inherit by accident", () => {
     expect(config.backend).toEqual({});
@@ -99,10 +93,14 @@ describe("infra/amplify/amplify.jsonc", () => {
       });
     });
 
-    it(`#9324 ${name} mails as jackioh.com, over TLS, with the login of the host it names`, () => {
-      const { host, port, username, password, from } = auth.platform.customEmail.smtp;
-      expect([port, from]).toEqual([465, "JackiOh <no-reply@jackioh.com>"]);
-      expect([username, password]).toEqual(MAIL_LOGINS[String(host)]);
+    it(`#9324 ${name} mails as jackioh.com through Amazon SES, over TLS, with SES's own login`, () => {
+      expect(auth.platform.customEmail.smtp).toEqual({
+        host: "email-smtp.us-east-2.amazonaws.com",
+        port: 465,
+        username: "${env:SES_SMTP_USERNAME}",
+        password: "${env:SES_SMTP_PASSWORD}",
+        from: "JackiOh <no-reply@jackioh.com>",
+      });
     });
 
     it(`R666 ${name}'s page offers only the providers its backend has`, () => {

@@ -3,6 +3,7 @@
 package tests
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -234,6 +235,28 @@ func TestSweep_AnAssignmentNothingAnsweredIsQueued(t *testing.T) {
 	assertIn(t, "assigned here but never queued", w.lastReply(5))
 	assertIn(t, "from an assignment", notes[0])
 	assertEqual(t, sweep.Sweep(w.ctx), []string{})
+}
+
+// An issue or pull request people hold gets one answer and loses the bot's assignment. The answer
+// moves updated_at, so a bot left assigned answered #10222 again at every sweep.
+func TestSweep_AnAssignmentPeopleHoldIsAnsweredOnceAndTakenOff(t *testing.T) {
+	for _, label := range []string{"human", config.LabelHumanRequired} {
+		w := newSweepBase(t)
+		w.gh.Threads.Item(5).Set("labels", eventsLabels(label))
+		w.gh.Threads.Item(5).Set("assignees", []any{fakes.Bot, fakes.Operator})
+		w.gh.AddPull(9, "claude/theirs", fakes.Pull{Labels: []string{label}})
+		w.gh.Threads.Item(9).Set("assignees", []any{fakes.Bot})
+		notes := sweep.Sweep(w.ctx)
+		for _, n := range []int{5, 9} {
+			assertIn(t, fmt.Sprintf("left #%d, which people do", n), strings.Join(notes, "\n"))
+			assertIn(t, "so I took myself off", w.lastReply(n))
+			assertIn(t, "labelled `"+label+"`", w.lastReply(n))
+			assertEqual(t, w.gh.LabelNames(n), setOf(label))
+		}
+		assertEqual(t, w.gh.Threads.Item(5).Get("assignees"), []any{fakes.Operator})
+		assertEqual(t, w.gh.Threads.Item(9).Get("assignees"), []any{})
+		assertEqual(t, sweep.Sweep(w.ctx), []string{})
+	}
 }
 
 func TestSweep_AnAssignmentAlreadyHandledOrStoppedIsLeftAlone(t *testing.T) {

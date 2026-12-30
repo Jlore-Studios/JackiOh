@@ -87,6 +87,8 @@ export const testid = {
   revealAt: (instanceId: string): string => `reveal-at-${instanceId}`,
   /** R667: the Plague Chalice warning on the viewer's own hand card. */
   countered: (instanceId: string): string => `countered-${instanceId}`,
+  /** R10176000: the Kwzka warning on the viewer's own hand card. */
+  allured: (instanceId: string): string => `allured-${instanceId}`,
   /** R9686000: a Bound hand card's chains. */
   bound: (instanceId: string): string => `bound-${instanceId}`,
   /** R90 (#992): the note badge on the viewer's own hand card whose listed plays R90's bound cut. */
@@ -380,6 +382,8 @@ export type BoardProps = {
   movesLeft?: boolean;
   /** The opponent hero's seat label, drawn over the default `Opponent` (a practice game's `AI · Easy`). */
   enemyLabel?: string;
+  /** R10040002: how long the opening deal runs, in ms, while it does (game/opening.ts); each hero's entrance plays with it. */
+  entranceMs?: number | undefined;
   /** The viewer's own hero's, over the default `You`: a watched player's name. */
   ownLabel?: string;
   /** Route controls drawn as rows of the `⋯` match menu, beside Concede, on every layout (R7329000). */

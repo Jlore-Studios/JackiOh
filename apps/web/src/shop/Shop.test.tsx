@@ -10,12 +10,14 @@ import type { ReactElement } from "react";
 
 import { CATALOG } from "@jackioh/cards";
 import { GLOBAL_PACK_NAME, PACKS_BUY_MAX, PACK_PRICE_JLORE } from "@jackioh/server-config";
+import { SHIPPED_SETS } from "@jackioh/shared";
 
 import { CHINESE } from "../cards/chinese.ts";
 import { DEFAULT_CARD_COSMETICS, readCardPicks, readCosmetics, resetCosmeticsForTests, writeCosmetics } from "../cards/cosmetics.ts";
+import { setMarkOf } from "../cards/setMark.ts";
 import { REVEAL_STAGGER_MS, flightsMs, segmentMs } from "../economy/bars.ts";
-import { announceWallet } from "../economy/wallet.ts";
-import { resetFxSettingsForTests } from "../fx/settings.ts";
+import { __resetWalletForTests, announceWallet } from "../economy/wallet.ts";
+import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import zhCN from "../i18n/zh-CN.json";
 import { keptPaths, type BoughtPackResponse, type CollectionResponse, type OpenedCosmeticPackResponse, type OwnedCosmeticsResponse } from "../net/api.ts";
@@ -23,6 +25,7 @@ import { clearReadCache, expireRead } from "../net/readCache.ts";
 import { whileSpending } from "../net/spending.ts";
 import { openedPack, packsInfo } from "../packs/fixtures.ts";
 import { resetTrayForTests, useTray } from "../packs/HeldPacksTray.tsx";
+import { emblemOf } from "../packs/PackObject.tsx";
 import { packName, packTestid } from "../packs/packs.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
@@ -44,6 +47,7 @@ import {
 import {
   REGISTRY,
   SHOP_FLY_MS,
+  STAGE_PACKS_MAX,
   affordableCount,
   buyCap,
   buyableThere,
@@ -51,6 +55,7 @@ import {
   clampCount,
   cosmeticSlotOutcome,
   quantitiesOf,
+  packRows,
   shopPacks,
   shopTestid as T,
   shortfallOf,
@@ -68,6 +73,7 @@ beforeEach(() => {
   resetFxSettingsForTests();
   resetTrayForTests();
   clearReadCache();
+  __resetWalletForTests();
   vi.mocked(announceWallet).mockClear();
 });
 
@@ -425,6 +431,47 @@ describe("#1309 the Jlore shop", () => {
       expect(screen.queryByTestId(T.held(pack)), `${pack} is held none of`).toBeNull();
     }
     expect(screen.queryByTestId(T.detail), "no tile tapped, no detail").toBeNull();
+  });
+
+  it("R10187000 the packs stand in one row per set family, the global pack first, each led by its set's mark", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+    render(<Shop token={TOKEN} />);
+    await screen.findByTestId(T.wallet);
+
+    const rows = within(screen.getByTestId(T.grid)).getAllByRole("group");
+    expect(rows.map((row) => row.dataset.testid)).toEqual(packRows().map(({ set }) => T.row(set)));
+    const drawn = rows.map((row) => [...row.querySelectorAll<HTMLElement>(".pack-object")].map((object) => object.dataset.pack));
+    expect(drawn[0]).toEqual([GLOBAL_PACK_NAME]);
+    expect(drawn.flat().sort(), "every pack once").toEqual([...shopPacks()].sort());
+
+    expect(rows[0]).toHaveAccessibleName("All sets");
+    expect(rows[0]!.querySelector(".shop-row__mark")).toHaveAttribute("src", emblemOf(GLOBAL_PACK_NAME));
+    for (const { set } of packRows().slice(1)) {
+      const row = screen.getByTestId(T.row(set));
+      expect(SHIPPED_SETS, `${set} is a set`).toContain(set);
+      expect(row, set).toHaveAccessibleName(set);
+      expect(row.querySelector(".shop-row__mark"), set).toHaveAttribute("src", setMarkOf(set).src);
+    }
+    const stinky = drawn[packRows().findIndex(({ set }) => set === "Stinkyscape")]!;
+    expect(stinky, "a family stands together, apart as its sets shipped").toEqual(["Stinkyscape", "Stinkyscape+", "Stinkyscape++"]);
+  });
+
+  it("R10187000 a price stands on its plate with the Jlore mark, and its words are unchanged", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+    render(<Shop token={TOKEN} />);
+    await screen.findByTestId(T.wallet);
+    await openDetail("Core");
+
+    for (const [id, words] of [
+      [T.price("Core"), `${String(PACK_PRICE_JLORE)} Jlore`],
+      [T.total, `${String(PACK_PRICE_JLORE)} Jlore`],
+      [T.wallet, "250 Jlore"],
+    ] as const) {
+      const plate = screen.getByTestId(id);
+      expect(plate, id).toHaveClass("shop-plate");
+      expect(plate.querySelector("svg.jlore-pill__coin"), id).toHaveAttribute("aria-hidden", "true");
+      expect(plate.textContent, id).toBe(words);
+    }
   });
 
   it("#5819 the quantity is capped by the server's cap and by what the wallet covers", async () => {
@@ -795,13 +842,17 @@ describe("#1309 the Jlore shop", () => {
   });
 });
 
-function cosmeticServer(answers: { packs?: Reply; open?: Reply } = {}): ReturnType<typeof stubServer> {
+function cosmeticServer(answers: { packs?: Reply; open?: Reply; jlore?: number; buy?: (body: unknown) => Reply | Promise<Reply> } = {}): ReturnType<typeof stubServer> {
   return stubServer((call) => {
     if (call.method === "GET" && call.path === "/api/cosmetic-packs") {
       return answers.packs ?? { status: 200, body: cosmeticPacksInfo() };
     }
     if (call.method === "GET" && call.path === "/api/collection") return { status: 200, body: collectionOf() };
     if (call.method === "GET" && call.path === "/api/cosmetics") return { status: 200, body: ownedCosmeticsOf() };
+    if (call.method === "GET" && call.path === "/api/wallet") {
+      return { status: 200, body: answers.jlore === undefined ? walletInfo() : { jlore: answers.jlore } };
+    }
+    if (call.method === "POST" && call.path === "/api/cosmetic-packs/buy") return answers.buy?.(call.body);
     if (call.method === "POST" && call.path === "/api/cosmetic-packs/open") {
       return answers.open ?? { status: 200, body: openedCosmeticPack() };
     }
@@ -1733,6 +1784,121 @@ describe("#1667 the Chase Shard bar", () => {
   });
 });
 
+/** R10188000: how many places on the stage hold a pack, the front one always among them. */
+function packsOnStage(): number {
+  const beside = Array.from({ length: STAGE_PACKS_MAX - 1 }, (_, index) => screen.getByTestId(T.stageSlot(index + 1)));
+  return 1 + beside.filter((slot) => slot.getAttribute("data-on") === "true").length;
+}
+
+/** What a press shows at once: the number, the total and the packs, with nothing awaited. */
+function expectAmount(count: number): void {
+  expect(text(T.qty)).toBe(formatNumber(count));
+  expect(text(T.total)).toContain(`${formatNumber(count * PACK_PRICE_JLORE)} Jlore`);
+  expect(packsOnStage(), `packs on the stage for ${String(count)}`).toBe(Math.min(count, STAGE_PACKS_MAX));
+}
+
+async function openStage(jlore: number, pack = "Core"): Promise<void> {
+  shopServer({ wallet: { status: 200, body: { jlore } } });
+  render(<Shop token={TOKEN} />);
+  await screen.findByTestId(T.wallet);
+  await openDetail(pack);
+}
+
+const press = (id: string): void => {
+  fireEvent.click(screen.getByTestId(id));
+};
+
+describe("R10188000 the pack's page shows the packs being bought on a stage", () => {
+  it("R10188000 raising the amount puts another pack on the stage, and lowering it takes one away", async () => {
+    await openStage(2500);
+    expectAmount(1);
+    press(T.inc);
+    expectAmount(2);
+    press(T.inc);
+    expectAmount(3);
+    press(T.dec);
+    expectAmount(2);
+    press(T.dec);
+    expectAmount(1);
+  });
+
+  it("R10188000 a quick pick fills the stage at once, and quick presses leave only the last amount's packs", async () => {
+    await openStage(2500);
+    press(T.quick(10));
+    expectAmount(10);
+    press(T.quick(1));
+    expectAmount(1);
+    press(T.quick(5));
+    expectAmount(5);
+    for (const id of [T.inc, T.dec, T.dec, T.dec, T.inc]) press(id);
+    expectAmount(4);
+    expect(screen.getAllByTestId(/^shop-stage-slot-/u), "the places are fixed: nothing is queued").toHaveLength(STAGE_PACKS_MAX - 1);
+  });
+
+  it("R10188000 the stage holds at most STAGE_PACKS_MAX packs while the number goes on", async () => {
+    await openStage((PACKS_BUY_MAX + 1) * PACK_PRICE_JLORE);
+    for (let count = 2; count <= PACKS_BUY_MAX; count += 1) {
+      press(T.inc);
+      expectAmount(count);
+    }
+    expect(packsOnStage()).toBe(STAGE_PACKS_MAX);
+    press(T.quick(1));
+    for (let count = 2; count < STAGE_PACKS_MAX; count += 1) press(T.inc);
+    expectAmount(STAGE_PACKS_MAX - 1);
+  });
+
+  it("R10188000 a wallet that covers one pack keeps one on the stage", async () => {
+    for (const jlore of [PACK_PRICE_JLORE, 0]) {
+      await openStage(jlore);
+      expect(packsOnStage(), `${String(jlore)} Jlore`).toBe(1);
+      expect(screen.getByTestId(T.inc)).toBeDisabled();
+      cleanup();
+      clearReadCache();
+    }
+  });
+
+  it.each([
+    ["the panel's switch", () => writeSettings({ reduceMotion: true })],
+    ["the effects' motion setting", () => setFxSettings({ motion: "reduce" })],
+  ])("R10188000 under reduced motion the packs change with no drop: %s", async (_name, reduce) => {
+    reduce();
+    await openStage(2500);
+    // The stylesheet's transition needs `full` (pack-grid.css), so the packs change at once.
+    expect(screen.getByTestId(T.stage)).toHaveAttribute("data-motion", "reduce");
+    press(T.quick(5));
+    expectAmount(5);
+    press(T.dec);
+    expectAmount(4);
+  });
+
+  it("R10188000 a screen reader meets one pack, and the stage wears its set's colors", async () => {
+    await openStage(2500, "Meditative");
+    press(T.quick(10));
+    const stage = screen.getByTestId(T.stage);
+    expect(stage).toHaveAttribute("data-pack", "Meditative");
+    expect(stage).toHaveAttribute("data-motion", "full");
+    for (let slot = 1; slot < STAGE_PACKS_MAX; slot += 1) {
+      expect(screen.getByTestId(T.stageSlot(slot))).toHaveAttribute("aria-hidden", "true");
+    }
+    const front = screen.getByTestId(T.detailObject);
+    expect(front.closest('[aria-hidden="true"]')).toBeNull();
+    const read = [...stage.querySelectorAll(".pack-object")].filter((pack) => pack.closest('[aria-hidden="true"]') === null);
+    expect(read).toEqual([front]);
+  });
+
+  it("R10188000 one pack flies from the front of the stage, however many were bought", async () => {
+    await openStage(2500);
+    press(T.quick(10));
+    press(T.buy("Core"));
+    press(T.confirm);
+    expect(await screen.findByTestId(T.bought)).toBeInTheDocument();
+    const copies = screen.getAllByTestId(T.fly("Core"));
+    expect(copies).toHaveLength(1);
+    expect(copies[0]!.parentElement, "it starts over the front pack").toContainElement(screen.getByTestId(T.detailObject));
+    expect(copies[0]!.closest(".shop-stage__slot")).toBeNull();
+  });
+});
+
 /* the stylesheet */
 
 type Block = { prelude: string; body: string };
@@ -1809,6 +1975,7 @@ describe("#5819 pack-grid.css", () => {
     expect(gated.map((rule) => flat(rule.prelude))).toEqual([
       ':root:not([data-reduce-motion="true"]).shop-tile',
       ':root:not([data-reduce-motion="true"]).shop-tile:hover,:root:not([data-reduce-motion="true"]).shop-tile:focus-visible',
+      ':root:not([data-reduce-motion="true"]).shop-stage[data-motion="full"].shop-stage__slot',
       ':root:not([data-reduce-motion="true"]).shop-fly',
     ]);
     const fly = gated.find((rule) => rule.prelude.endsWith(".shop-fly"))!;
@@ -2050,10 +2217,87 @@ describe("R3211000 the panels fold the page's answers and read once what they le
     expect(screen.queryByTestId(T.packsLoadError)).toBeNull();
   });
 
-  it("R3211000 a page that never settled reads nothing beyond the mount's three", async () => {
+  it("R3211000 a page that never settled reads nothing beyond the mount's three and the balance", async () => {
     const server = cosmeticServer();
     render(<CosmeticPacks token={TOKEN} settled={0} />);
     await screen.findByTestId(T.unopened);
-    expect(server.calls.filter((call) => call.method === "GET")).toHaveLength(3);
+    expect(server.calls.filter((call) => call.method === "GET").map((call) => call.path).sort()).toEqual([
+      "/api/collection",
+      "/api/cosmetic-packs",
+      "/api/cosmetics",
+      "/api/wallet",
+    ]);
+  });
+});
+
+describe("R10042000 cosmetic packs for Jlore", () => {
+  const TILE = T.tile("cosmetic");
+
+  async function openDetail(): Promise<void> {
+    const tile = await screen.findByTestId(TILE);
+    await waitFor(() => {
+      expect(tile).toBeEnabled();
+    });
+    fireEvent.click(tile);
+  }
+
+  it("R10042000 the tile shows the server's price, and several are bought in one spend, asked first", async () => {
+    const onBought = vi.fn();
+    let answer: (reply: Reply) => void = () => undefined;
+    const server = cosmeticServer({
+      jlore: 500,
+      buy: () =>
+        new Promise<Reply>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    render(<CosmeticPacks token={TOKEN} onBought={onBought} />);
+    expect(await screen.findByTestId(T.price("cosmetic"))).toHaveTextContent("70 Jlore");
+    await openDetail();
+    expect(screen.getByTestId(T.detail)).toHaveTextContent("Cosmetic pack");
+    expect(screen.getByTestId(T.detail)).not.toHaveTextContent("pity");
+    fireEvent.click(screen.getByTestId(T.quick(5)));
+    expect(screen.getByTestId(T.total)).toHaveTextContent("350 Jlore");
+    fireEvent.click(screen.getByTestId(T.buy("cosmetic")));
+    expect(screen.getByTestId(T.ask)).toHaveTextContent("Buy 5 × Cosmetic pack for 350 Jlore?");
+    expect(server.to("POST", "/api/cosmetic-packs/buy")).toHaveLength(0);
+    const confirm = screen.getByTestId(T.confirm);
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    await waitFor(() => {
+      expect(server.to("POST", "/api/cosmetic-packs/buy").map((call) => call.body)).toEqual([{ count: 5 }]);
+    });
+    await act(async () => {
+      answer({ status: 200, body: { jlore: 150, unopened: 7 } });
+      await Promise.resolve();
+    });
+    expect(await screen.findByTestId(T.bought)).toHaveTextContent("5 × Cosmetic pack added to your unopened packs.");
+    expect(text(T.unopened)).toContain("7 unopened");
+    expect(onBought).toHaveBeenCalledWith({ jlore: 150, unopened: 7 });
+    expect(announceWallet).toHaveBeenCalledWith(150);
+
+    fireEvent.click(screen.getByTestId(T.openNow));
+    await waitFor(() => {
+      expect(screen.getByTestId(T.open), "Open now leads to this panel's Open").toHaveFocus();
+    });
+  });
+
+  it("R10042000 a short wallet says how much is missing, and a refusal moves nothing", async () => {
+    cosmeticServer({ jlore: 40 });
+    render(<CosmeticPacks token={TOKEN} />);
+    await openDetail();
+    expect(screen.getByTestId(T.shortfall("cosmetic"))).toHaveTextContent("Short by 30 Jlore");
+    expect(screen.getByTestId(T.buy("cosmetic"))).toBeDisabled();
+    cleanup();
+    clearReadCache();
+    __resetWalletForTests();
+
+    cosmeticServer({ jlore: 100, buy: () => refusal(409, "conflict", "not enough Jlore for a cosmetic pack") });
+    render(<CosmeticPacks token={TOKEN} />);
+    await openDetail();
+    fireEvent.click(screen.getByTestId(T.buy("cosmetic")));
+    fireEvent.click(screen.getByTestId(T.confirm));
+    expect(await screen.findByTestId(T.detailError)).toHaveTextContent("not enough Jlore for a cosmetic pack");
+    expect(text(T.unopened)).toContain("2 unopened");
   });
 });

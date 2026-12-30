@@ -3,6 +3,7 @@
 
 use jackioh_ai::{AiDeckOptions, build_ai_deck};
 use jackioh_engine::PlayerId::{self, P1, P2};
+use jackioh_engine::config::COIN_DEF_ID;
 use jackioh_engine::{
     Action, ActionBody, ActionType, Aim, AimEnd, DECK_SIZE, EmoteId, GameOverReason, GameState, PerPlayer,
     PlayerView, Rng, Winner,
@@ -12,10 +13,10 @@ use jackioh_shared::bots::signals::{aim_lead_ms, idles_turn, rematch_plan};
 use jackioh_shared::config::{
     AI_EMOTE, AIM_RELAY_INTERVAL_MS, BOT_MIN_ACTION_GAP_MS, BOT_REMATCH_FIT, BOT_THINK_MAX_MS,
     BOT_THINK_MIN_MS, BOT_TIMEOUT_FIT, BOT_WRITE_RETRY_MS, DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES,
-    MATCH_SERVER_ACTION_RETRY_MS, MULLIGAN_CLOCK_SECONDS, PersonaName, STAKE_NORMAL, TURN_CLOCK_SECONDS,
+    MATCH_SERVER_ACTION_RETRY_MS, MULLIGAN_CLOCK_SECONDS, PersonaName, STAKE_NORMAL,
 };
 use jackioh_shared::host::bot::BotSeat;
-use jackioh_shared::host::clock::{ClockExpiry, MatchClocks, initial_clocks};
+use jackioh_shared::host::clock::{ClockExpiry, MatchClocks, initial_clocks, turn_clock_ms};
 use jackioh_shared::host::timer::{TimerCommand, TimerKey};
 use jackioh_shared::host::{
     ActionAnswer, ActionBy, DecideRequest, DuelEvent, DuelHost, DuelOutput, DuelSetup, GreetingPart,
@@ -25,10 +26,6 @@ use jackioh_shared::host::{
 const SECOND: i64 = 1000;
 const MINUTE: i64 = 60 * SECOND;
 const EPOCH: i64 = 1_700_000_000_000;
-
-fn turn_ms() -> i64 {
-    TURN_CLOCK_SECONDS * SECOND
-}
 
 fn mulligan_ms() -> i64 {
     MULLIGAN_CLOCK_SECONDS * SECOND
@@ -292,6 +289,17 @@ impl Table {
         );
     }
 
+    /// Ends turns, each seat its own, until player-turn `turn` is under way.
+    fn end_turns_until(&mut self, turn: i32) {
+        while self.host.game().turn < turn {
+            let home = self.active();
+            let nonce = format!("end-turn-{}", self.host.game().turn);
+            let answer = self.act(home, &nonce, ActionBody::EndTurn);
+            assert!(matches!(answer, ActionAnswer::Ack { .. }), "{answer:?}");
+        }
+        assert_eq!(self.host.game().turn, turn);
+    }
+
     /// The seat whose turn it is (who goes first is the engine's to say).
     fn active(&self) -> PlayerId {
         self.host.game().active
@@ -345,7 +353,7 @@ mod the_opening {
         assert!(table.log.iter().all(|(_, action)| action.body == ActionBody::Timeout));
         assert!(table.host.game().turn >= 1);
         let first = table.active();
-        assert_eq!(table.host.remaining_for(first, table.now), Some(turn_ms()));
+        assert_eq!(table.host.remaining_for(first, table.now), Some(turn_clock_ms(1)));
         assert_eq!(table.host.remaining_for(first.opponent(), table.now), None);
         assert!(table.timer(TimerKey::Mulligan).is_none());
     }
@@ -426,7 +434,7 @@ mod the_turn_clock {
         let before = table.log.len();
         let next_seq = table.host.next_seq();
         let first = table.active();
-        table.sleep(turn_ms());
+        table.sleep(turn_clock_ms(1));
         assert_eq!(table.log.len(), before + 1, "{:?}", table.nonces());
         let (seq, action) = table.log.last().expect("a row");
         assert_eq!(action.body, ActionBody::Timeout);
@@ -434,7 +442,7 @@ mod the_turn_clock {
         assert_eq!(action.nonce, format!("srv-turn-{next_seq}"));
         assert_eq!(*seq, next_seq);
         assert_eq!(table.active(), first.opponent());
-        assert_eq!(table.host.remaining_for(first.opponent(), table.now), Some(turn_ms()));
+        assert_eq!(table.host.remaining_for(first.opponent(), table.now), Some(turn_clock_ms(2)));
         assert!(table.notes.iter().any(|note| matches!(
             note,
             HostNote::ClockExpired { kind, player } if kind == "turn" && *player == first
@@ -448,7 +456,7 @@ mod the_turn_clock {
         let next_seq = table.host.next_seq();
         let first = table.active();
         table.failing_appends = 1;
-        table.sleep(turn_ms());
+        table.sleep(turn_clock_ms(1));
         assert_eq!(table.log.len(), before);
         assert_eq!(table.host.next_seq(), next_seq, "the state did not move over a row the log refused");
         assert!(table.notes.iter().any(|note| matches!(
@@ -471,7 +479,7 @@ mod the_turn_clock {
         let first = table.active();
         let seq = table.host.next_seq();
         let rows = table.log.len();
-        table.sleep(turn_ms() - 1);
+        table.sleep(turn_clock_ms(1) - 1);
         table.holding_appends = true;
         table.feed(DuelEvent::Action {
             by: ActionBy::Home { home: first },
@@ -487,14 +495,94 @@ mod the_turn_clock {
         let ended = table.answer("end");
         assert!(matches!(ended, ActionAnswer::Ack { seq: acked } if acked == seq), "{ended:?}");
         assert_eq!(table.active(), first.opponent());
-        assert_eq!(table.timer(TimerKey::Turn), Some(table.now + turn_ms()));
+        assert_eq!(table.timer(TimerKey::Turn), Some(table.now + turn_clock_ms(2)));
         table.sleep(MATCH_SERVER_ACTION_RETRY_MS);
         assert_eq!(table.log.len(), rows, "{:?}", table.nonces());
         assert_eq!(table.active(), first.opponent());
         assert_eq!(
             table.host.remaining_for(first.opponent(), table.now),
-            Some(turn_ms() - MATCH_SERVER_ACTION_RETRY_MS)
+            Some(turn_clock_ms(2) - MATCH_SERVER_ACTION_RETRY_MS)
         );
+    }
+
+    #[test]
+    fn r10197000_mana_never_changes_the_turn_clock() {
+        let base = {
+            let mut table = Table::past_the_mulligans(setup(opening("clock-mana")));
+            table.end_turns_until(5);
+            table.host.game().clone()
+        };
+        // Current mana, maximum mana, mana crystals gained or stolen, and turns started (§2.3).
+        for (current, max, crystals) in [(0, 0, -5), (1, 3, 0), (20, 20, 10)] {
+            let mut game = base.clone();
+            for player in [P1, P2] {
+                let side = &mut game.players[player];
+                side.mana.current = current;
+                side.mana.max = max;
+                side.mana_crystals = (crystals != 0).then_some(crystals);
+                side.turns_started = max;
+            }
+            let active = game.active;
+            let (host, _) = DuelHost::new(setup(game), EPOCH);
+            assert_eq!(host.remaining_for(active, EPOCH), Some(60 * SECOND), "{current}/{max} {crystals}");
+        }
+
+        // A mana gain in the middle of a turn: The Coin, which turn 2's seat holds (§2.1, R244).
+        let mut table = Table::past_the_mulligans(setup(opening("clock-coin")));
+        table.end_turns_until(2);
+        table.sleep(10 * SECOND);
+        let holder = table.active();
+        let deadline = table.host.clocks().turn_deadline;
+        let before = table.host.game().players[holder].mana.current;
+        let coin = table
+            .host
+            .legal(holder)
+            .into_iter()
+            .find(|body| {
+                matches!(body, ActionBody::Play { instance_id, .. }
+                    if jackioh_engine::state::find_instance(table.host.game(), instance_id)
+                        .is_some_and(|held| held.def_id == COIN_DEF_ID))
+            })
+            .expect("The Coin is playable");
+        let answer = table.act(holder, "coin", coin);
+        assert!(matches!(answer, ActionAnswer::Ack { .. }), "{answer:?}");
+        assert!(table.host.game().players[holder].mana.current > before, "PREMISE: mana was gained");
+        assert_eq!(table.host.clocks().turn_deadline, deadline);
+        assert_eq!(table.host.remaining_for(holder, table.now), Some(35 * SECOND));
+    }
+
+    #[test]
+    fn r10197000_a_match_rebuilt_mid_turn_gets_that_turns_own_full_length() {
+        for (turn, seconds) in [(3, 45), (5, 60), (13, 90)] {
+            let mut table = Table::past_the_mulligans(setup(opening("clock-rebuild")));
+            table.end_turns_until(turn);
+            table.sleep(20 * SECOND);
+            let game = table.host.game().clone();
+            let active = game.active;
+            let rebuilt = Table::armed(setup(game));
+            assert_eq!(rebuilt.timer(TimerKey::Turn), Some(EPOCH + seconds * SECOND), "turn {turn}");
+            assert_eq!(
+                rebuilt.host.remaining_for(active, rebuilt.now),
+                Some(seconds * SECOND),
+                "turn {turn}"
+            );
+        }
+    }
+
+    #[test]
+    fn r10197000_an_extra_turn_counts_as_the_next_player_turn() {
+        let mut table = Table::past_the_mulligans(setup(opening("clock-extra")));
+        table.end_turns_until(4);
+        let mut game = table.host.game().clone();
+        let holder = game.active;
+        game.players[holder].extra_turns = Some(1);
+
+        let mut table = Table::armed(setup(game));
+        assert_eq!(table.host.remaining_for(holder, table.now), Some(45 * SECOND));
+        let answer = table.act(holder, "end-4", ActionBody::EndTurn);
+        assert!(matches!(answer, ActionAnswer::Ack { .. }), "{answer:?}");
+        assert_eq!((table.host.game().turn, table.active()), (5, holder), "PREMISE: the extra turn");
+        assert_eq!(table.host.remaining_for(holder, table.now), Some(60 * SECOND));
     }
 }
 
@@ -630,6 +718,7 @@ mod being_here {
         let mut table = Table::new(setup(opening("here-2")));
         table.connect_both();
         table.arm_past_the_mulligans();
+        table.end_turns_until(13);
         table.feed(DuelEvent::Left { home: P2 });
         table.feed(DuelEvent::Disconnected { home: P2 });
         let seq = table.host.next_seq();
@@ -746,6 +835,7 @@ mod being_here {
         let mut table = Table::new(setup(opening("here-8")));
         table.connect_both();
         table.arm_past_the_mulligans();
+        table.end_turns_until(13);
         table.feed(DuelEvent::Left { home: P2 });
         table.feed(DuelEvent::Disconnected { home: P2 });
         let seq = table.host.next_seq();
@@ -774,6 +864,7 @@ mod being_here {
         let mut table = Table::new(setup(opening("here-9")));
         table.connect_both();
         table.arm_past_the_mulligans();
+        table.end_turns_until(13);
         table.feed(DuelEvent::Left { home: P2 });
         table.feed(DuelEvent::Disconnected { home: P2 });
         let deadline = table.now + grace_ms();
@@ -1271,10 +1362,16 @@ mod bots {
     }
 
     /// R645: past `AI_EMOTE.long_turn_ms` of the person's turn the persona may emote: on some seed it does.
+    /// R10197000: needs a turn longer than the wait.
     #[test]
     fn r645_a_persons_long_turn_may_earn_an_emote_from_the_bot() {
         let after_the_wait = |seed: &str| {
-            let (mut table, _) = seated(seed, true, false);
+            let (mut table, bot) = seated(seed, true, false);
+            table.end_turns_until(5);
+            if table.active() == bot {
+                table.end_turns_until(6);
+            }
+            assert!(turn_clock_ms(table.host.game().turn) > AI_EMOTE.long_turn_ms, "PREMISE");
             table.sleep(AI_EMOTE.long_turn_ms - 1);
             let before = table.emotes.len();
             table.sleep(1 + 3 * SECOND);
@@ -1574,7 +1671,7 @@ mod the_checkpoint {
         elsewhere.now = table.now;
         elsewhere.feed(DuelEvent::Arm);
         assert!(elsewhere.timers.is_empty(), "{:?}", elsewhere.timers);
-        elsewhere.sleep(2 * turn_ms());
+        elsewhere.sleep(2 * turn_clock_ms(1));
         assert!(elsewhere.log.is_empty(), "{:?}", elsewhere.nonces());
     }
 }

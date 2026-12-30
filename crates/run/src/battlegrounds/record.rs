@@ -155,5 +155,6 @@ fn tribe_id(tribe: BgTribe) -> &'static str {
         BgTribe::Plagiarized => "Plagiarized",
         BgTribe::Fleet => "Fleet",
         BgTribe::Beast => "Beast",
+        BgTribe::All => "All",
     }
 }

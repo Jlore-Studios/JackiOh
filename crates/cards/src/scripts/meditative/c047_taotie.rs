@@ -1,9 +1,11 @@
-//! M #47 饕餮 (SPEC §8.8 row 47; R468, R3996002, R13, R23, R2226000).
-//! An Activate (R3996002), once a turn, free (R384), offered while 饕餮 and an enemy Unit are not Immutable. The
+//! M #47 饕餮 (SPEC §8.8 row 47; R468, R3996002, R13, R23, R2226000, R5865208, R10232005).
+//! An Alt-Attack since #10232 (R10232005): once a turn, spending its attack. The Radiant face
+//! declares the enemy Unit it fuses.
+//! `script_before_10232` keeps its Activate (R3996002), once a turn, free (R384), offered while 饕餮 and an enemy Unit are not Immutable. The
 //! ingredient is drawn inside `apply` from the match rng (ME-FUSE-RANDOM, MD-C20) from the enemy Units on the field:
 //! top of each pile, unit row and Flying Units in the backrow (R1081000), never a Field Spell, Trap or Immutable one
 //! (R1020).
-//! The base face then Freezes 饕餮 (§6.3 Freeze): its attack this turn, or its next turn and Activate once it has
+//! Its base face then Freezes 饕餮 (§6.3 Freeze): its attack this turn, or its next turn and Activate once it has
 //! attacked (R2246000); again at the start of its controller's next turn, a delayed step aimed at its stay (`delay`
 //! with `watch`, R174, R5347008), and with an extra turn cooldown (R1841000). Fusion is R77 and R102's: this keeps
 //! its instance, zone, damage, Radiant flag and use; the eaten card ceases to exist with no Death.
@@ -18,6 +20,8 @@ pub const ID: &str = "meditative-047";
 const DEVOUR: &str = "devour";
 const REFREEZE: &str = "refreeze";
 const USES: i32 = 1;
+/// R3996002, R23: the target check, no Immutable Unit.
+const MUTABLE: &str = "mutable";
 
 fn enemy_unit() -> Value {
     json!({ "side": "enemy", "zones": ["field"], "rows": ["units"], "types": ["Unit"] })
@@ -135,7 +139,63 @@ fn devouring(cooldown: bool, refreeze: bool) -> CardScripts {
     }
 }
 
+/// R10232005: the Alt-Attack; `chosen` declares the meal, else the match rng draws it.
+fn alt_devour(chosen: bool) -> ActivationDecl {
+    ActivationDecl {
+        id: DEVOUR.to_string(),
+        label: if chosen {
+            "Alt-Attack: Fuse an enemy Unit into this".to_string()
+        } else {
+            "Alt-Attack: Fuse a random enemy Unit into this".to_string()
+        },
+        uses: ActivationUses::Count(USES),
+        cost: Some(ActivationCost {
+            attack: Some(true),
+            ..ActivationCost::default()
+        }),
+        targets: if chosen {
+            vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"], "check": MUTABLE }))]
+        } else {
+            vec![]
+        },
+        modes: vec![],
+        can_activate: Some(condition_hook(|c| has_meal(c.state, c.self_, c.controller))),
+        has: None,
+        run: hook(move |ctx| {
+            let Some(me) = ctx.live_self() else {
+                return vec![];
+            };
+            let mut args = json!({ "targetInstanceId": me.id });
+            if chosen {
+                let Some(Selection::Instance { instance_id }) = ctx.targets.first() else {
+                    return vec![];
+                };
+                args["instanceIds"] = json!([instance_id]);
+            } else {
+                args["randomIngredient"] = enemy_unit();
+            }
+            vec![fuse_cards(json_as(args))]
+        }),
+    }
+}
+
 pub fn script() -> CardScripts {
+    let face = |chosen| Script {
+        activations: vec![alt_devour(chosen)],
+        target_checks: IndexMap::from([(
+            MUTABLE,
+            target_check(|args| args.candidate.is_some_and(|card| !is_immutable(args.state, card))),
+        )]),
+        ..Script::default()
+    };
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
+}
+
+/// R767000: before #10232, an Activate that Froze it.
+pub fn script_before_10232() -> CardScripts {
     devouring(true, true)
 }
 
@@ -167,7 +227,7 @@ pub fn script_v0_5_11o() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{DEVOUR, script_v0_5_11o, script_v0_6_5b, script_v0_6_6h};
+    use super::{DEVOUR, script_before_10232, script_v0_5_11o, script_v0_6_5b, script_v0_6_6h};
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
@@ -217,8 +277,20 @@ mod tests {
         s.unit(P1, 1).expect("饕餮").id
     }
 
+    /// The Activate's use: with its target, the first enemy Unit it may name, where it declares one (R10232005).
     fn devour<'a>(s: &'a mut Scenario, id: &str) -> &'a mut Scenario {
-        s.activate(id, json!({ "ability": DEVOUR }))
+        let targets = activate_actions_for(s.state(), P1, s.card(id))
+            .into_iter()
+            .find(|action| action.ability.as_deref() == Some(DEVOUR))
+            .and_then(|action| action.targets);
+        match targets {
+            Some(targets) => s.activate(id, json!({ "ability": DEVOUR, "targets": targets })),
+            None => s.activate(id, json!({ "ability": DEVOUR })),
+        }
+    }
+
+    fn before_10232(run: impl FnOnce()) {
+        crate::under_kept(TAOTIE, script_before_10232(), run);
     }
 
     fn offers(s: &Scenario, id: &str) -> usize {
@@ -275,6 +347,7 @@ mod tests {
 
             #[test]
             fn r3996002_then_it_freezes_itself_and_loses_this_turns_attack() {
+                before_10232(|| {
                 let mut s = table("taotie-freeze", json!([]), json!([{ "def": BODY, "lane": 1 }, HARMLESS]));
                 let id = taotie_id(&s);
 
@@ -289,11 +362,13 @@ mod tests {
                 s.expect_refused_with(|s| s.attack(id.as_str(), target.as_str()), "Frozen");
                 s.end_turn().end_turn();
                 assert!(s.card(&id).frozen.is_none(), "thawed at the cleanup of the turn it lost the attack in");
+                });
             }
 
             /// R5347008, R174: the second Freeze is aimed at its stay: one that left and came back is not frozen.
             #[test]
             fn r5347008_one_that_left_the_field_is_not_frozen_again() {
+                before_10232(|| {
                 let mut s = table("taotie-refreeze-left", json!([]), json!([{ "def": BODY, "lane": 1 }, HARMLESS]));
                 let id = taotie_id(&s);
                 devour(&mut s, &id);
@@ -304,6 +379,7 @@ mod tests {
                 );
                 s.end_turn().end_turn();
                 assert!(s.card(&id).frozen.is_none(), "nothing froze it in the hand");
+                });
             }
 
             #[test]
@@ -322,6 +398,7 @@ mod tests {
             /// the turn after.
             #[test]
             fn r1841000_its_activate_sits_out_its_next_turn_and_comes_back_the_turn_after() {
+                before_10232(|| {
                 let mut s = table("taotie-cooldown", json!([]), json!([{ "def": BODY, "lane": 1 }, HARMLESS, HARMLESS]));
                 let id = taotie_id(&s);
 
@@ -336,10 +413,12 @@ mod tests {
                 devour(&mut s, &id);
                 let meals = s.events().iter().filter(|event| matches!(event, GameEvent::Fused { .. })).count();
                 assert_eq!(meals, 2, "a second meal");
+                });
             }
 
             #[test]
             fn r3996002_r2246000_having_attacked_its_freeze_holds_through_its_next_turn_activate_and_all() {
+                before_10232(|| {
                 let mut s = table("taotie-attacked", json!([]), json!([HARMLESS, HARMLESS]));
                 let id = taotie_id(&s);
                 let struck = s.unit_at(P2, 1).id;
@@ -351,6 +430,7 @@ mod tests {
                 assert!(s.card(&id).frozen.is_some(), "still frozen on its next turn");
                 assert_eq!(offers(&s, &id), 0);
                 s.expect_refused_with(|s| devour(s, &id), "Frozen");
+                });
             }
 
             #[test]
@@ -517,7 +597,7 @@ mod tests {
                     def.base.text
                 );
                 assert!(def.base.text.contains("Steal the Unit"), "{}", def.base.text);
-                assert_eq!(def.cost, CardCost::Fixed(4));
+                assert_eq!(def.cost, CardCost::Fixed(5));
                 s.expect_in_zone(mrow.id.as_str(), "gone");
                 assert!(!s.events().iter().any(|event| matches!(
                     event,
@@ -616,6 +696,62 @@ mod tests {
             }
         }
 
+        mod alt_attack {
+            use super::*;
+
+            /// R10232005: it takes 饕餮's attack, and freezes nothing.
+            #[test]
+            fn r10232005_it_spends_the_attack_and_an_attack_spends_it() {
+                for radiant in [false, true] {
+                    let mut s = table_as("taotie-alt", radiant, json!([]), json!([{ "def": BODY, "lane": 1 }, HARMLESS]));
+                    let id = taotie_id(&s);
+                    devour(&mut s, &id);
+                    assert!(fused(&s), "radiant {radiant}");
+                    assert!(s.card(&id).frozen.is_none(), "radiant {radiant}");
+                    assert!(s.card(&id).exertion.attacked, "radiant {radiant}");
+                    s.expect_refused(|s| s.attack(id.as_str(), "hero"));
+                    s.end_turn().end_turn();
+                    assert!(s.card(&id).frozen.is_none(), "radiant {radiant}");
+                    assert!(offers(&s, &id) > 0, "radiant {radiant}: again next turn, with no cooldown");
+                    let left = (1..=UNIT_ZONES).find_map(|lane| s.unit(P2, lane)).expect("an enemy Unit left").id;
+                    s.attack(id.as_str(), left.as_str());
+                    assert_eq!(offers(&s, &id), 0, "radiant {radiant}: its attack is spent");
+                }
+            }
+
+            #[test]
+            fn r10232005_it_is_not_offered_on_the_turn_it_arrives() {
+                for radiant in [false, true] {
+                    let mut s = scenario(json!({
+                        "seed": "taotie-sick",
+                        "p1": { "hand": [card_spec(TAOTIE, radiant), FILLER], "library": [FILLER, FILLER] },
+                        "p2": { "field": meal(1), "hand": [FILLER], "library": [FILLER, FILLER] },
+                    }));
+                    s.play(TAOTIE, json!({ "zone": 1 }));
+                    assert_eq!(offers(&s, &taotie_id(&s)), 0, "radiant {radiant}");
+                }
+            }
+
+            /// R10232005: the Radiant face eats the Unit named, of every Unit an effect may reach.
+            #[test]
+            fn r10232005_the_radiant_face_eats_the_unit_chosen() {
+                for lane in [1, 2] {
+                    let mut s = table_as(
+                        "taotie-chosen",
+                        true,
+                        json!([]),
+                        json!([{ "def": BODY, "lane": 1 }, { "def": MROW, "lane": 2 }, { "def": WALL, "lane": 3 }]),
+                    );
+                    let id = taotie_id(&s);
+                    assert_eq!(offers(&s, &id), 2, "never the Immutable Wall");
+                    let chosen = s.unit_at(P2, lane).id;
+                    s.activate(id.as_str(), json!({ "ability": DEVOUR, "targets": pick::id(&chosen) }));
+                    s.expect_in_zone(chosen.as_str(), "gone");
+                    assert!(s.unit(P2, 3 - lane).is_some() && s.unit(P2, 3).is_some(), "the others stand");
+                }
+            }
+        }
+
         mod radiant {
             use super::*;
 
@@ -628,6 +764,7 @@ mod tests {
 
             #[test]
             fn r3996002_radiant_fuses_one_enemy_unit_and_stays_thawed() {
+                before_10232(|| {
                 let mut s = table_as("taotie-radiant", true, json!([]), meal(1));
                 let id = taotie_id(&s);
 
@@ -646,6 +783,7 @@ mod tests {
                 s.expect_stats(id.as_str(), json!({ "attack": RADIANT.0 + 6, "health": RADIANT.1 + 8 }));
                 s.attack(id.as_str(), "hero");
                 s.expect_health(P2, HERO_HEALTH - RADIANT.0 - 6);
+                });
             }
 
             /// R3996002, R1841000: once a turn, no cooldown on the Radiant face.
@@ -656,7 +794,7 @@ mod tests {
                 devour(&mut s, &id);
                 // The fused card is still 饕餮's instance, its use spent: no second meal this turn.
                 assert_eq!(offers(&s, &id), 0);
-                s.expect_refused_with(|s| devour(s, &id), "already been used");
+                s.expect_refused_with(|s| devour(s, &id), "already acted this turn");
                 s.end_turn().end_turn();
                 assert_eq!(offers(&s, &id), 1);
             }

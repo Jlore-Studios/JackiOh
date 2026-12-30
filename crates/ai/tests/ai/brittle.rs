@@ -14,7 +14,7 @@ use super::support::{AI, HUMAN, act, ai_options, close, in_graveyard, on_field, 
 const VANILLA: &str = "core-008";
 const BIG: &str = "core-025";
 const ROCK: &str = "core-066";
-const EATER: &str = "core-089";
+const PHANTOM: &str = "infiniteassault-041-1"; // Phantom: Rush, Brittle 1
 
 const LIBRARY: &[&str] = &["core-008", "core-011", "core-008", "core-011"];
 
@@ -190,22 +190,22 @@ fn r3793000_a_side_that_swings_first_on_its_own_turn_swings_before_its_next_tick
     );
 }
 
-/// Core #89 grown to 8/8 and set on the human's field on turn 9 starts its printed Brittle 1 then: it first
+/// A Phantom (Corpse Eater, until it lost its Brittle in issue #10232) grown to 8/8 and set on the human's field on turn 9 starts its printed Brittle 1 then: it first
 /// ticks at turn 11, so it swings on turn 10 at the AI's 8 life. Started on turn 8, it crumbles at turn 10.
 #[test]
-fn r3793000_a_grown_corpse_eater_no_longer_reads_as_lethal() {
+fn r3793000_a_grown_brittle_1_unit_no_longer_reads_as_lethal() {
     let mut s = board(
         side(8, json!([])),
         side(
             30,
-            json!([{ "def": EATER, "lane": 3, "statsOverride": { "attack": 8, "health": 8 } }]),
+            json!([{ "def": PHANTOM, "lane": 3, "statsOverride": { "attack": 8, "health": 8 } }]),
         ),
     );
-    assert_eq!(active_brittle_count(unit(&s, HUMAN, EATER)), Some(1));
+    assert_eq!(active_brittle_count(unit(&s, HUMAN, PHANTOM)), Some(1));
     assert_eq!(face_threat(&s, HUMAN), 8);
 
-    let id = unit(&s, HUMAN, EATER).id.clone();
-    let eater = find_instance_mut(&mut s, &id).expect("the Corpse Eater");
+    let id = unit(&s, HUMAN, PHANTOM).id.clone();
+    let eater = find_instance_mut(&mut s, &id).expect("the Phantom");
     eater.brittle = eater
         .brittle
         .map(|brittle| BrittleCounter { since: 8, ..brittle });

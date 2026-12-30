@@ -5,6 +5,8 @@
 
 /** The breath plus one drift per group of motes (`PORTRAIT_MOTE_PHASES`). */
 export const PORTRAIT_ANIMATIONS_MAX = 4;
+/** R10040002: a Legendary or Mythic hero adds its own movement, and a Mythic one its dressing. */
+export const HERO_ANIMATIONS_MAX = 6;
 
 export const KEYWORD_ANIMATIONS_MAX = 1;
 

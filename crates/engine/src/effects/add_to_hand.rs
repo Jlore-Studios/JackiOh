@@ -241,7 +241,7 @@ fn copy_riders(copy: &mut CardInstance, source: &CardInstance) {
 
 /// R2198001 (Training Grounds #37): `exact` adds R57's full copy (R385, R429) and the kept price (R78, R766),
 /// unless `costOverride` is stated.
-fn exact_riders(copy: &mut CardInstance, source: &CardInstance, priced: bool) {
+pub(crate) fn exact_riders(copy: &mut CardInstance, source: &CardInstance, priced: bool) {
     copy.buffs = source.buffs;
     copy.granted_keywords = source.granted_keywords.clone();
     // R6554000: with what they cancelled.

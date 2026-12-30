@@ -836,8 +836,8 @@ pub fn reduce(state: &GameState, action: &Action) -> ReduceResult {
     stepped
 }
 
-/// `reduce` for a search's world (§9): an owed autopilot turn (R1183002) stays owed, so one End turn cannot
-/// play a turn by §10.7's scorer inside a node. Games and replays use `reduce`.
+/// `reduce` for a search's world (§9): an owed autopilot turn (R1183002) stays owed, so no search
+/// nests in a node. Games and replays use `reduce`.
 pub fn reduce_unpiloted(state: &GameState, action: &Action) -> ReduceResult {
     let mut stepped = reduce_searching(state, action);
     release(&mut stepped.state);

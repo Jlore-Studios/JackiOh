@@ -6,6 +6,7 @@
 //! backrow card of theirs, a Unit standing there being none (R1081000, R9305000; `history.rs`'s
 //! `scout_mine_before_9305` reached it). `script_before_9994` Freezes (R9131001) and gives Brittle 1 (R385)
 //! instead, and `script_before_9131` Freezes none.
+//! After its answer it casts each Spell fused into it (VG #116, R10232003), none in `script_before_10232`.
 //! Every other play leaves it armed (R61).
 
 use jackioh_engine::effects::{FreezeArgs, bounce_costing, freeze, give_brittle};
@@ -13,7 +14,7 @@ use jackioh_engine::prelude::*;
 use jackioh_engine::zones::{card_at, is_standing_unit, slots_of};
 
 use crate::query::BACKROW_TYPES;
-use crate::scripts::vainglorious::c114_scout_trap::scouted_play;
+use crate::scripts::vainglorious::c114_scout_trap::{cast_fused_spells, scouted_play};
 
 pub const ID: &str = "vainglorious-115";
 
@@ -48,16 +49,21 @@ fn taken(ctx: &EffectContext<'_>, played: &str, player: PlayerId, every: bool, s
 fn mine(
     every: bool,
     standing_too: bool,
+    casts: bool,
     answer: impl Fn(&EffectContext<'_>, &str) -> Vec<Effect> + Send + Sync + 'static,
 ) -> Script {
     let trigger = TriggerDef::new("scout-mine", &[GameEventType::CardResolved], move |ctx, event| {
         let GameEvent::CardResolved { instance_id, player, .. } = event else {
             return Vec::new();
         };
-        taken(&*ctx, instance_id, *player, every, standing_too)
+        let mut effects: Vec<Effect> = taken(&*ctx, instance_id, *player, every, standing_too)
             .iter()
             .flat_map(|id| answer(&*ctx, id))
-            .collect()
+            .collect();
+        if casts {
+            effects.extend(cast_fused_spells(&*ctx));
+        }
+        effects
     })
     .with_when(|ctx, event| scouted_play(ctx, event, BACKROW_TYPES));
     Script {
@@ -72,18 +78,23 @@ fn mine(
 
 /// `standing_too`: before #9305, a Unit standing in their backrow was taken as a backrow card (R9305000).
 pub(crate) fn scout_mine(every: bool, freezes: bool, standing_too: bool) -> Script {
-    mine(every, standing_too, move |ctx, id| {
+    mine(every, standing_too, false, move |ctx, id| {
         let n = param_or(ctx, "brittle", BRITTLE);
         freezes.then(|| chill(id)).into_iter().chain([brittle(id, n)]).collect()
     })
 }
 
-fn bounces(every: bool) -> Script {
-    mine(every, false, |ctx, id| vec![bounce_costing(id, param(ctx, "theirCost"))])
+fn bounces(every: bool, casts: bool) -> Script {
+    mine(every, false, casts, |ctx, id| vec![bounce_costing(id, param(ctx, "theirCost"))])
 }
 
 pub fn script() -> CardScripts {
-    CardScripts { base: bounces(false), radiant: bounces(true) }
+    CardScripts { base: bounces(false, true), radiant: bounces(true, true) }
+}
+
+/// R767000: before #10232 a Spell fused into it was not cast.
+pub fn script_before_10232() -> CardScripts {
+    CardScripts { base: bounces(false, false), radiant: bounces(true, false) }
 }
 
 pub fn script_before_9994() -> CardScripts {

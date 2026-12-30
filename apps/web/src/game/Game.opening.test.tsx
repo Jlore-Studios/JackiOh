@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAudioEngine } from "../audio/engine.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
-import { baseView, card, emptySide } from "../test/fixtures.ts";
+import { baseView, card, emptySide, pendingFor } from "../test/fixtures.ts";
 import { DEAL_STAGGER_MS, RIFFLE_MS } from "./config.ts";
 import Game from "./Game.tsx";
 
@@ -43,6 +43,47 @@ afterEach(() => {
   window.localStorage.clear();
   __resetSettingsForTests();
   resetFxSettingsForTests();
+});
+
+describe("R10040002 a hero's entrance and the opening deal", () => {
+  const heroes = { p1: "ky", p2: "zephrys" } as const;
+  const entrances = (): (string | null)[] => screen.queryAllByTestId("hero-entrance").map((entrance) => entrance.getAttribute("data-hero"));
+
+  it("R10040002 an entrance leaves Keep, Mulligan and the clock usable from the first frame and never outlasts the deal", () => {
+    const onAction = vi.fn();
+    const hand = Array.from({ length: HAND }, () => card());
+    const options = hand.map((held) => ({ key: held.instanceId, label: held.defId, instanceId: held.instanceId }));
+    const view = { ...mulligan(), you: emptySide("p1", { hand }), pending: pendingFor("mulligan", options, { min: 0, max: HAND }) };
+    const { rerender } = render(<Game view={view} legal={[{ type: "endTurn" }]} onAction={onAction} portraits={null} turnClock={<i data-testid="clock" />} />);
+    expect(screen.getByTestId("prompt-modal")).toHaveAttribute("data-prompt-kind", "mulligan");
+    const plain = [...document.querySelectorAll("button")].map((button) => [button.dataset.testid, button.disabled]);
+    // The `portraits` frame comes after the first view: an entrance starts then and asks for no more time.
+    rerender(<Game view={view} legal={[{ type: "endTurn" }]} onAction={onAction} portraits={heroes} turnClock={<i data-testid="clock" />} />);
+    expect(entrances().sort()).toEqual(["ky", "zephrys"]);
+    expect(screen.getByTestId("clock")).toBeInTheDocument();
+    expect([...document.querySelectorAll("button")].map((button) => [button.dataset.testid, button.disabled])).toEqual(plain);
+    for (const entrance of screen.getAllByTestId("hero-entrance")) {
+      expect(entrance).toHaveAttribute("aria-hidden", "true");
+      expect(entrance.querySelector("button")).toBeNull();
+    }
+    advance(10_000);
+    expect(screen.getByTestId("game")).not.toHaveAttribute("data-dealing");
+    expect(entrances()).toEqual([]);
+  });
+
+  it("R10040002 the press that ends the deal ends the entrance and still reaches its control", () => {
+    const onAction = vi.fn();
+    render(<Game view={mulligan()} legal={[{ type: "endTurn" }]} onAction={onAction} portraits={heroes} />);
+    expect(entrances()).toHaveLength(2);
+    fireEvent.click(screen.getByTestId("end-turn"));
+    expect(onAction).toHaveBeenCalledWith({ type: "endTurn" });
+    expect(entrances()).toEqual([]);
+  });
+
+  it("R10040002 a game joined after the mulligan has no entrance", () => {
+    render(<Game view={baseView()} legal={[]} onAction={vi.fn()} portraits={heroes} />);
+    expect(entrances()).toEqual([]);
+  });
 });
 
 describe("#3347 the opening deal", () => {

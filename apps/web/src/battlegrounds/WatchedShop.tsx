@@ -7,8 +7,10 @@ import type { BgCardView } from "@jackioh/run";
 
 import { CardBack } from "../cards/CardBack.tsx";
 import { readerComma } from "../cards/chinese.ts";
+import { DEFAULT_CARD_COSMETICS } from "../cards/cosmetics.ts";
 import { CardFace } from "../cards/index.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
+import { TheirCopy } from "../cards/loadouts.ts";
 import { watchedHandPlace, watchedZonePlace } from "../game/placeWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
@@ -22,20 +24,24 @@ import { TierStars } from "./TierStars.tsx";
 import { bgFace } from "./face.ts";
 import { SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
+import { useSeatLoadout } from "./wear.ts";
 import "../game/board.css";
+import "../game/table.css";
 import "./shop/shop.css";
 import "./shop/shopRow.css";
 import "./shop/lanes.css";
 import "./shop/handRow.css";
 
-/** Read whole on a hover or a hold, as a final warband's card is. */
+/** Read whole on a hover or a hold, as a final warband's card is. One that is not for sale wears its player's picks (R9962002). */
 function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; table?: boolean; sold?: boolean }): ReactElement {
   const locale = useLocale();
+  const seat = useBattlegrounds().view.seat;
+  const wear = useSeatLoadout(sold ? null : seat);
   const face = bgFace(card, locale);
   const inspect = useInspectTrigger(face === null ? null : { key: `bg-watched-${String(card.uid)}`, face }, { touchSheet: true });
   const words = [face === null ? t("Trap") : faceWords(face), ...(sold ? [t("{amount} gold", { amount: formatNumber(card.gold) })] : [])];
   return (
-    <>
+    <TheirCopy loadout={wear}>
       <span
         className="bg-card"
         role="img"
@@ -46,7 +52,7 @@ function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; 
         {...inspect.handlers}
       >
         <span className="bg-card__face" aria-hidden="true">
-          {face === null ? <CardBack /> : table ? <TableFace card={card} face={face} /> : <CardFace face={face} defaultLooks />}
+          {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={sold} /> : <CardFace face={face} />}
         </span>
         {sold && (
           <span className="bg-price" aria-hidden="true">
@@ -55,7 +61,7 @@ function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; 
         )}
       </span>
       {inspect.overlay}
-    </>
+    </TheirCopy>
   );
 }
 
@@ -89,6 +95,7 @@ export function WatchedShop(): ReactElement {
   useLocale();
   const { view, deadline } = useBattlegrounds();
   const name = seatName(view, view.seat, useContext(SpectatorContext));
+  const { table } = useSeatLoadout(view.seat).seat;
   const { own } = view;
   if (view.phase === "hero") {
     return (
@@ -114,7 +121,7 @@ export function WatchedShop(): ReactElement {
   return (
     <div className="bg-screen" data-testid={bgTestid.screen}>
       <div className="bg-shop bg-shop--watched" data-testid={bgTestid.watchedShop}>
-        <Backdrop />
+        <Backdrop seat={view.seat} />
         <Standings view={view} />
         <header className="bg-head">
           <PageTitle>{t("Round {round}", { round: formatNumber(view.round) })}</PageTitle>
@@ -142,7 +149,7 @@ export function WatchedShop(): ReactElement {
           {wares.map((card) => cell(card, true))}
           {closed && units.length + wares.length === 0 && <p className="bg-empty">{t("The tavern is closed this round.")}</p>}
         </section>
-        <div className="bg-lanes">
+        <div className="bg-lanes bg-mat" data-table={table === DEFAULT_CARD_COSMETICS.table ? undefined : table}>
           <Row on="units" cards={own.board} slots={own.board.length} />
           <Row on="backrow" cards={own.backrow} slots={own.slots} />
         </div>

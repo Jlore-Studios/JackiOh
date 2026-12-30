@@ -592,7 +592,8 @@ pub const TUNE_ATTACK_FLOOR: i32 = 0;
 /// B3.4 rule 3: a Degrade never takes current health below this.
 pub const TUNE_HEALTH_FLOOR: i32 = 1;
 /// B3.4 rule 3: keywords a Degrade never removes, as losing them helps: Untributable (R1220), Can't Defend
-/// (§8 #65.1), Crater (R2657005), Durability, Fragile and Unlucky (R5236005, R5236011, R5236021).
+/// (§8 #65.1), Crater (R2657005), Durability, Fragile and Unlucky (R5236005, R5236011, R5236021), Wide
+/// (R10308002).
 pub const TUNE_HARMFUL_KEYWORDS: &[KeywordKind] = &[
     KeywordKind::CantAttack,
     KeywordKind::Brittle,
@@ -602,6 +603,7 @@ pub const TUNE_HARMFUL_KEYWORDS: &[KeywordKind] = &[
     KeywordKind::Durability,
     KeywordKind::Fragile,
     KeywordKind::Unlucky,
+    KeywordKind::Wide,
 ];
 /// R2657005: harmful keywords a Buff's row may remove, in order; a Nerf never adds the first two. R5236011:
 /// a Nerf may add Fragile to a Unit.
@@ -837,7 +839,7 @@ pub const LAST_FACE_UP_SKIPPED_TAGS: &[Tag] = &[Tag::Ai];
 pub const ACTIVATE_UNLIMITED_CAP: i32 = 100;
 
 /// R4079000: a doubled or tripled stat's cap (S #119, S #10.2), and Core #89's and TG #56's gains'
-/// (R4423001).
+/// (R4423001) and VG+ #22.3's (R9966009).
 pub const MULTIPLIED_STAT_CAP: i32 = 999;
 
 // ---- v0.2.0: damage and combat (E5, E6, E35, E37) ----
@@ -1483,7 +1485,7 @@ pub const SCORER_DRY_RUN_PLAYS: usize = 8;
 /// (`subsystems::scorer::dry_runs_in`): the hundred or so steps `AI_SEARCH.expensive_def_nodes` charges.
 pub const SCORER_SEARCH_SAMPLE: usize = 200;
 
-/// R9991000: `SCORER_SEARCH_SAMPLE`, for a ranking inside a dry run.
+/// R9991000: `SCORER_SEARCH_SAMPLE` inside a dry run or the autopilot's search (R1183003), which no clock ends.
 pub const SCORER_NESTED_SAMPLE: usize = 40;
 
 /// R9991002: how far below the best play one is still Pareto Optimal, in the judge's points (`AI_EVAL`).
@@ -1701,6 +1703,8 @@ pub const MARKETPLACE_TABLE: &[MarketLot] = &[
 ];
 /// R2250002, R3047000: offers rolled to a player each turn start.
 pub const MARKETPLACE_OFFERS_PER_TURN: i32 = 4;
+/// R10232001: a rolled offer asks no less than its player's Credits less this.
+pub const MARKETPLACE_OFFER_FLOOR_GAP: i32 = 30;
 /// R7769020 (VG #98 ICE), §14.3: a card pack's slots; `jackioh-shared`'s `PACK_SLOTS`, which its test holds
 /// equal (the engine cannot reach the economy, CLAUDE.md rule 4).
 pub const CARD_PACK_SLOTS: usize = 5;
@@ -2380,13 +2384,33 @@ pub const SKIRMISH_TURN: i32 = 1;
 pub const SKIRMISH_PIECE_SHARE: i32 = 50;
 /// R9264002: the pieces a skirmish's Starship needs to launch by itself.
 pub const SKIRMISH_PIECES_LEAST: usize = 3;
+/// R9948000: the Units that fit in a side's backrow in a skirmish, however many of its zones are empty.
+pub const SKIRMISH_BACKROW_UNITS: usize = 2;
 /// No hero falls below it.
 pub const SKIRMISH_HERO_FLOOR: i32 = 1;
 /// Steps whose events it keeps: the client's `newEventsSince` needs the newest and the one before.
 pub const SKIRMISH_HISTORY: usize = 2;
-/// R9944000: the keywords no card has in a skirmish.
-pub const SKIRMISH_LACKS: [KeywordKind; 3] =
-    [KeywordKind::Immutable, KeywordKind::Lifesteal, KeywordKind::Rush];
+/// R9944000, R9968000, R9964002: the keywords no card has in a skirmish.
+pub const SKIRMISH_LACKS: [KeywordKind; 9] = [
+    KeywordKind::Immutable,
+    KeywordKind::Lifesteal,
+    KeywordKind::Rush,
+    KeywordKind::Deft,
+    KeywordKind::Evasive,
+    KeywordKind::Frenzy,
+    KeywordKind::Pierce,
+    KeywordKind::Trample,
+    KeywordKind::ImmuneToSpells,
+];
+/// R9968000: a skirmish's pool in place of `RANDOM_KEYWORD_POOL`, each of them of use to any Unit.
+pub const SKIRMISH_KEYWORD_POOL: &[&str] = &[
+    "Taunt",
+    "Poisonous",
+    "Reborn",
+    "Divine Shield",
+    "Windfury",
+    "Cleave",
+];
 
 // ---- Duos co-op (#936, fullsend SPEC S1): duels whose teams share life and pass cards (`crate::duos`) ----
 

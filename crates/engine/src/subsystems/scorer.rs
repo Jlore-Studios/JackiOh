@@ -315,8 +315,8 @@ fn enemy_tributes(state: &GameState, viewer: PlayerId, action: &PlayAction) -> i
         .count() as i32
 }
 
-/// §10.7's dry run of one candidate's plays, each on a copy of `base`: whether one wins or leaves a board that
-/// can finish the enemy hero, and the best position. A play that asks is read at the question.
+/// §10.7's dry run of one candidate's plays, each on a copy of `base`: whether one wins or leaves lethal, and
+/// the best position. A play that asks is read at the question.
 fn trial_plays(base: &GameState, viewer: PlayerId, card: &CardInstance) -> DryRun {
     let enemy = opponent_of(viewer);
     let mut outcome = DryRun::default();
@@ -350,8 +350,7 @@ fn trial_plays(base: &GameState, viewer: PlayerId, card: &CardInstance) -> DryRu
     outcome
 }
 
-/// §10.7's reading of one candidate: the card joins the hand on `base`, is valued held and, with `tries`,
-/// dry-run, then leaves.
+/// §10.7: one candidate joins the hand on `base`, is valued held and, with `tries`, dry-run, then leaves.
 fn read_def(
     base: &mut GameState,
     viewer: PlayerId,
@@ -710,11 +709,11 @@ pub fn rank(state: &GameState, viewer: PlayerId, options: &ScorerOptions) -> Vec
     rank_of(state, viewer, options, &candidate_defs())
 }
 
-/// R9665000: whether a ranking of `pool` cards reads its card number `at`: every one in a game, in a search's
-/// world one in so many that about `SCORER_SEARCH_SAMPLE` are, and in a dry run, whose rankings try no play,
-/// about `SCORER_NESTED_SAMPLE`. The rest are passed over (R9991000).
+/// R9665000: whether a ranking of `pool` cards reads its card number `at`: every one in a game, else one in
+/// so many: about `SCORER_SEARCH_SAMPLE` in a search's world, `SCORER_NESTED_SAMPLE` in a dry run or the
+/// autopilot's search (R9991000).
 pub fn dry_runs_in(state: &GameState, pool: usize, at: usize) -> bool {
-    let sample = if dry_running(state) {
+    let sample = if dry_running(state) || state.searched.1 {
         SCORER_NESTED_SAMPLE
     } else if state.searched.0 {
         SCORER_SEARCH_SAMPLE
@@ -724,8 +723,8 @@ pub fn dry_runs_in(state: &GameState, pool: usize, at: usize) -> bool {
     at.is_multiple_of(pool.div_ceil(sample).max(1))
 }
 
-/// Each card of `pool` read, scored, in its order: one copy for all, each card put back, and one aura table
-/// (#892). Off the viewer's main phase no play is tried and each card is valued held.
+/// The cards of `pool` read, scored in order on one copy and one aura table (#892). Off the viewer's main phase
+/// each is only valued held.
 pub(crate) fn score_pool(
     state: &GameState,
     viewer: PlayerId,
@@ -743,7 +742,6 @@ pub(crate) fn score_pool(
         .collect()
 }
 
-/// `rank` of the cards of `pool` alone.
 fn rank_of(state: &GameState, viewer: PlayerId, options: &ScorerOptions, pool: &[&CardDef]) -> Vec<Scored> {
     let mut scored = score_pool(state, viewer, options, pool);
     scored.sort_by(compare_scored);

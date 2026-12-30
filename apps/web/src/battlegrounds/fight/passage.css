@@ -1,0 +1,32 @@
+/* The screen that is left (Passage.tsx), over the one that comes: only what goes with it. */
+.bg-passage {
+  position: fixed;
+  z-index: var(--z-popover);
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-passage:empty {
+  display: none;
+}
+
+/* What the next screen has too is that screen's to draw: its room, its table, and the viewer's own things. */
+.bg-passage > :is(.bg-screen, .bg-battle) {
+  background: none;
+}
+
+.bg-passage :is(.bg-backdrop, .bg-standings, .bg-head, .bg-ready, .bg-lanes, .field, .control-bar, .log, .bg-seat, .seat-you, .bg-count, .bg-tally) {
+  visibility: hidden;
+}
+
+.bg-passage .zone[data-side="opponent"] .card {
+  visibility: visible;
+}
+
+/* As it stood: a copy would begin its loops and its entrances again. */
+.bg-passage *,
+.bg-passage *::before,
+.bg-passage *::after {
+  animation: none;
+}

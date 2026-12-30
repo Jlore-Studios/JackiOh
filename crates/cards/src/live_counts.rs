@@ -391,7 +391,7 @@ mod tests {
         (s, card)
     }
 
-    const FIRST_TIMES: [(&str, &str); 13] = [
+    const FIRST_TIMES: [(&str, &str); 12] = [
         ("felinorsvshumans-145", "The first time a friendly Unit dies"),
         ("infiniteassault-112", "The first time a friendly Unit dies"),
         (
@@ -401,10 +401,6 @@ mod tests {
         ("stinkyscapeplus-075", "The first time you launch a Starship"),
         ("stinkyscapeplus-086", "The first time your opponent plays a Unit"),
         ("stinkyscapeplus-087", "The first time a Starship is launched"),
-        (
-            "stinkyscapeplus-088",
-            "The first time this switches from Defense Position to Attack Position",
-        ),
         ("stinkyscapeplus-092", "The first time this survives damage"),
         ("stinkyscapeplus-101", "The first time this destroys a Unit"),
         ("stinkyscapeplus-161", "The first time your turn starts"),

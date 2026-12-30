@@ -18,20 +18,27 @@ pub struct Targets {
     pub hero: f64,
     /// An augment's, from the middle of those of its tier picked on its round.
     pub augment: f64,
+    /// Seats shown a tribe augment in their game, whether or not they swap (R9949001).
+    pub tribal: f64,
     /// The share of the winning warbands of its tavern tier a Unit is on.
     pub unit: f64,
-    /// Fights with no winner.
+    /// Fights with no winner, from round `TIES_FROM` on.
     pub ties: f64,
     /// Seats that bought a Trap.
     pub traps: f64,
     /// Winning warbands with a Field Spell or a Field Trap.
     pub fields: f64,
+    /// The combats it is set in that each Field Trap springs in (R9947000).
+    pub springs: f64,
     /// Lobbies in which more than `ALIKE` seats took the same hero, and the same augment.
     pub alike: f64,
     /// What a row may miss its target by, in standard errors.
     pub errors: f64,
 }
 
+/// The first round whose ties count (R9969000). On round 1's gold everyone buys one Unit, and two equal
+/// Units kill each other: a third of those fights tie, which hurts nobody. The report still shows that share.
+pub const TIES_FROM: usize = 2;
 /// The seats of a lobby that may take the same hero or augment before it looks dealt by one hand.
 ///
 /// Three cannot be asked for: a seat holds 3 of 36 augments, so even dealt at random 46% of lobbies have one on more.
@@ -39,8 +46,10 @@ pub const ALIKE: usize = 4;
 /// How much the bots like the tribe they were dealt when a tribe is measured: they aim at it, and take the rest too.
 #[cfg(test)]
 pub const LEAN: i32 = 80;
-/// A row with fewer seats says nothing yet.
+/// A row with fewer seats says nothing yet, nor do the tribes' shares of fewer last warbands.
 pub const SEATS_MIN: u32 = 200;
+/// A Field Trap set in fewer combats says nothing yet.
+pub const COMBATS_MIN: u32 = 100;
 
 pub const TARGETS: Targets = Targets {
     rounds: (11.0, 15.0),
@@ -48,10 +57,12 @@ pub const TARGETS: Targets = Targets {
     met: 0.1,
     hero: 0.6,
     augment: 0.7,
+    tribal: 1.0 / 3.0,
     unit: 0.5,
     ties: 0.08,
     traps: 0.5,
     fields: 0.5,
+    springs: 0.5,
     alike: 0.15,
     errors: 2.0,
 };
@@ -69,10 +80,12 @@ pub const DAILY: Targets = Targets {
     met: 0.05,
     hero: 0.8,
     augment: 0.9,
+    tribal: 0.4,
     unit: 0.6,
-    ties: 0.11,
+    ties: 0.1,
     traps: 0.5,
     fields: 0.5,
+    springs: 0.5,
     alike: 0.3,
     errors: 3.0,
 };
@@ -105,7 +118,18 @@ pub fn missed(report: &Report, targets: &Targets, dealt: bool) -> Vec<String> {
 pub fn missed_dealt(report: &Report, targets: &Targets) -> Vec<String> {
     let middle = (report.seats as f64 + 1.0) / 2.0;
     let of = |what: &str, rows: &[Row], most: f64| astray(what, rows, middle, most, targets.errors);
+    let offers = &report.tribe_offers;
+    let shown = offers.all.max(offers.kept).max(offers.swapped);
+    let told = report.games * report.seats;
+    let tribal = (told >= SEATS_MIN as usize && shown > targets.tribal).then(|| {
+        let most = 100.0 * targets.tribal;
+        format!(
+            "seats shown a tribe augment: {:.1}%, {most:.0}% at most",
+            100.0 * shown
+        )
+    });
     [
+        tribal.into_iter().collect(),
         of("tribe", &report.leans, targets.tribe),
         of("hero", &report.heroes, targets.hero),
         of("augment", &report.augments, targets.augment),
@@ -140,7 +164,11 @@ pub fn missed_own(report: &Report, targets: &Targets) -> Vec<String> {
         )
     };
     for (stands, miss) in [
-        most_of("fights tied", report.ties, targets.ties),
+        most_of(
+            &format!("fights tied from round {TIES_FROM} on"),
+            report.later_ties,
+            targets.ties,
+        ),
         least_of(
             "seats that bought a Trap",
             report.backrow_use.traps,
@@ -164,11 +192,16 @@ pub fn missed_own(report: &Report, targets: &Targets) -> Vec<String> {
     ] {
         hold(stands, miss);
     }
+    for row in report.field_traps.iter().filter(|row| row.combats >= COMBATS_MIN) {
+        let what = format!("combats {} springs in", row.name);
+        let (stands, miss) = least_of(&what, row.share, targets.springs);
+        hold(stands, miss);
+    }
     let told: u32 = report.tribes.iter().map(|row| row.seats).sum();
-    for row in &report.tribes {
+    for row in report.tribes.iter().filter(|_| told >= SEATS_MIN) {
         let (stands, miss) = least_of(
             &format!("last warbands of {}", row.name),
-            f64::from(row.seats) / f64::from(told.max(1)),
+            f64::from(row.seats) / f64::from(told),
             targets.met,
         );
         if !stands {

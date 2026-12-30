@@ -3,6 +3,8 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { BgCardView } from "@jackioh/run";
+
 import { resetFxSettingsForTests, setFxSettings } from "../../fx/settings.ts";
 import BattlegroundsScreen from "../BattlegroundsScreen.tsx";
 import { BattlegroundsContext } from "../store.ts";
@@ -13,6 +15,7 @@ import { onShopEvent } from "./events.ts";
 const animate = vi.fn(() => ({ finished: new Promise<void>(() => undefined) }) as unknown as Animation);
 const wanted = card("bg-spikey-steven", { gold: 3 });
 const units = [wanted];
+const lanes = (own: BgCardView): (BgCardView | null)[] => [own, null, null, null, null];
 const base = shopView();
 const before = { ...base, own: { ...base.own, shop: { ...base.own.shop, units } } };
 const bought = { ...before, own: { ...before.own, hand: [wanted], shop: { ...before.own.shop, units: [] } } };
@@ -51,6 +54,23 @@ describe("R9950000 the shop's motion", () => {
     expect(screen.getByTestId(bgTestid.card(wanted.uid)).closest(".bg-hand")).not.toBeNull();
     expect(document.querySelector(".bg-stage")?.getAttribute("aria-hidden")).toBe("true");
     expect(document.querySelector(".bg-stage button")).toBeNull();
+  });
+
+  it("R9965003 a Unit eaten out of the shop flies to the one that ate it", () => {
+    const store = open();
+    const eater = card("bg-a-wee-whelp");
+    const beside = { ...before, own: { ...before.own, board: lanes(eater) } };
+    act(() => {
+      store.set({ view: beside });
+    });
+    const [flown, heard] = [flights(), [] as unknown[]];
+    const stop = onShopEvent((event) => heard.push(event));
+    act(() => {
+      store.set({ view: { ...beside, own: { ...beside.own, shop: { ...beside.own.shop, units: [] }, board: lanes({ ...eater, attack: 9, health: 9 }) } } });
+    });
+    stop();
+    expect(heard).toEqual([{ type: "eat", card: wanted, by: eater.uid }]);
+    expect(flights()).toBe(flown + 1);
   });
 
   it.each(["reduced motion", "a hidden page"])("R9950000 nothing moves under %s, and the event is told all the same", (why) => {

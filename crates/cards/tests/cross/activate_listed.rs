@@ -1652,7 +1652,7 @@ mod m80_aluneth {
     }
 }
 
-/// R3996002: M #47 eats the enemy Unit, keeping its instance; the base face then freezes itself.
+/// R3996002, R10232005: M #47 eats the enemy Unit with its attack, keeping its instance, and freezes nothing.
 mod m_n47_taotie {
     use super::*;
 
@@ -1666,17 +1666,18 @@ mod m_n47_taotie {
         activate_listed(&mut s, TAOTIE, any);
         s.expect_in_zone(meal.as_str(), "gone");
         s.expect_in_zone(id.as_str(), "field");
-        assert_eq!(s.card(id.as_str()).frozen.is_some(), !radiant, "only the base face freezes itself");
+        assert!(s.card(id.as_str()).frozen.is_none(), "neither face freezes itself");
+        assert!(s.card(id.as_str()).exertion.attacked, "the meal is its attack");
         assert!(listed(&s, &id).is_empty(), "once a turn");
     }
 
     #[test]
-    fn r3996002_base_eats_an_enemy_unit_then_freezes_itself() {
+    fn r3996002_r10232005_base_eats_an_enemy_unit_with_its_attack() {
         devours(false);
     }
 
     #[test]
-    fn r3996002_radiant_eats_an_enemy_unit() {
+    fn r3996002_r10232005_radiant_eats_an_enemy_unit_with_its_attack() {
         devours(true);
     }
 }
@@ -2291,7 +2292,7 @@ mod stinkyscape {
         activate_listed(&mut s, "stinkyscape-116", any);
         let credits = |player: PlayerId| s.state().players[player].market_credits.unwrap_or(0);
         // R9131015: the opponent's, then its controller's.
-        assert_eq!((credits(P2), credits(P1)), (10, if radiant { 40 } else { 20 }));
+        assert_eq!((credits(P2), credits(P1)), (8, if radiant { 32 } else { 16 }));
     });
 
     mod plus {

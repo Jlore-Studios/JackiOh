@@ -1,0 +1,118 @@
+/* The modes' art (ModeArt.tsx): a picture that fills whatever window holds it, and the scene behind a mode's screen. */
+
+.mode-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--pal-black);
+  overflow: hidden;
+}
+
+.mode-art__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 52%;
+  animation: mode-art-in calc(var(--motion-slow) * 2) var(--ease-out) both;
+}
+
+/* The light that crosses a foil card as it is tilted, once as the picture comes in: a mask on a flat color, as
+   every shade here is, never a background gradient (surfaces.test.ts). */
+.mode-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--pal-white) 26%, transparent);
+  -webkit-mask-image: linear-gradient(105deg, transparent 42%, var(--pal-black) 50%, transparent 58%);
+  mask-image: linear-gradient(105deg, transparent 42%, var(--pal-black) 50%, transparent 58%);
+  transform: translateX(-100%);
+  animation: mode-art-sheen calc(var(--motion-slow) * 2) var(--motion-fast) var(--ease-out) both;
+  pointer-events: none;
+}
+
+@keyframes mode-art-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes mode-art-sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* --- the scene behind a mode's own screen ------------------------------------------------------ */
+
+.mode-scene {
+  position: fixed;
+  inset: 0 0 0 var(--shell-start, 0px);
+  pointer-events: none;
+}
+
+.mode-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--pal-black) 78%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, var(--pal-black) 0%, color-mix(in srgb, var(--pal-black) 30%, transparent) 45%, color-mix(in srgb, var(--pal-black) 75%, transparent) 100%);
+  mask-image: linear-gradient(180deg, var(--pal-black) 0%, color-mix(in srgb, var(--pal-black) 30%, transparent) 45%, color-mix(in srgb, var(--pal-black) 75%, transparent) 100%);
+}
+
+.mode-scene > .mode-art::after {
+  content: none;
+}
+
+.menu-shell__main:has(> .mode-scene) .tavern.app-shell {
+  background: none;
+}
+
+.menu-shell__main:has(> .mode-scene) .tavern.app-shell::before {
+  content: none;
+}
+
+/* The mode's words beside its screen's title, where the bar has the room. */
+:is(.app-shell, .screen-nav) .mode-tag {
+  margin: 0;
+  color: color-mix(in srgb, var(--pal-white) 82%, transparent);
+  font-family: var(--font-display);
+  font-size: var(--type-xl);
+  line-height: max(1.15, var(--line-floor, 0));
+}
+
+@media (max-width: 899px) {
+  :is(.app-shell, .screen-nav) .mode-tag {
+    display: none;
+  }
+}
+
+/* --- the wait for an opponent ------------------------------------------------------------------ */
+
+.waiting-line {
+  margin: 0;
+  color: var(--pal-brass-200);
+  font-family: var(--font-display);
+  font-size: var(--type-3xl);
+  font-weight: var(--weight-bold);
+  line-height: max(1.15, var(--line-floor, 0));
+  animation: waiting-line-in var(--motion-slow) var(--ease-out) both;
+}
+
+@keyframes waiting-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-art__image,
+  .mode-art::after,
+  .waiting-line {
+    animation: none;
+  }
+}

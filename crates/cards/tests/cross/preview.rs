@@ -54,10 +54,16 @@ const KYS_FFT: &str = "felinorsvshumans-091";
 /// R280 formula cards of Felinors vs Humans (R5235000).
 const FELINORS_VS_HUMANS_R280: [&str; 1] = [KYS_FFT];
 
-/// R9249053: the Battlegrounds rewrites of S #133 and S+ #101, on their originals' scripts, of S+ #3, which acts
-/// once a stay, and of C #88.
-const BATTLEGROUNDS_PREVIEWED: [&str; 4] =
-    ["battlegrounds-029", "battlegrounds-032", "battlegrounds-037", "battlegrounds-058"];
+/// R9249053: the Battlegrounds rewrites of S #133 and S+ #101, on their originals' scripts, and of S+ #3, which
+/// acts once a stay.
+const BATTLEGROUNDS_PREVIEWED: [&str; 6] = [
+    "battlegrounds-029",
+    "battlegrounds-032",
+    "battlegrounds-037",
+    "battlegrounds-071",
+    "battlegrounds-076",
+    "battlegrounds-083",
+];
 
 /// Meditative previewing cards: #8 and #40 Feng Shui (R280, R982).
 const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
@@ -229,7 +235,6 @@ const LIVE_COUNTS: [&str; 74] = [
     "stinkyscapeplus-080",
     "stinkyscapeplus-086",
     "stinkyscapeplus-087",
-    "stinkyscapeplus-088",
     "stinkyscapeplus-092",
     "stinkyscapeplus-101",
     "stinkyscapeplus-161",
@@ -251,6 +256,7 @@ const LIVE_COUNTS: [&str; 74] = [
     "battlegrounds-019",
     "battlegrounds-046",
     "battlegrounds-057",
+    "battlegrounds-090",
 ];
 /// R8855000: of `LIVE_COUNTS`, those whose Radiant face has nothing to count.
 const LIVE_ON_BASE_ONLY: [&str; 4] =

@@ -554,6 +554,20 @@ button.modifier-badge[data-open="true"] {
   font-variant-numeric: tabular-nums;
 }
 
+/* #10171: the tray prints its locked and hindered counts in text beside the base count, so a touch
+   player with no hover reads the same words the title names. Scoped to a tray that holds the words,
+   so a tray with both counts at zero is exactly what it was: the wrap below never applies to it. */
+.mana:has(.mana-marks) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.mana-marks {
+  color: var(--pal-ink-200);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+
 /* R1223: the credit line beside the tray — what can still be borrowed, what is owed, used or not. */
 .mana-credit {
   display: inline-flex;
@@ -1482,6 +1496,23 @@ button.modifier-badge[data-open="true"] {
   background: transparent;
 }
 
+/* R10308004: a wide Unit's picture is stretched over the zones it fills, not cropped to them. The art is a
+   square of the portrait's height, whole, pulled sideways until it is the portrait's width. Every picture
+   covers its own box (`background-size: cover`, and `slice` in a painted one), so only a transform distorts
+   it; `scale` leaves `transform` to the art's own motion. The name, the gems and the chips keep their shape. */
+.zone[data-wide="anchor"] > .card .cf-portrait {
+  container-type: size;
+}
+
+.zone[data-wide="anchor"] > .card .cf-portrait > .cf-art {
+  position: absolute;
+  top: 0;
+  left: calc((100cqw - 100cqh) / 2);
+  width: 100cqh;
+  height: 100cqh;
+  scale: tan(atan2(100cqw, 100cqh)) 1;
+}
+
 /* R5053000, R9762003: such a Unit in Defense Position lies on its side across the same zones. The quarter
    turn (Card.tsx) spins a card about its own centre, so the card's box is the footprint with its sides
    swapped (its rows wide, its lanes tall) and centered on the footprint's center, and `--def-scale` is
@@ -2211,11 +2242,12 @@ button.modifier-badge[data-open="true"] {
    effects layer is named by its own mark. After a mark on `.game`, a bare `*` made Chromium restyle
    the whole game each time the mark changed. `data-paused` is doubled to keep the (0,3,0) weight:
    lighter, it ties with fx.css's `animation:` shorthands, which set the play state back to running,
-   or loses to them. */
-.game[data-hit-stop="true"] .board [data-animating],
+   or loses to them. R10182000: a lunge in flight is not paused. It goes home under the hit it landed,
+   and the queue drops its mark on time whether or not it was frozen on the way. */
+.game[data-hit-stop="true"] .board [data-animating]:not([data-animating="attackDeclared"]),
 .game[data-hit-stop="true"] .board .damage-pop,
 .game[data-hit-stop="true"] .board,
-.game[data-hit-stop="true"] .board [data-testid^="card-"],
+.game[data-hit-stop="true"] .board [data-testid^="card-"]:not([data-animating="attackDeclared"]),
 .fx-layer[data-paused][data-paused="true"] *,
 .game[data-hit-stop="true"]::after {
   animation-play-state: paused;
@@ -3593,6 +3625,39 @@ button.modifier-badge[data-open="true"] {
   .seat > .mana .mana-text {
     font-size: var(--type-xl-em);
     line-height: 1;
+  }
+
+  /* #10171: on a roomy layout the words take a second line under the crystals and the count, at the
+     tray's small type, with the credit chip standing to their right; the block padding comes off so
+     the tray keeps its height. Scoped to a tray that holds the words, so nothing moves without them. */
+  .seat > .mana:has(.mana-marks) {
+    display: inline-grid;
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    column-gap: var(--space-3);
+    row-gap: 0;
+    padding-block: 0;
+  }
+
+  .seat > .mana:has(.mana-marks) > .crystals {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .seat > .mana:has(.mana-marks) > .mana-text {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .seat > .mana:has(.mana-marks) > .mana-credit {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .seat > .mana:has(.mana-marks) > .mana-marks {
+    grid-column: 1 / span 2;
+    grid-row: 2;
   }
 
   /* Your hand's cards are drawn 1.3 to 1.5 times the field's here, so their type comes up to

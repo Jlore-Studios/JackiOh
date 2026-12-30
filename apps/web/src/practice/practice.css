@@ -286,7 +286,7 @@
   padding: 16px 18px;
   border: 1px solid color-mix(in srgb, var(--tavern-brass) 30%, transparent);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--tavern-wood-deep) 72%, transparent);
+  background: var(--bg-raised);
 }
 
 /* R923000: the sandbox checkbox, beside Start, with its note under its label. */
@@ -1047,7 +1047,7 @@
     padding: 14px;
     border: 1px solid color-mix(in srgb, var(--tavern-brass) 30%, transparent);
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--tavern-wood-deep) 72%, transparent);
+    background: var(--bg-raised);
   }
 
   .practice-tiers {
@@ -1110,7 +1110,7 @@
     padding: 14px 18px;
     border: 1px solid color-mix(in srgb, var(--tavern-brass) 30%, transparent);
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--tavern-wood-deep) 72%, transparent);
+    background: var(--bg-raised);
   }
 }
 

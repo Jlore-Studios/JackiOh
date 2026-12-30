@@ -1,23 +1,25 @@
 // The viewer's place: once they are out, with the others still playing, and at the end of the game, when everyone's
 // place, hero, last warband and augments are shown (R9261002).
 
-import { useContext, useEffect, useRef, type ReactElement, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, type ReactElement, type ReactNode } from "react";
 
 import type { BgRivalView, BgView } from "@jackioh/run";
 
+import { TheirCopy } from "../cards/loadouts.ts";
 import { rowGroup } from "../game/placeWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { Standings, seatName } from "./Standings.tsx";
 import { AugmentIcon } from "./bgIcons.tsx";
-import { WarbandRow } from "./Warband.tsx";
+import { WarbandRow, rowsOf } from "./Warband.tsx";
 import { Bartender } from "./bartender/Bartender.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
 import { seatState } from "./heroState.ts";
 import { SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
+import { useSeatLoadout } from "./wear.ts";
 
 export type FinalScreenProps = {
   /** Absent where there is no other game to start. */
@@ -56,6 +58,8 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
   const { heroes, augments } = bgContent();
   const hero = seat.hero === undefined ? undefined : heroes[seat.hero];
   const { finish } = seat;
+  const rows = rowsOf(finish ?? { units: [], backrow: [] });
+  const wear = useSeatLoadout(seat.seat);
   const key = bgTestid.placed(seat.seat);
   const side = viewer === null && seat.seat === view.seat ? "you" : "opponent";
   const picked = (finish?.augments ?? []).flatMap((id) => (augments[id] === undefined ? [] : [{ id, name: t(augments[id].name) }]));
@@ -71,15 +75,17 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
         <p>{[...(seat.bot === true ? [t("Bot")] : []), ...(hero === undefined ? [] : [entryName(hero)])].join(" · ")}</p>
       </div>
       <div className="bg-placed__band">
-        <WarbandRow name={rowGroup(side, "units")} cards={finish?.units ?? []} of={`${key}-units`} />
-        <WarbandRow name={rowGroup(side, "backrow")} cards={finish?.backrow ?? []} of={`${key}-backrow`} />
+          <TheirCopy loadout={wear}>
+            <WarbandRow name={rowGroup(side, "units")} cards={rows.units} of={`${key}-units`} />
+            <WarbandRow name={rowGroup(side, "backrow")} cards={rows.backrow} of={`${key}-backrow`} />
+          </TheirCopy>
         {(finish?.units.length ?? 0) + (finish?.backrow.length ?? 0) === 0 && <p className="bg-placed__none">{t("No warband")}</p>}
       </div>
       {picked.length > 0 && (
         <ul className="bg-placed__augments" aria-label={t("Augments")}>
           {picked.map(({ id, name }, index) => (
             <li key={index}>
-              <AugmentIcon id={id} size="sm" />
+              <AugmentIcon id={id} size="sm" numbers={seat.seat === view.seat ? view.own.augmentNumbers : undefined} />
               <span>{name}</span>
             </li>
           ))}
@@ -99,6 +105,29 @@ function Places({ result, ...ways }: FinalScreenProps): ReactElement {
   useEffect(() => {
     list.current?.focus({ preventScroll: true });
   }, []);
+  // Its lowest places are under the window's foot: it opens as far down as the viewer's own reaches, and stays so while
+  // the header grows over it (the bartender's line), until the viewer takes the list in hand.
+  useLayoutEffect(() => {
+    const box = list.current;
+    const own = box?.querySelector<HTMLElement>('[data-self="true"]') ?? null;
+    if (box === null || own === null || !seated) return;
+    const reach = (): void => {
+      const under = own.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom;
+      if (under > 0) box.scrollTop += under;
+    };
+    reach();
+    if (typeof ResizeObserver === "undefined") return;
+    const sized = new ResizeObserver(reach);
+    sized.observe(box);
+    const taken = new AbortController();
+    for (const kind of ["wheel", "pointerdown", "keydown"]) {
+      box.addEventListener(kind, () => sized.disconnect(), { passive: true, signal: taken.signal });
+    }
+    return () => {
+      sized.disconnect();
+      taken.abort();
+    };
+  }, [seated]);
   const seats = [...view.seats].sort((a, b) => (a.place ?? 0) - (b.place ?? 0));
   return (
     <div className="bg-final" data-testid={bgTestid.place}>

@@ -15,6 +15,7 @@
 // (CLAUDE.md rule 7): the art reads a card's id, never anything hidden.
 
 import { hashId, round2, seededRandom } from "./hash.ts";
+import type { DIORAMAS } from "./dioramas/table.ts";
 import type { drawFigure, FigureLook, PoseId, FigurePartId } from "./figureKit.ts";
 import type { ShowcaseFamily } from "./pictures.ts";
 import type { ArtSpec, RidgeRole } from "./procedural.ts";
@@ -270,16 +271,16 @@ export type ScenePainters = {
 };
 
 /**
- * The four tables a scene is drawn from, and the painters (#9112). They reach the client in a chunk `loadSceneData()`
- * (`sceneLoader.ts`) fetches beside the engine module, so the first load carries none of the kits,
- * recipes or painters (#4222). `scene.ts` keeps the API, the types and the small constants; the data arrives
- * here through `installSceneData`.
+ * The four tables a scene is drawn from, the painters (#9112) and the Mythics' dioramas (#3499). They reach the client in
+ * a chunk `loadSceneData()` (`sceneLoader.ts`) fetches beside the engine module, so the first load carries none of them
+ * (#4222). `scene.ts` keeps the API, the types and the small constants; the data arrives here through `installSceneData`.
  */
 export type SceneTables = ScenePainters & {
   readonly SCENE_KIT: typeof SCENE_KIT;
   readonly SCENE_RECIPES: typeof SCENE_RECIPES;
   readonly ALT_SCENE_RECIPES: typeof ALT_SCENE_RECIPES;
   readonly drawFigure: typeof drawFigure;
+  readonly DIORAMAS: typeof DIORAMAS;
 };
 
 let installed: SceneTables | null = null;
@@ -310,6 +311,11 @@ function tables(name: string): SceneTables {
 /** #9112: the painters, for `caller` to draw with; throws before `loadSceneData()`, as `sceneRecipeOf` does. */
 export function scenePainters(caller: string): ScenePainters {
   return tables(caller);
+}
+
+/** #3499: every Mythic's diorama (dioramas/table.ts), or null before `loadSceneData()`. */
+export function installedDioramas(): SceneTables["DIORAMAS"] | null {
+  return installed?.DIORAMAS ?? null;
 }
 
 /**

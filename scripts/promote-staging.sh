@@ -9,7 +9,7 @@
 #               each push of it to https://staging.jackioh.com.
 #   _production promote-production.yml's: the commit of staging whose super run passed every gating
 #               job (super.yml runs on staging, scripts/promote-production.sh), at most once every
-#               PROMOTE_EVERY_MINUTES and at least once a day.
+#               PROMOTE_EVERY_MINUTES (a day) unless a person asks.
 # main moves many times an hour, so a gate that tests main chases a moving target; staging holds
 # still between moves, which gives the super run one commit to pass and the night bot one commit to
 # fix.
@@ -116,6 +116,10 @@ trap 'echo "::error::scripts/promote-staging.sh line $LINENO: \`$BASH_COMMAND\` 
 # run that ran only its report-only half, which neither the freeze nor a promotion reads.
 : "${GATING_HALF:=halves=gating}"
 : "${REPORT_ONLY_RUN:=super (report-only)}"
+# The token that starts the super run: the bot's (promote-staging.yml), because GitHub wakes no
+# workflow on the completion of a run the Actions token started, and promote-production.yml waits for
+# exactly that wake-up.
+: "${DISPATCH_TOKEN:=${GH_TOKEN:-}}"
 : "${GATE_TITLE:=CI: daily super run failed}"
 : "${BOT_LOGIN:=jgoetzmann-bot}"
 : "${REPORT_GRACE_MINUTES:=15}"
@@ -167,6 +171,16 @@ green() {
 # Seconds since the epoch of an ISO 8601 time.
 epoch() { jq -rn --arg t "$1" '$t | sub("\\.[0-9]+"; "") | fromdateiso8601'; }
 
+# Starts super.yml on staging with the arguments given, as DISPATCH_TOKEN; when GitHub refuses that
+# token, as GH_TOKEN: the run then tests staging all the same, and production takes it on a later
+# wake-up (a green CI run on main).
+start_super() {
+  GH_TOKEN=$DISPATCH_TOKEN gh workflow run "$SUPER_WORKFLOW" --ref "$STAGING_BRANCH" "$@" && return 0
+  [ "$DISPATCH_TOKEN" != "${GH_TOKEN:-}" ] || return 1
+  gh workflow run "$SUPER_WORKFLOW" --ref "$STAGING_BRANCH" "$@" || return 1
+  echo "::warning::The bot's token could not start the super run on $STAGING_BRANCH, so the Actions token did: its completion does not wake promote-production.yml."
+}
+
 # Starts the super run's gating half on staging's commit. A dispatch runs the workflow file of the
 # commit it tests, and GitHub refuses an input that file does not declare: a staging commit from before
 # #6016 has no `halves`, so the run is then started whole, as it was before (a frozen staging would
@@ -176,9 +190,9 @@ epoch() { jq -rn --arg t "$1" '$t | sub("\\.[0-9]+"; "") | fromdateiso8601'; }
 # that has no gating run.
 test_staging() {
   local what="the super run's gating half"
-  if ! gh workflow run "$SUPER_WORKFLOW" --ref "$STAGING_BRANCH" -f "$GATING_HALF"; then
+  if ! start_super -f "$GATING_HALF"; then
     what="the whole super run (its gating half alone did not start)"
-    if ! gh workflow run "$SUPER_WORKFLOW" --ref "$STAGING_BRANCH"; then
+    if ! start_super; then
       echo "::warning::Could not start the super run on $STAGING_BRANCH; the next run of this while frozen, or super.yml's daily cron, starts it."
       return 0
     fi

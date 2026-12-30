@@ -85,7 +85,11 @@ reads of them without drawing lives in three small modules that import no painte
 - `starshipParts.ts`: `StarshipArt` with `starshipArtOf` and `starshipArtKey`, the names' designs
   (`STARSHIP_DESIGN_NAMES`) and each piece's module (`STARSHIP_MODULE_IDS`, `starshipModuleOf`).
 
-A module the entry loads imports these, never a painter: `net/first-load.test.ts` fails on one that does.
+The Mythics' dioramas load with them too (#3499): `dioramas/table.ts` lists every card's, `sceneData.ts` alone imports it,
+and `dioramas/index.ts` reads it through scene.ts's `installedDioramas`, so `dioramaOf` is null for every card before the
+tables are in.
+
+A module the entry loads imports these, never a painter or `dioramas/table.ts`: `net/first-load.test.ts` fails on one that does.
 
 ## The Stinkyscape set's own art
 
@@ -198,7 +202,7 @@ A card on the board moves its art too, and answers the player (`artLive.ts`, `ar
 - **The reactions.** Hover or focus: the subject turns and leans toward the pointer (`--art-aim-x`/`-y` from
   `aimOf`), the motes scatter and settle. Keyboard focus alone, which has no pointer coordinate, uses a subtle fixed
   upper-right pose; the pointer's place wins while both are on the face. Press: the subject flinches (`scale`) and
-  springs back on the overshoot curve. `attackDeclared`: the subject swings on the attack's own `--fx-lunge-x/y` and
+  springs back on the overshoot curve. `attackDeclared`: the subject swings on the attack's own `--fx-lunge-x/y`, as long as the lunge and peaking on its contact (`--lunge-ms`, R10182000), and
   the motes fire. All in `rotate`, `translate`, `scale` and `opacity`, inside the reduced-motion gate, with
   `motion.css`'s times and curves.
 - **The marks.** A Unit's art wears a glow in its card's theme colour when buffed (`--art-glow`) and frost when

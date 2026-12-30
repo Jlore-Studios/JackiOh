@@ -5,17 +5,24 @@
 //! countered card; the cast still resolves from the graveyard. Radiant reads a copy off the countered card before the counter
 //! moves it, keeping its face (R57).
 //! R8973000: the Radiant copy keeps the Spell's printed numbers.
+//! R10123000 (REVIEW A3.6): kept by a Fuse (C+ #74), its text answers a card once a turn; `script_before_10123`
+//! is for replays (R767000).
 
 use jackioh_engine::prelude::*;
 
+use crate::scripts::stinkyscape::c023_warp_disruptor::{remember_answered, unanswered};
+
 pub const ID: &str = "infiniteassault-240";
 
-fn opponents_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<Announced> {
+fn opponents_spell(ctx: &EffectContext<'_>, event: &GameEvent, once: bool) -> Option<Announced> {
     let GameEvent::CardAnnounced { player, instance_id, card_type, .. } = event else {
         return None;
     };
     if *player == ctx.controller || *card_type != CardType::Spell {
         return None;
+    }
+    if once {
+        unanswered(ctx, Some(instance_id.clone()))?;
     }
     let card = find_instance(&*ctx.state, instance_id)?;
     Some(Announced { instance_id: instance_id.clone(), def_id: card.def_id.clone(), radiant: card.radiant })
@@ -27,20 +34,24 @@ struct Announced {
     radiant: bool,
 }
 
-fn unpatched(radiant: bool) -> Script {
+fn unpatched(radiant: bool, once: bool) -> Script {
     Script {
         triggers: vec![TriggerDef::new(
             "unpatched",
             &[GameEventType::CardAnnounced],
             move |ctx, event| {
-                let Some(announced) = opponents_spell(ctx, event) else {
+                let Some(announced) = opponents_spell(ctx, event, once) else {
                     return vec![];
                 };
                 let card = json!({ "of": "instance", "instanceId": announced.instance_id });
-                let mut effects = vec![counter_play(json_as(json!({
+                let mut effects = Vec::new();
+                if once {
+                    effects.push(remember_answered(ctx, &announced.instance_id));
+                }
+                effects.push(counter_play(json_as(json!({
                     "to": "thief",
                     "target": card.clone(),
-                })))];
+                }))));
                 if radiant {
                     effects.push(add_to_hand(json_as(json!({
                         "defId": announced.def_id,
@@ -52,13 +63,18 @@ fn unpatched(radiant: bool) -> Script {
                 effects
             },
         )
-        .with_when(|ctx, event| opponents_spell(ctx, event).is_some())],
+        .with_when(move |ctx, event| opponents_spell(ctx, event, once).is_some())],
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
-    CardScripts { base: unpatched(false), radiant: unpatched(true) }
+    CardScripts { base: unpatched(false, true), radiant: unpatched(true, true) }
+}
+
+/// R767000, R10123000: it answered every announce of a card.
+pub fn script_before_10123() -> CardScripts {
+    CardScripts { base: unpatched(false, false), radiant: unpatched(true, false) }
 }
 
 #[cfg(test)]

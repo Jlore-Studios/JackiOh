@@ -2,14 +2,17 @@
 // standing down one side and what is said and pressed down the other. Everything is dragged or tapped, and both ask
 // through `moves.ts`; the crate answers, a refusal in words. Each part is a component of `shop/`, on `shop/table.ts`.
 
-import { useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 
-import { useLocale } from "../i18n/i18n.ts";
+import type { BgHero, BgView } from "@jackioh/run";
+
+import { t, useLocale } from "../i18n/i18n.ts";
 import { AugmentPick } from "./AugmentPick.tsx";
 import BgDrag from "./BgDrag.tsx";
 import { FindPick } from "./FindPick.tsx";
 import { OwnHero } from "./OwnHero.tsx";
 import { Standings } from "./Standings.tsx";
+import { HeldCard } from "./BgCard.tsx";
 import { entryName } from "./face.ts";
 import { Backdrop } from "./shop/Backdrop.tsx";
 import { HandRow } from "./shop/HandRow.tsx";
@@ -21,8 +24,16 @@ import { ReadyButton, ShopHead } from "./shop/ShopHead.tsx";
 import { ShopRow } from "./shop/ShopRow.tsx";
 import { TavernBar } from "./shop/TavernBar.tsx";
 import { ShopMotion } from "./shop/motion.tsx";
-import { heldName, ShopContext, useShopTable } from "./shop/table.ts";
+import { carriedBy, heldRows, ShopContext, useShopTable } from "./shop/table.ts";
 import "./shop/shop.css";
+
+/** What a drag's ghost draws: the card as it lay, or the hero power's name. */
+function ghostFace(view: BgView, hero: BgHero | undefined, what: string): ReactNode {
+  const source = carriedBy(view, what);
+  if (source === null) return null;
+  if (source.on === "power") return <span className="bg-ghost__name">{t(hero?.power.name ?? "")}</span>;
+  return <HeldCard card={source.card} table={source.on !== "hand"} own={source.on !== "shop"} />;
+}
 
 export function ShopScreen(): ReactElement {
   useLocale();
@@ -34,11 +45,21 @@ export function ShopScreen(): ReactElement {
   const [find] = own.finds;
   const findKey = find?.options[0]?.uid ?? null;
   const steppedAway = find !== undefined && waiting === findKey;
+  /** The round whose augments the viewer stepped away from. */
+  const [offerWaits, setOfferWaits] = useState<number | null>(null);
+  const offerAway = own.offer !== null && offerWaits === view.round;
+  const reopen = (open: () => void) => () => {
+    hush();
+    open();
+  };
+  const openOffer = reopen(() => {
+    setOfferWaits(null);
+  });
 
   return (
     <ShopContext.Provider value={table}>
       <ShopMotion view={view}>
-        <Backdrop />
+        <Backdrop seat={view.seat} />
         <Standings view={view} />
         <ShopHead />
         <TavernBar />
@@ -51,19 +72,20 @@ export function ShopScreen(): ReactElement {
         />
         <HandRow />
         <ShopBar
+          onAugment={offerAway ? openOffer : null}
           onFind={
-            steppedAway
-              ? () => {
+            steppedAway && own.offer === null
+              ? reopen(() => {
                   setWaiting(null);
-                }
+                })
               : null
           }
         />
-        <ReadyButton />
+        <ReadyButton onOwed={offerAway ? openOffer : null} />
         <Purse />
       </ShopMotion>
 
-      <BgDrag onDrop={drop} onLift={lift} nameOf={(what) => heldName(view, hero, what)} />
+      <BgDrag onDrop={drop} onLift={lift} ghostOf={(what) => ghostFace(view, hero, what)} rowsFor={(what) => heldRows(view, what)} />
       {heroOpen && hero !== undefined && (
         <OwnHero
           hero={hero}
@@ -74,7 +96,15 @@ export function ShopScreen(): ReactElement {
         />
       )}
       {own.offer !== null ? (
-        <AugmentPick offer={own.offer} />
+        !offerAway && (
+          <AugmentPick
+            offer={own.offer}
+            onClose={() => {
+              setOfferWaits(view.round);
+              hush();
+            }}
+          />
+        )
       ) : (
         find !== undefined &&
         !steppedAway && (

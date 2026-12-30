@@ -14,6 +14,7 @@ import { openedPack } from "../../../apps/web/src/packs/fixtures.ts";
 import { PackScene } from "../../../apps/web/src/packs/PackOpening.tsx";
 import { GRANT_BEFORE_MS, GRANT_TAKEOVER_SHORT_MS, PACK_TEAR_MS, packTestid } from "../../../apps/web/src/packs/packs.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { ts } from "../../support/testids.ts";
 
 const VIEWPORTS = [
@@ -27,6 +28,14 @@ const GRANTS: readonly GrantItem[] = [
   { cosmeticId: "version-full-art", cardId: "core-001", rarity: "Legendary" },
   { cosmeticId: "version-full-art-signed", cardId: "core-001", rarity: "Mythic", chase: true },
 ];
+/** R10042003: one account cosmetic of each kind a pack may hold, rarest last, each with no card to wear it. */
+const ARRIVALS = [
+  { look: "frame", item: { cosmeticId: "frame-ink", cardId: null, rarity: "Epic", name: "Ink" } },
+  { look: "picture", item: { cosmeticId: "picture-crown", cardId: null, rarity: "Epic", name: "Crown" } },
+  { look: "emote", item: { cosmeticId: "emote-crown", cardId: null, rarity: "Epic", name: "Crown" } },
+  { look: "hero", item: { cosmeticId: "portrait-gary", cardId: null, rarity: "Legendary", name: "Gary" } },
+  { look: "hero", item: { cosmeticId: "portrait-yile", cardId: null, rarity: "Mythic", name: "Yile" } },
+] as const satisfies readonly { look: string; item: GrantItem }[];
 const MYTHIC_GRANT: readonly GrantItem[] = [GRANTS[2]!];
 
 /** The scene as every caller holds it (PackOpening, CosmeticPacks, the Collection's views): dropped once it calls `onDone`. */
@@ -134,6 +143,37 @@ describe("R3349000 grant reveals", () => {
       cy.get(`${ts(packTestid.takeover)} [data-testid="fullscreen-art"]`).click();
       cy.get(".pack-slot").should("have.length", 5);
       cy.get(ts(packTestid.slot(0))).should("have.attr", "data-revealed", "false");
+    });
+  }
+
+  for (const vp of VIEWPORTS) {
+    it(`R10042003 a new hero, emote, picture and frame each arrive on screen at ${vp.label}`, () => {
+      cy.viewport(vp.width, vp.height);
+      mountGrants(
+        ARRIVALS.map(({ item }) => item),
+        () => undefined,
+      );
+      for (const [index, { look, item }] of ARRIVALS.entries()) {
+        cy.get(ts(grantTestid.item(index))).should("exist");
+        cy.get(ts(grantTestid.after(index)))
+          .should("have.attr", "data-look", look)
+          .and(($arrival) => {
+            const box = $arrival[0]!.getBoundingClientRect();
+            expect(box.width, `${item.cosmeticId}'s width`).to.be.greaterThan(0);
+            expect(box.left, `${item.cosmeticId}'s left`).to.be.at.least(0);
+            expect(box.right, `${item.cosmeticId}'s right`).to.be.at.most(vp.width);
+            expect(box.bottom, `${item.cosmeticId}'s bottom`).to.be.at.most(vp.height);
+          });
+        cy.get(ts(grantTestid.name(index))).should("contain.text", item.rarity);
+        cy.get(ts(grantTestid.scene)).should(($scene) => {
+          const scene = $scene[0]!;
+          expect(getComputedStyle(scene).overflowX, `${item.cosmeticId}'s scene does not scroll sideways`).to.eq("hidden");
+          expect(scene.clientHeight, `${item.cosmeticId}'s scene has no scrollbar under it`).to.eq(scene.offsetHeight);
+        });
+        evidenceShot(`shop-cosmetics/${vp.label}-reveal-${item.cosmeticId}`, { capture: "viewport" });
+        cy.get(ts(grantTestid.scene)).click();
+      }
+      cy.get(ts(grantTestid.scene)).should("not.exist");
     });
   }
 

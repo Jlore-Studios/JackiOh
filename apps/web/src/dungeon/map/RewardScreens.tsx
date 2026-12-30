@@ -2,13 +2,20 @@
 // extractions. Players read "relic"; the code keeps the run's word, artifact. Presentation only (rule 7): the run
 // answers every rule, and every word goes through `t()` at render.
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
 import type { RunContent, RunPackKind, RunPhase, RunState } from "@jackioh/run";
 import type { Tag } from "@jackioh/shared";
 
 import { readerTerms } from "../../cards/chinese.ts";
+import { pointerFrames } from "../../cards/pointerFrame.ts";
+import { resolveAnchor } from "../../fx/anchors.ts";
+import { FX_DEFAULT_SEED, FX_INTENSITY_SCALE } from "../../fx/constants.ts";
+import { capacityFor, createFxDirector, type FxDirector } from "../../fx/director.ts";
+import { defaultNow, defaultVisibility } from "../../fx/FxLayer.tsx";
 import { useFxSettings } from "../../fx/settings.ts";
+import { createSurface } from "../../fx/surface.ts";
+import type { FxShakeSink } from "../../fx/types.ts";
 import { reducedMotionNow } from "../../game/animations.ts";
 import { formatNumber, t } from "../../i18n/i18n.ts";
 import { keepCardsWord } from "../../game/countWords.ts";
@@ -18,6 +25,7 @@ import {
   DUNGEON_FILTER_PACK,
   DUNGEON_RANDOM_PACK,
   PACK_TEAR_MS,
+  packBurstCues,
 } from "../../packs/packs.ts";
 import PackObject from "../../packs/PackObject.tsx";
 import { useSetting } from "../../settings/store.ts";
@@ -191,6 +199,32 @@ function packTitle(keep: number): string {
   return keepCardsWord(keep);
 }
 
+const DUNGEON_NO_SHAKE: FxShakeSink = { apply: () => undefined, clear: () => undefined };
+
+/** R10190000: a tearing pack's place in the window, and the room it leaves in the page. */
+type TearFlight = { button: CSSProperties; room: CSSProperties };
+
+/**
+ * R10190000: the run's body scrolls, so it cuts whatever swells past it. The torn pack leaves that box for the window:
+ * `button` pins it where it lay and flies it to the window's center (run.css), and `room` keeps the page from moving.
+ */
+function tearFlight(button: HTMLElement): TearFlight {
+  const at = button.getBoundingClientRect();
+  const pack = (button.querySelector(".pack-object") ?? button).getBoundingClientRect();
+  const room = button.parentElement?.getBoundingClientRect() ?? at;
+  return {
+    button: {
+      left: at.left,
+      top: at.top,
+      width: at.width,
+      "--fly-x": `${String(window.innerWidth / 2 - (pack.left + pack.width / 2))}px`,
+      "--fly-y": `${String(window.innerHeight / 2 - (pack.top + pack.height / 2))}px`,
+      "--fly-ms": `${String(PACK_TEAR_MS)}ms`,
+    } as CSSProperties,
+    room: { minWidth: room.width, minHeight: room.height },
+  };
+}
+
 /** Exactly `keep` cards are kept, or none with a Skip passive. */
 export function PackScreen({ run, content, phase, send, opened }: PackScreenProps): ReactElement {
   const [selected, setSelected] = useState<readonly string[]>([]);
@@ -199,7 +233,39 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
   const panelReduces = useSetting("reduceMotion");
   const reduced = panelReduces || reducedMotionNow(fx);
   const instant = reduced || fx.intensity === "off";
+  const intensity: number = FX_INTENSITY_SCALE[fx.intensity];
   const [stage, setStage] = useState<"sealed" | "tearing" | "open">(() => (instant ? "open" : "sealed"));
+  const [flight, setFlight] = useState<TearFlight | null>(null);
+  const director = useRef<FxDirector | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const domRef = useRef<HTMLDivElement | null>(null);
+
+  // R10190000: the sealed tear plays through the packs' own burst builder, on the same director the
+  // shop's scene mounts, so both tears burst alike; the instant path mounts none and plays nothing. Its layer is
+  // mounted exactly while `instant` is false, whatever the stage: the burst flies on over the cards it uncovers, and
+  // turning effects on over an open pack finds the canvas.
+  useLayoutEffect(() => {
+    if (instant) return undefined;
+    const surface = createSurface(canvasRef.current!);
+    const created = createFxDirector({
+      surface,
+      domRoot: domRef.current!,
+      now: defaultNow,
+      frames: pointerFrames(),
+      visibility: defaultVisibility(),
+      measure: resolveAnchor,
+      shakeSink: DUNGEON_NO_SHAKE,
+      seed: FX_DEFAULT_SEED,
+      capacity: capacityFor(window.innerWidth),
+    });
+    director.current = created;
+    return () => {
+      if (director.current === created) director.current = null;
+      created.dispose();
+      surface?.dispose();
+    };
+  }, [instant]);
+
   useEffect(() => {
     if (stage !== "tearing") return undefined;
     const timer = window.setTimeout(() => {
@@ -217,18 +283,32 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
     });
   };
   const skip = hasSkipPassive(run, content);
+  // Keyed, so React keeps the one canvas from the tear to the cards.
+  const fxLayer = instant ? null : (
+    <div key="fx" className="fx-layer dungeon-run-pack-fx" data-fx="on" aria-hidden="true">
+      <canvas ref={canvasRef} className="fx-canvas" />
+      <div ref={domRef} className="fx-dom" />
+    </div>
+  );
   // The run already decided the cards, so this is its own tear, not the server-driven `PackScene`: the look
   // tears for `PACK_TEAR_MS`, then reveals the cards face up.
   if (stage !== "open") {
     return (
-      <section className="dungeon-run-pack" data-testid={dungeonMapTestid.packScreen}>
+      <section className="dungeon-run-pack" data-testid={dungeonMapTestid.packScreen} style={flight?.room}>
         <h2 className="dungeon-run-title">{packTitle(phase.keep)}</h2>
         <button
           type="button"
           className="dungeon-run-pack-tear"
           data-testid={dungeonMapTestid.packTear}
-          onClick={() => {
+          data-tearing={stage === "tearing" ? "true" : undefined}
+          style={flight?.button}
+          onClick={(event) => {
+            if (stage === "tearing") return;
+            setFlight(tearFlight(event.currentTarget));
             setStage("tearing");
+            director.current?.play(
+              packBurstCues(opened?.pack ?? DUNGEON_FILTER_PACK, dungeonMapTestid.packTearObject, intensity, PACK_TEAR_MS),
+            );
           }}
         >
           <PackObject
@@ -244,6 +324,7 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
           </PackObject>
           {opened?.boss === true ? <span className="dungeon-run-pack-tear__boss">{t("Boss")}</span> : null}
         </button>
+        {fxLayer}
       </section>
     );
   }
@@ -294,6 +375,7 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
           </button>
         ) : null}
       </FinishRow>
+      {fxLayer}
     </section>
   );
 }

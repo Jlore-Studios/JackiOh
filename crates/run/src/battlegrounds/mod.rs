@@ -17,6 +17,8 @@ pub mod call;
 pub mod combat;
 pub mod content;
 mod fights;
+mod glue;
+mod grow;
 mod lobby;
 mod offers;
 pub mod record;
@@ -38,6 +40,12 @@ mod combat_tests;
 #[cfg(test)]
 mod content_tests;
 #[cfg(test)]
+mod flexible_tests;
+#[cfg(test)]
+mod glue_card_tests;
+#[cfg(test)]
+mod glue_tests;
+#[cfg(test)]
 mod hero_tests;
 #[cfg(test)]
 mod human_felinor_tests;
@@ -50,6 +58,8 @@ mod record_tests;
 #[cfg(test)]
 mod saved_tests;
 #[cfg(test)]
+mod scam_tests;
+#[cfg(test)]
 mod shop_tests;
 #[cfg(test)]
 mod testing;
@@ -59,10 +69,12 @@ mod tribe_tests;
 mod view_tests;
 #[cfg(test)]
 mod walk_tests;
+#[cfg(test)]
+mod wording_tests;
 
 use std::collections::BTreeMap;
 
-use jackioh_engine::wire::Keyword;
+use jackioh_engine::wire::{AttackHealth, Keyword};
 use serde::{Deserialize, Serialize};
 
 pub use bot::{bg_bot_action, bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step, bg_bot_step};
@@ -74,10 +86,12 @@ pub use content::{
     BgSpell, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho, bg_content,
 };
 pub use fights::bg_survivor_tiers;
+pub use glue::{BgGain, BgGainTo};
 pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
 pub use offers::{bg_offer_of_tier, bg_offer_stands};
 pub use record::{BgCardCount, BgSeatRecord, BgStatKind, bg_record};
 pub use saved::{bg_content_version, bg_knows, bg_resumes};
+pub use shop::bg_pool_fault;
 pub use view::{
     BgCardView, BgConstants, BgFightView, BgFindView, BgFinish, BgFinishCard, BgOfferView, BgOwnView,
     BgRivalView, BgShopView, BgView, BgWatchTurn, bg_constants, bg_living, bg_shop_seconds, bg_view,
@@ -192,7 +206,7 @@ pub struct BgCard {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub radiant: bool,
-    /// Summoned in the shop: it holds no copy of the pool's and sells for 0.
+    /// Summoned in the shop: it holds no copy of the pool's and sells for 1 (R9941000).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub created: bool,
@@ -359,7 +373,7 @@ pub struct BgHeld {
 }
 
 /// `BgEffect::Standing`, held by a seat.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
     derive(ts_rs::TS),
@@ -368,6 +382,10 @@ pub struct BgHeld {
 #[serde(rename_all = "camelCase")]
 pub struct BgStanding {
     pub tribe: BgTribe,
+    /// More tribes that have it: a Unit of several has it once (R9965005).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgTribe>>", optional))]
+    pub also: Vec<BgTribe>,
     pub attack: i32,
     pub health: i32,
 }
@@ -521,6 +539,10 @@ pub struct BgSeat {
     /// Every augment shown, in order, each time it was (R9249008).
     pub seen_augments: Vec<String>,
     pub standing: Vec<BgStanding>,
+    /// What its Starship has for good (R9965002).
+    #[serde(skip_serializing_if = "glue::is_nothing")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<AttackHealth>", optional))]
+    pub starship: AttackHealth,
     pub later: Vec<BgLater>,
     pub next_combat: Vec<BgEffect>,
     pub backrow_less: i32,
@@ -625,13 +647,17 @@ pub struct BgFight {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub parts: Option<BgDamageParts>,
-    /// The lanes whose Unit died, by side; one that came back by Reborn died too.
+    /// The places whose Unit died, by side, numbered as `BgAction::Play`'s; one that came back by Reborn died too.
     pub fell: [Vec<i32>; 2],
-    /// The lanes whose Unit attacked, by side.
+    /// The places whose Unit attacked, by side.
     #[serde(default)]
     pub attacked: [Vec<i32>; 2],
     /// Units that died, by side, the summoned ones too.
     pub deaths: [i32; 2],
+    /// What each side keeps of it (R9965000).
+    #[serde(default, skip_serializing_if = "glue::none_gained")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<[Vec<BgGain>; 2]>", optional))]
+    pub gains: [Vec<BgGain>; 2],
     /// Why the engine could not play it, which makes it a tie: a fault in the content, for the host to log.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -690,7 +716,7 @@ pub enum BgAction {
         uid: u32,
     },
     /// A Unit from hand onto an empty lane, a backrow card onto an open slot (over the one there, which is lost)
-    /// or a tavern spell. Lanes are 1 to `BG_LANES`.
+    /// or a tavern spell. Lanes are 1 to `BG_LANES`; for a Unit, the backrow slots go on from there (R9948000).
     Play {
         uid: u32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -704,7 +730,7 @@ pub enum BgAction {
     Sell {
         uid: u32,
     },
-    /// To a lane, changing places with the card there.
+    /// To a lane, changing places with the card there. A Unit's are numbered as `Play`'s.
     Move {
         uid: u32,
         lane: i32,
@@ -833,11 +859,6 @@ impl BgSeat {
             .chain(self.backrow.iter().flatten())
             .chain(self.finds.iter().flat_map(|find| &find.options))
     }
-}
-
-/// The round's fights, so a host can send each seat its own (`BgPair`): empty outside `BgPhase::Combat`.
-pub fn bg_fights(state: &BgState) -> &[BgFight] {
-    &state.fights
 }
 
 fn is_zero(n: &i32) -> bool {

@@ -8,6 +8,7 @@ import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { AugmentIcon, augmentTierWord, HeroPowerIcon } from "./bgIcons.tsx";
 import { powerPrice } from "./HeroPick.tsx";
+import { augmentText } from "./augmentText.ts";
 import { bgContent } from "./content.ts";
 import { tribeWord } from "./face.ts";
 import { useBattlegrounds } from "./store.ts";
@@ -16,14 +17,14 @@ import { bgTestid } from "./testids.ts";
 export function OwnHero({ hero, name, onClose }: { hero: BgHero; name: string; onClose: () => void }): ReactElement {
   useLocale();
   const { view } = useBattlegrounds();
-  const { augments, standing, letters } = view.own;
+  const { augments, augmentNumbers, standing, letters } = view.own;
   const content = bgContent();
   return (
     <Dialog role="dialog" title={name} onClose={onClose} actions={[]} testid={bgTestid.heroDialog} className="bg-dialog">
       <section className="bg-owned">
         <h3>{t(hero.power.name)}</h3>
         <HeroPowerIcon hero={hero.id} size="lg" />
-        <p className="bg-owned__note">{powerPrice(hero)}</p>
+        <p className="bg-heard">{powerPrice(hero)}</p>
         <p>{t(hero.power.text)}</p>
         {letters !== "" && <p>{t("Letters so far: {letters}", { letters })}</p>}
       </section>
@@ -37,10 +38,10 @@ export function OwnHero({ hero, name, onClose }: { hero: BgHero; name: string; o
               ? []
               : [
                   <li key={index}>
-                    <AugmentIcon id={id} px={44} />
+                    <AugmentIcon id={id} px={44} numbers={augmentNumbers} />
                     <span>
-                      <strong>{t(augment.name)}</strong> <span className="bg-owned__note">{augmentTierWord(augment.tier)}</span>
-                      <p>{t(augment.text)}</p>
+                      <strong>{t(augment.name)}</strong> <span className="bg-heard">{augmentTierWord(augment.tier)}</span>
+                      <p>{augmentText(augment, augmentNumbers)}</p>
                     </span>
                   </li>,
                 ];

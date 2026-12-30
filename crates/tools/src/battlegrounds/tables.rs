@@ -3,14 +3,18 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use jackioh_run::battlegrounds::{BgBackrowKind, BgContent, BgPace, bg_shop_seconds};
-use jackioh_run::config::BG_COMBAT_SECONDS_MAX;
+use jackioh_run::config::{BG_AUGMENT_OPTIONS, BG_COMBAT_SECONDS_MAX};
 use jackioh_shared::config::{BG_PLAYBACK_ATTACK_MS, BG_PLAYBACK_LEAD_MS};
 use serde::Serialize;
 
-use super::comps::{COMP_SEATS_MIN, CompRow, Comps, comps};
-use super::targets::{ALIKE, TARGETS, missed};
+use super::comps::{BESIDE, COMP_SEATS_MIN, CompRow, Comps, TOGETHER, Together, comps};
+use super::lopsided::{LATE_FROM, Lopsided, Sizes, late};
+use super::springs::Springs;
+use super::targets::{ALIKE, TARGETS, TIES_FROM, missed};
+use super::tricks::{Tricks, join as join_tricks};
 use super::weigh::{Added, Weighed, Weight};
 use super::{Finish, Game, SimArgs, offer_name};
+use crate::fuzz::COVERAGE_SHOWN;
 
 /// The rows each table prints at most.
 const ROWS_MAX: usize = 130;
@@ -59,6 +63,33 @@ pub struct AddedRow {
     pub won: f64,
 }
 
+/// What a trick adds to the smaller side of a lopsided fight (`tricks`), in shares of the fights.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrickRow {
+    pub name: String,
+    pub tier: i32,
+    pub fights: u32,
+    /// The sides of all fights that had it, and the share of them that lost.
+    pub had: u32,
+    pub lost: f64,
+    pub before: f64,
+    pub won: f64,
+    pub error: f64,
+    pub tied: f64,
+}
+
+/// How often a Field Trap springs, over the combats its side set it in.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpringRow {
+    pub name: String,
+    pub tier: i32,
+    pub combats: u32,
+    pub sprang: u32,
+    pub share: f64,
+}
+
 /// One round over all games.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -79,6 +110,34 @@ pub struct RoundRow {
     pub steps: f64,
     pub combat_seconds: f64,
     pub out: f64,
+    /// Of the fights with a clearly smaller side, the share it wins and the share tied (R9966000).
+    pub smaller_won: f64,
+    pub smaller_tied: f64,
+    pub smaller_fights: usize,
+    /// The Attack and Health of a side's best Unit.
+    pub best: f64,
+}
+
+/// How the smaller side does (R9966000), in shares of its fights.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SmallerRow {
+    pub fights: usize,
+    pub won: f64,
+    /// `won`'s standard error.
+    pub error: f64,
+    pub tied: f64,
+}
+
+impl SmallerRow {
+    fn of(fights: &Lopsided) -> SmallerRow {
+        SmallerRow {
+            fights: fights.fights,
+            won: fights.won_share(),
+            error: fights.error(),
+            tied: fights.tied_share(),
+        }
+    }
 }
 
 /// What a bot's shop takes to think through, from its first action to its Ready.
@@ -120,6 +179,23 @@ pub struct BackrowUse {
     pub fields: f64,
     /// The share of seats that bought nothing for the backrow.
     pub none: f64,
+    /// The share of winners that end with a Unit in the backrow (R9948000), and that of the fights won from tavern Tier
+    /// `BEHIND_FROM` on.
+    pub behind: f64,
+    pub won_behind: f64,
+}
+
+/// The tavern tier from which a won fight's backrow is looked at for a Unit (#9948).
+pub const BEHIND_FROM: i32 = 4;
+
+/// The share of seats that a tribe augment was shown to in the whole game (R9949001).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TribeOffers {
+    pub all: f64,
+    /// Of those that swapped no option, and of those that swapped every one: 0 without any.
+    pub kept: f64,
+    pub swapped: f64,
 }
 
 #[derive(Serialize)]
@@ -141,6 +217,33 @@ pub struct Pace {
     pub winners_from_behind: f64,
 }
 
+/// What one content kind's pool came to: how much of it the shops showed, and what they never
+/// did. Never bought means offered and never bought, as the fuzz counts never played among dealt
+/// cards; a never-offered card is named once, not twice. Heroes and augments are picked, not
+/// bought, so they hold no `never_bought`.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct CoverageKind {
+    pub pool: usize,
+    pub offered: usize,
+    pub never_offered: Vec<String>,
+    /// Of the offered ids, those no seat bought. `None` for heroes and augments.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub never_bought: Option<Vec<String>>,
+}
+
+/// The content no lobby was offered, by entry id, and what no seat bought of what was: a report,
+/// never a fault (#10256).
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Coverage {
+    pub units: CoverageKind,
+    pub heroes: CoverageKind,
+    pub augments: CoverageKind,
+    pub backrow: CoverageKind,
+    pub spells: CoverageKind,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
@@ -151,16 +254,30 @@ pub struct Report {
     pub average_steps: f64,
     pub fights: usize,
     pub ties: f64,
+    /// The share tied of the fights from round `TIES_FROM`, which the target is for (R9969000).
+    pub later_ties: f64,
+    /// The fights from round `LATE_FROM` with a clearly smaller side.
+    pub smaller: SmallerRow,
+    /// Those where it has half of the other's stats or less.
+    pub half: SmallerRow,
     pub silent: f64,
     pub longest_fight: usize,
     pub capped: Vec<String>,
     pub faults: Vec<String>,
+    /// The games quick mode folded back to their state: the invocation's first game, when it
+    /// played. Empty in full mode, where every game folds, and in gift runs, which stay exempt.
+    pub folded: Vec<u32>,
     /// The heroes and augments no seat was offered, or none picked.
     pub unpicked: Vec<String>,
+    /// The content no shop offered and what nothing bought of what was, by entry id. `None` when
+    /// no game finished or a game kept no offers, as games saved before it did.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coverage: Option<Coverage>,
     pub comps: Comps,
     pub pace: Pace,
     pub variety: Variety,
     pub backrow_use: BackrowUse,
+    pub tribe_offers: TribeOffers,
     pub rounds: Vec<RoundRow>,
     pub strengths: Vec<Row>,
     pub heroes: Vec<Row>,
@@ -174,6 +291,8 @@ pub struct Report {
     pub gifts: Vec<Row>,
     pub units_add: Vec<AddedRow>,
     pub backrow_adds: Vec<AddedRow>,
+    pub tricks: Vec<TrickRow>,
+    pub field_traps: Vec<SpringRow>,
     /// The targets of the balance pass it misses.
     pub misses: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -395,6 +514,8 @@ fn by_round(games: &[&Game]) -> Vec<RoundRow> {
             let alive = sum(&|note| note.alive as f64);
             let units = sum(&|note| note.units as f64);
             let n = notes.len() as f64;
+            let mut sizes = Sizes::default();
+            notes.iter().for_each(|note| sizes.join(&note.sizes));
             RoundRow {
                 round: at + 1,
                 reached: share(notes.len(), games.len()),
@@ -408,6 +529,10 @@ fn by_round(games: &[&Game]) -> Vec<RoundRow> {
                 steps: sum(&|note| note.all_steps as f64) / fights,
                 combat_seconds: sum(&|note| combat_seconds(note.steps).0) / n,
                 out: sum(&|note| note.out as f64) / n,
+                smaller_won: sizes.smaller.won_share(),
+                smaller_tied: sizes.smaller.tied_share(),
+                smaller_fights: sizes.smaller.fights,
+                best: sizes.mean_best(),
             }
         })
         .collect()
@@ -430,12 +555,166 @@ fn added(content: &BgContent, weights: &BTreeMap<String, Weight>) -> Vec<AddedRo
     rows
 }
 
+fn trick_rows(content: &BgContent, games: &[&Game]) -> Vec<TrickRow> {
+    let mut all = Tricks::new();
+    games.iter().for_each(|game| join_tricks(&mut all, &game.tricks));
+    let mut rows: Vec<TrickRow> = all
+        .into_iter()
+        .map(|(name, trick)| TrickRow {
+            tier: tier_of(content, &name),
+            name,
+            fights: trick.won.fights,
+            had: trick.had,
+            lost: f64::from(trick.lost) / f64::from(trick.had.max(1)),
+            before: trick.before.mean(),
+            won: trick.won.mean(),
+            error: trick.won.error(),
+            tied: trick.tied.mean(),
+        })
+        .collect();
+    rows.sort_by(|a, b| a.tier.cmp(&b.tier).then(b.won.total_cmp(&a.won)));
+    rows
+}
+
+fn spring_rows(content: &BgContent, games: &[&Game]) -> Vec<SpringRow> {
+    let mut all: BTreeMap<&String, Springs> = BTreeMap::new();
+    for (name, springs) in games.iter().flat_map(|game| &game.springs) {
+        all.entry(name).or_default().join(springs);
+    }
+    let mut rows: Vec<SpringRow> = all
+        .into_iter()
+        .map(|(name, springs)| SpringRow {
+            name: name.clone(),
+            tier: tier_of(content, name),
+            combats: springs.combats,
+            sprang: springs.sprang,
+            share: share(springs.sprang as usize, springs.combats as usize),
+        })
+        .collect();
+    rows.sort_by_key(|row| row.tier);
+    rows
+}
+
+/// One content kind's pool against what the games showed and bought.
+fn coverage_kind(
+    pool: BTreeSet<String>,
+    shown: &BTreeSet<String>,
+    bought: &BTreeSet<String>,
+    buys: bool,
+) -> CoverageKind {
+    let offered = pool.intersection(shown).count();
+    let never_offered: Vec<String> = pool.difference(shown).cloned().collect();
+    let never_bought = buys.then(|| {
+        pool.intersection(shown)
+            .filter(|id| !bought.contains(*id))
+            .cloned()
+            .collect()
+    });
+    CoverageKind {
+        pool: pool.len(),
+        offered,
+        never_offered,
+        never_bought,
+    }
+}
+
+/// The content no game was offered, and what nothing bought of what was, by entry id. `None` when
+/// no game finished or a game kept no offers, as games saved before coverage did: those would name
+/// every entry never offered.
+fn coverage(content: &BgContent, games: &[&Game]) -> Option<Coverage> {
+    if games.is_empty() || games.iter().any(|game| game.shown.is_empty()) {
+        return None;
+    }
+    let shown: BTreeSet<String> = games.iter().flat_map(|game| game.shown.iter().cloned()).collect();
+    let bought: BTreeSet<String> = games
+        .iter()
+        .flat_map(|game| game.bought.iter().cloned())
+        .collect();
+    Some(Coverage {
+        units: coverage_kind(
+            content
+                .units
+                .iter()
+                .filter(|(_, unit)| !unit.token)
+                .map(|(id, _)| id.clone())
+                .collect(),
+            &shown,
+            &bought,
+            true,
+        ),
+        heroes: coverage_kind(content.heroes.keys().cloned().collect(), &shown, &bought, false),
+        augments: coverage_kind(content.augments.keys().cloned().collect(), &shown, &bought, false),
+        backrow: coverage_kind(content.backrow.keys().cloned().collect(), &shown, &bought, true),
+        spells: coverage_kind(
+            content
+                .spells
+                .iter()
+                .filter(|(_, spell)| !spell.token)
+                .map(|(id, _)| id.clone())
+                .collect(),
+            &shown,
+            &bought,
+            true,
+        ),
+    })
+}
+
+/// The ids a line names, at most `COVERAGE_SHOWN` of them before counting the rest, as the fuzz's
+/// `Coverage::shown` does (its file is left alone so the fuzz jobs do not move).
+fn shown(ids: &[String]) -> String {
+    if ids.is_empty() {
+        "none".to_string()
+    } else if ids.len() > COVERAGE_SHOWN {
+        format!(
+            "{}, … (+{} more)",
+            ids[..COVERAGE_SHOWN].join(", "),
+            ids.len() - COVERAGE_SHOWN
+        )
+    } else {
+        ids.join(", ")
+    }
+}
+
+/// The report's `coverage:` lines, after `Never picked`. A test reads them here; `print` prints
+/// them.
+pub fn coverage_lines(coverage: &Option<Coverage>) -> Vec<String> {
+    let Some(coverage) = coverage else {
+        return Vec::new();
+    };
+    let mut lines = Vec::new();
+    for (kind, name) in [
+        (&coverage.units, "Units"),
+        (&coverage.heroes, "Heroes"),
+        (&coverage.augments, "Augments"),
+        (&coverage.backrow, "Backrow"),
+        (&coverage.spells, "Spells"),
+    ] {
+        lines.push(format!(
+            "  coverage: {} of {} {name} never offered: {}",
+            kind.never_offered.len(),
+            kind.pool,
+            shown(&kind.never_offered)
+        ));
+        if let Some(never_bought) = &kind.never_bought {
+            lines.push(format!(
+                "  coverage: {} of {} offered {name} never bought: {}",
+                never_bought.len(),
+                kind.offered,
+                shown(never_bought)
+            ));
+        }
+    }
+    lines
+}
+
 fn tier_of(content: &BgContent, name: &str) -> i32 {
     let units = content.units.values().filter(|unit| !unit.token);
     let units = units.map(|unit| (&unit.name, unit.tier));
     let backrow = content.backrow.values().map(|card| (&card.name, card.tier));
+    let spells = content.spells.values().map(|spell| (&spell.name, spell.tier));
     units
         .chain(backrow)
+        .chain(spells)
         .find(|(is, _)| *is == name)
         .map_or(0, |(_, tier)| tier)
 }
@@ -498,6 +777,11 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         .collect();
     let notes = || games.iter().flat_map(|game| &game.rounds);
     let fights: usize = notes().map(|note| note.fights).sum();
+    let later = || {
+        games
+            .iter()
+            .flat_map(|game| game.rounds.iter().skip(TIES_FROM - 1))
+    };
     let mut weighed = Weighed::default();
     for game in &games {
         weighed.join(&game.weighed);
@@ -511,6 +795,7 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
     let of_seats =
         |is: &dyn Fn(&Finish) -> bool| share(seats.iter().filter(|seat| is(seat)).count(), seats.len());
     let bought = |of: &dyn Fn(&Finish) -> u32| mean(seats.iter().map(|seat| f64::from(of(seat))));
+    let late = late(&games);
     let mut report = Report {
         games: games.len(),
         seats: args.seats,
@@ -519,11 +804,29 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         average_steps: mean(games.iter().map(|game| game.steps as f64)),
         fights,
         ties: share(notes().map(|note| note.ties).sum(), fights),
+        later_ties: share(
+            later().map(|note| note.ties).sum(),
+            later().map(|note| note.fights).sum(),
+        ),
+        smaller: SmallerRow::of(&late.smaller),
+        half: SmallerRow::of(&late.half),
         silent: share(notes().map(|note| note.silent).sum(), fights),
         longest_fight: games.iter().map(|game| game.longest).max().unwrap_or(0),
         capped: games.iter().flat_map(|game| game.capped.clone()).collect(),
         faults: faults.collect(),
+        folded: if args.quick && args.gift.is_none() {
+            // The sample counts only when its game ran the fold: `Game.folded` is set
+            // in `play()` where the steps still exist, so skipping the fold empties this.
+            let sampled = played
+                .iter()
+                .flatten()
+                .any(|game| game.folded && game.seats.first().is_some_and(|seat| seat.game == args.from));
+            sampled.then_some(args.from).into_iter().collect()
+        } else {
+            Vec::new()
+        },
         unpicked,
+        coverage: coverage(content, &games),
         comps: comps(&seats, args.seats, args.deal),
         pace: pace(&games),
         variety: variety(&games),
@@ -540,6 +843,27 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
                 winners.len(),
             ),
             none: of_seats(&|seat| seat.traps_bought + seat.fields_bought == 0),
+            behind: share(
+                winners.iter().filter(|seat| seat.behind > 0).count(),
+                winners.len(),
+            ),
+            won_behind: share(
+                notes().map(|note| note.won_behind).sum(),
+                notes().map(|note| note.won_late).sum(),
+            ),
+        },
+        tribe_offers: {
+            let shown = |of: &dyn Fn(&Finish) -> bool| {
+                let those: Vec<_> = seats.iter().filter(|seat| of(seat)).collect();
+                share(those.iter().filter(|seat| seat.tribal).count(), those.len())
+            };
+            TribeOffers {
+                all: shown(&|_| true),
+                kept: shown(&|seat| seat.swaps == 0),
+                swapped: shown(&|seat| {
+                    seat.swaps > 0 && seat.swaps == seat.augments.len() * BG_AUGMENT_OPTIONS
+                }),
+            }
         },
         rounds: by_round(&games),
         strengths: table(&|seat| vec![format!("strength {}", seat.strength)]),
@@ -555,6 +879,8 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         gifts,
         units_add: added(content, &weighed.units),
         backrow_adds: added(content, &weighed.backrow),
+        tricks: trick_rows(content, &games),
+        field_traps: spring_rows(content, &games),
         misses: Vec::new(),
         shop,
     };
@@ -605,6 +931,30 @@ fn print_listed(comps: &Comps) {
     println!();
 }
 
+fn print_together(rows: &[Together]) {
+    if rows.iter().all(|row| row.all.is_none()) {
+        return;
+    }
+    println!(
+        "\n{TOGETHER} or more of a tribe against {BESIDE} of it, by place: below 0, keeping to it is better"
+    );
+    for row in rows {
+        for (who, gap) in [("all", row.all), ("aiming at it", row.aiming)] {
+            if let Some(gap) = gap {
+                println!(
+                    "  {:<12} {who:<12} {:>7} seats  {:+.2} against {:+.2}: {:+.2} ±{:.2}",
+                    format!("{:?}", row.tribe),
+                    gap.seats,
+                    gap.many,
+                    gap.few,
+                    gap.apart,
+                    gap.error
+                );
+            }
+        }
+    }
+}
+
 fn print_comps(comps: &Comps) {
     for (title, rows) in [
         ("Card, from its first round fielded", &comps.cards),
@@ -632,6 +982,7 @@ fn print_comps(comps: &Comps) {
             print_comp(row, "");
         }
     }
+    print_together(&comps.together);
     println!("\nA card or comp with under {COMP_SEATS_MIN} seats is left out.");
 }
 
@@ -642,12 +993,22 @@ pub fn print(report: &Report) {
     );
     print_listed(&report.comps);
     println!(
-        "{} fights, {:.1}% ties, {:.1}% with no attack, the longest {} attacks",
+        "{} fights, {:.1}% ties ({:.1}% from round {TIES_FROM} on), {:.1}% with no attack, the longest {} attacks",
         report.fights,
         100.0 * report.ties,
+        100.0 * report.later_ties,
         100.0 * report.silent,
         report.longest_fight
     );
+    for (row, what) in [(&report.smaller, "two thirds"), (&report.half, "half")] {
+        println!(
+            "From round {LATE_FROM}, a side with {what} of the other's stats or less wins {:.1}% (± {:.1}) and ties {:.1}% of {} fights",
+            100.0 * row.won,
+            100.0 * row.error,
+            100.0 * row.tied,
+            row.fights
+        );
+    }
     println!("{} fights hit the attack cap or got stuck", report.capped.len());
     for fight in &report.capped {
         println!("  {fight}");
@@ -679,6 +1040,13 @@ pub fn print(report: &Report) {
         alike.units,
         100.0 * alike.warbands_shared
     );
+    let tribal = &report.tribe_offers;
+    println!(
+        "{:.0}% of seats are shown a tribe augment: {:.0}% of those that swap nothing, {:.0}% of those that swap every option",
+        100.0 * tribal.all,
+        100.0 * tribal.kept,
+        100.0 * tribal.swapped
+    );
     let backrow = &report.backrow_use;
     println!(
         "{:.0}% of seats buy a Trap, {:.0}% of winners have a Field card, {:.1}% of seats never buy either; {:.1} Traps, {:.1} Field cards and {:.1} tavern spells bought a seat",
@@ -689,6 +1057,20 @@ pub fn print(report: &Report) {
         backrow.fields_bought,
         backrow.spells_bought
     );
+    println!(
+        "{:.0}% of winners end with a Unit in the backrow, and so do {:.0}% of the warbands that win a fight from tavern Tier {BEHIND_FROM} on",
+        100.0 * backrow.behind,
+        100.0 * backrow.won_behind
+    );
+    for row in &report.field_traps {
+        println!(
+            "Field Trap {} (tier {}) springs in {:.0}% of the {} combats it is set in",
+            row.name,
+            row.tier,
+            100.0 * row.share,
+            row.combats
+        );
+    }
     if let Some(shop) = &report.shop {
         println!(
             "{} shops of a bot, {:.1} µs each, the worst {:.1} µs",
@@ -696,7 +1078,7 @@ pub fn print(report: &Report) {
         );
     }
     println!(
-        "\n{:<6}{:>8}{:>7}{:>7}{:>7}{:>8}{:>7}{:>8}{:>8}{:>7}{:>7}{:>6}",
+        "\n{:<6}{:>8}{:>7}{:>7}{:>7}{:>8}{:>7}{:>8}{:>8}{:>7}{:>7}{:>6}{:>7}{:>9}{:>7}{:>6}",
         "Round",
         "reached",
         "alive",
@@ -708,11 +1090,15 @@ pub fn print(report: &Report) {
         "damage",
         "steps",
         "secs",
-        "out"
+        "out",
+        "best",
+        "smaller",
+        "wins",
+        "ties"
     );
     for row in &report.rounds {
         println!(
-            "{:<6}{:>7.0}%{:>7.1}{:>7.2}{:>7.2}{:>8.1}{:>6.1}%{:>7.1}%{:>8.1}{:>7.1}{:>7.1}{:>6.2}",
+            "{:<6}{:>7.0}%{:>7.1}{:>7.2}{:>7.2}{:>8.1}{:>6.1}%{:>7.1}%{:>8.1}{:>7.1}{:>7.1}{:>6.2}{:>7.1}{:>9}{:>6.1}%{:>5.1}%",
             row.round,
             100.0 * row.reached,
             row.alive,
@@ -724,7 +1110,11 @@ pub fn print(report: &Report) {
             row.damage,
             row.steps,
             row.combat_seconds,
-            row.out
+            row.out,
+            row.best,
+            row.smaller_fights,
+            100.0 * row.smaller_won,
+            100.0 * row.smaller_tied
         );
     }
     for (title, rows) in [
@@ -785,13 +1175,47 @@ pub fn print(report: &Report) {
             );
         }
     }
+    if !report.tricks.is_empty() {
+        println!(
+            "\n{:<40}{:>5}{:>8}{:>8}{:>8}{:>7}{:>7}{:>8}{:>7}",
+            "What a trick adds to the smaller side",
+            "tier",
+            "fights",
+            "before",
+            "wins",
+            "±",
+            "ties",
+            "had it",
+            "lost"
+        );
+    }
+    for row in &report.tricks {
+        println!(
+            "{:<40}{:>5}{:>8}{:>7.1}%{:>+7.1}%{:>7.1}{:>+6.1}%{:>8}{:>6.1}%",
+            row.name,
+            row.tier,
+            row.fights,
+            100.0 * row.before,
+            100.0 * row.won,
+            100.0 * row.error,
+            100.0 * row.tied,
+            row.had,
+            100.0 * row.lost
+        );
+    }
     print_comps(&report.comps);
     if !report.unpicked.is_empty() {
         println!("\nNever picked: {}", report.unpicked.join(", "));
     }
+    for line in coverage_lines(&report.coverage) {
+        println!("{line}");
+    }
     println!("\nTargets missed: {}", report.misses.len());
     for miss in &report.misses {
         println!("  {miss}");
+    }
+    for game in &report.folded {
+        println!("Folded game {game}: its log folds back to its state");
     }
     for fault in &report.faults {
         println!("FAULT {fault}");

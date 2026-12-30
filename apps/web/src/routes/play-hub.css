@@ -181,26 +181,31 @@
   overflow: hidden;
 }
 
-/* The art's window: the picture fills it, whatever its shape (cards/art/art.css). */
+/* The picture's window, and the mode's words at its foot where the picture fades into its dark ground, so they read on any scene. */
 .play-detail__art {
   position: relative;
-  display: block;
-  height: 210px;
-  background: var(--bg-sunken);
+  height: 270px;
   overflow: hidden;
 }
 
-.play-detail__art > .cf-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+/* The panel is narrow, so its picture comes in closer. */
+.play-detail__art .mode-art__image {
+  inset: -9%;
+  width: 118%;
+  height: 118%;
+  -webkit-mask-image: linear-gradient(180deg, var(--pal-black) 50%, color-mix(in srgb, var(--pal-black) 14%, transparent) 88%);
+  mask-image: linear-gradient(180deg, var(--pal-black) 50%, color-mix(in srgb, var(--pal-black) 14%, transparent) 88%);
 }
 
-/* The Tower's climber stands above the middle of the scene, where the crop would take the head off: this window sits higher. */
-.play-detail__art[data-art="meditative-008"] > .cf-art {
-  bottom: auto;
-  height: 160%;
+.tavern.play-screen .play-detail__art > .play-detail__tag {
+  position: absolute;
+  inset: auto var(--space-8) var(--space-5);
+  margin: 0;
+  color: var(--pal-white);
+  font-family: var(--font-display);
+  font-size: var(--type-2xl);
+  font-weight: var(--weight-bold);
+  line-height: max(1.2, var(--line-floor, 0));
 }
 
 .play-detail__body {
@@ -259,9 +264,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.play-detail-sheet .play-detail__art {
+.play-detail-sheet .play-detail__art,
+.play-queue-panel .play-detail__art,
+.play-lobby-dialog .play-detail__art {
   width: 100%;
-  height: 160px;
+  height: 190px;
   border-radius: var(--radius-md);
 }
 
@@ -387,7 +394,45 @@
     padding-block: var(--space-2);
   }
 
-  .play-detail__art {
-    height: 150px;
+  .play-lobby-dialog .play-detail__art,
+  .play-queue-panel .play-detail__art {
+    height: 130px;
   }
+
+  .play-detail .play-detail__art {
+    height: 236px;
+  }
+
+  /* A visitor's hub has the sign-in box above its cards, so the panel gives that height back and keeps its button in the window. */
+  .play-online--signed-out ~ * .play-detail__art {
+    height: 140px;
+  }
+}
+
+/* --- the wait: the mode's picture beside its lines and the status ------------------------------- */
+
+.tavern.play-screen.play-hub .play-wait[data-mode] {
+  display: grid;
+  grid-template-columns: clamp(120px, 26%, 260px) minmax(0, 1fr);
+  align-items: stretch;
+  border: 1px solid var(--tavern-gold);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+
+.play-wait[data-mode] > .play-wait__words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-7) var(--space-8);
+}
+
+.tavern.play-screen.play-hub .play-wait[data-mode] .notice {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
 }

@@ -4,6 +4,7 @@
 
 import type { BgAction, BgCall, BgEntry, BgFightView, BgState, BgStep, BgView } from "@jackioh/run";
 
+import type { SeatLoadout } from "../cards/loadouts.ts";
 import { battlegrounds } from "../wasm/index.ts";
 import { LOCAL_BOT_STRENGTHS, WATCH_ROUND_MS } from "./config.ts";
 import { bgConstants } from "./content.ts";
@@ -20,6 +21,8 @@ export type LocalGameOptions = {
   names: readonly string[];
   /** Start at this round's shop, bots having played the person's seat up to it. */
   skip?: number;
+  /** What each seat wears (R9962000); the defaults when absent. */
+  loadouts?: readonly SeatLoadout[] | null;
   /** Each phase waits for the person, its clock shown all the same: for a test that measures a screen for longer. */
   waits?: boolean;
 };
@@ -46,7 +49,7 @@ function allReady(state: BgState): boolean {
   return answer.answer === "allReady" && answer.ready;
 }
 
-export function createLocalGame({ seed, salt, names, skip, waits = false }: LocalGameOptions): BgStore {
+export function createLocalGame({ seed, salt, names, skip, loadouts = null, waits = false }: LocalGameOptions): BgStore {
   const listeners = new Set<() => void>();
   let timer: ReturnType<typeof setTimeout> | null = null;
   let deadline: number | null = null;
@@ -105,7 +108,7 @@ export function createLocalGame({ seed, salt, names, skip, waits = false }: Loca
   }
 
   function tableOf(view: BgView): BgTable {
-    return { view, deadline, fight: view.phase === "combat" ? fightOf(state) : null, refusal: null };
+    return { view, deadline, fight: view.phase === "combat" ? fightOf(state) : null, refusal: null, loadouts };
   }
 
   const first = viewOf(state);

@@ -8,8 +8,8 @@ import type { BgCardView, BgView } from "@jackioh/run";
 
 import { getFxSettings } from "../../fx/settings.ts";
 import { scaleForSpeed } from "../../game/animations.ts";
-import { reducedMotionNow } from "../../settings/motion.ts";
 import { SHOP_MOTION_MS } from "../config.ts";
+import { EASE, canMove, middle, onto } from "../moving.ts";
 import { bgTestid } from "../testids.ts";
 import { offeredIn, shopEvents, tellShopEvents, type ShopEvent } from "./events.ts";
 import "./motion.css";
@@ -19,17 +19,12 @@ type Area = "tavern" | "field" | "hand";
 type Stood = { rect: DOMRect; area: Area; ghost: HTMLElement | null };
 type Before = { cards: Map<number, Stood>; seat: DOMRect | null };
 
-const EASE = { out: "cubic-bezier(0.2, 0.7, 0.3, 1)", in: "cubic-bezier(0.5, 0, 0.9, 0.5)", over: "cubic-bezier(0.3, 1.5, 0.5, 1)" };
 /** Less than this and a card has not moved. */
 const STILL_PX = 2;
 /** The Radiant copy's height as it shows itself, in the window's. */
 const SHOWN_HEIGHT = 0.52;
 /** A card's width in its height. */
 const CARD_RATIO = 5 / 7;
-
-function moves(): boolean {
-  return typeof Element.prototype.animate === "function" && !document.hidden && !reducedMotionNow();
-}
 
 const ms = (wanted: number): number => scaleForSpeed(wanted, getFxSettings().speed);
 
@@ -55,14 +50,6 @@ function uidsOf(view: BgView): Set<number> {
   const { shop, hand, board, backrow } = view.own;
   const cards = [...offeredIn(shop), ...hand, ...board, ...backrow].filter((card) => card !== null);
   return new Set(cards.map((card) => card.uid));
-}
-
-const middle = (rect: DOMRect): { x: number; y: number } => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
-
-/** What a box at `to` is moved and scaled by to lie over `from`. */
-function onto(from: DOMRect, to: DOMRect): string {
-  const [a, b] = [middle(from), middle(to)];
-  return `translate(${String(a.x - b.x)}px, ${String(a.y - b.y)}px) scale(${String(from.width / Math.max(to.width, 1))})`;
 }
 
 class Stage {
@@ -148,6 +135,15 @@ class Stage {
         { duration: ms(SHOP_MOTION_MS.coin), delay: duration * 0.7 + ms(index * SHOP_MOTION_MS.dealStep), easing: EASE.in },
       );
     }
+  }
+
+  /** Into the Unit that ate it. */
+  eat(ghost: HTMLElement, rect: DOMRect, eater: HTMLElement): void {
+    const [from, to] = [middle(rect), middle(eater.getBoundingClientRect())];
+    const duration = ms(SHOP_MOTION_MS.carry);
+    const there = `translate(${String(to.x - from.x)}px, ${String(to.y - from.y)}px)`;
+    this.show(ghost, rect, [{ transform: "none" }, { opacity: 1, transform: `${there} scale(0.7)`, offset: 0.8 }, { opacity: 0, transform: `${there} scale(0.2)` }], { duration, easing: EASE.in });
+    eater.animate([{ transform: "none" }, { transform: "scale(1.12)", offset: 0.4 }, { transform: "none" }], { duration, delay: duration * 0.8, easing: EASE.out });
   }
 
   cast(ghost: HTMLElement, rect: DOMRect): void {
@@ -250,14 +246,14 @@ export class ShopMotion extends Component<ShopMotionProps> {
     const { view } = this.props;
     tellShopEvents(shopEvents(null, view), view);
     const [root, stage] = [this.root.current, this.stage.current];
-    if (root === null || stage === null || !moves()) return;
+    if (root === null || stage === null || !canMove()) return;
     new Stage(root, stage).deal(cardsIn(root).filter((card) => areaOf(card) === "tavern"));
   }
 
   override getSnapshotBeforeUpdate(before: ShopMotionProps): Before | null {
     const root = this.root.current;
     const { view } = this.props;
-    if (before.view === view || root === null || !moves()) return null;
+    if (before.view === view || root === null || !canMove()) return null;
     const staying = uidsOf(view);
     const cards = cardsIn(root).map((card): [number, Stood] => {
       const uid = uidOf(card);
@@ -324,6 +320,11 @@ function play(stage: Stage, cards: readonly HTMLElement[], events: readonly Shop
   for (const { card, uid } of of("play")) {
     const was = uid === undefined ? ghostOf(card) : null;
     if (was !== null) stage.cast(was.ghost, was.rect);
+  }
+  for (const { card, by } of of("eat")) {
+    const eater = cards.find((other) => uidOf(other) === by);
+    const was = eater === undefined ? null : ghostOf(card);
+    if (eater !== undefined && was !== null) stage.eat(was.ghost, was.rect, eater);
   }
   const copies: Stood[] = [];
   for (const was of stood.values()) {

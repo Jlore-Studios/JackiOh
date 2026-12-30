@@ -58,10 +58,49 @@ fn hit_enemy_hero() -> Effect {
     effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 1 })))
 }
 
+/// A Unit whose hand trigger destroys every enemy Unit whenever one is summoned, from a hidden hand.
+fn assassin() -> CardDef {
+    def(
+        "assassin",
+        85172,
+        "Unit",
+        json!({
+            "base": { "attack": 1, "health": 1, "keywords": [], "text": "assassin" },
+            "radiant": { "attack": 2, "health": 2, "keywords": [], "text": "assassin" },
+        }),
+    )
+}
+
+/// A Unit whose Death makes its side attack the enemy hero, then draws a card.
+fn provoker() -> CardDef {
+    def(
+        "provoker",
+        85173,
+        "Unit",
+        json!({
+            "base": { "attack": 1, "health": 1, "keywords": [], "text": "provoker" },
+            "radiant": { "attack": 2, "health": 2, "keywords": [], "text": "provoker" },
+        }),
+    )
+}
+
+/// A Unit whose Cry destroys every Unit in the enemy's lane 1, a Stack to its bottom.
+fn crusher() -> CardDef {
+    def(
+        "crusher",
+        85174,
+        "Unit",
+        json!({
+            "base": { "attack": 1, "health": 1, "keywords": [], "text": "crusher" },
+            "radiant": { "attack": 2, "health": 2, "keywords": [], "text": "crusher" },
+        }),
+    )
+}
+
 fn playing(seed: &str) -> GameState {
     let state = new_game(&format!("event-causes-{seed}"), None);
     let mut catalog = registered_catalog().clone();
-    for def in [crier(), sneak()] {
+    for def in [crier(), sneak(), assassin(), provoker(), crusher()] {
         catalog.insert(def.id.clone(), def);
     }
     register_catalog(catalog);
@@ -81,6 +120,40 @@ fn playing(seed: &str) -> GameState {
                 &[GameEventType::Summoned],
                 |_ctx, _event| vec![hit_enemy_hero()],
             )],
+            ..Script::default()
+        }),
+    );
+    registry.insert(
+        assassin().id,
+        both(Script {
+            hand_triggers: vec![TriggerDef::new(
+                "ec-assassin",
+                &[GameEventType::Summoned],
+                |_ctx, _event| vec![effects::destroy_all(json_as(json!({ "side": "enemy" })))],
+            )],
+            ..Script::default()
+        }),
+    );
+    registry.insert(
+        crusher().id,
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::crush(json_as(json!({ "player": "enemy", "lane": 1 })))]
+            })),
+            ..Script::default()
+        }),
+    );
+    registry.insert(
+        provoker().id,
+        both(Script {
+            death: Some(hook(|_ctx| {
+                vec![
+                    effects::forced_attacks_on(json_as(
+                        json!({ "target": { "of": "enemyHero" }, "attackers": "self" }),
+                    )),
+                    effects::draw(json_as(json!({ "count": 1 }))),
+                ]
+            })),
             ..Script::default()
         }),
     );
@@ -320,4 +393,123 @@ fn r8517001_view_causes_line_up_with_events_and_remap_parents_into_the_window() 
         entry.causes = vec![EventCause::default(); entry.events.len()];
     }
     assert!(view_for(&bare, P1).causes.is_empty());
+}
+
+/// The death a hidden hand card's Destroy causes names it to its owner, and nobody at all to the other seat.
+#[test]
+fn r8519005_a_destroys_death_names_its_card_and_no_hidden_one() {
+    let mut state = playing("destroyer");
+    let hidden = new_instance(&mut state, &assassin().id, P2, Zone::Hand { player: P2 });
+    state.players[P2].hand.push(hidden.clone());
+    let card = new_instance(&mut state, &crier().id, P1, Zone::Hand { player: P1 });
+    state.players[P1].hand.push(card.clone());
+    let played = act_ok(
+        &state,
+        json!({ "type": "play", "instanceId": card.id, "playerId": "p1", "zone": { "row": "units", "lane": 1 } }),
+    );
+    let died = |events: &[GameEvent]| {
+        events
+            .iter()
+            .rposition(
+                |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == card.id),
+            )
+            .expect("the crier is destroyed")
+    };
+    let causes = newest_causes(&played.state);
+    assert_tree(&causes);
+    let at = died(&played.events);
+    assert_eq!(causes[at].source_id.as_deref(), Some(hidden.id.as_str()));
+    let summoned = causes[at].parent.expect("it answers the summon") as usize;
+    assert!(matches!(&played.events[summoned], GameEvent::Summoned { .. }));
+
+    let mine = view_for(&played.state, P2);
+    assert_eq!(
+        mine.causes[died(&mine.events)].source_id.as_deref(),
+        Some(hidden.id.as_str())
+    );
+    let theirs = view_for(&played.state, P1);
+    let shown = theirs.causes.get(died(&theirs.events));
+    assert!(
+        shown.is_none_or(|cause| *cause == EventCause::default()),
+        "{shown:?}"
+    );
+}
+
+/// What a Death forces is that card's doing, not its killer's: the attack its side makes, the fatigue of its
+/// draw. A player's own attack is no card's.
+#[test]
+fn r8519005_a_forced_attack_and_a_draws_fatigue_name_the_card_that_did_it() {
+    let mut state = playing("provoker");
+    state.players[P1].library.clear();
+    let doomed = put_at(&mut state, &provoker().id, slot(P1, Row::Units, 1));
+    let ally = put_at(&mut state, &crier().id, slot(P1, Row::Units, 2));
+    let wall = put_at(&mut state, &crier().id, slot(P2, Row::Units, 1));
+    let fought = act_ok(
+        &state,
+        json!({ "type": "attack", "attackerId": doomed.id, "targetId": wall.id, "playerId": "p1" }),
+    );
+    let causes = newest_causes(&fought.state);
+    assert_tree(&causes);
+    let find = |matching: &dyn Fn(&GameEvent) -> bool| {
+        fought
+            .events
+            .iter()
+            .position(matching)
+            .expect("the event is there")
+    };
+    let declared_by = |id: &str| {
+        find(&|event| matches!(event, GameEvent::AttackDeclared { attacker_id, .. } if attacker_id == id))
+    };
+    assert_eq!(
+        causes[declared_by(&doomed.id)],
+        EventCause::default(),
+        "the player's own attack"
+    );
+    let died =
+        find(&|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == doomed.id));
+    let forced = declared_by(&ally.id);
+    let depth = causes[died].depth + 1;
+    assert_eq!(causes[forced], cause(Some(&doomed.id), Some(died as u32), depth));
+    let hit = find(
+        &|event| matches!(event, GameEvent::Damage { source_id: Some(source), combat: true, .. } if *source == ally.id),
+    );
+    assert_eq!(causes[hit], cause(None, Some(forced as u32), depth + 1));
+    let fatigue = find(
+        &|event| matches!(event, GameEvent::Damage { source_id: None, target_id, .. } if target_id == "hero-p1"),
+    );
+    assert_eq!(causes[fatigue], cause(Some(&doomed.id), Some(died as u32), depth));
+}
+
+/// A card a Destroy marked under a Stack dies once it is on top, still by the card that marked it.
+#[test]
+fn r8519005_a_destroyed_stack_names_its_destroyer_to_the_bottom() {
+    let mut state = playing("crusher");
+    let top = put_at(&mut state, &crier().id, slot(P2, Row::Units, 1));
+    let mut under = new_instance(&mut state, &crier().id, P2, Zone::Hand { player: P2 });
+    under.zone = top.zone.clone();
+    state.players[P2].units[0]
+        .as_mut()
+        .expect("lane 1 is held")
+        .push(under.clone());
+    let card = new_instance(&mut state, &crusher().id, P1, Zone::Hand { player: P1 });
+    state.players[P1].hand.push(card.clone());
+    let played = act_ok(
+        &state,
+        json!({ "type": "play", "instanceId": card.id, "playerId": "p1", "zone": { "row": "units", "lane": 1 } }),
+    );
+    let causes = newest_causes(&played.state);
+    for dead in [&top.id, &under.id] {
+        let died = played
+            .events
+            .iter()
+            .position(
+                |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == dead),
+            )
+            .expect("the whole pile falls");
+        assert_eq!(
+            causes[died].source_id.as_deref(),
+            Some(card.id.as_str()),
+            "{dead}"
+        );
+    }
 }

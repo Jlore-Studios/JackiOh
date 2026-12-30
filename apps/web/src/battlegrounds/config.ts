@@ -24,14 +24,61 @@ export const HINTED_ROUNDS = 1;
 export const FUSED_SHOWN_MS = 2400;
 
 /** What a fight leaves of its time for the damage to add up, and the most of a short time that may be (R9261000). */
-export const COMBAT_SUM_MS = 4000;
-export const COMBAT_SUM_SHARE = 0.25;
+export const COMBAT_SUM_MS = 5000;
+export const COMBAT_SUM_SHARE = 0.45;
 
-/** The pause after a step of the fight has settled, before the effects speed. */
-export const COMBAT_GAP_MS = 450;
+/**
+ * #9952: how long the calmest and the most intense step of a fight last, in ms before the effects speed (pace.ts). A fight
+ * with less time for its steps has quicker ones in its middle, down to a share of the slowest, before its ends give way.
+ */
+export const PACE_SLOW_MS = 1900;
+export const PACE_QUICK_MS = 1000;
+export const PACE_QUICK_LEAST = 0.2;
 
-/** How long a step of the fight stays with no movement in it, before the effects speed. */
+/** How long a step of the fight stays under Reduce Motion, before the effects speed. */
 export const COMBAT_STILL_MS = 1100;
+
+/**
+ * #9952: how a fight's damage is told once its last blow has landed (fight/finale.ts), in ms before the effects speed. All of
+ * it is drawn over the board, and shortened as one where less time is left.
+ */
+export const FINALE_MS = {
+  /** The board as the last blow left it. */
+  hold: 260,
+  /** From one survivor's stars showing to the next one's, and how long they all stand. */
+  mark: 110,
+  stay: 420,
+  /** A star's flight, the most between two of them, and the most between the first and the last. */
+  fly: 640,
+  star: 220,
+  stars: 1100,
+  /** The round's cap coming down on the count. */
+  cap: 700,
+  /** The number draws back, then flies. */
+  draw: 360,
+  throw: 280,
+  /** What it does to the one it hits, before the words; longer where it knocks them out. */
+  hit: 700,
+  out: 1200,
+  /** Two warbands that end each other. */
+  tie: 700,
+} as const;
+
+/** #9952: from the shop to its fight and back, in ms before the effects speed. */
+export const PASSAGE_MS = {
+  /** The screen that is left goes. */
+  leave: 420,
+  /** The viewer's own hero and cards, from their places on the one to those on the other. */
+  carry: 560,
+  /** What is new on the screen that comes, and from one enemy card to the next. */
+  arrive: 460,
+  step: 50,
+  /** A fight the host sends later than this after its phase just opens. Not shortened. */
+  wait: 1000,
+} as const;
+
+/** What is left of a fight's time to read the words in, where its damage has to hurry. */
+export const FINALE_READ_MS = 700;
 
 /** How long the damage is held after Skip, before the fight counts as seen. */
 export const COMBAT_SEEN_MS = 3000;

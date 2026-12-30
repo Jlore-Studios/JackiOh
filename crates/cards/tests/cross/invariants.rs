@@ -355,6 +355,24 @@ mod i2_r3543003_a_drone_corvette_gone_by_the_end {
     }
 }
 
+/// R10232006, R767000: Core #89's "attack again", which only its kept scripts still have.
+fn under_the_eater_that_attacks_again<T>(run: impl FnOnce() -> T) -> T {
+    const EATER: &str = "core-089";
+    jackioh_cards::register_all();
+    let (_, _, kept) = jackioh_cards::KEPT_SCRIPTS
+        .iter()
+        .rev()
+        .find(|(id, _, _)| *id == EATER)
+        .expect("Corpse Eater's script before #10232 is kept");
+    let shipped: &'static jackioh_engine::ShippedCatalog =
+        Box::leak(Box::new(jackioh_engine::ShippedCatalog::new(
+            "kept",
+            jackioh_cards::CATALOG.clone(),
+            indexmap::IndexMap::from([(EATER.to_string(), kept())]),
+        )));
+    jackioh_engine::with_shipped(Some(shipped), run)
+}
+
 /// I2 and R3139004: an attack that killed nothing readies an attacker whose own `afterAttack` answers it (Core #89), so its next is no extra one (fuzz seed 11162).
 mod i2_r3139004_a_second_attack_after_an_attack_on_a_unit_inside_one_action {
     use super::*;
@@ -379,7 +397,9 @@ mod i2_r3139004_a_second_attack_after_an_attack_on_a_unit_inside_one_action {
 
     #[test]
     fn r3139004_a_corpse_eater_that_attacks_a_unit_twice_inside_one_action_is_readied_by_the_first() {
-        assert_eq!(two_attacks_on_a_unit(CORPSE_EATER), no_violations());
+        under_the_eater_that_attacks_again(|| {
+            assert_eq!(two_attacks_on_a_unit(CORPSE_EATER), no_violations());
+        });
     }
 
     #[test]
@@ -2477,6 +2497,10 @@ mod r1869002_i2_a_kill_credit {
     /// R3139004: Core #89 is readied by an attack on a Unit it survives, so its repeats are no extra attack to I2.
     #[test]
     fn r3139004_a_corpse_eater_attacks_the_units_it_survives_again_with_no_violation() {
+        under_the_eater_that_attacks_again(eater_attacks_three_times);
+    }
+
+    fn eater_attacks_three_times() {
         const EATER: &str = "core-089";
         const FENDER: &str = "core-001"; // Big D-fender: hits back for nothing and survives the 2 attack
         let mut g = scenario(json!({

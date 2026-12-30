@@ -24,6 +24,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { DEFAULT_PORTRAIT } from "@jackioh/shared";
 import type { ActionBody, Aim, CombatForecast, EmoteGate, EmoteId, GameEvent, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
 
 import type { DeckCosmetics } from "../cards/cosmetics.ts";
@@ -37,6 +38,8 @@ import type { ChoiceHover } from "./choiceHover.ts";
 import Board from "./Board.tsx";
 import { useMarkBoardShown } from "./boardShown.ts";
 import { noteKeyInput, useFocusKeeper } from "./focusKeeper.ts";
+import CauseMarks from "./CauseMarks.tsx";
+import { freshCauses } from "./causes.ts";
 import ConfirmConcede from "./ConfirmConcede.tsx";
 import { TradeBar } from "./TradeControl.tsx";
 import DrawOfferNotice from "./DrawOffer.tsx";
@@ -72,6 +75,7 @@ import { damageFeel, damageTier, SLAM_LAND_AT, UNIT_SLAM, type DamageTier } from
 import { slamSand } from "./SandSurface.tsx";
 import { useSharedView } from "./shareView.ts";
 import { createEntranceResolver, createLandedResolver, createSlamResolver } from "./slamResolver.ts";
+import { createChargeResolver } from "./unitCharge.ts";
 import TakeoverStill from "./TakeoverStill.tsx";
 import { GameResult, theirHandOf, type ResultForm } from "./Result.tsx";
 import { useOsReducedMotion } from "./useOsReducedMotion.ts";
@@ -83,10 +87,12 @@ import { getAudioEngine } from "../audio/engine.ts";
 import { BoardScopeContext } from "../audio/boardScope.ts";
 import AuraLayer from "../fx/aura/AuraLayer.tsx";
 import { hasSetPiece, setPieceShapeOf, signatureClaim, signatureRunOf, wipeClaim } from "../fx/setPieces.ts";
+import { entranceKeyOf } from "../fx/cardFx.ts";
 import { questClaim } from "../fx/systemMoments.ts";
 import { anomalyClaim } from "../fx/anomaly.ts";
 import { starshipClaim } from "../fx/starship.ts";
 import { winClaim, winShapeOf } from "../fx/wins/index.ts";
+import DrawReveal from "./DrawReveal.tsx";
 import CardShowcase from "./showcase/CardShowcase.tsx";
 import { WearerProvider } from "./wearer.ts";
 import { useSetting } from "../settings/index.ts";
@@ -599,6 +605,8 @@ export default function Game({
   // #185: a landing Unit's hit-stop falls on its landing beat, after any anticipation (Reduce
   // motion has none, and starts it as the action arrives, below).
   const inFlightSlam = inFlight?.slam;
+  const inFlightCharge = inFlight?.charge;
+  const inFlightWave = inFlight?.wave;
   const inFlightMs = inFlight?.durationMs ?? 0;
   // R2722001, R2785000: a slam's anticipation and a set piece's hold (a Mythic's takeover's) both come before the motion.
   const inFlightLead = inFlight === null ? 0 : leadMs(inFlight);
@@ -614,11 +622,15 @@ export default function Game({
       // The cracks and the crater go into the sand under the cards, and fade there (SandSurface).
       const board = UNIT_SLAM[inFlightSlam.tier].board;
       const marks = board === "crater" ? (["crater", "cracks"] as const) : board === "cracks" ? (["cracks"] as const) : [];
-      const zone = inFlightSlam.zone === null ? null : root.current?.querySelector(`[data-testid="${inFlightSlam.zone}"]`);
-      if (marks.length > 0 && zone !== null && zone !== undefined) slamSand(zone, { marks });
+      // R10186000: a wave marks the sand under every copy.
+      const zones = inFlightWave?.zones ?? (inFlightSlam.zone === null ? [] : [inFlightSlam.zone]);
+      for (const id of marks.length === 0 ? [] : zones) {
+        const zone = root.current?.querySelector(`[data-testid="${id}"]`);
+        if (zone !== null && zone !== undefined) slamSand(zone, { marks });
+      }
     }, landsAt);
     return () => window.clearTimeout(timer);
-  }, [inFlightSlam, inFlightMs, inFlightLead, reducedMotion, triggerHitStopMs]);
+  }, [inFlightSlam, inFlightWave, inFlightMs, inFlightLead, reducedMotion, triggerHitStopMs]);
   /** R2722001: under Reduce motion, the viewer's own Mythic shown still over the board, and the cards already shown so. */
   const [still, setStill] = useState<{ defId: string; instanceId: string; view: PlayerView } | null>(null);
   const stillSeen = useRef(new Set<string>());
@@ -652,10 +664,18 @@ export default function Game({
     runner.configure({
       maxBatchMs: maxViewMs,
       slamOf: createSlamResolver(() => view, () => catalog),
+      // R10183000: a Unit played from the hand charges before it flies; without it the queue keeps today's times.
+      chargeOf: createChargeResolver(
+        () => view,
+        () => catalog,
+        (defId) => entranceKeyOf(defId) !== undefined,
+      ),
       entranceOf: createEntranceResolver(() => catalog),
       // Issue #8515: a Unit summoned and sent to attack in the same batch is drawn from its
       // `summoned` event, reading the newest view and the catalog at each enqueue.
       landedOf: createLandedResolver(() => view, () => catalog),
+      // R10185000: your own draws are shown large, judged against the newest view; a silent board shows none.
+      drawRevealIn: silent ? undefined : () => view,
       // R7053000: a winning card's win piece holds the `gameOver` entry before the result shows.
       setPieceOf: (entry) =>
         setPieceOf?.(entry) ?? winClaim(entry) ?? wipeClaim(entry) ?? signatureClaim(entry) ?? questClaim(entry) ?? starshipClaim(entry) ?? anomalyClaim(entry),
@@ -663,7 +683,7 @@ export default function Game({
         setShown(view);
       },
     });
-  }, [runner, view, catalog, setPieceOf, maxViewMs]);
+  }, [runner, view, catalog, setPieceOf, maxViewMs, silent]);
   // R3497000: the page-visibility source; the page's own unless a test injects one.
   const fallbackVisibility = useMemo(() => defaultVisibility(), []);
   const source = visibility ?? fallbackVisibility;
@@ -834,7 +854,8 @@ export default function Game({
         )?.entrance;
         if (mythic !== undefined) setStill({ defId: mythic.defId, instanceId: mythic.instanceId, view: previous });
       }
-      runner.enqueue(fresh, previous);
+      // R8519000: with what caused each, for the beats, the marks and the links. A silent board (R2095000) shows none.
+      runner.enqueue(fresh, previous, silent ? undefined : { causes: freshCauses(view, fresh), latest: view });
       // R3497000: a hidden tab drains each new view instead of replaying the backlog on throttled
       // timers. Enqueue-then-drain, never skip-enqueue, so the drain signal still reaches `FxLayer`,
       // the director still owes then flushes on idle, and `onSettled` sets `shown`.
@@ -1139,8 +1160,10 @@ export default function Game({
       "--impact-number-scale": String(impactFeel.numberScale),
       "--impact-number-linger": `${String(impactFeel.numberLingerMs)}ms`,
     }),
-    ...(inFlightSlam === undefined ? {} : {
-      "--slam-anticipation": `${String(inFlightSlam.anticipationMs)}ms`,
+    // R10183000: the anticipation plus the charge, whenever either exists, so the zone's glow
+    // and the board's wobbles wait for the landing as the stand-in's flight does.
+    ...(inFlightSlam === undefined && inFlightCharge === undefined ? {} : {
+      "--slam-anticipation": `${String((inFlightSlam?.anticipationMs ?? 0) + (inFlightCharge?.ms ?? 0))}ms`,
       "--slam-land-ms": `${String(Math.round((inFlightMs - inFlightLead) * SLAM_LAND_AT))}ms`,
     }),
     ...(setPiece === undefined ? {} : {
@@ -1260,6 +1283,7 @@ export default function Game({
         onControl={handleControl}
         emotes={heroEmotes}
         portraits={portraits}
+        entranceMs={opening?.totalMs}
       />
       {/* R502: the effects read the newest view for a number no event carries, and the showcase holds a
           cast on draw up as the runner reaches it. */}
@@ -1267,6 +1291,12 @@ export default function Game({
       {/* R2787000: the standing look of every Field Spell and lasting modifier the board shows, begun and
           ended with the shown view; the newest view's events say which play added a modifier. */}
       {silent ? null : <AuraLayer view={shown} latest={view} />}
+      {/* R10185000: your drawn card, shown large on its way to your hand, wearing the deck's card back and your picks. */}
+      {silent ? null : (
+        <WearerProvider seat={wearer} deck={deckCosmetics} loadouts={loadouts} viewer={shown.viewer}>
+          <DrawReveal view={view} shown={shown} queue={runner} host={host} />
+        </WearerProvider>
+      )}
       {/* R1655000: the showcase of the viewer's own play and their mulligan wear their cards' picks, as the board does. */}
       <WearerProvider seat={wearer} loadouts={loadouts} viewer={shown.viewer}>
       {silent ? null : <CardShowcase view={view} queue={runner} />}
@@ -1281,6 +1311,7 @@ export default function Game({
           )}
         </p>
       )}
+      {silent ? null : <CauseMarks entry={inFlight} />}
       <OpponentAim view={shown} aim={shown.result === null ? (aim?.opponent ?? null) : null} />
 
       {(replay && !replayPrompt) || promptOver(shown, burst, inFlight) ? null : (
@@ -1342,6 +1373,7 @@ export default function Game({
             onOpenResult={onOpenResult}
             openResultTestId={openResultTestId}
             arrived={sawLive && !silent}
+            face={emotes?.portraitOf(shown.viewer) ?? portraits?.[shown.viewer] ?? DEFAULT_PORTRAIT}
             chipHost={chipHost}
           />
         </WearerProvider>

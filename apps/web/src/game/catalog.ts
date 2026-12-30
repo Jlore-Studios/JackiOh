@@ -21,6 +21,7 @@ import { pastVersionOf, versionedName } from "../cards/fused.ts";
 import { glitchInfo, isGlitch } from "../cards/glitch.ts";
 import { useKept } from "./useKept.ts";
 import type { RolledPower } from "../wire/generated/RolledPower.ts";
+import type { FaceModel } from "../cards/model.ts";
 import type { NamedTally } from "../cards/tallies.ts";
 
 export type CardInfo = {
@@ -35,6 +36,11 @@ export type CardInfo = {
   def?: CardDef;
   /** The catalog rarity (public, §5.1); the effects layer's Legendary and Mythic entrances read it. */
   rarity?: Rarity;
+  /**
+   * R9952002: set by a mode whose cards read otherwise than the card game's. `def` then goes by an id of the mode's own,
+   * so the card's words are taken from it alone, and this has the last word on the face.
+   */
+  finish?: (face: FaceModel) => FaceModel;
 };
 
 export type CardLookup = (defId: string, radiant: boolean) => CardInfo | undefined;

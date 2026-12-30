@@ -7,7 +7,7 @@
 import {
   DISCONNECT_GRACE_SECONDS,
   PROMPT_CLOCK_SECONDS,
-  TURN_CLOCK_SECONDS,
+  TURN_CLOCK_STEP_SECONDS,
 } from "../../../apps/web/src/wire/serverConfig.ts";
 import { LOG_OVERSCAN_ROWS } from "../../../apps/web/src/game/config.ts";
 import { nameOf } from "../../support/cards.ts";
@@ -313,10 +313,12 @@ describe("05 reconnect — a networked game reloaded mid-prompt", () => {
       expect(frame.clocks.turnDeadline, "the active player's turn clock is armed (R79)").to.not.eq(
         null,
       );
+      // Player-turn 7, the second step of the turn clock (R10197000).
+      const turnSeconds = TURN_CLOCK_STEP_SECONDS[1] ?? 0;
       expect(
         (frame.clocks.turnDeadline ?? 0) - frame.now,
-        `at most TURN_CLOCK_SECONDS (${String(TURN_CLOCK_SECONDS)} s) remains on a turn clock (R79)`,
-      ).to.be.at.most(TURN_CLOCK_SECONDS * 1000);
+        `at most this turn's ${String(turnSeconds)} s remains on its clock (R79)`,
+      ).to.be.at.most(turnSeconds * 1000);
       expect(
         frame.clocks.promptDeadline,
         `no ${String(PROMPT_CLOCK_SECONDS)} s prompt clock: R79 arms it only for a prompt held by the non-active player`,

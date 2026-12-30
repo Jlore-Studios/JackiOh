@@ -36,7 +36,7 @@
 .showcase-card {
   position: relative;
   display: block;
-  height: var(--showcase-h);
+  height: calc(var(--showcase-h) * var(--cause-scale, 1));
   aspect-ratio: 5 / 7;
   filter: drop-shadow(0 14px 30px color-mix(in srgb, var(--pal-black) 65%, transparent));
 }
@@ -44,6 +44,34 @@
 .showcase-card--back {
   overflow: hidden;
   border-radius: var(--radius-lg);
+}
+
+/* R8519000: held up as the cause of what is happening, it stays until the runner is done with it. */
+.showcase[data-held] {
+  animation: showcase-in var(--showcase-fade-ms, 160ms) var(--ease-out) both;
+}
+
+/* R8519000: a card that would hide what it does (every lane on a phone, the first on a narrow table) leaves only
+   its name up once its beat is over. */
+.showcase[data-tag] .showcase-card:not(.showcase-card--back) {
+  height: auto;
+  aspect-ratio: auto;
+}
+
+.showcase[data-tag] .showcase-card:not(.showcase-card--back) > * {
+  display: none;
+}
+
+.showcase[data-tag] .showcase-card > .showcase-name {
+  display: block;
+  padding: var(--space-2) var(--space-6);
+  border: 2px solid var(--pal-amethyst-300);
+  border-radius: var(--radius-pill);
+  background: var(--pal-wood-900);
+  color: var(--text);
+  font-size: var(--type-md);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
 }
 
 /* Phones held upright: the field is the middle of the screen, so the card stands over it, centered,
@@ -56,6 +84,10 @@
     left: 50%;
     transform: translate(-50%, -50%);
     animation-name: showcase-in-centered, showcase-out-centered;
+  }
+
+  .showcase[data-held] {
+    animation-name: showcase-in-centered;
   }
 }
 
@@ -113,6 +145,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .showcase,
+  .showcase[data-held],
   .showcase .showcase-card {
     animation: none;
   }

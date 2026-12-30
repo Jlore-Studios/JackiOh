@@ -24,7 +24,8 @@ export function ShopHead(): ReactElement {
   );
 }
 
-export function ReadyButton(): ReactElement {
+/** `onOwed` opens the augment pick put aside, which comes before the end of the shop; null when none is. */
+export function ReadyButton({ onOwed }: { onOwed: (() => void) | null }): ReactElement {
   useLocale();
   const { view, own, send } = useShop();
   return (
@@ -34,7 +35,8 @@ export function ReadyButton(): ReactElement {
       data-testid={bgTestid.ready}
       disabled={own.ready}
       onClick={() => {
-        send({ type: "ready", round: view.round, phase: view.phase });
+        if (onOwed === null) send({ type: "ready", round: view.round, phase: view.phase });
+        else onOwed();
       }}
     >
       {own.ready ? t("Waiting") : t("Ready")}

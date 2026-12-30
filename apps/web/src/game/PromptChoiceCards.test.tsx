@@ -283,6 +283,17 @@ describe("#2646 route 2: a play's short choices are choice cards", () => {
     expect(screen.getByTestId("prompt-cards")).toHaveAttribute("data-per-row", "3");
   });
 
+  it("R10232002 a play Certified Throwcon may swap offers the Scout Trap beside the card itself", () => {
+    const up: ActionBody = { type: "play", instanceId: "h1", zone: { row: "units", lane: 2 } };
+    const swapped: ActionBody = { type: "play", instanceId: "h1", zone: { row: "backrow", lane: 4 }, faceDown: "replaced" };
+    const onAction = renderBuild(handView("core-002"), playing([up, swapped]));
+    expectCards("mode");
+    expect(expectChoiceCard("replaced").querySelector(".choice-card-name")?.textContent).toBe("Scout Trap");
+    expect(expectChoiceCard("replaced").querySelector(".choice-card-text")?.textContent).toBe("Set it as a Scout Trap");
+    fireEvent.click(screen.getByTestId("prompt-option-replaced"));
+    expect(onAction).toHaveBeenCalledWith(swapped);
+  });
+
   it("#2646 a play's Plague Counter payment (B5 E11) is choice cards, and many ways a row of chips", () => {
     const zone = { row: "units" as const, lane: 5 };
     const pay = (tokens: number): ActionBody => ({ type: "play", instanceId: "h1", zone, plague: { from: "fs2", tokens } });

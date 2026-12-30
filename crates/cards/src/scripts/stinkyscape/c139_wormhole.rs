@@ -5,33 +5,41 @@
 //! them (`counter_play`, R448), and cast by them (R70) with `friendsOnly`: every target pick, also those
 //! its text asks for, is its caster's own hero or a card they control, a declaration with none passed
 //! (R90), each pick drawn (R5710000). Radiant: `set_radiant` before the cast. Fused into a card in a unit
-//! zone that is no trap there, its text never fires (R2226000).
+//! zone that is no trap there, its text never fires (R2226000, R1884003). R10123000 (REVIEW A3.6): kept by a Fuse (C+ #74),
+//! its text answers a card once a turn; `script_before_10123` is for replays (R767000).
 
 use jackioh_engine::effects::{cast, counter_play, set_radiant};
 use jackioh_engine::prelude::*;
 use jackioh_engine::query::beneficial_on_own_side;
 
+use crate::scripts::stinkyscape::c023_warp_disruptor::{remember_answered, unanswered};
+
 pub const ID: &str = "stinkyscape-139";
 
-fn answers(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
+fn answers(ctx: &EffectContext<'_>, event: &GameEvent, once: bool) -> bool {
+    let spell = beneficial_on_own_side(&*ctx.state, event);
     matches!(event, GameEvent::CardAnnounced { player, .. } if *player != ctx.controller)
-        && beneficial_on_own_side(&*ctx.state, event).is_some()
+        && (if once { unanswered(ctx, spell) } else { spell }).is_some()
 }
 
-fn wormhole(radiant: bool) -> Script {
+fn wormhole(radiant: bool, once: bool) -> Script {
     let steal = TriggerDef::new("wormhole", &[GameEventType::CardAnnounced], move |ctx, event| {
         let Some(spell) = beneficial_on_own_side(&*ctx.state, event) else {
             return Vec::new();
         };
         let card = json!({ "of": "instance", "instanceId": spell });
-        let mut effects = vec![counter_play(json_as(json!({ "to": "thief", "target": card.clone() })))];
+        let mut effects = Vec::new();
+        if once {
+            effects.push(remember_answered(ctx, &spell));
+        }
+        effects.push(counter_play(json_as(json!({ "to": "thief", "target": card.clone() }))));
         if radiant {
             effects.push(set_radiant(json_as(json!({ "instanceId": spell }))));
         }
         effects.push(cast(json_as(json!({ "target": card, "friendsOnly": true }))));
         effects
     })
-    .with_when(|ctx, event| answers(ctx, event));
+    .with_when(move |ctx, event| answers(ctx, event, once));
     Script {
         triggers: vec![steal],
         ..Script::default()
@@ -39,10 +47,12 @@ fn wormhole(radiant: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: wormhole(false),
-        radiant: wormhole(true),
-    }
+    CardScripts { base: wormhole(false, true), radiant: wormhole(true, true) }
+}
+
+/// R767000, R10123000: it answered every announce of a card.
+pub fn script_before_10123() -> CardScripts {
+    CardScripts { base: wormhole(false, false), radiant: wormhole(true, false) }
 }
 
 #[cfg(test)]

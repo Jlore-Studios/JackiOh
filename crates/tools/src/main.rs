@@ -18,6 +18,7 @@ mod changed_sample;
 mod claims;
 mod classify;
 mod comments;
+mod compare_ai;
 mod declined;
 mod duos_compare;
 mod duos_fuzz;
@@ -131,6 +132,8 @@ enum Command {
     Comments(comments::Args),
     /// The training arena (part 29).
     Arena(arena::Args),
+    /// This build's AI against an older one, on today's cards, and `compare-ai merge [dir]` (R10153001).
+    CompareAi(compare_ai::Args),
     /// The agent protocol on stdin and stdout (part 29).
     Agent(agent::Args),
     /// Self-play game logs (#1006), which `classify` compares across two builds (R1365000).
@@ -181,6 +184,7 @@ fn main() -> ExitCode {
         Command::FormatJson(args) => format_json::run(args),
         Command::Comments(args) => comments::run(args),
         Command::Arena(args) => arena::run(args),
+        Command::CompareAi(args) => compare_ai::run(args),
         Command::Agent(args) => agent::run(args),
         Command::Selfplay(args) => selfplay::run(args),
         Command::Winrates(args) => winrates::run(args),

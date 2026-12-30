@@ -67,6 +67,7 @@ features! {
         after_attack_even_if_gone, after_attacked, evolve, evolves_when, evolve_extra, stat_line_when,
         stays_sick, ally_attacked, ally_attack, ally_attacks, plague_multiplier, echo_x,
         echo_keeps_targets, deck_triggers, graveyard_triggers, quests, stages, tribute_when, would_counter,
+        would_allure,
         start_of_opponent_turn, turn_hook_extra, cry_death_extra, death_extra, reborn_extra,
         hand_buff_extra, live_face_down, exile_auras, radiant_at_keywords, trades_per_turn,
         cost_drop_when_traded, hand_aura, cast_from_deck_when, ranks;
@@ -100,7 +101,7 @@ features! {
         reads_damage_turns, chains_enemies, spreads_enemies, chains_allies, delays_attack_damage,
         chains_attack_damage, first_attack_rider, crits_freeze, affected_by_spell_damage, stands_wide,
         mighty, credit_bonus_percent, market_shape, holds_at_half, lane_ward, indestructible_is_immutable,
-        near_attack_armor, takes_friendly_damage, replaces_plays, cant_be_frozen, cant_be_exiled, death_name,
+        near_attack_armor, takes_friendly_damage, gains_past_stat_cap, replaces_plays, cant_be_frozen, cant_be_exiled, death_name,
         tells_death_places, weighs_coins, hears_enemy_attacks,
 }
 

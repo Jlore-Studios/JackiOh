@@ -347,6 +347,7 @@ pub(crate) fn launch_waiting(sink: &mut EngineSink<'_>, player: PlayerId) {
         return;
     };
     let waiting = &mut skirmish.starships[player];
+    let gained = waiting.gained;
     let pieces = if std::mem::take(&mut waiting.asked) {
         waiting.pieces.clone()
     } else {
@@ -358,6 +359,10 @@ pub(crate) fn launch_waiting(sink: &mut EngineSink<'_>, player: PlayerId) {
     };
     for piece in &pieces {
         fuse_recorded_piece_into(sink, &ship, piece);
+    }
+    if let Some(ship) = find_instance_mut(sink.state, &ship) {
+        ship.buffs.attack += gained.attack;
+        ship.buffs.health += gained.health;
     }
     crate::slumber::awaken_card(sink, &ship);
 }

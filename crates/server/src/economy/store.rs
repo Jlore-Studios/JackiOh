@@ -23,7 +23,7 @@ use crate::config::{
     FLEET_TRACK_LEVELS, PLAYER_SETTINGS_TEXT_MAX_LENGTH, PROFICIENCY_LEVELS, SET_TRACK_FIRST_LEVEL,
 };
 use crate::cosmetics::CosmeticRarity;
-use crate::db::store::{StoreError, StoreResult, Tx};
+use crate::db::store::{PlayerSettingsRow, StoreError, StoreResult, Tx};
 use crate::economy::practice::{ClaimBucket, ClaimedResult};
 
 // The rows an opening names and the cosmetics an account owns are `jackioh-shared`'s: the pure economy
@@ -37,8 +37,8 @@ pub use jackioh_shared::economy::ledger::{
 // The literals
 
 /// Why a Jlore row was written (§14.11; `jlore_grants.reason`): a game's, a quest's or a track level's
-/// pay (§14.7–§14.9), a pack bought (§14.3), a dev grant or clear (§14.10), the launch's reset (§14.12)
-/// or a news reward claimed (§14.13).
+/// pay (§14.7–§14.9), a pack bought (§14.3), a dev grant or clear (§14.10), the launch's reset (§14.12),
+/// a news reward claimed (§14.13) or a cosmetic or bundle bought by name (§14.6).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum JloreReason {
@@ -51,11 +51,15 @@ pub enum JloreReason {
     Launch,
     /// R2875000: a news entry's reward claimed (§14.13), its `ref` the entry's id.
     News,
+    /// R10042001, R10042002: a featured cosmetic or a hero bundle bought by name (§14.6), its `ref` the
+    /// cosmetic's or the bundle's id.
+    Shop,
 }
 
 /// Why a row of every other economy ledger was written (§14.11): the Jlore reasons, a pack opened
 /// (§14.3), a token bar paying or a token redeemed (§14.5), the Chase Shard bar buying (§14.6), the
-/// launch's reset (§14.12), reaching Jlorious (R2755000) and a news reward claimed (§14.13).
+/// launch's reset (§14.12), reaching Jlorious (R2755000), a news reward claimed (§14.13) and a
+/// cosmetic bought by name (§14.6).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum EconomyReason {
@@ -76,6 +80,9 @@ pub enum EconomyReason {
     Jlorious,
     /// R2875000: a news entry's reward claimed (§14.13), its `ref` the entry's id.
     News,
+    /// R10042001, R10042002: a cosmetic bought by name or in a bundle (§14.6), its `ref` the cosmetic's or
+    /// the bundle's id.
+    Shop,
 }
 
 fn literal<T: Serialize>(value: &T) -> Result<String, StoreError> {
@@ -669,6 +676,14 @@ fn check_proficiency(row: &CardProficiency) -> Result<(), StoreError> {
 
 // The store methods
 
+/// R9962000: what an account owns and wears, as [`crate::loadout::freeze_lobby`] reads it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Wardrobe {
+    pub owned: OwnedCosmetics,
+    pub settings: Option<PlayerSettingsRow>,
+    pub cards: Vec<CardPicks>,
+}
+
 macro_rules! economy_dispatch {
     ($self:ident, $name:ident ( $($arg:expr),* $(,)? )) => {
         match $self {
@@ -902,6 +917,19 @@ impl Tx<'_> {
     /// R1834000: the account's per-card picks, by card.
     pub async fn economy_card_picks_get(&mut self, profile_id: &str) -> StoreResult<Vec<CardPicks>> {
         economy_dispatch!(self, card_picks_get(profile_id))
+    }
+
+    /// R9962000: what each of `profile_ids` owns and wears of `card_ids`, in the order asked, in as many round trips
+    /// however many are asked for.
+    pub async fn economy_wardrobes_get(
+        &mut self,
+        profile_ids: &[String],
+        card_ids: &[String],
+    ) -> StoreResult<Vec<Wardrobe>> {
+        if profile_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        economy_dispatch!(self, wardrobes_get(profile_ids, card_ids))
     }
 
     /// R1834000: writes one card's picks whole, replacing what it held; empty picks delete its row.
@@ -1238,10 +1266,13 @@ pub const QUESTS_REMOVED_COUNT_SQL: &str = "select count(*)::bigint from public.
     and at < to_timestamp($5::double precision / 1000.0)";
 
 mod pg {
+    use std::collections::BTreeMap;
+
     use sqlx::Row;
     use sqlx::postgres::PgRow;
     use time::OffsetDateTime;
 
+    use super::Wardrobe;
     use super::{
         CardCosmetic, CardPicks, CardProficiency, CosmeticGrant, CosmeticOwners, CounterEntry, CounterGrant,
         EconomyLedger, EconomyReason, FleetGrant, FleetRow, FleetTrack, FullArtPick, GameJloreTotals,
@@ -1255,7 +1286,7 @@ mod pg {
     use crate::config::SET_TRACK_FIRST_LEVEL;
     // `db::pg`'s session and row helpers: every method re-stamps its subject first (`run_as`), so it
     // runs as `service_role` with `request.jwt.claim.sub` the profile the call is about.
-    use crate::db::pg::{PgTx, ms_of, run_as};
+    use crate::db::pg::{PgTx, ms_of, player_settings_get_many, run_as, uuid_text};
     use crate::db::store::StoreError;
     use crate::economy::practice::ClaimBucket;
 
@@ -2328,6 +2359,71 @@ mod pg {
         .collect()
     }
 
+    pub async fn wardrobes_get(
+        t: &mut PgTx<'_>,
+        profile_ids: &[String],
+        card_ids: &[String],
+    ) -> Result<Vec<Wardrobe>, StoreError> {
+        run_as(t, None).await?;
+        // A non-uuid id names no account and Postgres would refuse it.
+        let ids: Vec<&str> = profile_ids
+            .iter()
+            .map(String::as_str)
+            .filter(|id| is_uuid(id))
+            .collect();
+        let mut held: BTreeMap<String, Wardrobe> = BTreeMap::new();
+        let cards = sqlx::query(
+            r#"select profile_id, card_id, cosmetic_id from public.card_cosmetics
+                where profile_id = any($1::uuid[]) and card_id = any($2::text[])
+                order by card_id collate "C", cosmetic_id collate "C""#,
+        )
+        .bind(&ids)
+        .bind(card_ids)
+        .fetch_all(&mut **t)
+        .await?;
+        for row in &cards {
+            let owned = &mut held.entry(uuid_text(row, "profile_id")?).or_default().owned;
+            owned.cards.push(CardCosmetic {
+                card_id: row.try_get("card_id")?,
+                cosmetic_id: row.try_get("cosmetic_id")?,
+            });
+        }
+        let account = sqlx::query(
+            r#"select profile_id, cosmetic_id from public.account_cosmetics
+                where profile_id = any($1::uuid[])
+                order by cosmetic_id collate "C""#,
+        )
+        .bind(&ids)
+        .fetch_all(&mut **t)
+        .await?;
+        for row in &account {
+            let owned = &mut held.entry(uuid_text(row, "profile_id")?).or_default().owned;
+            owned.account.push(row.try_get("cosmetic_id")?);
+        }
+        for settings in player_settings_get_many(t, &ids).await? {
+            let wardrobe = held.entry(settings.profile_id.clone()).or_default();
+            wardrobe.settings = Some(settings);
+        }
+        let picks = sqlx::query(
+            r#"select profile_id, card_id, foil, finish, border, full_art, full_art_id, augments
+                 from public.card_cosmetic_picks
+                where profile_id = any($1::uuid[]) and card_id = any($2::text[])
+                order by card_id collate "C""#,
+        )
+        .bind(&ids)
+        .bind(card_ids)
+        .fetch_all(&mut **t)
+        .await?;
+        for row in &picks {
+            let wardrobe = held.entry(uuid_text(row, "profile_id")?).or_default();
+            wardrobe.cards.push(card_picks_of(row)?);
+        }
+        Ok(profile_ids
+            .iter()
+            .map(|id| held.get(id).cloned().unwrap_or_default())
+            .collect())
+    }
+
     pub async fn card_picks_put(
         t: &mut PgTx<'_>,
         profile_id: &str,
@@ -3205,6 +3301,7 @@ mod pg {
 // The in-memory fake (`FakeTables::economy`)
 
 mod fake {
+    use super::Wardrobe;
     use super::{
         CardCosmetic, CardPicks, CardProficiency, CosmeticGrant, CosmeticOwners, CounterEntry, CounterGrant,
         EconomyLedger, EconomyReason, EconomyTables, FleetGrant, FleetTrack, GameJloreTotals, HeldQuest,
@@ -3720,6 +3817,28 @@ mod fake {
             .map(|(_, picks)| picks.clone())
             .collect();
         Ok(sorted_by(rows, |picks: &CardPicks| picks.card_id.clone()))
+    }
+
+    pub fn wardrobes_get(
+        f: &mut FakeTx<'_>,
+        profile_ids: &[String],
+        card_ids: &[String],
+    ) -> Result<Vec<Wardrobe>, StoreError> {
+        call(f, "economy.wardrobes.get")?;
+        profile_ids
+            .iter()
+            .map(|id| {
+                let mut owned = cosmetics_get(f, id)?;
+                owned.cards.retain(|held| card_ids.contains(&held.card_id));
+                let mut cards = card_picks_get(f, id)?;
+                cards.retain(|picks| card_ids.contains(&picks.card_id));
+                Ok(Wardrobe {
+                    owned,
+                    settings: crate::db::fake::player_settings_get(f, id)?,
+                    cards,
+                })
+            })
+            .collect()
     }
 
     pub fn card_picks_put(

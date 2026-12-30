@@ -205,7 +205,10 @@ describe("the statistics", () => {
     open("?tab=augments");
     await found(bgTestid.statsTable);
     fireEvent.click(screen.getByRole("button", { name: augments[AUGMENT]?.name }));
-    expect(screen.getByTestId(bgTestid.statsAbout)).toHaveTextContent(augments[AUGMENT]?.text ?? "no text");
+    const { text, scale } = augments[AUGMENT] ?? { text: "no text" };
+    // Nobody holds it here, so its number is from the least to the most.
+    const n = scale === undefined ? "" : `${String(scale.n[0])}–${String(scale.n.at(-1))}`;
+    expect(screen.getByTestId(bgTestid.statsAbout)).toHaveTextContent(text.replaceAll("{n}", n));
     fireEvent.click(within(screen.getByTestId(bgTestid.statsAbout)).getByRole("button"));
     tab("units");
     fireEvent.click(within(screen.getByTestId(bgTestid.statsRow(UNIT))).getByRole("button"));

@@ -13,6 +13,8 @@
 // follow-up, which the next turn that player starts opens (`opening`), and `openPlay` finds the outermost
 // play of a card still resolving (The Big Crunch's, around its casts). R3389000: `plays` lists every
 // open entry, outermost first, so a signature's recipe can claim the casts it makes (Spell Tyrant's).
+// R10184000: `paidPlay` tells a play from a hand from a cast: paying for one always emits its player's
+// `manaChanged`, at a cost of 0 too (§10.5 step 2), and a cast pays nothing (R70).
 
 import type { GameEvent, PlayerId } from "@jackioh/shared";
 
@@ -84,6 +86,45 @@ export function createFxMemory(limit: number = FX_MEMORY_LIMIT): FxMemory {
   // R3338000: the Terminus card each player is owed a turn by, and the one whose turn the last `remember` opened.
   const owed = new Map<PlayerId, string>();
   let opening: { defId: string; player: PlayerId } | undefined;
+  // R10184000: who paid with no play announced since, whose turn's refresh is still to come (it is no payment), and
+  // whether each play announced was paid for (read there: a Trap may fire before its `cardPlayed`).
+  let payer: PlayerId | undefined;
+  let refreshing: PlayerId | undefined;
+  const announced = new Map<string, boolean>();
+  let paid = new WeakSet<GameEvent>();
+
+  /** R10184000: reads one event for `paidPlay`. */
+  const readPayment = (event: GameEvent): void => {
+    switch (event.type) {
+      case "turnStarted":
+        payer = undefined;
+        refreshing = event.player;
+        return;
+      case "manaChanged":
+        if (refreshing === event.player) refreshing = undefined;
+        else payer = event.player;
+        return;
+      case "cardAnnounced":
+        put(announced, event.instanceId, payer === event.player, limit);
+        payer = undefined;
+        return;
+      case "cardPlayed":
+        if (announced.get(event.instanceId) ?? payer === event.player) paid.add(event);
+        announced.delete(event.instanceId);
+        payer = undefined;
+        return;
+      case "hookResolving":
+        // The one hook that runs between a play's payment and its announce (§10.5 step 3).
+        if (event.hook !== "onPlayHook") payer = undefined;
+        return;
+      case "activated":
+      case "trapFired":
+        payer = undefined;
+        return;
+      default:
+        return;
+    }
+  };
 
   /** R2797000: ends every hook entry; plays stay open. */
   const dropHooks = (): void => {
@@ -112,6 +153,7 @@ export function createFxMemory(limit: number = FX_MEMORY_LIMIT): FxMemory {
     remember(events: readonly GameEvent[]): void {
       opening = undefined;
       for (const event of events) {
+        readPayment(event);
         // R5189001: a marker of a hook R5189000 added sounds alone: the memory reads through it, as it read
         // past that hook before it was marked (no entry opens or closes there, and no play counts it).
         if (event.type === "hookResolving" && !opensHookRun(event.hook)) continue;
@@ -185,6 +227,9 @@ export function createFxMemory(limit: number = FX_MEMORY_LIMIT): FxMemory {
     castOnDraw(event: GameEvent): boolean {
       return castOnDraw.has(event);
     },
+    paidPlay(event: GameEvent): boolean {
+      return paid.has(event);
+    },
     recent(): readonly GameEvent[] {
       return [...recent];
     },
@@ -208,6 +253,10 @@ export function createFxMemory(limit: number = FX_MEMORY_LIMIT): FxMemory {
       recent = [];
       resolving = [];
       castOnDraw = new WeakSet<GameEvent>();
+      payer = undefined;
+      refreshing = undefined;
+      announced.clear();
+      paid = new WeakSet<GameEvent>();
     },
   };
 }

@@ -3,6 +3,7 @@
 
 use jackioh_engine::config::{
     AI_DIFFICULTY, DECK_SIZE, DRAW_EVERY_TURN, HERO_HEALTH, HUMAN_HANDICAP, Handicap, LIBRARY_CAP,
+    SKIRMISH_BACKROW_UNITS,
 };
 use jackioh_engine::wire::{KeywordKind, PrintedRarity, SetName, Tag};
 
@@ -439,9 +440,10 @@ pub const SOLVER_LANE_WORDS: [&str; 11] = [
     "zone",
 ];
 /// R8353001: keywords that read where a card stands (§6.1) or roll at random, which make a card lane-aware.
-pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 13] = [
+pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 14] = [
     KeywordKind::Cleave,
     KeywordKind::Giga,
+    KeywordKind::Wide,
     KeywordKind::Crater,
     KeywordKind::Stack,
     KeywordKind::Animated,
@@ -485,7 +487,7 @@ pub const SOLVER_NEAR_MISS: i32 = 2;
 /// R9269001: the most near misses a report counts.
 pub const SOLVER_NEAR_MISS_CAP: usize = 99;
 /// R8354003: the generator's version; bumped with the sweep's golden.
-pub const PUZZLE_GENERATOR_VERSION: u32 = 9;
+pub const PUZZLE_GENERATOR_VERSION: u32 = 10;
 /// R8354000: an Easy deal's solution cards (hand and field), fewest and most.
 pub const EASY_SOLUTION_CARDS: (usize, usize) = (3, 5);
 /// R8354000: a Medium deal's solution cards.
@@ -798,8 +800,9 @@ pub const PUZZLE_LAB_TWICE_PERCENT: i32 = 35;
 pub const PUZZLE_LAB_PLENTY: i32 = PUZZLE_HEALTH_MAX;
 /// R8354000: text that heals, one card of which a Reach health deal deals first.
 pub const PUZZLE_HEAL_WORD: &str = "heal";
-/// R8354000: text that opens a prompt the solver cannot list.
-pub const PUZZLE_POOL_EXCLUDED_WORDS: [&str; 2] = ["craft", "market"];
+/// R8354000: text that opens a prompt the solver cannot list, or hands the turn to the AI, whose search would
+/// run at every node of the solver (R1183003).
+pub const PUZZLE_POOL_EXCLUDED_WORDS: [&str; 3] = ["craft", "market", "the ai plays"];
 /// R8354000: text that draws from the `Rng`, kept out of Easy and Medium deals.
 pub const PUZZLE_RNG_WORDS: [&str; 6] = ["random", "discover", "shuffle", "tradable", "crit", "chance"];
 /// R8354000: verbs two cards share, for the dealer's weights.
@@ -936,7 +939,7 @@ pub const BG_SHOP_FAST_PERCENT: i32 = 60;
 /// BG2: most seconds a combat's playback takes.
 pub const BG_COMBAT_SECONDS_MAX: i32 = 25;
 /// BG2: gold on round 1.
-pub const BG_GOLD_START: i32 = 4;
+pub const BG_GOLD_START: i32 = 3;
 /// BG2: gold each later round adds.
 pub const BG_GOLD_STEP: i32 = 1;
 /// BG2: most gold a round starts with, before what cards and augments add.
@@ -946,13 +949,15 @@ pub const BG_TIER_MAX: i32 = 6;
 /// BG3: Units a shop shows, by tavern tier from 1.
 pub const BG_SHOP_UNITS: [i32; 6] = [3, 4, 4, 5, 5, 5];
 /// BG3: gold to reach tiers 2 to 6.
-pub const BG_TIER_COST: [i32; 5] = [5, 7, 8, 9, 10];
+pub const BG_TIER_COST: [i32; 5] = [5, 7, 9, 10, 11];
 /// BG3: what each round waited takes off the next tier.
 pub const BG_TIER_COST_STEP: i32 = 1;
 /// BG3: copies of each Unit in the lobby's pool, by the Unit's tier from 1.
 pub const BG_POOL_COPIES: [i32; 6] = [16, 15, 13, 11, 9, 7];
 /// BG3: open backrow slots, by tavern tier from 1.
 pub const BG_BACKROW_SLOTS: [usize; 6] = [1, 2, 2, 3, 4, 5];
+/// The Units a backrow takes at a time, however many of its slots are open (R9948000).
+pub const BG_BACKROW_UNITS: usize = SKIRMISH_BACKROW_UNITS;
 /// BG3: gold a Unit costs when its entry names no price.
 pub const BG_UNIT_PRICE: i32 = 3;
 /// BG3: gold a sold Unit pays.
@@ -975,6 +980,8 @@ pub const BG_AUGMENT_ROUNDS: [i32; 3] = [3, 6, 9];
 pub const BG_AUGMENT_OPTIONS: usize = 3;
 /// BG8: from this round a tribe augment is offered only to a warband that fields the tribe.
 pub const BG_AUGMENT_TRIBE_ROUND: i32 = 6;
+/// BG8: how often an augment is drawn against the others of its tier, unless its entry says another number.
+pub const BG_AUGMENT_WEIGHT: i32 = 100;
 /// BG8: the weights of a lobby's three augment tiers.
 pub const BG_AUGMENT_TIER_WEIGHTS: [([BgAugmentTier; 3], i32); 18] = {
     use BgAugmentTier::{Gold as G, Prismatic as P, Silver as S};
@@ -999,8 +1006,6 @@ pub const BG_AUGMENT_TIER_WEIGHTS: [([BgAugmentTier; 3], i32); 18] = {
         ([P, P, G], 1),
     ]
 };
-/// BG8: the most fielded tribes `BgPassive::SharedTribes` makes one.
-pub const BG_SHARED_TRIBES: usize = 2;
 /// BG10: the most damage a combat deals, by the last round it holds for.
 pub const BG_DAMAGE_CAPS: [(i32, i32); 2] = [(3, 5), (7, 10)];
 /// BG10: the most damage after `BG_DAMAGE_CAPS`' rounds.
@@ -1035,7 +1040,7 @@ pub const BG_BOT_AUGMENT_MOST: i32 = 40;
 /// R9264000: what a bot of any strength likes for its own sake, at most: a hero, an augment, and a Unit of the tribe
 /// it leans to.
 pub const BG_BOT_TASTE_HERO: i32 = 40;
-pub const BG_BOT_TASTE_AUGMENT: i32 = 90;
+pub const BG_BOT_TASTE_AUGMENT: i32 = 115;
 pub const BG_BOT_TASTE_TRIBE: i32 = 40;
 /// By strength, the percent it sees of what a card does beyond its stats, tier and copies.
 pub const BG_BOT_CARE: [i32; 5] = [25, 40, 55, 70, 100];
@@ -1050,7 +1055,7 @@ pub const BG_BOT_SHOP_BUDGET: i32 = 80;
 /// The last of them, kept for picks that are open.
 pub const BG_BOT_PICKS_KEPT: i32 = 20;
 /// The round from which a bot wants tiers 2 to 6.
-pub const BG_BOT_TIER_ROUNDS: [i32; 5] = [3, 4, 6, 9, 11];
+pub const BG_BOT_TIER_ROUNDS: [i32; 5] = [3, 5, 7, 10, 12];
 /// A point of Attack or Health.
 pub const BG_BOT_STAT: i32 = 10;
 /// A gold.
@@ -1068,13 +1073,21 @@ pub const BG_BOT_KIN_WORTH: i32 = 8;
 /// Words that act in a fight, by its tier: a Death, an aura.
 pub const BG_BOT_WORDS_WORTH: i32 = 12;
 /// A Starship Piece's own stats again, and its own keywords', in percent: they fight once more in its Starship.
-pub const BG_BOT_PIECE: (i32, i32) = (50, 200);
+pub const BG_BOT_PIECE: (i32, i32) = (150, 200);
 /// A point of the hero's Health or Armor.
 pub const BG_BOT_HEALTH: i32 = 6;
 /// A Trap in a close fight.
 pub const BG_BOT_TRAP: i32 = 20;
 /// How far apart two seats' streaks and tiers are for their fight to be called close.
 pub const BG_BOT_CLOSE: i32 = 4;
+/// R9966001: the Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it.
+pub const BG_BOT_GIANT: [i32; 16] = [4, 6, 8, 10, 12, 14, 17, 23, 31, 40, 51, 63, 78, 96, 116, 134];
+/// Of that Unit, the percent a Poisonous one destroys: it hits any of them.
+pub const BG_BOT_POISON: i32 = 45;
+/// In percent, what a trick for one fight is worth to a seat that is behind.
+pub const BG_BOT_BEHIND: i32 = 125;
+/// The weakest strength that sends its smallest Unit first when it is ahead.
+pub const BG_BOT_LEADS_SMALL_FROM: usize = 4;
 /// The rounds a Unit is expected to stay.
 pub const BG_BOT_STAY: i32 = 3;
 /// The round a game is expected to last to.
@@ -1088,12 +1101,15 @@ pub const BG_BOT_HAND_FULL: usize = 8;
 /// Health and Armor from which a bot on a losing streak puts off its next tier.
 pub const BG_BOT_DANGER: i32 = 12;
 /// How often a trigger comes up, in tenths of a round.
-pub const BG_BOT_TRIGGERS: [(BgTrigger, i32); 12] = [
+pub const BG_BOT_TRIGGERS: [(BgTrigger, i32); 15] = [
     (BgTrigger::RoundStart, 10),
     (BgTrigger::ShopEnd, 10),
     (BgTrigger::Bought, 30),
     (BgTrigger::FriendPlayed, 25),
     (BgTrigger::SpellCast, 7),
+    (BgTrigger::TrapSet, 4),
+    (BgTrigger::FriendSold, 6),
+    (BgTrigger::Ate, 3),
     (BgTrigger::Refreshed, 10),
     (BgTrigger::TieredUp, 4),
     (BgTrigger::Won, 5),
@@ -1105,7 +1121,7 @@ pub const BG_BOT_TRIGGERS: [(BgTrigger, i32); 12] = [
 /// The cards a shop is expected to see played.
 pub const BG_BOT_PLAYS: i32 = 4;
 /// A keyword's worth on a Unit: flat, and for each point of its Attack.
-pub const BG_BOT_KEYWORDS: [(KeywordKind, i32, i32); 15] = [
+pub const BG_BOT_KEYWORDS: [(KeywordKind, i32, i32); 14] = [
     (KeywordKind::Taunt, 8, 0),
     (KeywordKind::DivineShield, 20, 5),
     (KeywordKind::Reborn, 12, 7),
@@ -1115,13 +1131,14 @@ pub const BG_BOT_KEYWORDS: [(KeywordKind, i32, i32); 15] = [
     (KeywordKind::FirstStrike, 0, 4),
     (KeywordKind::Ranged, 15, 0),
     (KeywordKind::Flying, 25, 0),
-    (KeywordKind::Evasive, 25, 0),
     (KeywordKind::Charge, 0, 5),
-    (KeywordKind::Frenzy, 0, 4),
     (KeywordKind::Indestructible, 120, 0),
     (KeywordKind::Armor, 15, 0),
     (KeywordKind::CantAttack, 0, -9),
+    (KeywordKind::Flexible, 15, 0),
 ];
+/// Room in the backrow for one more Unit once every lane is taken: what the Flexible that gives it is worth on top.
+pub const BG_BOT_SLOT: i32 = 60;
 /// Each lane further right is worth this percent less to a Unit's first attack.
 pub const BG_BOT_LANE_STEP: i32 = 4;
 

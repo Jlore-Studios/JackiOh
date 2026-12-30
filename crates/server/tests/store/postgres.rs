@@ -5,6 +5,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::task::Poll;
 
+use jackioh_server::battlegrounds::ranked_store::BgTicketRow;
 use jackioh_server::config::{STARTER_CARDS, USERNAME_DEFAULT_BASE};
 use jackioh_server::db::store::{Db, MatchActionRow, Tx, UsernameClaim, UsernameClaimOutcome};
 use jackioh_server::username::username_key;
@@ -1406,6 +1407,36 @@ mod concurrency {
         assert_eq!(sign_up_on(&mut signing_up).await, 3);
         signing_up.commit().await.expect("the sign-up commits beside the open claim");
         claiming.commit().await.expect("the claim commits");
+        ctx.finish().await;
+    }
+
+    /// R9257000: a join looks at the other queue under the account's lock, so it sees the ticket another left.
+    #[tokio::test]
+    async fn a_join_of_either_queue_waits_for_the_accounts_other_one() {
+        let Some(ctx) = setup().await else { return };
+        let who = beside_a_bare_player(&ctx).await;
+        let racing_pool = ctx.racing(2).await;
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
+        let ticket = BgTicketRow { id: uuid(), profile_id: who.clone(), rating: 1000.0, enqueued_at: 0 };
+
+        let mut first = ctx.db.begin(None).await.expect("the first join");
+        first.queue_lock_account(&who).await.expect("its lock");
+        let second = tokio::spawn({
+            let who = who.clone();
+            async move {
+                once!(racing, Some(who.as_str()), |tx| async {
+                    tx.queue_lock_account(&who).await?;
+                    tx.battlegrounds_ticket_of(&who).await
+                })
+            }
+        });
+        until_waiting(&ctx).await;
+        assert!(first.battlegrounds_ticket_insert(&ticket).await.expect("its ticket"));
+        assert!(!second.is_finished(), "the second join looked before the first was in");
+        first.commit().await.expect("the first join commits");
+        let seen = second.await.expect("the second join's task").expect("the second join");
+        assert_eq!(seen.map(|held| held.id), Some(ticket.id));
+        racing_pool.close().await;
         ctx.finish().await;
     }
 

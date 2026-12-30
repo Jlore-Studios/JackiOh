@@ -510,6 +510,8 @@ const PROPER_NAMES = [
   "Treasure Trove",
   "Mysterious Portal",
   "Arcane Dust",
+  // R10041002: the character of "BOOM! Big Max", whose emote is named after them.
+  "Big Max",
 ];
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
@@ -821,6 +823,11 @@ function staleRows(rows: readonly { key: string }[], keys: ReadonlySet<string>):
 
 /** The flagged keys whose number is never 1, each with a line saying why; where the noun agrees with another number (`1 of 30 cards`), the reason names it. */
 const NEVER_ONE: readonly { key: string; reason: string }[] = [
+  { key: "{price} Jlore · {slots} cosmetics · one is always {rarity} or better", reason: "a cosmetic pack holds 5 cosmetics" },
+  {
+    key: "The Shop's Featured section sells a few cosmetics by name. Everyone sees the same ones, and they change every {days} days.",
+    reason: "the featured cosmetics stand for 2 days",
+  },
   { key: "{count} players. A better place earns more rating.", reason: "a Battlegrounds game seats 8" },
   { key: "A trio is {count} decks with no card in common, for Conquest.", reason: "a Conquest trio holds 3 decks" },
   { key: "At least {floor} of your {size} cards come from {set}.", reason: "the floor is 15 cards of a 30-card deck" },
@@ -894,6 +901,10 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
   {
     key: "Up to {players} players each pick 1 of {heroes} heroes. Every round you shop, then your warband fights another player's by itself. The last player left wins.",
     reason: "a game of Battlegrounds seats up to 8",
+  },
+  {
+    key: "A card's strongest form, a Unit with {factor} times its Attack and Health. {copies} copies of a Unit make one",
+    reason: "three copies fuse",
   },
   {
     key: "{copies} copies of a Unit become one Radiant copy with {factor} times its Attack and Health. It keeps what the copies gained.",

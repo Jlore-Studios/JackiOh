@@ -5,6 +5,7 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 
 import type { BgAction, BgFightView, BgView } from "@jackioh/run";
 
+import type { SeatLoadout } from "../cards/loadouts.ts";
 import type { BgWatchTurn } from "../wire/generated/BgWatchTurn.ts";
 
 /** A refused action's sentence, in the crate's English; `count` tells two of the same apart. */
@@ -23,6 +24,8 @@ export type BgTable = {
   /** The viewer's fight of the round, while the phase is the combat. */
   fight: BgFightView | null;
   refusal: BgRefusal | null;
+  /** R9962000: what each seat wears, in seat order; null where the host names nothing. */
+  loadouts: readonly SeatLoadout[] | null;
   /** Whom the viewer watches once they are out; absent while they play, and where the host shows nobody. */
   watching?: BgWatched | null;
 };
@@ -70,7 +73,7 @@ export function watchedStore(host: BgStore): BgStore {
       const table = host.table();
       if (shown === null || table !== from) {
         // Once there is nobody to watch the screens are on their way out, and keep whom they showed.
-        shown = table.watching ? { ...table.watching, deadline: table.deadline, refusal: null } : (shown ?? table);
+        shown = table.watching ? { ...table.watching, deadline: table.deadline, refusal: null, loadouts: table.loadouts } : (shown ?? table);
         from = table;
       }
       return shown;

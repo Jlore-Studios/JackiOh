@@ -90,6 +90,26 @@ pub const DUOS_AI_BUDGET: SearchBudget = SearchBudget {
     finalists: 3,
 };
 
+/// R1183003: each search of a turn the autopilot plays (Meditative+ #18, Stinkyscape #46 and #47), on the server
+/// and in the browser with no clock: a quarter of the practice AI's nodes.
+pub const AUTOPILOT_BUDGET: SearchBudget = SearchBudget {
+    nodes: 300,
+    lethal_nodes: 75,
+    determinizations: 3,
+    beam_width: 4,
+    root_branching: 20,
+    branching: 6,
+    max_depth: 8,
+    finalists: 3,
+};
+
+/// R1183003: after this many actions of a turn a search has half `AUTOPILOT_BUDGET`'s nodes, after twice as
+/// many a third, and so on.
+pub const AUTOPILOT_NODES_HALVED_AFTER: usize = 4;
+
+/// R1183003: the stream the autopilot's worlds are sampled on.
+pub const AUTOPILOT_SEED: &str = "autopilot";
+
 /// R6467000: the Duos gate's budget (`duos::duos_gate_game`): the one the server deals every AI-played
 /// Duos seat, so the gate measures the co-op AI that ships, as `AI_GATE_BUDGET` follows the browser's.
 pub const DUOS_GATE_BUDGET: SearchBudget = DUOS_AI_BUDGET;
@@ -316,6 +336,11 @@ pub struct AiSearch {
     /// Infinite Assault fuzz games emitted 375, the Drone loop the sweep timed out on 2,002), so shipped
     /// decks search as before (#4595).
     pub free_events: i32,
+    /// R9665002: a simulated step pays one more node per this many cards it cast or played past `free_casts`:
+    /// about what each costs the clock beside an ordinary step.
+    pub casts_per_node: i32,
+    /// R9665002: the cards a step casts or plays free, its own among them, so an ordinary step pays its one node.
+    pub free_casts: i32,
     /// R8127000: cards whose Discovers each draw from the whole catalog (an empty query: every registered
     /// definition, sorted and shuffled), each one a step's worth of `reduce` several times over: FvH #34
     /// Half-True Craft a Card. A fused card holding one counts as it (R77).
@@ -512,6 +537,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5679003: 100 until #5679.
     events_per_node: 4,
     free_events: 1_000,
+    casts_per_node: 2,
+    free_casts: 5,
     // R8127000: unscreened, as R5224002's listing: only a listed card's Discovers and its recasts are
     // re-priced; heavy_steps.rs's r8127000_ tests settle it. A step that opens one took 0.32 to 0.37 ms on
     // the builder's runner against 0.045 ms for an ordinary play: about eight steps, so seven more nodes.
@@ -606,7 +633,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-024", NO_RANKING),
     ("battlegrounds-035", NO_RANKING),
     ("battlegrounds-037", NO_RANKING),
-    ("battlegrounds-058", NO_RANKING),
+    ("battlegrounds-097", NO_RANKING),
     ("classic-058", NO_RANKING),
     ("classic-088", NO_RANKING),
     ("classicplus-018", NO_RANKING),
@@ -1284,6 +1311,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
 /// Test-pinned: sorted, reasoned, unlisted, a launch trigger on each face; every such card is listed or here.
 pub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-029", BATTLEGROUNDS_CARD),
+    ("battlegrounds-098", BATTLEGROUNDS_CARD),
     ("stinkyscape-090", CLEARED_2026_10_28),
     ("stinkyscape-106", CLEARED_2026_10_28),
     (
@@ -1544,6 +1572,11 @@ pub const WAIVED_KEYWORDS: &[(KeywordKind, &str)] = &[
     (
         KeywordKind::Durability,
         "no use left prices no Activate (R5223001)",
+    ),
+    (
+        KeywordKind::Wide,
+        "no worth of its own: its zones (R10308000) and its missing Defense Position (R10308001) are read off the \
+         board and `legal_actions`",
     ),
 ];
 
@@ -1810,7 +1843,7 @@ pub struct EvalWeights {
     /// §3.2, R13, R3695001: the share of its `unit_worth` a card dormant under one of the seat's own
     /// unit piles counts. It resumes when the cards above it leave.
     pub dormant_share: f64,
-    /// §3.2, R447: per card dormant under a pile the seat counts but does not read card by card: the
+    /// §3.2, R3695001: per card dormant under a pile the evaluation counts but does not value card by card: the
     /// enemy's unit piles, and every backrow pile, its own and the enemy's.
     pub dormant_card: f64,
     /// R2380000: the share of its awake `unit_worth` a Dormant card on the field (§6.1, R1839000)
@@ -1989,7 +2022,7 @@ pub const AI_HAND_PER_COST: f64 = 0.3;
 pub const AI_TRACE_COST_COMMON: f64 = 1.5;
 pub const AI_TRACE_COST_RARE: f64 = 2.0;
 pub const AI_TRACE_COST_EPIC: f64 = 2.5;
-pub const AI_TRACE_COST_LEGENDARY: f64 = 3.0;
+pub const AI_TRACE_COST_LEGENDARY: f64 = 3.5;
 pub const AI_TRACE_COST_MYTHIC: f64 = 4.5;
 
 /// R7993000: a held Trace's price by rarity, never computed per node.
@@ -2034,6 +2067,14 @@ pub const AI_DEAL_CARD: &str = "vainglorious-190";
 /// R9131020: M #26 Alternate Fate, traded away beside the seat's own Field Spell or Field Trap, or while its
 /// opponent shows none (`evaluate::dead_in_hand`).
 pub const AI_TRADED_BY_FIELD_CARDS: [&str; 1] = ["meditative-026"];
+
+/// R10232011: VG #1 Cataclysm Black, a board clear that discards the hand, traded away unless the seat wants it
+/// cast (`evaluate::dead_in_hand`).
+pub const AI_TRADED_CLEARS: [&str; 1] = ["vainglorious-001"];
+/// R10232011: the other Cast on Discard cards in hand that make such a clear worth its discard.
+pub const AI_TRADED_CLEAR_DISCARD_CASTS: usize = 3;
+/// R10232011: the most other cards in hand its discard is no loss of.
+pub const AI_TRADED_CLEAR_SMALL_HAND: usize = 1;
 
 /// R9127000: the held effects no probe prices, so each firing counts the flat one: both players hold them,
 /// and a price for each side would no longer cancel out (R9020000).
@@ -2204,7 +2245,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         // R5223001: by reasoning, unscreened: `lucky` negated, since net luck is Lucky less Unlucky
         // (R5236020) and Lucky 1 with Unlucky 1 rolls as no luck.
         unlucky: -0.2,
-        // R5865500: by reasoning, unscreened (#5865): a crit's expected extra damage counts as Attack does.
+        // R5865500: a crit's expected extra damage counts as Attack does. #10147: 0.5: 400 games on
+        // improve-dev, 198-202, edge -0.010 (-0.030 to +0.010), 4 decided (1–3), 25 diverged vs control
+        // f294ff6e4: inconclusive (R4319000), reverted.
         crit: 1.0,
     },
     spell_damage: 0.5,
@@ -2950,6 +2993,8 @@ pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-048", ANSWER_IN_STEP),
     ("battlegrounds-050", ANSWER_IN_STEP),
     ("battlegrounds-063", ANSWER_IN_STEP),
+    ("battlegrounds-091", ANSWER_IN_STEP),
+    ("battlegrounds-095", ANSWER_IN_STEP),
     ("classicplus-001", ANSWER_IN_STEP),
     ("classicplus-002", ANSWER_IN_STEP),
     ("felinorsvshumans-124", ANSWER_IN_STEP),
@@ -3098,6 +3143,11 @@ pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
         "meditative-049-2",
         "a token Meditative #49 YileGPT's Cry summons for the opponent, whose Start of turn hits its own \
          controller's hero and neighbours: a Unit to be rid of, not one held for support",
+    ),
+    (
+        "meditative-097-7",
+        "unjudged (#10308): Wide took its Defense Position (R10308003), so only Meditative #97's Discover deals this \
+         token and only a Taunt or attack from elsewhere puts its 50 health to use",
     ),
     ("stinkyscape-116", UNSUPPORTED_ACTIVATE),
     ("stinkyscape-169", UNSUPPORTED_ACTIVATE),
@@ -5272,6 +5322,7 @@ mod tests {
             && (keyed(KeywordKind::CantAttack) || text.contains("summoning sick until"))
             && (keyed(KeywordKind::CantDefend)
                 || keyed(KeywordKind::Evasive)
+                || keyed(KeywordKind::Wide)
                 || text.contains("always in attack position"))
             && !keyed(KeywordKind::Taunt)
     }

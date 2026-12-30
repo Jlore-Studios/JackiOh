@@ -1,9 +1,10 @@
-//! R9253003: who is a Beast in a Battlegrounds combat. The engine has no such tag, so the scripts that name
-//! Beasts read this list; `crates/run` holds it equal to its content's.
+//! R9253003: who is a Beast in a Battlegrounds combat. The Beast tag is on more cards than the mode counts
+//! (R10226000), so the scripts that name Beasts read this list; `crates/run` holds it equal to its content's.
 
 use jackioh_engine::prelude::*;
 
-/// The card of every Beast entry of `crates/run/src/battlegrounds/content/`, sorted.
+/// The card of every Beast entry of `crates/run/src/battlegrounds/content/`, All entries among them
+/// (R9946000), sorted.
 pub const BEASTS: &[&str] = &[
     "battlegrounds-032",
     "battlegrounds-033",
@@ -16,15 +17,19 @@ pub const BEASTS: &[&str] = &[
     "battlegrounds-039-1",
     "battlegrounds-040",
     "battlegrounds-041",
+    "battlegrounds-080",
+    "battlegrounds-081",
+    "battlegrounds-082",
+    "battlegrounds-083",
+    "battlegrounds-093",
     "core-007",
     "core-009",
     "core-022",
     "core-t-sheep",
     "classic-082",
+    "classic-086",
     "felinorsvshumans-014",
-    "meditative-002",
     "meditative-087",
-    "stinkyscape-091",
     "stinkyscapeplus-002",
     "stinkyscapeplus-027",
     "stinkyscapeplus-093",

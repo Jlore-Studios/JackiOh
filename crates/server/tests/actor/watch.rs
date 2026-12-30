@@ -904,6 +904,23 @@ mod r2609000_a_watcher_keeps_a_seats_limits {
     }
 }
 
+// R10040000 — the heroes a watcher's board draws
+mod r10040000_the_heroes_a_watcher_sees {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn r10040000_a_watcher_is_sent_both_heroes() {
+        let w = world(false).await;
+        let watcher = w.watch(&w.watcher).await;
+        let sent = watcher.of_type("portraits");
+        assert_eq!(sent.len(), 1, "{:?}", watcher.frames());
+        let seat = w.p1.of_type("portraits").last().cloned().expect("the friend's own frame");
+        assert_eq!((&sent[0]["p1"], &sent[0]["p2"]), (&seat["p1"], &seat["p2"]));
+        // A seat's hand is its own (R1342); a watcher's comes in `spectatorHand`.
+        assert_eq!(sent[0]["emotes"], json!([]));
+    }
+}
+
 // R1351000 — a block mutes the players' emotes
 mod r1351000_a_block_mutes_the_players_emotes {
     use super::*;
@@ -1073,7 +1090,7 @@ mod r2990000_a_watchers_emotes {
     //! A watcher throws emotes from its own emoji hand (R2990001) under its own limit (R2990002); each
     //! is relayed live to both players' match sockets and every other watcher, never to its sender or
     //! to one either way of a block (R2990003); none reaches the reducer, the log or the hash.
-    use jackioh_engine::{EMOJI_EMOTE_IDS, VOICE_EMOTE_IDS};
+    use jackioh_engine::{DEALT_EMOJI_EMOTE_IDS, VOICE_EMOTE_IDS};
     use jackioh_server::actor::engine::hash_state;
     use jackioh_server::config::{
         SPECTATOR_EMOTE_COOLDOWN_MS, SPECTATOR_EMOTE_HAND_SIZE, SPECTATOR_EMOTE_WINDOW_MAX,
@@ -1134,7 +1151,7 @@ mod r2990000_a_watchers_emotes {
             assert_eq!(hand.len(), SPECTATOR_EMOTE_HAND_SIZE, "{hand:?}");
             for id in &hand {
                 assert!(
-                    EMOJI_EMOTE_IDS.iter().any(|emoji| json!(emoji.as_str()) == *id),
+                    DEALT_EMOJI_EMOTE_IDS.iter().any(|emoji| json!(emoji.as_str()) == *id),
                     "{id} is not an emoji"
                 );
             }
@@ -1183,7 +1200,7 @@ mod r2990000_a_watchers_emotes {
      {
         let (w, _vic, sender, other) = two_watching().await;
         let hand = hand_of(&sender);
-        let outside = EMOJI_EMOTE_IDS
+        let outside = DEALT_EMOJI_EMOTE_IDS
             .iter()
             .map(|id| json!(id.as_str()))
             .find(|id| !hand.contains(id))

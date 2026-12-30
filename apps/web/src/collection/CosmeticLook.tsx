@@ -1,6 +1,6 @@
 // R1833000: a cosmetic's look where a surface grants or sells one: a foil, finish or border on its
 // card's face, drawn unworn (`SampleFace`); a playmat or backdrop as the mini board; a card back as a
-// game's; a portrait as its art. A full art, or a per-card one with no card, has none (`hasLook`).
+// game's; a portrait as its art; an emote as its sticker (R10041003). A full art, or a per-card one with no card, has none (`hasLook`).
 // R1953001: a Legendary or Mythic one moves wherever it is drawn. Presentation only (CLAUDE.md rule 7).
 // R3335000: a Starship cosmetic as a launched Starship wearing it over the standard look (`StarshipPreview`).
 
@@ -23,6 +23,8 @@ import {
 } from "../cards/cosmetics.ts";
 import { STARSHIP_LOOK_STANDARD } from "../cards/art/starshipLooks.ts";
 import type { FaceModel } from "../cards/model.ts";
+import { emoteOfCosmetic } from "../emotes/collected.ts";
+import { EmojiArt } from "../emotes/EmojiArt.tsx";
 import { portraitOfCosmetic } from "../emotes/portraitCosmetic.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import Backdrop from "../game/Backdrop.tsx";
@@ -124,11 +126,12 @@ function isFaceSlot(kind: string | undefined): kind is FaceSlotKind {
   return FACE_SLOT_KINDS.some((slot) => slot === kind);
 }
 
-/** Whether `id` has a look to draw: a foil, finish or border on a card the catalog has (`cardId`), and every playmat, backdrop, card back, portrait, (R3335000) Starship cosmetic and (R10039000) profile picture and frame. */
+/** Whether `id` has a look to draw: a foil, finish or border on a card the catalog has (`cardId`), and every playmat, backdrop, card back, portrait, (R3335000) Starship cosmetic, (R10039000) profile picture and frame and (R10041002) emote. */
 export function hasLook(id: string, cardId: string | null): boolean {
   const kind = entryOf(id)?.kind;
   if (isCardSlot(kind)) return cardId !== null && CATALOG[cardId] !== undefined;
   if (kind === "portrait") return portraitOfCosmetic(id) !== null;
+  if (kind === "emote") return emoteOfCosmetic(id) !== null;
   return kind === "table" || kind === "field" || kind === "cardBack" || isStarshipSlot(kind) || isFaceSlot(kind);
 }
 
@@ -141,6 +144,7 @@ export function CosmeticLook({ id, cardId }: { id: string; cardId: string | null
   if (cosmetic === undefined || !hasLook(id, cardId)) return null;
   const { kind } = cosmetic;
   const portrait = portraitOfCosmetic(id);
+  const emote = emoteOfCosmetic(id);
   // A portrait fills the face in its card's place (R1827000).
   if (kind === "portrait" && portrait !== null) return <PortraitArt portrait={portrait} className="pack-slot__portrait" />;
   if ((isCardSlot(kind) || isStarshipSlot(kind)) && !engine.ready) return engine.failed ? <EngineFailedNotice retry={engine.retry} /> : null;
@@ -161,6 +165,12 @@ export function CosmeticLook({ id, cardId }: { id: string; cardId: string | null
     look = (
       <span className="cosmetic-look__back">
         <CardBack back={id} />
+      </span>
+    );
+  } else if (emote !== null) {
+    look = (
+      <span className="cosmetic-look__emote">
+        <EmojiArt emoji={emote} />
       </span>
     );
   } else if (isStarshipSlot(kind)) {

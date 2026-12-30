@@ -1,5 +1,9 @@
-// The Card Packs product detail (#5819, part of #5816, §14.3): a link to "Odds & pity" on `/purchases`, a
-// quantity capped by `PACKS_BUY_MAX` and the wallet, and a Buy that asks first (R2683000's pattern). THE
+// A pack's product detail (#5819, part of #5816, §14.3, §14.6): the default export is a card pack's, and
+// `PackBuyDetail` any pack's, with the buy, the words and the Open now its caller gives (R10042000: the cosmetic
+// pack's, `CosmeticPacks.tsx`). It holds a link to "Odds & pity" on `/purchases`, a
+// quantity capped by `PACKS_BUY_MAX` and the wallet, and a Buy that asks first (R2683000's pattern). The
+// quantity also shows as packs on a stage (R10188000): fixed places marked on or off in the number's own
+// render, so the stylesheet moves them and nothing here times or queues a drop. THE
 // SERVER DECIDES (rule 7): the price and the wallet are the caller's reads, and a refusal shows the server's
 // words through `t()` (R711000) with nothing moved.
 // ONE SPEND AT A TIME (R2378000): while any spend of the tab is out, a press sends nothing. `onBought` hands
@@ -11,6 +15,7 @@ import { PACK_FLOOR_RARITY, PACK_SLOTS } from "@jackioh/server-config";
 
 import { PHONE_SHEET_QUERY } from "../breakpoints.ts";
 import { useReducedMotion } from "../economy/FillBar.tsx";
+import JloreMark from "../economy/JloreMark.tsx";
 import "../economy/spend.css";
 import { Dialog } from "../game/Dialog.tsx";
 import { queryList, subscribeTo } from "../game/mediaQuery.ts";
@@ -23,12 +28,15 @@ import { openTray } from "../packs/HeldPacksTray.tsx";
 import PackObject from "../packs/PackObject.tsx";
 import { packName, packTestid } from "../packs/packs.ts";
 import { followInApp } from "../routes/nav.tsx";
-import { SHOP_FLY_MS, buyCap, clampCount, shopTestid, shortfallOf } from "./shop.ts";
+import { SHOP_FLY_MS, STAGE_PACKS_MAX, buyCap, clampCount, shopTestid, shortfallOf } from "./shop.ts";
 import { shopPath } from "./storefront.ts";
 import { storefrontTopBarTestid } from "./StorefrontTopBar.tsx";
 import "./pack-grid.css";
 
 const QUICK_PICKS: readonly number[] = [1, 5, 10];
+
+/** R10188000: the places beside the front pack, the farther ones first so the nearer paint over them. */
+const BESIDE_SLOTS: readonly number[] = Array.from({ length: STAGE_PACKS_MAX - 1 }, (_, index) => STAGE_PACKS_MAX - 1 - index);
 
 function subscribeSheet(onChange: () => void): () => void {
   return subscribeTo(PHONE_SHEET_QUERY, onChange);
@@ -39,13 +47,17 @@ function readSheet(): boolean {
   return queryList(PHONE_SHEET_QUERY)?.matches === true;
 }
 
+/** Whether a detail is a sheet rather than a dialog: on a phone. */
+export function useSheet(): boolean {
+  return useSyncExternalStore(subscribeSheet, readSheet, () => false);
+}
+
+/** A card pack's detail: its buy, and an Open now that leads to the held-packs tray. */
 export default function PackDetail({
   token,
   pack,
-  price,
-  walletJlore,
-  onBought,
   onClose,
+  ...rest
 }: {
   token: string;
   pack: string;
@@ -53,6 +65,73 @@ export default function PackDetail({
   walletJlore: number;
   /** The buy's answer, to fold into the wallet and the held packs (R3211000). */
   onBought: (bought: BoughtPackResponse) => void;
+  onClose: () => void;
+}): ReactElement {
+  const openNow = (): void => {
+    onClose();
+    // The held-packs tray (#5820) lives in the Card Packs category, so a buy from the Featured hero
+    // goes there first (a no-op already there); the tray brings the bought pack forward with its
+    // Open button, and the focus follows to that Open, else the tray's entry, falling back to the
+    // tile when no tray is mounted.
+    navigate(shopPath("packs"), { replace: true });
+    openTray(pack);
+    focusFirstOf([packTestid.open(pack), packTestid.trayEntry, shopTestid.tile(pack)]);
+  };
+  return (
+    <PackBuyDetail
+      pack={pack}
+      description={t("{slots} cards, at least one {floor} or better", {
+        slots: formatNumber(PACK_SLOTS),
+        floor: t(PACK_FLOOR_RARITY),
+      })}
+      oddsWords={t("Odds & pity")}
+      flyTo={storefrontTopBarTestid.badge}
+      buy={(count) => buyPack(token, pack, count)}
+      onOpenNow={openNow}
+      onClose={onClose}
+      {...rest}
+    />
+  );
+}
+
+/** Once the closing dialog has given the focus back, moves it to the first of `testids` on the page. */
+export function focusFirstOf(testids: readonly string[]): void {
+  window.setTimeout(() => {
+    for (const id of testids) {
+      const target = document.querySelector(`[data-testid="${id}"]`);
+      if (target instanceof HTMLElement) {
+        target.focus();
+        return;
+      }
+    }
+  }, 0);
+}
+
+export function PackBuyDetail<Bought>({
+  pack,
+  description,
+  oddsWords,
+  price,
+  walletJlore,
+  flyTo,
+  buy,
+  onBought,
+  onOpenNow,
+  onClose,
+}: {
+  pack: string;
+  /** What the pack holds, already translated. */
+  description: string;
+  /** The link to `/purchases`, already translated. */
+  oddsWords: string;
+  price: number;
+  walletJlore: number;
+  /** The testid of what a bought pack flies to. */
+  flyTo: string;
+  buy: (count: number) => Promise<Bought>;
+  onBought: (bought: Bought) => void;
+  /** Closes the detail and leads to where the pack is opened. */
+  onOpenNow: () => void;
   onClose: () => void;
 }): ReactElement {
   const cap = buyCap(walletJlore, price);
@@ -68,7 +147,7 @@ export default function PackDetail({
   const [flights, setFlights] = useState(0);
   const spendOut = useSpendOut();
   const reduced = useReducedMotion();
-  const sheet = useSyncExternalStore(subscribeSheet, readSheet, () => false);
+  const sheet = useSheet();
   // Cancel and Escape hand the focus back to Buy, wherever it has moved since.
   const buyRef = useRef<HTMLButtonElement | null>(null);
   const flyRef = useRef<HTMLSpanElement | null>(null);
@@ -77,13 +156,13 @@ export default function PackDetail({
   // stylesheet's own path up and to the right stands.
   useLayoutEffect(() => {
     const copy = flyRef.current;
-    const badge = document.querySelector(`[data-testid="${storefrontTopBarTestid.badge}"]`);
+    const badge = document.querySelector(`[data-testid="${flyTo}"]`);
     if (copy === null || !(badge instanceof HTMLElement)) return;
     const from = copy.getBoundingClientRect();
     const to = badge.getBoundingClientRect();
     copy.style.setProperty("--shop-fly-x", `${String(to.left + to.width / 2 - from.left)}px`);
     copy.style.setProperty("--shop-fly-y", `${String(to.top + to.height / 2 - from.top)}px`);
-  }, [flights]);
+  }, [flights, flyTo]);
 
   const total = price * qty;
   const short = shortfallOf(total, walletJlore);
@@ -104,7 +183,7 @@ export default function PackDetail({
     if (busy || spendOutNow()) return;
     setBusy(true);
     const count = qty;
-    buyPack(token, pack, count).then(
+    buy(count).then(
       (bought) => {
         setBoughtCount(count);
         setFlights((before) => before + 1);
@@ -120,57 +199,50 @@ export default function PackDetail({
     });
   };
 
-  const openNow = (): void => {
-    onClose();
-    // The held-packs tray (#5820) lives in the Card Packs category, so a buy from the Featured hero
-    // goes there first (a no-op already there); the tray brings the bought pack forward with its
-    // Open button, and the focus follows to that Open, else the tray's entry, falling back to the
-    // tile when no tray is mounted.
-    navigate(shopPath("packs"), { replace: true });
-    openTray(pack);
-    window.setTimeout(() => {
-      for (const id of [packTestid.open(pack), packTestid.trayEntry, shopTestid.tile(pack)]) {
-        const target = document.querySelector(`[data-testid="${id}"]`);
-        if (target instanceof HTMLElement) {
-          target.focus();
-          return;
-        }
-      }
-    }, 0);
-  };
-
   return (
     <>
       <Dialog
         role="dialog"
         testid={shopTestid.detail}
         title={packName(pack)}
-        description={t("{slots} cards, at least one {floor} or better", {
-          slots: formatNumber(PACK_SLOTS),
-          floor: t(PACK_FLOOR_RARITY),
-        })}
+        description={description}
         onClose={onClose}
         sheet={sheet}
         actions={[]}
       >
-        <div className="shop-detail__object">
-          <PackObject pack={pack} size="hero" state={busy ? "pressed" : "idle"} testid={shopTestid.detailObject} />
-          {flights === 0 || reduced ? null : (
+        <div className="shop-stage" data-testid={shopTestid.stage} data-pack={pack} data-motion={reduced ? "reduce" : "full"}>
+          {BESIDE_SLOTS.map((slot) => (
+            // A screen reader meets the front pack alone; the quantity's <output> says the count.
             <span
-              key={flights}
-              ref={flyRef}
-              className="shop-fly"
+              key={slot}
+              className="shop-stage__slot"
+              data-testid={shopTestid.stageSlot(slot)}
+              data-slot={slot}
+              data-on={slot < qty}
               aria-hidden="true"
-              data-testid={shopTestid.fly(pack)}
-              style={{ "--shop-fly-ms": `${String(SHOP_FLY_MS)}ms` } as CSSProperties}
             >
-              <PackObject pack={pack} size="hero" />
+              <PackObject pack={pack} size="scene" />
             </span>
-          )}
+          ))}
+          <div className="shop-detail__object">
+            <PackObject pack={pack} size="scene" state={busy ? "pressed" : "idle"} testid={shopTestid.detailObject} />
+            {flights === 0 || reduced ? null : (
+              <span
+                key={flights}
+                ref={flyRef}
+                className="shop-fly"
+                aria-hidden="true"
+                data-testid={shopTestid.fly(pack)}
+                style={{ "--shop-fly-ms": `${String(SHOP_FLY_MS)}ms` } as CSSProperties}
+              >
+                <PackObject pack={pack} size="scene" />
+              </span>
+            )}
+          </div>
         </div>
         <p className="shop-detail__odds">
           <a href={paths.purchases} data-testid={shopTestid.detailOdds} onClick={followInApp(paths.purchases)}>
-            {t("Odds & pity")}
+            {oddsWords}
           </a>
         </p>
         <div className="shop-qty" role="group" aria-label={t("How many packs")}>
@@ -215,7 +287,8 @@ export default function PackDetail({
             </button>
           ))}
         </div>
-        <p className="shop-detail__total" data-testid={shopTestid.total}>
+        <p className="shop-detail__total shop-plate" data-testid={shopTestid.total}>
+          <JloreMark />
           {t("{price} Jlore", { price: formatNumber(total) })}
         </p>
         {short > 0 ? (
@@ -279,7 +352,7 @@ export default function PackDetail({
           sheet={sheet}
           actions={[
             { label: t("Keep shopping"), kind: "secondary", onClick: onClose, testid: shopTestid.keepShopping },
-            { label: t("Open now"), kind: "primary", onClick: openNow, testid: shopTestid.openNow },
+            { label: t("Open now"), kind: "primary", onClick: onOpenNow, testid: shopTestid.openNow },
           ]}
         />
       ) : null}

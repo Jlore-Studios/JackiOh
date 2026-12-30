@@ -12,9 +12,9 @@
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 
 import { GLITCH_WORDS } from "../cards/glitch.ts";
-import { animationRow, animTestid, hitTestid, locateInstance, pileTestid, targetFor, type AnimationEntry, type EntrySlam } from "../game/animations.ts";
+import { animationRow, animTestid, hitTestid, landingOf, locateInstance, pileTestid, slamFor, targetFor, type AnimationEntry, type EntrySlam } from "../game/animations.ts";
 import { defIdOfInstance, sideOf, testid, type Side } from "../game/contract.ts";
-import { armorTookHalf, damageFeel, damageTier, playTier, UNIT_SLAM, type PlayTier } from "../game/damageFeel.ts";
+import { armorTookHalf, damageFeel, damageTier, playTier, UNIT_SLAM, UNIT_SPLASH_TIERS, type PlayTier } from "../game/damageFeel.ts";
 import { seatOutcome } from "../game/outcome.ts";
 import { brandCues } from "./brand.ts";
 import { castOnDrawCues, planCardFx, planCardMotif, planSignatureSweep, planSignatureZone } from "./cardFx.ts";
@@ -40,6 +40,7 @@ import { planTerminus, planTerminusFollow } from "./terminus/index.ts";
 import { planWin } from "./wins/index.ts";
 import { shiftCues } from "./terminus/build.ts";
 import { causeOf, linkOf, sourceAnchor } from "./source.ts";
+import { spellExitCues, spellExitOf } from "./spellExit.ts";
 import { planStarship } from "./starship.ts";
 import { shotCue } from "./stage.ts";
 import { entranceCues, entranceEchoMs, entranceLandMs } from "./takeover.ts";
@@ -58,8 +59,7 @@ import {
   FX_FLAVOR_LIVE,
   FX_FLAVOR_VOLLEY_MAX,
   FX_FLICKER_RETURN_AT,
-  FX_FOG_HIT_FROM,
-  FX_FOG_HIT_TO,
+  FX_FOG_HIT_AT,
   FX_FOG_TAIL_MS,
   FX_HANDOVER_BANNER_MS,
   FX_HEAL_SPLAT_AT,
@@ -78,7 +78,8 @@ import {
   FX_RESULT_TRAUMA,
   FX_REWIND_TRAUMA,
   FX_SHAKE_MAX_PX,
-  FX_SHOT_LAUNCH_AT,
+  FX_LUNGE_STRIKE_AT,
+  FX_SPELL_SHOT_LAUNCH_AT,
   FX_SLAM_MAX_TRAUMA,
   FX_SLAM_STATS_MIN,
   FX_SLAM_TRAUMA_PER_STAT,
@@ -332,6 +333,8 @@ const cast: Recipe = (event, p) => {
   if (p.env.memory.castOnDraw(event)) return castOnDrawCues(event, p);
   const paired = p.entry.events.some((e) => e.type === "summoned" && e.instanceId === event.instanceId);
   if (paired) return [];
+  // R10184000: a Spell leaving the hand has an exit of its own (spellExit.ts), its burst and accent at its own beat.
+  if (spellExitOf(p.entry, event, p.view, p.env) !== null) return [];
   const at = anchor(p.tgt);
   // R2722001: a Mythic's play bursts once its takeover's hold is over, as its card moves (a set piece's, R2785000).
   const wait = p.entry.setPiece?.holdMs ?? 0;
@@ -349,12 +352,25 @@ const cast: Recipe = (event, p) => {
 };
 
 /** #185: when a Unit hits the table, after the slam's anticipation and a set piece's hold (R2722001, R2785000). */
-export function slamLandMs(entry: Pick<AnimationEntry, "slam" | "setPiece">, D: number): number {
+export function slamLandMs(entry: Pick<AnimationEntry, "slam" | "setPiece" | "charge">, D: number): number {
   return entranceLandMs(entry, D);
 }
 
+/**
+ * R10183000: the dust a landing throws into the neighboring lanes beside it, only the lanes that
+ * exist, at the landing beat: Large and up wash over the Units beside them, played or summoned.
+ * Tiny to Medium stay where they are.
+ */
+function neighborCues(slam: EntrySlam, i: number, at: number, view: PlayerView, lane: number): FxCue[] {
+  if (!UNIT_SPLASH_TIERS.has(slam.tier)) return [];
+  const lanes = (slam.side === "you" ? view.you.units : view.opponent.units).length;
+  return [lane - 1, lane + 1]
+    .filter((n) => n >= 1 && n <= lanes)
+    .map((n) => burst(i, "dust", anchor(testid.zone(slam.side, "units", n), FOOT), "ring", at, "slamCloud"));
+}
+
 /** #185: what the board throws up under a landing Unit, by its tier (UNIT_SLAM's `board`). */
-function slamCues(slam: EntrySlam, i: number, D: number, tgt: string, at: number): FxCue[] {
+function slamCues(slam: EntrySlam, i: number, D: number, tgt: string, at: number, view: PlayerView, lane: number, echo = false): FxCue[] {
   const feel = UNIT_SLAM[slam.tier];
   const zone = anchor(tgt);
   const foot = anchor(tgt, FOOT);
@@ -376,6 +392,9 @@ function slamCues(slam: EntrySlam, i: number, D: number, tgt: string, at: number
       cues.push(ring(D, "dust", zone, at), burst(i, "dust", foot, "ring", at, "slamCloud"), burst(i, "dust", foot, "area", at, "slamHeavy"));
       break;
   }
+  // R10186000: another copy of a wave throws up its own zone's dust alone; the wave shakes the board once.
+  if (echo) return cues;
+  cues.push(...neighborCues(slam, i, at, view, lane));
   if (feel.shockwave) cues.push(ring(D, "dust", viewportCenter(), at));
   pushShake(cues, i, traumaForShakePx(slam.shakePx), at);
   return cues;
@@ -383,7 +402,10 @@ function slamCues(slam: EntrySlam, i: number, D: number, tgt: string, at: number
 
 const summon: Recipe = (event, p) => {
   // #185: the entry's slam, when it is this event's Unit landing (`slamEntries`).
-  const slam = "instanceId" in event && p.entry.slam?.instanceId === event.instanceId ? p.entry.slam : undefined;
+  const landing = landingOf(event);
+  const slam = landing === null ? undefined : slamFor(p.entry, landing);
+  // R10186000: a wave's copies all land on one beat, and only its first shakes the board.
+  const echo = p.entry.wave !== undefined && p.entry.events.find((e) => landingOf(e) !== null) !== event;
   const landAt = slamLandMs(p.entry, p.D);
   // B3.1: an Animated card lifts off its backrow zone into its unit zone.
   if (event.type === "animated") {
@@ -391,7 +413,7 @@ const summon: Recipe = (event, p) => {
     const lift = [ghost(p.D, home, anchor(p.tgt)), burst(p.env.intensity, "arcane", home, "point", 0, "animateArcane")];
     // #1445: an Animated card takes its flavor's entrance too; a hidden one keeps the lift alone.
     const flavor = flavorEntranceCues({ defId: event.defId, instanceId: event.instanceId, view: p.view, D: p.D, tgt: p.tgt, intensity: p.env.intensity, landAt });
-    if (slam !== undefined) return [...lift, ...slamCues(slam, p.env.intensity, p.D, p.tgt, landAt), ...flavor];
+    if (slam !== undefined) return [...lift, ...slamCues(slam, p.env.intensity, p.D, p.tgt, landAt, p.view, event.unitLane), ...flavor];
     return [...lift, ring(p.D, "dust", anchor(p.tgt), landAt), burst(p.env.intensity, "dust", anchor(p.tgt, FOOT), "ring", landAt, "summonDust"), ...flavor];
   }
   if (event.type !== "summoned") return [];
@@ -405,8 +427,9 @@ const summon: Recipe = (event, p) => {
   const cues: FxCue[] =
     slam === undefined
       ? [ring(p.D, "dust", at, landAt), burst(i, "dust", anchor(p.tgt, FOOT), "ring", landAt, "summonDust")]
-      : slamCues(slam, i, p.D, p.tgt, landAt);
+      : slamCues(slam, i, p.D, p.tgt, landAt, p.view, event.lane, echo);
   cues.push(...flavor);
+  if (echo) return cues;
   let entrance = 0;
   // R2722001: a Legendary's or a Mythic's entrance is bigger than the rays alone: a ring of its light
   // bursts out where it lands, and the shake is FX_LEGENDARY_TRAUMA's (a Mythic's takeover is takeover.ts's).
@@ -503,7 +526,7 @@ const impact: Recipe = (event, p) => {
   }
   const cues: FxCue[] = [];
   if (index < FX_FLAVOR_VOLLEY_MAX) {
-    const launch = frac(FX_SHOT_LAUNCH_AT, p.D);
+    const launch = frac(FX_SPELL_SHOT_LAUNCH_AT, p.D);
     cues.push(shotCue(look, src.anchor, anchor(p.tgt), launch, p.D - launch, p.env.intensity));
   }
   return [...cues, ...impactTail(event, p, p.D, look.particle)];
@@ -785,7 +808,8 @@ const lunge: Recipe = (event, p) => {
       preset = flavorLookOf(attacker.defId, event.attackerId, p.view)?.particle ?? "dust";
     }
   }
-  return [burst(p.env.intensity, preset, anchor(p.tgt, FOOT), "point", 0, "lungeDust")];
+  // R10182000: the dust is kicked up as the strike pushes off, not as the attacker rises.
+  return [burst(p.env.intensity, preset, anchor(p.tgt, FOOT), "point", frac(FX_LUNGE_STRIKE_AT, p.D), "lungeDust")];
 };
 
 const fizzle: Recipe = (event, p) => {
@@ -1065,7 +1089,7 @@ function sweepOrder(entry: AnimationEntry, view: PlayerView, side: Side): string
 
 /**
  * A run of hits or heals that swept a side: one fog rolling over each swept side's row, in the look of
- * what cast it, with each hit landing as the fog reaches its lane.
+ * what cast it, with every hit and number landing on one beat under it (R10184000).
  */
 function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxCue[] {
   const sweep = entry.sweep;
@@ -1080,7 +1104,8 @@ function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxC
   const cues: FxCue[] = [];
   // Issue #9800: the sweep's damage splats stamp the sweep source's edge, as the row's own do.
   const sweepCause = causeOf(sweep.sourceId, view, env.memory);
-  const fraction = new Map<string, number>();
+  // R10184000: one beat for every hit of the sweep, so it reads as one wave.
+  const hit = Math.round(D * FX_FOG_HIT_AT);
   for (const side of sweep.sides) {
     const order = sweepOrder(entry, view, side);
     if (order.length === 0) continue;
@@ -1097,7 +1122,6 @@ function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxC
       delayMs: 0,
       durationMs: D + FX_FOG_TAIL_MS,
     });
-    order.forEach((id, k) => fraction.set(id, order.length > 1 ? k / (order.length - 1) : 0.5));
   }
   for (const event of entry.events) {
     if (event.type !== "damage" && event.type !== "healed" && event.type !== "divineShieldLost" && event.type !== "damageAbsorbed") {
@@ -1106,7 +1130,6 @@ function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxC
     const target = event.type === "divineShieldLost" ? event.instanceId : event.targetId;
     const at = idAnchor(view, target);
     if (at === null) continue;
-    const hit = Math.round(D * (FX_FOG_HIT_FROM + (FX_FOG_HIT_TO - FX_FOG_HIT_FROM) * (fraction.get(target) ?? 0.5)));
     if (event.type === "divineShieldLost") {
       cues.push(ring(D, "gold", at, hit), burst(i, "shard", at, "ring", hit, "shieldShard"));
     } else if (event.type === "damageAbsorbed") {
@@ -1176,6 +1199,13 @@ const RECIPES: { readonly [R in FxRecipe]: Recipe } = {
 };
 
 /* Public planners (S6) */
+
+/** R10186000: a wave shakes the board once, by its strongest shake, though each copy's own entrance may bring one. */
+function oneShake(cues: readonly FxCue[]): FxCue[] {
+  const shakes = cues.filter((cue) => cue.kind === "shake");
+  const strongest = shakes.reduce<FxShakeCue | null>((most, cue) => (most === null || cue.trauma > most.trauma ? cue : most), null);
+  return cues.filter((cue) => cue.kind !== "shake" || cue === strongest);
+}
 
 /**
  * Each event's row recipe, in event order. R502: while a card with a bespoke recipe (its `{ bespoke }`
@@ -1269,11 +1299,13 @@ export function planFx(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv):
   }
   // R3338000: the turn a Terminus card owed opening, and The Big Crunch's point over its play.
   cues.push(...planTerminusFollow(entry, view, env));
+  // R10184000: a Spell's exit from the hand, outside the row and the card's own recipe, which may replace it.
+  cues.push(...spellExitCues(entry, view, env));
   // R3346000: a heavy or massive play shakes the board by the mana it cost.
   cues.push(...playWeightCues(entry, env));
   // R2722001: a Legendary's or a Mythic's entrance, and a Mythic's takeover of the board (takeover.ts).
   cues.push(...entranceCues(entry, env, entry.durationMs));
-  return cues;
+  return entry.wave === undefined ? cues : oneShake(cues);
 }
 
 /** R3346000: the shake under a play of this tier, before the intensity scales it: only a heavy or massive play shakes. */
@@ -1294,7 +1326,8 @@ function playWeightCues(entry: AnimationEntry, env: FxPlanEnv): FxCue[] {
     const type = env.card(event.defId)?.type;
     if (type === undefined || type === "Trap" || type === "Field Trap") continue;
     if (env.memory.castOnDraw(event)) continue;
-    pushShake(cues, env.intensity, playTrauma(playTier(event.costPaid)), 0);
+    // R10183000: the shake waits for the charge, landing with the Unit's weight.
+    pushShake(cues, env.intensity, playTrauma(playTier(event.costPaid)), entry.charge?.ms ?? 0);
   }
   return cues;
 }

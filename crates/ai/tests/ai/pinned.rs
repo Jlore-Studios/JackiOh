@@ -10,9 +10,9 @@ use jackioh_engine::duos::{DuosState, duos_legal_actions};
 use jackioh_engine::set_row;
 use jackioh_engine::testkit::{
     ActionBody, GameState, PLAYER_IDS, PlayerId, Selection, Value, create_rng, cursor_where, find_instance,
-    hash_state, legal_actions, newest_shipped_set, preview_every_set, seat_to_act, subsystems,
+    hash_state, legal_actions, newest_shipped_set, preview_sets, seat_to_act, subsystems,
 };
-use jackioh_engine::wire::DuosSeat;
+use jackioh_engine::wire::{CATALOG_SETS, DuosSeat, HELD_SINGLE_PLAYER_SETS, SINGLE_PLAYER_SETS, SetName};
 
 use super::support::{TEST_BUDGET, budget_counter, register_cards};
 
@@ -35,7 +35,8 @@ const ITEMBIN_OOMEN: &str = "vaingloriousplus-017";
 
 /// R9185000: the sweep of record's game `sweep:hard:stinkyscapeplus-081:radiant:5` at its first fallback
 /// (turn 13, p1 to act at 7 mana), captured on the sweep's commit, 7b5492f. It is decided with every set
-/// previewed, as the sweep plays, and stays out of `all()`, whose positions are decided without.
+/// previewed, as the sweep plays, but Battlegrounds, whose cards no duel deals (R9249052): they would only thin
+/// the hands the seat guesses at. It stays out of `all()`, whose positions are decided without.
 const X_COST_WIDTH: &str = include_str!("../fixtures/pinned-x-cost-width.json");
 /// The X-cost card its hand holds, Core #24 Efficiency Dividend.
 const EFFICIENCY_DIVIDEND: &str = "core-024";
@@ -602,7 +603,15 @@ const X_COST_SEEDS: [&str; 4] = ["r9185000:1", "r9185000:2", "r9185000:3", "r918
 fn r9185000_the_x_cost_position_never_falls_back() {
     const WINS_NEEDED: usize = 4;
     let at = pinned(X_COST_WIDTH);
-    let _preview = preview_every_set();
+    let sets = CATALOG_SETS
+        .iter()
+        .chain(&SINGLE_PLAYER_SETS)
+        .chain(&HELD_SINGLE_PLAYER_SETS);
+    let dealt: Vec<SetName> = sets
+        .filter(|set| **set != SetName::Battlegrounds)
+        .copied()
+        .collect();
+    let _preview = preview_sets(&dealt);
     assert_eq!((at.state.turn, seat_to_act(&at.state)), (13, Some(at.seat)));
     assert!(
         at.state.players[at.seat]

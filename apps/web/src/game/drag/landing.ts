@@ -10,6 +10,10 @@
 
 import { useSyncExternalStore } from "react";
 
+/** The card a drop played, drawn where it was let go while the board catches up: DragLayer.tsx's layer, and the card in it. */
+export const LANDING_TESTID = "drag-landing";
+export const LANDING_CARD_TESTID = "drag-landing-card";
+
 export type DropPoint = { x: number; y: number };
 
 let landing: string | null = null;

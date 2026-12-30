@@ -145,7 +145,7 @@ describe("R5128000 the Low graphics setting", () => {
     expect(index).toMatch(/:root\[data-low-graphics="true"\] \*,[\s\S]*?backdrop-filter: none !important;/);
     // The pads' override comes after their motion gate, so at the pad rules' own weight it wins.
     const table = sheet("game/table.css");
-    const still = table.indexOf(':root[data-low-graphics="true"] .field[data-table] .zone[data-side][data-row="units"]');
+    const still = table.indexOf(':root[data-low-graphics="true"] :is(.field, .bg-mat)[data-table] .zone[data-side][data-row="units"]');
     expect(still).toBeGreaterThan(table.lastIndexOf('animation: table-twinkle'));
     expect(table.slice(still, table.indexOf("}", still))).toMatch(/\{\s*will-change: auto;\s*animation-name: none;\s*$/);
     const portrait = sheet("emotes/portrait.css");

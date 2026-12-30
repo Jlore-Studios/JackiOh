@@ -7,6 +7,7 @@
 // the sentinel opens nothing). This file draws them and decides none of their words (CLAUDE.md rule 7): a line
 // about a card is a button that opens that card, the face of which the face model works out (`faces.ts`), and
 // the history that joins each view's window to the last (R745, useLogHistory.ts) keeps the lines it was shown.
+// A fight the page holds whole has no such history: its log is told from its steps (R10337000, logSteps.ts).
 
 import { Fragment, memo, useContext, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement } from "react";
 
@@ -14,11 +15,13 @@ import type { GameEvent, PlayerView } from "@jackioh/shared";
 
 import { RulesText, useInspectTrigger, type FaceModel } from "../cards/index.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { BoardModeContext } from "./boardMode.ts";
 import { CatalogContext, withMatchDefs, type CardLookup } from "./catalog.ts";
 import { LOG_HISTORY_LIMIT, LOG_PIN_TOLERANCE_PX } from "./config.ts";
 import { testid } from "./contract.ts";
 import { namedFace } from "./faces.ts";
 import { logLines, type LogLine } from "./logLines.ts";
+import { LogStepsContext, toldSteps } from "./logSteps.ts";
 import { useLogHistory, type KeptLine, type LoggedLine } from "./useLogHistory.ts";
 import { useLogWindow } from "./useLogWindow.ts";
 
@@ -60,6 +63,9 @@ export function keptLineFor(view: PlayerView, lookup: CardLookup | null): (event
 }
 
 type Line = KeptLine;
+
+/** A log told from its steps has nothing to tell of the view's window. */
+const NO_WINDOW: readonly (LogLine | null)[] = [];
 
 /**
  * One line; a line about a card is a button that opens it (see the header). Kept lines are the
@@ -103,14 +109,18 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
   // #3633: the log follows the board a render behind, at low priority, so the frame a view lands in is
   // not also the one that reads its whole window into lines (R3351000's phone budget).
   const view = useDeferredValue(newest);
+  const steps = useDeferredValue(useContext(LogStepsContext));
   const locale = useLocale();
   // R243: a match-made card is named from the definition the view carries for it.
   const catalog = useContext(CatalogContext);
   const lookup = withMatchDefs(catalog, view.defs);
   // One call for the whole window; the faces the mounted lines open are made on demand for them.
-  const lines = useMemo(() => logLines(view, locale), [view, locale]);
+  const mode = useContext(BoardModeContext);
+  const whole = steps !== null;
+  const lines = useMemo(() => (whole ? NO_WINDOW : logLines(view, locale, mode)), [whole, view, locale, mode]);
+  const told = useMemo(() => (steps === null ? null : toldSteps(steps, { locale, mode, catalog })), [steps, locale, mode, catalog]);
   // R745: the lines that have left the window, and the key each window event keeps as it slides.
-  const history = useLogHistory(view, keepFrom(view, lookup, lines));
+  const history = useLogHistory(whole ? null : view, keepFrom(view, lookup, lines));
 
   // The newest line is the one worth reading, so a log taller than its box keeps its end in view while its
   // reader stays there (#4614): an arrival re-pins only a pinned log, so one scrolled up is never yanked down
@@ -120,6 +130,7 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
   const listRef = useRef<HTMLOListElement>(null);
   const pinnedRef = useRef(true);
   const fitsRef = useRef(true);
+  const arrived = told ?? view.events;
   useLayoutEffect(() => {
     const list = listRef.current;
     if (list === null) return;
@@ -128,7 +139,7 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
       list.scrollTop = list.scrollHeight;
     }
     fitsRef.current = list.scrollHeight - list.clientHeight <= LOG_PIN_TOLERANCE_PX;
-  }, [view.events]);
+  }, [arrived]);
   useLayoutEffect(() => {
     pinnedRef.current = true;
     const list = listRef.current;
@@ -153,9 +164,9 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
     ];
   });
   const allEntries: { line: Line; source: number | null }[] = [
-    ...history.kept.map((kept) => ({ line: kept, source: null as number | null })),
+    ...(told ?? history.kept).map((kept) => ({ line: kept, source: null as number | null })),
     ...windowEntries,
-  ].slice(-LOG_HISTORY_LIMIT);
+  ].slice(whole ? 0 : -LOG_HISTORY_LIMIT);
   // #4614: only the rows near the viewport mount; the rest keep their place as blank
   // spacers. Everything the log says is `shown` itself: the window only decides which of
   // those same lines draw (CLAUDE.md rule 7).
@@ -257,14 +268,14 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
         {/* #4614: the unmounted head's blank place; out of the numbering, as the divider is. */}
         {head > 0 ? <li className="log-spacer" aria-hidden="true" style={{ height: head }} /> : null}
         {shown.slice(first, last + 1).map((line, at) => {
-          const whole = first + at;
+          const place = first + at;
           return (
             <Fragment key={line.key}>
               {/* #757: drawn only; a list holds list items, and the turn's own line names the turn. */}
-              {whole > 0 && line.type === "turnStarted" ? (
+              {place > 0 && line.type === "turnStarted" ? (
                 <li className="log-divider" aria-hidden="true" data-log-divider={line.key} />
               ) : null}
-              <LogItem line={line} value={windowed && at === 0 && whole > 0 ? whole + 1 : undefined} />
+              <LogItem line={line} value={windowed && at === 0 && place > 0 ? place + 1 : undefined} />
             </Fragment>
           );
         })}

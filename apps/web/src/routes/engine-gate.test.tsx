@@ -192,7 +192,7 @@ describe("#778 the screens that never call the engine", () => {
     expect(screen.queryByTestId(shellTestid.loadFailed)).toBeNull();
     // The showcase's code arrives long before the module does (a cached chunk against a 2 MB download).
     await act(async () => {
-      await import("../stats/StatShowcase.tsx");
+      await import("../stats/TableShowcase.tsx");
     });
     expect(screen.getByTestId(landingTestid.root)).toBeTruthy();
     expect(screen.queryByTestId(shellTestid.loadFailed)).toBeNull();

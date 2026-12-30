@@ -1,5 +1,5 @@
 // Shared emote and portrait wire contract (docs/v0.3.0/SURFACE.md §10.4; SPEC §9.4 D5, §9.5,
-// §10.10, §10.11, R641–R645, R1340–R1345). These cosmetic values never reach `ActionBody`,
+// §10.10, §10.11, R641–R645, R1340–R1345, R10041000–R10041003). These cosmetic values never reach `ActionBody`,
 // `reduce`, replays, records or `PlayerView` (R643, R1342).
 // The deck-checked roster (D5, R641), dealt hand (R1341) and rate limit (R643) must match at both
 // separate deployables (§9.2): the hand's and the limit's numbers are the engine's config's,
@@ -8,9 +8,13 @@
 
 import { EMOTE_COOLDOWN_MS, EMOTE_WINDOW_MAX, EMOTE_WINDOW_MS } from "./engineConfig.ts";
 
-/** MN03's twenty-four emotes: five portrait-specific voice lines, then nineteen shared emoji (R1340, R643). */
+/**
+ * The pool (R1340, R643, R10041002): five portrait-specific voice lines, the nineteen emoji that are everybody's (with
+ * the lines, MN03's twenty-four, all a deal draws from), then the emoji an account collects, each the account cosmetic
+ * `emote-<id>` (`emotes/collected.ts`).
+ */
 export const VOICE_EMOTE_IDS = ["greetings", "wellPlayed", "oops", "thanks", "threaten"] as const;
-export const EMOJI_EMOTE_IDS = [
+export const DEALT_EMOJI_EMOTE_IDS = [
   "sob",
   "yawn",
   "laugh",
@@ -31,9 +35,37 @@ export const EMOJI_EMOTE_IDS = [
   "salute",
   "party",
 ] as const;
+export const COLLECTED_EMOTE_IDS = [
+  "popcorn",
+  "coffee",
+  "dice",
+  "mind-blown",
+  "clover",
+  "melting",
+  "snail",
+  "vanilla-nod",
+  "gary-wink",
+  "timmy-dash",
+  "dfender-block",
+  "shredder-beep",
+  "crown",
+  "treasure",
+  "felinors-purr",
+  "silas-juggle",
+  "fiender-pounce",
+  "wagtoggle-roar",
+  "big-max-boom",
+  "tyrant-glare",
+  "starship-launch",
+  "doomsayer-doom",
+  "void-stare",
+  "yilegpt-think",
+] as const;
+export const EMOJI_EMOTE_IDS = [...DEALT_EMOJI_EMOTE_IDS, ...COLLECTED_EMOTE_IDS] as const;
 export const EMOTE_IDS = [...VOICE_EMOTE_IDS, ...EMOJI_EMOTE_IDS] as const;
 
 export type VoiceEmoteId = (typeof VOICE_EMOTE_IDS)[number];
+export type CollectedEmoteId = (typeof COLLECTED_EMOTE_IDS)[number];
 export type EmojiEmoteId = (typeof EMOJI_EMOTE_IDS)[number];
 export type EmoteId = (typeof EMOTE_IDS)[number];
 
@@ -43,6 +75,11 @@ export function isEmoteId(value: unknown): value is EmoteId {
 
 export function isVoiceEmote(emote: EmoteId): emote is VoiceEmoteId {
   return (VOICE_EMOTE_IDS as readonly string[]).includes(emote);
+}
+
+/** R10041002: whether an account must own `emote` to bring it; every other is everybody's. */
+export function isCollectedEmote(emote: EmoteId): emote is CollectedEmoteId {
+  return (COLLECTED_EMOTE_IDS as readonly string[]).includes(emote);
 }
 
 // The engine's `deal_emote_hand`, via `@jackioh/engine`'s `dealEmoteHand`, deals each seat's hand (R1341).
@@ -55,8 +92,24 @@ export function handHolds(hand: readonly EmoteId[], emote: EmoteId): boolean {
 
 // Hero portraits (R641).
 
-/** A saved deck's `null` portrait reads as the default `vanilla` (R641). */
-export const PORTRAIT_IDS = ["vanilla", "gary", "timmy", "dfender", "felinors", "shredder"] as const;
+/** R10040001: the portraits a random deal draws from, the first six; the ones added after them are never dealt. */
+export const DEALT_PORTRAIT_IDS = ["vanilla", "gary", "timmy", "dfender", "felinors", "shredder"] as const;
+/** A saved deck's `null` portrait is the account's favorite, else `vanilla` (R641, R10040000). */
+export const PORTRAIT_IDS = [
+  ...DEALT_PORTRAIT_IDS,
+  "silas",
+  "zoomerbin",
+  "drakebreeder",
+  "jazakus",
+  "jlease",
+  "pancake",
+  "zephrys",
+  "freshjack",
+  "yates",
+  "wagtoggle",
+  "ky",
+  "yile",
+] as const;
 export type PortraitId = (typeof PORTRAIT_IDS)[number];
 
 export const DEFAULT_PORTRAIT: PortraitId = "vanilla";
@@ -69,7 +122,7 @@ export function portraitOrDefault(portrait: string | null | undefined): Portrait
   return isPortraitId(portrait) ? portrait : DEFAULT_PORTRAIT;
 }
 
-/** Launch roster: catalog lookup is by card name, never number; `flavour` guides `emote-<id>`'s voice and lines (`card-text.yaml`). */
+/** The roster: catalog lookup is by card name, never number; `flavour` guides `emote-<id>`'s voice and lines (`card-text.yaml`). */
 export const PORTRAITS: Record<PortraitId, { cardName: string; flavour: string }> = {
   vanilla: { cardName: "Mr. Vanilla", flavour: "Flat, polite, unbothered" },
   gary: { cardName: "Gary the Gambler", flavour: "Fast-talking card sharp" },
@@ -77,11 +130,23 @@ export const PORTRAITS: Record<PortraitId, { cardName: string; flavour: string }
   dfender: { cardName: "Big D-fender", flavour: "Low, steady bodyguard" },
   felinors: { cardName: "Duplicating Felinors", flavour: "Two cats talking at once" },
   shredder: { cardName: "Jlockeed Shredder-10", flavour: "Robot, all caps" },
+  silas: { cardName: "Silly Silas", flavour: "Lanky dancer, always spinning" },
+  zoomerbin: { cardName: "Zoomerbin Oomen", flavour: "All slang, no cap" },
+  drakebreeder: { cardName: "Drake Breeder", flavour: "Warm farmhand with a hatchery" },
+  jazakus: { cardName: "Jazakus", flavour: "Courtly brewer, dubious bottles" },
+  jlease: { cardName: "J-lease J-Jungle EX-plorer", flavour: "Breathless explorer" },
+  pancake: { cardName: "The Mother Pancake", flavour: "Diner mother, sweet and firm" },
+  zephrys: { cardName: "Zephrys", flavour: "A genie choosing his words" },
+  freshjack: { cardName: "xxFreshJack", flavour: "Streamer talking to chat" },
+  yates: { cardName: "Yates", flavour: "A low growl, never hurried" },
+  wagtoggle: { cardName: "King Wagtoggle", flavour: "A candle king, shrill and proud" },
+  ky: { cardName: "KY's Private Tutor", flavour: "Dry, exact, disappointed" },
+  yile: { cardName: "Yile, Acceleration Supremacist", flavour: "Clipped, already leaving" },
 };
 
 export function pickPortrait(rng: () => number): PortraitId {
-  const index = Math.min(PORTRAIT_IDS.length - 1, Math.floor(rng() * PORTRAIT_IDS.length));
-  return PORTRAIT_IDS[index] ?? DEFAULT_PORTRAIT;
+  const index = Math.min(DEALT_PORTRAIT_IDS.length - 1, Math.floor(rng() * DEALT_PORTRAIT_IDS.length));
+  return DEALT_PORTRAIT_IDS[index] ?? DEFAULT_PORTRAIT;
 }
 
 // Shared client/server rate limit (R643).

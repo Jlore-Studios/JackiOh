@@ -700,6 +700,10 @@ func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 		assertIn(t, "    needs: [changes, gate, rust-test-build"+pair+"]\n", rustTest)
 		assertIn(t, "needs.gate.result == 'success'", rustTest)
 	}
+	// So does the store contract, on the server's build (#9802).
+	store := workflowsJob(t, text, "db-store")
+	assertIn(t, "    needs: [changes, gate, rust-test-build-server]\n", store)
+	assertIn(t, "needs.gate.result == 'success'", store)
 	// bot selftest waits too (#9282), and starts at once where the gate is skipped (`!cancelled()`).
 	selftest := workflowsJob(t, text, "bot-selftest")
 	assertIn(t, "    needs: [changes, gate]\n    if: ${{ !cancelled() && ", selftest)

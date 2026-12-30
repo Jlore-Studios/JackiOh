@@ -4,9 +4,10 @@
     "name": "Stimmycheck",
     "tier": "silver",
     "category": "economy",
-    "text": "Gain 3 gold now and 3 more next shop.",
-    "rounds": [3, 6],
-    "rules": [{"on": "picked", "effects": [{"type": "gold", "n": 3}, {"type": "goldNext", "n": 3}]}],
+    "text": "Gain {n} gold now and {n} more next shop. Grows with your tavern's tier.",
+    "rounds": [3, 6, 9],
+    "scale": {"with": "tier", "n": [2, 3, 4, 5, 6, 7]},
+    "rules": [{"on": "picked", "effects": [{"type": "gold", "n": 1}, {"type": "goldNext", "n": 1}]}],
     "icon": "coins"
   },
   {
@@ -14,7 +15,7 @@
     "name": "Toe Insurance",
     "tier": "silver",
     "category": "backrow",
-    "text": "The first Trap you buy each shop costs (0).",
+    "text": "The first Trap you buy each shop is free.",
     "rounds": [3, 6, 9],
     "passives": [{"type": "freeTrap"}],
     "icon": "trap-shield"
@@ -24,7 +25,7 @@
     "name": "Window Shopping",
     "tier": "silver",
     "category": "shop",
-    "text": "Your first 2 refreshes each shop cost (0).",
+    "text": "Your first 2 refreshes each shop are free.",
     "rounds": [3, 6, 9],
     "rules": [{"on": "picked", "effects": [{"type": "freeRefreshes", "n": 2}]}, {"on": "roundStart", "effects": [{"type": "freeRefreshes", "n": 2}]}],
     "icon": "refresh"
@@ -44,8 +45,9 @@
     "name": "Bench Press",
     "tier": "silver",
     "category": "board",
-    "text": "End of turn: Give each Unit in your hand +1/+1.",
-    "rounds": [3, 6],
+    "text": "End of shop: Give each Unit in your hand +{n}/+{n}. Grows with your tavern's tier.",
+    "rounds": [3, 6, 9],
+    "scale": {"with": "tier", "n": [1, 1, 2, 2, 3, 3]},
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "hand"}, "attack": 1, "health": 1}]}],
     "icon": "dumbbell"
   },
@@ -54,9 +56,9 @@
     "name": "Crash Diet",
     "tier": "silver",
     "category": "tradeOff",
-    "text": "Your hero loses 8 Health. Add 2 random Tier 3 Units to your hand.",
-    "rounds": [3],
-    "rules": [{"on": "picked", "effects": [{"type": "loseHealth", "n": 8}, {"type": "addRandom", "pick": {"kind": "unit", "tiers": {"exactly": 3}}, "n": 2}]}],
+    "text": "Lose 8 Health. Get 2 random Units one tier above your tavern, up to Tier 6.",
+    "rounds": [3, 6, 9],
+    "rules": [{"on": "picked", "effects": [{"type": "loseHealth", "n": 8}, {"type": "addRandom", "pick": {"kind": "unit", "tiers": {"above": 1}}, "n": 2}]}],
     "icon": "scale"
   },
   {
@@ -64,9 +66,9 @@
     "name": "Delivery Window",
     "tier": "silver",
     "category": "quest",
-    "text": "In 4 rounds, add a random Radiant Tier 3 Unit to your hand.",
+    "text": "In 4 rounds, get a random Radiant Unit of your tavern's tier.",
     "rounds": [3, 6],
-    "rules": [{"on": "picked", "effects": [{"type": "later", "rounds": 4, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": {"exactly": 3}}, "radiant": true}]}]}],
+    "rules": [{"on": "picked", "effects": [{"type": "later", "rounds": 4, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": {"above": 0}}, "radiant": true}]}]}],
     "icon": "parcel"
   },
   {
@@ -74,8 +76,9 @@
     "name": "Sore Loser",
     "tier": "silver",
     "category": "streak",
-    "text": "After you lose a combat, gain 1 gold next shop. After every third loss in a row, Discover a Unit of your tavern tier or lower.",
+    "text": "After a loss, gain 1 gold next shop for each loss in a row, up to 3. Every third loss in a row, Discover a Unit.",
     "rounds": [3, 6],
+    "scale": {"with": "lossesInRow", "n": [1, 1, 2, 3]},
     "rules": [{"on": "lost", "effects": [{"type": "goldNext", "n": 1}]}, {"on": "lost", "when": [{"type": "lossesInRow", "n": 3}], "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern"}}]}],
     "icon": "tear"
   },
@@ -84,19 +87,21 @@
     "name": "Rainy Day Jar",
     "tier": "gold",
     "category": "economy",
-    "text": "Keep up to 4 unspent gold between shops.",
-    "rounds": [3, 6],
-    "passives": [{"type": "keepGold", "max": 4}],
+    "text": "Keep up to {n} unspent gold for the next shop. Grows with your tavern's tier.",
+    "rounds": [3, 6, 9],
+    "scale": {"with": "tier", "n": [3, 4, 5, 6, 7, 8]},
+    "passives": [{"type": "keepGold", "max": 1}],
     "icon": "jar"
   },
   {
     "id": "bg-aug-the-usual",
     "name": "The Usual",
-    "tier": "gold",
+    "tier": "silver",
     "category": "tribe",
-    "text": "Each shop, the first Unit shown shares a tribe with your leftmost Unit.",
+    "text": "The first Unit in each shop shares a tribe with your leftmost Unit and costs 1 less gold.",
     "rounds": [3, 6, 9],
-    "passives": [{"type": "sharedTribe"}],
+    "weight": 26,
+    "passives": [{"type": "sharedTribe", "less": 1}],
     "icon": "mask"
   },
   {
@@ -104,7 +109,7 @@
     "name": "Bulk Discount",
     "tier": "gold",
     "category": "shop",
-    "text": "The third Unit you buy each shop costs (0).",
+    "text": "The third Unit you buy each shop is free.",
     "rounds": [3, 6, 9],
     "passives": [{"type": "freeUnit", "nth": 3}],
     "icon": "tag"
@@ -114,9 +119,10 @@
     "name": "All In on Red",
     "tier": "gold",
     "category": "tradeOff",
-    "text": "Your shops show 2 fewer Units. Every Unit in them has +2/+2.",
+    "text": "Your shops show 2 fewer Units. Every Unit in them has +{n}/+{n}. Grows with your tavern's tier.",
     "rounds": [3, 6, 9],
-    "passives": [{"type": "shopUnits", "n": -2}, {"type": "shopBuff", "attack": 2, "health": 2}],
+    "scale": {"with": "tier", "n": [1, 2, 2, 3, 3, 4]},
+    "passives": [{"type": "shopUnits", "n": -2}, {"type": "shopBuff", "attack": 1, "health": 1}],
     "icon": "dice"
   },
   {
@@ -124,9 +130,9 @@
     "name": "Cull",
     "tier": "gold",
     "category": "quest",
-    "text": "After 25 enemy Units have died in your combats, Discover a Tier 6 Unit.",
-    "rounds": [3, 6],
-    "rules": [{"on": "enemyDied", "every": 25, "once": "game", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": {"exactly": 6}}}]}],
+    "text": "Each time 15 enemy Units have died in your combats, Discover a Unit one tier above your tavern, up to Tier 6.",
+    "rounds": [3, 6, 9],
+    "rules": [{"on": "enemyDied", "every": 15, "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": {"above": 1}}}]}],
     "icon": "skull"
   },
   {
@@ -134,7 +140,7 @@
     "name": "Recycling Initiative",
     "tier": "gold",
     "category": "onDeath",
-    "text": "Each time 5 friendly Units have died, add a random tavern spell to your hand.",
+    "text": "Each time 5 of your Units have died, get a random tavern spell.",
     "rounds": [3, 6],
     "rules": [{"on": "friendDied", "every": 5, "effects": [{"type": "addRandom", "pick": {"kind": "spell", "tiers": "tavern"}}]}],
     "icon": "recycle"
@@ -144,9 +150,10 @@
     "name": "Hot Hand",
     "tier": "gold",
     "category": "streak",
-    "text": "After you win a combat, gain 1 gold next shop for each win in a row, up to 3.",
+    "text": "After a win, gain 1 gold next shop for each win in a row, up to 3.",
     "rounds": [3, 6],
-    "rules": [{"on": "won", "when": [{"type": "winsInRow", "n": 1}], "effects": [{"type": "goldNext", "n": 1}]}, {"on": "won", "when": [{"type": "winsInRow", "n": 2}], "effects": [{"type": "goldNext", "n": 2}]}, {"on": "won", "when": [{"type": "winsInRow", "n": 3, "more": true}], "effects": [{"type": "goldNext", "n": 3}]}],
+    "scale": {"with": "winsInRow", "n": [1, 1, 2, 3]},
+    "rules": [{"on": "won", "effects": [{"type": "goldNext", "n": 1}]}],
     "icon": "flame"
   },
   {
@@ -154,7 +161,7 @@
     "name": "Severance Package",
     "tier": "prismatic",
     "category": "economy",
-    "text": "The first Unit you sell each shop sells for gold equal to its tier + 1.",
+    "text": "The first Unit you sell each shop sells for its tier + 1 gold.",
     "rounds": [3, 6],
     "passives": [{"type": "saleByTier", "extra": 1}],
     "icon": "coin-hand"
@@ -164,7 +171,7 @@
     "name": "Hostile Takeover",
     "tier": "prismatic",
     "category": "combat",
-    "text": "After you win a combat, add a plain copy of a random enemy Unit from it, of your tavern tier or lower, to your hand.",
+    "text": "After a win, get a plain copy of a random enemy Unit, up to your tavern's tier.",
     "rounds": [3, 6, 9],
     "rules": [{"on": "won", "effects": [{"type": "addFoeUnit", "upToTavern": true}]}],
     "icon": "hook"
@@ -184,7 +191,7 @@
     "name": "The Back Room",
     "tier": "prismatic",
     "category": "shop",
-    "text": "One Unit in every shop is one tier above your tavern.",
+    "text": "One Unit in every shop is one tier above your tavern, up to Tier 6.",
     "rounds": [3, 6, 9],
     "passives": [{"type": "tierAbove"}],
     "icon": "door"
@@ -194,9 +201,10 @@
     "name": "Selective Breeding",
     "tier": "prismatic",
     "category": "shop",
-    "text": "Tier 3 and lower Units fuse into a Radiant from 2 copies instead of 3.",
-    "rounds": [3, 6],
-    "passives": [{"type": "fuseFrom", "copies": 2, "tierMax": 3}],
+    "text": "Units up to Tier {n} need only 2 copies to become Radiant. Grows with your tavern's tier.",
+    "rounds": [3, 6, 9],
+    "scale": {"with": "tier", "n": [1, 1, 1, 2, 3, 4]},
+    "passives": [{"type": "fuseFrom", "copies": 2, "tierMax": 1}],
     "icon": "nest"
   },
   {
@@ -204,7 +212,7 @@
     "name": "Deal with the Devil",
     "tier": "prismatic",
     "category": "tradeOff",
-    "text": "Halve your hero's Health, rounded up. Your tavern goes up 2 tiers now.",
+    "text": "Lose half your Health. Your tavern goes up 2 tiers.",
     "rounds": [3, 6],
     "rules": [{"on": "picked", "effects": [{"type": "halveHealth"}, {"type": "tierUp", "n": 2}]}],
     "icon": "horns"
@@ -214,7 +222,7 @@
     "name": "Closed for Renovation",
     "tier": "prismatic",
     "category": "quest",
-    "text": "You have no shop next round. Then add 2 random Tier 6 Units to your hand.",
+    "text": "You have no shop next round. After it, get 2 random Tier 6 Units.",
     "rounds": [6],
     "rules": [{"on": "picked", "effects": [{"type": "closeShop", "rounds": 1}, {"type": "later", "rounds": 2, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": {"exactly": 6}}, "n": 2}]}]}],
     "icon": "closed-sign"
@@ -224,9 +232,10 @@
     "name": "Main Character",
     "tier": "prismatic",
     "category": "streak",
-    "text": "While you are on a winning streak of 2 or more, your first 3 refreshes each shop cost 1 less gold and every Unit you buy has +2/+2.",
+    "text": "Units in your shops have +{n}/+{n}, more as you win combats. After 2 wins in a row, your first 3 refreshes each shop are free.",
     "rounds": [3, 6, 9],
-    "passives": [{"type": "winningStreak", "from": 2, "refreshLess": 1, "refreshes": 3, "attack": 2, "health": 2}],
+    "scale": {"with": "wins", "n": [1, 1, 1, 2, 2, 2, 3]},
+    "passives": [{"type": "shopBuff", "attack": 1, "health": 1}, {"type": "winningStreak", "from": 2, "refreshLess": 1, "refreshes": 3}],
     "icon": "star"
   },
   {
@@ -244,28 +253,20 @@
     "name": "Handyman",
     "tier": "silver",
     "category": "combat",
-    "text": "Start of combat: Summon a Wall of Bricks (0/5, Taunt, can't attack) in your first empty lane.",
-    "rounds": [3],
-    "passives": [{"type": "perk", "perk": {"type": "startSummon", "card": "felinorsvshumans-019-1"}}],
-    "icon": "wall"
-  },
-  {
-    "id": "bg-aug-honorary-member",
-    "name": "Honorary Member",
-    "tier": "silver",
-    "category": "tribe",
-    "text": "Your leftmost Unit counts as every tribe.",
+    "text": "When your first Unit dies each combat, a 0/{n} Wall of Bricks with Taunt takes its place. Grows with your tavern's tier.",
     "rounds": [3, 6, 9],
-    "passives": [{"type": "everyTribe", "leftmost": true}],
-    "icon": "badge"
+    "scale": {"with": "tier", "n": [4, 8, 12, 16, 20, 24]},
+    "passives": [{"type": "perk", "perk": {"type": "fallSummon", "card": "felinorsvshumans-019-1", "health": 1}}],
+    "icon": "wall"
   },
   {
     "id": "bg-aug-last-words",
     "name": "Last Words",
     "tier": "silver",
     "category": "onDeath",
-    "text": "The first Unit on your board to die each combat gives the Units beside it +1/+1 for good.",
+    "text": "The first Unit on your board to die each combat gives adjacent Units +{n}/+{n} for good. Grows with your tavern's tier.",
     "rounds": [3, 6, 9],
+    "scale": {"with": "tier", "n": [1, 1, 1, 1, 2, 2]},
     "rules": [{"on": "roundStart", "effects": [{"type": "buff", "to": {"who": "besideFallen"}, "attack": 1, "health": 1}]}],
     "icon": "candle"
   },
@@ -274,7 +275,7 @@
     "name": "Right of Way",
     "tier": "gold",
     "category": "combat",
-    "text": "The first friendly Unit to attack each combat attacks again right away.",
+    "text": "Your first Unit to attack each combat attacks twice.",
     "rounds": [3, 6, 9],
     "passives": [{"type": "perk", "perk": {"type": "attackAgain"}}],
     "icon": "arrow-double"
@@ -284,27 +285,18 @@
     "name": "Anti-oneshot Policy",
     "tier": "gold",
     "category": "combat",
-    "text": "In combat, your leftmost Unit has Divine Shield and Armor 2.",
+    "text": "In combat, your leftmost Unit has Divine Shield and Armor {n}. Grows with your tavern's tier.",
     "rounds": [3, 6, 9],
-    "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "leftmost"}, "keywords": [{"kind": "Divine Shield"}, {"kind": "Armor", "n": 2}]}]}],
+    "scale": {"with": "tier", "n": [1, 1, 1, 2, 3, 3]},
+    "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "leftmost"}, "keywords": [{"kind": "Divine Shield"}, {"kind": "Armor", "n": 1}]}]}],
     "icon": "bubble"
-  },
-  {
-    "id": "bg-aug-dual-citizenship",
-    "name": "Dual Citizenship",
-    "tier": "gold",
-    "category": "tribe",
-    "text": "Your Units of your two most fielded tribes count as both.",
-    "rounds": [3, 6, 9],
-    "passives": [{"type": "sharedTribes"}],
-    "icon": "flags"
   },
   {
     "id": "bg-aug-reset-the-snare",
     "name": "Reset the Snare",
     "tier": "gold",
     "category": "backrow",
-    "text": "The first Trap that reveals each combat sets itself again once, for that combat.",
+    "text": "Your first Trap to spring each combat can spring once more.",
     "rounds": [3, 6, 9],
     "passives": [{"type": "perk", "perk": {"type": "resetTrap"}}],
     "icon": "snare"
@@ -314,9 +306,10 @@
     "name": "Midlane Menace",
     "tier": "gold",
     "category": "board",
-    "text": "In combat, your Unit in lane 3 has Cleave and +2/+2.",
+    "text": "In combat, the Unit in your middle lane has Cleave and +{n}/+{n}. Grows with your tavern's tier.",
     "rounds": [3, 6, 9],
-    "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"lane": 3}}, "attack": 2, "health": 2, "keywords": [{"kind": "Cleave"}]}]}],
+    "scale": {"with": "tier", "n": [1, 1, 2, 3, 4, 5]},
+    "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"lane": 3}}, "attack": 1, "health": 1, "keywords": [{"kind": "Cleave"}]}]}],
     "icon": "lane"
   },
   {
@@ -324,7 +317,7 @@
     "name": "One More Chance",
     "tier": "prismatic",
     "category": "combat",
-    "text": "Once each combat, when your last Unit dies, resummon your first Unit that died, with its stats.",
+    "text": "When your last Unit dies each combat, resummon the first one that died, with all it had gained.",
     "rounds": [3, 6, 9],
     "passives": [{"type": "perk", "perk": {"type": "summonAgain"}}],
     "icon": "phoenix"
@@ -334,9 +327,12 @@
     "name": "Unification Mandate",
     "tier": "prismatic",
     "category": "tribe",
-    "text": "Every Unit on your board and in your hand counts as every tribe.",
+    "text": "Your Units count as every tribe and have +{n} Health in combat. Grows with your tavern's tier.",
     "rounds": [3, 6, 9],
-    "passives": [{"type": "everyTribe", "leftmost": false}],
+    "weight": 26,
+    "scale": {"with": "tier", "n": [1, 1, 1, 2, 2, 3]},
+    "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board"}, "health": 1}]}],
+    "passives": [{"type": "everyTribe"}],
     "icon": "globe"
   },
   {
@@ -344,7 +340,7 @@
     "name": "Bunk Bed",
     "tier": "prismatic",
     "category": "board",
-    "text": "In combat, the leftmost Unit in your hand lies beneath your Unit in lane 1 and fights on when that one dies.",
+    "text": "In combat, when the Unit in your leftmost lane dies, the leftmost Unit in your hand takes its place.",
     "rounds": [3, 6, 9],
     "passives": [{"type": "bunk"}],
     "icon": "bunk"
@@ -354,9 +350,30 @@
     "name": "Double Funeral",
     "tier": "prismatic",
     "category": "onDeath",
-    "text": "The first Death you trigger each combat triggers 2 more times, right after that attack.",
+    "text": "Your first Death each combat triggers 3 times.",
     "rounds": [3, 6, 9],
     "passives": [{"type": "perk", "perk": {"type": "deathAgain", "times": 2}}],
     "icon": "bell"
+  },
+  {
+    "id": "bg-aug-star-pupil",
+    "name": "Star Pupil",
+    "tier": "gold",
+    "category": "board",
+    "text": "End of shop: Give your leftmost Unit +{n}/+{n}. Grows with your tavern's tier.",
+    "rounds": [3, 6, 9],
+    "scale": {"with": "tier", "n": [1, 1, 1, 1, 2, 2]},
+    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "leftmost"}, "attack": 1, "health": 1}]}],
+    "icon": "apple"
+  },
+  {
+    "id": "bg-aug-punch-card",
+    "name": "Punch Card",
+    "tier": "gold",
+    "category": "shop",
+    "text": "After every 4th Unit you buy, get a random Unit of your tavern's tier.",
+    "rounds": [3, 6, 9],
+    "rules": [{"on": "bought", "when": [{"type": "event", "filter": {}}], "every": 4, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": {"above": 0}}}]}],
+    "icon": "punch-card"
   }
 ]

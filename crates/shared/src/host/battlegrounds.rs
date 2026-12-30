@@ -13,6 +13,7 @@ use crate::config::{
     BG_BOT_INTERVAL_MS, BG_PLAYBACK_ATTACK_MS, BG_PLAYBACK_LEAD_MS, BG_TAKEOVER_STRENGTH,
     DISCONNECT_GRACE_SECONDS, MS_PER_SECOND,
 };
+use crate::loadout::{CardPicks, SeatLoadout};
 
 /// A seat as the machine reads it.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -411,6 +412,16 @@ pub enum BgErrorCode {
 )]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum BgServerMessage {
+    /// R9962001: what each seat wears, in seat order, before the first view a socket is sent.
+    Loadouts {
+        seats: Vec<SeatLoadout>,
+    },
+    /// R9962001: the picks of cards of `seat`, once a view or a fight has shown the receiver those cards. A card is
+    /// named by the card of the card game it comes from.
+    CardLoadouts {
+        seat: usize,
+        cards: Vec<CardPicks>,
+    },
     View {
         view: Box<BgView>,
     },

@@ -19,7 +19,7 @@ use jackioh_engine::wire::{
     AttackHealth, CardType, Counters, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, PlayerId,
     ReplayStep, Row, Tag, Winner, Zone, opponent_of,
 };
-use jackioh_engine::zones::{ZoneSlot, pile_at, slot_of};
+use jackioh_engine::zones::{ZoneSlot, card_at, pile_at, slot_of};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -27,6 +27,7 @@ use super::content::BgTribe;
 use crate::config::{BG_ATTACK_CAP, BG_HERO_HEALTH, BG_OTHER_STEP_CAP, BG_QUIET_ATTACKS};
 
 mod perks;
+mod shown;
 use perks::Perks;
 
 /// One Unit as it goes into a combat, its growth from earlier rounds included.
@@ -42,6 +43,10 @@ pub struct WarbandUnit {
     pub card: String,
     /// 1-based, from the left.
     pub lane: i32,
+    /// It stands in the backrow, which takes Flexible or Flying (R9948000).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub backrow: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub radiant: bool,
@@ -99,8 +104,8 @@ pub enum WarbandPerk {
     AttackFirst,
     /// Damage to each enemy Unit, after its side's start of combat.
     StartDamage { n: i32 },
-    /// A catalog card on its first empty lane, after its side's start of combat.
-    StartSummon { card: String },
+    /// A catalog card with no Attack and so much Health, in the place of the first of its Units to die.
+    FallSummon { card: String, health: i32 },
     /// Its leftmost and its rightmost Unit have First Strike on their first attack.
     FirstStrikes,
     /// Its first Unit to attack attacks once more right away.
@@ -127,6 +132,10 @@ pub struct WarbandCard {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub radiant: bool,
+    /// What its script knows from the shop: a Field Trap, its side's tavern tier (R9947000).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "Record<string, unknown>"))]
+    pub memory: BTreeMap<String, Value>,
 }
 
 /// One Spell a side casts as the combat starts.
@@ -162,6 +171,10 @@ pub struct Warband {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<StarshipPieceRecord>>", optional))]
     pub starship: Vec<StarshipPieceRecord>,
+    /// What its Starship has over its pieces (R9965002).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub starship_gained: Option<AttackHealth>,
     /// The hero's health on the board, `BG_HERO_HEALTH` when absent; the result ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -191,6 +204,12 @@ pub struct CombatInput {
     #[serde(default, skip_serializing_if = "SkirmishNumbers::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<SkirmishNumbers>", optional))]
     pub numbers: SkirmishNumbers,
+}
+
+impl WarbandUnit {
+    fn row(&self) -> Row {
+        if self.backrow { Row::Backrow } else { Row::Units }
+    }
 }
 
 impl CombatInput {
@@ -310,13 +329,16 @@ pub fn run_combat(input: &CombatInput) -> Result<CombatResult, String> {
 pub fn replay_combat(input: &CombatInput, seat: PlayerId) -> Result<CombatReplay, String> {
     let mut steps: Vec<ReplayStep> = Vec::new();
     let mut fresh: Vec<usize> = Vec::new();
+    let mut ships = shown::ShipNames::new();
     let mut watch = |state: &mut GameState| {
         let own = state.applied.last().map_or(0, |step| step.events.len());
         fresh.push(viewed_of_newest(state, seat, own));
+        let mut view = view_for(state, seat);
+        shown::in_mode(&mut view, &mut ships);
         steps.push(ReplayStep {
             step: steps.len(),
             turn: state.turn,
-            view: view_for(state, seat),
+            view,
         });
     };
     let (result, perk_firings) = fight_out(input, &mut watch)?;
@@ -328,40 +350,51 @@ pub fn replay_combat(input: &CombatInput, seat: PlayerId) -> Result<CombatReplay
     })
 }
 
+fn remembered<M: FromIterator<(String, Value)>>(memory: &BTreeMap<String, Value>) -> Option<Box<M>> {
+    (!memory.is_empty()).then(|| Box::new(memory.clone().into_iter().collect()))
+}
+
 fn setup_of(warband: &Warband) -> SideSetup {
     let named = |card: &str| DefRef {
         def: None,
         def_id: Some(card.to_string()),
     };
-    let units = warband.units.iter().map(|unit| {
-        FieldSetup::Entry(FieldEntry {
-            card: named(&unit.card),
-            row: Some(Row::Units),
-            lane: Some(unit.lane),
-            radiant: Some(unit.radiant),
-            created: Some(unit.created),
-            buffs: unit.buffs,
-            stats_override: unit.stats,
-            granted_keywords: unit.keywords.clone(),
-            granted_tags: unit.tags.clone(),
-            counters: unit.counters,
-            stack: unit.stack.then_some(true),
-            memory: (!unit.memory.is_empty()).then(|| Box::new(unit.memory.clone().into_iter().collect())),
-            ..FieldEntry::default()
-        })
-    });
+    let units = |row: Row| {
+        warband
+            .units
+            .iter()
+            .filter(move |unit| unit.row() == row)
+            .map(|unit| {
+                FieldSetup::Entry(FieldEntry {
+                    card: named(&unit.card),
+                    row: Some(unit.row()),
+                    lane: Some(unit.lane),
+                    radiant: Some(unit.radiant),
+                    created: Some(unit.created),
+                    buffs: unit.buffs,
+                    stats_override: unit.stats,
+                    granted_keywords: unit.keywords.clone(),
+                    granted_tags: unit.tags.clone(),
+                    counters: unit.counters,
+                    stack: unit.stack.then_some(true),
+                    memory: remembered(&unit.memory),
+                    ..FieldEntry::default()
+                })
+            })
+    };
     let backrow = warband.backrow.iter().map(|card| {
         FieldSetup::Entry(FieldEntry {
             card: named(&card.card),
             row: Some(Row::Backrow),
             lane: Some(card.lane),
             radiant: Some(card.radiant),
+            memory: remembered(&card.memory),
             ..FieldEntry::default()
         })
     });
     SideSetup {
-        field: Some(units.collect()),
-        backrow: Some(backrow.collect()),
+        field: Some(units(Row::Units).collect()),
+        backrow: Some(backrow.chain(units(Row::Backrow)).collect()),
         health: Some(warband.health.unwrap_or(BG_HERO_HEALTH)),
         ..SideSetup::default()
     }
@@ -374,14 +407,14 @@ pub(super) fn ids_of(state: &GameState, player: PlayerId, warband: &Warband) -> 
         .iter()
         .enumerate()
         .map(|(at, unit)| {
-            let zone = ZoneSlot {
-                player,
-                row: Row::Units,
-                lane: unit.lane,
-            };
+            let (row, lane) = (unit.row(), unit.lane);
+            let zone = ZoneSlot { player, row, lane };
+            if unit.backrow {
+                return card_at(state, zone).map(|card| card.id.clone());
+            }
             // A pile reads from its top, the list from its bottom.
-            let above = units[at + 1..].iter().filter(|other| other.lane == unit.lane);
-            let depth = above.count();
+            let on_it = |other: &&WarbandUnit| !other.backrow && other.lane == lane;
+            let depth = units[at + 1..].iter().filter(on_it).count();
             pile_at(state, zone)?.get(depth).map(|card| card.id.clone())
         })
         .collect()
@@ -692,6 +725,9 @@ pub(super) fn fight_out(
             let held = &input.side(player).starship;
             let waiting = &mut skirmish.starships[player];
             waiting.ready = !held.is_empty();
+            let gained = input.side(player).starship_gained.unwrap_or_default();
+            waiting.gained.attack += gained.attack;
+            waiting.gained.health += gained.health;
             waiting.pieces.splice(0..0, held.iter().cloned());
         }
     }

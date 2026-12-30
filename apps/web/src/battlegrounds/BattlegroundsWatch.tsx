@@ -7,6 +7,7 @@ import type { ReactElement, ReactNode } from "react";
 import { SPECTATE_DELAY_MS } from "@jackioh/server-config";
 
 import { BoardLinesContext } from "../audio/boardLines.ts";
+import { FullFacesFramed } from "../cards/fullArt.ts";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
@@ -112,7 +113,7 @@ export default function BattlegroundsWatch({ gameId, friendId, token }: Battlegr
           <BattlegroundsMusic />
         </BattlegroundsContext.Provider>
       )}
-      {screen()}
+      <FullFacesFramed>{screen()}</FullFacesFramed>
     </div>
   );
 }

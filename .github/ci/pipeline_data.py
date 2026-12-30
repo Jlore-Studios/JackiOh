@@ -19,7 +19,8 @@ write. Its files:
     hosts/usage.json          cf-spend.yml's and db-size.yml's rows, one a day a site: `database_mb`,
                               `awake_hours` and `disk_io_percent` for `production` and `staging`,
                               `egress_gb` for `organization` (Supabase bills egress to the organization)
-                              and `usage_dollars` for `account` (Cloudflare's bill carries no site).
+                              and `usage_dollars` for `account` (Cloudflare's bill carries no site:
+                              the billing period so far, this project's services alone, R5672000).
                               A day's row is merged, so a second run the same day changes nothing, and
                               rows older than ROWS_KEPT_DAYS before the newest are dropped.
     gather/<YYYY-MM>.jsonl    the gather ledger (#6020, R6020000): a line for each part a gather run

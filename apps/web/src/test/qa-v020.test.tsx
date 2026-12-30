@@ -11,7 +11,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MATCH_CEILING_MS, TURN_CLOCK_MS } from "@jackioh/server-config";
+import { MATCH_CEILING_MS, TURN_CLOCK_STEP_SECONDS } from "@jackioh/server-config";
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import type { AudioEngine } from "../audio/types.ts";
 import { resetAudioSettingsForTests } from "../audio/settings.ts";
@@ -264,7 +264,7 @@ describe("QA v0.2.0, Global Cosmetic", () => {
     };
     const at = { ms: 0 };
     const clock = (active: "p1" | "p2"): ReactElement => (
-      <Clock youMs={null} opponentMs={null} viewer="p1" activePlayer={active} frame={frame} monotonic={() => at.ms} />
+      <Clock youMs={null} opponentMs={null} turn={1} viewer="p1" activePlayer={active} frame={frame} monotonic={() => at.ms} />
     );
     const { rerender } = render(clock("p1"));
     const root = document.querySelector(".clock");
@@ -277,7 +277,7 @@ describe("QA v0.2.0, Global Cosmetic", () => {
       rerender(clock("p1"));
     }
     expect(beats).toEqual(["heartbeat", "heartbeat"]);
-    expect(TURN_CLOCK_FINAL_MS).toBeLessThan(TURN_CLOCK_MS);
+    expect(TURN_CLOCK_FINAL_MS).toBeLessThan((TURN_CLOCK_STEP_SECONDS[0] ?? 0) * 1000);
     cleanup();
 
     beats.length = 0;
@@ -356,7 +356,8 @@ describe("QA v0.2.0, Global Cosmetic", () => {
     expect(box).not.toHaveTextContent(COUNTS);
     fireEvent.click(within(box).getByTestId(playTestid.queue));
     const status = await screen.findByTestId(playTestid.status);
-    expect(status).toHaveTextContent(`In the ${MODE_LABEL.bo1} queue.`);
+    // R10049001: the wait says how it ends, and the banner above it names the mode.
+    expect(status).toHaveTextContent("We'll take you to your game from any screen.");
     expect(status).not.toHaveTextContent(COUNTS);
     const searching = screen.getByRole("region", { name: "Find a match" });
     expect(within(searching).getByTestId(playTestid.searching)).toHaveTextContent(`Looking for a ${MODE_LABEL.bo1} opponent`);

@@ -32,7 +32,7 @@ fn r5888009_the_new_costs() {
         ("stinkyscape-067", 0),
         ("felinorsvshumans-058", 4),
         ("stinkyscapeplus-089", 5),
-        ("stinkyscapeplus-082", 3),
+        ("stinkyscapeplus-082", 1),
         ("stinkyscape-159", 3),
     ] {
         assert_eq!(card_def(id).cost, CardCost::Fixed(cost), "{id}");

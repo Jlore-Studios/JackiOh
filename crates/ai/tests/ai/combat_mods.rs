@@ -148,23 +148,32 @@ mod reply {
         .expect("a reply")
     }
 
-    /// The AI's Mr. Vanilla behind its Economic Anxiety, facing Big Felinor: the base face bonuses the
-    /// enemy's attacker too, so its 3 + 3 kills the 4/4 and survives the 4 back; the Radiant face bonuses
-    /// only its controller's Units, so the enemy goes face.
+    /// The AI's Mr. Vanilla facing Big Felinor: behind the enemy's Economic Anxiety its 3 + 3 kills the 4/4 and
+    /// survives the 4 back. The AI's own bonuses only its controller's Units (#10232), so the enemy goes face.
     #[test]
-    fn the_reply_takes_the_kill_the_base_bonus_gives_the_enemy_and_not_the_radiant_one() {
-        for (radiant, kills) in [(false, true), (true, false)] {
-            let mut state = handed_over(
-                json!({ "field": [VANILLA], "backrow": [ANXIETY] }),
-                json!({ "field": [BIG_FELINOR] }),
-            );
-            if radiant {
-                make_radiant(&mut state, AI);
+    fn the_reply_takes_the_kill_the_enemys_bonus_gives_it_and_not_the_ais() {
+        for (holder, kills) in [(HUMAN, true), (AI, false)] {
+            for radiant in [false, true] {
+                let backrow = |side: PlayerId| {
+                    if side == holder {
+                        json!([ANXIETY])
+                    } else {
+                        json!([])
+                    }
+                };
+                let mut state = handed_over(
+                    json!({ "field": [VANILLA], "backrow": backrow(AI) }),
+                    json!({ "field": [BIG_FELINOR], "backrow": backrow(HUMAN) }),
+                );
+                if radiant {
+                    make_radiant(&mut state, holder);
+                }
+                let after = reply(&state);
+                let case = format!("{holder}'s, Radiant {radiant}");
+                assert_eq!(on_field(&after, AI, VANILLA), !kills, "{case}");
+                let health = if kills { 30 } else { 27 };
+                assert_eq!(after.players[AI].hero.health, health, "{case}");
             }
-            let after = reply(&state);
-            assert_eq!(on_field(&after, AI, VANILLA), !kills, "Radiant {radiant}");
-            let health = if kills { 30 } else { 27 };
-            assert_eq!(after.players[AI].hero.health, health, "Radiant {radiant}");
         }
     }
 

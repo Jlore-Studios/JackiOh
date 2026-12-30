@@ -16,7 +16,7 @@ uid: number,
  */
 id: string, radiant?: boolean, 
 /**
- * Summoned in the shop: it holds no copy of the pool's and sells for 0.
+ * Summoned in the shop: it holds no copy of the pool's and sells for 1 (R9941000).
  */
 created?: boolean, 
 /**

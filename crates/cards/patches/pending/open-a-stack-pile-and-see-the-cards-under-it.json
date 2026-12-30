@@ -1,0 +1,19 @@
+{
+  "title": "Patch: open a Stack pile and see the cards under it",
+  "sources": "#10178",
+  "notes": "R10178000: the view lists each card beneath a pile's top, judged by itself, and the pile wheel under apps/web/src/cards/ draws the readable ones, hence visual (R2529000). A face-down card beneath stays a bare back to the player who may not read it. No card plays differently, so no card is claimed.",
+  "player": {
+    "title": "See the cards under a Stack",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Opening a Stack pile now shows the face of every card under the top one, in order, on both players' sides.",
+      "Look closer at any card under the top one, as you would at one on the field.",
+      "A face-down card in a pile still shows its face only to the player who controls it."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

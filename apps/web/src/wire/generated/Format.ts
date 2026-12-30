@@ -3,4 +3,4 @@
 /**
  * R6368000: a format, the sets one game's random decks deal from (§9.9), written by its id.
  */
-export type Format = "core" | "classic" | "meditative" | "stinkyscape";
+export type Format = "core" | "classic" | "meditative" | "stinkyscape" | "vainglorious";

@@ -1,12 +1,15 @@
 //! BG11's bots: what they read, and the choices a person would call sensible.
 
+use jackioh_engine::effects::buff::skirmish_pool_keywords;
+use jackioh_engine::wire::Keyword;
+
 use super::bot::chosen;
-use super::content::BgTrigger;
+use super::content::{BgEffect, BgTrigger};
 use super::testing::{Lobby, STRONG, botted};
 use super::{
     BgAction, BgAugmentTier, BgCard, BgPhase, BgState, bg_bot_action, bg_bot_lean, bg_bot_step, bg_view,
 };
-use crate::config::{BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_TASTE_TRIBE, BG_HAND_MAX};
+use crate::config::{BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_LANES};
 
 const BEST: usize = BG_BOT_NOISE.len();
 
@@ -191,6 +194,8 @@ fn a_bot_arms_no_trap_without_a_slot() {
 #[test]
 fn a_bot_aims_and_lines_up() {
     let mut lobby = bare("lines", 4, 0);
+    // Level with it, so it sends no small one ahead (R9966001).
+    lobby.seat_mut(1).tier = 4;
     let token = lobby.field(0, "bg-sheep-token", 1);
     let taunt = lobby.field(0, "bg-plagiarized-mirror-firewall", 2);
     let ogre = lobby.field(0, "bg-gargantuar", 3);
@@ -217,12 +222,35 @@ fn a_bot_aims_and_lines_up() {
 }
 
 #[test]
+fn r9968000_a_bot_gives_no_random_keyword_to_a_unit_with_all_of_them() {
+    for with_plain in [true, false] {
+        let mut lobby = bare("random", 4, 0);
+        let surgery = lobby.content.spells.get_mut("bg-plastic-surgery");
+        let effects = &mut surgery.expect("a spell").rules[0].effects;
+        effects.retain(|effect| matches!(effect, BgEffect::RandomKeyword { .. }));
+        assert_eq!(effects.len(), 1);
+        let full = lobby.field(0, "bg-gargantuar", 1);
+        lobby.with(|table| table.change(0, full, 0, 0, &skirmish_pool_keywords()));
+        let plain = with_plain.then(|| lobby.field(0, "bg-gargantuar", 2));
+        let spell = lobby.give(0, "bg-plastic-surgery");
+        let aimed = plays(&mut lobby, BEST)
+            .into_iter()
+            .find_map(|action| match action {
+                BgAction::Play { uid, target, .. } if uid == spell => target,
+                _ => None,
+            });
+        assert_eq!(aimed, plain);
+    }
+}
+
+#[test]
 fn a_bot_sells_its_weakest_for_a_better_unit() {
     let mut lobby = bare("sells", 6, 0);
     for (id, lane) in STRONG.into_iter().take(4).zip(1..) {
         lobby.field(0, id, lane);
     }
     let token = lobby.field(0, "bg-sheep-token", 5);
+    fill_backrow(&mut lobby);
     let better = lobby.give(0, "bg-gargantuar");
     let done = plays(&mut lobby, BEST);
     assert_eq!(done[0], BgAction::Sell { uid: token });
@@ -234,6 +262,138 @@ fn a_bot_sells_its_weakest_for_a_better_unit() {
             .flatten()
             .any(|card| card.uid == better)
     );
+}
+
+/// Field Spells on every slot, so no Unit has room there.
+fn fill_backrow(lobby: &mut Lobby) {
+    lobby.with(|table| {
+        let set = [(); BG_LANES].map(|()| Some(table.take(0, "bg-double-counting")));
+        table.seat_mut(0).backrow = set.to_vec();
+    });
+}
+
+/// R9948000: with every lane taken, a Unit the backrow takes goes there, over a Trap if it must, and one it does not
+/// take has the lane of one that steps back.
+#[test]
+fn a_bot_fields_units_in_the_backrow() {
+    let whelp = "bg-a-wee-whelp";
+    let full = |middle: &str| {
+        let mut lobby = bare("behind", 6, 0);
+        for (lane, id) in (1..).zip(["bg-krul", "bg-siva-2", middle, "bg-4-mana-7-7", "bg-jilliax"]) {
+            lobby.field(0, id, lane);
+        }
+        lobby
+    };
+    let behind = |lobby: &Lobby| -> Vec<u32> {
+        let row = lobby.seat(0).backrow.iter().flatten();
+        row.map(|card| card.uid).collect()
+    };
+
+    let mut lobby = full("bg-gargantuar");
+    let small = lobby.give(0, whelp);
+    plays(&mut lobby, BEST);
+    assert_eq!(behind(&lobby), [small]);
+
+    let mut lobby = full("bg-radiant-saintess");
+    let back = lobby.seat(0).board[2].as_ref().expect("the Saintess").uid;
+    let next = lobby.give(0, "bg-gargantuar");
+    let done = plays(&mut lobby, BEST);
+    let step = BgAction::Move {
+        uid: back,
+        lane: BG_LANES as i32 + 1,
+    };
+    assert_eq!(done[0], step, "{done:?}");
+    assert_eq!(behind(&lobby), [back]);
+    assert!(lobby.seat(0).board.iter().flatten().any(|card| card.uid == next));
+
+    let mut lobby = full("bg-gargantuar");
+    lobby.seat_mut(0).tier = 1;
+    lobby.with(|table| {
+        let trap = table.take(0, "bg-plagiarized-false-positive");
+        table.seat_mut(0).backrow[0] = Some(trap);
+    });
+    let small = lobby.give(0, "bg-radiant-saintess");
+    plays(&mut lobby, BEST);
+    assert_eq!(behind(&lobby), [small], "worth more than a Trap");
+}
+
+/// The bot orders the Units behind too: of two backrow fighters in the worse lane order, the harder hitter
+/// moves to the smaller lane, where combat has it attack first.
+#[test]
+fn backrow_wrong_order_moves_toward_best() {
+    let mut lobby = bare("backrow-order", 6, 0);
+    let (weak, strong) = lobby.with(|table| {
+        let (weak, strong) = (table.take(0, "bg-litter-runt"), table.take(0, "bg-a-wee-whelp"));
+        let uids = (weak.uid, strong.uid);
+        table.seat_mut(0).backrow[0] = Some(weak);
+        table.seat_mut(0).backrow[1] = Some(strong);
+        uids
+    });
+    let done = plays(&mut lobby, BEST);
+    let step = done.iter().find(|action| matches!(action, BgAction::Move { .. }));
+    assert_eq!(
+        step,
+        Some(&BgAction::Move {
+            uid: strong,
+            lane: BG_LANES as i32 + 1,
+        }),
+        "{weak} should stay behind {strong}: {done:?}"
+    );
+}
+
+/// A warband already standing in its best order, in front and behind, is left alone.
+#[test]
+fn backrow_best_order_stays_ready() {
+    let mut lobby = bare("backrow-best", 6, 0);
+    lobby.field(0, "bg-gargantuar", 1);
+    lobby.with(|table| {
+        let (strong, weak) = (table.take(0, "bg-a-wee-whelp"), table.take(0, "bg-litter-runt"));
+        table.seat_mut(0).backrow[0] = Some(strong);
+        table.seat_mut(0).backrow[1] = Some(weak);
+    });
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done, [lobby.ready()], "{done:?}");
+}
+
+/// A Trap keeps its slot, so the best order behind can leave a slot empty that a Unit stands on: the bot still
+/// moves the one out of place, whichever of the two it is.
+#[test]
+fn backrow_order_steps_over_a_trap_between_two_units() {
+    // The Juicer buffs the Unit to its right, so the two belong together past the Trap.
+    let (juicer, whelp) = ("bg-joon-juicer", "bg-a-wee-whelp");
+    for (seated, slot) in [([(juicer, 0), (whelp, 3)], 2), ([(whelp, 0), (juicer, 2)], 3)] {
+        let mut lobby = bare("backrow-trap", 5, 0);
+        let uids = lobby.with(|table| {
+            let trap = table.take(0, "bg-plagiarized-false-positive");
+            table.seat_mut(0).backrow[1] = Some(trap);
+            seated.map(|(id, at)| {
+                let mut card = table.take(0, id);
+                card.keywords = vec![Keyword::Flexible];
+                let uid = card.uid;
+                table.seat_mut(0).backrow[at] = Some(card);
+                uid
+            })
+        });
+        let done = plays(&mut lobby, BEST);
+        let step = BgAction::Move {
+            uid: uids[0],
+            lane: (BG_LANES + slot) as i32 + 1,
+        };
+        assert_eq!(done, [step, lobby.ready()], "{seated:?}");
+        let row = lobby.seat(0).backrow.iter();
+        let stands: Vec<Option<&str>> = row
+            .map(|card| card.as_ref().map(|card| card.id.as_str()))
+            .collect();
+        assert_eq!(
+            stands[..4],
+            [
+                None,
+                Some("bg-plagiarized-false-positive"),
+                Some(juicer),
+                Some(whelp)
+            ]
+        );
+    }
 }
 
 /// R9249002: the last copy of a set is worth its Radiant Unit and its find, whatever the others came from.
@@ -258,6 +418,109 @@ fn a_bot_counts_a_created_copy_towards_a_set() {
             });
         assert_eq!(bought == Some(third), wanted, "beside {held}");
     }
+}
+
+/// R9941000: with no slot free, a much better backrow card in the shop is bought, and the weakest Field Spell is sold
+/// for its slot. One no better, or one there is no gold for, leaves the backrow as it is.
+#[test]
+fn a_bot_sells_a_field_spell_it_replaces() {
+    let (aura, better) = ("bg-suppressive-aura", "bg-double-counting");
+    for (shown, short, replaces) in [(better, 0, true), (better, 1, false), (aura, 0, false)] {
+        let mut lobby = bare("replaces", 6, 0);
+        lobby.field_strong(0);
+        let gold = lobby.content.backrow[shown].price - short;
+        let (weak, offered) = lobby.with(|table| {
+            let auras = [(); BG_LANES].map(|()| table.take(0, aura));
+            let weak = auras[0].uid;
+            let card = table.take(0, shown);
+            let offered = card.uid;
+            let own = table.seat_mut(0);
+            own.backrow = auras.map(Some).to_vec();
+            own.shop.backrow = Some(card);
+            own.gold = gold;
+            (weak, offered)
+        });
+        let done = plays(&mut lobby, BEST);
+        let slot = BgAction::Play {
+            uid: offered,
+            lane: Some(1),
+            target: None,
+        };
+        let swap = [BgAction::Buy { uid: offered }, BgAction::Sell { uid: weak }, slot];
+        if replaces {
+            assert_eq!(done[..3], swap, "{done:?}");
+        } else {
+            assert!(
+                swap.iter().all(|action| !done.contains(action)),
+                "{shown}, {short} short: {done:?}"
+            );
+        }
+    }
+}
+
+/// R9966001: by round 12 the 2/2 that removes what it hits is worth more than a body several times its size.
+#[test]
+fn r9966001_a_trick_is_worth_more_as_the_enemies_grow() {
+    let bought = |round| {
+        let mut lobby = bare("tricks", 3, 3);
+        lobby.state.round = round;
+        let body = lobby.show(0, "bg-gargantuar");
+        let trick = lobby.show(0, "bg-the-banisher");
+        let first = plays(&mut lobby, BEST).into_iter().next();
+        [body, trick].map(|uid| first == Some(BgAction::Buy { uid }))
+    };
+    assert_eq!(bought(1), [true, false]);
+    assert_eq!(bought(12), [false, true]);
+}
+
+/// R9966001: a Trap that ignores size is bought by a seat that is behind and not by one that is ahead.
+#[test]
+fn r9966001_a_trap_that_is_a_trick_is_for_the_seat_behind() {
+    let buys = |ours: i32, theirs: i32| {
+        let mut lobby = bare("behind", ours, 2);
+        lobby.field_strong(0);
+        // A round before either would rather have the next tier.
+        lobby.state.round = 6;
+        // One whose power takes no gold, which the Trap needs.
+        lobby.seat_mut(0).hero = Some("bg-hero-big-d-fender".into());
+        lobby.seat_mut(1).tier = theirs;
+        let trap = lobby.with(|table| {
+            let card = table.take(0, "bg-traitorous-blood");
+            let uid = card.uid;
+            table.seat_mut(0).shop.backrow = Some(card);
+            uid
+        });
+        let done = plays(&mut lobby, BEST);
+        (done.contains(&BgAction::Buy { uid: trap }), done)
+    };
+    for (ours, theirs, wanted) in [(3, 6, true), (4, 4, true), (6, 3, false)] {
+        let (bought, done) = buys(ours, theirs);
+        assert_eq!(bought, wanted, "tier {ours} against {theirs}: {done:?}");
+    }
+}
+
+/// R9966001.
+#[test]
+fn r9966001_a_seat_that_is_ahead_sends_its_smallest_unit_first() {
+    let first = |ours: i32, theirs: i32, strength: usize| {
+        let mut lobby = bare("bait", ours, 0);
+        let big = lobby.field(0, "bg-gargantuar", 1);
+        let small = lobby.field(0, "bg-sheep-token", 2);
+        lobby.seat_mut(1).tier = theirs;
+        plays(&mut lobby, strength);
+        if lane(&lobby, small) < lane(&lobby, big) {
+            "small"
+        } else {
+            "big"
+        }
+    };
+    assert_eq!(first(6, 3, BEST), "small");
+    assert_eq!(
+        first(6, 3, BEST - 2),
+        "big",
+        "a middling bot does not think of it"
+    );
+    assert_eq!(first(3, 6, BEST), "big");
 }
 
 /// R9253000: a piece fights again in its Starship, so of two bodies as big it is worth the more.

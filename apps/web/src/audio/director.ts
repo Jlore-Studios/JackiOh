@@ -14,6 +14,7 @@
 // at most once a turn per card by TRIGGER_LINE_CHANCE (`lineGate`); effects play once per entry. A
 // `damage` whose Unit left the view plays no `hurt` (`leftField`).
 
+import { FX_LUNGE_STRIKE_AT } from "../fx/constants.ts";
 import type { GameEvent, PlayerId, PlayerView, UnitView } from "@jackioh/shared";
 
 import { lastShuffleOf, newEventsSince, type AnimationEntry } from "../game/animations.ts";
@@ -229,8 +230,8 @@ export function createSoundDirector(
     return owed.some((item) => item.event === event);
   }
 
-  /** Voices `items` as one burst; `offsetMs` (a set piece's hold) delays all of it. */
-  function flush(items: readonly Owed[], offsetMs = 0): void {
+  /** Voices `items` as one burst; `offsetMs` (a set piece's hold) delays all of it, and without `speaks` no line is said. */
+  function flush(items: readonly Owed[], offsetMs = 0, speaks = true): void {
     const effects: SoundCue[] = [];
     let endCue: SoundCue | null = null;
     // R3497000: the viewer's own turn-start cue, kept like the game-over sting.
@@ -281,7 +282,7 @@ export function createSoundDirector(
     });
 
     if (cardEffect !== null) send(cardEffect, offsetMs + cardEffect.delayMs);
-    if (line !== null) send(line, offsetMs + line.delayMs);
+    if (line !== null && speaks) send(line, offsetMs + line.delayMs);
   }
 
   return {
@@ -326,11 +327,13 @@ export function createSoundDirector(
       for (const cue of ship.cues) send(cue, cue.delayMs);
       for (const event of ship.standsFor) starshipSent.add(event);
 
-      // #124: a sweep stands for many events; condense to one of each sfx and the top line. So too
+      // #124: a sweep (and R8519002: a merged run) stands for many events; condense to one of each sfx and the top line. So too
       // R2800000's wipe after its hold, R2801000's fuse run (its launch roars as the hold ends) and
       // R3338000's Terminus run after its hold.
       if (
         entry.sweep !== undefined ||
+        entry.merged !== undefined ||
+        entry.wave !== undefined ||
         entry.zone !== undefined ||
         entry.wipe !== undefined ||
         entry.fuse !== undefined ||
@@ -348,7 +351,8 @@ export function createSoundDirector(
           if (view === null) continue;
           items.push({ event, view });
         }
-        flush(items, entry.setPiece?.holdMs ?? 0);
+        // R10186000: a wave is one thud, and its card's line was said with the first copy, an entry before.
+        flush(items, entry.setPiece?.holdMs ?? 0, entry.wave === undefined);
         return;
       }
 
@@ -363,14 +367,18 @@ export function createSoundDirector(
         voiced.add(event);
         const view = item?.view ?? seen;
         if (view === null) return;
-        const offset = k > 0 ? PAIR_OFFSET_MS : 0;
+        // R10183000: a played Unit's thud waits for its charge, landing with it; the play's
+        // whoosh, impact and voice stay at the start.
+        const offset = k > 0 ? PAIR_OFFSET_MS + (entry.charge?.ms ?? 0) : 0;
         for (const cue of resolve(event, view)) {
           if (cue.kind === "effect" && RECURRING_HOOKS.has(cue.hook)) {
             const sent = `${cue.defId}|${cue.hook}`;
             if (effectsSent.has(sent)) continue;
             effectsSent.add(sent);
           }
-          send(cue, cue.delayMs + offset);
+          // R10182000: the swing sounds as the strike starts; with no entry (reduced motion) it sounds at once.
+          const strike = event.type === "attackDeclared" && cue.kind === "sfx" && cue.id === "attack" ? Math.round(FX_LUNGE_STRIKE_AT * entry.durationMs) : 0;
+          send(cue, cue.delayMs + offset + strike);
         }
       });
     },

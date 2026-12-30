@@ -94,6 +94,16 @@ export const collectionTestid = {
   starshipLooks: "collection-starship-looks",
   starshipEquipped: "collection-starship-equipped",
   cosmeticsTab: (tab: string) => `collection-cosmetics-tab-${tab}`,
+  // R10041001: the picked hand of emotes (EmoteHandPicker).
+  emoteHand: "collection-emote-hand",
+  emoteLoading: "collection-emote-loading",
+  emoteFailed: "collection-emote-failed",
+  emoteRetry: "collection-emote-retry",
+  emoteSlot: (slot: string) => `collection-emote-slot-${slot}`,
+  emoteOption: (emote: string) => `collection-emote-option-${emote}`,
+  emoteClear: "collection-emote-clear",
+  emotePlay: "collection-emote-play",
+  emoteEarn: "collection-emote-earn",
   tileEarn: (id: string) => `collection-tile-earn-${id}`,
   body: "collection-body",
   // R3734000: the tabs, the Cards tab's grid, its owned count, its filters (a sidebar, or the button that opens the sheet),
@@ -123,6 +133,10 @@ export const collectionTestid = {
   rung: (id: string) => `collection-rung-${id}`,
   tiles: (kind: string) => `collection-tiles-${kind}`,
   tile: (id: string) => `collection-tile-${id}`,
+  // R10040000, R10040002: a hero's preview: its favorite toggle, its entrance and its five lines.
+  heroFavorite: "collection-hero-favorite",
+  heroEntrance: "collection-hero-entrance",
+  heroLine: (emote: string) => `collection-hero-line-${emote}`,
   // R1953001: a held cosmetic token offered on a locked cosmetic (TokenOffer), and its refusal.
   tokenOffer: (id: string) => `collection-token-offer-${id}`,
   tokenOfferError: (id: string) => `collection-token-offer-error-${id}`,
@@ -228,6 +242,8 @@ export function cosmeticKindWords(kind: Cosmetic["kind"]): string {
       return t("Full art");
     case "portrait":
       return t("Portrait");
+    case "emote":
+      return t("Emote");
     case "version":
       return t("Version");
     case "augment":
@@ -353,6 +369,11 @@ export function earnWords(cosmetic: {
 /** R1579000, R1655000: `kind`'s entries in the registry's order, owned as `owns` says (R1833000: a default and a starter are every account's, §14.2). R3335000: a Starship kind's too. */
 export function accountTiles(kind: DeckSlotKind | StarshipSlotKind | FaceSlotKind, owns: (id: string) => boolean): AccountTile[] {
   return cosmeticsOf(kind).map((cosmetic) => ({ cosmetic, owned: owns(cosmetic.id) }));
+}
+
+/** R10040001: every hero in the registry's order, owned or locked. */
+export function heroTiles(owns: (id: string) => boolean): AccountTile[] {
+  return COSMETICS.filter((cosmetic) => cosmetic.kind === "portrait").map((cosmetic) => ({ cosmetic, owned: owns(cosmetic.id) }));
 }
 
 /** R3734000: the ids of the cards `collection` holds a copy of, which the Cards tab's owned and missing views read. */

@@ -4,4 +4,8 @@
  * What a host reads of an account's settings for its picks, as a plain record: the `cosmetics` group's text
  * values by key ([`COSMETICS_GROUP`]) and the [`FULL_ART_SETTING`] switch of the [`CARDS_GROUP`] group.
  */
-export type AccountSettings = { cosmetics: { [key in string]: string }, fullArt?: boolean, };
+export type AccountSettings = { cosmetics: { [key in string]: string }, fullArt?: boolean, 
+/**
+ * R10041001: the [`EMOTES_GROUP`] group's text values by key.
+ */
+emotes?: { [key in string]: string }, };

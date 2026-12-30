@@ -11,14 +11,18 @@ import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts"
 import { withCatalog } from "../../test/board.tsx";
 import { baseView, unit, withEvents } from "../../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
+import { stubPhoneBar, stubPhonePortrait } from "../../test/phoneBar.ts";
 import { createAnimationQueue } from "../animations.ts";
+import { BoardModeContext } from "../boardMode.ts";
 import Game from "../Game.tsx";
 import CardShowcase from "./CardShowcase.tsx";
 import {
   SHOWCASE_GATE_MAX_MS,
   SHOWCASE_HOLD_MS,
+  SHOWCASE_LINGER_MS,
   SHOWCASE_MULTICAST_HOLD_MS,
   TRAP_REVEAL_TEXT,
+  showcaseCastHoldMs,
   showcaseHoldMs,
   showcaseTestid as T,
 } from "./constants.ts";
@@ -36,6 +40,15 @@ const TWO_GRAPES = "classicplus-065";
 const TWO_GRAPES_NAME = CATALOG[TWO_GRAPES]?.name ?? "";
 const VINE = "classicplus-066";
 const VINE_NAME = CATALOG[VINE]?.name ?? "";
+
+/** R10186000: the whole time the opponent's play is up with nothing behind it. */
+const WHOLE_MS = SHOWCASE_HOLD_MS + SHOWCASE_LINGER_MS;
+
+/** Runs a play's hold out and then its linger: the second timer starts only once the first has rendered. */
+function outlast(): void {
+  advance(SHOWCASE_HOLD_MS);
+  advance(SHOWCASE_LINGER_MS);
+}
 
 const TURN: GameEvent = { type: "turnStarted", player: "p2", turn: 4 };
 
@@ -92,9 +105,10 @@ describe("the opponent's play is held up", () => {
     expect(showcase.querySelector("[data-testid^='card-'], [data-testid^='hand-card-']")).toBeNull();
   });
 
-  it("goes by itself after SHOWCASE_HOLD_MS", () => {
+  it("goes by itself after its hold and its linger", () => {
     mountThen([played("p2", "c7", PANTHER)]);
-    advance(SHOWCASE_HOLD_MS - 1);
+    advance(SHOWCASE_HOLD_MS);
+    advance(SHOWCASE_LINGER_MS - 1);
     expect(screen.getByTestId(T.root)).toBeInTheDocument();
     advance(1);
     expect(screen.queryByTestId(T.root)).toBeNull();
@@ -104,16 +118,20 @@ describe("the opponent's play is held up", () => {
   it("Issue #10110 the showcase carries its play's instance, and none for a hidden play", () => {
     const { next } = mountThen([played("p2", "c7", PANTHER)]);
     expect(screen.getByTestId(T.root)).toHaveAttribute("data-showcase-instance", "c7");
-    advance(SHOWCASE_HOLD_MS);
+    outlast();
     next(withEvents(baseView(), [TURN, played("p2", "c7", PANTHER), played("p2", "hidden", "hidden")]));
     expect(screen.getByTestId(T.root)).not.toHaveAttribute("data-showcase-instance");
   });
 
-  it("R201 holds for SHOWCASE_HOLD_MS divided by the effects speed", () => {
+  it("R201 holds and lingers for their times divided by the effects speed", () => {
     setFxSettings({ speed: 2 });
     mountThen([played("p2", "c7", PANTHER)]);
     expect(showcaseHoldMs(2)).toBe(SHOWCASE_HOLD_MS / 2);
     advance(SHOWCASE_HOLD_MS / 2);
+    expect(screen.getByTestId(T.root)).not.toHaveAttribute("data-showcase");
+    advance(SHOWCASE_LINGER_MS / 2 - 1);
+    expect(screen.getByTestId(T.root)).toBeInTheDocument();
+    advance(1);
     expect(screen.queryByTestId(T.root)).toBeNull();
     expect(showcaseHoldMs(0.5)).toBe(SHOWCASE_HOLD_MS * 2);
   });
@@ -194,7 +212,7 @@ describe("the opponent's play is held up", () => {
     mountThen(many);
     const shown: (string | null)[] = [];
     for (let i = 0; i < many.length; i += 1) {
-      shown.push(screen.queryByTestId(T.root)?.getAttribute("data-showcase-def") ?? null);
+      shown.push(document.querySelector(`[data-testid="${T.root}"][data-showcase]`)?.getAttribute("data-showcase-def") ?? null);
       advance(SHOWCASE_HOLD_MS);
     }
     expect(shown.filter((defId) => defId !== null)).toEqual(["core-005", "core-008", "core-011"]);
@@ -225,6 +243,118 @@ describe("the opponent's play is held up", () => {
     expect(screen.getByTestId(T.root)).toHaveAttribute("data-motion", "reduce");
     advance(SHOWCASE_HOLD_MS);
     expect(screen.queryByTestId(T.root)).toBeNull();
+  });
+});
+
+describe("R10186000 the opponent's play lingers", () => {
+  const root = (): HTMLElement | null => screen.queryByTestId(T.root);
+
+  it("R10186000 the opponent's play lingers past its hold and stops holding the AI", () => {
+    mountThen([played("p2", "c7", PANTHER)]);
+    const showcase = screen.getByTestId(T.root);
+    const seq = showcase.getAttribute("data-seq");
+    // One fade, at the end of the whole time (showcase.css reads --showcase-ms).
+    expect(showcase.style.getPropertyValue("--showcase-ms")).toBe(`${String(WHOLE_MS)}ms`);
+    advance(SHOWCASE_HOLD_MS - 1);
+    expect(root()).toHaveAttribute("data-showcase", "played");
+    advance(1);
+    // The practice AI and the coach wait on `[data-showcase]`: nothing carries it now.
+    expect(document.querySelector("[data-showcase]")).toBeNull();
+    expect(root(), "the same element, not a second entrance").toBe(showcase);
+    expect(root()).toHaveAttribute("data-seq", seq ?? "");
+    expect(root()).toHaveAttribute("data-showcase-instance", "c7");
+    expect(root()?.style.pointerEvents).toBe("none");
+    expect(root()?.style.getPropertyValue("--showcase-ms")).toBe(`${String(WHOLE_MS)}ms`);
+    advance(SHOWCASE_LINGER_MS - 1);
+    expect(root()).not.toBeNull();
+    advance(1);
+    expect(root()).toBeNull();
+  });
+
+  it("R10186000 a set and a hidden play linger too, and a press or Escape ends a linger", () => {
+    const hidden = played("p2", "hidden", "hidden");
+    const set: GameEvent = { type: "summoned", player: "p2", instanceId: "hidden", defId: "hidden", row: "backrow", lane: 3 };
+    for (const [events, end] of [
+      [[hidden, set], () => fireEvent.keyDown(window, { key: "Escape" })],
+      [[hidden], () => fireEvent.pointerDown(document.body)],
+    ] as const) {
+      mountThen([...events]);
+      advance(SHOWCASE_HOLD_MS);
+      expect(root()).not.toBeNull();
+      expect(root()).not.toHaveAttribute("data-showcase");
+      end();
+      expect(root()).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("R10186000 a waiting or arriving play ends the linger", () => {
+    const first = played("p2", "c7", PANTHER);
+    const second = played("p2", "c8", "core-011");
+    const third = played("p2", "c9", "core-003");
+    const { next } = mountThen([first, second]);
+    // One already waits: the first makes way at the end of its hold.
+    advance(SHOWCASE_HOLD_MS);
+    expect(root()).toHaveAttribute("data-showcase-def", "core-011");
+    expect(root()).toHaveAttribute("data-showcase", "played");
+    // One arrives while the second lingers: it goes up at once, and holds in full.
+    advance(SHOWCASE_HOLD_MS);
+    advance(SHOWCASE_LINGER_MS / 2);
+    expect(root()).not.toHaveAttribute("data-showcase");
+    next(withEvents(baseView(), [TURN, first, second, third]));
+    expect(root()).toHaveAttribute("data-showcase-def", "core-003");
+    advance(SHOWCASE_HOLD_MS - 1);
+    expect(root()).toHaveAttribute("data-showcase", "played");
+    advance(1);
+    advance(SHOWCASE_LINGER_MS);
+    expect(root()).toBeNull();
+  });
+
+  it("R10186000 a phone, reduced motion, effects off and Low graphics never linger", () => {
+    const gone = (why: string): void => {
+      mountThen([played("p2", "c7", PANTHER)]);
+      advance(SHOWCASE_HOLD_MS - 1);
+      expect(root(), why).not.toBeNull();
+      advance(1);
+      expect(root(), why).toBeNull();
+      cleanup();
+      resetFxSettingsForTests();
+      __resetSettingsForTests();
+    };
+    for (const stub of [stubPhonePortrait, stubPhoneBar]) {
+      const restore = stub(true);
+      try {
+        gone("a phone");
+      } finally {
+        restore();
+      }
+    }
+    writeSettings({ reduceMotion: true });
+    gone("reduced motion");
+    setFxSettings({ intensity: "off" });
+    gone("effects off");
+    writeSettings({ lowGraphics: true });
+    gone("Low graphics");
+  });
+
+  it("R10186000 a cast and a Trap keep their holds", () => {
+    mountThen([{ type: "trapFired", instanceId: "b1", defId: SHEEPISH, controller: "p2", row: "backrow", lane: 2 }]);
+    expect(root()).toHaveAttribute("data-showcase", "trap");
+    advance(SHOWCASE_MULTICAST_HOLD_MS - 1);
+    expect(root()).toHaveAttribute("data-showcase", "trap");
+    advance(1);
+    expect(root()).toBeNull();
+    cleanup();
+
+    mountThen([
+      { type: "drawn", player: "p2", instanceId: "c21", defId: "core-021" },
+      played("p2", "c21", "core-021"),
+    ]);
+    expect(root()).toHaveAttribute("data-showcase", "cast");
+    advance(showcaseCastHoldMs(1) - 1);
+    expect(root()).toHaveAttribute("data-showcase", "cast");
+    advance(1);
+    expect(root()).toBeNull();
   });
 });
 
@@ -266,6 +396,20 @@ describe("issue #1493 trap reveals are held up", () => {
     controller,
     row: "backrow",
     lane: 2,
+  });
+
+  it("R10317004 in a Battlegrounds fight its name and words stand beside it, and in the card game they do not", () => {
+    for (const mode of ["cards", "battlegrounds"] as const) {
+      const shown = (events: GameEvent[]) => (
+        <BoardModeContext.Provider value={mode}>{withCatalog(<CardShowcase view={withEvents(baseView(), events)} />)}</BoardModeContext.Provider>
+      );
+      const { rerender } = render(shown([TURN]));
+      rerender(shown([TURN, fired("p2", "b1", SHEEPISH)]));
+      expect(screen.getByTestId(T.face)).toBeInTheDocument();
+      if (mode === "cards") expect(screen.queryByTestId(T.words)).toBeNull();
+      else expect(screen.getByTestId(T.words)).toHaveTextContent(SHEEPISH_NAME);
+      cleanup();
+    }
   });
 
   it("#7058 the multicast badge reads in the reader's digits", () => {
@@ -354,14 +498,14 @@ describe("per viewer, as a hotseat device is handed over", () => {
     // Back to p1: p2's play is new to p1.
     show(withEvents(baseView(), [...log]));
     expect(screen.getByTestId(T.root)).toHaveAttribute("data-showcase-def", PANTHER);
-    advance(SHOWCASE_HOLD_MS);
+    outlast();
     // p1 plays: its own. Back to p2, whose last view already had its own play: p1's is the only new one.
     log.push(played("p1", "c3", "core-011"));
     show(withEvents(baseView(), [...log]));
     expect(screen.queryByTestId(T.root)).toBeNull();
     show(asP2([...log]));
     expect(screen.getByTestId(T.root)).toHaveAttribute("data-showcase-def", "core-011");
-    advance(SHOWCASE_HOLD_MS);
+    outlast();
     expect(screen.queryByTestId(T.root)).toBeNull();
   });
 

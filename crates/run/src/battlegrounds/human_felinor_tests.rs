@@ -6,7 +6,7 @@ use jackioh_engine::layers::unit_view;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::skirmish::fighters_of;
 use jackioh_engine::state::{CardInstance, GameState};
-use jackioh_engine::wire::{CardType, GameEvent, KeywordKind, PlayerId, has_keyword};
+use jackioh_engine::wire::{GameEvent, KeywordKind, PlayerId, has_keyword};
 
 use super::combat::{CombatEnd, CombatInput, CombatResult, Warband, WarbandCard, watch_combat};
 use super::content::{BgContent, BgTribe, UNIT_FILES, bg_content, written};
@@ -138,17 +138,17 @@ impl Fought {
     }
 }
 
-fn def(content: &BgContent, id: &str) -> String {
-    content.units[id].def.clone()
-}
-
 /// Every Human and Felinor a shop may hold.
 fn ours(content: &BgContent) -> Vec<String> {
     content
         .units
         .values()
         .filter(|unit| {
-            !unit.token && (unit.tribes.contains(&BgTribe::Human) || unit.tribes.contains(&BgTribe::Felinor))
+            if unit.token {
+                return false;
+            }
+            let tribes = BgTribe::expand(&unit.tribes);
+            tribes.contains(&BgTribe::Human) || tribes.contains(&BgTribe::Felinor)
         })
         .map(|unit| unit.id.clone())
         .collect()
@@ -204,6 +204,7 @@ fn r9251000_a_death_as_the_board_is_made_ends_no_combat() {
             card: "core-046".into(),
             lane: 1,
             radiant: false,
+            ..WarbandCard::default()
         });
         let mut foes = fielded(&["bg-tubbs"]);
         for side in [&mut mined, &mut foes] {
@@ -349,6 +350,7 @@ fn bg_recurring_felinor_in_combat() {
                         card: FALSE_POSITIVE.into(),
                         lane,
                         radiant: false,
+                        ..WarbandCard::default()
                     })
                     .collect();
                 fight_of(
@@ -414,27 +416,20 @@ fn bg_giga_felinor_in_combat() {
 }
 
 #[test]
-fn bg_paltry_felinor_in_combat() {
-    let content = bg_content_ready();
-    let me = def(&content, "bg-paltry-felinor");
-    for (name, cost) in [("bg-paltry-felinor", 2), ("*bg-paltry-felinor", 4)] {
-        for seed in 0..SEEDS {
-            let foes = fielded(&["bg-siva-2"]);
-            let fought = fight_of(&format!("paltry-{seed}"), fielded(&[name]), foes);
-            let first = fought.events.iter().find_map(|event| match event {
-                GameEvent::Summoned {
-                    def_id,
-                    player: PlayerId::P1,
-                    ..
-                } if *def_id != me => Some(def_id.clone()),
-                _ => None,
+fn r9964002_bg_paltry_felinor_in_combat() {
+    for (name, stands) in [("bg-paltry-felinor", (1, 1)), ("*bg-paltry-felinor", (2, 2))] {
+        let fought = fight_of("paltry", fielded(&[name]), fielded(&["bg-siva-2"]));
+        let litters = fought.boards.iter().map(|state| {
+            let units = fighters_of(state, PlayerId::P1).into_iter();
+            let tokens = units.filter(|unit| unit.def_id == "core-t-felinor");
+            let stats = tokens.map(|unit| {
+                let view = unit_view(state, unit);
+                (view.attack, view.max_health)
             });
-            let card = &jackioh_engine::catalog::registered_catalog()[&first.expect("a Unit")];
-            assert_eq!(
-                (card.type_, jackioh_engine::catalog::query_cost(card)),
-                (CardType::Unit, cost)
-            );
-        }
+            stats.collect::<Vec<_>>()
+        });
+        let most = litters.max_by_key(Vec::len).expect("a board");
+        assert_eq!(most, [stands; 3], "{name}");
     }
 }
 
@@ -484,7 +479,6 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Arg Arg Defender",
         "Knife Juggler",
         "Cosplayer",
-        "Group leader",
         "Arm of the Jempire",
         "Joon Juicer",
         "Ravager",
@@ -496,8 +490,13 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Radiant Saintess",
         "Felinor Fiender",
         "Neighborhood Watch",
+        "Medina Outfitter",
+        "Life Mage",
+        "Tutorial Master",
+        "Commander of the Guard",
         "Starfleet Commander",
         "Tatches the Totem",
+        "Genn",
         "Duplicating Felinors",
         "𓃠",
         "Felinor Forager",
@@ -516,6 +515,11 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Felinor Reanimator",
         "Felinor Commander",
         "Nine-Lives Accountant",
+        "Old-Timer Catboy",
+        "Make-a-Wish Felinor",
+        "Big Felinor",
+        "Bad Luck Felinor",
+        "Wrong-House Attacker",
     ] {
         assert!(
             content
@@ -529,7 +533,12 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
     assert_eq!(ours(&content).len(), names);
     for (tribe, file) in files {
         for entry in written(&UNIT_FILES[file..=file]) {
-            assert!(entry["tribes"].to_string().contains(tribe), "{}", entry["id"]);
+            // An All entry counts as its file's tribe (R9946000).
+            let tribes = entry["tribes"].as_array().expect("tribes");
+            let has = tribes
+                .iter()
+                .any(|entry| entry.as_str() == Some(tribe) || entry.as_str() == Some("All"));
+            assert!(has, "{}", entry["id"]);
         }
     }
 }

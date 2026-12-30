@@ -1,6 +1,8 @@
-//! R667: a hand card view's counter warning (`counter_warning.rs`, `view_for`) on `cw-` fixtures above 1480
-//! (BUILD §0); Classic #87 Plague Chalice's test has the real card.
+//! R667, R10176000: a hand card view's counter and Allure warnings (`counter_warning.rs`, `view_for`) on `cw-`
+//! fixtures above 1480 (BUILD §0); Classic #87 Plague Chalice's and Stinkyscape #37 Kwzka's tests have the
+//! real cards.
 
+use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
@@ -210,5 +212,189 @@ mod r667_the_counter_warning_on_the_viewers_hand {
                 .collect::<Vec<String>>(),
             ids(&state, P2)
         );
+    }
+}
+
+mod r10176000_the_allure_warning_on_the_viewers_hand {
+    use super::*;
+
+    fn field(name: &str, type_: &str, index: i32) -> CardDef {
+        def(name, type_, 1, index)
+    }
+
+    fn unit(name: &str, cost: Value, index: i32) -> CardDef {
+        let mut card = serde_json::to_value(def(name, "Unit", 0, index)).expect("a definition is JSON");
+        card["cost"] = cost;
+        for face in ["base", "radiant"] {
+            card[face]["attack"] = json!(1);
+            card[face]["health"] = json!(1);
+        }
+        json_as(card)
+    }
+
+    /// Kwzka at cost `limit`.
+    fn allurer(limit: i32) -> Script {
+        Script {
+            triggers: vec![
+                TriggerDef::new("cw-allure", &[GameEventType::CardPlayed], |_ctx, _event| vec![])
+                    .with_when(|_ctx, _event| false),
+            ],
+            would_allure: Some(would_allure_hook(move |args| {
+                args.player != args.controller
+                    && card_type_of(args.state, args.card) == CardType::Unit
+                    && args.cost_paid < limit
+            })),
+            ..Script::default()
+        }
+    }
+
+    fn under_three() -> CardDef {
+        field("under-three", "Field Spell", 1486)
+    }
+
+    fn under_two() -> CardDef {
+        field("under-two", "Field Spell", 1487)
+    }
+
+    fn under_five() -> CardDef {
+        field("under-five", "Field Spell", 1488)
+    }
+
+    fn allure_trap() -> CardDef {
+        field("allure-trap", "Trap", 1489)
+    }
+
+    fn unit_two() -> CardDef {
+        unit("unit-two", json!(2), 1490)
+    }
+
+    fn swell() -> CardDef {
+        unit("swell", json!({ "base": 2, "embiggen": 4 }), 1491)
+    }
+
+    fn dealt(seed: &str) -> GameState {
+        let mut state = playing(seed);
+        let mut catalog = registered_catalog().clone();
+        for card in [
+            under_three(),
+            under_two(),
+            under_five(),
+            allure_trap(),
+            unit_two(),
+            swell(),
+        ] {
+            catalog.insert(card.id.clone(), card);
+        }
+        register_catalog(catalog);
+        let mut all = registered_scripts().clone();
+        all.insert(under_three().id, both(allurer(3)));
+        all.insert(under_two().id, both(allurer(2)));
+        all.insert(under_five().id, both(allurer(5)));
+        all.insert(allure_trap().id, both(allurer(5)));
+        register_scripts(all);
+        for player in [P1, P2] {
+            state.players[player]
+                .hand
+                .retain(|card| card.def_id.starts_with("cw-"));
+            in_hand(&mut state, &unit_two().id, player, 1);
+        }
+        state
+    }
+
+    fn hand(state: &GameState, player: PlayerId) -> Vec<CardView> {
+        match view_for(state, player).you.hand {
+            HandView::Cards(hand) => hand,
+            HandView::Count { .. } => panic!("{player:?} reads its own hand"),
+        }
+    }
+
+    fn allured(state: &GameState, player: PlayerId) -> Vec<String> {
+        hand(state, player)
+            .into_iter()
+            .filter(|card| card.allured_on_play == Some(true))
+            .map(|card| card.def_id)
+            .collect()
+    }
+
+    #[test]
+    fn r10176000_marks_only_the_viewers_own_hand_and_the_key_is_absent_otherwise() {
+        let mut state = dealt("r10176000-own");
+        assert_eq!(allured_hand_cards(&state, P1).len(), 0);
+        put_at(&mut state, &under_three().id, slot(P2, Row::Backrow, 1));
+
+        assert_eq!(allured(&state, P1), vec![unit_two().id]);
+        assert_eq!(allured(&state, P2), Vec::<String>::new());
+        assert!(
+            hand(&state, P1)
+                .iter()
+                .filter(|card| card.def_id != unit_two().id)
+                .all(|card| card.allured_on_play.is_none())
+        );
+        // R97: a bare count.
+        assert_eq!(
+            view_for(&state, P2).opponent.hand,
+            HandView::Count {
+                count: state.players.p1.hand.len() as i32
+            }
+        );
+    }
+
+    #[test]
+    fn r10176000_a_price_a_counter_would_take_is_not_an_allured_price() {
+        let mut state = dealt("r10176000-counter");
+        in_hand(&mut state, &swell().id, P1, 1);
+        put_at(&mut state, &under_five().id, slot(P2, Row::Backrow, 1));
+        assert_eq!(allured(&state, P1), vec![unit_two().id, swell().id]);
+
+        // Countered at (2), its one price for `unit_two` and one of `swell`'s two.
+        put_at(&mut state, &counter_field().id, slot(P2, Row::Backrow, 2));
+        assert_eq!(allured(&state, P1), Vec::<String>::new());
+        let countered = warned(&view_for(&state, P1));
+        assert!(countered.contains(&unit_two().id));
+        assert!(!countered.contains(&swell().id));
+    }
+
+    #[test]
+    fn r10176000_a_holder_in_a_hand_or_face_down_marks_nothing() {
+        let mut held = dealt("r10176000-held");
+        in_hand(&mut held, &under_five().id, P2, 1);
+        assert_eq!(allured(&held, P1), Vec::<String>::new());
+
+        let mut trapped = dealt("r10176000-trap");
+        put_at(&mut trapped, &allure_trap().id, slot(P2, Row::Backrow, 1));
+        assert_eq!(allured(&trapped, P1), Vec::<String>::new());
+
+        // R783004: a Field Spell set face-down is as unreadable (R97).
+        let mut set = dealt("r10176000-set");
+        let id = put_at(&mut set, &under_five().id, slot(P2, Row::Backrow, 1)).id;
+        assert_eq!(allured(&set, P1), vec![unit_two().id]);
+        find_instance_mut(&mut set, &id).expect("on the field").set_as = Some(SetAs {
+            reveal: RevealAt::Cloaked,
+            set_turn: 1,
+            echo: None,
+            revealing: None,
+        });
+        assert_eq!(allured(&set, P1), Vec::<String>::new());
+    }
+
+    #[test]
+    fn r10176000_a_fusion_warns_when_an_ingredient_would() {
+        for (kept, ingredient) in [(under_two(), under_three()), (under_three(), under_two())] {
+            let mut state = dealt("r10176000-fused");
+            let target = put_at(&mut state, &kept.id, slot(P2, Row::Backrow, 1));
+            let phantom = new_instance(&mut state, &ingredient.id, P2, Zone::Gone { player: P2 });
+            let mut events = Vec::new();
+            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            fuse(
+                &mut EngineSink::new(&mut state, &mut events, &mut rng),
+                FuseArgs {
+                    ingredients: vec![phantom],
+                    target: Some(target),
+                    ..FuseArgs::default()
+                },
+            )
+            .expect("the fusion");
+            assert_eq!(allured(&state, P1), vec![unit_two().id], "kept {}", kept.id);
+        }
     }
 }

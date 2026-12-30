@@ -406,6 +406,15 @@ impl TicketTerms {
     }
 }
 
+/// 409 `already_queued`, naming the ticket held, in this queue or Battlegrounds' (R9257000).
+pub(crate) fn already_queued(ticket_id: &str) -> ApiError {
+    ApiError::with_details(
+        ApiErrorCode::AlreadyQueued,
+        "you're already in the queue",
+        json!({ "ticketId": ticket_id }),
+    )
+}
+
 /// §9.5's enqueue, its checks in §9.5's order: a player already in a match (or a series, R264) or queued
 /// is told so before their deck is validated. `seed` (R143) and `seat` (R1989000) are end-to-end only.
 /// R7862002: a token's ticket is its account's one ticket, so the account (its person and its tokens) holds
@@ -427,11 +436,7 @@ pub(crate) async fn enqueue_ticket(
         (open, t.battlegrounds_ticket_of(&profile.id).await?)
     })?;
     if let Some(ticket_id) = open.map(|open| open.id).or(elsewhere.map(|held| held.id)) {
-        return Err(ApiError::with_details(
-            ApiErrorCode::AlreadyQueued,
-            "you're already in the queue",
-            json!({ "ticketId": ticket_id }),
-        ));
+        return Err(already_queued(&ticket_id));
     }
 
     // §9.4: "checked by one validator module shared by client and server, at save and again at queue".
@@ -490,8 +495,14 @@ pub(crate) async fn enqueue_ticket(
         match_id: None,
     };
 
-    let inserted = async {
+    let inserted: Result<Option<String>, StoreError> = async {
         let mut tx = app.db.begin(Some(&ticket.profile_id)).await?;
+        // R9257000: each queue's unique key covers its own table, so a join of the other one since the read
+        // above is looked for again, under the lock both take.
+        tx.queue_lock_account(&ticket.profile_id).await?;
+        if let Some(held) = tx.battlegrounds_ticket_of(&ticket.profile_id).await? {
+            return Ok(Some(held.id));
+        }
         tx.tickets_insert(&ticket).await?;
         if terms.stored() {
             tx.queue_terms_insert(&QueueTerms {
@@ -502,23 +513,23 @@ pub(crate) async fn enqueue_ticket(
             })
             .await?;
         }
-        tx.commit().await
+        tx.commit().await.map(|()| None)
     }
     .await;
-    if let Err(error) = inserted {
-        // `tickets_profile_queued_key` (migration 0004) is the race-proof half of "not already queued":
-        // two simultaneous enqueues both pass the read above and one loses here.
-        let existing = one_tx!(app.db, Some(&profile.id), |t| t
-            .tickets_open_for_profile(&profile.id)
-            .await?)?;
-        if let Some(existing) = existing {
-            return Err(ApiError::with_details(
-                ApiErrorCode::AlreadyQueued,
-                "you're already in the queue",
-                json!({ "ticketId": existing.id }),
-            ));
+    match inserted {
+        Ok(None) => {}
+        Ok(Some(ticket_id)) => return Err(already_queued(&ticket_id)),
+        Err(error) => {
+            // `tickets_profile_queued_key` (migration 0004) is the race-proof half of "not already queued":
+            // two simultaneous enqueues both pass the read above and one loses here.
+            let existing = one_tx!(app.db, Some(&profile.id), |t| t
+                .tickets_open_for_profile(&profile.id)
+                .await?)?;
+            return Err(match existing {
+                Some(existing) => already_queued(&existing.id),
+                None => ApiError::internal(error.to_string()),
+            });
         }
-        return Err(ApiError::internal(error.to_string()));
     }
 
     // R143, after the insert won: a seed kept for a ticket that does not exist would never be dropped.

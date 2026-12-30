@@ -16,6 +16,7 @@ import { showcaseTestid } from "../game/showcase/constants.ts";
 import { FX_FOG_ICONS, FX_FOG_PAD, FX_FOG_PUFFS, FX_HOLD_TURN_DEG, FX_HOLD_TURN_PX } from "./constants.ts";
 import { atOf, pointIn } from "./anchors.ts";
 import { ART_ATTRS, TAKEOVER_ART_DRAWINGS, takeoverArtParts, type TakeoverDrawing } from "./takeoverArt.ts";
+import { linkSpan } from "./motifs/causeLink.ts";
 import type { FxBox, FxChaosCue, FxDomCue, FxHoldCue, FxIcon, FxRollCue, FxSplatLink, FxSplatTone, FxTakeoverStage, FxTimedPoint, FxTint, SetPieceShape } from "./types.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 
@@ -544,6 +545,21 @@ export function mountDomEffect(root: HTMLElement, cue: FxDomCue, boxes: DomEffec
       fogParts(doc, el, cue.icon);
       break;
     }
+    case "spellExit": {
+      // R10184000: the Spell's outline and its fill of light, over its card (`card`, `drop`) or card-sized at a hand of backs.
+      const at = boxes.at ?? null;
+      if (at === null) return null;
+      el.setAttribute("data-form", cue.form);
+      if (cue.form === "hand") placeAtCenter(el, at);
+      else cover(el, at);
+      tintVars(el, cue.tint);
+      for (const part of ["outline", "fill"]) {
+        const child = doc.createElement("div");
+        child.className = `fx-spell-exit-${part}`;
+        el.appendChild(child);
+      }
+      break;
+    }
     case "zone": {
       const at = boxes.at ?? null;
       if (at === null) return null;
@@ -665,6 +681,20 @@ export function mountDomEffect(root: HTMLElement, cue: FxDomCue, boxes: DomEffec
         child.className = `fx-launch-${part}`;
         el.appendChild(child);
       }
+      break;
+    }
+    case "link": {
+      // R8519001: straight, so the middle of its box is the middle of the line; only its pulse moves.
+      const from = boxes.from ?? null;
+      const to = boxes.to ?? null;
+      if (from === null || to === null) return null;
+      const span = linkSpan(from, to);
+      el.setAttribute("data-link-from", cue.link.from);
+      el.setAttribute("data-link-to", cue.link.to);
+      el.style.setProperty("--fx-x", px(span.x));
+      el.style.setProperty("--fx-y", px(span.y));
+      el.style.setProperty("--fx-len", px(span.length));
+      el.style.setProperty("--fx-turn", `${span.turnDeg.toFixed(2)}deg`);
       break;
     }
     case "module": {
@@ -945,6 +975,21 @@ export function standInCopy(source: Element): HTMLElement {
   return copy;
 }
 
+/**
+ * R10183000: the picture comes out of the card. A charged face is drawn twice in the one stand-in:
+ * the copy keeps only its art and its Attack and Health (fx.css hides the rest), and a second whole
+ * copy over it, frame, panel and words, fades out. A card back has no picture and stays whole.
+ */
+function splitPicture(el: HTMLElement, source: Element): void {
+  const picture = el.firstElementChild;
+  if (picture === null || picture.querySelector(".cf-art-frame") === null) return;
+  picture.classList.add("fx-hold-picture");
+  const frame = el.ownerDocument.createElement("div");
+  frame.className = "fx-hold-frame";
+  frame.appendChild(standInCopy(source));
+  el.appendChild(frame);
+}
+
 export function landingBox(zone: FxBox, source: FxBox | null): FxBox {
   const height = Math.max(1, zone.height - 2);
   const aspect = source !== null && source.height > 0 ? source.width / source.height : CARD_ASPECT;
@@ -994,6 +1039,11 @@ export function mountHold(
   el.setAttribute("inert", "");
   el.style.setProperty("--fx-ms", `${Math.max(0, cue.durationMs)}ms`);
   el.style.setProperty("--fx-land-ms", `${Math.max(0, cue.landMs)}ms`);
+  // R10183000: a played Unit's charge ahead of its flight; the flight starts at its end.
+  if (cue.chargeMs !== undefined && cue.chargeMs > 0) {
+    el.setAttribute("data-charge", "true");
+    el.style.setProperty("--fx-charge-ms", `${Math.max(0, cue.chargeMs)}ms`);
+  }
   if (parts.font !== null && parts.font !== "") el.style.setProperty("font-size", parts.font);
 
   const place = (land: FxBox): void => {
@@ -1035,6 +1085,7 @@ export function mountHold(
 
   if (parts.source !== null) {
     el.appendChild(standInCopy(parts.source));
+    if (el.hasAttribute("data-charge")) splitPicture(el, parts.source);
   } else {
     const glow = doc.createElement("div");
     glow.className = "fx-hold-glow";

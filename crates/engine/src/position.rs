@@ -529,7 +529,9 @@ fn normalize_placement(
             def.type_.as_str()
         ));
     }
-    if row == Row::Backrow && def.type_ == CardType::Unit && !crate::layers::prints_flexible(&def) {
+    let given = |keyword: &Keyword| crate::layers::grants_flexible(keyword.kind());
+    let stands = crate::layers::prints_flexible(&def) || fields.granted_keywords.iter().any(given);
+    if row == Row::Backrow && def.type_ == CardType::Unit && !stands {
         return Err(format!(
             "{label}: \"{}\" is a Unit; the backrow holds Field Spells and Traps",
             def.name

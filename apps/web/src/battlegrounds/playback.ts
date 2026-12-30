@@ -47,22 +47,50 @@ export function withoutTurns(view: PlayerView): PlayerView {
 }
 
 /**
- * `view`, the replay's step `at`, with each event marked by the step it is of: its newest `fresh` its own, the others
- * the step before's. The board, its sounds and its log each find what is new by comparing events (`newEventsSince`), and
- * a Unit that attacks again as it did before makes the same ones.
+ * `view`, the replay's step `at`, with that step's events alone, its newest `fresh`: the board is told each step, and the
+ * log all of them (R10337000). Each is marked by its step, since the board and its sounds find what is new by comparing
+ * events (`newEventsSince`), and a Unit that attacks again as it did before makes the same ones.
  */
-function marked(view: PlayerView, at: number, fresh: number): PlayerView {
-  const own = view.events.length - fresh;
-  return { ...view, events: view.events.map((event, index) => ({ ...event, playbackStep: index < own ? at - 1 : at })) };
+function ownOf(view: PlayerView, at: number, fresh: number): PlayerView {
+  const cut = view.events.length - fresh;
+  const events = view.events.slice(cut).map((event) => ({ ...event, playbackStep: at }));
+  if (view.causes === undefined) return { ...view, events };
+  const causes = view.causes.slice(cut).map(({ parent, ...cause }): Cause => {
+    if (parent === undefined) return cause;
+    return parent < cut ? { ...cause, depth: 0 } : { ...cause, parent: parent - cut };
+  });
+  return { ...view, events, causes };
 }
 
-/** The boards to show in order, one for each step in which something happens. */
+/** What a fight's board and log say nothing of: the engine's bookkeeping, and the piles and prices of the card game. */
+const UNSEEN: ReadonlySet<GameEvent["type"]> = new Set([
+  "hookResolving",
+  "critRolled",
+  "manaChanged",
+  "jadeChanged",
+  "resourceGained",
+  "drawn",
+  "addedToHand",
+  "shuffledIn",
+  "costChanged",
+  "libraryOverflow",
+  "burned",
+]);
+
+/** Whether nothing is seen to happen from `before` to `view`. */
+function still(before: PlayerView, view: PlayerView): boolean {
+  const lanes = ({ you, opponent }: PlayerView): string => JSON.stringify([you.units, you.backrow, opponent.units, opponent.backrow]);
+  return view.events.every(({ type }) => UNSEEN.has(type)) && (view.events.length === 0 || lanes(before) === lanes(view));
+}
+
+/** The boards to show in order, one for each step in which something is seen to happen (R10317002). */
 export function stepsOf({ steps: played, fresh }: Pick<CombatReplay, "steps" | "fresh">): PlayerView[] {
   const steps: PlayerView[] = [];
-  for (const view of played.map((step, at) => withoutTurns(marked(step.view, at, fresh[at] ?? 0)))) {
+  for (const view of played.map((step, at) => withoutTurns(ownOf(step.view, at, fresh[at] ?? 0)))) {
     const last = steps.at(-1);
-    if (last === undefined || newEventsSince(last.events, view.events).length > 0) steps.push(view);
-    // Nothing to play: the newer board, with the older one's events, which are the ones the next step is told apart from.
+    if (last === undefined) steps.push(view);
+    else if (!still(last, view)) steps.push(view);
+    // Nothing to play or to tell: the newer board, with what led to the older one.
     else steps[steps.length - 1] = { ...view, events: last.events, causes: last.causes };
   }
   return steps;
@@ -125,14 +153,21 @@ function played({ input, side, result, unplayed }: BgFightView): Playback {
   }
 }
 
-/** When the last step has to be over, so the damage is seen too before the phase's time is up. */
-export function playbackEnds(now: number, deadline: number | null): number {
+/** When a fight's time is up. */
+export function combatEnds(now: number, deadline: number | null): number {
   const whole = bgConstants().combatSecondsMax * 1000;
-  const given = Math.max(0, Math.min(whole, deadline === null ? whole : deadline - now));
-  return now + given - Math.min(COMBAT_SUM_MS, given * COMBAT_SUM_SHARE);
+  return now + Math.max(0, Math.min(whole, deadline === null ? whole : deadline - now));
 }
 
-/** The most the step on screen may last: the time left, shared by the steps left, itself among them. */
-export function slotOf(now: number, ends: number, stepsLeft: number): number {
-  return Math.max(0, ends - now) / Math.max(1, stepsLeft);
+/** When the last step has to be over, so the damage is seen too before the phase's time is up. */
+export function playbackEnds(now: number, deadline: number | null): number {
+  const ends = combatEnds(now, deadline);
+  return ends - Math.min(COMBAT_SUM_MS, (ends - now) * COMBAT_SUM_SHARE);
+}
+
+/** How long step `at` of `plan` (pace.ts) lasts: its own time, or its share of what is left where less is. */
+export function slotOf(now: number, ends: number, plan: readonly number[], at: number): number {
+  const own = plan[at] ?? 0;
+  const needed = plan.slice(at).reduce((sum, ms) => sum + ms, 0);
+  return needed === 0 ? 0 : own * Math.min(1, Math.max(0, ends - now) / needed);
 }

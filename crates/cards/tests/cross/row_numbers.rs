@@ -695,7 +695,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "felinorsvshumans-108",
         "the cell names the Rush Tokens without the summoned 2; it lives in the Base cell",
     ),
-    ("felinorsvshumans-112", "the cell names the Modules without the X-can-be-0; it lives in the Base cell"),
     ("felinorsvshumans-112-3", "the face matches the base face; the dealt 3 lives in the Base cell"),
     (
         "felinorsvshumans-115",

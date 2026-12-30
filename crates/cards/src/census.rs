@@ -393,16 +393,17 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Battlegrounds",
         segment: "battlegrounds",
-        cards: 65,
-        unused: &[],
+        cards: 98,
+        // #9965 took 70 to 83 of the numbers kept for it.
+        unused: &[84, 85, 86, 87, 88, 89],
         shared_cards: &[],
-        card_defined_tokens: &["39.1"],
+        card_defined_tokens: &["39.1", "91.1"],
         shared_tokens: &[],
         rarities: &[
-            ("Common", 21),
-            ("Rare", 16),
-            ("Epic", 18),
-            ("Legendary", 8),
+            ("Common", 31),
+            ("Rare", 25),
+            ("Epic", 24),
+            ("Legendary", 10),
             ("Mythic", 2),
         ],
     },
@@ -622,6 +623,27 @@ pub fn tag_count(tag: Tag) -> usize {
         | Tag::RollLock
         | Tag::WarDoctrine
         | Tag::Minion => 0,
+        // R10226000: the animals and the monsters, listed in `docs/beast-and-fleet.md`; not the Battlegrounds set's
+        // eleven, which never ship.
+        Tag::Beast => {
+            18 + shipped_count(SetName::Meditative, 3)
+                + shipped_count(SetName::Stinkyscape, 2)
+                + shipped_count(SetName::TrainingGrounds, 1)
+                + shipped_count(SetName::StinkyscapePlus, 12)
+                + shipped_count(SetName::FelinorsVsHumans, 5)
+                + shipped_count(SetName::StinkyscapePlusPlus, 2)
+                + shipped_count(SetName::Vainglorious, 15)
+                + shipped_count(SetName::VaingloriousPlus, 2)
+        }
+        // R10226000: every Unit that prints Starship Piece, the ships and their drones, listed there too; not the
+        // Battlegrounds set's five.
+        Tag::Fleet => {
+            shipped_count(SetName::Stinkyscape, 72)
+                + shipped_count(SetName::StinkyscapePlus, 48)
+                + shipped_count(SetName::FelinorsVsHumans, 1)
+                + shipped_count(SetName::StinkyscapePlusPlus, 25)
+                + shipped_count(SetName::Vainglorious, 1)
+        }
         // R2511000: Training Grounds #41 to #60, its twenty Legacy cards.
         Tag::Legacy => shipped_count(SetName::TrainingGrounds, 20),
         // Stinkyscape's six Resources (T-reknite to T-red-narcor); S #89 Spice too (R5524000). S++ T-water, T-heavy-water.

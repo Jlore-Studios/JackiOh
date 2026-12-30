@@ -17,6 +17,7 @@ import {
   VOICE_DELAY_MS,
   VOICE_PRIORITY,
 } from "./constants.ts";
+import { FX_LUNGE_STRIKE_AT } from "../fx/constants.ts";
 import { createSoundDirector, type SoundDirector } from "./director.ts";
 import { createAudioEngine } from "./engine.ts";
 import { resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
@@ -24,7 +25,8 @@ import { loadSoundTables } from "./soundTablesLoader.ts";
 import { FakeClock, FakeFetch, fakeContextFactory, fakeSpeech, settle } from "./test/fakeAudio.ts";
 import { answerPrompts, devDeck, handDefId, playOf, realGame, type RealGame } from "./test/realGame.ts";
 import type { AudioEngine, CardAudioTable, CardHook, PlayableLineKind, PlaySfxOptions, SfxId, SfxParams, SoundSink } from "./types.ts";
-import { newEventsSince, planEntries, sameOccurrence, type AnimationEntry } from "../game/animations.ts";
+import { newEventsSince, planEntries, sameOccurrence, waveEntries, type AnimationEntry } from "../game/animations.ts";
+import { UNIT_CHARGE_MS } from "../game/damageFeel.ts";
 import { baseView, emptySide, unit, withEvents } from "../test/fixtures.ts";
 import { must } from "../test/stubServer.ts";
 
@@ -213,6 +215,19 @@ describe("B24 cues play when the runner starts an entry", () => {
     expect(director.owedCount()).toBe(0);
   });
 
+  it("R10183000 the thud waits for the charge and the whoosh does not", () => {
+    const { sink, director } = rig();
+    const view = begin(director, [played("core-004", "c1"), summoned("core-004", "c1")]);
+    const entries = entriesOf(view, view.events);
+    expect(entries, "planEntries collapses the pair into one entry").toHaveLength(1);
+
+    director.onEntryStart({ ...must(entries[0], "the pair"), charge: { ms: UNIT_CHARGE_MS } });
+
+    expect(sent(sink)).toContain("sfx:play@0");
+    expect(sent(sink)).toContain(`sfx:summon@${String(PAIR_OFFSET_MS + UNIT_CHARGE_MS)}`);
+    expect(sent(sink)).not.toContain(`sfx:summon@${String(PAIR_OFFSET_MS)}`);
+  });
+
   it("B24 a bare summoned (a token, a Recruit) is its own entry, with no offset, speaking at the lowest priority (B56)", () => {
     const { sink, director } = rig();
     const view = begin(director, [summoned("core-004", "t1", "p2")]);
@@ -221,6 +236,22 @@ describe("B24 cues play when the runner starts an entry", () => {
 
     expect(sent(sink)).toEqual(["sfx:summon@0", `voice:core-004/play@${String(VOICE_DELAY_MS)}`]);
     expect(linesSent(sink)).toEqual([`core-004/play!${String(VOICE_PRIORITY.summon)}`]);
+  });
+
+  it("R10186000 a wave sounds one thud and at most one line", () => {
+    const { sink, director } = rig();
+    const copies = [1, 2, 3, 4].map((lane): GameEvent => ({ ...(summoned("core-004", `t${String(lane)}`) as Extract<GameEvent, { type: "summoned" }>), lane, sourceId: "maker" }));
+    const view = begin(director, copies);
+    const entries = waveEntries(entriesOf(view, view.events));
+    expect(entries.map((entry) => entry.wave?.count)).toEqual([undefined, 3]);
+
+    director.onEntryStart(must(entries[0], "the first copy"));
+    expect(sfxSent(sink).filter((cue) => cue.id === "summon")).toHaveLength(1);
+    expect(linesSent(sink)).toHaveLength(1);
+    director.onEntryStart(must(entries[1], "the wave"));
+    expect(sfxSent(sink).filter((cue) => cue.id === "summon"), "one more thud for the three").toHaveLength(2);
+    expect(linesSent(sink), "the wave says nothing more").toHaveLength(1);
+    expect(director.owedCount()).toBe(0);
   });
 
   it("B56 a played unit speaks once: its landing in the same entry, or a later one, adds no second line", () => {
@@ -878,6 +909,22 @@ describe("issue #124 a sweep or a whole-pile impact is voiced condensed", () => 
     });
   }
 
+  it("R8519002 sends one of each sfx for a merged run", () => {
+    const { sink, director } = rig();
+    const first = sweptView();
+    const events: GameEvent[] = ["e1", "e2"].map((targetId) => ({ type: "damage", sourceId: null, targetId, amount: 2, combat: false }));
+    director.onView(first);
+    const next = withEvents(first, events);
+    director.onView(next);
+    const { sweep: _sweep, ...entry } = must(entriesOf(next, next.events)[0], "both hits");
+    director.onEntryStart({ ...entry, merged: { count: 2, amount: 2, tone: "damage" } });
+
+    const ids = sfxSent(sink).map((cue) => cue.id);
+    expect(ids.length, "the run voices something").toBeGreaterThan(0);
+    expect(new Set(ids).size, "each sfx id is sent once").toBe(ids.length);
+    expect(director.owedCount()).toBe(0);
+  });
+
   it("sends one of each sfx for a sweep entry instead of one per hit", () => {
     const { sink, director } = rig();
     const first = sweptView();
@@ -1301,5 +1348,22 @@ describe("R3346000 a collapsed play and summon: the cost impact and the stats th
     expect(cueOf(sink, "playImpact")).toMatchObject({ params: { playTier: "massive", playType: "unit" }, delayMs: 0 });
     expect(cueOf(sink, "summon")).toMatchObject({ params: { slamTier: "tiny" }, delayMs: PAIR_OFFSET_MS });
     expect(cueOf(sink, "impact")).toBeUndefined();
+  });
+});
+
+describe("R10182000 the swing", () => {
+  const attack: GameEvent = { type: "attackDeclared", attackerId: "u1", targetId: "u6", forced: false };
+
+  it("R10182000 the swing sounds with the strike, and at once when no entry plays", () => {
+    const played = rig();
+    const view = begin(played.director, [attack]);
+    const entry = must(entriesOf(view, view.events)[0], "the lunge");
+    played.director.onEntryStart(entry);
+    expect(sfxSent(played.sink).find((c) => c.id === "attack")?.delayMs).toBe(Math.round(FX_LUNGE_STRIKE_AT * entry.durationMs));
+
+    const still = rig();
+    begin(still.director, [attack]);
+    still.director.onIdle();
+    expect(sfxSent(still.sink).find((c) => c.id === "attack")?.delayMs).toBe(0);
   });
 });

@@ -1019,6 +1019,8 @@ fn land(
         });
         if doomed {
             crate::causes::note_doomed(sink, &live.id, damage_at);
+            #[cfg(feature = "testkit")]
+            crate::testkit::seams::record_dooming_hit(sink, &live.id, damage_at);
         }
     }
 

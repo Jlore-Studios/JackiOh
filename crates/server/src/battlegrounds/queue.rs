@@ -17,8 +17,10 @@ use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::system_ids;
 use crate::api::decks::{assert_free_to_play, in_game};
-use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, json};
-use crate::api::queue::{JoinSweep, QueueSweeps, SweptQueue, fallback_seconds, sweep_for_join};
+use crate::api::http::{ApiError, ApiResult, Req, json};
+use crate::api::queue::{
+    JoinSweep, QueueSweeps, SweptQueue, already_queued, fallback_seconds, sweep_for_join,
+};
 use crate::api::ranked::usernames_of;
 use crate::app::{App, now_ms};
 use crate::battlegrounds::ranked_store::BgTicketRow;
@@ -43,14 +45,6 @@ impl SweptQueue for RankedQueue {
     }
 }
 
-fn already_queued(ticket_id: &str) -> ApiError {
-    ApiError::with_details(
-        ApiErrorCode::AlreadyQueued,
-        "you're already in the queue",
-        json!({ "ticketId": ticket_id }),
-    )
-}
-
 /// `POST /api/battlegrounds/queue`: `200 { matched, gameId }`. A lobby the ticket completes starts while the
 /// request waits, `QUEUE_JOIN_WAIT_MS` at most (R9573000); any other tells its people through `GET /api/auth/me`,
 /// whose polls keep a ticket (R897000).
@@ -59,6 +53,7 @@ pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     assert_free_to_play(app, &profile.id).await?;
     let held = one_tx!(app.db, |t| {
+        t.queue_lock_account(&profile.id).await?;
         if let Some(ticket) = t.tickets_open_for_profile(&profile.id).await? {
             return Ok(Some(ticket.id));
         }

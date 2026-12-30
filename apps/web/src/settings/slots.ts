@@ -6,6 +6,7 @@ import { createElement, type ReactNode } from "react";
 import AudioControls from "../audio/AudioControls.tsx";
 import { DEFAULT_AUDIO_SETTINGS, writeAudioSettings } from "../audio/settings.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../cards/settings.ts";
+import { writeEmoteSlots } from "../emotes/picked.ts";
 import { DEFAULT_FX_SETTINGS, setFxSettings } from "../fx/settings.ts";
 import { DEFAULT_HAPTICS_SETTINGS, writeHapticsSettings } from "../haptics/settings.ts";
 import { resetLocale } from "../i18n/i18n.ts";
@@ -22,14 +23,16 @@ import {
   SetWatermarksSwitch,
   VibrationSwitch,
 } from "./controls.tsx";
+import { EmotesSection } from "./EmotesSection.tsx";
 
-export type SettingsSectionId = "gameplay" | "visuals" | "audio";
+export type SettingsSectionId = "gameplay" | "visuals" | "audio" | "emotes";
 
 export type SettingsSlot = {
   section: SettingsSectionId;
   /** Unique: the React key and the wrapper's `data-settings-slot`. */
   id: string;
-  render: () => ReactNode;
+  /** `active`: its tab is the open one. */
+  render: (active: boolean) => ReactNode;
   reset?: () => void;
 };
 
@@ -129,6 +132,15 @@ export const SETTINGS_SLOTS: readonly SettingsSlot[] = [
     render: () => createElement(LanguageSelect),
     reset: () => {
       void resetLocale();
+    },
+  },
+  // R10041001: a reset is the pick given back, a hand dealt each game.
+  {
+    section: "emotes",
+    id: "emotes",
+    render: (active) => createElement(EmotesSection, { active }),
+    reset: () => {
+      writeEmoteSlots({});
     },
   },
 ];

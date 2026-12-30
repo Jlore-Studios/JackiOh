@@ -13,6 +13,8 @@ import { openClip, recordStep, sampleVisible, type LegibilityClip } from "../../
 const SCENARIOS = ["plain-turn", "trap-chain", "board-wipe", "death-chain", "joggs-box", "worst-1", "worst-2", "worst-3"];
 /** The one sampled twice: short, and its trap's card is on the board to cover. */
 const REPEATED = "trap-chain";
+/** The one whose every cause must be read (#8519): a Radiant Jogg's Box and the cards it casts. */
+const EVERY_CAUSE = "joggs-box";
 
 const scores: ScenarioScore[] = [];
 let repeated: Timeline | null = null;
@@ -40,6 +42,7 @@ describe("64 — the legibility benchmark (#8518)", () => {
         if (name === REPEATED) repeated = timeline;
         cy.task("log", `legibility ${name}: ${recallOf(score.total).toFixed(4)} over ${String(timeline.length)} samples`);
         cy.then(() => expect(floorFailure(score)).to.equal(null));
+        if (name === EVERY_CAUSE) cy.then(() => expect(score.causes.recovered, "every cause read").to.equal(score.causes.total));
       });
     });
   }

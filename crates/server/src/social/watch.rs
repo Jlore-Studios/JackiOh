@@ -29,7 +29,7 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-use jackioh_engine::{EMOJI_EMOTE_IDS, EmoteId, EmoteLimits, Rng, emote_gate_within};
+use jackioh_engine::{DEALT_EMOJI_EMOTE_IDS, EmoteId, EmoteLimits, Rng, emote_gate_within};
 
 use crate::actor::contracts::one_tx;
 use crate::actor::guard::HelloGate;
@@ -153,11 +153,11 @@ pub fn spectator_emote_stream(seed: &str, profile_id: &str) -> String {
 pub fn deal_spectator_emote_hand(seed: &str, profile_id: &str) -> Vec<EmoteId> {
     let mut rng = Rng::new(&spectator_emote_stream(seed, profile_id), 0);
     let dealt: Vec<EmoteId> = rng
-        .shuffle(EMOJI_EMOTE_IDS)
+        .shuffle(DEALT_EMOJI_EMOTE_IDS)
         .into_iter()
         .take(SPECTATOR_EMOTE_HAND_SIZE)
         .collect();
-    EMOJI_EMOTE_IDS
+    DEALT_EMOJI_EMOTE_IDS
         .iter()
         .copied()
         .filter(|id| dealt.contains(id))
@@ -501,7 +501,7 @@ mod tests {
             let positions: Vec<usize> = hand
                 .iter()
                 .map(|id| {
-                    EMOJI_EMOTE_IDS
+                    DEALT_EMOJI_EMOTE_IDS
                         .iter()
                         .position(|pool| pool == id)
                         .unwrap_or(usize::MAX)
@@ -530,6 +530,20 @@ mod tests {
         assert_eq!(
             spectator_emote_stream("match-42", "p-9"),
             "match-42:spectator-emotes:p-9"
+        );
+    }
+
+    #[test]
+    fn r10041002_a_watchers_deal_is_unmoved() {
+        // Dealt before the pool grew, so a collected emoji moves no watcher's hand.
+        use EmoteId::{Angry, Cool, Facepalm, Fire, Gasp, Shrug, Skull, Sob, WahWah, Wave};
+        assert_eq!(
+            deal_spectator_emote_hand("seed-a", "watcher-a"),
+            [Sob, Angry, Shrug, Fire, Skull]
+        );
+        assert_eq!(
+            deal_spectator_emote_hand("match-42", "watcher-a"),
+            [WahWah, Wave, Facepalm, Cool, Gasp]
         );
     }
 

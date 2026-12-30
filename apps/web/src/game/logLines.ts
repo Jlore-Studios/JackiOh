@@ -11,15 +11,16 @@ import type { PlayerView } from "@jackioh/shared";
 import { getLocale, type Locale } from "../i18n/i18n.ts";
 import { gameLog } from "../wasm/index.ts";
 import type { LogLine } from "../wire/generated/LogLine.ts";
+import type { BoardMode } from "./boardMode.ts";
 
 export type { LogLine } from "../wire/generated/LogLine.ts";
 
 /**
  * The line of every event in the view's window, in order; null where the log leaves an event out (R2783000's
- * markers, `cardResolved`, `manaSpent`: the animation layer's bookkeeping).
+ * markers, `cardResolved`, `manaSpent`: the animation layer's bookkeeping). `mode`: whose words they are in.
  */
-export function logLines(view: PlayerView, locale: Locale = getLocale()): readonly (LogLine | null)[] {
-  const answer = gameLog({ call: "view", view, locale });
+export function logLines(view: PlayerView, locale: Locale = getLocale(), mode: BoardMode = "cards"): readonly (LogLine | null)[] {
+  const answer = gameLog({ call: "view", view, locale, ...(mode === "battlegrounds" && { battlegrounds: true }) });
   if (answer.answer !== "lines") throw new Error(`the log answered ${answer.answer} for a view`);
   return answer.lines;
 }

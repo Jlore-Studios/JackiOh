@@ -8,7 +8,7 @@
 // angle. Glitch is left out: its face is blank and draws no diorama (`facedDioramaIds`).
 // Run: E2E_COMPONENT_PORT=5282 pnpm --dir e2e test:component --spec cypress/component/card-diorama.cy.tsx
 
-import { DIORAMAS } from "../../../apps/web/src/cards/art/dioramas/index.ts";
+import { DIORAMAS } from "../../../apps/web/src/cards/art/dioramas/table.ts";
 import { DIORAMA_TURN_MAX_DEG } from "../../../apps/web/src/cards/constants.ts";
 import { reset } from "../../support/artPages.tsx";
 import { sweepDiorama, sweepReducedMotion, VIEWPORTS, type Diorama } from "../../support/dioramaSweep.tsx";

@@ -1,10 +1,8 @@
-//! The quality gates (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B28–B31, SPEC §9.9): three matchups, each a run of seeded
+//! The quality gates (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B28–B31, SPEC §9.9): runs of seeded
 //! games in which the subject (the AI, or the Hard AI) alternates seats, every game folded back from
 //! its log to prove it replays. The gate tests turn a report into a pass or a fail; this module plays,
-//! measures and says how many wins a run needs (`gate_needed`). A tuner reruns one losing seed with
+//! measures and says how many wins a run needs (`gate_needed`), if it counts them (R10153000). A tuner reruns one losing seed with
 //! `game_config(matchup, n, …)`.
-
-use std::ops::Index;
 
 use jackioh_engine::config::AI_DIFFICULTY;
 use jackioh_engine::wire::stats::wilson_interval;
@@ -18,7 +16,8 @@ use crate::match_::{
 use crate::shadow_ban::{FIXTURE_BANNED_IDS, fixture_gated_sets};
 use crate::types::SearchBudget;
 
-/// `"ai-vs-random" | "ai-vs-greedy" | "hard-vs-easy"`.
+/// `"ai-vs-random" | "ai-vs-greedy" | "hard-vs-easy"`. R10153000: `ai-vs-random` is no gate; it seats the
+/// perf yardstick's games and `trace`'s.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Matchup {
     #[serde(rename = "ai-vs-random")]
@@ -32,6 +31,9 @@ pub enum Matchup {
 impl Matchup {
     pub const ALL: &'static [Matchup] = &[Matchup::AiVsRandom, Matchup::AiVsGreedy, Matchup::HardVsEasy];
 
+    /// The matchups `cargo jackioh gate` plays (R10153000).
+    pub const GATES: &'static [Matchup] = &[Matchup::AiVsGreedy, Matchup::HardVsEasy];
+
     pub fn as_str(self) -> &'static str {
         match self {
             Matchup::AiVsRandom => "ai-vs-random",
@@ -41,30 +43,7 @@ impl Matchup {
     }
 }
 
-/// One value per matchup, serialized `{ "ai-vs-random": …, … }`.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
-pub struct ByMatchup<T> {
-    #[serde(rename = "ai-vs-random")]
-    pub ai_vs_random: T,
-    #[serde(rename = "ai-vs-greedy")]
-    pub ai_vs_greedy: T,
-    #[serde(rename = "hard-vs-easy")]
-    pub hard_vs_easy: T,
-}
-
-impl<T> Index<Matchup> for ByMatchup<T> {
-    type Output = T;
-
-    fn index(&self, matchup: Matchup) -> &T {
-        match matchup {
-            Matchup::AiVsRandom => &self.ai_vs_random,
-            Matchup::AiVsGreedy => &self.ai_vs_greedy,
-            Matchup::HardVsEasy => &self.hard_vs_easy,
-        }
-    }
-}
-
-/// One matchup's wins on fresh tuning deals (`cargo jackioh gate --measure`).
+/// A matchup's wins on fresh tuning deals (`cargo jackioh gate --measure`).
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct MeasuredWins {
@@ -86,12 +65,14 @@ pub struct AiGate {
     /// Frozen seed series `${seedSeries}:${matchup}:${n}`. `gate:v3` re-deals decks around R635
     /// (cast on draw shuffled after mulligan, #832).
     pub seed_series: &'static str,
-    /// Seeds per matchup in test runs under `gate_needed`.
+    /// `ai-vs-greedy`'s games in a smoke run, and in a full one.
     pub smoke_seeds: i32,
-    /// What `pnpm ai:gate` (JACKIOH_AI_GATE=full) runs.
-    pub full_seeds: ByMatchup<i32>,
-    /// The AI's wins on fresh tuning deals, which alone set the counts `gate_needed` asks for (R8719000).
-    pub measured: ByMatchup<MeasuredWins>,
+    pub full_seeds: i32,
+    /// R10153000: `hard-vs-easy`'s games in either run, a crash check: one for each of the daily run's shards.
+    pub clean_seeds: i32,
+    /// The AI's wins against greedy on fresh tuning deals, which alone set the counts `gate_needed` asks
+    /// for (R8719000).
+    pub measured: MeasuredWins,
     /// Max false-alarm probability from deal variance alone (SPEC §9.9).
     pub false_alarm: f64,
     /// SPEC §9.9: max decision time at AI_BUDGET on development machine.
@@ -112,25 +93,12 @@ pub struct AiGate {
 pub const AI_GATE: AiGate = AiGate {
     seed_series: "gate:v3",
     smoke_seeds: 20,
-    full_seeds: ByMatchup {
-        ai_vs_random: 100,
-        ai_vs_greedy: 50,
-        hard_vs_easy: 50,
-    },
+    full_seeds: 50,
+    clean_seeds: 4,
     // R9890000: `cargo jackioh gate --measure`, at the commit the ruling names.
-    measured: ByMatchup {
-        ai_vs_random: MeasuredWins {
-            wins: 298,
-            games: 300,
-        },
-        ai_vs_greedy: MeasuredWins {
-            wins: 262,
-            games: 300,
-        },
-        hard_vs_easy: MeasuredWins {
-            wins: 271,
-            games: 300,
-        },
+    measured: MeasuredWins {
+        wins: 262,
+        games: 300,
     },
     false_alarm: 0.05,
     max_decision_ms: 1500.0,
@@ -201,9 +169,10 @@ pub fn gate_needed_with_rate(games: i32, rate: f64) -> i32 {
     k
 }
 
-/// Wins needed for `matchup`: `gate_needed_with_rate` at its measurement's `floor_rate` (SPEC §9.9, R8719000).
-pub fn gate_needed(matchup: Matchup, games: i32) -> i32 {
-    gate_needed_with_rate(games, AI_GATE.measured[matchup].floor_rate())
+/// Wins a run of `games` games of `matchup` needs: `gate_needed_with_rate` at the measurement's `floor_rate`
+/// (SPEC §9.9, R8719000), or `None` for a matchup that counts none (R10153000).
+pub fn gate_needed(matchup: Matchup, games: i32) -> Option<i32> {
+    (matchup == Matchup::AiVsGreedy).then(|| gate_needed_with_rate(games, AI_GATE.measured.floor_rate()))
 }
 
 /// Game n (1-based): the subject sits p1 when n is odd and p2 when n is even.
@@ -338,29 +307,23 @@ mod tests {
     };
 
     /// #6534: the quality gates' sizes and pass bars are SPEC's literals, so a retune or a
-    /// refactor that moves a count without updating the spec fails here. SPEC §9.9 states the
-    /// three matchups' full runs (100/50/50 games), the smoke run's first 20 of each, and the
-    /// six `gate_needed` counts (95/100, 18/20, 37/50, 14/20, 39/50, 15/20); SPEC §13.7 states
-    /// the Duos gate's 20 games and its 80%/70% floors. Hard-coded throughout: deriving a floor
-    /// from the constants under test would still pass when the floor is lowered.
+    /// refactor that moves a count without updating the spec fails here. SPEC §9.9 states greedy's
+    /// 50 and 20 games and its counts (37/50, 14/20), and Hard against Easy's 4 games with no
+    /// count (R10153000); SPEC §13.7 states the Duos gate's 20 games and its 80%/70% floors.
+    /// Hard-coded throughout: deriving a floor from the constants under test would still pass when
+    /// the floor is lowered.
     #[test]
-    fn r9890000_gate_counts_and_floors_match_spec_9_9_and_13_7() {
+    fn r9890000_r10153000_gate_counts_and_floors_match_spec_9_9_and_13_7() {
+        assert_eq!(Matchup::GATES, [Matchup::AiVsGreedy, Matchup::HardVsEasy]);
         assert_eq!(AI_GATE.smoke_seeds, 20);
-        assert_eq!(AI_GATE.full_seeds[Matchup::AiVsRandom], 100);
-        assert_eq!(AI_GATE.full_seeds[Matchup::AiVsGreedy], 50);
-        assert_eq!(AI_GATE.full_seeds[Matchup::HardVsEasy], 50);
+        assert_eq!(AI_GATE.full_seeds, 50);
+        assert_eq!(AI_GATE.clean_seeds, 4);
+        assert_eq!((AI_GATE.measured.wins, AI_GATE.measured.games), (262, 300));
 
-        let measured = |matchup: Matchup| (AI_GATE.measured[matchup].wins, AI_GATE.measured[matchup].games);
-        assert_eq!(measured(Matchup::AiVsRandom), (298, 300));
-        assert_eq!(measured(Matchup::AiVsGreedy), (262, 300));
-        assert_eq!(measured(Matchup::HardVsEasy), (271, 300));
-
-        assert_eq!(gate_needed(Matchup::AiVsRandom, 100), 95);
-        assert_eq!(gate_needed(Matchup::AiVsRandom, 20), 18);
-        assert_eq!(gate_needed(Matchup::AiVsGreedy, 50), 37);
-        assert_eq!(gate_needed(Matchup::AiVsGreedy, 20), 14);
-        assert_eq!(gate_needed(Matchup::HardVsEasy, 50), 39);
-        assert_eq!(gate_needed(Matchup::HardVsEasy, 20), 15);
+        assert_eq!(gate_needed(Matchup::AiVsGreedy, 50), Some(37));
+        assert_eq!(gate_needed(Matchup::AiVsGreedy, 20), Some(14));
+        assert_eq!(gate_needed(Matchup::HardVsEasy, 4), None);
+        assert_eq!(gate_needed(Matchup::AiVsRandom, 100), None);
 
         assert_eq!(DUOS_GATE_GAMES_SMOKE, 20);
         assert_eq!(DUOS_GATE_WIN_FLOOR, 0.8);

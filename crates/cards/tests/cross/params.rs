@@ -661,9 +661,9 @@ mod r386_the_numbers_an_ability_label_prints {
             ),
             (
                 "vainglorious-116",
-                "trapCost",
-                "Discover a (2) Cost Trap and fuse it with a Scout Mine or Scout Trap",
-                "Discover a Radiant (2) Cost Trap and fuse it with a Radiant Scout Mine or Scout Trap",
+                "spellCost",
+                "Discover a (2) Cost Spell and fuse it with a Scout Mine or Scout Trap",
+                "Discover a Radiant (2) Cost Spell and fuse it with a Radiant Scout Mine or Scout Trap",
             ),
             (
                 "vainglorious-117",
@@ -730,22 +730,22 @@ mod r386_the_numbers_an_ability_label_prints {
             "Give a Unit of yours First Strike this turn. It attacks 1 time, at random enemy Units"
         );
 
-        let contraption = |face, value| reads("vainglorious-116", "trapCost", face, value);
+        let contraption = |face, value| reads("vainglorious-116", "spellCost", face, value);
         assert_eq!(
             contraption(base, None),
-            "Discover a (2) Cost Trap and fuse it with a Scout Mine or Scout Trap"
+            "Discover a (2) Cost Spell and fuse it with a Scout Mine or Scout Trap"
         );
         assert_eq!(
             contraption(base, Some(3)),
-            "Discover a (3) Cost Trap and fuse it with a Scout Mine or Scout Trap"
+            "Discover a (3) Cost Spell and fuse it with a Scout Mine or Scout Trap"
         );
         assert_eq!(
             contraption(radiant, None),
-            "Discover a Radiant (2) Cost Trap and fuse it with a Radiant Scout Mine or Scout Trap"
+            "Discover a Radiant (2) Cost Spell and fuse it with a Radiant Scout Mine or Scout Trap"
         );
         assert_eq!(
             contraption(radiant, Some(3)),
-            "Discover a Radiant (3) Cost Trap and fuse it with a Radiant Scout Mine or Scout Trap"
+            "Discover a Radiant (3) Cost Spell and fuse it with a Radiant Scout Mine or Scout Trap"
         );
 
         for face in FACES {

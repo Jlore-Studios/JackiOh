@@ -15,11 +15,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use jackioh_engine::{BackrowView, GameState, PLAYER_IDS, PlayerId, PlayerView, SideView};
+use jackioh_engine::wire::emotes::{PortraitId, portrait_or_default};
+use jackioh_engine::{BackrowView, EMOTE_HAND_SIZE, GameState, PLAYER_IDS, PlayerId, PlayerView, SideView};
 use serde::{Deserialize, Serialize};
 
 use crate::cosmetics::{
-    Cosmetic, CosmeticKind, OwnedCosmetics, default_of, level_of_pick, offered, owns, registry, worn_level,
+    Cosmetic, CosmeticKind, OwnedCosmetics, default_of, level_of_pick, offered, owned_emote_hand, owns,
+    owns_portrait, portrait_of, registry, worn_level,
 };
 use crate::deck::DeckSlots;
 
@@ -28,6 +30,13 @@ pub const COSMETICS_GROUP: &str = "cosmetics";
 /// The settings group of the card display, and its Full-art cards switch (R1313000).
 pub const CARDS_GROUP: &str = "cards";
 pub const FULL_ART_SETTING: &str = "fullArt";
+/// R10041001: the settings group of the hand of emotes the account brings: an `EmoteId` under each of
+/// [`EMOTE_HAND_KEYS`], or none of them, which deals it one.
+pub const EMOTES_GROUP: &str = "emotes";
+/// R10041001: a voice line's slots, then an emoji's. The slot is the picker's; a hand is judged as a set.
+pub const EMOTE_HAND_KEYS: [&str; EMOTE_HAND_SIZE] = [
+    "voice1", "voice2", "voice3", "emoji1", "emoji2", "emoji3", "emoji4", "emoji5",
+];
 /// R2725000: a card pick's key for the augments it layers on its version.
 pub const AUGMENTS_KEY: &str = "augments";
 
@@ -38,12 +47,24 @@ pub const CARD_SLOT_KINDS: [CosmeticKind; 3] =
     [CosmeticKind::Foil, CosmeticKind::Finish, CosmeticKind::Border];
 /// R3335000: the kinds that dress the Starships a seat launches, picked on the account alone.
 pub const STARSHIP_SLOT_KINDS: [CosmeticKind; 4] = CosmeticKind::STARSHIP;
+
+/// R10040000: every kind the `cosmetics` settings group may hold a pick of. The portrait is the account's
+/// favorite hero, absent while it has none, so it is no kind with a default to fall back on
+/// (`CosmeticKind::PICKED`).
+pub fn account_pick_kinds() -> impl Iterator<Item = CosmeticKind> {
+    CARD_SLOT_KINDS
+        .into_iter()
+        .chain(DECK_SLOT_KINDS)
+        .chain(STARSHIP_SLOT_KINDS)
+        .chain([CosmeticKind::Portrait])
+}
 /// R10039003: the kinds that dress the account beside its name, picked on its profile (R10039001) and never
 /// frozen with a match. A ladder bot's are drawn among its account picks.
 pub const FACE_SLOT_KINDS: [CosmeticKind; 2] = [CosmeticKind::ProfilePicture, CosmeticKind::ProfileFrame];
 
 /// The key a kind's pick has in the `cosmetics` settings group: its camel-case name. A version is picked as
-/// a card's `fullArt` and an augment in its `augments` (R2725000).
+/// a card's `fullArt` and an augment in its `augments` (R2725000); an emote is picked in the `emotes` group,
+/// under [`EMOTE_HAND_KEYS`] (R10041000).
 pub fn setting_key(kind: CosmeticKind) -> &'static str {
     match kind {
         CosmeticKind::Foil => "foil",
@@ -54,6 +75,7 @@ pub fn setting_key(kind: CosmeticKind) -> &'static str {
         CosmeticKind::CardBack => "cardBack",
         CosmeticKind::FullArt => "fullArt",
         CosmeticKind::Portrait => "portrait",
+        CosmeticKind::Emote => "emote",
         CosmeticKind::Version => FULL_ART_SETTING,
         CosmeticKind::Augment => AUGMENTS_KEY,
         CosmeticKind::StarshipHull => "starshipHull",
@@ -226,7 +248,8 @@ impl SeatLoadout {
             | CosmeticKind::Version
             | CosmeticKind::Augment
             | CosmeticKind::ProfilePicture
-            | CosmeticKind::ProfileFrame => "",
+            | CosmeticKind::ProfileFrame
+            | CosmeticKind::Emote => "",
         }
     }
 
@@ -247,7 +270,8 @@ impl SeatLoadout {
             | CosmeticKind::Version
             | CosmeticKind::Augment
             | CosmeticKind::ProfilePicture
-            | CosmeticKind::ProfileFrame => {}
+            | CosmeticKind::ProfileFrame
+            | CosmeticKind::Emote => {}
         }
     }
 }
@@ -272,6 +296,11 @@ pub struct Loadout {
     /// not, so every loadout frozen before #7859, a person's and a ladder bot's, reads `false`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub automated: bool,
+    /// R10041000: the hand of emotes the account picked, as `EmoteId`s in the pool's order, frozen as the match
+    /// starts; none when it picked none, and the match deals one (R1341). Its own account alone is told it
+    /// (R1342), so it is never on [`SeatLoadout`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub emotes: Vec<String>,
 }
 
 impl Loadout {
@@ -281,6 +310,7 @@ impl Loadout {
             cards: Vec::new(),
             stamps: Vec::new(),
             automated: false,
+            emotes: Vec::new(),
         }
     }
 
@@ -323,6 +353,9 @@ pub struct AccountPicks {
     #[serde(default)]
     pub picks: BTreeMap<String, String>,
     pub full_art: bool,
+    /// R10041001: the hand of emotes, as its slots hold it; judged where it is frozen.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub emotes: Vec<String>,
 }
 
 impl Default for AccountPicks {
@@ -330,6 +363,7 @@ impl Default for AccountPicks {
         AccountPicks {
             picks: BTreeMap::new(),
             full_art: true,
+            emotes: Vec::new(),
         }
     }
 }
@@ -349,6 +383,9 @@ pub struct AccountSettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub full_art: Option<bool>,
+    /// R10041001: the [`EMOTES_GROUP`] group's text values by key.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub emotes: BTreeMap<String, String>,
 }
 
 impl AccountPicks {
@@ -358,11 +395,7 @@ impl AccountPicks {
             return AccountPicks::default();
         };
         let mut picks = BTreeMap::new();
-        for kind in CARD_SLOT_KINDS
-            .into_iter()
-            .chain(DECK_SLOT_KINDS)
-            .chain(STARSHIP_SLOT_KINDS)
-        {
+        for kind in account_pick_kinds() {
             if let Some(id) = settings.cosmetics.get(setting_key(kind)) {
                 picks.insert(setting_key(kind).to_string(), id.clone());
             }
@@ -370,6 +403,10 @@ impl AccountPicks {
         AccountPicks {
             picks,
             full_art: settings.full_art != Some(false),
+            emotes: EMOTE_HAND_KEYS
+                .iter()
+                .filter_map(|key| settings.emotes.get(*key).cloned())
+                .collect(),
         }
     }
 
@@ -426,9 +463,32 @@ pub struct SeatPicks {
 }
 
 impl SeatPicks {
+    /// R10040000: the account's favorite hero, if it picked one and owns it.
+    pub fn favorite(&self) -> Option<PortraitId> {
+        let id = self.account.get(CosmeticKind::Portrait)?;
+        portrait_of(id).filter(|portrait| owns_portrait(*portrait, &self.owned.account))
+    }
+
+    /// R10040000: the hero a seat wears. `seated` is what its match was made with: its deck's own pick, which
+    /// the favorite never replaces, or in All Random (`dealt`) the seed's deal, which it does. With neither,
+    /// `vanilla`.
+    pub fn hero(&self, seated: Option<&str>, dealt: bool) -> PortraitId {
+        match (seated, self.favorite()) {
+            (None, Some(favorite)) => favorite,
+            (Some(_), Some(favorite)) if dealt => favorite,
+            _ => portrait_or_default(seated),
+        }
+    }
+
     pub fn freeze(&self, deck: Option<&DeckSlots>, deck_cards: &[String]) -> Loadout {
         Loadout {
             stamps: freeze_stamps(&self.stamps, deck_cards),
+            // R10041000: a hand that is not one, or holds an emote the account does not own, is none.
+            emotes: owned_emote_hand(&self.account.emotes, &self.owned.account)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|emote| emote.to_string())
+                .collect(),
             ..freeze_loadout(
                 registry(),
                 &self.owned,
@@ -522,6 +582,7 @@ pub fn freeze_loadout(
         cards,
         stamps: Vec::new(),
         automated: false,
+        emotes: Vec::new(),
     }
 }
 

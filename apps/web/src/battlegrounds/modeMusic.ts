@@ -60,8 +60,9 @@ export function followGame(store: BgStore): () => void {
     const shown = shownFight();
     if (shown === null) return null;
     if (shown.at === "board") {
+      // The board goes on past its last step while the damage is told on it.
       if (curve?.fight.input !== fight.input) curve = curveOf(fight);
-      return { round: view.round, tense, fight: { intensity: curve.intensity[shown.step] ?? 0, closeness: curve.closeness }, sting: null };
+      return { round: view.round, tense, fight: { intensity: curve.intensity[shown.step] ?? curve.intensity.at(-1) ?? 0, closeness: curve.closeness }, sting: null };
     }
     // One seen before a reload is only read again.
     const sting = view.own.ready ? null : stingOf(view, fight);

@@ -17,7 +17,17 @@ import { rereadOwnedCosmetics } from "../cards/ownedFullArt.ts";
 import type { GrantItem } from "../economy/GrantReveal.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
-import { getTokens, redeemCardToken, redeemCosmeticToken, type CosmeticTokenTier, type TokenBarsResponse } from "../net/api.ts";
+import {
+  buyChase,
+  getCosmeticPacks,
+  getTokens,
+  redeemCardToken,
+  redeemCosmeticToken,
+  type CosmeticTokenTier,
+  type TokenBarState,
+  type TokenBarsResponse,
+} from "../net/api.ts";
+import { spendOutNow } from "../net/spending.ts";
 import { REGISTRY, cosmeticTier, type RegistryCosmetic } from "../shop/shop.ts";
 import { collectionTestid as T } from "./collection.ts";
 import { messageOf } from "../net/errors.ts";
@@ -92,14 +102,44 @@ export function useHeldTokens(
   return [held, setHeld, state, retry];
 }
 
+/** The Chase Shard bar `token`'s account fills, read once and again on `retry`, and where the read stands (R5857000); null with no token, while unread, or after a failed read. */
+export function useShardBar(token: string | null): [TokenBarState | null, (bar: TokenBarState) => void, ReadState, () => void] {
+  const [bar, setBar] = useState<TokenBarState | null>(null);
+  const [tries, setTries] = useState(0);
+  const [failedTry, setFailedTry] = useState<number | null>(null);
+  useEffect(() => {
+    if (token === null) return undefined;
+    let current = true;
+    getCosmeticPacks(token).then(
+      (answer) => {
+        if (current) setBar(answer.shardBar);
+      },
+      () => {
+        if (current) setFailedTry(tries);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [token, tries]);
+  const state: ReadState = bar !== null ? "read" : failedTry === tries ? "failed" : "reading";
+  const retry = useCallback((): void => {
+    setTries((count) => count + 1);
+  }, []);
+  return [bar, setBar, state, retry];
+}
+
 export type TokenSpend =
   | { kind: "cosmetic"; tier: CosmeticTokenTier; cosmeticId: string; cardId?: string }
-  | { kind: "card"; cardId: string };
+  | { kind: "card"; cardId: string }
+  /** R10041001: a full Chase Shard bar, for an account chase. */
+  | { kind: "chase"; cosmeticId: string };
 
 function offerWords(spend: TokenSpend, held: HeldTokens): string {
   if (spend.kind === "card") {
     return t("Unlock with a card token ({count} held)", { count: formatNumber(held.card) });
   }
+  if (spend.kind === "chase") return t("Unlock with your full Chase Shard bar");
   const count = heldOf(held, spend.tier);
   switch (spend.tier) {
     case "Rare":
@@ -115,6 +155,7 @@ function questionWords(spend: TokenSpend, name: string): string {
   if (spend.kind === "card") {
     return t("Unlock {name}? This spends 1 card token.", { name });
   }
+  if (spend.kind === "chase") return t("Buy {name}? This spends your full Chase Shard bar.", { name });
   switch (spend.tier) {
     case "Rare":
       return t("Unlock {name}? This spends 1 Rare token.", { name });
@@ -131,13 +172,16 @@ export default function TokenOffer({
   held,
   name,
   onRedeemed,
+  onBar,
   onReveal,
 }: {
   token: string;
   spend: TokenSpend;
   held: HeldTokens;
   name: string;
-  onRedeemed: (held: HeldTokens) => void;
+  onRedeemed?: (held: HeldTokens) => void;
+  /** The Chase Shard bar as a `chase` spend leaves it. */
+  onBar?: (bar: TokenBarState) => void;
   /** R3349000: called with the bought level so the preview can reveal the card wearing it; the offer unmounts on success, so the reveal lives with the caller. */
   onReveal?: (item: GrantItem) => void;
 }): ReactElement | null {
@@ -146,7 +190,9 @@ export default function TokenOffer({
   const [state, setState] = useState<"ready" | "asking" | "busy" | "redeemed">("ready");
   const [asked, setAsked] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const id = spend.kind === "cosmetic" ? spend.cosmeticId : spend.cardId;
+  // One preview may offer a chase for a token and for the bar both, so the bar's offer has ids of its own.
+  const id = spend.kind === "card" ? spend.cardId : spend.kind === "chase" ? `${spend.cosmeticId}-shard` : spend.cosmeticId;
+  const cardId = spend.kind === "cosmetic" ? spend.cardId : undefined;
 
   const ask = (): void => {
     if (state !== "ready") return;
@@ -160,25 +206,32 @@ export default function TokenOffer({
   };
 
   const redeem = (): void => {
-    if (state !== "asking") return;
+    // R2683000: a chase's Confirm waits out another of the tab's spends, the question kept open.
+    if (state !== "asking" || (spend.kind === "chase" && spendOutNow())) return;
     setState("busy");
     setError(null);
-    const sent =
-      spend.kind === "card"
-        ? redeemCardToken(token, spend.cardId)
-        : redeemCosmeticToken(token, spend.tier, spend.cosmeticId, spend.cardId);
-    sent.then(
-      (answer) => {
+    const send = async (): Promise<void> => {
+      if (spend.kind === "chase") {
+        onBar?.((await buyChase(token, spend.cosmeticId)).shardBar);
+        return;
+      }
+      const answer =
+        spend.kind === "card"
+          ? await redeemCardToken(token, spend.cardId)
+          : await redeemCosmeticToken(token, spend.tier, spend.cosmeticId, spend.cardId);
+      onRedeemed?.(answer.tokens);
+    };
+    send().then(
+      () => {
         setState("redeemed");
-        onRedeemed(answer.tokens);
-        if (spend.kind === "cosmetic") {
+        if (spend.kind !== "card") {
           rereadOwnedCosmetics();
           const entry = REGISTRY.find((cosmetic) => cosmetic.id === spend.cosmeticId);
           if (entry !== undefined) {
-            markNewLevels(token, [{ id: spend.cosmeticId, cardId: spend.cardId ?? null }]);
+            markNewLevels(token, [{ id: spend.cosmeticId, cardId: cardId ?? null }]);
             onReveal?.({
               cosmeticId: spend.cosmeticId,
-              cardId: spend.cardId ?? null,
+              cardId: cardId ?? null,
               rarity: entry.rarity,
               chase: entry.chase,
               name: t(entry.name),

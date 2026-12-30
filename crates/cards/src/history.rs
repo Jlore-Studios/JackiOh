@@ -4715,6 +4715,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         WIDE_WALL_KEY,
         crate::scripts::meditative::c097_7_the_great_wall::script_before_9762,
     ),
+    // R10308000: #10308.
+    (
+        crate::scripts::meditative::c097_7_the_great_wall::ID,
+        WIDE_KEYWORD_KEY,
+        crate::before_10308::great_wall,
+    ),
+    (
+        crate::scripts::vainglorious::c071_mr_wide::ID,
+        WIDE_KEYWORD_KEY,
+        crate::scripts::vainglorious::c071_mr_wide::script_before_10308,
+    ),
     // R9994000 to R9994010: #9994.
     (
         crate::scripts::core::c049_snom_bunny_mind_control::ID,
@@ -4797,7 +4808,119 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         ONE_ACTIVATE_KEY,
         crate::scripts::vainglorious_plus::c014_j_lease_v_vain_ex_plorer::script_before_10006,
     ),
+    // R10123000.
+    (
+        crate::scripts::infinite_assault::c240_unpatched::ID,
+        "fragment:a-stolen-spell-is-stolen-back-once-a-turn",
+        crate::scripts::infinite_assault::c240_unpatched::script_before_10123,
+    ),
+    (
+        crate::scripts::stinkyscape::c139_wormhole::ID,
+        "fragment:a-stolen-spell-is-stolen-back-once-a-turn",
+        crate::scripts::stinkyscape::c139_wormhole::script_before_10123,
+    ),
+    // R10232000 on: #10232.
+    // The same script twice: from v0.9.5k's next version on, Core #89's gain is a declared number (#10111).
+    (
+        crate::scripts::core::c089_corpse_eater::ID,
+        "v0.9.5k",
+        crate::scripts::core::c089_corpse_eater::script_before_10232,
+    ),
+    (
+        crate::scripts::core::c089_corpse_eater::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::core::c089_corpse_eater::script_before_10232,
+    ),
+    (
+        crate::scripts::meditative::c047_taotie::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::meditative::c047_taotie::script_before_10232,
+    ),
+    (
+        crate::scripts::meditative::c052_economic_anxiety::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::meditative::c052_economic_anxiety::script_before_10232,
+    ),
+    (
+        crate::scripts::stinkyscape::c116_megabase::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::stinkyscape::c116_megabase::script_before_10232,
+    ),
+    (
+        crate::scripts::stinkyscape::c148_alteran_reach::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::stinkyscape::c148_alteran_reach::script_before_10232,
+    ),
+    (
+        crate::scripts::classic::c090_in_too_deep::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::classic::c090_in_too_deep::script_before_10232,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c088_colony_watcher::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::stinkyscape_plus::c088_colony_watcher::script_before_10232,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c024_forced_propagation::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::stinkyscape_plus::c024_forced_propagation::script_before_10232,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c112_jilliax_deluxe::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::felinors_vs_humans::c112_jilliax_deluxe::script_before_10232,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c112_4_starpiece_module::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::felinors_vs_humans::c112_4_starpiece_module::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious::c089_eternal_forge::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious::c089_eternal_forge::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious::c114_scout_trap::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious::c114_scout_trap::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious::c115_scout_mine::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious::c115_scout_mine::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious::c116_contraption::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious::c116_contraption::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious::c196_certified_throwcon::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious::c196_certified_throwcon::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious_plus::c011_jafka::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious_plus::c011_jafka::script_before_10232,
+    ),
+    (
+        crate::scripts::vainglorious_plus::c012_midnight_tumulation::ID,
+        VGP_BALANCE_II_KEY,
+        crate::scripts::vainglorious_plus::c012_midnight_tumulation::script_before_10232,
+    ),
+    // R9966009.
+    (
+        crate::scripts::vainglorious_plus::c022_3_vigor::ID,
+        VIGOR_CAP_KEY,
+        crate::scripts::vainglorious_plus::c022_3_vigor::script_before_9966,
+    ),
 ];
+
+/// R9966009, R767000: the last version whose Vigor had no cap.
+const VIGOR_CAP_KEY: &str = "fragment:vigor-stops-growing-at-999";
 
 /// R10006000, R767000: the last version whose crafted Field Spell had two Activates.
 const ONE_ACTIVATE_KEY: &str = "fragment:j-lease-v-vain-ex-plorer-s-field-spell-does-both-effects";
@@ -5026,6 +5149,9 @@ const BEFORE_8854: &str = "v0.9.5k";
 /// R9762002, R767000: issue #9762's fragment, since which The Great Wall stands in three unit zones and Locks none.
 const WIDE_WALL_KEY: &str = "fragment:mr-wide-and-the-great-wall-fill-your-whole-side-when-giga";
 
+/// R10308000: since which wide cards print Wide.
+const WIDE_KEYWORD_KEY: &str = "fragment:wide-a-keyword-that-stretches-a-unit-over-three-unit-zones";
+
 /// R9686000, R767000: issue #9686's fragment. A version before it folds with a played card's rank remembered
 /// unboosted (R9686003, `ShippedCatalog::with_unboosted_memory`).
 const BALANCE_CHANGES_V_KEY: &str = "fragment:vainglorious-balance-changes-v";
@@ -5044,6 +5170,14 @@ const ONE_ATTACK_BACK_KEY: &str = "fragment:activate-attack-is-alt-attack-and-a-
 
 fn refreshes_every_attack_at(version: &str) -> bool {
     ran_before(ONE_ATTACK_BACK_KEY, version)
+}
+
+/// R767000: issue #10232's fragment, for the cards whose scripts it changes. The Marketplace's floor
+/// (R10232001) is the engine's, so an older version folds with `ShippedCatalog::with_offers_at_any_price`.
+const VGP_BALANCE_II_KEY: &str = "fragment:vainglorious-plus-balance-changes-ii";
+
+fn offers_any_price_at(version: &str) -> bool {
+    ran_before(VGP_BALANCE_II_KEY, version)
 }
 
 /// Whether `version` is the one a kept key stands for or an older one.
@@ -6392,6 +6526,9 @@ fn build(at: usize) -> ShippedCatalog {
     }
     if refreshes_every_attack_at(&delta.version) {
         shipped = shipped.with_every_attack_refreshed();
+    }
+    if offers_any_price_at(&delta.version) {
+        shipped = shipped.with_offers_at_any_price();
     }
     match card_lists_at(&delta.version) {
         Some(lists) => shipped.with_card_lists(lists.clone()),
@@ -8862,6 +8999,40 @@ mod tests {
         }
     }
 
+    #[test]
+    fn r10308000_r767000_games_before_it_fold_both_wide_cards_under_their_kept_scripts() {
+        use crate::scripts::{meditative::c097_7_the_great_wall, vainglorious::c071_mr_wide};
+        let stem = WIDE_KEYWORD_KEY
+            .strip_prefix(FRAGMENT_KEY)
+            .expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        for id in [c097_7_the_great_wall::ID, c071_mr_wide::ID] {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, WIDE_KEYWORD_KEY));
+            let kept = KEPT_SCRIPTS[at].2();
+            for face in [&kept.base, &kept.radiant] {
+                assert_eq!(face.flags().stands_wide, Some(true), "{id}");
+            }
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
+                );
+            }
+        }
+    }
+
     /// R8974000, R8974001: the three #8974 keeps, as the test above reads its row.
     #[test]
     fn r8974000_r767000_games_before_it_fold_the_three_under_their_kept_scripts() {
@@ -9067,7 +9238,7 @@ mod tests {
             }
         }
         for (id, key, script) in KEPT_SCRIPTS {
-            if *id == c090_in_too_deep::ID && *key != FIVE_MANA_KEY {
+            if *id == c090_in_too_deep::ID && ![FIVE_MANA_KEY, VGP_BALANCE_II_KEY].contains(key) {
                 assert!(
                     admits_a_trap(id, &script().base),
                     "{key}: In Too Deep's older script too"
@@ -9622,6 +9793,30 @@ mod tests {
         let at = kept_row(&order[last], ID).expect("a kept row covers the version before it");
         assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (ID, ONE_ACTIVATE_KEY));
         let kept: fn() -> CardScripts = script_before_10006;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        assert_eq!(
+            kept_row("v0.10.1p", ID),
+            Some(at),
+            "the version that brought the card"
+        );
+        for version in &order[last + 1..] {
+            assert_ne!(
+                kept_row(version, ID),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
+    /// R9966009, R767000, R4779000.
+    #[test]
+    fn r9966009_r767000_games_before_it_fold_vigor_under_the_kept_script() {
+        use crate::scripts::vainglorious_plus::c022_3_vigor::{ID, script_before_9966};
+        let order = &HISTORY.order;
+        let last = resolve_kept_key(VIGOR_CAP_KEY, order, &HISTORY.fragments).expect("a version");
+        let at = kept_row(&order[last], ID).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (ID, VIGOR_CAP_KEY));
+        let kept: fn() -> CardScripts = script_before_9966;
         assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
         assert_eq!(
             kept_row("v0.10.1p", ID),

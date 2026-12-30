@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Moves production, once a day by itself and whenever someone asks, never past a red super run.
+# Moves production, at most once every 24 hours by itself and whenever someone asks, never past a red super run.
 #
 # Production takes its commits from STAGING_BRANCH, `_staging` (#3275, the owners' call of 2026-11-05):
 # promote-staging.yml (scripts/promote-staging.sh) fast-forwards it every six hours to main's newest
@@ -14,9 +14,12 @@
 # tested no gating job, so it is never read as a pass). Not more often than PROMOTE_EVERY_MINUTES,
 # though: each promotion restarts production's server, and every live match rebuilds from its seed
 # and log when its sockets return (docs/deploy-cloudflare.md), so the cap is the cap on restarts a
-# day. A passing run inside it waits, and the next wake-up past it (a green CI run on main, the next
-# super run) promotes the newest passing run then. The cap is under a day, so production moves at
-# least once a day whenever a run on staging passed. This script
+# day. It is a day: production moves by itself at most once every 24 hours, counted from its last move
+# of any kind, and sooner only when a person asks (below), which no cap holds (the owner's call of
+# 2026-12-29; it was six hours from #6016 until then). A passing run inside it waits, and the first
+# wake-up past it (a green CI run on main, the next super run) promotes the newest passing run then.
+# promote-staging.sh starts those runs with the bot's token, since a run the Actions token starts
+# wakes nothing when it completes. This script
 # opens a pull request of it into production and merges it at once, since the run that gates
 # production already passed on exactly that commit, and the workflow's `deploy` job then puts it on
 # jackioh.com, the site and its game server together (wrangler.jsonc). Each such run is acted on once
@@ -149,9 +152,9 @@ trap 'echo "::error::scripts/promote-production.sh line $LINENO: \`$BASH_COMMAND
 # The run-name of a super run that ran only its report-only half (super.yml's `run-name`).
 : "${REPORT_ONLY_RUN:=super (report-only)}"
 export REPORT_ONLY_RUN
-# The least time between two daily promotions (the header says why): six hours, at most four
-# restarts of production's server a day. It must stay under a day, the daily floor.
-: "${PROMOTE_EVERY_MINUTES:=360}"
+# The least time between production's last move and a daily promotion (the header says why): a day.
+# A person's `/promote`, `/skip-super` or manual run never waits for it.
+: "${PROMOTE_EVERY_MINUTES:=1440}"
 # main, whose commits staging takes; STAGING_BRANCH, the branch production takes its commits
 # from, whose passing super runs it follows (the daily promotion); and PRODUCTION_BRANCH, the
 # branch the `jackioh` Worker serves. The long-lived branches start with `_`, so GitHub lists
@@ -193,8 +196,8 @@ REPO=$GITHUB_REPOSITORY
 SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/null}
 
 fail() { echo "::error::$*" >&2; exit 1; }
-[ "$PROMOTE_EVERY_MINUTES" -lt 1440 ] \
-  || fail "PROMOTE_EVERY_MINUTES is $PROMOTE_EVERY_MINUTES: it must stay under a day (1440), or production could go a day without moving (#6016)."
+[ "$PROMOTE_EVERY_MINUTES" -ge 1440 ] \
+  || fail "PROMOTE_EVERY_MINUTES is $PROMOTE_EVERY_MINUTES: it must be a day (1440) or more, since production moves by itself at most once every 24 hours (the owner's call of 2026-12-29)."
 # Runs a git or gh command; when it fails, the error names it and quotes what it printed. Its output
 # goes to stdout as usual. (Logs need a download; an annotation shows on the run page and in the API.)
 try() {
@@ -688,7 +691,7 @@ body_for() {
       if [ "$WAITING" = 0 ]; then
         printf '\n**Next for production:** nothing to do: everything on `main` is live.\n'
       else
-        printf '\n**Next for production:** the next daily full test run (super) on `_staging` that passes every gating job puts the commit it tested live. Comment `/promote` to test and promote staging'"'"'s commit now.\n'
+        printf '\n**Next for production:** the newest full test run (super) on `_staging` that passed every gating job puts the commit it tested live, once 24 hours have passed since production last moved. Comment `/promote` to test and promote staging'"'"'s commit now.\n'
       fi
       ;;
   esac
@@ -698,7 +701,7 @@ body_for() {
 ### How the sites move
 
 - **Staging** moves by itself every six hours: the `_staging` branch takes `main`'s newest commit whose checks (`ci.yml`) passed, and the site deploys it. While the full test run on `_staging` is red it holds still, until the night bot's fix closes "CI: daily super run failed"; then it takes `main`'s first green commit after that, and the full test run starts on it at once. *promote staging* in the Actions tab moves it now.
-- **Production** moves once a day by itself: the full test run (`super.yml`) runs on `_staging` every day, and when it passes every gating job, the commit it tested goes live. `/promote` goes sooner, once the same test run passes on staging's commit.
+- **Production** moves by itself at most once every 24 hours: the full test run (`super.yml`) runs on each new commit of `_staging`, and the newest one that passed every gating job goes live once 24 hours have passed since production last moved. `/promote` goes sooner, once the same test run passes on staging's commit.
 
 ### Commands
 

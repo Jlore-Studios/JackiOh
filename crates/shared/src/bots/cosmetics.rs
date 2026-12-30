@@ -89,12 +89,12 @@ pub fn fit_for(fits: &'static [CosmeticFit], age_days: i64) -> &'static Cosmetic
 
 /// R1834005: the non-starters a bot may own as of `now`, sorted: each held, where it is held, by at least
 /// `BOT_COSMETIC_MIN_OWNERS` people, and first granted to one at least `BOT_COSMETIC_MIN_AGE_DAYS` before
-/// `now`. Never a cosmetic of no kind a loadout wears (a portrait), one no grant dates, a Jlorious one,
+/// `now`. Never a cosmetic of no kind a loadout wears (a portrait, or an emote, since a bot is dealt its hand: R10041002), one no grant dates, a Jlorious one,
 /// which a bot, never Jlorious (R640000), could not have earned (R2755000), or a Fleet track's (R3335002).
 pub fn eligible(registry: &[Cosmetic], owners: &[CosmeticOwners], now: i64) -> Vec<Holding> {
     let shipped_by = now - BOT_COSMETIC_MIN_AGE_DAYS * MS_PER_DAY;
     let worn = |cosmetic: &Cosmetic| {
-        cosmetic.kind != CosmeticKind::Portrait
+        !matches!(cosmetic.kind, CosmeticKind::Portrait | CosmeticKind::Emote)
             && !cosmetic.default
             && !cosmetic.starter
             && !cosmetic.earned_only()

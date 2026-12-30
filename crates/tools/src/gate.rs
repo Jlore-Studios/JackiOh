@@ -2,10 +2,10 @@
 //! AI's quality gates (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B28–B31, B42, SPEC §9.9; SURFACE §12). `jackioh_ai::gate`
 //! plays and measures the games; this file turns a run into a pass or a fail.
 //!
-//! Three matchups, the subject alternating seats: `ai-vs-random` (B28, the Easy AI against §10.7's
-//! random policy), `ai-vs-greedy` (B29, against the one-ply greedy baseline) and `hard-vs-easy` (R180,
-//! B30, Hard's handicap against Easy). The subject must win `gateNeeded(matchup, n)` of n games; a
-//! draw counts for nothing. Every game must be clean (B31): nothing rejected, thrown or fallen back, a
+//! Two matchups, the subject alternating seats: `ai-vs-greedy` (B29, the Easy AI against the one-ply
+//! greedy baseline) must win `gateNeeded(matchup, n)` of n games, a draw counting for nothing;
+//! `hard-vs-easy` (R180, Hard's handicap against Easy) plays `AI_GATE.clean_seeds` games and counts no win
+//! (R10153000). Every game must be clean (B31): nothing rejected, thrown or fallen back, a
 //! log that folds to the live hash, and no panic caught in an AI's search (#1429), in the browser a
 //! trap. The perf gate (B42, #1240) then times decisions. A game is a pure function of matchup and
 //! number, so parallel runs match a sequential one; a failed gate returns `Err` naming every problem
@@ -44,7 +44,7 @@ use jackioh_engine::{
 pub struct Args {
     #[command(subcommand)]
     pub command: Option<GateCommand>,
-    /// Play AI_GATE.fullSeeds per matchup and AI_GATE.perfFullGames perf games, as `pnpm ai:gate`
+    /// Play AI_GATE.fullSeeds of ai-vs-greedy and AI_GATE.perfFullGames perf games, as `pnpm ai:gate`
     /// did (also `JACKIOH_AI_GATE=full`). Without it, the smoke size.
     #[arg(long)]
     pub full: bool,
@@ -62,11 +62,11 @@ pub struct Args {
     /// thrown error, or past DUOS_GATE_MAX_DECISION_MS (R6833000).
     #[arg(long, conflicts_with_all = ["full", "shard", "out", "measure"])]
     pub duos: bool,
-    /// Measure the AI's win rates across all three matchups on tuning deals (AI_TUNING_SERIES).
+    /// Measure the AI's win rate against greedy on tuning deals (AI_TUNING_SERIES).
     #[arg(long, conflicts_with_all = ["full", "shard", "out", "duos"])]
     pub measure: bool,
-    /// With `--measure`, the one matchup to play (ai-vs-random, ai-vs-greedy or hard-vs-easy; default all).
-    #[arg(long, requires = "measure", value_parser = parse_matchup)]
+    /// With `--measure`, the matchup to play: ai-vs-greedy, the one whose wins count (R10153000).
+    #[arg(long, requires = "measure", value_parser = parse_counted_matchup)]
     pub matchup: Option<Matchup>,
     /// The games to play per matchup (defaults: DUOS_GATE_GAMES_SMOKE for duos, 300 for measure). Alone,
     /// it plays games 1 to N of each 1v1 matchup, writing their game, slowest and report lines, the
@@ -127,8 +127,18 @@ pub(crate) fn parse_matchup(text: &str) -> Result<Matchup> {
     })
 }
 
+/// `gate --measure --matchup`'s parser: only a matchup whose wins count has a rate to measure (R10153000).
+fn parse_counted_matchup(text: &str) -> Result<Matchup> {
+    let matchup = parse_matchup(text)?;
+    if gate_needed(matchup, 1).is_none() {
+        bail!("{text} counts no wins, so it has no rate to measure (R10153000)");
+    }
+    Ok(matchup)
+}
+
+/// The matchups the gate plays (R10153000).
 pub(crate) fn matchups() -> Vec<Matchup> {
-    Matchup::ALL.to_vec()
+    Matchup::GATES.to_vec()
 }
 
 /// A serialized string union's literal; any other value as its JSON text.
@@ -140,16 +150,19 @@ pub(crate) fn literal<T: Serialize>(value: &T) -> String {
     }
 }
 
+/// A full run's games: a matchup that counts no wins plays `clean_seeds` in either run (R10153000).
 fn full_seeds(matchup: Matchup) -> i32 {
-    AI_GATE.full_seeds[matchup]
+    match gate_needed(matchup, 1) {
+        Some(_) => AI_GATE.full_seeds,
+        None => AI_GATE.clean_seeds,
+    }
 }
 
-fn smoke_seeds() -> i32 {
-    AI_GATE.smoke_seeds
-}
-
-fn needed(matchup: Matchup, games: i32) -> i32 {
-    gate_needed(matchup, games) as i32
+fn smoke_seeds(matchup: Matchup) -> i32 {
+    match gate_needed(matchup, 1) {
+        Some(_) => AI_GATE.smoke_seeds,
+        None => AI_GATE.clean_seeds,
+    }
 }
 
 fn gate_seed(matchup: Matchup, n: i32) -> String {
@@ -230,13 +243,13 @@ fn is_turn_cap_draw(result: &Option<jackioh_engine::GameResult>) -> bool {
 
 /// One shard of a gate run: shard `index` of `count`, both 1-based.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct GateShard {
-    index: i32,
-    count: i32,
+pub(crate) struct GateShard {
+    pub(crate) index: i32,
+    pub(crate) count: i32,
 }
 
 /// The shard this process plays, from `--shard` or `JACKIOH_AI_GATE_SHARD` ("k/K", 1 ≤ k ≤ K), or none.
-fn gate_shard(raw: Option<&str>) -> Result<Option<GateShard>> {
+pub(crate) fn gate_shard(raw: Option<&str>) -> Result<Option<GateShard>> {
     let Some(raw) = raw else { return Ok(None) };
     if raw.trim().is_empty() {
         return Ok(None);
@@ -254,14 +267,14 @@ fn gate_shard(raw: Option<&str>) -> Result<Option<GateShard>> {
             Ok(Some(GateShard { index, count }))
         }
         _ => bail!(
-            "JACKIOH_AI_GATE_SHARD (--shard) must be \"k/K\" with 1 ≤ k ≤ K, not {}",
+            "--shard (or JACKIOH_AI_GATE_SHARD) must be \"k/K\" with 1 ≤ k ≤ K, not {}",
             serde_json::to_string(raw).unwrap_or_default()
         ),
     }
 }
 
 /// The game numbers (1-based) this process plays out of a run of `total`.
-fn games_to_play(total: i32, shard: Option<GateShard>) -> Vec<i32> {
+pub(crate) fn games_to_play(total: i32, shard: Option<GateShard>) -> Vec<i32> {
     let numbers = match shard {
         None => gate_shard_games(total, 1, 1),
         Some(shard) => gate_shard_games(total, shard.index, shard.count),
@@ -329,11 +342,12 @@ fn write_shard(
 }
 
 // gate merge: reads every shard's files in `dir` (default `ai-gate-shards/`) and holds each matchup to
-// what one unsharded `gate --full` would: every game 1..fullSeeds played once, `gateNeeded` won. The
+// what one unsharded `gate --full` would: every game 1..fullSeeds played once, `gateNeeded` won if it
+// counts wins. A file of a matchup the gate no longer plays is not read. The
 // shards already checked B31 and timed every perf decision (B42). A failure names the first problem.
 
 /// Every `.json` file under `dir`, recursively, in a stable (sorted) order.
-fn json_files(dir: &Path) -> Result<Vec<PathBuf>> {
+pub(crate) fn json_files(dir: &Path) -> Result<Vec<PathBuf>> {
     let mut found = Vec::new();
     let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)
         .with_context(|| format!("reading {}", dir.display()))?
@@ -351,8 +365,14 @@ fn json_files(dir: &Path) -> Result<Vec<PathBuf>> {
 }
 
 /// `scripts/failures.py`'s `GATE_WINS` parses this line (`findings.py` keys on it): change a fixed word there too.
-fn merge_report_line(name: &str, wins: usize, draws: usize, total: i32, needed: i32) -> String {
-    format!("[gate {name}] {wins} wins and {draws} turn-cap draws of {total}; {needed} wins needed")
+/// It must not match a matchup that counts no wins, which would file a missed count (R10153000).
+fn report_line(name: &str, wins: usize, draws: usize, total: i32, needed: Option<i32>) -> String {
+    match needed {
+        Some(needed) => {
+            format!("[gate {name}] {wins} wins and {draws} turn-cap draws of {total}; {needed} wins needed")
+        }
+        None => format!("[gate {name}] {total} games, held to clean play alone; no win counts"),
+    }
 }
 
 fn merge(dir: &Path) -> Result<()> {
@@ -369,7 +389,7 @@ fn merge(dir: &Path) -> Result<()> {
     for matchup in matchups() {
         let name = matchup_name(matchup);
         let total = full_seeds(matchup);
-        let needed = needed(matchup, total);
+        let needed = gate_needed(matchup, total);
         let mut games: Vec<&ShardGame> = Vec::new();
         for file in files.iter().filter(|file| file.matchup == name) {
             if file.total != total {
@@ -405,7 +425,7 @@ fn merge(dir: &Path) -> Result<()> {
 
         let wins = games.iter().filter(|game| game.won).count();
         let draws = games.iter().filter(|game| game.turn_cap_draw).count();
-        println!("{}", merge_report_line(&name, wins, draws, total, needed));
+        println!("{}", report_line(&name, wins, draws, total, needed));
 
         let list = |numbers: &[i32]| numbers.iter().map(i32::to_string).collect::<Vec<_>>().join(", ");
         if !missing.is_empty() || !doubled.is_empty() || !strays.is_empty() {
@@ -415,7 +435,7 @@ fn merge(dir: &Path) -> Result<()> {
                 list(&doubled),
                 list(&strays)
             ));
-        } else if (wins as i32) < needed {
+        } else if let Some(needed) = needed.filter(|needed| (wins as i32) < *needed) {
             let mut lost: Vec<&&ShardGame> = games.iter().filter(|game| !game.won).collect();
             lost.sort_by_key(|game| game.n);
             let lost = lost
@@ -640,21 +660,20 @@ fn check_binomial_tail() -> Result<()> {
     Ok(())
 }
 
-/// B28-B30: each gate needs the most wins an AI at the lowest rate its measurement supports reaches in
+/// B29: the gate needs the most wins an AI at the lowest rate its measurement supports reaches in
 /// 1 - falseAlarm of runs of that size (SPEC §9.9, R8719000).
 fn check_gate_rule() -> Result<()> {
-    for matchup in matchups() {
-        let rate = AI_GATE.measured[matchup].floor_rate();
-        let false_alarm = AI_GATE.false_alarm;
-        for games in [smoke_seeds(), full_seeds(matchup)] {
-            let needed = needed(matchup, games);
-            let label = format!("{}, {games} games: {needed}", matchup_name(matchup));
-            expect_that(binomial_tail(games, rate, needed) >= 1.0 - false_alarm, || {
-                format!("{label}: an AI as strong as measured fails more often than falseAlarm")
-            })?;
-            let tighter = binomial_tail(games, rate, needed + 1) < 1.0 - false_alarm;
-            expect_that(tighter, || format!("{label}: one more win would still pass"))?;
-        }
+    let matchup = Matchup::AiVsGreedy;
+    let rate = AI_GATE.measured.floor_rate();
+    let false_alarm = AI_GATE.false_alarm;
+    for games in [smoke_seeds(matchup), full_seeds(matchup)] {
+        let needed = gate_needed(matchup, games).context("ai-vs-greedy counts no wins")?;
+        let label = format!("{}, {games} games: {needed}", matchup_name(matchup));
+        expect_that(binomial_tail(games, rate, needed) >= 1.0 - false_alarm, || {
+            format!("{label}: an AI as strong as measured fails more often than falseAlarm")
+        })?;
+        let tighter = binomial_tail(games, rate, needed + 1) < 1.0 - false_alarm;
+        expect_that(tighter, || format!("{label}: one more win would still pass"))?;
     }
     Ok(())
 }
@@ -834,13 +853,10 @@ fn check_clean(run: &GateReport) -> Result<()> {
 /// The checks that read no game, per matchup.
 fn config_checks(matchup: Matchup) -> Vec<Result<()>> {
     match matchup_name(matchup).as_str() {
-        "ai-vs-random" => vec![
+        "ai-vs-greedy" => vec![
             check_game_config(matchup),
             check_binomial_tail(),
             check_gate_rule(),
-        ],
-        "ai-vs-greedy" => vec![
-            check_game_config(matchup),
             check_series(matchup),
             check_greedy_frozen(matchup),
         ],
@@ -853,12 +869,12 @@ fn matchup_games(matchup: Matchup, full: bool, games: Option<i32>) -> i32 {
     match games {
         Some(games) => games,
         None if full => full_seeds(matchup),
-        None => smoke_seeds(),
+        None => smoke_seeds(matchup),
     }
 }
 
 /// One matchup's gate file: its checks, then its run of `games` games (or its shard's share), judged
-/// against `gateNeeded` unless sharded, and B31 over every game. Answers the problems found.
+/// against `gateNeeded` unless sharded or uncounted, and B31 over every game. Answers the problems found.
 fn gate_matchup(
     matchup: Matchup,
     full: bool,
@@ -868,7 +884,7 @@ fn gate_matchup(
 ) -> Vec<String> {
     let name = matchup_name(matchup);
     let games = matchup_games(matchup, full, games_flag);
-    let needed = needed(matchup, games);
+    let needed = gate_needed(matchup, games);
     let played = games_to_play(games, shard);
     let shard_label = match shard {
         None => String::new(),
@@ -923,13 +939,17 @@ fn gate_matchup(
     }
     // Written to stdout, so a green gate still shows how it passed.
     println!(
-        "[gate {name}] {} wins and {} turn-cap draws of {games}; {needed} wins needed; {} search panics \
-         ({seconds:.1}s)",
-        run.wins,
-        run.turn_cap_draws,
+        "{}; {} search panics ({seconds:.1}s)",
+        report_line(
+            &name,
+            run.wins as usize,
+            run.turn_cap_draws as usize,
+            games,
+            needed
+        ),
         search_panics(&run)
     );
-    if run.wins < needed {
+    if let Some(needed) = needed.filter(|needed| run.wins < *needed) {
         problems.push(format!(
             "{name}: {} wins, {} turn-cap draws, {needed} needed; not won: {}",
             run.wins,
@@ -1137,7 +1157,7 @@ const YARDSTICK_DECKS: &str = include_str!("../../ai/tests/fixtures/yardstick-de
 
 /// Random-policy games on the gate's seeds, dealt `YARDSTICK_DECKS`.
 pub(crate) fn yardstick_configs() -> Result<Vec<MatchConfig>> {
-    let random = parse_matchup("ai-vs-random")?;
+    let random = Matchup::AiVsRandom;
     let decks: Vec<(Vec<String>, Vec<String>)> =
         serde_json::from_str(YARDSTICK_DECKS).context("yardstick-decks.json")?;
     Ok((1..=AI_GATE.calibration_games)
@@ -1436,33 +1456,31 @@ fn perf_gate(full: bool, shard: Option<GateShard>, judge_time: bool) -> Vec<Stri
 }
 
 fn measure_projected_floors(matchup: Matchup, rate: f64) -> [(i32, i32); 2] {
-    [smoke_seeds(), full_seeds(matchup)].map(|games| (games, gate_needed_with_rate(games, rate)))
+    [smoke_seeds(matchup), full_seeds(matchup)].map(|games| (games, gate_needed_with_rate(games, rate)))
 }
 
-/// Measures the AI's win rate on tuning deals (`AI_TUNING_SERIES`) in each of `played_matchups` (#4513):
+/// Measures the AI's win rate on tuning deals (`AI_TUNING_SERIES`) against greedy (#4513):
 /// wins, turn-cap draws, win rates with 95% Wilson intervals, and projected floor counts at the matchup's
 /// smoke and full sizes. Exits 1 only on unclean games (B31); judges no win-count floor.
-fn measure_matchups(played_matchups: Vec<Matchup>, games: usize) -> Result<()> {
+fn measure(matchup: Matchup, games: usize) -> Result<()> {
     let mut problems: Vec<String> = Vec::new();
     let played: Vec<i32> = (1..=games as i32).collect();
-    for matchup in played_matchups {
-        let name = matchup_name(matchup);
-        let started = Instant::now();
-        let run = play_measure_matchup(matchup, &played);
-        let seconds = started.elapsed().as_secs_f64();
-        if let Err(error) = check_report_series(&run, &played, AI_TUNING_SERIES) {
-            problems.push(format!("{name}: {error:#}"));
-        }
-        if let Err(error) = check_clean(&run) {
-            problems.push(format!("{name}: {error:#}"));
-        }
-        let (low, high) = jackioh_engine::wire::stats::wilson_interval(run.wins as i64, games as i64);
-        let [(smoke_games, smoke_floor), (full_games, full_floor)] = measure_projected_floors(matchup, low);
-        println!(
-            "[gate measure {name}] {} wins and {} turn-cap draws of {games}; rate: {:.3} (95% Wilson: [{:.3}, {:.3}]); needed: {smoke_games} -> {smoke_floor}, {full_games} -> {full_floor} ({seconds:.1}s)",
-            run.wins, run.turn_cap_draws, run.rate, low, high
-        );
+    let name = matchup_name(matchup);
+    let started = Instant::now();
+    let run = play_measure_matchup(matchup, &played);
+    let seconds = started.elapsed().as_secs_f64();
+    if let Err(error) = check_report_series(&run, &played, AI_TUNING_SERIES) {
+        problems.push(format!("{name}: {error:#}"));
     }
+    if let Err(error) = check_clean(&run) {
+        problems.push(format!("{name}: {error:#}"));
+    }
+    let (low, high) = jackioh_engine::wire::stats::wilson_interval(run.wins as i64, games as i64);
+    let [(smoke_games, smoke_floor), (full_games, full_floor)] = measure_projected_floors(matchup, low);
+    println!(
+        "[gate measure {name}] {} wins and {} turn-cap draws of {games}; rate: {:.3} (95% Wilson: [{:.3}, {:.3}]); needed: {smoke_games} -> {smoke_floor}, {full_games} -> {full_floor} ({seconds:.1}s)",
+        run.wins, run.turn_cap_draws, run.rate, low, high
+    );
     if problems.is_empty() {
         Ok(())
     } else {
@@ -1475,7 +1493,7 @@ fn flag_or_env(flag: Option<String>, variable: &str) -> Option<String> {
     flag.or_else(|| std::env::var(variable).ok())
 }
 
-/// `cargo jackioh gate …`: the three matchups and the perf gate, or `merge`, or the Duos gate.
+/// `cargo jackioh gate …`: the two matchups and the perf gate, or `merge`, or the Duos gate.
 pub fn run(args: Args) -> Result<()> {
     if args.duos {
         return crate::duos_gate::run(args.games);
@@ -1483,7 +1501,7 @@ pub fn run(args: Args) -> Result<()> {
     if args.measure {
         jackioh_cards::register_all();
         let games = args.games.unwrap_or(DEFAULT_MEASURE_GAMES);
-        return measure_matchups(args.matchup.map_or_else(matchups, |one| vec![one]), games);
+        return measure(args.matchup.unwrap_or(Matchup::AiVsGreedy), games);
     }
     if let Some(GateCommand::Merge { dir }) = args.command {
         if args.games.is_some() {
@@ -1527,9 +1545,9 @@ pub fn run(args: Args) -> Result<()> {
 #[cfg(test)]
 mod tests {
     //! The gates' smoke run: every check that reads no game, and each matchup's games held to
-    //! `gateNeeded(matchup, games)` and B31. ai-vs-random plays `SMOKE_GAMES`; the greedy and hard-vs-easy
-    //! smokes play the CLI smoke's `AI_GATE.smoke_seeds` (§9.9, R2977000) on the frozen fixture pool
-    //! (#1113); ai-vs-random keeps the live table, unrotated (`play_gate_unshifted`).
+    //! `gateNeeded(matchup, games)`, if it counts wins, and B31. Per pull request ai-vs-greedy plays
+    //! `SMOKE_GAMES` on the live table, unrotated (`play_gate_unshifted`); daily both matchups play the CLI
+    //! smoke's games (§9.9, R2977000) on the frozen fixture pool (#1113).
 
     use super::*;
     use jackioh_ai::{MatchRecord, SimPanic};
@@ -1561,7 +1579,7 @@ mod tests {
         let run = play(matchup, &played).report;
         check_report(&run, &played).unwrap();
         check_clean(&run).unwrap();
-        let needed = needed(matchup, games);
+        let needed = gate_needed(matchup, games).unwrap_or(0);
         assert!(
             run.wins >= needed,
             "{} wins, {} turn-cap draws, {needed} needed; not won: {}",
@@ -1580,7 +1598,7 @@ mod tests {
     #[test]
     fn games_flag_plays_games_one_to_n_on_the_1v1_path() {
         for matchup in matchups() {
-            assert_eq!(matchup_games(matchup, false, None), smoke_seeds());
+            assert_eq!(matchup_games(matchup, false, None), smoke_seeds(matchup));
             assert_eq!(matchup_games(matchup, true, None), full_seeds(matchup));
             assert_eq!(matchup_games(matchup, false, Some(1)), 1);
             assert_eq!(
@@ -1591,7 +1609,10 @@ mod tests {
                 games_to_play(matchup_games(matchup, false, Some(3)), None),
                 vec![1, 2, 3]
             );
-            assert!(needed(matchup, 1) <= 1, "{}", matchup_name(matchup));
+            assert!(
+                gate_needed(matchup, 1).is_none_or(|needed| needed <= 1),
+                "{matchup:?}"
+            );
         }
     }
 
@@ -1606,7 +1627,12 @@ mod tests {
         assert!(parse(&["--duos", "--games", "2"]).is_ok());
         assert!(parse(&["--measure", "--games", "2"]).is_ok());
         assert!(parse(&["--measure", "--matchup", "ai-vs-greedy"]).is_ok());
-        assert!(parse(&["--measure", "--matchup", "ai-vs-nobody"]).is_err());
+        for unmeasured in ["ai-vs-nobody", "ai-vs-random", "hard-vs-easy"] {
+            assert!(
+                parse(&["--measure", "--matchup", unmeasured]).is_err(),
+                "{unmeasured}"
+            );
+        }
         assert!(parse(&["--matchup", "ai-vs-greedy"]).is_err());
         for other in [&["--full"][..], &["--shard", "1/2"], &["--out", "dir"]] {
             let mut args = vec!["--games", "1"];
@@ -1687,10 +1713,10 @@ mod tests {
         check_gate_rule().unwrap();
     }
 
-    /// R4513000's rate needs all four games, a tuned outcome: under the pool probe Easy lost one (#7441).
+    /// R10153000: what every pull request plays of the AI's own whole games.
     #[test]
-    fn b28_b31_the_easy_ai_wins_against_the_random_policy_and_every_game_is_clean() {
-        smoke_with("ai-vs-random", SMOKE_GAMES, play_gate_unshifted);
+    fn b29_b31_the_easy_ai_wins_against_greedy_on_every_pull_request_and_every_game_is_clean() {
+        smoke_with("ai-vs-greedy", SMOKE_GAMES, play_gate_unshifted);
     }
 
     #[test]
@@ -1712,9 +1738,9 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "daily: a gate matchup's smoke games; `gate --full` plays it at full size daily, and b28_b31 keeps a smoke matchup per pull request"]
+    #[ignore = "daily: a gate matchup's smoke games; `gate --full` plays it at full size daily, and b29_b31_the_easy_ai_wins_against_greedy_on_every_pull_request_and_every_game_is_clean plays a smaller greedy smoke"]
     fn b29_b31_the_easy_ai_wins_against_the_greedy_baseline_and_every_game_is_clean() {
-        smoke_fixture("ai-vs-greedy", smoke_seeds());
+        smoke_fixture("ai-vs-greedy", smoke_seeds(Matchup::AiVsGreedy));
     }
 
     #[test]
@@ -1734,24 +1760,22 @@ mod tests {
     /// brief or R4132001 named, and an AI as strong as measured passes.
     #[test]
     fn r4132001_r4513000_r8719000_every_count_comes_from_the_measurement_and_none_from_a_set_share() {
-        for matchup in matchups() {
-            let measured = AI_GATE.measured[matchup];
-            assert!(
-                measured.games >= DEFAULT_MEASURE_GAMES as i32,
-                "{matchup:?}: {measured:?}"
-            );
-            let full = full_seeds(matchup);
-            let asked = needed(matchup, full);
-            assert_eq!(asked, gate_needed_with_rate(full, measured.floor_rate()));
-            let point = f64::from(measured.wins) / f64::from(measured.games);
-            assert!(binomial_tail(full, point, asked) >= 1.0 - AI_GATE.false_alarm);
-        }
+        let measured = AI_GATE.measured;
+        assert!(measured.games >= DEFAULT_MEASURE_GAMES as i32, "{measured:?}");
+        let full = full_seeds(Matchup::AiVsGreedy);
+        let asked = gate_needed(Matchup::AiVsGreedy, full).unwrap();
+        assert_eq!(asked, gate_needed_with_rate(full, measured.floor_rate()));
+        let point = f64::from(measured.wins) / f64::from(measured.games);
+        assert!(binomial_tail(full, point, asked) >= 1.0 - AI_GATE.false_alarm);
     }
 
+    /// B31 on Hard against Easy: every game is clean, and none is counted as a win since R10153000. The name,
+    /// older than that ruling, still says "wins": `.github/ci/daily-times.toml` keys this test's runner time by
+    /// it, and the bot selftest fails on a key no daily test bears, so the name changes only with that key.
     #[test]
-    #[ignore = "daily: a gate matchup's smoke games; `gate --full` plays it at full size daily, and b28_b31 keeps a smoke matchup per pull request"]
+    #[ignore = "daily: a gate matchup's smoke games; `gate --full` plays it at full size daily, and b29_b31_the_easy_ai_wins_against_greedy_on_every_pull_request_and_every_game_is_clean plays a smaller greedy smoke"]
     fn b30_b31_the_hard_ai_wins_against_itself_on_easy_and_every_game_is_clean() {
-        smoke_fixture("hard-vs-easy", smoke_seeds());
+        smoke_fixture("hard-vs-easy", smoke_seeds(Matchup::HardVsEasy));
     }
 
     #[test]
@@ -1931,11 +1955,11 @@ mod tests {
     }
 
     #[test]
-    fn merge_report_line_matches_gate_wins_reader() {
-        let line = merge_report_line("ai-vs-random", 7, 1, 10, 6);
+    fn r10153000_the_report_line_matches_gate_wins_only_for_a_matchup_that_counts_wins() {
+        let line = report_line("ai-vs-greedy", 7, 1, 10, Some(6));
         assert_eq!(
             line,
-            "[gate ai-vs-random] 7 wins and 1 turn-cap draws of 10; 6 wins needed"
+            "[gate ai-vs-greedy] 7 wins and 1 turn-cap draws of 10; 6 wins needed"
         );
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let triage = std::fs::read_to_string(root.join("scripts/failures.py")).expect("failures.py reads");
@@ -1949,21 +1973,27 @@ mod tests {
         let reader = regex::Regex::new(pattern).expect("GATE_WINS compiles");
         for sample in [
             line.as_str(),
-            "[gate ai-vs-random] 7 wins and 1 turn-cap draws of 10; 6 wins needed; 0 search panics (12.3s)",
+            "[gate ai-vs-greedy] 7 wins and 1 turn-cap draws of 10; 6 wins needed; 0 search panics (12.3s)",
         ] {
             let matched = reader
                 .captures(sample)
                 .unwrap_or_else(|| panic!("GATE_WINS matches {sample}"));
             assert_eq!(
                 [&matched[1], &matched[2], &matched[3], &matched[4]],
-                ["ai-vs-random", "7", "10", "6"],
+                ["ai-vs-greedy", "7", "10", "6"],
                 "{sample}"
             );
         }
+        let uncounted = report_line("hard-vs-easy", 0, 0, 4, None);
+        assert_eq!(
+            uncounted,
+            "[gate hard-vs-easy] 4 games, held to clean play alone; no win counts"
+        );
+        assert!(!reader.is_match(&uncounted));
     }
 
     #[test]
-    fn merge_holds_the_shards_together_and_names_a_missing_or_doubled_game() {
+    fn r10153000_merge_holds_the_shards_together_and_names_a_missing_or_doubled_game() {
         let dir = std::env::temp_dir().join(format!("jackioh-gate-merge-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("nested")).unwrap();
@@ -2002,8 +2032,36 @@ mod tests {
         }
         merge(&dir).unwrap();
 
+        // R10153000: hard-vs-easy may lose every game but must play each, and an old random shard is not read.
+        write(
+            dir.join("ai-vs-random-1-of-1.json"),
+            &shard_of("ai-vs-random", 100, &[1], false),
+        );
+        let hard: Vec<i32> = (1..=AI_GATE.clean_seeds).collect();
+        let (first, second) = hard.split_at(hard.len() / 2);
+        let second_half = dir.join("nested").join("hard-vs-easy-2-of-2.json");
+        write(
+            dir.join("hard-vs-easy-1-of-2.json"),
+            &shard_of("hard-vs-easy", AI_GATE.clean_seeds, first, false),
+        );
+        write(
+            second_half.clone(),
+            &shard_of("hard-vs-easy", AI_GATE.clean_seeds, second, false),
+        );
+        merge(&dir).unwrap();
+        write(
+            second_half.clone(),
+            &shard_of("hard-vs-easy", AI_GATE.clean_seeds, &second[1..], false),
+        );
+        let error = merge(&dir).unwrap_err().to_string();
+        assert!(error.contains("hard-vs-easy: games missing [3]"), "{error}");
+        write(
+            second_half,
+            &shard_of("hard-vs-easy", AI_GATE.clean_seeds, second, false),
+        );
+
         // A game played twice fails the merge and is named.
-        let name = MATCHUP_NAMES[0];
+        let name = "ai-vs-greedy";
         let total = full_seeds(parse_matchup(name).unwrap());
         write(
             dir.join(format!("{name}-extra.json")),
@@ -2015,25 +2073,20 @@ mod tests {
     }
 
     #[test]
-    fn measure_projects_floors_at_each_matchups_smoke_and_full_sizes() {
-        for matchup in matchups() {
-            let projected = measure_projected_floors(matchup, AI_GATE.measured[matchup].floor_rate());
-            assert_eq!(
-                projected.map(|(games, _)| games),
-                [smoke_seeds(), full_seeds(matchup)]
-            );
-        }
+    fn measure_projects_floors_at_the_smoke_and_full_sizes() {
+        let projected = measure_projected_floors(Matchup::AiVsGreedy, AI_GATE.measured.floor_rate());
+        assert_eq!(projected, [(20, 14), (50, 37)]);
     }
 
     #[test]
-    fn r4513000_one_ai_vs_random_tuning_game_is_clean_and_every_matchup_has_tuning_seeds() {
+    fn r4513000_one_tuning_game_is_clean_and_every_matchup_has_tuning_seeds() {
         jackioh_cards::register_all();
         let played = [1];
-        let run = play_measure_matchup(Matchup::AiVsRandom, &played);
+        let run = play_measure_matchup(Matchup::AiVsGreedy, &played);
         check_report_series(&run, &played, AI_TUNING_SERIES).expect("report matches tuning series");
         check_clean(&run).expect("tuning series game must be clean");
 
-        for matchup in matchups() {
+        for &matchup in Matchup::ALL {
             let seed = game_config(matchup, 1, AI_GATE_BUDGET, AI_TUNING_SERIES).seed;
             assert_eq!(seed, format!("{AI_TUNING_SERIES}:{}:1", matchup_name(matchup)));
             assert!(!seed.starts_with(AI_GATE.seed_series), "gate seed: {seed}");
@@ -2041,7 +2094,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "daily: all three tuning matchups; r4513000_one_ai_vs_random_tuning_game_is_clean_and_every_matchup_has_tuning_seeds keeps the common route and every tuning seed per pull request"]
+    #[ignore = "daily: two tuning games of each gate matchup; r4513000_one_tuning_game_is_clean_and_every_matchup_has_tuning_seeds keeps the common route and every tuning seed per pull request"]
     fn r4513000_measure_gate_tuning_series_is_clean() {
         jackioh_cards::register_all();
         let played = [1, 2];

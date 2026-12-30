@@ -4737,6 +4737,16 @@ mod resend {
         assert_eq!((listed(&app, &ada, "seeks").await, listed(&app, &ada, "games").await), (0, 1));
     }
 
+    /// Unspecified: R9566000 has a resend answered as the first was, and says nothing of a seek closed since.
+    #[tokio::test]
+    async fn a_seek_sent_again_with_its_key_once_canceled_answers_as_it_did_and_opens_none() {
+        let (app, ada, _bo) = two_friends().await;
+        let first = seek(&app, &ada, KEY, 3).await;
+        api_expect(204, &app, "DELETE", &seek_path(&first.1), &ada.token, Value::Null).await;
+        assert_eq!(seek(&app, &ada, KEY, 3).await, first);
+        assert_eq!(listed(&app, &ada, "seeks").await, 0);
+    }
+
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn r9566000_two_seeks_at_once_with_one_key_start_one_game() {
         let (app, ada, bo) = two_friends().await;

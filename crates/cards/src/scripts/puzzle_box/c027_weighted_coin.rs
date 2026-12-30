@@ -14,20 +14,22 @@ fn weighs(weight: CoinWeight) -> Script {
     }
 }
 
-fn next_coin(ctx: &ConditionContext<'_>) -> PreviewValue {
+/// The order the two sides come in from here, 1 the next coin's: a number, so no language has a word to miss.
+fn coming(ctx: &ConditionContext<'_>) -> Vec<PreviewValue> {
     let tails = ctx.self_.memory.get(TAILS_NEXT_KEY).and_then(Value::as_bool) == Some(true);
-    PreviewValue {
-        label: "starting with heads".into(),
-        value: i32::from(!tails),
-        display: Some(if tails { "next: tails" } else { "next: heads" }.into()),
+    let order = |label: &str, waits: bool| PreviewValue {
+        label: label.into(),
+        value: 1 + i32::from(waits),
+        display: None,
         ids: None,
-    }
+    };
+    vec![order("heads", tails), order("tails", !tails)]
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
         base: Script {
-            preview: Some(condition_hook(|ctx| vec![next_coin(&ctx)])),
+            preview: Some(condition_hook(|ctx| coming(&ctx))),
             ..weighs(CoinWeight::InTurns)
         },
         radiant: weighs(CoinWeight::YoursHeads),
@@ -88,7 +90,8 @@ mod tests {
         let shown = |s: &Scenario| {
             let coin = s.card(ID).clone();
             let read = preview_of(s.state(), &coin, P1, ConditionZone::Field).expect("a preview");
-            read[0].display.clone().expect("a word")
+            assert!(read.iter().all(|entry| entry.display.is_none()), "a word here reads in English everywhere");
+            read.into_iter().map(|entry| (entry.label, entry.value)).collect::<Vec<_>>()
         };
         let mut read = vec![shown(&s)];
         for lane in 1..=2 {
@@ -96,7 +99,8 @@ mod tests {
             s.play(BET, pick::targets(pick::instance(&unit)));
             read.push(shown(&s));
         }
-        assert_eq!(read, ["next: heads", "next: tails", "next: heads"]);
+        let order = |heads, tails| vec![("heads".to_string(), heads), ("tails".to_string(), tails)];
+        assert_eq!(read, [order(1, 2), order(2, 1), order(1, 2)]);
     }
 
     #[test]

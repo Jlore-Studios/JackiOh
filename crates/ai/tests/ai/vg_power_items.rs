@@ -78,7 +78,7 @@ fn r7981000_hard_plays_sorrow_blade_to_kill_a_unit_its_first_strike_survives() {
     // A 5/5 the Blade's 9 kills, its First Strike keeping it from striking back.
     let state = board(
         "vg-power-sorrow-blade",
-        json!({ "hand": [SORROW_BLADE], "mana": 4 }),
+        json!({ "hand": [SORROW_BLADE], "mana": 5 }),
         json!({ "field": [{ "def": "stand-in (0) 2/2", "lane": 3, "statsOverride": { "attack": 5, "health": 5 } }] }),
     );
     let blade = instance_of(&state, SORROW_BLADE);

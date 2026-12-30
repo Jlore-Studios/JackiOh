@@ -125,7 +125,7 @@ Nerf can say which way to move it (R902).
 | meditativeplus-021 | Harmony Spirit | 3 |
 | stinkyscape-004-5 | 1v1 Final Destination | 1 |
 | stinkyscape-046 | Circadian Halfcycler | 3 |
-| stinkyscape-116 | Megabase | 10, 20, 40, 10000 |
+| stinkyscape-116 | Megabase | 8, 16, 32, 100, 200 |
 | traininggrounds-034 | Dino-size | 10, 20 |
 
 ### A term of a formula
@@ -151,7 +151,7 @@ number.
 | felinorsvshumans-091 | KY's Log Exp of the FFT | 2 |
 | stinkyscapeplusplus-023 | Probe Swarm | 1 |
 | vainglorious-062-1 | Second Jolt | twice |
-| vaingloriousplus-012 | Midnight Tumulation | 0, 1, 2, 4, 7, 11, 16, 8, 14, 22, 32 |
+| vaingloriousplus-012 | Midnight Tumulation | 0, 1, 3, 6, 10, 2, 12, 20 |
 
 ### Double, triple and half
 
@@ -201,7 +201,6 @@ around the number, and moving it would break the card.
 | classicplus-053 | Book of Tokens | 1 |
 | classicplus-062 | KY's Papaya | 4, 2, 3 |
 | meditative-022-1 | Fortify Mind | three |
-| meditative-097-7 | The Great Wall | 3 |
 | meditative-102 | Catboy Maid SSR+ | 1 |
 | meditativeplus-024 | Bob, Wisconsin's Strongest Soldier | 1 |
 | meditativeplus-025 | KY's Intuition | 3 |
@@ -220,7 +219,7 @@ around the number, and moving it would break the card.
 | felinorsvshumans-034 | Half-True Craft a Card | 2, 3 |
 | felinorsvshumans-074-1 | Yile, Acceleration Supremacist Prime | 2, four |
 | felinorsvshumans-081 | Old-Timer Catboy | 1, 2, 3 |
-| felinorsvshumans-112 | Jilliax Deluxe | 0, four |
+| felinorsvshumans-112 | Jilliax Deluxe | four |
 | felinorsvshumans-131 | Plagiarized: Pattern Recognition | two |
 | felinorsvshumans-150 | Plagiarized: Merge Conflict | two |
 | felinorsvshumans-171 | Plagiarized: Deep Crawler | three |
@@ -229,7 +228,6 @@ around the number, and moving it would break the card.
 | vainglorious-049 | Drake Breeder | two |
 | vainglorious-054 | Viola | 3 |
 | vainglorious-067 | Vox | twice |
-| vainglorious-071 | Mr. Wide | 3 |
 | vainglorious-097-2 | Mimicked Deathstalker | two |
 | vainglorious-106 | Lyra | 8 |
 | vainglorious-152 | Lorelai | 2 |
@@ -344,7 +342,8 @@ The menu's own rows tune them where they stand (R482).
 
 ### What the Battlegrounds shop pays
 
-The shop's rule counts and pays between combats. A Buff lasts one combat and never reaches it.
+The shop's rule counts and pays between combats, or as the warband is built for one. A Buff lasts one combat and
+never reaches it.
 
 | id | card | numbers |
 |---|---|---|
@@ -352,18 +351,24 @@ The shop's rule counts and pays between combats. A Buff lasts one combat and nev
 | battlegrounds-015 | Plagiarized: Spark Plug | 1, 2 |
 | battlegrounds-020 | Gatling Pea | 1, 2 |
 | battlegrounds-022 | Keymaster Keenus | 3, 6 |
-| battlegrounds-025 | Plagiarized: Group Project | 1, 2 |
+| battlegrounds-025 | Plagiarized: Group Project | 2, 4 |
 | battlegrounds-027 | Coupon Clipper | 1, 2, 4 |
 | battlegrounds-028 | Exchange Student | 2, 4 |
 | battlegrounds-030 | RR-5000 | 2, 4 |
 | battlegrounds-036 | Mulch Muncher | 1, 2 |
-| battlegrounds-040 | Alpha's Understudy | 1, 2 |
+| battlegrounds-040 | Alpha's Understudy | 1, 2, 4 |
 | battlegrounds-042 | Salvage Tug | 2 |
 | battlegrounds-051 | Shadowstep | 2 |
 | battlegrounds-056 | Plagiarized: Compute Cluster | 1, 2, 4 |
 | battlegrounds-062 | Insurance Fraud | 1, 2, 4, 8 |
 | battlegrounds-064 | Frequent Buyer Card | 2, 5 |
 | battlegrounds-065 | Rain Check | 1, 2 |
+| battlegrounds-070 | Medina Outfitter | 1, 2 |
+| battlegrounds-073 | Commander of the Guard | 3 |
+| battlegrounds-074 | Old-Timer Catboy | 1, 2 |
+| battlegrounds-078 | Jlockeed's Spacerace Propaganda | 1, 2 |
+| battlegrounds-081 | Lane Eater | 2, 4 |
+| battlegrounds-082 | Grumpjaw | 2 |
 
 ### The number KY's Constant is named for
 

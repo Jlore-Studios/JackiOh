@@ -13,6 +13,7 @@ import {
   writeCardSettings,
   type CardSettings,
 } from "../cards/settings.ts";
+import { readEmoteSlots, subscribeEmoteSlots, writeEmoteSlots } from "../emotes/picked.ts";
 import { getChosenFxSettings, setFxSettings, subscribeFxSettings, type FxSettings } from "../fx/settings.ts";
 import type { PlayerSettingValue } from "../net/api.ts";
 import { readSettings, subscribeSettings, writeSettings, type Settings } from "./store.ts";
@@ -93,8 +94,16 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     id: "cosmetics",
     read: () => flat(readCosmetics()),
     apply: (values) => {
-      writeCosmetics(values);
+      // R10040000: a group with no favorite is one that was cleared, so it clears this device's.
+      writeCosmetics({ ...values, portrait: values["portrait"] ?? null });
     },
     subscribe: subscribeCosmetics,
+  },
+  {
+    // R10041001: the picked hand of emotes, whole; no slot at all is no pick.
+    id: "emotes",
+    read: () => flat(readEmoteSlots()),
+    apply: writeEmoteSlots,
+    subscribe: subscribeEmoteSlots,
   },
 ];

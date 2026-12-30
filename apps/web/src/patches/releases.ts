@@ -163,7 +163,10 @@ export const RELEASES: readonly Release[] = [
     technical: [
       "An X of up to five values is picked from cards; the stepper is for six or more.",
       "The menus are easier to read: larger white words on plain dark buttons, a Play screen that shows each mode when you pick it, and the time left on what resets.",
+      "Every way to play has its own scene and its own words, on the Play screen, behind its screens and while you wait for an opponent.",
       "A Heroic card's ability pops up with its name and words as it is used, one at a time when Mighty.",
+      "The Shop is one wood and brass cabinet: round section buttons, packs that stand out of their tiles, and a row for each set.",
+      "A pack's page in the Shop stands the packs you are buying on a stage in the set's colors, up to five.",
     ],
   },
 ];

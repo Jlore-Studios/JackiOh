@@ -1376,6 +1376,8 @@ pub fn tag_short(tag: Tag) -> &'static str {
         Tag::Minion => "Mnn",
         Tag::Trace => "Trc",
         Tag::RollLock => "Roll",
+        Tag::Beast => "Bst",
+        Tag::Fleet => "Flt",
         Tag::Token => "Tkn",
     }
 }

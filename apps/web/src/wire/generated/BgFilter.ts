@@ -27,7 +27,7 @@ noToken?: boolean,
  */
 text?: boolean, 
 /**
- * Stands on that lane, from 1.
+ * Stands on that lane, from 1, in front.
  */
 lane?: number, 
 /**

@@ -16,7 +16,8 @@ Chrome and Edge 111, Firefox 114, Safari and iOS 16.4, and newer: Vite's default
 
 A browser too old to run it is told so (R9591000). `public/old-browser.js`, a plain ES5 script of the
 site's own (the CSP refuses inline ones) that every page runs before the entry script, shows one line,
-in English or Chinese, when something has failed in a way an old browser causes and the client still has
+in the reader's language when the game has it switched on and in English otherwise, when something has
+failed in a way an old browser causes and the client still has
 not started a few seconds later. A slow connection, a failed download or an error of ours in a current
 browser shows nothing. It stays ES5 (`src/net/old-browser.test.ts`), and `eslint.config.js` bans regex
 lookbehind in the client and the Worker, which stops a whole file from parsing before Safari 16.4.
@@ -70,7 +71,7 @@ the Fontsource packages and to what an English or Chinese reader is shown). Each
 `font-display: swap` behind a metric-matched local fallback, so text measures the same before and
 after a face lands, and `cards/fit.ts` refits every mounted box once `document.fonts` reports
 `loadingdone`. A font file's name carries its version, since `/fonts/*` is cached for a year
-(`public/_headers`, held by `net/cloudflare-config.test.ts`). A number that changes in place or stands in a column (the clock, a count, a price, a wallet, a bar, a rank, a stats table) takes `font-variant-numeric: tabular-nums`; headings and dialog and toast titles balance their lines and paragraphs wrap pretty (`index.css`, `text-wrap-style`); a card face takes neither, since `cards/fit.ts` measures its text (`src/typography.test.ts`).
+(`public/_headers`, held by `net/cloudflare-config.test.ts`). Dependabot leaves the two packages alone; to take a new version, bump both in `package.json`, copy their files to `public/fonts` under the new version's name with their licenses, rename them wherever `git grep` finds the old name, and rerun `scripts/font-fallbacks.py`. A number that changes in place or stands in a column (the clock, a count, a price, a wallet, a bar, a rank, a stats table) takes `font-variant-numeric: tabular-nums`; headings and dialog and toast titles balance their lines and paragraphs wrap pretty (`index.css`, `text-wrap-style`); a card face takes neither, since `cards/fit.ts` measures its text (`src/typography.test.ts`).
 
 The logo is `public/brand`: the mark (two fanned cards, a gold J), the wordmark beside it or under it,
 the stacked logo and the mark alone each on the tavern's wood, and opaque app icons, as SVGs, which a screen shows (smaller, and sharp at any size). Their PNGs are in
@@ -495,7 +496,11 @@ render, so it never blocks.
 player's own input (CLAUDE.md rule 7); the engine sends nothing new. A card played from the hand flies on an
 arc to its tile (the effects layer's stand-in, `fx/stage.ts`), starting where a drag let go
 (`game/drag/landing.ts` `dropPointOfTestid`) and turned toward the tile (`--fx-rot`), inside the play row's own
-time. A deck riffles once per action, after its last `shuffledIn` or `traded` (`game/animations.ts`
+time. A played Unit charges first (`game/unitCharge.ts`, R10183000): the card swells and lights up for
+`UNIT_CHARGE_MS` (`game/damageFeel.ts`) while its picture comes out of the frame, then flies the same arc and lands
+on the slam beat; Large and heavier tiers wash dust into the neighboring lanes. The charge is one length for every
+Unit, shrinks with the effects speed and the burst budget, and stays off under reduced motion and with the effects
+off. A deck riffles once per action, after its last `shuffledIn` or `traded` (`game/animations.ts`
 `riffleEntries`, `RIFFLE_MS`, drawn by `Board.tsx`'s `pile-riffle` leaves); a mulligan's returned cards fly from
 their hand into it. The opening hand (a game whose first view is in the mulligan phase, `game/opening.ts`) is
 dealt a card at a time from the deck, `DEAL_STAGGER_MS` apart, the opponent's as backs; a tap ends it and goes
@@ -510,6 +515,31 @@ each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`hap
 (R201); `game/cardMotion.ts` gives the level: reduced motion is `still` (every move snaps to its end, no flight, no
 deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `full`. `Game.tsx` writes it as
 `data-card-motion` and board.css reads it.
+
+**A drawn card is shown large** (R10185000, #10185). Your own draw crosses from the deck to the hand as a card,
+turning face up and grown large enough to read, right of the field (centered above the hand on a phone held upright),
+`DRAW_REVEAL_OUT_MS` out, `DRAW_REVEAL_HOLD_MS` held and `DRAW_REVEAL_HOME_MS` home at speed 1. `game/drawReveal.ts`
+marks the `drawn` entries the queue plans (never an opponent's, a burn, a cast on draw or a mulligan's replacements,
+and none below `full` card motion), the `flight` motif then flies no card back, and `game/DrawReveal.tsx` draws the
+card from the entry's `start` signal. It answers nothing, so the entry stays 250 ms and the board stays live under it;
+the card's hand slot is unseen (`data-draw-reveal`) until it lands, and a press, or the pointer or focus on that
+slot, ends it at once (no key does, R2126000). Several
+draws fan out, `DRAW_REVEAL_FAN_SHARE` of a card apart.
+
+**The board's other moments** (R10186000, #10186; `docs/moments/README.md` has the table against Hearthstone's).
+The opponent's own play stays held up `SHOWCASE_LINGER_MS` past `SHOWCASE_HOLD_MS`: for that time the showcase drops
+`data-showcase`, so the AI and the coach go on, and the next play takes its place at once. A phone, a cast, a Trap and
+anything below full card motion keep to the hold. `waveEntries` (`game/animations.ts`) plays `WAVE_MIN` or more copies
+one source summons in a row as the first landing and one entry (`wave`) for the rest: they land on one beat
+(`slamFor`) with one shake, one thud and no second line. A win's scrim (`.result-scrim`) takes the board's color with a
+`backdrop-filter`, never a `filter` on `.game` or `.board`, which would re-anchor their fixed children, and its panel
+shows the viewer's own portrait.
+
+**A chain of effects reads as its cause, then its effects** (R8519000–R8519004). `Game.tsx` hands the runner each new event's cause
+(`view.causes`), and `game/causes.ts` works out from them which card each entry answers, how deep it nests and how long its beat holds;
+the runner (`game/animations.ts`) plays the beats as entries of their own, with no events, so whatever listens to it must accept one.
+`game/CauseMarks.tsx` outlines the cause and its targets, `showcase/CardShowcase.tsx` holds up a cause the board has no place for, and
+`fx/motifs/causeLink.ts` draws the links, which alone go with the effects off or under reduced motion. The constants are in `causes.ts`.
 
 **A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
 account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
@@ -772,6 +802,12 @@ test's seed at run time instead of pinning one a card change re-deals (#2569); a
 the board mounted inside the shipped catalog. `src/test/helpers.test.ts` fails any test file that
 defines its own `settle`, `withCatalog`, `renderBoard` or `ensurePointerEvent` (#2215).
 
+What a first visit downloads is held to a gzip limit, and to what must stay out of it, by `net/first-load.test.ts` (#3499).
+Half of it reads the built client in `dist/`, as `net/check-assets.test.ts` does, through `src/test/builtClient.ts`: with no
+build here those tests skip, and `pnpm --dir apps/web build:e2e` makes one. In CI `web (client build)` runs both files on the
+client it builds, where a missing build fails them; a test that needs the build imports that helper and joins them there
+(`src/test/builtClient.test.ts`).
+
 `scripts/github-releases.ts` prints every shipped version's GitHub release as JSON (`src/patches/github.ts`:
 the Patch notes page as Markdown, a pre-release while only staging has the version), which
 `.github/workflows/releases.yml` publishes. It loads the WebAssembly module from `src/wasm/pkg` (a card's
@@ -932,8 +968,10 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
                         read keeping SERIES_POLL_SECONDS for the ticket (R3207000, R3207003)
 routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, line, time, needs, testid, action
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
-routes/PlayDetail.tsx   R9987000: what the picked card is, its art (`PLAY_ART`), words, facts and one button, in the
+routes/PlayDetail.tsx   R9987000: what the picked card is, its picture, words, facts and one button, in the
                         panel beside the cards from 900 px and in the dialog a tap opens under it
+modes/                  R10049000: a way to play's rendered scene (`ModeArt`; `ModeScene` behind its own screens, by
+                        `scenes.ts`'s paths; `scripts/mode-art/` makes the files), and R10049001's `WaitingLine`
 plaque/                 R9987001: `Plaque`, a menu's button in the `button-plaque` role (name, emblem, lines, tag), and
                         R9987002's `ResetTag` and `ResetLine`, "Resets in 8h 12m"
 resetClock.ts           R9987002: the time to the next UTC day or Assault week in its two largest units, redrawn
@@ -1048,7 +1086,10 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         (collection/CosmeticsFilters.tsx, cosmeticsBrowse.ts) (and a pack reveal's Equip,
                         collection/EquipButton.tsx, R1955000): the playmat, backdrop and card back as preview
                         tiles (collection/AccountCosmeticTiles.tsx), on the same store and `cosmetics` settings
-                        group as before (R633), with no list of what the account owns (R2731000) and no
+                        group as before (R633), and the hand of emotes under its Emotes tab
+                        (collection/EmoteHandPicker.tsx over emotes/picked.ts, the `emotes` settings group,
+                        R10041001; the Settings panel's Emotes tab, settings/EmotesSection.tsx, draws it too;
+                        nothing to press until the ownership is read, collection/AccountCosmeticsRead.tsx), with no list of what the account owns (R2731000) and no
                         defaults of every card, so a card with no pick
                         of its own wears its kind's default (R1953001); a card of the Cards tab opens large
                         wearing its own picks
@@ -1084,7 +1125,9 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         the faces wear the pick (R3013002);
                         collection/
                         holds the panels (OwnedCards, WalletPanel, TracksPanel), their
-                        model and CosmeticLook.tsx, a cosmetic's look in the reveals and the shop's rows;
+                        model, CosmeticLook.tsx, a cosmetic's look in the reveals and the shop's rows, and
+                        CosmeticPreview.tsx, one tried before it is owned: a hero's entrance and lines, an emote
+                        played, a picture in the frame worn (R10042003), here and in the Shop;
                         every one renders the server's answers and decides nothing (rule 7)
 routes/stats.tsx        /stats (§9.11, R654). Its Grid views (the Cards tab's and Experimental's) are drawn by
                         stats/VirtualGrid.tsx, virtual as the Collection's grid is (#8886): only the rows near the
@@ -1099,10 +1142,12 @@ routes/QuestsPanel.tsx  /collection's Progress tab's quests (§14.9) from GET /a
 routes/NewsPanel.tsx    the landing's news (§14.13, #2875) from GET /api/news: the live entries, newest first (R2875001),
                         each with its reward in words (R2875003) and Claim, POST /api/news/:id/claim, a spend sent
                         once (R2875000); the bookmark's count is the entries the server says are unclaimed (R2875002)
-routes/shop.tsx         /shop (#1577, #1580, #5816, R1580000): the card pack storefront in its own dark frame
-                        (`shop/storefront.css`): the top bar (`shop/StorefrontTopBar.tsx`), the category nav
+routes/shop.tsx         /shop (#1577, #1580, #5816, R1580000): the card pack storefront, one cabinet of wood and brass
+                        that stands still while its section changes (R10187000, `shop/storefront.css`): the top bar (`shop/StorefrontTopBar.tsx`), the category nav
                         (`shop/StorefrontNav.tsx`: Featured, Card packs, Cosmetics and Tokens, chosen by `?c=`,
-                        `shop/storefront.ts`; a left rail on desktop, a tab strip on a phone), and the four
+                        `shop/storefront.ts`; a medallion each (`shop/medallions.tsx`), a left rail on desktop, a row on a phone; a new
+                        category needs its drawing there), Card packs in a row per set family (`packRows` in
+                        `shop/shop.ts`), prices and the balance on a plate with `economy/JloreMark.tsx`, and the four
                         categories' panels, all kept mounted with the inactive ones hidden, each folding the
                         answer of a spend (a buy's, an opening's) that it shows, and the page reading the rest
                         once, when the opening scene closes (R3211000), and at its foot one "Odds & pity" link to
@@ -1111,8 +1156,9 @@ routes/shop.tsx         /shop (#1577, #1580, #5816, R1580000): the card pack sto
 routes/purchases.tsx    /purchases (#1665, R1665000): the Purchases disclaimer, public, linked from the site
                         footer (routes/SiteFooter.tsx) and the foot of /shop; with a session, the odds tables
                         (card packs, duplicates with the global roll's column (R1661001), cosmetic packs) GET
-                        /api/packs and GET /api/cosmetic-packs state, and the pity table with the account's
-                        counters, shown as the server answers them (a zero rate as a dash); both reads go through
+                        /api/packs and GET /api/cosmetic-packs state, the chance of each new kind there and what the featured
+                        section and the bundles cost (GET /api/shop, R10042000, R10042001), and the pity table with the account's
+                        counters, shown as the server answers them (a zero rate as a dash); every read goes through
                         `withSession`, so a 401 renews the session once (R194); a visitor sees the disclaimer
                         and a link to sign in
 economy/                #1651: the economy's shared pieces: `wallet.ts`, the balance the Jlore pill shows
@@ -1153,14 +1199,19 @@ packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, �
                         pack of the kind is open, shown a pack at a time, R3212000, R7052000), its token bars
                         pinned at the top from the answer and played once every card shows
                         (economy/OpeningBars.tsx, R1953000); the pity counters and the odds are on
-                        /purchases, not here (R1665000); the scene: its top crimp tracks the pointer and commits
-                        the one spend only at its tear threshold, using shared SFX and haptics, then finishes
-                        independently and shivers open for a late answer while an early release or refusal
-                        reseals it; click, Enter and Space keep the canned tear, and Reduce motion keeps the
-                        answer-gated instant path (R5568000); the best rarity tints the glow only from the
-                        answer, cards turn one at a time (Epic and above on a hold), and the scene keeps its
+                        /purchases, not here (R1665000); the scene is a room (R10189000, `PackAltar.tsx`, `altar.css`):
+                        the held packs in a tray and an altar, where placing the pack by a drag, a tap, Enter
+                        or Space is the one spend; it rests there while the server answers, then tears by
+                        itself or under the finger, waits open for a late answer, and reseals on a refusal,
+                        whose retry spends at the tear's threshold (R5568000); its cards fly out into a ring
+                        (a phone keeps its rows), and Next pack or Done dissolves them and brings the next
+                        held pack forward; Reduce motion keeps the answer-gated instant path; the best rarity tints the glow only from the
+                        tear, cards turn one at a time (Epic and above on a hold), and the scene keeps its
                         stinger and fx per rarity, skip-all, batch opening and a new cosmetic's Equip
-                        (R1955000); the server decided every slot before anything animates (`packs.ts` holds the
+                        (R1955000); a Rare turned by hand charges and cools from white-hot over
+                        `PACK_RARE_TURN_MS`, a new card keeps its outline, an Open all lands as a
+                        heap before its haul, and every back grows under the pointer (R10191000);
+                        the server decided every slot before anything animates (`packs.ts` holds the
                         pure model and the test ids, `fixtures.ts` the fixture responses, `packs.css` the look)
 shop/                   #1309: spending what the economy pays, on /shop (R1580000) beside the opening
                         (`Shop.tsx`, `TokenPicker.tsx`, `CosmeticPacks.tsx`, imported by
@@ -1168,8 +1219,9 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         `GET /api/packs`' price (`POST /api/packs/buy`): a grid of pack tiles, each a PackObject
                         with its name, price chip and held count, and the newest shipped set as the Featured hero
                         (`FeaturedHero.tsx`); a tile or the hero's Buy opens the product detail (`PackDetail.tsx`:
-                        the larger pack, what's inside, a quantity from 1 to `PACKS_BUY_MAX` pinned to what the
-                        wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
+                        the pack on a stage in its set's colors, with more packs beside it for a larger quantity,
+                        up to `STAGE_PACKS_MAX`, R10188000; what's inside, a quantity from 1 to `PACKS_BUY_MAX`
+                        pinned to what the wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
                         and a Buy that asks first and sends the one spend on Confirm, R2378000), whose answer
                         flies a copy of the pack into the top bar's held-packs badge and shows a short
                         confirmation of the count bought, with "Open now" into the tray; the token picker shows both token
@@ -1188,7 +1240,13 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         opening scene closes (`onClosed`, `settled`, `revision`) (R3211000) (`shop.ts` holds the
                         pure model and the test ids, `fixtures.ts` the fixture responses, `shop.css` the panels'
                         look, `pack-grid.css` the grid, the detail and the flight, `cosmetics-tokens.css` the
-                        Cosmetics and Tokens sections, `storefront.css` the frame)
+                        Cosmetics and Tokens sections, `storefront.css` the frame). R10042000: the cosmetic packs'
+                        section also sells them, through `PackDetail.tsx`'s `PackBuyDetail`. R10042001, R10042002: under
+                        the Featured hero, `CosmeticOffers.tsx` reads `GET /api/shop`, never kept, and draws the
+                        featured cosmetics (`FeaturedCosmetics.tsx`) and the hero bundles (`Bundles.tsx`), each
+                        opening `OfferDialog.tsx`, the preview with a Buy that asks first; `featured.css` lays
+                        them out, and what was bought plays in `economy/GrantReveal.tsx`, a hero, an emote, a
+                        picture and a frame each arriving as what it is (R10042003)
 ```
 
 A practice game offers the account's complete saved decks by name, read from `GET /api/decks`. The setup
@@ -1612,7 +1670,8 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 `src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find (#9260), the fight, its damage and the final
 places (#9261; SPEC §18), and its online half: the door, the ranked queue, custom lobbies and the live game (#9262), with
 its leaderboard and statistics (#9263). `/dev/battlegrounds` is a game against seven bots with no server, in the dev and e2e
-builds only: `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
+builds only: `?seed=` makes the game the same each time, `?skip=9` starts at round 9's shop and `?cosmetics=1` dresses every
+seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 
 - The mode shows only where `/api/auth/me` says `battlegroundsOpen: true` (R9262000). `net/battlegroundsOpen.ts` keeps the last answer for
   the Play hub, the command menu and chat links, and `BattlegroundsRoutes.tsx`, everything under `/battlegrounds` in one chunk, waits for one.
@@ -1647,10 +1706,22 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
 - `shop/events.ts` reads what happened in the shop from the views before and after it. Sound and speech listen with
   `onShopEvent`; `motion.tsx` plays the same list, over a table that is right at once.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
-- `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in its
-  share of the time left (`Game`'s `maxViewMs`). The input names the enemy's Traps, so nothing but those views may reach the
+- `wear.ts` says what a seat wears (R9962002): `BgTable.loadouts`, which the server froze (R9962000) and `online.ts` fills, or the
+  defaults. The viewer's own seat wears it too, never the device's picks. A card for sale or on offer is under `PLAIN_LOADOUT`: with no
+  `TheirCopy` above it a face counts every look as owned. The tavern's playmat is `game/table.css`'s, on `.bg-mat`. No full
+  face under `BattlegroundsScreen` is full bleed, a fight's preview included (`FullFacesFramed`, `cards/fullArt.ts`), so its
+  words and tribes stay.
+- `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in a
+  time of its own (`Game`'s `maxViewMs`): `fight/pace.ts` makes the plan (R9952000) from `intensity.ts`, the number the music reads
+  too, and from `fight/moments.ts`, what happens in each step. The input names the enemy's Traps, so nothing but those views may reach the
   screen. A fight that comes to another end than the host's is reported once and only its result is shown. Each view's `defs`
   define the fight's cards at `input.numbers`, so its stats are marked against the Battlegrounds card (R10022000).
+  `stepsOf` gives a step in which nothing is seen to happen no time of its own, and keeps each event's cause, which the board's
+  marks and links are drawn from (R10317002). A view holds its own step's events alone: the board is told every step, and the
+  log is told from all of them through `LogStepsContext` (`game/logSteps.ts`, R10337000), so a skip or a slow page loses no line.
+- What only the card game has stays off a fight's board (R10317000): the engine's side cleans the views
+  (`crates/run/src/battlegrounds/combat/shown.rs`), and `FightScreen.tsx` sets `BoardModeContext` (`game/boardMode.ts`), which `Card`,
+  `Log` and `CardShowcase` read. Its default is the card game, so a new difference between the two boards goes there, never by the page.
 - `BattlegroundsMusic.tsx` holds the mode's music for as long as a game is on screen (R9953000). `modeMusic.ts` reads the moment
   off the store, and a fight's step off the page (`bg-battle`'s `data-step`, and `bg-fight` once it is over), so keep those three
   if you change `FightScreen.tsx`. `fightMusic.ts` turns the moment into a request, pure. `intensity.ts` is the one number for how
@@ -1659,7 +1730,16 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
   their card's picture (#9951). `heroState.ts` picks its face (R9951000). A new hero needs a bust in `portraits/index.ts` and colors in
   `heroLooks.ts`; `e2e/cypress/component/battlegrounds-heroes.cy.tsx` fails if any two look alike at 32 pixels, and draws the sheet
   `docs/battlegrounds/hero-portraits.png` with `--expose shots=1`.
-- `FightResult.tsx` adds nothing up: the damage's parts are the crate's (R9261001). `next()` says the fight was seen, once.
+- Ten of its busts are the card game's heroes too (R10040001): `emotes/heroes/` maps each hero to its bust, its rarity, its entrance
+  and a Mythic one's dressing (R10040002), and `emotes/favorite.ts` holds the account's favorite (R10040000). A new hero there needs a
+  bust, colors in `emotes/portraitLook.ts`, a voice and five lines; `e2e/cypress/component/heroes.cy.tsx` fails if it looks like another
+  at 44 pixels, and draws `docs/heroes/` with `--expose shots=1`.
+- `fight/Finale.tsx` tells the damage on the fight's board (R9952001). `finale.ts` turns the host's parts into stars and beats, and
+  timers alone tell the count; `flight.ts` only draws what flies. Nothing is added up: the parts are the crate's (R9261001).
+  `FightResult.tsx` is the sum where there is no board. `next()` says the fight was seen, once.
+- `fight/Passage.tsx` is the motion between the tavern and its fight (R9952003): a copy of the screen that is left, over the one that
+  comes. It finds both by the class names and test ids of the shop's and the board's parts.
+- `bgLookup` (`face.ts`) hands the shared board the mode's words for the card game's ids, through `CatalogContext` (R9952002).
 - `FinalScreen.tsx` is the viewer's place, and everyone's once the game is over (R9261002). `local.ts` plays the bots on a
   round at a time after the person is out, while a screen listens.
 - `Spectator.tsx` is the screen of a viewer who is out of a game that goes on (R9939000): `table.watching`, which only `online.ts`
@@ -1871,8 +1951,8 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
   `src/cards/art/sceneLoader.ts`), and with them the painters of the Stinkyscape, Stinkyscape+ and Training Grounds
-  pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`, and
-  `net/first-load.test.ts` keeps them out of the entry's graph): `EngineGate` and `useEngineReady` wait for both before a face draws,
+  pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`) and the Mythics' dioramas
+  (#3499, `cards/art/dioramas/table.ts`; `net/first-load.test.ts` keeps both out of the entry's graph): `EngineGate` and `useEngineReady` wait for both before a face draws,
   and a unit test that imports `cards/art/scene.ts` has the tables installed (`src/test/`, above). The cosmetic offers (`COSMETIC_OFFERS`, each
   version's offered cards, `wire/generated/cosmeticOffers.ts`) load in the same step from a chunk of their
   own (#4714, `loadCosmeticOffers` in `cards/versions.ts`, whose offer queries throw before they are in): the
@@ -1946,13 +2026,13 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` is on (R9602000), and `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `vi` and `tr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000) and `id` are on, and `pt-BR`, `zh-TW`, `ko`, `th`, `vi`, `tr` and `fr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.
 3. Run `cargo test -p jackioh-tools --test export_card_text`. It checks the file, stamps each entry with the English it translates (`from`) and writes `<tag>.json` beside it; run it again and commit both. After a card's English changes, the same command leaves that entry's faces out (its whole entry, when the name changed) until someone translates it and deletes the old `from`. `cargo jackioh translations` lists what each language lacks or has out of date (R9599000).
 4. Run `pnpm --dir apps/web test src/i18n`, which holds the sentences to their keys.
-5. When it is ready for players, delete its `hidden: true`. The language button, the settings, the browser's match, the stored choice and the offer to its countries (below) all follow from that. Then check it on a phone and a desktop: `e2e/cypress/component/languages.cy.tsx` measures a sample of it (Room for a language, below).
+5. When it is ready for players, delete its `hidden: true` and add its tag, the starts of the browser's tags that mean it, and its sentence to `public/old-browser.js` (R9591000), whose test fails on a switched-on language with no line there. The language button, the settings, the browser's match, the stored choice and the offer to its countries (below) all follow from deleting `hidden`. Then check it on a phone and a desktop: `e2e/cypress/component/languages.cy.tsx` measures a sample of it (Room for a language, below).
 
 A file may be short: what is missing reads in English. A language not listed also needs its countries and the offer's words in `src/i18n/offerTable.ts` (it does not compile without them), a line in `LOCALES` (its name, short name, day format and the starts of the browser's tags that mean it) and a variant of `Locale` in `crates/shared/src/face/types.rs`, whose generated type `cargo test -p jackioh-shared --features ts,jackioh-engine/testkit` writes. Only a language's own reader downloads its files (`src/i18n/languages.ts`), which hands the card words to the lists (`cards/chinese.ts`) and to the module (`load_language`).
 

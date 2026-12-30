@@ -447,6 +447,7 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
                 "stinkyscape-131",
                 "stinkyscape-135",
                 "stinkyscape-138",
+                "stinkyscape-139",
                 "stinkyscape-144",
                 "traininggrounds-013",
                 "traininggrounds-014",
@@ -465,6 +466,7 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
                 "vainglorious-006",
                 "vainglorious-114",
                 "vainglorious-115",
+                "vainglorious-195",
             ])
         );
     }
@@ -1135,9 +1137,6 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "felinorsvshumans-076",
         "felinorsvshumans-097",
         "felinorsvshumans-101",
-        "felinorsvshumans-112-1",
-        "felinorsvshumans-112-5",
-        "felinorsvshumans-112-9",
         "felinorsvshumans-113",
     ];
     /// Vainglorious's printed 1/1 Units, taken since its release (R8144000): the five Mobile Losers (#4.1 to
@@ -1149,7 +1148,6 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "vainglorious-004-4",
         "vainglorious-004-5",
         "vainglorious-013-1",
-        "vainglorious-079",
         "vainglorious-083",
         // Vainglorious+ (R9663000).
         "vaingloriousplus-004-2",

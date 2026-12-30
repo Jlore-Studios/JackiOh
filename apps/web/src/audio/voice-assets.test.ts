@@ -430,7 +430,7 @@ describe("the committed voice files (B35)", () => {
   });
 
   it("R644 renders all five voice emotes of every portrait, on disk and in the manifest", () => {
-    expect(EXPECTED_EMOTE_KEYS).toHaveLength(30);
+    expect(EXPECTED_EMOTE_KEYS).toHaveLength(90);
     const missing = EXPECTED_EMOTE_KEYS.filter(
       (key) => !existsSync(voicePath(key)) || MANIFEST_FILES[key] === undefined,
     );

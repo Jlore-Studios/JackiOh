@@ -2,14 +2,22 @@
 // a burst until the whole burst has played (BUILD M5-T4), so the layer carries a moved card with a
 // stand-in (B46), hides a card the burst has taken away (B47) and aims an attacker's lunge (B48).
 
-import type { GameEvent, PlayerView } from "@jackioh/shared";
+import type { CardView, GameEvent, PlayerView } from "@jackioh/shared";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { MIN_ENTRY_MS, createAnimationQueue, planEntries, type AnimationEntry } from "../game/animations.ts";
-import { setLanding } from "../game/drag/landing.ts";
+import { MIN_ENTRY_MS, createAnimationQueue, planEntries, slamEntries, waveEntries, type AnimationEntry } from "../game/animations.ts";
+import { testid } from "../game/contract.ts";
+import { UNIT_CHARGE_MS, UNIT_SLAM } from "../game/damageFeel.ts";
+import { LANDING_CARD_TESTID, LANDING_TESTID, setLanding } from "../game/drag/landing.ts";
+import { CardFace } from "../cards/CardFace.tsx";
+import { faceModel } from "../cards/model.ts";
+import { def } from "../test/catalog.ts";
+import { readRootVar } from "../game/rootVars.ts";
 import { cssNumber } from "../test/cssNumber.ts";
+import { parseSheet } from "../test/cssSheet.ts";
 import { fullBoardView, withEvents } from "../test/fixtures.ts";
+import { readSheet } from "../test/setup.ts";
 import {
   FX_CONCEAL_AT,
   FX_FLYING_LUNGE_LIFT,
@@ -20,7 +28,9 @@ import {
   FX_LUNGE_MIN_PX,
   FX_MIND_CONTROL_FLIGHT_FRACTION,
   FX_PARTICLE_CAP,
+  FX_SHOT_LAUNCH_AT,
   FX_SLAM_AT,
+  FX_SPELL_BURST_AT,
   FX_STARSHIP_RAM_TURN_DEG,
 } from "./constants.ts";
 import { createFxDirector, type FxDirectorOptions } from "./director.ts";
@@ -28,7 +38,9 @@ import { landingBox, standInCopy } from "./dom.ts";
 import FxLayer from "./FxLayer.tsx";
 import { createFxMemory } from "./memory.ts";
 import { resetFxSettingsForTests } from "./settings.ts";
+import { planFx } from "./cues.ts";
 import { planStage } from "./stage.ts";
+import { slamLandMs } from "./cues.ts";
 import type { FxAnchor, FxBox, FxCue, FxFrameSource, FxPlanEnv } from "./types.ts";
 
 beforeEach(() => {
@@ -142,6 +154,28 @@ describe("B46 stand-ins are planned for every card the burst moves onto the boar
 });
 
 describe("B47 a card the burst has taken away stays hidden once its own motion ends", () => {
+  it("R10184000 a Spell's card is hidden from its burst on, while it is still animating", () => {
+    const D = 400;
+    const burst = Math.round(FX_SPELL_BURST_AT * D);
+    const { entry, view } = entryOf([play("p1", HAND)], D);
+    const shown = { ...view, you: { ...view.you, hand: (view.you.hand as CardView[]).map((c) => (c.instanceId === HAND ? { ...c, defId: "core-035" } : c)) } };
+    const spellEnv: FxPlanEnv = { ...env(), card: () => ({ type: "Spell" }) };
+    const spellEntry = { ...entry, events: [{ ...play("p1", HAND), defId: "core-035" } as GameEvent], view: shown };
+    expect(planStage(spellEntry, shown, spellEnv)).toEqual([
+      { kind: "conceal", testid: `hand-card-${HAND}`, mode: "under", delayMs: 0, durationMs: FX_HOLD_MAX_MS },
+      { kind: "conceal", testid: `hand-card-${HAND}`, mode: "now", delayMs: burst, durationMs: FX_HOLD_MAX_MS },
+    ]);
+    // "now" bites while the card still plays its lift (fx.css), where "after" waits for the lift to end.
+    const rules = parseSheet(readSheet("src/fx/fx.css")).rules;
+    const hides = rules.filter((rule) => rule.decls.get("opacity") === "0 !important").flatMap((rule) => rule.selectors);
+    expect(hides).toContain('[data-fx-concealed="now"]');
+    // And "under" only lowers it: the card stays drawn until the burst.
+    // Two attributes, so it outranks `[data-animating="cardPlayed"]`'s --z-modal (animations.css).
+    const under = rules.find((rule) => rule.selectors.includes('[data-animating][data-fx-concealed="under"]'));
+    expect(under?.decls.get("z-index")).toBe("var(--z-raised)");
+    expect(under?.decls.has("opacity")).toBe(false);
+  });
+
   it("B47 the viewer's spell leaves the hand after its lift, not before", () => {
     const D = 400;
     expect(stage([play("p1", HAND)], D)).toEqual([
@@ -811,6 +845,66 @@ describe("#3347 a card played from the hand flies", () => {
     expect(hold?.style.getPropertyValue("--fx-dx")).toBe(`${HAND_BOX.x + HAND_BOX.width / 2 - (land.x + land.width / 2)}px`);
   });
 
+  /** The hand card of a played Spell, its slot, and the ghost of `dropped` where a drag let it go; the Spell's exit planned. */
+  function droppedSpell(dropped: string) {
+    const GHOST_BOX: FxBox = { x: 600, y: 400, width: 88, height: 120 };
+    const hand = boardElement(`hand-card-${HAND}`, HAND_BOX);
+    const layer = boardElement(LANDING_TESTID, { x: 0, y: 0, width: 1280, height: 720 });
+    layer.className = "drag-layer drag-landing";
+    const ghost = boardElement(LANDING_CARD_TESTID, GHOST_BOX);
+    ghost.setAttribute("data-instance-id", dropped);
+    layer.appendChild(ghost);
+    const D = 400;
+    const { entry, view } = entryOf([{ ...play("p1", HAND), defId: "core-035" } as GameEvent], D);
+    const shown = { ...view, you: { ...view.you, hand: (view.you.hand as CardView[]).map((c) => (c.instanceId === HAND ? { ...c, defId: "core-035" } : c)) } };
+    const spellEnv: FxPlanEnv = { ...env(), card: () => ({ type: "Spell" }) };
+    const h = directorHarness();
+    setLanding(dropped, { x: 644, y: 460 });
+    h.director.play([...planFx({ ...entry, view: shown }, shown, spellEnv), ...planStage({ ...entry, view: shown }, shown, spellEnv)]);
+    h.frameAt(1000);
+    const boxOf = (el: HTMLElement | null) => ["--fx-x", "--fx-y", "--fx-w", "--fx-h"].map((name) => el?.style.getPropertyValue(name));
+    return { h, hand, layer, D, GHOST_BOX, exit: () => h.root.querySelector<HTMLElement>('[data-fx="spellExit"]'), boxOf };
+  }
+  const px = (box: FxBox): string[] => [box.x, box.y, box.width, box.height].map((n) => `${n}px`);
+
+  it("R10184000 a dropped Spell burns away where it was let go: its ghost steps under the exit, goes at the burst and is freed with the view", () => {
+    try {
+      const { h, hand, layer, D, GHOST_BOX, exit, boxOf } = droppedSpell(HAND);
+      expect(boxOf(exit())).toEqual(px(GHOST_BOX));
+      expect(exit()?.getAttribute("data-form")).toBe("drop");
+      expect(layer.getAttribute("data-fx-concealed")).toBe("under");
+      h.frameAt(1000 + Math.round(FX_SPELL_BURST_AT * D) - 1);
+      expect(layer.getAttribute("data-fx-concealed")).toBe("under");
+      h.frameAt(1000 + Math.round(FX_SPELL_BURST_AT * D));
+      expect(layer.getAttribute("data-fx-concealed")).toBe("now");
+      expect(hand.getAttribute("data-fx-concealed")).toBe("now");
+      h.director.release();
+      expect(layer.hasAttribute("data-fx-concealed")).toBe(false);
+      expect(hand.hasAttribute("data-fx-concealed")).toBe(false);
+    } finally {
+      setLanding(null);
+    }
+    // Under the effects layer (z-index 38) while the exit covers it, above it (--z-drag) otherwise.
+    const under = parseSheet(readSheet("src/game/drag/drag.css")).rules.find((rule) => rule.selectors.includes('.drag-landing[data-fx-concealed="under"]'));
+    expect(under?.decls.get("z-index")).toBe("var(--z-clock)");
+    expect(readSheet("src/surfaces.css")).toMatch(/--z-clock: 37;/);
+    // It rests where it was let go, so its exit does not rise off it.
+    const still = parseSheet(readSheet("src/fx/fx.css")).rules.find((rule) => rule.selectors.includes('.fx-spellExit[data-form="drop"]'));
+    expect(still?.decls.get("animation")).toBe("none");
+  });
+
+  it("R10184000 the ghost of another card is left alone: the Spell burns away from its place in the hand", () => {
+    try {
+      const { hand, layer, exit, boxOf } = droppedSpell("c999");
+      expect(boxOf(exit())).toEqual(px(HAND_BOX));
+      expect(exit()?.getAttribute("data-form")).toBe("card");
+      expect(layer.hasAttribute("data-fx-concealed")).toBe(false);
+      expect(hand.getAttribute("data-fx-concealed")).toBe("under");
+    } finally {
+      setLanding(null);
+    }
+  });
+
   it("#3347 a release point of another card moves nothing", () => {
     const hand = boardElement(`hand-card-${HAND}`, HAND_BOX);
     hand.className = "card card-hand";
@@ -826,5 +920,169 @@ describe("#3347 a card played from the hand flies", () => {
     expect(h.root.querySelector<HTMLElement>('[data-fx="hold"]')?.style.getPropertyValue("--fx-dx")).toBe(
       `${HAND_BOX.x + HAND_BOX.width / 2 - (land.x + land.width / 2)}px`,
     );
+  });
+});
+
+/* R10183000: a played Unit charges before it flies. */
+describe("R10183000 one stand-in charges and flies", () => {
+  const chargedEntry = (events: GameEvent[]): { entry: AnimationEntry; view: PlayerView } => {
+    const shown = withEvents(fullBoardView(), events);
+    const [entry] = planEntries(events, shown, false);
+    expect(entry).toBeDefined();
+    if (entry === undefined) throw new Error("no entry");
+    return { entry: { ...entry, charge: { ms: UNIT_CHARGE_MS }, durationMs: entry.durationMs + UNIT_CHARGE_MS }, view: shown };
+  };
+
+  it("R10183000 one stand-in charges and flies, and it lands on the dust's beat", () => {
+    const { entry, view } = chargedEntry([play("p1", HAND), summon("p1", HAND)]);
+    const cues = planStage(entry, view, env());
+    const holds = cues.filter((cue) => cue.kind === "hold");
+    expect(holds).toHaveLength(1);
+    expect(holds[0]).toMatchObject({ chargeMs: UNIT_CHARGE_MS, landMs: slamLandMs(entry, entry.durationMs) });
+    expect(holds[0]?.kind === "hold" ? holds[0].landMs : 0).toBe(440);
+  });
+
+  it("R10183000 an opponent's charging stand-in is a card back that names no card", () => {
+    const { entry, view } = chargedEntry([play("p2", "c99"), summon("p2", "c99", 2)]);
+    const cues = planStage(entry, view, env());
+    const holds = cues.filter((cue) => cue.kind === "hold");
+    expect(holds).toHaveLength(1);
+    expect(holds[0]).toMatchObject({ kind: "hold", from: tid("hand-opponent"), chargeMs: UNIT_CHARGE_MS });
+    expect(JSON.stringify(cues)).not.toContain("core-019");
+    expect(JSON.stringify(cues)).not.toContain("defId");
+  });
+
+  it("R10183000 the mounted stand-in carries the charge for its flight", () => {
+    const hand = boardElement(`hand-card-${HAND}`, HAND_BOX);
+    hand.className = "card";
+    boardElement("zone-you-units-3", ZONE_BOX);
+    const h = directorHarness();
+    const { entry, view } = chargedEntry([play("p1", HAND), summon("p1", HAND)]);
+    h.director.play(planStage(entry, view, env()));
+    const hold = h.root.querySelector<HTMLElement>('[data-fx="hold"]');
+    expect(hold?.getAttribute("data-charge")).toBe("true");
+    expect(hold?.style.getPropertyValue("--fx-charge-ms")).toBe(`${String(UNIT_CHARGE_MS)}ms`);
+  });
+
+  it("R10183000 a charged card face splits into its picture and a whole card that fades", () => {
+    const hand = boardElement(`hand-card-${HAND}`, HAND_BOX);
+    hand.className = "card";
+    render(<CardFace face={faceModel({ defId: "core-019", def: def("core-019"), radiant: false })} layout="full" ownHand />, {
+      container: hand,
+    });
+    boardElement("zone-you-units-3", ZONE_BOX);
+    const h = directorHarness();
+    const { entry, view } = chargedEntry([play("p1", HAND), summon("p1", HAND)]);
+    h.director.play(planStage(entry, view, env()));
+    const hold = h.root.querySelector<HTMLElement>('[data-fx="hold"]');
+    expect(h.root.querySelectorAll('[data-fx="hold"]')).toHaveLength(1);
+    const [picture, frame] = Array.from(hold?.children ?? []);
+    expect(picture?.classList.contains("fx-hold-picture")).toBe(true);
+    expect(frame?.classList.contains("fx-hold-frame")).toBe(true);
+    // The fading card holds everything CardFace draws around its picture; the copy keeps the picture and stats.
+    for (const part of [".cf", ".cf-scale", ".cost-gem", ".card-name", ".card-type", ".card-text", ".cf-art-frame"]) {
+      expect(frame?.querySelector(part), part).not.toBeNull();
+    }
+    for (const kept of [".cf-art-frame", ".cf-stats"]) expect(picture?.querySelector(kept), kept).not.toBeNull();
+    expect(frame?.querySelector("[data-testid], [aria-label]")).toBeNull();
+  });
+
+  it("R10183000 an uncharged face and a charged card back stay one copy", () => {
+    const hand = boardElement(`hand-card-${HAND}`, HAND_BOX);
+    hand.className = "card";
+    render(<CardFace face={faceModel({ defId: "core-019", def: def("core-019"), radiant: false })} layout="full" ownHand />, {
+      container: hand,
+    });
+    boardElement("zone-you-units-3", ZONE_BOX);
+    const h = directorHarness();
+    const { entry, view } = entryOf([play("p1", HAND), summon("p1", HAND)], 400);
+    h.director.play(planStage(entry, view, env()));
+    const hold = h.root.querySelector<HTMLElement>('[data-fx="hold"]');
+    expect(hold?.children).toHaveLength(1);
+    expect(hold?.querySelector(".fx-hold-picture, .fx-hold-frame")).toBeNull();
+
+    const back = boardElement("hand-opponent", HAND_BOX);
+    back.innerHTML = '<div class="card card-back"><span class="card-back-mark"></span></div>';
+    place(back.firstElementChild as HTMLElement, HAND_BOX);
+    boardElement("zone-opponent-units-2", ZONE_BOX);
+    const theirs = directorHarness();
+    const charged = chargedEntry([play("p2", "c99"), summon("p2", "c99", 2)]);
+    theirs.director.play(planStage(charged.entry, charged.view, env()));
+    const opponent = theirs.root.querySelector<HTMLElement>('[data-fx="hold"]');
+    expect(opponent?.getAttribute("data-charge")).toBe("true");
+    expect(opponent?.children).toHaveLength(1);
+    expect(opponent?.querySelector(".card-back")).not.toBeNull();
+  });
+});
+
+describe("R10182000 the contact", () => {
+  const attack: GameEvent = { type: "attackDeclared", attackerId: MINE, targetId: ENEMY, forced: false };
+
+  it("R10182000 the spark and a Ranged shot land on the contact", () => {
+    const D = 700;
+    const contact = Math.round(FX_LUNGE_CONTACT_AT * D);
+    expect(stage([attack], D).find((c) => c.kind === "burst")).toMatchObject({ delayMs: contact });
+
+    const shot = shotCue();
+    expect(shot.delayMs).toBe(Math.round(FX_SHOT_LAUNCH_AT * D));
+    expect(shot.delayMs + shot.flightMs).toBe(contact);
+
+    function shotCue(): Extract<FxCue, { kind: "shot" }> {
+      const view = fullBoardView();
+      const units = view.you.units.map((u) => (u?.instanceId === MINE ? { ...u, keywords: [{ kind: "Ranged" as const }] } : u));
+      const ranged = { ...view, you: { ...view.you, units } };
+      const { entry, view: shown } = entryOf([attack], D, ranged);
+      const found = planStage(entry, shown, env()).find((c): c is Extract<FxCue, { kind: "shot" }> => c.kind === "shot");
+      if (found === undefined) throw new Error("no shot");
+      return found;
+    }
+  });
+
+  it("R10182000 a lunge in flight keeps its own squeeze when the next entry starts", () => {
+    const timers: (() => void)[] = [];
+    const queue = createAnimationQueue({ schedule: (fn) => timers.push(fn), reducedMotion: false });
+    const view = fullBoardView();
+    const utils = render(
+      <div className="game">
+        <FxLayer queue={queue} view={view} />
+      </div>,
+    );
+    const root = utils.container.querySelector(".game") as HTMLElement;
+    const hit: GameEvent = { type: "damage", sourceId: MINE, targetId: ENEMY, amount: 1, combat: true };
+    // A budget of 500 ms squeezes the lunge (460 ms of it) and the hit (300 ms) alike.
+    queue.configure({ maxBatchMs: 500 });
+    act(() => queue.enqueue([attack, hit], view));
+    const lunge = readRootVar(root, "--lunge-squeeze");
+    expect(Number(lunge)).toBeLessThan(1);
+    expect(lunge).toBe(readRootVar(root, "--anim-squeeze"));
+    act(() => timers.shift()?.());
+    expect(queue.inFlight()?.type).toBe("damage");
+    expect(readRootVar(root, "--lunge-squeeze")).toBe(lunge);
+    // The attacker home, then the end of the hit.
+    act(() => timers.shift()?.());
+    act(() => timers.shift()?.());
+    expect(readRootVar(root, "--lunge-squeeze")).toBe("");
+  });
+});
+
+/* R10186000: several copies of one card, landing together. */
+describe("R10186000 a wave of copies", () => {
+  it("R10186000 every copy of a wave lands on one beat with one shake, each with a stand-in of its own", () => {
+    const view = fullBoardView();
+    view.opponent.units = [null, null, null, null, null];
+    const events = [1, 2, 3, 4].map((lane): GameEvent => ({ ...(summon("p2", `t${String(lane)}`, lane) as Extract<GameEvent, { type: "summoned" }>), sourceId: "maker" }));
+    const entries = slamEntries(waveEntries(planEntries(events, view, false)), () => "huge", false);
+    const wave = entries[1];
+    if (wave === undefined) throw new Error("no wave");
+    expect(wave.wave?.count).toBe(3);
+    // The anticipation left of the action's budget (SLAM_BURST) holds every copy, not only the first.
+    expect(wave.slam?.anticipationMs).toBeGreaterThan(0);
+    const holds = planStage(wave, view, env()).filter((cue) => cue.kind === "hold");
+    expect(holds.map((cue) => (cue.kind === "hold" ? cue.to : null))).toEqual([2, 3, 4].map((lane) => tid(testid.zone("opponent", "units", lane))));
+    const land = slamLandMs(wave, wave.durationMs);
+    expect(holds.map((cue) => (cue.kind === "hold" ? cue.landMs : -1))).toEqual([land, land, land]);
+    const facts = { ...env(), card: () => ({ rarity: "Common", attack: 20, health: 19, type: "Unit" }) as const };
+    const shaken: AnimationEntry = { ...wave, ...(wave.slam === undefined ? {} : { slam: { ...wave.slam, shakePx: UNIT_SLAM.huge.shakePx } }) };
+    expect(planFx(shaken, view, facts).filter((cue) => cue.kind === "shake")).toHaveLength(1);
   });
 });

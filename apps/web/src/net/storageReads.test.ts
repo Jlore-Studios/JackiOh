@@ -27,6 +27,7 @@ const NOT_STORAGE_READS: Readonly<Record<string, string>> = {
   "game/Card.tsx": "drag MIME decoding",
   "i18n/importOrFetch.ts": "an HTTP response body: a language file asked for again (R9564000)",
   "fx/aura/AuraLayer.tsx": "a dataset attribute, not storage",
+  "battlegrounds/fight/useSpots.ts": "the elements it was asked for, which it wrote itself as its effect's key",
   "routes/dev/puzzle.tsx": "a puzzle pasted or loaded as a file on a dev route, not storage",
 };
 

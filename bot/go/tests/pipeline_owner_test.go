@@ -74,6 +74,7 @@ var ownerOf = map[string]string{
 	"hygiene.yml":        releaseLineOwner,
 	"hygiene-delete.yml": releaseLineOwner,
 	"code-audit.yml":     releaseLineOwner,
+	"translations.yml":   releaseLineOwner,
 	// Not named by #6036: each files an issue or runs on a schedule, and writes to this repository.
 	"mutants.yml":            releaseLineOwner,
 	"ci-duration.yml":        releaseLineOwner,
@@ -81,6 +82,7 @@ var ownerOf = map[string]string{
 	"dependency-audit.yml":   releaseLineOwner,
 	"codeql.yml":             releaseLineOwner,
 	"battlegrounds.yml":      releaseLineOwner,
+	"ai-decline.yml":         releaseLineOwner,
 	"dequeued.yml":           releaseLineOwner,
 }
 

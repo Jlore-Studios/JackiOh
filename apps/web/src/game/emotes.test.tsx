@@ -12,7 +12,7 @@ import { useLayoutEffect, useMemo, type ReactElement, type RefObject } from "rea
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { ActionBody, EmoteId, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
-import { EMOTE_HAND_SIZE, EMOTE_HAND_VOICE, EMOTE_IDS, PORTRAIT_IDS, PORTRAITS } from "@jackioh/shared";
+import { DEALT_PORTRAIT_IDS, EMOTE_HAND_SIZE, EMOTE_HAND_VOICE, EMOTE_IDS, PORTRAIT_IDS, PORTRAITS } from "@jackioh/shared";
 
 import { loadSoundTables } from "../audio/soundTablesLoader.ts";
 
@@ -120,8 +120,9 @@ describe("the hero portraits (R641)", () => {
         const frame = hero.querySelector<HTMLElement>(".hero-portrait");
         expect(frame, `portrait frame inside ${side}`).not.toBeNull();
         expect(frame).toHaveAttribute("data-portrait", portrait);
-        // CardArt's oval is the shape R641 fixes.
-        expect(frame?.querySelector(".cf-art--oval")).not.toBeNull();
+        // CardArt's oval is the shape R641 fixes for the first six; a later hero draws its own bust (R10040001).
+        const drawn = (DEALT_PORTRAIT_IDS as readonly string[]).includes(portrait) ? ".cf-art--oval" : ".hero-bust";
+        expect(frame?.querySelector(drawn)).not.toBeNull();
         expect(hero).toHaveAttribute("data-legal", "false");
       }
     },

@@ -2,6 +2,7 @@
 
 import type { SfxId, SfxParams } from "../../audio/types.ts";
 import { bgEntry } from "../content.ts";
+import { SHOP_MOTION_MS } from "../config.ts";
 import type { ShopEvent } from "../shop/events.ts";
 
 export type ShopSound = { id: SfxId; params?: SfxParams; delayMs?: number };
@@ -21,6 +22,8 @@ export function soundsFor(event: ShopEvent): readonly ShopSound[] {
       // Whatever is set in the backrow sounds alike (R203).
       return [{ id: "trapSet" }];
     }
+    case "eat":
+      return [{ id: "poof", delayMs: SHOP_MOTION_MS.carry }];
     case "refresh":
       return [{ id: "riffle" }];
     case "freeze":

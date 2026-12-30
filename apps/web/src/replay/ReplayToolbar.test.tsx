@@ -1,6 +1,6 @@
 // The replay toolbar's faces are the game's own icons (#8998).
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { replayTestid, ReplayToolbar } from "./ReplayToolbar.tsx";
@@ -59,5 +59,36 @@ describe("#8998 the replay toolbar", () => {
     const play = screen.getByTestId(replayTestid.play);
     expect(play.getAttribute("aria-label")).toBe("Pause");
     expect(play.getAttribute("title")).toBe("Pause");
+  });
+});
+
+describe("the held scrubber", () => {
+  const held = (onScrub: (index: number | null) => void, readout: string) => (
+    <ReplayToolbar at={1} last={3} playing={false} onPlaying={vi.fn()} onGoTo={vi.fn()} onTurn={vi.fn()} onScrub={onScrub} readout={readout} />
+  );
+
+  it("reports the end of a hold it is unmounted in", () => {
+    const onScrub = vi.fn();
+    const { unmount } = render(held(onScrub, "2 of 4"));
+    fireEvent.pointerDown(screen.getByTestId(replayTestid.scrubber));
+    expect(onScrub).toHaveBeenLastCalledWith(1);
+    unmount();
+    expect(onScrub).toHaveBeenLastCalledWith(null);
+  });
+
+  it("keeps the readout at least as wide as when the hold began, until it ends", () => {
+    const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(120);
+    try {
+      const { rerender } = render(held(vi.fn(), "Step 2 of 4 · Turn 1"));
+      const readout = screen.getByTestId(replayTestid.readout);
+      expect(readout.style.minWidth).toBe("");
+      fireEvent.pointerDown(screen.getByTestId(replayTestid.scrubber));
+      rerender(held(vi.fn(), "Step 4 of 4"));
+      expect(readout.style.minWidth).toBe("120px");
+      fireEvent.pointerUp(window);
+      expect(readout.style.minWidth).toBe("");
+    } finally {
+      width.mockRestore();
+    }
   });
 });

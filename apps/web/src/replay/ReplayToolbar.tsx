@@ -47,6 +47,8 @@ export type ReplayToolbarProps = {
   onPlaying: (playing: boolean) => void;
   onGoTo: (index: number) => void;
   onTurn: (direction: 1 | -1) => void;
+  /** The held scrubber position while it is held, else null: a label preview only, never a move. */
+  onScrub?: (index: number | null) => void;
   readout: ReactNode;
   /** The longest the readout can read: its width is held for it, so new digits never resize the scrubber (R9625000). */
   widest?: string;
@@ -55,18 +57,27 @@ export type ReplayToolbarProps = {
 
 const IGNORE = (): void => undefined;
 
-export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, readout, widest, actions }: ReplayToolbarProps): ReactElement {
+export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, onScrub, readout, widest, actions }: ReplayToolbarProps): ReactElement {
   useLocale();
   const hints = useShortcutHints();
   /** Where the scrubber is while it is held: the board moves when it is let go, not at every tick. */
   const [scrub, setScrub] = useState<number | null>(null);
+  /** The readout's width as the hold began: a shorter preview must not widen the scrubber under the pointer. */
+  const [heldWidth, setHeldWidth] = useState(0);
+  const readoutRef = useRef<HTMLSpanElement>(null);
 
   // A board mounted afresh at every tick would take the scrubber from under the pointer.
+  // The effect below only re-runs when a hold starts or ends, so it reads the callback through a ref.
+  const onScrubRef = useRef(onScrub);
+  useLayoutEffect(() => {
+    onScrubRef.current = onScrub;
+  });
   const dropScrub = useRef<() => void>(IGNORE);
   useLayoutEffect(() => {
     dropScrub.current = () => {
       if (scrub === null) return;
       setScrub(null);
+      onScrub?.(null);
       onGoTo(scrub);
     };
   });
@@ -78,12 +89,15 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
     };
     const cancel = (): void => {
       setScrub(null);
+      onScrubRef.current?.(null);
     };
     window.addEventListener("pointerup", drop);
     window.addEventListener("pointercancel", cancel);
     return () => {
       window.removeEventListener("pointerup", drop);
       window.removeEventListener("pointercancel", cancel);
+      // A toolbar unmounted mid-hold hears no release, so its hold ends here.
+      onScrubRef.current?.(null);
     };
   }, [scrubbing]);
 
@@ -188,12 +202,17 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
         value={scrub ?? at}
         onPointerDown={() => {
           onPlaying(false);
+          setHeldWidth(readoutRef.current?.offsetWidth ?? 0);
           setScrub(at);
+          onScrub?.(at);
         }}
         onChange={(event) => {
           const value = Number(event.currentTarget.value);
           if (scrub === null) onGoTo(value);
-          else setScrub(value);
+          else {
+            setScrub(value);
+            onScrub?.(value);
+          }
         }}
       />
       <span className="replay-readout-box">
@@ -202,7 +221,12 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
             {widest}
           </span>
         )}
-        <span className="replay-readout" data-testid={replayTestid.readout}>
+        <span
+          className="replay-readout"
+          ref={readoutRef}
+          style={scrub === null ? undefined : { minWidth: heldWidth }}
+          data-testid={replayTestid.readout}
+        >
           {readout}
         </span>
       </span>

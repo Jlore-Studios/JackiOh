@@ -13,16 +13,17 @@ import { useMemo } from "react";
 
 import type { CardDef, CardType, CardView, PlayerView } from "@jackioh/shared";
 
-import { faceModel, type FaceModel, type RolledPower } from "../cards/index.ts";
-import type { FaceSource } from "../cards/model.ts";
+// By path, not the barrel: cards/wheel/PileWheel.tsx builds its faces here.
+import { faceModel, type FaceModel, type FaceSource, type RolledPower } from "../cards/model.ts";
 import type { NamedTally } from "../cards/tallies.ts";
 import { getLocale, useLocale, type Locale } from "../i18n/i18n.ts";
 import { face } from "../wasm/index.ts";
+import { HIDDEN_CARD, cardInView } from "./cardInView.ts";
 import { lookupFromDefs, matchCardsOf, unknownCard, type CardInfo, type CardLookup } from "./catalog.ts";
 import { useKept } from "./useKept.ts";
 
 /** R97: the id and definition an event or a prompt carries in place of a card the viewer may not read. */
-export const HIDDEN_CARD = "hidden";
+export { HIDDEN_CARD, cardInView };
 
 /** The catalog's card, else the match's definition from the view, else an unknown card drawn by its id. */
 export function infoFor(lookup: CardLookup | null, view: PlayerView, defId: string, radiant: boolean): CardInfo {
@@ -55,14 +56,19 @@ export type LiveFacts = {
 export function liveFace(info: CardInfo, card: CardView, facts: LiveFacts = {}, locale: Locale = getLocale()): FaceModel {
   const answer = face({
     call: "live",
-    card,
+    card: { ...card, defId: idFor(info, card.defId) },
     ...(info.def === undefined ? {} : { def: info.def }),
     name: info.name,
     facts: { ...facts, tallies: facts.tallies === undefined ? undefined : [...facts.tallies] },
     locale,
   });
   if (answer.answer !== "face") throw new Error(`the face model answered ${answer.answer} for a card`);
-  return answer.face;
+  return info.finish?.(answer.face) ?? answer.face;
+}
+
+/** The id the face model reads a card's words by: its own, or the one a mode gave its definition (R9952002). */
+function idFor(info: CardInfo, defId: string): string {
+  return info.finish === undefined ? defId : (info.def?.id ?? defId);
 }
 
 /** `faceModel` in the reader's language `locale`, for a memo that lists the locale it draws in (R711000). */
@@ -218,9 +224,9 @@ export function namedFace(
   const listed = named.instanceId === undefined ? null : cardInView(view, named.instanceId);
   if (listed !== null && listed.defId === named.defId) return listedFace(lookup, view, listed, locale);
   const info = infoFor(lookup, view, named.defId, named.radiant);
-  return faceModel(
+  const model = faceModel(
     {
-      defId: named.defId,
+      defId: idFor(info, named.defId),
       def: info.def,
       name: info.name,
       type: info.type,
@@ -230,33 +236,5 @@ export function namedFace(
     },
     locale,
   );
-}
-
-/**
- * The `CardView` for an instance anywhere the view shows cards face up. Null when the view shows it
- * nowhere, which is also what a hidden card gives.
- */
-export function cardInView(view: PlayerView, instanceId: string): CardView | null {
-  if (instanceId === HIDDEN_CARD) return null;
-  for (const seat of [view.you, view.opponent]) {
-    for (const unit of seat.units) {
-      if (unit !== null && unit.instanceId === instanceId) return unit;
-    }
-    for (const entry of seat.backrow) {
-      if (entry !== null && !entry.faceDown && entry.instanceId === instanceId) return entry;
-    }
-    for (const card of [...seat.graveyard, ...seat.exile, ...(seat.resolving ?? [])]) {
-      if (card.instanceId === instanceId) return card;
-    }
-    if (Array.isArray(seat.hand)) {
-      for (const card of seat.hand) {
-        if (card.instanceId === instanceId) return card;
-      }
-    }
-    // R7599000: a card seen in a hand that is a count.
-    for (const shown of seat.revealedHand ?? []) {
-      if (shown.card.instanceId === instanceId) return shown.card;
-    }
-  }
-  return null;
+  return info.finish?.(model) ?? model;
 }

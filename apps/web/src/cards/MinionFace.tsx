@@ -396,7 +396,7 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
 
         {/* The `divineShieldLost` animation removes this by the keyword leaving the view. */}
         {hasKeyword(unit.keywords, "Divine Shield") && (
-          <span className="shield-icon" data-icon="shield" aria-label={t("Divine Shield")} {...fxAttributesOf(plan, "Divine Shield")} />
+          <span className="shield-icon" data-icon="shield" role="img" aria-label={t("Divine Shield")} {...fxAttributesOf(plan, "Divine Shield")} />
         )}
 
       </span>

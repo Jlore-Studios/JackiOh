@@ -16,8 +16,9 @@
     "tribes": ["Human"],
     "attack": 2,
     "health": 3,
-    "text": "Cry: Give another friendly Human +1/+1.",
-    "radiantText": "Cry: Give another friendly Human +2/+2.",
+    "extraKeywords": [{ "kind": "Flexible" }],
+    "text": "Cry: Give another of your Humans +1/+1.",
+    "radiantText": "Cry: Give another of your Humans +2/+2.",
     "rules": [{"on": "cry", "target": {"tribe": "Human"}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 1, "health": 1}]}],
     "radiantRules": [{"on": "cry", "target": {"tribe": "Human"}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 2, "health": 2}]}]
   },
@@ -28,7 +29,7 @@
     "tier": 1,
     "tribes": ["Human"],
     "attack": 2,
-    "health": 2,
+    "health": 3,
     "text": "The first time you play a tavern spell, gain +2 Attack and Divine Shield.",
     "radiantText": "After you play a tavern spell, gain +4 Attack and Divine Shield.",
     "rules": [{"on": "spellCast", "once": "game", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "keywords": [{"kind": "Divine Shield"}]}]}],
@@ -42,8 +43,8 @@
     "tribes": ["Human"],
     "attack": 2,
     "health": 1,
-    "text": "Cry: Your next Trap, Field Trap or Field Spell costs (1) less.",
-    "radiantText": "Cry: Your next Trap, Field Trap or Field Spell costs (0).",
+    "text": "Cry: Your next Trap, Field Trap or Field Spell costs 1 less gold.",
+    "radiantText": "Cry: Your next Trap, Field Trap or Field Spell is free.",
     "rules": [{"on": "cry", "effects": [{"type": "backrowLess", "n": 1}]}],
     "radiantRules": [{"on": "cry", "effects": [{"type": "backrowLess", "n": 10}]}]
   },
@@ -56,7 +57,7 @@
     "attack": 1,
     "health": 1,
     "text": "Can't attack, Taunt, Divine Shield, Reborn",
-    "radiantText": "Can't attack, Taunt, Divine Shield, Reborn\nDeath: Summon a base Right-house defender."
+    "radiantText": "Can't attack, Taunt, Divine Shield, Reborn\nDeath: Summon a plain copy of this."
   },
   {
     "id": "bg-arg-arg-defender",
@@ -76,7 +77,9 @@
     "tier": 2,
     "tribes": ["Human"],
     "attack": 2,
-    "health": 3
+    "health": 3,
+    "text": "After you summon a Unit, deal 1 damage to a random enemy Unit.",
+    "radiantText": "After you summon a Unit, deal 3 damage to a random enemy Unit."
   },
   {
     "id": "bg-cosplayer",
@@ -85,27 +88,33 @@
     "tier": 2,
     "tribes": ["Human", "Felinor"],
     "attack": 1,
-    "health": 2
+    "health": 2,
+    "text": "Has +1/+1 for each other Human and Felinor in the combat, enemies too.",
+    "radiantText": "Has +2/+2 for each other Human and Felinor in the combat, enemies too."
   },
   {
     "id": "bg-tatches-the-totem",
     "name": "Tatches the Totem",
     "def": "meditative-087",
     "tier": 2,
-    "tribes": ["Human", "Felinor", "Plagiarized", "Fleet", "Beast"],
-    "attack": 2,
-    "health": 2,
+    "tribes": ["All"],
+    "attack": 3,
+    "health": 3,
     "text": "Counts as every tribe.",
     "radiantText": "Counts as every tribe."
   },
   {
-    "id": "bg-group-leader",
-    "name": "Group leader",
-    "def": "traininggrounds-003",
-    "tier": 3,
-    "tribes": ["Human"],
+    "id": "bg-genn",
+    "name": "Genn",
+    "def": "classic-086",
+    "tier": 6,
+    "tribes": ["All"],
     "attack": 3,
-    "health": 5
+    "health": 5,
+    "text": "Cry: For the rest of the game, your Units have +1/+1 for each of their tribes.",
+    "radiantText": "Cry: For the rest of the game, your Units have +2/+2 for each of their tribes.",
+    "rules": [{"on": "cry", "effects": [{"type": "standing", "tribe": "Human", "attack": 1, "health": 1}, {"type": "standing", "tribe": "Felinor", "attack": 1, "health": 1}, {"type": "standing", "tribe": "Plagiarized", "attack": 1, "health": 1}, {"type": "standing", "tribe": "Fleet", "attack": 1, "health": 1}, {"type": "standing", "tribe": "Beast", "attack": 1, "health": 1}]}],
+    "radiantRules": [{"on": "cry", "effects": [{"type": "standing", "tribe": "Human", "attack": 2, "health": 2}, {"type": "standing", "tribe": "Felinor", "attack": 2, "health": 2}, {"type": "standing", "tribe": "Plagiarized", "attack": 2, "health": 2}, {"type": "standing", "tribe": "Fleet", "attack": 2, "health": 2}, {"type": "standing", "tribe": "Beast", "attack": 2, "health": 2}]}]
   },
   {
     "id": "bg-arm-of-the-jempire",
@@ -124,8 +133,8 @@
     "tribes": ["Human"],
     "attack": 4,
     "health": 6,
-    "text": "End of turn: Give the Unit to the right of this +2/+2.",
-    "radiantText": "End of turn: Give the Unit to the right of this +4/+4.",
+    "text": "End of shop: Give the Unit to the right of this +2/+2.",
+    "radiantText": "End of shop: Give the Unit to the right of this +4/+4.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "right"}, "attack": 2, "health": 2}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "right"}, "attack": 4, "health": 4}]}]
   },
@@ -155,7 +164,10 @@
     "tier": 4,
     "tribes": ["Human"],
     "attack": 3,
-    "health": 5
+    "health": 5,
+    "extraKeywords": [{ "kind": "Flexible" }],
+    "text": "When one of your Units loses Divine Shield, give your Humans +2 Attack.",
+    "radiantText": "When one of your Units loses Divine Shield, give your Humans +4 Attack."
   },
   {
     "id": "bg-human-harbinger",
@@ -164,7 +176,9 @@
     "tier": 5,
     "tribes": ["Human"],
     "attack": 5,
-    "health": 7
+    "health": 7,
+    "text": "Taunt\nYour other Humans have +2/+2.\nDeath: Summon a Human Harbinger Prime.",
+    "radiantText": "Taunt\nYour other Humans have +4/+4.\nDeath: Summon a Radiant Human Harbinger Prime."
   },
   {
     "id": "bg-bloodforged-crusader",
@@ -186,7 +200,8 @@
     "tier": 5,
     "tribes": ["Human"],
     "attack": 5,
-    "health": 7
+    "health": 7,
+    "text": "Start of combat: Summon a Rush Token. It attacks a random enemy Unit."
   },
   {
     "id": "bg-siva-2",
@@ -196,7 +211,8 @@
     "tribes": ["Human"],
     "attack": 6,
     "health": 7,
-    "radiantText": "Aura: Your Humans have Poisonous."
+    "text": "Your Humans have Poisonous.",
+    "radiantText": "Your Humans have Poisonous."
   },
   {
     "id": "bg-radiant-saintess",
@@ -205,7 +221,8 @@
     "tier": 6,
     "tribes": ["Human"],
     "attack": 3,
-    "health": 3
+    "health": 3,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-felinor-fiender",
@@ -215,7 +232,74 @@
     "tribes": ["Human", "Felinor"],
     "attack": 5,
     "health": 7,
-    "text": "Also has the stats of all your Felinors.",
-    "radiantText": "Also has twice the stats of all your Felinors, including those under Stack."
+    "text": "Also has the Attack and Health of all your other Felinors.",
+    "radiantText": "Also has twice the Attack and Health of all your other Felinors."
+  },
+  {
+    "id": "bg-medina-outfitter",
+    "name": "Medina Outfitter",
+    "def": "battlegrounds-070",
+    "tier": 2,
+    "tribes": ["Human"],
+    "attack": 2,
+    "health": 3,
+    "rules": [{"on": "trapSet", "once": "shop", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "attack": 1, "health": 1}]}],
+    "radiantRules": [{"on": "trapSet", "once": "shop", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-life-mage",
+    "name": "Life Mage",
+    "def": "battlegrounds-071",
+    "tier": 3,
+    "tribes": ["Human"],
+    "attack": 2,
+    "health": 4,
+    "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "attack": 1, "health": 1}]
+  },
+  {
+    "id": "bg-tutorial-master",
+    "name": "Tutorial Master",
+    "def": "battlegrounds-072",
+    "tier": 4,
+    "tribes": ["Human"],
+    "attack": 3,
+    "health": 7,
+    "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "health": 2}]
+  },
+  {
+    "id": "bg-commander-of-the-guard",
+    "name": "Commander of the Guard",
+    "def": "battlegrounds-073",
+    "tier": 6,
+    "tribes": ["Human"],
+    "attack": 5,
+    "health": 8,
+    "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "keywords": [{"kind": "Divine Shield"}]}]}],
+    "radiantRules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "attack": 3, "health": 3, "keywords": [{"kind": "Divine Shield"}]}]}]
+  },
+  {
+    "id": "bg-human-harbinger-prime",
+    "name": "Human Harbinger Prime",
+    "def": "felinorsvshumans-078-1",
+    "tier": 1,
+    "tribes": ["Human"],
+    "attack": 6,
+    "health": 6,
+    "text": "Taunt\nYour other Humans have +2/+2.",
+    "radiantText": "Taunt\nYour other Humans have +4/+4.",
+    "token": true
+  },
+  {
+    "id": "bg-wrong-house-attacker",
+    "name": "Wrong-House Attacker",
+    "def": "classicplus-006",
+    "tier": 4,
+    "trick": 45,
+    "tribes": ["Human"],
+    "attack": 2,
+    "health": 3,
+    "extraKeywords": [{"kind": "Charge"}],
+    "text": "Charge, Poisonous",
+    "radiantText": "Charge, Poisonous, Reborn"
   }
 ]

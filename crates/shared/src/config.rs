@@ -53,8 +53,10 @@ pub const GLITCH_ODDS_SCALE: u32 = 100;
 // The match host's numbers: clocks (SPEC §9.5, R79, R268, R744), relays (R738) and the rematch
 // window (R672, R2685000) that `host` decides with; the server re-exports them.
 
-/// R79: the turn clock of the active player ends a stalled turn.
-pub const TURN_CLOCK_SECONDS: i64 = 75;
+/// R79, R10197000: the active player's turn clock, climbing by turn number through these steps.
+pub const TURN_CLOCK_STEP_SECONDS: [i64; 4] = [45, 60, 75, 90];
+/// R10197000: rounds (a player-turn each) per step.
+pub const TURN_CLOCK_ROUNDS_PER_STEP: i32 = 2;
 /// R79: a prompt held by the non-active player (e.g. a trap on the opponent's turn).
 pub const PROMPT_CLOCK_SECONDS: i64 = 30;
 /// SPEC §11 R268: the mulligan clock: one deadline for both seats (open at once, R265), armed when the
@@ -1627,8 +1629,8 @@ pub const DUOS_AI_STEP_DELAY_MS: i64 = 700;
 // A Battlegrounds lobby's pace (SPEC §18.1, #9256); its phases' seconds are `jackioh_run::config`'s.
 
 /// R9256000: what a combat's playback takes before its first attack, and for each attack or other step (R9254008).
-/// R9262005: enough that the client shows each step of a fight for a second, its share for the damage aside.
-pub const BG_PLAYBACK_LEAD_MS: i64 = 4_000;
+/// R9262005: a second or more for each step of a fight, its slow first and last blows (R9952000) and its damage aside.
+pub const BG_PLAYBACK_LEAD_MS: i64 = 7_000;
 pub const BG_PLAYBACK_ATTACK_MS: i64 = 1_500;
 /// R9256000: how often each bot takes one action.
 pub const BG_BOT_INTERVAL_MS: i64 = 2_000;
@@ -1886,6 +1888,27 @@ pub const COSMETIC_PACK_CARD_WEIGHTS: PackUnownedWeights = PackUnownedWeights {
 /// duplicate's roll or a cosmetic pack slot lands on Legendary or Mythic (R1333000), so no constant holds
 /// a separate chase rate.
 pub const CHASE_SHARD_PACKS: i64 = 10;
+/// The shape of `COSMETIC_PRICES_JLORE` (SPEC §14.6, R10042001): the Jlore a cosmetic sold by name costs, by its
+/// own rarity. No account cosmetic but a kind's default is below Epic (R1661000), so no lower rarity has one.
+#[derive(Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CosmeticPrices {
+    pub epic: i64,
+    pub legendary: i64,
+    pub mythic: i64,
+}
+/// SPEC §14.6, R10042001: what the Shop's featured section asks for a cosmetic: 40, 80 and 160 ladder games at
+/// an even win rate.
+pub const COSMETIC_PRICES_JLORE: CosmeticPrices = CosmeticPrices {
+    epic: 600,
+    legendary: 1200,
+    mythic: 2400,
+};
+/// SPEC §14.6, R10042001: how many UTC days the featured section stands before every item changes.
+pub const FEATURED_PERIOD_DAYS: i64 = 2;
+/// SPEC §14.6, R10042002: what a cosmetic costs inside a bundle, in percent of its price by name.
+pub const BUNDLE_PRICE_PERCENT: i64 = 70;
+const _: () = assert!(FEATURED_PERIOD_DAYS > 0 && BUNDLE_PRICE_PERCENT > 0 && BUNDLE_PRICE_PERCENT < 100);
 /// SPEC §14.7: the XP step of the level curve: going from level n to the next costs this times n, uncapped,
 /// so level 10 is at 4,500 XP and level 100 at 495,000 XP.
 pub const SET_TRACK_XP_PER_LEVEL: i32 = 100;
@@ -1965,9 +1988,9 @@ pub const XP_GAME_CAP: i32 = 2000;
 pub const XP_PRACTICE_SCALE: f64 = 0.5;
 /// SPEC §14.8, R1502000: a co-op game's share of the XP the same moves earn on the ladder, as practice's.
 pub const XP_COOP_SCALE: f64 = 0.5;
-/// SPEC §14.8, R9259002: the XP of a ranked Battlegrounds game per round its person played. A seat lives 10.6 rounds
-/// on average (#9264), so a game pays about `XP_LADDER_TARGET_MEAN`.
-pub const XP_PER_BATTLEGROUNDS_ROUND: i32 = 95;
+/// SPEC §14.8, R9259002: the XP of a ranked Battlegrounds game per round its person played. A seat lives 11.1 rounds
+/// on average (#9969), so a game pays about `XP_LADDER_TARGET_MEAN`.
+pub const XP_PER_BATTLEGROUNDS_ROUND: i32 = 90;
 /// SPEC §14.8: the XP a ladder game averages, over R1333001's measured games.
 pub const XP_LADDER_TARGET_MEAN: i32 = 1000;
 /// SPEC §14.9: how often a quest arrives while fewer than `QUEST_MAX_HELD` are held, in hours.
@@ -2044,6 +2067,7 @@ pub const KEYWORD_LINE_ORDER: &[KeywordKind] = &[
     KeywordKind::Stack,
     KeywordKind::Flexible,
     KeywordKind::Giga,
+    KeywordKind::Wide,
     KeywordKind::Woozy,
     KeywordKind::SpellDamage,
     KeywordKind::Lucky,

@@ -1,45 +1,23 @@
-//! SPEC §8.18 BG #55 Tesla (R9249052, R9249053, R9254001, R1081000).
-//! C #5 as a Field Trap alone: no body, no Lifesteal. It answers the first Unit to arrive on the enemy's side,
-//! a Token or a Starship too, and nothing it steals.
+//! SPEC §8.18 BG #55 Tesla (R9249052, R9249053, R9254001, R9947000, R1081000).
+//! C #5 as a Field Trap alone: no body, no Lifesteal. It answers a death, since many warbands summon nothing.
 
 use jackioh_engine::prelude::*;
 
-use crate::battlegrounds_traps::{instance, once_a_combat, sprung};
+use crate::battlegrounds_traps::{field_trap, hit_random_enemy, times_tier};
 
 pub const ID: &str = "battlegrounds-055";
 
-fn arrived(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
-    let GameEvent::Summoned {
-        player, instance_id, ..
-    } = event
-    else {
-        return None;
-    };
-    let unit = find_instance(&*ctx.state, instance_id).filter(|_| *player != ctx.controller)?;
-    let stands = active_units_of(&*ctx.state, *player)
-        .iter()
-        .any(|active| active.id == unit.id);
-    stands.then(|| unit.id.clone())
-}
-
-fn zap() -> TriggerDef {
-    TriggerDef::new("tesla", &[GameEventType::Summoned], |ctx, event| {
-        match arrived(ctx, event) {
-            Some(id) if !sprung(ctx) => {
-                let amount = param(&*ctx, "damage");
-                once_a_combat(damage(json_as(json!({ "to": instance(&id), "amount": amount }))))
-            }
-            _ => Vec::new(),
-        }
-    })
-    .with_when(|ctx, event| !sprung(ctx) && arrived(ctx, event).is_some())
+fn zap(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> {
+    let theirs = matches!(event, GameEvent::Destroyed { controller, .. } if *controller != ctx.controller);
+    if !theirs || !is_unit_death(&*ctx.state, event) {
+        return Vec::new();
+    }
+    let x = times_tier(ctx);
+    hit_random_enemy(ctx, x)
 }
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        triggers: vec![zap()],
-        ..Script::default()
-    };
+    let base = field_trap("tesla", GameEventType::Destroyed, zap);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -50,41 +28,53 @@ mod tests {
     use crate::battlegrounds_traps::stage::*;
     use crate::testing::*;
 
-    const COMER: &str = "stand-in (1) 1/30";
+    const FOE: &str = "stand-in (1) 1/30";
 
-    /// p1's Tesla while `player` plays two Units: the damage on each.
-    fn after_two(radiant: bool, player: PlayerId) -> Vec<i32> {
-        let side = |mine: bool| {
-            let hand = if mine { vec![COMER; 3] } else { vec![] };
-            json!({ "field": [WALL], "hand": hand, "mana": 9, "library": crate::filler(4) })
-        };
-        let mut p1 = side(player == P1);
-        p1["backrow"] = json!([card_spec(ID, radiant)]);
-        let mut s = scenario(json!({ "active": player, "p1": p1, "p2": side(player == P2) }));
-        for _ in 0..2 {
-            let comer = s.hand(player)[0].clone();
-            s.play(&comer, json!({}));
+    fn after_two(tier: i32, radiant: bool) -> Vec<i32> {
+        let prey = "stand-in (1) 1/1";
+        let mut s = staged_at(tier, ID, radiant, &["stand-in (1) 5/40"], &[prey, prey, FOE]);
+        strike(&mut s, 1, 1);
+        let after_one = hurt(&s, P2);
+        assert_eq!(springs(&s), 1);
+        if after_one.len() == 2 {
+            strike(&mut s, 2, 1);
         }
-        assert_eq!(springs(&s), usize::from(player == P2));
-        units_of(&s, player)
-            .iter()
-            .skip(1)
-            .map(|unit| unit.damage)
-            .collect()
+        assert_eq!(springs(&s), 1, "once");
+        hurt(&s, P2)
+    }
+
+    /// The first death's zap hits one of the two left: the other 1/1, or the 1/30 for all of it.
+    fn deals(radiant: bool, tier: i32, x: i32) {
+        let left = after_two(tier, radiant);
+        assert!(left == [x] || left == [0], "{left:?}");
+        let mut s = staged_at(tier, ID, radiant, &["stand-in (1) 5/40"], &["stand-in (1) 1/1", FOE]);
+        strike(&mut s, 1, 1);
+        assert_eq!(hurt(&s, P2), [x]);
     }
 
     #[test]
-    fn r9254001_base_deals_4_to_the_first_enemy_summoned_and_no_other() {
-        assert_eq!(after_two(false, P2), [4, 0]);
+    fn r9947000_base_deals_twice_the_tavern_tier_to_another_enemy() {
+        deals(false, 3, 6);
+        deals(false, 6, 12);
     }
 
     #[test]
-    fn radiant_deals_8() {
-        assert_eq!(after_two(true, P2), [8, 0]);
+    fn r9947000_radiant_deals_4_times_the_tavern_tier() {
+        deals(true, 3, 12);
+        deals(true, 6, 24);
     }
 
     #[test]
-    fn a_friendly_summon_leaves_it_set() {
-        assert_eq!(after_two(false, P1), [0, 0]);
+    fn r9947000_waits_when_no_other_enemy_stands() {
+        let mut s = staged_at(3, ID, false, &["stand-in (1) 5/40"], &["stand-in (1) 1/1"]);
+        strike(&mut s, 1, 1);
+        assert_eq!((hurt(&s, P2), springs(&s)), (vec![], 0));
+    }
+
+    #[test]
+    fn a_friendly_death_leaves_it_set() {
+        let mut s = staged_at(3, ID, false, &[PREY, WALL], &[FOE, FOE]);
+        strike(&mut s, 1, 1);
+        assert_eq!((hurt(&s, P2), springs(&s)), (vec![0, 0], 0));
     }
 }

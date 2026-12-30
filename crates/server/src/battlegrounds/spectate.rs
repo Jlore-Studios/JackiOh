@@ -3,11 +3,13 @@
 //! `social::watch`'s to say. This holds the watchers and what they are owed and touches no `BgState`; the actor
 //! arms the wait, and closes the sockets handed back to it once its lock is let go.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
 
 use jackioh_run::battlegrounds::{BgFightView, BgPhase, BgState, BgView, BgWatchTurn, bg_living, bg_view};
+use jackioh_shared::battlegrounds_loadout::{SeatCard, picks_due, shown_in_fight, shown_in_view};
 use jackioh_shared::host::battlegrounds::{BgClientMessage, BgServerMessage};
+use jackioh_shared::loadout::Loadout;
 
 use crate::actor::guard::SeatGuard;
 use crate::actor::match_actor::{WatchRefused, make_room};
@@ -16,6 +18,13 @@ use crate::battlegrounds::content;
 use crate::battlegrounds::protocol::{encode, parse_message};
 use crate::config::{BG_ACTIONS_PER_SECOND, SPECTATE_DELAY_MS};
 use crate::social::watch::parse_watch_hello;
+
+/// R9962001: what every seat wears as a seat, which names no card.
+pub(super) fn seats_worn(loadouts: &[Loadout]) -> BgServerMessage {
+    BgServerMessage::Loadouts {
+        seats: loadouts.iter().map(|loadout| loadout.seat.clone()).collect(),
+    }
+}
 
 /// The lobby after a step, when it came to be so, and when its phase ends.
 struct Shown {
@@ -42,12 +51,18 @@ struct Watcher {
     seen: Option<BgView>,
     fought: Option<(usize, i32)>,
     clock: Option<(i32, BgPhase, Option<i64>)>,
+    /// R9962001: the cards whose picks it was told; none until it was told what the seats wear.
+    dressed: Option<BTreeSet<SeatCard>>,
     /// It has had the end.
     done: bool,
 }
 
 impl Watcher {
-    fn show(&mut self, shown: &Shown, now: i64) {
+    fn show(&mut self, shown: &Shown, loadouts: &[Loadout], now: i64) {
+        if self.dressed.is_none() {
+            self.send(&seats_worn(loadouts));
+            self.dressed = Some(BTreeSet::new());
+        }
         let state = &shown.state;
         self.done = state.phase == BgPhase::Over;
         // The end is told from the friend's side, whoever was watched last.
@@ -62,14 +77,17 @@ impl Watcher {
             self.send(&BgServerMessage::Watch {
                 view: Box::new(view.clone()),
             });
+            self.dress(&shown_in_view(content(), &view), loadouts);
             self.seen = Some(view);
         }
         if self.fought != Some((seat, state.round))
             && let Some(fight) = BgFightView::of(state, seat)
         {
+            let cards = shown_in_fight(content(), seat, &fight);
             self.send(&BgServerMessage::WatchFight {
                 fight: Box::new(fight),
             });
+            self.dress(&cards, loadouts);
             self.fought = Some((seat, state.round));
         }
         let clock = (state.round, state.phase, shown.deadline);
@@ -83,11 +101,18 @@ impl Watcher {
         }
     }
 
-    fn turn(&mut self, turn: BgWatchTurn, shown: Option<&Shown>, now: i64) {
+    /// R9962001: the picks of the cards it was just shown, each once.
+    fn dress(&mut self, cards: &BTreeSet<SeatCard>, loadouts: &[Loadout]) {
+        for (seat, cards) in picks_due(cards, loadouts, self.dressed.get_or_insert_default()) {
+            self.send(&BgServerMessage::CardLoadouts { seat, cards });
+        }
+    }
+
+    fn turn(&mut self, turn: BgWatchTurn, shown: Option<&Shown>, loadouts: &[Loadout], now: i64) {
         let Some(shown) = shown else { return };
         if let Some(seat) = bg_living(&shown.state, self.watching, Some(turn)) {
             self.watching = seat;
-            self.show(shown, now);
+            self.show(shown, loadouts, now);
         }
     }
 
@@ -98,15 +123,25 @@ impl Watcher {
     }
 }
 
-#[derive(Default)]
 pub(super) struct Spectate {
     /// The newest state at least `SPECTATE_DELAY_MS` old and every one since; without a watcher, the newest alone.
     record: VecDeque<Shown>,
     watchers: Vec<Watcher>,
     next_id: u64,
+    /// R9962000: what each seat wears, the whole game.
+    loadouts: Arc<[Loadout]>,
 }
 
 impl Spectate {
+    pub(super) fn new(loadouts: Arc<[Loadout]>) -> Self {
+        Self {
+            record: VecDeque::new(),
+            watchers: Vec::new(),
+            next_id: 0,
+            loadouts,
+        }
+    }
+
     pub(super) fn record(&mut self, state: &Arc<BgState>, deadline: Option<i64>, now: i64) {
         if self
             .record
@@ -164,6 +199,7 @@ impl Spectate {
             seen: None,
             fought: None,
             clock: None,
+            dressed: None,
             done: false,
         });
         Ok((id, replaced.map(|old| old.socket)))
@@ -187,7 +223,7 @@ impl Spectate {
         self.trim(now);
         if let Some(shown) = self.record.front().filter(|shown| shown.due() <= now) {
             for watcher in &mut self.watchers {
-                watcher.show(shown, now);
+                watcher.show(shown, &self.loadouts, now);
             }
         }
         self.watchers
@@ -214,13 +250,14 @@ impl Spectate {
                 && let Some(shown) = shown
             {
                 (watcher.seen, watcher.fought, watcher.clock) = (None, None, None);
-                watcher.show(shown, now);
+                watcher.dressed = None;
+                watcher.show(shown, &self.loadouts, now);
             }
             return None;
         }
         if let Ok(BgClientMessage::Watch { turn }) = parse_message(text) {
             if watcher.guard.action_allowed(now) {
-                watcher.turn(turn, shown, now);
+                watcher.turn(turn, shown, &self.loadouts, now);
             }
             return None;
         }

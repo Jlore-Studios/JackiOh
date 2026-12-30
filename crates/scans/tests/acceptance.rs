@@ -107,6 +107,8 @@
 //!    reason (CLAUDE.md rule 15).
 //!  - Frame probe (#9875): `e2e/scripts/frame-probe.sh` rebuilds the root's `target/release/jackioh`,
 //!    which spec 50 folds with, before the client, and builds nothing on a busy port.
+//!  - Drone lights (#10194): no brief in `docs/art-direction/groups/drones.json` says red, crimson or
+//!    scarlet, as that swarm's lights are cyan and the red eyes are the war machines' (CLAUDE.md rule 15).
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -8795,6 +8797,22 @@ const STATE_NUMBERS: &[(&str, &str)] = &[
     ("crates/engine/src/subsystems/scorer.rs", "read_def"),
 ];
 
+/// R9991000: the functions of the engine and the cards that read a `GameState` and answer an action to take, as
+/// (file, name): the judge's, the autopilot that asks it, the random and the puzzles' policies, and prompts with
+/// one way out. Any other is a second search: ask `subsystems::judge`'s `next_action`.
+const STATE_CHOOSERS: &[(&str, &str)] = &[
+    ("crates/engine/src/prompts.rs", "stop_answer"),
+    ("crates/engine/src/subsystems/ai_policy.rs", "choose_action"),
+    ("crates/engine/src/subsystems/ai_policy.rs", "choose_action_with"),
+    ("crates/engine/src/subsystems/autopilot.rs", "best_of"),
+    ("crates/engine/src/subsystems/autopilot.rs", "choose"),
+    ("crates/engine/src/subsystems/judge.rs", "next_action"),
+    ("crates/engine/src/subsystems/night_market.rs", "leave_answer"),
+    ("crates/engine/src/subsystems/puzzle_policy.rs", "choose"),
+    ("crates/engine/src/subsystems/puzzle_policy.rs", "choose_v1"),
+    ("crates/engine/src/testkit/invariants.rs", "prompt_blocked_action"),
+];
+
 /// Names a hand-written score of a board or a card went by (R9991000).
 const SECOND_SCORER_NAMES: &[&str] = &[
     concat!("SCORER", "_WEIGHTS"),
@@ -8803,20 +8821,30 @@ const SECOND_SCORER_NAMES: &[&str] = &[
     concat!("struct Scored", "Parts"),
 ];
 
-/// Each function in `code` whose arguments name a `State` and whose answer holds an `f64` or `f32`.
-fn state_numbers(code: &str) -> Vec<String> {
+/// Each function in `code` whose arguments name a `State` and whose answer `answers` passes, given its words.
+fn state_readers(code: &str, answers: impl Fn(&[&str]) -> bool) -> Vec<String> {
     code.match_indices("fn ")
         .filter(|(at, _)| !code[..*at].chars().next_back().is_some_and(is_identifier))
         .filter_map(|(at, _)| {
             let signature = code[at + 3..].split(['{', ';']).next()?;
             let (taken, answer) = signature.rsplit_once("->")?;
-            let fraction = answer
-                .split(|c| !is_identifier(c))
-                .any(|word| word == "f64" || word == "f32");
-            (fraction && taken.contains("State"))
+            let words: Vec<&str> = answer.split(|c| !is_identifier(c)).collect();
+            (taken.contains("State") && answers(&words))
                 .then(|| taken.chars().take_while(|c| is_identifier(*c)).collect())
         })
         .collect()
+}
+
+/// Those that answer an `f64` or `f32`.
+fn state_numbers(code: &str) -> Vec<String> {
+    state_readers(code, |words| words.contains(&"f64") || words.contains(&"f32"))
+}
+
+/// Those that answer one action, or none: a list is no choice.
+fn state_choosers(code: &str) -> Vec<String> {
+    state_readers(code, |words| {
+        words.contains(&"ActionBody") && !words.contains(&"Vec")
+    })
 }
 
 #[test]
@@ -8828,6 +8856,7 @@ fn r9991000_only_the_judge_says_what_a_position_is_worth() {
     }
     assert!(files.len() > 900, "the scan read only {} files", files.len());
     let mut found = Vec::new();
+    let mut choosers = Vec::new();
     let mut named = Vec::new();
     for file in &files {
         let code = without_line_comments(&fs::read_to_string(file).expect("a source file"));
@@ -8837,6 +8866,7 @@ fn r9991000_only_the_judge_says_what_a_position_is_worth() {
             .display()
             .to_string();
         found.extend(state_numbers(&code).into_iter().map(|name| (path.clone(), name)));
+        choosers.extend(state_choosers(&code).into_iter().map(|name| (path.clone(), name)));
         named.extend(
             SECOND_SCORER_NAMES
                 .iter()
@@ -8845,12 +8875,20 @@ fn r9991000_only_the_judge_says_what_a_position_is_worth() {
         );
     }
     found.sort();
-    let listed: Vec<(String, String)> = STATE_NUMBERS
-        .iter()
-        .map(|(file, name)| (file.to_string(), name.to_string()))
-        .collect();
+    choosers.sort();
+    let listed = |rows: &[(&str, &str)]| -> Vec<(String, String)> {
+        rows.iter()
+            .map(|(file, name)| (file.to_string(), name.to_string()))
+            .collect()
+    };
     assert_eq!(
-        found, listed,
+        choosers,
+        listed(STATE_CHOOSERS),
+        "a second search: ask `subsystems::judge` what a player would do next (R9991000)"
+    );
+    assert_eq!(
+        found,
+        listed(STATE_NUMBERS),
         "a second scorer: ask `subsystems::judge` what a position is worth (R9991000)"
     );
     assert_eq!(named, Vec::<String>::new(), "a retired scorer is back (R9991000)");
@@ -8858,6 +8896,9 @@ fn r9991000_only_the_judge_says_what_a_position_is_worth() {
     let planted = "pub fn board_worth(state: &GameState, seat: PlayerId) -> f64 { 1.0 }\n\
                    fn odds(n: i32) -> f64 { 0.5 }\nfn count(state: &GameState) -> i32 { 1 }";
     assert_eq!(state_numbers(planted), ["board_worth"]);
+    let planted = "fn best_line(state: &GameState, depth: i32) -> Option<ActionBody> { None }\n\
+                   fn moves(state: &GameState) -> Vec<ActionBody> { vec![] }";
+    assert_eq!(state_choosers(planted), ["best_line"]);
 }
 
 /// A retired thing its ruling's proving test holds gone: files that must not exist, words a file must not
@@ -11559,8 +11600,15 @@ fn gate_shape_rows(source: &str) -> Vec<(String, Vec<String>)> {
     let Some(array) = table.split("= [").nth(1) else {
         return Vec::new();
     };
-    let array = array.split("];").next().unwrap_or("");
+    // rustfmt breaks a long row's tuple over lines, its `]` and `)` apart.
+    let array: String = array
+        .split("];")
+        .next()
+        .unwrap_or("")
+        .split_whitespace()
+        .collect();
     array
+        .replace("],),", "]),")
         .split("]),")
         .filter_map(|row| {
             let mut quoted = row.split('"').skip(1).step_by(2).map(str::to_string);
@@ -11681,7 +11729,10 @@ fn the_gate_shape_scan_finds_each_gap() {
     assert_eq!(drawn_gate_shapes(fuzz), ["start", "endings"]);
     let golden = "\
 const GATE_SHAPE_FIXTURES: [(&str, &[&str]); 3] = [
-    (\"start\", &[\"dealt\", \"run-start\"]),
+    (
+        \"start\",
+        &[\"dealt\", \"run-start\"],
+    ),
     (\"endings\", &[\"endings\"]),
     (\"duos\", &[\"duos\"]),
 ];
@@ -12282,6 +12333,10 @@ const STATE_SHOWN: [&str; 4] = ["preview:", "preview,", "tallies:", "tallies,"];
 
 /// R8855000: the scripts whose memory no preview shows, with the reason (`docs/card-state-audit.md`).
 const MEMORY_WITH_NO_PREVIEW: &[(&str, &str)] = &[
+    (
+        "battlegrounds/c097_plagiarized_social_engineer.rs",
+        "the two Units it swapped show it",
+    ),
     ("classic/c005_tesla.rs", "its fused text and copies show it"),
     ("classic/c028_second_wind.rs", "one resolution holds it"),
     (
@@ -13260,4 +13315,50 @@ fn frame_probe_builds_the_jackioh_binary_its_spec_folds_with() {
         !calls.contains("cargo ") && !calls.contains("build:e2e"),
         "a busy port still built:\n{calls}"
     );
+}
+
+/// The cards of an art-direction group whose brief holds `red`, `crimson` or `scarlet` as a whole
+/// word, in any case.
+fn red_briefs(group: &Value) -> Vec<String> {
+    let cards = group["cards"].as_object().expect("the group's cards");
+    cards
+        .iter()
+        .filter(|(_, card)| {
+            let brief = card["brief"].as_str().expect("a card's brief");
+            brief.split(|c: char| !c.is_alphabetic()).any(|word| {
+                ["red", "crimson", "scarlet"]
+                    .iter()
+                    .any(|red| word.eq_ignore_ascii_case(red))
+            })
+        })
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+#[test]
+fn drone_briefs_ask_for_no_red_light() {
+    let path = repo().join("docs/art-direction/groups/drones.json");
+    let text = fs::read_to_string(&path).expect("drones.json");
+    let group: Value = serde_json::from_str(&text).expect("drones.json parses");
+    assert_eq!(
+        red_briefs(&group),
+        Vec::<String>::new(),
+        "the drone swarm is cyan and the red eyes are the war machines': these briefs in \
+         docs/art-direction/groups/drones.json ask for red (#10194)"
+    );
+}
+
+#[test]
+fn the_red_light_scan_finds_a_planted_red_eye() {
+    let group = serde_json::json!({ "cards": {
+        "eye": { "brief": "A drone with one red sensor eye." },
+        "glow": { "brief": "Red underglow and black smoke." },
+        "nebula": { "brief": "A CRIMSON nebula." },
+        "hot": { "brief": "Scarlet-hot plating." },
+        "cyan": { "brief": "A drone with one cyan light." },
+        "word": { "brief": "Scattered, shredded parts, tired and bored." }
+    } });
+    let mut found = red_briefs(&group);
+    found.sort();
+    assert_eq!(found, ["eye", "glow", "hot", "nebula"]);
 }

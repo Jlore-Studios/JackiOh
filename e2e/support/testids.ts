@@ -275,6 +275,8 @@ export const SHOWCASE = "showcase";
 export const SHOWCASE_CAPTION = "showcase-caption";
 export const SHOWCASE_FACE = "showcase-face";
 export const SHOWCASE_BACK = "showcase-back";
+/** Which of its caster's casts the card held up is: "3/16". */
+export const SHOWCASE_ORDINAL = "showcase-ordinal";
 export const SHOWCASE_LIVE = "showcase-live";
 /** The effects layer's DOM half (`apps/web/src/fx/FxLayer.tsx`). */
 export const FX_DOM = "fx-dom";
@@ -574,7 +576,6 @@ export function packsStackId(pack: string): string {
 }
 
 export const PACK_SCENE = "pack-scene";
-export const PACK_SLOTS = "pack-slots";
 export const PACK_SKIP_ALL = "pack-skip-all";
 export const PACK_CLOSE = "pack-close";
 
@@ -608,3 +609,15 @@ export function collectionTrackXpId(set: string): string {
 
 /** A card face's root (apps/web/src/cards/CardFace.tsx); `data-full-art="true"` when it prints full art (R1017001, R1313000). */
 export const CARD_FACE = ".cf";
+
+// R10041001: the picker of the hand of emotes, in Settings and in the Collection, mirroring `collectionTestid` in
+// apps/web/src/collection/collection.ts.
+export const COLLECTION_EMOTE_HAND = "collection-emote-hand";
+
+export function collectionEmoteSlotId(slot: string): string {
+  return `collection-emote-slot-${slot}`;
+}
+
+export function collectionEmoteOptionId(emote: string): string {
+  return `collection-emote-option-${emote}`;
+}

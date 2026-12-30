@@ -24,9 +24,10 @@ use crate::config::{
     MARKET_GLITCH_STREAM, MARKETPLACE_ADDED_SET_LOT_COUNT, MARKETPLACE_BOUGHT_COST, MARKETPLACE_BUFF_CHANCE,
     MARKETPLACE_BUFF_PRICE_PERCENT, MARKETPLACE_CREDITS_PER_MANA, MARKETPLACE_CREDITS_PER_MANA_PAST,
     MARKETPLACE_FIXED_LOT_STOCK, MARKETPLACE_FULL_PRICE_MANA, MARKETPLACE_MARKUP_PERCENT,
-    MARKETPLACE_OFFER_STOCK, MARKETPLACE_OFFERS_PER_TURN, MARKETPLACE_PRICE_BASE,
-    MARKETPLACE_PRICE_SPREAD_DIVISOR, MARKETPLACE_RADIANT_CHANCE, MARKETPLACE_RADIANT_PRICE_MULTIPLIER,
-    MARKETPLACE_TABLE, MARKETPLACE_TUNE_MAX, MARKETPLACE_ZERO_COST_PRICE, MarketLot, MarketPool, PERCENT,
+    MARKETPLACE_OFFER_FLOOR_GAP, MARKETPLACE_OFFER_STOCK, MARKETPLACE_OFFERS_PER_TURN,
+    MARKETPLACE_PRICE_BASE, MARKETPLACE_PRICE_SPREAD_DIVISOR, MARKETPLACE_RADIANT_CHANCE,
+    MARKETPLACE_RADIANT_PRICE_MULTIPLIER, MARKETPLACE_TABLE, MARKETPLACE_TUNE_MAX,
+    MARKETPLACE_ZERO_COST_PRICE, MarketLot, MarketPool, PERCENT,
 };
 use crate::effects::tune::{TuneDirection, tune_once};
 use crate::resolve::{HookOptions, make_context};
@@ -222,6 +223,7 @@ fn shifted_pool_ids<T>(_pool: MarketPool, ids: Vec<T>) -> Vec<T> {
 /// lot (by counts of those with cards left), an unoffered card, Radiant (`MARKETPLACE_RADIANT_CHANCE`), Buffs
 /// (`MARKETPLACE_BUFF_CHANCE`, repeated; R7580001: no Nerf), each Buff's Upgrade (R7580002), then the price
 /// moved (R1853002). R7769003, R7769004: guaranteed Items first; shaped and added sets join the table.
+/// R10232001: each asks at least `offer_floor`, or is the dearest card left.
 pub fn roll_offers(
     state: &GameState,
     rng: &mut Rng,
@@ -255,6 +257,7 @@ pub fn roll_offers(
     for set in &shape.sets {
         lots.push((weight, unheld(pool_ids(state, MarketPool::Set(*set)))));
     }
+    let floor = offer_floor(state, player);
     let mut offers: Vec<MarketOffer> = Vec::new();
     // R7769003: the guaranteed Items first.
     if shape.items > 0 {
@@ -264,8 +267,19 @@ pub fn roll_offers(
             if items.is_empty() {
                 break;
             }
-            let def_id = items.remove(rng.int(items.len() as i32) as usize);
-            offers.push(rolled_offer(state, rng, player, def_id.to_string(), &shape));
+            let least = least_price(state, items.iter().map(String::as_str), floor, &shape);
+            let places: Vec<usize> = (0..items.len())
+                .filter(|place| top_price(state, &items[*place], &shape) >= least)
+                .collect();
+            let def_id = items.remove(places[rng.int(places.len() as i32) as usize]);
+            offers.push(rolled_offer(
+                state,
+                rng,
+                player,
+                def_id.to_string(),
+                &shape,
+                floor,
+            ));
         }
     }
     while (offers.len() as i32) < MARKETPLACE_OFFERS_PER_TURN {
@@ -277,13 +291,16 @@ pub fn roll_offers(
         let fits = |id: &&'static str| find_def(Some(state), id).is_some_and(crate::catalog::in_pool_format);
         let preferring =
             crate::catalog::pool_format().is_some() && lots.iter().any(|(_, ids)| ids.iter().any(fits));
-        let open = |ids: &Vec<&'static str>| {
-            if preferring {
-                ids.iter().any(fits)
-            } else {
-                !ids.is_empty()
-            }
-        };
+        let in_format = |id: &&'static str| !preferring || fits(id);
+        let least = least_price(
+            state,
+            lots.iter()
+                .flat_map(|(_, ids)| ids.iter().filter(|id| in_format(id)).copied()),
+            floor,
+            &shape,
+        );
+        let fits = |id: &&'static str| in_format(id) && (floor <= 0 || top_price(state, id, &shape) >= least);
+        let open = |ids: &Vec<&'static str>| ids.iter().any(fits);
         let total: i32 = lots
             .iter()
             .filter(|(_, ids)| open(ids))
@@ -303,15 +320,57 @@ pub fn roll_offers(
         }) else {
             break;
         };
-        let def_id = if preferring {
-            let places: Vec<usize> = (0..ids.len()).filter(|place| fits(&ids[*place])).collect();
-            ids.remove(places[rng.int(places.len() as i32) as usize])
-        } else {
-            ids.remove(rng.int(ids.len() as i32) as usize)
-        };
-        offers.push(rolled_offer(state, rng, player, def_id.to_string(), &shape));
+        let places: Vec<usize> = (0..ids.len()).filter(|place| fits(&ids[*place])).collect();
+        let def_id = ids.remove(places[rng.int(places.len() as i32) as usize]);
+        offers.push(rolled_offer(
+            state,
+            rng,
+            player,
+            def_id.to_string(),
+            &shape,
+            floor,
+        ));
     }
     offers
+}
+
+/// R10232001: the least a rolled offer asks of `player`, never below 0.
+fn offer_floor(state: &GameState, player: PlayerId) -> i32 {
+    if crate::catalog::offers_any_price() {
+        return 0;
+    }
+    (state.players[player].market_credits.unwrap_or(0) - MARKETPLACE_OFFER_FLOOR_GAP).max(0)
+}
+
+/// R10232001: what a face asks before Buffs and the turn's drift.
+fn face_price(
+    state: &GameState,
+    def_id: &str,
+    radiant: bool,
+    shape: &crate::market_auras::MarketShape,
+) -> i32 {
+    let def = def_of(Some(state), def_id);
+    crate::market_auras::shaped_price(def, market_card_price(def, radiant), shape)
+}
+
+/// R10232001: the most a card may ask, its dearer face's price.
+fn top_price(state: &GameState, def_id: &str, shape: &crate::market_auras::MarketShape) -> i32 {
+    face_price(state, def_id, false, shape).max(face_price(state, def_id, true, shape))
+}
+
+/// R10232001: `floor` while one of `ids` reaches it, else the dearest of them's price.
+fn least_price<'a>(
+    state: &GameState,
+    ids: impl Iterator<Item = &'a str>,
+    floor: i32,
+    shape: &crate::market_auras::MarketShape,
+) -> i32 {
+    if floor <= 0 {
+        return 0;
+    }
+    ids.map(|id| top_price(state, id, shape))
+        .max()
+        .map_or(floor, |dearest| dearest.min(floor))
 }
 
 /// R1853001, R1853002, R3047002, R7580002, R7769003: one offer of `def_id` to `player`, priced under `shape`.
@@ -321,8 +380,10 @@ fn rolled_offer(
     player: PlayerId,
     def_id: String,
     shape: &crate::market_auras::MarketShape,
+    floor: i32,
 ) -> MarketOffer {
-    let radiant = rng.chance(MARKETPLACE_RADIANT_CHANCE);
+    // R10232001: a card whose plain face asks too little is offered Radiant.
+    let radiant = rng.chance(MARKETPLACE_RADIANT_CHANCE) || face_price(state, &def_id, false, shape) < floor;
     let buffs = repeated_rolls(rng, MARKETPLACE_BUFF_CHANCE);
     let (upgrades, tuning) = if buffs > 0 {
         let (upgrades, tuning) = roll_upgrades(state, rng, player, &def_id, radiant, buffs);
@@ -333,7 +394,7 @@ fn rolled_offer(
     let def = def_of(Some(state), &def_id);
     let base =
         crate::market_auras::shaped_price(def, tuned_price(market_card_price(def, radiant), buffs), shape);
-    let price = moved_price(rng, base);
+    let price = moved_price(rng, base).max(floor.min(base));
     MarketOffer {
         def_id,
         radiant: radiant.then_some(true),

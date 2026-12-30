@@ -69,7 +69,8 @@ pub struct PlagueSpend {
 }
 
 /// R783004, R1040, R1044: how a face-down Trap play reveals; `cloaked` only by its controller's Reveal
-/// (R783006). ME-ALTPLAY's three timings, offered nowhere, stay so old records read.
+/// (R783006). ME-ALTPLAY's three timings, offered nowhere, stay so old records read. `replaced` (R10232002) is no
+/// timing: the play becomes the card an optional `replacesPlays` aura gives.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -82,6 +83,7 @@ pub enum RevealAt {
     StartOfNextTurn,
     EndOfNextTurn,
     Cloaked,
+    Replaced,
 }
 
 /// R923001: where `SandboxOp::Spawn` puts its card.
@@ -153,7 +155,7 @@ pub enum SandboxOp {
 }
 
 impl RevealAt {
-    /// Every timing, in turn order; `Cloaked` is not one.
+    /// Every timing, in turn order; `Cloaked` and `Replaced` are none.
     pub const ALL: [RevealAt; 3] = [
         RevealAt::EndOfThisTurn,
         RevealAt::StartOfNextTurn,

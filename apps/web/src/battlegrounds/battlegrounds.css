@@ -11,8 +11,11 @@
   background: var(--bg);
   color: var(--text);
   font-size: var(--type-md);
+}
 
-  /* The standings' column in a wide window, the same in the shop and between shops. */
+/* The standings' column in a wide window, the same in the shop, the fight and between them. */
+.bg-screen,
+.bg-battle {
   --stand: clamp(4.75rem, 8vw, 9rem);
 }
 
@@ -83,12 +86,6 @@
   filter: grayscale(0.9) brightness(0.75);
 }
 
-/* On the fight's board the portrait fills the seat's oval. */
-.hero-portrait-art > .bg-portrait {
-  width: 100%;
-  height: 100%;
-}
-
 /* ---- the room ------------------------------------------------------------------------------- */
 
 .bg-backdrop {
@@ -97,6 +94,13 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* R9962002: the field the viewer's seat wears (game/table.css), over the planks and the whole of its screen. */
+.bg-backdrop + .board-backdrop {
+  z-index: var(--z-below);
+  inset: 0;
+  border-radius: 0;
 }
 
 .bg-plank {
@@ -354,19 +358,32 @@
   white-space: nowrap;
 }
 
-/* ---- the fight --------------------------------------------------------------------------------- */
-
-/* Nobody has a turn, a hand, mana or a deck in a fight, and nothing in it can be pressed but Skip. */
-.bg-battle
-  :is(.turn-banner, .turn-plate, .turn-mechanism, .hand, .mana, .piles, .match-menu, .log-toggle) {
-  display: none;
+/* A lifted card is its face, centered on a mouse and standing above a finger; the one left in its place fades. */
+.bg-ghost:has(> .bg-card) {
+  display: grid;
+  width: clamp(96px, 18vmin, 176px);
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  place-items: center;
+  aspect-ratio: 5 / 7;
+  container-type: size;
+  transform: translate(-50%, -50%);
 }
 
-.bg-skip {
-  min-width: var(--hit-min);
-  min-height: var(--hit-min);
-  padding-inline: var(--space-6);
-  border-radius: var(--radius-md);
+.bg-ghost[data-finger="true"]:has(> .bg-card) {
+  transform: translate(-50%, calc(-100% - var(--space-4)));
+}
+
+.bg-ghost > .bg-card {
+  box-shadow: var(--shadow-2);
+}
+
+.bg-screen [data-bg-lifted] {
+  opacity: 0.35;
 }
 
 /* ---- a live game's own: the way out, the connection and the rating's change (#9262) ---------------------- */

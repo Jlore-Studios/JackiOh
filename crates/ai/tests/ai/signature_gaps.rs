@@ -356,6 +356,72 @@ fn r5344008_against_no_cleave_unit_the_two_placements_stay_lane_variants() {
     assert_eq!(lane_free_signature(&apart, AI), lane_free_signature(&beside, AI));
 }
 
+/// p1's Mr. Vanilla in lane 1 against `foe` in lane 3, Dormant for 2 turns; then Vanilla into lane 2, beside
+/// it, or lane 3, apart. With `lent_cleave` p2's awake Units have Cleave (R1859007).
+fn facing_a_sleeper(foe: &str, lent_cleave: bool) -> (GameState, GameState) {
+    register_cards();
+    let mut s = scenario(json!({
+        "seed": "r5344008-dormant",
+        "p1": { "hand": [VANILLA], "field": [{ "def": VANILLA, "lane": 1 }], "library": LIBRARY, "mana": 10 },
+        "p2": { "hand": [VANILLA], "field": [{ "def": foe, "lane": 3 }], "library": LIBRARY },
+    }));
+    if lent_cleave {
+        s.state_mut().players[PlayerId::P2].mods.push(PlayerModifier {
+            id: "r5344008-lend".to_string(),
+            kind: ModifierKind::UnitsHaveKeyword {
+                keyword: Keyword::Cleave,
+                from_spell: None,
+            },
+            expiry: ModifierExpiry::Never,
+        });
+    }
+    let foe = s.unit_at(PlayerId::P2, 3).id;
+    s.card_mut(&foe).slumber = Some(Slumber { turns: Some(2) });
+    let root = s.state().clone();
+    (
+        step(&root, &in_lane(&root, VANILLA, 2), 1),
+        step(&root, &in_lane(&root, VANILLA, 3), 2),
+    )
+}
+
+/// R5344008 (#10244): a Dormant Cleave unit is priced as the Unit it wakes as (R2380000), its splash on
+/// Units side by side included (R6714000), a Cleave its side lends the awake Units too, so the two placements
+/// score and sign apart.
+#[test]
+fn r5344008_against_a_dormant_cleave_unit_two_placements_sign_apart() {
+    for (foe, lent_cleave) in [(NURSE_CLEAVER, false), (VANILLA, true)] {
+        let (beside, apart) = facing_a_sleeper(foe, lent_cleave);
+        assert_ne!(
+            evaluate(&beside, AI, NextSwing::Enemy, &AI_EVAL),
+            evaluate(&apart, AI, NextSwing::Enemy, &AI_EVAL),
+            "{foe}: awake, its splash meets two Units side by side"
+        );
+        assert_ne!(
+            search_signature(&beside, AI),
+            search_signature(&apart, AI),
+            "{foe}"
+        );
+        assert_eq!(
+            lane_free_signature(&beside, AI),
+            lane_free_signature(&apart, AI),
+            "{foe}"
+        );
+    }
+}
+
+/// R5344008: against a Dormant unit with no Cleave the same two placements are lane variants.
+#[test]
+fn r5344008_against_a_dormant_unit_without_cleave_the_two_placements_stay_lane_variants() {
+    let (beside, apart) = facing_a_sleeper(VANILLA, false);
+    assert_ne!(unit_lanes(&beside), unit_lanes(&apart), "two placements");
+    assert_eq!(
+        evaluate(&beside, AI, NextSwing::Enemy, &AI_EVAL),
+        evaluate(&apart, AI, NextSwing::Enemy, &AI_EVAL)
+    );
+    assert_eq!(search_signature(&beside, AI), search_signature(&apart, AI));
+    assert_eq!(lane_free_signature(&beside, AI), lane_free_signature(&apart, AI));
+}
+
 const CONTAINMENT: &str = "infiniteassault-157";
 const AESTHETIST: &str = "felinorsvshumans-079";
 const VIOLA: &str = "vainglorious-054";

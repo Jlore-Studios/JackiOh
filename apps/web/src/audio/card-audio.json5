@@ -20,7 +20,7 @@
 //   cards    one entry per catalog card, in catalog order, with the card's name in a comment on
 //            the line of its id. The name is for people; `cargo jackioh names` writes it from the
 //            catalog, and a test checks it.
-//   emotes   the six hero portraits' emote voices (R644), one entry per portrait id, each a voice
+//   emotes   the eighteen hero portraits' emote voices (R644), one entry per portrait id, each a voice
 //            from the voices bank, which speaks the portrait's five lines in card-text.yaml
 //            (greetings, wellPlayed, oops, thanks, threaten).
 //
@@ -111,6 +111,30 @@
     goof: { backend: "kokoro", blend: { am_puck: 60, af_jessica: 40 }, accent: "us", speed: 1.1, semitones: 4, filter: "vibrato=f=8:d=0.3", web: { pitch: 1.3, rate: 1.1 } },
     guard: { backend: "kokoro", blend: { am_fenrir: 60, am_onyx: 40 }, accent: "us", speed: 0.95, semitones: -2, filter: "", web: { pitch: 0.8, rate: 0.95 } },
     hero: { backend: "kokoro", blend: { am_eric: 60, am_michael: 40 }, accent: "us", speed: 1.05, semitones: 0, filter: "", web: { pitch: 1, rate: 1 } },
+    // Drake Breeder, the hero.
+    "hero-drakebreeder": { backend: "kokoro", blend: { bm_daniel: 60, am_santa: 40 }, accent: "uk", speed: 0.95, semitones: -1, filter: "", web: { pitch: 0.8, rate: 0.95 } },
+    // xxFreshJack, the hero.
+    "hero-freshjack": { backend: "kokoro", blend: { am_adam: 60, am_puck: 40 }, accent: "us", speed: 1.25, semitones: 1, filter: "", web: { pitch: 1.1, rate: 1.25 } },
+    // Jazakus, the hero.
+    "hero-jazakus": { backend: "kokoro", blend: { bm_lewis: 60, am_onyx: 40 }, accent: "uk", speed: 0.9, semitones: -2, filter: "vibrato=f=4:d=0.1", web: { pitch: 0.7, rate: 0.9 } },
+    // J-lease J-Jungle EX-plorer, the hero.
+    "hero-jlease": { backend: "kokoro", blend: { am_eric: 60, bm_george: 40 }, accent: "uk", speed: 1.1, semitones: 1, filter: "", web: { pitch: 1.1, rate: 1.1 } },
+    // KY's Private Tutor, the hero.
+    "hero-ky": { backend: "kokoro", blend: { bm_george: 60, am_michael: 40 }, accent: "uk", speed: 0.9, semitones: 0, filter: "", web: { pitch: 0.9, rate: 0.9 } },
+    // The Mother Pancake, the hero.
+    "hero-pancake": { backend: "kokoro", blend: { af_kore: 50, af_heart: 50 }, accent: "us", speed: 0.95, semitones: -2, filter: "", web: { pitch: 0.95, rate: 0.95 } },
+    // Silly Silas, the hero.
+    "hero-silas": { backend: "kokoro", blend: { am_puck: 50, bm_fable: 50 }, accent: "us", speed: 1.15, semitones: 3, filter: "vibrato=f=7:d=0.15", web: { pitch: 1.3, rate: 1.15 } },
+    // King Wagtoggle, the hero.
+    "hero-wagtoggle": { backend: "kokoro", blend: { am_santa: 60, bm_fable: 40 }, accent: "us", speed: 1.05, semitones: 4, filter: "vibrato=f=9:d=0.2", web: { pitch: 1.4, rate: 1.1 } },
+    // Yates, the hero.
+    "hero-yates": { backend: "kokoro", blend: { am_onyx: 50, am_michael: 50 }, accent: "us", speed: 0.9, semitones: -4, filter: "", web: { pitch: 0.6, rate: 0.9 } },
+    // Yile, Acceleration Supremacist, the hero.
+    "hero-yile": { backend: "kokoro", blend: { af_nova: 60, bf_emma: 40 }, accent: "uk", speed: 1.25, semitones: 1, filter: "chorus=0.6:0.9:25:0.4:0.3:2", web: { pitch: 1.3, rate: 1.3 } },
+    // Zephrys, the hero.
+    "hero-zephrys": { backend: "kokoro", blend: { am_echo: 60, bm_george: 40 }, accent: "uk", speed: 0.95, semitones: -2, filter: "aecho=0.8:0.6:60:0.3", web: { pitch: 0.8, rate: 0.95 } },
+    // Zoomerbin Oomen, the hero.
+    "hero-zoomerbin": { backend: "kokoro", blend: { am_liam: 60, af_nova: 40 }, accent: "us", speed: 1.2, semitones: 1, filter: "", web: { pitch: 1.15, rate: 1.2 } },
     hustler: { backend: "kokoro", blend: { am_puck: 60, am_liam: 40 }, accent: "us", speed: 1.2, semitones: 0, filter: "", web: { pitch: 1, rate: 1.15 } },
     // Hit Job's own pitch and pace.
     "hustler-hitman": { backend: "kokoro", blend: { am_puck: 50, am_onyx: 50 }, accent: "us", speed: 0.95, semitones: -3, filter: "", web: { pitch: 1, rate: 1.15 } },
@@ -9617,5 +9641,17 @@
     dfender: { persona: "guard" },
     felinors: { persona: "cat" },
     shredder: { persona: "robot" },
+    silas: { persona: "hero-silas" },
+    zoomerbin: { persona: "hero-zoomerbin" },
+    drakebreeder: { persona: "hero-drakebreeder" },
+    jazakus: { persona: "hero-jazakus" },
+    jlease: { persona: "hero-jlease" },
+    pancake: { persona: "hero-pancake" },
+    zephrys: { persona: "hero-zephrys" },
+    freshjack: { persona: "hero-freshjack" },
+    yates: { persona: "hero-yates" },
+    wagtoggle: { persona: "hero-wagtoggle" },
+    ky: { persona: "hero-ky" },
+    yile: { persona: "hero-yile" },
   },
 }

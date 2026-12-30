@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HOVER_DELAY_MS, LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
-import { AugmentIcon, HeroPowerIcon, Pictogram } from "./bgIcons.tsx";
+import { AugmentIcon, HeroPowerIcon, Pictogram, PowerBadge } from "./bgIcons.tsx";
 import { bgContent } from "./content.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -48,6 +48,18 @@ afterEach(() => {
 });
 
 describe("every content icon", () => {
+  it("R9964001 a power you press shows its price, 0 gold included, and one that always works shows none", () => {
+    const prices = Object.values(bgContent().heroes).map(({ power }) => {
+      const { container } = render(<PowerBadge icon={power.icon} price={power.price} state={power.price === undefined ? "passive" : "usable"} />);
+      const shown = container.querySelector(".bg-power__coin")?.textContent;
+      cleanup();
+      expect(shown, power.name).toBe(power.price === undefined ? undefined : String(power.price));
+      return power.price;
+    });
+    expect(prices).toContain(0);
+    expect(prices).toContain(undefined);
+  });
+
   it("renders, and distinct ids render distinctly", () => {
     const { augments, heroes } = bgContent();
     expect(Object.keys(augments)).toHaveLength(36);
@@ -81,7 +93,7 @@ describe("every content icon", () => {
 
 describe("inspecting an icon", () => {
   it("hover opens an augment's name, tier and text, and a hold sheets it", () => {
-    render(<AugmentIcon id="bg-aug-rainy-day-jar" size="sm" />);
+    render(<AugmentIcon id="bg-aug-rainy-day-jar" size="sm" numbers={{ "bg-aug-rainy-day-jar": 4 }} />);
     const icon = screen.getByTestId(bgTestid.augmentIcon("bg-aug-rainy-day-jar"));
     hover(icon);
     const preview = screen.getByTestId(bgTestid.iconPreview);
@@ -95,7 +107,7 @@ describe("inspecting an icon", () => {
     hold(screen.getByTestId(bgTestid.augmentIcon("bg-aug-rainy-day-jar")));
     const sheet = screen.getByTestId(bgTestid.iconSheet);
     expect(sheet.textContent).toContain("Rainy Day Jar");
-    expect(sheet.textContent).toContain("Keep up to 4 unspent gold");
+    expect(sheet.textContent, "no seat holds it here").toContain("Keep up to 3–8 unspent gold");
   });
 
   it("hover, hold and keyboard focus open a power's text without using it", () => {
@@ -103,21 +115,21 @@ describe("inspecting an icon", () => {
     render(<HeroPowerIcon hero="bg-hero-gary" size="sm" onUse={onUse} testId={bgTestid.powerIcon("bg-hero-gary")} />);
     const icon = screen.getByTestId(bgTestid.powerIcon("bg-hero-gary"));
     hover(icon);
-    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("Flip a coin 4 times");
+    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("Flip 4 coins");
     expect(onUse).not.toHaveBeenCalled();
     fireEvent.pointerLeave(icon, { pointerType: "mouse" });
     cleanup();
 
     render(<HeroPowerIcon hero="bg-hero-gary" size="sm" onUse={onUse} testId={bgTestid.powerIcon("bg-hero-gary")} />);
     hold(screen.getByTestId(bgTestid.powerIcon("bg-hero-gary")));
-    expect(screen.getByTestId(bgTestid.iconSheet).textContent).toContain("Flip a coin 4 times");
+    expect(screen.getByTestId(bgTestid.iconSheet).textContent).toContain("Flip 4 coins");
     expect(onUse).not.toHaveBeenCalled();
     cleanup();
 
     render(<HeroPowerIcon hero="bg-hero-gary" size="sm" onUse={onUse} testId={bgTestid.powerIcon("bg-hero-gary")} />);
     const focused = screen.getByTestId(bgTestid.powerIcon("bg-hero-gary"));
     fireEvent.focus(focused);
-    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("Flip a coin 4 times");
+    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("Flip 4 coins");
     expect(onUse).not.toHaveBeenCalled();
     fireEvent.blur(focused);
     fireEvent.keyDown(focused, { key: "i" });

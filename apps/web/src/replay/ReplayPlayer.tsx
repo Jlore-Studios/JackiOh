@@ -118,6 +118,8 @@ export default function ReplayPlayer({
   const total = cache.total;
   const last = Math.max(0, total - 1);
   const [at, setAt] = useState<Shown | null>(null);
+  /** The scrubber's held target while it is held: the readout's preview only, never the board. */
+  const [scrubPreview, setScrubPreview] = useState<number | null>(null);
   const [failure, setFailure] = useState<ReplayFailure | null>(null);
   const [playing, setPlaying] = useState(false);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
@@ -291,6 +293,14 @@ export default function ReplayPlayer({
       steps: formatNumber(total),
       turn: formatNumber(turn),
     });
+  // While the scrubber is held the label names its target step, whose turn is read from the steps
+  // already in memory; a target whose page is not held yet names its step alone.
+  const previewStep = scrubPreview === null ? current : Math.min(Math.max(scrubPreview, 0), last);
+  const previewTurn = previewStep === current ? at.step.turn : cache.get(previewStep)?.turn;
+  const readout =
+    previewTurn === undefined
+      ? t("Step {n} of {total}", { n: formatNumber(previewStep + 1), total: formatNumber(total) })
+      : readoutAt(previewStep + 1, previewTurn);
   const toolbar = (
     <ReplayToolbar
       at={current}
@@ -299,7 +309,8 @@ export default function ReplayPlayer({
       onPlaying={handlePlaying}
       onGoTo={goTo}
       onTurn={goTurn}
-      readout={readoutAt(current + 1, at.step.turn)}
+      onScrub={setScrubPreview}
+      readout={readout}
       // No turn outnumbers the steps.
       {...(phone ? { widest: readoutAt(total, total) } : {})}
     />

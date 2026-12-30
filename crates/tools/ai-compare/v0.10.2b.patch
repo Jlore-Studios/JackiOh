@@ -1,0 +1,29 @@
+diff --git a/crates/ai/src/evaluate.rs b/crates/ai/src/evaluate.rs
+index a8daa93..b70cf92 100644
+--- a/crates/ai/src/evaluate.rs
++++ b/crates/ai/src/evaluate.rs
+@@ -2648,6 +2648,8 @@ fn lasting_mods_worth(
+             | ModifierKind::StarshipLaunchCost { .. }
+             | ModifierKind::UnitsAttack { .. }
+             | ModifierKind::LuckyNextCard { .. } => 0.0,
++            // The variants newer than this AI.
++            _ => 0.0,
+         })
+         .sum()
+ }
+diff --git a/crates/ai/src/judge.rs b/crates/ai/src/judge.rs
+--- a/crates/ai/src/judge.rs
++++ b/crates/ai/src/judge.rs
+@@ -9,7 +9,11 @@ use crate::simulate::{create_node_counter, own_prompt_score};
+ 
+ /// Hands the engine this crate's judge; `jackioh_cards::register_all()` calls it.
+ pub fn register_judge() {
+-    jackioh_engine::subsystems::register_judge(Judge { value: judged_value });
++    jackioh_engine::subsystems::register_judge(Judge {
++        value: judged_value,
++        // Never asked: the cards register today's judge.
++        next_action: |_, _| None,
++    });
+ }
+ 
+ /// `evaluate` with the enemy to swing next, `seat`'s own open question answered first as the search's beam does.

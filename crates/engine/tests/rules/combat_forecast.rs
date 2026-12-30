@@ -1136,8 +1136,8 @@ mod r4379000_the_forecast_settles_the_state_check {
         assert_eq!(passes_of(&state, &attacker, &defender), vec![vec![aura]]);
     }
 
-    /// R13: a card dormant beneath the dying Charger is hidden: the forecast reads a pile as a lone Charger
-    /// (I18 does not judge it, R4221002).
+    /// R13: a card dormant beneath the dying Charger is not foretold: the forecast reads a pile as a lone
+    /// Charger (I18 does not judge it, R4221002).
     #[test]
     fn r4379000_the_settle_reads_no_card_beneath_a_pile() {
         let (state, attacker, defender, aura) = aura_board("r4379000-pile", &cleaver.id, 2);

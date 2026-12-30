@@ -15,14 +15,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GLOBAL_PACK_NAME, PACKS_OPEN_ALL_BATCH, PACK_SLOTS } from "@jackioh/server-config";
 
 /** R5572000: the scene's fx director, recording every cue it is asked to play. */
-const { playSpy } = vi.hoisted(() => ({ playSpy: vi.fn() }));
+const { playSpy, clearSpy } = vi.hoisted(() => ({ playSpy: vi.fn(), clearSpy: vi.fn() }));
 vi.mock("../fx/director.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../fx/director.ts")>();
   return {
     ...actual,
     createFxDirector: () => ({
       play: playSpy,
-      clear: () => undefined,
+      clear: clearSpy,
       cut: () => undefined,
       dismissBanner: () => undefined,
       release: () => undefined,
@@ -71,33 +71,58 @@ import { resetTrayForTests } from "./HeldPacksTray.tsx";
 import PackOpening, { PackScene, type PackSceneProps } from "./PackOpening.tsx";
 import {
   GRANT_TAKEOVER_SHORT_MS,
+  PACK_ALTAR_REST_MS,
+  PACK_BURST_BY_PACK,
+  PACK_BURST_SIZE_PX,
+  PACK_BURST_SPEED,
   PACK_BURSTS,
   PACK_CHARGE_SETTLE_MS,
   PACK_CHARGE_TICK_MS,
+  PACK_DEAL_MS,
+  PACK_DISSOLVE_MS,
   PACK_HAUL_STAGGER_FACES,
   PACK_HAUL_STAGGER_MS,
+  PACK_HEAP_CARDS,
+  PACK_HEAP_MS,
   PACK_HOLD_LEGENDARY_MS,
   PACK_HOLD_MS,
   PACK_HOLD_MYTHIC_MS,
+  PACK_RARE_BURST_DELAY_MS,
+  PACK_RARE_CHARGE_MS,
+  PACK_RARE_COOL_MS,
+  PACK_RARE_EDGE_MS,
+  PACK_RARE_FACE_MS,
+  PACK_RARE_TURN_MS,
   PACK_RAYS_MS,
   PACK_SLOT_GLOW_EPIC_PX,
   PACK_SLOT_GLOW_LEGENDARY_PX,
   PACK_SLOT_GLOW_MYTHIC_PX,
   PACK_SLOT_GLOW_RARE_PX,
+  PACK_SLOT_HOVER_SCALE,
+  PACK_STAMP_MS,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
   bestRarity,
   bestRaysCues,
+  burstPacks,
   chargeCues,
   chargeMomentFor,
+  COSMETIC_PACK,
+  DUNGEON_BOSS_PACK,
+  DUNGEON_ENEMY_PACK,
+  DUNGEON_FILTER_PACK,
+  DUNGEON_RANDOM_PACK,
   haulEntries,
   haulTally,
   holdMsFor,
   holdsToFlip,
   legendaryFlareCues,
   orderGrantsRarestLast,
+  packBurstCues,
+  packBurstDelayMs,
   packTestid as T,
+  packWrapTestid,
   percent,
   playStinger,
   revealCues,
@@ -105,6 +130,11 @@ import {
   treatmentOf,
   withOpening,
 } from "./packs.ts";
+import { shopPacks } from "../shop/shop.ts";
+import { FX_INTENSITY_SCALE, FX_MAX_PARTICLE_LIFE_MS, FX_PARTICLE_CAP_MOBILE } from "../fx/constants.ts";
+import { createParticleSystem } from "../fx/particles.ts";
+import { PARTICLE_PRESETS } from "../fx/presets.ts";
+import { createRng } from "../fx/rng.ts";
 
 const TOKEN = "token-1";
 const NO_PACK = "no unopened pack of that kind";
@@ -121,6 +151,7 @@ beforeEach(() => {
   resetSharedHapticsForTests();
   resetTrayForTests();
   playSpy.mockClear();
+  clearSpy.mockClear();
 });
 
 afterEach(() => {
@@ -266,7 +297,15 @@ describe("#1308 the pack model", () => {
 
     const rare = revealCues("Rare", "pack-slot-0", 1);
     expect(rare).toEqual([
-      { kind: "burst", preset: "sparkle", at, delayMs: 0, count: PACK_BURSTS.Rare.count, spread: "area", power: PACK_BURSTS.Rare.power },
+      {
+        kind: "burst",
+        preset: "sparkle",
+        at,
+        delayMs: PACK_RARE_BURST_DELAY_MS,
+        count: PACK_BURSTS.Rare.count,
+        spread: "area",
+        power: PACK_BURSTS.Rare.power,
+      },
     ]);
     const epic = revealCues("Epic", "pack-slot-0", 1);
     expect(epic.map((cue) => cue.kind === "burst" && cue.preset)).toEqual(["arcane"]);
@@ -337,6 +376,72 @@ describe("#1308 the pack model", () => {
     expect(flare.map((cue) => cue.kind)).toEqual(["rays", "burst"]);
     expect(flare[0]).toMatchObject({ kind: "rays", tone: "legendary", at });
     expect(flare[1]).toMatchObject({ kind: "burst", preset: "gold" });
+  });
+
+  it("every pack that opens has a burst entry", () => {
+    const ids = [...shopPacks(), COSMETIC_PACK, DUNGEON_ENEMY_PACK, DUNGEON_BOSS_PACK, DUNGEON_RANDOM_PACK, DUNGEON_FILTER_PACK];
+    expect(new Set(ids).size, "one entry per id, no doubles").toBe(ids.length);
+    expect([...burstPacks()].sort()).toEqual([...ids].sort());
+    for (const pack of ids) {
+      expect(PACK_BURST_BY_PACK[pack], `${pack} has a burst`).toBeDefined();
+      expect(packBurstCues(pack, "pack-object", 1, PACK_TEAR_MS).length, pack).toBeGreaterThan(0);
+    }
+    expect(packBurstCues("no-such-pack", "pack-object", 1, PACK_TEAR_MS), "an unknown pack bursts nothing").toEqual([]);
+  });
+
+  it("R10190000 a pack's burst throws its set's look past the pack's edges", () => {
+    for (const pack of burstPacks()) {
+      const expected = PACK_BURST_BY_PACK[pack]!;
+      const cues = packBurstCues(pack, "pack-object", 1, PACK_TEAR_MS);
+      expect(cues, pack).toHaveLength(expected.throws.length);
+      let count = 0;
+      for (const [index, cue] of cues.entries()) {
+        expect(cue.kind, pack).toBe("burst");
+        if (cue.kind !== "burst") continue;
+        expect(cue.at, `${pack} bursts from the part that swells`).toEqual({ kind: "testid", testid: "pack-object-wrap" });
+        expect(cue.spread, `${pack} is thrown outward from the edge`).toBe("ring");
+        expect(cue.delayMs, pack).toBe(packBurstDelayMs(PACK_TEAR_MS));
+        const spec = PARTICLE_PRESETS[cue.preset];
+        expect(spec.speed[1] * cue.power, `${pack}: every preset flies at one speed`).toBeCloseTo(PACK_BURST_SPEED);
+        expect(spec.size[1] * (cue.scale ?? 1), `${pack}: and is large enough to see`).toBeGreaterThanOrEqual(PACK_BURST_SIZE_PX - 1e-9);
+        expect(cue.count, pack).toBe(expected.throws[index]!.count);
+        expect(cue.colors, pack).toEqual(expected.throws[index]!.colors);
+        count += cue.count;
+      }
+      expect(count * FX_INTENSITY_SCALE.high, `${pack}'s burst fits a phone's particle cap whole`).toBeLessThanOrEqual(FX_PARTICLE_CAP_MOBILE);
+    }
+    const half = packBurstCues("Core", "pack-object", 0.5, PACK_TEAR_MS);
+    expect(half[0]?.kind === "burst" ? half[0].count : 0, "the count follows the intensity").toBe(
+      Math.round(PACK_BURST_BY_PACK["Core"]!.throws[0]!.count * 0.5),
+    );
+  });
+
+  it("R10190000 every burst clears the swollen pack while its particles still fly", () => {
+    const pack = { x: 440, y: 20, width: 400, height: 560 };
+    for (const id of burstPacks()) {
+      const particles = createParticleSystem({ capacity: FX_PARTICLE_CAP_MOBILE, rng: createRng(1) });
+      let thrown = 0;
+      for (const cue of packBurstCues(id, "pack-object", 1, PACK_TEAR_MS)) {
+        if (cue.kind !== "burst") continue;
+        thrown += particles.emit(cue.preset, 0, 0, { count: cue.count, spread: cue.spread, box: pack, power: cue.power });
+      }
+      for (let ms = 0; ms < 160; ms += 16) particles.step(16);
+      const past = particles
+        .inspect()
+        .filter(({ x, y }) => x < pack.x || x > pack.x + pack.width || y < pack.y || y > pack.y + pack.height);
+      expect(past.length, `${id}: most of its burst is past the edges`).toBeGreaterThan(thrown / 2);
+    }
+  });
+
+  it("R10190000 a burst waits for the pack to swell, and is out by the time the last card lands", () => {
+    const swiped = PACK_TEAR_MS * (1 - PACK_TEAR_COMMIT_FRACTION);
+    for (const tearMs of [PACK_TEAR_MS, swiped]) {
+      const delayMs = packBurstDelayMs(tearMs);
+      expect(delayMs, "after the commit").toBeGreaterThan(0);
+      expect(delayMs, "while the pack is still there").toBeLessThan(tearMs);
+      expect(delayMs + FX_MAX_PARTICLE_LIFE_MS).toBeLessThanOrEqual(tearMs + PACK_DEAL_MS);
+    }
+    expect(packBurstDelayMs(0), "never before the commit").toBe(0);
   });
 
   it("R5572000 only a Legendary or Mythic best plays its rays at the scene", () => {
@@ -456,6 +561,21 @@ function dragTear(progress: number, release = true): void {
   if (release) fireEvent.pointerUp(pack, { clientX: width * progress, pointerId: 1 });
 }
 
+/** R10189000: places the pack by a tap and tears it by hand as it rests, so a real-clock test waits no rest out. */
+function placeAndTear(): void {
+  fireEvent.click(screen.getByTestId(T.pack));
+  dragTear(PACK_TEAR_COMMIT_FRACTION);
+}
+
+/** R10189000: a finish button's press, and the dissolve it waits for. */
+function finish(testid: string): void {
+  const faked = vi.isFakeTimers();
+  if (!faked) vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  fireEvent.click(screen.getByTestId(testid));
+  advance(PACK_DISSOLVE_MS);
+  if (!faked) vi.useRealTimers();
+}
+
 const nonTearCalls = (): unknown[][] => engine.playSfx.mock.calls.filter(([id]) => id !== "tapParchment");
 
 function torn(over: Partial<PackSceneProps> = {}): PackSceneProps {
@@ -464,6 +584,8 @@ function torn(over: Partial<PackSceneProps> = {}): PackSceneProps {
   advance(PACK_TEAR_MS);
   const takeover = screen.queryByTestId(T.takeover);
   if (takeover !== null) fireEvent.click(takeover);
+  // R10189000: the cards land before the bars or a flare play over them.
+  advance(PACK_DEAL_MS);
   return given;
 }
 
@@ -500,8 +622,8 @@ describe("#1308 the pack-opening scene", () => {
   });
 
   it("R5568000 a drag commits once at sixty percent and a short release spends nothing", () => {
-    const given = props();
-    render(<PackScene {...given} />);
+    const given = props({ error: NO_PACK });
+    const { rerender } = render(<PackScene {...given} />);
     const pack = screen.getByTestId(T.pack);
     expect(pack).toHaveAttribute("data-state", "sealed");
     expect(pack).toHaveTextContent("Swipe or tap to open");
@@ -512,6 +634,7 @@ describe("#1308 the pack-opening scene", () => {
 
     dragTear(PACK_TEAR_COMMIT_FRACTION);
     expect(given.onTear).toHaveBeenCalledTimes(1);
+    rerender(<PackScene {...given} error={null} busy />);
     fireEvent.click(pack, { detail: 1 });
     expect(given.onTear, "the drag's synthetic click is a second spend answered with nothing").toHaveBeenCalledTimes(1);
     expect(pack).toHaveAttribute("data-state", "tearing");
@@ -519,7 +642,7 @@ describe("#1308 the pack-opening scene", () => {
   });
 
   it("R5568000 a short drag spends nothing and a later tap with jitter still opens", () => {
-    const given = props();
+    const given = props({ error: NO_PACK });
     render(<PackScene {...given} />);
     const pack = screen.getByTestId(T.pack);
 
@@ -539,7 +662,7 @@ describe("#1308 the pack-opening scene", () => {
   });
 
   it("R5568000 a touch short drag with no click leaves the next body tap unblocked", () => {
-    const given = props();
+    const given = props({ error: NO_PACK });
     render(<PackScene {...given} />);
     const pack = screen.getByTestId(T.pack);
 
@@ -604,8 +727,8 @@ describe("#1308 the pack-opening scene", () => {
   it("R5568000 click, Enter and Space keep the canned tear", async () => {
     vi.useRealTimers();
     const activate = async (input: "click" | "{Enter}" | " "): Promise<void> => {
-      const given = props();
-      render(<PackScene {...given} />);
+      const given = props({ error: NO_PACK });
+      const { rerender } = render(<PackScene {...given} />);
       const pack = screen.getByTestId(T.pack);
       if (input === "click") {
         fireEvent.click(pack);
@@ -615,6 +738,7 @@ describe("#1308 the pack-opening scene", () => {
         await user.keyboard(input);
       }
       expect(given.onTear, input).toHaveBeenCalledTimes(1);
+      rerender(<PackScene {...given} error={null} busy />);
       expect(pack, input).toHaveAttribute("data-state", "tearing");
       cleanup();
     };
@@ -628,7 +752,7 @@ describe("#1308 the pack-opening scene", () => {
     setFxSettings({ bigMoments: "off" });
     const given = props();
     const { rerender } = render(<PackScene {...given} />);
-    dragTear(PACK_TEAR_COMMIT_FRACTION);
+    placeAndTear();
     advance(PACK_TEAR_MS * (1 - PACK_TEAR_COMMIT_FRACTION));
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "waiting");
     expect(screen.queryByTestId(T.slots)).toBeNull();
@@ -639,7 +763,7 @@ describe("#1308 the pack-opening scene", () => {
     cleanup();
     const refused = props();
     const next = render(<PackScene {...refused} />);
-    dragTear(PACK_TEAR_COMMIT_FRACTION);
+    placeAndTear();
     next.rerender(<PackScene {...refused} error={NO_PACK} />);
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
     expect(screen.getByTestId(T.object).style.getPropertyValue("--tear-progress")).toBe("0");
@@ -649,7 +773,7 @@ describe("#1308 the pack-opening scene", () => {
     const vibrate = vi.fn(() => true);
     Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
     try {
-      render(<PackScene {...props()} />);
+      render(<PackScene {...props({ error: NO_PACK })} />);
       setPackWidth();
       const tear = screen.getByTestId(T.tear);
       const pack = screen.getByTestId(T.pack);
@@ -703,7 +827,9 @@ describe("#1308 the pack-opening scene", () => {
       expect(screen.getByTestId(T.scene), `${rarity} before the answer`).not.toHaveAttribute("data-best");
       expect(screen.getByTestId(T.object), `${rarity} seam before the answer`).not.toHaveAttribute("data-best");
 
+      fireEvent.click(screen.getByTestId(T.pack));
       rerender(<PackScene {...props({ opened: singleRarity(rarity) })} />);
+      advance(PACK_ALTAR_REST_MS);
       expect(screen.getByTestId(T.scene), `${rarity} after the answer`).toHaveAttribute("data-best", rarity);
       expect(screen.getByTestId(T.object), `${rarity} seam after the answer`).toHaveAttribute("data-best", rarity);
       cleanup();
@@ -826,6 +952,8 @@ describe("#1308 the pack-opening scene", () => {
     const holdMs = holdMsFor(opened.slots[index]!.rarity);
     if (holdMs === null) {
       fireEvent.click(back);
+      // R10191000: a hand-turned Rare cools over its turn before its stamp, line or roll lands.
+      if (opened.slots[index]!.rarity === "Rare") advance(PACK_RARE_TURN_MS);
     } else {
       fireEvent.pointerDown(back);
       advance(holdMs);
@@ -1028,6 +1156,9 @@ describe("#1308 the pack-opening scene", () => {
     expect(engine.playSfx).toHaveBeenCalledWith("sting");
 
     fireEvent.click(screen.getByTestId(T.flip(3)));
+    // R10191000: the Rare's line waits for its turn to cool.
+    expect(screen.queryByTestId(T.outcome(3))).toBeNull();
+    advance(PACK_RARE_TURN_MS);
     expect(screen.getByTestId(T.outcome(3))).toHaveTextContent(SPENT);
     expect(engine.playSfx).toHaveBeenCalledWith("sting", { tier: "rare" });
 
@@ -1102,6 +1233,8 @@ describe("#1308 the pack-opening scene", () => {
     });
     fireEvent.click(screen.getByTestId(T.flip(2)));
     fireEvent.click(screen.getByTestId(T.flip(3)));
+    // R10191000: the Rare's line waits for its turn to cool.
+    advance(PACK_RARE_TURN_MS);
     const foil = screen.getByTestId(T.slot(2));
     expect(screen.getByTestId(T.outcome(2))).toHaveTextContent("New cosmetic: Void shimmer");
     expect(foil).toHaveTextContent("Mythic · Chase");
@@ -1447,10 +1580,13 @@ describe("#1308 the pack-opening scene", () => {
     const layer = screen.getByTestId(T.fx);
     expect(layer.querySelector("canvas")).not.toBeNull();
     fireEvent.click(screen.getByTestId(T.flip(3)));
+    expect(screen.getByTestId(T.slot(3))).toHaveAttribute("data-revealed", "true");
+    // R10191000: the Rare's line still waits for its turn to cool.
+    advance(PACK_RARE_TURN_MS);
     expect(revealed(3)).toBe(true);
   });
 
-  it("a pack with packs left offers the next, the last only its ✕", () => {
+  it("a pack with packs left offers the next, the last Done", () => {
     const more = props({ opened: openedPack(), left: 1 });
     const { unmount } = render(<PackScene {...more} />);
     expect(screen.queryByTestId(T.next), "not before every card shows").toBeNull();
@@ -1458,15 +1594,22 @@ describe("#1308 the pack-opening scene", () => {
     const next = screen.getByTestId(T.next);
     expect(next).toHaveTextContent("Next pack (1 left)");
     fireEvent.click(next);
+    expect(more.onNext, "the cards dissolve first").not.toHaveBeenCalled();
+    expect(screen.getByTestId(T.scene)).toHaveAttribute("data-dissolving", "true");
+    advance(PACK_DISSOLVE_MS);
     expect(more.onNext).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId(T.close)).toHaveAccessibleName("Close");
     fireEvent.click(screen.getByTestId(T.close));
     expect(more.onClose).toHaveBeenCalledTimes(1);
     unmount();
 
-    render(<PackScene {...props({ opened: openedPack(), left: 0 })} />);
+    const last = props({ opened: openedPack(), left: 0, onDone: vi.fn() });
+    render(<PackScene {...last} />);
     fireEvent.click(screen.getByTestId(T.skipAll));
     expect(screen.queryByTestId(T.next)).toBeNull();
+    finish(T.done);
+    expect(last.onDone).toHaveBeenCalledTimes(1);
+    expect(last.onClose, "Done goes back to the room").not.toHaveBeenCalled();
     expect(screen.getByTestId(T.close)).toHaveAccessibleName("Close");
   });
 
@@ -1526,7 +1669,7 @@ describe("#1308 the pack-opening scene", () => {
   });
 
   it("the sealed pack is a PackObject at scene size: tracking on its strip, tearing once an answer is supplied", () => {
-    const given = props();
+    const given = props({ error: NO_PACK });
     const { rerender } = render(<PackScene {...given} />);
     const object = screen.getByTestId(T.object);
     expect(screen.getByTestId(T.pack)).toContainElement(object);
@@ -1545,7 +1688,7 @@ describe("#1308 the pack-opening scene", () => {
     fireEvent.pointerCancel(screen.getByTestId(T.pack), { pointerId: 1 });
     expect(screen.getByTestId(T.object), "a canceled press lets go").toHaveAttribute("data-state", "idle");
 
-    rerender(<PackScene {...given} opened={openedPack()} />);
+    rerender(<PackScene {...given} error={null} opened={openedPack()} />);
     expect(screen.getByTestId(T.object)).toHaveAttribute("data-state", "tearing");
     advance(PACK_TEAR_MS);
     expect(screen.queryByTestId(T.object), "the cards replace the pack").toBeNull();
@@ -1912,7 +2055,7 @@ describe("#1308 the card packs panel", () => {
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     const pack = screen.getByTestId(T.pack);
-    dragTear(PACK_TEAR_COMMIT_FRACTION);
+    placeAndTear();
     fireEvent.click(pack, { detail: 1 });
     await screen.findByTestId(T.pack);
     expect(server.to("POST", "/api/packs/open")).toHaveLength(1);
@@ -1937,7 +2080,7 @@ describe("#1308 the card packs panel", () => {
     expect(sent[0]?.body).toEqual({ pack: "Core", count: 2 });
     expect(sent[0]?.headers["idempotency-key"], "a spend").toBeDefined();
 
-    fireEvent.click(next);
+    finish(T.next);
     expect(screen.queryByTestId(T.outcome(0)), "a fresh pack, sealed").toBeNull();
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
     fireEvent.click(screen.getByTestId(T.skipAll));
@@ -2013,7 +2156,7 @@ describe("#1308 the card packs panel", () => {
     // The rest still opens afterwards: walking past the kept packs re-tears for what is left.
     // Each Next remounts the scene, so Reveal all is pressed again before the next one.
     for (let shown = 0; shown < PACKS_OPEN_ALL_BATCH; shown += 1) {
-      fireEvent.click(screen.getByTestId(T.next));
+      finish(T.next);
       fireEvent.click(screen.getByTestId(T.skipAll));
     }
     await screen.findByTestId(T.stamp(0));
@@ -2109,7 +2252,7 @@ describe("#1308 the card packs panel", () => {
 
     // Every opening shows: walking past the last one ends on the haul with none held.
     for (let shown = 0; shown < held - 3 - 1; shown += 1) {
-      fireEvent.click(screen.getByTestId(T.next));
+      finish(T.next);
       fireEvent.click(screen.getByTestId(T.skipAll));
     }
     await screen.findByTestId(T.haul);
@@ -2146,7 +2289,7 @@ describe("#1308 the card packs panel", () => {
 
     // The re-tear after walking past the kept packs asks for those 2 again, not 5.
     for (let shown = 0; shown < PACKS_OPEN_ALL_BATCH; shown += 1) {
-      fireEvent.click(screen.getByTestId(T.next));
+      finish(T.next);
       fireEvent.click(screen.getByTestId(T.skipAll));
     }
     await waitFor(() => {
@@ -2222,10 +2365,10 @@ describe("#1308 the card packs panel", () => {
   async function revealUpToLast(): Promise<void> {
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
-    fireEvent.click(screen.getByTestId(T.next));
+    finish(T.next);
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
-    fireEvent.click(screen.getByTestId(T.next));
+    finish(T.next);
   }
 
   async function hauledFaces(): Promise<HTMLElement[]> {
@@ -2302,7 +2445,7 @@ describe("#1308 the card packs panel", () => {
     await panel();
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
-    fireEvent.click(screen.getByTestId(T.pack));
+    placeAndTear();
     fireEvent.click(await screen.findByTestId(T.takeover, {}, { timeout: 5000 }));
     await screen.findByTestId(T.slots);
     expect(screen.queryByTestId(T.outcome(0)), "nothing revealed yet").toBeNull();
@@ -2378,7 +2521,7 @@ describe("#1308 the card packs panel", () => {
     await panel();
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
-    fireEvent.click(screen.getByTestId(T.pack));
+    placeAndTear();
     fireEvent.click(await screen.findByTestId(T.takeover, {}, { timeout: 5000 }));
     await screen.findByTestId(T.slots);
     expect(screen.queryByTestId(T.outcome(0)), "nothing revealed yet").toBeNull();
@@ -2428,7 +2571,7 @@ describe("#1308 the card packs panel", () => {
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
-    fireEvent.click(screen.getByTestId(T.next));
+    finish(T.next);
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
     expect(screen.queryByTestId(T.slots), "a fresh pack, sealed").toBeNull();
     expect(screen.getByTestId(T.skipHaul)).toBeInTheDocument();
@@ -2532,7 +2675,7 @@ describe("#1308 the card packs panel", () => {
 
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
-    fireEvent.click(screen.getByTestId(T.pack));
+    placeAndTear();
     fireEvent.click(await screen.findByTestId(T.takeover, {}, { timeout: 5000 }));
     expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 2 → 2 / ${String(coreTotal)}`);
 
@@ -2550,7 +2693,7 @@ describe("#1308 the card packs panel", () => {
     // the cosmetic and bars grants moving nothing.
     fireEvent.click(screen.getByTestId(T.stack(GLOBAL_PACK_NAME)));
     fireEvent.click(screen.getByTestId(T.open(GLOBAL_PACK_NAME)));
-    fireEvent.click(screen.getByTestId(T.pack));
+    placeAndTear();
     await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
     fireEvent.click(screen.getByTestId(T.skipAll));
     expect(await screen.findByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 2 → 3 / ${String(coreTotal)}`);
@@ -2589,21 +2732,21 @@ describe("#1308 the card packs panel", () => {
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     // The first tear sends the batch request; the landed answer finishes its own tear.
-    fireEvent.click(screen.getByTestId(T.pack));
+    placeAndTear();
     await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
     expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 2 → 2 / ${String(coreTotal)}`);
     fireEvent.click(screen.getByTestId(T.skipAll));
     expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 2 → 5 / ${String(coreTotal)}`);
 
-    fireEvent.click(screen.getByTestId(T.next));
-    fireEvent.click(screen.getByTestId(T.pack));
+    finish(T.next);
+    placeAndTear();
     await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
     expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 5 → 5 / ${String(coreTotal)}`);
     fireEvent.click(screen.getByTestId(T.skipAll));
     expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 5 → 8 / ${String(coreTotal)}`);
 
-    fireEvent.click(screen.getByTestId(T.next));
-    fireEvent.click(screen.getByTestId(T.pack));
+    finish(T.next);
+    placeAndTear();
     await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
     expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 8 → 8 / ${String(coreTotal)}`);
     fireEvent.click(screen.getByTestId(T.flip(0)));
@@ -2647,7 +2790,7 @@ describe("#1308 the card packs panel", () => {
 
     fireEvent.click(screen.getByTestId(T.stack(GLOBAL_PACK_NAME)));
     fireEvent.click(screen.getByTestId(T.openAll(GLOBAL_PACK_NAME)));
-    fireEvent.click(screen.getByTestId(T.pack));
+    placeAndTear();
     await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
     expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 2 → 2 / ${String(coreTotal)}`);
     expect(screen.getByTestId(T.progressLine("Classic"))).toHaveTextContent(`Classic: 0 → 0 / ${String(classicTotal)}`);
@@ -2655,8 +2798,8 @@ describe("#1308 the card packs panel", () => {
     expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 2 → 3 / ${String(coreTotal)}`);
     expect(screen.getByTestId(T.progressLine("Classic"))).toHaveTextContent(`Classic: 0 → 1 / ${String(classicTotal)}`);
 
-    fireEvent.click(screen.getByTestId(T.next));
-    fireEvent.click(screen.getByTestId(T.pack));
+    finish(T.next);
+    placeAndTear();
     await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
     expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 3 → 3 / ${String(coreTotal)}`);
     expect(screen.getByTestId(T.progressLine("Classic"))).toHaveTextContent(`Classic: 1 → 1 / ${String(classicTotal)}`);
@@ -2876,7 +3019,7 @@ describe("R2378000 one spend at a time", () => {
     expect(screen.getByTestId(T.stamp(0)), "the opened pack stays").toBeInTheDocument();
 
     await settleOutside();
-    fireEvent.click(screen.getByTestId(T.next));
+    finish(T.next);
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
   });
 
@@ -3004,7 +3147,7 @@ describe("#1757 the pack-opening scene's focus and keys", () => {
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
-    fireEvent.click(screen.getByTestId(T.next));
+    finish(T.next);
 
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
     expect(screen.getByTestId(T.scene)).toHaveFocus();
@@ -3148,6 +3291,8 @@ describe("R1955000 a revealed new cosmetic is equipped from the scene", () => {
     });
     fireEvent.click(screen.getByTestId(T.flip(2)));
     fireEvent.click(screen.getByTestId(T.flip(3)));
+    // R10191000: the Rare's Equip waits for its turn to cool.
+    advance(PACK_RARE_TURN_MS);
     for (const index of [2, 3]) {
       expect(screen.getByTestId(T.equip(index))).toHaveTextContent("Equipped");
       expect(screen.getByTestId(T.equip(index))).toBeDisabled();
@@ -3213,7 +3358,7 @@ describe("R3211000 the panel folds the page's answers and tells it once when the
     await screen.findByTestId(T.stamp(0));
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(onChanged).toHaveBeenLastCalledWith(expect.objectContaining({ pack: "Core", unopened: 0 }));
-    fireEvent.click(screen.getByTestId(T.next));
+    finish(T.next);
     fireEvent.click(screen.getByTestId(T.skipAll));
     // R5570000: the last pack's reveal-all ends on the haul, still settling once on close.
     await screen.findByTestId(T.haul);
@@ -3230,5 +3375,1009 @@ describe("R3211000 the panel folds the page's answers and tells it once when the
     fireEvent.click(screen.getByTestId(T.close));
     expect(onClosed).toHaveBeenCalledTimes(1);
     expect(server.to("GET", "/api/packs"), "nothing here read the packs again").toHaveLength(1);
+  });
+});
+
+describe("R10189000 the pack is placed on the altar", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  const ALTAR = { left: 400, top: 100, right: 600, bottom: 300, width: 200, height: 200 };
+
+  /** A press on the pack's body, a drag to a point, and the click a mouse ends it with. */
+  function dragPackTo(clientX: number, clientY: number): void {
+    screen.getByTestId(T.altar).getBoundingClientRect = () => ALTAR as DOMRect;
+    const pack = screen.getByTestId(T.pack);
+    fireEvent.pointerDown(pack, { clientX: 50, clientY: 50, pointerId: 1 });
+    fireEvent.pointerMove(pack, { clientX, clientY, pointerId: 1 });
+    fireEvent.pointerUp(pack, { clientX, clientY, pointerId: 1 });
+    fireEvent.click(pack, { detail: 1 });
+  }
+
+  const spot = (): string | null => screen.getByTestId(T.pack).getAttribute("data-spot");
+  const lit = (): string | null => screen.getByTestId(T.altar).getAttribute("data-lit");
+  const sounds = (): unknown[] => engine.playSfx.mock.calls.map(([id]) => id);
+
+  it("R10189000 dragging the pack onto the altar spends once, and a drop elsewhere spends nothing", () => {
+    const given = props();
+    render(<PackScene {...given} />);
+    expect(spot()).toBe("tray");
+
+    dragPackTo(200, 200);
+    expect(given.onTear, "let go short of the altar").not.toHaveBeenCalled();
+    expect(spot()).toBe("tray");
+    expect(sounds()).toEqual(["pickUp", "returnToHand"]);
+
+    const pack = screen.getByTestId(T.pack);
+    fireEvent.pointerDown(pack, { clientX: 50, clientY: 50, pointerId: 1 });
+    fireEvent.pointerMove(pack, { clientX: 500, clientY: 200, pointerId: 1 });
+    fireEvent.pointerCancel(pack, { pointerId: 1 });
+    expect(given.onTear, "a canceled drag").not.toHaveBeenCalled();
+    expect(spot()).toBe("tray");
+
+    dragPackTo(500, 200);
+    expect(given.onTear, "the drag's own click is not a second spend").toHaveBeenCalledTimes(1);
+    expect(spot()).toBe("altar");
+    expect(screen.getByTestId(T.pack), "one element, never remounted").toBe(pack);
+    expect(pack).toHaveAttribute("data-state", "sealed");
+    expect(sounds().at(-1)).toBe("drop");
+  });
+
+  it("R10189000 a crimp pressed in the tray picks the pack up, and tears nothing", () => {
+    const given = props();
+    render(<PackScene {...given} />);
+    dragTear(1, false);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-held", "dragging");
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
+    expect(given.onTear).not.toHaveBeenCalled();
+  });
+
+  it("R10189000 a drag dropped while another spend is out spends nothing and leaves the pack in the tray", async () => {
+    const given = props();
+    render(<PackScene {...given} />);
+    const pack = screen.getByTestId(T.pack);
+    screen.getByTestId(T.altar).getBoundingClientRect = () => ALTAR as DOMRect;
+    fireEvent.pointerDown(pack, { clientX: 50, clientY: 50, pointerId: 1 });
+    fireEvent.pointerMove(pack, { clientX: 500, clientY: 200, pointerId: 1 });
+    let release: () => void = () => undefined;
+    let outside: Promise<void> = Promise.resolve();
+    act(() => {
+      outside = whileSpending(() => new Promise<void>((resolve) => (release = resolve)));
+    });
+    expect(pack, "a disabled button would never hear the finger lift").toBeEnabled();
+    fireEvent.pointerUp(pack, { clientX: 500, clientY: 200, pointerId: 1 });
+    expect(given.onTear).not.toHaveBeenCalled();
+    expect(spot()).toBe("tray");
+    expect(pack).toBeDisabled();
+    await act(async () => {
+      release();
+      await outside;
+    });
+    expect(pack).toBeEnabled();
+  });
+
+  it("R10189000 a tap, Enter and Space each place the pack and spend once", async () => {
+    vi.useRealTimers();
+    for (const input of ["tap", "{Enter}", " "] as const) {
+      const given = props();
+      render(<PackScene {...given} />);
+      const pack = screen.getByTestId(T.pack);
+      if (input === "tap") {
+        fireEvent.pointerDown(pack, { clientX: 50, clientY: 50, pointerId: 1 });
+        fireEvent.pointerMove(pack, { clientX: 52, clientY: 51, pointerId: 1 });
+        fireEvent.pointerUp(pack, { clientX: 52, clientY: 51, pointerId: 1 });
+        fireEvent.click(pack, { detail: 1 });
+      } else {
+        pack.focus();
+        await userEvent.setup().keyboard(input);
+      }
+      expect(given.onTear, input).toHaveBeenCalledTimes(1);
+      expect(spot(), input).toBe("altar");
+      expect(pack, `${input}: it rests, sealed`).toHaveAttribute("data-state", "sealed");
+      expect(pack).toHaveTextContent("Opening…");
+
+      fireEvent.click(pack, { detail: 1 });
+      expect(given.onTear, `${input}: a tap on the resting pack`).toHaveBeenCalledTimes(1);
+      expect(pack).toHaveAttribute("data-state", "sealed");
+      cleanup();
+    }
+  });
+
+  it("R10189000 picking the pack up or focusing it by keyboard lights the socket", () => {
+    render(<PackScene {...props()} />);
+    const pack = screen.getByTestId(T.pack);
+    expect(lit()).toBe("false");
+    fireEvent.pointerDown(pack, { clientX: 50, clientY: 50, pointerId: 1 });
+    expect(lit(), "as the finger lands").toBe("true");
+    fireEvent.pointerCancel(pack, { pointerId: 1 });
+    expect(lit()).toBe("false");
+
+    vi.spyOn(pack, "matches").mockImplementation((selector) => selector === ":focus-visible");
+    fireEvent.focus(pack);
+    expect(lit(), "the keyboard's focus").toBe("true");
+    fireEvent.click(pack);
+    expect(lit(), "the light drains once it is placed").toBe("false");
+    fireEvent.blur(pack);
+  });
+
+  it("R10189000 the motes mark where the pack was, and none play with effects off", () => {
+    const motes = (): number =>
+      playSpy.mock.calls
+        .flatMap((call: unknown[]) => call[0] as FxCue[])
+        .filter((cue) => cue.kind === "burst" && cue.at.kind === "testid" && cue.at.testid === T.roomSpot).length;
+    render(<PackScene {...props()} />);
+    dragPackTo(500, 200);
+    expect(motes()).toBe(1);
+    cleanup();
+
+    playSpy.mockClear();
+    setFxSettings({ intensity: "off" });
+    render(<PackScene {...props()} />);
+    dragPackTo(500, 200);
+    expect(motes()).toBe(0);
+  });
+
+  it("R10189000 a slow answer lengthens the rest, and the tear waits for it", () => {
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    fireEvent.click(screen.getByTestId(T.pack));
+    rerender(<PackScene {...given} busy />);
+    const pack = screen.getByTestId(T.pack);
+    advance(PACK_ALTAR_REST_MS * 5);
+    expect(pack, "no answer, no tear").toHaveAttribute("data-state", "sealed");
+    expect(pack).toHaveTextContent("Opening…");
+    expect(screen.queryByTestId(T.error)).toBeNull();
+
+    rerender(<PackScene {...given} opened={openedPack()} />);
+    expect(pack, "the rest is long over").toHaveAttribute("data-state", "tearing");
+    advance(PACK_TEAR_MS);
+    expect(screen.getByTestId(T.takeover)).toBeInTheDocument();
+    expect(given.onTear).toHaveBeenCalledTimes(1);
+  });
+
+  it("R10189000 an answer during the rest shows no rarity, glow or bars until the tear", () => {
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    fireEvent.click(screen.getByTestId(T.pack));
+    rerender(<PackScene {...given} opened={openedPack()} />);
+    const tells = (): boolean[] => [
+      screen.getByTestId(T.scene).hasAttribute("data-best"),
+      screen.getByTestId(T.scene).hasAttribute("data-hud"),
+      screen.getByTestId(T.pack).hasAttribute("data-best"),
+      screen.getByTestId(T.object).hasAttribute("data-best"),
+      screen.queryByTestId(T.bars) !== null,
+      playedRays().length > 0,
+    ];
+    advance(PACK_ALTAR_REST_MS - 1);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
+    expect(tells()).toEqual([false, false, false, false, false, false]);
+
+    // A crimp torn short of its commit is no tear either.
+    dragTear(PACK_TEAR_COMMIT_FRACTION - PACK_TEAR_FEEDBACK_STEP, false);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "tracking");
+    advance(PACK_ALTAR_REST_MS);
+    expect(screen.getByTestId(T.pack), "the finger on the crimp holds the pack's own tear").toHaveAttribute("data-state", "tracking");
+    expect(tells()).toEqual([false, false, false, false, false, false]);
+
+    fireEvent.pointerUp(screen.getByTestId(T.pack), { clientX: 50, pointerId: 1 });
+    expect(screen.getByTestId(T.pack), "let go, it tears by itself").toHaveAttribute("data-state", "tearing");
+    expect(tells().slice(0, 5)).toEqual([true, true, true, true, true]);
+  });
+
+  it("R10189000 a swipe during the rest tears the pack and sends no second request", () => {
+    setFxSettings({ bigMoments: "off" });
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    fireEvent.click(screen.getByTestId(T.pack));
+    rerender(<PackScene {...given} busy />);
+    expect(screen.getByTestId(T.pack), "out of the tab order, but not dead to the finger").not.toBeDisabled();
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("aria-disabled", "true");
+    dragTear(PACK_TEAR_COMMIT_FRACTION);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "tearing");
+    advance(PACK_TEAR_MS);
+    expect(screen.getByTestId(T.pack), "open, it waits for the answer").toHaveAttribute("data-state", "waiting");
+    expect(given.onTear).toHaveBeenCalledTimes(1);
+
+    rerender(<PackScene {...given} opened={openedPack()} />);
+    expect(screen.getByTestId(T.slots)).toBeInTheDocument();
+    expect(given.onTear).toHaveBeenCalledTimes(1);
+  });
+
+  it("R10189000 a refusal leaves the pack sealed on the altar, and a swipe retries it", () => {
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    fireEvent.click(screen.getByTestId(T.pack));
+    rerender(<PackScene {...given} busy />);
+    rerender(<PackScene {...given} error={NO_PACK} />);
+    const pack = screen.getByTestId(T.pack);
+    expect(screen.getByTestId(T.error)).toHaveTextContent(NO_PACK);
+    expect(spot()).toBe("altar");
+    expect(pack).toHaveAttribute("data-state", "sealed");
+    expect(pack).toBeEnabled();
+    expect(pack).not.toHaveAttribute("aria-disabled");
+
+    // A short swipe, with the click a mouse ends it with, spends nothing.
+    dragTear(PACK_TEAR_COMMIT_FRACTION - PACK_TEAR_FEEDBACK_STEP);
+    fireEvent.click(pack, { detail: 1 });
+    expect(given.onTear).toHaveBeenCalledTimes(1);
+
+    dragTear(PACK_TEAR_COMMIT_FRACTION);
+    expect(given.onTear, "past the threshold, the retry is a spend").toHaveBeenCalledTimes(2);
+    expect(pack).toHaveAttribute("data-state", "tearing");
+  });
+
+  // A refused bypass is asked for again: neither may leave the crimp dead under "Swipe or tap to open".
+  const bypasses: [string, string, Partial<PackSceneProps>][] = [
+    ["Reveal all", T.skipAll, {}],
+    ["Skip to haul", T.skipHaul, { left: 2, batch: [openedPack(), openedPack()] }],
+  ];
+  for (const [what, testid, over] of bypasses) {
+    it(`R10189000 after a refused ${what}, a full swipe retries and a short one spends nothing`, () => {
+      setFxSettings({ bigMoments: "off" });
+      const given = props(over);
+      const { rerender } = render(<PackScene {...given} />);
+      fireEvent.click(screen.getByTestId(testid));
+      rerender(<PackScene {...given} busy />);
+      rerender(<PackScene {...given} error={NO_PACK} />);
+      const pack = screen.getByTestId(T.pack);
+      expect(given.onTear).toHaveBeenCalledTimes(1);
+
+      dragTear(PACK_TEAR_COMMIT_FRACTION - PACK_TEAR_FEEDBACK_STEP);
+      fireEvent.click(pack, { detail: 1 });
+      expect(given.onTear, "the short swipe and its click spend nothing").toHaveBeenCalledTimes(1);
+      expect(pack).toHaveAttribute("data-state", "sealed");
+
+      dragTear(PACK_TEAR_COMMIT_FRACTION);
+      expect(given.onTear, "the threshold is the retry's spend").toHaveBeenCalledTimes(2);
+      expect(pack).toHaveAttribute("data-state", "tearing");
+
+      // The retry is a plain opening: its cards come out face down.
+      rerender(<PackScene {...given} busy />);
+      rerender(<PackScene {...given} opened={openedPack()} />);
+      advance(PACK_TEAR_MS);
+      expect(screen.getByTestId(T.slots)).toBeInTheDocument();
+      expect(revealed(0)).toBe(false);
+    });
+  }
+
+  it("R10189000 a part-refused Open all's answer does not stop a tear under way", () => {
+    setFxSettings({ bigMoments: "off" });
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    placeAndTear();
+    rerender(<PackScene {...given} opened={openedPack()} error={NO_PACK} unopenedLeft={5} />);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "tearing");
+    advance(PACK_TEAR_MS);
+    expect(screen.getByTestId(T.slots)).toBeInTheDocument();
+    expect(screen.getByTestId(T.error)).toHaveTextContent("(5 left)");
+  });
+
+  it("R10189000 Reveal all from the tray skips the rest and the tear", () => {
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(given.onTear).toHaveBeenCalledTimes(1);
+    expect(spot()).toBe("altar");
+    rerender(<PackScene {...given} busy />);
+    rerender(<PackScene {...given} opened={openedPack()} />);
+    for (let index = 0; index < 5; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
+    expect(screen.getByTestId(T.slots), "dealt in place").not.toHaveAttribute("data-dealing");
+    expect(sounds()).not.toContain("tapParchment");
+  });
+
+  it("R10189000 the Legendary flare waits for the cards to land", () => {
+    render(<PackScene {...props({ opened: singleRarity("Legendary") })} />);
+    const flares = (): number => playedRays().filter((cue) => cue.at.kind === "testid" && cue.at.testid === T.slot(0)).length;
+    advance(PACK_TEAR_MS);
+    expect(screen.getByTestId(T.slots)).toHaveAttribute("data-dealing", "true");
+    advance(PACK_DEAL_MS - 1);
+    expect(flares(), "still in the air").toBe(0);
+    advance(1);
+    expect(screen.getByTestId(T.slots)).not.toHaveAttribute("data-dealing");
+    expect(flares()).toBe(1);
+  });
+
+  it("R10189000 the token flights wait for the cards to land", () => {
+    setFxSettings({ bigMoments: "off" });
+    render(<PackScene {...props({ opened: openedPack() })} />);
+    advance(PACK_TEAR_MS);
+    for (let index = 0; index < 5; index += 1) fireEvent.click(screen.getByTestId(T.flip(index)), { detail: 0 });
+    expect(screen.getByTestId(T.bars)).toHaveAttribute("data-phase", "waiting");
+    advance(PACK_DEAL_MS);
+    expect(screen.getByTestId(T.bars)).toHaveAttribute("data-phase", "flights");
+  });
+
+  it("R10189000 reduced motion shows the results at once, with no travel, rest or dissolve", () => {
+    writeSettings({ reduceMotion: true });
+    const given = props({ onDone: vi.fn() });
+    const { rerender } = render(<PackScene {...given} />);
+    dragPackTo(500, 200);
+    expect(given.onTear, "a drag may still place it").toHaveBeenCalledTimes(1);
+    expect(sounds()).toEqual([]);
+
+    rerender(<PackScene {...given} opened={openedPack()} />);
+    for (let index = 0; index < 5; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
+    expect(screen.getByTestId(T.slots)).not.toHaveAttribute("data-dealing");
+    fireEvent.click(screen.getByTestId(T.done));
+    expect(given.onDone).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId(T.scene)).not.toHaveAttribute("data-dissolving");
+  });
+
+  it("R10189000 a pack placed under reduced motion still tears once motion is back before its answer", () => {
+    writeSettings({ reduceMotion: true });
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    fireEvent.click(screen.getByTestId(T.pack));
+    act(() => {
+      writeSettings({ reduceMotion: false });
+    });
+    rerender(<PackScene {...given} opened={openedPack()} />);
+    advance(PACK_TEAR_MS);
+    expect(screen.getByTestId(T.takeover)).toBeInTheDocument();
+  });
+
+  it("R10189000 cards that could not step come back, and closing mid-dissolve steps nothing", () => {
+    const given = props({ opened: openedPack(), left: 1 });
+    const { unmount } = render(<PackScene {...given} />);
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    finish(T.next);
+    expect(given.onNext).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId(T.scene), "the panel stepped nowhere").not.toHaveAttribute("data-dissolving");
+
+    fireEvent.click(screen.getByTestId(T.next));
+    fireEvent.click(screen.getByTestId(T.next));
+    unmount();
+    advance(PACK_DISSOLVE_MS);
+    expect(given.onNext).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("R10189000 the room keeps the held packs", () => {
+  it("R10189000 Done dissolves the cards and brings the next held pack forward, reading nothing until the scene closes", async () => {
+    const onClosed = vi.fn<() => void>();
+    const server = packsServer();
+    render(<PackOpening token={TOKEN} onClosed={onClosed} />);
+    fireEvent.click(await screen.findByTestId(T.trayEntry));
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.open("Core")));
+    expect(text(T.roomCount)).toBe("Core pack: 2 unopened");
+    expect(screen.getByTestId(T.roomStack(GLOBAL_PACK_NAME))).toBeEnabled();
+
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(text(T.roomCount), "one is on the altar").toBe("Core pack: 1 unopened");
+    expect(screen.getByTestId(T.roomStack(GLOBAL_PACK_NAME)), "one pack at a time").toBeDisabled();
+    await screen.findByTestId(T.stamp(0));
+    expect(text(T.roomCount), "the answer counts the same").toBe("Core pack: 1 unopened");
+    const collections = server.to("GET", "/api/collection").length;
+
+    finish(T.done);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-spot", "tray");
+    expect(screen.getByTestId(T.object)).toHaveAttribute("data-pack", "Core");
+    expect(text(T.roomCount)).toBe("Core pack: 1 unopened");
+    expect(screen.getByTestId(T.scene)).toHaveFocus();
+    expect(onClosed).not.toHaveBeenCalled();
+    expect(server.to("GET", "/api/packs")).toHaveLength(1);
+    expect(server.to("GET", "/api/collection"), "the next pack's progress starts from a fresh read").toHaveLength(collections + 1);
+
+    // Another kind in the tray comes forward at a press.
+    fireEvent.click(screen.getByTestId(T.roomStack(GLOBAL_PACK_NAME)));
+    expect(screen.getByTestId(T.object)).toHaveAttribute("data-pack", GLOBAL_PACK_NAME);
+    expect(screen.getByTestId(T.roomStack("Core"))).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId(T.close));
+    expect(onClosed).toHaveBeenCalledTimes(1);
+    expect(server.to("POST", "/api/packs/open")).toHaveLength(1);
+  });
+
+  it("R10189000 after the last pack the altar says so and offers the Shop", async () => {
+    const onClosed = vi.fn<() => void>();
+    packsServer({
+      info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: 1 }] } satisfies PacksResponse },
+      open: () => ({ status: 200, body: { ...openedPack(), unopened: 0 } satisfies OpenedPackResponse }),
+    });
+    render(<PackOpening token={TOKEN} onClosed={onClosed} />);
+    fireEvent.click(await screen.findByTestId(T.trayEntry));
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.open("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+    finish(T.done);
+
+    expect(screen.queryByTestId(T.pack)).toBeNull();
+    expect(screen.queryByTestId(T.skipAll)).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Card packs" })).toHaveFocus();
+    expect(screen.getByTestId(T.altarEmpty)).toHaveTextContent("No unopened packs.");
+    expect(onClosed).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByTestId(T.scene)).getByRole("button", { name: "Get packs in the Shop" }));
+    expect(screen.queryByTestId(T.scene)).toBeNull();
+    expect(onClosed).toHaveBeenCalledTimes(1);
+  });
+
+  it("R10189000 an Open all run counts its sealed packs in the tray", async () => {
+    packsServer({
+      info: {
+        status: 200,
+        body: { ...packsInfo(), unopened: [{ pack: "Core", count: 3 }, { pack: GLOBAL_PACK_NAME, count: 1 }] } satisfies PacksResponse,
+      },
+      open: (call): Reply => ({ status: 200, body: { ...openedPack(), unopened: 3 - call } satisfies OpenedPackResponse }),
+    });
+    await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    expect(text(T.roomCount)).toBe("Core pack: 3 unopened");
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+    expect(text(T.roomCount), "the server opened all three, two still sealed here").toBe("Core pack: 2 unopened");
+
+    finish(T.next);
+    expect(text(T.roomCount)).toBe("Core pack: 2 unopened");
+    expect(screen.getByTestId(T.roomStack(GLOBAL_PACK_NAME)), "the run's packs come first").toBeDisabled();
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(text(T.roomCount)).toBe("Core pack: 1 unopened");
+    finish(T.next);
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(screen.queryByTestId(T.roomCount)).toBeNull();
+    expect(screen.getByTestId(T.haul)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.done), "the haul keeps the ✕ alone").toBeNull();
+  });
+});
+
+describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Open all lands as a heap", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  /** Like the scene's own `flipSlot`: a hold turns an Epic-or-better card, a click a lower one, and a
+      hand-turned Rare cools over its turn. */
+  function turnSlot(opened: OpenedPackResponse, index: number): void {
+    const back = screen.getByTestId(T.flip(index));
+    const holdMs = holdMsFor(opened.slots[index]!.rarity);
+    if (holdMs === null) {
+      fireEvent.click(back);
+      if (opened.slots[index]!.rarity === "Rare") advance(PACK_RARE_TURN_MS);
+    } else {
+      fireEvent.pointerDown(back);
+      advance(holdMs);
+    }
+  }
+
+  it("R10191000 a Common keeps its plain flip and a Rare turns white-hot over PACK_RARE_TURN_MS", () => {
+    expect(PACK_RARE_CHARGE_MS + PACK_RARE_EDGE_MS + PACK_RARE_FACE_MS + PACK_RARE_COOL_MS).toBe(PACK_RARE_TURN_MS);
+    expect(PACK_RARE_TURN_MS).toBe(700);
+    expect(PACK_RARE_BURST_DELAY_MS).toBe(PACK_RARE_CHARGE_MS + PACK_RARE_EDGE_MS);
+    expect(PACK_BURSTS.Rare.count).toBeLessThan(PACK_BURSTS.Epic.count);
+
+    torn();
+    // The Common turns plainly at the press: no turn attribute, its stamp at once, no burst.
+    // The tear's own burst (R10190000) was thrown before the press.
+    playSpy.mockClear();
+    fireEvent.click(screen.getByTestId(T.flip(4)));
+    expect(screen.getByTestId(T.slot(4))).not.toHaveAttribute("data-rare-turn");
+    expect(screen.getByTestId(T.stamp(4))).toHaveTextContent("NEW");
+    const commonCues = playSpy.mock.calls.flatMap((call: unknown[]) => call[0] as FxCue[]);
+    expect(commonCues.filter((cue) => cue.kind === "burst")).toHaveLength(0);
+    cleanup();
+
+    torn({ opened: singleRarity("Rare") });
+    engine.playSfx.mockClear();
+    playSpy.mockClear();
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    const slot = screen.getByTestId(T.slot(0));
+    // The state flips at the press, and the turn owns the slot: the decorative old back and the white
+    // it cools from, neither hearing the pointer nor joining the accessible tree.
+    expect(slot).toHaveAttribute("data-revealed", "true");
+    expect(slot).toHaveAttribute("data-rare-turn", "true");
+    const past = slot.querySelector(".pack-slot__past");
+    expect(past).not.toBeNull();
+    expect(past).toHaveAttribute("aria-hidden", "true");
+    expect(past?.querySelector("button, [data-testid]")).toBeNull();
+    const white = slot.querySelector(".pack-slot__white");
+    expect(white).not.toBeNull();
+    expect(white).toHaveAttribute("aria-hidden", "true");
+    // Nothing of the reveal lands yet: no stamp, and the sting stays at the press while the slam waits.
+    expect(screen.queryByTestId(T.stamp(0))).toBeNull();
+    expect(engine.playSfx.mock.calls).toEqual([
+      ["sting", { tier: "rare" }],
+      ["packStamp", undefined, PACK_RARE_TURN_MS],
+    ]);
+    const bursts = playSpy.mock.calls
+      .flatMap((call: unknown[]) => call[0] as FxCue[])
+      .filter((cue): cue is Extract<FxCue, { kind: "burst" }> => cue.kind === "burst");
+    expect(bursts).toHaveLength(1);
+    expect(bursts[0]).toMatchObject({ preset: "sparkle", delayMs: PACK_RARE_BURST_DELAY_MS });
+    expect(bursts[0]?.count).toBe(PACK_BURSTS.Rare.count);
+    advance(PACK_RARE_TURN_MS - 1);
+    expect(screen.queryByTestId(T.stamp(0)), "still turning").toBeNull();
+    advance(1);
+    expect(screen.getByTestId(T.stamp(0))).toHaveTextContent("NEW");
+    // The slam was the press's delayed one: cooling schedules no second sound.
+    expect(engine.playSfx.mock.calls).toHaveLength(2);
+  });
+
+  it("R10191000 Reveal all neither turns a Rare white-hot nor turns one again", () => {
+    torn({ opened: singleRarity("Rare") });
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    for (let index = 0; index < PACK_SLOTS; index += 1) {
+      expect(screen.getByTestId(T.slot(index))).not.toHaveAttribute("data-rare-turn");
+      expect(screen.getByTestId(T.stamp(index))).toHaveTextContent("NEW");
+    }
+
+    cleanup();
+    torn({ opened: singleRarity("Rare") });
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    expect(screen.getByTestId(T.slot(0))).toHaveAttribute("data-rare-turn", "true");
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    // The attribute stays, so the turn is not dropped and replayed; the stamp lands at once.
+    expect(screen.getByTestId(T.slot(0))).toHaveAttribute("data-rare-turn", "true");
+    expect(screen.getByTestId(T.stamp(0))).toHaveTextContent("NEW");
+    advance(PACK_RARE_TURN_MS);
+    expect(screen.queryByTestId(grantTestid.scene), "no roll was waiting").toBeNull();
+  });
+
+  it("R10191000 with effects off or Low graphics on a Rare flips plainly", () => {
+    setFxSettings({ intensity: "off" });
+    torn({ opened: singleRarity("Rare") });
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    expect(screen.getByTestId(T.slot(0))).not.toHaveAttribute("data-rare-turn");
+    expect(screen.getByTestId(T.stamp(0))).toHaveTextContent("NEW");
+    expect(engine.playSfx).toHaveBeenCalledWith("packStamp");
+    cleanup();
+
+    writeSettings({ lowGraphics: true });
+    torn({ opened: singleRarity("Rare") });
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    expect(screen.getByTestId(T.slot(0))).not.toHaveAttribute("data-rare-turn");
+    expect(screen.getByTestId(T.stamp(0))).toHaveTextContent("NEW");
+  });
+
+  it("R10191000 a Rare's roll waits for its turn, and two turned together both play", () => {
+    const fixture = openedPack();
+    const opened: OpenedPackResponse = {
+      ...fixture,
+      slots: fixture.slots.map((slot, index) =>
+        index === 0
+          ? { ...slot, rarity: "Rare" as const, grant: { kind: "cosmetic", cosmeticId: "full-art-gary-the-gambler", cosmeticRarity: "Epic" as const } }
+          : index === 1
+            ? { ...slot, rarity: "Rare" as const, grant: { kind: "cosmetic", cosmeticId: "version-alt-art", cosmeticRarity: "Epic" as const } }
+            : { ...slot, rarity: "Rare" as const, grant: { kind: "card" } as const },
+      ),
+    };
+    torn({ opened });
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    expect(screen.queryByTestId(grantTestid.scene), "the roll waits for the turn").toBeNull();
+    fireEvent.click(screen.getByTestId(T.flip(1)));
+    advance(PACK_RARE_TURN_MS);
+    // Both rolls play, rarest last with ties in slot order.
+    expect(screen.getByTestId(grantTestid.scene)).toBeInTheDocument();
+    expect(screen.getByTestId(grantTestid.item(0))).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.getByTestId(grantTestid.after(0))).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.getByTestId(grantTestid.item(1))).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.queryByTestId(grantTestid.scene)).toBeNull();
+    expect(screen.getByTestId(T.outcome(0))).toHaveTextContent(`New cosmetic: ${GARY}`);
+  });
+
+  it("R10191000 a hold that ends while a Rare's roll is open plays its own roll after it", () => {
+    const fixture = openedPack();
+    const opened: OpenedPackResponse = {
+      ...fixture,
+      slots: fixture.slots.map((slot, index) =>
+        index === 0
+          ? { ...slot, rarity: "Rare" as const, grant: { kind: "cosmetic", cosmeticId: "full-art-gary-the-gambler", cosmeticRarity: "Epic" as const } }
+          : index === 1
+            ? { ...slot, rarity: "Epic" as const, grant: { kind: "cosmetic", cosmeticId: "version-alt-art", cosmeticRarity: "Epic" as const } }
+            : { ...slot, rarity: "Common" as const, grant: { kind: "card" } as const },
+      ),
+    };
+    torn({ opened });
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    advance(PACK_RARE_TURN_MS - PACK_HOLD_MS / 2);
+    fireEvent.pointerDown(screen.getByTestId(T.flip(1)));
+    advance(PACK_HOLD_MS / 2);
+    const first = screen.getByTestId(grantTestid.name(0)).textContent;
+    expect(first).toContain(GARY);
+    expect(screen.getByTestId(T.slot(1)), "still held").toHaveAttribute("data-revealed", "false");
+    advance(PACK_HOLD_MS / 2);
+    expect(screen.getByTestId(T.slot(1))).toHaveAttribute("data-revealed", "true");
+    expect(screen.getByTestId(grantTestid.name(0)), "the Rare's roll stays open").toHaveTextContent(first!);
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.getByTestId(grantTestid.name(1)).textContent).not.toBe(first);
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.queryByTestId(grantTestid.scene), "each roll plays once").toBeNull();
+  });
+
+  it("R10191000 reduced motion turned on after a Rare's turn leaves its plain face", () => {
+    for (const elapsed of [PACK_RARE_CHARGE_MS, PACK_RARE_TURN_MS]) {
+      torn({ opened: singleRarity("Rare") });
+      fireEvent.click(screen.getByTestId(T.flip(0)));
+      advance(elapsed);
+      const slot = screen.getByTestId(T.slot(0));
+      expect(slot.querySelector(".pack-slot__past")).not.toBeNull();
+      // Motion turned back on turns nothing again.
+      for (const reduceMotion of [true, false]) {
+        act(() => {
+          writeSettings({ reduceMotion });
+        });
+        expect(slot).not.toHaveAttribute("data-rare-turn");
+        expect(slot.querySelector(".pack-slot__past, .pack-slot__white")).toBeNull();
+        expect(screen.getByTestId(T.stamp(0))).toHaveTextContent("NEW");
+      }
+      cleanup();
+    }
+  });
+
+  it("R10191000 Reveal all, a finish button and unmount drop a waiting Rare turn", () => {
+    const fixture = openedPack();
+    const opened: OpenedPackResponse = {
+      ...fixture,
+      slots: fixture.slots.map((slot) =>
+        slot.grant.kind === "cosmetic"
+          ? { ...slot, rarity: "Rare" as const }
+          : { ...slot, rarity: "Rare" as const, grant: { kind: "card" } as const },
+      ),
+    };
+    torn({ opened });
+    fireEvent.click(screen.getByTestId(T.flip(2)));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    advance(PACK_RARE_TURN_MS * 2);
+    expect(screen.queryByTestId(grantTestid.scene), "Reveal all drops the waiting roll").toBeNull();
+    expect(screen.getByTestId(T.outcome(2))).toHaveTextContent(`New cosmetic: ${GARY}`);
+
+    cleanup();
+    const finishable = torn({ opened, left: 1 });
+    for (let index = 0; index < PACK_SLOTS; index += 1) fireEvent.click(screen.getByTestId(T.flip(index)));
+    fireEvent.click(screen.getByTestId(T.next));
+    advance(PACK_DISSOLVE_MS);
+    expect(finishable.onNext).toHaveBeenCalledTimes(1);
+    advance(PACK_RARE_TURN_MS * 2);
+    expect(screen.queryByTestId(grantTestid.scene), "a finish button drops the waiting rolls").toBeNull();
+
+    cleanup();
+    torn({ opened });
+    fireEvent.click(screen.getByTestId(T.flip(2)));
+    cleanup();
+    advance(PACK_RARE_TURN_MS * 2);
+  });
+
+  it("R10191000 a new card keeps its outline in its slot and in the haul, and an owned one has none", () => {
+    const opened = openedPack();
+    torn({ opened });
+    for (let index = 0; index < PACK_SLOTS; index += 1) turnSlot(opened, index);
+    for (const index of [0, 1, 4]) {
+      const outline = screen.getByTestId(T.slot(index)).querySelector(".pack-slot__new");
+      expect(outline, `slot ${String(index)}`).not.toBeNull();
+      expect(outline, `slot ${String(index)} is silent beside its stamp`).toHaveAttribute("aria-hidden", "true");
+    }
+    for (const index of [2, 3]) {
+      expect(screen.getByTestId(T.slot(index)).querySelector(".pack-slot__new"), `slot ${String(index)}`).toBeNull();
+    }
+    // The outline fades in after the stamp lands.
+    expect(screen.getByTestId(T.slot(4)).querySelector(".pack-slot__new")?.getAttribute("style")).toContain(
+      `${String(PACK_STAMP_MS)}ms`,
+    );
+    cleanup();
+
+    torn({ opened: singleRarity("Rare") });
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    expect(screen.getByTestId(T.slot(0)).querySelector(".pack-slot__new")?.getAttribute("style")).toContain(
+      `${String(PACK_RARE_TURN_MS + PACK_STAMP_MS)}ms`,
+    );
+    cleanup();
+
+    const first = openedPack();
+    const second = openedPack();
+    render(<PackScene {...props({ opened: second, batch: [first, second], left: 0 })} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    const haul = screen.getByTestId(T.haul);
+    for (const face of Array.from(haul.querySelectorAll(".pack-haul__face"))) {
+      const outline = face.querySelector(".pack-slot__new");
+      if (face.getAttribute("data-grant") === "card") {
+        expect(outline, "a new card's haul face").not.toBeNull();
+        expect(outline).toHaveAttribute("role", "img");
+        expect(outline).toHaveAccessibleName("New card");
+      } else {
+        expect(outline, "an owned pull's haul face").toBeNull();
+      }
+    }
+  });
+
+  it("R10191000 an Open all lands as a heap with its total, then deals the whole haul", () => {
+    expect(PACK_HEAP_MS).toBe(900);
+    expect(PACK_HEAP_CARDS).toBe(15);
+    const first = openedPack();
+    const second = openedPack();
+    render(<PackScene {...props({ opened: first, batch: [first, second], left: 1 })} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    const heap = screen.getByTestId(T.heap);
+    expect(heap.tagName).toBe("BUTTON");
+    expect(heap).toHaveAccessibleName("10 cards · Skip");
+    expect(screen.getByTestId(T.heapTotal)).toHaveTextContent("10 cards");
+    expect(heap.querySelectorAll(".pack-heap__card")).toHaveLength(2 * PACK_SLOTS);
+    // The haul stays mounted whole from the first frame: its order, tally and faces match after the deal.
+    const haul = screen.getByTestId(T.haul);
+    expect(haul).toHaveAttribute("data-heaped", "true");
+    const during = Array.from(haul.children).map((child) => child.textContent);
+    const tallyDuring = screen.getByTestId(T.haulTally).textContent;
+    advance(PACK_HEAP_MS - 1);
+    expect(screen.queryByTestId(T.heap), "still holding").not.toBeNull();
+    advance(1);
+    expect(screen.queryByTestId(T.heap)).toBeNull();
+    expect(screen.getByTestId(T.haul)).not.toHaveAttribute("data-heaped");
+    expect(Array.from(screen.getByTestId(T.haul).children).map((child) => child.textContent)).toEqual(during);
+    expect(screen.getByTestId(T.haulTally).textContent).toBe(tallyDuring);
+    expect(screen.getByTestId(T.haul).querySelectorAll(".pack-haul__face")).toHaveLength(2 * PACK_SLOTS);
+
+    // The heap draws at most PACK_HEAP_CARDS backs, whatever the haul holds.
+    cleanup();
+    const batch = [openedPack(), openedPack(), openedPack(), openedPack()];
+    render(<PackScene {...props({ opened: batch[3]!, batch, left: 0 })} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    expect(screen.getByTestId(T.heap).querySelectorAll(".pack-heap__card")).toHaveLength(PACK_HEAP_CARDS);
+
+    // Low graphics still plays it: only reduced motion never shows it.
+    cleanup();
+    writeSettings({ lowGraphics: true });
+    render(<PackScene {...props({ opened: first, batch: [first, second], left: 1 })} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    expect(screen.getByTestId(T.heap)).toBeInTheDocument();
+    cleanup();
+
+    // A single pack shows no heap.
+    render(<PackScene {...props({ opened: openedPack(), batch: [], left: 0 })} />);
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(screen.queryByTestId(T.heap)).toBeNull();
+    expect(screen.queryByTestId(T.haul)).toBeNull();
+  });
+
+  it("R10191000 a press, Enter or Space skips the heap, and focus stays in the scene", async () => {
+    vi.useRealTimers();
+    const first = openedPack();
+    const second = openedPack();
+    for (const input of ["press", "{Enter}", " "] as const) {
+      render(<PackScene {...props({ opened: first, batch: [first, second], left: 1 })} />);
+      fireEvent.click(screen.getByTestId(T.skipHaul));
+      const heap = screen.getByTestId(T.heap);
+      expect(heap, "the heap takes the focus").toHaveFocus();
+      if (input === "press") {
+        fireEvent.click(heap);
+      } else {
+        heap.focus();
+        await userEvent.setup().keyboard(input);
+      }
+      expect(screen.queryByTestId(T.heap), input).toBeNull();
+      expect(screen.getByTestId(T.haul)).not.toHaveAttribute("data-heaped");
+      expect(screen.getByTestId(T.scene), input).toHaveFocus();
+      cleanup();
+    }
+  });
+
+  it("R10191000 the heap waits under a cosmetic's reveal", () => {
+    const base = singleRarity("Common");
+    const first: OpenedPackResponse = {
+      ...base,
+      slots: base.slots.map((slot, index) =>
+        index === 2
+          ? { ...slot, grant: { kind: "cosmetic", cosmeticId: "full-art-gary-the-gambler", cosmeticRarity: "Epic" as const } }
+          : slot,
+      ),
+    };
+    const second = openedPack();
+    render(<PackScene {...props({ opened: first, batch: [first, second], left: 1 })} />);
+    // The grid deals face down, so a hand flip can open its roll before the haul.
+    advance(PACK_TEAR_MS);
+    advance(PACK_DEAL_MS);
+    fireEvent.click(screen.getByTestId(T.flip(2)));
+    expect(screen.getByTestId(grantTestid.scene)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    expect(screen.getByTestId(T.heap)).toBeInTheDocument();
+    advance(PACK_HEAP_MS);
+    expect(screen.queryByTestId(T.heap), "the heap's clock waits").not.toBeNull();
+    // The reveal walked its before on its own clock; one tap walks it off, then the heap deals.
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.queryByTestId(grantTestid.scene)).toBeNull();
+    advance(PACK_HEAP_MS);
+    expect(screen.queryByTestId(T.heap)).toBeNull();
+  });
+
+  it("R10191000 a Rare turned last in an Open all finishes its turn and its roll before the heap runs", () => {
+    const base = singleRarity("Common");
+    const last: OpenedPackResponse = {
+      ...base,
+      slots: base.slots.map((slot, index) =>
+        index === 2
+          ? {
+              ...slot,
+              rarity: "Rare" as const,
+              grant: { kind: "cosmetic", cosmeticId: "full-art-gary-the-gambler", cosmeticRarity: "Epic" as const },
+            }
+          : slot,
+      ),
+    };
+    render(<PackScene {...props({ opened: last, batch: [openedPack(), last], left: 0 })} />);
+    advance(PACK_TEAR_MS);
+    advance(PACK_DEAL_MS);
+    for (const index of [0, 1, 3, 4, 2]) fireEvent.click(screen.getByTestId(T.flip(index)));
+    // Every card is up, but the turn keeps its slot: no haul, no heap, and no Done that would skip them.
+    advance(PACK_RARE_TURN_MS - 1);
+    expect(screen.getByTestId(T.slot(2)).querySelector(".pack-slot__white")).not.toBeNull();
+    expect(screen.queryByTestId(T.haul)).toBeNull();
+    expect(screen.queryByTestId(T.heap)).toBeNull();
+    expect(screen.queryByTestId(T.done)).toBeNull();
+    expect(screen.queryByTestId(grantTestid.scene)).toBeNull();
+    // It cools: the roll opens with the haul, and the heap has not spent any of its beat.
+    advance(1);
+    expect(screen.getByTestId(grantTestid.scene)).toBeInTheDocument();
+    expect(screen.getByTestId(T.haul)).toHaveAttribute("data-heaped", "true");
+    advance(PACK_HEAP_MS);
+    expect(screen.queryByTestId(T.heap), "the heap waits for the roll").not.toBeNull();
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.queryByTestId(grantTestid.scene)).toBeNull();
+    advance(PACK_HEAP_MS - 1);
+    expect(screen.queryByTestId(T.heap), "a whole beat of its own").not.toBeNull();
+    advance(1);
+    expect(screen.queryByTestId(T.heap)).toBeNull();
+    expect(screen.queryByTestId(grantTestid.scene), "the roll plays once").toBeNull();
+  });
+
+  it("R10191000 a Rare whose finish was refused comes back cooled", () => {
+    // `onNext` steps nothing here, as when another spend went out meanwhile.
+    torn({ opened: singleRarity("Rare"), left: 1 });
+    for (let index = 0; index < PACK_SLOTS; index += 1) fireEvent.click(screen.getByTestId(T.flip(index)));
+    fireEvent.click(screen.getByTestId(T.next));
+    expect(screen.queryByTestId(T.stamp(0))).toBeNull();
+    advance(PACK_DISSOLVE_MS);
+    for (let index = 0; index < PACK_SLOTS; index += 1) expect(screen.getByTestId(T.stamp(index))).toHaveTextContent("NEW");
+  });
+
+  it("R10191000 reduced motion shows no heap and no turn, only a still outline", () => {
+    writeSettings({ reduceMotion: true });
+    const opened = singleRarity("Rare");
+    render(<PackScene {...props({ opened })} />);
+    for (let index = 0; index < PACK_SLOTS; index += 1) {
+      expect(screen.getByTestId(T.slot(index))).not.toHaveAttribute("data-rare-turn");
+    }
+    for (let index = 0; index < PACK_SLOTS; index += 1) {
+      expect(screen.getByTestId(T.slot(index)).querySelector(".pack-slot__new"), `slot ${String(index)}`).not.toBeNull();
+    }
+    cleanup();
+
+    const first = openedPack();
+    const second = openedPack();
+    const scene = props({ opened: first, batch: [first, second], left: 1 });
+    const { rerender } = render(<PackScene {...scene} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    expect(screen.getByTestId(T.haul)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.heap), "reduced motion never shows it").toBeNull();
+    // Restoring motion with the haul up starts none.
+    writeSettings({ reduceMotion: false });
+    rerender(<PackScene {...scene} />);
+    expect(screen.queryByTestId(T.heap)).toBeNull();
+    expect(screen.getByTestId(T.haul)).toBeInTheDocument();
+  });
+
+  it("R10191000 every face-down back grows under the pointer and the focus, and Epic and above still lift", () => {
+    expect(PACK_SLOT_HOVER_SCALE).toBe(1.04);
+    const css = readSheet("packs.css");
+    expect(css).toMatch(/\.pack-slot__back:hover,\s*\.pack-slot__back:focus-visible\s*\{\s*transform:\s*scale\(var\(--pack-slot-hover-scale\)\);\s*\}/);
+    for (const rarity of ["Epic", "Legendary", "Mythic"]) {
+      expect(css, rarity).toContain(`.pack-slot__back[data-glow="${rarity}"]:hover`);
+      expect(css, rarity).toContain(`.pack-slot__back[data-glow="${rarity}"]:focus-visible`);
+    }
+    expect(css).toMatch(/translateY\(calc\(var\(--pack-slot-lift-px\) \* -1px\)\) scale\(var\(--pack-slot-hover-scale\)\)/);
+  });
+});
+
+describe("R10190000 each set's pack swells, strains and bursts in its own way", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  /** The burst throws at the torn pack, never a reveal's or the room's motes. */
+  const burstAtPack = (): FxCue[] =>
+    playSpy.mock.calls
+      .flatMap((call: unknown[]) => call[0] as FxCue[])
+      .filter((cue) => cue.kind === "burst" && cue.at.kind === "testid" && cue.at.testid === packWrapTestid(T.object));
+
+  it("R10190000 the tear commits its set's burst past the pack's edges", () => {
+    const given = props({ pack: "Stinkyscape", error: NO_PACK });
+    render(<PackScene {...given} />);
+    expect(burstAtPack()).toEqual([]);
+
+    dragTear(PACK_TEAR_COMMIT_FRACTION);
+    expect(given.onTear, "the commit is the retry's spend").toHaveBeenCalledTimes(1);
+    const cues = burstAtPack();
+    expect(cues).toHaveLength(PACK_BURST_BY_PACK["Stinkyscape"]!.throws.length);
+    for (const cue of cues) {
+      expect(cue.kind).toBe("burst");
+      if (cue.kind !== "burst") continue;
+      expect(cue.spread, "thrown past the pack's edges").toBe("ring");
+      expect(cue.delayMs, "timed to the tear the swipe left").toBeCloseTo(packBurstDelayMs(PACK_TEAR_MS * (1 - PACK_TEAR_COMMIT_FRACTION)));
+    }
+    expect(screen.getByTestId(packWrapTestid(T.object)), "the burst finds the swelling pack").toBeInTheDocument();
+    expect(
+      Number(screen.getByTestId(T.object).style.getPropertyValue("--tear-from")),
+      "the swell goes on from the finger's strain",
+    ).toBeCloseTo(PACK_TEAR_COMMIT_FRACTION);
+  });
+
+  it("R10190000 a refusal that lands mid-tear takes the burst back with the tear", () => {
+    const given = props({ error: NO_PACK });
+    const { rerender } = render(<PackScene {...given} />);
+    fireEvent.click(screen.getByTestId(T.pack));
+    rerender(<PackScene {...given} error={null} busy />);
+    expect(burstAtPack(), "the retry's burst is on its way").not.toEqual([]);
+    clearSpy.mockClear();
+    advance(packBurstDelayMs(PACK_TEAR_MS) / 2);
+    rerender(<PackScene {...given} />);
+    expect(screen.getByTestId(T.pack), "resealed").toHaveAttribute("data-state", "sealed");
+    expect(clearSpy, "no burst from a sealed pack").toHaveBeenCalledTimes(1);
+  });
+
+  it("R10190000 a tap past a refusal tears like the first and bursts", () => {
+    const given = props({ error: NO_PACK });
+    render(<PackScene {...given} />);
+    expect(screen.getByTestId(T.error)).toHaveTextContent(NO_PACK);
+
+    fireEvent.click(screen.getByTestId(T.pack));
+    expect(given.onTear, "the tap is the retry's spend").toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId(T.pack), "the retry tears under the finger").toHaveAttribute("data-state", "tearing");
+    expect(screen.queryByTestId(T.error), "the refusal hides for the tear").toBeNull();
+    expect(burstAtPack(), "the retry bursts in its pack's look").toHaveLength(PACK_BURST_BY_PACK["Core"]!.throws.length);
+  });
+
+  it("R10190000 skipped, hauled and reduced tears play no burst", () => {
+    writeSettings({ reduceMotion: true });
+    const still = props();
+    const { rerender } = render(<PackScene {...still} />);
+    fireEvent.click(screen.getByTestId(T.pack));
+    rerender(<PackScene {...still} opened={openedPack()} />);
+    expect(screen.queryByTestId(T.object), "reduced motion shows the answer at once").toBeNull();
+    expect(burstAtPack(), "the reduced tear bursts nothing").toEqual([]);
+    cleanup();
+    __resetSettingsForTests();
+
+    playSpy.mockClear();
+    const skipped = props();
+    const skippedRender = render(<PackScene {...skipped} />);
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(skipped.onTear).toHaveBeenCalledTimes(1);
+    skippedRender.rerender(<PackScene {...skipped} busy />);
+    skippedRender.rerender(<PackScene {...skipped} opened={openedPack()} />);
+    for (let index = 0; index < PACK_SLOTS; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
+    expect(burstAtPack(), "a skipped tear bursts nothing").toEqual([]);
+    cleanup();
+
+    playSpy.mockClear();
+    const batch = [openedPack(), openedPack()];
+    const sealed = props({ left: 1, batch });
+    const sealedRender = render(<PackScene {...sealed} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    expect(sealed.onTear, "the sealed haul asks for the batch").toHaveBeenCalledTimes(1);
+    sealedRender.rerender(<PackScene {...sealed} opened={batch[0]!} />);
+    expect(screen.getByTestId(T.haul), "the pack landed straight in the haul, never torn").toBeInTheDocument();
+    expect(burstAtPack(), "a hauled tear bursts nothing").toEqual([]);
+  });
+
+  it("R10190000 opening to landed keeps its bound", () => {
+    const slots = openedPack().slots.map((slot) => ({ ...slot, rarity: "Epic" as const, grant: { kind: "card" } as const }));
+    const answered = { ...openedPack(), slots };
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    fireEvent.click(screen.getByTestId(T.pack));
+    rerender(<PackScene {...given} opened={answered} />);
+
+    advance(PACK_ALTAR_REST_MS);
+    expect(screen.getByTestId(T.pack), "the rest over, the pack tears by itself").toHaveAttribute("data-state", "tearing");
+    advance(PACK_TEAR_MS);
+    expect(screen.getByTestId(T.slots), "the tear done, the cards fly out").toBeInTheDocument();
+    advance(PACK_DEAL_MS);
+    expect(screen.getByTestId(T.slots), "the flight done, the cards have landed").not.toHaveAttribute("data-dealing");
+    expect(PACK_TEAR_MS + PACK_DEAL_MS, "no new stage: the tear-to-landed envelope").toBeLessThanOrEqual(1700);
   });
 });

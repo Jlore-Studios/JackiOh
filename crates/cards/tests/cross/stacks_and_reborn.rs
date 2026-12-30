@@ -388,3 +388,35 @@ mod r212_a_resume_is_kept_against_the_removal_that_caused_it_and_no_later_move_3
         assert_eq!(g.state().players.p2.hero.health, 19);
     }
 }
+
+mod r10178000_a_captured_unit_beneath_prison {
+    use super::*;
+
+    const PRISON: &str = "meditative-097-8";
+
+    #[test]
+    fn r10178000_a_unit_captured_under_prison_reads_to_both_seats() {
+        let mut g = scenario(json!({
+            "p1": { "hand": [VANILLA], "library": LIBRARY },
+            "p2": { "field": [{ "def": PRISON, "lane": 2 }], "library": LIBRARY },
+        }));
+        // Its `chance` tuned up to 100%.
+        jackioh_engine::params::set_param(g.card_mut(PRISON), "chance", 100);
+        g.play(VANILLA, json!({ "zone": 1 }));
+        let pile = g.state().players.p2.units[1].clone().unwrap_or_default();
+        assert_eq!(pile.len(), 2, "setup: Prison captured the Unit");
+        for viewer in PLAYER_IDS {
+            let view = view_for(g.state(), viewer);
+            let side = if viewer == PlayerId::P2 { view.you } else { view.opponent };
+            let unit = side.units[1].clone().expect("Prison");
+            assert_eq!((unit.def_id.as_str(), unit.buried), (PRISON, 1));
+            let beneath = unit.beneath.unwrap_or_default();
+            let [BackrowView::Public(captured)] = beneath.as_slice() else {
+                panic!("{viewer}: {beneath:?}");
+            };
+            assert_eq!((&captured.instance_id, captured.def_id.as_str()), (&pile[1].id, VANILLA));
+            // R12: still its owner's, now under Prison's controller.
+            assert_eq!((captured.owner, captured.controller), (PlayerId::P1, PlayerId::P2));
+        }
+    }
+}

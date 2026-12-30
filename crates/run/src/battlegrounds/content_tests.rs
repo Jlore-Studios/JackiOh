@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use jackioh_engine::Tag;
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::config::SKIRMISH_LACKS;
 use jackioh_engine::state::GameState;
@@ -13,7 +14,7 @@ use jackioh_engine::wire::{
 use super::combat::{CombatInput, Warband, WarbandPerk, WarbandUnit, run_combat, watch_combat};
 use super::content::{
     BACKROW_FILE, BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTribe, BgTrigger,
-    BgUnit, UNIT_FILES, bg_content, is_unused, words_of, written,
+    BgUnit, UNIT_FILES, bg_content, is_unused, with_keywords, words_of, written,
 };
 use crate::config::{BG_ACTIONS_MAX, BG_AUGMENT_ROUNDS, BG_HERO_OPTIONS, BG_POOL_COPIES, BG_TIER_MAX};
 
@@ -79,11 +80,11 @@ fn strings<'a>(value: &'a serde_json::Value, out: &mut Vec<&'a str>) {
     }
 }
 
-/// The one name a keyword is part of; an id writes it with a dash.
-const TOKEN_NAMES: [&str; 2] = ["rush token", "rush-token"];
+/// The one name a keyword is part of, and the ids that hold it.
+const TOKEN_NAMES: [&str; 3] = ["rush token", "rush-token", "core-t-rush"];
 
 #[test]
-fn r9944000_nothing_in_the_mode_has_gives_or_names_the_three() {
+fn r9964002_r9944000_r9968000_nothing_in_the_mode_has_gives_or_names_one_it_lacks() {
     let content = content();
     let value = serde_json::to_value(&content).expect("the content is JSON");
     let mut texts = Vec::new();
@@ -96,12 +97,11 @@ fn r9944000_nothing_in_the_mode_has_gives_or_names_the_three() {
             for name in TOKEN_NAMES {
                 text = text.replace(name, "");
             }
-            let mut words = text.split(|c: char| !c.is_alphanumeric());
-            words.any(|word| {
-                SKIRMISH_LACKS
-                    .iter()
-                    .any(|kind| kind.as_str().eq_ignore_ascii_case(word))
-            })
+            let words: Vec<&str> = text.split(|c: char| !c.is_alphanumeric()).collect();
+            let words = format!(" {} ", words.join(" "));
+            SKIRMISH_LACKS
+                .iter()
+                .any(|kind| words.contains(&format!(" {} ", kind.as_str().to_lowercase())))
         })
         .collect();
     assert_eq!(named, Vec::<&str>::new());
@@ -112,12 +112,12 @@ fn r9944000_nothing_in_the_mode_has_gives_or_names_the_three() {
     assert_eq!(cleaver.radiant_keywords.len(), 2, "its card prints Charge there");
     assert_eq!(
         content.units["bg-krul"].radiant_text.lines().next(),
-        Some("Windfury, Frenzy")
+        Some("Windfury")
     );
     assert_eq!(content.units["bg-boulder-fist-ogre"].text, "");
 }
 
-/// Its Rush is inside a sentence, so its entry writes the sentence without it, and this keeps the number its card's.
+/// Its entry writes the sentence without its card's Rush and its "Aura:", and this keeps the number its card's.
 #[test]
 fn r9944000_jlockeeds_weapons_says_its_cards_words_less_rush() {
     let content = content();
@@ -127,9 +127,10 @@ fn r9944000_jlockeeds_weapons_says_its_cards_words_less_rush() {
         (FaceKind::Base, &weapons.text),
         (FaceKind::Radiant, &weapons.radiant_text),
     ] {
+        let printed = fill_params(card, face, None);
         assert_eq!(
-            *said,
-            fill_params(card, face, None).replace(", Rush and ", " and ")
+            Some(said.as_str()),
+            printed.replace(", Rush and ", " and ").strip_prefix("Aura: ")
         );
     }
 }
@@ -215,12 +216,12 @@ fn bg4_every_unit_is_a_unit_of_the_catalog_with_a_tier_and_sound_text() {
 }
 
 #[test]
-fn r9251002_no_unit_of_the_mode_is_giga() {
+fn r9251002_no_unit_of_the_mode_is_giga_or_wide() {
     for unit in content().units.values() {
         for keywords in [&unit.keywords, &unit.radiant_keywords] {
             assert!(
-                !has_keyword(keywords, KeywordKind::Giga),
-                "{} takes two lanes",
+                !has_keyword(keywords, KeywordKind::Giga) && !has_keyword(keywords, KeywordKind::Wide),
+                "{} takes more than one lane",
                 unit.id
             );
         }
@@ -252,7 +253,11 @@ fn bg4_an_entry_copies_no_words_or_keywords_of_its_card() {
             match entry.get(key) {
                 Some(own) => assert_ne!(*own, card, "{id}: {key} is its card's own, so leave it out"),
                 None => {
-                    assert_eq!(*said, card, "{id}: {key}");
+                    let extra: Vec<Keyword> = entry.get("extraKeywords").map_or(Vec::new(), |extra| {
+                        serde_json::from_value(extra.clone()).expect("keywords")
+                    });
+                    let names: Vec<String> = extra.iter().map(|extra| extra.kind().as_str().into()).collect();
+                    assert_eq!(*said, with_keywords(card, &names), "{id}: {key}");
                     read += 1;
                 }
             }
@@ -482,7 +487,7 @@ fn every_passive_names_cards_there_are() {
     {
         let def = match passive {
             BgPassive::Perk {
-                perk: WarbandPerk::StartSummon { card },
+                perk: WarbandPerk::FallSummon { card, .. },
             } => card,
             BgPassive::Starship { card } => &content.units[card].def,
             _ => continue,
@@ -573,7 +578,7 @@ fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
             shipped += 1;
         }
     }
-    assert_eq!(shipped, 22);
+    assert_eq!(shipped, 30);
     for left_out in ["Bread and Butter", "Craft a Card"] {
         assert!(dealt.values().all(|name| *name != left_out), "{left_out} is here");
     }
@@ -583,7 +588,7 @@ fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
         .values()
         .filter(|card| card.kind == BgBackrowKind::Trap)
         .count();
-    assert_eq!((traps, content.backrow.len() - traps, sold), (19, 15, 24));
+    assert_eq!((traps, content.backrow.len() - traps, sold), (21, 19, 31));
 }
 
 /// The start of a round sets the gold and the free refreshes: `goldNext` is what a fight's end may pay.
@@ -736,7 +741,7 @@ fn r9253003_the_beast_list_is_the_contents() {
     let beasts = content
         .units
         .values()
-        .filter(|unit| unit.tribes.contains(&BgTribe::Beast));
+        .filter(|unit| unit.tribes.contains(&BgTribe::Beast) || unit.tribes.contains(&BgTribe::All));
     let mut defs: Vec<&str> = beasts.map(|unit| unit.def.as_str()).collect();
     defs.sort_unstable();
     let mut listed = jackioh_cards::battlegrounds_beasts::BEASTS.to_vec();
@@ -744,15 +749,38 @@ fn r9253003_the_beast_list_is_the_contents() {
     assert_eq!(listed, defs);
 }
 
+/// R10226000: what the mode calls a Beast or Fleet prints that tag in the card game, and so does the card a rewrite
+/// looks like. An All Unit prints neither for being All (Tatches the Totem).
+#[test]
+fn r10226000_every_beast_and_fleet_unit_of_the_mode_prints_the_tag() {
+    jackioh_cards::register_all();
+    let mut seen = 0;
+    for unit in content().units.values() {
+        for (tribe, tag) in [(BgTribe::Beast, Tag::Beast), (BgTribe::Fleet, Tag::Fleet)] {
+            if !unit.tribes.contains(&tribe) {
+                continue;
+            }
+            seen += 1;
+            let def = &jackioh_cards::CATALOG[unit.def.as_str()];
+            assert!(def.tags.contains(&tag), "{} prints no {tag}", def.id);
+            if let Some(original) = &def.look_of {
+                let original = &jackioh_cards::CATALOG[original.as_str()];
+                assert!(original.tags.contains(&tag), "{} prints no {tag}", original.id);
+            }
+        }
+    }
+    assert!(seen > 40, "{seen} Units");
+}
+
 /// The Fleet and Beast Units of `docs/battlegrounds-content.md`, in its order.
 const FLEET: &str = "More Padding, Ultralight Chassis, Shield Booster, Felinor Containment Chamber, Spacemine, \
     Flaming Rounds, Shield Amplifier, Stratos, Servo Surge, Ultra Capacitor, Hull Booster, RR-5000, \
-    Reality Stabilizer, Overdrive Module, Starport, Starfleet Commander, Trila 3, Paragon mk2, Splicing Matrix, \
-    Paragon-X, Salvage Tug, Keel Layer";
+    Reality Stabilizer, Overdrive Module, Starport, Starfleet Commander, Trila 3, Splicing Matrix, Paragon-X, \
+    Salvage Tug, Keel Layer, Anchor";
 const BEASTS: &str = "A Wee Whelp, Jewelosco Scarab, Sheeople, Boulder Fist Ogre, Space Invader, Lone Drifter, \
-    Corpse Eater, Vicious Fledgeling, Direwolf, Moths to the Flame, The Propagation's Wasp, Rampaging Rhino, \
+    Corpse Eater, Vicious Fledgeling, Direwolf, Moths to the Flame, \
     Recessive Replicators, Gargantuar, Krul, Carnivorous Cube, Twin Tyrant, Mulch Muncher, High Evolutionary, \
-    Blackclaw, Litter Runt, Alpha's Understudy, Apex Committee";
+    Blackclaw, Litter Runt, Alpha's Understudy, Apex Committee, Prem Panther, Lane Eater, Grumpjaw, The Kraken";
 
 #[test]
 fn every_fleet_and_beast_unit_of_the_brief_is_here() {

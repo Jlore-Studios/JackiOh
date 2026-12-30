@@ -42,6 +42,18 @@ describe("R9950000 the shop's events", () => {
     expect(kinds(view({ hand: [worn], board: lanes(host) }), { ...after, own: { ...after.own, gold: 6 } })).toEqual(["play"]);
   });
 
+  it("R9965003 a Unit eaten out of the shop goes to the one that ate it, and is not bought, sold or refreshed", () => {
+    const [beast, spell] = [card("bg-a-wee-whelp", { attack: 3, health: 2 }), card("bg-the-coin")];
+    const fed = { ...beast, attack: beast.attack + wanted.attack, health: beast.health + wanted.health };
+    const before = view({ units: [wanted, other], hand: [spell], board: lanes(beast) });
+    expect(shopEvents(before, view({ units: [other], board: lanes(fed) }))).toEqual([
+      { type: "play", card: spell },
+      { type: "eat", card: wanted, by: beast.uid },
+    ]);
+    // What a trade takes off the table is in the pick it makes.
+    expect(kinds(before, view({ units: [other], board: lanes(beast), finds: [{ options: [wanted] }] }))).toEqual(["play"]);
+  });
+
   it("R9950000 freeze, tier up and a triple each say so, the copies being neither sold nor played", () => {
     const shut = view();
     expect(shopEvents(shut, { ...shut, own: { ...shut.own, shop: { ...shut.own.shop, frozen: true } } })).toEqual([{ type: "freeze", on: true }]);

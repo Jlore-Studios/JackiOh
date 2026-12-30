@@ -3,70 +3,70 @@
    number, in one star: six stars on a badge under 26 px are dust. */
 
 /* The badge's plate, with its stars cut out of it, over their gold. */
-.cf .cost-gem:is([data-tier="1"], .bg-card [data-cost="1"]) {
+.cf .cost-gem:is([data-tier="1"], :is(.bg-card, .bg-battle) [data-cost="1"]) {
   --tier-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1.6L21.7 5.5V18.5L12 22.4L2.3 18.5V5.5ZM12 5.5L14 9.7L18.6 10.3L15.4 13.6L16.1 18.2L12 16L7.9 18.2L8.6 13.6L5.4 10.3L10 9.7Z'/%3E%3C/svg%3E");
 }
 
-.cf .cost-gem:is([data-tier="2"], .bg-card [data-cost="2"]) {
+.cf .cost-gem:is([data-tier="2"], :is(.bg-card, .bg-battle) [data-cost="2"]) {
   --tier-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1.6L21.7 5.5V18.5L12 22.4L2.3 18.5V5.5ZM7.4 7.6L8.8 10.5L12.1 11L9.8 13.2L10.3 16.5L7.4 14.9L4.5 16.5L5 13.2L2.7 11L6 10.5ZM16.6 7.6L18 10.5L21.3 11L19 13.2L19.5 16.5L16.6 14.9L13.7 16.5L14.2 13.2L11.9 11L15.2 10.5Z'/%3E%3C/svg%3E");
 }
 
-.cf .cost-gem:is([data-tier="3"], .bg-card [data-cost="3"]) {
+.cf .cost-gem:is([data-tier="3"], :is(.bg-card, .bg-battle) [data-cost="3"]) {
   --tier-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1.6L21.7 5.5V18.5L12 22.4L2.3 18.5V5.5ZM12 3.2L13.3 6L16.4 6.4L14.2 8.5L14.7 11.5L12 10.1L9.3 11.5L9.8 8.5L7.6 6.4L10.7 6ZM7.3 11.2L8.6 14L11.7 14.4L9.5 16.5L10 19.5L7.3 18.1L4.6 19.5L5.1 16.5L2.9 14.4L6 14ZM16.7 11.2L18 14L21.1 14.4L18.9 16.5L19.4 19.5L16.7 18.1L14 19.5L14.5 16.5L12.3 14.4L15.4 14Z'/%3E%3C/svg%3E");
 }
 
-.cf .cost-gem:is([data-tier="4"], .bg-card [data-cost="4"]) {
+.cf .cost-gem:is([data-tier="4"], :is(.bg-card, .bg-battle) [data-cost="4"]) {
   --tier-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1.6L21.7 5.5V18.5L12 22.4L2.3 18.5V5.5ZM7.7 3.7L8.9 6.3L11.8 6.7L9.8 8.6L10.2 11.5L7.7 10.2L5.2 11.5L5.6 8.6L3.6 6.7L6.5 6.3ZM16.3 3.7L17.5 6.3L20.4 6.7L18.4 8.6L18.8 11.5L16.3 10.2L13.8 11.5L14.2 8.6L12.2 6.7L15.1 6.3ZM7.7 12.3L8.9 14.9L11.8 15.3L9.8 17.2L10.2 20.1L7.7 18.8L5.2 20.1L5.6 17.2L3.6 15.3L6.5 14.9ZM16.3 12.3L17.5 14.9L20.4 15.3L18.4 17.2L18.8 20.1L16.3 18.8L13.8 20.1L14.2 17.2L12.2 15.3L15.1 14.9Z'/%3E%3C/svg%3E");
 }
 
-.cf .cost-gem:is([data-tier="5"], .bg-card [data-cost="5"]) {
+.cf .cost-gem:is([data-tier="5"], :is(.bg-card, .bg-battle) [data-cost="5"]) {
   --tier-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1.6L21.7 5.5V18.5L12 22.4L2.3 18.5V5.5ZM7.2 3L8.3 5.3L10.9 5.7L9.1 7.5L9.5 10.1L7.2 8.8L4.9 10.1L5.3 7.5L3.5 5.7L6.1 5.3ZM16.8 3L17.9 5.3L20.5 5.7L18.7 7.5L19.1 10.1L16.8 8.8L14.5 10.1L14.9 7.5L13.1 5.7L15.7 5.3ZM12 8.3L13.1 10.6L15.7 11L13.9 12.8L14.3 15.4L12 14.1L9.7 15.4L10.1 12.8L8.3 11L10.9 10.6ZM7.2 13.7L8.3 16L10.9 16.4L9.1 18.2L9.5 20.8L7.2 19.6L4.9 20.8L5.3 18.2L3.5 16.4L6.1 16ZM16.8 13.7L17.9 16L20.5 16.4L18.7 18.2L19.1 20.8L16.8 19.6L14.5 20.8L14.9 18.2L13.1 16.4L15.7 16Z'/%3E%3C/svg%3E");
 }
 
-.cf .cost-gem:is([data-tier="6"], .bg-card [data-cost="6"]) {
+.cf .cost-gem:is([data-tier="6"], :is(.bg-card, .bg-battle) [data-cost="6"]) {
   --tier-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1.6L21.7 5.5V18.5L12 22.4L2.3 18.5V5.5ZM7.9 1.6L9 3.9L11.5 4.2L9.7 6L10.1 8.5L7.9 7.3L5.7 8.5L6.1 6L4.3 4.2L6.8 3.9ZM16.1 1.6L17.2 3.9L19.7 4.2L17.9 6L18.3 8.5L16.1 7.3L13.9 8.5L14.3 6L12.5 4.2L15 3.9ZM7.9 8.4L9 10.7L11.5 11L9.7 12.8L10.1 15.3L7.9 14.1L5.7 15.3L6.1 12.8L4.3 11L6.8 10.7ZM16.1 8.4L17.2 10.7L19.7 11L17.9 12.8L18.3 15.3L16.1 14.1L13.9 15.3L14.3 12.8L12.5 11L15 10.7ZM7.9 15.2L9 17.5L11.5 17.8L9.7 19.6L10.1 22.1L7.9 20.9L5.7 22.1L6.1 19.6L4.3 17.8L6.8 17.5ZM16.1 15.2L17.2 17.5L19.7 17.8L17.9 19.6L18.3 22.1L16.1 20.9L13.9 22.1L14.3 19.6L12.5 17.8L15 17.5Z'/%3E%3C/svg%3E");
 }
 
-.cf .cost-gem:is([data-tier], .bg-card *) {
+.cf .cost-gem:is([data-tier], :is(.bg-card, .bg-battle) *) {
   color: transparent;
   text-shadow: none;
 }
 
-.cf .cost-gem:is([data-tier], .bg-card *)::before,
-.cf .cost-gem:is([data-tier], .bg-card *)::after {
+.cf .cost-gem:is([data-tier], :is(.bg-card, .bg-battle) *)::before,
+.cf .cost-gem:is([data-tier], :is(.bg-card, .bg-battle) *)::after {
   content: "";
   position: absolute;
   inset: -8%;
   z-index: var(--z-below);
 }
 
-.cf .cost-gem:is([data-tier], .bg-card *)::before {
+.cf .cost-gem:is([data-tier], :is(.bg-card, .bg-battle) *)::before {
   clip-path: polygon(50% 0.4%, 95.9% 19%, 95.9% 81%, 50% 99.6%, 4.1% 81%, 4.1% 19%);
   background: var(--pal-gold-300);
   filter: none;
 }
 
-.cf .cost-gem:is([data-tier], .bg-card *)::after {
+.cf .cost-gem:is([data-tier], :is(.bg-card, .bg-battle) *)::after {
   background: var(--pal-amethyst-700);
   mask: var(--tier-stars) center / contain no-repeat;
 }
 
 @container cardface (max-height: 149px) {
-  .cf .cost-gem:is([data-tier], .bg-card *) {
+  .cf .cost-gem:is([data-tier], :is(.bg-card, .bg-battle) *) {
     box-sizing: border-box;
     padding-top: 0.12em;
     color: var(--pal-brass-950);
   }
 
-  .cf .cost-gem:is([data-tier], .bg-card *)::before,
-  .cf .cost-gem:is([data-tier], .bg-card *)::after {
+  .cf .cost-gem:is([data-tier], :is(.bg-card, .bg-battle) *)::before,
+  .cf .cost-gem:is([data-tier], :is(.bg-card, .bg-battle) *)::after {
     inset: -16%;
     clip-path: polygon(50% 1%, 65.4% 32.8%, 100.3% 37.6%, 75.4% 62%, 81.3% 96.9%, 50% 80.5%, 18.7% 96.9%, 24.6% 62%, -0.3% 37.6%, 34.6% 32.8%);
     background: var(--pal-brass-950);
     mask: none;
   }
 
-  .cf .cost-gem:is([data-tier], .bg-card *)::after {
+  .cf .cost-gem:is([data-tier], :is(.bg-card, .bg-battle) *)::after {
     clip-path: polygon(50% 6.5%, 63.8% 35%, 95.1% 39.3%, 72.8% 61.1%, 78% 92.5%, 50% 77.8%, 22% 92.5%, 27.2% 61.1%, 4.9% 39.3%, 36.2% 35%);
     background: var(--pal-gold-300);
   }

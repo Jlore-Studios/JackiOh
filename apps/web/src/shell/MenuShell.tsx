@@ -18,11 +18,14 @@ import type { ReactElement, ReactNode } from "react";
 import { sessionKeyOf } from "../auth/redirect.ts";
 import { useBoardShown } from "../game/boardShown.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { ModeScene } from "../modes/ModeArt.tsx";
+import { sceneOf } from "../modes/scenes.ts";
 import { useAccount } from "../net/gate.ts";
 import { useLanguageOffer } from "../net/languageOffer.ts";
 import { useLiveGame, useWaiting, type BannerGame, type WaitingIn } from "../net/liveGame.ts";
 import { isBoardPath, isLivePath, paths, seriesIdOf } from "../net/navigate.ts";
 import { readSession } from "../net/session.ts";
+import { modeTag } from "../routes/playModes.ts";
 import { DevButton } from "../routes/DevButton.tsx";
 import { LiveGameBanner } from "../routes/GameBanner.tsx";
 import { followInApp } from "../routes/nav.tsx";
@@ -185,13 +188,15 @@ export function MenuShell({ path, children }: { path: string; children: ReactNod
   const status = board ? null : <ShellStatus game={game} queued={queued} token={token} path={path} />;
   // DevButton decides who sees it.
   const dev = board ? null : <DevButton account={account} />;
+  const scene = board ? null : sceneOf(path);
   const destination = !board && SHELL_DESTINATIONS.includes(path);
 
   return (
-    <MenuShellContext.Provider value={{ status, dev, destination }}>
+    <MenuShellContext.Provider value={{ status, dev, destination, tag: scene === null ? null : modeTag(scene) }}>
       <div className="menu-shell" data-testid={menuShellTestid.root} {...(board ? { "data-board": "" } : {})}>
         {/* R9586000: a lobby or a puzzle refuses the browser's page translation; a menu keeps it. */}
         <main className="menu-shell__main" translate={isLivePath(path) ? "no" : undefined}>
+          {scene === null ? null : <ModeScene mode={scene} />}
           {children}
         </main>
         {board ? null : <ShellNav path={path} />}

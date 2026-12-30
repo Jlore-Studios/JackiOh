@@ -1,6 +1,8 @@
-//! SPEC §8.12 S+ #24 Forced Propagation (R1420, R3535000, R6510000, R767000).
-//! Target: any card of your hand, or your own Unit or backrow card on the field (R81, R3557001); a fused card (R179) is
-//! not copied. Copies are fresh cards of its definition (`shuffle_into`, R57 riders left out), on its
+//! SPEC §8.12 S+ #24 Forced Propagation (R1420, R3535000, R6510000, R767000, R10232007).
+//! Target: any card of your hand, or your own Unit or backrow card on the field (R81, R3557001). Since #10232 a
+//! fused card is copied too, and the copies are whole ones (`ShuffleIntoArgs.exact`): the chosen card's Buffs,
+//! enchantments and cost changes, each Buffed once more by the Radiant face.
+//! `script_before_10232`: a fused card (R179) is not copied. Copies are fresh cards of its definition (`shuffle_into`, R57 riders left out), on its
 //! face, with its printed numbers (R8973000). The Radiant face marks them by the resolution and Buffs each once, silent in the deck (R440).
 
 use std::sync::Arc;
@@ -33,6 +35,37 @@ fn cast_mark(ctx: &EffectContext<'_>) -> String {
 }
 
 fn propagation(radiant: bool) -> Script {
+    Script {
+        targets: vec![TargetDecl::target(
+            1,
+            1,
+            json!({ "side": "ally", "of": ["unit", "backrow", "hand"] }),
+        )],
+        cry: Some(hook(move |ctx| {
+            let Some(Selection::Instance { instance_id }) = ctx.targets.first() else {
+                return vec![];
+            };
+            let Some(chosen) = find_instance(&*ctx.state, instance_id) else {
+                return vec![];
+            };
+            let copies = param(&*ctx, if ctx.embiggened { "copy2" } else { "copy" });
+            let mut args = json!({
+                "defId": chosen.def_id,
+                "count": copies,
+                "copyOf": chosen.id,
+                "exact": true,
+                "copiedStamp": numbers_of(chosen),
+            });
+            if radiant {
+                args["buffs"] = json!(BUFFS);
+            }
+            vec![shuffle_into(json_as(args))]
+        })),
+        ..Script::default()
+    }
+}
+
+fn propagation_before_10232(radiant: bool) -> Script {
     Script {
         targets: vec![TargetDecl::target(
             1,
@@ -81,6 +114,14 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: propagation(false),
         radiant: propagation(true),
+    }
+}
+
+/// R767000: before #10232, fresh copies as printed, of a card that is not fused.
+pub fn script_before_10232() -> CardScripts {
+    CardScripts {
+        base: propagation_before_10232(false),
+        radiant: propagation_before_10232(true),
     }
 }
 
@@ -142,7 +183,7 @@ pub fn script_v0_6_13c() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::{ID, MARK_KEY, script_v0_6_13c};
+    use super::{ID, MARK_KEY, script_before_10232, script_v0_6_13c};
 
     const SEED: &str = "r3557001";
     const BODY: &str = "core-019";
@@ -203,6 +244,55 @@ mod tests {
         }))
     }
 
+    fn before_10232(run: impl FnOnce()) {
+        crate::register_all();
+        crate::under_kept(ID, script_before_10232(), run);
+    }
+
+    /// R10232007: the copies are of the card as it stands: its Buffs, its cost change and what it is
+    /// enchanted with, the Radiant face's Buffed once more.
+    #[test]
+    fn r10232007_the_copies_keep_what_the_card_was_given() {
+        for radiant in [false, true] {
+            let mut s = board(radiant);
+            let body = s.unit_at(P1, 1).id;
+            let card = s.card_mut(&body);
+            card.cost_mod = 2;
+            card.buffs = AttackHealth { attack: 3, health: 4 };
+            card.granted_keywords.push(json_as(json!({ "kind": "Pierce" })));
+            s.play(ID, pick::targets(pick::id(&body)));
+            let made = copies(&s, BODY);
+            assert_eq!(made.len(), 8, "radiant {radiant}");
+            for copy in &made {
+                let AttackHealth { attack, health } = copy.buffs;
+                if radiant {
+                    // Each copy's own Buff may raise its stats or lower its cost.
+                    assert!(attack >= 3 && health >= 4 && copy.cost_mod <= 2, "{copy:?}");
+                    let given = (attack, health, copy.cost_mod);
+                    assert!(given != (3, 4, 2) || copy.tuning.is_some(), "each is Buffed: {copy:?}");
+                } else {
+                    assert_eq!((attack, health, copy.cost_mod), (3, 4, 2));
+                }
+                assert!(has_keyword(&copy.granted_keywords, KeywordKind::Pierce), "radiant {radiant}");
+            }
+        }
+    }
+
+    #[test]
+    fn r10232007_a_fused_card_is_copied_whole() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": SEED,
+                "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(3), "mana": 10 },
+                "p2": idle(),
+            }));
+            let fused = fused_in_hand(&mut s, &[BODY, SPELL]);
+            s.play(ID, pick::targets(pick::id(&fused.id)));
+            assert_eq!(copies(&s, &fused.def_id).len(), 8, "radiant {radiant}");
+            s.expect_in_zone(&fused.id, "hand");
+        }
+    }
+
     #[test]
     fn r3557001_an_echo_repeat_buffs_only_the_copies_it_made() {
         let mut s = echo_board();
@@ -239,6 +329,7 @@ mod tests {
 
     #[test]
     fn r3557001_eight_fresh_copies_of_a_field_card_shuffle_into_the_deck() {
+        before_10232(|| {
         crate::register_all();
         let mut s = board(false);
         let body = s.unit_at(P1, 1).id;
@@ -249,6 +340,7 @@ mod tests {
         assert!(made.iter().all(|card| card.cost_mod == 0 && card.buffs == AttackHealth { attack: 0, health: 0 }));
         assert!(made.iter().all(|card| card.memory.get(MARK_KEY).is_none()));
         s.expect_in_zone(&body, "field");
+        });
     }
 
     #[test]
@@ -365,7 +457,8 @@ mod tests {
     }
 
     #[test]
-    fn r3557001_a_fused_card_is_copied_into_nothing() {
+    fn r3557001_r767000_before_10232_a_fused_card_is_copied_into_nothing() {
+        before_10232(|| {
         let mut s = scenario(json!({
             "seed": SEED,
             "p1": { "hand": [ID, FILLER], "library": filler(3), "mana": 10 },
@@ -376,6 +469,7 @@ mod tests {
         s.play(ID, pick::targets(pick::id(&fused.id)));
         assert_eq!(s.state().players[P1].library.len(), before, "nothing was copied");
         s.expect_in_zone(&fused.id, "hand");
+        });
     }
 
     #[test]

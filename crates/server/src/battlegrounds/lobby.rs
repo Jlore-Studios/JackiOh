@@ -15,10 +15,7 @@ use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::random_code;
 use crate::api::decks::assert_free_to_play;
-use crate::api::http::{
-    ApiError, ApiErrorCode, ApiResult, Req, account_key, bad_request, json as json_response, ok,
-    rate_limited, str,
-};
+use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, ok, str};
 use crate::app::{App, now_ms};
 use crate::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
 use crate::battlegrounds::store::BgSeatRow;
@@ -304,13 +301,22 @@ async fn view(app: &App, lobby: &BgLobby, caller: &str) -> ApiResult {
     ))
 }
 
-/// R9258000: refuses whoever is in a lobby, once the lobbies whose time is out are gone.
+/// R9258000: refuses whoever is in an open lobby, deleting an expired one of theirs first because the
+/// store's one-lobby-a-person check does not look at the time.
 async fn assert_in_none(app: &App, profile_id: &str) -> Result<(), ApiError> {
-    let held = one_tx!(app.db, |t| {
-        t.bg_lobbies_reap(now_ms()).await?;
-        t.bg_lobbies_of(&[profile_id.to_string()]).await?
+    let now = now_ms();
+    let open = one_tx!(app.db, |t| {
+        let held = t.bg_lobbies_of(&[profile_id.to_string()]).await?;
+        if held.iter().any(|lobby| lobby.open_at(now)) {
+            true
+        } else {
+            if !held.is_empty() {
+                t.bg_lobbies_reap(now).await?;
+            }
+            false
+        }
     })?;
-    if held.is_empty() { Ok(()) } else { Err(in_lobby()) }
+    if open { Err(in_lobby()) } else { Ok(()) }
 }
 
 /// `POST /api/battlegrounds/lobbies` `{seats?, pace?}`, `201 {code, link}`: `BG_SEATS_MAX` seats and the normal
@@ -580,14 +586,8 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
     let friend_id = str(&req.body, "profileId")?.to_ascii_lowercase();
-    let now = now_ms();
-    let key = account_key(&profile.id);
-    if !app.social.challenges.allow(&key, now) {
-        return Err(rate_limited(
-            "too many invites; try again later",
-            app.social.challenges.retry_after_ms(&key, now),
-        ));
-    }
+    app.social
+        .count_challenge(&profile.id, now_ms(), "too many invites; try again later")?;
     let lobby = load_member(app, &req, &profile.id).await?;
     let pairs: Vec<(String, String)> = lobby
         .people()

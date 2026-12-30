@@ -9,6 +9,7 @@ import { QUEUE_ENDED_AFTER_READS, SERIES_POLL_SECONDS } from "@jackioh/server-co
 import { shellTestid } from "../auth/testids.ts";
 import { formatList } from "../i18n/i18n.ts";
 import { lobbyTestid } from "../lobby/testids.ts";
+import { waitingLines } from "../modes/WaitingLine.tsx";
 import type { MeResponse } from "../net/api.ts";
 import { battlegroundsOpenNow, noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { documentTitleFor } from "../net/head.ts";
@@ -21,6 +22,7 @@ import { menuShellTestid } from "../shell/testids.ts";
 import { settle } from "../test/settle.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { bgConstants } from "./content.ts";
+import { TRIBES, modeWords } from "./terms.ts";
 import { bgTestid } from "./testids.ts";
 
 const { App } = await import("../main.tsx");
@@ -158,7 +160,7 @@ describe("the ranked queue", () => {
     return server;
   }
 
-  it("R9262002 queues, says so on every menu screen, and cancels", async () => {
+  it("R9262002 R10049001 queues, says so on every menu screen, and cancels", async () => {
     let queued = false;
     const server = await door(
       serve(true, {}, ({ method, path }) => {
@@ -175,7 +177,9 @@ describe("the ranked queue", () => {
       expect(readWaiting()).toBe("battlegrounds");
     }, SLOW);
     expect(screen.getByTestId(bgTestid.queue)).toBeDisabled();
-    expect(screen.getByTestId(bgTestid.queueStatus)).toHaveTextContent("In the queue.");
+    expect(screen.getByTestId(bgTestid.queueStatus)).toHaveTextContent("We'll take you to your game from any screen.");
+    // R10049001: the mode's own line keeps company, and a screen reader is told the status alone.
+    expect(screen.getByText(waitingLines("battlegrounds")[0] ?? "none")).toHaveAttribute("aria-hidden", "true");
     fireEvent.click(await found(menuShellTestid.queueLeave));
     await waitFor(() => {
       expect(server.to("DELETE", "/api/battlegrounds/queue")).toHaveLength(1);
@@ -281,6 +285,20 @@ describe("R9565000 the ranked queue's Cancel that canceled nothing", () => {
     return me;
   }
 
+  it("R9262002 a wait that ends with no game and no Leave is said to have expired, on the door that saw it", async () => {
+    serve(true, { queued: false, battlegroundsQueued: false });
+    signIn();
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    rememberQueued("battlegrounds");
+    at(paths.battlegrounds);
+    render(<App />);
+    expect(await found(bgTestid.queueStatus)).toHaveTextContent("We'll take you to your game from any screen.");
+    for (let read = 0; read < QUEUE_ENDED_AFTER_READS; read += 1) await settle({ advance: POLL_MS });
+
+    expect(readWaiting()).toBeNull();
+    expect(screen.getByTestId(bgTestid.queueStatus)).toHaveTextContent("Your queue expired. Find a match to queue again.");
+  });
+
   it("R9565000 with no game, ends with the ticket left and the door not saying it expired", async () => {
     const me = await cancelTooLate();
     me.now = { queued: false, battlegroundsQueued: false };
@@ -307,14 +325,19 @@ describe("how to play", () => {
     render(<App />);
     fireEvent.click(await found(bgTestid.howTo));
     const page = await found(bgTestid.rules);
-    const { fuseCopies, unitPrice, damageUncappedAlive, augmentRounds, heroHealth, topPlaces } = bgConstants();
-    expect([...page.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["A round", "Heroes", "The shop", "Triples", "The backrow", "Augments", "Damage", "Ranked games"]);
+    const { fuseCopies, unitPrice, sellPrice, damageUncappedAlive, augmentRounds, heroHealth, topPlaces } = bgConstants();
+    expect([...page.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["A round", "Heroes", "The shop", "Triples", "The backrow", "Augments", "Damage", "Tribes", "Words on the cards", "Ranked games"]);
+    // #10318: on a panel, never on the room's picture.
+    expect(page.querySelectorAll(".panel h2")).toHaveLength(page.querySelectorAll("h2").length);
     expect(page).toHaveTextContent(`${String(fuseCopies)} copies of a Unit`);
     expect(page).toHaveTextContent(`Most Units cost ${String(unitPrice)} gold`);
     expect(page).toHaveTextContent(`rounds ${formatList(augmentRounds.map(String))}`);
     expect(page).toHaveTextContent(`until ${String(damageUncappedAlive)} players are left`);
     expect(page).toHaveTextContent(`start with ${String(heroHealth)} Health`);
     expect(page).toHaveTextContent(`the top ${String(topPlaces)} pay more`);
-    expect(page).toHaveTextContent("A Field Spell or a Field Trap stays until you replace it.");
+    // R9945000: the meanings a card shows, word for word.
+    const defined = [...page.querySelectorAll("dd")].map((rule) => rule.textContent);
+    expect(defined).toEqual([...Object.values(TRIBES).map((rule) => rule()), ...modeWords().map(({ rule }) => rule)]);
+    expect(page).toHaveTextContent(`A Field Spell can be sold for ${String(sellPrice)} gold.`);
   });
 });

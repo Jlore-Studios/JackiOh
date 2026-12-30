@@ -3,17 +3,31 @@
 
 import type { ReactElement } from "react";
 
-import type { BgFindView } from "@jackioh/run";
+import type { BgCardView, BgFindView } from "@jackioh/run";
 
 import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, isZhCn, t, useLocale } from "../i18n/i18n.ts";
 import { BgCard, InspectCardButton } from "./BgCard.tsx";
-import { useBattlegrounds } from "./store.ts";
+import { bgFace } from "./face.ts";
+import { useShop } from "./shop/table.ts";
 import { bgTestid } from "./testids.ts";
+
+/** What a small face leaves out: its tribes and its words. A screen reader has them with the card. */
+function FindWords({ card }: { card: BgCardView }): ReactElement | null {
+  const face = bgFace(card, useLocale());
+  if (face === null) return null;
+  const tribes = face.tagChips.map(({ full }) => full);
+  return (
+    <div className="bg-find__words" aria-hidden="true">
+      {tribes.length > 0 && <p className="bg-find__tribes">{tribes.join(" · ")}</p>}
+      <p>{face.text.full}</p>
+    </div>
+  );
+}
 
 export function FindPick({ finds, onClose }: { finds: readonly BgFindView[]; onClose: () => void }): ReactElement | null {
   useLocale();
-  const { act, refusal } = useBattlegrounds();
+  const { send, refused } = useShop();
   const [find] = finds;
   if (find === undefined) return null;
   const words = [
@@ -33,7 +47,7 @@ export function FindPick({ finds, onClose }: { finds: readonly BgFindView[]; onC
       className="bg-dialog"
     >
       <p className="bg-dialog__note" role="status">
-        {refusal !== null && t(refusal.text)}
+        {refused !== null && t(refused.text)}
       </p>
       <ul className="bg-finds">
         {find.options.map((card) => (
@@ -44,10 +58,11 @@ export function FindPick({ finds, onClose }: { finds: readonly BgFindView[]; onC
                 drag={false}
                 testId={bgTestid.findCard(card.uid)}
                 onPick={() => {
-                  act({ type: "pickFind", uid: card.uid });
+                  send({ type: "pickFind", uid: card.uid });
                 }}
               />
             </div>
+            <FindWords card={card} />
             <InspectCardButton card={card} testId={bgTestid.findInspect(card.uid)} />
           </li>
         ))}

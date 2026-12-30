@@ -1,15 +1,17 @@
 //! Whom a skirmish's attacker may name (R9249022), and what its cards print (R9251000); `crates/run/src/battlegrounds/combat_tests.rs` has the rest.
 
 use jackioh_engine::combat::why_cannot_attack;
+use jackioh_engine::config::{SKIRMISH_BACKROW_UNITS, SKIRMISH_KEYWORD_POOL, SKIRMISH_LACKS};
 use jackioh_engine::effects::{
-    buff_this_turn, damage_all, destroy, grant_keyword, grant_random_keywords, launch_waiting_starship,
-    random_pool_in, random_pool_keywords, set_stats, summon,
+    Lasting, LastingTo, buff_this_turn, damage_all, destroy, fill_board, grant_keyword,
+    grant_random_keywords, grow_starship, keep_for_good, launch_waiting_starship, random_pool_in,
+    random_pool_keywords, set_stats, steal, summon,
 };
 use jackioh_engine::position::{GamePosition, build_position};
 use jackioh_engine::replay::hash_state;
 use jackioh_engine::skirmish::{
-    FaceNumbers, Skirmish, act, attack, build_skirmish, burn_side, cast, death_again, launch_waiting,
-    set_down, summon_again, take_back, unit_targets,
+    FaceNumbers, Skirmish, WaitingStarship, act, attack, build_skirmish, burn_side, cast, death_again,
+    launch_waiting, set_down, summon_again, take_back, unit_targets,
 };
 use jackioh_engine::starship::{dormant_starship_of, launched_starship_of};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -18,7 +20,7 @@ use jackioh_engine::testkit::*;
 
 use super::fixtures::generation::{field_trap, register_generation};
 use super::fixtures::harness::{
-    back_slot, live, live_mut, new_game, put_at, run_as_p1, run_on_sink, unit_slot,
+    back_slot, live, live_mut, new_game, put_at, run_as_p1, run_effect, run_on_sink, unit_slot,
 };
 use super::fixtures::keywords_783::{
     cloaked_mourner, crater_trap, flyer, flying_taunter, grunt, ranged, register_keywords_783,
@@ -102,6 +104,72 @@ fn r9249022_an_attacker_barred_for_its_own_reasons_stays_barred() {
 fn stats(state: &GameState, id: &str) -> (i32, i32) {
     let view = unit_view(state, &live(state, id));
     (view.attack, view.max_health)
+}
+
+/// The Units standing in a side's backrow.
+fn behind(state: &GameState, player: PlayerId) -> usize {
+    standing_units_of(state, player).len()
+}
+
+#[test]
+fn r9948000_a_skirmishs_backrow_takes_no_more_units_than_fit_however_they_come() {
+    let flier = flyer().id;
+    let summon_one = || summon(json_as(json!({ "defId": flyer().id })));
+    let fill = || fill_board(json_as(json!({ "defId": flyer().id })));
+    for (skirmish, most) in [(true, SKIRMISH_BACKROW_UNITS), (false, 5)] {
+        let full = || {
+            let mut state = board("r9948000");
+            state.skirmish = skirmish.then(Skirmish::default);
+            for lane in 1..=5 {
+                put_at(&mut state, &grunt().id, unit_slot(P1, lane));
+            }
+            state
+        };
+        let mut state = full();
+        for _ in 0..6 {
+            run_as_p1(&mut state, summon_one());
+        }
+        assert_eq!(behind(&state, P1), most, "summoned one by one");
+        let mut state = full();
+        run_as_p1(&mut state, fill());
+        assert_eq!(behind(&state, P1), most, "summoned at once");
+    }
+
+    // One taken from the other side's backrow has a lane, or nowhere to go.
+    let mut state = board("r9948000-steal");
+    state.skirmish = Some(Skirmish::default());
+    for player in [P2, P1] {
+        for lane in 1..=5 {
+            put_at(&mut state, &grunt().id, unit_slot(player, lane));
+        }
+    }
+    for _ in 0..SKIRMISH_BACKROW_UNITS {
+        run_as_p1(&mut state, summon_one());
+        run_effect(&mut state, summon_one(), P2);
+    }
+    let gone = live(&state, &active_units_of(&state, P1)[0].id);
+    let target = json!({ "of": "instance", "instanceId": gone.id });
+    run_as_p1(&mut state, destroy(json_as(json!({ "target": target }))));
+    run_on_sink(&mut state, state_check);
+    let taken = standing_units_of(&state, P2)[0].id.clone();
+    run_as_p1(&mut state, steal(json_as(json!({ "instanceId": taken }))));
+    assert_eq!(
+        (behind(&state, P1), behind(&state, P2)),
+        (SKIRMISH_BACKROW_UNITS, 1)
+    );
+    let slot = slot_of(&state, &live(&state, &taken)).expect("it stands");
+    assert_eq!(
+        (slot.player, slot.row, slot.lane),
+        (P1, Row::Units, gone_lane(&gone))
+    );
+    assert_eq!(live(&state, &taken).def_id, flier);
+}
+
+fn gone_lane(card: &CardInstance) -> i32 {
+    match card.zone {
+        Zone::Field { lane, .. } => lane,
+        _ => 0,
+    }
 }
 
 #[test]
@@ -512,6 +580,8 @@ fn r9255000_a_field_trap_that_revealed_is_set_again_where_it_stands() {
     let trap = put_at(&mut state, &field_trap.id, back_slot(P1, 2));
     let plain = put_at(&mut state, &crater_trap().id, back_slot(P1, 3));
     let card = live_mut(&mut state, &trap.id);
+    card.memory.insert("tavernTier".into(), json!(4));
+    let was = card.clone();
     card.face_up = Some(true);
     card.memory.insert("sprung".into(), json!(true));
     let named = |state: &GameState| {
@@ -519,14 +589,14 @@ fn r9255000_a_field_trap_that_revealed_is_set_again_where_it_stands() {
         seen.contains(&format!("\"{}\"", field_trap.id))
     };
     assert!(named(&state));
-    set_down(&mut state, &trap.id).expect("a step");
+    set_down(&mut state, &was).expect("a step");
     let card = live(&state, &trap.id);
-    assert_eq!((card.face_up, card.memory.len()), (Some(false), 0));
+    assert_eq!((card.face_up, &card.memory), (Some(false), &was.memory));
     assert_eq!(card.zone, trap.zone);
     assert!(!named(&state), "face down");
     let before = hash_state(&state);
     assert!(
-        set_down(&mut state, &plain.id).is_err(),
+        set_down(&mut state, &plain).is_err(),
         "a Trap is spent as it springs"
     );
     assert_eq!(hash_state(&state), before);
@@ -548,17 +618,28 @@ fn r9255000_a_keyword_lent_is_taken_back() {
     assert!(!strikes_first(&state));
 }
 
-/// R9944000's three.
-const GONE: [Keyword; 3] = [Keyword::Immutable, Keyword::Lifesteal, Keyword::Rush];
+/// R9944000's three and R9968000's five.
+const GONE: [Keyword; 9] = [
+    Keyword::Immutable,
+    Keyword::Lifesteal,
+    Keyword::Rush,
+    Keyword::Deft,
+    Keyword::Evasive,
+    Keyword::Frenzy,
+    Keyword::Pierce,
+    Keyword::Trample,
+    Keyword::ImmuneToSpells,
+];
 
 #[test]
-fn r9944000_a_skirmish_strips_the_three_and_lands_no_grant_of_one() {
+fn r9964002_r9944000_r9968000_a_skirmish_strips_what_it_lacks_and_lands_no_grant_of_one() {
+    assert!(GONE.iter().map(Keyword::kind).eq(SKIRMISH_LACKS));
     let mut state = board("r9944000-strip");
     let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 1));
     let card = live_mut(&mut state, &unit.id);
     card.granted_keywords = GONE.into_iter().chain([Keyword::Taunt]).collect();
     let held = |state: &GameState| unit_view(state, &live(state, &unit.id)).keywords;
-    assert_eq!(held(&state).len(), 4, "a game keeps them all");
+    assert_eq!(held(&state).len(), GONE.len() + 1, "a game keeps them all");
     assert!(is_immutable(&state, &live(&state, &unit.id)));
 
     state.skirmish = Some(Skirmish::default());
@@ -568,7 +649,7 @@ fn r9944000_a_skirmish_strips_the_three_and_lands_no_grant_of_one() {
     let target = json!({ "of": "instance", "instanceId": unit.id });
     let give = |keyword: Keyword| grant_keyword(json_as(json!({ "target": target, "keyword": keyword })));
     let lend = buff_this_turn(json_as(
-        json!({ "target": target, "attack": 1, "keywords": [Keyword::Rush, Keyword::Pierce] }),
+        json!({ "target": target, "attack": 1, "keywords": [Keyword::Rush, Keyword::Cleave] }),
     ));
     let grants: Vec<_> = GONE
         .into_iter()
@@ -581,13 +662,13 @@ fn r9944000_a_skirmish_strips_the_three_and_lands_no_grant_of_one() {
         &state.applied.last().expect("a step").events,
         GameEvent::KeywordGranted { keyword, .. } => keyword
     );
-    assert_eq!(told, [&Keyword::Reborn, &Keyword::Pierce]);
-    assert_eq!(held(&state), [Keyword::Taunt, Keyword::Reborn, Keyword::Pierce]);
+    assert_eq!(told, [&Keyword::Reborn, &Keyword::Cleave]);
+    assert_eq!(held(&state), [Keyword::Taunt, Keyword::Reborn, Keyword::Cleave]);
 }
 
 #[test]
-fn r9944000_a_random_keyword_in_a_skirmish_is_never_one_of_the_three() {
-    let mut state = board("r9944000-pool");
+fn r9968000_a_random_keyword_in_a_skirmish_is_from_its_own_list_and_none_comes_twice() {
+    let mut state = board("r9968000-pool");
     let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 1));
     assert_eq!(random_pool_in(&state), random_pool_keywords());
     state.skirmish = Some(Skirmish::default());
@@ -600,13 +681,68 @@ fn r9944000_a_random_keyword_in_a_skirmish_is_never_one_of_the_three() {
         .iter()
         .map(|keyword| keyword.kind().as_str())
         .collect();
-    let mut rest: Vec<&str> = random_pool_keywords()
-        .iter()
-        .filter(|keyword| !GONE.contains(keyword))
-        .map(|keyword| keyword.kind().as_str())
-        .collect();
+    let mut list = SKIRMISH_KEYWORD_POOL.to_vec();
     given.sort_unstable();
-    rest.sort_unstable();
-    assert_eq!(given, rest);
-    assert_eq!(rest.len(), every - 2, "Immutable was never in it");
+    list.sort_unstable();
+    assert_eq!(given, list);
+}
+
+#[test]
+fn r9965000_what_a_skirmish_leaves_for_good_is_added_up_by_player_and_by_whose_it_is() {
+    let gain = |attack: i32, health: i32| AttackHealth { attack, health };
+    let beasts = || LastingTo::Kin { name: "Beast".into() };
+    let unit = LastingTo::Unit {
+        instance_id: "u1".into(),
+    };
+    let mut state = board("r9965000");
+    run_as_p1(&mut state, keep_for_good(beasts(), gain(1, 1)));
+    assert!(state.skirmish.is_none(), "a game keeps none of it");
+    state.skirmish = Some(Skirmish::default());
+    let own = [
+        keep_for_good(beasts(), gain(1, 2)),
+        keep_for_good(unit.clone(), gain(5, 0)),
+        keep_for_good(beasts(), gain(1, 1)),
+    ];
+    act(&mut state, P1, &own).expect("a step");
+    act(&mut state, P2, &own[..1]).expect("a step");
+    let kept = |player, to, gained| Lasting { player, to, gained };
+    assert_eq!(
+        state.skirmish.expect("one").lasting,
+        [
+            kept(P1, beasts(), gain(2, 3)),
+            kept(P1, unit, gain(5, 0)),
+            kept(P2, beasts(), gain(1, 2)),
+        ]
+    );
+}
+
+#[test]
+fn r9965002_a_starship_that_waits_or_flies_has_what_its_side_gave_it() {
+    let mut state = fleet_board("r9965002");
+    state.skirmish = Some(Skirmish {
+        numbers: [(grunt().id, GRUNT)].into(),
+        ..Skirmish::default()
+    });
+    let give = || grow_starship(AttackHealth { attack: 2, health: 1 });
+    let last = put_at(&mut state, &grunt().id, unit_slot(P1, 2));
+    piece_dies(&mut state);
+    act(&mut state, P1, &[give(), launch_waiting_starship()]).expect("a step");
+    assert!(launch_waiting(&mut state, P1));
+    let copy = launched_starship_of(&state, P1).expect("launched").id.clone();
+    assert_eq!(
+        stats(&state, &copy),
+        (3, 4),
+        "a 1/3 of one piece, and what it was given"
+    );
+    act(&mut state, P1, &[give()]).expect("a step");
+    assert_eq!(stats(&state, &copy), (5, 5), "it flies already");
+    assert_eq!(stats(&state, &last.id), (2, 5));
+
+    // Its own Starship, with all of it. The other side's has none.
+    state.skirmish.as_mut().expect("one").starships.p1.ready = true;
+    kill(&mut state, &copy);
+    assert_eq!(launched_with_nobody_left(&mut state, &last.id), (5, 5));
+    let skirmish = state.skirmish.as_ref().expect("one");
+    assert_eq!(skirmish.starships.p2, WaitingStarship::default());
+    assert_eq!(skirmish.lasting.len(), 1);
 }

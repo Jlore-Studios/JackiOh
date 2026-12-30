@@ -25,10 +25,11 @@ use jackioh_server::bot_api::store::BotConductRow;
 use jackioh_server::cli::timing_fit::fit_think_times;
 use jackioh_server::config::{
     BOT_HOUR_REFUSALS_MAX, BOT_MIN_ACTION_GAP_MS, BOT_REQUESTS_PER_MINUTE, DISCONNECT_GRACE_SECONDS,
-    MATCH_ACTIONS_PER_SECOND, PersonaName, TURN_CLOCK_MS, WS_CLOSE_ADDRESS_FULL,
+    MATCH_ACTIONS_PER_SECOND, PersonaName, WS_CLOSE_ADDRESS_FULL,
 };
 use jackioh_server::db::store::{Pilot, QueueMode};
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
+use jackioh_shared::host::clock::turn_clock_ms;
 
 use super::ws_server::{listen_held_to, open};
 use crate::api::bot_conduct::{Bench, another_token, bench, owner_spends_the_account, refused};
@@ -494,7 +495,8 @@ async fn r7859005_r7860000_a_bot_seats_conduct_is_counted_and_written_with_the_r
     }
     assert_eq!(t.actor().engine_state().active, P1);
     let (_, timeout_idle) = turn_now(&t);
-    tokio::time::advance(Duration::from_millis(u64::try_from(TURN_CLOCK_MS).expect("a clock") + 1_000)).await;
+    let turn_ms = turn_clock_ms(t.actor().engine_state().turn);
+    tokio::time::advance(Duration::from_millis(u64::try_from(turn_ms).expect("a clock") + 1_000)).await;
     t.idle().await;
     assert_eq!(t.actor().engine_state().active, P2, "the bot's turn timed out");
 

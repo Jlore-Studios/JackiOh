@@ -14,10 +14,16 @@
 #                 a day for the day before). The issue opens once the period's spend, or its projection
 #                 (the spend so far spread over the whole period), reaches what every site's container
 #                 costs awake BACKSTOP_AWAKE_PERCENT of the month. The plan's own $5 is not usage and
-#                 never counts. The figure is the whole account's, the Workers there that are not this
-#                 project's included, which is why the hours alert comes first.
+#                 never counts. The answer holds the period before too, whose rows are left out, and
+#                 the whole account's services, of which only PROJECT_SERVICES count (R5672000): the
+#                 account serves other projects, and one charge of theirs would hold the backstop
+#                 passed for the rest of the period, whatever the containers do. The account's own
+#                 budget alerts watch the rest.
 #
 # One issue of each kind at a time: while it is open, a run that finds the same thing adds nothing.
+# A dollars issue is one billing period's: once the next period can be judged (over the backstop, or
+# PROJECT_AFTER_DAYS behind it), the run closes the ended period's, after opening the new one's if
+# there is one to open (R5672000).
 # Each run also writes its figures to the data branch (.github/ci/pipeline_data.py, hosts/usage.json):
 # a row a day for each site's awake hours and one for the account's dollars, so the history is
 # readable without the Actions API (#6028).
@@ -56,7 +62,7 @@ env:
   # Each site and its container application, by the name wrangler.jsonc gives it.
   SITE_CONTAINERS: "production=jackioh-server staging=jackioh-staging-server"
   # A site's issue opens when its container was awake more than this many hours a day, averaged over
-  # AWAKE_DAYS whole days: a container sleeps after five idle minutes (`SLEEP_AFTER`,
+  # AWAKE_DAYS whole days: a container sleeps after two idle minutes (`SLEEP_AFTER`,
   # apps/edge/src/index.ts), so one awake longer than its players are there has a caller to find.
   AWAKE_ALERT_HOURS: "4"
   AWAKE_DAYS: "3"
@@ -70,6 +76,9 @@ env:
   # two sites, 13.50. Six hours a day each, half as much again as the hours alert, so the hours alert
   # speaks first and this one only when it was missed or the spend is not a container's.
   BACKSTOP_AWAKE_PERCENT: "25"
+  # The dollars alert's services, by the bill's `ServiceFamilyName`: what the two Workers of
+  # wrangler.jsonc are billed for. A service the project starts to use joins the list.
+  PROJECT_SERVICES: "Containers|Workers|Durable Objects|Observability"
   # A projection counts only once this many days of the period have usage behind them; before then a
   # single busy first day would project a month of it.
   PROJECT_AFTER_DAYS: "3"
@@ -184,7 +193,7 @@ jobs:
             days=$(jq -r '.days[] | "| \(.day) | \(.hours) |"' <<<"$site")
             month=$(awk -v m="$mean" -v d="$CONTAINER_DOLLARS_A_MONTH" 'BEGIN { printf "%.2f", m / 24 * d }')
             body=$(printf '%s\n' \
-              "The \`$name\` site's container (\`$(jq -r .name <<<"$site")\`) was awake **$mean hours a day** from $from to $to, past the $alert hours this alert allows. A container sleeps after five idle minutes (\`SLEEP_AFTER\`, \`apps/edge/src/index.ts\`), so one awake this long has a caller. At this rate it costs about \$$month a month of the \$$CONTAINER_DOLLARS_A_MONTH a \`standard-1\` container costs awake all month." \
+              "The \`$name\` site's container (\`$(jq -r .name <<<"$site")\`) was awake **$mean hours a day** from $from to $to, past the $alert hours this alert allows. A container sleeps after two idle minutes (\`SLEEP_AFTER\`, \`apps/edge/src/index.ts\`), so one awake this long has a caller. At this rate it costs about \$$month a month of the \$$CONTAINER_DOLLARS_A_MONTH a \`standard-1\` container costs awake all month." \
               "" \
               "| Day (UTC) | Awake hours |" \
               "|---|---|" \
@@ -243,14 +252,22 @@ jobs:
             exit 1
           fi
 
-          # Every row is one service's charge for one charge period of the billing period.
-          summary=$(jq -c '.result // [] | {
+          # Every row is one service's charge for one day of its billing period. The answer holds the
+          # period before as well: only the newest one's rows count, and of those the project's own.
+          summary=$(jq -c --arg project "$PROJECT_SERVICES" '
+            ($project | split("|")) as $families
+            | .result // []
+            | (map(.BillingPeriodStart) | max) as $start
+            | map(select(.BillingPeriodStart == $start))
+            | map(select((.ServiceFamilyName // .ServiceName) as $family | $families | index([$family]))) as $own
+            | {
               rows: length,
-              spent: (map(.BilledCost // 0) | add // 0),
+              spent: ($own | map(.BilledCost // 0) | add // 0),
+              others: (((map(.BilledCost // 0) | add // 0) - ($own | map(.BilledCost // 0) | add // 0)) > 0.005),
               currency: (.[0].BillingCurrency // "USD"),
-              start: (map(.BillingPeriodStart) | min),
+              start: $start,
               through: (map(.ChargePeriodEnd) | max),
-              services: (group_by(.ServiceName) | map({name: .[0].ServiceName, cost: (map(.BilledCost // 0) | add)}) | sort_by(-.cost))
+              services: ($own | group_by(.ServiceName) | map({name: .[0].ServiceName, cost: (map(.BilledCost // 0) | add)}) | sort_by(-.cost))
             }' <<<"$body")
           rows=$(jq -r .rows <<<"$summary")
           today=$(date -u +%F)
@@ -267,27 +284,55 @@ jobs:
           end=$(date -ud "$start 1 month" +%F)
           end_s=$(date -ud "$end" +%s)
 
-          # spent, projected, days behind it, over (1 or 0), each to two places.
-          read -r spent projected days over < <(awk -v s="$spent" -v a="$alert" -v k="$PROJECT_AFTER_DAYS" \
+          # spent and projected, to two places, the days behind them, whether that is enough of them to
+          # project from (1 or 0), and whether it is over (1 or 0).
+          read -r spent projected days judged over < <(awk -v s="$spent" -v a="$alert" -v k="$PROJECT_AFTER_DAYS" \
             -v t0="$start_s" -v t="$through" -v t1="$end_s" 'BEGIN {
               days = (t - t0) / 86400
               p = (days >= k) ? s * (t1 - t0) / (t - t0) : s
-              printf "%.2f %.2f %.1f %d\n", s, p, days, (s >= a || p >= a) ? 1 : 0
+              printf "%.2f %.2f %.1f %d %d\n", s, p, days, (days >= k) ? 1 : 0, (s >= a || p >= a) ? 1 : 0
             }')
           line="Cloudflare usage from $start to $(date -ud "@$through" +%F): $spent $currency, on course for $projected $currency by $end ($days days of usage behind it); the backstop is at $alert $currency"
           echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
           # The period's spend so far, as read today.
           jq -cn --arg day "$today" --argjson spent "$spent" '[{day: $day, site: "account", usage_dollars: $spent}]' > "$RUNNER_TEMP/rows/dollars.json"
-          if [ "$over" -eq 0 ]; then
-            exit 0
+          # Neither named nor priced: this log is public and the charges are another project's.
+          if [ "$(jq -r .others <<<"$summary")" = true ]; then
+            echo "::notice::the account also has charges that are not this project's, which this alert leaves out (Manage Account -> Billing -> Billable Usage)"
           fi
 
-          # One dollars issue at a time, whatever threshold its title was opened at.
+          # The open dollars issues the Actions token opened, whatever threshold their titles were
+          # opened at, each with the period its body names. One that names none counts as this period's.
           export PREFIX="Cloudflare: this billing period's usage spend is on course for over \$"
-          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"Cloudflare: this billing period\"" \
-            --json number,title --jq 'map(select(.title | startswith(env.PREFIX))) | .[0].number // empty')
+          issues=$(gh issue list --repo "$REPO" --state open --search "in:title \"Cloudflare: this billing period\" author:app/github-actions" \
+            --json number,title,body --jq 'map(select(.title | startswith(env.PREFIX))
+              | {number, period: ([.body | capture("billing period that started on (?<day>[0-9]{4}-[0-9]{2}-[0-9]{2})").day] | first)})')
+          open=$(jq -r --arg start "$start" 'map(select(.period == null or .period >= $start)) | .[0].number // empty' <<<"$issues")
+          ended=$(jq -r --arg start "$start" 'map(select(.period != null and .period < $start)) | .[].number' <<<"$issues")
+          # Closes the ended periods' issues, saying $1. A test's threshold decides nothing about them.
+          close_ended() {
+            for number in $ended; do
+              if [ -n "$TEST_ALERT_DOLLARS" ]; then
+                echo "#$number is an ended period's, and a test closes nothing"
+                continue
+              fi
+              gh issue close "$number" --repo "$REPO" --reason completed \
+                --comment "The billing period this issue is about has ended. $1"
+              echo "closed #$number, an ended period's"
+            done
+          }
+
+          if [ "$over" -eq 0 ]; then
+            if [ "$judged" -eq 1 ]; then
+              close_ended "The one that started on $start is at $spent $currency, on course for $projected $currency by $end, under the $alert $currency backstop."
+            elif [ -n "$ended" ]; then
+              echo "an ended period's issue stays open until this period has $PROJECT_AFTER_DAYS days behind it"
+            fi
+            exit 0
+          fi
           if [ -n "$open" ]; then
             echo "#$open is open already"
+            close_ended "#$open is about the one that started on $start."
             exit 0
           fi
 
@@ -300,9 +345,9 @@ jobs:
             "|---|---|" \
             "$services" \
             "" \
-            "The figure is the whole account's, the Workers there that are not this project's included. Each site's container has an alert of its own, on its awake hours, which opens first when a container is the cause; if none is open, look at the other services in the table." \
+            "The figure is this project's services, not the whole account's: any other project's charges are left out. Each site's container has an alert of its own, on its awake hours, which opens first when a container is the cause, once \`CLOUDFLARE_ANALYTICS_TOKEN\` is set (docs/repository-secrets.md); if none is open, look at the other services in the table too." \
             "" \
-            "Where to look: the account's Billable Usage dashboard (Manage Account -> Billing -> Billable Usage) for the days that grew, then Workers & Pages -> \`jackioh\` or \`jackioh-staging\` -> Metrics and Logs for what kept a container awake. A container sleeps after five idle minutes (\`SLEEP_AFTER\`, \`apps/edge/src/index.ts\`), so one awake all day has a caller: an open tab's presence beat, a monitor, or traffic to \`/api\` or \`/ws\`." \
+            "Where to look: the account's Billable Usage dashboard (Manage Account -> Billing -> Billable Usage) for the days that grew, then Workers & Pages -> \`jackioh\` or \`jackioh-staging\` -> Metrics and Logs for what kept a container awake. A container sleeps after two idle minutes (\`SLEEP_AFTER\`, \`apps/edge/src/index.ts\`), so one awake all day has a caller: an open tab's presence beat, a monitor, or traffic to \`/api\` or \`/ws\`." \
             "" \
             "One of these, then close this issue:" \
             "- Stop what keeps a container awake, or lower \`instance_type\` or \`max_instances\` in \`wrangler.jsonc\` (docs/deploy-cloudflare.md section 6)." \
@@ -320,6 +365,7 @@ jobs:
           done
           [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
           echo "opened $url"
+          close_ended "#${url##*/} is about the one that started on $start."
 
       # The day's rows, whatever each half found: hosts/usage.json on the data branch.
       - name: record the day's figures on the data branch

@@ -103,6 +103,9 @@ export const FILTER_TAGS: readonly Tag[] = [
   "Heroic",
   "Disciple",
   "Trace",
+  // R10226000: the animals and monsters, and the ships with their pieces and drones.
+  "Beast",
+  "Fleet",
 ];
 
 /** R4596000: the Infinite Assault's tags, its eight doctrines then its Commanders' (docs/infinite-assault.md IA11). */

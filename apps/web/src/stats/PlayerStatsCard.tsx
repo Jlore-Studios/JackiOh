@@ -2,7 +2,7 @@
 // loaded only when there is one, so the first screen stays light. R1743000: 35 stats, none about a token. Its one
 // request is R1583000's, for the Pocket Pick's play rates; it sends nothing of the tally.
 
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactElement } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactElement } from "react";
 
 import { landingTestid } from "../auth/testids.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
@@ -10,11 +10,11 @@ import type { RandomSource } from "../routes/landingFan.ts";
 import { WhenEngineReady } from "../wasm/WhenEngineReady.tsx";
 import { useEngineLoad } from "../wasm/useEngineReady.ts";
 import { loadPocketPick, type PocketPick } from "./pocketPick.ts";
-import { pocketStat, recordLine, showcaseStats } from "./showcase.ts";
+import { recordLine, showable } from "./record.ts";
 import { usePlayerStats } from "./store.ts";
 import type { PlayerStats } from "./model.ts";
 
-const StatShowcase = lazy(() => import("./StatShowcase.tsx").then((module) => ({ default: module.StatShowcase })));
+const TableShowcase = lazy(() => import("./TableShowcase.tsx").then((module) => ({ default: module.TableShowcase })));
 
 /** R1583000: the Pocket Pick for this tally, null until the play rates answer and when they name none. */
 function usePocketPick(stats: PlayerStats): PocketPick | null {
@@ -42,12 +42,11 @@ export function PlayerStatsCard({ reduced, random }: PlayerStatsCardProps): Reac
   useLocale();
   const stats = usePlayerStats();
   const pocket = usePocketPick(stats);
-  // #4180: `showcaseStats` reads the module's catalog, so nothing is drawn until it is in; the
-  // showcase below already waits for it in `WhenEngineReady` (#778).
+  // #4180: `showable` reads the module's catalog, so nothing is asked until it is in; the showcase below already
+  // waits for it in `WhenEngineReady` (#778). R1584000: with no card to show, its code is not loaded.
   const engine = useEngineLoad();
   const { ready } = engine;
-  const drawn = useMemo(() => (ready ? showcaseStats(stats, null, random) : []), [stats, random, ready]);
-  const showcase = useMemo(() => [...drawn, ...pocketStat(stats, pocket)], [drawn, stats, pocket]);
+  const hasCard = ready && (Object.keys(stats.cards).some(showable) || (pocket !== null && showable(pocket.id)));
   if (stats.games === 0) return null;
 
   // With no card to show, the record alone (R1584000).
@@ -59,14 +58,14 @@ export function PlayerStatsCard({ reduced, random }: PlayerStatsCardProps): Reac
         {t("Your table")}
       </h2>
       {/* #7429: a failed load keeps the record; the fan above says so and its Try again redraws this too. */}
-      {showcase.length === 0 || engine.failed ? (
+      {!hasCard || engine.failed ? (
         record
       ) : (
         // The showcase draws a card's face, which the module works out: the record stands until it is in (#778).
         <WhenEngineReady fallback={record}>
           {() => (
             <Suspense fallback={record}>
-              <StatShowcase stats={showcase} reduced={reduced} random={random} />
+              <TableShowcase stats={stats} pocket={pocket} reduced={reduced} random={random} record={record} />
             </Suspense>
           )}
         </WhenEngineReady>

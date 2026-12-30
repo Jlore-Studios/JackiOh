@@ -4,11 +4,13 @@
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
-import { planEntries } from "../game/animations.ts";
+import { planEntries, slamEntries, waveEntries, type AnimationEntry } from "../game/animations.ts";
+import { testid } from "../game/contract.ts";
+import { UNIT_SLAM } from "../game/damageFeel.ts";
 import { baseView, card, emptySide, unit } from "../test/fixtures.ts";
 import { envOf } from "../test/signatures.ts";
-import { FX_FOG_HIT_FROM, FX_FOG_HIT_TO } from "./constants.ts";
-import { planFx } from "./cues.ts";
+import { FX_FOG_HIT_AT } from "./constants.ts";
+import { planFx, slamLandMs } from "./cues.ts";
 import type { FxCue, FxPlanEnv } from "./types.ts";
 
 function pileView(): PlayerView {
@@ -65,7 +67,7 @@ describe("planFx sweeps", () => {
     { type: "damage", sourceId: null, targetId: "e2", amount: 3, combat: false },
   ];
 
-  it("rolls one fog over the swept side and lands each hit inside its pass", () => {
+  it("R10184000 a sweep lands every hit on one beat", () => {
     const D = 600;
     const cues = plan(hits, pileView());
     const fogs = cues.filter((cue) => cue.kind === "fog");
@@ -73,11 +75,8 @@ describe("planFx sweeps", () => {
     expect(fogs[0]).toMatchObject({ tone: "damage", delayMs: 0 });
     const splats = cues.filter((cue) => cue.kind === "splat");
     expect(splats.map((cue) => (cue.kind === "splat" ? cue.amount : 0)).sort()).toEqual([2, 3]);
-    for (const cue of splats) {
-      if (cue.kind !== "splat") continue;
-      expect(cue.delayMs).toBeGreaterThanOrEqual(Math.round(D * FX_FOG_HIT_FROM));
-      expect(cue.delayMs).toBeLessThanOrEqual(Math.round(D * FX_FOG_HIT_TO));
-    }
+    // One wave: every number on the same beat, not lane by lane as the fog crosses.
+    expect(splats.map((cue) => (cue.kind === "splat" ? cue.delayMs : -1))).toEqual([Math.round(D * FX_FOG_HIT_AT), Math.round(D * FX_FOG_HIT_AT)]);
   });
 
   it("tints the fog with what cast it when the view names it", () => {
@@ -139,5 +138,36 @@ describe("planFx casts", () => {
     });
     expect(scales[0]?.every((scale) => scale === 1)).toBe(true);
     expect(scales[1]?.some((scale) => scale > 1)).toBe(true);
+  });
+});
+
+describe("R10186000 a wave of copies", () => {
+  it("R10186000 every copy of a wave lands on one beat with one shake", () => {
+    const view = baseView({ opponent: emptySide("p2") });
+    const events: GameEvent[] = [1, 2, 3, 4].map((lane) => ({
+      type: "summoned",
+      player: "p2",
+      instanceId: `t${String(lane)}`,
+      defId: "core-004",
+      row: "units",
+      lane,
+      sourceId: "maker",
+    }));
+    const entries = slamEntries(waveEntries(planEntries(events, view, false)), () => "huge", false);
+    expect(entries.map((entry) => entry.wave?.count)).toEqual([undefined, 3]);
+    // The first copy may have spent the action's shake (SLAM_BURST), so the wave is given one to spend.
+    const slammed = entries[1] as AnimationEntry;
+    const wave: AnimationEntry = { ...slammed, ...(slammed.slam === undefined ? {} : { slam: { ...slammed.slam, shakePx: UNIT_SLAM.huge.shakePx } }) };
+    const env = envOf({ card: () => ({ rarity: "Common", attack: 20, health: 19, type: "Unit" }) });
+    env.memory.remember(events);
+    const cues = planFx(wave, view, env);
+    const land = slamLandMs(wave, wave.durationMs);
+    expect(cues.filter((cue) => cue.kind === "shake")).toHaveLength(1);
+    for (const lane of [2, 3, 4]) {
+      const zone = testid.zone("opponent", "units", lane);
+      const dust = cues.filter((cue) => cue.kind === "burst" && cue.preset === "dust" && cue.at.kind === "testid" && cue.at.testid === zone);
+      expect(dust.length, zone).toBeGreaterThan(0);
+      expect(new Set(dust.map((cue) => ("delayMs" in cue ? cue.delayMs : -1))), zone).toEqual(new Set([land]));
+    }
   });
 });

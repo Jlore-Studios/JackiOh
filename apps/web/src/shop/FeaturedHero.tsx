@@ -6,6 +6,7 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 
+import JloreMark from "../economy/JloreMark.tsx";
 import { announceWallet } from "../economy/wallet.ts";
 import "../economy/spend.css";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
@@ -41,10 +42,13 @@ export const featuredHeroTestid = {
 export default function FeaturedHero({
   token,
   bought,
+  balance,
   onBought,
 }: {
   token: string;
   bought?: BoughtPackResponse | null;
+  /** The balance a cosmetic purchase of this page left (R10042000), which no card pack's answer says. */
+  balance?: WalletResponse | null;
   onBought: (bought: BoughtPackResponse) => void;
 }): ReactElement {
   const featured = newestShippedSet();
@@ -104,6 +108,12 @@ export default function FeaturedHero({
     }
   }
 
+  const [foldedBalance, setFoldedBalance] = useState(balance);
+  if (balance !== foldedBalance) {
+    setFoldedBalance(balance);
+    if (balance !== undefined && balance !== null) setWallet(balance);
+  }
+
   // R3211000: the detail's answer folds into the wallet and the held packs; nothing reads again.
   const handleBought = (bought: BoughtPackResponse): void => {
     setWallet({ jlore: bought.jlore });
@@ -143,7 +153,8 @@ export default function FeaturedHero({
         <p className="storefront-hero__name" data-testid={featuredHeroTestid.name}>
           {packName(featured)}
         </p>
-        <p className="storefront-hero__price" data-testid={featuredHeroTestid.price}>
+        <p className="storefront-hero__price shop-plate" data-testid={featuredHeroTestid.price}>
+          <JloreMark />
           {t("{price} Jlore", { price: formatNumber(info.price) })}
         </p>
         <div className="account-actions">

@@ -13,7 +13,7 @@ use tokio::task::JoinHandle;
 
 use jackioh_run::battlegrounds::{BgFinish, BgStatKind};
 use jackioh_run::config::BG_SEATS_MAX;
-use jackioh_server::api::queue::{fallback_seconds, run_matchmaker};
+use jackioh_server::api::queue::{fallback_seconds, run_matchmaker, try_pair};
 use jackioh_server::api::ranked::{SeasonDeps, open_season_in_tx};
 use jackioh_server::app::{App, all_started, now_ms};
 use jackioh_server::battlegrounds::queue::sweep;
@@ -37,7 +37,7 @@ use jackioh_shared::ranked::glicko2::START_GLICKO;
 use super::battlegrounds_lobbies::{all_ready, filled, live_game, started};
 use crate::support::deps::{TestAppOptions, call, test_app_with};
 use crate::support::store::{
-    Account, account, advance, fake, fake_lock, from, q, sleep_settled, slow_store, uuid,
+    Account, account, advance, fake, fake_lock, from, hold_after, q, sleep_settled, slow_store, uuid,
 };
 
 const QUEUE: &str = "/api/battlegrounds/queue";
@@ -302,6 +302,61 @@ async fn r9257000_one_ticket_across_both_queues() {
     start_game(&app, seats, |taken| panic!("free: {taken:?}")).await.expect("a game");
     assert!(waiting(&app).await.is_empty());
     assert!(q!(app, tickets_list_open()).is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_join_of_each_queue_at_once_leaves_one_ticket() {
+    let app = open_app().await;
+    let who = people(&app, 1).await.remove(0);
+    // The card join has read both queues and found neither ticket; its own is not written yet.
+    let held = hold_after(&app, "battlegrounds.ticketOf", 1).await;
+    let duel = {
+        let (app, token) = (Arc::clone(&app), who.token.clone());
+        let body = json!({ "mode": "random" });
+        tokio::spawn(async move { call(&app, "POST", "/api/queue", Some(&token), body).await })
+    };
+    held.reached.notified().await;
+    assert_eq!(ask(&app, "POST", QUEUE, &who).await.0, 200);
+    held.go.notify_one();
+    let (status, _, body) = duel.await.expect("the card join");
+    let ticket = q!(app, battlegrounds_ticket_of(&who.id)).expect("the ticket that was first");
+    assert_eq!(
+        (status, &body["error"]["code"], &body["error"]["details"]["ticketId"]),
+        (409, &json!("already_queued"), &json!(ticket.id)),
+        "{body}"
+    );
+    assert!(q!(app, tickets_list_open()).is_empty());
+    let standing = me(&app, &who).await;
+    assert_eq!(
+        (&standing["queued"], &standing["battlegroundsQueued"]),
+        (&json!(false), &json!(true)),
+        "{standing}"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_card_ticket_whose_owner_is_seated_in_battlegrounds_since_is_never_paired() {
+    let app = open_app().await;
+    let people = people(&app, 2).await;
+    // Seated first, so the start's own clear is past: the tickets are ones whose join read before it.
+    let seats = people
+        .iter()
+        .map(|who| Player::Person { profile_id: who.id.clone(), name: "A".to_string() })
+        .collect();
+    let id = start_game(&app, seats, |taken| panic!("free: {taken:?}")).await.expect("a game");
+    for who in &people {
+        app.queue_presence.touch(&who.id, now_ms());
+        let row = from(json!({
+            "id": format!("card-{}", who.id), "profileId": who.id, "rating": 1000.0, "mode": "random", "deck": [],
+            "trio": null, "catalogVersion": app.catalog.version, "enqueuedAt": now_ms(), "status": "open",
+            "matchId": null,
+        }));
+        q!(app, tickets_insert(&row));
+    }
+    let report = try_pair(&app).await.expect("a sweep");
+    assert_eq!(report.made, 0);
+    assert_eq!(q!(app, tickets_list_open()).len(), 2);
+    assert_eq!(app.seats.of(&people[0].id), Some(Seat::Battlegrounds(id)));
 }
 
 #[tokio::test(start_paused = true)]

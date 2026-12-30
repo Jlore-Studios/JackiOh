@@ -2,9 +2,8 @@
 //! (R9991000).
 //!
 //! `reduce::end_due_turns` takes `choose`'s action while `due`, until the turn ends, the other player owes
-//! one or `AUTOPILOT_MAX_ACTIONS` (then a timeout's, R79). `choose` is pure: candidates are tried on the
-//! concealed copy (R222, R1714000) on the dry run's seed (§9.3). Three steps: (1) their prompt's best answer;
-//! (2) the best play or attack, if `Outcome::worth_taking`; (3) end the turn.
+//! one or `AUTOPILOT_MAX_ACTIONS` (then a timeout's, R79). `choose` is pure: a prompt gets its best answer,
+//! tried on the concealed copy (R222, R1714000) on the dry run's seed (§9.3); else the judge's search says.
 //!
 //! R1844000 (Stinkyscape #46, #47): as an aura, engaged each turn (`engage_aura`), reread each step
 //! (`aura_reach`); a count takes R456's actions, not answers, then hands the turn back
@@ -13,12 +12,11 @@
 use crate::combat::AttackTarget;
 use crate::config::AUTOPILOT_ANSWERS_TRIED;
 use crate::duos_life::effective_life;
-use crate::play_choices::PlayAction;
 use crate::rng::Rng;
 use crate::script::EngineSink;
 use crate::state::{Autopilot, CardInstance, GameState, find_instance};
-use crate::subsystems::judge::value;
-use crate::subsystems::scorer::{DRY_RUN_SEED, concealed_copy, dry_run_plays, projected_board_damage};
+use crate::subsystems::judge::{next_action, value};
+use crate::subsystems::scorer::{DRY_RUN_SEED, concealed_copy, projected_board_damage};
 use crate::wire::{Action, ActionBody, ActionType, GameEvent, Phase, PlayerId, Winner, opponent_of};
 
 /// R1183002: `player`'s own turn to its end, once, no result; R1844000: an aura's turn becomes whole.
@@ -43,12 +41,11 @@ pub fn engage(sink: &mut EngineSink<'_>, player: PlayerId) {
     sink.events.push(GameEvent::AutopilotEngaged { player, turn });
 }
 
-/// R1844000: an autopilot aura's reach.
+/// R1844000.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AuraReach {
     /// The first this-many R456 actions.
     Actions(i32),
-    /// The whole turn.
     Turn,
 }
 
@@ -120,8 +117,8 @@ pub fn release_spent_aura(state: &mut GameState) {
     }
 }
 
-/// The active player owes an action: main phase, nothing open, or their prompt; R1844000: on an aura's turn,
-/// only with an aura acting and count left, or the last counted action's prompt open.
+/// The active player owes an action: main phase, nothing open, or their prompt; R1844000: an aura's turn also
+/// needs an aura acting and count left, or that prompt.
 pub fn due(state: &GameState) -> Option<PlayerId> {
     let player = state.active;
     let status = state.players[player].autopilot?;
@@ -141,7 +138,7 @@ pub fn due(state: &GameState) -> Option<PlayerId> {
     }
 }
 
-/// R1183003, R9991000: a trial's result in field order: a win, a lethal board, the judge's value; a loss is none.
+/// R1183003, R9991000: a trial's result, ranked in field order; a loss is none.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 struct Outcome {
     won: bool,
@@ -149,13 +146,6 @@ struct Outcome {
     value: f64,
 }
 
-impl Outcome {
-    fn worth_taking(self, standing: f64) -> bool {
-        self.won || self.lethal || self.value > standing
-    }
-}
-
-/// R1183003: `body` tried on a concealed copy on the dry run's seed; `None` if refused or lost.
 fn trial(base: &GameState, player: PlayerId, body: &ActionBody) -> Option<Outcome> {
     trial_with(base, player, |sink| {
         let action = Action::new(body.clone(), player, "autopilot:trial".to_string());
@@ -163,7 +153,7 @@ fn trial(base: &GameState, player: PlayerId, body: &ActionBody) -> Option<Outcom
     })
 }
 
-/// R1183003: `run` on a copy of `base`, settled; `None` if refused or lost.
+/// R1183003: `run` on a copy of the concealed `base`, settled; `None` if refused or lost.
 fn trial_with(
     base: &GameState,
     player: PlayerId,
@@ -239,24 +229,33 @@ pub fn best_forced_attack(
     best.map(|(at, _)| at)
 }
 
-/// R1183003: the next action (the header's three steps), `None` with none.
+/// R1183003: the kinds the autopilot takes.
+pub fn takes(kind: ActionType) -> bool {
+    matches!(
+        kind,
+        ActionType::Play | ActionType::Attack | ActionType::Answer | ActionType::EndTurn
+    )
+}
+
+/// R1183003: a search then offers only what it `takes`.
+pub fn plays_turn_of(state: &GameState, player: PlayerId) -> bool {
+    state.active == player
+        && state.players[player]
+            .autopilot
+            .is_some_and(|status| status.turn == state.turn)
+}
+
+/// R1183003: the next action, `None` with none.
 pub fn choose(state: &GameState, player: PlayerId) -> Option<ActionBody> {
     let actions = crate::reduce::legal_actions(state, player);
-    let of_type = |kind: ActionType| -> Vec<ActionBody> {
-        actions
-            .iter()
-            .filter(|action| action.action_type() == kind)
-            .cloned()
-            .collect()
-    };
-
     if state
         .pending
         .as_ref()
         .is_some_and(|pending| pending.player_id == player)
     {
-        let answers: Vec<ActionBody> = of_type(ActionType::Answer)
+        let answers: Vec<ActionBody> = actions
             .into_iter()
+            .filter(|action| action.action_type() == ActionType::Answer)
             .take(AUTOPILOT_ANSWERS_TRIED)
             .collect();
         let base = concealed_copy(state, player);
@@ -265,50 +264,16 @@ pub fn choose(state: &GameState, player: PlayerId) -> Option<ActionBody> {
             .or_else(|| answers.first().cloned());
     }
 
-    let mut tried = card_plays(state, player, &of_type(ActionType::Play));
-    tried.extend(of_type(ActionType::Attack));
-    if !tried.is_empty() {
-        let base = concealed_copy(state, player);
-        if let Some((action, outcome)) = best_of(&base, player, &tried)
-            && outcome.worth_taking(value(&base, player))
-        {
-            return Some(action);
-        }
+    let end = actions
+        .contains(&ActionBody::EndTurn)
+        .then_some(ActionBody::EndTurn);
+    if !actions
+        .iter()
+        .any(|action| matches!(action.action_type(), ActionType::Play | ActionType::Attack))
+    {
+        return end;
     }
-
-    of_type(ActionType::EndTurn).into_iter().next()
-}
-
-/// R1183003's step 2: each card's listed scorer plays, else its first listed play.
-fn card_plays(state: &GameState, player: PlayerId, plays: &[ActionBody]) -> Vec<ActionBody> {
-    let mut cards: Vec<&String> = Vec::new();
-    for play in plays {
-        if let ActionBody::Play { instance_id, .. } = play
-            && !cards.contains(&instance_id)
-        {
-            cards.push(instance_id);
-        }
-    }
-    let mut tried: Vec<ActionBody> = Vec::new();
-    for id in cards {
-        let Some(card) = find_instance(state, id) else {
-            continue;
-        };
-        let from = tried.len();
-        tried.extend(
-            dry_run_plays(state, player, card)
-                .into_iter()
-                .map(ActionBody::from)
-                .filter(|body| plays.contains(body)),
-        );
-        if tried.len() == from {
-            tried.extend(
-                plays
-                    .iter()
-                    .find(|body| PlayAction::from_body(body).is_some_and(|play| &play.instance_id == id))
-                    .cloned(),
-            );
-        }
-    }
-    tried
+    next_action(state, player)
+        .filter(|action| takes(action.action_type()) && actions.contains(action))
+        .or(end)
 }

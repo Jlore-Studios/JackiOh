@@ -928,7 +928,8 @@ pub struct StaticFlags {
     /// R5865219: its hits are raised by its controller's Spell Damage, as a Spell's are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub affected_by_spell_damage: Option<bool>,
-    /// R5865215: it stands in three neighbouring unit zones (`giga::is_wide`).
+    /// R5865215: it stands in three neighbouring unit zones (`giga::is_wide`). R10308000: the keyword Wide's
+    /// now; only the scripts kept for games before it set this (R767000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stands_wide: Option<bool>,
     /// R5865400, R5865401: a Heroic face's Mighty terms beyond a mana premium.
@@ -954,6 +955,9 @@ pub struct StaticFlags {
     /// R9663010 (VG+ #22.3): it takes other friendly Units' damage, gaining this many times it as stats.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes_friendly_damage: Option<i32>,
+    /// R767000: its gain has no cap, as before R9966009.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gains_past_stat_cap: Option<bool>,
     /// R7772002 (declared `nearArmor`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub near_attack_armor: Option<i32>,
@@ -1252,6 +1256,26 @@ pub fn would_counter_hook(
     Arc::new(f)
 }
 
+/// `Script.wouldAllure`'s argument.
+#[derive(Clone, Copy)]
+pub struct WouldAllureArgs<'a> {
+    pub state: &'a GameState,
+    pub self_: &'a CardInstance,
+    pub controller: PlayerId,
+    pub player: PlayerId,
+    /// The card played, or the hand card that could be.
+    pub card: &'a CardInstance,
+    pub cost_paid: i32,
+}
+
+pub type WouldAllureHook = Arc<dyn for<'a> Fn(WouldAllureArgs<'a>) -> bool + Send + Sync>;
+
+pub fn would_allure_hook(
+    f: impl for<'a> Fn(WouldAllureArgs<'a>) -> bool + Send + Sync + 'static,
+) -> WouldAllureHook {
+    Arc::new(f)
+}
+
 pub type ModeAllowedHook = Arc<dyn Fn(&GameState, PlayerId, &str) -> bool + Send + Sync>;
 
 pub fn mode_allowed_hook(
@@ -1467,6 +1491,8 @@ pub struct Script {
     /// Classic #87, R667: whether its trigger now counters `player`'s play paying `costPaid`; a PURE READ the
     /// trigger asks too, so they agree. It warns the viewer off a hand card (`counteredOnPlay`, §10.8).
     pub would_counter: Option<WouldCounterHook>,
+    /// Stinkyscape #37, R10176000: likewise whether it would Allure `card` (`alluredOnPlay`).
+    pub would_allure: Option<WouldAllureHook>,
     /// Classic #62, R400: "At the start of your opponent's turn": queued right after the active player's
     /// `startOfTurn` at R62's point, so R68's order holds.
     pub start_of_opponent_turn: Option<Hook>,
@@ -1592,6 +1618,7 @@ impl Script {
             stages,
             tribute_when,
             would_counter,
+            would_allure,
             start_of_opponent_turn,
             turn_hook_extra,
             cry_death_extra,
@@ -1668,6 +1695,7 @@ impl Script {
             && stages.is_empty()
             && tribute_when.is_none()
             && would_counter.is_none()
+            && would_allure.is_none()
             && start_of_opponent_turn.is_none()
             && turn_hook_extra.is_none()
             && cry_death_extra.is_none()

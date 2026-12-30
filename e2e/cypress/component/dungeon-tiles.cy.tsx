@@ -7,6 +7,7 @@
 // card or button ends up behind it.
 // #9524: a card to choose fills its button, a picked one is ringed in --selected without moving anything, and
 // the packs still take a finger.
+// R10190000: a tearing pack swells and bursts in the whole window, not cut off by the run's scrolling body.
 // R2617000: a card's preview draws over the Your run dialog, and a disabled card's pointer reaches its wrapper.
 
 import type { RunContent, RunNode, RunPhase, RunState } from "@jackioh/run";
@@ -24,6 +25,7 @@ import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
 import { emulateTouch, HIT_MIN_PX } from "../../support/hitAreas.ts";
 import { EDGE_SLACK_PX, expectInside, expectInView, footOf, one } from "../../support/layout.ts";
 import { ts } from "../../support/testids.ts";
+import { PACK_TEAR_MS, packBurstDelayMs, packWrapTestid } from "../../../apps/web/src/packs/packs.ts";
 
 const PHONE = { width: 390, height: 844 };
 /** A phone's scrollbars lie over the page and take no width; a desktop Chrome's would. */
@@ -339,6 +341,23 @@ function expectOneScreen(doc: Document, height: number, name: string): HTMLEleme
   return body;
 }
 
+/** The nearest ancestor of `element` whose overflow cuts it: a fixed box is cut only from its containing block up. */
+function clipperOf(element: HTMLElement): HTMLElement | null {
+  let fixed = getComputedStyle(element).position === "fixed";
+  for (let up = element.parentElement; up !== null && up !== up.ownerDocument.documentElement; up = up.parentElement) {
+    const style = getComputedStyle(up);
+    if (fixed && style.transform === "none" && style.filter === "none" && style.contain === "none") continue;
+    if (style.overflowX !== "visible" || style.overflowY !== "visible") return up;
+    fixed = style.position === "fixed";
+  }
+  return null;
+}
+
+/** The moments of a tear looked at: its start, two on the way, the burst's throw and the last before the cards. */
+const TEAR_MOMENTS_MS = [0, 300, 500, packBurstDelayMs(PACK_TEAR_MS), PACK_TEAR_MS - 1];
+/** The swell R10190000 asks for by the tear's end. */
+const SWELL_MIN = 2;
+
 /** A pack with cards enough to scroll a desktop's body: each id once, as they key the list. */
 const PACK_IDS = Array.from({ length: 24 }, (_, place) => `core-${String(place + 1).padStart(3, "0")}`);
 /** A phone on its side, without the tab bar and then narrow enough to have it. */
@@ -435,6 +454,44 @@ function focusBehindRow(testid: string, scroller: (doc: Document) => HTMLElement
   });
   expectAboveRow(testid);
 }
+
+describe("R10190000 the dungeon's tearing pack", () => {
+  for (const size of [...ONE_SCREEN_SIZES, ...SIDEWAYS_SIZES]) {
+    it(`R10190000 it swells whole in the window at ${String(size.width)}x${String(size.height)}, cut by no scroll box`, () => {
+      mountRunInShell(size, dungeonAt({ phase: "pack", cards: CARD_IDS, keep: 2 }, { artifacts: RELICS }));
+      // Under 501 px tall the page scrolls, so the player scrolls to the pack before the tap.
+      cy.get(ts(dungeonMapTestid.packTear)).scrollIntoView().should("be.visible");
+      cy.document().then((doc) => {
+        const window_ = { top: 0, left: 0, right: size.width, bottom: footOf(doc) };
+        const wrap = one(doc, ts(packWrapTestid(dungeonMapTestid.packTearObject)));
+        const idle = wrap.getBoundingClientRect().width;
+        const body = one(doc, ts(dungeonMapTestid.body));
+        const room = body.getBoundingClientRect().height;
+        one(doc, ts(dungeonMapTestid.packTear)).click();
+        return new Cypress.Promise<void>((done) => {
+          // React has rendered the tear by the next task; its animations are then stepped by hand.
+          setTimeout(done, 0);
+        }).then(() => {
+          const animations = doc.getAnimations();
+          expect(animations.length, "the tear is running").to.be.greaterThan(0);
+          const tear = one(doc, ts(dungeonMapTestid.packTear));
+          for (const at of TEAR_MOMENTS_MS) {
+            for (const animation of animations) {
+              animation.pause();
+              animation.currentTime = at;
+            }
+            expectInside(wrap, window_, `the pack ${String(at)}ms into its tear`);
+            expect(clipperOf(wrap.closest<HTMLElement>("button") ?? wrap), "what cuts the pack").to.eq(null);
+            expect(getComputedStyle(tear).position, "lifted out of the body").to.eq("fixed");
+          }
+          expect(wrap.getBoundingClientRect().width, "swollen past twice").to.be.greaterThan(idle * SWELL_MIN);
+          expect(body.getBoundingClientRect().height, "the page under it holds still").to.be.closeTo(room, EDGE_SLACK_PX);
+          expect(doc.documentElement.scrollWidth, "the page's width").to.be.at.most(size.width);
+        });
+      });
+    });
+  }
+});
 
 for (const size of ONE_SCREEN_SIZES) {
   const window_ = { top: 0, left: 0, right: size.width, bottom: size.height };

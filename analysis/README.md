@@ -179,8 +179,9 @@ number is already kept, so its fallback rows and `sim_panics` sum to the game's 
 and slowest lines and refuses a seed it has already read.
 `gate_needed(matchup, games)` returns the wins a matchup needs of that many games, read off
 `crates/ai/src/gate.rs` (`measured` and `false_alarm`): the most wins an AI at the low end of its measurement's
-95% Wilson interval reaches in 1 - `false_alarm` of runs of that size (R8719000); a matchup passes when its
-wins (a draw counts for nothing) reach it.
+95% Wilson interval reaches in 1 - `false_alarm` of runs of that size (R8719000); `ai-vs-greedy` passes when its
+wins (a draw counts for nothing) reach it. It is `None` for `hard-vs-easy`, and for the `ai-vs-random` of an
+older file: neither counts wins (R10153000).
 
 ## The notebooks
 
@@ -256,7 +257,7 @@ exactly, means to three places).
 | `fixtures/sweep-verdict.jsonl` | **Made up** by hand: pass-2 lines, one forced card each at today's `AI_SWEEP` bounds (every number on a bound and one step either side, an error, a timeout, a Radiant face, a dormant card, a card played on no counted turn (R8153000), a card dealt only as filler whose summed entries reach a ban, and two-face cards on `never_played_odds`' bound and one turn either side of it, a base face spared by its Radiant face's rate and two with no rate, R8416000), so a comparison in `_pass2_flags` or `_pass2_half_flags` and the Rust's `judge_card` or `half_flags` cannot drift apart unseen. A retune of `AI_SWEEP` moves the rows with it |
 | `fixtures/sweep-verdict.expected.json` | The Rust verdict for each card, tier and face of it (`flags`, `halfFlags` and `status`, hand-written from R390): `crates/ai/tests/ai/shadow_ban.rs`'s `r390_sweep_verdict_rows_match_the_analysis_fixture` holds it to `sweep_verdict`, and `test_load_sweep_pass2_holds_flags_half_flags_and_status_to_the_rust_verdict_rows` holds `load_sweep_pass2` to it; a card of two rows is held to its verdict by its rows together (their flags, and the first status of banned, watched, cleared and unswept they hold) |
 | `fixtures/duos-gate-small.jsonl` | `cargo jackioh gate --duos --games 1`'s output, as it wrote it: one game against each opponent team, each with its AI team's decisions, and each matchup's report line |
-| `fixtures/1v1-gate-small.jsonl` | `cargo jackioh gate --games 1`'s output, as it wrote it: game 1 of each matchup (kept decisions included), each matchup's slowest line and its report line |
+| `fixtures/1v1-gate-small.jsonl` | `cargo jackioh gate --games 1`'s output, as it wrote it before R10153000: game 1 of each of the three matchups the gate then played (kept decisions included), each matchup's slowest line and its report line. Kept, not remade: it shows that an older file still loads |
 | `fixtures/repo/` | The files `load_generations` reads under a repository root: `crates/ai/generation.json` and `training/history/*.jsonl`. **Made up**: three promotions on two lanes, so the charts have a line |
 
 To remake them (after a change to the record's shape or to R377's arithmetic, never to quiet a failing test):
@@ -272,7 +273,6 @@ cargo jackioh sweep --json core-002 core-011 classic-020 classicplus-005 > analy
 # then append the two hand-added core-001 pass-1 lines (nonzero drawCastGames, uses, landedUses), kept in git, not remade
 cargo jackioh sweep --pass2 analysis/fixtures/sweep-small.jsonl core-001 >> analysis/fixtures/sweep-small.jsonl   # minutes; any id in SHADOW_WATCH (an id that is not at risk plays nothing)
 cargo jackioh gate --duos --games 1 > analysis/fixtures/duos-gate-small.jsonl   # exits 1 when a one-game matchup is lost; the lines are written all the same
-cargo jackioh gate --games 1 > analysis/fixtures/1v1-gate-small.jsonl   # exits 1 when a one-game matchup is lost; the lines are written all the same
 ```
 
 The fixture is a snapshot: it is a file, so a later change to the engine, the cards or the AI leaves it as it is,

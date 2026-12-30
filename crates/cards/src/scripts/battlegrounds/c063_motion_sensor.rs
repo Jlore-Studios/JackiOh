@@ -1,32 +1,22 @@
-//! SPEC §8.18 BG #63 Motion Sensor (R9249052, R9254001, R121, R220).
+//! SPEC §8.18 BG #63 Motion Sensor (R9249052, R9254001, R9947000, R121, R220).
 //! It answers the declaration, so an attacker it kills never strikes.
 
 use jackioh_engine::prelude::*;
 
-use crate::battlegrounds_traps::{enemy_attacker, enemy_attacks, instance, once_a_combat, sprung};
+use crate::battlegrounds_traps::{enemy_attacker, field_trap, instance, times_tier};
 
 pub const ID: &str = "battlegrounds-063";
 
-fn sensor() -> TriggerDef {
-    TriggerDef::new(
-        "motion-sensor",
-        &[GameEventType::AttackDeclared],
-        |ctx, event| match enemy_attacker(ctx, event) {
-            Some(id) if !sprung(ctx) => {
-                let amount = param(&*ctx, "damage");
-                once_a_combat(damage(json_as(json!({ "to": instance(&id), "amount": amount }))))
-            }
-            _ => Vec::new(),
-        },
-    )
-    .with_when(|ctx, event| !sprung(ctx) && enemy_attacks(ctx, event))
+fn sense(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> {
+    let x = times_tier(ctx);
+    let attacker = enemy_attacker(ctx, event).into_iter();
+    attacker
+        .map(|id| damage(json_as(json!({ "to": instance(&id), "amount": x }))))
+        .collect()
 }
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        triggers: vec![sensor()],
-        ..Script::default()
-    };
+    let base = field_trap("motion-sensor", GameEventType::AttackDeclared, sense);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -38,9 +28,9 @@ mod tests {
     use crate::testing::*;
 
     /// The Health left on two attackers of `health` that strike in turn.
-    fn after_two(radiant: bool, health: i32) -> Vec<i32> {
+    fn after_two(tier: i32, radiant: bool, health: i32) -> Vec<i32> {
         let foe = format!("stand-in (1) 5/{health}");
-        let mut s = staged(ID, radiant, &[WALL], &[&foe, &foe]);
+        let mut s = staged_at(tier, ID, radiant, &[WALL], &[&foe, &foe]);
         strike(&mut s, 1, 1);
         let struck = s.unit_at(P1, 1).damage;
         strike(&mut s, 2, 1);
@@ -55,13 +45,15 @@ mod tests {
     }
 
     #[test]
-    fn r9254001_base_deals_3_to_the_first_attacker_alone() {
-        assert_eq!(after_two(false, 9), [6, 9]);
-        assert_eq!(after_two(false, 3), [3]);
+    fn r9254001_base_deals_twice_the_tavern_tier_to_the_first_attacker_alone() {
+        assert_eq!(after_two(2, false, 30), [26, 30]);
+        assert_eq!(after_two(6, false, 30), [18, 30]);
+        assert_eq!(after_two(2, false, 4), [4]);
     }
 
     #[test]
-    fn radiant_deals_6() {
-        assert_eq!(after_two(true, 9), [3, 9]);
+    fn r9947000_radiant_deals_4_times_the_tavern_tier() {
+        assert_eq!(after_two(2, true, 30), [22, 30]);
+        assert_eq!(after_two(6, true, 30), [6, 30]);
     }
 }

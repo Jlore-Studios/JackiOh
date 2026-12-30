@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::config::SKIRMISH_LACKS;
-use jackioh_engine::effects::buff::random_pool_keywords;
 use jackioh_engine::skirmish::FaceNumbers;
 use jackioh_engine::wire::{
     AttackHealth, CardDef, CardFace, FaceKind, Keyword, KeywordKind, Tag, fill_params,
@@ -14,9 +13,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::combat::WarbandPerk;
-use crate::config::{BG_RADIANT_FACTOR, BG_UNIT_PRICE};
+use crate::config::{BG_AUGMENT_WEIGHT, BG_FUSE_COPIES, BG_RADIANT_FACTOR, BG_UNIT_PRICE};
 
-/// BG4: the five tribes, all in every game.
+/// BG4: the five tribes, all in every game, and All: a Unit of every one (R9946000).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -29,6 +28,7 @@ pub enum BgTribe {
     Plagiarized,
     Fleet,
     Beast,
+    All,
 }
 
 pub const BG_TRIBES: [BgTribe; 5] = [
@@ -40,13 +40,23 @@ pub const BG_TRIBES: [BgTribe; 5] = [
 ];
 
 impl BgTribe {
-    /// The card game's tag for it, which scripts read; the mode's own two have none.
+    /// The tag a combat grants for it, which scripts read; none for Fleet and Beast, whose tags no script asks for
+    /// (R9251001), and none for All.
     pub fn tag(self) -> Option<Tag> {
         match self {
             BgTribe::Human => Some(Tag::Human),
             BgTribe::Felinor => Some(Tag::Felinor),
             BgTribe::Plagiarized => Some(Tag::Plagiarized),
-            BgTribe::Fleet | BgTribe::Beast => None,
+            BgTribe::Fleet | BgTribe::Beast | BgTribe::All => None,
+        }
+    }
+
+    /// What an entry's tribes mean for a rule: an All entry is every tribe (R9946000).
+    pub fn expand(tribes: &[BgTribe]) -> Vec<BgTribe> {
+        if tribes.contains(&BgTribe::All) {
+            BG_TRIBES.to_vec()
+        } else {
+            tribes.to_vec()
         }
     }
 }
@@ -122,7 +132,7 @@ pub enum BgTrigger {
     /// The hero power is used.
     Power,
     RoundStart,
-    /// The shop closes: what a Battlegrounds text calls "End of turn".
+    /// The shop closes: what a Battlegrounds text calls "End of shop".
     ShopEnd,
     /// You bought a card, which is the event's card.
     Bought,
@@ -130,6 +140,12 @@ pub enum BgTrigger {
     FriendPlayed,
     /// You cast a tavern spell from hand.
     SpellCast,
+    /// You played a Trap from hand, which is the event's card.
+    TrapSet,
+    /// You are selling another Unit, which is the event's card.
+    FriendSold,
+    /// A Unit of yours ate one: the event's card is the eater, which hears it too (R9965003).
+    Ate,
     Refreshed,
     TieredUp,
     /// You won, or lost, the combat just fought.
@@ -182,7 +198,7 @@ pub struct BgFilter {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub text: bool,
-    /// Stands on that lane, from 1.
+    /// Stands on that lane, from 1, in front.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub lane: Option<i32>,
@@ -210,19 +226,21 @@ pub enum BgWho {
     Target,
     /// The card the trigger is about.
     Event,
-    /// On the lane to its left, to its right, or both.
+    /// On the lane to its left, to its right, or both, in its own row (R9948002).
     Left,
     Right,
     Adjacent,
-    /// Every Unit on the board, the source's own included.
+    /// Every Unit fielded, in both rows, the source's own included.
     Board,
     /// `Board` without the source.
     Others,
+    /// Those that stand in the backrow (R9948000).
+    Behind,
     /// Every Unit in hand.
     Hand,
     /// The first Unit the filter takes that fell in the combat just fought, while its player has it.
     FirstFallen,
-    /// The first Unit from the left that is not Dormant.
+    /// The first Unit from the left that is not Dormant, on one lane the one in front (R9948002).
     Leftmost,
     /// On the lane to the right of the Unit the player chose.
     TargetRight,
@@ -319,7 +337,7 @@ pub enum BgEffect {
         #[serde(default)]
         per_card_played: bool,
     },
-    /// One combat keyword it lacks, by the seed.
+    /// One combat keyword it lacks, by the seed (R9968000).
     RandomKeyword {
         to: BgSelect,
     },
@@ -337,6 +355,17 @@ pub enum BgEffect {
     /// Every Unit of the tribe you have or will have has this too, for the rest of the game.
     Standing {
         tribe: BgTribe,
+        attack: i32,
+        health: i32,
+    },
+    /// R9965005: `Standing`, for the tribes of each, once for a Unit of several.
+    StandingAs {
+        to: BgSelect,
+        attack: i32,
+        health: i32,
+    },
+    /// R9965002: your Starship has this too, for the rest of the game.
+    GrowStarship {
         attack: i32,
         health: i32,
     },
@@ -425,6 +454,12 @@ pub enum BgEffect {
     /// R9253004: they leave the game, and the Unit whose rule this is remembers the last of them.
     Eat {
         to: BgSelect,
+    },
+    /// R9965003: the Unit whose rule this is, or else the one the player chose, eats so many random Units of your
+    /// shop and gains their Attack and Health.
+    EatInShop {
+        #[serde(default = "one")]
+        n: i32,
     },
     /// Random targets.
     TriggerCry {
@@ -515,12 +550,6 @@ pub enum BgCondition {
     LossesInRow {
         n: i32,
     },
-    /// So many combats won in a row, exactly or, with `more`, at least.
-    WinsInRow {
-        n: i32,
-        #[serde(default)]
-        more: bool,
-    },
 }
 
 /// A rule that runs once, for the source's whole time in the game or each shop.
@@ -603,8 +632,10 @@ pub enum BgPassive {
     TierUpLess {
         n: i32,
     },
-    /// The first Unit of each shop shares a tribe with your leftmost Unit.
-    SharedTribe,
+    /// The first Unit of each shop shares a tribe with your leftmost Unit, and costs so much less when it does.
+    SharedTribe {
+        less: i32,
+    },
     /// One Unit of each shop is one tier above your tavern.
     TierAbove,
     /// Units up to a tier fuse from fewer copies.
@@ -618,14 +649,12 @@ pub enum BgPassive {
     },
     /// Your Field Spells and Field Traps are Radiant.
     RadiantFields,
-    /// From so many wins in a row: the first `refreshes` of each shop cost less and Units you buy have more. The
-    /// number is there because a refresh for nothing without end is gold without end.
+    /// From so many wins in a row: the first `refreshes` of each shop cost less. The number is there because a
+    /// refresh for nothing without end is gold without end.
     WinningStreak {
         from: i32,
         refresh_less: i32,
         refreshes: i32,
-        attack: i32,
-        health: i32,
     },
     /// R9254005: what your Units and backrow cards do on `Cry`, `ShopEnd`, `Combat` or `Death` happens so many
     /// more times.
@@ -649,12 +678,21 @@ pub enum BgPassive {
     },
     /// The leftmost Unit in your hand fights beneath the one on your lane 1.
     Bunk,
-    /// R9255003: every Unit on your board and in your hand is of every tribe, or your leftmost one alone.
-    EveryTribe {
-        leftmost: bool,
-    },
-    /// R9255003: a Unit of one of the two tribes you field most of is of both.
-    SharedTribes,
+    /// R9255003: every Unit on your board and in your hand is of every tribe.
+    EveryTribe,
+}
+
+/// How many copies of a Unit of `tier` fuse into a Radiant one under `passives` (R9249002): the fewest
+/// `FuseFrom` count covering the tier, else `BG_FUSE_COPIES`.
+pub(super) fn copies_to_fuse(passives: &[BgPassive], tier: i32) -> usize {
+    passives
+        .iter()
+        .filter_map(|passive| match passive {
+            BgPassive::FuseFrom { copies, tier_max } if tier <= *tier_max => Some(*copies),
+            _ => None,
+        })
+        .min()
+        .unwrap_or(BG_FUSE_COPIES)
 }
 
 /// A Unit's price falls by `less` for each other Unit of `tribe` you field, to 0 at least.
@@ -728,6 +766,16 @@ pub struct BgUnit {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiant_rules: Option<Vec<BgRule>>,
+    /// R9965006: what its script is expected to leave you for good after a combat, twice as much when Radiant. Only
+    /// the bots read it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgEffect>>", optional))]
+    pub leaves: Vec<BgEffect>,
+    /// R9966001: how much of the enemy's best Unit it takes out of a fight, in percent, however big that is. The bots
+    /// price it by that.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub trick: i32,
 }
 
 fn is_zero(n: &i32) -> bool {
@@ -754,6 +802,10 @@ pub struct BgSpell {
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub token: bool,
     pub rules: Vec<BgRule>,
+    /// As `BgUnit::trick`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub trick: i32,
 }
 
 /// BG5.
@@ -786,6 +838,10 @@ pub struct BgBackrow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiant_passives: Option<Vec<BgPassive>>,
+    /// As `BgUnit::trick`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub trick: i32,
 }
 
 /// BG7. `price` is absent for a passive power, whose rules and passives always hold.
@@ -835,6 +891,38 @@ pub struct BgHero {
     pub power: BgPower,
 }
 
+/// What an augment's number follows (R9949000).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgGrowth {
+    /// The tavern's tier.
+    Tier,
+    /// The combats won this game.
+    Wins,
+    /// Those won, or lost, in a row now.
+    WinsInRow,
+    LossesInRow,
+}
+
+/// An augment's number, which its rules and passives are multiplied by (`grow`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgScale {
+    pub with: BgGrowth,
+    /// The number at tier 1, or with no such combat yet, and at one more each; the last from there on.
+    pub n: Vec<i32>,
+}
+
 /// BG8.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
@@ -857,12 +945,28 @@ pub struct BgAugment {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tribe: Option<BgTribe>,
+    /// How often it is drawn against another of its tier, which has `BG_AUGMENT_WEIGHT`.
+    #[serde(default = "usual_weight", skip_serializing_if = "is_usual_weight")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub weight: i32,
+    /// What `{n}` in its text and the numbers of its rules and passives grow by.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub scale: Option<BgScale>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgRule>>", optional))]
     pub rules: Vec<BgRule>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgPassive>>", optional))]
     pub passives: Vec<BgPassive>,
+}
+
+fn usual_weight() -> i32 {
+    BG_AUGMENT_WEIGHT
+}
+
+fn is_usual_weight(weight: &i32) -> bool {
+    *weight == BG_AUGMENT_WEIGHT
 }
 
 /// Everything a lobby deals from, by id. An id is one card's across Units, tavern spells and backrow cards.
@@ -969,13 +1073,6 @@ pub(super) fn is_unused(kind: KeywordKind) -> bool {
     IDLE_KEYWORDS.contains(&kind.as_str()) || SKIRMISH_LACKS.contains(&kind)
 }
 
-/// What `BgEffect::RandomKeyword` draws from (R9944000).
-pub(super) fn combat_pool() -> Vec<Keyword> {
-    let mut pool = random_pool_keywords();
-    pool.retain(|keyword| !is_unused(keyword.kind()));
-    pool
-}
-
 /// The entries as their files write them.
 pub(super) fn written(files: &[&str]) -> Vec<Map<String, Value>> {
     files
@@ -994,7 +1091,7 @@ fn card_of(entry: &Map<String, Value>) -> &'static CardDef {
 }
 
 /// The keyword a part of a keyword line names, its number aside.
-fn keyword_named(part: &str) -> Option<KeywordKind> {
+pub(super) fn keyword_named(part: &str) -> Option<KeywordKind> {
     let name = part.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end();
     serde_json::from_value(name.into()).ok()
 }
@@ -1022,13 +1119,41 @@ pub(super) fn words_of(card: &CardDef, face: FaceKind) -> String {
     lines.join("\n")
 }
 
-/// A face whose words an entry leaves out says its card's own, so a card reworded in the card game is reworded here.
+/// A face whose words an entry leaves out says its card's own, so a card reworded in the card game is reworded here. Its
+/// `extraKeywords` go on the line of keywords of either, where it does not say them.
 fn with_its_cards_words(mut entry: Map<String, Value>) -> Map<String, Value> {
     let card = card_of(&entry);
+    let extra = entry.get("extraKeywords").and_then(Value::as_array);
+    let extra: Vec<String> = extra
+        .into_iter()
+        .flatten()
+        .filter_map(|keyword| keyword["kind"].as_str().map(str::to_string))
+        .collect();
     for (key, face) in [("text", FaceKind::Base), ("radiantText", FaceKind::Radiant)] {
-        entry.entry(key).or_insert_with(|| words_of(card, face).into());
+        let own = entry.get(key).and_then(Value::as_str).map(str::to_string);
+        let words = own.unwrap_or_else(|| words_of(card, face));
+        entry.insert(key.to_string(), with_keywords(words, &extra).into());
     }
     entry
+}
+
+/// `words` with the keywords named `extra` that its line of keywords, the first, lacks.
+pub(super) fn with_keywords(words: String, extra: &[String]) -> String {
+    let (first, rest) = words.split_once('\n').unwrap_or((&words, ""));
+    let listed = !first.is_empty() && first.split(", ").all(|part| keyword_named(part).is_some());
+    let (line, rest) = if listed { (first, rest) } else { ("", &words[..]) };
+    let mut parts: Vec<&str> = line.split(", ").filter(|part| !part.is_empty()).collect();
+    for keyword in extra {
+        if !parts.contains(&keyword.as_str()) {
+            parts.push(keyword);
+        }
+    }
+    let lines = [parts.join(", "), rest.to_string()];
+    lines
+        .into_iter()
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Its card's keywords on each face, less the unused ones, and the `extraKeywords` that face does not print.

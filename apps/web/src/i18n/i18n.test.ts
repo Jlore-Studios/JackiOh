@@ -30,9 +30,11 @@ import { SETTINGS_SLOTS } from "../settings/slots.ts";
 import { STALE_CATALOG_KEPT_MESSAGE, STALE_CATALOG_MESSAGE } from "../game/deckbuilder/sync.ts";
 import { assaultContent } from "../wasm/index.ts";
 import { bgContent } from "../battlegrounds/content.ts";
+import { withoutAdded } from "../battlegrounds/face.ts";
 import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import chineseJson from "../../../../crates/cards/chinese.json";
+import chineseTerms from "../../../../crates/cards/chinese-terms.json";
 import hallOfFame from "../../../../crates/run/src/puzzle/hall_of_fame.json";
 import chaosNames from "../../../../crates/shared/data/chaos-names.json";
 import {
@@ -60,6 +62,7 @@ import {
   retryLocalePersist,
   seenTranslationCountForTests,
   setLocale,
+  setLocaleForTests,
   subscribeLocale,
   t,
   words,
@@ -515,6 +518,28 @@ describe("R711000 internationalisation and reader language", () => {
     expect(document.body).toHaveTextContent("本来要把它翻译成中文的——可它已经是中文了！");
   });
 
+  it("R711000 a Traditional Chinese reader gets the easter egg line in Traditional (#9607)", async () => {
+    const sampleDefId = Object.keys(CATALOG)[0] ?? "c-01";
+    const sampleDef = CATALOG[sampleDefId]!;
+
+    // Hidden, so the switcher never offers it: the test puts it in force with its dictionary.
+    setLocaleForTests("zh-TW", JSON.parse(readFileSync(join(SRC, "i18n", "zh-TW.json"), "utf8")) as Dictionary);
+    expect(getLocale()).toBe("zh-TW");
+
+    const normal = faceModel({ defId: sampleDefId, def: sampleDef, radiant: false });
+    expect(showsEasterEgg(normal)).toBe(false);
+
+    const flagged = faceModel({ defId: sampleDefId, def: sampleDef, radiant: false, chinese: true });
+    expect(flagged.flagged).toBe(true);
+    expect(showsEasterEgg(flagged)).toBe(true);
+
+    const { container } = render(createElement(Flavour, { defId: sampleDefId, easter: true }));
+    expect(container).toHaveTextContent("本來要把它翻譯成中文的——但它已經是中文了！");
+
+    render(createElement(CardDetail, { def: sampleDef, onClose: () => {}, easter: true }));
+    expect(document.body).toHaveTextContent("本來要把它翻譯成中文的——但它已經是中文了！");
+  });
+
   it("R711000 language button switches live without reload, sets <html lang> and persists in localStorage", async () => {
     expect(document.documentElement.lang).toBe("en");
     expect(window.localStorage.getItem("jackioh.locale")).toBeNull();
@@ -523,7 +548,7 @@ describe("R711000 internationalisation and reader language", () => {
     const langSlot = SETTINGS_SLOTS.find((slot) => slot.id === "language");
     expect(langSlot).toBeDefined();
     expect(langSlot?.section).toBe("gameplay");
-    const panel = render(createElement(() => langSlot?.render()));
+    const panel = render(createElement(() => langSlot?.render(true)));
     fireEvent.change(panel.getByTestId("setting-language"), { target: { value: "zh-CN" } });
     await vi.waitFor(() => {
       expect(getLocale()).toBe("zh-CN");
@@ -738,9 +763,16 @@ describe("R711000 internationalisation and reader language", () => {
         "that cosmetic is already owned",
       ],
       "economy/cosmetic_packs.rs": [
+        "not enough Jlore for a cosmetic pack",
         "no unopened cosmetic pack",
         "the Chase Shard bar isn't full",
         "the Chase Shard bar buys only a chase: a Legendary or Mythic cosmetic, but the Jlorious one",
+      ],
+      "economy/shop.rs": [
+        "not enough Jlore for this",
+        "that cosmetic is no longer featured",
+        "that cosmetic is already owned",
+        "everything in that bundle is already owned",
       ],
       "economy/packs.rs": ["no unopened pack of that kind", "not enough Jlore for a card pack", "Packs can't be opened all at once yet."],
       "economy/news.rs": ["That reward is already claimed.", "That news isn't posted.", "That news has expired."],
@@ -915,7 +947,11 @@ describe("R711000 internationalisation and reader language", () => {
       if (def === undefined) throw new Error(`${entry.id} draws ${entry.def}, which is no card`);
       if (entry.name !== def.name || Object.hasOwn(backrow, entry.id)) fed.push({ table: "bgContent", value: entry.name });
       const own = [false, true].map((radiant) => faceModel({ defId: def.id, def, radiant }, "en").text.full);
-      for (const text of "radiantText" in entry ? [entry.text, entry.radiantText] : [entry.text]) {
+      // R9948000: a keyword the entry adds is drawn by its own word, and the rest as if it were not there.
+      const extra = "extraKeywords" in entry ? entry.extraKeywords : undefined;
+      for (const written of "radiantText" in entry ? [entry.text, entry.radiantText] : [entry.text]) {
+        const { text, added } = withoutAdded(written, extra);
+        for (const keyword of added) expect((chineseTerms.glossary as Partial<Record<string, { label: string }>>)[keyword]?.label, `${entry.id}: ${keyword}`).toBeTruthy();
         if (text !== "" && !own.includes(text)) fed.push({ table: "bgContent", value: text });
       }
     }
@@ -1866,8 +1902,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es"]);
-    expect(HIDDEN).toEqual(["pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id"]);
+    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "ko", "th", "vi", "tr", "fr"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1907,6 +1943,26 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Ajustes", "es"]);
   });
 
+  it("R9596000 an Indonesian browser opens in Indonesian, and a reader of another picks it", async () => {
+    // Older Android browsers name Indonesian by its former code, `in`.
+    for (const tag of ["id-ID", "in-ID"]) {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(getLocale(), tag).toBe("id");
+      expect(document.documentElement.lang, tag).toBe("id");
+      expect([t("Settings"), t("{count} cards", { count: 3 })], tag).toEqual(["Pengaturan", "3 kartu"]);
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+    }
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("id")).resolves.toBe("id");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Pengaturan", "id"]);
+  });
+
   it("R9596000 the browser's tags match their language once it is on", () => {
     const all = Object.keys(LOCALES) as Locale[];
     const best = (tag: string): Locale => bestLocale([tag], all);
@@ -1914,8 +1970,9 @@ describe("R9596000 a language that is not finished", () => {
     for (const tag of ["zh", "zh-CN", "zh-SG", "zh-Hans", "zh-Hans-HK"]) expect(best(tag), tag).toBe("zh-CN");
     expect(["es", "es-419", "es-MX", "pt", "pt-PT", "pt-BR", "in", "in-ID", "id"].map(best)).toEqual(["es", "es", "es", "pt-BR", "pt-BR", "pt-BR", "id", "id", "id"]);
     expect(["ko-KR", "th-TH", "vi-VN", "tr-TR", "en-GB"].map(best)).toEqual(["ko", "th", "vi", "tr", "en"]);
+    expect(["fr", "fr-FR", "fr-CA"].map(best)).toEqual(["fr", "fr", "fr"]);
     expect(best("est"), "a tag is matched by its parts").toBe("en");
-    expect(bestLocale(["fr", "vi", "en"], all), "the browser's order holds").toBe("vi");
+    expect(bestLocale(["de", "vi", "en"], all), "the browser's order holds").toBe("vi");
     // Until Traditional is on, its readers get Simplified, as they do today.
     expect(bestLocale(["zh-TW"])).toBe("zh-CN");
   });

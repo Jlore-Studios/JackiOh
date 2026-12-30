@@ -4,12 +4,14 @@
 //! each opponent play is judged as it is made.
 //! It answers §10.5 step 7's `cardResolved` (R427) of an opponent's Unit the judge called optimal, still on
 //! the field: `damage` to it; the Radiant face's hits the permanents beside it too, as a Spell's Cleave
-//! (R2198003). Since #9994 the hits Trample, the Radiant face's with Pierce too (R9994007);
+//! (R2198003). Then each Spell fused into it (VG #116) is cast (`cast_fused_spells`, R10232003; none in
+//! `script_before_10232`). Since #9994 the hits Trample, the Radiant face's with Pierce too (R9994007);
 //! `script_before_9994` keeps plain ones (R767000). Every other play leaves it armed (R61).
 
-use jackioh_engine::effects::{TargetSpec, adjacent_permanents_to_aimed, damage};
+use jackioh_engine::effects::{TargetSpec, adjacent_permanents_to_aimed, cast_new, damage};
 use jackioh_engine::prelude::*;
 use jackioh_engine::query::played_type_of;
+use jackioh_engine::subsystems::fuse::fused_ingredient_specs;
 use jackioh_engine::subsystems::pareto::judged_optimal;
 
 pub const ID: &str = "vainglorious-114";
@@ -39,6 +41,8 @@ struct Hit {
 }
 
 const PLAIN: Hit = Hit { trample: false, pierce: false };
+const TRAMPLES: Hit = Hit { trample: true, pierce: false };
+const TRAMPLES_AND_PIERCES: Hit = Hit { trample: true, pierce: true };
 
 fn hit(id: &str, amount: i32, how: Hit) -> Effect {
     damage(json_as(json!({
@@ -49,7 +53,34 @@ fn hit(id: &str, amount: i32, how: Hit) -> Effect {
     })))
 }
 
-fn scout_trap(cleave: bool, how: Hit) -> Script {
+/// R10232003: a cast of each Spell fused into this scout, in the fusion's order, Radiant where that Spell or the
+/// card holding it is; a fusion within is read through.
+pub(crate) fn cast_fused_spells(ctx: &EffectContext<'_>) -> Vec<Effect> {
+    let Some(me) = ctx.self_.as_ref() else {
+        return vec![];
+    };
+    fused_spells(ctx.state, &me.def_id, me.radiant)
+        .into_iter()
+        .map(|(def_id, radiant)| cast_new(json_as(json!({ "def": { "defId": def_id, "radiant": radiant } }))))
+        .collect()
+}
+
+fn fused_spells(state: &GameState, def_id: &str, radiant: bool) -> Vec<(String, bool)> {
+    fused_ingredient_specs(state, def_id)
+        .unwrap_or_default()
+        .into_iter()
+        .flat_map(|part| {
+            let radiant = radiant || part.radiant == Some(true);
+            if fused_ingredient_specs(state, &part.def_id).is_some() {
+                return fused_spells(state, &part.def_id, radiant);
+            }
+            let spell = find_def(Some(state), &part.def_id).is_some_and(|def| def.type_ == CardType::Spell);
+            spell.then_some((part.def_id, radiant)).into_iter().collect()
+        })
+        .collect()
+}
+
+fn scout_trap(cleave: bool, how: Hit, casts: bool) -> Script {
     let trigger = TriggerDef::new("scout-trap", &[GameEventType::CardResolved], move |ctx, event| {
         let GameEvent::CardResolved { instance_id, .. } = event else {
             return Vec::new();
@@ -63,6 +94,9 @@ fn scout_trap(cleave: bool, how: Hit) -> Script {
                     .iter()
                     .map(|beside| hit(&beside.id, amount, how)),
             );
+        }
+        if casts {
+            effects.extend(cast_fused_spells(&*ctx));
         }
         effects
     })
@@ -79,15 +113,23 @@ fn scout_trap(cleave: bool, how: Hit) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: scout_trap(false, Hit { trample: true, pierce: false }),
-        radiant: scout_trap(true, Hit { trample: true, pierce: true }),
+        base: scout_trap(false, TRAMPLES, true),
+        radiant: scout_trap(true, TRAMPLES_AND_PIERCES, true),
+    }
+}
+
+/// R767000: before #10232 a Spell fused into it was not cast.
+pub fn script_before_10232() -> CardScripts {
+    CardScripts {
+        base: scout_trap(false, TRAMPLES, false),
+        radiant: scout_trap(true, TRAMPLES_AND_PIERCES, false),
     }
 }
 
 pub fn script_before_9994() -> CardScripts {
     CardScripts {
-        base: scout_trap(false, PLAIN),
-        radiant: scout_trap(true, PLAIN),
+        base: scout_trap(false, PLAIN, false),
+        radiant: scout_trap(true, PLAIN, false),
     }
 }
 

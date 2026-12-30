@@ -1,10 +1,13 @@
 // The numbers of the turn clock's last stretch (R439), and nothing else. CLAUDE.md rule 9: every
-// number the urgent readout and the fuse use is named here. The clock's own lengths (`TURN_CLOCK_MS`
-// and the rest) are the server's, in `crates/server/src/config.rs`; these are presentation only and
+// number the urgent readout and the fuse use is named here. The clock's own lengths
+// (`TURN_CLOCK_STEP_SECONDS` and the rest) are the server's, in `crates/server/src/config.rs`; these are presentation only and
 // decide nothing (CLAUDE.md rule 7).
 
 /** A second, in milliseconds: a unit, not configuration. */
 export const MS_PER_SECOND = 1000;
+
+/** R10197000: the player-turns in a round, one for each seat: what a step of the turn clock counts in. */
+export const PLAYER_TURNS_PER_ROUND = 2;
 
 /** Seconds in a minute: the unit the `m:ss` clocks divide by. */
 export const SECONDS_PER_MINUTE = 60;

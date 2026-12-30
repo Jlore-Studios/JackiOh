@@ -46,7 +46,7 @@ fn sample(
         account_created_at,
         match_created_at,
         deck: ids(deck),
-        loadout: Loadout { seat, cards, stamps: Vec::new(), automated: false },
+        loadout: Loadout { seat, cards, ..Loadout::defaults() },
     }
 }
 

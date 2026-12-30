@@ -85,7 +85,9 @@ and stamps the events pushed since with the top frame's source and parent whenev
 closes. The code that runs a list passes the event it answers (`HookOptions.parent`,
 `HookResumableOptions.parent`, `ResumeOptions.parent`: a Cry's `cardPlayed`, a Death's `destroyed`, a
 trigger's queuing event, an Activate's `activated`, a trap's `trapFired`); `causes::anchor_last` gives a
-`trapFired` or a `destroyed` its own. `reduce` hands the list to `AppliedAction.causes`, `view_for`
+`trapFired` its own, and `causes::anchor_death` a `destroyed` the hit or the Destroy mark that doomed its
+unit, a mark with the card that left it as the source; a forced attack's `attackDeclared` and a draw's fatigue
+name the card whose list they run in (R8519005). `reduce` hands the list to `AppliedAction.causes`, `view_for`
 redacts it into `PlayerView.causes` (R8517001), and the fuzz monitor's I34 holds it to the run record.
 A dry run keeps none.
 
@@ -192,13 +194,13 @@ catalog's queries walk (`catalog.rs`'s `Lists`) are built once from the register
   steps: the half-Health hold (`holdsAtHalf`, step 3, in `unit_damage_cap`, R7772000), the lane ward
   (`laneWard`, read by `firewall::units_immune_now`, R7772001), near-attack Armor (`nearAttackArmor`, step 2;
   `damage::project_strike` projects an attacker's strike with it, R7772002) and `TrampleOnto::Right`
-  (R7772003), and the taker of its friends' damage (`takesFriendlyDamage`, step 4, R9663010; `damage::covered`
+  (R7772003), and the taker of its friends' damage (`takesFriendlyDamage`, step 4, R9663010, capped by R9966009; `damage::covered`
   forecasts it), with the reads `standing_named` and `no_enemy_unit_across` for a hero guard and
   `conditional_keywords`. `play_rules.rs` is its play rules (E31, E32): `pit_first_two_units`, a Field Trap's
   trigger over `second_unit_play` and `units_played_this_turn` (R7772004), and `StaticFlags.replaces_plays`,
   an aura form of C #23's step-3 replacement (`PlayReplacement`, R7772005).
 - `subsystems/` holds the card-specific systems (fuse, rotation, scorer, the random policy
-  `ai_policy`, the judge `judge` (R9991000), the judge-driven `autopilot` that `reduce` drives through a turn, R1183002, heroic
+  `ai_policy`, the judge `judge` (R9991000), the `autopilot`, played by the judge's search, that `reduce` drives through a turn, R1183002, heroic
   power, combo index, Call to Chaos, quests, …), each tested through fixture scripts in
   `tests/rules/fixtures/`.
 - `slumber.rs` is Dormant (§6.1, R1839000–R1839003), a status that keeps a card on the field and out
@@ -431,7 +433,7 @@ cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts
 | `rules` | `tests/rules.rs`, `tests/rules/<x>.rs` from `a` to `o` (`rules/mod.rs`) | one module per rule area; needs `--features testkit` |
 | `rules_2` | `tests/rules_2.rs`, `tests/rules/<x>.rs` from `p` through `r` (`rules/mod_2.rs`) | the same, apart so CI compiles the three side by side (#2090, #2957); all three take `rules/fixtures/` |
 | `rules_3` | `tests/rules_3.rs`, `tests/rules/<x>.rs` from `s` on (`rules/mod_3.rs`) | the same, apart so CI compiles the three side by side (#2957); all three take `rules/fixtures/` |
-| `golden` | `tests/golden.rs`, `tests/golden/` | the hotseat fixture's fold to `a05ca2c7` (as `cargo jackioh golden check` folds it), the pre-Equip log (R781000), and both logs folded alike with every card or none in the card metrics' lists (R1846003); the 240 traces recorded from the TypeScript engine were retired in #2578; needs `--features testkit` |
+| `golden` | `tests/golden.rs`, `tests/golden/` | the hotseat fixture's fold to `fa708f6b` (as `cargo jackioh golden check` folds it), the pre-Equip log (R781000), and both logs folded alike with every card or none in the card metrics' lists (R1846003); the 240 traces recorded from the TypeScript engine were retired in #2578; needs `--features testkit` |
 | `export_config` | `tests/export_config.rs` | writes `engineConfig.ts` |
 
 A test that proves a ruling is named after it: `fn r58_…` (CLAUDE.md rule 3).

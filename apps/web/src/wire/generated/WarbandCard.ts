@@ -3,4 +3,8 @@
 /**
  * One Trap, Field Trap or Field Spell behind the Units.
  */
-export type WarbandCard = { card: string, lane: number, radiant?: boolean, };
+export type WarbandCard = { card: string, lane: number, radiant?: boolean, 
+/**
+ * What its script knows from the shop: a Field Trap, its side's tavern tier (R9947000).
+ */
+memory?: Record<string, unknown>, };

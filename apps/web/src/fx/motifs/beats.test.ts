@@ -418,7 +418,7 @@ describe("R2789000 the combat keyword beats", () => {
     expect(stream(lost)[0]?.beats.cues).toEqual([]);
     // A forced attack on the wall pulls it toward the attacker; an unforced one does not.
     const forced: GameEvent[] = [{ type: "attackDeclared", attackerId: FOE_2, targetId: MINE, forced: true }];
-    expect(kinds(pinned(forced, 0))).toEqual(["callout@0", "ghost@70"]);
+    expect(kinds(pinned(forced, 0))).toEqual(["callout@0", "ghost@140"]);
     const pull = must(stream(forced)[0], "the forced attack").beats.cues;
     expect(pull[0]).toMatchObject({ kind: "callout", keyword: "Taunt", at: cardOf(MINE) });
     expect(pull[1]).toMatchObject({ kind: "ghost", from: cardOf(MINE), to: cardOf(FOE_2) });
@@ -431,7 +431,7 @@ describe("R2789000 the combat keyword beats", () => {
     // a forced attack skips the validator (R53), so the pin keys on a forced declaration instead.
     const view = viewWith([{ kind: "Can't attack" }]);
     const events: GameEvent[] = [{ type: "attackDeclared", attackerId: MINE, targetId: FOE, forced: true }];
-    expect(kinds(pinned(events, 0, view))).toEqual(["callout@0", "ring@70", "burst@210"]);
+    expect(kinds(pinned(events, 0, view))).toEqual(["callout@0", "ring@140", "burst@420"]);
     const cues = must(stream(events, view)[0], "the forced attack").beats.cues;
     expect(cues[0]).toMatchObject({ kind: "callout", keyword: "Can't attack", at: cardOf(MINE) });
     // A non-forced declaration by it is what the engine refuses: no beat. Another unit's forced
@@ -452,6 +452,13 @@ describe("R2789000 the combat keyword beats", () => {
     expect(stream(events)[0]?.beats.cues).toEqual([]);
   });
 
+  it("R10308001 Wide, which implies Can't Defend, clinks the same chains under its own name", () => {
+    const view = viewWith([{ kind: "Wide" }]);
+    const events: GameEvent[] = [{ type: "positionSwitched", instanceId: MINE, position: "ATK" }];
+    const cues = must(stream(events, view)[0], "the switch").beats.cues;
+    expect(cues[0]).toMatchObject({ kind: "callout", keyword: "Wide", at: cardOf(MINE) });
+  });
+
   it("R2789000 several keywords on one hit stagger by FX_BEAT_STAGGER_MS, and at most FX_CALLOUTS_PER_HIT pop a callout", () => {
     // POISONER has Windfury, Flying and Ranged: three beats on its second attack. Its Can't attack
     // stays silent: neither declaration is forced, and only a forced one can name it (R53).
@@ -466,11 +473,11 @@ describe("R2789000 the combat keyword beats", () => {
       "callout@0",
       "callout@60",
       "shot@120",
-      "burst@258",
-      "shake@258",
-      "shot@175",
-      "burst@280",
-      "shake@280",
+      "burst@501",
+      "shake@501",
+      "shot@180",
+      "burst@522",
+      "shake@522",
     ]);
   });
 
@@ -595,8 +602,8 @@ describe("R2789000 the combat keyword beats", () => {
     for (const keyword of FX_BEAT_KEYWORDS) expect(KEYWORD_CALLOUT_ICONS[keyword]?.d, keyword).toMatch(/^M/);
   });
 
-  it("R2789000 the ten defensive keywords with a beat each have a callout icon", () => {
-    expect(FX_DEFENSIVE_BEAT_KEYWORDS).toHaveLength(10);
+  it("R2789000 the eleven defensive keywords with a beat each have a callout icon", () => {
+    expect(FX_DEFENSIVE_BEAT_KEYWORDS).toHaveLength(11);
     for (const keyword of FX_DEFENSIVE_BEAT_KEYWORDS) expect(KEYWORD_CALLOUT_ICONS[keyword]?.d, keyword).toMatch(/^M/);
   });
 });

@@ -45,20 +45,86 @@ pub(crate) fn my_last_unit_died(ctx: &mut EffectContext<'_>, event: &GameEvent) 
     mine_died(ctx, event) && active_units_of(&*ctx.state, ctx.controller).is_empty()
 }
 
-/// R9254001: "once each combat", the mark a Field Trap keeps in its own memory.
+/// R9254001: "once each combat".
 const SPRUNG: &str = "sprung";
+/// R9947000: what the mode sets a Field Trap with.
+const TAVERN_TIER: &str = "tavernTier";
 
-pub(crate) fn sprung(ctx: &EffectContext<'_>) -> bool {
-    recalled(ctx, SPRUNG) == Some(Value::Bool(true))
+/// R9947000: a Field Trap that springs once a combat, at the first of `on` that `answer` has effects for.
+pub(crate) fn field_trap(
+    id: &'static str,
+    on: GameEventType,
+    answer: fn(&mut EffectContext<'_>, &GameEvent) -> Vec<Effect>,
+) -> Script {
+    let sprung = |ctx: &EffectContext<'_>| recalled(ctx, SPRUNG) == Some(Value::Bool(true));
+    let spring = TriggerDef::new(id, &[on], move |ctx, event| {
+        if sprung(ctx) {
+            return Vec::new();
+        }
+        let mut effects = answer(ctx, event);
+        if !effects.is_empty() {
+            let mark = RememberArgs {
+                key: SPRUNG.to_string(),
+                value: Value::Bool(true),
+            };
+            effects.insert(0, remember(mark));
+        }
+        effects
+    })
+    .with_when(move |ctx, event| !sprung(ctx) && !answer(ctx, event).is_empty());
+    Script {
+        triggers: vec![spring],
+        ..Script::default()
+    }
 }
 
-/// `effect`, once.
-pub(crate) fn once_a_combat(effect: Effect) -> Vec<Effect> {
-    let mark = remember(RememberArgs {
-        key: SPRUNG.to_string(),
-        value: Value::Bool(true),
+/// R9947000: the tavern tier of the side that set it, 1 where nobody said.
+pub(crate) fn tavern_tier(ctx: &EffectContext<'_>) -> i32 {
+    let tier = recalled(ctx, TAVERN_TIER).and_then(|tier| tier.as_i64());
+    tier.map_or(1, |tier| tier as i32)
+}
+
+/// The X of a Field Trap's text.
+pub(crate) fn times_tier(ctx: &EffectContext<'_>) -> i32 {
+    param(ctx, "multiplier") * tavern_tier(ctx)
+}
+
+pub(crate) fn hit_random_enemy(ctx: &EffectContext<'_>, amount: i32) -> Vec<Effect> {
+    if enemy_units(ctx).is_empty() {
+        return Vec::new();
+    }
+    let hit = json!({ "amount": amount, "perHit": amount, "among": "enemyUnits" });
+    vec![damage_split(json_as(hit))]
+}
+
+pub(crate) fn has_open_lane(ctx: &EffectContext<'_>) -> bool {
+    !open_zones(&*ctx.state, ctx.controller, Row::Units).is_empty()
+}
+
+/// The damage `event` did to a Unit its controller has or, if that hit killed it, had.
+pub(crate) fn my_unit_hurt(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<i32> {
+    let GameEvent::Damage {
+        target_id, amount, ..
+    } = event
+    else {
+        return None;
+    };
+    (*amount > 0 && controller_when_hit(ctx, target_id)? == ctx.controller).then_some(*amount)
+}
+
+/// Whose `id` was. A combat's deaths come before its hits are answered, and a dead Token is nowhere to be
+/// found (R11), so a death names its controller: in this action's events, or in those a prompt left owed.
+fn controller_when_hit(ctx: &EffectContext<'_>, id: &str) -> Option<PlayerId> {
+    let owed = ctx.state.dispatch.iter().map(|item| &item.event);
+    let died = owed.chain(ctx.events.iter()).rev().find_map(|event| match event {
+        GameEvent::Destroyed {
+            instance_id,
+            controller,
+            ..
+        } if instance_id == id => Some(*controller),
+        _ => None,
     });
-    vec![mark, effect]
+    died.or_else(|| find_instance(&*ctx.state, id).map(|unit| unit.controller))
 }
 
 pub(crate) fn instance(id: &str) -> Value {
@@ -93,6 +159,8 @@ pub(crate) mod stage {
 
     pub(crate) const PREY: &str = "stand-in (1) 0/1";
     pub(crate) const WALL: &str = "stand-in (1) 0/40";
+    /// Rush Token, a 3/3.
+    pub(crate) const TOKEN: &str = "core-t-rush";
 
     /// p1's `trap` face-down beside `mine`; p2's `theirs`, to attack.
     pub(crate) fn staged(trap: &str, radiant: bool, mine: &[&str], theirs: &[&str]) -> Scenario {
@@ -101,6 +169,25 @@ pub(crate) mod stage {
             "p1": { "field": mine, "backrow": [card_spec(trap, radiant)], "library": crate::filler(4) },
             "p2": { "field": theirs, "hand": [FILLER], "library": crate::filler(4) },
         }))
+    }
+
+    pub(crate) fn staged_at(
+        tier: i32,
+        trap: &str,
+        radiant: bool,
+        mine: &[&str],
+        theirs: &[&str],
+    ) -> Scenario {
+        let mut s = staged(trap, radiant, mine, theirs);
+        let set = s.backrow(P1, 1).expect("the Field Trap").id.clone();
+        s.card_mut(&set)
+            .memory
+            .insert(super::TAVERN_TIER.into(), json!(tier));
+        s
+    }
+
+    pub(crate) fn hurt(s: &Scenario, player: PlayerId) -> Vec<i32> {
+        units_of(s, player).iter().map(|unit| unit.damage).collect()
     }
 
     /// p2's Unit in `from` attacks p1's in `to`.

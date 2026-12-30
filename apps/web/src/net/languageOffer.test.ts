@@ -26,6 +26,7 @@ import {
   useLanguageOffer,
 } from "./languageOffer.ts";
 import { navigate, paths } from "./navigate.ts";
+import { languageOfCountry } from "../i18n/offerTable.ts";
 
 /** The game's languages as they will be once Portuguese is on too. */
 const WITH_SPANISH_AND_PORTUGUESE: readonly Locale[] = ["en", "zh-CN", "es", "pt-BR"];
@@ -142,6 +143,18 @@ describe("R9600000 the country's offer", () => {
     expect(document.documentElement.lang).toBe("en");
   });
 
+  it("R9600000 an English browser in Indonesia is offered Indonesian", async () => {
+    const server = from("ID");
+    const tag = offered();
+    await act(() => initLocale());
+    await ask();
+    await waitFor(() => {
+      expect(tag()).toBe("id");
+    });
+    expect(server.to("GET", COUNTRY_PATH)).toHaveLength(1);
+    expect(getLocale()).toBe("en");
+  });
+
   it("R9600000 a browser whose language the game lacks is offered the country's too", async () => {
     from("CN");
     browser("fr-FR");
@@ -155,7 +168,7 @@ describe("R9600000 the country's offer", () => {
 
   it("R9600000 a country with no clear language offers nothing", async () => {
     await act(() => initLocale());
-    for (const country of ["CA", "CH", "SG", "T1", "US", null]) {
+    for (const country of ["CA", "BE", "CH", "SG", "T1", "US", null]) {
       resetLanguageOfferForTests();
       const server = from(country);
       const tag = offered();
@@ -163,6 +176,14 @@ describe("R9600000 the country's offer", () => {
       expect(server.calls, String(country)).toHaveLength(1);
       expect(tag(), String(country)).toBeNull();
     }
+  });
+
+  it("R9600000 France is offered French once it is on, and Canada, Belgium and Switzerland are not", () => {
+    const offered: readonly Locale[] = ["en", "zh-CN", "es", "fr"];
+    expect(languageOfCountry("FR", offered)).toBe("fr");
+    expect(languageOfCountry("MC", offered)).toBe("fr");
+    for (const country of ["CA", "BE", "CH"]) expect(languageOfCountry(country, offered), country).toBeNull();
+    expect(languageOfCountry("FR", ["en", "zh-CN", "es"]), "hidden").toBeNull();
   });
 
   it("R9600000 a failed, slow or unreadable answer offers nothing", async () => {

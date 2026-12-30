@@ -38,7 +38,7 @@ const COVERED_ELSEWHERE: readonly { file: string; draws: readonly string[]; why:
   },
   {
     file: "stats/PlayerStatsCard.tsx",
-    draws: ["Suspense", "StatShowcase"],
+    draws: ["Suspense", "TableShowcase"],
     why: "drawn by the front screen alone, a route",
   },
   {

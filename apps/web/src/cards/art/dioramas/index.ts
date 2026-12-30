@@ -13,50 +13,20 @@
 import { fmt } from "../hash.ts";
 import { ART_MANIFEST, artUrl, type ArtManifest } from "../manifest.ts";
 import { ART_MOVES, CENTER_ORIGIN, moving as roleLayer, particleMarkup, roleRule, type ArtMotion } from "../motion.ts";
+import { installedDioramas } from "../scene.ts";
 import { group } from "../stinkyDraw.ts";
 import { svgDataUri } from "../svg.ts";
-import { CLASSIC_DIORAMAS } from "./classic/index.ts";
-import { CLASSICPLUS_DIORAMAS } from "./classicplus/index.ts";
-import { CORE_DIORAMAS } from "./core/index.ts";
-import { FELINORS_VS_HUMANS_DIORAMAS } from "./felinorsvshumans/index.ts";
-import { MEDITATIVE_DIORAMAS } from "./meditative/index.ts";
-import { MEDITATIVEPLUS_DIORAMAS } from "./meditativeplus/index.ts";
 import { DIORAMA_CACHE_MAX, matches, motionStyleOf, picturePieces, type PicturePiece } from "./pieces.ts";
-import { PUZZLE_BOX_DIORAMAS } from "./puzzlebox/index.ts";
-import { STINKYSCAPE_DIORAMAS } from "./stinkyscape/index.ts";
-import { INFINITE_ASSAULT_DIORAMAS } from "./infiniteassault/index.ts";
-import { STINKYSCAPEPLUS_DIORAMAS } from "./stinkyscapeplus/index.ts";
-import { STINKYSCAPE_PLUS_PLUS_DIORAMAS } from "./stinkyscapeplusplus/index.ts";
-import { TRAININGGROUNDS_DIORAMAS } from "./traininggrounds/index.ts";
-import { VAINGLORIOUS_DIORAMAS } from "./vainglorious/index.ts";
-import { VAINGLORIOUS_PLUS_DIORAMAS } from "./vaingloriousplus/index.ts";
 import type { Diorama, DioramaSlice } from "./types.ts";
 
 export type { Diorama, DioramaBend, DioramaLoop, DioramaSlice } from "./types.ts";
 
-/** R3350000: every diorama, by its card's id. */
-export const DIORAMAS: ReadonlyMap<string, Diorama> = new Map(
-  [
-    ...CORE_DIORAMAS,
-    ...CLASSIC_DIORAMAS,
-    ...CLASSICPLUS_DIORAMAS,
-    ...MEDITATIVE_DIORAMAS,
-    ...MEDITATIVEPLUS_DIORAMAS,
-    ...STINKYSCAPE_DIORAMAS,
-    ...TRAININGGROUNDS_DIORAMAS,
-    ...STINKYSCAPEPLUS_DIORAMAS,
-    ...INFINITE_ASSAULT_DIORAMAS,
-    ...FELINORS_VS_HUMANS_DIORAMAS,
-    ...STINKYSCAPE_PLUS_PLUS_DIORAMAS,
-    ...VAINGLORIOUS_DIORAMAS,
-    ...PUZZLE_BOX_DIORAMAS,
-    ...VAINGLORIOUS_PLUS_DIORAMAS,
-  ].map((diorama) => [diorama.id, diorama]),
-);
-
-/** R3350000: `defId`'s diorama, or null for a card with none. */
+/**
+ * R3350000: `defId`'s diorama, or null for a card with none. Null for every card before `loadSceneData()` too, whose tables
+ * hold them (table.ts, #3499): a face waits for those behind a gate, and one drawn too early is stopped by its picture's painter.
+ */
 export function dioramaOf(defId: string): Diorama | null {
-  return DIORAMAS.get(defId) ?? null;
+  return installedDioramas()?.get(defId) ?? null;
 }
 
 /** R8876000: the diorama a view draws for `defId`: none once its picture is delivered, since a diorama is cut from the drawn one. */

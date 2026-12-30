@@ -607,6 +607,22 @@ describe("R6009000 the hosts' alerts follow what is billed", () => {
     expect(spend).toContain("python3 .github/ci/pipeline_data.py rows hosts/usage.json");
   });
 
+  it("R5672000 the dollars are the newest billing period's and this project's services' alone, and an ended period's issue gives way", () => {
+    const spend = workflowText("cf-spend.yml");
+    // bot/tests/test_cf_spend.py runs the step itself against bills of two periods and two projects.
+    expect(spend).toContain("(map(.BillingPeriodStart) | max) as $start");
+    expect(spend).toContain("map(select(.BillingPeriodStart == $start))");
+    // What the two Workers of wrangler.jsonc are billed for; a new kind of binding is a service to add.
+    expect(env(spend, "PROJECT_SERVICES")).toBe("Containers|Workers|Durable Objects|Observability");
+    const billedElsewhere = ["r2_buckets", "kv_namespaces", "d1_databases", "queues", "ai", "vectorize", "browser", "images", "hyperdrive"];
+    for (const site of [wrangler, wrangler.env?.["staging"]]) {
+      expect(Object.keys(site ?? {}).filter((key) => billedElsewhere.includes(key))).toEqual([]);
+    }
+    // It closes what it finds, so it finds only its own.
+    expect(spend).toContain('in:title \\"Cloudflare: this billing period\\" author:app/github-actions');
+    expect(spend).toContain("The billing period this issue is about has ended.");
+  });
+
   it("R6009000 Supabase's egress and Disk IO are a person's monthly figures, held to 80% of their budgets, and no API or database is read for them", () => {
     const size = workflowText("db-size.yml");
     expect(env(size, "EGRESS_CAP_GB")).toBe("250");

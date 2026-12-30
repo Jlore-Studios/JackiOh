@@ -67,4 +67,8 @@ kept?: boolean,
 /**
  * Without its entry's text, keywords among it (R9255002).
  */
-vanilla?: boolean, };
+vanilla?: boolean, 
+/**
+ * A Unit the backrow takes (R9948000).
+ */
+flexible?: boolean, };

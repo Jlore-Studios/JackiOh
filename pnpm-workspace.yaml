@@ -7,3 +7,8 @@ allowBuilds:
   esbuild: true
   # wrangler's local runtime, which only `wrangler dev` runs; `wrangler deploy` (apps/edge) bundles with esbuild.
   workerd: false
+# Security fixes for two packages Stryker (mutation tests, never shipped) pins below them: minimatch
+# (Dependabot alerts 63 and 64), qs (59 and 62). Drop a line once `@stryker-mutator/core`'s own range allows the fix.
+overrides:
+  "@stryker-mutator/core>minimatch": ^11.0.8
+  "typed-rest-client>qs": ^6.16.1

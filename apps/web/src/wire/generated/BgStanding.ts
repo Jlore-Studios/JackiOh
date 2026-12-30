@@ -4,4 +4,8 @@ import type { BgTribe } from "./BgTribe";
 /**
  * `BgEffect::Standing`, held by a seat.
  */
-export type BgStanding = { tribe: BgTribe, attack: number, health: number, };
+export type BgStanding = { tribe: BgTribe, 
+/**
+ * More tribes that have it: a Unit of several has it once (R9965005).
+ */
+also?: Array<BgTribe>, attack: number, health: number, };

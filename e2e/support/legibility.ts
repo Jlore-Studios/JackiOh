@@ -173,7 +173,7 @@ export function sampleVisible(win: Window, t: number): Sample {
   }
 }
 
-async function record(win: Window): Promise<Timeline> {
+async function record(win: Window, watch?: (win: Window, t: number) => void): Promise<Timeline> {
   const clock = clocks.get(win);
   if (clock === undefined) throw new Error("the page has no virtual clock");
   let cued = false;
@@ -207,6 +207,7 @@ async function record(win: Window): Promise<Timeline> {
       throw new Error(`still animating after ${String(MAX_SAMPLES)} samples, ${String(clock.now())} virtual ms`);
     }
     timeline.push(sample(win, Math.round(clock.now())));
+    watch?.(win, Math.round(clock.now()));
   };
   try {
     const forward = win.document.querySelector<HTMLElement>(ts(REPLAY_FORWARD_STEP));
@@ -246,11 +247,13 @@ function quietAt(step: number): void {
 
 /**
  * Opens `clip` on `/replays` at its first step. One forward step is begun and taken back first, so the
- * chunks, fonts and art a step needs are in before time is stopped.
+ * chunks, fonts and art a step needs are in before time is stopped. `stored` is what the browser's storage holds
+ * before the client loads: a viewer's settings.
  */
-export function openClip(clip: LegibilityClip): void {
+export function openClip(clip: LegibilityClip, stored: Readonly<Record<string, unknown>> = {}): void {
   cy.visit(routes.replays(), {
     onBeforeLoad: (win) => {
+      for (const [key, value] of Object.entries(stored)) win.localStorage.setItem(key, JSON.stringify(value));
       clocks.set(win, installVirtualClock(win));
     },
   });
@@ -266,7 +269,7 @@ export function openClip(clip: LegibilityClip): void {
   quietAt(0);
 }
 
-/** Steps the open clip forward under the virtual clock and yields what a viewer saw. */
-export function recordStep(): Cypress.Chainable<Timeline> {
-  return cy.window().then({ timeout: RECORD_TIMEOUT_MS }, (win) => record(win));
+/** Steps the open clip forward under the virtual clock and yields what a viewer saw; `watch` looks at the page at each sample too. */
+export function recordStep(watch?: (win: Window, t: number) => void): Cypress.Chainable<Timeline> {
+  return cy.window().then({ timeout: RECORD_TIMEOUT_MS }, (win) => record(win, watch));
 }

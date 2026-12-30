@@ -26,7 +26,7 @@ use serde_json::{Value, json};
 use crate::actor::rooms::{HostSide, seats_of_sides};
 use crate::api::collection::caller_profile;
 use crate::api::decks::{FrozenChoice, ModeChoiceInput, format_played, freeze_choice, read_mode_choice};
-use crate::api::http::{ApiError, ApiResult, Req, account_key, now_ms, rate_limited, to_json};
+use crate::api::http::{ApiError, ApiResult, Req, now_ms, to_json};
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first};
 use crate::app::App;
 use crate::config::{DAILY_CHALLENGE_TTL_DAYS, DAILY_MAX_ACTIVE_GAMES, DAILY_SEEK_TTL_DAYS, MS_PER_DAY};
@@ -177,13 +177,8 @@ pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let friend_id = crate::api::http::str(&req.body, "friendId")?.to_ascii_lowercase();
     // §9.8: counted with the live challenges, on every attempt, before anything is read.
-    let key = account_key(&me);
-    if !app.social.challenges.allow(&key, now_ms()) {
-        return Err(rate_limited(
-            "too many challenges; try again later",
-            app.social.challenges.retry_after_ms(&key, now_ms()),
-        ));
-    }
+    app.social
+        .count_challenge(&me, now_ms(), "too many challenges; try again later")?;
     let (choice, mode, days) = match asked(&req.body, true)? {
         Ok(asked) => asked,
         Err(refusal) => return refusal,

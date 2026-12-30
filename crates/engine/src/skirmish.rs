@@ -7,7 +7,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalog::{PoolHold, find_def};
 use crate::combat::{AttackTarget, attack_target_of, attack_targets, declare_attack};
-use crate::config::{SKIRMISH_HISTORY, SKIRMISH_LACKS, SKIRMISH_PIECES_LEAST, SKIRMISH_TURN};
+use crate::config::{
+    SKIRMISH_BACKROW_UNITS, SKIRMISH_HISTORY, SKIRMISH_LACKS, SKIRMISH_PIECES_LEAST, SKIRMISH_TURN,
+};
+use crate::effects::lasting::Lasting;
 use crate::effects::summon::{SummonCopyArgs, summon_copy_of};
 use crate::effects::targets::TargetSpec;
 use crate::loop_cap;
@@ -24,7 +27,7 @@ use crate::wire::{
     ActionType, AttackHealth, CardType, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, PlayerId,
     Row, Zone, ZoneName,
 };
-use crate::zones::{active_units_of, is_carried, slot_of};
+use crate::zones::{active_units_of, is_carried, slot_of, standing_units_of};
 
 /// R9251000: what a card's faces print in a skirmish.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -58,6 +61,14 @@ pub struct WaitingStarship {
     /// It waited before the skirmish began, so it needs no more pieces (R9264002).
     pub ready: bool,
     pub launched: bool,
+    /// What it has over its pieces, those of a copy too (R9965002).
+    #[serde(skip_serializing_if = "is_nothing")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<AttackHealth>", optional))]
+    pub gained: AttackHealth,
+}
+
+fn is_nothing(gained: &AttackHealth) -> bool {
+    *gained == AttackHealth::default()
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash)]
@@ -79,6 +90,10 @@ pub struct Skirmish {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<BTreeMap<String, Vec<String>>>", optional))]
     pub kin: BTreeMap<String, Vec<String>>,
+    /// R9965000.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Lasting>>", optional))]
+    pub lasting: Vec<Lasting>,
 }
 
 fn none_waits(starships: &PerPlayer<WaitingStarship>) -> bool {
@@ -87,6 +102,11 @@ fn none_waits(starships: &PerPlayer<WaitingStarship>) -> bool {
 
 pub fn is_skirmish(state: &GameState) -> bool {
     state.skirmish.is_some()
+}
+
+/// R9948000: whether one more Unit may stand in `player`'s backrow: always, but in a skirmish.
+pub(crate) fn backrow_has_room(state: &GameState, player: PlayerId) -> bool {
+    !is_skirmish(state) || standing_units_of(state, player).len() < SKIRMISH_BACKROW_UNITS
 }
 
 /// Whether the skirmish counts `instance_id` as a `name` (`Skirmish::kin`).
@@ -371,8 +391,10 @@ pub fn summon_again(state: &mut GameState, card: &CardInstance) -> Result<(), En
     })
 }
 
-/// R9255000: a Field Trap that has revealed is face down again where it stands, as if it never had.
-pub fn set_down(state: &mut GameState, id: &str) -> Result<(), EngineError> {
+/// R9255000: a Field Trap that has revealed is face down again where it stands, as if it never had. `was` is the card
+/// before it did, whose memory it has back.
+pub fn set_down(state: &mut GameState, was: &CardInstance) -> Result<(), EngineError> {
+    let id = &was.id;
     let Some(player) = find_instance(state, id)
         .filter(|card| crate::traps::is_field_trap(state, card) && card.zone.z() == ZoneName::Field)
         .map(|card| card.controller)
@@ -383,7 +405,7 @@ pub fn set_down(state: &mut GameState, id: &str) -> Result<(), EngineError> {
         if let Some(card) = find_instance_mut(sink.state, id) {
             card.face_up = Some(false);
             card.revealed = None;
-            card.memory.clear();
+            card.memory.clone_from(&was.memory);
         }
         Ok(())
     })

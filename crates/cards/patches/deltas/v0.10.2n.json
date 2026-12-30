@@ -1,0 +1,6 @@
+{
+  "set": {
+    "meditative-097-7": {"id":"meditative-097-7","index":"97.7","name":"The Great Wall","set":"Meditative","type":"Unit","tags":["Token"],"rarity":"Token","printedRarity":"Epic","token":true,"cost":2,"loc":25,"base":{"attack":0,"health":50,"keywords":[{"kind":"Wide"},{"kind":"Immutable"},{"kind":"Can't attack"}],"text":"Tribute 3, Wide, Immutable, Can't attack"},"radiant":{"attack":0,"health":100,"keywords":[{"kind":"Wide"},{"kind":"Immutable"},{"kind":"Armor","n":2},{"kind":"Can't attack"}],"text":"Tribute 3, Wide, Immutable, Can't attack, Armor 2"}},
+    "vainglorious-071": {"id":"vainglorious-071","index":"71","name":"Mr. Wide","set":"Vainglorious","type":"Unit","tags":["Human"],"rarity":"Common","token":false,"cost":2,"loc":16,"base":{"attack":5,"health":11,"keywords":[{"kind":"Wide"}],"text":"Wide"},"radiant":{"attack":15,"health":33,"keywords":[{"kind":"Wide"}],"text":"Wide"}}
+  }
+}

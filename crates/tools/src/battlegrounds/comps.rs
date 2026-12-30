@@ -21,6 +21,9 @@ const LUCK: f64 = 0.05;
 /// The errors a comp is further out by than its best part, or that part is all there is to it.
 const COMP_ADDS_ERRORS: f64 = 2.0;
 
+pub const TOGETHER: usize = 4;
+pub const BESIDE: usize = 2;
+
 const CAVEAT: &str = "A card the bots play badly looks weak: a weak row is a question, a strong one better evidence. They take a Death, an aura or other words of a fight at a flat worth by tier, whatever they do.";
 const CAVEAT_CHOSEN: &str = "Heroes and augments were the bots' own choice, which a comp may owe its place to: --deal takes it from them.";
 
@@ -86,6 +89,30 @@ pub struct Comps {
     pub with_backrow: Vec<CompRow>,
     /// Each tribe by how many of it stood, over every round.
     pub tribe_counts: Vec<CompRow>,
+    pub together: Vec<Together>,
+}
+
+/// Whether a tribe pays for being kept to (#9965).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Together {
+    pub tribe: BgTribe,
+    pub all: Option<Gap>,
+    /// The seats `--lean` sent after the tribe alone.
+    pub aiming: Option<Gap>,
+}
+
+/// `TOGETHER` or more of a tribe against `BESIDE` of it, over every round, each against its like.
+#[derive(Serialize, Clone, Copy, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Gap {
+    /// Those that ever stood with `TOGETHER`.
+    pub seats: u32,
+    pub few: f64,
+    pub many: f64,
+    /// `many` less `few`: below 0, keeping to it places better.
+    pub apart: f64,
+    pub error: f64,
 }
 
 /// The cards of a comp, Units first; what it does not fill is empty.
@@ -269,6 +296,60 @@ fn by_tribe(seats: &[&Finish], cells: &Cells, half: i32) -> Vec<(usize, CompRow)
     rows
 }
 
+/// One seat's rounds at one side of a `Gap`: how many, and the sum of how far its place is from its like's.
+type Rounds = (f64, f64);
+
+fn gap<'a>(seats: impl Iterator<Item = &'a &'a Finish>, cells: &Cells, tribe: BgTribe) -> Option<Gap> {
+    let rounds = |seat: &Finish, on: &dyn Fn(usize) -> bool| -> Rounds {
+        let held = seat
+            .warbands
+            .iter()
+            .filter(|stood| on(stood.tribes.get(&tribe).copied().unwrap_or(0)));
+        let apart = held.filter_map(|stood| Some(f64::from(seat.place) - cells.like(seat, stood)?.mean()));
+        apart.fold((0.0, 0.0), |(rounds, sum), one| (rounds + 1.0, sum + one))
+    };
+    let told: Vec<[Rounds; 2]> = seats
+        .map(|seat| {
+            [
+                rounds(seat, &|count| count == BESIDE),
+                rounds(seat, &|count| count >= TOGETHER),
+            ]
+        })
+        .collect();
+    let stood = |side: usize| told.iter().filter(|seat| seat[side].0 > 0.0).count() as u32;
+    if stood(0).min(stood(1)) < COMP_SEATS_MIN {
+        return None;
+    }
+    let total = |side: usize| {
+        told.iter().fold((0.0, 0.0), |sum, seat| {
+            (sum.0 + seat[side].0, sum.1 + seat[side].1)
+        })
+    };
+    let of = [total(0), total(1)];
+    let [few, many] = of.map(|(rounds, sum)| sum / rounds);
+    // A seat may have rounds on both sides, which err together.
+    let pull = |seat: &[Rounds; 2]| {
+        let side = |at: usize, mean: f64| (seat[at].1 - mean * seat[at].0) / of[at].0;
+        side(1, many) - side(0, few)
+    };
+    Some(Gap {
+        seats: stood(1),
+        few,
+        many,
+        apart: many - few,
+        error: told.iter().map(|seat| pull(seat).powi(2)).sum::<f64>().sqrt(),
+    })
+}
+
+fn together(seats: &[&Finish], cells: &Cells) -> Vec<Together> {
+    let of = |tribe| Together {
+        tribe,
+        all: gap(seats.iter(), cells, tribe),
+        aiming: gap(seats.iter().filter(|seat| seat.lean == Some(tribe)), cells, tribe),
+    };
+    BG_TRIBES.map(of).into()
+}
+
 pub fn comps(seats: &[&Finish], of: usize, dealt: bool) -> Comps {
     let half = (of / 2) as i32;
     let cells = Cells::of(seats);
@@ -324,6 +405,7 @@ pub fn comps(seats: &[&Finish], of: usize, dealt: bool) -> Comps {
         threes: table(&|kind| kind == Kind::Three),
         with_backrow: table(&|kind| kind == Kind::WithBackrow),
         tribe_counts: tribes.into_iter().map(|(_, row)| row).collect(),
+        together: together(seats, &cells),
     }
 }
 
@@ -473,5 +555,38 @@ mod tests {
             );
         }
         assert!(listed(&comps).contains(&("5 Fleet", false)));
+    }
+
+    #[test]
+    fn a_tribe_kept_to_is_held_against_two_of_it() {
+        let mut seats = Vec::new();
+        for at in 0..160 {
+            let aims = at % 2 == 0;
+            // Those who aim at it place 3 with five and 5 with two, the others 6 either way.
+            for (count, place) in [(BESIDE, 5), (TOGETHER + 1, 3)] {
+                let mut one = seat(if aims { place } else { 6 }, 1, &[&[], &[]]);
+                one.lean = Some(if aims { BgTribe::Beast } else { BgTribe::Human });
+                for stood in &mut one.warbands {
+                    stood.tribes.insert(BgTribe::Beast, count);
+                }
+                seats.push(one);
+            }
+        }
+        let comps = told(&seats);
+        let beast = comps
+            .together
+            .iter()
+            .find(|row| row.tribe == BgTribe::Beast)
+            .expect("a row");
+        let (all, aiming) = (beast.all.expect("all"), beast.aiming.expect("aiming"));
+        assert_eq!((all.seats, all.apart), (160, -1.0));
+        assert_eq!((aiming.seats, aiming.apart, aiming.error), (80, -2.0, 0.0));
+        assert!((0.05..0.3).contains(&all.error), "{}", all.error);
+        let fleet = comps
+            .together
+            .iter()
+            .find(|row| row.tribe == BgTribe::Fleet)
+            .expect("a row");
+        assert!(fleet.all.is_none(), "nobody stood with it");
     }
 }

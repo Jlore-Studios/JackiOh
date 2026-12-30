@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use indexmap::IndexMap;
 use tokio::sync::OnceCell;
 
-use jackioh_engine::{PLAYER_IDS, PerPlayer, PlayerId, portrait_or_default};
+use jackioh_engine::{PLAYER_IDS, PerPlayer, PlayerId};
 use jackioh_shared::host::again::again_window_lapsed;
 
 use crate::actor::checkpoint;
@@ -301,6 +301,7 @@ pub(crate) async fn prepare_match(
         sampled.first().cloned().unwrap_or_default(),
         sampled.get(1).cloned().unwrap_or_default(),
     );
+    let all_random = matches!(derived_mode, Some(QueueMode::Random));
     let mut match_row = MatchRow {
         id: input.match_id.clone(),
         seed: input.seed.clone(),
@@ -325,10 +326,10 @@ pub(crate) async fn prepare_match(
         } else {
             Some(glitch_boards)
         },
-        // R642: the portraits dealt, frozen so a rebuilt actor reads the same pair.
+        // R642, R10040000: each seat's hero, frozen so a rebuilt actor reads the same pair.
         portraits: Some((
-            portrait_or_default(first.portrait.as_deref()),
-            portrait_or_default(second.portrait.as_deref()),
+            picks.0.hero(first.portrait.as_deref(), all_random),
+            picks.1.hero(second.portrait.as_deref(), all_random),
         )),
         // R1834002: frozen below.
         loadouts: None,

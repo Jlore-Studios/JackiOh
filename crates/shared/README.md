@@ -80,8 +80,8 @@ A transition never reads a clock: it takes `now`, and the host passes the time i
 `MS_PER_SECOND`, `SERIES_WINS_NEEDED` (R330), `SERIES_MAX_GAMES` (R334) and `SERIES_PICK_SECONDS`
 (R333); the face model's `TEMPORARY_LAST_COUNT` (R637, R2179001), its tag row's `TAG_SHORT_FROM_CHIPS`,
 `TAG_SHORT_MAX_CHARS` and `TAG_ROW_MOST_CHIPS` (R5375000) and Glitch's `GLITCH_SEED`, `GLITCH_SWAP_IN`,
-`GLITCH_MARK_IN` and `GLITCH_ODDS_SCALE` (issue #170); the match host's: `TURN_CLOCK_SECONDS`,
-`PROMPT_CLOCK_SECONDS` (R79), `MULLIGAN_CLOCK_SECONDS` (R268), `DISCONNECT_GRACE_SECONDS`,
+`GLITCH_MARK_IN` and `GLITCH_ODDS_SCALE` (issue #170); the match host's: `TURN_CLOCK_STEP_SECONDS` and
+`TURN_CLOCK_ROUNDS_PER_STEP` (R10197000), `PROMPT_CLOCK_SECONDS` (R79), `MULLIGAN_CLOCK_SECONDS` (R268), `DISCONNECT_GRACE_SECONDS`,
 `MATCH_CEILING_MINUTES`, `MATCH_SERVER_ACTION_RETRY_MS` (R776000), `BOT_WRITE_RETRY_MS` (R1452),
 `BOT_MIN_ACTION_GAP_MS` (R7859003),
 `AIM_RELAY_INTERVAL_MS` (R738), `REMATCH_OFFER_TTL_MS` (R672, R2685000) and the rematch stakes `STAKE_NORMAL`
@@ -101,7 +101,7 @@ a bot wears (`BOT_COSMETIC_*`, the `CosmeticFit` rows and their prior, R1834005,
 reads is only the server's and stays there), and
 the economy's (#3104): the drop tables (`CARD_TIER_WEIGHTS`, `COSMETIC_TIER_WEIGHTS`, `TIER_WEIGHT_TOTAL`, `PACK_SLOTS`, the floors, the global
 cosmetic roll), pity (`PITY_*_PACKS`), the token bars (`CARD_TOKEN_BAR_SIZE`, `COSMETIC_TOKEN_CYCLE` and the
-points per rarity), the cosmetic pack and Chase Shard bar, the set track's `SET_TRACK_XP_PER_LEVEL`, and what a game pays and a quest does (#3104, part 2): the Jlore and XP rates (`JLORE_*`, `XP_*`), the daily cap (`JLORE_GAMES_DAILY_CAP`, R1483000), the track levels (`SET_TRACK_LEVELS`, `SET_TRACK_UNLOCK_LEVEL`, `SET_TRACK_FIRST_LEVEL`) and the quest rhythm and pay (`QUEST_*`). The practice session's are `PRACTICE_AI_CLOCK_MS` (R2575000), `PRACTICE_LETHAL_HINT_CLOCK_MS` (R2102000) and
+points per rarity), the cosmetic pack and Chase Shard bar, the Shop's prices by name (`COSMETIC_PRICES_JLORE`, `FEATURED_PERIOD_DAYS`, `BUNDLE_PRICE_PERCENT`, #10042), the set track's `SET_TRACK_XP_PER_LEVEL`, and what a game pays and a quest does (#3104, part 2): the Jlore and XP rates (`JLORE_*`, `XP_*`), the daily cap (`JLORE_GAMES_DAILY_CAP`, R1483000), the track levels (`SET_TRACK_LEVELS`, `SET_TRACK_UNLOCK_LEVEL`, `SET_TRACK_FIRST_LEVEL`) and the quest rhythm and pay (`QUEST_*`). The practice session's are `PRACTICE_AI_CLOCK_MS` (R2575000), `PRACTICE_LETHAL_HINT_CLOCK_MS` (R2102000) and
 `PRACTICE_REPLAYS_KEPT` (R768). The daily games' (#3727, SPEC §9.13) are `MS_PER_HOUR`, `DAILY_TIME_PER_MOVE_DAYS`,
 `DAILY_CHALLENGE_TTL_DAYS`, `DAILY_SEEK_TTL_DAYS`, `DAILY_MAX_ACTIVE_GAMES` (R3727004), `DAILY_REMINDER_HOURS`,
 `DAILY_EMAIL_MIN_GAP_HOURS`, `DAILY_URGENT_HOURS` and `DAILY_RECENT_FINISHED`. The server re-exports the series', the match host's, the ranked ladder's, the bots' and the economy's
@@ -242,7 +242,7 @@ with its tooltip (R2783001); a `summoned` by Reborn reads "came back"; the view 
 
 | Call | Takes | Answers |
 | --- | --- | --- |
-| `view` | a `PlayerView`, `locale` | `lines`: one entry for each event of `view.events`, in order, a `LogLine` or `null` where the log leaves the event out |
+| `view` | a `PlayerView`, `locale`, and `battlegrounds` where the board is a Battlegrounds fight's, whose lines are in that mode's words (R10317001, `fights.rs`) | `lines`: one entry for each event of `view.events`, in order, a `LogLine` or `null` where the log leaves the event out |
 | `gap` | `locale` | `line`: what a history says where a window shares no event with the one before (R745) |
 
 ```json
@@ -431,6 +431,12 @@ lengths are the run crate's. After every output but `timer` and `clock` the serv
 the socket's frames (`BgClientMessage`, `BgServerMessage`, R9256004, a spectator's among them, R9939000) and a custom lobby as its route answers it (`BgLobbyView`, R9258000), which are generated for the client; the
 machine is not, since no browser runs a lobby.
 
+`src/battlegrounds_loadout.rs` is `src/loadout.rs`'s rule for a lobby, which has no deck and up to eight seats:
+`cards_to_freeze` (every card of the content, by the card its picks are held under, `look_of`; R9962000),
+`shown_in_view` and `shown_in_fight` (the cards a frame shows as somebody's; never the other side's Traps) and
+`picks_due` (which of their picks a socket is owed; R9962001). It takes the caller's `sent` set and draws nothing.
+`tests/battlegrounds_loadout.rs` holds it. Only the server calls it.
+
 ### Duos co-op (`src/host/duos.rs`, `src/host/again.rs`)
 
 The co-op host (`crates/server/src/duos/actor.rs`, fullsend SPEC S4 to S6, B35 to B40) is the twin of the
@@ -543,7 +549,7 @@ builds the records below).
 | `SeatPicks::freeze(&self, deck, deck_cards)` | the seat's `Loadout` as its match starts: `freeze_loadout` over the shipped registry, and the stamps its cards wear (`freeze_stamps`) | R1834002, R3013002 |
 | `freeze_loadout(registry, owned, account, deck, card_picks, deck_cards)` | each deck slot, card pick, full art and augment resolved to a registry id of its kind that the account owns where it is worn, the kind's default otherwise; a card listed only where it differs from the seat | R1834002, R1655000, R1953001, R2655000, R2715000, R2725000, R2949000 |
 | `freeze_stamps(stamps, deck_cards)`, `worn_stamps(rows)` | the stamps the cards of a deck wear, one per card; the stamps a proficiency row's level unlocked | R3013002, R3013001 |
-| `AccountPicks::of_settings(settings)` | the account's picks, from the text values of its `cosmetics` group and its Full-art switch (`AccountSettings`) | R633, R1834002 |
+| `AccountPicks::of_settings(settings)` | the account's picks, from the text values of its `cosmetics` and `emotes` groups and its Full-art switch (`AccountSettings`); the freeze keeps the hand of emotes on `Loadout::emotes` when the account owns it all | R633, R1834002, R10041000 |
 | `Loadout::defaults()` | what a seat wears when nothing is frozen for it: every kind's default | R1834002 |
 | `dealt_cards(&state)` | every card the decks dealt, by instance id: its seat and the card it was dealt as; a card minted after the deal (R943) is left out | R1834003 |
 | `shown_defs(&view, &dealt)` | the `(seat, card)` pairs a view shows: each card in it dealt from that seat's deck and still shown as dealt, wherever it is now; a face-down card, the other hand, a library, the events and the prompts show none | R1834003 |
@@ -735,6 +741,9 @@ outcome (`crates/server/src/economy/grants.rs`); a Roblox script would write the
 - **`roll`, `cosmetic_pack`, `tiers`, `math`** are the rolls themselves (tiered rolls, the dupe chain, pity and the
   level curve), moved from `crates/server/src/economy/` with their tests; `bars` is the token bars (R1305000,
   R1953000, R2728000).
+- **`shop`** (#10042) is what the Shop sells by name: `price_of`, the one gate on what may be sold (R10042001),
+  `featured_at`, the featured section at a time, and `BUNDLES` with `quote`, what a hero bundle costs an account
+  (R10042002). `cosmetic_pack::kind_odds` is a slot's chance of a hero, an emote, a picture and a frame (R10042000).
 
 ### The boundary
 
@@ -804,6 +813,9 @@ outcome (`crates/server/src/economy/grants.rs`); a Roblox script would write the
 - **`roll`, `cosmetic_pack`, `tiers`, `math`** are the rolls themselves (tiered rolls, the dupe chain, pity and the
   level curve), moved from `crates/server/src/economy/` with their tests; `bars` is the token bars (R1305000,
   R1953000, R2728000).
+- **`shop`** (#10042) is what the Shop sells by name: `price_of`, the one gate on what may be sold (R10042001),
+  `featured_at`, the featured section at a time, and `BUNDLES` with `quote`, what a hero bundle costs an account
+  (R10042002). `cosmetic_pack::kind_odds` is a slot's chance of a hero, an emote, a picture and a frame (R10042000).
 
 ### The boundary
 

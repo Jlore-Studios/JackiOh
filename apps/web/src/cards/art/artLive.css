@@ -112,19 +112,20 @@
     scale: 0.92;
   }
 
-  /* Attacking (`attackDeclared` in flight): the subject swings toward its target on the lunge's own aim, the motes fire. */
+  /* Attacking (`attackDeclared` in flight): the subject swings toward its target on the lunge's own aim, the motes fire,
+     both as long as the lunge (`--lunge-ms`, R10182000). */
   :root:not([data-reduce-motion="true"]) .cf[data-art-response="true"][data-art-attacking="true"] .cf-art-subject {
-    animation: cf-art-swing var(--motion-base) var(--ease-out) 1;
+    animation: cf-art-swing var(--lunge-ms, 700ms) var(--ease-out) 1;
   }
 
   :root:not([data-reduce-motion="true"]) .cf[data-art-response="true"][data-art-attacking="true"] .cf-art-motes {
-    animation: cf-art-fire var(--motion-base) var(--ease-out) 1;
+    animation: cf-art-fire var(--lunge-ms, 700ms) var(--ease-out) 1;
   }
 
   /* R3350000: a board Mythic's diorama (CardArt's `diorama` "all") draws no live layers: the slices over its farthest
      (`.cf-art-slice`) are its subject, so they swing as one toward the target, the farthest staying behind as a backdrop. */
   :root:not([data-reduce-motion="true"]) .cf[data-art-response="true"][data-art-attacking="true"] .cf-art-slice {
-    animation: cf-art-swing var(--motion-base) var(--ease-out) 1;
+    animation: cf-art-swing var(--lunge-ms, 700ms) var(--ease-out) 1;
   }
 
   /* Art that is one image (a delivered file, a restyle, a Starship's, a Legacy card's, a face holding no slot) answers a
@@ -159,7 +160,8 @@
       translate: 0 0;
       scale: 1;
     }
-    45% {
+    /* Peaks on the lunge's contact (R10182000). */
+    65.7% {
       translate: calc(var(--fx-lunge-x, 0%) * 0.2) calc(var(--fx-lunge-y, calc(var(--lunge-distance) * var(--lunge-dir, -1))) * 0.2);
       scale: 1.12;
     }
@@ -171,7 +173,7 @@
       scale: 1;
       opacity: 1;
     }
-    40% {
+    65.7% {
       scale: 1.5;
       opacity: 0.4;
     }

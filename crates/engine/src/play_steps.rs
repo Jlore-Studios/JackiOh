@@ -373,6 +373,9 @@ pub struct PlayRun {
     /// R449: step 3 replaced the card (#23); the new one chooses as a cast (R70), placed by R64.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaced: Option<bool>,
+    /// R10232002: what step 3 swaps a play made as `RevealAt::Replaced` for, fixed with the play; it lands in `zone`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replacement: Option<crate::play_rules::PlayReplacement>,
     /// R58: a cast-on-draw card's draw id, its `drawn` hold released once resolved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drawn_as: Option<String>,
@@ -465,6 +468,7 @@ fn blank_run(instance_id: String, def_id: String, player: PlayerId) -> PlayRun {
         announced: None,
         countered: None,
         replaced: None,
+        replacement: None,
         drawn_as: None,
         from_deck: None,
         from_discard: None,
@@ -633,8 +637,10 @@ pub fn validate_play(
     let garden_radiant =
         action.embiggen == Some(true) && crate::mana::garden_offers_radiant(sink.state, &card);
     // R783004, R783005: face-down form before the price; Radiant Paranoia's Echo is read on reveal (R1045).
-    let face_down_stamp: Option<(RevealAt, i32, Option<i32>)> =
-        action.face_down.map(|reveal| (reveal, sink.state.turn, None));
+    let face_down_stamp: Option<(RevealAt, i32, Option<i32>)> = action
+        .face_down
+        .filter(|way| *way != RevealAt::Replaced)
+        .map(|reveal| (reveal, sink.state.turn, None));
     // R1848003: an X-cost card with X set plays for that X.
     let fixed_x = card.fixed_x.filter(|_| is_x_cost(sink.state, &card));
     if let Some(stamped) = find_instance_mut(sink.state, &card.id) {
@@ -674,7 +680,26 @@ pub fn validate_play(
     // Unnamed: the leftmost free zone, or one its own Tribute empties (R391); none for R4665000's stackers.
     let tributes: Vec<String> = action.tributes.clone().unwrap_or_default();
     let mut zone: Option<ZoneSlot> = None;
-    if is_permanent(state, &card) && crate::play_choices::needs_zone(state, &card) {
+    // R10232002: the replacement, and the backrow zone it lands in.
+    let mut replacement = None;
+    if action.face_down == Some(RevealAt::Replaced) {
+        replacement = crate::play_rules::offered_replacement(state, player, &card);
+        zone = action
+            .zone
+            .or_else(|| {
+                crate::alt_play::face_down_zones(state, player, &card, RevealAt::Replaced)
+                    .into_iter()
+                    .next()
+            })
+            .map(|named| ZoneSlot {
+                player,
+                row: named.row,
+                lane: named.lane,
+            });
+        if zone.is_none() {
+            return Err(EngineError::new("no free zone"));
+        }
+    } else if is_permanent(state, &card) && crate::play_choices::needs_zone(state, &card) {
         zone = match &action.zone {
             None => default_zone_for(state, player, &card, &tributes),
             // R5238002: the placement giving the zone's side control (`zones::place_on_field`).
@@ -703,6 +728,7 @@ pub fn validate_play(
         run.health_echo = echo.filter(|echo| *echo > 0);
     }
     run.zone = zone;
+    run.replacement = replacement;
     // R1086: an Equip play's host.
     if action.equip == Some(true) {
         run.equip_host = zone.and_then(|slot| equip_host_at(state, player, &slot, &tributes));
@@ -939,7 +965,8 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         reserve_zone(sink.state, zone);
         // R3546003, R9762001: every other zone a GIGA or a wide Unit fills (R210).
         let size = crate::giga::entry_size(sink.state, &card, zone.row);
-        if size != crate::giga::Size::One
+        if run.replacement.is_none()
+            && size != crate::giga::Size::One
             && let Some(span) = size.slots(zone)
         {
             let rest: Vec<ZoneSlot> = span.into_iter().filter(|slot| *slot != zone).collect();
@@ -1146,6 +1173,11 @@ fn replace_played_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     let Some(played) = snapshot(sink.state, &run.instance_id) else {
         return;
     };
+    if let Some(replacement) = run.replacement.clone() {
+        let radiant = replacement.radiant == Some(true);
+        swap_played_card(sink, run, &replacement.def_id, radiant, &replacement.keywords);
+        return;
+    }
     let replacements =
         crate::play_rules::play_replacements_for(sink.state, run.player, &played, run.cast == Some(true));
     for replacement in replacements {
@@ -1269,7 +1301,7 @@ fn announced_targets(targets: &[Selection]) -> Vec<String> {
 
 /// The announced zone: step 1's, or R64's now for a cast or replacement (step 4 rereads it).
 fn announced_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Option<ZoneSlot> {
-    if run.cast != Some(true) && run.replaced != Some(true) {
+    if run.replacement.is_some() || (run.cast != Some(true) && run.replaced != Some(true)) {
         return run.zone;
     }
     // R449: read as step 4 lands it, step 2's held zones released (`place_card`).
@@ -1660,7 +1692,7 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
         return false;
     }
     remove_from_any_zone(sink.state, &mut card);
-    if run.cast == Some(true) || run.replaced == Some(true) {
+    if run.cast == Some(true) || (run.replaced == Some(true) && run.replacement.is_none()) {
         // R70, R449.
         run.zone = cast_zone(sink.state, run.player, &card);
     } else {

@@ -1439,3 +1439,97 @@ describe("#7905 the Black Hole lane's zones line up with the other lanes'", () =
     });
   }
 });
+
+// #10171: the tray prints its locked and hindered counts in text beside the base count, so a touch
+// player with no hover reads the same words the title names. Ten crystals: with four, the words are
+// wider than the crystals and the tray grows honestly.
+describe("#10171 the locked and hindered counts are drawn inside the tray", () => {
+  const RIDER = "Next refresh −3 mana";
+
+  /** Both seats at 7/10 mana with the credit instalment, with or without the printed counts. */
+  function markedView(marked: boolean): ReturnType<typeof fullBoardView> {
+    const base = fullBoardView();
+    const seat = (side: "you" | "opponent"): ReturnType<typeof emptySide> => ({
+      ...base[side],
+      mana: { current: 7, max: 10 },
+      credit: { available: 3, owed: [1, 1, 1], ...(marked ? { locked: 2 } : {}), used: true },
+      ...(marked ? { modifiers: [...base[side].modifiers, { id: "nextTurnMana", label: RIDER }] } : {}),
+    });
+    return { ...base, you: seat("you"), opponent: seat("opponent") };
+  }
+
+  function mountBoard(view: ReturnType<typeof fullBoardView>): void {
+    cy.mount(
+      <div className="app-shell app-shell--wide">
+        <Game view={view} legal={[]} onAction={() => undefined} />
+      </div>,
+    );
+  }
+
+  for (const viewport of VIEWPORTS) {
+    const where = `${viewport.label} ${viewport.width}x${viewport.height}`;
+    // The roomy query of board.css: (min-width: 761px) and (min-height: 501px).
+    const roomy = viewport.width >= 761 && viewport.height > 500;
+
+    it(`#10171 the locked and hindered counts are drawn inside the tray at ${where}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      mountBoard(markedView(false));
+      // The words are absent without the marks, beside the same crystals and credit chip. The
+      // visible tray first: `not.exist` alone passes on an empty DOM before the mount renders.
+      cy.get('[data-testid="mana-you"]').should("be.visible");
+      cy.get('[data-testid="mana-you"] .mana-marks').should("not.exist");
+      const seen: { field?: number; trays?: Record<string, number | undefined> } = {};
+      cy.document({ log: false }).then((doc) => {
+        seen.field = doc.querySelector(`${BOARD} .field`)?.getBoundingClientRect().top;
+        seen.trays = Object.fromEntries(
+          (["you", "opponent"] as const).map((side) => [
+            side,
+            doc.querySelector(`[data-testid="mana-${side}"]`)?.getBoundingClientRect().width,
+          ]),
+        );
+      });
+
+      mountBoard(markedView(true));
+      for (const side of ["you", "opponent"] as const) {
+        cy.get(`[data-testid="mana-${side}"] .mana-marks`)
+          .should("be.visible")
+          .and("have.text", "2 locked; 3 hindered");
+      }
+      cy.document({ log: false }).should((doc) => {
+        for (const side of ["you", "opponent"] as const) {
+          const tray = doc.querySelector(`[data-testid="mana-${side}"]`);
+          const marks = doc.querySelector(`[data-testid="mana-${side}"] .mana-marks`);
+          expect(tray, `the ${side} tray is mounted at ${where}`).to.not.eq(null);
+          expect(marks, `the ${side} counts are printed at ${where}`).to.not.eq(null);
+          if (tray === null || marks === null) return;
+          const outer = tray.getBoundingClientRect();
+          const inner = marks.getBoundingClientRect();
+          expect(inner.left, `the ${side} words start inside their tray at ${where}`).to.be.at.least(outer.left - 1);
+          expect(inner.right, `the ${side} words end inside their tray at ${where}`).to.be.at.most(outer.right + 1);
+          expect(inner.top, `the ${side} words start inside their tray vertically at ${where}`).to.be.at.least(outer.top - 1);
+          expect(inner.bottom, `the ${side} words end inside their tray vertically at ${where}`).to.be.at.most(outer.bottom + 1);
+        }
+        if (roomy) {
+          expect(seen.field, `the plain board was measured at ${where}`).to.not.eq(undefined);
+          if (seen.field === undefined || seen.trays === undefined) return;
+          const fieldTop = doc.querySelector(`${BOARD} .field`)?.getBoundingClientRect().top ?? -1;
+          expect(fieldTop, `the field does not move at ${where}`).to.be.closeTo(seen.field, 1);
+          for (const side of ["you", "opponent"] as const) {
+            const plain = seen.trays[side] ?? -1;
+            const width = doc.querySelector(`[data-testid="mana-${side}"]`)?.getBoundingClientRect().width ?? -1;
+            expect(plain, `the plain ${side} tray was measured at ${where}`).to.be.greaterThan(0);
+            expect(width, `the ${side} tray keeps its width at ${where}`).to.be.closeTo(plain, 1);
+          }
+        }
+        if (viewport.width === 390 && viewport.height === 664) {
+          for (const id of ["end-turn", "hand-you"] as const) {
+            const box = doc.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+            expect(box, `${id} is drawn at ${where}`).to.not.eq(undefined);
+            if (box === undefined) return;
+            expect(box.bottom, `${id} stays on screen at ${where}`).to.be.at.most(viewport.height);
+          }
+        }
+      });
+    });
+  }
+});

@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { MATCH_OVER_CLOSE_CODE, SEAT_TAKEN_CLOSE_CODE } from "@jackioh/server-config";
+import { MATCH_OVER_CLOSE_CODE, SEAT_TAKEN_CLOSE_CODE, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL } from "@jackioh/server-config";
 import { createMatchClient, VOIDED_CLOSE_CODE, type Timers } from "../game/net.ts";
 import { baseView } from "../test/fixtures.ts";
 import { fakeSockets } from "../test/fakeSocket.ts";
@@ -60,6 +60,7 @@ describe("R5381000 Abandon", () => {
     expect(canAbandon({ kind: "match", id: "m", path: "/match/m" })).toBe(true);
     expect(canAbandon({ kind: "series", id: "s", path: "/series/s" })).toBe(true);
     expect(canAbandon({ kind: "duos", id: "d", path: "/duos/d" })).toBe(false);
+    expect(canAbandon({ kind: "battlegrounds", id: "b", path: "/battlegrounds/game/b" })).toBe(false);
   });
 
   it("R5381000 concedes a match once the server's view lists concede, and is done when a view carries the result", async () => {
@@ -312,6 +313,21 @@ describe("abandon states 6533", () => {
     expect(concedes(next)).toBe(1);
     next.deliver({ type: "view", view: conceded, legal: [] });
     await expect(abandon).resolves.toBeUndefined();
+    expect(timers.pending()).toEqual([]);
+  });
+
+  // Unspecified: R9577001 says what the match and co-op screens show for these, and nothing of the banner.
+  it.each([WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL])("a socket closed for want of room (%i) is tried again, and with no room to the end the abandon ran out of time", async (code) => {
+    const { factory, sockets } = fakeSockets();
+    const timers = manualTimers();
+    const abandon = concedeMatch("m-1", "token-1", { socketFactory: factory, timers });
+    const outcome = expect(abandon).rejects.toThrow(ABANDON_TIMEOUT_REASON);
+    sockets[0]!.open();
+    sockets[0]!.drop(code, "no room");
+    expect(timers.pending()[0]).toBe(ABANDON_TIMEOUT_MS);
+    expect(timers.pending(), "the backoff").toHaveLength(2);
+    timers.fire();
+    await outcome;
     expect(timers.pending()).toEqual([]);
   });
 

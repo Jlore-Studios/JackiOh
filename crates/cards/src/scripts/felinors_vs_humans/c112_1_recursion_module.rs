@@ -43,10 +43,10 @@ mod tests {
         assert!(card_def(ID).params.is_none());
     }
 
-    /// Fused into FvH #112 Jilliax Deluxe for X 1 beside Haywire Module, destroyed, then played again by the
-    /// Flashback this gives it: whether that play ran Jilliax's Cry, a Discover open on the replay.
-    fn replay_discovers(radiant: bool) -> bool {
-        let mut s = fused_with(&format!("recursion-replay-{radiant}"), radiant, 1, ID, HAYWIRE);
+    /// Fused into FvH #112 Jilliax Deluxe for X 2 beside Haywire Module, destroyed, then played again by the
+    /// Flashback this gives it: whether that play opened an offer of modules.
+    fn replay_offers(radiant: bool) -> bool {
+        let mut s = fused_with(&format!("recursion-replay-{radiant}"), radiant, 2, ID, HAYWIRE);
         flashed_back(&mut s);
         assert!(
             !active_units_of(s.state(), P1).is_empty(),
@@ -55,7 +55,7 @@ mod tests {
         s.state()
             .pending
             .as_ref()
-            .is_some_and(|pending| pending.kind == PromptKind::Discover)
+            .is_some()
     }
 
     #[test]
@@ -63,7 +63,7 @@ mod tests {
         let s = on_field(false);
         assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::Flashback));
         assert_eq!(quiet(&s), Some(true));
-        assert!(!replay_discovers(false), "the Flashback play ran no Cry");
+        assert!(!replay_offers(false), "the Flashback play ran no Cry");
     }
 
     #[test]
@@ -71,6 +71,7 @@ mod tests {
         let s = on_field(true);
         assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::Flashback));
         assert_eq!(quiet(&s), None);
-        assert!(replay_discovers(true), "the Flashback play ran the Cry");
+        // R10232004: the Cry runs with X 0 (R5262002), which affords no module since each costs (1) or more.
+        assert!(!replay_offers(true), "no module is offered for X 0");
     }
 }

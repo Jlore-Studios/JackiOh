@@ -36,6 +36,8 @@ import { formatNumber, t } from "../../i18n/i18n.ts";
 import { PRACTICE_PACING, PRACTICE_PACING_REDUCED, type PracticePacing } from "../../practice/config.ts";
 import { useControllerState, usePacedTable } from "../../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../../practice/controller.ts";
+import { useFavoritePortrait } from "../../emotes/favorite.ts";
+import { emoteHandField, fightEmoteHand } from "../../emotes/picked.ts";
 import { practicePortraits, usePracticeEmotes } from "../../practice/emotes.ts";
 import { createPracticeHost, type PracticeHost } from "../../practice/host.ts";
 import type { PracticeStartConfig } from "../../practice/protocol.ts";
@@ -86,6 +88,8 @@ export function AssaultFightScreen({ state, day, looks = null, onAction, onHold,
   const setupRef = useRef(setup);
   // Read when a fight starts: another tab's write rebuilds the object, which must not tear the game down.
   const looksRef = useRef(looks);
+  const favorite = useFavoritePortrait();
+  const favoriteRef = useRef(favorite);
 
   // Read when a fight starts, so a prop change mid-game does not tear it down.
   const factory = useRef(hostFactory ?? defaultHostFactory);
@@ -96,6 +100,7 @@ export function AssaultFightScreen({ state, day, looks = null, onAction, onHold,
   useLayoutEffect(() => {
     setupRef.current = setup;
     looksRef.current = looks;
+    favoriteRef.current = favorite;
     factory.current = hostFactory ?? defaultHostFactory;
     pace.current = pacing ?? (reducedMotionNow() ? PRACTICE_PACING_REDUCED : PRACTICE_PACING);
     onActionRef.current = onAction;
@@ -125,7 +130,8 @@ export function AssaultFightScreen({ state, day, looks = null, onAction, onHold,
     const saved = looksRef.current;
     const config: PracticeStartConfig = {
       ...dealt,
-      portraits: practicePortraits(dealt, saved === null ? undefined : saved.portrait),
+      portraits: practicePortraits(dealt, saved === null ? undefined : saved.portrait, favoriteRef.current),
+      ...emoteHandField(fightEmoteHand("tower", fight.seed)),
     };
     if (attempt.resume) {
       // R4582001: a kept fight resumes; one that does not fold is dealt fresh.

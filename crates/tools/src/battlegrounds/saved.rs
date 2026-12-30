@@ -60,7 +60,10 @@ pub fn rules(content: &BgContent) -> anyhow::Result<String> {
     probed(content, PROBE_GAMES)
 }
 
-fn probed(content: &BgContent, of_each: u32) -> anyhow::Result<String> {
+/// The games `probed` hashes, as text: the coverage sets a game keeps are left out, so the mark
+/// does not move when what a shop showed changes (R9956000 counts only what a fight and a shop
+/// read).
+fn probe_text(content: &BgContent, of_each: u32) -> anyhow::Result<String> {
     let mut games = String::new();
     for gift in [None, Some(Gift::Unit), Some(Gift::Backrow), Some(Gift::Spell)] {
         let args = SimArgs {
@@ -71,9 +74,21 @@ fn probed(content: &BgContent, of_each: u32) -> anyhow::Result<String> {
             quick: true,
             ..SimArgs::default()
         };
-        games.push_str(&serde_json::to_string(&play_all(&args, content))?);
+        let mut played = play_all(&args, content);
+        for game in played.iter_mut().flatten() {
+            game.shown.clear();
+            game.bought.clear();
+            // The fold flag is per-run proof, not content: clearing it keeps the probe
+            // hash (and the content mark) exactly as saves without the flag hash.
+            game.folded = false;
+        }
+        games.push_str(&serde_json::to_string(&played)?);
     }
-    Ok(hash(&games))
+    Ok(games)
+}
+
+fn probed(content: &BgContent, of_each: u32) -> anyhow::Result<String> {
+    Ok(hash(&probe_text(content, of_each)?))
 }
 
 pub type Played = Vec<Result<Game, String>>;
@@ -124,12 +139,14 @@ pub fn parse(name: &str, from: impl BufRead) -> anyhow::Result<Saved> {
     })
 }
 
-/// `args` without what tells one run from another of the same kind.
+/// `args` without what tells one run from another of the same kind. `quick` changes no game,
+/// only whether each one folds, so it stays out of the kind and old headers without it still add.
 pub fn kind(args: &SimArgs) -> SimArgs {
     SimArgs {
         games: 0,
         from: 0,
         seed: String::new(),
+        quick: false,
         ..args.clone()
     }
 }
@@ -211,5 +228,13 @@ mod tests {
         let rules = |content| probed(content, 1).expect("they serialize");
         assert_eq!(rules(&content), rules(&content));
         assert_ne!(rules(&content), rules(&numbers));
+    }
+
+    #[test]
+    fn the_probe_leaves_coverage_out() {
+        jackioh_cards::register_all();
+        let text = probe_text(&bg_content(), 1).expect("they serialize");
+        assert!(!text.contains("\"shown\""), "{text}");
+        assert!(!text.contains("\"bought\""), "{text}");
     }
 }

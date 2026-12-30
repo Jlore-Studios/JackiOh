@@ -83,6 +83,8 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
   const phone = usePhonePortrait();
   const last = steps.length - 1;
   const [shown, setShown] = useState<Shown>({ at: 0, board: 0 });
+  /** The scrubber's held target while it is held: the readout's preview only, never the board. */
+  const [scrubPreview, setScrubPreview] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const refocus = useRef<string | null>(null);
@@ -163,6 +165,9 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
       steps: formatNumber(steps.length),
       round: formatNumber(round),
     });
+  // While the scrubber is held the label names its target step; every step is in memory (§13.3).
+  const previewStep = scrubPreview === null ? shown.at : Math.min(Math.max(scrubPreview, 0), last);
+  const previewRound = steps[previewStep]?.round ?? view.round;
 
   return (
     <div className="app-shell app-shell--wide" ref={setRoot} data-testid={duosTestid.replay} data-step={shown.at} data-board={shown.board}>
@@ -175,7 +180,8 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
           onPlaying={setPlaying}
           onGoTo={goTo}
           onTurn={goRound}
-          readout={readoutAt(shown.at + 1, view.round)}
+          onScrub={setScrubPreview}
+          readout={readoutAt(previewStep + 1, previewRound)}
           // No round outnumbers the steps.
           {...(phone ? { widest: readoutAt(steps.length, steps.length) } : {})}
           actions={actions}

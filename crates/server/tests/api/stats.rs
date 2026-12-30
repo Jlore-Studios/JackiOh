@@ -5303,7 +5303,7 @@ mod r4676000_extended_stats {
         assert_eq!(keys(activated), ["tinker", "retired"]);
         assert_eq!(
             activated[0]["label"],
-            json!("Discover a ({trapCost}) Cost Trap and fuse it with a Scout Mine or Scout Trap")
+            json!("Discover a ({spellCost}) Cost Spell and fuse it with a Scout Mine or Scout Trap")
         );
         // An ability the card no longer has keeps its row, under its id.
         assert_eq!(activated[1]["label"], json!("retired"));

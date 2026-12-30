@@ -5,4 +5,8 @@
  * its key ([`setting_key`]), and the Full-art cards switch, on unless it is off. A ladder bot keeps its own
  * the same way (R1834005).
  */
-export type AccountPicks = { picks: { [key in string]: string }, fullArt: boolean, };
+export type AccountPicks = { picks: { [key in string]: string }, fullArt: boolean, 
+/**
+ * R10041001: the hand of emotes, as its slots hold it; judged where it is frozen.
+ */
+emotes?: Array<string>, };

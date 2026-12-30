@@ -2,6 +2,7 @@
 // and a manual page wake, as `game/net.test.ts` drives the match socket.
 
 import { describe, expect, it } from "vitest";
+import { WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL } from "@jackioh/server-config";
 
 import { RECONNECT_DELAYS_MS, SILENT_SOCKET_MS, type SocketFactory, type Timers } from "../game/net.ts";
 import { serverSocketUrl } from "../net/api.ts";
@@ -245,6 +246,19 @@ describe("R3214000 the social socket", () => {
     h.runTimers();
     h.client.retry();
     expect(h.sockets).toHaveLength(3);
+  });
+
+  it.each([
+    ["the account", WS_CLOSE_ACCOUNT_FULL],
+    ["the address", WS_CLOSE_ADDRESS_FULL],
+  ])("a close for %s having no room for one more socket is a drop, retried with the same token", (_whose, code) => {
+    const h = live("tok-a");
+    h.socket().drop(code, "no room");
+    expect(h.pending()).toBe(1);
+    expect(h.lives.at(-1)).toBe(false);
+    h.runTimers();
+    expect(h.sockets).toHaveLength(2);
+    expect(tokenFromProtocols(h.socket().protocols)).toBe("tok-a");
   });
 
   it("R3214000 a frame after the session's token changed is never shown, and the socket opens again for the new one", () => {

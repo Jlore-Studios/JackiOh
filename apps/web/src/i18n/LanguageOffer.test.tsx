@@ -79,6 +79,20 @@ describe("R9600000 the language offer", () => {
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull();
   });
 
+  // Unspecified: R9600000 has an answered offer never return, and names no second tab.
+  it("an offer answered in another tab stays up in this one until it is answered or loaded again", async () => {
+    await visit();
+    await screen.findByTestId(languageOfferTestid.row);
+    act(() => {
+      window.localStorage.setItem(OFFER_ANSWERED_KEY, "1");
+      window.dispatchEvent(new StorageEvent("storage", { key: OFFER_ANSWERED_KEY, newValue: "1" }));
+    });
+    expect(row()).not.toBeNull();
+    nextVisit();
+    await visit();
+    expect(row()).toBeNull();
+  });
+
   it("R9600000 Yes switches and is remembered", async () => {
     await visit();
     await userEvent.click(await screen.findByTestId(languageOfferTestid.yes));

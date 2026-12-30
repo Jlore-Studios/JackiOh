@@ -104,6 +104,9 @@ jobs:
         id: promote
         env:
           GH_TOKEN: ${{ github.token }}
+          # Starts the super run: a run the Actions token starts wakes no workflow when it completes, and
+          # promote-production.yml is woken by this one's.
+          DISPATCH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN || github.token }}
           EVENT: ${{ github.event_name }}
           INPUT_SHA: ${{ inputs.sha }}
           # Six hours (#7766): how long staging holds still between two moves, at least, unless asked.

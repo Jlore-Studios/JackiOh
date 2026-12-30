@@ -44,7 +44,7 @@
   border-radius: var(--radius-lg);
   background:
     radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--coach) 11%, transparent), transparent 65%),
-    color-mix(in srgb, var(--bg-raised) 78%, transparent);
+    var(--bg-raised);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--pal-white) 4%, transparent),
     0 14px 30px -20px color-mix(in srgb, var(--pal-black) 90%, transparent);

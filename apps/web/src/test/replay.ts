@@ -5,7 +5,8 @@ import { REPLAY_PAGE_STEPS, createRng, hashState, registeredCatalog, replayOpen,
 import type { GameState, ReplayStep } from "@jackioh/engine";
 import type { Action, SideView } from "@jackioh/shared";
 
-import { ANIMATIONS, newEventsSince, planEntries } from "../game/animations.ts";
+import { ANIMATIONS, createAnimationQueue, newEventsSince, planEntries } from "../game/animations.ts";
+import { freshCauses } from "../game/causes.ts";
 import { resolveDecks } from "../game/decks.ts";
 import { REPLAY_GIF_FPS, REPLAY_GIF_SIZES } from "../replay/config.ts";
 import { planFrames } from "../replay/gif/plan.ts";
@@ -73,9 +74,22 @@ function held(hand: SideView["hand"]): number {
   return Array.isArray(hand) ? hand.length : hand.count;
 }
 
+/** The first step before the last whose cause beat holds the board under reduced motion (R8519003), or -1. */
+export function firstBeatStep(steps: readonly ReplayStep[]): number {
+  return steps.findIndex((step, index) => {
+    const before = steps[index - 1];
+    if (before === undefined || index === steps.length - 1) return false;
+    const fresh = newEventsSince(before.view.events, step.view.events);
+    const queue = createAnimationQueue({ reducedMotion: true, schedule: () => undefined });
+    queue.enqueue(fresh, before.view, { causes: freshCauses(step.view, fresh), latest: step.view });
+    return queue.inFlight() !== null;
+  });
+}
+
 /**
- * A third page, both hands holding cards at the end, MIN_TURNS turns (the first and third long), an animated
- * step before the last, and a card in the GIF export's clip.
+ * A third page, both hands holding cards at the end, MIN_TURNS turns (the first and third long, the second
+ * begun by the second page), an animated step before the last, a step a cause beat holds, and a card in the
+ * GIF export's clip.
  */
 function fitsTheReplayTests(steps: readonly ReplayStep[]): boolean {
   const last = steps.at(-1);
@@ -84,6 +98,7 @@ function fitsTheReplayTests(steps: readonly ReplayStep[]): boolean {
   const starts = steps.flatMap((step, index) => (index === 0 || steps[index - 1]?.turn !== step.turn ? [index] : []));
   const lengths = starts.map((start, index) => (starts[index + 1] ?? steps.length) - start);
   if (starts.length < MIN_TURNS || (lengths[0] ?? 0) < MIN_TURN_STEPS || (lengths[2] ?? 0) < MIN_TURN_STEPS) return false;
+  if ((lengths[0] ?? 0) >= 2 * REPLAY_PAGE_STEPS) return false;
   const animated = steps.findIndex(
     (step, index) =>
       index >= FIRST_ANIMATED_FROM &&
@@ -93,6 +108,7 @@ function fitsTheReplayTests(steps: readonly ReplayStep[]): boolean {
   const onto = steps[animated];
   if (before === undefined || onto === undefined || onto === last) return false;
   if (!planEntries(newEventsSince(before.view.events, onto.view.events), before.view, false).some((entry) => entry.durationMs > 0)) return false;
+  if (firstBeatStep(steps) < 0) return false;
   return planFrames(steps.slice(GIF_CLIP_FROM, GIF_CLIP_TO), GIF_PLAN).frames.some((frame) => frame.items.some((item) => item.kind === "card"));
 }
 

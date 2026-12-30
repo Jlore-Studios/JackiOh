@@ -3,7 +3,7 @@
 
 export const FX_MAX_TAIL_MS = 900;            // T: nothing an entry starts outlives entry end + T
 export const FX_MAX_PARTICLE_LIFE_MS = 900;   // every preset's max life, ≤ FX_MAX_TAIL_MS
-export const FX_SPLAT_HOLD_MS = 650;          // splat duration = (D − delay) + hold
+export const FX_SPLAT_HOLD_MS = 900;          // splat duration = (D − delay) + hold; R10182000: all of FX_MAX_TAIL_MS
 /** R10110000: a cause tag outlasts its entry by this much: long enough to be read, inside FX_MAX_TAIL_MS (R200). */
 export const FX_CAUSE_TAG_TAIL_MS = 700;
 export const FX_RAYS_TAIL_MS = 600;           // rays duration  = (D − delay) + tail
@@ -24,7 +24,8 @@ export const FX_CONCEAL_AT = 0.9;             // an "after" conceal is set at 0.
 export const FX_LUNGE_STANDOFF = 0.55;        // the lunge stops this many combined half-extents short of the target's center (< 1: they overlap)
 export const FX_LUNGE_MIN_PX = 26;            // = animations.css --lunge-distance (BUILD: at least 20 px)
 export const FX_LUNGE_MAX_PX = 520;
-export const FX_LUNGE_CONTACT_AT = 0.7;       // the contact beat inside attackDeclared (jk-lunge's 70% keyframe)
+export const FX_LUNGE_STRIKE_AT = 0.543;      // R10182000: the hang ends and the strike starts (jk-lunge's 54.3% keyframe)
+export const FX_LUNGE_CONTACT_AT = 0.657;     // the contact beat inside attackDeclared (jk-lunge's 65.7% keyframe)
 export const FX_HEAL_SPLAT_AT = 0.2;
 export const FX_DEATH_EMBER_AT = 0.3;
 export const FX_DEATH_SMOKE_AT = 0.5;
@@ -140,10 +141,10 @@ export const FX_ROLL_STAGGER = 0.05;
 export const FX_ROLL_LAND_LAST = 0.7;
 export const FX_ROLL_TUMBLE_FACES = 8;
 export const FX_ROLL_TUMBLE_STRIDE = 3;        // a die's walk through its faces, item i stepping this + i
-// Issue #124: a sweep's fog rolls over its row in one entry (SWEEP_MS), each unit's hit landing as the
-// fog reaches its lane; it spreads over the row grown by FX_FOG_PAD of its height on every side.
-export const FX_FOG_HIT_FROM = 0.2;
-export const FX_FOG_HIT_TO = 0.75;
+// Issue #124: a sweep's fog rolls over its row in one entry (SWEEP_MS), every hit and number landing on one beat
+// FX_FOG_HIT_AT of the entry in, as the bank crosses the row (R10184000); it spreads over the row grown by
+// FX_FOG_PAD of its height on every side.
+export const FX_FOG_HIT_AT = 0.45;
 export const FX_FOG_TAIL_MS = 500;
 export const FX_FOG_PUFFS = 7;
 export const FX_FOG_ICONS = 6;
@@ -154,9 +155,11 @@ export const FX_ZONE_TAIL_MS = 400;
 export const FX_CAST_SCALE_STEP = 0.06;
 export const FX_CAST_SCALE_MAX = 1.6;
 export const FX_CAST_TRAUMA = 0.12;
-// #1442, #1444: the shot leaves at jk-lunge's 24% keyframe and lands at the entry's end
+// #1442, #1444, R10182000: a Ranged attacker's shot leaves during its hang and lands on the lunge's contact
 export const FX_FLAVOR_LIVE: boolean = true;
-export const FX_SHOT_LAUNCH_AT = 0.24;
+export const FX_SHOT_LAUNCH_AT = 0.4;
+/** #1443: a non-combat damage's shot (a Spell's, an ability's) leaves this far into its own entry and lands at its end. */
+export const FX_SPELL_SHOT_LAUNCH_AT = 0.24;
 export const FX_SHOT_SHAKE_TRAUMA = 0.3;
 // #1443: the per-entry cap on non-combat damage shots (one volley starts together).
 export const FX_FLAVOR_VOLLEY_MAX = 4;
@@ -581,3 +584,16 @@ export const FX_TEXT = {
   /** R9269003: a solved puzzle's execution. */
   solved: "Solved!",
 } as const;
+
+/** R8519001: how long a cause's link outlasts its entry, so a squeezed one can still be seen. */
+export const FX_LINK_TAIL_MS = 250;
+/** R8519001: how long the link to a cast waits for the face it points at to be held up. */
+export const FX_LINK_CAST_DELAY_MS = 160;
+/** R8519001: the shortest link drawn, in pixels, between two things that touch. */
+export const FX_LINK_MIN_PX = 28;
+/** R8519001: how far down the thing it reaches a link points, as a share of its height. */
+export const FX_LINK_AIM_Y = 0.2;
+
+// R10184000: a Spell's exit from the hand (spellExit.ts): the share of the `cardPlayed` entry's motion at which the card,
+// outlined and filled with light, bursts into motes.
+export const FX_SPELL_BURST_AT = 0.7;

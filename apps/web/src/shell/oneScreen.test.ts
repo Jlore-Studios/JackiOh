@@ -32,6 +32,7 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
   "bots/DevelopersPage.tsx": "a developer page",
   "routes/DevButton.tsx": "an overlay over a screen",
   "routes/EasterEggs.tsx": "an overlay over a screen",
+  "settings/EmotesPanel.tsx": "a tab of the settings panel, an overlay over a screen",
 };
 
 /** Each class list in a file that names a tavern shell. */

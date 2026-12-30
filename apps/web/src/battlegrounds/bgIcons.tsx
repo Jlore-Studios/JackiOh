@@ -16,6 +16,7 @@ import { DialogClose } from "../game/Dialog.tsx";
 import { powerUsesLeftWord } from "../game/countWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Coin } from "./Coin.tsx";
+import { augmentText } from "./augmentText.ts";
 import { bgContent } from "./content.ts";
 import { AugmentFrame, PowerArt } from "./iconArt.tsx";
 import { bgTestid } from "./testids.ts";
@@ -32,10 +33,9 @@ export function augmentTierWord(tier: BgAugmentTier): string {
 /** What a combat perk's firing lights: the held augment whose passive grants it. Each combat perk type has
  * one granter (fights.rs builds warbands from these passives), so the perk names the augment. */
 export function augmentForPerk(perk: WarbandPerk): string | null {
-  const want = JSON.stringify(perk);
   for (const augment of Object.values(bgContent().augments)) {
     for (const passive of augment.passives ?? []) {
-      if (passive.type === "perk" && JSON.stringify(passive.perk) === want) return augment.id;
+      if (passive.type === "perk" && passive.perk.type === perk.type) return augment.id;
     }
   }
   return null;
@@ -151,7 +151,19 @@ function iconKeyHandlers(key: string, openSheet: (element: Element) => void): {
 
 /** An augment's icon in its tier's frame, with its name, tier and text a hover, a hold or keyboard focus away.
  * A screen reader hears the name and the tier. `lit` while its perk's step plays in a fight. */
-export function AugmentIcon({ id, size = "sm", lit = false, px }: { id: string; size?: "lg" | "sm"; lit?: boolean; px?: number }): ReactElement | null {
+export function AugmentIcon({
+  id,
+  size = "sm",
+  lit = false,
+  px,
+  numbers,
+}: {
+  id: string;
+  size?: "lg" | "sm";
+  lit?: boolean;
+  px?: number;
+  numbers?: Readonly<Record<string, number>>;
+}): ReactElement | null {
   useLocale();
   const uid = useId();
   const augment = bgContent().augments[id];
@@ -162,7 +174,7 @@ export function AugmentIcon({ id, size = "sm", lit = false, px }: { id: string; 
       : {
           title: t(augment.name),
           sub: augmentTierWord(augment.tier),
-          text: t(augment.text),
+          text: augmentText(augment, numbers),
           frame: <AugmentFrame icon={augment.icon} tier={augment.tier} />,
         };
   const inspect = useIconInspect(overlay, key);
@@ -194,6 +206,11 @@ export function AugmentIcon({ id, size = "sm", lit = false, px }: { id: string; 
   );
 }
 
+/** Used up, which its refusal says whole. */
+function isSpent({ refusal, usesLeft }: { refusal?: string; usesLeft?: number | null }): boolean {
+  return usesLeft === 0 && refusal !== undefined;
+}
+
 /** What the viewer hears and reads of their hero power: its price in words, and, in the shop, whether it can
  * be used now and what is left of it. */
 export function powerWords(heroId: string, showing?: { refusal?: string; usesLeft?: number | null; roundsLeft?: number }): string {
@@ -202,7 +219,7 @@ export function powerWords(heroId: string, showing?: { refusal?: string; usesLef
   const price = entry.power.price === undefined ? t("Passive") : t("{amount} gold", { amount: formatNumber(entry.power.price) });
   const parts = [t(entry.power.name), price];
   if (showing?.refusal !== undefined) parts.push(t(showing.refusal));
-  if (showing?.usesLeft !== undefined && showing.usesLeft !== null) {
+  if (showing?.usesLeft !== undefined && showing.usesLeft !== null && !isSpent(showing)) {
     parts.push(powerUsesLeftWord(showing.usesLeft));
   }
   if ((showing?.roundsLeft ?? 0) > 0) {
@@ -239,7 +256,7 @@ function powerOverlay(
   if (entry === undefined) return null;
   const price = entry.power.price === undefined ? t("Passive") : t("{amount} gold", { amount: formatNumber(entry.power.price) });
   const extra = [
-    showing?.usesLeft === undefined || showing.usesLeft === null ? "" : powerUsesLeftWord(showing.usesLeft),
+    showing?.usesLeft === undefined || showing.usesLeft === null || isSpent(showing) ? "" : powerUsesLeftWord(showing.usesLeft),
     (showing?.roundsLeft ?? 0) <= 0
       ? ""
       : showing?.roundsLeft === 1
@@ -251,7 +268,7 @@ function powerOverlay(
     title: t(entry.power.name),
     sub: price,
     text: t(entry.power.text),
-    extra: extra.length === 0 ? undefined : extra.join(" "),
+    extra: extra.length === 0 ? undefined : extra.join("\n"),
     frame: <PowerBadge icon={entry.power.icon} price={entry.power.price} state={entry.power.price === undefined ? "passive" : showing?.refusal === undefined ? "usable" : "unusable"} />,
   };
 }
@@ -337,6 +354,7 @@ export function HeroPowerIcon({
         {...iconKeyHandlers(key, inspect.openSheet)}
       >
         {badge}
+        {children}
       </span>
       {inspect.overlay}
     </>

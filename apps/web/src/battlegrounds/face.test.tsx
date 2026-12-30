@@ -61,7 +61,8 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(made.vanilla).toBe(true);
     expect(made.text.full).not.toContain("destroys");
     expect(made.keywords.map((keyword) => keyword.kind)).toEqual(["Taunt"]);
-    expect(made.glossary.map((entry) => entry.id)).toEqual(["Taunt"]);
+    expect(made.glossary.map((entry) => entry.id)).toEqual(["Vanilla", "Taunt", "Human"]);
+    expect(made.glossary.find(({ id }) => id === "Vanilla")?.rule).toContain("all it gained");
     expect(made.tagChips.map((chip) => chip.full)).toEqual(["Human"]);
   });
 
@@ -76,9 +77,9 @@ describe("R9260002 a Battlegrounds face", () => {
 
   it("R9254006 a Unit prints the Death a tavern spell gave it", async () => {
     const hat = { will: "bg-scandalous-top-hat" };
-    expect(face(PLAIN, hat).text.full).toBe("Death: Add a Scandalous Top Hat to your hand.");
+    expect(face(PLAIN, hat).text.full).toBe("Death: Get a Scandalous Top Hat.");
     await setLocale("zh-CN");
-    expect(face(PLAIN, hat).text.full).toBe("亡语：将一张出格高礼帽置入你的手牌。");
+    expect(face(PLAIN, hat).text.full).toBe("亡语：获得一张出格高礼帽。");
   });
 
   it("R9252001 a number the shop has raised is printed as it stands", () => {
@@ -87,6 +88,25 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(words(false)).not.toContain("now");
     expect(words(false, 3)).toMatch(/\nIts damage is now 4\.$/u);
     expect(words(true, 4)).toMatch(/\nIts damage is now 6\.$/u);
+  });
+
+  it("R9965002 a card that grows the Starship prints what that has by now, in both languages", async () => {
+    const grown = { starshipAttack: 4, starshipHealth: 0 };
+    expect(face(PLAIN, { grown }).text.full).toBe("Your Starship has +4/+0.");
+    await setLocale("zh-CN");
+    expect(face(PLAIN, { grown }).text.full).toBe("你的星舰拥有+4/+0。");
+  });
+
+  it("R9948000 a Unit says it is Flexible on its line of keywords, in both languages", async () => {
+    const lines = (id: string): string[] => face(id).text.full.split("\n");
+    const flexible = Object.values(bgContent().units).filter((unit) => unit.extraKeywords?.some(({ kind }) => kind === "Flexible") === true);
+    expect(flexible.length).toBeGreaterThan(10);
+    for (const { id } of flexible) expect(lines(id)[0]?.split(", "), id).toContain("Flexible");
+    await setLocale("zh-CN");
+    for (const { id } of flexible) {
+      expect(lines(id)[0]?.split("，"), id).toContain("灵活");
+      expect(face(id).text.full, id).not.toMatch(/[a-z]{3}/u);
+    }
   });
 
   it("R9944001 Charge says what it does in this mode, in both languages", async () => {
@@ -98,15 +118,45 @@ describe("R9260002 a Battlegrounds face", () => {
 
   it("R9264002 a Starship Piece is explained as the mode plays it, in both languages", async () => {
     const rule = (): string | undefined => face("bg-more-padding").glossary.find((entry) => entry.id === "Starship Piece")?.rule;
-    expect(rule()).toContain(`${String(bgConstants().starshipPieces)} or more of them launch`);
+    expect(rule()).toContain(`${String(bgConstants().starshipPieces)} or more launch as your Starship`);
     expect(rule()).not.toContain("Dormant");
     await setLocale("zh-CN");
     expect(rule()).toContain("一半的攻击力和生命值");
   });
 
+  it("R9947000 a Field Trap and a Trap each say how long they last, in both languages", async () => {
+    const said = (id: string, term: string): string | undefined => face(id).glossary.find((entry) => entry.id === term)?.rule;
+    for (const entry of Object.values(bgContent().backrow)) {
+      if (entry.kind === "fieldTrap") expect(said(entry.id, "Field Trap"), entry.id).toContain("until you replace it. It springs once in a fight");
+      else expect(said(entry.id, "Field Trap"), entry.id).toBeUndefined();
+      if (entry.kind === "trap") expect(said(entry.id, "Trap"), entry.id).toContain("for your next fight, even if nothing sets it off");
+      else expect(said(entry.id, "Trap"), entry.id).toBeUndefined();
+    }
+    await setLocale("zh-CN");
+    expect(said("bg-tesla", "Field Trap")).toContain("重新布置");
+    expect(said("bg-explosive-trap", "Trap")).toContain("下一场战斗");
+  });
+
+  it("R9947000 a Field Trap prints what its number is at its player's tavern tier", () => {
+    const words = (id: string, tier?: number, radiant = false): string =>
+      face(id, { radiant, ...(tier === undefined ? {} : { grown: { tavernTier: tier } }) }).text.full;
+    expect(words("bg-motion-sensor")).toContain("2 damage per tavern tier");
+    expect(words("bg-motion-sensor")).not.toContain("now");
+    expect(words("bg-motion-sensor", 3)).toMatch(/\nThat is 6 now\.$/u);
+    expect(words("bg-motion-sensor", 3, true)).toMatch(/\nThat is 12 now\.$/u);
+    expect(words("bg-intern-stimmy", 3)).toMatch(/\nThat is \+3\/\+3 now\.$/u);
+    expect(words("bg-mana-well", 3), "it has no such number").not.toContain("now");
+  });
+
   it("R9260002 a tribe the card game has no tag for is a chip like any other", () => {
     const [fleet] = Object.values(bgContent().units).filter((unit) => unit.tribes?.includes("Fleet"));
     expect(face(fleet?.id ?? "").tagChips.map((chip) => chip.full)).toEqual(fleet?.tribes);
+  });
+
+  it("R9946000 shows one All chip in place of five", () => {
+    const five = ["Human", "Felinor", "Plagiarized", "Fleet", "Beast"] as const;
+    const chips = face("bg-tatches-the-totem", { tribes: [...five] }).tagChips.map((chip) => chip.full);
+    expect(chips).toEqual(["All"]);
   });
 
   it("R9260002 every card of the pool has a face, both of a Unit's, in both languages", async () => {

@@ -5,7 +5,7 @@
 import { hasKeyword, type GameEvent, type PlayerView } from "@jackioh/shared";
 
 import { flavorOfId } from "../cards/flavor.ts";
-import { ANOMALY_SET_PIECE, animTestid, locateInstance, targetFor, type AnimationEntry } from "../game/animations.ts";
+import { ANOMALY_SET_PIECE, animTestid, landingOf, locateInstance, slamFor, targetFor, type AnimationEntry } from "../game/animations.ts";
 import { sideOf, testid } from "../game/contract.ts";
 import {
   FX_CONCEAL_AT,
@@ -19,6 +19,7 @@ import {
 } from "./constants.ts";
 import { frac, tid } from "./build.ts";
 import { flavorLook, type FlavorLook } from "./flavors.ts";
+import { spellExitOf } from "./spellExit.ts";
 import { starshipBroadside } from "./starship.ts";
 import type { FxAnchor, FxCue, FxPlanEnv, FxShotCue } from "./types.ts";
 
@@ -76,16 +77,17 @@ export function shotCue(
   return { kind: "shot", shot: look.projectile, colors: look.colors, preset: look.particle, from, to, delayMs, flightMs, density };
 }
 
-/** #1442: a Ranged attacker's still lunge; its shot leaves at jk-lunge's 24% keyframe and lands as the entry ends (R200). */
+/** #1442: a Ranged attacker's still lunge; its shot leaves during the hang and lands on the lunge's contact (R10182000). */
 function shotCues(look: FlavorLook, attacker: string, target: string, c: Ctx): FxCue[] {
   const launch = frac(FX_SHOT_LAUNCH_AT, c.D);
+  const contact = frac(FX_LUNGE_CONTACT_AT, c.D);
   const cues: FxCue[] = [
     { kind: "lunge", attacker, target, delayMs: 0, durationMs: c.D, still: true },
-    shotCue(look, tid(attacker), tid(target), launch, c.D - launch, c.env.intensity),
+    shotCue(look, tid(attacker), tid(target), launch, contact - launch, c.env.intensity),
   ];
   if (look.projectile.motion === "arc" && look.projectile.shake === true) {
     const trauma = Math.min(1, FX_SHOT_SHAKE_TRAUMA * c.env.intensity);
-    if (trauma > 0) cues.push({ kind: "shake", trauma, delayMs: c.D });
+    if (trauma > 0) cues.push({ kind: "shake", trauma, delayMs: contact });
   }
   return cues;
 }
@@ -99,13 +101,15 @@ function stageOf(event: GameEvent, c: Ctx): FxCue[] {
     delayMs: 0,
     landMs,
     durationMs: FX_HOLD_MAX_MS,
+    // R10183000: the stand-in charges before it flies, landing on `landMs` all the same.
+    ...(entry.charge === undefined ? {} : { chargeMs: entry.charge.ms }),
     ...(set ? { set: true as const } : {}),
   });
-  const conceal = (id: string, mode: "now" | "after"): FxCue => ({
+  const conceal = (id: string, mode: "now" | "after" | "under", delayMs = mode === "now" ? 0 : frac(FX_CONCEAL_AT, D)): FxCue => ({
     kind: "conceal",
     testid: id,
     mode,
-    delayMs: mode === "now" ? 0 : frac(FX_CONCEAL_AT, D),
+    delayMs,
     durationMs: FX_HOLD_MAX_MS,
   });
 
@@ -114,7 +118,10 @@ function stageOf(event: GameEvent, c: Ctx): FxCue[] {
       const paired = entry.events.some((e) => e.type === "summoned" && e.instanceId === event.instanceId);
       const at = targetFor(event, view);
       if (paired || at === null || !at.startsWith("hand-card-")) return [];
-      return [conceal(at, "after")];
+      // R10184000: a Spell's exit draws over its card (which steps under the layer) and bursts it away, so it goes at the
+      // burst, not after its own lift.
+      const exit = spellExitOf(entry, event, view, c.env);
+      return exit === null ? [conceal(at, "after")] : [conceal(at, "under", exit.startMs), conceal(at, "now", exit.burstMs)];
     }
     case "summoned": {
       const zone = targetFor(event, view);
@@ -125,7 +132,12 @@ function stageOf(event: GameEvent, c: Ctx): FxCue[] {
       const played = entry.events.find(
         (e): e is Extract<GameEvent, { type: "cardPlayed" }> => e.type === "cardPlayed" && e.instanceId === event.instanceId,
       );
-      const wait = entry.slam?.instanceId === event.instanceId ? entry.slam.anticipationMs : 0;
+      // R10183000: the flight starts after the charge (and a slam's anticipation) and lands on
+      // the same slam beat the queue holds the board for; never the set piece's hold, which its own
+      // entry draws instead. R10186000: every copy of a wave lands on that one beat.
+      const landing = landingOf(event);
+      const slam = landing === null ? undefined : slamFor(entry, landing);
+      const wait = (slam?.anticipationMs ?? 0) + (entry.charge?.ms ?? 0);
       const landMs = wait + frac(FX_SLAM_AT, D - wait);
       // R502: a card cast as it was drawn never was in a hand, so it comes out of its Deck pile.
       if (played !== undefined && c.env.memory.castOnDraw(played)) {

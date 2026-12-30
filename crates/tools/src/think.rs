@@ -695,7 +695,7 @@ mod tests {
 
         let whole = inspect(&input, None, None, false).unwrap();
         assert_eq!(whole.at, input.log.len());
-        assert_eq!(whole.hash, "a05ca2c7");
+        assert_eq!(whole.hash, "fa708f6b");
         assert!(whole.result.is_some());
         assert_eq!(whole.reason, None);
         assert_eq!(whole.seat_to_act, None);
@@ -840,7 +840,7 @@ mod tests {
         let input: ReplayInput = serde_json::from_value(value).unwrap();
         let found = inspect(&input, None, None, false).unwrap();
         assert_eq!(found.fold_errors, vec!["refused-1".to_string()]);
-        assert_eq!(found.hash, "a05ca2c7");
+        assert_eq!(found.hash, "fa708f6b");
         assert!(render(&found).contains("foldErrors 1: refused-1"));
     }
 
@@ -891,7 +891,7 @@ mod tests {
         );
         assert_eq!(first.at, DUOS_PASS_AT);
         assert_eq!(first.log_len, input.log.len());
-        assert_eq!(first.hash, "2f5301c4");
+        assert_eq!(first.hash, "5d12845a");
         assert_eq!(first.round, 4);
         assert_eq!(first.refused_at, None);
         assert!(first.result.is_none());
@@ -946,7 +946,7 @@ mod tests {
 
         let text = render_duos(&first);
         for needle in [
-            "at 16/95 round 4 hash 2f5301c4",
+            "at 16/95 round 4 hash 5d12845a",
             "seatToAct b1, b2",
             "--- b1 duel 0 turn 4 ---",
             "--- b2 duel 1 turn 4 ---",
@@ -997,7 +997,7 @@ mod tests {
         let found = inspect_duos(&input, None, None).unwrap();
         assert_eq!(found.at, input.log.len());
         assert_eq!(found.at, DUOS_PASS_AT + 2);
-        assert_eq!(found.hash, "7f23fef0");
+        assert_eq!(found.hash, "43ebfea8");
         assert!(found.result.is_some());
         assert!(found.seats_to_act.is_empty());
         assert_eq!(found.refused_at, None);
