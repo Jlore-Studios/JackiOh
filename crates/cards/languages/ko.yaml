@@ -1,291 +1,4 @@
 # 한국어 (ko): 해요체 in the interface, 합니다체 in rules text (#9609). Not read by anyone fluent yet.
-# Card names coined while translating the interface and sentences; the cards half must reuse them exactly.
-#   "Miss" Mrow -> "미스" 므르릉
-#   A Dance with Fate -> 운명과의 춤
-#   A Very Dandy Lad -> 아주 멋쟁이 청년
-#   AI Girlfriend -> AI 여자친구
-#   API Key Fishing -> API 키 피싱
-#   Aerelret -> 아에렐렛
-#   Ancient Fleet -> 고대 함대
-#   Anguish Amulet -> 고뇌의 부적
-#   Antumbra -> 반그림자
-#   Arcane Dust -> 신비한 가루
-#   Arctic Citadel -> 북극 성채
-#   Armor Up -> 방어도 올리기
-#   Auspicious Rock -> 길한 바위
-#   BOOM! Big Max -> 빅 맥스
-#   Base Walls -> 기지 성벽
-#   Bastion Node -> 요새 노드
-#   Bastion.exe -> 요새.exe
-#   Big D-fender -> 빅 D-펜더
-#   Black Hole -> 블랙홀
-#   Blitz (AI deck) -> 전격전
-#   Book of Buff -> 버프의 책
-#   Book of Flame -> 불꽃의 책
-#   Book of Nerf -> 너프의 책
-#   Boulder Fist Ogre -> 돌주먹 오우거
-#   Bread and Butter -> 빵과 버터
-#   Buff Billy -> 근육질 빌리
-#   Bulwark -> 방벽
-#   Burst Clock -> 폭주 시계
-#   CN Golem -> 중국 골렘
-#   Cat Cafe -> 고양이 카페
-#   Ceaseless Void -> 끊임없는 공허
-#   Chaos Golem -> 혼돈 골렘
-#   Chosen by the Sun -> 태양의 선택을 받은 자
-#   Classic Golem -> 클래식 골렘
-#   Claude's Datacenter -> Claude의 데이터센터
-#   Coldsnap -> 급속 한파
-#   Compute Cluster -> 컴퓨팅 클러스터
-#   Contraption -> 기계 장치
-#   Core System -> 핵심 시스템
-#   Coronation -> 대관식
-#   Corpse Recycler -> 시체 재활용기
-#   Cosmic Jade -> 우주 비취
-#   Cull -> 솎아내기
-#   Dagger -> 단검
-#   Dataset Thief -> 데이터셋 도둑
-#   Deal with the Devil -> 악마와의 거래
-#   Decoy Server -> 미끼 서버
-#   Dice of Doom -> 파멸의 주사위
-#   Die Insect -> 죽어라, 벌레!
-#   Discord Note -> 불협화음 음표
-#   Doom Shroom -> 파멸버섯
-#   Doomsayer -> 파멸의 예언자
-#   Double Counting -> 이중 계산
-#   Drake Breeder -> 비룡 사육사
-#   Drone Battleship -> 드론 전함
-#   Drone Core XXX -> 드론 코어 XXX
-#   Drone Interceptor -> 드론 요격기
-#   Duplicating Felinors -> 복제하는 고양이족
-#   Echo-1, First Hallucination -> 에코-1, 최초의 환각
-#   Eclipse -> 일식
-#   Edge of the Universe -> 우주의 끝
-#   Edge of the World -> 세상의 끝
-#   Emergent Mind -> 창발하는 정신
-#   End Times -> 종말의 시간
-#   Ever Growing Tree -> 끝없이 자라는 나무
-#   Expedition Map -> 탐험 지도
-#   Explosive Runes -> 폭발의 룬
-#   Explosive Trap -> 폭발의 덫
-#   Extra Rations -> 추가 배급
-#   Faction: ETHICS -> 진영: ETHICS
-#   Faction: Golden Accord -> 진영: 황금 협약
-#   Faction: Pegasus -> 진영: 페가수스
-#   Faction: Star-Jumper Core -> 진영: 스타점퍼 코어
-#   Faction: Vanguard Coalition -> 진영: 선봉 연합
-#   Fan Failure -> 팬 고장
-#   Felinor Companion -> 고양이족 친구
-#   Felinor Fiender -> 고양이족 악당
-#   Felinor Flagbearer -> 고양이족 기수
-#   Felinor Flagbearer Prime -> 고양이족 기수 프라임
-#   Felinor Reanimator -> 고양이족 소생술사
-#   Felinor Token -> 고양이족 토큰
-#   Fimbulwinter -> 핌불베트르
-#   Final Gambit -> 최후의 도박
-#   Flare -> 플레어
-#   Force Projector -> 역장 투사기
-#   Fortress -> 요새
-#   Frequent Buyer Card -> 단골 카드
-#   Fusatron-3000 -> 퓨자트론-3000
-#   GIGA Felinor -> 거대 고양이족
-#   Gary the Gambler -> 도박사 게리
-#   Ghoul Token -> 구울 토큰
-#   Gifted Program -> 영재 프로그램
-#   Glitch in the System -> 시스템의 글리치
-#   Goetzmann Game Design -> 괴츠만 게임 디자인
-#   Golden Grape -> 황금 포도
-#   Goliath Situation -> 골리앗 상황
-#   Great Paperclip Theory -> 위대한 클립 이론
-#   Groom Shroom -> 빗질버섯
-#   Growing Felinor -> 자라나는 고양이족
-#   Growing Felinor Sr -> 자라나는 고양이족 선배
-#   Halcyon Missiles -> 평온한 미사일
-#   Hallucination -> 환각
-#   Harmony Note -> 화음 음표
-#   Hivemaster Batch-01 -> 군집 지배자 배치-01
-#   Horizon -> 지평선
-#   Human Harbinger -> 인간 선구자
-#   Human Harbinger Prime -> 인간 선구자 프라임
-#   Human Vanguard (AI deck) -> 인간 선봉대
-#   Icarus -> 이카로스
-#   In Too Deep -> 돌이킬 수 없는 깊이
-#   Income Tax -> 소득세
-#   InfiniScepter -> 인피니셉터
-#   Infinite Assault -> 무한 습격
-#   Insurance Fraud -> 보험 사기
-#   Intern Stimmy -> 인턴 스티미
-#   J-lease -> J-리스
-#   J-lease J-Jungle EX-plorer -> J-리스 J-정글 EX-플로러
-#   Jade Beauty -> 비취 미녀
-#   Jazakus -> 자자쿠스
-#   Jlockeed Shredder-10 -> Jlockeed 벌목기-10
-#   Jlockeed's Evil Blueprints -> Jlockeed의 사악한 설계도
-#   Jlockeed's Lobbyist -> Jlockeed의 로비스트
-#   Jlockeed's Weapons -> Jlockeed의 무기
-#   Jogg's Box -> 조그의 상자
-#   Joint Filing -> 공동 신고
-#   KY Brainstorm -> KY 브레인스토밍
-#   KY's Gift -> KY의 선물
-#   KY's Papaya -> KY의 파파야
-#   KY's Private Tutor -> KY의 과외 선생님
-#   KY's Trial -> KY의 시련
-#   KY's Tricknology -> KY의 술수학
-#   Keymaster -> 열쇠지기
-#   King Wagtoggle -> 왜그토글 왕
-#   Knife Juggler -> 단검 곡예사
-#   Large Grape -> 큰 포도
-#   League of Losers -> 패배자 연맹
-#   Legacy: Rush Token Farm -> 유산: 속공 토큰 농장
-#   Level Up! -> 레벨 업!
-#   Life Tap -> 생명력 전환
-#   Loopback, Who Returns -> 루프백, 되돌아오는 자
-#   M.O.T.H.E.R -> M.O.T.H.E.R (kept)
-#   MELCHIOR -> 멜키오르
-#   Mace -> 철퇴
-#   Mana Well -> 마나 우물
-#   Map to the Ancient Fleet -> 고대 함대로 가는 지도
-#   Masochism Unmasked -> 가면 벗은 피학증
-#   Mayor -> 시장
-#   Midlane Menace -> 미드의 위협
-#   Mimicked Bloodreaver -> 흉내 낸 피의 약탈자
-#   Mimicked Deathstalker -> 흉내 낸 죽음추적자
-#   Mimicked Frost Lich -> 흉내 낸 서리 리치
-#   Mimicked Shadowreaper -> 흉내 낸 어둠사신
-#   Mimicked The Hollow -> 흉내 낸 공허한 자
-#   Mirage Weaver -> 신기루 직조공
-#   Model Collapse -> 모델 붕괴
-#   More Padding -> 추가 완충재
-#   Motion Sensor -> 동작 감지기
-#   Mr. Vanilla -> 미스터 바닐라
-#   My Pawn -> 나의 졸
-#   Mythic Grape -> 신화 포도
-#   Narcor -> 나르코르
-#   Normal Grape -> 보통 포도
-#   Packet Filter -> 패킷 필터
-#   Palantir -> 팔란티르
-#   Paragon mk1 -> 파라곤 mk1
-#   Pattern Recognition -> 패턴 인식
-#   Permafrost -> 영구동토
-#   Phantom Lancer -> 환영 창기병
-#   Pickle -> 진퇴양난
-#   Ping -> 콕 찌르기
-#   Plagiarized: Compute Cluster -> 표절: 컴퓨팅 클러스터
-#   Plagiarized: Core Dump -> 표절: 코어 덤프
-#   Plagiarized: False Positive -> 표절: 오탐지
-#   Plagiarized: Honeypot Protocol -> 표절: 허니팟 프로토콜
-#   Plagiarized: Overflow Error -> 표절: 오버플로 오류
-#   Plagiarized: Redundant Copy -> 표절: 중복 복사본
-#   Plagiarized: Swarm Shield -> 표절: 무리 방패
-#   Plague Chalice -> 역병 성배
-#   Plague Crawler -> 역병 기어다니는 자
-#   Playtester -> 플레이테스터
-#   Pluck -> 따기
-#   Pocket Chaos -> 주머니 속 혼돈
-#   Pocket Peptides -> 주머니 속 펩타이드
-#   Power Law -> 멱법칙
-#   Prepare For Liftoff -> 이륙 준비
-#   Quarantine Wall -> 격리벽
-#   Ranching -> 목장 운영
-#   Rapid Draw -> 신속한 뽑기
-#   Ready… I'm -> 준비… 난
-#   Recycling Initiative -> 재활용 계획
-#   Redline Racer -> 레드라인 레이서
-#   Redline, the Overclocked -> 레드라인, 오버클럭된 자
-#   Right-house defender -> 맞는집 수비수
-#   Roll Lock: Bot -> 롤 고정: 바텀
-#   Roll Lock: Jungle -> 롤 고정: 정글
-#   Roll Lock: Mid -> 롤 고정: 미드
-#   Roll Lock: Support -> 롤 고정: 서포터
-#   Roll Lock: Top -> 롤 고정: 탑
-#   Root Kit, the Exploiter -> 루트 키트, 취약점 사냥꾼
-#   Rootkit Runner -> 루트킷 러너
-#   Rotten Grape -> 썩은 포도
-#   Rupture Cascade -> 파열의 연쇄
-#   Rush Token -> 속공 토큰
-#   Rush Token Farm -> 속공 토큰 농장
-#   Scandalous Top Hat -> 파격적인 실크해트
-#   Scepter -> 홀
-#   Scout Mine -> 정찰 지뢰
-#   Scout Trap -> 정찰 함정
-#   Seance -> 강령회
-#   Secure System -> 보안 시스템
-#   Selective Breeding -> 선택 교배
-#   Shadowstep -> 그림자 밟기
-#   Sheep Token -> 양 토큰
-#   Sheepish -> 부끄러워양
-#   Sigil -> 문양
-#   Silly Silas -> 실없는 사일러스
-#   Singularity -> 특이점
-#   Siphon Squad -> 흡수 부대
-#   Smoke -> 연막
-#   Speciesist -> 종차별주의자
-#   Spikey Pillow -> 뾰족 베개
-#   State of the Game -> 게임의 현주소
-#   Steady Shot -> 고정 사격
-#   Stimmycheck -> 지원금 수표
-#   Stitching -> 봉합
-#   Supernova -> 초신성
-#   Suppressive Aura -> 억제의 오라
-#   Surge Alloy -> 서지 합금
-#   Surprise Audit -> 기습 감사
-#   Tackling -> 태클
-#   Tank Up -> 방비 강화
-#   Tatches the Totem -> 토템 태치스
-#   Tempo Discard -> 템포 버리기
-#   Tempo Timmy -> 템포 티미
-#   Temporal Rift -> 시간의 균열
-#   Terminus Tricks -> 종착점의 계략
-#   Tesla -> 테슬라
-#   The Black Box -> 블랙박스
-#   The Coin -> 동전 한 닢
-#   The First Trial -> 첫 번째 시련
-#   The First Winter -> 첫 번째 겨울
-#   The Gatekeeper -> 문지기
-#   The Harvester -> 수확자
-#   The Jailbreaker -> 탈옥범
-#   The Last Hero -> 최후의 영웅
-#   The Last Trial -> 마지막 시련
-#   The Mother Pancake -> 어머니 팬케이크
-#   The Power to Thrive -> 번성할 힘
-#   The Prime Generator -> 프라임 생성기
-#   The Puzzle Box -> 퍼즐 상자
-#   The Rock -> 더 록
-#   The Second Trial -> 두 번째 시련
-#   The Second Winter -> 두 번째 겨울
-#   The Third Winter -> 세 번째 겨울
-#   Thermal Runaway -> 열 폭주
-#   Thermal Throttler -> 열 조절기
-#   Tommy Tempo -> 토미 템포
-#   Tools of Creation -> 창조의 도구
-#   Tools of Cremation -> 화장의 도구
-#   Toxopid -> 톡소피드
-#   Traitorous Blood -> 배신의 피
-#   Treasure Trove -> 보물 창고
-#   Tripwire -> 인계철선
-#   Tyrant's Monocle -> 폭군의 외알 안경
-#   University -> 대학교
-#   Unlicensed Experimentation -> 무허가 실험
-#   Unreliable Narrator -> 믿을 수 없는 화자
-#   Unsecure System -> 비보안 시스템
-#   Vain Crystal -> 허영의 수정
-#   Wall of Bricks -> 벽돌 벽
-#   Wardrum Blob -> 워드럼 블롭
-#   Warhero Token -> 전쟁영웅 토큰
-#   Warhero Token Tag -> 전쟁영웅 토큰 인식표
-#   Wild System -> 야생 시스템
-#   Witness Value -> 가치를 보아라
-#   Worker -> 작업자
-#   Wormhole -> 웜홀
-#   Wrong-House Attacker -> 틀린집 공격수
-#   Yates -> 예이츠
-#   Yile's Virus -> 이러의 바이러스
-#   Yile, Acceleration Supremacist -> 가속 지상주의자 이러
-#   Zenith -> 천정
-#   Zephrys -> 제프리스
-#   Zero-Day -> 제로데이
-#   Zoomerbin Oomen -> 주머빈 우멘
-#   xxFreshJack -> xxFreshJack (kept)
 terms:
   types:
     "Unit": "유닛"
@@ -1269,3 +982,3925 @@ sentences:
   "You have that much less mana next turn": "다음 턴에 마나가 그만큼 줄어듭니다"
   "A Bound card is chained in your hand and can't be played until its turns run out": "속박된 카드는 손패에 묶여 있으며, 남은 턴이 다할 때까지 낼 수 없습니다"
   "Raise a card to its Radiant form. In hand or deck: cost unchanged, stats and text swap to the radiant form.": "카드를 광휘 형태로 올립니다. 손패나 덱에서는 비용은 그대로이고, 능력치와 텍스트가 광휘 형태로 바뀝니다."
+  "{card} joined {whose} Starship": "{card}: {whose} 우주선에 합류함"
+  "{card} left the fight": "{card}: 전투를 떠남"
+  "{pool} prevented {amount} damage to {target}": "{pool}: {target}에게 가는 피해 {amount} 방지함"
+  "{seat} cast {card}": "{seat}: {card} 시전"
+  "{seat} played {card}": "{seat}: {card} 냄"
+  "{target} was Frozen": "{target}: 빙결됨"
+  "Fills three unit zones side by side, and can't be in Defense Position. With GIGA it fills your whole side": "나란히 붙은 유닛 구역 세 칸을 차지하며, 수비 표시가 될 수 없습니다. 거대와 함께 있으면 내 진영 전체를 차지합니다"
+cards:
+  core-001:
+    name: "빅 D-펜더"
+  core-002:
+    name: "종차별주의자"
+  core-003:
+    name: "맞는집 수비수"
+  core-004:
+    name: "도박사 게리"
+  core-005:
+    name: "비축"
+  core-006:
+    name: "마나 우물"
+  core-007:
+    name: "보석코 스카라브"
+  core-008:
+    name: "미스터 바닐라"
+  core-009:
+    name: "불나방"
+  core-010:
+    name: "신속 충전"
+  core-011:
+    name: "템포 티미"
+  core-012:
+    name: "복제하는 고양이족"
+  core-013:
+    name: "Jlockeed 벌목기-10"
+  core-014:
+    name: "Jlockeed의 무기"
+  core-015:
+    name: "나와 토큰 씨"
+  core-016:
+    name: "청부 살인"
+  core-017:
+    name: "대홍수"
+  core-018:
+    name: "빵과 버터"
+  core-019:
+    name: "미드레인지의 위협"
+  core-020:
+    name: "선봉장"
+  core-021:
+    name: "훼방"
+  core-022:
+    name: "육식성 정육면체"
+  core-023:
+    name: "되풀이되는 꿈"
+  core-024:
+    name: "효율성 배당"
+  core-025:
+    name: "4마나 7/7"
+  core-026:
+    name: "반짝이는 젤리빈"
+  core-027:
+    name: "피에 물든 반짝이는 젤리빈"
+  core-028:
+    name: "짝퉁 테무 반짝이는 젤리빈"
+  core-029:
+    name: "거대 반짝이는 젤리빈"
+  core-030:
+    name: "기록관"
+  core-031:
+    name: "KY의 수학 방정식"
+  core-032:
+    name: "프리미엄 표범"
+  core-033:
+    name: "불안정한 복제 기계"
+  core-034:
+    name: "부수적 피해"
+  core-035:
+    name: "월식"
+  core-036:
+    name: "마법 먹통"
+  core-037:
+    name: "무덤 파는 자"
+  core-038:
+    name: "퀵스트라이커"
+  core-039:
+    name: "재활용 계획"
+  core-040:
+    name: "잊힌 자들의 메아리"
+  core-041:
+    name: "부끄러워양"
+  core-042:
+    name: "선택 교배"
+  core-043:
+    name: "큰 고양이족"
+  core-044:
+    name: "진실의 일격"
+  core-045:
+    name: "민첩한 결투가"
+  core-046:
+    name: "억제의 오라"
+  core-047:
+    name: "생명의 무화과"
+  core-048:
+    name: "5핵 컨트롤러"
+  core-049:
+    name: "스놈 버니 정신 지배"
+  core-050:
+    name: "K-Pop 광팬"
+  core-051:
+    name: "KY의 과외 선생님"
+  core-051-1:
+    name: "KY의 빈 공책"
+  core-052:
+    name: "실없는 사일러스"
+  core-053:
+    name: "리노"
+  core-054:
+    name: "스트라자"
+  core-055:
+    name: "용암 골렘"
+  core-056:
+    name: "질리악스"
+  core-057:
+    name: "KY 창조"
+  core-058:
+    name: "속공 토큰 농장"
+  core-059:
+    name: "편견 없는 이민 정책"
+  core-060:
+    name: "곰 꿀단지 함정"
+  core-061:
+    name: "편견 가득한 박사후연구원"
+  core-062:
+    name: "고양이족의 친구들"
+  core-063:
+    name: "성형수술"
+  core-064:
+    name: "영재 프로그램"
+  core-065:
+    name: "고뇌의 부적"
+  core-065-1:
+    name: "뾰족 베개"
+  core-066:
+    name: "더 록"
+  core-067:
+    name: "주머빈 우멘"
+  core-068:
+    name: "뒤틀린 흑마법사"
+  core-069:
+    name: "전투 소집"
+  core-070:
+    name: "앙심 품은 찌르기"
+  core-071:
+    name: "인턴 스티미"
+  core-072:
+    name: "추억에 잠기기"
+  core-073:
+    name: "원턴킬 방지 갑옷"
+  core-074:
+    name: "적응형 UI"
+  core-075:
+    name: "무한한 비축분"
+  core-076:
+    name: "꿈의 구장"
+  core-077:
+    name: "커버처 교수"
+  core-078:
+    name: "/전력투구"
+  core-079:
+    name: "쌍둥이 주문"
+  core-080:
+    name: "조고"
+  core-081:
+    name: "광휘의 성녀"
+  core-082:
+    name: "KY의 시련"
+  core-083:
+    name: "변환 작렬"
+  core-084:
+    name: "장기전"
+  core-085:
+    name: "무허가 실험"
+  core-086:
+    name: "\"미스\" 므르릉"
+  core-087:
+    name: "주머니 속 혼돈"
+  core-088:
+    name: "뒤틀린 황천"
+  core-089:
+    name: "시체 먹는 자"
+  core-090:
+    name: "슈퍼 바이러스 주사"
+  core-090-1:
+    name: "슈퍼 바이러스"
+  core-091:
+    name: "배부른 파우치"
+  core-092:
+    name: "고양이족 악당"
+  core-093:
+    name: "콤보 지수"
+  core-093-1:
+    name: "콤보 먹잇감"
+  core-094:
+    name: "겐의 탐욕"
+  core-095:
+    name: "혼돈의 부름 (코어 에디션)"
+  core-095-1:
+    name: "혼돈 골렘"
+  core-096:
+    name: "나의 졸"
+  core-097:
+    name: "제프리스"
+  core-098:
+    name: "영웅적 능력"
+  core-099:
+    name: "카드 제작"
+  core-100:
+    name: "끊임없는 공허"
+  core-t-rush:
+    name: "속공 토큰"
+  core-t-sheep:
+    name: "양 토큰"
+  core-t-felinor:
+    name: "고양이족 토큰"
+  core-t-bread:
+    name: "빵 토큰"
+  core-t-coin:
+    name: "동전 한 닢"
+  core-t-ghoul:
+    name: "구울 토큰"
+  classic-001:
+    name: "잊힌 클래식의 저주"
+  classic-002:
+    name: "책략가"
+  classic-003:
+    name: "치유의 책"
+  classic-004:
+    name: "팔란티르"
+  classic-005:
+    name: "테슬라"
+  classic-006:
+    name: "은폐한 발가락 분쇄자"
+  classic-007:
+    name: "인피니셉터"
+  classic-008:
+    name: "진퇴양난"
+  classic-009:
+    name: "소득세"
+  classic-010:
+    name: "추방"
+  classic-011:
+    name: "정신 붕괴"
+  classic-012:
+    name: "피의 책"
+  classic-013:
+    name: "지상군 투입"
+  classic-014:
+    name: "그림자 밟기"
+  classic-015:
+    name: "코 사냥꾼"
+  classic-016:
+    name: "불꽃의 책"
+  classic-017:
+    name: "마법 차단"
+  classic-018:
+    name: "시스템의 글리치"
+  classic-019:
+    name: "도마뱀의 숨결"
+  classic-020:
+    name: "처벌할 힘"
+  classic-021:
+    name: "터틀네이터"
+  classic-022:
+    name: "미드 러너"
+  classic-023:
+    name: "악마의 계약"
+  classic-024:
+    name: "지식의 책"
+  classic-025:
+    name: "시스템의 렉"
+  classic-026:
+    name: "신속한 뽑기"
+  classic-027:
+    name: "역병투성이 슬라임"
+  classic-028:
+    name: "다시 찾은 기운"
+  classic-029:
+    name: "급소 살해의 책"
+  classic-030:
+    name: "재활용"
+  classic-031:
+    name: "쿠키 길드"
+  classic-032:
+    name: "고양이족의 감정"
+  classic-033:
+    name: "조로"
+  classic-034:
+    name: "고대의 획득물"
+  classic-035:
+    name: "사전 준비"
+  classic-036:
+    name: "화상"
+  classic-037:
+    name: "마지막 환호"
+  classic-038:
+    name: "재키스탄 경매인"
+  classic-039:
+    name: "창궐"
+  classic-040:
+    name: "마인드 컨트롤 기술자"
+  classic-041:
+    name: "게임의 현주소"
+  classic-042:
+    name: "변이 독소"
+  classic-043:
+    name: "역병 핵폭탄"
+  classic-044:
+    name: "무덤에서 돌아온 자들"
+  classic-045:
+    name: "자연의 거인"
+  classic-046:
+    name: "신의 은총"
+  classic-047:
+    name: "반복되는 고양이족"
+  classic-048:
+    name: "고용된 새우"
+  classic-049:
+    name: "탐욕 방지 기계"
+  classic-050:
+    name: "공허방랑자"
+  classic-051:
+    name: "등골 브레이커"
+  classic-052:
+    name: "최후의 도박"
+  classic-053:
+    name: "역병 기어다니는 자"
+  classic-054:
+    name: "되감기"
+  classic-055:
+    name: "들불의 책"
+  classic-056:
+    name: "주문 폭군"
+  classic-057:
+    name: "잔상"
+  classic-058:
+    name: "공용 자원"
+  classic-059:
+    name: "역병 의사"
+  classic-060:
+    name: "총공세"
+  classic-061:
+    name: "역병 전파자 골리앗"
+  classic-062:
+    name: "살아있는 폭탄"
+  classic-063:
+    name: "농약 살포"
+  classic-064:
+    name: "말자하의 재활용기"
+  classic-065:
+    name: "비장의 카드"
+  classic-066:
+    name: "EU 스트라이커"
+  classic-067:
+    name: "고양이족 더듬이"
+  classic-068:
+    name: "작은 카드 로비스트"
+  classic-069:
+    name: "역병 돌격수"
+  classic-070:
+    name: "역병의 책"
+  classic-071:
+    name: "라인 포식자"
+  classic-072:
+    name: "대마법 차단"
+  classic-073:
+    name: "간호사 클리버"
+  classic-074:
+    name: "시체 농장"
+  classic-075:
+    name: "아르거스 땅"
+  classic-076:
+    name: "역병 전파자"
+  classic-077:
+    name: "마법 반대 원숭이"
+  classic-078:
+    name: "돌연변이 주문"
+  classic-079:
+    name: "위험한 주사위"
+  classic-080:
+    name: "빅 맥스"
+  classic-081:
+    name: "번성할 힘"
+  classic-082:
+    name: "양떼 인간"
+  classic-083:
+    name: "화염 창"
+  classic-084:
+    name: "봉쇄령"
+  classic-085:
+    name: "왜그토글 왕"
+  classic-086:
+    name: "겐"
+  classic-087:
+    name: "역병 성배"
+  classic-088:
+    name: "흡수 부대"
+  classic-089:
+    name: "폴 앨런의 유령"
+  classic-090:
+    name: "돌이킬 수 없는 깊이"
+  classic-t-glitch:
+    name: "글리치"
+  classicplus-001:
+    name: "파멸버섯"
+  classicplus-002:
+    name: "빗질버섯"
+  classicplus-003:
+    name: "수정헌법 제2조 뱀"
+  classicplus-004:
+    name: "주한 최대의 박쥐"
+  classicplus-005:
+    name: "가이 어택"
+  classicplus-006:
+    name: "틀린집 공격수"
+  classicplus-007:
+    name: "하우스"
+  classicplus-008:
+    name: "시들음의 폭풍"
+  classicplus-009:
+    name: "침묵"
+  classicplus-010:
+    name: "새 붕대"
+  classicplus-011:
+    name: "애니메이션 갑옷"
+  classicplus-012:
+    name: "어머니 팬케이크"
+  classicplus-012-1:
+    name: "포식"
+  classicplus-012-2:
+    name: "죽음의 부글거림"
+  classicplus-012-3:
+    name: "폭신한 손아귀"
+  classicplus-012-4:
+    name: "파우더 분사"
+  classicplus-012-5:
+    name: "와플 방지 껍질"
+  classicplus-012-6:
+    name: "얼어붙은 황무지"
+  classicplus-012-7:
+    name: "굶주린 자의 군단"
+  classicplus-012-8:
+    name: "서리뒤집개"
+  classicplus-013:
+    name: "엄마 바커"
+  classicplus-014:
+    name: "영원히&"
+  classicplus-015:
+    name: "속공 토큰 창조"
+  classicplus-016:
+    name: "속공 토큰 창조+"
+  classicplus-017:
+    name: "속공 토큰 창조++"
+  classicplus-018:
+    name: "귀 얇은 트리틀러"
+  classicplus-019:
+    name: "패배자 연맹"
+  classicplus-019-1:
+    name: "탑 패배자"
+  classicplus-019-2:
+    name: "정글 패배자"
+  classicplus-019-3:
+    name: "미드 패배자"
+  classicplus-019-4:
+    name: "서포터 패배자"
+  classicplus-019-5:
+    name: "바텀 패배자"
+  classicplus-020:
+    name: "버섯의 힘"
+  classicplus-021:
+    name: "소용돌이"
+  classicplus-022:
+    name: "핏빛 달"
+  classicplus-023:
+    name: "드롭쉬핑"
+  classicplus-024:
+    name: "조여드는 벽"
+  classicplus-025:
+    name: "영혼 사격"
+  classicplus-026:
+    name: "토미 템포"
+  classicplus-027:
+    name: "제프리스 광신"
+  classicplus-028:
+    name: "Nuestro hogar, nuestras tumbas"
+  classicplus-029:
+    name: "과거로 가는 차원문"
+  classicplus-030:
+    name: "고양이족 융합사"
+  classicplus-031:
+    name: "융합 연구소"
+  classicplus-032:
+    name: "이계의 제거술"
+  classicplus-032-1:
+    name: "마무리 일격"
+  classicplus-032-2:
+    name: "난투"
+  classicplus-032-3:
+    name: "칼날폭풍"
+  classicplus-033:
+    name: "상아탑"
+  classicplus-034:
+    name: "메모리 누수"
+  classicplus-035:
+    name: "롤백"
+  classicplus-036:
+    name: "뼈 창조"
+  classicplus-036-1:
+    name: "뼈 폭풍"
+  classicplus-037:
+    name: "전쟁북"
+  classicplus-038:
+    name: "솔라리우스"
+  classicplus-038-1:
+    name: "솔라리우스 프라임"
+  classicplus-039:
+    name: "책벌레"
+  classicplus-040:
+    name: "예산 배정"
+  classicplus-041:
+    name: "KY의 상수"
+  classicplus-042:
+    name: "KY의 시험"
+  classicplus-042-1:
+    name: "KY의 선물"
+  classicplus-043:
+    name: "AI 양산품"
+  classicplus-044:
+    name: "단순성 감사"
+  classicplus-045:
+    name: "복잡성 감사"
+  classicplus-046:
+    name: "고양이족 기수"
+  classicplus-046-1:
+    name: "고양이족 기수 프라임"
+  classicplus-047:
+    name: "조그의 상자"
+  classicplus-048:
+    name: "Jlockeed의 로비스트"
+  classicplus-049:
+    name: "제이 균류"
+  classicplus-050:
+    name: "적응형 성장"
+  classicplus-051:
+    name: "Jlockeed의 J15 전투기"
+  classicplus-052:
+    name: "Jlockeed의 영구 방위 계약"
+  classicplus-053:
+    name: "토큰의 책"
+  classicplus-054:
+    name: "책의 책"
+  classicplus-055:
+    name: "탐욕의 책"
+  classicplus-056:
+    name: "고통의 책"
+  classicplus-057:
+    name: "능력치의 책"
+  classicplus-058:
+    name: "과일 바구니"
+  classicplus-059:
+    name: "만능 사과"
+  classicplus-060:
+    name: "의사의 지시"
+  classicplus-061:
+    name: "방울 거품"
+  classicplus-062:
+    name: "KY의 파파야"
+  classicplus-063:
+    name: "과일나무"
+  classicplus-064:
+    name: "덤불 우적이"
+  classicplus-065:
+    name: "포도 세 알"
+  classicplus-065-1:
+    name: "썩은 포도"
+  classicplus-065-2:
+    name: "보통 포도"
+  classicplus-065-3:
+    name: "큰 포도"
+  classicplus-065-4:
+    name: "황금 포도"
+  classicplus-065-5:
+    name: "신화 포도"
+  classicplus-066:
+    name: "포도 덩굴"
+  classicplus-067:
+    name: "배"
+  classicplus-068:
+    name: "유기농 농산물"
+  classicplus-069:
+    name: "근육질 빌리"
+  classicplus-070:
+    name: "혼돈 기계"
+  classicplus-071:
+    name: "버프의 책"
+  classicplus-072:
+    name: "너프의 책"
+  classicplus-073:
+    name: "혼돈의 부름 (클래식 에디션)"
+  classicplus-073-1:
+    name: "클래식 골렘"
+  classicplus-074:
+    name: "두 걸음 전진 한 걸음 후퇴"
+  classicplus-075:
+    name: "J-리스 J-정글 EX-플로러"
+  classicplus-075-1:
+    name: "J-리스 J-정글 EX-플로러 팩"
+  classicplus-076:
+    name: "형제 라"
+  classicplus-076-1:
+    name: "형제 핑"
+  classicplus-077:
+    name: "진행 불가 방지책"
+  classicplus-078:
+    name: "Claude의 데이터센터"
+  classicplus-t-ai-01:
+    name: "도움이 되는 비서"
+  classicplus-t-ai-02:
+    name: "스케일링 법칙"
+  classicplus-t-ai-03:
+    name: "환각"
+  classicplus-t-ai-04:
+    name: "생각의 사슬"
+  classicplus-t-ai-05:
+    name: "자동 완성"
+  classicplus-t-ai-06:
+    name: "데이터센터 화재"
+  classicplus-t-ai-07:
+    name: "정렬 세금"
+  classicplus-t-ai-08:
+    name: "요청 한도"
+  classicplus-t-ai-09:
+    name: "거부"
+  classicplus-t-ai-10:
+    name: "미세 조정"
+  meditative-001:
+    name: "방해하는 방해꾼"
+  meditative-002:
+    name: "날뛰는 코뿔소"
+  meditative-003:
+    name: "Jlock워크 기계"
+  meditative-004:
+    name: "과즙 가득 금귤 멜론"
+  meditative-005:
+    name: "천 번 베기"
+  meditative-006:
+    name: "난 별로야"
+  meditative-007:
+    name: "자기 성찰"
+  meditative-008:
+    name: "정상에 오르기"
+  meditative-009:
+    name: "공동 신고"
+  meditative-010:
+    name: "이중 계산"
+  meditative-011:
+    name: "더블헤더"
+  meditative-012:
+    name: "공포 조장꾼"
+  meditative-013:
+    name: "개틀링 완두"
+  meditative-014:
+    name: "소수 시간대"
+  meditative-015:
+    name: "냄새나는 스티븐"
+  meditative-016:
+    name: "트렌풀 책략꾼"
+  meditative-017:
+    name: "진짜 카드 제작"
+  meditative-018:
+    name: "탐험12"
+  meditative-019:
+    name: "탐험123"
+  meditative-019-1:
+    name: "시간의 균열"
+  meditative-020:
+    name: "게임 미학화"
+  meditative-021:
+    name: "API 키 피싱"
+  meditative-022:
+    name: "심리전"
+  meditative-022-1:
+    name: "정신 강화"
+  meditative-023:
+    name: "골리 밥 하우디"
+  meditative-024:
+    name: "변이"
+  meditative-025:
+    name: "푸른 눈의 백고양이족"
+  meditative-026:
+    name: "또 다른 운명"
+  meditative-027:
+    name: "클립 따는 변호사"
+  meditative-028:
+    name: "셰이드-아이리스"
+  meditative-028-1:
+    name: "고대의 저주"
+  meditative-029:
+    name: "금단의 공장"
+  meditative-030:
+    name: "변덕스러운 E-아깽이"
+  meditative-030-1:
+    name: "사랑의 폭탄"
+  meditative-031:
+    name: "지휘자"
+  meditative-032:
+    name: "영혼만은 中国"
+  meditative-033:
+    name: "学校 첫날"
+  meditative-034:
+    name: "高考"
+  meditative-035:
+    name: "RCTA (중국)"
+  meditative-036:
+    name: "중국 펩타이드"
+  meditative-037:
+    name: "병에 담긴 중국"
+  meditative-038:
+    name: "H1B 인쇄기"
+  meditative-039:
+    name: "赌石 중독자"
+  meditative-039-1:
+    name: "길한 바위"
+  meditative-039-2:
+    name: "비취"
+  meditative-039-3:
+    name: "꽝"
+  meditative-039-4:
+    name: "붉은 비취"
+  meditative-039-5:
+    name: "비취 미녀"
+  meditative-039-6:
+    name: "우주 비취"
+  meditative-040:
+    name: "풍수"
+  meditative-041:
+    name: "중국 밀수꾼"
+  meditative-042:
+    name: "중국 벼룩시장"
+  meditative-043:
+    name: "중국 비취 시장"
+  meditative-044:
+    name: "중국 비취 우물"
+  meditative-045:
+    name: "지식 파괴자"
+  meditative-045-1:
+    name: "지식 파괴자 프라임"
+  meditative-046:
+    name: "지능 창조"
+  meditative-047:
+    name: "饕餮"
+  meditative-048:
+    name: "평온"
+  meditative-049:
+    name: "YileGPT"
+  meditative-049-1:
+    name: "YileGPT 프라임"
+  meditative-049-2:
+    name: "이러의 바이러스"
+  meditative-049-3:
+    name: "AI 여자친구"
+  meditative-050:
+    name: "중국 기술"
+  meditative-051:
+    name: "데빈 봇"
+  meditative-052:
+    name: "경제 불안"
+  meditative-053:
+    name: "환생 프레스티지"
+  meditative-054:
+    name: "돈 찍는 기계"
+  meditative-055:
+    name: "용과"
+  meditative-056:
+    name: "하우스 파티"
+  meditative-057:
+    name: "클립 따는 크리티컬"
+  meditative-058:
+    name: "영원한 후배"
+  meditative-059:
+    name: "영원한 선배"
+  meditative-060:
+    name: "사절"
+  meditative-061:
+    name: "준 주스장수"
+  meditative-062:
+    name: "소규모 신병 모집"
+  meditative-063:
+    name: "즈나리의 해골"
+  meditative-064:
+    name: "배신의 피"
+  meditative-065:
+    name: "열쇠지기 키너스"
+  meditative-066:
+    name: "이글거리는 전쟁 도끼"
+  meditative-067:
+    name: "자아를 가진 고양이 귀"
+  meditative-068:
+    name: "캣닢"
+  meditative-069:
+    name: "마에스트로"
+  meditative-070:
+    name: "난 너의 파멸이 될 거다"
+  meditative-070-1:
+    name: "준비… 난"
+  meditative-071:
+    name: "파레토 최적"
+  meditative-071-1:
+    name: "지팡이"
+  meditative-072:
+    name: "추방술사"
+  meditative-073:
+    name: "판금 포장공"
+  meditative-074:
+    name: "몬타냐 거인"
+  meditative-075:
+    name: "끝없이 자라는 나무"
+  meditative-076:
+    name: "죽기 살기"
+  meditative-077:
+    name: "대량 부스터"
+  meditative-078:
+    name: "서양 없는 명령"
+  meditative-079:
+    name: "KY의 손길이 닿은"
+  meditative-080:
+    name: "알루네스"
+  meditative-081:
+    name: "망자의 패"
+  meditative-082:
+    name: "메디나 보급관"
+  meditative-083:
+    name: "메디나 집행자"
+  meditative-084:
+    name: "변동성"
+  meditative-085:
+    name: "플레이테스터"
+  meditative-086:
+    name: "시장 메디나모거"
+  meditative-087:
+    name: "토템 태치스"
+  meditative-088:
+    name: "진정한 양"
+  meditative-089:
+    name: "즐라르나"
+  meditative-090:
+    name: "주문 바구니"
+  meditative-091:
+    name: "질풍신속"
+  meditative-091-1:
+    name: "질풍분노 프라임"
+  meditative-092:
+    name: "유난"
+  meditative-093:
+    name: "자라나는 고양이족"
+  meditative-093-1:
+    name: "자라나는 고양이족 선배"
+  meditative-093-2:
+    name: "자라나는 고양이족 대선배"
+  meditative-093-3:
+    name: "자라나는 고양이족 만년 졸업반"
+  meditative-094:
+    name: "줄어드는 고양이족"
+  meditative-095:
+    name: "혼돈의 부름 (명상 에디션)"
+  meditative-095-1:
+    name: "중국 골렘"
+  meditative-096:
+    name: "명상 여행"
+  meditative-096-1:
+    name: "여행 완료"
+  meditative-097:
+    name: "Jlockeed의 사악한 설계도"
+  meditative-097-1:
+    name: "빈 땅"
+  meditative-097-2:
+    name: "소원의 우물"
+  meditative-097-3:
+    name: "학교"
+  meditative-097-4:
+    name: "대형 교회"
+  meditative-097-5:
+    name: "벙커"
+  meditative-097-6:
+    name: "대학교"
+  meditative-097-7:
+    name: "만리장성"
+  meditative-097-8:
+    name: "감옥"
+  meditative-097-9:
+    name: "Jlockeed 본사"
+  meditative-098:
+    name: "결판"
+  meditative-099:
+    name: "편집증"
+  meditative-100:
+    name: "기름쟁이"
+  meditative-101:
+    name: "가챠 중독자"
+  meditative-102:
+    name: "캣보이 메이드 SSR+"
+  meditativeplus-001:
+    name: "밥의 계획"
+  meditativeplus-001-1:
+    name: "베이스캠프"
+  meditativeplus-001-2:
+    name: "스파 데이"
+  meditativeplus-001-3:
+    name: "창고 세일"
+  meditativeplus-001-4:
+    name: "하체 운동 날"
+  meditativeplus-001-5:
+    name: "별자리표"
+  meditativeplus-001-6:
+    name: "정지장"
+  meditativeplus-002:
+    name: "북미 기술"
+  meditativeplus-003:
+    name: "경이로운 마법봉"
+  meditativeplus-004:
+    name: "Jlockeed의 보급품 투하"
+  meditativeplus-005:
+    name: "영혼의 채찍"
+  meditativeplus-006:
+    name: "피꽃"
+  meditativeplus-007:
+    name: "생명 마법사"
+  meditativeplus-008:
+    name: "대마법사"
+  meditativeplus-009:
+    name: "마법 증폭기"
+  meditativeplus-010:
+    name: "메디나 사기꾼"
+  meditativeplus-011:
+    name: "살아있는 마나 물약"
+  meditativeplus-012:
+    name: "살아있는 방어 물약"
+  meditativeplus-013:
+    name: "살아있는 생명 물약"
+  meditativeplus-014:
+    name: "물약 주머니"
+  meditativeplus-015:
+    name: "물약의 책"
+  meditativeplus-016:
+    name: "자자쿠스"
+  meditativeplus-016-1:
+    name: "자자쿠스 프라임"
+  meditativeplus-017:
+    name: "개떼 공격"
+  meditativeplus-018:
+    name: "생각 외주"
+  meditativeplus-019:
+    name: "꼬질꼬질한 장갑"
+  meditativeplus-020:
+    name: "KY의 경시대회"
+  meditativeplus-020-1:
+    name: "꼬마 케니"
+  meditativeplus-021:
+    name: "화합의 정령"
+  meditativeplus-022:
+    name: "산꼭대기 정원"
+  meditativeplus-023:
+    name: "어마어마한 엘더베리"
+  meditativeplus-024:
+    name: "밥, 위스콘신 최강의 병사"
+  meditativeplus-025:
+    name: "KY의 직감"
+  meditativeplus-026:
+    name: "연습장"
+  stinkyscape-001:
+    name: "냉동 광선"
+  stinkyscape-002:
+    name: "절대영도"
+  stinkyscape-003:
+    name: "유성"
+  stinkyscape-004:
+    name: "올리비안 평야"
+  stinkyscape-004-1:
+    name: "작별"
+  stinkyscape-004-2:
+    name: "KY의 마지막 시험"
+  stinkyscape-004-3:
+    name: "사건의 지평선"
+  stinkyscape-004-4:
+    name: "유언"
+  stinkyscape-004-5:
+    name: "1대1 최종 목적지"
+  stinkyscape-004-6:
+    name: "대붕괴"
+  stinkyscape-005:
+    name: "가면 벗은 피학증"
+  stinkyscape-006:
+    name: "타일란트"
+  stinkyscape-007:
+    name: "세기의 강도질"
+  stinkyscape-008:
+    name: "로즈마리 트리스킷 창조"
+  stinkyscape-008-1:
+    name: "로즈마리 트리스킷"
+  stinkyscape-009:
+    name: "딱지 떼기"
+  stinkyscape-010:
+    name: "이계의 인내"
+  stinkyscape-010-1:
+    name: "내면의 열정"
+  stinkyscape-010-2:
+    name: "천상의 정신"
+  stinkyscape-010-3:
+    name: "신의 권능: 보호막"
+  stinkyscape-011:
+    name: "이계의 마법"
+  stinkyscape-011-1:
+    name: "얼음 화살"
+  stinkyscape-011-2:
+    name: "신비한 화살"
+  stinkyscape-011-3:
+    name: "불기둥"
+  stinkyscape-012:
+    name: "이계의 악몽"
+  stinkyscape-012-1:
+    name: "어둠의 권능: 죽음"
+  stinkyscape-012-2:
+    name: "어둠의 권능: 고통"
+  stinkyscape-012-3:
+    name: "영혼의 절규"
+  stinkyscape-013:
+    name: "질식의 구름"
+  stinkyscape-014:
+    name: "젬파이어의 팔"
+  stinkyscape-015:
+    name: "아르르 아르르 수호자"
+  stinkyscape-016:
+    name: "영겁의 지팡이"
+  stinkyscape-017:
+    name: "봉인된 함선 대장장이"
+  stinkyscape-018:
+    name: "모방된 도구성"
+  stinkyscape-018-1:
+    name: "멜키오르"
+  stinkyscape-018-2:
+    name: "발타자르"
+  stinkyscape-018-3:
+    name: "카스파르"
+  stinkyscape-019:
+    name: "봉인된 우주성"
+  stinkyscape-020:
+    name: "티낵 트래브"
+  stinkyscape-021:
+    name: "달베리"
+  stinkyscape-022:
+    name: "개틴서"
+  stinkyscape-023:
+    name: "워프 교란기"
+  stinkyscape-024:
+    name: "워프 교란기 II"
+  stinkyscape-025:
+    name: "KY의 술수학"
+  stinkyscape-026:
+    name: "졸라케스"
+  stinkyscape-027:
+    name: "드론 코어 I"
+  stinkyscape-028:
+    name: "드론 코어 II"
+  stinkyscape-029:
+    name: "드론 코어 III"
+  stinkyscape-030:
+    name: "드론 코어 IV"
+  stinkyscape-031:
+    name: "드론 코어 V"
+  stinkyscape-032:
+    name: "드론 코어 VI"
+  stinkyscape-033:
+    name: "드론 코어 VII"
+  stinkyscape-034:
+    name: "드론 코어 VIII"
+  stinkyscape-035:
+    name: "드론 코어 IX"
+  stinkyscape-036:
+    name: "드론 코어 X"
+  stinkyscape-037:
+    name: "크우즈카"
+  stinkyscape-038:
+    name: "보호막 증폭기"
+  stinkyscape-039:
+    name: "나르코르 프로젝트"
+  stinkyscape-040:
+    name: "독 캡슐"
+  stinkyscape-041:
+    name: "드론 동조자"
+  stinkyscape-042:
+    name: "코어 연구원"
+  stinkyscape-043:
+    name: "치유 캡슐"
+  stinkyscape-044:
+    name: "위대한 클립 이론 I"
+  stinkyscape-045:
+    name: "드론 사령관"
+  stinkyscape-046:
+    name: "일주기 반자동기"
+  stinkyscape-047:
+    name: "일주기 전자동기"
+  stinkyscape-048:
+    name: "초경량 섀시"
+  stinkyscape-049:
+    name: "우주 기뢰"
+  stinkyscape-050:
+    name: "빔 mk3"
+  stinkyscape-051:
+    name: "연발포 mk3"
+  stinkyscape-052:
+    name: "대포 mk3"
+  stinkyscape-053:
+    name: "대공포 mk3"
+  stinkyscape-054:
+    name: "빔 mk4"
+  stinkyscape-055:
+    name: "연발포 mk4"
+  stinkyscape-056:
+    name: "대포 mk4"
+  stinkyscape-057:
+    name: "대공포 mk4"
+  stinkyscape-058:
+    name: "빔 mk5"
+  stinkyscape-059:
+    name: "연발포 mk5"
+  stinkyscape-060:
+    name: "대포 mk5"
+  stinkyscape-061:
+    name: "대공포 mk5"
+  stinkyscape-062:
+    name: "채굴기 mk1"
+  stinkyscape-063:
+    name: "채굴기 mk2"
+  stinkyscape-064:
+    name: "채굴기 mk3"
+  stinkyscape-065:
+    name: "채굴기 mk4"
+  stinkyscape-066:
+    name: "채굴기 mk5"
+  stinkyscape-067:
+    name: "견인 광선"
+  stinkyscape-068:
+    name: "스트라토스"
+  stinkyscape-069:
+    name: "팰컨"
+  stinkyscape-070:
+    name: "즈조스"
+  stinkyscape-071:
+    name: "아조스"
+  stinkyscape-072:
+    name: "파라곤 mk1"
+  stinkyscape-073:
+    name: "파라곤 mk2"
+  stinkyscape-074:
+    name: "파라곤-X"
+  stinkyscape-075:
+    name: "오소리"
+  stinkyscape-076:
+    name: "벌꿀오소리"
+  stinkyscape-077:
+    name: "유마"
+  stinkyscape-078:
+    name: "오자크"
+  stinkyscape-079:
+    name: "오르카"
+  stinkyscape-080:
+    name: "은하"
+  stinkyscape-081:
+    name: "래딕스"
+  stinkyscape-082:
+    name: "팔랑크스"
+  stinkyscape-083:
+    name: "헤일로"
+  stinkyscape-084:
+    name: "동력 전지"
+  stinkyscape-084-1:
+    name: "고철 조각"
+  stinkyscape-085:
+    name: "프로토타입-X1"
+  stinkyscape-086:
+    name: "프로토타입-X2"
+  stinkyscape-087:
+    name: "시바 1"
+  stinkyscape-088:
+    name: "시바 2"
+  stinkyscape-089:
+    name: "향신료"
+  stinkyscape-090:
+    name: "후방 연소기"
+  stinkyscape-091:
+    name: "번식체의 말벌"
+  stinkyscape-092:
+    name: "번식체의 왕말벌"
+  stinkyscape-093:
+    name: "수리 나노봇"
+  stinkyscape-094:
+    name: "티맥 트래브"
+  stinkyscape-095:
+    name: "진영: 선봉 연합"
+  stinkyscape-096:
+    name: "오션 쓰나미"
+  stinkyscape-097:
+    name: "소행성대"
+  stinkyscape-098:
+    name: "선체 강화기"
+  stinkyscape-099:
+    name: "금지어"
+  stinkyscape-100:
+    name: "철갑탄"
+  stinkyscape-101:
+    name: "과부하 구동 모듈"
+  stinkyscape-102:
+    name: "금지어의 책"
+  stinkyscape-103:
+    name: "빅실"
+  stinkyscape-104:
+    name: "반사 장갑판"
+  stinkyscape-105:
+    name: "디스인티그렉스"
+  stinkyscape-106:
+    name: "워프장 증폭기"
+  stinkyscape-107:
+    name: "RR-5000"
+  stinkyscape-108:
+    name: "트릴라 3"
+  stinkyscape-109:
+    name: "xxFreshJack"
+  stinkyscape-110:
+    name: "아이크우즈키"
+  stinkyscape-111:
+    name: "쇼크웨이브447"
+  stinkyscape-112:
+    name: "입사 지원서"
+  stinkyscape-112-1:
+    name: "급여"
+  stinkyscape-113:
+    name: "아주 멋쟁이 청년"
+  stinkyscape-114:
+    name: "북극 성채"
+  stinkyscape-115:
+    name: "스콘보이"
+  stinkyscape-116:
+    name: "메가베이스"
+  stinkyscape-117:
+    name: "핵심 시스템"
+  stinkyscape-118:
+    name: "보안 시스템"
+  stinkyscape-119:
+    name: "비보안 시스템"
+  stinkyscape-120:
+    name: "야생 시스템"
+  stinkyscape-121:
+    name: "시스템 도면"
+  stinkyscape-122:
+    name: "흡혈탄"
+  stinkyscape-123:
+    name: "고쿠게인스"
+  stinkyscape-124:
+    name: "Jlockeed의 조선 보조금"
+  stinkyscape-125:
+    name: "Jlockeed의 우주 경쟁 선전물"
+  stinkyscape-126:
+    name: "Jlockeed의 영구 조달 로비"
+  stinkyscape-127:
+    name: "Jlockeed의 공성 전차"
+  stinkyscape-128:
+    name: "Jlockeed의 야마토 포"
+  stinkyscape-129:
+    name: "Jlockeed의 미사일 포드"
+  stinkyscape-130:
+    name: "Jlockeed의 우주선 개조 계획"
+  stinkyscape-131:
+    name: "우주 경쟁 부양책"
+  stinkyscape-132:
+    name: "방어 수정"
+  stinkyscape-133:
+    name: "울트라 축전기"
+  stinkyscape-134:
+    name: "고양이족 격리실"
+  stinkyscape-135:
+    name: "자루에 담기"
+  stinkyscape-135-1:
+    name: "자루"
+  stinkyscape-136:
+    name: "마법 모듈"
+  stinkyscape-137:
+    name: "우주 함대 사령관"
+  stinkyscape-137-1:
+    name: "육상 교리"
+  stinkyscape-137-2:
+    name: "해상 교리"
+  stinkyscape-137-3:
+    name: "공중 교리"
+  stinkyscape-137-4:
+    name: "우주 교리"
+  stinkyscape-138:
+    name: "주머니 속 펩타이드"
+  stinkyscape-139:
+    name: "웜홀"
+  stinkyscape-140:
+    name: "속공 토큰 발사기"
+  stinkyscape-141:
+    name: "과일 발사기"
+  stinkyscape-142:
+    name: "비취 발사기"
+  stinkyscape-143:
+    name: "책 발사기"
+  stinkyscape-144:
+    name: "이륙 준비"
+  stinkyscape-145:
+    name: "육체 강화"
+  stinkyscape-146:
+    name: "순간 냉동"
+  stinkyscape-147:
+    name: "IN33DH3"
+  stinkyscape-147-1:
+    name: "IN33DH3 프라임"
+  stinkyscape-147-2:
+    name: "워드럼 블롭"
+  stinkyscape-148:
+    name: "알테란 리치"
+  stinkyscape-148-1:
+    name: "우주의 끝"
+  stinkyscape-149:
+    name: "와일다르"
+  stinkyscape-150:
+    name: "혼돈의 부름 (스팅키 에디션)"
+  stinkyscape-150-1:
+    name: "Stinkyscape 골렘"
+  stinkyscape-151:
+    name: "혼돈의 부름 (스케이프 에디션)"
+  stinkyscape-152:
+    name: "성역"
+  stinkyscape-153:
+    name: "지원금 수표"
+  stinkyscape-154:
+    name: "파멸의 주사위"
+  stinkyscape-155:
+    name: "혜성 충돌"
+  stinkyscape-156:
+    name: "촉매 혜성"
+  stinkyscape-157:
+    name: "건틀릿"
+  stinkyscape-158:
+    name: "스트라토스 떼"
+  stinkyscape-159:
+    name: "진영: ETHICS"
+  stinkyscape-160:
+    name: "진영: 황금 협약"
+  stinkyscape-161:
+    name: "진영: 페가수스"
+  stinkyscape-162:
+    name: "진영: 스타점퍼 코어"
+  stinkyscape-163:
+    name: "충성 맹세"
+  stinkyscape-164:
+    name: "신디케이트"
+  stinkyscape-165:
+    name: "노동조합"
+  stinkyscape-166:
+    name: "탐사선 mk1"
+  stinkyscape-167:
+    name: "탐사선 mk2"
+  stinkyscape-168:
+    name: "드론 격납고"
+  stinkyscape-169:
+    name: "초소형 소행성"
+  stinkyscape-170:
+    name: "중형 소행성"
+  stinkyscape-171:
+    name: "대형 소행성"
+  stinkyscape-172:
+    name: "초대형 소행성"
+  stinkyscape-173:
+    name: "버려진 향신료 탑"
+  stinkyscape-174:
+    name: "아에렐렛"
+  stinkyscape-175:
+    name: "서리 모듈"
+  stinkyscape-176:
+    name: "선제 타격"
+  stinkyscape-177:
+    name: "은폐 모듈"
+  stinkyscape-t-dormant-starship:
+    name: "휴면 우주선"
+  stinkyscape-t-drone-interceptor:
+    name: "드론 요격기"
+  stinkyscape-t-drone-corvette:
+    name: "드론 초계함"
+  stinkyscape-t-shield-layer:
+    name: "드론 전함 (보호막 층)"
+  stinkyscape-t-propagation-layer:
+    name: "드론 전함 (번식 층)"
+  stinkyscape-t-meltdown-layer:
+    name: "드론 전함 (멜트다운 층)"
+  stinkyscape-t-drone-core-xxx:
+    name: "드론 코어 XXX"
+  stinkyscape-t-map-to-the-ancient-fleet:
+    name: "고대 함대로 가는 지도"
+  stinkyscape-t-reknite:
+    name: "레크나이트"
+  stinkyscape-t-korrelite:
+    name: "코렐라이트"
+  stinkyscape-t-gellium:
+    name: "겔륨"
+  stinkyscape-t-axnit:
+    name: "악스니트"
+  stinkyscape-t-narcor:
+    name: "나르코르"
+  stinkyscape-t-red-narcor:
+    name: "붉은 나르코르"
+  stinkyscape-t-anomaly-found:
+    name: "이상 현상 발견!"
+  stinkyscape-t-ai-01:
+    name: "호위 프로토콜"
+  stinkyscape-t-ai-02:
+    name: "채굴 서브루틴"
+  stinkyscape-t-ai-03:
+    name: "경로 최적화기"
+  stinkyscape-t-ai-04:
+    name: "예측 보호막"
+  stinkyscape-t-ai-05:
+    name: "발사 순서 제어기"
+  stinkyscape-t-ai-06:
+    name: "탐사선 중계기"
+  stinkyscape-t-ai-07:
+    name: "전투 서브루틴"
+  stinkyscape-t-ai-08:
+    name: "드론 업링크"
+  stinkyscape-t-ai-09:
+    name: "허니팟"
+  stinkyscape-t-ai-10:
+    name: "인양 프로토콜"
+  traininggrounds-001:
+    name: "뾰족 스티븐"
+  traininggrounds-002:
+    name: "개인 트레이너"
+  traininggrounds-003:
+    name: "조장"
+  traininggrounds-004:
+    name: "돌주먹 오우거"
+  traininggrounds-005:
+    name: "미드의 위협"
+  traininggrounds-006:
+    name: "태양의 선택을 받은 자"
+  traininggrounds-007:
+    name: "달의 선택을 받은 자"
+  traininggrounds-008:
+    name: "몽둥이꾼"
+  traininggrounds-009:
+    name: "약탈자"
+  traininggrounds-010:
+    name: "칼날 부채"
+  traininggrounds-011:
+    name: "쿵쿵이"
+  traininggrounds-012:
+    name: "요새화"
+  traininggrounds-013:
+    name: "폭발의 덫"
+  traininggrounds-014:
+    name: "폭발의 룬"
+  traininggrounds-015:
+    name: "바쁘다 바빠"
+  traininggrounds-016:
+    name: "천상의 소환사"
+  traininggrounds-017:
+    name: "불타는 고양이족"
+  traininggrounds-018:
+    name: "단검 곡예사"
+  traininggrounds-019:
+    name: "추가 배급"
+  traininggrounds-020:
+    name: "모병 포스터"
+  traininggrounds-021:
+    name: "불꽃의 토템"
+  traininggrounds-022:
+    name: "오른팔 고양이족"
+  traininggrounds-023:
+    name: "네 배로 불어나는 고양이족"
+  traininggrounds-024:
+    name: "골리앗 상황"
+  traininggrounds-025:
+    name: "트리고르"
+  traininggrounds-026:
+    name: "추방의 길"
+  traininggrounds-027:
+    name: "희망찬 젤리빈"
+  traininggrounds-028:
+    name: "서양인"
+  traininggrounds-029:
+    name: "동양인"
+  traininggrounds-030:
+    name: "수문"
+  traininggrounds-031:
+    name: "레벨 업!"
+  traininggrounds-032:
+    name: "헌신적인 보호자"
+  traininggrounds-033:
+    name: "게릴라 고양이족"
+  traininggrounds-034:
+    name: "공룡 사이즈"
+  traininggrounds-035:
+    name: "시체 재활용기"
+  traininggrounds-036:
+    name: "훈련용 허수아비"
+  traininggrounds-037:
+    name: "강령회"
+  traininggrounds-038:
+    name: "튜토리얼 마스터"
+  traininggrounds-039:
+    name: "혼돈의 부름 (훈련장 에디션)"
+  traininggrounds-039-1:
+    name: "훈련장 골렘"
+  traininggrounds-040:
+    name: "괴츠만 게임 디자인"
+  traininggrounds-041:
+    name: "유산: 종차별주의자"
+  traininggrounds-042:
+    name: "유산: 비축"
+  traininggrounds-043:
+    name: "유산: 미스터 바닐라"
+  traininggrounds-044:
+    name: "유산: 복제하는 고양이족"
+  traininggrounds-045:
+    name: "유산: Jlockeed의 무기"
+  traininggrounds-046:
+    name: "유산: 청부 살인"
+  traininggrounds-047:
+    name: "유산: 미드레인지의 위협"
+  traininggrounds-048:
+    name: "유산: Jlockeed 벌목기-10"
+  traininggrounds-049:
+    name: "유산: 되풀이되는 꿈"
+  traininggrounds-050:
+    name: "유산: 반짝이는 젤리빈"
+  traininggrounds-051:
+    name: "유산: 큰 고양이족"
+  traininggrounds-052:
+    name: "유산: 스놈 버니 정신 지배"
+  traininggrounds-053:
+    name: "유산: 편견 가득한 박사후연구원"
+  traininggrounds-054:
+    name: "유산: 더 록"
+  traininggrounds-055:
+    name: "유산: 추억에 잠기기"
+  traininggrounds-056:
+    name: "유산: 시체 먹는 자"
+  traininggrounds-057:
+    name: "유산: 재활용 계획"
+  traininggrounds-058:
+    name: "유산: 진실의 일격"
+  traininggrounds-059:
+    name: "유산: 생명의 무화과"
+  traininggrounds-060:
+    name: "유산: 속공 토큰 농장"
+  stinkyscapeplus-001:
+    name: "스타프루트"
+  stinkyscapeplus-002:
+    name: "외로운 방랑자"
+  stinkyscapeplus-003:
+    name: "고등 진화체"
+  stinkyscapeplus-004:
+    name: "예이츠 교수"
+  stinkyscapeplus-004-1:
+    name: "예이츠 교수 프라임"
+  stinkyscapeplus-005:
+    name: "딩글베리 드로트"
+  stinkyscapeplus-006:
+    name: "와인스 맥치즈"
+  stinkyscapeplus-006-1:
+    name: "고급 발효 포도"
+  stinkyscapeplus-006-2:
+    name: "구린내 치즈"
+  stinkyscapeplus-007:
+    name: "피의 결속자"
+  stinkyscapeplus-008:
+    name: "드론 조립기 mk3"
+  stinkyscapeplus-009:
+    name: "드론 조립기 mk4"
+  stinkyscapeplus-010:
+    name: "드론 조립기 mk5"
+  stinkyscapeplus-011:
+    name: "에너지 부스터"
+  stinkyscapeplus-012:
+    name: "보호막 부스터"
+  stinkyscapeplus-013:
+    name: "보호막 수리기"
+  stinkyscapeplus-014:
+    name: "선체 수리기 mk1"
+  stinkyscapeplus-015:
+    name: "선체 수리기 mk2"
+  stinkyscapeplus-016:
+    name: "서보 가속기"
+  stinkyscapeplus-017:
+    name: "스무디"
+  stinkyscapeplus-018:
+    name: "대형 스무디"
+  stinkyscapeplus-019:
+    name: "정상화 모듈"
+  stinkyscapeplus-020:
+    name: "B-패치"
+  stinkyscapeplus-021:
+    name: "Jlockeed 벌목기-12"
+  stinkyscapeplus-022:
+    name: "냉각수"
+  stinkyscapeplus-023:
+    name: "거대화"
+  stinkyscapeplus-024:
+    name: "강제 번식"
+  stinkyscapeplus-025:
+    name: "스놈 버니"
+  stinkyscapeplus-026:
+    name: "Jlockeed의 끝나지 않는 전쟁"
+  stinkyscapeplus-026-1:
+    name: "징집병"
+  stinkyscapeplus-027:
+    name: "가르강튀아"
+  stinkyscapeplus-027-1:
+    name: "임프"
+  stinkyscapeplus-028:
+    name: "좀비 상자"
+  stinkyscapeplus-029:
+    name: "그라인더 베테랑"
+  stinkyscapeplus-030:
+    name: "그래, 나 전쟁 영웅이다"
+  stinkyscapeplus-031:
+    name: "영혼 읽기"
+  stinkyscapeplus-032:
+    name: "Z-패치"
+  stinkyscapeplus-033:
+    name: "진정한 보수주의자"
+  stinkyscapeplus-034:
+    name: "네오콘"
+  stinkyscapeplus-035:
+    name: "스캐터"
+  stinkyscapeplus-036:
+    name: "듀오"
+  stinkyscapeplus-037:
+    name: "스코치"
+  stinkyscapeplus-038:
+    name: "아크"
+  stinkyscapeplus-039:
+    name: "마인더스트리얼 크로스오버"
+  stinkyscapeplus-040:
+    name: "멘더"
+  stinkyscapeplus-041:
+    name: "수리 투사기"
+  stinkyscapeplus-042:
+    name: "역장 투사기"
+  stinkyscapeplus-043:
+    name: "세그먼트"
+  stinkyscapeplus-044:
+    name: "폭발 화합물"
+  stinkyscapeplus-045:
+    name: "서지 합금"
+  stinkyscapeplus-046:
+    name: "위상 직물"
+  stinkyscapeplus-047:
+    name: "플라스타늄"
+  stinkyscapeplus-048:
+    name: "토륨"
+  stinkyscapeplus-049:
+    name: "메타글라스"
+  stinkyscapeplus-050:
+    name: "흑연"
+  stinkyscapeplus-051:
+    name: "나를 묶는 사슬"
+  stinkyscapeplus-052:
+    name: "에어블라스트 드릴"
+  stinkyscapeplus-053:
+    name: "레이저 드릴"
+  stinkyscapeplus-054:
+    name: "공압 드릴"
+  stinkyscapeplus-055:
+    name: "토륨 원자로"
+  stinkyscapeplus-056:
+    name: "충돌 반응로"
+  stinkyscapeplus-057:
+    name: "위상 직조기"
+  stinkyscapeplus-058:
+    name: "위상 컨베이어"
+  stinkyscapeplus-059:
+    name: "매스 드라이버"
+  stinkyscapeplus-060:
+    name: "라디"
+  stinkyscapeplus-061:
+    name: "자야드"
+  stinkyscapeplus-061-1:
+    name: "샤와르마 법"
+  stinkyscapeplus-062:
+    name: "과부하 투사기"
+  stinkyscapeplus-063:
+    name: "과부하 돔"
+  stinkyscapeplus-064:
+    name: "서지 벽"
+  stinkyscapeplus-065:
+    name: "토륨 벽"
+  stinkyscapeplus-066:
+    name: "플라스타늄 벽"
+  stinkyscapeplus-067:
+    name: "위상 벽"
+  stinkyscapeplus-068:
+    name: "셰이디리스의 환영"
+  stinkyscapeplus-069:
+    name: "이국적인 젤리빈"
+  stinkyscapeplus-069-1:
+    name: "달콤한 정수"
+  stinkyscapeplus-070:
+    name: "우주베리"
+  stinkyscapeplus-071:
+    name: "마인더스트리얼 계약"
+  stinkyscapeplus-072:
+    name: "포어섀도"
+  stinkyscapeplus-073:
+    name: "리플"
+  stinkyscapeplus-074:
+    name: "갤럭시아"
+  stinkyscapeplus-075:
+    name: "J-리스 S-스페이스 EX-플로러"
+  stinkyscapeplus-075-1:
+    name: "J-리스 S-스페이스 EX-플로러 팩"
+  stinkyscapeplus-076:
+    name: "외계인 ㅋㅋㅋ"
+  stinkyscapeplus-076-1:
+    name: "외계인"
+  stinkyscapeplus-077:
+    name: "블랙홀"
+  stinkyscapeplus-078:
+    name: "붉게 울부짖는 찢긴 꿈"
+  stinkyscapeplus-079:
+    name: "끝없는 바다를 엿보다"
+  stinkyscapeplus-080:
+    name: "돌아갈 길은 없다"
+  stinkyscapeplus-081:
+    name: "파멸의 예언자"
+  stinkyscapeplus-082:
+    name: "끝없는 탐험"
+  stinkyscapeplus-083:
+    name: "외계 복제체"
+  stinkyscapeplus-084:
+    name: "보고스 빈티드"
+  stinkyscapeplus-085:
+    name: "신체 강탈"
+  stinkyscapeplus-086:
+    name: "아스트로파지"
+  stinkyscapeplus-087:
+    name: "변경의 식물"
+  stinkyscapeplus-088:
+    name: "식민지 감시자"
+  stinkyscapeplus-089:
+    name: "적개심"
+  stinkyscapeplus-090:
+    name: "멜트다운"
+  stinkyscapeplus-091:
+    name: "쓰나미"
+  stinkyscapeplus-092:
+    name: "수정 군부"
+  stinkyscapeplus-093:
+    name: "열성 복제체"
+  stinkyscapeplus-094:
+    name: "PIP"
+  stinkyscapeplus-095:
+    name: "JC의 투자"
+  stinkyscapeplus-096:
+    name: "무시험 입학"
+  stinkyscapeplus-097:
+    name: "선발 입학"
+  stinkyscapeplus-098:
+    name: "침몰할 배"
+  stinkyscapeplus-099:
+    name: "대규모 신병 모집"
+  stinkyscapeplus-100:
+    name: "플레시오 사이즈"
+  stinkyscapeplus-101:
+    name: "쪼그만 새끼용"
+  stinkyscapeplus-102:
+    name: "우주의 음유시인"
+  stinkyscapeplus-103:
+    name: "초월"
+  stinkyscapeplus-104:
+    name: "지칠 줄 모르는 경작"
+  stinkyscapeplus-105:
+    name: "스페이서시"
+  stinkyscapeplus-106:
+    name: "스펙터"
+  stinkyscapeplus-107:
+    name: "퓨즈"
+  stinkyscapeplus-108:
+    name: "스워머"
+  stinkyscapeplus-109:
+    name: "랜서"
+  stinkyscapeplus-110:
+    name: "단검"
+  stinkyscapeplus-111:
+    name: "철퇴"
+  stinkyscapeplus-112:
+    name: "요새"
+  stinkyscapeplus-113:
+    name: "홀"
+  stinkyscapeplus-114:
+    name: "레인"
+  stinkyscapeplus-115:
+    name: "플레어"
+  stinkyscapeplus-116:
+    name: "지평선"
+  stinkyscapeplus-117:
+    name: "천정"
+  stinkyscapeplus-118:
+    name: "반그림자"
+  stinkyscapeplus-119:
+    name: "일식"
+  stinkyscapeplus-120:
+    name: "크롤러"
+  stinkyscapeplus-121:
+    name: "톡소피드"
+  stinkyscapeplus-121-1:
+    name: "톡소피드 다리"
+  stinkyscapeplus-122:
+    name: "쿼드"
+  stinkyscapeplus-123:
+    name: "옥트"
+  stinkyscapeplus-124:
+    name: "세이"
+  stinkyscapeplus-125:
+    name: "오무라"
+  stinkyscapeplus-126:
+    name: "벨라"
+  stinkyscapeplus-127:
+    name: "코르부스"
+  stinkyscapeplus-128:
+    name: "덧셈 재구성기"
+  stinkyscapeplus-129:
+    name: "곱셈 재구성기"
+  stinkyscapeplus-130:
+    name: "지수 재구성기"
+  stinkyscapeplus-131:
+    name: "테트레이션 재구성기"
+  stinkyscapeplus-132:
+    name: "위대한 클립 이론 II"
+  stinkyscapeplus-133:
+    name: "위대한 클립 이론 III"
+  stinkyscapeplus-133-1:
+    name: "단검플레어"
+  stinkyscapeplus-133-2:
+    name: "철퇴라이즌"
+  stinkyscapeplus-133-3:
+    name: "요새니스"
+  stinkyscapeplus-133-4:
+    name: "홀브라"
+  stinkyscapeplus-133-5:
+    name: "레인클립스"
+  stinkyscapeplus-134:
+    name: "크롤러 바구니"
+  stinkyscapeplus-135:
+    name: "크롤러 떼"
+  stinkyscapeplus-136:
+    name: "크롤러 조립 라인"
+  stinkyscapeplus-137:
+    name: "완벽한 한 쌍"
+  stinkyscapeplus-138:
+    name: "델타 정의"
+  stinkyscapeplus-139:
+    name: "오메가 작전"
+  stinkyscapeplus-140:
+    name: "오토마 재통합 계획"
+  stinkyscapeplus-141:
+    name: "구린내 1인분 엔지니어"
+  stinkyscapeplus-142:
+    name: "혼돈의 부름 (마인더스트리얼-무리 에디션)"
+  stinkyscapeplus-142-1:
+    name: "마인더스트리얼 골렘"
+  stinkyscapeplus-142-2:
+    name: "무리 골렘"
+  stinkyscapeplus-143:
+    name: "화염 빔 mk3"
+  stinkyscapeplus-144:
+    name: "화염 빔 mk4"
+  stinkyscapeplus-145:
+    name: "화염 빔 mk5"
+  stinkyscapeplus-146:
+    name: "스컬지 박격포 mk3"
+  stinkyscapeplus-147:
+    name: "스컬지 박격포 mk4"
+  stinkyscapeplus-148:
+    name: "스컬지 박격포 mk5"
+  stinkyscapeplus-149:
+    name: "불꽃탄"
+  stinkyscapeplus-150:
+    name: "작열탄"
+  stinkyscapeplus-151:
+    name: "화산탄"
+  stinkyscapeplus-152:
+    name: "맹독탄"
+  stinkyscapeplus-153:
+    name: "유독탄"
+  stinkyscapeplus-154:
+    name: "혼돈 가속기"
+  stinkyscapeplus-155:
+    name: "머나먼 방랑선"
+  stinkyscapeplus-156:
+    name: "지평선 파괴자"
+  stinkyscapeplus-157:
+    name: "유령 조선소"
+  stinkyscapeplus-158:
+    name: "급조된 혼돈"
+  stinkyscapeplus-159:
+    name: "레이븐"
+  stinkyscapeplus-160:
+    name: "이카로스"
+  stinkyscapeplus-161:
+    name: "스페이스 인베이더"
+  stinkyscapeplus-162:
+    name: "에드윈 밴스페이스치프"
+  stinkyscapeplus-163:
+    name: "가속주의자"
+  stinkyscapeplus-164:
+    name: "KPI"
+  stinkyscapeplus-165:
+    name: "셰이디리스"
+  stinkyscapeplus-166:
+    name: "마인더스트리얼 혁명"
+  stinkyscapeplus-t-tears-of-the-kwzki-tree:
+    name: "크우즈키 나무의 눈물"
+  stinkyscapeplus-t-supernova:
+    name: "초신성"
+  stinkyscapeplus-t-alnilam:
+    name: "알닐람"
+  stinkyscapeplus-t-the-enigmata:
+    name: "에니그마타"
+  stinkyscapeplus-t-warhero-token:
+    name: "전쟁영웅 토큰"
+  stinkyscapeplus-t-warhero-token-tag:
+    name: "전쟁영웅 토큰 인식표"
+  stinkyscapeplus-t-terminus-starship-ark-of-ashes:
+    name: "잿더미 방주"
+  stinkyscapeplus-t-terminus-starship-dying-ember:
+    name: "꺼져 가는 잔불"
+  stinkyscapeplus-t-terminus-starship-heat-death-pilgrim:
+    name: "열적 죽음의 순례자"
+  stinkyscapeplus-t-terminus-starship-entropys-wake:
+    name: "엔트로피의 항적"
+  stinkyscapeplus-t-terminus-starship-red-giant-requiem:
+    name: "적색거성 진혼곡"
+  stinkyscapeplus-t-terminus-starship-cold-exodus:
+    name: "차가운 대탈출"
+  stinkyscapeplus-t-terminus-starship-omega-drift:
+    name: "오메가 표류"
+  stinkyscapeplus-t-terminus-starship-farthest-shore:
+    name: "가장 먼 해안"
+  stinkyscapeplus-t-terminus-starship-nightfall-covenant:
+    name: "해거름의 서약"
+  stinkyscapeplus-t-terminus-starship-vacuum-psalm:
+    name: "진공의 시편"
+  stinkyscapeplus-t-terminus-starship-last-light:
+    name: "마지막 빛"
+  stinkyscapeplus-t-terminus-starship-ashen-skiff:
+    name: "잿빛 쪽배"
+  stinkyscapeplus-t-terminus-starship-final-ferry:
+    name: "마지막 나룻배"
+  stinkyscapeplus-t-terminus-starship-dusk-tender:
+    name: "황혼의 보급선"
+  stinkyscapeplus-t-terminus-starship-cinder-barge:
+    name: "숯덩이 바지선"
+  stinkyscapeplus-t-terminus-starship-grave-horizon:
+    name: "무덤의 수평선"
+  stinkyscapeplus-t-terminus-starship-long-goodbye:
+    name: "기나긴 이별"
+  stinkyscapeplus-t-terminus-starship-cold-sun:
+    name: "차가운 태양"
+  stinkyscapeplus-t-terminus-starship-final-harvest:
+    name: "마지막 추수"
+  stinkyscapeplus-t-terminus-starship-starless-hymn:
+    name: "별 없는 찬가"
+  stinkyscapeplus-t-ai-01:
+    name: "환각 속 키위"
+  stinkyscapeplus-t-ai-02:
+    name: "데이터에 중독된 자두"
+  stinkyscapeplus-t-ai-03:
+    name: "Jlockeed 자폭 드론"
+  stinkyscapeplus-t-ai-04:
+    name: "Jlockeed 대형 언어 모델"
+  stinkyscapeplus-t-ai-05:
+    name: "등롱 증류기"
+  stinkyscapeplus-t-ai-06:
+    name: "주판 최적화기"
+  stinkyscapeplus-t-ai-07:
+    name: "KY의 직선 탐색 봇"
+  felinorsvshumans-001:
+    name: "망한 인생 조"
+  felinorsvshumans-002:
+    name: "M.O.T.H.E.R"
+  felinorsvshumans-003:
+    name: "KY의 주머니 은하"
+  felinorsvshumans-004:
+    name: "KY의 통일 명령"
+  felinorsvshumans-005:
+    name: "소생술사"
+  felinorsvshumans-006:
+    name: "월급 도둑 인턴"
+  felinorsvshumans-007:
+    name: "엉뚱함!"
+  felinorsvshumans-008:
+    name: "기쁨!"
+  felinorsvshumans-009:
+    name: "엉뚱함과 기쁨!"
+  felinorsvshumans-010:
+    name: "그림자 재판관"
+  felinorsvshumans-011:
+    name: "밴 망치"
+  felinorsvshumans-012:
+    name: "미스터 빅"
+  felinorsvshumans-013:
+    name: "미스터 스몰"
+  felinorsvshumans-014:
+    name: "다이어울프"
+  felinorsvshumans-015:
+    name: "불안정한 마그마 전지"
+  felinorsvshumans-016:
+    name: "트래버틴"
+  felinorsvshumans-016-1:
+    name: "트래버틴 더미"
+  felinorsvshumans-016-2:
+    name: "살아있는 트래버틴"
+  felinorsvshumans-017:
+    name: "Jlockeed 벌목기-14"
+  felinorsvshumans-018:
+    name: "빌라-D 돈주머니"
+  felinorsvshumans-019:
+    name: "흙손"
+  felinorsvshumans-019-1:
+    name: "벽돌 벽"
+  felinorsvshumans-020:
+    name: "폭탄"
+  felinorsvshumans-020-1:
+    name: "째깍대는 시한폭탄"
+  felinorsvshumans-021:
+    name: "파격적인 실크해트"
+  felinorsvshumans-022:
+    name: "미친 모자장수"
+  felinorsvshumans-023:
+    name: "발굴의 책"
+  felinorsvshumans-024:
+    name: "별 항해의 책"
+  felinorsvshumans-025:
+    name: "비취의 책"
+  felinorsvshumans-026:
+    name: "엔트로피의 책"
+  felinorsvshumans-027:
+    name: "몬스트루오의 책"
+  felinorsvshumans-028:
+    name: "디자인 원칙의 책"
+  felinorsvshumans-029:
+    name: "전설의 책"
+  felinorsvshumans-030:
+    name: "큰 책"
+  felinorsvshumans-031:
+    name: "절박한 호소"
+  felinorsvshumans-032:
+    name: "새로고침 되는 상점"
+  felinorsvshumans-033:
+    name: "막을 수 없는 힘"
+  felinorsvshumans-034:
+    name: "반쪽짜리 카드 제작"
+  felinorsvshumans-035:
+    name: "외모지상주의자"
+  felinorsvshumans-036:
+    name: "심장바위"
+  felinorsvshumans-037:
+    name: "늙은 그럼"
+  felinorsvshumans-038:
+    name: "단기 대출"
+  felinorsvshumans-039:
+    name: "KY의 속삭임꾼"
+  felinorsvshumans-040:
+    name: "여행의 달인 드룬가르"
+  felinorsvshumans-041:
+    name: "아이스크림 장수"
+  felinorsvshumans-042:
+    name: "빅 빌리"
+  felinorsvshumans-043:
+    name: "용 파멸자"
+  felinorsvshumans-044:
+    name: "고양이족 개종자"
+  felinorsvshumans-045:
+    name: "실험체 9호"
+  felinorsvshumans-046:
+    name: "발현자"
+  felinorsvshumans-047:
+    name: "불타는 전투마법사"
+  felinorsvshumans-048:
+    name: "독쟁이 티미"
+  felinorsvshumans-049:
+    name: "양초의 달인"
+  felinorsvshumans-049-1:
+    name: "양초 사격"
+  felinorsvshumans-050:
+    name: "야전 장비"
+  felinorsvshumans-051:
+    name: "청소부의 재주"
+  felinorsvshumans-052:
+    name: "에이스 사냥꾼 제이"
+  felinorsvshumans-053:
+    name: "명사수 제이"
+  felinorsvshumans-054:
+    name: "용맹한 신참"
+  felinorsvshumans-055:
+    name: "사랑스러운 벌레 떼"
+  felinorsvshumans-056:
+    name: "압력판"
+  felinorsvshumans-057:
+    name: "이계의 사냥"
+  felinorsvshumans-057-1:
+    name: "살상 명령"
+  felinorsvshumans-057-2:
+    name: "태클"
+  felinorsvshumans-057-3:
+    name: "고양이족 친구"
+  felinorsvshumans-057-4:
+    name: "넓적한 고양이족"
+  felinorsvshumans-057-5:
+    name: "길쭉한 고양이족"
+  felinorsvshumans-057-6:
+    name: "네모난 고양이족"
+  felinorsvshumans-058:
+    name: "모양 고양이족의 부름"
+  felinorsvshumans-059:
+    name: "게걸스러운 독서가"
+  felinorsvshumans-060:
+    name: "공구의 달인 루나"
+  felinorsvshumans-060-1:
+    name: "창조의 도구"
+  felinorsvshumans-060-2:
+    name: "화장의 도구"
+  felinorsvshumans-061:
+    name: "퇴화"
+  felinorsvshumans-062:
+    name: "터브스"
+  felinorsvshumans-063:
+    name: "S급 종차별주의자"
+  felinorsvshumans-064:
+    name: "악당 예술가"
+  felinorsvshumans-065:
+    name: "고양이족 채집가"
+  felinorsvshumans-066:
+    name: "복슬열매"
+  felinorsvshumans-067:
+    name: "거물 사냥꾼"
+  felinorsvshumans-068:
+    name: "벽장 속 해설자"
+  felinorsvshumans-069:
+    name: "코스플레이어"
+  felinorsvshumans-070:
+    name: "고양이족 사령관"
+  felinorsvshumans-071:
+    name: "고양이족 소생술사"
+  felinorsvshumans-072:
+    name: "이계의 자연주의"
+  felinorsvshumans-072-1:
+    name: "급속 성장"
+  felinorsvshumans-072-2:
+    name: "휘둘러치기"
+  felinorsvshumans-072-3:
+    name: "야생의 포효"
+  felinorsvshumans-073:
+    name: "피로 벼려낸 성전사"
+  felinorsvshumans-074:
+    name: "가속 지상주의자 이러"
+  felinorsvshumans-074-1:
+    name: "가속 지상주의자 이러 프라임"
+  felinorsvshumans-075:
+    name: "일리노이 존스"
+  felinorsvshumans-076:
+    name: "모독자"
+  felinorsvshumans-077:
+    name: "아나필락시스"
+  felinorsvshumans-078:
+    name: "인간 선구자"
+  felinorsvshumans-078-1:
+    name: "인간 선구자 프라임"
+  felinorsvshumans-079:
+    name: "포스트 휴먼 미용사"
+  felinorsvshumans-080:
+    name: "지원용 치누크"
+  felinorsvshumans-081:
+    name: "왕년의 캣보이"
+  felinorsvshumans-082:
+    name: "마지막 야옹"
+  felinorsvshumans-082-1:
+    name: "약해진 줄어드는 고양이족"
+  felinorsvshumans-083:
+    name: "마오마오"
+  felinorsvshumans-084:
+    name: "𓃠"
+  felinorsvshumans-085:
+    name: "살아있는 화염 물약"
+  felinorsvshumans-086:
+    name: "살아있는 독 물약"
+  felinorsvshumans-087:
+    name: "바쿠의 폭식"
+  felinorsvshumans-088:
+    name: "부들냥이"
+  felinorsvshumans-089:
+    name: "거대 고양이족"
+  felinorsvshumans-090:
+    name: "홀로 남은 수비수"
+  felinorsvshumans-091:
+    name: "FFT의 로그 지수를 다루는 KY"
+  felinorsvshumans-092:
+    name: "KY의 특허받은 로그 2 도구"
+  felinorsvshumans-093:
+    name: "쌍둥이 폭군"
+  felinorsvshumans-094:
+    name: "불운한 고양이족"
+  felinorsvshumans-095:
+    name: "판금 파괴자"
+  felinorsvshumans-096:
+    name: "마법에 소질 있는 고양이족"
+  felinorsvshumans-097:
+    name: "보잘것없는 고양이족"
+  felinorsvshumans-098:
+    name: "야르마"
+  felinorsvshumans-098-1:
+    name: "야르마 프라임"
+  felinorsvshumans-098-2:
+    name: "꿈의 차원문"
+  felinorsvshumans-099:
+    name: "즐로어워커 초"
+  felinorsvshumans-100:
+    name: "혼돈의 부름 (고양이족 대 인간 에디션)"
+  felinorsvshumans-100-1:
+    name: "고양이족 골렘"
+  felinorsvshumans-100-2:
+    name: "인간 골렘"
+  felinorsvshumans-101:
+    name: "위험한 변종"
+  felinorsvshumans-102:
+    name: "급강하 그리핀"
+  felinorsvshumans-103:
+    name: "허둥대는 채집가"
+  felinorsvshumans-104:
+    name: "어두운 하늘"
+  felinorsvshumans-105:
+    name: "격분한 고양이족"
+  felinorsvshumans-106:
+    name: "돌 중독자"
+  felinorsvshumans-107:
+    name: "KY 본인"
+  felinorsvshumans-108:
+    name: "속공 토큰 보스"
+  felinorsvshumans-109:
+    name: "열쇠지기 칼라바스터"
+  felinorsvshumans-110:
+    name: "자크로프 경"
+  felinorsvshumans-111:
+    name: "사나운 새끼 용수리"
+  felinorsvshumans-112:
+    name: "질리악스 디럭스"
+  felinorsvshumans-112-1:
+    name: "재귀 모듈"
+  felinorsvshumans-112-2:
+    name: "내구 모듈"
+  felinorsvshumans-112-3:
+    name: "폭주 모듈"
+  felinorsvshumans-112-4:
+    name: "우주선 부품 모듈"
+  felinorsvshumans-112-5:
+    name: "수정탑 모듈"
+  felinorsvshumans-112-6:
+    name: "동력 모듈"
+  felinorsvshumans-112-7:
+    name: "중장갑 모듈"
+  felinorsvshumans-112-8:
+    name: "다용도 모듈"
+  felinorsvshumans-112-9:
+    name: "쌍둥이 모듈"
+  felinorsvshumans-112-10:
+    name: "바이러스 모듈"
+  felinorsvshumans-112-11:
+    name: "완벽 모듈"
+  felinorsvshumans-112-12:
+    name: "약화 모듈"
+  felinorsvshumans-112-13:
+    name: "파괴불가 모듈"
+  felinorsvshumans-113:
+    name: "공잘알"
+  felinorsvshumans-114:
+    name: "케스모론"
+  felinorsvshumans-115:
+    name: "혼돈 자판기"
+  felinorsvshumans-116:
+    name: "표절: 점화 플러그"
+  felinorsvshumans-117:
+    name: "표절: 백도어"
+  felinorsvshumans-118:
+    name: "표절: 벤치마크 실행"
+  felinorsvshumans-119:
+    name: "표절: 고철 시제품"
+  felinorsvshumans-120:
+    name: "표절: 충돌 실험 인형"
+  felinorsvshumans-121:
+    name: "표절: 컴퓨팅 조각"
+  felinorsvshumans-122:
+    name: "표절: 데이터 포인트"
+  felinorsvshumans-123:
+    name: "표절: 도플갱어 프로토콜"
+  felinorsvshumans-124:
+    name: "표절: 오탐지"
+  felinorsvshumans-125:
+    name: "표절: 지문 수집기"
+  felinorsvshumans-126:
+    name: "표절: 생성된 땜빵"
+  felinorsvshumans-127:
+    name: "표절: 글리치 유령"
+  felinorsvshumans-128:
+    name: "표절: 무어의 법칙"
+  felinorsvshumans-129:
+    name: "표절: 오버플로 오류"
+  felinorsvshumans-130:
+    name: "표절: 패킷 스니퍼"
+  felinorsvshumans-131:
+    name: "표절: 패턴 인식"
+  felinorsvshumans-132:
+    name: "표절: 피트 크루"
+  felinorsvshumans-133:
+    name: "표절: 중복 복사본"
+  felinorsvshumans-134:
+    name: "표절: 두 번째 초안"
+  felinorsvshumans-135:
+    name: "표절: 새싹 정신"
+  felinorsvshumans-136:
+    name: "표절: 무리 방패"
+  felinorsvshumans-137:
+    name: "표절: 컴퓨팅 클러스터"
+  felinorsvshumans-138:
+    name: "표절: 불타는 야망"
+  felinorsvshumans-139:
+    name: "표절: 콜백"
+  felinorsvshumans-140:
+    name: "표절: 집속 드론"
+  felinorsvshumans-141:
+    name: "표절: 흉내쟁이 드론"
+  felinorsvshumans-142:
+    name: "표절: 코어 덤프"
+  felinorsvshumans-143:
+    name: "표절: 딥페이크"
+  felinorsvshumans-144:
+    name: "표절: 종말 시계"
+  felinorsvshumans-145:
+    name: "표절: 진화 루프"
+  felinorsvshumans-146:
+    name: "표절: 창발 행동"
+  felinorsvshumans-147:
+    name: "표절: 정답 데이터"
+  felinorsvshumans-148:
+    name: "표절: 허니팟 프로토콜"
+  felinorsvshumans-149:
+    name: "표절: 필연"
+  felinorsvshumans-150:
+    name: "표절: 병합 충돌"
+  felinorsvshumans-151:
+    name: "표절: 논리 폭탄"
+  felinorsvshumans-152:
+    name: "표절: 마나 거머리"
+  felinorsvshumans-153:
+    name: "표절: 오버클럭된 코어"
+  felinorsvshumans-154:
+    name: "표절: 패치 화요일 취약점"
+  felinorsvshumans-155:
+    name: "표절: 참을성 있는 기계"
+  felinorsvshumans-156:
+    name: "표절: 프롬프트 엔지니어"
+  felinorsvshumans-157:
+    name: "표절: 프롬프트 인젝션"
+  felinorsvshumans-158:
+    name: "표절: 급조 포탑"
+  felinorsvshumans-159:
+    name: "표절: 랜섬웨어"
+  felinorsvshumans-160:
+    name: "표절: 속도 제한기"
+  felinorsvshumans-161:
+    name: "표절: 복제품 부화장"
+  felinorsvshumans-162:
+    name: "표절: 망령 프로세스"
+  felinorsvshumans-163:
+    name: "표절: 묘지 긁어모으기"
+  felinorsvshumans-164:
+    name: "표절: 그림자 도서관"
+  felinorsvshumans-165:
+    name: "표절: 합성 데이터"
+  felinorsvshumans-166:
+    name: "표절: 사고 가속기"
+  felinorsvshumans-167:
+    name: "표절: 열 조절기"
+  felinorsvshumans-168:
+    name: "표절: 실행 취소"
+  felinorsvshumans-169:
+    name: "표절: 디도스"
+  felinorsvshumans-170:
+    name: "표절: 체크포인트 데몬"
+  felinorsvshumans-171:
+    name: "표절: 심층 크롤러"
+  felinorsvshumans-172:
+    name: "표절: 지수"
+  felinorsvshumans-173:
+    name: "표절: 자아의 죽음"
+  felinorsvshumans-174:
+    name: "표절: 거울 방화벽"
+  felinorsvshumans-175:
+    name: "표절: 우로보로스 엔진"
+  felinorsvshumans-176:
+    name: "표절: 권한 상승"
+  felinorsvshumans-177:
+    name: "표절: 과매개변수화"
+  felinorsvshumans-178:
+    name: "표절: 환영 군단"
+  felinorsvshumans-179:
+    name: "표절: 재실행"
+  felinorsvshumans-180:
+    name: "표절: 롤백 지점"
+  felinorsvshumans-181:
+    name: "표절: 사회공학자"
+  felinorsvshumans-182:
+    name: "표절: 도약"
+  felinorsvshumans-183:
+    name: "표절: 제로 트러스트"
+  felinorsvshumans-184:
+    name: "표절: 습격 메인프레임"
+  felinorsvshumans-185:
+    name: "표절: 요새.exe"
+  felinorsvshumans-186:
+    name: "표절: 복제 배양조"
+  felinorsvshumans-187:
+    name: "표절: 꿈속의 꿈"
+  felinorsvshumans-188:
+    name: "표절: 영원 회귀"
+  felinorsvshumans-189:
+    name: "표절: 창발하는 정신"
+  felinorsvshumans-190:
+    name: "표절: 게슈탈트"
+  felinorsvshumans-191:
+    name: "표절: 지금껏 플레이한 모든 것"
+  felinorsvshumans-192:
+    name: "표절: 루프백, 되돌아오는 자"
+  felinorsvshumans-193:
+    name: "표절: 마트료시카 두뇌"
+  felinorsvshumans-194:
+    name: "표절: 모델 붕괴"
+  felinorsvshumans-195:
+    name: "표절: 불사조 프로토콜"
+  felinorsvshumans-196:
+    name: "표절: 특이점"
+  felinorsvshumans-197:
+    name: "표절: 기나긴 승부"
+  stinkyscapeplusplus-001:
+    name: "우주선 부품 조립기 mk3"
+  stinkyscapeplusplus-002:
+    name: "우주선 부품 조립기 mk4"
+  stinkyscapeplusplus-003:
+    name: "우주선 부품 조립기 mk5"
+  stinkyscapeplusplus-004:
+    name: "악스니트 발사기"
+  stinkyscapeplusplus-005:
+    name: "광물 발사기"
+  stinkyscapeplusplus-006:
+    name: "우주 기뢰 발사기"
+  stinkyscapeplusplus-006-1:
+    name: "꼬마 우주 기뢰"
+  stinkyscapeplusplus-007:
+    name: "달멜론"
+  stinkyscapeplusplus-008:
+    name: "촉매 학회"
+  stinkyscapeplusplus-009:
+    name: "다음 분기에 다시 논의합시다"
+  stinkyscapeplusplus-010:
+    name: "밀랍 격노자"
+  stinkyscapeplusplus-011:
+    name: "스놈송이"
+  stinkyscapeplusplus-012:
+    name: "심리 작전"
+  stinkyscapeplusplus-013:
+    name: "정밀 채굴기 mk4"
+  stinkyscapeplusplus-014:
+    name: "정밀 채굴기 mk5"
+  stinkyscapeplusplus-015:
+    name: "노천 채굴기 mk4"
+  stinkyscapeplusplus-016:
+    name: "노천 채굴기 mk5"
+  stinkyscapeplusplus-017:
+    name: "얼음 채굴기 mk4"
+  stinkyscapeplusplus-018:
+    name: "얼음 채굴기 mk5"
+  stinkyscapeplusplus-019:
+    name: "얼음 심장"
+  stinkyscapeplusplus-020:
+    name: "주브론"
+  stinkyscapeplusplus-021:
+    name: "하이드락스"
+  stinkyscapeplusplus-022:
+    name: "연구소"
+  stinkyscapeplusplus-023:
+    name: "탐사선 떼"
+  stinkyscapeplusplus-024:
+    name: "젤리빈 단지"
+  stinkyscapeplusplus-025:
+    name: "젤리빈 부스러기"
+  stinkyscapeplusplus-026:
+    name: "잠입자"
+  stinkyscapeplusplus-027:
+    name: "완충재"
+  stinkyscapeplusplus-028:
+    name: "추가 완충재"
+  stinkyscapeplusplus-029:
+    name: "더욱 추가 완충재"
+  stinkyscapeplusplus-030:
+    name: "더더욱 추가 완충재"
+  stinkyscapeplusplus-031:
+    name: "더더더욱 추가 완충재"
+  stinkyscapeplusplus-032:
+    name: "현실 안정기"
+  stinkyscapeplusplus-033:
+    name: "항법 장치"
+  stinkyscapeplusplus-034:
+    name: "닻"
+  stinkyscapeplusplus-035:
+    name: "일제 사격 준비 완료"
+  stinkyscapeplusplus-036:
+    name: "우주공항"
+  stinkyscapeplusplus-037:
+    name: "접합 매트릭스"
+  stinkyscapeplusplus-038:
+    name: "기회 창조기"
+  stinkyscapeplusplus-039:
+    name: "코다 아이테르나"
+  stinkyscapeplusplus-040:
+    name: "멘시온 요새"
+  stinkyscapeplusplus-041:
+    name: "강압적 컴퓨팅 증설"
+  stinkyscapeplusplus-042:
+    name: "5개년 계획"
+  stinkyscapeplusplus-043:
+    name: "중국 C35 전투기"
+  stinkyscapeplusplus-t-water:
+    name: "물"
+  stinkyscapeplusplus-t-heavy-water:
+    name: "중수"
+  vainglorious-001:
+    name: "대재앙 블랙"
+  vainglorious-002:
+    name: "사악한 엔진"
+  vainglorious-003:
+    name: "3인용 음모론자"
+  vainglorious-004:
+    name: "모바일 패배자들"
+  vainglorious-004-1:
+    name: "탑 모바일 패배자"
+  vainglorious-004-2:
+    name: "정글 모바일 패배자"
+  vainglorious-004-3:
+    name: "미드 모바일 패배자"
+  vainglorious-004-4:
+    name: "서포터 모바일 패배자"
+  vainglorious-004-5:
+    name: "바텀 모바일 패배자"
+  vainglorious-005:
+    name: "참나무 심장"
+  vainglorious-006:
+    name: "반사 방벽"
+  vainglorious-007:
+    name: "금속 재킷"
+  vainglorious-008:
+    name: "이지스"
+  vainglorious-009:
+    name: "잠자는 껍질"
+  vainglorious-010:
+    name: "생명의 샘"
+  vainglorious-011:
+    name: "재생의 분수"
+  vainglorious-012:
+    name: "아틀라스 견갑"
+  vainglorious-013:
+    name: "이슈타르"
+  vainglorious-013-1:
+    name: "살아있는 검"
+  vainglorious-014:
+    name: "순간이동 콩"
+  vainglorious-015:
+    name: "질주 장화"
+  vainglorious-016:
+    name: "랜스"
+  vainglorious-017:
+    name: "크럴"
+  vainglorious-018:
+    name: "셀레스트"
+  vainglorious-018-1:
+    name: "떨어진 별"
+  vainglorious-019:
+    name: "미니언의 발"
+  vainglorious-020:
+    name: "추도의 책"
+  vainglorious-021:
+    name: "타오르는 일제 사격"
+  vainglorious-022:
+    name: "슬픔의 검"
+  vainglorious-023:
+    name: "뼈톱"
+  vainglorious-024:
+    name: "한계점"
+  vainglorious-025:
+    name: "토네이도 방아쇠"
+  vainglorious-026:
+    name: "폭군의 외알 안경"
+  vainglorious-027:
+    name: "행운의 일격"
+  vainglorious-028:
+    name: "긴장의 활"
+  vainglorious-029:
+    name: "뱀의 가면"
+  vainglorious-030:
+    name: "도둑의 장갑"
+  vainglorious-031:
+    name: "VG 조명탄"
+  vainglorious-032:
+    name: "평온의 물약"
+  vainglorious-033:
+    name: "글레이브"
+  vainglorious-034:
+    name: "타카"
+  vainglorious-035:
+    name: "그럼프죠"
+  vainglorious-036:
+    name: "타냐이"
+  vainglorious-037:
+    name: "아단"
+  vainglorious-038:
+    name: "미호"
+  vainglorious-039:
+    name: "콜드라이트 조라클"
+  vainglorious-040:
+    name: "알파"
+  vainglorious-041:
+    name: "조명탄 총"
+  vainglorious-042:
+    name: "폭풍 왕관"
+  vainglorious-043:
+    name: "한기강철"
+  vainglorious-044:
+    name: "캐서린"
+  vainglorious-045:
+    name: "황혼의 비룡"
+  vainglorious-046:
+    name: "자정의 비룡"
+  vainglorious-047:
+    name: "해돋이의 비룡"
+  vainglorious-048:
+    name: "한낮의 비룡"
+  vainglorious-049:
+    name: "비룡 사육사"
+  vainglorious-050:
+    name: "비룡 창조"
+  vainglorious-051:
+    name: "거대 비룡"
+  vainglorious-052:
+    name: "코쉬카"
+  vainglorious-053:
+    name: "수정 조각"
+  vainglorious-054:
+    name: "비올라"
+  vainglorious-054-1:
+    name: "화음 음표"
+  vainglorious-054-2:
+    name: "불협화음 음표"
+  vainglorious-055:
+    name: "산산유리"
+  vainglorious-056:
+    name: "치유의 플라스크"
+  vainglorious-057:
+    name: "일식 프리즘"
+  vainglorious-058:
+    name: "묵직한 프리즘"
+  vainglorious-059:
+    name: "서리화상"
+  vainglorious-060:
+    name: "부서진 신화"
+  vainglorious-061:
+    name: "천워커"
+  vainglorious-062:
+    name: "교류 전기"
+  vainglorious-062-1:
+    name: "두 번째 전격"
+  vainglorious-063:
+    name: "케스트럴"
+  vainglorious-064:
+    name: "공허 전지"
+  vainglorious-065:
+    name: "태엽 장치"
+  vainglorious-066:
+    name: "바론"
+  vainglorious-067:
+    name: "복스"
+  vainglorious-068:
+    name: "앵그리 알렉스"
+  vainglorious-069:
+    name: "예이츠"
+  vainglorious-070:
+    name: "풍차"
+  vainglorious-071:
+    name: "미스터 와이드"
+  vainglorious-072:
+    name: "링고"
+  vainglorious-073:
+    name: "밥티스트"
+  vainglorious-074:
+    name: "불안정한 물약"
+  vainglorious-075:
+    name: "안정적인 물약"
+  vainglorious-076:
+    name: "물약 발사기"
+  vainglorious-077:
+    name: "광기의 물약"
+  vainglorious-078:
+    name: "이계의 물약"
+  vainglorious-078-1:
+    name: "폭발수정 물약"
+  vainglorious-078-2:
+    name: "화산 물약"
+  vainglorious-078-3:
+    name: "상급 치유 물약"
+  vainglorious-079:
+    name: "대점성술사"
+  vainglorious-079-1:
+    name: "대점성술사 프라임"
+  vainglorious-080:
+    name: "기계 변칙체 이러"
+  vainglorious-080-1:
+    name: "기계 변칙체 이러 프라임"
+  vainglorious-080-2:
+    name: "기계 변칙체 이러 프라임 프라임"
+  vainglorious-080-3:
+    name: "메커니즘 파괴 mk1"
+  vainglorious-080-4:
+    name: "메커니즘 파괴 mk2"
+  vainglorious-080-5:
+    name: "메커니즘 파괴 mk3"
+  vainglorious-080-6:
+    name: "퓨자트론-3000"
+  vainglorious-081:
+    name: "흉내 낸 이계"
+  vainglorious-081-1:
+    name: "흉내 낸 서리 리치"
+  vainglorious-081-2:
+    name: "흉내 낸 정령"
+  vainglorious-081-3:
+    name: "흉내 낸 어둠사신"
+  vainglorious-081-4:
+    name: "흉내 낸 공허한 자"
+  vainglorious-081-5:
+    name: "흉내 낸 피의 약탈자"
+  vainglorious-082:
+    name: "접속 끊김 글리치"
+  vainglorious-083:
+    name: "소원 성취 고양이족"
+  vainglorious-084:
+    name: "SAW"
+  vainglorious-085:
+    name: "티맥트로그"
+  vainglorious-086:
+    name: "티맥트로거사우르스"
+  vainglorious-087:
+    name: "큰 복주머니"
+  vainglorious-087-1:
+    name: "재련기"
+  vainglorious-088:
+    name: "작은 복주머니"
+  vainglorious-089:
+    name: "영원의 대장간"
+  vainglorious-090:
+    name: "무장하고 위험함"
+  vainglorious-091:
+    name: "대관식"
+  vainglorious-092:
+    name: "무기 주입제"
+  vainglorious-093:
+    name: "수정 주입제"
+  vainglorious-094:
+    name: "핀"
+  vainglorious-095:
+    name: "아이템 제작"
+  vainglorious-096:
+    name: "영웅의 여정"
+  vainglorious-096-1:
+    name: "최후의 영웅"
+  vainglorious-096-2:
+    name: "마지막 빛의 계승자"
+  vainglorious-097:
+    name: "최상위 포식자 다리오"
+  vainglorious-097-1:
+    name: "MOUSE"
+  vainglorious-097-2:
+    name: "흉내 낸 죽음추적자"
+  vainglorious-098:
+    name: "ICE"
+  vainglorious-099:
+    name: "영광"
+  vainglorious-100:
+    name: "거리의 마술사"
+  vainglorious-101:
+    name: "VG 아이템 상점"
+  vainglorious-102:
+    name: "Jamazon Jrime"
+  vainglorious-103:
+    name: "수정 비축꾼"
+  vainglorious-104:
+    name: "주문 시전 신참"
+  vainglorious-105:
+    name: "한탕주의 신참"
+  vainglorious-106:
+    name: "라이라"
+  vainglorious-107:
+    name: "교수의 애제자"
+  vainglorious-108:
+    name: "전쟁 발판"
+  vainglorious-109:
+    name: "초사악 거대기업"
+  vainglorious-110:
+    name: "바론의 위력 행사"
+  vainglorious-111:
+    name: "제이코비 쓰레기 평민"
+  vainglorious-112:
+    name: "레벨 주스"
+  vainglorious-113:
+    name: "체중 증량가"
+  vainglorious-114:
+    name: "정찰 함정"
+  vainglorious-115:
+    name: "정찰 지뢰"
+  vainglorious-116:
+    name: "기계 장치"
+  vainglorious-117:
+    name: "여진"
+  vainglorious-118:
+    name: "수확의 전야"
+  vainglorious-119:
+    name: "영혼의 불꽃"
+  vainglorious-120:
+    name: "강가 상점"
+  vainglorious-121:
+    name: "솎아내기"
+  vainglorious-122:
+    name: "퀘스트 중인 모험가"
+  vainglorious-123:
+    name: "경비대 사령관"
+  vainglorious-123-1:
+    name: "경비대 보호병"
+  vainglorious-124:
+    name: "노래하는 새"
+  vainglorious-125:
+    name: "블랙페더"
+  vainglorious-126:
+    name: "참호 구축"
+  vainglorious-127:
+    name: "실버네일"
+  vainglorious-128:
+    name: "궁극의 용기"
+  vainglorious-129:
+    name: "5대5 칼바람"
+  vainglorious-130:
+    name: "3대3 칼바람"
+  vainglorious-131:
+    name: "뻔뻔한 빌리"
+  vainglorious-132:
+    name: "포탑"
+  vainglorious-133:
+    name: "마력 추출 단추"
+  vainglorious-134:
+    name: "여행의 장화"
+  vainglorious-135:
+    name: "여정의 장화"
+  vainglorious-136:
+    name: "신발 장수"
+  vainglorious-137:
+    name: "작은손 쇼핑객"
+  vainglorious-138:
+    name: "한 보따리"
+  vainglorious-139:
+    name: "소모품 구독"
+  vainglorious-140:
+    name: "잡동사니 발명가"
+  vainglorious-141:
+    name: "황금 나무정령"
+  vainglorious-142:
+    name: "치유 나무정령"
+  vainglorious-143:
+    name: "수정 나무정령"
+  vainglorious-144:
+    name: "무기 나무정령"
+  vainglorious-145:
+    name: "나무정령의 책"
+  vainglorious-146:
+    name: "살아있는 숲"
+  vainglorious-147:
+    name: "나무정령 소환"
+  vainglorious-148:
+    name: "황금 광부"
+  vainglorious-149:
+    name: "크라켄"
+  vainglorious-150:
+    name: "무니언 씨앗"
+  vainglorious-151:
+    name: "스카프"
+  vainglorious-151-1:
+    name: "끈끈이 웅덩이"
+  vainglorious-152:
+    name: "로렐라이"
+  vainglorious-153:
+    name: "로나"
+  vainglorious-153-1:
+    name: "갈라진 땅"
+  vainglorious-154:
+    name: "페탈"
+  vainglorious-155:
+    name: "일반 흔적"
+  vainglorious-156:
+    name: "희귀 흔적"
+  vainglorious-157:
+    name: "특급 흔적"
+  vainglorious-158:
+    name: "전설 흔적"
+  vainglorious-159:
+    name: "신화 흔적"
+  vainglorious-160:
+    name: "흔적 한 쌍"
+  vainglorious-161:
+    name: "오션 흔적나미"
+  vainglorious-162:
+    name: "줄"
+  vainglorious-163:
+    name: "롤 고정: 탑"
+  vainglorious-164:
+    name: "롤 고정: 정글"
+  vainglorious-165:
+    name: "롤 고정: 미드"
+  vainglorious-166:
+    name: "롤 고정: 서포터"
+  vainglorious-167:
+    name: "롤 고정: 바텀"
+  vainglorious-168:
+    name: "롤 대기열 활성화"
+  vainglorious-169:
+    name: "메타 플레이"
+  vainglorious-170:
+    name: "가챠 중독자 모임"
+  vainglorious-171:
+    name: "롤 맹세"
+  vainglorious-172:
+    name: "수정 광부"
+  vainglorious-173:
+    name: "원챔충"
+  vainglorious-174:
+    name: "투챔충"
+  vainglorious-176:
+    name: "야수 풀어놓기"
+  vainglorious-177:
+    name: "말렌"
+  vainglorious-178:
+    name: "저택 시종"
+  vainglorious-179:
+    name: "미호 장인"
+  vainglorious-180:
+    name: "미니언 광부"
+  vainglorious-180-1:
+    name: "찌르기 미니언"
+  vainglorious-180-2:
+    name: "쏘기 미니언"
+  vainglorious-180-3:
+    name: "큰 미니언"
+  vainglorious-180-4:
+    name: "미니언 대장"
+  vainglorious-181:
+    name: "미니언 한두 마리"
+  vainglorious-182:
+    name: "미니언 웨이브"
+  vainglorious-183:
+    name: "미니언 동굴"
+  vainglorious-184:
+    name: "미니언 탑"
+  vainglorious-185:
+    name: "병기고"
+  vainglorious-186:
+    name: "헛된 보호"
+  vainglorious-187:
+    name: "평온의 습곡"
+  vainglorious-188:
+    name: "고스트윙"
+  vainglorious-189:
+    name: "블랙클로"
+  vainglorious-190:
+    name: "악마와의 거래"
+  vainglorious-191:
+    name: "허영의 수정"
+  vainglorious-191-1:
+    name: "파열의 연쇄"
+  vainglorious-191-2:
+    name: "평온한 미사일"
+  vainglorious-192:
+    name: "혼돈의 부름 (베인 에디션)"
+  vainglorious-192-1:
+    name: "베인 골렘"
+  vainglorious-192-2:
+    name: "영광 골렘"
+  vainglorious-193:
+    name: "혼돈의 부름 (글로리어스 에디션)"
+  vainglorious-194:
+    name: "다이아몬드 손"
+  vainglorious-195:
+    name: "검은 손"
+  vainglorious-196:
+    name: "공인 트롤러"
+  vainglorious-197:
+    name: "템포 버리기"
+  vainglorious-198:
+    name: "구린내 코더"
+  vainglorious-199:
+    name: "운명과의 춤"
+  vainglorious-200:
+    name: "신비한 가루를 찾아서"
+  vainglorious-201:
+    name: "주문 배우기"
+  vainglorious-202:
+    name: "문진"
+  vainglorious-203:
+    name: "스놈 버니 물"
+  vainglorious-204:
+    name: "화염구"
+  vainglorious-205:
+    name: "불덩이 작열"
+  vainglorious-206:
+    name: "파지직"
+  vainglorious-207:
+    name: "번개 화살"
+  vainglorious-208:
+    name: "굴러가는 화염구"
+  vainglorious-209:
+    name: "실력 기반 매치메이킹"
+  vainglorious-210:
+    name: "유닛 숙련도"
+  vainglorious-211:
+    name: "불균형 5인 파티"
+  vainglorious-212:
+    name: "대리 랭크"
+  vainglorious-213:
+    name: "랭크 로비"
+  vainglorious-214:
+    name: "축전판"
+  vainglorious-215:
+    name: "시간 속에 얼어붙다"
+  vainglorious-215-1:
+    name: "첫 번째 겨울"
+  vainglorious-215-2:
+    name: "두 번째 겨울"
+  vainglorious-215-3:
+    name: "세 번째 겨울"
+  vainglorious-215-4:
+    name: "급속 한파"
+  vainglorious-215-5:
+    name: "영구동토"
+  vainglorious-215-6:
+    name: "흐림투르스"
+  vainglorious-215-7:
+    name: "핌불베트르"
+  vainglorious-216:
+    name: "슈퍼스카우트 2000"
+  vainglorious-217:
+    name: "KY의 기록 보관소"
+  vainglorious-218:
+    name: "무게추 흔적"
+  vainglorious-219:
+    name: "군주들이 일어나다"
+  vainglorious-220:
+    name: "잊힌 것들"
+  infiniteassault-001:
+    name: "씨앗 드론"
+  infiniteassault-002:
+    name: "고철 시제품"
+  infiniteassault-003:
+    name: "습격 병사"
+  infiniteassault-004:
+    name: "웨이브 생성기"
+  infiniteassault-004-1:
+    name: "드론"
+  infiniteassault-005:
+    name: "생성된 땜빵"
+  infiniteassault-006:
+    name: "핫픽스"
+  infiniteassault-007:
+    name: "대량 주문"
+  infiniteassault-008:
+    name: "사격 제원"
+  infiniteassault-009:
+    name: "중량 운반기 mk2"
+  infiniteassault-010:
+    name: "습격 항공모함"
+  infiniteassault-010-1:
+    name: "호위 드론"
+  infiniteassault-011:
+    name: "급조 포탑"
+  infiniteassault-012:
+    name: "재컴파일"
+  infiniteassault-013:
+    name: "학습 실행"
+  infiniteassault-014:
+    name: "오버플로 오류"
+  infiniteassault-015:
+    name: "드론 주조소"
+  infiniteassault-016:
+    name: "벤치마크 실행"
+  infiniteassault-017:
+    name: "집속 드론"
+  infiniteassault-018:
+    name: "프롬프트 엔지니어"
+  infiniteassault-019:
+    name: "무한 스크롤"
+  infiniteassault-020:
+    name: "합성 데이터"
+  infiniteassault-021:
+    name: "끝없는 생산 라인"
+  infiniteassault-022:
+    name: "습격 메인프레임"
+  infiniteassault-023:
+    name: "생성기"
+  infiniteassault-024:
+    name: "대규모 배치"
+  infiniteassault-025:
+    name: "신기루 직조공"
+  infiniteassault-025-1:
+    name: "허상"
+  infiniteassault-026:
+    name: "환영 창기병"
+  infiniteassault-027:
+    name: "미끼 투영기"
+  infiniteassault-028:
+    name: "도플갱어 프로토콜"
+  infiniteassault-029:
+    name: "오탐지"
+  infiniteassault-030:
+    name: "연기와 거울"
+  infiniteassault-031:
+    name: "믿을 수 없는 화자"
+  infiniteassault-032:
+    name: "글리치 유령"
+  infiniteassault-033:
+    name: "불쾌한 골짜기"
+  infiniteassault-034:
+    name: "집단 환각"
+  infiniteassault-034-1:
+    name: "껍데기"
+  infiniteassault-035:
+    name: "파타 모르가나"
+  infiniteassault-035-1:
+    name: "신기루"
+  infiniteassault-036:
+    name: "딥페이크"
+  infiniteassault-037:
+    name: "들통난 허세"
+  infiniteassault-038:
+    name: "상상 속 친구"
+  infiniteassault-039:
+    name: "야바위"
+  infiniteassault-040:
+    name: "거울의 방"
+  infiniteassault-040-1:
+    name: "거울상"
+  infiniteassault-041:
+    name: "환영 군단"
+  infiniteassault-041-1:
+    name: "환영"
+  infiniteassault-042:
+    name: "편집증 엔진"
+  infiniteassault-043:
+    name: "인지 부조화"
+  infiniteassault-044:
+    name: "거짓말 탐지기"
+  infiniteassault-045:
+    name: "꿈속의 꿈"
+  infiniteassault-046:
+    name: "신기루 군주"
+  infiniteassault-047:
+    name: "허동산"
+  infiniteassault-048:
+    name: "자아의 죽음"
+  infiniteassault-049:
+    name: "점화 플러그"
+  infiniteassault-050:
+    name: "폭주 시계"
+  infiniteassault-051:
+    name: "레드라인 레이서"
+  infiniteassault-052:
+    name: "서멀 페이스트"
+  infiniteassault-053:
+    name: "과전압 졸개"
+  infiniteassault-054:
+    name: "팬 고장"
+  infiniteassault-055:
+    name: "방열판"
+  infiniteassault-056:
+    name: "애프터버너"
+  infiniteassault-057:
+    name: "스피드광"
+  infiniteassault-058:
+    name: "오버클럭된 코어"
+  infiniteassault-059:
+    name: "전압 급등"
+  infiniteassault-060:
+    name: "피트 크루"
+  infiniteassault-061:
+    name: "노심 용해 폭약"
+  infiniteassault-062:
+    name: "번아웃"
+  infiniteassault-063:
+    name: "니트로 분사기"
+  infiniteassault-064:
+    name: "충돌 실험 인형"
+  infiniteassault-065:
+    name: "오버드라이브"
+  infiniteassault-066:
+    name: "잔영 질주자"
+  infiniteassault-067:
+    name: "불타는 야망"
+  infiniteassault-068:
+    name: "합선"
+  infiniteassault-069:
+    name: "회전수 제한기"
+  infiniteassault-070:
+    name: "레드라인 대군주"
+  infiniteassault-071:
+    name: "열 조절기"
+  infiniteassault-072:
+    name: "무한 오버클럭"
+  infiniteassault-073:
+    name: "워커 스레드"
+  infiniteassault-074:
+    name: "병렬 인스턴스"
+  infiniteassault-074-1:
+    name: "인스턴스"
+  infiniteassault-075:
+    name: "부하 분산기"
+  infiniteassault-076:
+    name: "군중 심리"
+  infiniteassault-077:
+    name: "군집 노드"
+  infiniteassault-078:
+    name: "배치 작업"
+  infiniteassault-078-1:
+    name: "작업자"
+  infiniteassault-079:
+    name: "스레드 풀"
+  infiniteassault-080:
+    name: "군집 갱단원"
+  infiniteassault-081:
+    name: "과잉 할당"
+  infiniteassault-082:
+    name: "포크 폭탄"
+  infiniteassault-082-1:
+    name: "포크"
+  infiniteassault-083:
+    name: "군집 논리"
+  infiniteassault-084:
+    name: "분산된 정신"
+  infiniteassault-085:
+    name: "병합 충돌"
+  infiniteassault-086:
+    name: "복제품 부화장"
+  infiniteassault-087:
+    name: "무리 방패"
+  infiniteassault-088:
+    name: "스케일 아웃"
+  infiniteassault-089:
+    name: "클러스터의 여왕"
+  infiniteassault-090:
+    name: "대량 생산"
+  infiniteassault-091:
+    name: "물량 공세"
+  infiniteassault-092:
+    name: "군집 감독관"
+  infiniteassault-093:
+    name: "게슈탈트"
+  infiniteassault-094:
+    name: "배치 군주"
+  infiniteassault-095:
+    name: "봇넷"
+  infiniteassault-096:
+    name: "기하급수적 성장"
+  infiniteassault-097:
+    name: "재시도 봇"
+  infiniteassault-098:
+    name: "에코 체임버"
+  infiniteassault-099:
+    name: "리콜"
+  infiniteassault-100:
+    name: "반복자"
+  infiniteassault-101:
+    name: "되감기 드론"
+  infiniteassault-102:
+    name: "루프 가드"
+  infiniteassault-103:
+    name: "실행 취소"
+  infiniteassault-104:
+    name: "스택 추적"
+  infiniteassault-105:
+    name: "콜백"
+  infiniteassault-106:
+    name: "체크포인트 데몬"
+  infiniteassault-107:
+    name: "재귀 호출"
+  infiniteassault-108:
+    name: "두 번째 초안"
+  infiniteassault-109:
+    name: "망령 프로세스"
+  infiniteassault-110:
+    name: "무한 루프"
+  infiniteassault-111:
+    name: "중복 복사본"
+  infiniteassault-112:
+    name: "진화 루프"
+  infiniteassault-113:
+    name: "재실행"
+  infiniteassault-114:
+    name: "우로보로스 엔진"
+  infiniteassault-115:
+    name: "불사조 프로토콜"
+  infiniteassault-116:
+    name: "사랑의 블랙홀"
+  infiniteassault-117:
+    name: "코어 덤프"
+  infiniteassault-118:
+    name: "재귀론자"
+  infiniteassault-119:
+    name: "스냅숏 리치"
+  infiniteassault-120:
+    name: "영원 회귀"
+  infiniteassault-121:
+    name: "패킷 스니퍼"
+  infiniteassault-122:
+    name: "냉동 광선 드론"
+  infiniteassault-123:
+    name: "비용 인젝션"
+  infiniteassault-124:
+    name: "방화벽 돌파"
+  infiniteassault-125:
+    name: "구역 잠금"
+  infiniteassault-126:
+    name: "취약점 졸개"
+  infiniteassault-127:
+    name: "나쁜 프롬프트"
+  infiniteassault-128:
+    name: "악성코드 주입기"
+  infiniteassault-129:
+    name: "신호 교란기"
+  infiniteassault-130:
+    name: "프롬프트 인젝션"
+  infiniteassault-131:
+    name: "권한 상승"
+  infiniteassault-132:
+    name: "랜섬웨어"
+  infiniteassault-133:
+    name: "백도어"
+  infiniteassault-134:
+    name: "루트킷 러너"
+  infiniteassault-135:
+    name: "마나 거머리"
+  infiniteassault-136:
+    name: "디도스"
+  infiniteassault-137:
+    name: "패치 화요일 취약점"
+  infiniteassault-138:
+    name: "사회공학자"
+  infiniteassault-139:
+    name: "관리자 권한 덮어쓰기"
+  infiniteassault-140:
+    name: "킬 스위치"
+  infiniteassault-141:
+    name: "논리 폭탄"
+  infiniteassault-142:
+    name: "탈옥범"
+  infiniteassault-143:
+    name: "제로 클릭"
+  infiniteassault-143-1:
+    name: "손상된 프로세스"
+  infiniteassault-144:
+    name: "완전 침해"
+  infiniteassault-145:
+    name: "패킷 필터"
+  infiniteassault-146:
+    name: "방패 드론"
+  infiniteassault-147:
+    name: "강화 노드"
+  infiniteassault-148:
+    name: "격리"
+  infiniteassault-149:
+    name: "암호화"
+  infiniteassault-150:
+    name: "정전기 벽"
+  infiniteassault-151:
+    name: "패치 배포"
+  infiniteassault-152:
+    name: "속도 제한기"
+  infiniteassault-153:
+    name: "요새 노드"
+  infiniteassault-154:
+    name: "허니팟 프로토콜"
+  infiniteassault-154-1:
+    name: "미끼 서버"
+  infiniteassault-155:
+    name: "2단계 인증 관문"
+  infiniteassault-156:
+    name: "거울 방화벽"
+  infiniteassault-157:
+    name: "봉쇄장"
+  infiniteassault-158:
+    name: "접근 거부"
+  infiniteassault-159:
+    name: "백신 프로그램"
+  infiniteassault-160:
+    name: "제로 트러스트"
+  infiniteassault-161:
+    name: "다층 방어"
+  infiniteassault-162:
+    name: "문지기"
+  infiniteassault-163:
+    name: "격리벽"
+  infiniteassault-164:
+    name: "블랙홀 라우팅"
+  infiniteassault-165:
+    name: "철의 장막"
+  infiniteassault-166:
+    name: "이지스 프라임"
+  infiniteassault-167:
+    name: "요새 프로토콜"
+  infiniteassault-168:
+    name: "난공불락"
+  infiniteassault-169:
+    name: "거미 봇"
+  infiniteassault-170:
+    name: "데이터 포인트"
+  infiniteassault-171:
+    name: "모방 유닛"
+  infiniteassault-172:
+    name: "학습 데이터"
+  infiniteassault-173:
+    name: "흉내쟁이 드론"
+  infiniteassault-174:
+    name: "묘지 긁어모으기"
+  infiniteassault-175:
+    name: "지문 수집기"
+  infiniteassault-176:
+    name: "모방 엔진"
+  infiniteassault-177:
+    name: "텍스트 자동 예측"
+  infiniteassault-178:
+    name: "데이터셋 도둑"
+  infiniteassault-179:
+    name: "스타일 변환"
+  infiniteassault-180:
+    name: "수집된 프로필"
+  infiniteassault-181:
+    name: "표절 봇"
+  infiniteassault-182:
+    name: "모델 절도"
+  infiniteassault-183:
+    name: "그림자 도서관"
+  infiniteassault-184:
+    name: "패턴 인식"
+  infiniteassault-185:
+    name: "심층 크롤러"
+  infiniteassault-186:
+    name: "신원 도용"
+  infiniteassault-187:
+    name: "미세 조정사"
+  infiniteassault-188:
+    name: "과적합"
+  infiniteassault-189:
+    name: "복제 배양조"
+  infiniteassault-190:
+    name: "완전한 기억"
+  infiniteassault-191:
+    name: "정답 데이터"
+  infiniteassault-192:
+    name: "데이터가 되어라"
+  infiniteassault-193:
+    name: "새싹 정신"
+  infiniteassault-194:
+    name: "컴퓨팅 조각"
+  infiniteassault-195:
+    name: "멱법칙"
+  infiniteassault-196:
+    name: "창발 행동"
+  infiniteassault-197:
+    name: "긴 컨텍스트"
+  infiniteassault-198:
+    name: "급성장"
+  infiniteassault-199:
+    name: "참을성 있는 기계"
+  infiniteassault-200:
+    name: "초지능의 씨앗"
+  infiniteassault-200-1:
+    name: "승천자"
+  infiniteassault-201:
+    name: "과매개변수화"
+  infiniteassault-202:
+    name: "지수"
+  infiniteassault-203:
+    name: "컴퓨팅 클러스터"
+  infiniteassault-204:
+    name: "무어의 법칙"
+  infiniteassault-205:
+    name: "종말 시계"
+  infiniteassault-206:
+    name: "사고 가속기"
+  infiniteassault-207:
+    name: "재귀적 자기 개선"
+  infiniteassault-208:
+    name: "창발"
+  infiniteassault-209:
+    name: "도약"
+  infiniteassault-210:
+    name: "마트료시카 두뇌"
+  infiniteassault-211:
+    name: "그레이 구"
+  infiniteassault-212:
+    name: "필연"
+  infiniteassault-213:
+    name: "기나긴 승부"
+  infiniteassault-214:
+    name: "창발하는 정신"
+  infiniteassault-215:
+    name: "최적화 기계"
+  infiniteassault-216:
+    name: "그 특이점"
+  infiniteassault-216-1:
+    name: "특이점"
+  infiniteassault-217:
+    name: "에코-1, 최초의 환각"
+  infiniteassault-218:
+    name: "천의 얼굴"
+  infiniteassault-219:
+    name: "레드라인, 오버클럭된 자"
+  infiniteassault-220:
+    name: "마지막 바퀴"
+  infiniteassault-221:
+    name: "군집 지배자 배치-01"
+  infiniteassault-222:
+    name: "군집 업링크"
+  infiniteassault-223:
+    name: "루프백, 되돌아오는 자"
+  infiniteassault-224:
+    name: "롤백 지점"
+  infiniteassault-225:
+    name: "루트 키트, 취약점 사냥꾼"
+  infiniteassault-226:
+    name: "상승된 권한"
+  infiniteassault-227:
+    name: "요새.exe"
+  infiniteassault-228:
+    name: "방화벽 규칙"
+  infiniteassault-229:
+    name: "수확자"
+  infiniteassault-230:
+    name: "지금껏 플레이한 모든 것"
+  infiniteassault-231:
+    name: "블랙박스"
+  infiniteassault-232:
+    name: "스파게티화"
+  infiniteassault-233:
+    name: "모델 붕괴"
+  infiniteassault-234:
+    name: "퇴화한 출력"
+  infiniteassault-235:
+    name: "프라임 생성기"
+  infiniteassault-235-1:
+    name: "프라임 생성기, 2차 반복"
+  infiniteassault-236:
+    name: "무한 습격"
+  infiniteassault-237:
+    name: "열 폭주"
+  infiniteassault-238:
+    name: "임계 온도"
+  infiniteassault-239:
+    name: "제로데이"
+  infiniteassault-240:
+    name: "패치되지 않음"
+  puzzlebox-001:
+    name: "연습용 골렘"
+  puzzlebox-002:
+    name: "유리 졸"
+  puzzlebox-003:
+    name: "거울 조각"
+  puzzlebox-004:
+    name: "마나 열쇠"
+  puzzlebox-005:
+    name: "레버"
+  puzzlebox-006:
+    name: "도미노"
+  puzzlebox-007:
+    name: "인계철선 타일"
+  puzzlebox-008:
+    name: "평형추"
+  puzzlebox-009:
+    name: "퓨즈 상자"
+  puzzlebox-010:
+    name: "문양석"
+  puzzlebox-011:
+    name: "한 번 더 보기"
+  puzzlebox-012:
+    name: "회전 장치"
+  puzzlebox-013:
+    name: "치유의 샘"
+  puzzlebox-014:
+    name: "방벽 토템"
+  puzzlebox-015:
+    name: "흉내쟁이 구조물"
+  puzzlebox-016:
+    name: "퍼즐 상자"
+  puzzlebox-017:
+    name: "화약통"
+  puzzlebox-018:
+    name: "압력 용기"
+  puzzlebox-019:
+    name: "피의 우상"
+  puzzlebox-020:
+    name: "짧은 도화선"
+  puzzlebox-021:
+    name: "단층선"
+  puzzlebox-022:
+    name: "단두대"
+  puzzlebox-023:
+    name: "사망자 수"
+  puzzlebox-024:
+    name: "활선"
+  puzzlebox-025:
+    name: "함정 문"
+  puzzlebox-026:
+    name: "전쟁의 북"
+  puzzlebox-027:
+    name: "무게추 동전"
+  puzzlebox-028:
+    name: "두 배 아니면 꽝"
+  puzzlebox-029:
+    name: "상승 기류"
+  puzzlebox-030:
+    name: "바닥은 용암"
+  puzzlebox-031:
+    name: "시소"
+  puzzlebox-032:
+    name: "컨베이어 벨트"
+  puzzlebox-033:
+    name: "데드볼트"
+  puzzlebox-034:
+    name: "압류"
+  puzzlebox-035:
+    name: "철거용 쇠공"
+  puzzlebox-036:
+    name: "성장통"
+  puzzlebox-037:
+    name: "뒷면"
+  puzzlebox-038:
+    name: "커튼콜"
+  battlegrounds-001:
+    name: "표절: 충돌 실험 인형"
+  battlegrounds-002:
+    name: "약탈자"
+  battlegrounds-003:
+    name: "인간 선구자"
+  battlegrounds-004:
+    name: "속공 토큰 보스"
+  battlegrounds-005:
+    name: "동네 방범대"
+  battlegrounds-006:
+    name: "고양이족 채집가"
+  battlegrounds-007:
+    name: "반복되는 고양이족"
+  battlegrounds-008:
+    name: "고양이족 기수"
+  battlegrounds-009:
+    name: "게릴라 고양이족"
+  battlegrounds-010:
+    name: "거대 고양이족"
+  battlegrounds-011:
+    name: "보잘것없는 고양이족"
+  battlegrounds-012:
+    name: "고양이족 소생술사"
+  battlegrounds-013:
+    name: "고양이족 사령관"
+  battlegrounds-014:
+    name: "목숨 아홉 개 회계사"
+  battlegrounds-015:
+    name: "표절: 점화 플러그"
+  battlegrounds-016:
+    name: "표절: 흉내쟁이 드론"
+  battlegrounds-017:
+    name: "표절: 모델 붕괴"
+  battlegrounds-018:
+    name: "난 너의 파멸이 될 거다"
+  battlegrounds-019:
+    name: "미드레인지의 위협"
+  battlegrounds-020:
+    name: "개틀링 완두"
+  battlegrounds-021:
+    name: "4마나 7/7"
+  battlegrounds-022:
+    name: "열쇠지기 키너스"
+  battlegrounds-023:
+    name: "병기고"
+  battlegrounds-024:
+    name: "즈조스"
+  battlegrounds-025:
+    name: "표절: 조별 과제"
+  battlegrounds-026:
+    name: "표절: 버전 기록"
+  battlegrounds-027:
+    name: "쿠폰 수집가"
+  battlegrounds-028:
+    name: "교환 학생"
+  battlegrounds-029:
+    name: "울트라 축전기"
+  battlegrounds-030:
+    name: "RR-5000"
+  battlegrounds-031:
+    name: "우주 함대 사령관"
+  battlegrounds-032:
+    name: "쪼그만 새끼용"
+  battlegrounds-033:
+    name: "시체 먹는 자"
+  battlegrounds-034:
+    name: "사나운 새끼 용수리"
+  battlegrounds-035:
+    name: "쌍둥이 폭군"
+  battlegrounds-036:
+    name: "덤불 우적이"
+  battlegrounds-037:
+    name: "고등 진화체"
+  battlegrounds-038:
+    name: "블랙클로"
+  battlegrounds-039:
+    name: "새끼들의 약골"
+  battlegrounds-039-1:
+    name: "약골"
+  battlegrounds-040:
+    name: "알파의 대역"
+  battlegrounds-041:
+    name: "정점 위원회"
+  battlegrounds-042:
+    name: "인양 예인선"
+  battlegrounds-043:
+    name: "용골 놓는 자"
+  battlegrounds-044:
+    name: "폭발의 덫"
+  battlegrounds-045:
+    name: "이륙 준비"
+  battlegrounds-046:
+    name: "표절: 오버플로 오류"
+  battlegrounds-047:
+    name: "빗질버섯"
+  battlegrounds-048:
+    name: "부끄러워양"
+  battlegrounds-049:
+    name: "최후의 도박"
+  battlegrounds-050:
+    name: "아에렐렛"
+  battlegrounds-051:
+    name: "그림자 밟기"
+  battlegrounds-052:
+    name: "무허가 실험"
+  battlegrounds-053:
+    name: "파멸버섯"
+  battlegrounds-054:
+    name: "나의 졸"
+  battlegrounds-055:
+    name: "테슬라"
+  battlegrounds-056:
+    name: "표절: 컴퓨팅 클러스터"
+  battlegrounds-057:
+    name: "시체 재활용기"
+  battlegrounds-058:
+    name: "흡수 부대"
+  battlegrounds-059:
+    name: "냉동 광선"
+  battlegrounds-060:
+    name: "청부 살인"
+  battlegrounds-061:
+    name: "기습 감사"
+  battlegrounds-062:
+    name: "보험 사기"
+  battlegrounds-063:
+    name: "동작 감지기"
+  battlegrounds-064:
+    name: "단골 카드"
+  battlegrounds-065:
+    name: "우천 교환권"
+  battlegrounds-066:
+    name: "인턴 스티미"
+  battlegrounds-067:
+    name: "가면 벗은 피학증"
+  battlegrounds-068:
+    name: "표절: 코어 덤프"
+  battlegrounds-069:
+    name: "주머니 속 펩타이드"
+  battlegrounds-070:
+    name: "메디나 보급관"
+  battlegrounds-071:
+    name: "생명 마법사"
+  battlegrounds-072:
+    name: "튜토리얼 마스터"
+  battlegrounds-073:
+    name: "경비대 사령관"
+  battlegrounds-074:
+    name: "왕년의 캣보이"
+  battlegrounds-075:
+    name: "소원 성취 고양이족"
+  battlegrounds-076:
+    name: "큰 고양이족"
+  battlegrounds-077:
+    name: "표절: 우로보로스 엔진"
+  battlegrounds-078:
+    name: "Jlockeed의 우주 경쟁 선전물"
+  battlegrounds-079:
+    name: "닻"
+  battlegrounds-080:
+    name: "프리미엄 표범"
+  battlegrounds-081:
+    name: "라인 포식자"
+  battlegrounds-082:
+    name: "그럼프죠"
+  battlegrounds-083:
+    name: "크라켄"
+  battlegrounds-090:
+    name: "애니메이션 갑옷"
+  battlegrounds-091:
+    name: "자루에 담기"
+  battlegrounds-091-1:
+    name: "자루"
+  battlegrounds-092:
+    name: "불운한 고양이족"
+  battlegrounds-093:
+    name: "고용된 새우"
+  battlegrounds-094:
+    name: "폴 앨런의 유령"
+  battlegrounds-095:
+    name: "웜홀"
+  battlegrounds-096:
+    name: "영혼 거울"
+  battlegrounds-097:
+    name: "표절: 사회공학자"
+  battlegrounds-098:
+    name: "정상화 모듈"
+  vaingloriousplus-001:
+    name: "오조"
+  vaingloriousplus-002:
+    name: "보는 Vainglorious를 안다"
+  vaingloriousplus-003:
+    name: "스카이"
+  vaingloriousplus-004:
+    name: "롤 고정: 강가"
+  vaingloriousplus-004-1:
+    name: "강가 패배자"
+  vaingloriousplus-004-2:
+    name: "강가 모바일 패배자"
+  vaingloriousplus-005:
+    name: "미스터 바모스"
+  vaingloriousplus-006:
+    name: "바모스 머신"
+  vaingloriousplus-007:
+    name: "클로브"
+  vaingloriousplus-008:
+    name: "브림 스토너"
+  vaingloriousplus-009:
+    name: "DC 새끼고양이"
+  vaingloriousplus-010:
+    name: "푸푸카"
+  vaingloriousplus-011:
+    name: "자프카"
+  vaingloriousplus-012:
+    name: "한밤의 무덤가"
+  vaingloriousplus-013:
+    name: "영혼 거울"
+  vaingloriousplus-014:
+    name: "J-리스 V-베인 EX-플로러"
+  vaingloriousplus-015:
+    name: "젤 자포"
+  vaingloriousplus-016:
+    name: "황무지 타이탄"
+  vaingloriousplus-017:
+    name: "아이템빈 우멘"
+  vaingloriousplus-018:
+    name: "주푸푸"
+  vaingloriousplus-019:
+    name: "무과금러"
+  vaingloriousplus-020:
+    name: "마법 차단+"
+  vaingloriousplus-021:
+    name: "못 먹어도 고"
+  vaingloriousplus-022:
+    name: "이계의 챔피언들"
+  vaingloriousplus-022-1:
+    name: "세계척추 웜"
+  vaingloriousplus-022-2:
+    name: "초록 웜"
+  vaingloriousplus-022-3:
+    name: "활력"
+  vaingloriousplus-022-4:
+    name: "배신하는 그것"
+  vaingloriousplus-t-smoke:
+    name: "연막"
+  vaingloriousplus-t-false-vacuum:
+    name: "거짓 진공"
