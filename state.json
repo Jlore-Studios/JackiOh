@@ -11085,7 +11085,7 @@
       "taken_asks": []
     },
     "10340": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "difficulty": "hard",
       "failures": 0,
@@ -11101,14 +11101,14 @@
       },
       "issue": 9604,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-8",
       "queued_at": "2026-12-30T10:52:15Z",
-      "run_id": "52726378141",
+      "run_id": "pending:851f10c7-1798630315",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-30T10:00:08Z",
+      "started_at": "2026-12-30T11:32:32Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -35606,9 +35606,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-30T10:51:13Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-1` it refused a call; its limit resets at 2026-12-30T13:10:00Z; it can start again only in 2h 18m, more than the 20 minutes an item waits for its owner",
+      "owner": "claude-8",
+      "owner_since": "2026-12-30T11:32:32Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-1` it refused a call; its limit resets at 2026-12-30T13:10:00Z; it can start again only in 2h 18m, more than the 20 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-12-29T18:26:58Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -45357,9 +45357,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T11:31:40Z",
+    "at": "2026-12-30T11:32:32Z",
     "url": "",
-    "what": "revise #10311 on claude-8"
+    "what": "revise #10340 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-30T11:20:07Z",
