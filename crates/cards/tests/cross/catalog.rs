@@ -4587,7 +4587,8 @@ mod catalog_membership_build_m4_t1_b2_1 {
         assert_eq!(census.card_count(), 219);
         assert!(!census.numbers().any(|n| n == 175));
         assert!(by_key().get(&key_of("Vainglorious", "175")).is_none());
-        assert_eq!(VAINGLORIOUS.iter().filter(|row| !row.index.contains('.')).count(), 219);
+        let numbered = VAINGLORIOUS.iter().filter(|row| row.index.parse::<u32>().is_ok());
+        assert_eq!(numbered.count(), 219);
     }
 
     #[test]
