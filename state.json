@@ -10693,6 +10693,8 @@
       }
     },
     "10325": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T06:35:51Z",
@@ -10706,8 +10708,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Espa\u00f1ol (es) catches up with the game's new and changed words\"} -->\n- Only [apps/web/src/i18n/es.json](/home/runner/work/_temp/work/item-10316/apps/web/src/i18n/es.json) changed: 74 missing interface translations added, 14 leftover keys pruned. `cargo jackioh translations --lang es` now prints `es: nothing missing or outdated`. No English, no other language, and no r\u2026\n- How I checked it:\n- - `cargo jackioh translations --lang es` \u2192 `es: nothing missing or outdated`\n- - `cargo test -p jackioh-tools --test export_card_text` \u2192 22 passed, run twice, rewrote nothing\n- - `pnpm --dir apps/web test src/i18n` \u2192 8 files, 208 tests passed (including `language-data.test.ts` with 98)\n- - `cargo fmt --check` \u2192 clean\n- - A script over the 74 added lines confirmed every `{placeholder}` matches its English key, with no blanks or lost edge spaces\n- Decisions the issue left open:\n- - Portrait lines use the Spanish card name (`Retrato: Silas el Bobo`, `Retrato: Rey Vaiv\u00e9n`, `Retrato: Criador de Dracos`, `Retrato: La Madre Panqueque`, `Retrato: EX-plorador de la J-Jungla J-lease`, `Retrato: Tutor privado de KY`), following the file's existing `Retrato: Sr. Vainilla` pattern. Pe\u2026\n- - Emote names use short Spanish words (`Palomitas`, `Tr\u00e9bol`, `Derretido`, `Mente explotada`, `Despegue estelar`) and possessives built on card names (`El rugido de Rey Vaiv\u00e9n`, `El bum de Gran Max`, `La mirada del Tirano de los hechizos`, `La perdici\u00f3n del Agorero`); `Void's stare` stays generic (\u2026\n- - `{name}, locked` is `{name} con bloqueo`, gender-neutral like the existing `{count} locked` entry; `Free` as an emote rarity is `Gratis`.\n- - Each key sits after its `zh-CN.json` predecessor, matching the file's existing order; I verified a JSON round-trip is byte-identical so nothing else moved.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10316 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10316/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10316,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T07:43:29Z",
         "from_run": "52695924399",
         "gates": [
           {
@@ -10826,7 +10831,14 @@
         "source": "build",
         "until": "2026-12-30T08:10:31Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-30T07:40:31Z",
+      "run_id": "pending:f310b925-1798616546",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T07:43:29Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44561,9 +44573,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T07:37:27Z",
+    "at": "2026-12-30T07:43:29Z",
     "url": "",
-    "what": "review #10267 on claude-7"
+    "what": "review #10325 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-30T07:29:12Z",
