@@ -11548,11 +11548,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-30T11:15:38Z",
+        "at": "2026-12-30T11:48:20Z",
         "difficulty": "hard",
         "provider": "claude-4",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #10323, a hard change"
+        "why": "none of the rule's five lines clearly holds (web-only, about 6 files), but the bot already rated it hard and a planner may not lower it"
       },
       "failures": 0,
       "forced": false,
