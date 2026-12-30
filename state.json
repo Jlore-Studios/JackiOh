@@ -12643,6 +12643,13 @@
     "10415": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T16:34:10Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Client-only storage fix in one module plus its test (and one ruling sentence): none of the hard lines hold."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
