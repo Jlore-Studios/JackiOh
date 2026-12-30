@@ -4993,10 +4993,12 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-29T22:31:38Z",
+        "at": "2026-12-30T00:34:27Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "08911fac903150e25cb8af1397372a5c24212820"
+        "carried_from": "08911fac903150e25cb8af1397372a5c24212820",
+        "resolved_by": "`claude` (strong)",
+        "sha": "2cfbe0c59bc3ff3c9f627c3f0fe9b5eb381f9511"
       },
       "cross_rounds": 1,
       "died": 0,
