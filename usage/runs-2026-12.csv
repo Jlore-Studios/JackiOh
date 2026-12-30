@@ -7868,3 +7868,6 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-30T14:02:05Z,52765125597,claude-4,opus,review,10359,medium,reviewed,,0.8,8,5457,227299,0.6344,6,7,,,,,none,,1,,,
 2026-12-30T14:00:24Z,52764375120,muse-1,muse-spark-1.3-contributor,build,10391,medium,planned,,0.3,0,0,0,,,,,,4,,none,,1,,,
 2026-12-30T14:00:09Z,52763373719,muse-2,muse-spark-1.3-contributor,review,10388,medium,approved,,6.2,0,0,0,,,,,,1.3,,none,,1,,,
+2026-12-30T14:04:17Z,52764082650,claude-4,opus,review,10332,medium,reviewed,,9.4,6,1313,239594,1.2415,0,7,,,31.1,claude-8,none,,1,,,
+2026-12-30T14:16:04Z,52767560929,claude-4,opus,review,10388,medium,reviewed,,0.7,8,4537,215696,0.6194,8,9,,,7.6,muse-2,none,,1,,,
+2026-12-30T14:20:15Z,52758022922,muse-4,muse-spark-1.3-contributor,build,10382,medium,built,,24.9,0,0,0,,,,,,4.4,,none,other,3,,,
