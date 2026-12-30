@@ -12542,18 +12542,23 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-4",
+      "paused": {
+        "at": "2026-12-30T22:20:02Z",
+        "interrupt": "usage",
+        "provider": "claude-1"
+      },
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-30T21:28:41Z",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "52850920707",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
       "started_at": "2026-12-30T22:14:22Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 4,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
