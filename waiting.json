@@ -1,32 +1,12 @@
 {
- "at": "2026-12-29T17:35:57Z",
+ "at": "2026-12-30T17:25:02Z",
  "waiting": [
   {
    "assignees": [
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 27,
-   "number": 5672,
-   "title": "Cloudflare: this billing period's usage spend is on course for over $15",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/5672"
-  },
-  {
-   "assignees": [
-    "MaxGoetzmann",
-    "jgoetzmann"
-   ],
-   "days": 3,
-   "number": 9426,
-   "title": "Patch: fix 18 new code scanning alerts (18 critical)",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9426"
-  },
-  {
-   "assignees": [
-    "MaxGoetzmann",
-    "jgoetzmann"
-   ],
-   "days": 1,
+   "days": 2,
    "number": 9810,
    "title": "Production: commits on main are not live yet",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/9810"
@@ -36,60 +16,10 @@
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 1,
-   "number": 9930,
-   "title": "Patch: fix code scanning alert 1205 (high severity)",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9930"
-  },
-  {
-   "assignees": [
-    "MaxGoetzmann",
-    "jgoetzmann"
-   ],
-   "days": 1,
-   "number": 9931,
-   "title": "Patch: fix code scanning alert 1206 (high severity)",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9931"
-  },
-  {
-   "assignees": [
-    "MaxGoetzmann",
-    "jgoetzmann"
-   ],
-   "days": 1,
-   "number": 9932,
-   "title": "Patch: fix code scanning alert 1207 (critical severity)",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9932"
-  },
-  {
-   "assignees": [
-    "MaxGoetzmann",
-    "jgoetzmann"
-   ],
-   "days": 1,
-   "number": 9933,
-   "title": "Patch: fix code scanning alert 1208 (critical severity)",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9933"
-  },
-  {
-   "assignees": [
-    "MaxGoetzmann",
-    "jgoetzmann"
-   ],
-   "days": 1,
-   "number": 9934,
-   "title": "Patch: fix code scanning alert 1249 (critical severity)",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9934"
-  },
-  {
-   "assignees": [
-    "MaxGoetzmann",
-    "jgoetzmann"
-   ],
-   "days": 1,
-   "number": 9935,
-   "title": "Patch: fix code scanning alert 1256 (high severity)",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9935"
+   "days": 0,
+   "number": 10269,
+   "title": "Cloudflare: this billing period's usage spend is on course for over $13.50",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/10269"
   },
   {
    "assignees": [
@@ -97,9 +27,9 @@
     "jgoetzmann"
    ],
    "days": 0,
-   "number": 10210,
-   "title": "Patch: fix code scanning alert 1257 (critical severity)",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/10210"
+   "number": 10428,
+   "title": "Cloudflare: production's container was awake over 4 hours a day",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/10428"
   },
   {
    "assignees": [
@@ -107,9 +37,9 @@
     "jgoetzmann"
    ],
    "days": 0,
-   "number": 10211,
-   "title": "Patch: fix code scanning alert 1258 (high severity)",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/10211"
+   "number": 10430,
+   "title": "Cloudflare: staging's container was awake over 4 hours a day",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/10430"
   }
  ]
 }
