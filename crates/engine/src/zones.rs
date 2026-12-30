@@ -260,13 +260,20 @@ pub fn rears_at(state: &GameState, slot: impl Into<ZoneSlot>) -> &[CardInstance]
     rears_among(beneath_at(state, slot))
 }
 
-/// R10343020: every Two-Man rear on `player`'s side.
-pub fn rears_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
-    BOTH_ROWS
-        .into_iter()
-        .flat_map(|row| slots_of(player, row))
-        .flat_map(|slot| rears_at(state, slot))
-        .collect()
+/// R10343020: every Two-Man rear on `player`'s side, the unit zones' first.
+pub fn rears_of(state: &GameState, player: PlayerId) -> impl Iterator<Item = &CardInstance> {
+    let side = &state.players[player];
+    let units = side.units.iter().take(UNIT_ZONES as usize).flatten();
+    let backrow = side.backrow_piles.iter().flatten().take(BACKROW_ZONES as usize);
+    units
+        .filter_map(|pile| pile.get(1..))
+        .chain(backrow.map(Vec::as_slice))
+        .flat_map(rears_among)
+}
+
+/// `rears_of`'s that are no Unit where they lie.
+pub fn rear_cards_of(state: &GameState, player: PlayerId) -> impl Iterator<Item = &CardInstance> {
+    rears_of(state, player).filter(|rear| !stands_as_unit(state, rear))
 }
 
 /// R10343020: a Two-Man rear's front.
@@ -1960,9 +1967,7 @@ pub fn acting_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance
 }
 
 pub fn rear_units_of(state: &GameState, player: PlayerId) -> impl Iterator<Item = &CardInstance> {
-    rears_of(state, player)
-        .into_iter()
-        .filter(|rear| rear.slumber.is_none() && stands_as_unit(state, rear))
+    rears_of(state, player).filter(|rear| rear.slumber.is_none() && stands_as_unit(state, rear))
 }
 
 /// R1839000: `active_units_of` keeping Dormant cards, for rules that see them; room is read off the zone

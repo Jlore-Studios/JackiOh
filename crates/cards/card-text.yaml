@@ -19736,8 +19736,8 @@ vaingloriousplus-008: # Brim Stoner
     death: Totally... burnt out.
   zh:
     name: "布里姆·斯托纳"
-    base: "战吼：在任意一方放置{smokes}个烟雾。\n光环：烟雾使与其双人的单位获得暴怒（若为友方）或燃烧{burn}（若为敌方）。"
-    radiant: "战吼：在任意一方放置{smokes}个烟雾。\n光环：烟雾使与其双人的单位获得暴怒（若为友方）或燃烧{burn}（若为敌方）。"
+    base: "战吼：在任意一方放置{smokes}个烟雾。\n光环：与烟雾双人的友方单位获得暴怒，敌方单位获得燃烧{burn}。"
+    radiant: "战吼：在任意一方放置{smokes}个烟雾。\n光环：与烟雾双人的友方单位获得暴怒，敌方单位获得燃烧{burn}。"
 vaingloriousplus-009: # DC Kitten
   flavour: Moderator of three servers. Has never left the chair, the call or a paid gift unopened.
   voice:

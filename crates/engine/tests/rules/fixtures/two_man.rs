@@ -1,5 +1,6 @@
 //! Test-only cards for Two-Man (#10343, R10343020 to R10343024).
 
+use jackioh_engine::effects::damage;
 use jackioh_engine::testkit::*;
 
 /// (0) Field Spell with Stack, Flexible and Two-Man-L.
@@ -8,6 +9,8 @@ pub const HAZE: &str = "two-man-haze";
 pub const STOKER: &str = "two-man-stoker";
 /// `STOKER`'s Burn.
 pub const STOKER_BURN: i32 = 3;
+/// (0) 1/9 Unit: it deals 1 to the enemy hero as its turn starts, as it ends, and as a card is played.
+pub const DRUMMER: &str = "two-man-drummer";
 
 fn card(index: u32, id: &str, type_: &str, face: Value, params: Value) -> CardDef {
     json_as(json!({
@@ -33,9 +36,11 @@ pub fn register_two_man_fixtures() {
     let haze = json!({ "keywords": [{ "kind": "Stack" }, { "kind": "Flexible" }, { "kind": "Two-Man-L" }], "text": HAZE });
     let burn = json!([{ "key": "burn", "base": STOKER_BURN, "radiant": STOKER_BURN, "better": "up", "step": 1, "min": 1 }]);
     let stoker = json!({ "attack": 1, "health": 9, "keywords": [], "text": "{burn}" });
+    let drummer = json!({ "attack": 1, "health": 9, "keywords": [], "text": DRUMMER });
     for def in [
         card(10_343_001, HAZE, "Field Spell", haze, json!([])),
         card(10_343_002, STOKER, "Unit", stoker, burn),
+        card(10_343_003, DRUMMER, "Unit", drummer, json!([])),
     ] {
         catalog.insert(def.id.clone(), def);
     }
@@ -49,5 +54,21 @@ pub fn register_two_man_fixtures() {
         ..Script::default()
     };
     merged.insert(STOKER.to_string(), super::harness::both(script));
+    let beat = || {
+        vec![damage(json_as(
+            json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
+        ))]
+    };
+    let script = Script {
+        start_of_turn: Some(hook(move |_ctx| beat())),
+        end_of_turn: Some(hook(move |_ctx| beat())),
+        triggers: vec![TriggerDef::new(
+            "drum",
+            &[GameEventType::CardPlayed],
+            move |_ctx, _event| beat(),
+        )],
+        ..Script::default()
+    };
+    merged.insert(DRUMMER.to_string(), super::harness::both(script));
     register_scripts(merged);
 }
