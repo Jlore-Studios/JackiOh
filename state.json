@@ -9137,10 +9137,12 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "at": "2026-12-30T04:49:48Z",
+        "at": "2026-12-30T05:40:05Z",
         "built_by": "claude-1",
         "by": "`claude` (strong)",
-        "sha": "ca7a9413a19e59b3d7b2e2109f73a9618c05b277"
+        "carried_from": "ca7a9413a19e59b3d7b2e2109f73a9618c05b277",
+        "resolved_by": "`claude` (strong)",
+        "sha": "0ff64f044da5c3b621078859733999f1bd0ad5b0"
       },
       "cross_rounds": 1,
       "died": 0,
