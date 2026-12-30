@@ -13,7 +13,7 @@ use jackioh_engine::items::next_ramp_bonus;
 use jackioh_engine::{
     ActionBody, ActionType, AttackTarget, AuraTable, CardInstance, CardType, ConditionZone, CostOptions,
     FengShuiOutcome, GameState, Keyword, KeywordKind, PlayerId, Position, Row, Selection, SetAs, TurnLog,
-    UnitView, ZoneChoice, ZoneName, ZoneSlot, acting_units_of, acting_with_flag, active_units_of, adjacent,
+    UnitView, ZoneChoice, ZoneName, ZoneSlot, acting_units_of, acting_with_flag, adjacent,
     attack_mod_for, attack_restriction, beneath_at, canonical, card_at, card_keywords, card_type_of_face,
     carried_at, cleave_struck_in, condition_active, converts_to, damage_pool_of, effective_cost,
     effective_life, find_def, find_instance, find_instance_mut, half_of_lane, has_keyword, identity_of,
@@ -1787,7 +1787,7 @@ mod tests {
     use jackioh_engine::config::DECK_SIZE;
     use jackioh_engine::testkit::{Keyword, Scenario, Value, json, scenario};
     use jackioh_engine::{PerPlayer, Rng};
-    use jackioh_engine::{attack_deaths, attack_target_of, combat_forecast};
+    use jackioh_engine::{active_units_of, attack_deaths, attack_target_of, combat_forecast};
 
     use super::*;
     use crate::config::AI_REPLY;
