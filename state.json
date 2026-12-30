@@ -10577,7 +10577,7 @@
       "queued_at": "2026-12-30T12:24:40Z",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "52749811981",
       "runs_on": "ubuntu-latest",
       "source": "",
