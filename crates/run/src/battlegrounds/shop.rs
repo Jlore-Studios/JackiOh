@@ -11,10 +11,10 @@ use super::rules::{
     fielded_of, gain_keyword, is_flexible, keywords_of, place_of, standing, targets_of, traded_for,
     tribes_of,
 };
-use super::{BgCard, BgFind, BgFindTo, BgSeat, BgSeen, BgShop, BgWorn};
+use super::{BgCard, BgFind, BgFindTo, BgSeat, BgSeen, BgShop, BgState, BgWorn};
 use crate::config::{
-    BG_BACKROW_SLOTS, BG_BACKROW_UNITS, BG_FIND_OPTIONS, BG_HAND_MAX, BG_RADIANT_FACTOR, BG_REFRESH_PRICE,
-    BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
+    BG_BACKROW_SLOTS, BG_BACKROW_UNITS, BG_FIND_OPTIONS, BG_HAND_MAX, BG_POOL_COPIES, BG_RADIANT_FACTOR,
+    BG_REFRESH_PRICE, BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
 };
 
 /// What everything `own` has changes: `lasting`, then its backrow's from the left.
@@ -1000,6 +1000,41 @@ impl Table<'_> {
         let to = BgFindTo::Shop;
         self.seat_mut(seat).finds.push(BgFind { options, to });
     }
+}
+
+/// BG3 (R9249001): why the pool is not whole, `None` when it is. Every copy of every Unit is in the
+/// pool or in a card a seat holds, and no more; the walks assert this after every step, and the sim
+/// checks it at each game's end.
+pub fn bg_pool_fault(state: &BgState, content: &BgContent) -> Option<String> {
+    let mut found = state.pool.clone();
+    for card in state.seats.iter().flat_map(BgSeat::cards) {
+        let worn = card.worn.iter().map(|worn| (&worn.id, worn.copies));
+        for (id, held) in std::iter::once((&card.id, card.copies)).chain(worn) {
+            if held < 0 {
+                return Some(format!("{id} holds {held} copies"));
+            }
+            match found.get_mut(id) {
+                Some(copies) => *copies += held,
+                None if held == 0 => {}
+                None => return Some(format!("{id} holds copies of no pool")),
+            }
+        }
+    }
+    for (id, copies) in found {
+        let tier = content.units[&id].tier;
+        if copies != BG_POOL_COPIES[tier as usize - 1] {
+            return Some(format!(
+                "copies of {id} in round {}: {copies} of {}",
+                state.round,
+                BG_POOL_COPIES[tier as usize - 1]
+            ));
+        }
+    }
+    state
+        .pool
+        .iter()
+        .find(|(_, left)| **left < 0)
+        .map(|(id, left)| format!("pool of {id} holds {left} in round {}", state.round))
 }
 
 /// Why `own` cannot use its hero power on `round`, its target apart.
