@@ -2280,7 +2280,7 @@ cards:
     base: "Kutsal Kalkan\nBu kartı saldırı dışında bir şeyle hedef almak için oyuncunun ayrıca rastgele {discard} kart atması gerekir."
     radiant: "Kutsal Kalkan, Yeniden Doğuş\nBu kartı saldırı dışında bir şeyle hedef almak için oyuncunun ayrıca rastgele {discard} kart atması gerekir."
   classic-090:
-    from: "0ae3ff5e-eb1548df"
+    from: "0ae3ff5e-6e73de1b"
     name: "Derinlere Dal"
     base: "Yok Edilemez\nSavaş Narası: Aşırı Yük ({mana}).\nTamamladığın her Görev ödüller sunar; seçtiğin ödül bir sonraki Görevini belirler."
     radiant: "Yok Edilemez\nSavaş Narası: Aşırı Yük ({mana}).\nTamamladığın her Görev sunduğu her ödülü verir ve her yolu izlersin."
@@ -8611,7 +8611,7 @@ cards:
     base: "Rakibinin elindeki Pareto Optimal kartı görürsün.\nRakibin onu oynadığında, o bir arka sıra kartıysa açılır: Onu geri gönder. Bedeli ({theirCost})."
     radiant: "Rakibinin elindeki Pareto Optimal kartı görürsün.\nRakibin onu oynadığında, o bir arka sıra kartıysa açılır: Rakibinin arka sıra kartlarını geri gönder. Bedelleri ({theirCost})."
   vainglorious-116:
-    from: "86a65e7e-75186021"
+    from: "86a65e7e-bd9a2a5d"
     name: "Düzenek"
     base: "Dayanıklılık 2\nEtkinleştir: ({trapCost}) bedelli bir Tuzak keşfet ve onu bir İzci Mayını veya bir İzci Tuzağı ile birleştir."
     radiant: "Dayanıklılık 2\nEtkinleştir: ({trapCost}) bedelli bir Işıltılı Tuzak keşfet ve onu bir Işıltılı İzci Mayını veya bir Işıltılı İzci Tuzağı ile birleştir."

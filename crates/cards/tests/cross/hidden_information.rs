@@ -47,7 +47,7 @@ const SPECIESIST: &str = "core-002";
 const TRANSMOGULATE: &str = "core-083";
 const UNLICENSED: &str = "core-085";
 const COLLATERAL: &str = "core-034";
-const CORPSE_EATER: &str = "core-089";
+const CORPSE_EATER: &str = "traininggrounds-056"; // Legacy: Corpse Eater: Legacy: Corpse Eater, which any side's death still feeds (R10232006)
 const COMBO_INDEX: &str = "core-093";
 const CALL_TO_CHAOS: &str = "core-095";
 const MY_PAWN: &str = "core-096";
@@ -1662,8 +1662,8 @@ mod r243_what_the_view_carries_of_a_card_beyond_its_printed_face {
         assert_eq!(g.card(&eater).buffs, AttackHealth { attack: 3, health: 3 });
 
         let entry = hand_entry(&g.view("p1"), &eater.id);
-        assert_eq!(entry["attack"], json!(5), "the hand card's attack in p1's view");
-        assert_eq!(entry["health"], json!(5), "the hand card's health in p1's view");
+        assert_eq!(entry["attack"], json!(8), "the hand card's attack in p1's view");
+        assert_eq!(entry["health"], json!(8), "the hand card's health in p1's view");
         assert_eq!(g.view("p2").opponent.hand, HandView::Count { count: 2 });
     }
 

@@ -77,9 +77,9 @@ describe("R9260002 a Battlegrounds face", () => {
 
   it("R9254006 a Unit prints the Death a tavern spell gave it", async () => {
     const hat = { will: "bg-scandalous-top-hat" };
-    expect(face(PLAIN, hat).text.full).toBe("Death: Add a Scandalous Top Hat to your hand.");
+    expect(face(PLAIN, hat).text.full).toBe("Death: Get a Scandalous Top Hat.");
     await setLocale("zh-CN");
-    expect(face(PLAIN, hat).text.full).toBe("亡语：将一张出格高礼帽置入你的手牌。");
+    expect(face(PLAIN, hat).text.full).toBe("亡语：获得一张出格高礼帽。");
   });
 
   it("R9252001 a number the shop has raised is printed as it stands", () => {
@@ -88,6 +88,18 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(words(false)).not.toContain("now");
     expect(words(false, 3)).toMatch(/\nIts damage is now 4\.$/u);
     expect(words(true, 4)).toMatch(/\nIts damage is now 6\.$/u);
+  });
+
+  it("R9948000 a Unit says it is Flexible on its line of keywords, in both languages", async () => {
+    const lines = (id: string): string[] => face(id).text.full.split("\n");
+    const flexible = Object.values(bgContent().units).filter((unit) => unit.extraKeywords?.some(({ kind }) => kind === "Flexible") === true);
+    expect(flexible.length).toBeGreaterThan(10);
+    for (const { id } of flexible) expect(lines(id)[0]?.split(", "), id).toContain("Flexible");
+    await setLocale("zh-CN");
+    for (const { id } of flexible) {
+      expect(lines(id)[0]?.split("，"), id).toContain("灵活");
+      expect(face(id).text.full, id).not.toMatch(/[a-z]{3}/u);
+    }
   });
 
   it("R9944001 Charge says what it does in this mode, in both languages", async () => {
@@ -118,14 +130,15 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(said("bg-explosive-trap", "Trap")).toContain("下一场战斗");
   });
 
-  it("R9947000 a Field Trap prints what X is at its player's tavern tier", () => {
+  it("R9947000 a Field Trap prints what its number is at its player's tavern tier", () => {
     const words = (id: string, tier?: number, radiant = false): string =>
       face(id, { radiant, ...(tier === undefined ? {} : { grown: { tavernTier: tier } }) }).text.full;
-    expect(words("bg-motion-sensor")).toContain("X is 2× your tavern tier.");
+    expect(words("bg-motion-sensor")).toContain("2 damage per tavern tier");
     expect(words("bg-motion-sensor")).not.toContain("now");
-    expect(words("bg-motion-sensor", 3)).toMatch(/\nX is now 6\.$/u);
-    expect(words("bg-motion-sensor", 3, true)).toMatch(/\nX is now 12\.$/u);
-    expect(words("bg-intern-stimmy", 3), "it has no X").not.toContain("now");
+    expect(words("bg-motion-sensor", 3)).toMatch(/\nThat is 6 now\.$/u);
+    expect(words("bg-motion-sensor", 3, true)).toMatch(/\nThat is 12 now\.$/u);
+    expect(words("bg-intern-stimmy", 3)).toMatch(/\nThat is \+3\/\+3 now\.$/u);
+    expect(words("bg-mana-well", 3), "it has no such number").not.toContain("now");
   });
 
   it("R9260002 a tribe the card game has no tag for is a chip like any other", () => {

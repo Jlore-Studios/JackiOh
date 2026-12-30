@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use jackioh_engine::effects::buff::{candidates_beside, skirmish_pool_keywords};
+use jackioh_engine::layers::grants_flexible;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{Keyword, has_keyword};
 
@@ -13,9 +14,11 @@ use super::content::{
     BgRule, BgSelect, BgTiers, BgTribe, BgTrigger, BgWho,
 };
 use super::grow::held_at;
-use super::shop::held_passives;
+use super::shop::{held_passives, slots_at};
 use super::{BgCard, BgFind, BgFindTo, BgLater, BgMeal, BgSeat, BgStanding, BgState, BgWorn};
-use crate::config::{BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_NESTED_MAX, BG_TIER_MAX};
+use crate::config::{
+    BG_BACKROW_UNITS, BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_LANES, BG_NESTED_MAX, BG_TIER_MAX,
+};
 
 /// A lobby being changed by one step: the state's copy, its content and its rng.
 pub(super) struct Table<'a> {
@@ -75,8 +78,8 @@ struct Scene {
     source: Source,
     target: Option<u32>,
     event: Option<u32>,
-    /// The lane its Unit had, for one that has left the board (`Table::sell`).
-    lane: Option<usize>,
+    /// The place its Unit had, for one that has left it (`Table::sell`).
+    place: Option<Place>,
 }
 
 impl<'a> Table<'a> {
@@ -113,18 +116,18 @@ impl<'a> Table<'a> {
         &mut self.state.seats[seat]
     }
 
-    /// Everything of `seat` that hears `on`, left to right: Units awake on the board, the backrow, the hero, the
+    /// Everything of `seat` that hears `on`, left to right: its Units that are awake, its backrow cards, the hero, the
     /// augments. What refuses to run (`BgEffect::ArmTrap` with no slot) does nothing.
     pub(super) fn fire(&mut self, seat: usize, on: BgTrigger, event: Option<u32>) {
         let own = self.seat(seat);
         let mut sources: Vec<Source> = Vec::new();
-        for unit in own.board.iter().flatten() {
+        for unit in standing(self.content, own) {
             if unit.dormant == 0 && event != Some(unit.uid) {
                 sources.push(Source::Unit(unit.uid));
             }
         }
         for card in own.backrow.iter().flatten() {
-            if event != Some(card.uid) {
+            if self.content.backrow.contains_key(&card.id) && event != Some(card.uid) {
                 sources.push(Source::Backrow(card.uid));
             }
         }
@@ -158,7 +161,7 @@ impl<'a> Table<'a> {
             source: source.clone(),
             target,
             event,
-            lane: None,
+            place: None,
         };
         self.run_again(&scene, &rules, on)
     }
@@ -197,7 +200,7 @@ impl<'a> Table<'a> {
             source: Source::Unit(host),
             target: None,
             event: None,
-            lane: None,
+            place: None,
         };
         let _refused = self.run_again(&scene, text_of(unit, card), BgTrigger::Cry);
     }
@@ -214,8 +217,8 @@ impl<'a> Table<'a> {
         }
     }
 
-    /// The Sold rules of a Unit that has left the hand or `lane`.
-    pub(super) fn run_sold(&mut self, seat: usize, card: &BgCard, lane: Option<usize>) {
+    /// The Sold rules of a Unit that has left the hand or `place`.
+    pub(super) fn run_sold(&mut self, seat: usize, card: &BgCard, place: Option<Place>) {
         let Some(unit) = self.content.units.get(&card.id) else {
             return;
         };
@@ -224,7 +227,7 @@ impl<'a> Table<'a> {
             source: Source::Unit(card.uid),
             target: None,
             event: None,
-            lane,
+            place,
         };
         // Nothing a sale sets off can take it back.
         let _refused = self.run_rules(&scene, text_of(unit, card), BgTrigger::Sold);
@@ -261,7 +264,7 @@ impl<'a> Table<'a> {
             source: Source::Kept,
             target: None,
             event: None,
-            lane: None,
+            place: None,
         };
         let _refused = self.apply_all(&scene, effects);
     }
@@ -285,13 +288,12 @@ impl<'a> Table<'a> {
     /// A new shop: what runs once each shop may run again.
     pub(super) fn forget_shop_counts(&mut self, seat: usize) {
         let own = self.seat(seat);
-        let mut sources: Vec<Source> = own
-            .board
-            .iter()
-            .flatten()
+        let mut sources: Vec<Source> = standing(self.content, own)
             .map(|card| Source::Unit(card.uid))
             .collect();
-        sources.extend(own.backrow.iter().flatten().map(|card| Source::Backrow(card.uid)));
+        let backrow = own.backrow.iter().flatten();
+        let cards = backrow.filter(|card| self.content.backrow.contains_key(&card.id));
+        sources.extend(cards.map(|card| Source::Backrow(card.uid)));
         sources.push(Source::Power);
         sources.extend((0..own.augments.len()).map(Source::Augment));
         for source in sources {
@@ -325,12 +327,11 @@ impl<'a> Table<'a> {
     /// The Units `select` names, by uid, before any is drawn among them.
     fn select(&self, scene: &Scene, select: &BgSelect) -> Vec<u32> {
         let own = self.seat(scene.seat);
-        let lane = match scene.source {
-            Source::Unit(uid) => lane_of(&own.board, uid).or(scene.lane),
+        let place = match scene.source {
+            Source::Unit(uid) => place_of(own, uid).or(scene.place),
             _ => None,
         };
-        let beside =
-            |step: isize| -> Option<&BgCard> { own.board.get(lane?.checked_add_signed(step)?)?.as_ref() };
+        let beside = |step: isize| next_to(own, place?, step);
         let named: Vec<&BgCard> = match select.who {
             BgWho::This => this(own, scene).into_iter().collect(),
             BgWho::Target => scene
@@ -346,13 +347,11 @@ impl<'a> Table<'a> {
             BgWho::Left => beside(-1).into_iter().collect(),
             BgWho::Right => beside(1).into_iter().collect(),
             BgWho::Adjacent => beside(-1).into_iter().chain(beside(1)).collect(),
-            BgWho::Board => own.board.iter().flatten().collect(),
-            BgWho::Others => own
-                .board
-                .iter()
-                .flatten()
+            BgWho::Board => standing(self.content, own).collect(),
+            BgWho::Others => standing(self.content, own)
                 .filter(|card| scene.source != Source::Unit(card.uid))
                 .collect(),
+            BgWho::Behind => own.backrow.iter().flatten().collect(),
             BgWho::Hand => own.hand.iter().collect(),
             // One that is gone leaves no other in its place.
             BgWho::FirstFallen => own
@@ -362,10 +361,10 @@ impl<'a> Table<'a> {
                 .filter(|card| fits(self.content, own, card, &select.filter))
                 .take(1)
                 .collect(),
-            BgWho::Leftmost => leftmost(own).into_iter().collect(),
+            BgWho::Leftmost => leftmost(self.content, own).into_iter().collect(),
             BgWho::BesideFallen => {
-                let fallen = own.fallen.first().and_then(|uid| lane_of(&own.board, *uid));
-                let lane = |step: isize| own.board.get(fallen?.checked_add_signed(step)?)?.as_ref();
+                let fallen = own.fallen.first().and_then(|uid| place_of(own, *uid));
+                let lane = |step: isize| next_to(own, fallen?, step);
                 lane(-1).into_iter().chain(lane(1)).collect()
             }
             BgWho::TargetRight => scene
@@ -553,7 +552,10 @@ impl<'a> Table<'a> {
             BgEffect::SummonCopy { to } => {
                 for uid in self.drawn(scene, to) {
                     let own = self.seat(seat);
-                    let (Some(lane), Some(card)) = (empty_lane(&own.board), card_of(own, uid)) else {
+                    let Some(card) = card_of(own, uid) else {
+                        continue;
+                    };
+                    let Some(place) = room_for(self.content, own, card) else {
                         continue;
                     };
                     let copy = BgCard {
@@ -573,7 +575,7 @@ impl<'a> Table<'a> {
                         ..card.clone()
                     };
                     let copy = self.numbered(seat, copy);
-                    self.seat_mut(seat).board[lane] = Some(copy);
+                    *place.within(self.seat_mut(seat)) = Some(copy);
                 }
             }
             BgEffect::MakeRadiant { to } => {
@@ -866,7 +868,7 @@ fn suits(content: &BgContent, own: &BgSeat, id: &str) -> bool {
     let copy = own
         .hand
         .iter()
-        .chain(own.board.iter().flatten())
+        .chain(standing(content, own))
         .any(|card| card.id == id && !card.radiant);
     copy || content.units.get(id).is_some_and(|unit| {
         BgTribe::expand(&unit.tribes)
@@ -892,8 +894,7 @@ pub(super) fn most_fielded(content: &BgContent, own: &BgSeat) -> Vec<BgTribe> {
     let mut fielded: Vec<(usize, BgTribe)> = BG_TRIBES
         .into_iter()
         .map(|tribe| {
-            let units = own.board.iter().flatten();
-            let of = units.filter(|card| printed_tribes(content, card).contains(&tribe));
+            let of = standing(content, own).filter(|card| printed_tribes(content, card).contains(&tribe));
             (of.count(), tribe)
         })
         .filter(|(count, _)| *count > 0)
@@ -925,11 +926,9 @@ fn this<'s>(own: &'s BgSeat, scene: &Scene) -> Option<&'s BgCard> {
     }
 }
 
-/// The Units of `tribe` on the board.
+/// The Units of `tribe` it fields.
 pub(super) fn fielded_of(content: &BgContent, own: &BgSeat, tribe: BgTribe) -> usize {
-    own.board
-        .iter()
-        .flatten()
+    standing(content, own)
         .filter(|card| tribes_of(content, own, card).contains(&tribe))
         .count()
 }
@@ -984,13 +983,101 @@ pub(super) fn traded_for<'s>(
     own.shop.units.iter().filter(up_to)
 }
 
+/// A place of a seat's: a lane, or the backrow slot behind one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Place {
+    pub(super) behind: bool,
+    /// 0-based.
+    pub(super) at: usize,
+}
+
+impl Place {
+    /// `BgAction`'s number for it: the lanes from 1, then the backrow slots.
+    pub(super) fn numbered(n: i32) -> Option<Place> {
+        let at = usize::try_from(n - 1).ok().filter(|at| *at < 2 * BG_LANES)?;
+        Some(Place {
+            behind: at >= BG_LANES,
+            at: at % BG_LANES,
+        })
+    }
+
+    pub(super) fn number(self) -> i32 {
+        (self.at + if self.behind { BG_LANES } else { 0 }) as i32 + 1
+    }
+
+    pub(super) fn row(self, own: &BgSeat) -> &[Option<BgCard>] {
+        if self.behind { &own.backrow } else { &own.board }
+    }
+
+    /// The card that stands there.
+    pub(super) fn on(self, own: &BgSeat) -> Option<&BgCard> {
+        self.row(own).get(self.at)?.as_ref()
+    }
+
+    pub(super) fn within(self, own: &mut BgSeat) -> &mut Option<BgCard> {
+        let row = if self.behind {
+            &mut own.backrow
+        } else {
+            &mut own.board
+        };
+        &mut row[self.at]
+    }
+}
+
+/// Every place of `own`, in the order its Units take their turns in a fight: by lane, the one in front first
+/// (R9948001).
+pub(super) fn places() -> impl Iterator<Item = Place> {
+    (0..BG_LANES).flat_map(|at| [false, true].map(|behind| Place { behind, at }))
+}
+
+/// The Units `own` fields, by `places`.
+pub(super) fn standing<'s>(content: &'s BgContent, own: &'s BgSeat) -> impl Iterator<Item = &'s BgCard> {
+    places()
+        .filter_map(move |place| place.on(own))
+        .filter(|card| content.units.contains_key(&card.id))
+}
+
+/// Where a card on the board or in the backrow is.
+pub(super) fn place_of(own: &BgSeat, uid: u32) -> Option<Place> {
+    places().find(|place| place.on(own).is_some_and(|card| card.uid == uid))
+}
+
+/// The card `step` lanes from `place`, in its row (R9948002).
+fn next_to(own: &BgSeat, place: Place, step: isize) -> Option<&BgCard> {
+    let at = place.at.checked_add_signed(step)?;
+    Place { at, ..place }.on(own)
+}
+
 /// The leftmost Unit that would fight.
-pub(super) fn leftmost(own: &BgSeat) -> Option<&BgCard> {
-    own.board.iter().flatten().find(|card| card.dormant == 0)
+pub(super) fn leftmost<'s>(content: &'s BgContent, own: &'s BgSeat) -> Option<&'s BgCard> {
+    standing(content, own).find(|card| card.dormant == 0)
 }
 
 fn right_of(own: &BgSeat, uid: u32) -> Option<&BgCard> {
-    own.board.get(lane_of(&own.board, uid)? + 1)?.as_ref()
+    next_to(own, place_of(own, uid)?, 1)
+}
+
+/// R9948000: whether the backrow takes this Unit: Flexible does it, and Flying, as in the card game (R3543000).
+pub(super) fn is_flexible(content: &BgContent, card: &BgCard) -> bool {
+    let keywords = keywords_of(content, card);
+    keywords.iter().any(|keyword| grants_flexible(keyword.kind()))
+}
+
+/// Whether as many Units stand in the backrow as may (R9948000).
+pub(super) fn backrow_full(content: &BgContent, own: &BgSeat) -> bool {
+    let behind = own.backrow.iter().flatten();
+    behind.filter(|card| content.units.contains_key(&card.id)).count() >= BG_BACKROW_UNITS
+}
+
+/// The first empty lane, or for a Unit the backrow takes the first open slot when no lane is empty.
+fn room_for(content: &BgContent, own: &BgSeat, card: &BgCard) -> Option<Place> {
+    let first = |row: &[Option<BgCard>], behind: bool| {
+        let at = row.iter().position(Option::is_none);
+        at.map(|at| Place { behind, at })
+    };
+    let slots = &own.backrow[..slots_at(own.tier)];
+    let behind = || first(slots, true).filter(|_| is_flexible(content, card) && !backrow_full(content, own));
+    first(&own.board, false).or_else(behind)
 }
 
 /// The rules on the face `card` shows.
@@ -1085,7 +1172,7 @@ pub(super) fn targets_of(
     let (board, shop) = if in_shop {
         (None, Some(shown))
     } else {
-        (Some(own.board.iter().flatten()), None)
+        (Some(standing(content, own)), None)
     };
     Some(
         board
@@ -1130,8 +1217,4 @@ pub(super) fn card_mut(own: &mut BgSeat, uid: u32) -> Option<&mut BgCard> {
 pub(super) fn lane_of(row: &[Option<BgCard>], uid: u32) -> Option<usize> {
     row.iter()
         .position(|card| card.as_ref().is_some_and(|card| card.uid == uid))
-}
-
-pub(super) fn empty_lane(row: &[Option<BgCard>]) -> Option<usize> {
-    row.iter().position(Option::is_none)
 }

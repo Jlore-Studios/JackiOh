@@ -5778,6 +5778,118 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(within(older).getByRole("columnheader", { name: /^Decisiveness/ })).toHaveAttribute("title", decisivenessTip("—"));
   });
 
+  it("R10172000 the running views and Versions print the Iteration and Decisiveness meanings under the table and the grid, each its header's title word for word", async () => {
+    const expectedIteration = ITERATION_TIP;
+    // DECISIVE's typical value, served: the header names it.
+    const expectedDecisiveness = decisivenessTip("±12.1%");
+    const cases = [
+      { address: "/stats?tab=experimental", table: statsTestid.runningTable, grid: statsTestid.runningGrid },
+      { address: "/stats?tab=experimental&experimental=historical", table: statsTestid.runningTable, grid: statsTestid.runningGrid },
+      { address: "/stats?tab=experimental&experimental=versions", table: statsTestid.versionsTable, grid: statsTestid.versionsGrid },
+    ] as const;
+    for (const { address, table, grid } of cases) {
+      at(address);
+      serveRunning(() => json(DECISIVE));
+      render(<StatsRoute />);
+      const shown = await screen.findByTestId(table, undefined, SLOW);
+      expect(within(shown).getByRole("columnheader", { name: "Iteration" })).toHaveAttribute("title", expectedIteration);
+      expect(within(shown).getByRole("columnheader", { name: /^Decisiveness/ })).toHaveAttribute("title", expectedDecisiveness);
+      const legend = screen.getByTestId(statsTestid.runningLegend);
+      expect(legend).toContainElement(screen.getByTestId(statsTestid.runningLegendIteration));
+      expect(legend).toContainElement(screen.getByTestId(statsTestid.runningLegendDecisiveness));
+      expect(screen.getByTestId(statsTestid.runningLegendIteration).textContent).toContain(expectedIteration);
+      expect(screen.getByTestId(statsTestid.runningLegendDecisiveness).textContent).toBe(expectedDecisiveness);
+      // The legend sits after the table's scroll box, never inside it.
+      expect(shown.closest(".stats-table-wrapper")).not.toContainElement(legend);
+
+      fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
+      const shownGrid = await screen.findByTestId(grid, undefined, SLOW);
+      expect(screen.getByTestId(statsTestid.runningLegendIteration).textContent).toContain(expectedIteration);
+      expect(screen.getByTestId(statsTestid.runningLegendDecisiveness).textContent).toBe(expectedDecisiveness);
+      expect(shownGrid).not.toContainElement(screen.getByTestId(statsTestid.runningLegend));
+      cleanup();
+      clearReadCache();
+      // clearReadCache drops the kept dev session too.
+      asDev();
+    }
+  }, 60_000);
+
+  it("R10172000 the legend reads in the reader's language", async () => {
+    at("/stats?tab=experimental&experimental=historical");
+    serveRunning(() => json(DECISIVE));
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    const english = screen.getByTestId(statsTestid.runningLegend).textContent;
+    try {
+      await act(async () => {
+        await setLocale("zh-CN");
+      });
+      // Iteration is the panel's last column; Decisiveness' title carries the served typical value in any language.
+      const heads = within(table).getAllByRole("columnheader");
+      const iterationHead = heads[heads.length - 1];
+      if (iterationHead === undefined) throw new Error("no Iteration header");
+      const decisivenessHead = heads.find((head) => (head.getAttribute("title") ?? "").includes("±12.1%"));
+      if (decisivenessHead === undefined) throw new Error("no Decisiveness header");
+      const iterationTitle = iterationHead.getAttribute("title");
+      const decisivenessTitle = decisivenessHead.getAttribute("title");
+      expect(iterationTitle).not.toBe(ITERATION_TIP);
+      expect(decisivenessTitle).not.toBe(decisivenessTip("±12.1%"));
+      expect(screen.getByTestId(statsTestid.runningLegendIteration).textContent).toContain(iterationTitle);
+      expect(screen.getByTestId(statsTestid.runningLegendDecisiveness).textContent).toBe(decisivenessTitle);
+      expect(screen.getByTestId(statsTestid.runningLegend).textContent).not.toBe(english);
+    } finally {
+      resetLocaleForTests();
+    }
+  });
+
+  it("R10172000 a tap on the Iteration or Decisiveness header only sorts", async () => {
+    at("/stats?tab=experimental&experimental=historical");
+    serveRunning(() => json(DECISIVE));
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    const legendBefore = screen.getByTestId(statsTestid.runningLegend).textContent;
+    const iteration = within(table).getByRole("columnheader", { name: "Iteration" });
+    expect(iteration).toHaveAttribute("aria-sort", "none");
+    fireEvent.click(iteration);
+    expect(iteration).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("iteration");
+    const decisiveness = within(table).getByRole("columnheader", { name: /^Decisiveness/ });
+    fireEvent.click(decisiveness);
+    expect(decisiveness).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("decisiveness");
+    // No drill-down opens and the legend stays.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByTestId(statsTestid.runningLegend).textContent).toBe(legendBefore);
+  });
+
+  it("R10172000 the Experimental views switch prints the picked view's explanation", async () => {
+    at("/stats?tab=experimental");
+    serveRunning();
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    // Major patch running: the line equals the pressed button's title.
+    expect(screen.getByTestId(statsTestid.experimentalRunning)).toHaveAttribute("title", MAJOR_TIP);
+    expect(screen.getByTestId(statsTestid.experimentalViewExplanation)).toHaveTextContent(MAJOR_TIP);
+    expect(screen.getByTestId(statsTestid.experimentalViewExplanation).textContent).toBe(
+      screen.getByTestId(statsTestid.experimentalRunning).getAttribute("title"),
+    );
+
+    fireEvent.click(screen.getByTestId(statsTestid.experimentalHistorical));
+    await waitFor(() => expect(screen.getByTestId(statsTestid.experimentalViewExplanation)).toHaveTextContent(HISTORICAL_TIP), SLOW);
+    expect(screen.getByTestId(statsTestid.experimentalHistorical)).toHaveAttribute("title", HISTORICAL_TIP);
+    expect(screen.getByTestId(statsTestid.experimentalViewExplanation).textContent).toBe(
+      screen.getByTestId(statsTestid.experimentalHistorical).getAttribute("title"),
+    );
+
+    // Versions and Hall of fame have no explanation: nothing is printed.
+    fireEvent.click(screen.getByTestId(statsTestid.experimentalVersions));
+    expect(await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByTestId(statsTestid.experimentalViewExplanation)).toBeNull();
+    fireEvent.click(screen.getByTestId(statsTestid.experimentalHall));
+    await waitFor(() => expect(screen.getByTestId(statsTestid.experimentalHall)).toHaveAttribute("aria-pressed", "true"), SLOW);
+    expect(screen.queryByTestId(statsTestid.experimentalViewExplanation)).toBeNull();
+  });
+
   /** R8230000: a Created card's row on the Cards tab's response. */
   function madeRow(id: string, name: string, games: number) {
     return {
@@ -5961,7 +6073,7 @@ describe("R4676000 R4676001 Extended statistics", () => {
     },
   ];
   const CONTRAPTION = [
-    { kind: "activate", rows: [{ ...row("tinker", "Discover a ({trapCost}) Cost Trap", 60, 0.6, 0.55, "A"), uses: 3 }] },
+    { kind: "activate", rows: [{ ...row("tinker", "Discover a ({spellCost}) Cost Spell", 60, 0.6, 0.55, "A"), uses: 3 }] },
   ];
   const TREANT = [
     { kind: "side", rows: [row("yourSide", "Your side", 40, 0.6, 0.46, "C"), row("otherSide", "Enemy side", 30, 0.4, 0.54, "A")] },
@@ -6108,7 +6220,7 @@ describe("R4676000 R4676001 Extended statistics", () => {
     expect(punish.rows[2]?.[4]).toBe("—");
 
     const contraption = await cellsOf("vainglorious-116");
-    expect(contraption.rows[0]?.[0]).toBe("Discover a (2) Cost Trap");
+    expect(contraption.rows[0]?.[0]).toBe("Discover a (2) Cost Spell");
 
     const treant = await cellsOf("vainglorious-141");
     expect(treant.title).toBe("Side played on");

@@ -14,7 +14,7 @@ use jackioh_engine::wire::{
 use super::combat::{CombatInput, Warband, WarbandPerk, WarbandUnit, run_combat, watch_combat};
 use super::content::{
     BACKROW_FILE, BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTribe, BgTrigger,
-    BgUnit, UNIT_FILES, bg_content, is_unused, words_of, written,
+    BgUnit, UNIT_FILES, bg_content, is_unused, with_keywords, words_of, written,
 };
 use crate::config::{BG_ACTIONS_MAX, BG_AUGMENT_ROUNDS, BG_HERO_OPTIONS, BG_POOL_COPIES, BG_TIER_MAX};
 
@@ -80,11 +80,11 @@ fn strings<'a>(value: &'a serde_json::Value, out: &mut Vec<&'a str>) {
     }
 }
 
-/// The one name a keyword is part of; an id writes it with a dash.
-const TOKEN_NAMES: [&str; 2] = ["rush token", "rush-token"];
+/// The one name a keyword is part of, and the ids that hold it.
+const TOKEN_NAMES: [&str; 3] = ["rush token", "rush-token", "core-t-rush"];
 
 #[test]
-fn r9944000_r9968000_nothing_in_the_mode_has_gives_or_names_one_it_lacks() {
+fn r9964002_r9944000_r9968000_nothing_in_the_mode_has_gives_or_names_one_it_lacks() {
     let content = content();
     let value = serde_json::to_value(&content).expect("the content is JSON");
     let mut texts = Vec::new();
@@ -97,12 +97,11 @@ fn r9944000_r9968000_nothing_in_the_mode_has_gives_or_names_one_it_lacks() {
             for name in TOKEN_NAMES {
                 text = text.replace(name, "");
             }
-            let mut words = text.split(|c: char| !c.is_alphanumeric());
-            words.any(|word| {
-                SKIRMISH_LACKS
-                    .iter()
-                    .any(|kind| kind.as_str().eq_ignore_ascii_case(word))
-            })
+            let words: Vec<&str> = text.split(|c: char| !c.is_alphanumeric()).collect();
+            let words = format!(" {} ", words.join(" "));
+            SKIRMISH_LACKS
+                .iter()
+                .any(|kind| words.contains(&format!(" {} ", kind.as_str().to_lowercase())))
         })
         .collect();
     assert_eq!(named, Vec::<&str>::new());
@@ -118,7 +117,7 @@ fn r9944000_r9968000_nothing_in_the_mode_has_gives_or_names_one_it_lacks() {
     assert_eq!(content.units["bg-boulder-fist-ogre"].text, "");
 }
 
-/// Its Rush is inside a sentence, so its entry writes the sentence without it, and this keeps the number its card's.
+/// Its entry writes the sentence without its card's Rush and its "Aura:", and this keeps the number its card's.
 #[test]
 fn r9944000_jlockeeds_weapons_says_its_cards_words_less_rush() {
     let content = content();
@@ -128,9 +127,10 @@ fn r9944000_jlockeeds_weapons_says_its_cards_words_less_rush() {
         (FaceKind::Base, &weapons.text),
         (FaceKind::Radiant, &weapons.radiant_text),
     ] {
+        let printed = fill_params(card, face, None);
         assert_eq!(
-            *said,
-            fill_params(card, face, None).replace(", Rush and ", " and ")
+            Some(said.as_str()),
+            printed.replace(", Rush and ", " and ").strip_prefix("Aura: ")
         );
     }
 }
@@ -253,7 +253,11 @@ fn bg4_an_entry_copies_no_words_or_keywords_of_its_card() {
             match entry.get(key) {
                 Some(own) => assert_ne!(*own, card, "{id}: {key} is its card's own, so leave it out"),
                 None => {
-                    assert_eq!(*said, card, "{id}: {key}");
+                    let extra: Vec<Keyword> = entry.get("extraKeywords").map_or(Vec::new(), |extra| {
+                        serde_json::from_value(extra.clone()).expect("keywords")
+                    });
+                    let names: Vec<String> = extra.iter().map(|extra| extra.kind().as_str().into()).collect();
+                    assert_eq!(*said, with_keywords(card, &names), "{id}: {key}");
                     read += 1;
                 }
             }
@@ -574,7 +578,7 @@ fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
             shipped += 1;
         }
     }
-    assert_eq!(shipped, 25);
+    assert_eq!(shipped, 26);
     for left_out in ["Bread and Butter", "Craft a Card"] {
         assert!(dealt.values().all(|name| *name != left_out), "{left_out} is here");
     }
@@ -584,7 +588,7 @@ fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
         .values()
         .filter(|card| card.kind == BgBackrowKind::Trap)
         .count();
-    assert_eq!((traps, content.backrow.len() - traps, sold), (19, 18, 24));
+    assert_eq!((traps, content.backrow.len() - traps, sold), (19, 18, 27));
 }
 
 /// The start of a round sets the gold and the free refreshes: `goldNext` is what a fight's end may pay.
