@@ -9972,6 +9972,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T06:55:16Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-6` (claude, opus) rejected it: `crates/run/src/battlegrounds/bot.rs:701`: `order_behind` emits no Move when the best backrow order leaves empty a slot that a Unit now stands on. The first diff"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
