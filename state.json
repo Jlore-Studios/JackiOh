@@ -11577,6 +11577,13 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10357": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-30T11:16:53Z",
+      "issue": 10352,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
