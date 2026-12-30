@@ -8185,33 +8185,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "docs/v0.3.0/SURFACE.md",
-            "spec/03-zones.md"
-          ],
-          "from": "603dae5fd8bc3804a17dd8f35c5a57c94e9ca10c",
-          "main": "25e3daa87b8ef0e2aee3a34230a9bec830795989"
-        },
+        "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "52666642144",
-            "tier": "strong"
-          }
-        ],
-        "sha": "842381a599ca9da843c13690286897e78823778f",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "dbf1ff5f0e013472b38260b791798bd0332c0b42",
+        "tiers": {}
       },
       "waiting_comment": 8200632787
     },
