@@ -13657,7 +13657,8 @@
     "10444": {
       "owner": "muse-1",
       "owner_since": "2026-12-30T17:22:55Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7962": {
       "action": "build",
@@ -73955,13 +73956,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -75351,6 +75345,13 @@
         "at": "2026-12-30T17:23:03Z",
         "number": 10443,
         "title": "Patch: an empty Battlegrounds hand keeps its place, as the duel's does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-30T17:23:11Z",
+        "number": 10444,
+        "title": "Patch: Battlegrounds table portraits move their keyword marks off the face on a phone held upright",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
