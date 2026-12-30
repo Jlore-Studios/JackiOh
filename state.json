@@ -75590,17 +75590,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-30T15:35:20Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "52782198712",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-30T15:35:20Z",
     "taken_asks": []
   },
