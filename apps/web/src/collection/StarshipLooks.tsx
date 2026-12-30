@@ -12,13 +12,13 @@ import {
   type StarshipSlotKind,
 } from "../cards/cosmetics.ts";
 import { t } from "../i18n/i18n.ts";
-import { accountTiles, collectionTestid as T, cosmeticKindWords, earnWords, type AccountTile } from "./collection.ts";
+import { accountTiles, collectionTestid as T, cosmeticKindWords, type AccountTile } from "./collection.ts";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import { useEquipNotice } from "./equipNotice.ts";
 import StarshipPreview from "./StarshipPreview.tsx";
+import WardrobeTile from "./WardrobeTile.tsx";
 
 import "../settings/settings.css";
-import { cosmeticName } from "../cards/cosmeticNames.ts";
 
 function rowHint(kind: StarshipSlotKind): string {
   switch (kind) {
@@ -35,42 +35,25 @@ function rowHint(kind: StarshipSlotKind): string {
 
 function StarshipTile({ kind, tile, equipped }: { kind: StarshipSlotKind; tile: AccountTile; equipped: StarshipLook }): ReactElement {
   const { cosmetic, owned } = tile;
-  const worn = equipped[kind] === cosmetic.id;
   // R6984000: the notice when the device refused to keep this tile's equip, with Try again.
   const kept = useEquipNotice(cosmetic.id);
   return (
-    <li
-      className="collection-tile collection-tile--starship"
-      data-testid={T.tile(cosmetic.id)}
-      data-owned={String(owned)}
-      data-equipped={String(worn)}
-      data-rarity={cosmetic.rarity}
-    >
-      <div className="collection-tile__starship" aria-hidden="true">
-        <StarshipPreview look={{ ...equipped, [kind]: cosmetic.id }} />
-      </div>
-      <span className="collection-tile__name">{cosmeticName(cosmetic.id)}</span>
-      <span className="collection-tile__rarity">{t(cosmetic.rarity)}</span>
-      {owned ? null : (
-        <span className="collection-tile__lock" data-testid={T.tileEarn(cosmetic.id)}>
-          {earnWords(cosmetic) ?? t("Locked")}
-        </span>
-      )}
-      <button
-        type="button"
-        className="collection-tile__button"
-        aria-label={cosmeticName(cosmetic.id)}
-        aria-pressed={worn}
-        aria-disabled={owned ? undefined : true}
-        onClick={() => {
-          if (owned) {
-            writeCosmetics({ [kind]: cosmetic.id });
-            kept.afterWrite();
-          }
-        }}
-      />
-      {kept.notice}
-    </li>
+    <WardrobeTile
+      cosmetic={cosmetic}
+      owned={owned}
+      worn={equipped[kind] === cosmetic.id}
+      className="collection-tile--starship"
+      picture={
+        <div className="collection-tile__starship" aria-hidden="true">
+          <StarshipPreview look={{ ...equipped, [kind]: cosmetic.id }} />
+        </div>
+      }
+      onPress={() => {
+        writeCosmetics({ [kind]: cosmetic.id });
+        kept.afterWrite();
+      }}
+      notice={kept.notice}
+    />
   );
 }
 

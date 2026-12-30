@@ -420,6 +420,8 @@ struct Options {
     economy_live: bool,
     /// R1834002: each profile's `cosmetics` group and card picks, which the seat's loadout freezes from.
     account_picks: Vec<(&'static str, Value)>,
+    /// R10043000: a profile's favorites of one kind.
+    favorites: Vec<(&'static str, &'static str, Vec<&'static str>)>,
     card_picks: Vec<(&'static str, Value)>,
     /// R10041000: each profile's saved hand of emotes; it owns every collected one in it.
     emote_hands: Vec<(&'static str, [&'static str; EMOTE_HAND_SIZE])>,
@@ -442,6 +444,7 @@ impl Default for Options {
             blocks: Vec::new(),
             economy_live: false,
             account_picks: Vec::new(),
+            favorites: Vec::new(),
             card_picks: Vec::new(),
             emote_hands: Vec::new(),
             proficiency: Vec::new(),
@@ -571,6 +574,10 @@ async fn harness(options: Options) -> Harness {
         q!(app, blocks_add(blocker, blocked, now()));
     }
     // R1834002: the picks the seats' loadouts freeze from.
+    for (profile_id, kind, ids) in &options.favorites {
+        let ids: Vec<String> = ids.iter().map(|id| (*id).to_string()).collect();
+        q!(app, player_settings_set_favorites(profile_id, kind, &ids, now()));
+    }
     for (profile_id, values) in &options.account_picks {
         save_group(&app, profile_id, "cosmetics", 1, values).await;
     }
@@ -4363,6 +4370,59 @@ mod r1834003_the_loadouts_frames {
         h.idle().await;
         assert_eq!(revived.of_type("loadouts"), vec![frame.clone(), frame]);
         assert_eq!(revived.of_type("cardLoadouts"), vec![own_card.clone(), own_card]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10043000_both_seats_read_the_same_look_after_a_reconnect_and_a_rebuild() {
+        let backs = ["card-back-lacquer", "card-back-starfield", "card-back-wood", "card-back-standard"];
+        let h = harness(Options {
+            account_picks: vec![(
+                "profile-1",
+                json!({ "cardBack": backs[0], "portrait": "portrait-vanilla" }),
+            )],
+            favorites: vec![("profile-1", "cardBack", backs.to_vec())],
+            ..Options::default()
+        })
+        .await;
+        let worn = h.p1.of_type("loadouts");
+        let faces = |socket: &Client| {
+            let frame = socket.of_type("portraits").last().cloned().expect("a portraits frame");
+            (frame["you"].clone(), frame["opponent"].clone())
+        };
+        assert_eq!(h.p2.of_type("loadouts"), worn, "one look, whoever looks");
+        assert!(backs.iter().any(|back| worn[0]["p1"]["cardBack"] == *back), "{worn:?}");
+        assert_eq!(match_row(&h.app, MATCH_ID).await["loadouts"][0]["seat"], worn[0]["p1"]);
+        let mine = faces(&h.p1);
+
+        // Marked again mid-match, without what is worn: a second draw could not bring it back.
+        let rest: Vec<String> = backs
+            .iter()
+            .filter(|back| worn[0]["p1"]["cardBack"] != **back)
+            .map(|back| (*back).to_string())
+            .collect();
+        q!(h.app, player_settings_set_favorites("profile-1", "cardBack", &rest, now()));
+        save_group(&h.app, "profile-1", "cosmetics", 2, &json!({ "cardBack": rest[0] })).await;
+
+        h.p1.drop_transport();
+        h.idle().await;
+        let revived = Client::new();
+        h.actor.attach(P1, revived.socket());
+        h.idle().await;
+        assert_eq!(revived.of_type("loadouts"), worn);
+
+        h.app.matches.stop(MATCH_ID).await;
+        for profile in ["profile-1", "profile-2"] {
+            let socket = Client::new();
+            h.app.matches.attach(&h.app, MATCH_ID, profile, socket.socket()).await.expect("registry.attach");
+            let rebuilt = h.app.matches.actor_for(&h.app, MATCH_ID).await.expect("the actor");
+            settle().await;
+            rebuilt.idle().await;
+            settle().await;
+            assert_eq!(socket.of_type("loadouts"), worn, "{profile} after a rebuild");
+            if profile == "profile-1" {
+                assert_eq!(faces(&socket), mine);
+            }
+        }
     }
 
     /// The row keeps the loadouts, so an actor rebuilt from `(seed, log)` sends the same frames.

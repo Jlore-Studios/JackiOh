@@ -12,8 +12,13 @@ import { DEALT_EMOJI_EMOTE_IDS, PORTRAITS, VOICE_EMOTE_IDS } from "@jackioh/shar
 
 import { getAudioEngine } from "../audio/index.ts";
 import { readerName } from "../cards/chinese.ts";
+import { useCosmetics, useOwnsAccountCosmetic } from "../cards/cosmetics.ts";
+import { useFavorites, wornFavorites } from "../cards/favorites.ts";
 import { t } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
+import { wardrobePath } from "../net/navigate.ts";
+import { readSession } from "../net/session.ts";
+import { followInApp } from "../routes/nav.tsx";
 import { EmojiArt, EMOJI_LABEL } from "./EmojiArt.tsx";
 import { heroOfDeck, useFavoritePortrait } from "./favorite.ts";
 import { useOfferedPortraits } from "./ownedPortraits.ts";
@@ -67,6 +72,16 @@ function PortraitTile({
       </button>
     </div>
   );
+}
+
+/** What a deck with no hero of its own brings: one of several favorites the server draws from (R10043000), the one, or none. */
+function FavoriteWords({ favorite, name }: { favorite: PortraitId | null; name: string }): ReactElement {
+  const picks = useCosmetics();
+  const owns = useOwnsAccountCosmetic();
+  const { lists } = useFavorites(readSession()?.accessToken ?? null);
+  // A list not read yet says the one pick, as it was before.
+  if (wornFavorites("portrait", lists ?? {}, picks, owns).length > 1) return <>{t("One of your favorites")}</>;
+  return <>{favorite === null ? t("No hero picked ({name})", { name }) : t("Your favorite ({name})", { name })}</>;
 }
 
 /** `portrait` is the deck's own hero, null while it has none: it then brings the favorite, else `vanilla`. */
@@ -181,8 +196,16 @@ export function PortraitPicker({
               pick(null);
             }}
           >
-            {favorite === null ? t("No hero picked ({name})", { name: favoriteName }) : t("Your favorite ({name})", { name: favoriteName })}
+            <FavoriteWords favorite={favorite} name={favoriteName} />
           </button>
+          <a
+            className="portrait-wardrobe"
+            href={wardrobePath("portrait")}
+            data-testid="portrait-wardrobe"
+            onClick={followInApp(wardrobePath("portrait"))}
+          >
+            {t("Choose your favorites in the wardrobe")}
+          </a>
           <div className="portrait-grid" role="listbox" aria-label={t("Portraits")}>
             {offered.map((id) => (
               <PortraitTile

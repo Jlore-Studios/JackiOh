@@ -142,9 +142,9 @@ describe("R10041001 the emote hand picker", () => {
       fireEvent.click(screen.getByTestId(T.previewClose));
       return said;
     };
-    expect(words("popcorn")).toBe("How to get it: a cosmetic pack, a duplicate card, or an Epic or Legendary token.");
-    expect(words("crown")).toBe("How to get it: a cosmetic pack, a duplicate card, a Legendary token or a full Chase Shard bar.");
-    expect(words("void-stare")).toBe("How to get it: a cosmetic pack, a duplicate card or a full Chase Shard bar.");
+    expect(words("popcorn")).toBe("From cosmetic packs, duplicate cards, or an Epic or Legendary cosmetic token.");
+    expect(words("crown")).toBe("From cosmetic packs, duplicate cards, a Legendary cosmetic token or a full Chase Shard bar.");
+    expect(words("void-stare")).toBe("From cosmetic packs, duplicate cards or a full Chase Shard bar. No token buys one.");
   });
 
   describe("unlocking on the spot", () => {

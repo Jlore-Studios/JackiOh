@@ -93,6 +93,8 @@ export const SERVER_ROUTE_TABLE: readonly (readonly [string, string])[] = [
   ["DELETE", "/api/practice/seeds/:seed"],
   ["POST", "/api/practice/claims"],
   ["GET", "/api/cosmetics"],
+  ["GET", "/api/cosmetics/favorites"],
+  ["PUT", "/api/cosmetics/favorites"],
   ["GET", "/api/card-picks"],
   ["PUT", "/api/card-picks"],
   ["POST", "/api/card-picks/upload"],

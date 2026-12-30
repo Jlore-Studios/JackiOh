@@ -16,15 +16,17 @@ import {
   writeCosmetics,
 } from "../cards/cosmetics.ts";
 import { INSPECT_DETAIL } from "../cards/inspect/testids.ts";
-import { COLLECTED_DEFS, COLLECTION_SECTIONS, collectionTestid as T, type CollectionSection } from "../collection/collection.ts";
+import { COLLECTED_DEFS, COLLECTION_SECTIONS, collectionTestid as T, type CollectionSection, type WardrobeKind } from "../collection/collection.ts";
 import { fullCollection, questsHeld, tracksOf } from "../collection/fixtures.ts";
 import {
   ApiRequestError,
   getCollection,
   getCosmeticPacks,
   getDecks,
+  getFavorites,
   getOwnedCosmetics,
   getPacks,
+  getProfile,
   getQuests,
   getTokens,
   getTracks,
@@ -39,7 +41,7 @@ import { poolFrom } from "../game/deckbuilder/loadout.ts";
 import { DB_EMPTY, DB_SEARCH, DB_SORT, filterOwnershipId, filterRarityId } from "../game/deckbuilder/testids.ts";
 import { decksResponse, savedDeck } from "../game/deckbuilder/testkit.ts";
 import { documentTitleFor, screenNameFor } from "../net/head.ts";
-import { deckPath, newDeckPath, paths } from "../net/navigate.ts";
+import { deckPath, newDeckPath, paths, wardrobePath } from "../net/navigate.ts";
 import { forgetRead, rememberRead, updateCachedRead } from "../net/readCache.ts";
 import { packsInfo } from "../packs/fixtures.ts";
 import { SETTINGS_GROUPS } from "../settings/groups.ts";
@@ -65,6 +67,8 @@ vi.mock("../net/api.ts", async (importOriginal) => {
     ...actual,
     getCollection: vi.fn(),
     getDecks: vi.fn(),
+    getFavorites: vi.fn(),
+    getProfile: vi.fn(),
     getWallet: vi.fn(),
     getPacks: vi.fn(),
     getCosmeticPacks: vi.fn(),
@@ -99,6 +103,15 @@ function decksOf() {
 function answerAll(): void {
   vi.mocked(getCollection).mockResolvedValue(fullCollection());
   vi.mocked(getDecks).mockResolvedValue(decksOf());
+  vi.mocked(getFavorites).mockResolvedValue({ favorites: {} });
+  vi.mocked(getProfile).mockResolvedValue({
+    id: "p1",
+    email: null,
+    status: "active",
+    record: { wins: 0, losses: 0, draws: 0 },
+    winRate: null,
+    face: { picture: null, frame: null },
+  });
   vi.mocked(getWallet).mockResolvedValue(walletInfo());
   vi.mocked(getPacks).mockResolvedValue(packsInfo());
   vi.mocked(getCosmeticPacks).mockResolvedValue(cosmeticPacksInfo());
@@ -116,6 +129,18 @@ afterEach(() => {
   cleanup();
   vi.resetAllMocks();
 });
+
+/** R10043002: opens the wardrobe's `kind` tab. */
+function openKind(kind: WardrobeKind): void {
+  fireEvent.click(screen.getByTestId(T.cosmeticsTab(kind)));
+}
+
+/** A tile's own button, before its star. */
+function pressTile(id: string): void {
+  const [button] = within(screen.getByTestId(T.tile(id))).getAllByRole("button");
+  if (button === undefined) throw new Error(`${id} has no button`);
+  fireEvent.click(button);
+}
 
 /** Opens a tab by its button: the route moves `?section=` in place. */
 function openTab(section: CollectionSection): void {
@@ -388,7 +413,7 @@ describe("R3734000 the Collection's tabs", () => {
       window.dispatchEvent(new PopStateEvent("popstate"));
     });
     expect(screen.getByTestId(T.screen)).toHaveAttribute("data-section", "cosmetics");
-    expect(await screen.findByTestId(T.tiles("table"))).toBeInTheDocument();
+    expect(await screen.findByTestId(T.tiles("profilePicture"))).toBeInTheDocument();
 
     act(() => {
       window.history.replaceState(null, "", paths.collection);
@@ -443,6 +468,8 @@ describe("R3734000 the Collection's tabs", () => {
     render(<CollectionRoute token={TOKEN} />);
 
     openTab("cosmetics");
+    openKind("table");
+    expect(window.location.pathname + window.location.search).toBe(wardrobePath("table"));
     expect(await screen.findByTestId(T.tiles("table"))).toBeInTheDocument();
 
     const group = SETTINGS_GROUPS.find((candidate) => candidate.id === "cosmetics");
@@ -450,11 +477,16 @@ describe("R3734000 the Collection's tabs", () => {
     const changed = vi.fn();
     const unsubscribe = group.subscribe(changed);
     // R1655000: the playmat, backdrop and card back are tiles.
-    fireEvent.click(within(screen.getByTestId(T.tile("table-felt"))).getByRole("button"));
-    fireEvent.click(within(screen.getByTestId(T.tile("card-back-starfield"))).getByRole("button"));
-    unsubscribe();
-
+    pressTile("table-felt");
     expect(screen.getByTestId(T.tile("table-felt"))).toHaveAttribute("data-equipped", "true");
+    openKind("cardBack");
+    pressTile("card-back-starfield");
+    unsubscribe();
+    // R10043002: the tab last open is the one the Cosmetics tab comes back to.
+    openTab("cards");
+    openTab("cosmetics");
+    expect(screen.getByTestId(T.cosmeticsTab("cardBack"))).toHaveAttribute("aria-selected", "true");
+
     expect(readCosmetics()).toMatchObject({ table: "table-felt", cardBack: "card-back-starfield" });
     expect(JSON.parse(localStorage.getItem(COSMETICS_SETTINGS_KEY) ?? "null")).toMatchObject({
       table: "table-felt",
@@ -462,12 +494,13 @@ describe("R3734000 the Collection's tabs", () => {
     });
     expect(group.read()["table"]).toBe("table-felt");
     expect(changed).toHaveBeenCalled();
-    for (const read of READS.filter((read) => read !== getCollection)) expect(read).not.toHaveBeenCalled();
+    // The wardrobe reads the decks, to name those that bring their own (R10043002).
+    for (const read of READS.filter((read) => read !== getCollection && read !== getDecks)) expect(read).not.toHaveBeenCalled();
   });
 
   it("R3734000 the Cosmetics tab's search, rarity chips and view narrow the tiles, and a row they leave empty is not drawn", async () => {
     answerAll();
-    window.history.replaceState(null, "", paths.collectionSection("cosmetics"));
+    window.history.replaceState(null, "", wardrobePath("table"));
     render(<CollectionRoute token={TOKEN} />);
     expect(await screen.findByTestId(T.tile("table-felt"))).toBeInTheDocument();
     const before = screen.getAllByTestId(/^collection-tile-/u).length;
@@ -476,7 +509,9 @@ describe("R3734000 the Collection's tabs", () => {
     expect(screen.getByTestId(T.tile("table-felt"))).toBeInTheDocument();
     expect(screen.getAllByTestId(/^collection-tile-/u).length).toBeLessThan(before);
     // No card back's name holds "felt": its row is gone, and so are its words.
+    openKind("cardBack");
     expect(screen.queryByTestId(T.tiles("cardBack"))).toBeNull();
+    openKind("table");
 
     fireEvent.change(screen.getByTestId(T.cosmeticsSearch), { target: { value: "" } });
     expect(screen.getAllByTestId(/^collection-tile-/u).length).toBe(before);
@@ -491,6 +526,7 @@ describe("R3734000 the Collection's tabs", () => {
     render(<CollectionRoute token={TOKEN} />);
 
     openTab("cosmetics");
+    openKind("table");
     expect(await screen.findByTestId(T.tiles("table"))).toBeInTheDocument();
     expect(screen.queryByText("Defaults for every card")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Defaults for every card" })).toBeNull();
@@ -507,12 +543,8 @@ describe("R3734000 the Collection's tabs", () => {
 
     expect(screen.getByTestId(T.screen)).toHaveAttribute("data-section", "cosmetics");
     expect(screen.getByRole("heading", { name: "Equipped" })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Your side of the board wears these in every game. A deck can pick its own playmat, backdrop and card back in the deck builder.",
-      ),
-    ).toBeInTheDocument();
     for (const kind of ["table", "field", "cardBack"] as const) {
+      openKind(kind);
       expect(await screen.findByTestId(T.tiles(kind))).toBeInTheDocument();
     }
     expect(screen.queryByRole("heading", { name: "Owned" })).toBeNull();
@@ -810,17 +842,16 @@ describe("R3335001 R3335000 the Fleet track and the Starship tab", () => {
     answerAll();
     render(<CollectionRoute token={TOKEN} />);
     openTab("cosmetics");
-    expect(await screen.findByTestId(T.tiles("table"))).toBeInTheDocument();
 
-    // The Board tab is open first; the Starship tab holds the Starship looks alone.
-    expect(screen.getByTestId(T.cosmeticsTab("board"))).toHaveAttribute("aria-selected", "true");
+    // The picture's tab is open first; the Starship tab holds the Starship looks alone.
+    expect(screen.getByTestId(T.cosmeticsTab("profilePicture"))).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByTestId(T.starshipLooks)).toBeNull();
     fireEvent.click(screen.getByTestId(T.cosmeticsTab("starship")));
     expect(screen.getByTestId(T.cosmeticsTab("starship"))).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId(T.starshipLooks)).toBeInTheDocument();
     expect(screen.queryByTestId(T.tiles("table"))).toBeNull();
 
-    fireEvent.click(within(screen.getByTestId(T.tile("starship-trail-ion"))).getByRole("button"));
+    pressTile("starship-trail-ion");
     expect(readCosmetics().starshipTrail).toBe("starship-trail-ion");
     expect(SETTINGS_GROUPS.find((candidate) => candidate.id === "cosmetics")?.read()["starshipTrail"]).toBe("starship-trail-ion");
     for (const read of [getWallet, getPacks, getCosmeticPacks, getTracks, getQuests, getOwnedCosmetics]) expect(read).not.toHaveBeenCalled();

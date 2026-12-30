@@ -17,19 +17,16 @@ import {
   getOwnRank,
   getProfile,
   getReplays,
-  putProfileFace,
   type MeResponse,
   type OnlineReplayListing,
   type OwnRankResponse,
 } from "../net/api.ts";
 import { getDailySettings } from "../net/daily.ts";
-import { facePickerPath, navigate, paths } from "../net/navigate.ts";
+import { navigate, paths, wardrobePath } from "../net/navigate.ts";
 import { SESSION_STORAGE_KEY } from "../net/session.ts";
 import { expectLoadFailed } from "../test/failed.ts";
 import { COPIED_MS } from "../net/useCopied.ts";
 import { settle } from "../test/settle.ts";
-import { dialogTestid } from "../game/Dialog.tsx";
-import { facePickerTestid } from "../profile/FacePicker.tsx";
 import { faceTestid } from "../profile/ProfileFace.tsx";
 import AccountRoute, { accountTestid } from "./account.tsx";
 import {
@@ -485,27 +482,20 @@ describe("R10039001 the header's picture and frame", () => {
     expect(within(portrait()).getByTestId(faceTestid)).toHaveAttribute("data-frame-worn", "frame-ink");
   });
 
-  it("R10039001 pressing it opens the picker, and a pick shows on the header once the server keeps it", async () => {
+  it("R10043002 pressing it opens the wardrobe's pictures, and an older link to the picker goes there too", async () => {
     vi.mocked(getProfile).mockResolvedValue({ ...PROFILE, face: { picture: null, frame: null } });
-    vi.mocked(putProfileFace).mockResolvedValue({ picture: "picture-lotus", frame: null });
     openAt("overview");
     await screen.findByTestId(accountTestid.profile);
-    expect(screen.queryByTestId(facePickerTestid.dialog)).toBeNull();
+    const at = (): string => window.location.pathname + window.location.search;
     fireEvent.click(portrait());
-    fireEvent.click(await screen.findByTestId(facePickerTestid.item("picture-lotus")));
-    await waitFor(() => {
-      expect(within(portrait()).getByTestId(faceTestid)).toHaveAttribute("data-picture", "picture-lotus");
-    });
-    expect(screen.getByTestId(facePickerTestid.item("picture-lotus"))).toHaveAttribute("aria-pressed", "true");
-  });
+    expect(at()).toBe(wardrobePath("profilePicture"));
+    cleanup();
 
-  it("R10039001 the Collection's way in opens the picker with the screen, and closing it leaves /account", async () => {
-    window.history.replaceState(null, "", facePickerPath());
+    window.history.replaceState(null, "", "/account?pick=face");
     render(<AccountRoute token={TOKEN} me={ME} />);
-    const dialog = await screen.findByTestId(facePickerTestid.dialog);
-    fireEvent.click(within(dialog).getByTestId(dialogTestid.close));
-    expect(screen.queryByTestId(facePickerTestid.dialog)).toBeNull();
-    expect(window.location.pathname + window.location.search).toBe("/account");
+    await waitFor(() => {
+      expect(at()).toBe(wardrobePath("profilePicture"));
+    });
   });
 
   it("R10039002 a past opponent's picture stands beside their name in the match history", async () => {

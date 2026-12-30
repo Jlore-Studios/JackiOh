@@ -12,7 +12,7 @@
 //! 3. `src/db/fake.rs` is the behavioral specification (`tests/store/contract.rs` runs both stores);
 //!    `KNOWN DIVERGENCES` at the bottom lists where they cannot agree.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{Deref, DerefMut};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -1283,6 +1283,7 @@ fn to_tutorial(row: TutorialDbRow) -> TutorialProgressRow {
 struct PlayerSettingsDbRow {
     profile_id: String,
     groups: IndexMap<String, PlayerSettingsGroup>,
+    favorites: BTreeMap<String, Vec<String>>,
 }
 
 impl PlayerSettingsDbRow {
@@ -1290,13 +1291,14 @@ impl PlayerSettingsDbRow {
         Ok(PlayerSettingsDbRow {
             profile_id: uuid_text(row, "profile_id")?,
             groups: json_col(row, "groups")?,
+            favorites: json_col(row, "favorites")?,
         })
     }
 }
 
 macro_rules! player_settings_columns {
     () => {
-        "profile_id, groups"
+        "profile_id, groups, favorites"
     };
 }
 
@@ -1304,6 +1306,7 @@ fn to_player_settings(row: PlayerSettingsDbRow) -> PlayerSettingsRow {
     PlayerSettingsRow {
         profile_id: row.profile_id,
         groups: row.groups,
+        favorites: row.favorites,
     }
 }
 
@@ -5298,6 +5301,40 @@ pub async fn player_settings_merge(
     Ok(PlayerSettingsMergeOutcome::Merged {
         settings: to_player_settings(PlayerSettingsDbRow::read(&read)?),
     })
+}
+
+/// R10043000: one kind's favorites, over the stored ones, under the profile row lock `app.merge_player_settings`
+/// takes too, so neither makes the row while the other does.
+pub async fn player_settings_set_favorites(
+    t: &mut PgTx<'_>,
+    profile_id: &str,
+    kind: &str,
+    ids: &[String],
+    at: i64,
+) -> Result<(), StoreError> {
+    run_as(t, Some(profile_id)).await?;
+    sqlx::query("select 1 from public.profiles where id = $1::uuid for update")
+        .bind(profile_id)
+        .execute(&mut **t)
+        .await
+        .map_err(db_error)?;
+    sqlx::query(concat!(
+        "insert into public.player_settings as held (profile_id, groups, favorites, created_at, updated_at)
+         values ($1::uuid, '{}'::jsonb, jsonb_build_object($2::text, to_jsonb($3::text[])), ",
+        ts!("$4"),
+        ", ",
+        ts!("$4"),
+        ") on conflict (profile_id) do update
+              set favorites = held.favorites || excluded.favorites, updated_at = excluded.updated_at"
+    ))
+    .bind(profile_id)
+    .bind(kind)
+    .bind(ids)
+    .bind(at)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(())
 }
 
 // Last boards (C+ #29, R417, R565): no `app.*` function; the one rule, "replace", is the primary key.

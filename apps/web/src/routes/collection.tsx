@@ -4,10 +4,9 @@
 // `/account` (main.tsx). Every panel renders what the server answered and decides nothing (CLAUDE.md rule 7); each
 // reads for itself, so one refused read never blanks the others (#1691). Until the economy goes live everyone owns
 // every card (§14.12). R3335001: the Fleet track's panel is the tracks' read's `fleet`, shown once that answer
-// holds one. R3335000: the Cosmetics tab's Starship tab equips the looks every Starship the account launches wears.
-// R10041001: its Emotes tab picks the hand of emotes every game brings.
+// holds one. R10043002: the Cosmetics tab is the wardrobe, one tab a kind by `?kind=`.
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 
 import type { FleetTrackView } from "../wire/generated/FleetTrackView.ts";
 
@@ -15,22 +14,23 @@ import DeckTiles from "../collection/DeckTiles.tsx";
 import OwnedCards from "../collection/OwnedCards.tsx";
 import TracksPanel from "../collection/TracksPanel.tsx";
 import WalletPanel from "../collection/WalletPanel.tsx";
-import AccountCosmeticTiles from "../collection/AccountCosmeticTiles.tsx";
-import HeroTiles from "../collection/HeroTiles.tsx";
-import EmoteHandPicker from "../collection/EmoteHandPicker.tsx";
 import FleetTrackPanel from "../collection/FleetTrackPanel.tsx";
-import StarshipLooks from "../collection/StarshipLooks.tsx";
+import Wardrobe from "../collection/Wardrobe.tsx";
 import {
   COLLECTION_SECTIONS,
   DEFAULT_CARDS_BROWSE,
+  WARDROBE_KINDS,
   collectionSectionOf,
   collectionTestid,
+  wardrobeKindOf,
   type CardsBrowse,
   type CollectionPart,
   type CollectionSection,
+  type WardrobeKind,
 } from "../collection/collection.ts";
 import CosmeticsFilters from "../collection/CosmeticsFilters.tsx";
 import { DEFAULT_COSMETICS_BROWSE, type CosmeticsBrowse } from "../collection/cosmeticsBrowse.ts";
+import { useRead, type Read } from "../collection/useRead.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t } from "../i18n/i18n.ts";
 import {
@@ -48,9 +48,8 @@ import {
   type TracksResponse,
   type WalletResponse,
 } from "../net/api.ts";
-import { readFailureOf, type ReadFailure } from "../net/gate.ts";
-import { navigate, paths, useSearch } from "../net/navigate.ts";
-import { cachedRead, subscribeKept } from "../net/readCache.ts";
+import { navigate, paths, useSearch, wardrobePath } from "../net/navigate.ts";
+import { cachedRead } from "../net/readCache.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { Tabs } from "../tabs/Tabs.tsx";
 import { BackLink } from "./nav.tsx";
@@ -87,79 +86,6 @@ function keptWallet(token: string): WalletRead | undefined {
   return wallet === undefined || packs === undefined || cosmeticPacks === undefined
     ? undefined
     : { wallet, packs, cosmeticPacks };
-}
-
-type Read<T> =
-  | { kind: "loading" }
-  | { kind: "ready"; value: T }
-  | ({ kind: "error"; retry: () => void } & ReadFailure);
-
-function startOf<T>(kept: (token: string) => T | undefined, token: string): Read<T> {
-  const value = kept(token);
-  return value === undefined ? { kind: "loading" } : { kind: "ready", value };
-}
-
-/**
- * One panel's read, when it mounts and each time Try again asks for it again. R2125000: a panel with
- * a kept answer starts on it, and a read that fails behind an answer keeps it and says nothing.
- */
-function useRead<T>(
-  token: string,
-  load: (token: string) => Promise<T>,
-  kept: (token: string) => T | undefined,
-  followedPath?: string,
-): Read<T> {
-  // The read is held with the token it belongs to: after an account switch the other account's
-  // answer is never drawn, and a failed read keeps only what this account's own cache holds.
-  const [held, setHeld] = useState<{ token: string; read: Read<T> }>(() => ({ token, read: startOf(kept, token) }));
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let canceled = false;
-    load(token)
-      .then((value) => {
-        if (!canceled) setHeld({ token, read: { kind: "ready", value } });
-      })
-      .catch((cause: unknown) => {
-        if (canceled) return;
-        setHeld((previous) => {
-          const current = previous.token === token ? previous.read : startOf(kept, token);
-          if (current.kind === "ready") return { token, read: current };
-          return {
-            token,
-            read: {
-              kind: "error",
-              ...readFailureOf(cause),
-              retry: () => {
-                setHeld({ token, read: { kind: "loading" } });
-                setAttempt((before) => before + 1);
-              },
-            },
-          };
-        });
-      });
-    return () => {
-      canceled = true;
-    };
-  }, [token, load, kept, attempt]);
-
-  // R4568000: while mounted, a read with a path to follow redraws from the kept answer as soon as this
-  // device's own write folds into it. A forgotten answer (undefined) leaves what is drawn alone, and an
-  // identical value (another account's write) redraws nothing.
-  useEffect(() => {
-    if (followedPath === undefined) return undefined;
-    return subscribeKept(followedPath, () => {
-      const next = cachedRead<T>(token, followedPath);
-      if (next === undefined) return;
-      setHeld((previous) => {
-        if (previous.token !== token) return previous;
-        if (previous.read.kind === "ready" && Object.is(previous.read.value, next)) return previous;
-        return { token, read: { kind: "ready", value: next } };
-      });
-    });
-  }, [followedPath, token, kept]);
-
-  return held.token === token ? held.read : startOf(kept, token);
 }
 
 /** A titled panel: its loading message, its failure (R7364000) or its answer. */
@@ -200,15 +126,16 @@ function Section<T>({
   );
 }
 
-/** R3335000: the Cosmetics tab's tabs: the board's slots, the heroes (R10040001), the Starship's, and (R10041001) the hand of emotes. */
-type CosmeticsTab = "board" | "heroes" | "starship" | "emotes";
-
 export default function CollectionRoute({ token }: { token: string }): ReactElement {
-  const section = collectionSectionOf(useSearch());
+  const search = useSearch();
+  const section = collectionSectionOf(search);
   // Held here, not in a tab, so a switch of tab leaves them as they are.
   const [cardsBrowse, setCardsBrowse] = useState(DEFAULT_CARDS_BROWSE);
   const [cosmeticsBrowse, setCosmeticsBrowse] = useState<CosmeticsBrowse>(DEFAULT_COSMETICS_BROWSE);
-  const [cosmeticsTab, setCosmeticsTab] = useState<CosmeticsTab>("board");
+  // The wardrobe's tab, by `?kind=` (R10043002): the one last open where the address names none.
+  const named = wardrobeKindOf(search);
+  const [lastKind, setLastKind] = useState<WardrobeKind>(named ?? WARDROBE_KINDS[0]);
+  if (named !== null && named !== lastKind) setLastKind(named);
 
   return (
     <div
@@ -238,7 +165,15 @@ export default function CollectionRoute({ token }: { token: string }): ReactElem
             ) : id === "decks" ? (
               <DecksSection token={token} />
             ) : id === "cosmetics" ? (
-              <CosmeticsSection token={token} browse={cosmeticsBrowse} onBrowse={setCosmeticsBrowse} tab={cosmeticsTab} onTab={setCosmeticsTab} />
+              <CosmeticsSection
+                token={token}
+                browse={cosmeticsBrowse}
+                onBrowse={setCosmeticsBrowse}
+                kind={named ?? lastKind}
+                onKind={(kind) => {
+                  navigate(wardrobePath(kind), { replace: true });
+                }}
+              />
             ) : (
               <ProgressSection token={token} />
             ),
@@ -324,23 +259,22 @@ function ProgressSection({ token }: { token: string }): ReactElement {
 }
 
 /**
- * What is equipped, the only place to pick it (R1579000). R1655000: a card's own picks are set from the
- * card in the Cards section. R1953001: a card with no pick of its own wears its kind's default, and a
- * locked tile offers a held cosmetic token in place. R2731000: no list of what the account owns, which
- * the tiles and the cards already show.
+ * R10043002: the wardrobe, everything the account wears, the only place to pick it but a hand of emotes (R1579000,
+ * R10041001). R1655000: a card's own picks are set from the card in the Cards section. R1953001: a card with no pick of its
+ * own wears its kind's default. R2731000: no list of what the account owns, which the tiles already show.
  */
 function CosmeticsSection({
   token,
   browse,
   onBrowse,
-  tab,
-  onTab,
+  kind,
+  onKind,
 }: {
   token: string;
   browse: CosmeticsBrowse;
   onBrowse: (next: CosmeticsBrowse) => void;
-  tab: CosmeticsTab;
-  onTab: (next: CosmeticsTab) => void;
+  kind: WardrobeKind;
+  onKind: (next: WardrobeKind) => void;
 }): ReactElement {
   return (
     <div className="collection-cards collection-cards--cosmetics">
@@ -348,57 +282,7 @@ function CosmeticsSection({
       <div className="collection-scroll" data-testid={collectionTestid.body}>
         <section className="collection-section">
           <h2 className="account-heading">{t("Equipped")}</h2>
-          <Tabs
-            label={t("Cosmetics")}
-            idPrefix="collection-cosmetics"
-            value={tab}
-            onChange={onTab}
-            items={[
-              {
-                id: "board",
-                label: t("Board"),
-                testId: collectionTestid.cosmeticsTab("board"),
-                panel: (
-                  <>
-                    <p>
-                      {t(
-                        "Your side of the board wears these in every game. A deck can pick its own playmat, backdrop and card back in the deck builder.",
-                      )}
-                    </p>
-                    <AccountCosmeticTiles token={token} browse={browse} />
-                  </>
-                ),
-              },
-              {
-                id: "heroes",
-                label: t("Heroes"),
-                testId: collectionTestid.cosmeticsTab("heroes"),
-                panel: (
-                  <>
-                    <p>{t("Your favorite hero plays every deck with no hero picked. A hero picked in the deck builder wins.")}</p>
-                    <HeroTiles token={token} browse={browse} />
-                  </>
-                ),
-              },
-              {
-                id: "starship",
-                label: t("Starship"),
-                testId: collectionTestid.cosmeticsTab("starship"),
-                panel: (
-                  <>
-                    <p>{t("Every Starship you launch wears these in every game. A Dormant Starship keeps its shipyard.")}</p>
-                    <StarshipLooks browse={browse} />
-                  </>
-                ),
-              },
-              {
-                id: "emotes",
-                label: t("Emotes"),
-                testId: collectionTestid.cosmeticsTab("emotes"),
-                panel: <EmoteHandPicker token={token} browse={browse} />,
-              },
-            ]}
-          />
+          <Wardrobe token={token} browse={browse} kind={kind} onKind={onKind} />
         </section>
       </div>
     </div>

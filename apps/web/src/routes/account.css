@@ -59,7 +59,8 @@
   gap: var(--space-6) var(--space-7);
 }
 
-.tavern.app-shell.account-screen button.account-profile__portrait:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
+.tavern.app-shell.account-screen a.account-profile__portrait:not(.link-button):not(.button-primary):not(.button-secondary) {
+  display: block;
   flex: 0 0 auto;
   width: 4.5em;
   height: 4.5em;
@@ -75,7 +76,7 @@
   cursor: var(--cursor-pointer, pointer);
 }
 
-.tavern.app-shell.account-screen button.account-profile__portrait:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]):focus-visible {
+.tavern.app-shell.account-screen a.account-profile__portrait:not(.link-button):not(.button-primary):not(.button-secondary):focus-visible {
   outline: 3px solid var(--tavern-gold-pale);
   outline-offset: 2px;
 }

@@ -8,4 +8,8 @@ export type AccountSettings = { cosmetics: { [key in string]: string }, fullArt?
 /**
  * R10041001: the [`EMOTES_GROUP`] group's text values by key.
  */
-emotes?: { [key in string]: string }, };
+emotes?: { [key in string]: string }, 
+/**
+ * R10043000: the row's favorites, by kind. They sit beside the groups, not in one.
+ */
+favorites?: { [key in string]: Array<string> }, };

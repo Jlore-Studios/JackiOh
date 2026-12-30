@@ -611,6 +611,12 @@ export const CARD_FACE = ".cf";
 // R10041001: the picker of the hand of emotes, in Settings and in the Collection, mirroring `collectionTestid` in
 // apps/web/src/collection/collection.ts.
 export const COLLECTION_EMOTE_HAND = "collection-emote-hand";
+/** R10043002: the wardrobe's tab of a cosmetic kind, a cosmetic's tile there and its star. */
+export const wardrobeTabId = (kind: string): string => `collection-cosmetics-tab-${kind}`;
+export const wardrobeTileId = (id: string): string => `collection-tile-${id}`;
+export const wardrobeStarId = (id: string): string => `collection-tile-star-${id}`;
+/** A profile picture in its frame, wherever one is drawn (R10039002). */
+export const PROFILE_FACE = "profile-face";
 
 export function collectionEmoteSlotId(slot: string): string {
   return `collection-emote-slot-${slot}`;

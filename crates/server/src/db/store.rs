@@ -10,7 +10,7 @@
 //!
 //! A `Tx` is passed down, so nothing nests. Clocks and limits: `config.rs` (R79; §9.4, §9.5).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{Index, IndexMut};
 use std::sync::Arc;
 
@@ -1533,6 +1533,9 @@ pub struct PlayerSettingsRow {
     pub profile_id: String,
     /// A group the client dropped is kept, and ignored by it.
     pub groups: IndexMap<String, PlayerSettingsGroup>,
+    /// R10043000: the cosmetics marked as favorites, by kind. No settings merge touches them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub favorites: BTreeMap<String, Vec<String>>,
 }
 
 /// One write, merged into the account's (R634).
@@ -2874,6 +2877,18 @@ impl Tx<'_> {
         limits: &PlayerSettingsLimits,
     ) -> StoreResult<PlayerSettingsMergeOutcome> {
         dispatch!(self, player_settings_merge(input, limits))
+    }
+
+    /// R10043000: replaces one kind's favorites, creating the row where there is none, and leaves every other
+    /// kind's and the groups as they are.
+    pub async fn player_settings_set_favorites(
+        &mut self,
+        profile_id: &str,
+        kind: &str,
+        ids: &[String],
+        at: i64,
+    ) -> StoreResult<()> {
+        dispatch!(self, player_settings_set_favorites(profile_id, kind, ids, at))
     }
 
     // lastBoards (R417, R565): each profile's last finished game's board, per kind

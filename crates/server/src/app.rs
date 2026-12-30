@@ -780,6 +780,19 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::cosmetics::get_owned_cosmetics),
     ),
+    // R10043000
+    (
+        "GET",
+        "/api/cosmetics/favorites",
+        AuthLevel::Active,
+        h!(api::cosmetics::get_favorites),
+    ),
+    (
+        "PUT",
+        "/api/cosmetics/favorites",
+        AuthLevel::Active,
+        h!(api::cosmetics::put_favorites),
+    ),
     // R1834000, R1834001
     (
         "GET",

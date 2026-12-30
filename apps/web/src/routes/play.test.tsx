@@ -42,7 +42,7 @@ import {
   type SavedDeck,
   type SavedTrio,
 } from "../net/api.ts";
-import { navigate, paths, playSoloPath } from "../net/navigate.ts";
+import { navigate, paths, playSoloPath, wardrobePath } from "../net/navigate.ts";
 import { createLobby, getMyLobbies } from "../lobby/api.ts";
 import { getDuosLive } from "../net/duos.ts";
 import { getFriends, type FriendsList } from "../net/social.ts";
@@ -315,6 +315,11 @@ describe("the lobby's match watch", () => {
       },
       { timeout: 5000 },
     );
+  });
+
+  it("R10043002 leads to the wardrobe", async () => {
+    await renderLobby(null);
+    expect(screen.getByTestId(playTestid.wardrobe)).toHaveAttribute("href", wardrobePath("portrait"));
   });
 
   it("leaves a player who is in no match exactly where they are", async () => {

@@ -1,62 +1,34 @@
-// The account's cosmetics as preview tiles (#1662, R1655000, R1579000, part of #1651): the playmat,
-// backdrop and card back your own side wears, and the profile pictures and frames (R10039000), whose owned
-// tiles lead to the account screen's picker. An owned tile equips through `writeCosmetics` (R633)
-// with no request; ownership is `GET /api/cosmetics` through main.tsx's `AccountCosmeticsOwned`
-// (R1833000), else every tile is owned. R1953001, R2730000: a locked tile a held token covers offers
-// it in its fullscreen preview (a hold or the inspect key opens it), and nowhere else. This decides
-// nothing (CLAUDE.md rule 7). Particles move only on the equipped, hovered or focused tile.
+// The account's playmats, backdrops and card backs as preview tiles (#1662, R1655000, R1579000, part of #1651), which its
+// own side wears. An owned tile's press wears that one every game, through `writeCosmetics` (R633); its star marks it as one
+// of several favorites (R10043000), in the wardrobe. Ownership is `GET /api/cosmetics` through main.tsx's
+// `AccountCosmeticsOwned` (R1833000), else every tile is owned. A locked tile's press, or a hold on any, opens the full view,
+// which says how it is got and offers a held token (R1953001, R2730000). This decides nothing (CLAUDE.md rule 7). Particles
+// move only on the equipped, hovered or focused tile.
 
 import { useState, type ReactElement } from "react";
 
-import { CardBack, INSPECT_KEY_SHORTCUT } from "../cards/index.ts";
-import {
-  DEFAULT_CARD_COSMETICS,
-  resolveCosmetic,
-  useCosmetics,
-  useOwnsAccountCosmetic,
-  writeCosmetics,
-  type CosmeticId,
-  type DeckSlotKind,
-} from "../cards/cosmetics.ts";
-import { facePickerPath, navigate } from "../net/navigate.ts";
-import type { FaceSlotKind } from "../profile/face.ts";
-import { ProfileFace } from "../profile/ProfileFace.tsx";
-import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
+import { CardBack } from "../cards/index.ts";
+import { DECK_SLOT_KINDS, useOwnsAccountCosmetic, type CosmeticId, type DeckSlotKind } from "../cards/cosmetics.ts";
 import { t } from "../i18n/i18n.ts";
-import { accountTiles, collectionTestid as T, cosmeticKindWords, earnWords, type AccountTile } from "./collection.ts";
+import { accountTiles, collectionTestid as T, cosmeticKindWords, type AccountTile } from "./collection.ts";
 import { MiniBoard } from "./CosmeticLook.tsx";
+import { CosmeticPreview } from "./CosmeticPreview.tsx";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import { useEquipNotice } from "./equipNotice.ts";
-import ItemPreview, { usePreviewHold } from "./ItemPreview.tsx";
-import TokenOffer, { offerTier, useHeldTokens } from "./TokenOffer.tsx";
+import WardrobeTile from "./WardrobeTile.tsx";
+import { useNewMark, useShownSlots, useWearing } from "./wardrobeWear.ts";
 
 import "../game/table.css";
 import "../settings/settings.css";
-import { cosmeticName } from "../cards/cosmeticNames.ts";
 
-type TileKind = DeckSlotKind | FaceSlotKind;
+const HINTS: Readonly<Record<DeckSlotKind, string>> = {
+  table: "The playmat on your side. A deck can pick its own.",
+  field: "The backdrop behind your side. Reduce motion holds it still.",
+  cardBack: "The back of your own face-down cards and your deck.",
+};
 
-const TILE_ROWS: readonly { kind: TileKind; hint: string }[] = [
-  { kind: "table", hint: "The playmat on your side. A deck can pick its own." },
-  { kind: "field", hint: "The backdrop behind your side. Reduce motion holds it still." },
-  { kind: "cardBack", hint: "The back of your own face-down cards and your deck." },
-  { kind: "profilePicture", hint: "The picture beside your name. Pick one you own on the Account screen." },
-  { kind: "profileFrame", hint: "The ring around your picture. Pick one you own on the Account screen." },
-];
-
-/** Whether `kind` is worn beside the name: picked on the account screen, never by the settings (R10039001). */
-function isFaceKind(kind: TileKind): kind is FaceSlotKind {
-  return kind === "profilePicture" || kind === "profileFrame";
-}
-
-function TilePicture({ kind, id, equipped }: { kind: TileKind; id: CosmeticId; equipped: Record<DeckSlotKind, CosmeticId> }): ReactElement {
-  if (isFaceKind(kind)) {
-    return (
-      <div className="collection-tile__face" aria-hidden="true">
-        <ProfileFace face={kind === "profilePicture" ? { picture: id } : { frame: id }} size="header" />
-      </div>
-    );
-  }
+/** A playmat or backdrop on a board with the rest of `slots`, or a card back. */
+export function SlotPicture({ kind, id, slots }: { kind: DeckSlotKind; id: CosmeticId; slots: Record<DeckSlotKind, CosmeticId> }): ReactElement {
   if (kind === "cardBack") {
     return (
       <div className="collection-tile__back" aria-hidden="true">
@@ -64,156 +36,85 @@ function TilePicture({ kind, id, equipped }: { kind: TileKind; id: CosmeticId; e
       </div>
     );
   }
-  return <MiniBoard table={kind === "table" ? id : equipped.table} field={kind === "field" ? id : equipped.field} />;
+  return <MiniBoard table={kind === "table" ? id : slots.table} field={kind === "field" ? id : slots.field} />;
 }
 
-function Tile({
-  kind,
-  tile,
-  equipped,
-  onPreview,
-}: {
-  kind: TileKind;
-  tile: AccountTile;
-  equipped: Record<DeckSlotKind, CosmeticId>;
-  onPreview: (id: CosmeticId) => void;
-}): ReactElement {
+function Tile({ kind, tile, onPreview }: { kind: DeckSlotKind; tile: AccountTile; onPreview: (tile: AccountTile) => void }): ReactElement {
   const { cosmetic, owned } = tile;
-  // R10039001: a picture or frame is worn as the account's face, so its tile only leads to the picker.
-  const face = isFaceKind(kind);
-  const worn = !face && equipped[kind] === cosmetic.id;
-  const hold = usePreviewHold(`tile-${cosmetic.id}`, () => {
-    onPreview(cosmetic.id);
-  });
+  const { worn, only, toggle } = useWearing(kind);
+  const { isNew, seen } = useNewMark();
+  const slots = useShownSlots();
   // R6984000: the notice when the device refused to keep this tile's equip, with Try again.
   const kept = useEquipNotice(cosmetic.id);
+  const press = (wear: (id: string) => void) => (): void => {
+    wear(cosmetic.id);
+    seen(cosmetic.id);
+    kept.afterWrite();
+  };
   return (
-    <li
-      key={cosmetic.id}
-      className="collection-tile"
-      data-testid={T.tile(cosmetic.id)}
-      data-owned={String(owned)}
-      data-equipped={String(worn)}
-      data-rarity={cosmetic.rarity}
-    >
-      <TilePicture kind={kind} id={cosmetic.id} equipped={equipped} />
-      <span className="collection-tile__name">{cosmeticName(cosmetic.id)}</span>
-      <span className="collection-tile__rarity">{t(cosmetic.rarity)}</span>
-      {/* R3335002: an earned-only one says how it is earned (its Fleet track level), and no token covers it. */}
-      {owned ? null : <span className="collection-tile__lock">{earnWords(cosmetic) ?? t("Locked")}</span>}
-      <button
-        type="button"
-        className="collection-tile__button"
-        aria-label={cosmeticName(cosmetic.id)}
-        aria-pressed={face ? undefined : worn}
-        aria-disabled={owned ? undefined : true}
-        aria-keyshortcuts={INSPECT_KEY_SHORTCUT}
-        {...hold}
-        onClick={() => {
-          if (owned && face) navigate(facePickerPath());
-          else if (owned) {
-            writeCosmetics({ [kind]: cosmetic.id });
-            kept.afterWrite();
-          }
-        }}
-      />
-      {kept.notice}
-    </li>
+    <WardrobeTile
+      cosmetic={cosmetic}
+      owned={owned}
+      worn={worn.includes(cosmetic.id)}
+      picture={<SlotPicture kind={kind} id={cosmetic.id} slots={slots} />}
+      isNew={isNew(cosmetic.id)}
+      onPress={press(only)}
+      onPreview={() => {
+        onPreview(tile);
+      }}
+      star={toggle === null ? null : { on: worn.includes(cosmetic.id), onPress: press(toggle) }}
+      notice={kept.notice}
+    />
   );
 }
 
-function TileRow({
-  kind,
-  hint,
-  tiles,
-  equipped,
-  onPreview,
-}: {
-  kind: TileKind;
-  hint: string;
-  tiles: AccountTile[];
-  equipped: Record<DeckSlotKind, CosmeticId>;
-  onPreview: (id: CosmeticId) => void;
-}): ReactElement {
-  return (
-    <section className="collection-tiles" data-testid={T.tiles(kind)} aria-label={cosmeticKindWords(kind)}>
-      <h3 className="collection-tiles__title">{cosmeticKindWords(kind)}</h3>
-      <p className="settings-hint">{t(hint)}</p>
-      <ul className="collection-tiles__list">
-        {tiles.map((tile) => (
-          <Tile key={tile.cosmetic.id} kind={kind} tile={tile} equipped={equipped} onPreview={onPreview} />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/**
- * R1297000, R1655000: the account's picks, which a deck's own pick beats. R1833000: an unowned pick
- * is equipped as its kind's default. R1953001: `token` reads the held tokens a locked tile offers.
- */
+/** R1297000, R1655000: the account's picks, which a deck's own pick beats. R1833000: an unowned pick is worn as its kind's default. */
 export default function AccountCosmeticTiles({
   token = null,
   browse,
+  kinds = DECK_SLOT_KINDS,
 }: {
+  /** Reads the held tokens a locked one's full view offers. */
   token?: string | null;
   /** Issue #3734: the Cosmetics tab's search, rarity chips, view and sort; every tile without it. */
   browse?: CosmeticsBrowse;
+  kinds?: readonly DeckSlotKind[];
 }): ReactElement {
-  const picks = useCosmetics();
   const owns = useOwnsAccountCosmetic();
-  const rows = TILE_ROWS.map((row) => ({ ...row, tiles: accountTiles(row.kind, owns) }));
-  // The held tokens are read only while a tile is locked, the only place they are offered.
-  const [held, setHeld] = useHeldTokens(rows.some(({ tiles }) => tiles.some(({ owned }) => !owned)) ? token : null);
-  const [previewing, setPreviewing] = useState<CosmeticId | null>(null);
-  // R3349000: a bought tile reveals its new look before the preview closes.
-  const [grant, setGrant] = useState<GrantItem | null>(null);
-  const wornOf = (kind: DeckSlotKind): CosmeticId => {
-    const id = resolveCosmetic(kind, picks[kind]);
-    return owns(id) ? id : DEFAULT_CARD_COSMETICS[kind];
-  };
-  const equipped: Record<DeckSlotKind, CosmeticId> = { table: wornOf("table"), field: wornOf("field"), cardBack: wornOf("cardBack") };
-  const shown = rows.flatMap(({ kind, tiles }) => tiles.map((tile) => ({ kind, ...tile }))).find((tile) => tile.cosmetic.id === previewing) ?? null;
-  const shownTier = shown === null || shown.owned ? null : offerTier(shown.cosmetic, held);
+  const slots = useShownSlots();
+  const [previewing, setPreviewing] = useState<{ kind: DeckSlotKind; tile: AccountTile } | null>(null);
   return (
     <>
-      {rows.map(({ kind, hint, tiles }) => {
+      {kinds.map((kind) => {
+        const all = accountTiles(kind, owns);
+        const tiles = browse === undefined ? all : browseTiles(all, browse);
         // A row the browse leaves empty is not drawn.
-        const shownTiles = browse === undefined ? tiles : browseTiles(tiles, browse);
-        return shownTiles.length === 0 ? null : (
-          <TileRow key={kind} kind={kind} hint={hint} tiles={shownTiles} equipped={equipped} onPreview={setPreviewing} />
+        return tiles.length === 0 ? null : (
+          <section key={kind} className="collection-tiles" data-testid={T.tiles(kind)} aria-label={cosmeticKindWords(kind)}>
+            <h3 className="collection-tiles__title">{cosmeticKindWords(kind)}</h3>
+            <p className="settings-hint">{t(HINTS[kind])}</p>
+            <ul className="collection-tiles__list">
+              {tiles.map((tile) => (
+                <Tile
+                  key={tile.cosmetic.id}
+                  kind={kind}
+                  tile={tile}
+                  onPreview={(shown) => {
+                    setPreviewing({ kind, tile: shown });
+                  }}
+                />
+              ))}
+            </ul>
+          </section>
         );
       })}
-      {shown === null ? null : (
-        <ItemPreview
-          id={shown.cosmetic.id}
-          name={cosmeticName(shown.cosmetic.id)}
-          rarity={shown.cosmetic.rarity}
-          owned={shown.owned}
-          picture={<TilePicture kind={shown.kind} id={shown.cosmetic.id} equipped={equipped} />}
-          offer={
-            shown.owned || token === null || held === null || shownTier === null ? null : (
-              <TokenOffer
-                key={shown.cosmetic.id}
-                token={token}
-                spend={{ kind: "cosmetic", tier: shownTier, cosmeticId: shown.cosmetic.id }}
-                held={held}
-                name={cosmeticName(shown.cosmetic.id)}
-                onRedeemed={setHeld}
-                onReveal={setGrant}
-              />
-            )
-          }
+      {previewing === null ? null : (
+        <CosmeticPreview
+          cosmetic={previewing.tile.cosmetic}
+          owned={owns(previewing.tile.cosmetic.id)}
+          token={token}
+          picture={<SlotPicture kind={previewing.kind} id={previewing.tile.cosmetic.id} slots={slots} />}
           onClose={() => {
-            setPreviewing(null);
-          }}
-        />
-      )}
-      {grant === null ? null : (
-        <GrantReveal
-          items={[grant]}
-          onDone={() => {
-            setGrant(null);
             setPreviewing(null);
           }}
         />

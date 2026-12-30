@@ -547,6 +547,7 @@ builds the records below).
 | Function | Answers | Rulings |
 | --- | --- | --- |
 | `SeatPicks::freeze(&self, deck, deck_cards)` | the seat's `Loadout` as its match starts: `freeze_loadout` over the shipped registry, and the stamps its cards wear (`freeze_stamps`) | R1834002, R3013002 |
+| `SeatPicks::draw(self, seed, seat)` | the same picks with one of the account's owned favorites (`AccountPicks::favorites`) as its hero, playmat, backdrop and card back, each drawn from the match seed on a stream of its own; a kind's list counts only while the account's pick is in it | R10043000 |
 | `freeze_loadout(registry, owned, account, deck, card_picks, deck_cards)` | each deck slot, card pick, full art and augment resolved to a registry id of its kind that the account owns where it is worn, the kind's default otherwise; a card listed only where it differs from the seat | R1834002, R1655000, R1953001, R2655000, R2715000, R2725000, R2949000 |
 | `freeze_stamps(stamps, deck_cards)`, `worn_stamps(rows)` | the stamps the cards of a deck wear, one per card; the stamps a proficiency row's level unlocked | R3013002, R3013001 |
 | `AccountPicks::of_settings(settings)` | the account's picks, from the text values of its `cosmetics` and `emotes` groups and its Full-art switch (`AccountSettings`); the freeze keeps the hand of emotes on `Loadout::emotes` when the account owns it all | R633, R1834002, R10041000 |
@@ -564,7 +565,8 @@ builds the records below).
   records a host builds from its store; nothing here reads a row, a settings group or a bot's row. A ladder bot's seat
   is a `SeatPicks` too, read off its own row (R1834005), so it freezes through the same function a person's does.
 - **The registry is the shipped one.** `SeatPicks::freeze` and `Loadout::defaults` read `cosmetics::registry()`;
-  `freeze_loadout` takes one, for a caller with another. There is no draw: a freeze is a function of its records.
+  `freeze_loadout` takes one, for a caller with another. There is no draw in a freeze: it is a function of its records,
+  and a caller with a match seed calls `SeatPicks::draw` before it.
 - **The caller owns the state.** The deal is read once when a match begins; a receiver's `sent` set lives with
   the receiver, and `cards_due` marks it. Over the boundary it is an argument and part of the answer.
 - **Only the deal counts.** A card counts for the deck that dealt it, not for the seat that owns it now, and only

@@ -10,6 +10,8 @@ import type { ReactElement } from "react";
 import { DEFAULT_CARD_COSMETICS, cosmeticsOf, resolveCosmetic, useOwnsAccountCosmetic, type DeckSlotKind } from "../../cards/cosmetics.ts";
 import { t, useLocale } from "../../i18n/i18n.ts";
 import { BackLayer } from "../../net/backLayers.ts";
+import { wardrobePath } from "../../net/navigate.ts";
+import { followInApp } from "../../routes/nav.tsx";
 import { DECK_COSMETICS_BUTTON } from "./testids.ts";
 import type { DeckItem } from "./sync.ts";
 import { useWorkshopPopover } from "./useWorkshopPopover.ts";
@@ -92,6 +94,15 @@ export default function DeckCosmeticsPicker({
               </label>
             );
           })}
+          {/* R10043002: the account's own, seen before they are picked. */}
+          <a
+            className="ws-cosmetics-wardrobe"
+            href={wardrobePath("table")}
+            data-testid="deck-cosmetics-wardrobe"
+            onClick={followInApp(wardrobePath("table"))}
+          >
+            {t("See them all in the wardrobe")}
+          </a>
         </div>
       ) : null}
     </div>

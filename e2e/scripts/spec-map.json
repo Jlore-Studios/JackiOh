@@ -894,6 +894,17 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
+    ],
+    "70-wardrobe.cy.ts": [
+      "apps/web/src/collection/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/profile/",
+      "apps/web/src/routes/",
+      "apps/web/src/wire/",
+      "crates/server/src/loadout.rs",
+      "e2e/support/config.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ]
   },
   "component": {
@@ -1942,6 +1953,17 @@
       "apps/web/src/settings/",
       "e2e/support/layout.ts",
       "e2e/support/pixels.ts"
+    ],
+    "wardrobe.cy.tsx": [
+      "apps/web/src/cards/",
+      "apps/web/src/collection/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/profile/",
+      "apps/web/src/routes/",
+      "e2e/support/evidence.ts",
+      "e2e/support/layout.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ]
   }
 }

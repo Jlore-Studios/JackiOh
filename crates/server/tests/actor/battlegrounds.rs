@@ -1260,6 +1260,36 @@ async fn r9962000_a_seat_wears_what_it_owned_as_the_game_started_through_a_recon
     }
 }
 
+/// R10043000: a lobby's seats wear one of their favorites too, each its own draw of the game's seed.
+#[tokio::test(start_paused = true)]
+async fn r10043000_a_battlegrounds_seat_wears_one_of_its_favorites_all_game() {
+    use jackioh_server::loadout::{AccountPicks, SeatPicks};
+    let app = empty_test_app().await;
+    let who = account(&app, 1, "Player").await;
+    dress(&app, std::slice::from_ref(&who)).await;
+    let marked: Vec<String> = ["table-felt", "table-wood", "table-tavern"].map(str::to_string).into();
+    q!(app, player_settings_set_favorites(&who.id, "table", &marked, now_ms()));
+    let id = start_game(&app, seats_of(std::slice::from_ref(&who)), busy).await.expect("a game");
+    let h = Lobby { served: serve(&app), app, people: vec![who], id };
+    let row = h.row().await;
+    let seed = serde_json::from_str::<Value>(row.state.as_deref().expect("a live game")).expect("its state")
+        ["seed"]
+        .as_str()
+        .expect("a seed")
+        .to_string();
+    let picks = SeatPicks {
+        account: AccountPicks {
+            picks: [("table".to_string(), "table-felt".to_string())].into(),
+            favorites: [("table".to_string(), marked)].into(),
+            ..AccountPicks::default()
+        },
+        ..SeatPicks::default()
+    };
+    let drawn = picks.draw(&seed, &h.people[0].id).freeze(None, &[]).seat.table;
+    let me = h.seat(0).await;
+    assert_eq!(told_worn(&me).await["seats"][0]["table"], json!(drawn));
+}
+
 /// Holds `client`, whose own seat is `viewer`, to R9962001: a card's picks follow the frame that showed it, once a
 /// socket. Answers whose cards it was told the picks of. The bots of a `dressed_lobby` wear nothing.
 pub(super) fn assert_told_as_shown(client: &WsClient, viewer: Option<usize>) -> BTreeSet<usize> {

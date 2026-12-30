@@ -9,4 +9,9 @@ export type AccountPicks = { picks: { [key in string]: string }, fullArt: boolea
 /**
  * R10041001: the hand of emotes, as its slots hold it; judged where it is frozen.
  */
-emotes?: Array<string>, };
+emotes?: Array<string>, 
+/**
+ * R10043000: the ids marked as favorites, by kind ([`FAVORITE_KINDS`]' [`setting_key`]). A kind's list
+ * counts only while that kind's pick is on it; judged where one is drawn ([`SeatPicks::draw`]).
+ */
+favorites?: { [key in string]: Array<string> }, };
