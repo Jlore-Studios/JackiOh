@@ -24,13 +24,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     /// The mana and max mana a new hand holding this gives its player, for the turn it is for.
     fn given(radiant: bool) -> (i32, i32) {
-        let mut s = scenario(json!({ "p1": { "library": [{ "def": ID, "radiant": radiant }] } }));
+        let library = json!([{ "def": ID, "radiant": radiant }, FILLER, FILLER, FILLER, FILLER]);
+        let mut s = scenario(json!({ "p1": { "library": library } }));
         s.jlards().end_turn();
         s.expect_in_zone(ID, "graveyard");
         let mana = &s.state().players[PlayerId::P1].mana;

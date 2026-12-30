@@ -20,9 +20,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     /// The Prophet its player has once this is played.
     fn prophet_after(radiant: bool) -> i32 {

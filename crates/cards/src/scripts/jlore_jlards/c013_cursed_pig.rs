@@ -24,13 +24,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     /// The Valor its player has once a new hand holding this is drawn, from 5.
     fn valor_after(radiant: bool) -> i32 {
-        let mut s = scenario(json!({ "p1": { "library": [{ "def": ID, "radiant": radiant }] } }));
+        let library = json!([{ "def": ID, "radiant": radiant }, FILLER, FILLER, FILLER, FILLER]);
+        let mut s = scenario(json!({ "p1": { "library": library } }));
         s.jlards().set_valor(PlayerId::P1, 5, 0).end_turn();
         s.expect_in_zone(ID, "graveyard");
         jackioh_engine::jlards::valor_of(s.state(), PlayerId::P1)

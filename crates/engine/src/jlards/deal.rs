@@ -4,9 +4,9 @@
 use crate::catalog::{find_def, query_cost};
 use crate::config::{
     JLARDS_ACOLYTE_DEF_ID, JLARDS_CHEAP_COST_MAX, JLARDS_COPPER_DEF_ID, JLARDS_DRAFT_CHEAP_PILES,
-    JLARDS_DRAFT_DEAR_PILES, JLARDS_DRAFT_MIDDLING_PILES, JLARDS_DRAFT_PERMANENT_MIN, JLARDS_DRAFT_SPELL_MIN,
-    JLARDS_DRAFT_UNIT_MIN, JLARDS_MIDDLING_COST_MAX, JLARDS_PROPHET_PILES, JLARDS_SHOP_STREAM,
-    JLARDS_STARTING_ACOLYTES, JLARDS_STARTING_COPPERS,
+    JLARDS_DRAFT_DEAR_PILES, JLARDS_DRAFT_MIDDLING_PILES, JLARDS_DRAFT_PERMANENT_MIN, JLARDS_DRAFT_PILES,
+    JLARDS_DRAFT_SPELL_MIN, JLARDS_DRAFT_UNIT_MIN, JLARDS_MIDDLING_COST_MAX, JLARDS_PROPHET_PILES,
+    JLARDS_SHOP_STREAM, JLARDS_STARTING_ACOLYTES, JLARDS_STARTING_COPPERS,
 };
 use crate::jlards::pool::{
     DRAFT_POOL, FixedPile, PROPHET_POOL, RESOURCE_PILES, VALOR_PILES, draft_copies_of, prophet_copies_of,
@@ -102,6 +102,9 @@ pub(crate) fn deal_shop(state: &GameState) -> Vec<Pile> {
     piles
 }
 
+/// How many cards a dealing rule wants at least, and which types meet it.
+type Need = (usize, fn(CardType) -> bool);
+
 /// The first cards of the shuffled `pool` that keep the dealing rules: so many of each band, and at least so
 /// many Traps or Field Spells, Units and Spells.
 fn deal_draft<'a>(pool: &[&'a CardDef]) -> Vec<&'a CardDef> {
@@ -110,8 +113,8 @@ fn deal_draft<'a>(pool: &[&'a CardDef]) -> Vec<&'a CardDef> {
         middling: JLARDS_DRAFT_MIDDLING_PILES,
         dear: JLARDS_DRAFT_DEAR_PILES,
     };
-    let mut dealt: Vec<&CardDef> = Vec::new();
-    let needs: [(usize, fn(CardType) -> bool); 4] = [
+    let mut dealt: Vec<&CardDef> = Vec::with_capacity(JLARDS_DRAFT_PILES);
+    let needs: [Need; 4] = [
         (JLARDS_DRAFT_PERMANENT_MIN, is_backrow_type),
         (JLARDS_DRAFT_SPELL_MIN, |kind| kind == CardType::Spell),
         (JLARDS_DRAFT_UNIT_MIN, |kind| kind == CardType::Unit),

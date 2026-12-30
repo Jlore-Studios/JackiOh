@@ -9,6 +9,11 @@ use jackioh_engine::jlards::deal::{Band, band_of, is_backrow_type};
 use jackioh_engine::jlards::shop::radiant_price_of;
 use jackioh_engine::jlards::{JlardsSetup, Pile, PileKind, buys_of, prophet_of, valor_of};
 use jackioh_engine::mana::{CostOptions, effective_cost};
+use jackioh_engine::prelude::{
+    ChoosePileArgs, Effect, GainCardArgs, GainTo, JlardsAmountArgs, LockPileArgs, PlayerSpec, Script,
+    StealValorArgs, choose_pile, discount_next_buy, gain_buys, gain_card, hook, lock_pile, next_buy_to_hand,
+    steal_valor,
+};
 use jackioh_engine::testkit::*;
 use jackioh_engine::{
     Action, CreateGameOptions, GameState, PlayerId, ReplayInput, begin_game, create_game, fold, hash_state,
@@ -135,7 +140,7 @@ fn s19_1_a_turn_that_ends_clears_the_hand_without_discarding_and_draws_five() {
     let side = &s.state().players[P1];
     assert_eq!((side.hand.len(), side.library.len(), side.graveyard.len()), (5, 1, 2));
     assert_eq!(side.mana.current, 0, "unspent mana is lost");
-    assert_eq!(s.count("cardDiscarded"), 0);
+    assert_eq!(s.count("discarded"), 0);
     assert_eq!(s.count("handCleared"), 1);
     // The opponent's turn starts with no draw.
     assert_eq!((s.state().active, s.hand("p2").len()), (P2, 1));
@@ -159,7 +164,7 @@ fn s19_1_with_nothing_left_to_draw_nothing_happens() {
     let mut s = game(json!({ "p1": { "hand": [], "library": [], "health": 1 } }));
     s.end_turn();
     assert!(s.hand("p1").is_empty());
-    assert_eq!(s.count("fatigueDamage"), 0);
+    assert_eq!(s.count("fatigue"), 0);
     s.expect_health("p1", 1);
 }
 
@@ -171,7 +176,7 @@ fn r10370002_a_stolen_unit_and_a_reward_go_to_their_owners_deck() {
     }));
     let stolen = s.unit_at("p2", 1).id;
     let before = deck_size(s.state(), P2);
-    s.play(MIND_CONTROL, json!({ "target": stolen.as_str() }));
+    s.play(MIND_CONTROL, json!({ "targets": [{ "pick": "instance", "instanceId": stolen }] }));
     assert_eq!(s.card(stolen.as_str()).controller, P1);
     assert_eq!(deck_size(s.state(), P2), before, "a stolen card is still in its owner's deck");
     s.end_turn().attack("stand-in (1) 9/9", stolen.as_str());
@@ -182,7 +187,7 @@ fn r10370002_a_stolen_unit_and_a_reward_go_to_their_owners_deck() {
 #[test]
 fn r10370003_the_next_hand_is_drawn_as_the_turn_ends_with_its_mana_and_its_buy() {
     let mut s = game(json!({
-        "p1": { "mana": 3, "library": [COPPER, SILVER, UNIT, UNIT, UNIT, UNIT] },
+        "p1": { "mana": 3, "hand": [SPELL], "library": [COPPER, SILVER, UNIT, UNIT, UNIT, UNIT] },
     }));
     s.stock(SILVER, 3).buy(SILVER, false);
     assert_eq!(buys_of(s.state(), P1), 0);
@@ -251,7 +256,7 @@ fn s19_3_a_shop_has_its_piles_its_prices_and_its_mix_of_cards() {
 
 #[test]
 fn s19_3_a_purchase_costs_a_buy_and_its_price_and_goes_to_the_graveyard() {
-    let mut s = game(json!({ "p1": { "mana": 5 } }));
+    let mut s = game(json!({ "p1": { "hand": [SPELL], "mana": 5 } }));
     s.stock(UNIT, 2);
     s.buy(UNIT, false);
     s.expect_mana("p1", 4);
@@ -304,7 +309,7 @@ fn s19_3_a_lock_ends_with_the_turn_it_names() {
 #[test]
 fn s19_3_a_radiant_copy_costs_twice_the_price_and_at_least_three_more() {
     assert_eq!([0, 1, 2, 3, 4, 5].map(radiant_price_of), [3, 4, 5, 6, 8, 10]);
-    let mut s = game(json!({ "p1": { "mana": 9 } }));
+    let mut s = game(json!({ "p1": { "hand": [SPELL], "mana": 9 } }));
     s.stock(SILVER, 1).buy(SILVER, true);
     s.expect_mana("p1", 5);
     assert!(s.pile("p1", "graveyard")[0].radiant);
@@ -391,8 +396,9 @@ fn r10370004_ten_valor_discovers_a_card_that_costs_nothing_this_turn() {
     let mut state = s.state().clone();
     let mut rng = jackioh_engine::rng::Rng::new(&state.seed, state.rng_cursor);
     let mut sink = jackioh_engine::script::EngineSink::new(&mut state, &mut events, &mut rng);
-    jackioh_engine::jlards::glory::change_valor(&mut sink, P1, -5);
-    jackioh_engine::jlards::glory::change_valor(&mut sink, P1, 7);
+    let valor = valor_of(sink.state, P1);
+    jackioh_engine::jlards::glory::change_valor(&mut sink, P1, 9 - valor);
+    jackioh_engine::jlards::glory::change_valor(&mut sink, P1, 3);
     let side = &state.jlards.as_ref().expect("the mode").sides[P1];
     assert_eq!((side.valor, side.glory, side.glory_paid), (12, 1, 1));
 }
@@ -460,13 +466,17 @@ fn r10370005_a_hundred_valor_wins_and_a_fallen_hero_loses_first() {
     let result = won(100, 0).expect("a win");
     assert_eq!((result.winner, result.reason), (Winner::from(P1), GameOverReason::Valor));
     assert_eq!(won(101, 140).expect("a win").winner, Winner::from(P2), "the one with more");
-    assert_eq!(won(100, 100).expect("a draw").winner, Winner::Draw);
+
+    let mut s = game(Value::Null);
+    s.set_valor(P1, 100, 0).set_valor(P2, 100, 0).end_turn();
+    let drawn = s.state().result.clone().expect("a draw");
+    assert_eq!((drawn.winner, drawn.reason), (Winner::Draw, GameOverReason::Valor));
 
     let mut s = game(json!({
         "p1": { "field": [{ "def": UNIT, "lane": 1 }] },
         "p2": { "health": 1 },
     }));
-    s.set_valor(P2, 100, 0).attack(UNIT, "p2:hero");
+    s.set_valor(P2, 100, 0).attack(UNIT, "hero");
     let result = s.state().result.clone().expect("a win");
     assert_eq!(result.winner, Winner::from(P1), "a fallen hero loses whatever its Valor");
     assert_ne!(result.reason, GameOverReason::Valor);
@@ -513,7 +523,7 @@ fn s19_6_the_premoves_are_what_the_waiting_player_could_do_next_turn() {
     let mut s = game(json!({
         "p1": { "field": [{ "def": UNIT, "lane": 1 }], "library": [SILVER, UNIT, UNIT, UNIT, UNIT] },
     }));
-    s.stock(SILVER, 1).attack(UNIT, "p2:hero").end_turn();
+    s.stock(SILVER, 1).attack(UNIT, "hero").end_turn();
     let premoves = s.view("p1").jlards.expect("the mode").premoves.expect("the other player's turn");
     let has = |kind: ActionType| premoves.iter().any(|action| action.action_type() == kind);
     assert!(has(ActionType::Attack), "its Unit is rested again");
@@ -531,6 +541,92 @@ fn s19_a_duel_has_none_of_it() {
     let mut s = scenario(json!({ "p1": { "mana": 5 } }));
     assert!(s.view("p1").jlards.is_none());
     s.expect_refused_with(|s| s.buy(COPPER, false), "no shop");
+}
+
+// The verbs of the mode's cards (`effects/jlards.rs`)
+
+/// Player 1's turn with a free Spell that does `cry`, played; its `lock` step Locks the pile it asked for.
+fn cast(cry: impl Fn() -> Vec<Effect> + Send + Sync + 'static) -> Scenario {
+    const VERB: &str = "jlards-verb";
+    let script = Script {
+        cry: Some(hook(move |_| cry())),
+        resume: indexmap::IndexMap::from([(
+            "lock",
+            hook(|_| vec![lock_pile(LockPileArgs { pile: None, turns: 1 })]),
+        )]),
+        ..Script::default()
+    };
+    let mut s = game(json!({ "p1": { "hand": [SPELL], "library": [SPELL], "mana": 9 } }));
+    super::fixture(&mut s, VERB, CardType::Spell, script, None);
+    super::in_hand(&mut s, VERB, P1);
+    s.set_valor(P1, 1, 0).set_valor(P2, 3, 0).play(VERB, Value::Null);
+    s
+}
+
+fn amount(amount: i32) -> JlardsAmountArgs {
+    JlardsAmountArgs { amount, player: None }
+}
+
+#[test]
+fn s19_3_a_card_gives_buys_a_cheaper_purchase_and_one_to_the_hand() {
+    let mut s = cast(|| {
+        vec![
+            gain_buys(amount(2)),
+            discount_next_buy(amount(1)),
+            discount_next_buy(amount(1)),
+            next_buy_to_hand(),
+        ]
+    });
+    assert_eq!(buys_of(s.state(), P1), 3);
+    s.stock(JLORE, 2);
+    let pile = |s: &Scenario| s.view("p1").jlards.expect("the mode").piles.pop().expect("a pile");
+    assert_eq!((pile(&s).price, pile(&s).radiant_price), (1, 4));
+    s.buy(JLORE, false).expect_mana("p1", 8);
+    assert_eq!(count_of(&s.hand("p1"), JLORE), 1);
+    assert_eq!(pile(&s).price, 3, "the next one costs what it did");
+}
+
+#[test]
+fn s19_3_a_card_locks_the_pile_its_player_picks_until_the_enemys_turn_has_ended() {
+    let mut s = cast(|| {
+        let step = "lock".to_string();
+        vec![choose_pile(ChoosePileArgs { step, ..ChoosePileArgs::default() })]
+    });
+    assert_eq!(s.prompt_modes().len(), 19, "every pile that holds copies");
+    s.answer(json!([SILVER]));
+    assert_eq!(s.count("pileLocked"), 1);
+    s.expect_refused_with(|s| s.buy(SILVER, false), "Locked");
+    s.end_turn();
+    s.state_mut().players[P2].mana.current = 5;
+    s.expect_refused_with(|s| s.buy(SILVER, false), "Locked");
+    s.end_turn();
+    s.state_mut().players[P1].mana.current = 5;
+    s.buy(SILVER, false);
+}
+
+#[test]
+fn s19_4_a_card_steals_no_more_valor_than_there_is() {
+    let s = cast(|| vec![steal_valor(StealValorArgs { amount: 5 })]);
+    assert_eq!((valor_of(s.state(), P1), valor_of(s.state(), P2)), (4, 0));
+}
+
+#[test]
+fn s19_1_a_card_gains_cards_into_a_graveyard_a_hand_or_the_top_of_a_library() {
+    let s = cast(|| {
+        let gain = |to: GainTo, player: Option<PlayerSpec>| {
+            gain_card(GainCardArgs { def_id: PIG.to_string(), radiant: None, player, to })
+        };
+        vec![
+            gain(GainTo::Graveyard, None),
+            gain(GainTo::Hand, None),
+            gain(GainTo::LibraryTop, None),
+            gain(GainTo::Graveyard, Some(PlayerSpec::Enemy)),
+        ]
+    });
+    let pigs = |player: &str, zone: &str| count_of(&s.pile(player, zone), PIG);
+    assert_eq!((pigs("p1", "graveyard"), pigs("p1", "hand"), pigs("p1", "library")), (1, 1, 1));
+    assert_eq!(pigs("p2", "graveyard"), 1);
+    assert_eq!(s.pile("p1", "library")[0].def_id, PIG);
 }
 
 // Whole games

@@ -133,7 +133,7 @@ function market(id: string, subject: readonly ScenePlacement[]): Readonly<Record
     subject,
     near: [{ part: "basket", x: near(side === 1 ? 16 : 84), y: 92, scale: 0.9 }],
     light: [
-      { part: "halo", x: near(50), y: near(54), scale: 1.9, paint: "yellow-400" },
+      { part: "halo", x: near(50), y: near(54), scale: 1.9, paint: "orange-400" },
       { part: "paper-lantern", x: near(side === 1 ? 86 : 14), y: 24, scale: 0.9 },
     ],
     particles: [{ part: "motes", x: 50, y: 50, scale: 1.2, spread: [18, 14] }],

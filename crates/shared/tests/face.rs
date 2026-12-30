@@ -369,6 +369,7 @@ fn a_view() -> jackioh_engine::wire::PlayerView {
         glitch_boards: None,
         sandbox: None,
         deck_marks: None,
+        jlards: None,
         win_rates: None,
         deck_sets: None,
         format: None,

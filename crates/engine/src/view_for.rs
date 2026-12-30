@@ -2706,6 +2706,26 @@ fn redact_event(
             rebuild(shown)
         }
 
+        // §19.6: a purchase is public, its card's id only while its card can be read.
+        GameEventType::Bought => {
+            if !hidden(&instance) {
+                return event.clone();
+            }
+            hide(&mut shown, &["instanceId"]);
+            rebuild(shown)
+        }
+
+        // §19.1: a hand that left for the graveyard may have come round and be back in the library or a hand.
+        GameEventType::HandCleared => {
+            let ids = texts_at(&shown, "instanceIds").unwrap_or_default();
+            if !ids.iter().any(|id| hidden(id)) {
+                return event.clone();
+            }
+            let ids = ids.into_iter().map(|id| if hidden(&id) { HIDDEN_ID.to_string() } else { id });
+            shown.insert("instanceIds".to_string(), ids.collect());
+            rebuild(shown)
+        }
+
         // Id and definition go together; `cardResolved` (§10.5 step 7) is judged where the card is now (R97).
         // `player` and `permanent` (R61) are not identity; `radiant` is.
         GameEventType::CardResolved => {
@@ -3071,15 +3091,13 @@ fn redact_event(
         | GameEventType::MarketCreditsChanged
         // R7769005: a gain of a resource other than mana is a player, a kind and a number.
         | GameEventType::ResourceGained
-        // §19.6: the shop, both sides' counts and the graveyard a hand goes to are public.
-        | GameEventType::Bought
+        // §19.6: the shop and both sides' counts are public.
         | GameEventType::ValorChanged
         | GameEventType::ProphetChanged
         | GameEventType::BuysChanged
         | GameEventType::GloryReached
         | GameEventType::PileLocked
         | GameEventType::LibraryRecycled
-        | GameEventType::HandCleared
         // R1853003, R1861000: a sold card ceased where both saw it go, as a burned one (R317).
         | GameEventType::MarketSold => event.clone(),
         // R1843002: a flight names a player and what it leaves the other.

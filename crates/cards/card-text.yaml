@@ -19946,8 +19946,8 @@ jlorejlards-010: # Prophet Injection
     cast: You may feel a small vision.
   zh:
     name: 先知注射
-    base: 祈求{prophet}。补充{refresh}点法力值。
-    radiant: 祈求{prophet}。补充{refresh}点法力值。
+    base: 祈求{prophet}。复原{refresh}点法力值。
+    radiant: 祈求{prophet}。复原{refresh}点法力值。
 jlorejlards-011: # Mythmaker
   flavour: Every legend starts with someone who was not there.
   voice:

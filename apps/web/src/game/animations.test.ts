@@ -550,8 +550,8 @@ describe("ANIMATIONS covers every event type", () => {
     // pair of eyes on it, so it moves only when a type is deliberately added there (#5865's
     // `heroicOption` and `unlucky`, R5865403 and R5865402, `unitMoved`, R5865990, #7760's
     // `disenchanted`, R7760020, `resourceGained`, R7769005, `critRolled`, R7781009, `optionTaken`,
-    // R8389003, and `outcomeRolled`, R8856000, the latest).
-    expect(rows).toHaveLength(107);
+    // R8389003, and `outcomeRolled`, R8856000, and Jlore Jlards' eight, §19, the latest).
+    expect(rows).toHaveLength(115);
   });
 
   it("gives every row an animation name and a testid template", () => {

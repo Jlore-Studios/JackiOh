@@ -3635,6 +3635,13 @@ fn is_hidden_target_instance_id(at: &str) -> bool {
     !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
 }
 
+/// §19.6: `at` names a card of the Jlore Jlards shop, or one bought from it: public, wherever a copy now is.
+fn is_public_shop_card(at: &str) -> bool {
+    at.starts_with("view.jlards.piles[")
+        || at.starts_with("view.jlards.you.bought[")
+        || at.starts_with("view.jlards.opponent.bought[")
+}
+
 /// R8688001: `at` is a `modeCards` entry's card, script data whatever is hidden.
 fn is_declared_mode_card(at: &str) -> bool {
     at.contains(".modeCards.") && at.ends_with(".defId")
@@ -3692,6 +3699,13 @@ fn information_violations_against(
         if let Some(GameEvent::StarshipFused { def_id, .. }) = source {
             drop_fused_piece(&mut shown, def_id);
         }
+        // §19.6: the pile a purchase was from, and so its card.
+        if let (Some(GameEvent::Bought { .. } | GameEvent::PileLocked { .. }), Some(object)) =
+            (source, shown.as_object_mut())
+        {
+            object.remove("pile");
+            object.remove("defId");
+        }
         // R7053001: the card that won is public.
         if let (Some(GameEvent::GameOver { .. }), Some(object)) = (source, shown.as_object_mut()) {
             object.remove("wonBy");
@@ -3741,7 +3755,7 @@ fn information_violations_against(
                 return;
             }
             // R8688001: a card a script declares for its modes is script data, not the hidden card.
-            if defs.contains_key(text) && is_declared_mode_card(at) {
+            if defs.contains_key(text) && (is_declared_mode_card(at) || is_public_shop_card(at)) {
                 return;
             }
             if !named.contains_key(text) {

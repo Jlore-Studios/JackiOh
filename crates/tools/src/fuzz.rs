@@ -925,12 +925,17 @@ pub const POOL_EXCLUSIONS: &[PoolExclusion] = &[];
 static EXCLUDED_IDS: LazyLock<IndexSet<&'static str>> =
     LazyLock::new(|| POOL_EXCLUSIONS.iter().map(|entry| entry.id).collect());
 
+/// R10370000: whether a deck of the card game may hold a card of `set`, once it ships.
+fn dealt_to_decks(set: SetName) -> bool {
+    set != SetName::JloreJlards
+}
+
 /// Every deck-legal card: catalog minus tokens (§2.6 L3) and rule-made cards (R1857001) and
 /// `POOL_EXCLUSIONS`, previewing every set (R1420), sorted by catalog id.
 pub static FUZZ_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut pool: Vec<String> = CATALOG
         .iter()
-        .filter(|(_, def)| !def.is_token() && !made_by_a_rule(def))
+        .filter(|(_, def)| !def.is_token() && !made_by_a_rule(def) && dealt_to_decks(def.set))
         .map(|(id, _)| id.clone())
         .filter(|id| !EXCLUDED_IDS.contains(id.as_str()))
         .collect();
@@ -1454,7 +1459,7 @@ const BOARD_FUSED_HEAD: &str = "t-1:";
 static BOARD_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut pool: Vec<String> = CATALOG
         .iter()
-        .filter(|(_, def)| def.type_ != CardType::Spell)
+        .filter(|(_, def)| def.type_ != CardType::Spell && dealt_to_decks(def.set))
         .map(|(id, _)| id.clone())
         .collect();
     pool.sort();
@@ -1490,7 +1495,7 @@ pub(crate) fn is_immutable(def: &CardDef) -> bool {
 pub(crate) static FUSABLE_UNITS: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut pool: Vec<String> = CATALOG
         .iter()
-        .filter(|(_, def)| def.type_ == CardType::Unit && !def.is_token())
+        .filter(|(_, def)| def.type_ == CardType::Unit && !def.is_token() && dealt_to_decks(def.set))
         .filter(|(_, def)| !is_immutable(def))
         .map(|(id, _)| id.clone())
         .collect();
@@ -5088,7 +5093,7 @@ fn run_regress() -> anyhow::Result<()> {
 static HANDICAP_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut pool: Vec<String> = CATALOG
         .iter()
-        .filter(|(_, def)| !def.is_token() && !made_by_a_rule(def))
+        .filter(|(_, def)| !def.is_token() && !made_by_a_rule(def) && dealt_to_decks(def.set))
         .map(|(id, _)| id.clone())
         .collect();
     pool.sort();
@@ -9000,6 +9005,7 @@ pub(crate) mod tests {
                         StartKind::Dealt => json!(options.dealt),
                         StartKind::LastBoards => json!(options.last_boards),
                         StartKind::GlitchBoards => json!(options.glitch_boards),
+                        StartKind::Jlards => json!(options.jlards),
                         StartKind::Plain | StartKind::Run => Value::Null,
                     };
                     assert!(text.contains(&format!("\n  \"{field}\": {value},\n")), "{text}");
@@ -10159,6 +10165,7 @@ pub(crate) mod tests {
                 seeds: None,
                 handicap: false,
                 duos: false,
+                jlards: false,
                 cards: Vec::new(),
                 radiant: false,
                 regress: false,
