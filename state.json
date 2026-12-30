@@ -75283,6 +75283,10 @@
       "10482": {
         "at": "2026-12-30T23:29:33Z",
         "why": "Confirmed: missing keywords price at 0 (worth.rs:41-44), the table has 14 entries with no Wide (config.rs:1124-1139) though Wide shipped in #10324, and no test pins it; one test, no shipped code, upkeep one line per keyword."
+      },
+      "10483": {
+        "at": "2026-12-30T23:29:38Z",
+        "why": "Confirmed the -62 pricing (worth.rs:947-963 with BG_UNIT_PRICE 3, BG_BOT_GOLD 15, BG_BOT_CARD (30,40)) on Jewel Scarab's tier-1-spell find (beast.json:3-13) with no floor; the sim comparison gates the floor, one line plus one test."
       }
     },
     "auto_approved": [
