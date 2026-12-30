@@ -56,11 +56,14 @@ fn message_of(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
-fn game_mode_of(mode: QueueMode) -> GameMode {
+/// The mode a game's record is filed under. R10375002: none for Jlore Jlards, whose cards are its own, so no
+/// game of it reaches the card statistics, the win rates (R1300000) or anything read from the records.
+fn game_mode_of(mode: QueueMode) -> Option<GameMode> {
     match mode {
-        QueueMode::Bo1 => GameMode::Bo1,
-        QueueMode::Bo3 => GameMode::Bo3,
-        QueueMode::Random => GameMode::Random,
+        QueueMode::Bo1 => Some(GameMode::Bo1),
+        QueueMode::Bo3 => Some(GameMode::Bo3),
+        QueueMode::Random => Some(GameMode::Random),
+        QueueMode::Jlards => None,
     }
 }
 
@@ -328,11 +331,15 @@ async fn file_game(
         );
         return Ok(None);
     };
+    // R10375002: after the check above, so a log of the mode that does not reach its result is still filed.
+    let Some(filed_under) = game_mode_of(mode) else {
+        return Ok(None);
+    };
 
     let record = GameRecord {
         id: row.id.clone(),
         source: GameSource::Live,
-        mode: game_mode_of(mode),
+        mode: filed_under,
         patch: row.catalog_version.clone(),
         build,
         pilots,
@@ -389,6 +396,7 @@ mod tests {
             final_hash: None,
             win_rates: None,
             format,
+            jlards_edition: None,
         }
     }
 

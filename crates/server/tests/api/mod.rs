@@ -49,6 +49,7 @@ pub mod game_packs;
 pub mod game_records;
 pub mod guess_limits;
 pub mod health;
+pub mod jlards;
 pub mod lobbies;
 pub mod news;
 pub mod notifications;

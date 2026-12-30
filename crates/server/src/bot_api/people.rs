@@ -115,7 +115,7 @@ pub async fn post_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResu
     let (owner_id, token_id) = super::token_of(&req)?;
     entry_check(app, &token_id).await?;
     let profile = caller_of(&req)?.profile.clone();
-    let choice = crate::api::decks::read_mode_choice(&req.body)?;
+    let choice = crate::api::decks::read_mode_choice(app, &req.body)?;
     let terms = crate::api::queue::TicketTerms {
         ranked: queue.ranked(),
         token_id: Some(token_id.clone()),
@@ -414,10 +414,13 @@ pub async fn get_rank(app: &Arc<App>, req: Req) -> ApiResult {
     let ladder = match req.query.get("ladder").map(String::as_str) {
         None | Some("constructed") => Ladder::Constructed,
         Some("random") => Ladder::Random,
+        Some("jlards") if crate::jlards::is_open(app) => Ladder::Jlards,
         Some(_) => {
-            return Err(crate::api::http::bad_request(
-                "\"ladder\" is constructed or random",
-            ));
+            return Err(crate::api::http::bad_request(if crate::jlards::is_open(app) {
+                "\"ladder\" is constructed, random or jlards"
+            } else {
+                "\"ladder\" is constructed or random"
+            }));
         }
     };
     let season_id = build_season_id(&SeasonDeps::current());
@@ -513,7 +516,7 @@ pub async fn post_challenge(app: &Arc<App>, req: Req) -> ApiResult {
     let (_, token_id) = super::token_of(&req)?;
     entry_check(app, &token_id).await?;
     if matches!(
-        crate::api::decks::read_mode_choice(&req.body)?,
+        crate::api::decks::read_mode_choice(app, &req.body)?,
         crate::api::decks::ModeChoiceInput::Bo3 { .. }
     ) {
         return Err(crate::api::http::bad_request(

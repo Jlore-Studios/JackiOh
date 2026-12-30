@@ -531,6 +531,8 @@ export const SERVER_VARS = [
   "LADDER_BOTS",
   // R9249050
   "BATTLEGROUNDS",
+  // R10375003
+  "JLARDS",
   "GITHUB_ISSUES_REPO",
   "DEV_STRICT",
   // R8150003 (#8150): the site's development statistics files; empty sends nothing.

@@ -5,4 +5,4 @@
  * streak, record and Jlorious: Constructed (Best of 1, Conquest) and All Random. Literal: `constructed`,
  * `random`.
  */
-export type Ladder = "constructed" | "random";
+export type Ladder = "constructed" | "random" | "jlards";

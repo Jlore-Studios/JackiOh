@@ -90,7 +90,7 @@ afterEach(() => {
 
 describe("isQueueMode", () => {
   it("names the three queue modes and nothing else (#2160)", () => {
-    for (const mode of ["bo1", "bo3", "random"]) expect(isQueueMode(mode)).toBe(true);
+    for (const mode of ["bo1", "bo3", "random", "jlards"]) expect(isQueueMode(mode)).toBe(true);
     for (const value of ["bo5", "", "BO1", null, undefined, 1, { mode: "bo1" }]) expect(isQueueMode(value)).toBe(false);
   });
 });

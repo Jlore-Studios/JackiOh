@@ -210,6 +210,9 @@ The mode is a fourth queue mode of the duel's pipeline, `jlards`, as All Random 
 - Friend challenges and private lobbies may pick it. Rematch, reconnect, the turn clock, spectating, replays, chat and emotes
   come with the pipeline.
 - A game counts for XP, Jlore and daily quests as an All Random game does. It counts toward no card statistic and no win rate table.
+- A match keeps two empty decks, two dealt heroes and `matches.jlards_edition`, from which every restart, replay and spectator folds it.
+- A seat may send twenty actions a second, where a duel's may send five, so a queue of premoves is never refused for its speed.
+- Daily games and Conquest do not offer the mode.
 
 ## JJ12. The screens
 
@@ -271,7 +274,9 @@ mode with `scenario(…).jlards()` (`crates/engine/README.md`, Jlore Jlards).
 ## JJ14. The switch
 
 `JLARDS` is an environment variable of the server, `on` in staging and in the browser tests, `off` in production (`wrangler.jsonc`),
-as `BATTLEGROUNDS` is. Off, the door, the hub card and the queue are not there. Production opens when the owner says so: one line and the
+as `BATTLEGROUNDS` is. Off, the door, the hub card and the queue are not there: the server answers `jlards` as a mode it does not know, and
+what was opened before the switch closed starts nothing. `GET /api/auth/me` tells the client with `jlardsOpen`, and `GET /api/jlards/constants` is
+there only while the mode is open. Production opens when the owner says so: one line and the
 Terms' "AI opponents" words, a pull request of its own.
 
 ## JJ15. Balance targets

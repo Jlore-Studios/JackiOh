@@ -123,7 +123,7 @@ fn ladder_in(body: &Value) -> Result<Ladder, ApiError> {
     body.get("ladder")
         .and_then(Value::as_str)
         .and_then(Ladder::from_literal)
-        .ok_or_else(|| bad_request("\"ladder\" must be \"constructed\" or \"random\""))
+        .ok_or_else(|| bad_request("\"ladder\" must be \"constructed\", \"random\" or \"jlards\""))
 }
 
 async fn own_profile(tx: &mut Tx<'_>, profile_id: &str) -> Result<Profile, ApiError> {
@@ -262,8 +262,8 @@ pub async fn post_reset_rating(app: &Arc<App>, req: Req) -> ApiResult {
 
 // ---- The whole ladder (R3074002) ----
 
-/// `GET /api/admin/leaderboard?ladder=` (`constructed`, the default, or `random`): every row this season,
-/// each marked person or bot.
+/// `GET /api/admin/leaderboard?ladder=` (`constructed`, the default, `random` or `jlards`): every row this
+/// season, each marked person or bot.
 pub async fn get_leaderboard(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let ladder = Ladder::parse(req.query.get("ladder").map(String::as_str));
@@ -947,6 +947,7 @@ fn player_view(profile: &Profile, last_seen_at: Option<i64>) -> Value {
         "rating": {
             "constructed": glicko_view(&profile.glicko(Ladder::Constructed)),
             "random": glicko_view(&profile.glicko(Ladder::Random)),
+            "jlards": glicko_view(&profile.glicko(Ladder::Jlards)),
         },
         "banned": profile.status == ProfileStatus::Banned,
     })

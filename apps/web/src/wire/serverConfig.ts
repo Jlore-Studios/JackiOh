@@ -85,6 +85,7 @@ export const INVITE_CODE_GROUP_SIZE = 4;
 export const INVITE_CODE_LENGTH = 16;
 export const INVITE_CODE_SEPARATOR = "-";
 export const IPV6_RATE_LIMIT_PREFIX_BITS = 56;
+export const JLARDS_ACTIONS_PER_SECOND = 20;
 export const JLORE_LADDER_WIN = 20;
 export const LIVE_GAME_POLL_SECONDS = 10;
 export const LOBBY_START_COUNTDOWN_SECONDS = 3;
