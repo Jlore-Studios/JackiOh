@@ -14331,6 +14331,8 @@
       }
     },
     "10471": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T20:37:10Z",
@@ -14344,8 +14346,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds lobby create and join stop reaping expired lobbies on the hot path\"} -->\n- Battlegrounds create and join no longer sweep every expired lobby in the store. `assert_in_none` now deletes only the caller's own expired lobbies through the existing `bg_lobbies_delete(code, rev)`, so `bgLobbies.reap` is never called on the request path and strangers' expired rows linger for the \u2026\n- **What changed:** in `crates/server/src/battlegrounds/lobby.rs`, the conditional `bg_lobbies_reap(now)` branch is replaced with a scoped delete of the caller's own non-open lobbies; the `open_at(now)` check still decides, and the helper's doc comment now says so. The pinning test becomes `r9258000_\u2026\n- **How it was tested:** `battlegrounds_lobbies` 16/16 pass, all `battlegrounds` server tests 134/134, lib BG tests 4/4, the store-contract lobby test 2/2 (memory and pg harness), and `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, and `cargo jackioh spec check` (4\u2026\n- **Decisions the issue left open:** I departed from the plan's literal \"drop the reap, keep the time check\" because the code shows it breaks R9258000's Covers line \u2014 the store's one-lobby-a-person check is time-blind (fake `holds_anyone_of`, pg unique index `battlegrounds_lobby_seats_person_key`), s\u2026\n- **For the reviewer:** the one judgment call is the scoped delete itself \u2014 it keeps a conditional, caller-scoped write on the request path (only when the caller holds expired rows) instead of removing the write entirely, because the time-blind uniqueness constraint leaves no write-free way to free t\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10466 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10466/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10466,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T21:31:04Z",
         "from_run": "52835230254",
         "gates": [
           {
@@ -14464,7 +14469,14 @@
         "source": "build",
         "until": "2026-12-30T21:56:49Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-30T21:26:49Z",
+      "run_id": "pending:038da4dc-1798666210",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T21:31:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48552,9 +48564,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T21:29:52Z",
+    "at": "2026-12-30T21:31:04Z",
     "url": "",
-    "what": "review #10472 on claude-3"
+    "what": "review #10471 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-30T21:15:54Z",
