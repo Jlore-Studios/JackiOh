@@ -12647,7 +12647,7 @@
       }
     },
     "10412": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -12671,26 +12671,19 @@
       "issue": 9610,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-30T21:28:41Z",
       "round_tier": "strong",
-      "run_id": "52796523304",
+      "run_id": "pending:a27e8734-1798668814",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-30T16:54:36Z",
+      "started_at": "2026-12-30T22:14:22Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-30T21:28:41Z",
-        "until": "2026-12-30T21:58:41Z",
-        "why": "it waited 120 minutes for #10332, the most a pull request waits its turn (`overlap_minutes`), so it goes ahead anyway"
-      },
       "verdict_rounds": 4,
       "votes": {
         "approvals": [
@@ -39425,9 +39418,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-4",
-      "owner_since": "2026-12-30T21:28:41Z",
-      "owner_why": "its turn came (it waited 120 minutes for #10332, the most a pull request waits its turn (`overlap_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
+      "owner": "claude-1",
+      "owner_since": "2026-12-30T22:14:22Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` 5-hour usage is 70%, too close to its 50% cap outside its hours to start a long run (it starts under 40%); it resets at 2026-12-30T23:50:00Z; it can start again only in 1h 35m, more than the 20 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-12-30T05:06:40Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -48903,9 +48896,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T22:13:19Z",
+    "at": "2026-12-30T22:14:22Z",
     "url": "",
-    "what": "review #10471 on claude-1"
+    "what": "revise #10412 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-30T22:01:51Z",
