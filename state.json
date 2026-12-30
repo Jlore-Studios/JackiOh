@@ -72382,7 +72382,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10405": {
+        "at": "2026-12-30T15:15:04Z",
+        "why": "classic-037 sits on SHADOW_WATCH as neverPlayed (shadow_ban.rs:187-189) while AI_LAST_RESORT (config.rs:3028) withholds it via hold_back/hold_last_resorts (candidates.rs:1179,1426), which sweep.rs never consults; exempt only neverPlayed and keep the other four flags."
+      }
+    },
     "auto_approved": [
       "2026-12-29T19:59:22Z",
       "2026-12-29T19:59:22Z",
