@@ -8441,15 +8441,6 @@
       "failures": 0,
       "feedback_since": "2026-12-29T22:56:23Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-29T23:49:56Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz gate plays changed Battlegrounds content in targeted lobbies\"} -->\n- ## Report\n- **CI failure (both jobs, same cause).** `rust (scans)` failed on two checks because this branch made the fuzz simulation reach `crates/tools/src/battlegrounds.rs` (`use crate::battlegrounds::{SimArgs, play_forced}` in `fuzz.rs:178`), while `scripts/ci-scope.sh` still listed it among the modules no \u2026\n- **Fix (in `scripts/ci-scope.sh` only).** Took the checks' own suggested remedy instead of unwinding the reach: removed `battlegrounds.rs` from the no-simulations arm, so it falls through to `crates/tools/*` and gets `rust_sims` back, and updated the \"nineteen\" counts to \"eighteen\" in both comments.\u2026\n- **How I proved it.**\n- - The two failing scans now pass: `ci_scope_sims_reach_no_module_or_crate_the_map_leaves_off` and `mutants_no_simulation_reaches_a_file_the_tools_shards_skip_them_for`.\n- - Full `cargo test -p jackioh-scans`: 208 passed, 0 failed.\n- - `scripts/mutants.sh`'s `tools_no_sim` extraction still yields a non-empty list of exactly 18 modules; `sh -n` syntax check passes.\n- - `cargo fmt --check` passes; worktree holds only this one file's change.\n- **Decisions recorded.** Chose the map fix over decoupling fuzz from battlegrounds, since the dependency is the feature working as designed; chose `battlegrounds.rs` staying on over shrinking coverage, since its code now runs inside the fuzz gate.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10268 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10268/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 10255,
       "kind": "review",
