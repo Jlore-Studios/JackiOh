@@ -40808,3 +40808,8 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-30T20:20:23Z,claude-6,ping,before,52831967106,33,2026-12-31T00:00:00Z,,,allowed,70,,
 2026-12-30T20:25:00Z,claude-6,stream,call,52831967106,34,2026-12-31T00:00:00Z,,,allowed,70,,
 2026-12-30T20:33:15Z,claude-6,stream,call,52831967106,38,2026-12-31T00:00:00Z,,,allowed,70,,
+2026-12-30T20:38:59Z,claude-8,ping,before,52835053352,89,2026-12-30T21:30:00Z,,,allowed,85,,
+2026-12-30T20:52:58Z,claude-3,stream,call,52837364831,24,2026-12-31T00:30:00Z,,,allowed,,,
+2026-12-30T20:53:13Z,claude-3,stream,call,52837364831,25,2026-12-31T00:30:00Z,,,allowed,,,
+2026-12-30T20:53:43Z,claude-3,stream,call,52837364831,26,2026-12-31T00:30:00Z,,,allowed,,,
+2026-12-30T20:58:57Z,claude-3,stream,call,52837364831,27,2026-12-31T00:30:00Z,,,allowed,,,
