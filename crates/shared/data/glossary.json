@@ -874,7 +874,7 @@
       "id": "Invoke",
       "label": "Invoke",
       "rule": "Gain that much Prophet, which buys from the Prophet Shop",
-      "section": "§19.4",
+      "section": "§6.3",
       "aliases": []
     },
     {
@@ -888,7 +888,7 @@
       "id": "Valor",
       "label": "Valor",
       "rule": "A public count beside your hero. The first player with 100 wins, and 10, 30 and 60 give a Glory reward",
-      "section": "§19.4",
+      "section": "§6.3",
       "aliases": []
     },
     {
@@ -911,10 +911,11 @@
       "id": "Locked pile",
       "label": "Locked pile",
       "rule": "Nobody can buy from a Locked pile until its turn has ended",
-      "section": "§19.3",
+      "section": "§6.3",
       "aliases": [
         "Lock a pile"
-      ]
+      ],
+      "row": "Lock a pile"
     },
     {
       "id": "Radiant",

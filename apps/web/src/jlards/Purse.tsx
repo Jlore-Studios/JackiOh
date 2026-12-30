@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 
 import type { JlardsSideView, JlardsView, PlayerView } from "@jackioh/shared";
 
+import { BadgeBubble } from "../game/badgeBubble.tsx";
 import type { AnimatingMap } from "../game/contract.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
@@ -22,7 +23,7 @@ function ValorTrack({ side, seat, jlards, animating }: { side: Side; seat: Jlard
   const next = jlards.thresholds.find((threshold) => threshold > seat.valor);
   const title = next === undefined ? words : t("{valor}. Next Glory reward at {next}", { valor: words, next: formatNumber(next) });
   return (
-    <span className="jl-valor" data-testid={jlardsTestid.valor(side)} data-valor={seat.valor} data-animating={animating} title={title}>
+    <BadgeBubble note={title} title={title} className="jl-valor" data-testid={jlardsTestid.valor(side)} data-valor={seat.valor} data-animating={animating}>
       <span className="jl-valor-track" role="img" aria-label={title}>
         <span className="jl-valor-fill" style={{ inlineSize: percent(seat.valor, jlards.goal) }} />
         {jlards.thresholds.map((threshold) => (
@@ -39,7 +40,7 @@ function ValorTrack({ side, seat, jlards, animating }: { side: Side; seat: Jlard
         {formatNumber(seat.valor)}
         <small>/{formatNumber(jlards.goal)}</small>
       </span>
-    </span>
+    </BadgeBubble>
   );
 }
 
@@ -48,17 +49,19 @@ export function Purse({ view, jlards, side, animating }: { view: PlayerView; jla
   const seat = side === "you" ? jlards.you : jlards.opponent;
   const player = side === "you" ? view.you : view.opponent;
   const manaId = `mana-${side}`;
+  const prophetNote = t("Prophet buys from the Prophet Shop. Invoke gives it.");
+  const buysNote = t("How many cards can still be bought this turn");
   const mana = player.infiniteMana === true ? "∞" : formatNumber(player.mana.current);
   return (
     <span className="mana jl-purse" data-testid={manaId} data-current={player.mana.current} data-max={player.mana.max} data-animating={animating?.get(manaId)}>
       <ValorTrack side={side} seat={seat} jlards={jlards} animating={animating?.get(jlardsTestid.valor(side))} />
-      <span className="jl-chip" data-kind="prophet" data-testid={jlardsTestid.prophet(side)} title={t("Prophet buys from the Prophet Shop. Invoke gives it.")}>
+      <BadgeBubble note={prophetNote} title={prophetNote} className="jl-chip" data-kind="prophet" data-testid={jlardsTestid.prophet(side)}>
         <small>{t("Prophet")}</small> {formatNumber(seat.prophet)}
-      </span>
-      <span className="jl-chip" data-kind="buys" data-testid={jlardsTestid.buys(side)} title={t("How many cards can still be bought this turn")}>
+      </BadgeBubble>
+      <BadgeBubble note={buysNote} title={buysNote} className="jl-chip" data-kind="buys" data-testid={jlardsTestid.buys(side)}>
         <small>{t("Buys")}</small> {formatNumber(seat.buys)}
-      </span>
-      <span className="jl-mana" title={t("Mana: {n}", { n: mana })}>
+      </BadgeBubble>
+      <span className="jl-mana">
         <small>{t("Mana")}</small> <span className="mana-text">{mana}</span>
       </span>
     </span>

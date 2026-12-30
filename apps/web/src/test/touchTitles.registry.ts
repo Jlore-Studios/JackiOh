@@ -161,6 +161,7 @@ export const TITLES: readonly TitleEntry[] = [
   { file: "tabs/Segmented.tsx", expr: "option.title", path: "printed", why: "the buttons print their labels and the tap picks the view; the challenge dialog prints its live refusal under the control (ChallengeDialog prints t(liveRefusal)), and the stats Experimental views print the picked view's explanation under the switch (routes/stats.tsx prints majorRunningExplanation/historicalExplanation)" },
   { file: "together/FriendMenu.tsx", expr: "t(\"More for {name}\", {name})", className: "friend-menu__button", path: "desktop-only", why: "an ellipsis button named by its aria-label; the tap opens the member's menu" },
   { file: "together/FriendsButton.tsx", expr: "t(\"Friends\")", path: "desktop-only", why: "a button whose tap opens the friends drawer; the waiting count prints as a badge when there is one and the aria-label names the state" },
+  { file: "jlards/Shop.tsx", expr: "t(\"Show and buy the Radiant copies\")", className: "jl-radiant", path: "printed", why: "the switch prints Radiant, and a tap turns every pile to its Radiant price and face" },
 ];
 
 // A capitalised tag's `title` is that component's prop: `where` says where the words go. A tag with `forwards: true`
@@ -187,6 +188,8 @@ export const COMPONENT_TITLES: readonly { tag: string; where: string; forwards?:
   { tag: "PassiveList", where: "the dungeon run panel's printed h3 heading" },
   { tag: "PickerTitle", where: "the picker's printed heading" },
   { tag: "Section", where: "the printed section heading (the patch notes', the collection's and the dev tools' own)" },
+  { tag: "ListButton", where: "the shop's list buttons print it, and it heads the list each opens" },
+  { tag: "PracticeResult", where: "the result dialog prints it before the strength" },
   { tag: "SortHeader", forwards: true, where: "the stats table passes it to its own th hover title; the stats panels register each call site" },
   { tag: "PileWheel", where: "the pile sheet's heading and aria-label" },
   { tag: "StatsSwitch", forwards: true, where: "the stats switch passes it to its own button's hover title; the plain-text toggle registers its call site" },

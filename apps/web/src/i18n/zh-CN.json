@@ -6463,7 +6463,6 @@
   "Prophet Shop": "先知商店",
   "Prophet": "先知点",
   "Buys": "购买次数",
-  "Mana: {n}": "法力值：{n}",
   "Buy {name} for {price} mana, {left} left": "用{price}点法力值购买{name}，剩余{left}张",
   "Buy {name} for {price} Prophet, {left} left": "用{price}点先知点购买{name}，剩余{left}张",
   "it costs ({price}) and you have {mana} mana": "它的费用为({price})，而你有{mana}点法力值",

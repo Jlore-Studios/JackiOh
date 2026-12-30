@@ -1,9 +1,10 @@
 // What a seat has in Jlore Jlards (#10376): its Valor against the goal, its Prophet, its Buys and a plain mana number.
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { animTestid } from "../game/animations.ts";
+import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import Game from "../game/Game.tsx";
 import { fullBoardView, jlardsView } from "../test/fixtures.ts";
 import { withCatalog } from "../test/board.tsx";
@@ -21,6 +22,20 @@ describe("#10376 the seat's counters", () => {
     expect(marks).toEqual(["true", null, null]);
     expect(screen.getByTestId(jlardsTestid.prophet("you"))).toHaveTextContent("Prophet 1");
     expect(screen.getByTestId(jlardsTestid.buys("you"))).toHaveTextContent("Buys 1");
+  });
+
+  it("#10376 a tap on a count says what it is, for a player with no hover", () => {
+    const jlards = jlardsView();
+    render(<Purse view={fullBoardView({ jlards })} jlards={jlards} side="you" />);
+    for (const [id, words] of [
+      [jlardsTestid.valor("you"), "Valor 12 of 100. Next Glory reward at 30"],
+      [jlardsTestid.prophet("you"), "Prophet buys from the Prophet Shop. Invoke gives it."],
+      [jlardsTestid.buys("you"), "How many cards can still be bought this turn"],
+    ] as const) {
+      fireEvent.click(screen.getByTestId(id));
+      expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent(words);
+      fireEvent.click(screen.getByTestId(id));
+    }
   });
 
   it("#10376 past the last threshold the track names no next reward, and its fill stops at the end", () => {

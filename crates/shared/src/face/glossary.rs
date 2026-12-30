@@ -2,8 +2,9 @@
 //! bold (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B "Tokenizer"; R2098000, R5722000 for the tooltips).
 //!
 //! Every `rule` is reviewed data in a player's words (#133, `data/glossary.json`); each entry names its spec
-//! `section` (§6.1 unit keywords, §6.2 triggers, §6.3 verbs, §5.2 Radiant) and, if the spec row is spelled
-//! differently, its `row`. `label` is what the tokenizer matches; `aliases` are other spellings.
+//! `section` (§6.1 unit keywords, §6.2 triggers, §6.3 verbs, §5.2 Radiant, §19 Jlore Jlards' counts) and, if
+//! the spec row is spelled differently, its `row`. `label` is what the tokenizer matches; `aliases` are other
+//! spellings.
 //!
 //! A `"tip": false` row is a term whose label says what it does: matched and bold, but with no tooltip and
 //! no glossary line. `entry` returns it with `tip` false; `glossary_for` leaves it out (R5722000).

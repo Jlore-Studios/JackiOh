@@ -578,7 +578,7 @@ describe("B1 the fx column of ANIMATIONS", () => {
 
   it("B1 the 43 rows without an effect have no fx value at all", () => {
     const bare = GAME_EVENT_TYPES.filter((t) => S4_RECIPES[t] === null);
-    // R5865990: `unitMoved` slides, no recipe; R7769005: `resourceGained` and R7781009: `critRolled` are markers, as R8856000: `outcomeRolled` is; Jlore Jlards' eight (§19) wait for its screens.
+    // R5865990: `unitMoved` slides, no recipe; R7769005: `resourceGained` and R7781009: `critRolled` are markers, as R8856000: `outcomeRolled` is; Jlore Jlards' eight (§19) are chips and glows.
     expect(bare).toHaveLength(43);
     for (const type of bare) expect(ANIMATIONS[type].fx, type).toBeUndefined();
   });
