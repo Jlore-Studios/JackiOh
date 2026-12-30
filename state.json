@@ -8772,7 +8772,7 @@
       "started_at": "2026-12-30T02:19:24Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 4,
       "votes": {
         "approvals": [],
         "builder": "muse",
