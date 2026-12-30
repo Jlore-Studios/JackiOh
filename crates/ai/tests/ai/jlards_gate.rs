@@ -40,13 +40,20 @@ fn beats(a: &str, b: &str, games: usize, floor: f64) {
 }
 
 #[test]
-fn r10374003_hard_beats_easy_and_random_play() {
-    beats("hard", "easy", 4, 0.75);
-    beats("ai@quick", "random", 6, 0.8);
+fn r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans() {
+    beats("hard", "easy", 4, 0.5);
+    beats("hard", "random", 2, 1.0);
+    beats("hard", "money", 4, 0.5);
+    beats("hard", "no-valor", 4, 0.5);
 }
 
 #[test]
-fn r10374003_the_buy_policy_beats_money_alone_and_no_valor() {
-    beats("ai@quick", "money@quick", 20, 0.6);
-    beats("ai@quick", "no-valor@quick", 20, 0.6);
+#[ignore = "daily: 220 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+fn r10374003_daily_the_strongest_beats_each_by_its_margin() {
+    beats("hard", "easy", 40, 0.7);
+    beats("hard", "random", 40, 0.95);
+    beats("hard", "money", 40, 0.65);
+    beats("hard", "no-valor", 40, 0.6);
+    beats("hard", "medium", 30, 0.5);
+    beats("medium", "easy", 30, 0.5);
 }

@@ -1,6 +1,8 @@
 //! Jlore Jlards (§19.7, R10374000 to R10374003): `decide` in a game of the mode. The games that hold its
 //! strengths apart are `jlards_gate.rs`'s.
 
+use std::sync::OnceLock;
+
 use jackioh_ai::*;
 use jackioh_engine::jlards::deal::starting_deck;
 use jackioh_engine::jlards::{JlardsSetup, owned_cards_of, valor_of};
@@ -51,29 +53,38 @@ fn quick() -> JlardsPolicy {
     JlardsPolicy::parse("ai").expect("a policy")
 }
 
-/// The states of a cheap game at each decision.
-fn states_of(seed: &str) -> Vec<GameState> {
-    register_cards();
-    let record = play_jlards(seed, &PerPlayer::new(quick(), quick()));
+/// One cheap game, which every test of played states shares.
+fn played() -> &'static JlardsRecord {
+    static RECORD: OnceLock<JlardsRecord> = OnceLock::new();
+    RECORD.get_or_init(|| {
+        register_cards();
+        play_jlards("jlards-shared", &PerPlayer::new(quick(), quick()))
+    })
+}
+
+/// `count` states of that game, evenly spread, each a decision.
+fn states(count: usize) -> Vec<GameState> {
+    let record = played();
     let mut state = begin_game(&create_game(&CreateGameOptions {
-        seed: seed.to_string(),
+        seed: record.seed.clone(),
         jlards: Some(JlardsSetup::default()),
         ..CreateGameOptions::default()
     }))
     .state;
-    let mut states = vec![state.clone()];
-    for action in &record.log {
+    let every = (record.log.len() / count).max(1);
+    let mut states = Vec::new();
+    for (at, action) in record.log.iter().enumerate() {
+        if at % every == every / 2 {
+            states.push(state.clone());
+        }
         state = reduce(&state, action).state;
-        states.push(state.clone());
     }
-    states.pop();
     states
 }
 
 #[test]
 fn r10374000_a_game_of_two_ais_ends_with_no_refusal_and_folds_from_its_log() {
-    register_cards();
-    let record = play_jlards("jlards-fold", &PerPlayer::new(quick(), quick()));
+    let record = played();
     assert_eq!(record.faults, Vec::<String>::new());
     assert_eq!(record.fallbacks, 0);
     assert!(record.result.is_some());
@@ -87,6 +98,8 @@ fn r10374000_a_game_of_two_ais_ends_with_no_refusal_and_folds_from_its_log() {
         log: record.log.clone(),
         ..ReplayInput::default()
     });
+    assert_eq!(folded.errors.len(), 0);
+    let folded = folded.state;
     assert_eq!(folded.result, record.result);
     assert_eq!(
         PerPlayer::new(valor_of(&folded, P1), valor_of(&folded, P2)),
@@ -101,17 +114,21 @@ fn r10374000_mana_with_nothing_in_hand_to_play_buys() {
 }
 
 #[test]
-fn r10374000_a_unit_in_hand_is_played_with_the_mana_it_needs() {
-    let mut s = game(json!({ "seed": "jlards-play", "turn": 9, "p1": { "mana": 6, "hand": ["core-030"] } }));
-    let cost = find_def(None, "core-030").map_or(0, query_cost);
-    s.stock(COPPER, 5);
-    let plays = |actions: &[ActionBody]| {
-        actions
-            .iter()
-            .any(|action| matches!(action, ActionBody::Play { .. }))
-    };
-    assert!((1..=6).contains(&cost), "a hand card its mana pays for");
-    assert!(plays(&turn_of(s.state(), P1)));
+fn r10374000_a_turn_plays_its_unit_and_buys_with_the_mana_left() {
+    let mut s = game(json!({ "seed": "jlards-play", "turn": 9, "p1": { "mana": 4, "hand": ["core-030"] } }));
+    if let Some(jlards) = s.state_mut().jlards.as_mut() {
+        jlards.piles.retain(|pile| pile.id == GOLD);
+    }
+    let cost = |id: &str| find_def(None, id).map_or(0, query_cost);
+    assert_eq!(cost("core-030") + cost(GOLD), 4, "its mana pays for both");
+    let actions = turn_of(s.state(), P1);
+    let plays = actions
+        .iter()
+        .any(|action| matches!(action, ActionBody::Play { .. }));
+    assert!(
+        plays && bought(&actions) == [(GOLD.to_string(), false)],
+        "{actions:?}"
+    );
 }
 
 #[test]
@@ -160,7 +177,7 @@ fn r10374000_no_other_game_has_a_mode_score_or_signature_part() {
 #[test]
 fn r10374001_the_opponents_hidden_cards_are_those_of_the_deck_its_purchases_show() {
     let mut worlds = 0;
-    for state in states_of("jlards-det").iter().step_by(7) {
+    for state in &states(12) {
         for seat in PLAYER_IDS {
             let opp = seat.opponent();
             let mut deck = starting_deck();
@@ -212,9 +229,8 @@ fn unseen_leavers(state: &GameState, player: PlayerId) -> i64 {
 
 #[test]
 fn r10374001_two_states_that_differ_in_hidden_cards_alone_get_one_decision() {
-    let states = states_of("jlards-hidden");
     let mut compared = 0;
-    for state in states.iter().step_by(9) {
+    for state in &states(8) {
         let Some(seat) = seat_to_act(state) else {
             continue;
         };
@@ -256,17 +272,17 @@ fn r10374002_the_next_hands_valor_does_not_move_the_score_of_an_end_turn() {
         let root = held_still(s.state().clone());
         let prices = Prices {
             jlards: JlardsPrices::root(&root, P1, 0.0, &JLARDS_MIND),
-            ..Prices::NONE
+            ..Prices::NONE.clone()
         };
         let ended = simulate(
             &root,
             P1,
             &ActionBody::EndTurn,
-            &mut create_node_counter(100, None),
+            &create_node_counter(100, None),
             &prices,
-        )
-        .expect("the turn ends");
-        evaluate_priced(&ended.state, P1, None, &AI_EVAL, &prices)
+        );
+        let ended = ended.expect("a node to spend").expect("the turn ends");
+        evaluate_priced(&ended, P1, NextSwing::Enemy, &AI_EVAL, &prices)
     };
     assert!((scored(true) - scored(false)).abs() < 1e-6);
 }
@@ -286,10 +302,9 @@ fn r10374003_each_strength_searches_more_and_buys_straighter_than_the_one_below(
 
 #[test]
 fn a_hard_decision_with_the_shop_open_keeps_to_the_duels_node_budget() {
-    // Nodes are the budget a decision's time follows; every tenth state of a game, its shop open.
-    let states = states_of("jlards-budget");
+    // Nodes are the budget a decision's time follows.
     let mut asked = 0;
-    for state in states.iter().step_by(10) {
+    for state in &states(6) {
         let Some(seat) = seat_to_act(state) else {
             continue;
         };

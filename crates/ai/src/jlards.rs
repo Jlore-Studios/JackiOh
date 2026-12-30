@@ -28,8 +28,8 @@ use crate::types::{AiOptions, AiStyle, Decision, DecisionReason, SearchBudget, S
 /// The numbers of the mode's score, in the evaluation's points (a point of a hero's Health is about one).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct JlardsWeights {
-    /// A point of Valor at none, and what the last one before the goal adds to that: Valor counts for more the
-    /// nearer the goal is.
+    /// The goal's whole Valor: `valor` of it counts evenly, and `valor_late` with the fourth power of the share
+    /// held, so that Valor pays little until enough of it is in sight to win by.
     pub valor: f64,
     pub valor_late: f64,
     /// Each Glory reward, once its threshold is reached.
@@ -65,16 +65,16 @@ pub struct JlardsWeights {
 }
 
 pub const JLARDS_WEIGHTS: JlardsWeights = JlardsWeights {
-    valor: 0.6,
-    valor_late: 0.8,
-    glory: [8.0, 12.0, 18.0],
+    valor: 50.0,
+    valor_late: 100.0,
+    glory: [2.0, 4.0, 6.0],
     fair: 1.0,
     fair_per_cost: 2.1,
-    body_over_fair: 1.3,
+    body_over_fair: 2.0,
     text_share: 0.7,
     radiant_text: 1.7,
-    shop_mana: 1.5,
-    shop_soft: 5.0,
+    shop_mana: 2.5,
+    shop_soft: 8.0,
     shop_turns: 4.0,
     deck: 0.6,
     turn_share: 0.92,
@@ -121,6 +121,8 @@ pub const JLARDS_ROOT_BUYS: usize = 4;
 pub const JLARDS_STEP_BUYS: usize = 2;
 /// The splits of a turn's mana between plays and the shop that `turn_worth` tries.
 const MANA_SPLITS: i32 = 4;
+/// How late `JlardsWeights::valor_late` counts.
+const VALOR_LATE_POWER: i32 = 4;
 /// The concave part of playing a share of the hand: the best cards go first.
 const PLAYED_SHARE: (f64, f64) = (1.5, 0.5);
 
@@ -282,15 +284,10 @@ fn turn_worth(deck: &DeckRead, turns: f64, prophet: f64, w: &JlardsWeights) -> f
         .fold(0.0, f64::max)
 }
 
-/// What a point of Valor is worth at `held` of it, and what all of `held` is.
-fn valor_rate(held: f64, w: &JlardsWeights) -> f64 {
-    let near = (held / f64::from(JLARDS_GOAL)).clamp(0.0, 1.0);
-    w.valor + w.valor_late * near * near
-}
-
+/// What `held` Valor is worth.
 fn valor_worth(held: f64, w: &JlardsWeights) -> f64 {
-    let near = (held / f64::from(JLARDS_GOAL)).clamp(0.0, 1.0);
-    w.valor * held + w.valor_late * f64::from(JLARDS_GOAL) * near * near * near / 3.0
+    let share = (held / f64::from(JLARDS_GOAL)).clamp(0.0, 1.0);
+    w.valor * share + w.valor_late * share.powi(VALOR_LATE_POWER)
 }
 
 /// The Glory rewards a side at `held` will reach by gaining `gained` more over the turns left, each worth the share of
@@ -324,8 +321,8 @@ fn deck_worth(deck: &DeckRead, valor: f64, turns: f64, prophet: f64, w: &JlardsW
     }
     sum += share * (turns - whole);
     let gained = deck.seen() * deck.valor * turns;
-    w.deck * sum * turn_worth(deck, turns, prophet, w)
-        + gained * valor_rate(valor + gained / 2.0, w)
+    w.deck * sum * turn_worth(deck, turns, prophet, w) + valor_worth(valor + gained, w)
+        - valor_worth(valor, w)
         + glory_ahead(valor, gained, w)
 }
 
