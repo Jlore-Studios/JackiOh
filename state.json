@@ -47772,20 +47772,16 @@
     "what": "suggestions (ai) on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-30T18:53:29Z",
+    "at": "2026-12-30T19:03:30Z",
     "notes": [
-      "#10413 is held for `claude-3` until 13:02 (5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap)",
-      "#10417 is held for `claude-3` until 13:02 (5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap)",
-      "#10440 is held for `claude-3` until 13:02 (5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap)",
-      "#9671 is held for `claude-3` until 13:02 (5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap)",
-      "#10252 is held for `claude-3` until 13:03 (5-hour usage is 97% of its 100% cap, and a medium build spends about 4% of a 5-hour window over 36 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap)",
-      "#10391 is held for `claude-3` until 13:02 (5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap)",
-      "#10406 is held for `claude-3` until 13:02 (5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap)",
-      "delivered review #10455 on muse-1 (run 52814367514): approved",
-      "started suggest on muse-1 (run 52818029773)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` 5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T20:30:00Z; it can start a build or a plan again in 1h 33m; `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T21:30:00Z; it can start a build or a plan again in 1h 33m; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-30T19:00:00Z; it can start a build or a plan again in 3m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9671 held for `claude-3` until 13:02 (5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap); #10252 held for `claude-3` until 13:03 (5-hour usage is 97% of its 100% cap, and a medium build spends about 4% of a 5-hour window over 36 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap); #10391 held for `claude-3` until 13:02 (5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap); #10406 held for `claude-3` until 13:02 (5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap); #10413 held for `claude-3` until 13:02 (5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap); #10417 held for `claude-3` until 13:02 (5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap); #10440 held for `claude-3` until 13:02 (5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 4% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap)",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 18 waiting run(s); 18 wait for room (59 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10413: `claude-3` can start again, so its hold is lifted",
+      "#10417: `claude-3` can start again, so its hold is lifted",
+      "#10440: `claude-3` can start again, so its hold is lifted",
+      "#9671: `claude-3` can start again, so its hold is lifted",
+      "#10252: `claude-3` can start again, so its hold is lifted",
+      "#10391: `claude-3` can start again, so its hold is lifted",
+      "#10406: `claude-3` can start again, so its hold is lifted",
+      "runner gate: started 0 of 16 waiting run(s); 16 wait for room (84 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48506,7 +48502,7 @@
     "52820086729": "2026-12-30T19:08:13Z",
     "52820231119": "2026-12-30T19:09:02Z"
   },
-  "loop_tick": "2026-12-30T18:53:29Z",
+  "loop_tick": "2026-12-30T19:03:30Z",
   "machine_disk": {
     "issue": null,
     "reading": {
