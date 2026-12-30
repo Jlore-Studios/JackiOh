@@ -8284,6 +8284,26 @@
       "kind": "revise",
       "last_findings": [],
       "live": "fixing-ci",
+      "main_red": {
+        "early": false,
+        "failed": "CI failed",
+        "jobs": [
+          "rust (test tools, wasm 1/3)",
+          "rust"
+        ],
+        "main_run": 52712630814,
+        "main_run_url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52712630814",
+        "on_head": true,
+        "pr_attempt": 1,
+        "pr_run": 52712797985,
+        "pr_run_url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52712797985",
+        "sha": "45f7a0e67396b1a04dcc8dbb3dd2983dfa955640",
+        "since": "2026-12-30T09:00:24Z",
+        "steps": [
+          "the tests",
+          "every piece passed"
+        ]
+      },
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "muse-2",
