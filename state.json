@@ -10462,6 +10462,8 @@
       }
     },
     "10332": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T07:17:42Z",
@@ -10475,8 +10477,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fix the Korean attack lines and the counted ability refusals (#10304)\"} -->\n- Both findings are fixed as the issue points, with no engine changes.\n- **Attack lines (all seven now passive).** `crates/cards/languages/ko.yaml` (3), `apps/web/src/i18n/ko.json` (4), and the matching Korean cell in `docs/i18n.md` use `\u2026\uc5d0\uac8c\ub9cc \uacf5\uaca9\ubc1b\u2026`, keeping each register: \ud574\uc694\uccb4 for the two refusals, \ud569\ub2c8\ub2e4\uccb4 for rules text, `\uacf5\uaca9\ubc1b\uc74c` for the glossary label. The Flying rule keeps\u2026\n- **Refusals (all ten dictionaries).** The three `{n}` keys became six with the noun in the sentence (`a card` / `{n} cards`, `a Unit` / `{n} Units`), so `{n}` now captures a bare number. Korean singulars use `\ud55c \uc7a5` / `\ud55c \uae30` so the digit check holds. I also added the zh-CN the short Battlegrounds line \u2026\n- **Tests.**\n- - `senses.test.ts`: new row (`can attack (it|this)` / `may attack that` / `an attack on it` says `\uacf5\uaca9\ubc1b`) matching exactly the seven lines; glossary labels in `LINES`; label lookups in `caught()`; all seven old lines in the self-test.\n- - `language-data.test.ts`: new test parsing the three `plural()` templates from `activate.rs`, checking all ten dictionaries give English-whole or a non-mixed line, pinning all six ko and zh-CN results, and showing the old Korean template caught.\n- **Decisions beyond the plan.** The mixed-line regex is `/\\b\\d+ (?:cards|Units)\\b/`, not the plan's `/(?:a|\\d+) (?:cards?|Units?)/`: the literal one flags French `2 Unit\u00e9s` and Indonesian `2 Unit`, both fully translated, while singulars can never leak mixed (`keepsWhole` leaves two-word captures Eng\u2026\n- **Proof.** Web i18n trio 156/156 pass; export test green twice (22 passed); engine activate rules 88+2+11 and cards `c064` 21 passed (English refusals unchanged); `cargo fmt --check`, `spec check` (4739 rulings, 10621 proofs), catalog and patches checks, `clippy -p jackioh-cards`, eslint on both te\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10304 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10304/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10304,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T08:57:07Z",
         "from_run": "52701730907",
         "gates": [
           {
@@ -10610,7 +10615,14 @@
         "source": "build",
         "until": "2026-12-30T09:25:38Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-30T08:55:38Z",
+      "run_id": "pending:7c6339b4-1798620981",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T08:57:07Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44379,9 +44391,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T08:52:10Z",
+    "at": "2026-12-30T08:57:07Z",
     "url": "",
-    "what": "review #10259 on claude-4"
+    "what": "review #10332 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-30T08:48:06Z",
