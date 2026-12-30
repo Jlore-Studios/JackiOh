@@ -67146,42 +67146,6 @@
         "approver": {
           "family": "claude",
           "model": "sonnet",
-          "provider": "claude-8",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-2"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-21T12:12:50Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 8652,
-        "head": "70d41255d947ce75761d3ad160d9a17a2c6a0139",
-        "issue": 8627,
-        "merged_at": "2026-12-21T12:07:11Z",
-        "n": 1345,
-        "pr": 8639,
-        "queued_at": "2026-12-21T12:07:11Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50797457254",
-        "sha": "92d10ce46b5c994c61d2c9c5249a67c2ef2c0c5c",
-        "started_at": "2026-12-21T12:09:47Z",
-        "status": "done",
-        "title": "Patch: drop Chrome 155 from the e2e pin's broken list",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "sonnet",
           "provider": "claude-4",
           "tier": "medium"
         },
@@ -70662,7 +70626,10 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-30T06:20:36Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 10315,
         "head": "0ff64f044da5c3b621078859733999f1bd0ad5b0",
         "issue": 10191,
         "merged_at": "2026-12-30T05:55:29Z",
@@ -70675,12 +70642,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:1f42d560-1798611010",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52692559997",
         "sha": "fa7d06351e5b4222e7be2885952125f700804905",
         "started_at": "2026-12-30T06:11:06Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a Rare turns over white-hot, new cards keep an outline, and a big haul lands as a heap",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1845
