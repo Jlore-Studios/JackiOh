@@ -11,7 +11,7 @@ use super::targets::{PlayerSpec, player_of};
 use crate::catalog::{
     CatalogQueryArgs, DrawTally, def_of, excluding_def_id, query_whole, shuffle_preferring,
 };
-use crate::config::DISCOVER_OPTIONS;
+use crate::config::{DISCOVER_OPTIONS, PERCENT};
 use crate::faces::card_type_of;
 use crate::mana::effective_cost;
 use crate::prompts::{
@@ -1117,6 +1117,9 @@ pub struct DiscoverFromCatalogArgs {
     /// R5239005 (FvH #112): which pool cards are offered. Default `random`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order: Option<DiscoverOrder>,
+    /// R10343018 (S #T contracts): cards likelier than the rest, over `order`. Absent, every card is as likely.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub odds: Option<DiscoverOdds>,
     /// R5239008 (FvH #113): how many options are past versions, keyed by place (`OFFER_OPTION_PREFIX`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub past_options: Option<i32>,
@@ -1139,11 +1142,43 @@ impl std::fmt::Debug for DiscoverFromCatalogArgs {
             .field("data", &self.data)
             .field("offer", &self.offer)
             .field("order", &self.order)
+            .field("odds", &self.odds)
             .field("past_options", &self.past_options)
             .field("radiant", &self.radiant)
             .field("choose", &self.choose)
             .finish()
     }
+}
+
+/// R10343018: a Discover whose cards are not all as likely.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct DiscoverOdds {
+    /// Groups of cards, each card as likely as `weight` others; one in two groups takes the greater.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub weighted: Vec<WeightedCards>,
+    /// Cards offered in one option at most, by a chance of their own and no other way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guest: Option<DiscoverGuest>,
+}
+
+/// R10343018: `cards` of a Discover's pool, each `weight` times as likely as another.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct WeightedCards {
+    pub cards: CatalogQueryArgs,
+    pub weight: i32,
+}
+
+/// R10343018: at `percent`, one option is one of `def_ids`, each as likely.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct DiscoverGuest {
+    pub def_ids: Vec<String>,
+    pub percent: i32,
 }
 
 /// R5239005: `random` (default) draws uniformly; `dearest` by printed cost (`query_cost`, R65), a tie at the
@@ -1230,6 +1265,67 @@ fn in_offer_order(
     })
 }
 
+/// R10343018: `count` of `pool` by `odds`: the guest's chance and pick, the rest one weighted draw each without
+/// replacement (R6369000: the format's fits first), then shuffled so no place tells the guest.
+fn by_odds(
+    ctx: &mut EffectContext<'_>,
+    pool: &[&'static crate::wire::CardDef],
+    odds: &DiscoverOdds,
+    count: usize,
+) -> Vec<&'static crate::wire::CardDef> {
+    let groups: Vec<(i32, Vec<&str>)> = odds
+        .weighted
+        .iter()
+        .map(|group| {
+            let cards = query_whole(&group.cards);
+            (
+                group.weight,
+                cards.into_iter().map(|def| def.id.as_str()).collect(),
+            )
+        })
+        .collect();
+    let weight = |def: &crate::wire::CardDef| {
+        let of = |(weight, ids): &(i32, Vec<&str>)| ids.contains(&def.id.as_str()).then_some(*weight);
+        groups.iter().filter_map(of).max().unwrap_or(1).max(0)
+    };
+    let is_guest = |def: &&crate::wire::CardDef| {
+        odds.guest
+            .as_ref()
+            .is_some_and(|guest| guest.def_ids.contains(&def.id))
+    };
+    let (guests, mut rest): (Vec<_>, Vec<_>) = pool.iter().copied().partition(is_guest);
+    let mut offer: Vec<&'static crate::wire::CardDef> = Vec::new();
+    if let Some(guest) = odds.guest.as_ref().filter(|_| !guests.is_empty())
+        && ctx.rng.int(PERCENT) < guest.percent
+    {
+        offer.extend(ctx.rng.pick(&guests).copied());
+    }
+    while offer.len() < count {
+        let preferred = crate::catalog::pool_format().is_some()
+            && rest.iter().any(|def| crate::catalog::in_pool_format(def));
+        let odds_of = |def: &crate::wire::CardDef| {
+            if preferred && !crate::catalog::in_pool_format(def) {
+                0
+            } else {
+                weight(def)
+            }
+        };
+        let total: i32 = rest.iter().map(|def| odds_of(def)).sum();
+        if total <= 0 {
+            break;
+        }
+        let mut at = ctx.rng.int(total);
+        let Some(place) = rest.iter().position(|def| {
+            at -= odds_of(def);
+            at < 0
+        }) else {
+            break;
+        };
+        offer.push(rest.remove(place));
+    }
+    ctx.rng.shuffle(&offer)
+}
+
 /// §6.3 Discover: 1 of 3 definitions (or numbers, R247) without replacement, never both of a Core-or-snapshot
 /// pair (R2204001). `query_fn` is read at apply, a hook being rebuilt on every resume
 /// (`prompts::run_resume`): a costly pool (§10.7) builds once.
@@ -1308,7 +1404,12 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
         // replays of v0.5.5 to v0.5.7 hold (`pair_key`); the build pairs none.
         let mut shown_pairs: Vec<&'static str> = Vec::new();
         // R5239005: `dearest` reorders the same shuffle.
-        let shuffled: Vec<_> = in_offer_order(ctx, &pool, args.order)
+        let count = args.count.unwrap_or(DISCOVER_OPTIONS);
+        let ordered = match &args.odds {
+            Some(odds) => by_odds(ctx, &pool, odds, slice_end(pool.len(), count)),
+            None => in_offer_order(ctx, &pool, args.order),
+        };
+        let shuffled: Vec<_> = ordered
             .into_iter()
             .filter(|def| {
                 let key = crate::catalog::pair_key(def);
@@ -1319,7 +1420,7 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
                 fresh
             })
             .collect();
-        let end = slice_end(shuffled.len(), args.count.unwrap_or(DISCOVER_OPTIONS));
+        let end = slice_end(shuffled.len(), count);
         let by_index = args.offer == Some(DiscoverOffer::Index);
         let mut data = args.data.clone().unwrap_or_default();
         if by_code {

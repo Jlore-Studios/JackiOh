@@ -1212,6 +1212,10 @@ const STINKYSCAPE: &[SpecRow] = &[
     row("T-narcor", "Narcor", c(0), T::Spell, &[G::Resource, G::Token], R::Token, NO_STATS, NO_STATS),
     row("T-red-narcor", "Red Narcor", c(0), T::Spell, &[G::Resource, G::Token], R::Token, NO_STATS, NO_STATS),
     row("T-anomaly-found", "Anomaly Found!", c(3), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("T-cheap-contract", "Cheap Contract", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("T-professional-contract", "Professional Contract", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("T-elite-contract", "Elite Contract", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("T-supreme-contract", "Supreme Contract", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("T-AI-1", "Escort Protocol", c(1), T::Unit, &[G::Ai, G::Token], R::Token, st(1, 3), st(2, 6)),
     row("T-AI-2", "Mining Subroutine", c(0), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
     row("T-AI-3", "Route Optimizer", c(1), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
@@ -3934,6 +3938,10 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("218", "Weighted Trace", c(2), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("219", "Sovereigns Rise", c(25), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("220", "The Forgotten", c(3), T::Unit, &[], R::Epic, st(7, 5), st(14, 10)),
+    row("T-cheap-covenant", "Cheap Covenant", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("T-professional-covenant", "Professional Covenant", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("T-elite-covenant", "Elite Covenant", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("T-supreme-covenant", "Supreme Covenant", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
 ];
 
 /// §8.17.

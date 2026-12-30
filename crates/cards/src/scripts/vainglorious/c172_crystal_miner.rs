@@ -1,5 +1,6 @@
-//! SPEC §8.16 VG #172 Crystal Miner (R5865100, R5865208, R1840002, R7769004).
-//! Cry: `add_market_set` of Vainglorious for both players, for good (R7769004).
+//! SPEC §8.16 VG #172 Crystal Miner (R5865100, R5865208, R1840002, R7769004, R10343017).
+//! Cry: `add_market_set` of Vainglorious for both players, for good (R7769004): its shop of covenants, from each
+//! one's next turn (R10343017).
 //! Alt-Attack (A9, R5865208), in place of an attack: three `gain_resources` rolls (R1840002), a full hand
 //! burning the rest (R4); the Radiant face's are Radiant.
 
@@ -98,6 +99,25 @@ mod tests {
             for seat in [P1, P2] {
                 assert_eq!(market_sets_of(s.state(), seat), vec![SetName::Vainglorious], "radiant {radiant}");
             }
+        }
+    }
+
+    #[test]
+    fn r10343017_from_each_players_next_turn_their_marketplace_sells_the_covenants() {
+        use jackioh_engine::effects::gain_market_credits;
+        let mut s = scenario(json!({
+            "p1": { "hand": [ID, FILLER], "library": crate::filler(3), "mana": 10 },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        run_as(&mut s, gain_market_credits(json_as(json!({ "amount": 1 }))), P1);
+        s.play(ID, json!({}));
+        for seat in [P2, P1] {
+            s.end_turn();
+            let market = s.state().marketplace.clone().expect("open");
+            let covenants =
+                market.offers.iter().filter(|offer| offer.shop == Some(MarketShop::Vainglorious));
+            let owners: Vec<_> = covenants.map(|offer| offer.owner).collect();
+            assert_eq!(owners.iter().filter(|owner| **owner == Some(seat)).count(), 5, "{seat:?}");
         }
     }
 

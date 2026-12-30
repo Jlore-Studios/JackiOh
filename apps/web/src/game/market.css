@@ -258,6 +258,24 @@
   margin-bottom: var(--space-6);
 }
 
+/* R10343017, R10343019: the page's name, and the buttons that turn the page and Radiant mode. */
+.marketplace-shop {
+  margin: 0;
+  font-size: var(--type-xl);
+}
+
+.marketplace-modes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.marketplace-deal[aria-pressed="true"] {
+  border-color: var(--pal-gold-300);
+  color: var(--pal-gold-300);
+}
+
 .marketplace-restock,
 .marketplace-left {
   margin: 0;

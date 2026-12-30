@@ -2115,6 +2115,14 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-t-warhero-token-tag | Warhero Token Tag | Meets | Issue #8190's hidden token: a Warhero Token's worth, twice it on the Radiant face as the Warhero Token pays (R3548002), plus the same base xxFreshJack at Tribute 0 on both faces (R8190005). |
 | stinkyscape-t-drone-core-xxx | Drone Core XXX | Meets | Issue #8566's hidden token: its Radiant face summons 10 Radiant Drone Battleships where the base summons 5, twice the number it prints, both as room allows (R8566018). |
 | stinkyscape-t-map-to-the-ancient-fleet | Map to the Ancient Fleet | Meets | Issue #8566's hidden token: its Radiant face adds a Radiant Drone Core XXX where the base adds one on its base face, whose Radiant face summons twice the Battleships (R8566018). |
+| stinkyscape-t-cheap-contract | Cheap Contract | Meets | Issue #10343's shop: the same Discover at the same (0), and the card it gives is Radiant, whose own face is held to this standard (R10343018). |
+| stinkyscape-t-professional-contract | Professional Contract | Meets | Issue #10343's shop: the same Discover at the same (0), and the card it gives is Radiant, whose own face is held to this standard (R10343018). |
+| stinkyscape-t-elite-contract | Elite Contract | Meets | Issue #10343's shop: the same Discover at the same (0), and the card it gives is Radiant, whose own face is held to this standard (R10343018). |
+| stinkyscape-t-supreme-contract | Supreme Contract | Meets | Issue #10343's shop: the same Discover at the same (0), and the card it gives is Radiant, whose own face is held to this standard (R10343018). |
+| vainglorious-t-cheap-covenant | Cheap Covenant | Meets | Issue #10343's shop: the same Discover at the same (0), and the card it gives is Radiant, whose own face is held to this standard (R10343018). |
+| vainglorious-t-professional-covenant | Professional Covenant | Meets | Issue #10343's shop: the same Discover at the same (0), and the card it gives is Radiant, whose own face is held to this standard (R10343018). |
+| vainglorious-t-elite-covenant | Elite Covenant | Meets | Issue #10343's shop: the same Discover at the same (0), and the card it gives is Radiant, whose own face is held to this standard (R10343018). |
+| vainglorious-t-supreme-covenant | Supreme Covenant | Meets | Issue #10343's shop: the same Discover at the same (0), and the card it gives is Radiant, whose own face is held to this standard (R10343018). |
 | puzzlebox-001 | Practice Golem | Meets | Health doubles 0/8 → 0/16 and the Radiant face adds Taunt, so it guards the row as well as soaking damage. |
 | puzzlebox-002 | Glass Pawn | Meets | Stats double 1/1 → 2/2 and the Radiant face adds Rush, so it can be spent the turn it lands. |
 | puzzlebox-003 | Mirror Shard | Meets | The same copy, and the Radiant face gives it Rush: it fights the turn it lands, where the base copy waits a turn. |

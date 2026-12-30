@@ -1,8 +1,8 @@
 //! SPEC §8.16 VG #120 Rivershop (R5865100, R7769000, R7769001, R7769002, R7769003, R7775005, R8566012).
 //! Also R767000, R8974001, R9131000, R9131003.
-//! Its standing shape (`market_shape`, R7769003): one Item offer first, 25% cheaper, the other offers Vainglorious
-//! cards at equal odds with the table's Stinkyscape ones, both players' (Radiant: its controller's); its Cry
-//! rerolls the open offers under it (R7775005). Either player's turn start gives that player Credits
+//! Its standing shape (`market_shape`, R7769003): one Item offer, 25% cheaper, and Vainglorious's covenants beside
+//! Stinkyscape's contracts (R10343017), both players' (Radiant: its controller's); its Cry restocks the open
+//! shops under it (R7775005). Either player's turn start gives that player Credits
 //! (R7769001), and since #8566 each Unit's death, for any reason, gives the player it was an enemy of Credits
 //! (R8566012; before, a kill gave its killer's controller them, R7769002); its controller
 //! gains `creditBonus` percent more of these (R9131003); before #9131 the Radiant one gained 40% more of every
@@ -142,7 +142,8 @@ mod tests {
         [P1, P2].map(|seat| market_credits_of(s.state(), seat))
     }
 
-    fn item_first(radiant: bool) -> [bool; 2] {
+    /// Whether each player's shop holds one Item and all of Vainglorious's covenants.
+    fn stocked(radiant: bool) -> [bool; 2] {
         let mut s = scenario(json!({
             "seed": "rivershop-reroll",
             "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(3), "mana": 10 },
@@ -152,22 +153,25 @@ mod tests {
         s.play(ID, json!({}));
         let market = s.state().marketplace.clone().expect("open");
         [P1, P2].map(|seat| {
-            market
-                .offers
-                .iter()
-                .find(|offer| offer.owner == Some(seat) && offer.fixed.is_none())
-                .is_some_and(|offer| is_item(&card_def(&offer.def_id)))
+            let count = |is: &dyn Fn(&MarketOffer) -> bool| {
+                market.offers.iter().filter(|offer| offer.owner == Some(seat) && is(offer)).count()
+            };
+            let items = count(&|offer| offer.shop.is_none() && is_item(&card_def(&offer.def_id)));
+            let covenants = count(&|offer| offer.shop == Some(MarketShop::Vainglorious));
+            assert_eq!(count(&|offer| offer.shop == Some(MarketShop::Stinkyscape)), 5);
+            assert_eq!((items, covenants), if items == 1 { (1, 5) } else { (0, 0) });
+            items == 1
         })
     }
 
     #[test]
-    fn r7775005_base_its_cry_rerolls_both_open_marketplaces_under_it() {
-        assert_eq!(item_first(false), [true, true]);
+    fn r7775005_r10343017_base_its_cry_restocks_both_open_marketplaces_under_it() {
+        assert_eq!(stocked(false), [true, true]);
     }
 
     #[test]
-    fn r7775005_radiant_its_cry_rerolls_your_open_marketplace_under_it() {
-        assert!(item_first(true)[0]);
+    fn r7775005_r10343017_radiant_its_cry_restocks_your_open_marketplace_under_it() {
+        assert_eq!(stocked(true), [true, false]);
     }
 
     #[test]
