@@ -12647,7 +12647,7 @@
       }
     },
     "10412": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "difficulty": "hard",
       "failures": 0,
@@ -12663,14 +12663,14 @@
       },
       "issue": 9610,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-4",
       "queued_at": "2026-12-30T16:01:39Z",
-      "run_id": "52785315426",
+      "run_id": "pending:1b1be962-1798646490",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-30T15:52:46Z",
+      "started_at": "2026-12-30T16:02:23Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -37148,9 +37148,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-30T15:59:07Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-6` 5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-30T19:00:00Z; it can start again only in 2h 00m, more than the 20 minutes an item waits for its owner",
+      "owner": "claude-4",
+      "owner_since": "2026-12-30T16:02:23Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-6` 5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-30T19:00:00Z; it can start again only in 2h 00m, more than the 20 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-12-30T05:06:40Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -46570,9 +46570,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T15:55:36Z",
+    "at": "2026-12-30T16:02:23Z",
     "url": "",
-    "what": "build #10413 on claude-8"
+    "what": "revise #10412 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-30T15:52:18Z",
