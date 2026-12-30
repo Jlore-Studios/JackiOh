@@ -1888,6 +1888,27 @@ pub const COSMETIC_PACK_CARD_WEIGHTS: PackUnownedWeights = PackUnownedWeights {
 /// duplicate's roll or a cosmetic pack slot lands on Legendary or Mythic (R1333000), so no constant holds
 /// a separate chase rate.
 pub const CHASE_SHARD_PACKS: i64 = 10;
+/// The shape of `COSMETIC_PRICES_JLORE` (SPEC §14.6, R10042001): the Jlore a cosmetic sold by name costs, by its
+/// own rarity. No account cosmetic but a kind's default is below Epic (R1661000), so no lower rarity has one.
+#[derive(Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CosmeticPrices {
+    pub epic: i64,
+    pub legendary: i64,
+    pub mythic: i64,
+}
+/// SPEC §14.6, R10042001: what the Shop's featured section asks for a cosmetic: 40, 80 and 160 ladder games at
+/// an even win rate.
+pub const COSMETIC_PRICES_JLORE: CosmeticPrices = CosmeticPrices {
+    epic: 600,
+    legendary: 1200,
+    mythic: 2400,
+};
+/// SPEC §14.6, R10042001: how many UTC days the featured section stands before every item changes.
+pub const FEATURED_PERIOD_DAYS: i64 = 2;
+/// SPEC §14.6, R10042002: what a cosmetic costs inside a bundle, in percent of its price by name.
+pub const BUNDLE_PRICE_PERCENT: i64 = 70;
+const _: () = assert!(FEATURED_PERIOD_DAYS > 0 && BUNDLE_PRICE_PERCENT > 0 && BUNDLE_PRICE_PERCENT < 100);
 /// SPEC §14.7: the XP step of the level curve: going from level n to the next costs this times n, uncapped,
 /// so level 10 is at 4,500 XP and level 100 at 495,000 XP.
 pub const SET_TRACK_XP_PER_LEVEL: i32 = 100;

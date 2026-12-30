@@ -12333,6 +12333,10 @@ const STATE_SHOWN: [&str; 4] = ["preview:", "preview,", "tallies:", "tallies,"];
 
 /// R8855000: the scripts whose memory no preview shows, with the reason (`docs/card-state-audit.md`).
 const MEMORY_WITH_NO_PREVIEW: &[(&str, &str)] = &[
+    (
+        "battlegrounds/c097_plagiarized_social_engineer.rs",
+        "the two Units it swapped show it",
+    ),
     ("classic/c005_tesla.rs", "its fused text and copies show it"),
     ("classic/c028_second_wind.rs", "one resolution holds it"),
     (

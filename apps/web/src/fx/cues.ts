@@ -12,7 +12,7 @@
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 
 import { GLITCH_WORDS } from "../cards/glitch.ts";
-import { animationRow, animTestid, hitTestid, locateInstance, pileTestid, targetFor, type AnimationEntry, type EntrySlam } from "../game/animations.ts";
+import { animationRow, animTestid, hitTestid, landingOf, locateInstance, pileTestid, slamFor, targetFor, type AnimationEntry, type EntrySlam } from "../game/animations.ts";
 import { defIdOfInstance, sideOf, testid, type Side } from "../game/contract.ts";
 import { armorTookHalf, damageFeel, damageTier, playTier, UNIT_SLAM, UNIT_SPLASH_TIERS, type PlayTier } from "../game/damageFeel.ts";
 import { seatOutcome } from "../game/outcome.ts";
@@ -370,7 +370,7 @@ function neighborCues(slam: EntrySlam, i: number, at: number, view: PlayerView, 
 }
 
 /** #185: what the board throws up under a landing Unit, by its tier (UNIT_SLAM's `board`). */
-function slamCues(slam: EntrySlam, i: number, D: number, tgt: string, at: number, view: PlayerView, lane: number): FxCue[] {
+function slamCues(slam: EntrySlam, i: number, D: number, tgt: string, at: number, view: PlayerView, lane: number, echo = false): FxCue[] {
   const feel = UNIT_SLAM[slam.tier];
   const zone = anchor(tgt);
   const foot = anchor(tgt, FOOT);
@@ -392,6 +392,8 @@ function slamCues(slam: EntrySlam, i: number, D: number, tgt: string, at: number
       cues.push(ring(D, "dust", zone, at), burst(i, "dust", foot, "ring", at, "slamCloud"), burst(i, "dust", foot, "area", at, "slamHeavy"));
       break;
   }
+  // R10186000: another copy of a wave throws up its own zone's dust alone; the wave shakes the board once.
+  if (echo) return cues;
   cues.push(...neighborCues(slam, i, at, view, lane));
   if (feel.shockwave) cues.push(ring(D, "dust", viewportCenter(), at));
   pushShake(cues, i, traumaForShakePx(slam.shakePx), at);
@@ -400,7 +402,10 @@ function slamCues(slam: EntrySlam, i: number, D: number, tgt: string, at: number
 
 const summon: Recipe = (event, p) => {
   // #185: the entry's slam, when it is this event's Unit landing (`slamEntries`).
-  const slam = "instanceId" in event && p.entry.slam?.instanceId === event.instanceId ? p.entry.slam : undefined;
+  const landing = landingOf(event);
+  const slam = landing === null ? undefined : slamFor(p.entry, landing);
+  // R10186000: a wave's copies all land on one beat, and only its first shakes the board.
+  const echo = p.entry.wave !== undefined && p.entry.events.find((e) => landingOf(e) !== null) !== event;
   const landAt = slamLandMs(p.entry, p.D);
   // B3.1: an Animated card lifts off its backrow zone into its unit zone.
   if (event.type === "animated") {
@@ -422,8 +427,9 @@ const summon: Recipe = (event, p) => {
   const cues: FxCue[] =
     slam === undefined
       ? [ring(p.D, "dust", at, landAt), burst(i, "dust", anchor(p.tgt, FOOT), "ring", landAt, "summonDust")]
-      : slamCues(slam, i, p.D, p.tgt, landAt, p.view, event.lane);
+      : slamCues(slam, i, p.D, p.tgt, landAt, p.view, event.lane, echo);
   cues.push(...flavor);
+  if (echo) return cues;
   let entrance = 0;
   // R2722001: a Legendary's or a Mythic's entrance is bigger than the rays alone: a ring of its light
   // bursts out where it lands, and the shake is FX_LEGENDARY_TRAUMA's (a Mythic's takeover is takeover.ts's).
@@ -1194,6 +1200,13 @@ const RECIPES: { readonly [R in FxRecipe]: Recipe } = {
 
 /* Public planners (S6) */
 
+/** R10186000: a wave shakes the board once, by its strongest shake, though each copy's own entrance may bring one. */
+function oneShake(cues: readonly FxCue[]): FxCue[] {
+  const shakes = cues.filter((cue) => cue.kind === "shake");
+  const strongest = shakes.reduce<FxShakeCue | null>((most, cue) => (most === null || cue.trauma > most.trauma ? cue : most), null);
+  return cues.filter((cue) => cue.kind !== "shake" || cue === strongest);
+}
+
 /**
  * Each event's row recipe, in event order. R502: while a card with a bespoke recipe (its `{ bespoke }`
  * entry in its set's effects table, cardFx.ts) resolves, that recipe may claim an event of its own
@@ -1292,7 +1305,7 @@ export function planFx(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv):
   cues.push(...playWeightCues(entry, env));
   // R2722001: a Legendary's or a Mythic's entrance, and a Mythic's takeover of the board (takeover.ts).
   cues.push(...entranceCues(entry, env, entry.durationMs));
-  return cues;
+  return entry.wave === undefined ? cues : oneShake(cues);
 }
 
 /** R3346000: the shake under a play of this tier, before the intensity scales it: only a heavy or massive play shakes. */

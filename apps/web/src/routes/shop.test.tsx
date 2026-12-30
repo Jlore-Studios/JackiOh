@@ -38,6 +38,7 @@ import {
   cosmeticPacksInfo,
   openedCosmeticPack,
   ownedCosmeticsOf,
+  shopInfo,
   tokenBars,
   walletInfo,
 } from "../shop/fixtures.ts";
@@ -69,7 +70,7 @@ async function openTrayWithCore(): Promise<void> {
   fireEvent.click(await screen.findByTestId(packTestid.stack("Core"), undefined, SLOW));
 }
 
-/** The six reads the Shop screen's four panels make, answered from the fixtures. */
+/** The seven reads the Shop screen's four panels make, answered from the fixtures. */
 function shopRead(call: Call): Reply | undefined {
   if (call.method !== "GET") return undefined;
   switch (call.path) {
@@ -85,12 +86,14 @@ function shopRead(call: Call): Reply | undefined {
       return { status: 200, body: ownedCosmeticsOf() };
     case "/api/cosmetic-packs":
       return { status: 200, body: cosmeticPacksInfo() };
+    case "/api/shop":
+      return { status: 200, body: shopInfo() };
     default:
       return undefined;
   }
 }
 
-/** The gate's read, the account's profile and the Shop's six reads, from the fixtures. */
+/** The gate's read, the account's profile and the Shop's seven reads, from the fixtures. */
 function serveShop(status: "active" | "pending" = "active"): StubServer {
   return stubServer((call) => {
     if (call.path === "/api/auth/me") {
@@ -162,6 +165,7 @@ describe("#1577 the shop screen", () => {
       "/api/collection",
       "/api/cosmetics",
       "/api/cosmetic-packs",
+      "/api/shop",
     ] as const) {
       const calls = server.to("GET", path);
       expect(calls.length, `${path} is read`).toBeGreaterThan(0);
@@ -288,6 +292,51 @@ describe("#1577 the shop screen", () => {
 
     fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
     expect(screen.getByTestId(shopTestid.wallet)).toHaveTextContent("0 Jlore");
+  });
+
+  it("R10042001 a cosmetic bought by name moves every wallet on the page and has what the account owns read again", async () => {
+    let jlore = 5000;
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/wallet") return { status: 200, body: { jlore } };
+      if (call.method === "POST" && call.path === "/api/shop/featured") {
+        jlore = 60;
+        return { status: 200, body: { jlore, granted: ["emote-crown"] } };
+      }
+      return shopRead(call);
+    });
+    render(<ShopRoute token={TOKEN} />);
+    await openPacksTab();
+    expect(await screen.findByTestId(shopTestid.wallet, undefined, SLOW)).toHaveTextContent("5,000 Jlore");
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("featured")));
+    const packReads = server.to("GET", "/api/cosmetic-packs").length;
+
+    fireEvent.click(await screen.findByTestId(shopTestid.offer("emote-crown"), undefined, SLOW));
+    fireEvent.click(screen.getByTestId(shopTestid.offerBuy));
+    fireEvent.click(screen.getByTestId(shopTestid.offerConfirm));
+    await waitFor(() => {
+      expect(screen.getByTestId(shopTestid.wallet)).toHaveTextContent("60 Jlore");
+    }, SLOW);
+    expect(screen.getByTestId(featuredHeroTestid.shortfall), "the hero's wallet too").toBeInTheDocument();
+    await waitFor(() => {
+      expect(server.to("GET", "/api/cosmetic-packs").length, "the odds and the chase choice follow what is owned").toBe(packReads + 1);
+      expect(server.to("GET", "/api/shop")).toHaveLength(2);
+    }, SLOW);
+  });
+
+  it("R10042001 an opening's grants reach the offers when Featured next shows, in one read", async () => {
+    const server = stubServer((call) =>
+      call.method === "POST" && call.path === "/api/cosmetic-packs/open" ? { status: 200, body: openedCosmeticPack() } : shopRead(call),
+    );
+    render(<ShopRoute token={TOKEN} />);
+    await screen.findByTestId(shopTestid.featuredCosmetics, undefined, SLOW);
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
+    fireEvent.click(await screen.findByTestId(shopTestid.open, undefined, SLOW));
+    await screen.findByTestId(shopTestid.reveal, undefined, SLOW);
+    expect(server.to("GET", "/api/shop"), "none while another section shows").toHaveLength(1);
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("featured")));
+    await waitFor(() => {
+      expect(server.to("GET", "/api/shop")).toHaveLength(2);
+    }, SLOW);
   });
 
   it("an opening on the Shop has the next screen read what the account owns again", async () => {

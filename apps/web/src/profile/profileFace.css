@@ -39,6 +39,11 @@
   height: 100%;
 }
 
+.face-art__frame {
+  position: absolute;
+  inset: 0;
+}
+
 .face-art__layer {
   position: absolute;
   inset: 0;

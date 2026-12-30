@@ -11199,6 +11199,58 @@ cards:
     radiant: "{times} lần đầu lá này tiêu diệt một Đơn Vị trong mỗi trận chiến, nhận vĩnh viễn Công và Máu của nó."
     previews:
       "this destroys a Unit each combat": "lá này tiêu diệt một Đơn Vị trong mỗi trận chiến"
+  battlegrounds-090:
+    from: "53a7081c-62141cd5"
+    name: "Giáp Anime"
+    base: "{hits} đòn đánh đầu tiên vào lá này chỉ gây {cap} sát thương mỗi đòn."
+    radiant: "{hits} đòn đánh đầu tiên vào lá này chỉ gây {cap} sát thương mỗi đòn."
+    previews:
+      "hits on this": "đòn đánh đầu tiên vào lá này"
+  battlegrounds-091:
+    from: "17d8661e-41be5209"
+    name: "Bỏ Bao"
+    base: "Lật khi một Đơn Vị địch tấn công: Nhét nó vào một Bao Tải do bạn điều khiển, nó trở lại khi Bao Tải đó chết. Đòn tấn công kết thúc."
+    radiant: "Lật khi một Đơn Vị địch tấn công: Nhét nó vào một Bao Tải do bạn điều khiển, nó thuộc về bạn khi Bao Tải đó chết. Đòn tấn công kết thúc."
+  battlegrounds-091-1:
+    from: "2b476b5f-9b28692f"
+    name: "Bao Tải"
+    base: "Trăng Trối: Triệu hồi Đơn Vị bị nhét vào lá này, vẫn như cũ nhưng đã hồi đầy Máu."
+    radiant: "Trăng Trối: Triệu hồi Đơn Vị bị nhét vào lá này, vẫn như cũ nhưng đã hồi đầy Máu."
+  battlegrounds-092:
+    from: "0a6e0bc8-4a494fc7"
+    name: "Miêu Tộc Xui Xẻo"
+    base: "Khiêu Khích\nTrăng Trối: Đơn Vị đã tiêu diệt lá này chỉ còn {attack} Công."
+    radiant: "Khiêu Khích, Tái Sinh\nTrăng Trối: Đơn Vị đã tiêu diệt lá này chỉ còn {attack} Công."
+  battlegrounds-093:
+    from: "b8180ce0-c85f7525"
+    name: "Tôm Đánh Thuê"
+    base: "Lá này có Kịch Độc khi tấn công một Đơn Vị có nhiều Công hơn."
+    radiant: "Khiên Thánh\nLá này có Kịch Độc khi tấn công một Đơn Vị có nhiều Công hơn."
+  battlegrounds-094:
+    from: "56636072-591ab0c5"
+    name: "Hồn Ma Paul Allen"
+    base: "Khi lá này ở trong mộ địa của bạn: Khi Đơn Vị cuối cùng của bạn chết, triệu hồi lại lá này, một lần mỗi trận chiến."
+    radiant: "Khi lá này ở trong mộ địa của bạn: Khi Đơn Vị cuối cùng của bạn chết, triệu hồi lại lá này, một lần mỗi trận chiến."
+  battlegrounds-095:
+    from: "4d1f3598-7021c8b0"
+    name: "Lỗ Sâu"
+    base: "Lật khi một Đơn Vị địch tấn công: Nó và mục tiêu của nó hoán đổi Công."
+    radiant: "Lật khi một Đơn Vị địch tấn công: Nó và mục tiêu của nó hoán đổi Công. Cho mục tiêu đó Khiên Thánh."
+  battlegrounds-096:
+    from: "ce5548dd-5ca430a0"
+    name: "Gương Hồn"
+    base: "Đơn Vị địch có Công cao nhất chịu sát thương bằng Công của nó."
+    radiant: "{units} Đơn Vị địch có Công cao nhất chịu sát thương bằng Công của chúng."
+  battlegrounds-097:
+    from: "95bb7e41-aad4db14"
+    name: "Đạo Nhái: Kẻ Thao Túng Tâm Lý"
+    base: "Đầu trận chiến: Hoán đổi quyền điều khiển lá này và Đơn Vị địch đối diện nó."
+    radiant: "Đầu trận chiến: Hoán đổi quyền điều khiển lá này và Đơn Vị địch có Công cao nhất."
+  battlegrounds-098:
+    from: "5291063a-91a86e79"
+    name: "Mô-đun Chuẩn Hóa"
+    base: "Linh Kiện Phi Thuyền\nKhi phóng, Đơn Vị địch có Công cao nhất mất phần Công và Máu nó đã nhận thêm."
+    radiant: "Linh Kiện Phi Thuyền\nKhi phóng, {units} Đơn Vị địch có Công cao nhất mất phần Công và Máu chúng đã nhận thêm."
   vaingloriousplus-001:
     from: "06950cd9-76124463"
     name: "Ozo"

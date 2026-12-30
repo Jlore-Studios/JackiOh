@@ -42,10 +42,13 @@ export const featuredHeroTestid = {
 export default function FeaturedHero({
   token,
   bought,
+  balance,
   onBought,
 }: {
   token: string;
   bought?: BoughtPackResponse | null;
+  /** The balance a cosmetic purchase of this page left (R10042000), which no card pack's answer says. */
+  balance?: WalletResponse | null;
   onBought: (bought: BoughtPackResponse) => void;
 }): ReactElement {
   const featured = newestShippedSet();
@@ -103,6 +106,12 @@ export default function FeaturedHero({
       setWallet({ jlore: bought.jlore });
       setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));
     }
+  }
+
+  const [foldedBalance, setFoldedBalance] = useState(balance);
+  if (balance !== foldedBalance) {
+    setFoldedBalance(balance);
+    if (balance !== undefined && balance !== null) setWallet(balance);
   }
 
   // R3211000: the detail's answer folds into the wallet and the held packs; nothing reads again.

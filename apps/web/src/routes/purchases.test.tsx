@@ -12,7 +12,7 @@ import { documentTitleFor, screenNameFor } from "../net/head.ts";
 import { paths } from "../net/navigate.ts";
 import { SESSION_STORAGE_KEY, writeSession } from "../net/session.ts";
 import { packsInfo } from "../packs/fixtures.ts";
-import { cosmeticPacksInfo } from "../shop/fixtures.ts";
+import { cosmeticPacksInfo, shopInfo } from "../shop/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { at, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
@@ -72,6 +72,7 @@ function answers(call: Call): Reply | undefined {
   if (call.method !== "GET") return undefined;
   if (call.path === "/api/packs") return { status: 200, body: packsWithGlobalRoll() };
   if (call.path === "/api/cosmetic-packs") return { status: 200, body: cosmeticPacksInfo() };
+  if (call.path === "/api/shop") return { status: 200, body: shopInfo() };
   return undefined;
 }
 
@@ -149,7 +150,7 @@ describe("R1665000 /purchases signed in", () => {
 
     const cosmetic = await screen.findByTestId(purchasesTestid.cosmetic, undefined, SLOW);
     expect(screen.getByTestId(purchasesTestid.cosmeticPacksSummary)).toHaveTextContent(
-      `${String(COSMETIC_PACK_SLOTS)} cosmetics · one is always ${COSMETIC_PACK_FLOOR_RARITY} or better`,
+      `70 Jlore · ${String(COSMETIC_PACK_SLOTS)} cosmetics · one is always ${COSMETIC_PACK_FLOOR_RARITY} or better`,
     );
     expect(within(cosmetic).getAllByRole("columnheader").map((head) => head.textContent)).toEqual([
       "Rarity",
@@ -185,6 +186,24 @@ describe("R1665000 /purchases signed in", () => {
     expect(server.to("GET", "/api/packs")).toHaveLength(1);
     expect(server.to("GET", "/api/cosmetic-packs")).toHaveLength(1);
     for (const call of oddsReads(server)) expect(call.headers.authorization, call.path).toBe(`Bearer ${TOKEN}`);
+  });
+
+  it("R10042000 R10042001 R10042002 lists each new kind's odds, and what the featured section and the bundles cost", async () => {
+    servePurchases();
+    signIn(TOKEN);
+    render(<PurchasesRoute />);
+
+    const kinds = await screen.findByTestId(purchasesTestid.kinds, undefined, SLOW);
+    const words = (key: string): string | null => within(kinds).getByTestId(purchasesTestid.kindRow(key)).textContent;
+    expect(["hero", "emote", "picture", "frame"].map(words)).toEqual(["Hero7%21%", "Emote11%31%", "Picture5%13%", "Frame4%—"]);
+    expect(screen.getByText(/These are the odds for your collection\./u)).toBeInTheDocument();
+
+    const prices = await screen.findByTestId(purchasesTestid.byName, undefined, SLOW);
+    expect(within(prices).getByTestId(purchasesTestid.priceRow("epic"))).toHaveTextContent("Epic310 Jlore");
+    expect(within(prices).getByTestId(purchasesTestid.priceRow("legendary"))).toHaveTextContent("Legendary520 Jlore");
+    expect(within(prices).getByTestId(purchasesTestid.priceRow("mythic"))).toHaveTextContent("Mythic940 Jlore");
+    expect(screen.getByText(/they change every 3 days\./u)).toBeInTheDocument();
+    expect(screen.getByTestId(purchasesTestid.bundles)).toHaveTextContent("each piece costs 65% of its price");
   });
 
   it("R3223000 the screen has one visible h1, the PageTitle", async () => {
