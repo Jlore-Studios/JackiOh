@@ -55,7 +55,7 @@ mod tests {
 
     #[test]
     fn r1872000_r2250000_its_activate_gains_one_random_resource_into_the_hand() {
-        fam::miner_gains_one(ID, "s062");
+        fam::miner_gains(ID, "s062", 1);
     }
 
     #[test]
@@ -70,11 +70,11 @@ mod tests {
 
     #[test]
     fn r1086_r1872000_equipped_onto_a_unit_the_host_takes_the_activate() {
-        fam::miner_equip(ID, "s062");
+        fam::miner_equip(ID, "s062", 1);
     }
 
     #[test]
     fn radiant_the_resource_is_radiant() {
-        fam::miner_radiant_gain(ID, "s062");
+        fam::miner_radiant_gain(ID, "s062", 1);
     }
 }

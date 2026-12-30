@@ -28,7 +28,7 @@ mod tests {
 
     #[test]
     fn r1872000_r2250000_its_activate_gains_one_random_resource_into_the_hand() {
-        fam::miner_gains_one(ID, "s064");
+        fam::miner_gains(ID, "s064", 1);
     }
 
     #[test]
@@ -38,12 +38,12 @@ mod tests {
 
     #[test]
     fn r384_r5382003_1_use_a_turn_then_refused_and_again_next_turn() {
-        fam::miner_uses_limit(ID, "s064", super::USES);
+        fam::miner_uses_limit(ID, "s064", super::USES, 1);
     }
 
     #[test]
     fn r1086_r1872000_equipped_onto_a_unit_the_host_takes_the_activate() {
-        fam::miner_equip(ID, "s064");
+        fam::miner_equip(ID, "s064", 1);
     }
 
     #[test]
@@ -53,6 +53,6 @@ mod tests {
 
     #[test]
     fn radiant_the_resource_is_radiant() {
-        fam::miner_radiant_gain(ID, "s064");
+        fam::miner_radiant_gain(ID, "s064", 1);
     }
 }

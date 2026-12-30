@@ -4929,6 +4929,162 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         VGP_BALANCE_III_KEY,
         crate::scripts::vainglorious::c216_superscout_2000::script_before_10343,
     ),
+    // R10343002 to R10343015: #10343's reworked cards.
+    (
+        crate::scripts::classic_plus::c027_zephrys_zealotism::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::classic_plus::c027_zephrys_zealotism::script_before_10343,
+    ),
+    (
+        crate::scripts::classic_plus::c065_5_mythic_grape::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::classic_plus::c065_5_mythic_grape::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape::c065_miner_v4::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape::c065_miner_v4::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape::c066_miner_v5::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape::c066_miner_v5::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape::c095_vanguard_coalition::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape::c095_vanguard_coalition::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape::c159_ethics::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape::c159_ethics::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape::c160_golden_accord::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape::c160_golden_accord::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape::c161_pegasus::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape::c161_pegasus::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape::c162_star_jumper_core::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape::c162_star_jumper_core::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c024_forced_propagation::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape_plus::c024_forced_propagation::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c030_yeah_im_a_war_hero::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape_plus::c030_yeah_im_a_war_hero::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c089_animosity::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape_plus::c089_animosity::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c096_open_enrollment::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape_plus::c096_open_enrollment::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c165_shadiris::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape_plus::c165_shadiris::script_before_10343,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c014_precision_miner_mk5::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::stinkyscape_plus_plus::c014_precision_miner_mk5::script_before_10343,
+    ),
+    (
+        crate::scripts::training_grounds::c031_level_up::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::training_grounds::c031_level_up::script_before_10343,
+    ),
+    (
+        crate::scripts::training_grounds::c038_tutorial_master::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::training_grounds::c038_tutorial_master::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious::c050_conjure_drakes::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::vainglorious::c050_conjure_drakes::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious::c087_1_reforger::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::vainglorious::c087_1_reforger::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious::c089_eternal_forge::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::vainglorious::c089_eternal_forge::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious::c118_eve_of_harvest::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::vainglorious::c118_eve_of_harvest::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious::c163_roll_lock_top::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::vainglorious::c163_roll_lock_top::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious::c164_roll_lock_jungle::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::vainglorious::c164_roll_lock_jungle::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious::c165_roll_lock_mid::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::vainglorious::c165_roll_lock_mid::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious::c166_roll_lock_support::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::vainglorious::c166_roll_lock_support::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious::c167_roll_lock_bot::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::vainglorious::c167_roll_lock_bot::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious_plus::c004_roll_lock_river::ID,
+        VGP_REWORKS_KEY,
+        crate::scripts::vainglorious_plus::c004_roll_lock_river::script_before_10343,
+    ),
 ];
 
 /// R9966009, R767000: the last version whose Vigor had no cap.
@@ -5194,6 +5350,9 @@ fn offers_any_price_at(version: &str) -> bool {
 
 /// R767000, R10343000: issue #10343's first fragment.
 const VGP_BALANCE_III_KEY: &str = "fragment:vainglorious-plus-balance-changes-iii";
+
+/// R767000: issue #10343's second fragment, for its reworked cards.
+const VGP_REWORKS_KEY: &str = "fragment:vainglorious-plus-reworked-cards";
 
 fn costs_stop_at_4_at(version: &str) -> bool {
     ran_before(VGP_BALANCE_III_KEY, version)
