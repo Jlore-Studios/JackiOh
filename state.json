@@ -12027,10 +12027,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-4",
         "rejections": [],
         "reviews": [],
-        "sha": "73060760f9406de9857157d4ceddd258e272f387",
+        "sha": "43c4569034476a6879bab7a2f8a666c99d4520de",
         "tiers": {}
       }
     },
