@@ -432,6 +432,17 @@ describe("the shop, by drag and by tap", () => {
     expect(countOn(pieces[0]?.uid ?? 0)).toBe(`${String(starshipPieces)}/${String(starshipPieces)}`);
   });
 
+  it("R9965002 a Starship Piece says what the Starship has gained for good, once it has any", () => {
+    const piece = card("bg-more-padding");
+    const view = shopView({ board: lanes(piece) });
+    show(view);
+    expect(at(bgTestid.card(piece.uid)).querySelector(".bg-pieces__gained")).toBeNull();
+    cleanup();
+    show({ ...view, own: { ...view.own, starship: { attack: 4, health: 2 } } });
+    expect(at(bgTestid.card(piece.uid)).querySelector(".bg-pieces__gained")?.textContent).toBe("+4/+2");
+    expect(pressOf(piece.uid).getAttribute("aria-label")).toContain("Your Starship has +4/+2.");
+  });
+
   it("R9945001 no count where the hero brings a Starship of its own", () => {
     const hero = Object.values(bgContent().heroes).find(({ power }) => power.passives?.some(({ type }) => type === "starship"));
     if (hero === undefined) throw new Error("no such hero");

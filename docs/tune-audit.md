@@ -344,7 +344,8 @@ The menu's own rows tune them where they stand (R482).
 
 ### What the Battlegrounds shop pays
 
-The shop's rule counts and pays between combats. A Buff lasts one combat and never reaches it.
+The shop's rule counts and pays between combats, or as the warband is built for one. A Buff lasts one combat and
+never reaches it.
 
 | id | card | numbers |
 |---|---|---|
@@ -352,18 +353,24 @@ The shop's rule counts and pays between combats. A Buff lasts one combat and nev
 | battlegrounds-015 | Plagiarized: Spark Plug | 1, 2 |
 | battlegrounds-020 | Gatling Pea | 1, 2 |
 | battlegrounds-022 | Keymaster Keenus | 3, 6 |
-| battlegrounds-025 | Plagiarized: Group Project | 1, 2 |
+| battlegrounds-025 | Plagiarized: Group Project | 2, 4 |
 | battlegrounds-027 | Coupon Clipper | 1, 2, 4 |
 | battlegrounds-028 | Exchange Student | 2, 4 |
 | battlegrounds-030 | RR-5000 | 2, 4 |
 | battlegrounds-036 | Mulch Muncher | 1, 2 |
-| battlegrounds-040 | Alpha's Understudy | 1, 2 |
+| battlegrounds-040 | Alpha's Understudy | 1, 2, 4 |
 | battlegrounds-042 | Salvage Tug | 2 |
 | battlegrounds-051 | Shadowstep | 2 |
 | battlegrounds-056 | Plagiarized: Compute Cluster | 1, 2, 4 |
 | battlegrounds-062 | Insurance Fraud | 1, 2, 4, 8 |
 | battlegrounds-064 | Frequent Buyer Card | 2, 5 |
 | battlegrounds-065 | Rain Check | 1, 2 |
+| battlegrounds-070 | Medina Outfitter | 1, 2 |
+| battlegrounds-073 | Commander of the Guard | 3 |
+| battlegrounds-074 | Old-Timer Catboy | 1, 2 |
+| battlegrounds-078 | Jlockeed's Spacerace Propaganda | 1, 2 |
+| battlegrounds-081 | Lane Eater | 2, 4 |
+| battlegrounds-082 | Grumpjaw | 2 |
 
 ### The number KY's Constant is named for
 

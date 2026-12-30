@@ -18,18 +18,18 @@ use crate::config::*;
 
 /// Whose rule an effect is, and what it is aimed at, as far as either is known.
 #[derive(Clone, Copy, Default)]
-struct Scene<'b> {
-    this: Option<&'b BgCardView>,
-    target: Option<&'b BgCardView>,
-    nested: i32,
+pub(super) struct Scene<'b> {
+    pub(super) this: Option<&'b BgCardView>,
+    pub(super) target: Option<&'b BgCardView>,
+    pub(super) nested: i32,
 }
 
-fn percent(worth: i32, percent: i32) -> i32 {
+pub(super) fn percent(worth: i32, percent: i32) -> i32 {
     worth * percent / 100
 }
 
 /// What a Unit of `tier` nobody has seen is worth.
-fn typical(tier: i32) -> i32 {
+pub(super) fn typical(tier: i32) -> i32 {
     BG_BOT_CARD.0 + BG_BOT_CARD.1 * tier.min(BG_TIER_MAX)
 }
 
@@ -103,7 +103,7 @@ impl Bot<'_> {
         has_keyword(&self.keywords(card), keyword)
     }
 
-    fn fits(&self, card: &BgCardView, filter: &BgFilter) -> bool {
+    pub(super) fn fits(&self, card: &BgCardView, filter: &BgFilter) -> bool {
         self.unit(card).is_some_and(|unit| {
             entry_fits(unit, &card.tribes, &self.keywords(card), filter)
                 && !(filter.plain && card.radiant)
@@ -151,7 +151,7 @@ impl Bot<'_> {
         self.seat.health + self.seat.armor <= BG_BOT_DANGER && self.seat.streak < 0
     }
 
-    fn passives(&self) -> Vec<BgPassive> {
+    pub(super) fn passives(&self) -> Vec<BgPassive> {
         let hero = self
             .seat
             .hero
@@ -214,7 +214,13 @@ impl Bot<'_> {
         let fed = unit.per_spell.map_or(0, |each| each.attack + each.health);
         let growth = self.over(self.rules(card), Some(card), BG_BOT_STAY)
             + fed * BG_BOT_STAT * BG_BOT_STAY * if card.radiant { BG_RADIANT_FACTOR } else { 1 };
-        keywords + words(unit, card.radiant) + launched(unit, card.radiant) + growth
+        let piece = self.shows(card, KeywordKind::StarshipPiece);
+        keywords
+            + words(unit, card.radiant)
+            + launched(unit, card.radiant)
+            + if piece { self.carries() } else { 0 }
+            + growth
+            + self.left_behind(unit, card)
     }
 
     /// A Unit as it is played: what it is on the board, its Cry and a Radiant copy's find.
@@ -269,7 +275,7 @@ impl Bot<'_> {
                 ..Scene::default()
             };
             let sale = self.aimed(self.rules(card), BgTrigger::Sold, sold, None).0;
-            let paid = card.gold * BG_BOT_GOLD + percent(sale, self.care());
+            let paid = card.gold * BG_BOT_GOLD + percent(sale, self.care()) + self.sale_heard(card);
             (paid - self.kept(card) - self.matched(card) / 2, card)
         }))
         .map(|(worth, card)| (-worth, card))
@@ -415,8 +421,10 @@ impl Bot<'_> {
 
     pub(super) fn backrow_worth(&self, entry: &BgBackrow) -> i32 {
         let worth = match entry.kind {
-            BgBackrowKind::Trap if self.is_close() => BG_BOT_TRAP + entry.tier * BG_BOT_LANE_STEP,
-            BgBackrowKind::Trap => BG_BOT_TRAP / 3,
+            BgBackrowKind::Trap if self.is_close() => {
+                BG_BOT_TRAP + entry.tier * BG_BOT_LANE_STEP + self.trap_heard()
+            }
+            BgBackrowKind::Trap => BG_BOT_TRAP / 3 + self.trap_heard(),
             // One with no shop rule works in the fight, as far as there is a warband for it to work on.
             BgBackrowKind::FieldSpell | BgBackrowKind::FieldTrap => {
                 let kept = self.over(&entry.rules, None, self.rounds_left() - 1);
@@ -668,7 +676,7 @@ impl Bot<'_> {
         i32::from(gives && wanted && !already) * BG_BOT_SLOT
     }
 
-    fn effects(&self, effects: &[BgEffect], scene: Scene<'_>) -> i32 {
+    pub(super) fn effects(&self, effects: &[BgEffect], scene: Scene<'_>) -> i32 {
         effects.iter().map(|effect| self.effect(effect, scene)).sum()
     }
 
@@ -746,6 +754,7 @@ impl Bot<'_> {
                 };
                 self.touched(to, scene) * (times * (attack + health) * BG_BOT_STAT + gained)
                     + self.freed(keywords, self.named(to, scene))
+                    + self.enlisted(keywords, self.named(to, scene))
             }
             BgEffect::RandomKeyword { to } => {
                 let card = self.named(to, scene);
@@ -763,6 +772,12 @@ impl Bot<'_> {
                 attack,
                 health,
             } => (attack + health) * BG_BOT_STAT * (self.fielded(*tribe) + 1),
+            BgEffect::StandingAs { to, attack, health } => {
+                let tribes = self.named(to, scene).map_or(&[][..], |card| &card.tribes);
+                self.for_tribes(tribes, attack + health)
+            }
+            BgEffect::GrowStarship { attack, health } => self.ship_grown(attack + health),
+            BgEffect::EatInShop { n } => self.meals(scene, *n),
             BgEffect::NextCombat { effects } => self.effects(effects, scene) / BG_BOT_STAY,
             BgEffect::Gold { n } | BgEffect::GoldNext { n } => n * BG_BOT_GOLD,
             BgEffect::FreeRefreshes { n } => n * BG_BOT_GOLD / 2,
