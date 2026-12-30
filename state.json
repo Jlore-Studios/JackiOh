@@ -6156,11 +6156,14 @@
           9614
         ],
         "ends": "2026-12-30T07:33:59Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T07:37:18Z",
         "paths": [
           "apps/web/README.md",
           "spec/10-engine-guide/10.10-client-rendering.md"
         ],
-        "since": "2026-12-30T05:33:59Z"
+        "since": "2026-12-30T05:33:59Z",
+        "why": "it waited 120 minutes behind #9604, #9612, #9614, #10205, #10229, #10286, #10311, #10314 and #10323, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
