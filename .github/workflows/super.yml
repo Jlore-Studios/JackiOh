@@ -383,9 +383,10 @@ jobs:
         with:
           job: fuzz (${{ matrix.shard }}/${{ strategy.job-total }})
 
-  # The three matchups at their full seed counts against gateNeeded, and the perf gate, every k-th
-  # game per shard. Wins are a property of the whole run, so each shard keeps its games and `gate
-  # merge` holds them together.
+  # The AI's two matchups at their full seed counts (R10153000), and the perf gate, every k-th game per
+  # shard: its wins over the greedy baseline against gateNeeded, and Hard against Easy held to clean play
+  # alone. Wins are a property of the whole run, so each shard keeps its games and `gate merge` holds them
+  # together. Whether the AI got worse than its last release is ai-decline.yml's.
   gate-shard:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')

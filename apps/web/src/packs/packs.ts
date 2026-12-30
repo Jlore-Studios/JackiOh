@@ -49,6 +49,25 @@ export const PACK_CHARGE_SCALE = 0.08;
  */
 export const PACK_CHARGE_GRAIN_MS = 150;
 export const PACK_FLIP_MS = 350;
+/**
+ * R10191000: a Rare turned by hand charges, turns inside a cloud of sparks, and cools from white-hot,
+ * over these four phases, which sum to `PACK_RARE_TURN_MS`. The sheet reads each through its own custom
+ * property; a Common keeps the plain `PACK_FLIP_MS` flip.
+ */
+export const PACK_RARE_CHARGE_MS = 150;
+export const PACK_RARE_EDGE_MS = 150;
+export const PACK_RARE_FACE_MS = 200;
+export const PACK_RARE_COOL_MS = 200;
+/** R10191000: the whole Rare turn, the four phases above end to end. */
+export const PACK_RARE_TURN_MS = 700;
+/** R10191000: the Rare burst waits until the face turns in, so the turn happens inside its cloud of sparks. */
+export const PACK_RARE_BURST_DELAY_MS = PACK_RARE_CHARGE_MS + PACK_RARE_EDGE_MS;
+/** R10191000: how long an Open all's heap holds before it deals into the haul. */
+export const PACK_HEAP_MS = 900;
+/** R10191000: the most decorative backs an Open all's heap draws. */
+export const PACK_HEAP_CARDS = 15;
+/** R10191000: how much every face-down back grows under the pointer or focus; Epic and above keep their lift too. */
+export const PACK_SLOT_HOVER_SCALE = 1.04;
 /** R10189000: how long the altar's light takes to drain once a pack is placed (`--pack-altar-drain-ms`). */
 export const PACK_ALTAR_DRAIN_MS = 400;
 /** R10189000: how long a placed pack rests, from the placing, before its tear plays; a slower answer lengthens it. */
@@ -335,6 +354,9 @@ export const packTestid = {
   slot: (index: number) => `pack-slot-${String(index)}`,
   /** R5570000: the haul screen an Open all ends on, its tally, its skip control and its faces. */
   haul: "pack-haul",
+  /** R10191000: the heap an Open all lands as first, and the total it carries in front. */
+  heap: "pack-heap",
+  heapTotal: "pack-heap-total",
   haulTally: "pack-haul-tally",
   skipHaul: "pack-skip-haul",
   haulSlot: (index: number) => `pack-haul-slot-${String(index)}`,
@@ -499,9 +521,13 @@ export function playPackHum(rarity: PrintedRarity): void {
   getAudioEngine().playSfx(PACK_HUM_SFX);
 }
 
-/** R5571000: the slam of a NEW stamp onto a flipped card. */
-export function playStamp(): void {
-  getAudioEngine().playSfx(PACK_STAMP_SFX);
+/**
+ * R5571000: the slam of a NEW stamp onto a flipped card. R10191000: a Rare's stamp waits for its turn
+ * to cool, so the slam takes an optional delay.
+ */
+export function playStamp(delayMs = 0): void {
+  if (delayMs > 0) getAudioEngine().playSfx(PACK_STAMP_SFX, undefined, delayMs);
+  else getAudioEngine().playSfx(PACK_STAMP_SFX);
 }
 
 /** R5568000: one procedural parchment grain at a normalized point along the tracked tear. */
@@ -670,7 +696,8 @@ export function revealCues(rarity: PrintedRarity, testid: string, intensity: num
     case "Common":
       return [];
     case "Rare":
-      return [tunedBurst(intensity, "sparkle", at, "area", 0, PACK_BURSTS.Rare)];
+      // R10191000: the burst waits until the face turns in, so the Rare turns inside its cloud of sparks.
+      return [tunedBurst(intensity, "sparkle", at, "area", PACK_RARE_BURST_DELAY_MS, PACK_BURSTS.Rare)];
     case "Epic":
       return [tunedBurst(intensity, "arcane", at, "area", 0, PACK_BURSTS.Epic)];
     case "Legendary":

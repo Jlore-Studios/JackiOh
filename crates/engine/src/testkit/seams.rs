@@ -19,7 +19,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use crate::script::{EffectContext, EngineSink};
-use crate::state::{CardInstance, GameState, WorkItem};
+use crate::state::{CardInstance, GameState, WorkItem, find_instance};
 use crate::wire::{GameEvent, KeywordKind, PlayerId, Selection};
 
 /// Runs one owed item.
@@ -373,6 +373,30 @@ impl DestroyMark {
     }
 }
 
+/// The `damage` at event `at` left `instance_id` doomed (lethal, Poisonous, Fragile): what its `destroyed`
+/// answers, where a hit it survived is only what a later mark's list may answer (R8517000, R8519005).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DoomingHit {
+    pub instance_id: String,
+    pub at: usize,
+}
+
+impl DoomingHit {
+    pub fn new(instance_id: &str, at: usize) -> DoomingHit {
+        DoomingHit {
+            instance_id: instance_id.to_string(),
+            at,
+        }
+    }
+
+    fn offset(&self, by: usize) -> DoomingHit {
+        DoomingHit {
+            at: self.at + by,
+            ..self.clone()
+        }
+    }
+}
+
 /// The attacks a turn (`combat::attacks_per_turn`) `declarer` held as `combat::declare_attack` judged its
 /// declaration legal, where the declaration's events begin at event `at`, for I2 (R5646000), and its Deft
 /// (I12, R49, #7377) and Frenzy (R9131026) then.
@@ -453,13 +477,14 @@ impl PlayFacts {
 }
 
 /// One step's record: the events `reduce` or `begin_game` returned for game `seed`, with spans, marks,
-/// allowances, refreshes and plays.
+/// dooming hits, allowances, refreshes and plays.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunStream {
     pub seed: String,
     pub events: Vec<GameEvent>,
     pub spans: Vec<RunSpan>,
     pub marks: Vec<DestroyMark>,
+    pub hits: Vec<DoomingHit>,
     pub allowances: Vec<AttackAllowance>,
     pub refreshes: Vec<Refresh>,
     pub plays: Vec<PlayFacts>,
@@ -472,6 +497,7 @@ impl RunStream {
             events: events.to_vec(),
             spans: Vec::new(),
             marks: Vec::new(),
+            hits: Vec::new(),
             allowances: Vec::new(),
             refreshes: Vec::new(),
             plays: Vec::new(),
@@ -564,6 +590,7 @@ impl RunStream {
 pub struct RunLog {
     pub spans: Vec<RunSpan>,
     pub marks: Vec<DestroyMark>,
+    pub hits: Vec<DoomingHit>,
     pub allowances: Vec<AttackAllowance>,
     pub refreshes: Vec<Refresh>,
     pub plays: Vec<PlayFacts>,
@@ -597,6 +624,13 @@ impl RunLog {
         self.marks
             .iter()
             .filter(move |mark| mark.instance_id == instance_id && mark.at <= at)
+    }
+
+    /// Whether the `damage` at event `at` doomed `instance_id`.
+    pub fn hit_doomed(&self, instance_id: &str, at: usize) -> bool {
+        self.hits
+            .iter()
+            .any(|hit| hit.at == at && hit.instance_id == instance_id)
     }
 
     /// R5646000: the allowance `declarer`'s declaration at event `at` was judged with: its latest recorded at
@@ -633,6 +667,7 @@ struct OpenStream {
     events: *const Vec<GameEvent>,
     spans: Vec<RunSpan>,
     marks: Vec<DestroyMark>,
+    hits: Vec<DoomingHit>,
     allowances: Vec<AttackAllowance>,
     refreshes: Vec<Refresh>,
     plays: Vec<PlayFacts>,
@@ -645,6 +680,7 @@ struct Nested {
     len: usize,
     spans: Vec<RunSpan>,
     marks: Vec<DestroyMark>,
+    hits: Vec<DoomingHit>,
     allowances: Vec<AttackAllowance>,
     refreshes: Vec<Refresh>,
     plays: Vec<PlayFacts>,
@@ -678,6 +714,7 @@ impl RunRecord {
             };
             log.spans.extend(stream.spans.iter().map(|span| span.offset(at)));
             log.marks.extend(stream.marks.iter().map(|mark| mark.offset(at)));
+            log.hits.extend(stream.hits.iter().map(|hit| hit.offset(at)));
             log.allowances
                 .extend(stream.allowances.iter().map(|allowance| allowance.offset(at)));
             log.refreshes
@@ -743,6 +780,7 @@ pub fn open_stream(seed: &str, events: *const Vec<GameEvent>) -> Option<usize> {
             events,
             spans: Vec::new(),
             marks: Vec::new(),
+            hits: Vec::new(),
             allowances: Vec::new(),
             refreshes: Vec::new(),
             plays: Vec::new(),
@@ -774,12 +812,14 @@ pub fn close_stream(depth: Option<usize>, events: &[GameEvent], accepted: bool) 
                 len: events.len(),
                 spans: closed.spans,
                 marks: closed.marks,
+                hits: closed.hits,
                 allowances: closed.allowances,
                 refreshes: closed.refreshes,
                 plays: closed.plays,
             });
         } else if !closed.spans.is_empty()
             || !closed.marks.is_empty()
+            || !closed.hits.is_empty()
             || !closed.allowances.is_empty()
             || !closed.refreshes.is_empty()
             || !closed.plays.is_empty()
@@ -789,6 +829,7 @@ pub fn close_stream(depth: Option<usize>, events: &[GameEvent], accepted: bool) 
                 events: events.to_vec(),
                 spans: closed.spans,
                 marks: closed.marks,
+                hits: closed.hits,
                 allowances: closed.allowances,
                 refreshes: closed.refreshes,
                 plays: closed.plays,
@@ -807,6 +848,7 @@ pub fn adopt_nested_stream(sink: &EngineSink<'_>) {
         };
         open.spans.extend(child.spans.iter().map(|span| span.offset(at)));
         open.marks.extend(child.marks.iter().map(|mark| mark.offset(at)));
+        open.hits.extend(child.hits.iter().map(|hit| hit.offset(at)));
         open.allowances
             .extend(child.allowances.iter().map(|allowance| allowance.offset(at)));
         open.refreshes
@@ -825,6 +867,7 @@ pub fn truncate_run(sink: &EngineSink<'_>, events_at: usize) {
     with_stream(sink, |open| {
         open.spans.retain(|span| span.to <= events_at);
         open.marks.retain(|mark| mark.at < events_at);
+        open.hits.retain(|hit| hit.at < events_at);
         open.allowances.retain(|allowance| allowance.at < events_at);
         open.refreshes.retain(|refresh| refresh.at < events_at);
         open.plays.retain(|play| play.at < events_at);
@@ -930,6 +973,39 @@ pub fn forget_destroy_mark(sink: &EngineSink<'_>, instance_id: &str) {
     }
     with_stream(sink, |open| {
         open.marks.retain(|mark| mark.instance_id != instance_id);
+    });
+}
+
+/// The `damage` at event `at` doomed `instance_id` (`damage`'s step 7).
+pub fn record_dooming_hit(sink: &EngineSink<'_>, instance_id: &str, at: usize) {
+    if !recording() {
+        return;
+    }
+    with_stream(sink, |open| open.hits.push(DoomingHit::new(instance_id, at)));
+}
+
+/// The state check spared `instance_id`, or every card it leaves unmarked when `None`: a hit that doomed one,
+/// with no `destroyed` since, dooms it no more.
+pub fn forget_dooming_hits(sink: &EngineSink<'_>, instance_id: Option<&str>) {
+    if !recording() {
+        return;
+    }
+    let state = &*sink.state;
+    let events = &sink.events;
+    with_stream(sink, |open| {
+        open.hits.retain(|hit| {
+            let spared = match instance_id {
+                Some(id) => hit.instance_id == id,
+                None => find_instance(state, &hit.instance_id)
+                    .is_none_or(|card| card.marked_destroyed != Some(true)),
+            };
+            let died = || {
+                events.iter().skip(hit.at).any(|event| {
+                    matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == hit.instance_id)
+                })
+            };
+            !spared || died()
+        });
     });
 }
 
