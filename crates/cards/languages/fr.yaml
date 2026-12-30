@@ -1075,8 +1075,6 @@ sentences:
   "Cry: Do {picks} at random: Datacenters, Glitches, an AI Girlfriend, Viruses for them, or Nerf their cards.": "Cri de guerre : {picks} effets au hasard : Centres de Données, Bugs, une Petite Amie IA, Virus pour l'adversaire, ou nerfe ses cartes."
   "Cry: Datacenters, Glitches, an AI Girlfriend, Viruses for them, and Nerf their cards.": "Cri de guerre : Centres de Données, Bugs, une Petite Amie IA, Virus pour l'adversaire, et nerfe ses cartes."
   "Can't attack\nStart of turn: Deal {damage} damage to your hero and adjacent non-Viruses.\nActivate: Destroy this.\nDeath: Discard {discards}.": "Ne peut pas attaquer\nAu début du tour : inflige {damage} dégâts à ton héros et aux non-Virus adjacents.\nActivation : détruis cette carte.\nRâle d'agonie : défausse {discards}."
-  "Cry: Print The Coin or Warhero Tokens.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand.": "Cri de guerre : imprime La Pièce ou des Jetons Héros de guerre.\nÀ la fin du tour : mélange-la dans les deux decks ; face, la tienne va dans ta main."
-  "Lucky 1\nCry: Print a Radiant The Coin or Warhero Token.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand.": "Chance 1\nCri de guerre : imprime La Pièce ou un Jeton Héros de guerre Radieux.\nÀ la fin du tour : mélange-la dans les deux decks ; face, la tienne va dans ta main."
   "Tribute 1, Rush, Windfury\nA random hand Unit is summoned to make each attack.\nDeath: Shuffle in a Radiant Windfurious Prime.": "Sacrifice 1, Ruée, Furie des vents\nInvoque une Unité au hasard de ta main pour chaque attaque.\nRâle d'agonie : mélange un Furievent Primordial Radieux dans ton deck."
   "Tradable\nChoose an empty lane. Lock the rest until your next turn. This turn, cast Book of Buff on each card put there.": "Échangeable\nChoisis une voie vide. Verrouille les autres jusqu'à ton prochain tour. Ce tour, lance Livre de Renfort sur chaque carte mise là."
   "Choose one, in {turns|turn|turns}: {damage} Pierce Lifesteal damage to all enemies; or {cards} Radiant Jlockeed at ({suppliesCost}).\nEmbiggened (+1): Bigger, later.": "Choix des armes, dans {turns|tour|tours} : {damage} dégâts Perforation, Vol de vie à tous les ennemis ; ou {cards} Jlockeed Radieuse à ({suppliesCost}).\nGrossie (+1) : plus gros, plus tard."
@@ -1251,6 +1249,28 @@ sentences:
   "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 2, 6, 12 or 20 damage, split among enemy Units.": "Perforation\nDisciple de Jafka.\nSes dégâts infligent Brûlure.\nCri de guerre : dépense 0 à {most} mana : 2, 6, 12 ou 20 dégâts, répartis entre les Unités ennemies."
   "Flip a coin. Heads: Cash out, or flip for a better prize. Tails: Lose it all.\n6+ heads: Exile this. Else, end of turn: Return to hand.": "Lance une pièce. Face : encaisse, ou relance pour un meilleur lot. Pile : perds tout.\n6+ faces : exile cette carte. Sinon, à la fin du tour : retour en main."
   "Lucky 1\nFlip a coin. Heads: Cash out, or flip for a better prize. Tails: Lose it all.\n6+ heads: Exile this. Else, end of turn: Return to hand.": "Chance 1\nLance une pièce. Face : encaisse, ou relance pour un meilleur lot. Pile : perds tout.\n6+ faces : exile cette carte. Sinon, à la fin du tour : retour en main."
+  "{card} is in {holder} now": "{card} est maintenant dans {holder}"
+  "{target} gained {attack} Attack": "{target} a gagné {attack} Attaque"
+  "{target} gained {attack} Attack and lost {health} Health": "{target} a gagné {attack} Attaque et perdu {health} PV"
+  "{target} gained {health} Health": "{target} a gagné {health} PV"
+  "{target} lost {attack} Attack": "{target} a perdu {attack} Attaque"
+  "{target} lost {attack} Attack and gained {health} Health": "{target} a perdu {attack} Attaque et gagné {health} PV"
+  "{target} lost {attack} Attack and {health} Health": "{target} a perdu {attack} Attaque et {health} PV"
+  "{target} lost {health} Health": "{target} a perdu {health} PV"
+  "{target} takes {value} more damage after its side's next attack": "{target} subira des dégâts en plus après la prochaine attaque de son camp : {value}"
+  "{whose} Field Trap {card} fired": "Le Piège de terrain {card} {whose} s'est déclenché"
+  "{whose} backrow slot {lane} is closed for the rest of the fight": "L'emplacement {lane} de la ligne arrière {whose} est fermé pour le reste du combat"
+  "{whose} lane {lane} is closed for the rest of the fight": "La voie {lane} {whose} est fermée pour le reste du combat"
+  "Durability 3\nActivate: Deal {damage} damage, your opponent discards {discards|random card|random cards}, or a Unit is destroyed at the start of your next turn.": "Durabilité 3\nActivation : inflige {damage} dégâts, ton adversaire défausse {discards|carte au hasard|cartes au hasard}, ou une Unité est détruite au début de ton prochain tour."
+  "Durability 4\nActivate: Deal {damage} damage, your opponent discards {discards|random card|random cards}, or all enemy Units are destroyed at the start of your next turn.": "Durabilité 4\nActivation : inflige {damage} dégâts, ton adversaire défausse {discards|carte au hasard|cartes au hasard}, ou toutes les Unités ennemies sont détruites au début de ton prochain tour."
+  "Lucky 1, Brittle 5\nCry: Print a Radiant The Coin or Warhero Token.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand.": "Chance 1, Friable 5\nCri de guerre : imprime La Pièce ou un Jeton Héros de guerre Radieux.\nÀ la fin du tour : mélange-la dans les deux decks ; face, la tienne va dans ta main."
+  "Brittle 3\nCry: Print The Coin or Warhero Tokens.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand.": "Friable 3\nCri de guerre : imprime La Pièce ou des Jetons Héros de guerre.\nÀ la fin du tour : mélange-la dans les deux decks ; face, la tienne va dans ta main."
+  "Brittle 5\nStart of turn: A random Starship Piece in your hand costs ({discount}) less. If you have none, add a random Radiant one.": "Friable 5\nAu début du tour : le coût d'une Pièce d'astronef au hasard dans ta main diminue de ({discount}). Si tu n'en as pas, ajoutes-en une Radieuse au hasard."
+  "Durability 4\nEvery {kills} Units your Spells destroy: Spell Damage +{spellDamage}.\nActivate: Add a random Radiant damaging Spell to your hand.": "Durabilité 4\nToutes les {kills} Unités détruites par tes Sorts : Dégâts des sorts +{spellDamage}.\nActivation : ajoute à ta main un Sort Radieux au hasard qui inflige des dégâts."
+  "Brittle 3\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card.": "Friable 3\nAura : tes effets « Au début du tour » et « À la fin du tour » se déclenchent {extra|fois de plus|fois de plus}.\nActivation : découvre une carte avec l'un de ces effets."
+  "Brittle 5\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card.": "Friable 5\nAura : tes effets « Au début du tour » et « À la fin du tour » se déclenchent {extra|fois de plus|fois de plus}.\nActivation : découvre une carte avec l'un de ces effets."
+  "Durability 3\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random luck-based card to your hand.": "Durabilité 3\nToutes les {kills} Unités que tu détruis : ton camp gagne Chance +{lucky}.\nActivation : ajoute une carte au hasard fondée sur la chance à ta main."
+  "Durability 4\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random Radiant luck-based card to your hand.": "Durabilité 4\nToutes les {kills} Unités que tu détruis : ton camp gagne Chance +{lucky}.\nActivation : ajoute une carte Radieuse au hasard fondée sur la chance à ta main."
 cards:
   core-001:
     from: "7f8c1af4-e93097b5"
@@ -1406,10 +1426,10 @@ cards:
     base: "Cri de guerre : choix des armes : pioche la carte au coût le plus élevé de ton deck, ou celle au coût le plus bas."
     radiant: "Cri de guerre : pioche la carte au coût le plus élevé de ton deck et celle au coût le plus bas."
   core-031:
-    from: "9498cb07-2cc728c7"
+    from: "9498cb07-bf0e53eb"
     name: "Équation de Maths de KY"
-    base: "Inflige Fib(fois jouée + 1) dégâts.\nÀ la fin du tour : remets cette carte dans ta main. Son coût augmente de (1), jusqu'à un maximum de (4)."
-    radiant: "Inflige Fib(fois jouée + 3) dégâts.\nÀ la fin du tour : remets cette carte dans ta main. Son coût augmente de (1), jusqu'à un maximum de (4)."
+    base: "Inflige Fib(fois jouée + 1) dégâts.\nÀ la fin du tour : remets cette carte dans ta main. Son coût augmente de (1), jusqu'à un maximum de (5)."
+    radiant: "Inflige Fib(fois jouée + 3) dégâts.\nÀ la fin du tour : remets cette carte dans ta main. Son coût augmente de (1), jusqu'à un maximum de (5)."
     previews:
       "Fib(times played + 1)": "Fib(fois jouée + 1)"
       "Fib(times played + 3)": "Fib(fois jouée + 3)"
@@ -1419,10 +1439,10 @@ cards:
     base: "Ruée\nChaque fois que cette carte attaque, pioche {draw} pour chaque Unité que cette attaque a détruite."
     radiant: "Ruée, Enchaînement\nChaque fois que cette carte attaque, pioche {draw} pour chaque Unité que cette attaque a détruite."
   core-033:
-    from: "d222b971-0ca74487"
+    from: "d222b971-2a180751"
     name: "Machine à Cloner Instable"
-    base: "Après avoir joué une carte, mélange {copies|copie|copies} de celle-ci dans ton deck.\nActivation : pioche {draw}."
-    radiant: "Après avoir joué une carte, mélange {copies|copie Radieuse|copies Radieuses} de celle-ci dans ton deck.\nActivation : pioche {draw}."
+    base: "Friable 3\nAprès avoir joué une carte, mélange {copies|copie|copies} de celle-ci dans ton deck.\nActivation : pioche {draw}."
+    radiant: "Friable 5\nAprès avoir joué une carte, mélange {copies|copie Radieuse|copies Radieuses} de celle-ci dans ton deck.\nActivation : pioche {draw}."
   core-034:
     from: "3b82e191-d9650373"
     name: "Dommages Collatéraux"
@@ -1451,10 +1471,10 @@ cards:
     previews:
       "X = cards you played earlier this turn": "X = cartes que tu as jouées plus tôt ce tour"
   core-039:
-    from: "31cd3f4d-74bd7872"
+    from: "31cd3f4d-8de1d0d8"
     name: "Initiative Recyclage"
-    base: "Exile cette carte.\nÀ la fin du tour : ajoute à ta main une copie de chaque autre carte que tu as jouée ce tour."
-    radiant: "Exile cette carte.\nÀ la fin du tour : ajoute à ta main une copie Radieuse de chaque autre carte que tu as jouée ce tour. Leur coût diminue de ({discount})."
+    base: "Surcharge ({overload}). Exile cette carte.\nÀ la fin du tour : ajoute à ta main une copie de chaque autre carte que tu as jouée ce tour."
+    radiant: "Surcharge ({overload}). Exile cette carte.\nÀ la fin du tour : ajoute à ta main une copie Radieuse de chaque autre carte que tu as jouée ce tour. Leur coût diminue de ({discount})."
     previews:
       "each other card you played this turn": "chaque autre carte que tu as jouée ce tour"
   core-040:
@@ -1561,10 +1581,10 @@ cards:
     base: "Au début du tour : invoque un Jeton Ruée."
     radiant: "Au début du tour : invoque un Jeton Ruée.\nAura : tes Jetons Ruée ont +{buff}/+{buff}."
   core-059:
-    from: "b54ff410-9a04ac52"
+    from: "b54ff410-5654f6b7"
     name: "Immigration Impartiale"
-    base: "Activation : ajoute une carte au hasard à ta main.\nGrossie (+2) : son coût est de ({setCost})."
-    radiant: "Activation : ajoute une carte Radieuse au hasard à ta main.\nGrossie (+2) : son coût est de ({setCost})."
+    base: "Durabilité 3\nActivation : ajoute une carte au hasard à ta main.\nGrossie (+2) : son coût est de ({setCost})."
+    radiant: "Durabilité 4\nActivation : ajoute une carte Radieuse au hasard à ta main.\nGrossie (+2) : son coût est de ({setCost})."
   core-060:
     from: "925779d3-a72a7854"
     name: "Pot de Miel à Ours"
@@ -1938,10 +1958,10 @@ cards:
       "Your largest pile": "Ta plus grande pile"
       "Your two largest piles": "Tes deux plus grandes piles"
   classic-020:
-    from: "c820542b-cb0b0d30"
+    from: "c820542b-d089ce8b"
     name: "Le Pouvoir de Punir"
-    base: "Activation : choix des armes : inflige {damage} dégâts ; ton adversaire défausse {discards|carte au hasard|cartes au hasard} ; ou choisis une Unité, qui est détruite au début de ton prochain tour."
-    radiant: "Activation : choix des armes : inflige {damage} dégâts ; ton adversaire défausse {discards|carte au hasard|cartes au hasard} ; ou toutes les Unités ennemies sont détruites au début de ton prochain tour."
+    base: "Durabilité 3\nActivation : choix des armes : inflige {damage} dégâts ; ton adversaire défausse {discards|carte au hasard|cartes au hasard} ; ou choisis une Unité, qui est détruite au début de ton prochain tour."
+    radiant: "Durabilité 4\nActivation : choix des armes : inflige {damage} dégâts ; ton adversaire défausse {discards|carte au hasard|cartes au hasard} ; ou toutes les Unités ennemies sont détruites au début de ton prochain tour."
   classic-021:
     from: "ab03cbab-8a3746f1"
     name: "Tortinator"
@@ -1983,10 +2003,10 @@ cards:
     base: "Indestructible\nCri de guerre : défausse ta main et exile ton deck.\nAura : chaque carte de ton deck et de ton cimetière a Flashback. Tu as +{mana} mana par tour."
     radiant: "Indestructible\nCri de guerre : défausse ta main et ton deck.\nAura : chaque carte de ton deck et de ton cimetière a Flashback. Tu as +{mana} mana par tour."
   classic-029:
-    from: "74424659-66d3c6ae"
+    from: "74424659-7cd110ce"
     name: "Livre de Mort Vitale"
-    base: "Fixe les PV d'un héros à 13.\nTermine le tour."
-    radiant: "Fixe les PV d'un héros à 13."
+    base: "Fixe les PV d'un héros à 17.\nTermine le tour."
+    radiant: "Fixe les PV d'un héros à 17."
   classic-030:
     from: "0e8e658e-b176b825"
     name: "Recyclage"
@@ -2136,10 +2156,10 @@ cards:
     base: "Cette carte a le texte du dernier Sort joué par l'un ou l'autre joueur, ou celui de La Pièce si aucun ne l'a été."
     radiant: "Écho 1\nCette carte a le texte du dernier Sort joué par l'un ou l'autre joueur, ou celui de La Pièce si aucun ne l'a été."
   classic-058:
-    from: "7f242b29-bb8120ab"
+    from: "7f242b29-8a170983"
     name: "Ressources Communes"
-    base: "Au début du tour : pioche {cards|carte|cartes} du dessous du deck de ton adversaire. Le coût de chaque carte piochée ainsi diminue de ({discount})."
-    radiant: "Au début du tour et à la fin du tour : pioche {cards|carte|cartes} du dessous du deck de ton adversaire. Le coût de chaque carte piochée ainsi diminue de ({discount})."
+    base: "Friable 3\nAu début du tour : pioche {cards|carte|cartes} du dessous du deck de ton adversaire. Le coût de chaque carte piochée ainsi diminue de ({discount})."
+    radiant: "Friable 5\nAu début du tour et à la fin du tour : pioche {cards|carte|cartes} du dessous du deck de ton adversaire. Le coût de chaque carte piochée ainsi diminue de ({discount})."
   classic-059:
     from: "d56fb772-24746f45"
     name: "Médecin de la Peste"
@@ -2238,10 +2258,10 @@ cards:
     base: "Empilement\nAura : le coût des Sorts augmente de ({surcharge})."
     radiant: "Empilement\nAura : le coût des Sorts de ton adversaire augmente de ({surcharge})."
   classic-078:
-    from: "9c55071d-30d906b6"
+    from: "9c55071d-ad538d27"
     name: "Sort Mutant"
-    base: "Activation : retire un Marqueur Peste d'un permanent. S'il est ennemi, exile-le ; si c'est une carte de ta ligne arrière, pioche {draw} ; si c'est ton Unité, elle attaque un ennemi au hasard {attacks|fois|fois}.\nActivation : paie ({placeCost}) pour placer un Marqueur Peste sur un permanent."
-    radiant: "Activation ♾️ : retire un Marqueur Peste d'un permanent. S'il est ennemi, exile-le ; si c'est une carte de ta ligne arrière, pioche {draw} ; si c'est ton Unité, elle attaque un ennemi au hasard {attacks|fois|fois}.\nActivation : paie ({placeCost}) pour placer un Marqueur Peste sur un permanent."
+    base: "Durabilité 3\nActivation : retire un Marqueur Peste d'un permanent. S'il est ennemi, exile-le ; si c'est une carte de ta ligne arrière, pioche {draw} ; si c'est ton Unité, elle attaque un ennemi au hasard {attacks|fois|fois}.\nActivation : paie ({placeCost}) pour placer un Marqueur Peste sur un permanent."
+    radiant: "Durabilité 4\nActivation ♾️ : retire un Marqueur Peste d'un permanent. S'il est ennemi, exile-le ; si c'est une carte de ta ligne arrière, pioche {draw} ; si c'est ton Unité, elle attaque un ennemi au hasard {attacks|fois|fois}.\nActivation : paie ({placeCost}) pour placer un Marqueur Peste sur un permanent."
   classic-079:
     from: "8f75d5bb-897e8e5f"
     name: "Dé Risqué"
@@ -2253,10 +2273,10 @@ cards:
     base: "Sacrifice 3, Indestructible, Cratère, Ruée, Piétinement"
     radiant: "Sacrifice 3, Indestructible, Cratère, Charge, Piétinement"
   classic-081:
-    from: "6383de2e-1ee6c66f"
+    from: "6383de2e-e31a1880"
     name: "Le Pouvoir de Prospérer"
-    base: "Activation : choix des armes : rends {heal} PV à ton héros ; pioche {draw} ; ou le coût d'une carte de ta main diminue de ({discount})."
-    radiant: "Activation : choix des armes : rends {heal} PV à ton héros ; pioche {draw} ; ou le coût d'une carte de ta main diminue de ({discount})."
+    base: "Durabilité 3\nActivation : choix des armes : rends {heal} PV à ton héros ; pioche {draw} ; ou le coût d'une carte de ta main diminue de ({discount})."
+    radiant: "Durabilité 4\nActivation : choix des armes : rends {heal} PV à ton héros ; pioche {draw} ; ou le coût d'une carte de ta main diminue de ({discount})."
   classic-082:
     from: "f01771a0-3090abcb"
     name: "Peuple Mouton"
@@ -2726,10 +2746,10 @@ cards:
     base: "Invoque un Jeton Ruée. Rends {heal} PV à ton héros. Inflige {damage|dégât|dégâts}."
     radiant: "Invoque un Jeton Ruée Radieux. Rends {heal} PV à ton héros. Inflige {damage|dégât|dégâts}."
   classicplus-060:
-    from: "555ad878-76ba962e"
+    from: "555ad878-cbc32853"
     name: "Ordres du Médecin"
-    base: "Activation : ajoute {apples|Pomme à Tout Faire|Pommes à Tout Faire} à ta main."
-    radiant: "Activation : ajoute {apples|Pomme à Tout Faire Radieux|Pommes à Tout Faire Radieux} à ta main."
+    base: "Durabilité 3\nActivation : ajoute {apples|Pomme à Tout Faire|Pommes à Tout Faire} à ta main."
+    radiant: "Durabilité 4\nActivation : ajoute {apples|Pomme à Tout Faire Radieux|Pommes à Tout Faire Radieux} à ta main."
   classicplus-061:
     from: "1468787e-0d1a0f98"
     name: "Bulle Babiole"
@@ -2751,8 +2771,8 @@ cards:
     base: "Ruée, Piétinement\nSon coût diminue de ({discount}) pour chaque Fruit que tu as joué cette partie."
     radiant: "Ruée, Piétinement, Bouclier divin\nSon coût diminue de ({discount}) pour chaque Fruit que tu as joué cette partie."
   classicplus-065:
-    from: "edfce99d-92d1e10e"
-    name: "Trois Raisins"
+    from: "398573bb-92d1e10e"
+    name: "Deux Raisins"
     base: "Ajoute {grapes|Raisin|Raisins} à ta main."
     radiant: "Chance 1\nAjoute {grapes|Raisin Radieux|Raisins Radieux} à ta main."
   classicplus-065-1:
@@ -2858,10 +2878,10 @@ cards:
     base: "Pioche {draw}. Chaque carte en jeu, dans les mains et dans les decks gagne Empilement et Perforation. Déverrouille chaque zone."
     radiant: "Pioche {draw}. Choisis toutes les cartes ou seulement les tiennes : chacune de ces cartes en jeu, dans les mains et dans les decks gagne Empilement et Perforation. Déverrouille chaque zone."
   classicplus-078:
-    from: "8a59e646-4f4c0536"
+    from: "8a59e646-76d34ee3"
     name: "Centre de Données de Claude"
-    base: "Activation : ajoute une carte générée par IA au hasard à ta main. Son coût est de ({setCost})."
-    radiant: "Activation : ajoute une carte Radieuse générée par IA au hasard à ta main. Son coût est de ({setCost})."
+    base: "Durabilité 3\nActivation : ajoute une carte générée par IA au hasard à ta main. Son coût est de ({setCost})."
+    radiant: "Durabilité 4\nActivation : ajoute une carte Radieuse générée par IA au hasard à ta main. Son coût est de ({setCost})."
   classicplus-t-ai-01:
     from: "2b3f1db5-b8c39993"
     name: "Assistant Serviable"
@@ -2966,20 +2986,20 @@ cards:
     previews:
       "Ascent level": "niveau d'Ascension"
   meditative-009:
-    from: "b64ab754-220cdc85"
+    from: "b64ab754-fb986fcf"
     name: "Déclaration Commune"
-    base: "Aura : tes effets « Au début du tour » et « À la fin du tour » se déclenchent {extra|fois de plus|fois de plus}.\nActivation : découvre une carte avec un effet « Au début du tour » ou « À la fin du tour »."
-    radiant: "Aura : tes effets « Au début du tour » et « À la fin du tour » se déclenchent {extra|fois de plus|fois de plus}.\nActivation : découvre une carte avec un effet « Au début du tour » ou « À la fin du tour »."
+    base: "Friable 3\nAura : tes effets « Au début du tour » et « À la fin du tour » se déclenchent {extra|fois de plus|fois de plus}.\nActivation : découvre une carte avec un effet « Au début du tour » ou « À la fin du tour »."
+    radiant: "Friable 5\nAura : tes effets « Au début du tour » et « À la fin du tour » se déclenchent {extra|fois de plus|fois de plus}.\nActivation : découvre une carte avec un effet « Au début du tour » ou « À la fin du tour »."
   meditative-010:
-    from: "117d33e1-015467d5"
+    from: "117d33e1-aa0a4fb3"
     name: "Double Comptage"
-    base: "Aura : tes effets de Cri de guerre et de Râle d'agonie se déclenchent {extra|fois de plus|fois de plus}.\nActivation : découvre une carte avec Cri de guerre ou Râle d'agonie."
-    radiant: "Aura : tes effets de Cri de guerre et de Râle d'agonie se déclenchent {extra|fois de plus|fois de plus}.\nActivation : découvre une carte avec Cri de guerre ou Râle d'agonie."
+    base: "Friable 3\nAura : tes effets de Cri de guerre et de Râle d'agonie se déclenchent {extra|fois de plus|fois de plus}.\nActivation : découvre une carte avec Cri de guerre ou Râle d'agonie."
+    radiant: "Friable 5\nAura : tes effets de Cri de guerre et de Râle d'agonie se déclenchent {extra|fois de plus|fois de plus}.\nActivation : découvre une carte avec Cri de guerre ou Râle d'agonie."
   meditative-011:
-    from: "ded82f9d-b1ab4216"
+    from: "ded82f9d-40d5b846"
     name: "Doublé du Jour"
-    base: "Échangeable, Indestructible\nAura : la première carte que tu joues à chaque tour ajoute une copie d'elle-même à ta main. La copie n'est pas Radieuse et coûte ({setCost})."
-    radiant: "Échangeable, Indestructible\nAura : la première carte que tu joues à chaque tour ajoute une copie Radieuse d'elle-même à ta main. Son coût est de ({setCost})."
+    base: "Échangeable, Friable 3\nAura : la première carte que tu joues à chaque tour ajoute une copie d'elle-même à ta main. La copie n'est pas Radieuse et coûte ({setCost})."
+    radiant: "Échangeable, Friable 5\nAura : la première carte que tu joues à chaque tour ajoute une copie Radieuse d'elle-même à ta main. Son coût est de ({setCost})."
     previews:
       "The first card you play each turn": "la première carte que tu joues à chaque tour"
   meditative-012:
@@ -3133,10 +3153,10 @@ cards:
     base: "Lancé à la pioche : ajoute une carte Radieuse au hasard à ta main. Son coût augmente de ({surcharge})."
     radiant: "Lancé à la pioche : ajoute une carte Radieuse au hasard à ta main. Son coût est de ({setCost})."
   meditative-038:
-    from: "854167cc-3e66b1b4"
+    from: "854167cc-35917728"
     name: "Imprimante à H1B"
-    base: "Au début du tour : ajoute une carte KY ou Chine Radieuse au hasard à ta main."
-    radiant: "Au début du tour : ajoute une carte KY ou Chine Radieuse au hasard à ta main. Son coût est de ({setCost})."
+    base: "Friable 3\nAu début du tour : ajoute une carte KY ou Chine Radieuse au hasard à ta main."
+    radiant: "Friable 5\nAu début du tour : ajoute une carte KY ou Chine Radieuse au hasard à ta main. Son coût est de ({setCost})."
   meditative-039:
     from: "57ed7d51-a895235d"
     name: "Accro au 赌石"
@@ -3196,10 +3216,10 @@ cards:
     base: "Ajoute X Rochers Propices à ta main. Pioche {draw}."
     radiant: "Ajoute X Rochers Propices Radieux à ta main. Pioche {draw}."
   meditative-044:
-    from: "c8d4525e-6ea23fd3"
+    from: "c8d4525e-34a111c2"
     name: "Puits de Jade Chinois"
-    base: "Activation : ajoute un Rocher Propice à ta main."
-    radiant: "Activation : ajoute un Rocher Propice Radieux à ta main."
+    base: "Durabilité 3\nActivation : ajoute un Rocher Propice à ta main."
+    radiant: "Durabilité 4\nActivation : ajoute un Rocher Propice Radieux à ta main."
   meditative-045:
     from: "7b92ad63-991b3a7b"
     name: "Briseur de Savoir"
@@ -3266,10 +3286,10 @@ cards:
     base: "Échangeable\nRends non Radieuse une carte Radieuse en jeu ou dans ta main. La prochaine carte que tu joues ce tour devient Radieuse."
     radiant: "Échangeable\nRends non Radieuse chaque carte ennemie en jeu. La prochaine carte que tu joues ce tour devient Radieuse."
   meditative-054:
-    from: "b79f7216-8acbed7e"
+    from: "b79f7216-4c219850"
     name: "Machine à Fric"
-    base: "Cri de guerre : choix des armes : imprime La Pièce ou imprime des Jetons Héros de guerre.\nÀ la fin du tour : mélange la carte imprimée dans les deux decks. Lance une pièce pour la tienne : sur face, mets-la dans ta main à la place."
-    radiant: "Chance 1\nCri de guerre : choix des armes : imprime La Pièce Radieux ou imprime des Jetons Héros de guerre Radieux.\nÀ la fin du tour : mélange la carte imprimée dans les deux decks. Lance une pièce pour la tienne : sur face, mets-la dans ta main à la place."
+    base: "Friable 3\nCri de guerre : choix des armes : imprime La Pièce ou imprime des Jetons Héros de guerre.\nÀ la fin du tour : mélange la carte imprimée dans les deux decks. Lance une pièce pour la tienne : sur face, mets-la dans ta main à la place."
+    radiant: "Chance 1, Friable 5\nCri de guerre : choix des armes : imprime La Pièce Radieux ou imprime des Jetons Héros de guerre Radieux.\nÀ la fin du tour : mélange la carte imprimée dans les deux decks. Lance une pièce pour la tienne : sur face, mets-la dans ta main à la place."
     previews:
       "the printed card": "la carte imprimée"
   meditative-055:
@@ -4519,10 +4539,10 @@ cards:
     base: "Ajoute {cards|Pièce d'astronef au hasard|Pièces d'astronef au hasard} à ta main."
     radiant: "Ajoute {cards|Pièce d'astronef Radieuse au hasard|Pièces d'astronef Radieuses au hasard} à ta main."
   stinkyscape-125:
-    from: "81380472-8bb408ec"
+    from: "81380472-2e277cd4"
     name: "Propagande de Course Spatiale de Jlockeed"
-    base: "Au début du tour : le coût d'une Pièce d'astronef au hasard dans ta main diminue de ({discount}). Si tu n'en as pas, ajoute une Pièce d'astronef au hasard à ta main."
-    radiant: "Au début du tour : le coût d'une Pièce d'astronef au hasard dans ta main diminue de ({discount}). Si tu n'en as pas, ajoute une Pièce d'astronef Radieuse au hasard à ta main."
+    base: "Friable 3\nAu début du tour : le coût d'une Pièce d'astronef au hasard dans ta main diminue de ({discount}). Si tu n'en as pas, ajoute une Pièce d'astronef au hasard à ta main."
+    radiant: "Friable 5\nAu début du tour : le coût d'une Pièce d'astronef au hasard dans ta main diminue de ({discount}). Si tu n'en as pas, ajoute une Pièce d'astronef Radieuse au hasard à ta main."
   stinkyscape-126:
     from: "153ba9ae-00f84e4d"
     name: "Lobbying Permanent de Jlockeed"
@@ -5010,10 +5030,10 @@ cards:
     base: "Bouclier divin"
     radiant: "Bouclier divin"
   traininggrounds-007:
-    from: "e182bbe4-a9a1e42a"
+    from: "e182bbe4-0d3f2a8f"
     name: "Élue de la Lune"
-    base: "Provocation, Armure 3"
-    radiant: "Provocation, Armure 6"
+    base: "Provocation, Armure 2"
+    radiant: "Provocation, Armure 4"
   traininggrounds-008:
     from: "7ed9a273-6a00f6a5"
     name: "Cogneur"
@@ -5068,15 +5088,15 @@ cards:
     base: "Perforation\nAprès avoir invoqué une Unité, inflige {damage|dégât|dégâts} à un ennemi au hasard."
     radiant: "Perforation\nAprès avoir invoqué une Unité, inflige {damage|dégât|dégâts} à un ennemi au hasard."
   traininggrounds-019:
-    from: "6c2ae479-df095afb"
+    from: "6c2ae479-8781ba57"
     name: "Rations Supplémentaires"
-    base: "Au début du tour : pioche {draw}."
-    radiant: "Au début du tour : pioche {draw}. Leur coût diminue de ({discount})."
+    base: "Friable 3\nAu début du tour : pioche {draw}."
+    radiant: "Friable 5\nAu début du tour : pioche {draw}. Leur coût diminue de ({discount})."
   traininggrounds-020:
-    from: "a7614467-0710170a"
+    from: "a7614467-e1b31ab2"
     name: "Affiches de Recrutement"
-    base: "Au début du tour : ajoute une carte Terrains d'entraînement au hasard à ta main."
-    radiant: "Au début du tour : ajoute une carte Terrains d'entraînement Radieuse au hasard à ta main."
+    base: "Friable 3\nAu début du tour : ajoute une carte Terrains d'entraînement au hasard à ta main."
+    radiant: "Friable 5\nAu début du tour : ajoute une carte Terrains d'entraînement Radieuse au hasard à ta main."
   traininggrounds-021:
     from: "795fa44d-5716b163"
     name: "Totem Langue de Feu"
@@ -5600,10 +5620,10 @@ cards:
     base: "Colossal\nCri de guerre : Surcharge ({mana}).\nEn sommeil pendant {dormant|tour|tours}.\nAu réveil : gagne un mana infini et pioche {draw}."
     radiant: "Colossal\nCri de guerre : Surcharge ({mana}).\nEn sommeil pendant {dormant|tour|tours}.\nAu réveil : gagne un mana infini et pioche {draw}."
   stinkyscapeplus-057:
-    from: "edfa7a2c-a3bc302b"
+    from: "edfa7a2c-51ab57ec"
     name: "Tisseur Phasique"
-    base: "Activation : ajoute un Tissu Phasique Radieux à ta main."
-    radiant: "Activation : ajoute un Tissu Phasique Radieux à ta main. Son coût est de ({setCost})."
+    base: "Durabilité 3\nActivation : ajoute un Tissu Phasique Radieux à ta main."
+    radiant: "Durabilité 4\nActivation : ajoute un Tissu Phasique Radieux à ta main. Son coût est de ({setCost})."
   stinkyscapeplus-058:
     from: "47a3cf5f-33bca859"
     name: "Convoyeur Phasique"
@@ -5923,10 +5943,10 @@ cards:
     base: "Sacrifice 1, Furie des vents, À distance, Armure 3\nSes dégâts infligent Brûlure."
     radiant: "Sacrifice 1, Ruée, Furie des vents, À distance, Armure 6\nSes dégâts infligent Brûlure."
   stinkyscapeplus-114:
-    from: "7ff842ee-e144b497"
+    from: "7ff842ee-998d4f8f"
     name: "Règne"
-    base: "Sacrifice 1, Furie des vents, À distance, Enchaînement, Armure 5\nSes dégâts infligent Brûlure."
-    radiant: "Sacrifice 1, Ruée, Furie des vents, À distance, Enchaînement, Armure 10\nSes dégâts infligent Brûlure."
+    base: "Sacrifice 1, Furie des vents, À distance, Enchaînement, Armure 4\nSes dégâts infligent Brûlure."
+    radiant: "Sacrifice 1, Ruée, Furie des vents, À distance, Enchaînement, Armure 8\nSes dégâts infligent Brûlure."
   stinkyscapeplus-115:
     from: "3c3eb8d7-f80f08b5"
     name: "Fusée"
@@ -6000,25 +6020,25 @@ cards:
     base: "Sacrifice 1, Ne peut pas attaquer, Ne peut pas défendre\nActivation : choisis une case ennemie. Inflige {damage} dégâts avec Perforation à toutes les Unités sur la ligne entre cette carte et cette case."
     radiant: "Sacrifice 1, Ne peut pas attaquer, Ne peut pas défendre\nActivation : choisis une case ennemie. Inflige {damage} dégâts avec Enchaînement et Perforation à toutes les Unités sur la ligne entre cette carte et cette case."
   stinkyscapeplus-128:
-    from: "f31a9116-7fae9e3b"
+    from: "f31a9116-b4b0b107"
     name: "Reconstructeur Additif"
-    base: "Au début du tour : ajoute une carte au hasard à ta main parmi Dague, Masse, Fusée, Horizon et Rampant."
-    radiant: "Au début du tour : ajoute une carte Radieuse au hasard à ta main parmi Dague, Masse, Fusée, Horizon et Rampant."
+    base: "Friable 3\nAu début du tour : ajoute une carte au hasard à ta main parmi Dague, Masse, Fusée, Horizon et Rampant."
+    radiant: "Friable 5\nAu début du tour : ajoute une carte Radieuse au hasard à ta main parmi Dague, Masse, Fusée, Horizon et Rampant."
   stinkyscapeplus-129:
-    from: "f0abc388-03102478"
+    from: "f0abc388-c402ea92"
     name: "Reconstructeur Multiplicatif"
-    base: "Au début du tour : ajoute une Forteresse ou un Zénith au hasard à ta main. La carte ajoutée n'a pas de Surcharge."
-    radiant: "Au début du tour : ajoute une Forteresse Radieux ou un Zénith Radieux au hasard à ta main. La carte ajoutée n'a pas de Surcharge."
+    base: "Friable 3\nAu début du tour : ajoute une Forteresse ou un Zénith au hasard à ta main. La carte ajoutée n'a pas de Surcharge."
+    radiant: "Friable 5\nAu début du tour : ajoute une Forteresse Radieux ou un Zénith Radieux au hasard à ta main. La carte ajoutée n'a pas de Surcharge."
   stinkyscapeplus-130:
-    from: "2bf51043-02bf386a"
+    from: "2bf51043-6c591490"
     name: "Reconstructeur Exponentiel"
-    base: "Au début du tour : ajoute une carte au hasard à ta main parmi Sceptre, Antéombre, Quad, Sei et Vela. Elle n'a pas de coût de Sacrifice."
-    radiant: "Au début du tour : ajoute une carte Radieuse au hasard à ta main parmi Sceptre, Antéombre, Quad, Sei et Vela. Elle n'a pas de coût de Sacrifice."
+    base: "Friable 3\nAu début du tour : ajoute une carte au hasard à ta main parmi Sceptre, Antéombre, Quad, Sei et Vela. Elle n'a pas de coût de Sacrifice."
+    radiant: "Friable 5\nAu début du tour : ajoute une carte Radieuse au hasard à ta main parmi Sceptre, Antéombre, Quad, Sei et Vela. Elle n'a pas de coût de Sacrifice."
   stinkyscapeplus-131:
-    from: "75d32cc2-c45eff83"
+    from: "75d32cc2-28c21229"
     name: "Reconstructeur Tétratif"
-    base: "Au début du tour : ajoute une carte au hasard à ta main parmi Règne, Éclipse, Oct, Omura et Corvus. Elle n'a pas de coût de Sacrifice."
-    radiant: "Au début du tour : ajoute une carte Radieuse au hasard à ta main parmi Règne, Éclipse, Oct, Omura et Corvus. Elle n'a pas de coût de Sacrifice."
+    base: "Friable 3\nAu début du tour : ajoute une carte au hasard à ta main parmi Règne, Éclipse, Oct, Omura et Corvus. Elle n'a pas de coût de Sacrifice."
+    radiant: "Friable 5\nAu début du tour : ajoute une carte Radieuse au hasard à ta main parmi Règne, Éclipse, Oct, Omura et Corvus. Elle n'a pas de coût de Sacrifice."
   stinkyscapeplus-132:
     from: "1ece6637-a1e8a89b"
     name: "Grande Théorie du Trombone II"
@@ -6050,10 +6070,10 @@ cards:
     base: "Sacrifice 1, Ruée, Furie des vents, Vol, À distance, Armure 3\nSes dégâts infligent Brûlure."
     radiant: "Sacrifice 1, Ruée, Furie des vents, Vol, À distance, Perforation, Armure 6\nSes dégâts infligent Brûlure."
   stinkyscapeplus-133-5:
-    from: "262b433c-d9e4026d"
+    from: "262b433c-b335b339"
     name: "Règnéclipse"
-    base: "Sacrifice 1, Ruée, Furie des vents, Vol, À distance, Enchaînement, Armure 5\nSes dégâts infligent Brûlure."
-    radiant: "Sacrifice 1, Ruée, Furie des vents, Vol, À distance, Perforation, Enchaînement, Armure 10\nSes dégâts infligent Brûlure."
+    base: "Sacrifice 1, Ruée, Furie des vents, Vol, À distance, Enchaînement, Armure 4\nSes dégâts infligent Brûlure."
+    radiant: "Sacrifice 1, Ruée, Furie des vents, Vol, À distance, Perforation, Enchaînement, Armure 8\nSes dégâts infligent Brûlure."
   stinkyscapeplus-134:
     from: "c07fe66d-c1f09f71"
     name: "Panier de Rampants"
@@ -7439,10 +7459,10 @@ cards:
     base: "Ajoute à ta main des copies de {cards|carte au hasard|cartes au hasard} du cimetière de ton adversaire."
     radiant: "Ajoute à ta main des copies Radieuses de {cards|carte au hasard|cartes au hasard} du cimetière de ton adversaire."
   felinorsvshumans-164:
-    from: "5afa2bfc-e552c452"
+    from: "5afa2bfc-7c6effca"
     name: "Plagié : Bibliothèque Clandestine"
-    base: "Au début du tour : ajoute à ta main une copie d'une carte au hasard que ton adversaire a jouée au tour précédent."
-    radiant: "Au début du tour : ajoute à ta main {copies|copie|copies} d'une carte au hasard que ton adversaire a jouée au tour précédent."
+    base: "Friable 3\nAu début du tour : ajoute à ta main une copie d'une carte au hasard que ton adversaire a jouée au tour précédent."
+    radiant: "Friable 5\nAu début du tour : ajoute à ta main {copies|copie|copies} d'une carte au hasard que ton adversaire a jouée au tour précédent."
     previews:
       "a random card your opponent played last turn": "une carte au hasard que ton adversaire a jouée au tour précédent"
   felinorsvshumans-165:
@@ -8590,10 +8610,10 @@ cards:
     base: "Durabilité 3\nActivation : tes Unités gagnent Ruée et sont immunisées ce tour."
     radiant: "Durabilité 3\nActivation : tes Unités gagnent Charge et sont immunisées ce tour."
   vainglorious-109:
-    from: "f71f400a-5a8245f7"
+    from: "f71f400a-558e358f"
     name: "GIGAcorp Super Maléfique"
-    base: "Colossale\nTant que cette carte est dans ta main : quand tu gagnes une ressource autre que du mana, cette carte coûte ({discount}) de moins.\nActivation : invoque {units|Unité Vainglorious au hasard|Unités Vainglorious au hasard}."
-    radiant: "Colossale\nTant que cette carte est dans ta main : quand tu gagnes une ressource autre que du mana, cette carte coûte ({discount}) de moins.\nActivation : invoque {units|Unité Vainglorious Radieuse au hasard|Unités Vainglorious Radieuses au hasard}."
+    base: "Échangeable, Colossale\nTant que cette carte est dans ta main : quand tu gagnes une ressource autre que du mana, cette carte coûte ({discount}) de moins.\nActivation : invoque {units|Unité Vainglorious au hasard|Unités Vainglorious au hasard}."
+    radiant: "Échangeable, Colossale\nTant que cette carte est dans ta main : quand tu gagnes une ressource autre que du mana, cette carte coûte ({discount}) de moins.\nActivation : invoque {units|Unité Vainglorious Radieuse au hasard|Unités Vainglorious Radieuses au hasard}."
   vainglorious-110:
     from: "c4b58d0a-009cf23d"
     name: "Coup de Force du Baron"
@@ -8918,10 +8938,10 @@ cards:
     base: "Invoque une Unité au hasard de Verrou de rôle : Mid et une de Verrou de rôle : Support, et déclenche leurs Cris de guerre. Quand l'une meurt, l'autre meurt."
     radiant: "Invoque une Unité Radieuse au hasard de Verrou de rôle : Mid et une de Verrou de rôle : Support, et déclenche leurs Cris de guerre. Quand l'une meurt, l'autre meurt."
   vainglorious-170:
-    from: "d05869a0-cb96da71"
+    from: "d05869a0-2574c0ec"
     name: "Accros au Gacha Anonymes"
-    base: "Activation : ajoute une carte au hasard fondée sur la chance à ta main. Donne-lui Désenchanter et, sur un lancer de pièce, Chance +{lucky}."
-    radiant: "Activation : ajoute une carte au hasard fondée sur la chance à ta main. Donne-lui Désenchanter et, sur un lancer de pièce, Chance +1 à +{mostLucky}."
+    base: "Durabilité 3\nActivation : ajoute une carte au hasard fondée sur la chance à ta main. Donne-lui Désenchanter et, sur un lancer de pièce, Chance +{lucky}."
+    radiant: "Durabilité 4\nActivation : ajoute une carte au hasard fondée sur la chance à ta main. Donne-lui Désenchanter et, sur un lancer de pièce, Chance +1 à +{mostLucky}."
   vainglorious-171:
     from: "e39aee48-831ca0fe"
     name: "Tirage Grossier"
@@ -9124,17 +9144,17 @@ cards:
     previews:
       "Up to 5 times a turn": "jusqu'à 5 fois par tour"
   vainglorious-201:
-    from: "40a7955a-86b8c0fc"
+    from: "40a7955a-d71a43d9"
     name: "Apprendre à Épeler"
-    base: "Chaque fois que tes Sorts ont détruit {kills} Unités de plus, gagne Dégâts des sorts +{spellDamage}.\nActivation : ajoute à ta main un Sort au hasard qui inflige des dégâts."
-    radiant: "Chaque fois que tes Sorts ont détruit {kills} Unités de plus, gagne Dégâts des sorts +{spellDamage}.\nActivation : ajoute à ta main un Sort Radieux au hasard qui inflige des dégâts."
+    base: "Durabilité 3\nChaque fois que tes Sorts ont détruit {kills} Unités de plus, gagne Dégâts des sorts +{spellDamage}.\nActivation : ajoute à ta main un Sort au hasard qui inflige des dégâts."
+    radiant: "Durabilité 4\nChaque fois que tes Sorts ont détruit {kills} Unités de plus, gagne Dégâts des sorts +{spellDamage}.\nActivation : ajoute à ta main un Sort Radieux au hasard qui inflige des dégâts."
     previews:
       "Each time your Spells have destroyed {kills} more Units": "Chaque fois que tes Sorts ont détruit {kills} Unités de plus"
   vainglorious-202:
-    from: "37362ecc-ec31795e"
+    from: "37362ecc-1943255b"
     name: "Presse-Papiers"
-    base: "Chaque fois que tu as détruit {kills} Unités de plus, ton camp gagne Chance +{lucky}.\nActivation : ajoute une carte au hasard fondée sur la chance à ta main."
-    radiant: "Chaque fois que tu as détruit {kills} Unités de plus, ton camp gagne Chance +{lucky}.\nActivation : ajoute une carte Radieuse au hasard fondée sur la chance à ta main."
+    base: "Durabilité 3\nChaque fois que tu as détruit {kills} Unités de plus, ton camp gagne Chance +{lucky}.\nActivation : ajoute une carte au hasard fondée sur la chance à ta main."
+    radiant: "Durabilité 4\nChaque fois que tu as détruit {kills} Unités de plus, ton camp gagne Chance +{lucky}.\nActivation : ajoute une carte Radieuse au hasard fondée sur la chance à ta main."
     previews:
       "Each time you have destroyed {kills} more Units": "Chaque fois que tu as détruit {kills} Unités de plus"
   vainglorious-203:
@@ -9243,10 +9263,10 @@ cards:
     base: "Indestructible\nActivation : invoque une Gelure et {giants|Hrimthurr|Hrimthurrs}.\nActivation : Choix des armes : transforme {cards|carte|cartes} de la main de ton adversaire en Permagel ; ou lance Vague de Froid pour ton adversaire."
     radiant: "Indestructible\nActivation : invoque une Gelure Radieux et {giants|Hrimthurr|Hrimthurrs}.\nActivation : transforme {cards|carte|cartes} de la main de ton adversaire en Permagel et lance Vague de Froid Radieux pour ton adversaire."
   vainglorious-216:
-    from: "a2f58070-aebd244e"
+    from: "a2f58070-abcbd84a"
     name: "Superscout 2000"
-    base: "Durabilité 4\nActivation : invoque une Mine Éclaireuse ou un Piège Éclaireur, au choix."
-    radiant: "Durabilité 4\nActivation : invoque une Mine Éclaireuse Radieux ou un Piège Éclaireur Radieux, au choix."
+    base: "Durabilité 4\nActivation 2 : invoque une Mine Éclaireuse ou un Piège Éclaireur, au choix."
+    radiant: "Durabilité 4\nActivation 2 : invoque une Mine Éclaireuse Radieux ou un Piège Éclaireur Radieux, au choix."
   vainglorious-217:
     from: "489b0e89-8d837742"
     name: "Archives de KY"
