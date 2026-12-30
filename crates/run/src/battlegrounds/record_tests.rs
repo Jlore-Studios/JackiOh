@@ -365,7 +365,7 @@ fn counted(lobby: &Lobby, id: &str) -> Option<(i32, i32)> {
 
 #[test]
 fn r9259001_a_unit_traded_with_the_shop_counts_once_each_way() {
-    const GIVEN: &str = "bg-group-leader";
+    const GIVEN: &str = "bg-arm-of-the-jempire";
     for clock in [false, true] {
         let mut lobby = with_hero("bg-hero-silly-silas");
         let token = lobby.field(0, "bg-runt", 1);

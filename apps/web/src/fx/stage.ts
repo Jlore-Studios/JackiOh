@@ -19,6 +19,7 @@ import {
 } from "./constants.ts";
 import { frac, tid } from "./build.ts";
 import { flavorLook, type FlavorLook } from "./flavors.ts";
+import { spellExitOf } from "./spellExit.ts";
 import { starshipBroadside } from "./starship.ts";
 import type { FxAnchor, FxCue, FxPlanEnv, FxShotCue } from "./types.ts";
 
@@ -104,11 +105,11 @@ function stageOf(event: GameEvent, c: Ctx): FxCue[] {
     ...(entry.charge === undefined ? {} : { chargeMs: entry.charge.ms }),
     ...(set ? { set: true as const } : {}),
   });
-  const conceal = (id: string, mode: "now" | "after"): FxCue => ({
+  const conceal = (id: string, mode: "now" | "after" | "under", delayMs = mode === "now" ? 0 : frac(FX_CONCEAL_AT, D)): FxCue => ({
     kind: "conceal",
     testid: id,
     mode,
-    delayMs: mode === "now" ? 0 : frac(FX_CONCEAL_AT, D),
+    delayMs,
     durationMs: FX_HOLD_MAX_MS,
   });
 
@@ -117,7 +118,10 @@ function stageOf(event: GameEvent, c: Ctx): FxCue[] {
       const paired = entry.events.some((e) => e.type === "summoned" && e.instanceId === event.instanceId);
       const at = targetFor(event, view);
       if (paired || at === null || !at.startsWith("hand-card-")) return [];
-      return [conceal(at, "after")];
+      // R10184000: a Spell's exit draws over its card (which steps under the layer) and bursts it away, so it goes at the
+      // burst, not after its own lift.
+      const exit = spellExitOf(entry, event, view, c.env);
+      return exit === null ? [conceal(at, "after")] : [conceal(at, "under", exit.startMs), conceal(at, "now", exit.burstMs)];
     }
     case "summoned": {
       const zone = targetFor(event, view);

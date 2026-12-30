@@ -219,7 +219,8 @@ describe("per-card variety within a theme", () => {
 
   it("R503 no two catalog cards of one theme share their layout, backdrop, sky, emblem and motif", () => {
     const seen = new Map<string, string>();
-    for (const card of DEFS) {
+    // R9249053: a rewrite shows its original's picture, never one of its own.
+    for (const card of DEFS.filter(({ lookOf }) => lookOf === undefined)) {
       const { base } = specsOf(card);
       const key = `${base.theme}|${signature(base)}`;
       const other = seen.get(key);

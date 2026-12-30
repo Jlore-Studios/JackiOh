@@ -11,7 +11,9 @@ import { SHIPPED_SETS, type PrintedRarity } from "@jackioh/shared";
 
 import { getAudioEngine } from "../audio/engine.ts";
 import { raysCue, tid, tunedBurst, type BurstTuning } from "../fx/build.ts";
-import type { FxCue, FxProjectileCue } from "../fx/types.ts";
+import { FX_MAX_PARTICLE_LIFE_MS } from "../fx/constants.ts";
+import { PARTICLE_PRESETS } from "../fx/presets.ts";
+import type { FxCue, FxPreset, FxProjectileCue } from "../fx/types.ts";
 import type { HapticMoment } from "../haptics/haptics.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import type { CollectionResponse, OpenedPackResponse, PackSlot, PacksResponse } from "../net/api.ts";
@@ -137,6 +139,175 @@ export const PACK_BURSTS: Readonly<Record<"Rare" | "Epic" | "Legendary" | "Mythi
   Legendary: { count: 48, power: 1.3 },
   Mythic: { count: 60, power: 1.5 },
 };
+
+/** R10190000: how fast a burst's fastest particles leave the pack (CSS px per second), and the least its largest measure. */
+export const PACK_BURST_SPEED = 1100;
+export const PACK_BURST_SIZE_PX = 40;
+
+/**
+ * R10190000: one throw of a pack's burst: the fx preset it flies as, the set's own colors over the
+ * preset's palette (hot first), and its share of the burst's count. A pack's burst is one or two throws, so lava reads beside stone and tendrils beside slime, while a new set needs
+ * only its entry here. Style only, never an asset: the colors follow `docs/art-direction/direction.json`'s
+ * `looks`, and the presets are the effects layer's own vocabulary.
+ */
+export type PackBurstThrow = { preset: FxPreset; colors: readonly string[]; count: number };
+
+/** R10190000: a pack's burst, in its set's look; `packBurstCues` throws it past the pack's edges. */
+export type PackBurst = { throws: readonly [PackBurstThrow, ...PackBurstThrow[]] };
+
+/**
+ * R10190000: every pack that opens has a burst entry: each set that ships in its own look, the
+ * global pack, the cosmetic pack and the four dungeon packs. At every intensity a burst fits the phone's
+ * particle cap (`FX_PARTICLE_CAP_MOBILE`) whole, and it sheds as every burst does (R3351000).
+ */
+export const PACK_BURST_BY_PACK: Readonly<Record<string, PackBurst>> = {
+  Core: {
+    throws: [
+      { preset: "shard", colors: ["#dff4ff", "#7cc8ff", "#2e7fd9"], count: 48 },
+      { preset: "sparkle", colors: ["#ffffff", "#c4f6ff", "#7cc8ff"], count: 35 },
+    ],
+  },
+  Classic: {
+    throws: [
+      { preset: "ember", colors: ["#ffc04d", "#ff5a1f", "#8a6a4a"], count: 45 },
+      { preset: "dust", colors: ["#d8c6a2", "#b39c77", "#8a6a4a"], count: 38 },
+    ],
+  },
+  "Classic+": {
+    throws: [
+      { preset: "fire", colors: ["#ffd24a", "#ff7a1a", "#e8401c"], count: 45 },
+      { preset: "dust", colors: ["#efe2c6", "#b39c77", "#6d6d75"], count: 38 },
+    ],
+  },
+  Meditative: {
+    throws: [
+      { preset: "crumb", colors: ["#efe6d0", "#d9c9a8", "#3a332b"], count: 48 },
+      { preset: "smoke", colors: ["#8c8c94", "#3a332b", "#c8322b"], count: 29 },
+    ],
+  },
+  "Meditative+": {
+    throws: [
+      { preset: "crumb", colors: ["#f2ead8", "#d9c9a8", "#2e2a24"], count: 48 },
+      { preset: "dust", colors: ["#efe2c6", "#4a4438", "#c8322b"], count: 29 },
+    ],
+  },
+  Stinkyscape: {
+    throws: [
+      { preset: "void", colors: ["#a26bff", "#3d1f66", "#1a0f2e"], count: 45 },
+      { preset: "poison", colors: ["#86dd6e", "#4fae4a", "#8a5cc2"], count: 38 },
+    ],
+  },
+  "Training Grounds": {
+    throws: [
+      { preset: "crumb", colors: ["#d9a066", "#a86b32", "#7a4a22"], count: 45 },
+      { preset: "leaf", colors: ["#e0c34a", "#7cc843", "#3f8f2a"], count: 32 },
+    ],
+  },
+  "Stinkyscape+": {
+    throws: [
+      { preset: "circuit", colors: ["#e8fdff", "#5ef0ff", "#38ff9c"], count: 45 },
+      { preset: "spark", colors: ["#ffffff", "#fff0c0", "#5ef0ff"], count: 32 },
+    ],
+  },
+  "Felinors vs Humans": {
+    throws: [
+      { preset: "fire", colors: ["#ffd24a", "#ff9a2e", "#e8401c"], count: 45 },
+      { preset: "frost", colors: ["#c4f6ff", "#7fb2ff", "#2e4a7a"], count: 35 },
+    ],
+  },
+  "Stinkyscape++": {
+    throws: [
+      { preset: "shard", colors: ["#efe6ff", "#a26bff", "#63d2ff"], count: 48 },
+      { preset: "prismatic", colors: ["#c28bff", "#6bc7ff", "#ff7aa8"], count: 35 },
+    ],
+  },
+  Vainglorious: {
+    throws: [
+      { preset: "fire", colors: ["#ffc04d", "#ff7a1a", "#c8322b"], count: 45 },
+      { preset: "shard", colors: ["#c4f6ff", "#5ef0ff", "#2e7fd9"], count: 35 },
+    ],
+  },
+  "Vainglorious+": {
+    throws: [
+      { preset: "ember", colors: ["#ff9a2e", "#ff5a1f", "#7a1f2b"], count: 45 },
+      { preset: "shard", colors: ["#c4f6ff", "#63d2ff", "#1f3a5f"], count: 35 },
+    ],
+  },
+  [GLOBAL_PACK_NAME]: {
+    throws: [
+      { preset: "prismatic", colors: ["#ecd6ff", "#b784ff", "#63d2ff"], count: 48 },
+      { preset: "sparkle", colors: ["#ffffff", "#ecd6ff", "#7c52ff"], count: 35 },
+    ],
+  },
+  [COSMETIC_PACK]: {
+    throws: [
+      { preset: "confetti", colors: ["#ffc2e6", "#ff8ad0", "#a04880"], count: 48 },
+      { preset: "sparkle", colors: ["#ffffff", "#ffc2e6", "#ff8ad0"], count: 35 },
+    ],
+  },
+  [DUNGEON_ENEMY_PACK]: {
+    throws: [
+      { preset: "blood", colors: ["#ff8a96", "#d4142f", "#8f0a1f"], count: 45 },
+      { preset: "ember", colors: ["#ffe08a", "#ff9a2e", "#ff5a1f"], count: 35 },
+    ],
+  },
+  [DUNGEON_BOSS_PACK]: {
+    throws: [
+      { preset: "gold", colors: ["#ffd54a", "#e0a800", "#c8322b"], count: 48 },
+      { preset: "fire", colors: ["#fff3b0", "#ffc04d", "#e8401c"], count: 38 },
+    ],
+  },
+  [DUNGEON_RANDOM_PACK]: {
+    throws: [
+      { preset: "frost", colors: ["#c4f6ff", "#5fb6ff", "#2e7fd9"], count: 45 },
+      { preset: "sparkle", colors: ["#ffffff", "#c4f6ff", "#5fb6ff"], count: 32 },
+    ],
+  },
+  [DUNGEON_FILTER_PACK]: {
+    throws: [
+      { preset: "dust", colors: ["#efe2c6", "#b39c77", "#8a6a4a"], count: 45 },
+      { preset: "gold", colors: ["#fff4c2", "#ffd54a", "#e0a800"], count: 32 },
+    ],
+  },
+};
+
+/** R10190000: the ids of every pack that opens: each set that ships, the global, cosmetic and dungeon packs. */
+export function burstPacks(): string[] {
+  return [GLOBAL_PACK_NAME, ...SHIPPED_SETS, COSMETIC_PACK, DUNGEON_ENEMY_PACK, DUNGEON_BOSS_PACK, DUNGEON_RANDOM_PACK, DUNGEON_FILTER_PACK];
+}
+
+/** R10190000: the part of a pack object that swells, so a burst anchored to it starts from the swollen pack's edge. */
+export function packWrapTestid(testid: string): string {
+  return `${testid}-wrap`;
+}
+
+/**
+ * R10190000: when in a tear of `tearMs` its burst is thrown: as the swollen pack gives way, and early enough that
+ * the longest-lived particle is out by the time the last card lands.
+ */
+export function packBurstDelayMs(tearMs: number): number {
+  return Math.max(0, tearMs + PACK_DEAL_MS - FX_MAX_PARTICLE_LIFE_MS);
+}
+
+/**
+ * R10190000: a pack's burst for its tear of `tearMs`: one throw per entry, outward from the edge of the swollen pack
+ * (`ring`), every preset brought up to one speed and one least size, so slow slime clears the pack as shards do.
+ * Empty when the pack has no entry; the coverage test fails on one, so a new set needs only its entry above.
+ */
+export function packBurstCues(pack: string, testid: string, intensity: number, tearMs: number): FxCue[] {
+  const burst = PACK_BURST_BY_PACK[pack];
+  if (burst === undefined) return [];
+  const at = tid(packWrapTestid(testid));
+  const delayMs = packBurstDelayMs(tearMs);
+  return burst.throws.map((thrown) => {
+    const { speed, size } = PARTICLE_PRESETS[thrown.preset];
+    return {
+      ...tunedBurst(intensity, thrown.preset, at, "ring", delayMs, { count: thrown.count, power: PACK_BURST_SPEED / speed[1] }),
+      scale: Math.max(1, PACK_BURST_SIZE_PX / size[1]),
+      colors: thrown.colors,
+    };
+  });
+}
 
 export const packTestid = {
   panel: "packs-panel",

@@ -4086,6 +4086,29 @@ const BATTLEGROUNDS: &[SpecRow] = &[
     row("67", "Masochism Unmasked", c(1), T::FieldTrap, &[], R::Rare, NO_STATS, NO_STATS),
     row("68", "Plagiarized: Core Dump", c(1), T::FieldTrap, &[G::Plagiarized], R::Epic, NO_STATS, NO_STATS),
     row("69", "Pocket Peptides", c(1), T::Trap, &[], R::Common, NO_STATS, NO_STATS),
+    row("70", "Medina Outfitter", c(1), T::Unit, &[G::Human], R::Common, st(2, 3), st(4, 6)),
+    row("71", "Life Mage", c(1), T::Unit, &[G::Human], R::Common, st(2, 4), st(4, 8)),
+    row("72", "Tutorial Master", c(5), T::Unit, &[G::Human], R::Legendary, st(3, 7), st(6, 14)),
+    row("73", "Commander of the Guard", c(3), T::Unit, &[G::Human], R::Epic, st(5, 8), st(10, 16)),
+    row("74", "Old-Timer Catboy", c(2), T::Unit, &[G::Felinor], R::Common, st(3, 2), st(6, 4)),
+    row("75", "Make-a-Wish Felinor", c(1), T::Unit, &[G::Felinor], R::Common, st(2, 3), st(4, 6)),
+    row("76", "Big Felinor", c(4), T::Unit, &[G::Felinor], R::Rare, st(4, 12), st(8, 24)),
+    row("77", "Plagiarized: Ouroboros Engine", c(2), T::Unit, &[G::Plagiarized], R::Epic, st(3, 4), st(6, 8)),
+    row(
+        "78",
+        "Jlockeed's Spacerace Propaganda",
+        c(3),
+        T::FieldSpell,
+        &[G::Jlockeed],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("79", "Anchor", c(4), T::Unit, &[G::Fleet], R::Common, st(3, 8), st(6, 16)),
+    row("80", "Prem Panther", c(3), T::Unit, &[G::Beast], R::Rare, st(3, 5), st(6, 10)),
+    row("81", "Lane Eater", c(3), T::Unit, &[G::Beast], R::Common, st(3, 4), st(6, 8)),
+    row("82", "Grumpjaw", c(4), T::Unit, &[G::Beast], R::Legendary, st(3, 6), st(6, 12)),
+    row("83", "The Kraken", c(4), T::Unit, &[G::Beast], R::Epic, st(8, 14), st(16, 28)),
 ];
 
 /// §8.19, `JackiOh_VaingloriousPlus_Cards.md` (R9663000).
@@ -4727,7 +4750,8 @@ mod r1178000_every_meditative_plus_entry_equals_its_fixture_row_while_the_set_is
         assert!(names.contains(&"Dogpile"));
         let others: Vec<&str> = entries()
             .into_iter()
-            .filter(|entry| entry.set != SetName::MeditativePlus && !entry.token)
+            // R9249053: a Battlegrounds rewrite shares its original's name.
+            .filter(|entry| entry.set != SetName::MeditativePlus && !entry.token && entry.look_of.is_none())
             .map(|entry| entry.name.as_str())
             .collect();
         let clashes: Vec<&&str> = names.iter().filter(|name| others.contains(name)).collect();
@@ -5568,6 +5592,8 @@ mod the_jlockeed_tag_spec_5_8_r278_b2_4 {
         assert_eq!(
             tagged,
             strings(&[
+                // R9249053: the rewrite of S's #125 has its name, and the tag with it.
+                "battlegrounds-078",
                 "classic-004",
                 "classicplus-048",
                 "classicplus-051",

@@ -120,6 +120,7 @@ import {
   holdsToFlip,
   legendaryFlareCues,
   moteCues,
+  packBurstCues,
   packName,
   packProgress,
   packTestid,
@@ -474,6 +475,10 @@ export function PackScene({
       const duration = PACK_TEAR_MS * (1 - from);
       playTearFinish(from);
       sharedHaptics().moment("packTearCommit");
+      // R10190000: the burst answers the tear, in the pack's own look, past its edges. Skip, haul
+      // and reduced paths never reach a commit, so they play nothing, and a Reveal all mid-tear takes away the
+      // pack the burst is anchored to; Low graphics holds intensity off (`fxOn` false), as R5128000 asks.
+      if (fxOn && pack !== null) director.current?.play(packBurstCues(pack, packTestid.object, intensity, duration));
       if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
       setTearDurationMs(duration);
       setTearProgress(1);
@@ -483,7 +488,7 @@ export function PackScene({
         setTearPhase("waiting");
       }, duration);
     },
-    [onTear, reduced],
+    [fxOn, intensity, onTear, pack, reduced],
   );
 
   // An answer still gets the accessible canned tear once the pack has rested (R10189000); an in-flight tracked tear
@@ -508,7 +513,11 @@ export function PackScene({
   // all has openings to show: a tear under way over them goes on.
   useEffect(() => {
     if (error === null || opened !== null) return;
-    if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
+    if (finishTimer.current !== null) {
+      window.clearTimeout(finishTimer.current);
+      // R10190000: a tear refused before it ends is taken back, its burst with it.
+      director.current?.clear();
+    }
     finishTimer.current = null;
     drag.current = null;
     feedbackStep.current = 0;
@@ -1008,8 +1017,12 @@ export function PackScene({
     }
     if (error !== null) resetTear();
     suppressClick.current = false;
-    if (placed) finishTear(0, true);
-    else place(false);
+    if (placed) {
+      // R10189000: a tap past a refusal is the retry's spend, as a drag past its threshold is: it
+      // tears under the finger like the first, so the refusal hides for the tear (`retrying`).
+      if (error !== null && opened === null) setRetrying(true);
+      finishTear(0, true);
+    } else place(false);
   };
 
   const visualPhase = resealed
@@ -1114,6 +1127,7 @@ export function PackScene({
               state={objectState}
               tearProgress={visibleProgress}
               tearDurationMs={tearDurationMs}
+              tearFrom={1 - tearDurationMs / PACK_TEAR_MS}
               testid={packTestid.object}
               glow={shownBest}
             >

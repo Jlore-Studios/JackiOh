@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use jackioh_engine::effects::buff::{candidates_beside, skirmish_pool_keywords};
 use jackioh_engine::layers::grants_flexible;
 use jackioh_engine::rng::Rng;
-use jackioh_engine::wire::{Keyword, has_keyword};
+use jackioh_engine::wire::{Keyword, KeywordKind, has_keyword};
 
 use super::combat::WarbandCast;
 use super::content::{
@@ -121,8 +121,9 @@ impl<'a> Table<'a> {
     pub(super) fn fire(&mut self, seat: usize, on: BgTrigger, event: Option<u32>) {
         let own = self.seat(seat);
         let mut sources: Vec<Source> = Vec::new();
+        let hears = |uid: u32| event != Some(uid) || on == BgTrigger::Ate;
         for unit in standing(self.content, own) {
-            if unit.dormant == 0 && event != Some(unit.uid) {
+            if unit.dormant == 0 && hears(unit.uid) {
                 sources.push(Source::Unit(unit.uid));
             }
         }
@@ -463,9 +464,18 @@ impl<'a> Table<'a> {
                 health,
             } => self.seat_mut(seat).standing.push(BgStanding {
                 tribe: *tribe,
+                also: Vec::new(),
                 attack: *attack,
                 health: *health,
             }),
+            BgEffect::StandingAs { to, attack, health } => {
+                for uid in self.drawn(scene, to) {
+                    self.stand_as(seat, uid, *attack, *health);
+                }
+            }
+            BgEffect::GrowStarship { attack, health } => {
+                self.grow_starship(seat, *attack, *health);
+            }
             BgEffect::NextCombat { effects } => {
                 self.seat_mut(seat).next_combat.extend(effects.iter().cloned());
             }
@@ -618,6 +628,16 @@ impl<'a> Table<'a> {
                             radiant: meal.radiant,
                         });
                     }
+                    self.fire(seat, BgTrigger::Ate, Some(eater));
+                }
+            }
+            BgEffect::EatInShop { n } => {
+                let eater = match scene.source {
+                    Source::Unit(uid) => Some(uid),
+                    _ => scene.target,
+                };
+                if let Some(eater) = eater {
+                    self.eat_in_shop(seat, eater, *n);
                 }
             }
             BgEffect::TriggerCry { to, times } => {
@@ -916,6 +936,10 @@ fn printed_tribes(content: &BgContent, card: &BgCard) -> Vec<BgTribe> {
             }
         }
     }
+    // R9965004: a Unit that gained Starship Piece is a ship's part as its Fleet is.
+    if has_keyword(&card.keywords, KeywordKind::StarshipPiece) && !tribes.contains(&BgTribe::Fleet) {
+        tribes.push(BgTribe::Fleet);
+    }
     tribes
 }
 
@@ -951,7 +975,7 @@ pub(super) fn keywords_of(content: &BgContent, card: &BgCard) -> Vec<Keyword> {
 }
 
 #[cfg(test)]
-pub(super) fn shows(content: &BgContent, card: &BgCard, keyword: jackioh_engine::wire::KeywordKind) -> bool {
+pub(super) fn shows(content: &BgContent, card: &BgCard, keyword: KeywordKind) -> bool {
     has_keyword(&keywords_of(content, card), keyword)
 }
 
