@@ -217,6 +217,8 @@ const CASES: { readonly [K in FxDomCue["kind"]]: readonly Extract<FxDomCue, { ki
   doctrine: (["land", "sea", "air", "space"] as const).map((doctrine) => ({ kind: "doctrine", doctrine, text: "Space Doctrine", tint: TINT, at: card, delayMs: 0, durationMs: 1100 })),
   wreck: [{ kind: "wreck", art: "data:,", at: card, breakMs: 210, turn: 24, delayMs: 0, durationMs: 1150 }],
   scorch: [{ kind: "scorch", at: card, delayMs: 0, durationMs: 885 }],
+  // R10184000: a Spell's exit over its card (dropped or not), or card-sized at a hand of backs.
+  spellExit: (["card", "hand", "drop"] as const).map((form) => ({ kind: "spellExit", at: card, form, tint: TINT, delayMs: 0, durationMs: 280 })),
   figure: [
     ...FX_FIGURES.flatMap((figure) => [
       { kind: "figure" as const, figure, at: card, tint: TINT, delayMs: 0, durationMs: 700 },

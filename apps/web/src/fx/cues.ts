@@ -40,6 +40,7 @@ import { planTerminus, planTerminusFollow } from "./terminus/index.ts";
 import { planWin } from "./wins/index.ts";
 import { shiftCues } from "./terminus/build.ts";
 import { causeOf, linkOf, sourceAnchor } from "./source.ts";
+import { spellExitCues, spellExitOf } from "./spellExit.ts";
 import { planStarship } from "./starship.ts";
 import { shotCue } from "./stage.ts";
 import { entranceCues, entranceEchoMs, entranceLandMs } from "./takeover.ts";
@@ -58,8 +59,7 @@ import {
   FX_FLAVOR_LIVE,
   FX_FLAVOR_VOLLEY_MAX,
   FX_FLICKER_RETURN_AT,
-  FX_FOG_HIT_FROM,
-  FX_FOG_HIT_TO,
+  FX_FOG_HIT_AT,
   FX_FOG_TAIL_MS,
   FX_HANDOVER_BANNER_MS,
   FX_HEAL_SPLAT_AT,
@@ -333,6 +333,8 @@ const cast: Recipe = (event, p) => {
   if (p.env.memory.castOnDraw(event)) return castOnDrawCues(event, p);
   const paired = p.entry.events.some((e) => e.type === "summoned" && e.instanceId === event.instanceId);
   if (paired) return [];
+  // R10184000: a Spell leaving the hand has an exit of its own (spellExit.ts), its burst and accent at its own beat.
+  if (spellExitOf(p.entry, event, p.view, p.env) !== null) return [];
   const at = anchor(p.tgt);
   // R2722001: a Mythic's play bursts once its takeover's hold is over, as its card moves (a set piece's, R2785000).
   const wait = p.entry.setPiece?.holdMs ?? 0;
@@ -1081,7 +1083,7 @@ function sweepOrder(entry: AnimationEntry, view: PlayerView, side: Side): string
 
 /**
  * A run of hits or heals that swept a side: one fog rolling over each swept side's row, in the look of
- * what cast it, with each hit landing as the fog reaches its lane.
+ * what cast it, with every hit and number landing on one beat under it (R10184000).
  */
 function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxCue[] {
   const sweep = entry.sweep;
@@ -1096,7 +1098,8 @@ function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxC
   const cues: FxCue[] = [];
   // Issue #9800: the sweep's damage splats stamp the sweep source's edge, as the row's own do.
   const sweepCause = causeOf(sweep.sourceId, view, env.memory);
-  const fraction = new Map<string, number>();
+  // R10184000: one beat for every hit of the sweep, so it reads as one wave.
+  const hit = Math.round(D * FX_FOG_HIT_AT);
   for (const side of sweep.sides) {
     const order = sweepOrder(entry, view, side);
     if (order.length === 0) continue;
@@ -1113,7 +1116,6 @@ function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxC
       delayMs: 0,
       durationMs: D + FX_FOG_TAIL_MS,
     });
-    order.forEach((id, k) => fraction.set(id, order.length > 1 ? k / (order.length - 1) : 0.5));
   }
   for (const event of entry.events) {
     if (event.type !== "damage" && event.type !== "healed" && event.type !== "divineShieldLost" && event.type !== "damageAbsorbed") {
@@ -1122,7 +1124,6 @@ function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxC
     const target = event.type === "divineShieldLost" ? event.instanceId : event.targetId;
     const at = idAnchor(view, target);
     if (at === null) continue;
-    const hit = Math.round(D * (FX_FOG_HIT_FROM + (FX_FOG_HIT_TO - FX_FOG_HIT_FROM) * (fraction.get(target) ?? 0.5)));
     if (event.type === "divineShieldLost") {
       cues.push(ring(D, "gold", at, hit), burst(i, "shard", at, "ring", hit, "shieldShard"));
     } else if (event.type === "damageAbsorbed") {
@@ -1285,6 +1286,8 @@ export function planFx(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv):
   }
   // R3338000: the turn a Terminus card owed opening, and The Big Crunch's point over its play.
   cues.push(...planTerminusFollow(entry, view, env));
+  // R10184000: a Spell's exit from the hand, outside the row and the card's own recipe, which may replace it.
+  cues.push(...spellExitCues(entry, view, env));
   // R3346000: a heavy or massive play shakes the board by the mana it cost.
   cues.push(...playWeightCues(entry, env));
   // R2722001: a Legendary's or a Mythic's entrance, and a Mythic's takeover of the board (takeover.ts).

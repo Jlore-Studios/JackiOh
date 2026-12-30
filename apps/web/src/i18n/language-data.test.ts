@@ -14,6 +14,7 @@ import trCards from "../../../../crates/cards/languages/tr.json";
 import trInterface from "./tr.json";
 import { CARD_TABLES, drawnName, listSeparator, loadCardTables, readerDef, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel } from "../cards/model.ts";
+import * as countWords from "../game/countWords.ts";
 import { DEFAULT_FILTER, matchesFilter } from "../game/deckbuilder/filters.ts";
 import { rankCaption } from "../rank/rank.ts";
 import {
@@ -258,6 +259,131 @@ describe("R9596000 every language's sentences meet the checks", () => {
       expect(faults(tag, JSON.parse(readFileSync(join(HERE, name), "utf8")) as Dictionary), name).toEqual([]);
     }
     expect(faults(TAG, SENTENCES)).toEqual([]);
+  });
+
+  it("#9672 French puts a no-break space before : ; ! and ?", () => {
+    const bad = (text: string): boolean => {
+      if (/ [:;!?]/.test(text)) return true;
+      if (/[^\s\u00a0]:($| )/.test(text)) return true;
+      if (/[^\s\u00a0][;!?]($| )/.test(text)) return true;
+      if (/«(?!\u00a0)|(?<!\u00a0)»/.test(text)) return true;
+      return false;
+    };
+    expect(bad("Bonjour : monde"), "plain space").toBe(true);
+    expect(bad("Bonjour: monde"), "missing space").toBe(true);
+    expect(bad("Bonjour\u00a0: monde"), "no-break space").toBe(false);
+    const flat = (value: unknown, prefix: string, out: Array<[string, string]>): void => {
+      if (typeof value === "string") {
+        out.push([prefix, value]);
+      } else if (value !== null && typeof value === "object") {
+        for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+          if (prefix === "" && (key === "//" || key === "locale")) continue;
+          flat(child, prefix === "" ? key : `${prefix}.${key}`, out);
+        }
+      }
+    };
+    const dictionaries: Array<[string, unknown]> = [
+      ["fr.json", JSON.parse(readFileSync(join(HERE, "fr.json"), "utf8")) as Dictionary],
+      ["fr.yaml", JSON.parse(readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "fr.json"), "utf8"))],
+    ];
+    for (const [name, dictionary] of dictionaries) {
+      const entries: Array<[string, string]> = [];
+      flat(dictionary, "", entries);
+      const wrong = entries.flatMap(([key, text]) => (bad(text) ? [key] : []));
+      expect(wrong, name).toEqual([]);
+    }
+  });
+
+  it("#9672 French counts 0 with the singular, as it counts 1", () => {
+    const french = JSON.parse(readFileSync(join(HERE, "fr.json"), "utf8")) as Dictionary;
+    // Every helper that counts one thing by its number alone, and the ones that name something beside it.
+    const { minuteSecondText: _clock, friendsOnlineWord: _none, ...others } = countWords;
+    const counted: Array<[string, (count: number) => string]> = [
+      ...Object.entries(others).flatMap(([name, word]): Array<[string, (count: number) => string]> =>
+        word.length === 1 ? [[name, word as (count: number) => string]] : [],
+      ),
+      ["cardsWord", (n) => countWords.cardsWord(n)],
+      ["cardsWord, dotted", (n) => countWords.cardsWord(n, { dot: true })],
+      ["pileCountWord", (n) => countWords.pileCountWord("Deck", n)],
+      ["pileLabelWord", (n) => countWords.pileLabelWord("Deck", n, undefined)],
+      ["pileLabelWord, ordered", (n) => countWords.pileLabelWord("Deck", n, "Alpha")],
+      ["turnEndsWord, yours", (n) => countWords.turnEndsWord("you", n)],
+      ["turnEndsWord, theirs", (n) => countWords.turnEndsWord("opponent", n)],
+      ["reconnectGraceWord, yours", (n) => countWords.reconnectGraceWord("you", n)],
+      ["reconnectGraceWord, theirs", (n) => countWords.reconnectGraceWord("opponent", n)],
+      ["plagueCounterWord", (n) => countWords.plagueCounterWord(n, null)],
+      ["plagueCounterWord, placed", (n) => countWords.plagueCounterWord(n, "Alpha")],
+      ["changedCardsWord", (n) => countWords.changedCardsWord(n, "Alpha")],
+      ["daysAndTimeWord", (n) => countWords.daysAndTimeWord(n, "23:59:59")],
+    ];
+    expect(counted.length).toBeGreaterThan(40);
+    const wrong = (dictionary: Dictionary): string[] =>
+      inLanguage("fr", dictionary, () => counted.flatMap(([name, word]) => (word(0) === word(1).replace("1", "0") ? [] : [name])));
+    expect(wrong({ ...french, "{count} cards": "{count} cartes" }), "one form alone is caught").toEqual(["cardsWord"]);
+    expect(wrong(french)).toEqual([]);
+    inLanguage("fr", french, () => {
+      expect([0, 1, 2].map((n) => countWords.cardsWord(n))).toEqual(["0 carte", "1 carte", "2 cartes"]);
+      expect([0, 1, 2].map((n) => countWords.recordGamesWord(n))).toEqual(["0 partie", "1 partie", "2 parties"]);
+      expect([0, 1, 2].map((n) => countWords.handCardsWord(n))).toEqual(["0 carte en main", "1 carte en main", "2 cartes en main"]);
+      // English writes these one way at every number.
+      expect([0, 1, 2].map((n) => t("{n} Credits", { n: formatNumber(n) }))).toEqual(["0 Crédit", "1 Crédit", "2 Crédits"]);
+      expect([1, 2].map((damage) => t("You take {damage} damage.", { damage }))).toEqual(["Tu subis 1 dégât.", "Tu subis 2 dégâts."]);
+    });
+  });
+
+  it("#9672 French reads one sentence the same in both files, and its log lines agree at 0 and 1", () => {
+    const french = JSON.parse(readFileSync(join(HERE, "fr.json"), "utf8")) as Dictionary;
+    const { sentences } = JSON.parse(
+      readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "fr.json"), "utf8"),
+    ) as { sentences: Record<string, string> };
+    // The shared file holds one form, so a counted sentence's plural is the one both hold.
+    const differ = (interfaceWords: Dictionary): string[] =>
+      Object.entries(sentences).flatMap(([key, text]) => {
+        const entry = interfaceWords[key];
+        return entry === undefined || (typeof entry === "string" ? entry : entry.other) === text ? [] : [key];
+      });
+    const coins = "{who} flipped {count} coins: {heads} heads, {tails} tails";
+    expect(differ({ ...french, [coins]: "{who} : {heads} faces, {tails} piles" }), "one that differs is caught").toEqual([coins]);
+    expect(differ(french)).toEqual([]);
+
+    // The numbers whose sentence has no singular key of its own in English, and that can be 0 or 1.
+    const lone =
+      /\{(?:amount|absorbed|heads|tails|credits|ping|shot|insect|tapDamage)\} (?:PV|dégâts|faces|piles|absorbés|Crédits|Pièces)(?![\p{L}])/u;
+    const lines = (all: Record<string, string>): string[] =>
+      Object.entries(all).flatMap(([key, text]) =>
+        lone.test(text) || (/^(?:Dormant )?Starship: .*\{n\}|^Warhero /u.test(key) && /\{(?:n|value)\} \p{L}/u.test(text)) ? [key] : [],
+      );
+    const took = "{target} took {amount} damage";
+    const launched = "Starship: launched with {n} Starship Pieces fused into it";
+    expect(Object.keys(sentences)).toEqual(expect.arrayContaining([took, launched]));
+    expect(lines({ [took]: "{target} a subi {amount} dégâts" }), "a plural after the number is caught").toEqual([took]);
+    expect(lines({ [launched]: "Astronef lancé avec {n} Pièces d'astronef" })).toEqual([launched]);
+    expect(lines(sentences)).toEqual([]);
+  });
+
+  it("#9672 French agrees with nothing it cannot know: a filled-in type, a card's name, one opponent", () => {
+    const cards = JSON.parse(
+      readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "fr.json"), "utf8"),
+    ) as { cards: Record<string, { name: string }>; sentences: Record<string, string> };
+    const names = Object.values(cards.cards).map(({ name }) => name);
+    const bad = (key: string, text: string): boolean =>
+      // An article or a possessive against a type or a tag, whose gender and number vary.
+      /(?:^|[\s(])(?:le|la|les|un|une|des|du|de|ce|cette|ton|ta|tes|prochaine?) \{(?:type|tag|tribe)\}/iu.test(text) ||
+      /(?:^|\s)(?:ton|ta|prochaine?) \{what\}/iu.test(text) ||
+      // `radiantName` is one fixed form, and the Radiant face is linked by it.
+      names.some((name) => text.includes(`${name} Radieuse`)) ||
+      // English "they" for one player.
+      (/^(?:they|their|they're)\b/iu.test(key) && /^(?:ils|leurs?|eux)\b/iu.test(text) && !/^They make/u.test(key));
+    expect(bad("Next {type} costs {amount} less", "Le prochain {type} coûte {amount} de moins")).toBe(true);
+    expect(bad("Your {what} cost ({n})", "Ton {what} coûte ({n})")).toBe(true);
+    expect(bad("Add a Radiant Dagger to your hand.", "Ajoute une Dague Radieuse à ta main.")).toBe(true);
+    expect(bad("Their hand", "Leur main")).toBe(true);
+    expect(bad("Their hand", "Main adverse")).toBe(false);
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "fr.json"), "utf8")) as Dictionary;
+    const wrong = [...Object.entries(interfaceWords), ...Object.entries(cards.sentences)].flatMap(([key, entry]) =>
+      (typeof entry === "string" ? [entry] : Object.values(entry)).some((text) => bad(key, text)) ? [key] : [],
+    );
+    expect(wrong).toEqual([]);
   });
 
   it("R9596000 each check catches a bad entry", () => {

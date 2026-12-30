@@ -10,10 +10,11 @@ import { bgContent, bgEntry } from "../content.ts";
 import {
   aimedAction,
   fusedInto,
+  isFree,
   placeOf,
   placesOnto,
   planMove,
-  rowOf,
+  rowsOf,
   sourceOf,
   type BgAim,
   type BgMove,
@@ -88,7 +89,7 @@ function stillAims(view: BgView, aiming: Aiming | null): BgAim | null {
   const { aim } = aiming;
   if (aim.on === "power") return aiming.powerUses === view.own.powerUses && view.own.powerRefusal === undefined ? aim : null;
   const held = view.own.hand.some((card) => card.uid === aim.uid);
-  return held && (aim.lane === undefined || view.own.board[aim.lane - 1] === null) ? aim : null;
+  return held && (aim.lane === undefined || isFree(view, aim.lane)) ? aim : null;
 }
 
 /** The cards `aim` may choose, wherever they are. */
@@ -106,10 +107,10 @@ export function carriedBy(view: BgView, what: string): BgSource | null {
   return what === POWER ? { on: "power" } : sourceOf(view, Number(what));
 }
 
-/** The row a dragged card from the hand goes to, or null for anything else. */
-export function heldRow(view: BgView, what: string): BgRow | null {
+/** The rows a dragged card from the hand may go to, none for anything else. */
+export function heldRows(view: BgView, what: string): readonly BgRow[] {
   const source = carriedBy(view, what);
-  return source?.on === "hand" ? rowOf(source.card) : null;
+  return source?.on === "hand" ? rowsOf(view, source.card) : [];
 }
 
 export function useShopTable(): ShopTable {
@@ -168,7 +169,7 @@ export function useShopTable(): ShopTable {
   function press(card: BgCardView): void {
     const on = sourceOf(view, card.uid);
     if (on === null || on.on === "power") return;
-    if (aim !== null && (on.on === "units" || targets.includes(card.uid))) {
+    if (aim !== null && (on.on === "units" || (on.on === "backrow" && bgEntry(card.id ?? "")?.kind === "unit") || targets.includes(card.uid))) {
       send(aimedAction(view, aim, card.uid));
       return;
     }

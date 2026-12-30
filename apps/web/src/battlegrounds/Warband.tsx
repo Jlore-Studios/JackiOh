@@ -27,6 +27,13 @@ function PlacedCard({ card, name }: { card: BgFinishCard; name: string }): React
   );
 }
 
+type Rows = { units: readonly BgFinishCard[]; backrow: readonly BgFinishCard[] };
+
+/** Its two rows as they stood: a Unit of the backrow (R9948000) beside the cards there. */
+export function rowsOf({ units, backrow }: Rows): Rows {
+  return { units: units.filter((unit) => unit.backrow !== true), backrow: [...units.filter((unit) => unit.backrow === true), ...backrow] };
+}
+
 /** One row of it; `of` tells its cards from any other row's on the screen. */
 export function WarbandRow({ name, cards, of }: { name: string; cards: readonly BgFinishCard[]; of: string }): ReactElement | null {
   if (cards.length === 0) return null;

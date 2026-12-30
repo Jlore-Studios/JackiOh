@@ -312,6 +312,13 @@ fn card_problems(id: &str, card: &CardDef, entry: &Entry, source: &Source, probl
                 CATALOG[named.as_str()].name
             ));
         }
+        // R9602000: a name is found inside a longer word where a language writes no spaces (Thai).
+        for (named, _) in &told {
+            let written = bare(&CATALOG[named.as_str()].name);
+            if !english.contains(written) && !(written == "The Coin" && english.contains("Coin")) {
+                problems.push(format!("{id} {face}: links {written}, which its English does not name"));
+            }
+        }
     }
     // A label no preview of the card has is never read, and one missing leaves its value after the text: the card
     // changed since, which owes this file nothing.
@@ -457,6 +464,32 @@ fn r9602000_a_face_names_the_cards_its_english_links() {
         plain.ends_with("names Reminisce but not as \"Reminisce\", as Radiant"),
         "{plain}"
     );
+}
+
+/// R9602000: a name that is part of another word would link a card the English does not name. A plural the English
+/// spells without linking ("Corrupted Processes") names its card all the same.
+#[test]
+fn r9602000_a_face_links_no_card_its_english_does_not_name() {
+    let of = |card: &str, name: &str, own: &str, other: &str| -> Vec<String> {
+        let yaml = format!(
+            "terms:\n  radiantName: \"{{name}}เรืองรอง\"\ncards:\n  {other}:\n    name: {name}\n  {card}:\n    base: \"{own}\""
+        );
+        let source = parse("th", &yaml).expect("a language");
+        problems("th", &source)
+            .into_iter()
+            .filter(|line| line.contains("which its English does not name"))
+            .collect()
+    };
+    let armored = "เปิดใช้: ฮีโร่ของคุณได้รับพลังชีวิต";
+    assert_eq!(
+        of("infiniteassault-143", "พลัง", armored, "infiniteassault-143-1"),
+        Vec::<String>::new(),
+        "its English spells the plural"
+    );
+    let [inside] = of("classic-032", "พลัง", armored, "core-t-felinor")
+        .try_into()
+        .expect("one problem");
+    assert!(inside.contains("links Felinor Token"), "{inside}");
 }
 
 /// A card or glossary change leaves every language's file sound: here core-076 without the preview label its

@@ -35,6 +35,7 @@ use std::time::Instant;
 
 use anyhow::{Context, bail};
 use jackioh_engine::rng::Rng;
+use jackioh_engine::wire::{PlayerId, Winner};
 use jackioh_run::battlegrounds::combat::CombatEnd;
 use jackioh_run::battlegrounds::{
     BgAction, BgAugmentCategory, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgOffer, BgPhase, BgSeat,
@@ -60,7 +61,7 @@ use comps::Stood;
 use daily::{DailyArgs, daily};
 use saved::{Played, join, lines, read, rules};
 use springs::{Springs, note_springs};
-use tables::{STEP_SECONDS, print, report, step_seconds};
+use tables::{BEHIND_FROM, STEP_SECONDS, print, report, step_seconds};
 use weigh::{Weighed, weigh};
 
 /// Far more steps than a lobby of eight takes to end: past it a bot is stuck.
@@ -203,6 +204,8 @@ struct Finish {
     swaps: usize,
     /// Its last warband: each Unit's name, whether it is Radiant, and the Attack and Health it had gained.
     units: Vec<(String, bool, i32)>,
+    /// How many of those stood in the backrow (R9948000).
+    behind: usize,
     /// The backrow of that warband.
     backrow: Vec<String>,
     /// The tribe it leaned to, whatever it ended with.
@@ -225,6 +228,9 @@ struct Finish {
 struct RoundNote {
     fights: usize,
     ties: usize,
+    /// The fights won from tavern Tier `BEHIND_FROM` on, and those of them whose winner had a Unit in its backrow.
+    won_late: usize,
+    won_behind: usize,
     /// Fights with no attack in them.
     silent: usize,
     /// The steps of its longest fight, which its time is made of.
@@ -469,8 +475,15 @@ fn give(state: &mut BgState, content: &BgContent, gift: Gift, seed: &str) -> Vec
     state.seats.iter_mut().map(&mut one).collect()
 }
 
+/// The Units of both rows.
+fn fielded_of<'a>(content: &'a BgContent, own: &'a BgSeat) -> impl Iterator<Item = &'a BgCard> {
+    let behind = own.backrow.iter().flatten();
+    let behind = behind.filter(|card| content.units.contains_key(&card.id));
+    own.board.iter().flatten().chain(behind)
+}
+
 /// What the round's fights and the warbands in them say of it.
-fn note_round(state: &BgState, note: &mut RoundNote) {
+fn note_round(state: &BgState, content: &BgContent, note: &mut RoundNote) {
     for fight in &state.fights {
         let result = &fight.result;
         note.fights += 1;
@@ -481,11 +494,22 @@ fn note_round(state: &BgState, note: &mut RoundNote) {
         note.all_steps += steps;
         note.hurried += usize::from(step_seconds(steps) < STEP_SECONDS);
         note.damage += fight.damage;
+        let won = [
+            (Winner::P1, fight.pair.a, PlayerId::P1),
+            (Winner::P2, fight.pair.b, PlayerId::P2),
+        ];
+        for (_, seat, side) in won.into_iter().filter(|(winner, ..)| *winner == result.winner) {
+            if state.seats[seat].tier >= BEHIND_FROM {
+                note.won_late += 1;
+                let units = &fight.input.side(side).units;
+                note.won_behind += usize::from(units.iter().any(|unit| unit.backrow));
+            }
+        }
     }
     for own in state.seats.iter().filter(|own| own.alive()) {
         note.alive += 1;
         note.tiers += own.tier;
-        for unit in own.board.iter().flatten() {
+        for unit in fielded_of(content, own) {
             note.units += 1;
             note.stats += unit.attack + unit.health;
         }
@@ -495,7 +519,7 @@ fn note_round(state: &BgState, note: &mut RoundNote) {
 /// The attacks of a warband's Units and Health, printed and gained.
 fn printed_stats(state: &BgState, content: &BgContent) -> i32 {
     let living = state.seats.iter().filter(|own| own.alive());
-    let units = living.flat_map(|own| own.board.iter().flatten());
+    let units = living.flat_map(|own| fielded_of(content, own));
     units
         .filter_map(|card| Some(content.units.get(&card.id)?.stats(card.radiant)))
         .map(|(attack, health)| attack + health)
@@ -598,7 +622,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
                     stats: printed_stats(&state, content),
                     ..RoundNote::default()
                 };
-                note_round(&state, &mut note);
+                note_round(&state, content, &mut note);
                 rounds.push(note);
                 note_springs(&mut springs, content, &state);
                 for (seat, own) in seats.iter_mut().zip(&state.seats) {
@@ -761,6 +785,7 @@ fn finish(seat: &mut Finish, content: &BgContent, own: &BgSeat) {
         }
         let gained = fielded.buffs.map_or(0, |buffs| buffs.attack + buffs.health);
         seat.units.push((unit.name.clone(), fielded.radiant, gained));
+        seat.behind += usize::from(fielded.backrow);
     }
     let named = |def: &str| {
         content

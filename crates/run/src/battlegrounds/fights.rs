@@ -6,7 +6,7 @@ use jackioh_engine::config::DORMANT_STARSHIP_DEF_ID;
 use jackioh_engine::query::is_unit_death;
 use jackioh_engine::skirmish::SkirmishNumbers;
 use jackioh_engine::state::{GameState, StarshipPieceRecord};
-use jackioh_engine::wire::{AttackHealth, GameEvent, PLAYER_IDS, PerPlayer, PlayerId, Winner};
+use jackioh_engine::wire::{AttackHealth, GameEvent, Keyword, PLAYER_IDS, PerPlayer, PlayerId, Winner};
 use serde_json::json;
 
 use super::combat::{
@@ -14,7 +14,7 @@ use super::combat::{
     watch_combat,
 };
 use super::content::{BgBackrow, BgBackrowKind, BgContent, BgPassive, BgTrigger};
-use super::rules::{Stream, Table, backrow_radiant, tribes_of};
+use super::rules::{Place, Stream, Table, backrow_radiant, is_flexible, places, tribes_of};
 use super::shop::{gained_of, passives};
 use super::{BgCard, BgDamageParts, BgFielded, BgFight, BgPair};
 use crate::config::{
@@ -107,7 +107,7 @@ fn unplayed() -> Resolved {
     }
 }
 
-/// By lane, the Units that are on a seat's board, and the one its hand lent beneath them (`BgPassive::Bunk`), whose
+/// By place, the Units that are on a seat's board, and the one its hand lent beneath them (`BgPassive::Bunk`), whose
 /// death is not the board's.
 fn standing(state: &GameState, player: PlayerId, warband: &Warband) -> (Vec<(i32, String)>, Option<String>) {
     let units = &warband.units;
@@ -116,11 +116,15 @@ fn standing(state: &GameState, player: PlayerId, warband: &Warband) -> (Vec<(i32
         if units.get(at + 1).is_some_and(|above| above.stack) {
             lent = id;
         } else if let Some(id) = id {
-            board.push((units[at].lane, id));
+            let (behind, lane) = (units[at].backrow, units[at].lane as usize);
+            let place = Place { behind, at: lane - 1 };
+            board.push((place.number(), id));
         }
     }
     (board, lent)
 }
+
+const FIRST_LANE: Place = Place { behind: false, at: 0 };
 
 /// Lanes are 1-based outside this crate's rows.
 fn lane_at(at: usize) -> i32 {
@@ -139,14 +143,17 @@ impl Table<'_> {
         let own = std::mem::replace(self.seat_mut(seat), kept);
         self.state.pool = pool;
         let held = passives(self.content, &own);
-        let body = |card: &BgCard, lane: i32| {
+        let body = |card: &BgCard, place: Place| {
             let unit = self.content.units.get(&card.id)?;
+            // One that lost its Flexible where it stands still fights from there (R9948000).
+            let stays = (place.behind && !is_flexible(self.content, card)).then_some(Keyword::Flexible);
             let (more, longer) = gained_of(self.content, &own, card);
             let printed = registered_catalog().get(&unit.def);
             let tribes = tribes_of(self.content, &own, card);
             Some(WarbandUnit {
                 card: unit.def.clone(),
-                lane,
+                lane: lane_at(place.at),
+                backrow: place.behind,
                 radiant: card.radiant,
                 created: card.created,
                 buffs: (more != 0 || longer != 0).then_some(AttackHealth {
@@ -158,6 +165,7 @@ impl Table<'_> {
                     .iter()
                     .filter(|_| !card.vanilla)
                     .chain(&card.keywords)
+                    .chain(stays.as_ref())
                     .cloned()
                     .collect(),
                 tags: tribes
@@ -186,20 +194,22 @@ impl Table<'_> {
                 ..WarbandUnit::default()
             })
         };
-        let awake = own.board.iter().enumerate().filter_map(|(at, card)| {
-            let card = card.as_ref().filter(|card| card.dormant == 0)?;
-            body(card, lane_at(at))
+        let awake = places().filter_map(|place| {
+            let card = place.on(&own).filter(|card| card.dormant == 0)?;
+            body(card, place)
         });
         let mut units: Vec<WarbandUnit> = awake.collect();
         if held.contains(&BgPassive::Bunk)
-            && let Some(above) = units.first_mut().filter(|unit| unit.lane == lane_at(0))
+            && let Some(above) = units
+                .first_mut()
+                .filter(|unit| unit.lane == lane_at(0) && !unit.backrow)
         {
             let sleeps = |card: &&BgCard| {
                 let unit = self.content.units.get(&card.id);
                 !card.vanilla && unit.is_some_and(|unit| unit.dormant > 0)
             };
             let awake = own.hand.iter().filter(|card| !sleeps(card));
-            let beneath = awake.filter_map(|card| body(card, lane_at(0))).next();
+            let beneath = awake.filter_map(|card| body(card, FIRST_LANE)).next();
             above.stack = beneath.is_some();
             units.splice(0..0, beneath);
         }
