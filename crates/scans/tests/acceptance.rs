@@ -8079,26 +8079,35 @@ fn r8359003_the_terms_name_rush_battles_before_puzzles_open() {
     ));
 }
 
-/// R9257005: production's `BATTLEGROUNDS` in `wrangler.jsonc`; from `"env"` on the file is staging's.
-fn production_battlegrounds(wrangler: &str) -> Option<&str> {
+/// R9257005, R10375003: production's `switch` in `wrangler.jsonc`; from `"env"` on the file is staging's.
+fn production_switch<'a>(wrangler: &'a str, switch: &str) -> Option<&'a str> {
     let (production, _) = wrangler.split_once("\n  \"env\": {")?;
     production
         .lines()
         .map(str::trim)
         .filter(|line| !line.starts_with("//"))
-        .find_map(|line| line.strip_prefix("\"BATTLEGROUNDS\": \""))
+        .find_map(|line| line.strip_prefix(&format!("\"{switch}\": \"")))
         .and_then(|value| value.split_once('"'))
         .map(|(value, _)| value)
 }
 
-/// R9257005: whether production opens Battlegrounds while the Terms' "AI opponents" section does not name it.
-fn battlegrounds_undisclosed(wrangler: &str, terms: &str) -> bool {
-    let open = production_battlegrounds(wrangler) != Some("off");
+fn production_battlegrounds(wrangler: &str) -> Option<&str> {
+    production_switch(wrangler, "BATTLEGROUNDS")
+}
+
+/// R9257005, R10375003: whether production's `switch` opens `mode` while the Terms' "AI opponents" section
+/// does not name it.
+fn mode_undisclosed(wrangler: &str, terms: &str, switch: &str, mode: &str) -> bool {
+    let open = production_switch(wrangler, switch) != Some("off");
     let disclosed = terms
         .split_once("id=\"terms-ai\"")
         .and_then(|(_, rest)| rest.split_once("</section>"))
-        .is_some_and(|(section, _)| section.contains("Battlegrounds"));
+        .is_some_and(|(section, _)| section.contains(mode));
     open && !disclosed
+}
+
+fn battlegrounds_undisclosed(wrangler: &str, terms: &str) -> bool {
+    mode_undisclosed(wrangler, terms, "BATTLEGROUNDS", "Battlegrounds")
 }
 
 #[test]
@@ -8130,6 +8139,30 @@ fn r9257005_the_terms_name_battlegrounds_before_it_opens() {
     let staging = "{\n  \"vars\": {\n    \"BATTLEGROUNDS\": \"off\"\n  },\n  \"env\": {\n    \"BATTLEGROUNDS\": \"on\"\n";
     assert!(!battlegrounds_undisclosed(staging, silent));
     assert!(battlegrounds_undisclosed("", silent));
+}
+
+#[test]
+fn r10375003_the_terms_name_jlore_jlards_before_it_opens() {
+    let root = repo();
+    let wrangler = fs::read_to_string(root.join("wrangler.jsonc")).expect("wrangler.jsonc");
+    let terms = fs::read_to_string(root.join("apps/web/src/routes/terms.tsx")).expect("terms.tsx");
+    let undisclosed =
+        |wrangler: &str, terms: &str| mode_undisclosed(wrangler, terms, "JLARDS", "Jlore Jlards");
+    assert!(
+        matches!(production_switch(&wrangler, "JLARDS"), Some("on" | "off")),
+        "the scan reads production's JLARDS"
+    );
+    assert!(
+        !undisclosed(&wrangler, &terms),
+        "production's JLARDS is on in wrangler.jsonc and apps/web/src/routes/terms.tsx's AI opponents section does not name Jlore Jlards: say that an opponent in its ranked queue may be an AI, and move the Terms' version (docs/jlore-jlards.md JJ14, R10375003)"
+    );
+
+    let opened = wrangler.replacen("\"JLARDS\": \"off\"", "\"JLARDS\": \"on\"", 1);
+    let silent = "<h2 id=\"terms-ai\">AI opponents</h2><p>Battlegrounds.</p></section><p>Jlore Jlards</p>";
+    let told = "<h2 id=\"terms-ai\">AI opponents</h2><p>Ranked or Jlore Jlards.</p></section>";
+    assert_eq!(production_switch(&opened, "JLARDS"), Some("on"));
+    assert!(undisclosed(&opened, silent));
+    assert!(!undisclosed(&opened, told));
 }
 
 /// R9265001: whether the mode's patch note stands in the wrong place: it waits in `held` while production is

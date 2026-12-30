@@ -665,6 +665,7 @@ describe("R711000 internationalisation and reader language", () => {
         "They're not online.",
         "no such challenge",
       ],
+      "jlards.rs": ["Jlore Jlards is closed right now."],
       "social/chat.rs": ["Write a message first.", "A message holds at most 500 characters.", "too many messages; slow down", "no such message"],
       "social/shares.rs": ["no such replay or friend", "too many replay shares; try again later"],
       "lobby/mod.rs": [
@@ -674,6 +675,7 @@ describe("R711000 internationalisation and reader language", () => {
         "This lobby plays Best of 1: pick one of your decks.",
         "This lobby plays Conquest: pick one of your trios.",
         "This lobby plays All random: take a random deck.",
+        "This lobby plays Jlore Jlards: nobody brings a deck.",
         "The lobby changed; try again.",
         "you have too many lobbies open; close one or let one expire",
         "we couldn't make a lobby code; try again",
@@ -705,6 +707,7 @@ describe("R711000 internationalisation and reader language", () => {
         "This lobby plays Best of 1: pick one of your decks.",
         "This lobby plays Conquest: pick one of your trios.",
         "This lobby plays All random: join it without a deck.",
+        "This lobby plays Jlore Jlards: join it without a deck.",
         "that lobby code isn't open",
         "someone already joined that lobby",
         "you have too many lobbies open; wait for someone to join or let one expire",
