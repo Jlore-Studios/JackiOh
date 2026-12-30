@@ -160,9 +160,9 @@ export const JLORE_JLARDS_SCENE_CARDS: readonly (readonly [string, readonly Scen
     { part: "temple-bell", x: 70, y: 52, scale: 1.1 },
     { part: "crow", x: 26, y: 42, scale: 1.1 },
   ]],
-  // Tilted Towers: two towers leaning on each other over a crater, cranes building them back.
+  // Tilted Towers: two towers leaning on each other over rubble and dust, cranes building them back.
   ["jlorejlards-034", [
-    { part: "crater", x: 50, y: 86, scale: 1.4 },
+    { part: "dust-cloud", x: 50, y: 86, scale: 1.4 },
     { part: "tower", x: 36, y: 54, scale: 1.6 },
     { part: "skyline", x: 56, y: 48, scale: 1.3 },
     { part: "tower-crane", x: 74, y: 54, scale: 1.4 },
@@ -211,11 +211,15 @@ export const JLORE_JLARDS_SCENE_CARDS: readonly (readonly [string, readonly Scen
     { part: "skyline", x: 50, y: 74, scale: 1.5 },
     { part: "statue", x: 26, y: 72, scale: 1.1 },
     { part: "statue", x: 74, y: 72, scale: 1.1 },
+    { part: "banner", x: 12, y: 60, scale: 1 },
+    { part: "banner", x: 88, y: 60, scale: 1 },
+    { part: "candle", x: 38, y: 84, scale: 0.9 },
+    { part: "candle", x: 62, y: 84, scale: 0.9 },
     { part: "crowd", x: 50, y: 92, scale: 1.4 },
   ]],
   // The Unconcerned Lion: a big cat asleep on the counter, an unpaid bill under its paw.
   ["jlorejlards-040", [
-    { part: "rug", x: 50, y: 86, scale: 1.4 },
+    { part: "boards", x: 50, y: 86, scale: 1.4 },
     { part: "panther", x: 50, y: 62, scale: 2 },
     { part: "sun-disc", x: 50, y: 44, scale: 1.3 },
     { part: "scroll", x: 28, y: 78, scale: 1 },
