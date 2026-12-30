@@ -12532,27 +12532,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-1",
-        "rejections": [
-          "claude"
-        ],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "52780476614",
-            "tier": "medium"
-          }
-        ],
-        "sha": "0128e6fb9005b2736da07ae32c21a32ece85b5f9",
-        "tiers": {
-          "claude": "strong",
-          "muse": "medium"
-        }
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "8602d161dbb9b2fdc3e2ccb10dd372f5e5b3f063",
+        "tiers": {}
       }
     },
     "10411": {
