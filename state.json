@@ -34358,9 +34358,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-29T23:20:46Z",
-      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
+      "owner": "claude-1",
+      "owner_since": "2026-12-30T06:34:57Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` 5-hour usage is 57%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T09:00:00Z; it can start again only in 2h 25m, more than the 20 minutes an item waits for its owner",
       "paused": {
         "at": "2026-12-30T04:28:56Z",
         "interrupt": "usage",
@@ -34372,13 +34372,13 @@
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-6",
+      "provider": "claude-1",
       "queued_at": "2026-12-27T10:44:39Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "52675813013",
+      "run_id": "pending:bd8cb295-1798612462",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-30T04:03:06Z",
+      "started_at": "2026-12-30T06:34:57Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -43963,9 +43963,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T06:34:07Z",
+    "at": "2026-12-30T06:34:57Z",
     "url": "",
-    "what": "review #10306 on claude-8"
+    "what": "build #9604 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-30T06:19:22Z",
