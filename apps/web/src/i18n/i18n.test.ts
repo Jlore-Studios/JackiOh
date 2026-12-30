@@ -1866,8 +1866,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es"]);
-    expect(HIDDEN).toEqual(["pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "th"]);
+    expect(HIDDEN).toEqual(["pt-BR", "id", "zh-TW", "ko", "vi", "tr"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1905,6 +1905,22 @@ describe("R9596000 a language that is not finished", () => {
     expect(getLocale()).toBe("en");
     await expect(setLocale("es")).resolves.toBe("es");
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Ajustes", "es"]);
+  });
+
+  it("R9596000 a Thai browser opens in Thai, and a reader of another picks it", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["th-TH", "en"]);
+    await initLocale();
+    expect(getLocale()).toBe("th");
+    expect(document.documentElement.lang).toBe("th");
+    expect([t("Settings"), t("{count} cards", { count: 3 })]).toEqual(["ตั้งค่า", "การ์ด 3 ใบ"]);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("th")).resolves.toBe("th");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["ตั้งค่า", "th"]);
   });
 
   it("R9596000 the browser's tags match their language once it is on", () => {

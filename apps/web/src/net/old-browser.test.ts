@@ -22,6 +22,7 @@ const ENTRY_URL = `${ORIGIN}/assets/index-test.js`;
 const ENGLISH = "Your browser is too old for JackiOh. Update it, or try another one.";
 const CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
 const SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
+const THAI = "เบราว์เซอร์ของคุณเก่าเกินไปสำหรับ JackiOh อัปเดตเบราว์เซอร์ หรือลองใช้ตัวอื่น";
 
 /** What the browser under the script has: all of it, or one thing missing. */
 type Browser = { lookbehind?: boolean; findLast?: boolean; modules?: boolean; language?: string; languages?: string[] };
