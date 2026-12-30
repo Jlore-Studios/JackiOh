@@ -350,6 +350,25 @@ pub const RULES: Rules<'static> = Rules {
         ),
     ],
     composed: &[
+        // Contraption's label and prompt: a Spell since #10232, a Trap before (R10232003), plain or Radiant.
+        (
+            "crates/cards/src/scripts/vainglorious/c116_contraption.rs",
+            &[
+                "Radiant ",
+                "Contraption: Discover a {shine}{word}",
+                "Discover a {shine}({{{cost_key}}}) Cost {word} and fuse it with a {shine}Scout Mine or Scout Trap",
+            ],
+            &[
+                "Contraption: Discover a Spell",
+                "Contraption: Discover a Radiant Spell",
+                "Contraption: Discover a Trap",
+                "Contraption: Discover a Radiant Trap",
+                "Discover a ({spellCost}) Cost Spell and fuse it with a Scout Mine or Scout Trap",
+                "Discover a Radiant ({spellCost}) Cost Spell and fuse it with a Radiant Scout Mine or Scout Trap",
+                "Discover a ({trapCost}) Cost Trap and fuse it with a Scout Mine or Scout Trap",
+                "Discover a Radiant ({trapCost}) Cost Trap and fuse it with a Radiant Scout Mine or Scout Trap",
+            ],
+        ),
         // The Resources an Anomaly board left, by name.
         (
             "crates/cards/src/scripts/stinkyscape/c169_tiny_asteroid.rs",
