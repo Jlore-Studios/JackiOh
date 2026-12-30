@@ -529,8 +529,8 @@ mod tests {
             s.hand(P1).into_iter().filter(|card| card.def_id != STOCKPILE).collect()
         }
 
-        /// Core #89 Corpse Eater, Brittle 1 on its base face.
-        const EATER: &str = "core-089";
+        /// Infinite Assault's Afterimage Sprinter, a card Unit with Brittle 1 as Corpse Eater was until issue #10232.
+        const EATER: &str = "infiniteassault-066";
 
         /// Returns the Eater's id, since a copy of it also reaches the hand.
         fn crumbling(theirs: Value) -> (Scenario, String) {

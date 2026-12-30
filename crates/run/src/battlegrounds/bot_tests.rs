@@ -247,6 +247,7 @@ fn a_bot_sells_its_weakest_for_a_better_unit() {
         lobby.field(0, id, lane);
     }
     let token = lobby.field(0, "bg-sheep-token", 5);
+    fill_backrow(&mut lobby);
     let better = lobby.give(0, "bg-gargantuar");
     let done = plays(&mut lobby, BEST);
     assert_eq!(done[0], BgAction::Sell { uid: token });
@@ -258,6 +259,59 @@ fn a_bot_sells_its_weakest_for_a_better_unit() {
             .flatten()
             .any(|card| card.uid == better)
     );
+}
+
+/// Field Spells on every slot, so no Unit has room there.
+fn fill_backrow(lobby: &mut Lobby) {
+    lobby.with(|table| {
+        let set = [(); BG_LANES].map(|()| Some(table.take(0, "bg-double-counting")));
+        table.seat_mut(0).backrow = set.to_vec();
+    });
+}
+
+/// R9948000: with every lane taken, a Unit the backrow takes goes there, over a Trap if it must, and one it does not
+/// take has the lane of one that steps back.
+#[test]
+fn a_bot_fields_units_in_the_backrow() {
+    let whelp = "bg-a-wee-whelp";
+    let full = |middle: &str| {
+        let mut lobby = bare("behind", 6, 0);
+        for (lane, id) in (1..).zip(["bg-krul", "bg-siva-2", middle, "bg-4-mana-7-7", "bg-jilliax"]) {
+            lobby.field(0, id, lane);
+        }
+        lobby
+    };
+    let behind = |lobby: &Lobby| -> Vec<u32> {
+        let row = lobby.seat(0).backrow.iter().flatten();
+        row.map(|card| card.uid).collect()
+    };
+
+    let mut lobby = full("bg-gargantuar");
+    let small = lobby.give(0, whelp);
+    plays(&mut lobby, BEST);
+    assert_eq!(behind(&lobby), [small]);
+
+    let mut lobby = full("bg-radiant-saintess");
+    let back = lobby.seat(0).board[2].as_ref().expect("the Saintess").uid;
+    let next = lobby.give(0, "bg-gargantuar");
+    let done = plays(&mut lobby, BEST);
+    let step = BgAction::Move {
+        uid: back,
+        lane: BG_LANES as i32 + 1,
+    };
+    assert_eq!(done[0], step, "{done:?}");
+    assert_eq!(behind(&lobby), [back]);
+    assert!(lobby.seat(0).board.iter().flatten().any(|card| card.uid == next));
+
+    let mut lobby = full("bg-gargantuar");
+    lobby.seat_mut(0).tier = 1;
+    lobby.with(|table| {
+        let trap = table.take(0, "bg-plagiarized-false-positive");
+        table.seat_mut(0).backrow[0] = Some(trap);
+    });
+    let small = lobby.give(0, "bg-radiant-saintess");
+    plays(&mut lobby, BEST);
+    assert_eq!(behind(&lobby), [small], "worth more than a Trap");
 }
 
 #[test]
@@ -389,11 +443,12 @@ fn a_bot_counts_a_created_copy_towards_a_set() {
 }
 
 /// R9941000: with no slot free, a much better backrow card in the shop is bought, and the weakest Field Spell is sold
-/// for its slot. One no better, or one there is no gold for, leaves the backrow as it is.
+/// for its slot. One no better leaves the backrow as it is; one gold short of a much better one, its weakest Unit
+/// pays for the buy first (#10252).
 #[test]
 fn a_bot_sells_a_field_spell_it_replaces() {
     let (aura, better) = ("bg-suppressive-aura", "bg-double-counting");
-    for (shown, short, replaces) in [(better, 0, true), (better, 1, false), (aura, 0, false)] {
+    for (shown, short, replaces) in [(better, 0, true), (better, 1, true), (aura, 0, false)] {
         let mut lobby = bare("replaces", 6, 0);
         lobby.field_strong(0);
         let gold = lobby.content.backrow[shown].price - short;
@@ -415,7 +470,13 @@ fn a_bot_sells_a_field_spell_it_replaces() {
             target: None,
         };
         let swap = [BgAction::Buy { uid: offered }, BgAction::Sell { uid: weak }, slot];
-        if replaces {
+        if short > 0 {
+            assert!(
+                matches!(done[0], BgAction::Sell { uid } if uid != weak),
+                "{shown}, {short} short: {done:?}"
+            );
+            assert_eq!(done[1..4], swap, "{done:?}");
+        } else if replaces {
             assert_eq!(done[..3], swap, "{done:?}");
         } else {
             assert!(

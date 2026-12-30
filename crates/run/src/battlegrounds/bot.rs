@@ -8,10 +8,11 @@ use super::shop::power_refused;
 use super::view::{BgCardView, BgOwnView, BgRivalView, BgView, bg_view};
 use super::{BgAction, BgFindTo, BgPhase, BgState, BgStep, bg_all_ready};
 use crate::config::{
-    BG_BOT_CARE, BG_BOT_FREEZES_FROM, BG_BOT_GOLD, BG_BOT_HAND_FULL, BG_BOT_LANE_STEP, BG_BOT_LOOK,
-    BG_BOT_NOISE, BG_BOT_ORDERS_FROM, BG_BOT_PICKS_KEPT, BG_BOT_REPLACE_MARGIN, BG_BOT_SHOP_BUDGET,
-    BG_BOT_STAT, BG_BOT_TASTE_AUGMENT, BG_BOT_TASTE_HERO, BG_BOT_TASTE_TRIBE, BG_BOT_TIER_LAG,
-    BG_BOT_TIER_ROUNDS, BG_HAND_MAX, BG_LANES, BG_UNIT_PRICE,
+    BG_BACKROW_UNITS, BG_BOT_BODY, BG_BOT_CARE, BG_BOT_FREEZES_FROM, BG_BOT_GOLD, BG_BOT_HAND_FULL,
+    BG_BOT_LANE_STEP, BG_BOT_LOOK, BG_BOT_NOISE, BG_BOT_ORDERS_FROM, BG_BOT_PICKS_KEPT,
+    BG_BOT_REPLACE_MARGIN, BG_BOT_SHOP_BUDGET, BG_BOT_STAT, BG_BOT_TASTE_AUGMENT, BG_BOT_TASTE_HERO,
+    BG_BOT_TASTE_TRIBE, BG_BOT_TIER_LAG, BG_BOT_TIER_ROUNDS, BG_BOT_TRAP, BG_HAND_MAX, BG_LANES,
+    BG_UNIT_PRICE,
 };
 
 mod worth;
@@ -129,8 +130,12 @@ impl Bot<'_> {
         self.of(&BG_BOT_CARE)
     }
 
+    /// The Units it fields, by lane, the one in front first.
     fn units(&self) -> impl Iterator<Item = &BgCardView> {
-        self.own.board.iter().flatten()
+        let rows = self.own.board.iter().zip(&self.own.backrow);
+        rows.flat_map(|(front, behind)| [front, behind])
+            .flatten()
+            .filter(|card| self.is_unit(card))
     }
 
     fn is_unit(&self, card: &BgCardView) -> bool {
@@ -139,6 +144,34 @@ impl Bot<'_> {
 
     fn empty_lanes(&self) -> usize {
         self.own.board.iter().filter(|lane| lane.is_none()).count()
+    }
+
+    /// Its open backrow slots with nothing on them, from the left.
+    fn empty_slots(&self) -> impl Iterator<Item = usize> {
+        (0..self.own.slots as usize).filter(|slot| self.own.backrow[*slot].is_none())
+    }
+
+    /// Whether the backrow takes one more Unit, on an empty slot or over a card.
+    fn takes_unit(&self) -> bool {
+        let behind = self.own.backrow.iter().flatten();
+        behind.filter(|card| self.is_unit(card)).count() < BG_BACKROW_UNITS
+    }
+
+    /// The empty slot the next Unit behind would have.
+    fn unit_slot(&self) -> Option<usize> {
+        self.empty_slots().next().filter(|_| self.takes_unit())
+    }
+
+    /// The rightmost Unit in front that could stand behind, so another has its lane.
+    fn steps_back(&self) -> Option<&BgCardView> {
+        self.own.board.iter().flatten().rfind(|card| card.flexible)
+    }
+
+    /// Whether this Unit could be fielded now with nobody making way: on a lane, or in the backrow, or on the lane of
+    /// one that steps back there.
+    fn has_room(&self, card: &BgCardView) -> bool {
+        self.empty_lanes() > 0
+            || (self.unit_slot().is_some() && (card.flexible || self.steps_back().is_some()))
     }
 
     fn hero(&self) -> Option<BgAction> {
@@ -241,7 +274,7 @@ impl Bot<'_> {
 
     fn play_unit(&self) -> Option<BgAction> {
         let hand = || self.own.hand.iter().filter(|card| self.is_unit(card));
-        let (worth, first) = best(hand().map(|card| (self.played(card), card)))?;
+        let (_, first) = best(hand().map(|card| (self.played(card), card)))?;
         let empty = self.empty_lanes();
         if empty > 0 {
             // Of those there is room for, the ones with a Cry last, when it has more to touch.
@@ -254,17 +287,75 @@ impl Bot<'_> {
                 .map_or(first, |(_, card)| card);
             return Some(self.play_on_best_lane(next));
         }
+        if let Some(step) = self.play_behind() {
+            return Some(step);
+        }
         if let Some(join) = self.equip() {
             return Some(join);
         }
-        let (kept, weakest) = self.weakest()?;
-        if worth >= kept + BG_BOT_REPLACE_MARGIN {
+        let over = |card| {
+            let (kept, weakest) = self.weakest(card)?;
+            Some((self.played(card) - kept, weakest))
+        };
+        if let Some((over, weakest)) = best(hand().filter_map(over))
+            && over >= BG_BOT_REPLACE_MARGIN
+        {
             return Some(BgAction::Sell { uid: weakest.uid });
         }
         // One that will not make the board and has no twin is a gold.
         let (_, least) = best(hand().map(|card| (-self.played(card) - self.matched(card), card)))?;
         (self.matched(least) == 0 || self.own.hand.len() >= BG_BOT_HAND_FULL)
             .then_some(BgAction::Sell { uid: least.uid })
+    }
+
+    /// With every lane taken, a Unit in hand that the backrow takes onto a slot there, or one of the lanes' to a
+    /// slot, so the next in hand has its lane (R9948000).
+    fn play_behind(&self) -> Option<BgAction> {
+        let hand = || self.own.hand.iter().filter(|card| self.is_unit(card));
+        let flexible = best(
+            hand()
+                .filter(|card| card.flexible)
+                .map(|card| (self.played(card), card)),
+        );
+        let place = |slot: usize| (BG_LANES + slot) as i32 + 1;
+        let Some(slot) = self.unit_slot() else {
+            // None is empty: the one whose card is worth least against that Unit.
+            let (played, card) = flexible?;
+            let (worth, slot, held) = self.weakest_set()?;
+            if played + BG_BOT_BODY - worth < BG_BOT_REPLACE_MARGIN {
+                return None;
+            }
+            return Some(if held.sells {
+                BgAction::Sell { uid: held.uid }
+            } else {
+                self.play_at(card, place(slot))
+            });
+        };
+        if let Some((_, card)) = flexible {
+            return Some(self.play_at(card, place(slot)));
+        }
+        hand().next()?;
+        let back = self.steps_back()?;
+        Some(BgAction::Move {
+            uid: back.uid,
+            lane: place(slot),
+        })
+    }
+
+    /// The card a Unit could be fielded over, the one worth least of those that are no Units: its worth, slot and card.
+    fn weakest_set(&self) -> Option<(i32, usize, &BgCardView)> {
+        let backrow = self.own.backrow.iter().filter(|_| self.takes_unit());
+        let set = (0..).zip(backrow).filter_map(|(slot, held)| {
+            let held = held.as_ref().filter(|held| !self.is_unit(held))?;
+            // One hidden from it too is a Trap.
+            let entry = self.content.backrow.get(id(held));
+            Some((
+                entry.map_or(BG_BOT_TRAP, |entry| self.backrow_worth(entry)),
+                slot,
+                held,
+            ))
+        });
+        set.min_by_key(|(worth, ..)| *worth)
     }
 
     /// The best card with Equip in hand onto the best Unit it may join, a half of a pair apart.
@@ -275,7 +366,7 @@ impl Bot<'_> {
             let hosts = card.hosts.as_ref().filter(|hosts| !hosts.is_empty())?;
             Some((self.played(card), (card.uid, hosts)))
         }))?;
-        let lanes = (1..).zip(&self.own.board);
+        let lanes = (1..).zip(self.own.board.iter().chain(&self.own.backrow));
         let (_, lane) = best(lanes.filter_map(|(lane, host)| {
             let host = host.as_ref().filter(|host| hosts.contains(&host.uid))?;
             Some((self.kept(host), lane))
@@ -311,19 +402,22 @@ impl Bot<'_> {
             self.rules(card).iter().map(gains).sum::<i32>()
         };
         let empty = (0..BG_LANES).filter(|at| self.own.board[*at].is_none());
-        let lane = best(empty.map(|at| (beside(at), at))).map(|(_, at)| at as i32 + 1);
+        let lane = best(empty.map(|at| (beside(at), at))).map_or(0, |(_, at)| at);
+        self.play_at(card, lane as i32 + 1)
+    }
+
+    fn play_at(&self, card: &BgCardView, lane: i32) -> BgAction {
         let targets = card.targets.as_deref().unwrap_or_default();
         BgAction::Play {
             uid: card.uid,
-            lane,
+            lane: Some(lane),
             target: self.aim(self.rules(card), BgTrigger::Cry, Some(card), targets).1,
         }
     }
 
     fn set(&self) -> Option<BgAction> {
         self.own.hand.iter().find_map(|card| {
-            let slot = (0..self.own.slots as usize)
-                .find(|slot| self.own.backrow[*slot].is_none() && self.may_set(card, *slot))?;
+            let slot = self.empty_slots().find(|slot| self.may_set(card, *slot))?;
             Some(set_on(card, slot))
         })
     }
@@ -357,11 +451,17 @@ impl Bot<'_> {
         Some(BgAction::Sell { uid: weakest.uid })
     }
 
-    /// Whether this card may go on `slot`: a Trap has no twin its player can see.
+    /// Whether this card may go on `slot`: no Unit stands there, and a Trap has no twin its player can see.
     fn may_set(&self, card: &BgCardView, slot: usize) -> bool {
         let Some(entry) = self.content.backrow.get(id(card)) else {
             return false;
         };
+        if self.own.backrow[slot]
+            .as_ref()
+            .is_some_and(|held| self.is_unit(held))
+        {
+            return false;
+        }
         let twin = |(at, held): (usize, &Option<BgCardView>)| {
             at != slot && held.as_ref().is_some_and(|held| held.id == card.id)
         };
@@ -419,8 +519,9 @@ impl Bot<'_> {
             return Some(self.unit_gain(card) + self.stirred(BgTrigger::FriendPlayed, card) - price);
         }
         if let Some(entry) = self.content.backrow.get(id(card)) {
-            let free = (0..self.own.slots as usize)
-                .filter(|slot| self.own.backrow[*slot].is_none() && self.may_set(card, *slot))
+            let free = self
+                .empty_slots()
+                .filter(|slot| self.may_set(card, *slot))
                 .count();
             let waiting = |held: &&BgCardView| self.content.backrow.contains_key(id(held));
             let held = self.own.hand.iter().filter(waiting).count();
@@ -437,16 +538,29 @@ impl Bot<'_> {
             .map(|(worth, _)| worth + self.stirred(BgTrigger::SpellCast, card) - price)
     }
 
-    /// A gold short of something much better than the weakest Unit: that one pays for it.
+    /// A gold short of a Unit much better than the weakest: that one pays for it. A sale short of a spell, a
+    /// backrow card or the hero power worth more than the weakest Unit pays for that instead, when the sale leaves
+    /// the very next want that play.
     fn sell_to_afford(&self) -> Option<BgAction> {
-        let (weak, weakest) = self.weakest().filter(|_| self.empty_lanes() == 0)?;
         let gold = self.own.gold;
-        let unit = self.own.shop.units.iter().any(|card| {
-            card.gold > gold
+        if let Some(sell) = self.own.shop.units.iter().find_map(|card| {
+            let (_, weakest) = self.weakest(card).filter(|_| !self.has_room(card))?;
+            (card.gold > gold
                 && card.gold <= gold + weakest.gold
-                && self.gain(card).is_some_and(|gain| gain >= BG_BOT_LOOK)
-        });
-        (unit || self.sale_pays(weak, weakest)).then_some(BgAction::Sell { uid: weakest.uid })
+                && self.gain(card).is_some_and(|gain| gain >= BG_BOT_LOOK))
+            .then_some(BgAction::Sell { uid: weakest.uid })
+        }) {
+            return Some(sell);
+        }
+        // The sale is for gold, not a lane, so the weakest of every Unit may pay: seen through a flexible one,
+        // `weakest` takes them all, and with none aboard every Unit stands in front.
+        let played = self
+            .units()
+            .find(|card| card.flexible)
+            .or_else(|| self.units().next())?;
+        let (weak, sold) = self.weakest(played).filter(|_| self.empty_lanes() == 0)?;
+        self.sale_pays(weak, sold)
+            .then_some(BgAction::Sell { uid: sold.uid })
     }
 
     /// Whether selling `sold`, worth `weak` here, pays for a spell, a backrow card or the hero power that is worth
@@ -473,7 +587,7 @@ impl Bot<'_> {
     fn once_sold(&self, sold: &BgCardView) -> BgOwnView {
         let mut own = self.own.clone();
         own.gold += sold.gold;
-        for lane in &mut own.board {
+        for lane in own.board.iter_mut().chain(&mut own.backrow) {
             lane.take_if(|card| card.uid == sold.uid);
         }
         let aimed = own.shop.spell.iter_mut().chain(&mut own.hand);
@@ -532,12 +646,12 @@ impl Bot<'_> {
 
     // ---- The lanes ----
 
-    /// One step towards the best order of its Units, compact from the left, if that is better than this one.
+    /// One step towards the best order of its Units in front, compact from the left, if that is better than this one.
     fn order(&self) -> Option<BgAction> {
         if self.strength < BG_BOT_ORDERS_FROM {
             return None;
         }
-        let mut units: Vec<&BgCardView> = self.units().collect();
+        let mut units: Vec<&BgCardView> = self.own.board.iter().flatten().collect();
         // By uid, so equal orders are settled the same way from any order they stand in.
         units.sort_by_key(|card| card.uid);
         let leads: Vec<i32> = units.iter().map(|card| self.lead(card)).collect();

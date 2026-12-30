@@ -7,8 +7,8 @@
     "tribes": ["Plagiarized"],
     "attack": 2,
     "health": 2,
-    "text": "Start of turn: If this died last combat, gain +1/+1.",
-    "radiantText": "Start of turn: If this died last combat, gain +2/+2.",
+    "text": "Start of shop: If this died last combat, gain +1/+1.",
+    "radiantText": "Start of shop: If this died last combat, gain +2/+2.",
     "rules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 1}]}],
     "radiantRules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}]}]
   },
@@ -19,7 +19,8 @@
     "tier": 1,
     "tribes": ["Plagiarized"],
     "attack": 1,
-    "health": 3
+    "health": 3,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-plagiarized-patient-machine",
@@ -29,8 +30,8 @@
     "tribes": ["Plagiarized"],
     "attack": 4,
     "health": 4,
-    "text": "Dormant for 1 round.",
-    "radiantText": "Dormant for 1 round.",
+    "text": "Sits out its first combat.",
+    "radiantText": "Sits out its first combat.",
     "dormant": 1
   },
   {
@@ -41,6 +42,8 @@
     "tribes": ["Plagiarized"],
     "attack": 1,
     "health": 2,
+    "text": "End of shop: Gain +1/+1.",
+    "radiantText": "End of shop: Gain +2/+2.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 1}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}]}]
   },
@@ -51,7 +54,9 @@
     "tier": 2,
     "tribes": ["Plagiarized"],
     "attack": 2,
-    "health": 3
+    "health": 3,
+    "text": "The first time one of your Units dies, gain +2/+2 and Reborn.",
+    "radiantText": "The first time one of your Units dies, gain +4/+4 and Reborn."
   },
   {
     "id": "bg-plagiarized-glitch-specter",
@@ -61,8 +66,8 @@
     "tribes": ["Plagiarized"],
     "attack": 4,
     "health": 1,
-    "text": "First Strike while you have a face-down card.",
-    "radiantText": "First Strike while you have a face-down card."
+    "text": "Has First Strike while you have a Trap that hasn't sprung.",
+    "radiantText": "Has First Strike while you have a Trap that hasn't sprung."
   },
   {
     "id": "bg-plagiarized-cluster-drone",
@@ -80,7 +85,9 @@
     "tier": 3,
     "tribes": ["Plagiarized"],
     "attack": 4,
-    "health": 2
+    "health": 2,
+    "text": "Reborn\nWhen this is Reborn, gain +3/+3.",
+    "radiantText": "Reborn\nWhen this is Reborn, gain +6/+6."
   },
   {
     "id": "bg-plagiarized-mirror-firewall",
@@ -89,7 +96,10 @@
     "tier": 3,
     "tribes": ["Plagiarized"],
     "attack": 2,
-    "health": 6
+    "health": 6,
+    "extraKeywords": [{ "kind": "Flexible" }],
+    "text": "Taunt\nAfter an attack on this, the attacker takes as much damage as this did.",
+    "radiantText": "Taunt\nAfter an attack on this, the attacker takes twice as much damage as this did."
   },
   {
     "id": "bg-plagiarized-overparameterized",
@@ -99,8 +109,8 @@
     "tribes": ["Plagiarized"],
     "attack": 5,
     "health": 5,
-    "text": "Costs (1) less gold for each other friendly Plagiarized Unit, down to (0).",
-    "radiantText": "Costs (1) less gold for each other friendly Plagiarized Unit, down to (0).",
+    "text": "Costs 1 less gold for each Plagiarized Unit on your board.",
+    "radiantText": "Costs 1 less gold for each Plagiarized Unit on your board.",
     "discount": {"less": 1, "tribe": "Plagiarized"}
   },
   {
@@ -111,6 +121,8 @@
     "tribes": ["Plagiarized"],
     "attack": 2,
     "health": 3,
+    "text": "Start of shop: If this attacked last combat, gain 1 gold.",
+    "radiantText": "Start of shop: If this attacked last combat, gain 2 gold.",
     "rules": [{"on": "roundStart", "when": [{"type": "attackedLast"}], "effects": [{"type": "gold", "n": 1}]}],
     "radiantRules": [{"on": "roundStart", "when": [{"type": "attackedLast"}], "effects": [{"type": "gold", "n": 2}]}]
   },
@@ -122,8 +134,8 @@
     "tribes": ["Plagiarized"],
     "attack": 2,
     "health": 2,
-    "text": "Cry: Fuse another friendly Plagiarized Unit into this.",
-    "radiantText": "Cry: Fuse another friendly Plagiarized Unit into this.",
+    "text": "Cry: Fuse another of your Plagiarized Units into this.",
+    "radiantText": "Cry: Fuse another of your Plagiarized Units into this.",
     "rules": [{"on": "cry", "target": {"tribe": "Plagiarized"}, "effects": [{"type": "fuse", "to": {"who": "target"}}]}]
   },
   {
@@ -134,8 +146,8 @@
     "tribes": ["Plagiarized"],
     "attack": 3,
     "health": 3,
-    "text": "End of turn: Gain +1/+1 for each card you played this shop.",
-    "radiantText": "End of turn: Gain +2/+2 for each card you played this shop.",
+    "text": "End of shop: Gain +1/+1 for each card you played this shop.",
+    "radiantText": "End of shop: Gain +2/+2 for each card you played this shop.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 1, "perCardPlayed": true}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2, "perCardPlayed": true}]}]
   },
@@ -147,8 +159,8 @@
     "tribes": ["Plagiarized"],
     "attack": 4,
     "health": 4,
-    "text": "Divine Shield\nStart of combat: Double its Attack.",
-    "radiantText": "Divine Shield\nStart of combat: Double its Attack and Health."
+    "text": "Divine Shield\nStart of combat: Double this Unit's Attack.",
+    "radiantText": "Divine Shield\nStart of combat: Double this Unit's Attack and Health."
   },
   {
     "id": "bg-plagiarized-group-project",
@@ -158,6 +170,8 @@
     "tribes": ["Plagiarized"],
     "attack": 3,
     "health": 4,
+    "text": "End of shop: Give your other Plagiarized Units +1/+1.",
+    "radiantText": "End of shop: Give your other Plagiarized Units +2/+2.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "others", "filter": {"tribe": "Plagiarized"}}, "attack": 1, "health": 1}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "others", "filter": {"tribe": "Plagiarized"}}, "attack": 2, "health": 2}]}]
   },
@@ -168,7 +182,9 @@
     "tier": 4,
     "tribes": ["Plagiarized"],
     "attack": 3,
-    "health": 4
+    "health": 4,
+    "text": "When one of your Units is Reborn, give your Plagiarized Units +2/+2.",
+    "radiantText": "When one of your Units is Reborn, give your Plagiarized Units +4/+4."
   },
   {
     "id": "bg-plagiarized-assault-mainframe",
@@ -177,7 +193,9 @@
     "tier": 5,
     "tribes": ["Plagiarized"],
     "attack": 4,
-    "health": 8
+    "health": 8,
+    "text": "Taunt\nYour Tokens and summoned copies have +2/+2.",
+    "radiantText": "Taunt\nYour Tokens and summoned copies have +4/+4."
   },
   {
     "id": "bg-plagiarized-loopback",
@@ -187,8 +205,8 @@
     "tribes": ["Plagiarized"],
     "attack": 5,
     "health": 5,
-    "text": "Reborn\nWhen this returns by Reborn, gain +3/+3 and Reborn, up to 3 times a combat.",
-    "radiantText": "Reborn\nWhen this returns by Reborn, gain +6/+6 and Reborn, up to 3 times a combat."
+    "text": "Reborn\nThe first 3 times this is Reborn each combat, gain +3/+3 and Reborn.",
+    "radiantText": "Reborn\nThe first 3 times this is Reborn each combat, gain +6/+6 and Reborn."
   },
   {
     "id": "bg-plagiarized-copycat-drone",
@@ -197,7 +215,9 @@
     "tier": 5,
     "tribes": ["Plagiarized"],
     "attack": 4,
-    "health": 4
+    "health": 4,
+    "text": "Start of combat: Become a copy of the enemy Unit with the most Attack.",
+    "radiantText": "Start of combat: Become a Radiant copy of the enemy Unit with the most Attack."
   },
   {
     "id": "bg-plagiarized-phoenix-protocol",
@@ -219,6 +239,9 @@
     "tier": 6,
     "tribes": ["Plagiarized"],
     "attack": 8,
-    "health": 8
+    "health": 8,
+    "extraKeywords": [{ "kind": "Flexible" }],
+    "text": "Start of combat: Give enemy Units −3/−3. They keep at least 1 Health.",
+    "radiantText": "Start of combat: Give enemy Units −6/−6. They keep at least 1 Health."
   }
 ]

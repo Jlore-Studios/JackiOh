@@ -26,6 +26,9 @@
  * layer) and a second mat under the opponent's rows (`data-their-table` on the field, drawn by
  * `.field-their-mat`, the viewer's mat mirrored, since `.field::after` is the center line), whose
  * custom properties the opponent's zones read as the viewer's read theirs.
+ *
+ * R9962002: Battlegrounds' tavern (`.bg-mat`, battlegrounds/shop/Lanes.tsx) wears the viewer's table the same way,
+ * under all of its lanes.
  */
 
 /* --------------------------------------------------------------------------- backdrops --- */
@@ -328,7 +331,7 @@
    paints over it) and is never a hit target. The other seat's is the same surface turned over the
    center line into the upper half. */
 .field-their-mat,
-.field[data-table]::before {
+:is(.field, .bg-mat)[data-table]::before {
   position: absolute;
   inset: 50% 0 0;
   z-index: 0;
@@ -336,7 +339,7 @@
   pointer-events: none;
 }
 
-.field[data-table]::before {
+:is(.field, .bg-mat)[data-table]::before {
   content: "";
 }
 
@@ -345,7 +348,7 @@
   transform: scaleY(-1);
 }
 
-.field[data-table="table-wood"],
+:is(.field, .bg-mat)[data-table="table-wood"],
 .field[data-their-table="table-wood"] .zone[data-side="opponent"] {
   --table-line: rgb(66 38 16 / 45%);
   --table-lane: rgb(255 214 150 / 55%);
@@ -354,14 +357,14 @@
   --table-mark: rgb(255 226 178 / 24%);
 }
 
-.field[data-table="table-wood"]::before,
+:is(.field, .bg-mat)[data-table="table-wood"]::before,
 .field[data-their-table="table-wood"] > .field-their-mat {
   background:
     linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--pal-black) 28%, transparent)),
     repeating-linear-gradient(90deg, #a47142 0 46px, #7d5328 46px 48px, #9a672f 48px 94px, #774e24 94px 96px);
 }
 
-.field[data-table="table-felt"],
+:is(.field, .bg-mat)[data-table="table-felt"],
 .field[data-their-table="table-felt"] .zone[data-side="opponent"] {
   --table-line: rgb(214 238 220 / 22%);
   --table-lane: rgb(244 238 214 / 60%);
@@ -370,12 +373,12 @@
   --table-mark: rgb(214 238 220 / 28%);
 }
 
-.field[data-table="table-felt"]::before,
+:is(.field, .bg-mat)[data-table="table-felt"]::before,
 .field[data-their-table="table-felt"] > .field-their-mat {
   background: radial-gradient(90% 75% at 50% 35%, #2f8a55, #1c5a37 68%, #123d26);
 }
 
-.field[data-table="table-neon-grid"],
+:is(.field, .bg-mat)[data-table="table-neon-grid"],
 .field[data-their-table="table-neon-grid"] .zone[data-side="opponent"] {
   --table-line: rgb(0 229 255 / 35%);
   --table-lane: rgb(255 61 200 / 75%);
@@ -387,7 +390,7 @@
 /* R3335001: Stinkyscape, a Fleet track reward: the neon grid recolored in the set's deep space, its nebula's
    blue lines over a navy that falls to black and its lane in the fleet's engine glow. The two share one
    grid; each mat's own colors sit on its own layer, so neither half's mat reads the other's. */
-.field[data-table="table-stinkyscape"],
+:is(.field, .bg-mat)[data-table="table-stinkyscape"],
 .field[data-their-table="table-stinkyscape"] .zone[data-side="opponent"] {
   --table-line: color-mix(in srgb, #c4b5fd 35%, transparent);
   --table-lane: color-mix(in srgb, #fb923c 75%, transparent);
@@ -396,16 +399,16 @@
   --table-mark: color-mix(in srgb, #c4b5fd 45%, transparent);
 }
 
-.field[data-table="table-stinkyscape"]::before,
+:is(.field, .bg-mat)[data-table="table-stinkyscape"]::before,
 .field[data-their-table="table-stinkyscape"] > .field-their-mat {
   --grid-ink: color-mix(in srgb, var(--pal-blue-600) 34%, transparent);
   --grid-top: var(--pal-slate-900);
   --grid-foot: var(--pal-black);
 }
 
-.field[data-table="table-neon-grid"]::before,
+:is(.field, .bg-mat)[data-table="table-neon-grid"]::before,
 .field[data-their-table="table-neon-grid"] > .field-their-mat,
-.field[data-table="table-stinkyscape"]::before,
+:is(.field, .bg-mat)[data-table="table-stinkyscape"]::before,
 .field[data-their-table="table-stinkyscape"] > .field-their-mat {
   background:
     linear-gradient(var(--grid-ink, rgb(0 229 255 / 30%)) 1px, transparent 1px) 0 0 / 28px 28px,
@@ -414,7 +417,7 @@
 }
 
 /* Marble: a pale stone veined in grey, its pads and lines in dark ink to read on it. */
-.field[data-table="table-marble"],
+:is(.field, .bg-mat)[data-table="table-marble"],
 .field[data-their-table="table-marble"] .zone[data-side="opponent"] {
   --table-line: rgb(60 58 66 / 32%);
   --table-lane: rgb(70 66 76 / 60%);
@@ -423,7 +426,7 @@
   --table-mark: rgb(60 56 66 / 38%);
 }
 
-.field[data-table="table-marble"]::before,
+:is(.field, .bg-mat)[data-table="table-marble"]::before,
 .field[data-their-table="table-marble"] > .field-their-mat {
   background:
     linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--pal-black) 22%, transparent)),
@@ -438,7 +441,7 @@
 }
 
 /* Chessboard: ivory and walnut squares, shaded toward the viewer. */
-.field[data-table="table-chessboard"],
+:is(.field, .bg-mat)[data-table="table-chessboard"],
 .field[data-their-table="table-chessboard"] .zone[data-side="opponent"] {
   --table-line: rgb(20 14 10 / 45%);
   --table-lane: rgb(240 226 196 / 70%);
@@ -447,7 +450,7 @@
   --table-mark: rgb(240 226 196 / 32%);
 }
 
-.field[data-table="table-chessboard"]::before,
+:is(.field, .bg-mat)[data-table="table-chessboard"]::before,
 .field[data-their-table="table-chessboard"] > .field-their-mat {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--pal-black) 12%, transparent), color-mix(in srgb, var(--pal-black) 32%, transparent)),
@@ -456,7 +459,7 @@
 }
 
 /* Desert sand: dunes rippled by the wind, a warm light on their crests. */
-.field[data-table="table-desert-sand"],
+:is(.field, .bg-mat)[data-table="table-desert-sand"],
 .field[data-their-table="table-desert-sand"] .zone[data-side="opponent"] {
   --table-line: rgb(110 70 30 / 35%);
   --table-lane: rgb(255 236 196 / 65%);
@@ -465,7 +468,7 @@
   --table-mark: rgb(255 240 210 / 36%);
 }
 
-.field[data-table="table-desert-sand"]::before,
+:is(.field, .bg-mat)[data-table="table-desert-sand"]::before,
 .field[data-their-table="table-desert-sand"] > .field-their-mat {
   background:
     linear-gradient(180deg, transparent 40%, rgb(80 40 10 / 25%)),
@@ -476,7 +479,7 @@
 
 /* Obsidian slab: black volcanic glass, two reflections across it and a violet depth; its pads glint
    in the motion gate. */
-.field[data-table="table-obsidian-slab"],
+:is(.field, .bg-mat)[data-table="table-obsidian-slab"],
 .field[data-their-table="table-obsidian-slab"] .zone[data-side="opponent"] {
   --table-line: rgb(170 150 220 / 22%);
   --table-lane: rgb(200 190 255 / 60%);
@@ -485,7 +488,7 @@
   --table-mark: rgb(214 204 255 / 45%);
 }
 
-.field[data-table="table-obsidian-slab"]::before,
+:is(.field, .bg-mat)[data-table="table-obsidian-slab"]::before,
 .field[data-their-table="table-obsidian-slab"] > .field-their-mat {
   background:
     linear-gradient(115deg, transparent 22%, color-mix(in srgb, var(--pal-white) 9%, transparent) 30%, transparent 38%, transparent 62%, color-mix(in srgb, var(--pal-white) 6%, transparent) 68%, transparent 74%),
@@ -495,7 +498,7 @@
 
 /* Ancient map: parchment, its edge burnt, with islands, a graticule and a compass rose whose rhumb
    lines cross the sea; its pads pulse in the motion gate. */
-.field[data-table="table-ancient-map"],
+:is(.field, .bg-mat)[data-table="table-ancient-map"],
 .field[data-their-table="table-ancient-map"] .zone[data-side="opponent"] {
   --table-line: rgb(90 56 24 / 40%);
   --table-lane: rgb(120 62 20 / 70%);
@@ -504,7 +507,7 @@
   --table-mark: rgb(110 64 24 / 48%);
 }
 
-.field[data-table="table-ancient-map"]::before,
+:is(.field, .bg-mat)[data-table="table-ancient-map"]::before,
 .field[data-their-table="table-ancient-map"] > .field-their-mat {
   background:
     radial-gradient(130% 110% at 50% 50%, transparent 55%, rgb(70 40 14 / 45%)),
@@ -522,7 +525,7 @@
 
 /* Astral: deep space, stars of three sizes, two nebulae and a band of the galaxy; its pads twinkle
    in the motion gate. */
-.field[data-table="table-astral"],
+:is(.field, .bg-mat)[data-table="table-astral"],
 .field[data-their-table="table-astral"] .zone[data-side="opponent"] {
   --table-line: rgb(150 170 255 / 25%);
   --table-lane: rgb(190 200 255 / 70%);
@@ -531,7 +534,7 @@
   --table-mark: rgb(206 214 255 / 48%);
 }
 
-.field[data-table="table-astral"]::before,
+:is(.field, .bg-mat)[data-table="table-astral"]::before,
 .field[data-their-table="table-astral"] > .field-their-mat {
   background:
     radial-gradient(circle, color-mix(in srgb, var(--pal-white) 90%, transparent) 0 1px, transparent 1.6px) 0 0 / 53px 41px,
@@ -545,13 +548,13 @@
 
 /* The viewer's zones, and the other seat's on its own mat: the line between the sides (on the edge of
    each side's unit row that faces it), the unit pads and the backrow slots. */
-.field[data-table] .zone[data-side="you"]:not(.zone-locked, .zone-reserved, [data-glow]),
+:is(.field, .bg-mat)[data-table] .zone[data-side="you"]:not(.zone-locked, .zone-reserved, [data-glow]),
 .field[data-their-table] .zone[data-side="opponent"]:not(.zone-locked, .zone-reserved, [data-glow]) {
   border-color: var(--table-line);
   background: var(--table-zone);
 }
 
-.field[data-table] .zone[data-side="you"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow]) {
+:is(.field, .bg-mat)[data-table] .zone[data-side="you"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow]) {
   border-top: 2px solid var(--table-lane);
 }
 
@@ -559,17 +562,17 @@
   border-bottom: 2px solid var(--table-lane);
 }
 
-.field[data-table] .zone[data-side="you"][data-row="backrow"]:not(.zone-locked, .zone-reserved, [data-glow]),
+:is(.field, .bg-mat)[data-table] .zone[data-side="you"][data-row="backrow"]:not(.zone-locked, .zone-reserved, [data-glow]),
 .field[data-their-table] .zone[data-side="opponent"][data-row="backrow"]:not(.zone-locked, .zone-reserved, [data-glow]) {
   background: var(--table-slot);
 }
 
-.field[data-table] .zone[data-side="you"]:not(.zone-locked, .zone-reserved, [data-glow])::before,
+:is(.field, .bg-mat)[data-table] .zone[data-side="you"]:not(.zone-locked, .zone-reserved, [data-glow])::before,
 .field[data-their-table] .zone[data-side="opponent"]:not(.zone-locked, .zone-reserved, [data-glow])::before {
   border-color: var(--table-mark);
 }
 
-.field[data-table] .zone[data-side="you"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow])::before,
+:is(.field, .bg-mat)[data-table] .zone[data-side="you"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow])::before,
 .field[data-their-table] .zone[data-side="opponent"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow])::before {
   background: radial-gradient(closest-side, var(--table-mark), transparent);
 }
@@ -690,21 +693,21 @@
     animation-play-state: paused;
   }
 
-  :root:not([data-reduce-motion="true"]) .field[data-table="table-obsidian-slab"] .zone[data-side="you"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before,
+  :root:not([data-reduce-motion="true"]) :is(.field, .bg-mat)[data-table="table-obsidian-slab"] .zone[data-side="you"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before,
   :root:not([data-reduce-motion="true"]) .field[data-their-table="table-obsidian-slab"] .zone[data-side="opponent"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before {
     will-change: opacity;
     animation: table-glint 4.2s ease-in-out infinite;
     animation-delay: var(--pad-delay, 0s);
   }
 
-  :root:not([data-reduce-motion="true"]) .field[data-table="table-ancient-map"] .zone[data-side="you"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before,
+  :root:not([data-reduce-motion="true"]) :is(.field, .bg-mat)[data-table="table-ancient-map"] .zone[data-side="you"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before,
   :root:not([data-reduce-motion="true"]) .field[data-their-table="table-ancient-map"] .zone[data-side="opponent"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before {
     will-change: transform, opacity;
     animation: table-pulse 3.2s ease-in-out infinite alternate;
     animation-delay: var(--pad-delay, 0s);
   }
 
-  :root:not([data-reduce-motion="true"]) .field[data-table="table-astral"] .zone[data-side="you"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before,
+  :root:not([data-reduce-motion="true"]) :is(.field, .bg-mat)[data-table="table-astral"] .zone[data-side="you"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before,
   :root:not([data-reduce-motion="true"]) .field[data-their-table="table-astral"] .zone[data-side="opponent"][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before {
     will-change: opacity;
     animation: table-twinkle 3.8s linear infinite;
@@ -712,12 +715,12 @@
   }
 
   /* The lanes' pads keep out of step; only the pad rules above read it. */
-  :root:not([data-reduce-motion="true"]) .field[data-table] .lane:nth-child(2n),
+  :root:not([data-reduce-motion="true"]) :is(.field, .bg-mat)[data-table] :is(.lane, .bg-place):nth-child(2n),
   :root:not([data-reduce-motion="true"]) .field[data-their-table] .lane:nth-child(2n) {
     --pad-delay: -1.1s;
   }
 
-  :root:not([data-reduce-motion="true"]) .field[data-table] .lane:nth-child(3n),
+  :root:not([data-reduce-motion="true"]) :is(.field, .bg-mat)[data-table] :is(.lane, .bg-place):nth-child(3n),
   :root:not([data-reduce-motion="true"]) .field[data-their-table] .lane:nth-child(3n) {
     --pad-delay: -2.3s;
   }
@@ -725,7 +728,7 @@
 
 /* R5128000: Low graphics stills the chase tables' pads, as Reduce motion does, and its backdrop draws no particles
    (Backdrop.tsx). The selector weighs what the pad rules above weigh, so coming after them it wins. */
-:root[data-low-graphics="true"] .field[data-table] .zone[data-side][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before,
+:root[data-low-graphics="true"] :is(.field, .bg-mat)[data-table] .zone[data-side][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before,
 :root[data-low-graphics="true"] .field[data-their-table] .zone[data-side][data-row="units"]:not(.zone-locked, .zone-reserved, [data-glow], [data-animating])::before {
   will-change: auto;
   animation-name: none;

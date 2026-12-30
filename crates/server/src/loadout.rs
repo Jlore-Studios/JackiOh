@@ -18,6 +18,8 @@ pub use jackioh_shared::loadout::{
 
 use std::collections::BTreeMap;
 
+use std::collections::HashMap;
+
 use crate::db::store::{BotRow, PlayerSettingValue, PlayerSettingsRow, SavedDeck, StoreResult, Tx};
 
 pub trait DeckSlotsExt {
@@ -89,16 +91,7 @@ pub async fn read_seat_picks(
     bot: Option<&BotRow>,
 ) -> StoreResult<SeatPicks> {
     if let Some(bot) = bot {
-        return Ok(bot
-            .cosmetics
-            .as_ref()
-            .map(|cosmetics| SeatPicks {
-                owned: cosmetics.wardrobe.clone(),
-                account: cosmetics.account.clone(),
-                cards: cosmetics.cards.clone(),
-                stamps: Vec::new(),
-            })
-            .unwrap_or_default());
+        return Ok(bot_picks(bot));
     }
     let owned = t.economy_cosmetics_get(profile_id).await?;
     let settings = t.player_settings_get(profile_id).await?;
@@ -110,6 +103,48 @@ pub async fn read_seat_picks(
         cards,
         stamps: worn_stamps(&proficiency),
     })
+}
+
+/// R1834005: what a ladder bot owns and wears: none before it drew any.
+fn bot_picks(bot: &BotRow) -> SeatPicks {
+    bot.cosmetics
+        .as_ref()
+        .map(|cosmetics| SeatPicks {
+            owned: cosmetics.wardrobe.clone(),
+            account: cosmetics.account.clone(),
+            cards: cosmetics.cards.clone(),
+            stamps: Vec::new(),
+        })
+        .unwrap_or_default()
+}
+
+/// R9962000: what each of a lobby's `people` and ladder `bots` wears for the whole game, by profile, a bot as a
+/// person. `cards` is every card a seat may come to hold.
+pub async fn freeze_lobby(
+    t: &mut Tx<'_>,
+    people: &[String],
+    bots: &[String],
+    cards: &[String],
+) -> StoreResult<HashMap<String, Loadout>> {
+    let mut picks: HashMap<String, SeatPicks> = HashMap::new();
+    let wardrobes = t.economy_wardrobes_get(people, cards).await?;
+    for (id, held) in people.iter().zip(wardrobes) {
+        let account = AccountPicks::of_row(held.settings.as_ref());
+        let seat = SeatPicks {
+            owned: held.owned,
+            account,
+            cards: held.cards,
+            stamps: Vec::new(),
+        };
+        picks.insert(id.clone(), seat);
+    }
+    for bot in t.bots_get_many(bots).await? {
+        picks.insert(bot.profile_id.clone(), bot_picks(&bot));
+    }
+    Ok(picks
+        .into_iter()
+        .map(|(id, picks)| (id, picks.freeze(None, cards)))
+        .collect())
 }
 
 #[cfg(test)]
