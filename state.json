@@ -10613,15 +10613,6 @@
       "failures": 0,
       "feedback_since": "2026-12-30T15:16:41Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-30T16:08:11Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fix the Korean attack lines and the counted ability refusals (#10304)\"} -->\n- CI's `web (unit 3/6)` failure is fixed. It was this branch's doing: the refusal-key split missed Japanese.\n- **What CI found.** The new `language-data.test.ts` check loops over every `apps/web/src/i18n/*.json`, but the branch had split the three `{n}` refusal keys into six only in ten dictionaries. `ja.json` still had the old keys, so `that ability needs 2 cards in your hand to discard` rendered as `\u305d\u306e\u80fd\u529b\u306b\u2026\n- **What I changed** (`apps/web/src/i18n/ja.json` only, 6 insertions, 3 deletions). Same split as the other ten dictionaries, keeping the existing Japanese wording and adding the counter the old Tribute line lacked:\n- - `that ability needs a card / {n} cards in your hand to discard` \u2192 `\u624b\u672d1\u679a / \u624b\u672d{n}\u679a\u306e\u6368\u3066\u672d\u304c\u5fc5\u8981\u3067\u3059`\n- - `that ability needs a Unit / {n} Units to Tribute` \u2192 `\u30ea\u30ea\u30fc\u30b91\u4f53 / \u30ea\u30ea\u30fc\u30b9{n}\u4f53\u304c\u5fc5\u8981\u3067\u3059`\n- - `that ability tributes a Unit / {n} Units` \u2192 `1\u4f53 / {n}\u4f53\u3092\u30ea\u30ea\u30fc\u30b9\u3057\u307e\u3059`\n- **Decisions.** Singulars use `1\u679a`/`1\u4f53` with digits, matching how `ja.json` already writes one-card/one-body counts elsewhere (e.g. `1\u679a\u3092\u624b\u672d\u306b\u52a0\u3048\u308b`); `{n}` in the plural keys is always 2+, so plain `{n}\u679a`/`{n}\u4f53` needs no plural forms. The Tribute plural keeps the old sentence shape (`\u30ea\u30ea\u30fc\u30b9{n}\u4f53\u304c\u5fc5\u8981\u3067\u3059`) sin\u2026\n- **Proof.** `pnpm --dir apps/web test src/i18n/language-data.test.ts src/i18n/senses.test.ts src/i18n/i18n.test.ts`: 3 files, 164 tests, all pass (the previously failing `never half translated` check included). `cargo fmt --check` passes. No Rust, card, or doc files changed, so engine/card/export/sp\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10332 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10332/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 10304,
       "kind": "review",
