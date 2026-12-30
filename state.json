@@ -11457,6 +11457,13 @@
     "10382": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T14:20:51Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "UI-only glyph change in apps/web (eight countdown call sites plus tests, no engine/AI/cross-crate/migration work, well under ~40 files), so medium by elimination."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
