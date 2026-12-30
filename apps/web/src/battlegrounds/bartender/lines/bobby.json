@@ -1,0 +1,208 @@
+{
+  "open": [
+    ["Welcome, welcome! Best seat in the Battlegrounds.", "欢迎欢迎！这可是战场最好的座位。"],
+    ["Hey, it's you! I was just telling them about you.", "嘿，是你！我刚跟他们说起你呢。"],
+    ["Eight heroes, one tavern. Somebody's going home happy.", "八位英雄，一间酒馆，总有一位笑着回家。"],
+    ["Three gold, my friend. Spend it like it's mine.", "三枚金币，朋友。当成我的钱来花。"],
+    ["New recruits, fresh tonight! Come, take a look.", "今晚新到的帮手！来，看看吧。"],
+    ["Boss! You're back! Same table, new warband.", "老板！你回来啦！老位子，新战队。"]
+  ],
+  "tier": [
+    ["Going up! The good ones drink upstairs.", "上楼喽！厉害的都在楼上喝酒。"],
+    ["Tavern's looking fancy! And so are you.", "酒馆越来越气派了！你也是。"],
+    ["Better tavern, better recruits. Same old me.", "酒馆更好，帮手更强，我还是老样子。"],
+    ["New tier, new faces. Same low prices!", "新等阶，新面孔，价格照旧！"],
+    ["Spending big today, boss? I love it.", "老板今天出手真大方！我喜欢。"],
+    ["Up we go! I'll bring out the good stuff.", "升级喽！我把好货都拿出来。"]
+  ],
+  "top": [
+    ["Top tier! There is no more upstairs, boss.", "满级了！上面没有楼了，老板。"],
+    ["Tier six! Only the legends drink up here.", "六级！只有传奇才在这儿喝酒。"],
+    ["That's the whole tavern, my friend. All of it.", "整间酒馆都在这儿了，朋友，全部。"]
+  ],
+  "triple": [
+    ["Triple! Oh, that is a thing of beauty.", "三连！哦，真是太美了。"],
+    ["Three of a kind! You've done this before.", "三张一样！你是老手了吧。"],
+    ["Look at it shine! I need my sunglasses.", "瞧它多闪！我得戴上墨镜。"],
+    ["Three become one! I'm not crying, you're crying.", "三个变一个！我没哭，是你在哭。"],
+    ["Triple! Play it, and pick yourself a prize.", "三连！打出它，给自己挑个奖品。"]
+  ],
+  "refresh": [
+    ["Fresh batch, coming right up! Again!", "新的一批，马上就来！又来！"],
+    ["Still not happy? I've got plenty more.", "还不满意？我这儿多的是。"],
+    ["Round and round they go. My arms are tired!", "换了一轮又一轮，我胳膊都酸了！"],
+    ["Keep rolling, boss. One of them is the one.", "接着刷，老板，总有一个是对的。"],
+    ["Another gold for me! I mean, good luck!", "又赚一枚金币！我是说，祝你好运！"]
+  ],
+  "trap": [
+    ["Ooh, sneaky! Your secret's safe with me.", "哦，真狡猾！我替你保密。"],
+    ["I saw nothing. I know nothing. Nice trap.", "我没看见，我不知道。好陷阱。"],
+    ["Somebody's walking right into that one!", "肯定有人一脚踩进去！"],
+    ["Face down, eh? I love a surprise.", "盖着放？我最喜欢惊喜了。"]
+  ],
+  "field": [
+    ["Now that changes the whole room!", "这下整间屋子都不一样了！"],
+    ["Home field advantage! Very smart.", "主场优势！真聪明。"],
+    ["Put it there, boss. It suits the place.", "就放那儿，老板，跟这儿很配。"]
+  ],
+  "three": [
+    ["Three of the same? Now that's commitment.", "三张一样的？这才叫专一。"],
+    ["Again? You really like that one, boss!", "又来？你真喜欢它啊，老板！"]
+  ],
+  "big": [
+    ["Look at the size of that one! It drinks for free.", "瞧这块头！它喝酒我请。"],
+    ["That's a big one! Watch the ceiling, please.", "好大一个！小心天花板。"],
+    ["Oh, the others won't like that at all.", "哦，别人看了可高兴不起来。"],
+    ["Big stats! I'd hide behind that one too.", "身材真棒！换我也躲它后面。"]
+  ],
+  "small": [
+    ["Small one! Give it a few rounds, you'll see.", "小家伙！过几轮你再看。"],
+    ["Don't laugh. The little ones win games.", "别笑，赢比赛靠的就是小家伙。"],
+    ["Tiny! Buff it up, boss, buff it up.", "好小！快给它加点属性，老板。"]
+  ],
+  "human": [
+    ["Humans! Good fighters. Terrible tippers.", "人类！打架厉害，小费抠门。"],
+    ["Another human! They're better in a crowd.", "又一个人类！他们人多才厉害。"],
+    ["Humans, eh? Strong start, stronger finish.", "人类？开局强，收尾更强。"],
+    ["That one fights better with friends around.", "有朋友在旁边，它更能打。"]
+  ],
+  "felinor": [
+    ["Felinors! They fight, they nap, they win.", "猫灵！打架，打盹，打赢。"],
+    ["Here, kitty kitty! Now go get them.", "咪咪，过来！好，去收拾他们。"],
+    ["Cats in the warband! Somebody hide the fish.", "战队里有猫！快把鱼藏起来。"],
+    ["Nine lives for three gold? What a bargain!", "三枚金币九条命？太划算了！"]
+  ],
+  "plagiarized": [
+    ["I've seen that one before. Exactly that one.", "这个我见过，一模一样的。"],
+    ["Plagiarized! Copy the best, beat the rest.", "抄袭！抄最强的，赢其他的。"],
+    ["Is that original? No, no. Don't answer that.", "这是原创吗？别别，不用回答。"],
+    ["Copy, paste, win! That's the plan, boss?", "复制，粘贴，获胜！是这计划吧？"]
+  ],
+  "fleet": [
+    ["Fleet incoming! Who's paying for my roof?", "舰队来了！我的屋顶谁来赔？"],
+    ["Ships in a tavern! Why not, boss, why not.", "船开进酒馆！行吧，老板，行吧。"],
+    ["All hands on deck! I've always wanted to say that.", "全员就位！这话我早就想喊了。"],
+    ["One more ship and I'm charging for parking.", "再来一艘船，我可要收停车费了。"]
+  ],
+  "beast": [
+    ["Beasts! Good for the warband, bad for the carpet.", "野兽！战队高兴，地毯遭殃。"],
+    ["Easy, easy! It likes you. I think it likes you.", "别怕！它喜欢你。大概喜欢吧。"],
+    ["That one bites! Good. Let it bite them.", "这只咬人！很好，让它咬他们。"],
+    ["Feed it well and point it at the enemy.", "喂饱它，然后对准敌人。"]
+  ],
+  "spell": [
+    ["Ooh, magic! Worth every coin.", "哦，魔法！每一枚金币都值。"],
+    ["A little spell before the fight! Very wise.", "开打前来点法术！真明智。"],
+    ["Never skip the spells. That advice is free.", "别漏掉法术。这条建议免费。"],
+    ["Did you see that? Do it again, boss!", "你看见了吗？再来一次，老板！"]
+  ],
+  "play": [
+    ["Ooh, good pick! I think that one likes you.", "哦，选得好！我看它挺喜欢你。"],
+    ["Straight to the front line! I like it.", "直接上前线！我喜欢。"],
+    ["Now that's a warband! Almost. Keep going.", "这才像支战队！差一点，继续。"],
+    ["Somebody's got a plan! Don't tell me. Tell me.", "有人有计划了！别告诉我。快说。"],
+    ["Great choice! I should have charged more.", "好眼光！我该卖贵点的。"],
+    ["That one was my favorite. Take good care of it.", "那是我最喜欢的，好好待它。"],
+    ["The other seven won't like that one bit.", "另外七位可不会喜欢这个。"],
+    ["Oh yes. Now it's getting serious.", "哦对，现在来真的了。"]
+  ],
+  "joke": [
+    ["I don't hire them, boss. They just show up.", "不是我招的，老板，他们自己来的。"],
+    ["Is that one allowed? Let me check. It's allowed!", "这个能用吗？我查查。能用！"],
+    ["You picked that? On purpose? I respect it.", "你选这个？故意的？我佩服。"],
+    ["Boss, even I don't know about that one.", "老板，这个连我都看不懂。"]
+  ],
+  "sell": [
+    ["One gold, as promised. No hard feelings!", "说好的一枚金币，别往心里去！"],
+    ["Back to the tavern, buddy! We missed you.", "回酒馆来吧，伙计！大家想你了。"],
+    ["Sold! It'll find another warband by morning.", "成交！天亮前它就有新战队了。"],
+    ["A deal's a deal! Don't let it see you cry.", "说定了！别让它看见你哭。"]
+  ],
+  "freeze": [
+    ["On ice! They'll keep until next round.", "冰上了！放到下一轮没问题。"],
+    ["Nobody move! That means you, recruits.", "都别动！说的就是你们几个。"],
+    ["Brr! I'll get them some blankets.", "好冷！我去给他们拿毯子。"],
+    ["Frozen solid. Same faces next round, boss.", "冻结实了。下轮还是他们，老板。"]
+  ],
+  "won": [
+    ["That's how it's done! Drinks are on them!", "就该这么打！酒钱他们付！"],
+    ["You won! I had a gold on you, boss.", "你赢了！我押了你一枚金币，老板。"],
+    ["Did you see their faces? I saw their faces.", "你看见他们的表情了吗？我看见了。"],
+    ["Big win! Now spend it all right here, please.", "大胜！来，钱都花在我这儿吧。"],
+    ["What a fight! The whole tavern was cheering.", "打得精彩！全酒馆都在欢呼。"],
+    ["Too easy! Give the next one a chance, eh?", "太轻松了！给下一位留点机会吧？"]
+  ],
+  "lost": [
+    ["Shake it off, boss. You'll get the next one.", "别放心上，老板，下一场你赢。"],
+    ["So close! Well. Sort of close. Go again!", "就差一点！嗯，差几点。再来！"],
+    ["They got lucky. New round, new recruits!", "他们走运罢了。新一轮，新帮手！"],
+    ["That one hurt me too. Come, let's rebuild.", "我看着也疼。来，重整旗鼓。"],
+    ["It's only Health, my friend. You've got more.", "只是掉点生命值，朋友，还有呢。"],
+    ["Bad fight, good warband. Try new lanes, maybe?", "没打好，但战队不错。换换站位？"]
+  ],
+  "tied": [
+    ["A tie! Everybody loses. Everybody wins!", "平局！大家都输，大家都赢！"],
+    ["Dead even! I want my popcorn money back.", "完全打平！把爆米花钱退我。"]
+  ],
+  "streak": [
+    ["You're on fire! Not near the curtains, please.", "你火力全开！别靠近窗帘。"],
+    ["Another win? They're asking who you are, boss!", "又赢？他们都在打听你是谁，老板！"],
+    ["Nobody can stop you! I've asked around.", "没人拦得住你！我都打听过了。"]
+  ],
+  "skid": [
+    ["Losing streak? No, no. Comeback loading!", "连败？不不，逆转加载中！"],
+    ["New plan, boss. This time, we win.", "换个计划，老板，这次我们赢。"],
+    ["Every champion has a bad night. Shop's open!", "冠军也有低谷。商店开着呢！"]
+  ],
+  "low": [
+    ["Careful, boss! Your Health is looking thin.", "小心，老板！你的生命值不多了。"],
+    ["One bad fight left. So let's not have one!", "再输一场就完了，那就别输！"],
+    ["I've seen comebacks from here. Big ones!", "这种局面我见过翻盘，大翻盘！"]
+  ],
+  "two": [
+    ["Final two! I can't look. I'm looking.", "最后两位！我不敢看。我在看。"],
+    ["Just you and them now. Go win my tavern!", "就剩你和对手了。去赢下酒馆！"]
+  ],
+  "first": [
+    ["Champion! I knew it! I told everybody!", "冠军！我就知道！我跟谁都说了！"],
+    ["First place! Drinks are on the house!", "第一名！今晚酒水全免！"],
+    ["You beat all seven of them! Unbelievable!", "你把七个人全打败了！难以置信！"],
+    ["Number one, boss! Your picture goes on the wall.", "第一名，老板！你的画像上墙了。"]
+  ],
+  "placed": [
+    ["Top four! That's a win in my book, boss.", "前四！在我这儿就算赢，老板。"],
+    ["So close to the crown! One more game?", "离王冠就差一步！再来一局？"],
+    ["Great run! They'll remember that warband.", "打得漂亮！他们会记住这支战队。"]
+  ],
+  "out": [
+    ["Good fight, my friend. The next one's yours.", "打得好，朋友，下一局是你的。"],
+    ["Out already? Go again! I'm open all night.", "这就出局了？再来！我通宵营业。"],
+    ["Chin up! Even the best get knocked out.", "抬起头！再强的人也会出局。"]
+  ],
+  "chat": [
+    ["Check your lanes, boss. Trust me on this one.", "看看你的站位，老板，信我一回。"],
+    ["Don't save your gold, boss. It won't keep.", "别攒金币，老板，留不到下轮。"],
+    ["Everybody wants a triple. Patience. It comes.", "谁都想要三连。耐心点，会来的。"],
+    ["I don't pick favorites. But it's you.", "我从不偏心。不过我偏你。"],
+    ["Somebody tonight is building something scary.", "今晚有人在憋一套吓人的阵容。"],
+    ["Take your time! Not too much time. The clock!", "慢慢来！也别太慢，看着钟！"],
+    ["What are you looking for? I know a guy.", "你在找什么？我有熟人。"]
+  ],
+  "cards": {
+    "bg-tubbs": ["Two fights off, boss. Then Tubbs eats everybody.", "歇两场，老板，然后Tubbs通吃。"],
+    "bg-4-mana-7-7": ["A seven seven! I remember when that won games.", "七七！我记得它能赢比赛的年代。"],
+    "bg-normal-grape": ["One grape, one Health. Very healthy!", "一颗葡萄，一点生命值。真健康！"],
+    "bg-nine-lives-accountant": ["Nine down, big bonus. The math is beautiful.", "倒下九个，大大奖励。算得漂亮。"],
+    "bg-im-will-be-your-doom": ["Whose side is it on? Oh. Oh no, boss.", "它站哪边的？哦。糟了，老板。"],
+    "bg-insurance-fraud": ["Lose the fight, get paid. I saw nothing!", "打输了还有钱拿。我什么都没看见！"],
+    "bg-coupon-clipper": ["No coupons, boss. Fine. One coupon.", "不收优惠券，老板。好吧，就一张。"],
+    "bg-gargantuar": ["Gargantuar! He pays for the door, or you do.", "巨人僵尸！门坏了，他赔还是你赔？"],
+    "bg-explosive-trap": ["Boom! Outside, please. I just painted.", "轰！去外面炸，我刚刷的墙。"],
+    "bg-frequent-buyer-card": ["Every fifth one's free! What was I thinking?", "每买五个送一个！我怎么想的？"],
+    "bg-personal-trainer": ["Good, a trainer! One more rep, everybody!", "太好了，是教练！大家再来一组！"],
+    "bg-knife-juggler": ["Watch the knives! No, really. Watch them.", "小心飞刀！真的，小心点。"],
+    "bg-boulder-fist-ogre": ["Boulder Fist! Oh, he's a classic, that one.", "石拳！哦，这位可是经典。"],
+    "bg-sheeople": ["Buy one, sell one, get a sheep. Good business!", "买了再卖，还送只羊。好生意！"],
+    "bg-joggs-box": ["Don't open it! You opened it. Everybody down!", "别打开！你打开了。大家趴下！"]
+  }
+}
