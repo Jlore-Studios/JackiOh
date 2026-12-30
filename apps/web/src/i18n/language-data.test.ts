@@ -16,6 +16,7 @@ import { CARD_TABLES, drawnName, listSeparator, loadCardTables, readerDef, reade
 import { faceModel } from "../cards/model.ts";
 import * as countWords from "../game/countWords.ts";
 import { DEFAULT_FILTER, matchesFilter } from "../game/deckbuilder/filters.ts";
+import { MODE_TEXT, RADIANT_MODE_TEXT } from "../game/modeText.ts";
 import { rankCaption } from "../rank/rank.ts";
 import {
   LOCALES,
@@ -527,6 +528,112 @@ describe("R9596000 Turkish", () => {
       return !/Best of 1|1st place/.test(english) && writtenNumbers(english).some((number) => !kept.includes(number));
     });
     expect(wrong).toEqual([]);
+  });
+});
+
+/** A language's two files, read from the disk: its sentences, and its cards' words. */
+interface LanguageFiles {
+  readonly sentences: Dictionary;
+  readonly cards: {
+    readonly cards: Readonly<Record<string, { readonly base?: string; readonly radiant?: string }>>;
+    readonly sentences?: Readonly<Record<string, string>>;
+  };
+}
+const languageFiles = (tag: string): LanguageFiles => ({
+  sentences: JSON.parse(readFileSync(join(HERE, `${tag}.json`), "utf8")) as Dictionary,
+  cards: JSON.parse(readFileSync(join(HERE, `../../../../crates/cards/languages/${tag}.json`), "utf8")) as LanguageFiles["cards"],
+});
+const CARD_LANGUAGES = readdirSync(join(HERE, "../../../../crates/cards/languages"))
+  .filter((file) => file.endsWith(".json"))
+  .map((file) => file.slice(0, -".json".length));
+
+/** The labels `text` prints as names: each opens a line, or is one of a list that opens with ": " and holds labels alone. */
+function namedOptions(text: string, labels: readonly string[]): string[] {
+  const listed = text.split("\n").flatMap((line) => {
+    const items = (/: ([^.:]+)\./.exec(line)?.[1] ?? "").split(/, or |, | or /);
+    return items.length > 1 && items.every((item) => labels.includes(item)) ? items : [];
+  });
+  return labels.filter((label) => listed.includes(label) || text.split("\n").some((line) => line.startsWith(`${label}: `)));
+}
+
+/** Each option a card prints by one name and the menu (`Prompt.tsx`'s `t(option.label)`) by another. */
+function optionsNamedTwice({ sentences, cards }: LanguageFiles): string[] {
+  const out: string[] = [];
+  for (const [id, options] of Object.entries(MODE_TEXT)) {
+    const labels = [...Object.values(options), ...Object.values(RADIANT_MODE_TEXT[id] ?? {})].map(({ label }) => label);
+    for (const face of ["base", "radiant"] as const) {
+      const own = cards.cards[id]?.[face];
+      if (own === undefined) continue;
+      for (const label of namedOptions(card(id)[face].text, [...new Set(labels)])) {
+        const said = sentences[label];
+        // As many times as the English prints it, so that a name kept on one line only is found too.
+        const count = (text: string, name: string): number => text.split(name).length - 1;
+        if (typeof said === "string" && count(own, said) < count(card(id)[face].text, label)) out.push(`${id} ${face}: ${label} is ${said} in the menu`);
+      }
+    }
+  }
+  return out;
+}
+
+describe("R9596000 a card and the menu name an option alike", () => {
+  it("R9596000 every option a card names reads the same in the menu, in every language", () => {
+    expect(CARD_LANGUAGES).toContain("pt-BR");
+    for (const tag of CARD_LANGUAGES) expect(optionsNamedTwice(languageFiles(tag)), tag).toEqual([]);
+  });
+
+  it("R9596000 the check finds a second name, on an option's line and in a list", () => {
+    const files = languageFiles("pt-BR");
+    const other = (label: string): string[] => optionsNamedTwice({ ...files, sentences: { ...files.sentences, [label]: "Outro nome" } });
+    expect(other("Payday Loan")).toEqual(["vainglorious-190 base: Payday Loan is Outro nome in the menu", "vainglorious-190 radiant: Payday Loan is Outro nome in the menu"]);
+    expect(other("Military")).toEqual(["classicplus-040 base: Military is Outro nome in the menu", "classicplus-040 radiant: Military is Outro nome in the menu"]);
+  });
+});
+
+/** Portuguese's words for English that has one meaning, each a slip its review found (#10340). */
+const PORTUGUESE_WORDS: readonly { readonly english: RegExp; readonly says: RegExp }[] = [
+  // A cost waived when either condition holds, never "sem … ou sem …", which charges it when either fails.
+  { english: /\bunless\b/i, says: /a não ser|a menos que|salvo/i },
+  // A lasting loss of maximum mana, not of this turn's mana.
+  { english: /\bmax -\d/, says: /máxim/ },
+  // A pool of damage over many hits, not a cap on the first one.
+  { english: /\bfirst (?:\d+|\{\w+\}) damage\b/, says: /os primeiros/i },
+  // "Ampliada" is Embiggened.
+  { english: /\bBOOST/, says: /IMPULSION/ },
+  // The log's change to a Unit's stats, not the stats it ends with.
+  { english: /^\{target\} got /, says: /recebeu/ },
+];
+
+/** The lines, English beside Portuguese, that say one of `PORTUGUESE_WORDS` in other words. */
+function portugueseSlips(lines: readonly (readonly [english: string, own: string])[]): string[] {
+  return PORTUGUESE_WORDS.flatMap(({ english, says }) => lines.filter(([key, own]) => english.test(key) && !says.test(own)).map(([, own]) => own));
+}
+
+describe("R9596000 Portuguese", () => {
+  it("R9596000 Portuguese keeps a condition, a pool, a maximum and a change as the English has them", () => {
+    const { sentences, cards } = languageFiles("pt-BR");
+    const lines: (readonly [string, string])[] = [
+      ...Object.entries(sentences).flatMap(([english, own]) => (typeof own === "string" ? [own] : Object.values(own)).map((form) => [english, form] as const)),
+      ...Object.entries(cards.sentences ?? {}),
+      ...Object.entries(cards.cards).flatMap(([id, own]) =>
+        (["base", "radiant"] as const).flatMap((face) => {
+          const text = own[face];
+          return text === undefined ? [] : [[card(id)[face].text, text] as const];
+        }),
+      ),
+    ];
+    for (const { english } of PORTUGUESE_WORDS) expect(lines.some(([key]) => english.test(key)), String(english)).toBe(true);
+    expect(portugueseSlips(lines)).toEqual([]);
+  });
+
+  it("R9596000 the check finds each slip", () => {
+    const slips: (readonly [string, string])[] = [
+      ["Costs ({steepCost}) unless made or {launches} launched.", "Custa ({steepCost}) sem ser criada ou sem {launches} decolagens."],
+      ["{mana} mana, max -1 a turn", "{mana} de mana, -1 por turno"],
+      ["The first 5 damage is prevented.", "O primeiro dano é evitado, até 5."],
+      ["They BOOST your Units", "AMPLIAM suas Unidades"],
+      ["{target} got {attack}/{health}", "{target} ficou com {attack}/{health}"],
+    ];
+    expect(portugueseSlips(slips)).toEqual(slips.map(([, own]) => own));
   });
 });
 
