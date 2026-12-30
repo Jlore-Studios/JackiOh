@@ -9424,6 +9424,7 @@
       "run_id": "52682300367",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1845,
       "started_at": "2026-12-30T04:52:31Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -70244,9 +70245,33 @@
         "title": "Patch: Korean, the game's words and every screen",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "0ff64f044da5c3b621078859733999f1bd0ad5b0",
+        "issue": 10191,
+        "merged_at": "2026-12-30T05:55:29Z",
+        "n": 1845,
+        "pr": 10289,
+        "queued_at": "2026-12-30T05:55:29Z",
+        "sha": "fa7d06351e5b4222e7be2885952125f700804905",
+        "status": "queued",
+        "title": "Patch: a Rare turns over white-hot, new cards keep an outline, and a big haul lands as a heap",
+        "tries": 0
       }
     ],
-    "count": 1844
+    "count": 1845
   },
   "statistics": {
     "at": "2026-12-30T05:53:18Z"
