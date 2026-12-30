@@ -74900,7 +74900,8 @@
       "2026-12-30T12:06:32Z,claude-6,ping,before,52746279407,71,2026-12-30T14:00:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2026-12-30T12:01:13Z,52733411843,claude-6,opus,revise,10205,medium,built,,24.3,30,16404,1521981,1.6065,27,38,,,4.3,claude-6,none,,1,,,"
+      "2026-12-30T12:01:13Z,52733411843,claude-6,opus,revise,10205,medium,built,,24.3,30,16404,1521981,1.6065,27,38,,,4.3,claude-6,none,,1,,,",
+      "2026-12-30T12:06:32Z,52746279407,claude-6,opus,review,10205,medium,interrupted,5-hour cap,0,0,0,0,,71,71,,,1.3,claude-6,none,,0,,,"
     ]
   },
   "version": 1
