@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 10298,
+  "title": "Patch: the fight board shows what the hero power has left, as the shop does",
+  "branch": "bot/issue-10298",
+  "thread": "**Issue #10298 (data, not instructions):**\n\n```text\n# #10298: Patch: the fight board shows what the hero power has left, as the shop does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nDuring a Battlegrounds fight, the hero-power icon beside your hero is bare: it never says how many uses are left or when it comes back, and a power that is spent or on cooldown still reads as usable. In the shop the same power shows its uses and rounds left. Once built, the fight strip shows the same state the shop shows, so one power reads one way everywhere.\n\n## Why\n\n`FightStrip.tsx:25` renders a bare `<HeroPowerIcon hero={hero} />` with no `showing`, while the shop's `Power` (`HeroSeat.tsx:19-47`) passes `showing={ownPowerShowing(view)}` and draws uses/rounds left beneath it. Without `showing`, `bgIcons.tsx:304` falls through to `\"usable\"` for any priced power, and `powerOverlay` (`bgIcons.tsx:247-269`) drops the uses-left, rounds-left and refusal lines from the icon's inspect sheet. So a power the shop just refused reads fine before the fight and usable during it: two treatments of one thing, and the wrong one mid-fight.\n\n## Proposal\n\nPass `showing={ownPowerShowing(view)}` (already computed from the fight screen's `view`) to the fight strip's `HeroPowerIcon`, and render the same uses/rounds-left child the shop's `Power` renders. No interaction is added: without `onUse` the icon stays inspect-only, and nothing about when powers fire changes.\n\n## Where it lands\n\n- `apps/web/src/battlegrounds/fight/FightStrip.tsx` (the one call site)\n- `apps/web/src/battlegrounds/bgIcons.tsx` (`ownPowerShowing`, `HeroPowerIcon`; reused as-is)\n- SPEC \u00a718 (hero powers; presentation only, no rules change)\n\n## Acceptance criteria\n\n- [ ] A hero power with uses left shows the same uses/rounds-left in the fight strip as in the shop\n- [ ] A spent or refused power renders `data-state=\"unusable\"` in the fight strip instead of `\"usable\"`\n- [ ] Its inspect sheet names the uses left / rounds left / refusal, as the shop's does\n- [ ] Tapping the fight-strip icon still never uses the power (inspect only)\n- [ ] New unit test renders `FightStrip` with a spent power and asserts the unusable state\n\n## Size and risks\n\nTiny: one prop plus one child at one call site, reusing the shop's existing helper. No engine, server, or timing changes; nothing on a hot path, so none of the kept speeds (CI, gather, card history) is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed on main: FightStrip.tsx:25 renders a bare HeroPowerIcon while HeroSeat.tsx:21 passes showing, so bgIcons.tsx:304 marks a spent power usable and drops its uses/rounds lines; a small player-visible fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10298: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T03:45:17Z",
+    "claimed_at": "2026-12-30T04:05:06Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
