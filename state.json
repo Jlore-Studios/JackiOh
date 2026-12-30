@@ -2113,6 +2113,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10289,
           10286,
           10281,
           10267,
@@ -2121,20 +2122,18 @@
           10205,
           10150,
           9607,
-          9616,
-          10191
+          9616
         ],
         "building": [
           9607,
-          9616,
-          10191
+          9616
         ],
         "ends": "2026-12-30T01:32:47Z",
         "paths": [
-          "apps/web/src/i18n/i18n.test.ts",
-          "apps/web/README.md",
           "apps/web/src/packs/packs.ts",
+          "apps/web/README.md",
           "spec/14-economy.md",
+          "apps/web/src/i18n/i18n.test.ts",
           "apps/web/src/i18n/zh-CN.json"
         ],
         "since": "2026-12-29T23:32:47Z"
