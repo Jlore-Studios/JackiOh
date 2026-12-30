@@ -124,9 +124,10 @@ fn older(today: &Path, against: Option<&str>) -> Result<Older> {
         serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))?;
     let found = match against {
         None => Some(shipped.last().context("shipped.json lists no release")?),
+        // A day's cut can share its commit with the micro before it: the newest is the release.
         Some(asked) => shipped
             .iter()
-            .find(|release| release.version == asked || release.commit == asked),
+            .rfind(|release| release.version == asked || release.commit == asked),
     };
     if let Some(release) = found {
         return Ok(Older {
@@ -1044,6 +1045,22 @@ mod tests {
         );
         let manifest = "error: failed to load manifest\n\nCaused by:\n  no `long-gone`\n";
         assert_eq!(quoted_errors(manifest), manifest.trim());
+    }
+
+    #[test]
+    fn r10153001_a_commit_several_releases_share_names_the_newest_of_them() {
+        let tree = ScratchDir::new("compare-ai-shared");
+        let (shared, later) = ("a".repeat(40), "b".repeat(40));
+        let shipped = serde_json::json!([
+            { "version": "v1b", "commit": shared },
+            { "version": "v2", "commit": shared },
+            { "version": "v2b", "commit": later },
+        ]);
+        tree.write("crates/cards/patches/shipped.json", &shipped.to_string());
+        let named = |against: &str| older(tree.path(), Some(against)).unwrap().name;
+        assert_eq!(named(&shared), "v2");
+        assert_eq!(named("v1b"), "v1b");
+        assert_eq!(named(&later), "v2b");
     }
 
     #[test]
