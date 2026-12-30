@@ -1767,10 +1767,14 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 ## Jlore Jlards
 
 `src/jlards/` draws what the mode (SPEC §19, `docs/jlore-jlards.md`) adds to the duel's own `Game` and `Board`, wherever the view has
-`jlards`: a duel's screen reads none of it. `JlardsRoutes.tsx` is everything under `/jlards` in one chunk, today `/jlards/practice`.
+`jlards`: a duel's screen reads none of it. `JlardsRoutes.tsx` is everything under `/jlards` in one chunk.
 
 - The mode shows only where the server has it open: `net/jlardsOpen.ts` keeps the last answer (`/api/auth/me`'s `jlardsOpen`, or
-  `/api/jlards/constants`), as `battlegroundsOpen.ts` does. Elsewhere its pages are missing ones; a dev or e2e build always has them.
+  `/api/jlards/constants`), as `battlegroundsOpen.ts` does (R10378000). Elsewhere its pages are missing ones, and no menu names it; a dev
+  or e2e build always has the game against the AI. `net/queueModes.ts` says which modes a lobby or a challenge may offer now.
+- `Door.tsx` is `/jlards`: ranked, the way to the AI, a private lobby (`lobby/LobbyPanel.tsx`), and the ways to `HowToPlay.tsx` and the
+  leaderboard's `?ladder=jlards`. It queues as Battlegrounds' door does and leaves the wait to the shell. `HowToPlay.tsx` types no
+  number: each is a `JLARDS_*` constant of `@jackioh/engine/config`.
 - `/jlards/practice` is `routes/practice.tsx` with `page="jlards"`: the same worker, save, replays and claim, started by
   `JlardsSetup.tsx` with the deck choice `{ kind: "jlards" }` (R10376000). `?difficulty=` and `?seed=` start one at once.
 - `/dev/jlards?seed=42&turn=9` is one board: the engine plays both seats to that turn by a fixed script. Dev and e2e builds only.
