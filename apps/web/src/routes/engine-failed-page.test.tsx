@@ -2,9 +2,10 @@
 // Google's renderer, which cuts the module short, meets it. Each page is written by the build's own `writeStaticPages`
 // and put in the document as the browser parses it, then the client starts over it as `main.tsx` does.
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { CATALOG } from "@jackioh/cards";
@@ -39,13 +40,18 @@ vi.doMock("../wasm/index.ts", async (importOriginal) => ({
 
 const { App } = await import("../main.tsx");
 const { dropStaticPage, keepStaticPage, staticPageAt } = await import("../net/staticPage.ts");
-const { PUBLIC_PAGES, readChinese, writeStaticPages } = await import("../../static-pages.ts");
+const { ADDRESSED_PUBLIC_FILES, HEADERS_FILE, PUBLIC_PAGES, readChinese, writeStaticPages } = await import("../../static-pages.ts");
 
-const WEB = ["apps/web", "."].map((dir) => resolve(process.cwd(), dir)).find((dir) => dir.endsWith("web")) ?? process.cwd();
+const WEB = join(dirname(fileURLToPath(import.meta.url)), "../..");
 let outDir = "";
 
 beforeAll(() => {
   outDir = mkdtempSync(join(tmpdir(), "jackioh-kept-page-"));
+  // The public files the build rewrites, which Vite has copied beside the pages by then.
+  for (const file of new Set([...ADDRESSED_PUBLIC_FILES, HEADERS_FILE])) {
+    mkdirSync(dirname(join(outDir, file)), { recursive: true });
+    copyFileSync(join(WEB, "public", file), join(outDir, file));
+  }
   const cards: CardDefs = Object.fromEntries(
     Object.entries(CATALOG).filter(([id]) => ["core-001", "core-002", "core-003"].includes(id)),
   );

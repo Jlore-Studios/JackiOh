@@ -28,3 +28,8 @@
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-6);
 }
+
+/* A mode's scene shows through its menus (`mode-scene`), where these words have no board to sit on. */
+.menu-shell__main:has(> .mode-scene) .tavern.app-shell.static-page-text {
+  background: color-mix(in srgb, var(--tavern-night) 88%, transparent);
+}

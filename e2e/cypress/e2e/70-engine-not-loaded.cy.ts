@@ -12,10 +12,11 @@ const MODULE = /jackioh_wasm_bg[\w.-]*\.br(?:\?.*)?$/u;
 /** A module's header, then a code section that says it is longer than what follows. */
 const CUT_SHORT = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x0a, 0xff, 0xff, 0x7f]);
 
+/** `vite preview` answers a screen's own static page only at its folder's address, with the slash; production does at either. */
 const PAGES = [
-  { path: "/practice", title: "Practice · JackiOh", words: "A practice game runs in your browser" },
-  { path: "/tutorial", title: "Tutorial · JackiOh", words: "The lessons teach the game one step at a time" },
-  { path: "/almanac", title: "Almanac · JackiOh", words: "Your Units in Defense Position have +2 Attack" },
+  { path: "/practice/", title: "Practice · JackiOh", words: "A practice game runs in your browser" },
+  { path: "/tutorial/", title: "Tutorial · JackiOh", words: "The lessons teach the game one step at a time" },
+  { path: "/almanac/", title: "Almanac · JackiOh", words: "Your Units in Defense Position have +2 Attack" },
   { path: "/almanac/core-001", title: "Big D-fender · JackiOh card", words: "Your Units in Defense Position have +2 Attack" },
 ] as const;
 
