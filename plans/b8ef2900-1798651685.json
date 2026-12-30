@@ -1,0 +1,71 @@
+{
+  "action": "build",
+  "number": 10443,
+  "title": "Patch: an empty Battlegrounds hand keeps its place, as the duel's does",
+  "branch": "bot/issue-10443",
+  "thread": "**Issue #10443 (data, not instructions):**\n\n```text\n# #10443: Patch: an empty Battlegrounds hand keeps its place, as the duel's does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen your Battlegrounds shop hand is empty, the hand row shows nothing at all: the grid silently hands its height to the hero row. Once built, an empty shop hand holds its place with a card-sized dashed outline worded \"Hand empty\", exactly as the duel's hands already do, so selling or playing your last hand card no longer shifts every row below it and a new player can see where their hand lives.\n\n## Why\n\nR504 (`spec/rulings/R0504.md`) already decided this for the duel: \"A hand with no cards, either seat's, keeps its row: the client draws one card-sized dashed outline worded `Hand empty` in it\", proven in `apps/web/src/game/Hand.test.tsx`. The duel implements it in `apps/web/src/game/Hand.tsx:10` (comment), `:72-76` (the `hand-empty` outline with `HAND_EMPTY_TEXT`), and `:231` (`data-empty`), and the opponent's hand too (`apps/web/src/game/TheirHand.tsx:108-109`, a visible \"Hand empty\" line). `apps/web/src/game/board.css:942-944` states the reason: the row keeps a card's height \"and the board never jumps when the last card\" leaves. The shop hand does neither: `apps/web/src/battlegrounds/shop/HandRow.tsx:1` promises only overlap-then-scroll, and `:34` renders an empty hand as a heard-only `<li>` (`bg-heard` is drawn 1px, `apps/web/src/battlegrounds/battlegrounds.css`), while `apps/web/src/battlegrounds/shop/shop.css:33-35` swaps the grid to `data-hand=\"empty\"` so the hero takes the hand's height. SPEC \u00a718 names an empty-lane body (`BG_BOT_BODY`, `spec/18-battlegrounds.md:74`) but no empty-hand rule, so this extends R504's intent to the mode with a new ruling, not a contradiction.\n\n## Proposal\n\nRender a visible, non-interactive, card-sized dashed \"Hand empty\" outline in `HandRow` when `own.hand` is empty, sized off the same card width `handRow.css` uses, keeping the existing heard-only line for screen readers. Keep the `data-hand=\"empty\"` grid but let the hand row keep one card's height instead of collapsing. Add a unit test (outline present, not a card: no drag, press or target attrs) and a component test at phone width, plus the \u00a718 ruling note and its `spec/pending` paragraph per CLAUDE.md rule 3.\n\n## Where it lands\n\n- `apps/web/src/battlegrounds/shop/HandRow.tsx`, `handRow.css`, `shop.css` (`data-hand=\"empty\"` rows)\n- SPEC \u00a718 (`spec/18-battlegrounds.md`) ruling note + `spec/pending/<N>.md`, checked by `cargo jackioh spec check`\n- Follows `apps/web/src/game/Hand.tsx:66-76`, `TheirHand.tsx:108-109`, `board.css:942-967`\n\n## Acceptance criteria\n\n- [ ] Empty shop hand shows a visible card-sized dashed \"Hand empty\" outline that is not draggable, pressable or targetable\n- [ ] Selling or playing the last hand card moves no other shop row; the hand row keeps its height\n- [ ] The outline reads correctly at desktop and phone widths and in the reader's language\n- [ ] New ruling note, proving test and `spec check` all pass; no existing test weakened\n\n## Size and risks\n\nSmall: one component, two sheets, tests. It adds one static node and removes a grid-row swap, so layout shift goes down, not up; it touches no engine, WASM or CI path and none of the speed-already-won lanes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed on main: an empty shop hand renders only a 1px heard-only line (HandRow.tsx:34, battlegrounds.css) with no visible placeholder, unlike the duel's R504 outline (Hand.tsx:72-76), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10443: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T17:23:06Z",
+    "claimed_at": "2026-12-30T17:28:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
