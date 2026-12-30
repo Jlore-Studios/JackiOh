@@ -13823,6 +13823,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T19:27:07Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-4` (claude, opus) rejected it: `crates/tools/src/battlegrounds/fuzz.rs:67`: A lobby that panics prints no `reproduce:` line and does not name its seed. That misses the issue's criteria that a "
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 2
