@@ -15,6 +15,12 @@
   height: 160px;
 }
 
+/* R10042003: a still emote's parts hold as drawn. They loop wherever it is drawn (emotes/collected.css), whose selectors
+   this outranks by naming the svg's two classes; paused, some would hold displaced or faint. */
+.emote-hand__preview[data-still="true"] .emote-emoji-svg.emote-collected-svg [class*="ec-"] {
+  animation: none;
+}
+
 /* The board hangs a sticker over its portrait; here it plays in the middle of the picture, at the still one's size. */
 .emote-hand__preview .emote-show.emote-sticker {
   top: calc(50% - 80px);
