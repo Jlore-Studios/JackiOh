@@ -9335,7 +9335,7 @@
         "kind": "build",
         "model": "opus",
         "provider": "claude-8",
-        "round_tier": "strong",
+        "round_tier": "",
         "rounds_on": 9609,
         "rounds_used": 0,
         "since": "2026-12-30T01:03:26Z",
