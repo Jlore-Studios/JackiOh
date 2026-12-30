@@ -561,6 +561,9 @@ const TURKISH_WORDS: readonly { readonly english: RegExp; readonly says: RegExp;
   { english: /\btails\b/, says: /yazı/i },
   { english: /\bbusted\b/i, says: /[Çç]ığrından çıkmış|ÇIĞRINDAN ÇIKMIŞ/ },
   { english: /\bGauntlet\b/, says: /Arena/ }, // lanes shut in to fight, never the glove (eldiven)
+  { english: /\bCreated\b(?! by)/, says: /Yaratılan/, never: /Yaratılmış/ }, // the tag, not "Created by {name}"
+  { english: /\bPareto Optimal\b/, says: /Pareto Optimal/ },
+  { english: /\bAyy tokens?\b/, says: /Ayy Jetonu/, never: /\} Jeton/ }, // the Tiny Asteroids beside it are no Tokens
   { english: /\bthen its hero\b/, says: /tarafındaki kahraman/ }, // a bare "kahramanına" is the reader's own
 ];
 

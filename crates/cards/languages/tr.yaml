@@ -3141,8 +3141,8 @@ cards:
   meditative-031:
     from: "cb97dd69-6675f526"
     name: "Kondüktör"
-    base: "Çeviklik\nSavaş Narası: Destendeki her Yaratılmış kartı çek."
-    radiant: "Çeviklik\nSavaş Narası: Destene rastgele bir Yüce kart karıştır. Sonra destendeki her Yaratılmış kartı çek."
+    base: "Çeviklik\nSavaş Narası: Destendeki her Yaratılan kartı çek."
+    radiant: "Çeviklik\nSavaş Narası: Destene rastgele bir Yüce kart karıştır. Sonra destendeki her Yaratılan kartı çek."
   meditative-032:
     from: "8a0ce965-17378c9c"
     name: "Ruhen 中国"
@@ -3404,14 +3404,14 @@ cards:
     radiant: "Zehirli, Kutsal Kalkan"
   meditative-071:
     from: "0c43a844-ec2c21f6"
-    name: "Pareto Verimliliği"
+    name: "Pareto Optimalliği"
     base: "Savaş Narası: Baston çağır.\nRakibin, YZ olsa oynamayacağı bir kartı her oynadığında Baston rastgele bir düşmana saldırır."
     radiant: "Savaş Narası: Bir Işıltılı Baston çağır.\nRakibin her ifade kullandığında ya da YZ olsa oynamayacağı bir kartı her oynadığında Baston rastgele bir düşmana saldırır."
   meditative-071-1:
     from: "ad150149-25ad19e4"
     name: "Baston"
-    base: "Yok Edilemez, Senin turunda Canlanma, Zırh Delme\nPareto Verimli olunca da Canlanma taşır."
-    radiant: "Yok Edilemez, Senin turunda Canlanma, Zırh Delme, Ezip Geçme\nPareto Verimli olunca da Canlanma taşır."
+    base: "Yok Edilemez, Senin turunda Canlanma, Zırh Delme\nPareto Optimal olunca da Canlanma taşır."
+    radiant: "Yok Edilemez, Senin turunda Canlanma, Zırh Delme, Ezip Geçme\nPareto Optimal olunca da Canlanma taşır."
   meditative-072:
     from: "0695daec-e85462ff"
     name: "Sürgüncü"
@@ -5757,8 +5757,8 @@ cards:
   stinkyscapeplus-076:
     from: "b34d7fde-1bcdc71e"
     name: "Ayys LMAO"
-    base: "Karışık {summons} Jeton çağır: Gizlenme taşıyan Ayy veya Gizlenme taşıyan Minik Asteroit."
-    radiant: "Karışık {summons} Jeton çağır: Gizlenme taşıyan Işıltılı Ayy veya Gizlenme taşıyan Minik Asteroit."
+    base: "Karışık olarak toplam {summons} kart çağır: Gizlenme taşıyan Ayy Jetonu veya Gizlenme taşıyan Minik Asteroit."
+    radiant: "Karışık olarak toplam {summons} kart çağır: Gizlenme taşıyan Işıltılı Ayy Jetonu veya Gizlenme taşıyan Minik Asteroit."
   stinkyscapeplus-076-1:
     from: "8ee3e622-26a19830"
     name: "Ayy"
@@ -9326,10 +9326,10 @@ cards:
   infiniteassault-004:
     from: "ff567ab0-7f2fb880"
     name: "Dalga Üreteci"
-    base: "Tur sonunda: Bu tur yaratılan bir kart oynadıysan bir Drone çağır."
-    radiant: "Tur sonunda: Bu tur yaratılan bir kart oynadıysan {drones} Drone çağır."
+    base: "Tur sonunda: Bu tur bir Yaratılan kart oynadıysan bir Drone çağır."
+    radiant: "Tur sonunda: Bu tur bir Yaratılan kart oynadıysan {drones} Drone çağır."
     previews:
-      "played a Created card this turn": "Bu tur yaratılan bir kart oynadıysan"
+      "played a Created card this turn": "Bu tur bir Yaratılan kart oynadıysan"
   infiniteassault-004-1:
     from: "cecf08b1-6a00f6a5"
     name: "Drone"
