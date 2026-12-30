@@ -117,6 +117,13 @@ pub async fn post_seed(app: &Arc<App>, req: Req) -> ApiResult {
             "Practice games earn nothing yet.",
         ));
     }
+    // R10376000: only where the mode is open, which until its switch (#10375) is end-to-end mode alone.
+    if request.deck == PracticeDeck::Jlards && !app.env.e2e {
+        return Err(ApiError::new(
+            ApiErrorCode::Conflict,
+            "Jlore Jlards is closed right now.",
+        ));
+    }
     let Ok(pinned) = Pinned::of(&request.catalog) else {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,

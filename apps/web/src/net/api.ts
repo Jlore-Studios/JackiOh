@@ -388,7 +388,10 @@ export type MeResponse = {
    * page asks `GET /api/battlegrounds/constants`, a 404 while closed.
    */
   battlegroundsOpen?: boolean;
-  /** #10375: whether this server has Jlore Jlards open, as `battlegroundsOpen` is; signed out, `GET /api/jlards/constants`. */
+  /**
+   * R10375003: whether this server has Jlore Jlards open. Missing (an older server) means closed. A signed-out
+   * page asks `GET /api/jlards/constants`, a 404 while closed.
+   */
   jlardsOpen?: boolean;
   /** R9256005: the live Battlegrounds game this profile still plays in, or null. */
   currentBattlegroundsGameId?: string | null;

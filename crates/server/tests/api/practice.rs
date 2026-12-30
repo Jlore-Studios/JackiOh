@@ -487,6 +487,20 @@ async fn r10376000_a_jlards_game_pays_as_a_random_deck_does_and_keeps_no_board()
 }
 
 #[tokio::test]
+async fn r10376000_a_server_with_the_mode_closed_issues_no_seed_for_it() {
+    let mut closed = test_app().await;
+    Arc::get_mut(&mut closed).expect("the test app has no second handle yet").env.e2e = false;
+    let (app, token) = authed_with(closed).await;
+    let mut ask = json!({
+        "difficulty": "hard", "humanSeat": "p1", "deck": { "kind": "jlards" }, "catalog": catalog_version(),
+    });
+    let refused = api_expect(409, &app, "POST", "/api/practice/seeds", &token, ask.clone()).await;
+    assert_eq!(refused["error"]["message"], json!("Jlore Jlards is closed right now."));
+    ask["deck"] = json!({ "kind": "random", "lean": null });
+    api_expect(201, &app, "POST", "/api/practice/seeds", &token, ask).await;
+}
+
+#[tokio::test]
 async fn r4317000_a_deck_naming_a_card_the_catalog_lacks_is_refused_and_writes_nothing() {
     let (app, token) = authed().await;
     let mut cards = engine::deal_random_deck("r4317000", None);
