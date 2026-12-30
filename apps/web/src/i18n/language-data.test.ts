@@ -622,6 +622,10 @@ const PORTUGUESE_WORDS: readonly { readonly english: RegExp; readonly says: RegE
   { english: /\bBOOST/, says: /IMPULSION/ },
   // The log's change to a Unit's stats, not the stats it ends with.
   { english: /^\{target\} got /, says: /recebeu/ },
+  // How long an effect lasts: "neste combate" says only when it happens.
+  { english: /\bfor this combat\b/, says: /até o fim deste combate/ },
+  // A first time for each Unit, not one for all of them at once.
+  { english: /\bfirst time each of your Units\b/, says: /^Para cada uma das suas Unidades, na primeira vez/m },
 ];
 
 /** The lines, English beside Portuguese, that say one of `PORTUGUESE_WORDS` in other words. */
@@ -630,7 +634,7 @@ function portugueseSlips(lines: readonly (readonly [english: string, own: string
 }
 
 describe("R9596000 Portuguese", () => {
-  it("R9596000 Portuguese keeps a condition, a pool, a maximum and a change as the English has them", () => {
+  it("R9596000 Portuguese keeps a condition, a pool, a maximum, a change and a duration as the English has them", () => {
     const { sentences, cards } = languageFiles("pt-BR");
     const lines: (readonly [string, string])[] = [
       ...Object.entries(sentences).flatMap(([english, own]) => (typeof own === "string" ? [own] : Object.values(own)).map((form) => [english, form] as const)),
@@ -653,6 +657,8 @@ describe("R9596000 Portuguese", () => {
       ["The first 5 damage is prevented.", "O primeiro dano é evitado, até 5."],
       ["They BOOST your Units", "AMPLIAM suas Unidades"],
       ["{target} got {attack}/{health}", "{target} ficou com {attack}/{health}"],
+      ["Steal the enemy Unit with the highest Attack for this combat.", "Roube a Unidade inimiga com o maior Ataque neste combate."],
+      ["The first time each of your Units would fall below half its Health", "Na primeira vez que um dano for deixar cada uma das suas Unidades abaixo da metade da Vida"],
     ];
     expect(portugueseSlips(slips)).toEqual(slips.map(([, own]) => own));
   });
