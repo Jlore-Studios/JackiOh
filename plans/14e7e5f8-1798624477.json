@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 10335,
+  "title": "Patch: the Battlegrounds walks force every hero and augment to be picked",
+  "branch": "bot/issue-10335",
+  "thread": "**Issue #10335 (data, not instructions):**\n\n```text\n# #10335: Patch: the Battlegrounds walks force every hero and augment to be picked\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe lobby walks guarantee every backrow card fights and every tavern spell is cast in some walked game by dealing the bots what they did not come by. Heroes and augments get no such guarantee: bots pick them by taste and worth, so the least-liked hero or augment may never be picked in any walk. After this, the walks rig unused heroes and augments into games the same way, and fail while any remains unpicked, so a broken new hero or augment cannot ship unplayed.\n\n## Why\n\nThe walk's `unused` set is built from backrow and spell ids only, `used_by` records only played tavern spells and fielded backrow cards, and the walk asserts only that set empties. Bots choose heroes and augments by worth plus taste plus noise (`hero`, `augment`, `taste`), so coverage of all 16 heroes and 36 augments is luck of the seeds, held by nothing. New heroes, augments and cards ship regularly (e.g. ten new cards in #10277), and the maintainers already fixed the sibling blindness in the sim (#10273, the sim report names content its lobbies never offered). No open issue or PR extends walk forcing to heroes or augments, and none of the rejected suggestions names it. Pool Units stay out of scope: they are pool content drawn in bulk every game and guarded by volume plus the wholeness check; heroes and augments are the choice-offered content the bots can skip entirely.\n\n## Proposal\n\nTrack unused hero and augment ids beside the existing unused set; at lobby setup offer unused heroes first, and at augment rounds offer unused augments first (same deal-the-unused pattern, rigging the offer instead of the hand); fail the walk while any hero or augment was never picked. Game count and seeds stay as they are.\n\n## Where it lands\n\n- `crates/run/src/battlegrounds/walk_tests.rs`: the `unused` set, `used_by`, `deal_the_unused`, the walk loop and its emptiness assertion.\n- `crates/run/src/battlegrounds/bot.rs`: hero and augment picking (what the rig overrides).\n- SPEC \u00a718.6 (heroes), \u00a718.7 (augments), \u00a718.11 (bots read only their view); \u00a718.12 (16 heroes, 36 augments).\n\n## Acceptance criteria\n\n- [ ] The walk fails if a hero (resp. an augment) is removed from the forcing and never picked, naming it.\n- [ ] With forcing on, every hero is picked and every augment taken at least once across the walk, asserted, not eyeballed.\n- [ ] `cargo test -p jackioh-run battlegrounds` passes; walk game counts and shards unchanged.\n- [ ] Bots still choose freely in real lobbies and the sim: the rig lives in walk test code only.\n\n## Size and risks\n\nMedium: walk-only code plus its tests, no engine or rule change. It adds games only if the current count cannot fit 16 heroes and 36 augments; the plan measures the walk's time before and after and, if it grows, fits the forcing into the existing game count (more rigs per lobby) rather than adding games.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed: walks force only backrow and spells (walk_tests.rs:66-71) while bots pick heroes and augments by worth plus noise plus taste (bot.rs:177-203), so the 16 heroes and 36 augments can go unpicked, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10335: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10335: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T09:10:04Z",
+    "claimed_at": "2026-12-30T09:55:15Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
