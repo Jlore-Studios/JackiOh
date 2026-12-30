@@ -33268,6 +33268,7 @@
     "9606": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -33296,6 +33297,7 @@
         "since": "2026-12-29T19:50:23Z",
         "why": "it waited 120 minutes behind #10071, #10107, #10150, #10200, #10205, #10229, #10237 and #10250, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T22:39:52Z",
         "family": "claude",
