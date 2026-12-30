@@ -14899,6 +14899,8 @@
       "taken_asks": []
     },
     "10484": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T22:34:15Z",
@@ -14912,8 +14914,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the bot's size-ignoring trick valuation reaches past round 16\"} -->\n- ## What changed\n- `BG_BOT_GIANT` ([config.rs](/home/runner/work/_temp/work/item-10461/crates/run/src/config.rs)) now holds one entry per round up to `BG_ROUNDS_MAX` (30), using the planner's measured table exactly, with the first 16 entries unchanged. The doc comment notes rounds 17+ come from lobbies whose heroes h\u2026\n- ## Testing\n- - `cargo test -p jackioh-run --lib r9966001`: 5 passed (3 existing + 2 new).\n- - `cargo test -p jackioh-run`: 874 passed, 0 failed (11 ignored daily sweeps).\n- - `cargo test -p jackioh-scans`: 208 passed, including the spec-constants-table check.\n- - `cargo jackioh spec check`: 4805 rulings, ok. `cargo jackioh comments check`: under ceilings. `cargo fmt --check`: clean.\n- - Sim comparison is quoted from the planner's measured numbers as the plan directs (the table shipped unchanged, so no re-run): +80 Armor lobbies place 0.091 \u00b1 0.026 better with the new table; ordinary lobbies are neutral (4 games differ, all past round 16).\n- ## Decisions\n- - Took the planner's table and sim numbers as given instead of re-running the long sims, since the values landed unchanged \u2014 rejected re-measuring identical inputs.\n- - Left the pre-existing clippy failure alone: `cargo clippy -- -D warnings` fails on `crates/engine/src/view_for.rs:2294` (`chooser_options` never used), reproduced on the untouched engine crate, so it is the base's red, not this change's. It will also block the harness's workspace clippy run.\n- - No new ruling or `spec/pending` paragraph: R9966001 already covers per-round enemy-best pricing; the tests carry its name.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10461 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10461/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10461,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T23:43:11Z",
         "from_run": "52854058391",
         "gates": [
           {
@@ -15037,7 +15042,14 @@
         "source": "build",
         "until": "2026-12-31T00:11:38Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-30T23:41:38Z",
+      "run_id": "pending:a6f4d157-1798674140",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T23:43:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48958,9 +48970,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T23:38:34Z",
+    "at": "2026-12-30T23:43:11Z",
     "url": "",
-    "what": "build #9671 on claude-3"
+    "what": "review #10484 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-30T23:35:13Z",
