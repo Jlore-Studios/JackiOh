@@ -11647,9 +11647,11 @@
     "10359": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T10:16:17Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T11:49:23Z",
         "family": "muse",
@@ -11659,6 +11661,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds walks force every hero and augment to be picked\"} -->\n- ## What changed and why\n- Pass 1 (commit `5300339bc`, the whole branch diff) implements the issue: the Battlegrounds walks now rig unused heroes and augments into games the same way they already dealt unused backrow and spell cards, and the walk fails while any hero or augment was never picked. Only [walk_tests.rs](/home/ru\u2026\n- ## How it was tested\n- - `cargo test -p jackioh-run battlegrounds`: 429 passed, 0 failed, 1 ignored (the daily walk), including both new tests, confirmed by name.\n- - `cargo fmt --check`: clean.\n- - `cargo clippy --workspace --all-targets -- -D warnings` (the exact failed gate): exit 0 in 5m03s.\n- - `cargo jackioh spec check`: 4751 rulings, 10639 proofs, ok. No ruling added or cited, so no other spec command was needed.\n- ## Decisions\n- - **No code change in pass 2.** The branch already satisfies the acceptance criteria and all gates pass, so any edit would only add risk.\n- - **Did not merge `main` or touch `bot.rs`/`config.rs`.** `main` moved 6 commits ahead, including a bot lane-placement tweak and new bot constants, but those affect combat positioning only, not hero/augment picking, and the files this branch touches (`walk_tests.rs` alone) are untouched by `main`. \u2026\n- - **The `-p jackioh-run` clippy dead-code error stays as-is.** `cargo clippy -p jackioh-run --all-targets` reports `chooser_options` in `crates/engine/src/view_for.rs` as dead, but that function is called from `testkit/invariants.rs`, five workspace crates enable `jackioh-engine/testkit`, and the f\u2026\n- ## Findings\n- - **Blocking `checks` finding (workspace clippy SIGKILL): does not hold.** The log shows signal 9 while compiling `jackioh-cards` lib tests \u2014 an OOM kill under full parallelism, with no lint or code error, in a crate this branch does not touch (the diff is `walk_tests.rs` only). Retrying the identi\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10335 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10335/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10335,
       "kind": "review",
       "live": "reviewing",
