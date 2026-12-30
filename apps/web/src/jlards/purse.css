@@ -38,14 +38,14 @@
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
-  background: linear-gradient(180deg, var(--pal-gold-300), var(--pal-brass-500));
+  background: var(--pal-gold-300);
 }
 
 .jl-valor-mark {
   position: absolute;
   inset-block: 0;
   width: 2px;
-  margin-inline-start: -1px;
+  margin-inline-start: calc(var(--space-1) / -2);
   background: var(--pal-parchment);
 }
 
@@ -84,7 +84,7 @@
 
 .jl-chip {
   align-items: baseline;
-  line-height: 1.1;
+  line-height: max(1.1, var(--line-floor, 0));
 }
 
 .jl-chip > small,

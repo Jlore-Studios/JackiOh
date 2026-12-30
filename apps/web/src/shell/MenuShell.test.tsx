@@ -82,6 +82,7 @@ const OUTSIDE_SHELL: Readonly<Record<string, string>> = {
   fxGallery: "a dev screen, the motif gallery's fixture board",
   puzzleDev: "a dev screen, a puzzle's board (R8355000)",
   battlegroundsDev: "a dev screen, a Battlegrounds game against bots (#9260)",
+  jlardsDev: "a dev screen, a game of Jlore Jlards from both seats (#10376)",
   match: "a match's board",
   series: "a Conquest series between its games, part of a game's flow",
   watch: "a friend's game, watched on a board",
@@ -104,6 +105,7 @@ const UNTRANSLATED: readonly string[] = [
   "puzzlesRush",
   "puzzlesBattle",
   "puzzlesHall",
+  "jlardsPractice",
   "hotseat",
   "match",
   "series",
@@ -117,6 +119,7 @@ const UNTRANSLATED: readonly string[] = [
   "battlegroundsLobby",
   "battlegroundsGame",
   "battlegroundsDev",
+  "jlardsDev",
 ];
 
 function serve(over: Parameters<typeof meBody>[0] = {}): StubServer {

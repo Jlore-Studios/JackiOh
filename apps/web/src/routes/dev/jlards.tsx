@@ -138,7 +138,6 @@ export default function JlardsDevRoute(): ReactElement {
   if (status.kind === "ready") return <Table session={status.session} defs={status.defs} />;
   return (
     <div className="app-shell">
-      <h1>Jlore Jlards</h1>
       <p className="notice">{status.kind === "loading" ? "Loading the engine…" : status.message}</p>
     </div>
   );
