@@ -9093,6 +9093,13 @@
       "failures": 0,
       "feedback_since": "2026-12-30T02:27:40Z",
       "forced": false,
+      "hold": {
+        "ends": "2026-12-30T04:30:59Z",
+        "owner": "claude-3",
+        "since": "2026-12-30T04:10:59Z",
+        "until": "2026-12-30T04:30:00Z",
+        "why": "it refused a call"
+      },
       "interruptions": 0,
       "issue": 9606,
       "kind": "revise",
