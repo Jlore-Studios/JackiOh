@@ -10162,6 +10162,13 @@
     "10319": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T08:13:46Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Not engine rules, crates/ai, cross-crate design, a migration, or ~40 files: one function in crates/run plus tests"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
