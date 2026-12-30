@@ -101,7 +101,7 @@ a bot wears (`BOT_COSMETIC_*`, the `CosmeticFit` rows and their prior, R1834005,
 reads is only the server's and stays there), and
 the economy's (#3104): the drop tables (`CARD_TIER_WEIGHTS`, `COSMETIC_TIER_WEIGHTS`, `TIER_WEIGHT_TOTAL`, `PACK_SLOTS`, the floors, the global
 cosmetic roll), pity (`PITY_*_PACKS`), the token bars (`CARD_TOKEN_BAR_SIZE`, `COSMETIC_TOKEN_CYCLE` and the
-points per rarity), the cosmetic pack and Chase Shard bar, the set track's `SET_TRACK_XP_PER_LEVEL`, and what a game pays and a quest does (#3104, part 2): the Jlore and XP rates (`JLORE_*`, `XP_*`), the daily cap (`JLORE_GAMES_DAILY_CAP`, R1483000), the track levels (`SET_TRACK_LEVELS`, `SET_TRACK_UNLOCK_LEVEL`, `SET_TRACK_FIRST_LEVEL`) and the quest rhythm and pay (`QUEST_*`). The practice session's are `PRACTICE_AI_CLOCK_MS` (R2575000), `PRACTICE_LETHAL_HINT_CLOCK_MS` (R2102000) and
+points per rarity), the cosmetic pack and Chase Shard bar, the Shop's prices by name (`COSMETIC_PRICES_JLORE`, `FEATURED_PERIOD_DAYS`, `BUNDLE_PRICE_PERCENT`, #10042), the set track's `SET_TRACK_XP_PER_LEVEL`, and what a game pays and a quest does (#3104, part 2): the Jlore and XP rates (`JLORE_*`, `XP_*`), the daily cap (`JLORE_GAMES_DAILY_CAP`, R1483000), the track levels (`SET_TRACK_LEVELS`, `SET_TRACK_UNLOCK_LEVEL`, `SET_TRACK_FIRST_LEVEL`) and the quest rhythm and pay (`QUEST_*`). The practice session's are `PRACTICE_AI_CLOCK_MS` (R2575000), `PRACTICE_LETHAL_HINT_CLOCK_MS` (R2102000) and
 `PRACTICE_REPLAYS_KEPT` (R768). The daily games' (#3727, SPEC §9.13) are `MS_PER_HOUR`, `DAILY_TIME_PER_MOVE_DAYS`,
 `DAILY_CHALLENGE_TTL_DAYS`, `DAILY_SEEK_TTL_DAYS`, `DAILY_MAX_ACTIVE_GAMES` (R3727004), `DAILY_REMINDER_HOURS`,
 `DAILY_EMAIL_MIN_GAP_HOURS`, `DAILY_URGENT_HOURS` and `DAILY_RECENT_FINISHED`. The server re-exports the series', the match host's, the ranked ladder's, the bots' and the economy's
@@ -741,6 +741,9 @@ outcome (`crates/server/src/economy/grants.rs`); a Roblox script would write the
 - **`roll`, `cosmetic_pack`, `tiers`, `math`** are the rolls themselves (tiered rolls, the dupe chain, pity and the
   level curve), moved from `crates/server/src/economy/` with their tests; `bars` is the token bars (R1305000,
   R1953000, R2728000).
+- **`shop`** (#10042) is what the Shop sells by name: `price_of`, the one gate on what may be sold (R10042001),
+  `featured_at`, the featured section at a time, and `BUNDLES` with `quote`, what a hero bundle costs an account
+  (R10042002). `cosmetic_pack::kind_odds` is a slot's chance of a hero, an emote, a picture and a frame (R10042000).
 
 ### The boundary
 
@@ -810,6 +813,9 @@ outcome (`crates/server/src/economy/grants.rs`); a Roblox script would write the
 - **`roll`, `cosmetic_pack`, `tiers`, `math`** are the rolls themselves (tiered rolls, the dupe chain, pity and the
   level curve), moved from `crates/server/src/economy/` with their tests; `bars` is the token bars (R1305000,
   R1953000, R2728000).
+- **`shop`** (#10042) is what the Shop sells by name: `price_of`, the one gate on what may be sold (R10042001),
+  `featured_at`, the featured section at a time, and `BUNDLES` with `quote`, what a hero bundle costs an account
+  (R10042002). `cosmetic_pack::kind_odds` is a slot's chance of a hero, an emote, a picture and a frame (R10042000).
 
 ### The boundary
 

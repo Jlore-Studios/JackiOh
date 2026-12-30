@@ -27,6 +27,7 @@ export const OFFERS: Readonly<Record<OfferedLocale, Offer>> = {
   },
   "pt-BR": { countries: ["BR", "PT"], line: "Quer jogar JackiOh em português?", yes: "Sim", no: "Agora não" },
   id: { countries: ["ID"], line: "Mau main JackiOh dalam bahasa Indonesia?", yes: "Ya", no: "Tidak, terima kasih" },
+  ja: { countries: ["JP"], line: "JackiOhを日本語でプレイしますか？", yes: "はい", no: "今はやめておく" },
   ko: { countries: ["KR"], line: "JackiOh를 한국어로 플레이할까요?", yes: "네", no: "아니요" },
   th: { countries: ["TH"], line: "เล่น JackiOh เป็นภาษาไทยไหม", yes: "เล่น", no: "ไม่ ขอบคุณ" },
   vi: { countries: ["VN"], line: "Bạn muốn chơi JackiOh bằng tiếng Việt không?", yes: "Có", no: "Không, cảm ơn" },

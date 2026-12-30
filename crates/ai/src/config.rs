@@ -633,6 +633,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-024", NO_RANKING),
     ("battlegrounds-035", NO_RANKING),
     ("battlegrounds-037", NO_RANKING),
+    ("battlegrounds-097", NO_RANKING),
     ("classic-058", NO_RANKING),
     ("classic-088", NO_RANKING),
     ("classicplus-018", NO_RANKING),
@@ -1310,6 +1311,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
 /// Test-pinned: sorted, reasoned, unlisted, a launch trigger on each face; every such card is listed or here.
 pub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-029", BATTLEGROUNDS_CARD),
+    ("battlegrounds-098", BATTLEGROUNDS_CARD),
     ("stinkyscape-090", CLEARED_2026_10_28),
     ("stinkyscape-106", CLEARED_2026_10_28),
     (
@@ -1841,7 +1843,7 @@ pub struct EvalWeights {
     /// §3.2, R13, R3695001: the share of its `unit_worth` a card dormant under one of the seat's own
     /// unit piles counts. It resumes when the cards above it leave.
     pub dormant_share: f64,
-    /// §3.2, R447: per card dormant under a pile the seat counts but does not read card by card: the
+    /// §3.2, R3695001: per card dormant under a pile the evaluation counts but does not value card by card: the
     /// enemy's unit piles, and every backrow pile, its own and the enemy's.
     pub dormant_card: f64,
     /// R2380000: the share of its awake `unit_worth` a Dormant card on the field (§6.1, R1839000)
@@ -2991,6 +2993,8 @@ pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-048", ANSWER_IN_STEP),
     ("battlegrounds-050", ANSWER_IN_STEP),
     ("battlegrounds-063", ANSWER_IN_STEP),
+    ("battlegrounds-091", ANSWER_IN_STEP),
+    ("battlegrounds-095", ANSWER_IN_STEP),
     ("classicplus-001", ANSWER_IN_STEP),
     ("classicplus-002", ANSWER_IN_STEP),
     ("felinorsvshumans-124", ANSWER_IN_STEP),

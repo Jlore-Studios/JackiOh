@@ -5,26 +5,18 @@
 
 import { useState, type ReactElement } from "react";
 
-import type { PortraitId, VoiceEmoteId } from "@jackioh/shared";
-import { PORTRAITS, VOICE_EMOTE_IDS } from "@jackioh/shared";
+import type { PortraitId } from "@jackioh/shared";
 
-import { getAudioEngine } from "../audio/index.ts";
-import { useSoundTables } from "../audio/soundTablesLoader.ts";
 import { INSPECT_KEY_SHORTCUT } from "../cards/index.ts";
 import { cosmeticName } from "../cards/cosmeticNames.ts";
 import { useOwnsAccountCosmetic } from "../cards/cosmetics.ts";
 import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
-import { HERO_ENTRANCE_PREVIEW_MS } from "../emotes/config.ts";
 import { useFavoritePortrait, writeFavoritePortrait } from "../emotes/favorite.ts";
-import { HeroEntrance, useEntrancesPlay } from "../emotes/heroes/HeroEntrance.tsx";
-import { HeroDressing } from "../emotes/heroes/HeroDressing.tsx";
-import { hasEntrance } from "../emotes/heroes/index.ts";
 import { portraitOfCosmetic } from "../emotes/portraitCosmetic.ts";
-import { emoteShowInfo, playEmote } from "../emotes/play.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
-import { VOICE_LABEL } from "../emotes/ui.tsx";
 import { t } from "../i18n/i18n.ts";
 import { collectionTestid as T, heroTiles, type AccountTile } from "./collection.ts";
+import { HeroControls, HeroPicture } from "./CosmeticPreview.tsx";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import { useEquipNotice } from "./equipNotice.ts";
 import ItemPreview, { usePreviewHold } from "./ItemPreview.tsx";
@@ -65,20 +57,17 @@ function Tile({ tile, favorite, onPreview }: { tile: HeroTile; favorite: boolean
   );
 }
 
-/** What a preview does: the favorite, the entrance and the five lines, each line said as in a match. */
-function HeroControls({ tile, favorite, onEntrance }: { tile: HeroTile; favorite: boolean; onEntrance: () => void }): ReactElement {
+/** What a preview does: the favorite, beside the entrance and the five lines (CosmeticPreview.tsx). */
+function TileControls({ tile, favorite, onEntrance }: { tile: HeroTile; favorite: boolean; onEntrance: () => void }): ReactElement {
   const { cosmetic, owned, portrait } = tile;
-  const entrancesPlay = useEntrancesPlay();
-  // The lines' words come with the voice table, which no other part of this screen may have loaded yet.
-  const lines = useSoundTables()?.cardAudio;
   // R6984000: the notice when the device refused to keep the pick, with Try again.
   const kept = useEquipNotice(cosmetic.id);
-  const say = (emote: VoiceEmoteId): void => playEmote(getAudioEngine(), portrait, emote);
   return (
-    <>
-      <p className="collection-preview__meta">{t(PORTRAITS[portrait].flavour)}</p>
-      <div className="hero-preview-actions">
-        {owned ? (
+    <HeroControls
+      portrait={portrait}
+      onEntrance={onEntrance}
+      action={
+        owned ? (
           <button
             type="button"
             data-testid={T.heroFavorite}
@@ -90,25 +79,10 @@ function HeroControls({ tile, favorite, onEntrance }: { tile: HeroTile; favorite
           >
             {favorite ? t("Your favorite") : t("Make favorite")}
           </button>
-        ) : null}
-        {hasEntrance(portrait) ? (
-          <button type="button" data-testid={T.heroEntrance} disabled={!entrancesPlay} onClick={onEntrance}>
-            {entrancesPlay ? t("Play entrance") : t("Entrances are off with Reduce motion or Low graphics")}
-          </button>
-        ) : null}
-      </div>
-      {kept.notice}
-      <ul className="hero-preview-lines" aria-label={t("Voice lines")}>
-        {VOICE_EMOTE_IDS.map((emote) => (
-          <li key={emote}>
-            <button type="button" className="hero-preview-line" data-testid={T.heroLine(emote)} onClick={() => say(emote)}>
-              <span className="hero-preview-line-kind">{t(VOICE_LABEL[emote])}</span>
-              {emoteShowInfo(portrait, emote, lines).text}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </>
+        ) : null
+      }
+      notice={kept.notice}
+    />
   );
 }
 
@@ -149,17 +123,9 @@ export default function HeroTiles({ token = null, browse }: { token?: string | n
           name={cosmeticName(shown.cosmetic.id)}
           rarity={shown.cosmetic.rarity}
           owned={shown.owned}
-          picture={
-            <span className="hero-preview">
-              <span className="hero-preview-portrait">
-                <HeroDressing portrait={shown.portrait} mood="idle" />
-                <PortraitArt portrait={shown.portrait} />
-                {entrance === 0 ? null : <HeroEntrance key={entrance} portrait={shown.portrait} durationMs={HERO_ENTRANCE_PREVIEW_MS} />}
-              </span>
-            </span>
-          }
+          picture={<HeroPicture portrait={shown.portrait} entrance={entrance} />}
           controls={
-            <HeroControls
+            <TileControls
               key={shown.portrait}
               tile={shown}
               favorite={shown.portrait === favorite}

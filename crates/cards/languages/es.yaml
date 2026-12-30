@@ -11237,6 +11237,58 @@ cards:
     radiant: "Las primeras {times|vez|veces} que esta carta destruye una Unidad en cada combate, gana su ataque y su salud de forma permanente."
     previews:
       "this destroys a Unit each combat": "esta carta destruye una Unidad en cada combate"
+  battlegrounds-090:
+    from: "53a7081c-62141cd5"
+    name: "Armadura de anime"
+    base: "Los primeros {hits} golpes a esta carta solo infligen {cap} de daño cada uno."
+    radiant: "Los primeros {hits} golpes a esta carta solo infligen {cap} de daño cada uno."
+    previews:
+      "hits on this": "golpes a esta carta"
+  battlegrounds-091:
+    from: "17d8661e-41be5209"
+    name: "Al saco"
+    base: "Se revela cuando ataca una Unidad enemiga: Métela en un Saco que controlas tú, y vuelve cuando este muere. El ataque termina."
+    radiant: "Se revela cuando ataca una Unidad enemiga: Métela en un Saco que controlas tú, y es tuya cuando este muere. El ataque termina."
+  battlegrounds-091-1:
+    from: "2b476b5f-9b28692f"
+    name: "Saco"
+    base: "Estertor: Invoca la Unidad metida en esta carta, tal como estaba, pero con toda su salud."
+    radiant: "Estertor: Invoca la Unidad metida en esta carta, tal como estaba, pero con toda su salud."
+  battlegrounds-092:
+    from: "0a6e0bc8-4a494fc7"
+    name: "Felinor de la mala suerte"
+    base: "Provocar\nEstertor: A la Unidad que destruyó esta carta solo le queda {attack} de ataque."
+    radiant: "Provocar, Renacer\nEstertor: A la Unidad que destruyó esta carta solo le queda {attack} de ataque."
+  battlegrounds-093:
+    from: "b8180ce0-c85f7525"
+    name: "Camarón a sueldo"
+    base: "Esta carta tiene Venenoso cuando ataca a una Unidad con más ataque."
+    radiant: "Escudo divino\nEsta carta tiene Venenoso cuando ataca a una Unidad con más ataque."
+  battlegrounds-094:
+    from: "56636072-16ed25fd"
+    name: "Fantasma de Paul Allen"
+    base: "Mientras esta carta está en tu cementerio: Cuando muere tu última Unidad, vuelve a invocar esta carta, una vez por combate."
+    radiant: "Mientras esta carta está en tu cementerio: Cuando muere tu última Unidad, vuelve a invocar esta carta, una vez por combate."
+  battlegrounds-095:
+    from: "4d1f3598-7021c8b0"
+    name: "Agujero de gusano"
+    base: "Se revela cuando ataca una Unidad enemiga: Ella y su objetivo intercambian su ataque."
+    radiant: "Se revela cuando ataca una Unidad enemiga: Ella y su objetivo intercambian su ataque. Otorga Escudo divino al objetivo."
+  battlegrounds-096:
+    from: "ce5548dd-5ca430a0"
+    name: "Espejo de almas"
+    base: "La Unidad enemiga con mayor ataque recibe daño igual a su ataque."
+    radiant: "Las {units} Unidades enemigas con mayor ataque reciben daño igual a su ataque."
+  battlegrounds-097:
+    from: "95bb7e41-aad4db14"
+    name: "Plagio: Ingeniero social"
+    base: "Al inicio del combate: Intercambia el control de esta carta y el de la Unidad enemiga que está enfrente."
+    radiant: "Al inicio del combate: Intercambia el control de esta carta y el de la Unidad enemiga con mayor ataque."
+  battlegrounds-098:
+    from: "5291063a-91a86e79"
+    name: "Módulo de normalización"
+    base: "Pieza de nave estelar\nAl despegar, la Unidad enemiga con mayor ataque pierde el ataque y la salud que ganó."
+    radiant: "Pieza de nave estelar\nAl despegar, las {units} Unidades enemigas con mayor ataque pierden el ataque y la salud que ganaron."
   vaingloriousplus-001:
     from: "06950cd9-76124463"
     name: "Ozo"

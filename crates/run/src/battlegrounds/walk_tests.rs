@@ -3,16 +3,44 @@
 use std::collections::BTreeSet;
 
 use super::content::BgContent;
+use super::offers::augments_left;
 use super::rules::Table;
-use super::testing::{SALT, assert_whole, entry};
+use super::testing::{SALT, assert_whole, botted, entry};
 use super::{
-    BgAction, BgFile, BgPhase, BgSeatSetup, BgSetup, BgState, BgStep, bg_bot_step, bg_content, bg_create,
-    bg_fold, bg_offer_of_tier, bg_offer_stands, bg_step,
+    BgAction, BgFile, BgOffer, BgPhase, BgSeatSetup, BgSetup, BgState, BgStep, bg_bot_step, bg_content,
+    bg_create, bg_fold, bg_offer_of_tier, bg_offer_stands, bg_step,
 };
 use crate::config::{
     BG_AUGMENT_ROUNDS, BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_HAND_MAX, BG_ROUNDS_MAX, BG_SEATS_MAX,
     BG_SEATS_MIN, BG_WALK_DAILY_GAMES, BG_WALK_FOLD_EACH, BG_WALK_GAMES, BG_WALK_SHARDS,
 };
+
+/// What no walked lobby has used yet: backrow and spell ids by card, hero ids, augment ids.
+#[derive(Debug, Default)]
+struct Unused {
+    cards: BTreeSet<String>,
+    heroes: BTreeSet<String>,
+    augments: BTreeSet<String>,
+}
+
+impl Unused {
+    fn new(content: &BgContent) -> Self {
+        Self {
+            cards: content
+                .backrow
+                .keys()
+                .chain(content.spells.keys())
+                .cloned()
+                .collect(),
+            heroes: content.heroes.keys().cloned().collect(),
+            augments: content.augments.keys().cloned().collect(),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.cards.is_empty() && self.heroes.is_empty() && self.augments.is_empty()
+    }
+}
 
 /// The tavern spell `step` casts, or the backrow cards of the fights it starts.
 fn used_by(state: &BgState, content: &BgContent, step: &BgStep, after: &BgState) -> Vec<String> {
@@ -42,6 +70,69 @@ fn used_by(state: &BgState, content: &BgContent, step: &BgStep, after: &BgState)
     }
 }
 
+/// A pick the bots took: a hero or an augment id leaves its own set, a card id the cards' one.
+fn mark_used(state: &BgState, content: &BgContent, step: &BgStep, after: &BgState, unused: &mut Unused) {
+    match step {
+        BgStep::Act {
+            action: BgAction::PickHero { id },
+            ..
+        } => {
+            unused.heroes.remove(id);
+        }
+        BgStep::Act {
+            action: BgAction::PickAugment { id },
+            ..
+        } => {
+            unused.augments.remove(id);
+        }
+        _ => {
+            for id in used_by(state, content, step, after) {
+                unused.cards.remove(&id);
+            }
+        }
+    }
+}
+
+/// Each seat is offered a different hero no lobby has picked yet; seats left over keep what they drew.
+fn rig_heroes(state: &mut BgState, unused: &BTreeSet<String>) {
+    let mut ids = unused.iter();
+    for own in state.seats.iter_mut() {
+        let Some(id) = ids.next() else {
+            break;
+        };
+        own.hero_offer = vec![id.clone()];
+    }
+}
+
+/// Each seat whose offer is open is offered a different augment no lobby has taken yet that is legal
+/// for it. Legality is what `augments_left` says, asked with no offer and nothing seen so it names
+/// every legal augment instead of only the best rank.
+fn rig_augments(state: &mut BgState, content: &BgContent, unused: &BTreeSet<String>) {
+    let mut taken: BTreeSet<String> = BTreeSet::new();
+    for seat in 0..state.seats.len() {
+        if state.seats[seat].offer.is_none() {
+            continue;
+        }
+        let mut probe = state.seats[seat].clone();
+        probe.offer = None;
+        probe.seen_augments = Vec::new();
+        let legal = augments_left(state, content, &probe, &BgOffer::default(), 0);
+        let pick = legal
+            .into_iter()
+            .map(|(id, _)| id)
+            .find(|id| unused.contains(id) && !taken.contains(id));
+        if let Some(id) = pick {
+            taken.insert(id.clone());
+            let own = &mut state.seats[seat];
+            own.offer = Some(BgOffer {
+                options: vec![id.clone()],
+                swapped: vec![false],
+            });
+            own.seen_augments.push(id);
+        }
+    }
+}
+
 /// Deals each seat alive with room for it one of the cards no lobby has used yet.
 fn deal_the_unused(state: &BgState, content: &BgContent, unused: &[&String]) -> BgState {
     let mut table = Table::new(state, content, state.steps, SALT);
@@ -58,17 +149,14 @@ fn deal_the_unused(state: &BgState, content: &BgContent, unused: &[&String]) -> 
     table.done()
 }
 
-/// Every backrow card fights and every tavern spell is cast in one of them. Some are folded again from their logs,
-/// which costs a game as much as playing it; the others are dealt what the bots did not come by.
-fn walk(games: impl Iterator<Item = usize>) {
+/// Every backrow card fights, every tavern spell is cast, every hero is picked and every augment taken
+/// in one of the lobbies. Some are folded again from their logs, which costs a game as much as playing
+/// it; the others are dealt or offered what the bots did not come by. Returns what is left unused, so a
+/// test can read it without the emptiness assertion.
+fn run_walk(games: impl Iterator<Item = usize>) -> Unused {
     jackioh_cards::register_all();
     let content = bg_content();
-    let mut unused: BTreeSet<String> = content
-        .backrow
-        .keys()
-        .chain(content.spells.keys())
-        .cloned()
-        .collect();
+    let mut unused = Unused::new(&content);
     for game in games {
         let seats = BG_SEATS_MIN + game % (BG_SEATS_MAX - BG_SEATS_MIN + 1);
         let setup = BgSetup {
@@ -83,8 +171,11 @@ fn walk(games: impl Iterator<Item = usize>) {
             ..BgSetup::default()
         };
         let mut state = bg_create(&setup, &content).expect("a lobby");
-        let mut steps = Vec::new();
         let folds = game % BG_WALK_FOLD_EACH < BG_WALK_SHARDS;
+        if !folds {
+            rig_heroes(&mut state, &unused.heroes);
+        }
+        let mut steps = Vec::new();
         while let Some(step) = bg_bot_step(&state, &content) {
             if step == BgStep::EndPhase && state.phase == BgPhase::Shop {
                 for own in state.seats.iter().filter(|own| own.alive()) {
@@ -99,12 +190,15 @@ fn walk(games: impl Iterator<Item = usize>) {
             let entry = entry(steps.len(), step.clone());
             let after = bg_step(&state, &content, &entry)
                 .unwrap_or_else(|error| panic!("walk-{game}, round {}: {step:?}: {error}", state.round));
-            for id in used_by(&state, &content, &step, &after) {
-                unused.remove(&id);
-            }
+            mark_used(&state, &content, &step, &after, &mut unused);
             state = after;
-            if !folds && step == BgStep::EndPhase && state.phase == BgPhase::Shop && !unused.is_empty() {
-                state = deal_the_unused(&state, &content, &unused.iter().collect::<Vec<_>>());
+            if !folds && step == BgStep::EndPhase && state.phase == BgPhase::Shop {
+                if !unused.augments.is_empty() {
+                    rig_augments(&mut state, &content, &unused.augments);
+                }
+                if !unused.cards.is_empty() {
+                    state = deal_the_unused(&state, &content, &unused.cards.iter().collect::<Vec<_>>());
+                }
             }
             assert_whole(&state, &content);
             for own in &state.seats {
@@ -156,6 +250,14 @@ fn walk(games: impl Iterator<Item = usize>) {
             assert_eq!(bg_fold(&file, &content).as_ref(), Ok(&state), "walk-{game}");
         }
     }
+    unused
+}
+
+/// Every backrow card fights, every tavern spell is cast, every hero is picked and every augment taken
+/// in one of them. Some are folded again from their logs, which costs a game as much as playing it;
+/// the others are dealt or offered what the bots did not come by.
+fn walk(games: impl Iterator<Item = usize>) {
+    let unused = run_walk(games);
     assert!(unused.is_empty(), "never used: {unused:?}");
 }
 
@@ -182,6 +284,106 @@ fn whole_lobbies_of_bots_play_out_2() {
 #[test]
 fn whole_lobbies_of_bots_play_out_3() {
     shard(3);
+}
+
+#[test]
+fn the_rig_has_the_bots_pick_what_no_lobby_has() {
+    jackioh_cards::register_all();
+    let content = bg_content();
+    let unused_heroes: BTreeSet<String> = content.heroes.keys().cloned().collect();
+    let mut lobby = botted("rig-picks", 8);
+    rig_heroes(&mut lobby.state, &unused_heroes);
+    let mut rigged: Vec<String> = Vec::new();
+    for own in &lobby.state.seats {
+        assert_eq!(
+            own.hero_offer.len(),
+            1,
+            "a rig holds one option: {:?}",
+            own.hero_offer
+        );
+        rigged.push(own.hero_offer[0].clone());
+    }
+    let mut distinct = rigged.clone();
+    distinct.sort_unstable();
+    distinct.dedup();
+    assert_eq!(
+        distinct.len(),
+        rigged.len(),
+        "each seat a different unused hero: {rigged:?}"
+    );
+    for id in &rigged {
+        assert!(unused_heroes.contains(id), "{id} was unused");
+    }
+    while lobby.state.phase == BgPhase::Hero {
+        assert!(lobby.bot_step(), "heroes settle");
+    }
+    let mut picked: Vec<String> = Vec::new();
+    for (seat, id) in rigged.iter().enumerate() {
+        let hero = lobby.seat(seat).hero.clone().expect("a hero");
+        assert_eq!(&hero, id, "seat {seat} takes what it was offered");
+        picked.push(hero);
+    }
+    picked.sort_unstable();
+    picked.dedup();
+    assert_eq!(picked.len(), 8, "the bots pick 8 different heroes");
+    while !(lobby.state.round == BG_AUGMENT_ROUNDS[0] && lobby.state.phase == BgPhase::Shop) {
+        assert!(lobby.bot_step(), "round 3 opens");
+    }
+    let unused_augments: BTreeSet<String> = content.augments.keys().cloned().collect();
+    rig_augments(&mut lobby.state, &lobby.content, &unused_augments);
+    let mut offered: Vec<String> = Vec::new();
+    for own in &lobby.state.seats {
+        let offer = own.offer.as_ref().expect("round 3 offers");
+        assert_eq!(
+            offer.options.len(),
+            1,
+            "a rig holds one option: {:?}",
+            offer.options
+        );
+        assert_eq!(offer.swapped.len(), 1, "the offer keeps its shape");
+        assert!(unused_augments.contains(&offer.options[0]), "it was unused");
+        assert!(
+            bg_offer_of_tier(&lobby.state, &lobby.content, &offer.options),
+            "it is legal: {:?}",
+            offer.options
+        );
+        offered.push(offer.options[0].clone());
+    }
+    let mut distinct = offered.clone();
+    distinct.sort_unstable();
+    distinct.dedup();
+    assert_eq!(
+        distinct.len(),
+        offered.len(),
+        "each seat a different unused augment: {offered:?}"
+    );
+    while lobby.state.seats.iter().any(|own| own.offer.is_some()) {
+        assert!(lobby.bot_step(), "augments are taken");
+        assert_eq!(lobby.state.phase, BgPhase::Shop, "before the shop closes");
+    }
+    for (seat, id) in offered.iter().enumerate() {
+        assert!(
+            lobby.seat(seat).augments.iter().any(|held| &held.id == id),
+            "seat {seat} takes {id}"
+        );
+    }
+}
+
+#[test]
+fn a_walk_names_the_heroes_and_augments_nobody_picked() {
+    let unused = run_walk(0..1);
+    assert!(
+        unused.heroes.len() >= 14,
+        "lobby 0 seats 2, so at least 14 heroes are left: {unused:?}"
+    );
+    assert!(
+        unused.augments.len() >= 30,
+        "lobby 0 seats 2, so at least 30 augments are left: {unused:?}"
+    );
+    let report = format!("{unused:?}");
+    for id in unused.heroes.iter().chain(unused.augments.iter()) {
+        assert!(report.contains(id), "{id} is named in {report}");
+    }
 }
 
 #[test]

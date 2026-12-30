@@ -2,9 +2,12 @@
 // with the host's (R9261000, R9261001). The fights are those of a lobby of bots, on the real module.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getAudioEngine } from "../audio/engine.ts";
+import { loadSoundTables } from "../audio/soundTablesLoader.ts";
 import { testid } from "../game/contract.ts";
+import { logLines } from "../game/logLines.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import * as clientErrors from "../net/clientErrors.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
@@ -12,15 +15,16 @@ import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { COMBAT_SEEN_MS, COMBAT_STILL_MS } from "./config.ts";
 import { bgConstants } from "./content.ts";
 import { playbackOf } from "./playback.ts";
-import { BattlegroundsContext } from "./store.ts";
-import { everyFight, fightFrom, fightWhere, playedLobby, shopView, someFights, testStore, type TestStore, type Watched } from "./test/fixtures.ts";
+import { BattlegroundsContext, type BgTable } from "./store.ts";
+import { everyFight, fightFrom, fightWhere, playedLobby, shopView, someFights, spectating, testStore, type TestStore, type Watched } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
 
 /** Played as the file loads, for all of its tests. */
 playedLobby();
 
-function show({ view, fight }: Watched): TestStore {
+function show({ view, fight }: Watched, table: Partial<BgTable> = {}): TestStore {
   const store = testStore(view, fight);
+  store.set(table);
   render(
     <BattlegroundsContext.Provider value={store}>
       <BattlegroundsScreen />
@@ -193,6 +197,44 @@ describe("the fight on screen", () => {
       wait(COMBAT_STILL_MS);
     }
     expect(at(bgTestid.fight)).toBeInTheDocument();
+  });
+
+  describe("R10337000 a skipped fight", () => {
+    beforeAll(async () => {
+      await loadSoundTables();
+    });
+
+    it.each(["alone", "with reduced motion", "by a spectator"] as const)("watched %s, it is in its log whole, and none of the rest is played", (how) => {
+      writeSettings({ reduceMotion: how === "with reduced motion" });
+      const watched = fightWhere((fight) => fight.result.attacks > 6);
+      const { view, fight } = watched;
+      const playback = playbackOf(fight);
+      if (playback.kind !== "steps") throw new Error("no playback");
+      const whole = playback.views.flatMap((step) => logLines(step, "en", "battlegrounds").flatMap((line) => (line === null ? [] : [line.text.full])));
+      const viewer = view.seats.find(({ seat }) => seat !== view.seat && seat !== fight.foe.seat)?.seat ?? 0;
+      const engine = getAudioEngine();
+      const board = engine.scope();
+      vi.spyOn(engine, "scope").mockReturnValue(board);
+      const sounds = vi.spyOn(board, "playSfx").mockReturnValue(true);
+      const attacks = (): number => sounds.mock.calls.filter(([id]) => id === "attack").length;
+      show(watched, how === "by a spectator" ? spectating(watched, viewer) : {});
+      const told = (): string[] => [...document.querySelectorAll(".log-line")].map((line) => line.textContent);
+      const moving = (): Element[] => [...document.querySelectorAll("[data-animating]")];
+      while (Number(at(bgTestid.battle).dataset["step"]) < 2) wait(TICK_MS);
+      expect(told().length).toBeLessThan(whole.length);
+      expect(told()).toEqual(whole.slice(0, told().length));
+      const before = moving();
+      const heard = attacks();
+      expect(heard).toBeGreaterThan(0);
+      fireEvent.click(at(bgTestid.skip));
+      expect(told()).toEqual(whole);
+      for (let ms = 0; ms < COMBAT_SEEN_MS; ms += TICK_MS) {
+        expect(moving().filter((card) => !before.includes(card))).toEqual([]);
+        wait(TICK_MS);
+      }
+      // The blow under way when Skip was pressed still lands; no other is struck.
+      expect(attacks()).toBe(heard);
+    });
   });
 
   it("R9261000 a mismatch shows the server's result and reports once", () => {

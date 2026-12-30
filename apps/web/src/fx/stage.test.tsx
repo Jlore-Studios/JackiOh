@@ -6,8 +6,9 @@ import type { CardView, GameEvent, PlayerView } from "@jackioh/shared";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { MIN_ENTRY_MS, createAnimationQueue, planEntries, type AnimationEntry } from "../game/animations.ts";
-import { UNIT_CHARGE_MS } from "../game/damageFeel.ts";
+import { MIN_ENTRY_MS, createAnimationQueue, planEntries, slamEntries, waveEntries, type AnimationEntry } from "../game/animations.ts";
+import { testid } from "../game/contract.ts";
+import { UNIT_CHARGE_MS, UNIT_SLAM } from "../game/damageFeel.ts";
 import { LANDING_CARD_TESTID, LANDING_TESTID, setLanding } from "../game/drag/landing.ts";
 import { CardFace } from "../cards/CardFace.tsx";
 import { faceModel } from "../cards/model.ts";
@@ -1061,5 +1062,27 @@ describe("R10182000 the contact", () => {
     act(() => timers.shift()?.());
     act(() => timers.shift()?.());
     expect(readRootVar(root, "--lunge-squeeze")).toBe("");
+  });
+});
+
+/* R10186000: several copies of one card, landing together. */
+describe("R10186000 a wave of copies", () => {
+  it("R10186000 every copy of a wave lands on one beat with one shake, each with a stand-in of its own", () => {
+    const view = fullBoardView();
+    view.opponent.units = [null, null, null, null, null];
+    const events = [1, 2, 3, 4].map((lane): GameEvent => ({ ...(summon("p2", `t${String(lane)}`, lane) as Extract<GameEvent, { type: "summoned" }>), sourceId: "maker" }));
+    const entries = slamEntries(waveEntries(planEntries(events, view, false)), () => "huge", false);
+    const wave = entries[1];
+    if (wave === undefined) throw new Error("no wave");
+    expect(wave.wave?.count).toBe(3);
+    // The anticipation left of the action's budget (SLAM_BURST) holds every copy, not only the first.
+    expect(wave.slam?.anticipationMs).toBeGreaterThan(0);
+    const holds = planStage(wave, view, env()).filter((cue) => cue.kind === "hold");
+    expect(holds.map((cue) => (cue.kind === "hold" ? cue.to : null))).toEqual([2, 3, 4].map((lane) => tid(testid.zone("opponent", "units", lane))));
+    const land = slamLandMs(wave, wave.durationMs);
+    expect(holds.map((cue) => (cue.kind === "hold" ? cue.landMs : -1))).toEqual([land, land, land]);
+    const facts = { ...env(), card: () => ({ rarity: "Common", attack: 20, health: 19, type: "Unit" }) as const };
+    const shaken: AnimationEntry = { ...wave, ...(wave.slam === undefined ? {} : { slam: { ...wave.slam, shakePx: UNIT_SLAM.huge.shakePx } }) };
+    expect(planFx(shaken, view, facts).filter((cue) => cue.kind === "shake")).toHaveLength(1);
   });
 });
