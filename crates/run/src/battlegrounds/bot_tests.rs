@@ -1,6 +1,7 @@
 //! BG11's bots: what they read, and the choices a person would call sensible.
 
 use jackioh_engine::effects::buff::skirmish_pool_keywords;
+use jackioh_engine::wire::Keyword;
 
 use super::bot::chosen;
 use super::content::{BgEffect, BgTrigger};
@@ -350,6 +351,47 @@ fn backrow_best_order_stays_ready() {
     });
     let done = plays(&mut lobby, BEST);
     assert_eq!(done, [lobby.ready()], "{done:?}");
+}
+
+/// A Trap keeps its slot, so the best order behind can leave a slot empty that a Unit stands on: the bot still
+/// moves the one out of place, whichever of the two it is.
+#[test]
+fn backrow_order_steps_over_a_trap_between_two_units() {
+    // The Juicer buffs the Unit to its right, so the two belong together past the Trap.
+    let (juicer, whelp) = ("bg-joon-juicer", "bg-a-wee-whelp");
+    for (seated, slot) in [([(juicer, 0), (whelp, 3)], 2), ([(whelp, 0), (juicer, 2)], 3)] {
+        let mut lobby = bare("backrow-trap", 5, 0);
+        let uids = lobby.with(|table| {
+            let trap = table.take(0, "bg-plagiarized-false-positive");
+            table.seat_mut(0).backrow[1] = Some(trap);
+            seated.map(|(id, at)| {
+                let mut card = table.take(0, id);
+                card.keywords = vec![Keyword::Flexible];
+                let uid = card.uid;
+                table.seat_mut(0).backrow[at] = Some(card);
+                uid
+            })
+        });
+        let done = plays(&mut lobby, BEST);
+        let step = BgAction::Move {
+            uid: uids[0],
+            lane: (BG_LANES + slot) as i32 + 1,
+        };
+        assert_eq!(done, [step, lobby.ready()], "{seated:?}");
+        let row = lobby.seat(0).backrow.iter();
+        let stands: Vec<Option<&str>> = row
+            .map(|card| card.as_ref().map(|card| card.id.as_str()))
+            .collect();
+        assert_eq!(
+            stands[..4],
+            [
+                None,
+                Some("bg-plagiarized-false-positive"),
+                Some(juicer),
+                Some(whelp)
+            ]
+        );
+    }
 }
 
 /// R9249002: the last copy of a set is worth its Radiant Unit and its find, whatever the others came from.

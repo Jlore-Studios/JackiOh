@@ -698,10 +698,13 @@ impl Bot<'_> {
                 wanted = (scored, lanes);
             }
         });
-        let (slot, unit) = (0..).zip(wanted.1).find(|(at, unit)| now[*at] != *unit)?;
-        Some(BgAction::Move {
-            uid: behind[unit?].uid,
-            lane: back_lane(slot),
+        // The best order may leave a slot empty that a Unit stands on now: the step is to one that takes a Unit.
+        (0..).zip(wanted.1).find_map(|(slot, unit)| {
+            let unit = unit.filter(|_| now[slot] != unit)?;
+            Some(BgAction::Move {
+                uid: behind[unit].uid,
+                lane: back_lane(slot),
+            })
         })
     }
 
