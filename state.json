@@ -9856,27 +9856,13 @@
       "interruptions": 0,
       "issue": 9616,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The last merge of main (11d4ef267) left tr.json stale, so it still ships Turkish rules text for 38 cards whose English changed, and players would read wrong rules. Fix: update those 38 entries in tr.yaml (faces, previews, and the name of classicplus-065), delete their old `from`, then re-run the export and commit tr.json.",
-          "evidence": "I compared catalog.json at HEAD with 3f61a8a77, the last commit before the merge: 37 existing cards have new text and classicplus-065 has a new name. Their `from` hashes in tr.yaml still match the old English, and render() in crates/tools/src/languages.rs drops the faces of a Reworded entry and all of a Renamed one, yet tr.json still has them. main's es.json was regenerated and has only the name for these cards. Examples: classic-029 says set health to 17, Turkish says 13; traininggrounds-007 Armor 2/4, Turkish 3/6; stinkyscapeplus-114 and -133-5 Armor 4/8, Turkish 5/10; core-031 maximum (5), Turkish (4); battlegrounds-025 +2/+1, Turkish +2/+2; core-033 and about 20 others lack their 'Brittle 3' or 'Durability 3' line; meditative-011 says Yok Edilemez (Indestructible) where the card now has Brittle 3; core-039 lacks Overload ({overload}); vainglorious-109 lacks Tradable; vainglorious-216 lacks the 2 in Activate 2; classicplus-065 is now 'Two Grapes' but Turkish says '\u00dc\u00e7 \u00dcz\u00fcm' (Three Grapes). Full list: core-031 -033 -039 -059; classic-020 -029 -058 -078 -081; classicplus-060 -065 -078; meditative-009 -010 -011 -038 -044 -054; stinkyscape-125; traininggrounds-007 -019 -020; stinkyscapeplus-057 -114 -128 -129 -130 -131 -133-5; felinorsvshumans-164; vainglorious-109 -170 -201 -202 -216; battlegrounds-025 -040 -064.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/tr.json"
-        },
-        {
-          "claim": "Two required checks should be red at this head: the PR's own number test in `web`, and the export check in `rust`. Fixing the stale tr.json clears both; do not list the faces in TURKISH_NUMBER_WORDS.",
-          "evidence": "I did not run the branch's code. I repeated the logic of `R9596000 Turkish cards keep every number the English writes` in a script over the committed catalog.json and tr.json: 67 faces lose a number, where the test expects []. In crates/tools/tests/language_data/mod.rs:354, `r9596000_every_languages_card_words_are_exported` fails when a committed <tag>.json differs from what the YAML renders, and tr.json does, as the first finding shows.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/language-data.test.ts:604"
-        },
-        {
-          "claim": "The issue's first 'Done when' item (nothing missing or outdated for tr) is not met: 13 cards, 49 interface sentences and 9 card and log sentences have no Turkish. Translate them, prune the 9 leftover keys, and run `cargo jackioh translations --lang tr` again after the final merge.",
-          "evidence": "catalog.json has 1,970 cards and tr.json has 1,957. The missing ones are jlorejlards-001 to jlorejlards-013, with no name or faces. 49 keys of apps/web/src/i18n/zh-CN.json are not in tr.json, for example 'Jlore Jlards', 'Valor', 'Currency', 'You have the most Valor.', 'Choose and unlock emotes', 'Your cosmetics didn't load.', 'How to get it: {way}.' and 'After every 3rd Unit you buy, get a random Unit.'. 9 keys of crates/shared/data/zh-CN.json are not in tr.json's sentences, for example '{seat} bought {card}' and '{whose} Valor is {value}'. 9 old keys remain in the interface file, for example 'After every 5th Unit you buy, get 2 random Units.'. The PR text says 'nothing missing or outdated' and 'The merge changed no English card text'; neither is true of this head.",
-          "severity": "blocking",
-          "where": "task"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
+      "paused": {
+        "at": "2026-12-30T20:09:54Z",
+        "interrupt": "usage",
+        "provider": "claude-4"
+      },
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
