@@ -11538,16 +11538,12 @@
       "verdict_rounds": 2,
       "votes": {
         "approvals": [],
-        "builder": "",
-        "built_by": "",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
         "reviews": [],
-        "sha": "005520792d8dd262fca86e231467b4b857db871a",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "e033db9f028d368afccba4b326c55ffcfa4c887e",
+        "tiers": {}
       }
     },
     "10368": {
