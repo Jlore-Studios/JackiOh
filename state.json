@@ -10588,12 +10588,16 @@
       "taken_asks": [],
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-1",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "2bb5b1351384f15fd3e1685fabcd376378a94a38",
-        "tiers": {}
+        "sha": "898c7005901bbb50700cc1124933371cf8d3a221",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "10328": {
