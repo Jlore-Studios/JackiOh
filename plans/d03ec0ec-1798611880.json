@@ -1,0 +1,71 @@
+{
+  "action": "build",
+  "number": 10315,
+  "title": "Patch: follow-up to #10289 from the after-merge spot-check",
+  "branch": "bot/issue-10315",
+  "thread": "**Issue #10315 (data, not instructions):**\n\n```text\n# #10315: Patch: follow-up to #10289 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #10289 -->\nThe after-merge spot-check of #10289 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52692559997)) found 1 blocking problem(s) in the change as it merged (`fa7d06351e5b`). `claude-3` (claude, `opus`, strong) reviewed it. #10289 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/web/src/packs/packs.css:581`: The Open all heap is `position: absolute; inset: 0` inside `.pack-scene`, which is itself the scroll container, so when the scene is scrolled as the haul mounts, the heap is drawn that far up: on a phone on its side its total lands behind the pinned token-bar HUD, and the foot of the screen is outside the skip button. Pin it to the viewport (e.g. `position: fixed`, keeping the HUD and the \u2715 above it) and add a component case at 844x390 that scrolls to Skip to haul before pressing it.\n  Evidence: `.pack-scene` is `position: fixed; overflow-y: auto` (packs.css:9-24), so an absolute child's inset resolves against its padding box and moves with its content. Nothing in apps/web/src/packs or economy resets scrollTop, and the heap is focused with `preventScroll: true` (PackOpening.tsx:612). Worked out from the sheet at 844x390 (not run): 160px HUD clearance + title about 30 + cards 17vw x 1.4 = about 201 + the set progress line about 21 + actions about 33 + gaps and bottom padding = about 510px in a 390px window. `.pack-actions` is sticky only at max-width 600px, so the player must scroll down (up to about 119px) to reach Skip to haul. The haul is taller, so scrollTop stays, and the heap's total, centered at 195px, is drawn at about 76px. The HUD (`.opening-hud`, fixed at top 0, z-index 38, 94% opaque, two 40px bars plus gap and padding, about 115px tall) covers it. The heap button then ends about 119px above the bottom of the screen, so a press there does not skip. The same happens when a last card is flipped by hand while scrolled. The Cypress check runs only 1280x720, 390x844, 375x667 and 360x640, and `mountHaul` clicks with `scrollBehavior: false` from scrollTop 0, so it never sees a scrolled scene.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-1` (`claude`) built #10289 and `claude-1` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-3"
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10315: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T06:20:37Z",
+    "claimed_at": "2026-12-30T06:25:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10259 is held for `claude-8` until 00:30 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%))",
+    "#10293 is held for `claude-8` until 00:30 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%))"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
