@@ -7914,3 +7914,15 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-30T16:43:46Z,52780476614,muse-1,muse-spark-1.3-contributor,review,10407,medium,approved,,48.4,0,0,0,,,,,,1.3,,none,,3,,,
 2026-12-30T16:45:04Z,52778929050,muse-3,muse-spark-1.3-contributor,build,10404,medium,built,,47.5,0,0,0,,,,,,3.2,,none,other,2,,,
 2026-12-30T16:56:17Z,52793268841,muse-2,muse-spark-1.3-contributor,review,10433,medium,approved,,14.6,0,0,0,,,,,,1.6,,none,,1,,,
+2026-12-30T16:50:32Z,52782026755,claude-8,opus,revise,10311,hard,built,,37.7,46,14371,1951037,1.4402,86,91,,,154.2,claude-8,none,,1,,,
+2026-12-30T17:05:52Z,52783622701,claude-7,opus,revise,10340,hard,built,,35.3,38,15735,1733595,1.4754,20,28,,,125.2,claude-8,none,,1,,,
+2026-12-30T17:11:23Z,52796851710,claude-3,opus,plan,10440,hard,planned,,13.4,80,50901,8983549,5.0846,74,84,,,2.3,,none,,1,,,
+2026-12-30T17:12:31Z,52796359562,claude-4,sonnet+opus,review,10436,medium,approved,,16.9,12,4249,310398,0.5417,38,41,,,5.2,,none,,1,,,
+2026-12-30T17:11:48Z,52781859977,claude-8,opus,revise,10327,hard,built,,41.3,30,14087,1225146,1.2881,86,91,,,158.7,claude-6,none,,1,,,
+2026-12-30T17:13:35Z,52799654702,claude-1,opus,review,10407,medium,interrupted,5-hour cap,0,0,0,0,,59,59,,,20.9,muse-1,none,,0,,,
+2026-12-30T17:13:07Z,52799482511,claude-1,opus,review,10435,hard,interrupted,5-hour cap,0,0,0,0,,59,59,,,25,,none,,0,,,
+2026-12-30T17:16:50Z,52799296092,claude-7,opus,review,10340,hard,interrupted,5-hour cap,4.8,0,0,0,,35,51,,,1.3,claude-7,none,,1,,,
+2026-12-30T17:19:08Z,52798028891,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,9,0,0,0,,,,,,,,none,,2,1,1,4
+2026-12-30T17:18:08Z,52797848902,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,9.3,0,0,0,,,,,,,,none,,2,2,2,4
+2026-12-30T17:14:57Z,52796691685,muse-3,muse-spark-1.3-contributor,review,10438,medium,approved,,14.1,0,0,0,,,,,,3.3,,none,,1,,,
+2026-12-30T17:13:56Z,52770622106,claude-3,opus,build,10100,hard,built,,101.8,272,174638,31018701,19.8077,1,69,,,379.3,claude-3,none,,1,,,
