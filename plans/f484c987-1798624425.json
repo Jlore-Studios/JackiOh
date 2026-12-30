@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10339,
+  "title": "CI: daily super run failed",
+  "branch": "bot/issue-10339",
+  "thread": "**Issue #10339 (data, not instructions):**\n\n````text\n# #10339: CI: daily super run failed\nOpened by @github-actions[bot].\n\n[super run 52718838381](https://github.com/Jlore-Studios/JackiOh/actions/runs/52718838381) on `_staging` (`6ab2181`, workflow_dispatch) failed:\n\n| Job | Result |\n|---|---|\n| [e2e (4/8)](https://github.com/Jlore-Studios/JackiOh/actions/runs/52718838381/job/163167236615) | failure |\n\nThe failing tests, as each job found them, and the command that replays each (a job that named none: its log's last lines):\n\n**e2e (4/8)** (1 failing):\n\n```text\n31-counter-opponent-turn.cy.ts: BUILD M9 31: a Counter answers the opponent's Spell on their turn > \u00a710.5 / R17: Counterspell counters Stockpile on player 1's turn, and the Honeypot beside it never sees it\n  AssertionError: Timed out retrying after 8000ms: Expected <span> not to exist in the DOM, but it was continuously found.\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/31-counter-opponent-turn.cy.ts'\n```\n\nThe suspects: the 24 commit(s) since `25e3daa87b8e`, the last commit of `_staging` a run passed every gating job on (`git log 25e3daa87b8e..6ab21814ec08`):\n- `6ab2181` Patch: the daily AI comparison fetches the history without its file contents (#10329)\n- `d5e6330` Patch: Indonesian, every card, and the language goes live (#10286)\n- `6873110` bot: build pass 1 for #10293 (#10322)\n- `e5d7d03` Patch: the replay scrubber's label follows the thumb while it is held (#10305)\n- `f686ad3` bot: build pass 1 for #10315 (#10321)\n- `a0db205` Patch: a daily run plays the AI against its last release and reports a decline (#10313)\n- `d91b009` Patch: the Battlegrounds sim folds a sampled lobby even in quick mode (#10306)\n- `809f077` Patch: the client presents an effect chain as its cause, then its effects (#10150)\n- `18395cc` Patch: the fight board shows what the hero power has left, as the shop does (#10303)\n- `07b02d3` Patch: a weekly job hands the night bot each language's new and changed words (#10312)\n- `fd6a177` patches ship: v0.10.2l, v0.10.2m (#10309)\n- `fa7d063` Patch: a Rare turns over white-hot, new cards keep an outline, and a big haul lands as a heap (#10289)\n- `5afa73a` Patch: a bot assigned to an issue people hold answers once (#10310)\n- `25513af` patches ship: v0.10.2k (#10302)\n- `95825c3` Patch: each set's pack swells, strains and bursts in its own way (#10281)\n- `1de7413` Patch: new Battlegrounds cards that hold a tribe together, and more that scale (#10277)\n- `9880045` Patch: a pink outline on the Units in your hand that an enemy Kwzka would Allure (#10254)\n- `f9a71ac` Patch: Traditional Chinese, the game's words and every screen (#10290)\n- `1faecc6` The UI walkthrough skill covers Battlegrounds and drops what no longer holds (#10295) (#10297)\n- `b8b3046` Patch: a cast Spell burns away into light before its effect starts (#10243)\n- `62656c1` Patch: Korean, the game's words and every screen (#10288)\n- `91bd138` squishy: build pass 1 for #10294 (#10296)\n- `0cf9970` bot: build pass 1 for #10266 (#10284)\n- `817599b` bot: build pass 1 for #10283 (#10287)\n\nEach link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. `gh workflow run super.yml --ref <branch>` runs it again on demand.\n\nNight bot: this run is on `_staging`, so it is yours, and it comes first (`priority:high`, and you take it before every other queued item): production promotes itself only from a run on `_staging` that passes every gating job, so it waits on this fix, and `_staging` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on `main` that closes this: when it closes, `_staging` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is `cargo jackioh fuzz --from <seed> --seeds 1`, with `--handicap` for the handicapped wave and `--duos` for the Duos wave; a daily test is `cargo test -p <crate> <name> -- --ignored`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked `#[ignore = \"daily: \u2026\"]` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change `.github/`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them.\n\n---\n_Posted by `.github/workflows/super.yml`._\n````",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10339: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T09:42:27Z",
+    "claimed_at": "2026-12-30T09:54:22Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9673: it waited 120 minutes behind #8520, #9604, #10186, #10205, #10311, #10314, #10323, #10327, #10328 and #10332, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
+  ],
+  "forced": false,
+  "priority": "production gate",
+  "skipped": [
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
