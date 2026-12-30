@@ -2166,9 +2166,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-30T07:21:43Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-4` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 40%); it resets at 2026-12-30T08:50:00Z; it can start again only in 28m, more than the 20 minutes an item waits for its owner",
+      "owner": "claude-3",
+      "owner_since": "2026-12-30T07:48:09Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-4` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 40%); it resets at 2026-12-30T08:50:00Z; it can start again only in 28m, more than the 20 minutes an item waits for its own",
       "pending_request": false,
       "planned_at": "2026-12-29T22:37:27Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -10533,7 +10533,7 @@
       }
     },
     "10323": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": false,
       "ci_fixes": 1,
@@ -10556,15 +10556,15 @@
       "interruptions": 0,
       "issue": 10042,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-30T07:27:40Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52700774298",
+      "run_id": "pending:0391e884-1798616838",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2026-12-30T07:11:04Z",
+      "started_at": "2026-12-30T07:48:09Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44458,9 +44458,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T07:43:29Z",
+    "at": "2026-12-30T07:48:09Z",
     "url": "",
-    "what": "review #10325 on muse-2"
+    "what": "revise #10323 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-30T07:45:31Z",
