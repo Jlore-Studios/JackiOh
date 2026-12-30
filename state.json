@@ -72073,7 +72073,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10391": {
+        "at": "2026-12-30T13:50:49Z",
+        "why": "Confirmed: sealed_lane_play_findings (invariants.rs:3996) judges only the anchor lane while the standing check is span-aware (occupant_at:4027); Wide tripled the anchors that can touch a sealed lane."
+      }
+    },
     "auto_approved": [
       "2026-12-29T19:59:22Z",
       "2026-12-29T19:59:22Z",
