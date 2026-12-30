@@ -276,7 +276,6 @@ mod r447_b5_e21_backrow_piles {
         let text = serde_json::to_string(&theirs).expect("serializes");
         assert!(!text.contains(&trap.id));
         assert!(!text.contains(&watcher.id));
-        // A face-down top shows its back and the count.
         let deep = put_at(&mut state, &watcher.id, slot(P2, Row::Backrow, 4));
         let upper = stack_onto(&mut state, &watcher.id, &deep);
         assert_eq!(
@@ -518,7 +517,6 @@ mod r10178000_the_cards_beneath_a_pile {
         destroy_backrow_tops(&mut state);
         assert!(pile_seen_by(&state, P1).get("beneath").is_none());
 
-        // The unit row alike.
         let at = slot(P2, Row::Units, 2);
         let under = put_at(&mut state, &plain.id, at);
         let mut top = new_instance(&mut state, &taunter.id, P2, Zone::Hand { player: P2 });
@@ -687,7 +685,6 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
             })
             .collect();
         assert_eq!(names, vec!["hero"]);
-        // It may still switch position, a unit's own action.
         state.active = P1;
         state.phase = Phase::Main;
         assert!(
@@ -814,11 +811,9 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
             tough_sink.state,
             &live(tough_sink.state, &tough.rider)
         ));
-        // Destroyed once, not at every check while it waits.
         let destroyed_before = tough_sink.state.counters.destroyed;
         settle(&mut tough_sink, SettleOptions::default());
         assert_eq!(tough_sink.state.counters.destroyed, destroyed_before);
-        // A unit zone opens: it steps down next check.
         tough_sink.state.players.p1.units[3] = None;
         settle(&mut tough_sink, SettleOptions::default());
         assert_eq!(
@@ -850,14 +845,12 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
             assert_eq!(waiting.marked_destroyed, None);
             assert_eq!(destroyed(&events), 0);
 
-            // An open zone moves no sleeper.
             if room {
                 state.players.p1.units[3] = None;
                 settle(&mut sink_for(&mut state), SettleOptions::default());
                 assert!(is_carried(&state, &live(&state, &rider)));
             }
 
-            // Awake, it is any stranded Unit.
             live_mut(&mut state, &rider).slumber = None;
             let mut sink = sink_for(&mut state);
             settle(&mut sink, SettleOptions::default());

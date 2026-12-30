@@ -100,7 +100,6 @@ describe("R2652001 a batch of coins or dice is one entry and one panel", () => {
     expect(panel?.items).toHaveLength(7);
     expect(panel?.items.map((item) => item.tumble[item.tumble.length - 1])).toEqual(["heads", "tails", "heads", "heads", "tails", "heads", "tails"]);
     expect(panel?.durationMs).toBe(ROLLED_ENTRY_MS + FX_BANNER_TAIL_MS);
-    // Every coin lands inside the entry.
     for (const item of panel?.items ?? []) expect(item.landMs).toBeLessThanOrEqual(ROLLED_ENTRY_MS);
   });
 

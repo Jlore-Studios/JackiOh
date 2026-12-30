@@ -50,7 +50,6 @@ describe("R9950000 the shop's events", () => {
       { type: "play", card: spell },
       { type: "eat", card: wanted, by: beast.uid },
     ]);
-    // What a trade takes off the table is in the pick it makes.
     expect(kinds(before, view({ units: [other], board: lanes(beast), finds: [{ options: [wanted] }] }))).toEqual(["play"]);
   });
 

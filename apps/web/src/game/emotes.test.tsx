@@ -531,7 +531,6 @@ describe("the opponent's mute (R643)", () => {
     fireEvent.click(screen.getByTestId("hero-opponent"));
     fireEvent.click(screen.getByTestId("emote-mute"));
     expect(screen.queryByTestId("emote-mute-menu")).toBeNull();
-    // Re-opened, the same slot reads "Emotes muted", disabled — the menu is the state.
     fireEvent.click(screen.getByTestId("hero-opponent"));
     const item = screen.getByTestId("emote-mute");
     expect(item.textContent).toContain("Emotes muted");
@@ -630,7 +629,6 @@ describe("MN02 the hero's inspect view (R1330)", () => {
     expect(within(view).getByTestId("hero-inspect-health")).toHaveTextContent("21");
     expect(within(view).getByTestId("hero-inspect-armor")).toHaveAttribute("data-armor", "3");
     expect(within(view).getByTestId("hero-inspect-armor")).toHaveTextContent("3");
-    // The view sits in a portal over a scrim, not inside the 44px hero.
     expect(screen.getByTestId("hero-you").contains(view)).toBe(false);
     expect(screen.getByTestId("hero-inspect-scrim")).toBeInTheDocument();
   });
@@ -669,7 +667,6 @@ describe("MN02 the hero's inspect view (R1330)", () => {
     expect(onSend).toHaveBeenCalledWith("p1", "greetings");
     expect(within(screen.getByTestId("hero-you")).getByTestId("emote-bubble")).toHaveClass("emote-bubble");
     expect(screen.queryByTestId("hero-inspect")).toBeNull();
-    // The click that picked did not reach the hero and reopen the view.
     expect(screen.queryByTestId("emote-menu")).toBeNull();
   });
 
@@ -774,7 +771,6 @@ describe("MN02 the hero's inspect view (R1330)", () => {
     const hero = screen.getByTestId("hero-you");
     expect(hero).toHaveAttribute("tabindex", "0");
     expect(portraitButton("you")).toHaveAttribute("tabindex", "-1");
-    // The hero's own Enter is still the target pick.
     expect(fireEvent.keyDown(hero, { key: "Enter" })).toBe(false);
   });
 });

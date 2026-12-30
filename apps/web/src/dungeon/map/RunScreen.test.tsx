@@ -1014,7 +1014,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(within(tear).getByText("Boss")).toBeInTheDocument();
     expect(screen.queryByTestId(dungeonMapTestid.packCard("core-001"))).not.toBeInTheDocument();
 
-    // Tearing reveals the cards.
     fireEvent.click(tear);
     flush(() => {
       vi.advanceTimersByTime(PACK_TEAR_MS);
@@ -1597,7 +1596,6 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     expect(extra).toHaveAttribute("aria-pressed", "false");
     expect(remove).toBeEnabled();
 
-    // Putting one back disables the button again, and the card put back is the one to pick.
     fireEvent.click(card(0));
     expect(remove).toBeDisabled();
     expect(extra).toBeEnabled();
@@ -1920,7 +1918,6 @@ describe("R2617000 a run's card is read on a hover or a held touch", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    // An opened pack shows its cards at once.
     writeSettings({ reduceMotion: true });
   });
 

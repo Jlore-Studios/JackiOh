@@ -199,7 +199,6 @@ describe("R3615000 a hovered attack's preview wears each number on the card that
     // Every other legal target renders none.
     expect(screen.queryByTestId("outcome-hero-opponent")).toBeNull();
 
-    // Moving the hover to another target moves both markers.
     hover(screen.getByTestId("hero-opponent"));
     expect(screen.queryByTestId("outcome-card-e1")).toBeNull();
     expect(screen.queryByTestId("outcome-taken-card-u1")).toBeNull();
@@ -207,7 +206,6 @@ describe("R3615000 a hovered attack's preview wears each number on the card that
     expect(hero).toHaveAttribute("data-dealt", "2");
     expect(hero.querySelector(".fx-splat")).toHaveAttribute("data-amount", "−2");
 
-    // Leaving all targets removes them.
     hover(null);
     expect(markers()).toEqual([]);
   });
@@ -222,7 +220,6 @@ describe("R3615000 a hovered attack's preview wears each number on the card that
     hover(null);
     unmount();
 
-    // A strike back of 0 shows no marker on the attacker.
     renderGame({ attacks: [entry("u1", "e1", { dealt: 2, taken: 0 })], lethal: false });
     fireEvent.click(screen.getByTestId("card-u1"));
     hover(screen.getByTestId("card-e1"));
@@ -274,7 +271,6 @@ describe("R3615000 a hovered attack's preview wears each number on the card that
     expect(markers()).toEqual([]);
 
     hover(screen.getByTestId("hero-opponent"));
-    // The hero's is u3's entry, and a hero strikes nothing back.
     expect(marker("hero-opponent")).toHaveAttribute("data-dealt", "5");
     expect(screen.queryByTestId("outcome-taken-card-u3")).toBeNull();
 
@@ -501,7 +497,6 @@ describe("R4290000 an aimed attack marks its splash and its overflow", () => {
     expect(right).toHaveAttribute("data-pops", "true");
     expect(marks(right)).toEqual(["pops"]);
     expect(right).toHaveAttribute("title", ATTACK_OUTCOME_NOTE);
-    // The target and the attacker still wear their own.
     expect(marker("card-e1")).toHaveAttribute("data-dealt", "3");
     expect(takenMarker("card-u1")).toHaveAttribute("data-taken", "1");
 

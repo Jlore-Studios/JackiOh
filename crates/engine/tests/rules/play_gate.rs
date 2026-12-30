@@ -66,7 +66,6 @@ fn enemy_unit(state: &mut GameState) -> CardInstance {
 fn r1851000_a_gate_that_does_not_hold_is_neither_offered_nor_accepted_and_the_view_says_why() {
     let mut state = playing("r1851000-gate");
     let card = in_hand(&mut state, &gated().id, P1, 1).remove(0);
-    // A friendly Unit does not count.
     put_at(&mut state, &dummy().id, slot(P1, Row::Units, 1));
 
     assert!(play_choices::play_choice_combinations(&state, P1, &card, None).is_empty());
@@ -84,7 +83,6 @@ fn r1851000_a_gate_that_does_not_hold_is_neither_offered_nor_accepted_and_the_vi
         "the view gives the refusal's own words"
     );
 
-    // Now it holds.
     enemy_unit(&mut state);
     assert!(offers(&state, &card.id));
     assert_eq!(play_reason(&state, &card.id), None);
@@ -149,7 +147,6 @@ fn r1851001_r783006_a_set_spells_reveal_waits_for_its_gate() {
     };
     assert!(!reveal_offered(&state));
 
-    // An enemy Unit opens it; the Spell resolves on reveal.
     enemy_unit(&mut state);
     assert!(reveal_offered(&state));
     let before = hero_health(&state, P2);

@@ -215,7 +215,6 @@ describe("R3572001: the Mindustrial overlay", () => {
         const overlay = mindustrialOverlay(card.id, radiant);
         expect(whole, card.id).toContain(overlay);
         expect(artElements(whole) - artElements(painter), card.id).toBe(artElements(overlay));
-        // The subject alone is the painter's, with no overlay.
         const subject = stinkyscapePlusSvg(card.id, card.name, card.tags, card.type, radiant, null, card.id, "subject");
         expect(subject, card.id).toBe(stinkyscapeSvg(card.id, painted, card.tags, card.type, radiant, null, card.id, "subject"));
         expect(subject, card.id).not.toContain(overlay);

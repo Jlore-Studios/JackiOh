@@ -216,7 +216,9 @@ The mode is a fourth queue mode of the duel's pipeline, `jlards`, as All Random 
 - **The door** (`/jlards`): play ranked, play the AI at a strength, play a friend, how to play, leaderboard.
 - **The table**: the duel's board, plus the shop panel (piles grouped as in JJ4, with price, copies left, Radiant switch and the reason
   a pile cannot be bought), both players' Valor tracks with the Glory marks, Buys, Prophet, a deck list ("what is in my deck") and
-  the enemy's purchases. On a phone the shop is a sheet over the board.
+  the enemy's purchases. On a desktop the shop stands beside the board in the log's place, and the log opens over it; on a phone it
+  is a sheet over the board, behind a button that shows the mana and Buys. The draw that ends a turn plays in about a second.
+- **A game against the AI** (`/jlards/practice`): its strength, and Start. It is a practice game like a Random deck's (R10376000).
 - **How to play**: one page, with the turn, the shop, Valor, Glory, Invoke and premoves.
 - The Play hub, the command menu, the lobby and the leaderboard name the mode.
 

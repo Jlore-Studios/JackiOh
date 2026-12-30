@@ -1274,7 +1274,6 @@ describe("R1177001: every token's type line says Token", () => {
     const cf = catalogFace("classicplus-012-5", false, "full", { chinese: true });
     expect(one(cf, ".card-type").textContent).toBe(`${token}${CHINESE_TERMS.types["Field Spell"]}`);
     expect(cf.textContent).not.toContain(TOKEN_WORD);
-    // A Chinese card that is no token prints the table's type alone.
     expect(faceModel({ defId: "core-011", def: def("core-011"), radiant: false, chinese: true }).typeLine).toBe(CHINESE_TERMS.types.Unit);
   });
 
@@ -1708,7 +1707,6 @@ describe("R2718000: set watermarks", () => {
     const boxes = [
       ...cardsCss.matchAll(/radial-gradient\(120% 90% at 50% 40%, (#[0-9a-f]{6}), (#[0-9a-f]{6}) 70%, (#[0-9a-f]{6})\)/g),
     ].map((match) => match.slice(1, 4));
-    // The normal rules box, then the Radiant one.
     expect(boxes.length).toBeGreaterThanOrEqual(2);
     const [normal, radiant] = boxes;
     expect(normal).toEqual(["#f6ecd4", "#e3d2ac", "#c9b48a"]);

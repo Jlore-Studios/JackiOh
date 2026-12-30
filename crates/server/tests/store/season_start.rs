@@ -144,7 +144,6 @@ mod r609_start_season {
         assert_eq!(opened["reset"]["players"].as_i64(), Some(2));
         assert_eq!(season_ids(&app.db).await, vec![season_id_of(TEST_CATALOG_VERSION), next_season()]);
 
-        // Idempotent: the season the server boot would open is already there.
         let again = js(&start_season(&app.db, &deps(&next_patch()), SeasonStartOptions { dry_run: false })
             .await
             .expect("startSeason again"));

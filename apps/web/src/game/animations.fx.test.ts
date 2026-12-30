@@ -547,12 +547,12 @@ const KEPT: Record<GameEventType, readonly [string, number, string]> = {
   critRolled: ["jk-loss-pop", 0, "hero-<side>"],
   outcomeRolled: ["jk-loss-pop", 0, "hero-<side>"],
   unitMoved: ["jk-lane-slide", 400, "card-<instanceId>"],
-  bought: ["jk-hand-edge", 250, "graveyard-<side>"],
-  valorChanged: ["jk-badge-tick", 200, "hero-<side>"],
-  prophetChanged: ["jk-badge-tick", 200, "hero-<side>"],
-  buysChanged: ["jk-badge-tick", 0, "hero-<side>"],
-  gloryReached: ["jk-badge-tick", 300, "hero-<side>"],
-  pileLocked: ["jk-badge-tick", 200, "hero-<side>"],
+  bought: ["jk-hand-edge", 400, "graveyard-<side>"],
+  valorChanged: ["jk-badge-tick", 200, "jlards-valor-<side>"],
+  prophetChanged: ["jk-badge-tick", 200, "jlards-prophet-<side>"],
+  buysChanged: ["jk-badge-tick", 0, "jlards-buys-<side>"],
+  gloryReached: ["jk-badge-tick", 300, "jlards-valor-<side>"],
+  pileLocked: ["jk-badge-tick", 200, "jlards-pile-<pile>"],
   libraryRecycled: ["jk-shuffle-in", 300, "library-<side>"],
   handCleared: ["jk-hand-edge", 250, "hand-<side>"],
   resourceGained: ["jk-loss-pop", 0, "hero-<side>"],
@@ -578,7 +578,7 @@ describe("B1 the fx column of ANIMATIONS", () => {
 
   it("B1 the 43 rows without an effect have no fx value at all", () => {
     const bare = GAME_EVENT_TYPES.filter((t) => S4_RECIPES[t] === null);
-    // R5865990: `unitMoved` slides, no recipe; R7769005: `resourceGained` and R7781009: `critRolled` are markers, as R8856000: `outcomeRolled` is; Jlore Jlards' eight (§19) wait for its screens.
+    // R5865990: `unitMoved` slides, no recipe; R7769005: `resourceGained` and R7781009: `critRolled` are markers, as R8856000: `outcomeRolled` is; Jlore Jlards' eight (§19) are chips and glows.
     expect(bare).toHaveLength(43);
     for (const type of bare) expect(ANIMATIONS[type].fx, type).toBeUndefined();
   });

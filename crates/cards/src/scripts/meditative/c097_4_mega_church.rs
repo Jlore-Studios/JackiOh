@@ -310,7 +310,6 @@ mod tests {
 
         #[test]
         fn r1282_each_payment_is_a_sacrifice_its_death_runs() {
-            // The enemy Brother Lar (1): Death summons a Brother Ping.
             let mut s = four_and(json!({ "field": [LAR, DEAR_UNIT] }));
             let lar = s.unit(P2, 1).unwrap().id;
             let mut tributes = own_four(&s);

@@ -3106,7 +3106,6 @@ mod tests {
         assert_eq!(handed, [1, 2, 3, 4]);
         assert_eq!(*listed.lock().unwrap(), [1, 2, 3, 4, 5, 6]);
         assert_eq!(played_line(&play(7)), "7 none\n");
-        // The list goes with --out-every's files.
         assert_eq!(
             parse(&["--played", "list"]).unwrap_err().kind(),
             clap::error::ErrorKind::MissingRequiredArgument
@@ -3115,7 +3114,6 @@ mod tests {
         assert_eq!(args.played, Some(PathBuf::from("list")));
     }
 
-    /// R6019000: a game that left a record is listed as one.
     #[test]
     fn r6019000_a_game_that_left_a_record_is_listed_as_one() {
         jackioh_cards::register_all();
@@ -3172,7 +3170,6 @@ mod tests {
         assert_eq!(handed, [vec![1, 2, 3, 4], vec![5, 6, 7, 8]]);
         assert_eq!(listed, [1, 2, 3, 4, 5, 6, 7, 8]);
 
-        // A deadline already past starts nothing.
         let mut none: Vec<i32> = Vec::new();
         one.install(|| {
             play_in_groups(
@@ -3191,7 +3188,6 @@ mod tests {
         .unwrap();
         assert!(none.is_empty());
 
-        // The deadline goes with --out-every's files.
         assert_eq!(
             parse(&["--stop-at", "5"]).unwrap_err().kind(),
             clap::error::ErrorKind::MissingRequiredArgument

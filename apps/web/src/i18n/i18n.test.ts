@@ -29,6 +29,8 @@ import { BOARD_NAMES_OPTIONS } from "../settings/controls.tsx";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
 import { STALE_CATALOG_KEPT_MESSAGE, STALE_CATALOG_MESSAGE } from "../game/deckbuilder/sync.ts";
 import { assaultContent } from "../wasm/index.ts";
+import { JLARDS_TIER_TAGLINE } from "../jlards/JlardsSetup.tsx";
+import { SHOP_GROUPS } from "../jlards/Shop.tsx";
 import { bgContent } from "../battlegrounds/content.ts";
 import { withoutAdded } from "../battlegrounds/face.ts";
 import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
@@ -220,7 +222,6 @@ describe("R711000 internationalisation and reader language", () => {
     expect(getLocale()).toBe("en");
     expect(t("Your turn")).toBe("Your turn");
     expect(t("Looking for a {mode} opponent…", { mode: "Best of 1" })).toBe("Looking for a Best of 1 opponent…");
-    // Missing entries fall back to the English key
     expect(t("An untranslated engine sentence")).toBe("An untranslated engine sentence");
     expect(t("Hello {name}!", { name: "Player" })).toBe("Hello Player!");
     expect(conquestText("winsNeeded")).toBe(
@@ -275,7 +276,6 @@ describe("R711000 internationalisation and reader language", () => {
       expect(t(sentence)).toBe(sentence);
     }
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
-    // A kept entry still answers without growing the memo...
     const hot = `Untranslated overflow sentence ${String(total - 1)}`;
     expect(t(hot)).toBe(hot);
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
@@ -283,7 +283,6 @@ describe("R711000 internationalisation and reader language", () => {
     const evicted = "Untranslated overflow sentence 0";
     expect(t(evicted)).toBe(evicted);
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
-    // Exact and pattern-matched entries still translate after the churn.
     expect(t("Your turn")).toBe("你的回合");
     expect(t("Your decks didn't load: offline")).toBe("无法加载卡组：offline");
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
@@ -969,6 +968,9 @@ describe("R711000 internationalisation and reader language", () => {
     for (const value of [AUTH_MESSAGES.emailRateLimited, AUTH_NOTICES.signUpEmailLimitedGoogle]) {
       fed.push({ table: "net/auth.ts", value });
     }
+    // Jlore Jlards: the shop's captions, its setup's tier lines.
+    for (const { caption } of SHOP_GROUPS) fed.push({ table: "SHOP_GROUPS", value: caption });
+    for (const value of Object.values(JLARDS_TIER_TAGLINE)) fed.push({ table: "JLARDS_TIER_TAGLINE", value });
     const missing = [...new Set(fed.filter(({ value }) => !Object.hasOwn(zhCN, value)).map(({ table, value }) => `${table}: ${JSON.stringify(value)}`))];
     expect(missing).toEqual([]);
     expect(fed.length).toBeGreaterThan(100);
@@ -981,6 +983,12 @@ describe("R711000 internationalisation and reader language", () => {
     expect(t("You can use your hero power again on round 8.")).toBe("你要到第8轮才能再次使用英雄技能。");
     expect(t("Pick one of your Human Units.")).toBe("请选择你的一个人类单位。");
     expect(t("You have no Plagiarized Unit.")).toBe("你没有抄袭单位。");
+  });
+
+  it("#10376 a purchase refused for its price reads in Chinese throughout", async () => {
+    await setLocale("zh-CN");
+    expect(t("it costs (4) and you have 3 mana")).toBe("它的费用为(4)，而你有3点法力值");
+    expect(t("it costs 4 Prophet and you have 1")).toBe("它需要4点先知点，而你有1点");
   });
 
   it("R711000 every full-art cosmetic's zh-CN name holds its card's Chinese name", () => {
@@ -2057,7 +2065,6 @@ describe("R9596000 a language that is not finished", () => {
     // The tier is 階級; ティア stands only inside the card name パランティア (Palantir).
     for (const file of files) if (/(?<!パラン)ティア/.test(readFileSync(file, "utf8"))) wrong.push(`${file}: ティア, say 階級`);
     expect(wrong).toEqual([]);
-    // The heading beside a Battlegrounds card is the word the card prints.
     const sentences = JSON.parse(readFileSync(join(SRC, "i18n/ja.json"), "utf8")) as Record<string, string>;
     const copies = Object.entries(sentences).filter(([key]) => /\bplain cop(y|ies)\b/.test(key));
     expect(copies.length).toBeGreaterThan(0);

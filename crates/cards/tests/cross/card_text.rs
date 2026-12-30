@@ -1271,7 +1271,6 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
         };
         let before = read_snapshot(&baseline);
         let after = if at.is_none() { current_catalog() } else { read_snapshot("v0.2.5") };
-        // The top-level fields each balance card may move; every other field restores the baseline.
         let allowed_fields: &[(&str, &[&str])] = &[
             ("core-017", &["base", "radiant"]),
             ("core-021", &["loc"]),
@@ -1755,7 +1754,6 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
         );
     }
 
-    /// R5109001: every Embiggened line names its premium (at least (1)), never its price, in English and Chinese.
     #[test]
     fn r5109001_every_embiggen_cards_label_is_its_premium_of_at_least_1_never_its_price() {
         let table: Value = serde_json::from_str(chinese_json()).expect("crates/cards/chinese.json is JSON");
@@ -2728,7 +2726,6 @@ mod r8716000_one_wording_for_each_clause {
 
     #[test]
     fn r9511000_the_sweep_catches_each_old_face() {
-        // Each old face, with how many retired wordings it holds.
         for (old, wordings) in [
             ("Cry: Make a permanent Dormant for 2 turns.", 1),
             ("Cry: Make a permanent and the permanents adjacent to it Dormant for 2 turns.", 1),
@@ -2893,7 +2890,6 @@ mod r8716001_a_rewording_moves_no_card_out_of_a_text_pool {
             none,
             "{SPELL_DAMAGE_WORDS}"
         );
-        // A card that lost the words is named.
         assert_eq!(left(&["core-008"], |text| text.contains(COIN_FLIP_WORDS)), vec!["core-008"]);
     }
 }

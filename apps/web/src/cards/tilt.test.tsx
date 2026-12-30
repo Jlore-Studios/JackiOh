@@ -223,7 +223,6 @@ describe("R3344001 the window's pointer tilts a face in the hover preview", () =
     // The anchor's top-left corner: the cap both ways, the glare opposite.
     pointer(window, "pointermove", 400, 500);
     expect(read(cf)).toMatchObject({ "--cf-tilt-ry": "-12deg", "--cf-tilt-rx": "12deg", "--cf-glare-x": "110%", "--cf-glare-y": "110%" });
-    // A pose in between.
     pointer(window, "pointermove", 475, 535);
     expect(read(cf)).toMatchObject({ "--cf-tilt-x": "0.5", "--cf-tilt-y": "-0.5", "--cf-tilt-ry": "6deg", "--cf-tilt-rx": "6deg" });
     // Far past the anchor: the cap, no more.
@@ -339,7 +338,6 @@ describe("R3344001 a card in hand, on the board and in the Collection tilts unde
     expect(read(cf)).toMatchObject({ "--cf-tilt-ry": "6deg", "--cf-tilt-rx": "6deg" });
     pointer(host, "pointermove", 200, 280);
     expect(read(cf)).toMatchObject({ "--cf-tilt-ry": "12deg", "--cf-tilt-rx": "-12deg", "--cf-glare-x": "-10%", "--cf-glare-y": "-10%" });
-    // A window pointer elsewhere does nothing to a host face.
     pointer(window, "pointermove", 0, 0);
     expect(cf.style.getPropertyValue("--cf-tilt-ry")).toBe("12deg");
     pointer(host, "pointerleave", 0, 0);
@@ -510,7 +508,6 @@ describe("R3344001 the phone's orientation tilts a face only once the setting is
     expect(asks).toEqual(["asked", "asked"]);
     expect(readCardSettings().deviceTilt).toBe(true);
     expect(switchEl.checked).toBe(true);
-    // Off asks nothing.
     fireEvent.click(switchEl);
     expect(asks).toHaveLength(2);
     expect(readCardSettings().deviceTilt).toBe(false);

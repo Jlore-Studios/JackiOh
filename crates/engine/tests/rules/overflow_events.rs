@@ -226,7 +226,6 @@ mod r315_fatigue {
         assert_eq!(state.players.p1.fatigue_count, 2);
         assert_eq!(state.players.p1.hero.health, health);
 
-        // The immunity is its holder's alone.
         let mut sink = Bench::new(&state);
         let outcome = sink.run(&mut state, |s| draw::draw_one(s, P2, None));
         assert!(matches!(outcome, DrawOutcome::Fatigue));
@@ -528,7 +527,6 @@ mod r317_a_full_hand_burns {
     #[test]
     fn r317_burns_the_card_a_full_hand_cannot_take_and_both_seats_read_it_drawn_burned_then_its_graveyard() {
         let mut state = started("r317");
-        // p2's hand is full, so p2's start-of-turn draw burns.
         state.players.p2.hand.clear();
         in_hand(&mut state, "fx-30", P2, HAND_CAP);
         let top = state

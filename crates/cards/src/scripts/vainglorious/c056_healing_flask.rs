@@ -168,7 +168,6 @@ mod tests {
             for target in &immune {
                 s.expect_refused(|s| s.activate(super::ID, pour_at(target)));
             }
-            // Neither the use nor a Durability went.
             pour(&mut s, &hero(P2));
             assert_eq!(books_cast(&s), 1);
             s.expect_in_zone(super::ID, "field");

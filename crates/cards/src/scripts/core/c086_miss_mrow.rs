@@ -40,7 +40,6 @@ mod tests {
 
     const MROW: &str = "core-086";
 
-    // Inert fixtures: their only text is a Cry, which `field` never fires.
     const GARY: &str = "core-004";
     const POSTDOC: &str = "core-061";
     const RENO: &str = "core-053";

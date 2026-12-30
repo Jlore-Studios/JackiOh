@@ -103,7 +103,6 @@ fn r4592000_add_play_copies_takes_the_newest_in_order_and_one_of_last_turn() {
     assert_eq!(state.players.p1.hand[before_hand].def_id, bolt.id);
     assert_eq!(state.players.p1.hand[before_hand + 1].def_id, grunt.id);
 
-    // P2 played grunt last turn, turn 2.
     let before_hand2 = state.players.p1.hand.len();
     run_effect(
         &mut state,
@@ -130,7 +129,6 @@ fn r4592002_a_stolen_or_swapped_card_started_in_the_other_deck_and_a_copy_never(
     assert_eq!(card.controller, P2);
     assert!(!jackioh_engine::origin::started_in_opponents_deck(&card));
 
-    // P1 steals it (owner and controller P1).
     let mut sink = sink_for(&mut state);
     let changed = change_owner(&mut sink, &card, P1);
     assert!(changed);
@@ -138,7 +136,6 @@ fn r4592002_a_stolen_or_swapped_card_started_in_the_other_deck_and_a_copy_never(
     assert_eq!(stolen.controller, P1);
     assert!(jackioh_engine::origin::started_in_opponents_deck(&stolen));
 
-    // A created card never started in the opponent's deck.
     let mut created = new_instance(sink.state, &grunt.id, P1, Zone::Hand { player: P1 });
     created.created = Some(true);
     assert!(!jackioh_engine::origin::started_in_opponents_deck(&created));
@@ -273,7 +270,6 @@ fn r4592003_r5909000_an_event_names_a_card_in_a_revealed_hand_until_the_reveal_e
     });
     assert!(state.players.p2.hand.iter().any(|card| card.id == theirs.id));
 
-    // While the spy stands, P1's view names the opponent's draw as its hand lists the card.
     let view = view_for(&state, P1);
     match &view.opponent.hand {
         HandView::Cards(cards) => assert!(
@@ -292,7 +288,6 @@ fn r4592003_r5909000_an_event_names_a_card_in_a_revealed_hand_until_the_reveal_e
         (mine.id.clone(), mine.def_id.clone())
     );
 
-    // P2 reads P1's hand and its draw exactly as before.
     assert!(matches!(
         view_for(&state, P2).opponent.hand,
         HandView::Count { .. }
@@ -305,7 +300,6 @@ fn r4592003_r5909000_an_event_names_a_card_in_a_revealed_hand_until_the_reveal_e
     let violations = hidden_information_violations(&state, P1, &view, &legal_actions(&state, P1));
     assert!(violations.is_empty(), "violations: {violations:?}");
 
-    // The reveal ends: the same draw reads as a card back again.
     state.players.p1.units[0] = None;
     assert_eq!(
         newest_draw(&state, P1, P2),
@@ -434,7 +428,6 @@ fn r4592007_a_transform_into_a_copy_keeps_r57_riders_and_immutable_refuses() {
     assert_eq!(live_transformed.buffs.attack, 2);
     assert_eq!(live_transformed.buffs.health, 2);
 
-    // An Immutable target refuses the transform.
     let immut_live = live_mut(&mut state, &transformed_id);
     immut_live.granted_keywords.push(Keyword::Immutable);
 

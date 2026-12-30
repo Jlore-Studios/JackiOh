@@ -258,8 +258,6 @@ mod tests {
 
             #[test]
             fn s4_5_tails_on_a_damaged_mid_loser_can_kill_it_at_the_state_check_heads_saves_it() {
-                // The base face's 3/3 dies to tails alone, so the Radiant face's 6/6 (Lucky 1) shows it: the
-                // opponent's Tesla answers the summon with 4, leaving it at 2 health.
                 let tesla = |seed: &str| -> Scenario {
                     scenario(json!({
                         "seed": seed,

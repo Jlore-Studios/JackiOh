@@ -180,7 +180,6 @@ describe("R2787000 what wears an aura", () => {
       ["stinkyscape-039", "opponent", 2, "zone", "labHaze"],
     ]);
     expect(planned.map((aura) => aura.look)).toEqual([...R3395001_LOOKS]);
-    // Each in its entry's palette, and its zone alone.
     expect(planned[0]?.colors).toEqual(paletteLook("Hustle/cash")?.colors);
     expect(auraZones(planned[2] ?? { scope: "zone", side: "opponent", lane: 2 })).toEqual([testid.zone("opponent", "backrow", 2)]);
     // Face down, it wears none (R202).
@@ -208,7 +207,6 @@ describe("R2787000 what wears an aura", () => {
     expect(all).toHaveLength(20);
     expect(new Set(all).size).toBe(20);
     expect(auraZones({ scope: "zone", side: "you", lane: null })).toEqual(side);
-    // A modifier's lane and zone scopes stand on its side.
     const memory = createFxMemory();
     const sources: AuraSources = new Map();
     attributeModifiers([played("p1", "c9", "core-035"), modifier("p1", "m5"), resolved("p1", "c9", "core-035")], memory, sources);
@@ -251,7 +249,6 @@ describe("R2787000 what wears an aura", () => {
     expect(planAuras(p1, new Map(), TABLE)).toEqual([]);
     const p2 = board([field("p2", "core-018", { unrevealed: true }), faceDownBackrow], [faceDownBackrow, faceDownBackrow], "p2");
     expect(planAuras(p2, new Map(), TABLE)).toEqual([]);
-    // Once it reveals, it wears its aura on both seats.
     const revealed = field("p1", "core-018");
     expect(planAuras(board([revealed], []), new Map(), TABLE).map((aura) => aura.defId)).toEqual(["core-018"]);
     expect(planAuras(board([], [revealed], "p2"), new Map(), TABLE).map((aura) => [aura.defId, aura.side])).toEqual([["core-018", "opponent"]]);
@@ -269,7 +266,6 @@ describe("R2787000 what wears an aura", () => {
     attributeModifiers([played("p1", "c9", "core-035"), modifier("p1", "m5"), resolved("p1", "c9", "core-035")], memory, sources);
     expect(sources.get(sourceKey("p1", "m5"))).toEqual({ defId: "core-035", instanceId: "c9" });
     expect(planAuras(view(["m5"]), sources, TABLE).map((aura) => aura.key)).toEqual(["mod-p1-m5"]);
-    // The modifier gone from the view, its aura is gone, whatever the source map still holds.
     attributeModifiers([modifier("p1", "m5", false)], memory, sources);
     expect(planAuras(view([]), sources, TABLE)).toEqual([]);
 
@@ -340,7 +336,6 @@ describe("R3399001 a Classic+ signature Unit's own look on its tile", () => {
     expect(sources.get(sourceKey("p2", "m3"))).toEqual({ defId: "classicplus-019-3", instanceId: loser.instanceId });
     view.opponent.modifiers = [{ id: "m3", label: "" }];
     expect(planAuras(view, sources, table).map((aura) => aura.key)).toEqual([`unit-${pancake.instanceId}`, `unit-${loser.instanceId}`]);
-    // Gone from the board, its aura is gone.
     view.you.units = [null, null, null, null, null];
     expect(planAuras(view, sources, table).map((aura) => aura.key)).toEqual([`unit-${loser.instanceId}`]);
   });
@@ -379,7 +374,6 @@ describe("R3337003 an Anomaly's backdrop", () => {
       ["anomaly-p2", "opponent", "drift", "AL"],
     ]);
 
-    // A finished game's view plans none, and its gameOver forgets them all.
     expect(backdrops(board([], [], "p1", { result: { winner: "p1", reason: "hero-death" } }))).toEqual([]);
     noteAnomalies([{ type: "gameOver", winner: "p1", reason: "hero-death" }], boards);
     expect(boards.size).toBe(0);
@@ -558,7 +552,6 @@ describe("R9199000 the arena aura", () => {
     const expected = (["you", "opponent"] as const).flatMap((side) => GAUNTLET_LANES.map((lane) => testid.zone(side, "units", lane)));
     expect(zones).toEqual(expected);
     expect(zones).toHaveLength(6);
-    // Whichever seat and lane its card stands in.
     expect(auraZones({ scope: "arena", side: "opponent", lane: 5 })).toEqual(expected);
     for (const side of ["you", "opponent"] as const) {
       for (const lane of [1, 5]) expect(zones).not.toContain(testid.zone(side, "units", lane));

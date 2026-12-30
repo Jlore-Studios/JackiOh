@@ -288,7 +288,6 @@ mod tests {
                     "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
                 }));
 
-                // p1 casts it on p2's turn: there is no turn of p1's to end.
                 let events = apply_as(&mut s, P1, &[cast_new(json_as(json!({ "def": TRANQUILITY })))]);
 
                 assert!(

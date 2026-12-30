@@ -92,7 +92,6 @@ describe("R3338001: the Terminus cards' pictures of their own", () => {
     for (const card of Object.values(CATALOG).filter((each) => each.id !== VOID_ID)) {
       expect(compositionOf(card.id, card.type), card.id).toBe(compositionFor(card.type));
     }
-    // Its face draws it.
     const card = def(VOID_ID);
     const { container } = render(<CardArt defId={card.id} radiant={false} tags={card.tags} type={card.type} name={card.name} shape="portrait" />);
     expect(container.querySelector<HTMLElement>(".cf-art")?.style.backgroundImage).toContain(voidUri(false));

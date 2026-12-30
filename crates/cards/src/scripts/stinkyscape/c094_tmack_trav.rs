@@ -160,10 +160,8 @@ mod tests {
         assert!(s.unit(P2, 1).is_none(), "the Vanilla died");
         assert!(!s.card(&tmack.id).exertion.attacked, "a fresh exertion");
         assert_eq!(s.card(&tmack.id).summoned_turn, Some(s.state().turn), "still summoning sick");
-        // The hero is neither offered nor allowed...
         assert!(!offers(&s, &tmack, "hero-p2"));
         s.expect_refused_with(|s| s.attack(&tmack, "hero"), "Rush cannot hit the hero");
-        // ...an enemy Unit is.
         let next = s.unit_at(P2, 2);
         assert!(offers(&s, &tmack, &next.id));
         s.attack(&tmack, &next);

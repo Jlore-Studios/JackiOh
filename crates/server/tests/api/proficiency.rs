@@ -206,7 +206,6 @@ async fn r3013000_a_rolled_back_result_changes_nothing() {
     assert_eq!(rows_of(&app, &a).await, Vec::new());
     assert_eq!(store!(app, |t| t.economy_jlore_get(&a)), jlore);
 
-    // A count that fails fails the payout, and its Jlore goes with it.
     let hook: OnCall = Arc::new(|method: &str| {
         if method == "economy.cardProficiency.put" {
             return Err(StoreError::Other("injected".to_owned()));

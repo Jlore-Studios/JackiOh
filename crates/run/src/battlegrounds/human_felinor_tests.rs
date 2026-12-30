@@ -464,7 +464,6 @@ pub(super) fn bg_content_ready() -> BgContent {
     bg_content()
 }
 
-/// Every Human and Felinor of the brief.
 #[test]
 fn the_briefs_humans_and_felinors_are_in_their_files() {
     let content = bg_content_ready();

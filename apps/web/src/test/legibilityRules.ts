@@ -115,7 +115,6 @@ export function causesShown(checked: Checked): string[] {
       const node = nodes[at] ?? null;
       if (node === null || !isEffect(event) || met.has(node.key)) continue;
       met.add(node.key);
-      // A set piece holds before its motion, with the cause still up.
       const ms = (shown.get(node.actor) ?? 0) + (entry.setPiece?.holdMs ?? 0);
       if (ms < CAUSE_FLOOR_MS) {
         wrong.push(said(name, at, batch.fresh, SHOWN, `${node.actor} was on screen ${String(ms)} ms, under ${String(CAUSE_FLOOR_MS)}`));

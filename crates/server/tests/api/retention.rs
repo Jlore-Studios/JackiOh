@@ -574,7 +574,6 @@ mod the_retention_purge {
         assert_eq!(purge_puzzle_logs(&app).await.expect("the puzzle step"), 0);
     }
 
-    /// R9094000: the hourly loop runs the puzzle step and logs what it took.
     #[tokio::test(start_paused = true)]
     async fn r9094000_the_purge_loop_runs_the_puzzle_step_and_logs_what_it_took() {
         let logs = record_logs();
@@ -596,7 +595,6 @@ mod the_retention_purge {
         assert!(fake_lock(&app).await.tables.puzzles.attempts[0].log.is_empty());
     }
 
-    /// R4446000: the hourly loop runs the ticket step and logs what it took.
     #[tokio::test(start_paused = true)]
     async fn r4446000_the_purge_loop_runs_the_ticket_step_and_logs_what_it_took() {
         let logs = record_logs();

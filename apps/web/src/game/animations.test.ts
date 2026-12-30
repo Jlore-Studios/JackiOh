@@ -182,7 +182,7 @@ const BUILD_DURATIONS: Record<GameEventType, number> = {
   critRolled: 0,
   outcomeRolled: 0,
   unitMoved: 400,
-  bought: 250,
+  bought: 400,
   valorChanged: 200,
   prophetChanged: 200,
   buysChanged: 0,
@@ -465,11 +465,11 @@ const SAMPLE_TARGETS: Record<GameEventType, string> = {
   outcomeRolled: testid.hero("you"),
   unitMoved: testid.card("u3"),
   bought: animTestid.graveyard("you"),
-  valorChanged: testid.hero("you"),
-  prophetChanged: testid.hero("you"),
-  buysChanged: testid.hero("you"),
-  gloryReached: testid.hero("you"),
-  pileLocked: testid.hero("you"),
+  valorChanged: "jlards-valor-you",
+  prophetChanged: "jlards-prophet-you",
+  buysChanged: "jlards-buys-you",
+  gloryReached: "jlards-valor-you",
+  pileLocked: "jlards-pile-jlorejlards-001",
   libraryRecycled: animTestid.library("you"),
   handCleared: animTestid.hand("you"),
   resourceGained: testid.hero("you"),
@@ -1136,7 +1136,6 @@ describe("planEntries", () => {
     expect(flare?.type).toBe("activated");
     expect(flare?.durationMs).toBe(BUILD_DURATIONS.activated);
     expect([...(flare?.frames ?? [])]).toEqual([[testid.card(trap), "activated"]]);
-    // Reduced motion zeroes it like any other entry.
     expect(planEntries([again], view, true)[0]?.durationMs).toBe(0);
   });
 });

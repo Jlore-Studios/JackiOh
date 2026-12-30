@@ -204,7 +204,6 @@ mod tests {
         s
     }
 
-    /// R4440052: each refresh of its controller's gives `mana` more, max mana unmoved; the opponent's none.
     #[test]
     fn r4440052_your_refresh_gives_1_more_radiant_2_and_max_mana_stays() {
         for (radiant, more) in [(false, MANA), (true, RADIANT_MANA)] {
@@ -238,7 +237,6 @@ mod tests {
         s.expect_mana(P1, MAX_MANA);
     }
 
-    /// R767000: through v0.6.9n it gave no mana per turn.
     #[test]
     fn r767000_the_script_kept_for_v0_6_9n_gives_no_mana_per_turn() {
         crate::under_kept(WIND, script_v0_6_9n(), || {
