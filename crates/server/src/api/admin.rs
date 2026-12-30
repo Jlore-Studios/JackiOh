@@ -262,8 +262,8 @@ pub async fn post_reset_rating(app: &Arc<App>, req: Req) -> ApiResult {
 
 // ---- The whole ladder (R3074002) ----
 
-/// `GET /api/admin/leaderboard?ladder=` (`constructed`, the default, `random` or `jlards`): every row this season,
-/// each marked person or bot.
+/// `GET /api/admin/leaderboard?ladder=` (`constructed`, the default, `random` or `jlards`): every row this
+/// season, each marked person or bot.
 pub async fn get_leaderboard(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let ladder = Ladder::parse(req.query.get("ladder").map(String::as_str));

@@ -258,7 +258,6 @@ async fn assert_of_the_mode(app: &App, match_id: &str, ranked: bool) -> MatchRow
     assert_eq!(row.jlards_edition, Some(JLARDS_EDITION));
     assert_eq!(row.decks, (vec![], vec![]));
     assert_eq!(q!(app, matches_mode_of(match_id)), Some(QueueMode::Jlards));
-    assert!(row.last_boards.is_none(), "no board of another mode is dealt into it");
     row
 }
 

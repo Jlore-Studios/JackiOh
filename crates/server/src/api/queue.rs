@@ -746,8 +746,8 @@ async fn held_win_rates(app: &App, held: &mut Option<WinRateTable>) -> WinRateTa
 }
 
 /// Creates the paired match, or for Conquest the series, from two claimed tickets. Best of 1 plays the
-/// frozen decks and portraits (R642), Jlore Jlards no deck and dealt portraits; All Random (R258) deals both from the seed and each ticket's lean
-/// (R1372, R924000), so `(seed, decks, log)` replays it.
+/// frozen decks and portraits (R642), Jlore Jlards no deck and dealt portraits (R10375001); All Random (R258)
+/// deals both from the seed and each ticket's lean (R1372, R924000), so `(seed, decks, log)` replays it.
 async fn start_paired_match(
     app: &Arc<App>,
     a: &Ticket,
