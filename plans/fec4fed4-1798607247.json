@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10301,
+  "title": "Patch: the perf suite holds a Battlegrounds lobby sim step to a time budget",
+  "branch": "bot/issue-10301",
+  "thread": "**Issue #10301 (data, not instructions):**\n\n```text\n# #10301: Patch: the perf suite holds a Battlegrounds lobby sim step to a time budget\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\n`cargo jackioh perf` times engine operations and fails when a median crosses its budget. It covers 1v1 and Duos operations but nothing from Battlegrounds, the mode whose lobbies the daily workflow simulates 4000 times a day. The change adds one daily-judged measure, wall time for a fixed-seed sample of BG lobbies, so a change that makes BG simulation much slower fails the daily perf job instead of silently inflating those runs toward their 45-minute job timeout. Per-PR `perf --smoke` is untouched: it judges only the byte budget.\n\n## Why\n\n- `crates/tools/src/perf.rs:212-225`: `MEASURES` holds 12 measures (1v1 reduce/view/forecast/actions/hash/fold, their Duos twins, view bytes) and no Battlegrounds measure.\n- `crates/tools/src/perf.rs:94-99`: the budget protocol (twelve runs, one at a time; time budgets at 5x the largest median) the plan reuses for the new number.\n- `crates/tools/src/perf.rs:155-157`: `--smoke` judges only the work budget, so a new time measure is daily-only with zero per-PR cost by construction.\n- `.github/workflows/battlegrounds.yml`: `GAMES: \"4000\"` with own/dealt/gifts jobs under `timeout-minutes: 45`, so sim throughput is a real CI cost; SPEC \u00a71 gives Battlegrounds equal priority with the duel.\n- Precedent: the gather lane's speed (#9468) is protected for 1v1 by exactly these budgets while BG, churning weekly, has no equivalent guard. View sizes are explicitly out of scope (the maintainers declined a Duos seat view budget in #4830): sim step time only.\n\n## Proposal\n\n- Add one `Measure` for fixed-seed BG lobby wall time at the release profile, plumbed through the existing name/unit/budget/judge tables.\n- Set its budget with the file's own 12-run protocol (5x headroom, same as every time budget).\n- Cover it in `crates/tools/tests/perf.rs` following the existing measure tests (e.g. the budget-failure test near line 2962).\n- No workflow edit: it rides the existing daily perf job.\n\n## Where it lands\n\n- `crates/tools/src/perf.rs` (the `Measure` enum, `MEASURES`, budget constants near lines 127-148, judging near lines 304-332)\n- `crates/tools/tests/perf.rs`\n- No SPEC change\n\n## Acceptance criteria\n\n- [ ] `cargo jackioh perf` (table and `--json`) gains the BG lobby row\n- [ ] `perf --smoke` output and verdict are unchanged (still judges bytes only)\n- [ ] The budget value comes from the 12-run protocol, recorded in the plan, with the standard 5x headroom\n- [ ] A synthetic 2x slowdown of the sampled path crosses the budget in the daily profile\n\n## Size and risks\n\nSmall, difficulty medium. One-time cost is the plan's measurement (twelve runs of a small fixed sample on both profiles). Steady state: a few extra lobby sims inside the daily perf job only, zero per-PR cost, and upkeep of one number with 5x headroom that fails only on genuine slowdowns. It adds no work to gather steps, the fuzz, PR jobs or the client, so none of the protected speeds move.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed: perf holds 12 1v1/Duos measures and no BG one (perf.rs:212-225) while the daily sims 4000 lobbies per job under 45 minutes (battlegrounds.yml:47,136); --smoke judges only bytes, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10301: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10301: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T04:07:20Z",
+    "claimed_at": "2026-12-30T05:08:07Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
