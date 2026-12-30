@@ -1189,3 +1189,138 @@ mod r1850005_radiant_at_n_keywords {
         assert!(find_instance(&state, &card.id).expect("the rod").radiant);
     }
 }
+
+/// `holdBeneath`'s `asItWas` (BG #91 Sacked): p1's Unit, which p2 took, waits in p1's Sack.
+mod r9966002_held_as_it_was {
+    use jackioh_engine::testkit::invariants::{branch_state_findings, create_invariant_monitor};
+    use jackioh_engine::zones::reset_instance;
+
+    use super::*;
+
+    const GAINS: AttackHealth = AttackHealth { attack: 5, health: 7 };
+
+    /// A wounded 3/3 with gains, held for `release`; its id, and the hold's events.
+    fn stuffed(state: &mut GameState, release: &str, at_death: bool) -> (String, Vec<GameEvent>) {
+        let unit = put_at(state, &dear().id, unit_slot(P2, 1)).id;
+        let live = find_instance_mut(state, &unit).expect("on the field");
+        live.owner = P1;
+        live.damage = 2;
+        live.damaged_on_turn = Some(1);
+        live.buffs = GAINS;
+        live.granted_keywords.push(Keyword::Taunt);
+        live.memory.insert("seen".into(), json!(3));
+        live.exertion.attacked = true;
+        let args = json!({
+            "target": instance(&unit),
+            "release": release,
+            "holder": { "defId": sack().id },
+            "asItWas": true,
+            "atDeath": at_death,
+        });
+        let events = apply(state, None, P1, effects::hold_beneath(json_as(args)));
+        (unit, events)
+    }
+
+    fn holder(state: &GameState) -> String {
+        let bag = top(state, P1, 1).expect("the Sack");
+        assert_eq!(bag.def_id, sack().id);
+        bag.id
+    }
+
+    /// The Sack's Death.
+    fn opened(state: &mut GameState) -> Vec<GameEvent> {
+        let bag = holder(state);
+        apply(state, Some(&bag), P1, effects::summon_held_beneath())
+    }
+
+    fn fill(state: &mut GameState, player: PlayerId, lanes: std::ops::RangeInclusive<i32>) {
+        for lane in lanes {
+            put_at(state, &cheap().id, unit_slot(player, lane));
+        }
+    }
+
+    /// In its owner's exile with nothing of its stay (R78), and I16 finds nothing.
+    fn exiled_clean(state: &GameState, unit: &str, events: &[GameEvent], way: &str) {
+        assert_eq!(state.held, None, "{way}");
+        let exile = &state.players.p1.exile;
+        let card = exile.iter().find(|card| card.id == unit);
+        let card = card.unwrap_or_else(|| panic!("{way}: not in its owner's exile"));
+        let mut clean = card.clone();
+        reset_instance(&mut clean);
+        assert_eq!(*card, clean, "{way}");
+        assert_eq!((card.controller, card.buffs.attack), (P1, 0), "{way}");
+        assert_eq!(
+            branch_state_findings(events, state),
+            Vec::<String>::new(),
+            "{way}"
+        );
+    }
+
+    #[test]
+    fn r9966002_it_comes_back_with_its_gains_healed_and_the_stream_agrees() {
+        for (release, side) in [("itsController", P2), ("holdersController", P1)] {
+            let mut state = playing("as-it-was");
+            let (unit, _) = stuffed(&mut state, release, true);
+            let mut monitor = create_invariant_monitor(&state);
+            let events = opened(&mut state);
+            let back = find_instance(&state, &unit).expect("back").clone();
+            assert!(on_field(&state, &unit));
+            assert_eq!((back.controller, back.owner), (side, P1));
+            assert_eq!((back.damage, back.damaged_on_turn, back.buffs), (0, None, GAINS));
+            assert_eq!(back.granted_keywords, vec![Keyword::Taunt]);
+            assert_eq!(back.memory.get("seen"), Some(&json!(3)));
+            assert!(!back.exertion.attacked, "R171");
+            assert_eq!(monitor.after(&events, &state), Vec::<String>::new());
+        }
+    }
+
+    #[test]
+    fn r9966002_with_no_free_zone_it_is_exiled_as_its_printed_card() {
+        for (release, side) in [("itsController", P2), ("holdersController", P1)] {
+            let mut state = playing("as-it-was-full");
+            let (unit, _) = stuffed(&mut state, release, true);
+            fill(&mut state, side, if side == P1 { 2..=5 } else { 1..=5 });
+            let events = opened(&mut state);
+            exiled_clean(&state, &unit, &events, release);
+        }
+    }
+
+    #[test]
+    fn r9966002_a_holder_gone_without_its_death_leaves_it_exiled_as_its_printed_card() {
+        for release in ["itsController", "holdersController"] {
+            for way in ["bounce", "exile", "destroyed with no Death"] {
+                let mut state = playing("as-it-was-gone");
+                let (unit, _) = stuffed(&mut state, release, true);
+                let bag = holder(&state);
+                let args = json!({ "target": instance(&bag) });
+                let events = match way {
+                    "bounce" => apply(&mut state, None, P1, effects::bounce(json_as(args))),
+                    "exile" => apply(&mut state, None, P1, effects::exile(json_as(args))),
+                    _ => destroy(&mut state, &bag),
+                };
+                exiled_clean(&state, &unit, &events, way);
+            }
+        }
+    }
+
+    #[test]
+    fn r9966002_a_holder_with_no_zone_leaves_it_exiled_as_its_printed_card() {
+        for release in ["itsController", "holdersController"] {
+            let mut state = playing("as-it-was-none");
+            fill(&mut state, P1, 1..=5);
+            let (unit, events) = stuffed(&mut state, release, true);
+            exiled_clean(&state, &unit, &events, release);
+        }
+    }
+
+    /// Without `atDeath` any way out releases it, and a full side exiles it.
+    #[test]
+    fn r9966002_released_by_the_state_check_to_a_full_side_it_is_exiled_as_its_printed_card() {
+        let mut state = playing("as-it-was-released");
+        let (unit, _) = stuffed(&mut state, "itsController", false);
+        fill(&mut state, P2, 1..=5);
+        let bag = holder(&state);
+        let events = destroy(&mut state, &bag);
+        exiled_clean(&state, &unit, &events, "released");
+    }
+}

@@ -2046,6 +2046,7 @@ pub const KEYWORD_LINE_ORDER: &[KeywordKind] = &[
     KeywordKind::Stack,
     KeywordKind::Flexible,
     KeywordKind::Giga,
+    KeywordKind::Wide,
     KeywordKind::Woozy,
     KeywordKind::SpellDamage,
     KeywordKind::Lucky,

@@ -163,6 +163,8 @@ fn stage(entry: &BgBackrow) -> Stage {
         | "bg-plagiarized-swarm-shield"
         | "bg-explosive-trap"
         | "bg-sheepish"
+        | "bg-sacked"
+        | "bg-wormhole"
         | "bg-aerelret"
         | "bg-motion-sensor" => staged(
             plain(&[(0, 60)], &[(1, 30), (1, 30)]),

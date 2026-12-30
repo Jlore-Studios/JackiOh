@@ -400,7 +400,7 @@ describe("R711000 the Language select", () => {
     expect([...select.options].map((option) => [option.value, option.text])).toEqual(
       SHOWN_LOCALES.map((tag) => [tag, LOCALES[tag].name]),
     );
-    expect([...select.options].map((option) => option.value)).toEqual(["en", "zh-CN", "es", "th"]);
+    expect([...select.options].map((option) => option.value)).toEqual(["en", "zh-CN", "es", "id", "th"]);
   });
 
   it("R9598000 each language option carries its own lang", () => {

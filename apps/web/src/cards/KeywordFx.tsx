@@ -455,6 +455,14 @@ const DRAW: Readonly<Record<Exclude<KeywordKind, "Divine Shield" | "Armor">, () 
     </Part>
   ),
 
+  // R10308000: Wide, a block pulled out sideways by an arrow at each end.
+  Wide: () => (
+    <Part className="kw-glyph-art kw-stretch" anim fit="contain">
+      <rect x="30" y="30" width="40" height="40" rx="5" fill="#ffd98a" stroke="#0b0d12" strokeWidth="3.5" />
+      <Inked d="M28 50 H6 M18 36 L5 50 L18 64 M72 50 H94 M82 36 L95 50 L82 64" ink="#f0b24a" width={5} />
+    </Part>
+  ),
+
   Flexible: () => (
     <Part className="kw-glyph-art kw-flexible" anim fit="contain">
       <path d="M12 26 H88 M12 74 H88" stroke="#0b0d12" strokeWidth="9" strokeLinecap="round" />

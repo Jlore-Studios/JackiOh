@@ -288,5 +288,18 @@
     "text": "Taunt\nYour other Humans have +2/+2.",
     "radiantText": "Taunt\nYour other Humans have +4/+4.",
     "token": true
+  },
+  {
+    "id": "bg-wrong-house-attacker",
+    "name": "Wrong-House Attacker",
+    "def": "classicplus-006",
+    "tier": 4,
+    "trick": 45,
+    "tribes": ["Human"],
+    "attack": 2,
+    "health": 3,
+    "extraKeywords": [{"kind": "Charge"}],
+    "text": "Charge, Poisonous",
+    "radiantText": "Charge, Poisonous, Reborn"
   }
 ]

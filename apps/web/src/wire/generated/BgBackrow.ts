@@ -10,4 +10,8 @@ export type BgBackrow = { id: string, name: string, def: string, kind: BgBackrow
 /**
  * Its Radiant face's passives, `passives` when absent.
  */
-radiantPassives?: Array<BgPassive>, };
+radiantPassives?: Array<BgPassive>, 
+/**
+ * As `BgUnit::trick`.
+ */
+trick?: number, };

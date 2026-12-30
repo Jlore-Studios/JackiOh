@@ -577,9 +577,12 @@
 
 /* R10191000: the heap an Open all lands as first. One button over the scene, so a press, Enter or Space
    skips it: up to PACK_HEAP_CARDS decorative backs fanned at fixed offsets from their index, with the
-   total in front. Cheap transform and opacity only, so Low graphics keeps it; reduced motion never shows it. */
+   total in front. Cheap transform and opacity only, so Low graphics keeps it; reduced motion never shows it.
+   Fixed to the viewport, not the scrolled scene: an absolute inset would resolve against the scene's
+   padding box and ride up under the HUD with any scrollTop. No layer of its own, so the HUD (z-index 38)
+   and the later ✕ stay above it and the haul stays below it. */
 .pack-heap {
-  position: absolute;
+  position: fixed;
   inset: 0;
   display: flex;
   align-items: center;

@@ -27,6 +27,7 @@ use super::content::BgTribe;
 use crate::config::{BG_ATTACK_CAP, BG_HERO_HEALTH, BG_OTHER_STEP_CAP, BG_QUIET_ATTACKS};
 
 mod perks;
+mod shown;
 use perks::Perks;
 
 /// One Unit as it goes into a combat, its growth from earlier rounds included.
@@ -328,13 +329,16 @@ pub fn run_combat(input: &CombatInput) -> Result<CombatResult, String> {
 pub fn replay_combat(input: &CombatInput, seat: PlayerId) -> Result<CombatReplay, String> {
     let mut steps: Vec<ReplayStep> = Vec::new();
     let mut fresh: Vec<usize> = Vec::new();
+    let mut ships = shown::ShipNames::new();
     let mut watch = |state: &mut GameState| {
         let own = state.applied.last().map_or(0, |step| step.events.len());
         fresh.push(viewed_of_newest(state, seat, own));
+        let mut view = view_for(state, seat);
+        shown::in_mode(&mut view, &mut ships);
         steps.push(ReplayStep {
             step: steps.len(),
             turn: state.turn,
-            view: view_for(state, seat),
+            view,
         });
     };
     let (result, perk_firings) = fight_out(input, &mut watch)?;

@@ -151,6 +151,7 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Chosen by the Sun | – | restat | as is |
 | I'M WILL BE YOUR DOOM | – | rewrite | NEW |
 | Tatches the Totem | All | rewrite | NEW |
+| Anime Armor | – | rewrite | battlegrounds-090 |
 
 ### Tier 3
 
@@ -179,6 +180,8 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | The Banisher | – | restat | as is |
 | Midrange Menace | – | rewrite | NEW |
 | Gatling Pea | – | rewrite | NEW |
+| Bad Luck Felinor | Felinor | rewrite | battlegrounds-092 |
+| Hired Shrimp | Beast | rewrite | battlegrounds-093 |
 
 ### Tier 4
 
@@ -206,6 +209,10 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Jilliax | – | restat | as is |
 | Keymaster Keenus | – | rewrite | NEW |
 | Nurse Cleaver | – | restat, Charge | as is |
+| Wrong-House Attacker | Human | restat, Charge for Rush | as is |
+| Paul Allen's Ghost | – | rewrite | battlegrounds-094 |
+| Normalization Module | Fleet | rewrite | battlegrounds-098 |
+| Plagiarized: Social Engineer | Plagiarized | rewrite | battlegrounds-097 |
 
 ### Tier 5
 
@@ -275,6 +282,8 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Unlicensed Experimentation | rewrite | battlegrounds-052 |
 | Doom Shroom | rewrite | battlegrounds-053 |
 | My Pawn | rewrite | battlegrounds-054 |
+| Sacked | rewrite | battlegrounds-091 |
+| Wormhole | rewrite | battlegrounds-095 |
 
 ### Field Spells and Field Traps (permanent)
 
@@ -326,6 +335,7 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Grubby Gloves | shop |
 | Fortify Flesh | hero |
 | Hit Job | next combat |
+| Soul Mirror | next combat |
 | Adaptive Growth | buff |
 | Jogg's Box | shop |
 | Glowy Jelly Bean | buff |

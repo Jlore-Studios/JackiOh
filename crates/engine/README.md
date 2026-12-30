@@ -85,7 +85,9 @@ and stamps the events pushed since with the top frame's source and parent whenev
 closes. The code that runs a list passes the event it answers (`HookOptions.parent`,
 `HookResumableOptions.parent`, `ResumeOptions.parent`: a Cry's `cardPlayed`, a Death's `destroyed`, a
 trigger's queuing event, an Activate's `activated`, a trap's `trapFired`); `causes::anchor_last` gives a
-`trapFired` or a `destroyed` its own. `reduce` hands the list to `AppliedAction.causes`, `view_for`
+`trapFired` its own, and `causes::anchor_death` a `destroyed` the hit or the Destroy mark that doomed its
+unit, a mark with the card that left it as the source; a forced attack's `attackDeclared` and a draw's fatigue
+name the card whose list they run in (R8519005). `reduce` hands the list to `AppliedAction.causes`, `view_for`
 redacts it into `PlayerView.causes` (R8517001), and the fuzz monitor's I34 holds it to the run record.
 A dry run keeps none.
 
@@ -192,7 +194,7 @@ catalog's queries walk (`catalog.rs`'s `Lists`) are built once from the register
   steps: the half-Health hold (`holdsAtHalf`, step 3, in `unit_damage_cap`, R7772000), the lane ward
   (`laneWard`, read by `firewall::units_immune_now`, R7772001), near-attack Armor (`nearAttackArmor`, step 2;
   `damage::project_strike` projects an attacker's strike with it, R7772002) and `TrampleOnto::Right`
-  (R7772003), and the taker of its friends' damage (`takesFriendlyDamage`, step 4, R9663010; `damage::covered`
+  (R7772003), and the taker of its friends' damage (`takesFriendlyDamage`, step 4, R9663010, capped by R9966009; `damage::covered`
   forecasts it), with the reads `standing_named` and `no_enemy_unit_across` for a hero guard and
   `conditional_keywords`. `play_rules.rs` is its play rules (E31, E32): `pit_first_two_units`, a Field Trap's
   trigger over `second_unit_play` and `units_played_this_turn` (R7772004), and `StaticFlags.replaces_plays`,
