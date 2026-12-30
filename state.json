@@ -12729,6 +12729,16 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10417": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-30T16:07:33Z",
+      "requested_by": "MaxGoetzmann",
+      "stop_requested": false
+    },
     "7962": {
       "action": "build",
       "died": 2,
