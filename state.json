@@ -10779,6 +10779,13 @@
     "10335": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T10:11:45Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: the change is test code in one file, crates/run/src/battlegrounds/walk_tests.rs, with no engine rule, crates/ai, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
