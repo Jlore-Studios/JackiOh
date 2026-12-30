@@ -69675,31 +69675,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10298": {
-        "at": "2026-12-30T03:45:06Z",
-        "why": "Confirmed on main: FightStrip.tsx:25 renders a bare HeroPowerIcon while HeroSeat.tsx:21 passes showing, so bgIcons.tsx:304 marks a spent power usable and drops its uses/rounds lines; a small player-visible fix."
-      },
-      "10299": {
-        "at": "2026-12-30T03:45:10Z",
-        "why": "Confirmed: ReplayToolbar.tsx:188 moves the thumb with the held scrub while ReplayPlayer.tsx:302 labels the applied step, so they disagree mid-drag; approve the label-only preview keeping release-to-move and R9625000, extended to DuosReplay.tsx:178."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-29T01:16:04Z",
-      "2026-12-29T01:16:04Z",
-      "2026-12-29T01:31:06Z",
-      "2026-12-29T01:31:06Z",
-      "2026-12-29T01:48:45Z",
-      "2026-12-29T01:48:45Z",
-      "2026-12-29T01:48:45Z",
-      "2026-12-29T02:15:26Z",
-      "2026-12-29T02:39:17Z",
-      "2026-12-29T03:23:15Z",
-      "2026-12-29T03:24:17Z",
-      "2026-12-29T03:24:17Z",
-      "2026-12-29T03:44:52Z",
-      "2026-12-29T03:44:52Z",
       "2026-12-29T04:37:30Z",
       "2026-12-29T04:37:30Z",
       "2026-12-29T05:33:57Z",
@@ -69712,7 +69689,9 @@
       "2026-12-29T20:16:11Z",
       "2026-12-29T20:16:11Z",
       "2026-12-29T21:16:54Z",
-      "2026-12-30T00:21:55Z"
+      "2026-12-30T00:21:55Z",
+      "2026-12-30T03:45:12Z",
+      "2026-12-30T03:45:12Z"
     ],
     "decided": [
       {
