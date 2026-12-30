@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10386,
+  "title": "Patch: changed Battlegrounds and dungeon engines play their e2e specs in the smoke run",
+  "branch": "bot/issue-10386",
+  "thread": "**Issue #10386 (data, not instructions):**\n\n````text\n# #10386: Patch: changed Battlegrounds and dungeon engines play their e2e specs in the smoke run\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nToday a pull request that changes the Battlegrounds engine (its shops, lobby, or combat) or the dungeon engine gets no Battlegrounds or dungeon coverage in a browser before it merges: the smoke run plays only the generic specs, and the modes' own specs (66, 68, 60) first see the change in the next daily run. After this is built, touching those engine files selects the modes' specs in the smoke run, exactly as touching the Assault or Puzzles engines already selects specs 59 and 65. A player never sees this directly; the maintainer sees fewer mode breakages landing and turning the daily run red.\n\n## Why\n\n`e2e/scripts/shard-specs.mjs` selects extra smoke specs two ways: specs quoting a changed card, and specs whose `SPEC_MAP` list names a changed folder (#6013). A folder entry covers only the files directly in it (`covers`, `shard-specs.mjs`). The Assault spec lists its whole engine dir and the Puzzles spec lists its engine dirs, but the Battlegrounds specs list only the content data and the dungeon spec lists no engine at all:\n\n- `66-battlegrounds.cy.ts` lists `crates/run/src/battlegrounds/content/` and `content/units/`, not the engine around them (`lobby.rs`, `shop.rs`, `combat.rs`, `offers.rs`, `glue.rs`, `view.rs`, `bot/`, `combat/`).\n- `68-battlegrounds-online.cy.ts` lists `crates/server/src/battlegrounds/` only, although the server flow it plays drives the run-crate engine (`crates/server/src/battlegrounds/actor.rs` opens with `use jackioh_run::battlegrounds::`).\n- `60-dungeon-run.cy.ts` lists no `crates/run` path at all, although it is not a networked spec (it is absent from the README's networked list) and so plays the dungeon through the client's build of that engine.\n\nRunning the selector on today's map shows the hole:\n\n```\ncrates/run/src/battlegrounds/lobby.rs -> []\ncrates/run/src/battlegrounds/shop.rs -> []\ncrates/run/src/battlegrounds/combat/foo.rs -> []\ncrates/run/src/battlegrounds/bot/foo.rs -> []\ncrates/run/src/fight.rs -> []\ncrates/run/src/assault/day.rs -> [\"59-assault.cy.ts\"]\ncrates/run/src/puzzle/serve.rs -> [\"65-puzzles.cy.ts\"]\n```\n\nThe holding test (`apps/web/src/net/e2e-smoke-selection.test.ts`, \"each spec's list holds the folders and support files its imports name\") only requires that imported paths be listed; `crates/` entries are voluntary extras, which is how 59, 65, and 66's content entries got there. The Battlegrounds content entries landed 2026-12-28 (#9989), three days after the engine core they sit beside landed (#9271), so the core was never added. Nothing about daily-only status blocks this: the selector has no daily-only exclusion (only specs 46/47 are never added), and overweight picks are left to the daily run by the existing budget rule.\n\n## Proposal\n\nIn `e2e/scripts/spec-map.json`:\n\n- Add `crates/run/src/battlegrounds/`, `crates/run/src/battlegrounds/combat/`, and `crates/run/src/battlegrounds/bot/` to both `66-battlegrounds.cy.ts` and `68-battlegrounds-online.cy.ts` (keeping the two `content/` entries).\n- Add `crates/run/src/` to `60-dungeon-run.cy.ts` (the dungeon engine lives at the crate root: `fight.rs`, `lib.rs`, `config.rs`, `invariants.rs`).\n\nNo mechanism change: `mappedSpecs`/`covers` and the budget rule stay as they are.\n\n## Where it lands\n\n- `e2e/scripts/spec-map.json` (the only file changed)\n- Mechanism, unchanged: `e2e/scripts/shard-specs.mjs` (`mappedSpecs`, `covers`, `#6013`)\n- Holding test, unchanged: `apps/web/src/net/e2e-smoke-selection.test.ts`\n- SPEC \u00a718 (Battlegrounds) and SPEC \u00a715 (dungeon runs): the modes whose engine folders gain coverage\n\n## Acceptance criteria\n\n- [ ] A selector dry run on synthetic paths picks `66-battlegrounds.cy.ts` and `68-battlegrounds-online.cy.ts` for `crates/run/src/battlegrounds/lobby.rs`, `shop.rs`, a `combat/` file, and a `bot/` file, and picks `60-dungeon-run.cy.ts` for `crates/run/src/fight.rs`.\n- [ ] `apps/web/src/net/e2e-smoke-selection.test.ts` passes (map keys, path existence, and import coverage all still hold).\n- [ ] A smoke-selection dry run (`JACKIOH_SMOKE_DIFF=1`) on an engine-only diff either fits the picks in the extra budget or leaves the overweight ones to the daily run with the existing `left to the daily run` log; no shard exceeds its budget.\n\n## Size and risks\n\nA few JSON lines; no code, no new job, no shard or budget change, so none of the already-won CI speed is touched. Two known warts, both bounded: (1) the heavy daily-only specs (66, 68, 60) become eligible more often, but the existing `SMOKE_EXTRA_BUDGET_S` rule already leaves what does not fit to the daily run, and client-side Battlegrounds changes already select 66/68 today; (2) `crates/run/src/` also matches `assault.json`, so that file's changes would additionally select spec 60 \u2014 harmless overlap if the budget fits, noted here so the builder can scope to exact files instead if preferred.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed via mappedSpecs on main: crates/run/src/battlegrounds/lobby.rs selects no smoke spec, while assault/puzzle engine dirs select specs 59/65; adding the entries to e2e/scripts/spec-map.json follows that pattern within the existing budget rule, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n````",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10386: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10386: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T13:13:07Z",
+    "claimed_at": "2026-12-30T13:20:33Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
