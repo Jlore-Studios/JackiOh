@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10459,
+  "title": "Patch: the fuzz drives random Battlegrounds shop actions, and the refusals they owe, as it does the duel's",
+  "branch": "bot/issue-10459",
+  "thread": "**Issue #10459 (data, not instructions):**\n\n```text\n# #10459: Patch: the fuzz drives random Battlegrounds shop actions, and the refusals they owe, as it does the duel's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nToday a Battlegrounds lobby is exercised only by bots playing sensibly: every step the tests drive is one the bot chose. A new fuzz wave would also play badly on purpose: buying with no gold, picking from a find with a full hand, answering a pick twice, acting for the wrong round or phase, replaying an action, and spamming past the per-shop action cap. Each must either work or be refused with words that say what went wrong, and the lobby must stay whole (every pool copy accounted for, every place awarded once, the log still folding to the same game). Players notice nothing directly; the maintainer notices fewer shop-refusal and lobby-state bugs reaching review.\n\n## Why\n\nThe lobby's action surface is wide (buy, sell, refresh, freeze, tier-up, play, move, set, cast, hero powers, augment swap and pick, finds, trades, Ready, concede, plus the host's phase ends and seat handovers in `crates/run/src/battlegrounds/mod.rs`), and its refusal paths keep changing: the too-late refusal lives in `crates/run/src/battlegrounds/lobby.rs:123`, the full-hand refusal in `crates/run/src/battlegrounds/shop.rs:1005`, nonce replay protection in `crates/server/src/battlegrounds/actor.rs:92`, and the per-shop action cap in `crates/run/src/battlegrounds/lobby.rs:163`. The two existing drivers never touch them: the walks loop only on `bg_bot_step` (`crates/run/src/battlegrounds/walk_tests.rs:179`), i.e. legal bot play, and the sim plays forced bot games (`play_forced` in `crates/tools/src/battlegrounds.rs:601`). The duel fuzz, by contrast, sends forged actions on purpose and holds each to its owed refusal (`crates/tools/src/fuzz.rs:28`, `crates/tools/src/fuzz.rs:3402`), and the BG rotation inside that same fuzz only replays changed card ids through bot games (`play_changed_bg_rotation`, `crates/tools/src/fuzz.rs:609`). Refusal wording in this mode already needed its own dedicated fix (PR #10396, which had to teach the log and the refusals the mode's words), so the bug class this guard watches is already here.\n\n## Proposal\n\nAdd a Battlegrounds fuzz driver (a `cargo jackioh battlegrounds fuzz --seeds N` entry beside `sim`, reusing its lobby setup) that builds random `BgStep` streams from a seed: mostly bot-legal steps with random illegal ones mixed in (wrong phase, stale `Ready` round, unknown uids, full-hand picks, replayed and malformed actions). After every step it checks `bg_fold` still equals the stepped state, `Lobby::whole` (`crates/run/src/battlegrounds/shop.rs:1068`) still holds, and every refusal is one of the mode's known refusal strings. Run a small seed count per pull request and a larger one as an `#[ignore = \"daily: ...\"]` wave, mirroring how the duel fuzz splits per-PR and daily work, with `reproduce:` lines that replay a failing seed exactly.\n\n## Where it lands\n\n- `crates/run/src/battlegrounds/lobby.rs`, `shop.rs`, `view.rs` (read-only invariants, plus any refusal wording the wave finds)\n- `crates/tools/src/battlegrounds.rs` (the new driver) and its `fuzz.rs` rotation wiring\n- SPEC \u00a718.1 (shop actions and settling), \u00a718.10 (nothing Rival views must not leak, asserted per step)\n\n## Acceptance criteria\n\n- [ ] A new driver command runs N seeded random-action lobbies and passes on `main`.\n- [ ] A failing seed prints a `reproduce:` line that replays it exactly.\n- [ ] Every step asserts fold equality (`bg_fold`), pool wholeness, and single awarding of places.\n- [ ] Every refused random action gets a non-empty refusal from the known set; no random action panics the lobby.\n- [ ] Per-PR seed count runs in under a minute; the larger wave is `#[ignore]` daily-only with a cheaper per-PR stand-in named in its `daily:` reason.\n\n## Size and risks\n\nMedium-hard to build, cheap to keep: the per-PR run must stay small (dozens of seeds) so it does not widen CI; the daily wave carries the depth. It touches none of the measured paths (the gather lane, the pool-whole walks, the sim step budget stay as they are) and adds no per-game cost outside the new job.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed: the full-hand refusal at shop.rs:1005 and the action cap at lobby.rs:163 are never driven since walks only play legal bot steps (walk_tests.rs:179), and #10396 already fixed refusal wording, so keep the per-PR seed count small with depth in the daily wave, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10459: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T19:20:38Z",
+    "claimed_at": "2026-12-30T19:27:07Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
