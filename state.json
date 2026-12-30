@@ -9958,11 +9958,13 @@
           10205,
           10150,
           9604,
+          9612,
           9614,
           10042
         ],
         "building": [
           9604,
+          9612,
           9614,
           10042
         ],
@@ -9975,6 +9977,7 @@
           "apps/web/src/i18n/id.json",
           "apps/web/src/i18n/es.json",
           "apps/web/src/i18n/pt-BR.json",
+          "apps/web/src/i18n/th.json",
           "apps/web/src/i18n/vi.json"
         ],
         "since": "2026-12-30T05:11:16Z"
