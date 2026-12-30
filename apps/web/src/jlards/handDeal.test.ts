@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 
-import { animTestid, planEntries } from "../game/animations.ts";
+import { animTestid, newEventsSince, planEntries } from "../game/animations.ts";
+import { loadEnginePort } from "../game/engine.ts";
+import { otherSeat } from "../game/hotseat.ts";
+import { scriptedMove, sessionAt } from "../routes/dev/jlards.tsx";
 import { fullBoardView, jlardsView } from "../test/fixtures.ts";
 import { CHIP_BUDGET_MS } from "./config.ts";
 import { flightsOf } from "./HandDeal.tsx";
@@ -112,4 +115,33 @@ describe("#10376 a purchase", () => {
     expect(flightOf(TIX)).toEqual([{ from: jlardsTestid.pile(TIX), to: animTestid.graveyard("you") }]);
     expect(flightOf("jlorejlards-012")).toEqual([{ from: jlardsTestid.pile("jlorejlards-012"), to: animTestid.hand("you") }]);
   });
+});
+
+describe("#10376 real games, from the seat that plays and the seat that watches", () => {
+  it("#10376 no Resource or Valor card cast as it is drawn is played in full, though the watcher's events hide what came round", async () => {
+    const port = await loadEnginePort();
+    let casts = 0;
+    for (const seed of ["42", "44"]) {
+      const session = sessionAt(port, { seed, turn: 2 });
+      const before: Partial<Record<string, readonly GameEvent[]>> = {};
+      for (let actions = 0; actions < 150 && session.view().result === null; actions += 1) {
+        const view = session.view();
+        if (view.pending === null && view.active !== session.seat) session.setSeat(view.active);
+        const move = scriptedMove(session.view(), session.legal());
+        if (move === undefined) break;
+        session.dispatch(move);
+        for (const seat of [session.seat, otherSeat(session.seat)]) {
+          session.setSeat(seat);
+          const shown = session.view();
+          // As the board is fed: what this action did, which a view always holds whole (R168).
+          const fresh = newEventsSince(before[seat] ?? shown.events, shown.events);
+          before[seat] = shown.events;
+          casts += fresh.filter((event) => event.type === "cardPlayed" && event.onDraw === true).length;
+          const whole = planEntries(fresh, shown, false).filter((entry) => entry.deal === undefined && entry.events.some((event) => event.type === "cardPlayed" && event.onDraw === true));
+          expect(whole.map((entry) => entry.events), `${seed}, turn ${String(shown.turn)}, as ${seat}`).toEqual([]);
+        }
+      }
+    }
+    expect(casts).toBeGreaterThan(50);
+  }, 60_000);
 });

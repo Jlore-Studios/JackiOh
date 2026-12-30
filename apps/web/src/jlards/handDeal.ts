@@ -42,28 +42,31 @@ function manaBefore(events: readonly GameEvent[], from: number, view: PlayerView
 
 type CastChip = { length: number; chip: DealChip; glory: number[] };
 
-/** The chip of the card cast as `events[at]` drew it, or null when it does anything a chip does not say. */
+/**
+ * No id is compared: a card that has since come round to a hidden zone is hidden in the watcher's `drawn` and not in
+ * its `cardPlayed`. The chip of the card cast as `events[at]` drew it, or null when it does anything a chip does not say.
+ */
 function castChipAt(events: readonly GameEvent[], at: number, view: PlayerView): CastChip | null {
   const drawn = events[at];
   if (drawn?.type !== "drawn") return null;
   const glory: number[] = [];
   let mana: number | null = null;
   let valor = 0;
-  let cast = false;
+  let cast: Extract<GameEvent, { type: "cardPlayed" }> | null = null;
   for (let i = at + 1; i < events.length; i += 1) {
     const event = events[i];
     if (event === undefined) return null;
     if (event.type === "cardResolved") {
-      if (!cast || event.instanceId !== drawn.instanceId) return null;
-      const face = { defId: event.defId, radiant: event.radiant === true };
+      if (cast === null || event.player !== drawn.player) return null;
+      const face = { defId: cast.defId, radiant: cast.radiant === true };
       const length = i - at + 1;
       if (valor !== 0) return { length, glory, chip: { kind: "valor", ...face, amount: valor } };
       return mana === null ? null : { length, glory, chip: { kind: "mana", ...face, amount: mana - manaBefore(events, at, view, drawn.player) } };
     }
     if (!CHIP_EVENTS.has(event.type)) return null;
     if (event.type === "cardPlayed") {
-      if (event.instanceId !== drawn.instanceId || event.onDraw !== true) return null;
-      cast = true;
+      if (event.player !== drawn.player || event.onDraw !== true) return null;
+      cast = event;
     }
     if (event.type === "manaChanged") {
       if (event.player !== drawn.player) return null;
@@ -129,7 +132,7 @@ export function handDealAt(events: readonly GameEvent[], at: number, view: Playe
       continue;
     }
     const kept = events[i + 1];
-    if (!whole || event.type !== "drawn" || kept?.type !== "addedToHand" || kept.instanceId !== event.instanceId) break;
+    if (!whole || event.type !== "drawn" || kept?.type !== "addedToHand" || kept.player !== player) break;
     chips.push({ kind: "card" });
     i += 2;
   }
