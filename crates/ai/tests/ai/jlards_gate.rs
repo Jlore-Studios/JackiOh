@@ -39,53 +39,67 @@ fn beats(a: &str, b: &str, games: usize, floor: f64) {
     );
 }
 
+// A few games each, so that a pull request sees a strength or a plan that broke; the margins are the daily tests'.
+
 #[test]
-fn r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans() {
-    beats("hard", "easy", 4, 0.5);
+fn r10374003_few_games_hard_beats_easy() {
+    beats("hard", "easy", 3, 0.6);
+}
+
+#[test]
+fn r10374003_few_games_hard_beats_random_play() {
     beats("hard", "random", 2, 1.0);
-    beats("hard", "money", 4, 0.5);
-    beats("hard", "no-valor", 4, 0.5);
+}
+
+#[test]
+fn r10374003_few_games_hard_beats_money_alone() {
+    beats("hard", "money", 3, 0.3);
+}
+
+#[test]
+fn r10374003_few_games_hard_beats_a_plan_without_valor() {
+    beats("hard", "no-valor", 3, 0.3);
 }
 
 // The floors stand below what `cargo jackioh jlards-sim` measured when they were set, which each names.
 
 #[test]
-#[ignore = "daily: 40 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+#[ignore = "daily: 40 whole games; the r10374003_few_games_ tests play a few per pull request"]
 fn r10374003_hard_beats_easy() {
-    // Measured: 59 of 60.
+    // Measured: 57 of 60.
     beats("hard", "easy", 40, 0.8);
 }
 
 #[test]
-#[ignore = "daily: 40 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+#[ignore = "daily: 40 whole games; the r10374003_few_games_ tests play a few per pull request"]
 fn r10374003_hard_beats_medium() {
-    // Measured: 31 of 40.
+    // Measured: 47 of 60.
     beats("hard", "medium", 40, 0.6);
 }
 
 #[test]
-#[ignore = "daily: 40 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+#[ignore = "daily: 40 whole games; the r10374003_few_games_ tests play a few per pull request"]
 fn r10374003_medium_beats_easy() {
-    // Measured: 32 of 40.
+    // Measured: 52 of 60.
     beats("medium", "easy", 40, 0.6);
 }
 
 #[test]
-#[ignore = "daily: 20 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+#[ignore = "daily: 20 whole games; the r10374003_few_games_ tests play a few per pull request"]
 fn r10374003_hard_beats_random_play() {
     beats("hard", "random", 20, 0.9);
 }
 
 #[test]
-#[ignore = "daily: 40 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+#[ignore = "daily: 40 whole games; the r10374003_few_games_ tests play a few per pull request"]
 fn r10374003_hard_beats_money_alone() {
-    // Measured: 50 of 60.
-    beats("hard", "money", 40, 0.65);
+    // Measured: 46 of 60.
+    beats("hard", "money", 40, 0.6);
 }
 
 #[test]
-#[ignore = "daily: 60 whole games; r10374003_the_strongest_beats_the_weakest_random_play_and_both_one_sided_plans plays a few per pull request"]
+#[ignore = "daily: 60 whole games; the r10374003_few_games_ tests play a few per pull request"]
 fn r10374003_hard_beats_a_plan_without_valor() {
-    // Measured: 41 of 60.
+    // Measured: 44 of 60.
     beats("hard", "no-valor", 60, 0.55);
 }

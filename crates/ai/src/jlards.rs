@@ -69,7 +69,7 @@ pub struct JlardsWeights {
 pub const JLARDS_WEIGHTS: JlardsWeights = JlardsWeights {
     valor: 50.0,
     valor_late: 100.0,
-    valor_cap: 400.0,
+    valor_cap: 1200.0,
     glory: [2.0, 4.0, 6.0],
     fair: 1.0,
     fair_per_cost: 2.1,

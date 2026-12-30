@@ -46,11 +46,11 @@ pub struct Args {
     #[arg(long, default_value_t = 200)]
     games: usize,
     /// The first policy: random, or [ai|money|no-valor|board][@quick|easy|medium|hard].
-    #[arg(long, default_value = "ai", value_parser = JlardsPolicy::parse)]
-    a: JlardsPolicy,
+    #[arg(long, default_value = "ai", value_parser = policy)]
+    a: Box<JlardsPolicy>,
     /// The second policy.
-    #[arg(long, default_value = "ai", value_parser = JlardsPolicy::parse)]
-    b: JlardsPolicy,
+    #[arg(long, default_value = "ai", value_parser = policy)]
+    b: Box<JlardsPolicy>,
     #[arg(long, default_value = DEFAULT_SEED)]
     seed: String,
     /// The first game to play, to replay one a fault names.
@@ -62,6 +62,10 @@ pub struct Args {
     /// Print the report as JSON.
     #[arg(long)]
     json: bool,
+}
+
+fn policy(text: &str) -> Result<Box<JlardsPolicy>, String> {
+    JlardsPolicy::parse(text).map(Box::new)
 }
 
 /// A count of games won, of those played; a draw is half a win.
@@ -206,8 +210,8 @@ fn play_all(args: &Args) -> Vec<(usize, JlardsRecord)> {
         .into_par_iter()
         .map(|game| {
             let policies = match seat_of_a(game) {
-                PlayerId::P1 => PerPlayer::new(args.a, args.b),
-                PlayerId::P2 => PerPlayer::new(args.b, args.a),
+                PlayerId::P1 => PerPlayer::new(*args.a, *args.b),
+                PlayerId::P2 => PerPlayer::new(*args.b, *args.a),
             };
             (game, play_jlards(&format!("{}:{game}", args.seed), &policies))
         })
@@ -515,8 +519,8 @@ mod tests {
     fn args(games: usize) -> Args {
         Args {
             games,
-            a: JlardsPolicy::Random,
-            b: JlardsPolicy::Random,
+            a: Box::new(JlardsPolicy::Random),
+            b: Box::new(JlardsPolicy::Random),
             seed: "jlards-sim-test".to_string(),
             from: 0,
             threads: None,

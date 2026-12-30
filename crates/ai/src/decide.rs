@@ -1619,7 +1619,7 @@ mod tests {
             &mut options,
             &counter,
             &mut scratch,
-            None,
+            ASKED,
         );
         let decision = Decision {
             action: planned.action,
