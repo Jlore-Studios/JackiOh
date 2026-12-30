@@ -16,8 +16,9 @@ import { createPortal } from "react-dom";
 
 import type { GameOverReason, PlayerId, PlayerView } from "@jackioh/shared";
 
+import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import { prefersReducedMotion } from "../settings/motion.ts";
-import { testid } from "./contract.ts";
+import { testid, type SeatFace } from "./contract.ts";
 import { MATCH_FOE, resultReason as gameOverReason } from "./gameOverWords.ts";
 import { seatOutcome, type SeatOutcome } from "./outcome.ts";
 import { revealedOpponentHand } from "./reveal.ts";
@@ -85,6 +86,33 @@ export function OnceRevealed({ children }: { children: ReactNode }): ReactElemen
   return useContext(ResultRevealedContext) ? <>{children}</> : null;
 }
 
+/** One branch of the winner's laurel, as its leaves' places along the ring: degrees from its foot, and their length. */
+const LAUREL_LEAVES = [18, 38, 58, 78, 98, 118, 138].map((deg, i) => ({ deg, long: 15 - i }));
+const LAUREL_RING = 45;
+
+/** R10186000: the viewer's own portrait over a win, in a drawn laurel. A picture only: the word beside it says who won. */
+function WinnerPortrait({ face }: { face: SeatFace }): ReactElement {
+  const branch = LAUREL_LEAVES.map(({ deg, long }) => (
+    <g key={deg} transform={`rotate(${String(-deg)}) translate(0 ${String(LAUREL_RING)})`}>
+      <path d={`M0 0 Q${String(long / 2)} -6 ${String(long)} 0 Q${String(long / 2)} 5 0 0Z`} transform="rotate(-28)" />
+      <path d={`M0 0 Q${String(long / 2)} -5 ${String(long)} 0 Q${String(long / 2)} 6 0 0Z`} transform="rotate(38)" />
+    </g>
+  ));
+  return (
+    <span className="result-winner" data-testid="result-winner" aria-hidden="true">
+      <svg className="result-winner__laurel" viewBox="-62 -62 124 124">
+        <g>{branch}</g>
+        <g transform="scale(-1 1)">{branch}</g>
+      </svg>
+      {typeof face === "string" ? (
+        <PortraitArt portrait={face} className="result-winner__art" still />
+      ) : (
+        <span className="portrait-art result-winner__art">{face.art}</span>
+      )}
+    </span>
+  );
+}
+
 type GameResultProps = {
   result: Result;
   viewer: PlayerId;
@@ -109,6 +137,8 @@ type GameResultProps = {
    * wait `resultRevealMs()`; absent or false, it comes in at once, since nothing plays.
    */
   arrived?: boolean;
+  /** R10186000: the viewer's portrait, as their hero wears it, which a win's panel shows. */
+  face?: SeatFace;
   /** #7906: End turn's housing in the board (`Board`'s `chipHostRef`), where the chip form is drawn. */
   chipHost?: HTMLElement | null;
 };
@@ -125,6 +155,7 @@ export function GameResult({
   onOpenResult,
   openResultTestId,
   arrived = false,
+  face,
   chipHost = null,
 }: GameResultProps): ReactElement | null {
   useLocale();
@@ -172,6 +203,7 @@ export function GameResult({
       role="status"
       style={delay}
     >
+      {shownForm === "panel" && outcome === "win" && face !== undefined ? <WinnerPortrait face={face} /> : null}
       <strong className="result-overlay__word">{result.reason === "puzzle-submitted" ? t("Submitted") : t(RESULT_WORD[outcome])}</strong>
       <span className="result-overlay__reason">{reasonText ?? t(resultReason(outcome, result.reason, result.winner))}</span>
       {shownForm === "panel" ? underReason : null}
@@ -216,7 +248,7 @@ export function GameResult({
     createPortal(overlay, chipHost)
   ) : (
     <>
-      <div className="result-scrim" style={delay} aria-hidden="true" />
+      <div className="result-scrim" data-outcome={outcome} style={delay} aria-hidden="true" />
       {overlay}
     </>
   );

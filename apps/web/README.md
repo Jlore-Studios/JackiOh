@@ -526,6 +526,15 @@ the card's hand slot is unseen (`data-draw-reveal`) until it lands, and a press,
 slot, ends it at once (no key does, R2126000). Several
 draws fan out, `DRAW_REVEAL_FAN_SHARE` of a card apart.
 
+**The board's other moments** (R10186000, #10186; `docs/moments/README.md` has the table against Hearthstone's).
+The opponent's own play stays held up `SHOWCASE_LINGER_MS` past `SHOWCASE_HOLD_MS`: for that time the showcase drops
+`data-showcase`, so the AI and the coach go on, and the next play takes its place at once. A phone, a cast, a Trap and
+anything below full card motion keep to the hold. `waveEntries` (`game/animations.ts`) plays `WAVE_MIN` or more copies
+one source summons in a row as the first landing and one entry (`wave`) for the rest: they land on one beat
+(`slamFor`) with one shake, one thud and no second line. A win's scrim (`.result-scrim`) takes the board's color with a
+`backdrop-filter`, never a `filter` on `.game` or `.board`, which would re-anchor their fixed children, and its panel
+shows the viewer's own portrait.
+
 **A chain of effects reads as its cause, then its effects** (R8519000–R8519004). `Game.tsx` hands the runner each new event's cause
 (`view.causes`), and `game/causes.ts` works out from them which card each entry answers, how deep it nests and how long its beat holds;
 the runner (`game/animations.ts`) plays the beats as entries of their own, with no events, so whatever listens to it must accept one.
@@ -1116,7 +1125,9 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         the faces wear the pick (R3013002);
                         collection/
                         holds the panels (OwnedCards, WalletPanel, TracksPanel), their
-                        model and CosmeticLook.tsx, a cosmetic's look in the reveals and the shop's rows;
+                        model, CosmeticLook.tsx, a cosmetic's look in the reveals and the shop's rows, and
+                        CosmeticPreview.tsx, one tried before it is owned: a hero's entrance and lines, an emote
+                        played, a picture in the frame worn (R10042003), here and in the Shop;
                         every one renders the server's answers and decides nothing (rule 7)
 routes/stats.tsx        /stats (§9.11, R654). Its Grid views (the Cards tab's and Experimental's) are drawn by
                         stats/VirtualGrid.tsx, virtual as the Collection's grid is (#8886): only the rows near the
@@ -1145,8 +1156,9 @@ routes/shop.tsx         /shop (#1577, #1580, #5816, R1580000): the card pack sto
 routes/purchases.tsx    /purchases (#1665, R1665000): the Purchases disclaimer, public, linked from the site
                         footer (routes/SiteFooter.tsx) and the foot of /shop; with a session, the odds tables
                         (card packs, duplicates with the global roll's column (R1661001), cosmetic packs) GET
-                        /api/packs and GET /api/cosmetic-packs state, and the pity table with the account's
-                        counters, shown as the server answers them (a zero rate as a dash); both reads go through
+                        /api/packs and GET /api/cosmetic-packs state, the chance of each new kind there and what the featured
+                        section and the bundles cost (GET /api/shop, R10042000, R10042001), and the pity table with the account's
+                        counters, shown as the server answers them (a zero rate as a dash); every read goes through
                         `withSession`, so a 401 renews the session once (R194); a visitor sees the disclaimer
                         and a link to sign in
 economy/                #1651: the economy's shared pieces: `wallet.ts`, the balance the Jlore pill shows
@@ -1228,7 +1240,13 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         opening scene closes (`onClosed`, `settled`, `revision`) (R3211000) (`shop.ts` holds the
                         pure model and the test ids, `fixtures.ts` the fixture responses, `shop.css` the panels'
                         look, `pack-grid.css` the grid, the detail and the flight, `cosmetics-tokens.css` the
-                        Cosmetics and Tokens sections, `storefront.css` the frame)
+                        Cosmetics and Tokens sections, `storefront.css` the frame). R10042000: the cosmetic packs'
+                        section also sells them, through `PackDetail.tsx`'s `PackBuyDetail`. R10042001, R10042002: under
+                        the Featured hero, `CosmeticOffers.tsx` reads `GET /api/shop`, never kept, and draws the
+                        featured cosmetics (`FeaturedCosmetics.tsx`) and the hero bundles (`Bundles.tsx`), each
+                        opening `OfferDialog.tsx`, the preview with a Buy that asks first; `featured.css` lays
+                        them out, and what was bought plays in `economy/GrantReveal.tsx`, a hero, an emote, a
+                        picture and a frame each arriving as what it is (R10042003)
 ```
 
 A practice game offers the account's complete saved decks by name, read from `GET /api/decks`. The setup
@@ -1699,7 +1717,8 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   screen. A fight that comes to another end than the host's is reported once and only its result is shown. Each view's `defs`
   define the fight's cards at `input.numbers`, so its stats are marked against the Battlegrounds card (R10022000).
   `stepsOf` gives a step in which nothing is seen to happen no time of its own, and keeps each event's cause, which the board's
-  marks and links are drawn from (R10317002).
+  marks and links are drawn from (R10317002). A view holds its own step's events alone: the board is told every step, and the
+  log is told from all of them through `LogStepsContext` (`game/logSteps.ts`, R10337000), so a skip or a slow page loses no line.
 - What only the card game has stays off a fight's board (R10317000): the engine's side cleans the views
   (`crates/run/src/battlegrounds/combat/shown.rs`), and `FightScreen.tsx` sets `BoardModeContext` (`game/boardMode.ts`), which `Card`,
   `Log` and `CardShowcase` read. Its default is the card game, so a new difference between the two boards goes there, never by the page.

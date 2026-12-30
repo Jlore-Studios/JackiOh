@@ -26,9 +26,7 @@ use jackioh_server::db::store::CollectionEntry;
 use jackioh_server::economy::grants::PACK_GRANT_REASON;
 use jackioh_server::economy::idempotency::Spent;
 use jackioh_server::economy::packs::{OpenedPack, OpenedPacks, open_pack_once, open_packs_once};
-use jackioh_server::economy::store::{
-    Counter, CounterGrant, EconomyReason, InventoryGrant, InventoryItem, JloreGrant, JloreReason,
-};
+use jackioh_server::economy::store::{Counter, CounterGrant, EconomyReason, InventoryGrant, InventoryItem};
 use jackioh_shared::economy::bars::{BarSettle, BarsSettled, card_bar_points, slot_bar_points};
 use jackioh_shared::economy::math::PityCounters;
 use jackioh_shared::economy::roll::{
@@ -37,7 +35,8 @@ use jackioh_shared::economy::roll::{
 use jackioh_shared::economy::tiers::{card_odds, cosmetic_odds};
 
 use crate::support::common::{
-    PROFILE, api_expect, assert_busy, everything, full, held, hold_turns, price, to, until_claims,
+    PROFILE, api_expect, assert_busy, everything, full, fund, fund_of, held, hold_turns, price, to,
+    until_claims,
 };
 use crate::support::deps::{add_user, call, call_with_key, empty_test_app};
 use crate::support::store::{fail_on, fake, stop_failing, uuid};
@@ -66,28 +65,6 @@ async fn setup() -> (Arc<App>, String) {
     fake(&app).lock().await.seed_profile(json!({ "id": PROFILE, "userId": USER, "status": "active" }));
     let token = add_user(&app, USER, "p1@example.test", true);
     (app, token)
-}
-
-/// Funds `p1`'s wallet as a game pays it (§14.8).
-async fn fund(app: &App, jlore: i64) {
-    fund_of(app, PROFILE, jlore).await;
-}
-
-/// Funds `profile_id`'s wallet as a game pays it (§14.8).
-async fn fund_of(app: &App, profile_id: &str, jlore: i64) {
-    let mut tx = app.db.begin(Some(profile_id)).await.expect("a transaction");
-    tx.economy_jlore_grant(&JloreGrant {
-        profile_id: profile_id.to_string(),
-        delta: jlore,
-        reason: JloreReason::Game,
-        reference: None,
-        dev: false,
-        at: app::now_ms(),
-    })
-    .await
-    .expect("the grant")
-    .expect("a grant the wallet takes");
-    tx.commit().await.expect("the commit");
 }
 
 async fn buy(app: &Arc<App>, token: &str, pack: &str) {
