@@ -8170,11 +8170,6 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-4",
-      "paused": {
-        "at": "2026-12-30T05:37:41Z",
-        "interrupt": "usage",
-        "provider": "claude-8"
-      },
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
