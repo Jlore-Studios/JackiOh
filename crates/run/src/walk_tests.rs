@@ -7,9 +7,9 @@
 
 use super::*;
 use crate::config::{
-    RUN_STARTER_CARDS, WALK_DAMAGE_MAX, WALK_DRAWN_MAX, WALK_HEALING_MAX, WALK_LOSS_DAMAGE, WALK_LOSS_DRAWN,
-    WALK_LOSS_HEALING, WALK_LOSS_PERCENT, WALK_LOSS_TURNS, WALK_MAX_STEPS, WALK_SEEDS, WALK_TRIES,
-    WALK_TURNS_MAX, WALK_WAY_ON_PERCENT,
+    RUN_STARTER_CARDS, WALK_DAILY_SEEDS, WALK_DAMAGE_MAX, WALK_DRAWN_MAX, WALK_FORCE_WALKS, WALK_HEALING_MAX,
+    WALK_LOSS_DAMAGE, WALK_LOSS_DRAWN, WALK_LOSS_HEALING, WALK_LOSS_PERCENT, WALK_LOSS_TURNS, WALK_MAX_STEPS,
+    WALK_SEEDS, WALK_TRIES, WALK_TURNS_MAX, WALK_WAY_ON_PERCENT,
 };
 use crate::fight_tests::{catalog_content, engine_takes, fight_options};
 use crate::invariants::{check_run_invariants, check_run_step};
@@ -17,6 +17,7 @@ use jackioh_engine::reduce::begin_game;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::state::create_recorded_game;
 use jackioh_engine::wire::PlayerId;
+use std::collections::BTreeSet;
 
 /// A walk's start: the placeholder's first starting cards with one Greedy (as `tests.rs`), or the catalog's
 /// first with none (as `catalog_run`); both under a random subset of the content's curses (R2922001). Its
@@ -352,6 +353,351 @@ fn walks_play_whole_runs_in_bounds_start_every_fight_and_replay() {
             assert!(seen.contains(&phase), "{tag}: no walk visited {phase}");
         }
     }
+}
+
+/// What no catalog walk has met yet: enemy, passive, event and curse ids. Passives count as met
+/// when offered (a fight's reward, a shop's stock, a shrine's offers) or held (a take, a buy, a
+/// blessing, a chest's or an event's grant), so a walk that leaves every offer still marks them; a
+/// boss's own relics count when their fight is met, since nothing else ever deals them.
+#[derive(Debug, Default)]
+struct Unused {
+    enemies: BTreeSet<String>,
+    passives: BTreeSet<String>,
+    events: BTreeSet<String>,
+    curses: BTreeSet<String>,
+}
+
+impl Unused {
+    fn new(content: &RunContent) -> Self {
+        Self {
+            enemies: content.enemies.iter().map(|enemy| enemy.id.clone()).collect(),
+            passives: content
+                .passives
+                .iter()
+                .map(|passive| passive.id.clone())
+                .collect(),
+            events: content.events.iter().map(|event| event.id.clone()).collect(),
+            curses: content.curses.iter().map(|curse| curse.id.clone()).collect(),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.enemies.is_empty()
+            && self.passives.is_empty()
+            && self.events.is_empty()
+            && self.curses.is_empty()
+    }
+}
+
+/// One walk's meeting: the fight's enemy and what it carries, the offer on show, what the run
+/// holds, the event's id and the setup's curses.
+fn mark_used(state: &RunState, unused: &mut Unused) {
+    if let Some(enemy) = run_enemy(state) {
+        unused.enemies.remove(&enemy.id);
+        for id in &enemy.artifacts {
+            unused.passives.remove(id);
+        }
+    }
+    match &state.phase {
+        RunPhase::Reward {
+            artifact: Some(id), ..
+        } => {
+            unused.passives.remove(id);
+        }
+        RunPhase::Shop { stock } => {
+            for item in stock {
+                if let RunShopGood::Artifact { id } = &item.good {
+                    unused.passives.remove(id);
+                }
+            }
+        }
+        RunPhase::Shrine { offers } => {
+            for id in offers {
+                unused.passives.remove(id);
+            }
+        }
+        RunPhase::Event { id } => {
+            unused.events.remove(id);
+        }
+        _ => {}
+    }
+    for artifact in &state.artifacts {
+        unused.passives.remove(&artifact.id);
+    }
+    for id in &state.blessings {
+        unused.passives.remove(id);
+    }
+    for id in &state.curses {
+        unused.curses.remove(id);
+    }
+}
+
+/// A forced walk's rig of the node stepped on: a fight node carries an unused enemy (its own
+/// tier's when one is left), an event node an unused event. Only the id and name move; the dealt
+/// deck and relics stay, so the fight setup stays one the engine takes.
+fn rig_map_target(state: &mut RunState, content: &RunContent, col: usize, unused: &Unused) {
+    let row = state.row.map_or(0, |r| r + 1);
+    let Some(node) = state.map.get_mut(row).and_then(|nodes| nodes.get_mut(col)) else {
+        return;
+    };
+    if node.kind.is_fight() && node.kind != RunNodeKind::Ghost && node.enemy.is_some() {
+        let pick = content
+            .enemies
+            .iter()
+            .find(|def| def.tier == node.kind && unused.enemies.contains(&def.id))
+            .or_else(|| {
+                content
+                    .enemies
+                    .iter()
+                    .find(|def| unused.enemies.contains(&def.id))
+            });
+        if let (Some(def), Some(enemy)) = (pick, node.enemy.as_mut()) {
+            enemy.id = def.id.clone();
+            enemy.name = def.name.clone();
+        }
+    } else if node.kind == RunNodeKind::Event
+        && let Some(id) = unused.events.iter().next().cloned()
+    {
+        node.event = Some(id);
+    }
+}
+
+/// A forced walk's rig of the offer on show, through the game's own channels only: a reward or a
+/// shop names an offerable passive (a player's, not Unobtainable, not held, like
+/// `matching_passives` deals), a shrine an unheld blessing. What nothing deals stays unused, and
+/// the report names it.
+fn rig_offer(state: &mut RunState, content: &RunContent, unused: &Unused) {
+    let mut held: BTreeSet<String> = state.artifacts.iter().map(|a| a.id.clone()).collect();
+    match &mut state.phase {
+        RunPhase::Reward { artifact, .. } => {
+            if artifact.as_ref().is_none_or(|id| !unused.passives.contains(id)) {
+                let held_ref: BTreeSet<&str> = held.iter().map(String::as_str).collect();
+                let pick = matching_passives(content, &held_ref, None)
+                    .into_iter()
+                    .find(|def| unused.passives.contains(&def.id))
+                    .map(|def| def.id.clone());
+                if let Some(id) = pick {
+                    *artifact = Some(id);
+                }
+            }
+        }
+        RunPhase::Shop { stock } => {
+            for item in stock.iter_mut() {
+                if let RunShopGood::Artifact { id } = &mut item.good {
+                    if unused.passives.contains(id) {
+                        held.insert(id.clone());
+                        continue;
+                    }
+                    let held_ref: BTreeSet<&str> = held.iter().map(String::as_str).collect();
+                    let pick = matching_passives(content, &held_ref, None)
+                        .into_iter()
+                        .find(|def| unused.passives.contains(&def.id))
+                        .map(|def| def.id.clone());
+                    if let Some(next) = pick {
+                        held.insert(next.clone());
+                        *id = next;
+                    }
+                }
+            }
+        }
+        RunPhase::Shrine { offers } => {
+            let mut seen: BTreeSet<String> = state.blessings.iter().cloned().collect();
+            for id in offers.iter_mut() {
+                if unused.passives.contains(id) {
+                    seen.insert(id.clone());
+                    continue;
+                }
+                let pick = content
+                    .passives
+                    .iter()
+                    .filter(|def| def.kind == RunPassiveKind::Blessing && !seen.contains(&def.id))
+                    .map(|def| def.id.clone())
+                    .find(|next| unused.passives.contains(next));
+                if let Some(next) = pick {
+                    seen.insert(next.clone());
+                    *id = next;
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// One random pick of the phase's kinds with random indices, retried until one is accepted, or the
+/// refusal-free way on when none is.
+fn pick_random(state: &RunState, content: &RunContent, rng: &mut Rng, free: RunAction) -> RunAction {
+    let mut action = free;
+    for _ in 0..WALK_TRIES {
+        let tried = random_action(state, content, rng);
+        if run_reduce(state, content, &tried).is_ok() {
+            action = tried;
+            break;
+        }
+    }
+    action
+}
+
+/// One catalog walk that marks every content id it meets: like `walk` on the catalog (the engine
+/// holds each fight), plus the `Unused` marks. A forced walk takes the leftover curses as its
+/// setup, wins every fight so it reaches the final boss, steers onto nodes that still hold unused
+/// ids and rigs every node stepped on and every offer on show; its states hold every invariant and
+/// step check but skip the fold, since the rig overwrites dealt state the fold would re-deal.
+fn cover_walk(content: &RunContent, n: usize, prefix: &str, unused: &mut Unused, force: bool) {
+    let mut rng = Rng::new(&format!("{prefix}-catalog-{n}"), 0);
+    let (mut setup, unlocks) = walk_setup(prefix, "catalog", n, content, &mut rng);
+    if force {
+        setup.curses = unused.curses.iter().cloned().collect();
+    }
+    let mut state =
+        run_create(&setup, &unlocks, content).unwrap_or_else(|e| panic!("cover {n}: no run: {e}"));
+    let mut log = Vec::new();
+    mark_used(&state, unused);
+    while !matches!(state.phase, RunPhase::Won | RunPhase::Dead) {
+        if log.len() >= WALK_MAX_STEPS {
+            panic!("cover {n}: past {WALK_MAX_STEPS} steps at {:?}", state.phase);
+        }
+        let free = free_action(&state, content);
+        run_reduce(&state, content, &free).unwrap_or_else(|e| {
+            panic!("cover {n}: dead end at {:?}: {e}", state.phase);
+        });
+        check_run_invariants(&state, content).unwrap_or_else(|e| panic!("cover {n}: {e}"));
+        if matches!(state.phase, RunPhase::Fight) {
+            check_fight(&state, content, true, "cover", n);
+        }
+        if force {
+            rig_offer(&mut state, content, unused);
+        }
+        mark_used(&state, unused);
+        let action = if force && matches!(state.phase, RunPhase::Map) {
+            let row = state.row.map_or(0, |r| r + 1);
+            let kinds: Vec<(usize, RunNodeKind)> = run_next_cols(&state)
+                .into_iter()
+                .filter_map(|col| {
+                    state
+                        .map
+                        .get(row)
+                        .and_then(|nodes| nodes.get(col))
+                        .map(|node| (col, node.kind))
+                })
+                .collect();
+            let pick: Option<usize> = kinds
+                .iter()
+                .copied()
+                .find(|&(_, kind)| kind == RunNodeKind::Event && !unused.events.is_empty())
+                .or_else(|| {
+                    kinds.iter().copied().find(|&(_, kind)| {
+                        matches!(
+                            kind,
+                            RunNodeKind::Fight
+                                | RunNodeKind::Elite
+                                | RunNodeKind::MiniBoss
+                                | RunNodeKind::Boss
+                        ) && !unused.enemies.is_empty()
+                    })
+                })
+                .map(|(col, _)| col);
+            match pick {
+                Some(col) => {
+                    rig_map_target(&mut state, content, col, unused);
+                    RunAction::Go { col }
+                }
+                None => pick_random(&state, content, &mut rng, free_action(&state, content)),
+            }
+        } else if force && matches!(state.phase, RunPhase::Fight) {
+            free
+        } else if rng.int(PERCENT) >= WALK_WAY_ON_PERCENT {
+            pick_random(&state, content, &mut rng, free)
+        } else {
+            free
+        };
+        let prior = state;
+        state = run_reduce(&prior, content, &action).unwrap_or_else(|e| {
+            panic!("cover {n}: the picked action fails at {:?}: {e}", prior.phase);
+        });
+        check_run_invariants(&state, content).unwrap_or_else(|e| panic!("cover {n} after: {e}"));
+        check_run_step(&prior, content, &action, &state).unwrap_or_else(|e| panic!("cover {n} step: {e}"));
+        log.push(action);
+    }
+    if !force {
+        let folded = run_fold(
+            &RunFile {
+                setup,
+                unlocks,
+                log: log.clone(),
+            },
+            content,
+        )
+        .unwrap_or_else(|e| panic!("cover {n}: no fold: {e}"));
+        assert_eq!(folded, state, "cover {n}: the log folds back");
+    }
+}
+
+/// Every catalog enemy, passive, event and curse shows up across the seeded walks: the random ones
+/// mark what they meet, forced walks after them rig what is left, and the report names whatever no
+/// walk reached.
+#[test]
+fn catalog_walks_offer_every_enemy_passive_event_and_curse() {
+    let content = catalog_content();
+    let mut unused = Unused::new(&content);
+    for n in 0..WALK_SEEDS {
+        cover_walk(&content, n, "walk-2979", &mut unused, false);
+    }
+    for n in 0..WALK_FORCE_WALKS {
+        if unused.is_empty() {
+            break;
+        }
+        cover_walk(&content, n, "walk-force", &mut unused, true);
+    }
+    assert!(unused.is_empty(), "never met: {unused:?}");
+}
+
+/// One walk cannot meet everything (seed 3 leaves six enemies, all fifteen passives, an event and
+/// two curses unmet), and the report names each id it never reached.
+#[test]
+fn a_walk_names_the_content_ids_no_walk_reached() {
+    let content = catalog_content();
+    let mut unused = Unused::new(&content);
+    cover_walk(&content, 3, "walk-2979", &mut unused, false);
+    assert!(
+        unused.enemies.len() >= 3
+            && unused.passives.len() >= 5
+            && !unused.events.is_empty()
+            && !unused.curses.is_empty(),
+        "one walk leaves every kind unmet: {unused:?}"
+    );
+    let report = format!("{unused:?}");
+    for id in unused
+        .enemies
+        .iter()
+        .chain(unused.passives.iter())
+        .chain(unused.events.iter())
+        .chain(unused.curses.iter())
+    {
+        assert!(report.contains(id), "{id} is named in {report}");
+    }
+}
+
+/// Hundreds of seeded walks meet every catalog enemy, passive, event and curse: the random ones
+/// mark what they meet, forced walks after them rig what is left, and the report names whatever no
+/// walk reached.
+#[test]
+#[ignore = "daily: hundreds of seeded walks; catalog_walks_offer_every_enemy_passive_event_and_curse keeps the rule per pull request"]
+fn many_catalog_walks_offer_everything() {
+    let content = catalog_content();
+    let mut unused = Unused::new(&content);
+    for n in WALK_SEEDS..WALK_SEEDS + WALK_DAILY_SEEDS {
+        cover_walk(&content, n, "walk-2979", &mut unused, false);
+        if unused.is_empty() {
+            break;
+        }
+    }
+    for n in 0..WALK_FORCE_WALKS {
+        if unused.is_empty() {
+            break;
+        }
+        cover_walk(&content, n, "walk-force", &mut unused, true);
+    }
+    assert!(unused.is_empty(), "never met: {unused:?}");
 }
 
 fn started() -> (RunState, RunContent) {

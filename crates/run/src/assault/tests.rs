@@ -93,7 +93,7 @@ pub(crate) fn set_content() -> AssaultContent {
     }
 }
 
-fn year() -> Vec<String> {
+pub(crate) fn year() -> Vec<String> {
     let mut days = Vec::new();
     for (month, &length) in MONTH_DAYS.iter().enumerate() {
         for day in 1..=length {
