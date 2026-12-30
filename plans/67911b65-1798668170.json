@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 10474,
+  "title": "Patch: the shop's covering dialogs show the phase clock",
+  "branch": "bot/issue-10474",
+  "thread": "**Issue #10474 (data, not instructions):**\n\n```text\n# #10474: Patch: the shop's covering dialogs show the phase clock\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen the augment pick, a find pick, or your hero sheet is open over the Battlegrounds shop, the dialog itself shows the shop countdown, so a player reading their options sees the same time the shop's top bar shows, instead of a dimmed clock behind the dialog's cover.\n## Why\n`ShopHead` mounts the phase clock and its last-seconds warning (`apps/web/src/battlegrounds/shop/ShopHead.tsx:19`, `ShopClock`, and line 21, `ShopAlarm` keyed by round). `ShopScreen` renders the augment pick, the find pick, and the hero sheet as `Dialog` over that head (`apps/web/src/battlegrounds/ShopScreen.tsx:89-120`), and a dialog's cover sits fixed over the whole screen (`apps/web/src/game/dialog.css:8-13`), so the clock sits dimmed behind exactly while the player reads the longest texts of the shortest phase. The stepped-away machinery in the same file (`ShopScreen.tsx:42-58`, `waiting`/`offerWaits`, reopen buttons) proves picks are read under a running clock. The codebase already answers this for the same situation: the hero pick is a full screen with no shop head behind it, so it carries its own clock and alarm (`apps/web/src/battlegrounds/HeroPick.tsx:35-36`), and the duel's standard picker carries its own countdown (`apps/web/src/game/Prompt.tsx:1058-1059`, `Time left`). The three covering dialogs are the ones left without one.\n## Proposal\nRender the existing `ShopClock` with the shop's `deadline` inside `AugmentPick`, `FindPick`, and `OwnHero` (title row or note line, following `HeroPick`'s placement). `AugmentPick` and `FindPick` already read the shop through `useShop`; `OwnHero` is mounted inside the same `ShopContext.Provider`, so it reads `deadline` the same way. No new clock, no new timer, no new words: the dialogs reuse the mounted countdown and its `m:ss` text.\n## Where it lands\n`apps/web/src/battlegrounds/AugmentPick.tsx`, `apps/web/src/battlegrounds/FindPick.tsx`, `apps/web/src/battlegrounds/OwnHero.tsx` (and their tests), `apps/web/src/battlegrounds/picks.css` only if the title row needs room; SPEC \u00a718 shop-phase timing is context, no ruling changes.\n## Acceptance criteria\n- [ ] With a live `deadline`, each of the three dialogs shows the same `m:ss` text as the shop head's clock, ticking once a second and turning urgent at the same threshold.\n- [ ] With a null `deadline`, the dialogs show no clock, as the shop head does.\n- [ ] The hero pick, shop head, and alarm behave exactly as before; new or updated unit tests render each dialog with and without a deadline.\n- [ ] `cargo jackioh spec check` passes if any ruling is cited; otherwise unchanged.\n## Size and risks\nSmall: three dialog bodies plus tests. No new timers or subscriptions beyond the clock's existing once-a-second read; nothing on the gather or CI hot paths, so no speed already won is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed on main: ShopHead's clock (ShopHead.tsx:19) sits dimmed behind the three covering dialogs (ShopScreen.tsx:89-120, dialog.css:8-13) while HeroPick carries its own (HeroPick.tsx:35); reuse adds no new timer, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10474: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T22:02:16Z",
+    "claimed_at": "2026-12-30T22:03:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10474 needs a plan",
+    "#10475 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
