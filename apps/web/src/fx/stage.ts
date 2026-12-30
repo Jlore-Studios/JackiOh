@@ -5,7 +5,7 @@
 import { hasKeyword, type GameEvent, type PlayerView } from "@jackioh/shared";
 
 import { flavorOfId } from "../cards/flavor.ts";
-import { ANOMALY_SET_PIECE, animTestid, locateInstance, targetFor, type AnimationEntry } from "../game/animations.ts";
+import { ANOMALY_SET_PIECE, animTestid, landingOf, locateInstance, slamFor, targetFor, type AnimationEntry } from "../game/animations.ts";
 import { sideOf, testid } from "../game/contract.ts";
 import {
   FX_CONCEAL_AT,
@@ -134,8 +134,10 @@ function stageOf(event: GameEvent, c: Ctx): FxCue[] {
       );
       // R10183000: the flight starts after the charge (and a slam's anticipation) and lands on
       // the same slam beat the queue holds the board for; never the set piece's hold, which its own
-      // entry draws instead.
-      const wait = (entry.slam?.instanceId === event.instanceId ? entry.slam.anticipationMs : 0) + (entry.charge?.ms ?? 0);
+      // entry draws instead. R10186000: every copy of a wave lands on that one beat.
+      const landing = landingOf(event);
+      const slam = landing === null ? undefined : slamFor(entry, landing);
+      const wait = (slam?.anticipationMs ?? 0) + (entry.charge?.ms ?? 0);
       const landMs = wait + frac(FX_SLAM_AT, D - wait);
       // R502: a card cast as it was drawn never was in a hand, so it comes out of its Deck pile.
       if (played !== undefined && c.env.memory.castOnDraw(played)) {

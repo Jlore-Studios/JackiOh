@@ -526,6 +526,15 @@ the card's hand slot is unseen (`data-draw-reveal`) until it lands, and a press,
 slot, ends it at once (no key does, R2126000). Several
 draws fan out, `DRAW_REVEAL_FAN_SHARE` of a card apart.
 
+**The board's other moments** (R10186000, #10186; `docs/moments/README.md` has the table against Hearthstone's).
+The opponent's own play stays held up `SHOWCASE_LINGER_MS` past `SHOWCASE_HOLD_MS`: for that time the showcase drops
+`data-showcase`, so the AI and the coach go on, and the next play takes its place at once. A phone, a cast, a Trap and
+anything below full card motion keep to the hold. `waveEntries` (`game/animations.ts`) plays `WAVE_MIN` or more copies
+one source summons in a row as the first landing and one entry (`wave`) for the rest: they land on one beat
+(`slamFor`) with one shake, one thud and no second line. A win's scrim (`.result-scrim`) takes the board's color with a
+`backdrop-filter`, never a `filter` on `.game` or `.board`, which would re-anchor their fixed children, and its panel
+shows the viewer's own portrait.
+
 **A chain of effects reads as its cause, then its effects** (R8519000–R8519004). `Game.tsx` hands the runner each new event's cause
 (`view.causes`), and `game/causes.ts` works out from them which card each entry answers, how deep it nests and how long its beat holds;
 the runner (`game/animations.ts`) plays the beats as entries of their own, with no events, so whatever listens to it must accept one.

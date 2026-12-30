@@ -12,7 +12,7 @@ import { withCatalog } from "../../test/board.tsx";
 import { baseView, withEvents } from "../../test/fixtures.ts";
 import { createAnimationQueue, type AnimationQueue } from "../animations.ts";
 import CardShowcase from "./CardShowcase.tsx";
-import { MULTICAST_TEXT, SHOWCASE_GATE_MAX_MS, SHOWCASE_HOLD_MS, showcaseTestid as T } from "./constants.ts";
+import { MULTICAST_TEXT, SHOWCASE_GATE_MAX_MS, SHOWCASE_HOLD_MS, SHOWCASE_LINGER_MS, showcaseTestid as T } from "./constants.ts";
 
 const BOX = "classicplus-047";
 const BOX_NAME = CATALOG[BOX]?.name ?? "";
@@ -95,8 +95,9 @@ describe("issue #124 the gate outlasts a burst the runner is still working throu
     const { queue } = manual();
     mountThen([box(), cast("c1"), resolved("c1"), cast("c2"), resolved("c2")], { queue });
     advance(SHOWCASE_HOLD_MS); // The box's hold runs out; both casts are still gated.
+    advance(SHOWCASE_LINGER_MS); // R10186000: so does its linger.
     expect(screen.queryByTestId(T.root)).toBeNull();
-    advance(SHOWCASE_GATE_MAX_MS - SHOWCASE_HOLD_MS); // The stall wait runs out: they hold in order.
+    advance(SHOWCASE_GATE_MAX_MS - SHOWCASE_HOLD_MS - SHOWCASE_LINGER_MS); // The stall wait runs out: they hold in order.
     expect(screen.getByTestId(T.root)).toHaveAttribute("data-showcase", "multicast");
     expect(ordinalNow()).toBe("1");
   });
