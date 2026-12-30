@@ -14,6 +14,7 @@ import { BoardModeContext, type BoardMode } from "./boardMode.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { LOG_HISTORY_LIMIT } from "./config.ts";
 import { testid } from "./contract.ts";
+import { LogStepsContext, type LogSteps } from "./logSteps.ts";
 import { EMPTY_LOG_HISTORY, advanceLogHistory } from "./useLogHistory.ts";
 import { CHINESE } from "../cards/chinese.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
@@ -63,6 +64,51 @@ describe("Log: whose words", () => {
     expect(said("cards")[0]).toBe(`You played ${name} for 0`);
     expect(said("cards")).toHaveLength(2);
     expect(said("battlegrounds")).toEqual([`You played ${name}`]);
+  });
+});
+
+describe("Log: told from its steps", () => {
+  const STEPS = 40;
+  const views = Array.from({ length: STEPS }, (_, step) =>
+    withEvents(baseView(), [{ type: "buffed", instanceId: "hidden", attack: 0, health: 0 }, { type: "cardPlayed", player: "p1", instanceId: `c${String(step)}`, defId: "core-041", costPaid: step }]),
+  );
+  const texts = (): string[] => [...screen.getByTestId(testid.log).querySelectorAll(".log-line")].map((li) => li.textContent);
+  const keys = (): (string | null)[] => [...screen.getByTestId(testid.log).querySelectorAll(".log-line")].map((li) => li.getAttribute("data-log-key"));
+  const log = (at: number, steps: LogSteps | null): ReactElement => (
+    <LogStepsContext.Provider value={steps}>
+      <Log view={views[at] ?? baseView()} />
+    </LogStepsContext.Provider>
+  );
+
+  it("R10337000 no line is lost and none is said to be, however many steps are told at once", () => {
+    const { rerender } = render(log(1, { views, at: 1 }));
+    expect(texts()).toHaveLength(4);
+    const before = keys();
+    rerender(log(1, { views, at: STEPS - 1 }));
+    expect(texts()).toHaveLength(2 * STEPS);
+    expect(texts().filter((line) => line.startsWith("You played")).map((line) => Number(line.split(" ").at(-1)))).toEqual(views.map((_, step) => step));
+    expect(texts().join("\n")).not.toContain("missing");
+    expect(keys().slice(0, 4)).toEqual(before);
+    expect(new Set(keys()).size).toBe(2 * STEPS);
+    expect(screen.getByTestId(testid.logLive)).toHaveTextContent(texts().at(-1) ?? "");
+  });
+
+  it("R10337000 a match's log, with no steps, joins its windows and says where it could not", () => {
+    const { rerender } = render(log(1, null));
+    rerender(log(STEPS - 1, null));
+    expect(texts()).toHaveLength(5);
+    expect(texts()[2]).toBe("Some events may be missing here");
+  });
+
+  it("R10337000 a line opens its card, and is told again to a reader of another language", async () => {
+    render(log(1, { views, at: 1 }));
+    expect(screen.getAllByTestId(LOG_CARD_TESTID)[0]).toHaveAttribute("data-def-id", "core-041");
+    await act(() => setLocale("zh-CN"));
+    expect(texts()).toHaveLength(4);
+    expect(texts().join("")).not.toContain("played");
+    act(() => {
+      resetLocaleForTests();
+    });
   });
 });
 

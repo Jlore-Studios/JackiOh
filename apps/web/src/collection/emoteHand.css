@@ -110,28 +110,6 @@
   min-height: 44px;
 }
 
-.tavern.app-shell .emote-hand__preview {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: min(60vw, 240px);
-  height: min(60vw, 240px);
-  margin: 0 auto;
-}
-
-.tavern.app-shell .emote-hand__preview > .emote-emoji-svg {
-  width: 160px;
-  height: 160px;
-}
-
-/* The board hangs a sticker over its portrait; here it plays in the middle of the picture, at the still one's size. */
-.tavern.app-shell .emote-hand__preview .emote-sticker {
-  top: calc(50% - 80px);
-  bottom: auto;
-  width: 160px;
-  height: 160px;
-}
-
 @media (max-width: 600px) {
   .tavern.app-shell .emote-option {
     width: calc((100% - 2 * var(--space-4)) / 3);

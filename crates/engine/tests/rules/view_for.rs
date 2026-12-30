@@ -55,8 +55,8 @@ struct Defs {
     /// The two backrow types §10.8 calls "unknown".
     secret_trap: CardDef,
     secret_field_trap: CardDef,
-    /// Under a Stack, hidden from both players (R13, §3.2).
-    secret_buried: CardDef,
+    /// Under a Stack: dormant (R13, §3.2), and read by both players (R10178000).
+    buried_unit: CardDef,
     /// In the backrow, public by §10.8.
     public_field: CardDef,
     /// Buries the secret one (§3.2).
@@ -80,9 +80,9 @@ fn defs() -> Defs {
         .collect();
     let secret_trap = def(&mut next_index, "secret-trap", "Trap", json!({}));
     let secret_field_trap = def(&mut next_index, "secret-field-trap", "Field Trap", json!({}));
-    let secret_buried = unit(
+    let buried_unit = unit(
         &mut next_index,
-        "secret-buried",
+        "buried-unit",
         json!({ "base": { "attack": 9, "health": 9, "keywords": [], "text": "buried" } }),
     );
     let public_field = def(&mut next_index, "public-field", "Field Spell", json!({}));
@@ -99,7 +99,7 @@ fn defs() -> Defs {
         secret_library,
         secret_trap,
         secret_field_trap,
-        secret_buried,
+        buried_unit,
         public_field,
         stack_top,
     }
@@ -112,7 +112,7 @@ impl Defs {
         all.extend(self.secret_library.iter().cloned());
         all.push(self.secret_trap.clone());
         all.push(self.secret_field_trap.clone());
-        all.push(self.secret_buried.clone());
+        all.push(self.buried_unit.clone());
         all.push(self.public_field.clone());
         all.push(self.stack_top.clone());
         all
@@ -714,31 +714,135 @@ mod view_for_10_8_m3_t6 {
         assert!(!text.contains("Put a card from your library into your hand"));
     }
 
+    /// p2's pile in unit lane 1: `defs` bottom first, under a Stack Unit; returns the pile, top first.
+    fn unit_pile(state: &mut GameState, def_ids: &[&str]) -> Vec<CardInstance> {
+        let at = slot(P2, Row::Units, 1);
+        let mut pile = vec![put_at(state, def_ids[0], at)];
+        for def_id in &def_ids[1..] {
+            let mut card = new_instance(state, def_id, P2, Zone::Hand { player: P2 });
+            let options = PlaceOnFieldOptions { stack: Some(true) };
+            assert!(place_on_field(state, &mut card, at, options));
+            pile.insert(0, card);
+        }
+        pile
+    }
+
+    fn p2_unit_seen_by(state: &GameState, viewer: PlayerId) -> Value {
+        let view = view_for(state, viewer);
+        let side = if viewer == P2 { view.you } else { view.opponent };
+        json_of(&side.units[0])
+    }
+
     #[test]
-    fn r13_section_3_2_a_stack_pile_shows_its_top_card_and_a_count_never_a_buried_cards_identity() {
+    fn r13_section_3_2_a_stack_pile_acts_by_its_top_card_over_a_count_of_the_cards_beneath() {
         let d = defs();
         let mut state = game("stack");
-        let buried = put_at(&mut state, &d.secret_buried.id, slot(P2, Row::Units, 1));
-        let mut top = new_instance(&mut state, &d.stack_top.id, P2, Zone::Hand { player: P2 });
-        assert!(place_on_field(
-            &mut state,
-            &mut top,
-            slot(P2, Row::Units, 1),
-            PlaceOnFieldOptions { stack: Some(true) },
-        ));
+        let pile = unit_pile(&mut state, &[&d.buried_unit.id, &d.stack_top.id]);
+        for viewer in [P1, P2] {
+            let seen = p2_unit_seen_by(&state, viewer);
+            expect_match(
+                &seen,
+                json!({ "instanceId": pile[0].id, "defId": d.stack_top.id, "buried": 1, "attack": 1 }),
+            );
+            assert_eq!(seen["beneath"].as_array().map(Vec::len), Some(1));
+        }
+    }
+
+    #[test]
+    fn r10178000_a_unit_pile_shows_both_seats_every_card_beneath_in_order() {
+        let d = defs();
+        let mut state = game("stack-beneath");
+        let pile = unit_pile(&mut state, &[&d.buried_unit.id, &plain.id, &d.stack_top.id]);
+        let middle = live_mut(&mut state, &pile[1].id);
+        middle.radiant = true;
+        middle.damage = 1;
+        middle.buffs.attack = 2;
+        middle.buffs.health = 3;
+        let shown = unit_view(&state, &live(&state, &pile[1].id));
 
         for viewer in [P1, P2] {
-            let view = view_for(&state, viewer);
-            let side = if viewer == P2 { &view.you } else { &view.opponent };
+            let seen = p2_unit_seen_by(&state, viewer);
+            assert_eq!(seen["buried"], json!(2), "{viewer}");
+            let beneath = seen["beneath"].as_array().cloned().unwrap_or_default();
+            assert_eq!(beneath.len(), 2, "{viewer}");
             expect_match(
-                &json_of(&side.units[0]),
-                json!({ "instanceId": top.id, "defId": d.stack_top.id, "buried": 1, "attack": 1 }),
+                &beneath[0],
+                json!({
+                    "faceDown": false, "type": "Unit", "instanceId": pile[1].id, "defId": plain.id, "radiant": true,
+                    "unit": {
+                        "instanceId": pile[1].id, "radiant": true, "buried": 0,
+                        "attack": shown.attack, "health": shown.health, "maxHealth": shown.max_health,
+                    },
+                }),
             );
-            // Off the field (R13), so hidden from both.
-            let text = serialized(&view);
-            assert!(!text.contains(&quoted(&buried.id)));
-            assert!(!text.contains(&quoted(&d.secret_buried.id)));
+            assert_eq!(shown.health, shown.max_health - 1);
+            expect_match(
+                &beneath[1],
+                json!({
+                    "faceDown": false, "instanceId": pile[2].id, "defId": d.buried_unit.id, "radiant": false,
+                    "unit": { "attack": 9, "health": 9 },
+                }),
+            );
+            // An entry lists no pile of its own.
+            for entry in &beneath {
+                assert!(entry.get("beneath").is_none() && entry.get("buried").is_none());
+                assert!(entry["unit"].get("beneath").is_none());
+            }
         }
+        // A pile of one has no list.
+        let mut alone = game("stack-alone");
+        unit_pile(&mut alone, &[&d.stack_top.id]);
+        assert!(p2_unit_seen_by(&alone, P1).get("beneath").is_none());
+    }
+
+    #[test]
+    fn r10178000_a_card_beneath_carries_no_action_field() {
+        let d = defs();
+        let mut state = game("stack-no-action");
+        state.active = P2;
+        let pile = unit_pile(&mut state, &[&plain.id, &d.stack_top.id]);
+        for card in &pile {
+            live_mut(&mut state, &card.id).summoned_turn = Some(state.turn);
+        }
+        let top = p2_unit_seen_by(&state, P2);
+        // On its controller's own turn the top says it is sick; the card beneath says nothing of acting.
+        assert_eq!(top["sick"], json!(true));
+        let entry = &top["beneath"][0];
+        assert_eq!(entry["unit"]["canAct"], json!(false));
+        for key in [
+            "activations",
+            "modeCards",
+            "preview",
+            "conditionActive",
+            "conditionTargets",
+            "attackReason",
+            "switchReason",
+            "attacks",
+            "sick",
+            "tallies",
+            "auraChain",
+            "spellDamage",
+        ] {
+            assert!(entry.get(key).is_none(), "{key} on the entry");
+            assert!(entry["unit"].get(key).is_none(), "{key} on its unit");
+        }
+    }
+
+    #[test]
+    fn r10178000_a_secret_grant_beneath_keeps_its_disguise_for_the_other_seat() {
+        let d = defs();
+        let mut state = game("stack-secret-grant");
+        let pile = unit_pile(&mut state, &[&d.buried_unit.id, &d.stack_top.id]);
+        live_mut(&mut state, &pile[1].id).shown_to_opponent = Some(vec![Keyword::Fragile]);
+        let fragile = json!([{ "kind": "Fragile" }]);
+        assert_eq!(
+            p2_unit_seen_by(&state, P1)["beneath"][0]["unit"]["keywords"],
+            fragile
+        );
+        assert_eq!(
+            p2_unit_seen_by(&state, P2)["beneath"][0]["unit"]["keywords"],
+            json!([])
+        );
     }
 
     #[test]

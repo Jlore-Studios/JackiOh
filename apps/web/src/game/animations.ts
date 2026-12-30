@@ -1176,7 +1176,12 @@ export type AnimationEntry = {
   beat?: CauseBeat;
   /** R8519002: in a long chain, a run of repeats played once under its count. */
   merged?: MergedRun;
+  /** R10186000: every copy of one card its source summoned after the first, landing together (`waveEntries`). */
+  wave?: SummonWave;
 };
+
+/** R10186000: how many copies land in the entry, and the zones they land in. */
+export type SummonWave = { count: number; zones: readonly string[] };
 
 /**
  * #3347: one riffle of the shuffled decks, after the last shuffle of an action. `sides` are the decks
@@ -1352,6 +1357,93 @@ export function slamEntries(entries: readonly AnimationEntry[], slamOf: SlamReso
   });
 }
 
+/**
+ * R10186000: the slam `event`'s Unit lands with in `entry`: the entry's own, or for another copy of its wave the
+ * same slam on that copy's zone, with no hit-stop or shake of its own (one each for the whole wave).
+ */
+export function slamFor(entry: AnimationEntry, event: LandingEvent): EntrySlam | undefined {
+  const { slam } = entry;
+  if (slam === undefined || slam.instanceId === event.instanceId) return slam;
+  if (entry.wave === undefined) return undefined;
+  return { ...slam, instanceId: event.instanceId, zone: targetFor(event, entry.view), hitStopMs: 0, shakePx: 0, shakeMs: 0 };
+}
+
+/* ----- R10186000: several copies of one card, landing as one and then all the rest ----- */
+
+/** R10186000: the fewest copies that land as a wave: two are as quick one after the other. */
+export const WAVE_MIN = 3;
+
+/** The plain landing an entry is, when it could be one of a wave: a readable Unit its source summoned into a unit zone. */
+function waveLanding(entry: AnimationEntry, alone: (entry: AnimationEntry) => boolean): Extract<GameEvent, { type: "summoned" }> | null {
+  const [event] = entry.events;
+  if (entry.events.length !== 1 || event?.type !== "summoned" || entry.durationMs <= 0) return null;
+  if (event.row !== "units" || event.defId === HIDDEN_ID || event.sourceId === undefined || event.sourceId === HIDDEN_ID) return null;
+  // One that came back by a keyword (R2783001), or was another card, is no copy its source made.
+  if (event.via !== undefined || event.formerId !== undefined) return null;
+  return pinned(entry) || entry.launch !== undefined || alone(entry) ? null : event;
+}
+
+/** A hook's marker, which plays nothing: it may stand between two copies. */
+function isMarker(entry: AnimationEntry): boolean {
+  return entry.durationMs <= 0 && entry.events.every((event) => event.type === "hookResolving");
+}
+
+/**
+ * R10186000: `WAVE_MIN` or more copies one source summons in a row play as the first landing and then one entry
+ * for all the rest, so six copies take the time of two. A copy is the same readable definition for the same
+ * player, into a lane of its own, answering the same cause (R8519000). No event moves: a marker between two of
+ * the rest is played where it stood, inside their entry. The entry is planned against the last copy's view, whose
+ * stand-ins (#8515) hold every earlier one's. `alone` names the entries that keep a beat of their own (a
+ * Legendary's or a Mythic's entrance, a set piece). Under reduced motion no entry has a length, so none joins.
+ */
+export function waveEntries(entries: readonly AnimationEntry[], alone: (entry: AnimationEntry) => boolean = () => false): AnimationEntry[] {
+  const out: AnimationEntry[] = [];
+  let i = 0;
+  while (i < entries.length) {
+    const first = entries[i];
+    if (first === undefined) break;
+    out.push(first);
+    i += 1;
+    const landing = waveLanding(first, alone);
+    if (landing === null) continue;
+    const lanes = new Set([landing.lane]);
+    const at: number[] = [];
+    for (let j = i; j < entries.length; j += 1) {
+      const next = entries[j];
+      if (next === undefined || isMarker(next)) continue;
+      const copy = waveLanding(next, alone);
+      if (copy === null || lanes.has(copy.lane) || next.cause?.key !== first.cause?.key) break;
+      if (copy.defId !== landing.defId || copy.player !== landing.player || copy.sourceId !== landing.sourceId) break;
+      lanes.add(copy.lane);
+      at.push(j);
+    }
+    const [from, to] = [at[0], at.at(-1)];
+    if (from === undefined || to === undefined || at.length + 1 < WAVE_MIN) continue;
+    out.push(...entries.slice(i, from), landTogether(entries.slice(from, to + 1), at.length));
+    i = to + 1;
+  }
+  return out;
+}
+
+/** R10186000: `run` as one entry: a wave's `count` copies after the first, and the markers between them. */
+function landTogether(run: readonly AnimationEntry[], count: number): AnimationEntry {
+  const [head, last] = [run[0], run.at(-1)];
+  if (head === undefined || last === undefined) throw new Error("a wave has copies");
+  const frames = new Map(run.flatMap((entry) => [...entry.frames]));
+  const causes = run.flatMap((entry) => (entry.cause === undefined ? [] : [entry.cause]));
+  return {
+    ...head,
+    events: run.flatMap((entry) => entry.events),
+    frames,
+    view: last.view,
+    ...(last.landed === undefined ? {} : { landed: last.landed }),
+    ...(head.cause === undefined
+      ? {}
+      : { cause: { ...head.cause, targets: causes.flatMap((cause) => cause.targets), links: causes.flatMap((cause) => cause.links) } }),
+    wave: { count, zones: [...frames.keys()] },
+  };
+}
+
 /* ----- R2722001, R2722002: a Legendary's or a Mythic's entrance, and a Mythic's takeover ----- */
 
 /**
@@ -1502,6 +1594,13 @@ function ownBeat(entry: AnimationEntry, claim: SetPieceClaim | null, opts: { big
   return { ...entry, setPiece: { key: claim.key, holdMs }, durationMs: entry.durationMs + holdMs + landMs };
 }
 
+/** R2722001: the entrance a card of this public rarity (a token's printed one) makes, or null. */
+function entranceTierOf(info: ReturnType<EntranceResolver>): EntryEntrance["tier"] | null {
+  const rarity = info?.printedRarity ?? info?.rarity;
+  if (rarity === "Mythic") return "mythic";
+  return rarity === "Legendary" ? "legendary" : null;
+}
+
 function isTrapType(type: CardType): boolean {
   return type === "Trap" || type === "Field Trap";
 }
@@ -1556,10 +1655,9 @@ export function entranceEntries(
       if (card === null || (event.type !== "cardPlayed" && opts.seen.has(card.instanceId))) continue;
       const info = resolve(card.defId);
       if (info === null) continue;
-      const rarity = info.printedRarity ?? info.rarity;
-      if (rarity !== "Legendary" && rarity !== "Mythic") continue;
+      const tier = entranceTierOf(info);
+      if (tier === null) continue;
       opts.seen.add(card.instanceId);
-      const tier = rarity === "Mythic" ? "mythic" : "legendary";
       // A played Unit lands in the zone its own summoned names in the same entry: the entrance centres there.
       // R3389000: so does a Field Spell landing face up in its backrow zone (R3332000), never one set face down.
       const field = info.type === "Field Spell";
@@ -2445,7 +2543,13 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       // R8519000: a fight played against a clock (R9261000) marks its causes and waits for none.
       const beats = live.maxBatchMs === undefined;
       const planned = chain === null ? read : causeEntries(read, events, chain, { speed: settings.speed, beats, latest: context?.latest });
-      const slammed = live.slamOf === undefined ? planned : slamEntries(planned, live.slamOf, reduced);
+      const claimOf: SetPieceClaimer = (entry) => live.setPieceOf?.(entry) ?? takeoverClaim(entry);
+      // R10186000: copies land together, but a Legendary's, a Mythic's and a set piece's keep their own beat; a
+      // fight played against a clock (R9261000, Battlegrounds') keeps its landings as they were.
+      const alone = (entry: AnimationEntry): boolean =>
+        claimOf(entry) !== null || entry.events.some((event) => event.type === "summoned" && entranceTierOf(live.entranceOf?.(event.defId) ?? null) !== null);
+      const waved = beats ? waveEntries(planned, alone) : planned;
+      const slammed = live.slamOf === undefined ? waved : slamEntries(waved, live.slamOf, reduced);
       const scaled = slammed.map((entry) => ({
         ...entry,
         // R8519000: a cast that is a beat holds the beat's time, which has the speed in it, and holds it under reduced motion too (R8519003).
@@ -2455,7 +2559,6 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       const riffled = riffleEntries(scaled, { reduced: quiet, speed: settings.speed });
       const entranced = live.entranceOf === undefined ? riffled : entranceEntries(riffled, live.entranceOf, { seen: entered });
       // R2785000: the action's set piece, if any entry is one; none on a silent board, reduced or with the effects off.
-      const claimOf: SetPieceClaimer = (entry) => live.setPieceOf?.(entry) ?? takeoverClaim(entry);
       const pieced =
         options.setPieces === false
           ? entranced

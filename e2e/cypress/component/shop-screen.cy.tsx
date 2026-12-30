@@ -9,10 +9,12 @@ import {
   cosmeticPacksInfo,
   openedCosmeticPack,
   ownedCosmeticsOf,
+  shopInfo,
   tokenBars,
   walletInfo,
 } from "../../../apps/web/src/shop/fixtures.ts";
 import { packsInfo } from "../../../apps/web/src/packs/fixtures.ts";
+import type { BoughtCosmeticsResponse } from "../../../apps/web/src/net/api.ts";
 import { packTestid } from "../../../apps/web/src/packs/packs.ts";
 import ShopRoute, { shopRouteTestid } from "../../../apps/web/src/routes/shop.tsx";
 import { grantTestid } from "../../../apps/web/src/economy/GrantReveal.tsx";
@@ -84,6 +86,13 @@ const HUD_MAX_SHARE = 0.1;
 /** The storefront's top bar: BackLink's `nav.screen-nav` (routes/nav.tsx), with Back, the title, the badge and the Jlore pill. */
 const TOP_BAR = `${byTestid(SHOP_STOREFRONT)} > nav.screen-nav`;
 
+/** Gary's bundle bought whole, at the fixture's price. */
+function boughtBundle(): BoughtCosmeticsResponse {
+  const { jlore, bundles } = shopInfo();
+  const { pieces, price } = bundles[0]!;
+  return { granted: pieces.map((piece) => piece.cosmeticId), jlore: jlore - price };
+}
+
 /** Answers each read the screen makes; other requests go on to the network. */
 function serveFixtures(over: { wallet?: unknown; buy?: unknown; shardFull?: boolean } = {}): void {
   const bodies: Record<string, unknown> = {
@@ -94,6 +103,8 @@ function serveFixtures(over: { wallet?: unknown; buy?: unknown; shardFull?: bool
     "/api/cosmetics": ownedCosmeticsOf(),
     "/api/cosmetic-packs": over.shardFull === true ? cosmeticPacksFull() : cosmeticPacksInfo(),
     "/api/cosmetic-packs/open": openedCosmeticPack(),
+    "/api/shop": shopInfo(),
+    "/api/shop/bundle": boughtBundle(),
   };
   if (over.buy !== undefined) bodies["/api/packs/buy"] = over.buy;
   cy.window({ log: false }).then((win) => {
@@ -724,5 +735,85 @@ describe("R9598000 the Shop in a longer language", () => {
       cy.get(byTestid(SHOP_ASK)).should("exist");
       holds("ask", byTestid(SHOP_ASK));
     });
+  }
+});
+
+/** R10042001, R10042002: Featured, read, with the cosmetics under the pack. */
+function mountOffers(viewport: { width: number; height: number }, account: string): void {
+  cy.viewport(viewport.width, viewport.height);
+  serveFixtures({ wallet: { jlore: shopInfo().jlore } });
+  cy.mount(<ShopRoute token={account} />);
+  waitForFeatured();
+  cy.get(byTestid(shopTestid.featuredCosmetics)).should("exist");
+}
+
+/** Every offer's picture drawn: a hero's waits for the engine's package. */
+function offerArtDrawn(): void {
+  cy.get(`${byTestid(shopTestid.offer("portrait-yile"))} .shop-offer__art img, ${byTestid(shopTestid.offer("portrait-yile"))} .shop-offer__art svg`).should("exist");
+}
+
+describe("R10042001 the featured cosmetics and the hero bundles", () => {
+  for (const viewport of GRID_VIEWPORTS) {
+    const size = `${String(viewport.width)}x${String(viewport.height)}`;
+    const device = viewport.width <= 600 ? "phone" : "desktop";
+
+    it(`R10042001 every tile fits and is read whole at ${size}`, () => {
+      mountOffers(viewport, `token-offers-${device}`);
+      offerArtDrawn();
+      settledCabinet();
+      expectNoHorizontalOverflow(viewport);
+      cy.get(".shop-offer").should(($tiles) => {
+        for (const tile of Array.from($tiles)) {
+          const box = tile.getBoundingClientRect();
+          for (const part of Array.from(tile.querySelectorAll("[class*='shop-offer__'], .shop-bundle__art"))) {
+            const inside = part.getBoundingClientRect();
+            const what = `${part.className.toString()} in ${tile.dataset["testid"] ?? "a tile"}`;
+            expect(inside.left, `${what}, left`).to.be.at.least(box.left - EDGE_TOLERANCE_PX);
+            expect(inside.right, `${what}, right`).to.be.at.most(box.right + EDGE_TOLERANCE_PX);
+            expect(inside.bottom, `${what}, bottom`).to.be.at.most(box.bottom + EDGE_TOLERANCE_PX);
+          }
+        }
+      });
+      cy.get(byTestid(shopTestid.featuredCosmetics)).scrollIntoView();
+      evidenceShot(`shop-cosmetics/${device}-featured`, { capture: "viewport" });
+      cy.get(byTestid(shopTestid.bundles)).scrollIntoView();
+      evidenceShot(`shop-cosmetics/${device}-bundles`, { capture: "viewport" });
+    });
+
+    it(`R10042002 a bundle is looked at, then bought, at ${size}`, () => {
+      mountOffers(viewport, `token-bundle-${device}`);
+      cy.get(byTestid(shopTestid.offer("bundle-gary"))).click();
+      cy.get(byTestid(shopTestid.offerDetail)).should("be.visible");
+      expectNoHorizontalOverflow(viewport);
+      cy.get(byTestid(shopTestid.offerBuy)).scrollIntoView().should("be.visible");
+      cy.get(byTestid(shopTestid.offerPiece("portrait-gary"))).scrollIntoView();
+      evidenceShot(`shop-cosmetics/${device}-bundle-hero`, { capture: "viewport" });
+      cy.get(byTestid(shopTestid.offerPiece("frame-ink"))).click();
+      evidenceShot(`shop-cosmetics/${device}-bundle-frame`, { capture: "viewport" });
+      cy.get(byTestid(shopTestid.offerBuy)).click();
+      cy.get(byTestid(shopTestid.offerConfirm)).click();
+      cy.get(byTestid(grantTestid.scene)).should("exist");
+      skipGrantScene();
+      cy.get(byTestid(shopTestid.offerDetail)).should("not.exist");
+    });
+  }
+
+  if (SHOTS) {
+    for (const viewport of GRID_VIEWPORTS) {
+      const device = viewport.width <= 600 ? "phone" : "desktop";
+      it(`R10042000 pictures of the cosmetic pack for sale and a featured emote on a ${device}`, () => {
+        mountOffers(viewport, `token-offer-shots-${device}`);
+        cy.get(byTestid(shopTestid.offer("emote-crown"))).click();
+        cy.get(byTestid(shopTestid.offerDetail)).should("be.visible");
+        evidenceShot(`shop-cosmetics/${device}-emote`, { capture: "viewport" });
+        cy.get("body").type("{esc}");
+        openCategory(SHOP_CATEGORY_COSMETICS);
+        cy.get(byTestid(shopTestid.tile("cosmetic"))).should("exist");
+        evidenceShot(`shop-cosmetics/${device}-cosmetics-tab`, { capture: "viewport" });
+        cy.get(byTestid(shopTestid.tile("cosmetic"))).click();
+        cy.get(byTestid(SHOP_DETAIL)).should("exist");
+        evidenceShot(`shop-cosmetics/${device}-cosmetic-pack`, { capture: "viewport" });
+      });
+    }
   }
 });

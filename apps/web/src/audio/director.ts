@@ -230,8 +230,8 @@ export function createSoundDirector(
     return owed.some((item) => item.event === event);
   }
 
-  /** Voices `items` as one burst; `offsetMs` (a set piece's hold) delays all of it. */
-  function flush(items: readonly Owed[], offsetMs = 0): void {
+  /** Voices `items` as one burst; `offsetMs` (a set piece's hold) delays all of it, and without `speaks` no line is said. */
+  function flush(items: readonly Owed[], offsetMs = 0, speaks = true): void {
     const effects: SoundCue[] = [];
     let endCue: SoundCue | null = null;
     // R3497000: the viewer's own turn-start cue, kept like the game-over sting.
@@ -282,7 +282,7 @@ export function createSoundDirector(
     });
 
     if (cardEffect !== null) send(cardEffect, offsetMs + cardEffect.delayMs);
-    if (line !== null) send(line, offsetMs + line.delayMs);
+    if (line !== null && speaks) send(line, offsetMs + line.delayMs);
   }
 
   return {
@@ -333,6 +333,7 @@ export function createSoundDirector(
       if (
         entry.sweep !== undefined ||
         entry.merged !== undefined ||
+        entry.wave !== undefined ||
         entry.zone !== undefined ||
         entry.wipe !== undefined ||
         entry.fuse !== undefined ||
@@ -350,7 +351,8 @@ export function createSoundDirector(
           if (view === null) continue;
           items.push({ event, view });
         }
-        flush(items, entry.setPiece?.holdMs ?? 0);
+        // R10186000: a wave is one thud, and its card's line was said with the first copy, an entry before.
+        flush(items, entry.setPiece?.holdMs ?? 0, entry.wave === undefined);
         return;
       }
 

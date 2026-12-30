@@ -41,6 +41,8 @@ pub enum Locale {
     Vi,
     #[serde(rename = "tr")]
     Tr,
+    #[serde(rename = "ja")]
+    Ja,
     #[serde(rename = "fr")]
     Fr,
 }
