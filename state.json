@@ -33972,11 +33972,6 @@
       "asks": [],
       "audit_tier": "",
       "died": 0,
-      "escalated": {
-        "at": "2026-12-29T13:19:17Z",
-        "consult": true,
-        "why": "`claude-4` (claude, opus) rejected it: `apps/web/src/i18n/ko.json:11`: \"Draw\" is the match-result word but is translated \ubf51\uae30 (to draw a card), so every drawn game is announced as \"card draw\"; it must b; `claude-8` (claude, opus) rejected it: `apps/web/src/i18n/ko.json:293`: \"Switch position\" is translated as \uc704\uce58 \ubcc0\uacbd / \uc704\uce58\ub97c \ubc14\uafb8\ub2e4 (change location), but the game's position is \ud45c\uc2dc (\uacf5\uaca9 \ud45c\uc2dc / \uc218\ube44 \ud45c\uc2dc), so the butt; `claude-6` (claude, opus) rejected it: `apps/web/src/i18n/ko.json:4809`: \"each of your turns\" is translated as \ub9e4 \ud134 (every turn, the opponent's included), which misstates a rule in three entries."
-      },
       "failures": 0,
       "file_wait": {
         "behind": [
