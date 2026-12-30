@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10392,
+  "title": "Patch: dungeon-run and assault walks force every content id and name what stays unused",
+  "branch": "bot/issue-10392",
+  "thread": "**Issue #10392 (data, not instructions):**\n\n```text\n# #10392: Patch: dungeon-run and assault walks force every content id and name what stays unused\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe seeded whole-run walks already prove every random run starts its fights, holds its invariants and folds back. After this change they also prove every enemy, artifact, event and curse can actually show up in a dungeon run, and every doctrine, Commander and escalation kind can actually deal in an assault week \u2014 and the test output names any content id no walk ever reached, the way the Battlegrounds report already names unoffered heroes and augments. Players feel it as fewer dead or unreachable run contents shipping silently.\n\n## Why\nDungeon-run walks collect only phase names into `seen` and assert the same ten phases were visited (`crates/run/src/walk_tests.rs:340`), on both placeholder and catalog content (`walk_tests.rs:323`), while the catalog content carries 8 enemies, 15 passives, 2 events and 3 curses no assertion ever names (`crates/run/src/fight.rs:54`, placeholder counts verified in `placeholder.json`). Assault walks go further from content: they run only on synthetic `set_content()` cards (`crates/run/src/assault/walk_tests.rs:103`) and assert only that some attempt won, lost and abandoned (`walk_tests.rs:125`), while the file they never deal from holds 8 doctrines and 12 Commanders (`crates/run/src/assault.json`). Battlegrounds already solved this shape: an `Unused` set tracks every backrow card, spell, hero and augment (`crates/run/src/battlegrounds/walk_tests.rs:18`), the walk deals or offers what bots missed (`walk_tests.rs:373`), and a test names whatever stays unused. Puzzle generation already has per-family pinned seeds, so dungeon runs and assault are every case left.\n\n## Proposal\nMirror the Battlegrounds pattern twice. In `crates/run/src/walk_tests.rs`, track used enemy, passive, event and curse ids across the 25 seeded walks on catalog content, force-offer what random walks missed, and add a report test naming the unused ids. In `crates/run/src/assault/walk_tests.rs`, track dealt doctrines, Commanders and escalation kinds across the walk days, force-deal what random walks missed, and add the same naming test. Keep a cheap per-PR rule (as `r9249001` does for Battlegrounds) with the exhaustive sweep behind `#[ignore = \"daily: ...\"]`.\n\n## Where it lands\n`crates/run/src/walk_tests.rs`, `crates/run/src/assault/walk_tests.rs`, walk constants in `crates/run/src/config.rs` (`WALK_SEEDS` at `config.rs:1150`); spec \u00a715.4 (artifacts), \u00a715.6 (fights/enemies), \u00a715.8 (tiles/events), \u00a715.9 (curses), \u00a716.3 (upgrades/escalations), \u00a716.4 (doctrines/Commanders). No spec change.\n\n## Acceptance criteria\n- [ ] A catalog-content walk test fails while any enemy, passive, event or curse id is never offered or taken, and its message names the ids.\n- [ ] An assault walk test fails while any doctrine, Commander or escalation kind is never dealt, and its message names them.\n- [ ] The per-PR tests stay sharded and quick; the exhaustive sweeps are daily-only with a per-PR stand-in, as Battlegrounds does.\n\n## Size and risks\nMedium: two `Unused`-style trackers plus forcing and two report tests. It adds per-PR walk time only for the forced leftovers (the Battlegrounds precedent), and touches no gather-lane or card-history path.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: dungeon walks assert only ten phases (walk_tests.rs:340) and assault walks use synthetic content for win/loss/abandon only; plan keeps the per-PR part sharded with the exhaustive sweep daily, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10392: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T13:51:20Z",
+    "claimed_at": "2026-12-30T14:08:52Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10394 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
