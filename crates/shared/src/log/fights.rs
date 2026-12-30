@@ -87,17 +87,17 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             target_id,
             amount,
             ..
-        } => s(
-            "{pool} prevented {amount} damage to {target}",
-            vec![
-                (
-                    "pool",
-                    capitalised(w, &names.instance(instance_id, Some("a card"))).into(),
-                ),
-                ("amount", (*amount).into()),
-                ("target", names.instance(target_id, None).into()),
-            ],
-        ),
+        } => {
+            let pool = capitalised(w, &names.instance(instance_id, Some("a card")));
+            s(
+                "{pool} prevented {amount} damage to {target}",
+                vec![
+                    ("pool", pool.into()),
+                    ("amount", (*amount).into()),
+                    ("target", names.instance(target_id, None).into()),
+                ],
+            )
+        }
         // Every blow here is one "in combat".
         GameEvent::Damage { combat: true, .. } | GameEvent::DamageAbsorbed { combat: true, .. } => {
             return lines::describe(names, &off_combat(event), aims);
@@ -115,16 +115,16 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             attacker_id,
             target_id,
             ..
-        } => s(
-            "{attacker} attacked {target}",
-            vec![
-                (
-                    "attacker",
-                    capitalised(w, &names.instance(attacker_id, None)).into(),
-                ),
-                ("target", names.instance(target_id, None).into()),
-            ],
-        ),
+        } => {
+            let attacker = capitalised(w, &names.instance(attacker_id, None));
+            s(
+                "{attacker} attacked {target}",
+                vec![
+                    ("attacker", attacker.into()),
+                    ("target", names.instance(target_id, None).into()),
+                ],
+            )
+        }
         _ => return lines::describe(names, event, aims),
     };
     Some(line)

@@ -800,7 +800,7 @@ fn r10317000_a_fights_boards_show_nothing_of_the_card_game_alone() {
         .collect();
     assert!(carriers.len() > 2, "cards with such a keyword");
     for def in carriers {
-        let ours = side(vec![printed(&def.id, 1), unit(2, 1, 9, &[]), unit(3, 1, 9, &[])]);
+        let ours = side(vec![printed(&def.id, 1), unit(4, 1, 9, &[]), unit(5, 1, 9, &[])]);
         let theirs = behind(vec![unit(3, 1, 9, &[])], &[FALSE_POSITIVE]);
         for seat in PLAYER_IDS {
             let replay = replay_combat(&input("shown", ours.clone(), theirs.clone()), seat).expect("a fight");
