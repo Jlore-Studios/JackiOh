@@ -6824,6 +6824,11 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "muse-3",
+      "paused": {
+        "at": "2026-12-30T01:43:40Z",
+        "interrupt": "usage",
+        "provider": "claude-7"
+      },
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
@@ -6831,14 +6836,14 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "",
+      "round_tier": "medium",
       "run_id": "52636737815",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
       "started_at": "2026-12-29T23:27:00Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "claude",
