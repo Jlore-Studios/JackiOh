@@ -35120,12 +35120,14 @@
           10205,
           9604,
           9612,
-          9614
+          9614,
+          10304
         ],
         "building": [
           9604,
           9612,
-          9614
+          9614,
+          10304
         ],
         "ends": "2026-12-30T08:42:55Z",
         "paths": [
@@ -35136,7 +35138,11 @@
           "apps/web/index.html",
           "apps/web/src/static-pages.test.ts",
           "docs/i18n.md",
-          "crates/tools/tests/language_data/mod.rs"
+          "crates/tools/tests/language_data/mod.rs",
+          "crates/cards/languages/ko.yaml",
+          "crates/cards/languages/ko.json",
+          "apps/web/src/i18n/ko.json",
+          "apps/web/src/i18n/senses.test.ts"
         ],
         "since": "2026-12-30T06:42:55Z"
       },
