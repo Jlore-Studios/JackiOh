@@ -14320,6 +14320,13 @@
         "tiers": {}
       }
     },
+    "10471": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-30T20:37:10Z",
+      "issue": 10466,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
