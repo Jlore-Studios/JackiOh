@@ -10983,11 +10983,6 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "paused": {
-        "at": "2026-12-30T20:39:19Z",
-        "interrupt": "usage",
-        "provider": "claude-8"
-      },
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
