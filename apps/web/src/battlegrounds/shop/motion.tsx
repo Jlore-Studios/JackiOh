@@ -37,6 +37,21 @@ function areaOf(card: Element): Area {
 function copyOf(card: HTMLElement): HTMLElement {
   const copy = card.cloneNode(true) as HTMLElement;
   for (const node of copy.querySelectorAll(".bg-card__press, .bg-kept")) node.remove();
+  // #10444: the phone portrait badge's "+n" is a live button on the card; its flight copy draws
+  // inside the `aria-hidden` stage, which must hold no button (axe `aria-hidden-focus`). Keep the
+  // count as the face's plain mark, as the ghost does (`TableBadges foldOpens={false}`).
+  for (const node of copy.querySelectorAll("button.cf-kw-more")) {
+    const mark = document.createElement("span");
+    mark.className = node.className;
+    mark.textContent = node.textContent;
+    const words = node.getAttribute("aria-label") ?? node.getAttribute("title");
+    if (words !== null) {
+      mark.setAttribute("role", "img");
+      mark.setAttribute("aria-label", words);
+      mark.setAttribute("title", words);
+    }
+    node.replaceWith(mark);
+  }
   for (const node of [copy, ...copy.querySelectorAll<HTMLElement>("[data-testid]")]) node.removeAttribute("data-testid");
   for (const name of ["data-uid", "data-bg-drag", "data-legal", "data-selected", "data-completes", "data-fused"]) copy.removeAttribute(name);
   return copy;

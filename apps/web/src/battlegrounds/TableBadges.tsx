@@ -6,6 +6,8 @@
 // table portrait is always tiny, so there is no room to measure for. Its caller (`BgCard`,
 // `WatchedShop`'s card, the drag ghost) renders it only on the phone portrait layout, as a sibling of
 // the `aria-hidden` face span inside the card's own box; everywhere else the chips stay on the face.
+// The drag ghost passes `foldOpens={false}` so its "+n" is a plain mark like the face's: the ghost
+// draws inside an `aria-hidden` subtree that must hold no button (axe `aria-hidden-focus`).
 
 import type { ReactElement } from "react";
 
@@ -20,7 +22,7 @@ import type { FaceModel } from "../cards/index.ts";
 
 import "./tableBadges.css";
 
-export default function TableBadges({ face }: { face: FaceModel }): ReactElement | null {
+export default function TableBadges({ face, foldOpens = true }: { face: FaceModel; foldOpens?: boolean }): ReactElement | null {
   // The Unit the table face draws this from (`TableFace.tsx`) wears no Armor, so the split is the
   // face's own: what it would draw as chips, and what it would fold.
   const { shown, folded } = keywordChips(face.keywords, 0);
@@ -48,7 +50,14 @@ export default function TableBadges({ face }: { face: FaceModel }): ReactElement
               {"n" in keyword && keyword.n !== undefined ? ` ${formatNumber(keyword.n)}` : ""}
             </span>
           ))}
-          {folded.length > 0 && <FoldedKeywords words={folded.map(wordsOf)} join={face.keywordJoin} />}
+          {folded.length > 0 &&
+            (foldOpens ? (
+              <FoldedKeywords words={folded.map(wordsOf)} join={face.keywordJoin} />
+            ) : (
+              <span className="cf-kw-more" role="img" aria-label={folded.map(wordsOf).join(face.keywordJoin)} title={folded.map(wordsOf).join(face.keywordJoin)}>
+                +{formatNumber(folded.length)}
+              </span>
+            ))}
         </span>
       )}
     </span>

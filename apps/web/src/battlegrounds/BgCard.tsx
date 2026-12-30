@@ -154,6 +154,8 @@ export function HeldCard({ card, table, own }: { card: BgCardView; table: boolea
   const wear = useSeatLoadout(own ? seat : null);
   const face = bgFace(card, locale);
   // #10444: the drag ghost draws the same portrait path, badge beside the face as on the table.
+  // Its "+n" stays a plain mark (`foldOpens={false}`, as the face's): the ghost draws inside
+  // `BgDrag`'s `aria-hidden` subtree, which must hold no button (axe `aria-hidden-focus`).
   const portrait = usePhonePortrait();
   const badged = table && face !== null && portrait;
   return (
@@ -162,7 +164,7 @@ export function HeldCard({ card, table, own }: { card: BgCardView; table: boolea
         <span className="bg-card__face">
           {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={!own} /> : <CardFace face={face} />}
         </span>
-        {badged && face !== null ? <TableBadges face={face} /> : null}
+        {badged && face !== null ? <TableBadges face={face} foldOpens={false} /> : null}
       </div>
     </TheirCopy>
   );
