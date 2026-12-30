@@ -9998,7 +9998,7 @@
       "failures": 0,
       "feedback_since": "2026-12-30T03:25:10Z",
       "forced": false,
-      "interruptions": 0,
+      "interruptions": 1,
       "issue": 10043,
       "kind": "revise",
       "live": "resolving",
