@@ -34198,7 +34198,7 @@
       "question": "",
       "queued_at": "2026-12-29T13:19:27Z",
       "requested_by": "MaxGoetzmann",
-      "round_tier": "",
+      "round_tier": "strong",
       "run_id": "52639852877",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T23:47:34Z",
@@ -34206,7 +34206,7 @@
       "strike_log": [],
       "strikes": 0,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 2,
       "waiting_comment": 8202975349
     },
     "9610": {
