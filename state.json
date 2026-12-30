@@ -11473,60 +11473,32 @@
     "10384": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-30T11:37:23Z",
+      "feedback_since": "2026-12-30T13:25:58Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9673,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "False Vacuum (vaingloriousplus-t-false-vacuum), both faces, tells the player to add copies of False Vacuum itself instead of copies of Anomaly Found!.",
-          "evidence": "English: 'Cast Anomaly Found!, then add {copies} more of it to your hand.' French: 'Lance Anomalie D\u00e9tect\u00e9e !, puis ajoute {copies|copie de plus|copies de plus} de cette carte \u00e0 ta main.' Everywhere else in this file 'cette carte' translates 'this'. crates/cards/src/scripts/vainglorious_plus/t_false_vacuum.rs adds ANOMALY_FOUND. Fix: base 'puis ajoutes-en {copies|copie de plus|copies de plus} \u00e0 ta main.'; Radiant 'puis ajoutes-en {copies|copie Radieuse de plus|copies Radieuses de plus} \u00e0 ta main.' Re-run the export.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/fr.yaml:11454"
-        },
-        {
-          "claim": "Mimicked Shadowreaper (vainglorious-081-3), both faces, says the card just played gets its Activation back, not Shadowreaper.",
-          "evidence": "English: 'After you play a card, refresh this.' French: 'Apr\u00e8s que tu as jou\u00e9 une carte, l'Activation de celle-ci redevient disponible.' 'Celle-ci' refers to the nearest noun, 'une carte'; core-033 uses 'Apr\u00e8s avoir jou\u00e9 une carte, m\u00e9lange \u2026 de celle-ci' for exactly the played card. The script header of c081_3_mimicked_shadowreaper.rs says 'After each card its controller plays and resolves \u2026 it refreshes'. Fix: '\u2026 l'Activation de cette carte-ci' is still ambiguous, so write for example 'Son Activation redevient disponible apr\u00e8s que tu as jou\u00e9 une carte.' on both faces.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/fr.yaml:8405"
-        },
-        {
-          "claim": "Toxopid (stinkyscapeplus-121), base face, reads as summoning the Legs on each side of the field, which doubles the count.",
-          "evidence": "English: 'Summon {legs} in random zones on either side of the field'. French: 'dans des zones au hasard de chaque c\u00f4t\u00e9 du plateau' ('on each side'). The same file uses 'de chaque c\u00f4t\u00e9 de cette carte' for 'on each side of this' (vainglorious-116). Spec 8.12 row 121 says 3 Legs in N zones drawn from both sides together, and the script's test asserts 'three Legs'. Fix: 'dans des zones au hasard, d'un c\u00f4t\u00e9 ou de l'autre du plateau'. The Radiant face is right.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/fr.yaml:5960"
-        },
-        {
-          "claim": "Mid Mobile Loser (vainglorious-004-3), both faces, says you gain only Glory (or the coin), not whichever of ICE or Glory came up.",
-          "evidence": "English: 'Heads, spend ICE on the game; tails, spend Glory. Gain it.' French: 'Face, d\u00e9pense de l'ICE dans le jeu ; pile, d\u00e9pense de la Gloire. Gagne-la.' The feminine 'la' can agree only with 'la Gloire' or 'une pi\u00e8ce'. The script adds ICE on heads and GLORY on tails. Fix: replace 'Gagne-la.' with 'Gagne la carte d\u00e9pens\u00e9e.' or 'Gagne la carte correspondante.' on both faces.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/fr.yaml:7897"
-        },
-        {
-          "claim": "Interface sentences name cards differently from the cards, though the PR says card names inside sentences match and docs/i18n.md requires one name everywhere.",
-          "evidence": "Worker is 'Ouvrier' on its card (infiniteassault-078-1) and on the Battlegrounds faces, but the new lines 6511, 6512, 6587 and 6588 say 'Travailleur(s)', so the same Trap uses two names for one Unit. Contraption is 'Machin-Chose' (vainglorious-116), but its five prompts ('Contraption: Discover a Spell', '\u2026a Radiant Spell', '\u2026a Trap', '\u2026a Radiant Trap', '\u2026fuse it with\u2026') say 'Engin :'. Felinor Fiender is 'Amateur de F\u00e9linors' (core-092), but its emote on line 6344 is 'Le bond de l'Obs\u00e9d\u00e9'. Fix: use Ouvrier(s), 'Machin-Chose :' and 'Le bond de l'Amateur'.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/fr.json:6511"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
+      "question": "",
       "queued_at": "2026-12-30T13:24:46Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52759475504",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-30T13:25:58Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
