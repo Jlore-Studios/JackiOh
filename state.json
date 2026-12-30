@@ -9274,6 +9274,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "0ff64f044da5c3b621078859733999f1bd0ad5b0"
       },
+      "closed_at": "2026-12-30T05:55:08Z",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
@@ -9286,6 +9287,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-1",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
