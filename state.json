@@ -70920,6 +70920,10 @@
       "10333": {
         "at": "2026-12-30T09:09:23Z",
         "why": "Confirmed on main: the I34 doc limits cause checks to the played path (invariants.rs:113), branch_state_findings (invariants.rs:1171) never calls cause_findings, and the I14 path already captures each branch record and builds its log (invariants.rs:5012-5015)."
+      },
+      "10334": {
+        "at": "2026-12-30T09:09:30Z",
+        "why": "Confirmed: assert_whole (testing.rs:245) runs after every walk step (walk_tests.rs:109) but the sim's play loop (battlegrounds.rs:547) never calls it; the plan must skip --gift games whose cards bypass the pool."
       }
     },
     "auto_approved": [
