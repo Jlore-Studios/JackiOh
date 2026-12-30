@@ -1,7 +1,8 @@
 // #3347: cards that move like cards, through the real board in a browser: a card played from the hand
 // flies to its tile (the effects layer's stand-in, turned toward it), the deck riffles when it is
 // shuffled, the opening hand is dealt a card at a time, and a dragged card leans with its speed. R10185000:
-// your drawn card is shown large on its way to your hand. All of
+// your drawn card is shown large on its way to your hand. R10186000: several copies of one card land as one
+// and then all the rest, and a win grays the board under the winner's own portrait. All of
 // it is client-side presentation keyed on public events and the player's own input, so apps/web's vitest
 // suite proves the numbers (game/opening.test.ts, game/drag/tilt.test.ts, test/ux/drag-layer.test.tsx,
 // game/animations.riffle.test.ts, game/unitCharge.test.ts); what only a browser can say is that each one draws, checked here at
@@ -45,6 +46,17 @@ const shuffled: GameEvent[] = [
 const DRAWN_CARD = "c98";
 const DRAW: GameEvent[] = [{ type: "drawn", player: "p1", instanceId: DRAWN_CARD, defId: "core-055" }];
 const REVEAL = '[data-testid="draw-reveal"]';
+
+/** R10186000: three copies one card summons into the opponent's open lanes. */
+const COPIES: GameEvent[] = [1, 2, 3].map((lane) => ({
+  type: "summoned",
+  player: "p2",
+  instanceId: `w${String(lane)}`,
+  defId: "core-004",
+  row: "units",
+  lane,
+  sourceId: "u10",
+}));
 
 const slowly = (): void => {
   // At the slowest effects speed each motion outlasts the command queue, so a capture lands mid-flight.
@@ -232,6 +244,45 @@ describe("#3347 cards that move like cards, in a real browser", () => {
       cy.get(REVEAL).should("not.exist");
       cy.get(`[data-testid="hand-card-${DRAWN_CARD}"]`).should("be.visible");
       cy.get("[data-draw-reveal]").should("not.exist");
+    });
+
+    it(`R10186000 a wave of copies lands together at ${size}`, () => {
+      cy.viewport(w, h);
+      cy.then(slowly);
+      const before = fullBoardView();
+      before.opponent.units = [null, null, null, null, before.opponent.units[4] ?? null];
+      mount(before, withEvents(before, COPIES));
+      // The first copy flies in alone, then both the others at once, each to its own zone.
+      cy.get(`${GAME} .fx-hold`).should("have.length", 1);
+      cy.get(`${GAME} [data-testid="zone-opponent-units-2"][data-animating="summoned"]`).should("exist");
+      cy.get(`${GAME} [data-testid="zone-opponent-units-3"][data-animating="summoned"]`).should("exist");
+      evidenceShot(`card-motion-wave-${size}`, { capture: "viewport", overwrite: true });
+    });
+
+    it(`R10186000 the win panel fits at ${size}`, () => {
+      cy.viewport(w, h);
+      mount({ ...fullBoardView(), result: { winner: "p1", reason: "hero-death" } });
+      cy.get('[data-testid="result-overlay"]').should("have.attr", "data-revealed", "true").and("have.attr", "data-outcome", "win");
+      cy.get('[data-testid="result-winner"]').should("be.visible");
+      cy.get('[data-testid="result-overlay"]').should(($panel) => {
+        const box = $panel[0]?.getBoundingClientRect();
+        if (box === undefined) throw new Error("no panel");
+        expect(box.left, "inside the left edge").to.be.at.least(0);
+        expect(box.right, "inside the right edge").to.be.at.most(w);
+        expect(box.top, "inside the top edge").to.be.at.least(0);
+        expect(box.bottom, "inside the bottom edge").to.be.at.most(h);
+      });
+      cy.get('[data-testid="result-view-board"]').should("be.visible");
+      cy.window().then((win) => {
+        const scrim = win.document.querySelector(".result-scrim");
+        if (scrim === null) throw new Error("no scrim");
+        const filter = win.getComputedStyle(scrim).backdropFilter;
+        expect(filter, "the board is gray").to.contain("grayscale");
+        expect(filter.includes("blur"), "out of focus only where there is room").to.equal(w >= 601);
+      });
+      evidenceShot(`card-motion-win-${size}`, { capture: "viewport", overwrite: true });
+      cy.get('[data-testid="result-view-board"]').click();
+      cy.get(".result-scrim").should("not.exist");
     });
 
     it(`#3347 a dragged card leans with its speed at ${size}`, () => {

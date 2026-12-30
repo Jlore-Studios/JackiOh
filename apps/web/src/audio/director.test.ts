@@ -25,7 +25,7 @@ import { loadSoundTables } from "./soundTablesLoader.ts";
 import { FakeClock, FakeFetch, fakeContextFactory, fakeSpeech, settle } from "./test/fakeAudio.ts";
 import { answerPrompts, devDeck, handDefId, playOf, realGame, type RealGame } from "./test/realGame.ts";
 import type { AudioEngine, CardAudioTable, CardHook, PlayableLineKind, PlaySfxOptions, SfxId, SfxParams, SoundSink } from "./types.ts";
-import { newEventsSince, planEntries, sameOccurrence, type AnimationEntry } from "../game/animations.ts";
+import { newEventsSince, planEntries, sameOccurrence, waveEntries, type AnimationEntry } from "../game/animations.ts";
 import { UNIT_CHARGE_MS } from "../game/damageFeel.ts";
 import { baseView, emptySide, unit, withEvents } from "../test/fixtures.ts";
 import { must } from "../test/stubServer.ts";
@@ -236,6 +236,22 @@ describe("B24 cues play when the runner starts an entry", () => {
 
     expect(sent(sink)).toEqual(["sfx:summon@0", `voice:core-004/play@${String(VOICE_DELAY_MS)}`]);
     expect(linesSent(sink)).toEqual([`core-004/play!${String(VOICE_PRIORITY.summon)}`]);
+  });
+
+  it("R10186000 a wave sounds one thud and at most one line", () => {
+    const { sink, director } = rig();
+    const copies = [1, 2, 3, 4].map((lane): GameEvent => ({ ...(summoned("core-004", `t${String(lane)}`) as Extract<GameEvent, { type: "summoned" }>), lane, sourceId: "maker" }));
+    const view = begin(director, copies);
+    const entries = waveEntries(entriesOf(view, view.events));
+    expect(entries.map((entry) => entry.wave?.count)).toEqual([undefined, 3]);
+
+    director.onEntryStart(must(entries[0], "the first copy"));
+    expect(sfxSent(sink).filter((cue) => cue.id === "summon")).toHaveLength(1);
+    expect(linesSent(sink)).toHaveLength(1);
+    director.onEntryStart(must(entries[1], "the wave"));
+    expect(sfxSent(sink).filter((cue) => cue.id === "summon"), "one more thud for the three").toHaveLength(2);
+    expect(linesSent(sink), "the wave says nothing more").toHaveLength(1);
+    expect(director.owedCount()).toBe(0);
   });
 
   it("B56 a played unit speaks once: its landing in the same entry, or a later one, adds no second line", () => {

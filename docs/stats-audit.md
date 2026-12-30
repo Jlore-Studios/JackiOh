@@ -94,6 +94,9 @@ What was drawn shows as an Output, a play or a board change; no outcome has a na
 | battlegrounds-059 | Freeze Ray |
 | battlegrounds-060 | Hit Job |
 | battlegrounds-061 | Surprise Audit |
+| battlegrounds-096 | Soul Mirror |
+| battlegrounds-097 | Plagiarized: Social Engineer |
+| battlegrounds-098 | Normalization Module |
 | classic-010 | Exile |
 | classic-022 | Mid Runner |
 | classic-035 | Prep |

@@ -7,11 +7,10 @@
 // rule 7): the server judges the hand and every spend. Until the account's ownership read answers nothing is drawn to press:
 // a saved hand with a collected emote would read as no pick, and a press would write over it.
 
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 
 import {
   DEALT_EMOJI_EMOTE_IDS,
-  DEFAULT_PORTRAIT,
   EMOJI_EMOTE_IDS,
   VOICE_EMOTE_IDS,
   isCollectedEmote,
@@ -20,7 +19,6 @@ import {
   type EmoteId,
 } from "@jackioh/shared";
 
-import { getAudioEngine } from "../audio/index.ts";
 import { INSPECT_KEY_SHORTCUT } from "../cards/index.ts";
 import { cosmeticName } from "../cards/cosmeticNames.ts";
 import { useOwnsAccountCosmetic, type Cosmetic } from "../cards/cosmetics.ts";
@@ -29,9 +27,7 @@ import { emoteCosmeticId, ownsEmote } from "../emotes/collected.ts";
 import { EmojiArt, EMOJI_LABEL } from "../emotes/EmojiArt.tsx";
 import { DEFAULT_EMOTE_HAND } from "../emotes/hand.ts";
 import { EMOTE_SLOTS, handInSlots, slotsOf, useEmoteSlots, writeEmoteSlots } from "../emotes/picked.ts";
-import { emoteShowInfo, playEmote } from "../emotes/play.ts";
-import type { EmoteShow as EmoteShowState } from "../emotes/session.ts";
-import { EmoteShow, VOICE_LABEL } from "../emotes/ui.tsx";
+import { VOICE_LABEL } from "../emotes/ui.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
@@ -40,6 +36,7 @@ import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { AccountCosmeticsRead } from "./AccountCosmeticsRead.tsx";
 import { collectionTestid as T } from "./collection.ts";
+import { EmotePicture, EmotePlay, usePlayedEmote } from "./CosmeticPreview.tsx";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import ItemPreview, { usePreviewHold } from "./ItemPreview.tsx";
 import TokenOffer, { offerTier, useHeldTokens, useShardBar } from "./TokenOffer.tsx";
@@ -129,31 +126,6 @@ function EmojiOption({
       />
     </li>
   );
-}
-
-/** The preview's sticker: still until Play shows it as a game does, with its sound. */
-function usePlayedEmote(emote: EmojiEmoteId | null): { show: EmoteShowState | null; play: () => void } {
-  const [show, setShow] = useState<EmoteShowState | null>(null);
-  const seq = useRef(0);
-  useEffect(() => {
-    if (show === null) return undefined;
-    const timer = window.setTimeout(() => {
-      setShow((now) => (now === show ? null : now));
-    }, Math.max(0, show.until - Date.now()));
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [show]);
-  return {
-    show: show !== null && show.emote === emote ? show : null,
-    play: () => {
-      if (emote === null) return;
-      seq.current += 1;
-      const info = emoteShowInfo(DEFAULT_PORTRAIT, emote);
-      setShow({ key: seq.current, emote, text: info.text, until: Date.now() + info.holdMs });
-      playEmote(getAudioEngine(), DEFAULT_PORTRAIT, emote);
-    },
-  };
 }
 
 type EmoteHandPickerProps = {
@@ -302,16 +274,10 @@ function HandPicker({ token = null, browse, unjudged = false }: EmoteHandPickerP
           name={labelOf(previewing)}
           rarity={shown?.rarity ?? "Free"}
           owned={shownOwned}
-          picture={
-            <span className="emote-hand__preview">
-              {played.show === null ? <EmojiArt emoji={previewing} /> : <EmoteShow key={played.show.key} show={played.show} />}
-            </span>
-          }
+          picture={<EmotePicture emote={previewing} show={played.show} />}
           controls={
             <>
-              <button type="button" className="button-secondary emote-hand__play" data-testid={T.emotePlay} onClick={played.play}>
-                {t("Play the emote")}
-              </button>
+              <EmotePlay onPlay={played.play} />
               {shown === null ? null : (
                 <p className="collection-preview__meta" data-testid={T.emoteEarn}>
                   {earnWords(shown)}

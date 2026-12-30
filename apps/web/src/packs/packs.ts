@@ -549,6 +549,10 @@ export const GRANT_BEFORE_MS = 700;
 export const GRANT_WIPE_MS = 600;
 /** How long a full-screen grant moment holds under `bigMoments` "short": half the takeover's hold (R2785000). */
 export const GRANT_TAKEOVER_SHORT_MS = 500;
+/** R10042003: a Mythic account cosmetic's arrival, longer than any other's wipe; `--grant-wipe` too. */
+export const GRANT_MYTHIC_MS = 1600;
+/** R10042003: a Mythic hero's entrance in a reveal, longer than the Collection's (`HERO_ENTRANCE_PREVIEW_MS`). */
+export const GRANT_MYTHIC_ENTRANCE_MS = 3600;
 
 /**
  * How a variant-level grant is staged, by the level's own rarity (R3349000, R1333000): Rare and Epic

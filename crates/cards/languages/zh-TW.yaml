@@ -11198,6 +11198,58 @@ cards:
     radiant: "每場戰鬥中，前{times}次這張牌摧毀一個單位時，永久獲得其攻擊力和生命值。"
     previews:
       "this destroys a Unit each combat": "這張牌摧毀一個單位"
+  battlegrounds-090:
+    from: "53a7081c-62141cd5"
+    name: "二次元護甲"
+    base: "這張牌前{hits}次受到傷害時，每次只受到{cap}點傷害。"
+    radiant: "這張牌前{hits}次受到傷害時，每次只受到{cap}點傷害。"
+    previews:
+      "hits on this": "受到傷害"
+  battlegrounds-091:
+    from: "17d8661e-41be5209"
+    name: "裝袋"
+    base: "當一個敵方單位攻擊時揭示：將其塞入一個由你控制的麻袋，麻袋死亡時它會返回。該次攻擊結束。"
+    radiant: "當一個敵方單位攻擊時揭示：將其塞入一個由你控制的麻袋，麻袋死亡時它歸你所有。該次攻擊結束。"
+  battlegrounds-091-1:
+    from: "2b476b5f-9b28692f"
+    name: "麻袋"
+    base: "死亡之聲：召喚被塞入其中的單位，保持其原樣並恢復所有生命值。"
+    radiant: "死亡之聲：召喚被塞入其中的單位，保持其原樣並恢復所有生命值。"
+  battlegrounds-092:
+    from: "0a6e0bc8-4a494fc7"
+    name: "霉運貓族"
+    base: "嘲諷\n死亡之聲：摧毀了這張牌的單位只剩{attack}點攻擊力。"
+    radiant: "嘲諷，重生\n死亡之聲：摧毀了這張牌的單位只剩{attack}點攻擊力。"
+  battlegrounds-093:
+    from: "b8180ce0-c85f7525"
+    name: "打工蝦"
+    base: "這張牌攻擊攻擊力比它高的單位時，擁有劇毒。"
+    radiant: "聖盾術\n這張牌攻擊攻擊力比它高的單位時，擁有劇毒。"
+  battlegrounds-094:
+    from: "56636072-591ab0c5"
+    name: "保羅·艾倫的鬼魂"
+    base: "當這張牌在你的墓地中時：當你的最後一個單位死亡時，重新召喚這張牌，每場戰鬥一次。"
+    radiant: "當這張牌在你的墓地中時：當你的最後一個單位死亡時，重新召喚這張牌，每場戰鬥一次。"
+  battlegrounds-095:
+    from: "4d1f3598-7021c8b0"
+    name: "蟲洞"
+    base: "當一個敵方單位攻擊時揭示：它與其目標交換攻擊力。"
+    radiant: "當一個敵方單位攻擊時揭示：它與其目標交換攻擊力。使該目標獲得聖盾術。"
+  battlegrounds-096:
+    from: "ce5548dd-5ca430a0"
+    name: "靈魂之鏡"
+    base: "攻擊力最高的敵方單位受到等同於其攻擊力的傷害。"
+    radiant: "攻擊力最高的{units}個敵方單位受到等同於其攻擊力的傷害。"
+  battlegrounds-097:
+    from: "95bb7e41-aad4db14"
+    name: "抄襲：社交工程師"
+    base: "戰鬥開始時：交換這張牌與其對面的敵方單位的控制權。"
+    radiant: "戰鬥開始時：交換這張牌與攻擊力最高的敵方單位的控制權。"
+  battlegrounds-098:
+    from: "5291063a-91a86e79"
+    name: "標準化模組"
+    base: "星艦組件\n發射時，攻擊力最高的敵方單位失去其已獲得的攻擊力和生命值。"
+    radiant: "星艦組件\n發射時，攻擊力最高的{units}個敵方單位失去其已獲得的攻擊力和生命值。"
   vaingloriousplus-001:
     from: "06950cd9-76124463"
     name: "奧佐"

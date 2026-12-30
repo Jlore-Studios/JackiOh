@@ -1,5 +1,5 @@
-// The augment pick (R9260001): three options over the shop, each swapped once for another. It closes for a look at the
-// board, which some of them depend on, and a button brings it back.
+// The augment pick (R9260001): three options over the shop, each swapped once for another while the view says there
+// is one (R9249008). It closes for a look at the board, which some of them depend on, and a button brings it back.
 
 import type { ReactElement } from "react";
 
@@ -17,11 +17,17 @@ export function AugmentPick({ offer, onClose }: { offer: BgOfferView; onClose: (
   useLocale();
   const { send, refused, view } = useShop();
   const { augments } = bgContent();
+  // An option not yet swapped that cannot be has nothing left to swap to, and then neither has any other.
+  const exhausted = offer.options.some((_, index) => offer.swapped[index] === false && offer.swappable[index] === false);
   return (
     <Dialog
       role="dialog"
       title={t("Pick an augment")}
-      description={t("It lasts the whole game. You can swap each option once.")}
+      description={
+        exhausted
+          ? t("There is no other augment left to swap to.")
+          : t("It lasts the whole game. You can swap each option once.")
+      }
       onClose={onClose}
       closeTestid={bgTestid.augmentsClose}
       closeLabel={t("See the board")}
@@ -49,7 +55,7 @@ export function AugmentPick({ offer, onClose }: { offer: BgOfferView; onClose: (
                   type="button"
                   className="button-secondary"
                   data-testid={bgTestid.swap(id)}
-                  disabled={offer.swapped[index] === true}
+                  disabled={offer.swappable[index] === false}
                   aria-label={t("Swap {name}", { name })}
                   onClick={() => {
                     send({ type: "swapAugment", id });

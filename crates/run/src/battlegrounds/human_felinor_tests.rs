@@ -518,6 +518,8 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Old-Timer Catboy",
         "Make-a-Wish Felinor",
         "Big Felinor",
+        "Bad Luck Felinor",
+        "Wrong-House Attacker",
     ] {
         assert!(
             content

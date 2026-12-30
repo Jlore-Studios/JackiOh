@@ -47,37 +47,18 @@ export function withoutTurns(view: PlayerView): PlayerView {
 }
 
 /**
- * `view`, the replay's step `at`, with each event marked by the step it is of: its newest `fresh` its own, the others
- * the step before's. The board, its sounds and its log each find what is new by comparing events (`newEventsSince`), and
- * a Unit that attacks again as it did before makes the same ones.
+ * `view`, the replay's step `at`, with that step's events alone, its newest `fresh`: the board is told each step, and the
+ * log all of them (R10337000). Each is marked by its step, since the board and its sounds find what is new by comparing
+ * events (`newEventsSince`), and a Unit that attacks again as it did before makes the same ones.
  */
-function marked(view: PlayerView, at: number, fresh: number): PlayerView {
-  const own = view.events.length - fresh;
-  return { ...view, events: view.events.map((event, index) => ({ ...event, playbackStep: index < own ? at - 1 : at })) };
-}
-
-/** How many steps back a view's events reach: the log draws when the page has time, and may miss a few boards. */
-const REACH = 4;
-
-/**
- * `view` with the events of the steps before it ahead of its own. The engine's window may hold nothing but the step's,
- * and the log says that some are missing between two boards it is shown that share none (R745).
- */
-function joined(view: PlayerView, before: PlayerView, steps: readonly PlayerView[]): PlayerView {
-  const shared = view.events.length - newEventsSince(before.events, view.events).length;
-  const oldest = steps.at(-REACH);
-  const known = oldest === undefined ? 0 : before.events.length - newEventsSince(oldest.events, before.events).length;
-  const cut = Math.min(known, before.events.length - shared);
-  const kept = before.events.slice(cut);
-  const events = [...kept, ...view.events.slice(shared)];
-  // The engine leaves the causes off a view that has none to name, as a fight's first is.
-  if (view.causes === undefined && before.causes === undefined) return { ...view, events };
-  const causesOf = ({ causes, events: of }: PlayerView): readonly Cause[] => causes ?? of.map(() => ({}));
-  const moved = ({ parent, ...cause }: Cause, by: number): Cause => {
+function ownOf(view: PlayerView, at: number, fresh: number): PlayerView {
+  const cut = view.events.length - fresh;
+  const events = view.events.slice(cut).map((event) => ({ ...event, playbackStep: at }));
+  if (view.causes === undefined) return { ...view, events };
+  const causes = view.causes.slice(cut).map(({ parent, ...cause }): Cause => {
     if (parent === undefined) return cause;
-    return parent + by < 0 ? { ...cause, depth: 0 } : { ...cause, parent: parent + by };
-  };
-  const causes = [...causesOf(before).slice(cut).map((cause) => moved(cause, -cut)), ...causesOf(view).slice(shared).map((cause) => moved(cause, kept.length - shared))];
+    return parent < cut ? { ...cause, depth: 0 } : { ...cause, parent: parent - cut };
+  });
   return { ...view, events, causes };
 }
 
@@ -96,20 +77,20 @@ const UNSEEN: ReadonlySet<GameEvent["type"]> = new Set([
   "burned",
 ]);
 
-/** Whether nothing is seen to happen from `before` to `view`, whose newest events are `fresh`. */
-function still(before: PlayerView, view: PlayerView, fresh: readonly GameEvent[]): boolean {
+/** Whether nothing is seen to happen from `before` to `view`. */
+function still(before: PlayerView, view: PlayerView): boolean {
   const lanes = ({ you, opponent }: PlayerView): string => JSON.stringify([you.units, you.backrow, opponent.units, opponent.backrow]);
-  return fresh.every(({ type }) => UNSEEN.has(type)) && (fresh.length === 0 || lanes(before) === lanes(view));
+  return view.events.every(({ type }) => UNSEEN.has(type)) && (view.events.length === 0 || lanes(before) === lanes(view));
 }
 
 /** The boards to show in order, one for each step in which something is seen to happen (R10317002). */
 export function stepsOf({ steps: played, fresh }: Pick<CombatReplay, "steps" | "fresh">): PlayerView[] {
   const steps: PlayerView[] = [];
-  for (const view of played.map((step, at) => withoutTurns(marked(step.view, at, fresh[at] ?? 0)))) {
+  for (const view of played.map((step, at) => withoutTurns(ownOf(step.view, at, fresh[at] ?? 0)))) {
     const last = steps.at(-1);
     if (last === undefined) steps.push(view);
-    else if (!still(last, view, newEventsSince(last.events, view.events))) steps.push(joined(view, last, steps));
-    // Nothing to play: the newer board, with the older one's events, which are the ones the next step is told apart from.
+    else if (!still(last, view)) steps.push(view);
+    // Nothing to play or to tell: the newer board, with what led to the older one.
     else steps[steps.length - 1] = { ...view, events: last.events, causes: last.causes };
   }
   return steps;

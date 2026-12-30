@@ -1,5 +1,5 @@
 //! `cargo jackioh battlegrounds sim --games N --seats S --seed X [--strength K | --strengths K,K,…] [--time] [--json]
-//! [--deal] [--lean N] [--gift unit|spell|backrow] [--weigh N] [--raw FILE] [--from N] [--save FILE]`
+//! [--deal] [--lean N] [--gift unit|spell|backrow] [--weigh N] [--trick N] [--raw FILE] [--from N] [--save FILE]`
 //! (docs/battlegrounds.md BG11): whole lobbies of bots (`bg_bot_step`), how each strength, hero, tribe, augment, Unit and backrow card places (`tables`), which cards
 //! and comps are out of line (`comps`, #9955), and what misses the balance pass's targets (`targets`, #9264).
 //! The report also names the content no shop offered and, of what was offered, nothing bought (`tables`
@@ -18,7 +18,8 @@
 //! take the choice from them: `--deal` deals each hero and augment at random among those offered, `--lean N` has each
 //! bot like a Unit of the tribe it was dealt by N, so the table says what aiming at one is worth, `--gift` puts one
 //! random card of a kind in every hand each second round and tables what each was worth, and `--weigh N` fights one
-//! fight in N again with each of its cards taken out (`weigh`).
+//! fight in N again with each of its cards taken out (`weigh`). `--trick N` fights one lopsided fight in N again with
+//! each trick put into the smaller side (`tricks`).
 //!
 //! ```text
 //! cargo jackioh battlegrounds sim --games 200
@@ -40,7 +41,7 @@ use jackioh_run::battlegrounds::combat::CombatEnd;
 use jackioh_run::battlegrounds::{
     BgAction, BgAugmentCategory, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgOffer, BgPhase, BgSeat,
     BgSeatSetup, BgSetup, BgState, BgStep, BgTribe, bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step,
-    bg_content, bg_create, bg_fold, bg_offer_of_tier, bg_offer_stands, bg_step,
+    bg_content, bg_create, bg_fold, bg_offer_of_tier, bg_offer_stands, bg_pool_fault, bg_step,
 };
 use jackioh_run::config::{
     BG_AUGMENT_ROUNDS, BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
@@ -51,17 +52,21 @@ use serde_json::Value;
 
 mod comps;
 mod daily;
+mod lopsided;
 mod saved;
 mod springs;
 mod tables;
 mod targets;
+mod tricks;
 mod weigh;
 
 use comps::Stood;
 use daily::{DailyArgs, daily};
+use lopsided::Sizes;
 use saved::{Played, join, lines, read, rules};
 use springs::{Springs, note_springs};
 use tables::{BEHIND_FROM, STEP_SECONDS, print, report, step_seconds};
+use tricks::{Tricks, try_tricks};
 use weigh::{Weighed, weigh};
 
 /// Far more steps than a lobby of eight takes to end: past it a bot is stuck.
@@ -154,6 +159,10 @@ pub(crate) struct SimArgs {
     /// Fights one fight in N again with each of its Units and backrow cards taken out.
     #[arg(long)]
     pub(crate) weigh: Option<u32>,
+    /// Fights one fight in N with a clearly smaller side again, each trick of its tavern tier in its warband.
+    #[arg(long)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) trick: Option<u32>,
     /// Skips the check that each game's log folds back to its state, which takes as long as the game,
     /// except for the invocation's first game, which still folds as a sample. Saved with the run,
     /// so that added runs still report the sample; older headers without it read as a full run.
@@ -200,6 +209,7 @@ impl Default for SimArgs {
             backrow: Vec::new(),
             spells: Vec::new(),
             weigh: None,
+            trick: None,
             quick: false,
             trial: None,
             raw: None,
@@ -299,6 +309,9 @@ struct RoundNote {
     units: usize,
     stats: i32,
     out: usize,
+    /// Absent from a game saved before R9966000, as `Game::tricks` is.
+    #[serde(default)]
+    sizes: Sizes,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -312,6 +325,8 @@ pub(crate) struct Game {
     /// Each seat's shops, in nanoseconds; empty without `--time`.
     shops: Vec<u64>,
     weighed: Weighed,
+    #[serde(default)]
+    tricks: Tricks,
     /// By each Field Trap's name.
     springs: BTreeMap<String, Springs>,
     /// The forced content ids this lobby held: named heroes and augments picked, named units, tavern
@@ -355,8 +370,10 @@ fn sim(args: &SimArgs) -> anyhow::Result<()> {
     if args.from.checked_add(args.games).is_none() {
         bail!("battlegrounds sim: --from and --games go past the last game's number");
     }
-    if args.weigh == Some(0) {
-        bail!("battlegrounds sim: --weigh must be at least 1");
+    for (option, each) in [("--weigh", args.weigh), ("--trick", args.trick)] {
+        if each == Some(0) {
+            bail!("battlegrounds sim: {option} must be at least 1");
+        }
     }
     if !(BG_SEATS_MIN..=BG_SEATS_MAX).contains(&args.seats) {
         bail!("battlegrounds sim: --seats is between {BG_SEATS_MIN} and {BG_SEATS_MAX}");
@@ -700,6 +717,7 @@ fn note_round(state: &BgState, content: &BgContent, note: &mut RoundNote) {
         note.all_steps += steps;
         note.hurried += usize::from(step_seconds(steps) < STEP_SECONDS);
         note.damage += fight.damage;
+        note.sizes.note(&fight.input, result.winner);
         let won = [
             (Winner::P1, fight.pair.a, PlayerId::P1),
             (Winner::P2, fight.pair.b, PlayerId::P2),
@@ -763,6 +781,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     let mut rounds: Vec<RoundNote> = Vec::new();
     let mut longest = 0;
     let mut weighed = Weighed::default();
+    let mut tricks = Tricks::default();
     let mut springs = BTreeMap::new();
     let units_of = |card: &str| content.unit_of_def(card).map(|unit| unit.name.clone());
     let mut capped = Vec::new();
@@ -845,6 +864,9 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
                 if let Some(each) = args.weigh {
                     weigh(&mut weighed, content, &state, each);
                 }
+                if let Some(each) = args.trick {
+                    try_tricks(&mut tricks, content, &state, each);
+                }
             } else {
                 let alive = state.seats.iter().filter(|own| own.alive()).count();
                 if let Some(note) = rounds.last_mut() {
@@ -872,6 +894,10 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
                 state.round
             )));
         }
+    }
+    // BG3 (R9249001): a game that played to the end holds every copy whole; a gift bypasses the pool.
+    if let Some(error) = pool_error(args, content, &state, &setup.seed) {
+        return Err(error);
     }
     let count = steps.len();
     let file = BgFile {
@@ -913,6 +939,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         steps: count,
         shops,
         weighed,
+        tricks,
         springs,
         forced,
         shown,
@@ -954,6 +981,17 @@ fn bought_id(state: &BgState, at: usize, action: &BgAction) -> Option<String> {
         .chain(own.shop.backrow.iter())
         .find(|card| card.uid == *uid)
         .map(|card| card.id.clone())
+}
+
+/// BG3 (R9249001): why the game that ended in `state` is not whole, named with its seed and round the
+/// way `play`'s other faults are. `None` for gift games, whose cards enter hands without passing
+/// through the pool, and for whole games.
+fn pool_error(args: &SimArgs, content: &BgContent, state: &BgState, seed: &str) -> Option<String> {
+    if args.gift.is_some() {
+        return None;
+    }
+    bg_pool_fault(state, content)
+        .map(|fault| format!("{seed}: round {}, pool not whole: {fault}", state.round))
 }
 
 /// What is wrong with an augment offer open in `state`: an option of another tier than the round's, or a guard broken
@@ -1094,6 +1132,79 @@ mod tests {
             let counted: u32 = report.heroes.iter().map(|row| row.seats).sum();
             assert_eq!(counted as usize, 2 * seats);
             assert!(report.fights > 0 && report.longest_fight > 0);
+        }
+    }
+
+    #[test]
+    fn a_planted_pool_fault_fails_the_game_with_its_seed_and_its_round() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let args = SimArgs {
+            games: 1,
+            seats: 2,
+            seed: "pool-fault".into(),
+            ..SimArgs::default()
+        };
+        let setup = BgSetup {
+            seed: format!("{}-0", args.seed),
+            seats: (0..args.seats)
+                .map(|seat| BgSeatSetup {
+                    name: format!("Seat {}", seat + 1),
+                    bot: Some(1),
+                    ..BgSeatSetup::default()
+                })
+                .collect(),
+            ..BgSetup::default()
+        };
+        let mut state = bg_create(&setup, &content).expect("a lobby");
+        // A dealt copy the pool never lost: one more copy accounted for than the pool holds.
+        let id = state.pool.keys().next().cloned().expect("a pooled Unit");
+        *state.pool.get_mut(&id).expect("the pool") += 1;
+        let error = pool_error(&args, &content, &state, &setup.seed).expect("the planted fault");
+        assert!(error.contains(&setup.seed), "{error}");
+        assert!(error.contains(&format!("round {}", state.round)), "{error}");
+        assert!(error.contains(&id), "{error}");
+        // A gift game skips the check: its cards enter hands without passing through the pool.
+        let gifted = SimArgs {
+            gift: Some(Gift::Backrow),
+            ..args
+        };
+        assert_eq!(pool_error(&gifted, &content, &state, &setup.seed), None);
+    }
+
+    #[test]
+    fn a_checked_sim_passes_on_dealt_leaned_weighed_and_quick_games() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let base = SimArgs {
+            games: 2,
+            seats: 2,
+            seed: "pool-checked".into(),
+            ..SimArgs::default()
+        };
+        for args in [
+            SimArgs {
+                deal: true,
+                ..base.clone()
+            },
+            SimArgs {
+                lean: Some(80),
+                ..base.clone()
+            },
+            SimArgs {
+                weigh: Some(20),
+                ..base.clone()
+            },
+            SimArgs {
+                quick: true,
+                ..base.clone()
+            },
+        ] {
+            let faults: Vec<String> = play_all(&args, &content)
+                .into_iter()
+                .filter_map(Result::err)
+                .collect();
+            assert_eq!(faults, Vec::<String>::new());
         }
     }
 
@@ -1689,6 +1800,7 @@ mod tests {
         let whole = SimArgs {
             games: 10,
             weigh: Some(4),
+            trick: Some(4),
             quick: true,
             ..args(8)
         };
@@ -1702,8 +1814,33 @@ mod tests {
         let added = report(&played_as, &on, &played);
         assert_eq!((added.games, added.faults.len()), (10, 0));
         assert!(!added.units_add.is_empty() && !added.comps.cards.is_empty());
+        assert!(!added.tricks.is_empty());
         let text = |report: &Report| serde_json::to_string(report).expect("a report serializes");
         assert_eq!(text(&added), text(&told(&whole, &content)));
+    }
+
+    #[test]
+    fn r9966000_a_sim_reports_how_the_smaller_side_does_and_what_a_trick_adds_to_it() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let report = told(
+            &SimArgs {
+                games: 4,
+                trick: Some(1),
+                quick: true,
+                ..args(8)
+            },
+            &content,
+        );
+        let late = report.rounds.iter().skip(lopsided::LATE_FROM - 1);
+        let fights: usize = late.map(|row| row.smaller_fights).sum();
+        assert_eq!(report.smaller.fights, fights);
+        assert!(report.half.fights <= fights && fights > 0);
+        for kind in ["The Banisher", "Traitorous Blood", "Freeze Ray"] {
+            let row = report.tricks.iter().find(|row| row.name == kind);
+            let row = row.unwrap_or_else(|| panic!("no fight with {kind}"));
+            assert!(row.tier > 0 && row.fights > 0 && (0.0..=1.0).contains(&row.before));
+        }
     }
 
     #[test]
@@ -1724,6 +1861,28 @@ mod tests {
             16
         );
         assert_eq!(report, json(&turned));
+    }
+
+    #[test]
+    fn r9966000_a_run_saved_before_the_smaller_side_was_counted_still_reads() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let args = args(2);
+        let text = lines(&args, &content, String::new(), &play_all(&args, &content)).expect("they serialize");
+        let mut older = String::new();
+        for line in text.lines() {
+            let mut line: Value = serde_json::from_str(line).expect("a line of JSON");
+            if let Some(game) = line.get_mut("Ok").and_then(Value::as_object_mut) {
+                assert!(game.remove("tricks").is_some());
+                for round in game["rounds"].as_array_mut().expect("rounds") {
+                    let sizes = round.as_object_mut().expect("a round").remove("sizes");
+                    assert!(sizes.is_some());
+                }
+            }
+            older.push_str(&format!("{line}\n"));
+        }
+        let run = parse("older", older.as_bytes()).expect("it reads");
+        assert_eq!(json(&join(vec![run]).expect("one run"))["games"], 2);
     }
 
     #[test]
