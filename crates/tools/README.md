@@ -97,6 +97,16 @@ is not compared: add that release's fix file.
 A clone needs the older commit, so a CI checkout needs `fetch-depth: 0`, and a Rust toolchain to build with. Shards of
 one run must come from one build of the tools.
 
+`.github/workflows/ai-decline.yml` (#10154) runs it once a day, against the last release at least a day old: a dozen
+versions ship a day, so the newest one holds nearly every change the AI had.
+
+- **The report** is the run's summary: better, worse, no difference shown or `NOT COMPARED`, with the command's own words.
+- **The issue** `Patch: the AI plays worse than its last release, or broke a game` is opened by a scheduled run that finds
+  either, commented on while it is open, and handed to the night bot (`.github/ci/ai_decline.py`). No deploy waits for it.
+  No later run closes it, since the next day's opponent already has the decline in it: its fix does.
+- **A branch** is measured with `gh workflow run ai-decline.yml --ref <branch>`, with `-f against=<version|commit>` and
+  `-f deals=<n>` if you like. Its summary has the verdict, and it files nothing.
+
 ### Battlegrounds, played every day
 
 `.github/workflows/battlegrounds.yml` (#9956) plays three jobs of lobbies at 03:07 UTC, once the runner gate has room:
