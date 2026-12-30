@@ -8443,24 +8443,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "52680031639",
-            "tier": "strong"
-          }
-        ],
+        "reviews": [],
         "sha": "8adc8cbc831efa12992ef82c93e9abd5e2642bed",
-        "tiers": {
-          "claude": "strong"
-        }
+        "tiers": {}
       }
     },
     "10272": {
