@@ -13056,13 +13056,16 @@
         ],
         "building": [],
         "ends": "2026-12-30T18:41:20Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T18:45:53Z",
         "paths": [
           "crates/engine/src/testkit/seams.rs",
           "crates/engine/src/causes.rs",
           "crates/engine/src/testkit/invariants.rs",
           "crates/engine/tests/rules/invariants.rs"
         ],
-        "since": "2026-12-30T16:41:20Z"
+        "since": "2026-12-30T16:41:20Z",
+        "why": "it waited 120 minutes behind #10453, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-30T16:36:20Z",
