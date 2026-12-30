@@ -6871,7 +6871,7 @@
     "10205": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "be9e39914ab22a7d9ae1126af3eccfb23c37438e",
       "ci_fixes": 1,
@@ -6896,25 +6896,12 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-30T08:40:21Z",
+      "feedback_since": "2026-12-30T10:43:47Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9670,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "Both Battlegrounds lines mistranslate the card name \"Ready\u2026 I'm\": they fold the rest of the English sentence into it, so they name a card that does not exist and state the side twice.",
-          "evidence": "catalog.json has meditative-070-1 with the name exactly \"Ready\u2026 I'm\". The Japanese is \u300c\u76f8\u624b\u5074\u306b\u6e96\u5099\u2026\u2026\u79c1\u306f\u76f8\u624b\u5074\u306b\u3044\u308b1\u4f53\u3092\u53ec\u559a\u3059\u308b\u300d, which reads as: summon, on the opponent's side, one \"Ready\u2026 I am on the opponent's side\". The Radiant line repeats it. zh-CN (\u51c6\u5907\u2026\u2026\u6211\u662f), zh-TW (\u6e96\u5099\u2026\u6211\u662f), es (Listo\u2026 soy), id (Siap\u2026 Aku) and ko (\uc900\ube44\u2026 \ub09c) translate only the two-word name and state the side once. The new '#9670 a card has one name' test cannot catch it, because \"Ready\u2026 I'm\" is not an interface key and has no name entry in ja.yaml. Fix: pick a Japanese name for \"Ready\u2026 I'm\" alone (for example \u6e96\u5099\u2026\u2026\u79c1\u306f), use it in both lines with \u76f8\u624b\u5074\u306b said once, set off with \u300c\u300d if it needs it, and add it as a name-only entry for meditative-070-1 in crates/cards/languages/ja.yaml so the cards run reuses it. Regenerate ja.json.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json (keys \"Start of combat: Summon a Ready\u2026 I'm on your opponent's side.\" and \"Start of combat: Summon a Ready\u2026 I'm on your opponent's side and a Radiant one on yours.\")"
-        },
-        {
-          "claim": "The glossary rule for Woozy mistranslates \"while it is up\" (while the counter is above 0) as \u7acb\u3063\u3066\u3044\u308b\u9593 (\"while standing\"), so the explanation a player reads for the keyword does not say when the effect applies.",
-          "evidence": "English: \"Playing this adds X to your Woozy counter, which drops by 1 at your Start of turn; while it is up, new cards may blur\". Japanese: \u300c\u2026\u81ea\u5206\u306e\u30bf\u30fc\u30f3\u958b\u59cb\u6642\u306b1\u6e1b\u308b\u3002\u7acb\u3063\u3066\u3044\u308b\u9593\u3001\u65b0\u3057\u3044\u30ab\u30fc\u30c9\u306f\u307c\u3084\u3051\u308b\u3053\u3068\u304c\u3042\u308b\u300d. \u7acb\u3064 is the verb for standing and is not used of a counter. Elsewhere this file uses it for a card standing in a zone (\u30e6\u30cb\u30c3\u30c8\u30be\u30fc\u30f3\u306b\u7acb\u3064). Fix: \u30ab\u30a6\u30f3\u30bf\u30fc\u304c\u6b8b\u3063\u3066\u3044\u308b\u9593 (or \u30ab\u30a6\u30f3\u30bf\u30fc\u304c1\u4ee5\u4e0a\u306e\u9593), then regenerate ja.json.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/ja.yaml:896"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "merge_owner": "muse-3",
       "pending_request": false,
@@ -6924,14 +6911,14 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "medium",
+      "round_tier": "strong",
       "run_id": "52733411843",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-30T10:43:47Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
