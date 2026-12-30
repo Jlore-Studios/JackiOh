@@ -70507,6 +70507,10 @@
       "10319": {
         "at": "2026-12-30T06:53:55Z",
         "why": "Confirmed Bot::order builds units only from self.own.board (bot.rs:601) while combat orders fighters across both rows by lane (combat.rs:462) per R9948001, and bots already field backrow fighters via play_behind."
+      },
+      "10320": {
+        "at": "2026-12-30T06:53:59Z",
+        "why": "Confirmed the server already sends per-option swappable (view.rs:597) and refuses exhausted swaps (offers.rs:107), while AugmentPick.tsx:51 disables Swap only on swapped, so exhausted options still look tappable."
       }
     },
     "auto_approved": [
