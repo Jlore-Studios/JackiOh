@@ -13847,7 +13847,7 @@
       }
     },
     "10455": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -13873,16 +13873,16 @@
           "where": "e2e/cypress/component/battlegrounds-hand-empty.cy.tsx:52"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-30T19:13:02Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52820086729",
+      "run_id": "pending:f817eb18-1798658126",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-30T19:08:02Z",
+      "started_at": "2026-12-30T19:16:10Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47821,9 +47821,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T19:08:52Z",
+    "at": "2026-12-30T19:16:10Z",
     "url": "",
-    "what": "suggestions (ai) on muse-2"
+    "what": "revise #10455 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-30T19:03:30Z",
