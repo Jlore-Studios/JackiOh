@@ -10220,6 +10220,8 @@
     "10325": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -10227,15 +10229,36 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10316,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "\"{name}, locked\" is translated with the wrong sense of \"locked\": \"{name} con bloqueo\" is the mana-lock wording, but this key means an emote the player has not unlocked yet. Suggested value: \"{name}, sin desbloquear\", which needs no gender agreement.",
+          "evidence": "The only call is apps/web/src/collection/EmoteHandPicker.tsx:124, the aria-label of an emote that is not owned. A screen reader would say \"Palomitas con bloqueo\" on a tile whose visible badge, t(\"Locked\"), reads \"Bloqueada\" (es.json:1692). The builder copied \"{count} locked\": \"{count} con bloqueo\" (es.json:299), which Board.tsx:209 uses for Locked mana. zh-CN keeps the two apart: \u9501\u5b9a{count} for mana and {name}\uff0c\u672a\u89e3\u9501 for this key. docs/i18n.md (What Spanish taught) says to read the Chinese for the sense and give each sense its own word.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/es.json:5980"
+        },
+        {
+          "claim": "Several emote names leave out the article Spanish needs after \"de\", so they are ungrammatical and do not match the others in the same list. Fix: 5960 \"El asentimiento del Sr. Vainilla\", 5963 \"El bloqueo del Gran D-fensor\", 5964 \"El bip de la Trituradora-10 de Jlockeed\", 5967 \"El ronroneo de los Felinores duplicadores\", 5970 \"El rugido del Rey Vaiv\u00e9n\", 5971 \"El bum del Gran Max\".",
+          "evidence": "The diff has \"El asentimiento de Sr. Vainilla\", \"El bloqueo de Gran D-fensor\", \"El rugido de Rey Vaiv\u00e9n\" and \"El bum de Gran Max\". A title such as Sr. or Rey takes the article in Spanish (del Sr., del Rey). The same block already writes \"del Obseso de los Felinores\" (5969), \"del Tirano de los hechizos\" (5972) and \"del Agorero\" (5974). A search of es.json and es.yaml finds no other \"de Sr.\", \"de Rey\" or \"de Gran\". These are the visible names of collectible Epic and Legendary emotes.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/es.json:5960"
+        },
+        {
+          "claim": "\"Look at {name}\" is a button label, but it is translated as a command to the player, \"Mira {name}\". The guide the task says to follow wants the infinitive for Spanish buttons. Suggested value: \"Ver {name}\".",
+          "evidence": "The only call is apps/web/src/collection/HeroTiles.tsx:58, the aria-label of a <button> that opens the hero preview. The language table in docs/i18n.md says for es: \"t\u00fa; buttons in the infinitive\". The file's own labels do this: \"View {name} in the Almanac\" is \"Ver {name} en el Almanaque\" (1195), \"Show {name}\" is \"Mostrar {name}\" (1875), \"Inspect {name}\" is \"Inspeccionar {name}\" (5694). zh-CN has \u67e5\u770b{name} (view).",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/es.json:1801"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-30T08:12:55Z",
+      "queued_at": "2026-12-30T09:08:25Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52716813230",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-30T09:00:21Z",
       "stop_requested": false,
       "taken_asks": [],
