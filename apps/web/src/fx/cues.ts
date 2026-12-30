@@ -1200,6 +1200,13 @@ const RECIPES: { readonly [R in FxRecipe]: Recipe } = {
 
 /* Public planners (S6) */
 
+/** R10186000: a wave shakes the board once, by its strongest shake, though each copy's own entrance may bring one. */
+function oneShake(cues: readonly FxCue[]): FxCue[] {
+  const shakes = cues.filter((cue) => cue.kind === "shake");
+  const strongest = shakes.reduce<FxShakeCue | null>((most, cue) => (most === null || cue.trauma > most.trauma ? cue : most), null);
+  return cues.filter((cue) => cue.kind !== "shake" || cue === strongest);
+}
+
 /**
  * Each event's row recipe, in event order. R502: while a card with a bespoke recipe (its `{ bespoke }`
  * entry in its set's effects table, cardFx.ts) resolves, that recipe may claim an event of its own
@@ -1298,7 +1305,7 @@ export function planFx(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv):
   cues.push(...playWeightCues(entry, env));
   // R2722001: a Legendary's or a Mythic's entrance, and a Mythic's takeover of the board (takeover.ts).
   cues.push(...entranceCues(entry, env, entry.durationMs));
-  return cues;
+  return entry.wave === undefined ? cues : oneShake(cues);
 }
 
 /** R3346000: the shake under a play of this tier, before the intensity scales it: only a heavy or massive play shakes. */

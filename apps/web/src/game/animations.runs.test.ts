@@ -5,14 +5,18 @@ import { describe, expect, it, vi } from "vitest";
 
 import { baseView, card, emptySide, unit } from "../test/fixtures.ts";
 import {
+  ANIMATIONS,
   CAST_ENTRY_MS,
   HIDDEN_ID,
   SWEEP_MS,
+  WAVE_MIN,
   ZONE_IMPACT_MS,
   createAnimationQueue,
   pileTestid,
   planEntries,
   sameCard,
+  type AnimationEntry,
+  type AnimationQueueOptions,
 } from "./animations.ts";
 import { testid } from "./contract.ts";
 
@@ -188,5 +192,93 @@ describe("createAnimationQueue budgets", () => {
     expect(scheduled).toContain(ZONE_IMPACT_MS);
     expect(scheduled).toContain(SWEEP_MS);
     expect(queue.idle()).toBe(true);
+  });
+});
+
+describe("R10186000 several copies of one card land as one and then a wave", () => {
+  const COPY_MS = ANIMATIONS.summoned.durationMs;
+  type Summoned = Extract<GameEvent, { type: "summoned" }>;
+  const copy = (n: number, over: Partial<Summoned> = {}): Summoned => ({
+    type: "summoned",
+    player: "p2",
+    instanceId: `t${String(n)}`,
+    defId: "core-004",
+    row: "units",
+    lane: n,
+    sourceId: "maker",
+    ...over,
+  });
+  const marker = (): GameEvent => ({ type: "hookResolving", hook: "cry", sourceId: "maker", defId: "core-001", controller: "p2" });
+  const empty = (): PlayerView => baseView({ opponent: emptySide("p2") });
+
+  /** The entries the queue starts for `events`, as the board feeds it. */
+  function started(events: readonly GameEvent[], options: Partial<AnimationQueueOptions> = {}): AnimationEntry[] {
+    const timers: (() => void)[] = [];
+    const queue = createAnimationQueue({ schedule: (fn) => timers.push(fn), reducedMotion: false, ...options });
+    const out: AnimationEntry[] = [];
+    queue.subscribeSignals((signal) => {
+      if (signal.kind === "start" || signal.kind === "still") out.push(signal.entry);
+    });
+    queue.enqueue(events, empty());
+    for (let fire = timers.shift(); fire !== undefined; fire = timers.shift()) fire();
+    return out;
+  }
+  const waves = (entries: readonly AnimationEntry[]): (number | undefined)[] => entries.map((entry) => entry.wave?.count);
+
+  it("R10186000 three copies land as one and then a wave", () => {
+    expect(WAVE_MIN).toBe(3);
+    for (const count of [3, 5]) {
+      const events = Array.from({ length: count }, (_, i) => copy(i + 1));
+      const entries = started(events);
+      expect(waves(entries)).toEqual([undefined, count - 1]);
+      expect(entries.map((entry) => entry.durationMs)).toEqual([COPY_MS, COPY_MS]);
+      expect(entries[1]?.wave?.zones).toEqual(events.slice(1).map((event) => testid.zone("opponent", "units", event.lane)));
+      expect([...(entries[1]?.frames.keys() ?? [])]).toEqual(entries[1]?.wave?.zones);
+    }
+  });
+
+  it("R10186000 two copies, other sources, hidden cards and Legendaries stay apart", () => {
+    const apart: [string, GameEvent[], Partial<AnimationQueueOptions>?][] = [
+      ["two copies", [copy(1), copy(2)]],
+      ["another source", [copy(1), copy(2), copy(3, { sourceId: "other" })]],
+      ["no source", [1, 2, 3].map((n) => copy(n, { sourceId: undefined }))],
+      ["another card", [copy(1), copy(2), copy(3, { defId: "core-008" })]],
+      ["another player", [copy(1), copy(2), copy(3, { player: "p1" })]],
+      ["a lane twice", [copy(1), copy(2), copy(3, { lane: 2 })]],
+      ["hidden cards", [1, 2, 3].map((n) => copy(n, { instanceId: HIDDEN_ID, defId: HIDDEN_ID }))],
+      ["the backrow", [1, 2, 3].map((n) => copy(n, { row: "backrow" }))],
+      ["another event between", [copy(1), copy(2), { type: "healed", targetId: "hero-p1", amount: 2 }, copy(3)]],
+      ["a Legendary", [copy(1), copy(2), copy(3)], { entranceOf: () => ({ type: "Unit", rarity: "Legendary" }) }],
+      ["a Mythic", [copy(1), copy(2), copy(3)], { entranceOf: () => ({ type: "Unit", rarity: "Mythic" }) }],
+    ];
+    for (const [why, events, options] of apart) {
+      expect(waves(started(events, options)).filter((count) => count !== undefined), why).toEqual([]);
+    }
+    expect(waves(started([copy(1), copy(2), copy(3)], { entranceOf: () => ({ type: "Unit", rarity: "Common" }) }))).toEqual([undefined, 2]);
+  });
+
+  it("R10186000 the wave keeps the event order and the last stand-ins", () => {
+    const events: GameEvent[] = [copy(1), copy(2), marker(), copy(3), ...["t1", "t2", "t3"].map((attackerId): GameEvent => ({ type: "attackDeclared", attackerId, targetId: "hero-p1", forced: true }))];
+    const landedOf = (event: { instanceId: string }) => unit("p2", { instanceId: event.instanceId, defId: "core-004" });
+    const entries = started(events, { landedOf });
+    expect(entries.flatMap((entry) => entry.events)).toEqual(events);
+    expect(entries.map((entry) => entry.wave?.count)).toEqual([undefined, 2, undefined, undefined, undefined]);
+    // The first attack after the wave is drawn over a board that holds all three (#8515).
+    expect(entries[2]?.view.opponent.units.map((held) => held?.instanceId ?? null)).toEqual(["t1", "t2", "t3", null, null]);
+    const apart = planEntries(events, empty(), false, undefined, undefined, undefined, landedOf);
+    const last = apart.find((entry) => entry.events.some((event) => event.type === "summoned" && event.instanceId === "t3"));
+    expect(entries[1]?.landed).toEqual(last?.landed);
+    expect(entries[1]?.view).toEqual(last?.view);
+  });
+
+  it("R10186000 the wave slams once, and its anticipation and shake are one landing's", () => {
+    const entries = started([copy(1), copy(2), copy(3)], { slamOf: () => "huge" });
+    expect(entries.map((entry) => entry.slam?.instanceId)).toEqual(["t1", "t2"]);
+  });
+
+  it("R10186000 reduced motion gives a wave no time, and a fight against a clock makes none", () => {
+    const still = started([copy(1), copy(2), copy(3)], { reducedMotion: true });
+    expect(still.every((entry) => entry.durationMs === 0 && entry.wave === undefined)).toBe(true);
+    expect(waves(started([copy(1), copy(2), copy(3)], { maxBatchMs: 5_000 })).filter((count) => count !== undefined)).toEqual([]);
   });
 });

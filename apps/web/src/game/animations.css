@@ -1382,16 +1382,16 @@
 @keyframes jk-rotate-def {
   0% {
     transform: rotate(0deg) scale(1);
-    animation-timing-function: var(--ease-out);
+    animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1);
   }
   /* R10186000: it lifts, turns fast past its rest, and settles back onto it. */
   24% {
     transform: rotate(-4deg) scale(1.09);
-    animation-timing-function: var(--ease-in-out);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
   }
   72% {
     transform: rotate(97deg) scale(calc(1.05 * var(--def-scale, 1)));
-    animation-timing-function: var(--ease-out);
+    animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1);
   }
   100% {
     transform: rotate(90deg) scale(var(--def-scale, 1));
@@ -1401,15 +1401,15 @@
 @keyframes jk-rotate-atk {
   0% {
     transform: rotate(90deg) scale(var(--def-scale, 1));
-    animation-timing-function: var(--ease-out);
+    animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1);
   }
   24% {
     transform: rotate(94deg) scale(calc(1.09 * var(--def-scale, 1)));
-    animation-timing-function: var(--ease-in-out);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
   }
   72% {
     transform: rotate(-7deg) scale(1.05);
-    animation-timing-function: var(--ease-out);
+    animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1);
   }
   100% {
     transform: rotate(0deg) scale(1);

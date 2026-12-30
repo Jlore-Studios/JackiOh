@@ -21,6 +21,7 @@ import { FX_LUNGE_CONTACT_AT } from "../fx/constants.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { baseView, card, emptySide, faceDownBackrow, faceUpBackrow, pendingFor, unit, waitingPending, withEvents } from "../test/fixtures.ts";
+import { readSheet } from "../test/setup.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
 import { readRootVar } from "./rootVars.ts";
 
@@ -476,6 +477,44 @@ describe("the result overlay", () => {
 
     fireEvent.click(screen.getByTestId("result-reopen"));
     expect(screen.getByTestId("result-overlay")).toHaveAttribute("data-form", "panel");
+  });
+
+  it("R10186000 a win shows the viewer's own portrait, and a loss or a draw none", () => {
+    const portraits = { p1: { art: <i data-testid="own-art" /> }, p2: { art: <i data-testid="their-art" /> } };
+    const over = (winner: "p1" | "p2" | "draw") => (
+      <Game view={finished({ result: { winner, reason: winner === "draw" ? "draw-accepted" : "hero-death" } })} legal={[]} onAction={vi.fn()} portraits={portraits} />
+    );
+    render(over("p1"));
+    const winner = screen.getByTestId("result-winner");
+    expect(screen.getByTestId("result-overlay")).toContainElement(winner);
+    expect(winner).toHaveAttribute("aria-hidden", "true");
+    expect(winner.querySelector('[data-testid="own-art"]')).not.toBeNull();
+    expect(winner.querySelector('[data-testid="their-art"]')).toBeNull();
+    expect(winner.querySelector(".result-winner__laurel")).not.toBeNull();
+    for (const other of ["p2", "draw"] as const) {
+      cleanup();
+      render(over(other));
+      expect(screen.getByTestId("result-overlay")).toHaveAttribute("data-form", "panel");
+      expect(screen.queryByTestId("result-winner"), other).toBeNull();
+    }
+    // With no portrait handed over, the default one, as the hero draws it; the chip form never holds one.
+    cleanup();
+    const won = finished({ result: { winner: "p1", reason: "hero-death" } });
+    render(<Game view={won} legal={[]} onAction={vi.fn()} />);
+    expect(screen.getByTestId("result-winner").querySelector(".result-winner__art")).not.toBeNull();
+    cleanup();
+    render(<Game view={won} legal={[]} onAction={vi.fn()} resultForm="chip" />);
+    expect(screen.queryByTestId("result-winner")).toBeNull();
+  });
+
+  it("R10186000 View the board takes the gray scrim away", () => {
+    render(<Game view={finished({ result: { winner: "p1", reason: "hero-death" } })} legal={[]} onAction={vi.fn()} />);
+    expect(document.querySelector(".result-scrim")).toHaveAttribute("data-outcome", "win");
+    fireEvent.click(screen.getByTestId("result-view-board"));
+    expect(document.querySelector(".result-scrim")).toBeNull();
+    // The gray is the scrim's own, and a win's alone: a filter on the board would re-place its fixed children.
+    const sheet = readSheet("src/game/animations.css");
+    expect(sheet).toMatch(/\.result-scrim\[data-outcome="win"\] \{[^}]*backdrop-filter: grayscale/);
   });
 
   it("waits out the effects layer's Victory / Defeat before it takes the pointer", () => {

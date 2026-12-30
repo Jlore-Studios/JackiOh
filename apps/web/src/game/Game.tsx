@@ -24,6 +24,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { DEFAULT_PORTRAIT } from "@jackioh/shared";
 import type { ActionBody, Aim, CombatForecast, EmoteGate, EmoteId, GameEvent, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
 
 import type { DeckCosmetics } from "../cards/cosmetics.ts";
