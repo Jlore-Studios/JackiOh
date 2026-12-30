@@ -12236,6 +12236,7 @@
       "review_notes": "",
       "run_id": "52781388413",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1865,
       "started_at": "2026-12-30T15:30:57Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -73206,9 +73207,33 @@
         "title": "Patch: the Battlegrounds walks force every hero and augment to be picked",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "3de4dda84797ea2f0a3e9bf2af8fe683061c5ffd",
+        "issue": 10382,
+        "merged_at": "2026-12-30T15:53:39Z",
+        "n": 1865,
+        "pr": 10397,
+        "queued_at": "2026-12-30T15:53:39Z",
+        "sha": "8cbb48284a9953d837be4003399d81ff5cb50c74",
+        "status": "queued",
+        "title": "Patch: every countdown reads as m:ss, as the queue's already does",
+        "tries": 0
       }
     ],
-    "count": 1864
+    "count": 1865
   },
   "statistics": {
     "at": "2026-12-30T15:44:30Z"
