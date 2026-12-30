@@ -11856,6 +11856,13 @@
     "10391": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T14:05:08Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Engine rules: the change edits sealed_lane_play_findings in crates/engine/src/"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
