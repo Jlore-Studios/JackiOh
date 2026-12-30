@@ -3555,7 +3555,7 @@ cards:
     base: "No puede atacar\nActivar: Potencia cada uno de tus otros permanentes {times|vez|veces}."
     radiant: "No puede atacar\nActivar: Potencia cada uno de tus otros permanentes {times|vez|veces}."
   meditative-097-7:
-    from: "e6ab617f-252e75ce"
+    from: "e6ab617f-398fbb22"
     name: "La Gran Muralla"
     base: "Sacrificio 3, Ancho, Inmutable, No puede atacar"
     radiant: "Sacrificio 3, Ancho, Inmutable, No puede atacar, Armadura 2"
@@ -8275,7 +8275,7 @@ cards:
     base: "Durabilidad 3\nSe puede sacrificar como una Unidad.\nActivar: Añade a tu mano una carta con Sacrificio al azar.\nActivar: Invoca una Ficha de Oveja."
     radiant: "Durabilidad 4\nSe puede sacrificar como una Unidad.\nActivar: Añade a tu mano una carta Radiante con Sacrificio al azar.\nActivar: Invoca una Ficha de Oveja Radiante."
   vainglorious-071:
-    from: "f212561f-faa6cf1d"
+    from: "f212561f-5e426359"
     name: "Sr. Ancho"
     base: "Ancho"
     radiant: "Ancho"

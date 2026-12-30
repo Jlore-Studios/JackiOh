@@ -4719,7 +4719,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         crate::scripts::meditative::c097_7_the_great_wall::ID,
         WIDE_KEYWORD_KEY,
-        crate::scripts::meditative::c097_7_the_great_wall::script_before_10308,
+        crate::before_10308::great_wall,
     ),
     (
         crate::scripts::vainglorious::c071_mr_wide::ID,

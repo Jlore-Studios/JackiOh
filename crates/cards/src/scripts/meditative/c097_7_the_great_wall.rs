@@ -8,7 +8,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "meditative-097-7";
 
 /// §6.3 "Tribute 3": three of your Units, or one Sheep Token plus one more, worth 3 (§3.2).
-const TRIBUTE_COST: i32 = 3;
+pub(crate) const TRIBUTE_COST: i32 = 3;
 
 fn the_great_wall() -> Script {
     Script {
@@ -24,22 +24,6 @@ pub fn script() -> CardScripts {
     let base = the_great_wall();
     let radiant = the_great_wall();
     CardScripts { base, radiant }
-}
-
-/// R10308003, R767000: the Wall before Wide was a keyword, whose script stood it in three zones and which defended.
-pub fn script_before_10308() -> CardScripts {
-    let wide = || Script {
-        static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE_COST),
-            stands_wide: Some(true),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
-    CardScripts {
-        base: wide(),
-        radiant: wide(),
-    }
 }
 
 /// R9762002, R767000: the one-zone Wall before #9762, whose Cry Locks its side's five unit zones (R1260).
