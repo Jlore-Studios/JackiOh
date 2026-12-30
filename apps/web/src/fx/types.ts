@@ -113,6 +113,8 @@ export type FxShakeCue = { kind: "shake"; trauma: number; delayMs: number };
 /** Issue #10110: `play` is the source's instance where `from` is only its caster's hero; the showcase holding that play takes `from`'s place as the link mounts (dom.ts). */
 export type FxSplatLink = { from: string; to: string; play?: string };
 export type FxSplatCue = { kind: "splat"; tone: FxSplatTone; amount: number; at: FxAnchor; delayMs: number; durationMs: number; crit?: true; link?: FxSplatLink };
+/** R8519001: the line from a cause to what it reached, `link`'s two testids, a pulse travelling along it (fx/motifs/causeLink.ts). */
+export type FxLinkCue = { kind: "link"; link: FxSplatLink; from: FxAnchor; to: FxAnchor; delayMs: number; durationMs: number };
 export type FxRaysCue = { kind: "rays"; tone: FxRayTone; at: FxAnchor; delayMs: number; durationMs: number };
 export type FxSheenCue = { kind: "sheen"; at: FxAnchor; delayMs: number; durationMs: number };
 /** A card BACK flying between two anchors. It never carries a card identity (R202). R3337003: `spin` tumbles it as it flies (an asteroid out of a rift). */
@@ -472,7 +474,11 @@ export type FxHoldCue = {
   /** #2111, R2111000: it lands in a backrow zone, so it is laid down as a set, not slammed. */
   set?: true;
 };
-export type FxConcealCue = { kind: "conceal"; testid: string; mode: "now" | "after"; delayMs: number; durationMs: number };
+/**
+ * B47: the card at `testid` is hidden: "now", or "after" its own motion. R10184000: "under" leaves it drawn but below the
+ * effects layer (a card mid-play stands above it), so a Spell's exit can draw over it.
+ */
+export type FxConcealCue = { kind: "conceal"; testid: string; mode: "now" | "after" | "under"; delayMs: number; durationMs: number };
 export type FxLungeCue = {
   kind: "lunge";
   attacker: string;
@@ -486,6 +492,13 @@ export type FxLungeCue = {
   /** R3334002: a launched Starship with no weapons rams, turned prow first (`FX_STARSHIP_RAM_TURN_DEG`). */
   ram?: true;
 };
+
+/**
+ * R10184000: a Spell leaving the hand, over `at` until it bursts: its outline drawn, then filled with light in its
+ * flavor's colors (`tint`). `card` covers the hand card's box; `hand` is card-sized at the other seat's hand, whose
+ * cards it never shows. `drop` is the director's alone: a `card` whose drag let it go on the board, covered where it rests.
+ */
+export type FxSpellExitCue = { kind: "spellExit"; at: FxAnchor; form: "card" | "hand" | "drop"; tint: FxTint; delayMs: number; durationMs: number };
 
 export type FxCanvasCue = FxBurstCue | FxProjectileCue | FxShotCue | FxCrackCue | FxRingCue;
 export type FxDomCue =
@@ -519,7 +532,9 @@ export type FxDomCue =
   | FxDoctrineCue
   | FxWreckCue
   | FxScorchCue
-  | FxFigureCue;
+  | FxFigureCue
+  | FxLinkCue
+  | FxSpellExitCue;
 export type FxStageCue = FxHoldCue | FxConcealCue | FxLungeCue | FxPullCue;
 export type FxCue = FxCanvasCue | FxShakeCue | FxDomCue | FxStageCue;
 
@@ -604,6 +619,8 @@ export type FxMemory = {
   plays(): readonly FxPlay[];
   /** R502: whether this very `cardPlayed` (the object remembered) was a cast on draw. */
   castOnDraw(event: GameEvent): boolean;
+  /** R10184000: whether this very `cardPlayed` (the object remembered) followed its player's payment (made at a cost of 0 too), so was played and not cast. */
+  paidPlay(event: GameEvent): boolean;
   /** R2789000: the last FX_MEMORY_RECENT events, the planned entry's last. */
   recent(): readonly GameEvent[];
   /** R2789000: the targets `attackerId` declared attacks on since the last `turnStarted`, oldest first. */

@@ -16,6 +16,7 @@ import { showcaseTestid } from "../game/showcase/constants.ts";
 import { FX_FOG_ICONS, FX_FOG_PAD, FX_FOG_PUFFS, FX_HOLD_TURN_DEG, FX_HOLD_TURN_PX } from "./constants.ts";
 import { atOf, pointIn } from "./anchors.ts";
 import { ART_ATTRS, TAKEOVER_ART_DRAWINGS, takeoverArtParts, type TakeoverDrawing } from "./takeoverArt.ts";
+import { linkSpan } from "./motifs/causeLink.ts";
 import type { FxBox, FxChaosCue, FxDomCue, FxHoldCue, FxIcon, FxRollCue, FxSplatLink, FxSplatTone, FxTakeoverStage, FxTimedPoint, FxTint, SetPieceShape } from "./types.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 
@@ -544,6 +545,21 @@ export function mountDomEffect(root: HTMLElement, cue: FxDomCue, boxes: DomEffec
       fogParts(doc, el, cue.icon);
       break;
     }
+    case "spellExit": {
+      // R10184000: the Spell's outline and its fill of light, over its card (`card`, `drop`) or card-sized at a hand of backs.
+      const at = boxes.at ?? null;
+      if (at === null) return null;
+      el.setAttribute("data-form", cue.form);
+      if (cue.form === "hand") placeAtCenter(el, at);
+      else cover(el, at);
+      tintVars(el, cue.tint);
+      for (const part of ["outline", "fill"]) {
+        const child = doc.createElement("div");
+        child.className = `fx-spell-exit-${part}`;
+        el.appendChild(child);
+      }
+      break;
+    }
     case "zone": {
       const at = boxes.at ?? null;
       if (at === null) return null;
@@ -665,6 +681,20 @@ export function mountDomEffect(root: HTMLElement, cue: FxDomCue, boxes: DomEffec
         child.className = `fx-launch-${part}`;
         el.appendChild(child);
       }
+      break;
+    }
+    case "link": {
+      // R8519001: straight, so the middle of its box is the middle of the line; only its pulse moves.
+      const from = boxes.from ?? null;
+      const to = boxes.to ?? null;
+      if (from === null || to === null) return null;
+      const span = linkSpan(from, to);
+      el.setAttribute("data-link-from", cue.link.from);
+      el.setAttribute("data-link-to", cue.link.to);
+      el.style.setProperty("--fx-x", px(span.x));
+      el.style.setProperty("--fx-y", px(span.y));
+      el.style.setProperty("--fx-len", px(span.length));
+      el.style.setProperty("--fx-turn", `${span.turnDeg.toFixed(2)}deg`);
       break;
     }
     case "module": {

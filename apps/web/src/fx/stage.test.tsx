@@ -2,19 +2,21 @@
 // a burst until the whole burst has played (BUILD M5-T4), so the layer carries a moved card with a
 // stand-in (B46), hides a card the burst has taken away (B47) and aims an attacker's lunge (B48).
 
-import type { GameEvent, PlayerView } from "@jackioh/shared";
+import type { CardView, GameEvent, PlayerView } from "@jackioh/shared";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { MIN_ENTRY_MS, createAnimationQueue, planEntries, type AnimationEntry } from "../game/animations.ts";
 import { UNIT_CHARGE_MS } from "../game/damageFeel.ts";
-import { setLanding } from "../game/drag/landing.ts";
+import { LANDING_CARD_TESTID, LANDING_TESTID, setLanding } from "../game/drag/landing.ts";
 import { CardFace } from "../cards/CardFace.tsx";
 import { faceModel } from "../cards/model.ts";
 import { def } from "../test/catalog.ts";
 import { readRootVar } from "../game/rootVars.ts";
 import { cssNumber } from "../test/cssNumber.ts";
+import { parseSheet } from "../test/cssSheet.ts";
 import { fullBoardView, withEvents } from "../test/fixtures.ts";
+import { readSheet } from "../test/setup.ts";
 import {
   FX_CONCEAL_AT,
   FX_FLYING_LUNGE_LIFT,
@@ -27,6 +29,7 @@ import {
   FX_PARTICLE_CAP,
   FX_SHOT_LAUNCH_AT,
   FX_SLAM_AT,
+  FX_SPELL_BURST_AT,
   FX_STARSHIP_RAM_TURN_DEG,
 } from "./constants.ts";
 import { createFxDirector, type FxDirectorOptions } from "./director.ts";
@@ -34,6 +37,7 @@ import { landingBox, standInCopy } from "./dom.ts";
 import FxLayer from "./FxLayer.tsx";
 import { createFxMemory } from "./memory.ts";
 import { resetFxSettingsForTests } from "./settings.ts";
+import { planFx } from "./cues.ts";
 import { planStage } from "./stage.ts";
 import { slamLandMs } from "./cues.ts";
 import type { FxAnchor, FxBox, FxCue, FxFrameSource, FxPlanEnv } from "./types.ts";
@@ -149,6 +153,28 @@ describe("B46 stand-ins are planned for every card the burst moves onto the boar
 });
 
 describe("B47 a card the burst has taken away stays hidden once its own motion ends", () => {
+  it("R10184000 a Spell's card is hidden from its burst on, while it is still animating", () => {
+    const D = 400;
+    const burst = Math.round(FX_SPELL_BURST_AT * D);
+    const { entry, view } = entryOf([play("p1", HAND)], D);
+    const shown = { ...view, you: { ...view.you, hand: (view.you.hand as CardView[]).map((c) => (c.instanceId === HAND ? { ...c, defId: "core-035" } : c)) } };
+    const spellEnv: FxPlanEnv = { ...env(), card: () => ({ type: "Spell" }) };
+    const spellEntry = { ...entry, events: [{ ...play("p1", HAND), defId: "core-035" } as GameEvent], view: shown };
+    expect(planStage(spellEntry, shown, spellEnv)).toEqual([
+      { kind: "conceal", testid: `hand-card-${HAND}`, mode: "under", delayMs: 0, durationMs: FX_HOLD_MAX_MS },
+      { kind: "conceal", testid: `hand-card-${HAND}`, mode: "now", delayMs: burst, durationMs: FX_HOLD_MAX_MS },
+    ]);
+    // "now" bites while the card still plays its lift (fx.css), where "after" waits for the lift to end.
+    const rules = parseSheet(readSheet("src/fx/fx.css")).rules;
+    const hides = rules.filter((rule) => rule.decls.get("opacity") === "0 !important").flatMap((rule) => rule.selectors);
+    expect(hides).toContain('[data-fx-concealed="now"]');
+    // And "under" only lowers it: the card stays drawn until the burst.
+    // Two attributes, so it outranks `[data-animating="cardPlayed"]`'s --z-modal (animations.css).
+    const under = rules.find((rule) => rule.selectors.includes('[data-animating][data-fx-concealed="under"]'));
+    expect(under?.decls.get("z-index")).toBe("var(--z-raised)");
+    expect(under?.decls.has("opacity")).toBe(false);
+  });
+
   it("B47 the viewer's spell leaves the hand after its lift, not before", () => {
     const D = 400;
     expect(stage([play("p1", HAND)], D)).toEqual([
@@ -816,6 +842,66 @@ describe("#3347 a card played from the hand flies", () => {
     const hold = h.root.querySelector<HTMLElement>('[data-fx="hold"]');
     const land = landingBox(ZONE_BOX, HAND_BOX);
     expect(hold?.style.getPropertyValue("--fx-dx")).toBe(`${HAND_BOX.x + HAND_BOX.width / 2 - (land.x + land.width / 2)}px`);
+  });
+
+  /** The hand card of a played Spell, its slot, and the ghost of `dropped` where a drag let it go; the Spell's exit planned. */
+  function droppedSpell(dropped: string) {
+    const GHOST_BOX: FxBox = { x: 600, y: 400, width: 88, height: 120 };
+    const hand = boardElement(`hand-card-${HAND}`, HAND_BOX);
+    const layer = boardElement(LANDING_TESTID, { x: 0, y: 0, width: 1280, height: 720 });
+    layer.className = "drag-layer drag-landing";
+    const ghost = boardElement(LANDING_CARD_TESTID, GHOST_BOX);
+    ghost.setAttribute("data-instance-id", dropped);
+    layer.appendChild(ghost);
+    const D = 400;
+    const { entry, view } = entryOf([{ ...play("p1", HAND), defId: "core-035" } as GameEvent], D);
+    const shown = { ...view, you: { ...view.you, hand: (view.you.hand as CardView[]).map((c) => (c.instanceId === HAND ? { ...c, defId: "core-035" } : c)) } };
+    const spellEnv: FxPlanEnv = { ...env(), card: () => ({ type: "Spell" }) };
+    const h = directorHarness();
+    setLanding(dropped, { x: 644, y: 460 });
+    h.director.play([...planFx({ ...entry, view: shown }, shown, spellEnv), ...planStage({ ...entry, view: shown }, shown, spellEnv)]);
+    h.frameAt(1000);
+    const boxOf = (el: HTMLElement | null) => ["--fx-x", "--fx-y", "--fx-w", "--fx-h"].map((name) => el?.style.getPropertyValue(name));
+    return { h, hand, layer, D, GHOST_BOX, exit: () => h.root.querySelector<HTMLElement>('[data-fx="spellExit"]'), boxOf };
+  }
+  const px = (box: FxBox): string[] => [box.x, box.y, box.width, box.height].map((n) => `${n}px`);
+
+  it("R10184000 a dropped Spell burns away where it was let go: its ghost steps under the exit, goes at the burst and is freed with the view", () => {
+    try {
+      const { h, hand, layer, D, GHOST_BOX, exit, boxOf } = droppedSpell(HAND);
+      expect(boxOf(exit())).toEqual(px(GHOST_BOX));
+      expect(exit()?.getAttribute("data-form")).toBe("drop");
+      expect(layer.getAttribute("data-fx-concealed")).toBe("under");
+      h.frameAt(1000 + Math.round(FX_SPELL_BURST_AT * D) - 1);
+      expect(layer.getAttribute("data-fx-concealed")).toBe("under");
+      h.frameAt(1000 + Math.round(FX_SPELL_BURST_AT * D));
+      expect(layer.getAttribute("data-fx-concealed")).toBe("now");
+      expect(hand.getAttribute("data-fx-concealed")).toBe("now");
+      h.director.release();
+      expect(layer.hasAttribute("data-fx-concealed")).toBe(false);
+      expect(hand.hasAttribute("data-fx-concealed")).toBe(false);
+    } finally {
+      setLanding(null);
+    }
+    // Under the effects layer (z-index 38) while the exit covers it, above it (--z-drag) otherwise.
+    const under = parseSheet(readSheet("src/game/drag/drag.css")).rules.find((rule) => rule.selectors.includes('.drag-landing[data-fx-concealed="under"]'));
+    expect(under?.decls.get("z-index")).toBe("var(--z-clock)");
+    expect(readSheet("src/surfaces.css")).toMatch(/--z-clock: 37;/);
+    // It rests where it was let go, so its exit does not rise off it.
+    const still = parseSheet(readSheet("src/fx/fx.css")).rules.find((rule) => rule.selectors.includes('.fx-spellExit[data-form="drop"]'));
+    expect(still?.decls.get("animation")).toBe("none");
+  });
+
+  it("R10184000 the ghost of another card is left alone: the Spell burns away from its place in the hand", () => {
+    try {
+      const { hand, layer, exit, boxOf } = droppedSpell("c999");
+      expect(boxOf(exit())).toEqual(px(HAND_BOX));
+      expect(exit()?.getAttribute("data-form")).toBe("card");
+      expect(layer.hasAttribute("data-fx-concealed")).toBe(false);
+      expect(hand.getAttribute("data-fx-concealed")).toBe("under");
+    } finally {
+      setLanding(null);
+    }
   });
 
   it("#3347 a release point of another card moves nothing", () => {

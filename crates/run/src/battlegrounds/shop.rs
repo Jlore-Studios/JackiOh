@@ -73,7 +73,7 @@ pub(super) fn gained_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> (i3
     });
     own.standing
         .iter()
-        .filter(|standing| tribes.contains(&standing.tribe))
+        .filter(|standing| standing.is_for(&tribes))
         .fold(
             (card.attack + fed.0, card.health + fed.1),
             |(attack, health), standing| (attack + standing.attack, health + standing.health),
@@ -704,9 +704,13 @@ impl Table<'_> {
             }
             self.remove(seat, uid);
             self.seen(seat, &card.id, |seen| seen.played = true);
+            let trap = self.content.backrow[&card.id].kind == BgBackrowKind::Trap;
             let own = self.seat_mut(seat);
             own.backrow[at] = Some(card);
             own.counts.played += 1;
+            if trap {
+                self.fire(seat, BgTrigger::TrapSet, Some(uid));
+            }
             return Ok(());
         }
         let unit = self.content.units.get(&card.id).ok_or(NO_CARD)?;
@@ -786,7 +790,11 @@ impl Table<'_> {
             return Err("Only Units and Field Spells can be sold.".into());
         }
         let gold = sale_of(self.content, own, card);
-        let place = place_of(own, uid);
+        if unit {
+            // Still there, for what hears it to ask its tribe.
+            self.fire(seat, BgTrigger::FriendSold, Some(uid));
+        }
+        let place = place_of(self.seat(seat), uid);
         // Out before its rules run, so what they give has the place it leaves.
         let sold = self.remove(seat, uid).ok_or(NO_CARD)?;
         self.give_back(&sold);

@@ -247,6 +247,13 @@
   height: max(var(--hit-min), var(--face) * 0.44);
 }
 
+/* What is left of the power hangs centered under its rim, as the shop's does (shop/heroSeat.css). */
+.bg-battle .bg-fight-augments > .bg-powericon {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
 .bg-fight-augments > .bg-augicon {
   transition: scale calc(var(--motion-base) * var(--anim-scale)) var(--ease-overshoot);
 }
@@ -379,6 +386,11 @@ body:has(.bg-battle:not([data-stage="board"])) .showcase {
   .bg-battle .bg-fight-augments {
     inset-block: auto 0;
     inset-inline: auto 0;
+  }
+
+  /* In the strip's last column (two rows, so at most one augment follows) it would run past the board's edge. */
+  .bg-battle .bg-fight-augments > .bg-powericon:nth-last-child(-n + 2) > .bg-power__left {
+    inset-inline-end: 0;
   }
 
   .bg-battle__round {

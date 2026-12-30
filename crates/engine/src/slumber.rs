@@ -28,19 +28,25 @@ pub const DORMANT_PARAM: &str = "dormant";
 /// (R3556000) arriving from off the field with Dormant text enters Dormant for its `dormant`-tuned countdown
 /// (R386; 0 is none). Not field-to-field, face-down (R1487000), or once awakened (R3039000).
 pub fn start_slumber_on_field(state: &GameState, card: &mut CardInstance, from_off_field: bool) {
-    if !from_off_field || card.set_as.is_some() || card.slumber.is_some() || card.awakened == Some(true) {
+    if !from_off_field || card.slumber.is_some() {
         return;
     }
-    let Some(text) = crate::scripts::flags_of(state, card).slumber.clone() else {
-        return;
-    };
+    card.slumber = slumber_on_entry(state, card);
+}
+
+/// R1839000: the Dormant status `card` would enter with; `None` if awake. R10176000 asks of a hand card.
+pub fn slumber_on_entry(state: &GameState, card: &CardInstance) -> Option<Slumber> {
+    if card.set_as.is_some() || card.awakened == Some(true) {
+        return None;
+    }
+    let text = crate::scripts::flags_of(state, card).slumber.clone()?;
     let turns = text
         .turns
         .map(|turns| crate::params::declared_or(state, card, DORMANT_PARAM, turns));
     if turns.is_some_and(|turns| turns <= 0) {
-        return;
+        return None;
     }
-    card.slumber = Some(Slumber { turns });
+    Some(Slumber { turns })
 }
 
 /// R1839002: the Activate ability kept while Dormant (`StaticFlags.slumber.wakesBy`).

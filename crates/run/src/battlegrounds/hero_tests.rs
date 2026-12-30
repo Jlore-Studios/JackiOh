@@ -114,7 +114,7 @@ fn bg7_gary_flips_four_coins_for_a_unit() {
 #[test]
 fn bg7_big_d_fender_hardens_his_taunt_units_in_combat() {
     let mut lobby = with_hero("fender", "bg-hero-big-d-fender");
-    lobby.field(0, "bg-nuestro-hogar-nuestras-tumbas", 1);
+    lobby.field(0, "bg-midrange-menace", 1);
     lobby.field(0, BODY, 2);
     let units = fielded(&mut lobby);
     assert_eq!(
@@ -334,7 +334,7 @@ fn bg7_jlockeed_shredder_10_hits_every_enemy_unit_and_harder_later() {
 #[test]
 fn bg7_silly_silas_trades_a_unit_for_one_of_the_shops() {
     let mut lobby = with_hero("silas", "bg-hero-silly-silas");
-    let unit = lobby.field(0, "bg-group-leader", 1);
+    let unit = lobby.field(0, "bg-arm-of-the-jempire", 1);
     let low = lobby.field(0, BODY, 2);
     lobby.with(|table| {
         for card in std::mem::take(&mut table.seat_mut(0).shop.units) {
@@ -397,7 +397,7 @@ fn r9254004_a_kept_unit_stays_kept_through_a_trade() {
                 table.give_back(&card);
             }
         });
-        let given = lobby.field(0, "bg-group-leader", 1);
+        let given = lobby.field(0, "bg-arm-of-the-jempire", 1);
         let kept = lobby.show(0, "bg-direwolf");
         let other = lobby.show(0, BODY);
         lobby.with(|table| table.seat_mut(0).shop.units[0].less = 1);
@@ -489,9 +489,9 @@ fn bg7_xxfreshjack_launches_a_ship_of_his_taverns_size() {
 fn bg7_drake_breeder_fuses_a_beast_into_its_neighbor() {
     let mut lobby = with_hero("drake", "bg-hero-drake-breeder");
     let wolf = lobby.field(0, "bg-direwolf", 1);
-    let rhino = lobby.field(0, "bg-rampaging-rhino", 2);
+    let krul = lobby.field(0, "bg-krul", 2);
     let human = lobby.field(0, BODY, 3);
-    for (unit, why) in [(rhino, "a Human stands to its right"), (human, "it is no Beast")] {
+    for (unit, why) in [(krul, "a Human stands to its right"), (human, "it is no Beast")] {
         assert_eq!(
             lobby.refused(0, lobby.power(Some(unit))),
             "That Unit cannot be chosen for this.",
@@ -499,14 +499,14 @@ fn bg7_drake_breeder_fuses_a_beast_into_its_neighbor() {
         );
     }
     lobby.act(0, lobby.power(Some(wolf)));
-    assert_eq!(lobby.stats(0, wolf), (4 + 5, 3 + 7));
+    assert_eq!(lobby.stats(0, wolf), (4 + 5, 3 + 10));
     assert!(lobby.seat(0).board[1].is_none());
     let keywords = super::rules::keywords_of(&lobby.content, lobby.card(0, wolf));
     assert!(
         has_keyword(&keywords, KeywordKind::Windfury) && has_keyword(&keywords, KeywordKind::FirstStrike)
     );
     lobby.next_shop();
-    lobby.field(0, "bg-rampaging-rhino", 2);
+    lobby.field(0, "bg-krul", 2);
     lobby.next_shop();
     lobby.seat_mut(0).gold = RICH;
     assert_eq!(

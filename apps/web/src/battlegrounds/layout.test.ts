@@ -113,3 +113,29 @@ describe("#10156 Battlegrounds' round controls in WebKit", () => {
     ]);
   });
 });
+
+describe("#10298 what is left of the hero power, in the fight's strip", () => {
+  const strip = ".bg-battle .bg-fight-augments > .bg-powericon";
+  const decls = (name: string, selector: string, media: string | null) =>
+    rulesOf(name).find((rule) => rule.selectors.includes(selector) && rule.media === media)?.decls;
+
+  it("#10298 hangs centered under the icon, as the shop's does", () => {
+    // The words set no inline inset of their own, so the icon's grid is what centers them.
+    expect([...(decls("shop/heroSeat.css", ".bg-power__left", null)?.keys() ?? [])].filter((key) => /^(left|right|inset|inset-inline.*)$/.test(key))).toEqual([]);
+    for (const [name, selector] of [
+      ["shop/heroSeat.css", ".bg-power"],
+      ["fight/fight.css", strip],
+    ] as const) {
+      const icon = decls(name, selector, null);
+      expect(icon?.get("position"), selector).toBe("relative");
+      expect(icon?.get("display"), selector).toBe("grid");
+      expect(icon?.get("place-items"), selector).toBe("center");
+    }
+  });
+
+  it("#10298 ends at the icon's edge where the strip's last column meets a sideways phone's", () => {
+    const sideways = SIDEWAYS.replace(/ \{$/, "");
+    expect(decls("fight/fight.css", ".bg-battle .bg-fight-augments", sideways)?.get("inset-inline")).toBe("auto 0");
+    expect(decls("fight/fight.css", `${strip}:nth-last-child(-n + 2) > .bg-power__left`, sideways)?.get("inset-inline-end")).toBe("0");
+  });
+});

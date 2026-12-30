@@ -55,7 +55,7 @@
     "tier": 4,
     "tribes": ["Fleet"],
     "attack": 1,
-    "health": 2
+    "health": 1
   },
   {
     "id": "bg-stratos",
@@ -99,7 +99,7 @@
     "def": "stinkyscape-101",
     "tier": 5,
     "tribes": ["Fleet"],
-    "attack": 4,
+    "attack": 3,
     "health": 3,
     "text": "Starship Piece, Reborn",
     "radiantText": "Starship Piece, Reborn"
@@ -112,15 +112,6 @@
     "tribes": ["Fleet"],
     "attack": 4,
     "health": 3
-  },
-  {
-    "id": "bg-paragon-mk2",
-    "name": "Paragon mk2",
-    "def": "stinkyscape-073",
-    "tier": 5,
-    "tribes": ["Fleet"],
-    "attack": 4,
-    "health": 2
   },
   {
     "id": "bg-splicing-matrix",
@@ -215,5 +206,16 @@
     "health": 2,
     "text": "Charge, Flying, Ranged, Divine Shield",
     "radiantText": "Charge, Flying, Ranged, Divine Shield"
+  },
+  {
+    "id": "bg-anchor",
+    "name": "Anchor",
+    "def": "battlegrounds-079",
+    "tier": 5,
+    "tribes": ["Fleet"],
+    "attack": 3,
+    "health": 8,
+    "extraKeywords": [{"kind": "Flexible"}],
+    "leaves": [{"type": "growStarship", "attack": 2, "health": 2}]
   }
 ]

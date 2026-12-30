@@ -90,6 +90,13 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(words(true, 4)).toMatch(/\nIts damage is now 6\.$/u);
   });
 
+  it("R9965002 a card that grows the Starship prints what that has by now, in both languages", async () => {
+    const grown = { starshipAttack: 4, starshipHealth: 0 };
+    expect(face(PLAIN, { grown }).text.full).toBe("Your Starship has +4/+0.");
+    await setLocale("zh-CN");
+    expect(face(PLAIN, { grown }).text.full).toBe("你的星舰拥有+4/+0。");
+  });
+
   it("R9948000 a Unit says it is Flexible on its line of keywords, in both languages", async () => {
     const lines = (id: string): string[] => face(id).text.full.split("\n");
     const flexible = Object.values(bgContent().units).filter((unit) => unit.extraKeywords?.some(({ kind }) => kind === "Flexible") === true);

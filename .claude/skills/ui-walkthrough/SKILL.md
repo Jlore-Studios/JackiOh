@@ -36,6 +36,8 @@ hotseat game over at turn 0: set the board up again after an edit.
 |---|---|
 | `/dev/hotseat?seed=42&a=first20&b=cheap20` | A two-seat game run in the page; `a` and `b` are `DECK_IDS` (`apps/web/src/game/decks.ts`). Dev builds only |
 | `/dev/fx` | The effects gallery (`routes/dev/fx.tsx`, R2784000): any card's play, death or trigger motif, and every play impact, on a fixture board with no game to set up. Dev builds only; for animation work, start here |
+| `/dev/battlegrounds?seed=42&skip=5` | A game of Battlegrounds against seven bots; `skip` starts at that round's shop, and without it the game opens on the hero pick. `?icons` shows every augment and hero power icon. Dev builds only |
+| `/dev/duos?seed=42` | A 2v2 game run in the page, with a seat switcher. Dev builds only |
 | `/practice` | A game against the AI, with no server |
 | `/tutorial` | The tutorial lessons, with no server |
 | `/dungeon`, `/tower/infinite-assault` | The dungeon run and the Infinite Assault against the AI, with no server |
@@ -81,7 +83,7 @@ sh scripts/browse.sh eval "async () => {
 }" --raw
 ```
 
-With seed 42 that card opens a Discover. While a prompt is open, `end-turn` is disabled and a click on it
+That card may open a prompt, such as a Discover. While one is open, `end-turn` is disabled and a click on it
 times out: answer the prompt first, on the page or with one of `legal()`'s `answer` actions.
 
 The handle's `state` is the whole game, hidden cards included: use it to reach a board, never to
@@ -91,6 +93,9 @@ On `/practice` and `/tutorial` there is no `__jackioh`: start a game (`practice-
 (`click "getByTestId('tutorial-start-basics')"`) by its test id, then answer the mulligan, and a
 lesson's coach, through the page. `window.__jackiohPractice` (`view`, `thinking`) and
 `window.__jackiohTutorial` (`display`, `suggested`, the coach's next action) say where the game is.
+
+Battlegrounds has no such handle: play it by its test ids (`apps/web/src/battlegrounds/testids.ts`). `bg-ready`
+ends the shop, `bg-battle` is the fight and `bg-skip` ends it. The shop's clock runs while you work.
 
 ## 4. Drive it
 
@@ -109,10 +114,10 @@ sh scripts/browse.sh screenshot --filename=fix-board.png
   for the preview; an open prompt carries `data-prompt-kind`. Hand cards have no accessible name,
   so `find "<card name>"` misses them: list them by test id as above.
 - **Output size.** `find "<text>"` answers in a few hundred bytes on a board, and a bare `snapshot`
-  in about 2,000 tokens. On `/almanac` both are huge (a bare `snapshot` is about 70,000 tokens, and
-  `find "Unit"` matches 470 elements): find an exact card name, or add `--filename=<file>` to write
-  the result to a file. `find --regex "<pattern>"` takes a pattern. A ref is good until the page
-  changes: find it again after an action.
+  in about 2,000 tokens. `/almanac` renders only the cards on screen, so `find` misses the rest: type the
+  card's name into its search first (`fill "getByTestId('db-search')" "Wormhole"`). Add
+  `--filename=<file>` to write a long result to a file. `find --regex "<pattern>"` takes a pattern. A
+  ref is good until the page changes: find it again after an action.
 - **Files.** The CLI runs in `.cache/browse/` (gitignored), so a relative `--filename` lands there,
   and the paths it prints (`./fix-board.png`, `out/page-….yml`) are relative to it: read
   `.cache/browse/fix-board.png`. Name files after your task, since other walkthroughs in this

@@ -137,6 +137,15 @@ class Stage {
     }
   }
 
+  /** Into the Unit that ate it. */
+  eat(ghost: HTMLElement, rect: DOMRect, eater: HTMLElement): void {
+    const [from, to] = [middle(rect), middle(eater.getBoundingClientRect())];
+    const duration = ms(SHOP_MOTION_MS.carry);
+    const there = `translate(${String(to.x - from.x)}px, ${String(to.y - from.y)}px)`;
+    this.show(ghost, rect, [{ transform: "none" }, { opacity: 1, transform: `${there} scale(0.7)`, offset: 0.8 }, { opacity: 0, transform: `${there} scale(0.2)` }], { duration, easing: EASE.in });
+    eater.animate([{ transform: "none" }, { transform: "scale(1.12)", offset: 0.4 }, { transform: "none" }], { duration, delay: duration * 0.8, easing: EASE.out });
+  }
+
   cast(ghost: HTMLElement, rect: DOMRect): void {
     ghost.dataset["cast"] = "true";
     this.show(
@@ -311,6 +320,11 @@ function play(stage: Stage, cards: readonly HTMLElement[], events: readonly Shop
   for (const { card, uid } of of("play")) {
     const was = uid === undefined ? ghostOf(card) : null;
     if (was !== null) stage.cast(was.ghost, was.rect);
+  }
+  for (const { card, by } of of("eat")) {
+    const eater = cards.find((other) => uidOf(other) === by);
+    const was = eater === undefined ? null : ghostOf(card);
+    if (eater !== undefined && was !== null) stage.eat(was.ghost, was.rect, eater);
   }
   const copies: Stood[] = [];
   for (const was of stood.values()) {

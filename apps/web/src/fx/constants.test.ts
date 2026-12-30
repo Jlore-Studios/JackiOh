@@ -12,6 +12,11 @@ import * as constants from "./constants.ts";
 
 const S2 = {
   FX_MAX_TAIL_MS: 900,
+  // R8519001: a cause's link.
+  FX_LINK_TAIL_MS: 250,
+  FX_LINK_CAST_DELAY_MS: 160,
+  FX_LINK_MIN_PX: 28,
+  FX_LINK_AIM_Y: 0.2,
   FX_MAX_PARTICLE_LIFE_MS: 900,
   FX_SPLAT_HOLD_MS: 900,
   FX_RAYS_TAIL_MS: 600,
@@ -126,12 +131,13 @@ const S2 = {
   FX_ROLL_TUMBLE_FACES: 8,
   FX_ROLL_TUMBLE_STRIDE: 3,
   // Issue #124: the sweep's fog, the whole-pile wave and the multicast flare.
-  FX_FOG_HIT_FROM: 0.2,
-  FX_FOG_HIT_TO: 0.75,
+  FX_FOG_HIT_AT: 0.45,
   FX_FOG_TAIL_MS: 500,
   FX_FOG_PUFFS: 7,
   FX_FOG_ICONS: 6,
   FX_FOG_PAD: 0.15,
+  // R10184000: the share of a Spell's `cardPlayed` motion at which its card bursts.
+  FX_SPELL_BURST_AT: 0.7,
   FX_ZONE_COUNT_AT: 0.35,
   FX_ZONE_TAIL_MS: 400,
   FX_CAST_SCALE_STEP: 0.06,
@@ -500,6 +506,8 @@ describe("S2 the effects constants", () => {
       expect(phases[k]).toBeGreaterThan(phases[k - 1] ?? 1);
       expect(phases[k]).toBeLessThanOrEqual(1);
     }
+    // R8519001: a link's tail stays inside FX_MAX_TAIL_MS (R200).
+    expect(constants.FX_LINK_TAIL_MS).toBeLessThanOrEqual(constants.FX_MAX_TAIL_MS);
     // R2801000: the launch's tail stays inside FX_MAX_TAIL_MS (R200).
     expect(constants.FX_STARSHIP_TAIL_MS).toBeLessThanOrEqual(constants.FX_MAX_TAIL_MS);
     // R3336000: the Battleship's tail stays inside FX_MAX_TAIL_MS (R200), a Corvette flies slower than an Interceptor, and the shake stays a trauma.

@@ -1,0 +1,68 @@
+# The weekly hand-over of each language's new and changed words to the night bot (#9617). The game's
+# English moves on every week, and the languages but Simplified Chinese catch up in batches (R9599000):
+# for each language players can pick, this runs `cargo jackioh translations` and keeps one issue
+# (`patch`, `bot:build`, `difficulty:medium`, `priority:low`) with what it lacks or has out of date and
+# the word count. None opens for a language that is up to date, and one a run or a person has taken, or
+# whose pull request is open, is left alone. The rule is .github/hygiene/translations.py, the issue's
+# text translations.md beside it, and bot/tests/test_translations.py holds both.
+#
+# The labels go on with the run's own token, as code-audit.yml's do. Neither that token's `labeled` nor
+# the night bot's starts bot-commands (issues.yml passes both over); bot-status's sweep reads
+# `bot:build` by label within minutes.
+#
+# Mondays at 06:37 UTC, the early hours of Monday in Chicago. The bots' queue was among its shortest of
+# the week from 03:00 to 10:00 UTC on Mondays (two items waiting on average in December 2026,
+# `_bot-usage`), and the Muse accounts, which build medium items, have a new week from 00:00 UTC. And on
+# demand: `gh workflow run translations.yml`, with `-f dry_run=true` to open and change nothing.
+name: translations
+
+on:
+  schedule:
+    - cron: "37 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Open, rewrite and close no issue; show what it would do
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: translations
+  cancel-in-progress: false
+
+jobs:
+  hand-over:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true'
+    name: hand the night bot each language's words
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          node: "false"
+      - name: list each language's missing and outdated words
+        run: |
+          mkdir "$RUNNER_TEMP/lists"
+          tags=$(python3 .github/hygiene/translations.py live)
+          for tag in $tags; do
+            cargo jackioh translations --lang "$tag" > "$RUNNER_TEMP/lists/$tag.txt"
+            head -n 1 "$RUNNER_TEMP/lists/$tag.txt"
+          done
+      - name: open, rewrite or close each language's issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 .github/hygiene/translations.py file "$RUNNER_TEMP/lists" | tee -a "$GITHUB_STEP_SUMMARY"
