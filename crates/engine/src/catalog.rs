@@ -300,6 +300,8 @@ pub struct ShippedCatalog {
     remembers_unboosted: bool,
     /// R9659000: its games' "may attack again" gave back every attack of the turn.
     refreshes_every_attack: bool,
+    /// R10232001: its games' Marketplace offered cards at any price.
+    offers_any_price: bool,
 }
 
 /// R2173000: a shipped version's BUSTED and complicated lists (R1846000), sorted. R5558000: and, where its
@@ -365,6 +367,7 @@ impl ShippedCatalog {
             launch_cost: STARSHIP_LAUNCH_COST,
             remembers_unboosted: false,
             refreshes_every_attack: false,
+            offers_any_price: false,
         }
     }
 
@@ -432,6 +435,14 @@ impl ShippedCatalog {
     pub fn with_every_attack_refreshed(self) -> ShippedCatalog {
         ShippedCatalog {
             refreshes_every_attack: true,
+            ..self
+        }
+    }
+
+    /// R10232001, R767000.
+    pub fn with_offers_at_any_price(self) -> ShippedCatalog {
+        ShippedCatalog {
+            offers_any_price: true,
             ..self
         }
     }
@@ -662,6 +673,11 @@ pub(crate) fn remembers_boosts() -> bool {
 /// R9659000: whether "may attack again" gives back every attack of the turn, as in an older version's fold (R767000).
 pub(crate) fn refreshes_every_attack() -> bool {
     folding().is_some_and(|shipped| shipped.refreshes_every_attack)
+}
+
+/// R10232001: whether the Marketplace offers cards at any price, as in an older version's fold (R767000).
+pub(crate) fn offers_any_price() -> bool {
+    folding().is_some_and(|shipped| shipped.offers_any_price)
 }
 
 /// R767000: `run` under `shipped` (`None`: the build's) on this thread, the previous one restored after, even
@@ -1141,8 +1157,9 @@ pub fn prints_crit(def: &CardDef) -> bool {
 
 /// R8856001: the cards whose own printed chance, range or random list the record is told of, with no Call to
 /// Chaos, coin, "-sided die" or Crit in their words.
-pub const CHANCE_DEF_IDS: [&str; 47] = [
+pub const CHANCE_DEF_IDS: [&str; 48] = [
     "battlegrounds-050",
+    "battlegrounds-069",
     "classic-042",
     "classicplus-040",
     "classicplus-053",

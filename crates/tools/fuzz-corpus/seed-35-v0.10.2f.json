@@ -1,0 +1,97 @@
+{
+  "seed": 35,
+  "catalogVersion": "v0.10.2f",
+  "decks": [
+    [
+      "classicplus-033",
+      "stinkyscapeplusplus-039",
+      "stinkyscape-151",
+      "felinorsvshumans-062",
+      "stinkyscape-017",
+      "stinkyscape-019",
+      "felinorsvshumans-155",
+      "felinorsvshumans-197",
+      "infiniteassault-199",
+      "infiniteassault-200",
+      "infiniteassault-213",
+      "core-062",
+      "traininggrounds-015",
+      "infiniteassault-041",
+      "infiniteassault-091",
+      "felinorsvshumans-178",
+      "meditative-051",
+      "stinkyscapeplus-135",
+      "felinorsvshumans-070",
+      "classicplus-044",
+      "classicplus-045",
+      "infiniteassault-236",
+      "meditative-056",
+      "felinorsvshumans-082",
+      "traininggrounds-029"
+    ],
+    [
+      "core-034",
+      "classicplus-009",
+      "traininggrounds-026",
+      "stinkyscapeplus-019",
+      "felinorsvshumans-041",
+      "vainglorious-044",
+      "infiniteassault-231",
+      "stinkyscapeplus-099",
+      "infiniteassault-167",
+      "meditative-075",
+      "meditativeplus-006",
+      "stinkyscapeplus-095",
+      "felinorsvshumans-090",
+      "vainglorious-197",
+      "stinkyscape-115",
+      "felinorsvshumans-086",
+      "meditative-043",
+      "traininggrounds-051",
+      "vainglorious-111",
+      "stinkyscape-169",
+      "stinkyscapeplus-110",
+      "vaingloriousplus-017",
+      "meditative-098",
+      "infiniteassault-085",
+      "infiniteassault-057"
+    ]
+  ],
+  "start": "glitch-boards",
+  "glitchBoards": [
+    [
+      {
+        "defId": "classicplus-033",
+        "radiant": false
+      },
+      {
+        "defId": "classicplus-033",
+        "radiant": false
+      },
+      {
+        "defId": "classicplus-033",
+        "radiant": false
+      },
+      {
+        "defId": "core-008",
+        "radiant": false
+      },
+      {
+        "defId": "core-008",
+        "radiant": false
+      },
+      {
+        "defId": "core-008",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "core-008",
+        "radiant": false
+      }
+    ]
+  ],
+  "endings": false,
+  "found": "#10244, with decks and boards picked to reach the bug of seed-38342-v0.10.2c.json on today's cards: a Unit played Dormant onto an Ivory Tower was still carried when the Tower was gone, and the play that filled the last unit lanes destroyed it for want of room (R446) while Dormant (R1839000). Fixed in the same pull request."
+}

@@ -37,8 +37,8 @@ const SENTENCE_SOURCES: [&str; 3] = [
 const CHINESE: &str = "zh-CN";
 
 /// Every reader's language but English.
-const LANGUAGES: [&str; 10] = [
-    CHINESE, "es", "pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr",
+const LANGUAGES: [&str; 11] = [
+    CHINESE, "es", "pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr", "fr",
 ];
 
 #[derive(clap::Args)]

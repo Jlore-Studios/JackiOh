@@ -59,7 +59,11 @@ fn destination_for(
     from: &ZoneSlot,
     carried: bool,
 ) -> Option<ZoneSlot> {
-    let row = if carried { Row::Units } else { from.row };
+    // R9948000: or a Unit from a backrow to one with no room for another.
+    let crowded = from.row == Row::Backrow
+        && crate::zones::stands_in_backrow(ctx.state, card)
+        && !crate::skirmish::backrow_has_room(ctx.state, thief);
+    let row = if carried || crowded { Row::Units } else { from.row };
     let same_lane = ZoneSlot {
         player: thief,
         row,
@@ -111,7 +115,8 @@ fn move_control(
 
     let mut moving = card.clone();
     // R1081000: a Unit standing in a backrow zone is stolen standing.
-    let stands = crate::zones::stands_in_backrow(ctx.state, card);
+    let stood = crate::zones::stands_in_backrow(ctx.state, card);
+    let stands = stood && to.row == Row::Backrow;
     remove_from_field(ctx.state, &moving, Default::default());
     let landed = if stands {
         place_standing_on_field(ctx.state, &mut moving, to, Default::default())
@@ -121,7 +126,7 @@ fn move_control(
     if !landed {
         // Cannot happen (`to` was open); putting it back keeps the board legal.
         let options = PlaceOnFieldOptions { stack: Some(true) };
-        if stands {
+        if stood {
             place_standing_on_field(ctx.state, &mut moving, from, options);
         } else {
             place_on_field(ctx.state, &mut moving, from, options);

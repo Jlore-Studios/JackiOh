@@ -3,6 +3,7 @@
 
 use jackioh_engine::config::{
     AI_DIFFICULTY, DECK_SIZE, DRAW_EVERY_TURN, HERO_HEALTH, HUMAN_HANDICAP, Handicap, LIBRARY_CAP,
+    SKIRMISH_BACKROW_UNITS,
 };
 use jackioh_engine::wire::{KeywordKind, PrintedRarity, SetName, Tag};
 
@@ -954,6 +955,8 @@ pub const BG_TIER_COST_STEP: i32 = 1;
 pub const BG_POOL_COPIES: [i32; 6] = [16, 15, 13, 11, 9, 7];
 /// BG3: open backrow slots, by tavern tier from 1.
 pub const BG_BACKROW_SLOTS: [usize; 6] = [1, 2, 2, 3, 4, 5];
+/// The Units a backrow takes at a time, however many of its slots are open (R9948000).
+pub const BG_BACKROW_UNITS: usize = SKIRMISH_BACKROW_UNITS;
 /// BG3: gold a Unit costs when its entry names no price.
 pub const BG_UNIT_PRICE: i32 = 3;
 /// BG3: gold a sold Unit pays.
@@ -1106,7 +1109,7 @@ pub const BG_BOT_TRIGGERS: [(BgTrigger, i32); 12] = [
 /// The cards a shop is expected to see played.
 pub const BG_BOT_PLAYS: i32 = 4;
 /// A keyword's worth on a Unit: flat, and for each point of its Attack.
-pub const BG_BOT_KEYWORDS: [(KeywordKind, i32, i32); 13] = [
+pub const BG_BOT_KEYWORDS: [(KeywordKind, i32, i32); 14] = [
     (KeywordKind::Taunt, 8, 0),
     (KeywordKind::DivineShield, 20, 5),
     (KeywordKind::Reborn, 12, 7),
@@ -1120,7 +1123,10 @@ pub const BG_BOT_KEYWORDS: [(KeywordKind, i32, i32); 13] = [
     (KeywordKind::Indestructible, 120, 0),
     (KeywordKind::Armor, 15, 0),
     (KeywordKind::CantAttack, 0, -9),
+    (KeywordKind::Flexible, 15, 0),
 ];
+/// Room in the backrow for one more Unit once every lane is taken: what the Flexible that gives it is worth on top.
+pub const BG_BOT_SLOT: i32 = 60;
 /// Each lane further right is worth this percent less to a Unit's first attack.
 pub const BG_BOT_LANE_STEP: i32 = 4;
 

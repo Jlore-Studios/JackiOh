@@ -43,6 +43,8 @@ pub enum Locale {
     Tr,
     #[serde(rename = "ja")]
     Ja,
+    #[serde(rename = "fr")]
+    Fr,
 }
 
 // ---- the spans a face's text is made of

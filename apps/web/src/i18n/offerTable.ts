@@ -1,6 +1,6 @@
 // R9600000: the countries whose connection suggests a language, and the offer's words in it (docs/i18n.md's register).
 // Its language is not loaded when the offer is drawn, so `t()` cannot word it. Loaded on demand, with LanguageOffer.tsx.
-// A country with no one clear language among the game's (Canada, Switzerland, Singapore) is in no list.
+// A country with no one clear language among the game's (Belgium, Canada, Switzerland, Singapore) is in no list.
 
 import type { Locale } from "./i18n.ts";
 
@@ -32,6 +32,7 @@ export const OFFERS: Readonly<Record<OfferedLocale, Offer>> = {
   th: { countries: ["TH"], line: "เล่น JackiOh เป็นภาษาไทยไหม", yes: "เล่น", no: "ไม่ ขอบคุณ" },
   vi: { countries: ["VN"], line: "Bạn muốn chơi JackiOh bằng tiếng Việt không?", yes: "Có", no: "Không, cảm ơn" },
   tr: { countries: ["TR"], line: "JackiOh'u Türkçe oynamak ister misin?", yes: "Evet", no: "Hayır, teşekkürler" },
+  fr: { countries: ["FR", "MC"], line: "Tu veux jouer à JackiOh en français ?", yes: "Oui", no: "Non merci" },
 };
 
 /** The first of `offered` that `country` suggests, or null. */
