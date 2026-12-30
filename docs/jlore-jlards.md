@@ -226,6 +226,7 @@ The mode is a fourth queue mode of the duel's pipeline, `jlards`, as All Random 
 - The Play hub, the command menu, the lobby, a challenge, the leaderboard and the profile name the mode, while the server has it open
   (R10378000). A player's rank and record in it are on the door and the profile: `/stats` is card statistics, which the mode stays out of
   (R10375002). Match history says when a game was won on Valor (R10378001).
+- **Watching**: where the shop stands beside the board, the watchers' emotes and controls stand in the bottom corner beside the hand, off the piles.
 
 ## JJ13. Where it lives: the engine's surface
 
