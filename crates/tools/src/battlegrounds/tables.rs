@@ -732,10 +732,12 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         capped: games.iter().flat_map(|game| game.capped.clone()).collect(),
         faults: faults.collect(),
         folded: if args.quick && args.gift.is_none() {
+            // The sample counts only when its game ran the fold: `Game.folded` is set
+            // in `play()` where the steps still exist, so skipping the fold empties this.
             let sampled = played
                 .iter()
                 .flatten()
-                .any(|game| game.seats.first().is_some_and(|seat| seat.game == args.from));
+                .any(|game| game.folded && game.seats.first().is_some_and(|seat| seat.game == args.from));
             sampled.then_some(args.from).into_iter().collect()
         } else {
             Vec::new()

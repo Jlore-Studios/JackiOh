@@ -269,6 +269,10 @@ struct Game {
     /// The content entry ids a seat bought out of a shop this game.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     bought: BTreeSet<String>,
+    /// Whether this game ran the log-fold check and matched. Skipped when false, so saves
+    /// of unfolded games read exactly as before and the probe hash does not move.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    folded: bool,
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
@@ -669,10 +673,10 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     };
     // A gift is no step of the log. Quick mode skips the per-game fold except for the
     // invocation's first game, so one sampled lobby still proves its log folds back.
-    if args.gift.is_none()
-        && (!args.quick || index == args.from)
-        && bg_fold(&file, content).map_err(named)? != state
-    {
+    // The flag below is the only proof the fold ran: `report()` reports the sample
+    // only when its game carries it, so removing the sampling fails the sample tests.
+    let folds = args.gift.is_none() && (!args.quick || index == args.from);
+    if folds && bg_fold(&file, content).map_err(named)? != state {
         return Err(named("its log folds to another state".into()));
     }
     for ((seat, own), dealt) in seats.iter_mut().zip(&state.seats).zip(&setup.seats) {
@@ -697,6 +701,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         springs,
         shown,
         bought,
+        folded: folds,
     })
 }
 
