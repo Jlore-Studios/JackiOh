@@ -45431,9 +45431,17 @@
     "what": "plan #10368 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-30T12:49:03Z",
+    "at": "2026-12-30T12:56:08Z",
     "notes": [
-      "#9610 is held for `claude-6` until 07:00 (5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%))"
+      "#10311: `web (unit 6/6)` red in CI run 52751933923; its other early jobs have until 2026-12-30T12:58:20Z to report",
+      "#9610 is held for `claude-6` until 07:00 (5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%))",
+      "delivered review #10351 on claude-6 (run 52755388290): interrupted",
+      "delivered build #9673 on claude-8 (run 52741955233): built",
+      "started review #10384 on claude-8 (run 52756191414)",
+      "started plan #10368 on claude-8 (run 52756331109)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-30T14:30:00Z; `claude-7` 5-hour usage is 87%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-30T15:30:00Z; it can start a build or a plan again in 2h 21m; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-30T13:10:00Z; `claude-4` 5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-30T13:50:00Z; it can start a build or a plan again in 41m; `claude-6` 5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-30T14:00:00Z; it can start a build or a plan again in 51m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "#10382: typed it Task",
+      "runner gate: started 1 of 1 waiting run(s) (run 52756211222 on claude/vainglorious-plus-iii-numbers, 43 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46148,7 +46156,7 @@
     "52756191414": "2026-12-30T13:06:37Z",
     "52756331109": "2026-12-30T13:07:27Z"
   },
-  "loop_tick": "2026-12-30T12:49:03Z",
+  "loop_tick": "2026-12-30T12:56:08Z",
   "machine_disk": {
     "issue": null,
     "reading": {
