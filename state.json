@@ -74531,7 +74531,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10283": {
+        "at": "2026-12-30T00:21:52Z",
+        "why": "Confirmed on main: match.tsx:640-642 shows Disconnected for a finished board via connectionWords.ts:18 and the designed net.ts:1160-1163 close (R3694000); route-level fix keeps live line intact."
+      }
+    },
     "auto_approved": [
       "2026-12-28T22:44:31Z",
       "2026-12-28T23:07:44Z",
