@@ -12798,7 +12798,7 @@
       }
     },
     "10413": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "file_wait": {
         "behind": [
@@ -12826,17 +12826,9 @@
         "reason": "planned on opus",
         "trail": "-n 40,75p crates/cards/src/sc\u2026\n- tool error: Exit code 1 //! SPEC \u00a78.14 FvH #183 Plagiarized: Zero Trust, a frozen copy of IA #160 (R2195003, R4577000, FV4; \u00a78.13, //! R5235001). //! A copy, not a re-export, so later IA patches do not move it. \u2026\n- Bash: {\"command\": \"cat crates/cards/src/scripts/core/c099*.rs | head -150; grep -n \\\"added_play_score\\\\|added_below_printed\\\\|own_prompt_answered\\\" -r crates/ai/src | head -20; sed -n 1,140p crates/ai/test\u2026\n- Bash: {\"command\": \"for i in $(seq 1 110); do [ -x /tmp/jk-target/release/jackioh ] && break; sleep 5; done; date -u; tail -n 1 /tmp/jk-build.log; tail -n 3 /tmp/probe.log; [ -x /tmp/jk-target/release/jacki\u2026\n- Bash: {\"command\": \"grep -v Compiling /tmp/probe.log | cut -c1-900 | tail -60\", \"description\": \"Show the pool-probe failure\"}\n- Bash: {\"command\": \"grep -n \\\"fn marks_before\\\\|fn hit_doomed\\\\|marks\\\\b\\\" crates/engine/src/testkit/seams.rs crates/engine/src/*.rs | head -40; grep -n \\\"fn marks_before\\\" -B8 -A25 -r crates/engine/src | h\u2026\n- Bash: {\"command\": \"grep -rn \\\"marked_by\\\\|destroy_mark\\\\|marked_for\\\\|\\\\.marked\\\" crates/engine/src --include=*.rs | grep -v \\\"^crates/engine/src/testkit/invariants\\\" | head -40; grep -n \\\"r8519005\\\\|fn r8\u2026\n- Bash: {\"command\": \"/tmp/jackioh-b12 fuzz --from 2602 --seeds 1 --handicap 2>&1 | grep -n \\\"^ {\\\" | sed -n '55,60p' | cut -c1-200; python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json')\u2026\n- Bash: {\"command\": \"sed -n 940,1015p crates/engine/src/testkit/seams.rs; sed -n 100,195p crates/engine/src/state_check.rs\", \"description\": \"Read the mark recorder and the state check's save paths\"}\n- Bash: {\"command\": \"sed -n 1355,1400p crates/engine/src/zones.rs; sed -n 125,150p crates/engine/src/effects/hold.rs; sed -n 1590,1610p crates/engine/src/query.rs; grep -rn \\\"fn reset_\\\\|reset_instance(\\\" cr\u2026\n- Bash: {\"command\": \"sed -n 11150,11243p crates/engine/src/testkit/invariants.rs\", \"description\": \"Read the I34 mark tests\"}\n- Bash: {\"command\": \"cd /tmp/jk-b12 && git checkout -q --detach 8cbb48284 && python3 - <<'E'\\np='crates/ai/tests/ai/hand_value.rs'\\ns=open(p).read()\\ns+='''\\n#[test]\\nfn zz_diag() {\\n for shift in 0..8 {\\n j\u2026\n- Bash: {\"command\": \"git worktree add --detach /tmp/jk-fix b12c853 2>&1 | tail -1; grep -rn \\\"forget_all_doomed\\\\|forget_dooming_hits\\\" crates/engine/src --include=*.rs; cd /tmp/jk-fix && python3 - <<'E'\\np=\u2026\n- Bash: {\"command\": \"grep -n \\\"forget_all_doomed\\\" -B25 -A5 crates/engine/src/state_check.rs | head -80; grep -rn \\\"with_marks\\\\|fn .*mark.*seam\\\\|forget_destroy\\\" crates/engine/src/testkit/seams.rs crates/e\u2026\n- Bash: {\"command\": \"sed -n 6780,6900p crates/engine/tests/rules/invariants.rs; grep -n \\\"shield\\\" crates/engine/tests/rules/fixtures/run_record.rs | head\", \"description\": \"Read the invariant test helpers fo\u2026\n- Bash: {\"command\": \"cat crates/tools/fuzz-corpus/seed-38342-v0.10.2c.json | cut -c1-300 | tail -30; /tmp/jackioh-b12 catalog-version; /tmp/jackioh-head catalog-version; sed -n 1,14p spec/rulings/R4453000.md\u2026\n- said: The release build is still running, so I'm saving the draft with everything found so far while it finishes.\n- Bash: {\"command\": \"cat > .bot-plan.md <<'E'\\n# Draft (planner, in progress)\\nFixed on main already: 25549, 37979, 44776, Living Forest probe (#10067); 38342 + lethal merge test (#10279).\\nI34 (2602 handica\u2026\n- Bash: {\"command\": \"sed -n 265,330p crates/ai/tests/ai/discount_lines.rs; sed -n 196,222p crates/ai/tests/ai/hand_value.rs; sed -n 1005,1110p crates/ai/src/simulate.rs\", \"description\": \"Read how a sibling t\u2026\n- Bash: {\"command\": \"git log -3 --format='%h %s' -- spec/rulings/R5865909.md spec/rulings/R5560001.md spec/rulings/R8519005.md; ls spec/rulings/R10413* 2>/dev/null; git show 9f31966ca -- crates/engine/src/te\u2026\n- Bash: {\"command\": \"cd /tmp/jk-b12 && grep -rn \\\"added_card_play_read\\\" crates/ai/src && python3 - <<'E'\\nimport re\\np='crates/ai/src/search.rs'\\ns=open(p).read()\\nn=s.count('AI_SEARCH.added_card_play_read'\u2026\n- Bash: {\"command\": \"for i in $(seq 1 90); do grep -q \\\"Finished\\\\|^error\\\" /tmp/jk-fix.log && break; sleep 3; done; tail -2 /tmp/jk-fix.log; B=/tmp/jk-target/release/jackioh; (timeout 60 $B fuzz --from 2602\u2026\n- Bash: {\"command\": \"B=/tmp/jk-target/release/jackioh; (timeout 100 $B fuzz --from 50001 --seeds 1200 --handicap > /tmp/g1.txt 2>&1; echo \\\"exit $?\\\" >> /tmp/g1.txt) & (timeout 100 $B fuzz --from 60001 --see\u2026\n- Bash: {\"command\": \"head -12 crates/tools/ruling-notes-unrewritten.txt; grep -n \\\"R5560001\\\\|R5865909\\\\|R8519005\\\\|R7321001\\\" crates/tools/ruling-notes-unrewritten.txt; grep -o \\\"I21 .\\\\{0,1200\\\\}\\\" crates/\u2026\n- Bash: {\"command\": \"/tmp/jackioh-b12 fuzz --from 2602 --seeds 1 --handicap 2>&1 | grep -E '^ seed 2602 p[12] deck' | cut -c1-120; grep -n \\\"record_destroy_mark\\\\|marked_destroyed = Some(true)\\\" -B12 crates/\u2026\n- said: That sweep timed out with nothing to show, since the fuzz only prints when it finishes. I'm rerunning it as four small shards side by side and writing up the plan while they run.\n- Bash: {\"command\": \"B=/tmp/jk-target/release/jackioh; for a in \\\"50001 --handicap\\\" \\\"51001 --handicap\\\" \\\"60001\\\" \\\"61001\\\"; do set -- $a; (timeout 75 $B fuzz --from $1 --seeds 60 $2 > /tmp/h$1.txt 2>&1; e\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10413/.bot-plan.md\", \"content\": \"## Goal\\n\\nThree of the ten findings need work: `fuzz handicap seed 2602 (I34)`, `fuzz plain seed 30483 (I21)` and th\u2026\n- Bash: {\"command\": \"sed -n 1,30p crates/cards/tests/cross/event_causes.rs; /tmp/jackioh-b12 catalog-version | od -c | head -3; grep -c . crates/tools/ruling-notes-unrewritten.txt; grep -n \\\"R8519005\\\\|R7321\u2026\n- said: The sweep came back clean: 240 fresh seeds, no failures. I'll add that and a concrete way to stage the one-step card test, then remove my scratch worktrees and builds.\n- Bash: {\"command\": \"python3 - <<'E'\\np='.bot-plan.md'\\ns=open(p).read()\\na=\\\"Prototypes of both monitor fixes on `b12c853` make both seeds pass there.\\\"\\nassert a in s\\ns=s.replace(a,a+\\\" 120 fresh seeds of\u2026\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-30T19:02:42Z",
-        "lifted": "2026-12-30T19:04:12Z",
-        "owner": "claude-3",
-        "since": "2026-12-30T18:42:42Z",
-        "until": "2026-12-30T19:02:20Z",
-        "why": "5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 5% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap"
-      },
       "kind": "build",
       "last_findings": [],
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-30T16:08:36Z",
       "owner_why": "handed off from `claude-8`: `claude-8` 5-hour usage is 90%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T16:30:00Z; it can start again only in 21m, more than the 20 minutes an item waits for its owner",
@@ -12848,9 +12840,9 @@
       "planned_tier": "strong",
       "provider": "claude-3",
       "round_tier": "",
-      "run_id": "52788185966",
+      "run_id": "pending:4e75e797-1798657430",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-30T16:08:36Z",
+      "started_at": "2026-12-30T19:04:53Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -47775,9 +47767,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T18:59:06Z",
+    "at": "2026-12-30T19:04:53Z",
     "url": "",
-    "what": "suggestions (rules) on muse-4"
+    "what": "build #10413 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-30T18:53:29Z",
