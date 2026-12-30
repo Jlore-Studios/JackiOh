@@ -33900,6 +33900,11 @@
       "owner": "claude-6",
       "owner_since": "2026-12-29T23:20:46Z",
       "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
+      "paused": {
+        "at": "2026-12-30T03:05:33Z",
+        "interrupt": "usage",
+        "provider": "claude-6"
+      },
       "pending_request": false,
       "planned_at": "2026-12-29T18:26:58Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -33909,7 +33914,7 @@
       "provider": "claude-6",
       "queued_at": "2026-12-27T10:44:39Z",
       "requested_by": "MaxGoetzmann",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "52667475649",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T03:01:06Z",
