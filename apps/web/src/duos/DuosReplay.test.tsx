@@ -273,6 +273,40 @@ describe("the co-op replay screen", () => {
     expect(scrubber).toHaveValue("5");
   });
 
+  it("B41 holds the scrubber and names the target step and round while the board stays", async () => {
+    serve();
+    await open();
+    const target = 5;
+    const scrubber = screen.getByTestId(replayTestid.scrubber);
+    const board = shownBoard();
+    const mounted = screen.getByTestId(duosTestid.board);
+    fireEvent.pointerDown(scrubber);
+    fireEvent.change(scrubber, { target: { value: String(target) } });
+    await flush();
+    expect(scrubber).toHaveValue(String(target));
+    expect(shownStep(), "nothing moved yet").toBe(0);
+    expect(shownBoard()).toBe(board);
+    expect(screen.getByTestId(duosTestid.board), "the same board, never mounted afresh").toBe(mounted);
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(`Step 6 of 7 · Round 2`);
+    fireEvent.pointerUp(scrubber);
+    await flush();
+    expect(shownStep(), "release moves to the held step").toBe(target);
+    expect(shownBoard(), "mounted exactly once more").toBe(board + 1);
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(`Step 6 of 7 · Round 2`);
+
+    // A cancelled hold names the applied step again and moves nothing.
+    fireEvent.pointerDown(scrubber);
+    fireEvent.change(scrubber, { target: { value: "2" } });
+    await flush();
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(`Step 3 of 7 · Round 1`);
+    fireEvent.pointerCancel(scrubber);
+    await flush();
+    expect(shownStep()).toBe(target);
+    expect(shownBoard()).toBe(board + 1);
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(`Step 6 of 7 · Round 2`);
+    expect(scrubber).toHaveValue(String(target));
+  });
+
   it("B41 the arrow keys move a step and shift+arrow a round", async () => {
     serve();
     await open();

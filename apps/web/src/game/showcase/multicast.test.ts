@@ -33,8 +33,8 @@ describe("a card another card cast", () => {
     const events = [boxPlayed(), castPlayed("c1"), castResolved("c1"), castPlayed("c2")];
     const items = showcasePlays(events, withEvents(view, events));
     expect(items.map((item) => item.play.castBy)).toEqual([
-      { defId: "classicplus-047", ordinal: 1 },
-      { defId: "classicplus-047", ordinal: 2 },
+      { defId: "classicplus-047", ordinal: 1, total: 2 },
+      { defId: "classicplus-047", ordinal: 2, total: 2 },
     ]);
   });
 
