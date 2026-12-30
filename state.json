@@ -71875,16 +71875,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10382": {
-        "at": "2026-12-30T12:58:32Z",
-        "why": "Every remaining ticking 65s clock still goes through formatSeconds/formatClock (Clock.tsx:262, ShopClock.tsx:27, WatchClock.tsx:32, DuosRoute.tsx:124) while the queue, inbox, loader and Rush already share minuteSecondText (countWords.ts:347), so routing the listed sites through it completes #8649 in one patch."
-      },
-      "10386": {
-        "at": "2026-12-30T13:12:48Z",
-        "why": "Confirmed via mappedSpecs on main: crates/run/src/battlegrounds/lobby.rs selects no smoke spec, while assault/puzzle engine dirs select specs 59/65; adding the entries to e2e/scripts/spec-map.json follows that pattern within the existing budget rule."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-29T19:59:22Z",
       "2026-12-29T19:59:22Z",
@@ -71901,7 +71892,9 @@
       "2026-12-30T09:09:40Z",
       "2026-12-30T09:09:40Z",
       "2026-12-30T09:09:40Z",
-      "2026-12-30T12:18:31Z"
+      "2026-12-30T12:18:31Z",
+      "2026-12-30T13:12:50Z",
+      "2026-12-30T13:12:50Z"
     ],
     "decided": [
       {
