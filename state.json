@@ -12421,13 +12421,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-1",
         "rejections": [],
-        "reviews": [],
-        "sha": "526c86117ce36589d9fea35b631c79cb0009ef78",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "52780476614",
+            "tier": "medium"
+          }
+        ],
+        "sha": "0128e6fb9005b2736da07ae32c21a32ece85b5f9",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "10411": {
