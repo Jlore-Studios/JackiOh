@@ -147,7 +147,7 @@ enum Command {
     /// `puzzle solve <file>`: one turn of a puzzle position searched in full, and the solver's report (§17.4);
     /// `puzzle gen`: generated puzzles and their reports (§17.5).
     Puzzle(puzzle::Args),
-    /// The legibility benchmark's scenarios (#8518): `legibility record`.
+    /// The legibility scenarios: `legibility record` (#8518), `legibility streams` (#8520).
     Legibility(legibility::Args),
     /// `translations [--lang <tag>] [--out <file>] [--prune]`: what each language lacks or has out of date (R9599000).
     Translations(translations::Args),

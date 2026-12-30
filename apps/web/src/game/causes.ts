@@ -36,6 +36,12 @@ export const MERGED_ENTRY_MS = 600;
 export const CAUSE_NEST_STEP = 0.1;
 export const CAUSE_SCALE_MIN = 0.7;
 
+/**
+ * The most cues that play at once: one entry, and a lunge going home under it (R10182000). The per-PR
+ * legibility check holds the plan to it (legibility.rules.test.ts, #8520).
+ */
+export const CAUSE_OVERLAP_MAX = 2;
+
 /** The element a link leaves or reaches when its card is held up by the showcase (its face, `showcaseTestid.face`). */
 export const CAUSE_FACE_TESTID = "showcase-face";
 
@@ -339,7 +345,7 @@ function placeOf(id: string, { view, landed }: AnimationEntry, gone: ReadonlySet
 }
 
 /** False for an element too large or too loose to be marked as one thing an effect reached. */
-function isMarked(id: string): boolean {
+export function isMarked(id: string): boolean {
   switch (id) {
     case testid.board:
     case testid.banner:

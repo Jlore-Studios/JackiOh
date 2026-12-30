@@ -530,7 +530,8 @@ draws fan out, `DRAW_REVEAL_FAN_SHARE` of a card apart.
 (`view.causes`), and `game/causes.ts` works out from them which card each entry answers, how deep it nests and how long its beat holds;
 the runner (`game/animations.ts`) plays the beats as entries of their own, with no events, so whatever listens to it must accept one.
 `game/CauseMarks.tsx` outlines the cause and its targets, `showcase/CardShowcase.tsx` holds up a cause the board has no place for, and
-`fx/motifs/causeLink.ts` draws the links, which alone go with the effects off or under reduced motion. The constants are in `causes.ts`.
+`fx/motifs/causeLink.ts` draws the links, which alone go with the effects off or under reduced motion. The constants are in `causes.ts`, and
+`game/legibility.rules.test.ts` holds the plan of the recorded streams to its three legibility rules on every pull request (#8520, `e2e/README.md`).
 
 **A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
 account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`

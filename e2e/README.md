@@ -397,6 +397,24 @@ wave and seed searches. Do it when the client can no longer draw an old view, or
 engine emits now. A recording is a new scenario: measure it and set its floor from that run, never
 lower a floor for the same one.
 
+### The per-PR check of the plan (#8520)
+
+`apps/web/src/game/legibility.rules.test.ts` holds what the runner plays to three rules, with no browser,
+on every pull request that runs the web's tests: each cause is on screen `CAUSE_FLOOR_MS` before its first
+effect; each caused effect with a target has a link to it from its cause; and at most `CAUSE_OVERLAP_MAX`
+entries play at once, a chain past `CHAIN_LONG_CAUSES` or `CHAIN_LONG_EFFECTS` compressed
+(`apps/web/src/game/causes.ts`). It reads its own set, `fixtures/legibility/streams/`: the same eight
+scenarios on today's engine, which `cargo jackioh legibility streams` records (about a minute in release).
+The frozen recordings above are not touched by it.
+
+Run that command when the daily test `legibility_every_stream_is_what_the_engine_gives_now`
+(`crates/tools/src/legibility.rs`) says a stream is stale: a change to a card or a rule moves what the
+engine emits, and moves the random picks of a recorded log. It is daily so that no card change fails on it.
+
+A legibility regression a review or the benchmark finds lands with what fails on it: a new `Search` row in
+`legibility.rs` (then record the streams), or a batch built by hand in the check, as `attackBatch` in
+`animations.causes.test.ts` is.
+
 ## The frame probe (spec 50, issue #3605)
 
 Spec `50-busy-board-frames.cy.ts` measures how smoothly the worst-case board draws: both sides
