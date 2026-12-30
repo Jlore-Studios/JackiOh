@@ -7289,7 +7289,7 @@
       "started_at": "2026-12-29T23:44:56Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 5,
       "votes": {
         "approvals": [],
         "builder": "claude",
