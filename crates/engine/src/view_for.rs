@@ -998,7 +998,7 @@ fn shown_keywords(keywords: &[Keyword]) -> Vec<Keyword> {
 enum PilePlace<'a> {
     /// It acts, before these cards beneath it, top first: its Two-Man rears, then the dormant ones (R13).
     Top(&'a [CardInstance]),
-    /// R10343025: it acts from behind its zone's top, which shows the pile.
+    /// R10343025: it acts from behind its zone's top.
     Rear,
     /// R10178000: dormant under another: its state is shown, and nothing it could do.
     Beneath,
@@ -1058,7 +1058,7 @@ fn beneath_views(
     (!views.is_empty()).then_some(views)
 }
 
-/// R10343025: the Two-Man rears behind a pile's top, left to right, or no key.
+/// R10343025: a pile's Two-Man rears, or no key.
 fn rear_views(
     state: &GameState,
     auras: &AuraTable<'_>,

@@ -584,8 +584,7 @@ pub fn deal_damage(sink: &mut DamageSink<'_>, args: DamageArgs) -> i32 {
     land_hit(sink, &args, raised, 0, &[])
 }
 
-/// R10343021: a hit on a Two-Man rear is its front's, and no hit on a front that is no Unit; a rear's own Burn
-/// and Toxic stay its own.
+/// R10343021: a hit on a Two-Man rear is its front's, but for its own Burn and Toxic.
 fn onto_front(state: &GameState, args: DamageArgs) -> Option<DamageArgs> {
     let DamageTarget::Unit { instance } = &args.target else {
         return Some(args);

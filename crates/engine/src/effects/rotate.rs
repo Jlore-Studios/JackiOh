@@ -140,7 +140,6 @@ fn top_pile(
     Some(to)
 }
 
-/// `twoManWith`'s argument: the friendly Unit the running Unit pairs with, and the side it stands at.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -149,8 +148,8 @@ pub struct TwoManWithArgs {
     pub side: crate::zones::PairSide,
 }
 
-/// R10343022: the verb Two-Man: the running Unit moves to the friendly Unit's zone, no arrival (R638), and
-/// stands at `side` of it. The Units `stack_onto` leaves where they are stay here too.
+/// R10343022: the verb Two-Man: the running Unit moves to the friendly Unit's zone, no arrival (R638), at `side`
+/// of it, unless `stack_onto` would leave it.
 pub fn two_man_with(args: TwoManWithArgs) -> Effect {
     Effect::new("twoManWith", move |ctx| {
         let base = super::targets::instance_of(ctx, &args.target);

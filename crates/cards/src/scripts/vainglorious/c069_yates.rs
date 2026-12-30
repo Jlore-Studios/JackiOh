@@ -1,7 +1,7 @@
 //! SPEC §8.16 VG #69 Yates (R5865100, R5865020, R5865209, R5865401, R5865403, R5865990, R5865991,
 //! R5865992, R5865993, R5865938, R5865939, R5865941, R5865943, R7759000, R8513000; §6.3).
 //! Heroic, in printed order when Mighty, at the normal price but open once its holder plays a card whose
-//! name and text hold M, O, U, S and E (R7759000) with Yates in hand (Radiant: either player's, R5865401).
+//! name and text hold M, O, U, S and E (R7759000, R10343021) with Yates in hand (Radiant: either player's, R5865401).
 //! Options (R5865403): Devastation Flail, 3 attacks a turn at Units (R5865209), an attack on a hero spending
 //! every one left (R8389002); Wolf's Maw moves an enemy Unit to face him (R5865990), in Defense with Attack 0
 //! this turn (R5865993); Overwhelm Freezes every enemy Unit, then damages each, the one facing him the most;

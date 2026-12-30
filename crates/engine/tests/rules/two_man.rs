@@ -1,5 +1,4 @@
-//! Two-Man (#10343, R10343020 to R10343024): two cards share a zone and both act; the left one is the front,
-//! which alone is aimed at and hit. On `fixtures/two_man.rs`.
+//! Two-Man (#10343, R10343020 to R10343025), on `fixtures/two_man.rs`.
 
 use jackioh_engine::burn_on;
 use jackioh_engine::effects::{TwoManWithArgs, two_man_with};

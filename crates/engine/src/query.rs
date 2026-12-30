@@ -1401,7 +1401,7 @@ fn forecast_attack(
     } else {
         hit_on_unit(state, defender, attacker, back)
     };
-    // R10343021: a Two-Man rear's front takes the strike back, and falls to it, for it.
+    // R10343021: a Two-Man rear's front takes the strike back.
     let front = crate::zones::front_of(state, attacker);
     let facing = front.map(|front| unit_view(state, front));
     let facing = facing.as_ref().unwrap_or(&mine);
