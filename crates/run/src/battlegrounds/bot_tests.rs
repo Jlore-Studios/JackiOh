@@ -314,6 +314,44 @@ fn a_bot_fields_units_in_the_backrow() {
     assert_eq!(behind(&lobby), [small], "worth more than a Trap");
 }
 
+/// The bot orders the Units behind too: of two backrow fighters in the worse lane order, the harder hitter
+/// moves to the smaller lane, where combat has it attack first.
+#[test]
+fn backrow_wrong_order_moves_toward_best() {
+    let mut lobby = bare("backrow-order", 6, 0);
+    let (weak, strong) = lobby.with(|table| {
+        let (weak, strong) = (table.take(0, "bg-litter-runt"), table.take(0, "bg-a-wee-whelp"));
+        let uids = (weak.uid, strong.uid);
+        table.seat_mut(0).backrow[0] = Some(weak);
+        table.seat_mut(0).backrow[1] = Some(strong);
+        uids
+    });
+    let done = plays(&mut lobby, BEST);
+    let step = done.iter().find(|action| matches!(action, BgAction::Move { .. }));
+    assert_eq!(
+        step,
+        Some(&BgAction::Move {
+            uid: strong,
+            lane: BG_LANES as i32 + 1,
+        }),
+        "{weak} should stay behind {strong}: {done:?}"
+    );
+}
+
+/// A warband already standing in its best order, in front and behind, is left alone.
+#[test]
+fn backrow_best_order_stays_ready() {
+    let mut lobby = bare("backrow-best", 6, 0);
+    lobby.field(0, "bg-gargantuar", 1);
+    lobby.with(|table| {
+        let (strong, weak) = (table.take(0, "bg-a-wee-whelp"), table.take(0, "bg-litter-runt"));
+        table.seat_mut(0).backrow[0] = Some(strong);
+        table.seat_mut(0).backrow[1] = Some(weak);
+    });
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done, [lobby.ready()], "{done:?}");
+}
+
 /// R9249002: the last copy of a set is worth its Radiant Unit and its find, whatever the others came from.
 #[test]
 fn a_bot_counts_a_created_copy_towards_a_set() {
