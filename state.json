@@ -74290,16 +74290,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10459": {
-        "at": "2026-12-30T19:20:15Z",
-        "why": "Confirmed: the full-hand refusal at shop.rs:1005 and the action cap at lobby.rs:163 are never driven since walks only play legal bot steps (walk_tests.rs:179), and #10396 already fixed refusal wording, so keep the per-PR seed count small with depth in the daily wave."
-      },
-      "10461": {
-        "at": "2026-12-30T19:20:30Z",
-        "why": "Confirmed BG_BOT_GIANT holds 16 entries (config.rs:1084) while games run to 30 (config.rs:1020) with later rounds clamped at tricks.rs:17, so extend it from sim output and land only on a neutral-or-better sim comparison."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-29T19:59:22Z",
       "2026-12-29T19:59:22Z",
@@ -74329,7 +74320,9 @@
       "2026-12-30T17:21:58Z",
       "2026-12-30T17:23:01Z",
       "2026-12-30T17:23:01Z",
-      "2026-12-30T19:19:25Z"
+      "2026-12-30T19:19:25Z",
+      "2026-12-30T19:20:32Z",
+      "2026-12-30T19:20:32Z"
     ],
     "decided": [
       {
