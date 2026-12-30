@@ -286,6 +286,31 @@ describe("the replay player", () => {
     expect(document.activeElement).toBe(screen.getByTestId(replayTestid.backStep));
   });
 
+  it("holds the scrubber and names the target step and turn while the board stays", async () => {
+    await open();
+    // The opening fetch holds the first two pages, so a target below step 16 previews from memory.
+    const target = steps.findIndex((step, index) => index > 0 && index < 16 && step.turn !== steps[0]?.turn);
+    expect(target, "the folded game changes turn within its first page").toBeGreaterThan(0);
+    const scrubber = screen.getByTestId(replayTestid.scrubber);
+    const board = shownBoard();
+    fireEvent.pointerDown(scrubber);
+    fireEvent.change(scrubber, { target: { value: String(target) } });
+    await flush();
+    expect(scrubber).toHaveValue(String(target));
+    expect(shownStep(), "nothing moved yet").toBe(0);
+    expect(shownBoard()).toBe(board);
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(
+      `Step ${String(target + 1)} of ${String(steps.length)} · Turn ${String(steps[target]?.turn)}`,
+    );
+    fireEvent.pointerUp(scrubber);
+    await flush();
+    expect(shownStep(), "release moves to the held step").toBe(target);
+    expect(shownBoard(), "mounted exactly once more").toBe(board + 1);
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(
+      `Step ${String(target + 1)} of ${String(steps.length)} · Turn ${String(steps[target]?.turn)}`,
+    );
+  });
+
   it("the arrow keys move a step and shift+arrow a turn", async () => {
     await open();
     const [, second = 0, third = 0] = TURN_STARTS;
