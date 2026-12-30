@@ -48070,11 +48070,14 @@
         ],
         "building": [],
         "ends": "2026-12-30T22:34:37Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T22:35:01Z",
         "paths": [
           "spec/17-puzzles.md",
           "spec/18-battlegrounds.md"
         ],
-        "since": "2026-12-30T20:34:37Z"
+        "since": "2026-12-30T20:34:37Z",
+        "why": "it waited 120 minutes behind #10455 and #10463, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
