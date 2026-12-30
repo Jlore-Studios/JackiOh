@@ -1,9 +1,11 @@
 //! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944, R5865946, R7619009, R8389009, R9699000, R9699001, R9762000, R10308000, R10308001). Its text is the keyword Wide,
-//! the engine's (`giga.rs`): it stands in three neighbouring front-row zones, played only where three are open, an
+//! the engine's (`giga.rs`): it stands in three neighboring front-row zones, played only where three are open, an
 //! attack at any of them is at it, and never defends. GIGA, it fills its whole side. Set face-down in the backrow it
 //! is one card in one zone.
 
 use jackioh_engine::prelude::*;
+
+use crate::before_10308::wide_by_script;
 
 pub const ID: &str = "vainglorious-071";
 
@@ -16,16 +18,9 @@ pub fn script() -> CardScripts {
 
 /// R10308000, R767000: Mr. Wide before the keyword, whose script stood him in three zones.
 pub fn script_before_10308() -> CardScripts {
-    let wide = || Script {
-        static_flags: Some(StaticFlags {
-            stands_wide: Some(true),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
     CardScripts {
-        base: wide(),
-        radiant: wide(),
+        base: wide_by_script(None),
+        radiant: wide_by_script(None),
     }
 }
 
