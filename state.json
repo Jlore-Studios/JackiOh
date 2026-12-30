@@ -37061,6 +37061,8 @@
           10186
         ],
         "ends": "2026-12-30T09:51:25Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T09:54:13Z",
         "paths": [
           "apps/web/src/i18n/fr.json",
           "apps/web/src/i18n/language-data.test.ts",
@@ -37078,7 +37080,8 @@
           "e2e/cypress/component/languages.cy.tsx",
           "e2e/cypress/component/deckbuilder-layout.cy.tsx"
         ],
-        "since": "2026-12-30T07:51:25Z"
+        "since": "2026-12-30T07:51:25Z",
+        "why": "it waited 120 minutes behind #8520, #9604, #10186, #10205, #10311, #10314, #10323, #10327, #10328 and #10332, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
