@@ -9482,6 +9482,8 @@
     "10303": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -9489,15 +9491,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10298,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The uses/rounds-left badge does not sit as it does in the shop: it starts at the icon's left edge instead of being centred under it, so it spills over the next augment column, and on a phone on its side it runs past the screen edge and \"Next round\" is cut off.",
+          "evidence": ".bg-power__left (shop/heroSeat.css:50) is absolute with only inset-block-end set, so its horizontal place is its static position. In the shop the parent .bg-power is `display: grid; place-items: center`, which centres it. The change gives .bg-powericon only `position: relative`; it stays inline-block (blockified in the strip's grid), so the badge starts at the left edge. A minimal page I wrote with the same declarations, in Chromium with a 44px icon and a generic sans-serif font: shop parent, icon 0..44 and badge -14..58 (centred); fight parent, icon 652..696 and badge 652..724. On landscape phones fight.css:379 pins the strip to the board's right edge (`inset-inline: auto 0`), and .bg-battle has 6px padding (plus any safe area) with `overflow: hidden`. In that page the board ended at 700, so the badge ran 24px past it and about 18px would be clipped; French \"Manche suivante\" ran 55px past. This is common: `every` defaults to 1 (content.rs:823) and shop.rs:907 sets power_round = round + every, so using most priced powers shows \"Next round\" in that round's fight. Fix: centre the child as the shop does (e.g. `display: grid; place-items: center` on .bg-powericon in the strip). In the landscape-phone rule also keep the badge inside the edge (e.g. `inset-inline-end: 0` on it there), because a centred badge still ran 10px past the board against 6px of padding. Guard it with a check on the stylesheet, as layout.test.ts does for others.",
+          "severity": "blocking",
+          "where": "apps/web/src/battlegrounds/icons.css:81"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-7",
-      "queued_at": "2026-12-30T05:02:26Z",
+      "queued_at": "2026-12-30T05:39:07Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52687295635",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-30T05:30:51Z",
       "stop_requested": false,
       "taken_asks": [],
