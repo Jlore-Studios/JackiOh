@@ -9434,11 +9434,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-30T04:55:49Z",
+        "at": "2026-12-30T05:05:40Z",
         "difficulty": "medium",
-        "provider": "claude-7",
+        "provider": "claude-3",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #10288, a medium change"
+        "why": "no line of the rule holds: it only edits translation dictionaries, their generated JSON, one doc cell and two web tests (15 files), with no change to crates/engine/src, crates/ai/src or a migration"
       },
       "failures": 0,
       "forced": false,
