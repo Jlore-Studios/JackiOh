@@ -57,7 +57,7 @@ describe("R9954002 the bartender on the screen", () => {
     const who = bartenderOf(shopView());
     const bar = screen.getByTestId(bgTestid.bartender);
     expect(bar.dataset["who"]).toBe(who);
-    expect(screen.getByTestId(bgTestid.bartenderQuiet)).toHaveAccessibleName(new RegExp(BARTENDER_NAMES[who ?? "bram"]));
+    expect(screen.getByTestId(bgTestid.bartenderQuiet)).toHaveAccessibleName(new RegExp(BARTENDER_NAMES[who ?? "bobby"]));
     await vi.waitFor(() => {
       expect(says()).toMatch(/[.?!]$/);
     }, 4000);

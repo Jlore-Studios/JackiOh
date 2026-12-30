@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #125 Blackfeather (R5865100, R7779001; §6.3 Allure, R5238008).
+//! SPEC §8.16 VG #125 Blackfeather (R5865100, R7779001; §6.3 Allure, R5238008, R767000).
 //! "Whenever this attacks": its `whenAttacks`, as the attack is declared, Allures the enemy Unit it attacks
 //! (`allure_unit`), a Human on the base face and any Unit on the Radiant one; a hero is no Unit.
 

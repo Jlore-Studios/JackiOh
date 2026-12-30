@@ -1,5 +1,5 @@
 //! Meditative #10 Double Counting (SPEC §8.8 row 10, §4.5, §6.3, §10.5, R384, R386, R820, R822, R823,
-//! R4154211, R1, R70, R467, R59, R113, R174, R118, R89, R68, R463, R408). The engine's Cry and Death
+//! R4154211, R1, R70, R467, R59, R113, R174, R118, R89, R68, R463, R408, R10343001). The engine's Cry and Death
 //! multiplier (`Script.cry_death_extra`): while this acts on its controller's field, the Cry of a permanent
 //! they play or cast (§10.5 step 5) or trigger (C #54 Rewind) runs extra more times with the same choices,
 //! and the Death of a card that died under their control runs extra more times on its snapshot (§4.5 step 3).

@@ -1320,6 +1320,26 @@ export function withLanded(base: PlayerView, landed: readonly LandedUnit[]): Pla
   };
 }
 
+/** R10354003: `base` with what the `buffed` of `events` did to its Units, so that a card reads as it does when it strikes. */
+export function withBuffed(base: PlayerView, events: readonly GameEvent[]): PlayerView {
+  const changes = new Map<string, { attack: number; health: number }>();
+  for (const event of events) {
+    if (event.type !== "buffed") continue;
+    const before = changes.get(event.instanceId) ?? { attack: 0, health: 0 };
+    changes.set(event.instanceId, { attack: before.attack + event.attack, health: before.health + event.health });
+  }
+  if (changes.size === 0) return base;
+  const buffed = <Slot extends PlayerView["you"]["units"][number] | PlayerView["you"]["backrow"][number]>(slot: Slot): Slot => {
+    if (slot === null) return slot;
+    if ("faceDown" in slot) return slot.faceDown || slot.unit === undefined ? slot : { ...slot, unit: buffed(slot.unit) };
+    const change = changes.get(slot.instanceId);
+    if (change === undefined) return slot;
+    return { ...slot, attack: Math.max(0, slot.attack + change.attack), health: slot.health + change.health, maxHealth: slot.maxHealth + change.health };
+  };
+  const side = (seat: PlayerView["you"]): PlayerView["you"] => ({ ...seat, units: seat.units.map(buffed), backrow: seat.backrow.map(buffed) });
+  return { ...base, you: side(base.you), opponent: side(base.opponent) };
+}
+
 /**
  * #185: gives each entry that lands a visible Unit its slam, out of one action's SLAM_BURST totals (the
  * entries play one after another, so Units landing together stagger by themselves). Under reduced motion

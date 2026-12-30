@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 155 Comet Crash (R386, R385, R638, R688, R1850006, R1840000, R2250000).
+//! SPEC §8.10 Stinkyscape 155 Comet Crash (R386, R385, R638, R688, R1850006, R1840000, R2250000, R767000).
 //! The Lock lands as it enters, any way it enters, and outlasts it (R1850006, R688); Brittle 1 crumbles it
 //! at its controller's first start of turn two or more turns after it arrived (§6.1, R385, R638). Death, a
 //! backrow card's (§6.2), on any destroy, Brittle's included: `gain_resources` of `resources` random
@@ -64,7 +64,7 @@ mod tests {
     }
 
     #[test]
-    fn crumbles_at_t_plus_2_gains_5_zone_stays_locked() {
+    fn crumbles_at_t_plus_2_gains_4_zone_stays_locked() {
         let mut s = crash(false);
         s.play(ID, json!({ "zone": 2 }));
         s.end_turn();
@@ -76,7 +76,7 @@ mod tests {
         );
         s.expect_in_zone(ID, "graveyard");
         let in_hand = crate::resources_in_hand(&s, P1);
-        assert_eq!(in_hand.len(), 5);
+        assert_eq!(in_hand.len(), 4);
         assert!(in_hand.iter().all(|card| !card.radiant));
         assert!(is_locked(s.state(), zone(2)), "the Lock outlasts it");
     }
@@ -90,7 +90,7 @@ mod tests {
         s.play(NETHER, json!({}));
         s.expect_in_zone(ID, "graveyard");
         assert!(!crumbled(&s));
-        assert_eq!(crate::resources_in_hand(&s, P1).len(), 5);
+        assert_eq!(crate::resources_in_hand(&s, P1).len(), 4);
     }
 
     #[test]
@@ -112,7 +112,7 @@ mod tests {
         s.end_turn();
         s.end_turn();
         let in_hand = crate::resources_in_hand(&s, P1);
-        assert_eq!(in_hand.len(), 5);
+        assert_eq!(in_hand.len(), 4);
         assert!(in_hand.iter().all(|card| card.radiant));
     }
 }

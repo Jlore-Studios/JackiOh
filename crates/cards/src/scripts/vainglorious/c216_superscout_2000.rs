@@ -1,5 +1,5 @@
-//! SPEC §8.16 VG #216 Superscout 2000 (R5865100, R81, R384, R5236000, R5236002, R8688001).
-//! Activate once a turn (R384), spending a Durability (R5236000), spent out to the graveyard (R5236002): its
+//! SPEC §8.16 VG #216 Superscout 2000 (R5865100, R81, R384, R5236000, R5236002, R8688001, R767000).
+//! Activate twice a turn (R384), spending a Durability (R5236000), spent out to the graveyard (R5236002): its
 //! mode (R81) picks VG #115 Scout Mine or VG #114 Scout Trap, summoned into its controller's leftmost open
 //! backrow zone face-down, as a Trap lands; the Radiant face's is Radiant. With none open it fizzles.
 
@@ -9,11 +9,13 @@ pub const ID: &str = "vainglorious-216";
 
 const SCOUT_TRAP: &str = "vainglorious-114";
 const SCOUT_MINE: &str = "vainglorious-115";
-const USES: i32 = 1;
+const USES: i32 = 2;
+/// R767000: before #10343.
+const EARLIER_USES: i32 = 1;
 const MINE: &str = "mine";
 const TRAP: &str = "trap";
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, uses: i32) -> Script {
     let scout = ActivationDecl {
         id: "scout".to_string(),
         label: if radiant {
@@ -21,7 +23,7 @@ fn face(radiant: bool) -> Script {
         } else {
             "Summon a Scout Mine or a Scout Trap".to_string()
         },
-        uses: ActivationUses::Count(USES),
+        uses: ActivationUses::Count(uses),
         cost: None,
         targets: Vec::new(),
         modes: vec![ModeDecl {
@@ -49,8 +51,16 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, USES),
+        radiant: face(true, USES),
+    }
+}
+
+/// R767000: before #10343, one Activate a turn.
+pub fn script_before_10343() -> CardScripts {
+    CardScripts {
+        base: face(false, EARLIER_USES),
+        radiant: face(true, EARLIER_USES),
     }
 }
 
