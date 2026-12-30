@@ -9920,6 +9920,12 @@
             "provider": "claude-4",
             "run": "52763938271",
             "tier": "strong"
+          },
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "52792352582",
+            "tier": "strong"
           }
         ],
         "sha": "d2140a8762314d5b686bd6eccd5a2bcd5315020c",
