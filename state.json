@@ -8998,12 +8998,13 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-7",
       "queued_at": "2026-12-30T01:03:26Z",
-      "run_id": "52655484186",
+      "run_id": "pending:3fc16b1d-1798605312",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1840,
-      "started_at": "2026-12-30T01:33:18Z",
+      "started_at": "2026-12-30T04:35:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -42911,9 +42912,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T04:34:56Z",
+    "at": "2026-12-30T04:35:52Z",
     "url": "",
-    "what": "review #10268 on claude-3"
+    "what": "spot-check #10288 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-30T04:19:16Z",
@@ -69319,7 +69320,15 @@
         "n": 1840,
         "pr": 10288,
         "queued_at": "2026-12-30T03:42:47Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:3fc16b1d-1798605312",
         "sha": "62656c1bb2586dc95423fefbbdcfb5f5173a7976",
+        "started_at": "2026-12-30T04:35:52Z",
         "status": "queued",
         "title": "Patch: Korean, the game's words and every screen",
         "tries": 0
