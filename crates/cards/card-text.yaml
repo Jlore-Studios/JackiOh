@@ -19982,8 +19982,8 @@ jlorejlards-028: # Baby Witch
     death: Telling my mother!
   zh:
     name: 小女巫
-    base: 战吼：将{pigs}张诅咒之猪置入你对手的墓地。
-    radiant: 战吼：将{pigs}张诅咒之猪置入你对手的墓地。
+    base: 战吼：将{copies}张诅咒之猪置入你对手的墓地。
+    radiant: 战吼：将{copies}张诅咒之猪置入你对手的墓地。
 jlorejlards-029: # Mother Witch
   flavour: You used to have a lovely hand.
   voice:
@@ -19992,8 +19992,8 @@ jlorejlards-029: # Mother Witch
     death: My daughter... will... finish.
   zh:
     name: 女巫之母
-    base: 战吼：将你对手手牌中的{cards}张随机牌变形为诅咒之猪。再将{pigs}张诅咒之猪置入其墓地。
-    radiant: 战吼：将你对手手牌中的{cards}张随机牌变形为诅咒之猪。再将{pigs}张诅咒之猪置入其墓地。
+    base: 战吼：将你对手手牌中的{cards}张随机牌变形为诅咒之猪。再将{copies}张诅咒之猪置入其墓地。
+    radiant: 战吼：将你对手手牌中的{cards}张随机牌变形为诅咒之猪。再将{copies}张诅咒之猪置入其墓地。
 jlorejlards-030: # Cult Recruiter
   flavour: We have cookies. We counted how many you took.
   voice:
@@ -20066,8 +20066,8 @@ jlorejlards-037: # Clipped Wings
     cast: Too high. Come down.
   zh:
     name: 折翼
-    base: 当你的对手以({price})或更高的价格购买一张牌时揭示：将{pigs}张诅咒之猪置入其墓地。
-    radiant: 当你的对手以({price})或更高的价格购买一张牌时揭示：将{pigs}张诅咒之猪置入其墓地。
+    base: 当你的对手以({price})或更高的价格购买一张牌时揭示：将{copies}张诅咒之猪置入其墓地。
+    radiant: 当你的对手以({price})或更高的价格购买一张牌时揭示：将{copies}张诅咒之猪置入其墓地。
 jlorejlards-038: # Temple Marketplace
   flavour: The gods take ten percent and all of the parking.
   voice:

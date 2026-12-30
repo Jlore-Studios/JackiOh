@@ -13,7 +13,7 @@ fn cursed_pigs(ctx: &EffectContext<'_>) -> Effect {
         player: Some(PlayerSpec::Enemy),
         ..GainCardArgs::default()
     };
-    gain_cards(param(ctx, "pigs"), gained)
+    gain_cards(param(ctx, "copies"), gained)
 }
 
 pub fn script() -> CardScripts {

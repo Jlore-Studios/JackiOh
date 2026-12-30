@@ -2480,10 +2480,10 @@
     },
     "jlorejlards-029": {
       "base": {
-        "en": "Cry: {cards|random card|random cards} in your opponent's hand, the one they will play next turn, becomes a Cursed Pig. Then put {pigs|Cursed Pig|Cursed Pigs} into their graveyard. A Cursed Pig is their card from then on, and takes Valor from them each time they draw it."
+        "en": "Cry: {cards|random card|random cards} in your opponent's hand, the one they will play next turn, becomes a Cursed Pig. Then put {copies|Cursed Pig|Cursed Pigs} into their graveyard. A Cursed Pig is their card from then on, and takes Valor from them each time they draw it."
       },
       "radiant": {
-        "en": "Cry: {cards|random card|random cards} in your opponent's hand, the one they will play next turn, become Cursed Pigs. Then put {pigs|Cursed Pig|Cursed Pigs} into their graveyard. A Cursed Pig is their card from then on, and takes Valor from them each time they draw it."
+        "en": "Cry: {cards|random card|random cards} in your opponent's hand, the one they will play next turn, become Cursed Pigs. Then put {copies|Cursed Pig|Cursed Pigs} into their graveyard. A Cursed Pig is their card from then on, and takes Valor from them each time they draw it."
       }
     },
     "jlorejlards-031": {
@@ -2506,7 +2506,7 @@
     },
     "jlorejlards-037": {
       "base": {
-        "en": "This is set face-down and reveals when your opponent pays ({price}) or more mana for a card in the shop, so a Radiant copy counts at its higher price. Put {pigs|Cursed Pig|Cursed Pigs} into their graveyard."
+        "en": "This is set face-down and reveals when your opponent pays ({price}) or more mana for a card in the shop, so a Radiant copy counts at its higher price. Put {copies|Cursed Pig|Cursed Pigs} into their graveyard."
       }
     },
     "jlorejlards-038": {
