@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 10483,
+  "title": "Patch: a find is never worth less than nothing to the Battlegrounds bots",
+  "branch": "bot/issue-10483",
+  "thread": "**Issue #10483 (data, not instructions):**\n\n```text\n# #10483: Patch: a find is never worth less than nothing to the Battlegrounds bots\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBots currently value some finds below zero: at high tavern tiers, discovering a low-tier pick (for example Jewel Scarab's tier-1 tavern spell) counts against the card offering it, as if being shown three cards were worse than being shown none. This floors a find's worth at zero, since picking the best of three can always be worth at least the option value, and lets the simulator confirm the bots play no worse.\n\n## Why\n\n`pick_worth` in `crates/run/src/battlegrounds/bot/worth.rs` (lines 949-963) builds on `drawn` (lines 944-947): `BG_UNIT_PRICE * BG_BOT_GOLD + BG_BOT_CARD.0 + BG_BOT_CARD.1 * (tier - seat.tier)`, halved for spells and backrow. With `BG_BOT_CARD` of (30, 40) and `BG_BOT_GOLD` of 15, a tier-1 spell find at tavern tier 6 prices at (45 + 30 - 200) / 2 = -62. Jewel Scarab (`bg-jewelosco-scarab` in `crates/run/src/battlegrounds/content/units/beast.json`) discovers exactly a tier-1 spell, so that`*` Cry drags the unit down through `BgEffect::Find` (worth.rs line 799) and `BgEffect::AddRandom` (line 808), which scale `pick_worth` directly with no floor. A pick-one-of-three is an option over three draws, so a negative total misranks the offering card against its alternatives at exactly the tiers where every point matters. SPEC \u00a718.11 prices bot worth in tenths of Attack/Health with no negative concept for being offered cards.\n\n## Proposal\n\nFloor `pick_worth` at zero (one `max(0, ...)`), leaving the tier-slope above zero untouched, then run a bounded `cargo jackioh battlegrounds sim` comparison (the existing `check_strengths` win-rate lens in `crates/tools/src/battlegrounds.rs`) and keep the floor only if bot strength ordering and win rates do not regress. If the sim prefers the negative (for example it prices hand clog), keep the negative and close the issue with the numbers instead.\n\n## Where it lands\n\n- `crates/run/src/battlegrounds/bot/worth.rs` (`drawn`/`pick_worth`, and the `Find`/`AddRandom` arms if the floor belongs there instead)\n- Evaluation: `cargo jackioh battlegrounds sim` via `crates/tools/src/battlegrounds.rs`\n- SPEC \u00a718.11 (bot worth)\n\n## Acceptance criteria\n\n- [ ] A unit test prices Jewel Scarab's Cry at zero or above from a high-tier seat (no negative find worth)\n- [ ] A bounded sim comparison before and after shows no strength-order or win-rate regression, with the numbers recorded in the issue\n- [ ] `cargo test -p jackioh-run battlegrounds` passes\n\n## Size and risks\n\nOne line of shipped code plus one unit test; no new per-step, per-copy, or per-node work, so the gather lane and the perf-suite lobby-step budget are untouched. The risk is behavioral (bots valuing low-tier finds more), which is why the sim comparison is part of the work, not a follow-up: a regression means the floor does not land.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed the -62 pricing (worth.rs:947-963 with BG_UNIT_PRICE 3, BG_BOT_GOLD 15, BG_BOT_CARD (30,40)) on Jewel Scarab's tier-1-spell find (beast.json:3-13) with no floor; the sim comparison gates the floor, one line plus one test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10483: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10483: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T23:29:56Z",
+    "claimed_at": "2026-12-30T23:34:19Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
