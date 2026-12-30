@@ -159,10 +159,10 @@
     "tribes": ["Plagiarized"],
     "attack": 3,
     "health": 4,
-    "text": "End of shop: Give your other Plagiarized Units +2/+1.",
-    "radiantText": "End of shop: Give your other Plagiarized Units +4/+2.",
-    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "others", "filter": {"tribe": "Plagiarized"}}, "attack": 2, "health": 1}]}],
-    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "others", "filter": {"tribe": "Plagiarized"}}, "attack": 4, "health": 2}]}]
+    "text": "End of shop: Give your other Plagiarized Units +2/+2.",
+    "radiantText": "End of shop: Give your other Plagiarized Units +4/+4.",
+    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "others", "filter": {"tribe": "Plagiarized"}}, "attack": 2, "health": 2}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "others", "filter": {"tribe": "Plagiarized"}}, "attack": 4, "health": 4}]}]
   },
   {
     "id": "bg-plagiarized-version-history",
@@ -172,8 +172,9 @@
     "tribes": ["Plagiarized"],
     "attack": 3,
     "health": 4,
-    "text": "When one of your Units is Reborn, give your Plagiarized Units +2/+2.",
-    "radiantText": "When one of your Units is Reborn, give your Plagiarized Units +4/+4."
+    "text": "When one of your Units is Reborn, give your Plagiarized Units +1/+1 for good.",
+    "radiantText": "When one of your Units is Reborn, give your Plagiarized Units +2/+2 for good.",
+    "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Plagiarized"}}, "attack": 1, "health": 1}]
   },
   {
     "id": "bg-plagiarized-assault-mainframe",

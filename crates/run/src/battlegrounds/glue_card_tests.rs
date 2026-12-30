@@ -10,7 +10,7 @@ use super::testing::Lobby;
 use super::{BgAction, BgPhase};
 
 const OGRE: &str = "bg-boulder-fist-ogre";
-const DUMMY: &str = "bg-plagiarized-crash-test-dummy";
+const REVENANT: &str = "bg-plagiarized-revenant-process";
 const TUG: &str = "bg-salvage-tug";
 const TRAPS: [&str; 2] = ["bg-explosive-trap", "bg-pocket-peptides"];
 
@@ -165,7 +165,7 @@ fn r9965006_what_an_entry_leaves_its_card_leaves_in_a_fight() {
                     let kin = match tribe {
                         BgTribe::Human => STEVEN,
                         BgTribe::Felinor => CAT,
-                        BgTribe::Plagiarized => DUMMY,
+                        BgTribe::Plagiarized => REVENANT,
                         BgTribe::Fleet => TUG,
                         BgTribe::Beast | BgTribe::All => OGRE,
                     };

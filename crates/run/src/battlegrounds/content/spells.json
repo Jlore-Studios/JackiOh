@@ -276,7 +276,7 @@
     "def": "vainglorious-173",
     "tier": 4,
     "price": 4,
-    "text": "Choose one of your Units. For the rest of the game, Units of its tribe have +1/+1.",
+    "text": "Pick one of your Units. For the rest of the game, Units of its tribe have +1/+1.",
     "rules": [{"on": "cast", "target": {"tribal": true}, "effects": [{"type": "standingAs", "to": {"who": "target"}, "attack": 1, "health": 1}]}]
   },
   {

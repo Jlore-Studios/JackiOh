@@ -1850,7 +1850,7 @@ fn group_project_raises_the_others() {
         let was = lobby.stats(0, group);
         lobby.end();
         assert_eq!(lobby.stats(0, group), was);
-        assert_eq!(lobby.stats(0, dummy), (1 + 2 * gain, 3 + gain));
+        assert_eq!(lobby.stats(0, dummy), (1 + 2 * gain, 3 + 2 * gain));
         assert_eq!(lobby.stats(0, human), (4, 2));
     }
 }

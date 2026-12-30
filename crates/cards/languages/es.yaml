@@ -10922,15 +10922,15 @@ cards:
     base: "Al inicio del combate: Desencadena el Estertor de cada Unidad aliada."
     radiant: "Al inicio del combate: Desencadena el Estertor de cada Unidad aliada {times|vez|veces}."
   battlegrounds-025:
-    from: "e38bc407-10174e38"
+    from: "e38bc407-5437dc33"
     name: "Plagio: Trabajo en grupo"
-    base: "Al final del turno: Otorga +2/+1 a tus otras Unidades Plagiadas."
-    radiant: "Al final del turno: Otorga +4/+2 a tus otras Unidades Plagiadas."
+    base: "Al final del turno: Otorga +2/+2 a tus otras Unidades Plagiadas."
+    radiant: "Al final del turno: Otorga +4/+4 a tus otras Unidades Plagiadas."
   battlegrounds-026:
-    from: "ab417391-9f958ddd"
+    from: "ab417391-9b47270d"
     name: "Plagio: Historial de versiones"
-    base: "Cuando una Unidad aliada regresa por Renacer, otorga +{buff}/+{buff} a tus Unidades Plagiadas."
-    radiant: "Cuando una Unidad aliada regresa por Renacer, otorga +{buff}/+{buff} a tus Unidades Plagiadas."
+    base: "Cuando una Unidad aliada regresa por Renacer, otorga +{buff}/+{buff} a tus Unidades Plagiadas de forma permanente."
+    radiant: "Cuando una Unidad aliada regresa por Renacer, otorga +{buff}/+{buff} a tus Unidades Plagiadas de forma permanente."
   battlegrounds-027:
     from: "ae3925fe-2fcafa6e"
     name: "Cazacupones"

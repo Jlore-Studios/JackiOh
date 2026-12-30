@@ -253,8 +253,8 @@ fn phoenix_protocol_gives_your_other_units_reborn() {
 #[test]
 fn version_history_pays_for_each_return() {
     for (name, stats, gain) in [
-        ("bg-plagiarized-version-history", (3, 4), 2),
-        ("*bg-plagiarized-version-history", (6, 8), 4),
+        ("bg-plagiarized-version-history", (3, 4), 1),
+        ("*bg-plagiarized-version-history", (6, 8), 2),
     ] {
         // The bigger side attacks first and the Cat stands first in it, so it dies and returns at once.
         let fought = against(&[CAT, name, DUMMY], 900);
