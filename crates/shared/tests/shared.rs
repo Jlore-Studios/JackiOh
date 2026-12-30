@@ -79,5 +79,7 @@ mod ranked_game;
 mod rematch;
 #[path = "season.rs"]
 mod season;
+#[path = "sentences.rs"]
+mod sentences;
 #[path = "series.rs"]
 mod series;

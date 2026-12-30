@@ -11,6 +11,8 @@ That is why CI's `rust (scans)` runs all of it for every change past the skip li
   give, goes in that crate's tests: the tools' are in `crates/tools/tests/tree.rs`.
 - `src/lib.rs` holds what those tests share with the scans: a scratch git repository (`TempRepo`) and the
   readers of Rust source.
+- `src/sentences.rs` is the scan of the sentences the engine and the cards write (R10100000), over `src/literals.rs`'s
+  string literals; `src/sentence_rules.rs` lists what no player reads, each row with its reason.
 - The tests need `git`, `cargo` (`cargo metadata` and one clippy run, no build of the workspace) and
   `shellcheck`, which `shell_scripts_pass_shellcheck` runs at warning level over every tracked shell script
   outside `bot/`, `.github/`, `.harness/` and `.squishy/` (#6298).

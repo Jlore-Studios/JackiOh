@@ -8,6 +8,8 @@ use jackioh_shared::face::{Language, Locale, Span};
 use jackioh_shared::log::{LogAnswer, LogCall, LogLine, apply, apply_in};
 use serde_json::{Value, json};
 
+use crate::sentences::{INDONESIAN, SPANISH};
+
 fn ready() {
     jackioh_cards::register_all();
 }
@@ -275,6 +277,49 @@ fn a_unit_that_has_left_the_board_is_named_from_the_windows_own_public_events_an
             ("core-002".to_string(), Some("c46".to_string())),
         ]
     );
+}
+
+/// R10100000: a badge's label is a sentence its card finished, with a name or a number in it, so the log looks it up
+/// whole: no line holds a Chinese frame around an English badge.
+#[test]
+fn r10100000_a_badge_in_the_log_reads_whole_in_the_readers_language() {
+    let mut you = side("p1", json!({}));
+    you["modifiers"] = json!([
+        { "id": "m1", "label": "Next Spell gains Echo +1" },
+        { "id": "m2", "label": "Add 5 random Fruits to your hand, which cost (0)" },
+    ]);
+    let changed =
+        |id: &str| json!({ "type": "modifierChanged", "player": "p1", "modifierId": id, "added": true });
+    let view = view(you, side("p2", json!({})), json!([changed("m1"), changed("m2")]));
+    assert_eq!(
+        said(&view, Locale::ZhCn),
+        [
+            "你获得了\"下一个法术获得回响+1\"",
+            "你获得了\"将5张随机水果牌置入你的手牌，它们的法力值消耗为(0)\""
+        ]
+    );
+    for (locale, file, want) in [
+        (
+            Locale::Es,
+            SPANISH,
+            ["El próximo Hechizo gana Eco +1", "Añade 5 Frutas al azar a tu mano, que cuestan (0)"],
+        ),
+        (
+            Locale::Id,
+            INDONESIAN,
+            ["Sihir berikutnya mendapatkan Gema +1", "Tambahkan 5 Buah acak ke tanganmu, berbiaya (0)"],
+        ),
+    ] {
+        let language = Language::parse(file).expect("a language");
+        let call = LogCall::View { view: Box::new(view.clone()), locale, battlegrounds: false };
+        let LogAnswer::Lines { lines } = apply_in(&call, Some(&language)) else { panic!("not lines") };
+        let read: Vec<String> = lines.into_iter().flatten().map(|line| line.text.full).collect();
+        for (line, want) in read.iter().zip(want) {
+            assert!(line.contains(want), "{line}");
+            assert!(!line.contains("gained"), "{line}");
+        }
+        assert_eq!(read.len(), want.len());
+    }
 }
 
 #[test]

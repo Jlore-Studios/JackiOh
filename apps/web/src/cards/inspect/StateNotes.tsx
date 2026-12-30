@@ -248,12 +248,12 @@ export function StateNotes({ face, sheet = false }: { face: FaceModel; sheet?: b
               </span>
               <span className="inspect-state-words">
                 {t("Quest: ")}
-                <RulesText words={quest.text} /> <span className="inspect-quest-progress">({progressOf(quest)})</span>
+                <RulesText words={t(quest.text)} /> <span className="inspect-quest-progress">({progressOf(quest)})</span>
                 <span className="inspect-quest-label">{t("Rewards")}</span>
                 <ul className="inspect-quest-rewards">
                   {quest.rewards.map((reward) => (
                     <li key={reward.id} data-reward={reward.id}>
-                      <RulesText words={reward.text} />
+                      <RulesText words={t(reward.text)} />
                     </li>
                   ))}
                 </ul>
@@ -281,11 +281,11 @@ export function StateNotes({ face, sheet = false }: { face: FaceModel; sheet?: b
                       <ul className="inspect-quest-stage-goals">
                         {stage.goals.map((goal) => (
                           <li key={goal}>
-                            <RulesText words={goal} />
+                            <RulesText words={t(goal)} />
                           </li>
                         ))}
                       </ul>
-                      <span className="inspect-quest-label">{t("Reward")}</span> <RulesText words={stage.reward} />
+                      <span className="inspect-quest-label">{t("Reward")}</span> <RulesText words={t(stage.reward)} />
                     </li>
                   ))}
                 </ol>
@@ -298,7 +298,7 @@ export function StateNotes({ face, sheet = false }: { face: FaceModel; sheet?: b
                 <Icon name="spark" />
               </span>
               <span className="inspect-state-words">
-                <RulesText words={aura.text} />
+                <RulesText words={t(aura.text)} />
               </span>
             </li>
           ))}

@@ -12,6 +12,7 @@ use jackioh_engine::wire::{
 
 use super::chinese::{list_separator, reader_keyword};
 use super::fused::{FUSED_LINE, is_fused, leaves_of};
+use super::known::{capitalized, number_label, number_name};
 use super::language::Tongue;
 use super::types::{FaceTuning, TuneChange, TuneVerdict, Way};
 use super::words::Words;
@@ -82,24 +83,7 @@ fn verdict_of(changes: &[TuneChange]) -> TuneVerdict {
 }
 
 fn key_words(words: Words, key: &str) -> String {
-    let mut spaced = String::new();
-    let chars: Vec<char> = key.chars().collect();
-    for (at, c) in chars.iter().enumerate() {
-        if at > 0
-            && c.is_ascii_uppercase()
-            && (chars[at - 1].is_ascii_lowercase() || chars[at - 1].is_ascii_digit())
-        {
-            spaced.push(' ');
-        }
-        spaced.extend(c.to_lowercase());
-    }
-    let mut capital = String::new();
-    let mut rest = spaced.chars();
-    if let Some(first) = rest.next() {
-        capital.extend(first.to_uppercase());
-    }
-    capital.extend(rest);
-    words.say(&capital)
+    number_label(words, key).unwrap_or_else(|| words.say(&capitalized(&number_name(key))))
 }
 
 fn signed(delta: i32) -> String {
@@ -781,10 +765,7 @@ mod tests {
         let got =
             face_tuning(words, Some(&def), false, None, Some(&values(&[("damage", 1)]))).expect("a tuning");
         assert_eq!(got.verdict, TuneVerdict::Degraded);
-        assert_eq!(
-            got.change_words,
-            vec!["Damage 2 → 1".replace("Damage", &words.say("Damage"))]
-        );
+        assert_eq!(got.change_words, ["伤害 2 → 1"]);
     }
 
     #[test]

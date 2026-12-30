@@ -1040,6 +1040,48 @@ describe("R711000 internationalisation and reader language", () => {
     expect(failures).toEqual([]);
   });
 
+  it("R10100000 t() reads a finished engine sentence whole in Chinese, Spanish and Indonesian, and leaves a username alone", async () => {
+    const sentences = [
+      // A Heroic Power's label, a crafted Field Spell's two effects, a badge that is a card's printed text, a number's name.
+      "Deal 2 damage to all enemies. Your hero gains 2 Armor",
+      "Death: Add 2 random Books to your hand.",
+      "Buff every card in your hand and deck twice",
+      "Next Spell gains Echo +1",
+      "times (2)",
+    ];
+    const want: Record<string, string[]> = {
+      "zh-CN": [
+        "对所有敌人造成2点伤害。你的英雄获得2点护甲",
+        "亡语：将2张随机之书加入你的手牌。",
+        "强化你手牌和牌库中的每张牌两次",
+        "下一个法术获得回响+1",
+        "次数 (2)",
+      ],
+      es: [
+        "Inflige 2 de daño a todos los enemigos. Tu héroe gana 2 de Armadura",
+        "Estertor: Añade 2 Libros al azar a tu mano.",
+        "Potencia dos veces cada carta de tu mano y tu mazo",
+        "El próximo Hechizo gana Eco +1",
+        "Veces (2)",
+      ],
+      id: [
+        "Berikan 2 kerusakan ke semua musuh. Pahlawanmu mendapatkan 2 Zirah",
+        "Napas Terakhir: Tambahkan 2 Buku acak ke tanganmu.",
+        "Buff tiap kartu di tangan dan Deckmu dua kali",
+        "Sihir berikutnya mendapatkan Gema +1",
+        "Jumlah kali (2)",
+      ],
+    };
+    for (const locale of ["zh-CN", "es", "id"] as const) {
+      await setLocale(locale);
+      expect(sentences.map((sentence) => t(sentence)), locale).toEqual(want[locale]);
+      // A player's own words are no sentence of the engine's.
+      for (const name of ["Quilby", "Quilby the Bold"]) expect(t(name), locale).toBe(name);
+    }
+    await setLocale("en");
+    expect(sentences.map((sentence) => t(sentence))).toEqual(sentences);
+  });
+
   // Core #65's prompts are built from its catalog name (`def_of`), out of the literal scan's reach; a rename needs their entries.
   it("R711000 Core #65's prompts, named as the catalog names it, read with its Chinese name", async () => {
     await setLocale("zh-CN");

@@ -624,7 +624,7 @@ describe("R2450000 a Quest card's face prints only the stage it stands at", () =
       const death = "亡语：重新召唤这张牌，回到第1阶段。";
       expect(printed(JOB, false)).toBe(`${death}\n第1/3阶段，上传简历。任务：激活这张牌，将你手牌中的一张牌作为简历投递出去。奖励：1到2个回合后收到回复。`);
       expect(printed(JOB, true, INTERVIEW)).toBe(
-        `幸运1\n${death}\n第2/3阶段，面试。任务：Play 3 cards of different costs in one turn（1/3）。奖励：将你的简历置入你的手牌并将其强化10次。其法力值消耗为(0)。`,
+        `幸运1\n${death}\n第2/3阶段，面试。任务：在一个回合内打出3张法力值消耗各不相同的牌（1/3）。奖励：将你的简历置入你的手牌并将其强化10次。其法力值消耗为(0)。`,
       );
       expect(printed(JOB, false, HEARING)).toContain("\n第2/3阶段，面试，2个回合后收到回复。任务：从三个任务中随机抽取一个：");
       expect(printed(HEIST, false, done(STAGED))).toBe("战吼：获得一个随机赞誉单位和一张随机软糖豆牌。\n任务完成");
@@ -777,6 +777,38 @@ describe("R9022000 a staged Quest with no stage lines prints its quest once", ()
         closeInspect();
       });
       cleanup();
+    }
+  });
+});
+
+describe("R10100000 a quest line in the reader's language", () => {
+  it.each([
+    ["zh-CN", { goal: "消灭2个敌方永久物", reward: "放置3个瘟疫指示物", stage: "使一个赞誉单位变为光辉", aura: "不可摧毁" }],
+    ["es", { goal: "Destruye 2 permanentes enemigos", reward: "Coloca 3 contadores de plaga", stage: "Vuelve Radiante a una Unidad Aclamada", aura: "Indestructible" }],
+    ["id", { goal: "Hancurkan 2 kartu arena musuh", reward: "Taruh 3 Penanda Wabah", stage: "Jadikan satu Unit Tersohor Bercahaya", aura: "Kebal Hancur" }],
+  ] as const)("R10100000 quest goals, rewards and auras read in the reader's language: %s", async (locale, want) => {
+    try {
+      await act(async () => {
+        await setLocale(locale);
+      });
+      const vaults = { name: "Empty the Vaults", reward: "Steal your opponent's mana crystals" };
+      const stages = (STAGED.stages ?? []).map((stage) => (stage.name === vaults.name ? { ...stage, ...vaults } : stage));
+      render(withCatalog(<Board view={boardWith(questCard({ ...DEEPER, stages }, { radiant: true }))} />));
+      const lines = within(sheetOf(screen.getByTestId(testid.card("itd")))).getByTestId(INSPECT_STATES);
+      expect(must(lines.querySelector('li[data-quest="2"]'), "quest 2").textContent, locale).toContain(want.goal);
+      expect(must(lines.querySelector('li[data-reward="D"]'), "reward D").textContent, locale).toBe(want.reward);
+      expect(must(lines.querySelector(".inspect-quest-stage-goals"), "a stage's goals").textContent, locale).toBe(want.stage);
+      expect(must(lines.querySelector('li[data-state="questAura"] .inspect-state-words'), "the aura").textContent, locale).toContain(want.aura);
+      // Nothing the engine wrote is left in English.
+      for (const english of ["Destroy 2", "Return 2", "Place 3", "Your cards deal", "your Units have", "Draw a card", "Gain 1", "Steal"]) {
+        expect(lines.textContent, locale).not.toContain(english);
+      }
+      act(() => {
+        closeInspect();
+      });
+      cleanup();
+    } finally {
+      resetLocaleForTests();
     }
   });
 });

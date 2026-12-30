@@ -13,6 +13,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 // `crates/cards/build.rs` includes it the same way.
 #[path = "../../cards/src/code_lines.rs"]
 pub mod code_lines;
+pub mod literals;
+pub mod sentence_rules;
+pub mod sentences;
 
 /// A scratch git repository on `main`, removed on drop.
 pub struct TempRepo(PathBuf);

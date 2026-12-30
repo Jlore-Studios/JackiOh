@@ -46,6 +46,16 @@ function subsetFor(char: string, family = "Inter", style = "normal"): string | u
   return FACES.findLast((face) => face.family === family && face.style === style && face.ranges.some(([from, to]) => code >= from && code <= to))?.subset;
 }
 
+/**
+ * R10100000: the engine's dictionary has KY's exam questions, whose English prints math from another file as well
+ * ("ℓ²(ℕ)"). The words of `dictionary` without the symbols that `bank` prints and the entry's own English holds.
+ */
+function beyondTheExam(dictionary: string, bank: string): string {
+  return Object.entries(JSON.parse(dictionary) as Record<string, string>)
+    .map(([english, words]) => [...english, ...words].filter((char) => !(bank.includes(char) && english.includes(char))).join(""))
+    .join("\n");
+}
+
 /** The characters of `text` that would download a file only another language's reader needs. */
 function newFontChars(text: string): string[] {
   return [...new Set(text)].filter((char) => !["latin", undefined].includes(subsetFor(char)));
@@ -76,10 +86,13 @@ describe("R9598000 the web fonts' subsets", () => {
       "crates/cards/chinese.json",
       "crates/cards/chinese-terms.json",
       "crates/cards/patches/patches.json",
-      "crates/shared/data/zh-CN.json",
     ]) {
       expect(newFontChars(read(path)), path).toEqual([]);
     }
+    const bank = read("crates/cards/src/ky_test_bank.rs");
+    expect(newFontChars(beyondTheExam(read("crates/shared/data/zh-CN.json"), bank)), "crates/shared/data/zh-CN.json").toEqual([]);
+    // PREMISE: a symbol its own English lacks is still found, and so is one the exam never prints.
+    expect(newFontChars(beyondTheExam('{ "Exam": "ℓ", "ğ": "ğ" }', bank))).toEqual(["ℓ", "ğ"]);
     // The list names its languages in the device's own faces (`--font-system`), "Tiếng Việt" among them.
     expect(newFontChars(LOCALES.vi.name)).not.toEqual([]);
     for (const [sheet, rule] of [

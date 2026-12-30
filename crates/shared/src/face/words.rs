@@ -1,14 +1,19 @@
 //! The reader's words: `t()`, as the web's `i18n.ts` did it for a face. The English stays the key; a
 //! language is a dictionary, Chinese's compiled in (`data/zh-CN.json`, English sentence to words) and any other's
 //! handed in (`language.rs`); English needs none.
-//! The engine's sentences arrive complete from Rust (a quest's goal, an aura), so a key holding `{name}`
-//! tokens also matches a finished sentence, each value looked up in turn.
+//! The engine's sentences arrive complete from Rust (a quest's goal, an aura, a badge), so a key holding
+//! `{name}` tokens also matches a finished sentence, each value looked up in turn. `said` is that lookup, strict:
+//! it answers only where every value is known (R10100000). The screens ask it too (`FaceCall::Sentence`), so a
+//! sentence reads the same wherever it is drawn.
 
 use std::cell::Cell;
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
 
-use super::data::{ZH_CN, ZH_CN_PATTERNS, find};
+use super::data::{ZH_CN, find};
+use super::known;
 use super::language::{Language, Tongue};
-use super::pattern_keys::own_words;
+use super::patterns::{Pattern, own_words, patterns_of};
 use super::types::Locale;
 
 /// The fewest words of its own a captured value holds to count as a sentence no entry translates (R9596000).
@@ -103,13 +108,15 @@ impl<'l> Words<'l> {
         if let Some(found) = self.entry(english) {
             return found.to_string();
         }
-        self.matched(english).unwrap_or_else(|| {
-            // A number or a sign reads the same in every language.
-            if own_words(english) > 0 {
-                self.miss();
-            }
-            english.to_string()
-        })
+        self.said(english)
+            .or_else(|| self.matched(english))
+            .unwrap_or_else(|| {
+                // A number or a sign reads the same in every language.
+                if own_words(english) > 0 {
+                    self.miss();
+                }
+                english.to_string()
+            })
     }
 
     pub fn say_with(self, english: &str, params: &[Param<'_>]) -> String {
@@ -122,38 +129,98 @@ impl<'l> Words<'l> {
         }
     }
 
+    fn patterns(self) -> &'l [Pattern] {
+        static CHINESE: OnceLock<Vec<Pattern>> = OnceLock::new();
+        match self.locale {
+            Locale::ZhCn => CHINESE.get_or_init(|| patterns_of(ZH_CN.iter().map(|(key, _)| *key))),
+            _ => self.language.map_or(&[], |own| &own.patterns),
+        }
+    }
+
+    /// R10100000: the reader's words for a finished English sentence, `None` where the language lacks it or any
+    /// part of it: a username is no part anyone translates. English has none to look up.
+    pub fn said(self, english: &str) -> Option<String> {
+        if self.tongue(false).is_english() {
+            return None;
+        }
+        Saying {
+            words: self,
+            memo: BTreeMap::new(),
+        }
+        .said(english)
+    }
+
     /// A `{name}` key that matches a complete English sentence looks each value up in turn; values are
     /// shorter than the sentence, so the lookup ends. R9596000: in a `Language`, a value that is a sentence
     /// with no entry leaves the whole in English, so none reads half translated.
     fn matched(self, english: &str) -> Option<String> {
-        if self.locale == Locale::ZhCn {
-            return self.matched_among(ZH_CN_PATTERNS.iter().copied(), english);
-        }
-        self.matched_among(self.language?.patterns.iter().map(String::as_str), english)
-    }
-
-    fn matched_among<'k>(self, keys: impl Iterator<Item = &'k str>, english: &str) -> Option<String> {
-        let text: Vec<char> = english.chars().collect();
-        for key in keys {
-            let pattern = Pattern::of(key);
-            let Some(values) = pattern.matches(&text) else {
+        for pattern in self.patterns().iter().filter(|pattern| pattern.wide) {
+            let Some(values) = pattern.values(english, &mut |_| true) else {
                 continue;
             };
-            let entry = self.entry(key)?;
+            let entry = self.entry(&pattern.key)?;
             let mut said: Vec<Param<'_>> = Vec::with_capacity(values.len());
             for (name, value) in values {
-                let own = self
-                    .entry(&value)
-                    .map(str::to_string)
-                    .or_else(|| self.matched(&value));
-                if own.is_none() && self.language.is_some() && own_words(&value) >= SENTENCE_WORDS {
+                let own = self.said(value).or_else(|| self.matched(value));
+                if own.is_none() && self.language.is_some() && own_words(value) >= SENTENCE_WORDS {
                     return None;
                 }
-                said.push((name, own.unwrap_or(value)));
+                said.push((name, own.unwrap_or_else(|| value.to_string())));
             }
             return Some(fill(entry, &said));
         }
         None
+    }
+}
+
+/// A number, a sign or a formula ("+2/+2") reads the same in every language. One that ends as a sentence or a part
+/// of it does has taken a mark that is its key's to place ("Armor 3.").
+pub(super) fn is_number(text: &str) -> bool {
+    own_words(text) == 0 && !text.ends_with(['.', ',', ':', ';'])
+}
+
+/// One `said`: what each text in the sentence reads as, kept while it runs, since the ways to split a sentence
+/// share their parts.
+struct Saying<'l> {
+    words: Words<'l>,
+    memo: BTreeMap<String, Option<String>>,
+}
+
+impl Saying<'_> {
+    fn said(&mut self, english: &str) -> Option<String> {
+        if let Some(own) = self.words.entry(english) {
+            return Some(own.to_string());
+        }
+        if is_number(english) {
+            return Some(english.to_string());
+        }
+        if let Some(found) = self.memo.get(english) {
+            return found.clone();
+        }
+        // A key with words of its own comes before a card's printed text, which comes before a key that only
+        // joins: "Deal 2 damage. Draw 1." may be a card's whole text and two crafted effects as well.
+        let words = self.words;
+        let found = known::name(words, english)
+            .or_else(|| self.keyed(english, true))
+            .or_else(|| known::printed(words, english))
+            .or_else(|| self.keyed(english, false));
+        self.memo.insert(english.to_string(), found.clone());
+        found
+    }
+
+    fn keyed(&mut self, english: &str, wide: bool) -> Option<String> {
+        self.words
+            .patterns()
+            .iter()
+            .filter(|pattern| pattern.wide == wide)
+            .find_map(|pattern| {
+                let values = pattern.values(english, &mut |value| self.said(value).is_some())?;
+                let said: Vec<Param<'_>> = values
+                    .into_iter()
+                    .map(|(name, value)| Some((name, self.said(value)?)))
+                    .collect::<Option<_>>()?;
+                Some(fill(self.words.entry(&pattern.key)?, &said))
+            })
     }
 }
 
@@ -183,70 +250,6 @@ pub fn fill(text: &str, params: &[Param<'_>]) -> String {
     out
 }
 
-/// A dictionary key as a pattern: literal stretches around its tokens. A token in parentheses stands for one
-/// or more non-parenthesis characters, any other for one or more of anything, as few as lets the rest match.
-struct Pattern<'a> {
-    literals: Vec<Vec<char>>,
-    tokens: Vec<(&'a str, bool)>,
-}
-
-impl<'a> Pattern<'a> {
-    fn of(key: &'a str) -> Pattern<'a> {
-        let bytes = key.as_bytes();
-        let mut literals = Vec::new();
-        let mut tokens = Vec::new();
-        let mut last = 0;
-        let mut at = 0;
-        while at < bytes.len() {
-            if bytes[at] == b'{' {
-                let mut to = at + 1;
-                while to < bytes.len() && (bytes[to].is_ascii_alphanumeric() || bytes[to] == b'_') {
-                    to += 1;
-                }
-                if to > at + 1 && bytes.get(to) == Some(&b'}') {
-                    literals.push(key[last..at].chars().collect());
-                    let enclosed = key[..at].ends_with('(') && key[to + 1..].starts_with(')');
-                    tokens.push((&key[at + 1..to], enclosed));
-                    last = to + 1;
-                }
-            }
-            at += 1;
-        }
-        literals.push(key[last..].chars().collect());
-        Pattern { literals, tokens }
-    }
-
-    fn matches(&self, text: &[char]) -> Option<Vec<(&'a str, String)>> {
-        let first = self.literals.first()?;
-        if !text.starts_with(first) {
-            return None;
-        }
-        let mut found = Vec::with_capacity(self.tokens.len());
-        self.go(text, 0, first.len(), &mut found).then_some(found)
-    }
-
-    fn go(&self, text: &[char], i: usize, at: usize, found: &mut Vec<(&'a str, String)>) -> bool {
-        let Some(&(name, enclosed)) = self.tokens.get(i) else {
-            return at == text.len();
-        };
-        let literal = &self.literals[i + 1];
-        for end in at + 1..=text.len() {
-            if enclosed && matches!(text[end - 1], '(' | ')') {
-                return false;
-            }
-            if !text[end..].starts_with(literal) {
-                continue;
-            }
-            found.push((name, text[at..end].iter().collect()));
-            if self.go(text, i + 1, end + literal.len(), found) {
-                return true;
-            }
-            found.pop();
-        }
-        false
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -258,37 +261,6 @@ mod tests {
             "1 of 2 and {c}"
         );
         assert_eq!(fill("no tokens {", &[]), "no tokens {");
-    }
-
-    #[test]
-    fn a_pattern_matches_lazily_and_anchored() {
-        let pattern = Pattern::of("Stage {n} of {of}, {name}");
-        let text: Vec<char> = "Stage 2 of 3, Comradery, Ltd".chars().collect();
-        let values = pattern.matches(&text).expect("matches");
-        assert_eq!(
-            values,
-            vec![
-                ("n", "2".to_string()),
-                ("of", "3".to_string()),
-                ("name", "Comradery, Ltd".to_string())
-            ]
-        );
-        assert!(pattern.matches(&"Stage".chars().collect::<Vec<_>>()).is_none());
-    }
-
-    #[test]
-    fn a_token_in_parentheses_takes_no_parenthesis() {
-        let pattern = Pattern::of("costs ({cost}) now");
-        assert!(
-            pattern
-                .matches(&"costs (3) now".chars().collect::<Vec<_>>())
-                .is_some()
-        );
-        assert!(
-            pattern
-                .matches(&"costs ((3)) now".chars().collect::<Vec<_>>())
-                .is_none()
-        );
     }
 
     #[test]
@@ -317,16 +289,11 @@ mod tests {
             "{} and 1"
         );
         assert_eq!(fill("{a and", &[("a", "1".into())]), "{a and");
-        assert!(Pattern::of("a {} b").tokens.is_empty());
-        assert!(Pattern::of("a {b c").tokens.is_empty());
-        assert!(Pattern::of("ends with {a").tokens.is_empty());
-        assert_eq!(Pattern::of("costs ({n} now").tokens, vec![("n", false)]);
-        assert_eq!(Pattern::of("costs {n}) now").tokens, vec![("n", false)]);
     }
 
     #[test]
     fn a_chinese_sentence_is_read_through_its_pattern() {
         let zh = Words::new(Locale::ZhCn);
-        assert_eq!(zh.say("Stage 2 of 3, Comradery"), "第2/3阶段，Comradery");
+        assert_eq!(zh.say("Stage 2 of 3, Comradery"), "第2/3阶段，同袍之谊");
     }
 }

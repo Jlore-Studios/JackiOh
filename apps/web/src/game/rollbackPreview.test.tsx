@@ -1,13 +1,14 @@
 // R7203050: while a C+ #35 Rollback's N (and on the Radiant face its side) is chosen, each choice shows the
 // board the engine says that play would leave (`modePreview`). The client draws the words it is given.
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import Prompt from "./Prompt.tsx";
 import type { Interaction } from "./actions.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
 
@@ -57,5 +58,20 @@ describe("R7203050 Rollback's choices preview their boards", () => {
     render(withCatalog(<Prompt view={rollbackView(false, [])} interaction={playing(sets)} onAction={vi.fn()} />));
     expect(screen.getByTestId("prompt-modal")).toHaveAttribute("data-prompt-kind", "number");
     expect(screen.queryByText(/Mr\. Vanilla/)).toBeNull();
+  });
+
+  it("R10100000 the board a choice leaves names its cards in the reader's language", async () => {
+    try {
+      await act(async () => {
+        await setLocale("es");
+      });
+      const view = rollbackView(false, [["1"], ["2"]]);
+      const hand = Array.isArray(view.you.hand) ? view.you.hand : [];
+      for (const preview of hand[0]?.modePreview ?? []) preview.board = "Big Felinor 3/10, ? | Tempo Timmy 3/3";
+      render(withCatalog(<Prompt view={view} interaction={playing([["1"], ["2"]])} onAction={vi.fn()} />));
+      expect(screen.getByTestId("prompt-option-1")).toHaveTextContent("Gran Felinor 3/10, ? | Tempo Timmy 3/3");
+    } finally {
+      resetLocaleForTests();
+    }
   });
 });

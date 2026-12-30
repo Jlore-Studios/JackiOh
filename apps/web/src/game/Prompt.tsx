@@ -969,7 +969,7 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
       const lanePick = needLaneOptions(need) !== null;
       const discover = !lanePick && !numbers && !isDirection(need.options) && need.options.length <= DISCOVER_OPTION_LIMIT;
       // R7203050: the board each choice leaves, from the engine; a number that names one is listed with it.
-      const boards = new Map((played?.card.modePreview ?? []).map((entry) => [modesKey(entry.modes), entry.board]));
+      const boards = new Map((played?.card.modePreview ?? []).map((entry) => [modesKey(entry.modes), t(entry.board)]));
       const picker: Picker = {
         ...common,
         chrome: numbers && boards.size === 0 ? "number" : isDirection(need.options) ? "direction" : discover ? "discover" : "mode",
