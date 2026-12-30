@@ -43490,8 +43490,16 @@
     "what": "plan #10293 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-30T02:37:07Z",
-    "notes": [],
+    "at": "2026-12-30T02:49:13Z",
+    "notes": [
+      "#9604 is held for `claude-6` until 21:00 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "#9612 is held for `claude-6` until 21:00 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "started plan #10293 on claude-3 (run 52666915368)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T05:30:00Z; it can start a build or a plan again in 1h 32m; `claude-8` is busy; `claude-1` 5-hour usage is 68%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-30T03:00:00Z; it can start a build or a plan again in 2m; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T04:00:00Z; it can start a build or a plan again in 2m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9604 held for `claude-6` until 21:00 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); #9612 held for `claude-6` until 21:00 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "#10295: typed it Task",
+      "#10294: typed it Task",
+      "#10293: typed it Task"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -44211,7 +44219,7 @@
     "52666642144": "2026-12-30T02:55:03Z",
     "52666915368": "2026-12-30T02:57:06Z"
   },
-  "loop_tick": "2026-12-30T02:37:07Z",
+  "loop_tick": "2026-12-30T02:49:13Z",
   "machine_disk": {
     "issue": null,
     "reading": {
