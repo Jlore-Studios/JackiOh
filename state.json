@@ -72383,7 +72383,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-30T03:22:38Z",
+    "idle_since": null,
     "last_area": "ui",
     "last_run": "2026-12-30T03:22:38Z",
     "provider": null,
