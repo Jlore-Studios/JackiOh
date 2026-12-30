@@ -2237,7 +2237,7 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-1",
-      "owner_since": "2026-12-30T06:50:09Z",
+      "owner_since": "2026-12-30T06:50:11Z",
       "owner_why": "its turn came (#10150, which it waited behind, closed), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-29T22:27:27Z",
@@ -10348,7 +10348,7 @@
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-30T06:50:09Z",
+      "queued_at": "2026-12-30T06:50:11Z",
       "run_id": "52691747269",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
@@ -10358,8 +10358,8 @@
       "turn": {
         "model": "opus",
         "provider": "claude-1",
-        "since": "2026-12-30T06:50:09Z",
-        "until": "2026-12-30T07:20:09Z",
+        "since": "2026-12-30T06:50:11Z",
+        "until": "2026-12-30T07:20:11Z",
         "why": "#10150, which it waited behind, closed"
       },
       "votes": {
