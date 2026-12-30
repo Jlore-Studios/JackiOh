@@ -8252,7 +8252,7 @@
       "waiting_comment": 8202980384
     },
     "10267": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -8281,9 +8281,9 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10252,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "main_red": {
         "early": false,
         "failed": "CI failed",
@@ -8306,17 +8306,17 @@
       },
       "merge_owner": "claude-7",
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-30T08:33:57Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "52711310551",
+      "run_id": "pending:00d56d81-1798621236",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-30T08:24:06Z",
+      "started_at": "2026-12-30T09:01:22Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -44414,9 +44414,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T09:00:21Z",
+    "at": "2026-12-30T09:01:22Z",
     "url": "",
-    "what": "review #10325 on claude-6"
+    "what": "review #10267 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-30T08:48:06Z",
