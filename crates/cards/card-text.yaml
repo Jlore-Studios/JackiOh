@@ -19150,8 +19150,8 @@ battlegrounds-025: # Plagiarized: Group Project
     death: I did my part...
   zh:
     name: 抄袭：小组项目
-    base: "回合结束时：使你的其他抄袭单位获得+2/+2。"
-    radiant: "回合结束时：使你的其他抄袭单位获得+4/+4。"
+    base: "回合结束时：使你的其他抄袭单位获得+2/+1。"
+    radiant: "回合结束时：使你的其他抄袭单位获得+4/+2。"
 battlegrounds-026: # Plagiarized: Version History
   flavour: Every change is saved, including the one where it died.
   voice:
@@ -19266,8 +19266,8 @@ battlegrounds-040: # Alpha's Understudy
     death: "Tell Alpha... I practiced."
   zh:
     name: "头狼替补"
-    base: "你打出另一个野兽后，使其和此单位获得+2/+1。"
-    radiant: "你打出另一个野兽后，使其和此单位获得+4/+2。"
+    base: "你打出另一个野兽后，使其和此单位获得+2/+2。"
+    radiant: "你打出另一个野兽后，使其和此单位获得+4/+4。"
 battlegrounds-041: # Apex Committee
   flavour: "They vote on every kill. It has always been unanimous."
   voice:
@@ -19418,7 +19418,7 @@ battlegrounds-064: # Frequent Buyer Card
   zh:
     name: "常客积分卡"
     base: "你每购买第5个单位后，将一张不高于你酒馆等阶的随机单位牌置入你的手牌。"
-    radiant: "你每购买第5个单位后，将2张不高于你酒馆等阶的随机单位牌置入你的手牌。"
+    radiant: "你每购买第3个单位后，将一张不高于你酒馆等阶的随机单位牌置入你的手牌。"
 battlegrounds-065: # Rain Check
   flavour: "Valid tomorrow. Tomorrow is not defined."
   voice:

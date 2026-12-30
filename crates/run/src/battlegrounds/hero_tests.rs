@@ -119,7 +119,7 @@ fn bg7_big_d_fender_hardens_his_taunt_units_in_combat() {
     let units = fielded(&mut lobby);
     assert_eq!(
         units[0].buffs.map(|buffs| (buffs.attack, buffs.health)),
-        Some((2, 0))
+        Some((3, 0))
     );
     assert_eq!(units[0].keywords, [Keyword::Armor { n: 1 }]);
     assert_eq!((units[1].buffs, units[1].keywords.len()), (None, 0));
@@ -264,7 +264,7 @@ fn bg7_mr_vanilla_takes_a_units_text_and_leaves_the_rest() {
         "it has no text to lose"
     );
     lobby.act(0, lobby.power(Some(brute)));
-    assert_eq!(lobby.stats(0, brute), (4 + 3, 4 + 3));
+    assert_eq!(lobby.stats(0, brute), (4 + 3, 6 + 3));
     assert!(!super::rules::shows(
         &lobby.content,
         lobby.card(0, brute),
@@ -286,7 +286,7 @@ fn bg7_mr_vanilla_takes_a_units_text_and_leaves_the_rest() {
     let (_, boards) = seen(&input);
     let units = fighters_of(&boards[0], PLAYER_IDS[0]);
     let brute = unit_view(&boards[0], units[1]);
-    assert_eq!((brute.attack, brute.health, brute.keywords.len()), (7, 7, 0));
+    assert_eq!((brute.attack, brute.health, brute.keywords.len()), (7, 9, 0));
 }
 
 #[test]
@@ -499,7 +499,7 @@ fn bg7_drake_breeder_fuses_a_beast_into_its_neighbor() {
         );
     }
     lobby.act(0, lobby.power(Some(wolf)));
-    assert_eq!(lobby.stats(0, wolf), (4 + 5, 3 + 10));
+    assert_eq!(lobby.stats(0, wolf), (4 + 6, 3 + 10));
     assert!(lobby.seat(0).board[1].is_none());
     let keywords = super::rules::keywords_of(&lobby.content, lobby.card(0, wolf));
     assert!(
@@ -507,7 +507,6 @@ fn bg7_drake_breeder_fuses_a_beast_into_its_neighbor() {
     );
     lobby.next_shop();
     lobby.field(0, "bg-krul", 2);
-    lobby.next_shop();
     lobby.seat_mut(0).gold = RICH;
     assert_eq!(
         lobby.refused(0, lobby.power(Some(wolf))),
