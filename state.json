@@ -11413,10 +11413,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-8",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "df7ea796e33d612e3edd15b8317cafd2e0ca28b2",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "10386": {
