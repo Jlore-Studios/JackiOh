@@ -16,7 +16,7 @@ const STRANDED_KEY: &str = "__stranded";
 
 /// R446: each uncarried Unit steps down into its lane's unit zone, else R64's leftmost open one: a move (no
 /// Cry, no R78 reset), reported as `animated` with `carried`. With none open it is destroyed (§6.3 Destroy);
-/// an Indestructible one waits.
+/// an Indestructible one waits, and so does a Dormant one until it awakens (R1839000).
 pub fn settle_carried(sink: &mut FieldSink<'_>) {
     for player in PLAYER_IDS {
         if sink.state.players[player].carried.is_none() {
@@ -29,6 +29,10 @@ pub fn settle_carried(sink: &mut FieldSink<'_>) {
             if let Some(top) = crate::zones::card_at(sink.state, slot).cloned()
                 && crate::zones::is_carrier(sink.state, &top)
             {
+                continue;
+            }
+            // R1839000: nothing reaches it, so no step and no destroy.
+            if unit.slumber.is_some() {
                 continue;
             }
             let same = ZoneSlot {

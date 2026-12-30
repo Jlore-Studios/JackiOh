@@ -6073,7 +6073,7 @@ describe("R4676000 R4676001 Extended statistics", () => {
     },
   ];
   const CONTRAPTION = [
-    { kind: "activate", rows: [{ ...row("tinker", "Discover a ({trapCost}) Cost Trap", 60, 0.6, 0.55, "A"), uses: 3 }] },
+    { kind: "activate", rows: [{ ...row("tinker", "Discover a ({spellCost}) Cost Spell", 60, 0.6, 0.55, "A"), uses: 3 }] },
   ];
   const TREANT = [
     { kind: "side", rows: [row("yourSide", "Your side", 40, 0.6, 0.46, "C"), row("otherSide", "Enemy side", 30, 0.4, 0.54, "A")] },
@@ -6220,7 +6220,7 @@ describe("R4676000 R4676001 Extended statistics", () => {
     expect(punish.rows[2]?.[4]).toBe("—");
 
     const contraption = await cellsOf("vainglorious-116");
-    expect(contraption.rows[0]?.[0]).toBe("Discover a (2) Cost Trap");
+    expect(contraption.rows[0]?.[0]).toBe("Discover a (2) Cost Spell");
 
     const treant = await cellsOf("vainglorious-141");
     expect(treant.title).toBe("Side played on");

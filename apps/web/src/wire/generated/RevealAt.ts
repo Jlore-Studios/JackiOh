@@ -2,6 +2,7 @@
 
 /**
  * R783004, R1040, R1044: how a face-down Trap play reveals; `cloaked` only by its controller's Reveal
- * (R783006). ME-ALTPLAY's three timings, offered nowhere, stay so old records read.
+ * (R783006). ME-ALTPLAY's three timings, offered nowhere, stay so old records read. `replaced` (R10232002) is no
+ * timing: the play becomes the card an optional `replacesPlays` aura gives.
  */
-export type RevealAt = "endOfThisTurn" | "startOfNextTurn" | "endOfNextTurn" | "cloaked";
+export type RevealAt = "endOfThisTurn" | "startOfNextTurn" | "endOfNextTurn" | "cloaked" | "replaced";

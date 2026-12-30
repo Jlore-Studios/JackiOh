@@ -180,7 +180,7 @@ mod tests {
     use crate::testing::*;
 
     /// Its Cost since #9280.
-    const COST: i32 = 3;
+    const COST: i32 = 1;
     /// The cards held beside it, Fillers, which `added` never counts.
     const HELD: usize = 2;
 
@@ -269,7 +269,7 @@ mod tests {
                 kept(script_before_8846(), || {
                     let mut s = game("expedition-kept-8846", radiant);
                     s.play(ID, json!({}));
-                    // Cast for (3) from 5: 2 left of a max that fell from 5 to 4.
+                    // Cast for (1) from 5: 4 left of a max that fell from 5 to 4.
                     assert_eq!(s.state().players[P1].mana.max, MAX_MANA - 1);
                     assert_eq!(s.state().players[P1].mana.current, MAX_MANA - COST);
                     assert!(s.hand(P1).is_empty());
@@ -356,7 +356,7 @@ mod tests {
             crate::under_kept(ID, script_v0_6_6h(), || {
                 let mut s = game("expedition-kept-v0-6-6e", false);
                 s.play(ID, json!({}));
-                // Cast for (3) from 5: 2 left of a max that stays 5.
+                // Cast for (1) from 5: 4 left of a max that stays 5.
                 assert_eq!(s.state().players[P1].mana.max, MAX_MANA);
                 assert_eq!(s.state().players[P1].mana.current, MAX_MANA - COST);
                 let made = added(&s);

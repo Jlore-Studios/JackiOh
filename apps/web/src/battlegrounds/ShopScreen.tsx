@@ -24,7 +24,7 @@ import { ReadyButton, ShopHead } from "./shop/ShopHead.tsx";
 import { ShopRow } from "./shop/ShopRow.tsx";
 import { TavernBar } from "./shop/TavernBar.tsx";
 import { ShopMotion } from "./shop/motion.tsx";
-import { carriedBy, heldRow, ShopContext, useShopTable } from "./shop/table.ts";
+import { carriedBy, heldRows, ShopContext, useShopTable } from "./shop/table.ts";
 import "./shop/shop.css";
 
 /** What a drag's ghost draws: the card as it lay, or the hero power's name. */
@@ -74,7 +74,7 @@ export function ShopScreen(): ReactElement {
         <Purse />
       </ShopMotion>
 
-      <BgDrag onDrop={drop} onLift={lift} ghostOf={(what) => ghostFace(view, hero, what)} rowFor={(what) => heldRow(view, what)} />
+      <BgDrag onDrop={drop} onLift={lift} ghostOf={(what) => ghostFace(view, hero, what)} rowsFor={(what) => heldRows(view, what)} />
       {heroOpen && hero !== undefined && (
         <OwnHero
           hero={hero}

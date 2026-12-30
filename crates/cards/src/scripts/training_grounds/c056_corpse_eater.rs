@@ -528,7 +528,7 @@ mod tests {
         }
     }
 
-    /// R2195003, R3139004: its own copy: core-089 has Brittle since #3139, this card none.
+    /// R2195003, R10232006: its own copy: core-089 has Rush, and Frenzy on its Radiant face, this card neither.
     #[test]
     fn r2195003_the_legacy_card_is_its_own_copy_and_no_longer_plays_as_core_089() {
         crate::register_all();
@@ -542,14 +542,9 @@ mod tests {
                     .map(|keyword| keyword.kind())
                     .collect::<Vec<_>>()
             };
-            assert!(
-                keywords("core-089").contains(&KeywordKind::Brittle),
-                "radiant {radiant}"
-            );
-            assert!(
-                !keywords(super::ID).contains(&KeywordKind::Brittle),
-                "radiant {radiant}"
-            );
+            let theirs = if radiant { KeywordKind::Frenzy } else { KeywordKind::Rush };
+            assert!(keywords("core-089").contains(&theirs), "radiant {radiant}");
+            assert!(!keywords(super::ID).contains(&theirs), "radiant {radiant}");
         }
     }
 }

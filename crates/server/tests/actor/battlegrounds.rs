@@ -1384,16 +1384,19 @@ async fn r9962000_a_ladder_bots_seat_wears_its_wardrobe_in_a_persons_form() {
     assert_eq!(seats.len(), BG_SEATS_MAX);
     assert_eq!(seats[0]["table"], "table-felt");
     assert!(seats.iter().all(|own| *own == seats[seat]), "a bot's seat reads as a person's: {seats:?}");
-    // And so do its cards.
-    h.play(&me, seat, in_phase(2, BgPhase::Shop)).await;
-    let told = me.of_type("cardLoadouts");
-    let theirs = |bot: bool| {
-        let frames = told.iter().filter(move |frame| (frame["seat"] != json!(seat)) == bot);
-        frames.map(|frame| frame["cards"][0].as_object().expect("a card").keys().cloned().collect::<Vec<_>>())
+    // And so do its cards, by the first fight that shows one: a warband may be empty in round 1.
+    let told = |bot: bool| {
+        let frames = me.of_type("cardLoadouts").into_iter();
+        let whose = frames.filter(|frame| (frame["seat"] != json!(seat)) == bot);
+        whose
+            .map(|frame| frame["cards"][0].as_object().expect("a card").keys().cloned().collect::<Vec<_>>())
+            .collect::<Vec<_>>()
     };
-    let (mine, bots): (Vec<_>, Vec<_>) = (theirs(false).collect(), theirs(true).collect());
-    assert!(!mine.is_empty() && !bots.is_empty(), "{told:?}");
-    assert!(mine.iter().chain(&bots).all(|keys| *keys == mine[0]), "{told:?}");
+    let both = || !told(false).is_empty() && !told(true).is_empty();
+    h.play(&me, seat, |state| state.round >= 2 && both()).await;
+    let (mine, bots) = (told(false), told(true));
+    assert!(both(), "mine {mine:?}, a bot's {bots:?}");
+    assert!(mine.iter().chain(&bots).all(|keys| *keys == mine[0]), "mine {mine:?}, a bot's {bots:?}");
 }
 
 // Custom lobbies (R9258000 to R9258004)
@@ -1713,7 +1716,10 @@ async fn r9939000_a_placed_player_watches_a_living_one_unasked() {
     let first = sent.iter().position(|frame| frame["type"] == "watch").expect("a watched view");
     assert!(sent[..first].iter().any(|frame| !frame["view"]["seats"][0]["place"].is_null()), "out before it");
 
-    // Each later move of theirs, and their fight.
+    // Each later move of theirs, and their fight. From a new shop: in this one they may have only Ready left.
+    let next = h.state().round + 1;
+    h.play(&clients[1], 1, in_phase(next, BgPhase::Shop)).await;
+    shown(&h).await;
     let from = me.received();
     h.play(&clients[1], 1, |state| state.phase == BgPhase::Combat).await;
     shown(&h).await;

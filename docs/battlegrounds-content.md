@@ -7,18 +7,36 @@ What each card, hero and augment of the mode is there for, and what was done to 
 The numbers and texts are only right because these hold. Each is decided: the rulings `R9249…` to `R9264…` in `spec/rulings/` and spec §18 say how.
 
 1. **Combat runs on a copy of the board.** Stat gains, deaths, steals, transforms and Radiants made in combat end with it, and the next round starts at full Health. Exponent, Ravager, Wasp and Miss Mrow would all break otherwise.
-2. **End of turn** runs when the shop closes. **Start of combat** is new wording; the scripts marked "as is, new timing" run their printed Cry, Start of turn or End of turn hook at that point.
+2. **Start of shop** is when the shop opens and **End of shop** when it closes. **Start of combat** is new wording; the scripts marked "as is, new timing" run their printed Cry, Start of turn or End of turn hook at that point.
 3. **Neither hero is on the combat board.** Many printed scripts hit "a random enemy" or "all enemies", heroes included. Those pools must hold Units only.
 4. **Flying means "attacked last".** As printed, only Flying or Ranged Units can attack a Flying Unit, so one left alone forces a tie. Here others attack it once nothing else is left.
 5. **Charge** is "Attacks at the start of combat.": once, before the first turn to attack, or before the next one for a Unit summoned during combat (R9944001, R9944002).
-6. **Immutable, Lifesteal and Rush** (R9944000), and **Deft, Evasive, Frenzy, Pierce and Trample** (R9968000), are not in the mode: a card that prints one has it neither in its entry nor in combat. A random combat keyword is Taunt, Divine Shield, Reborn, Windfury, Cleave or Poisonous.
+6. **Immutable, Lifesteal and Rush** (R9944000), **Deft, Evasive, Frenzy, Pierce and Trample** (R9968000), and **Immune to Spells** (R9964002), are not in the mode: a card that prints one has it neither in its entry nor in combat. A random combat keyword is Taunt, Divine Shield, Reborn, Windfury, Cleave or Poisonous.
 7. **Burn** ticks once, after its side's turn to attack (R9253001). **Freeze** costs a Unit its next attack. Nothing in this pool applies Toxic.
 8. **Mulch Muncher** has Cleave in place of Trample, which needs a hero behind the target.
 9. **Starship.** Pieces that die wait off the board at half their Battlegrounds stats (R9264002), without what they gained, and 3 or more launch free as one Unit when your last Unit dies. It works once a combat (R9253000). Prepare For Liftoff launches a copy (R9264003).
 10. **Summoned copies** count toward a triple and sell for 1 (R9941000). So Duplicating Felinors gives a triple in two buys, and is Tier 2 for it (#9942).
 11. **A Radiant** has double the Battlegrounds stats and, by default, its printed Radiant text. Every card already has that face and its art.
 12. **A combat report.** A few cards act in the next shop on what happened in the fight (who died, how many, who won): Spark Plug, Felinor Forager, Scrap Prototype, Shadowstep, Insurance Fraud, Nine-Lives Accountant, Scandalous Top Hat, and the augments Last Words, Cull, Recycling Initiative and Hostile Takeover. The fight must hand the shop those facts.
-13. **"Created"** must be set on every Unit summoned in combat, for Assault Mainframe.
+13. **Flexible** (R9948000) is an entry's own, in `extraKeywords`, which its text's line of keywords says by itself, on three Units of each tribe but the Fleet and three of none. Flying does the same, and the Fleet has three Units with that. Three tavern spells give it.
+14. **"Created"** must be set on every Unit summoned in combat, for Assault Mainframe.
+
+## Writing a card's text
+
+The rules are R9964000, and two tests hold them (`wording_tests.rs`, and `wording.test.ts` for the finished sentences in English and Chinese). In short:
+
+1. **One thing, or two that belong together.** If it does not fit on one or two short lines (100 characters, 50 in Chinese; 125 and 60 for a hero power or an augment), change the card.
+2. **Keywords first**, on one line of their own: `Starship Piece, Ranged`.
+3. **Then when, then what.** `Cry:`, `Death:`, `Start of combat:`, `Start of shop:` and `End of shop:` take a colon. Anything else is a sentence: "When one of your Units dies, summon a copy of it."
+4. **"Your Humans have +1/+1"** holds while the card stands. **"Give"** and **"gain"** happen once.
+5. **"Get a Felinor Token"**, never "add to your hand". **"Is free"** or **"costs 1 less gold"**, never a number in brackets.
+6. **"A random Unit"** is of the tavern's tier or lower without saying so. Say any other tier: "of your tavern's tier", "Tier 6", "one tier above your tavern, up to Tier 6".
+7. **A number that grows with the tavern** is "2 damage per tavern tier", and one of something is "a random Unit", not "1 random Unit". A lane is "your middle lane": no screen numbers one. The card in its slot adds what that comes to.
+8. **"For good"** only where a gain made in a combat stays after it.
+9. **Leave out what the kind of card says**: a Trap is used up, a Field Trap springs once each combat.
+10. **A card you name** is explained beside yours by its own text in this mode, so give a new Token an entry (`"token": true`), the last of its file.
+
+Write the entry's own `text` and `radiantText`, with both sentences' Chinese in `apps/web/src/i18n/zh-CN.json`. An entry with neither reads its catalog card's words, which must then keep the same rules. New words for something the mode already says are a mistake: look for a card that does the same and copy its sentence.
 
 ## Stats scale
 
@@ -237,7 +255,7 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Explosive Trap | rewrite | battlegrounds-044 |
 | Plagiarized: False Positive | as printed | as is |
 | Plagiarized: Honeypot Protocol | as printed | as is |
-| Pocket Peptides | as printed | as is |
+| Pocket Peptides | rewrite | battlegrounds-069 |
 | Prepare For Liftoff | rewrite | battlegrounds-045 |
 | Traitorous Blood | as printed | as is |
 | Plagiarized: Redundant Copy | as printed | as is |
@@ -284,15 +302,18 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Rapid Replenish | shop |
 | Freeze Ray | next combat |
 | Friend of Felinors | next combat |
+| Teleport Beans | buff, Flexible |
 | Rewind | buff |
 | Scandalous Top Hat | buff |
 | Plastic Surgery | buff |
 | New Wraps | buff |
+| Base Camp | buff, Flexible |
 | Jelly Bean Crumb | buff |
 | KY's Private Tutor | discover |
 | Short Term Loan | economy |
 | Jlockeed's Shipbuilding Grant | economy |
 | Tireless Cultivation | shop |
+| Adaptive UI | buff, Flexible |
 | Book of Stats | buff |
 | Zephrys | discover |
 | Grubby Gloves | shop |

@@ -827,6 +827,51 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
         );
     }
 
+    /// #10244: fuzz handicap seed 38342, a Dormant Starship on a Tower an Anomaly exiled.
+    #[test]
+    fn r446_r1839000_a_dormant_unit_whose_carrier_left_waits_and_is_not_destroyed() {
+        for room in [true, false] {
+            let TowerGame { mut state, rider, .. } = tower_game("carrier-dormant");
+            for lane in 1..=5 {
+                put_at(&mut state, &plain.id, slot(P1, Row::Units, lane));
+            }
+            live_mut(&mut state, &rider).slumber = Some(Slumber { turns: None });
+            let destroyed = |events: &[GameEvent]| {
+                instance_ids(events_of_type(events, GameEventType::Destroyed))
+                    .iter()
+                    .filter(|id| **id == rider)
+                    .count()
+            };
+
+            let events = destroy_own_backrow(&mut state);
+            let waiting = live(&state, &rider);
+            assert!(card_at(&state, slot(P1, Row::Backrow, 2)).is_none_or(|top| top.id == rider));
+            assert!(is_carried(&state, &waiting));
+            assert_eq!(waiting.marked_destroyed, None);
+            assert_eq!(destroyed(&events), 0);
+
+            // An open zone moves no sleeper.
+            if room {
+                state.players.p1.units[3] = None;
+                settle(&mut sink_for(&mut state), SettleOptions::default());
+                assert!(is_carried(&state, &live(&state, &rider)));
+            }
+
+            // Awake, it is any stranded Unit.
+            live_mut(&mut state, &rider).slumber = None;
+            let mut sink = sink_for(&mut state);
+            settle(&mut sink, SettleOptions::default());
+            let events = sink.events.clone();
+            if room {
+                assert_eq!(id_at(&state, slot(P1, Row::Units, 4)), Some(rider.clone()));
+                assert_eq!(destroyed(&events), 0);
+            } else {
+                assert!(graveyard_ids(&state, P1).contains(&rider));
+                assert_eq!(destroyed(&events), 1);
+            }
+        }
+    }
+
     #[test]
     fn r446_a_vanilla_carrier_carries_no_more_its_unit_steps_down() {
         let TowerGame {

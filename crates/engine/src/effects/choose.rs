@@ -1123,6 +1123,9 @@ pub struct DiscoverFromCatalogArgs {
     /// R9722000: the pick is given Radiant, so each option that is a card shows its Radiant face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
+    /// R10232004 (FvH #112): a Choose, not a Discover: the same cards as a `mode` prompt's options.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub choose: Option<bool>,
 }
 
 impl std::fmt::Debug for DiscoverFromCatalogArgs {
@@ -1138,6 +1141,7 @@ impl std::fmt::Debug for DiscoverFromCatalogArgs {
             .field("order", &self.order)
             .field("past_options", &self.past_options)
             .field("radiant", &self.radiant)
+            .field("choose", &self.choose)
             .finish()
     }
 }
@@ -1364,18 +1368,13 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
             .collect();
         let player = ctx.controller;
         let resume = resume_self(ctx, &args.step, data);
-        open_prompt(
-            ctx,
-            ask(
-                player,
-                PromptKind::Discover,
-                args.prompt
-                    .clone()
-                    .unwrap_or_else(|| "Discover a card".to_string()),
-                options,
-                resume,
-            ),
-        );
+        let (kind, asks) = if args.choose == Some(true) {
+            (PromptKind::Mode, "Choose a card")
+        } else {
+            (PromptKind::Discover, "Discover a card")
+        };
+        let prompt = args.prompt.clone().unwrap_or_else(|| asks.to_string());
+        open_prompt(ctx, ask(player, kind, prompt, options, resume));
     })
 }
 
