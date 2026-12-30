@@ -170,7 +170,6 @@ mod tests {
                 "p2": { "hand": [LUNAR, JAMMED, FILLER], "mana": 10, "library": filler(4) },
             }));
             if radiant {
-                // Its Counter takes the first Spell of the turn.
                 s.play(LUNAR, json!({ "targets": pick::hero(P2) }));
             }
             let trap = s.card(TRAP).clone();

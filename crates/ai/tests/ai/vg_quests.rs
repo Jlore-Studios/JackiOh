@@ -381,7 +381,6 @@ fn r9126000_the_ai_still_takes_culls_last_kill() {
         // 2 Credits for the kill, 50 for the tenth.
         assert_eq!(market_credits_of(&after, AI), 2 + 50, "{own}: {action:?}");
     }
-    // Further from the goal, the same attackers go for the hero.
     for (own, theirs) in [attack(3, 1), attack(5, 2), attack(9, 4)] {
         for kills in [0, 5] {
             let (after, action) = decided_at(kills, &own, &theirs);

@@ -120,7 +120,6 @@ describe("the series banner", () => {
       fireEvent.click(won);
       expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("Aggro: won");
       expect(won).toHaveAttribute("data-open", "true");
-      // A second tap on the same pip closes it.
       fireEvent.click(won);
       expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
 
@@ -129,7 +128,6 @@ describe("the series banner", () => {
       expect(fresh).toHaveAttribute("title", "Control: not won yet");
       fireEvent.click(fresh);
       expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("Control: not won yet");
-      // A tap elsewhere closes it.
       fireEvent.pointerDown(document.body);
       expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
     } finally {
@@ -162,7 +160,6 @@ describe("the series banner", () => {
       // The bubble carries the title's own words, and the pip keeps them too.
       expect(bubble).toHaveTextContent(words);
       expect(bubble).toHaveTextContent(pip.getAttribute("title") ?? "");
-      // The tap sends nothing and navigates nowhere.
       expect(vi.mocked(getSeriesForMatch)).toHaveBeenCalledTimes(1);
       expect(window.location.href).toBe(href);
       fireEvent.pointerDown(document.body);
@@ -214,7 +211,6 @@ describe("the series banner", () => {
     });
     expect(screen.getByTestId(seriesBannerTestid.continue)).toHaveAttribute("href", "/series/series-1");
     expect(screen.getByTestId(seriesBannerTestid.banner)).toHaveTextContent("You 1 – 0 Opponent");
-    // The board's result panel offers the same way on.
     expect(screen.getByTestId(seriesBannerTestid.panelContinue)).toHaveAttribute("href", "/series/series-1");
   });
 
@@ -479,7 +475,6 @@ describe("the series read's bounded retry (R336)", () => {
     const settled = reads();
     await advance(PERIOD * 5);
     expect(reads() - settled).toBe(5);
-    // The failure left the last good banner on screen.
     expect(screen.getByTestId(seriesBannerTestid.banner)).toBeInTheDocument();
   });
 });
@@ -495,7 +490,6 @@ describe("R3213000 the series the match socket pushes", () => {
     await settle({ advance: 0 });
     expect(reads()).toBe(1);
 
-    // The socket's greeting pushes the series, then the game ends and the series moves on to game 2's picks.
     rerender(<Harness gameOver={false} pushed={series()} />);
     await settle({ advance: 0 });
     const next = series({ status: "picking", gameNo: 2, currentMatchId: null, you: { ...series().you, wins: 1 } });

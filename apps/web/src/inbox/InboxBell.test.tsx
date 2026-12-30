@@ -567,7 +567,6 @@ describe("R3729002 a live challenge in the inbox", () => {
         const accept = await within(panel).findByTestId(inboxTestid.accept, undefined, SOON);
         expect(within(panel).queryByTestId(inboxTestid.decksFailed)).toBeNull();
         expect(within(panel).queryByTestId(inboxTestid.decksRetry)).toBeNull();
-        // The same row, not remounted.
         expect(row(panel, "challenge")).toBe(line);
 
         fireEvent.click(accept);

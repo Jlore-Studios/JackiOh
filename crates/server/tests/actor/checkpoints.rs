@@ -300,8 +300,6 @@ async fn a_live_match_checkpoints_every_min_actions_rows_as_it_is_played_and_a_c
     );
     assert_eq!(logged(&app).await.len(), LOGGED + 1);
 
-    // Conceding ends the match, which drops the periodic checkpoint; the drain's on a finished match
-    // writes none.
     let seat = seat_to_act(&rebuilt.engine_state()).expect("a seat to act");
     let conceded = rebuilt.submit(seat, "cp-concede".to_string(), ActionBody::Concede).await;
     assert_eq!(to_json(&conceded), json!({ "type": "ack", "nonce": "cp-concede", "seq": LOGGED + 2 }));

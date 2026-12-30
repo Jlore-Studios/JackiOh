@@ -299,7 +299,6 @@ fn r8355000_a_puzzle_leaves_no_save_no_kept_game_no_lethal_ask_and_never_asks_th
         }
     }
 
-    // A puzzle resumes nothing and rides no other mode.
     let asked = config(&solved);
     assert!(PracticeHost::resume(&asked, None, &build(), None, EPOCH).is_err());
     let mut sandboxed = asked;
@@ -315,7 +314,6 @@ fn r8355001_undo_and_reset_refold_to_the_same_hash() {
     assert_eq!(session.failed(), vec!["there is no action to undo".to_string()]);
     assert_eq!(session.hash(), opening);
 
-    // Undo after the end reopens the game, and the freed nonce is minted again.
     session.attack(1, "hero-p2".to_string());
     assert!(session.host.is_over());
     session.feed(PracticeEvent::Undo);

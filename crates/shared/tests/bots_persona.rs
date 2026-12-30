@@ -288,7 +288,6 @@ fn r645_the_weights_are_40_25_20_15_in_deal_order_and_sum_to_one() {
     assert!((sum - 1.0).abs() < 5e-11, "the weights sum to {sum}");
 }
 
-/// R645: a persona's name as TS spells it (`PersonaName`), the text its JSON carries too.
 #[test]
 fn r645_each_persona_s_name_is_the_text_ts_and_its_json_spell() {
     assert_eq!(PERSONA_NAMES.map(PersonaName::as_str), ["balanced", "polite", "bm", "silent"]);
@@ -364,7 +363,6 @@ fn r645_a_trigger_chance_is_a_hard_boundary_under_hits_at_or_over_misses() {
     }
 }
 
-/// A pick draw no pool entry answers (below 0, not a number) picks nothing and draws no delay.
 #[test]
 fn r645_a_pick_draw_below_0_or_not_a_number_sends_nothing() {
     for (persona, trigger, row) in trigger_cells() {

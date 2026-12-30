@@ -167,7 +167,6 @@ mod r1224_repayment {
         let lender = put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
         state.players.p1.mana.current = 0;
         assert_eq!(pay_on(&mut state, P1, 2), 2);
-        // The lender leaves; the schedule stays and still collects.
         let gone = live(&state, &lender);
         {
             let mut sink = sink_for(&mut state);
@@ -184,7 +183,6 @@ mod r1224_repayment {
     fn r1224_borrowing_on_the_opponents_turn() {
         let mut state = playing("credit-opponent-turn");
         put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
-        // P2 to act; P1 still borrows, repaid from its own refreshes.
         state.active = P2;
         state.players.p1.mana.current = 1;
         assert_eq!(pay_on(&mut state, P1, 3), 2);
@@ -203,7 +201,6 @@ mod r1224_repayment {
         assert_eq!(before.used, Some(false), "the lapsing face shows the line unused");
         state.players.p1.mana.current = 0;
         assert_eq!(pay_on(&mut state, P1, 2), 2);
-        // Both seats see the schedule: public, as Hinder's.
         for viewer in [P1, P2] {
             let view = view_for(&state, viewer);
             let side = if viewer == P1 { view.you } else { view.opponent };

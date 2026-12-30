@@ -74,7 +74,6 @@ it("R7047000 a persist the device refuses flags the attempt unkept and play cont
   expect(assault.current.state?.phase).toBe("fight");
   expect(assault.current.unkept).toBe(true);
 
-  // A write that lands clears it.
   spy.mockRestore();
   expect(press(() => assault.current.act({ kind: "fightOver", won: true, turns: 3 }))).toBeNull();
   expect(assault.current.unkept).toBe(false);
@@ -234,7 +233,6 @@ it("R4733000 a held report the attempt refuses is dropped and the fight is dealt
   expect(press(() => assault.current.act({ kind: "fight" }))).toBeNull();
   press(() => assault.current.hold({ kind: "fightOver", won: true, turns: 7 }));
 
-  // A refused hold is dropped and the fight still stands.
   bindingFixtures.assaultReduce.mockReturnValueOnce({ error: "there is no fight to report" });
   const again = reload();
   expect(again.current.state?.phase).toBe("fight");
@@ -482,7 +480,6 @@ it("R4581000 a start sent from a screen left open past the week's turn is refuse
   const assault = mount();
   expect(assault.current.day.date).toBe(DAY.date);
 
-  // The open screen's Start still names last week.
   vi.setSystemTime(new Date(`${NEXT_MONDAY}T00:01:00Z`));
   const refused = press(() => assault.current.start({ date: DAY.date, deck: ["core-001"], source: "dayDeck", startLevel: 1 }));
 

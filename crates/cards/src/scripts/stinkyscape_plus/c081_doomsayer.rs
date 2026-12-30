@@ -113,7 +113,6 @@ mod tests {
                 let mut s = game(&format!("doomsayer-base-{n}"), false);
                 let theirs = s.unit_at(P2, 1).id;
                 next_turn_of(&mut s, P1);
-                // The whole of p1's board went to exile, Doomsayer with it, and the enemy's stayed.
                 assert!((1..=5).all(|lane| s.unit(P1, lane).is_none()), "seed {n}");
                 assert_eq!(s.pile(P1, "exile").len(), 3, "seed {n}");
                 assert!(s.pile(P1, "graveyard").is_empty(), "exiled, not destroyed");
@@ -192,7 +191,6 @@ mod tests {
             let theirs = s.unit_at(P2, 1).id;
             next_turn_of(&mut s, P1);
             assert!((1..=5).all(|lane| s.unit(P1, lane).is_none()));
-            // The enemy's Unit stays where it stood, and nothing of theirs went to exile.
             assert_eq!(s.unit_at(P2, 1).id, theirs);
             assert!(s.pile(P2, "exile").is_empty());
         }

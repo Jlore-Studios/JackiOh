@@ -1199,7 +1199,6 @@ fn r6148000_a_teammate_with_a_dormant_reactor_is_passed_nothing() {
     assert_eq!(json_of(&got), json_of(&Some(end_turn())));
 }
 
-/// R6148000: with free passes, a seat with its own awake Reactor keeps a card dearer than its next refresh.
 #[test]
 fn r6148000_a_free_passing_seat_with_an_awake_reactor_keeps_a_card_dearer_than_its_next_refresh() {
     let mut state = round_two("duos-ai-own-reactor", duos_ai_team(Difficulty::Medium));
@@ -1229,7 +1228,6 @@ fn r6148000_a_free_passing_seat_with_a_dormant_reactor_still_passes_a_card_deare
     assert_eq!(duos_passes(&state, B1), ids);
 }
 
-/// R6148000: with free passes, an ended teammate with an awake Reactor is passed a card for next turn.
 #[test]
 fn r6148000_an_ended_teammate_with_an_awake_reactor_is_passed_a_card_for_next_turn() {
     let state = round_two("duos-ai-ended-reactor", duos_ai_team(Difficulty::Medium));

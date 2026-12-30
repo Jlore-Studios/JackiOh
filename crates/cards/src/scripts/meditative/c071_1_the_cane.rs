@@ -106,7 +106,6 @@ mod tests {
     #[test]
     fn r1126_pareto_attack_animates_and_returns() {
         let mut s = cane_game();
-        // Pareto's trigger answers the opponent's play, on p2's turn.
         s.end_turn();
         let events = strike_and_return(&mut s);
         let kinds: Vec<&str> = events.iter().map(|event| event.event_type().as_str()).collect();

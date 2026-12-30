@@ -581,7 +581,6 @@ mod tests {
 
                 let after = s.card(id.as_str()).clone();
                 let def = fused_def(&s, &after);
-                // 2/2 and Mrow's 1/1.
                 s.expect_stats(&after, json!({ "attack": BASE.0 + 1, "maxHealth": BASE.1 + 1, "health": BASE.1 + 1 }));
                 let keywords = serde_json::to_string(&s.stats(&after).keywords).expect("JSON");
                 assert!(keywords.contains("Can't attack"), "{keywords}");
@@ -770,7 +769,6 @@ mod tests {
 
                 devour(&mut s, &id);
 
-                // One meal, from the field, none from the deck: the library keeps its three.
                 assert_eq!(
                     s.events().iter().filter(|event| matches!(event, GameEvent::Fused { .. })).count(),
                     1

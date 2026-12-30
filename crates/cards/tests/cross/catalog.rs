@@ -3978,6 +3978,23 @@ const PUZZLE_BOX: &[SpecRow] = &[
     row("38", "Curtain Call", c(4), T::Spell, &[G::Ai, G::Terminus], R::Epic, NO_STATS, NO_STATS),
 ];
 
+/// §8.20.
+const JLORE_JLARDS: &[SpecRow] = &[
+    row("1", "Copper", c(0), T::Spell, &[G::Currency], R::Common, NO_STATS, NO_STATS),
+    row("2", "Silver", c(1), T::Spell, &[G::Currency], R::Common, NO_STATS, NO_STATS),
+    row("3", "Gold", c(2), T::Spell, &[G::Currency], R::Rare, NO_STATS, NO_STATS),
+    row("4", "Diamonds", c(4), T::Spell, &[G::Currency], R::Epic, NO_STATS, NO_STATS),
+    row("5", "Tix", c(1), T::Spell, &[G::Valor], R::Common, NO_STATS, NO_STATS),
+    row("6", "Robux", c(2), T::Spell, &[G::Valor], R::Rare, NO_STATS, NO_STATS),
+    row("7", "Jlore", c(3), T::Spell, &[G::Valor], R::Epic, NO_STATS, NO_STATS),
+    row("8", "Novice Acolyte", c(2), T::Unit, &[G::Human], R::Common, st(1, 1), st(2, 2)),
+    row("9", "Perish Priest", c(3), T::Unit, &[G::Human], R::Common, st(2, 2), st(4, 4)),
+    row("10", "Prophet Injection", c(3), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("11", "Mythmaker", c(4), T::Unit, &[], R::Rare, st(2, 2), st(4, 4)),
+    row("12", "Pomegranate", c(4), T::Spell, &[G::Fruit], R::Rare, NO_STATS, NO_STATS),
+    row("13", "Cursed Pig", c(0), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+];
+
 /// §8.18.
 const BATTLEGROUNDS: &[SpecRow] = &[
     row("1", "Plagiarized: Crash Test Dummy", c(1), T::Unit, &[G::Plagiarized], R::Rare, st(1, 3), st(2, 6)),
@@ -4172,6 +4189,7 @@ const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::PuzzleBox, PUZZLE_BOX),
     (SetName::Battlegrounds, BATTLEGROUNDS),
     (SetName::VaingloriousPlus, VAINGLORIOUS_PLUS),
+    (SetName::JloreJlards, JLORE_JLARDS),
 ];
 
 /// The only tags an entry may carry: BUILD M4-T1's and B2.4's plus those added since (R1837000, R1857000,
@@ -4232,6 +4250,8 @@ const ALLOWED_TAGS: &[&str] = &[
     "Trace",
     "Beast",
     "Fleet",
+    "Currency",
+    "Valor",
     "Token",
 ];
 
@@ -4672,7 +4692,6 @@ mod r5680000_every_stinkyscape_plus_plus_entry_equals_its_fixture_row {
 mod r5865100_every_vainglorious_entry_equals_its_fixture_row {
     use super::*;
 
-    /// R5865100: every entry the foundation wrote equals its row; the release ships them all (R8144000).
     #[test]
     fn r5865100_r8144000_every_vainglorious_entry_equals_its_fixture_row_and_the_release_ships_them() {
         assert_eq!(fixture_report(SetName::Vainglorious), "");

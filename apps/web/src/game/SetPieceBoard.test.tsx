@@ -76,7 +76,6 @@ describe("R2785000 a set piece on the board", () => {
     expect(game).not.toHaveAttribute("data-set-piece");
     expect(screen.queryByTestId(SKIP_HINT)).toBeNull();
     expect(animating()).toBeNull();
-    // With the hold over, a click is a click again.
     fireEvent.click(zone);
     expect(pressed).toHaveBeenCalledTimes(1);
   });
@@ -94,7 +93,6 @@ describe("R2785000 a set piece on the board", () => {
     const game = playOut(ZEPHRYS);
     expect(fireEvent.keyDown(field, { key: " " })).toBe(true);
     expect(game).toHaveAttribute("data-set-piece", TAKEOVER_SET_PIECE);
-    // Another key, or Space with a modifier, is not the skip.
     fireEvent.keyDown(document, { key: "Enter" });
     fireEvent.keyDown(document, { key: " ", ctrlKey: true });
     expect(game).toHaveAttribute("data-set-piece", TAKEOVER_SET_PIECE);

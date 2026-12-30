@@ -185,7 +185,6 @@ describe("R670 marquee Legendary and Mythic entrances", () => {
   });
 
   it("R3405000 a signature Field Spell's entrance plays as it lands face up, never set face down", () => {
-    // Meditative's nine signature Field Spells among them.
     expect(FIELDS.length).toBeGreaterThanOrEqual(9);
     const D = ANIMATIONS.summoned.durationMs;
     for (const [defId, key] of FIELDS) {

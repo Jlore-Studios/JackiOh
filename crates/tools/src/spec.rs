@@ -2842,7 +2842,6 @@ mod tests {
         let listed = format!("{newer}.md {}\n", big.len());
         assert_eq!(template_problems(&over, &listed), Vec::<String>::new());
 
-        // `check` reads the list from the repository root.
         let root = passing_tree(&format!("jackioh-spec-template-{}", std::process::id()));
         assert_eq!(problems(&root).unwrap().0, Vec::<String>::new());
         let rulings = root.join("spec").join("rulings").join("R0003.md");

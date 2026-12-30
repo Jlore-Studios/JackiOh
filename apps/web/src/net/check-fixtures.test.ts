@@ -539,7 +539,6 @@ describe("check-fixtures", () => {
     if (first === undefined) throw new Error("no filler card to repeat");
     // A DECK_SIZE deck holding `first` exactly `copies` times: the handicap allows it.
     const allowedCards = [...Array<string>(copies).fill(first), ...rest];
-    // One more copy past the handicap's limit refuses naming the handicap's rule.
     const overCards = [...Array<string>(copies + 1).fill(first), ...rest.slice(1)];
     const allowedRun = checkScratchDecks({
       "zz-8183-copies-allowed": {

@@ -173,7 +173,6 @@ mod tests {
         assert!(is_launched_starship(s.card(&ship.id)));
     }
 
-    /// R5382013: the Radiant face's Starship is Radiant, and so is every Starship Piece of its loadout.
     #[test]
     fn r5382013_radiant_its_starship_and_every_piece_are_radiant() {
         let mut s = vagabonding(true);
@@ -185,7 +184,6 @@ mod tests {
         assert!(pieces.iter().all(|piece| piece.radiant == Some(true)), "{pieces:?}");
     }
 
-    /// R5382013: the base face's Starship is plain, hull and every Starship Piece of its loadout.
     #[test]
     fn r5382013_the_base_face_s_starship_and_its_pieces_are_not_radiant() {
         crate::register_all();

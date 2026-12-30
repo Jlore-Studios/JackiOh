@@ -158,7 +158,6 @@ mod e8_convert_healing {
         state.players[P1].hero.armor = 2;
         heal_hero(&mut sink.sink(&mut state), P1, 7);
         assert_eq!(state.players[P1].hero.health, 23);
-        // An enemy unit: a heal of 3 on it deals 3.
         let body = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
         apply(
             &mut sink,
@@ -205,7 +204,6 @@ mod e8_convert_healing {
         put_at(&mut state, &gambit.id, slot(P1, Row::Backrow, 1));
         state.players[P1].hero.health = 3;
         heal_hero(&mut sink.sink(&mut state), P1, 5);
-        // p1's Final Gambit sent the 5 to p2's hero.
         assert_eq!(state.players[P1].hero.health, 3);
         assert_eq!(state.players[P2].hero.health, 25);
         assert_eq!(events_of_type(&sink.events, GameEventType::Redirected).len(), 1);

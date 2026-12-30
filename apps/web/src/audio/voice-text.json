@@ -10245,6 +10245,51 @@
     },
     "vaingloriousplus-t-false-vacuum": {
       "cast": "Vacuum decay confirmed."
+    },
+    "jlorejlards-001": {
+      "cast": "Spend me first."
+    },
+    "jlorejlards-002": {
+      "cast": "Second place spends fine."
+    },
+    "jlorejlards-003": {
+      "cast": "Ooh. The heavy one."
+    },
+    "jlorejlards-004": {
+      "cast": "Do not ask the price."
+    },
+    "jlorejlards-005": {
+      "cast": "One tix. Admit one legend."
+    },
+    "jlorejlards-006": {
+      "cast": "Purchase successful!"
+    },
+    "jlorejlards-007": {
+      "cast": "Behold. The face on the money."
+    },
+    "jlorejlards-008": {
+      "play": "Is this the right altar?",
+      "attack": "Um. Smite?",
+      "death": "I had... one more verse."
+    },
+    "jlorejlards-009": {
+      "play": "Gather close, dearly departing.",
+      "attack": "Rest in pieces.",
+      "death": "At last. My own service."
+    },
+    "jlorejlards-010": {
+      "cast": "You may feel a small vision."
+    },
+    "jlorejlards-011": {
+      "play": "Let me tell you how it happened.",
+      "attack": "And then he struck!",
+      "death": "Make it sound... better."
+    },
+    "jlorejlards-012": {
+      "cast": "Count the seeds."
+    },
+    "jlorejlards-013": {
+      "cast": "Oink. Your loss."
     }
   },
   "emotes": {

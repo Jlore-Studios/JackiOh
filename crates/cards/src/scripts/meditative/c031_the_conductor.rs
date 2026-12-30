@@ -284,7 +284,6 @@ mod tests {
         let mut s = conducting("conductor-dealt", false, json!([VANILLA, FILLER, VANILLA]));
         let hand_before = s.hand(P1).len();
         s.play(CONDUCTOR, json!({}));
-        // No Created card: nothing is drawn, and the dealt cards stay in their order.
         assert_eq!(s.hand(P1).len(), hand_before - 1);
         assert_eq!(
             def_ids(&s.pile(P1, "library")),

@@ -190,7 +190,6 @@ mod tests {
 
             #[test]
             fn r831001_r7203003_palantir_s_base_face_steals_the_1_cost_book_with_no_prompt_and_its_3_draws_are_the_opponent_s() {
-                // The (1) Cost Book is the Cost Palantir answers (R7203003).
                 let mut s = scenario(json!({
                     "p1": { "hand": [BOOK], "library": [A, B, C] },
                     "p2": { "hand": [FILLER], "backrow": [{ "def": PALANTIR, "faceUp": true }], "library": [D, E, F] },

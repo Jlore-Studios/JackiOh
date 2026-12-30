@@ -19,7 +19,6 @@ const P2: PlayerId = PlayerId::P2;
 fn playing(seed: &str) -> GameState {
     let mut state = board(seed);
     register_keywords_783();
-    // A card left to play, so the turn won't end itself.
     let filler = new_instance(&mut state, &plain_unit().id, P1, Zone::Hand { player: P1 });
     state.players.p1.hand.push(filler);
     state
@@ -56,13 +55,11 @@ mod r783012_flashback_play {
         let plain = in_graveyard(&mut state, &plain_spell().id, P1);
         let theirs = in_graveyard(&mut state, &flashback_spell().id, P2);
 
-        // Offered from the graveyard unpermitted; not without Flashback, nor theirs.
         assert!(has_flashback(&state, &spell));
         assert!(!plays_in(&state, P1, &spell.id).is_empty());
         assert!(plays_in(&state, P1, &plain.id).is_empty());
         assert!(plays_in(&state, P1, &theirs.id).is_empty());
 
-        // At its cost: short, neither offered nor allowed.
         let mut poor = state.clone();
         poor.players.p1.mana.current = 1;
         assert!(plays_in(&poor, P1, &spell.id).is_empty());
@@ -88,7 +85,6 @@ mod r783013_flashback_spent {
 
     #[test]
     fn r783013_r3039001_spent_as_replayed_never_offered_again_unit_and_spell() {
-        // A Spell: back in the graveyard, spent.
         let mut state = playing("r783013-spell");
         state.players.p1.mana.current = 10;
         let spell = in_graveyard(&mut state, &flashback_spell().id, P1);
@@ -102,7 +98,6 @@ mod r783013_flashback_spent {
         assert!(plays_in(&state, P1, &spell.id).is_empty());
         assert!(cast_spell(&state, &spell.id).error.is_some());
 
-        // A Unit: spent on the field and once dead.
         let mut units = playing("r783013-unit");
         let body = in_graveyard(&mut units, &flashback_unit().id, P1);
         let before = hero_health(&units, P2);
@@ -133,7 +128,6 @@ mod r783013_flashback_spent {
         let wind = put_at(&mut state, &second_wind().id, slot(P1, Row::Units, 1));
         let spell = in_graveyard(&mut state, &flashback_spell().id, P1);
 
-        // Second Wind allows it: Flashback kept.
         state = act(
             &state,
             json!({ "type": "play", "instanceId": spell.id, "playerId": "p1" }),
@@ -142,7 +136,6 @@ mod r783013_flashback_spent {
         assert_eq!(landed.flashback_spent, None);
         assert!(has_flashback(&state, &landed));
 
-        // Without it, Flashback offers it once.
         let mut lone = wind.clone();
         jackioh_engine::zones::remove_from_any_zone(&mut state, &mut lone);
         assert!(!plays_in(&state, P1, &spell.id).is_empty());
@@ -239,7 +232,6 @@ mod r4285000_flashback_floor {
         assert_eq!(FLASHBACK_MIN_PRICE, 1);
         assert_eq!(price(&state, &spell.id), 1);
 
-        // Unoffered at 0 mana; at 1, offered and paid.
         let mut broke = state.clone();
         broke.players.p1.mana.current = 0;
         assert!(plays_in(&broke, P1, &spell.id).is_empty());

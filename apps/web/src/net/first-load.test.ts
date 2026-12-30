@@ -619,7 +619,6 @@ describe.skipIf(NO_BUILD)("#3499 first load", () => {
     const flavours = ids.map((id) => sidecar[id]?.flavour).filter(unique);
     const artists = ids.map((id) => sidecar[id]?.artist).filter(unique);
     expect(flavours.length).toBeGreaterThan(0);
-    // No shipped entry names an artist yet.
     const probes = [flavours[0], flavours.at(-1), artists[0] ?? flavours[Math.floor(flavours.length / 2)]];
     expect(probes.every((probe) => typeof probe === "string" && probe.length > 0)).toBe(true);
     for (const probe of probes) {

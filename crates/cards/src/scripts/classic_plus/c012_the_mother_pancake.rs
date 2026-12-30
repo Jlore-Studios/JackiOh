@@ -153,7 +153,6 @@ mod tests {
             assert!(!names_a_pancake_token(&js(&view).to_string()));
         }
 
-        /// R386 the count reads through param(): an Upgrade adds 2
         #[test]
         fn r386_the_count_reads_through_param_an_upgrade_adds_2() {
             let mut s = scenario(json!({

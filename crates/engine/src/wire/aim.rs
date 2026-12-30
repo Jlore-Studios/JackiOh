@@ -193,7 +193,6 @@ mod tests {
             parse_aim(&json!({ "source": { "at": "hero", "player": "p2" } })),
             None
         );
-        // A hand is never a target.
         assert_eq!(
             parse_aim(&json!({
                 "source": { "at": "hero", "player": "p1" },

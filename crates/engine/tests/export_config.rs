@@ -20,7 +20,7 @@ use jackioh_engine::config::{
     EMOTE_COOLDOWN_MS, EMOTE_HAND_SIZE, EMOTE_HAND_VOICE, EMOTE_WINDOW_MAX, EMOTE_WINDOW_MS,
     FELINOR_COMPANION_ODDS_DENOMINATOR, FELINOR_COMPANION_RARE_DEF_IDS, FUSED_NAME_PREFIX, GAUNTLET_LANES,
     GIGA_LANES, GIGA_RUSH_ODDS_DENOMINATOR, GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR,
-    GLITCH_ODDS_PER_SYSTEM_PLAY, HAND_CAP, HERO_HEALTH, HUMAN_HANDICAP, JADE_BEAUTY_DEF_ID,
+    GLITCH_ODDS_PER_SYSTEM_PLAY, HAND_CAP, HERO_HEALTH, HUMAN_HANDICAP, JADE_BEAUTY_DEF_ID, JLARDS_EDITION,
     KY_COMPETITION_SECONDS, LIBRARY_CAP, LOADOUT_DECKS, LOSER_DRAWS_REASONS, MARKET_GLITCH_ODDS_DENOMINATOR,
     MAX_COPIES, MAX_MANA, OPENING_DRAW, PROMPT_CARD_OPTION_LIMIT, RANDOM_ATTACK_TARGET,
     REPLAY_CHECKPOINT_EVERY, REPLAY_PAGE_STEPS, ROLL_HEADS, ROLL_TAILS, RUSH_TOKEN_DEF_ID, SANDBOX_ARMOR_MAX,
@@ -196,6 +196,7 @@ fn engine_config_ts() -> String {
         constant("HAND_CAP", None, &HAND_CAP),
         constant("HERO_HEALTH", None, &HERO_HEALTH),
         constant("HUMAN_HANDICAP", Some("Handicap"), &HUMAN_HANDICAP),
+        constant("JLARDS_EDITION", None, &JLARDS_EDITION),
         constant("KY_COMPETITION_SECONDS", None, &KY_COMPETITION_SECONDS),
         constant("LIBRARY_CAP", None, &LIBRARY_CAP),
         // §9.4 L1: the decks a trio holds, which the trio editor asks for.
@@ -282,7 +283,7 @@ fn engine_config_ts() -> String {
 #[test]
 fn export_engine_config() {
     let text = engine_config_ts();
-    assert_eq!(text.matches("\nexport const ").count(), 84, "{text}");
+    assert_eq!(text.matches("\nexport const ").count(), 85, "{text}");
     std::fs::write(OUTPUT, text).unwrap_or_else(|error| panic!("could not write {OUTPUT}: {error}"));
 }
 

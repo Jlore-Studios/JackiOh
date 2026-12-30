@@ -390,6 +390,30 @@ state and `duos_hash` live play reached, stopping at the first refused action. T
 `DuosEvent`, …), exported to TypeScript like the others. Under the `testkit` feature, `duos::duos_scenario` begins a
 Duos game from four decks with the mulligans kept and round 1 open.
 
+## Jlore Jlards (§19)
+
+A game of the mode is a plain 1v1 `GameState` with `GameState.jlards` in it (`CreateGameOptions.jlards`), reduced
+by the same `reduce`. `src/jlards/` holds what is its own (its `mod.rs` lists the files) and the duel calls in:
+`setup.rs` deals, `turn.rs` starts and ends a turn, `draw.rs` finds an empty library, `win_conditions.rs` counts
+Valor. Without the field each of those is exactly the duel's step, and the field is skipped, so no other game's
+hash moves. A purchase is `ActionBody::Buy`, and `jlards::shop::why_buy_refused` is the one check that
+`legal_actions`, `reduce` and `PlayerView.jlards` read.
+
+**A test of a card in the mode** starts from any scenario:
+
+```rust
+let mut s = scenario(json!({ "p1": { "hand": [ID], "mana": 5 } }));
+s.jlards()                              // from here on it is a game of the mode, its shop dealt from the seed
+    .stock("jlorejlards-002", 3)        // a pile of 3 Silvers at its printed cost, whatever was dealt
+    .set_valor(PlayerId::P1, 9, 2)      // 9 Valor and 2 Prophet, owing no reward
+    .buy("jlorejlards-002", false);     // the active player buys one (`true`: a Radiant one)
+```
+
+What `scenario()` set up as mana counts as what the hand gave. `end_turn()` runs the mode's turn end, so to test
+"Cast on draw" put the card in the library, end the turn, and read the state: the hand is drawn already.
+A script's verbs are in `effects/jlards.rs` and its reads in `jlards/mod.rs` (`valor_of`, `prophet_of`,
+`buys_of`, `owned_cards_of`); all of them do nothing, or answer 0, in any other game.
+
 ## Constants (CLAUDE.md rule 9)
 
 Every rules number is a named constant in `src/config.rs` (BUILD §2), the "decide" rulings (R1, R4,

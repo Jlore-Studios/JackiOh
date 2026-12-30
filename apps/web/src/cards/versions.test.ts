@@ -321,7 +321,6 @@ describe("R2725000 a card's look", () => {
     }
     expect(lookOfPick(retired("Mythic"))).toEqual({ level: VERSION_FULL_ART_SIGNED_ID, version: VERSION_FULL_ART_ID, animated: true, signed: true });
     expect(lookOfPick(retired("Animated"))).toEqual({ level: VERSION_ANIMATED_ID, version: null, animated: true, signed: false });
-    // No pick, `false` and an id this client does not know are the normal face.
     for (const pick of [undefined, null, false, "full-art-from-a-newer-client", "version-from-a-newer-client"]) {
       expect(lookOfPick(pick), String(pick)).toEqual(NORMAL_LOOK);
     }
@@ -443,7 +442,6 @@ describe("R2725000 a card's look", () => {
     for (const id of [...ladderOf("full-art"), VERSION_ANIMATED_ID]) {
       for (const card of FULL_ART_CARDS) expect(offeredOn(id, card), `${id} on ${card}`).toBe(id !== defaultLookOf(card));
     }
-    // No other id has an offer.
     expect(isOfferedId("foil-galaxy")).toBe(false);
     expect(isOfferedId(retired("Epic"))).toBe(false);
     expect(offeredOn("foil-galaxy", VANILLA)).toBe(false);
@@ -816,7 +814,6 @@ describe("R3343000 default looks", () => {
   });
 
   it("R3343001 lookOn: the Default draws the default look, still and animated, and the setting keeps a Mythic's normal face when off", () => {
-    // Ceaseless Void, a Mythic.
     expect(lookOn("core-100", null, true)).toEqual({ level: null, version: VERSION_FULL_ART_ID, animated: false, signed: false });
     expect(lookOn("core-100", VERSION_ANIMATED_ID, true)).toEqual({ level: VERSION_ANIMATED_ID, version: VERSION_FULL_ART_ID, animated: true, signed: false });
     expect(lookOn("core-100", null, false)).toEqual(NORMAL_LOOK);

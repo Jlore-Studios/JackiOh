@@ -407,6 +407,23 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 2),
         ],
     },
+    // R10370000: nor are Jlore Jlards' own.
+    SetCensus {
+        set: "Jlore Jlards",
+        segment: "jlorejlards",
+        cards: 13,
+        unused: &[],
+        shared_cards: &[],
+        card_defined_tokens: &[],
+        shared_tokens: &[],
+        rarities: &[
+            ("Common", 6),
+            ("Rare", 5),
+            ("Epic", 2),
+            ("Legendary", 0),
+            ("Mythic", 0),
+        ],
+    },
 ];
 
 /// §5, §7, §8, B2.4: how many catalog entries carry each tag, tokens included (R278: Jlockeed is
@@ -652,6 +669,8 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::StinkyscapePlusPlus, 2)
         }
+        // Jlore Jlards' own tags (§19): its cards count in no total.
+        Tag::Currency | Tag::Valor => 0,
         // R3038000: the Dormant Starship, the tag's only card; the Drone Battleships are no Starships. The twenty
         // Terminus Starships (R6216004).
         Tag::Starship => shipped_count(SetName::Stinkyscape, 1) + shipped_count(SetName::StinkyscapePlus, 20),

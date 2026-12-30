@@ -143,7 +143,6 @@ mod add_library_copies_t_ai_3 {
                 .to_string(),
             );
         }
-        // Not deck order: that would tell where the sources lay.
         assert_eq!(
             orders,
             ["deck order", "reversed"]

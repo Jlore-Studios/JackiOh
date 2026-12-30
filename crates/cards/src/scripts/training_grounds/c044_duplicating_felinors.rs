@@ -127,7 +127,6 @@ mod tests {
 
                 s.play("traininggrounds-044", json!({}));
 
-                // The Felinors took the last zone, so the copy fizzled silently.
                 assert_eq!(
                     row(&s, PlayerId::P1),
                     row_ids(&[Some("core-008"), Some("core-008"), Some("core-008"), Some("core-008"), Some("traininggrounds-044")])
@@ -210,7 +209,6 @@ mod tests {
         }
     }
 
-    /// R2195003: plays exactly as core-012 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_012() {
         for radiant in [false, true] {

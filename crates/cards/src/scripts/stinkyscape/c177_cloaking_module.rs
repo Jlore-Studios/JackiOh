@@ -94,7 +94,6 @@ mod tests {
             let mut s = standing(false, json!([HIT_JOB, ANCHOR]), json!([ANCHOR]));
             let me = s.unit_at(P1, 1);
             assert!(!immune_to_spells(s.state(), &me), "the base face is not Immune to Spells");
-            // Its own controller's Hit Job destroys it as any Unit.
             s.play(HIT_JOB, json!({ "targets": pick::instance(&me) }));
             s.expect_in_zone(&me, "graveyard");
         }

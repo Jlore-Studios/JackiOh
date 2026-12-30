@@ -104,7 +104,6 @@ mod attack_mods_r1120 {
             (Some(attacker.id.clone()), "hero-p2".to_string(), 5)
         );
 
-        // A hero: the listed attack.
         let mut state = board("r1120-hero");
         put_at(&mut state, &herald.id, slot(P1, Row::Backrow, 1));
         let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
@@ -123,13 +122,11 @@ mod attack_mods_r1120 {
         put_at(&mut state, &herald.id, slot(P1, Row::Backrow, 1));
         let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let defender = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
-        // The listed attack: no modifier.
         assert_eq!(unit_view(&state, &live(&state, &attacker.id)).attack, 3);
         let (_, events) = run(&mut state, |sink| {
             declare(sink, &attacker.id, on_unit(sink.state, &defender.id))
         });
         assert_eq!(unit_view(&state, &live(&state, &attacker.id)).attack, 3);
-        // The defender strikes back its own 5.
         assert_eq!(
             hits(&events)[1],
             (Some(defender.id.clone()), attacker.id.clone(), 5)
@@ -227,7 +224,6 @@ mod attack_mods_r1121 {
             "resume": { "defId": "cj-herald", "hook": "q", "step": "q", "radiant": false, "data": {} },
         })));
         assert_eq!(condition_targets(&state, P1, &attacker.id), None);
-        // Nor once the attacker has acted.
         state.pending = None;
         find_instance_mut(&mut state, &attacker.id)
             .unwrap()

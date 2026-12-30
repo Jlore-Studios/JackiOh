@@ -7207,7 +7207,6 @@ mod tests {
         assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
-    /// R767000: the indexed `kept_row` agrees with the scan.
     #[test]
     fn r767000_kept_row_agrees_with_the_scan_on_every_version() {
         let ids: IndexSet<&str> = KEPT_SCRIPTS.iter().map(|(id, _, _)| *id).collect();
@@ -8200,7 +8199,6 @@ mod tests {
             "the ship's answer for the same id"
         );
         assert_eq!(own, past_ids_in(&after, 1, false, None), "a carried version");
-        // A pending rewording adds no past.
         let mut reworded = shipped.clone();
         reworded.name = format!("{} (reworded)", shipped.name);
         assert_eq!(past_ids_in(&before, 1, false, Some(&reworded)), ids(&["v1"]));
@@ -8210,7 +8208,6 @@ mod tests {
             ids(&["v1"])
         );
 
-        // Every card, as if a next version shipped `catalog.json`.
         let own = HISTORY
             .versions
             .iter()
@@ -8264,7 +8261,6 @@ mod tests {
     #[test]
     fn r8459000_a_pending_change_counts_the_line_its_ship_writes() {
         use crate::patch_history::TEXT_OR_NUMBER_FIELDS;
-        // Every shipped change line, read again.
         let shipped: Vec<Value> =
             serde_json::from_str(include_str!("../patches/patches.json")).expect("patches.json is a list");
         let mut before: Map<String, Value> = Map::new();
@@ -8736,7 +8732,6 @@ mod tests {
         // Records shipped with v3 move nothing at v2 or before, so its games fold as they were played.
         assert_eq!(record("v1", "a", "v2"), Some((10, 40)));
         assert_eq!(record("v1", "c", "v3"), None);
-        // The walk stops at `from`.
         assert_eq!(record("v2", "a", "v2"), None);
     }
 
@@ -9030,7 +9025,6 @@ mod tests {
         ];
         let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
         let order = &HISTORY.order;
-        // The first version on the build's scripts: the fragment's, or none while it is pending.
         let shipped_as = order
             .iter()
             .position(|version| {
@@ -10162,7 +10156,6 @@ mod tests {
             })
             .unwrap_or(order.len());
         let newest_before = &order[shipped_as - 1];
-        // Each card's kept script, the ones kept before it, and what it reads now and read then.
         let rows: [(&str, Kept, &[Kept], usize, usize); 6] = [
             (
                 c113_a_very_dandy_lad::ID,

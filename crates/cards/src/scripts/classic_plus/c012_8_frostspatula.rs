@@ -193,7 +193,6 @@ mod tests {
             assert!(s.pile(P2, "graveyard").iter().any(|card| card.def_id == TOKENS));
         }
 
-        /// R383 it returns to its backrow zone at your cleanup, keeping its damage; on the opponent's turn it hides there
         #[test]
         fn r383_it_returns_to_its_backrow_zone_at_your_cleanup_keeping_its_damage_on_the_opponents_turn_it_hides_there() {
             let mut s = played(false, 2, json!({}), json!({ "hand": [POWDER, FILLER] }));
@@ -248,7 +247,6 @@ mod tests {
             s.end_turn();
             let id = spatula_id(&s);
             s.play(MAGIC_JAMMED, json!({ "targets": pick::id(&id) }));
-            // Destroyed in the backrow: its Death fires. A fresh Me and Mr Token for p1, no Cry (no Rush Token).
             let copies: Vec<CardInstance> = (1..=5)
                 .filter_map(|lane| s.unit(P1, lane))
                 .filter(|unit| unit.def_id == TOKENS)
@@ -298,7 +296,6 @@ mod tests {
                 json!({ "field": [RUSH] }),
             );
             s.attack(SPATULA, RUSH);
-            // Its own zone opened as it died: one copy fits.
             assert_eq!(s.unit(P1, 1).map(|card| card.def_id).as_deref(), Some(RUSH));
         }
 

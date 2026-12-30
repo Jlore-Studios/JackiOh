@@ -273,7 +273,6 @@ describe("R2722001 a Mythic's takeover on the board", () => {
     expect(still.querySelector(".takeover-still-card")).not.toBeNull();
     cleanup();
 
-    // Each Core Mythic's own scene stands still under its card.
     for (const [defId, look] of [["core-096", "pawn"], ["core-097", "genie"], ["core-099", "crystalForge"]] as const) {
       const own = stand(defId).querySelector(".takeover-art");
       const drawing = TAKEOVER_ART_DRAWINGS[look];

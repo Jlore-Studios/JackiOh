@@ -113,10 +113,10 @@ fn later_rows(audit: &str) -> Vec<Vec<&str>> {
         .collect()
 }
 
-/// R9249054: a Battlegrounds card whose Radiant face doubles its base face needs no row of its own.
+/// R9249054, §8.20: a Battlegrounds or Jlore Jlards card whose Radiant face doubles its base face needs no row of its own.
 fn plainly_double(card: &CardDef) -> bool {
     let doubled = |base: Option<i32>, radiant: Option<i32>| radiant == base.map(|value| STAT_FACTOR * value);
-    card.set == SetName::Battlegrounds
+    matches!(card.set, SetName::Battlegrounds | SetName::JloreJlards)
         && card.radiant.text == card.base.text
         && card.radiant.keywords == card.base.keywords
         && card.base.x_stats.is_none()

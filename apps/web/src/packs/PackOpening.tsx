@@ -1034,7 +1034,7 @@ export function PackScene({
   const hitState = visualPhase === "finishing" ? "tearing" : visualPhase;
   const objectState = visualPhase === "sealed" ? "idle" : visualPhase === "finishing" ? "tearing" : visualPhase;
 
-  // R10189000: an answer that lands while the pack rests tells nothing: the tint, the glow and the bars wait for its tear.
+  // R10189000: an answer that lands while the pack rests tells nothing: the glow and the bars wait for its tear.
   const told =
     opened !== null && (reduced || skipped || haul || visualPhase === "finishing" || visualPhase === "waiting");
   const shownBest = told ? best : null;
@@ -1079,7 +1079,6 @@ export function PackScene({
       className="pack-scene"
       data-testid={packTestid.scene}
       data-motion={reduced ? "reduce" : "full"}
-      data-best={shownBest ?? undefined}
       data-hud={told ? "true" : undefined}
       data-stage={inRoom ? "room" : "table"}
       data-ring={showSlots ? "true" : undefined}

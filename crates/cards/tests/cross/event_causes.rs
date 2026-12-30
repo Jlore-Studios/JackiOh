@@ -144,7 +144,6 @@ fn r8517000_a_death_that_kills_runs_its_death_under_the_destroyed() {
     s.play(HIT_JOB, json!({ "targets": pick::instance(&theirs) }));
     let (events, causes) = caused(&s);
 
-    // Hit Job destroys their drone: its death answers the play.
     let played = played_at(&events, &job);
     let first = destroyed_at(&events, &theirs.id);
     assert_eq!(causes[first].parent, Some(played as u32));
@@ -300,7 +299,6 @@ fn r8519005_a_death_answers_a_hit_it_survived_by_the_card_that_marked_it() {
         let mut found = monitor.before(s.state(), P1, &attack);
         s.attack(&mine, &theirs);
         found.extend(monitor.after(s.last_events(), s.state()));
-        // The staged board arrived with no event.
         found.retain(|line| !line.starts_with("I3 "));
         assert_eq!(found, Vec::<String>::new(), "survives: {survives}");
 

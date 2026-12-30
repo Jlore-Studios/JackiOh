@@ -128,7 +128,6 @@ mod tests {
             assert_eq!(price(&s, &copies[1].id), 2);
             let felinor = s.unit_at(P1, 1).id;
             s.play(&copies[0], pick::targets(pick::id(&felinor)));
-            // A token that dies ceases to exist.
             s.expect_in_zone(&felinor, "gone");
             assert_eq!(price(&s, &copies[1].id), 4, "no Felinor, no discount");
             assert_eq!(

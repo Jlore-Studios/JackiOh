@@ -237,7 +237,6 @@ mod tests {
                 s.expect_events(json!(["destroyed", "summoned", "trapFired", "divineShieldLost"]));
             }
 
-            /// R1081000.
             #[test]
             fn r1081000_a_reborn_body_returning_to_stand_in_the_backrow_is_summoned_and_answered() {
                 let mut s = scenario(json!({

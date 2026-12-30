@@ -1,9 +1,8 @@
 // The profile pictures and frames in a browser (#10039, R10039000, R10039001): each is a square of its own size
-// with its frame round it, the picker fits a desktop and a phone, and `--expose shots=1` takes the sheet of every
+// with its frame round it, the account screen draws it unsquashed, and `--expose shots=1` takes the sheet of every
 // picture and frame at the smallest and the largest size they are drawn, and the screens that show them.
 
 import { FACE_SIZE_PX, type FaceSize } from "../../../apps/web/src/profile/config.ts";
-import { facePickerTestid } from "../../../apps/web/src/profile/FacePicker.tsx";
 import { ProfileFace, faceTestid } from "../../../apps/web/src/profile/ProfileFace.tsx";
 import { cosmeticName } from "../../../apps/web/src/cards/cosmeticNames.ts";
 import { AccountCosmeticsOwned } from "../../../apps/web/src/cards/cosmetics.ts";
@@ -143,7 +142,7 @@ for (const size of Object.values(viewports)) {
       serveFixtures();
     });
 
-    it(`R10039001 the account screen's picture opens the picker, which fits the window at ${size.label}`, () => {
+    it(`R10039001 the account screen's picture keeps its size at ${size.label}`, () => {
       cy.mount(
         <AccountCosmeticsOwned owned={OWNED}>
           <AccountRoute token="token-1" />
@@ -157,18 +156,6 @@ for (const size of Object.values(viewports)) {
         expect([box?.width, box?.height], "the header's picture").to.deep.eq([FACE_SIZE_PX.header, FACE_SIZE_PX.header]);
       });
       evidenceShot(`profile-faces-account-${size.label}`, { overwrite: true, capture: "viewport" });
-      cy.get(ts(accountTestid.portrait)).click();
-      cy.get(ts(facePickerTestid.dialog)).should(($dialog) => {
-        const box = $dialog[0]?.getBoundingClientRect();
-        expect(box?.left ?? -1, "its left edge").to.be.at.least(0);
-        expect(box?.right ?? size.width + 1, "its right edge").to.be.at.most(size.width);
-        const wide = [...$dialog.find("li")].filter((item) => item.scrollWidth > item.clientWidth + 1);
-        expect(wide.length, "items wider than their cell").to.eq(0);
-      });
-      expectDrawn();
-      evidenceShot(`profile-faces-picker-${size.label}`, { overwrite: true, capture: "viewport" });
-      cy.get(ts(facePickerTestid.how("picture", "Legendary"))).scrollIntoView();
-      evidenceShot(`profile-faces-locked-${size.label}`, { overwrite: true, capture: "viewport" });
     });
 
     it(`R10039002 the leaderboard's rows keep their picture and name on one line at ${size.label}`, () => {

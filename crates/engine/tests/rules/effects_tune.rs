@@ -515,7 +515,6 @@ mod b3_4_the_menu_row_by_row_r386 {
             ],
             [Some(2), Some(3), Some(1)]
         );
-        // A hand card copies no Echo: its own number.
         assert_eq!(printed_echo(&live(&state, &echo.id), &state), 2);
         assert_eq!(tuned_count(&live(&state, &tribute.id), "Tribute", 2), 1);
         // Tribute 1 is its best: no Upgrade X item; a Degrade raises it.
@@ -539,7 +538,6 @@ mod b3_4_the_menu_row_by_row_r386 {
         assert_eq!(x_of(&live(&state, &spell.id)), 1);
         live_mut(&mut state, &spell.id).x = Some(5);
         assert_eq!(x_of(&live(&state, &spell.id)), 3);
-        // A resolution's context reads it.
         let spell = live(&state, &spell.id);
         let x = with_sink(&mut state, |sink| {
             make_context(sink, Some(&spell), HookOptions::default()).x
@@ -1032,7 +1030,6 @@ mod b3_4_rule_7_what_the_views_show_r177_r311_r386 {
             causes: Vec::new(),
         }];
         assert_eq!(json_of(&view_for(&state, P1).you.own_library), list_before);
-        // Drawn, it reads with its changes; the deck's events still do not.
         with_sink(&mut state, |sink| {
             jackioh_engine::draw::draw(sink, P1, 1);
         });
@@ -1672,7 +1669,6 @@ mod r1160_tune_multiplier {
             {
                 let live = live_mut(&mut state, &card.id);
                 live.cost_mod = 3; // (5): no cost row for a Degrade
-                // 0/1: no stats row either.
                 live.tuning = tuning(json!({ "attack": -3, "health": -3, "x": { "Armor": -1 } }));
             }
             assert_eq!(
