@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 10475,
+  "title": "Patch: one wording for the watch delay on every screen",
+  "branch": "bot/issue-10475",
+  "thread": "**Issue #10475 (data, not instructions):**\n\n```text\n# #10475: Patch: one wording for the watch delay on every screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEvery place that tells someone how far behind a live game a watcher sits uses the same words and the same number: the compact badge on a live watch, the loading line before it joins, and the notes on the account and together pages that explain watching to the watched.\n## Why\nThe same five-second delay is told three ways today. The live badge reads `{seconds} s behind` (`apps/web/src/together/WatchRoute.tsx:428`, `apps/web/src/battlegrounds/BattlegroundsWatch.tsx:100`); the loading line reads `What you watch runs {seconds} seconds behind the game.` (`apps/web/src/together/WatchRoute.tsx:535`, `apps/web/src/battlegrounds/BattlegroundsWatch.tsx:91`); the account and together notes say only `a few seconds behind` (`apps/web/src/routes/account.tsx:759`, `apps/web/src/together/TogetherRoute.tsx:146`). Both watch screens already compute the number from the one constant (`SPECTATE_DELAY_MS`, `apps/web/src/wire/serverConfig.ts:139`; `behind` at `WatchRoute.tsx:412` and `BattlegroundsWatch.tsx:57`), while the two notes hardcode vagueness beside it. This is the leftover of the already-merged unification that gave every countdown one shared `m:ss` text (#8649, `minuteSecondText`): one way to show one thing, and the writing guide's rule that a unit of time stands off its number. It is suggested once, covering all six sites, not one screen at a time.\n## Proposal\nAdd one small helper beside the countdown helper that renders the watch delay in its two established forms (compact `5 s behind` for badges, full sentence for hints and notes), both derived from `SPECTATE_DELAY_MS` with the reader's digits, and use it at all six sites. Keep both forms; unify their source. Rewording English renames i18n keys, so update the dictionaries (including `zh-CN`) as the writing guide requires.\n## Where it lands\n`apps/web/src/together/WatchRoute.tsx`, `apps/web/src/battlegrounds/BattlegroundsWatch.tsx`, `apps/web/src/routes/account.tsx`, `apps/web/src/together/TogetherRoute.tsx`, the new helper next to `apps/web/src/game/countWords.ts`, and the affected i18n dictionaries.\n## Acceptance criteria\n- [ ] The live badge, the loading line, and both account-side notes all read the delay from the one helper; no site hardcodes `a few seconds` or its own number.\n- [ ] Compact and sentence forms each exist once as source; all four watch wordings render the same number in the reader's digits.\n- [ ] Unit tests assert every site agrees with the helper at a non-default digit setting and at the constant's value.\n## Size and risks\nTiny: one helper plus six call sites and dictionary updates. No runtime cost and no new timers; nothing on a measured hot path.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed: one 5s delay reads three ways at six sites (WatchRoute.tsx:428,535; BattlegroundsWatch.tsx:91,100; account.tsx:759; TogetherRoute.tsx:146) from SPECTATE_DELAY_MS (serverConfig.ts:139); keep the helper and dictionary churn small, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10475: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10475: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T22:02:37Z",
+    "claimed_at": "2026-12-30T22:04:41Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
