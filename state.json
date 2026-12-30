@@ -10590,7 +10590,7 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixed_head": "14f932edc6614f268a4beefe80160228299653e7",
+      "ci_fixed_head": "689b47b357167a033cb9d9ccd919384d17e6d311",
       "ci_fixes": 3,
       "ci_on_head": true,
       "ci_run_id": 52773446839,
