@@ -5695,6 +5695,9 @@ fn field_cards(state: &GameState) -> Vec<&CardInstance> {
         let side = &state.players[player];
         out.extend(side.units.iter().flatten().flatten());
         out.extend(side.backrow.iter().flatten());
+        // R10343020: a backrow pair's rears.
+        let piles = side.backrow_piles.iter().flatten();
+        out.extend(piles.flat_map(|pile| crate::zones::rears_among(pile)));
     }
     out
 }
