@@ -12505,6 +12505,25 @@ mod economy {
         assert_eq!(q!(harness, economy_ledger_get(&owner.id)).fleet.len(), 4);
     }
 
+    /// R10042001, R10042002: both ledgers take the Shop's reason (migration 0144), a purchase's cost and what it
+    /// granted under one `ref`.
+    async fn r10042001_both_ledgers_take_a_shop_purchase(harness: &StoreHarness) {
+        let profile = pending_profile(harness, None).await;
+        let now = harness.now();
+        assert_eq!(q!(harness, economy_jlore_grant(&jlore(&profile.id, 100, "game", false, now))), Some(100));
+        let spend = jlore(&profile.id, -60, "shop", false, now + 1);
+        assert_eq!(q!(harness, economy_jlore_grant(&spend)), Some(40));
+        let grant: CosmeticGrant = from(json!({
+            "profileId": profile.id, "cardId": null, "cosmeticId": BOARD_COSMETIC, "delta": 1,
+            "reason": "shop", "reference": "bundle-gary", "dev": false, "at": now + 1,
+        }));
+        assert!(q!(harness, economy_cosmetics_grant(&grant)));
+        let ledger = q!(harness, economy_ledger_get(&profile.id));
+        assert_eq!(j(&ledger.jlore)[1]["reason"], json!("shop"));
+        assert_eq!(j(&ledger.cosmetics)[0]["reason"], json!("shop"));
+        assert_eq!(j(&ledger.cosmetics)[0]["reference"], json!("bundle-gary"));
+    }
+
     /// R3335003: a registry row both stores take (migration 0086), its ledger reason `jlorious`.
     async fn r3335003_the_jlorious_starship_is_owned_once(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;

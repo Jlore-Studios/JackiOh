@@ -37,8 +37,8 @@ pub use jackioh_shared::economy::ledger::{
 // The literals
 
 /// Why a Jlore row was written (§14.11; `jlore_grants.reason`): a game's, a quest's or a track level's
-/// pay (§14.7–§14.9), a pack bought (§14.3), a dev grant or clear (§14.10), the launch's reset (§14.12)
-/// or a news reward claimed (§14.13).
+/// pay (§14.7–§14.9), a pack bought (§14.3), a dev grant or clear (§14.10), the launch's reset (§14.12),
+/// a news reward claimed (§14.13) or a cosmetic or bundle bought by name (§14.6).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum JloreReason {
@@ -51,11 +51,15 @@ pub enum JloreReason {
     Launch,
     /// R2875000: a news entry's reward claimed (§14.13), its `ref` the entry's id.
     News,
+    /// R10042001, R10042002: a featured cosmetic or a hero bundle bought by name (§14.6), its `ref` the
+    /// cosmetic's or the bundle's id.
+    Shop,
 }
 
 /// Why a row of every other economy ledger was written (§14.11): the Jlore reasons, a pack opened
 /// (§14.3), a token bar paying or a token redeemed (§14.5), the Chase Shard bar buying (§14.6), the
-/// launch's reset (§14.12), reaching Jlorious (R2755000) and a news reward claimed (§14.13).
+/// launch's reset (§14.12), reaching Jlorious (R2755000), a news reward claimed (§14.13) and a
+/// cosmetic bought by name (§14.6).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum EconomyReason {
@@ -76,6 +80,9 @@ pub enum EconomyReason {
     Jlorious,
     /// R2875000: a news entry's reward claimed (§14.13), its `ref` the entry's id.
     News,
+    /// R10042001, R10042002: a cosmetic bought by name or in a bundle (§14.6), its `ref` the cosmetic's or
+    /// the bundle's id.
+    Shop,
 }
 
 fn literal<T: Serialize>(value: &T) -> Result<String, StoreError> {
