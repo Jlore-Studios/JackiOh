@@ -349,6 +349,7 @@ export function HeroPowerIcon({
         {...iconKeyHandlers(key, inspect.openSheet)}
       >
         {badge}
+        {children}
       </span>
       {inspect.overlay}
     </>
