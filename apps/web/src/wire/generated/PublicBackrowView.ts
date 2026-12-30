@@ -89,7 +89,7 @@ buried?: number,
 /**
  * R10178000: `UnitView.beneath`, for a backrow pile.
  */
-beneath?: Array<BackrowView>,
+beneath?: Array<BackrowView>, 
 /**
  * R10343025: `UnitView.rears`, for a backrow pile.
  */

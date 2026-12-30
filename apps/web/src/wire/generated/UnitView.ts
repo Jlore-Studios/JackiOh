@@ -46,9 +46,9 @@ buried: number,
  * R10178000: those `buried` cards, top first, each a card the viewer may read or a bare back; absent when
  * none, and on an entry of this list.
  */
-beneath?: Array<BackrowView>,
+beneath?: Array<BackrowView>, 
 /**
- * R10343025: the Two-Man cards that act from behind this one, left to right, which `buried` does not count.
+ * R10343025: the Two-Man cards acting from behind this one, left to right, not in `buried`.
  */
 rears?: Array<UnitView>, canAct: boolean, 
 /**
