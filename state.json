@@ -12142,6 +12142,8 @@
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-30T15:23:28Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "52781695149",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T15:32:34Z",
