@@ -14392,6 +14392,8 @@
       }
     },
     "10455": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T17:28:51Z",
@@ -14405,8 +14407,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an empty Battlegrounds hand keeps its place, as the duel's does\"} -->\n- An empty Battlegrounds shop hand now keeps its place with a visible card-sized dashed \"Hand empty\" outline, as the duel's hands do under R504, so selling or playing the last hand card moves no other shop row.\n- ## What changed\n- Pass 1 (kept intact):\n- - [HandRow.tsx](/home/runner/work/_temp/work/item-10443/apps/web/src/battlegrounds/shop/HandRow.tsx) renders one non-interactive `<li class=\"bg-hand-empty\" data-testid=\"bg-hand-empty\" aria-hidden=\"true\">` with `t(\"Hand empty\")` when `own.hand` is empty, beside the kept heard-only `t(\"Your hand is e\u2026\n- - [handRow.css](/home/runner/work/_temp/work/item-10443/apps/web/src/battlegrounds/shop/handRow.css) dresses the outline off the existing `--card` sizing with a dashed border, card radius, and portrait centering; it is not `.bg-heard`, so the sizing rules reach it.\n- - [shop.css](/home/runner/work/_temp/work/item-10443/apps/web/src/battlegrounds/shop/shop.css) deletes the portrait `[data-hand=\"empty\"]` row-swap; the grid rows no longer depend on whether the hand holds a card. The `data-hand=\"empty\"` hook itself stays.\n- - [testids.ts](/home/runner/work/_temp/work/item-10443/apps/web/src/battlegrounds/testids.ts) adds `handEmpty: \"bg-hand-empty\"`.\n- - New proving tests: [HandRow.test.tsx](/home/runner/work/_temp/work/item-10443/apps/web/src/battlegrounds/shop/HandRow.test.tsx) (outline present, not a card, comes and goes with the last card, stylesheet rules) and [battlegrounds-hand-empty.cy.tsx](/home/runner/work/_temp/work/item-10443/e2e/cypr\u2026\n- - Spec: [[R10443000]] ruling note, `spec/pending/10443.md` paragraph, and a \u00a718.2 link in [spec/18-battlegrounds.md](/home/runner/work/_temp/work/item-10443/spec/18-battlegrounds.md).\n- Pass 2 (this pass, the two gate fixes only):\n- - [placeWords.test.ts](/home/runner/work/_temp/work/item-10443/apps/web/src/game/placeWords.test.ts) ALLOW gains `{ file: \"battlegrounds/shop/HandRow.tsx\", text: \"Hand empty\" }`.\n- - [spec-map.json](/home/runner/work/_temp/work/item-10443/e2e/scripts/spec-map.json) gains the `battlegrounds-hand-empty.cy.tsx` component entry with its 9 imported paths.\n- ## How it was tested\n- - `pnpm --dir apps/web test src/game/placeWords.test.ts src/net/e2e-smoke-selection.test.ts`: 2 files, 71 tests passed.\n- - `pnpm --dir apps/web test src/battlegrounds/shop/HandRow.test.tsx`: 4 passed.\n- - `cargo jackioh spec check`: 4788 rulings, 10716 proofs ok.\n- - `cargo fmt --check`: clean.\n- - `cargo clippy --workspace --all-targets -- -D warnings`: clean.\n- - `pnpm exec eslint` on the touched web files: clean.\n- ## Decisions\n- - Reused the duel's exact `t(\"Hand empty\")` wording rather than a new i18n key, so existing translations cover the reader's language; the test asserts equality with `HAND_EMPTY_TEXT`.\n- - Fixed the place-words scan with an ALLOW entry (matching `TheirHand.tsx`'s existing `Hand empty` entry) rather than importing `HAND_EMPTY_TEXT` into the shop bundle, which would drag the duel's module graph in.\n- - Spec-map entry lists exactly what the selection test's `importedPaths()` computes for the new spec, no wider folders.\n- - Kept `data-hand=\"empty\"` as a state hook; only the portrait row-swap went.\n- ## Findings\n- - **placeWords stray literal (held):** `HandRow.tsx:40` `t(\"Hand empty\")` names a board place outside `placeWords.ts`. Fixed with the ALLOW line above; the scan now passes.\n- - **spec-map missing component spec (held):** `battlegrounds-hand-empty.cy.tsx` existed on disk but not in `e2e/scripts/spec-map.json`, failing both the key-set and appears-once assertions. Fixed with the entry above; the selection suite now passes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10443 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10443/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10443,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T18:35:03Z",
         "from_run": "52802690887",
         "gates": [
           {
@@ -14525,7 +14530,14 @@
         "source": "build",
         "until": "2026-12-30T19:03:48Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-30T18:33:48Z",
+      "run_id": "pending:7ee2477e-1798655667",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T18:35:03Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48394,9 +48406,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T18:31:49Z",
+    "at": "2026-12-30T18:35:03Z",
     "url": "",
-    "what": "review #10454 on muse-3"
+    "what": "review #10455 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-30T18:23:40Z",
