@@ -8281,6 +8281,7 @@
         "by": "`claude` (strong)",
         "sha": "45f7a0e67396b1a04dcc8dbb3dd2983dfa955640"
       },
+      "closed_at": "2026-12-30T09:21:50Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -8298,6 +8299,7 @@
         "sha": "45f7a0e67396b1a04dcc8dbb3dd2983dfa955640"
       },
       "merge_owner": "claude-6",
+      "merged": false,
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
