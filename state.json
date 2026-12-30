@@ -9044,9 +9044,11 @@
     "10287": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T00:32:20Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T00:59:14Z",
         "family": "muse",
@@ -9056,6 +9058,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a finished match's line no longer reads Disconnected\"} -->\n- A finished 1v1 board whose socket closed for good now names the finished state in its rail instead of reading `Disconnected`.\n- What changed:\n- - [match.tsx](/home/runner/work/_temp/work/item-10283/apps/web/src/routes/match.tsx) (`matchStatus`, ~line 640): when `view.result !== null` and `match.connection === \"closed\"`, the rail reads `Online match \u00b7 Game over`, or `Online match \u00b7 This match is no longer available.` when `result.reason ===\u2026\n- - [match.test.tsx](/home/runner/work/_temp/work/item-10283/apps/web/src/routes/match.test.tsx): new `#10283` block with three tests \u2014 finished plus `MATCH_OVER_CLOSE_CODE` reads Game over with no Disconnected and no buttons; voided result plus `VOIDED_CLOSE_CODE` names the voided state with no butt\u2026\n- How I tested it: `pnpm --dir apps/web test src/routes/match.test.tsx` passes (140 tests, including the 3 new ones and the untouched R3694000, #1899, R3767000, R7243000 and reconnecting suites). `cargo fmt --check`, `eslint` on both touched files, and `cargo jackioh spec check` (4722 rulings, 10573 \u2026\n- Decisions the issue left open:\n- - I gated the finished words on result **plus** a closed socket, not on result alone as the plan sketched. R7243000's ruling tests require the live elsewhere line and Play here on a finished board (that's the path back to a rematch after retaking the seat), and an open or retrying finished socket t\u2026\n- - I reused two already-translated strings (`Game over`; the route's own gone-notice sentence for voided) and added no keys or spec changes, since R3694000 and R679 already define the closes and the line is presentation only.\n- No existing test asserted `Disconnected` on the status element, so no existing assertions needed updating.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10283 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10283/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10283,
       "kind": "review",
       "live": "reviewing",
