@@ -74258,12 +74258,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10458": {
-        "at": "2026-12-30T19:19:23Z",
-        "why": "Confirmed on main: config lists 14 lane keywords with Wide third (config.rs:443-458) while the \u00a717 row lists only 13 without Wide (17-puzzles.md:24), so the one-row doc fix restores the truth with no behavior change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-29T19:59:22Z",
       "2026-12-29T19:59:22Z",
@@ -74292,7 +74287,8 @@
       "2026-12-30T16:00:54Z",
       "2026-12-30T17:21:58Z",
       "2026-12-30T17:23:01Z",
-      "2026-12-30T17:23:01Z"
+      "2026-12-30T17:23:01Z",
+      "2026-12-30T19:19:25Z"
     ],
     "decided": [
       {
