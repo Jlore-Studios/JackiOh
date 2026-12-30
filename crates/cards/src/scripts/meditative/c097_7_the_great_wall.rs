@@ -207,7 +207,7 @@ mod tests {
 
     /// R10308003: on either face it stands in Attack Position for good, so nothing makes an enemy attack it first.
     fn never_in_defense_position(radiant: bool) {
-        let mut s = setup(radiant, &[], trio());
+        let mut s = setup(radiant, &[VANILLA], trio());
         play_wall(&mut s);
         s.end_turn().end_turn();
         let wall = s.card(ID).clone();
@@ -288,7 +288,12 @@ mod tests {
         use super::*;
 
         fn then<T>(run: impl FnOnce() -> T) -> T {
-            crate::under_kept(ID, script_before_9762(), run)
+            let old = |def: &mut CardDef| {
+                for face in [&mut def.base, &mut def.radiant] {
+                    face.keywords.retain(|keyword| *keyword != Keyword::Wide);
+                }
+            };
+            crate::under_kept_as(ID, script_before_9762(), old, run)
         }
 
         #[test]

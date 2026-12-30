@@ -143,11 +143,11 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("sweepAdjacent", OWN),
     ("attacksOnlyAcross", OWN),
     ("immuneToToxic", OWN),
-    // R3550001, R5865213, R5865214, R5865215, R5865218: Vainglorious #66, #67, #71 and #72's.
+    // R3550001, R5865213, R5865214, R5865218: Vainglorious #66, #67 and #72's (`standsWide`: only scripts kept
+    // for games before the keyword Wide, R10308000).
     ("attacksPerTurn", OWN),
     ("delaysAttackDamage", OWN),
     ("chainsAttackDamage", OWN),
-    ("standsWide", OWN),
     ("critsFreeze", OWN),
     // R5235000: FvH #100.1, #100.2's tribe immunity and #112.12's Radiant Toxic, each its own card's (#88
     // Cattail's `harmIgnoresTags`: a script kept for v0.7.0, R5382008).
