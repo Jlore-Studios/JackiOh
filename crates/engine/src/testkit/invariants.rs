@@ -5737,23 +5737,20 @@ fn standing_zones(state: &GameState) -> IndexMap<String, (PlayerId, Row, i32)> {
         .collect()
 }
 
-/// R1829000: the cards dormant beneath the top of a unit pile or a backrow pile (§3.2, R13).
+/// R1829000: the cards dormant beneath the top of a unit pile or a backrow pile (§3.2, R13), a Two-Man rear not one
+/// (R10343020).
 fn dormant_cards(state: &GameState) -> IndexSet<String> {
     let mut out = IndexSet::new();
     for player in PLAYER_IDS {
         let side = &state.players[player];
+        let units = side.units.iter().flatten();
+        let backrow = side.backrow_piles.iter().flatten();
+        let beneath = units
+            .map(|pile| pile.get(1..).unwrap_or(&[]))
+            .chain(backrow.map(Vec::as_slice));
         out.extend(
-            side.units
-                .iter()
-                .flatten()
-                .flat_map(|pile| pile.iter().skip(1))
-                .map(|card| card.id.clone()),
-        );
-        out.extend(
-            side.backrow_piles
-                .iter()
-                .flatten()
-                .flatten()
+            beneath
+                .flat_map(|cards| &cards[crate::zones::rears_among(cards).len()..])
                 .map(|card| card.id.clone()),
         );
     }
