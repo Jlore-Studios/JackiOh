@@ -31,6 +31,7 @@ import {
   IDLE_BUDGET,
   INPUT_BUDGET,
   formatProbeReport,
+  hideCommandLog,
   hoverBoardMinion,
   probeInputs,
   reportPhase,
@@ -61,7 +62,9 @@ function expectPass(report: PhaseReport): void {
 }
 
 describe("Spec 50 — busy-board frame probe (issue #3605)", () => {
+  // Before each: a failed attempt's screenshot may bring the log back.
   beforeEach(() => {
+    hideCommandLog();
     cy.intercept({ url: AUDIO_REQUESTS }, { log: false });
   });
 

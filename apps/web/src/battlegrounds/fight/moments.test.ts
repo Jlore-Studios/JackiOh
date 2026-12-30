@@ -11,6 +11,10 @@ import { freshOf, momentsOf, type MomentKind } from "./moments.ts";
 const VANILLA = "core-008";
 const TUG = "battlegrounds-042";
 const FALSE_POSITIVE = "felinorsvshumans-124";
+const WORMHOLE = "battlegrounds-095";
+const SACKED = "battlegrounds-091";
+const GHOST = "battlegrounds-094";
+const ANIME_ARMOR = "battlegrounds-090";
 
 function viewsOf(fight: Parameters<typeof playbackOf>[0]): readonly PlayerView[] {
   const playback = playbackOf(fight);
@@ -83,5 +87,56 @@ describe("what changes a fight", () => {
     expect(charges([first])).toHaveLength(1);
     expect(charges([first, second])).toHaveLength(2);
     expect(charges([second])).toHaveLength(0);
+  });
+
+  it("R10354003 a card that weakens a Unit is told on each Unit it changes, and one that only strengthens is not", () => {
+    const fight = fightFrom({
+      seed: "swap",
+      p1: { units: [{ card: VANILLA, lane: 1, stats: { attack: 14, health: 26 } }] },
+      p2: { units: [{ card: VANILLA, lane: 2, stats: { attack: 3, health: 30 } }], backrow: [{ card: WORMHOLE, lane: 1 }] },
+    });
+    const changed = momentsOf(viewsOf(fight)).flat().filter(({ kind }) => kind === "changed");
+    expect(changed).toEqual([
+      { kind: "changed", by: "p1", zone: { row: "units", lane: 1 }, change: { attack: -11, health: 0 } },
+      { kind: "changed", by: "p2", zone: { row: "units", lane: 2 }, change: { attack: 11, health: 0 } },
+    ]);
+    const stronger = viewsOf(fight).map((view) => ({ ...view, events: view.events.map((event) => (event.type === "buffed" ? { ...event, attack: 1, health: 1 } : event)) }));
+    expect(momentsOf(stronger).flat().filter(({ kind }) => kind === "changed")).toEqual([]);
+  });
+
+  it("R10354003 a hit weaker than its attacker says how much was blocked, but for the Armor a face shows", () => {
+    const against = (card: string, attack: number): (number | undefined)[] => {
+      const fight = fightFrom({
+        seed: "blocked",
+        p1: { units: [{ card: VANILLA, lane: 1, stats: { attack, health: 60 } }] },
+        p2: { units: [{ card, lane: 1, stats: { attack: 1, health: 60 } }] },
+      });
+      return momentsOf(viewsOf(fight)).flat().flatMap(({ kind, by, amount }) => (kind === "blocked" && by === "p2" ? [amount] : []));
+    };
+    expect(against(ANIME_ARMOR, 9)).toEqual([8, 8]);
+    expect(against(ANIME_ARMOR, 1)).toEqual([]);
+    expect(against(VANILLA, 9)).toEqual([]);
+  });
+
+  it("R10354003 a Unit that stands there again, by its own text or out of a Sack, is said to once it has landed", () => {
+    const returns = (fight: Parameters<typeof playbackOf>[0], kind: MomentKind): void => {
+      const views = viewsOf(fight);
+      const moments = momentsOf(views);
+      const at = moments.findIndex((all) => all.some((moment) => moment.kind === kind));
+      const back = moments[at]?.find((moment) => moment.kind === kind);
+      expect(back, kind).toMatchObject({ by: "p1", zone: { row: "units", lane: 1 } });
+      expect(views[at - 1]?.you.units[0] ?? views[at]?.you.units[0], kind).not.toBeNull();
+      expect(moments.flat().filter((moment) => moment.kind === kind), kind).toHaveLength(1);
+    };
+    const brute = { units: [{ card: VANILLA, lane: 1, stats: { attack: 8, health: 60 } }] };
+    returns(fightFrom({ seed: "ghost", p1: { units: [{ card: GHOST, lane: 1 }] }, p2: brute }), "back");
+    returns(
+      fightFrom({
+        seed: "sack",
+        p1: { units: [{ card: VANILLA, lane: 1, stats: { attack: 5, health: 9 } }, { card: VANILLA, lane: 2, stats: { attack: 3, health: 90 } }] },
+        p2: { units: [{ card: VANILLA, lane: 2, stats: { attack: 1, health: 8 } }], backrow: [{ card: SACKED, lane: 1 }] },
+      }),
+      "freed",
+    );
   });
 });

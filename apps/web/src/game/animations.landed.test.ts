@@ -6,7 +6,7 @@
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
-import { HIDDEN_ID, planEntries, withLanded, type LandedUnit } from "./animations.ts";
+import { HIDDEN_ID, planEntries, withBuffed, withLanded, type LandedUnit } from "./animations.ts";
 import { createPlayTracker } from "./runs.ts";
 import { testid } from "./contract.ts";
 import { createLandedResolver } from "./slamResolver.ts";
@@ -173,5 +173,20 @@ describe("issue #8515 withLanded", () => {
       expect(withLanded(base, landed)).toBe(base);
     }
     expect(base.you.units).toHaveLength(5);
+  });
+});
+
+describe("R10354003 withBuffed", () => {
+  it("R10354003 a card stands at what the changes shown so far make of it, and its view is left as it was", () => {
+    const base = preView();
+    const foe = base.opponent.units[0];
+    if (foe == null) throw new Error("no Unit");
+    const shown = withBuffed(base, [
+      { type: "buffed", instanceId: foe.instanceId, attack: -foe.attack - 1, health: 2 },
+      { type: "buffed", instanceId: "elsewhere", attack: 5, health: 5 },
+    ]);
+    expect(shown.opponent.units[0]).toEqual({ ...foe, attack: 0, health: foe.health + 2, maxHealth: foe.maxHealth + 2 });
+    expect(base.opponent.units[0]).toBe(foe);
+    expect(withBuffed(base, [])).toBe(base);
   });
 });

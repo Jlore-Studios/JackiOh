@@ -3,11 +3,14 @@
 // Generic over what the cards are (anything with a face or a back), so other displays can reuse it:
 // it enforces nothing and knows no rules, items in, an index out.
 
-import { useCallback, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
 import { CardBack } from "../CardBack.tsx";
 import { CardFace } from "../CardFace.tsx";
 import { formatNumber, t } from "../../i18n/i18n.ts";
+import { SHORTCUTS } from "../../shortcuts/shortcuts.ts";
+import { isInspectKey } from "../inspect/keys.ts";
+import { useInspectTrigger } from "../inspect/useInspectTrigger.tsx";
 import type { FaceModel } from "../model.ts";
 
 import "./wheel.css";
@@ -21,6 +24,11 @@ export type WheelItem = {
   name: string;
   /** Where it sits, in words ("Top of pile", "Buried", "Bottom of pile"); shown under the primary. */
   note?: string;
+  /**
+   * R10178000: while it stands forward the card opens its inspect view, as a card on the board does (hover, a
+   * touch hold, the inspect key), under this `key`, with `note` and `noteDetail` said above the face.
+   */
+  inspect?: { key: string; note?: string; noteDetail?: string };
 };
 
 export type CardWheelProps = {
@@ -66,7 +74,9 @@ function displayOffset(at: number, index: number, length: number): number {
 }
 
 export default function CardWheel({ items, defaultIndex = 0, ariaLabel, onIndex }: CardWheelProps): ReactElement {
-  const [index, setIndex] = useState(() => (items.length === 0 ? 0 : wrap(defaultIndex, items.length)));
+  const [turned, setTurned] = useState(() => (items.length === 0 ? 0 : wrap(defaultIndex, items.length)));
+  // A pile that shrinks while its wheel is open keeps a card forward: its new last one.
+  const index = Math.max(0, Math.min(turned, items.length - 1));
   const touchX = useRef<number | null>(null);
   const single = items.length <= 1;
 
@@ -75,15 +85,26 @@ export default function CardWheel({ items, defaultIndex = 0, ariaLabel, onIndex 
       if (items.length === 0) return;
       const wrapped = wrap(next, items.length);
       if (wrapped !== index) {
-        setIndex(wrapped);
+        setTurned(wrapped);
         onIndex?.(wrapped);
       }
     },
     [index, items.length, onIndex],
   );
 
-  const current = items[index] ?? items[0];
-  return (
+  const current = items[index];
+  const forward = useRef<HTMLDivElement>(null);
+  const inspect = useInspectTrigger(
+    current === undefined || current.face === null || current.inspect === undefined ? null : { ...current.inspect, face: current.face },
+    // Lines of code is a hidden stat in matches.
+    { showLoc: false, keyHint: SHORTCUTS.inspect },
+  );
+  // A touch that became a look at the card is no swipe, however far the finger drifts before it lifts.
+  useEffect(() => {
+    if (inspect.open !== null) touchX.current = null;
+  }, [inspect.open]);
+
+  const wheel = (
     <div
       className="card-wheel"
       data-testid={wheelTestid.wheel}
@@ -96,6 +117,7 @@ export default function CardWheel({ items, defaultIndex = 0, ariaLabel, onIndex 
         else if (event.key === "ArrowRight") go(index + 1);
         else if (event.key === "Home") go(0);
         else if (event.key === "End") go(items.length - 1);
+        else if (isInspectKey(event) && forward.current !== null) inspect.openSheet(forward.current);
         else return;
         event.preventDefault();
       }}
@@ -143,7 +165,12 @@ export default function CardWheel({ items, defaultIndex = 0, ariaLabel, onIndex 
           return (
             <div
               key={item.key}
+              ref={forward}
               className="card-wheel-card card-wheel-card--primary"
+              // A back draws nothing to read, so its name is the whole of it; a face keeps its own words.
+              role={item.face === null ? "img" : "group"}
+              aria-label={item.name}
+              {...inspect.handlers}
               data-testid={wheelTestid.card}
               data-offset={offset}
               data-face={item.face === null ? "back" : "face"}
@@ -167,5 +194,12 @@ export default function CardWheel({ items, defaultIndex = 0, ariaLabel, onIndex 
         )}
       </div>
     </div>
+  );
+  // Beside the wheel, never inside it: a scroll or a swipe in the open sheet would turn the wheel under it.
+  return (
+    <>
+      {wheel}
+      {inspect.overlay}
+    </>
   );
 }

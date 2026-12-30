@@ -405,6 +405,28 @@ describe("the playback of a fight", () => {
     expect(ship?.defs?.[OGRE]?.base.attack).toBe(numbers[OGRE].base.attack);
   });
 
+  it("R10354003 a launch is a board of its own, and what it does is the next one's", () => {
+    const NORMALIZATION = "battlegrounds-098";
+    const fight = fightFrom({
+      seed: "launch",
+      p1: { units: [{ card: NORMALIZATION, lane: 1 }, { card: TUG, lane: 2 }, { card: TUG, lane: 3 }] },
+      p2: { units: [{ card: VANILLA, lane: 1, stats: { attack: 4, health: 8 }, buffs: { attack: 20, health: 70 } }] },
+    });
+    const views = viewsOf(fight);
+    const at = views.findIndex(({ events }) => events.some(({ type }) => type === "starshipLaunched"));
+    const [launch, after] = [views[at], views[at + 1]];
+    if (launch === undefined || after === undefined) throw new Error("no launch");
+    expect(launch.events.at(-1)?.type).toBe("starshipLaunched");
+    expect(launch.you.backrow.some((slot) => slot !== null)).toBe(true);
+    expect(launch.opponent.units[0]?.attack).toBe(24);
+    expect(after.events.some(({ type }) => type === "buffed")).toBe(true);
+    expect(after.opponent.units[0]?.attack).toBeLessThan(24);
+    for (const [index, cause] of (after.causes ?? []).entries()) expect(cause.parent ?? -1).toBeLessThan(index);
+    // Together they tell what the engine's one step did, and nothing twice.
+    const told = views.flatMap(({ events }) => events);
+    expect(told.filter(({ type }) => type === "starshipLaunched")).toHaveLength(1);
+  });
+
   it("R9261000 another end than the host's is no playback, and neither is a warband no board takes", () => {
     const rock = { units: [{ card: ROCK, lane: 1 }] };
     const fight = fightFrom({ seed: "rocks", p1: rock, p2: { units: [] } });
