@@ -11264,6 +11264,8 @@
       }
     },
     "10348": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T09:31:43Z",
@@ -11277,8 +11279,11 @@
         "trail": "sed -n 50,500p crates/tools/src/legibility.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; sed -n 500,794p crates/tools/src/legibility.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; grep -n \\\"legibility\\\" crates/tools/README.md crates/tools/src/main.rs crates/tools/src/lib.rs crates/tools/src/tree.rs e2e/README.md apps/web/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; sed -n 2835,2900p crates/scans/tests/acceptance.rs; sed -n 355,420p e2e/README.md; sed -n 290,345p scripts/ci-scope.sh; sed -n 640,680p apps/we\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; cat apps/web/src/game/animations.causes.test.ts | head -150; grep -n \\\"spanMs\\\\|export function animationRow\\\\|handover\\\\|signals\\\\|RunnerSigna\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; sed -n 55,140p apps/web/src/game/animations.ts; sed -n 1040,1180p apps/web/src/game/animations.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; sed -n 1975,2030p apps/web/src/game/animations.ts; sed -n 2100,2180p apps/web/src/game/animations.ts; sed -n 2320,2560p apps/web/src/game/anima\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; cat apps/web/src/fx/motifs/causeLink.ts; grep -rn \\\"planCauseLinks\\\\|FX_LINK_TAIL_MS\\\" apps/web/src --include=*.ts* | grep -v test\"}\n- said: The plan holds up against the code, so I'm building it as written, starting with the `cargo jackioh legibility streams` command.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; sed -n 70,95p apps/web/src/net/e2e-legibility-clip.test.ts; grep -rn \\\"fixtures/legibility\\\" e2e/support apps/web/src scripts crates --include=\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; cat > /tmp/edit.py <<'EOF'\\nimport re\\np='crates/tools/src/legibility.rs'\\ns=open(p).read()\\ndef sub(old,new,count=1):\\n global s\\n assert s.co\u2026\n- tool error: Exit code 127 \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-tools v0.5.0 (/home/runner/work/_temp/work/item-8520/crates/tools) \u001b[1m\u001b[91merror[E0599]\u001b[0m\u001b[1m: no method named `shift_remove` found for mutable refere\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; sed -i 's/view.shift_remove(\\\"defs\\\");/view.remove(\\\"defs\\\");/' crates/tools/src/legibility.rs && cargo build --release -p jackioh-tools 2>&1 |\u2026\n- tool error: Exit code 127 \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-tools v0.5.0 (/home/runner/work/_temp/work/item-8520/crates/tools) \u001b[1m\u001b[92m Finished\u001b[0m `release` profile [optimized] target(s) in 3m 55s /bin/bash: li\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; echo \\\"CARGO_TARGET_DIR=$CARGO_TARGET_DIR\\\"; time cargo jackioh legibility streams 2>&1 | tail -12; ls -la e2e/fixtures/legibility/streams; git\u2026\n- said: The eight streams record in about 40 s, against 22 s in the plan's estimate. Next: the Rust tests run in the background while I write the three rules in TypeScript.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; (cargo test -p jackioh-tools legibility > /tmp/rt.log 2>&1; cargo test -p jackioh-tools legibility -- --ignored >> /tmp/rt.log 2>&1; echo DONE \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520/apps/web; cat > src/game/zz.test.ts <<'EOF'\\nimport { it } from \\\"vitest\\\";\\nimport { legibilityStream, playBatch } from \\\"../test/legibilityCli\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520/apps/web; pnpm exec vitest run src/game/zz.test.ts --silent=false --disableConsoleIntercept 2>&1 | head -90; grep -n \\\"test \\\\|test result\\\\|run\u2026\n- said: Rust tests pass, including the daily stale test run with `--ignored`. Each cast's effects share its key but aren't in the very next entry, so I'll fix the break test's selector.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; rm apps/web/src/game/zz.test.ts; cat > /tmp/edit.py <<'EOF'\\np='apps/web/src/game/legibility.rules.test.ts'\\ns=open(p).read()\\nold=\\\"\\\"\\\" const\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; sed -i '533s/.*/`fx\\\\/motifs\\\\/causeLink.ts` draws the links, which alone go with the effects off or under reduced motion. The constants are in\u2026\n- said: Tests pass (597 across 8 files). The typecheck ran out of Node heap on this machine before it could report anything, so I'm rerunning it with a bigger heap.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520/apps/web; free -g; NODE_OPTIONS=--max-old-space-size=8192 pnpm typecheck 2>&1 | tail -15; cd ../..; pnpm exec eslint apps/web/src/test/legibilit\u2026\n- said: Typecheck, eslint and rustfmt are clean. Now clippy, the repository scans, the spec and comment checks, and the tools' command-table test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh comments chec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; cargo test -p jackioh-tools --test tree help_names 2>&1 | grep -B3 -A20 \\\"panicked\\\"\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; sed -i 's|/// The legibility benchmark.s scenarios (#8518): `legibility record`.|/// The legibility scenarios: `legibility record` (#8518), `le\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; cat > /tmp/edit.py <<'EOF'\\np='apps/web/src/test/legibilityRules.ts'\\ns=open(p).read()\\ndef edit(old,new):\\n global s\\n assert old in s,old\\n s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8520; (cd apps/web && NODE_OPTIONS=--max-old-space-size=8192 pnpm exec tsc -p tsconfig.json --noEmit; echo tsc $?); pnpm exec eslint apps/web/src/tes\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 4 of 4): a per-PR legibility check on the animation plan\"} --> A web unit test now checks on every pull request, without a browser, that what the animation runner plays stays legible. It runs in the `web` job. - **Every cause is shown:** each cause\u2026"
       },
       "issue": 8520,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T11:00:25Z",
         "from_run": "52721855459",
         "gates": [
           {
@@ -11397,7 +11402,14 @@
         "source": "build",
         "until": "2026-12-30T11:27:42Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-30T10:57:42Z",
+      "run_id": "pending:53451697-1798628378",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T11:00:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45344,9 +45356,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T10:52:56Z",
+    "at": "2026-12-30T11:00:25Z",
     "url": "",
-    "what": "review #10327 on claude-6"
+    "what": "review #10348 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-30T10:32:51Z",
