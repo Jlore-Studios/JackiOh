@@ -13433,10 +13433,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-7",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "ed2cdb7130e510869b0e4aec871df3e305da4b15",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "10436": {
