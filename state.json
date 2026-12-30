@@ -13856,6 +13856,7 @@
     "10457": {
       "action": "build",
       "asks": [],
+      "interruptions": 0,
       "kind": "build",
       "live": "building",
       "owner": "claude-4",
