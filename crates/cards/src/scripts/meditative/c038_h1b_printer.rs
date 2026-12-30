@@ -1,4 +1,4 @@
-//! M #38 H1B Printer (SPEC §8.8 row 38; MD-B20, R824000, R1748003, R927, R767000).
+//! M #38 H1B Printer (SPEC §8.8 row 38; MD-B20, R824000, R1748003, R927, R767000, R10343001).
 //! `anyTags` asks for any one tag (R1422); the Printer is excluded (R387), and R673 applies. Its cards are not
 //! Chinese (⚠ designer).
 
@@ -94,7 +94,6 @@ mod tests {
             fn r927_start_of_turn_adds_one_radiant_ky_or_cn_card_not_chinese() {
                 let mut s = standing("printer", false);
                 let before: Vec<String> = s.hand(P1).iter().map(|card| card.id.clone()).collect();
-                // The turn draw plus the Printer's card.
                 s.start_turn();
                 let hand = s.hand(P1);
                 assert_eq!(hand.len(), before.len() + 2);

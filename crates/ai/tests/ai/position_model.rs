@@ -321,7 +321,6 @@ mod signature {
         assert_ne!(given_to(0), given_to(1));
     }
 
-    /// R4793000: two orders of the same grants are one position.
     #[test]
     fn r4793000_two_orders_of_the_same_grants_sign_alike() {
         let granted = |keywords: [Keyword; 2]| {
@@ -504,7 +503,6 @@ mod signature {
         }
         side.hand = vec![card.clone()];
         change(side);
-        // The AI's hand is the one the signature reads.
         state.players[AI].hand = std::mem::take(&mut state.players[HUMAN].hand);
         state
     }
@@ -542,7 +540,6 @@ mod signature {
             .map(|place| off_the_unit_zones(|side| place(side).vanilla = true))
             .collect();
         states.push(off_the_unit_zones(|_| ()));
-        // A revealed card's mark is not a Vanilla one's.
         states.push(off_the_unit_zones(|side| PLACES[0](side).revealed = Some(true)));
         assert_each_signs_apart(&states);
     }

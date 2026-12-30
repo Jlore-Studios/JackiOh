@@ -262,7 +262,6 @@ fn r8517000_an_uncaused_applied_entry_serializes_as_before() {
         serde_json::to_value(&entry).unwrap(),
         json!({ "nonce": "n1", "events": [{ "type": "drawOffered", "player": "p1" }] })
     );
-    // An older state's entry reads back with none.
     let read: AppliedAction = serde_json::from_value(json!({ "nonce": "n1", "events": [] })).unwrap();
     assert!(read.causes.is_empty());
     assert_eq!(serde_json::to_value(EventCause::default()).unwrap(), json!({}));
@@ -309,7 +308,6 @@ fn r8517001_a_hidden_source_shows_no_cause_to_the_seat_that_cannot_read_it() {
         "the trigger answers the summon"
     );
 
-    // Each view's own place for the hit: the newest action's `damage` on p1's hero.
     let view_hit = |viewer: PlayerId| -> (PlayerView, usize) {
         let view = view_for(&played.state, viewer);
         let at = view

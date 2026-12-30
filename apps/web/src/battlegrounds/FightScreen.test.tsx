@@ -305,12 +305,12 @@ describe("the fight on screen", () => {
   });
 
   it("R10022000 a fight marks a Unit's stats against its Battlegrounds card", () => {
-    // Boulderfist Ogre is 4/5 here and 6/7 in 1v1 (Radiant 8/10 and 18/21); Krul 5/10 here and 1/9 there.
+    // Boulderfist Ogre is 4/6 here and 6/7 in 1v1 (Radiant 8/12 and 18/21); Krul 6/10 here and 1/9 there.
     const OGRE = "traininggrounds-004";
     const KRUL = "vainglorious-017";
     const numbers = {
-      [OGRE]: { base: { attack: 4, health: 5 }, radiant: { attack: 8, health: 10 } },
-      [KRUL]: { base: { attack: 5, health: 10 }, radiant: { attack: 10, health: 20 } },
+      [OGRE]: { base: { attack: 4, health: 6 }, radiant: { attack: 8, health: 12 } },
+      [KRUL]: { base: { attack: 6, health: 10 }, radiant: { attack: 12, health: 20 } },
     };
     const fight = fightFrom({
       seed: "marks",
@@ -338,10 +338,10 @@ describe("the fight on screen", () => {
       };
       return { attack: read("attack"), health: read("health"), glows: root.querySelector("[data-art-buffed]") !== null };
     };
-    expect(drawn(1)).toEqual({ attack: ["4", "base"], health: ["5", "base"], glows: false });
-    expect(drawn(2)).toEqual({ attack: ["8", "base"], health: ["10", "base"], glows: false });
-    expect(drawn(3)).toEqual({ attack: ["5", "buffed"], health: ["6", "buffed"], glows: true });
-    expect(drawn(4)).toEqual({ attack: ["3", "reduced"], health: ["4", "reduced"], glows: false });
+    expect(drawn(1)).toEqual({ attack: ["4", "base"], health: ["6", "base"], glows: false });
+    expect(drawn(2)).toEqual({ attack: ["8", "base"], health: ["12", "base"], glows: false });
+    expect(drawn(3)).toEqual({ attack: ["5", "buffed"], health: ["7", "buffed"], glows: true });
+    expect(drawn(4)).toEqual({ attack: ["3", "reduced"], health: ["5", "reduced"], glows: false });
     expect(drawn(5)).toEqual({ attack: ["3", "reduced"], health: ["10", "base"], glows: false });
   });
 

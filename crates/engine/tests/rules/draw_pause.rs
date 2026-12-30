@@ -360,7 +360,6 @@ mod r58_r113_r117_r122_a_prompt_inside_s2_4s_cast_on_draw_chain {
         );
 
         assert!(state.pending.is_some());
-        // The owed count is the chain's, not zero.
         assert_eq!(
             owed_draw_chain_of(&only(&owed_work(&state, Some(DRAW_CHAIN_WORK))).resume)
                 .map(|owed| owed.chain),

@@ -97,7 +97,6 @@ mod tests {
             s.activate(ID, at(&enemy));
             assert!(kinds(&s, &enemy).is_empty(), "the enemy Unit lost its keywords");
             s.expect_stats(enemy.as_str(), json!({ "attack": 3, "health": 3, "maxHealth": 5 }));
-            // The one use is spent; next turn it Vanillas its own side's Unit.
             s.expect_refused(|s| s.activate(ID, at(&own)));
             next_turn_of(&mut s, P1);
             s.activate(ID, at(&own));

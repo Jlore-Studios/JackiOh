@@ -8,6 +8,8 @@ use super::support::{AI, HUMAN, act, budget_counter, close, decision_prices_at, 
 
 const MANA_WELL: &str = "core-006";
 const CN_JADE_WELL: &str = "meditative-044";
+/// Its Activate has no Durability, where CN Jade Well has had 3 since #10343.
+const DRONE_HANGER: &str = "stinkyscape-168";
 const FRUIT_TREE: &str = "classicplus-063";
 const TWINSPELL: &str = "core-079";
 const SHEEPISH: &str = "core-041";
@@ -246,7 +248,11 @@ fn r7319000_a_brittle_count_caps_the_stay() {
 
 #[test]
 fn r7319000_an_activate_counts_its_stay_and_a_spent_durability_none_past_its_uses() {
-    let state = board(json!([CN_JADE_WELL, TWINSPELL]), json!([]), json!([]));
+    let state = board(
+        json!([DRONE_HANGER, CN_JADE_WELL, TWINSPELL]),
+        json!([]),
+        json!([]),
+    );
     let bare = eval(&state, Prices::NONE);
     let with = |def_id: &str, stay_turns: Option<i32>| Prices {
         activations: vec![activation_of(def_id, AI, 10.0)],
@@ -254,12 +260,16 @@ fn r7319000_an_activate_counts_its_stay_and_a_spent_durability_none_past_its_use
         ..Prices::default()
     };
     close(
-        eval(&state, &with(CN_JADE_WELL, None)) - bare,
+        eval(&state, &with(DRONE_HANGER, None)) - bare,
         AI_EVAL.activation * 10.0,
     );
     close(
-        eval(&state, &with(CN_JADE_WELL, Some(15))) - bare,
+        eval(&state, &with(DRONE_HANGER, Some(15))) - bare,
         AI_EVAL.activation * 10.0 * firings(15),
+    );
+    close(
+        eval(&state, &with(CN_JADE_WELL, Some(15))) - bare,
+        AI_EVAL.activation * 10.0 * firings(3),
     );
     // Core #79 Twinspell's base face has Durability 1: one use left is one firing.
     close(
@@ -294,11 +304,11 @@ fn r7319000_the_root_reads_the_race() {
 }
 
 #[test]
-fn r7319000_decide_plays_cn_jade_well_over_a_2_3_on_every_cursor() {
-    let state = scene(&[CN_JADE_WELL, TWO], json!([]), json!([]), 3, 30, json!([TWO]));
+fn r7319000_decide_plays_drone_hanger_over_a_2_3_on_every_cursor() {
+    let state = scene(&[DRONE_HANGER, TWO], json!([]), json!([]), 3, 30, json!([TWO]));
     assert_eq!(
         first_plays(&state),
-        vec![Some(CN_JADE_WELL.to_string()); CURSORS as usize]
+        vec![Some(DRONE_HANGER.to_string()); CURSORS as usize]
     );
 }
 
@@ -451,10 +461,10 @@ fn r9458000_an_enemy_atlas_pauldron_counts_its_spaced_stay_against_the_seat() {
 
 #[test]
 fn r9458000_a_field_spell_without_a_cooldown_counts_every_turn() {
-    let state = board(json!([CN_JADE_WELL]), json!([]), json!([]));
+    let state = board(json!([DRONE_HANGER]), json!([]), json!([]));
     for stay in [1, 2, 3, 15] {
         close(
-            activate_gain(&state, CN_JADE_WELL, AI, Some(stay)),
+            activate_gain(&state, DRONE_HANGER, AI, Some(stay)),
             AI_EVAL.activation * USE * firings(stay),
         );
     }
@@ -464,7 +474,6 @@ fn r9458000_a_field_spell_without_a_cooldown_counts_every_turn() {
 fn r9458000_durability_caps_the_uses_and_brittle_the_turns() {
     let mut boots = board(json!([SPRINT_BOOTS]), json!([]), json!([]));
     with_costs(SPRINT_BOOTS, &[extra_turn()]);
-    // Durability 3: three uses, over five turns.
     close(
         activate_gain(&boots, SPRINT_BOOTS, AI, Some(15)),
         used_on(&[0, 2, 4]),

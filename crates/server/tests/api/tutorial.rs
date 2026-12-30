@@ -209,7 +209,6 @@ mod r320_a_write_merges_into_the_account_and_never_takes_anything_away {
         assert!((before..=after).contains(&now), "{now} is the server's now, between {before} and {after}");
         assert_eq!(ahead["hiddenChoice"], json!({ "hidden": true, "at": now }));
 
-        // A moment later, a choice from a device whose clock is right wins over it.
         while wall_ms() <= now {
             tokio::time::sleep(Duration::from_millis(1)).await;
         }

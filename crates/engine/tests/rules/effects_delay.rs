@@ -283,7 +283,6 @@ mod discard_hand_at_turn_end_r458_r3134000 {
 
         assert_eq!(events_of_type(&ended.events, GameEventType::Discarded).len(), 5);
         assert!(discards_of(&ended.events, P2).is_empty());
-        // p2 drew for its turn and lost nothing.
         assert!(ended.state.players.p2.hand.len() >= other);
     }
 
@@ -413,7 +412,6 @@ mod delay_scheduling_s10_1_s10_6_r62_r68 {
             json!({ "owner": "p1", "at": { "phase": "end", "player": "p2" } }),
         );
 
-        // Made by p1 on its own turn: p1's turn end.
         state.delayed = vec![];
         state.active = P1;
         run(
@@ -837,7 +835,6 @@ mod add_player_modifier_s2_2_s2_3_s6_3_cost_r30_r48_r65 {
 
         let mods = state.players.p1.mods.clone();
         assert_eq!(mods.len(), 5);
-        // Nothing on the opponent: `playerOf` resolved "self" to the controller.
         assert!(state.players.p2.mods.is_empty());
 
         // Each gets a distinct id from `nextSeq`, so replay is deterministic (§9.3).
@@ -943,7 +940,6 @@ mod add_player_modifier_s2_2_s2_3_s6_3_cost_r30_r48_r65 {
         }
 
         let kinds: Vec<String> = state.players.p1.mods.iter().map(kind_of).collect();
-        // The three `thisTurn` modifiers are gone (two costDiscounts, the comboDraw).
         assert_eq!(kinds, vec!["costDiscount", "echoNextSpell"]);
         // R48: the next-turn discount outlives its creating turn.
         let survivor = state

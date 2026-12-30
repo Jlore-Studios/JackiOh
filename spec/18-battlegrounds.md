@@ -56,7 +56,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_RIVAL_RESULTS` | Another seat's latest results a view shows (BG10): 3 | [[§18.1]] |
 | `BG_NESTED_MAX` | How deep one effect may set off Cries and tavern spells inside another, so two that set each other off end: 3 | [[§18.3]] |
 | `BG_COMBAT_SEEDS` | A combat's own seed is a draw below this, so no player's client is sent the lobby's: 1000000000 | [[§18.8]] |
-| `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [260, 150, 70, 50, 0] | [[§18.11]] |
+| `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [420, 220, 70, 50, 0] | [[§18.11]] |
 | `BG_BOT_AUGMENT_MOST` | The most an augment's worth moves a bot: 40 | [[§18.11]] |
 | `BG_BOT_TASTE_HERO` | What a bot of any strength likes a hero for its own sake, at most: 40 | [[§18.11]] |
 | `BG_BOT_TASTE_AUGMENT` | The same of an augment: 115 | [[§18.11]] |
@@ -81,7 +81,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_HEALTH` | A point of the hero's Health or Armor: 6 | [[§18.11]] |
 | `BG_BOT_TRAP` | A Trap in a close fight: 20 | [[§18.11]] |
 | `BG_BOT_CLOSE` | How far apart two seats' streaks and tiers are for their fight to be called close: 4 | [[§18.11]] |
-| `BG_BOT_GIANT` | The Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it: [4, 6, 8, 10, 12, 14, 17, 23, 31, 40, 51, 63, 78, 96, 116, 134] | [[§18.11]] |
+| `BG_BOT_GIANT` | The Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it: [5, 6, 8, 10, 12, 15, 17, 23, 30, 38, 48, 59, 73, 88, 105, 129] | [[§18.11]] |
 | `BG_BOT_POISON` | Of that Unit, the percent a Poisonous one destroys: 45 | [[§18.11]] |
 | `BG_BOT_BEHIND` | In percent, what a trick for one fight is worth to a seat that is behind: 125 | [[§18.11]] |
 | `BG_BOT_LEADS_SMALL_FROM` | The weakest strength that sends its smallest Unit first when it is ahead: 4 | [[§18.11]] |
@@ -222,10 +222,10 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - A portrait of their own for each of the 16 heroes, whose face follows their seat ([[R9951000]]) (issue #9951).
 - The leaderboard's page ([[R9263000]]) and the statistics' page with its Yours tab ([[R9263001]], [[R9263002]]), under the same switch (issue #9263).
 - The whole path in a browser against the real server, on an end-to-end server's own clocks ([[R9265000]]), and a load test of the live lobbies on production's half a CPU, which holds the cap on them ([[R9258005]]) (issue #9265).
-- The balance pass (issue #9264): the numbers, and the daily check that holds the mode to its targets ([[R9264004]]).
+- The balance pass (issue #9264): the numbers, and the daily check that holds the mode to its targets ([[R9264004]]), and the second one, which adds what a comp is held to ([[R9957000]], issue #9957).
 - Watching the players who are left, once out ([[R9939000]]), and a friend's game from the friends tab ([[R9939001]], issue #9939), in the online mode.
 - The cards' voices and the shop's sounds (issue #9967): who speaks, how often ([[R9967000]]) and in what turn ([[R9967001]]).
-- The bartender (issue #9954): one of four for each lobby ([[R9954000]]), what they say and when ([[R9954001]]), and the press that quiets them ([[R9954002]]).
+- The bartender (issue #9954): the same one in every lobby ([[R9954000]], [[R10344000]]), in one recorded voice ([[R10344001]]), what they say and when ([[R9954001]]), and the press that quiets them ([[R9954002]]).
 - The title screen's hand, Battlegrounds cards as often as the player plays the mode ([[R9961000]]).
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.

@@ -277,7 +277,6 @@ mod tests {
             s.expect_in_zone(&siphon, "graveyard");
         }
 
-        /// R33, R1149000: unrevealed, the opponent's view never names it and shows no drop
         #[test]
         fn r33_r1149000_unrevealed_the_opponent_s_view_never_names_the_card_and_shows_no_drop() {
             let mut s = set_against(&[VANILLA, MENACE], false, &[]);

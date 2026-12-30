@@ -193,10 +193,8 @@ describe("R2791000 the tempo keyword beats", () => {
       to: cardOf(MINE),
     });
     expect(cues[2]).toMatchObject({ kind: "ring", preset: "gold", at: cardOf(MINE) });
-    // A fusion with a fresh result is no equipment landing.
     const fresh: GameEvent = { type: "fused", instanceIds: [MINE, POISONER], resultInstanceId: "c91", defId: "core-088" };
     expect(stream([fresh], view).flatMap(({ beats }) => beats.cues)).toEqual([]);
-    // A fusion from a named hand card with no Equip plans nothing either.
     const plain = handView([card({ instanceId: "eq", defId: "core-002" })]);
     expect(stream([fused], plain).flatMap(({ beats }) => beats.cues)).toEqual([]);
     // On the other seat the hidden top still lands, off the hand region, naming no card.
@@ -236,9 +234,7 @@ describe("R2791000 the tempo keyword beats", () => {
     expect(must(stream([...flow, later])[3], "the later draw").beats.cues).toEqual([]);
     const nextTurn: GameEvent[] = [...flow, { type: "turnStarted", player: "p2", turn: 4 }, later];
     expect(must(stream(nextTurn)[4], "the next-turn draw").beats.cues).toEqual([]);
-    // A draw after a trade with no shuffle between answers nothing either.
     expect(must(stream([traded, drawn])[1], "the unshuffled draw").beats.cues).toEqual([]);
-    // The other seat's trade swirls region to region and names no card.
     const foeOut = must(stream([{ type: "traded", player: "p2" }])[0], "the trade").beats.cues;
     expect(foeOut[1]).toMatchObject({
       kind: "ghost",
@@ -274,7 +270,6 @@ describe("R2791000 the tempo keyword beats", () => {
     expect(cues[0]).toMatchObject({ kind: "callout", keyword: "Spell Damage", at: { kind: "testid", testid: testid.hero("you") } });
     expect(cues[1]).toMatchObject({ kind: "burst", at: cardOf(FOE) });
     expect(cues[2]).toMatchObject({ kind: "zone", text: "+1", direction: "up", at: { kind: "testid", testid: testid.hero("you") } });
-    // A second source makes it +2.
     const doubled = fullBoardView();
     const first = must(doubled.you.units[0], "the second source");
     doubled.you.units[0] = { ...first, keywords: [{ kind: "Spell Damage", n: 1 }] };
@@ -285,7 +280,6 @@ describe("R2791000 the tempo keyword beats", () => {
     expect(stream(events, fullBoardView(), undefined, unitEnv)[1]?.beats.cues).toEqual([]);
     const twice = [cast, hitOf("s1", FOE, 3), hitOf("s1", FOE_2, 2)];
     expect(must(stream(twice, fullBoardView(), undefined, envOf({ card: spellCard }))[2], "the second hit").beats.cues).toEqual([]);
-    // On the other seat the sigil sits at its hero.
     const foeView = fullBoardView();
     const foeUnit = must(foeView.opponent.units[0], "the foe source");
     foeView.opponent.units[0] = { ...foeUnit, keywords: [{ kind: "Spell Damage", n: 1 }] };
@@ -324,7 +318,6 @@ describe("R2791000 the tempo keyword beats", () => {
       expect(cue.delayMs).toBeLessThanOrEqual(last);
       expect(endOf(cue)).toBeLessThanOrEqual(1200 + 600);
     }
-    // A batch with no extras plans nothing.
     const plain: Extract<GameEvent, { type: "rolled" }> = { ...rolled, rolls: [{ faces: [4], kept: 0 }] };
     expect(stream([plain]).flatMap(({ beats }) => beats.cues)).toEqual([]);
   });
@@ -363,7 +356,6 @@ describe("R2791000 the tempo keyword beats", () => {
     expect(cues[3]).toMatchObject({ kind: "burst", preset: "void", at: { kind: "testid", testid: "graveyard-you" } });
     // A play from hand rises nowhere.
     expect(stream([played("p1", "fb1", "stinkyscape-021")]).flatMap(({ beats }) => beats.cues)).toEqual([]);
-    // The exile dissolves with its history, and plans nothing without it.
     const exiled: GameEvent = { type: "exiled", instanceId: "fb1", defId: "stinkyscape-021", owner: "p1" };
     expect(kinds(pinned([rise, exiled], 1))).toEqual(["callout@0", "burst@210", "ring@210"]);
     const gone = must(stream([rise, exiled])[1], "the exile").beats.cues;
@@ -436,7 +428,6 @@ describe("R2791000 the tempo keyword beats", () => {
     expect(callouts.every((cue) => cue.kind === "callout" && cue.still === true && cue.delayMs === 0 && cue.durationMs === FX_CALLOUT_MS)).toBe(true);
     expect(callouts.map((cue) => (cue.kind === "callout" ? cue.keyword : ""))).toEqual(["Charge"]);
     for (const cue of callouts) expectInside([cue], 0, "a still callout");
-    // A summon with no keyword draws none.
     const plain = must(stream([summon("p1", "new9", "core-002", 5)], openLane(fullBoardView(), 5))[0], "the landing");
     expect(planStillCallouts(plain.entry, plain.entry.view, plain.env)).toEqual([]);
   });

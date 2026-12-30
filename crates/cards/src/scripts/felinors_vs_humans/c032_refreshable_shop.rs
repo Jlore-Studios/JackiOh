@@ -125,7 +125,6 @@ mod tests {
                 s.activate(&card.id, json!({}));
                 if left > 0 {
                     assert_eq!(durability_left(s.state(), s.card(&card.id)), Some(left));
-                    // A Refresh gives the turn's use back, never the Durability.
                     run_as(&mut s, refresh_activates(), P1);
                     assert_eq!(durability_left(s.state(), s.card(&card.id)), Some(left));
                 }

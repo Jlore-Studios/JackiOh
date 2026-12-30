@@ -157,7 +157,6 @@ describe("R2795000 Classic+'s card animation table", () => {
     const nonUnits = cards.filter(([defId]) => NON_UNIT.has(typeOf(defId) ?? ""));
     expect(nonUnits).toHaveLength(55);
     for (const [defId, entry] of nonUnits) expect(namesItsCast(entry), defId).toBe(true);
-    // A token given an entry is held to the same, and every hook names a motif that draws.
     for (const [defId, entry] of ENTRIES) {
       if (isToken(defId) && entry.kind !== "none" && NON_UNIT.has(typeOf(defId) ?? "")) expect(namesItsCast(entry), defId).toBe(true);
       if (entry.kind === "hooks") for (const [hook, spec] of Object.entries(entry.hooks)) expect(isDrawnMotif(spec.motif), `${defId} ${hook}`).toBe(true);

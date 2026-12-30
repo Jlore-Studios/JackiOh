@@ -408,7 +408,6 @@ mod tests {
             g.play("core-016", json!({ "targets": [{ "pick": "instance", "instanceId": menace_id }] }));
             assert_eq!(count_of(&g, "trapFired"), 0);
 
-            // A (1) Spell now finds the room: the trap fires, one token fits, and a Spell is attacked by nothing.
             g.play(SPELL, json!({}));
 
             assert_eq!(count_of(&g, "trapFired"), 1);

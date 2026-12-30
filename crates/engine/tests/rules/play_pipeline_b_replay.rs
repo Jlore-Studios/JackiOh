@@ -185,7 +185,6 @@ mod play_pipeline_b_folds_exactly_s9_2_s9_3 {
                 .filter(|event| event["defId"] != jogg_box().id.as_str())
                 .count();
         }
-        // The run reached what it exists to replay.
         assert!(graveyard_plays > 0);
         assert!(random_casts > 0);
         assert!(prompts > 0);

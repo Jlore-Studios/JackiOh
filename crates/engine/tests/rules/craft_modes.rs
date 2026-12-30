@@ -136,7 +136,6 @@ fn r1182000_r1563007_r1563008_a_potion_crafter_opens_a_potion_prompt_at_cost_1_w
                 "{recipe:?}"
             );
         }
-        // The holder's view has the mode and offer; the opponent's only an open prompt.
         match view_for(&state, P1).pending {
             Some(PendingView::ForYou(view)) => {
                 assert_eq!(view.craft_mode, Some(CraftMode::Potion));
@@ -307,7 +306,7 @@ fn r1563009_giving_your_hero_armor_is_no_block() {
 
 #[test]
 fn r1563007_every_free_prompt_offers_four_keywords_two_hats_and_three_verbs_and_its_presets_use_them() {
-    for cost in 0..=4 {
+    for cost in 0..=CRAFT_MAX_COST {
         for n in 0..30 {
             let mut rng = Rng::new(&format!("offer-{cost}-{n}"), 0);
             let offer = must(roll_offer(&mut rng, None, cost), "a free prompt's offer");
@@ -489,7 +488,10 @@ fn r1182002_from_scratch_is_the_free_crafters_chain_with_its_flag() {
     let mut state = crafting("scratch-open", "pm-scratch-crafter", false);
     let cost = open_as(&state, PromptKind::Number, P1);
     let keys: Vec<&str> = cost.options.iter().map(|option| option.key.as_str()).collect();
-    assert_eq!(keys, vec!["mode:0", "mode:1", "mode:2", "mode:3", "mode:4"]);
+    assert_eq!(
+        keys,
+        vec!["mode:0", "mode:1", "mode:2", "mode:3", "mode:4", "mode:5"]
+    );
     let (seed, cursor) = (state.seed.clone(), state.rng_cursor);
     assert_eq!(answer_keys(&mut state, &["mode:2"]).error, None);
     let pending = open_as(&state, PromptKind::Craft, P1);
@@ -664,7 +666,6 @@ fn r3043000_one_point_over_meditative_17s_budget_is_refused_there_and_crafted_fr
         assert_eq!(answer_keys(&mut free, &[&format!("mode:{cost}")]).error, None);
         let mut scratch = crafting(&format!("budget-scratch-{cost}"), "pm-scratch-crafter", false);
         assert_eq!(answer_keys(&mut scratch, &[&format!("mode:{cost}")]).error, None);
-        // Each prompt's Unit preset spends its whole budget, as the preview shows.
         assert_eq!(recipe_points(&presets(&free)[0]), fewer, "cost {cost}");
         assert_eq!(recipe_points(&presets(&scratch)[0]), whole, "cost {cost}");
         let shown = |mode| craft_preview(&json_as(unit_of(cost, 0)), cost, mode).points_budget;

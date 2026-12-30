@@ -897,7 +897,6 @@ mod room_privacy {
         let (status, body) = get_room(&t.app, &t.third, &code).await;
         assert_eq!(status, 404, "{body}");
         assert!(body["matchId"].is_null(), "{body}");
-        // S6: a third account's join is still told the room is full.
         let (status, body) = join(&t.app, &t.third, &code).await;
         assert_eq!(status, 409, "{body}");
         assert!(code_is(&body, "full"), "{body}");
@@ -1438,7 +1437,6 @@ mod r6244000_a_coop_start_outlives_its_request {
         let t = three().await;
         dropped_join(&t, false).await;
 
-        // The game started: the guest's way back names it, the row and the actor hold it.
         let match_id = live(&t.app, &t.guest).await.as_str().expect("the guest's live game").to_string();
         assert_eq!(live(&t.app, &t.host).await, json!(match_id));
         let row = store!(t.app, x => x
@@ -1449,7 +1447,6 @@ mod r6244000_a_coop_start_outlives_its_request {
         assert_eq!(row.a1, t.host.id);
         assert_eq!(row.a2, t.guest.id);
         assert!(registry(&t.app).has(&match_id), "the actor holds the game");
-        // Both seats stay held: neither profile may enter another game.
         for who in [&t.host, &t.guest] {
             assert_eq!(t.app.seats.of(&who.id), Some(Seat::Duos(match_id.clone())));
             assert!(assert_free_to_play(&t.app, &who.id).await.is_err());
@@ -1461,7 +1458,6 @@ mod r6244000_a_coop_start_outlives_its_request {
         let t = three().await;
         let code = dropped_join(&t, true).await;
 
-        // The join is undone: no match row, both seats free, nobody live.
         assert!(fake(&t.app).lock().await.tables.duos.matches.is_empty());
         for who in [&t.host, &t.guest] {
             assert_eq!(t.app.seats.of(&who.id), None);

@@ -130,6 +130,10 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "End of either player's turn",
   ],
   "§6.3": [
+    // §19: Jlore Jlards' three, which its screens name.
+    "Valor",
+    "Invoke",
+    "Lock a pile",
     "Summon",
     "Destroy",
     "Sacrifice",
@@ -927,7 +931,6 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
         { text: "ranks", term: "Rank" },
       ]),
     );
-    // The short forms the faces show.
     expect(termsIn("Ranks apply; your Units are BOOSTED 3 ranks.")).toEqual(["Rank"]);
     expect(termsIn("Vainglorious ranks apply.")).toEqual(["Rank"]);
     // A letter after "rank" keeps the compound plain: "lower-ranked", "top-ranked", "Ranked Lobby".

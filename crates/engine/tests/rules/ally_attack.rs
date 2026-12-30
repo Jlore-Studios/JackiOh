@@ -182,7 +182,6 @@ mod r3951000_destroyed_enemy {
 
     #[test]
     fn r3951000_a_combat_that_destroys_nothing_reports_none() {
-        // The wall (1/8) takes the 2 and stands.
         let (striker, notes) = swing("ally-no-kill", &wall.id, 0);
         assert_eq!(notes, vec![format!("kill:{striker}:false")]);
     }

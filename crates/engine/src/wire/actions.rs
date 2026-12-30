@@ -275,6 +275,14 @@ pub enum ActionBody {
     MarketSell {
         instance_id: String,
     },
+    /// Jlore Jlards (§19.3): buy a copy from the shop's pile `pile`, a Radiant one with `radiant`, in the
+    /// sender's main phase.
+    Buy {
+        pile: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        radiant: Option<bool>,
+    },
     /// R345: the sender's setting for R82's automatic turn end, from either seat at any moment, never offered
     /// by `legalActions`.
     SetAutoEndTurn {
@@ -311,6 +319,7 @@ string_union! {
         Disenchant = "disenchant",
         MarketBuy = "marketBuy",
         MarketSell = "marketSell",
+        Buy = "buy",
         SetAutoEndTurn = "setAutoEndTurn",
         Sandbox = "sandbox",
         Timeout = "timeout",
@@ -339,6 +348,7 @@ impl ActionBody {
             ActionBody::Disenchant { .. } => ActionType::Disenchant,
             ActionBody::MarketBuy { .. } => ActionType::MarketBuy,
             ActionBody::MarketSell { .. } => ActionType::MarketSell,
+            ActionBody::Buy { .. } => ActionType::Buy,
             ActionBody::SetAutoEndTurn { .. } => ActionType::SetAutoEndTurn,
             ActionBody::Sandbox { .. } => ActionType::Sandbox,
             ActionBody::Timeout => ActionType::Timeout,

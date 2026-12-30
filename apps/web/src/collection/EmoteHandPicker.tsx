@@ -3,7 +3,7 @@
 // press on an owned emote puts it in the slot, trading places with the slot it was in; the pick is kept by
 // `emotes/picked.ts` and synced (R633). A locked emote's press, or a hold on any emoji, opens the fullscreen preview, which
 // plays it, says how a collected one is earned and offers a held token (R2730000) or, for a chase, a full Chase Shard bar.
-// The Settings panel's Emotes tab (settings/EmotesPanel.tsx) and the Collection's draw it. This decides nothing (CLAUDE.md
+// The Settings panel's Emotes tab (settings/EmotesPanel.tsx) draws it. This decides nothing (CLAUDE.md
 // rule 7): the server judges the hand and every spend. Until the account's ownership read answers nothing is drawn to press:
 // a saved hand with a collected emote would read as no pick, and a press would write over it.
 
@@ -35,7 +35,7 @@ import { readFailureOf } from "../net/gate.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { AccountCosmeticsRead } from "./AccountCosmeticsRead.tsx";
-import { collectionTestid as T } from "./collection.ts";
+import { collectionTestid as T, howToGet } from "./collection.ts";
 import { EmotePicture, EmotePlay, usePlayedEmote } from "./CosmeticPreview.tsx";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import ItemPreview, { usePreviewHold } from "./ItemPreview.tsx";
@@ -49,14 +49,6 @@ const COLLECTED: readonly Cosmetic[] = COSMETICS.filter((cosmetic) => cosmetic.k
 
 function labelOf(emote: EmoteId): string {
   return t(isVoiceEmote(emote) ? VOICE_LABEL[emote] : EMOJI_LABEL[emote]);
-}
-
-/** Every way a collected emote is earned (R10041002); no token covers a Mythic (R2728000), and the bar buys only a chase. */
-function earnWords({ rarity, chase }: Cosmetic): string {
-  if (!chase) return t("How to get it: a cosmetic pack, a duplicate card, or an Epic or Legendary token.");
-  return rarity === "Mythic"
-    ? t("How to get it: a cosmetic pack, a duplicate card or a full Chase Shard bar.")
-    : t("How to get it: a cosmetic pack, a duplicate card, a Legendary token or a full Chase Shard bar.");
 }
 
 function cosmeticOf(emote: EmojiEmoteId): Cosmetic | null {
@@ -167,6 +159,7 @@ function HandPicker({ token = null, browse, unjudged = false }: EmoteHandPickerP
   const [grant, setGrant] = useState<GrantItem | null>(null);
   const [held, setHeld] = useHeldTokens(COLLECTED.some((cosmetic) => !owns(cosmetic.id)) ? token : null);
   const [shard, setShard] = useShardBar(COLLECTED.some((cosmetic) => cosmetic.chase && !owns(cosmetic.id)) ? token : null);
+  // The preview's sticker is still until Play shows it as a game does, with its sound.
   const played = usePlayedEmote(previewing);
 
   const chosen = hand[at];
@@ -280,7 +273,7 @@ function HandPicker({ token = null, browse, unjudged = false }: EmoteHandPickerP
               <EmotePlay onPlay={played.play} />
               {shown === null ? null : (
                 <p className="collection-preview__meta" data-testid={T.emoteEarn}>
-                  {earnWords(shown)}
+                  {howToGet(shown)}
                 </p>
               )}
             </>

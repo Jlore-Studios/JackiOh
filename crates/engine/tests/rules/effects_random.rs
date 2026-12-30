@@ -927,7 +927,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
         let mut tags: Vec<&str> = fused.tags.iter().map(|tag| tag.as_str()).collect();
         tags.sort();
         assert_eq!(tags, vec!["Felinor", "Human", "Token"]);
-        // R77's cap: 3 + 2 = 5 exceeds FUSE_COST_CAP, so it costs 4.
+        // R77's sum, 3 + 2, at FUSE_COST_CAP exactly.
         assert_eq!(
             serde_json::to_value(fused.cost).expect("a cost serializes"),
             json!(FUSE_COST_CAP)
@@ -997,7 +997,6 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
             assert!(find_instance(&state, id).is_none());
         }
 
-        // Only the crafted result entered a zone.
         let zone_events: Vec<GameEvent> = ran
             .events
             .iter()
@@ -1160,7 +1159,6 @@ mod r14_r88_rotate_s6_3_rotate_s3_1s_rotation_topology_s8_3_c52 {
         let crosser = put_at(&mut state, &body().id, slot(P1, Row::Units, 5));
         let stayer = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
 
-        // One hook for both faces, given only the direction; radiance is `ctx.radiant`.
         let ran = run(
             &mut state,
             &[turning("right")],
@@ -1234,7 +1232,6 @@ mod enemy_permanent_pool_draws {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), ids.len());
-        // It only reads; the draw is the caller's.
         assert_eq!(cursor, state.rng_cursor);
     }
 

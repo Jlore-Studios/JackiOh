@@ -353,7 +353,6 @@ mod tests {
     #[tokio::test]
     async fn r7618000_lookup_claims_a_strangers_row_and_an_answer_with_no_row() {
         let guesses = CodeGuesses::default();
-        // A row that does not name the caller claims once, as before.
         let ran = Arc::new(AtomicBool::new(false));
         guesses
             .lookup(&request(&code(0), ADDRESS), "account", door(&ran), |_| false)

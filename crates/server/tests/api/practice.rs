@@ -1475,7 +1475,6 @@ async fn r1688000_r2422000_a_pay_the_store_never_takes_answers_an_error_and_the_
     assert_eq!(held.claim, Some(PracticeClaim { result: ClaimedResult::Loss, log: log.clone() }));
     assert_eq!(held.settled, None);
 
-    // Inside the grace the sweep leaves the claim alone; past it, one sweep pays it.
     assert_eq!(sweep(&app).await, Swept::default());
     assert_unpaid(&app).await;
     age_claim(&app, &seed).await;
@@ -1486,7 +1485,6 @@ async fn r1688000_r2422000_a_pay_the_store_never_takes_answers_an_error_and_the_
     assert_eq!(held.settled.map(|settled| settled.outcome), Some(PracticeOutcome::Paid));
     assert_eq!(held.claim, None, "a settled claim's log goes");
     assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), None);
-    // A second sweep pays nothing, and the seed stays claimed.
     assert_eq!(sweep(&app).await, Swept::default());
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
     // R9566000: the claim sent again answers what the sweep paid.
@@ -1692,7 +1690,6 @@ async fn r9566000_a_resend_waits_for_the_settle_still_running() {
     while *app.practice_settles.borrow() < 1 {
         tokio::task::yield_now().await;
     }
-    // The first caller gave up; its settle goes on.
     first.abort();
     let again = [send(), send()];
     tokio::time::sleep(Duration::from_millis(100)).await;
@@ -1720,7 +1717,6 @@ async fn r9566000_a_resend_after_every_pay_try_failed_pays_once_and_answers_it()
     fake_ref(&app).lock().await.on_call = None;
     assert_unpaid(&app).await;
 
-    // Settled from the claim kept with the seed, not from the one resent.
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
     let paid = first_paid(JLORE_PRACTICE_LOSS, xp, false);
     assert_eq!(claim(&app, &token, &seed, "win", &[]).await, paid);

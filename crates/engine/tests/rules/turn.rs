@@ -228,7 +228,6 @@ mod turn_loop_and_mana_m1_t6 {
             .filter(|kind| ["turnEnded", "turnStarted", "manaChanged", "addedToHand", "drawn"].contains(kind))
             .collect();
 
-        // p2's turn ends, then p1's begins: mana, start-of-turn trigger, draw.
         assert_eq!(order.first(), Some(&"turnEnded"));
         assert_eq!(order.get(1), Some(&"turnStarted"));
         assert_eq!(order.get(2), Some(&"manaChanged"));

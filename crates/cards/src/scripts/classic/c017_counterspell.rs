@@ -138,7 +138,6 @@ mod tests {
 
             s.expect_in_zone(&spell, "graveyard");
             assert!(s.pile(P2, "graveyard").iter().any(|card| card.id == spell.id));
-            // Stockpile's script never ran: no draws, no heal.
             assert_eq!(s.hand(P2).len(), hand_before - 1);
             s.expect_health(P2, 20);
             s.expect_events(json!(["cardAnnounced", "trapFired", "countered"]));
@@ -211,7 +210,6 @@ mod tests {
             s.expect_in_zone(&hinder, "graveyard");
             assert_eq!(s.count(GameEventType::Countered), 1);
             assert_eq!(s.count(GameEventType::CardResolved), 0);
-            // Hinder never resolved, so p1's next refresh is not lowered.
             assert_eq!(s.state().players.p1.mana.next_turn_mod, 0);
         }
 

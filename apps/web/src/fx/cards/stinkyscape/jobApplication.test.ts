@@ -93,7 +93,6 @@ describe("R3407000 Job Application's and Paycheck's signatures", () => {
     expect(done?.cues[1]).toMatchObject({ at: office, preset: "gold" });
     const [paid] = beatsOf([added("p1")], view, D, [hook("p1", "startOfTurn")]);
     expect(paid?.cues).toEqual([expect.objectContaining({ kind: "ghost", from: office, to: tid(animTestid.hand("you")) })]);
-    // Another quest's stage is not its beat.
     expect(beatsOf([{ ...progressed("p1"), instanceId: "else" }], view, D, [hook("p1", "activate")])).toEqual([null]);
   });
 
@@ -108,7 +107,6 @@ describe("R3407000 Job Application's and Paycheck's signatures", () => {
     expect(mana?.cues).toEqual([expect.objectContaining({ kind: "ring", at: tid(animTestid.mana("you")) })]);
     expect(draw).toEqual({ cues: [{ kind: "ghost", from: tid(animTestid.library("you")), to: tid(animTestid.hand("you")), delayMs: 0, durationMs: D }], row: "replace" });
     expect(credits?.cues).toEqual([expect.objectContaining({ kind: "ring", at: hero })]);
-    // The other player's mana is not its Payday.
     expect(beatsOf([{ type: "manaChanged", player: "p2", current: 1, max: 1 }], view, D, [cashed("p1")])).toEqual([null]);
   });
 

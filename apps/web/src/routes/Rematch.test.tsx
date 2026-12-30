@@ -398,7 +398,6 @@ describe("RematchButtons in the result panel (#477)", () => {
     expect(block).toHaveClass("rematch");
     expect(block?.querySelector(":scope > .rematch-buttons > :first-child")).toBe(offer);
     expect(double.parentElement).toBe(offer.parentElement);
-    // Result-panel rules style unclassed rematch buttons.
     expect(offer.className).toBe("");
     expect(double.className).toBe("");
     expect(screen.getByTestId("result-back").previousElementSibling).toBe(block);
@@ -673,7 +672,6 @@ describe("R3207002 one rematch poll per match id", () => {
     expect(reads()).toBe(1);
 
     const buttons = renderButtons();
-    // It draws the answer the watcher's poll already holds, and sends no request of its own.
     expect(screen.getByTestId(rematchTestid.status)).toHaveTextContent(/waiting for your opponent/i);
     await settle({ advance: 0 });
     expect(reads()).toBe(1);
@@ -686,7 +684,6 @@ describe("R3207002 one rematch poll per match id", () => {
     await settle({ advance: 3 * PERIOD });
     expect(reads()).toBe(2);
 
-    // A component that mounts after the poll ended starts a fresh one.
     render(<RematchWatcher token={TOKEN} matchId={MATCH_ID} />);
     await settle({ advance: 0 });
     expect(reads()).toBe(3);
@@ -841,7 +838,6 @@ describe("R3213000 the rematch status the match socket pushes", () => {
     await settle({ advance: PERIOD });
     expect(reads()).toBe(0);
 
-    // The socket dropped.
     rerender(<Both pushed={null} />);
     await settle({ advance: 0 });
     expect(reads()).toBe(1);
@@ -851,7 +847,6 @@ describe("R3213000 the rematch status the match socket pushes", () => {
     expect(reads()).toBe(3);
     expect(screen.getByTestId(rematchTestid.offer)).toBeInTheDocument();
 
-    // The next socket's greeting pushes it again, and the poll stops.
     rerender(<Both pushed={statusOf({ youOffered: 1 })} />);
     await settle({ advance: 3 * PERIOD });
     expect(reads()).toBe(3);

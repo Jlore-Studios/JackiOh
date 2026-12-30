@@ -215,7 +215,6 @@ async fn r9256000_a_lobby_nobody_hurries_runs_to_its_clocks() {
     let me = h.seat(0).await;
     h.play_at(&me, 0, false, over).await;
     h.actor().idle().await;
-    // Out of it, the person is waited for no more, and the bots play it out.
     let state = h.state();
     let last = i32::try_from(state.seats[0].results.len()).expect("the rounds it fought");
     h.wait_until(over).await;
@@ -417,7 +416,6 @@ async fn r9257001_a_ranked_game_rates_every_seat_once() {
         h.row().await.seats.iter().filter_map(|seat| seat.bot_profile_id.clone()).collect();
     assert_eq!(bots.len(), 7);
 
-    // A restart takes the bots' seats and the game's rank with it, and still rates once.
     registry(&h.app).drain().await;
     let app = test_app_with(TestAppOptions { db: Some(h.app.db.clone()), ..TestAppOptions::default() }).await;
     jackioh_server::seats::boot(&app).await.expect("the seat ledger boots");
@@ -690,7 +688,6 @@ async fn r9259002_who_queues_and_never_plays_is_paid_nothing() {
     let h = ranked_lobby(3).await;
     let row = h.row().await;
     let seats = [0, 1, 2].map(|who| row.seat_of(&h.people[who].id).expect("a seat"));
-    // One plays, one picks a hero and closes the tab, one never opens it.
     let (me, closes) = (h.seat(0).await, h.seat(1).await);
     let shop = in_phase(1, BgPhase::Shop);
     tokio::join!(h.play(&me, seats[0], &shop), h.play(&closes, seats[1], &shop));
@@ -729,7 +726,6 @@ async fn r9259001_a_deleted_account_leaves_no_history_and_the_totals_stay() {
     let (me, gone) = (h.seat(0).await, h.seat(1).await);
     let shop = in_phase(2, BgPhase::Shop);
     tokio::join!(h.play(&me, seats[0], &shop), h.play(&gone, seats[1], &shop));
-    // Out, and deleted before the game ends: it leaves neither a history nor a count.
     assert_eq!(answer_to(&gone, act("leave", BgAction::Concede)).await["type"], "ack");
     h.actor().idle().await;
     assert!(q!(h.app, profiles_remove(&h.people[1].id)));
@@ -848,7 +844,6 @@ async fn a_refused_action_changes_nothing() {
     assert_eq!(*h.state(), *before);
     assert_eq!(me.of_type("view").len(), views, "no view for nothing");
 
-    // One sent twice is done once, and answered twice. The refused ones spent the second's allowance too.
     tokio::time::sleep(PROMPTLY).await;
     let buy = BgAction::Buy { uid: before.seats[0].shop.units[0].uid };
     let sent = act("buy", buy);
@@ -1261,6 +1256,36 @@ async fn r9962000_a_seat_wears_what_it_owned_as_the_game_started_through_a_recon
             assert_eq!((&card["border"], &card["foil"]), (&json!("border-bone"), &Value::Null), "{frame}");
         }
     }
+}
+
+/// R10043000: a lobby's seats wear one of their favorites too, each its own draw of the game's seed.
+#[tokio::test(start_paused = true)]
+async fn r10043000_a_battlegrounds_seat_wears_one_of_its_favorites_all_game() {
+    use jackioh_server::loadout::{AccountPicks, SeatPicks};
+    let app = empty_test_app().await;
+    let who = account(&app, 1, "Player").await;
+    dress(&app, std::slice::from_ref(&who)).await;
+    let marked: Vec<String> = ["table-felt", "table-wood", "table-tavern"].map(str::to_string).into();
+    q!(app, player_settings_set_favorites(&who.id, "table", &marked, now_ms()));
+    let id = start_game(&app, seats_of(std::slice::from_ref(&who)), busy).await.expect("a game");
+    let h = Lobby { served: serve(&app), app, people: vec![who], id };
+    let row = h.row().await;
+    let seed = serde_json::from_str::<Value>(row.state.as_deref().expect("a live game")).expect("its state")
+        ["seed"]
+        .as_str()
+        .expect("a seed")
+        .to_string();
+    let picks = SeatPicks {
+        account: AccountPicks {
+            picks: [("table".to_string(), "table-felt".to_string())].into(),
+            favorites: [("table".to_string(), marked)].into(),
+            ..AccountPicks::default()
+        },
+        ..SeatPicks::default()
+    };
+    let drawn = picks.draw(&seed, &h.people[0].id).freeze(None, &[]).seat.table;
+    let me = h.seat(0).await;
+    assert_eq!(told_worn(&me).await["seats"][0]["table"], json!(drawn));
 }
 
 /// Holds `client`, whose own seat is `viewer`, to R9962001: a card's picks follow the frame that showed it, once a
@@ -1732,7 +1757,6 @@ async fn r9939000_a_placed_player_watches_a_living_one_unasked() {
     assert_eq!(fights.len(), 1, "once");
     assert_eq!(fights[0]["fight"], json!(BgFightView::of(&h.state(), 1)));
 
-    // Another in the same combat brings that one's own fight.
     me.send_json(turn("next")).await;
     shown(&h).await;
     assert_eq!(watched(&h, me), 2);

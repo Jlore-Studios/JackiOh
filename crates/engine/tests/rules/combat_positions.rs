@@ -111,7 +111,6 @@ mod positions_and_exertion_m2_t1 {
         assert!(!has_keyword(&view.keywords, KeywordKind::Taunt));
         assert_eq!(view.armor, 0);
 
-        // Any other entry is the same.
         let summoned = put_at(&mut played, &plain.id, slot(P1, Row::Units, 4));
         assert_eq!(view_of(&played, &summoned.id).position, Position::Atk);
     }
@@ -367,7 +366,6 @@ mod positions_and_exertion_m2_t1 {
         assert_eq!(state.players.p2.hero.health, 27);
         assert_eq!(live(&state, &unit.id).exertion, exertion(true, false));
 
-        // An effect may still flip a unit that spent its exertion.
         assert_eq!(switch_by_effect(&mut state, &unit, None).1, None);
         assert_eq!(view_of(&state, &unit.id).position, Position::Def);
         assert_eq!(live(&state, &unit.id).exertion, exertion(true, false));
@@ -491,7 +489,6 @@ mod positions_and_exertion_m2_t1 {
         assert_eq!(after.armor, 0);
         assert_eq!(live(&state, &pillow.id).exertion, exertion(false, false));
 
-        // The refusal costs nothing: the exertion stays.
         let other = unit_in(&state, P1, 2).id;
         state = act(
             &state,

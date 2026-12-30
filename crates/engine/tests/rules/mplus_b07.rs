@@ -73,7 +73,6 @@ mod r1185002_set_stats_sets_attack_and_health_outright_its_damage_and_buffs_gone
         );
         assert_eq!(s.card(mine.as_str()).damage, 0);
         assert_eq!(s.card(theirs.as_str()).tuning, None);
-        // Harmony itself is not "another" Unit.
         let spirit = id_at(&s, P1, 3);
         assert_eq!(stats_of(&s, &spirit), (2, 4, 4));
         // Each set Unit reports its two numbers as it now wears them, active side first (R68).
@@ -282,7 +281,6 @@ mod r1185003_a_unit_on_the_field_is_taken_into_your_hand_as_yours {
         assert!(events.contains(&GameEventType::Stolen));
         assert!(events.contains(&GameEventType::AddedToHand));
         assert!(!events.contains(&GameEventType::Destroyed), "no death");
-        // p1's card now: its graveyard is p1's.
         s.play(body.as_str(), json!({ "zone": 2 }));
         assert_eq!(s.unit(P1, 2).expect("played").id, body);
     }

@@ -20,7 +20,8 @@ import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
 import { VOIDED_CLOSE_CODE, type SocketLike } from "../game/net.ts";
 import { PLAY_LEAN_SET_KEY } from "../game/playLean.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
-import { formatSeconds, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { minuteSecondText } from "../game/countWords.ts";
 import { currentTitleFor } from "../net/head.ts";
 import { navigate, paths, usePathname } from "../net/navigate.ts";
 import { navTestid } from "../routes/nav.tsx";
@@ -561,7 +562,6 @@ describe("R2092000 Play again on the co-op result", () => {
     expect(window.location.pathname).toBe(paths.duos("dm-1"));
     expect(screen.getByTestId(duosTestid.playHere)).toBeInTheDocument();
 
-    // Play here takes the seat back on purpose, and the read, with the follow, comes back.
     fireEvent.click(screen.getByTestId(duosTestid.playHere));
     expect(sockets).toHaveLength(2);
     act(() => {
@@ -1072,11 +1072,11 @@ describe("R6224000 the co-op round clock's last 30 seconds", () => {
     clockFrame(14_300, 14_300);
     const clock = (): HTMLElement => screen.getByTestId(duosTestid.clock);
     const grace = (): HTMLElement => screen.getByTestId("duos-teammate-grace");
-    expect(clock()).toHaveTextContent(formatSeconds(15));
+    expect(clock()).toHaveTextContent(minuteSecondText(15));
     expect(grace()).toHaveTextContent(formatClock(14_300));
     for (let step = 0; step < 5; step += 1) {
       run(MS_PER_SECOND);
-      expect(clock()).toHaveTextContent(formatSeconds(14 - step));
+      expect(clock()).toHaveTextContent(minuteSecondText(14 - step));
       expect(grace()).toHaveTextContent(formatClock(14_300 - (step + 1) * MS_PER_SECOND));
     }
   });
@@ -1351,12 +1351,12 @@ describe("R6428000 the co-op teammate strip counts down the teammate's disconnec
     teammate(false);
     graces({ a2: 42 * MS_PER_SECOND });
     expect(countdown()).toHaveAttribute("data-ms", String(42 * MS_PER_SECOND));
-    expect(countdown()).toHaveTextContent("Disconnected: the AI plays for them in 42s");
+    expect(countdown()).toHaveTextContent("Disconnected: the AI plays for them in 0:42");
     act(() => {
       vi.advanceTimersByTime(5 * MS_PER_SECOND);
     });
     expect(Number(countdown()?.getAttribute("data-ms"))).toBeLessThan(42 * MS_PER_SECOND);
-    expect(countdown()).toHaveTextContent("37s");
+    expect(countdown()).toHaveTextContent("0:37");
   });
 
   it("R6428000 switches to the AI line when the AI steps in, and clears when the teammate returns", () => {

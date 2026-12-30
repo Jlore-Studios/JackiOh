@@ -63,7 +63,6 @@ mod tests {
         let s = trip(json!([card_spec(ID, false), WALL]));
         assert_eq!(health(&s, P1, 1), 3);
         assert_eq!(health(&s, P1, 2), 8);
-        // The attack's 1, then the pulse.
         assert_eq!(health(&s, P2, 1), 7);
         assert_eq!(health(&s, P2, 2), 8);
     }

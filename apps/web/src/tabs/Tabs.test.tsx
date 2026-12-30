@@ -61,12 +61,10 @@ describe("#3222 Tabs component", () => {
     expect(onChange).toHaveBeenCalledWith("three");
 
     rerender(<Tabs items={items} value="three" onChange={onChange} label="Test Tabs" idPrefix="test" testId="tabs" />);
-    // Wrapping around to the first tab
     fireEvent.keyDown(list, { key: "ArrowRight" });
     expect(onChange).toHaveBeenCalledWith("one");
 
     rerender(<Tabs items={items} value="one" onChange={onChange} label="Test Tabs" idPrefix="test" testId="tabs" />);
-    // Wrapping backward to the last tab
     fireEvent.keyDown(list, { key: "ArrowLeft" });
     expect(onChange).toHaveBeenCalledWith("three");
   });
@@ -111,7 +109,6 @@ describe("#3222 Tabs component", () => {
 
     const list = screen.getByTestId("tabs");
     fireEvent.keyDown(list, { key: "ArrowRight" });
-    // Skips disabled tab "two" and selects "three"
     expect(onChange).toHaveBeenCalledWith("three");
   });
 

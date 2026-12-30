@@ -437,7 +437,6 @@ describe("B50 the watch screen", () => {
     expect(screen.getByTestId("watch-status").getAttribute("data-connection")).toBe("connecting");
     expect(screen.getByTestId("watch-status")).toHaveTextContent("Reconnecting…");
 
-    // The retry still opens afterwards.
     await advance(WATCH_RECONNECT_MS);
     expect(sockets).toHaveLength(2);
     latest().emit("open");
@@ -1160,22 +1159,22 @@ describe("#2974 the watched turn clock and a finished game's status", () => {
     const socket = latest();
     socket.emit("open");
     socket.frame({ type: "view", view: baseView({ viewer: "p1", clockMs: 60 * MS_PER_SECOND }), legal: [] });
-    expect(clockText()).toBe("60s");
+    expect(clockText()).toBe("1:00");
 
     await advance(10 * MS_PER_SECOND);
-    expect(clockText()).toBe("50s");
+    expect(clockText()).toBe("0:50");
     expect(screen.getByTestId("watch-clock").getAttribute("data-remaining-ms")).toBe("50000");
 
     socket.frame({ type: "view", view: baseView({ viewer: "p1", clockMs: 60 * MS_PER_SECOND }), legal: [] });
-    expect(clockText()).toBe("60s");
+    expect(clockText()).toBe("1:00");
 
     await advance(MS_PER_SECOND);
-    expect(clockText()).toBe("59s");
+    expect(clockText()).toBe("0:59");
     socket.frame({ type: "view", view: baseView({ viewer: "p1", clockMs: 30 * MS_PER_SECOND }), legal: [] });
-    expect(clockText()).toBe("30s");
+    expect(clockText()).toBe("0:30");
 
     await advance(40 * MS_PER_SECOND);
-    expect(clockText()).toBe("0s");
+    expect(clockText()).toBe("0:00");
     expect(screen.getByTestId("watch-clock").getAttribute("data-remaining-ms")).toBe("0");
 
     socket.frame({ type: "view", view: baseView({ viewer: "p1", clockMs: null }), legal: [] });
@@ -1191,11 +1190,11 @@ describe("#2974 the watched turn clock and a finished game's status", () => {
     socket.emit("open");
     // Twelve seconds is inside the final thirty, where the player's own clock heartbeats and then ticks.
     socket.frame({ type: "view", view: baseView({ viewer: "p1", clockMs: 12 * MS_PER_SECOND }), legal: [] });
-    expect(clockText()).toBe("12s");
+    expect(clockText()).toBe("0:12");
 
     await advance(15 * MS_PER_SECOND);
 
-    expect(clockText()).toBe("0s");
+    expect(clockText()).toBe("0:00");
     expect(engine.playSfx.mock.calls.filter(([id]) => id === "heartbeat" || id === "clockTick")).toEqual([]);
     expect(vibrate).not.toHaveBeenCalled();
   });
@@ -1225,13 +1224,13 @@ describe("#2974 the watched turn clock and a finished game's status", () => {
     const socket = latest();
     socket.emit("open");
     socket.frame({ type: "view", view: { ...duosView(1), own: baseView({ clockMs: 60 * MS_PER_SECOND }) }, legal: [] });
-    expect(clockText()).toBe("60s");
+    expect(clockText()).toBe("1:00");
 
     await advance(10 * MS_PER_SECOND);
-    expect(clockText()).toBe("50s");
+    expect(clockText()).toBe("0:50");
 
     socket.frame({ type: "view", view: { ...duosView(2), own: baseView({ clockMs: 30 * MS_PER_SECOND }) }, legal: [] });
-    expect(clockText()).toBe("30s");
+    expect(clockText()).toBe("0:30");
     expect(screen.getByTestId("watch-status")).toHaveTextContent("Connected");
 
     socket.frame({ type: "view", view: duosView(3, { outcome: "win", winner: "a", reason: "concede" }), legal: [] });

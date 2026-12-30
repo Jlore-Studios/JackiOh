@@ -617,14 +617,10 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let settings = read_settings(&req.body)?;
     assert_free_to_play(app, &profile.id).await?;
     let now = now_ms();
-    let (reaped, open) = one_tx!(app.db, |t| {
-        let reaped = t.lobbies_reap(now).await?;
-        let open = t
-            .lobbies_count_open_by_host(&profile.id, settings.format(), now)
-            .await?;
-        (reaped, open)
+    let open = one_tx!(app.db, |t| {
+        t.lobbies_count_open_by_host(&profile.id, settings.format(), now)
+            .await?
     })?;
-    retract_expired(app, &reaped).await;
     if open >= MAX_OPEN_ROOMS_PER_HOST {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,

@@ -345,7 +345,6 @@ describe("R1838000 the Trade bar on a 1v1 board", () => {
     expect(duos).not.toMatch(/\.duos-pass__(label|meta)/u);
     expect(trade).toContain("font-size: var(--type-xs-em);");
     expect(duosPass).toContain("font-size: var(--type-xs-em);");
-    // Both buttons wear the shared class.
     renderGame(holding(), [TRADE_H1, END_TURN]);
     pointAt("h1");
     expect(screen.getByTestId(testid.trade("h1")).classList.contains("card-bar-button")).toBe(true);

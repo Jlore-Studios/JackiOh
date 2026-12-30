@@ -34,7 +34,8 @@ const EVERYTHING = 5;
 /** R2434001 (§9.10): the lesson that teaches each ability a card face can show (its type, a keyword, or a named ability). */
 const TYPE_LESSON: Readonly<Record<string, number>> = { Unit: 1, Spell: 3, Trap: 4, "Field Trap": 4, "Field Spell": 4 };
 // Trample comes only on TG #14 Explosive Runes' damage, so it is the backrow's, with its Trap.
-const KEYWORD_LESSON: Readonly<Record<string, number>> = { Rush: 1, Taunt: 2, Armor: 2, "Divine Shield": 2, Pierce: 2, Trample: 4 };
+// R10343001: Brittle comes on the Field Spells TG #19 and #20, so it is the backrow's, with them.
+const KEYWORD_LESSON: Readonly<Record<string, number>> = { Rush: 1, Taunt: 2, Armor: 2, "Divine Shield": 2, Pierce: 2, Trample: 4, Brittle: 4 };
 const TEXT_LESSON: readonly (readonly [string, number])[] = [
   ["Cry:", 1],
   ["Aura:", EVERYTHING],
@@ -170,6 +171,14 @@ describe("R291 the tutorial's lessons", () => {
       }
     }
     expect(untaught).toEqual([]);
+  });
+
+  it("R10343001 has lesson 4's coach say what Brittle does, since its Field Spells carry it", () => {
+    const lesson = lessonById("backrow");
+    const brittle = [...(lesson?.humanDeck ?? []), ...(lesson?.aiDeck ?? [])].filter((id) => def(id).base.keywords.some(({ kind }) => kind === "Brittle"));
+    expect(new Set(brittle)).toEqual(new Set(["traininggrounds-019", "traininggrounds-020"]));
+    const hints = scriptFor("backrow")?.steps.flatMap((step) => ("hints" in step ? (step.hints ?? []) : [])) ?? [];
+    expect(hints.filter((hint) => typeof hint === "string" && hint.includes("Brittle"))).toHaveLength(1);
   });
 
   it("R2206001 R2434001 R2533001 make lesson 1 vanilla first: most of each deck is vanilla units, the rest a few Cries, and the AI's units carry at most a Cry or Rush", () => {

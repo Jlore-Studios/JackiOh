@@ -62,7 +62,6 @@ describe("R3407000 the Narcors' signatures", () => {
     expect(cast?.cues[1]).toMatchObject({ from: tid(testid.hero("you")), to: hand });
     expect(cast?.cues[3]).toMatchObject({ at: hand, delayMs: frac(0.45, D) });
     expect(added).toEqual({ cues: [{ kind: "ghost", from: tid(testid.board, FX_CENTER), to: hand, delayMs: 0, durationMs: frac(0.8, D) }, expect.objectContaining({ kind: "ring", at: hand })], row: "replace" });
-    // Another card's add is not its beat.
     expect(beatsOf([{ type: "addedToHand", player: "p1", instanceId: "x", defId: "core-003" }], view, D, [played("p1", "core-002")])).toEqual([null]);
   });
 
@@ -76,7 +75,6 @@ describe("R3407000 the Narcors' signatures", () => {
     expect(cast?.cues[1]).toMatchObject({ at: hero });
     expect(mana).toEqual({ cues: [expect.objectContaining({ kind: "ring", at: tid(animTestid.mana("you")) })], row: "replace" });
     expect(draw).toEqual({ cues: [{ kind: "ghost", from: tid(animTestid.library("you")), to: tid(animTestid.hand("you")), delayMs: 0, durationMs: frac(0.8, D) }], row: "replace" });
-    // The other player's mana is not its beat.
     expect(beatsOf([{ type: "manaChanged", player: "p2", current: 1, max: 1 }], view, D, [played("p1", RED)])).toEqual([null]);
   });
 

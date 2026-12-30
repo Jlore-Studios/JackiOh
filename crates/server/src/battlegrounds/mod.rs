@@ -240,7 +240,7 @@ async fn run_start(
         .filter_map(|seat| seat.bot_profile_id.clone())
         .collect();
     let mut worn = one_tx!(app.db, |t| {
-        freeze_lobby(&mut t, &people, &bots, &cards_to_freeze(content())).await?
+        freeze_lobby(&mut t, &people, &bots, &cards_to_freeze(content()), &setup.seed).await?
     })?;
     for seat in &mut seats {
         seat.loadout = seat.owner().and_then(|id| worn.remove(id));

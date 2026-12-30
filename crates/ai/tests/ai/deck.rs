@@ -729,17 +729,17 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "classic-089",
                     "classic-007",
                     "classicplus-002",
-                    "classic-081",
-                    "classicplus-013",
+                    "classic-077",
+                    "classicplus-011",
                     "classicplus-037",
                     "classicplus-077",
-                    "core-014",
-                    "core-007",
-                    "core-045",
-                    "classicplus-004",
-                    "classicplus-036",
-                    "core-070",
-                    "classicplus-026",
+                    "core-012",
+                    "core-009",
+                    "core-050",
+                    "classic-084",
+                    "classicplus-035",
+                    "core-074",
+                    "classicplus-020",
                 ],
             ),
             (
@@ -761,13 +761,13 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "classic-001",
                     "classic-086",
                     "classicplus-039",
-                    "core-030",
+                    "core-026",
                     "classic-048",
                     "classicplus-065",
-                    "classic-009",
+                    "classic-006",
                     "classicplus-062",
-                    "core-038",
-                    "core-057",
+                    "core-044",
+                    "core-055",
                 ],
             ),
             (
@@ -804,8 +804,8 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "core-022",
                     "classic-018",
                     "classic-010",
-                    "classic-009",
-                    "classic-080",
+                    "classic-017",
+                    "classic-086",
                 ],
             ),
             (
@@ -827,13 +827,13 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "classic-066",
                     "classicplus-037",
                     "core-001",
-                    "core-079",
-                    "core-062",
+                    "core-072",
+                    "core-061",
                     "core-066",
                     "classicplus-060",
                     "core-089",
                     "classic-062",
-                    "classicplus-024",
+                    "classicplus-020",
                 ],
             ),
             (
@@ -859,8 +859,8 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "core-068",
                     "classicplus-037",
                     "classicplus-048",
-                    "classicplus-053",
-                    "classic-033",
+                    "classicplus-054",
+                    "classic-027",
                     "classic-003",
                     "classicplus-056",
                     "classicplus-057",
@@ -873,7 +873,7 @@ mod r1370_a_deck_that_leans_on_a_set {
         // Recorded deals read the pools as they are, not as the pool probe (#3117) rotates them: `gatedSets`
         // (R1390) and R1420 keep a later set out, and a set's release re-pins them by design. Every pin is
         // dealt before any is compared, so one failure shows every new deck and cursor. Re-pinned when Pile On
-        // went to (6) (R7203031), the easy deck when #8341 moved costs, #8566, #9280 and #9994.
+        // went to (6) (R7203031), the easy deck when #8341 moved costs, #8566, #9280, #9994 and #10343.
         with_pool_shift(0, || {
             let mut dealt = Vec::new();
             let mut pinned = Vec::new();
@@ -2049,7 +2049,6 @@ mod r817000_a_random_deck_holds_at_most_two_quickdraw_cards {
             let mut rng = create_rng(&format!("r10226001:theme:{n}"), 0);
             let deck = build_ai_deck(&mut rng, DECK_SIZE, &opts);
             assert_eq!(deck.len(), DECK_SIZE as usize, "seed {n}");
-            // As many draws as the pools above that hold no theme.
             assert_eq!(rng.cursor(), DECK_SIZE as u32 + 1, "seed {n}");
         }
     }
@@ -2347,15 +2346,15 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "classicplus-067",
                     "core-066",
                     "core-015",
-                    "classic-067",
+                    "classic-061",
                     "classic-022",
                     "classic-013",
-                    "core-013",
-                    "classicplus-026",
-                    "classicplus-065",
+                    "core-012",
+                    "classicplus-018",
                     "classicplus-062",
                     "classicplus-058",
-                    "classic-089",
+                    "classicplus-065",
+                    "classicplus-026",
                 ],
             ),
             (
@@ -2386,9 +2385,9 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "classic-076",
                     "classicplus-032",
                     "classicplus-011",
-                    "core-032",
-                    "core-033",
-                    "classic-042",
+                    "core-028",
+                    "core-031",
+                    "classic-061",
                 ],
             ),
             (
@@ -2418,10 +2417,10 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "classic-050",
                     "classicplus-064",
                     "classic-027",
-                    "classic-037",
-                    "core-050",
+                    "classic-038",
+                    "core-046",
                     "core-043",
-                    "core-057",
+                    "core-053",
                 ],
             ),
             (
@@ -2453,13 +2452,13 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "core-002",
                     "classic-074",
                     "classicplus-073",
-                    "classic-056",
+                    "classic-058",
                     "core-052",
                     "classicplus-001",
-                    "classicplus-032",
-                    "core-085",
-                    "classic-038",
-                    "classic-082",
+                    "classicplus-035",
+                    "core-088",
+                    "classic-026",
+                    "classic-080",
                 ],
             ),
         ];
@@ -2681,14 +2680,12 @@ mod r6368000_a_deck_dealt_in_a_format {
             outside_include.is_err(),
             "an include outside the format was dealt"
         );
-        // Inside it, both are dealt.
         let inside = deal(
             json!({ "banned": [], "gatedSets": [], "format": "classic", "leanSet": "Classic", "include": ["classic-001"] }),
         );
         let deck = inside.expect("a lean and an include inside the format are dealt");
         assert!(deck.contains(&"classic-001".to_string()));
         assert_dealt_in(&deck, DECK_SIZE, Format::Classic, "inside");
-        // With no format, the same lean and include are dealt as before.
         let unformatted = deal(
             json!({ "banned": [], "gatedSets": [], "leanSet": "Felinors vs Humans", "include": ["classic-001"] }),
         );

@@ -259,7 +259,6 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
                 .as_deref(),
             Some("that ability has been used 2 times this turn")
         );
-        // Two "Gain 1 mana" on the refreshed crystal.
         assert_eq!(state.players.p1.mana.current, 3);
 
         // The Radiant face counts its own "Activate 2".
@@ -290,7 +289,6 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
                 .cloned(),
             Some(json!({ "turn": state.turn, "count": 1, "abilities": { "gamma": 1 } }))
         );
-        // R1751000 (amending R384): per-ability use counts.
         assert_eq!(why_not(&after, P1, &card.id, Some("alpha")).as_deref(), None);
 
         let after2 = act(&after, activate(P1, &card.id, json!({ "ability": "alpha" })));
@@ -965,7 +963,6 @@ mod r384_r81_r90_b3_2_rules_5_8_choices_and_the_list {
             .into_iter()
             .filter(|body| first_target(body) == at_ghost)
             .collect();
-        // R682: discards are random at pay time: one action, carrying none.
         assert_eq!(listed.len(), 1);
         assert!(listed.iter().all(|body| lacks(&json_of(body), "discards")));
         assert!(
@@ -1178,7 +1175,6 @@ mod r384_r113_r117_b3_2_and_s9_3_an_activation_across_a_prompt {
         let copy = round_trip(&paused);
         let live = answer(&paused).0;
         assert_eq!(notes(&live), vec!["death", "mourned", "death:tail"]);
-        // The effect ran once the cost was whole: the mourner's Attack, 1.
         assert_eq!(live.players.p2.hero.health, HERO_HEALTH - 1);
         assert!(live.work.is_empty());
         assert_eq!(hash_state(&answer(&copy).0), hash_state(&live));
@@ -1967,7 +1963,6 @@ mod r1876000_r1876001_another_cards_activate {
         let before = state.players.p1.mana.current;
         apply(&mut state, P1, run_activation(of(&refused.id)));
         apply(&mut state, P1, run_activation(of(&free.id)));
-        // Each "Gain 1 mana", run as the running card's effect.
         assert_eq!(state.players.p1.mana.current, before + 2);
         state = act(&state, activate(P1, &free.id, json!({})));
         state = act(&state, activate(P1, &free.id, json!({})));

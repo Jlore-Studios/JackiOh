@@ -274,7 +274,6 @@ async fn r3730003_a_settings_change_takes_every_ready_off() {
     let t = three().await;
     let code = ready_random_duel(&t).await;
     assert_eq!(states(&view(&t.app, &t.host, &code).await), ["ready", "ready"]);
-    // Only the host changes the settings, and the format never changes.
     let (status, body) = act(&t.app, &t.guest, &code, "settings", json!({ "mode": "bo1" })).await;
     assert!(status == 409 && refused_for(&body, "not_host"), "{status} {body}");
     let (status, body) = act(&t.app, &t.host, &code, "settings", json!({ "difficulty": "hard" })).await;
@@ -396,6 +395,39 @@ async fn r890000_r3730004_the_room_cap_holds_per_format() {
         .to_string();
     ok_act(&t.app, &t.host, &duel_code, "leave", Value::Null).await;
     duel(&t.app, &t.host, "bo1").await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn r3730004_a_lobby_create_reaps_nothing_and_leaves_a_strangers_expired_lobby_for_the_sweep() {
+    let t = three().await;
+    let stranger = duel(&t.app, &t.third, "random").await;
+    advance(ROOM_CODE_TTL_SECONDS * 1000).await;
+    let calls = record_store_calls(&t.app).await;
+    let reaps = || {
+        calls.lock().expect("the call log").iter().filter(|method| method.as_str() == "lobbies.reap").count()
+    };
+    // A create by someone else writes once and reaps nothing, even with an expired lobby stored.
+    let fresh = duel(&t.app, &t.host, "random").await;
+    assert_eq!(reaps(), 0, "a lobby create reaps nothing");
+    assert!(
+        store!(t.app, tx => tx.lobbies_get(&stranger).await.expect("lobbies.get")).is_some(),
+        "a stranger's expired lobby lingers for the sweep"
+    );
+    assert!(
+        store!(t.app, tx => tx.lobbies_get(&fresh).await.expect("lobbies.get")).is_some(),
+        "the new lobby is stored"
+    );
+    let renewed = duel(&t.app, &t.third, "bo1").await;
+    assert_eq!(reaps(), 0, "a capped create reaps nothing either");
+    assert!(
+        store!(t.app, tx => tx.lobbies_get(&renewed).await.expect("lobbies.get")).is_some(),
+        "an expired lobby frees its host's cap"
+    );
+    assert!(
+        store!(t.app, tx => tx.lobbies_get(&stranger).await.expect("lobbies.get")).is_some(),
+        "the stranger's expired lobby still lingers for the sweep"
+    );
+    fake(&t.app).lock().await.on_call = None;
 }
 
 #[tokio::test]
@@ -700,7 +732,6 @@ async fn r3731000_a_block_between_two_guests_drops_the_later() {
     assert_eq!(lineup_of(&seen)[3], ("guest3".to_string(), None), "{seen}");
     assert_eq!(read(&t.app, &t.fourth, &code).await.0, 404);
     assert_eq!(act(&t.app, &t.fourth, &code, "enter", Value::Null).await.0, 404);
-    // A visitor blocked with any member reads the lobby as an unknown code, and is never invited.
     let (_, unknown) = read(&t.app, &t.fifth, "ZZZZZZ").await;
     store!(t.app, tx => tx.blocks_add(&t.third.id, &t.fifth.id, now_ms()).await.expect("blocks.add"));
     assert_eq!(read(&t.app, &t.fifth, &code).await, (404, unknown));
@@ -820,7 +851,6 @@ async fn r3731003_a_two_v_two_offers_no_play_again() {
         assert_eq!(body["unavailable"], true, "{body}");
         assert!(body["matchId"].is_null(), "{body}");
     }
-    // Someone who played none of its seats meets the unknown match's answer.
     assert_eq!(api(&t.app, "GET", &path, &t.fifth.token, Value::Null).await.0, 404);
 }
 
@@ -1493,7 +1523,6 @@ mod r6658000_lost_drop_write {
         ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
         ok_act(&t.app, &t.host, &code, "pick", json!({ "mode": "random" })).await;
         store!(t.app, tx => tx.blocks_add(&t.guest.id, &t.host.id, now_ms()).await.expect("blocks.add"));
-        // The rival write is another action: the guest is still seated when the retry re-judges.
         let met = rival_write(&t.app, &code, false).await;
         let (status, body) = act(&t.app, &t.host, &code, "ready", json!({ "ready": true })).await;
         clear_rival(&t.app).await;
@@ -1571,18 +1600,14 @@ async fn r6370000_the_host_s_card_format_is_seen_and_a_change_takes_every_ready_
         ok_act(&t.app, who, &code, "pick", json!({ "mode": "random" })).await;
         ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
     }
-    // The host's setting is everyone's to see.
     let seen = view(&t.app, &t.guest, &code).await;
     assert_eq!(seen["settings"], json!({ "format": "duel", "mode": "random", "cardFormat": "core" }));
     assert_eq!(states(&seen), ["ready", "ready"]);
-    // Setting what is set changes nothing.
     ok_act(&t.app, &t.host, &code, "settings", json!({ "mode": "random", "cardFormat": "core" })).await;
     assert_eq!(states(&view(&t.app, &t.host, &code).await), ["ready", "ready"]);
-    // Only the host sets it.
     let (status, body) =
         act(&t.app, &t.guest, &code, "settings", json!({ "mode": "random", "cardFormat": "classic" })).await;
     assert!(status == 409 && refused_for(&body, "not_host"), "{status} {body}");
-    // A new card format takes every Ready off and keeps the picks.
     ok_act(&t.app, &t.host, &code, "settings", json!({ "mode": "random", "cardFormat": "random" })).await;
     let seen = view(&t.app, &t.guest, &code).await;
     assert_eq!(seen["settings"]["cardFormat"], "random");

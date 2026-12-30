@@ -17,7 +17,6 @@ fn snapshot_lane_two(state: &GameState) -> Option<String> {
 mod r185_the_ais_seat_and_the_board_history_r419 {
     use super::*;
 
-    /// R185 redact drops the board history, so a snapshot's face-down trap never reaches the seat
     #[test]
     fn r185_redact_drops_the_board_history_so_a_snapshots_face_down_trap_never_reaches_the_seat() {
         let mut state = dealt_game("ai-board-history");

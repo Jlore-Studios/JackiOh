@@ -103,7 +103,6 @@ mod tests {
             assert_eq!(s.card(target.as_str()).damage, STARTING_ATTACK + ATTACK);
             assert_eq!(s.card(ID).damage, SELF_DAMAGE);
             assert_eq!(s.stats(ID).attack, STARTING_ATTACK + ATTACK);
-            // The second (Windfury) attack does it again from where it stands.
             s.attack(ID, target.as_str());
             assert_eq!(
                 s.card(target.as_str()).damage,
@@ -195,7 +194,6 @@ mod tests {
                 s.card_mut(ID).damage = 6;
                 s.play(FREEZE_RAY, json!({ "targets": pick::id(id.as_str()) }));
                 assert_eq!(s.card(ID).damage, 0);
-                // Frozen already, a second Freeze Ray lands again and heals it again.
                 s.card_mut(ID).damage = 5;
                 s.play(FREEZE_RAY, json!({ "targets": pick::id(id.as_str()) }));
                 assert_eq!(s.card(ID).damage, 0, "a re-freeze heals it too");

@@ -353,7 +353,6 @@ describe("R3016001 a card's equip and buy screen", () => {
     // The hover panel's button is gone, so the focus goes back to the card.
     expect(tile).toHaveFocus();
 
-    // From the fullscreen preview it opens over it, and Escape closes it alone.
     fireEvent.keyDown(tile, { key: "i" });
     // A pressed button takes the focus, as a browser's click gives it.
     const opener = within(screen.getByTestId(T.preview)).getByTestId(T.looksOpen);
@@ -470,7 +469,6 @@ describe("R3349000 a level bought on the Equip or buy screen reveals the card we
     expect(screen.getByTestId(G.name(0))).toHaveTextContent("Sketch full art");
     expect(screen.getByTestId(G.name(0))).toHaveTextContent("Epic");
     expect(unseenForCard(TOKEN, BIG_D)).toEqual([id]);
-    // The screen stays open under the reveal.
     expect(screen.getByTestId(T.looks)).toBeTruthy();
     // The reveal keeps the focus, so Enter and Space reach it and not the rung under it.
     expect(screen.getByTestId(G.scene).contains(document.activeElement)).toBe(true);
