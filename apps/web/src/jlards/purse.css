@@ -1,0 +1,145 @@
+/* A seat's Valor, Prophet, Buys and mana (Purse.tsx), in the place of the duel's crystals. */
+
+/* Two lines: the track over what the seat may spend, its mana large at the end. */
+.seat > .jl-purse {
+  display: inline-grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-2);
+}
+
+.jl-purse > .jl-valor {
+  grid-column: 1 / 3;
+}
+
+.jl-purse > .jl-mana {
+  grid-row: 1 / 3;
+  grid-column: 3;
+}
+
+.jl-valor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.jl-valor-track {
+  position: relative;
+  width: 120px;
+  height: 12px;
+  overflow: hidden;
+  border: 1px solid var(--pal-brass-600);
+  border-radius: var(--radius-pill);
+  background: var(--bg-sunken);
+}
+
+.jl-valor-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--pal-gold-300);
+}
+
+.jl-valor-mark {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-inline-start: calc(var(--space-1) / -2);
+  background: var(--pal-parchment);
+}
+
+.jl-valor-mark[data-reached="true"] {
+  background: var(--pal-wood-700);
+}
+
+.jl-valor-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--pal-gold-300);
+  font-weight: var(--weight-heavy);
+  font-variant-numeric: tabular-nums;
+}
+
+.jl-valor-count > small {
+  color: var(--text-dim);
+  font-size: var(--type-xs);
+  font-weight: var(--weight-regular);
+}
+
+.jl-mana {
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.jl-chip,
+.jl-mana {
+  display: inline-flex;
+  gap: var(--space-2);
+  font-weight: var(--weight-heavy);
+  font-variant-numeric: tabular-nums;
+}
+
+.jl-chip {
+  align-items: baseline;
+  line-height: max(1.1, var(--line-floor, 0));
+}
+
+.jl-chip > small,
+.jl-mana > small {
+  color: var(--text-dim);
+  font-size: var(--type-xs);
+  font-weight: var(--weight-regular);
+}
+
+.jl-chip[data-kind="prophet"] {
+  color: var(--pal-amethyst-300);
+}
+
+.jl-chip[data-kind="buys"] {
+  color: var(--pal-jade-400);
+}
+
+/* Narrower than the desktop: the goal is on the track's end, and the enemy's Buys wait for their turn. */
+@media (max-width: 1024px) {
+  .jl-valor-track {
+    width: 72px;
+  }
+
+  .jl-valor-count > small,
+  .seat-opponent .jl-chip[data-kind="buys"] {
+    display: none;
+  }
+}
+
+/* A phone: one line, so the seats grow by a line and no more. Your Buys are on the shop's button. */
+@media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  .seat > .jl-purse {
+    display: inline-flex;
+    gap: var(--space-4);
+    padding: 0;
+  }
+
+  .jl-valor-track {
+    width: 60px;
+    height: 10px;
+  }
+
+  .jl-purse > .jl-mana {
+    flex-direction: row;
+    align-items: baseline;
+  }
+
+  .jl-chip[data-kind="buys"] {
+    display: none;
+  }
+}
+
+/* A tablet: the hero's plate gives the purse its room beside the enemy's hand. */
+@media (min-width: 761px) and (max-width: 1024px) {
+  .board[data-shop] .hero {
+    --hero-w: calc(44px + 12ch + 50px);
+  }
+}

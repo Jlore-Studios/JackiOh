@@ -9,7 +9,7 @@
 
 import { memo, useCallback, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 
-import type { CardView, CreditView, GameEvent, GameEventType, LibraryView, PlayerId, PlayerView, Row } from "@jackioh/shared";
+import type { ActionBody, CardView, CreditView, GameEvent, GameEventType, LibraryView, PlayerId, PlayerView, Row } from "@jackioh/shared";
 
 import { animTestid } from "./animations.ts";
 import { changedAnimating, changedHighlight, sameButFor } from "./boardSlices.ts";
@@ -45,6 +45,9 @@ import SandSurface from "./SandSurface.tsx";
 import StarscapeMap from "./StarscapeMap.tsx";
 import { BurnNotice, PileNotice, noticesFrom, noticeTestid, type OverflowNotices } from "./OverflowNotices.tsx";
 import Zone from "./Zone.tsx";
+import { Purse } from "../jlards/Purse.tsx";
+import { DockedShop, ShopSheet } from "../jlards/Shop.tsx";
+import { useShopDocked } from "../jlards/useShopDocked.ts";
 import { hasFace, listedFace, namedFace } from "./faces.ts";
 import { gigaAnchorsOf, withoutGigaAnchors } from "./giga.ts";
 import GigaPlacement from "./GigaPlacement.tsx";
@@ -80,6 +83,9 @@ import "./table.css";
 import "./highlights.css";
 import "./inspectable.css";
 import "./arena/arena.css";
+
+const NOTHING: readonly ActionBody[] = [];
+const doNothing = (): void => undefined;
 
 /** Top to bottom in every lane column (BUILD M5-T1). */
 const FIELD_ROWS: readonly { side: Side; row: Row }[] = [
@@ -604,7 +610,11 @@ function SeatPlate({
           {aside}
         </div>
       )}
-      <ManaTray side={side} mana={seat.mana} credit={seat.credit} animating={animating} infinite={seat.infiniteMana === true} hindered={hinderedCrystals(seat)} />
+      {view.jlards === undefined ? (
+        <ManaTray side={side} mana={seat.mana} credit={seat.credit} animating={animating} infinite={seat.infiniteMana === true} hindered={hinderedCrystals(seat)} />
+      ) : (
+        <Purse view={view} jlards={view.jlards} side={side} animating={animating} />
+      )}
       {/* R1847000: the seat's starscape map, both seats' once its player has first traveled. */}
       {seat.starscape !== undefined && <StarscapeMap side={side} starscape={seat.starscape} />}
       <span className="piles">
@@ -861,18 +871,36 @@ export default function Board({
   // The menu is the seat's that opened it (a hotseat hand-over closes it); it and the shop are never open together.
   const [menuFor, setMenuFor] = useState<PlayerId | null>(null);
   const [marketOpen, setMarketOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
   const menuOpen = menuFor === view.viewer;
   const openMenu = useCallback(
     (open: boolean): void => {
       setMenuFor(open ? view.viewer : null);
-      if (open) setMarketOpen(false);
+      if (open) {
+        setMarketOpen(false);
+        setShopOpen(false);
+      }
     },
     [view.viewer],
   );
   const openMarket = useCallback((open: boolean): void => {
     setMarketOpen(open);
-    if (open) setMenuFor(null);
+    if (open) {
+      setMenuFor(null);
+      setShopOpen(false);
+    }
   }, []);
+  // Jlore Jlards' shop: beside the board where there is a sidebar, else a sheet a button of the bar opens. A replay
+  // reads it too, with nothing in `legal` to buy.
+  const shopDocked = useShopDocked();
+  const openShop = useCallback((open: boolean): void => {
+    setShopOpen(open);
+    if (open) {
+      setMenuFor(null);
+      setMarketOpen(false);
+    }
+  }, []);
+  const shop = view.jlards === undefined ? null : { view, jlards: view.jlards, legal: market?.legal ?? NOTHING, onAction: market?.onAction ?? doNothing };
   // R1297000: the playmat and backdrop the viewer's half wears; R1834004: and the other half, from its
   // seat's loadout. A default adds no attribute and no element. R1833000: an unowned pick of the
   // viewer's own draws as the default.
@@ -1001,6 +1029,7 @@ export default function Board({
           )}
         </>
       )}
+      {shop === null || shopDocked ? null : <ShopSheet {...shop} open={shopOpen} onOpenChange={openShop} />}
       {/* Phones only (board.css): the log's own place on the board is hidden there. */}
       <button
         type="button"
@@ -1060,6 +1089,7 @@ export default function Board({
         data-their-backdrop={theirBackdrop}
         data-drag={dragToPlay ? "on" : "off"}
         data-log={logOpen ? "open" : undefined}
+        data-shop={shop === null ? undefined : shopDocked ? "docked" : "sheet"}
         data-random-targets={view.randomTargets === true ? "" : undefined}
       >
         {backdrop === undefined ? null : <Backdrop field={backdrop} />}
@@ -1139,6 +1169,7 @@ export default function Board({
         ) : null}
 
         {transportBelow ? null : controlBar}
+        {shop !== null && shopDocked ? <DockedShop {...shop} /> : null}
 
         <Log view={view} revealed={logOpen} />
       </div>

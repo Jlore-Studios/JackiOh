@@ -388,6 +388,11 @@ export type MeResponse = {
    * page asks `GET /api/battlegrounds/constants`, a 404 while closed.
    */
   battlegroundsOpen?: boolean;
+  /**
+   * #10375: whether this server has Jlore Jlards open. Missing (an older server) means closed. A signed-out
+   * page asks `GET /api/jlards/constants`, a 404 while closed.
+   */
+  jlardsOpen?: boolean;
   /** R9256005: the live Battlegrounds game this profile still plays in, or null. */
   currentBattlegroundsGameId?: string | null;
   /** R9257000: whether this profile waits in Battlegrounds' ranked queue. Missing never ends a wait. */
@@ -430,6 +435,11 @@ export async function putProfileFace(token: string, change: { picture?: string; 
 
 export function getMe(token: string): Promise<MeResponse> {
   return apiRequest<MeResponse>("/api/auth/me", { token });
+}
+
+/** R10222003: has the server ask the Jlore Studios login whether this player has an address there by now. */
+export function checkJloreAddress(token: string): Promise<{ emailVerified: boolean }> {
+  return apiRequest<{ emailVerified: boolean }>("/api/jlore/address", { method: "POST", token, body: {} });
 }
 
 // Usernames (R1435, R1436). The server validates, normalizes and tags a name; the client saves exactly

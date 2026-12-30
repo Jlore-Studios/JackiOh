@@ -45,6 +45,7 @@ import { rankCaption } from "../rank/rank.ts";
 import RankCrest from "../rank/RankCrest.tsx";
 import StreakFlame from "../rank/StreakFlame.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
+import { jlorePage } from "../net/jlore.ts";
 import { loginPath, navigate, paths, replayPath, useSearch, wantsFacePicker, wardrobePath } from "../net/navigate.ts";
 import {
   clearSession,
@@ -59,7 +60,7 @@ import { Wordmark } from "./Wordmark.tsx";
 import TwoStepSettings from "../auth/TwoStepSettings.tsx";
 import LinkedAccounts from "../auth/LinkedAccounts.tsx";
 import { useSecondsUntil } from "../auth/cooldown.ts";
-import Username from "../auth/Username.tsx";
+import Username, { splitHandle } from "../auth/Username.tsx";
 import UsernameField, { nextChangeSentence } from "../auth/UsernameField.tsx";
 import { messageOf } from "../net/errors.ts";
 import { useCopied } from "../net/useCopied.ts";
@@ -80,6 +81,9 @@ import "../auth/tavern.css";
 import "./account.css";
 
 export const accountTestid = {
+  /** R10222005, R10222004: the Jlore Studios account's page, and that a deletion here leaves it. */
+  jlore: "account-jlore",
+  deleteKeeps: "account-delete-keeps",
   screen: "account-screen",
   /** #7863: the link to the account's bot tokens. */
   bots: "account-bots",
@@ -259,6 +263,7 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
   const [attempt, setAttempt] = useState(0);
   const search = useSearch();
   const section = accountSectionOf(search);
+  const [jloreAccount] = useState(() => jlorePage("account"));
   // R10043002: the picture and frame are picked in the wardrobe; an older link to the picker goes there.
   const wantsPicker = wantsFacePicker(search);
   useEffect(() => {
@@ -427,20 +432,26 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
                     {username !== undefined ? (
                       <AccountUsername token={token} own={username} canChange={me?.profile.status === "active"} />
                     ) : null}
-                    {/* R663: the email change, through the auth provider (it renders nothing signed out). */}
-                    <ChangeEmail />
-                    <p>
-                      <a
-                        href={loginPath({ mode: "forgot" })}
-                        data-testid={accountTestid.changePassword}
-                        onClick={followInApp(loginPath({ mode: "forgot" }))}
-                      >
-                        {t("Change password")}
-                      </a>
-                    </p>
+                    {jloreAccount !== null ? (
+                      <JloreAccount page={jloreAccount} />
+                    ) : (
+                      <>
+                        {/* R663: the email change, through the auth provider (it renders nothing signed out). */}
+                        <ChangeEmail />
+                        <p>
+                          <a
+                            href={loginPath({ mode: "forgot" })}
+                            data-testid={accountTestid.changePassword}
+                            onClick={followInApp(loginPath({ mode: "forgot" }))}
+                          >
+                            {t("Change password")}
+                          </a>
+                        </p>
+                      </>
+                    )}
                     {/* R665: an authenticator app for this account. */}
-                    <TwoStepSettings token={token} />
-                    <LinkedAccounts token={token} />
+                    <TwoStepSettings token={token} removeOnly={jloreAccount !== null} />
+                    {jloreAccount === null ? <LinkedAccounts token={token} /> : null}
                     {/* #7863: the account's bot tokens, while the Bot API is live. */}
                     {botApi && !pending ? (
                       <p>
@@ -806,8 +817,23 @@ function leaveDeletedAccount(): void {
   if (typeof window !== "undefined") window.location.assign(paths.landing);
 }
 
+/** R10222005: the ways in are kept at the Jlore Studios login, whose page leads back here. */
+function JloreAccount({ page }: { page: string }): ReactElement {
+  return (
+    <div>
+      <p>{t("Your name, email, password, and other ways to sign in are in your Jlore Studios account.")}</p>
+      <p>
+        <a href={page} data-testid={accountTestid.jlore}>
+          {t("Open your Jlore Studios account")}
+        </a>
+      </p>
+    </div>
+  );
+}
+
 /** "Delete my account", and the typed confirmation it opens. */
 function DeleteAccount({ token }: { token: string }): ReactElement {
+  const [jloreAccount] = useState(() => jlorePage("account"));
   const [asking, setAsking] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -858,7 +884,11 @@ function DeleteAccount({ token }: { token: string }): ReactElement {
           role="alertdialog"
           testid={accountTestid.deleteDialog}
           title={t("Delete your account?")}
-          description={t("This deletes your account for good and signs this device out. You can't undo it.")}
+          description={
+            jloreAccount === null
+              ? t("This deletes your account for good and signs this device out. You can't undo it.")
+              : t("This deletes everything you have in JackiOh for good and signs this device out. You can't undo it.")
+          }
           onClose={cancel}
           cancel={{ label: t("Cancel"), kind: "secondary", testid: accountTestid.deleteCancel }}
           actions={[
@@ -872,6 +902,12 @@ function DeleteAccount({ token }: { token: string }): ReactElement {
             },
           ]}
         >
+          {jloreAccount === null ? null : (
+            // R10222004
+            <p data-testid={accountTestid.deleteKeeps}>
+              {t("Your Jlore Studios account stays, with what you have on our other sites. You can delete it on its own page.")}
+            </p>
+          )}
           <form className="form-card account-delete__form" onSubmit={onConfirm} noValidate>
             <label htmlFor="account-delete-input">{t("Type {word} to confirm", { word: DELETE_CONFIRM_WORD })}</label>
             <input
@@ -903,7 +939,7 @@ function DeleteAccount({ token }: { token: string }): ReactElement {
 /**
  * R1435: the username and the way to change it, or during the cooldown when it next may. A save is
  * announced so the gate reads the account again. Only an active account may change it (the preview
- * and the save are `auth: "active"`).
+ * and the save are `auth: "active"`), and a player of the Jlore Studios login changes it there (R10222006).
  */
 function AccountUsername({
   token,
@@ -923,7 +959,7 @@ function AccountUsername({
       <p className="account-username__name" data-testid={accountTestid.username}>
         <Username name={own.name} />
       </p>
-      {!canChange ? null : waiting && nextChangeAt !== null ? (
+      {!canChange || splitHandle(own.name).handle !== null ? null : waiting && nextChangeAt !== null ? (
         <p data-testid={accountTestid.usernameCooldown}>{nextChangeSentence(nextChangeAt)}</p>
       ) : (
         <UsernameField
@@ -950,7 +986,7 @@ function AccountIdentity({
     <div className="account-identity">
       <p className="account-label">{t("Signed in as")}</p>
       <p data-testid={accountTestid.email} className="account-email">
-        {email ?? t("(no email on this account)")}
+        {email ?? (jlorePage("account") === null ? t("(no email on this account)") : t("your Jlore Studios account"))}
       </p>
       <p className="account-status" data-testid={accountTestid.status} data-status={status}>
         {statusWords(status)}

@@ -5,6 +5,7 @@
 pub mod amplify;
 pub mod copy;
 pub mod fake;
+pub mod jlore;
 pub mod kind;
 pub mod migrate;
 pub mod pg;

@@ -380,6 +380,11 @@ export function causeEntries(
   for (const entry of entries) {
     const from = offset;
     offset += entry.events.length;
+    // The end-of-turn draw of Jlore Jlards is its own motion: no card of it is held up as a cause.
+    if (entry.deal !== undefined) {
+      reads.push(null);
+      continue;
+    }
     if (entry.cast !== undefined) {
       const at = entry.events.findIndex((event) => event.type === "cardPlayed");
       const played = entry.events[at];

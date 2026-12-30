@@ -59,6 +59,12 @@ describe("R668 the practice game to resume, on the device", () => {
     }
   });
 
+  it("R10376000 a game of Jlore Jlards is kept by its choice alone, which names no card", () => {
+    const jlards: PracticeStartConfig = { ...CONFIG, deck: { kind: "jlards" } };
+    writePracticeResume(jlards);
+    expect(readPracticeResumeState()?.config ?? null).toEqual(jlards);
+  });
+
   it("R924000 a random deck's pick is kept, a game kept before the picker reads as it was, and a bad pick is malformed", () => {
     const picked: PracticeStartConfig = { ...CONFIG, deck: { kind: "random", leanSet: "Classic" } };
     writePracticeResume(picked);

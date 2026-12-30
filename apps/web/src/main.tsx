@@ -67,6 +67,7 @@ import { bootLocale } from "./net/addressLanguage.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
 import { useAccount, type Account } from "./net/gate.ts";
 import { useBattlegroundsOpen } from "./net/battlegroundsOpen.ts";
+import { useJlardsOpen } from "./net/jlardsOpen.ts";
 import { startLanguageOffer } from "./net/languageOffer.ts";
 import { battlegroundsGameOf, useQueueFollow, useWaiting } from "./net/liveGame.ts";
 import { adoptCoopLink, adoptRoomLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
@@ -87,6 +88,7 @@ import {
   usePathname,
   watchIdOf,
   isBattlegroundsPath,
+  isJlardsPath,
   isPuzzlesPath,
   isLivePath,
 } from "./net/navigate.ts";
@@ -125,6 +127,8 @@ const FxGalleryRoute = routeChunks.fxGallery?.Screen ?? null;
 const PuzzleDevRoute = routeChunks.puzzleDev?.Screen ?? null;
 const BattlegroundsDevRoute = routeChunks.battlegroundsDev?.Screen ?? null;
 const BattlegroundsRoutes = routeChunks.battlegrounds.Screen;
+const JlardsDevRoute = routeChunks.jlardsDev?.Screen ?? null;
+const JlardsRoutes = routeChunks.jlardsPractice.Screen;
 const DuosRoute = routeChunks.duos.Screen;
 const LobbyScreen = routeChunks.lobby.Screen;
 const ReplaysRoute = routeChunks.replays.Screen;
@@ -490,13 +494,14 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
 }
 
 
-/** `writeHead` on every move and language switch, and once the server says whether Battlegrounds is open (R9262000). */
+/** `writeHead` on every move and language switch, and once the server says whether Battlegrounds (R9262000) and Jlore Jlards are open. */
 function useDocumentHead(path: string): void {
   const locale = useLocale();
   const open = useBattlegroundsOpen();
+  const jlardsOpen = useJlardsOpen();
   useEffect(() => {
     writeHead(path);
-  }, [path, locale, open]);
+  }, [path, locale, open, jlardsOpen]);
 }
 
 export function App(): ReactElement {
@@ -816,6 +821,9 @@ export function App(): ReactElement {
       return <BattlegroundsRoutes key={path} path={path} signedIn={signedIn} Gated={Gated} EngineGate={EngineGate} NotFound={NotFound} />;
     }
 
+    // #10376: as Battlegrounds', a missing page while the server has the mode closed.
+    if (isJlardsPath(path)) return <JlardsRoutes key={path} path={path} EngineGate={EngineGate} NotFound={NotFound} />;
+
     if (path === paths.hotseat) {
       if (HotseatRoute === null) return <NotFound path={path} />;
       return (
@@ -837,6 +845,14 @@ export function App(): ReactElement {
       return (
         <EngineGate>
           <BattlegroundsDevRoute />
+        </EngineGate>
+      );
+    }
+    if (path === paths.jlardsDev) {
+      if (JlardsDevRoute === null) return <NotFound path={path} />;
+      return (
+        <EngineGate>
+          <JlardsDevRoute />
         </EngineGate>
       );
     }

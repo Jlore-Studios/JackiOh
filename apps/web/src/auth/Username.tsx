@@ -20,6 +20,12 @@ import "./username.css";
 
 const TAG = /^[0-9]+$/;
 
+/** R10222006: a player of the Jlore Studios login shows as `Max @max_g`, and no other name holds an `@`. */
+export function splitHandle(name: string): { shown: string; handle: string | null } {
+  const at = name.lastIndexOf(" @");
+  return at <= 0 ? { shown: name, handle: null } : { shown: name.slice(0, at), handle: name.slice(at + 1) };
+}
+
 export function splitUsername(name: string): { base: string; tag: string | null } {
   const at = name.lastIndexOf("#");
   if (at <= 0 || !TAG.test(name.slice(at + 1))) return { base: name, tag: null };
@@ -28,7 +34,8 @@ export function splitUsername(name: string): { base: string; tag: string | null 
 
 export default function Username({ name }: { name: string | undefined }): ReactElement | null {
   if (typeof name !== "string") return null;
-  const { base, tag } = splitUsername(name);
+  const { shown, handle } = splitHandle(name);
+  const { base, tag } = handle === null ? splitUsername(name) : { base: shown, tag: null };
   return (
     <BadgeBubble note={name}>
       <bdi className="username" dir="ltr" title={name}>
@@ -36,6 +43,7 @@ export default function Username({ name }: { name: string | undefined }): ReactE
           {base}
         </bdi>
         {tag === null ? null : <span className="username__tag">#{tag}</span>}
+        {handle === null ? null : <span className="username__handle"> {handle}</span>}
       </bdi>
     </BadgeBubble>
   );
