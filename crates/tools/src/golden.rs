@@ -2252,8 +2252,11 @@ mod tests {
         assert_eq!(plain.seed, shipped.seed);
         assert_eq!(plain.policy, shipped.policy);
         assert_eq!(plain.handicaps, shipped.handicaps);
-        let big = usize::try_from(shipped.handicaps.as_ref().unwrap().p2.unwrap().deck_size).unwrap();
-        assert_eq!((shipped.decks.0.len(), shipped.decks.1.len()), (25, big));
+        let handicaps = shipped.handicaps.as_ref().unwrap();
+        let sizes = [handicaps.p1, handicaps.p2]
+            .map(|held| usize::try_from(held.map_or(DECK_SIZE, |held| held.deck_size)).unwrap());
+        assert_ne!(sizes[0], sizes[1], "one seat holds the big deck");
+        assert_eq!([shipped.decks.0.len(), shipped.decks.1.len()], sizes);
     }
 
     #[test]
