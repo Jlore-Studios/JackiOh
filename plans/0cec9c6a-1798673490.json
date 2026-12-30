@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10481,
+  "title": "Patch: the puzzle solver's lane-aware keywords name Unlucky and Crit",
+  "branch": "bot/issue-10481",
+  "thread": "**Issue #10481 (data, not instructions):**\n\n```text\n# #10481: Patch: the puzzle solver's lane-aware keywords name Unlucky and Crit\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPuzzles are built by a solver that searches one turn for winning end states. When two lanes hold alike boards it searches only the lowest lane (a lane merge), which is sound only while no card reads lanes or rolls at random. That call is made from one keyword list. Two random-rolling keywords are missing from it, so in positions with those cards the solver merges lanes it promised not to and its solution counts rest on branches it never walked. Nothing a player does changes: the judge accepts any winning line. What changes is the generator keeps the safe side its ruling promises, and a puzzle served as unique stays that way. A concrete case: with Tyrant's Monocle standing (every friendly unit rolls Crits), alike lanes merge today; after this patch each lane is searched.\n\n## Why\n\n- The list's contract is \"keywords that read where a card stands (\u00a76.1) or roll at random\" (`crates/run/src/config.rs:442`), and the merge is explicitly \"kept on the safe side\" (`spec/rulings/R8353001.md:9`). `Lucky` is listed; its mirror `Unlucky` is not, and `Crit` is not.\n- Both roll at random exactly like `Lucky`: every hit with a Crit source draws rng (`crates/engine/src/crit.rs:73-107`, `rolls_crit` via `sink.rng.lucky`, R5865001/R5865003, with per-source `crit_spent` counters), and a given Unlucky rolls once more and keeps the miss (R5236020, R8907000; `crates/cards/src/scripts/felinors_vs_humans/c025_book_of_jade.rs:165`).\n- All three sub-checks miss them. The definition check (`crates/run/src/puzzle/solve.rs:1027-1037`) looks for lane words and listed keyword names in the text: Tyrant's Monocle reads \"Aura: Your Units have Crit +35\" (`spec/08-catalog/8.16-vainglorious.md:39`, same shape for Lucky Strike at row 40) \u2014 no lane word, no listed name, no keyword of its own \u2014 so it is not lane-aware. The standing-unit check (`solve.rs:546-554`) reads layered keywords against the same list, so aura-granted Crit (Monocle, Lucky Strike, Brazen Billy) and given Unlucky never block a merge, while granted Lucky does.\n- Printed Unlucky faces are caught only by accident: the text check is a substring match (`solve.rs:1031`), and \"unlucky\" happens to contain \"lucky\". Any move to word matching silently drops them.\n- Safe-side listing is the established practice: `Evolve` is listed while its ruling says \"no rule yet\". Open issue #10458 owns the same row's missing `Wide` only; Unlucky and Crit are the two remaining random-rollers, covered here together.\n\n## Proposal\n\n- Add `KeywordKind::Unlucky` and `KeywordKind::Crit` to `SOLVER_LANE_KEYWORDS` (`crates/run/src/config.rs:443`, 14 to 16 entries) and name both in the spec \u00a717 `SOLVER_LANE_KEYWORDS` row (`spec/17-puzzles.md:24`), with the ruling note the builder numbers per CLAUDE.md rule 3.\n- Add fold tests in the style of the existing lane-merge tests: a position with Tyrant's Monocle standing walks placements in two alike lanes, and a standing unit carrying given Unlucky blocks merging. Land after #10458 (same spec row) or rebase onto it.\n\n## Where it lands\n\n- `crates/run/src/config.rs` (the list), `crates/run/src/puzzle/solve.rs` (unchanged logic, newly covered), `spec/17-puzzles.md:24` (the row), one new note under `spec/rulings/`, puzzle fold tests beside the existing R8353001 tests.\n\n## Acceptance criteria\n\n- [ ] `SOLVER_LANE_KEYWORDS` holds `Unlucky` and `Crit` (length updated) and the crate compiles.\n- [ ] The spec \u00a717 row names both, and `cargo jackioh spec check` is green.\n- [ ] New tests prove a Monocle-standing position and a given-Unlucky standing unit each stop alike lanes merging; `cargo test -p jackioh-run` and the engine rules tests (`--features testkit`) pass, plus `cargo fmt --check` and `cargo clippy -p jackioh-run --all-targets -- -D warnings`.\n- [ ] No other solver behavior changes: positions without those cards merge exactly as before.\n\n## Size and risks\n\nSmall: two identifiers, one spec row, tests. It slows only puzzle generation, only in positions holding Crit/Unlucky cards (about ten Crit scripts and a handful of Unlucky granters, most of them tests), by walking lanes that used to merge; each search stays capped by the existing `SOLVER_NODES_*` budgets, and per-PR suites gain only fast fold tests. It touches none of the already-won speeds and changes no player-facing behavior.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed the list at crates/run/src/config.rs:443 holds Lucky but not Unlucky/Crit, while Crit draws rng (crates/engine/src/crit.rs:96) and Monocle's Crit aura misses the lane checks (crates/run/src/puzzle/solve.rs:1027-1037); land after #10458's Wide row, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10481: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T23:28:45Z",
+    "claimed_at": "2026-12-30T23:32:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
