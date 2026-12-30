@@ -156,7 +156,7 @@ describe("#1663 the pack object", () => {
     expect(sheet, "the ring wears the pack's accent").toMatch(/\.pack-object__ring\s*\{[^}]*var\(--pack-accent\)/);
     expect(sheet, "the ring swells while tearing").toContain('.pack-object[data-state="tearing"] .pack-object__ring');
     expect(sheet, "the ring swells past the pack").toContain("pack-object-ring");
-    expect(sheet, "the swell reads bigger, past twice").toContain("scale(2)");
+    expect(Number(/--pack-swell-full:\s*([\d.]+)/.exec(sheet)?.[1]), "the swell reads bigger, past twice").toBeGreaterThan(2);
     expect(sheet, "reduced motion holds the tracked strain still").toContain(
       '.pack-object[data-motion="reduce"] .pack-object__wrap',
     );
@@ -164,6 +164,24 @@ describe("#1663 the pack object", () => {
     rerender(<PackObject pack="Stinkyscape" size="scene" state="tracking" tearProgress={0.5} testid={ID} />);
     expect(object().querySelector(".pack-object__ring"), "the ring rides along before the commit").not.toBeNull();
     expect(readSheet("pack-object.css")).toContain('.pack-object[data-state="tracking"] .pack-object__wrap');
+  });
+
+  it("R10190000 the swell starts from the finger's strain and a late answer finds it still swollen", () => {
+    render(<PackObject pack="Core" size="scene" state="tearing" tearFrom={0.6} testid={ID} />);
+    expect(object().style.getPropertyValue("--tear-from")).toBe("0.6");
+    const sheet = readSheet("pack-object.css");
+    const frames = (name: string): string => {
+      const open = sheet.indexOf("{", sheet.indexOf(`@keyframes ${name}`));
+      return sheet.slice(open, closingBrace(sheet, open));
+    };
+    // The strain a finger reaches and the one the swell starts at are one formula over one pair of numbers.
+    expect(sheet).toContain("scale(calc(1 + var(--tear-progress, 0) * var(--pack-strain)))");
+    expect(sheet).toContain("--pack-swell-from: calc(1 + var(--tear-from, 0) * var(--pack-strain))");
+    expect(frames("pack-object-swell")).toMatch(
+      /from\s*\{\s*transform: scale\(var\(--pack-swell-from\)\) rotate\(calc\(var\(--tear-from, 0\) \* var\(--pack-strain-turn\)\)\)/,
+    );
+    expect(frames("pack-object-swell")).toMatch(/to\s*\{\s*transform: scale\(var\(--pack-swell-full\)\) rotate\(0deg\)/);
+    expect(frames("pack-object-shiver").match(/scale\(var\(--pack-swell-full\)\)/g), "both ends of the shiver").toHaveLength(2);
   });
 
   it("R5572000 the seam glows only when a best rarity is given", () => {

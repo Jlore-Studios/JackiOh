@@ -222,6 +222,14 @@
   box-shadow: 0 0 1.5rem var(--pack-glow, var(--pack-accent));
   transform-origin: 50% 70%;
   transition: transform 80ms ease-out;
+
+  /* R10190000: the swell's full size, how much of it the finger's tear strains to, where a committed tear's swell
+     starts (the finger's strain at the commit, `--tear-from`), and what it has left to grow. */
+  --pack-swell-full: 2.1;
+  --pack-strain: 0.6;
+  --pack-strain-turn: -3deg;
+  --pack-swell-from: calc(1 + var(--tear-from, 0) * var(--pack-strain));
+  --pack-swell-left: calc(var(--pack-swell-full) - var(--pack-swell-from));
 }
 
 /* R10190000: the set-colored shock ring, swelling past the pack as it tears. */
@@ -365,7 +373,9 @@
 
 /* R10190000: the tracked crimp strains the pack under the finger, swelling toward the burst. */
 .pack-object[data-state="tracking"] .pack-object__wrap {
-  transform: scale(calc(1 + var(--tear-progress, 0) * 0.6)) rotate(calc(var(--tear-progress, 0) * -3deg));
+  transform: scale(calc(1 + var(--tear-progress, 0) * var(--pack-strain)))
+    rotate(calc(var(--tear-progress, 0) * var(--pack-strain-turn)));
+  transition: none;
 }
 
 .pack-object[data-state="tearing"] .pack-object__wrap {
@@ -401,35 +411,36 @@
 
 /* ---------------------------------------------------------------------------------- motion --- */
 
+/* R10190000: a torn pack waiting on a late answer keeps the size its swell ended at. */
 @keyframes pack-object-shiver {
   from {
-    transform: translateX(calc(var(--pack-shiver-px) * -1px));
+    transform: translateX(calc(var(--pack-shiver-px) * -1px)) scale(var(--pack-swell-full));
   }
 
   to {
-    transform: translateX(calc(var(--pack-shiver-px) * 1px));
+    transform: translateX(calc(var(--pack-shiver-px) * 1px)) scale(var(--pack-swell-full));
   }
 }
 
 @keyframes pack-object-swell {
   from {
-    transform: scale(1) rotate(0deg);
+    transform: scale(var(--pack-swell-from)) rotate(calc(var(--tear-from, 0) * var(--pack-strain-turn)));
   }
 
   30% {
-    transform: scale(1.3) rotate(-5deg);
+    transform: scale(calc(var(--pack-swell-from) + var(--pack-swell-left) * 0.27)) rotate(-5deg);
   }
 
   55% {
-    transform: scale(1.75) rotate(4deg);
+    transform: scale(calc(var(--pack-swell-from) + var(--pack-swell-left) * 0.68)) rotate(4deg);
   }
 
   75% {
-    transform: scale(2) rotate(-2deg);
+    transform: scale(calc(var(--pack-swell-from) + var(--pack-swell-left) * 0.91)) rotate(-2deg);
   }
 
   to {
-    transform: scale(2.1) rotate(0deg);
+    transform: scale(var(--pack-swell-full)) rotate(0deg);
   }
 }
 

@@ -216,7 +216,9 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
   const domRef = useRef<HTMLDivElement | null>(null);
 
   // R10190000: the sealed tear plays through the packs' own burst builder, on the same director the
-  // shop's scene mounts, so both tears burst alike; the instant path mounts none and plays nothing.
+  // shop's scene mounts, so both tears burst alike; the instant path mounts none and plays nothing. Its layer is
+  // mounted exactly while `instant` is false, whatever the stage: the burst flies on over the cards it uncovers, and
+  // turning effects on over an open pack finds the canvas.
   useLayoutEffect(() => {
     if (instant) return undefined;
     const surface = createSurface(canvasRef.current!);
@@ -256,6 +258,13 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
     });
   };
   const skip = hasSkipPassive(run, content);
+  // Keyed, so React keeps the one canvas from the tear to the cards.
+  const fxLayer = instant ? null : (
+    <div key="fx" className="fx-layer dungeon-run-pack-fx" data-fx="on" aria-hidden="true">
+      <canvas ref={canvasRef} className="fx-canvas" />
+      <div ref={domRef} className="fx-dom" />
+    </div>
+  );
   // The run already decided the cards, so this is its own tear, not the server-driven `PackScene`: the look
   // tears for `PACK_TEAR_MS`, then reveals the cards face up.
   if (stage !== "open") {
@@ -269,7 +278,7 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
           onClick={() => {
             setStage("tearing");
             director.current?.play(
-              packBurstCues(opened?.pack ?? DUNGEON_FILTER_PACK, dungeonMapTestid.packTearObject, intensity),
+              packBurstCues(opened?.pack ?? DUNGEON_FILTER_PACK, dungeonMapTestid.packTearObject, intensity, PACK_TEAR_MS),
             );
           }}
         >
@@ -286,12 +295,7 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
           </PackObject>
           {opened?.boss === true ? <span className="dungeon-run-pack-tear__boss">{t("Boss")}</span> : null}
         </button>
-        {instant ? null : (
-          <div className="fx-layer dungeon-run-pack-fx" data-fx="on" aria-hidden="true">
-            <canvas ref={canvasRef} className="fx-canvas" />
-            <div ref={domRef} className="fx-dom" />
-          </div>
-        )}
+        {fxLayer}
       </section>
     );
   }
@@ -342,6 +346,7 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
           </button>
         ) : null}
       </FinishRow>
+      {fxLayer}
     </section>
   );
 }

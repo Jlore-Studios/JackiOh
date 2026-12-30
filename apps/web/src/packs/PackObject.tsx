@@ -21,6 +21,7 @@ import {
   PACK_TEARGLOW_SWEEP_MS,
   PACK_TILT_DEG,
   packName,
+  packWrapTestid,
 } from "./packs.ts";
 import "./pack-object.css";
 
@@ -32,6 +33,8 @@ export type PackObjectProps = {
   state?: PackObjectState;
   tearProgress?: number;
   tearDurationMs?: number;
+  /** R10190000: how far the finger had torn (0 to 1) when the tear committed: the swell goes on from there. */
+  tearFrom?: number;
   testid?: string;
   children?: ReactNode;
   /** R5572000: the pack's best rarity once the server has answered, lighting the torn seam; null before, dark. */
@@ -101,6 +104,7 @@ export default function PackObject({
   state = "idle",
   tearProgress,
   tearDurationMs = PACK_TEAR_MS,
+  tearFrom = 0,
   testid,
   children,
   glow = null,
@@ -126,6 +130,7 @@ export default function PackObject({
   const defaultProgress = state === "tearing" || state === "waiting" || state === "open" ? 1 : 0;
   const style = {
     "--tear-progress": clamp01(tearProgress ?? defaultProgress),
+    "--tear-from": clamp01(tearFrom),
     "--pack-tear-ms": `${String(tearDurationMs)}ms`,
     "--pack-tear-spring-ms": `${String(PACK_TEAR_SPRING_MS)}ms`,
     "--pack-shiver-ms": `${String(PACK_TEAR_SHIVER_MS)}ms`,
@@ -151,7 +156,7 @@ export default function PackObject({
       onPointerCancel={rest}
     >
       <span className="pack-object__tilt">
-        <span className="pack-object__wrap">
+        <span className="pack-object__wrap" data-testid={testid === undefined ? undefined : packWrapTestid(testid)}>
           <span className="pack-object__face">
             <img className="pack-object__emblem" src={emblemOf(pack)} alt="" aria-hidden="true" draggable={false} decoding="async" data-testid={part("emblem")} />
             <span className="pack-object__name" data-testid={part("name")}>

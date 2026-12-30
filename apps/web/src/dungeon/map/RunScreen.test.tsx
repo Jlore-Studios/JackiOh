@@ -22,7 +22,7 @@ import { resetFxSettingsForTests, setFxSettings } from "../../fx/settings.ts";
 import { formatNumber, resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
 import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import type { StatusLine } from "../../statusLine.ts";
-import { PACK_BURST_BY_PACK, PACK_TEAR_MS } from "../../packs/packs.ts";
+import { PACK_BURST_BY_PACK, PACK_TEAR_MS, packWrapTestid } from "../../packs/packs.ts";
 import { navTestid } from "../../routes/nav.tsx";
 import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts";
 import { TOAST_CLEAR_BOTTOM, windowToastStack } from "../../toast/stack.ts";
@@ -1066,9 +1066,37 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     for (const cue of bursts) {
       expect(cue.kind).toBe("burst");
       if (cue.kind !== "burst") continue;
-      expect(cue.at).toEqual({ kind: "testid", testid: dungeonMapTestid.packTearObject });
-      expect(cue.spread, "thrown past the pack's edges").toBe("area");
+      expect(cue.at).toEqual({ kind: "testid", testid: packWrapTestid(dungeonMapTestid.packTearObject) });
+      expect(cue.spread, "thrown past the pack's edges").toBe("ring");
     }
+    expect(screen.getByTestId(packWrapTestid(dungeonMapTestid.packTearObject))).toBeInTheDocument();
+    const canvas = document.querySelector(".dungeon-run-pack-fx canvas");
+    expect(canvas).not.toBeNull();
+    flush(() => {
+      vi.advanceTimersByTime(PACK_TEAR_MS);
+    });
+    expect(screen.queryByTestId(dungeonMapTestid.packTear)).not.toBeInTheDocument();
+    expect(document.querySelector(".dungeon-run-pack-fx canvas"), "the burst flies on over the cards").toBe(canvas);
+  });
+
+  it("R10190000 turning effects back on over an open pack keeps the cards on screen", () => {
+    writeSettings({ reduceMotion: true });
+    render(
+      <RunScreen dungeon={fakeDungeon(runWith({ phase: "pack", cards: ["core-001", "core-002"], keep: 1 })).dungeon} />,
+    );
+    const shown = (): HTMLElement => screen.getByTestId(dungeonMapTestid.packCard("core-002"));
+    expect(shown()).toBeInTheDocument();
+    flush(() => {
+      writeSettings({ reduceMotion: false });
+    });
+    expect(shown(), "motion turned back on").toBeInTheDocument();
+    flush(() => {
+      setFxSettings({ intensity: "off" });
+    });
+    flush(() => {
+      setFxSettings({ intensity: "normal" });
+    });
+    expect(shown(), "effects off and on again").toBeInTheDocument();
   });
 
   it("R10190000 the instant path plays no burst", () => {
