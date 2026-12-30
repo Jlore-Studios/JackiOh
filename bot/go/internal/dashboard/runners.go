@@ -49,6 +49,7 @@ var RunnerRows = 25
 // Workflows is what each workflow is for, by file. One added without a line here fails `bot
 // selftest` (test_dashboard.RunnersTests).
 var Workflows = map[string]string{
+	"ai-decline.yml":    "daily: the AI against its last release, and an issue when it got worse",
 	"battlegrounds.yml": "daily: three jobs of Battlegrounds lobbies played by bots, and one issue of what is broken",
 	"bot-broke.yml": "after a bot-night run ends red, and hourly for any workflow GitHub could not start: " +
 		"one issue for a person, or a comment on it",
@@ -90,6 +91,7 @@ var Workflows = map[string]string{
 	"squishy-run.yml":        "Squishy: gate, plan, `work` on its own Claude account, deliver",
 	"super.yml":              "the daily super run, on staging: 10,000 fuzz seeds, the full gates, every e2e spec, the db",
 	"sweep.yml":              "sweeps the shadow bans again when the AI's generation moves",
+	"translations.yml":       "weekly: an issue for the night bot per language with missing or outdated words",
 	"triage.yml":             "labels each new issue and pull request from fixed rules",
 	"voice.yml":              "renders a branch's voice lines (macOS `say`, Windows SAPI), checked on Linux",
 	"winrates-refresh.yml":   "daily: the Tech decks' win-rate table, once a patch",

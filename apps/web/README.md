@@ -526,6 +526,12 @@ the card's hand slot is unseen (`data-draw-reveal`) until it lands, and a press,
 slot, ends it at once (no key does, R2126000). Several
 draws fan out, `DRAW_REVEAL_FAN_SHARE` of a card apart.
 
+**A chain of effects reads as its cause, then its effects** (R8519000–R8519004). `Game.tsx` hands the runner each new event's cause
+(`view.causes`), and `game/causes.ts` works out from them which card each entry answers, how deep it nests and how long its beat holds;
+the runner (`game/animations.ts`) plays the beats as entries of their own, with no events, so whatever listens to it must accept one.
+`game/CauseMarks.tsx` outlines the cause and its targets, `showcase/CardShowcase.tsx` holds up a cause the board has no place for, and
+`fx/motifs/causeLink.ts` draws the links, which alone go with the effects off or under reduced motion. The constants are in `causes.ts`.
+
 **A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
 account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
 times at most, still "Joining the match…"; `match-refused` shows once it does not.
@@ -1190,7 +1196,10 @@ packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, �
                         held pack forward; Reduce motion keeps the answer-gated instant path; the best rarity tints the glow only from the
                         tear, cards turn one at a time (Epic and above on a hold), and the scene keeps its
                         stinger and fx per rarity, skip-all, batch opening and a new cosmetic's Equip
-                        (R1955000); the server decided every slot before anything animates (`packs.ts` holds the
+                        (R1955000); a Rare turned by hand charges and cools from white-hot over
+                        `PACK_RARE_TURN_MS`, a new card keeps its outline, an Open all lands as a
+                        heap before its haul, and every back grows under the pointer (R10191000);
+                        the server decided every slot before anything animates (`packs.ts` holds the
                         pure model and the test ids, `fixtures.ts` the fixture responses, `packs.css` the look)
 shop/                   #1309: spending what the economy pays, on /shop (R1580000) beside the opening
                         (`Shop.tsx`, `TokenPicker.tsx`, `CosmeticPacks.tsx`, imported by
@@ -1993,7 +2002,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` is on (R9602000), and `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `vi`, `tr` and `fr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000) and `id` are on, and `pt-BR`, `zh-TW`, `ko`, `th`, `vi`, `tr` and `fr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.

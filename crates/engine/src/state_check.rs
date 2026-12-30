@@ -1039,9 +1039,7 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             via,
         });
         // R8517000: a death answers what doomed it (a lethal hit, a Destroy mark's list).
-        let doomed = crate::causes::doomed_by(sink, &card.unit.id);
-        crate::causes::anchor_last(sink, doomed);
-        crate::causes::forget_doomed(sink, &card.unit.id);
+        crate::causes::anchor_death(sink, &card.unit.id);
         // R4589000: the Unit deaths the Recursion cards read back.
         if let Some(died) = sink.events.last().cloned()
             && crate::query::is_unit_death(sink.state, &died)

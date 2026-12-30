@@ -621,7 +621,10 @@ async fn r9259000_a_ranked_game_counts_and_pays_its_people_in_the_write_that_end
         .map(|((_, _, id), _)| id.as_str())
         .collect();
     assert_eq!(counted, units, "the Units of the final warband, each once");
-    let taken: i64 = own.seen.values().map(|seen| i64::from(seen.picks)).sum();
+    // A token traded into the shop and bought back is in `seen`, and in no total (R9259001).
+    let token = |id: &String| content().units.get(id).is_some_and(|unit| unit.token);
+    let taken: i64 =
+        own.seen.iter().filter(|(id, _)| !token(id)).map(|(_, seen)| i64::from(seen.picks)).sum();
     assert_eq!(bg.totals.values().map(|total| total.picks).sum::<i64>(), taken);
     let augments: i64 =
         bg.totals.values().filter(|total| total.kind == BgStatKind::Augment).map(|total| total.picks).sum();
