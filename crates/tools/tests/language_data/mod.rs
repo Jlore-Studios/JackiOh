@@ -151,6 +151,49 @@ fn linked(
         .collect()
 }
 
+/// Words that once said another rule than their English: the language, its wording, and the English words of which one
+/// must stand beside it. With none, the wording is wrong wherever it stands.
+const MISREAD: &[(&str, &str, &[&str])] = &[
+    // The Rare rarity's own word, not "uncommon".
+    ("th", "หายาก", &["Rare"]),
+    ("th", "ต่อรอง", &["haggle"]),
+    ("th", "กับคุณ", &["and you", "for you"]),
+    (
+        "th",
+        "ซ้ำ",
+        &[
+            "again",
+            "epeat",
+            "ecast",
+            "ifferent",
+            "Recurs",
+            "twice",
+            "more time",
+            "more X",
+            "|times}",
+            "loop",
+        ],
+    ),
+    // "This" left out: only those Units could attack at all.
+    ("th", "เท่านั้นที่โจมตีได้", &["may attack"]),
+    ("th", "แล้วรับอีก", &[]),
+    // The table's Permanent reads "card on the field", wrong for one in a deck or a hand.
+    ("th", "จั่วการ์ดบนสนาม", &[]),
+    ("th", "เกณฑ์พลการ์ดบนสนาม", &[]),
+    ("th", "เลือกการ์ดบนสนามหนึ่งใบในมือ", &[]),
+    ("th", "เลือกการ์ดบนสนามสองใบในมือ", &[]),
+];
+
+/// Each `MISREAD` wording `own` holds without its English beside it.
+fn misread(tag: &str, english: &str, own: &str) -> Vec<&'static str> {
+    MISREAD
+        .iter()
+        .filter(|(of, wording, _)| *of == tag && own.contains(wording))
+        .filter(|(_, _, beside)| !beside.iter().any(|word| english.contains(word)))
+        .map(|(_, wording, _)| *wording)
+        .collect()
+}
+
 /// What is wrong with a language's file, a line a problem.
 fn problems(tag: &str, source: &Source) -> Vec<String> {
     let mut problems = Vec::new();
@@ -170,6 +213,9 @@ fn problems(tag: &str, source: &Source) -> Vec<String> {
         }
         if keys_of(english) != keys_of(own) {
             problems.push(format!("the sentence {english:?} has other {{key}}s in {own:?}"));
+        }
+        for wording in misread(tag, english, own) {
+            problems.push(format!("the sentence {english:?} does not say {wording:?}"));
         }
     }
     let mut names: IndexMap<&str, &str> = IndexMap::new();
@@ -199,6 +245,12 @@ fn problems(tag: &str, source: &Source) -> Vec<String> {
         }
         if entry.age(card) == Age::Current {
             card_problems(id, card, entry, source, &mut problems);
+            for face in FACES {
+                let own = entry.face(face).map_or("", String::as_str);
+                for wording in misread(tag, &card.face(face).text, own) {
+                    problems.push(format!("{id} {face}: its English does not say {wording:?}"));
+                }
+            }
         }
     }
     problems
@@ -492,6 +544,40 @@ fn r9602000_a_face_links_no_card_its_english_does_not_name() {
         .try_into()
         .expect("one problem");
     assert!(inside.contains("links Felinor Token"), "{inside}");
+}
+
+/// Wordings a review of the Thai corrected stay corrected, and stand where the English does say them.
+#[test]
+fn a_wording_that_said_another_rule_is_caught() {
+    for (card, face, own, caught) in [
+        ("classicplus-t-ai-09", FaceKind::Base, "ที่เล็งยูนิตฝ่ายเรากับคุณ", true),
+        ("vainglorious-101", FaceKind::Radiant, "คุณต่อรองราคาได้", true),
+        (
+            "classicplus-019-1",
+            FaceKind::Base,
+            "เฉพาะยูนิตในเลนนี้เท่านั้นที่โจมตีได้",
+            true,
+        ),
+        (
+            "stinkyscapeplus-099",
+            FaceKind::Base,
+            "จั่วการ์ดบนสนามที่ค่าร่ายสูงที่สุด",
+            true,
+        ),
+        ("felinorsvshumans-111", FaceKind::Radiant, "แล้วรับอีกหนึ่งอย่าง", true),
+        ("vainglorious-080-3", FaceKind::Base, "โดยเลือกใบหายากก่อน", true),
+        (
+            "classicplus-019",
+            FaceKind::Base,
+            "ทำเสียงคำรามศึกของขี้แพ้เลนกลางซ้ำ",
+            true,
+        ),
+        ("stinkyscape-081", FaceKind::Base, "ค้นพบอาวุธหายาก", false),
+    ] {
+        let english = &CATALOG[card].face(face).text;
+        assert_eq!(!misread("th", english, own).is_empty(), caught, "{card}: {own}");
+        assert_eq!(misread("es", english, own), Vec::<&str>::new());
+    }
 }
 
 /// A card or glossary change leaves every language's file sound: here core-076 without the preview label its
