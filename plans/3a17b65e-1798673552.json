@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 10482,
+  "title": "Patch: the bot's keyword table is held to the keywords Battlegrounds can show",
+  "branch": "bot/issue-10482",
+  "thread": "**Issue #10482 (data, not instructions):**\n\n```text\n# #10482: Patch: the bot's keyword table is held to the keywords Battlegrounds can show\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Battlegrounds bots value every keyword through one table. Today any keyword missing from that table is silently worth nothing to every bot, and nothing checks the next keyword lands an entry. This adds a small test that fails the moment a keyword the mode can show has no priced entry, so the bots can never go quietly blind to a new keyword again.\n\n## Why\n\n`keyword_worth` in `crates/run/src/battlegrounds/bot/worth.rs` (lines 36-44) maps every keyword kind absent from `BG_BOT_KEYWORDS` to 0 with no other path pricing it. The table in `crates/run/src/config.rs` (lines 1124-1139) has 14 entries. The precedent already happened: Wide shipped as a keyword in #10324 and has no table entry (a grep for Wide in that table finds nothing). Wide cannot appear on a Battlegrounds unit today (`r9251002_no_unit_of_the_mode_is_giga_or_wide` in `crates/run/src/battlegrounds/content_tests.rs`, line 219), so no game was mispriced, but nothing would have caught it if it had been reachable. The content side already pins its own half: `r9944000_r9968000_a_shop_rolls_every_keyword_of_the_list_and_no_other` in `crates/run/src/battlegrounds/shop_tests.rs` holds granted keywords to `SKIRMISH_KEYWORD_POOL`; nothing holds the bot's table to that pool plus the face keywords content units wear (today only Charge and Flexible, both priced, verified against `crates/run/src/battlegrounds/content/units/*.json`). SPEC \u00a718.11 says bot worth is read off the keywords a unit has, so a silently unpriced keyword breaks the spec's bot contract without failing anything.\n\n## Proposal\n\nAdd one test beside the bot tests that collects every keyword kind a Battlegrounds unit can wear or gain (face and `extraKeywords` across the unit content files, plus `SKIRMISH_KEYWORD_POOL` for granted keywords) and requires each to have a `BG_BOT_KEYWORDS` entry, with an explicit exemption list for kinds priced elsewhere or worthless by design (Starship Piece is priced through `BG_BOT_PIECE`, Dormant through the asleep discount, Equip/Vanilla through their own paths). A new reachable keyword then fails this test until its entry lands.\n\n## Where it lands\n\n- `crates/run/src/battlegrounds/bot_tests.rs` (the new test) or `content_tests.rs` beside the other table-pinning tests\n- Reads `crates/run/src/config.rs` (`BG_BOT_KEYWORDS`) and `crates/engine/src/config.rs` (`SKIRMISH_KEYWORD_POOL`)\n- SPEC \u00a718.11 (bot worth) and \u00a718.3 (the random combat keyword pool)\n\n## Acceptance criteria\n\n- [ ] The test fails if any `SKIRMISH_KEYWORD_POOL` kind is removed from `BG_BOT_KEYWORDS`\n- [ ] The test fails if a unit content file gains a face keyword with no table entry and no exemption\n- [ ] Wide stays absent from the table (or gains an explicit exemption while unreachable), with a comment saying why\n- [ ] `cargo test -p jackioh-run battlegrounds` passes, including the new test\n\n## Size and risks\n\nTiny: one unit test running inside the existing `jackioh-run` suite in milliseconds. It adds upkeep to every future keyword (whoever adds one updates the table or the exemption list), which is the point; that cost is one line per keyword. It changes no shipped code, adds no per-step work, and touches none of the measured paths (gather lane, card history, CI scope).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed: missing keywords price at 0 (worth.rs:41-44), the table has 14 entries with no Wide (config.rs:1124-1139) though Wide shipped in #10324, and no test pins it; one test, no shipped code, upkeep one line per keyword, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10482: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10482: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T23:29:47Z",
+    "claimed_at": "2026-12-30T23:33:18Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
