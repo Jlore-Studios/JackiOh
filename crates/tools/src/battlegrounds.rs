@@ -761,6 +761,17 @@ fn play_all(args: &SimArgs, content: &BgContent) -> Played {
         .collect()
 }
 
+/// The steps of game `index` of `seed`, a quick 8-seat lobby, for `perf`.
+pub(crate) fn perf_lobby_steps(content: &BgContent, seed: &str, index: u32) -> Result<usize, String> {
+    let args = SimArgs {
+        seats: BG_SEATS_MAX,
+        seed: seed.to_string(),
+        quick: true,
+        ..SimArgs::default()
+    };
+    play(&args, content, index).map(|game| game.steps)
+}
+
 /// One lobby from its seed to its end.
 fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String> {
     let setup = BgSetup {
