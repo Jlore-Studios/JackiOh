@@ -11593,6 +11593,8 @@
       "verdict_rounds": 0
     },
     "10357": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T11:16:53Z",
@@ -11606,8 +11608,11 @@
         "trail": "- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\nimport re\\ndef sub(p,rs):\\n s=open(p).read()\\n for a,b in rs:\\n assert s.count(a)==1,(p,a,s.count(a)); s=s.replace(a,b)\\n open(p,'w').write(s)\\nW='apps/web/src/'\\n\u2026\n- said: Unit suites pass: 358 tests. The slow part was the one-off WASM build, which later runs can skip. Next I'm running the Cypress spec, typechecks, lint and cargo checks at the same time.\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p\\necho \\\"- vitest 358 passed; running cypress, typechecks, eslint, cargo checks in parallel\\\" >> .bot-notes.md\\nt(){ n=$1; shift; s=$(date +%s); \\\"$@\\\" >/tmp/$n\u2026\n- Bash: {\"command\": \"git diff\"}\n- Bash: {\"command\": \"grep -iE \\\"heap|memory\\\" /tmp/tscweb.log | head -3; grep -rn \\\"max-old-space\\\" .github/workflows/ci.yml bot/web-gate.mjs package.json apps/web/package.json | head\\nsed -i 's/expect(runni\u2026\n- Bash: {\"command\": \"echo \\\"- mutations fail as expected, fix restored; final rerun + web guards + spec check\\\" >> .bot-notes.md\\nt(){ n=$1; shift; s=$(date +%s); \\\"$@\\\" >/tmp/$n.log 2>&1; echo \\\"$n exit $? \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #10323 from the after-merge spot-check\"} --> The finding held. A still account-cosmetic reveal dropped the entrance and the emote bubble, but never told the art to stop moving. Now it does. ## What changed - **`GrantReveal.tsx`** passes its\u2026"
       },
       "issue": 10352,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T11:50:08Z",
         "from_run": "52738720338",
         "gates": [
           {
@@ -11726,7 +11731,14 @@
         "source": "build",
         "until": "2026-12-30T12:18:48Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-30T11:48:48Z",
+      "run_id": "pending:6c482280-1798631372",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T11:50:08Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45532,9 +45544,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T11:37:23Z",
+    "at": "2026-12-30T11:50:08Z",
     "url": "",
-    "what": "build #9673 on claude-8"
+    "what": "review #10357 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-30T11:42:52Z",
