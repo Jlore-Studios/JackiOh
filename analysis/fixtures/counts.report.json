@@ -32,7 +32,8 @@
         "both-voted-out": 0,
         "fled": 0,
         "fled-decisive": 0,
-        "puzzle-submitted": 0
+        "puzzle-submitted": 0,
+        "valor": 0
       },
       "turnQuartiles": [
         11,
@@ -76,7 +77,8 @@
         "both-voted-out": 0,
         "fled": 0,
         "fled-decisive": 0,
-        "puzzle-submitted": 0
+        "puzzle-submitted": 0,
+        "valor": 0
       },
       "turnQuartiles": [
         16,

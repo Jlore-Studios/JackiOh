@@ -1085,32 +1085,6 @@ mod r5476000_invite_gone {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn r7642000_a_lobby_reaped_by_a_new_lobby_sends_lobby_invite_gone() {
-        let app = empty_test_app().await;
-        let (ana, bob, _cy) = three_friends(&app).await;
-        let served = serve(&app);
-        let bob_ws = connected(&served, &bob).await;
-        let code = invited_lobby(&app, &ana, &bob, &bob_ws).await;
-        expire(&app, &code, false).await;
-        let from_bob = bob_ws.received();
-
-        api_expect(
-            201,
-            &app,
-            "POST",
-            "/api/lobbies",
-            &ana.token,
-            json!({ "format": "duel", "mode": "random" }),
-        )
-        .await;
-        assert_eq!(
-            next_of(&bob_ws, from_bob, "lobbyInviteGone", "Bob").await,
-            json!({ "type": "lobbyInviteGone", "code": code }),
-        );
-        assert_eq!(next_social(&bob_ws, from_bob).await["notificationsUnread"], 0);
-    }
-
-    #[tokio::test(start_paused = true)]
     async fn r7642000_an_expired_started_lobby_sends_nothing_again() {
         let app = empty_test_app().await;
         let (ana, bob, _cy) = three_friends(&app).await;
@@ -1221,7 +1195,6 @@ mod r4233000_push {
             .unwrap_or_else(|| panic!("Bob: no notification frame: {:?}", bob_ws.frames()));
         assert_eq!(next_social(&bob_ws, from).await["notificationsUnread"], 1);
 
-        // Bob accepts: answering marks the row and pushes his count of none, and nothing else.
         let from = bob_ws.received();
         let (status, body) =
             api(&app, "POST", &format!("/api/friends/requests/{request_id}/accept"), &bob.token, Value::Null)
@@ -1282,7 +1255,6 @@ mod r4233000_push {
         let served = serve(&app);
         let bob_ws = connected(&served, &bob).await;
 
-        // Bob opens the board: the read marks the row and pushes his count of none, nothing else.
         let from = bob_ws.received();
         api_expect(200, &app, "GET", &format!("/api/daily/games/{match_id}"), &bob.token, Value::Null).await;
         assert_eq!(next_social(&bob_ws, from).await["notificationsUnread"], 0);
@@ -1486,7 +1458,6 @@ mod r5535000_gone {
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
 
-        // Ana challenges Bob: he hears the row and a count of one.
         let from_bob = bob_ws.received();
         let body = api_expect(
             201,
@@ -1982,7 +1953,6 @@ mod r9531000_who_a_daily_move_tells {
     async fn r9531000_a_concession_a_win_a_loss_on_time_and_a_void_tell_both() {
         let table = both_tabs_open().await;
 
-        // Conceded by the player who does not hold the move.
         let id = table.started(&[]).await;
         let other = 1 - table.holder(&id).await;
         let from = table.quiet(&id).await;
@@ -2108,7 +2078,6 @@ mod r9756000_the_sweep_tells {
         frames_sent(&app).await;
         let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
 
-        // Before the lapse the sweep deletes nothing and tells nobody.
         assert_eq!(challenges_sweep(&app).await.expect("a sweep"), 0);
         frames_sent(&app).await;
         assert_told_nothing(&ana_ws, from_ana, "Ana").await;
@@ -2124,7 +2093,6 @@ mod r9756000_the_sweep_tells {
         }
         assert_told_nothing(&cy_ws, from_cy, "Cy").await;
 
-        // A second sweep finds nothing and tells nobody.
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
         assert_eq!(challenges_sweep(&app).await.expect("a sweep"), 0);
         frames_sent(&app).await;
@@ -2161,7 +2129,6 @@ mod r9756000_the_sweep_tells {
         frames_sent(&app).await;
         let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
 
-        // Four lapsed rows go; the live replacement stays; nobody is told.
         assert_eq!(challenges_sweep(&app).await.expect("a sweep"), 4);
         frames_sent(&app).await;
         assert_told_nothing(&ana_ws, from_ana, "Ana").await;

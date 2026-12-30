@@ -134,7 +134,6 @@ describe("R2722001 a Mythic takes over the board", () => {
       const cues = planFx(e, e.view, env());
       const takeover = takeoverOf(cues);
       expect(takeover, JSON.stringify(events)).toBeDefined();
-      // It lands after the hold, inside the entry, and fades out within the tail.
       expect(takeover?.landMs).toBe(entranceLandMs(e, D));
       expect(takeover?.landMs ?? 0).toBeGreaterThan(e.setPiece?.holdMs ?? 0);
       expect(takeover?.landMs ?? Infinity).toBeLessThan(D);
@@ -306,7 +305,6 @@ describe("R2722001 a Mythic takes over the board", () => {
   it("R3400000 a signature Spell draws no shared rays, burst or ring, its takeover ending FX_SIGNATURE_TAKEOVER_TAIL_MS after its entry", () => {
     expect(ownCast("traininggrounds-040", "Spell")).toBe(true);
     expect(ownCast("traininggrounds-037", "Spell")).toBe(true);
-    // A Unit's signature is its entrance, and a card with no signature has no cast of its own.
     expect(ownCast("traininggrounds-038", "Unit")).toBe(false);
     expect(ownCast("stinkyscape-036", "Spell")).toBe(false);
     expect(ownCast("traininggrounds-040", undefined)).toBe(false);
@@ -366,7 +364,6 @@ describe("R2722001 a Mythic takes over the board", () => {
     expect(TAKEOVER_TINTS.forge.rim, "Prototype-X2's molten forge").toBe("#f97316");
     for (const [defId, look] of Object.entries(looks)) {
       expect(takeoverLookOf(defId), defId).toBe(look);
-      // Each draws art of its own over the dark, parts no other look shares.
       expect(takeoverArtParts(look).length, look).toBeGreaterThan(0);
     }
     const parts = Object.values(looks).flatMap((look) => takeoverArtParts(look));
@@ -429,7 +426,6 @@ describe("R2722001 a Mythic takes over the board", () => {
       expect(takeoverArtParts(look).length, `${defId}'s ${look} art`).toBeGreaterThanOrEqual(3);
       return look;
     });
-    // One look a card, each with tints no other look wears.
     expect(new Set(looks).size).toBe(looks.length);
     const tints = new Set(Object.values(TAKEOVER_TINTS).map((tint) => JSON.stringify(tint)));
     expect(tints.size).toBe(Object.keys(TAKEOVER_TINTS).length);
@@ -563,7 +559,6 @@ describe("R3345000 Mythic takeover in depth planes", () => {
       expect(JSON.stringify(takeover?.stage).includes(mythic.id), mythic.id).toBe(false);
       expect(takeoverOf(planFx(found, p1, env())), mythic.id).toEqual(takeover);
 
-      // Mount into DOM and verify depth planes & signature
       const root = document.createElement("div");
       const mounted = mountDomEffect(root, takeover!, { at: { x: 0, y: 0, width: 100, height: 100 } });
       expect(mounted).not.toBeNull();
@@ -605,7 +600,6 @@ describe("R3345000 Mythic takeover in depth planes", () => {
     expect(slices.map((el) => el.getAttribute("data-plane"))).toEqual(diorama.slices.map((slice) => slice.plane));
     expect(slices.map((el) => el.style.getPropertyValue("--fx-slice-depth"))).toEqual(diorama.slices.map((slice) => String(slice.depth)));
     slices.forEach((el, index) => expect(el.style.backgroundImage).toBe(dioramaSliceBackground("core-100", false, index, false)));
-    // The camera flies toward each by its depth, past the nearest, in transform and opacity alone.
     const css = fxCss.replace(/\/\*[\s\S]*?\*\//g, "");
     expect(css).toMatch(/\.fx-takeover-plane\[data-slice\]\s*\{\s*animation: fx-takeover-fly var\(--fx-land\) var\(--ease-out\) both;\s*\}/);
     const frames = /@keyframes fx-takeover-fly\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
@@ -654,7 +648,6 @@ describe("R3345000 Mythic takeover in depth planes", () => {
 
   it("R3345000 an opponent's public Mythic play triggers takeover for both seats", () => {
     const events = [play("core-100"), summon("core-100")];
-    // p1 view
     const e1 = entry(events, p1);
     expect(e1.setPiece?.key).toBe("takeover");
     expect(takeoverOf(planFx(e1, p1, env()))).toBeDefined();

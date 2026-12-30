@@ -256,7 +256,6 @@ mod tests {
                 assert_eq!(card.owner, P1);
                 assert_ne!(card.zone.z(), ZoneName::Resolving);
             }
-            // The Box and its ten casts (and any cast they set off) were p1's plays.
             let plays = s
                 .last_events()
                 .iter()
@@ -314,7 +313,6 @@ mod tests {
             assert!(!seen.contains(BOX));
             assert!(defs.iter().all(|entry| entry.type_ == CardType::Spell && !entry.token));
             let sets: IndexSet<SetName> = defs.iter().map(|entry| entry.set).collect();
-            // Spells of every set that ships.
             assert_eq!(
                 sets,
                 IndexSet::from([
@@ -567,7 +565,6 @@ mod tests {
                     .last_events()
                     .iter()
                     .position(|event| matches!(event, GameEvent::GameOver { .. }));
-                // A game ended by the last cast has nothing left to stop: look for one that ends sooner.
                 let Some(over) = over else {
                     continue;
                 };

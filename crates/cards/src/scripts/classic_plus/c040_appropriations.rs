@@ -421,7 +421,6 @@ mod tests {
             assert_eq!(s.card(FIENDER).buffs.attack, 1);
         }
 
-        /// R1081000: a Unit standing in the backrow is one of "your Units on the field", buffed once.
         #[test]
         fn r1081000_a_unit_standing_in_the_backrow_is_one_of_your_units_on_the_field() {
             let mut s = appropriations(false, json!({}), json!({}));
@@ -612,7 +611,6 @@ mod tests {
             s.play(APPROPRIATIONS, json!({ "x": 1, "modes": ["Education"] }));
             let books: Vec<String> = s.pile(P1, "library").into_iter().map(|card| card.id).collect();
             s.end_turn().end_turn();
-            // A Book that asks for a target asks its caster; any answer will do here.
             let mut n = 0;
             while n < 6 {
                 let Some(pending) = s.state().pending.clone() else {
@@ -885,7 +883,6 @@ mod tests {
             s.expect_stats(&theirs, json!({ "health": 3 }));
         }
 
-        /// R4666000: a hand Unit carries its Health and Armor onto the field as it enters.
         #[test]
         fn e38_r4666000_a_hand_unit_carries_the_health_and_armor_onto_the_field_as_it_enters() {
             let mut s = appropriations(false, json!({}), json!({}));

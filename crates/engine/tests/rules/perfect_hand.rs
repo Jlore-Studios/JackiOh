@@ -471,7 +471,6 @@ mod e34_replace_hand_with_perfect_then_a_refresh_c_27s_shape {
             false,
             None,
         );
-        // Ranked as the cast resolves, its mana spent.
         let mut spent = state.clone();
         spent.players.p1.mana.current = 0;
         let expected: Vec<String> = rank_ids(&spent, false).into_iter().take(3).collect();

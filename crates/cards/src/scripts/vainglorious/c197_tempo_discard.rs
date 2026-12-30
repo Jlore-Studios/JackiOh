@@ -270,7 +270,6 @@ mod tests {
             assert!(s.pile(P1, "graveyard").is_empty(), "p2's turn start discards nothing of p1's");
             let held = s.hand(P1).len();
             s.end_turn();
-            // p1 drew one, then discarded one at random.
             assert_eq!(s.hand(P1).len(), held);
             assert_eq!(s.pile(P1, "graveyard").len(), 1);
         });

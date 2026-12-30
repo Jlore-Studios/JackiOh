@@ -424,7 +424,6 @@ describe("R5831002 the Jlockeed intros' corporate march", () => {
       expect(programs(song).has(seen.orchHit), `${card.card} orchHit`).toBe(false);
       expect(opensWithRiser(song, seen), `${card.card} riser`).toBe(false);
       expect(endsWithTuttiHold(song, seen), `${card.card} tutti`).toBe(false);
-      // Three rising vibes notes before beat 2.
       const vibes = Number(
         Object.entries(song.channels).find(([, channel]) => channel.program === seen.gm.vibes)?.[0],
       );
@@ -439,7 +438,6 @@ describe("R5831002 the Jlockeed intros' corporate march", () => {
       }
       expect(logo0.note, `${card.card} rising`).toBeLessThan(logo1.note);
       expect(logo1.note, `${card.card} rising`).toBeLessThan(logo2.note);
-      // A kick on every beat of the melody bars.
       for (let beat = 0; beat < 8; beat += 1) {
         expect(
           drumNotes(song).some((n) => n.note === seen.dr.kick && Math.abs(n.t - (2 + beat)) < 0.01),
@@ -504,7 +502,6 @@ describe("R5831003 the War Doctrine intros' cadence and bugle", () => {
         if (degree === null) continue;
         expect([0, 2, 4].includes(((degree % 7) + 7) % 7), `${card.card} degree ${degree}`).toBe(true);
       }
-      // A lone rim-shot ends the drums.
       const drums = drumNotes(song);
       const last = drums.reduce((a, b) => (a.t > b.t ? a : b));
       expect(last.note, `${card.card} last drum`).toBe(seen.dr.stick);

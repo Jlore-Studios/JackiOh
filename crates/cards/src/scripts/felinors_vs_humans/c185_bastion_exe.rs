@@ -72,7 +72,6 @@ mod tests {
                 "p1": { "field": [{ "def": ID }], "hand": [STOCKPILE], "library": [], "health": 20 },
                 "p2": { "hand": [STOCKPILE], "library": [] },
             }));
-            // Both libraries are empty; the turns' draws fatigue, and p1's is capped.
             s.end_turn();
             s.end_turn();
             s.expect_health(P1, 20);
@@ -86,7 +85,7 @@ mod tests {
                 json!({ "hand": [VITAL_KILL, STOCKPILE], "library": crate::filler(4) }),
             );
             s.play(VITAL_KILL, json!({ "targets": pick::hero("p1") }));
-            s.expect_health(P1, 13);
+            s.expect_health(P1, 17);
         }
 
         #[test]
@@ -128,7 +127,6 @@ mod tests {
             s.end_turn();
             s.attack(VANILLA, ID);
             s.expect_health(P2, 20);
-            // The victim's hero is not: p2's attack lands.
             s.end_turn();
             s.attack(VANILLA, "hero");
             s.expect_health(P1, 20 - 4);

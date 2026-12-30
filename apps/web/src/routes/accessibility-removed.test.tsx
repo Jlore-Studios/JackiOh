@@ -41,7 +41,6 @@ describe("R4507000 /accessibility is removed", () => {
     expect(commandPages().map((entry) => entry.path)).not.toContain("/accessibility");
     expect(commandPages().map((entry) => entry.id)).not.toContain("page-accessibility");
 
-    // The unknown-path title, identical to any other path nothing serves.
     expect(documentTitleFor("/accessibility")).toBe(documentTitleFor("/nope"));
     expect(documentTitleFor("/accessibility")).not.toContain("Accessibility");
 

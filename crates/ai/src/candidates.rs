@@ -1586,6 +1586,8 @@ fn in_move_order(
             ActionBody::Trade { .. } => hand_trades.push(action),
             ActionBody::Disenchant { .. } => disenchants.push(action),
             ActionBody::MarketBuy { .. } | ActionBody::MarketSell { .. } => market_deals.push(action),
+            // Jlore Jlards (§19.3): the search does not weigh the shop.
+            ActionBody::Buy { .. } => {}
             ActionBody::EndTurn => ends.push(action),
             _ => switches.push(action),
         }
@@ -3025,8 +3027,8 @@ mod tests {
         );
     }
 
-    /// R5229000: a Reign hit on a hero at 30 is a plain 12 plus its Burn 12's ticks (`hero_ticks_added`), as
-    /// the engine adds it; on a hero at 12 the win alone.
+    /// R5229000: a Reign hit on a hero at 30 is a plain 10 plus its Burn 10's ticks (`hero_ticks_added`), as
+    /// the engine adds it; on a hero at 10 the win alone.
     #[test]
     fn r5229000_face_value_adds_the_ticks_of_a_riders_burn() {
         let at = |attacker: Value, life: i32| {
@@ -3034,32 +3036,29 @@ mod tests {
             s.state_mut().players[PlayerId::P2].hero.health = life;
             (s, attacker)
         };
-        let twelve = json!({ "def": VANILLA, "statsOverride": { "attack": 12, "health": 4 } });
+        let ten = json!({ "def": VANILLA, "statsOverride": { "attack": 10, "health": 4 } });
         let (s, reign) = at(json!(REIGN), 30);
-        let (p, plain) = at(twelve, 30);
+        let (p, plain) = at(ten, 30);
         let ticks =
-            crate::evaluate::hero_ticks_added(s.state(), PlayerId::P2, Affliction::Burn, 12, &AI_EVAL);
+            crate::evaluate::hero_ticks_added(s.state(), PlayerId::P2, Affliction::Burn, 10, &AI_EVAL);
         let added = AI_REPLY.face_per_damage * AI_EVAL.hero_affliction * f64::from(ticks);
         assert!(added > 0.0, "{added}");
         let read = face_value(s.state(), s.card(reign.as_str()), PlayerId::P2, false);
-        let twelve_alone = face_value(p.state(), p.card(plain.as_str()), PlayerId::P2, false);
+        let ten_alone = face_value(p.state(), p.card(plain.as_str()), PlayerId::P2, false);
         assert!(
-            (twelve_alone - 12.0 * AI_REPLY.face_per_damage).abs() < 1e-9,
-            "{twelve_alone}"
+            (ten_alone - 10.0 * AI_REPLY.face_per_damage).abs() < 1e-9,
+            "{ten_alone}"
         );
-        assert!(
-            (read - twelve_alone - added).abs() < 1e-9,
-            "{read} vs {twelve_alone}"
-        );
+        assert!((read - ten_alone - added).abs() < 1e-9, "{read} vs {ten_alone}");
 
-        let (s, reign) = at(json!(REIGN), 12);
+        let (s, reign) = at(json!(REIGN), 10);
         let read = face_value(s.state(), s.card(reign.as_str()), PlayerId::P2, false);
         assert!((read - AI_EVAL.win).abs() < 1e-9, "{read}");
 
         let (mut s, reign) = at(json!(REIGN), 30);
         s.attack(reign.as_str(), "hero");
-        assert_eq!(s.state().players[PlayerId::P2].hero.health, 18);
-        assert_eq!(jackioh_engine::hero_burn_of(s.state(), PlayerId::P2), 12);
+        assert_eq!(s.state().players[PlayerId::P2].hero.health, 20);
+        assert_eq!(jackioh_engine::hero_burn_of(s.state(), PlayerId::P2), 10);
     }
 
     /// R5229000: the greedy yardstick stays frozen.
@@ -3606,7 +3605,6 @@ mod tests {
             );
             let id = s.unit_at(PlayerId::P1, 1).id;
             s.card_mut(&id).granted_keywords.push(Keyword::Cleave);
-            // The Golem has Taunt, so its neighbor needs it to be attacked.
             let target = s.unit_at(PlayerId::P2, 2).id;
             s.card_mut(&target).granted_keywords.push(Keyword::Taunt);
             assert_eq!(

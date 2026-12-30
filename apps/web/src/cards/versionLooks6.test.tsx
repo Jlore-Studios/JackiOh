@@ -279,7 +279,6 @@ describe("R3017002 Radiant under part 6's looks", () => {
           for (const radiant of [false, true]) {
             const cf = faceIn(id, radiant);
             const where = `${id} ${radiant ? "Radiant" : "base"} ${level}`;
-            // The gold-foil frame, and the art's Radiant paint washed back over the treatment.
             expect(cf.getAttribute("data-radiant-face"), where).toBe(radiant ? "true" : null);
             const arts = cf.querySelectorAll(".cf-art");
             expect(arts.length, where).toBe(1);

@@ -471,7 +471,6 @@ mod r6369000_tables_lots_resources_and_win_rates_prefer_the_format {
                 .map(|def| def.id.clone())
                 .collect()
         });
-        // Both Legendaries held, no Core card is left.
         assert_eq!(ids, vec![MED_A.to_string()]);
         for n in 0..SEEDS {
             let mut rng = Rng::new(&format!("r6369000-held-roll-{n}"), 0);

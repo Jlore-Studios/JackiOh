@@ -77,19 +77,19 @@ const RUN_START_FIXTURE: &str = include_str!("../tests/fixtures/runstart-golden.
 const RUN_START_FIXTURE_SEED: u32 = 32;
 
 /// The state hash `RUN_START_FIXTURE` ends on.
-pub(crate) const RUN_START_HASH: &str = "72ccb5fe";
+pub(crate) const RUN_START_HASH: &str = "1a73769f";
 
 /// The `args` keys a dungeon-fight record holds, each an object: the run start's marks and handicaps.
 const RUN_START_KEYS: [&str; 2] = ["deckMarks", "handicaps"];
 
-/// The golden seed `HANDICAP_FIXTURE` records: 226 since #9280, the shorter of the two of 201..=400 whose
-/// record replays identically with every pool rotated (#7130). Read by the tests.
+/// The golden seed `HANDICAP_FIXTURE` records: 224 since #10343, the one of 201..=400 whose record replays
+/// identically with every pool rotated (#7130). Read by the tests.
 #[cfg(test)]
-const HANDICAP_FIXTURE_SEED: u32 = 226;
+const HANDICAP_FIXTURE_SEED: u32 = 224;
 
 /// The state hash `HANDICAP_FIXTURE` ends on. Refresh it on a deliberate change to the fold, with the ruling
 /// that moved it, as `DUOS_HASH` is, or with the record of a new `HANDICAP_FIXTURE_SEED`.
-pub(crate) const HANDICAP_HASH: &str = "2495d981";
+pub(crate) const HANDICAP_HASH: &str = "636750ca";
 
 /// The pinned dealt-seats record: `START_FIXTURE_SEED` played by `golden record --start dealt --core`, one line
 /// (#7646). Like the handicap and run-start ones, a seed whose record replays identically with every pool
@@ -129,10 +129,10 @@ const VAINGLORIOUS_FIXTURE: &str = include_str!("../tests/fixtures/vainglorious-
 #[cfg(test)]
 const START_FIXTURE_SEED: u32 = 58;
 
-/// The golden seed `STINKYSCAPE_FIXTURE` records: 57 (48 steps) since #10232, found by #7130's method: one of the
-/// eight of seeds 1..=240 that replay identically with every pool rotated, the Marketplace's lots included (#9450).
+/// The golden seed `STINKYSCAPE_FIXTURE` records: 92 (58 steps) since #10343, found by #7130's method: one of the
+/// six of seeds 1..=240 that replay identically with every pool rotated, the Marketplace's lots included (#9450).
 #[cfg(test)]
-const STINKYSCAPE_FIXTURE_SEED: u32 = 57;
+const STINKYSCAPE_FIXTURE_SEED: u32 = 92;
 
 /// The golden seed `VAINGLORIOUS_FIXTURE` records: 114 (64 steps), found by #7130's method: one of the two of seeds
 /// 1..=240 that replay identically with every pool rotated (R10232000).
@@ -157,11 +157,11 @@ pub(crate) const CLASSIC_HASH: &str = "78106798";
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
 pub(crate) const MEDITATIVE_HASH: &str = "48ae00fe";
 
-/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #10232.
-pub(crate) const STINKYSCAPE_HASH: &str = "399867b1";
+/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #10343.
+pub(crate) const STINKYSCAPE_HASH: &str = "eace4e05";
 
 /// The state hash `VAINGLORIOUS_FIXTURE` ends on.
-pub(crate) const VAINGLORIOUS_HASH: &str = "0f97054e";
+pub(crate) const VAINGLORIOUS_HASH: &str = "9e7da2c1";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");
@@ -2252,8 +2252,11 @@ mod tests {
         assert_eq!(plain.seed, shipped.seed);
         assert_eq!(plain.policy, shipped.policy);
         assert_eq!(plain.handicaps, shipped.handicaps);
-        let big = usize::try_from(shipped.handicaps.as_ref().unwrap().p2.unwrap().deck_size).unwrap();
-        assert_eq!((shipped.decks.0.len(), shipped.decks.1.len()), (25, big));
+        let handicaps = shipped.handicaps.as_ref().unwrap();
+        let sizes = [handicaps.p1, handicaps.p2]
+            .map(|held| usize::try_from(held.map_or(DECK_SIZE, |held| held.deck_size)).unwrap());
+        assert_ne!(sizes[0], sizes[1], "one seat holds the big deck");
+        assert_eq!([shipped.decks.0.len(), shipped.decks.1.len()], sizes);
     }
 
     #[test]
@@ -2328,7 +2331,6 @@ mod tests {
         jackioh_cards::register_all();
         let out = std::env::temp_dir().join(format!("jackioh-radiant-test-{}.jsonl", std::process::id()));
         let (mut resolved, mut resolved_radiant) = (0usize, 0usize);
-        // To the first game that resolves the card Radiant.
         for k in 1..=40 {
             record_seeds(&[k], &ids(&["core-002"]), &[], true, &out).expect("recorded");
             let text = fs::read_to_string(&out).expect("the traces");

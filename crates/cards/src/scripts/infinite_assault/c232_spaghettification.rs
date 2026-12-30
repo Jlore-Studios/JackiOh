@@ -98,7 +98,6 @@ mod tests {
 
         #[test]
         fn r4594011_three_adjacent_are_exiled() {
-            // The middle Unit's neighbours are both sides.
             let s = cast(false, "spaghetti-three", json!([VICTIM, VICTIM, VICTIM]), 2);
             assert_eq!(exiled(&s).len(), 3, "the chosen and both neighbours");
         }
@@ -111,7 +110,6 @@ mod tests {
                 json!([VICTIM, VICTIM, { "def": VICTIM, "lane": 4 }]),
                 1,
             );
-            // Lane 1's neighbours are lane 2 alone; lane 4 is no neighbour.
             assert_eq!(exiled(&s).len(), 2);
         }
 

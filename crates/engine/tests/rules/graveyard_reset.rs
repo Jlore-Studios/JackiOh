@@ -139,7 +139,6 @@ fn r766_a_card_given_0_in_hand_and_discarded_is_played_from_the_graveyard_at_its
     assert_eq!(live(&state, &book.id).zone, Zone::Graveyard { player: P1 });
     assert_eq!(price(&state, &book.id), 1);
 
-    // Out of mana it is not offered; a (0) kept from the hand would loop for ever.
     state.players.p1.mana.current = 0;
     assert!(plays_in(&state, P1, &book.id).is_empty());
 }

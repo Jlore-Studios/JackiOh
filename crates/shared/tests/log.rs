@@ -937,7 +937,6 @@ fn r5045000_a_pools_soak_names_the_pool_card_the_target_and_the_source() {
     );
 }
 
-/// R3857000: a hero's kept Armor gain names the hero by its side, in both languages.
 #[test]
 fn r3857000_an_armor_gain_names_the_heros_side() {
     let view = bare(json!([
@@ -1364,7 +1363,6 @@ fn r4821002_a_ceased_card_is_logged_as_ceased_never_as_a_full_deck() {
     assert!(!chinese.contains("已满"), "{chinese}");
 }
 
-/// R437: a mark's line says the name its badge does, each mark its own.
 #[test]
 fn r437_each_mark_is_named_as_its_badge_says() {
     let marks = [
@@ -1391,7 +1389,6 @@ fn r437_each_mark_is_named_as_its_badge_says() {
     }
 }
 
-/// R404: a quest's line says the quest's words while the view lists it open, else only the progress.
 #[test]
 fn r404_a_quests_line_says_its_words_while_the_card_lists_it_open() {
     let quest = json!({

@@ -72,7 +72,6 @@ mod tests {
             let mut s = board(false);
             s.play(ID, json!({}));
             s.expect_mana(P1, 1);
-            // The (2) Unit pays (0).
             s.play(TWO, json!({ "zone": 1 }));
             s.expect_mana(P1, 1);
             s.end_turn();

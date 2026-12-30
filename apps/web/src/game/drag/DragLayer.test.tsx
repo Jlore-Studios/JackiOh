@@ -408,7 +408,6 @@ describe("#7125 a move re-renders exactly when what it draws changes", () => {
     moveOver([target]);
     expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "130px 90px", width: "60px", height: "100px" });
 
-    // Taller still, about the same centre.
     boxed(target, 100, 30, 60, 120);
     moveOver([target]);
     expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "130px 90px", width: "60px", height: "120px" });

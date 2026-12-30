@@ -264,7 +264,6 @@ mod saved_decks_9_4_r250_r256 {
                 "updatedAt": now,
             })
         );
-        // The owner is the caller; the answer carries no profile id.
         assert!(first.get("profileId").is_none());
 
         tokio::time::advance(Duration::from_millis(5_000)).await;
@@ -687,7 +686,6 @@ mod the_deck_s_cosmetics_r1297000 {
         let row = ctx.decks_table().await.remove(0);
         assert_eq!(row["tableCosmetic"], json!("table-felt"));
 
-        // A re-save without them stores none and leaves the keys out.
         let (status, again) = ctx.put_deck(deck_body(json!({})), &uuid(1), &ctx.token).await;
         assert_eq!(status, 200, "{again}");
         for key in ["tableCosmetic", "fieldCosmetic", "cardBackCosmetic"] {
@@ -985,7 +983,6 @@ mod r2100000_a_deck_keeps_its_earlier_versions {
         let version_id =
             ctx.versions(&uuid(1), &ctx.token).await[0]["id"].as_str().expect("an id").to_string();
 
-        // The same answer as for a deck nobody has, so an id reveals nothing.
         let path = |deck_id: &str| format!("/api/decks/{deck_id}/versions");
         let (status, theirs) = ctx.request("GET", &path(&uuid(1)), None, &ctx.other_token).await;
         let (_, missing) = ctx.request("GET", &path(&uuid(2)), None, &ctx.other_token).await;

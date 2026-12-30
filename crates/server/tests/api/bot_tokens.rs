@@ -63,7 +63,6 @@ async fn r7858001_revoked_expired_unknown_and_not_live_tokens_get_one_401() {
         minted["token"].as_str().expect("a token").to_string()
     };
 
-    // The same live-looking row in an app whose switch is off.
     let dark = dark_app().await;
     let dark_owner = account(&dark, 1, "Dark").await;
     let not_live = mint_token();
@@ -221,7 +220,6 @@ async fn r7858005_a_token_is_limited_per_token_and_counted_with_its_account() {
     let (status, _, body) = bot_call(&app, "GET", ME, &token, Value::Null, None).await;
     assert_eq!(status, 429, "{body}");
     assert!(body["error"]["details"]["retryAfterMs"].as_i64().is_some_and(|wait| wait > 0), "{body}");
-    // Per token: the first token's spent allowance is not the second's.
     let (status, _, body) = bot_call(&app, "GET", ME, &second, Value::Null, None).await;
     assert_eq!(status, 200, "the second token has its own allowance: {body}");
 

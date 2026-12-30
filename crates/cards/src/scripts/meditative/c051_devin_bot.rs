@@ -235,7 +235,6 @@ mod tests {
                 for n in 0..10 {
                     let mut s = board(&format!("devin-no-cry-{n}"), json!([]));
                     s.play(BOT, json!({}));
-                    // Only the Bot was played, and no summoned Cry (a Discover, a summon) ran.
                     let plays = s
                         .events()
                         .iter()

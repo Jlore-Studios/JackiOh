@@ -123,7 +123,7 @@ fn r72_reads_cards_in_exile_as_your_own_pile_and_counts_missing_health_from_30()
 
 #[test]
 fn r77_fuses_into_a_transient_definition_whose_cost_is_capped_at_fuse_cost_cap() {
-    assert_eq!(config::FUSE_COST_CAP, 4);
+    assert_eq!(config::FUSE_COST_CAP, 5); // 4 until #10343
 }
 
 #[test]
@@ -138,7 +138,7 @@ fn r84_keeps_concede_offer_draw_and_answer_draw_out_of_the_ai_policy() {
 
 #[test]
 fn r102_composes_a_fuse_member_by_member_capped_cost_max_tribute_namespaced_triggers_consumed_ingredients() {
-    assert_eq!(config::FUSE_COST_CAP, 4);
+    assert_eq!(config::FUSE_COST_CAP, 5); // 4 until #10343
 }
 
 #[test]

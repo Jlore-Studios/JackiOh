@@ -118,7 +118,7 @@ Nerf can say which way to move it (R902).
 
 | id | card | numbers |
 |---|---|---|
-| classic-029 | Book of Vital Kill | 13 |
+| classic-029 | Book of Vital Kill | 17 |
 | classic-049 | Anti-Greed Machine | 1 |
 | classic-064 | Malzahar's Recycler | 2 |
 | meditative-036 | CN Peptides | 50 |
@@ -136,7 +136,7 @@ number.
 | id | card | numbers |
 |---|---|---|
 | core-024 | Efficiency Dividend | 1 |
-| core-031 | KY's Math Equation | 1, 4, 3 |
+| core-031 | KY's Math Equation | 1, 5, 3 |
 | core-038 | Quickstriker | 2 |
 | core-070 | Spiteful Stab | 1, 30 |
 | core-076 | Field of Dreams | 1 |
@@ -351,17 +351,17 @@ never reaches it.
 | battlegrounds-015 | Plagiarized: Spark Plug | 1, 2 |
 | battlegrounds-020 | Gatling Pea | 1, 2 |
 | battlegrounds-022 | Keymaster Keenus | 3, 6 |
-| battlegrounds-025 | Plagiarized: Group Project | 2, 4 |
+| battlegrounds-025 | Plagiarized: Group Project | 2, 1, 4 |
 | battlegrounds-027 | Coupon Clipper | 1, 2, 4 |
 | battlegrounds-028 | Exchange Student | 2, 4 |
 | battlegrounds-030 | RR-5000 | 2, 4 |
 | battlegrounds-036 | Mulch Muncher | 1, 2 |
-| battlegrounds-040 | Alpha's Understudy | 1, 2, 4 |
+| battlegrounds-040 | Alpha's Understudy | 2, 4 |
 | battlegrounds-042 | Salvage Tug | 2 |
 | battlegrounds-051 | Shadowstep | 2 |
 | battlegrounds-056 | Plagiarized: Compute Cluster | 1, 2, 4 |
 | battlegrounds-062 | Insurance Fraud | 1, 2, 4, 8 |
-| battlegrounds-064 | Frequent Buyer Card | 2, 5 |
+| battlegrounds-064 | Frequent Buyer Card | 5, 3 |
 | battlegrounds-065 | Rain Check | 1, 2 |
 | battlegrounds-070 | Medina Outfitter | 1, 2 |
 | battlegrounds-073 | Commander of the Guard | 3 |

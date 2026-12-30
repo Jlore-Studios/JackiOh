@@ -175,7 +175,6 @@ describe("#492 R81 every Embiggen card asks for its price when both are affordab
           expect(el("prompt-option-false")).toHaveTextContent(`Pay (${String(base)})`);
           expect(el("prompt-option-true")).toHaveTextContent("Embiggened");
           expect(el("prompt-option-true")).toHaveTextContent(`Pay (${String(embiggen)})`);
-          // Each option is the card's own face, on the face it is played with.
           expect(el("prompt-option-true").getAttribute("aria-label")).toContain(def.name);
           expect(onAction).not.toHaveBeenCalled();
 

@@ -1,4 +1,4 @@
-//! C #81 The Power to Thrive (SPEC §8.6 row 81; §2.5, §6.2, R19, R65, R78, R81, R384, R386, R831009).
+//! C #81 The Power to Thrive (SPEC §8.6 row 81; §2.5, §6.2, R19, R65, R78, R81, R384, R386, R831009, R10343001, R767000).
 //! One once-per-turn ability, its mode in the `activate` action. Heal has no cap (R19). Reduce is a
 //! `costMod` on the card its controller picks as the activation resolves; an empty hand does nothing.
 
@@ -144,7 +144,6 @@ mod tests {
             assert_eq!(draws_by(s.last_events(), P1), 1);
         }
 
-        /// R831009 reduce: the card is chosen from your hand as it resolves, and costs (1) less
         #[test]
         fn r831009_reduce_asks_for_a_card_of_your_hand_as_it_resolves_and_it_costs_1_less() {
             let mut s = standing(false, json!({ "hand": [ANCHOR, FILLER] }));
@@ -162,7 +161,6 @@ mod tests {
             s.expect_mana(P1, 5);
         }
 
-        /// R831009 reduce with an empty hand does nothing and asks nothing
         #[test]
         fn r831009_reduce_with_an_empty_hand_does_nothing() {
             let mut s = standing(false, json!({ "hand": [] }));

@@ -94,7 +94,6 @@ mod tests {
                 assert_eq!(menace_events.len(), 1);
                 assert_eq!(change_of(&menace_events[0]), TuningChange::None);
                 assert_ne!(change_of(&upgraded_for(s.events(), &vanilla)[0]), TuningChange::None);
-                // P2's view names none of the hand cards.
                 let view = serde_json::to_string(&s.view(P2)).expect("a view is JSON");
                 assert!(!view.contains(VANILLA));
                 assert!(!view.contains(STOCKPILE));

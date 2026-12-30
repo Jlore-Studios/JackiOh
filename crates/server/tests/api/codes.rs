@@ -1042,7 +1042,6 @@ mod section_9_4_the_gate_around_everything_else {
         let server = code_server().await;
         let caller = pending_caller(&server, "gated").await;
 
-        // The real `GET /api/collection`, which declares `auth: active` like every M6-T2/T3/T4 route.
         let gated =
             server.send(json_request("GET", "/api/collection", None, Some(&caller.token), DEFAULT_IP)).await;
         assert_eq!(gated.status, 403);

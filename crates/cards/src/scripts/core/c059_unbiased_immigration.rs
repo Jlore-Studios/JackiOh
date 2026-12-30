@@ -1,4 +1,4 @@
-//! #59 Unbiased Immigration (SPEC §8.3; R380, §8, R81, §10.6, R387, §5.1, R60, R74, R766, R65, R4, §2.4, R78, R384, R1175000, R386).
+//! #59 Unbiased Immigration (SPEC §8.3; R380, §8, R81, §10.6, R387, §5.1, R60, R74, R766, R65, R4, §2.4, R78, R384, R1175000, R386, R10343001).
 //! An Activate (R384): once a turn on its controller's turn, no price. Embiggen travels in the play action
 //! (R81, §10.6); the pool excludes #59 (§5.1, R387); drawn via RNG (R60; Radiant R74); an Embiggened
 //! card costs `setCost` through `costOverride` (R65; burns if full, R4, §2.4, R78). The Embiggened price is read as the Activate runs
@@ -171,7 +171,6 @@ mod tests {
             "p1": merged(busy(), json!({ "hand": ["core-059", "core-005"] })),
             "p2": merged(busy(), json!({ "hand": ["core-005"] })),
         }));
-        // The setup builder takes `radiant` on the field and backrow only: flag the hand instance.
         g.card_mut("core-059").radiant = radiant;
         g
     }

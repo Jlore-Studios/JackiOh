@@ -103,7 +103,6 @@ fn r5122000_disqualified_modifiers_add_nothing() {
         "p2": { "hand": ["core-005"], "library": ["core-008", "core-011"] },
     }));
 
-    // 1. Expired rule
     let expired = add_modifier(
         &plain,
         HUMAN,
@@ -120,7 +119,6 @@ fn r5122000_disqualified_modifiers_add_nothing() {
     );
     assert_eq!(eval(&expired, AI), eval(&plain, AI));
 
-    // 2. Live only this turn
     let this_turn = add_modifier(
         &plain,
         HUMAN,
@@ -137,7 +135,6 @@ fn r5122000_disqualified_modifiers_add_nothing() {
     );
     assert_eq!(eval(&this_turn, AI), eval(&plain, AI));
 
-    // 3. Discount (amount <= 0)
     let discount = add_modifier(
         &plain,
         HUMAN,
@@ -152,7 +149,6 @@ fn r5122000_disqualified_modifiers_add_nothing() {
     );
     assert_eq!(eval(&discount, AI), eval(&plain, AI));
 
-    // 4. Rule with types (e.g. Spells only)
     let types_rule = add_modifier(
         &plain,
         HUMAN,
@@ -168,7 +164,6 @@ fn r5122000_disqualified_modifiers_add_nothing() {
     );
     assert_eq!(eval(&types_rule, AI), eval(&plain, AI));
 
-    // 5. Rule with min_cost
     let min_cost_rule = add_modifier(
         &plain,
         HUMAN,
@@ -184,7 +179,6 @@ fn r5122000_disqualified_modifiers_add_nothing() {
     );
     assert_eq!(eval(&min_cost_rule, AI), eval(&plain, AI));
 
-    // 6. Created-only filter
     let created_rule = add_modifier(
         &plain,
         HUMAN,
@@ -200,7 +194,6 @@ fn r5122000_disqualified_modifiers_add_nothing() {
     );
     assert_eq!(eval(&created_rule, AI), eval(&plain, AI));
 
-    // 7. From opponent's deck filter
     let opp_deck_rule = add_modifier(
         &plain,
         HUMAN,
@@ -216,7 +209,6 @@ fn r5122000_disqualified_modifiers_add_nothing() {
     );
     assert_eq!(eval(&opp_deck_rule, AI), eval(&plain, AI));
 
-    // 8. setTo instead of amount
     let set_to_rule = add_modifier(
         &plain,
         HUMAN,
@@ -231,7 +223,6 @@ fn r5122000_disqualified_modifiers_add_nothing() {
     );
     assert_eq!(eval(&set_to_rule, AI), eval(&plain, AI));
 
-    // 9. Turn already active and cards played
     let mut active_turn_state = clone(&plain);
     active_turn_state.turn = 2;
     active_turn_state.active = HUMAN;
@@ -259,7 +250,6 @@ fn r5122000_extra_turns_preserve_coming_cost_hike() {
     }));
     let expected_delta = AI_EVAL.cost_hike * AI_EVAL.next_turn_mana * f64::from(AI_TAXED_PLAYS * 2);
 
-    // AI casts cost hike on HUMAN on turn 1 (from_turn: 1)
     let modifier = next_turn_cost_rule(
         HUMAN,
         1,
@@ -276,14 +266,12 @@ fn r5122000_extra_turns_preserve_coming_cost_hike() {
     let hiked_2 = add_modifier(&extra_turn_2, HUMAN, modifier.clone());
     close(eval(&hiked_2, AI) - eval(&extra_turn_2, AI), expected_delta);
 
-    // AI takes another extra turn on turn 3
     let mut extra_turn_3 = clone(&plain);
     extra_turn_3.turn = 3;
     extra_turn_3.active = AI;
     let hiked_3 = add_modifier(&extra_turn_3, HUMAN, modifier.clone());
     close(eval(&hiked_3, AI) - eval(&extra_turn_3, AI), expected_delta);
 
-    // Turn 4: HUMAN's turn starts before any cards are played
     let mut human_turn_start = clone(&plain);
     human_turn_start.turn = 4;
     human_turn_start.active = HUMAN;
@@ -291,7 +279,6 @@ fn r5122000_extra_turns_preserve_coming_cost_hike() {
     let hiked_4 = add_modifier(&human_turn_start, HUMAN, modifier.clone());
     close(eval(&hiked_4, AI) - eval(&human_turn_start, AI), expected_delta);
 
-    // HUMAN plays a card on turn 4: the hike is spent / in progress, so coming_refreshes drops it
     let mut human_played = clone(&human_turn_start);
     human_played.players[HUMAN].turn_log.cards_played = 1;
     let hiked_played = add_modifier(&human_played, HUMAN, modifier);
@@ -306,7 +293,6 @@ fn r5122000_own_turn_self_tax_preserved_across_intervening_turn() {
     }));
     let expected_delta = AI_EVAL.cost_hike * AI_EVAL.next_turn_mana * f64::from(AI_TAXED_PLAYS * 2);
 
-    // AI gains self-tax on turn 1 (from_turn: 1, of: AI)
     let modifier = next_turn_cost_rule(
         AI,
         1,
@@ -316,18 +302,15 @@ fn r5122000_own_turn_self_tax_preserved_across_intervening_turn() {
         },
     );
 
-    // Turn 1: AI on turn 1 (active: AI, turn: 1)
     let hiked_1 = add_modifier(&plain, AI, modifier.clone());
     close(eval(&plain, AI) - eval(&hiked_1, AI), expected_delta);
 
-    // Turn 2: Opponent's turn in between (active: HUMAN, turn: 2)
     let mut turn_2 = clone(&plain);
     turn_2.turn = 2;
     turn_2.active = HUMAN;
     let hiked_2 = add_modifier(&turn_2, AI, modifier.clone());
     close(eval(&turn_2, AI) - eval(&hiked_2, AI), expected_delta);
 
-    // Turn 3: AI's next turn begins before cards played (active: AI, turn: 3, cards_played: 0)
     let mut turn_3 = clone(&plain);
     turn_3.turn = 3;
     turn_3.active = AI;
@@ -335,7 +318,6 @@ fn r5122000_own_turn_self_tax_preserved_across_intervening_turn() {
     let hiked_3 = add_modifier(&turn_3, AI, modifier.clone());
     close(eval(&turn_3, AI) - eval(&hiked_3, AI), expected_delta);
 
-    // AI plays a card on turn 3: coming_refreshes drops it
     let mut ai_played = clone(&turn_3);
     ai_played.players[AI].turn_log.cards_played = 1;
     let hiked_played = add_modifier(&ai_played, AI, modifier);

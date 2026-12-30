@@ -27,6 +27,7 @@ import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
 import { NOT_CONNECTED_ERROR, VOIDED_CLOSE_CODE, type SocketLike } from "../game/net.ts";
 import { baseView, card, emptySide, opponentModifiers, pendingFor, unit, yourModifiers } from "../test/fixtures.ts";
 import { formatClock } from "../game/Clock.tsx";
+import { minuteSecondText } from "../game/countWords.ts";
 import { TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "../game/clockConstants.ts";
 import { reportBotTestid } from "../bots/testids.ts";
 import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
@@ -469,7 +470,7 @@ describe("R268 the mulligan clock beside End turn", () => {
         const line = screen.getByTestId(id);
         expect(line, id).toHaveAttribute("data-kind", "mulligan");
         expect(line, id).toHaveAttribute("data-total-ms", String(MULLIGAN_CLOCK_MS));
-        expect(line, id).toHaveTextContent("30s");
+        expect(line, id).toHaveTextContent("0:30");
       }
       cleanup();
       sockets = [];
@@ -493,12 +494,12 @@ describe("R268 the mulligan clock beside End turn", () => {
           }),
         });
       });
-      expect(screen.getByTestId("clock-you")).toHaveTextContent(`${String(MULLIGAN_CLOCK_MS / 1000)}s`);
+      expect(screen.getByTestId("clock-you")).toHaveTextContent(minuteSecondText(MULLIGAN_CLOCK_MS / 1000));
       act(() => {
         vi.advanceTimersByTime(10_000);
       });
       for (const id of ["clock-you", "clock-opponent"]) {
-        expect(screen.getByTestId(id), id).toHaveTextContent(`${String(MULLIGAN_CLOCK_MS / 1000 - 10)}s`);
+        expect(screen.getByTestId(id), id).toHaveTextContent(minuteSecondText(MULLIGAN_CLOCK_MS / 1000 - 10));
       }
     } finally {
       vi.useRealTimers();
@@ -512,7 +513,7 @@ describe("R268 the mulligan clock beside End turn", () => {
       live().onmessage?.({ data: JSON.stringify({ type: "view", view: baseView({ viewer: "p1", active: "p2", clockMs: 60_000 }) }) });
     });
     expect(screen.getByTestId("clock-you")).toHaveTextContent("—");
-    expect(screen.getByTestId("clock-opponent")).toHaveTextContent("60s");
+    expect(screen.getByTestId("clock-opponent")).toHaveTextContent("1:00");
     expect(screen.getByTestId("clock-opponent")).not.toHaveAttribute("data-kind", "mulligan");
   });
 });
@@ -1443,7 +1444,6 @@ describe("R2388000 a ranked match's result shows the rank it moved each seat to"
     expect(block?.parentElement).toBe(overlay);
     expect(block?.previousElementSibling).toBe(overlay.querySelector(".result-overlay__reason"));
     expect(buttonsRow().querySelector('[data-testid="match-rank-move"]')).toBeNull();
-    // The panel takes focus on its first way on once it has come in.
     await advance(resultRevealMs());
     expect(buttonsRow().querySelector("button, a")).toBe(document.activeElement);
     // The row begins as it did: the rematch block, whose place paints the primary (buttons.css).
@@ -2177,7 +2177,6 @@ describe("R3213000 the post-game frames on the board", () => {
     await settle({ advance: 3 * PERIOD });
 
     expect(reads.rematch()).toBe(0);
-    // The result panel draws the pushed offer.
     expect(screen.getByTestId("rematch-incoming")).toHaveTextContent(/double-or-nothing/i);
 
     drop();

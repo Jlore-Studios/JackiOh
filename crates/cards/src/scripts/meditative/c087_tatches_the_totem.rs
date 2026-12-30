@@ -212,7 +212,6 @@ mod tests {
                 assert!(!events.iter().any(|event| event["type"] == "cardPlayed" && event["defId"] == TATCHES));
             }
 
-            /// R4285004: a tribal play leaves a Tatches in the hand and still summons one from the deck, on both faces.
             #[test]
             fn r4285004_a_tribal_play_never_summons_it_from_the_hand_and_still_from_the_deck() {
                 for radiant in [false, true] {

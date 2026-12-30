@@ -69,7 +69,6 @@ describe("R3335000 the Starship looks", () => {
     fireEvent.click(within(screen.getByTestId(T.tile("starship-livery-hazard"))).getByRole("button"));
     expect(readCosmetics().starshipLivery).toBe("starship-livery-hazard");
 
-    // A locked tile equips nothing, says how it is earned and offers no token.
     const corsair = screen.getByTestId(T.tile("starship-hull-corsair"));
     expect(corsair).toHaveAttribute("data-owned", "false");
     expect(within(corsair).getByTestId(T.tileEarn("starship-hull-corsair"))).toHaveTextContent("Fleet track level 15");

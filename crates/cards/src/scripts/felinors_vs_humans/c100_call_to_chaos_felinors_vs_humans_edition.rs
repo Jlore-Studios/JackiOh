@@ -348,7 +348,6 @@ mod tests {
             for n in 0..GAMES {
                 let s = chaos_seeded(&format!("{SEED}-plagiarized-{n}"), "plagiarized");
                 let played = nonempty(played_after(&s), "a cast Plagiarized card");
-                // The first play after this card is the entry's first cast.
                 assert!(
                     card_def(&played[0]).tags.contains(&Tag::Plagiarized),
                     "game {n}: {}",

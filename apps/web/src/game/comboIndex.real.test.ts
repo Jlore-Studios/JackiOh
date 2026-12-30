@@ -116,7 +116,6 @@ describe("R3402001 against the real engine: Combo-Index's grade", () => {
       expect(ended[viewer].fresh.some((e) => e.type === "questProgressed"), `no quest on ${viewer}`).toBe(false);
       // Its arrival lands as the stadium (its entrance), but its grade E lights no grade ring.
       expect(gradeRings(played[viewer].cues, id ?? ""), `its arrival on ${viewer}`).toEqual([]);
-      // Its trigger lights the next ring with the grade's shake.
       expect(gradeRings(ended[viewer].cues, id ?? ""), `its trigger on ${viewer}`).toHaveLength(1);
       expect(ended[viewer].cues.some((cue) => cue.kind === "shake" && cue.trauma === Math.min(1, FX_GRADE_TRAUMA * INTENSITY)), `its shake on ${viewer}`).toBe(true);
     }

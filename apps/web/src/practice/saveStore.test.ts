@@ -500,7 +500,6 @@ describe("R9522000 a lost connection is reopened", () => {
     store.keepReplay(REPLAY, KEEP);
     await settled();
 
-    // Another tab saves a newer free game, and the page forgets the run fight.
     const other = indexedDbSaveStore(idb.factory);
     await other.ready;
     other.write(LATER);

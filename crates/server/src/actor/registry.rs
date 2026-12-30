@@ -296,6 +296,11 @@ pub(crate) async fn prepare_match(
         );
         (boards, sampled, derived_mode, bots, picks)
     })?;
+    // R10043000: of several favorites, the ones this match is played with, frozen below with the row.
+    let picks = (
+        picks.0.draw(&input.seed, PlayerId::P1.as_str()),
+        picks.1.draw(&input.seed, PlayerId::P2.as_str()),
+    );
 
     let glitch_boards = (
         sampled.first().cloned().unwrap_or_default(),

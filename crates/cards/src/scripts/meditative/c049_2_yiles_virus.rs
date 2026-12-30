@@ -284,7 +284,6 @@ mod tests {
 
                 s.start_turn();
 
-                // The neighbouring Virus is skipped; the hero takes one hit per Virus.
                 s.expect_stats(&other, json!({ "health": 8, "maxHealth": 8 }));
                 s.expect_health(P1, 26);
             }

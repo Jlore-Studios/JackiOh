@@ -52,7 +52,6 @@ describe("R2434003 the coach bubble's placement on a desktop", () => {
     for (let left = 0; left <= 1200; left += 150) {
       for (let top = 70; top <= 640; top += 95) anchors.push({ left, top, width: 80, height: 70 });
     }
-    // The whole hand along the bottom, End turn in the sidebar, a prompt in the middle.
     anchors.push({ left: 200, top: 590, width: 700, height: 125 });
     anchors.push({ left: 1030, top: 330, width: 240, height: 60 });
     anchors.push({ left: 360, top: 200, width: 560, height: 320 });

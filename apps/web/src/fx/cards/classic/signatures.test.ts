@@ -144,7 +144,6 @@ describe("R3389001 Classic's signatures", () => {
     const steal = claimsOf(planStream([played("p2", "spell", "core-016"), { type: "countered", player: "p2", instanceId: "spell", defId: "core-016", byInstanceId: "pal", to: "hand" }], palantir));
     expect(steal.map((claim) => [claim.event.type, claim.row])).toEqual([["countered", "replace"]]);
     expect(steal[0]?.cues.some((cue) => cue.kind === "ghost" && cue.from.kind === "testid" && cue.from.testid === "hand-opponent" && cue.to.kind === "testid" && cue.to.testid === "hand-you")).toBe(true);
-    // A counter by another card claims nothing of Palantir's.
     expect(claimsOf(planStream([played("p2", "spell", "core-016"), { type: "countered", player: "p2", instanceId: "spell", defId: "core-016", byInstanceId: "other", to: "graveyard" }], palantir))).toEqual([]);
 
     // InfiniScepter's Activate on a later turn: its copy flies out to be cast.
@@ -212,7 +211,6 @@ describe("R3389001 Classic's signatures", () => {
     expect(ashes.map((claim) => claim.row)).toEqual(["replace", "replace"]);
     for (const rise of rises) expect(rise.cues.some((cue) => cue.kind === "ghost" && cue.from.kind === "testid" && cue.from.testid === "graveyard-you")).toBe(true);
     for (const ash of ashes) expect(ash.cues.some((cue) => cue.kind === "ghost" && cue.to.kind === "testid" && cue.to.testid === "exile-you")).toBe(true);
-    // A cast another card makes is none of the Tyrant's.
     expect(claimsOf(planStream([played("p1", "c9", "core-016", 0), { type: "exiled", instanceId: "c9", defId: "core-016", owner: "p1" }], throne))).toEqual([]);
 
     // Second Wind's Cry over a whole deck and hand: its backs fly beside each pile's one wave.
