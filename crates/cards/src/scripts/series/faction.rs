@@ -2,6 +2,8 @@
 //! Its Cry Discovers `cards` of its pool one after another, each added to hand as it is picked and offered no
 //! more; a pool run out offers nothing (R129). Radiant: each is Radiant (§5.2). `script_before_10343` adds every
 //! one in the order printed (R767000).
+//! No mod tests: proven by c095_vanguard_coalition.rs, c159_ethics.rs, c160_golden_accord.rs, c161_pegasus.rs and
+//! c162_star_jumper_core.rs.
 
 use jackioh_engine::effects::{add_to_hand, discover_from_catalog, discovered_card};
 use jackioh_engine::prelude::*;

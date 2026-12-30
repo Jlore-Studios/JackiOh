@@ -154,7 +154,6 @@ mod tests {
 
     /// p1's hand holds it, with `exiled` cards in their exile as their turn begins.
     fn hand_board(radiant: bool, exiled: usize) -> Scenario {
-        crate::register_all();
         let mut s = scenario(json!({
             "seed": "animosity-hand",
             "p1": { "hand": [card_spec(ID, radiant)], "library": filler(4), "exile": filler(exiled), "mana": 0 },
