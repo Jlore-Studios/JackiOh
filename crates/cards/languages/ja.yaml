@@ -193,6 +193,7 @@ terms:
     "Can't Defend": "守備不可"
     "Flexible": "自在"
     "GIGA": "超大型"
+    "Wide": "幅広"
     "Evasive": "回避"
     "Frenzy": "狂奔"
     "Evolve": "進化"
@@ -236,6 +237,7 @@ terms:
     "Flying": "飛行"
     "Flexible": "自在"
     "GIGA": "超大型"
+    "Wide": "幅広"
     "Cloaked": "隠密"
     "Crater": "クレーター"
     "Flashback": "フラッシュバック"
@@ -597,6 +599,12 @@ sentences:
   "{sentence} ({keyword})": "{sentence}（{keyword}）"
   "{seat} played {card} for {cost}": "{seat}：{card}を{cost}でプレイした"
   "{seat} played {card} for {cost}, aiming at {targets}": "{seat}：{card}を{cost}でプレイした（対象：{targets}）"
+  "{seat} played {card}": "{seat}：{card}をプレイした"
+  "{seat} cast {card}": "{seat}：{card}を使った"
+  "{card} joined {whose} Starship": "{card}は{whose}宇宙船に加わった"
+  "{target} was Frozen": "{target}は凍結された"
+  "{pool} prevented {amount} damage to {target}": "{pool}は{target}への{amount}ダメージを防いだ"
+  "{card} left the fight": "{card}は戦闘を離れた"
   "{whose} {zone}: a face-down Trap was set": "{whose}{zone}：裏向きの罠をセットした"
   "{whose} {zone}: a face-down Trap was set, ({cost}) Cost": "{whose}{zone}：裏向きの罠をセットした（コスト({cost})）"
   "{card} entered {whose} {zone}": "{card}が{whose}{zone}に入った"
@@ -893,7 +901,7 @@ sentences:
   "Repeat a luck-based roll X extra times, keep the best; a coin flip is one, heads its better side unless the card says otherwise; Lucky given to it adds to X": "幸運にもとづくロールをX回多く振り、最も良い結果を取る。コイントスもこのロールに含まれ、カードに別記がなければ表が良い面。幸運を得るとXが加算される"
   "Takes X off this card's Lucky on each luck-based roll; below 0, the roll is repeated that many extra times and the worst kept, a coin keeping tails if any": "このカードの幸運からロールごとにXを引く。0を下回ると、その回数分多く振って最も悪い結果を取り、コイントスは裏が出れば裏を取る"
   "Each hit this card deals has an X% chance to be a critical strike: double damage, with Pierce. Each miss makes the next roll likelier until a crit is sure, a crit starting it over; Lucky rolls again and keeps a crit": "このカードの攻撃がX%の確率で会心の一撃になる：ダメージ倍増＋貫通。外すたびに次回の確率が上がり、確定するまで続く。確定したら最初に戻る。幸運で振り直して会心が出ればそちらを取る"
-  "Playing this adds X to your Woozy counter, which drops by 1 at your Start of turn; while it is up, new cards may blur": "これをプレイするとふらふらカウンターにX加算され、自分のターン開始時に1減る。立っている間、新しいカードはぼやけることがある"
+  "Playing this adds X to your Woozy counter, which drops by 1 at your Start of turn; while it is up, new cards may blur": "これをプレイするとふらふらカウンターにX加算され、自分のターン開始時に1減る。カウンターが残っている間、新しいカードはぼやけることがある"
   "A Field Spell or Trap with stats that becomes a Unit in an open unit zone when it fires or enters the field, or as it gains stats": "ステータスを持つフィールド呪文・罠。発動時・場に出た時・ステータスを得た際に空きユニットゾーンでユニットになる"
   "A Unit on your turn; back in its backrow on your opponent's": "自分のターン中はユニット。相手のターンには後列に戻る"
   "At the start of turn, after a full turn cycle, the count drops by 1; at 0 the card is destroyed": "ターン開始時（1周ごと）にカウントが1減る。0になるとこのカードは破壊される"
@@ -911,6 +919,7 @@ sentences:
   "Only Units with Flying or Ranged can attack it, unless it is in Defense Position. It may be played into your backrow as well as into a unit zone": "飛行・遠距離を持つユニットのみ攻撃できる。守備表示の場合を除く。ユニットゾーンのほか後列にもプレイできる"
   "Can be played into your backrow as well as into a unit zone, and is a unit in either. Every Flying unit has it": "ユニットゾーンのほか後列にもプレイでき、どちらでもユニットである。飛行を持つユニットはすべてこれを持つ"
   "Fills two adjacent lanes in both rows, four zones, and is in both lanes for every rule that reads one": "両列の隣接2レーン（計4ゾーン）を埋める。レーンを読むすべてのルールにおいて両レーンにいる"
+  "Fills three unit zones side by side, and can't be in Defense Position. With GIGA it fills your whole side": "横に並ぶユニットゾーン3つを埋め、守備表示にできない。超大型と合わせると自分の側全体を埋める"
   "Can be played face-down as a Trap. Activate: Reveal": "罠として裏向きでプレイできる。起動：表向きにする"
   "Locks its zone when it arrives as a Unit, or when it is revealed as a Trap": "ユニットとして到着したとき、または罠として表向きになったときにそのゾーンをロックする"
   "Can be played from your graveyard once, at its cost, but at least (1)": "墓地から1回プレイできる。そのコストを支払うが、最低(1)"
@@ -1114,6 +1123,9 @@ cards:
   meditative-064:
     from: "bee02ec7-71d20c8b"
     name: "裏切りの血"
+  meditative-070-1:
+    from: "79376e1d-f7abc3e1"
+    name: "準備……私は"
   meditative-075:
     from: "bb2eae24-d433168a"
     name: "成長し続ける樹"
@@ -1144,6 +1156,12 @@ cards:
   stinkyscape-125:
     from: "81380472-8bb408ec"
     name: "Jlockeedの宇宙開発競争プロパガンダ"
+  stinkyscape-135:
+    from: "17d8661e-907b58e0"
+    name: "袋詰め"
+  stinkyscape-135-1:
+    from: "2b476b5f-c105613a"
+    name: "袋"
   stinkyscape-138:
     from: "f831e15f-36c0b4bc"
     name: "ポケットペプチド"
@@ -1480,3 +1498,12 @@ cards:
   battlegrounds-078:
     from: "81380472-899f2297"
     name: "Jlockeedの宇宙開発競争プロパガンダ"
+  battlegrounds-091:
+    from: "17d8661e-41be5209"
+    name: "袋詰め"
+  battlegrounds-091-1:
+    from: "2b476b5f-9b28692f"
+    name: "袋"
+  battlegrounds-095:
+    from: "4d1f3598-7021c8b0"
+    name: "ワームホール"

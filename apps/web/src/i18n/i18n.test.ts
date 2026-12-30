@@ -2015,6 +2015,21 @@ describe("R9596000 a language that is not finished", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("#9670 a Japanese sentence that names a card says the card's whole name", () => {
+    // A review found "Summon a Ready… I'm on your opponent's side" read as a card called "I'm on your opponent's side".
+    // One-word names are left out: most are also plain words ("Burn").
+    const { cards } = JSON.parse(readFileSync(join(SRC, "../../../crates/cards/languages/ja.json"), "utf8")) as { cards: Record<string, { name?: string }> };
+    const sentences = Object.entries(JSON.parse(readFileSync(join(SRC, "i18n/ja.json"), "utf8")) as Dictionary);
+    const named = Object.entries(cards).flatMap(([id, { name }]) => {
+      const english = CATALOG[id]?.name;
+      if (name === undefined || english === undefined || !english.includes(" ")) return [];
+      const whole = new RegExp(`(?<!\\w)${english.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`);
+      return sentences.filter(([key]) => key !== english && whole.test(key)).map(([key, value]) => ({ key, name, said: JSON.stringify(value) }));
+    });
+    expect(named.map(({ key }) => key)).toContain("Start of combat: Summon a Ready… I'm on your opponent's side.");
+    expect(named.filter(({ name, said }) => !said.includes(name))).toEqual([]);
+  });
+
   it("#9670 Japanese says each of these terms one way on the screens and on the cards", () => {
     // A review found each of these beside the settled word: the second wording is the key, the one to use its value.
     const settled: Record<string, string> = {
@@ -2030,6 +2045,7 @@ describe("R9596000 a language that is not finished", () => {
       各自分の: "自分の各",
       右の家: "正しい家",
       虚栄カード: "Vaingloriousカード",
+      立っている間: "カウンターが残っている間",
     };
     const files = [join(SRC, "i18n/ja.json"), join(SRC, "../../../crates/cards/languages/ja.json")];
     const wrong = files.flatMap((file) => {
