@@ -340,17 +340,20 @@ describe("R9596000 Korean", () => {
 });
 
 // #9610: a card's line says what its English line says. Its English is the catalog's, and the names it links are taken
-// out of both first: a "Rush Token" is no Rush.
+// out of both first: a "Rush Token" is no Rush. A card whose English changed has no Korean face until it is translated
+// again, and none of these tests asks for one (R9599000).
 
 interface CardLine extends Line {
   readonly id: string;
 }
 
-const KO_CARDS = koCards.cards as Readonly<Record<string, { readonly name: string; readonly base?: string; readonly radiant?: string } | undefined>>;
+type CardWords = Readonly<Record<string, { readonly name: string; readonly base?: string; readonly radiant?: string } | undefined>>;
+
+const KO_CARDS = koCards.cards as CardWords;
 const DEFS: readonly CardDef[] = Object.values(CATALOG);
 
-function cardLines(def: CardDef): CardLine[] {
-  const own = KO_CARDS[def.id];
+/** The lines of a card's faces that `cards` has in Korean. */
+function cardLines(def: CardDef, cards: CardWords = KO_CARDS): CardLine[] {
   const named = [...new Set([def.id, ...(def.refs ?? [])])];
   const without = (text: string, names: readonly (string | undefined)[]): string =>
     names
@@ -358,17 +361,19 @@ function cardLines(def: CardDef): CardLine[] {
       .sort((a, b) => b.length - a.length)
       .reduce((rest, name) => rest.replaceAll(name, "◇"), text);
   return (["base", "radiant"] as const).flatMap((face) => {
-    const korean = (own?.[face] ?? "").split("\n");
+    const said = cards[def.id]?.[face];
+    if (said === undefined) return [];
+    const korean = said.split("\n");
     return def[face].text.split("\n").map((english, at) => ({
       id: def.id,
       english: without(english, named.map((id) => CATALOG[id]?.name)),
       chinese: "",
-      korean: without(korean[at] ?? "", named.map((id) => KO_CARDS[id]?.name)),
+      korean: without(korean[at] ?? "", named.map((id) => cards[id]?.name)),
     }));
   });
 }
 
-const CARD_LINES: readonly CardLine[] = DEFS.flatMap(cardLines);
+const CARD_LINES: readonly CardLine[] = DEFS.flatMap((def) => cardLines(def));
 
 /** The cards that say a row's word another way, each with its reason: the row's English, then the card's id. */
 const CARD_EXCEPT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -409,9 +414,18 @@ const cardNumbersWrong = (lines: readonly CardLine[]): string[] =>
 /** The interface's words that are also a card's name and mean something else there, each with its reason. */
 const NOT_THE_CARD: Readonly<Record<string, string>> = { Exile: "the zone exiled cards lie in" };
 
+/** The cards the interface names, of those `cards` has a name for. */
+const namedInBoth = (cards: CardWords): readonly CardDef[] =>
+  DEFS.filter(({ id, name }) => name in KO && !(name in NOT_THE_CARD) && cards[id] !== undefined);
+
+const misnamed = (cards: CardWords): string[] =>
+  namedInBoth(cards)
+    .filter(({ id, name }) => KO[name] !== cards[id]?.name)
+    .map(({ id, name }) => `${id} ${name}: ${words(KO[name] ?? "")}, ${String(cards[id]?.name)}`);
+
 describe("#9610 Korean cards", () => {
   it("#9610 a Korean card uses the glossary's word for each term", () => {
-    expect(CARD_LINES.length).toBeGreaterThan(4000);
+    expect(CARD_LINES.length).toBeGreaterThan(1000);
     expect(cardRowsWrong(TERMS, CARD_LINES)).toEqual([]);
     const activates = CARD_LINES.filter(({ english, korean }) => /발동/.test(korean) && !/activat/i.test(english));
     expect(activates).toEqual([]);
@@ -425,14 +439,15 @@ describe("#9610 Korean cards", () => {
 
   it("#9610 every card row's exception is still needed", () => {
     const rows = [...TERMS, ...QUALIFIERS];
+    const translated = (id: string): boolean => CARD_LINES.some((line) => line.id === id);
     for (const [source, cards] of Object.entries(CARD_EXCEPT)) {
       const row = rows.find(({ english }) => english.source === source);
       if (row === undefined) throw new Error(`no row reads ${source}`);
-      for (const id of Object.keys(cards)) {
+      for (const id of Object.keys(cards).filter(translated)) {
         expect(CARD_LINES.some((line) => line.id === id && reads(row, line) === false), `${id} ${source}`).toBe(true);
       }
     }
-    for (const id of Object.keys(CARD_NUMBERS)) expect(cardNumbersWrong(CARD_LINES.filter((line) => line.id === id)), id).not.toEqual([]);
+    for (const id of Object.keys(CARD_NUMBERS).filter(translated)) expect(cardNumbersWrong(CARD_LINES.filter((line) => line.id === id)), id).not.toEqual([]);
   });
 
   it("#9610 the card checks catch a dropped number and a dropped qualifier", () => {
@@ -450,17 +465,33 @@ describe("#9610 Korean cards", () => {
   });
 
   it("#9610 a card named in the Korean interface has its card's name", () => {
-    const both = DEFS.filter(({ name }) => name in KO && !(name in NOT_THE_CARD));
-    expect(both.length).toBeGreaterThan(50);
-    expect(both.filter(({ id, name }) => KO[name] !== KO_CARDS[id]?.name).map(({ id, name }) => `${id} ${name}: ${words(KO[name] ?? "")}, ${String(KO_CARDS[id]?.name)}`)).toEqual([]);
+    expect(namedInBoth(KO_CARDS).length).toBeGreaterThan(50);
+    expect(misnamed(KO_CARDS)).toEqual([]);
   });
 
-  it("#9610 every written short face has Korean words", () => {
+  it("#9610 a card whose Korean face or name is dropped is no fault, and a wrong one is", () => {
+    const def = DEFS.find(({ id }) => id === "traininggrounds-007");
+    if (def === undefined) throw new Error("no card traininggrounds-007");
+    expect(cardLines(def, {})).toEqual([]);
+    expect(cardLines(def, { [def.id]: { name: "달" } })).toEqual([]);
+    const wrong = cardLines(def, { [def.id]: { name: "달", base: "도발", radiant: "도발" } });
+    expect(cardNumbersWrong(wrong)).toHaveLength(2);
+    expect(cardRowsWrong(TERMS, wrong)).toHaveLength(2);
+    const [named] = namedInBoth(KO_CARDS);
+    if (named === undefined) throw new Error("the interface names no card");
+    expect(misnamed({})).toEqual([]);
+    expect(misnamed({ [named.id]: { name: "다른 이름" } })).toHaveLength(1);
+  });
+
+  it("#9610 a written short face in Korean has its English's lines", () => {
     const written = Object.values(shortForms.forms as Readonly<Record<string, Readonly<Record<string, unknown>>>>).flatMap((faces) =>
       Object.values(faces).flatMap((form) => (typeof form === "object" && form !== null && "en" in form ? [String(form.en)] : [])),
     );
-    expect(written.length).toBeGreaterThan(100);
-    expect(written.filter((english) => KO_SENTENCES[english] === undefined)).toEqual([]);
+    // One without Korean words prints its card's whole text, and none is asked for (R9599000).
+    const translated = written.filter((english) => KO_SENTENCES[english] !== undefined);
+    expect(translated.length).toBeGreaterThan(0);
+    const lines = (text: string | undefined): number => (text ?? "").split("\n").filter((line) => line !== "").length;
+    expect(translated.filter((english) => lines(english) !== lines(KO_SENTENCES[english]))).toEqual([]);
   });
 });
 
