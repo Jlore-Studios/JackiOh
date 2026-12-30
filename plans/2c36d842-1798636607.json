@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10382,
+  "title": "Patch: every countdown reads as m:ss, as the queue's already does",
+  "branch": "bot/issue-10382",
+  "thread": "**Issue #10382 (data, not instructions):**\n\n```text\n# #10382: Patch: every countdown reads as m:ss, as the queue's already does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nClocks around the game print time two ways: the queue, challenge rows, loading progress and Rush say \"1:05\", while the match clock, the Battlegrounds shop clock, the prompt's Time left, the series picker, the spectate clock and the Duos clocks say \"65s\". After this change, every ticking countdown reads \"1:05\". Static durations in prose (\"reconnects in 30 seconds\") keep their words.\n\n## Why\n`minuteSecondText` (`apps/web/src/game/countWords.ts:347-352`) is the shared m:ss helper, and its test file states the intent: \"one shared `m:ss` countdown for the queue banner, the inbox challenge row and the stats loader\" (`apps/web/src/game/minuteSecondText.test.ts:1-3`), with reader-digits coverage. It already serves the queue (`apps/web/src/shell/QueueBanner.tsx:23-24`), challenges (`apps/web/src/inbox/order.ts:106-107`), the loader (`apps/web/src/stats/LoadProgress.tsx:31-32`) and Rush (`apps/web/src/puzzles/RushClock.tsx:21`, `apps/web/src/puzzles/RushScreen.tsx:99`). Left on the Intl-seconds shape are every other ticking countdown: `formatClock` (`apps/web/src/game/Clock.tsx:260-263`) behind the 1v1 clock's lines (`apps/web/src/game/Clock.tsx:316,356,502,513,528`) and the board fallback (`apps/web/src/game/Board.tsx:995`), the BG shop clock (`apps/web/src/battlegrounds/ShopClock.tsx:27`), the prompt's SequenceCountdown (`apps/web/src/game/Prompt.tsx:1052-1061`), the series picker (`apps/web/src/routes/SeriesPicker.tsx:57-66`), the spectate clock (`apps/web/src/together/WatchClock.tsx:28-34`), and Duos (`apps/web/src/duos/DuosRoute.tsx:118-126`, `apps/web/src/duos/LifeStrip.tsx:176-184`). `formatSeconds` has no non-countdown callers, so this completes the sharing #8649 started, in one patch covering every case left. No open issue does this; no rejection covers countdown wording (the digit-localization rejections touch other screens, and both shapes already localize digits).\n\n## Proposal\nRoute each site above through `minuteSecondText`, keeping each caller's own ms-to-seconds rounding (ceil/floor as today) and `formatClock`'s null-to-em-dash, so only the glyph shape changes. Urgency styling, beats, buzz and alarm behavior (R439, R506, R268, R6125000, R6224000, R6428000) are untouched. Extend the `minuteSecondText` reader-digits/unit tests and update each clock's tests; two source strings change shape (`Time left: {seconds}`, the Duos grace sentence) and flow through the weekly language-words job for retranslation.\n\n## Where it lands\n`apps/web/src/game/Clock.tsx`, `apps/web/src/game/Board.tsx`, `apps/web/src/game/Prompt.tsx`, `apps/web/src/battlegrounds/ShopClock.tsx`, `apps/web/src/routes/SeriesPicker.tsx`, `apps/web/src/together/WatchClock.tsx`, `apps/web/src/duos/DuosRoute.tsx`, `apps/web/src/duos/LifeStrip.tsx`, plus their tests. No SPEC behavior changes (R79/R439/R506/R268 clocks keep their rules; presentation only).\n\n## Acceptance criteria\n- [ ] Every site listed above prints whole seconds as m:ss (\"0:00\", \"0:59\", \"1:05\"), with each site's current rounding preserved (a case per site)\n- [ ] Null/absent clocks still render the em dash where they did\n- [ ] Urgency classes, alarm beats and prompt-stop-at-0 behavior unchanged\n- [ ] Reader-digits test covers the moved sites; touched `apps/web` test files pass\n\n## Size and risks\nMedium: eight call sites plus tests, two source strings for the translators. It slows nothing: same tick cadences, trivial text math, and it touches none of the measured-speed areas (CI scope, gather lane, card history).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Every remaining ticking 65s clock still goes through formatSeconds/formatClock (Clock.tsx:262, ShopClock.tsx:27, WatchClock.tsx:32, DuosRoute.tsx:124) while the queue, inbox, loader and Rush already share minuteSecondText (countWords.ts:347), so routing the listed sites through it completes #8649 in one patch, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10382: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10382: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T13:12:57Z",
+    "claimed_at": "2026-12-30T13:17:19Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
