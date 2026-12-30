@@ -1863,12 +1863,17 @@ fn row_zones(state: &GameState, player: PlayerId, row: Row) -> String {
         .join(",")
 }
 
-/// R5344008: whether an active Unit of `player` has Cleave, whose splash meets the Units beside its target
-/// (§6.1).
+/// R5344008: whether a Unit of `player` has Cleave, whose splash meets the Units beside its target (§6.1), a
+/// Dormant one read awake, as `evaluate::slumber_worth` prices it (R2380000).
 fn fields_a_cleave(auras: &AuraTable<'_>, player: PlayerId) -> bool {
-    active_units_of(auras.state(), player)
-        .into_iter()
-        .any(|unit| auras.unit_has(unit, KeywordKind::Cleave))
+    units_on_field_of(auras.state(), player).into_iter().any(|unit| {
+        if unit.slumber.is_none() {
+            return auras.unit_has(unit, KeywordKind::Cleave);
+        }
+        let mut awake = unit.clone();
+        awake.slumber = None;
+        auras.unit_has(&awake, KeywordKind::Cleave)
+    })
 }
 
 /// A position's signature parts, built once for both signatures (#8928). A part a rule adds is said only

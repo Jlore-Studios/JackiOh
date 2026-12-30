@@ -1716,7 +1716,10 @@ async fn r9939000_a_placed_player_watches_a_living_one_unasked() {
     let first = sent.iter().position(|frame| frame["type"] == "watch").expect("a watched view");
     assert!(sent[..first].iter().any(|frame| !frame["view"]["seats"][0]["place"].is_null()), "out before it");
 
-    // Each later move of theirs, and their fight.
+    // Each later move of theirs, and their fight. From a new shop: in this one they may have only Ready left.
+    let next = h.state().round + 1;
+    h.play(&clients[1], 1, in_phase(next, BgPhase::Shop)).await;
+    shown(&h).await;
     let from = me.received();
     h.play(&clients[1], 1, |state| state.phase == BgPhase::Combat).await;
     shown(&h).await;
