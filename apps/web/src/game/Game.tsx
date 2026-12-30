@@ -605,6 +605,7 @@ export default function Game({
   // motion has none, and starts it as the action arrives, below).
   const inFlightSlam = inFlight?.slam;
   const inFlightCharge = inFlight?.charge;
+  const inFlightWave = inFlight?.wave;
   const inFlightMs = inFlight?.durationMs ?? 0;
   // R2722001, R2785000: a slam's anticipation and a set piece's hold (a Mythic's takeover's) both come before the motion.
   const inFlightLead = inFlight === null ? 0 : leadMs(inFlight);
@@ -620,11 +621,15 @@ export default function Game({
       // The cracks and the crater go into the sand under the cards, and fade there (SandSurface).
       const board = UNIT_SLAM[inFlightSlam.tier].board;
       const marks = board === "crater" ? (["crater", "cracks"] as const) : board === "cracks" ? (["cracks"] as const) : [];
-      const zone = inFlightSlam.zone === null ? null : root.current?.querySelector(`[data-testid="${inFlightSlam.zone}"]`);
-      if (marks.length > 0 && zone !== null && zone !== undefined) slamSand(zone, { marks });
+      // R10186000: a wave marks the sand under every copy.
+      const zones = inFlightWave?.zones ?? (inFlightSlam.zone === null ? [] : [inFlightSlam.zone]);
+      for (const id of marks.length === 0 ? [] : zones) {
+        const zone = root.current?.querySelector(`[data-testid="${id}"]`);
+        if (zone !== null && zone !== undefined) slamSand(zone, { marks });
+      }
     }, landsAt);
     return () => window.clearTimeout(timer);
-  }, [inFlightSlam, inFlightMs, inFlightLead, reducedMotion, triggerHitStopMs]);
+  }, [inFlightSlam, inFlightWave, inFlightMs, inFlightLead, reducedMotion, triggerHitStopMs]);
   /** R2722001: under Reduce motion, the viewer's own Mythic shown still over the board, and the cards already shown so. */
   const [still, setStill] = useState<{ defId: string; instanceId: string; view: PlayerView } | null>(null);
   const stillSeen = useRef(new Set<string>());
@@ -1367,6 +1372,7 @@ export default function Game({
             onOpenResult={onOpenResult}
             openResultTestId={openResultTestId}
             arrived={sawLive && !silent}
+            face={emotes?.portraitOf(shown.viewer) ?? portraits?.[shown.viewer] ?? DEFAULT_PORTRAIT}
             chipHost={chipHost}
           />
         </WearerProvider>

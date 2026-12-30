@@ -7,7 +7,8 @@
 // Reduced motion preserves the information without animation. R10019000: a Heroic ability's pop-up
 // follows the runner's own entry, and waits its turn where nothing animates. R8519000: the card behind the
 // effects in flight is held up from its cause beat until its last effect ends, wherever the board has no
-// place that draws it.
+// place that draws it. R10186000: the opponent's own play lingers past its hold without
+// `data-showcase`, so nothing waits for it.
 
 import {
   useCallback,
@@ -44,8 +45,11 @@ import {
 } from "../animations.ts";
 import { CatalogContext, type CardLookup } from "../catalog.ts";
 import { CAUSE_FLOOR_MS, isBookkeeping } from "../causes.ts";
+import { PHONE_BAR_QUERY } from "../config.ts";
 import { sideOf, type Side } from "../contract.ts";
+import { revealsDraws } from "../drawReveal.ts";
 import { namedFace } from "../faces.ts";
+import { queryList } from "../mediaQuery.ts";
 import { createPlayTracker, type PlayTracker } from "../runs.ts";
 import { useSeatDeckCosmetics, useTheirLoadout, useWearerSeat } from "../wearer.ts";
 import ChaosBanner from "./ChaosBanner.tsx";
@@ -65,6 +69,7 @@ import {
   TRAP_REVEAL_TEXT,
   showcaseCastHoldMs,
   showcaseHoldMs,
+  showcaseLingerMs,
   showcaseMulticastHoldMs,
   showcaseTestid,
   type ShowcaseKind,
@@ -83,6 +88,9 @@ type Showing = {
   play: ShowcasePlay;
   seq: number;
   holdMs: number;
+  /** R10186000: how long it stays past `holdMs`, holding nothing; `lingering` once it does. */
+  lingerMs: number;
+  lingering?: true;
   /** When it went up, on the page's clock. */
   since: number;
   reduced: boolean;
@@ -222,6 +230,18 @@ function holdFor(play: ShowcasePlay, speed: number): number {
   return showcaseHoldMs(speed);
 }
 
+/**
+ * R10186000: only the opponent's own play lingers, never a cast's or a Trap's close-up, which hold longer already;
+ * on a phone the card covers the board, and without full card motion (R10185000's rule) it keeps to its hold.
+ */
+function lingerFor(play: ShowcasePlay): number {
+  const kind = kindOf(play);
+  if (kind !== "played" && kind !== "set" && kind !== "hidden") return 0;
+  const { speed, intensity } = getFxSettings();
+  if (!revealsDraws(reducedMotionNow(), intensity) || queryList(PHONE_BAR_QUERY)?.matches === true) return 0;
+  return showcaseLingerMs(speed);
+}
+
 function sameEvent(a: GameEvent, b: GameEvent): boolean {
   return a === b || JSON.stringify(a) === JSON.stringify(b);
 }
@@ -265,6 +285,8 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
       play,
       seq: counter.current,
       holdMs: holdFor(play, getFxSettings().speed),
+      // One with another waiting behind it fades out at the end of its hold.
+      lingerMs: waiting.current.length > 0 ? 0 : lingerFor(play),
       since: performance.now(),
       reduced: reducedMotionNow(),
       viewer: now.viewer,
@@ -282,7 +304,8 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
     (plays: readonly ShowcasePlay[]) => {
       if (plays.length === 0) return;
       waiting.current = capQueue([...waiting.current, ...plays], SHOWCASE_QUEUE_MAX);
-      if (current.current === null) advance();
+      // R10186000: a play that is only lingering makes way at once.
+      if (current.current === null || current.current.lingering === true) advance();
     },
     [advance],
   );
@@ -404,11 +427,15 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
     (idle: boolean) => {
       const up = current.current;
       if (up === null || up.cause === undefined) return;
-      const { cause: _done, ...rest } = up;
+      const { cause: done, ...rest } = up;
       const { castBy, castOnDraw, trapReveal, cause } = up.play;
       const played = castBy === undefined && castOnDraw === undefined && trapReveal === undefined && cause === undefined;
       const owed = idle || played ? up.holdMs : CAUSE_FLOOR_MS;
-      show({ ...rest, holdMs: Math.max(SHOWCASE_FADE_MS, Math.round(owed - (performance.now() - up.since))) });
+      const been = performance.now() - up.since;
+      const holdMs = Math.max(SHOWCASE_FADE_MS, Math.round(owed - been));
+      // R10186000: it lingers for what is left of its whole time, unless it stood over what its effects reached.
+      const lingerMs = done.tag ? 0 : Math.max(0, Math.min(up.lingerMs, Math.round(owed + up.lingerMs - been) - holdMs));
+      show({ ...rest, holdMs, lingerMs });
     },
     [show],
   );
@@ -457,7 +484,8 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
           },
         );
       }
-      show({ ...next, scale: cause.scale, cause: { key: cause.key, effects, tag: false } });
+      const { lingering: _over, ...held } = next;
+      show({ ...held, scale: cause.scale, cause: { key: cause.key, effects, tag: false } });
     },
     [letGo, release, show, showingOf],
   );
@@ -573,11 +601,17 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
 
   useEffect(() => {
     if (showing === null || showing.cause !== undefined) return undefined;
-    const timer = setTimeout(advance, showing.holdMs);
+    // R10186000: past its hold it lingers, unless another play waits for its place.
+    const lingers = showing.lingering !== true && showing.lingerMs > 0;
+    const over = (): void => {
+      if (lingers && waiting.current.length === 0) show({ ...showing, lingering: true });
+      else advance();
+    };
+    const timer = setTimeout(over, showing.lingering === true ? showing.lingerMs : showing.holdMs);
     return () => {
       clearTimeout(timer);
     };
-  }, [showing, advance]);
+  }, [showing, advance, show]);
 
   useEffect(() => {
     if (chaos === null) return undefined;
@@ -686,7 +720,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   // Inline click-through keeps the board usable before its stylesheet loads.
   const style = {
     pointerEvents: "none",
-    "--showcase-ms": `${String(showing?.holdMs ?? 0)}ms`,
+    "--showcase-ms": `${String((showing?.holdMs ?? 0) + (showing?.lingerMs ?? 0))}ms`,
     "--showcase-fade-ms": `${String(SHOWCASE_FADE_MS)}ms`,
     "--cause-scale": showing?.scale ?? 1,
     "--showcase-burst-ms": `${String(SHOWCASE_BURST_MS)}ms`,
@@ -729,7 +763,8 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
               key={showing.seq}
               className="showcase"
               data-testid={showcaseTestid.root}
-              data-showcase={kind}
+              // R10186000: whatever waits on it (the practice AI, the coach) goes on once it only lingers.
+              data-showcase={showing.lingering === true ? undefined : kind}
               data-showcase-def={face?.defId}
               data-showcase-instance={showing.play.instanceId}
               data-seq={showing.seq}

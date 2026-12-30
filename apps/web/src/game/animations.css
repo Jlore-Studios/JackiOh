@@ -1382,6 +1382,16 @@
 @keyframes jk-rotate-def {
   0% {
     transform: rotate(0deg) scale(1);
+    animation-timing-function: var(--ease-out);
+  }
+  /* R10186000: it lifts, turns fast past its rest, and settles back onto it. */
+  24% {
+    transform: rotate(-4deg) scale(1.09);
+    animation-timing-function: var(--ease-in-out);
+  }
+  72% {
+    transform: rotate(97deg) scale(calc(1.05 * var(--def-scale, 1)));
+    animation-timing-function: var(--ease-out);
   }
   100% {
     transform: rotate(90deg) scale(var(--def-scale, 1));
@@ -1391,6 +1401,15 @@
 @keyframes jk-rotate-atk {
   0% {
     transform: rotate(90deg) scale(var(--def-scale, 1));
+    animation-timing-function: var(--ease-out);
+  }
+  24% {
+    transform: rotate(94deg) scale(calc(1.09 * var(--def-scale, 1)));
+    animation-timing-function: var(--ease-in-out);
+  }
+  72% {
+    transform: rotate(-7deg) scale(1.05);
+    animation-timing-function: var(--ease-out);
   }
   100% {
     transform: rotate(0deg) scale(1);
@@ -2044,6 +2063,53 @@
   animation-name: jk-result-scrim;
   animation-duration: calc(220ms * var(--anim-scale) * var(--anim-squeeze, 1));
   animation-fill-mode: both;
+}
+
+/* R10186000: a win's board goes gray under the panel, and out of focus where there is room to see it. On the scrim
+   alone: a filter on the game or the board would become the box their fixed children are placed in. "View the
+   board" takes the scrim away, and Low graphics its backdrop filter (index.css). */
+.result-scrim[data-outcome="win"] {
+  -webkit-backdrop-filter: grayscale(0.9);
+  backdrop-filter: grayscale(0.9);
+}
+
+@media (min-width: 601px) and (min-height: 501px) {
+  .result-scrim[data-outcome="win"] {
+    -webkit-backdrop-filter: grayscale(0.9) blur(3px);
+    backdrop-filter: grayscale(0.9) blur(3px);
+  }
+}
+
+/* The winner's own portrait in a laurel, over the word. */
+.result-winner {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(88px, 17vh, 128px);
+  aspect-ratio: 1;
+}
+
+.result-winner__laurel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--pal-gold-300);
+  stroke: var(--pal-wood-600);
+  stroke-width: 0.8;
+}
+
+.portrait-art.result-winner__art {
+  width: 62%;
+  aspect-ratio: 1;
+  border: 2px solid var(--pal-gold-300);
+}
+
+/* A phone on its side has room for the ways on and little else. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .result-winner {
+    display: none;
+  }
 }
 
 /* A finished game has no turn: the status line would still say whose turn the last view gave. */
