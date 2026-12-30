@@ -1,5 +1,5 @@
-//! The Marketplace's contracts and covenants (§6.3 Marketplace, §7; R10343017, R10343018): (0) Spells that Discover a
-//! card of their shop's sets within their costs (`MARKETPLACE_SHELVES`), which costs (0). Each card's file names its row.
+//! The Marketplace's contracts and covenants (§6.3, §7; R10343017, R10343018): Discover a card of the shop's sets within
+//! the costs `MARKETPLACE_SHELVES` gives, which costs (0).
 
 use indexmap::IndexMap;
 use jackioh_engine::config::{

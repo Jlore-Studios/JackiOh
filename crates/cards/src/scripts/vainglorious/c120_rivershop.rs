@@ -1,12 +1,10 @@
-//! SPEC §8.16 VG #120 Rivershop (R5865100, R7769000, R7769001, R7769002, R7769003, R7775005, R8566012).
-//! Also R767000, R8974001, R9131000, R9131003.
-//! Its standing shape (`market_shape`, R7769003): one Item offer, 25% cheaper, and Vainglorious's covenants beside
-//! Stinkyscape's contracts (R10343017), both players' (Radiant: its controller's); its Cry restocks the open
-//! shops under it (R7775005). Either player's turn start gives that player Credits
-//! (R7769001), and since #8566 each Unit's death, for any reason, gives the player it was an enemy of Credits
-//! (R8566012; before, a kill gave its killer's controller them, R7769002); its controller
-//! gains `creditBonus` percent more of these (R9131003); before #9131 the Radiant one gained 40% more of every
-//! Credit (R7769000, `script_before_9131`).
+//! SPEC §8.16 VG #120 Rivershop (R5865100, R7769000, R7769001, R7769002, R7769003, R7775005, R8566012, R767000,
+//! R8974001, R9131000, R9131003).
+//! Its standing shape (`market_shape`, R7769003), both players' (Radiant: its controller's): one Item offer, 25%
+//! cheaper, and Vainglorious's covenants beside Stinkyscape's contracts (R10343017); its Cry restocks the open shops
+//! under it (R7775005). Either player's turn start gives that player Credits (R7769001), and each Unit's death the
+//! player it was an enemy of (R8566012; once its killer's controller, R7769002); its controller gains `creditBonus`
+//! percent more of these (R9131003), before #9131 40% more of every Credit on the Radiant face (`script_before_9131`).
 
 use jackioh_engine::effects::{RerollMarketArgs, reroll_market};
 use jackioh_engine::market_auras::{

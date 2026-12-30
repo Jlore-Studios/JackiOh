@@ -254,7 +254,10 @@ fn r2660000_the_marketplace_neither_hides_nor_makes_the_lethal() {
     assert!(unstoppable_lethal(&open, AI, None));
     let buys_a_wall = with_market(json!({ "health": 6 }), json!({}), &["core-008"]);
     assert!(
-        legal_actions(&buys_a_wall, AI).contains(&ActionBody::MarketBuy { offer: 0, radiant: None }),
+        legal_actions(&buys_a_wall, AI).contains(&ActionBody::MarketBuy {
+            offer: 0,
+            radiant: None
+        }),
         "PREMISE: the bot can buy the offer"
     );
     assert!(!unstoppable_lethal(&buys_a_wall, AI, None));
@@ -268,7 +271,10 @@ fn r3047001_a_card_bought_costs_nothing_so_a_bot_without_mana_still_walls_the_le
     let walled = broke(&["core-008"]);
     assert_eq!(walled.players[AI].mana.current, 0, "PREMISE: no mana");
     assert!(
-        legal_actions(&walled, AI).contains(&ActionBody::MarketBuy { offer: 0, radiant: None }),
+        legal_actions(&walled, AI).contains(&ActionBody::MarketBuy {
+            offer: 0,
+            radiant: None
+        }),
         "PREMISE: the bot can buy the offer with Credits"
     );
     assert!(!unstoppable_lethal(&walled, AI, None));

@@ -1,8 +1,8 @@
 //! SPEC §8.16 VG #172 Crystal Miner (R5865100, R5865208, R1840002, R7769004, R10343017).
-//! Cry: `add_market_set` of Vainglorious for both players, for good (R7769004): its shop of covenants, from each
-//! one's next turn (R10343017).
-//! Alt-Attack (A9, R5865208), in place of an attack: three `gain_resources` rolls (R1840002), a full hand
-//! burning the rest (R4); the Radiant face's are Radiant.
+//! Cry: `add_market_set` of Vainglorious for both players, for good (R7769004): its covenants, from each one's next
+//! turn (R10343017).
+//! Alt-Attack (A9, R5865208), in place of an attack: three `gain_resources` rolls (R1840002), a full hand burning the
+//! rest (R4); the Radiant face's are Radiant.
 
 use jackioh_engine::effects::{AddMarketSetArgs, GainResourcesArgs, add_market_set, gain_resources};
 use jackioh_engine::prelude::*;
