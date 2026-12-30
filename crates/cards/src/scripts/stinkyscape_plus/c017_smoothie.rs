@@ -433,7 +433,7 @@ pub(crate) mod tests {
     }
 
     /// R6216002: its caster's next-refresh rider once the Smoothie `id`, drawn and filled, is played: its
-    /// record pointed at Three Grapes, which asks no target, or (`filled` false) taken off.
+    /// record pointed at Two Grapes, which asks no target, or (`filled` false) taken off.
     pub(crate) fn rider_after_play(id: &str, seed: &str, filled: bool, radiant: bool) -> i32 {
         const THREE_GRAPES: &str = "classicplus-065";
         let key = jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY;

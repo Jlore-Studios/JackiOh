@@ -1699,11 +1699,12 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   a mark's words, on a rest, a hold or the keyboard's focus. `shop.css` alone says where each part stands at each size.
   A round control there takes its width from its row's variable or its container, since WebKit misreads a percentage
   height with `aspect-ratio` on a later layout and sizes the width from what the control holds (#10156).
-- `bartender/` is who stands there. `who.ts` draws one of the four from the table every client is sent (R9954000), `remarks.ts` says
+- `bartender/` is who stands there. `who.ts` is who: the same one in every lobby (R10344000), `remarks.ts` says
   what is worth a word, `keeper.ts` when it is said (R9954001), behind the cards on `useBattlegroundsSound`'s floor, and `quiet.ts` keeps
   the choice to quiet them (R9954002). Their words are `lines/<who>.json`, a line and its Chinese to each moment and card. After a
-  change to one, `node scripts/gen-voice.mjs --bartenders` records it into `public/audio/bartender/` and `recordings.json`, under a cap
-  of its own (R9954003); `--only <who>` does one of them, and `--bartenders --check` is what the tests run.
+  change to one, the owner's computer speaks it again (`assets/voice/SOURCES.md`), and `node scripts/gen-voice.mjs --bartenders --takes <dir>`
+  puts that take, `<key>.flac`, into `public/audio/bartender/` and `recordings.json`, under a cap of its own (R9954003, R10344001).
+  `--bartenders --check` is what the tests run.
 - `shop/events.ts` reads what happened in the shop from the views before and after it. Sound and speech listen with
   `onShopEvent`; `motion.tsx` plays the same list, over a table that is right at once.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
@@ -1719,7 +1720,9 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   define the fight's cards at `input.numbers`, so its stats are marked against the Battlegrounds card (R10022000).
   `stepsOf` gives a step in which nothing is seen to happen no time of its own, and keeps each event's cause, which the board's
   marks and links are drawn from (R10317002). A view holds its own step's events alone: the board is told every step, and the
-  log is told from all of them through `LogStepsContext` (`game/logSteps.ts`, R10337000), so a skip or a slow page loses no line.
+  log is told from all of them through `LogStepsContext` (`game/logSteps.ts`, R10337000), so a skip or a slow page loses no line,
+  and `Game` holds back the lines of what its board has yet to show (R10354002). `fight/moments.ts` reads what the board says over
+  a Unit (R10354003), and `fight/held.tsx` puts the Unit in a Sack on the Sack (R10354004).
 - What only the card game has stays off a fight's board (R10317000): the engine's side cleans the views
   (`crates/run/src/battlegrounds/combat/shown.rs`), and `FightScreen.tsx` sets `BoardModeContext` (`game/boardMode.ts`), which `Card`,
   `Log` and `CardShowcase` read. Its default is the card game, so a new difference between the two boards goes there, never by the page.
