@@ -67435,41 +67435,6 @@
         "approver": {
           "family": "claude",
           "model": "sonnet",
-          "provider": "claude-4",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-2"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-21T14:33:32Z",
-        "every": 5,
-        "findings": 0,
-        "head": "41e7397bdc1242596ec11eb7552e85533e9e6e71",
-        "issue": 8649,
-        "merged_at": "2026-12-21T13:57:16Z",
-        "n": 1350,
-        "pr": 8657,
-        "queued_at": "2026-12-21T13:57:16Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50822569356",
-        "sha": "2e2ff778b13af66548d84fc451a1851626663f4f",
-        "started_at": "2026-12-21T14:29:18Z",
-        "status": "done",
-        "title": "Patch: one shared M:SS countdown for the queue banner, the inbox and the stats loader",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "sonnet",
           "provider": "claude-8",
           "tier": "medium"
         },
@@ -70951,7 +70916,9 @@
           "provider": "claude-8"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-30T09:16:55Z",
         "every": 5,
+        "findings": 0,
         "head": "a60509621eca5132521a93c1e3744aa74a98f8a8",
         "issue": 10293,
         "merged_at": "2026-12-30T08:03:41Z",
@@ -70964,12 +70931,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:c42e616e-1798621356",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52717298743",
         "sha": "6873110601da8dcf2b94ce3e52fa7ef9878663c6",
         "started_at": "2026-12-30T09:03:21Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: weekly hygiene, dead files and archives, 2026-12-30",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1851
