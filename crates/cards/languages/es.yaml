@@ -10922,15 +10922,15 @@ cards:
     base: "Al inicio del combate: Desencadena el Estertor de cada Unidad aliada."
     radiant: "Al inicio del combate: Desencadena el Estertor de cada Unidad aliada {times|vez|veces}."
   battlegrounds-025:
-    from: "e38bc407-3ad3b8e5"
+    from: "e38bc407-5437dc33"
     name: "Plagio: Trabajo en grupo"
-    base: "Al final del turno: Otorga +1/+1 a tus otras Unidades Plagiadas."
-    radiant: "Al final del turno: Otorga +2/+2 a tus otras Unidades Plagiadas."
+    base: "Al final del turno: Otorga +2/+2 a tus otras Unidades Plagiadas."
+    radiant: "Al final del turno: Otorga +4/+4 a tus otras Unidades Plagiadas."
   battlegrounds-026:
-    from: "ab417391-9f958ddd"
+    from: "ab417391-9b47270d"
     name: "Plagio: Historial de versiones"
-    base: "Cuando una Unidad aliada regresa por Renacer, otorga +{buff}/+{buff} a tus Unidades Plagiadas."
-    radiant: "Cuando una Unidad aliada regresa por Renacer, otorga +{buff}/+{buff} a tus Unidades Plagiadas."
+    base: "Cuando una Unidad aliada regresa por Renacer, otorga +{buff}/+{buff} a tus Unidades Plagiadas de forma permanente."
+    radiant: "Cuando una Unidad aliada regresa por Renacer, otorga +{buff}/+{buff} a tus Unidades Plagiadas de forma permanente."
   battlegrounds-027:
     from: "ae3925fe-2fcafa6e"
     name: "Cazacupones"
@@ -11006,10 +11006,10 @@ cards:
     from: "9f5f413a-6a00f6a5"
     name: "Cachorrito"
   battlegrounds-040:
-    from: "56917c74-e25cc125"
+    from: "56917c74-8e6efbcc"
     name: "Suplente de Alpha"
-    base: "Después de que juegues otra Bestia, otorga +1/+1 a esa Bestia y a esta carta."
-    radiant: "Después de que juegues otra Bestia, otorga +2/+2 a esa Bestia y a esta carta."
+    base: "Después de que juegues otra Bestia, otorga +2/+1 a esa Bestia y a esta carta."
+    radiant: "Después de que juegues otra Bestia, otorga +4/+2 a esa Bestia y a esta carta."
   battlegrounds-041:
     from: "048cccd8-c5a72765"
     name: "Comité de depredadores"
@@ -11159,6 +11159,82 @@ cards:
     name: "Péptidos de bolsillo"
     base: "Se revela cuando el daño mataría a una Unidad aliada: {chance}% de probabilidad de restaurar toda su salud y otorgarle +{buff}/+{buff}."
     radiant: "Se revela cuando el daño mataría a una Unidad aliada: {chance}% de probabilidad de restaurar toda su salud y otorgarle +{buff}/+{buff}."
+  battlegrounds-070:
+    from: "f8404d3f-f2c31311"
+    name: "Proveedor de Medina"
+    base: "La primera vez que juegas una Trampa en cada tienda, otorga +1/+1 a tus Humanos."
+    radiant: "La primera vez que juegas una Trampa en cada tienda, otorga +2/+2 a tus Humanos."
+  battlegrounds-071:
+    from: "1b8b775b-bc9f80bb"
+    name: "Mago de vida"
+    base: "Escudo divino\nEl primer Escudo divino que pierden tus Humanos en cada combate les otorga +{buff}/+{buff} de forma permanente."
+    radiant: "Escudo divino\nEl primer Escudo divino que pierden tus Humanos en cada combate les otorga +{buff}/+{buff} de forma permanente."
+    previews:
+      "your Humans lose each combat": "pierden tus Humanos en cada combate"
+  battlegrounds-072:
+    from: "d8505cfb-89797905"
+    name: "Maestro del tutorial"
+    base: "Provocar\nCuando esta carta recibe un ataque, otorga +{health} de salud a tus Humanos de forma permanente."
+    radiant: "Provocar\nCuando esta carta recibe un ataque, otorga +{health} de salud a tus Humanos de forma permanente."
+  battlegrounds-073:
+    from: "c63bc3d4-15adf6d5"
+    name: "Comandante de la guardia"
+    base: "Al inicio del combate: Otorga Escudo divino a tus Humanos."
+    radiant: "Al inicio del combate: Otorga +3/+3 y Escudo divino a tus Humanos."
+  battlegrounds-074:
+    from: "ba1a1ad8-6513155f"
+    name: "Chico gato veterano"
+    base: "La primera vez que vendes otro Felinor en cada tienda, otorga +1/+1 a tus Felinores."
+    radiant: "La primera vez que vendes otro Felinor en cada tienda, otorga +2/+2 a tus Felinores."
+  battlegrounds-075:
+    from: "10720d46-69752c63"
+    name: "Felinor de los deseos"
+    base: "Provocar\nEstertor: Otorga +{attack}/+{health} a tus Felinores de forma permanente."
+    radiant: "Provocar\nEstertor: Otorga +{attack}/+{health} a tus Felinores de forma permanente."
+  battlegrounds-076:
+    from: "4cbff368-b2267265"
+    name: "Gran Felinor"
+    base: "Las primeras {times|vez|veces} que muere uno de tus Felinores en cada combate, otorga +{buff}/+{buff} a tus Felinores de forma permanente."
+    radiant: "Las primeras {times|vez|veces} que muere uno de tus Felinores en cada combate, otorga +{buff}/+{buff} a tus Felinores de forma permanente."
+    previews:
+      "one of your Felinors dies each combat": "muere uno de tus Felinores en cada combate"
+  battlegrounds-077:
+    from: "a2195f9d-f568e03d"
+    name: "Plagio: Motor uróboros"
+    base: "Renacer\nCuando esta carta vuelve por Renacer, otorga +{attack}/+{health} a tus Unidades Plagiadas de forma permanente."
+    radiant: "Renacer\nCuando esta carta vuelve por Renacer, otorga +{attack}/+{health} a tus Unidades Plagiadas de forma permanente."
+  battlegrounds-078:
+    from: "81380472-899f2297"
+    name: "Propaganda de la carrera espacial de Jlockeed"
+    base: "Al final de la tienda: Otorga +1/+1 a tu Nave estelar."
+    radiant: "Al final de la tienda: Otorga +2/+2 a tu Nave estelar."
+  battlegrounds-079:
+    from: "b54055d4-814e33b1"
+    name: "Ancla"
+    base: "Pieza de nave estelar\nCuando muere una de tus Piezas de nave estelar, otorga +{buff}/+{buff} a tu Nave estelar de forma permanente."
+    radiant: "Pieza de nave estelar\nCuando muere una de tus Piezas de nave estelar, otorga +{buff}/+{buff} a tu Nave estelar de forma permanente."
+  battlegrounds-080:
+    from: "f809fc29-3bcaf6dd"
+    name: "Pantera premium"
+    base: "Después de que esta carta destruya una Unidad, otorga +{attack}/+{health} a tus Bestias de forma permanente."
+    radiant: "Después de que esta carta destruya una Unidad, otorga +{attack}/+{health} a tus Bestias de forma permanente."
+  battlegrounds-081:
+    from: "6769167e-67650281"
+    name: "Tragacarriles"
+    base: "Cuando una de tus Bestias devora una Unidad, otorga +2/+2 a tus Bestias."
+    radiant: "Cuando una de tus Bestias devora una Unidad, otorga +4/+4 a tus Bestias."
+  battlegrounds-082:
+    from: "f54fc8b8-fece2207"
+    name: "Grumpjaw"
+    base: "Al final de la tienda: Devora una Unidad al azar de la tienda. Gana su ataque y su salud."
+    radiant: "Al final de la tienda: Devora 2 Unidades al azar de la tienda. Gana su ataque y su salud."
+  battlegrounds-083:
+    from: "a0bc5272-0c9be9bd"
+    name: "El Kraken"
+    base: "La primera vez que esta carta destruye una Unidad en cada combate, gana su ataque y su salud de forma permanente."
+    radiant: "Las primeras {times|vez|veces} que esta carta destruye una Unidad en cada combate, gana su ataque y su salud de forma permanente."
+    previews:
+      "this destroys a Unit each combat": "esta carta destruye una Unidad en cada combate"
   vaingloriousplus-001:
     from: "06950cd9-76124463"
     name: "Ozo"

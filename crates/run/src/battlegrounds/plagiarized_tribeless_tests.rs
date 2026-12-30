@@ -253,8 +253,8 @@ fn phoenix_protocol_gives_your_other_units_reborn() {
 #[test]
 fn version_history_pays_for_each_return() {
     for (name, stats, gain) in [
-        ("bg-plagiarized-version-history", (3, 4), 2),
-        ("*bg-plagiarized-version-history", (6, 8), 4),
+        ("bg-plagiarized-version-history", (3, 4), 1),
+        ("*bg-plagiarized-version-history", (6, 8), 2),
     ] {
         // The bigger side attacks first and the Cat stands first in it, so it dies and returns at once.
         let fought = against(&[CAT, name, DUMMY], 900);
@@ -376,7 +376,6 @@ fn the_briefs_plagiarized_and_tribeless_units_are_in_the_pool() {
         "Patient Machine",
         "Seedling Mind",
         "Evolutionary Loop",
-        "Glitch Specter",
         "Spark Plug",
         "Cluster Drone",
         "Revenant Process",
@@ -392,6 +391,7 @@ fn the_briefs_plagiarized_and_tribeless_units_are_in_the_pool() {
         "Assault Mainframe",
         "Phoenix Protocol",
         "Model Collapse",
+        "Ouroboros Engine",
     ] {
         assert_eq!(
             named(&format!("Plagiarized: {name}")).tribes,
@@ -401,8 +401,6 @@ fn the_briefs_plagiarized_and_tribeless_units_are_in_the_pool() {
     for name in [
         "Chosen by the Sun",
         "I'M WILL BE YOUR DOOM",
-        "Nuestro hogar, nuestras tumbas",
-        "Flame Tongue Totem",
         "The Banisher",
         "Midrange Menace",
         "Gatling Pea",
@@ -429,7 +427,6 @@ fn every_unit_this_issue_added_ends_its_fights() {
         "bg-plagiarized-exponent",
         "bg-plagiarized-loopback",
         "bg-plagiarized-phoenix-protocol",
-        "bg-flame-tongue-totem",
         "bg-sentient-cat-ears",
     ] {
         assert!(content.units.contains_key(id), "{id}");

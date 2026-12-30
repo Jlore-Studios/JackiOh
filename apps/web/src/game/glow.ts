@@ -96,6 +96,14 @@ export function counteredAttr(card: Pick<CardView, "counteredOnPlay"> | null | u
   return card?.counteredOnPlay === true ? "true" : undefined;
 }
 
+/** R10176000: what the warning on a hand card Stinkyscape #37 Kwzka would Allure says, in the same three places. */
+export const ALLURED_NOTE = "Kwzka would Allure this if you played it now";
+
+/** `data-allured-on-play`: "true" when the engine put `alluredOnPlay: true` on the hand card's view. */
+export function alluredAttr(card: Pick<CardView, "alluredOnPlay"> | null | undefined): "true" | undefined {
+  return card?.alluredOnPlay === true ? "true" : undefined;
+}
+
 /**
  * `data-pareto-optimal`: "true" when the engine put `paretoOptimal: true` on the hand card's view, the
  * Pareto hint (R1844001). Which card the judge calls optimal is the engine's alone.

@@ -12,7 +12,7 @@ import { useInspectTrigger } from "../cards/inspect/index.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Coin } from "./Coin.tsx";
-import { bgFace } from "./face.ts";
+import { bgFace, shipWords } from "./face.ts";
 import type { Pieces } from "./shop/pieces.ts";
 import { TableFace } from "./TableFace.tsx";
 import { useBattlegrounds } from "./store.ts";
@@ -73,6 +73,7 @@ export function BgCard({ card, table = false, sold = false, own = false, selecte
     completes ? t("Makes a Radiant copy") : "",
     kept ? t("In your next shop too") : "",
     pieces === null ? "" : t("{have} of {need} Starship Pieces", { have: formatNumber(pieces.have), need: formatNumber(pieces.need) }),
+    pieces?.gained === undefined ? "" : shipWords(pieces.gained),
   ].filter((word) => word !== "");
   return (
     <TheirCopy loadout={wear}>
@@ -116,6 +117,7 @@ export function BgCard({ card, table = false, sold = false, own = false, selecte
         {pieces !== null && (
           <span className="bg-pieces" aria-hidden="true" data-whole={pieces.have === pieces.need ? "true" : undefined}>
             {`${formatNumber(pieces.have)}/${formatNumber(pieces.need)}`}
+            {pieces.gained !== undefined && <span className="bg-pieces__gained">{`+${formatNumber(pieces.gained.attack)}/+${formatNumber(pieces.gained.health)}`}</span>}
           </span>
         )}
         {/* Over the face, not around it: a name that differs from the text a button holds fails WCAG 2.5.3. */}
