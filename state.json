@@ -13608,6 +13608,8 @@
     "10454": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -13615,15 +13617,36 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10444,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The badge's \"+n\" button gets the global 44x44 px invisible hit band, centered on the chip and stacked above the card's press target, so on a phone it takes the taps for a large part of the portrait and a strip of the lane beside it; those taps open the bubble instead of picking the card.",
+          "evidence": "index.css:443-455 gives every `button` under 44px a `::before` band of --hit-min (44px) at max-width 600px. The two existing places for this chip both override it: cards.css `.cf button.cf-kw-more::before { content: none }` (its comment says a band over the art would take the card's own taps) and board.css:4294 `.board .field-badges button.cf-kw-more::before`, which stops short of the card's middle. The new button is in neither `.cf` nor `.board .field-badges`, and tableBadges.css has no `::before` rule. cards.css sets the button to `pointer-events: auto`, which its `::before` inherits, and `.table-badges` is z-index --z-popover (5) over `.bg-card__press` at --z-raised (2). With the chip about 20px wide at left 2px, the band spans about x -10px to 34px and is 44px tall on a lane portrait about 58-70px wide: past the middle or close to it, and outside the left edge. R2122000 says a control on a card stops short of the card's middle, and the sheet's own comment says only the \"+n\" takes a press. Fix: add a `.table-badges button.cf-kw-more::before` rule, either `content: none` as on a face or a band bounded inside the card and short of its middle, and pin it in TableFace.test.tsx's stylesheet test.",
+          "severity": "blocking",
+          "where": "apps/web/src/battlegrounds/tableBadges.css:41"
+        },
+        {
+          "claim": "The badge puts a focusable button inside an `aria-hidden=\"true\"` subtree, so keyboard and screen-reader users land on a control that is hidden from the accessibility tree.",
+          "evidence": "TableFace returns the badge as a sibling of the face, but both callers wrap TableFace in `<span className=\"bg-card__face\" aria-hidden=\"true\">` (BgCard.tsx:107, WatchedShop.tsx:54). FoldedKeywords renders a real `<button type=\"button\">` with no tabIndex=-1, so it is a tab stop there. This is axe's serious `aria-hidden-focus` rule, and e2e spec 66 requires axe to find nothing serious at the phone viewport. In the watched shop the button is also inside a `role=\"img\"` span, whose children are presentational. MinionFace's `foldOpens` doc comment gives this as the reason only the board's card opens the fold: \"a preview's face sits under aria-hidden\". The issue says accessibility behavior stays unchanged. Fix: render the badge outside the aria-hidden span (and outside WatchedCard's role=img element) with the plain marks still hidden from readers, or keep the \"+n\" a non-focusable mark and leave reading to the existing hold/inspect path. Add a test that no focusable element sits under `[aria-hidden=\"true\"]`.",
+          "severity": "blocking",
+          "where": "apps/web/src/battlegrounds/TableBadges.tsx:50"
+        },
+        {
+          "claim": "The badge column has no height limit, so a portrait with three chips (or two and a \"+n\") covers its own name plate and attack number on a phone, against the acceptance item that stats stay legible.",
+          "evidence": "Computed from the sheets, not rendered. Chips are --type-xs (11px) at line-height 1 plus at least 1.5px padding each side, so 14px each; three with two 2px gaps are 46px. The Unit badge starts at 2px + 22cqmin. For a portrait W wide and W/0.86 tall the column ends at about 48px + 0.22W, while the attack gem (`--mf-stat: min(30cqmin, 26cqh)`, bottom left, the same side as the badge) starts at about 0.86W, so they overlap whenever W is under about 75px. A lane is at most a fifth of the row, (100cqw - 6 * 4px) / 5 in lanes.css, about 70px at 390px wide, and less on a 360px or a short phone. Durability is in the same flow and adds about 9px, which raises the overlap to portraits up to about 89px. The name plate just above the gem is covered sooner. `.table-badges` is z-index 5, so it paints over them. The two patterns it follows both guard this: `.cf .keywords` has a max-height above the name plate and wraps into a second column, and board.css's `.field-badges` has a max-height with FieldBadges.tsx folding what does not fit and Durability placed out of the flow. The PR says attack stays clear. Fix: bound the column above the name plate and wrap (as `.cf .keywords` does) or fold sooner, and take Durability out of the column. The current test only checks that the stat elements exist in the DOM, so pin the bound too.",
+          "severity": "blocking",
+          "where": "apps/web/src/battlegrounds/tableBadges.css:10"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-12-30T20:05:41Z",
+      "queued_at": "2026-12-30T20:40:24Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52834640289",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-30T20:33:40Z",
       "stop_requested": false,
       "taken_asks": [],
