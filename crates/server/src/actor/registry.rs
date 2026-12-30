@@ -16,14 +16,15 @@ use std::sync::{Arc, Mutex};
 use indexmap::IndexMap;
 use tokio::sync::OnceCell;
 
+use jackioh_engine::config::JLARDS_EDITION;
 use jackioh_engine::{PLAYER_IDS, PerPlayer, PlayerId};
 use jackioh_shared::host::again::again_window_lapsed;
 
 use crate::actor::checkpoint;
 use crate::actor::contracts::one_tx;
-use crate::actor::engine;
+use crate::actor::engine::{self, CreateGameArgs};
 use crate::actor::match_actor::{
-    LiveSummary, MatchActor, MatchActorInput, create_match_actor, last_boards_of,
+    LiveSummary, MatchActor, MatchActorInput, create_match_actor, setup_of,
 };
 use crate::actor::starts::{Starting, Starts, Waited};
 use crate::actor::telemetry;
@@ -173,26 +174,14 @@ pub(crate) fn dealt_for(mode: Option<QueueMode>) -> Option<Vec<PlayerId>> {
 
 /// What a stored 1v1 match folds with, as the server folds it (the rebuild, a replay, the reaper, a daily
 /// game and `match-export`): its seed, decks, `log`, boards, the All Random deal its `mode` names
-/// (R258, R433) and the win-rate snapshot its row kept (R3049000). One place, so a setup field added later
-/// reaches every fold and the export together.
+/// (R258, R433) and the win-rate snapshot its row kept (R3049000): what `setup_of` reads, and
+/// the log.
 pub fn stored_fold_args(
     match_row: &MatchRow,
     log: Vec<jackioh_engine::Action>,
     mode: Option<QueueMode>,
 ) -> engine::FoldArgs {
-    let (last_boards, glitch_boards) = last_boards_of(match_row);
-    engine::fold_args(
-        engine::create_game_args(
-            &match_row.seed,
-            &match_row.decks,
-            last_boards,
-            glitch_boards,
-            dealt_for(mode),
-            match_row.win_rates.clone(),
-            match_row.format,
-        ),
-        log,
-    )
+    engine::fold_args(setup_of(match_row, dealt_for(mode)), log)
 }
 
 pub(crate) fn pinned_for(match_row: &MatchRow) -> engine::Pinned {
@@ -346,7 +335,7 @@ pub(crate) async fn prepare_match(
         final_hash: None,
         win_rates: None,
         format: input.format,
-        jlards_edition: None,
+        jlards_edition: (derived_mode == Some(QueueMode::Jlards)).then_some(JLARDS_EDITION),
     };
     let dealt = dealt_for(derived_mode);
     // R388, R767000: pinned to the catalog the row froze. A version this build neither is nor carries is
@@ -361,16 +350,10 @@ pub(crate) async fn prepare_match(
     // The opening draw is the engine's, not the log's (§9.3). It runs before the row is written, so a game
     // the engine cannot begin leaves no `live` row; an `open` skeleton stays for `matches_discard_open`
     // (R263).
-    let (last_boards, glitch) = last_boards_of(&match_row);
-    let args = engine::create_game_args(
-        &match_row.seed,
-        &match_row.decks,
-        last_boards,
-        glitch,
-        dealt,
-        Some(snapshot),
-        match_row.format,
-    );
+    let args = CreateGameArgs {
+        win_rates: Some(snapshot),
+        ..setup_of(&match_row, dealt)
+    };
     let state = std::panic::catch_unwind(AssertUnwindSafe(|| {
         engine::begin_game(pinned, &engine::create_game(pinned, &args)).state
     }))
