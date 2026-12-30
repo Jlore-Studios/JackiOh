@@ -3,11 +3,13 @@
     "catalog": {
       "recent": [
         false,
+        false,
         false
       ]
     },
     "comments": {
       "recent": [
+        false,
         false,
         false
       ]
@@ -15,11 +17,13 @@
     "patches": {
       "recent": [
         false,
+        false,
         false
       ]
     },
     "rulings": {
       "recent": [
+        false,
         false,
         false
       ]
