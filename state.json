@@ -8852,19 +8852,11 @@
       "failures": 0,
       "feedback_since": "2026-12-30T02:27:40Z",
       "forced": false,
-      "hold": {
-        "ends": "2026-12-30T04:30:59Z",
-        "lifted": "2026-12-30T04:30:02Z",
-        "owner": "claude-3",
-        "since": "2026-12-30T04:10:59Z",
-        "until": "2026-12-30T04:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "issue": 9606,
       "kind": "revise",
       "last_findings": [],
-      "live": "resolving",
+      "live": "fixing-ci",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
@@ -8872,10 +8864,10 @@
       "queued_at": "2026-12-30T03:43:03Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "52662978307",
+      "run_id": "pending:43d22162-1798605097",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2026-12-30T02:27:40Z",
+      "started_at": "2026-12-30T04:32:21Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -42927,9 +42919,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T04:25:08Z",
+    "at": "2026-12-30T04:32:21Z",
     "url": "",
-    "what": "review #10229 on claude-4"
+    "what": "revise #10286 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-30T04:19:16Z",
