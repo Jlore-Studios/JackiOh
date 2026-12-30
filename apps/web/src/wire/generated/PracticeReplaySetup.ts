@@ -2,6 +2,7 @@
 import type { DeckMark } from "./DeckMark";
 import type { Format } from "./Format";
 import type { Handicap } from "./Handicap";
+import type { JlardsSetup } from "./JlardsSetup";
 import type { LastBoardEntry } from "./LastBoardEntry";
 import type { PerPlayerOpt } from "./PerPlayerOpt";
 import type { PlayerId } from "./PlayerId";
@@ -19,4 +20,8 @@ deckMarks?: PerPlayerOpt<Array<DeckMark>>, deckSets?: PerPlayerOpt<Array<SetName
 /**
  * R6372000: the format the game was dealt in, resolved; absent, none.
  */
-format?: Format, };
+format?: Format, 
+/**
+ * R10376000: the mode and its edition; absent in a duel.
+ */
+jlards?: JlardsSetup, };
