@@ -9876,11 +9876,6 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-4",
-      "paused": {
-        "at": "2026-12-30T11:55:44Z",
-        "interrupt": "usage",
-        "provider": "claude-4"
-      },
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
