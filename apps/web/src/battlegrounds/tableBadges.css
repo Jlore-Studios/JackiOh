@@ -28,10 +28,12 @@
   inset-block-start: calc(2px + 22cqmin);
 }
 
-/* The marks' wrapper is no box: each mark is a flex item of the badge, as in the phone's stack. */
+/* The marks' wrapper is no box: each mark is a flex item of the badge, as in the phone's stack,
+   set in the same step (board.css sets the field stack's the same way; a battlegrounds sheet names
+   no card floor of its own). */
 .table-badges .keywords {
   display: contents;
-  font-size: max(var(--card-floor-chip), 9cqmin);
+  font-size: var(--type-xs);
   line-height: 1;
   pointer-events: none;
 }
