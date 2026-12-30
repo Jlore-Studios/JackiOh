@@ -11780,6 +11780,8 @@
       }
     },
     "10281": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T22:04:23Z",
@@ -11793,8 +11795,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: each set's pack swells, strains and bursts in its own way\"} -->\n- ## What changed and why\n- Issue #10190: every pack opened with the same small 8% swell, whatever its set. This change gives each pack a set-colored build-up and its own burst, played at the tear commit so the burst answers the finger.\n- - One shared registry `PACK_BURST_BY_PACK` in [packs.ts](/home/runner/work/_temp/work/item-10190/apps/web/src/packs/packs.ts) with one small entry per openable pack (every shipped set, global, cosmetic, four dungeon packs); `packBurstCues()` builds one `area` throw per entry past the pack's edges. \u2026\n- - Build-up in [pack-object.css](/home/runner/work/_temp/work/item-10190/apps/web/src/packs/pack-object.css): the tracked crimp strains under the finger, the committed tear swells past twice with a twist, and a shock ring in `--pack-accent` swells past the pack. Transform and opacity only; reduced m\u2026\n- - `finishTear` in [PackOpening.tsx](/home/runner/work/_temp/work/item-10190/apps/web/src/packs/PackOpening.tsx) plays the burst through the effects director at the commit only \u2014 skip, haul, reduced and Low-graphics paths play nothing, within the existing tear-to-deal gap. The dungeon `PackScreen` i\u2026\n- - Pass 1 also fixed a retry-tap bug on the path: a tap past a refusal spent and bursted but never showed the tear; it now sets `retrying` like the drag path.\n- - Spec: [R10190000](/home/runner/work/_temp/work/item-10190/spec/rulings/R10190000.md), [pending note](/home/runner/work/_temp/work/item-10190/spec/pending/10190.md), and the amended tear paragraph in \u00a714.3.\n- - Media for the Done-when: 18 stills, desktop and phone recordings, and before/after lengths in [docs/pack-bursts/](/home/runner/work/_temp/work/item-10190/docs/pack-bursts/lengths.md) (placed-to-landed 2590ms plus answer; tear-to-landed 1590ms; no constant moved).\n- - Pass 2 (this pass): one-line fix \u2014 the new ring animation now uses the `var(--ease-out)` motion token instead of a raw `ease-out`, so the #2110 untokened count stays at 9.\n- ## How it was tested\n- - `pnpm --dir apps/web test src/motion.test.ts` \u2014 8 passed (was the red check, now green).\n- - `pnpm --dir apps/web test src/packs/PackObject.test.tsx src/packs/PackOpening.test.tsx src/dungeon/map/RunScreen.test.tsx` \u2014 274 passed.\n- - `cargo fmt --check` clean; `cargo jackioh spec check` ok (4696 rulings, 10509 proofs); `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean.\n- ## Decisions\n- - Tokenize only the new ring curve rather than all raw tear curves: cheapest fix, no `UNTOKENED_MOTION` churn, consistent with the existing `var(--ease-in-out)` tearlight animation. Rejected lowering the budget to 8 by tokenizing older lines \u2014 unrelated churn.\n- - Kept pass 1's registry keying (pack id, not set name), burst-at-commit timing, per-set preset/color mapping, and media untouched: no finding named them.\n- ## Findings\n- - Blocking `web tests` failure (`pack-object.css: 10` vs expected `9`): held. The new `pack-object-ring` animation added one raw curve. Fixed in `pack-object.css` by using `var(--ease-out)`; `motion.test.ts` passes with no test change. The `ApiRequestError 404` catalog noise in the same log is unre\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10190 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10190/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10190,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T00:05:15Z",
         "from_run": "52623633617",
         "gates": [
           {
@@ -11913,7 +11918,14 @@
         "source": "build",
         "until": "2026-12-30T00:33:13Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-30T00:03:13Z",
+      "run_id": "pending:a686adfe-1798589053",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T00:05:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48211,9 +48223,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T23:58:26Z",
+    "at": "2026-12-30T00:05:15Z",
     "url": "",
-    "what": "suggestions (client) on muse-3"
+    "what": "review #10281 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-29T23:55:54Z",
