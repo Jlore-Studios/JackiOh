@@ -16,7 +16,7 @@ import { CHINESE } from "../cards/chinese.ts";
 import { DEFAULT_CARD_COSMETICS, readCardPicks, readCosmetics, resetCosmeticsForTests, writeCosmetics } from "../cards/cosmetics.ts";
 import { setMarkOf } from "../cards/setMark.ts";
 import { REVEAL_STAGGER_MS, flightsMs, segmentMs } from "../economy/bars.ts";
-import { announceWallet } from "../economy/wallet.ts";
+import { __resetWalletForTests, announceWallet } from "../economy/wallet.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import zhCN from "../i18n/zh-CN.json";
@@ -73,6 +73,7 @@ beforeEach(() => {
   resetFxSettingsForTests();
   resetTrayForTests();
   clearReadCache();
+  __resetWalletForTests();
   vi.mocked(announceWallet).mockClear();
 });
 
@@ -841,13 +842,17 @@ describe("#1309 the Jlore shop", () => {
   });
 });
 
-function cosmeticServer(answers: { packs?: Reply; open?: Reply } = {}): ReturnType<typeof stubServer> {
+function cosmeticServer(answers: { packs?: Reply; open?: Reply; jlore?: number; buy?: (body: unknown) => Reply | Promise<Reply> } = {}): ReturnType<typeof stubServer> {
   return stubServer((call) => {
     if (call.method === "GET" && call.path === "/api/cosmetic-packs") {
       return answers.packs ?? { status: 200, body: cosmeticPacksInfo() };
     }
     if (call.method === "GET" && call.path === "/api/collection") return { status: 200, body: collectionOf() };
     if (call.method === "GET" && call.path === "/api/cosmetics") return { status: 200, body: ownedCosmeticsOf() };
+    if (call.method === "GET" && call.path === "/api/wallet") {
+      return { status: 200, body: answers.jlore === undefined ? walletInfo() : { jlore: answers.jlore } };
+    }
+    if (call.method === "POST" && call.path === "/api/cosmetic-packs/buy") return answers.buy?.(call.body);
     if (call.method === "POST" && call.path === "/api/cosmetic-packs/open") {
       return answers.open ?? { status: 200, body: openedCosmeticPack() };
     }
@@ -2212,10 +2217,87 @@ describe("R3211000 the panels fold the page's answers and read once what they le
     expect(screen.queryByTestId(T.packsLoadError)).toBeNull();
   });
 
-  it("R3211000 a page that never settled reads nothing beyond the mount's three", async () => {
+  it("R3211000 a page that never settled reads nothing beyond the mount's three and the balance", async () => {
     const server = cosmeticServer();
     render(<CosmeticPacks token={TOKEN} settled={0} />);
     await screen.findByTestId(T.unopened);
-    expect(server.calls.filter((call) => call.method === "GET")).toHaveLength(3);
+    expect(server.calls.filter((call) => call.method === "GET").map((call) => call.path).sort()).toEqual([
+      "/api/collection",
+      "/api/cosmetic-packs",
+      "/api/cosmetics",
+      "/api/wallet",
+    ]);
+  });
+});
+
+describe("R10042000 cosmetic packs for Jlore", () => {
+  const TILE = T.tile("cosmetic");
+
+  async function openDetail(): Promise<void> {
+    const tile = await screen.findByTestId(TILE);
+    await waitFor(() => {
+      expect(tile).toBeEnabled();
+    });
+    fireEvent.click(tile);
+  }
+
+  it("R10042000 the tile shows the server's price, and several are bought in one spend, asked first", async () => {
+    const onBought = vi.fn();
+    let answer: (reply: Reply) => void = () => undefined;
+    const server = cosmeticServer({
+      jlore: 500,
+      buy: () =>
+        new Promise<Reply>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    render(<CosmeticPacks token={TOKEN} onBought={onBought} />);
+    expect(await screen.findByTestId(T.price("cosmetic"))).toHaveTextContent("70 Jlore");
+    await openDetail();
+    expect(screen.getByTestId(T.detail)).toHaveTextContent("Cosmetic pack");
+    expect(screen.getByTestId(T.detail)).not.toHaveTextContent("pity");
+    fireEvent.click(screen.getByTestId(T.quick(5)));
+    expect(screen.getByTestId(T.total)).toHaveTextContent("350 Jlore");
+    fireEvent.click(screen.getByTestId(T.buy("cosmetic")));
+    expect(screen.getByTestId(T.ask)).toHaveTextContent("Buy 5 × Cosmetic pack for 350 Jlore?");
+    expect(server.to("POST", "/api/cosmetic-packs/buy")).toHaveLength(0);
+    const confirm = screen.getByTestId(T.confirm);
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    await waitFor(() => {
+      expect(server.to("POST", "/api/cosmetic-packs/buy").map((call) => call.body)).toEqual([{ count: 5 }]);
+    });
+    await act(async () => {
+      answer({ status: 200, body: { jlore: 150, unopened: 7 } });
+      await Promise.resolve();
+    });
+    expect(await screen.findByTestId(T.bought)).toHaveTextContent("5 × Cosmetic pack added to your unopened packs.");
+    expect(text(T.unopened)).toContain("7 unopened");
+    expect(onBought).toHaveBeenCalledWith({ jlore: 150, unopened: 7 });
+    expect(announceWallet).toHaveBeenCalledWith(150);
+
+    fireEvent.click(screen.getByTestId(T.openNow));
+    await waitFor(() => {
+      expect(screen.getByTestId(T.open), "Open now leads to this panel's Open").toHaveFocus();
+    });
+  });
+
+  it("R10042000 a short wallet says how much is missing, and a refusal moves nothing", async () => {
+    cosmeticServer({ jlore: 40 });
+    render(<CosmeticPacks token={TOKEN} />);
+    await openDetail();
+    expect(screen.getByTestId(T.shortfall("cosmetic"))).toHaveTextContent("Short by 30 Jlore");
+    expect(screen.getByTestId(T.buy("cosmetic"))).toBeDisabled();
+    cleanup();
+    clearReadCache();
+    __resetWalletForTests();
+
+    cosmeticServer({ jlore: 100, buy: () => refusal(409, "conflict", "not enough Jlore for a cosmetic pack") });
+    render(<CosmeticPacks token={TOKEN} />);
+    await openDetail();
+    fireEvent.click(screen.getByTestId(T.buy("cosmetic")));
+    fireEvent.click(screen.getByTestId(T.confirm));
+    expect(await screen.findByTestId(T.detailError)).toHaveTextContent("not enough Jlore for a cosmetic pack");
+    expect(text(T.unopened)).toContain("2 unopened");
   });
 });

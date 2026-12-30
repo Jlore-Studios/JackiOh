@@ -5,7 +5,10 @@
 // Rule 7: `items` are the server's grants. The previous look is the highest level below (`below`, R3015003),
 // else in its ladder, else the normal face. By the level's own rarity (R1333000): Rare and Epic on the panel,
 // Legendary dims it with its sting (R3332002), Mythic and a Legendary or Mythic chase take the screen
-// (R3345000). Reduced motion shows each reveal as a still before and after, and `bigMoments` short holds the
+// (R3345000). R10042003: an account cosmetic sits on no card, so it arrives as what it is: a hero makes their entrance
+// and says their greeting, an emote plays, a picture lands in the frame the account wears and a frame closes round its
+// picture, with more light for a Legendary and a longer, larger moment for a Mythic; any of them is a still under
+// Reduce motion, Low graphics or Big moments off. Reduced motion shows each reveal as a still before and after, and `bigMoments` short holds the
 // full-screen ones briefly, off shows a still frame (R2785000). A tap, Enter, Space or Escape always moves on.
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
@@ -15,6 +18,13 @@ import { CATALOG } from "@jackioh/cards";
 import { CardFace, FullScreenArt, faceModel } from "../cards/index.ts";
 import { useModalOverlay } from "../cards/inspect/store.ts";
 import { readerName } from "../cards/chinese.ts";
+import { getAudioEngine } from "../audio/index.ts";
+import { useSoundTables } from "../audio/soundTablesLoader.ts";
+import { emoteOfCosmetic } from "../emotes/collected.ts";
+import { HERO_ENTRANCE_PREVIEW_MS } from "../emotes/config.ts";
+import { hasEntrance } from "../emotes/heroes/index.ts";
+import { emoteShowInfo, playEmote } from "../emotes/play.ts";
+import { portraitOfCosmetic } from "../emotes/portraitCosmetic.ts";
 import { useFxSettings } from "../fx/settings.ts";
 import { reducedMotionNow } from "../game/animations.ts";
 import { t } from "../i18n/i18n.ts";
@@ -22,17 +32,21 @@ import { useSetting } from "../settings/store.ts";
 import { WhenEngineReady } from "../wasm/WhenEngineReady.tsx";
 import { NO_FULL_ART_ID } from "../collection/collection.ts";
 import { CosmeticLook } from "../collection/CosmeticLook.tsx";
+import { EmotePicture, HeroPicture, PreviewedFace, usePlayedEmote } from "../collection/CosmeticPreview.tsx";
 import { ShownLevel } from "../collection/LookViews.tsx";
 import { levelOf, levelsBelow } from "../cards/versions.ts";
 import {
   GRANT_BEFORE_MS,
+  GRANT_MYTHIC_ENTRANCE_MS,
+  GRANT_MYTHIC_MS,
   GRANT_TAKEOVER_SHORT_MS,
   GRANT_WIPE_MS,
   playStinger,
   treatmentOf,
   type GrantTreatment,
 } from "../packs/packs.ts";
-import type { CosmeticRarity } from "../wire/generated/cosmetics.ts";
+import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
+import { DEFAULT_PORTRAIT, type EmojiEmoteId, type PortraitId } from "@jackioh/shared";
 
 import "./grantReveal.css";
 import { cosmeticName } from "../cards/cosmeticNames.ts";
@@ -72,6 +86,63 @@ export function previousLookOf(item: GrantItem): string | null {
 export function grantNameOf(item: GrantItem): string {
   if (item.name !== undefined) return item.name;
   return cosmeticName(item.cosmeticId);
+}
+
+/** The greeting every hero says as they arrive. */
+const GREETING = "greetings";
+
+/** Plays `sound` once as the reveal mounts. */
+function useArrivalSound(portrait: PortraitId, sound: typeof GREETING | EmojiEmoteId): void {
+  const played = useRef(false);
+  useEffect(() => {
+    if (played.current) return;
+    played.current = true;
+    playEmote(getAudioEngine(), portrait, sound);
+  }, [portrait, sound]);
+}
+
+function ArrivingHero({ portrait, still, entranceMs }: { portrait: PortraitId; still: boolean; entranceMs: number }): ReactElement {
+  const lines = useSoundTables()?.cardAudio;
+  useArrivalSound(portrait, GREETING);
+  // R10040002: only a Legendary or a Mythic hero has an entrance; an Epic one lands.
+  const enters = hasEntrance(portrait) && !still;
+  return (
+    <>
+      <span className={enters ? "grant-hero" : "grant-hero grant-land"} data-entrance={String(enters)}>
+        <HeroPicture portrait={portrait} entrance={enters ? 1 : 0} entranceMs={entranceMs} />
+      </span>
+      <span className="grant-line">{emoteShowInfo(portrait, GREETING, lines).text}</span>
+    </>
+  );
+}
+
+function ArrivingEmote({ emote, still }: { emote: EmojiEmoteId; still: boolean }): ReactElement {
+  const { show } = usePlayedEmote(emote, !still);
+  useArrivalSound(DEFAULT_PORTRAIT, emote);
+  return <EmotePicture emote={emote} show={show} />;
+}
+
+/** R10042003: what an account cosmetic arrives as; the others wipe in as their look. */
+type ArrivalLook = "hero" | "emote" | "picture" | "frame";
+
+export function arrivalLookOf(item: GrantItem): ArrivalLook | null {
+  if (item.cardId !== null) return null;
+  if (portraitOfCosmetic(item.cosmeticId) !== null) return "hero";
+  if (emoteOfCosmetic(item.cosmeticId) !== null) return "emote";
+  const kind = COSMETICS.find((cosmetic) => cosmetic.id === item.cosmeticId)?.kind;
+  return kind === "profilePicture" ? "picture" : kind === "profileFrame" ? "frame" : null;
+}
+
+function Arrival({ item, still, entranceMs }: { item: GrantItem; still: boolean; entranceMs: number }): ReactElement {
+  const portrait = portraitOfCosmetic(item.cosmeticId);
+  if (portrait !== null) return <ArrivingHero portrait={portrait} still={still} entranceMs={entranceMs} />;
+  const emote = emoteOfCosmetic(item.cosmeticId);
+  if (emote !== null) return <ArrivingEmote emote={emote} still={still} />;
+  return (
+    <span className="grant-face grant-land">
+      <PreviewedFace id={item.cosmeticId} />
+    </span>
+  );
 }
 
 function GrantedFace({ item, level }: { item: GrantItem; level: string | null }): ReactElement | null {
@@ -115,6 +186,10 @@ export default function GrantReveal({ items, onDone }: { items: readonly GrantIt
   // The full-screen view owns the moment: no before/after staging, a tap closes it.
   const takeover = treatment === "takeover" && item !== null && item.cardId !== null && !reduced && bigMoments !== "off";
   const shown = takeover ? "after" : stage;
+  const look = item === null ? null : arrivalLookOf(item);
+  const still = reduced || (look !== null && bigMoments === "off");
+  // R10042003: a Mythic account cosmetic has no full-screen view, so its own arrival is longer and larger.
+  const mythic = look !== null && item?.rarity === "Mythic" && !still && bigMoments === "full";
 
   const advance = (): void => {
     if (!takeover && stage === "before") {
@@ -169,14 +244,15 @@ export default function GrantReveal({ items, onDone }: { items: readonly GrantIt
   const cardName = def === undefined ? null : readerName(def);
   const title = cardName === null ? t("New cosmetic") : t("New cosmetic for {card}", { card: cardName });
   const style = {
-    "--grant-wipe": `${String(GRANT_WIPE_MS)}ms`,
+    "--grant-wipe": `${String(mythic ? GRANT_MYTHIC_MS : GRANT_WIPE_MS)}ms`,
   } as CSSProperties;
   return (
     <div
       className="grant-scene"
       data-testid={grantTestid.scene}
       data-treatment={treatment}
-      data-motion={reduced ? "reduce" : "full"}
+      data-motion={still ? "reduce" : "full"}
+      data-moment={mythic ? "mythic" : undefined}
       data-stage={shown}
       role="dialog"
       aria-modal="true"
@@ -212,6 +288,10 @@ export default function GrantReveal({ items, onDone }: { items: readonly GrantIt
           {shown === "before" ? (
             <div key="before" className="grant-before" data-testid={grantTestid.before(index)}>
               <GrantedFace item={item} level={previousLookOf(item)} />
+            </div>
+          ) : look !== null ? (
+            <div key="arrival" className="grant-arrival" data-testid={grantTestid.after(index)} data-look={look}>
+              <Arrival item={item} still={still} entranceMs={mythic ? GRANT_MYTHIC_ENTRANCE_MS : HERO_ENTRANCE_PREVIEW_MS} />
             </div>
           ) : (
             <div key="after" className="grant-after grant-wipe" data-testid={grantTestid.after(index)}>

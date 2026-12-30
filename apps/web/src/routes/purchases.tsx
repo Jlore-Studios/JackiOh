@@ -3,7 +3,9 @@
 // makes no request, and each read is `withSession`'s (R194). The client computes nothing (CLAUDE.md rule
 // 7): every figure is the server's, only formatted, and a rate of 0 shows as a dash. A failed read
 // offers Try again in its place (#1774), as elsewhere (#1691). R3015003: both odds list the chance a pull
-// grants a variant's levels out of order (`levelSkip`).
+// grants a variant's levels out of order (`levelSkip`). R10042000: the cosmetic packs also list the chance of a hero, an
+// emote, a picture and a frame, for what the reader owns; R10042001, R10042002: what the featured section and the bundles
+// cost.
 
 import { COSMETIC_PACK_FLOOR_RARITY, COSMETIC_PACK_SLOTS, PACK_FLOOR_RARITY } from "@jackioh/server-config";
 import { useEffect, useState, type ReactElement } from "react";
@@ -13,8 +15,11 @@ import { formatNumber, t, together, useLocale } from "../i18n/i18n.ts";
 import {
   getCosmeticPacks,
   getPacks,
+  getShop,
   type CosmeticPacksResponse,
+  type KindOdds,
   type PacksResponse,
+  type ShopResponse,
   type TierOdds,
 } from "../net/api.ts";
 import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
@@ -51,12 +56,17 @@ export const purchasesTestid = {
   cosmeticPacksSummary: "purchases-cosmetic-packs-summary",
   cosmetic: "purchases-cosmetic",
   cosmeticRow: (key: string) => `purchases-cosmetic-${key}`,
+  kinds: "purchases-kinds",
+  kindRow: (key: string) => `purchases-kind-${key}`,
+  byName: "purchases-by-name",
+  priceRow: (key: string) => `purchases-price-${key}`,
+  bundles: "purchases-bundles",
   pity: "purchases-pity",
   pityRow: (key: string) => `purchases-pity-${key}`,
 } as const;
 
 /** Where a read's wait or failure shows: the card packs', the duplicates' and the pity's all read `GET /api/packs`. */
-export type PurchasesPlace = "card-packs" | "duplicates" | "cosmetic-packs" | "pity";
+export type PurchasesPlace = "card-packs" | "duplicates" | "cosmetic-packs" | "by-name" | "pity";
 
 type Read<T> =
   | { kind: "loading" }
@@ -92,6 +102,17 @@ function useRead<T>(read: (token: string) => Promise<T>): Read<T> {
   return state;
 }
 
+function failedWords(place: PurchasesPlace): string {
+  switch (place) {
+    case "cosmetic-packs":
+      return t("The cosmetic pack odds didn't load.");
+    case "by-name":
+      return t("The featured cosmetics' prices didn't load.");
+    default:
+      return t("The card pack odds didn't load.");
+  }
+}
+
 /** The read's answer, or its wait or its failure with Try again, in the same place. */
 function Answered<T>({
   read,
@@ -112,7 +133,7 @@ function Answered<T>({
     case "failed":
       return (
         <LoadFailed
-          what={place === "cosmetic-packs" ? t("The cosmetic pack odds didn't load.") : t("The card pack odds didn't load.")}
+          what={failedWords(place)}
           failure={read}
           onRetry={read.retry}
           testId={purchasesTestid.loadError(place)}
@@ -126,6 +147,9 @@ function Answered<T>({
 
 /** What a rate with no chance shows in a table (a rarity a roll never lands on). */
 const NO_ODDS = "—";
+
+/** The server's bundle percent is out of this. */
+const PERCENT_WHOLE = 100;
 
 function oddsCell(rate: number): string {
   return rate === 0 ? NO_ODDS : percent(rate);
@@ -212,6 +236,82 @@ function DuplicateOdds({ odds }: { odds: PacksResponse["odds"] }): ReactElement 
   );
 }
 
+/** R10042000: each kind an account wears or plays, by its key in the answer; read at draw time, so in the reader's language. */
+function kindRows(): readonly { key: keyof KindOdds; name: string }[] {
+  return [
+    { key: "hero", name: t("Hero") },
+    { key: "emote", name: t("Emote") },
+    { key: "picture", name: t("Picture") },
+    { key: "frame", name: t("Frame") },
+  ];
+}
+
+/** R10042000: a cosmetic pack slot's chance of each new kind, as the server worked it out for what the reader owns. */
+function KindTable({ odds }: { odds: CosmeticPacksResponse["odds"] }): ReactElement {
+  return (
+    <>
+      <table className="purchases-odds" data-testid={purchasesTestid.kinds}>
+        <thead>
+          <tr>
+            <th scope="col">{t("Kind")}</th>
+            <th scope="col">{t("Each slot")}</th>
+            <th scope="col">{t("Guaranteed slot")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {kindRows().map(({ key, name }) => (
+            <tr key={key} data-testid={purchasesTestid.kindRow(key)}>
+              <th scope="row">{name}</th>
+              <td>{oddsCell(odds.kinds[key])}</td>
+              <td>{oddsCell(odds.flooredKinds[key])}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>{t("These are the odds for your collection. They change as you collect, because a pack never repeats a cosmetic you own.")}</p>
+    </>
+  );
+}
+
+/** R10042001, R10042002: what a cosmetic costs by name, by its rarity, and what a bundle takes off. */
+function ByName({ shop }: { shop: ShopResponse }): ReactElement {
+  const { prices, bundlePercent, periodDays } = shop;
+  return (
+    <>
+      <p>
+        {t("The Shop's Featured section sells a few cosmetics by name. Everyone sees the same ones, and they change every {days} days.", {
+          days: formatNumber(periodDays),
+        })}
+      </p>
+      <table className="purchases-odds" data-testid={purchasesTestid.byName}>
+        <thead>
+          <tr>
+            <th scope="col">{t("Rarity")}</th>
+            <th scope="col">{t("Price")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ODDS_RARITIES.flatMap(({ key, rarity }) =>
+            key === "common" || key === "rare"
+              ? []
+              : [
+                  <tr key={key} data-testid={purchasesTestid.priceRow(key)}>
+                    <th scope="row">{t(rarity)}</th>
+                    <td>{t("{price} Jlore", { price: formatNumber(prices[key]) })}</td>
+                  </tr>,
+                ],
+          )}
+        </tbody>
+      </table>
+      <p data-testid={purchasesTestid.bundles}>
+        {t("In a hero bundle, each piece costs {percent} of its price, and a piece you own costs nothing. Cosmetics that are only earned are never sold.", {
+          percent: percent(bundlePercent / PERCENT_WHOLE),
+        })}
+      </p>
+    </>
+  );
+}
+
 /** A cosmetic pack's slot and its guaranteed slot, as `GET /api/cosmetic-packs` states them (R1339000). */
 function CosmeticOdds({ odds }: { odds: CosmeticPacksResponse["odds"] }): ReactElement {
   return (
@@ -222,6 +322,7 @@ function CosmeticOdds({ odds }: { odds: CosmeticPacksResponse["odds"] }): ReactE
         first={{ head: t("Each slot"), rates: odds.slot }}
         second={{ head: t("Guaranteed slot"), rates: odds.flooredSlot }}
       />
+      <KindTable odds={odds} />
       <LevelSkip chance={odds.levelSkip} testid={purchasesTestid.cosmeticLevelSkip} />
     </>
   );
@@ -259,6 +360,7 @@ function Pity({ info }: { info: PacksResponse }): ReactElement {
 function Published(): ReactElement {
   const packs = useRead(getPacks);
   const cosmetic = useRead(getCosmeticPacks);
+  const shop = useRead(getShop);
   return (
     <>
       <section aria-labelledby="purchases-card-packs-title" data-testid={purchasesTestid.cardPacks}>
@@ -287,10 +389,11 @@ function Published(): ReactElement {
       <section aria-labelledby="purchases-cosmetic-packs-title" data-testid={purchasesTestid.cosmeticPacks}>
         <h2 id="purchases-cosmetic-packs-title" className="section-heading">{t("Cosmetic packs")}</h2>
         <Answered read={cosmetic} place="cosmetic-packs" loading={t("Loading your cosmetic packs…")} skeleton="panel">
-          {({ odds }) => (
+          {({ odds, price }) => (
             <>
               <p data-testid={purchasesTestid.cosmeticPacksSummary}>
-                {t("{slots} cosmetics · one is always {rarity} or better", {
+                {t("{price} Jlore · {slots} cosmetics · one is always {rarity} or better", {
+                  price: formatNumber(price),
                   slots: COSMETIC_PACK_SLOTS,
                   rarity: t(COSMETIC_PACK_FLOOR_RARITY),
                 })}
@@ -298,6 +401,12 @@ function Published(): ReactElement {
               <CosmeticOdds odds={odds} />
             </>
           )}
+        </Answered>
+      </section>
+      <section aria-labelledby="purchases-by-name-title">
+        <h2 id="purchases-by-name-title" className="section-heading">{t("Featured cosmetics and bundles")}</h2>
+        <Answered read={shop} place="by-name" loading={t("Loading the featured cosmetics…")} skeleton="table">
+          {(answer) => <ByName shop={answer} />}
         </Answered>
       </section>
       <section aria-labelledby="purchases-pity-title">

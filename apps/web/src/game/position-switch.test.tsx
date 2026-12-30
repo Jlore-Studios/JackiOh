@@ -73,6 +73,29 @@ describe("#37 positionSwitched turns the card between its two resting transforms
   });
 });
 
+describe("R10186000 a position switch has weight", () => {
+  it("R10186000 the turn lifts and overshoots between the same resting ends", () => {
+    /** Each stop's turn in degrees and its scale beside the DEF one, in order. */
+    const read = (name: string): { turn: number; lift: number }[] =>
+      transformsOf(name).map((transform) => ({
+        turn: Number(/rotate\((-?[\d.]+)deg\)/.exec(transform)?.[1]),
+        lift: Number(/scale\((?:calc\()?([\d.]+)/.exec(transform)?.[1] ?? 1),
+      }));
+    for (const [name, from, to] of [["jk-rotate-def", 0, 90], ["jk-rotate-atk", 90, 0]] as const) {
+      const stops = read(name);
+      expect(stops, name).toHaveLength(4);
+      const [first, lifted, past, last] = stops as [{ turn: number; lift: number }, { turn: number; lift: number }, { turn: number; lift: number }, { turn: number; lift: number }];
+      expect([first.turn, last.turn], name).toEqual([from, to]);
+      const way = Math.sign(to - from);
+      expect(lifted.lift, `${name} lifts`).toBeGreaterThan(1);
+      expect((past.turn - to) * way, `${name} goes past its rest`).toBeGreaterThan(0);
+      expect((past.turn - to) * way, `${name} only slightly`).toBeLessThanOrEqual(10);
+    }
+    // R200: the entry's time is the queue's, and unchanged.
+    expect(ANIMATIONS.positionSwitched.durationMs).toBe(250);
+  });
+});
+
 /** #6277: the identity a Defense Position card's turn falls back to on every other target. */
 const TURN = "var(--def-turn, rotate(0deg) scale(1))";
 

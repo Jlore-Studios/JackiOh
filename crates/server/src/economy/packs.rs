@@ -105,7 +105,7 @@ fn count_of(body: &Value) -> Result<usize, ApiError> {
 }
 
 /// R5817000: how many packs one buy takes: a whole number from 1 to `PACKS_BUY_MAX`, defaulting to one.
-fn buy_count_of(body: &Value) -> Result<usize, ApiError> {
+pub(crate) fn buy_count_of(body: &Value) -> Result<usize, ApiError> {
     match body.get("count") {
         None => Ok(1),
         Some(value) => value
