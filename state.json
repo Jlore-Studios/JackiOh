@@ -9949,7 +9949,7 @@
           }
         ],
         "head": "e1b1a737653cb59c39a57a02eaf797bd54a87180",
-        "interruptions": 0,
+        "interruptions": 1,
         "kind": "build",
         "model": "opus",
         "provider": "claude-7",
