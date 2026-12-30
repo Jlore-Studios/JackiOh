@@ -34914,11 +34914,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T09:27:29Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-6` (claude, opus) rejected it: `crates/cards/languages/fr.yaml:721`: The filled-in word \"your\" is \"ton\", but every French sentence puts {whose} after its noun, so every log and showcase line a",
-        "`claude-3` (claude, opus) rejected it: `apps/web/src/i18n/fr.json (\"Your {what} cost ({n})\", \"\u2026 less\", \"\u2026 more\") and the same three keys in crates/cards/languages/fr.yaml sentences`: The active-modifi"
-      ],
-      "strikes": 2,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 1,
       "waiting_comment": 8179166884
