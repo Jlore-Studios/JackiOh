@@ -186,6 +186,9 @@ const MISREAD: &[(&str, &str, &[&str])] = &[
     ("th", "ค่าร่ายเท่านั้น", &[]),
     // The cost straight after the excluded word reads as the cost of what is excluded.
     ("th", "ไม่ใช่อาวุธค่าร่าย", &[]),
+    // A step up or down from the card's own cost, not a limit: "กว่าเดิม".
+    ("th", "ค่าร่ายสูงกว่า ({step})", &[]),
+    ("th", "ค่าร่ายต่ำกว่า ({step})", &[]),
 ];
 
 /// Each `MISREAD` wording `own` holds without its English beside it.
@@ -584,6 +587,24 @@ fn a_wording_that_said_another_rule_is_caught() {
             FaceKind::Base,
             "ชิ้นส่วนยานอวกาศที่ไม่ใช่อาวุธค่าร่าย ({cost})",
             true,
+        ),
+        (
+            "stinkyscapeplus-104",
+            FaceKind::Base,
+            "เป็นใบที่ค่าร่ายสูงกว่า ({step})",
+            true,
+        ),
+        (
+            "infiniteassault-234",
+            FaceKind::Base,
+            "ที่ค่าร่ายต่ำกว่า ({step})",
+            true,
+        ),
+        (
+            "infiniteassault-234",
+            FaceKind::Base,
+            "ที่ค่าร่ายต่ำกว่าเดิม ({step})",
+            false,
         ),
     ] {
         let english = &CATALOG[card].face(face).text;
