@@ -7287,20 +7287,14 @@
         "reason": "`claude-4` stops mid-call: 5-hour usage is 51%, at or over its 50% cap outside its hours; it resets at 2026-12-30T08:50:00Z",
         "trail": "unusual case now takes under 16 ms and the common ones under 2 ms. Next I'm running the Rust and web suites side by side.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; echo \\\"- run 11: code + entries + tests written, web R10100000 green; running shared+scans (/tmp/r1.log), web i18n etc, typecheck; then docs/r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; cat spec/rulings/R10100000.md | sed -n 18,60p; grep -n \\\"R10100000\\\\|sentences.rs\\\" -B1 -A6 crates/scans/README.md docs/i18n.md; tail -3 /tmp/\u2026\n- said: The one timeout is my own test, which adds \"(\u03b1)\" to every card, though only `c132` ever carries it. I'm narrowing the test to that card and updating the ruling and docs.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; python3 - <<'E'\\np='apps/web/src/i18n/i18n.test.ts'; s=open(p).read()\\ns=s.replace(''' expect(t(`${label} (\\u03b1)`), def.id)''',''' // The on\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; (timeout 900 pnpm exec eslint apps/web/src/i18n apps/web/src/cards/chinese.ts > /tmp/l.log 2>&1; echo \\\"eslint $?\\\" >> /tmp/l.log; cd apps/web\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; echo \\\"- run 11: shared 380+884, eslint, tsc green; running clippy+gates (/tmp/c1.log), then wasm build, then web cards/game/i18n suites\\\" >> \u2026\n- said: Reading back the diff caught a slip: `say()` in Rust still checks the card text first, so for a one-sentence label it doesn't match the client's order. Fixing that and rerunning.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; python3 - <<'E'\\np='crates/shared/src/face/words.rs'; s=open(p).read()\\nold=s[s.index(\\\" self.printed(english)\\\\n .or_else(|| self.matched(eng\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; for i in $(seq 11); do grep -q \\\"^clippy\\\" /tmp/c1.log && [ \\\"$(grep -c 'check [0-9]' /tmp/g1.log)\\\" = 4 ] && break; sleep 10; done; tail -2 /\u2026\n- said: Clippy is clean across the workspace. While the gates and the WebAssembly build finish, I'm running the web tests that don't need the rebuilt engine.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229/apps/web; echo \\\"- run 11: clippy ws ok; fixed say() order; next: gates, wasm, shared rerun, web suites\\\" >> ../../.bot-notes.md\\ntimeout 115 p\u2026\n- tool error: Exit code 1 Test Files 12 passed (12) Tests 291 passed | 21 skipped (312) tail: cannot open '/tmp/wasm.log' for reading: No such file or directory\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; for i in $(seq 11); do grep -q \\\"^wasm\\\" /tmp/wasm.log 2>/dev/null && break; sleep 10; done; cat /tmp/g1.log; tail -2 /tmp/wasm.log; grep -rln\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; for i in $(seq 11); do grep -q \\\"^wasm\\\" /tmp/wasm.log 2>/dev/null && break; sleep 10; done; cat /tmp/g1.log; tail -2 /tmp/wasm.log; pgrep -af\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; for i in $(seq 11); do grep -q \\\"^wasm\\\" /tmp/wasm.log 2>/dev/null && break; sleep 10; done; cat /tmp/g1.log; tail -2 /tmp/wasm.log\"}\n- said: All four gates pass, and the WebAssembly package is rebuilt from the final Rust. Last round: the shared crate again after that fix, then the web suites in parts.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; echo \\\"- run 11: gates ok, wasm rebuilt; last: shared rerun /tmp/r3.log + web cards (/tmp/w3.log) + locale-naming web tests (/tmp/w4.log)\\\" >>\u2026\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^x\\\" /tmp/r3.log && grep -q \\\"^done\\\" /tmp/w4.log 2>/dev/null && break; sleep 10; done; grep -E \\\"test result|FAILED|panicked|^x\\\" /tmp/r3.log; grep -hE \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; /home/runner/work/JackiOh/JackiOh/target/release/jackioh translations --lang es > /tmp/t.txt; wc -l /tmp/t.txt; grep -v portrait /tmp/t.txt | \u2026\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^done\\\" /tmp/w4.log 2>/dev/null && break; sleep 10; done; grep -hE \\\"Tests |Test Files|FAIL|Error:\\\" /tmp/w3.log /tmp/w4.log | cut -c1-220 | head -20; ta\u2026\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^done\\\" /tmp/w4.log 2>/dev/null && break; sleep 10; done; grep -hE \\\"Tests |Test Files|FAIL|Error:\\\" /tmp/w3.log /tmp/w4.log | cut -c1-220 | head -20\"}\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^done\\\" /tmp/w4.log 2>/dev/null && break; sleep 10; done; grep -hE \\\"Tests |Test Files|FAIL|Error:\\\" /tmp/w3.log /tmp/w4.log | cut -c1-220 | head -20; ta\u2026\n- said: One real failure in `quest.test.tsx`, caused by the new Job Application quest lines. The other 134 locale test files pass.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; sed -n 595,632p apps/web/src/cards/quest.test.tsx; grep -A14 \\\"Expected\\\\|^- \\\\|^+ \\\" /tmp/w3.log | head -30; grep -n \\\"of different costs in \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; sed -i 's/\\u7b2c2\\\\/3\\u9636\\u6bb5\\uff0c\\u9762\\u8bd5\\u3002\\u4efb\\u52a1\\uff1aPlay 3 cards of different costs in one turn\\uff081\\\\/3\\uff09/\\u7b2c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; for i in $(seq 11); do grep -q \\\"^gates\\\" /tmp/g2.log 2>/dev/null && break; sleep 10; done; tail -1 /tmp/c2.log; tail -1 /tmp/r4.log; grep -h \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; for i in $(seq 11); do grep -q \\\"^gates\\\" /tmp/g2.log 2>/dev/null && break; sleep 10; done; tail -1 /tmp/r5.log; cat /tmp/g2.log | tail -5; gi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10229; python3 - <<'E'\\ns=open('.bot-notes.md').read()\\ni=s.index('## Log')\\nopen('.bot-notes.md','w').write('''## State\\nRun 11 (pass 2 review, 5 fi\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: ability labels, badges and quest lines read in the player's language\"} --> Closes #10100 ## What changed **The scan.** `crates/scans` reads every string literal in `crates/engine/src`, `crates/cards/src` and `crates/shared/src/{face,log}`. It fails, giv\u2026"
       },
-      "hold": {
-        "ends": "2026-12-30T07:57:03Z",
-        "owner": "claude-4",
-        "since": "2026-12-30T07:37:03Z",
-        "until": "2026-12-30T07:50:00Z",
-        "why": "5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 40%)"
-      },
       "interruptions": 0,
       "issue": 10100,
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-30T05:56:45Z",
+        "claimed": true,
+        "claimed_at": "2026-12-30T07:50:20Z",
         "from_run": "52679806654",
         "gates": [
           {
@@ -7438,10 +7432,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52690637845",
+      "run_id": "pending:f53921e5-1798616965",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-30T05:56:45Z",
+      "started_at": "2026-12-30T07:50:20Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 6,
@@ -44468,9 +44462,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T07:49:09Z",
+    "at": "2026-12-30T07:50:20Z",
     "url": "",
-    "what": "build #10186 on claude-7"
+    "what": "review #10229 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-30T07:45:31Z",
