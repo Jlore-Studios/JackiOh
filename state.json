@@ -10841,10 +10841,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-8",
         "rejections": [],
         "reviews": [],
-        "sha": "4028285d3bef901b7dc90102e016c23ab25b8643",
+        "sha": "3359b6f071a1181fef8a3da374488d6d940b3da3",
         "tiers": {}
       }
     },
