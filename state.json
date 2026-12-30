@@ -12133,6 +12133,11 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-7",
+      "paused": {
+        "at": "2026-12-30T17:39:47Z",
+        "interrupt": "usage",
+        "provider": "claude-7"
+      },
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
@@ -12146,7 +12151,7 @@
       "started_at": "2026-12-30T15:53:51Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [
           "claude"
