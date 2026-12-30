@@ -2,11 +2,12 @@
 
 use super::content::{BgContent, bg_content};
 use super::rules::Table;
+use super::shop::bg_pool_fault;
 use super::{
     BgAction, BgCard, BgEntry, BgPhase, BgSeat, BgSeatSetup, BgSetup, BgState, BgStep, bg_bot_step,
     bg_create, bg_step,
 };
-use crate::config::{BG_BOT_NOISE, BG_POOL_COPIES};
+use crate::config::BG_BOT_NOISE;
 
 /// A hero whose power needs an action, so a test's shop holds only what the test put there.
 pub(super) const QUIET_HERO: &str = "bg-hero-gary";
@@ -243,25 +244,7 @@ impl Lobby {
 }
 
 pub(super) fn assert_whole(state: &BgState, content: &BgContent) {
-    let mut found = state.pool.clone();
-    for card in state.seats.iter().flat_map(BgSeat::cards) {
-        let worn = card.worn.iter().map(|worn| (&worn.id, worn.copies));
-        for (id, held) in std::iter::once((&card.id, card.copies)).chain(worn) {
-            assert!(held >= 0);
-            match found.get_mut(id) {
-                Some(copies) => *copies += held,
-                None => assert_eq!(held, 0, "{id} holds copies of no pool"),
-            }
-        }
+    if let Some(fault) = bg_pool_fault(state, content) {
+        panic!("{fault}");
     }
-    for (id, copies) in found {
-        let tier = content.units[&id].tier;
-        assert_eq!(
-            copies,
-            BG_POOL_COPIES[tier as usize - 1],
-            "copies of {id} in round {}",
-            state.round
-        );
-    }
-    assert!(state.pool.values().all(|left| *left >= 0));
 }

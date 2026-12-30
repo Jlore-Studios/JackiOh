@@ -124,9 +124,10 @@ fn older(today: &Path, against: Option<&str>) -> Result<Older> {
         serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))?;
     let found = match against {
         None => Some(shipped.last().context("shipped.json lists no release")?),
+        // Newest first: a daily patch ships from the commit of its last micro, and names it.
         Some(asked) => shipped
             .iter()
-            .find(|release| release.version == asked || release.commit == asked),
+            .rfind(|release| release.version == asked || release.commit == asked),
     };
     if let Some(release) = found {
         return Ok(Older {
@@ -1058,6 +1059,31 @@ mod tests {
             let name = path.file_stem().unwrap().to_string_lossy().into_owned();
             assert_eq!(older(&today, Some(&name)).unwrap().name, name);
         }
+    }
+
+    #[test]
+    fn r10153001_a_commit_two_versions_shipped_from_is_the_newer_one() {
+        let checkout = ScratchDir::new("compare-ai-shipped");
+        let patches = checkout.path().join("crates/cards/patches");
+        std::fs::create_dir_all(&patches).unwrap();
+        let shipped =
+            |version: &str, commit: &str| serde_json::json!({ "version": version, "commit": commit });
+        let commit = "ab".repeat(20);
+        let releases = [
+            shipped("v0.0.1", &"cd".repeat(20)),
+            shipped("v0.0.1b", &commit),
+            shipped("v0.0.2", &commit),
+        ];
+        std::fs::write(
+            patches.join("shipped.json"),
+            serde_json::to_string(&releases).unwrap(),
+        )
+        .unwrap();
+
+        let last = older(checkout.path(), None).unwrap();
+        assert_eq!(last.name, "v0.0.2");
+        assert_eq!(older(checkout.path(), Some(&commit)).unwrap(), last);
+        assert_eq!(older(checkout.path(), Some("v0.0.1b")).unwrap().name, "v0.0.1b");
     }
 
     #[test]
