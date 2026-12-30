@@ -5031,6 +5031,11 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-8",
+      "paused": {
+        "at": "2026-12-30T04:40:01Z",
+        "interrupt": "usage",
+        "provider": "claude-7"
+      },
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
@@ -5038,14 +5043,14 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "52680269804",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
       "started_at": "2026-12-30T04:36:44Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 6,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
