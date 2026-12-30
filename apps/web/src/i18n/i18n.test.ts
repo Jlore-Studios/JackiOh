@@ -1957,4 +1957,22 @@ describe("R9596000 a language that is not finished", () => {
     expect(compared).toBeGreaterThan(0);
     expect(wrong).toEqual([]);
   });
+
+  it("#9670 Japanese says each of these terms one way on the screens and on the cards", () => {
+    // A review found each of these beside the settled word: the second wording is the key, the one to use its value.
+    const settled: Record<string, string> = {
+      位置変更: "表示形式の変更",
+      カード裏面: "カードバック",
+      全ランダム: "オールランダム",
+      レア度: "レアリティ",
+      機器: "端末",
+      チームメイト: "仲間",
+    };
+    const files = [join(SRC, "i18n/ja.json"), join(SRC, "../../../crates/cards/languages/ja.json")];
+    const wrong = files.flatMap((file) => {
+      const text = readFileSync(file, "utf8");
+      return Object.entries(settled).flatMap(([other, word]) => (text.includes(other) ? [`${file}: ${other}, say ${word}`] : []));
+    });
+    expect(wrong).toEqual([]);
+  });
 });
