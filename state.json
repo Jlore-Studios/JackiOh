@@ -10751,7 +10751,8 @@
     "10335": {
       "owner": "muse-3",
       "owner_since": "2026-12-30T09:09:34Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7962": {
       "action": "build",
@@ -70971,13 +70972,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -72367,6 +72361,13 @@
         "at": "2026-12-30T09:09:51Z",
         "number": 10334,
         "title": "Patch: the Battlegrounds sim checks the pool is whole at each game's end",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-30T09:10:00Z",
+        "number": 10335,
+        "title": "Patch: the Battlegrounds walks force every hero and augment to be picked",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
