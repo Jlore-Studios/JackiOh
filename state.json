@@ -9853,6 +9853,15 @@
       "failures": 0,
       "feedback_since": "2026-12-30T15:34:22Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-30T20:06:07Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- Cross-review of #10311 answered: 38 outdated cards, 13 Jlore Jlards cards, 2 tags, 9 log + 49 interface sentences, 10 small-face texts (translations never lists those) in tr.yaml / tr.json; `translations --lang tr` clean.\n- Checks all green: export test, gates, scans, vitest, both typechecks, eslint, cypress languages (31) and deckbuilder-layout (39), and a throwaway fit check on the 51 changed cards. Nothing left but the harness and review.\n- Words chosen: Valor Yi\u011fitlik, Prophet Kehanet, Invoke N \"N Kehanet kazan\", Glory \u015ean, Currency Para, wardrobe gard\u0131rop.\n- Dead end: tsc OOM at default heap is main's own.\n## Log\n",
+        "provider": "claude-4",
+        "reason": "`claude-4` stops mid-call: 5-hour usage is 70%, at or over its 70% cap; it resets at 2026-12-30T23:50:00Z",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --short | head; grep -n -A25 'deckbuilder-layout.cy.tsx\\\\|\\\"languages.cy.tsx' e2e/scripts/spec-map.json; git diff ebc51317e...HEAD -- e2e | head -250; git s\u2026\n- Bash: {\"command\": \"cargo jackioh translations --lang tr 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"sed -n 120,300p apps/web/src/net/e2e-smoke-selection.test.ts; grep -n 'crates/' e2e/scripts/spec-map.json | sort -k2 | uniq -c -f1 | head; grep -rn \\\"spec-map\\\" --include=*.mjs --include\u2026\n- Bash: {\"command\": \"git diff --stat HEAD origin/main -- e2e/scripts | tail -2; git log --oneline HEAD..origin/main | wc -l; gh --version >/dev/null; grep -n \\\"Patch\\\\|web-gate\\\" bot/web-gate.mjs | head -5\"}\n- tool error: Permission to use Bash with command wc -l; gh --version ; grep -n \"Patch\\|web-gate\" bot/web-gate.mjs has been denied.\n- said: Valid finding: both specs import the new helper, so both lists need it (the test stops at the first one)."
+      },
       "interruptions": 0,
       "issue": 9616,
       "kind": "revise",
