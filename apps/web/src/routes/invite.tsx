@@ -22,6 +22,7 @@ import { inviteTestid } from "../auth/testids.ts";
 import { formatNumber, t, together } from "../i18n/i18n.ts";
 import {
   ApiRequestError,
+  checkJloreAddress,
   getCodeStatus,
   getMe,
   redeemCode,
@@ -31,6 +32,7 @@ import {
 } from "../net/api.ts";
 import { AUTH_NOTICES, authMessageOf, resendConfirmation } from "../net/auth.ts";
 import { announceAccountChange, callWithRenewal, useAccount, type Account } from "../net/gate.ts";
+import { jlorePage } from "../net/jlore.ts";
 import { loginPath, navigate, paths } from "../net/navigate.ts";
 import { pendingEmailEntry } from "../net/session.ts";
 import { signOut, signOutLabel, useSigningOut } from "../auth/signOut.ts";
@@ -194,6 +196,7 @@ function InviteScreen({ account }: { account: Account }) {
   const [initialResend] = useState(runningResend);
   const resendCooldown = useAddressCooldown(initialResend);
   const leaving = useSigningOut();
+  const [jloreAccount] = useState(() => jlorePage("account"));
   const [emailCheck, setEmailCheck] = useState<EmailCheck>("idle");
   const [confirmedHere, setConfirmedHere] = useState(false);
   const codeRef = useRef(code);
@@ -292,7 +295,9 @@ function InviteScreen({ account }: { account: Account }) {
   function checkAgain(): void {
     if (token === null || emailCheck === "checking") return;
     setEmailCheck("checking");
-    callWithRenewal(token, getMe)
+    // R10222003: the login is asked again first, since it alone knows whether an address was added there.
+    const read = jloreAccount === null ? getMe : checkJloreAddress;
+    callWithRenewal<{ emailVerified: boolean }>(token, read)
       .then((outcome) => {
         if (outcome.kind === "signedOut") {
           navigate(outcome.expired ? loginPath({ reason: "expired" }) : loginPath(), { replace: true });
@@ -408,9 +413,9 @@ function InviteScreen({ account }: { account: Account }) {
           <div className="invite-screen__account">
             {account.kind === "ready" ? (
               <span className="invite-screen__who">
-                {email === null ? signedInAs : t("Signed in as")}{" "}
+                {email === null && jloreAccount === null ? signedInAs : t("Signed in as")}{" "}
                 <span className="invite-screen__email" data-testid={inviteTestid.accountEmail}>
-                  {email ?? noAddress}
+                  {email ?? (jloreAccount === null ? noAddress : (me?.username?.name ?? t("your Jlore Studios account")))}
                 </span>
               </span>
             ) : null}
@@ -494,7 +499,18 @@ function InviteScreen({ account }: { account: Account }) {
               data-testid={inviteTestid.unverified}
               role={email === null ? undefined : "status"}
             >
-              {email === null ? (
+              {jloreAccount !== null ? (
+                <div data-testid={inviteTestid.addEmail}>
+                  <p>
+                    {t("Your Jlore Studios account has no email address yet, and an invite code needs one. Add it there, then check again here.")}
+                  </p>
+                  <p>
+                    <a href={jloreAccount} target="_blank" rel="noreferrer" data-testid={inviteTestid.jlore}>
+                      {t("Open your Jlore Studios account")}
+                    </a>
+                  </p>
+                </div>
+              ) : email === null ? (
                 // R3147001: a sign-up whose provider named no address (Roblox, R3147000) adds one here;
                 // §9.4 step 1 asks for it confirmed, and Check again reads the account once it is.
                 <div data-testid={inviteTestid.addEmail}>
@@ -543,7 +559,9 @@ function InviteScreen({ account }: { account: Account }) {
               {emailCheck === "unchanged" || emailCheck === "failed" ? (
                 <p data-testid={inviteTestid.checkResult} data-result={emailCheck} role="status">
                   {emailCheck === "unchanged"
-                    ? t("Still not confirmed. Open the link we emailed, then check again.")
+                    ? jloreAccount !== null
+                      ? t("Still no email address there.")
+                      : t("Still not confirmed. Open the link we emailed, then check again.")
                     : t("Couldn't check just now. Try again in a moment.")}
                 </p>
               ) : null}

@@ -29,6 +29,8 @@ import { BOARD_NAMES_OPTIONS } from "../settings/controls.tsx";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
 import { STALE_CATALOG_KEPT_MESSAGE, STALE_CATALOG_MESSAGE } from "../game/deckbuilder/sync.ts";
 import { assaultContent } from "../wasm/index.ts";
+import { JLARDS_TIER_TAGLINE } from "../jlards/JlardsSetup.tsx";
+import { SHOP_GROUPS } from "../jlards/Shop.tsx";
 import { bgContent } from "../battlegrounds/content.ts";
 import { withoutAdded } from "../battlegrounds/face.ts";
 import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
@@ -966,6 +968,9 @@ describe("R711000 internationalisation and reader language", () => {
     for (const value of [AUTH_MESSAGES.emailRateLimited, AUTH_NOTICES.signUpEmailLimitedGoogle]) {
       fed.push({ table: "net/auth.ts", value });
     }
+    // Jlore Jlards: the shop's captions, its setup's tier lines.
+    for (const { caption } of SHOP_GROUPS) fed.push({ table: "SHOP_GROUPS", value: caption });
+    for (const value of Object.values(JLARDS_TIER_TAGLINE)) fed.push({ table: "JLARDS_TIER_TAGLINE", value });
     const missing = [...new Set(fed.filter(({ value }) => !Object.hasOwn(zhCN, value)).map(({ table, value }) => `${table}: ${JSON.stringify(value)}`))];
     expect(missing).toEqual([]);
     expect(fed.length).toBeGreaterThan(100);
@@ -978,6 +983,12 @@ describe("R711000 internationalisation and reader language", () => {
     expect(t("You can use your hero power again on round 8.")).toBe("你要到第8轮才能再次使用英雄技能。");
     expect(t("Pick one of your Human Units.")).toBe("请选择你的一个人类单位。");
     expect(t("You have no Plagiarized Unit.")).toBe("你没有抄袭单位。");
+  });
+
+  it("#10376 a purchase refused for its price reads in Chinese throughout", async () => {
+    await setLocale("zh-CN");
+    expect(t("it costs (4) and you have 3 mana")).toBe("它的费用为(4)，而你有3点法力值");
+    expect(t("it costs 4 Prophet and you have 1")).toBe("它需要4点先知点，而你有1点");
   });
 
   it("R711000 every full-art cosmetic's zh-CN name holds its card's Chinese name", () => {
@@ -1902,8 +1913,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id"]);
-    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "ja", "ko", "th", "vi", "tr", "fr"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id", "fr"]);
+    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "ja", "ko", "th", "vi", "tr"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1963,6 +1974,22 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Pengaturan", "id"]);
   });
 
+  it("R9596000 a French browser opens in French, and a reader of another picks it", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["fr-CA", "en"]);
+    await initLocale();
+    expect(getLocale()).toBe("fr");
+    expect(document.documentElement.lang).toBe("fr");
+    expect([t("Settings"), t("{count} cards", { count: 1 }), t("{count} cards", { count: 3 })]).toEqual(["Réglages", "1 carte", "3 cartes"]);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("fr")).resolves.toBe("fr");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Réglages", "fr"]);
+  });
+
   it("R9596000 the browser's tags match their language once it is on", () => {
     const all = Object.keys(LOCALES) as Locale[];
     const best = (tag: string): Locale => bestLocale([tag], all);
@@ -1994,7 +2021,7 @@ describe("R9596000 a language that is not finished", () => {
   it("#9670 a card has one name on the screens and in its language's card file", () => {
     // The interface's "Burn" is the counter, its "Exile" the zone and its "Duo" a mark, so a language may name the
     // card of the same English word apart (language-data.test.ts says why Traditional Chinese does).
-    const homonyms = new Set(["es Burn", "zh-TW Exile", "id Exile", "zh-TW Duo"]);
+    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "zh-TW Duo"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;

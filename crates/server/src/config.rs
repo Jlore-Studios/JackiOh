@@ -311,6 +311,13 @@ pub const AUTH_SESSION_TOKEN_MAX_LENGTH: usize = 512;
 /// R9324004: the domain of the address Amplify holds for a Roblox player, who names none. `.invalid` can
 /// never get mail (RFC 2606).
 pub const AUTH_PLACEHOLDER_EMAIL_DOMAIN: &str = "roblox.jackioh.invalid";
+// ---- The Jlore Studios login (R10222000 to R10222004). Server-only. ----
+/// How old a message signed by the login may be, either way of our clock: the login's own limit.
+pub const JLORE_SIGNATURE_AGE_SECONDS: i64 = 300;
+/// The shortest key the login and we sign with, in bytes: the login's own limit.
+pub const JLORE_MESSAGE_KEY_MIN_BYTES: usize = 24;
+/// A question the login leaves unanswered this long is a login that is down.
+pub const JLORE_TIMEOUT_SECONDS: u64 = 8;
 /// R9324007: how much of a table goes to Amplify's database at a time. Server-only.
 pub const COPY_CHUNK_BYTES: usize = 64 * 1024;
 // ---- Authenticator apps on Amplify (R9324002, R9324003). Server-only. ----
@@ -364,7 +371,7 @@ pub const BIRTH_YEAR_EARLIEST: i32 = 1900;
 /// then the privacy policy's (`TERMS_LAST_UPDATED` in `terms.tsx`, `PRIVACY_LAST_UPDATED` in `privacy.tsx`,
 /// held to it by a web test); a change asks every account to agree again. R970001: a same-day second
 /// change adds a letter (`2026-10-15b`).
-pub const TERMS_VERSION: &str = "2026-12-27/2026-12-28";
+pub const TERMS_VERSION: &str = "2026-12-30/2026-12-28";
 
 // ---- Redemption rate limits (§9.4) ----
 

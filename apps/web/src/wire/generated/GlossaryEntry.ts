@@ -5,7 +5,7 @@
  */
 export type GlossaryEntry = { id: string, label: string, rule: string, 
 /**
- * The spec section it states: "§5.2" or "§6.1" to "§6.3".
+ * The spec section it states: "§5.2", "§6.1" to "§6.3", or for Jlore Jlards' counts "§19.3" or "§19.4".
  */
 section: string, 
 /**

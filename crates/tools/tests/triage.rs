@@ -282,6 +282,74 @@ fn unforced_logs_keep_the_synthesized_replays() {
     );
 }
 
+/// A Jlards wave's report (fuzz.rs `report` with a Jlards start): no forced
+/// cards, so no per-bucket `reproduce:` line, and the triage files it as a
+/// `jlards wave` failure whose synthesized replay keeps `--jlards`.
+const UNFORCED_JLARDS: &str = "fuzz-jlards: 2 of 100 seeds failed (2 distinct failure signature(s), 41s).\n\
+Pool: 1279 deck-legal cards, 12 excluded.\n\
+\n\
+--- signature 1/2 \u{2014} 1 seed(s) ---\n\
+  invariant: I7 a unit's health is above its max\n\
+  example: seed 12 (turn 9, 311 actions)\n\
+  start: jlards\n\
+  \"start\": \"jlards\",\n\
+  \"endings\": false,\n\
+  message: I7: unit u42 has health 9 > max 8\n\
+  seeds: 12\n\
+--- signature 2/2 \u{2014} 1 seed(s) ---\n\
+  replay: the hash differs\n\
+  example: seed 13 (turn 3, 50 actions)\n\
+  start: jlards\n\
+  \"start\": \"jlards\",\n\
+  \"endings\": false,\n\
+  message: replay hash mismatch at step 50\n\
+  seeds: 13\n";
+
+#[test]
+fn a_jlards_bucket_files_its_jlards_replay() {
+    let (failures, findings) = triage(&[("fuzz-jlards.log", UNFORCED_JLARDS)], "jlards-bucket");
+    let text = text_of(&failures);
+    assert_eq!(
+        replays(text),
+        [
+            "cargo jackioh fuzz --from 12 --seeds 1 --jlards",
+            "cargo jackioh fuzz --from 13 --seeds 1 --jlards",
+        ],
+        "a Jlards failure replays the Jlards game, not the gate's: {text}"
+    );
+    assert_eq!(
+        keys_of(&findings),
+        [
+            "fuzz jlards seed 12 (I7)",
+            "fuzz jlards seed 13 (replay: the hash differs)",
+        ],
+        "{text}"
+    );
+
+    let reproduce = "cargo jackioh fuzz --from 12 --seeds 1 --jlards";
+    let log = format!(
+        "fuzz-jlards: 1 of 100 seeds failed (1 distinct failure signature(s), 41s).\n\
+         Pool: 1279 deck-legal cards, 12 excluded.\n\
+         \n\
+         --- signature 1/1 \u{2014} 1 seed(s) ---\n\
+           invariant: I7 a unit's health is above its max\n\
+           example: seed 12 (turn 9, 311 actions)\n\
+           start: jlards\n\
+           \"start\": \"jlards\",\n\
+           \"endings\": false,\n\
+           reproduce: {reproduce}\n\
+           message: I7: unit u42 has health 9 > max 8\n\
+           seeds: 12\n"
+    );
+    let (failures, findings) = triage(&[("fuzz-jlards.log", &log)], "jlards-filed");
+    assert_eq!(
+        replays(text_of(&failures)),
+        [reproduce],
+        "a filed Jlards reproduce line is kept: {log}"
+    );
+    assert_eq!(keys_of(&findings), ["fuzz jlards seed 12 (I7)"]);
+}
+
 #[test]
 fn rotation_findings_keys_are_the_same_as_before() {
     let (failures, findings) = triage(
