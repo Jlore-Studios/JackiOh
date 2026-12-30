@@ -10565,7 +10565,8 @@
     "10328": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -10582,19 +10583,38 @@
       },
       "interruptions": 0,
       "issue": 9614,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "vi.json does not match its own generator: it still ships both faces of battlegrounds-025, battlegrounds-040 and battlegrounds-064, whose English changed on main. r9596000_every_languages_card_words_are_exported should therefore fail (red `rust`), and players would read wrong rules text.",
+          "evidence": "Recomputing `fingerprint` from crates/tools/src/languages.rs over catalog.json shows these three `from` values in vi.yaml are out of date (Age::Reworded), and `render` leaves an outdated entry's faces out. id.json, whose three entries are outdated too, holds only their names; vi.json (lines 28, 44, 68) still holds base and radiant. -025: English '+2/+1' and '+4/+2', Vietnamese '+2/+2' and '+4/+4'. -040: English '+2/+2' and '+4/+4', Vietnamese '+2/+1' and '+4/+2'. -064 Radiant: English 'After every 3rd Unit you buy, add a random Unit', Vietnamese 'm\u1ed7i \u0110\u01a1n V\u1ecb th\u1ee9 5 ... th\u00eam 2 \u0110\u01a1n V\u1ecb' (every 5th, add 2). Fix: retranslate the three in vi.yaml (lines 10908, 10992, 11116), delete their `from`, rerun the export test and commit vi.json. Found by reading and recomputing; I did not run the Rust test.",
+          "severity": "blocking",
+          "where": "crates/cards/languages/vi.json:28"
+        },
+        {
+          "claim": "The first acceptance item, 'cargo jackioh translations lists nothing missing or outdated for vi', is not met at HEAD: 13 cards are missing, 3 are outdated, and at least 85 interface sentences are missing with 9 left over.",
+          "evidence": "Missing from vi.yaml: jlorejlards-001 to jlorejlards-013, which are in catalog.json. Comparing apps/web/src/i18n/zh-CN.json with vi.json: 85 keys are missing, among them the new Battlegrounds texts 'End of shop: Give your other Plagiarized Units +2/+1.', 'After every 3rd Unit you buy, get a random Unit.' and 'Each time 6 of your Units have died, get a random tavern spell.', the Jlore Jlards strings and the wardrobe and sign-in screens. 9 old keys remain, e.g. 'After every 5th Unit you buy, get 2 random Units.' At the last fix pass (9febd75d7) the interface gap was 0, so the last merge of main opened it. The plan says to rerun `translations` at the very end and translate what appeared. origin/main has since also replaced the three 'that ability needs/tributes {n}' keys and already carries Vietnamese for them. Fix: merge main, translate the 13 cards, 3 outdated cards and the interface sentences, then prune the leftovers.",
+          "severity": "blocking",
+          "where": "task"
+        },
+        {
+          "claim": "Magic Amplifier (meditativeplus-009), both faces, drops 'damaging' from the Field Spell and so promises any random Field Spell.",
+          "evidence": "The Vietnamese reads 'Th\u00eam m\u1ed9t Ph\u00e9p g\u00e2y s\u00e1t th\u01b0\u01a1ng ng\u1eabu nhi\u00ean v\u00e0 m\u1ed9t Ph\u00e9p M\u00f4i Tr\u01b0\u1eddng ng\u1eabu nhi\u00ean', i.e. 'a random damaging Spell and a random Field Spell'. English: 'a random damaging Spell and Field Spell'. The script's add_dealer sets `dealsDamage: true` for both cards it adds, and the Chinese ('\u9020\u6210\u4f24\u5bb3\u7684\u573a\u5730\u6cd5\u672f') and Spanish ('un Hechizo y un Hechizo de campo al azar que inflijan da\u00f1o') both say the Field Spell deals damage. Fix: 'm\u1ed9t Ph\u00e9p M\u00f4i Tr\u01b0\u1eddng g\u00e2y s\u00e1t th\u01b0\u01a1ng ng\u1eabu nhi\u00ean' on line 3650, and the same with 'R\u1ea1ng R\u1ee1' on line 3651.",
+          "severity": "blocking",
+          "where": "crates/cards/languages/vi.yaml:3650"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
-      "queued_at": "2026-12-30T21:40:22Z",
+      "queued_at": "2026-12-30T22:08:12Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "52847372549",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "cross-review",
       "started_at": "2026-12-30T21:51:56Z",
       "stop_requested": false,
       "taken_asks": [],
