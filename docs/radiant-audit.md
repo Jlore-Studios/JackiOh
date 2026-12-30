@@ -2239,3 +2239,6 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | vaingloriousplus-t-smoke | Smoke | Designer's word (effect half) | Its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | vaingloriousplus-t-false-vacuum | False Vacuum | Designer's word (effect half) | Its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | jlorejlards-009 | Perish Priest | Meets | Stats double 2/2 → 4/4; it Invokes for every friendly Unit, itself included, not only those beside it. |
+| jlorejlards-029 | Mother Witch | Meets | Stats double 5/5 → 10/10; it turns 2 hand cards into Cursed Pigs, not 1, and adds 4 more, not 2. |
+| jlorejlards-036 | Ambush Bid | Meets | The copy is always Radiant, which the shop sells for twice the price and doubles what the card does. |
+| jlorejlards-037 | Clipped Wings | Meets | It puts 4 Cursed Pigs into their graveyard, not 2; the price it answers stays (5). |

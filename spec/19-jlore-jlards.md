@@ -48,6 +48,8 @@ A pile's price is its card's printed cost, in mana; a Prophet pile's is its own,
 - **Radiant.** Every pile also sells its card Radiant, at twice the price and at least 3 more.
 - **Riders.** A card may give Buys, take mana off the turn's next purchase, or send it to the hand. The last two are spent by the next purchase with mana and are gone with the turn.
 - **Locked.** Nobody buys from a Locked pile until the turn it names has ended.
+- **Traps.** A Trap that answers a purchase answers one made with mana, and reads the mana paid ([[R10372000]]).
+- **Taking.** A card may take copies from a pile without buying them: the pile holds fewer, and nothing else of a purchase happens ([[R10372001]]).
 
 ### 19.4 Valor, Glory and Prophet
 

@@ -356,6 +356,37 @@ fn s19_3_a_prophet_pile_costs_prophet_alone_and_gives_the_card_to_the_hand() {
     assert_eq!((prophet_of(s.state(), P1), buys_of(s.state(), P1), mana_of(&s).0), (1, 1, mana));
 }
 
+#[test]
+fn r10372001_a_card_taken_from_a_pile_is_not_bought_and_a_locked_pile_gives_none() {
+    const CULT_LEADER: &str = "jlorejlards-031";
+    const AMBUSH_BID: &str = "jlorejlards-036";
+    let mut s = game(json!({
+        "p1": { "hand": [CULT_LEADER, CULT_LEADER], "mana": 11 },
+        "p2": { "backrow": [AMBUSH_BID], "field": [{ "def": UNIT, "lane": 2 }], "library": [UNIT] },
+    }));
+    for pile in &mut s.state_mut().jlards.as_mut().expect("the mode").piles {
+        pile.left = 0;
+    }
+    s.stock(UNIT, 1).stock(SPELL, 1);
+    for pile in &mut s.state_mut().jlards.as_mut().expect("the mode").piles {
+        pile.locked_through = (pile.id == SPELL).then_some(9);
+    }
+    let leader = s.hand("p1")[0].id.clone();
+    s.play(leader.as_str(), json!({ "zone": 1 }));
+    assert_eq!(s.prompt_modes(), [UNIT], "the Locked pile is not offered");
+    s.answer(pick::mode(UNIT));
+    let side = &s.state().jlards.as_ref().expect("the mode").sides[P1];
+    assert_eq!((side.buys, side.bought.len(), s.count("bought")), (1, 0, 0));
+    assert!(s.backrow("p2", 1).is_some(), "no Trap answers it");
+    assert_eq!(mana_of(&s).0, 6, "only the Unit was paid for");
+    // The pile is empty, so the enemy's copies come too, but for the one on the field.
+    assert_eq!(count_of(&s.hand("p1"), UNIT), 2);
+    assert_eq!(deck_size(s.state(), P2), 2, "their Trap and their Unit on the field");
+    let second = s.hand("p1").iter().find(|card| card.def_id == CULT_LEADER).expect("held").id.clone();
+    s.play(second.as_str(), json!({ "zone": 2 }));
+    assert!(s.state().pending.is_none(), "nothing is left to take");
+}
+
 // Valor and Glory (§19.4)
 
 /// Player 1's turn starts with `valor` Valor after a turn in which 1 Valor took them there.

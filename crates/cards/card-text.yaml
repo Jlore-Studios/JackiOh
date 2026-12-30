@@ -19974,6 +19974,126 @@ jlorejlards-013: # Cursed Pig
     name: 诅咒之猪
     base: 抽到时施放：失去{valor}点勇武。
     radiant: 抽到时施放：失去{valor}点勇武。
+jlorejlards-028: # Baby Witch
+  flavour: She is six. The pig was her idea.
+  voice:
+    play: Made you a pig!
+    attack: Hex! Hex! Tag!
+    death: Telling my mother!
+  zh:
+    name: 小女巫
+    base: 战吼：将{pigs}张诅咒之猪置入你对手的墓地。
+    radiant: 战吼：将{pigs}张诅咒之猪置入你对手的墓地。
+jlorejlards-029: # Mother Witch
+  flavour: You used to have a lovely hand.
+  voice:
+    play: Something here should squeal.
+    attack: Mind your manners, piglet.
+    death: My daughter... will... finish.
+  zh:
+    name: 女巫之母
+    base: 战吼：将你对手手牌中的{cards}张随机牌变形为诅咒之猪。再将{pigs}张诅咒之猪置入其墓地。
+    radiant: 战吼：将你对手手牌中的{cards}张随机牌变形为诅咒之猪。再将{pigs}张诅咒之猪置入其墓地。
+jlorejlards-030: # Cult Recruiter
+  flavour: We have cookies. We counted how many you took.
+  voice:
+    play: Welcome! We have cookies!
+    attack: Sign here, please!
+    death: Take... a pamphlet...
+  zh:
+    name: 教团招募者
+    base: 战吼：获得{buys}次购买次数。
+    radiant: 战吼：获得{buys}次购买次数。
+jlorejlards-031: # Cult Leader
+  flavour: He does not ask for much. He asks for it often.
+  voice:
+    play: Yours was always mine.
+    attack: Kneel, then pay.
+    death: The flock... will remember.
+  zh:
+    name: 教团首领
+    base: 战吼：选择一个你的法力值足以支付的轮选牌堆。免费将其中的{copies}张牌置入你的手牌。如果该牌堆因此变空，则夺取你对手手牌、牌库和墓地中所有同名牌。
+    radiant: 战吼：选择一个你的法力值足以支付的轮选牌堆。免费将其中的{copies}张牌置入你的手牌。如果该牌堆因此变空，则夺取你对手手牌、牌库和墓地中所有同名牌。
+jlorejlards-032: # Kwzki Cultist
+  flavour: He joined for the robe. Now there are nine of him.
+  voice:
+    play: One of us! Several!
+    attack: For the holy vowel!
+    death: Another me... will come.
+  zh:
+    name: Kwzki教徒
+    base: 战吼：你每拥有一张Kwzki教徒，便获得{valor}点勇武。
+    radiant: 战吼：你每拥有一张Kwzki教徒，便获得{valor}点勇武。
+jlorejlards-033: # Harbinger
+  flavour: Everyone hears it. Only this one writes it down.
+  voice:
+    play: Hear its call!
+    attack: It already happened!
+    death: Told you so.
+  zh:
+    name: 先兆使者
+    base: 战吼：将你墓地中的{cards}张牌置于你的牌库顶。
+    radiant: 战吼：将你墓地中的{cards}张牌置于你的牌库顶。
+jlorejlards-034: # Tilted Towers
+  flavour: Every bus in the sky is headed here.
+  voice:
+    play: Everyone lands here.
+    attack: Mind the falling floor.
+    death: We rebuild by morning.
+  zh:
+    name: 斜塔镇
+    base: "嘲讽，复生\n亡语：获得{valor}点勇武。"
+    radiant: "嘲讽，复生\n亡语：获得{valor}点勇武。"
+jlorejlards-035: # Midnight Raid
+  flavour: Nobody guards a medal at midnight.
+  voice:
+    cast: Quietly. The shiny ones.
+  zh:
+    name: 午夜突袭
+    base: 夺取{valor}点勇武。
+    radiant: 夺取{valor}点勇武。
+jlorejlards-036: # Ambush Bid
+  flavour: Going once, going twice, going home with me.
+  voice:
+    cast: I'll take the same!
+  zh:
+    name: 伏击竞价
+    base: 当你的对手用法力值购买一张牌时揭示：将该牌的一张复制置入你的墓地。
+    radiant: 当你的对手用法力值购买一张牌时揭示：将该牌的一张光辉复制置入你的墓地。
+jlorejlards-037: # Clipped Wings
+  flavour: He bought the sun. The delivery was a pig.
+  voice:
+    cast: Too high. Come down.
+  zh:
+    name: 折翼
+    base: 当你的对手以({price})或更高的价格购买一张牌时揭示：将{pigs}张诅咒之猪置入其墓地。
+    radiant: 当你的对手以({price})或更高的价格购买一张牌时揭示：将{pigs}张诅咒之猪置入其墓地。
+jlorejlards-038: # Temple Marketplace
+  flavour: The gods take ten percent and all of the parking.
+  voice:
+    cast: Offerings on the left.
+  zh:
+    name: 神殿集市
+    base: 回合开始时：获得{buys}次购买次数。祈求{prophet}。
+    radiant: 回合开始时：获得{buys}次购买次数。祈求{prophet}。
+jlorejlards-039: # Prophesized Jlore
+  flavour: The prophecy was mostly about money.
+  voice:
+    cast: It was all written.
+  zh:
+    name: 预言中的Jlore
+    base: 抽到时施放：获得{valor}点勇武。
+    radiant: 抽到时施放：获得{valor}点勇武。
+jlorejlards-040: # The Unconcerned Lion
+  flavour: He has seen the bill. He is asleep on it.
+  voice:
+    play: Hm? Oh. A battle.
+    attack: If I must.
+    death: Wake me... after lunch.
+  zh:
+    name: 满不在乎的狮子
+    base: 战吼：抽{draw}张牌。
+    radiant: 战吼：抽{draw}张牌。
 emotes:
   vanilla:
     greetings: Hello. I'm Mr. Vanilla. That's it.

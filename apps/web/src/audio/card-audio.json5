@@ -9681,6 +9681,70 @@
     "jlorejlards-013": { // Cursed Pig
       cast: { voice: "goof", effect: "shadowRelease" },
     },
+    "jlorejlards-028": { // Baby Witch
+      play: { voice: "kid", effect: "squelch" },
+      attack: { voice: "kid" },
+      death: { voice: "kid", effect: "pop" },
+      hurt: { effect: "hiss" },
+    },
+    "jlorejlards-029": { // Mother Witch
+      play: { voice: "crone", effect: "morphRelease" },
+      attack: { voice: "crone" },
+      death: { voice: "crone", effect: "shadowRelease" },
+      hurt: { effect: "hiss" },
+    },
+    "jlorejlards-030": { // Cult Recruiter
+      play: { voice: "hustler", effect: "coinClink" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+      hurt: { effect: "sharpCrack" },
+    },
+    "jlorejlards-031": { // Cult Leader
+      play: { voice: "sapi-villain", effect: ["dreadWind", "stealRelease"] },
+      attack: { voice: "sapi-villain" },
+      death: { voice: "sapi-villain", effect: "shadowRelease" },
+      hurt: { effect: "sharpCrack" },
+    },
+    "jlorejlards-032": { // Kwzki Cultist
+      play: { voice: "sapi-rasp", effect: "holyRelease" },
+      attack: { voice: "sapi-rasp" },
+      death: { voice: "sapi-rasp" },
+      hurt: { effect: "hiss" },
+    },
+    "jlorejlards-033": { // Harbinger
+      play: { voice: "sapi-mystic", effect: ["bell", "revealRelease"] },
+      attack: { voice: "sapi-mystic" },
+      death: { voice: "sapi-mystic" },
+      hurt: { effect: "sharpCrack" },
+    },
+    "jlorejlards-034": { // Tilted Towers
+      play: { voice: "announcer", effect: "stoneThud" },
+      attack: { voice: "announcer" },
+      death: { voice: "announcer", effect: "crumble" },
+      hurt: { effect: "crumble" },
+    },
+    "jlorejlards-035": { // Midnight Raid
+      cast: { voice: "whisper", effect: ["twistWind", "stealRelease"] },
+    },
+    "jlorejlards-036": { // Ambush Bid
+      cast: { voice: "announcer", effect: ["gong", "stealRelease"] },
+    },
+    "jlorejlards-037": { // Clipped Wings
+      cast: { voice: "sapi-trickster", effect: ["bladeSwish", "debuffRelease"] },
+    },
+    "jlorejlards-038": { // Temple Marketplace
+      cast: { voice: "storyteller", effect: ["bell", "holyRelease"] },
+      startOfTurn: { effect: "coinClink" },
+    },
+    "jlorejlards-039": { // Prophesized Jlore
+      cast: { voice: "elder", effect: ["surgeWind", "holyRelease", "sparkleTail"] },
+    },
+    "jlorejlards-040": { // The Unconcerned Lion
+      play: { voice: "sapi-cat", effect: ["bigCatPounce", "drawRelease"] },
+      attack: { voice: "sapi-cat" },
+      death: { voice: "sapi-cat" },
+      hurt: { effect: "hiss" },
+    },
   },
   emotes: {
     vanilla: { persona: "plain" },

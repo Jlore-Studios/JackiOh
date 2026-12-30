@@ -3993,6 +3993,19 @@ const JLORE_JLARDS: &[SpecRow] = &[
     row("11", "Mythmaker", c(4), T::Unit, &[], R::Rare, st(2, 2), st(4, 4)),
     row("12", "Pomegranate", c(4), T::Spell, &[G::Fruit], R::Rare, NO_STATS, NO_STATS),
     row("13", "Cursed Pig", c(0), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("28", "Baby Witch", c(4), T::Unit, &[G::Human], R::Rare, st(3, 3), st(6, 6)),
+    row("29", "Mother Witch", c(7), T::Unit, &[G::Human], R::Epic, st(5, 5), st(10, 10)),
+    row("30", "Cult Recruiter", c(2), T::Unit, &[G::Human], R::Rare, st(2, 2), st(4, 4)),
+    row("31", "Cult Leader", c(5), T::Unit, &[G::Human], R::Legendary, st(4, 4), st(8, 8)),
+    row("32", "Kwzki Cultist", c(2), T::Unit, &[G::Human], R::Epic, st(2, 2), st(4, 4)),
+    row("33", "Harbinger", c(2), T::Unit, &[], R::Common, st(2, 2), st(4, 4)),
+    row("34", "Tilted Towers", c(3), T::Unit, &[], R::Rare, st(0, 5), st(0, 10)),
+    row("35", "Midnight Raid", c(3), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("36", "Ambush Bid", c(2), T::Trap, &[], R::Common, NO_STATS, NO_STATS),
+    row("37", "Clipped Wings", c(2), T::Trap, &[], R::Rare, NO_STATS, NO_STATS),
+    row("38", "Temple Marketplace", c(5), T::FieldSpell, &[], R::Common, NO_STATS, NO_STATS),
+    row("39", "Prophesized Jlore", c(5), T::Spell, &[G::Valor], R::Mythic, NO_STATS, NO_STATS),
+    row("40", "The Unconcerned Lion", c(3), T::Unit, &[G::Felinor], R::Rare, st(4, 5), st(8, 10)),
 ];
 
 /// §8.18.

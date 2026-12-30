@@ -68,6 +68,71 @@
       "name": "Cursed Pig",
       "status": "todo",
       "brief": "Cursed Pig: a black pig on the counter with coins between its teeth, its shadow on the awning much larger and horned."
+    },
+    "jlorejlards-028": {
+      "name": "Baby Witch",
+      "status": "todo",
+      "brief": "Baby Witch: a six-year-old witch in her mother's hat, very proud, holding up a wriggling black piglet over a small cauldron."
+    },
+    "jlorejlards-029": {
+      "name": "Mother Witch",
+      "status": "todo",
+      "brief": "Mother Witch: a tall witch behind the counter smiling at the buyer, whose fan of cards is curling into pink snouts and tails."
+    },
+    "jlorejlards-030": {
+      "name": "Cult Recruiter",
+      "status": "todo",
+      "brief": "Cult Recruiter: a cheerful recruiter behind a folding table at the end of the street, one hand offering a plate of cookies and the other a pen."
+    },
+    "jlorejlards-031": {
+      "name": "Cult Leader",
+      "status": "todo",
+      "brief": "Cult Leader: a hooded leader seated high on a throne of stacked crates, arms wide, coins and wares rising toward the open hands."
+    },
+    "jlorejlards-032": {
+      "name": "Kwzki Cultist",
+      "status": "todo",
+      "brief": "Kwzki Cultist: three identical robed cultists in a row at the counter, the middle one waving, each with one candle."
+    },
+    "jlorejlards-033": {
+      "name": "Harbinger",
+      "status": "todo",
+      "brief": "Harbinger: a wild-eyed bell-ringer on a standing stone above the stalls, a crow landing with a letter, the sun going dark behind."
+    },
+    "jlorejlards-034": {
+      "name": "Tilted Towers",
+      "status": "todo",
+      "brief": "Tilted Towers: two tall towers leaning against each other over a crater, cranes and scaffolds already mending the taller one."
+    },
+    "jlorejlards-035": {
+      "name": "Midnight Raid",
+      "status": "todo",
+      "brief": "Midnight Raid: a gloved hand lifting medals out of a lit strongbox at midnight, the watchman asleep against the counter."
+    },
+    "jlorejlards-036": {
+      "name": "Ambush Bid",
+      "status": "todo",
+      "brief": "Ambush Bid: an auction paddle shooting up from behind a crate, two eyes above it, just as the hammer falls on another buyer's parcel."
+    },
+    "jlorejlards-037": {
+      "name": "Clipped Wings",
+      "status": "todo",
+      "brief": "Clipped Wings: a proud white bird on a perch with one wing freshly cut, shears and long feathers on the counter below."
+    },
+    "jlorejlards-038": {
+      "name": "Temple Marketplace",
+      "status": "todo",
+      "brief": "Temple Marketplace: a small temple whose steps are all market stalls, a priest weighing an offering on a brass balance at the door."
+    },
+    "jlorejlards-039": {
+      "name": "Prophesized Jlore",
+      "status": "todo",
+      "brief": "Prophesized Jlore: one vast gold coin hanging over the market like an eclipse, its stern face lit from behind, the whole street kneeling."
+    },
+    "jlorejlards-040": {
+      "name": "The Unconcerned Lion",
+      "status": "todo",
+      "brief": "The Unconcerned Lion: a huge lion asleep across the whole counter, a long unpaid bill under one paw, buyers tiptoeing around it."
     }
   }
 }

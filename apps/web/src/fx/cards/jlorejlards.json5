@@ -13,4 +13,17 @@
   "jlorejlards-011": { death: { motif: "bless" } }, // Mythmaker
   "jlorejlards-012": { cast: { motif: "bless" } }, // Pomegranate
   "jlorejlards-013": { cast: { motif: "tithe" } }, // Cursed Pig
+  "jlorejlards-028": { cry: { motif: "curse" } }, // Baby Witch
+  "jlorejlards-029": { cry: { motif: "transmute", palette: "Dark/curse" } }, // Mother Witch
+  "jlorejlards-030": { cry: { motif: "bless", palette: "Hustle/cash" } }, // Cult Recruiter
+  "jlorejlards-031": { cry: { motif: "tithe", palette: "Dark/shadow" } }, // Cult Leader
+  "jlorejlards-032": { cry: { motif: "tally" } }, // Kwzki Cultist
+  "jlorejlards-033": { cry: { motif: "recall" } }, // Harbinger
+  "jlorejlards-034": { death: { motif: "tally" } }, // Tilted Towers
+  "jlorejlards-035": { cast: { motif: "drain", palette: "Hustle/cash" } }, // Midnight Raid
+  "jlorejlards-036": { cast: { motif: "conjure", palette: "Hustle/cash" } }, // Ambush Bid
+  "jlorejlards-037": { cast: { motif: "curse" } }, // Clipped Wings
+  "jlorejlards-038": { cast: { motif: "bless" }, trigger: { motif: "bless" }, aura: { look: "holy", palette: "Hustle/cash", scope: "zone" } }, // Temple Marketplace
+  "jlorejlards-039": { cast: { motif: "bless" } }, // Prophesized Jlore
+  "jlorejlards-040": { cry: { motif: "flight" } }, // The Unconcerned Lion
 }

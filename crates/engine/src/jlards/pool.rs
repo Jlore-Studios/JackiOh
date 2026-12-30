@@ -45,6 +45,11 @@ pub const VALOR_PILES: &[FixedPile] = &[
 pub const DRAFT_POOL: &[&str] = &[
     // Up to (2).
     "jlorejlards-008", // Novice Acolyte
+    "jlorejlards-030", // Cult Recruiter
+    "jlorejlards-032", // Kwzki Cultist
+    "jlorejlards-033", // Harbinger
+    "jlorejlards-036", // Ambush Bid
+    "jlorejlards-037", // Clipped Wings
     "core-001",        // Big D-fender
     "core-003",        // Right-house defender
     "core-005",        // Stockpile
@@ -65,6 +70,9 @@ pub const DRAFT_POOL: &[&str] = &[
     "jlorejlards-010", // Prophet Injection
     "jlorejlards-011", // Mythmaker
     "jlorejlards-012", // Pomegranate
+    "jlorejlards-028", // Baby Witch
+    "jlorejlards-034", // Tilted Towers
+    "jlorejlards-035", // Midnight Raid
     "core-013",        // Jlockeed Shredder-10
     "core-014",        // Jlockeed's Weapons
     "core-016",        // Hit Job
@@ -76,6 +84,9 @@ pub const DRAFT_POOL: &[&str] = &[
     "classic-083",     // Flame Lance
     "classic-086",     // Genn
     // (5) and more.
+    "jlorejlards-029",      // Mother Witch
+    "jlorejlards-031",      // Cult Leader
+    "jlorejlards-038",      // Temple Marketplace
     "core-049",             // Snom Bunny Mind Control
     "core-054",             // Straaza
     "stinkyscape-012",      // Otherworldly Nightmare
@@ -104,6 +115,14 @@ pub const PROPHET_POOL: &[ProphetCard] = &[
         def_id: "classic-056",
         price: 7,
     }, // Spell Tyrant
+    ProphetCard {
+        def_id: "jlorejlards-039",
+        price: 15,
+    }, // Prophesized Jlore
+    ProphetCard {
+        def_id: "jlorejlards-040",
+        price: 3,
+    }, // The Unconcerned Lion
 ];
 
 pub fn draft_copies_of(rarity: Rarity) -> i32 {
