@@ -1,5 +1,5 @@
 //! Meditative #17 True Craft a Card (SPEC §8.8, §10.6, ME-CRAFT, R79, R97, R275, R420, R880–R883, R3043000,
-//! R1563007, R1563009, R81, R77, R179, R468, R386, R178, R90, R881, R243, R739, R767000, R121, R783005). The
+//! R1563007, R1563009, R81, R77, R179, R468, R386, R178, R90, R881, R243, R739, R767000, R121, R783005, R10343000). The
 //! chain: the Spell opens a `number` prompt (Classic #18's kind) for the crafted card's cost; `resume.cost`
 //! opens the `craft` prompt at that budget; `resume.craft` compiles the recipe and adds a fresh card of it to
 //! the caster's hand. Read the picks with `chosen_number` and `chosen_recipe`, never `ctx.targets`.
@@ -45,7 +45,7 @@ fn true_craft_a_card(radiant: bool, exiles: bool) -> Script {
             let mut effects = vec![choose_number(json_as(json!({
                 "step": COST,
                 "from": 0,
-                "to": CRAFT_MAX_COST,
+                "to": standard_cost_cap(CRAFT_MAX_COST),
                 "prompt": "Choose the crafted card's Cost",
             })))];
             if exiles {
@@ -434,7 +434,7 @@ mod tests {
         }
 
         #[test]
-        fn r880_the_cost_is_a_number_prompt_from_0_to_4() {
+        fn r880_the_cost_is_a_number_prompt_from_0_to_5() {
             let mut s = scenario(json!({
                 "p1": { "hand": [ID], "mana": 10 },
                 "p2": { "hand": ["core-053"] },
@@ -444,8 +444,8 @@ mod tests {
             assert_eq!(pending.kind, PromptKind::Number);
             assert_eq!(pending.player_id, P1);
             let keys: Vec<&str> = pending.options.iter().map(|option| option.key.as_str()).collect();
-            assert_eq!(keys, vec!["mode:0", "mode:1", "mode:2", "mode:3", "mode:4"]);
-            assert_eq!(CRAFT_MAX_COST, 4);
+            assert_eq!(keys, vec!["mode:0", "mode:1", "mode:2", "mode:3", "mode:4", "mode:5"]);
+            assert_eq!(CRAFT_MAX_COST, 5); // 4 until #10343
         }
 
         #[test]
@@ -473,7 +473,7 @@ mod tests {
 
         #[test]
         fn r3043000_crafts_on_80_percent_of_the_crafters_points_at_every_cost() {
-            for (cost, budget) in (0..=CRAFT_MAX_COST).zip([2, 6, 10, 14, 18]) {
+            for (cost, budget) in (0..=CRAFT_MAX_COST).zip([2, 6, 10, 14, 18, 22]) {
                 assert_eq!(true_craft_points_budget(cost), budget);
                 let s = crafted_at(cost);
                 assert_eq!(recipe_points(&presets(&s)[0]), budget, "the Unit preset spends it all");
@@ -588,7 +588,7 @@ mod tests {
 
         #[test]
         fn every_number_is_a_param_that_a_nerf_or_a_buff_moves() {
-            for (verb, cost, n, below) in [("degrade", 4, 10, true), ("upgrade", 0, 2, false)] {
+            for (verb, cost, n, below) in [("degrade", CRAFT_MAX_COST, 10, true), ("upgrade", 0, 2, false)] {
                 let (mut s, card) = minted(spell(cost, json!([{ "verb": "damageEnemyHero", "n": n }])));
                 let def = transient_of(&s, &card);
                 assert_eq!(def.params.as_ref().map(|params| params.len()), Some(1));

@@ -1,6 +1,6 @@
-//! SPEC §8.16 VG #10 Lifespring (R5865100, R5865202, R5865801).
+//! SPEC §8.16 VG #10 Lifespring (R5865100, R5865202, R5865801, R767000).
 //! A Field Spell. At its controller's end of turn it heals their hero and each Unit undamaged since the
-//! opponent's last turn began (A3's record): 40% of its missing health (Radiant: 50% of its max), the
+//! opponent's last turn began (A3's record): 60% of its missing health (Radiant: of its max), the
 //! declared `percent` (R386). A heal of 0 is not made.
 
 use jackioh_engine::damage::DamageTarget;
@@ -107,20 +107,19 @@ mod tests {
     }
 
     #[test]
-    fn base_heals_forty_percent_of_missing_health_of_the_undamaged() {
+    fn base_heals_sixty_percent_of_missing_health_of_the_undamaged() {
         let (mut s, rested, struck) = spring(false);
         s.end_turn();
-        s.expect_health(P1, HERO_HEALTH - HURT + HURT * 40 / 100);
-        s.expect_stats(&rested, json!({ "health": 20 - HURT + HURT * 40 / 100 }));
+        s.expect_health(P1, HERO_HEALTH - HURT + HURT * 60 / 100);
+        s.expect_stats(&rested, json!({ "health": 20 - HURT + HURT * 60 / 100 }));
         s.expect_stats(&struck, json!({ "health": 20 - HURT }));
     }
 
     #[test]
-    fn radiant_heals_half_of_max_health() {
+    fn radiant_heals_sixty_percent_of_max_health() {
         let (mut s, rested, struck) = spring(true);
         s.end_turn();
-        // Half of 30 is 15, more than the 10 missing: a hero heals uncapped (§3).
-        s.expect_health(P1, HERO_HEALTH - HURT + HERO_HEALTH * 50 / 100);
+        s.expect_health(P1, HERO_HEALTH - HURT + HERO_HEALTH * 60 / 100);
         s.expect_stats(&rested, json!({ "health": 20 }));
         s.expect_stats(&struck, json!({ "health": 20 - HURT }));
     }

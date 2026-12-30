@@ -927,7 +927,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
         let mut tags: Vec<&str> = fused.tags.iter().map(|tag| tag.as_str()).collect();
         tags.sort();
         assert_eq!(tags, vec!["Felinor", "Human", "Token"]);
-        // R77's cap: 3 + 2 = 5 exceeds FUSE_COST_CAP, so it costs 4.
+        // R77's sum, 3 + 2, at FUSE_COST_CAP exactly.
         assert_eq!(
             serde_json::to_value(fused.cost).expect("a cost serializes"),
             json!(FUSE_COST_CAP)

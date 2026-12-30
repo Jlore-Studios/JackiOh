@@ -1,4 +1,4 @@
-//! SPEC §8.11 Training Grounds #57 Legacy: Recycling Initiative (R1420, R2194000, R2195003, R2511000, R2511001, R2476000).
+//! SPEC §8.11 Training Grounds #57 Legacy: Recycling Initiative (R1420, R2194000, R2195003, R2511000, R2511001, R2476000, R767000).
 //! A copy of Core #39's code (SPEC §8.2, §8 Conventions; R4, R57, R65, R71, R78, R86, R126, R127, R133, R215, R275).
 //! A delayed effect, not an `endOfTurn` hook: the card is in exile then and `turn.triggerOrder` walks only units
 //! and the backrow. R71: the log is read when it RUNS, so cards played after this one are copied too. R127 (as
@@ -608,19 +608,34 @@ mod tests {
     /// R2195003: plays exactly as core-039 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_039() {
-        for radiant in [false, true] {
-            crate::expect_plays_as(
-                "core-039",
-                super::ID,
-                |id| json!({ "p1": { "hand": [{ "def": id, "radiant": radiant }, "core-005", "core-011"], "library": crate::filler(6) } }),
-                |s, id| {
-                    s.play(id, json!({}));
-                    s.play("core-005", json!({}));
-                    s.play("core-011", json!({}));
-                    s.end_turn();
-                },
-            );
-        }
+        use crate::scripts::core::c039_recycling_initiative;
+        crate::register_all();
+        let legacy = crate::card_def(super::ID);
+        let at_its_numbers = |core: &mut CardDef| {
+            assert_ne!((&core.cost, &core.params), (&legacy.cost, &legacy.params), "the numbers are apart");
+            core.cost = legacy.cost;
+            core.params = legacy.params.clone();
+        };
+        crate::under_kept_as(c039_recycling_initiative::ID, c039_recycling_initiative::script(), at_its_numbers, || {
+            for radiant in [false, true] {
+                crate::expect_plays_as(
+                    c039_recycling_initiative::ID,
+                    super::ID,
+                    |id| {
+                        json!({ "p1": {
+                            "hand": [{ "def": id, "radiant": radiant }, "core-005", "core-011"],
+                            "library": crate::filler(6),
+                        } })
+                    },
+                    |s, id| {
+                        s.play(id, json!({}));
+                        s.play("core-005", json!({}));
+                        s.play("core-011", json!({}));
+                        s.end_turn();
+                    },
+                );
+            }
+        });
     }
 
     #[test]

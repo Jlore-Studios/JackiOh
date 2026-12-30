@@ -1,4 +1,4 @@
-//! Meditative #44 CN Jade Well (SPEC §8.8 row 44; R62, R384, R386, R402, R767000, R964, R1438, R3140000, R3837005, R4154212).
+//! Meditative #44 CN Jade Well (SPEC §8.8 row 44; R62, R384, R386, R402, R767000, R964, R1438, R3140000, R3837005, R4154212, R10343001).
 //! An `ActivationDecl` (R384), once a turn and free, as M #40 Feng Shui's (R3140000), that `add_to_hand`s the
 //! Rock (M #39.1). Through v0.6.2c it was a Field Spell's `start_of_turn` (R62, R3837005), kept as
 //! `script_v0_6_2c` (R767000). MD-C15: an Activate needs a card that stays on the field as a start-of-turn text
