@@ -22,6 +22,7 @@ import { flavorLook, type FlavorLook } from "./flavors.ts";
 import { spellExitOf } from "./spellExit.ts";
 import { starshipBroadside } from "./starship.ts";
 import type { FxAnchor, FxCue, FxPlanEnv, FxShotCue } from "./types.ts";
+import { unitsShown } from "../game/twoMan.ts";
 
 /** The contact spark's base count and power (rule 9). */
 const STAGE_TUNING = {
@@ -46,7 +47,7 @@ type Ctx = { entry: AnimationEntry; view: PlayerView; env: FxPlanEnv; D: number 
 function rangedLook(attackerId: string, view: PlayerView): FlavorLook | null {
   for (const side of [view.you, view.opponent]) {
     const standing = side.backrow.map((slot) => (slot !== null && slot.faceDown === false ? slot.unit : undefined));
-    for (const unit of [...side.units, ...standing]) {
+    for (const unit of [...unitsShown(side), ...standing]) {
       if (unit === null || unit === undefined || unit.instanceId !== attackerId) continue;
       return hasKeyword(unit.keywords, "Ranged") ? flavorLook(flavorOfId(unit.defId, view.defs), unit.instanceId) : null;
     }
@@ -58,7 +59,7 @@ function rangedLook(attackerId: string, view: PlayerView): FlavorLook | null {
 function flies(attackerId: string, view: PlayerView): boolean {
   for (const side of [view.you, view.opponent]) {
     const standing = side.backrow.map((slot) => (slot !== null && slot.faceDown === false ? slot.unit : undefined));
-    for (const unit of [...side.units, ...standing]) {
+    for (const unit of [...unitsShown(side), ...standing]) {
       if (unit !== null && unit !== undefined && unit.instanceId === attackerId) return hasKeyword(unit.keywords, "Flying");
     }
   }

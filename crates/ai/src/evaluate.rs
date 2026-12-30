@@ -46,21 +46,22 @@ use jackioh_engine::{
     KeywordKind, ModifierExpiry, ModifierKind, NumberedKey, PERCENT, PLAYER_IDS, ParamBetter,
     ParamValueOptions, Phase, PlayerId, PlayerModifier, PlayerState, Position, Resume, ResumeOptions, Rng,
     Row, SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, StrikeAim, Tag, TriggerHolder,
-    TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, ZoneSlot, acting_with_flag, active_brittle_count,
-    active_units_of, acts_to_awaken, aim_restriction_in, animated_with_stats, apply_sandbox, armor_of,
-    attack_targets, attacks_per_turn_in, awaken_card, backrow_is_public, board_totals, brittle_due_by,
-    burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of_face, carried_out_of_combat,
-    cast_card, converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack,
-    declared_or, draw_limit_of, effective_cost, effective_life, exit_mark, face_of, fatigue_immune, find_def,
-    find_instance, find_instance_mut, first_entry_zone, first_entry_zone_where, flags_of, freed_by_tribute,
-    frozen_forever, frozen_next_turn, gauntlet_acts, giga, handicap_of, has_keyword, has_stat_line,
-    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, ignores_taunt, immutable_by,
-    in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_face_down, is_giga, is_locked, is_open,
-    is_sick, is_skirmish, is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card, is_tradable,
-    is_trap_type, lasting_text_dormant, lasting_text_off, left_field_after, legal_actions,
-    lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance, outcome_for,
-    override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource, pile_at,
-    plague_on, playable_in_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance,
+    TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, ZoneSlot, acting_in, acting_units_of,
+    acting_with_flag, active_brittle_count, active_units_of, acts_to_awaken, aim_restriction_in,
+    animated_with_stats, apply_sandbox, armor_of, attack_targets, attacks_per_turn_in, awaken_card,
+    backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack, cannot_attack, card_at,
+    card_keywords, card_type_of_face, carried_out_of_combat, cast_card, converts_to, credit_lapsing,
+    damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or, draw_limit_of, effective_cost,
+    effective_life, exit_mark, face_of, fatigue_immune, find_def, find_instance, find_instance_mut,
+    first_entry_zone, first_entry_zone_where, flags_of, freed_by_tribute, frozen_forever, frozen_next_turn,
+    gauntlet_acts, giga, handicap_of, has_keyword, has_stat_line, heal_multiplier_of, hero_armor_of,
+    hero_burn_of, hero_toxic_of, hull_def_of, ignores_taunt, immutable_by, in_hole, is_asleep,
+    is_dormant_starship, is_extra_turn_card, is_face_down, is_giga, is_locked, is_open, is_sick, is_skirmish,
+    is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type,
+    lasting_text_dormant, lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of,
+    lucky_on, modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
+    param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard,
+    printed_cost, query_cost, queue_hook, rear_units_of, rears_among, reborn_body_of, reset_instance,
     run_resume, script_of, scripts_for, settle, slots_of, slumber_turns_of, starship_pieces_of,
     start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems,
     sums_across_sources, sync_fused_scripts, tags_of, takes_move, takes_strike_back_in, toxic_on,
@@ -1362,7 +1363,7 @@ fn quest_shares(state: &GameState, card: &CardInstance) -> Vec<(String, f64)> {
 /// R9126000: `player`'s cards on the field whose quests `seat` can see: its acting units, one standing in the
 /// backrow among them (R1081000), then its other face-up backrow cards.
 fn quest_holders(state: &GameState, player: PlayerId, seat: PlayerId) -> Vec<&CardInstance> {
-    let mut cards = active_units_of(state, player);
+    let mut cards = acting_units_of(state, player);
     cards.extend(
         state.players[player]
             .backrow
@@ -2944,8 +2945,16 @@ fn dormant_worth(
 ) -> f64 {
     let state = auras.state();
     let side = &state.players[player];
-    let beneath = side.units.iter().flatten().flat_map(|pile| pile.iter().skip(1));
-    let buried = side.backrow_piles.iter().flatten().map(Vec::len).sum::<usize>();
+    // R10343020: a Two-Man rear acts.
+    let beneath = side
+        .units
+        .iter()
+        .flatten()
+        .flat_map(|pile| &pile[acting_in(pile).len()..]);
+    let piles = side.backrow_piles.iter().flatten();
+    let buried = piles
+        .map(|pile| pile.len() - rears_among(pile).len())
+        .sum::<usize>();
     let units = if player != seat {
         beneath.count() as f64 * w.dormant_card
     } else if w.dormant_share != 0.0 {
@@ -3301,7 +3310,11 @@ fn material(
     let state = auras.state();
     let side = &state.players[player];
     let mut value = 0.0;
-    for unit in units_on_field_of(state, player) {
+    // R10343020: a Two-Man rear acts, so it is worth all it is.
+    let units = units_on_field_of(state, player)
+        .into_iter()
+        .chain(rear_units_of(state, player));
+    for unit in units {
         value += match &unit.slumber {
             None => unit_worth_in(auras, unit, w, prices),
             Some(slumber) => slumber_worth(auras, unit, slumber, w, prices),
@@ -3639,7 +3652,7 @@ fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, 
     // R4170000: and then the engine's refusals of this turn apply to them.
     let refused_now = w.frozen_sick_before_swing && swings_now;
     let animating = animating_attackers(auras, attacker, w);
-    for unit in active_units_of(state, attacker).into_iter().chain(&animating) {
+    for unit in acting_units_of(state, attacker).into_iter().chain(&animating) {
         let view = auras.read(unit);
         let ready = view.position == Position::Atk || (w.deft_defense_attacks && deft_in_defense(&view));
         // R5865500: a sure crit's double; a chance crit counts none.
@@ -6567,7 +6580,7 @@ fn price_own_uses(
 /// field (never a Dormant card), then each card acting face-up in its backrow, a Field Spell among them, but
 /// a Unit standing there, already a unit (R1081000).
 fn activate_sources(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
-    let mut cards = active_units_of(state, player);
+    let mut cards = acting_units_of(state, player);
     // R3575404: then each Dormant card acting for its awakening alone (`acts_to_awaken`, R1839002): a Dormant
     // Starship's launch (R1852003) and a hull's `wakesBy` ability (R3539000), left out above (R1839000).
     cards.extend(

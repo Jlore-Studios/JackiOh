@@ -56,6 +56,7 @@ import {
 import { FX_FLAVOR_LIVE, FX_STARSHIP_FUSE_STAGGER_MS, FX_LUNGE_CONTACT_AT } from "../fx/constants.ts";
 import { isRecord } from "../wire/json.ts";
 import { prefersReducedMotion } from "../settings/motion.ts";
+import { unitsShown } from "./twoMan.ts";
 
 /* Testids this table needs that `contract.ts` does not define */
 
@@ -132,7 +133,7 @@ export function hitTestid(view: PlayerView, targetId: string): string | null {
 export function locateInstance(view: PlayerView, instanceId: string): string | null {
   for (const side of ["you", "opponent"] as const) {
     const sv = view[side];
-    for (const unit of sv.units) {
+    for (const unit of unitsShown(sv)) {
       if (unit !== null && unit.instanceId === instanceId) return testid.card(instanceId);
     }
     for (const slot of sv.backrow) {
@@ -2229,7 +2230,7 @@ export type HeroicAbility = {
 /** The kept Heroic options of the Unit `instanceId` names: a Heroic card is a Unit, and its Activate is used from the field. */
 function grantsOf(view: PlayerView, instanceId: string): readonly string[] | undefined {
   for (const seat of [view.you, view.opponent]) {
-    for (const unit of seat.units) {
+    for (const unit of unitsShown(seat)) {
       if (unit?.instanceId === instanceId) return unit.heroic?.options;
     }
   }
