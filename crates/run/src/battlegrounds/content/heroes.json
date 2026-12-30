@@ -95,7 +95,7 @@
     "name": "Jazakus",
     "def": "meditativeplus-016",
     "armor": 6,
-    "power": {"name": "Custom Potion", "text": "Discover a Potion for your next combat: +2 Attack, +3 Health, or Cleave for your leftmost Unit.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "castOne", "cards": ["bg-volcanic-potion", "bg-greater-healing-potion", "bg-blastcrystal-potion"]}]}], "icon": "potion"}
+    "power": {"name": "Custom Potion", "text": "Discover a Potion for your next combat: +2 Attack or +3 Health for your Units, or Cleave for the leftmost.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "castOne", "cards": ["bg-volcanic-potion", "bg-greater-healing-potion", "bg-blastcrystal-potion"]}]}], "icon": "potion"}
   },
   {
     "id": "bg-hero-xxfreshjack",
