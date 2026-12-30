@@ -9890,12 +9890,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "wip": {
-        "at": "2026-12-30T20:09:49Z",
-        "provider": "claude-4",
-        "sha": "00983195de73667f2f786e84e03644c2f4d49ec0",
-        "start": "11d4ef2676c5920e204945068c2a8fa213bdf712"
       }
     },
     "10314": {
