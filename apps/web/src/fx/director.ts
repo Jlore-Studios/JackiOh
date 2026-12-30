@@ -26,7 +26,7 @@ import {
   FX_STARSHIP_RAM_TURN_DEG,
   FX_STEADY_INTERVAL_MS,
 } from "./constants.ts";
-import { dropPointOfTestid } from "../game/drag/landing.ts";
+import { LANDING_CARD_TESTID, LANDING_TESTID, dropPointOfTestid } from "../game/drag/landing.ts";
 import { landingBox, mountDomEffect, mountHold, type DomEffect } from "./dom.ts";
 import { budgetTakeover, cueScreens, hasLayerBudget, takeoverForm, TAKEOVER_DARK, type FxDevice } from "./layers.ts";
 import { createFrameLoop, type FxFrame } from "./loop.ts";
@@ -194,11 +194,20 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
 
   // Effects aimed at a carried card must target its stand-in, not the concealed source.
   const carried = new Map<string, HTMLElement>();
+  /** R10184000: the ghost of the hand card `testid` a drop played, drawn where it was let go while its slot stands empty; else null. */
+  const landedCard = (testid: string): HTMLElement | null => {
+    if (!testid.startsWith("hand-card-")) return null;
+    const ghost = element(LANDING_CARD_TESTID);
+    return ghost !== null && testid === `hand-card-${ghost.getAttribute("data-instance-id")}` ? ghost : null;
+  };
   const measure = (anchor: FxAnchor): FxBox | null => {
     if (anchor.kind === "testid") {
       const standIn = carried.get(anchor.testid);
       // R3334000: a share of a carried card's art is one of its stand-in's.
       if (standIn !== undefined) return (anchor.art === undefined ? boxOfElement(standIn) : artBoxOf(standIn, anchor.art)) ?? options.measure(anchor);
+      // R10184000: what plays at a dropped card plays where the player sees it, not at its empty slot.
+      const ghost = landedCard(anchor.testid);
+      if (ghost !== null) return boxOfElement(ghost) ?? options.measure(anchor);
     }
     return options.measure(anchor);
   };
@@ -325,6 +334,7 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
       case "wreck":
       case "scorch":
       case "figure":
+      case "spellExit":
       case "zone": {
         const box = measure(cue.at);
         return box === null ? null : { at: box };
@@ -362,7 +372,9 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
         return false;
       });
     }
-    const effect = mountDomEffect(domRoot, cue, boxes);
+    // R10184000: a dropped card rests where it was let go, so its exit does not rise with a hand card's lift.
+    const dropped = cue.kind === "spellExit" && cue.at.kind === "testid" && landedCard(cue.at.testid) !== null;
+    const effect = mountDomEffect(domRoot, dropped ? { ...cue, form: "drop" } : cue, boxes);
     if (effect !== null) {
       mounted.push({
         effect,
@@ -430,15 +442,20 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
         return;
       }
       case "conceal": {
-        const target = element(cue.testid);
-        if (target === null) return;
-        target.setAttribute("data-fx-concealed", cue.mode);
-        staged.push({
-          undo: () => {
-            if (target.getAttribute("data-fx-concealed") === cue.mode) target.removeAttribute("data-fx-concealed");
-          },
-          expiresAt,
-        });
+        const targets = [element(cue.testid)];
+        // R10184000: a dropped Spell's ghost steps under the layer and goes at the burst, as its hand card does. "after"
+        // waits on the hand card's own motion, which a ghost has none of, so that ghost stays until the next view.
+        if (cue.mode !== "after" && landedCard(cue.testid) !== null) targets.push(element(LANDING_TESTID));
+        for (const target of targets) {
+          if (target === null) continue;
+          target.setAttribute("data-fx-concealed", cue.mode);
+          staged.push({
+            undo: () => {
+              if (target.getAttribute("data-fx-concealed") === cue.mode) target.removeAttribute("data-fx-concealed");
+            },
+            expiresAt,
+          });
+        }
         return;
       }
       case "lunge": {
