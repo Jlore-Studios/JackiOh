@@ -14251,6 +14251,8 @@
       }
     },
     "10470": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T19:27:07Z",
@@ -14264,8 +14266,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz drives random Battlegrounds shop actions, and the refusals they owe, as it does the duel's\"} -->\n- ## What changed and why\n- Pass 1 added the Battlegrounds fuzz driver (`cargo jackioh battlegrounds fuzz --seeds N [--from M] [--seed X]` in `crates/tools/src/battlegrounds/fuzz.rs`, wired as `Command::Fuzz` in `crates/tools/src/battlegrounds.rs`), plus one-line entries in `crates/tools/README.md` and `docs/battlegrounds.md`\u2026\n- Pass 2 (this pass) fixes the one red check with a one-line change in [main.rs](/home/runner/work/_temp/work/item-10459/crates/tools/src/main.rs): the top-level `battlegrounds` help text now names ``battlegrounds fuzz`` so `help_names_every_subcommand` (#8494) passes.\n- ## How it was tested\n- - `cargo test -p jackioh-tools --test tree`: 7 passed, including `help_names_every_subcommand` and `readme_the_command_table_is_the_clis`.\n- - `cargo test -p jackioh-tools --bin jackioh battlegrounds::fuzz`: 2 passed, 1 ignored (daily wave); per-PR run ~5 s, under the minute budget.\n- - `cargo test -p jackioh-tools --bin jackioh battlegrounds`: 57 passed, 3 ignored.\n- - `cargo fmt --check` clean; `cargo clippy --workspace --all-targets -- -D warnings` clean.\n- - `cargo jackioh spec check` (4790 rulings, 10727 proofs), `catalog check`, `patches check`, `comments check`: all ok.\n- ## Decisions\n- - Named the new subcommand in the top-level help line rather than touching the test: the test enforces #8494 and the omission was the bug. Rejected alternative of shortening the line or restructuring help, since the convention is to name every subcommand there.\n- ## Findings\n- - **Blocking `checks` / `help_names_every_subcommand` \u2014 held.** Evidence: the gate reported `` `jackioh -h`'s `battlegrounds` line names no `battlegrounds fuzz` (#8494) ``. The top-level doc comment in `crates/tools/src/main.rs:89` listed only `sim`/`add`/`daily`. Fixed by appending `` `battlegroun\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10459 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10459/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10459,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T21:19:38Z",
         "from_run": "52823377274",
         "gates": [
           {
@@ -14384,7 +14389,14 @@
         "source": "build",
         "until": "2026-12-30T21:48:09Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-30T21:18:09Z",
+      "run_id": "pending:1a1c27e5-1798665533",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T21:19:38Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48310,9 +48322,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T20:57:57Z",
+    "at": "2026-12-30T21:19:38Z",
     "url": "",
-    "what": "review #10469 on muse-2"
+    "what": "review #10470 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-30T21:07:55Z",
