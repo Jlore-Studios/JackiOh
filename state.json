@@ -14223,6 +14223,8 @@
     "10470": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -14230,15 +14232,30 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10459,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "A lobby that panics prints no `reproduce:` line and does not name its seed. That misses the issue's criteria that a failing seed prints a line replaying it and that no random action panics the lobby. Fix: wrap the body of `play_lobby` in `catch_unwind(AssertUnwindSafe(..))` and turn the panic payload into the `Err` that names the lobby, so both `run` and the test helper `lobbies` print the line. Add a test that plants a panic and a refused step, and checks that the output holds the reproduce line.",
+          "evidence": "`run` maps `play_lobby` over `into_par_iter()` with no `catch_unwind`, and `fuzz.rs` contains none. The reproduce line is printed only in the `Err(fault)` arm after `collect()`, so a panic in `bg_step`, `bg_view`, the bot or `bg_pool_fault` (which indexes `content.units[&id]`) unwinds through rayon, drops every lobby's result and never reaches that arm. The test helper `lobbies` has the same gap: the panic escapes its `map(..).collect()` before the loop that prints `reproduce:`. The duel fuzz this is meant to mirror catches panics and reports them per seed (`crates/tools/src/fuzz.rs:4233`), as does `duos_fuzz.rs:1348`. `fuzz_seed_replays_from_its_reproduce_line` replays only a passing lobby, so nothing tests the failure output.",
+          "severity": "blocking",
+          "where": "crates/tools/src/battlegrounds/fuzz.rs:67"
+        },
+        {
+          "claim": "`forge` never tries to buy a real shop card without the gold or with a full hand, and it reaches the full-hand find only by rare luck with nothing checking that it did. The issue names 'buying with no gold' and 'picking from a find with a full hand' first among the bad plays the wave must make. Fix: add a forgery that buys an actual `shop.units`, `shop.spell` or `shop.backrow` uid, preferring a seat that cannot afford it or whose hand is full. Make the find forgery prefer a seat whose hand is at `BG_HAND_MAX`. Record which refusals were met, and assert that the not-enough-gold buy and both full-hand refusals occur in the seeded test, choosing seeds or forge weights so they do.",
+          "evidence": "The only `BgAction::Buy` that `forge` builds is in arm 3, with `uid = UNKNOWN_UID + ..`, which `shop.rs:673` refuses as 'That card is not in your shop.' before the hand check (675) or the gold check (678). Arm 5 replays an applied `Buy`, whose card has already left the shop, and bot buys must apply or they are faults. So `buy`'s 'Your hand is full.' and its `poor(price)` branch have no forgery aimed at them. Arm 9 takes the first living seat with any find, whatever its hand size. A bot seat with a find and a full hand plays or sells on its next step (`bot.rs`, `find`), so the full-hand state is brief, while arm 9 is drawn on about 2% of steps. The tests assert only `refused > 0`, `applied > refused` and that the action cap was met, so they stay green if the full-hand refusal at `shop.rs:1005`, which the judge gave as a reason to approve the issue, is never reached.",
+          "severity": "blocking",
+          "where": "crates/tools/src/battlegrounds/fuzz.rs:252"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-30T22:31:38Z",
+      "queued_at": "2026-12-30T23:56:57Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52865471571",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-30T23:51:35Z",
       "stop_requested": false,
       "taken_asks": [],
