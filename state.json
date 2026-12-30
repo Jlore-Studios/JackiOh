@@ -13418,6 +13418,8 @@
       "suggestion": true
     },
     "10448": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T14:31:09Z",
@@ -13431,8 +13433,11 @@
         "trail": "and\": \"cd /home/runner/work/_temp/work/item-10100; T=/home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work--temp-work-item-10100/4c0fb13d-d803-4455-b4fb-ff7dc1940c7b.j\u2026\n- said: The other composed rows were dropped when I added their readings. I'll recover those from the earlier printed output, and see how the checker reads test titles.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; T=/home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work--temp-work-item-10100/4c0fb13d-d803-4455-b4fb-ff7dc1940c7b.j\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; python3 - <<'E'\\nimport re\\np='crates/shared/tests/sentences.rs'; s=open(p).read()\\na=s.index(' let rows: Vec<(&str, [&str; 3])> = vec![('); b\u2026\n- said: `spec check` is ok. Next I'll run the rest of the web tests in two halves while no cargo build is going, then the Rust builds.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100/apps/web; tail -8 /tmp/w/v1.log | cut -c1-200; grep \\\"every sentence the client wraps\\\" /tmp/w/v1.log|cut -c1-200; nproc; ls src/game/*rompt*.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100/apps/web; timeout 600 pnpm exec vitest run src/cards src/routes/stats.test.tsx src/game/Prompt src/log src/game/log > /tmp/w/v4.log 2>&1; grep \u2026\n- said: The web tests are green. Now the Rust build, typecheck and ESLint.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; cargo fmt --check && echo fmt ok\\n(cd apps/web; NODE_OPTIONS=--max-old-space-size=4096 timeout 500 pnpm typecheck > /tmp/w/tc.log 2>&1; echo \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; (cargo clippy --workspace --all-targets -- -D warnings > /tmp/w/clippy.log 2>&1; echo \\\"clippy $?\\\" >> /tmp/w/clippy.log)\", \"timeout\": 2400000\u2026\n- said: The full shared suite passes (889). Typecheck found an error.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; cat /tmp/w/tc.log; git diff apps/web/src/game/rollbackPreview.test.tsx; grep -n \\\"HandView\\\" apps/web/src/wire/generated/HandView.ts apps/web/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; python3 - <<'E'\\np='apps/web/src/game/rollbackPreview.test.tsx'; s=open(p).read()\\ns=s.replace(\\\"\\\"\\\" for (const preview of view.you.hand[0]?.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; grep -A14 \\\"^.*error\\\" /tmp/w/clippy.log | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | head -50; grep -rn \\\"Fills three unit zones side by side\\\" --include=\u2026\n- said: Clippy caught a real rule 4 problem: my memo uses `RefCell`, which the pure crates ban. I'll pass it down as `&mut` instead. The kill of the cards job was memory (typecheck ran beside it).\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -n 1,30p crates/shared/src/face/words.rs; sed -n 105,520p crates/shared/src/face/words.rs; grep -rn \\\"RefCell\\\\|Cell<\\\" crates/shared/src \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; grep -rn \\\"dyn Fn\\\\|\\\\.values(\\\\|impl Fn\\\" crates/shared/src/face/{patterns,words,known,language,chinese,tuning}.rs; grep -n \\\"fn values\\\" -A7\u2026\n- tool error: Exit code 1 crates/shared/src/face/patterns.rs:74: pub fn values<'t>(&self, text: &'t str, known: &dyn Fn(&str) -> bool) -> Option<Vec<(&str, &'t str)>> { crates/shared/src/face/patterns.rs:91: known\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; python3 - <<'E'\\nimport re\\ndef sub(p,rs):\\n s=open(p).read()\\n for a,b,n in rs:\\n assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)\\n ope\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; grep -oh \\\"zonas\\\\? de [Uu]nidad\\\\(es\\\\)\\\\?\\\" crates/cards/languages/es.yaml | sort | uniq -c\\nsed -i '/^ \\\"Fills three unit zones/s/zona Unit\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; (cargo clippy --workspace --all-targets -- -D warnings > /tmp/w/clippy.log 2>&1; echo \\\"clippy $?\\\" >> /tmp/w/clippy.log)\", \"timeout\": 2400000\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -i '/^ \\\"Fills three unit zones/s/zonas de Unidad/zonas de unidades/' crates/cards/languages/es.yaml\\nX=$CARGO_TARGET_DIR/debug/build/jack\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; CARGO_TARGET_DIR=/tmp/scans-target timeout 118 cargo test -q -p jackioh-scans 2>&1 | grep \\\"test result\\\\|FAILED\\\\|panicked\\\"; $CARGO_TARGET_D\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; until grep -q \\\"^clippy \\\" /tmp/w/clippy.log; do sleep 3; done; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w/clippy.log | grep -A14 \\\"^error\\\" | cut -c1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -i -E '205,215s/(EndTurn|Concede|OfferDraw) \\\\{ \\\\.\\\\. \\\\}/\\\\1/g' crates/shared/tests/sentences.rs; sed -n 200,216p crates/shared/tests/se\u2026\n- said: Clippy is clean across the workspace.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; (sh scripts/build-wasm.sh > /tmp/w/wasm.log 2>&1; echo \\\"wasm $?\\\" >> /tmp/w/wasm.log)\", \"timeout\": 1800000, \"run_in_background\": true}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; cargo test -p jackioh-shared -p jackioh-tools --lib --test shared --test export_card_text > /tmp/w/lib.log 2>&1; echo \\\"rc $?\\\"; grep \\\"test r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; until grep -q \\\"^wasm \\\" /tmp/w/wasm.log; do sleep 2; done; tail -2 /tmp/w/wasm.log; $CARGO_TARGET_DIR/debug/jackioh translations --lang pt-BR\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; cargo fmt --check && echo fmt ok; (CARGO_TARGET_DIR=/tmp/scans-target cargo test -q -p jackioh-scans 2>&1 | grep \\\"test result: .* [1-9][0-9]*\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: ability labels, badges and quest lines read in the player's language\"} --> Ability labels, prompts, choices, badges, quest goals and rewards, auras, reasons and rolled outcomes now read in Chinese, Spanish and Indonesian. The new scan lists every such s\u2026"
       },
       "issue": 10100,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T17:26:43Z",
         "from_run": "52770622106",
         "gates": [
           {
@@ -13563,7 +13568,14 @@
         "source": "build",
         "until": "2026-12-30T17:55:16Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-30T17:25:16Z",
+      "run_id": "pending:615dcc03-1798651555",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T17:26:43Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47430,9 +47442,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T17:18:06Z",
+    "at": "2026-12-30T17:26:43Z",
     "url": "",
-    "what": "review #10433 on claude-4"
+    "what": "review #10448 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-30T17:10:24Z",
