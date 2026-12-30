@@ -38943,10 +38943,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T11:37:23Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-1` (claude, opus) rejected it: `crates/cards/languages/fr.yaml:11454`: False Vacuum (vaingloriousplus-t-false-vacuum), both faces, tells the player to add copies of False Vacuum itself instead"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 8208955424
