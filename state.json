@@ -42720,16 +42720,8 @@
     "what": "build #9607 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-30T00:21:58Z",
-    "notes": [
-      "#10283 needs a plan",
-      "#10279: `claude-7` can start again, so its hold is lifted",
-      "#9616: `claude-7` can start again, so its hold is lifted",
-      "delivered revise #10150 on claude-8 (run 52628731524): approved",
-      "started revise #10276 on claude-8 (run 52647191140)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T04:00:00Z; it can start a build or a plan again in 2h 22m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9614 behind #9606 (being built now), #9609 (being built now), #10150, #10191 (being built now), #10200, #10205 and #10229 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `apps/web/README.md` and 6 more), until 19:46 at most; #10042 behind #9606 (being built now), #10150, #10191 (being built now), #10200, #10205, #10229, #10254 and #10281 (`apps/web/src/packs/packs.ts`, `spec/14-economy.md`, `apps/web/src/i18n/zh-CN.json` and 2 more), until 19:32 at most; #10043 behind #9606 (being built now), #10150, #10191 (being built now), #10200, #10205, #10229, #10243, #10254, #10259 and #10281 (`spec/14-economy.md`, `e2e/scripts/spec-map.json`, `apps/web/src/i18n/zh-CN.json` and 4 more), until 19:32 at most",
-      "#10283: typed it Task"
-    ],
+    "at": "2026-12-30T00:43:51Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -43449,7 +43441,7 @@
     "52647937596": "2026-12-30T00:41:26Z",
     "52648695825": "2026-12-30T00:46:28Z"
   },
-  "loop_tick": "2026-12-30T00:21:58Z",
+  "loop_tick": "2026-12-30T00:43:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
