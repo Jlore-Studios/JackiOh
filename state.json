@@ -9386,7 +9386,7 @@
       "waiting_comment": 8205885673
     },
     "10289": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -9412,23 +9412,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10191,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-30T04:50:54Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "52682300367",
+      "run_id": "pending:1f42d560-1798611010",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1845,
-      "started_at": "2026-12-30T04:52:31Z",
+      "started_at": "2026-12-30T06:11:06Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -44139,9 +44140,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T06:09:55Z",
+    "at": "2026-12-30T06:11:06Z",
     "url": "",
-    "what": "review #10303 on claude-7"
+    "what": "spot-check #10289 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-30T05:55:17Z",
@@ -70544,7 +70545,15 @@
         "n": 1845,
         "pr": 10289,
         "queued_at": "2026-12-30T05:55:29Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:1f42d560-1798611010",
         "sha": "fa7d06351e5b4222e7be2885952125f700804905",
+        "started_at": "2026-12-30T06:11:06Z",
         "status": "queued",
         "title": "Patch: a Rare turns over white-hot, new cards keep an outline, and a big haul lands as a heap",
         "tries": 0
