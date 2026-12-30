@@ -8,4 +8,8 @@ export type BgSpell = { id: string, name: string, def: string, tier: number, pri
 /**
  * As `BgUnit::token`; nor is it cast at random (R9251005).
  */
-token?: boolean, rules: Array<BgRule>, };
+token?: boolean, rules: Array<BgRule>, 
+/**
+ * As `BgUnit::trick`.
+ */
+trick?: number, };

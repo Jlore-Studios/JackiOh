@@ -23,6 +23,7 @@
     "name": "The Banisher",
     "def": "meditative-072",
     "tier": 3,
+    "trick": 45,
     "attack": 2,
     "health": 2,
     "text": "A Unit this damages leaves the combat, with no Death or Reborn.",
@@ -221,6 +222,39 @@
     "tier": 1,
     "attack": 5,
     "health": 1,
+    "token": true
+  },
+  {
+    "id": "bg-anime-armor",
+    "name": "Anime Armor",
+    "def": "battlegrounds-090",
+    "tier": 2,
+    "trick": 30,
+    "attack": 2,
+    "health": 3,
+    "text": "The first 2 hits on this deal only 1 damage.",
+    "radiantText": "The first 4 hits on this deal only 1 damage."
+  },
+  {
+    "id": "bg-paul-allens-ghost",
+    "name": "Paul Allen's Ghost",
+    "def": "battlegrounds-094",
+    "tier": 4,
+    "trick": 40,
+    "attack": 5,
+    "health": 6,
+    "text": "Once each combat, when your last Unit dies, resummon this.",
+    "radiantText": "Once each combat, when your last Unit dies, resummon this."
+  },
+  {
+    "id": "bg-sack",
+    "name": "Sack",
+    "def": "battlegrounds-091-1",
+    "tier": 1,
+    "attack": 0,
+    "health": 4,
+    "text": "Death: The Unit in this gets out.",
+    "radiantText": "Death: The Unit in this gets out.",
     "token": true
   }
 ]
