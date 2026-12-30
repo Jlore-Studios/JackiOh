@@ -69652,7 +69652,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10298": {
+        "at": "2026-12-30T03:45:06Z",
+        "why": "Confirmed on main: FightStrip.tsx:25 renders a bare HeroPowerIcon while HeroSeat.tsx:21 passes showing, so bgIcons.tsx:304 marks a spent power usable and drops its uses/rounds lines; a small player-visible fix."
+      }
+    },
     "auto_approved": [
       "2026-12-29T01:16:04Z",
       "2026-12-29T01:16:04Z",
