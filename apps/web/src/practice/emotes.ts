@@ -27,7 +27,7 @@ function dealPortraits(config: PracticeStartConfig, favorite: PortraitId | null)
   const fight = config.run !== undefined || config.assault !== undefined;
   const draw = fight ? seededRandom(hashId(`portraits:${config.seed}`)) : Math.random;
   // The human's face is drawn first, so the enemy's is the same whatever replaces it.
-  const dealt = config.deck.kind === "random" ? pickPortrait(draw) : null;
+  const dealt = config.deck.kind === "random" || config.deck.kind === "jlards" ? pickPortrait(draw) : null;
   const human = config.deck.kind === "saved" ? heroOfDeck(config.deck.portrait, favorite) : (favorite ?? dealt ?? "vanilla");
   return { human, ai: pickPortrait(draw) };
 }

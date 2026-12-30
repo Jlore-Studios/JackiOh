@@ -172,6 +172,7 @@ pub fn config_of(seed: &str, setup: &PracticeSetup) -> PracticeConfig {
             lean_set: *lean,
             lean_newest: None,
         },
+        PracticeDeck::Jlards => PracticeDeckChoice::Jlards,
     };
     let mut config = PracticeConfig::free(seed, setup.difficulty, setup.human_seat, deck);
     if let PracticeDeck::Random { format, .. } = &setup.deck {

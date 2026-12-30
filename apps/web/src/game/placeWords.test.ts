@@ -74,6 +74,7 @@ const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
 type Allowed = { file: string; text: string; why: string };
 
 const ALLOW: readonly Allowed[] = [
+  { file: "jlards/JlardsSetup.tsx", text: "You both start with the same small deck and buy the rest from a shared shop as you play. First to {goal} Valor wins, or bring the enemy hero down.", why: "the mode's rules, said whole before a game and never picked on the board" },
   { file: "puzzles/GoalPlacard.tsx", text: "Enemy Units left", why: "a count under a puzzle's goal, never picked on the board" },
   { file: "puzzles/words.ts", text: "Defeat the enemy hero", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "Submit with your Units matching the enemy's, lane by lane.", why: "a puzzle's goal, said whole once and never picked on the board" },

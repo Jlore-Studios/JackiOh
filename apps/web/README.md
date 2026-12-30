@@ -1762,6 +1762,25 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   page has no watching and keeps `FinalScreen.tsx`'s card. `e2e/cypress/component/battlegrounds-spectator.cy.tsx` measures it.
 - The content reaches `t()` through variables, so `i18n.test.ts` walks it: a new unit, hero or augment needs its Chinese.
 
+## Jlore Jlards
+
+`src/jlards/` draws what the mode (SPEC §19, `docs/jlore-jlards.md`) adds to the duel's own `Game` and `Board`, wherever the view has
+`jlards`: a duel's screen reads none of it. `JlardsRoutes.tsx` is everything under `/jlards` in one chunk, today `/jlards/practice`.
+
+- The mode shows only where the server has it open: `net/jlardsOpen.ts` keeps the last answer (`/api/auth/me`'s `jlardsOpen`, or
+  `/api/jlards/constants`), as `battlegroundsOpen.ts` does. Elsewhere its pages are missing ones; a dev or e2e build always has them.
+- `/jlards/practice` is `routes/practice.tsx` with `page="jlards"`: the same worker, save, replays and claim, started by
+  `JlardsSetup.tsx` with the deck choice `{ kind: "jlards" }` (R10376000). `?difficulty=` and `?seed=` start one at once.
+- `/dev/jlards?seed=42&turn=9` is one board: the engine plays both seats to that turn by a fixed script. Dev and e2e builds only.
+- `Shop.tsx` and `ShopPile.tsx` are the shop. Where the board has its sidebar (`SHOP_DOCK_QUERY`) it stands in the log's place and the
+  log opens over it; elsewhere it is a sheet its control bar button opens. A pile is one button: it sends the `buy` that `legal`
+  lists, or says the engine's own reason. Nothing here works out a price or a refusal.
+- `Purse.tsx` stands where the duel draws its mana crystals: Valor, Prophet, Buys and mana. `cardLists.ts` groups the shop's two lists.
+- `handDeal.ts` reads the draw that ends a turn as one run of events, so `game/animations.ts` plays it as one entry of at most
+  `CHIP_BUDGET_MS`, and `HandDeal.tsx` flies its chips, and a purchase's, on the queue's signals.
+- Everything a player does on the board goes through `dispatch` in `game/Game.tsx`: a click, a drag, a prompt's answer, a button and a
+  purchase. What is to stand between an intent and its sending (premoves, #10377) goes there.
+
 ## The tutorial
 
 The practice lobby opens with the tutorial (SPEC §9.10, R290–R294, R320–R322, R2205000–R2205003,

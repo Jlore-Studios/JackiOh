@@ -299,6 +299,8 @@ const PILL_RULES: string[] = [
   "game/showcase/showcase.css: .showcase[data-tag] .showcase-card > .showcase-name",
   "game/spent.css: .card-unit > .spent-badge",
   "game/starscape.css: .starscape-node",
+  "jlards/purse.css: .jl-valor-track",
+  "jlards/shop.css: .jl-radiant-knob",
   "patches/patches.css: .patch-retry",
   "patches/patches.css: .tavern.app-shell .patch-micro__title .patch-version",
   "patches/patches.css: .tavern.app-shell .patch__title .patch-version",

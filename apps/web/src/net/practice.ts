@@ -12,7 +12,7 @@ import { apiRequest, type SendOptions } from "./api.ts";
 export type PracticeSeedRequest = {
   difficulty: Difficulty;
   humanSeat: PlayerId;
-  deck: { kind: "cards"; cards: string[] } | { kind: "random"; lean: LeanPick | null; /** R6372000: absent is All sets. */ format?: FormatPick };
+  deck: { kind: "cards"; cards: string[] } | { kind: "random"; lean: LeanPick | null; /** R6372000: absent is All sets. */ format?: FormatPick } | { kind: "jlards" };
   /** `CATALOG_VERSION`. */
   catalog: string;
 };
