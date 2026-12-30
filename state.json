@@ -73897,12 +73897,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10442": {
-        "at": "2026-12-30T17:21:55Z",
-        "why": "Confirmed: Jlards summary prints M4 fuzz (fuzz.rs:4498), stall reproduce omits --jlards (fuzz.rs:3563), and FUZZ_HEADER misses fuzz-jlards (failures.py:126) so triage replays the wrong game."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-29T19:59:22Z",
       "2026-12-29T19:59:22Z",
@@ -73928,7 +73923,8 @@
       "2026-12-30T15:14:13Z",
       "2026-12-30T15:15:13Z",
       "2026-12-30T15:15:13Z",
-      "2026-12-30T16:00:54Z"
+      "2026-12-30T16:00:54Z",
+      "2026-12-30T17:21:58Z"
     ],
     "decided": [
       {
