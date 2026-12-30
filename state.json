@@ -6857,7 +6857,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-30T02:02:17Z",
+      "feedback_since": "2026-12-30T05:04:02Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9670,
@@ -6875,11 +6875,11 @@
       "round_tier": "medium",
       "run_id": "52683748991",
       "runs_on": "ubuntu-latest",
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-30T05:04:02Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [
           "muse"
