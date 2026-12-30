@@ -364,6 +364,21 @@ describe("R9596000 the language players read: Portuguese", () => {
     });
   }
 
+  /** A band centers its name, so a line too many cuts the first one's top by less than the room's measure allows for. */
+  function expectNamesInTheirBands(): void {
+    cy.get('.cf[data-layout="compact"] .card-name').should(($names) => {
+      const read = $names.toArray().map((name) => {
+        const words = name.ownerDocument.createRange();
+        words.selectNodeContents(name);
+        const lines = new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size;
+        const lineHeight = Number.parseFloat(must(name.ownerDocument.defaultView, "a window").getComputedStyle(name).lineHeight);
+        return { name: name.textContent, lines, spills: lines * lineHeight > name.getBoundingClientRect().height };
+      });
+      expect(Math.max(...read.map(({ lines }) => lines)), "the lines of the longest name").to.be.greaterThan(2);
+      expect(read.filter(({ spills }) => spills), "the names taller than their band").to.deep.eq([]);
+    });
+  }
+
   for (const viewport of VIEWPORTS) {
     it(`R9596000 the board and the settings hold Portuguese on a ${viewport.label}`, () => {
       cy.viewport(viewport.width, viewport.height);
@@ -376,6 +391,7 @@ describe("R9596000 the language players read: Portuguese", () => {
       );
       cy.get(BOARD).should("be.visible");
       expectRoomIn(BOARD, speakPortuguese, inPortuguese);
+      expectNamesInTheirBands();
       expectNoHorizontalOverflow(viewport);
       evidenceShot(`languages/portuguese-board-${viewport.label}`, { capture: "viewport" });
       for (const tab of ["gameplay", "visuals", "audio"] as const satisfies readonly SettingsSectionId[]) {

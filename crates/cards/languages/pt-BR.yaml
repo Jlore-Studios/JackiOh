@@ -10919,15 +10919,15 @@ cards:
     base: "Início do combate: Desencadeie o Último Suspiro de cada Unidade aliada."
     radiant: "Início do combate: Desencadeie o Último Suspiro de cada Unidade aliada {times|vez|vezes}."
   battlegrounds-025:
-    from: "e38bc407-3ad3b8e5"
+    from: "e38bc407-5437dc33"
     name: "Plagiado: Trabalho em Grupo"
-    base: "No fim do turno: Conceda +1/+1 às suas outras Unidades Plagiadas."
-    radiant: "No fim do turno: Conceda +2/+2 às suas outras Unidades Plagiadas."
+    base: "No fim do turno: Conceda +2/+2 às suas outras Unidades Plagiadas."
+    radiant: "No fim do turno: Conceda +4/+4 às suas outras Unidades Plagiadas."
   battlegrounds-026:
-    from: "ab417391-9f958ddd"
+    from: "ab417391-9b47270d"
     name: "Plagiado: Histórico de Versões"
-    base: "Quando uma Unidade aliada voltar por Renascer, conceda +{buff}/+{buff} às suas Unidades Plagiadas."
-    radiant: "Quando uma Unidade aliada voltar por Renascer, conceda +{buff}/+{buff} às suas Unidades Plagiadas."
+    base: "Quando uma Unidade aliada voltar por Renascer, conceda +{buff}/+{buff} às suas Unidades Plagiadas para sempre."
+    radiant: "Quando uma Unidade aliada voltar por Renascer, conceda +{buff}/+{buff} às suas Unidades Plagiadas para sempre."
   battlegrounds-027:
     from: "ae3925fe-2fcafa6e"
     name: "Recortador de Cupons"
@@ -11003,10 +11003,10 @@ cards:
     from: "9f5f413a-6a00f6a5"
     name: "Nanico"
   battlegrounds-040:
-    from: "56917c74-e25cc125"
+    from: "56917c74-8e6efbcc"
     name: "Substituto da Alpha"
-    base: "Depois que você jogar outra Fera, conceda +1/+1 a ela e a esta carta."
-    radiant: "Depois que você jogar outra Fera, conceda +2/+2 a ela e a esta carta."
+    base: "Depois que você jogar outra Fera, conceda +2/+1 a ela e a esta carta."
+    radiant: "Depois que você jogar outra Fera, conceda +4/+2 a ela e a esta carta."
   battlegrounds-041:
     from: "048cccd8-c5a72765"
     name: "Comitê dos Superpredadores"
@@ -11158,6 +11158,82 @@ cards:
     name: "Peptídeos de Bolso"
     base: "Revela-se quando um dano mataria uma Unidade aliada: {chance}% de chance de restaurar toda a vida dela e conceder +{buff}/+{buff} a ela."
     radiant: "Revela-se quando um dano mataria uma Unidade aliada: {chance}% de chance de restaurar toda a vida dela e conceder +{buff}/+{buff} a ela."
+  battlegrounds-070:
+    from: "f8404d3f-f2c31311"
+    name: "Armeiro de Medina"
+    base: "Na primeira vez que você jogar uma Armadilha em cada loja, conceda +1/+1 aos seus Humanos."
+    radiant: "Na primeira vez que você jogar uma Armadilha em cada loja, conceda +2/+2 aos seus Humanos."
+  battlegrounds-071:
+    from: "1b8b775b-bc9f80bb"
+    name: "Mago da Vida"
+    base: "Escudo Divino\nO primeiro Escudo Divino que seus Humanos perderem em cada combate concede +{buff}/+{buff} a eles para sempre."
+    radiant: "Escudo Divino\nO primeiro Escudo Divino que seus Humanos perderem em cada combate concede +{buff}/+{buff} a eles para sempre."
+    previews:
+      "your Humans lose each combat": "seus Humanos perderem em cada combate"
+  battlegrounds-072:
+    from: "d8505cfb-89797905"
+    name: "Mestre do Tutorial"
+    base: "Provocar\nQuando esta carta for atacada, conceda +{health} de Vida aos seus Humanos para sempre."
+    radiant: "Provocar\nQuando esta carta for atacada, conceda +{health} de Vida aos seus Humanos para sempre."
+  battlegrounds-073:
+    from: "c63bc3d4-15adf6d5"
+    name: "Comandante da Guarda"
+    base: "Início do combate: Conceda Escudo Divino aos seus Humanos."
+    radiant: "Início do combate: Conceda +3/+3 e Escudo Divino aos seus Humanos."
+  battlegrounds-074:
+    from: "ba1a1ad8-6513155f"
+    name: "Catboy das Antigas"
+    base: "Na primeira vez que você vender outro Felinor em cada loja, conceda +1/+1 aos seus Felinors."
+    radiant: "Na primeira vez que você vender outro Felinor em cada loja, conceda +2/+2 aos seus Felinors."
+  battlegrounds-075:
+    from: "10720d46-69752c63"
+    name: "Felinor Faça-um-Desejo"
+    base: "Provocar\nÚltimo Suspiro: Conceda +{attack}/+{health} aos seus Felinors para sempre."
+    radiant: "Provocar\nÚltimo Suspiro: Conceda +{attack}/+{health} aos seus Felinors para sempre."
+  battlegrounds-076:
+    from: "4cbff368-b2267265"
+    name: "Felinor Grandão"
+    base: "Nas primeiras {times|vez|vezes} que um dos seus Felinors morrer em cada combate, conceda +{buff}/+{buff} aos seus Felinors para sempre."
+    radiant: "Nas primeiras {times|vez|vezes} que um dos seus Felinors morrer em cada combate, conceda +{buff}/+{buff} aos seus Felinors para sempre."
+    previews:
+      "one of your Felinors dies each combat": "um dos seus Felinors morrer em cada combate"
+  battlegrounds-077:
+    from: "a2195f9d-f568e03d"
+    name: "Plagiado: Motor Ouroboros"
+    base: "Renascer\nQuando esta carta Renascer, conceda +{attack}/+{health} às suas Unidades Plagiadas para sempre."
+    radiant: "Renascer\nQuando esta carta Renascer, conceda +{attack}/+{health} às suas Unidades Plagiadas para sempre."
+  battlegrounds-078:
+    from: "81380472-899f2297"
+    name: "Propaganda da Corrida Espacial da Jlockeed"
+    base: "No fim da loja: Conceda +1/+1 à sua Nave Estelar."
+    radiant: "No fim da loja: Conceda +2/+2 à sua Nave Estelar."
+  battlegrounds-079:
+    from: "b54055d4-814e33b1"
+    name: "Âncora"
+    base: "Peça de Nave Estelar\nQuando uma das suas Peças de Nave Estelar morrer, conceda +{buff}/+{buff} à sua Nave Estelar para sempre."
+    radiant: "Peça de Nave Estelar\nQuando uma das suas Peças de Nave Estelar morrer, conceda +{buff}/+{buff} à sua Nave Estelar para sempre."
+  battlegrounds-080:
+    from: "f809fc29-3bcaf6dd"
+    name: "Pantera Premium"
+    base: "Depois que esta carta destruir uma Unidade, conceda +{attack}/+{health} às suas Feras para sempre."
+    radiant: "Depois que esta carta destruir uma Unidade, conceda +{attack}/+{health} às suas Feras para sempre."
+  battlegrounds-081:
+    from: "6769167e-67650281"
+    name: "Devorador de Rotas"
+    base: "Quando uma das suas Feras comer uma Unidade, conceda +2/+2 às suas Feras."
+    radiant: "Quando uma das suas Feras comer uma Unidade, conceda +4/+4 às suas Feras."
+  battlegrounds-082:
+    from: "f54fc8b8-fece2207"
+    name: "Grumpjaw"
+    base: "No fim da loja: Coma uma Unidade aleatória na loja. Ganhe o Ataque e a Vida dela."
+    radiant: "No fim da loja: Coma 2 Unidades aleatórias na loja. Ganhe o Ataque e a Vida delas."
+  battlegrounds-083:
+    from: "a0bc5272-0c9be9bd"
+    name: "O Kraken"
+    base: "Na primeira vez que esta carta destruir uma Unidade em cada combate, ganhe o Ataque e a Vida dela para sempre."
+    radiant: "Nas primeiras {times|vez|vezes} que esta carta destruir uma Unidade em cada combate, ganhe o Ataque e a Vida dela para sempre."
+    previews:
+      "this destroys a Unit each combat": "esta carta destruir uma Unidade em cada combate"
   vaingloriousplus-001:
     from: "06950cd9-76124463"
     name: "Ozo"
