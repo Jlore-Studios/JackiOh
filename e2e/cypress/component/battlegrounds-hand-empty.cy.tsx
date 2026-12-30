@@ -1,6 +1,7 @@
 // R10443000: an empty shop hand keeps its place with one card-sized dashed "Hand empty" outline,
-// so selling or playing the last hand card moves no other shop row. At phone width upright the
-// outline is visible and the hand row keeps its height as the last card leaves and comes back.
+// so selling or playing the last hand card moves no other shop row. On a phone upright and on a
+// desktop the outline measures what a hand card does, and the tavern, the hero and the hand keep
+// their boxes as the last card leaves and comes back.
 // Run: pnpm --dir e2e test:component --spec cypress/component/battlegrounds-hand-empty.cy.tsx
 
 import BattlegroundsScreen from "../../../apps/web/src/battlegrounds/BattlegroundsScreen.tsx";
@@ -13,33 +14,82 @@ import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import { must, rectOf } from "../../support/layout.ts";
 import { ts } from "../../support/testids.ts";
 
-const WIDTH = 390;
-const HEIGHT = 844;
 /** Subpixel rounding between two layouts of the same grid. */
 const SLACK_PX = 1;
 
-/** The shop rows whose places must not move: the tavern above, the hero beside the hand's row, and the hand itself. */
-const ROWS = [".bg-tavern", ".bg-seat", ".bg-hand"] as const;
+/** The shop parts whose boxes must not move: the tavern, the hero, and the hand itself. */
+const PARTS = [".bg-tavern", ".bg-seat", ".bg-hand"] as const;
+const EDGES = ["left", "top", "width", "height"] as const;
 
-type RowBoxes = Record<(typeof ROWS)[number], { top: number; height: number }>;
+type Box = Record<(typeof EDGES)[number], number>;
+/** The parts' boxes, and that of the one thing in the hand: the outline, or the card's place. */
+type Layout = { parts: Record<(typeof PARTS)[number], Box>; held: Box };
 
-function readRows(doc: Document): RowBoxes {
-  return Object.fromEntries(
-    ROWS.map((selector) => {
-      const box = rectOf(must(doc.querySelector(selector), selector));
-      return [selector, { top: box.top, height: box.height }];
-    }),
-  ) as RowBoxes;
+function readLayout(doc: Document, held: string): Layout {
+  const read = (selector: string): Box => {
+    const { left, top, width, height } = rectOf(must(doc.querySelector(selector), selector));
+    return { left, top, width, height };
+  };
+  return {
+    parts: Object.fromEntries(PARTS.map((selector) => [selector, read(selector)])) as Layout["parts"],
+    held: read(held),
+  };
 }
 
-function expectSameRows(where: string, before: RowBoxes, after: RowBoxes): void {
-  for (const selector of ROWS) {
-    expect(Math.abs(after[selector].top - before[selector].top), `${selector} stands still ${where}`).to.be.at.most(SLACK_PX);
-    expect(Math.abs(after[selector].height - before[selector].height), `${selector} keeps its height ${where}`).to.be.at.most(SLACK_PX);
-  }
+function expectSameBox(what: string, before: Box, after: Box): void {
+  for (const edge of EDGES) expect(after[edge], `${what}: ${edge}`).to.be.closeTo(before[edge], SLACK_PX);
 }
 
-describe("R10443000 the empty shop hand keeps its row at phone width", () => {
+function expectSameLayout(when: string, before: Layout, after: Layout): void {
+  for (const selector of PARTS) expectSameBox(`${selector} stands still ${when}`, before.parts[selector], after.parts[selector]);
+  expectSameBox(`the outline is a card's size and in its place ${when}`, before.held, after.held);
+}
+
+const OUTLINE = ts(bgTestid.handEmpty);
+const CARD_PLACE = ".bg-hand > li:not(.bg-heard, .bg-hand-empty)";
+
+/** Empty, then one card, then empty again: one layout throughout. */
+function expectHandKeepsItsPlace(width: number, height: number): void {
+  cy.viewport(width, height);
+  const wanted = card("bg-spikey-steven");
+  const empty = shopView({ hand: [] });
+  const store: TestStore = testStore(empty);
+  cy.mount(
+    <BattlegroundsContext.Provider value={store}>
+      <BattlegroundsScreen />
+    </BattlegroundsContext.Provider>,
+  );
+
+  // Empty: one visible outline in the hand row, worded as the duel's (R504).
+  cy.get(OUTLINE).should("be.visible").and("contain.text", "Hand empty");
+  const seen: { empty?: Layout; full?: Layout } = {};
+  cy.document({ log: false }).should((doc) => {
+    seen.empty = readLayout(doc, OUTLINE);
+    expect(seen.empty.held.width, "the outline has a width").to.be.greaterThan(0);
+  });
+
+  // A card arrives: the outline goes, and the card stands where it was.
+  cy.then(() => {
+    store.set({ view: shopView({ hand: [wanted] }) });
+  });
+  cy.get(OUTLINE).should("not.exist");
+  cy.get(ts(bgTestid.card(wanted.uid))).should("be.visible");
+  cy.document({ log: false }).should((doc) => {
+    seen.full = readLayout(doc, CARD_PLACE);
+    expectSameLayout("when the first card arrives", must(seen.empty, "the empty layout"), seen.full);
+  });
+
+  // The last card leaves: the outline comes back, and nothing moves.
+  cy.then(() => {
+    store.set({ view: empty });
+  });
+  cy.get(OUTLINE).should("be.visible");
+  cy.document({ log: false }).should((doc) => {
+    expectSameLayout("when the last card leaves", must(seen.full, "the full layout"), readLayout(doc, OUTLINE));
+  });
+}
+
+describe("R10443000 the empty shop hand keeps its place", () => {
   before(() => {
     cy.wrap(Promise.all([loadWasm(), loadCardTables()]), { log: false, timeout: 60_000 });
   });
@@ -50,44 +100,10 @@ describe("R10443000 the empty shop hand keeps its row at phone width", () => {
   });
 
   it("R10443000 the hand row keeps its height at phone width when the last card leaves", () => {
-    cy.viewport(WIDTH, HEIGHT);
-    const wanted = card("bg-spikey-steven");
-    const empty = shopView({ hand: [] });
-    const store: TestStore = testStore(empty);
-    cy.mount(
-      <BattlegroundsContext.Provider value={store}>
-        <BattlegroundsScreen />
-      </BattlegroundsContext.Provider>,
-    );
+    expectHandKeepsItsPlace(390, 844);
+  });
 
-    // Empty: one visible outline in the hand row, worded as the duel's (R504).
-    cy.get(ts(bgTestid.handEmpty)).should("be.visible").and("contain.text", "Hand empty");
-    const seen: { empty?: RowBoxes; full?: RowBoxes } = {};
-    cy.document({ log: false }).should((doc) => {
-      const outline = must(doc.querySelector(ts(bgTestid.handEmpty)), "the outline");
-      const box = rectOf(outline);
-      expect(box.width * box.height, "the outline is drawn").to.be.greaterThan(0);
-      seen.empty = readRows(doc);
-    });
-
-    // A card arrives: the outline goes, the card stands in the same row.
-    cy.then(() => {
-      store.set({ view: shopView({ hand: [wanted] }) });
-    });
-    cy.get(ts(bgTestid.handEmpty)).should("not.exist");
-    cy.get(ts(bgTestid.card(wanted.uid))).should("be.visible");
-    cy.document({ log: false }).should((doc) => {
-      seen.full = readRows(doc);
-      expectSameRows("when the first card arrives", must(seen.empty, "the empty rows"), must(seen.full, "the full rows"));
-    });
-
-    // The last card leaves: the outline comes back and no other shop row moves.
-    cy.then(() => {
-      store.set({ view: empty });
-    });
-    cy.get(ts(bgTestid.handEmpty)).should("be.visible");
-    cy.document({ log: false }).should((doc) => {
-      expectSameRows("when the last card leaves", must(seen.full, "the full rows"), readRows(doc));
-    });
+  it("R10443000 beside the hero on a desktop the outline is as wide as a card, and the hero stands still", () => {
+    expectHandKeepsItsPlace(1920, 1080);
   });
 });

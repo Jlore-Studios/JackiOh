@@ -98,6 +98,8 @@ describe("R10443000 an empty shop hand keeps its place", () => {
     const base = outline.find((rule) => rule.media === null);
     expect(base?.decls.get("border")).toContain("dashed");
     expect(base?.decls.get("pointer-events")).toBe("none");
+    // Beside the hero the row is as wide as what it holds, so the outline states a card's width itself.
+    expect(base?.decls.get("width")).toBe("var(--card)");
     // The sizing the outline shares with cards: `--card` off the row's height, upright and beside
     // the hero. The outline is no `.bg-heard`, so these rules dress it.
     const sized = handRules().filter(
