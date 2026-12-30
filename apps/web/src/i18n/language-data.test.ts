@@ -403,3 +403,176 @@ describe("R9596000 Turkish", () => {
     expect(wrong).toEqual([]);
   });
 });
+
+// #9607: Traditional Chinese's two files, read from the disk: a hidden language's 6,000 sentences are not worth typing.
+// What they lack is checked nowhere here, so a card, a sentence or a term that comes, goes or changes fails nothing.
+const zhTW = JSON.parse(readFileSync(join(HERE, "zh-TW.json"), "utf8")) as Readonly<Record<string, string>>;
+const zhTWCards = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/zh-TW.json"), "utf8")) as {
+  readonly terms: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly sentences: Readonly<Record<string, string>>;
+  readonly cards: Readonly<Record<string, { readonly name?: string }>>;
+};
+
+type Said = { readonly said: string; readonly word: string };
+
+/** The groups of `terms` that give a word of the game its Traditional Chinese one. */
+const GROUPS = ["types", "tags", "rarities", "keywords", "glossary"] as const;
+
+/** Every word of the game with the one it has in each group: "Taunt" is in two. */
+const TERMS: readonly Said[] = GROUPS.flatMap((group) =>
+  Object.entries(zhTWCards.terms[group] ?? {}).map(([said, word]) => ({ said, word })),
+);
+
+/** Every card with a recorded name. A card and its Battlegrounds rewrite share one, in English and in Chinese. */
+const NAMES: readonly Said[] = Object.entries(zhTWCards.cards).flatMap(([id, { name }]) => {
+  const said = CATALOG[id]?.name;
+  return said === undefined || name === undefined ? [] : [{ said, word: name }];
+});
+
+const LINES: readonly (readonly [key: string, line: string])[] = [...Object.entries(zhTWCards.sentences), ...Object.entries(zhTW)];
+
+/** English that is spelled like a card's name or a term and is not one, taken out of a key before the search. */
+const OTHER_SENSES: readonly { readonly english: RegExp; readonly why: string }[] = [
+  { english: /\bFuse[sd]?\b(?! full art)/gu, why: "the glossary's verb, 融合; the card is 融合炮" },
+  { english: /\bFloods\b/gu, why: "a verb, for the card Flood" },
+  { english: /^Duos?\b/gu, why: "a pair of players, 雙人組 and 雙人合作; the card is a gun, 雙管炮" },
+  { english: /^Swipe\b/gu, why: "a finger on the screen, 滑動; the card is 橫掃" },
+  { english: /\bWeb Crawler\b/gu, why: "a program that reads websites, 網路爬蟲; the card is an insect, 爬行者" },
+];
+
+/** The same for a term alone: a second sense docs/i18n.md gives, or plain English. */
+const PLAIN_TERMS: readonly { readonly english: RegExp; readonly why: string }[] = [
+  { english: /\b(?:Puzzle|Mixed|that|the|another|your|this) Rush(?:es)?\b|\bRush (?:battles?|over)\b/giu, why: "the puzzle race, 衝刺" },
+  { english: /^Locked(?=$|:)/gu, why: "not unlocked yet, 未解鎖" },
+  { english: /\bRanked\b/gu, why: "a game that counts for the ladder, 排位" },
+  { english: /(?<=\b(?:Brittle|Burn|Toxic|Grade|Woozy) )Counters?\b|^Counter on a permanent/gu, why: "the marker, 指示物" },
+  { english: /\bChoose one (?:of|you|to)\b/gu, why: "plain English, not the Choose One keyword" },
+  { english: /\blost on Death\b/gu, why: "the event, 死亡, not the ability it starts" },
+  { english: /\byou've Frozen\b/gu, why: "the verb, 凍結, not the state 被凍結" },
+  { english: /^Armor Up$/gu, why: "a title" },
+  { english: /^The Long Fuse$/gu, why: "a title: a fuse that burns, 引線" },
+  { english: /^Animated foil$/gu, why: "a foil that moves, 動態" },
+  { english: /^Token bars$/gu, why: "a shop's tokens, 代幣" },
+];
+
+/** `text` with each `{key}` and each phrase of another sense blanked. */
+function plain(text: string, senses: readonly { readonly english: RegExp }[]): string {
+  return senses.reduce((left, { english }) => left.replace(english, "#"), text.replace(/\{\w+\}/gu, "#"));
+}
+
+/**
+ * The names and terms a key says, the longest first where two start at one letter: "Rush Token Farm" is that card
+ * and says neither "Rush Token" nor "Rush".
+ */
+const SAYS = ((): ((text: string) => Set<string>) => {
+  const words = new Set([...Object.values(CATALOG).flatMap(({ name, set }) => [name, set]), ...TERMS.map(({ said }) => said)]);
+  const escaped = [...words]
+    .sort((a, b) => b.length - a.length)
+    .map((word) => word.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&").replace("-", "[- ]"));
+  const search = new RegExp(`(?<![\\p{L}\\d-])(${escaped.join("|")})(?:s|es|d|ed|ing)?(?![\\p{L}\\d-])`, "gu");
+  const spelled = new Map([...words].map((word) => [word.replace("-", " "), word]));
+  return (text) => new Set([...text.matchAll(search)].map((match) => spelled.get((match[1] ?? "").replace("-", " ")) ?? ""));
+})();
+
+/** The sentences that say one of `said` and leave its word out. */
+function strays(said: readonly Said[], senses: readonly { readonly english: RegExp }[], lines = LINES): string[] {
+  const words = new Map(said.map((one) => [one.said, one.word]));
+  return lines.flatMap(([key, line]) => {
+    let left = line;
+    return [...SAYS(plain(key, senses))]
+      .sort((a, b) => b.length - a.length)
+      .flatMap((one) => {
+        const word = words.get(one);
+        if (word === undefined) return [];
+        // Each name takes its own letters away, so that the longer one's do not stand in for the shorter one's.
+        const next = left.replace(word, "#");
+        const found = next !== left;
+        left = next;
+        return found ? [] : [`${one} is ${word}: ${key} => ${line}`];
+      });
+  });
+}
+
+/** The pairs that give one of `by` two of the other. */
+function doubles(pairs: readonly Said[], by: "said" | "word"): string[] {
+  const other = by === "said" ? "word" : "said";
+  const first = new Map<string, string>();
+  return pairs.flatMap((pair) => {
+    const seen = first.get(pair[by]) ?? pair[other];
+    first.set(pair[by], seen);
+    return seen === pair[other] ? [] : [`${pair[by]}: ${seen}, ${pair[other]}`];
+  });
+}
+
+describe("#9607 one English term is one Traditional Chinese term", () => {
+  it("#9607 a card has one Traditional name in every sentence", () => {
+    expect(doubles(NAMES, "said")).toEqual([]);
+    expect(doubles(NAMES, "word")).toEqual([]);
+    expect(strays(NAMES, OTHER_SENSES)).toEqual([]);
+  });
+
+  it("#9607 a glossary term has one Traditional word in every sentence", () => {
+    expect(doubles(TERMS, "said")).toEqual([]);
+    expect(strays(TERMS, PLAIN_TERMS)).toEqual([]);
+  });
+
+  it("#9607 no two glossary terms share a Traditional word", () => {
+    expect(doubles(TERMS, "word")).toEqual([]);
+  });
+
+  it("#9607 the checks catch a second word for a card and for a term", () => {
+    const names = [{ said: "Eclipse", word: "日蝕" }, { said: "Rush Token", word: "突襲衍生物" }, { said: "Rush Token Farm", word: "突襲衍生物農場" }];
+    const caught = (said: readonly Said[], senses: typeof OTHER_SENSES, key: string, line: string): number =>
+      strays(said, senses, [[key, line]]).length;
+    expect(caught(names, OTHER_SENSES, "Eclipse portrait", "日食頭像")).toBe(1);
+    expect(caught(names, OTHER_SENSES, "Eclipse portrait", "日蝕頭像")).toBe(0);
+    expect(caught(names, OTHER_SENSES, "Rush Token Farm: 2 Rush Tokens", "突襲衍生物農場：2個代幣")).toBe(1);
+    expect(caught(names, OTHER_SENSES, "Rush Token Farm: 2 Rush Tokens", "突襲衍生物農場：2個突襲衍生物")).toBe(0);
+    const terms = [{ said: "Rush", word: "突襲" }, { said: "Toxic", word: "毒素" }];
+    expect(caught(terms, PLAIN_TERMS, "{unit} gains Rush", "{unit}獲得衝刺")).toBe(1);
+    expect(caught(terms, PLAIN_TERMS, "Puzzle Rush: {score}", "殘局衝刺：{score}")).toBe(0);
+    expect(doubles([...terms, { said: "Poisonous", word: "毒素" }], "word")).toEqual(["毒素: Toxic, Poisonous"]);
+  });
+
+  // The words a screen uses that no table lists, each once written two ways. A placeholder is not English, so a key is
+  // searched without its `{name}`s; each pattern holds the forms a search for the term itself misses.
+  it.each([
+    { term: "Steal", english: /\b(?:steal(?:s|ing)?|stole|stolen)\b/i, word: "奪取", never: "偷" },
+    { term: "Roll-Lock", english: /\broll[- ]locks?\b/i, word: "定位鎖", never: "定位鎖定" },
+    { term: "Token", english: /\b[A-Z]\w+ Tokens?\b/, word: "衍生物", never: "代幣" },
+    { term: "Contraptions beside the card", english: /\bon each side\b/i, word: "兩側", never: "雙方" },
+    { term: "Privacy policy", english: /\bprivacy policy\b/i, word: "隱私權政策", never: "隱私政策" },
+    { term: "Trio", english: /\btrios?\b/i, word: "三套牌組", never: "三套組" },
+    { term: "Playmat", english: /\bplaymats?\b/i, word: "桌墊", never: "牌墊" },
+    { term: "Dungeon run", english: /\b(?:your|this|daily|dungeon) runs?\b/i, word: "探險", never: "闖關" },
+    { term: "Stats", english: /(?<!player )\bstats\b/, word: "屬性", never: "身材" },
+    { term: "Concede", english: /\bconced(?:e|ed|ing)\b/i, word: "認輸", never: "投降" },
+    { term: "Rematch", english: /\brematch\b/i, word: "再戰", never: "再來一局" },
+    { term: "Face-down", english: /\bface[- ]down\b/i, word: "背面", never: "蓋放" },
+    { term: "Ladder", english: /\bladder\b/i, word: "天梯", never: "階梯" },
+    { term: "Patch", english: /\bpatch(?:es)?\b(?! notes)/i, word: "版本", never: "本次更新" },
+    { term: "Mute", english: /\bmuted?\b/i, word: "靜音", never: "封鎖" },
+    { term: "Coin flip", english: /\bflip(?:s|ped)?\b/i, word: "拋", never: "擲" },
+    { term: "Credit", english: /\bcredits?\b/i, word: "信用點", never: "信用額度" },
+    { term: "Add friend", english: /\badd friend\b/i, word: "新增好友", never: "加為好友" },
+    { term: "Friends list", english: /\bfriends list\b/i, word: "好友清單", never: "名單" },
+    { term: "Leftmost", english: /\bleftmost\b/i, word: "最左側", never: "最左邊" },
+    { term: "Reset", english: /\bresets?\b/i, word: "重設", never: "重置" },
+    { term: "Reload", english: /\breload(?:s|ed|ing)?\b/i, word: "重新整理", never: "重新載入" },
+    { term: "Opening hand", english: /\bopening hand\b/i, word: "起始手牌", never: "起手牌" },
+    { term: "The rest of the game", english: /\brest of the game\b/i, word: "剩餘時間", never: "餘下" },
+    { term: "Favorite", english: /\bfavorites?\b/i, word: "最愛", never: "喜愛" },
+    { term: "Unopened", english: /\bunopened\b/i, word: "未打開", never: "未開的" },
+    { term: "What did not load", english: /\bdidn't load\b/i, word: "未能載入", never: "無法載入" },
+    { term: "Deck builder", english: /\bdeck builder\b/i, word: "牌組編輯器", never: "構築器" },
+    { term: "Unrated", english: /\bunrated\b/i, word: "不計評分", never: "不計分" },
+    { term: "Tribute this", english: /\btribute this\b(?! run)/i, word: "獻祭此牌", never: "這張牌" },
+    { term: "Puzzle Rush", english: /\b(?:Puzzle|Mixed) Rush(?:es)?\b|\bRush battles?\b/i, word: "衝刺", never: "突襲" },
+    { term: "Ranked game", english: /\branked (?:games?|match|series)\b/i, word: "排位", never: "段位" },
+    { term: "Infinite Assault", english: /\bassaults?\b/i, word: "突擊", never: "突襲" },
+    { term: "Yile", english: /\bYile(?!GPT)/, word: "伊樂", never: "義樂" },
+  ])("#9607 $term is one word in every sentence", ({ english, word, never }) => {
+    const named = LINES.filter(([key]) => english.test(key.replace(/\{\w+\}/gu, "")));
+    expect(named.filter(([, line]) => !line.includes(word) || line.includes(never))).toEqual([]);
+  });
+});
