@@ -74306,13 +74306,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -75704,15 +75697,17 @@
         "title": "Patch: spec \u00a717's SOLVER_LANE_KEYWORDS row names Wide",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-30T19:20:21Z",
+        "number": 10460,
+        "reason": "It undoes R9255004 and R9260001, which decided a find left open at close settles as section 18.1 says instead of carrying to the next shop, so the carry-across is the maintainers' call",
+        "title": "Patch: a Hand find a full hand cannot take waits for the next shop, instead of going back to the pool",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
@@ -76906,6 +76901,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-30T19:20:21Z",
+        "number": 10460,
+        "reason": "It undoes R9255004 and R9260001, which decided a find left open at close settles as section 18.1 says instead of carrying to the next shop, so the carry-across is the maintainers' call",
+        "title": "Patch: a Hand find a full hand cannot take waits for the next shop, instead of going back to the pool",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
