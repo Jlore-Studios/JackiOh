@@ -39784,6 +39784,8 @@
         ],
         "building": [],
         "ends": "2026-12-30T17:44:05Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T17:44:33Z",
         "paths": [
           "apps/web/src/i18n/i18n.ts",
           "apps/web/src/i18n/i18n.test.ts",
@@ -39800,7 +39802,8 @@
           "crates/tools/tests/language_data/mod.rs",
           "apps/web/src/i18n/ja.json"
         ],
-        "since": "2026-12-30T15:44:05Z"
+        "since": "2026-12-30T15:44:05Z",
+        "why": "it waited 120 minutes behind #10311, #10327, #10328, #10332, #10340, #10367, #10384, #10412 and #10448, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
