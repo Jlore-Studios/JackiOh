@@ -10246,6 +10246,8 @@
     "10326": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -10253,15 +10255,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10319,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "`order_behind` emits no Move when the best backrow order leaves empty a slot that a Unit now stands on. The first differing slot is then wanted-`None`, `behind[unit?]` returns `None` from the whole function, and the bot goes on in the worse order. This misses the issue's first acceptance criterion. Fix: look only for slots that want a Unit, e.g. `.find(|(at, unit)| unit.is_some() && now[*at] != *unit)`, and add a proving test with a blocker between the two Units.",
+          "evidence": "By reading and hand calculation, not run. Tier 5 opens 4 slots (`BG_BACKROW_SLOTS`). Take backrow [Joon Juicer, Trap, empty, A Wee Whelp], where the Juicer was given Flexible by one of the spells in content/spells.json that grant it to any Unit. eligible = [0,2,3]. Juicer's shopEnd rule buffs the Unit to its right by +2/+2, so `gift` is at least (2+2)*BG_BOT_STAT*2 = 80. score(now) = 40 + 30*88/100 = 66. score([None, Trap, Juicer, Whelp]) = 40*92/100 + 26 + 80 or more = 142 or more, so that order is `wanted`. The `find` stops at slot 0 (now = Some(Juicer), wanted = None), `unit?` is None, and no Move comes out, though Juicer to slot 2 (lane 8) is legal in `shift` and reaches the best order. [Whelp, Trap, Juicer, empty] fails the same way. The front row's identical `unit?` is safe because its wanted order is always compact from the left. The backrow's is not, which is the sparse-row trap the plan names.",
+          "severity": "blocking",
+          "where": "crates/run/src/battlegrounds/bot.rs:701"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-30T08:42:16Z",
+      "queued_at": "2026-12-30T09:06:22Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52717141286",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-30T09:02:21Z",
       "stop_requested": false,
       "taken_asks": [],
