@@ -6886,10 +6886,14 @@
         "approvals": [],
         "builder": "muse",
         "built_by": "muse-1",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "6e55fe138049dd0ba4bcc99ba77f87c0a608b7d5",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "10207": {
