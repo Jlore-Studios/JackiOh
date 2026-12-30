@@ -731,8 +731,9 @@ describe("R2784000 the per-set effects tables", () => {
     const file = FX_CARD_FILES.find((candidate) => parseFxCardTable(candidate.file, candidate.raw).has(defId));
     if (file !== undefined) files.add(file.file);
   }
-  // R9249052: the Battlegrounds file writes no example: it holds only the cards new to the mode.
-  expect(files.size).toBe(FX_CARD_FILES.filter((file) => file.set !== "Battlegrounds").length);
+  // R9249052: the Battlegrounds file writes no example: it holds only the cards new to the mode. Nor does Jlore
+  // Jlards', which has no Field Spell.
+  expect(files.size).toBe(FX_CARD_FILES.filter((file) => file.set !== "Battlegrounds" && file.set !== "Jlore Jlards").length);
 });
 });
 

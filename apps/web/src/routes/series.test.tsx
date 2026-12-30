@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
-import { formatNumber, formatSeconds } from "../i18n/i18n.ts";
+import { formatNumber } from "../i18n/i18n.ts";
+import { minuteSecondText } from "../game/countWords.ts";
 import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import { ApiRequestError, ApiUnreachableError, forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
 import { navigate } from "../net/navigate.ts";
@@ -339,7 +340,7 @@ describe("the series screen", () => {
     // The deadline is SERIES_PICK_SECONDS after the server's `now`, whatever this device's clock says.
     const shown = screen.getByTestId(seriesTestid.clock);
     expect(shown).toHaveAttribute("data-seconds", String(SERIES_PICK_SECONDS));
-    expect(shown).toHaveTextContent(formatSeconds(SERIES_PICK_SECONDS));
+    expect(shown).toHaveTextContent(minuteSecondText(SERIES_PICK_SECONDS));
 
     const elapsed = 10;
     clock.mockReturnValue(deviceNow + elapsed * MS_PER_SECOND);

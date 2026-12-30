@@ -109,7 +109,6 @@ import { expectEmptyState } from "../test/empty.ts";
 import { settle } from "../test/settle.ts";
 import { stubServer } from "../test/stubServer.ts";
 import { grantTestid as G } from "../economy/GrantReveal.tsx";
-import { facePickerPath } from "../net/navigate.ts";
 import AccountCosmeticTiles from "./AccountCosmeticTiles.tsx";
 import { HOVER_DELAY_MS } from "../cards/inspect/constants.ts";
 import OwnedCards from "./OwnedCards.tsx";
@@ -1825,9 +1824,11 @@ describe("R1655000 the account's cosmetics as tiles", () => {
     expect(locked).toHaveAttribute("data-owned", "false");
     expect(locked).toHaveTextContent("Mythic");
     expect(locked).toHaveTextContent("Locked");
-    expect(within(locked).getByRole("button")).toHaveAttribute("aria-disabled", "true");
+    // R10043002: a locked one's press looks at it, and says how it is got.
     fireEvent.click(within(locked).getByRole("button"));
     expect(readCosmetics().table).toBe("table-tavern");
+    expect(screen.getByTestId(T.preview)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(T.previewClose));
 
     rerender(
       <AccountCosmeticsOwned owned={new Set(["table-astral"])}>
@@ -1838,28 +1839,6 @@ describe("R1655000 the account's cosmetics as tiles", () => {
     fireEvent.click(within(screen.getByTestId(T.tile("table-astral"))).getByRole("button"));
     expect(readCosmetics().table).toBe("table-astral");
     expect(screen.getByTestId(T.tile("table-astral"))).toHaveAttribute("data-equipped", "true");
-  });
-});
-
-describe("R10039001 the Collection's profile pictures and frames", () => {
-  it("R10039001 an owned tile opens the account's picker and writes no setting; a locked one does nothing", () => {
-    window.history.replaceState(null, "", "/collection");
-    render(
-      <AccountCosmeticsOwned owned={new Set(["frame-prism"])}>
-        <AccountCosmeticTiles />
-      </AccountCosmeticsOwned>,
-    );
-    const press = (id: string): void => {
-      fireEvent.click(within(screen.getByTestId(T.tile(id))).getByRole("button"));
-    };
-    const at = (): string => window.location.pathname + window.location.search;
-    expect(screen.getByTestId(T.tile("picture-void"))).toHaveTextContent("MythicLocked");
-    press("picture-void");
-    expect(at()).toBe("/collection");
-    press("frame-prism");
-    expect(at()).toBe(facePickerPath());
-    expect(localStorage.getItem(COSMETICS_SETTINGS_KEY)).toBeNull();
-    window.history.replaceState(null, "", "/");
   });
 });
 

@@ -2,6 +2,7 @@
 // read one list. `e2e/support/testids.ts` mirrors these strings.
 
 export const playTestid = {
+  wardrobe: "play-wardrobe",
   queue: "play-queue",
   leaveQueue: "play-leave-queue",
   status: "play-status",

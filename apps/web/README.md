@@ -1047,8 +1047,8 @@ routes/SeriesPicker.tsx the deck-selection phase before each game, laid out as t
                         R338): choose a deck that has not won, lock it in, wait sealed; one clock
 profile/                the profile picture and frame (#10039, R10039000 to R10039002): ProfileFace.tsx is the
                         fixed box drawn beside a player's name, face.ts what an answer's `face` draws as,
-                        FaceArt.tsx the drawings, a chunk of its own, and FacePicker.tsx the picker the
-                        account's own picture opens
+                        FaceArt.tsx the drawings, a chunk of its own; the wardrobe picks them, and the
+                        account's own picture leads there
 routes/SeriesBanner.tsx the board's banner for a series game, each side's won decks as pips, and its
                         "Continue" once the game is over; while the match socket is open it takes the
                         socket's `series` frames and reads nothing after the result (R3213000)
@@ -1085,12 +1085,17 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         reading for itself and saying why when its read fails, each track a filling bar
                         (economy/FillBar.tsx); Cosmetics is where one is equipped, with the same search and filters
                         (collection/CosmeticsFilters.tsx, cosmeticsBrowse.ts) (and a pack reveal's Equip,
-                        collection/EquipButton.tsx, R1955000): the playmat, backdrop and card back as preview
-                        tiles (collection/AccountCosmeticTiles.tsx), on the same store and `cosmetics` settings
-                        group as before (R633), and the hand of emotes under its Emotes tab
-                        (collection/EmoteHandPicker.tsx over emotes/picked.ts, the `emotes` settings group,
-                        R10041001; the Settings panel's Emotes tab, settings/EmotesSection.tsx, draws it too;
-                        nothing to press until the ownership is read, collection/AccountCosmeticsRead.tsx), with no list of what the account owns (R2731000) and no
+                        collection/EquipButton.tsx, R1955000): the wardrobe (collection/Wardrobe.tsx, R10043002),
+                        a tab a kind by `?kind=` beside the player as an opponent sees them
+                        (WardrobePreview.tsx), every tile a WardrobeTile.tsx whose full view is
+                        CosmeticFullView.tsx: pictures and frames (FaceTiles.tsx), heroes (HeroTiles.tsx),
+                        emotes (WardrobeEmotes.tsx, which shows the hand and opens the Settings panel's
+                        Emotes tab, the one place it is picked, EmoteHandPicker.tsx over emotes/picked.ts,
+                        R10041001), playmat, backdrop and card back (AccountCosmeticTiles.tsx) and Starship
+                        looks, on the same store and `cosmetics` settings group as before (R633); several
+                        favorites of a kind are collection/favorites.ts's, saved by their own route and drawn from
+                        by the server (R10043000); nothing to press until the ownership and the favorites
+                        are read (AccountCosmeticsRead.tsx), with no list of what the account owns (R2731000) and no
                         defaults of every card, so a card with no pick
                         of its own wears its kind's default (R1953001); a card of the Cards tab opens large
                         wearing its own picks
@@ -1699,11 +1704,12 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   a mark's words, on a rest, a hold or the keyboard's focus. `shop.css` alone says where each part stands at each size.
   A round control there takes its width from its row's variable or its container, since WebKit misreads a percentage
   height with `aspect-ratio` on a later layout and sizes the width from what the control holds (#10156).
-- `bartender/` is who stands there. `who.ts` draws one of the four from the table every client is sent (R9954000), `remarks.ts` says
+- `bartender/` is who stands there. `who.ts` is who: the same one in every lobby (R10344000), `remarks.ts` says
   what is worth a word, `keeper.ts` when it is said (R9954001), behind the cards on `useBattlegroundsSound`'s floor, and `quiet.ts` keeps
   the choice to quiet them (R9954002). Their words are `lines/<who>.json`, a line and its Chinese to each moment and card. After a
-  change to one, `node scripts/gen-voice.mjs --bartenders` records it into `public/audio/bartender/` and `recordings.json`, under a cap
-  of its own (R9954003); `--only <who>` does one of them, and `--bartenders --check` is what the tests run.
+  change to one, the owner's computer speaks it again (`assets/voice/SOURCES.md`), and `node scripts/gen-voice.mjs --bartenders --takes <dir>`
+  puts that take, `<key>.flac`, into `public/audio/bartender/` and `recordings.json`, under a cap of its own (R9954003, R10344001).
+  `--bartenders --check` is what the tests run.
 - `shop/events.ts` reads what happened in the shop from the views before and after it. Sound and speech listen with
   `onShopEvent`; `motion.tsx` plays the same list, over a table that is right at once.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.

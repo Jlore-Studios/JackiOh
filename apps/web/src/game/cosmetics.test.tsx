@@ -522,7 +522,7 @@ describe("R1834004 the other seat wears its frozen loadout", () => {
 
   it("R1834004 the opponent's half wears their playmat, backdrop and back", () => {
     writeCosmetics({ table: TABLE, field: FIELD, cardBack: BACK });
-    const loadouts: SeatLoadouts = { p1: loadout(), p2: loadout({ table: THEIR_TABLE, field: THEIR_FIELD, cardBack: THEIR_BACK }) };
+    const loadouts: SeatLoadouts = { p1: loadout({ table: TABLE, field: FIELD, cardBack: BACK }), p2: loadout({ table: THEIR_TABLE, field: THEIR_FIELD, cardBack: THEIR_BACK }) };
     render(<Board view={fullBoardView()} wearCosmetics loadouts={loadouts} />);
 
     const field = document.querySelector<HTMLElement>(".field");
@@ -555,6 +555,25 @@ describe("R1834004 the other seat wears its frozen loadout", () => {
     expect(document.querySelector(".board")?.hasAttribute("data-their-backdrop")).toBe(false);
     expect(document.querySelector('.board-backdrop[data-half="theirs"]')).toBeNull();
     for (const back of theirBacks()) expect(back.hasAttribute("data-card-back")).toBe(false);
+  });
+
+  it("R10043001 the viewer's own side wears its frozen loadout and not the pick of the moment, with opponents' cosmetics off too", () => {
+    writeCosmetics({ table: TABLE, field: FIELD, cardBack: BACK });
+    const drawn = loadout({ table: THEIR_TABLE, field: THEIR_FIELD, cardBack: THEIR_BACK });
+    for (const opponentCosmetics of [true, false]) {
+      writeCardSettings({ opponentCosmetics });
+      render(<Board view={fullBoardView()} wearCosmetics loadouts={{ p1: drawn, p2: loadout() }} />);
+      expect(document.querySelector(".field")?.getAttribute("data-table")).toBe(THEIR_TABLE);
+      expect(document.querySelector(".board")?.getAttribute("data-backdrop")).toBe(THEIR_FIELD);
+      expect(ownBacks().length).toBeGreaterThan(0);
+      for (const back of ownBacks()) expect(back.getAttribute("data-card-back")).toBe(THEIR_BACK);
+      // Its cards wear their own picks as they are now.
+      expect(faceOf("p1", "core-004")?.getAttribute("data-frame")).toBe(BORDER);
+      cleanup();
+    }
+    // With no loadout, the picks are all there is.
+    render(<Board view={fullBoardView()} wearCosmetics />);
+    expect(document.querySelector(".field")?.getAttribute("data-table")).toBe(TABLE);
   });
 
   it("R1834004 a stolen unit keeps its owner's look", () => {
@@ -718,13 +737,13 @@ describe("R1834004 the other seat wears its frozen loadout", () => {
     };
     writeCardSettings({ opponentCosmetics: false });
 
-    // A live board: the opponent's side is plain, and the viewer's own wears the device's picks.
+    // A live board: the opponent's side is plain, the viewer's own cards wear the device's picks and its board its loadout (R10043001).
     render(<Board view={view()} wearCosmetics loadouts={loadouts} />);
     for (const face of facesOwnedBy("p2")) {
       for (const attribute of ["data-cosmetic-foil", "data-finish", "data-frame"]) expect(face.getAttribute(attribute), attribute).toBeNull();
     }
     for (const face of facesOwnedBy("p1")) expect(face.getAttribute("data-frame")).toBe(BORDER);
-    expect(document.querySelector(".field")?.getAttribute("data-table")).toBe(TABLE);
+    expect(document.querySelector(".field")?.getAttribute("data-table")).toBe(THEIR_TABLE);
     expect(document.querySelector(".field")?.hasAttribute("data-their-table")).toBe(false);
     expect(document.querySelector(".board")?.hasAttribute("data-their-backdrop")).toBe(false);
     for (const back of theirBacks()) expect(back.hasAttribute("data-card-back")).toBe(false);

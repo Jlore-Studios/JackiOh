@@ -661,6 +661,8 @@ mod r1424_the_tribal_tags_name_peoples_and_factions {
             Tag::WarDoctrine,
             Tag::Swarm,
             Tag::Legacy,
+            Tag::Currency,
+            Tag::Valor,
             Tag::Resource,
             Tag::Faction,
             Tag::Starship,

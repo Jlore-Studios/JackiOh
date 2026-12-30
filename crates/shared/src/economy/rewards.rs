@@ -228,7 +228,9 @@ pub fn is_player_action(body: &ActionBody) -> bool {
         // R7760020: so is a Disenchant.
         | ActionBody::Disenchant { .. }
         | ActionBody::MarketBuy { .. }
-        | ActionBody::MarketSell { .. } => true,
+        | ActionBody::MarketSell { .. }
+        // Jlore Jlards (§19.3).
+        | ActionBody::Buy { .. } => true,
         ActionBody::SetAutoEndTurn { .. }
         | ActionBody::Sandbox { .. }
         | ActionBody::Timeout

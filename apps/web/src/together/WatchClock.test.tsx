@@ -6,7 +6,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { secondsLeft } from "../game/clockUrgency.ts";
-import { formatSeconds } from "../i18n/i18n.ts";
+import { minuteSecondText } from "../game/countWords.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { WATCH_CLOCK_TICK_MS } from "./config.ts";
 import { watchClockOf, WatchClock, type WatchClockReading } from "./WatchClock.tsx";
@@ -71,27 +71,27 @@ async function commitsOver(reading: WatchClockReading, ms: number): Promise<numb
 
 /** What the clock prints for `reading` right now, through its own whole-second math. */
 function shown(reading: WatchClockReading): string {
-  return formatSeconds(secondsLeft(Math.max(0, reading.ms - Math.max(0, performance.now() - reading.at))));
+  return minuteSecondText(secondsLeft(Math.max(0, reading.ms - Math.max(0, performance.now() - reading.at))));
 }
 
 describe("R3205000 the watched turn clock on a hidden tab", () => {
   it("R3205000 a hidden tab's ticks draw nothing", async () => {
     fakeClockTimers();
     render(<WatchClock reading={watchClockOf(MINUTE_MS)} />);
-    expect(clockText()).toBe("60s");
+    expect(clockText()).toBe("1:00");
     act(() => {
       setVisibility("hidden");
     });
     await advance(8 * WATCH_CLOCK_TICK_MS);
-    expect(clockText()).toBe("60s");
+    expect(clockText()).toBe("1:00");
   });
 
   it("R3205000 a visible tab's clock advances as today", async () => {
     fakeClockTimers();
     render(<WatchClock reading={watchClockOf(MINUTE_MS)} />);
-    expect(clockText()).toBe("60s");
+    expect(clockText()).toBe("1:00");
     await advance(10_000);
-    expect(clockText()).toBe("50s");
+    expect(clockText()).toBe("0:50");
     expect(screen.getByTestId(watchTestid.clock).getAttribute("data-remaining-ms")).toBe("50000");
   });
 
@@ -102,11 +102,11 @@ describe("R3205000 the watched turn clock on a hidden tab", () => {
       setVisibility("hidden");
     });
     await advance(10_000);
-    expect(clockText()).toBe("60s");
+    expect(clockText()).toBe("1:00");
     act(() => {
       setVisibility("visible");
     });
-    expect(clockText()).toBe("50s");
+    expect(clockText()).toBe("0:50");
     expect(screen.getByTestId(watchTestid.clock).getAttribute("data-remaining-ms")).toBe("50000");
   });
 
@@ -114,11 +114,11 @@ describe("R3205000 the watched turn clock on a hidden tab", () => {
     fakeClockTimers();
     const shown = render(<WatchClock reading={watchClockOf(MINUTE_MS)} />);
     await advance(10_000);
-    expect(clockText()).toBe("50s");
+    expect(clockText()).toBe("0:50");
     shown.rerender(<WatchClock reading={watchClockOf(MINUTE_MS)} />);
-    expect(clockText()).toBe("60s");
+    expect(clockText()).toBe("1:00");
     await advance(1_000);
-    expect(clockText()).toBe("59s");
+    expect(clockText()).toBe("0:59");
   });
 
   it("R6516000 a tick redraws even when Date.now() has not moved since the last draw", async () => {
@@ -126,7 +126,7 @@ describe("R3205000 the watched turn clock on a hidden tab", () => {
     vi.spyOn(Date, "now").mockReturnValue(0);
     render(<WatchClock reading={watchClockOf(MINUTE_MS)} />);
     await advance(10_000);
-    expect(clockText()).toBe("50s");
+    expect(clockText()).toBe("0:50");
   });
 });
 

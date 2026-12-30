@@ -912,7 +912,7 @@ const EXEMPT: Record<string, string> = {
   "dungeon/start/StartScreen.tsx": "the refusal is keyed to the Embers and level it was about (R6707000) and goes when either changes, with its own test",
   "game/deckbuilder/DeckEditor.tsx": "a card the deck refused (`refusedCardId`): marks a card, not a send's alert",
   "inbox/InboxPanel.tsx": ACTION,
-  "profile/FacePicker.tsx": ACTION,
+  "collection/FaceTiles.tsx": ACTION,
   "puzzles/BattleScreen.tsx": `Rematch is ${ACTION}; the rest is ${READ}`,
   "puzzles/RushScreen.tsx": READ,
   "replay/OpenedReplay.tsx": READ,

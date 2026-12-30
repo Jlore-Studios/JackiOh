@@ -934,5 +934,6 @@ pub(super) fn replay_input(options: &CreateGameOptions, log: Vec<Action>) -> Rep
         deck_sets: options.deck_sets.clone(),
         // R6369000: the game's format, so the fold prefers it as the game did.
         format: options.format,
+        jlards: options.jlards,
     }
 }

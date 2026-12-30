@@ -828,6 +828,15 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
   outcomeRolled: silent("a marker for the game record: no client is sent one"),
   // R5865990: a moved pile whooshes.
   unitMoved: { sfx: "whoosh", cues: () => [sfx("whoosh")] },
+  // §19: Jlore Jlards.
+  bought: { sfx: "draw", cues: () => [sfx("draw")] },
+  valorChanged: { sfx: "uiClick", cues: () => [sfx("uiClick")] },
+  prophetChanged: { sfx: "uiClick", cues: () => [sfx("uiClick")] },
+  buysChanged: silent("a marker: the count in the view shows it"),
+  gloryReached: { sfx: "radiant", cues: () => [sfx("radiant")] },
+  pileLocked: { sfx: "uiClick", cues: () => [sfx("uiClick")] },
+  libraryRecycled: { sfx: "whoosh", cues: () => [sfx("whoosh")] },
+  handCleared: { sfx: "whoosh", cues: () => [sfx("whoosh")] },
   // R7769005: a marker; the count's own event already sounds.
   resourceGained: silent("a marker: the count's own event sounds"),
 };

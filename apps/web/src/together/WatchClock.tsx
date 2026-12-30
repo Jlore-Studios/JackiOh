@@ -7,7 +7,8 @@ import type { ReactElement } from "react";
 import { secondsLeft } from "../game/clockUrgency.ts";
 import { defaultMonotonic } from "../game/net.ts";
 import { useVisibleNow } from "../game/visibleNow.ts";
-import { formatSeconds, useLocale } from "../i18n/i18n.ts";
+import { useLocale } from "../i18n/i18n.ts";
+import { minuteSecondText } from "../game/countWords.ts";
 import { WATCH_CLOCK_TICK_MS } from "./config.ts";
 import { watchTestid } from "./testids.ts";
 
@@ -29,7 +30,7 @@ export function WatchClock({ reading }: { reading: WatchClockReading | null }): 
   const left = Math.max(0, reading.ms - Math.max(0, defaultMonotonic() - reading.at));
   return (
     <span className="clock turn-mechanism-clock" data-testid={watchTestid.clock} data-remaining-ms={String(Math.round(left))}>
-      {formatSeconds(secondsLeft(left))}
+      {minuteSecondText(secondsLeft(left))}
     </span>
   );
 }
