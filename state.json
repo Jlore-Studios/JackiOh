@@ -9936,6 +9936,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T06:35:51Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-6` (claude, opus) rejected it: `apps/web/src/i18n/es.json:5980`: \"{name}, locked\" is translated with the wrong sense of \"locked\": \"{name} con bloqueo\" is the mana-lock wording, but this key me"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 1
     },
