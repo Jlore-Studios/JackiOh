@@ -47,6 +47,7 @@ import { BackLayer } from "../net/backLayers.ts";
 import { PRACTICE_EARNING_API, type PracticeEarningApi } from "../net/practice.ts";
 import { useAccount, type Account } from "../net/gate.ts";
 import { useLiveGame } from "../net/liveGame.ts";
+import { useJlardsOpen } from "../net/jlardsOpen.ts";
 import { navigate, paths, playSoloPath } from "../net/navigate.ts";
 import { useMenuShell } from "../shell/context.ts";
 import { GameBanner, LiveGameBanner, gameBannerTestid } from "./GameBanner.tsx";
@@ -763,12 +764,14 @@ function PracticeScreen({
     setRetry((prev) => ({ game, count: prev.game === game ? prev.count + 1 : 1 }));
   }, [game]);
 
+  /** #10378: a game of Jlore Jlards goes back to the mode's door, where the server has one. */
+  const jlardsDoor = useJlardsOpen() === true && page === "jlards";
   /** #4742, R4742000: the main menu is the Play hub's Solo group, where Practice and the Tutorial are; every exit to it ends here. */
   const onMenu = useCallback(() => {
     setLeaveAskedFor(null);
     clearPracticeResume();
-    navigate(playSoloPath());
-  }, []);
+    navigate(jlardsDoor ? paths.jlards : playSoloPath());
+  }, [jlardsDoor]);
 
   /**
    * R765: Save and leave keeps the game (the worker's save is already its last answer) and marks it
@@ -1021,7 +1024,7 @@ function PracticeScreen({
   if (game === null) {
     return (
       <Shell variant="lobby">
-        <BackLink to={paths.play} title={pageTitle} />
+        <BackLink to={jlardsDoor ? paths.jlards : paths.play} title={pageTitle} />
         <div className="one-screen__body one-screen__stack">
           {savedGame === null && liveGame === null && !resumeLost && !resumeUnopened && !saveUnkept ? null : (
             <div className="practice-banners">

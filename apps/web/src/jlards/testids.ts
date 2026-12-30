@@ -11,4 +11,17 @@ export const jlardsTestid = {
   prophet: (side: "you" | "opponent"): string => `jlards-prophet-${side}`,
   buys: (side: "you" | "opponent"): string => `jlards-buys-${side}`,
   flights: "jlards-flights",
+  /** #10378: the door, its panels and what they do, and the rules page. */
+  door: "jlards-door",
+  ranked: "jlards-ranked",
+  rank: "jlards-rank",
+  record: "jlards-record",
+  queue: "jlards-queue",
+  queueStatus: "jlards-queue-status",
+  queueError: "jlards-queue-error",
+  toPractice: "jlards-to-practice",
+  toLeaderboard: "jlards-to-leaderboard",
+  howTo: "jlards-how-to",
+  signIn: "jlards-sign-in",
+  rules: "jlards-rules",
 } as const;

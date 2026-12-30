@@ -10,6 +10,7 @@ for n in [
     "bo3",
     "random_",
     "battlegrounds",
+    "jlards",
     "daily",
     "lobby",
     "challenge",

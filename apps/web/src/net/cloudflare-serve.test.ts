@@ -58,6 +58,8 @@ const NOTHING_TO_INDEX = new Set(
     paths.assault,
     paths.puzzlesRush,
     paths.puzzlesBattle,
+    paths.jlards,
+    paths.jlardsHowTo,
     paths.jlardsPractice,
     paths.battlegrounds,
     paths.battlegroundsHowTo,

@@ -28,15 +28,16 @@ import { Icon } from "../icons/Icon.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { dropInvite } from "../inbox/invites.ts";
 import { Loading } from "../shell/Loading.tsx";
-import { joinRoom, type ModeChoice, type QueueMode, type SavedDeck } from "../net/api.ts";
+import { bringsDeck, joinRoom, type ModeChoice, type QueueMode, type SavedDeck } from "../net/api.ts";
 import { joinDuosRoom } from "../net/duos.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import type { ReadFailure } from "../net/gate.ts";
 import { navigate, paths } from "../net/navigate.ts";
+import { QUEUE_MODES, pickedMode, useOfferedModes } from "../net/queueModes.ts";
 import { lobbyLinkUrl } from "../net/roomLinkShare.ts";
 import { attempt, messageOf } from "../net/errors.ts";
-import { QUEUE_MODES, Verdict, useLobbyData, verdictFor, type LobbyData } from "../routes/play.tsx";
+import { Verdict, useLobbyData, verdictFor, type LobbyData } from "../routes/play.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { PAGE_TITLE_ID } from "../routes/PageTitle.tsx";
 import { onLobbyPush } from "../together/socialPoll.ts";
@@ -498,6 +499,7 @@ function Settings({
   onChange: (change: LobbySettingsChange) => void;
 }): ReactElement {
   const id = useId();
+  const offered = useOfferedModes();
   const host = view.you === "host";
   // R3731000: a 2v2 has nothing to set.
   if (view.settings.format === "2v2") {
@@ -524,12 +526,12 @@ function Settings({
               value={mode}
               disabled={disabled}
               onChange={(event) => {
-                const picked = QUEUE_MODES.find((each) => each === event.currentTarget.value);
+                const picked = pickedMode(event.currentTarget.value);
                 // R6371000: All random starts on the device's Format pick; the other modes take none.
-                if (picked !== undefined) onChange({ mode: picked, ...(picked === "random" ? cardFormatField(readPlayFormat()) : {}) });
+                if (picked !== null) onChange({ mode: picked, ...(picked === "random" ? cardFormatField(readPlayFormat()) : {}) });
               }}
             >
-              {QUEUE_MODES.map((each) => (
+              {QUEUE_MODES.filter((each) => each === mode || offered.includes(each)).map((each) => (
                 <option key={each} value={each}>
                   {t("1v1 · {mode}", { mode: t(MODE_LABEL[each]) })}
                 </option>
@@ -749,6 +751,8 @@ function YourDeck({
         </select>
       ) : duelMode === "random" ? (
         <p className="lobby-note">{t("No deck needed: the server deals both of you one when the game starts.")}</p>
+      ) : duelMode === "jlards" ? (
+        <p className="lobby-note">{t("No deck needed: you both start with the same small deck and buy the rest.")}</p>
       ) : (
         <select
           id={id}
@@ -781,7 +785,7 @@ function YourDeck({
           }}
         />
       ) : null}
-      {load.kind === "failed" && duelMode !== "random" ? <DecksFailed failure={load.failure} retry={retryLoad} /> : null}
+      {load.kind === "failed" && (duelMode === null || bringsDeck(duelMode)) ? <DecksFailed failure={load.failure} retry={retryLoad} /> : null}
       <Verdict result={verdict} />
       {readySlot === null ? null : createPortal(readyButton, readySlot)}
     </div>
@@ -907,7 +911,7 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
             ))}
           </select>
         </>
-      ) : room.kind === "room" && mode === "random" ? null : (
+      ) : room.kind === "room" && !bringsDeck(mode) ? null : (
         <>
           <label htmlFor={id}>{t("Your deck")}</label>
           <select id={id} className="lobby-select" data-testid={lobbyTestid.deckSelect} value={deck?.id ?? RANDOM} disabled={busy} onChange={(event) => {
@@ -923,7 +927,7 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
           </select>
         </>
       )}
-      {load.kind === "failed" && !(room.kind === "room" && mode === "random") ? <DecksFailed failure={load.failure} retry={retryLoad} /> : null}
+      {load.kind === "failed" && !(room.kind === "room" && !bringsDeck(mode)) ? <DecksFailed failure={load.failure} retry={retryLoad} /> : null}
       {room.kind === "room" && mode === "random" && roomFormat !== FORMAT_ALL ? (
         <FormatPicker testid={lobbyTestid.cardFormat} label={t("Card format")} value={roomFormat} disabled onChange={() => undefined} />
       ) : null}
