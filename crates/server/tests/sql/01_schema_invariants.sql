@@ -107,7 +107,8 @@ declare
   -- battlegrounds_lobbies and battlegrounds_lobby_seats (0133, R9258000), its ranked
   -- battlegrounds_ratings and battlegrounds_tickets (0137, R9257000, R9257001), and its statistics'
   -- battlegrounds_card_totals, battlegrounds_published_stats, battlegrounds_histories and battlegrounds_player_heroes
-  -- (0139, R9259001, R9259003, R9259004).
+  -- (0139, R9259001, R9259003, R9259004), and what the Jlore Studios login said of each of its players,
+  -- jlore_accounts (0145, R10222001).
   -- 0005, 0006, 0008, 0010, 0012, 0013, 0015, 0016, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028,
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
@@ -127,7 +128,7 @@ declare
     'fleet_track_grants', 'fleet_tracks', 'friend_requests', 'friendships', 'game_record_batches', 'game_records', 'game_totals', 'hand_set_ratings', 'held_quests',
     'idempotency_keys', 'inventory',
     'inventory_grants',
-    'invite_codes', 'jlore_grants', 'last_boards', 'loadout_deck_cards', 'lobbies',
+    'invite_codes', 'jlore_accounts', 'jlore_grants', 'last_boards', 'loadout_deck_cards', 'lobbies',
     'loadout_decks', 'loadouts', 'match_actions', 'match_checkpoints', 'match_signals', 'matches',
     'news_claims', 'news_posts', 'notifications', 'player_settings',
     'player_stats', 'practice_claim_counts', 'practice_seeds', 'presence', 'profiles', 'push_subscriptions',

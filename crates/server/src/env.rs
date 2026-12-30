@@ -19,6 +19,7 @@ use crate::config::{
 };
 use crate::db::copy::{COPY_KEEP_ACCOUNTS, COPY_SUPABASE_DATA};
 use crate::db::kind::{self, AMPLIFY_DATABASE_URL, DATABASE_KIND, DatabaseKind};
+use crate::jlore::{JLORE_ID_DOMAIN, JLORE_LOGIN_URL, JLORE_MESSAGE_KEY, Login};
 use crate::seal::{EngineKey, EngineKeys};
 
 /// The deployment environment.
@@ -227,6 +228,9 @@ pub const PUBLIC_ENV_VARS: &[&str] = &[
     // R9324005: the Amplify backend the client signs in with, and its publishable key.
     "VITE_AMPLIFY_BACKEND_URL",
     "VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY",
+    // R10222005: the Jlore Studios login the client opens, and the domain of its stand-in addresses.
+    "VITE_JLORE_LOGIN_URL",
+    "VITE_JLORE_ID_DOMAIN",
     "VITE_SERVER_HTTP_URL",
     "VITE_SERVER_WS_URL",
     // The address the bundle is served from, which its canonical links and sitemap name.
@@ -253,6 +257,9 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     AWS_ACCESS_KEY_ID,
     AWS_SECRET_ACCESS_KEY,
     AWS_REGION,
+    JLORE_LOGIN_URL,
+    JLORE_ID_DOMAIN,
+    JLORE_MESSAGE_KEY,
     "DATABASE_POOL_MAX",
     "SUPABASE_JWKS_URL",
     "SUPABASE_JWT_SECRET",
@@ -705,6 +712,7 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
             let read = |name: &str| source.get(name).cloned();
             problems.extend(Signer::from_env(read).err().unwrap_or_default());
             problems.extend(Backend::from_env(read).err().unwrap_or_default());
+            problems.extend(Login::from_env(read).err().unwrap_or_default());
         }
     }
 

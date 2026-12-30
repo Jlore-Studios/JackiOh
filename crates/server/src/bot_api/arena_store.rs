@@ -618,7 +618,7 @@ mod pg {
                from public.bot_arena_ratings r
                join public.bot_tokens bt on bt.id = r.token_id
                join public.profiles p on p.id = r.profile_id
-              where bt.revoked_at is null and bt.expires_at > $1 and p.status <> 'banned' and r.games > 0
+              where bt.revoked_at is null and bt.expires_at > $1 and p.status <> 'banned' and not p.away and r.games > 0
               order by r.rating desc, r.token_id
               limit $2",
         )

@@ -153,6 +153,8 @@ placeholders (`app::load_server_env`).
 | `AMPLIFY_DATABASE_URL` | no | read in place of `DATABASE_URL` while `DATABASE_KIND` is `amplify`: `postgres://amplify_admin@<host>:5432/amplify`, with no password, so going to Amplify or back changes `DATABASE_KIND` alone (#9323) |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | with `DATABASE_KIND` `amplify` | the AWS key the server asks for its database password with, a token of an hour at most (`db::token`); `DATABASE_URL` then names the host, the database and `amplify_admin`, and no password. The same key signs the deletion of an account (`auth::amplify`). It is secret |
 | `AMPLIFY_BACKEND_URL`, `AMPLIFY_BACKEND_PUBLISHABLE_KEY` | with `DATABASE_KIND` `amplify` | where Amplify checks a sign-in (`https://<branch>--<app>.backend.amplify.app`, no path) and its public key, which every call carries (#9324, `auth::amplify`). The `SUPABASE_*` names are still required and unread |
+| `JLORE_LOGIN_URL` | no | the Jlore Studios login's https address, with no path; empty, the server does not use it (R10222000, `jlore/`) |
+| `JLORE_ID_DOMAIN`, `JLORE_MESSAGE_KEY` | with `JLORE_LOGIN_URL` | the domain of the login's stand-in addresses, and the `whsec_` key it and the server sign their messages with. The key is secret, and set before the address |
 | `COPY_SUPABASE_DATA` | no | a label, such as the day's date: `release`, on Amplify, first copies what `DATABASE_URL`'s Supabase holds into Amplify's database, once for each label (R9324007, `db::copy`). The accounts are made in Amplify under the ids they had, with no password. A new label copies again **over whatever Amplify's database holds**, so empty it once the site has moved |
 | `COPY_KEEP_ACCOUNTS` | with `COPY_SUPABASE_DATA` | the accounts that copy keeps, comma-separated profile ids; every other player is left behind as if deleted (R9324008). Secret, as `DEV_PROFILE_IDS` is |
 | `CODE_PEPPER` | yes | ≥ 32 characters; keys the HMAC over invite codes and IP addresses |
@@ -229,6 +231,8 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `POST` | `/api/auth/second-factor` | none | starts an app: 201 `{ secret, uri }`, their only showing; 409 while one is on |
 | `POST` | `/api/auth/second-factor/prove` | none | `{ code }`: proves this session and turns a new app on; 400 `invalid_code`, 404 with no app, 429 past R9324003's limit |
 | `DELETE` | `/api/auth/second-factor` | none | turns the app off, from a session that proved it |
+| `POST` | `/api/jlore/notice` | none | the Jlore Studios login's `{ type, person }`, signed as Standard Webhooks says (R10222002): 204 once done or already known, 401 unsigned, 404 on a site without the login; anything but 204 and it is sent again |
+| `POST` | `/api/jlore/address` | user | asks the login whether the caller has an address there by now (R10222003): 200 `{ emailVerified }`, 503 while it does not answer |
 | `GET` | `/api/profile` | active | the account screen: who the caller is, their record and win rate over the games they played, not a bot token's (R8984000), and when the account was made (`createdAt`, R3733000), and the profile picture and frame it picked (`face`, null for each it never did, R10039001) |
 | `PUT` | `/api/profile/face` | active | `{ picture?, frame? }`: picks the profile picture, the frame around it or both, a key left out kept: 200 `{ face }`; 400 for an id of another kind or one the account does not own, nothing written (R10039001) |
 | `GET` | `/api/username/preview?name=…` | active | the exact username a save would give, tag included, or why it is refused (R1432–R1435) |
@@ -1968,6 +1972,9 @@ id; `battlegrounds_published_stats`, a row a patch, what the public route shows 
 
 Migration 0141 (R9983016, #9983) retires every generated puzzle made before generator version 9 as 0138 did those before
 version 8, so the pool fills again with ones that do not repeat the same few cards.
+
+Migration 0145 adds `jlore_accounts`, what the Jlore Studios login last said of each player who came from it, and
+`profiles.away`, which hides one who left it or was banned there (R10222001, R10222002). Server-only.
 
 Migration 0143 adds `battlegrounds_seats.loadout` (R9962000): what the seat wears while its game runs, null for the defaults.
 

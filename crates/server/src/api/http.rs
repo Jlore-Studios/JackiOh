@@ -251,6 +251,13 @@ impl From<StoreError> for ApiError {
     }
 }
 
+/// The provider could not be asked.
+impl From<AuthError> for ApiError {
+    fn from(error: AuthError) -> ApiError {
+        ApiError::new(ApiErrorCode::Unavailable, error.to_string())
+    }
+}
+
 impl From<serde_json::Error> for ApiError {
     fn from(error: serde_json::Error) -> ApiError {
         ApiError::internal(error.to_string())
@@ -373,6 +380,8 @@ pub struct Req {
     pub params: IndexMap<String, String>,
     pub query: IndexMap<String, String>,
     pub body: Value,
+    /// The body as it arrived, only for a request that says it is signed (R10222002).
+    pub raw: String,
     pub address: String,
     pub network: ClientNetwork,
     pub headers: HeaderMap,
@@ -665,13 +674,15 @@ fn contains_nul(value: &Value) -> bool {
     }
 }
 
-async fn read_body(method: &Method, headers: &HeaderMap, body: Body) -> Result<Value, ApiError> {
+/// The body, and its text when the request is signed.
+async fn read_body(method: &Method, headers: &HeaderMap, body: Body) -> Result<(Value, String), ApiError> {
+    let empty = || Ok((Value::Object(Map::new()), String::new()));
     if *method == Method::GET || *method == Method::HEAD {
-        return Ok(Value::Object(Map::new()));
+        return empty();
     }
     let text = read_body_text(headers, body).await?;
     if text.trim().is_empty() || is_one_click_unsubscribe(headers, &text) {
-        return Ok(Value::Object(Map::new()));
+        return empty();
     }
     let parsed: Value =
         serde_json::from_str(&text).map_err(|_| bad_request("the request body must be JSON"))?;
@@ -681,7 +692,12 @@ async fn read_body(method: &Method, headers: &HeaderMap, body: Body) -> Result<V
     if contains_nul(&parsed) {
         return Err(bad_request("a request value may not contain a NUL character"));
     }
-    Ok(parsed)
+    let raw = if headers.contains_key("webhook-signature") {
+        text
+    } else {
+        String::new()
+    };
+    Ok((parsed, raw))
 }
 
 // Small typed readers, so no handler repeats a `match` on the value's type.
@@ -1554,11 +1570,13 @@ async fn run_route(
         crate::social::presence::touch_on_request(app, &resolved.profile).await;
     }
 
+    let (body, raw) = read_body(&parts.method, &parts.headers, body).await?;
     let req = Req {
         caller,
         params,
         query: parse_query(parts.uri.query().unwrap_or(""))?,
-        body: read_body(&parts.method, &parts.headers, body).await?,
+        body,
+        raw,
         address,
         network: ClientNetwork::of(&client),
         headers: parts.headers.clone(),
@@ -1708,6 +1726,7 @@ mod tests {
                 .map(|(name, value)| (name.to_string(), value.to_string()))
                 .collect(),
             body: json!({}),
+            raw: String::new(),
             address: String::new(),
             network: ClientNetwork::default(),
             headers: HeaderMap::new(),
@@ -1896,6 +1915,7 @@ mod tests {
             params: IndexMap::new(),
             query: IndexMap::new(),
             body: json!({}),
+            raw: String::new(),
             address: String::new(),
             network: ClientNetwork::default(),
             headers: HeaderMap::new(),

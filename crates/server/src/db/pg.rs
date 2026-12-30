@@ -7587,7 +7587,7 @@ macro_rules! standings_from {
                 coalesce(b.rating, case when r.format = 'random' then p.random_rating else p.rating end)
                   as rating,
                 p.kind,
-                p.status = 'banned' as banned,
+                (p.status = 'banned' or p.away) as banned,
                 h.profile_id is not null as hand_set
            from public.season_ranks r
            join public.profiles p on p.id = r.profile_id
@@ -7685,7 +7685,7 @@ pub async fn ranked_placed_counts(
                    join public.profiles p on p.id = r.profile_id
                   where r.season_id = $1::text and r.format = $2::text and r.ladder is not null
                     and r.profile_id <> all($5::uuid[])
-                    and p.kind <> 'bot' and p.status <> 'banned'
+                    and p.kind <> 'bot' and p.status <> 'banned' and not p.away
                     and not ($6::boolean and exists (
                           select 1 from public.hand_set_ratings h
                            where h.profile_id = r.profile_id and h.format = r.format))) q",
@@ -8856,7 +8856,7 @@ macro_rules! player_stats_list_public_sql {
          from public.player_stats ps
          join public.profiles p on p.id = ps.profile_id
          where ps.is_private = false
-           and p.status <> 'banned'",
+           and p.status <> 'banned' and not p.away",
             $(
                 "
            and (p.username_key || coalesce('#' || p.username_tag::text, '')) like ",
@@ -10279,7 +10279,7 @@ macro_rules! seek_fits {
                  -- R4019000: a banned account's open seeks pair with no one, until an unban.
                  and exists (
                    select 1 from public.profiles p
-                    where p.id = i.from_profile and p.status = 'active')"
+                    where p.id = i.from_profile and p.status = 'active' and not p.away)"
         )
     };
 }

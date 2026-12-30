@@ -152,6 +152,7 @@ mod tests {
             params: [("code".to_string(), code.to_string())].into_iter().collect(),
             query: IndexMap::new(),
             body: Value::Null,
+            raw: String::new(),
             address: address.to_string(),
             network: Default::default(),
             headers: axum::http::HeaderMap::new(),

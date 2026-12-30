@@ -23,9 +23,12 @@ use crate::aws::{Post, Signer};
 use crate::config::{
     AUTH_PLACEHOLDER_EMAIL_DOMAIN, AUTH_PROVIDER_TIMEOUT_SECONDS, AUTH_SESSION_CHECK_TIMEOUT_SECONDS,
     AUTH_SESSION_LIVE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS,
-    AUTH_SESSION_TOKEN_MAX_LENGTH, MS_PER_SECOND, SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS,
+    AUTH_SESSION_TOKEN_MAX_LENGTH, MS_PER_SECOND, NANOS_PER_MS, SECOND_FACTOR_TRIES_PER_WINDOW,
+    SECOND_FACTOR_WINDOW_MS,
 };
 use crate::db::amplify::{Accounts, SeenAccount, SessionHash};
+use crate::db::jlore::Linked;
+use crate::jlore::{Login, Standing};
 use crate::seal::EngineKeys;
 
 pub const AMPLIFY_BACKEND_URL: &str = "AMPLIFY_BACKEND_URL";
@@ -51,7 +54,7 @@ const USER_AGENT: &str = "jackioh-server";
 /// How much of a refusal that is not JSON an error repeats, in characters.
 const REFUSAL_SHOWN: usize = 160;
 
-fn http_client() -> reqwest::Client {
+pub(crate) fn http_client() -> reqwest::Client {
     reqwest::Client::builder()
         .user_agent(USER_AGENT)
         .build()
@@ -107,6 +110,8 @@ pub struct AmplifyAuthInput {
     pub accounts: Accounts,
     /// What an authenticator app's secret is sealed under.
     pub keys: EngineKeys,
+    /// The Jlore Studios login (R10222000); `None` where the site does not use it.
+    pub login: Option<Login>,
     /// Tests only; `None` reads the real clock.
     pub now: Option<ProviderClock>,
 }
@@ -120,6 +125,11 @@ struct Memo {
     live: Option<(AuthUser, i64)>,
     /// When Amplify last did not answer (epoch ms, R3209000).
     silent_at: Option<i64>,
+}
+
+fn unread(error: crate::db::store::StoreError) -> AuthError {
+    tracing::error!(event = "auth.amplify.account_unread", %error);
+    unavailable()
 }
 
 /// Nobody could be asked, which signs nobody out (R9324000).
@@ -168,7 +178,8 @@ impl Memo {
 
 /// What Amplify said about a session just now.
 enum Answer {
-    Live(SeenAccount),
+    /// The account, and when the session began (epoch ms), 0 when it does not say.
+    Live(SeenAccount, i64),
     Ended,
     /// Nobody answered, or not with a session.
     Silent,
@@ -179,8 +190,9 @@ pub struct AmplifyAuth {
     backend: Backend,
     cookie: String,
     admin: Admin,
-    pub(super) accounts: Accounts,
+    pub(crate) accounts: Accounts,
     pub(super) keys: EngineKeys,
+    pub(crate) login: Option<Login>,
     /// Codes tried, by our id for the account (R9324003).
     pub(super) factor_tries: RateLimiter,
     now: ProviderClock,
@@ -224,11 +236,20 @@ fn session_answer(body: &Value) -> Answer {
         return Answer::Silent;
     };
     let email = text_of(user, "email").filter(|email| !is_placeholder(email));
-    Answer::Live(SeenAccount {
+    let account = SeenAccount {
         auth_id,
         email_verified: email.is_some() && user["emailVerified"] == true,
         email,
-    })
+    };
+    Answer::Live(account, began(&body["session"]))
+}
+
+fn began(session: &Value) -> i64 {
+    session["createdAt"]
+        .as_str()
+        .and_then(|at| time::OffsetDateTime::parse(at, &time::format_description::well_known::Rfc3339).ok())
+        .and_then(|at| i64::try_from(at.unix_timestamp_nanos() / NANOS_PER_MS).ok())
+        .unwrap_or(0)
 }
 
 /// R9324004: an address made up for a Roblox player. Read as none here, so nothing past this mails or shows
@@ -268,6 +289,7 @@ impl AmplifyAuth {
             admin: Admin::new(&url, input.signer),
             accounts: input.accounts,
             keys: input.keys,
+            login: input.login,
             factor_tries: RateLimiter::new(SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS),
             now: input
                 .now
@@ -350,12 +372,19 @@ impl AmplifyAuth {
         let account = match self.session_of(token).await {
             Answer::Ended => return Err(AuthError::Invalid),
             Answer::Silent => return Err(unavailable()),
-            Answer::Live(account) => account,
+            Answer::Live(account, began) => match &self.login {
+                Some(login)
+                    if account
+                        .email
+                        .as_deref()
+                        .is_some_and(|email| login.is_stand_in(email)) =>
+                {
+                    return self.jlore_account(login, account, began).await;
+                }
+                _ => account,
+            },
         };
-        let user_id = self.accounts.seen(&account).await.map_err(|error| {
-            tracing::error!(event = "auth.amplify.account_unread", %error);
-            unavailable()
-        })?;
+        let user_id = self.seen(&account).await?;
         Ok(AuthUser {
             user_id: user_id.ok_or(AuthError::Invalid)?,
             email: account.email,
@@ -365,8 +394,107 @@ impl AmplifyAuth {
         })
     }
 
+    async fn seen(&self, account: &SeenAccount) -> Result<Option<String>, AuthError> {
+        self.accounts.seen(account).await.map_err(unread)
+    }
+
+    /// R10222001: a player who came from the Jlore Studios login. Its word is asked for the first time they
+    /// are seen, and again while it says they may not play, since a notice can come after they do. Otherwise
+    /// what we hold stands, so nobody who plays already waits for the login.
+    async fn jlore_account(&self, login: &Login, mut account: SeenAccount, began: i64) -> Verified {
+        let stand_in = account.email.take().unwrap_or_default();
+        // An address of this kind that nobody confirmed was typed by hand: no session of the login's.
+        let Some(jlore_id) = login.id_of(&stand_in).filter(|_| account.email_verified) else {
+            return Err(AuthError::Invalid);
+        };
+        let on_file = |has_address: bool| SeenAccount {
+            auth_id: account.auth_id.clone(),
+            email: has_address.then(|| stand_in.clone()),
+            email_verified: has_address,
+        };
+        let mut held = self.accounts.linked(jlore_id).await.map_err(unread)?;
+        if held.is_none() {
+            let user_id = self.seen(&on_file(false)).await?.ok_or(AuthError::Invalid)?;
+            self.accounts.link(&user_id, jlore_id).await.map_err(unread)?;
+        }
+        if held.as_ref().is_none_or(|held| held.standing != Standing::Active) {
+            let silent = |_| unavailable();
+            let person = login.person(jlore_id).await.map_err(silent)?;
+            if person.standing == Standing::Active
+                && held.as_ref().is_none_or(|held| !held.has_address)
+                && login.address(jlore_id).await.map_err(silent)?.is_some()
+            {
+                self.accounts.has_address(jlore_id).await.map_err(unread)?;
+            }
+            if person.standing == Standing::Deleted {
+                return Err(AuthError::Invalid);
+            }
+            self.accounts.heard(&person).await.map_err(unread)?;
+            held = self.accounts.linked(jlore_id).await.map_err(unread)?;
+        }
+        let Some(Linked {
+            standing: Standing::Active,
+            signed_out_at,
+            has_address,
+        }) = held
+        else {
+            return Err(AuthError::Invalid);
+        };
+        if began < signed_out_at {
+            return Err(AuthError::Invalid);
+        }
+        let user_id = self.seen(&on_file(has_address)).await?;
+        Ok(AuthUser {
+            user_id: user_id.ok_or(AuthError::Invalid)?,
+            email: None,
+            email_verified: has_address,
+            app_metadata: IndexMap::new(),
+            second_factor: false,
+        })
+    }
+
+    pub(super) async fn jlore_id_of(&self, user_id: &str) -> Result<Option<String>, AuthError> {
+        self.accounts.jlore_id_of(user_id).await.map_err(unread)
+    }
+
+    pub(super) async fn look_for_address(&self, user_id: &str) -> Result<bool, AuthError> {
+        let Some(login) = &self.login else {
+            return Ok(false);
+        };
+        let Some(jlore_id) = self.jlore_id_of(user_id).await? else {
+            return Ok(false);
+        };
+        if login
+            .address(&jlore_id)
+            .await
+            .map_err(|_| unavailable())?
+            .is_none()
+        {
+            return Ok(false);
+        }
+        self.accounts.has_address(&jlore_id).await.map_err(unread)?;
+        self.forget_sessions(user_id);
+        Ok(true)
+    }
+
+    pub(super) async fn mail_to(&self, on_file: &str) -> Option<String> {
+        match &self.login {
+            Some(login) if login.is_stand_in(on_file) => login.address(login.id_of(on_file)?).await.ok()?,
+            _ => Some(on_file.to_string()),
+        }
+    }
+
+    /// Nothing waits on this: a login that did not hear goes on sending notices, which we then ignore.
+    pub(super) async fn tell_left(&self, jlore_id: &str) {
+        if let Some(login) = &self.login
+            && login.left(jlore_id).await.is_err()
+        {
+            tracing::warn!(event = "jlore.left_unheard");
+        }
+    }
+
     /// Every session of the account is asked about anew.
-    pub(super) fn forget_sessions(&self, user_id: &str) {
+    pub(crate) fn forget_sessions(&self, user_id: &str) {
         self.sessions()
             .retain(|_, memo| memo.live.as_ref().is_none_or(|(user, _)| user.user_id != user_id));
     }

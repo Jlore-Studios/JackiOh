@@ -118,6 +118,8 @@ pub struct Held {
     factors: IndexMap<String, HeldFactor>,
     /// Whose session, and when it proved a code.
     proofs: IndexMap<SessionHash, (String, i64)>,
+    /// By Jlore ID (`db::jlore`).
+    pub(super) links: IndexMap<String, super::jlore::HeldLink>,
 }
 
 struct HeldFactor {
@@ -163,7 +165,9 @@ impl Accounts {
     /// The table's own row goes by its key, once Amplify deletes the account.
     pub fn forget(&self, user_id: &str) {
         if let Accounts::Held(held) = self {
-            lock(held).ids.retain(|_, ours| ours != user_id);
+            let mut held = lock(held);
+            held.ids.retain(|_, ours| ours != user_id);
+            held.links.retain(|_, link| link.user_id != user_id);
         }
     }
 
@@ -314,7 +318,7 @@ impl Accounts {
     }
 }
 
-fn lock(held: &Mutex<Held>) -> std::sync::MutexGuard<'_, Held> {
+pub(super) fn lock(held: &Mutex<Held>) -> std::sync::MutexGuard<'_, Held> {
     held.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 

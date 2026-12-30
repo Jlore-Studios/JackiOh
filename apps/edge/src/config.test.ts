@@ -212,6 +212,15 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     expect(claims).toContain("publishable");
   });
 
+  // R10222000: no player has moved to the Jlore Studios login yet, and its key is not in place.
+  it("R10222000 signs nobody in through the Jlore Studios login yet, the server and the pages alike", () => {
+    const { JLORE_LOGIN_URL, JLORE_ID_DOMAIN } = worker.vars;
+    expect(JLORE_LOGIN_URL).toBe("");
+    expect(JLORE_ID_DOMAIN).toBe(label === "production" ? "id.jlorestudios.com" : "id-staging.jlorestudios.com");
+    const page = readFileSync(join(ROOT, `apps/web/.env.${label}`), "utf8");
+    expect(page).toContain(`\nVITE_JLORE_LOGIN_URL=${JLORE_LOGIN_URL}\nVITE_JLORE_ID_DOMAIN=${JLORE_ID_DOMAIN}\n`);
+  });
+
   it("#8149 keeps each site on a backend of its own", () => {
     const backends = ENVIRONMENTS.map(({ worker: site }) => site.vars.AMPLIFY_BACKEND_URL);
     expect(new Set(backends).size).toBe(ENVIRONMENTS.length);

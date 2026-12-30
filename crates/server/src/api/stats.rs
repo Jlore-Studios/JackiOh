@@ -4269,6 +4269,7 @@ mod tests {
                 .map(|(name, value)| ((*name).to_string(), (*value).to_string()))
                 .collect(),
             body: Value::Null,
+            raw: String::new(),
             address: String::new(),
             network: Default::default(),
             headers: axum::http::HeaderMap::new(),

@@ -28,7 +28,7 @@ use crate::app::App;
 use crate::auth::{ACCOUNT_DELETION_UNAVAILABLE_MESSAGE, AuthError, PasswordGrantOutcome, Session};
 use crate::config::USERNAME_SIGN_IN_WINDOW_MS;
 use crate::cosmetics::{CosmeticKind, PickRefusal, check_pick, check_picture_pick, registry};
-use crate::db::store::{FacePatch, MeReads};
+use crate::db::store::{FacePatch, MeReads, Profile};
 use crate::social::no_content;
 use crate::username::sign_in_name;
 
@@ -283,13 +283,34 @@ pub async fn delete_account(app: &Arc<App>, req: Req) -> ApiResult {
 /// `DELETE /api/account`'s work, shared with the age screen's refusal (R757000, `consent.rs`), which
 /// deletes an underage account the same way: the live-game refusals, the profile, then the sign-in.
 pub(crate) async fn remove_account(app: &Arc<App>, caller: &Caller) -> Result<(), ApiError> {
-    let profile = &caller.profile;
+    let jlore_id = app.auth.jlore_id_of(&caller.user.user_id).await?;
+    remove_player(app, &caller.user.user_id).await?;
+    // R10222004: the account at the login stays, and the login forgets that it was used here.
+    if let Some(jlore_id) = jlore_id {
+        app.auth.tell_left(&jlore_id).await;
+    }
+    Ok(())
+}
+
+/// `remove_account` without a request of the player's: the login's word that they are gone (R10222002).
+pub(crate) async fn remove_player(app: &Arc<App>, user_id: &str) -> Result<(), ApiError> {
     if !app.auth.can_delete_users() {
         return Err(ApiError::new(
             ApiErrorCode::Unavailable,
             ACCOUNT_DELETION_UNAVAILABLE_MESSAGE,
         ));
     }
+    let mut tx = app.db.begin(Some(user_id)).await?;
+    let profile = tx.profiles_get_by_user_id(user_id).await?;
+    tx.commit().await?;
+    // A deletion the provider did not finish left the sign-in alone.
+    if let Some(profile) = &profile {
+        remove_profile(app, profile).await?;
+    }
+    app.auth.delete_user(user_id).await.map_err(ApiError::from)
+}
+
+async fn remove_profile(app: &Arc<App>, profile: &Profile) -> Result<(), ApiError> {
     if profile.in_match_id.is_some() {
         return Err(ApiError::new(
             ApiErrorCode::AlreadyInMatch,
@@ -370,11 +391,7 @@ pub(crate) async fn remove_account(app: &Arc<App>, caller: &Caller) -> Result<()
     // (R2881000) ends at once, as an unfriend or a block ends one (`social::watch::revoke_between`).
     let watchers = crate::social::watch::revoke_watcher(app, &profile.id);
     log_info("account.watchers_revoked", json!({ "watchersRevoked": watchers }));
-    match app.auth.delete_user(&caller.user.user_id).await {
-        Ok(()) => Ok(()),
-        Err(AuthError::Unavailable(message)) => Err(ApiError::new(ApiErrorCode::Unavailable, message)),
-        Err(error) => Err(ApiError::new(ApiErrorCode::Unavailable, error.to_string())),
-    }
+    Ok(())
 }
 
 /// `get_me`'s route, which `http::resolve_caller` matches to read what it answers with (#9580).

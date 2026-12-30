@@ -139,16 +139,18 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
         let day = utc_day_bounds(now).0;
         match claim_email(app, day).await {
             Ok(true) => {
-                sent.emailed = send_email(
-                    app,
-                    profile_id,
-                    input.last_email_at,
-                    &email,
-                    &settings.unsubscribe_token,
-                    &plan,
-                    &opponents,
-                )
-                .await;
+                if let Some(to) = app.auth.mail_to(&email).await {
+                    sent.emailed = send_email(
+                        app,
+                        profile_id,
+                        input.last_email_at,
+                        &to,
+                        &settings.unsubscribe_token,
+                        &plan,
+                        &opponents,
+                    )
+                    .await;
+                }
                 if !sent.emailed {
                     release_email(app, day).await;
                 }

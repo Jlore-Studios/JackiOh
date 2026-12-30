@@ -10,14 +10,14 @@ use super::contract::{PG_SERIAL, TRUNCATE, database_url};
 const AT_ONCE: usize = 8;
 const ACCOUNTS: usize = 25;
 
-async fn emptied(url: &str) -> PgPool {
+pub(super) async fn emptied(url: &str) -> PgPool {
     let pool = PgPoolOptions::new().max_connections(AT_ONCE as u32).connect(url).await.expect("the pool");
     sqlx::raw_sql(query_text(TRUNCATE)).execute(&pool).await.expect("truncate every table");
     pool
 }
 
 /// The account as Amplify holds it, which only Amplify writes.
-async fn in_amplify(url: &str, auth_id: &str) {
+pub(super) async fn in_amplify(url: &str, auth_id: &str) {
     super::as_superuser(
         url,
         format!(
@@ -27,7 +27,7 @@ async fn in_amplify(url: &str, auth_id: &str) {
     .await;
 }
 
-async fn not_in_amplify(url: &str, like: &str) {
+pub(super) async fn not_in_amplify(url: &str, like: &str) {
     super::as_superuser(url, format!("delete from auth.\"user\" where id like '{like}'")).await;
 }
 

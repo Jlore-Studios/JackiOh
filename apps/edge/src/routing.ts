@@ -542,6 +542,10 @@ export const SERVER_VARS = [
   // #9324: where Amplify checks a sign-in, and the public key each call carries.
   "AMPLIFY_BACKEND_URL",
   "AMPLIFY_BACKEND_PUBLISHABLE_KEY",
+  // R10222000: the Jlore Studios login's address, empty until this site uses it, and the domain of its stand-in
+  // addresses.
+  "JLORE_LOGIN_URL",
+  "JLORE_ID_DOMAIN",
   // R9324007: names the copy of Supabase's data the server makes at its boot; empty makes none.
   "COPY_SUPABASE_DATA",
 ] as const;
@@ -574,6 +578,8 @@ export const SERVER_SECRETS = [
   // #9323: the key a server on Amplify asks for its database password with. Unset on Supabase.
   "AWS_ACCESS_KEY_ID",
   "AWS_SECRET_ACCESS_KEY",
+  // R10222000: what the Jlore Studios login and this server sign their messages with.
+  "JLORE_MESSAGE_KEY",
 ] as const;
 
 export type ServerSetting = (typeof SERVER_VARS)[number] | (typeof SERVER_SECRETS)[number];
