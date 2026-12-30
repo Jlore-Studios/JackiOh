@@ -3875,6 +3875,57 @@ describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Op
     expect(screen.getByTestId(T.outcome(0))).toHaveTextContent(`New cosmetic: ${GARY}`);
   });
 
+  it("R10191000 a hold that ends while a Rare's roll is open plays its own roll after it", () => {
+    const fixture = openedPack();
+    const opened: OpenedPackResponse = {
+      ...fixture,
+      slots: fixture.slots.map((slot, index) =>
+        index === 0
+          ? { ...slot, rarity: "Rare" as const, grant: { kind: "cosmetic", cosmeticId: "full-art-gary-the-gambler", cosmeticRarity: "Epic" as const } }
+          : index === 1
+            ? { ...slot, rarity: "Epic" as const, grant: { kind: "cosmetic", cosmeticId: "version-alt-art", cosmeticRarity: "Epic" as const } }
+            : { ...slot, rarity: "Common" as const, grant: { kind: "card" } as const },
+      ),
+    };
+    torn({ opened });
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    advance(PACK_RARE_TURN_MS - PACK_HOLD_MS / 2);
+    fireEvent.pointerDown(screen.getByTestId(T.flip(1)));
+    advance(PACK_HOLD_MS / 2);
+    const first = screen.getByTestId(grantTestid.name(0)).textContent;
+    expect(first).toContain(GARY);
+    expect(screen.getByTestId(T.slot(1)), "still held").toHaveAttribute("data-revealed", "false");
+    advance(PACK_HOLD_MS / 2);
+    expect(screen.getByTestId(T.slot(1))).toHaveAttribute("data-revealed", "true");
+    expect(screen.getByTestId(grantTestid.name(0)), "the Rare's roll stays open").toHaveTextContent(first!);
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.getByTestId(grantTestid.name(1)).textContent).not.toBe(first);
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.queryByTestId(grantTestid.scene), "each roll plays once").toBeNull();
+  });
+
+  it("R10191000 reduced motion turned on after a Rare's turn leaves its plain face", () => {
+    for (const elapsed of [PACK_RARE_CHARGE_MS, PACK_RARE_TURN_MS]) {
+      torn({ opened: singleRarity("Rare") });
+      fireEvent.click(screen.getByTestId(T.flip(0)));
+      advance(elapsed);
+      const slot = screen.getByTestId(T.slot(0));
+      expect(slot.querySelector(".pack-slot__past")).not.toBeNull();
+      // Motion turned back on turns nothing again.
+      for (const reduceMotion of [true, false]) {
+        act(() => {
+          writeSettings({ reduceMotion });
+        });
+        expect(slot).not.toHaveAttribute("data-rare-turn");
+        expect(slot.querySelector(".pack-slot__past, .pack-slot__white")).toBeNull();
+        expect(screen.getByTestId(T.stamp(0))).toHaveTextContent("NEW");
+      }
+      cleanup();
+    }
+  });
+
   it("R10191000 Reveal all, a finish button and unmount drop a waiting Rare turn", () => {
     const fixture = openedPack();
     const opened: OpenedPackResponse = {

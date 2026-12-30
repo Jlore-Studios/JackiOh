@@ -826,6 +826,8 @@
   aspect-ratio: 5 / 7;
   border-radius: var(--radius-card);
   pointer-events: none;
+  /* Clear at rest, so the old back never covers the face without its animation. */
+  opacity: 0;
   animation: pack-rare-past var(--pack-rare-turn-ms) var(--ease-in) both;
 }
 

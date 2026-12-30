@@ -554,6 +554,9 @@ export function PackScene({
   // R5627000: Skip to haul is offered on any pack of the batch, sealed included, once the batch is
   // in hand; before the first tear the batch is empty, so it stays hidden.
   const haulable = isBatch;
+  // R10191000: reduced motion turned on after a Rare turned leaves the plain face, its old back and white gone, and
+  // motion turned back on never turns it again. Decided while rendering, like `heapDecision` below.
+  if (reduced && rareTurn.size > 0) setRareTurn(new Set());
   // R10191000: a Rare still turning by hand; Reveal all cools every one at once.
   const turning = !skipped && [...rareTurn].some((index) => !rareCooled.has(index));
   // R10191000: the last pack's own haul waits for that turn, which needs its slot, so its roll never lands on a
@@ -728,7 +731,8 @@ export function PackScene({
     if (slot.grant.kind === "card") playStamp();
     // R3349000: a duplicate's roll reveals the card wearing its new level, by the level's own rarity.
     const item = revealOf(slot);
-    if (item !== null) setReveals([item]);
+    // R10191000: a Rare's roll may already be open over a running hold, so this one plays after it.
+    if (item !== null) setReveals((before) => [...before, item]);
     director.current?.play(revealCues(slot.rarity, packTestid.slot(index), intensity));
   };
 

@@ -544,6 +544,15 @@ describe("#1308 the pack-opening scene", () => {
       at(PACK_RARE_TURN_MS);
       expect(opacity(white), "the picture is left").to.equal(0);
       expect(width(face)).to.be.closeTo(full, EDGE_EPSILON);
+      // With its animation taken away, as reduced motion does, neither layer covers the face.
+      // Read, then put back before anything is asserted, so a retry finds the turn's animations again.
+      const atRest = [past, white].map((el) => {
+        el.style.animation = "none";
+        const rest = opacity(el);
+        el.style.animation = "";
+        return rest;
+      });
+      expect(atRest, "no old back and no white at rest").to.deep.equal([0, 0]);
     });
   });
 
