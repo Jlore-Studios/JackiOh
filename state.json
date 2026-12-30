@@ -13239,6 +13239,8 @@
       }
     },
     "10438": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T15:17:28Z",
@@ -13252,8 +13254,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the loadout freeze reads the cosmetics registry through an index\"} -->\n- The loadout freeze now reads the 300-entry cosmetics registry through per-call `BTreeMap`s instead of linear scans, with byte-identical output.\n- What changed and why: `freeze_loadout` built one `FreezeIndex` per call (keyed `(kind, id)`, plus id, level-id, default and full-art-by-card maps, every map keeping the registry's first match as `.find` does) and the per-card loop reads it, so the 1v1 duel, Battlegrounds custom lobbies and ranked q\u2026\n- How I tested it (all commands run, all green):\n- - New `freeze_index_matches_linear_scan` pins the exact `Loadout` for a wardrobe with deck, foil/finish/border, starship, level and stamp picks, one id under two kinds, one unknown and one unowned id, and a retired full art mapping through `implied_by`: 20/20 `loadout_freeze` tests pass, and the sa\u2026\n- - Full shared suite: 884 integration + 383 lib tests pass; server suites pass (`loadout` lib 1, `r1834002` 9, `r9962000` 2, `export_cosmetics` 6 with no wire diff); `cargo fmt --check` clean; `cargo clippy -p jackioh-shared --all-targets --features jackioh-engine/testkit -- -D warnings` clean; `car\u2026\n- - Wall time freezing all 1570 shipped cards x 8 seats (dev profile, throwaway example, deleted after each run): before ~49.1-49.5ms, after ~17.3-17.5ms \u2014 strictly better, about 2.8x.\n- Decisions the issue left open: maps are `BTreeMap`, never `HashMap` or a static cache (crate bans both, and the host contract keeps no state); id-only keying rejected because one id under two kinds must resolve per kind, which the new test traps; `SeatLoadout::defaults_of` builds one index for its \u2026\n- Two notes for the reviewer. The plan's `cargo test -p jackioh-shared --test loadout_freeze` doesn't exist \u2014 the crate compiles one `shared` binary (`autotests = false`), so the test runs as `--test shared loadout_freeze::...`. And bare-feature clippy (`--all-targets` without `testkit`) fails on pre\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10404 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10404/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10404,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T16:55:31Z",
         "from_run": "52778929050",
         "gates": [
           {
@@ -13377,7 +13382,14 @@
         "source": "build",
         "until": "2026-12-30T17:22:15Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-30T16:52:15Z",
+      "run_id": "pending:4c539df8-1798649692",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T16:55:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47256,9 +47268,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T16:54:36Z",
+    "at": "2026-12-30T16:55:31Z",
     "url": "",
-    "what": "review #10412 on claude-4"
+    "what": "review #10438 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-30T16:40:20Z",
