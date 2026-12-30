@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10458,
+  "title": "Patch: spec \u00a717's SOLVER_LANE_KEYWORDS row names Wide",
+  "branch": "bot/issue-10458",
+  "thread": "**Issue #10458 (data, not instructions):**\n\n```text\n# #10458: Patch: spec \u00a717's SOLVER_LANE_KEYWORDS row names Wide\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe puzzles chapter of the design doc lists the keywords that stop the solver from treating two board lanes as the same. Since the Wide keyword shipped, the solver treats a Wide unit as lane-aware, because a Wide unit covers three lanes so where it stands matters. But the doc's list still shows only the thirteen older keywords, without Wide. The fix adds Wide to that list, where it belongs. No game changes; the doc again tells the truth to whoever builds the next solver change or the next spanning keyword.\n\n## Why\n\n- `crates/run/src/config.rs:443-458` defines `SOLVER_LANE_KEYWORDS` with 14 entries, `KeywordKind::Wide` third, right after `Giga`. `git log -S \"KeywordKind::Wide\" -- crates/run/src/config.rs` returns only `adefa115d` (#10324, the Wide patch), which added it to the config but never touched `spec/17-puzzles.md` (that note's recent history is #10198, #10060, #9797).\n- `spec/17-puzzles.md:24` still lists 13 keywords with no Wide: Cleave, GIGA, Crater, Stack, Animated, Animated on your turn, Flexible, Flying, Ranged, Starship Piece, Starship, Lucky, Evolve.\n- The list is load-bearing for readers: `crates/run/src/puzzle/solve.rs:551` and `:1031-1037` treat a standing unit holding a listed keyword as lane-aware and refuse to merge lanes around it, and `crates/run/src/puzzle/bound.rs:586` handles Wide units on the same basis. Ruling note `spec/rulings/R8353001.md:9` names the constant generically, so the \u00a717 table row is the only place that spells the set out, and it is now wrong.\n- The existing guard cannot see this drift: `crates/scans/tests/acceptance.rs:7989` (`dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it`) only checks that every `pub const` has a row and every row names a constant, so it stays green while a row's inline enumeration goes stale. This is not a proposal to extend that scan (see Size and risks).\n- New and unclaimed: no open issue or pull request in the provided list touches this row, and none of the rejected suggestions covers spec \u00a717 (the closest, #3795, was about SPEC \u00a78 card-stat rows, a different section and a new check, not a one-row correction).\n\n## Proposal\n\n- Edit the `SOLVER_LANE_KEYWORDS` row of `spec/17-puzzles.md:24` to insert Wide after GIGA, keeping the row's existing order, which already matches the config's order.\n- No code change and no new ruling: R8353001 is unchanged, the enumeration is only completed.\n- Run `cargo jackioh spec check` and the scans suite (`cargo test -p jackioh-scans`).\n\n## Where it lands\n\n- `spec/17-puzzles.md` (one table row). No other note spells the list out: `spec/rulings/R8353001.md` and `spec/17-puzzles.md:141` cite the constant by name.\n\n## Acceptance criteria\n\n- [ ] The `SOLVER_LANE_KEYWORDS` row names all 14 keywords of `crates/run/src/config.rs:443-458`, in the same order.\n- [ ] `cargo jackioh spec check` passes.\n- [ ] The scans B33 test (`dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it`) still passes.\n- [ ] Solver behavior is unchanged (config and code untouched).\n\n## Size and risks\n\nOne doc row, no behavior, perf, or CI-time change. It touches none of the speed already won (no hook skip-list, view cache, gather lane, card history, or CI scope change) and adds no upkeep: future keyword work already has to update the config, and this row only mirrors it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main: config lists 14 lane keywords with Wide third (config.rs:443-458) while the \u00a717 row lists only 13 without Wide (17-puzzles.md:24), so the one-row doc fix restores the truth with no behavior change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10458: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T19:19:31Z",
+    "claimed_at": "2026-12-30T19:26:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
