@@ -8,7 +8,7 @@ import { getFxSettings } from "../../fx/settings.ts";
 import { scaleForSpeed } from "../../game/animations.ts";
 import { testid } from "../../game/contract.ts";
 import { PASSAGE_MS } from "../config.ts";
-import { EASE, canMove, onto } from "../moving.ts";
+import { EASE, afterwards, animate, canMove, onto } from "../moving.ts";
 import { bgTestid } from "../testids.ts";
 import "./passage.css";
 
@@ -103,27 +103,26 @@ function pass(left: Left, root: HTMLElement, over: HTMLElement, at: End): void {
   over.replaceChildren(left.picture);
   over.dataset["from"] = left.at;
   const out = { duration: ms(leave), easing: EASE.in, fill: "forwards" } as const;
-  for (const part of all(left.picture, UP[left.at])) part.animate([{ transform: "none" }, { transform: `translateY(-${FAR})` }], out);
-  for (const part of all(left.picture, DOWN[left.at])) part.animate([{ transform: "none" }, { transform: `translateY(${FAR})` }], out);
-  for (const card of all(left.picture, THEIRS)) card.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-160%)" }], out);
+  for (const part of all(left.picture, UP[left.at])) animate(part, [{ transform: "none" }, { transform: `translateY(-${FAR})` }], out);
+  for (const part of all(left.picture, DOWN[left.at])) animate(part, [{ transform: "none" }, { transform: `translateY(${FAR})` }], out);
+  for (const card of all(left.picture, THEIRS)) animate(card, [{ opacity: 1 }, { opacity: 0, transform: "translateY(-160%)" }], out);
   // These go before the board moves off under them.
-  for (const words of all(left.picture, `.bg-told, ${FADES}`)) words.animate([{ opacity: 1 }, { opacity: 0 }], { ...out, duration: ms(leave) * 0.4 });
-  const gone = (): void => {
+  for (const words of all(left.picture, `.bg-told, ${FADES}`)) animate(words, [{ opacity: 1 }, { opacity: 0 }], { ...out, duration: ms(leave) * 0.4 });
+  afterwards(() => {
     if (over.firstChild === left.picture) over.replaceChildren();
-  };
-  over.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: ms(leave), fill: "forwards" }).finished.then(gone, gone);
+  }, animate(over, [{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: ms(leave), fill: "forwards" }));
 
   const wait = ms(leave) * 0.45;
   const come = { duration: ms(arrive), delay: wait, easing: EASE.out, fill: "backwards" } as const;
-  for (const part of all(root, UP[at])) part.animate([{ transform: `translateY(-${FAR})` }, { transform: "none" }], come);
-  for (const part of all(root, DOWN[at])) part.animate([{ transform: "translateY(60vh)" }, { transform: "none" }], come);
-  for (const part of all(root, FADES)) part.animate([{ opacity: 0 }, { opacity: 1 }], { ...come, delay: wait + ms(arrive) });
+  for (const part of all(root, UP[at])) animate(part, [{ transform: `translateY(-${FAR})` }, { transform: "none" }], come);
+  for (const part of all(root, DOWN[at])) animate(part, [{ transform: "translateY(60vh)" }, { transform: "none" }], come);
+  for (const part of all(root, FADES)) animate(part, [{ opacity: 0 }, { opacity: 1 }], { ...come, delay: wait + ms(arrive) });
   all(root, THEIRS).forEach((card, index) => {
-    card.animate([{ opacity: 0, transform: "translateY(-160%)" }, { opacity: 1, transform: "none" }], { ...come, delay: wait + ms(index * step) });
+    animate(card, [{ opacity: 0, transform: "translateY(-160%)" }, { opacity: 1, transform: "none" }], { ...come, delay: wait + ms(index * step) });
   });
   for (const [name, part] of ownOf(root, at)) {
     const from = left.stood.get(name);
-    if (from === undefined) part.animate([{ opacity: 0, transform: "scale(0.8)" }, { opacity: 1, transform: "none" }], come);
-    else part.animate([{ transform: onto(from, part.getBoundingClientRect()) }, { transform: "none" }], { duration: ms(carry), easing: EASE.out });
+    if (from === undefined) animate(part, [{ opacity: 0, transform: "scale(0.8)" }, { opacity: 1, transform: "none" }], come);
+    else animate(part, [{ transform: onto(from, part.getBoundingClientRect()) }, { transform: "none" }], { duration: ms(carry), easing: EASE.out });
   }
 }

@@ -1,5 +1,7 @@
 // What flies as a fight's damage is told (#9952): copies drawn over the board that say nothing and take no press.
 
+import { FINALE_MS } from "../config.ts";
+import { afterwards, animate } from "../moving.ts";
 import { STAR_PATH } from "../star.ts";
 import type { Beats } from "./finale.ts";
 import type { Spot } from "./useSpots.ts";
@@ -26,17 +28,16 @@ function star(over: HTMLElement, spent = false): SVGElement {
 }
 
 /** Counted from now and not from its first frame, which comes late on a busy page: the timers that count do not wait. */
-function start(what: Element, frames: Keyframe[], timing: KeyframeAnimationOptions): Animation {
-  const animation = what.animate(frames, timing);
-  animation.startTime = document.timeline.currentTime;
+function start(what: Element, frames: Keyframe[], timing: KeyframeAnimationOptions): Animation | null {
+  const animation = animate(what, frames, timing);
+  if (animation !== null) animation.startTime = document.timeline.currentTime;
   return animation;
 }
 
 function play(what: Element, frames: Keyframe[], timing: KeyframeAnimationOptions): void {
-  const gone = (): void => {
+  afterwards(() => {
     what.remove();
-  };
-  start(what, frames, { fill: "both", ...timing }).finished.then(gone, gone);
+  }, start(what, frames, { fill: "both", ...timing }));
 }
 
 /** Each star bursts off its mark, then falls into the count; one the cap keeps out glances off it. */
@@ -68,20 +69,22 @@ export function flyStars(over: HTMLElement, stars: readonly { from: Spot; spent:
   });
 }
 
+/** The share of the number's way that it draws back in: a plan with no time at all has none of its own to work it out from. */
+const DRAWN = FINALE_MS.draw / (FINALE_MS.draw + FINALE_MS.throw);
+
 /** The count, as large as `size`, draws back from the one it is meant for, then flies at them. */
-export function dash(number: HTMLElement, size: number, from: Point, to: Point, { draw, throw: thrown, hit }: Beats): void {
+export function dash(number: HTMLElement, size: number, from: Point, to: Point, { draw, hit }: Beats): void {
   const [x, y] = [to.x - from.x, to.y - from.y];
   const length = Math.max(1, Math.hypot(x, y));
   const back = Math.min(60, length * 0.22);
-  const whole = hit - draw;
   start(
     number,
     [
       { transform: `translate(-50%, -50%) scale(${String(size)})`, easing: "cubic-bezier(0.3, 0, 0.3, 1)" },
-      { transform: `translate(calc(-50% - ${String((x / length) * back)}px), calc(-50% - ${String((y / length) * back)}px)) scale(${String(size * 1.35)})`, offset: (thrown - draw) / whole, easing: "cubic-bezier(0.7, 0, 1, 0.7)" },
+      { transform: `translate(calc(-50% - ${String((x / length) * back)}px), calc(-50% - ${String((y / length) * back)}px)) scale(${String(size * 1.35)})`, offset: DRAWN, easing: "cubic-bezier(0.7, 0, 1, 0.7)" },
       { transform: `translate(calc(-50% + ${String(x)}px), calc(-50% + ${String(y)}px)) scale(1)` },
     ],
-    { duration: whole, delay: draw },
+    { duration: hit - draw, delay: draw },
   );
 }
 
@@ -117,12 +120,12 @@ export function shake(what: Element | null | undefined, px: number, duration: nu
     return { transform: `translate(${String(Math.cos(index * GOLDEN) * left)}px, ${String(Math.sin(index * GOLDEN * 1.3) * left)}px) rotate(${String(Math.sin(index * 2.1) * left * 0.25)}deg)` };
   });
   frames[steps] = { transform: "none" };
-  what.animate(frames, { duration });
+  animate(what, frames, { duration });
 }
 
 /** Towards `to` and back, as one who ran into another. */
 export function knock(what: Element | null | undefined, from: Point | undefined, to: Point): void {
   if (what == null || from === undefined) return;
   const [x, y] = [(to.x - from.x) * 0.16, (to.y - from.y) * 0.16];
-  what.animate([{ transform: `translate(${String(x)}px, ${String(y)}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 1.4, 0.4, 1)" });
+  animate(what, [{ transform: `translate(${String(x)}px, ${String(y)}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 1.4, 0.4, 1)" });
 }
