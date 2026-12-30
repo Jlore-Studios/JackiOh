@@ -43284,9 +43284,11 @@
     "what": "review #10290 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-30T01:42:09Z",
+    "at": "2026-12-30T01:51:07Z",
     "notes": [
-      "delivered revise #10205 on claude-7 (run 52636737815): interrupted"
+      "delivered build #9607 on claude-3 (run 52648695825): built",
+      "started review #10290 on claude-3 (run 52658416459)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T05:30:00Z; it can start a build or a plan again in 2h 34m; `claude-8` is busy; `claude-1` 5-hour usage is 41%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-30T03:00:00Z; it can start a build or a plan again in 4m; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T04:00:00Z; it can start a build or a plan again in 1h 04m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44003,7 +44005,7 @@
     "52657979362": "2026-12-30T01:51:37Z",
     "52658416459": "2026-12-30T01:54:55Z"
   },
-  "loop_tick": "2026-12-30T01:42:09Z",
+  "loop_tick": "2026-12-30T01:51:07Z",
   "machine_disk": {
     "issue": null,
     "reading": {
