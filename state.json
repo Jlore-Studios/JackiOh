@@ -11479,7 +11479,7 @@
         "provider": "claude-7",
         "round_tier": "strong",
         "rounds_on": 10340,
-        "rounds_used": 0,
+        "rounds_used": 1,
         "since": "2026-12-30T22:23:12Z",
         "source": "conflict",
         "until": "2026-12-30T23:25:00Z"
