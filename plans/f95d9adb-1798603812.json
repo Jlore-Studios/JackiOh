@@ -1,0 +1,77 @@
+{
+  "action": "build",
+  "number": 10299,
+  "title": "Patch: the replay scrubber's label follows the thumb while it is held",
+  "branch": "bot/issue-10299",
+  "thread": "**Issue #10299 (data, not instructions):**\n\n```text\n# #10299: Patch: the replay scrubber's label follows the thumb while it is held\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nDragging the replay step slider moves the thumb but the \"Step X of N \u00b7 Turn Y\" label stays on the old step until you let go, so you aim blind and the board then jumps. Once built, the label previews the held target step while the board still waits for release, exactly as it does today.\n\n## Why\n\nThe toolbar holds the drag in local state and deliberately moves the board only on release (`ReplayToolbar.tsx:61`, and the thumb in `ReplayToolbar.tsx:188` reads `scrub ?? at`). But the label comes from the parent's applied step (`ReplayPlayer.tsx:302` reads `readoutAt(current + 1, at.step.turn)`, built by `ReplayPlayer.tsx:288`), which does not change mid-drag. Thumb and label therefore disagree for the whole drag: the one control says two steps at once.\n\n## Proposal\n\nMirror the held scrub value into the readout (e.g. an `onScrub` callback or lifted scrub state) so the label shows the target step and its turn while held; look the turn up from the already-loaded replay steps, never by folding. Keep everything else: the board still moves only on release, keyboard arrows keep committing per step, and the `widest` sizer (R9625000) keeps the label from resizing the slider.\n\n## Where it lands\n\n- `apps/web/src/replay/ReplayToolbar.tsx` (report the held value)\n- `apps/web/src/replay/ReplayPlayer.tsx` (label the held target from in-memory steps)\n\n## Acceptance criteria\n\n- [ ] Holding the scrubber at step k shows the \"Step k+1 of N \u00b7 Turn T\" label for the target, with the right turn\n- [ ] The board does not move until release, as today\n- [ ] Releasing still calls `onGoTo` once with the held step\n- [ ] Keyboard stepping still moves the board per press, with a matching label\n- [ ] New unit test holds the scrubber mid-drag and asserts the readout names the target step\n\n## Size and risks\n\nSmall and label-only: no fold, no extra renders of the board, no network. No hot path or kept speed is touched; the deliberate release-to-move behaviour is preserved.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed: ReplayToolbar.tsx:188 moves the thumb with the held scrub while ReplayPlayer.tsx:302 labels the applied step, so they disagree mid-drag; approve the label-only preview keeping release-to-move and R9625000, extended to DuosReplay.tsx:178, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10299: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10299: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T03:45:24Z",
+    "claimed_at": "2026-12-30T04:11:18Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10300 needs a plan",
+    "#10301 needs a plan",
+    "#10150: its own review goes to its final audit: `claude-8` 5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T06:30:00Z; it can start again only in 1h 19m, more than the 20 minutes an item waits for its owner",
+    "#10254: its own review goes to its final audit: `claude-4` is busy: its lanes are all taken",
+    "#10286 is held for `claude-3` until 22:30 (it refused a call)",
+    "#9616 is held for `claude-7` until 22:30 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
