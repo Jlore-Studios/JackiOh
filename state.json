@@ -75210,6 +75210,10 @@
       "10476": {
         "at": "2026-12-30T22:29:57Z",
         "why": "Confirmed on main: Jlards is excluded from FUZZ_POOL (fuzz.rs:931), play_changed_cards has duel/Radiant/Duos/handicap/BG rotations but none for Jlards (fuzz.rs:313-373), play_jlards_wave forces nothing (fuzz.rs:4364), and CorpusRecord has no Jlards replay path (fuzz.rs:4691-4755)."
+      },
+      "10477": {
+        "at": "2026-12-30T22:30:02Z",
+        "why": "Confirmed: perf.rs measures exactly thirteen things with no Jlards entry (perf.rs:223-237), and smoke already excludes Battlegrounds the same way Jlards would be excluded (perf.rs:1741-1752), so the plan adds a daily-only budget at zero per-PR cost."
       }
     },
     "auto_approved": [
