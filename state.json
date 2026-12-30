@@ -9332,6 +9332,7 @@
           }
         ],
         "head": "45e64a45d0c3cbbef4f5f399155b3d4347122ffc",
+        "interruptions": 0,
         "kind": "build",
         "model": "opus",
         "provider": "claude-8",
