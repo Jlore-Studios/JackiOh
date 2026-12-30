@@ -3,4 +3,4 @@
 /**
  * R1372: the mode a rematch plays, as its status names it.
  */
-export type RematchMode = "bo1" | "random";
+export type RematchMode = "bo1" | "random" | "jlards";

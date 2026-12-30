@@ -306,7 +306,11 @@ pub(crate) async fn prepare_match(
         sampled.first().cloned().unwrap_or_default(),
         sampled.get(1).cloned().unwrap_or_default(),
     );
-    let all_random = matches!(derived_mode, Some(QueueMode::Random));
+    // R10375003: the last door, whatever made the match.
+    if let Some(mode) = derived_mode {
+        crate::jlards::ensure_may_start(app, mode)?;
+    }
+    let deckless = derived_mode.is_some_and(QueueMode::deckless);
     let mut match_row = MatchRow {
         id: input.match_id.clone(),
         seed: input.seed.clone(),
@@ -333,8 +337,8 @@ pub(crate) async fn prepare_match(
         },
         // R642, R10040000: each seat's hero, frozen so a rebuilt actor reads the same pair.
         portraits: Some((
-            picks.0.hero(first.portrait.as_deref(), all_random),
-            picks.1.hero(second.portrait.as_deref(), all_random),
+            picks.0.hero(first.portrait.as_deref(), deckless),
+            picks.1.hero(second.portrait.as_deref(), deckless),
         )),
         // R1834002: frozen below.
         loadouts: None,
@@ -342,6 +346,7 @@ pub(crate) async fn prepare_match(
         final_hash: None,
         win_rates: None,
         format: input.format,
+        jlards_edition: None,
     };
     let dealt = dealt_for(derived_mode);
     // R388, R767000: pinned to the catalog the row froze. A version this build neither is nor carries is

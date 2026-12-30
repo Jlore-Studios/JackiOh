@@ -454,10 +454,10 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
         bots,
         pinned,
         series_game,
-        rematch_mode: if mode == Some(QueueMode::Random) {
-            RematchMode::Random
-        } else {
-            RematchMode::Bo1
+        rematch_mode: match mode {
+            Some(QueueMode::Random) => RematchMode::Random,
+            Some(QueueMode::Jlards) => RematchMode::Jlards,
+            Some(QueueMode::Bo1 | QueueMode::Bo3) | None => RematchMode::Bo1,
         },
         core: Mutex::new(core),
     });

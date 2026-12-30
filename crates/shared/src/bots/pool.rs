@@ -44,14 +44,16 @@ const TRIO_NAME: &str = "Conquest";
 pub enum BotLadder {
     Constructed,
     Random,
+    Jlards,
 }
 
-/// R2778000: a bot's two ladders are the ranked ladder's; the server converts with `into()`.
+/// R2778000: a bot's ladders are the ranked ladder's; the server converts with `into()`.
 impl From<crate::ranked::ladder::Ladder> for BotLadder {
     fn from(ladder: crate::ranked::ladder::Ladder) -> Self {
         match ladder {
             crate::ranked::ladder::Ladder::Constructed => BotLadder::Constructed,
             crate::ranked::ladder::Ladder::Random => BotLadder::Random,
+            crate::ranked::ladder::Ladder::Jlards => BotLadder::Jlards,
         }
     }
 }
@@ -132,6 +134,8 @@ pub struct BotFacts {
     pub grinding: bool,
     pub rating: f64,
     pub random_rating: f64,
+    /// R10375000.
+    pub jlards_rating: f64,
     pub active_from_hour: i32,
     pub active_hours: i32,
     pub in_match_id: Option<String>,
@@ -165,6 +169,7 @@ macro_rules! bot_record_of_fields {
                 match ladder {
                     $crate::bots::pool::BotLadder::Constructed => self.rating,
                     $crate::bots::pool::BotLadder::Random => self.random_rating,
+                    $crate::bots::pool::BotLadder::Jlards => self.jlards_rating,
                 }
             }
             fn active_from_hour(&self) -> i32 {

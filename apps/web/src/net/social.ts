@@ -2,7 +2,7 @@
 // is the server's (B43–B53); screens show its refusals as they are. Every route is `AuthLevel::Active`:
 // each reads the tab's session, renewing once on a 401 (R194).
 
-import { apiRequest, type SendOptions } from "./api.ts";
+import { apiRequest, type QueueMode, type SendOptions } from "./api.ts";
 import { sessionRequest, withSession } from "./gate.ts";
 import { cachedRead, keepRead, updateCachedRead } from "./readCache.ts";
 import { readSession } from "./session.ts";
@@ -40,7 +40,7 @@ export type Challenge = {
   from: PlayerRef;
   to: PlayerRef;
   roomCode: string;
-  mode: "bo1" | "bo3" | "random";
+  mode: QueueMode;
   expiresAt: string;
   /** R7862008: a challenge one of `from`'s bot tokens made: the token's name and its owner's username. */
   fromBot?: BotBadge;
