@@ -56,6 +56,8 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   "2026-12-27/2026-12-27": "aac97aa27208e8031ceb7d318431cdf14ddc5119728b930a238c196ebb32fe96",
   // R9600000: the policy says the country the connection comes from is used to suggest a language.
   "2026-12-27/2026-12-28": "36648bd090f148d04acdd0210129de3aa53f592402b952800cfed0793705fa7a",
+  // R10449000: Battlegrounds opens in production: "AI opponents" says a ranked lobby may seat them.
+  "2026-12-30/2026-12-28": "db999e36e6af0efc5728473adc871b728d70ac94fd87b337bcc198187121e986",
 };
 
 /**
@@ -239,7 +241,7 @@ describe("the legal pages", () => {
     const updated = screen.getByTestId(termsTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(TERMS_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", TERMS_LAST_UPDATED);
-    expect(TERMS_LAST_UPDATED).toBe("2026-12-27");
+    expect(TERMS_LAST_UPDATED).toBe("2026-12-30");
   });
 
   it("R640001 R2614000 R3110000 R8367000 the terms say ranked or a Rush battle may match an AI opponent, and that nothing marks it", () => {
@@ -248,6 +250,8 @@ describe("the legal pages", () => {
     expect(ai).toHaveTextContent(
       "When no one near your rank is available, ranked or a Rush battle may match you against an AI opponent.",
     );
+    // R9257005
+    expect(ai).toHaveTextContent("A ranked Battlegrounds lobby may fill its empty seats with AI opponents.");
     expect(ai).toHaveTextContent("Nothing in the game marks which opponents are AI.");
     // The owner dropped what it looks like, how it plays and the friend challenge (R3110000).
     expect(ai.textContent).not.toMatch(/portrait|cosmetic|leaderboard|pace|friend|Jlorious/);
