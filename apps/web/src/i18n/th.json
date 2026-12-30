@@ -3662,7 +3662,7 @@
   "It reacts to the AI playing a Unit.": "มันตอบสนองเมื่อ AI ลงยูนิต",
   "Set Goliath Situation in your backrow and end your turn.": "วางสถานการณ์โกลิอัทในแถวหลังแล้วจบเทิร์น",
   "A card that stays": "การ์ดที่อยู่ต่อ",
-  "Read the words Start of turn on it.": "อ่านคำว่าเมื่อเริ่มเทิร์นบนการ์ด",
+  "Read the words Start of turn and Brittle on it: Brittle counts down on each of your turns, and at 0 the card crumbles.": "อ่านคำว่าเมื่อเริ่มเทิร์นและผุพังบนการ์ด: ผุพังลดลงในทุกเทิร์นของคุณ และเมื่อเหลือ 0 การ์ดจะแตก",
   "Play Legacy: Rush Token Farm or Extra Rations into your backrow.": "ลงมรดก: ฟาร์มโทเคนจู่โจมหรือเสบียงเสริมในแถวหลัง",
   "Your backrow is working for you. Can you finish the enemy hero?": "แถวหลังกำลังทำงานให้คุณ ปิดเกมฮีโร่ศัตรูได้ไหม?",
   "Send every ready Unit at the hero.": "ส่งยูนิตที่พร้อมทุกตัวโจมตีฮีโร่",

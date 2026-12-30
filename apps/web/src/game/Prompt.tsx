@@ -86,7 +86,7 @@ import { drawnName } from "../cards/chinese.ts";
 import { FlaggedName } from "../cards/FlaggedName.tsx";
 import { pastVersionOf } from "../cards/fused.ts";
 import { setMarkOf } from "../cards/setMark.ts";
-import { formatNumber, formatSeconds, joined, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, joined, t, useLocale } from "../i18n/i18n.ts";
 import {
   CatalogContext,
   MatchCardsProvider,
@@ -105,7 +105,7 @@ import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
 import { lastInputWasKey } from "./focusKeeper.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, cardsPerRow, sideOf, testid } from "./contract.ts";
-import { budgetWord, plagueCounterWord, readyBackWord } from "./countWords.ts";
+import { budgetWord, minuteSecondText, plagueCounterWord, readyBackWord } from "./countWords.ts";
 import {
   backrowPlace,
   exilePlace,
@@ -1056,7 +1056,7 @@ function SequenceCountdown(props: { choiceId: string; streak: number }) {
   if (left === null) return null;
   return (
     <p className="prompt-sequence-clock" data-testid="prompt-sequence-clock" data-seconds={left} aria-live="off">
-      {t("Time left: {seconds}", { seconds: formatSeconds(left) })}
+      {t("Time left: {seconds}", { seconds: minuteSecondText(left) })}
     </p>
   );
 }

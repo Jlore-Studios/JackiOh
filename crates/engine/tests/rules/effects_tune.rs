@@ -171,26 +171,27 @@ mod b3_4_the_menu_row_by_row_r386 {
     use super::*;
 
     #[test]
-    fn r386_cost_a_degrade_adds_1_up_to_4_an_upgrade_takes_1_down_to_0_each_by_cost_mod() {
+    fn r386_r10343000_cost_a_degrade_adds_1_up_to_5_an_upgrade_takes_1_down_to_0_each_by_cost_mod() {
         let mut state = game("tune");
         let spell = card(&mut state, &instance_fx::constant.id);
         assert_eq!(rows(&state, &spell.id, TuneDirection::Degrade), json!(["cost"]));
         let degraded = run(
             &mut state,
-            degrade(json_as(json!({ "instanceId": spell.id, "times": 4 }))),
+            degrade(json_as(json!({ "instanceId": spell.id, "times": 5 }))),
             RunOptions::default(),
         );
-        // Nothing left at (4): the fourth is cued `none`, in a hand hidden from the other player (R440).
+        // Nothing left at (5): the fifth is cued `none`, in a hand hidden from the other player (R440).
         assert_eq!(
             json_of(changes(&degraded)),
             json!([
                 { "kind": "cost", "delta": 1 },
                 { "kind": "cost", "delta": 1 },
                 { "kind": "cost", "delta": 1 },
+                { "kind": "cost", "delta": 1 },
                 { "kind": "none" },
             ])
         );
-        assert_eq!(live(&state, &spell.id).cost_mod, 3);
+        assert_eq!(live(&state, &spell.id).cost_mod, 4);
         assert_eq!(
             effective_cost(&state, &live(&state, &spell.id), Default::default()),
             TUNE_COST_CAP
@@ -199,14 +200,16 @@ mod b3_4_the_menu_row_by_row_r386 {
 
         let upgraded = run(
             &mut state,
-            upgrade(json_as(json!({ "instanceId": spell.id, "times": 6 }))),
+            upgrade(json_as(json!({ "instanceId": spell.id, "times": 7 }))),
             RunOptions::default(),
         );
-        // R2657005: a Buff may give any card Flashback, R2727000 a hand Spell Cloaked: two of six do, four
-        // take the cost (4) to (0).
+        // R2657005: a Buff may give any card Flashback, R2727000 a hand Spell Cloaked: two of seven do, five
+        // take the cost (5) to (0).
+        let mut kinds = change_kinds(&upgraded);
+        kinds.sort();
         assert_eq!(
-            change_kinds(&upgraded),
-            vec!["keyword", "keyword", "cost", "cost", "cost", "cost"]
+            kinds,
+            vec!["cost", "cost", "cost", "cost", "cost", "keyword", "keyword"]
         );
         assert_eq!(
             effective_cost(&state, &live(&state, &spell.id), Default::default()),
@@ -1598,14 +1601,14 @@ mod r1160_tune_multiplier {
         let (mut saw_cost, mut saw_keyword, mut saw_x) = (false, false, false);
         for seed in 1..=40 {
             let (mut state, card) = volatile_hand(&format!("r1160-n{seed}"));
-            live_mut(&mut state, &card.id).cost_mod = 1;
+            live_mut(&mut state, &card.id).cost_mod = 2;
             let events = once(&mut state, &card.id, TuneDirection::Degrade);
             let downs = tuned(&events, GameEventType::Degraded);
             assert_eq!(downs.len(), 1, "one application is one event (seed {seed})");
             assert_eq!(downs[0].hidden_from, Some(vec![P2]));
             match &downs[0].change {
                 TuningChange::Cost { delta } => {
-                    assert_eq!(*delta, 1, "one step from the (4) cap");
+                    assert_eq!(*delta, 1, "one step from the (5) cap");
                     saw_cost = true;
                 }
                 TuningChange::Stats { .. } => {}
@@ -1668,7 +1671,7 @@ mod r1160_tune_multiplier {
             let (mut state, card) = volatile_hand(&format!("r1160-f{seed}"));
             {
                 let live = live_mut(&mut state, &card.id);
-                live.cost_mod = 2; // (4): no cost row for a Degrade
+                live.cost_mod = 3; // (5): no cost row for a Degrade
                 // 0/1: no stats row either.
                 live.tuning = tuning(json!({ "attack": -3, "health": -3, "x": { "Armor": -1 } }));
             }

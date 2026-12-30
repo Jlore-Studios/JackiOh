@@ -90,7 +90,7 @@ function battlegroundsRefusals(): string[] {
     return [...code.matchAll(/"((?:[^"\\\n]|\\.)*)"/gu)]
       .map((found) => found[1] ?? "")
       .filter((text) => text.includes(" ") && text.endsWith(".") && !HOSTS.test(text))
-      .map((text) => text.replace("{}", `{${values[text] ?? "name"}}`));
+      .map((text) => text.replace("{}", `{${values[text] ?? "name"}}`).replaceAll(":?}", "}"));
   });
 }
 
@@ -979,6 +979,8 @@ describe("R711000 internationalisation and reader language", () => {
     expect(t("Not enough gold: this costs 3.")).toBe("金币不足：需要3金币。");
     expect(t("Mana Well is already set: one of each Trap at a time.")).toBe("法力之井已经布置：每种陷阱同时只能有一张。");
     expect(t("You can use your hero power again on round 8.")).toBe("你要到第8轮才能再次使用英雄技能。");
+    expect(t("Pick one of your Human Units.")).toBe("请选择你的一个人类单位。");
+    expect(t("You have no Plagiarized Unit.")).toBe("你没有抄袭单位。");
   });
 
   it("R711000 every full-art cosmetic's zh-CN name holds its card's Chinese name", () => {

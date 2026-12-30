@@ -1,5 +1,5 @@
-//! SPEC §8.15 S++ T-heavy-water Heavy Water (R5680002, R5683001, R5683002, R5681002, R6216000, R692, R2250001).
-//! Bounce a permanent, (1) more up to (4).
+//! SPEC §8.15 S++ T-heavy-water Heavy Water (R5680002, R5683001, R5683002, R5681002, R6216000, R692, R2250001, R767000).
+//! Bounce a permanent, (1) more up to its declared `costLimit`, (5) since R10343000.
 
 use crate::query::TRAP_TYPES;
 use jackioh_engine::effects::{BoardScope, BounceArgs, TargetSpec, adjacent_permanents_to_aimed, bounce};
@@ -9,6 +9,7 @@ pub const ID: &str = "stinkyscapeplusplus-t-heavy-water";
 
 const RAISE: i32 = 1;
 
+/// The cap of a definition from before `costLimit` was declared.
 const CAP: i32 = 4;
 
 const FACE_UP: &str = "faceUp";
@@ -77,10 +78,11 @@ mod tests {
     const CREDITS: std::ops::RangeInclusive<i32> = 9..=13;
     const RADIANT_CREDITS: std::ops::RangeInclusive<i32> = 18..=26;
     const RAISE: i32 = 1;
-    const CAP: i32 = 4;
+    const CAP: i32 = 5;
     const TWO: &str = "stand-in (2) 2/2";
     const THREE: &str = "stand-in (3) 3/3";
     const FOUR: &str = "stand-in (4) 4/4";
+    const FIVE: &str = "stand-in (5) 5/5";
     const SIX: &str = "stand-in (6) 6/6";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
     const FIELD_SPELL_COST: i32 = 1;
@@ -139,17 +141,17 @@ mod tests {
         }
 
         #[test]
-        fn r5681002_a_raise_may_reach_4() {
-            assert_eq!(bounced_cost(THREE), CAP);
-        }
-
-        #[test]
-        fn r5681002_a_card_at_4_takes_no_raise() {
+        fn r5681002_r10343000_a_raise_may_reach_5() {
             assert_eq!(bounced_cost(FOUR), CAP);
         }
 
         #[test]
-        fn r5681002_a_card_above_4_takes_no_raise() {
+        fn r5681002_r10343000_a_card_at_5_takes_no_raise() {
+            assert_eq!(bounced_cost(FIVE), CAP);
+        }
+
+        #[test]
+        fn r5681002_r10343000_a_card_above_5_takes_no_raise() {
             assert_eq!(bounced_cost(SIX), 6);
         }
 

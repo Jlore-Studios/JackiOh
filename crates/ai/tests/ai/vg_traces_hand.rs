@@ -168,14 +168,14 @@ fn r7993002_hard_plays_petal_on_three_mana() {
     }
 }
 
-/// R7993003: Hard plays Tempo Discard on one mana.
+/// R7993003: Hard plays Tempo Discard on two mana.
 #[test]
-fn r7993003_hard_plays_tempo_discard_on_one_mana() {
+fn r7993003_hard_plays_tempo_discard_on_two_mana() {
     for radiant in [false, true] {
         let seed = format!("ai-vg-tempo-discard-{radiant}");
         let state = board(
             &seed,
-            json!({ "hand": [{ "def": TEMPO_DISCARD, "radiant": radiant }, SEVEN, SEVEN], "mana": 1 }),
+            json!({ "hand": [{ "def": TEMPO_DISCARD, "radiant": radiant }, SEVEN, SEVEN], "mana": 2 }),
             json!({ "hand": [VANILLA] }),
         );
         let tempo = id_in_hand(&state, TEMPO_DISCARD);

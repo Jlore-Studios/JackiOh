@@ -132,7 +132,7 @@ fn bg7_the_felinors_copies_a_low_unit_every_other_round() {
     let high = lobby.field(0, "bg-azoth", 2);
     assert_eq!(
         lobby.refused(0, lobby.power(Some(high))),
-        "That Unit cannot be chosen for this."
+        "Pick one of your Units of Tier 3 or lower."
     );
     lobby.act(0, lobby.power(Some(unit)));
     assert_eq!(
@@ -260,7 +260,7 @@ fn bg7_mr_vanilla_takes_a_units_text_and_leaves_the_rest() {
     let sleeper = lobby.field(0, "bg-tubbs", 3);
     assert_eq!(
         lobby.refused(0, lobby.power(Some(bare))),
-        "That Unit cannot be chosen for this.",
+        "Pick one of your Units that has text.",
         "it has no text to lose"
     );
     lobby.act(0, lobby.power(Some(brute)));
@@ -344,7 +344,7 @@ fn bg7_silly_silas_trades_a_unit_for_one_of_the_shops() {
     let high = lobby.show(0, "bg-4-mana-7-7");
     assert_eq!(
         lobby.refused(0, lobby.power(Some(unit))),
-        "That Unit cannot be chosen for this.",
+        "You have no Unit of the tier of a Unit in the shop, or higher.",
         "nothing in the shop is of its tier or lower"
     );
     let shown: Vec<u32> = [
@@ -357,7 +357,7 @@ fn bg7_silly_silas_trades_a_unit_for_one_of_the_shops() {
     .to_vec();
     assert_eq!(
         lobby.refused(0, lobby.power(Some(low))),
-        "That Unit cannot be chosen for this."
+        "Pick one of your Units of the tier of a Unit in the shop, or higher."
     );
     lobby.act(0, lobby.power(Some(unit)));
     assert_eq!(lobby.seat(0).gold, RICH);
@@ -494,7 +494,7 @@ fn bg7_drake_breeder_fuses_a_beast_into_its_neighbor() {
     for (unit, why) in [(krul, "a Human stands to its right"), (human, "it is no Beast")] {
         assert_eq!(
             lobby.refused(0, lobby.power(Some(unit))),
-            "That Unit cannot be chosen for this.",
+            "Pick one of your Beast Units with a Beast Unit to its right.",
             "{why}"
         );
     }

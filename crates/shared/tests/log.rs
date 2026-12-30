@@ -1629,6 +1629,49 @@ fn r10317001_a_fight_is_told_in_the_modes_words() {
     }
 }
 
+#[test]
+fn r10354001_a_fight_says_what_the_card_games_words_do_not() {
+    let events = json!([
+        { "type": "buffed", "instanceId": "u1", "attack": -11, "health": 0 },
+        { "type": "buffed", "instanceId": "e1", "attack": 11, "health": 0 },
+        { "type": "buffed", "instanceId": "e1", "attack": -20, "health": -77 },
+        { "type": "buffed", "instanceId": "e1", "attack": 2, "health": 1 },
+        { "type": "counterChanged", "instanceId": "u1", "counter": "burn", "value": 6 },
+        { "type": "counterChanged", "instanceId": "u1", "counter": "burn", "value": 0 },
+        { "type": "locked", "player": "p1", "row": "units", "lane": 1 },
+        { "type": "held", "player": "p2", "instanceId": "e1", "defId": "core-008", "holderId": "u1" },
+        { "type": "trapFired", "instanceId": "t1", "defId": "battlegrounds-055", "controller": "p2", "row": "backrow", "lane": 1 },
+        { "type": "trapFired", "instanceId": "t2", "defId": "battlegrounds-095", "controller": "p2", "row": "backrow", "lane": 2 },
+    ]);
+    let (unit, foe) = (name_of("core-032"), name_of("core-008"));
+    let told: Vec<String> = fought(events.clone(), Locale::En).into_iter().flatten().collect();
+    assert_eq!(
+        told,
+        [
+            format!("{unit} lost 11 Attack"),
+            format!("{foe} gained 11 Attack"),
+            format!("{foe} lost 20 Attack and 77 Health"),
+            format!("{foe} gained +2/+1"),
+            format!("{unit} takes 6 more damage after its side's next attack"),
+            "Your lane 1 is closed for the rest of the fight".to_string(),
+            format!("{foe} is in {unit} now"),
+            format!("The opponent's Field Trap {} fired", name_of("battlegrounds-055")),
+            format!("The opponent's Trap {} fired", name_of("battlegrounds-095")),
+        ]
+    );
+    let chinese: Vec<String> = fought(events.clone(), Locale::ZhCn).into_iter().flatten().collect();
+    assert_eq!(chinese[0], format!("{}失去了11点攻击力", chinese_name_of("core-032")));
+
+    let own = english(&board(events));
+    for line in [
+        format!("{unit} got −11/+0"),
+        format!("{foe} is held beneath {unit}"),
+        "Your lane 1 was locked".to_string(),
+    ] {
+        assert!(own.contains(&line), "the card game still says {line:?}, not {own:?}");
+    }
+}
+
 // ---- every sentence has its translation
 
 fn is_ident(c: char) -> bool {

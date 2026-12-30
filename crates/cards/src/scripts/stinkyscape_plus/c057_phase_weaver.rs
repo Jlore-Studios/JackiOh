@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #57 Phase Weaver (R62, R384, R1420, R5382007, R767000).
+//! SPEC §8.12 S+ #57 Phase Weaver (R62, R384, R1420, R5382007, R767000, R10343001).
 //! The base face adds a Radiant S+ #46 Phase Fabric at its controller's end of turn (R62,
 //! `add_to_hand`); the Radiant face has no end-of-turn text, its Activate once a turn (R384) adds a
 //! Radiant one at (0) (`costOverride`). `script_before_5382` (R767000) kept: both faces added one at

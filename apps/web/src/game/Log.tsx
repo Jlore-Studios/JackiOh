@@ -9,7 +9,7 @@
 // the history that joins each view's window to the last (R745, useLogHistory.ts) keeps the lines it was shown.
 // A fight the page holds whole has no such history: its log is told from its steps (R10337000, logSteps.ts).
 
-import { Fragment, memo, useContext, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement } from "react";
+import { Fragment, memo, useContext, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement } from "react";
 
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 
@@ -251,6 +251,7 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
         className={windowed ? "log log--virtual" : "log"}
         data-testid={testid.log}
         aria-label={t("Game log")}
+        style={{ "--log-digits": String(shown.length).length } as CSSProperties}
         onScroll={(event) => {
           const list = event.currentTarget;
           pinnedRef.current = list.scrollHeight - list.scrollTop - list.clientHeight <= LOG_PIN_TOLERANCE_PX;

@@ -118,7 +118,7 @@ Nerf can say which way to move it (R902).
 
 | id | card | numbers |
 |---|---|---|
-| classic-029 | Book of Vital Kill | 13 |
+| classic-029 | Book of Vital Kill | 17 |
 | classic-049 | Anti-Greed Machine | 1 |
 | classic-064 | Malzahar's Recycler | 2 |
 | meditative-036 | CN Peptides | 50 |
@@ -136,7 +136,7 @@ number.
 | id | card | numbers |
 |---|---|---|
 | core-024 | Efficiency Dividend | 1 |
-| core-031 | KY's Math Equation | 1, 4, 3 |
+| core-031 | KY's Math Equation | 1, 5, 3 |
 | core-038 | Quickstriker | 2 |
 | core-070 | Spiteful Stab | 1, 30 |
 | core-076 | Field of Dreams | 1 |
