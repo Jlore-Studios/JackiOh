@@ -169,11 +169,11 @@ mod tests {
         assert!(allured(&s, &s.unit_at(P2, 1)));
     }
 
-    const POINTMASTER: &str = "core-020"; // (2)
+    const POINTMASTER: &str = "core-020"; // Pointmaster: cheaper than Kwzka
     const SPELL_2: &str = "stand-in (2) Spell";
-    const DORMANT: &str = "stinkyscape-017"; // (1), Dormant 2
-    const YAMATO: &str = "stinkyscape-128"; // (1), Embiggened (2)
-    const JILLIAX: &str = "core-056"; // (2), Embiggened (3)
+    const DORMANT: &str = "stinkyscape-017"; // Imprisoned Ship Smith: arrives Dormant
+    const YAMATO: &str = "stinkyscape-128"; // Jlockeed's Yamato Cannon: Embiggen, both prices below Kwzka
+    const JILLIAX: &str = "core-056"; // Jilliax: Embiggen, only the base price below Kwzka
     const CHALICE: &str = "classic-087";
 
     /// The definitions of `player`'s hand cards their own view gives `key: true`.

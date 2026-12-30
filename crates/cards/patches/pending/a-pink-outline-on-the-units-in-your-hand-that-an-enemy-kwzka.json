@@ -1,0 +1,22 @@
+{
+  "title": "Patch: a pink outline on the Units in your hand that an enemy Kwzka would Allure",
+  "sources": "#10176",
+  "notes": "The view's new alluredOnPlay key on a hand card (R10176000). No card's play, text or numbers change: the plays below are the families classify names, since the key alone moves the view hashes its replays compare.",
+  "player": {
+    "title": "Kwzka's warning",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "A Unit in your hand that an enemy Kwzka would Allure if you played it now has a pink outline, and hovering or inspecting it says why."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "plays": [
+    "felinorsvshumans-120",
+    "stinkyscape-037",
+    "stinkyscapeplus-165",
+    "stinkyscapeplusplus-004"
+  ]
+}
