@@ -33971,6 +33971,8 @@
           9616
         ],
         "ends": "2026-12-30T01:46:01Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T01:51:16Z",
         "paths": [
           "apps/web/README.md",
           "docs/i18n.md",
@@ -33984,7 +33986,8 @@
           "apps/web/public/old-browser.js",
           "apps/web/src/net/old-browser.test.ts"
         ],
-        "since": "2026-12-29T23:46:01Z"
+        "since": "2026-12-29T23:46:01Z",
+        "why": "it waited 120 minutes behind #9607, #9616, #10150, #10205, #10229, #10267, #10286, #10288 and #10289, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
