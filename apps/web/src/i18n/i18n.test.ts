@@ -1923,6 +1923,9 @@ describe("R9596000 a language that is not finished", () => {
       // One word of the sentence's own: its tokens stand for numbers and for what the language has words for.
       ["Misses 67", "未掷出67", "No sale 67"],
       ["Misses the bus", "Misses the bus", "Misses the bus"],
+      // The statistics page's Embiggen rows.
+      ["Embiggened", "已加码", "Agrandada"],
+      ["Not Embiggened", "未加码", "No Agrandada"],
       ["Cast: Logic Bomb", "施放：逻辑炸弹", "Lanzar: Bomba lógica"],
       ["Play: Logic Bomb", "打出：逻辑炸弹", "Jugar: Bomba lógica"],
       ["Echo: Logic Bomb", "回响：逻辑炸弹", "Eco: Bomba lógica"],

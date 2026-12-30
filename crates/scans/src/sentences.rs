@@ -106,6 +106,9 @@ const BOTH_TABLES: &[&str] = &[
     "crates/engine/src/win_conditions.rs",
 ];
 
+/// The file whose labels the statistics page alone prints, though its constants are named as a badge's are.
+const STATS_PAGE: &str = "crates/engine/src/wire/stats.rs";
+
 /// What fills a hole of a template.
 const HOLE: &str = "{}";
 
@@ -242,6 +245,12 @@ fn drawn_by(path: &str, literal: &StringLiteral) -> Drawn {
         return Drawn {
             web: false,
             shared: true,
+        };
+    }
+    if path == STATS_PAGE {
+        return Drawn {
+            web: true,
+            shared: false,
         };
     }
     let json_key = literal.before.trim_end().ends_with("\":");

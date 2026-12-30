@@ -28,7 +28,7 @@ pub const RULES: Rules<'static> = Rules {
         ),
         (
             "crates/engine/src/wire/stats.rs",
-            "the statistics as a command prints them, and a stored record's faults",
+            "the statistics as a command prints them, and a stored record's faults; the labels a page prints are a composed row",
         ),
         (
             "crates/engine/src/wire/stats/play_versions.rs",
@@ -618,7 +618,8 @@ pub const RULES: Rules<'static> = Rules {
                 "{n} free trio slots",
             ],
         ),
-        // The labels of what a card rolled, the one part of this file a page prints (R4707002).
+        // The labels the statistics page prints: what a card rolled (R4707002), and how it was played (R4676000,
+        // R9123001). An X row's ("X = 2") reads the same in every language.
         (
             "crates/engine/src/wire/stats.rs",
             &[
@@ -631,6 +632,11 @@ pub const RULES: Rules<'static> = Rules {
                 "Tails",
                 "Crit",
                 "No crit",
+                "Embiggened",
+                "Not Embiggened",
+                "Your side",
+                "Enemy side",
+                "Never activated",
             ],
             &[
                 "{landed} of {coins} heads",
@@ -642,6 +648,11 @@ pub const RULES: Rules<'static> = Rules {
                 "Tails",
                 "Crit",
                 "No crit",
+                "Embiggened",
+                "Not Embiggened",
+                "Your side",
+                "Enemy side",
+                "Never activated",
             ],
         ),
         // `field_words` ends each with a full stop, its numbers filled; an Activate's label joins two of them,
