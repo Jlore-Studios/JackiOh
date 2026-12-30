@@ -10609,7 +10609,8 @@
       "started_at": "2026-12-30T09:33:49Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 8223543870
     },
     "10334": {
       "action": "build",
