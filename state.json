@@ -11630,6 +11630,13 @@
         "reason": "`claude-7` stops mid-call: 5-hour usage is 100%, at or over its 100% cap outside its hours; it resets at 2026-12-30T00:20:00Z",
         "trail": ""
       },
+      "hold": {
+        "ends": "2026-12-30T00:32:55Z",
+        "owner": "claude-7",
+        "since": "2026-12-30T00:12:55Z",
+        "until": "2026-12-30T00:20:00Z",
+        "why": "5-hour usage is 100%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
+      },
       "issue": 10244,
       "kind": "review",
       "live": "reviewing",
