@@ -14431,9 +14431,11 @@
     "10471": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T20:37:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T21:23:31Z",
         "family": "muse",
@@ -14443,6 +14445,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds lobby create and join stop reaping expired lobbies on the hot path\"} -->\n- Battlegrounds create and join no longer sweep every expired lobby in the store. `assert_in_none` now deletes only the caller's own expired lobbies through the existing `bg_lobbies_delete(code, rev)`, so `bgLobbies.reap` is never called on the request path and strangers' expired rows linger for the \u2026\n- **What changed:** in `crates/server/src/battlegrounds/lobby.rs`, the conditional `bg_lobbies_reap(now)` branch is replaced with a scoped delete of the caller's own non-open lobbies; the `open_at(now)` check still decides, and the helper's doc comment now says so. The pinning test becomes `r9258000_\u2026\n- **How it was tested:** `battlegrounds_lobbies` 16/16 pass, all `battlegrounds` server tests 134/134, lib BG tests 4/4, the store-contract lobby test 2/2 (memory and pg harness), and `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, and `cargo jackioh spec check` (4\u2026\n- **Decisions the issue left open:** I departed from the plan's literal \"drop the reap, keep the time check\" because the code shows it breaks R9258000's Covers line \u2014 the store's one-lobby-a-person check is time-blind (fake `holds_anyone_of`, pg unique index `battlegrounds_lobby_seats_person_key`), s\u2026\n- **For the reviewer:** the one judgment call is the scoped delete itself \u2014 it keeps a conditional, caller-scoped write on the request path (only when the caller holds expired rows) instead of removing the write entirely, because the time-blind uniqueness constraint leaves no write-free way to free t\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10466 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10466/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10466,
       "kind": "review",
       "live": "reviewing",
