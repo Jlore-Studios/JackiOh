@@ -11204,10 +11204,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-7",
         "rejections": [],
         "reviews": [],
-        "sha": "849df1ac5c6c74eb8e8350e02d3ee59f1cacd2c4",
+        "sha": "42da5b778065702e1d0e6b80bee3b0b3ac3febb1",
         "tiers": {}
       }
     },
