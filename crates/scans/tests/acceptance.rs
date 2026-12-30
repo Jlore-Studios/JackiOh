@@ -13372,6 +13372,24 @@ fn json_keys(path: &str, under: Option<&str>) -> BTreeSet<String> {
     table.keys().cloned().collect()
 }
 
+/// R10100000: a merge can leave a key twice, and JSON keeps the last one unsaid. A key is a line of the file.
+#[test]
+fn r10100000_the_chinese_table_writes_no_key_twice() {
+    let path = "crates/shared/data/zh-CN.json";
+    let text = fs::read_to_string(repo().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let lines: Vec<&str> = text
+        .lines()
+        .filter_map(|line| line.trim_start().split_once("\": \"").map(|(key, _)| key))
+        .collect();
+    assert!(
+        lines.len() >= json_keys(path, None).len(),
+        "{path}: a line holds two keys"
+    );
+    let mut seen = BTreeSet::new();
+    let twice: Vec<&&str> = lines.iter().filter(|key| !seen.insert(**key)).collect();
+    assert!(twice.is_empty(), "{path} writes a key twice: {twice:?}");
+}
+
 /// R10100000, the scan's own proof: each way a script hides a sentence, and each row that excuses one.
 #[test]
 fn r10100000_the_scan_names_a_literal_with_no_words() {

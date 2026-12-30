@@ -101,8 +101,11 @@ pub fn fingerprint(card: &CardDef) -> String {
     format!("{}-{}", fnv1a32_utf16(&card.name), fnv1a32_utf16(&faces))
 }
 
+/// Reads a `Value` first: it refuses a key written twice, where a map would keep the last one unsaid.
 pub fn parse(tag: &str, yaml: &str) -> Result<Source, String> {
-    yaml_serde::from_str(yaml).map_err(|error| format!("{tag}.yaml: {error}"))
+    yaml_serde::from_str::<yaml_serde::Value>(yaml)
+        .and_then(|_| yaml_serde::from_str(yaml))
+        .map_err(|error| format!("{tag}.yaml: {error}"))
 }
 
 /// The YAML with a `from` under the id of each entry that translates a name or a face and has none.
