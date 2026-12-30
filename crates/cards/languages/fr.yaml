@@ -586,7 +586,7 @@ sentences:
   "Past card: as it was in {version}": "Carte du passé : comme elle était en {version}"
   "Pierce": "Perforation"
   "Pierce. Deal {ping} damage.": "Perforation. Dégâts infligés : {ping}."
-  "Pierce. Deal {ping} damage. If this kills a Unit, summon a Ghoul Token with its stats.": "Perforation. Dégâts infligés : {ping}. Si cela tue une Unité, invoque un Jeton de Goule avec ses stats."
+  "Pierce. Deal {ping} damage. If this kills a Unit, summon a Ghoul Token with its stats.": "Perforation. Dégâts infligés : {ping}. Si cela tue une Unité, invoque un Jeton Goule avec ses stats."
   "Ping": "Ping"
   "Place 3 Plague Counters": "Place 3 Marqueurs Peste"
   "Plague Counters": "Marqueurs Peste"
@@ -633,7 +633,7 @@ sentences:
   "Summon a Rush Token.": "Invoque un Jeton Ruée."
   "Summon a random Felinor.": "Invoque un Félinor au hasard."
   "Summon an AI Girlfriend": "Invoque une Petite Amie IA"
-  "Summon {n} Claude's Datacenters": "Invoque {n} Centres de données de Claude"
+  "Summon {n} Claude's Datacenters": "Invoque {n} Centres de Données de Claude"
   "Summon {n} Radiant Yile's Viruses for your opponent": "Invoque {n} Virus de Yile Radieux pour ton adversaire"
   "Survive The First Winter by casting it": "Survis au Premier Hiver en le lançant"
   "Survive The Second Winter by casting it": "Survis au Deuxième Hiver en le lançant"
@@ -5960,7 +5960,7 @@ cards:
   stinkyscapeplus-121:
     from: "4e90352e-afef1aa7"
     name: "Toxopide"
-    base: "Immuable, Cratère, Ruée\nLe Reliquat réduit le coût.\nCri de guerre : invoque {legs|Patte de Toxopide|Pattes de Toxopide} dans des zones au hasard de chaque côté du plateau, en détruisant les Unités qui s'y trouvent.\nIndestructible tant que des Pattes de Toxopide sont en jeu.\nÀ la fin du tour : inflige Empoisonnement {toxic} à tous les ennemis."
+    base: "Immuable, Cratère, Ruée\nLe Reliquat réduit le coût.\nCri de guerre : invoque {legs|Patte de Toxopide|Pattes de Toxopide} dans des zones au hasard, d'un côté ou de l'autre du plateau, en détruisant les Unités qui s'y trouvent.\nIndestructible tant que des Pattes de Toxopide sont en jeu.\nÀ la fin du tour : inflige Empoisonnement {toxic} à tous les ennemis."
     radiant: "Immuable, Cratère, Ruée\nLe Reliquat réduit le coût.\nCri de guerre : invoque {legs|Patte de Toxopide Radieux|Pattes de Toxopide Radieux} dans des zones au hasard du plateau de ton adversaire, en détruisant les Unités qui s'y trouvent.\nIndestructible tant que des Pattes de Toxopide sont en jeu.\nÀ la fin du tour : inflige Empoisonnement {toxic} à tous les ennemis."
   stinkyscapeplus-121-1:
     from: "0c7712d6-c52754cb"
@@ -6007,8 +6007,8 @@ cards:
   stinkyscapeplus-129:
     from: "f0abc388-03102478"
     name: "Reconstructeur Multiplicatif"
-    base: "Au début du tour : ajoute une Forteresse ou un Zénith au hasard à ta main. Cette carte n'a pas de Surcharge."
-    radiant: "Au début du tour : ajoute une Forteresse Radieux ou un Zénith Radieux au hasard à ta main. Cette carte n'a pas de Surcharge."
+    base: "Au début du tour : ajoute une Forteresse ou un Zénith au hasard à ta main. La carte ajoutée n'a pas de Surcharge."
+    radiant: "Au début du tour : ajoute une Forteresse Radieux ou un Zénith Radieux au hasard à ta main. La carte ajoutée n'a pas de Surcharge."
   stinkyscapeplus-130:
     from: "2bf51043-02bf386a"
     name: "Reconstructeur Exponentiel"
@@ -7082,8 +7082,8 @@ cards:
   felinorsvshumans-109:
     from: "4c9a3fac-9171c937"
     name: "Maître des Clés Kalabaster"
-    base: "Chaque fois que ton adversaire pioche une carte, ajoute une copie de cette carte à ta main. Son coût est de ({setCost})."
-    radiant: "Chaque fois que ton adversaire pioche une carte, ajoute une copie de cette carte à ta main. Son coût est de ({setCost})."
+    base: "Chaque fois que ton adversaire pioche une carte, ajoutes-en une copie à ta main. Son coût est de ({setCost})."
+    radiant: "Chaque fois que ton adversaire pioche une carte, ajoutes-en une copie à ta main. Son coût est de ({setCost})."
   felinorsvshumans-110:
     from: "ee8e8083-28f08f11"
     name: "Seigneur Jakrov"
@@ -7897,8 +7897,8 @@ cards:
   vainglorious-004-3:
     from: "4c7c6ab4-f8a3ebe5"
     name: "Perdant Mobile Mid"
-    base: "Cri de guerre : lance une pièce. Face, dépense de l'ICE dans le jeu ; pile, dépense de la Gloire. Gagne-la."
-    radiant: "Chance 1\nCri de guerre : lance une pièce. Face, dépense de l'ICE Radieux dans le jeu ; pile, dépense de la Gloire Radieux. Gagne-la."
+    base: "Cri de guerre : lance une pièce. Face, dépense de l'ICE dans le jeu ; pile, dépense de la Gloire. Gagne la carte dépensée."
+    radiant: "Chance 1\nCri de guerre : lance une pièce. Face, dépense de l'ICE Radieux dans le jeu ; pile, dépense de la Gloire Radieux. Gagne la carte dépensée."
   vainglorious-004-4:
     from: "f80c69f7-d0545b5e"
     name: "Perdant Mobile Support"
@@ -8405,8 +8405,8 @@ cards:
   vainglorious-081-3:
     from: "423cb7a9-187b1e95"
     name: "Faucheuse d'Ombres Imitée"
-    base: "Indestructible\nCri de guerre : détruis toutes les Unités ayant {minAttack} Attaque ou plus. Donne {armor} Armure à ton héros.\nActivation : inflige {damage} dégâts.\nAprès que tu as joué une carte, l'Activation de celle-ci redevient disponible."
-    radiant: "Indestructible\nCri de guerre : détruis toutes les Unités ennemies ayant {minAttack} Attaque ou plus. Donne {armor} Armure à ton héros.\nActivation : inflige {damage} dégâts avec Perforation.\nAprès que tu as joué une carte, l'Activation de celle-ci redevient disponible."
+    base: "Indestructible\nCri de guerre : détruis toutes les Unités ayant {minAttack} Attaque ou plus. Donne {armor} Armure à ton héros.\nActivation : inflige {damage} dégâts.\nSon Activation redevient disponible après que tu as joué une carte."
+    radiant: "Indestructible\nCri de guerre : détruis toutes les Unités ennemies ayant {minAttack} Attaque ou plus. Donne {armor} Armure à ton héros.\nActivation : inflige {damage} dégâts avec Perforation.\nSon Activation redevient disponible après que tu as joué une carte."
   vainglorious-081-4:
     from: "8fec0c40-997e7ee0"
     name: "Le Vide Imité"
@@ -11454,5 +11454,5 @@ cards:
   vaingloriousplus-t-false-vacuum:
     from: "04ee475b-44fd4078"
     name: "Faux Vide"
-    base: "Lance Anomalie Détectée !, puis ajoute {copies|copie de plus|copies de plus} de cette carte à ta main."
-    radiant: "Lance Anomalie Détectée ! Radieux, puis ajoute {copies|copie Radieuse de plus|copies Radieuses de plus} de cette carte à ta main."
+    base: "Lance Anomalie Détectée !, puis ajoutes-en {copies|copie de plus|copies de plus} à ta main."
+    radiant: "Lance Anomalie Détectée ! Radieux, puis ajoutes-en {copies|copie Radieuse de plus|copies Radieuses de plus} à ta main."

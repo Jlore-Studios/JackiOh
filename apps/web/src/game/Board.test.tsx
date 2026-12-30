@@ -6,16 +6,21 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { KEYWORD_KINDS, type PlayerView, type PreviewValue } from "@jackioh/shared";
+import { CATALOG } from "@jackioh/cards";
+import { KEYWORD_KINDS, type BackrowView, type PlayerView, type PreviewValue, type UnitView } from "@jackioh/shared";
 
 import Board from "./Board.tsx";
 import { noticeTestid } from "./OverflowNotices.tsx";
 import { SAND_FEEL } from "./SandSurface.tsx";
 import { LANES, NO_HIGHLIGHT, testid, type ClickTarget, type Highlight } from "./contract.ts";
-import { fullBoardView, withEvents } from "../test/fixtures.ts";
+import { HOVER_DELAY_MS } from "../cards/inspect/constants.ts";
+import { INSPECT_CLOSE, INSPECT_HOVER } from "../cards/inspect/testids.ts";
+import { wheelTestid } from "../cards/wheel/CardWheel.tsx";
+import { withCatalog } from "../test/board.tsx";
+import { baseView, emptySide, faceUpBackrow, fullBoardView, unit, withEvents } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { stubPhoneBar } from "../test/phoneBar.ts";
 import { readSheet } from "../test/setup.ts";
@@ -38,6 +43,30 @@ function setViewport(width: number, height: number): void {
   Object.defineProperty(window, "innerWidth", { value: width, writable: true, configurable: true });
   Object.defineProperty(window, "innerHeight", { value: height, writable: true, configurable: true });
   window.dispatchEvent(new Event("resize"));
+}
+
+const nameOf = (defId: string): string => CATALOG[defId]?.name ?? defId;
+
+/** A unit as an entry beneath a unit pile's top (R10178000). */
+function beneathUnit(owner: "p1" | "p2", over: Partial<UnitView>): NonNullable<BackrowView> {
+  const shown = unit(owner, { canAct: false, ...over });
+  return faceUpBackrow(owner, { instanceId: shown.instanceId, defId: shown.defId, radiant: shown.radiant, type: "Unit", unit: shown });
+}
+
+function wheelNames(): (string | undefined)[] {
+  return screen.getAllByTestId(wheelTestid.card).map((card) => card.getAttribute("aria-label")?.replace(/^Show /, ""));
+}
+
+function forwardCard(): HTMLElement {
+  const card = screen.getAllByTestId(wheelTestid.card).find((each) => each.getAttribute("data-offset") === "0");
+  if (card === undefined) throw new Error("no card stands forward");
+  return card;
+}
+
+function openPile(side: "you" | "opponent", row: "units" | "backrow"): void {
+  const badge = screen.getByTestId(testid.zone(side, row, 1)).querySelector("[data-buried]");
+  if (badge === null) throw new Error("the pile has no badge");
+  fireEvent.click(badge);
 }
 
 afterEach(() => {
@@ -421,8 +450,61 @@ describe("Board", () => {
     const badge = zone.querySelector('[data-buried="3"]');
     expect(badge).not.toBeNull();
     expect(badge).toHaveTextContent("3");
-    // The view gives a depth only, so exactly one card is drawn for the pile.
+    // The cards beneath are out of play, so exactly one card is drawn for the pile.
     expect(zone.querySelectorAll(".card")).toHaveLength(1);
+  });
+
+  it("R10178000 a unit pile opens to its three faces on either side, and hovering one beneath previews that card, not the top", () => {
+    vi.useFakeTimers();
+    try {
+      const pile = (owner: "p1" | "p2"): UnitView =>
+        unit(owner, {
+          defId: "core-034",
+          buried: 2,
+          beneath: [beneathUnit(owner, { defId: "core-008", attack: 9, health: 1, maxHealth: 7 }), beneathUnit(owner, { defId: "core-013" })],
+        });
+      const row = (owner: "p1" | "p2") => ({ units: [pile(owner), null, null, null, null] });
+      const view = baseView({ you: emptySide("p1", row("p1")), opponent: emptySide("p2", row("p2")) });
+      render(withCatalog(<Board view={view} />));
+      const hover = (element: Element): void => {
+        fireEvent.pointerEnter(element, { pointerType: "mouse" });
+        act(() => vi.advanceTimersByTime(HOVER_DELAY_MS));
+      };
+      for (const side of ["you", "opponent"] as const) {
+        openPile(side, "units");
+        expect(wheelNames()).toEqual(["core-034", "core-008", "core-013"].map(nameOf));
+        // The pointer is on the dialog, not on the board's card the dialog opened from.
+        hover(forwardCard());
+        expect(screen.queryByTestId(INSPECT_HOVER)).toBeNull();
+        for (const defId of ["core-008", "core-013"]) {
+          fireEvent.click(screen.getByTestId(wheelTestid.next));
+          hover(forwardCard());
+          expect(within(screen.getByTestId(INSPECT_HOVER)).getAllByText(nameOf(defId)).length).toBeGreaterThan(0);
+          expect(within(screen.getByTestId(INSPECT_HOVER)).queryByText(nameOf("core-034"))).toBeNull();
+        }
+        // The state it lies in, not its printed face: 9 attack, 1 health left.
+        fireEvent.click(screen.getByTestId(wheelTestid.prev));
+        expect(forwardCard().querySelector(".cf-atk")).toHaveAttribute("data-face-attack", "9");
+        expect(forwardCard().querySelector(".cf-hp")).toHaveAttribute("data-face-health", "1");
+        fireEvent.click(screen.getByTestId(INSPECT_CLOSE));
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("R10178000 a face-down top opens to the face-up card under it", () => {
+    const backrow: BackrowView[] = [
+      { faceDown: true, cost: 2, buried: 2, beneath: [faceUpBackrow("p2", { defId: "core-073" }), { faceDown: true }] },
+      null,
+      null,
+      null,
+      null,
+    ];
+    render(withCatalog(<Board view={baseView({ opponent: emptySide("p2", { backrow }) })} />));
+    openPile("opponent", "backrow");
+    expect(wheelNames()).toEqual(["Unknown card", nameOf("core-073"), "Unknown card"]);
+    expect(forwardCard()).toHaveAttribute("data-face", "back");
   });
 
   it("draws DEF rotation, radiant glow, counters and every keyword icon", () => {

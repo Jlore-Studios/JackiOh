@@ -2927,7 +2927,7 @@ fn alt_win_in_reach(state: &GameState, player: PlayerId, w: &EvalWeights) -> boo
 
 /// §3.2, R13: the cards dormant under `player`'s Stack piles: the seat's own unit piles card by card at
 /// `dormant_share` of `unit_worth`, every other at `dormant_card` (the enemy's unit piles and every backrow
-/// pile show only a count, R447).
+/// pile, counted but not valued card by card, R3695001).
 fn dormant_worth(
     auras: &AuraTable<'_>,
     player: PlayerId,
