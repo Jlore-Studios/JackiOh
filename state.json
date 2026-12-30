@@ -6312,6 +6312,8 @@
           9606
         ],
         "ends": "2026-12-30T00:24:51Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T00:29:51Z",
         "paths": [
           "apps/web/src/packs/packs.ts",
           "apps/web/src/packs/PackOpening.tsx",
@@ -6319,7 +6321,8 @@
           "spec/14-economy.md",
           "apps/web/README.md"
         ],
-        "since": "2026-12-29T22:24:51Z"
+        "since": "2026-12-29T22:24:51Z",
+        "why": "it waited 120 minutes behind #9606, #10150, #10200, #10205, #10229 and #10281, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
