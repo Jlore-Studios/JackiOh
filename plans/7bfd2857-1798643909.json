@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 10406,
+  "title": "Patch: the sweep's timeout flag names the slow decision it re-timed",
+  "branch": "bot/issue-10406",
+  "thread": "**Issue #10406 (data, not instructions):**\n\n```text\n# #10406: Patch: the sweep's timeout flag names the slow decision it re-timed\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the card sweep catches the AI thinking too long in a game where one card was forced into its decks, the report today says only something like \u201c1 decision re-timed over 2500 ms\u201d. Anyone who wants to fix it has to re-run the whole sweep with extra logging just to learn which turn went slow. After this change the timeout note also names the game and the turn of the first re-timed slow decision, so the fixer can jump straight to it.\n\n## Why\n\n- Three live flags need exactly this: `traininggrounds-037` is banned on `timeout: hard: 1 decision(s) re-timed over 2500 ms` and `classicplus-022` / `classicplus-029` are watched on easy-timeout counts (`crates/ai/src/shadow_ban.rs` `SHADOW_BAN` / `SHADOW_WATCH`). None of them says where the slow decision was.\n- The triage precedent exists for errors but not timeouts: `SweepFirstFailure { seed, error }` (`crates/ai/src/sweep.rs:262-266`) records the first failed game's seed and first thrown error \u2014 a timeout carries no error, so it records nothing locatable.\n- The position is already in hand and thrown away: `sweep_game`'s `time_decision` hook holds the exact pre-decision `state`, `seat`, and seed when it counts a re-timed decision, and only bumps `slow_decisions`. Capturing the turn (and per-game decision ordinal) there is a few lines.\n\n## Proposal\n\nIn `sweep_game`'s `time_decision` closure, remember the first re-timed slow decision's game seed, turn, and decision ordinal; carry it through to the report and append it to the timeout reason (e.g. `first re-timed at <seed> turn <n>`), following the `first_failure` triage pattern. Cover with a test that forces a slow decision and checks the reason names it.\n\n## Where it lands\n\n- `crates/ai/src/sweep.rs` only (`sweep_game`, the timeout reason detail, report structs), plus its tests\n\n## Acceptance criteria\n\n- [ ] A sweep game with a re-timed slow decision reports its seed, turn, and decision ordinal in the timeout reason\n- [ ] Games without timeouts report exactly what they do today (no new fields, no renamed ones)\n- [ ] `cargo test -p jackioh-ai` passes; no `SHADOW_BAN`/`SHADOW_WATCH` content changes\n\n## Size and risks\n\nTiny: one small struct/field plus the hook capture and reason text, all inside the sweep harness. No engine, gather-lane, or per-step cost \u2014 the state is already borrowed at the counting site. Report-only: nothing that plays, prices, or paces the AI changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: traininggrounds-037 is banned on a timeout count and classicplus-022/029 watched the same way (shadow_ban.rs:100-102,247-253), while SweepFirstFailure carries seed plus error only (sweep.rs:262-266) and the time hook drops the slow turn (sweep.rs:973-990); keep the locator in triage-only fields, not the checked-in reason, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10406: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10406: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T15:15:28Z",
+    "claimed_at": "2026-12-30T15:19:00Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
