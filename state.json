@@ -12235,6 +12235,8 @@
       "taken_asks": []
     },
     "10407": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T14:08:52Z",
@@ -12248,8 +12250,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: dungeon-run and assault walks name every content id and kind no walk reached\"} -->\n- Dungeon-run and assault walks now prove every content id can actually show up, and name whatever stays unused.\n- **What changed**\n- - `crates/run/src/walk_tests.rs`: new `Unused` tracker (enemy, passive, event, curse ids) over catalog walks. Passives count as met when offered (reward, shop stock, shrine offers) or held (takes, buys, chest/event grants); a boss's own relics count when their fight is met. After the 25 seeded rand\u2026\n- - `crates/run/src/assault/walk_tests.rs`: new `AssaultUnused` tracker (doctrine ids, Commander ids, escalation-kind names = `Cards` + the 9 `ASSAULT_UPGRADES` kinds) over walked days. Coverage walks each day (3 walk days plus further dates in year order, capped) and fights one all-winning attempt 1\u2026\n- - `crates/run/src/config.rs`: test-only `WALK_DAILY_SEEDS` (300), `WALK_FORCE_WALKS` (4), `ASSAULT_WALK_COVER_DAYS` (60), all `#[cfg(test)]` outside the spec-constants table.\n- - `crates/run/src/assault/tests.rs`: `year()` is now `pub(crate)` for reuse.\n- **How I tested it**\n- - `cargo test -p jackioh-run --features jackioh-engine/testkit walk_tests`: 39 passed, 3 ignored (~16s). New per-PR tests add ~1s.\n- - Ignored dailies pass: `many_catalog_walks_offer_everything`, `many_assault_days_deal_everything` ok.\n- - Full crate suite: 864 passed, 0 failed. `cargo fmt --check`, `cargo clippy -p jackioh-run --all-targets -- -D warnings`, and `cargo jackioh spec check` (4769 rulings ok) all pass.\n- - Measured with scratch tests (removed after): 25 random catalog walks already cover all 28 ids, so forcing is a safety net; assault needs 10 dates, well under the 60-day cap.\n- **Decisions the issue left open**\n- - Forced dungeon walks skip `run_fold` (the plan said to fold). The rig overwrites dealt map/offers that the fold re-deals from the seed, so a rigged walk can never refold; this mirrors Battlegrounds, where rigged lobbies are never folded. Every step still holds invariants, step checks, and engine \u2026\n- - Forced dungeon walks always win fights so one walk reaches the final boss; loss/death coverage stays with the random walks.\n- - Assault coverage walks one all-winning attempt per day to repel instead of checkpoint restarts; checkpoint behavior stays covered by the existing restart test.\n- - Rigging respects dealing legality (Unobtainables like `temp-final-relic` are never rigged, only met naturally), so the tests still fail on truly unreachable content.\n- - No spec change, no ruling: test-only coverage.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10392 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10392/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10392,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T15:25:57Z",
         "from_run": "52766678062",
         "gates": [
           {
@@ -12373,7 +12378,14 @@
         "source": "build",
         "until": "2026-12-30T15:54:39Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-30T15:24:39Z",
+      "run_id": "pending:ad3875e6-1798644321",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T15:25:57Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -46211,9 +46223,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T15:21:51Z",
+    "at": "2026-12-30T15:25:57Z",
     "url": "",
-    "what": "review #10351 on claude-4"
+    "what": "review #10407 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-30T15:18:37Z",
