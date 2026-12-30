@@ -897,7 +897,8 @@ fn max_actions_per_game() -> usize {
 
 /// §2.5 plus R84: the policy never concedes or offers a draw, so only these can occur: a Glitch that
 /// voids the match (R679), the Brains' votes (R1843001), Stinkyscape #148.1 Edge of the Universe's
-/// flight (R1843002), and with the endings channel `ENDINGS_TERMINAL_REASONS`.
+/// flight (R1843002), Jlore Jlards' Valor (R10370005), and with the endings channel
+/// `ENDINGS_TERMINAL_REASONS`.
 const TERMINAL_REASONS: &[&str] = &[
     "hero-death",
     "both-heroes-dead",
@@ -909,6 +910,7 @@ const TERMINAL_REASONS: &[&str] = &[
     "both-voted-out",
     "fled",
     "fled-decisive",
+    "valor",
 ];
 
 // The deck pool
@@ -11373,6 +11375,16 @@ pub(crate) mod tests {
                 Coverage::default().forecast_line(),
                 "  forecast attacks judged: 0\n"
             );
+        }
+
+        /// §19: random games of Jlore Jlards, buying as the policy picks, hold to every invariant, the hidden
+        /// information's among them, and replay to the same hash.
+        #[test]
+        fn a_jlards_wave_passes() {
+            const SEEDS: u32 = 12;
+            let wave = play_jlards_wave(1, SEEDS);
+            assert!(wave.failures.is_empty(), "{}", report(&wave.failures, SEEDS, 0.0));
+            assert!(wave.actions_total > 0);
         }
 
         /// I18: plain attacks are held to the forecast; the summary and `--json` say how many were judged.

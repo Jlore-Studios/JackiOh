@@ -3635,9 +3635,11 @@ fn is_hidden_target_instance_id(at: &str) -> bool {
     !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
 }
 
-/// §19.6: `at` names a card of the Jlore Jlards shop, or one bought from it: public, wherever a copy now is.
+/// §19.6: `at` names a pile or a card of the Jlore Jlards shop, or a card bought from it: public, wherever a copy
+/// now is.
 fn is_public_shop_card(at: &str) -> bool {
-    at.starts_with("view.jlards.piles[")
+    at.ends_with(".pile")
+        || at.starts_with("view.jlards.piles[")
         || at.starts_with("view.jlards.you.bought[")
         || at.starts_with("view.jlards.opponent.bought[")
 }
@@ -3735,7 +3737,7 @@ fn information_violations_against(
         &legal_json,
         "legal",
         &mut |text, at| {
-            if !offered.contains_key(text) {
+            if !offered.contains_key(text) && !is_public_shop_card(at) {
                 offered.insert(text.to_string(), at.to_string());
             }
         },
