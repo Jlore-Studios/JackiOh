@@ -5,7 +5,9 @@
     "def": "felinorsvshumans-124",
     "kind": "trap",
     "tier": 1,
-    "price": 1
+    "price": 1,
+    "text": "When an enemy Unit attacks, cancel the attack and Freeze the attacker.",
+    "radiantText": "When an enemy Unit attacks, cancel the attack and Freeze the attacker. Set a Trap that does nothing."
   },
   {
     "id": "bg-plagiarized-honeypot-protocol",
@@ -13,15 +15,19 @@
     "def": "felinorsvshumans-148",
     "kind": "trap",
     "tier": 2,
-    "price": 1
+    "price": 1,
+    "text": "When an enemy Unit attacks, summon a Decoy Server. The attack hits that instead.",
+    "radiantText": "When an enemy Unit attacks, summon a Radiant Decoy Server. The attack hits that instead."
   },
   {
     "id": "bg-pocket-peptides",
     "name": "Pocket Peptides",
-    "def": "stinkyscape-138",
+    "def": "battlegrounds-069",
     "kind": "trap",
     "tier": 2,
-    "price": 1
+    "price": 1,
+    "text": "When damage would kill one of your Units, 50% chance to heal it to full and give it +7/+7.",
+    "radiantText": "When damage would kill one of your Units, 50% chance to heal it to full and give it +14/+14."
   },
   {
     "id": "bg-traitorous-blood",
@@ -29,7 +35,9 @@
     "def": "meditative-064",
     "kind": "trap",
     "tier": 3,
-    "price": 2
+    "price": 2,
+    "text": "When an enemy Unit attacks, it hits a Unit adjacent to it instead.",
+    "radiantText": "When an enemy Unit attacks, it hits a Unit adjacent to it instead. Summon copies of those that die."
   },
   {
     "id": "bg-plagiarized-redundant-copy",
@@ -37,7 +45,9 @@
     "def": "felinorsvshumans-133",
     "kind": "trap",
     "tier": 3,
-    "price": 1
+    "price": 1,
+    "text": "When one of your Units dies, summon a copy of it.",
+    "radiantText": "When one of your Units dies, summon a copy of it with +2/+2."
   },
   {
     "id": "bg-plagiarized-swarm-shield",
@@ -45,7 +55,9 @@
     "def": "felinorsvshumans-136",
     "kind": "trap",
     "tier": 3,
-    "price": 2
+    "price": 2,
+    "text": "When an enemy Unit attacks, summon 3 Workers with Taunt.",
+    "radiantText": "When an enemy Unit attacks, summon 3 Radiant Workers with Taunt."
   },
   {
     "id": "bg-mana-well",
@@ -54,8 +66,8 @@
     "kind": "fieldSpell",
     "tier": 2,
     "price": 3,
-    "text": "Start of turn: Gain 1 gold.",
-    "radiantText": "Start of turn: Gain 2 gold.",
+    "text": "Start of shop: Gain 1 gold.",
+    "radiantText": "Start of shop: Gain 2 gold.",
     "rules": [{"on": "roundStart", "effects": [{"type": "gold", "n": 1}]}],
     "radiantRules": [{"on": "roundStart", "effects": [{"type": "gold", "n": 2}]}]
   },
@@ -66,8 +78,8 @@
     "kind": "fieldSpell",
     "tier": 2,
     "price": 2,
-    "text": "Aura: All Units have −1/−1.",
-    "radiantText": "Aura: Enemy Units have −2/−2."
+    "text": "All Units have −1/−1.",
+    "radiantText": "Enemy Units have −2/−2."
   },
   {
     "id": "bg-force-projector",
@@ -76,8 +88,8 @@
     "kind": "fieldSpell",
     "tier": 2,
     "price": 3,
-    "text": "Aura: The first 5 damage your Units would take each combat is nullified.",
-    "radiantText": "Aura: The first 10 damage your Units would take each combat is nullified."
+    "text": "The first 5 damage your Units would take each combat is prevented.",
+    "radiantText": "The first 10 damage your Units would take each combat is prevented."
   },
   {
     "id": "bg-rush-token-farm",
@@ -87,7 +99,7 @@
     "tier": 3,
     "price": 2,
     "text": "Start of combat: Summon a Rush Token.",
-    "radiantText": "Start of combat: Summon a Rush Token.\nAura: Your Rush Tokens have +3/+3."
+    "radiantText": "Start of combat: Summon a Rush Token.\nYour Rush Tokens have +3/+3."
   },
   {
     "id": "bg-tyrants-monocle",
@@ -95,7 +107,9 @@
     "def": "vainglorious-026",
     "kind": "fieldSpell",
     "tier": 3,
-    "price": 4
+    "price": 4,
+    "text": "Your Units have a 25% chance to deal double damage.",
+    "radiantText": "Your Units have a 60% chance to deal double damage."
   },
   {
     "id": "bg-level-up",
@@ -103,7 +117,9 @@
     "def": "traininggrounds-031",
     "kind": "fieldSpell",
     "tier": 5,
-    "price": 5
+    "price": 5,
+    "text": "Each of your Units becomes Radiant after it attacks and destroys a Unit.",
+    "radiantText": "Each of your Units becomes Radiant after it attacks."
   },
   {
     "id": "bg-jlockeeds-weapons",
@@ -112,8 +128,8 @@
     "kind": "fieldSpell",
     "tier": 6,
     "price": 7,
-    "text": "Aura: Your Units have +1 Attack and First Strike.",
-    "radiantText": "Aura: Your Units have +3 Attack and First Strike."
+    "text": "Your Units have +1 Attack and First Strike.",
+    "radiantText": "Your Units have +3 Attack and First Strike."
   },
   {
     "id": "bg-explosive-trap",
@@ -121,7 +137,9 @@
     "def": "battlegrounds-044",
     "kind": "trap",
     "tier": 1,
-    "price": 1
+    "price": 1,
+    "text": "When an enemy Unit attacks, deal 2 damage to all enemy Units.",
+    "radiantText": "When an enemy Unit attacks, deal 4 damage to all enemy Units."
   },
   {
     "id": "bg-prepare-for-liftoff",
@@ -129,7 +147,9 @@
     "def": "battlegrounds-045",
     "kind": "trap",
     "tier": 2,
-    "price": 1
+    "price": 1,
+    "text": "When one of your Starship Pieces dies, launch a copy of your Starship.",
+    "radiantText": "When one of your Starship Pieces dies, launch a copy of your Starship. Deal 3 damage to enemy Units."
   },
   {
     "id": "bg-plagiarized-overflow-error",
@@ -137,7 +157,9 @@
     "def": "battlegrounds-046",
     "kind": "trap",
     "tier": 3,
-    "price": 2
+    "price": 2,
+    "text": "When your third Unit dies, deal 3 damage to all enemy Units.",
+    "radiantText": "When your third Unit dies, deal 6 damage to all enemy Units."
   },
   {
     "id": "bg-insurance-fraud",
@@ -146,6 +168,8 @@
     "kind": "trap",
     "tier": 3,
     "price": 1,
+    "text": "If you lose the combat, gain 1 gold next shop for each of your Units that died, up to 4.",
+    "radiantText": "If you lose the combat, gain 2 gold next shop for each of your Units that died, up to 8.",
     "rules": [{"on": "friendDied", "when": [{"type": "lossesInRow", "n": 1}], "most": 4, "effects": [{"type": "goldNext", "n": 1}]}],
     "radiantRules": [{"on": "friendDied", "when": [{"type": "lossesInRow", "n": 1}], "most": 4, "effects": [{"type": "goldNext", "n": 2}]}]
   },
@@ -155,7 +179,9 @@
     "def": "battlegrounds-047",
     "kind": "trap",
     "tier": 4,
-    "price": 2
+    "price": 2,
+    "text": "When your last Unit dies, fill your board with Felinor Tokens with Taunt and +1/+1.",
+    "radiantText": "When your last Unit dies, fill your board with Felinor Tokens with Taunt and +2/+2."
   },
   {
     "id": "bg-sheepish",
@@ -163,7 +189,9 @@
     "def": "battlegrounds-048",
     "kind": "trap",
     "tier": 4,
-    "price": 2
+    "price": 2,
+    "text": "After an enemy Unit attacks, transform it into a Sheep Token.",
+    "radiantText": "After an enemy Unit attacks, transform it and the Units adjacent to it into Sheep Tokens."
   },
   {
     "id": "bg-final-gambit",
@@ -171,7 +199,9 @@
     "def": "battlegrounds-049",
     "kind": "trap",
     "tier": 4,
-    "price": 2
+    "price": 2,
+    "text": "When your last Unit dies, destroy the Unit that destroyed it.",
+    "radiantText": "When your last Unit dies, destroy the Unit that destroyed it and the Units adjacent to that."
   },
   {
     "id": "bg-surprise-audit",
@@ -179,7 +209,9 @@
     "def": "battlegrounds-061",
     "kind": "trap",
     "tier": 4,
-    "price": 2
+    "price": 2,
+    "text": "Start of combat: The enemy Unit with the most Attack loses half of it.",
+    "radiantText": "Start of combat: The 2 enemy Units with the most Attack lose half of it."
   },
   {
     "id": "bg-aerelret",
@@ -187,7 +219,9 @@
     "def": "battlegrounds-050",
     "kind": "trap",
     "tier": 5,
-    "price": 2
+    "price": 2,
+    "text": "When an enemy Unit attacks, 30% chance to summon 2 Paragon mk1s.",
+    "radiantText": "When an enemy Unit attacks, 60% chance to summon 4 Paragon mk1s."
   },
   {
     "id": "bg-shadowstep",
@@ -196,6 +230,8 @@
     "kind": "trap",
     "tier": 5,
     "price": 2,
+    "text": "When one of your non-Token Units dies, get a plain copy of it.",
+    "radiantText": "When one of your non-Token Units dies, get 2 plain copies of it.",
     "rules": [{"on": "friendDied", "once": "game", "effects": [{"type": "addCopy", "to": {"who": "firstFallen", "filter": {"noToken": true}}}]}],
     "radiantRules": [{"on": "friendDied", "once": "game", "effects": [{"type": "addCopy", "to": {"who": "firstFallen", "filter": {"noToken": true}}}, {"type": "addCopy", "to": {"who": "firstFallen", "filter": {"noToken": true}}}]}]
   },
@@ -205,7 +241,9 @@
     "def": "battlegrounds-052",
     "kind": "trap",
     "tier": 5,
-    "price": 2
+    "price": 2,
+    "text": "When your first non-Token Unit dies, fuse it into another of your Units.",
+    "radiantText": "When your first non-Token Unit dies, fuse it into each of your Units."
   },
   {
     "id": "bg-doom-shroom",
@@ -213,7 +251,9 @@
     "def": "battlegrounds-053",
     "kind": "trap",
     "tier": 6,
-    "price": 3
+    "price": 3,
+    "text": "When your last Unit dies, all Units leave the combat, with no Death or Reborn.",
+    "radiantText": "When your last Unit dies, all enemy Units leave the combat, with no Death or Reborn."
   },
   {
     "id": "bg-my-pawn",
@@ -221,7 +261,9 @@
     "def": "battlegrounds-054",
     "kind": "trap",
     "tier": 6,
-    "price": 3
+    "price": 3,
+    "text": "When your last Unit dies, steal the enemy Unit with the most Attack.",
+    "radiantText": "When your last Unit dies, steal the 2 enemy Units with the most Attack."
   },
   {
     "id": "bg-motion-sensor",
@@ -229,7 +271,9 @@
     "def": "battlegrounds-063",
     "kind": "fieldTrap",
     "tier": 2,
-    "price": 3
+    "price": 3,
+    "text": "Before an enemy Unit attacks, deal 2 damage per tavern tier to it.",
+    "radiantText": "Before an enemy Unit attacks, deal 4 damage per tavern tier to it."
   },
   {
     "id": "bg-frequent-buyer-card",
@@ -238,6 +282,8 @@
     "kind": "fieldSpell",
     "tier": 2,
     "price": 2,
+    "text": "After every 5th Unit you buy, get a random Unit.",
+    "radiantText": "After every 5th Unit you buy, get 2 random Units.",
     "rules": [{"on": "bought", "when": [{"type": "event", "filter": {}}], "every": 5, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern"}}]}],
     "radiantRules": [{"on": "bought", "when": [{"type": "event", "filter": {}}], "every": 5, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern"}, "n": 2}]}]
   },
@@ -247,7 +293,9 @@
     "def": "battlegrounds-055",
     "kind": "fieldTrap",
     "tier": 3,
-    "price": 4
+    "price": 4,
+    "text": "When an enemy Unit dies, deal 2 damage per tavern tier to another one.",
+    "radiantText": "When an enemy Unit dies, deal 4 damage per tavern tier to another one."
   },
   {
     "id": "bg-plagiarized-compute-cluster",
@@ -256,6 +304,8 @@
     "kind": "fieldSpell",
     "tier": 4,
     "price": 4,
+    "text": "End of shop: Give 2 random Units on your board +1/+1.",
+    "radiantText": "End of shop: Give 4 random Units on your board +2/+2.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "board", "random": 2}, "attack": 1, "health": 1}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "board", "random": 4}, "attack": 2, "health": 2}]}]
   },
@@ -266,8 +316,8 @@
     "kind": "fieldSpell",
     "tier": 4,
     "price": 4,
-    "text": "Aura: Your Start of combat and End of turn effects trigger an additional time.",
-    "radiantText": "Aura: Your Start of combat and End of turn effects trigger 2 additional times.",
+    "text": "Your Start of combat and End of shop effects trigger twice.",
+    "radiantText": "Your Start of combat and End of shop effects trigger 3 times.",
     "passives": [{"type": "again", "on": "combat", "times": 1}, {"type": "again", "on": "shopEnd", "times": 1}],
     "radiantPassives": [{"type": "again", "on": "combat", "times": 2}, {"type": "again", "on": "shopEnd", "times": 2}]
   },
@@ -278,8 +328,8 @@
     "kind": "fieldSpell",
     "tier": 5,
     "price": 5,
-    "text": "Aura: Your Cry and Death effects trigger an additional time.",
-    "radiantText": "Aura: Your Cry and Death effects trigger 2 additional times.",
+    "text": "Your Cry and Death effects trigger twice.",
+    "radiantText": "Your Cry and Death effects trigger 3 times.",
     "passives": [{"type": "again", "on": "cry", "times": 1}, {"type": "again", "on": "death", "times": 1}],
     "radiantPassives": [{"type": "again", "on": "cry", "times": 2}, {"type": "again", "on": "death", "times": 2}]
   },
@@ -289,7 +339,9 @@
     "def": "battlegrounds-057",
     "kind": "fieldSpell",
     "tier": 5,
-    "price": 4
+    "price": 4,
+    "text": "The first 2 times one of your non-Token Units dies each combat, summon a Rush Token.",
+    "radiantText": "The first 4 times one of your non-Token Units dies each combat, summon a Rush Token."
   },
   {
     "id": "bg-siphon-squad",
@@ -297,7 +349,9 @@
     "def": "battlegrounds-058",
     "kind": "fieldTrap",
     "tier": 6,
-    "price": 5
+    "price": 5,
+    "text": "When one of your Units takes damage, enemy Units lose 1 Attack per tavern tier.",
+    "radiantText": "When one of your Units takes damage, enemy Units lose 2 Attack per tavern tier."
   },
   {
     "id": "bg-intern-stimmy",
@@ -305,7 +359,9 @@
     "def": "battlegrounds-066",
     "kind": "fieldTrap",
     "tier": 1,
-    "price": 3
+    "price": 3,
+    "text": "When one of your Units dies, summon a Worker with +1/+1 per tavern tier.",
+    "radiantText": "When one of your Units dies, summon a Worker with +2/+2 per tavern tier."
   },
   {
     "id": "bg-masochism-unmasked",
@@ -313,7 +369,9 @@
     "def": "battlegrounds-067",
     "kind": "fieldTrap",
     "tier": 4,
-    "price": 4
+    "price": 4,
+    "text": "When one of your Units takes damage, deal as much to a random enemy Unit, +1 per tavern tier.",
+    "radiantText": "When one of your Units takes damage, deal as much to a random enemy Unit, +2 per tavern tier."
   },
   {
     "id": "bg-plagiarized-core-dump",
@@ -321,6 +379,8 @@
     "def": "battlegrounds-068",
     "kind": "fieldTrap",
     "tier": 5,
-    "price": 5
+    "price": 5,
+    "text": "When one of your non-Token Units dies, summon a plain copy of it, 1/1 per tavern tier.",
+    "radiantText": "When one of your non-Token Units dies, summon a plain copy of it, 2/2 per tavern tier."
   }
 ]

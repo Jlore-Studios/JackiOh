@@ -590,9 +590,9 @@ fn r8354006_two_orders_of_one_answer_are_one_solution() {
 /// R8354007: the nodes the walk's first dive takes to the cap, and some to spare.
 const R8354007_BUDGET: u64 = 1_000;
 
-/// R8354007: a 1/99 Corpse Eater may attack again after each attack on a Unit, and three 0/99 walls take 297
-/// hits, so the walk's first dive meets the judge's log cap: it cuts the line there, never walks past it, and
-/// reports the search unfinished.
+/// R8354007: on `PINNED`'s catalog (#10232 took the line off the card) a 1/99 Corpse Eater may attack again
+/// after each attack on a Unit, and three 0/99 walls take 297 hits, so the walk's first dive meets the judge's
+/// log cap: it cuts the line there, never walks past it, and reports the search unfinished.
 #[test]
 fn r8354007_a_line_past_the_log_cap_is_cut() {
     let eater = json!({ "def": CORPSE_EATER, "lane": 1, "statsOverride": { "attack": 1, "health": 99 } });
@@ -604,7 +604,8 @@ fn r8354007_a_line_past_the_log_cap_is_cut() {
         { "def": VANILLA, "lane": 3, "statsOverride": wall },
     ]))
     .expect("a field");
-    let report = solve_puzzle(&looping, R8354007_BUDGET).expect("the position builds");
+    looping.catalog_version = PINNED.to_string();
+    let report = on(PINNED, || solve_puzzle(&looping, R8354007_BUDGET)).expect("the position builds");
     assert_eq!(
         report.tree.max_depth as usize, PUZZLE_LOG_MAX_ACTIONS,
         "{report:?}"

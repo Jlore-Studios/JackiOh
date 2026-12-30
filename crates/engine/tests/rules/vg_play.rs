@@ -15,6 +15,7 @@ const HANDS: &str = "vg-play-hands";
 const RED_HANDS: &str = "vg-play-red-hands";
 const THROW: &str = "vg-play-throw";
 const BRIGHT_THROW: &str = "vg-play-bright-throw";
+const MAY_THROW: &str = "vg-play-may-throw";
 const SCOUT: &str = "vg-play-scout";
 
 const HEALTH: i32 = 20;
@@ -55,6 +56,7 @@ fn register() {
         def(7772107, THROW, "Field Spell", (0, 0)),
         def(7772108, SCOUT, "Trap", (0, 0)),
         def(7772109, BRIGHT_THROW, "Field Spell", (0, 0)),
+        def(7772110, MAY_THROW, "Field Spell", (0, 0)),
     ] {
         catalog.insert(card.id.clone(), card);
     }
@@ -95,6 +97,23 @@ fn register() {
         both(Script {
             static_flags: Some(StaticFlags {
                 replaces_plays: Some(bright),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        }),
+    );
+    // VG #196 since #10232: its player's choice (R10232002).
+    let offered: PlayReplacement = json_as(json!({
+        "defId": SCOUT,
+        "types": ["Unit", "Field Spell"],
+        "keywords": [{ "kind": "Stack" }, { "kind": "Flexible" }],
+        "optional": true,
+    }));
+    scripts.insert(
+        MAY_THROW.into(),
+        both(Script {
+            static_flags: Some(StaticFlags {
+                replaces_plays: Some(offered),
                 ..StaticFlags::default()
             }),
             ..Script::default()
@@ -250,5 +269,82 @@ mod r7772005_an_aura_replaces_its_controllers_plays_by_a_given_card {
             .find(|card| card.def_id == SCOUT)
             .expect("the play became the Scout");
         assert!(scout.radiant);
+    }
+}
+
+mod r10232002_an_optional_replacement_is_its_players_choice {
+    use super::*;
+
+    fn scouts(s: &Scenario) -> Vec<CardInstance> {
+        (1..=5)
+            .filter_map(|lane| s.backrow(P1, lane))
+            .filter(|card| card.def_id == SCOUT)
+            .collect()
+    }
+
+    fn swaps_of(s: &Scenario, id: &str) -> Vec<ActionBody> {
+        legal_actions(s.state(), P1)
+            .into_iter()
+            .filter(|action| {
+                matches!(action, ActionBody::Play { instance_id, face_down: Some(RevealAt::Replaced), .. } if instance_id == id)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r10232002_a_unit_may_be_played_as_itself_or_as_the_given_card_in_a_backrow_zone() {
+        let mut s = board("r10232002-a", "p1", json!([MAY_THROW]), json!([WALL, WALL]));
+        let ids: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+        s.play(ids[0].as_str(), json!({ "zone": 1 }));
+        assert_eq!(s.unit_at(P1, 1).def_id, WALL);
+        assert!(scouts(&s).is_empty());
+
+        let swaps = swaps_of(&s, &ids[1]);
+        assert!(!swaps.is_empty());
+        let mana = s.state().players[P1].mana.current;
+        s.act(swaps[0].clone(), P1, "the swap");
+        let made = scouts(&s);
+        assert_eq!(made.len(), 1);
+        assert!(made[0].granted_keywords.contains(&Keyword::Stack));
+        assert!(made[0].granted_keywords.contains(&Keyword::Flexible));
+        assert!(made[0].set_as.is_none(), "a Trap of its own, not a set Unit");
+        assert!(
+            s.state().players[P1].mana.current <= mana,
+            "the card's own price is paid"
+        );
+        let ActionBody::Play { zone: Some(zone), .. } = &swaps[0] else {
+            panic!("the swap names its zone");
+        };
+        assert_eq!(
+            s.backrow(P1, zone.lane).map(|card| card.def_id),
+            Some(SCOUT.to_string())
+        );
+    }
+
+    #[test]
+    fn r10232002_a_field_spell_too_never_a_spell_and_never_the_opponents() {
+        let s = board("r10232002-b", "p1", json!([MAY_THROW]), json!([PLOT, SPARK]));
+        assert!(!swaps_of(&s, &hand_card(&s, P1, PLOT)).is_empty());
+        assert!(swaps_of(&s, &hand_card(&s, P1, SPARK)).is_empty());
+        let s = board("r10232002-c", "p2", json!([MAY_THROW]), json!([WALL]));
+        assert!(!legal_actions(s.state(), P2).iter().any(|action| matches!(
+            action,
+            ActionBody::Play {
+                face_down: Some(_),
+                ..
+            }
+        )));
+    }
+
+    #[test]
+    fn r10232002_the_swap_is_refused_with_no_such_aura() {
+        let s = board("r10232002-d", "p1", json!([]), json!([WALL]));
+        let id = hand_card(&s, P1, WALL);
+        assert!(swaps_of(&s, &id).is_empty());
+        let swap: ActionBody = json_as(
+            json!({ "type": "play", "instanceId": id, "zone": { "row": "backrow", "lane": 1 }, "faceDown": "replaced" }),
+        );
+        let refused = reduce(s.state(), &Action::new(swap, P1, "swap-refused"));
+        assert!(refused.error.is_some());
     }
 }
