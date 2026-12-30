@@ -41,6 +41,7 @@ use crate::evaluate::{
     play_trigger_prices, prompt_activation_prices, quest_prices, root_cards_of, trap_prices, trigger_prices,
     turn_hook_prices,
 };
+use crate::jlards::{JLARDS_MIND, JlardsMind, JlardsPrices, buy_error};
 use crate::lethal::{find_lethal_reaching, trim_lethal};
 use crate::match_::replacements_for;
 use crate::mulligan::mulligan_keep_curved;
@@ -634,6 +635,7 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
         created_since: Some(CreatedSince::root(probe, seat)),
         held_effects,
         root_cards: root_cards_of(probe, seat),
+        jlards: JlardsPrices::root(probe, seat, 0.0, &JLARDS_MIND),
     }
 }
 
@@ -647,8 +649,22 @@ pub fn search_world(mut world: GameState, seat: PlayerId) -> GameState {
     world
 }
 
-/// Steps 1–7 on the redacted copy, `stats`'s other numbers in `scratch`; `pool_loss` is
-/// `decide_with_pool_loss`'s (R4188000).
+/// What a caller asks of a decision beside its budget and style.
+#[derive(Clone, Copy, Debug)]
+struct Asked {
+    /// `decide_with_pool_loss`'s (R4188000).
+    pool_loss: Option<i32>,
+    /// `decide_jlards_mind`'s.
+    mind: JlardsMind,
+}
+
+/// What `decide` asks.
+const ASKED: Asked = Asked {
+    pool_loss: None,
+    mind: JLARDS_MIND,
+};
+
+/// Steps 1–7 on the redacted copy, `stats`'s other numbers in `scratch`.
 fn plan(
     state: &GameState,
     seat: PlayerId,
@@ -656,7 +672,7 @@ fn plan(
     options: &mut AiOptions,
     counter: &dyn NodeCounter,
     scratch: &mut Scratch,
-    pool_loss: Option<i32>,
+    asked: Asked,
 ) -> Plan {
     let budget = options.budget;
     let wrap_up = options.wrap_up;
@@ -712,7 +728,8 @@ fn plan(
     // rest, with what the probes leave of the slice; R4188000: with the pool's coming loss.
     let pricing = create_sub_counter(counter, scaled.nodes / AI_PRICING_SHARE_DIVISOR);
     let prices = Prices {
-        pool_loss: pool_loss.map(|loss| (seat, loss)),
+        pool_loss: asked.pool_loss.map(|loss| (seat, loss)),
+        jlards: JlardsPrices::root(&probe, seat, buy_error(style), &asked.mind),
         ..decision_prices(&probe, seat, &pricing)
     };
 
@@ -1153,7 +1170,19 @@ pub fn decide_styled(
     options: &mut AiOptions,
     style: &AiStyle,
 ) -> Option<Decision> {
-    decide_in(state, seat, options, style, None)
+    decide_in(state, seat, options, style, ASKED)
+}
+
+/// `decide_styled` for a seat of Jlore Jlards with its own plan and weights.
+pub(crate) fn decide_jlards_mind(
+    state: &GameState,
+    seat: PlayerId,
+    options: &mut AiOptions,
+    style: &AiStyle,
+    mind: JlardsMind,
+) -> Option<Decision> {
+    let asked = Asked { mind, ..ASKED };
+    decide_in(state, seat, options, style, asked)
 }
 
 /// R4188000: `decide` for a Duos seat, its threat judged against its life less `pool_loss`
@@ -1164,18 +1193,22 @@ pub fn decide_with_pool_loss(
     options: &mut AiOptions,
     pool_loss: i32,
 ) -> Option<Decision> {
-    decide_in(state, seat, options, &AI_STYLE_EXACT, Some(pool_loss))
+    let asked = Asked {
+        pool_loss: Some(pool_loss),
+        ..ASKED
+    };
+    decide_in(state, seat, options, &AI_STYLE_EXACT, asked)
 }
 
-/// `decide_styled`, with the pool's coming loss `plan` prices the decision with (R4188000).
+/// `decide_styled`, with what else its caller asks.
 fn decide_in(
     state: &GameState,
     seat: PlayerId,
     options: &mut AiOptions,
     style: &AiStyle,
-    pool_loss: Option<i32>,
+    asked: Asked,
 ) -> Option<Decision> {
-    decide_checked(state, seat, options, style, pool_loss, || ai_to_act(state, seat))
+    decide_checked(state, seat, options, style, asked, || ai_to_act(state, seat))
 }
 
 /// `decide_in` with its to-act check passed in, the seam a panicking check is tested through.
@@ -1184,7 +1217,7 @@ fn decide_checked(
     seat: PlayerId,
     options: &mut AiOptions,
     style: &AiStyle,
-    pool_loss: Option<i32>,
+    asked: Asked,
     to_act: impl FnOnce() -> bool,
 ) -> Option<Decision> {
     let budget = options.budget;
@@ -1217,7 +1250,7 @@ fn decide_checked(
     let mut scratch = Scratch::default();
 
     let outcome = catch_unwind(AssertUnwindSafe(|| {
-        plan(state, seat, style, options, &counter, &mut scratch, pool_loss)
+        plan(state, seat, style, options, &counter, &mut scratch, asked)
     }));
 
     let stats = |counter: &CountingNodeCounter, score: f64, stopped_by: Option<StoppedBy>| SearchStats {
@@ -1586,7 +1619,7 @@ mod tests {
             &mut options,
             &counter,
             &mut scratch,
-            None,
+            ASKED,
         );
         let decision = Decision {
             action: planned.action,
@@ -2125,7 +2158,7 @@ mod tests {
         let scenario = board(false);
         let mut options = AiOptions::with_budget(Rng::new("decide-7793", 0), AI_BUDGET);
         let cursor = options.rng.cursor();
-        let decision = decide_checked(scenario.state(), AI, &mut options, &AI_STYLE_EXACT, None, || {
+        let decision = decide_checked(scenario.state(), AI, &mut options, &AI_STYLE_EXACT, ASKED, || {
             panic!("to-act invariant")
         })
         .expect("a counted fallback, not None");
@@ -2144,7 +2177,7 @@ mod tests {
         assert_eq!(decision.first_sim_panic.as_deref(), Some("to-act invariant"));
         assert_eq!(options.rng.cursor(), cursor);
 
-        let not_to_act = decide_checked(scenario.state(), AI, &mut options, &AI_STYLE_EXACT, None, || {
+        let not_to_act = decide_checked(scenario.state(), AI, &mut options, &AI_STYLE_EXACT, ASKED, || {
             false
         });
         assert_eq!(not_to_act, None);

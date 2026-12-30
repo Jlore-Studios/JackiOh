@@ -884,6 +884,15 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             "{attacker}'s attack was canceled",
             vec![p("attacker", target(attacker_id))],
         ),
+        // §19: Jlore Jlards' mana has no maximum.
+        GameEvent::ManaChanged { player, current, .. } if view.jlards.is_some() => {
+            let mana = vec![p("seat", seat(*player)), p("current", *current)];
+            if names.is_you(*player) {
+                s("{seat} have {current} mana", mana)
+            } else {
+                s("{seat} has {current} mana", mana)
+            }
+        }
         GameEvent::ManaChanged { player, current, max } => {
             let mana = vec![p("seat", seat(*player)), p("current", *current), p("max", *max)];
             if names.is_you(*player) {

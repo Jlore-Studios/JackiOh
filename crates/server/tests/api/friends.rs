@@ -13,7 +13,7 @@ use crate::support::common::{
     duos_match, millis, record_store_calls, seeded, start_live_match,
 };
 use crate::support::deps::{TEST_CATALOG_VERSION, call, empty_test_app, json_request, live_app, send};
-use crate::support::store::{Account, account, advance, befriend, fake, q, uuid};
+use crate::support::store::{Account, account, advance, befriend, fake, fake_lock, q, uuid};
 
 const MINUTE_MS: u64 = 60_000;
 const HOUR_MS: u64 = 3_600_000;
@@ -119,6 +119,28 @@ mod b43_a_request_by_name_and_tag {
         }
         assert_eq!(len(&lists(&app, &ada).await["outgoing"]), 0);
         assert_eq!(len(&lists(&app, &bea).await["incoming"]), 0);
+    }
+
+    #[tokio::test]
+    async fn r10222006_a_handle_finds_a_player_of_the_login_before_a_bare_name_picked_here() {
+        for (typed, found) in
+            [("max", "moved"), ("@MAX", "moved"), ("Max @max", "moved"), ("max#1", "tagged"), ("old", "old")]
+        {
+            let (app, [ada]) = app_with_accounts(["Ada"]).await;
+            for (id, username, tag) in [
+                ("moved", "Max @max", None),
+                ("bare", "Max", None),
+                ("tagged", "Max", Some(1)),
+                ("old", "Old", None),
+            ] {
+                fake_lock(&app)
+                    .await
+                    .seed_profile(json!({ "id": id, "username": username, "usernameTag": tag }));
+            }
+            let (status, body) = request(&app, &ada, typed).await;
+            assert_eq!(status, 201, "{typed}: {body}");
+            assert_eq!(lists(&app, &ada).await["outgoing"][0]["to"]["profileId"], found, "{typed}");
+        }
     }
 
     #[tokio::test]

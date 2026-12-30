@@ -1264,6 +1264,8 @@ pub fn recorded_start(input: &FoldArgs) -> GameState {
         deck_sets: input.deck_sets.clone(),
         // R6369000: or its pools prefer no format.
         format: input.format,
+        // R10376000: or the fold asks Jlore Jlards' seats for the decks they never bring.
+        jlards: input.jlards,
         ..Default::default()
     })
 }

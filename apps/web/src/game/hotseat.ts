@@ -21,6 +21,8 @@ export type HotseatOptions = {
   catalog?: CardDefs;
   /** R180: E2E `/dev/hotseat` fixture handicaps cover R315 fatigue and R316 full libraries; the engine validates them (R184). */
   handicaps?: CreateGameArgs["handicaps"];
+  /** Makes the game Jlore Jlards (`/dev/jlards`). */
+  jlards?: CreateGameArgs["jlards"];
   nonce?: (n: number) => string;
 };
 
@@ -64,6 +66,7 @@ export function createHotseat(options: HotseatOptions): HotseatSession {
     decks: options.decks,
     ...(options.catalog === undefined ? {} : { catalog: options.catalog }),
     ...(options.handicaps === undefined ? {} : { handicaps: options.handicaps }),
+    ...(options.jlards === undefined ? {} : { jlards: options.jlards }),
   });
   const begun = engine.beginGame(created);
   if (begun.error !== undefined) {
