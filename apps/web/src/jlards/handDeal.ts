@@ -58,7 +58,7 @@ function castChipAt(events: readonly GameEvent[], at: number, view: PlayerView):
     if (event === undefined) return null;
     if (event.type === "cardResolved") {
       if (cast === null || event.player !== drawn.player) return null;
-      const face = { defId: cast.defId, radiant: cast.radiant === true };
+      const face = { defId: cast.defId, radiant: event.radiant === true };
       const length = i - at + 1;
       if (valor !== 0) return { length, glory, chip: { kind: "valor", ...face, amount: valor } };
       return mana === null ? null : { length, glory, chip: { kind: "mana", ...face, amount: mana - manaBefore(events, at, view, drawn.player) } };
