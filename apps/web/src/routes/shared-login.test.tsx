@@ -272,7 +272,7 @@ describe("the rest of the site", () => {
     writeSession({ accessToken: TOKEN });
     answers["/api/codes/status"] = { body: { redemptionEnabled: true, retryAfterMs: 0 } };
     answers["/api/jlore/address"] = { body: { emailVerified: false } };
-    await show(paths.invite, <InviteRoute token={TOKEN} me={ME} />);
+    await show(paths.invite, <InviteRoute account={{ token: TOKEN, me: ME }} />);
     expect(screen.getByTestId(inviteTestid.jlore).getAttribute("href")).toBe(`${LOGIN}/account?site=jackioh`);
     expect(screen.queryByTestId(changeEmailTestid.root)).toBeNull();
     fireEvent.click(screen.getByTestId(inviteTestid.checkAgain));
