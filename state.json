@@ -6847,7 +6847,7 @@
     "10205": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "be9e39914ab22a7d9ae1126af3eccfb23c37438e",
       "ci_fixes": 1,
@@ -6872,103 +6872,12 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-30T05:04:02Z",
+      "feedback_since": "2026-12-30T06:41:47Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9670,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "Battlegrounds' 'Start of shop' and 'End of shop' are written \u30bf\u30fc\u30f3\u958b\u59cb\u6642 and \u30bf\u30fc\u30f3\u7d42\u4e86\u6642, the glossary's words for 'Start of turn' and 'End of turn', so two different triggers read the same. This covers the two bare labels, every 'Start of shop: \u2026' / 'End of shop: \u2026' line (6059-6301) and the two 'Your Start of combat and End of shop effects trigger \u2026' lines (6233-6234).",
-          "evidence": "The glossary in docs/i18n.md gives 'Start of turn:' => \u30bf\u30fc\u30f3\u958b\u59cb\u6642\uff1a and 'End of turn:' => \u30bf\u30fc\u30f3\u7d42\u4e86\u6642\uff1a. zh-CN says \u5546\u5e97\u5f00\u59cb\u65f6/\u5546\u5e97\u7ed3\u675f\u65f6, es 'Al inicio/Al final de la tienda', ko \uc0c1\uc810 \uc2dc\uc791 \uc2dc/\uc0c1\uc810 \uc885\ub8cc \uc2dc. The same file's lines 5729-5730 already say \u5e97\u304c\u958b\u304f\u3068\u304d / \u5e97\u304c\u9589\u307e\u308b\u3068\u304d. No recorded decision covers it. Fix: \u5e97\u306e\u958b\u59cb\u6642 / \u5e97\u306e\u7d42\u4e86\u6642 on every such key.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:6316"
-        },
-        {
-          "claim": "'Put one of your Units in the shop, then Discover a Unit from the shop of the same tier or lower.' says the limit is the shop's tier (\u305d\u306e\u5e97\u306e\u968e\u7d1a\u4ee5\u4e0b); it is the tier of the Unit put in.",
-          "evidence": "crates/run/src/battlegrounds/shop.rs, fn trade: `tier` is read from the traded card's unit and passed to traded_for. zh-CN: \u4e0d\u9ad8\u4e8e\u5176\u7b49\u9636\u7684\u5355\u4f4d. Fix: \u81ea\u5206\u306e\u30e6\u30cb\u30c3\u30c81\u4f53\u3092\u5e97\u306b\u7f6e\u304d\u3001\u5e97\u304b\u3089\u305d\u306e\u30e6\u30cb\u30c3\u30c8\u306e\u968e\u7d1a\u4ee5\u4e0b\u306e\u30e6\u30cb\u30c3\u30c8\u3092\u767a\u898b\u3059\u308b.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:6339"
-        },
-        {
-          "claim": "'Goes face down in your backrow for your next fight, even if nothing sets it off' is written \u4f55\u3082\u767a\u52d5\u3055\u305b\u306a\u304f\u3066\u3082, which says 'even if it triggers nothing', reversing who triggers whom.",
-          "evidence": "zh-CN: \u5373\u4f7f\u6ca1\u6709\u89e6\u53d1 (even if it was not triggered). Fix: \u6b21\u306e\u6226\u95d8\u306e\u305f\u3081\u306b\u5f8c\u5217\u306b\u88cf\u5411\u304d\u3067\u7f6e\u304f\u3002\u767a\u52d5\u3057\u306a\u304b\u3063\u305f\u5834\u5408\u3067\u3082\u6b21\u306e\u6226\u95d8\u9650\u308a.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:5745"
-        },
-        {
-          "claim": "'They keep at least 1 Health' is written \u4f53\u529b\u306f1\u6b8b\u308b, which says exactly 1 Health is left; the same error is in the \u22126/\u22126 line at 6128.",
-          "evidence": "The Japanese has no word for 'at least', so a 10-Health Unit given \u22123 would read as left with 1. Fix: \u4f53\u529b\u306f\u6700\u4f4e\u3067\u30821\u6b8b\u308b\u3002 in both.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:6127"
-        },
-        {
-          "claim": "'Stats' is \u7d71\u8a08 (statistics), but the key labels a card's Attack and Health in the patch notes. The same wrong sense is in the shared sentence 'Stats' in crates/cards/languages/ja.yaml and its exported ja.json.",
-          "evidence": "apps/web/src/patches/diff.ts:106 has \"base.stats\": \"Stats\". docs/i18n.md warns of exactly this: \"'Stats' (\u7edf\u8ba1) is a card's Attack and Health in the patch notes\". Its sibling 'Radiant stats' in the same file is \u30ec\u30c7\u30a3\u30a2\u30f3\u30c8\u30b9\u30c6\u30fc\u30bf\u30b9. Fix: \u30b9\u30c6\u30fc\u30bf\u30b9 in both files.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:1017"
-        },
-        {
-          "claim": "One card has two names: Contraption is \u30b3\u30f3\u30c8\u30e9\u30d7\u30b7\u30e7\u30f3 in the two 'Discover a Spell' prompts (4865-4866) and \u30ab\u30e9\u30af\u30ea\u88c5\u7f6e in its other three (4863, 4864, 4867).",
-          "evidence": "Read at ja.json:4863-4867. The issue requires one Japanese term per English term everywhere. Fix: \u30ab\u30e9\u30af\u30ea\u88c5\u7f6e\uff1a\u546a\u6587\u3092\u767a\u898b\u3059\u308b and \u30ab\u30e9\u30af\u30ea\u88c5\u7f6e\uff1a\u30ec\u30c7\u30a3\u30a2\u30f3\u30c8\u546a\u6587\u3092\u767a\u898b\u3059\u308b, and add \u30b3\u30f3\u30c8\u30e9\u30d7\u30b7\u30e7\u30f3 to the `settled` list in i18n.test.ts.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:4865"
-        },
-        {
-          "claim": "'Set it as a Scout Trap' calls the card \u30b9\u30ab\u30a6\u30c8\u7f60, but its name is \u30b9\u30ab\u30a6\u30c8\u30c8\u30e9\u30c3\u30d7, and the line ends in a \u3002 that its sibling options lack.",
-          "evidence": "ja.yaml names vainglorious-114 \u30b9\u30ab\u30a6\u30c8\u30c8\u30e9\u30c3\u30d7, as does ja.json:4892. apps/web/src/game/Prompt.tsx puts both on one choice card: title t('Scout Trap'), text t('Set it as a Scout Trap'). The new one-name test compares only keys that are exactly a card's name, so it passes. Fix: \u30b9\u30ab\u30a6\u30c8\u30c8\u30e9\u30c3\u30d7\u3068\u3057\u3066\u30bb\u30c3\u30c8\u3059\u308b.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:48"
-        },
-        {
-          "claim": "'Daily game' is \u30c7\u30a4\u30ea\u30fc\u5bfe\u6226 in five lines (5146, 5151, 5152, 5155, 5161) and \u30c7\u30a4\u30ea\u30fc\u8a66\u5408 on every other screen.",
-          "evidence": "ja.json:4323-4329, 4343-4344, 4418-4424, 4765, 4807 and 4812 all say \u30c7\u30a4\u30ea\u30fc\u8a66\u5408. Fix: \u30c7\u30a4\u30ea\u30fc\u8a66\u5408 in the five, and add \u30c7\u30a4\u30ea\u30fc\u5bfe\u6226 to the `settled` test list.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:5146"
-        },
-        {
-          "claim": "The three 'you also win while \u2026' lines (3804-3806) drop 'also', so they read as the win condition itself rather than an extra one, and 3806 reads as one sum of Attack plus Health.",
-          "evidence": "All three end \u2026\u5341\u5206\u306a\u3089\u52dd\u5229\u3057\u307e\u3059, while zh-CN (\u4f60\u4e5f\u83b7\u80dc), es (tambi\u00e9n ganas) and ko all keep 'also'. ja.yaml's own line for the goal says \u653b\u6483\u529b\u306e\u5408\u8a08\u304c\u2026\u304b\u3064\u4f53\u529b\u306e\u5408\u8a08\u304c\u2026. Fix: \u2026\u5834\u5408\u306b\u3082\u52dd\u5229\u3057\u307e\u3059 in all three, with \u653b\u6483\u529b\u306e\u5408\u8a08\u3068\u4f53\u529b\u306e\u5408\u8a08\u304c\u305d\u308c\u305e\u308c\u5341\u5206\u306b\u3042\u308b in 3806.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:3806"
-        },
-        {
-          "claim": "'They're playing a game right now.' is word for word the same Japanese as 'You're playing a game right now.' (5371), so a refused challenge tells players that they are the one in a game.",
-          "evidence": "Both are \u305f\u3060\u3044\u307e\u5bfe\u6226\u4e2d\u3067\u3059\u3002. crates/server/src/social/challenges.rs:93 and puzzles/battles.rs:858 send the first about the other player, battles.rs:932 the second about the caller. Fix 5120: \u76f8\u624b\u306f\u305f\u3060\u3044\u307e\u5bfe\u6226\u4e2d\u3067\u3059\u3002",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:5120"
-        },
-        {
-          "claim": "'taken down {n} of the {m} times you faced it' reads as the reader being beaten {n} times: {m}\u56de\u51fa\u4f1a\u3044\u3001{n}\u56de\u5012\u3055\u308c\u305f.",
-          "evidence": "The subject of \u51fa\u4f1a\u3044 is the player, so the passive \u5012\u3055\u308c\u305f attaches to the player too; the English counts how often the opponent's card was taken down. Fix: {m}\u56de\u51fa\u4f1a\u3044\u3001{n}\u56de\u5012\u3057\u305f.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:3416"
-        },
-        {
-          "claim": "'Each card on your field, in your hand and in your deck \u2026' drops 'your' here and at 2098, so the chance to become Radiant seems to cover both players' cards.",
-          "evidence": "Both lines open \u5834\u30fb\u624b\u672d\u30fb\u30c7\u30c3\u30ad\u306e\u5404\u30ab\u30fc\u30c9\u306f with no owner. Fix: \u81ea\u5206\u306e\u5834\u30fb\u624b\u672d\u30fb\u30c7\u30c3\u30ad\u306e\u5404\u30ab\u30fc\u30c9\u306f\u2026.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:2094"
-        },
-        {
-          "claim": "Pattern Recognition's prompts misstate the choice: 'exile another' is \u3082\u30461\u679a\u9664\u5916\u3059\u308b (exile one more) and 4729 'add copies of two' is 2\u3064\u306e\u30b3\u30d4\u30fc (two copies).",
-          "evidence": "ko has \ub2e4\ub978 \ud55c \uc7a5 (a different one) for the first. The second does not say one copy of each of two cards. Fix: \u30d1\u30bf\u30fc\u30f3\u8a8d\u8b58\uff1a\u5225\u306e1\u679a\u3092\u9664\u5916\u3059\u308b and \u30d1\u30bf\u30fc\u30f3\u8a8d\u8b58\uff1a\u30ab\u30fc\u30c92\u679a\u3092\u9078\u3073\u3001\u305d\u308c\u305e\u308c\u306e\u30b3\u30d4\u30fc\u3092\u624b\u672d\u306b\u52a0\u3048\u308b.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:4727"
-        },
-        {
-          "claim": "Several lines are ungrammatical where a player would see it, starting with the invite screen, which reads \u30b3\u30fc\u30c9\u4e0d\u8981\u306eAI\u3068\u5bfe\u6226\u3059\u308b\u3092\u304a\u697d\u3057\u307f\u304f\u3060\u3055\u3044.",
-          "evidence": "routes/invite.tsx puts 'play against the AI' (AI\u3068\u5bfe\u6226\u3059\u308b) into {play}\u3092\u304a\u697d\u3057\u307f\u304f\u3060\u3055\u3044; fix: AI\u3068\u306e\u5bfe\u6226. Also 1829 and 4886 \u5404\u81ea\u5206\u306e\u30bf\u30fc\u30f3 (\u81ea\u5206\u306e\u5404\u30bf\u30fc\u30f3); 4931 \u4e88\u9078\u3068\u30dc\u30c3\u30c8\u30a2\u30ea\u30fc\u30ca\u3092\u2026\u5bfe\u6226\u3059\u308b (\u3067); 3593 {lanes}\u306e\u30ec\u30fc\u30f3 has no counter ({lanes}\u3064\u306e); 3735 \u7834\u58ca\u30fb\u30c0\u30e1\u30fc\u30b8\u3059\u308b; 3959-3960 \u53d6\u308a\u51fa\u305b\u308b\u305d\u306e\u30ab\u30fc\u30c9\u304c\u3042\u308a\u307e\u305b\u3093; 5078 \u6575\u3092\u6c88\u9ed9\u3057 (\u6c88\u9ed9\u3055\u305b); 5409 \u7d42\u3048\u308b\u3054\u3068\u6b21\u304c (\u3054\u3068\u306b); 5851 \u5e2d\u3092\u6253\u3061\u307e\u3059 (\u4ee3\u308f\u308a\u306b\u30d7\u30ec\u30a4\u3057\u307e\u3059); 5912 \u5148\u306b\u3044\u308b\u30ed\u30d3\u30fc (\u5148\u306b\u3001\u4eca\u3044\u308b\u30ed\u30d3\u30fc); 1025 #{position}\u4f4d marks the rank twice.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/ja.json:1001"
-        },
-        {
-          "claim": "The first 'Done when' box is not met on this head: 11 interface sentences have no Japanese and 5 leftover keys remain, though the report says 0 missing and 0 leftover.",
-          "evidence": "Comparing the key sets of zh-CN.json (6348) and ja.json (6342) at 6e55fe138. Missing: 'Kwzka would Allure this if you played it now', \"Jlockeed's Spacerace Propaganda\", 'Your Starship has +{attack}/+{health}.', 'Give a Unit +1/+1 and Starship Piece.' and seven more Battlegrounds lines. Leftover: 'End of shop: Give your other Plagiarized Units +1/+1.', the two Reborn +2/+2 and +4/+4 lines and the two Beasts +2/+1 and +4/+2 lines. The likely source is the last merge of main. Translate the 11, run `cargo jackioh translations --lang ja --prune`, then rerun the count.",
-          "severity": "blocking",
-          "where": "task"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "merge_owner": "muse-3",
       "pending_request": false,
@@ -6978,14 +6887,14 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "medium",
+      "round_tier": "strong",
       "run_id": "52696733573",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-30T06:41:47Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "muse",
