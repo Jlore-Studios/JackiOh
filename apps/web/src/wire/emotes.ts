@@ -92,8 +92,24 @@ export function handHolds(hand: readonly EmoteId[], emote: EmoteId): boolean {
 
 // Hero portraits (R641).
 
-/** A saved deck's `null` portrait reads as the default `vanilla` (R641). */
-export const PORTRAIT_IDS = ["vanilla", "gary", "timmy", "dfender", "felinors", "shredder"] as const;
+/** R10040001: the portraits a random deal draws from, the first six; the ones added after them are never dealt. */
+export const DEALT_PORTRAIT_IDS = ["vanilla", "gary", "timmy", "dfender", "felinors", "shredder"] as const;
+/** A saved deck's `null` portrait is the account's favorite, else `vanilla` (R641, R10040000). */
+export const PORTRAIT_IDS = [
+  ...DEALT_PORTRAIT_IDS,
+  "silas",
+  "zoomerbin",
+  "drakebreeder",
+  "jazakus",
+  "jlease",
+  "pancake",
+  "zephrys",
+  "freshjack",
+  "yates",
+  "wagtoggle",
+  "ky",
+  "yile",
+] as const;
 export type PortraitId = (typeof PORTRAIT_IDS)[number];
 
 export const DEFAULT_PORTRAIT: PortraitId = "vanilla";
@@ -106,7 +122,7 @@ export function portraitOrDefault(portrait: string | null | undefined): Portrait
   return isPortraitId(portrait) ? portrait : DEFAULT_PORTRAIT;
 }
 
-/** Launch roster: catalog lookup is by card name, never number; `flavour` guides `emote-<id>`'s voice and lines (`card-text.yaml`). */
+/** The roster: catalog lookup is by card name, never number; `flavour` guides `emote-<id>`'s voice and lines (`card-text.yaml`). */
 export const PORTRAITS: Record<PortraitId, { cardName: string; flavour: string }> = {
   vanilla: { cardName: "Mr. Vanilla", flavour: "Flat, polite, unbothered" },
   gary: { cardName: "Gary the Gambler", flavour: "Fast-talking card sharp" },
@@ -114,11 +130,23 @@ export const PORTRAITS: Record<PortraitId, { cardName: string; flavour: string }
   dfender: { cardName: "Big D-fender", flavour: "Low, steady bodyguard" },
   felinors: { cardName: "Duplicating Felinors", flavour: "Two cats talking at once" },
   shredder: { cardName: "Jlockeed Shredder-10", flavour: "Robot, all caps" },
+  silas: { cardName: "Silly Silas", flavour: "Lanky dancer, always spinning" },
+  zoomerbin: { cardName: "Zoomerbin Oomen", flavour: "All slang, no cap" },
+  drakebreeder: { cardName: "Drake Breeder", flavour: "Warm farmhand with a hatchery" },
+  jazakus: { cardName: "Jazakus", flavour: "Courtly brewer, dubious bottles" },
+  jlease: { cardName: "J-lease J-Jungle EX-plorer", flavour: "Breathless explorer" },
+  pancake: { cardName: "The Mother Pancake", flavour: "Diner mother, sweet and firm" },
+  zephrys: { cardName: "Zephrys", flavour: "A genie choosing his words" },
+  freshjack: { cardName: "xxFreshJack", flavour: "Streamer talking to chat" },
+  yates: { cardName: "Yates", flavour: "A low growl, never hurried" },
+  wagtoggle: { cardName: "King Wagtoggle", flavour: "A candle king, shrill and proud" },
+  ky: { cardName: "KY's Private Tutor", flavour: "Dry, exact, disappointed" },
+  yile: { cardName: "Yile, Acceleration Supremacist", flavour: "Clipped, already leaving" },
 };
 
 export function pickPortrait(rng: () => number): PortraitId {
-  const index = Math.min(PORTRAIT_IDS.length - 1, Math.floor(rng() * PORTRAIT_IDS.length));
-  return PORTRAIT_IDS[index] ?? DEFAULT_PORTRAIT;
+  const index = Math.min(DEALT_PORTRAIT_IDS.length - 1, Math.floor(rng() * DEALT_PORTRAIT_IDS.length));
+  return DEALT_PORTRAIT_IDS[index] ?? DEFAULT_PORTRAIT;
 }
 
 // Shared client/server rate limit (R643).

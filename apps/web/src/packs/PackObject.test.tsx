@@ -230,7 +230,7 @@ function keyframeProperties(sheet: string): Map<string, string[]> {
 const ANIMATED = new Set(["transform", "opacity", "animation-timing-function"]);
 
 describe("#1663 the pack's stylesheets", () => {
-  for (const name of ["pack-object.css", "packs.css"]) {
+  for (const name of ["pack-object.css", "packs.css", "altar.css"]) {
     it(`${name}: every @keyframes animates only transform and opacity`, () => {
       const keyframes = keyframeProperties(readSheet(name));
       expect(keyframes.size, `${name} has keyframes`).toBeGreaterThan(0);

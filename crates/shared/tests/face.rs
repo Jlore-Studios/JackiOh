@@ -719,9 +719,9 @@ fn r3134001_the_faces_the_balance_pass_put_over_the_limit_clamp() {
     assert!(written("core-065", true));
     assert_eq!(short_form_of("core-065", false), None);
     assert_eq!(short_form_of("meditative-081", false), None);
-    // R5038000: Core #89's base face fits whole; R9388000: its Radiant face prints written words.
+    // R5038000: Core #89's base face fits whole, and since issue #10232 (R10232006) its Radiant face too.
     assert_eq!(short_form_of("core-089", false), None);
-    assert!(written("core-089", true));
+    assert_eq!(short_form_of("core-089", true), None);
     assert_eq!(short_form_of("meditative-009", true), None);
     assert_eq!(short_form_of("meditative-009", false), None);
     assert!(written("classic-028", false));
@@ -1220,25 +1220,30 @@ fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
     }
 }
 
-/// R9388000: "non-Token" puts Corpse Eater's Radiant face over the limit, so it prints written words in either
-/// language that keep the whole trigger line; its base face prints its whole text.
+/// R9388000, R10232006: Core #89 feeds on a friendly Token too, so neither face says "non-Token", and without its
+/// attack line both print their whole trigger line, no written words.
 #[test]
-fn r9388000_corpse_eaters_radiant_face_prints_written_words_that_keep_its_trigger() {
-    for (locale, trigger) in [
+fn r9388000_r10232006_corpse_eaters_faces_print_their_whole_trigger_and_no_non_token() {
+    for (locale, trigger, skips) in [
         (
             Locale::En,
-            "While this is in your hand: When a non-Token Unit dies, gain 2 times its Attack and Health.",
+            "While this is in your hand: When a friendly Unit dies, gain 2 times its Attack and Health.",
+            "non-Token",
         ),
-        (Locale::ZhCn, "当这张牌在你的手牌中时：当一个非衍生物单位死亡时，这张牌获得其2倍的攻击力和生命值。"),
+        (
+            Locale::ZhCn,
+            "当这张牌在你的手牌中时：当一个友方单位死亡时，这张牌获得其2倍的攻击力和生命值。",
+            "非衍生物",
+        ),
     ] {
-        let radiant = printed("core-089", true, locale);
-        assert!(radiant.has_short_form && !radiant.clamp, "{locale:?}");
-        let short = radiant.short.expect("written words").full;
-        assert!(short.lines().any(|line| line == trigger), "{locale:?}: {short:?}");
-        assert!(radiant.text.full.lines().any(|line| line == trigger), "{locale:?}: {}", radiant.text.full);
-
-        let base = printed("core-089", false, locale);
-        assert!(!base.has_short_form && !base.clamp, "{locale:?}");
+        for radiant in [false, true] {
+            let face = printed("core-089", radiant, locale);
+            assert!(!face.has_short_form && !face.clamp, "{locale:?} {radiant}");
+            assert!(!face.text.full.contains(skips), "{locale:?} {radiant}: {}", face.text.full);
+            if radiant {
+                assert!(face.text.full.lines().any(|line| line == trigger), "{locale:?}: {}", face.text.full);
+            }
+        }
     }
 }
 

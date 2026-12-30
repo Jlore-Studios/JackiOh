@@ -2,16 +2,19 @@
 
 use jackioh_engine::wire::{KeywordKind, has_keyword};
 
-use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
+use super::content::{
+    BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger, copies_to_fuse,
+};
 use super::grow::held_at;
 use super::rules::{
-    Source, Stream, Table, aims_at_the_shop, backrow_radiant, card_mut, card_of, fielded_of, gain_keyword,
-    keywords_of, lane_of, targets_of, traded_for, tribes_of,
+    Place, Source, Stream, Table, aims_at_the_shop, backrow_full, backrow_radiant, card_mut, card_of,
+    fielded_of, gain_keyword, is_flexible, keywords_of, place_of, standing, targets_of, traded_for,
+    tribes_of,
 };
 use super::{BgCard, BgFind, BgFindTo, BgSeat, BgSeen, BgShop, BgWorn};
 use crate::config::{
-    BG_BACKROW_SLOTS, BG_FIND_OPTIONS, BG_FUSE_COPIES, BG_HAND_MAX, BG_LANES, BG_RADIANT_FACTOR,
-    BG_REFRESH_PRICE, BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
+    BG_BACKROW_SLOTS, BG_BACKROW_UNITS, BG_FIND_OPTIONS, BG_HAND_MAX, BG_RADIANT_FACTOR, BG_REFRESH_PRICE,
+    BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
 };
 
 /// What everything `own` has changes: `lasting`, then its backrow's from the left.
@@ -167,26 +170,11 @@ pub(super) fn sale_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> i32 {
 }
 
 /// The copies `own` holds that a set is made of, the board's first.
-fn fusible<'s>(content: &BgContent, own: &'s BgSeat) -> Vec<&'s BgCard> {
-    own.board
-        .iter()
-        .flatten()
+fn fusible<'s>(content: &'s BgContent, own: &'s BgSeat) -> Vec<&'s BgCard> {
+    standing(content, own)
         .chain(&own.hand)
         .filter(|card| !card.radiant && content.units.contains_key(&card.id))
         .collect()
-}
-
-/// How many copies of Unit `id` make a Radiant one for `own`.
-fn copies_to_fuse(content: &BgContent, own: &BgSeat, id: &str) -> usize {
-    let tier = content.units.get(id).map_or(0, |unit| unit.tier);
-    passives(content, own)
-        .iter()
-        .filter_map(|passive| match passive {
-            BgPassive::FuseFrom { copies, tier_max } if tier <= *tier_max => Some(*copies),
-            _ => None,
-        })
-        .min()
-        .unwrap_or(BG_FUSE_COPIES)
 }
 
 /// R9260000: whether `card`, bought, would be the last copy of a set.
@@ -195,9 +183,10 @@ pub(super) fn completes_set(content: &BgContent, own: &BgSeat, card: &BgCard) ->
         .iter()
         .filter(|held| held.id == card.id)
         .count();
+    let tier = content.units.get(&card.id).map_or(0, |unit| unit.tier);
     !card.radiant
         && content.units.contains_key(&card.id)
-        && held + 1 >= copies_to_fuse(content, own, &card.id)
+        && held + 1 >= copies_to_fuse(&passives(content, own), tier)
 }
 
 /// The backrow slots open at `tier`.
@@ -208,7 +197,11 @@ pub(super) fn slots_at(tier: i32) -> usize {
 /// Whether `own` may put this backrow card on `slot` (0-based), or why not.
 pub(super) fn slot_refusal(content: &BgContent, own: &BgSeat, card: &BgCard, slot: usize) -> Option<String> {
     if slot >= slots_at(own.tier) {
-        return Some("That backrow slot opens at a higher tavern tier.".into());
+        return Some(CLOSED_SLOT.into());
+    }
+    let on_it = own.backrow[slot].as_ref();
+    if on_it.is_some_and(|held| content.units.contains_key(&held.id)) {
+        return Some("A Unit stands there: move it first.".into());
     }
     let entry = content.backrow.get(&card.id)?;
     let twin = own.backrow.iter().enumerate().any(|(at, held)| {
@@ -230,9 +223,7 @@ pub(super) fn is_equip(content: &BgContent, card: &BgCard) -> bool {
 /// R9252000: the Units a card in hand may join, `None` when it has no Equip.
 pub(super) fn hosts_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> Option<Vec<u32>> {
     is_equip(content, card).then(|| {
-        own.board
-            .iter()
-            .flatten()
+        standing(content, own)
             .filter(|host| join_refusal(content, card, host).is_none())
             .map(|host| host.uid)
             .collect()
@@ -251,6 +242,36 @@ fn join_refusal(content: &BgContent, card: &BgCard, host: &BgCard) -> Option<&'s
 }
 
 const NO_CARD: &str = "That card is not there anymore.";
+const NO_LANE: &str = "There is no such lane.";
+const CLOSED_SLOT: &str = "That backrow slot opens at a higher tavern tier.";
+
+/// R9948000: why the Unit `card` cannot stand on `to`, whatever is there now but for how many Units stand behind.
+fn stand_refusal(content: &BgContent, own: &BgSeat, card: &BgCard, to: Place) -> Option<&'static str> {
+    if !to.behind {
+        None
+    } else if to.at >= slots_at(own.tier) {
+        Some(CLOSED_SLOT)
+    } else if is_flexible(content, card) {
+        None
+    } else {
+        Some("Only a Unit with Flexible or Flying can stand in the backrow.")
+    }
+}
+
+/// R9948000: why no other Unit may come to stand behind.
+fn crowd_refusal(content: &BgContent, own: &BgSeat, to: Place) -> Option<String> {
+    let n = BG_BACKROW_UNITS;
+    (to.behind && backrow_full(content, own)).then(|| format!("Only {n} Units fit in your backrow."))
+}
+
+/// The lane or the slot a backrow card is played or moved to: it is always one of the backrow's.
+fn slot_of(lane: i32) -> Option<Place> {
+    let behind = |place: Place| Place {
+        behind: true,
+        ..place
+    };
+    Place::numbered(lane).filter(|place| !place.behind).map(behind)
+}
 
 fn poor(price: i32) -> String {
     format!("Not enough gold: this costs {price}.")
@@ -429,7 +450,7 @@ impl Table<'_> {
     /// One tribe of the leftmost Unit fielded, at random when it has more.
     fn leftmost_tribe(&mut self, seat: usize) -> Option<super::BgTribe> {
         let own = self.seat(seat);
-        let tribes = tribes_of(self.content, own, own.board.iter().flatten().next()?);
+        let tribes = tribes_of(self.content, own, standing(self.content, own).next()?);
         self.rng(Stream::Seat(seat)).pick(&tribes).copied()
     }
 
@@ -439,8 +460,10 @@ impl Table<'_> {
         loop {
             let own = self.seat(seat);
             let plain = fusible(self.content, own);
+            let held = passives(self.content, own);
             let set = plain.iter().find_map(|card| {
-                let need = copies_to_fuse(self.content, own, &card.id);
+                let tier = self.content.units.get(&card.id).map_or(0, |unit| unit.tier);
+                let need = copies_to_fuse(&held, tier);
                 let same: Vec<BgCard> = plain
                     .iter()
                     .filter(|other| other.id == card.id)
@@ -673,11 +696,8 @@ impl Table<'_> {
             return Ok(());
         }
         let lane = lane.ok_or("Choose a lane.")?;
-        let at = usize::try_from(lane - 1)
-            .ok()
-            .filter(|at| *at < BG_LANES)
-            .ok_or("There is no such lane.")?;
         if self.content.backrow.contains_key(&card.id) {
+            let at = slot_of(lane).ok_or(NO_LANE)?.at;
             if let Some(refusal) = slot_refusal(self.content, self.seat(seat), &card, at) {
                 return Err(refusal);
             }
@@ -689,9 +709,18 @@ impl Table<'_> {
             return Ok(());
         }
         let unit = self.content.units.get(&card.id).ok_or(NO_CARD)?;
-        let host = self.seat(seat).board[at].as_ref();
-        if let Some(refusal) = host.and_then(|host| join_refusal(self.content, &card, host)) {
-            return Err(refusal.into());
+        let place = Place::numbered(lane).ok_or(NO_LANE)?;
+        // Over a backrow card, as another backrow card is: that one is lost.
+        let host = place.on(self.seat(seat));
+        let host = host.filter(|host| self.content.units.contains_key(&host.id));
+        let refusal = match host {
+            Some(host) => join_refusal(self.content, &card, host).map(str::to_string),
+            None => stand_refusal(self.content, self.seat(seat), &card, place)
+                .map(str::to_string)
+                .or_else(|| crowd_refusal(self.content, self.seat(seat), place)),
+        };
+        if let Some(refusal) = refusal {
+            return Err(refusal);
         }
         let host = host.map(|host| host.uid);
         let source = Source::Unit(uid);
@@ -703,7 +732,7 @@ impl Table<'_> {
         if let Some(host) = host {
             self.join(seat, &card, host);
         } else {
-            self.seat_mut(seat).board[at] = Some(BgCard {
+            *place.within(self.seat_mut(seat)) = Some(BgCard {
                 find_tier: None,
                 dormant: if card.vanilla { 0 } else { unit.dormant },
                 ..card
@@ -756,7 +785,7 @@ impl Table<'_> {
             return Err("Only Units and Field Spells can be sold.".into());
         }
         let gold = sale_of(self.content, own, card);
-        let lane = lane_of(&own.board, uid);
+        let place = place_of(own, uid);
         // Out before its rules run, so what they give has the place it leaves.
         let sold = self.remove(seat, uid).ok_or(NO_CARD)?;
         self.give_back(&sold);
@@ -764,26 +793,48 @@ impl Table<'_> {
         own.gold += gold;
         if unit {
             own.counts.units_sold += 1;
-            self.run_sold(seat, &sold, lane);
+            self.run_sold(seat, &sold, place);
         }
         Ok(())
     }
 
+    /// Changes places with what is there. Between the rows both must be Units, and the one going behind one the
+    /// backrow takes (R9948000).
     pub(super) fn shift(&mut self, seat: usize, uid: u32, lane: i32) -> Result<(), String> {
-        let own = self.seat_mut(seat);
-        let to = usize::try_from(lane - 1)
-            .ok()
-            .filter(|at| *at < BG_LANES)
-            .ok_or("There is no such lane.")?;
-        if let Some(from) = lane_of(&own.board, uid) {
-            own.board.swap(from, to);
+        let own = self.seat(seat);
+        let from = place_of(own, uid).ok_or(NO_CARD)?;
+        let card = from.on(own).ok_or(NO_CARD)?;
+        let is_unit = |card: &BgCard| self.content.units.contains_key(&card.id);
+        let to = if is_unit(card) {
+            Place::numbered(lane)
+        } else {
+            slot_of(lane)
+        };
+        let to = to.ok_or(NO_LANE)?;
+        if to.behind && to.at >= slots_at(own.tier) {
+            return Err(CLOSED_SLOT.into());
+        }
+        if from.behind != to.behind {
+            let there = to.on(own);
+            if there.is_some_and(|there| !is_unit(there)) {
+                return Err("Only a Unit can move to a lane.".into());
+            }
+            let back = there.and_then(|there| stand_refusal(self.content, own, there, from));
+            if let Some(refusal) = stand_refusal(self.content, own, card, to).or(back) {
+                return Err(refusal.into());
+            }
+            // Two that change places are as many behind as before.
+            if let Some(refusal) = crowd_refusal(self.content, own, to).filter(|_| there.is_none()) {
+                return Err(refusal);
+            }
+        }
+        if from == to {
             return Ok(());
         }
-        let from = lane_of(&own.backrow, uid).ok_or(NO_CARD)?;
-        if to >= slots_at(own.tier) {
-            return Err("That backrow slot opens at a higher tavern tier.".into());
-        }
-        own.backrow.swap(from, to);
+        let own = self.seat_mut(seat);
+        let there = to.within(own).take();
+        let card = std::mem::replace(from.within(own), there);
+        *to.within(own) = card;
         Ok(())
     }
 

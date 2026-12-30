@@ -1,6 +1,7 @@
-//! SPEC §8.19 VG+ #12 Midnight Tumulation (R9652005, R9663050, R9663053, R5865403).
+//! SPEC §8.19 VG+ #12 Midnight Tumulation (R9652005, R9663050, R9663053, R5865403, R10232008, R767000).
 //! Disciple of Jafka: her Cry adds a new Jafka (`disciple_cry`), so a game holding her counts hits for that Jafka
-//! (`counts_hits`, R9663050). All her damage also applies Toxic. The Cry then asks how much mana to spend, 0 up to
+//! (`counts_hits`, R9663050). All her damage Burns since #10232 (R10232008) and also
+//! applied Toxic before (`script_before_10232`). The Cry then asks how much mana to spend, 0 up to
 //! `most` or what is left, and splits the damage among the enemy Units (`damage_split`); with no enemy Unit it asks
 //! and spends nothing, and with no mana left it splits its first number at once (R9663053).
 
@@ -21,14 +22,27 @@ const SPEND_STEP: &str = "spend";
 /// The damage for no mana; each mana spent then adds one more than the last did.
 const BASE_DAMAGE: i32 = 1;
 const RADIANT_MULTIPLE: i32 = 2;
+/// The flags of "damage also Burns" and "damage also applies Toxic".
+const BURNS: &str = "damageAlsoBurns";
+const TOXIC: &str = "damageAlsoToxic";
 
-/// 1, 2, 4, 7, 11, 16 for 0 to 5 mana; Radiant doubles it.
+/// 1, 3, 6, 10 for 0 to 3 mana; Radiant doubles it.
 fn damage_for(spent: i32, radiant: bool) -> i32 {
-    let base = BASE_DAMAGE + spent * (spent + 1) / 2;
-    if radiant { base * RADIANT_MULTIPLE } else { base }
+    doubled((1..=spent).map(|mana| mana + 1).sum::<i32>() + BASE_DAMAGE, radiant)
 }
 
-fn split(spent: i32, radiant: bool) -> Vec<Effect> {
+/// R767000: 1, 2, 4, 7, 11, 16 for 0 to 5 mana.
+fn damage_before_10232(spent: i32, radiant: bool) -> i32 {
+    doubled(BASE_DAMAGE + spent * (spent + 1) / 2, radiant)
+}
+
+fn doubled(damage: i32, radiant: bool) -> i32 {
+    if radiant { damage * RADIANT_MULTIPLE } else { damage }
+}
+
+type DamageFor = fn(i32, bool) -> i32;
+
+fn split(spent: i32, radiant: bool, damage_for: DamageFor) -> Vec<Effect> {
     vec![
         spend_extra_mana(SpendExtraManaArgs { amount: spent }),
         damage_split(DamageSplitArgs {
@@ -39,7 +53,7 @@ fn split(spent: i32, radiant: bool) -> Vec<Effect> {
     ]
 }
 
-fn ask_mana(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+fn ask_mana(ctx: &EffectContext<'_>, radiant: bool, damage_for: DamageFor) -> Vec<Effect> {
     if active_units_of(ctx.state, opponent_of(ctx.controller)).is_empty() {
         return vec![];
     }
@@ -50,7 +64,7 @@ fn ask_mana(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
         printed.min(spendable_mana(ctx.state, ctx.controller))
     };
     if most <= 0 {
-        return split(0, radiant);
+        return split(0, radiant, damage_for);
     }
     let options: Vec<String> = (0..=most).map(|spent| spent.to_string()).collect();
     let labels: IndexMap<String, String> =
@@ -65,15 +79,15 @@ fn ask_mana(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     })]
 }
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, damage_for: DamageFor, rider: &str) -> Script {
     Script {
-        static_flags: Some(json_as(json!({ "countsHits": true, "damageAlsoToxic": true }))),
-        cry: Some(disciple_cry(JAFKA, radiant, |ctx, radiant| ask_mana(ctx, radiant))),
+        static_flags: Some(json_as(json!({ "countsHits": true, rider: true }))),
+        cry: Some(disciple_cry(JAFKA, radiant, move |ctx, radiant| ask_mana(ctx, radiant, damage_for))),
         resume: IndexMap::from([(
             SPEND_STEP,
             hook(move |ctx| {
                 let spent = chosen_options(ctx).first().and_then(|option| option.parse::<i32>().ok());
-                spent.map_or_else(Vec::new, |spent| split(spent, radiant))
+                spent.map_or_else(Vec::new, |spent| split(spent, radiant, damage_for))
             }),
         )]),
         ..Script::default()
@@ -82,8 +96,16 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, damage_for, BURNS),
+        radiant: face(true, damage_for, BURNS),
+    }
+}
+
+/// R767000: before #10232 her damage applied Toxic, and the Cry's numbers were `damage_before_10232`.
+pub fn script_before_10232() -> CardScripts {
+    CardScripts {
+        base: face(false, damage_before_10232, TOXIC),
+        radiant: face(true, damage_before_10232, TOXIC),
     }
 }
 
@@ -133,20 +155,22 @@ mod tests {
         }));
         s.play(ID, json!({}));
         assert!(s.hand(P1).iter().all(|card| card.def_id != JAFKA));
-        assert_eq!(s.prompt_modes().len(), 6);
+        assert_eq!(s.prompt_modes().len(), 4);
     }
 
     #[test]
-    fn r9663053_the_mana_spent_sets_the_damage_split_among_enemy_units() {
-        for (radiant, table) in [(false, [1, 2, 4, 7, 11, 16]), (true, [2, 4, 8, 14, 22, 32])] {
+    fn r10232008_r9663053_the_mana_spent_sets_the_damage_split_among_enemy_units() {
+        for (radiant, table) in [(false, [1, 3, 6, 10]), (true, [2, 6, 12, 20])] {
             for (spent, total) in table.into_iter().enumerate() {
                 let mut s = board(radiant, 10, json!([{ "def": WALL, "lane": 1 }, { "def": WALL, "lane": 3 }]));
                 let hero = s.state().players.p2.hero.health;
                 s.play(ID, json!({}));
-                assert_eq!(s.prompt_modes(), ["0", "1", "2", "3", "4", "5"]);
+                assert_eq!(s.prompt_modes(), ["0", "1", "2", "3"]);
                 s.answer(pick::mode(spent.to_string()));
                 assert_eq!(dealt(&s), total);
-                assert_eq!(units_of(&s, P2).iter().map(toxic_on).sum::<i32>(), total, "its damage applies Toxic");
+                let burning = units_of(&s, P2).iter().filter_map(|unit| unit.counters.burn).sum::<i32>();
+                assert_eq!(burning, total, "its damage Burns");
+                assert!(units_of(&s, P2).iter().all(|unit| toxic_on(unit) == 0));
                 assert_eq!(s.state().players.p2.hero.health, hero, "Units alone");
                 s.expect_mana(P1, 10 - COST - spent as i32);
             }
@@ -159,7 +183,7 @@ mod tests {
         s.play(ID, json!({}));
         assert_eq!(s.prompt_modes(), ["0", "1", "2"]);
         s.answer(pick::mode("2"));
-        assert_eq!(dealt(&s), 4);
+        assert_eq!(dealt(&s), 6);
         s.expect_mana(P1, 0);
     }
 
@@ -171,6 +195,20 @@ mod tests {
             assert!(s.state().pending.is_none());
             assert_eq!(dealt(&s), total);
         }
+    }
+
+    #[test]
+    fn r767000_before_10232_the_damage_applied_toxic_on_the_old_numbers() {
+        crate::register_all();
+        crate::under_kept(ID, script_before_10232(), || {
+            for (radiant, total) in [(false, 7), (true, 14)] {
+                let mut s = board(radiant, 10, json!([WALL]));
+                s.play(ID, json!({}));
+                s.answer(pick::mode("3"));
+                assert_eq!(dealt(&s), total);
+                assert_eq!(units_of(&s, P2).iter().map(toxic_on).sum::<i32>(), total);
+            }
+        });
     }
 
     #[test]
@@ -188,6 +226,6 @@ mod tests {
         let hits = s.count(GameEventType::Damage) as i32;
         assert!(hits > 0);
         assert_eq!(jackioh_engine::heroic::hits_dealt(s.state(), P1), hits);
-        assert_eq!(braced_in_hand(&s, P1, JAFKA), format!("dealt damage 20 times this game {{{hits}}}"));
+        assert_eq!(braced_in_hand(&s, P1, JAFKA), format!("dealt damage 25 times this game {{{hits}}}"));
     }
 }

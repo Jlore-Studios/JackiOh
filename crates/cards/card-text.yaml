@@ -974,8 +974,8 @@ core-089: # Corpse Eater
     afterAttack: Seconds, please.
   zh:
     name: 噬尸者
-    base: "易碎1，突袭\n当这张牌在你的手牌中时：当一个非衍生物单位死亡时，这张牌获得其攻击力和生命值。\n此单位攻击一个单位后，它可以再次攻击。"
-    radiant: "易碎3，突袭\n当这张牌在你的手牌中时：当一个非衍生物单位死亡时，这张牌获得其{multiple}倍的攻击力和生命值。\n此单位攻击一个单位后，它可以再次攻击。"
+    base: "突袭\n当这张牌在你的手牌中时：当一个友方单位死亡时，这张牌获得其攻击力和生命值。"
+    radiant: "突袭，暴怒\n当这张牌在你的手牌中时：当一个友方单位死亡时，这张牌获得其{multiple}倍的攻击力和生命值。"
 core-090: # Super-Virus Injection
   flavour: Spread it around. Let them shuffle it themselves.
   voice:
@@ -2122,8 +2122,8 @@ classic-090: # In Too Deep
       - The bottom calls us.
   zh:
     name: 越陷越深
-    base: "不可摧毁\n战吼：过载({mana})。\n你完成的每个任务都会提供奖励；你选择的奖励决定你的下一个任务。"
-    radiant: "不可摧毁\n战吼：过载({mana})。\n你完成的每个任务都会给予其提供的所有奖励，并且你会走上每一条路线。"
+    base: "不可摧毁\n你完成的每个任务都会提供奖励；你选择的奖励决定你的下一个任务。"
+    radiant: "不可摧毁\n你完成的每个任务都会给予其提供的所有奖励，并且你会走上每一条路线。"
 classic-t-glitch: # Glitch
   flavour: T̷h̸i̵s̴ ̶c̷a̸r̵d̴ ̶d̵o̸e̷s̵ ̶n̸o̵t̴ ̷e̸x̵i̶s̴t̷.
   voice:
@@ -3922,8 +3922,8 @@ meditative-047: # 饕餮
     activate: Gulp! Delicious!
   zh:
     name: 饕餮
-    base: 激活：将一个随机敌方单位融合进本牌，然后冻结本牌，并在你的下个回合开始时再次冻结本牌。使用后，你的下个回合无法使用。
-    radiant: 激活：将一个随机敌方单位融合进本牌。
+    base: 替代攻击：将一个随机敌方单位融合进本牌。
+    radiant: 替代攻击：将一个敌方单位融合进本牌。
 meditative-048: # Tranquility
   flavour: Breathe in. The storm waits its turn.
   voice:
@@ -4014,7 +4014,7 @@ meditative-052: # Economic Anxiety
       - Markets are down.
   zh:
     name: 经济焦虑
-    base: "可交易\n光环：在攻击与其没有相同标签的单位时，单位获得+{bonus}攻击力。"
+    base: "可交易\n光环：在攻击与其没有相同标签的单位时，你的单位获得+{bonus}攻击力。"
     radiant: "可交易\n光环：在攻击与其没有相同标签的单位时，你的单位获得+{bonus}攻击力和剧毒。"
 meditative-053: # Prestige
   flavour: Old money never sparkles. It gleams.
@@ -6664,8 +6664,8 @@ stinkyscape-116: # Megabase
     hurt: Outer hull breached!
   zh:
     name: 巨型基地
-    base: "不可变，法术免疫，不可献祭，无法攻击，无法守备，护甲15\n激活：使你的对手获得10信用点，你获得20信用点。\n亡语：双方玩家各获得10000信用点。"
-    radiant: "不可变，法术免疫，不可献祭，无法攻击，无法守备，护甲15\n激活：使你的对手获得10信用点，你获得40信用点。\n亡语：双方玩家各获得10000信用点。"
+    base: "不可变，法术免疫，不可献祭，无法攻击，无法守备，护甲10\n激活：使你的对手获得8信用点，你获得16信用点。\n亡语：双方玩家各获得100信用点。"
+    radiant: "不可变，法术免疫，不可献祭，无法攻击，无法守备，护甲20\n激活：使你的对手获得8信用点，你获得32信用点。\n亡语：双方玩家各获得200信用点。"
 stinkyscape-117: # Core System
   flavour: Full system reset. Please save your work. You didn't.
   voice:
@@ -7076,8 +7076,8 @@ stinkyscape-148: # Alteran Reach
     activate: One step further.
   zh:
     name: 奥特兰疆域
-    base: "不可摧毁\n战吼：过载({mana})。\n光环：你每回合的第一次航行免费。\n激活4：支付(1)点法力值，沿你的星图航行一个节点并获得其奖励。\n第20个节点是宇宙的尽头：抵达那里会将一张宇宙边缘置入你的手牌。\n其他节点顺序随机：7个空旷空间、3颗小行星(将一张随机臭臭星景资源置入你的手牌)、3团治疗薄雾(为你的英雄恢复3点生命值)、3个补给箱(抽一张牌)、一架友方无人机(召唤一架无人截击机)、一颗玉彗星(将一张鸿运石置入你的手牌)和一个香料箱(将一张香料置入你的手牌，其法力值消耗为(0))。"
-    radiant: "不可摧毁\n战吼：过载({mana})。\n光环：你每回合的前两次航行免费。\n激活4：支付(1)点法力值，沿你的星图航行一个节点并获得其奖励。\n第20个节点是宇宙的尽头：抵达那里会将一张宇宙边缘置入你的手牌。\n其他节点顺序随机：7个空旷空间、3颗小行星(将一张随机臭臭星景资源置入你的手牌)、3团治疗薄雾(为你的英雄恢复3点生命值)、3个补给箱(抽一张牌)、一架友方无人机(召唤一架无人截击机)、一颗玉彗星(将一张鸿运石置入你的手牌)和一个香料箱(将一张香料置入你的手牌，其法力值消耗为(0))。"
+    base: "不可摧毁\n光环：你每回合的第一次航行免费。\n激活3：支付(1)点法力值，沿你的星图航行一个节点并获得其奖励。\n第20个节点是宇宙的尽头：抵达那里会将一张宇宙边缘置入你的手牌。\n其他节点顺序随机：7个空旷空间、3颗小行星(将一张随机臭臭星景资源置入你的手牌)、3团治疗薄雾(为你的英雄恢复3点生命值)、3个补给箱(抽一张牌)、一架友方无人机(召唤一架无人截击机)、一颗玉彗星(将一张鸿运石置入你的手牌)和一个香料箱(将一张香料置入你的手牌，其法力值消耗为(0))。"
+    radiant: "不可摧毁\n光环：你每回合的前两次航行免费。\n激活3：支付(1)点法力值，沿你的星图航行一个节点并获得其奖励。\n第20个节点是宇宙的尽头：抵达那里会将一张宇宙边缘置入你的手牌。\n其他节点顺序随机：7个空旷空间、3颗小行星(将一张随机臭臭星景资源置入你的手牌)、3团治疗薄雾(为你的英雄恢复3点生命值)、3个补给箱(抽一张牌)、一架友方无人机(召唤一架无人截击机)、一颗玉彗星(将一张鸿运石置入你的手牌)和一个香料箱(将一张香料置入你的手牌，其法力值消耗为(0))。"
 stinkyscape-148-1: # Edge of the Universe
   flavour: You did not win the war. You just walked off the edge of the map.
   voice:
@@ -8554,8 +8554,8 @@ stinkyscapeplus-024: # Forced Propagation
       - One becomes many, dearie.
   zh:
     name: 强制增殖
-    base: "选择你手牌或场上的一张未融合的牌。将它的{copy}张复制洗入你的牌库。它不保留法力值消耗变化或强化。\n加码(+1)：改为将它的{copy2}张复制洗入你的牌库。"
-    radiant: "选择你手牌或场上的一张未融合的牌。将它的{copy}张复制洗入你的牌库，然后强化它们。它不保留法力值消耗变化或强化。\n加码(+1)：改为将它的{copy2}张复制洗入你的牌库，然后强化它们。"
+    base: "选择你手牌或场上的一张牌。将它的{copy}张复制洗入你的牌库。\n加码(+1)：改为将它的{copy2}张复制洗入你的牌库。"
+    radiant: "选择你手牌或场上的一张牌。将它的{copy}张复制洗入你的牌库，然后强化它们。\n加码(+1)：改为将它的{copy2}张复制洗入你的牌库，然后强化它们。"
 stinkyscapeplus-025: # Snom Bunny
   flavour: Sweet, fluffy and entirely untrustworthy. It steals while you pet it.
   voice:
@@ -9333,11 +9333,9 @@ stinkyscapeplus-088: # Colony Watcher
     attack: Watch this!
     death: Colony, I failed.
   zh:
-    previews:
-      The first time this switches from Defense Position to Attack Position: 此单位首次从守备表示切换为攻击表示时
     name: 殖民地守望者
-    base: "此单位首次从守备表示切换为攻击表示时，招募一个单位。"
-    radiant: "此单位首次从守备表示切换为攻击表示时，招募{card}个单位。"
+    base: "此单位从守备表示切换为攻击表示时，招募一个单位。"
+    radiant: "此单位从守备表示切换为攻击表示时，招募{card}个单位。"
 stinkyscapeplus-089: # Animosity
   flavour: A grudge that waits patiently at the bottom of the deck.
   voice:
@@ -11921,8 +11919,8 @@ felinorsvshumans-112: # Jilliax Deluxe
     death: Disassembled.
   zh:
     name: 豪华吉利亚克斯
-    base: "X可以为0。\n战吼：从法力值消耗为(X)或更低的模块中发现一个，然后再发现一个，每次都从法力值消耗最高的四个中选择。将两者装备到此单位上。\n模块：递归模块、耐久模块、失控模块、星片模块、能量塔模块、动力模块、重型模块、实用模块、双生模块、病毒模块、完美模块、减益模块和不可摧毁模块。"
-    radiant: "X可以为0。\n战吼：从法力值消耗为(X)或更低的光辉模块中发现一个，然后再发现一个，每次都从法力值消耗最高的四个中选择。将两者装备到此单位上。\n模块：递归模块、耐久模块、失控模块、星片模块、能量塔模块、动力模块、重型模块、实用模块、双生模块、病毒模块、完美模块、减益模块和不可摧毁模块。"
+    base: "战吼：从法力值消耗为(X)或更低的模块中选择一个，然后再选择一个，每次都从法力值消耗最高的四个中选择。将两者装备到此单位上。\n模块：递归模块、耐久模块、失控模块、星片模块、能量塔模块、动力模块、重型模块、实用模块、双生模块、病毒模块、完美模块、减益模块和不可摧毁模块。"
+    radiant: "战吼：从法力值消耗为(X)或更低的光辉模块中选择一个，然后再选择一个，每次都从法力值消耗最高的四个中选择。将两者装备到此单位上。\n模块：递归模块、耐久模块、失控模块、星片模块、能量塔模块、动力模块、重型模块、实用模块、双生模块、病毒模块、完美模块、减益模块和不可摧毁模块。"
 felinorsvshumans-112-1: # Recursion Module
   flavour: It calls itself, and then it calls itself again, until somebody hangs up.
   voice:
@@ -11961,8 +11959,8 @@ felinorsvshumans-112-4: # Starpiece Module
     death: Lost in space.
   zh:
     name: 星片模块
-    base: 星舰部件
-    radiant: 星舰部件
+    base: "星舰部件\n亡语：召唤一架无人截击机。"
+    radiant: "星舰部件\n亡语：召唤一架光辉无人截击机。"
 felinorsvshumans-112-5: # Pylon Module
   flavour: It hums at a pitch that makes everything nearby feel a little more capable.
   voice:
@@ -13361,8 +13359,8 @@ vainglorious-001: # Cataclysm Black
     cast: Everything goes.
   zh:
     name: "灾变之黑"
-    base: "消灭所有单位。弃掉你的手牌。"
-    radiant: "消灭所有敌方单位。弃掉你的手牌。"
+    base: "可交易\n消灭所有单位。弃掉你的手牌。"
+    radiant: "可交易\n消灭所有敌方单位。弃掉你的手牌。"
 vainglorious-002: # Evil Engine
   flavour: It hums loudest in the bin.
   voice:
@@ -14399,8 +14397,8 @@ vainglorious-089: # Eternal Forge
     cast: Hammer down.
   zh:
     name: "永恒熔炉"
-    base: "激活：将一个重铸器置入你的手牌。"
-    radiant: "激活：将一个光辉重铸器置入你的手牌。"
+    base: "激活2：将一个重铸器置入你的手牌。"
+    radiant: "激活2：将一个光辉重铸器置入你的手牌。"
 vainglorious-090: # Armed and Dangerous
   flavour: Shopping spree, delivered straight to the field.
   voice:
@@ -14684,8 +14682,8 @@ vainglorious-116: # Contraption
     cast: Bolts and gizmos!
   zh:
     name: "奇巧装置"
-    base: "耐久2\n激活：发现一张法力值消耗为({trapCost})的陷阱，并将其与一个侦察地雷或一个侦察陷阱融合。"
-    radiant: "耐久2\n激活：发现一张法力值消耗为({trapCost})的光辉陷阱，并将其与一个光辉侦察地雷或一个光辉侦察陷阱融合。"
+    base: "耐久2\n激活：发现一张法力值消耗为({spellCost})的法术，并将其与一个侦察地雷或一个侦察陷阱融合。\n该侦察地雷或侦察陷阱揭示时，还会施放该法术。"
+    radiant: "耐久2\n激活：发现一张法力值消耗为({spellCost})的光辉法术，并将其与一个光辉侦察地雷或一个光辉侦察陷阱融合。\n该侦察地雷或侦察陷阱揭示时，还会施放该法术。"
 vainglorious-117: # Aftershock
   flavour: The first blow is the warning. The second is the lesson.
   voice:
@@ -15496,8 +15494,8 @@ vainglorious-196: # Certified Throwcon
     cast: Throwing, but certified.
   zh:
     name: "认证送局大会"
-    base: "易碎2\n战吼：在此牌两侧各召唤一个奇巧装置，其耐久多1。\n光环：你的单位和场地法术作为具有堆叠和灵活的侦察陷阱打出。"
-    radiant: "易碎2\n战吼：在此牌两侧各召唤一个光辉奇巧装置，其耐久多1。\n光环：你的单位和场地法术作为具有堆叠和灵活的光辉侦察陷阱打出。\n激活：献祭这张牌。"
+    base: "战吼：在此牌两侧各召唤一个奇巧装置，其耐久多1。\n光环：你可以将你的单位和场地法术作为具有堆叠和灵活的侦察陷阱打出。"
+    radiant: "战吼：在此牌两侧各召唤一个光辉奇巧装置，其耐久多1。\n光环：你可以将你的单位和场地法术作为具有堆叠和灵活的光辉侦察陷阱打出。\n激活：献祭这张牌。"
 vainglorious-197: # Tempo Discard
   flavour: Lose a card, find a card, and call the whole mess efficiency.
   voice:
@@ -18920,7 +18918,8 @@ puzzlebox-027: # Weighted Coin
     base: 光环：硬币依次掷出正面和反面，从正面开始。
     radiant: 光环：你的硬币总是掷出正面。
     previews:
-      starting with heads: 从正面开始
+      heads: 正面
+      tails: 反面
 puzzlebox-028: # Double or Nothing
   flavour: The house always wins. The house is also on fire.
   voice:
@@ -19069,8 +19068,8 @@ battlegrounds-010: # GIGA Felinor
 battlegrounds-011: # Paltry Felinor
   zh:
     name: 微不足道的猫族
-    base: "亡语：召唤一个法力值消耗为({cost})的随机单位。"
-    radiant: "亡语：召唤一个法力值消耗为({cost})的随机单位。"
+    base: "亡语：召唤{tokens}个猫族衍生物。"
+    radiant: "亡语：召唤{tokens}个光辉的猫族衍生物。"
 battlegrounds-012: # Felinor Reanimator
   zh:
     name: 猫族复苏者
@@ -19198,8 +19197,8 @@ battlegrounds-030: # RR-5000
 battlegrounds-031: # Starfleet Commander
   zh:
     name: "星际舰队指挥官"
-    base: "先攻\n你的星舰集齐{threshold}个星舰部件后立即发射。"
-    radiant: "先攻\n你的星舰集齐{threshold}个星舰部件后立即发射。"
+    base: "你的星舰集齐{threshold}个星舰部件后立即发射。"
+    radiant: "你的星舰集齐{threshold}个星舰部件后立即发射。"
 battlegrounds-032: # A Wee Whelp
   zh:
     previews:
@@ -19431,8 +19430,8 @@ battlegrounds-065: # Rain Check
 battlegrounds-066: # Intern Stimmy
   zh:
     name: "实习生斯蒂米"
-    base: "当一个友方单位死亡时揭示，每场战斗一次：召唤{units}个法力值消耗等于你酒馆等阶的随机单位。"
-    radiant: "当一个友方单位死亡时揭示，每场战斗一次：召唤{units}个法力值消耗等于你酒馆等阶的随机单位。"
+    base: "当一个友方单位死亡时揭示，每场战斗一次：召唤一个具有+X/+X的工人，其中X等于{multiplier}×你的酒馆等阶。"
+    radiant: "当一个友方单位死亡时揭示，每场战斗一次：召唤一个具有+X/+X的工人，其中X等于{multiplier}×你的酒馆等阶。"
 battlegrounds-067: # Masochism Unmasked
   zh:
     name: "受虐揭面"
@@ -19443,6 +19442,11 @@ battlegrounds-068: # Plagiarized: Core Dump
     name: "抄袭：核心转储"
     base: "当一个友方非衍生物单位死亡时揭示，每场战斗一次：召唤一个它的X/X普通复制，其中X等于{multiplier}×你的酒馆等阶。"
     radiant: "当一个友方非衍生物单位死亡时揭示，每场战斗一次：召唤一个它的X/X普通复制，其中X等于{multiplier}×你的酒馆等阶。"
+battlegrounds-069: # Pocket Peptides
+  zh:
+    name: "口袋多肽"
+    base: "当伤害将要杀死一个友方单位时揭示：有{chance}%的几率为其恢复所有生命值并使其获得+{buff}/+{buff}。"
+    radiant: "当伤害将要杀死一个友方单位时揭示：有{chance}%的几率为其恢复所有生命值并使其获得+{buff}/+{buff}。"
 vaingloriousplus-001: # Ozo
   flavour: He throws the ring, chases the ring and is somehow always already under the ring.
   voice:
@@ -19565,8 +19569,8 @@ vaingloriousplus-011: # Jafka
     death: As the script said.
   zh:
     name: "嘉夫卡"
-    base: "远程\n造成的伤害施加等量的毒素。\n英勇：慈悲非宽恕、月光轻抚、暮色颤音或温柔且残忍。\n你在本局对战中造成过{instances}次伤害后，它变为强力。\n慈悲非宽恕：对所有敌人施加毒素{toxic}。\n月光轻抚：对一个单位造成{damage}点伤害，具有顺劈。\n暮色颤音：触发你对手的毒素{times}次。\n温柔且残忍：在另一个友方单位攻击后，此单位攻击其目标{attacks}次。"
-    radiant: "远程\n造成的伤害施加等量的毒素。\n英勇：慈悲非宽恕、月光轻抚、暮色颤音或温柔且残忍。\n你在本局对战中造成过{instances}次伤害后，它变为强力。\n慈悲非宽恕：对所有敌人施加毒素{toxic}。\n月光轻抚：对一个单位造成{damage}点伤害，具有顺劈。\n暮色颤音：触发你对手的毒素{times}次。\n温柔且残忍：在另一个友方单位攻击后，此单位攻击其目标{attacks}次。"
+    base: "远程\n造成的伤害施加等量的毒素。\n英勇：慈悲非宽恕、月光轻抚、暮色颤音或温柔且残忍。\n你在本局对战中造成过{instances}次伤害后，它变为强力。\n慈悲非宽恕：对所有敌人施加毒素{toxic}。\n月光轻抚：对一个单位造成{damage}点穿透伤害，具有顺劈。\n暮色颤音：触发你对手的毒素{times}次。\n温柔且残忍：在另一个友方单位攻击后，此单位攻击其目标{attacks}次。"
+    radiant: "远程\n造成的伤害施加等量的毒素。\n英勇：慈悲非宽恕、月光轻抚、暮色颤音或温柔且残忍。\n你在本局对战中造成过{instances}次伤害后，它变为强力。\n慈悲非宽恕：对所有敌人施加毒素{toxic}。\n月光轻抚：对一个单位造成{damage}点穿透伤害，具有顺劈。\n暮色颤音：触发你对手的毒素{times}次。\n温柔且残忍：在另一个友方单位攻击后，此单位攻击其目标{attacks}次。"
     previews:
       "dealt damage {instances} times this game": "在本局对战中造成过{instances}次伤害"
 vaingloriousplus-012: # Midnight Tumulation
@@ -19577,8 +19581,8 @@ vaingloriousplus-012: # Midnight Tumulation
     death: My own shovel...
   zh:
     name: "午夜埋葬"
-    base: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的毒素。\n战吼：花费0至{most}点法力值，造成1、2、4、7、11或16点伤害，随机分配到所有敌方单位身上。"
-    radiant: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的毒素。\n战吼：花费0至{most}点法力值，造成2、4、8、14、22或32点伤害，随机分配到所有敌方单位身上。"
+    base: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的燃烧。\n战吼：花费0至{most}点法力值，造成1、3、6或10点伤害，随机分配到所有敌方单位身上。"
+    radiant: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的燃烧。\n战吼：花费0至{most}点法力值，造成2、6、12或20点伤害，随机分配到所有敌方单位身上。"
 vaingloriousplus-013: # Soul Mirror
   flavour: It shows you exactly who you are. Then it swings first.
   voice:
@@ -19769,3 +19773,75 @@ emotes:
     oops: ERROR. THAT WAS NOT IN THE MANUAL.
     thanks: GRATITUDE DOT EXE EXECUTED.
     threaten: TARGET ACQUIRED. SHREDDING.
+  silas:
+    greetings: Hello, hello! Spin me!
+    wellPlayed: Well played! Dizzy yet?
+    oops: Oops. Wrong foot.
+    thanks: Thanks! Take a bow!
+    threaten: Round you go. Down.
+  zoomerbin:
+    greetings: Yo. What's good?
+    wellPlayed: Okay, you ate that.
+    oops: Oops. That was cringe.
+    thanks: Thanks, bestie.
+    threaten: You're so cooked.
+  drakebreeder:
+    greetings: Mind the eggs, friend.
+    wellPlayed: Well played. Hot stuff.
+    oops: Oops. Wrong egg.
+    thanks: Thanks. Have an egg.
+    threaten: Feeding time, my drakes.
+  jazakus:
+    greetings: Welcome. Care to sip?
+    wellPlayed: Well played. Potent stuff.
+    oops: Oops. Too much newt.
+    thanks: Many thanks, good customer.
+    threaten: One drop is plenty.
+  jlease:
+    greetings: Hello! Adventure awaits!
+    wellPlayed: Well played! What discovery!
+    oops: Oops. Wrong temple.
+    thanks: Thanks! Have a pack!
+    threaten: I've dodged worse traps.
+  pancake:
+    greetings: Morning, sugar! Sit down.
+    wellPlayed: Well played, honey bun.
+    oops: Oops! Burnt one.
+    thanks: Thank you kindly, sugar.
+    threaten: You're getting flattened, darling.
+  zephrys:
+    greetings: Greetings. Make a wish.
+    wellPlayed: Well played. Nearly perfect.
+    oops: Oops. Wrong wish.
+    thanks: Thank you. Wish received.
+    threaten: I wish you gone.
+  freshjack:
+    greetings: What's up, chat?
+    wellPlayed: Well played. Clip it.
+    oops: Oops. Lag. Totally lag.
+    thanks: Thanks for the sub!
+    threaten: Chat, say goodbye.
+  yates:
+    greetings: You've entered my territory.
+    wellPlayed: Well played. Strong teeth.
+    oops: Oops. My claws slipped.
+    thanks: The pack thanks you.
+    threaten: I hear your heartbeat.
+  wagtoggle:
+    greetings: King say hello!
+    wellPlayed: You play good. Bah!
+    oops: Oops. King drop candle.
+    thanks: King thank you. Kneel.
+    threaten: King take everything now!
+  ky:
+    greetings: Sit. Class has started.
+    wellPlayed: Correct. I'm almost impressed.
+    oops: Oops. A teaching moment.
+    thanks: Thank you. Extra credit.
+    threaten: This will be graded.
+  yile:
+    greetings: Hello. Already bored.
+    wellPlayed: Well played. Eventually.
+    oops: Oops. Too much throttle.
+    thanks: Thanks. Moving on.
+    threaten: You're already behind me.

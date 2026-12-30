@@ -24,7 +24,7 @@ import { ReadyButton, ShopHead } from "./shop/ShopHead.tsx";
 import { ShopRow } from "./shop/ShopRow.tsx";
 import { TavernBar } from "./shop/TavernBar.tsx";
 import { ShopMotion } from "./shop/motion.tsx";
-import { carriedBy, heldRow, ShopContext, useShopTable } from "./shop/table.ts";
+import { carriedBy, heldRows, ShopContext, useShopTable } from "./shop/table.ts";
 import "./shop/shop.css";
 
 /** What a drag's ghost draws: the card as it lay, or the hero power's name. */
@@ -32,7 +32,7 @@ function ghostFace(view: BgView, hero: BgHero | undefined, what: string): ReactN
   const source = carriedBy(view, what);
   if (source === null) return null;
   if (source.on === "power") return <span className="bg-ghost__name">{t(hero?.power.name ?? "")}</span>;
-  return <HeldCard card={source.card} table={source.on !== "hand"} />;
+  return <HeldCard card={source.card} table={source.on !== "hand"} own={source.on !== "shop"} />;
 }
 
 export function ShopScreen(): ReactElement {
@@ -49,7 +49,7 @@ export function ShopScreen(): ReactElement {
   return (
     <ShopContext.Provider value={table}>
       <ShopMotion view={view}>
-        <Backdrop />
+        <Backdrop seat={view.seat} />
         <Standings view={view} />
         <ShopHead />
         <TavernBar />
@@ -74,7 +74,7 @@ export function ShopScreen(): ReactElement {
         <Purse />
       </ShopMotion>
 
-      <BgDrag onDrop={drop} onLift={lift} ghostOf={(what) => ghostFace(view, hero, what)} rowFor={(what) => heldRow(view, what)} />
+      <BgDrag onDrop={drop} onLift={lift} ghostOf={(what) => ghostFace(view, hero, what)} rowsFor={(what) => heldRows(view, what)} />
       {heroOpen && hero !== undefined && (
         <OwnHero
           hero={hero}

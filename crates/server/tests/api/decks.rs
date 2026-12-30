@@ -525,20 +525,21 @@ mod the_deck_s_portrait_r641_d5 {
         for portrait in PORTRAIT_IDS.iter().filter(|portrait| **portrait != DEFAULT_PORTRAIT) {
             own_portrait(&ctx.app, PROFILE, *portrait).await;
         }
-        for (index, portrait) in PORTRAIT_IDS.iter().enumerate() {
+        // One deck saved with each in turn: the roster is longer than the decks an account may hold (R10040001).
+        for portrait in PORTRAIT_IDS.iter() {
             let body = merged(
                 deck_body(json!({})),
                 json!({ "name": format!("Portrait {portrait}"), "portrait": portrait }),
             );
-            let (status, saved) = ctx.put_deck(body, &uuid(10 + index), &ctx.token).await;
-            assert_eq!(status, 200);
+            let (status, saved) = ctx.put_deck(body, &uuid(10), &ctx.token).await;
+            assert_eq!(status, 200, "{portrait}: {saved}");
             assert_eq!(saved["deck"]["portrait"], json!(portrait));
             assert_eq!(
                 ctx.decks_table().await.last().map(|row| row["portrait"].clone()),
                 Some(json!(portrait))
             );
         }
-        assert_eq!(ctx.decks_table().await.len(), PORTRAIT_IDS.len());
+        assert_eq!(ctx.decks_table().await.len(), 1);
     }
 
     #[tokio::test(start_paused = true)]

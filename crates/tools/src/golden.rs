@@ -129,13 +129,13 @@ const VAINGLORIOUS_FIXTURE: &str = include_str!("../tests/fixtures/vainglorious-
 #[cfg(test)]
 const START_FIXTURE_SEED: u32 = 58;
 
-/// The golden seed `STINKYSCAPE_FIXTURE` records: 94, found by #7130's method. Of seeds 1..=120, only 9 (11 steps)
-/// and 94 (50) replay identically with every pool rotated, the Marketplace's lots included (#9450).
+/// The golden seed `STINKYSCAPE_FIXTURE` records: 57 (48 steps) since #10232, found by #7130's method: one of the
+/// eight of seeds 1..=240 that replay identically with every pool rotated, the Marketplace's lots included (#9450).
 #[cfg(test)]
-const STINKYSCAPE_FIXTURE_SEED: u32 = 94;
+const STINKYSCAPE_FIXTURE_SEED: u32 = 57;
 
-/// The golden seed `VAINGLORIOUS_FIXTURE` records: 114 (70 steps), found by #7130's method: the only one of seeds
-/// 1..=240 that replays identically with every pool rotated (R10232000).
+/// The golden seed `VAINGLORIOUS_FIXTURE` records: 114 (64 steps), found by #7130's method: one of the two of seeds
+/// 1..=240 that replay identically with every pool rotated (R10232000).
 #[cfg(test)]
 const VAINGLORIOUS_FIXTURE_SEED: u32 = 114;
 
@@ -157,11 +157,11 @@ pub(crate) const CLASSIC_HASH: &str = "78106798";
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
 pub(crate) const MEDITATIVE_HASH: &str = "48ae00fe";
 
-/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #10226.
-pub(crate) const STINKYSCAPE_HASH: &str = "fc7987ea";
+/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #10232.
+pub(crate) const STINKYSCAPE_HASH: &str = "399867b1";
 
 /// The state hash `VAINGLORIOUS_FIXTURE` ends on.
-pub(crate) const VAINGLORIOUS_HASH: &str = "1d7d740a";
+pub(crate) const VAINGLORIOUS_HASH: &str = "0f97054e";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");

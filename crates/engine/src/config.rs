@@ -1701,6 +1701,8 @@ pub const MARKETPLACE_TABLE: &[MarketLot] = &[
 ];
 /// R2250002, R3047000: offers rolled to a player each turn start.
 pub const MARKETPLACE_OFFERS_PER_TURN: i32 = 4;
+/// R10232001: a rolled offer asks no less than its player's Credits less this.
+pub const MARKETPLACE_OFFER_FLOOR_GAP: i32 = 30;
 /// R7769020 (VG #98 ICE), §14.3: a card pack's slots; `jackioh-shared`'s `PACK_SLOTS`, which its test holds
 /// equal (the engine cannot reach the economy, CLAUDE.md rule 4).
 pub const CARD_PACK_SLOTS: usize = 5;
@@ -2380,12 +2382,14 @@ pub const SKIRMISH_TURN: i32 = 1;
 pub const SKIRMISH_PIECE_SHARE: i32 = 50;
 /// R9264002: the pieces a skirmish's Starship needs to launch by itself.
 pub const SKIRMISH_PIECES_LEAST: usize = 3;
+/// R9948000: the Units that fit in a side's backrow in a skirmish, however many of its zones are empty.
+pub const SKIRMISH_BACKROW_UNITS: usize = 2;
 /// No hero falls below it.
 pub const SKIRMISH_HERO_FLOOR: i32 = 1;
 /// Steps whose events it keeps: the client's `newEventsSince` needs the newest and the one before.
 pub const SKIRMISH_HISTORY: usize = 2;
-/// R9944000, R9968000: the keywords no card has in a skirmish.
-pub const SKIRMISH_LACKS: [KeywordKind; 8] = [
+/// R9944000, R9968000, R9964002: the keywords no card has in a skirmish.
+pub const SKIRMISH_LACKS: [KeywordKind; 9] = [
     KeywordKind::Immutable,
     KeywordKind::Lifesteal,
     KeywordKind::Rush,
@@ -2394,6 +2398,7 @@ pub const SKIRMISH_LACKS: [KeywordKind; 8] = [
     KeywordKind::Frenzy,
     KeywordKind::Pierce,
     KeywordKind::Trample,
+    KeywordKind::ImmuneToSpells,
 ];
 /// R9968000: a skirmish's pool in place of `RANDOM_KEYWORD_POOL`, each of them of use to any Unit.
 pub const SKIRMISH_KEYWORD_POOL: &[&str] = &[

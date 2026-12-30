@@ -8,6 +8,7 @@
 //!   machine, `step(host, event, now) -> (host, outputs)`.
 //! - [`loadout`] (SPEC §10.8, R1834003, #3102): what a seat wears when its match starts (R1834002) and when a
 //!   card's cosmetics may be shown without leaking a decklist.
+//! - [`battlegrounds_loadout`] (SPEC §18.10, #9962): the same for a Battlegrounds lobby's seats.
 //! - [`ranked`] (#3105): Glicko-2 ratings, the visible ladder, seasons, one rated game as data, the
 //!   leaderboard's sort key.
 //! - [`bots`] (#3103): a ladder bot is a seat of that machine: its moves, pace, aim, emotes, habits, loadout
@@ -22,6 +23,7 @@
 //! - [`bot_api`] (SPEC §9.14, #7858): a bot token's scopes and the `/api/bot/v1` routes' answers;
 //!   [`bot_conduct`] (#7860): its conduct standing; [`bot_arena`] (#7861): the qualifier and the Bot Arena.
 
+pub mod battlegrounds_loadout;
 pub mod bot_api;
 pub mod bot_arena;
 pub mod bot_conduct;

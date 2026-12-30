@@ -10,7 +10,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync, openSync, chmodSync, chownSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmdirSync, rmSync, writeFileSync, openSync, chmodSync, chownSync } from "node:fs";
 import { createServer as createHttps } from "node:https";
 import { connect, createServer as createTcp } from "node:net";
 import { tmpdir } from "node:os";
@@ -416,6 +416,7 @@ function playGame(person, gameId, table) {
 
     const socket = person.open("/ws/battlegrounds", { gameId }, (frame) => {
       if (frame.type === "closed") return done();
+      dressed(frame);
       if (frame.type !== "view") return;
       const now = performance.now();
       const was = view;
@@ -542,6 +543,55 @@ async function dueler(person, on) {
   }
 }
 
+// ---- What they wear (R9962000) ----
+
+/** The frames that named a seat in cosmetics of its own, and those that named a card's. */
+const worn = { seats: 0, cards: 0 };
+
+function dressed(frame) {
+  if (frame.type === "cardLoadouts") worn.cards += 1;
+  if (frame.type === "loadouts" && frame.seats.some((seat) => seat.table === WORN.table && seat.starshipHull === WORN.starshipHull)) worn.seats += 1;
+}
+
+const WORN = { table: "table-astral", field: "field-aurora", cardBack: "card-back-nebula", starshipHull: "starship-hull-ark" };
+const CARD_WEARS = { foil: "foil-galaxy", finish: "finish-starlit", border: "border-celestial" };
+
+/** Every card of the mode, by the card its picks are held under (`look_of`). */
+function cardsOfTheMode() {
+  const read = (path) => JSON.parse(readFileSync(join(ROOT, path), "utf8"));
+  const content = "crates/run/src/battlegrounds/content";
+  const units = readdirSync(join(ROOT, content, "units")).map((file) => `${content}/units/${file}`);
+  const defs = [`${content}/spells.json`, `${content}/backrow.json`, ...units].flatMap((path) => read(path).map((entry) => entry.def));
+  const catalog = read("crates/cards/catalog.json");
+  return [...new Set(defs.map((def) => catalog[def]?.lookOf ?? def))];
+}
+
+/** Everyone in `ids` owns and wears a cosmetic of every slot, on the account and on each card, and so does every ladder bot. */
+function dressAll(psql, ids) {
+  const list = (all) => `unnest('{${all.join(",")}}'::text[])`;
+  const people = `unnest('{${ids.join(",")}}'::uuid[])`;
+  const cards = cardsOfTheMode();
+  // The mode's own cards, in no collection, nobody can own a cosmetic of.
+  const ownable = `(select id from public.cards where id = any('{${cards.join(",")}}'::text[])) as held (card)`;
+  const bot = {
+    wardrobe: { account: Object.values(WORN), cards: cards.flatMap((cardId) => Object.values(CARD_WEARS).map((cosmeticId) => ({ cardId, cosmeticId }))) },
+    account: { picks: WORN, fullArt: true },
+    cards: cards.map((cardId) => ({ cardId, ...CARD_WEARS })),
+    drawnAt: Date.now(),
+  };
+  psql([], `
+    insert into public.account_cosmetics (profile_id, cosmetic_id)
+      select who, what from ${people} as who, ${list(Object.values(WORN))} as what;
+    insert into public.card_cosmetics (profile_id, card_id, cosmetic_id)
+      select who, card, what from ${people} as who, ${ownable}, ${list(Object.values(CARD_WEARS))} as what;
+    insert into public.card_cosmetic_picks (profile_id, card_id, foil, finish, border)
+      select who, card, '${CARD_WEARS.foil}', '${CARD_WEARS.finish}', '${CARD_WEARS.border}' from ${people} as who, ${ownable};
+    insert into public.player_settings (profile_id, groups)
+      select who, '${JSON.stringify({ cosmetics: { at: 1, values: WORN } })}'::jsonb from ${people} as who;
+    update public.bots set cosmetics = '${JSON.stringify(bot)}'::jsonb;
+  `);
+}
+
 // ---- The run ----
 
 /** Rounds the first games are rushed through before the measuring, so that the lobbies are at every stage of a game. */
@@ -611,6 +661,7 @@ async function run(opts, undo) {
     insert into public.terms_acceptances (profile_id, terms_version, source) select id, '${terms}', 'signup' from ${listed};
     update public.profiles set status = 'active' where id in (select id from ${listed});
   `);
+  dressAll(psql, ids);
   const people = ids.map((id, at) => new Person(id, at + 1, base, `${supabase}/auth/v1`));
 
   let on = true;
@@ -674,6 +725,8 @@ async function run(opts, undo) {
     kinds.set(event, (kinds.get(event) ?? 0) + 1);
   }
   if (kinds.size > 0) console.log("server log:", Object.fromEntries(kinds));
+  console.log(`cosmetics: ${worn.seats} frames of the seats, ${worn.cards} of cards`);
+  if (lobbies > 0 && (worn.seats === 0 || worn.cards === 0)) throw new Error("nobody was seen in the cosmetics they wear, so the run says nothing of them");
 }
 
 if (isMainThread) {

@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 
 import type { BgCardView } from "@jackioh/run";
 
+import { DEFAULT_CARD_COSMETICS } from "../../cards/cosmetics.ts";
 import LockIcon from "../../game/LockIcon.tsx";
 import { ZoneFrame } from "../../game/ZoneFrame.tsx";
 import { zonePlace } from "../../game/placeWords.ts";
@@ -13,10 +14,12 @@ import { BgCard } from "../BgCard.tsx";
 import { bgConstants } from "../content.ts";
 import { lightsPlace, planMove, type BgRow } from "../moves.ts";
 import { bgTestid } from "../testids.ts";
+import { useSeatLoadout } from "../wear.ts";
 import { isStarshipPiece } from "../face.ts";
 import { piecesOf, type Pieces } from "./pieces.ts";
 import { useShop } from "./table.ts";
 import "../../game/board.css";
+import "../../game/table.css";
 import "./lanes.css";
 
 /** The tier that opens a backrow slot. */
@@ -61,6 +64,7 @@ function Place({ on, lane, card, pieces }: { on: BgRow; lane: number; card: BgCa
           <BgCard
             card={card}
             table
+            own
             selected={carried?.on === on && carried.card.uid === card.uid}
             legal={glows || lit.includes(card.uid)}
             pieces={isStarshipPiece(card) ? pieces : null}
@@ -87,9 +91,10 @@ function Row({ on, cards, pieces }: { on: BgRow; cards: readonly (BgCardView | n
 export function Lanes(): ReactElement {
   useLocale();
   const { view, own, fieldLit } = useShop();
+  const { table } = useSeatLoadout(view.seat).seat;
   const pieces = piecesOf(view);
   return (
-    <div className="bg-lanes" data-bg-drop="side" data-lit={fieldLit ? "true" : undefined}>
+    <div className="bg-lanes bg-mat" data-table={table === DEFAULT_CARD_COSMETICS.table ? undefined : table} data-bg-drop="side" data-lit={fieldLit ? "true" : undefined}>
       <Row on="units" cards={own.board} pieces={pieces} />
       <Row on="backrow" cards={own.backrow} pieces={pieces} />
     </div>

@@ -160,6 +160,21 @@ function decisivenessMeaning(typical: string): string {
 }
 
 /**
+ * R10172000: what the Major patch running and Historical views pool, one sentence each. The view's
+ * Segmented option shows it as its `title` for the pointer and the line under the switch prints it for
+ * a finger; both read it from here, so they cannot disagree. Versions and Hall of fame have no explanation.
+ */
+function majorRunningExplanation(): string {
+  return t(
+    "Each card's current version, over the patches since the newest major or since it last changed, whichever is later. Every row starts again at each major, so it has too few games for a tier until games accrue.",
+  );
+}
+
+function historicalExplanation(): string {
+  return t("Each card's current version, over every patch since it last changed, across majors.");
+}
+
+/**
  * #4180: the module's catalog (`game/currentCatalog.ts`), read in a call, never at import: the page
  * sits behind `EngineGate` (`main.tsx`), so the module is in before any of these run.
  */
@@ -3082,16 +3097,14 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     {
                       value: "running",
                       label: t("Major patch running"),
-                      title: t(
-                        "Each card's current version, over the patches since the newest major or since it last changed, whichever is later. Every row starts again at each major, so it has too few games for a tier until games accrue.",
-                      ),
+                      title: majorRunningExplanation(),
                       testId: statsTestid.experimentalRunning,
                       className: "stats-view-btn",
                     },
                     {
                       value: "historical",
                       label: t("Historical"),
-                      title: t("Each card's current version, over every patch since it last changed, across majors."),
+                      title: historicalExplanation(),
                       testId: statsTestid.experimentalHistorical,
                       className: "stats-view-btn",
                     },
@@ -3099,6 +3112,13 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     { value: "hall", label: t("Hall of fame"), testId: statsTestid.experimentalHall, className: "stats-view-btn" },
                   ]}
                 />
+                {/* R10172000: the picked view's explanation, printed under the switch in every state; Versions
+                    and Hall of fame have no explanation, so nothing is printed for them. */}
+                {(experimentalView === "running" || experimentalView === "historical") && (
+                  <p className="stats-experimental-view-explanation" data-testid={statsTestid.experimentalViewExplanation}>
+                    {experimentalView === "historical" ? historicalExplanation() : majorRunningExplanation()}
+                  </p>
+                )}
                 <div className="stats-filter-bar">
                   {cardFilters()}
                   {cardOptions(experimentalView === "historical" ? "running" : experimentalView)}

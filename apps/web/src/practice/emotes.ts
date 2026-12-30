@@ -5,10 +5,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { ActionBody, EmoteId, GameEvent, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
-import { opponentOf, pickPortrait, portraitOrDefault } from "@jackioh/shared";
+import { opponentOf, pickPortrait } from "@jackioh/shared";
 
 import { hashId, seededRandom } from "../cards/art/hash.ts";
 import { newEventsSince } from "../game/animations.ts";
+import { heroOfDeck, useFavoritePortrait } from "../emotes/favorite.ts";
 import { dealEmoteHands } from "../emotes/deal.ts";
 import { useEmotes, type EmotesApi } from "../emotes/useEmotes.ts";
 import { useSetting } from "../settings/index.ts";
@@ -18,35 +19,32 @@ import type { BotCall } from "../wire/generated/BotCall.ts";
 import type { PersonaStream } from "../wire/generated/PersonaStream.ts";
 import type { PracticeSnapshot, PracticeStartConfig } from "./protocol.ts";
 
-/** R642: before seats are assigned. */
-function dealPortraits(config: PracticeStartConfig): { human: PortraitId; ai: PortraitId } {
+/** R642: before seats are assigned. R10040000: the favorite is brought by a deck with no hero of its own, a dealt deck among them. */
+function dealPortraits(config: PracticeStartConfig, favorite: PortraitId | null): { human: PortraitId; ai: PortraitId } {
   // The tutorial's rule is both `vanilla` (issue §1).
   if (config.lesson !== undefined) return { human: "vanilla", ai: "vanilla" };
   // R9486000: a Tower or Dungeon fight draws from its own seed, so a reload deals the same faces.
   const fight = config.run !== undefined || config.assault !== undefined;
   const draw = fight ? seededRandom(hashId(`portraits:${config.seed}`)) : Math.random;
   // The human's face is drawn first, so the enemy's is the same whatever replaces it.
-  const human =
-    config.deck.kind === "saved"
-      ? portraitOrDefault(config.deck.portrait)
-      : config.deck.kind === "random"
-        ? pickPortrait(draw)
-        : "vanilla";
+  const dealt = config.deck.kind === "random" ? pickPortrait(draw) : null;
+  const human = config.deck.kind === "saved" ? heroOfDeck(config.deck.portrait, favorite) : (favorite ?? dealt ?? "vanilla");
   return { human, ai: pickPortrait(draw) };
 }
 
 /**
  * R642, R3976000: the portraits `config` was dealt with (kept for its replay), else a fresh deal. R9486000:
- * `saved` is the portrait of the saved deck a Tower attempt carries (null where it picked none, which is
- * `vanilla`), and undefined for any other deck.
+ * `saved` is the portrait of the saved deck a Tower attempt carries (null where it picked none), and undefined for
+ * any other deck. R10040000: `favorite` is the account's, which the tutorial never wears.
  */
 export function practicePortraits(
   config: PracticeStartConfig,
   saved?: string | null,
+  favorite: PortraitId | null = null,
 ): { p1: PortraitId; p2: PortraitId } {
   if (config.portraits !== undefined) return config.portraits;
-  const dealt = dealPortraits(config);
-  const human = saved === undefined ? dealt.human : portraitOrDefault(saved);
+  const dealt = dealPortraits(config, favorite);
+  const human = saved === undefined ? dealt.human : heroOfDeck(saved, favorite);
   const { ai } = dealt;
   return config.humanSeat === "p1" ? { p1: human, p2: ai } : { p1: ai, p2: human };
 }
@@ -95,6 +93,7 @@ export function usePracticeEmotes(
   port?: PracticeEmotePort | null,
 ): EmotesApi {
   const globalMuteEmotes = useSetting("muteOpponentEmotes");
+  const favorite = useFavoritePortrait();
   const view = snapshot?.view ?? null;
 
   // Dealt once the AI seat is known (render-adjust), so the first painted board wears the portraits.
@@ -105,7 +104,7 @@ export function usePracticeEmotes(
     hands: { p1: readonly EmoteId[]; p2: readonly EmoteId[] };
   } | null>(null);
   if (config !== null && aiSeat !== null && deal?.config !== config) {
-    const portraits = practicePortraits(config);
+    const portraits = practicePortraits(config, undefined, favorite);
     const dealt = dealEmoteHands(config.seed);
     // R10041000: the player's own seat brings the picked hand; the AI's is always dealt (R1344).
     const hands = config.emoteHand === undefined ? dealt : { ...dealt, [opponentOf(aiSeat)]: config.emoteHand };

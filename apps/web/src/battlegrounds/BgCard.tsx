@@ -9,12 +9,15 @@ import { CardBack } from "../cards/CardBack.tsx";
 import { readerComma } from "../cards/chinese.ts";
 import { CardFace, type FaceModel } from "../cards/index.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
+import { TheirCopy } from "../cards/loadouts.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Coin } from "./Coin.tsx";
 import { bgFace } from "./face.ts";
 import type { Pieces } from "./shop/pieces.ts";
 import { TableFace } from "./TableFace.tsx";
+import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
+import { useSeatLoadout } from "./wear.ts";
 import "./pieces.css";
 
 /** What a screen reader hears of a face: its name, tier, stats and words. */
@@ -41,6 +44,8 @@ type BgCardProps = {
   /** In the shop: its price is drawn, and a third copy glows. */
   sold?: boolean;
   selected?: boolean;
+  /** The viewer's own copy, which wears what their seat does (R9962002); one for sale or on offer wears the default look. */
+  own?: boolean;
   /** It may be the target being chosen. */
   legal?: boolean;
   /** Three copies just became it. */
@@ -53,8 +58,10 @@ type BgCardProps = {
   onPick: () => void;
 };
 
-export function BgCard({ card, table = false, sold = false, selected = false, legal = false, fused = false, pieces = null, testId, drag = true, onPick }: BgCardProps): ReactElement {
+export function BgCard({ card, table = false, sold = false, own = false, selected = false, legal = false, fused = false, pieces = null, testId, drag = true, onPick }: BgCardProps): ReactElement {
   const locale = useLocale();
+  const seat = useBattlegrounds().view.seat;
+  const wear = useSeatLoadout(own ? seat : null);
   const face = bgFace(card, locale);
   const key = `bg-${testId ?? bgTestid.card(card.uid)}`;
   const inspect = useInspectTrigger(face === null ? null : { key, face }, { touchSheet: true });
@@ -68,7 +75,7 @@ export function BgCard({ card, table = false, sold = false, selected = false, le
     pieces === null ? "" : t("{have} of {need} Starship Pieces", { have: formatNumber(pieces.have), need: formatNumber(pieces.need) }),
   ].filter((word) => word !== "");
   return (
-    <>
+    <TheirCopy loadout={wear}>
       <div
         className="bg-card"
         data-testid={testId ?? bgTestid.card(card.uid)}
@@ -94,7 +101,7 @@ export function BgCard({ card, table = false, sold = false, selected = false, le
         }}
       >
         <span className="bg-card__face" aria-hidden="true">
-          {face === null ? <CardBack /> : table ? <TableFace card={card} face={face} /> : <CardFace face={face} defaultLooks />}
+          {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={sold} /> : <CardFace face={face} />}
         </span>
         {sold && (
           <span className="bg-price">
@@ -121,31 +128,40 @@ export function BgCard({ card, table = false, sold = false, selected = false, le
         />
       </div>
       {inspect.overlay}
-    </>
+    </TheirCopy>
   );
 }
 
-/** A lifted card under the pointer: its face alone, with none of the ids the card left in its place keeps. */
-export function HeldCard({ card, table }: { card: BgCardView; table: boolean }): ReactElement {
+/**
+ * A lifted card under the pointer: its face alone, with none of the ids the card left in its place keeps. The viewer's
+ * own (`own`) wears what it did there, and one for sale nothing (R9962002).
+ */
+export function HeldCard({ card, table, own }: { card: BgCardView; table: boolean; own: boolean }): ReactElement {
   const locale = useLocale();
+  const seat = useBattlegrounds().view.seat;
+  const wear = useSeatLoadout(own ? seat : null);
   const face = bgFace(card, locale);
   return (
-    <div className="bg-card" data-table={table ? (face?.type === "Unit" ? "unit" : "card") : undefined} data-radiant={card.radiant ? "true" : undefined}>
-      <span className="bg-card__face">
-        {face === null ? <CardBack /> : table ? <TableFace card={card} face={face} /> : <CardFace face={face} defaultLooks />}
-      </span>
-    </div>
+    <TheirCopy loadout={wear}>
+      <div className="bg-card" data-table={table ? (face?.type === "Unit" ? "unit" : "card") : undefined} data-radiant={card.radiant ? "true" : undefined}>
+        <span className="bg-card__face">
+          {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={!own} /> : <CardFace face={face} />}
+        </span>
+      </div>
+    </TheirCopy>
   );
 }
 
 /** A button that reads a card whole: the path to its words with no hover and no hold. */
-export function InspectCardButton({ card, testId = bgTestid.inspect }: { card: BgCardView; testId?: string }): ReactElement | null {
+export function InspectCardButton({ card, own = false, testId = bgTestid.inspect }: { card: BgCardView; own?: boolean; testId?: string }): ReactElement | null {
   const locale = useLocale();
+  const seat = useBattlegrounds().view.seat;
+  const wear = useSeatLoadout(own ? seat : null);
   const face = bgFace(card, locale);
   const inspect = useInspectTrigger(face === null ? null : { key: `${testId}-${String(card.uid)}`, face }, { hover: false, longPress: false });
   if (face === null) return null;
   return (
-    <>
+    <TheirCopy loadout={wear}>
       <button
         type="button"
         className="button-secondary"
@@ -158,6 +174,6 @@ export function InspectCardButton({ card, testId = bgTestid.inspect }: { card: B
         {t("Inspect")}
       </button>
       {inspect.overlay}
-    </>
+    </TheirCopy>
   );
 }
