@@ -69675,16 +69675,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10300": {
-        "at": "2026-12-30T04:06:56Z",
-        "why": "Confirmed: --quick skips the log-fold check (battlegrounds.rs:669) used by the daily 4000-lobby jobs (battlegrounds.yml:161), so random BG lobbies fold nowhere."
-      },
-      "10301": {
-        "at": "2026-12-30T04:07:01Z",
-        "why": "Confirmed: perf holds 12 1v1/Duos measures and no BG one (perf.rs:212-225) while the daily sims 4000 lobbies per job under 45 minutes (battlegrounds.yml:47,136); --smoke judges only bytes."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-29T04:37:30Z",
       "2026-12-29T04:37:30Z",
@@ -69700,7 +69691,9 @@
       "2026-12-29T21:16:54Z",
       "2026-12-30T00:21:55Z",
       "2026-12-30T03:45:12Z",
-      "2026-12-30T03:45:12Z"
+      "2026-12-30T03:45:12Z",
+      "2026-12-30T04:07:04Z",
+      "2026-12-30T04:07:04Z"
     ],
     "decided": [
       {
