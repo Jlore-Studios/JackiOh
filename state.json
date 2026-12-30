@@ -40661,7 +40661,7 @@
       "waiting_comment": 8179164529
     },
     "9671": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -40709,17 +40709,9 @@
         "reason": "planned on opus",
         "trail": "release/jackioh zh-CN: nothing missing or outdated es: 33 missing (0 cards, 0 terms, 7 card sentences, 26 interface sentences; 208 words), 1 outda\u2026\n- Bash: {\"command\": \"git grep -InE '\\\"es\\\", ?\\\"id\\\"|SHOWN_LOCALES|INDONESIAN|indonesian|\\\"id-ID\\\"|\\\"ja\\\"|\\\"ja-JP\\\"|lang=\\\"ja\\\"' -- apps e2e crates scripts infra docs/v0.3.0 bot/tests '.github/hygiene' ':!app\u2026\n- Bash: {\"command\": \"sed -n 1,75p crates/cards/languages/ja.yaml | cut -c1-200; grep -n '^[a-z]' crates/cards/languages/ja.yaml; sed -n '/^cards:/,$p' crates/cards/languages/ja.yaml | head -20; grep -c 'name\u2026\n- Bash: {\"command\": \"wc -l crates/tools/tests/language_data/mod.rs crates/tools/tests/export_card_text.rs; grep -nE 'fn |UNMARKED|\\\"(id|es|ja)\\\"|HIDDEN|hidden' crates/tools/tests/language_data/mod.rs crates/\u2026\n- Bash: {\"command\": \"cat apps/web/src/fonts.css | grep -n -B3 -A14 'ja'; grep -n -A22 'ja' apps/web/src/fonts.test.ts | head -60; cat apps/web/public/old-browser.js | sed -n 1,75p; grep -n '#9670\\\\|\\u65e5\\u6\u2026\n- Bash: {\"command\": \"sed -n 85,330p crates/tools/tests/language_data/mod.rs; sed -n 590,730p crates/tools/tests/language_data/mod.rs\"}\n- Bash: {\"command\": \"sed -n 1890,1960p apps/web/src/i18n/i18n.test.ts; sed -n 1978,2110p apps/web/src/i18n/i18n.test.ts\"}\n- Bash: {\"command\": \"head -c 900 /tmp/ja-missing.json; echo; grep -vnE '^\\\\s*#|^\\\\s*$' /tmp/ja-missing.json | sed -n 1,5p | cut -c1-200; grep -oE '^ [a-z]+(plus)*(-t)?-' /tmp/ja-missing.json | sort | uniq -c\u2026\n- Bash: {\"command\": \"sed -n 1,200p crates/shared/src/face/refs.rs; grep -n 'word_edge\\\\|is_word\\\\|edge' crates/shared/src/face/*.rs | head -40\"}\n- Bash: {\"command\": \"grep -n -A14 'languages.cy' e2e/README.md e2e/scripts/spec-map.json | cut -c1-300 | head -60; sed -n 425,470p e2e/cypress/component/languages.cy.tsx; sed -n 1,60p e2e/support/evidence.ts\u2026\n- Bash: {\"command\": \"cat > /tmp/m.py <<'E'\\nimport json,re,subprocess\\nL='crates/cards/languages/'\\ncat=None\\nimport glob\\nfor p in glob.glob('crates/cards/**/catalog.json',recursive=True): print(p)\\nE\\npyth\u2026\n- Bash: {\"command\": \"sed -n 200,330p crates/shared/src/face/refs.rs; sed -n 55,200p crates/shared/src/face/glossary.rs\"}\n- Bash: {\"command\": \"grep -rnE 'font-system' apps/web/src --include=*.css --include=*.ts --include=*.tsx | cut -c1-220 | head -20; grep -rnE 'ctx\\\\.font|\\\\.font = |fontFamily|PingFang|\\\"Noto' apps/web/src --\u2026\n- Bash: {\"command\": \"git grep -nE 'Indonesian|Spanish' -- spec ':!spec/history' docs ':!docs/i18n.md' apps/web/src apps/edge crates/server README.md ':!apps/web/src/i18n/*.json' | cut -c1-240 | head -30; git\u2026\n- tool error: Permission to use Bash with command head; curl -sI -m 10 https://registry.npmjs.org/@fontsource/noto-sans-jp has been denied.\n- Bash: {\"command\": \"grep -nE \\\"report|description\\\" bot/prompts/build.md 2>/dev/null | cut -c1-260 | head -30; ls bot/prompts; grep -n 'max_\\\\|budget\\\\|minutes' .harness/config.json | head -30\"}\n- said: That network probe was denied, so I'm leaving it out and running only the local checks from that batch.\n- Bash: {\"command\": \"git grep -nE 'Indonesian|Spanish' -- spec ':!spec/history' docs ':!docs/i18n.md' apps/web/src apps/edge crates/server README.md ':!apps/web/src/i18n/*.json' | cut -c1-220 | head -30; gre\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,re,collections\\nC=json.load(open('crates/cards/catalog.json')); cards=C if isinstance(C,list) else C.get('cards',C)\\ncards=cards if isinstance(cards,list) el\u2026\n- Bash: {\"command\": \"sed -n 1,80p apps/web/src/i18n/language-data.test.ts | cut -c1-200; grep -nE '^\\\\s*(it|describe)\\\\(' apps/web/src/i18n/language-data.test.ts apps/web/src/i18n/senses.test.ts | cut -c1-22\u2026\n- Bash: {\"command\": \"sed -n 65,85p apps/web/src/replay/gif/raster.ts; sed -n 212,250p apps/web/src/replay/gif/raster.ts; grep -rn \\\"canvas\\\\b\\\" apps/web/src/replay/gif/*.ts | grep -v test | cut -c1-160 | hea\u2026\n- Bash: {\"command\": \"grep -rnE 'fillText|<text|createElementNS' apps/web/src --include=*.ts --include=*.tsx | grep -v test | grep -v 'art/' | cut -c1-170 | head -30; sed -n 640,668p e2e/cypress/component/lan\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,re,collections\\nC=json.load(open('crates/cards/catalog.json')); cards=C if isinstance(C,list) else C.get('cards',C)\\ncards=cards if isinstance(cards,list) el\u2026\n- Bash: {\"command\": \"grep -rn 'faces\\\\[' apps/web/src/replay/gif/*.ts | head; grep -rnE 'readerName|drawnName|\\\\bname:' apps/web/src/replay/gif/*.ts* | grep -v test | head; sed -n 95,150p apps/web/src/cards/\u2026\n- Bash: {\"command\": \"grep -n 'CORE\\\\|es\\\"' apps/web/src/i18n/senses.test.ts | head; sed -n 255,335p apps/web/src/i18n/senses.test.ts; sed -n 545,652p apps/web/src/i18n/language-data.test.ts | cut -c1-200\"}\n- Bash: {\"command\": \"grep -n '\\u6b8b\\u97ff\\\\|\\u9664\\u5916\\\\|\\u706b\\u50b7\\\\|\\u5e7b\\u899a\\\\|\\u7279\\u7570\\u70b9' apps/web/src/i18n/ja.json | head -20 | cut -c1-200; grep -nE '\\\"(Exile|Burn|Fuse|Echo|Singularity\u2026\n- Bash: {\"command\": \"sed -n 55,85p apps/web/src/replay/gif/export.ts; grep -rn 'assetsFor\\\\|exportGif\\\\|infoOf\\\\|lookup' apps/web/src/replay/*.tsx | grep -v test | head -8; grep -rnE '\\\"JP\\\"|\\u65e5\\u672c\\u8a\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,re\\nUI=json.load(open('apps/web/src/i18n/ja.json')); J=json.load(open('crates/cards/languages/ja.json'));C=json.load(open('crates/cards/catalog.json'))\\ncard\u2026\n- said: The facts are settled, so I'm writing the plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9671/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe catalog has grown since the issue was written. `ja` now lacks 1,956 of 1,957 cards (about 63,700 Englis\u2026\n- Bash: {\"command\": \"git status --short | cat; wc -w .bot-plan.md; /home/runner/work/JackiOh/JackiOh/target/release/jackioh translations --lang zh-CN | head -3; grep -n 'nothing missing' crates/tools/src/tra\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nf=json.load(open('crates/shared/data/short-forms.json'))['forms'];en={x['en'] for e in f.values() for x in e.values() if isinstance(x,dict) and 'en' in x}\\n\u2026\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-30T19:03:02Z",
-        "lifted": "2026-12-30T19:04:22Z",
-        "owner": "claude-3",
-        "since": "2026-12-30T18:43:02Z",
-        "until": "2026-12-30T19:02:20Z",
-        "why": "5-hour usage is 97% of its 100% cap, and a hard build spends about 9% of a 5-hour window over 83 minutes, 5% of it before the reset (its window resets at 2026-12-30T19:30:00Z): it would be cut off at the cap"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-30T14:32:50Z",
       "owner_why": "handed off from `claude-8`: `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T16:30:00Z; it can start again only in 57m, more than the 20 minutes an item waits for its owner",
@@ -40732,9 +40724,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-27T16:10:17Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "52770919850",
+      "run_id": "pending:a1ac4c85-1798673865",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-30T14:32:50Z",
+      "started_at": "2026-12-30T23:38:34Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 8231024816
@@ -48785,9 +48777,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T23:34:19Z",
+    "at": "2026-12-30T23:38:34Z",
     "url": "",
-    "what": "plan #10483 on claude-3"
+    "what": "build #9671 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-30T23:21:14Z",
