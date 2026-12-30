@@ -123,6 +123,8 @@ fn lethal_moves(state: &GameState, seat: PlayerId, prices: &Prices) -> Vec<Actio
         .into_iter()
         .filter(|action| match action {
             ActionBody::EndTurn => false,
+            // Jlore Jlards: a card bought with mana goes to the graveyard, so it wins nothing this turn.
+            ActionBody::Buy { .. } => !crate::jlards::buys_for_later(state, action),
             ActionBody::SwitchPosition { instance_id } => deft_ready_switch(state, instance_id),
             _ => true,
         })

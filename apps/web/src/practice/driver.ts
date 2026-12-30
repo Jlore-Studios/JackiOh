@@ -285,6 +285,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
         const decision = decide(current().game, ask.seat, {
           rng,
           budget,
+          ...(ask.difficulty === undefined ? {} : { difficulty: ask.difficulty }),
           ...(t0 > 0 ? { deadlineMs: t0 + ask.clockMs } : {}),
         });
         body = decision?.action ?? null;

@@ -412,7 +412,8 @@ impl PracticeHost {
         self.game.result.is_some()
     }
 
-    /// The AI's move for `ask`, for a host in the same process with no clock: the search ends at `budget`.
+    /// The AI's move for `ask`, for a host in the same process with no clock: the search ends at `budget`, or in Jlore
+    /// Jlards at its strength's own.
     /// One that panics gives no move, as `Decide` allows.
     pub fn decide(&self, ask: &AiAsk, budget: SearchBudget) -> AiMove {
         let mut options = AiOptions {
@@ -421,8 +422,9 @@ impl PracticeHost {
             should_stop: None,
             wrap_up: None,
         };
-        let decision = catch_unwind(AssertUnwindSafe(|| {
-            jackioh_ai::decide(&self.game, ask.seat, &mut options)
+        let decision = catch_unwind(AssertUnwindSafe(|| match ask.difficulty {
+            Some(difficulty) => jackioh_ai::decide_jlards(&self.game, ask.seat, &mut options, difficulty),
+            None => jackioh_ai::decide(&self.game, ask.seat, &mut options),
         }));
         match decision {
             Ok(decision) => AiMove {
@@ -746,6 +748,7 @@ impl PracticeHost {
             rng_seed: format!("{}:ai", self.config.seed),
             rng_cursor: self.ai_cursor,
             clock_ms: PRACTICE_AI_CLOCK_MS,
+            difficulty: self.game.jlards.is_some().then_some(self.config.difficulty),
         };
         self.emit(PracticeOutput::Decide { ask });
     }
