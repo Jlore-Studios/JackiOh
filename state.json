@@ -61329,7 +61329,7 @@
           "resets_at": "2026-12-30T06:30:00Z",
           "utilization": 0.87
         },
-        "observed_at": "2026-12-30T05:37:35Z",
+        "observed_at": "2026-12-30T05:38:16Z",
         "status": "allowed"
       }
     },
@@ -72411,7 +72411,8 @@
       "2026-12-30T05:10:34Z,claude-3,stream,call,52684288279,25,2026-12-30T09:30:00Z,,,allowed,,,",
       "2026-12-30T05:23:05Z,claude-3,stream,call,52684288279,26,2026-12-30T09:30:00Z,,,allowed,,,",
       "2026-12-30T05:35:46Z,claude-8,ping,before,52687751040,87,2026-12-30T06:30:00Z,,,allowed,85,,",
-      "2026-12-30T05:34:32Z,claude-8,ping,before,52687584613,87,2026-12-30T06:30:00Z,,,allowed,85,,"
+      "2026-12-30T05:34:32Z,claude-8,ping,before,52687584613,87,2026-12-30T06:30:00Z,,,allowed,85,,",
+      "2026-12-30T05:33:54Z,claude-8,ping,before,52687430882,87,2026-12-30T06:30:00Z,,,allowed,85,,"
     ],
     "runs": [
       "2026-12-30T05:15:04Z,52684750103,muse-3,muse-spark-1.3-contributor,revise,10268,medium,built,,0,0,0,0,,,,,,25.6,claude-3,none,other,0,,,",
