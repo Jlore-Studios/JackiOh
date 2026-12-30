@@ -85,7 +85,9 @@ and stamps the events pushed since with the top frame's source and parent whenev
 closes. The code that runs a list passes the event it answers (`HookOptions.parent`,
 `HookResumableOptions.parent`, `ResumeOptions.parent`: a Cry's `cardPlayed`, a Death's `destroyed`, a
 trigger's queuing event, an Activate's `activated`, a trap's `trapFired`); `causes::anchor_last` gives a
-`trapFired` or a `destroyed` its own. `reduce` hands the list to `AppliedAction.causes`, `view_for`
+`trapFired` its own, and `causes::anchor_death` a `destroyed` the hit or the Destroy mark that doomed its
+unit, a mark with the card that left it as the source; a forced attack's `attackDeclared` and a draw's fatigue
+name the card whose list they run in (R8519005). `reduce` hands the list to `AppliedAction.causes`, `view_for`
 redacts it into `PlayerView.causes` (R8517001), and the fuzz monitor's I34 holds it to the run record.
 A dry run keeps none.
 

@@ -893,6 +893,22 @@ describe("issue #124 a sweep or a whole-pile impact is voiced condensed", () => 
     });
   }
 
+  it("R8519002 sends one of each sfx for a merged run", () => {
+    const { sink, director } = rig();
+    const first = sweptView();
+    const events: GameEvent[] = ["e1", "e2"].map((targetId) => ({ type: "damage", sourceId: null, targetId, amount: 2, combat: false }));
+    director.onView(first);
+    const next = withEvents(first, events);
+    director.onView(next);
+    const { sweep: _sweep, ...entry } = must(entriesOf(next, next.events)[0], "both hits");
+    director.onEntryStart({ ...entry, merged: { count: 2, amount: 2, tone: "damage" } });
+
+    const ids = sfxSent(sink).map((cue) => cue.id);
+    expect(ids.length, "the run voices something").toBeGreaterThan(0);
+    expect(new Set(ids).size, "each sfx id is sent once").toBe(ids.length);
+    expect(director.owedCount()).toBe(0);
+  });
+
   it("sends one of each sfx for a sweep entry instead of one per hit", () => {
     const { sink, director } = rig();
     const first = sweptView();

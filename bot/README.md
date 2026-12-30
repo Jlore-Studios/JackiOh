@@ -261,7 +261,7 @@ holds one back.
   three days and answers what no handler did:
   - an unclaimed trusted command (comment, diff comment or review), and a bare `approve` or
     `reject` on a suggestion (#929);
-  - an assignment nothing queued;
+  - an assignment nothing queued (on what people hold, `human` say, it answers once and takes itself off);
   - a newer review asking for changes on a bot pull request;
   - a failed, cancelled or broken CI run (`bot selftest` included) on a bot pull request's head
     (not one it stopped, unless an approval shipped that head unfixed, #5484), and a running one
@@ -2006,6 +2006,16 @@ variable `HYGIENE_REPORT_ISSUE` is `true`: which of the two is the owners' pick.
 **The code audit.** Every three days at 22:17 UTC, `.github/workflows/code-audit.yml` (#2142) opens
 `Patch: audit the codebase for dead code, duplicates and zombie routes, <date>` (`bot:build`,
 `difficulty:hard`) unless the last is open, from `.github/hygiene/code.md`.
+
+**The weekly translations.** Mondays at 06:37 UTC, `.github/workflows/translations.yml` (#9617) runs
+`cargo jackioh translations` for each language players can pick (the client's `LOCALES`, less the `hidden` ones) and
+keeps one issue per language that has missing or outdated words: `Patch: <language> catches up with the game's new and
+changed words` (`patch`, `bot:build`, `difficulty:medium`, `priority:low`), with the list and its word count. While the
+issue waits, the next run rewrites its list and keeps its plan, or closes it once nothing is left; it adds no label
+then, so it never queues one again. It leaves alone an issue a run or a person has taken (any `bot:*` label but
+`bot:build`, `bot:needs-plan`, `bot:planned` and `bot:waiting`, any `squishy:*` one, `human` or `human required`) and a
+language whose bot pull request is open. The rule is `.github/hygiene/translations.py`. By hand:
+`gh workflow run translations.yml`, with `-f dry_run=true` to change nothing.
 
 **Status.** Squishy has a section in **Night bot status**: each tick `bot-status` runs it in its
 own process (`harness dashboard --companions`) to sweep and draw its lanes as boxes, its queue, trees and last runs,
