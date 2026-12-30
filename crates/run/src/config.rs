@@ -1157,13 +1157,13 @@ pub const WALK_WAY_ON_PERCENT: i32 = 10;
 /// Percent of a walk's fights lost, so losses and dead runs stay covered.
 #[cfg(test)]
 pub const WALK_LOSS_PERCENT: i32 = 10;
-/// Seeds past `WALK_SEEDS` the ignored daily content-coverage sweep (`walk_tests`) walks, with the
-/// forced-leftover walks after them.
+/// Seeds past `WALK_SEEDS` the ignored daily content-coverage sweep (`walk_tests`) walks, every one of them,
+/// with the forced-leftover walks after them.
 #[cfg(test)]
 pub const WALK_DAILY_SEEDS: usize = 300;
-/// Forced walks the content-coverage test (`walk_tests`) runs after its random ones, each rigging
-/// every node stepped on and every offer on show with ids no walk has met yet; the test stops early
-/// once nothing is left unused.
+/// Forced walks the content-coverage tests (`walk_tests`) run after their random ones until nothing is left
+/// unused, each rigging the nodes stepped on and each offer as it opens with ids no walk has met yet; alone
+/// they meet every id.
 #[cfg(test)]
 pub const WALK_FORCE_WALKS: usize = 4;
 /// Steps before a walk counts as a loop: the map is 24 rows and every shop stay spends stock or funds, so
