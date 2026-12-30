@@ -50749,10 +50749,6 @@
       "refused_until": "2026-12-30T04:30:00Z",
       "spent": [
         {
-          "at": "2026-12-27T20:00:06Z",
-          "minutes": 36.2
-        },
-        {
           "at": "2026-12-27T20:23:04Z",
           "minutes": 16.7
         },
@@ -51547,16 +51543,13 @@
         {
           "at": "2026-12-30T06:38:55Z",
           "minutes": 9.5
+        },
+        {
+          "at": "2026-12-30T07:04:27Z",
+          "minutes": 1.0
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-27T19:26:46Z",
-          "cache": 197171,
-          "cost": 0.5025,
-          "input": 8,
-          "output": 4684
-        },
         {
           "at": "2026-12-27T20:00:06Z",
           "cache": 2076159,
@@ -52949,14 +52942,21 @@
           "cost": 6.3778,
           "input": 20,
           "output": 16681
+        },
+        {
+          "at": "2026-12-30T07:04:27Z",
+          "cache": 373951,
+          "cost": 0.7133,
+          "input": 14,
+          "output": 6904
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-30T09:30:00Z",
-          "utilization": 0.57
+          "utilization": 0.66
         },
-        "observed_at": "2026-12-30T06:38:55Z",
+        "observed_at": "2026-12-30T07:04:27Z",
         "status": "allowed"
       }
     },
@@ -73347,7 +73347,10 @@
   },
   "usage_spool": {
     "readings": [
-      "2026-12-30T06:54:00Z,claude-7,ping,before,52698167656,45,2026-12-30T10:30:00Z,,,allowed,50,,"
+      "2026-12-30T06:54:00Z,claude-7,ping,before,52698167656,45,2026-12-30T10:30:00Z,,,allowed,50,,",
+      "2026-12-30T06:58:52Z,claude-3,stream,call,52698683086,64,2026-12-30T09:30:00Z,,,allowed,,,",
+      "2026-12-30T06:59:22Z,claude-3,stream,call,52698683086,65,2026-12-30T09:30:00Z,,,allowed,,,",
+      "2026-12-30T06:59:40Z,claude-3,stream,call,52698683086,66,2026-12-30T09:30:00Z,,,allowed,,,"
     ],
     "runs": [
       "2026-12-30T06:52:59Z,52696037245,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,10.1,0,0,0,,,,,,,,none,,2,2,2,4",
