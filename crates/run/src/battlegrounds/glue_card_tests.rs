@@ -148,6 +148,8 @@ fn keeps(ours: [&str; 5], radiant: bool, foes: &[[&str; 5]]) -> Vec<BgGain> {
 fn r9965006_what_an_entry_leaves_its_card_leaves_in_a_fight() {
     let content = super::human_felinor_tests::bg_content_ready();
     let ones = ["bg-runt"; 5];
+    // Units die on both sides, one at a time.
+    let even = ["bg-arg-arg-defender"; 5];
     let strong = super::testing::STRONG;
     let mut read = 0;
     for unit in content.units.values().filter(|unit| !unit.leaves.is_empty()) {
@@ -174,7 +176,7 @@ fn r9965006_what_an_entry_leaves_its_card_leaves_in_a_fight() {
                 other => panic!("{}: {other:?}", unit.id),
             };
             for radiant in [false, true] {
-                let gains = keeps([&unit.id, kin, kin, kin, kin], radiant, &[ones, strong]);
+                let gains = keeps([&unit.id, kin, kin, kin, kin], radiant, &[ones, even, strong]);
                 let kept = |gain: &BgGain| gain.to == to && !is_nothing(&gain.gained);
                 assert!(gains.iter().any(kept), "{} ({radiant}): {gains:?}", unit.id);
                 read += 1;
