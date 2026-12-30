@@ -8361,11 +8361,11 @@
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "52621734130",
+            "run": "52641307230",
             "tier": "strong"
           }
         ],
-        "sha": "296440791271f8208e69875d9f64c0f497858a76",
+        "sha": "603dae5fd8bc3804a17dd8f35c5a57c94e9ca10c",
         "tiers": {
           "claude": "strong"
         }
