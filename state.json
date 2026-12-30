@@ -10563,9 +10563,11 @@
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T06:44:18Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T10:31:21Z",
         "family": "claude",
@@ -10575,6 +10577,7 @@
         "reason": "`claude-1` reached its usage limit",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; git status --short | grep -E '^(UU|AA|U|.U|DU|UD)'; git diff\"}\n- Bash: {\"command\": \"git log -5 --format='%h %s' MERGE_HEAD; git rev-parse MERGE_HEAD; cat apps/web/src/i18n/i18n.ts | grep -n -B2 -A3 'hidden\\\\|tag:' | head -120; git diff --name-only HEAD -- crates/cards d\u2026\n- said: Both languages stay on. I'll resolve each conflict with that meaning.\n- Bash: {\"command\": \"cat > /tmp/res.py <<'E'\\nimport re\\nP=re.compile(r'<<<<<<< [^\\\\n]*\\\\n(.*?)(?:\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|\\\\| [^\\\\n]*\\\\n.*?)?=======\\\\n(.*?)>>>>>>> [^\\\\n]*\\\\n',re.S)\\ndef go(f,fn,post=None):\\n s=op\u2026\n- Bash: {\"command\": \"cargo jackioh translations --lang th 2>&1 | tail -150; git diff c3e657500 --stat\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat > /tmp/show.py <<'E'\\nimport json,yaml,re\\nc=json.load(open('crates/cards/catalog.json')); cs=c if isinstance(c,list) else c.get('cards',c)\\ncs={x['id']:x for x in cs} if isinstance(\u2026\n- Bash: {\"command\": \"cd apps/web && ls src/wasm/pkg | head -3; time pnpm exec vitest run src/i18n src/net/old-browser.test.ts src/net/languageOffer.test.ts src/settings/controls.test.tsx src/static-pages.tes\u2026\n- Bash: {\"command\": \"git diff 18395cc9b c3e657500 -- crates/cards/languages/vi.yaml | head -230; grep -n -A12 'battlegrounds-089\\\\|meditative-097-7:\\\\|vainglorious-071:' crates/cards/languages/th.yaml; tail \u2026\n- tool error: Exit code 1 grep: crates/cards/languages/th.yaml: No such file or directory tail: cannot open 'crates/cards/languages/th.yaml' for reading: No such file or directory\n- said: You've hit your 5-hour limit \u00b7 resets 1:10pm (UTC)"
       },
+      "interruptions": 0,
       "issue": 9612,
       "kind": "revise",
       "last_findings": [
