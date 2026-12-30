@@ -66001,41 +66001,6 @@
       {
         "approver": {
           "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-21T11:44:47Z",
-        "every": 5,
-        "findings": 0,
-        "head": "30ee5ed9bb153be63e51abd4a8ad509f713814b6",
-        "issue": 8601,
-        "merged_at": "2026-12-21T10:55:01Z",
-        "n": 1340,
-        "pr": 8616,
-        "queued_at": "2026-12-21T10:55:01Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50791507534",
-        "sha": "f3c6bb30f7f808ad18f360c493eb8b14bdb5bbfe",
-        "started_at": "2026-12-21T11:33:36Z",
-        "status": "done",
-        "title": "Patch: the board backdrop holds still while the effects director sheds loops",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
           "model": "sonnet",
           "provider": "claude-8",
           "tier": "medium"
@@ -69517,7 +69482,10 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-30T04:55:48Z",
         "every": 5,
+        "findings": 2,
+        "follow_up": 10304,
         "head": "9883ffea91d7b8fd3755b79c0027c2555899aa58",
         "issue": 9609,
         "merged_at": "2026-12-30T03:42:47Z",
@@ -69530,12 +69498,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:3fc16b1d-1798605312",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52680157445",
         "sha": "62656c1bb2586dc95423fefbbdcfb5f5173a7976",
         "started_at": "2026-12-30T04:35:52Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Korean, the game's words and every screen",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1844
