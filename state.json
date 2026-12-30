@@ -14688,6 +14688,13 @@
     "10474": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T22:38:49Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: web-only reuse of ShopClock in 3 dialogs plus tests, not engine/AI/cross-crate/migration/big."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
