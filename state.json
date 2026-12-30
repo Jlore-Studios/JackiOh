@@ -34598,14 +34598,6 @@
         "reason": "`claude-1` reached its usage limit",
         "trail": "\\|seat-name\\\\|hero.*name\\\" apps/web/src/game/board.css | head; grep -rn \\\"line-heigh\u2026\n- said: Both are real: on the phone \"VOC\u00ca\" loses its circumflex, and a three-line name on the small backrow cards loses the top of its first line. Finding the CSS behind each.\n- Bash: {\"command\": \"cd apps/web/src; grep -rn \\\"hero-name\\\\|player-label\\\\|hero-seat\\\\|seat-label\\\" game/*.tsx | grep className | head; grep -rnE \\\":lang\\\\(|\\\\[lang\\\" --include=*.css . | head -30; grep -n \\\u2026\n- Bash: {\"command\": \"git log origin/main --oneline -8 -- apps/web/src/cards/ apps/web/src/game/board.css; sed -n 90,200p e2e/support/room.ts; git show 4536c00a2 --stat | grep -v languages | head -40\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9604/apps/web/src; grep -n \\\"hero-seat\\\" game/board.css; sed -n 270,335p fonts.css; sed -n 125,165p index.css; grep -n 'data-layout=\\\"compact\\\"' card\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9604/apps/web/src; for l in $(grep -n \\\"\\\\.hero-seat\\\" game/board.css | cut -d: -f1); do echo \\\"@$l\\\"; sed -n \\\"$((l-4)),$((l+22))p\\\" game/board.css;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9604; S=$PWD/e2e/artifacts/component/screenshots/languages.cy.tsx/languages\\ncat > /tmp/r3/z.html <<E\\n<body style=\\\"margin:0;background:#444\\\"><styl\u2026\n- Read: {\"file_path\": \"/tmp/r3/z2.png\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9604; sed -n 90,215p e2e/support/room.ts; grep -n \\\"fullBoardView\\\" -r e2e/cypress/component/languages.cy.tsx | head -3\"}\n- Bash: {\"command\": \"cat > e2e/cypress/component/zz-tmp.cy.tsx <<'E'\\nimport { CatalogContext, lookupFromDefs } from \\\"../../../apps/web/src/game/catalog.ts\\\";\\nimport \\\"../../../apps/web/src/index.css\\\";\\nE\u2026\n- said: The project bans fixed waits even in throwaway specs, so I'll use the room helper's settling instead.\n- Bash: {\"command\": \"sed -i 's/cy.wait(1500);/cy.get(BOARD).should(\\\"be.visible\\\"); cy.document().then(async (d) => { await d.fonts.ready; for (let i = 0; i < 60; i += 1) await new Promise((k) => d.defaultVi\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/cards/cards.css';s=open(p).read()\\na=\\\"\\\"\\\" height: 25cqh;\\n padding: 0 3.5cqw;\\n border-radius: var(--radius-card-name);\\\"\\\"\\\"\\nassert s.count(a)==1\\ns=\u2026\n- Read: {\"file_path\": \"/tmp/r3/w.png\"}\n- Bash: {\"command\": \"grep -h \\\"P\\u00f3s\\\" /tmp/r3/m-*pt.txt\\ncp e2e/cypress/component/zz-tmp.cy.tsx /tmp/r3/zz.tsx; rm e2e/cypress/component/zz-tmp.cy.tsx\\npython3 - <<'E'\\np='e2e/cypress/component/languages\u2026\n- said: That name now fits on two lines. Next I'm running the browser specs with the fix, and at the same time the remaining web tests that switch language or read the card CSS.\n- Bash: {\"command\": \"cat crates/cards/patches/pending/*.json; echo \\\"- small-name band padding fix (cards.css) + patch fragment + spec check added; tsc ok with NODE_OPTIONS=--max-old-space-size=5000 (same 3.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9604; cp apps/web/src/cards/cards.css /tmp/r3/cards.css; ls e2e/cypress/component | grep -iE \\\"card|hand|name|backrow|layout\\\" | head -40\\ncd e2e && \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9604; grep -nE \\\":\\\\s*(1px|0\\\\.5px|2px|0\\\\.0625rem|0\\\\.125rem)\\\" apps/web/src/spacing.css apps/web/src/*.css | head; sed -n 130,160p apps/web/src/spa\u2026\n- Bash: {\"command\": \"sed -i 's| padding: 1px 3.5cqw;| padding: calc(var(--space-1) / 2) 3.5cqw;|' apps/web/src/cards/cards.css; git diff apps/web/src/cards/cards.css | grep '^[+-]'\\nls apps/web/src/*.test.ts\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-tools --test export_card_text > /tmp/e3.log 2>&1; echo \\\"export $?\\\"; cargo test -p jackioh-scans > /tmp/sc.log 2>&1; echo \\\"scans $?\\\"; cargo test -p jackioh-shar\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,yaml,collections\\nC=json.load(open('crates/cards/catalog.json'));P=yaml.safe_load(open('crates/cards/languages/pt-BR.yaml'))['cards']\\nn=collections.Counter(\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9604/e2e/artifacts/component/screenshots/deckbuilder-layout.cy.tsx/languages/portuguese-decks-phone.png\"}\n- tool error: File does not exist. Note: your current working directory is /home/runner/work/_temp/work/item-9604.\n- said: The new check does fail without the fix, naming both cards. Two things are left: the patch note needs a player-facing title and line, and `jackioh-shared` exited 101, so I'm reading why.\n- Bash: {\"command\": \"grep -nE \\\"^error|panicked|FAILED|-->\\\" /tmp/sh.log | head; tail -n 12 /tmp/sh.log; git log -3 --format=%h -- crates/cards/patches/pending; git show 4536c00a2 -- crates/cards/patches/pen\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,glob\\nf=glob.glob('crates/cards/patches/pending/portuguese*.json')[0];d=json.load(open(f))\\nd[\\\"title\\\"]=\\\"Patch: Portuguese (Brazil), every card, and the la\u2026\n- said: Everything passes. A last look at the final screenshots, and a read through the translated names so the table's \"jokes replaced\" column comes from the actual data.\n- Bash: {\"command\": \"D=$PWD/e2e/artifacts/component/screenshots; L=$D/languages.cy.tsx/languages; K=$D/deckbuilder-layout.cy.tsx/languages; ls $K | grep port\\ncat > /tmp/r3/s.html <<E\\n<body style=\\\"margin:0\u2026\n- Read: {\"file_path\": \"/tmp/r3/s.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9604/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/portuguese-cards-170.png\"}\n- Bash: {\"command\": \"python3 - <<'E' > /tmp/r3/names.txt\\nimport json,yaml\\nC=json.load(open('crates/cards/catalog.json'));P=yaml.safe_load(open('crates/cards/languages/pt-BR.yaml'))['cards']\\ns=None\\nfor k,\u2026\n- Bash: {\"command\": \"tail -c +29001 /tmp/r3/names.txt | head -c 29500\"}\n- Bash: {\"command\": \"tail -c +58501 /tmp/r3/names.txt\"}\n- Bash: {\"command\": \"sed -i '1,/^## Log/{/^- /d}' .bot-notes.md; sed -i 's/^## State$/## State\\\\n- Everything is done and checked (run 6): 1,947 cards, interface, switch, specs, shots, patch fragment. Only t\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 8am (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-30T08:02:20Z",
-        "lifted": "2026-12-30T08:00:21Z",
-        "owner": "claude-1",
-        "since": "2026-12-30T07:42:20Z",
-        "until": "2026-12-30T08:00:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -34628,9 +34620,9 @@
       "queued_at": "2026-12-27T10:44:39Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "52695801556",
+      "run_id": "pending:3aefd399-1798618118",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-30T06:34:57Z",
+      "started_at": "2026-12-30T08:09:30Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -44332,9 +44324,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T08:08:22Z",
+    "at": "2026-12-30T08:09:30Z",
     "url": "",
-    "what": "review #10205 on claude-3"
+    "what": "build #9604 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-30T07:41:44Z",
