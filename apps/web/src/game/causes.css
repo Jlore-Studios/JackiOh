@@ -1,0 +1,34 @@
+/* R8519000: the card behind the entry in flight, and what it reaches (CauseMarks.tsx). Outlines only: they take
+   no room, cover nothing and move nothing. A nested cause's is thinner by `--cause-scale` (R8519002). */
+
+[data-cause="source"] {
+  outline: calc(5px * var(--cause-scale, 1)) solid var(--pal-amethyst-300);
+  outline-offset: 2px;
+}
+
+[data-cause="target"] {
+  outline: calc(4px * var(--cause-scale, 1)) dashed var(--pal-brass-200);
+  outline-offset: 2px;
+}
+
+/* A hand clips what is drawn outside it. */
+[data-testid="hand-you"][data-cause],
+[data-testid="hand-opponent"][data-cause] {
+  outline-offset: -4px;
+}
+
+.cause-count {
+  position: fixed;
+  z-index: var(--z-showcase);
+  padding: var(--space-1) var(--space-5);
+  border: 2px solid var(--pal-brass-200);
+  border-radius: var(--radius-pill);
+  background: var(--pal-wood-900);
+  color: var(--text);
+  font-size: var(--type-md);
+  font-weight: var(--weight-black);
+  line-height: 1;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+}

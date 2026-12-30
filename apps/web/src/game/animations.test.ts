@@ -10,6 +10,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ANIMATIONS,
   BURST_BUDGET_MS,
+  CAST_BUDGET_MS,
+  CAST_ENTRY_MS,
   MIN_ENTRY_MS,
   type AnimationEntry,
   animTestid,
@@ -25,6 +27,22 @@ import {
   sameOccurrence,
   targetFor,
 } from "./animations";
+import {
+  CAUSE_BEAT_MS,
+  CAUSE_EFFECTS_MIN_MS,
+  CAUSE_EFFECTS_MS,
+  CAUSE_FLOOR_MS,
+  CAUSE_NEST_STEP,
+  CAUSE_SCALE_MIN,
+  CHAIN_BEAT_STEP_MS,
+  CHAIN_EFFECTS_STEP_MS,
+  CHAIN_LONG_CAUSES,
+  CHAIN_LONG_EFFECTS,
+  CHAIN_MERGE_MIN,
+  MERGED_ENTRY_MS,
+} from "./causes.ts";
+import { SHOWCASE_FADE_MS } from "./showcase/constants.ts";
+import { READABLE_MS } from "../perf/legibility.ts";
 import { FX_LUNGE_CONTACT_AT } from "../fx/constants.ts";
 import { testid } from "./contract";
 import { baseView, fullBoardView } from "../test/fixtures";
@@ -561,6 +579,25 @@ describe("durations", () => {
     for (const type of GAME_EVENT_TYPES) {
       expect(durationFor(type, false), type).toBe(BUILD_DURATIONS[type]);
     }
+  });
+
+  it("R8519000 the cause beats' numbers, copied literally: the floor still reads once the showcase's fade is out of it", () => {
+    expect({ CAUSE_BEAT_MS, CAUSE_FLOOR_MS, CAUSE_EFFECTS_MS, CAUSE_EFFECTS_MIN_MS }).toEqual({ CAUSE_BEAT_MS: 1000, CAUSE_FLOOR_MS: 800, CAUSE_EFFECTS_MS: 1400, CAUSE_EFFECTS_MIN_MS: 240 });
+    expect(CAUSE_FLOOR_MS - SHOWCASE_FADE_MS).toBeGreaterThanOrEqual(READABLE_MS);
+    expect(CAUSE_EFFECTS_MS, "a cast's effects keep the share #124 gives them").toBe(CAST_BUDGET_MS - CAST_ENTRY_MS);
+  });
+
+  it("R8519002 a long chain's numbers, copied literally", () => {
+    expect({ CHAIN_LONG_CAUSES, CHAIN_LONG_EFFECTS, CHAIN_BEAT_STEP_MS, CHAIN_EFFECTS_STEP_MS, CHAIN_MERGE_MIN, MERGED_ENTRY_MS, CAUSE_NEST_STEP, CAUSE_SCALE_MIN }).toEqual({
+      CHAIN_LONG_CAUSES: 6,
+      CHAIN_LONG_EFFECTS: 8,
+      CHAIN_BEAT_STEP_MS: 50,
+      CHAIN_EFFECTS_STEP_MS: 100,
+      CHAIN_MERGE_MIN: 3,
+      MERGED_ENTRY_MS: 600,
+      CAUSE_NEST_STEP: 0.1,
+      CAUSE_SCALE_MIN: 0.7,
+    });
   });
 
   it("durationFor returns 0 for every type under reduced motion", () => {

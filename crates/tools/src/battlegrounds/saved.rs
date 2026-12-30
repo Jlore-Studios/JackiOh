@@ -78,6 +78,9 @@ fn probe_text(content: &BgContent, of_each: u32) -> anyhow::Result<String> {
         for game in played.iter_mut().flatten() {
             game.shown.clear();
             game.bought.clear();
+            // The fold flag is per-run proof, not content: clearing it keeps the probe
+            // hash (and the content mark) exactly as saves without the flag hash.
+            game.folded = false;
         }
         games.push_str(&serde_json::to_string(&played)?);
     }
@@ -136,12 +139,14 @@ pub fn parse(name: &str, from: impl BufRead) -> anyhow::Result<Saved> {
     })
 }
 
-/// `args` without what tells one run from another of the same kind.
+/// `args` without what tells one run from another of the same kind. `quick` changes no game,
+/// only whether each one folds, so it stays out of the kind and old headers without it still add.
 pub fn kind(args: &SimArgs) -> SimArgs {
     SimArgs {
         games: 0,
         from: 0,
         seed: String::new(),
+        quick: false,
         ..args.clone()
     }
 }

@@ -5,7 +5,9 @@
 // Call to Chaos and shows it still when effects do not draw. R2652001 says how a card's coins or dice landed.
 // Per-viewer windows let a hotseat player catch up; the portal is click-through and holds practice's AI via `data-showcase`.
 // Reduced motion preserves the information without animation. R10019000: a Heroic ability's pop-up
-// follows the runner's own entry, and waits its turn where nothing animates.
+// follows the runner's own entry, and waits its turn where nothing animates. R8519000: the card behind the
+// effects in flight is held up from its cause beat until its last effect ends, wherever the board has no
+// place that draws it.
 
 import {
   useCallback,
@@ -41,6 +43,7 @@ import {
   type RunnerSignal,
 } from "../animations.ts";
 import { CatalogContext, type CardLookup } from "../catalog.ts";
+import { CAUSE_FLOOR_MS, isBookkeeping } from "../causes.ts";
 import { sideOf, type Side } from "../contract.ts";
 import { namedFace } from "../faces.ts";
 import { createPlayTracker, type PlayTracker } from "../runs.ts";
@@ -50,6 +53,7 @@ import HeroicBanner from "./HeroicBanner.tsx";
 import { heroicCueOf, heroicWordsOf, type HeroicCue } from "./heroic.ts";
 import {
   CAST_ON_DRAW_TEXT,
+  CAUSE_TEXT,
   CHAOS_TEXT,
   HEROIC_QUEUE_MAX,
   HEROIC_TEXT,
@@ -75,7 +79,23 @@ export type CardShowcaseProps = {
   queue?: AnimationQueue;
 };
 
-type Showing = { play: ShowcasePlay; seq: number; holdMs: number; reduced: boolean; viewer: PlayerId; side: Side };
+type Showing = {
+  play: ShowcasePlay;
+  seq: number;
+  holdMs: number;
+  /** When it went up, on the page's clock. */
+  since: number;
+  reduced: boolean;
+  viewer: PlayerId;
+  side: Side;
+  /** R8519002: a nested cause's card is drawn smaller. */
+  scale: number;
+  /**
+   * R8519000: the cause the runner holds it up for, with no timer; `effects` once its beat is over; `tag` once it
+   * stood over something they reach, so only its name stays.
+   */
+  cause?: { key: string; effects: boolean; tag: boolean };
+};
 
 type ChaosShowing = { names: string[]; seq: number; holdMs: number; still: boolean };
 
@@ -83,6 +103,7 @@ type ChaosShowing = { names: string[]; seq: number; holdMs: number; still: boole
 type HeroicShowing = { cue: HeroicCue; seq: number; holdMs: number; still: boolean };
 
 function kindOf(play: ShowcasePlay): ShowcaseKind {
+  if (play.cause === true) return "cause";
   if (play.castOnDraw === true) return "cast";
   if (play.castBy !== undefined) return "multicast";
   if (play.trapReveal !== undefined) return "trap";
@@ -90,7 +111,7 @@ function kindOf(play: ShowcasePlay): ShowcaseKind {
   return play.set ? "set" : "hidden";
 }
 
-const CAPTION: Readonly<Record<Exclude<ShowcaseKind, "cast" | "multicast" | "trap">, string>> = {
+const CAPTION: Readonly<Record<Exclude<ShowcaseKind, "cast" | "multicast" | "trap" | "cause">, string>> = {
   played: "Opponent played",
   set: "Opponent set a card",
   hidden: "Opponent played a card",
@@ -105,7 +126,8 @@ function multicastCaption(byName: string | undefined): string {
   return byName === undefined ? t(MULTICAST_TEXT.unknown) : t(`${MULTICAST_TEXT.by} {name}`, { name: byName });
 }
 
-function captionOf(play: ShowcasePlay, kind: ShowcaseKind, viewer: PlayerId, byName: string | undefined): string {
+function captionOf(play: ShowcasePlay, kind: ShowcaseKind, viewer: PlayerId, name: string | undefined, byName: string | undefined): string {
+  if (kind === "cause") return name === undefined ? t(CAUSE_TEXT.unknown) : t(CAUSE_TEXT.by, { name });
   if (kind === "cast") return castCaption(play, viewer);
   if (kind === "multicast") return multicastCaption(byName);
   return kind === "trap" ? t(TRAP_REVEAL_TEXT.caption) : t(CAPTION[kind]);
@@ -156,6 +178,7 @@ function saidOf(
   byName: string | undefined,
   parts: string | null,
 ): string {
+  if (kind === "cause") return name === undefined ? t(CAUSE_TEXT.unknown) : t(CAUSE_TEXT.by, { name });
   if (kind === "multicast") return multicastSaid(byName, name, formatNumber(play.castBy?.ordinal ?? 1));
   if (kind === "trap") return trapSaid(play, viewer, name);
   if (kind === "cast") {
@@ -176,6 +199,18 @@ function effectsDrawing(): boolean {
 
 export function chaosHoldMs(speed: number): number {
   return Math.round(ANIMATIONS.chaosRolled.durationMs / normalizeSpeed(speed)) + FX_BANNER_TAIL_MS;
+}
+
+/** R8519000: whether `card` stands over the middle of anything `ids` name on the board. */
+function standsOver(card: HTMLElement | null, ids: readonly string[]): boolean {
+  if (card === null) return false;
+  const over = card.getBoundingClientRect();
+  return ids.some((id) => {
+    const box = document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+    if (box === undefined || box.width === 0) return false;
+    const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+    return x > over.left && x < over.right && y > over.top && y < over.bottom;
+  });
 }
 
 /** `reached` distinguishes runner-started entries from other gate releases. */
@@ -211,6 +246,8 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   const lastViewer = useRef<PlayerId | null>(null);
   const counter = useRef(0);
   const cardRef = useRef<HTMLSpanElement | null>(null);
+  /** R8519000: the causes whose card a press put away, until the runner is idle. */
+  const dismissed = useRef(new Set<string>());
   const viewRef = useRef<PlayerView>(view);
   useLayoutEffect(() => {
     viewRef.current = view;
@@ -221,24 +258,25 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
     setShowing(next);
   }, []);
 
-  const advance = useCallback(() => {
-    const play = waiting.current.shift();
-    if (play === undefined) {
-      show(null);
-      return;
-    }
+  const showingOf = useCallback((play: ShowcasePlay): Showing => {
     counter.current += 1;
-    const speed = getFxSettings().speed;
     const now = viewRef.current;
-    show({
+    return {
       play,
       seq: counter.current,
-      holdMs: holdFor(play, speed),
+      holdMs: holdFor(play, getFxSettings().speed),
+      since: performance.now(),
       reduced: reducedMotionNow(),
       viewer: now.viewer,
       side: sideOf(now, play.player),
-    });
-  }, [show]);
+      scale: 1,
+    };
+  }, []);
+
+  const advance = useCallback(() => {
+    const play = waiting.current.shift();
+    show(play === undefined ? null : showingOf(play));
+  }, [show, showingOf]);
 
   const hold = useCallback(
     (plays: readonly ShowcasePlay[]) => {
@@ -317,6 +355,8 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   // pop-up whose entry still holds the board.
   const dismiss = useCallback(() => {
     waiting.current = [];
+    // R8519000: a card put away stays away for the rest of its cause.
+    if (current.current?.cause !== undefined) dismissed.current.add(current.current.cause.key);
     if (current.current !== null) show(null);
     setChaos(null);
     if (timedHeroic.current === null) setHeroicStill((queued) => queued.slice(1));
@@ -356,6 +396,72 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
     [queue, refreshGate],
   );
 
+  /**
+   * R8519000: the cause held up is done: its card stays for what is left of the time it is owed (a play's own
+   * hold, R201; the floor for any other while the runner moves on), at least its fade.
+   */
+  const letGo = useCallback(
+    (idle: boolean) => {
+      const up = current.current;
+      if (up === null || up.cause === undefined) return;
+      const { cause: _done, ...rest } = up;
+      const { castBy, castOnDraw, trapReveal, cause } = up.play;
+      const played = castBy === undefined && castOnDraw === undefined && trapReveal === undefined && cause === undefined;
+      const owed = idle || played ? up.holdMs : CAUSE_FLOOR_MS;
+      show({ ...rest, holdMs: Math.max(SHOWCASE_FADE_MS, Math.round(owed - (performance.now() - up.since))) });
+    },
+    [show],
+  );
+
+  /**
+   * R8519000: holds up the card behind the entry in flight where the board has no place that draws it: the
+   * showing already up when it is that card's, else the one waiting its turn, else a new one. R8519004: a
+   * hidden card is only ever its own cast's back, never named, and nothing after it is laid at its door.
+   */
+  const follow = useCallback(
+    (entry: AnimationEntry) => {
+      const { cause } = entry;
+      if (cause === undefined) {
+        // A play's bookkeeping between two of its effects leaves the card up.
+        if (!isBookkeeping(entry)) letGo(false);
+        return;
+      }
+      const effects = entry.beat === undefined;
+      const before = current.current;
+      if (before?.cause?.key === cause.key) {
+        const tag = before.cause.tag || (effects && standsOver(cardRef.current, cause.targets));
+        if (before.cause.effects !== effects || before.cause.tag !== tag) show({ ...before, cause: { key: cause.key, effects, tag } });
+        return;
+      }
+      if (dismissed.current.has(cause.key) || (cause.at !== null && entry.cast === undefined)) {
+        letGo(false);
+        return;
+      }
+      const { instanceId } = cause;
+      const own = (play: ShowcasePlay): boolean =>
+        instanceId === null ? entry.cast !== undefined && play.castBy !== undefined && play.defId === null : play.instanceId === instanceId;
+      // Under reduced motion a Trap's own entry takes no time, so its reveal may still wait at the gate.
+      if (instanceId !== null) release((event) => event.type === "trapFired" && event.instanceId === instanceId);
+      let next = current.current;
+      if (next === null || !own(next.play)) {
+        const at = waiting.current.findIndex(own);
+        const [held] = at === -1 ? [] : waiting.current.splice(at, 1);
+        next = showingOf(
+          held ?? {
+            player: cause.player,
+            defId: cause.defId,
+            ...(instanceId === null ? {} : { instanceId }),
+            radiant: cause.radiant,
+            set: false,
+            cause: true,
+          },
+        );
+      }
+      show({ ...next, scale: cause.scale, cause: { key: cause.key, effects, tag: false } });
+    },
+    [letGo, release, show, showingOf],
+  );
+
   /** A game over takes it down, with whatever still waits for its runner entry. */
   const takeDown = useCallback(() => {
     gated.current = [];
@@ -384,10 +490,13 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
         const [cue] = cuesOf([signal.entry]);
         showTimed(cue === undefined ? null : heroicOf(cue, false));
         release((event) => signal.entry.events.some((played) => sameEvent(played, event)));
+        follow(signal.entry);
         refreshGate();
         return;
       }
       showTimed(null);
+      letGo(true);
+      dismissed.current.clear();
       // R10019000: a drain cuts entries short (a hidden tab, a reconnect): their pop-ups are still owed.
       if (signal.kind === "drain") holdHeroic(cuesOf(signal.entries));
       if (viewRef.current.result !== null) takeDown();
@@ -401,7 +510,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
       unsubscribe();
       release();
     };
-  }, [queue, release, refreshGate, takeDown, holdHeroic, cuesOf, heroicOf, showTimed]);
+  }, [queue, release, refreshGate, takeDown, holdHeroic, cuesOf, heroicOf, showTimed, follow, letGo]);
 
   useEffect(
     () => () => {
@@ -463,7 +572,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   }, [view, queue, hold, replace, gate, announceChaos, announceRoll, takeDown, holdHeroic, showTimed]);
 
   useEffect(() => {
-    if (showing === null) return undefined;
+    if (showing === null || showing.cause !== undefined) return undefined;
     const timer = setTimeout(advance, showing.holdMs);
     return () => {
       clearTimeout(timer);
@@ -579,6 +688,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
     pointerEvents: "none",
     "--showcase-ms": `${String(showing?.holdMs ?? 0)}ms`,
     "--showcase-fade-ms": `${String(SHOWCASE_FADE_MS)}ms`,
+    "--cause-scale": showing?.scale ?? 1,
     "--showcase-burst-ms": `${String(SHOWCASE_BURST_MS)}ms`,
   } as CSSProperties;
 
@@ -623,20 +733,27 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
               data-showcase-def={face?.defId}
               data-showcase-instance={showing.play.instanceId}
               data-seq={showing.seq}
+              data-held={showing.cause === undefined ? undefined : showing.cause.effects ? "effects" : "beat"}
+              data-tag={showing.cause?.tag === true ? "true" : undefined}
               data-motion={showing.reduced ? "reduce" : "full"}
               aria-hidden="true"
               style={style}
             >
               <span className="showcase-caption" data-testid={showcaseTestid.caption}>
-                {captionOf(showing.play, kind, showing.viewer, byName)}
+                {captionOf(showing.play, kind, showing.viewer, face?.name, byName)}
               </span>
               {face !== null ? (
                 <span ref={cardRef} className="showcase-card" data-testid={showcaseTestid.face}>
                   <TheirCopy loadout={theirs}>
                     <CardFace face={face} layout="full" worn={worn} />
                   </TheirCopy>
+                  {showing.cause?.tag === true ? (
+                    <span className="showcase-name" data-testid={showcaseTestid.name}>
+                      <FlaggedName text={face.name} name={face.chinese === true ? face.name : null} />
+                    </span>
+                  ) : null}
                   {kind === "cast" ? <CastRibbon /> : null}
-                  {badge === undefined ? null : <ShowcaseOrdinal ordinal={badge} />}
+                  {badge === undefined ? null : <ShowcaseOrdinal ordinal={badge} total={castBy?.total} />}
                 </span>
               ) : (
                 <span ref={cardRef} className="showcase-card showcase-card--back" data-testid={showcaseTestid.back}>
@@ -653,7 +770,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
                     </span>
                   )}
                   {kind === "cast" ? <CastRibbon /> : null}
-                  {badge === undefined ? null : <ShowcaseOrdinal ordinal={badge} />}
+                  {badge === undefined ? null : <ShowcaseOrdinal ordinal={badge} total={castBy?.total} />}
                 </span>
               )}
               {face !== null && parts !== null ? (
@@ -669,10 +786,11 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   );
 }
 
-function ShowcaseOrdinal({ ordinal }: { ordinal: number }): ReactElement {
+/** R8519002: a cast's place among its caster's, "3/16", or "#3" where how many there will be is not known. */
+function ShowcaseOrdinal({ ordinal, total }: { ordinal: number; total?: number | undefined }): ReactElement {
   return (
-    <span className="showcase-ordinal" data-testid={showcaseTestid.ordinal} data-ordinal={ordinal}>
-      {`${MULTICAST_TEXT.ordinal}${formatNumber(ordinal)}`}
+    <span className="showcase-ordinal" data-testid={showcaseTestid.ordinal} data-ordinal={ordinal} data-total={total}>
+      {total === undefined ? `${MULTICAST_TEXT.ordinal}${formatNumber(ordinal)}` : `${formatNumber(ordinal)}/${formatNumber(total)}`}
     </span>
   );
 }
