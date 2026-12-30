@@ -6305,10 +6305,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T22:04:23Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-4` (claude, opus) rejected it: `apps/web/src/packs/packs.ts:264`: The per-set bursts are not thrown past the pack's edges and are close to invisible for most packs, so the issue's main require"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 1
     },
