@@ -10943,11 +10943,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-30T09:23:21Z",
+        "at": "2026-12-30T09:52:05Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Engine rules (crates/engine/src/): change is in crates/engine/src/testkit/invariants.rs"
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 1, engine rules: the change is in crates/engine/src/ (testkit/invariants.rs), and the issue is already rated hard"
       },
       "failures": 0,
       "forced": false,
