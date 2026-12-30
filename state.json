@@ -11318,14 +11318,15 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "queued_at": "2026-12-30T12:11:40Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52747671815",
+      "run_id": "pending:96527488-1798635716",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1860,
-      "started_at": "2026-12-30T12:13:51Z",
+      "started_at": "2026-12-30T13:02:26Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -45239,9 +45240,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T13:01:38Z",
+    "at": "2026-12-30T13:02:26Z",
     "url": "",
-    "what": "review #10351 on claude-6"
+    "what": "spot-check #10359 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-30T12:49:03Z",
@@ -71642,7 +71643,15 @@
         "n": 1860,
         "pr": 10359,
         "queued_at": "2026-12-30T12:33:41Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:96527488-1798635716",
         "sha": "02ce68b3ec99092484aa396a3c1dfb1ac2fc1810",
+        "started_at": "2026-12-30T13:02:26Z",
         "status": "queued",
         "title": "Patch: the Battlegrounds walks force every hero and augment to be picked",
         "tries": 0
