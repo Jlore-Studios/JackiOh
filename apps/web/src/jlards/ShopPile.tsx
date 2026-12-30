@@ -71,7 +71,7 @@ export function ShopPile({
     () => faceModelIn({ defId: pile.defId, def: info.def, name: info.name, radiant, chinese: false, inPlay: {} }, locale),
     [pile.defId, info, radiant, locale],
   );
-  const inspect = useInspectTrigger({ key: jlardsTestid.pile(pile.id), face }, { showLoc: false, keyHint: SHORTCUTS.inspect });
+  const inspect = useInspectTrigger({ key: jlardsTestid.pile(pile.id), face }, { showLoc: false, keyHint: SHORTCUTS.inspect, clearOf: ".jl-dock" });
   const printed = readerNameOf(pile.defId, info.name, info.def);
   const name = radiant ? t("Radiant {name}", { name: printed }) : printed;
   const price = radiant ? pile.radiantPrice : pile.price;
