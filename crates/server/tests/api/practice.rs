@@ -463,6 +463,30 @@ async fn a_game_on_a_list_of_cards_pays_too() {
 }
 
 #[tokio::test]
+async fn r10376000_a_jlards_game_pays_as_a_random_deck_does_and_keeps_no_board() {
+    let (app, token) = authed().await;
+    let body = api_expect(
+        201,
+        &app,
+        "POST",
+        "/api/practice/seeds",
+        &token,
+        json!({
+            "difficulty": "hard", "humanSeat": "p2", "deck": { "kind": "jlards" }, "catalog": catalog_version(),
+        }),
+    )
+    .await;
+    assert_eq!(body["lastBoard"], json!([]));
+    let seed = body["seed"].as_str().expect("a seed").to_string();
+    let setup = kept_setup(&app, &seed).await;
+    assert_eq!(setup.deck, PracticeDeck::Jlards);
+    let (log, _, _) = play(&seed, &setup, Human::Concede);
+    let xp = game_xp(GameMode::Practice, human_actions(&log), false);
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, first_paid(JLORE_PRACTICE_LOSS, xp, false));
+    assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), None);
+}
+
+#[tokio::test]
 async fn r4317000_a_deck_naming_a_card_the_catalog_lacks_is_refused_and_writes_nothing() {
     let (app, token) = authed().await;
     let mut cards = engine::deal_random_deck("r4317000", None);

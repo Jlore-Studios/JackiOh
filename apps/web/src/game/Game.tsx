@@ -95,6 +95,7 @@ import { questClaim } from "../fx/systemMoments.ts";
 import { anomalyClaim } from "../fx/anomaly.ts";
 import { starshipClaim } from "../fx/starship.ts";
 import { winClaim, winShapeOf } from "../fx/wins/index.ts";
+import { HandDealLayer } from "../jlards/HandDeal.tsx";
 import DrawReveal from "./DrawReveal.tsx";
 import CardShowcase from "./showcase/CardShowcase.tsx";
 import { WearerProvider } from "./wearer.ts";
@@ -895,6 +896,10 @@ export default function Game({
     if (error != null && error !== "") lastSent.current = null;
   }, [error]);
 
+  /**
+   * The one way an intent of the board leaves it: every control, prompt, click, drag and purchase calls this, so
+   * whatever may hold an intent back (a queue of premoves) stands here.
+   */
   const dispatch = useCallback(
     (body: ActionBody) => {
       if (ONCE_PER_VIEW.has(body.type)) {
@@ -965,9 +970,9 @@ export default function Game({
       if (next.interaction !== building && next.interaction.stage === "attacking") {
         pickUp(next.interaction.attackerId);
       }
-      if (next.action !== undefined) onAction(next.action);
+      if (next.action !== undefined) dispatch(next.action);
     },
-    [onAction, dispatch, pickUp],
+    [dispatch, pickUp],
   );
 
   const handleControl = useCallback(
@@ -1310,6 +1315,7 @@ export default function Game({
           <DrawReveal view={view} shown={shown} queue={runner} host={host} />
         </WearerProvider>
       )}
+      {silent || view.jlards === undefined ? null : <HandDealLayer queue={runner} host={host} />}
       {/* R1655000: the showcase of the viewer's own play and their mulligan wear their cards' picks, as the board does. */}
       <WearerProvider seat={wearer} loadouts={loadouts} viewer={shown.viewer}>
       {silent ? null : <CardShowcase view={view} queue={runner} />}
@@ -1354,7 +1360,7 @@ export default function Game({
           legal={legal}
           interaction={interaction}
           onInteraction={setInteraction}
-          onAction={onAction}
+          onAction={dispatch}
           onLift={onLift}
           onRefused={(reason) => setNotice({ text: reason, view: shown })}
         />

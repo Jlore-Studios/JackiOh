@@ -5,6 +5,7 @@ import {
   dailyIdOf,
   duosIdOf,
   isBattlegroundsPath,
+  isJlardsPath,
   isPuzzlesPath,
   lobbyCodeOf,
   matchIdOf,
@@ -36,10 +37,14 @@ export const routeChunks = {
   puzzleDev: DEV_ONLY ? routeChunk(() => import("./dev/puzzle.tsx")) : null,
   // #9260: a whole Battlegrounds game against bots, with no server.
   battlegroundsDev: DEV_ONLY ? routeChunk(() => import("./dev/battlegrounds.tsx")) : null,
+  // #10376: a Jlore Jlards game from both seats, with no server.
+  jlardsDev: DEV_ONLY ? routeChunk(() => import("./dev/jlards.tsx")) : null,
   // #936 B61–B64: the networked co-op board.
   duos: routeChunk(() => import("../duos/DuosRoute.tsx")),
   // #9262: Battlegrounds' door, its rules and its custom lobbies; a game's board is a chunk of its own.
   battlegrounds: routeChunk(() => import("../battlegrounds/BattlegroundsRoutes.tsx")),
+  // #10376: Jlore Jlards' screens: today the game against the AI.
+  jlardsPractice: routeChunk(() => import("../jlards/JlardsRoutes.tsx")),
   /** R3730000: a private lobby. */
   lobby: routeChunk(() => import("../lobby/LobbyScreen.tsx")),
   // R768000: the recent games and their replays.
@@ -100,6 +105,7 @@ const ENGINE_CHUNKS: ReadonlySet<RouteChunkName> = new Set<RouteChunkName>([
   "series",
   "duos",
   "battlegrounds",
+  "jlardsPractice",
   "lobby",
   "watch",
   "dungeon",
@@ -129,6 +135,7 @@ export function chunkAt(path: string): RouteChunkName | null {
   if (watchIdOf(pathname) !== null) return "watch";
   if (duosIdOf(pathname) !== null) return "duos";
   if (isBattlegroundsPath(pathname)) return "battlegrounds";
+  if (isJlardsPath(pathname)) return "jlardsPractice";
   if (lobbyCodeOf(pathname) !== null) return "lobby";
   if (dailyIdOf(pathname) !== null) return "dailyGame";
   // R9231000

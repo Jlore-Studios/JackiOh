@@ -152,10 +152,14 @@ pub async fn post_seed(app: &Arc<App>, req: Req) -> ApiResult {
             "Claim one of your open practice games before starting another.",
         ));
     }
-    let last_board = tx
-        .last_boards_get(&profile.id, LastBoardKind::Practice)
-        .await?
-        .unwrap_or_default();
+    // R10376000: Jlore Jlards brings none.
+    let last_board = if setup.deck == PracticeDeck::Jlards {
+        Vec::new()
+    } else {
+        tx.last_boards_get(&profile.id, LastBoardKind::Practice)
+            .await?
+            .unwrap_or_default()
+    };
     setup.last_board = last_board.clone();
     tx.economy_practice_seed_insert(&PracticeSeed {
         seed: seed.clone(),
@@ -413,6 +417,8 @@ async fn settle(
     live: bool,
 ) -> Result<Settlement, ApiError> {
     let (seed, profile_id) = (held.seed.clone(), held.profile_id.clone());
+    // R10376000: a game of Jlore Jlards leaves the account's last board as it was.
+    let leaves_board = held.setup.deck != PracticeDeck::Jlards;
     let verified = match check(app, held, claim.result, claim.log).await? {
         Ok(verified) => verified,
         Err(reason) => {
@@ -437,7 +443,7 @@ async fn settle(
         // R3335001: nor any Fleet XP: the browser ran it.
         fleet: FleetPlay::default(),
     };
-    let board = live.then_some(verified.last_board.as_slice());
+    let board = (live && leaves_board).then_some(verified.last_board.as_slice());
     Ok(match pay_with_retries(app, &seed, &summary, board).await? {
         Some(paid) => Settlement::Paid(paid),
         None => Settlement::Already,
