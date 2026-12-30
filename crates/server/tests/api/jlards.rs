@@ -329,15 +329,16 @@ async fn r10375001_a_match_is_rebuilt_and_replayed_in_the_edition_it_froze() {
     let (a, b) = two(&app).await;
     let match_id = queued(&app, &a, &b).await;
     let actor = app.matches.get(&match_id).expect("the actor");
-    for step in 0..40 {
+    // Two rounds in, long before a hero can fall.
+    for step in 0.. {
         let state = actor.engine_state();
+        if state.turn == 5 {
+            break;
+        }
         let (seat, body) = [P1, P2]
             .into_iter()
             .find_map(|seat| choose(&legal_actions(Pinned::default(), &state, seat)).map(|body| (seat, body)))
-            .unwrap_or_else(|| {
-                let at = (step, state.turn, state.phase, state.result, &state.pending);
-                panic!("nobody has a move: {at:?}")
-            });
+            .expect("somebody has a move");
         actor.submit(seat, format!("early-{step}"), body).await;
         actor.idle().await;
     }
