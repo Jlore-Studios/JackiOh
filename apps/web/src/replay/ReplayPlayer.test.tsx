@@ -2,6 +2,7 @@
 // own contract: no log, seed or state reaches it. The rail's modifier list follows the step on the board (R169).
 
 import { CATALOG } from "@jackioh/cards";
+import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
 import type { ReplayStep } from "@jackioh/engine";
 import type { CardView, PendingOption, PendingView, PlayerView, SideView } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -288,9 +289,8 @@ describe("the replay player", () => {
 
   it("holds the scrubber and names the target step and turn while the board stays", async () => {
     await open();
-    // The opening fetch holds the first two pages, so a target below step 16 previews from memory.
-    const target = steps.findIndex((step, index) => index > 0 && index < 16 && step.turn !== steps[0]?.turn);
-    expect(target, "the folded game changes turn within its first page").toBeGreaterThan(0);
+    // The opening fetch holds the first two pages, and the folded game's second turn starts within them.
+    const [, target = 0] = TURN_STARTS;
     const scrubber = screen.getByTestId(replayTestid.scrubber);
     const board = shownBoard();
     fireEvent.pointerDown(scrubber);
@@ -309,6 +309,42 @@ describe("the replay player", () => {
     expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(
       `Step ${String(target + 1)} of ${String(steps.length)} · Turn ${String(steps[target]?.turn)}`,
     );
+  });
+
+  it("holds the scrubber past the pages in memory and names the target step with no turn", async () => {
+    const source = await open();
+    const read = [...source.calls];
+    const readout = (): string | null => screen.getByTestId(replayTestid.readout).textContent;
+    expect(LAST, "the last step is past the first two pages").toBeGreaterThanOrEqual(2 * REPLAY_PAGE_STEPS);
+    const scrubber = screen.getByTestId(replayTestid.scrubber);
+    fireEvent.pointerDown(scrubber);
+    fireEvent.change(scrubber, { target: { value: String(LAST) } });
+    await flush();
+    expect(shownStep(), "nothing moved yet").toBe(0);
+    expect(readout()).toBe(`Step ${String(steps.length)} of ${String(steps.length)}`);
+    expect(source.calls, "a preview fetches nothing").toEqual(read);
+    fireEvent.pointerUp(scrubber);
+    await flush();
+    expect(shownStep()).toBe(LAST);
+    expect(readout()).toBe(`Step ${String(steps.length)} of ${String(steps.length)} · Turn ${String(steps[LAST]?.turn)}`);
+  });
+
+  it("a toolbar remounted mid-hold drops the preview, so the readout names the applied step", async () => {
+    await open();
+    const scrubber = screen.getByTestId(replayTestid.scrubber);
+    await key({ key: "ArrowRight" });
+    await key({ key: "ArrowRight" });
+    fireEvent.pointerDown(scrubber);
+    fireEvent.change(scrubber, { target: { value: "7" } });
+    await flush();
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent("Step 8 of");
+    // A step back mounts a fresh board, and the toolbar in its rail with it.
+    await key({ key: "ArrowLeft" });
+    expect(screen.getByTestId(replayTestid.scrubber)).not.toBe(scrubber);
+    expect(shownStep()).toBe(1);
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent("Step 2 of");
+    await key({ key: "ArrowRight" });
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent("Step 3 of");
   });
 
   it("the arrow keys move a step and shift+arrow a turn", async () => {

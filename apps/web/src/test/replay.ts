@@ -74,8 +74,8 @@ function held(hand: SideView["hand"]): number {
 }
 
 /**
- * A third page, both hands holding cards at the end, MIN_TURNS turns (the first and third long), an animated
- * step before the last, and a card in the GIF export's clip.
+ * A third page, both hands holding cards at the end, MIN_TURNS turns (the first and third long, the second
+ * begun by the second page), an animated step before the last, and a card in the GIF export's clip.
  */
 function fitsTheReplayTests(steps: readonly ReplayStep[]): boolean {
   const last = steps.at(-1);
@@ -84,6 +84,7 @@ function fitsTheReplayTests(steps: readonly ReplayStep[]): boolean {
   const starts = steps.flatMap((step, index) => (index === 0 || steps[index - 1]?.turn !== step.turn ? [index] : []));
   const lengths = starts.map((start, index) => (starts[index + 1] ?? steps.length) - start);
   if (starts.length < MIN_TURNS || (lengths[0] ?? 0) < MIN_TURN_STEPS || (lengths[2] ?? 0) < MIN_TURN_STEPS) return false;
+  if ((lengths[0] ?? 0) >= 2 * REPLAY_PAGE_STEPS) return false;
   const animated = steps.findIndex(
     (step, index) =>
       index >= FIRST_ANIMATED_FROM &&

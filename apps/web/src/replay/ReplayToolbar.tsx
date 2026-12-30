@@ -62,9 +62,12 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, on
   const hints = useShortcutHints();
   /** Where the scrubber is while it is held: the board moves when it is let go, not at every tick. */
   const [scrub, setScrub] = useState<number | null>(null);
+  /** The readout's width as the hold began: a shorter preview must not widen the scrubber under the pointer. */
+  const [heldWidth, setHeldWidth] = useState(0);
+  const readoutRef = useRef<HTMLSpanElement>(null);
 
   // A board mounted afresh at every tick would take the scrubber from under the pointer.
-  // The cancel listener below only re-runs when a hold starts, so it reads the callback through a ref.
+  // The effect below only re-runs when a hold starts or ends, so it reads the callback through a ref.
   const onScrubRef = useRef(onScrub);
   useLayoutEffect(() => {
     onScrubRef.current = onScrub;
@@ -93,6 +96,8 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, on
     return () => {
       window.removeEventListener("pointerup", drop);
       window.removeEventListener("pointercancel", cancel);
+      // A toolbar unmounted mid-hold hears no release, so its hold ends here.
+      onScrubRef.current?.(null);
     };
   }, [scrubbing]);
 
@@ -197,6 +202,7 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, on
         value={scrub ?? at}
         onPointerDown={() => {
           onPlaying(false);
+          setHeldWidth(readoutRef.current?.offsetWidth ?? 0);
           setScrub(at);
           onScrub?.(at);
         }}
@@ -215,7 +221,12 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, on
             {widest}
           </span>
         )}
-        <span className="replay-readout" data-testid={replayTestid.readout}>
+        <span
+          className="replay-readout"
+          ref={readoutRef}
+          style={scrub === null ? undefined : { minWidth: heldWidth }}
+          data-testid={replayTestid.readout}
+        >
           {readout}
         </span>
       </span>

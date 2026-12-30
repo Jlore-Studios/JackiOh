@@ -294,9 +294,13 @@ export default function ReplayPlayer({
       turn: formatNumber(turn),
     });
   // While the scrubber is held the label names its target step, whose turn is read from the steps
-  // already in memory; a target whose page is not held yet keeps the applied step's turn.
+  // already in memory; a target whose page is not held yet names its step alone.
   const previewStep = scrubPreview === null ? current : Math.min(Math.max(scrubPreview, 0), last);
-  const previewTurn = scrubPreview === null ? at.step.turn : (cache.get(previewStep)?.turn ?? at.step.turn);
+  const previewTurn = previewStep === current ? at.step.turn : cache.get(previewStep)?.turn;
+  const readout =
+    previewTurn === undefined
+      ? t("Step {n} of {total}", { n: formatNumber(previewStep + 1), total: formatNumber(total) })
+      : readoutAt(previewStep + 1, previewTurn);
   const toolbar = (
     <ReplayToolbar
       at={current}
@@ -306,7 +310,7 @@ export default function ReplayPlayer({
       onGoTo={goTo}
       onTurn={goTurn}
       onScrub={setScrubPreview}
-      readout={readoutAt(previewStep + 1, previewTurn)}
+      readout={readout}
       // No turn outnumbers the steps.
       {...(phone ? { widest: readoutAt(total, total) } : {})}
     />
