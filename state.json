@@ -8042,13 +8042,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [],
-        "sha": "afe4b90d187ba4b2d342cd4fad4e60c9641dbe61",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-4",
+            "run": "52621510743",
+            "tier": "strong"
+          }
+        ],
+        "sha": "f04ad698b6eda9b33f13bda731c91f314f3764b2",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 8200806732
     },
