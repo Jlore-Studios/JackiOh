@@ -1,6 +1,6 @@
 //! The Miners that gather several Resources in one use a turn (R10343012): S #65 and #66, mk4 and mk5 (`miner`), and
 //! S++ #14, Precision Miner mk5 (`precision_miner`), each the `resources` it declares (SPEC §8.10, §8.15; R1840002).
-//! The Miners of one Resource a use, and these before #10343, are `miner.rs` and `precision_miner.rs`.
+//! The Miners of one Resource a use are `miner.rs` and `precision_miner.rs`, whose scripts these had before (R767000).
 //! No mod tests: proven by c065_miner_v4.rs, c066_miner_v5.rs and c014_precision_miner_mk5.rs.
 
 use jackioh_engine::effects::{
@@ -8,6 +8,9 @@ use jackioh_engine::effects::{
     gain_resources,
 };
 use jackioh_engine::prelude::*;
+
+pub use super::miner::{script as miner_before_10343, script_before_5382 as miner_before_5382};
+pub use super::precision_miner::script as precision_miner_before_10343;
 
 /// What a pick gains.
 const GAINED: i32 = 1;
