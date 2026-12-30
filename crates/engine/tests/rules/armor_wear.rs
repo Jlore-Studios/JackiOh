@@ -49,7 +49,6 @@ fn r5183000_each_hit_the_armor_meets_wears_1_off_the_heros_own_armor_until_none_
     let mut state = game("r5183000-wear");
     state.players.p2.hero.armor = 3;
 
-    // Taken whole: no damage; the Armor wears to 2.
     let (dealt, events) = hit_hero(&mut state, P2, 2, None);
     assert_eq!(dealt, 0);
     assert_eq!(
@@ -71,7 +70,6 @@ fn r5183000_each_hit_the_armor_meets_wears_1_off_the_heros_own_armor_until_none_
         ]
     );
 
-    // The next hit takes the last point; the one after lands whole, nothing to wear.
     let (dealt, events) = hit_hero(&mut state, P2, 4, None);
     assert_eq!(dealt, 3);
     assert_eq!(

@@ -1136,7 +1136,6 @@ describe("planEntries", () => {
     expect(flare?.type).toBe("activated");
     expect(flare?.durationMs).toBe(BUILD_DURATIONS.activated);
     expect([...(flare?.frames ?? [])]).toEqual([[testid.card(trap), "activated"]]);
-    // Reduced motion zeroes it like any other entry.
     expect(planEntries([again], view, true)[0]?.durationMs).toBe(0);
   });
 });

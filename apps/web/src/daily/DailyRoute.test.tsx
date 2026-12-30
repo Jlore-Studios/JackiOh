@@ -378,15 +378,12 @@ describe("#3727 the Daily screen", () => {
         expect(within(dialog).getByTestId(dailyTestid.send)).toBeEnabled();
       }, SLOW);
     };
-    // Unanswered, held off by the limit, then refused.
     for (let round = 0; round < 3; round += 1) await press();
-    // Another press, unanswered, then another choice.
     await press();
     const { DAILY_TIME_PER_MOVE_DAYS } = dailyConstants();
     const days = must(DAILY_TIME_PER_MOVE_DAYS.at(-1), "the longest time per move");
     fireEvent.click(within(dialog).getByTestId(`daily-per-move-${String(days)}`));
     await press();
-    // Its retry is answered with the game.
     fireEvent.click(within(dialog).getByTestId(dailyTestid.send));
     await waitFor(() => {
       expect(window.location.pathname).toBe("/daily/m-new");
@@ -468,7 +465,6 @@ describe("#3727 the Daily screen", () => {
     };
 
     await refused();
-    // Resending unchanged shows the fresh refusal.
     await refused();
     fireEvent.change(within(dialog).getByTestId(dailyTestid.friend), { target: { value: "f-bea" } });
     gone();
@@ -732,7 +728,6 @@ describe("a refused accept's alert follows its pick", () => {
   it("a refused accept's alert goes when the lean changes, with no new accept attempted", async () => {
     const { server, dialog } = await openAccept("random");
     await refused(server, dialog, 1);
-    // Resending unchanged shows the fresh refusal.
     await refused(server, dialog, 2);
     fireEvent.change(await within(dialog).findByTestId(dailyTestid.lean, undefined, SLOW), { target: { value: "newest" } });
     expect(within(dialog).queryByTestId(dailyTestid.dialogError)).toBeNull();

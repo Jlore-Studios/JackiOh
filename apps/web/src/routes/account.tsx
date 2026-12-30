@@ -40,13 +40,12 @@ import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatDateTime, formatNumber, t } from "../i18n/i18n.ts";
 import { NotificationSettings } from "../daily/NotificationSettings.tsx";
 import { DEFAULT_FRAME_ID, type FacePicks, type ProfileFace as ProfileFaceIds } from "../profile/face.ts";
-import { FacePicker } from "../profile/FacePicker.tsx";
 import { ProfileFace } from "../profile/ProfileFace.tsx";
 import { rankCaption } from "../rank/rank.ts";
 import RankCrest from "../rank/RankCrest.tsx";
 import StreakFlame from "../rank/StreakFlame.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
-import { loginPath, navigate, paths, replayPath, useSearch, wantsFacePicker } from "../net/navigate.ts";
+import { loginPath, navigate, paths, replayPath, useSearch, wantsFacePicker, wardrobePath } from "../net/navigate.ts";
 import {
   clearSession,
   forgetPendingAddresses,
@@ -260,8 +259,11 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
   const [attempt, setAttempt] = useState(0);
   const search = useSearch();
   const section = accountSectionOf(search);
-  // R10039001: the Collection's way in opens the picker with the screen.
-  const [picking, setPicking] = useState(() => wantsFacePicker(search));
+  // R10043002: the picture and frame are picked in the wardrobe; an older link to the picker goes there.
+  const wantsPicker = wantsFacePicker(search);
+  useEffect(() => {
+    if (wantsPicker) navigate(wardrobePath("profilePicture"), { replace: true });
+  }, [wantsPicker]);
   // Open in Sign-in & security where a provider link's outcome is said (R3025000), or where the one to
   // link is (R3147002): once, on mount, so that the list is still one press of Back away.
   const [linkWaiting] = useState(() => hasLinkResult() || linkAfterSignIn() !== null);
@@ -353,9 +355,6 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
               portrait={portrait}
               picked={picks.picture !== null || picks.frame !== null}
               shown={face}
-              onPick={() => {
-                setPicking(true);
-              }}
             />
           ) : null}
 
@@ -461,26 +460,12 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
           </div>
         </div>
       </section>
-      {picking && profile !== null ? (
-        <FacePicker
-          token={token}
-          picks={picks}
-          shown={face}
-          onPicked={(kept) => {
-            setProfile((before) => (before === null ? before : { ...before, face: kept }));
-          }}
-          onClose={() => {
-            setPicking(false);
-            if (wantsFacePicker(search)) navigate(paths.account, { replace: true });
-          }}
-        />
-      ) : null}
     </div>
   );
 }
 
 /**
- * R3733000: who the player is: the picture and frame they picked (R10039001), which open the picker, else the portrait of the last game played (R8984000: the player's own, not
+ * R3733000: who the player is: the picture and frame they picked (R10039001), which open the wardrobe (R10043002), else the portrait of the last game played (R8984000: the player's own, not
  * their bot's; no account holds an equipped one, R641), `name#tag` with Copy, when the account was made and each ladder's crest, division, season record
  * and win-streak flame.
  */
@@ -492,7 +477,6 @@ function AccountProfileHeader({
   portrait,
   picked,
   shown,
-  onPick,
 }: {
   profile: ProfileResponse;
   name: string | undefined;
@@ -503,23 +487,21 @@ function AccountProfileHeader({
   /** Whether a picture or a frame is picked, and `shown` then drawn. */
   picked: boolean;
   shown: ProfileFaceIds;
-  onPick: () => void;
 }): ReactElement {
   // A refused copy stays silent: the name is on screen.
   const { copied, copy } = useCopied();
   return (
     <header className="account-profile" data-testid={accountTestid.profile}>
-      <button
-        type="button"
+      <a
         className="account-profile__portrait"
+        href={wardrobePath("profilePicture")}
         data-testid={accountTestid.portrait}
         aria-label={t("Change your picture and frame")}
-        aria-haspopup="dialog"
-        onClick={onPick}
+        onClick={followInApp(wardrobePath("profilePicture"))}
       >
         {/* R10039001: until something is picked, the last game's portrait as ever; a frame picked alone goes round it. */}
         {picked ? <ProfileFace face={shown} size="header" /> : <PortraitArt portrait={portrait} />}
-      </button>
+      </a>
       <div className="account-profile__who">
         {name === undefined ? null : (
           <p className="account-profile__name">

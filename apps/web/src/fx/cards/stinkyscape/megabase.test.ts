@@ -78,7 +78,6 @@ describe("R3407000 Megabase's signature", () => {
     expect(first?.cues[0]).toMatchObject({ at: hatch });
     expect(kinds(second?.cues)).toEqual(["burst"]);
     expect(second?.cues[0]).toMatchObject({ at: tid(testid.hero("opponent")), preset: "gold" });
-    // Credits in its play, or in another card's Activate, are not its gift shop.
     expect(beatsOf([credits("p1")], view, D, [{ type: "cardPlayed", player: "p1", instanceId: id, defId: MEGABASE, costPaid: 6 }])).toEqual([null]);
     expect(beatsOf([credits("p1")], view, D, [{ type: "hookResolving", sourceId: "else", defId: "core-004", controller: "p1", hook: "activate" }])).toEqual([null]);
   });

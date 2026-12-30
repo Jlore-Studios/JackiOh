@@ -192,7 +192,6 @@ mod tests {
                 s.play(SOFTLOCK, json!({}));
                 s.play(MANA_WELL, json!({ "zone": 1 }));
                 assert_eq!(beneath_at(s.state(), zone("p1", "backrow", 1)).len(), 1);
-                // Spending the last mana ends the turn by itself; then the opponent's turn passes back.
                 if s.state().active == P1 {
                     s.end_turn();
                 }

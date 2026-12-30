@@ -439,7 +439,6 @@ fn r9740000_an_evolve_keeps_its_price_fused_or_radiant() {
             let fused = fused_into(&state, &id, &other);
             assert_ne!(card_by_id(&fused, &id).expect("the unit").def_id, def_id);
             close(added(&fused), fused_share * AI_EVAL.evolve * price);
-            // An evolved card has no evolution left.
             let evolved = edited(&fused, &id, |card| card.evolved = Some(true));
             assert_eq!(added(&evolved), 0.0);
         }

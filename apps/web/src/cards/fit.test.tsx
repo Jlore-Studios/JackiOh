@@ -576,7 +576,6 @@ describe("#3341 the rules box a hand card needs", () => {
     expect(needOf({ basePx: 11, tierScale: 1, box: 80, longBox: 120, need: 0.3 }, false)).toBe("");
     // Too much text for any layout: clamped at the floor.
     expect(needOf({ basePx: 11, tierScale: 0.62, box: 80, longBox: 100, longestBox: 120, need: 3 }, true)).toBe("");
-    // The long layout holds it.
     expect(needOf({ basePx: 11, tierScale: 0.62, box: 80, longBox: 120, need: 1.2 }, true)).toBe("");
   });
 

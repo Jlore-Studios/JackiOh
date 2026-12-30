@@ -159,7 +159,6 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
     #[test]
     fn r22_swaps_the_base_stat_layer_at_once_keeps_damage_and_buffs_and_re_fires_no_cry() {
         let mut state = game("radiant-test");
-        // A 2/2 with a 4/4 radiant face.
         let unit = put_at(&mut state, &crier().id, slot(P1, Row::Units, 2));
         {
             let card = find_instance_mut(&mut state, &unit.id).expect("the unit");
@@ -174,7 +173,6 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
         let now = live(&state, &unit.id);
         assert!(now.radiant);
         let view = unit_view(&state, &now);
-        // 2/2 becomes 4/4, the layer-4 buff on top.
         assert_eq!(view.attack, 5);
         assert_eq!(view.max_health, 5);
         // Damage stays: health is the new max minus it.
@@ -312,7 +310,6 @@ mod r60_make_radiant_at_random_m3_t1 {
             as_p1(),
         );
 
-        // Only the eligible card changes: no pick lands on a Radiant one.
         assert_eq!(
             hand.iter()
                 .map(|card| live(&state, &card.id).radiant)

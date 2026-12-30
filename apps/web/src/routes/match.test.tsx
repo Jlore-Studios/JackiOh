@@ -1444,7 +1444,6 @@ describe("R2388000 a ranked match's result shows the rank it moved each seat to"
     expect(block?.parentElement).toBe(overlay);
     expect(block?.previousElementSibling).toBe(overlay.querySelector(".result-overlay__reason"));
     expect(buttonsRow().querySelector('[data-testid="match-rank-move"]')).toBeNull();
-    // The panel takes focus on its first way on once it has come in.
     await advance(resultRevealMs());
     expect(buttonsRow().querySelector("button, a")).toBe(document.activeElement);
     // The row begins as it did: the rematch block, whose place paints the primary (buttons.css).
@@ -2178,7 +2177,6 @@ describe("R3213000 the post-game frames on the board", () => {
     await settle({ advance: 3 * PERIOD });
 
     expect(reads.rematch()).toBe(0);
-    // The result panel draws the pushed offer.
     expect(screen.getByTestId("rematch-incoming")).toHaveTextContent(/double-or-nothing/i);
 
     drop();

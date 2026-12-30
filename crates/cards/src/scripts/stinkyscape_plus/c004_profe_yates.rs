@@ -546,7 +546,6 @@ mod tests {
             kept(|| {
                 let faces = [(false, EXILE_BASE_TRAPS, 6), (true, EXILE_RADIANT_TRAPS, 12)];
                 for (radiant, traps, stats) in faces {
-                    // No Unit of p1's to Tribute: it asked for none.
                     let mut s = scenario(json!({
                         "seed": "s004-v0-6-9g",
                         "p1": {

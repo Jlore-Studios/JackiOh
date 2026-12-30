@@ -210,7 +210,6 @@ async fn r8358000_unattempted_first_and_never_a_repeat_or_a_seen_solution() {
     assert_eq!(puzzle_of(&first), "puzzle-b");
     let second = answer(&app, &who, &first, true).await;
     assert_eq!(puzzle_of(&second), "puzzle-a");
-    // Nothing is left to deal: the run stays open with no puzzle, and takes one when the pool has it.
     let third = answer(&app, &who, &second, true).await;
     assert_eq!((third["puzzle"].clone(), third["finishedAt"].clone()), (Value::Null, Value::Null));
     assert_eq!(try_submit(&app, Some(&who.token), id_of(&first), 2, &[]).await.0, 409);
@@ -247,7 +246,6 @@ async fn r8358000_the_sequence_is_recorded_and_a_reload_answers_the_same_puzzle(
     distinct.sort();
     distinct.dedup();
     assert_eq!(distinct.len(), served.len(), "{served:?}");
-    // The same seed over the same pool replays the same sequence.
     let candidates: Vec<RushCandidate> = (0..8)
         .map(|k| candidate(&format!("puzzle-{k:02}"), f64::from(RushKind::Easy.aim(k)), false))
         .collect();
@@ -285,14 +283,12 @@ async fn r8358000_a_puzzle_retired_mid_run_is_replaced_without_a_strike() {
     let after = read(&app, &who, id_of(&state)).await;
     assert_ne!(puzzle_of(&after), held);
     assert_eq!((after["k"].clone(), after["strikes"].clone()), (json!(0), json!(0)));
-    // A reload replaces one too.
     let held = puzzle_of(&after).to_string();
     q!(app, puzzles_retire(&held, now_ms(), "rules_changed"));
     let after = read(&app, &who, id_of(&state)).await;
     assert_ne!(puzzle_of(&after), held);
     assert_eq!(stored(&app, id_of(&state)).await.puzzles, [puzzle_of(&after)]);
     assert!(q!(app, puzzle_attempts_of(&who.id)).is_empty());
-    // One whose catalog this build no longer carries is retired as it is judged.
     let id = puzzle_of(&after).to_string();
     fake_lock(&app)
         .await
@@ -327,7 +323,6 @@ async fn r8358001_the_deadline_the_grace_and_a_late_submit_refused() {
     assert_eq!((body["score"].clone(), body["puzzle"].clone()), (json!(1), Value::Null));
     assert_eq!(body["finishedAt"], Value::Null);
 
-    // One past it is refused, and ends the run there and then.
     let late = start(&app, &who, "easy").await;
     let log = line(&app, &late).await;
     let deadline = late["deadline"].as_i64().expect("a deadline");
@@ -338,7 +333,6 @@ async fn r8358001_the_deadline_the_grace_and_a_late_submit_refused() {
     assert_eq!((run.finished_at, run.score), (Some(deadline), 0));
     assert_eq!(q!(app, puzzle_attempts_of(&who.id)).len(), 1);
 
-    // So does a read past it.
     let read_late = start(&app, &who, "easy").await;
     let deadline = read_late["deadline"].as_i64().expect("a deadline");
     move_to(deadline + RUSH_GRACE_MS).await;
@@ -426,7 +420,6 @@ async fn r8358001_a_held_puzzles_solution_is_refused() {
     let (app, who) = solver(4).await;
     let state = start(&app, &who, "easy").await;
     let held = puzzle_of(&state).to_string();
-    // Attempted in Infinite, which would open its solution, while the Rush waits on it.
     let body = json!({ "puzzleId": held, "mode": "infinite", "log": [], "clientMs": 60_000 });
     assert_eq!(call(&app, "POST", ATTEMPTS, Some(&who.token), body).await.0, 200);
     let path = format!("/api/puzzles/{held}/solution");
@@ -529,7 +522,6 @@ async fn r8358002_solves_count_once_by_tier_when_the_run_settles() {
     }
     assert_eq!(state["score"], json!(3));
     assert_eq!(profile(&app, &who).await.solved, TierCounts::default(), "nothing before the run settles");
-    // The second Rush solves the same three again: they score, and count no more.
     let mut again = start(&app, &who, "medium").await;
     assert_eq!(profile(&app, &who).await.solved, all);
     for _ in 0..3 {
@@ -556,7 +548,6 @@ async fn r8358002_rush_moves_no_rating() {
     let after = q!(app, puzzles_get(&first)).expect("stored");
     assert_eq!((after.glicko, after.attempts, after.solves), (before.glicko, 1, 1));
     assert!(q!(app, puzzle_attempts_of(&who.id)).iter().all(|row| !row.rated));
-    // A Rush answer was the first attempt, so a later one in Infinite is unrated too.
     let body = json!({ "puzzleId": first, "mode": "infinite", "log": [], "clientMs": 60_000 });
     let (status, _, answer) = call(&app, "POST", ATTEMPTS, Some(&who.token), body).await;
     assert_eq!((status, answer["rated"].clone()), (200, json!(false)), "{answer}");
@@ -578,7 +569,6 @@ async fn r8358002_the_sweep_settles_an_abandoned_run_once() {
     let player = profile(&app, &who).await;
     assert_eq!((player.solved, player.rush_best.easy), (easy(1), 1));
     assert_eq!(sweep(&app).await.expect("a sweep"), 0);
-    // A read of a run already over adds nothing.
     assert_eq!(read(&app, &who, id_of(&state)).await["score"], json!(1));
     assert_eq!(profile(&app, &who).await.solved, easy(1));
 }
@@ -738,7 +728,6 @@ async fn r8358001_a_refused_answer_records_no_next_puzzle() {
     let read = watch_for_its_puzzle_read(&app).await;
     let mut held = pin!(try_submit(&app, Some(&who.token), id_of(&state), 0, &log));
     run_while_held(held.as_mut(), async || read.load(Ordering::SeqCst)).await;
-    // A new start ends the run this answer is for.
     start(&app, &who, "easy").await;
     drop(busy);
     let (status, body) = held.await;

@@ -562,7 +562,6 @@ describe("R2092000 Play again on the co-op result", () => {
     expect(window.location.pathname).toBe(paths.duos("dm-1"));
     expect(screen.getByTestId(duosTestid.playHere)).toBeInTheDocument();
 
-    // Play here takes the seat back on purpose, and the read, with the follow, comes back.
     fireEvent.click(screen.getByTestId(duosTestid.playHere));
     expect(sockets).toHaveLength(2);
     act(() => {

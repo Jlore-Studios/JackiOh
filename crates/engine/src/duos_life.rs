@@ -170,7 +170,6 @@ mod tests {
         assert!(life.spent);
         assert_eq!(life.pool, 16);
         assert_eq!(side.hero.health, 16);
-        // Spent: the pool takes every later hit, and the hero's health reads it.
         side_loses(&mut side, 4);
         assert_eq!(side.duos.unwrap().pool, 12);
         assert_eq!(side.hero.health, 12);

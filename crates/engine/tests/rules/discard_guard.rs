@@ -121,7 +121,6 @@ fn r800_a_random_discard_asking_more_than_the_hand_reports_what_it_could_have_ta
     );
     assert_eq!(events, vec![GameEvent::DiscardPrevented { player: P1, count: 1 }]);
 
-    // An empty hand loses nothing: nothing reported.
     state.players.p1.hand.clear();
     let empty = run_effect(
         &mut state,

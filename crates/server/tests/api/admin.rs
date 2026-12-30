@@ -1046,7 +1046,6 @@ async fn r6080000_a_name_under_the_minimum_or_a_bare_tag_is_refused_writing_noth
             .is_some_and(|message| message.contains(&ADMIN_PLAYERS_NAME_MIN_LENGTH.to_string())),
         "{answer}"
     );
-    // The floor is a username's: a two-character name is found.
     players(&app, &tokens.dev, "ad").await;
     assert_eq!(audit_rows(&app).await.len(), 1, "only the search that answered wrote a row");
 }

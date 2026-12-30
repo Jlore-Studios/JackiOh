@@ -658,7 +658,6 @@ describe("B48 aiming the lunge in the page", () => {
     const attacker = boardElement(`card-${MINE}`, { x: 300, y: 300, width: 60, height: 82 });
     boardElement(`card-${ENEMY}`, ENEMY_BOX);
     const h = directorHarness();
-    // A walker's lunge carries no lift.
     h.director.play([{ kind: "lunge", attacker: `card-${MINE}`, target: `card-${ENEMY}`, delayMs: 0, durationMs: 350 }]);
     expect(attacker.style.getPropertyValue("--fx-lunge-lift")).toBe("");
     h.director.release();

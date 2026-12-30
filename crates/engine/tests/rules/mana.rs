@@ -45,7 +45,6 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &id), 0); // floors at 0
     }
 
-    /// R65.
     #[test]
     fn r65_prefers_cost_override_over_the_printed_cost_then_applies_cost_mod() {
         let mut state = new_game("cost-override", None);
@@ -56,7 +55,6 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &id), 3);
     }
 
-    /// R65.
     #[test]
     fn r65_applies_a_player_discount_and_only_to_the_types_it_names() {
         let mut state = new_game("cost-discount", None);
@@ -100,7 +98,6 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &other), 1);
     }
 
-    /// R65.
     #[test]
     fn r65_lets_a_general_discount_bring_a_card_to_4_which_curvature_then_discounts() {
         let mut state = new_game("curvature-chain", None);
@@ -121,7 +118,6 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &id), 3);
     }
 
-    /// R65.
     #[test]
     fn r65_makes_an_x_cost_card_cost_exactly_x_ignoring_modifiers_and_0_with_an_override() {
         let mut state = new_game("cost-x", None);
@@ -143,7 +139,6 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &bolt), 0);
     }
 
-    /// R48.
     #[test]
     fn r48_a_next_turn_discount_does_nothing_on_the_turn_it_was_created() {
         let mut state = new_game("curvature-timing", None);
@@ -163,7 +158,6 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &id), 3);
     }
 
-    /// R65.
     #[test]
     fn r65_reads_an_embiggen_card_at_its_base_price_until_the_bigger_price_is_chosen() {
         let mut state = new_game("cost-embiggen", None);
@@ -175,7 +169,6 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state, &id), 3);
     }
 
-    /// R752.
     #[test]
     fn r752_heroic_power_costs_0_to_play_whatever_power_it_rolled() {
         let mut state = new_game("cost-power", None);

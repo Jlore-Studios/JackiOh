@@ -1444,7 +1444,6 @@ mod tests {
             .collect();
         assert_eq!(too_many.len(), RUN_STARTER_ARTIFACTS_MAX + 1);
         assert!(check_start(&with(&|s| s.artifacts = too_many.clone()), &content).is_err());
-        // A relic that is no starter is unlocked by naming it.
         let unlocked = content
             .passives
             .iter()
@@ -1680,7 +1679,6 @@ mod tests {
         );
 
         let text = sums.render("header");
-        // After the kind table's own `elite` line.
         let table = &text[text.find("\ntier ").expect("the tier table")..];
         let find = |first: &str, second: &str| {
             table
@@ -2037,7 +2035,6 @@ mod tests {
         let elite = broken(BandFight::Elite(2), sums(6, 6, 6));
         assert_eq!(elite.len(), 1);
         assert!(elite[0].starts_with("elite 2 "), "{elite:?}");
-        // A fight that was not played breaks its band.
         assert_eq!(broken_bands(&[]).len(), 2 + ELITE_BAND_TIERS.len());
     }
 
@@ -2381,7 +2378,6 @@ mod tests {
                 .all(|v| v.radiant == RUN_RADIANT_TICKETS && v.buff == RUN_BUFF_TICKETS && v.remove > 0),
             "{visits:?}"
         );
-        // A fresh run's empty log enters no shop.
         let (setup, unlocks) = run_setup(n, &Start::default());
         let fresh = RunFile {
             setup,

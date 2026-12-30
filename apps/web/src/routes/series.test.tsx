@@ -204,7 +204,6 @@ describe("the series screen", () => {
       await renderSeries();
       expect(vi.mocked(getSeries)).toHaveBeenCalledTimes(1);
 
-      // A deck that is not picked opens nothing on a tap.
       fireEvent.click(screen.getByTestId(seriesTestid.deck(0)));
       expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
 
@@ -224,7 +223,6 @@ describe("the series screen", () => {
       fireEvent.pointerDown(document.body);
       expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
 
-      // The taps send nothing and navigate nowhere.
       expect(vi.mocked(getSeries)).toHaveBeenCalledTimes(1);
       expect(vi.mocked(pickSeriesDeck)).not.toHaveBeenCalled();
       expect(vi.mocked(navigate)).not.toHaveBeenCalled();
@@ -504,7 +502,6 @@ describe("the series screen", () => {
       await settleReads();
       expect(vi.mocked(navigate)).not.toHaveBeenCalled();
 
-      // Leaving also ends the listening.
       setVisibility("visible");
       await settleReads();
       expect(vi.mocked(getSeries)).toHaveBeenCalledTimes(3);

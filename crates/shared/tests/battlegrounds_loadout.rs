@@ -67,7 +67,6 @@ fn r9962000_a_rewrite_wears_the_card_it_comes_from() {
     assert_eq!(look_of("core-001"), "core-001");
     assert_eq!(look_of("no-such-card"), "no-such-card");
 
-    // Every card a seat may hold, once, by the card its picks are held under.
     let content = bg_content();
     let cards = cards_to_freeze(&content);
     let defs = content.units.values().map(|entry| &entry.def);
@@ -85,7 +84,6 @@ fn r9962001_a_view_shows_its_own_cards_and_the_last_warbands() {
     let (trap, _, trap_look) = backrow(BgBackrowKind::Trap);
     view.own.hand = vec![card(&hand)];
     view.own.board = vec![None, Some(card(&board))];
-    // One armed unseen has no id.
     view.own.backrow = vec![Some(BgCardView::default()), Some(card(&trap))];
     view.own.shop.units = vec![card(&shop)];
     view.own.finds = vec![BgFindView { options: vec![card(&found)], ..BgFindView::default() }];

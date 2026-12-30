@@ -810,7 +810,6 @@ mod s10_4_keyword_set {
         assert!(!has(&state, &unit.id, KeywordKind::Taunt));
         state.turn = 5;
         assert!(has(&state, &unit.id, KeywordKind::Taunt));
-        // A stamp from an earlier turn suppresses nothing.
         state.turn = 6;
         edit(&mut state, &unit.id, |c| c.taunt_suppressed_turn = Some(5));
         assert!(has(&state, &unit.id, KeywordKind::Taunt));

@@ -201,7 +201,6 @@ mod r7772000_a_hit_below_half_health_is_held_at_half_once_a_unit {
         // Once a Unit: the next hit lands whole and gains nothing.
         assert_eq!(hit(state, unit(state, &mine), 5), 5);
         assert_eq!(credits(state, P1), HOLD_CREDITS);
-        // The enemy's Units are not held.
         assert_eq!(hit(state, unit(state, &theirs), 15), 15);
     }
 
@@ -251,7 +250,6 @@ mod r7772001_a_lane_ward_makes_its_sides_other_units_immune {
         assert_eq!(hit(state, unit(state, &left), 5), 0);
         assert_eq!(hit(state, unit(state, &front), 5), 0);
         assert_eq!(hit(state, unit(state, &theirs), 5), 5);
-        // The ward itself is not warded.
         assert_eq!(hit(state, unit(state, &ward), 1), 1);
     }
 

@@ -203,7 +203,6 @@ mod draw_m1_t7 {
     #[test]
     fn r58_casts_a_cast_on_draw_card_even_when_the_hand_is_full() {
         let mut state = new_game("engine-test", None);
-        // Fill the hand to the cap, then draw Hinder with one card behind.
         for _ in 0..HAND_CAP {
             let filler = new_instance(&mut state, "fx-1", P1, Zone::Hand { player: P1 });
             state.players.p1.hand.push(filler);
@@ -213,7 +212,6 @@ mod draw_m1_t7 {
         assert_eq!(state.players.p1.hand.len(), HAND_CAP as usize);
         assert_eq!(state.players.p2.mana.next_turn_mod, -1); // it was cast, not burned
         assert_eq!(events_json(&events, GameEventType::CardPlayed).len(), 1);
-        // The card behind it burned.
         assert_eq!(events_json(&events, GameEventType::Burned).len(), 1);
         assert!(def_ids(&state.players.p1.graveyard).contains(&hinder().id));
     }
@@ -285,7 +283,6 @@ mod r1061_named_draw_radiant_rider {
     fn r1061_a_named_draw_s_radiant_rider_makes_the_card_radiant_in_the_hand_and_not_a_card_the_hand_cap_burns()
      {
         let mut state = new_game("r1061-radiant", None);
-        // One short of the cap: the first fits, the second burns.
         state.players.p1.hand.clear();
         for _ in 0..HAND_CAP - 1 {
             in_hand_draw_filler(&mut state);
@@ -333,7 +330,6 @@ mod r3555002_named_draw_keywords_rider {
     fn r3555002_a_named_draw_s_keywords_rider_gives_the_card_its_keywords_in_the_hand_and_not_a_card_the_hand_cap_burns()
      {
         let mut state = new_game("r3555002-keywords", None);
-        // One short of the cap: the first fits, the second burns.
         state.players.p1.hand.clear();
         for _ in 0..HAND_CAP - 1 {
             in_hand_draw_filler(&mut state);

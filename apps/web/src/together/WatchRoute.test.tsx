@@ -437,7 +437,6 @@ describe("B50 the watch screen", () => {
     expect(screen.getByTestId("watch-status").getAttribute("data-connection")).toBe("connecting");
     expect(screen.getByTestId("watch-status")).toHaveTextContent("Reconnecting…");
 
-    // The retry still opens afterwards.
     await advance(WATCH_RECONNECT_MS);
     expect(sockets).toHaveLength(2);
     latest().emit("open");

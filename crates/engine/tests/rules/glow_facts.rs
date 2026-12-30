@@ -123,7 +123,6 @@ mod r662_granted_combo_live_a_granted_combo_answers_the_next_play {
         assert!(!query::granted_combo_live(&state, P1));
         played_one(&mut state, 3);
         assert!(query::granted_combo_live(&state, P1));
-        // The other seat's plays and permanents are its own.
         assert!(!query::granted_combo_live(&state, P2));
     }
 

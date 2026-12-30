@@ -360,7 +360,6 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
                 .cloned()
                 .unwrap_or(Value::Null)
         };
-        // Both see the back's place, not its identity.
         let hidden = option_of(&trap.id);
         assert_eq!(hidden["player"], json!("p2"));
         assert_eq!(hidden["row"], json!("backrow"));
@@ -391,7 +390,6 @@ mod e19_a_placement_prompt_held_by_the_player_who_is_not_taking_the_turn {
             run: mut start, mine, ..
         } = board("plague-off-turn");
         {
-            // p2's card places on p1's turn: the prompt is p2's alone.
             sink_for!(sink, start.state);
             let mut ctx = make_context(
                 &mut sink,
@@ -537,7 +535,6 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
         let mut run = frozen(&start);
         let before = hero_health(&run.state, P2);
 
-        // One placement of 2: one answer.
         run = advance(&run, play_on(&spell, &worm));
         assert_eq!(hero_health(&run.state, P2), before - 1);
 
@@ -547,7 +544,6 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
         assert!(run.state.pending.is_none());
         assert_eq!(hero_health(&run.state, P2), before - 1 - 1 - 2);
 
-        // Taking tokens off is no placement.
         let live_worm = top_of(&run.state, P1, 3).cloned().expect("the crawler");
         sink_for!(sink, run.state);
         assert_eq!(remove_plague(&mut sink, &live_worm, 1), 1);
@@ -589,7 +585,6 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
         } = board("plague-off-field");
         let state = &mut start.state;
         let in_hand = hand_card(state, &body.id, P1);
-        // A Stack card on p1's lane 1: `mine` lies dormant under it.
         let mut top = new_instance(state, &big_body.id, P1, Zone::Hand { player: P1 });
         assert!(
             place_on_field(

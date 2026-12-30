@@ -664,7 +664,6 @@ describe("the owned filter (B33)", () => {
     expect(poolOrder()).toEqual(SORTED.cost.asc);
     for (const id of NON_TOKEN_IDS) expect(poolCard(id), id).not.toHaveAttribute("data-owned");
 
-    // Clicking the disabled checkbox changes nothing.
     fireEvent.click(screen.getByTestId(DB_FILTER_OWNED));
     expect(screen.getByTestId(DB_FILTER_OWNED)).toBeDisabled();
     expect(poolOrder()).toEqual(SORTED.cost.asc);

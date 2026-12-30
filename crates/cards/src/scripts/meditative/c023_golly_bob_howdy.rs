@@ -121,7 +121,6 @@ mod tests {
             let mut s = board(false, field);
             s.play(ID, json!({ "zone": 1 }));
             sheep_in(&s, P1, 2);
-            // Lane 3 is not next to lane 1.
             assert_eq!(s.unit(P1, 3).map(|unit| unit.def_id), Some(GARY.to_string()));
         }
 
