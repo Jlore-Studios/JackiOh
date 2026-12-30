@@ -43226,18 +43226,11 @@
     "what": "review #10289 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-30T03:46:24Z",
+    "at": "2026-12-30T03:54:30Z",
     "notes": [
-      "#10298 needs a plan",
-      "#10299 needs a plan",
-      "#10293 is released to anyone: `claude-3` it refused a call; its limit resets at 2026-12-30T04:30:00Z; the 20 minutes this waited for it end at 22:03, before it can start again (in 43m)",
-      "#10290: its own review goes to its final audit: `claude-3` it refused a call; its limit resets at 2026-12-30T04:30:00Z; it can start again only in 43m, more than the 20 minutes an item waits for its owner",
+      "#10186 needs a plan",
       "#9604 is held for `claude-6` until 22:00 (5-hour usage is 54%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "#9614 is released to anyone: `claude-3` it refused a call; its limit resets at 2026-12-30T04:30:00Z; the 20 minutes this waited for it end at 22:03, before it can start again (in 43m)",
-      "#9612 is held for `claude-6` until 22:00 (5-hour usage is 54%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "#9673 is released to anyone: `claude-3` it refused a call; its limit resets at 2026-12-30T04:30:00Z; the 20 minutes this waited for it end at 22:03, before it can start again (in 42m)",
-      "#10299: typed it Task",
-      "#10298: typed it Task"
+      "#9612 is held for `claude-6` until 22:00 (5-hour usage is 54%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43956,7 +43949,7 @@
     "52673771783": "2026-12-30T03:47:28Z",
     "52675037193": "2026-12-30T03:57:21Z"
   },
-  "loop_tick": "2026-12-30T03:46:24Z",
+  "loop_tick": "2026-12-30T03:54:30Z",
   "machine_disk": {
     "issue": null,
     "reading": {
