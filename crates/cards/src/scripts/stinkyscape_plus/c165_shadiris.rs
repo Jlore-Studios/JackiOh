@@ -1,9 +1,8 @@
-//! SPEC §8.12 S+ #165 Shadiris (§2.4, §6.3 Cast, R70, R113, R129, R1420, R1748003, R1840002, R1, R5691005,
-//! R767000, R5691008). Two `castNew` effects of S+ #68 Shadiris Visions, free and in order (R70), each opening its own
-//! Discover over the Spells of the caster's library and resolving before the next (R113); a deck with no
-//! Spell offers nothing (R129) and the Cry goes on. Until #10343
-//! (`script_before_10343`) it then gained Resources `gainResources` rolls (R1840002), each rolled as gained, a full
-//! hand burning it (§2.4).
+//! SPEC §8.12 S+ #165 Shadiris (§2.4, §6.3 Cast, R70, R113, R129, R1420, R1748003, R1840002, R1, R5691005, R767000,
+//! R5691008).
+//! Two `castNew` effects of S+ #68 Shadiris Visions, free and in order (R70), each opening its own Discover over the
+//! Spells of the caster's library before the next (R113); a deck with no Spell offers nothing (R129).
+//! `script_before_10343` then gains `gainResources` Resources (R1840002), a full hand burning them (§2.4).
 
 use jackioh_engine::prelude::*;
 

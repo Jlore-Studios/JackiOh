@@ -1,13 +1,10 @@
 //! SPEC §8.12 S+ #89 Animosity (R1420, R3535000, R3569007, R1, R5888009, R5482008).
-//! Its Cry: one card from the Terminus pool, every shipped Terminus card, tokens included (R3552001, R380),
-//! through the generator, so never this card (R387) and R673's Glitch odds apply; Radiant adds it Radiant.
-//! The rest is E8's: `StaticFlags.starts_at_bottom` sinks it below every other card of its owner's deck
-//! after the opening shuffle, several such cards shuffled among themselves (R3558006); `cast_from_deck_when`
-//! casts it from the deck, wherever it lies, at the first settled check where its owner's exile holds at
-//! least `card` cards (R3558007), its Cry resolving as a cast's and the card ending in the graveyard; a cast
-//! and no play (R3920001). Since #5888 it is a Quickdraw card (`StaticFlags.quickdraw` beside the catalog's
-//! tag, R640) and no longer starts at the bottom: `script_before_5888` keeps `startsAtBottom` (R767000).
-//! Since #10343 the same check casts it from the hand (`StaticFlags.deck_cast_from_hand`, R10343007).
+//! Its Cry: one random Terminus card, tokens included (R3552001, R380), through the generator, so never this card
+//! (R387) and R673's Glitch odds apply; Radiant on the Radiant face. `cast_from_deck_when` casts it from the deck, or
+//! from the hand (`StaticFlags.deck_cast_from_hand`, R10343007), at the first settled check where its owner's exile
+//! holds at least `card` cards (R3558007): a cast and no play (R3920001), the card ending in the graveyard. A
+//! Quickdraw card (R640).
+//! Kept (R767000): `script_before_5888` sinks it to the bottom of the deck instead (`starts_at_bottom`, R3558006).
 
 use jackioh_engine::prelude::*;
 

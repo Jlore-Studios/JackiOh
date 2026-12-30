@@ -1,10 +1,9 @@
 //! SPEC §8.11 TG #38 Tutorial Master (R1420, R2194000; §2.4, R60, R65, R387, R767000, R2194001).
-//! S #45's add, as a Death alone since #10343 (`script_before_10343` as a Cry too, R767000). The pool names the set (R2194001): its non-token cards but this one
-//! (R387), one match-rng draw per card, no repeat until the pool runs out (R3563000), each at its own price; a full hand burns the
-//! rest (§2.4). `cards` is the Death's. `script_v0_5_11o`
-//! is kept for replays through v0.5.11r, when each card cost `discount` less, a `costMod` flooring at (0)
-//! (R65, R767000).
-//! Its 4/10 body with Taunt, since issue #5691, is catalog data (R5691005).
+//! Death: `cards` non-token cards of its set but this one (R2194001, R387), one match-rng draw each, no repeat until
+//! the pool runs out (R3563000), at their own prices; a full hand burns the rest (§2.4). Its 4/10 body with Taunt is
+//! catalog data (R5691005).
+//! Kept (R767000): `script_before_10343`, a Cry too; `script_v0_5_11o`, each `discount` less, a `costMod` flooring at
+//! (0) (R65).
 
 use jackioh_engine::prelude::*;
 

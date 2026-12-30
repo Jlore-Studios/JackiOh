@@ -1,4 +1,4 @@
-//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5, R10343014, R380, R60, R387, R4, R247, R767000, R11).
+//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5, R10343014, R380, R60, R387, R4, R247, R767000, R11, R386, R129).
 //! Discover (§6.3) one of the non-token Mythics of every set (R380), added to hand at the declared `setCost`, a full
 //! hand burning it (R4). A token's rarity never feeds a pool (§5), this Grape included (R387). Until #10343 it
 //! replaced the hand with random Mythics (R3563000), at their own prices since #8846 (R8846003): `history.rs` holds

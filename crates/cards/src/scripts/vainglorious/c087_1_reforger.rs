@@ -1,10 +1,10 @@
 //! SPEC §8.16 VG #87.1 Reforger (R81, R5865307, R5865930, R9994003).
-//! A declared hand card (R81) `transform`s into a card of `shares_a_tag_query`'s pool (R5865307): at
-//! random, or by a Discover on the Radiant face, keeping its face and place (R5865930). A card with no tags
-//! transforms, on either face, into a random card of the default pool, never its own definition (R8389008);
-//! `script_before_balance_vg_i` keeps the card left as it was for replays (R767000). Since #9994 the new
-//! card is Buffed (R9994003), the declared `buffs` times since #10343 (R10343003); `script_before_10343` Buffs it
-//! once and `script_before_9994` never.
+//! A declared hand card (R81) `transform`s into a card of `shares_a_tag_query`'s pool (R5865307), at random or by a
+//! Discover on the Radiant face, keeping its face and place (R5865930); one with no tags into a random card of the
+//! default pool, never its own definition (R8389008). The new card is Buffed the declared `buffs` times (R9994003,
+//! R10343003).
+//! Kept (R767000): `script_before_10343`, once; `script_before_9994`, never; `script_before_balance_vg_i`, a card with
+//! no tags left as it was.
 
 use jackioh_engine::prelude::*;
 

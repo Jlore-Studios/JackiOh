@@ -1,11 +1,10 @@
 //! SPEC §8.11 TG #31 Level Up! (R22, R42, R44, R53, R74, R174, R767000, R2199000, R2199007, R2321000, R3951000).
-//! The engine's `allyAttack` hook (R2199000): run once the state check closing each combat of one of its
-//! controller's Units has run, declared or forced (R53); a called-off attack never reaches it (R44). It is
-//! handed `survived` (R174) and `destroyed_enemy` (R42, R3951000): the base face makes a surviving killer
-//! Radiant, the Radiant face every survivor (`set_radiant`, R22, R74). Since #10343 its aura (§10.4) gives your Units +`stats`/
-//! +`stats` (`script_before_10343` has none). `script_v0_6_4c` counted each Unit's
-//! attacks (R2199007, R2321000) and is kept for those replays (R767000).
-//! R78: leaving the field resets a Unit's attack count, so a count holds only while its Unit stays on the field (R174).
+//! The engine's `allyAttack` hook (R2199000) runs after the state check closing each combat of its controller's Units,
+//! declared or forced (R53), never a called-off attack (R44), and is handed `survived` (R174) and `destroyed_enemy`
+//! (R42, R3951000): the base face makes a surviving killer Radiant, the Radiant face every survivor (`set_radiant`,
+//! R22, R74). Its aura (§10.4) gives your Units +`stats`/+`stats`.
+//! Kept: `script_before_10343`, no aura; `script_v0_6_4c`, which counted each Unit's attacks (R2199007, R2321000), a
+//! count lost as the Unit leaves the field (R78).
 
 use jackioh_engine::combat::ally_attack_of;
 use jackioh_engine::prelude::*;

@@ -1,20 +1,14 @@
 //! SPEC §8.16 VG #190 Deal with the Devil (R5865010, R7767003, R7767004, R7767005, R7767006, R7784009, R7784010,
 //! R8389003, R767000, R9131012, R177, R4665000, R9067000, R9994005, R10343015).
-//! Before #9131 (`script_before_9131`) Cast on Discard and its own "End of turn: Discard this" (E14). Since issue #8389 its four deals are declared
-//! modes (R81): a play names one, and a cast that names none rolls one (R7784010), its discard cast asking
-//! none (`discardCastRollsModes`, R8389003); an `optionTaken` cue names the deal as it begins (R8389003). Crowdsourced Help's Wardrum Blob
-//! holds its off step in memory (S #147.2, R7784009). `script_before_balance_vg_i` rolls on every cast.
-//! Since #8566 (R8566015, R8566016): Payday Loan stops crystal growth, and Midas's Touch lasts;
-//! `script_before_balance_vg_ii` keeps the deals before. Since #9131 Midas's Touch gives Brittle `brittle` too, and
-//! the card counts its plays (R429) for the AI (R9131020). Since #9305 (R7784010) Radiant Midas's Touch also reaches
-//! its Field Spells and Traps in play, only Units gaining Fragile and Brittle; `script_before_9305` passes them by.
-//! Since #9067 (R9067000) it also adds a `radiantPlays` modifier, so each later play, a Spell too, resolves on its
-//! Radiant face (R214); the watch keeps the summons, the casts and Fragile. `script_before_9067` has the watch alone.
-//! Since #9994 (R9994005) Midas's Touch makes the first card (Radiant: two) played each turn Radiant and gives every
-//! permanent Brittle, Payday Loan pays its mana at once, and Metal Flesh and Crowdsourced Help changed their
-//! numbers; `script_before_9994` keeps the deals before.
-//! Since #10343 (R10343015) Midas's Touch gives no Brittle and the Wardrum Blob's acts come in a fixed round, one that
-//! hurts and then one (Radiant: two) that helps; `script_before_10343` keeps the deals before.
+//! Four deals, declared modes (R81): a play names one, a cast that names none rolls one (R7784010), its discard cast
+//! asking none (`discardCastRollsModes`), and an `optionTaken` cue names it (R8389003). The card counts its plays
+//! (R429) for the AI (R9131020). Midas's Touch lasts (R8566015, R8566016): a watch gives its permanents what the deal
+//! gives, and a modifier makes the first card (Radiant: two) played each turn Radiant (R214). Crowdsourced Help's
+//! Wardrum Blob keeps its round in memory (S #147.2, R7784009).
+//! Kept (R767000): `script_before_10343`, Brittle from Midas's Touch and the Blob's harm by chance;
+//! `script_before_9994`, the older deals; `script_before_9067`, the watch alone; `script_before_9305`, Field Spells
+//! and Traps passed by; `script_before_9131`, Cast on Discard and E14's own discard, no Brittle;
+//! `script_before_balance_vg_ii`; `script_before_balance_vg_i`, which rolls on every cast.
 
 use jackioh_engine::effects::{chosen_options, give_brittle};
 use jackioh_engine::plague::reachable_permanents_on_field;

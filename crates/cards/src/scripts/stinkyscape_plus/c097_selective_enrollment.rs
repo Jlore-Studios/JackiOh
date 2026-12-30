@@ -1,8 +1,9 @@
 //! S+ #97 Selective Enrollment (SPEC §8.12 row 97; R1, R766, R767000, R1563000, R1748003, R2657002, R3538001,
-//! R7203010, R4353021). Cry (R1): add `cards` random Radiant S- and A-tier cards (R3538001, R10343004;
-//! `script_before_10343` A only when no S card exists), one with no room burned (R129); the Radiant face's cost (2) less (`costMod`, R1748003). Until
-//! #9994 it filled the hand (R9994001; `script_before_9994`). Before #9280 it Overloaded (`mana`, R7203010,
-//! R4353021); `script_before_7203` keeps "Float reduces cost" (R1563000, R2657002, R766).
+//! R7203010, R4353021).
+//! Cry (R1): add `cards` random Radiant S- and A-tier cards (R3538001, R10343004), one with no room burned (R129); the
+//! Radiant face's cost (2) less (`costMod`, R1748003).
+//! Kept: `script_before_10343`, A only when no S card exists; `script_before_9994`, a full hand (R9994001), Overload
+//! before #9280 (`mana`, R7203010, R4353021); `script_before_7203`, "Float reduces cost" (R1563000, R2657002, R766).
 
 use jackioh_engine::prelude::*;
 

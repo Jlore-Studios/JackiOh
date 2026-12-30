@@ -1,10 +1,9 @@
 //! C+ #27 Zephrys Zealotism (SPEC §8.7 row 27, §6.3; R29, R364, R387, R416, R1446, R11, R97, R7407000, B5 E34).
-//! R29's Zephyrs scorer ranks every non-token card of every shipped set (R1446) but this one (R387) for the
-//! state as this resolves, each on the face it would arrive with, ties by card id; the other hand cards go to
-//! the graveyard (not a discard; a unit-token card ceases to exist, R11) and the top N distinct arrive in
-//! rank order (R416), the cards its caster could play after the Replenish first (R7407000; the script before
-//! #7407, `script_before_7407`, kept, R767000). Replenish (R364) raises current mana toward max, never past it: the
-//! declared `mana`, all of it on the Radiant face (R10343005; both faces in `script_before_10343`).
+//! R29's Zephyrs scorer ranks every shipped set's non-token cards (R1446) but this one (R387), each on the face it
+//! would arrive with, ties by card id. The other hand cards go to the graveyard (no discard; a unit-token card ceases
+//! to exist, R11) and the top N distinct arrive in rank order (R416), those its caster could play after the Replenish
+//! first (R7407000). Replenish (R364): the declared `mana`, all of it on the Radiant face (R10343005; on both in
+//! `script_before_10343`). `script_before_7407` is kept too (R767000).
 
 use jackioh_engine::effects::{refresh_mana, replace_hand_with_perfect};
 use jackioh_engine::prelude::*;

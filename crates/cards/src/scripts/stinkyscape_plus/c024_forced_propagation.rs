@@ -1,10 +1,10 @@
 //! SPEC §8.12 S+ #24 Forced Propagation (R1420, R3535000, R6510000, R767000, R10232007, R10343006).
-//! Target: any card of your hand, or your own Unit or backrow card on the field (R81, R3557001). Since #10232 a
-//! fused card is copied too, and the copies are whole ones (`ShuffleIntoArgs.exact`): the chosen card's Buffs,
-//! enchantments and cost changes, each Buffed once more by the Radiant face. Since #10343 it has no Embiggened version
-//! (`script_before_10343`).
-//! `script_before_10232`: a fused card (R179) is not copied. Copies are fresh cards of its definition (`shuffle_into`, R57 riders left out), on its
-//! face, with its printed numbers (R8973000). The Radiant face marks them by the resolution and Buffs each once, silent in the deck (R440).
+//! Target: any card of your hand, or your own Unit or backrow card on the field (R81, R3557001). The copies are whole
+//! ones, a fused card's too (`ShuffleIntoArgs.exact`): the chosen card's Buffs, enchantments and cost changes, each
+//! Buffed once more by the Radiant face.
+//! Kept: `script_before_10343`, with an Embiggened version; `script_before_10232`, fresh copies with printed numbers
+//! (`shuffle_into`, R57, R8973000), none of a fused card (R179), Buffed by the Radiant face through marks, silent in
+//! the deck (R440).
 
 use std::sync::Arc;
 

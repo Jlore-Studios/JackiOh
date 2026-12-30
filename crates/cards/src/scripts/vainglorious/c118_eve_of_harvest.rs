@@ -1,9 +1,8 @@
 //! SPEC §8.16 VG #118 Eve of Harvest (R5865100, R7774005, R1180002, R5865803, R60, R2476000, R8686001).
-//! A Field Spell; its Spell Damage is catalog data. Aura: its controller's Spells have Lifesteal (R1180002).
-//! It counts what their hits heal, each hit's amount as Serpent Mask counts its Units' (R5865803, R7774005);
-//! each time that reaches the declared `heal`, a random non-Radiant card in its controller's hand is made Radiant
-//! (R60) and the count goes on from what is left over (R10343008). `script_before_10343` does it once and is
-//! Tributed (R767000).
+//! A Field Spell whose Aura gives its controller's Spells Lifesteal (R1180002). It counts what their hits heal, hit by
+//! hit (R5865803, R7774005); each time that reaches the declared `heal`, a random non-Radiant card in its controller's
+//! hand becomes Radiant (R60) and the count goes on from the rest (R10343008). `script_before_10343` does it once and
+//! is Tributed (R767000).
 
 use jackioh_engine::layers::spells_have_aura;
 use jackioh_engine::prelude::*;

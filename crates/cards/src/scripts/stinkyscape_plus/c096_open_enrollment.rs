@@ -1,8 +1,7 @@
 //! S+ #96 Open Enrollment (SPEC §8.12 row 96, R1748003, R5700001, R767000).
-//! Cry (R1): add random F- and D-tier cards (R3538001, R10343004; `script_before_10343` D only when no F card
-//! exists) until the hand is full, Radiant on the Radiant face. Played Embiggened (R1175000, `ctx.embiggened`), every added card costs `DISCOUNT` less, a
-//! `costMod` (R65, never below (0)), or on the Radiant face costs `EMBIGGENED_COST`, a `costOverride`
-//! (R4353023). Through v0.6.8d it had no Embiggened price, so none of then needs keeping.
+//! Cry (R1): fill the hand with random F- and D-tier cards (R3538001, R10343004; `script_before_10343` D only when no
+//! F card exists), Radiant on the Radiant face. Embiggened (R1175000), each costs `DISCOUNT` less (`costMod`, R65), or
+//! on the Radiant face `EMBIGGENED_COST` (`costOverride`, R4353023).
 
 use jackioh_engine::prelude::*;
 

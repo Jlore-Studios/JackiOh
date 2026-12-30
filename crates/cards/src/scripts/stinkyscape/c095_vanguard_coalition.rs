@@ -1,4 +1,5 @@
-//! S #95 Faction: Vanguard Coalition (SPEC §8.10 row S 95; R10343011, R2521004, R5355001, R1880000, R767000, R1420, R1748003).
+//! S #95 Faction: Vanguard Coalition (SPEC §8.10 row S 95; R10343011, R2521004, R5355001, R1880000, R767000, R1420,
+//! R1748003, R4).
 //! `series::faction` over its six cards. It and they are the faction S #163 keeps or exiles (R2521004).
 
 use crate::scripts::series::faction;

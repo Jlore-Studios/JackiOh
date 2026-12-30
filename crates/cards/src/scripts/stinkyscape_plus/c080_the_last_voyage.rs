@@ -1,24 +1,18 @@
 //! S+ #80 No Turning Back, The Last Voyage until #9652 (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002,
 //! R6216004, R7203020, R9652003, R9652010, R1).
-//! Since #6216 the blueprints are twenty (R6216004). Each launch takes a random Dormant one since #10343
-//! (R10343002; `script_before_10343` the weakest);
-//! `script_before_6216` keeps the ten and the random launch, `script_before_7368` Cold Sun's (6)
-//! (R6510000, R7368001), `script_before_7203` the five each of (4) to (7) before #7203 gave eight hulls
-//! Stinkyscape+ pieces (R7203020). Every one comes on its full loadout (R9652010), (6) to
-//! (8) mana of pieces (R10343002; (6) each since #9994, R9994000; `script_before_9994`); the three weakest came
-//! (3), (2) and (1) lighter in `script_before_9652` (R9131005) and (1) each in `script_before_9131` (R8846001).
-//! R9652003: its cost hook asks the declared `steepCost` until its owner has launched the declared `launches`
-//! Starships this game (`launch_count`), and never of a Created copy.
-//! The board exile reaches Dormant cards (`exile_board`, R3539002) and spares only a card no effect
-//! reaches; ten of the twenty Terminus Starships are summoned holding fixed loadouts (`summon_starships`,
-//! R3539001), sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
-//! `launch_random_starship` (kept by `for_rest_of_game`, R3539002, R1861002, R4440053) repeats: the base
-//! face at the start of each of its caster's turns from the next on (R5482002), the Radiant face at the end
-//! of each, this turn's included. Both faces exile their caster's graveyard last (R5691003). Kept scripts
-//! (R767000): `script_before_5691`, `script_before_5482` (base face's end-of-turn
-//! launches from the next turn, R4783030), `script_v0_6_13h` (none at once, end of the cast turn too),
-//! `script_v0_6_9n` (start of turn), `script_v0_6_6h` (one at once on both faces), `script_v0_6_4c` (older
-//! loadouts, 5 to 12 mana).
+//! Its cost hook asks the declared `steepCost` until its owner has launched `launches` Starships this game
+//! (`launch_count`), never of a Created copy (R9652003). The board exile reaches Dormant cards (`exile_board`,
+//! R3539002) and spares only a card no effect reaches; ten of the twenty Terminus Starships are summoned on their
+//! loadouts (`summon_starships`, R3539001, R9652010), (6) to (8) mana of pieces each (R10343002), sealed against a
+//! launch by hand (R3539000). One launches free at once (R1852006), and `launch_random_starship` (`for_rest_of_game`,
+//! R1861002, R4440053) repeats on a random Dormant one: the base face at the start of each of its caster's turns from
+//! the next on (R5482002), the Radiant face at the end of each, this turn's included. Both exile their caster's
+//! graveyard last (R5691003).
+//! Kept (R767000): `script_before_10343`, (6) each and the weakest launched; `script_before_9994` (R9994000);
+//! `script_before_9652`, the three weakest (3), (2) and (1) lighter (R9131005); `script_before_9131` (1) each
+//! (R8846001); `script_before_7368`, Cold Sun's (6) (R6510000, R7368001); `script_before_7203`, five each of (4) to
+//! (7); `script_before_6216`, ten hulls; `script_before_5691`; `script_before_5482` (R4783030); `script_v0_6_13h`,
+//! `script_v0_6_9n`, `script_v0_6_6h`, other launch times; `script_v0_6_4c`, 5 to 12 mana.
 
 use jackioh_engine::effects::exile_matching;
 use jackioh_engine::prelude::*;
