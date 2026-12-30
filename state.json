@@ -11955,11 +11955,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-30T14:05:08Z",
+        "at": "2026-12-30T15:03:52Z",
         "difficulty": "hard",
-        "provider": "muse-1",
-        "tier": "medium",
-        "why": "Engine rules: the change edits sealed_lane_play_findings in crates/engine/src/"
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Line 1, engine rules: the change edits crates/engine/src/ (the I25/I27 monitor, plus the face-down and Tribute zone listings it exposes)"
       },
       "failures": 0,
       "forced": false,
