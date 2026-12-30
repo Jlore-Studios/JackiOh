@@ -74522,7 +74522,8 @@
       "2026-12-30T13:08:43Z,claude-8,ping,before,52756331109,85,2026-12-30T16:30:00Z,,,allowed,85,,"
     ],
     "runs": [
-      "2026-12-30T13:03:55Z,52755509589,claude-6,opus,review,10359,medium,interrupted,5-hour cap,0,0,0,0,,72,72,,,,,none,,0,,,"
+      "2026-12-30T13:03:55Z,52755509589,claude-6,opus,review,10359,medium,interrupted,5-hour cap,0,0,0,0,,72,72,,,,,none,,0,,,",
+      "2026-12-30T13:08:43Z,52756331109,claude-8,opus,plan,10368,hard,interrupted,5-hour cap,0,0,0,0,,85,85,,,35.8,,none,,0,,,"
     ]
   },
   "version": 1
