@@ -11034,6 +11034,18 @@
       "action": "review",
       "asks": [],
       "ci_fixes": 1,
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "at": "2026-12-30T13:58:45Z",
+        "built_by": "muse-4",
+        "by": "`muse` (medium), `claude` (strong)",
+        "sha": "90d46de910dff2509a7b66db18c19c71f0e61bf2"
+      },
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -11044,6 +11056,7 @@
       "issue": 10301,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-30T12:25:47Z",
