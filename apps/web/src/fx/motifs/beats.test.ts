@@ -452,6 +452,13 @@ describe("R2789000 the combat keyword beats", () => {
     expect(stream(events)[0]?.beats.cues).toEqual([]);
   });
 
+  it("R10308001 Wide, which implies Can't Defend, clinks the same chains under its own name", () => {
+    const view = viewWith([{ kind: "Wide" }]);
+    const events: GameEvent[] = [{ type: "positionSwitched", instanceId: MINE, position: "ATK" }];
+    const cues = must(stream(events, view)[0], "the switch").beats.cues;
+    expect(cues[0]).toMatchObject({ kind: "callout", keyword: "Wide", at: cardOf(MINE) });
+  });
+
   it("R2789000 several keywords on one hit stagger by FX_BEAT_STAGGER_MS, and at most FX_CALLOUTS_PER_HIT pop a callout", () => {
     // POISONER has Windfury, Flying and Ranged: three beats on its second attack. Its Can't attack
     // stays silent: neither declaration is forced, and only a forced one can name it (R53).
@@ -595,8 +602,8 @@ describe("R2789000 the combat keyword beats", () => {
     for (const keyword of FX_BEAT_KEYWORDS) expect(KEYWORD_CALLOUT_ICONS[keyword]?.d, keyword).toMatch(/^M/);
   });
 
-  it("R2789000 the ten defensive keywords with a beat each have a callout icon", () => {
-    expect(FX_DEFENSIVE_BEAT_KEYWORDS).toHaveLength(10);
+  it("R2789000 the eleven defensive keywords with a beat each have a callout icon", () => {
+    expect(FX_DEFENSIVE_BEAT_KEYWORDS).toHaveLength(11);
     for (const keyword of FX_DEFENSIVE_BEAT_KEYWORDS) expect(KEYWORD_CALLOUT_ICONS[keyword]?.d, keyword).toMatch(/^M/);
   });
 });

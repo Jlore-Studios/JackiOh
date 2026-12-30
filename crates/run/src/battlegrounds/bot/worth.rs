@@ -33,7 +33,7 @@ pub(super) fn typical(tier: i32) -> i32 {
     BG_BOT_CARD.0 + BG_BOT_CARD.1 * tier.min(BG_TIER_MAX)
 }
 
-fn keyword_worth(keyword: &Keyword, attack: i32) -> i32 {
+pub(super) fn keyword_worth(keyword: &Keyword, attack: i32) -> i32 {
     let times = match keyword {
         Keyword::Armor { n } => *n,
         _ => 1,
@@ -206,7 +206,7 @@ impl Bot<'_> {
         let keywords: i32 = self
             .keywords(card)
             .iter()
-            .map(|keyword| keyword_worth(keyword, card.attack))
+            .map(|keyword| self.keyword(keyword, card.attack))
             .sum();
         let Some(unit) = self.unit(card).filter(|_| !card.vanilla) else {
             return keywords;
@@ -214,9 +214,14 @@ impl Bot<'_> {
         let fed = unit.per_spell.map_or(0, |each| each.attack + each.health);
         let growth = self.over(self.rules(card), Some(card), BG_BOT_STAY)
             + fed * BG_BOT_STAT * BG_BOT_STAY * if card.radiant { BG_RADIANT_FACTOR } else { 1 };
+        let words = if unit.trick > 0 {
+            self.trick(unit.trick)
+        } else {
+            words(unit, card.radiant)
+        };
         let piece = self.shows(card, KeywordKind::StarshipPiece);
         keywords
-            + words(unit, card.radiant)
+            + words
             + launched(unit, card.radiant)
             + if piece { self.carries() } else { 0 }
             + growth
@@ -420,10 +425,10 @@ impl Bot<'_> {
     }
 
     pub(super) fn backrow_worth(&self, entry: &BgBackrow) -> i32 {
+        let close = BG_BOT_TRAP + entry.tier * BG_BOT_LANE_STEP;
         let worth = match entry.kind {
-            BgBackrowKind::Trap if self.is_close() => {
-                BG_BOT_TRAP + entry.tier * BG_BOT_LANE_STEP + self.trap_heard()
-            }
+            BgBackrowKind::Trap if entry.trick > 0 => self.trick_once(entry.trick, close) + self.trap_heard(),
+            BgBackrowKind::Trap if self.is_close() => close + self.trap_heard(),
             BgBackrowKind::Trap => BG_BOT_TRAP / 3 + self.trap_heard(),
             // One with no shop rule works in the fight, as far as there is a warband for it to work on.
             BgBackrowKind::FieldSpell | BgBackrowKind::FieldTrap => {
@@ -443,11 +448,15 @@ impl Bot<'_> {
 
     /// Whether what the table shows of the next opponent says the fight could go either way.
     fn is_close(&self) -> bool {
+        self.ahead().abs() <= BG_BOT_CLOSE
+    }
+
+    /// How far ahead of the next opponent what the table shows says it is; under 0, behind.
+    pub(super) fn ahead(&self) -> i32 {
         let foe = self.view.next.and_then(|foe| self.view.seats.get(foe.seat));
-        foe.is_none_or(|foe| {
+        foe.map_or(0, |foe| {
             let streak = |streak: i32| streak.clamp(-BG_BOT_STAY, BG_BOT_STAY);
-            let ahead = 2 * (self.seat.tier - foe.tier) + streak(self.seat.streak) - streak(foe.streak);
-            ahead.abs() <= BG_BOT_CLOSE
+            2 * (self.seat.tier - foe.tier) + streak(self.seat.streak) - streak(foe.streak)
         })
     }
 
@@ -744,13 +753,13 @@ impl Bot<'_> {
                         let held = self.keywords(card);
                         let new = keywords.iter().filter(|new| !has_keyword(&held, new.kind()));
                         let more = |keyword: &Keyword| {
-                            keyword_worth(keyword, card.attack + attack) - keyword_worth(keyword, card.attack)
+                            self.keyword(keyword, card.attack + attack) - self.keyword(keyword, card.attack)
                         };
-                        new.map(|new| keyword_worth(new, card.attack + attack))
+                        new.map(|new| self.keyword(new, card.attack + attack))
                             .sum::<i32>()
                             + held.iter().map(more).sum::<i32>()
                     }
-                    None => keywords.iter().map(|new| keyword_worth(new, tier + 1)).sum(),
+                    None => keywords.iter().map(|new| self.keyword(new, tier + 1)).sum(),
                 };
                 self.touched(to, scene) * (times * (attack + health) * BG_BOT_STAT + gained)
                     + self.freed(keywords, self.named(to, scene))
@@ -761,7 +770,7 @@ impl Bot<'_> {
                 let held = card.map(|card| self.keywords(card)).unwrap_or_default();
                 let lacking = candidates_beside(skirmish_pool_keywords(), &held);
                 let attack = card.map_or(tier + 1, |card| card.attack);
-                let all: i32 = lacking.iter().map(|new| keyword_worth(new, attack)).sum();
+                let all: i32 = lacking.iter().map(|new| self.keyword(new, attack)).sum();
                 self.touched(to, scene) * all / (lacking.len() as i32).max(1)
             }
             BgEffect::Remember { to, n, .. } | BgEffect::Flips { to, n } => {
@@ -893,6 +902,9 @@ impl Bot<'_> {
             BgEffect::Opening { card, .. } => {
                 let price = self.content.spells.values().find(|spell| spell.def == *card);
                 let worth = price.map_or(0, |spell| spell.price * BG_BOT_GOLD) + BG_BOT_TRAP;
+                if let Some(spell) = price.filter(|spell| spell.trick > 0) {
+                    return BG_BOT_STAY * self.trick_once(spell.trick, worth);
+                }
                 BG_BOT_STAY * if self.is_close() { worth } else { worth / 3 }
             }
             BgEffect::Vanilla { to } => match self.named(to, scene) {

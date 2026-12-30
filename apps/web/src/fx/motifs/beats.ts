@@ -98,6 +98,7 @@ export const FX_DEFENSIVE_BEAT_KEYWORDS = [
   "Immune to Spells",
   "Taunt",
   "Can't Defend",
+  "Wide",
   "Can't attack",
 ] as const;
 
@@ -629,7 +630,7 @@ function tauntArrivalBeat(event: Extract<GameEvent, { type: "keywordGranted" }>,
 }
 
 /** A chain clink over the unit the game stops from the action it cannot take. */
-function chainBeat(keyword: "Can't attack" | "Can't Defend", event: GameEvent, ctx: Ctx, holder: FxAnchor): Beat[] {
+function chainBeat(keyword: "Can't attack" | "Can't Defend" | "Wide", event: GameEvent, ctx: Ctx, holder: FxAnchor): Beat[] {
   const spec = looking(FLAVOR_LOOKS.Physical, ctx.env, "keep");
   return [
     {
@@ -645,13 +646,13 @@ function chainBeat(keyword: "Can't attack" | "Can't Defend", event: GameEvent, c
   ];
 }
 
-/** Can't Defend: the unit is skipped by the position switch it cannot make. */
+/** Can't Defend, or Wide, which implies it (R10308001): the unit is skipped by the position switch it cannot make. */
 function cantDefendBeat(event: Extract<GameEvent, { type: "positionSwitched" }>, ctx: Ctx): Beat[] {
   const unit = unitOf(ctx.view, event.instanceId);
   const holder = anchorOf(ctx.view, event.instanceId);
   if (unit === null || holder === null) return [];
-  if (!hasKeyword(unit.keywords, "Can't Defend")) return [];
-  return chainBeat("Can't Defend", event, ctx, holder);
+  const barred = (["Can't Defend", "Wide"] as const).find((keyword) => hasKeyword(unit.keywords, keyword));
+  return barred === undefined ? [] : chainBeat(barred, event, ctx, holder);
 }
 
 /** Windfury, Flying and Ranged on an attack: read off the keywords the view shows on its attacker. */

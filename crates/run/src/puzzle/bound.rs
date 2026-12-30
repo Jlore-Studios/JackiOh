@@ -583,6 +583,7 @@ fn my_unit(state: &GameState, unit: &CardInstance) -> Mine {
         taunt: holds(&view, KeywordKind::Taunt) || !attacking,
         defends: attacking
             && !holds(&view, KeywordKind::CantDefend)
+            && !holds(&view, KeywordKind::Wide)
             && has_exertion(state, unit, ExertionKind::Switch),
         wall: Wall {
             attack,

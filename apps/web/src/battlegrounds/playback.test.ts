@@ -6,6 +6,8 @@ import { CATALOG } from "@jackioh/cards";
 import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 
 import { newEventsSince } from "../game/animations.ts";
+import { freshCauses } from "../game/causes.ts";
+import { logLines } from "../game/logLines.ts";
 import { battlegrounds, practiceConstants } from "../wasm/index.ts";
 import { COMBAT_SUM_MS } from "./config.ts";
 import { bgConstants, bgContent } from "./content.ts";
@@ -107,20 +109,22 @@ describe("the playback of a fight", () => {
     }
   });
 
-  it("R9261000 the log tells of no missing events, whichever two boards in a row it is not shown", () => {
+  it("R10337000 each step's view has its own events alone, and all the steps together tell all the engine's do", () => {
+    const told = (view: PlayerView): string[] => logLines(view, "en", "battlegrounds").flatMap((line) => (line === null ? [] : [line.text.full]));
     for (const { fight } of everyFight()) {
       const views = viewsOf(fight);
-      views.forEach((view, at) => {
+      for (const view of views) {
+        expect(new Set(view.events.map((event) => (event as { playbackStep?: number }).playbackStep)).size).toBeLessThanOrEqual(1);
         if (view.causes !== undefined) expect(view.causes).toHaveLength(view.events.length);
-        for (const missed of [0, 1, 2]) {
-          const before = views[at - 1 - missed];
-          if (before === undefined || before.events.length === 0) continue;
-          const own = views.slice(at - missed, at + 1).map((one, index) => newEventsSince(views[at - missed + index - 1]?.events ?? [], one.events));
-          const fresh = newEventsSince(before.events, view.events);
-          expect(fresh).toEqual(own.flat());
-          expect(fresh.length).toBeLessThan(view.events.length);
-        }
+      }
+      const answer = battlegrounds({ replayCombat: { input: fight.input, seat: fight.side } });
+      if (answer.answer !== "replay") throw new Error("no replay");
+      const { steps, fresh } = answer.replay;
+      const whole = steps.flatMap(({ view }, at) => {
+        const events = view.events.slice(view.events.length - (fresh[at] ?? 0)).filter(({ type }) => type !== "turnStarted");
+        return told({ ...view, events, causes: undefined });
       });
+      expect(views.flatMap(told)).toEqual(whole);
     }
   });
 
@@ -294,6 +298,41 @@ describe("the playback of a fight", () => {
     const steps = viewsOf(fight).length;
     expect(steps).toBeGreaterThan(5);
     expect(playbackEnds(0, clockOf(fight)) / steps).toBeGreaterThanOrEqual(1000);
+  });
+
+  it("R10317002 no board is shown on which nothing is seen to happen", () => {
+    const row = [1, 2, 3, 4, 5].map((lane) => ({ card: VANILLA, lane, stats: { attack: 2, health: 9 } }));
+    // Core #58, Rush Token Farm: "Start of combat: Summon a Rush Token.", for which a full board has no room.
+    const farmed = (p1: typeof row): readonly PlayerView[] => viewsOf(fightFrom({ seed: "farm", p1: { units: p1, backrow: [{ card: "core-058", lane: 1 }] }, p2: { units: row } }));
+    const firstOf = (views: readonly PlayerView[]): string[] => (handed(views)[0] ?? []).map(({ type }) => type);
+    expect(firstOf(farmed(row))).toContain("attackDeclared");
+    expect(firstOf(farmed(row.slice(1)))).toContain("summoned");
+    const looks = ({ you, opponent }: PlayerView): string => JSON.stringify([you.units, you.backrow, opponent.units, opponent.backrow]);
+    for (const { fight } of FIGHTS) {
+      const views = viewsOf(fight);
+      handed(views).forEach((fresh, at) => {
+        const silent = fresh.every(({ type }) => type === "hookResolving" || type === "manaChanged");
+        expect(silent && looks(views[at] as PlayerView) === looks(views[at + 1] as PlayerView)).toBe(false);
+      });
+    }
+  });
+
+  it("R10317002 each effect still names the card behind it, though the fight's first board has no cause to name", () => {
+    // Battlegrounds #35, Twin Tyrant: "Start of combat: Deal 4 damage to 2 random enemy Units."
+    const views = viewsOf(
+      fightFrom({
+        seed: "start",
+        p1: { units: [{ card: "battlegrounds-035", lane: 3 }] },
+        p2: { units: [1, 4].map((lane) => ({ card: VANILLA, lane, stats: { attack: 1, health: 20 } })) },
+      }),
+    );
+    expect(views[0]?.causes).toBeUndefined();
+    const tyrant = views[0]?.you.units[2]?.instanceId;
+    expect(tyrant).toBeDefined();
+    const [first = []] = handed(views);
+    const causes = freshCauses(views[1] as PlayerView, first);
+    const hits = first.flatMap((event, at) => (event.type === "damage" ? [causes?.[at]?.sourceId] : []));
+    expect(hits).toEqual([tyrant, tyrant]);
   });
 
   it("R9261000 no turn is announced, and every cause still points at its event", () => {

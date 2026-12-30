@@ -764,9 +764,16 @@ describe("R711000 internationalisation and reader language", () => {
         "that cosmetic is already owned",
       ],
       "economy/cosmetic_packs.rs": [
+        "not enough Jlore for a cosmetic pack",
         "no unopened cosmetic pack",
         "the Chase Shard bar isn't full",
         "the Chase Shard bar buys only a chase: a Legendary or Mythic cosmetic, but the Jlorious one",
+      ],
+      "economy/shop.rs": [
+        "not enough Jlore for this",
+        "that cosmetic is no longer featured",
+        "that cosmetic is already owned",
+        "everything in that bundle is already owned",
       ],
       "economy/packs.rs": ["no unopened pack of that kind", "not enough Jlore for a card pack", "Packs can't be opened all at once yet."],
       "economy/news.rs": ["That reward is already claimed.", "That news isn't posted.", "That news has expired."],

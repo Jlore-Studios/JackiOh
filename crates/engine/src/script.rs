@@ -928,7 +928,8 @@ pub struct StaticFlags {
     /// R5865219: its hits are raised by its controller's Spell Damage, as a Spell's are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub affected_by_spell_damage: Option<bool>,
-    /// R5865215: it stands in three neighbouring unit zones (`giga::is_wide`).
+    /// R5865215: it stands in three neighbouring unit zones (`giga::is_wide`). R10308000: the keyword Wide's
+    /// now; only the scripts kept for games before it set this (R767000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stands_wide: Option<bool>,
     /// R5865400, R5865401: a Heroic face's Mighty terms beyond a mana premium.
@@ -954,6 +955,9 @@ pub struct StaticFlags {
     /// R9663010 (VG+ #22.3): it takes other friendly Units' damage, gaining this many times it as stats.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes_friendly_damage: Option<i32>,
+    /// R767000: its gain has no cap, as before R9966009.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gains_past_stat_cap: Option<bool>,
     /// R7772002 (declared `nearArmor`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub near_attack_armor: Option<i32>,
