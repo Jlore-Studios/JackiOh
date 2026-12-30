@@ -334,7 +334,10 @@ async fn r10375001_a_match_is_rebuilt_and_replayed_in_the_edition_it_froze() {
         let (seat, body) = [P1, P2]
             .into_iter()
             .find_map(|seat| choose(&legal_actions(Pinned::default(), &state, seat)).map(|body| (seat, body)))
-            .expect("somebody has a move");
+            .unwrap_or_else(|| {
+                let at = (step, state.turn, state.phase, state.result, &state.pending);
+                panic!("nobody has a move: {at:?}")
+            });
         actor.submit(seat, format!("early-{step}"), body).await;
         actor.idle().await;
     }
