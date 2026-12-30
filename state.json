@@ -14102,9 +14102,11 @@
     "10463": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T19:26:17Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T19:41:07Z",
         "family": "muse",
@@ -14114,6 +14116,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: spec \u00a717's SOLVER_LANE_KEYWORDS row names Wide\"} -->\n- Changed one table row in [spec/17-puzzles.md](/home/runner/work/_temp/work/item-10458/spec/17-puzzles.md:24) so the `SOLVER_LANE_KEYWORDS` enumeration names all 14 keywords, inserting `Wide` after `GIGA` to match the order in [config.rs](/home/runner/work/_temp/work/item-10458/crates/run/src/config\u2026\n- How I tested it:\n- - `cargo jackioh spec check` passed (`spec check: 4790 rulings, 10727 proofs, 113548 citations in 7278 files, 48738 links: ok`).\n- - `cargo test -p jackioh-scans dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it` passed (1 passed, 0 failed).\n- - `git diff` shows exactly one row changed, and I diffed the row's 14 names in order against `crates/run/src/config.rs:443-458` \u2014 they match.\n- Decisions the issue left open: none, since the plan settled the spelling and placement. I kept the row's existing `GIGA` casing and wrote the new entry as `Wide` (the `KeywordKind::Wide` display form, confirmed in `catalog_types.rs`), rather than renormalizing the row to the config's `Giga` casing.\u2026\n- A reviewer should look twice at: the ordering claim \u2014 the row's third entry is now `Wide`, mirroring `KeywordKind::Wide` sitting third after `Giga` in the config array.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10458 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10458/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10458,
       "kind": "review",
       "live": "reviewing",
