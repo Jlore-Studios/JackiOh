@@ -10203,16 +10203,16 @@
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-30T10:04:59Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "strong",
       "round_tier": "strong",
-      "run_id": "52721687205",
+      "run_id": "pending:c5b102f6-1798625614",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-30T09:30:42Z",
+      "started_at": "2026-12-30T10:14:16Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -44727,9 +44727,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T10:10:02Z",
+    "at": "2026-12-30T10:14:16Z",
     "url": "",
-    "what": "build #9608 on claude-3"
+    "what": "review #10323 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-30T10:02:54Z",
