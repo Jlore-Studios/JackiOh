@@ -13164,6 +13164,28 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10448,
+          10412,
+          10384,
+          10367,
+          10340,
+          10328,
+          10327,
+          10311,
+          10417
+        ],
+        "building": [
+          10417
+        ],
+        "ends": "2026-12-30T22:34:47Z",
+        "paths": [
+          "apps/web/README.md",
+          "docs/v0.3.0/SURFACE.md"
+        ],
+        "since": "2026-12-30T20:34:47Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-30T17:11:23Z",
