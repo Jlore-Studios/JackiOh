@@ -5055,7 +5055,7 @@
   "Gain +{armor} Armor for each time this game you've Frozen or Vanilla'd an enemy.": "Dapatkan +{armor} Zirah untuk tiap kali game ini kamu Membekukan atau Membungkamkan musuh.",
   "Vanilla all enemies, then deal {damage} damage to them.": "Bungkamkan semua musuh, lalu berikan {damage} kerusakan pada mereka.",
   "Gain “After you cast a Spell, gain Spell Damage +{spellDamage}.”": "Dapatkan “Setelah kamu melontarkan Sihir, dapatkan Kerusakan Sihir +{spellDamage}.”",
-  "Gain “Can attack Units {attacks|time|times} a turn, each attack dealing {percent}% more than the last. Attacking a hero ends its attacks this turn.”": "Dapatkan “Bisa menyerang Unit {attacks} kali segiliran, tiap serangan memberikan {percent}% lebih banyak dari sebelumnya. Menyerang pahlawan mengakhiri serangannya giliran ini.”",
+  "Gain “Can attack Units {attacks|time|times} a turn. Attacking a hero ends its attacks this turn.”": "Dapatkan “Bisa menyerang Unit {attacks} kali segiliran. Menyerang pahlawan mengakhiri serangannya giliran ini.”",
   "Gain “Activate: Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn.”": "Dapatkan “Aktifkan: Tarik satu Unit musuh ke Posisi Bertahan di depan kartu ini. Serangannya 0 giliran ini.”",
   "Freeze all enemy Units and deal {damage} damage to them, {laneDamage} in this lane.": "Bekukan semua Unit musuh dan berikan {damage} kerusakan pada mereka, {laneDamage} di jalur ini.",
   "Toxic {toxic} all enemies.": "Beri Toksin {toxic} ke semua musuh.",

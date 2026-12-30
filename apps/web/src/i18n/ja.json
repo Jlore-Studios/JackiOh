@@ -5110,7 +5110,7 @@
   "Gain +{armor} Armor for each time this game you've Frozen or Vanilla'd an enemy.": "このゲーム中に敵を凍結または沈黙した回数1回につき装甲+{armor}を得る。",
   "Vanilla all enemies, then deal {damage} damage to them.": "すべての敵を沈黙させ、それらに{damage}ダメージを与える。",
   "Gain “After you cast a Spell, gain Spell Damage +{spellDamage}.”": "「呪文を使った後、呪文ダメージ+{spellDamage}を得る」を得る。",
-  "Gain “Can attack Units {attacks|time|times} a turn, each attack dealing {percent}% more than the last. Attacking a hero ends its attacks this turn.”": "「1ターンにユニットを{attacks}回攻撃できる。各攻撃は直前より{percent}%多いダメージを与える。ヒーローを攻撃するとこのターンの攻撃を終える」を得る。",
+  "Gain “Can attack Units {attacks|time|times} a turn. Attacking a hero ends its attacks this turn.”": "「1ターンにユニットを{attacks}回攻撃できる。ヒーローを攻撃するとこのターンの攻撃を終える」を得る。",
   "Gain “Activate: Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn.”": "「起動：敵ユニット1体をこの前に引き寄せ守備表示にする。このターンその攻撃力は0になる」を得る。",
   "Freeze all enemy Units and deal {damage} damage to them, {laneDamage} in this lane.": "すべての敵ユニットを凍結し、{damage}ダメージを与える。このレーンは{laneDamage}ダメージ。",
   "Toxic {toxic} all enemies.": "すべての敵に毒素{toxic}を与える。",

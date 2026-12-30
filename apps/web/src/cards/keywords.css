@@ -562,8 +562,12 @@
   animation: kw-giga-pulse var(--kw-period-giga) var(--ease-in-out) infinite alternate;
 }
 
-.cf .kw-fx:is([data-keyword-fx="Two-Man-L"], [data-keyword-fx="Two-Man-R"])[data-kw-motion="on"] .kw-anim {
-  animation: kw-duo-lean var(--kw-period-duo) var(--ease-in-out) infinite alternate;
+.cf .kw-fx[data-keyword-fx="Two-Man-L"][data-kw-motion="on"] .kw-anim {
+  animation: kw-duo-left var(--kw-period-duo) var(--ease-in-out) infinite alternate;
+}
+
+.cf .kw-fx[data-keyword-fx="Two-Man-R"][data-kw-motion="on"] .kw-anim {
+  animation: kw-duo-right var(--kw-period-duo) var(--ease-in-out) infinite alternate;
 }
 
 .cf .kw-fx[data-keyword-fx="Wide"][data-kw-motion="on"] .kw-anim {
@@ -976,13 +980,22 @@
   }
 }
 
-/* R10343020: Two-Man's two cards lean to one side, then the other. */
-@keyframes kw-duo-lean {
+/* R10343020: Two-Man's two cards lean to the side the card stands on. */
+@keyframes kw-duo-left {
   from {
-    transform: rotate(-4deg);
+    transform: rotate(0deg);
   }
   to {
-    transform: rotate(4deg);
+    transform: rotate(-7deg);
+  }
+}
+
+@keyframes kw-duo-right {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(7deg);
   }
 }
 
