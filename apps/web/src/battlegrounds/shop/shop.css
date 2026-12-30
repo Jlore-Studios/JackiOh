@@ -30,12 +30,8 @@
   --seat: clamp(56px, 8.4dvh, 108px);
 }
 
-/* With no card in hand the hero has the hand's height, and the hand the hero's, so no other row moves. */
-.bg-shop[data-hand="empty"] {
-  grid-template-rows:
-    auto auto var(--counter) minmax(0, var(--shop)) minmax(0, var(--lanes)) minmax(0, 1fr)
-    var(--seat) auto;
-}
+/* R10443000: an empty hand keeps the hand's own row (HandRow.tsx draws one card-sized outline in
+   it), so the grid's rows never depend on whether the hand holds a card and no other row moves. */
 
 /* ---- the head: the round, its clock, the way out --------------------------------------------- */
 
