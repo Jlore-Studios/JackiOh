@@ -61,23 +61,6 @@ describe("what changes a fight", () => {
     for (const kind of ["shield", "reborn", "trap", "starship"] as const) expect(seen.get(kind), kind).toBeGreaterThan(0);
   });
 
-  it("R10317002 a Unit that acts as the fight starts, with each Unit it reaches, a Divine Shield's too", () => {
-    const own = { card: "battlegrounds-035", lane: 3 };
-    const shielded = (lane: number) => ({ card: VANILLA, lane, stats: { attack: 1, health: 20 }, keywords: [{ kind: "Divine Shield" as const }] });
-    // Battlegrounds #35, Twin Tyrant: "Start of combat: Deal 4 damage to 2 random enemy Units."
-    const views = viewsOf(fightFrom({ seed: "start", p1: { units: [own] }, p2: { units: [shielded(1), shielded(4)] } }));
-    const starts = momentsOf(views).flatMap((moments, at) => moments.filter(({ kind }) => kind === "start").map((moment) => ({ ...moment, at })));
-    expect(starts).toEqual([
-      {
-        kind: "start",
-        at: 1,
-        by: "p1",
-        zone: { row: "units", lane: 3 },
-        hits: expect.arrayContaining([1, 4].map((lane) => ({ by: "p2", zone: { row: "units", lane } }))),
-      },
-    ]);
-  });
-
   it("R9952000 a Unit with Charge that strikes before the first turn, once, and no Charge after it", () => {
     const fight = fightFrom({
       seed: "charge",

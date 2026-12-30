@@ -311,10 +311,9 @@ describe("the fight on screen", () => {
 describe("what is not of this mode", () => {
   const VANILLA = "core-008";
   const unit = (lane: number, attack: number, health: number, card = VANILLA) => ({ card, lane, stats: { attack, health } });
-  const seen = { view: shopView() };
   /** Each frame of the board until its last blow. */
   const played = (check: () => void): void => {
-    while (at(bgTestid.battle).dataset["stage"] === "board") {
+    while (screen.queryByTestId(bgTestid.battle)?.dataset["stage"] === "board") {
       check();
       wait(TICK_MS);
     }
@@ -323,11 +322,11 @@ describe("what is not of this mode", () => {
   it("R10317000 no Unit looks spent, has a way to switch position or shows a cost, and a Frozen one looks it", () => {
     const frozen = new Set<string>();
     show({
-      ...seen,
+      view: everyFight()[0]?.view ?? shopView(),
       fight: fightFrom({
         seed: "frozen",
         p1: { units: [unit(1, 2, 9), unit(2, 3, 8)] },
-        // Tradable, and Felinors vs Humans #124: it cancels an attack and Freezes the attacker.
+        // Felinors vs Humans #124: it cancels an attack and Freezes the attacker.
         p2: { units: [unit(1, 3, 9)], backrow: [{ card: "felinorsvshumans-124", lane: 4 }] },
       }),
     });
@@ -342,7 +341,7 @@ describe("what is not of this mode", () => {
 
   it("R10317001 its log has the mode's words, and says nothing of mana, prices or the graveyard", () => {
     show({
-      ...seen,
+      view: everyFight()[0]?.view ?? shopView(),
       fight: fightFrom({
         seed: "words",
         p1: { units: [unit(1, 2, 5), unit(2, 3, 5)], backrow: [{ card: "felinorsvshumans-124", lane: 1 }] },
@@ -373,7 +372,10 @@ describe("what is not of this mode", () => {
   });
 
   it("R10317003 a win over a ghost flies no damage at it", () => {
-    show(fightWhere((fight) => fight.foe.ghost && fight.result.winner === fight.side && fight.parts?.cap !== undefined));
+    const { view, fight } = fightWhere((one) => one.foe.ghost && one.result.winner === one.side && one.parts !== undefined);
+    if (fight.parts === undefined) throw new Error("no parts");
+    show({ view, fight: { ...fight, parts: { ...fight.parts, cap: 1 } } });
+    fireEvent.click(at(bgTestid.skip));
     for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000 && screen.queryByTestId(bgTestid.next) === null; ms += TICK_MS) {
       expect(screen.queryByTestId(bgTestid.sum)).toBeNull();
       wait(TICK_MS);

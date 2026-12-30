@@ -9,7 +9,7 @@ import { COMBAT_STILL_MS, PACE_QUICK_LEAST, PACE_QUICK_MS, PACE_SLOW_MS } from "
 import type { Moment, MomentKind } from "./moments.ts";
 
 /** How calm a step with such a moment in it is at least, so there is time to see what happened. */
-const HELD: Readonly<Record<MomentKind, number>> = { starship: 0.8, trap: 0.55, start: 0.55, charge: 0.45, reborn: 0.3, shield: 0.15 };
+const HELD: Readonly<Record<MomentKind, number>> = { starship: 0.8, trap: 0.55, charge: 0.45, reborn: 0.3, shield: 0.15 };
 /** How much of the calm to come a step before the last blows takes on. */
 const LEAD_IN = 0.4;
 /** How sharply a longer fight's ends stand apart from its middle, tried in turn. */

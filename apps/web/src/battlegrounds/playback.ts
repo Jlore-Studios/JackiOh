@@ -11,7 +11,7 @@ import type { CardDefs, GameEvent, PlayerView } from "@jackioh/shared";
 import { newEventsSince } from "../game/animations.ts";
 import { battlegrounds } from "../wasm/index.ts";
 import { COMBAT_SUM_MS, COMBAT_SUM_SHARE } from "./config.ts";
-import { bgConstants, bgContent } from "./content.ts";
+import { bgConstants } from "./content.ts";
 
 export type Playback =
   /** Every perk that fired, by the replay step it fired on: the strip lights the granting augment then. */
@@ -70,12 +70,14 @@ function joined(view: PlayerView, before: PlayerView, steps: readonly PlayerView
   const cut = Math.min(known, before.events.length - shared);
   const kept = before.events.slice(cut);
   const events = [...kept, ...view.events.slice(shared)];
-  if (view.causes === undefined || before.causes === undefined) return { ...view, events, causes: undefined };
+  // The engine leaves the causes off a view that has none to name, as a fight's first is.
+  if (view.causes === undefined && before.causes === undefined) return { ...view, events };
+  const causesOf = ({ causes, events: of }: PlayerView): readonly Cause[] => causes ?? of.map(() => ({}));
   const moved = ({ parent, ...cause }: Cause, by: number): Cause => {
     if (parent === undefined) return cause;
     return parent + by < 0 ? { ...cause, depth: 0 } : { ...cause, parent: parent + by };
   };
-  const causes = [...before.causes.slice(cut).map((cause) => moved(cause, -cut)), ...view.causes.slice(shared).map((cause) => moved(cause, kept.length - shared))];
+  const causes = [...causesOf(before).slice(cut).map((cause) => moved(cause, -cut)), ...causesOf(view).slice(shared).map((cause) => moved(cause, kept.length - shared))];
   return { ...view, events, causes };
 }
 
@@ -129,20 +131,11 @@ function markEnding(views: readonly PlayerView[]): void {
   }
 }
 
-/** R10317001: the Units this mode calls by another name than their card has, which the fight's log would say. */
-function renamed(): CardDefs {
-  const units = Object.values(bgContent().units).flatMap(({ def: id, name }) => {
-    const def = CATALOG[id];
-    return def === undefined || def.name === name ? [] : [[id, { ...def, name }] as const];
-  });
-  return Object.fromEntries(units);
-}
-
 /** R10022000: the catalog's definitions of the cards in `numbers`, each face at the Attack and Health given there. */
 function defsAt(numbers: NonNullable<CombatInput["numbers"]>): CardDefs {
-  const defs: CardDefs = renamed();
+  const defs: CardDefs = {};
   for (const [defId, { base, radiant }] of Object.entries(numbers)) {
-    const def = defs[defId] ?? CATALOG[defId];
+    const def = CATALOG[defId];
     if (def !== undefined) defs[defId] = { ...def, base: { ...def.base, ...base }, radiant: { ...def.radiant, ...radiant } };
   }
   return defs;

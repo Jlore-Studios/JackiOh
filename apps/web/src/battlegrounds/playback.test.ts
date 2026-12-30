@@ -6,6 +6,7 @@ import { CATALOG } from "@jackioh/cards";
 import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 
 import { newEventsSince } from "../game/animations.ts";
+import { freshCauses } from "../game/causes.ts";
 import { battlegrounds, practiceConstants } from "../wasm/index.ts";
 import { COMBAT_SUM_MS } from "./config.ts";
 import { bgConstants, bgContent } from "./content.ts";
@@ -313,11 +314,22 @@ describe("the playback of a fight", () => {
     }
   });
 
-  it("R10317001 a card this mode has another name for goes by that name", () => {
-    const [entry] = Object.values(bgContent().units).filter(({ def, name }) => CATALOG[def]?.name !== name);
-    if (entry === undefined) throw new Error("no such card");
-    const views = viewsOf(fightFrom({ seed: "name", p1: { units: [{ card: entry.def, lane: 1 }] }, p2: { units: [{ card: VANILLA, lane: 1 }] } }));
-    expect(views[0]?.defs?.[entry.def]?.name).toBe(entry.name);
+  it("R10317002 each effect still names the card behind it, though the fight's first board has no cause to name", () => {
+    // Battlegrounds #35, Twin Tyrant: "Start of combat: Deal 4 damage to 2 random enemy Units."
+    const views = viewsOf(
+      fightFrom({
+        seed: "start",
+        p1: { units: [{ card: "battlegrounds-035", lane: 3 }] },
+        p2: { units: [1, 4].map((lane) => ({ card: VANILLA, lane, stats: { attack: 1, health: 20 } })) },
+      }),
+    );
+    expect(views[0]?.causes).toBeUndefined();
+    const tyrant = views[0]?.you.units[2]?.instanceId;
+    expect(tyrant).toBeDefined();
+    const [first = []] = handed(views);
+    const causes = freshCauses(views[1] as PlayerView, first);
+    const hits = first.flatMap((event, at) => (event.type === "damage" ? [causes?.[at]?.sourceId] : []));
+    expect(hits).toEqual([tyrant, tyrant]);
   });
 
   it("R9261000 no turn is announced, and every cause still points at its event", () => {

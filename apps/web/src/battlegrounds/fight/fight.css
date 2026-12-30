@@ -301,6 +301,11 @@ body:has(.bg-battle) :is(.showcase-words, .showcase-ordinal) {
     animation-name: bg-showcase-in, bg-showcase-out;
   }
 
+  /* The cause of what is happening stays up until that is over (R8519000). */
+  body:has(.bg-battle) .showcase[data-held] {
+    animation-name: bg-showcase-in;
+  }
+
   body:has(.bg-battle) .showcase-caption {
     align-self: start;
     justify-self: start;
