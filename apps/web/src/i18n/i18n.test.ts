@@ -1895,8 +1895,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es"]);
-    expect(HIDDEN).toEqual(["pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr", "fr"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id"]);
+    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "ko", "th", "vi", "tr", "fr"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1934,6 +1934,26 @@ describe("R9596000 a language that is not finished", () => {
     expect(getLocale()).toBe("en");
     await expect(setLocale("es")).resolves.toBe("es");
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Ajustes", "es"]);
+  });
+
+  it("R9596000 an Indonesian browser opens in Indonesian, and a reader of another picks it", async () => {
+    // Older Android browsers name Indonesian by its former code, `in`.
+    for (const tag of ["id-ID", "in-ID"]) {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(getLocale(), tag).toBe("id");
+      expect(document.documentElement.lang, tag).toBe("id");
+      expect([t("Settings"), t("{count} cards", { count: 3 })], tag).toEqual(["Pengaturan", "3 kartu"]);
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+    }
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("id")).resolves.toBe("id");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Pengaturan", "id"]);
   });
 
   it("R9596000 the browser's tags match their language once it is on", () => {

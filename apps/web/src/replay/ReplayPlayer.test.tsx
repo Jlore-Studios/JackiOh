@@ -2,6 +2,7 @@
 // own contract: no log, seed or state reaches it. The rail's modifier list follows the step on the board (R169).
 
 import { CATALOG } from "@jackioh/cards";
+import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
 import type { ReplayStep } from "@jackioh/engine";
 import type { CardView, PendingOption, PendingView, PlayerView, SideView } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -20,7 +21,7 @@ import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { opponentModifiers, pendingFor, waitingPending, yourModifiers } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { stubPhonePortrait } from "../test/phoneBar.ts";
-import { fakeReplaySource, foldedReplaySteps } from "../test/replay.ts";
+import { fakeReplaySource, firstBeatStep, foldedReplaySteps } from "../test/replay.ts";
 import type { FakeReplaySource } from "../test/replay.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
@@ -286,6 +287,66 @@ describe("the replay player", () => {
     expect(document.activeElement).toBe(screen.getByTestId(replayTestid.backStep));
   });
 
+  it("holds the scrubber and names the target step and turn while the board stays", async () => {
+    await open();
+    // The opening fetch holds the first two pages, and the folded game's second turn starts within them.
+    const [, target = 0] = TURN_STARTS;
+    const scrubber = screen.getByTestId(replayTestid.scrubber);
+    const board = shownBoard();
+    fireEvent.pointerDown(scrubber);
+    fireEvent.change(scrubber, { target: { value: String(target) } });
+    await flush();
+    expect(scrubber).toHaveValue(String(target));
+    expect(shownStep(), "nothing moved yet").toBe(0);
+    expect(shownBoard()).toBe(board);
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(
+      `Step ${String(target + 1)} of ${String(steps.length)} · Turn ${String(steps[target]?.turn)}`,
+    );
+    fireEvent.pointerUp(scrubber);
+    await flush();
+    expect(shownStep(), "release moves to the held step").toBe(target);
+    expect(shownBoard(), "mounted exactly once more").toBe(board + 1);
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(
+      `Step ${String(target + 1)} of ${String(steps.length)} · Turn ${String(steps[target]?.turn)}`,
+    );
+  });
+
+  it("holds the scrubber past the pages in memory and names the target step with no turn", async () => {
+    const source = await open();
+    const read = [...source.calls];
+    const readout = (): string | null => screen.getByTestId(replayTestid.readout).textContent;
+    expect(LAST, "the last step is past the first two pages").toBeGreaterThanOrEqual(2 * REPLAY_PAGE_STEPS);
+    const scrubber = screen.getByTestId(replayTestid.scrubber);
+    fireEvent.pointerDown(scrubber);
+    fireEvent.change(scrubber, { target: { value: String(LAST) } });
+    await flush();
+    expect(shownStep(), "nothing moved yet").toBe(0);
+    expect(readout()).toBe(`Step ${String(steps.length)} of ${String(steps.length)}`);
+    expect(source.calls, "a preview fetches nothing").toEqual(read);
+    fireEvent.pointerUp(scrubber);
+    await flush();
+    expect(shownStep()).toBe(LAST);
+    expect(readout()).toBe(`Step ${String(steps.length)} of ${String(steps.length)} · Turn ${String(steps[LAST]?.turn)}`);
+  });
+
+  it("a toolbar remounted mid-hold drops the preview, so the readout names the applied step", async () => {
+    await open();
+    const scrubber = screen.getByTestId(replayTestid.scrubber);
+    await key({ key: "ArrowRight" });
+    await key({ key: "ArrowRight" });
+    fireEvent.pointerDown(scrubber);
+    fireEvent.change(scrubber, { target: { value: "7" } });
+    await flush();
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent("Step 8 of");
+    // A step back mounts a fresh board, and the toolbar in its rail with it.
+    await key({ key: "ArrowLeft" });
+    expect(screen.getByTestId(replayTestid.scrubber)).not.toBe(scrubber);
+    expect(shownStep()).toBe(1);
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent("Step 2 of");
+    await key({ key: "ArrowRight" });
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent("Step 3 of");
+  });
+
   it("the arrow keys move a step and shift+arrow a turn", async () => {
     await open();
     const [, second = 0, third = 0] = TURN_STARTS;
@@ -328,9 +389,9 @@ describe("the replay player", () => {
   });
 
   it("play advances one step per gap at the effects speed and pause stops it", async () => {
-    // Reduced motion drains the animations at once.
+    // Reduced motion drains the animations of a step with no causes at once (R8519003).
     writeSettings({ reduceMotion: true });
-    await open();
+    await open(fakeReplaySource(steps.map((step) => ({ ...step, view: { ...step.view, causes: [] } }))));
     // Looked up each time: a jump mounts the board, and its controls, afresh.
     const play = (): HTMLElement => screen.getByTestId(replayTestid.play);
     expect(play()).toHaveAttribute("aria-pressed", "false");
@@ -386,6 +447,25 @@ describe("the replay player", () => {
     expect(screen.getByTestId("animation-queue")).toBeInTheDocument();
     await advance(REPLAY_PLAY_GAP_MS);
     expect(shownStep(), "the animation is still in flight").toBe(animated);
+  });
+
+  it("R8519003 under reduced motion play waits for a step's cause beat, then goes on", async () => {
+    writeSettings({ reduceMotion: true });
+    const beat = firstBeatStep(steps);
+    await open();
+    await jump(beat - 1);
+    await press(replayTestid.play);
+    await advance(REPLAY_PLAY_GAP_MS);
+    expect(shownStep()).toBe(beat);
+    await advance(REPLAY_PLAY_GAP_MS);
+    expect(shownStep(), "the cause is still held up").toBe(beat);
+    // The beats end, and Play counts its gap from there.
+    await advance(10_000);
+    expect(shownStep()).toBe(beat);
+    await advance(REPLAY_PLAY_GAP_MS - 1);
+    expect(shownStep(), "not before the gap").toBe(beat);
+    await advance(1);
+    expect(shownStep()).toBe(beat + 1);
   });
 
   it("#6598 arrow keys do nothing before the opening step lands", async () => {
@@ -461,7 +541,7 @@ describe("the replay player", () => {
   });
 
   it("#6598 pausing drops a step still being fetched", async () => {
-    // Reduced motion drains the animations at once.
+    // Reduced motion leaves only the cause beats to wait for (R8519003).
     writeSettings({ reduceMotion: true });
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {

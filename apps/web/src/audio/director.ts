@@ -327,11 +327,12 @@ export function createSoundDirector(
       for (const cue of ship.cues) send(cue, cue.delayMs);
       for (const event of ship.standsFor) starshipSent.add(event);
 
-      // #124: a sweep stands for many events; condense to one of each sfx and the top line. So too
+      // #124: a sweep (and R8519002: a merged run) stands for many events; condense to one of each sfx and the top line. So too
       // R2800000's wipe after its hold, R2801000's fuse run (its launch roars as the hold ends) and
       // R3338000's Terminus run after its hold.
       if (
         entry.sweep !== undefined ||
+        entry.merged !== undefined ||
         entry.zone !== undefined ||
         entry.wipe !== undefined ||
         entry.fuse !== undefined ||
