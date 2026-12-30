@@ -10617,9 +10617,11 @@
       "action": "revise",
       "asks": [],
       "audit_tier": "",
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T10:01:21Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T08:24:35Z",
         "family": "claude",
@@ -10629,6 +10631,7 @@
         "reason": "`claude-8` stops mid-call: 5-hour usage is 85%, at or over its 85% cap; it resets at 2026-12-30T11:30:00Z",
         "trail": ""
       },
+      "interruptions": 0,
       "issue": 9614,
       "kind": "revise",
       "last_findings": [],
