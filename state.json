@@ -11873,6 +11873,13 @@
     "10393": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T14:58:05Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Single-crate behaviour-neutral refactor in crates/run only: none of the hard rule's lines (engine rules, AI, cross-crate design, migration, ~40 files) holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
