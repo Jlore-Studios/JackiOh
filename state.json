@@ -8970,33 +8970,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "apps/web/README.md",
-            "apps/web/src/i18n/i18n.test.ts"
-          ],
-          "from": "7536ecb21456283249cdc2a1dce0248ad910b756",
-          "main": "d28a1f0e63805ae0f5dbed0e58ab9a6c16b10641"
-        },
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "52662978307",
-            "tier": "strong"
-          }
-        ],
-        "sha": "2e016959e5fc52b38b65153617c985b4d575513e",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "c2007ca23d09ee7f0dc1347987e23af7d3d5d384",
+        "tiers": {}
       },
       "waiting_comment": 8209518078
     },
