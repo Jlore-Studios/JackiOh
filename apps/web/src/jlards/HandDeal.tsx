@@ -49,9 +49,9 @@ export function flightsOf(entry: AnimationEntry): Omit<Flight, "key">[] {
   const [bought] = entry.events;
   if (bought?.type !== "bought") return [];
   const side = sideOf(entry.view, bought.player);
-  const jlards = entry.view.jlards;
-  const pile = jlards?.piles.find((listed) => listed.id === bought.pile);
-  const toHand = pile?.kind === "prophet" || (side === "you" ? jlards?.you : jlards?.opponent)?.nextBuy.toHand === true;
+  const pile = entry.view.jlards?.piles.find((listed) => listed.id === bought.pile);
+  const { hand } = sideView(entry.view, side);
+  const toHand = pile?.kind === "prophet" || (Array.isArray(hand) && hand.some((card) => card.instanceId === bought.instanceId));
   return [
     {
       chip: { kind: "mana", defId: bought.defId, radiant: bought.radiant, amount: 0 },

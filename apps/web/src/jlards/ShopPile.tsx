@@ -41,11 +41,11 @@ function factOf(info: CardInfo, radiant: boolean): string {
   return t(info.type);
 }
 
-function labelOf(pile: PileView, name: string, price: string): string {
+function labelOf(pile: PileView, name: string, cost: number): string {
   const left = formatNumber(pile.left);
   return pile.kind === "prophet"
-    ? t("Buy {name} for {price} Prophet, {left} left", { name, price, left })
-    : t("Buy {name} for {price} mana, {left} left", { name, price, left });
+    ? t("Buy {name} for {price} Prophet, {left} left", { name, price: formatNumber(cost), left })
+    : t("Buy {name} for {price} mana, {left} left", { name, price: formatNumber(cost), left });
 }
 
 export function ShopPile({
@@ -74,7 +74,7 @@ export function ShopPile({
   const inspect = useInspectTrigger({ key: jlardsTestid.pile(pile.id), face }, { showLoc: false, keyHint: SHORTCUTS.inspect });
   const printed = readerNameOf(pile.defId, info.name, info.def);
   const name = radiant ? t("Radiant {name}", { name: printed }) : printed;
-  const price = formatNumber(radiant ? pile.radiantPrice : pile.price);
+  const price = radiant ? pile.radiantPrice : pile.price;
   const reason = radiant ? pile.radiantReason : pile.reason;
   return (
     <li className="jl-pile" data-kind={pile.kind}>
@@ -105,7 +105,7 @@ export function ShopPile({
           <CardArt defId={pile.defId} radiant={radiant} tags={info.tags} type={info.type} shape="strip" />
         </span>
         <span className="jl-pile-price" data-currency={pile.kind === "prophet" ? "prophet" : "mana"} aria-hidden="true">
-          {price}
+          {formatNumber(price)}
         </span>
         <span className="jl-pile-name" aria-hidden="true">
           {printed}

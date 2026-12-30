@@ -29,6 +29,8 @@ import { BOARD_NAMES_OPTIONS } from "../settings/controls.tsx";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
 import { STALE_CATALOG_KEPT_MESSAGE, STALE_CATALOG_MESSAGE } from "../game/deckbuilder/sync.ts";
 import { assaultContent } from "../wasm/index.ts";
+import { JLARDS_TIER_TAGLINE } from "../jlards/JlardsSetup.tsx";
+import { SHOP_GROUPS } from "../jlards/Shop.tsx";
 import { bgContent } from "../battlegrounds/content.ts";
 import { withoutAdded } from "../battlegrounds/face.ts";
 import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
@@ -969,6 +971,9 @@ describe("R711000 internationalisation and reader language", () => {
     for (const value of [AUTH_MESSAGES.emailRateLimited, AUTH_NOTICES.signUpEmailLimitedGoogle]) {
       fed.push({ table: "net/auth.ts", value });
     }
+    // Jlore Jlards: the shop's captions, its setup's tier lines.
+    for (const { caption } of SHOP_GROUPS) fed.push({ table: "SHOP_GROUPS", value: caption });
+    for (const value of Object.values(JLARDS_TIER_TAGLINE)) fed.push({ table: "JLARDS_TIER_TAGLINE", value });
     const missing = [...new Set(fed.filter(({ value }) => !Object.hasOwn(zhCN, value)).map(({ table, value }) => `${table}: ${JSON.stringify(value)}`))];
     expect(missing).toEqual([]);
     expect(fed.length).toBeGreaterThan(100);
@@ -981,6 +986,12 @@ describe("R711000 internationalisation and reader language", () => {
     expect(t("You can use your hero power again on round 8.")).toBe("你要到第8轮才能再次使用英雄技能。");
     expect(t("Pick one of your Human Units.")).toBe("请选择你的一个人类单位。");
     expect(t("You have no Plagiarized Unit.")).toBe("你没有抄袭单位。");
+  });
+
+  it("#10376 a purchase refused for its price reads in Chinese throughout", async () => {
+    await setLocale("zh-CN");
+    expect(t("it costs (4) and you have 3 mana")).toBe("它的费用为(4)，而你有3点法力值");
+    expect(t("it costs 4 Prophet and you have 1")).toBe("它需要4点先知点，而你有1点");
   });
 
   it("R711000 every full-art cosmetic's zh-CN name holds its card's Chinese name", () => {

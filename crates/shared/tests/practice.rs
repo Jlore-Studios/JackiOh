@@ -1,6 +1,6 @@
 //! The practice session's machine (#3099; SPEC §9.9, §9.10, B22, B25, B34, B35, B38, B39, R187, R188, R433,
 //! R508, R668, R677, R679, R768, R923000, R1303000, R1373, R1705005, R2102000, R2560000, R2706000, R3100000,
-//! R3477000, R4582000, R5125000, R6372000) on the real catalog, a `Session` standing in for a host.
+//! R3477000, R4582000, R5125000, R6372000, R10376000) on the real catalog, a `Session` standing in for a host.
 
 use jackioh_ai::{AI_BUDGET, AiDeckOptions, build_ai_deck, random_action};
 use jackioh_engine::PlayerId::{self, P1, P2};
@@ -2047,7 +2047,8 @@ fn r10376000_a_jlards_game_is_dealt_by_the_mode_at_every_strength() {
 
 #[test]
 fn r10376000_a_jlards_game_resumes_and_only_as_itself() {
-    let mut session = Session::start(&jlards_config("practice-jlards-resume", Difficulty::Easy)).expect("starts");
+    let mut session =
+        Session::start(&jlards_config("practice-jlards-resume", Difficulty::Easy)).expect("starts");
     let mut human = Rng::new("practice-jlards-human", 0);
     assert!(played(&mut session, &mut human, R668_BEFORE_SAVE));
     let save = session.save.clone().expect("a save was asked for").expect("a game in progress is saved");
