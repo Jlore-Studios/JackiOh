@@ -9747,6 +9747,8 @@
     "10305": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -9754,15 +9756,30 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10299,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "In a 1v1 replay, holding the scrubber over any step whose page is not loaded shows the target step beside the applied step's turn, so the label is false (e.g. 'Step 150 of 200 \u00b7 Turn 1'). The issue's first criterion asks for the target's label 'with the right turn'. Fix: when `cache.get(previewStep)` is undefined, do not print a turn. The existing key `Step {n} of {total}` is already translated for the tutorial; using it here also needs a row in apps/web/src/i18n/locale-format.test.ts. Keep the lookup synchronous. Add a test that holds a step past the first two pages and asserts the applied turn is not shown as the target's.",
+          "evidence": "`previewTurn` is `cache.get(previewStep)?.turn ?? at.step.turn`. REPLAY_PAGE_STEPS is 16 (wire/engineConfig.ts:80). Opening at step 0 runs `load(0)` (steps 0-15), then `prefetch(0)`, which fetches one page from step 16, so only steps 0-31 are held. `prefetch` never goes past the next page, and a jump loads only the page ending at its target plus the next one. Any longer drag in a longer replay therefore hits the fallback. The new test avoids it by restricting its target to `index < 16`, with a comment saying why, so nothing covers the fallback.",
+          "severity": "blocking",
+          "where": "apps/web/src/replay/ReplayPlayer.tsx:299"
+        },
+        {
+          "claim": "The held value is now mirrored in the parent, but the toolbar never clears it if it unmounts during a hold. In the 1v1 player `scrubPreview` then stays set, and the readout is stuck on the old target through every later step, turn or Play move until the scrubber is held and released again. Fix: call `onScrubRef.current?.(null)` in the cleanup of the `[scrubbing]` effect, which runs on both release and unmount. Add a test that holds the scrubber, remounts the toolbar (flip the portrait query, or send a window ArrowLeft/ArrowRight that makes a fresh board), then asserts the readout names the applied step.",
+          "evidence": "ReplayPlayer.tsx renders `{toolbar}` inside `Game`'s `boardRail` when `!phone` and inside `<Transport>` when `phone`, so crossing the 600px portrait query mid-hold (rotating a phone) remounts it. Off the phone layout it also sits under `<Game key={at.board}>`, so a window arrow-key move while the scrubber lacks focus remounts it. The effect cleanup only removes the pointerup and pointercancel listeners, so the later release reaches nobody, and `scrubPreview` is reset only through `onScrub(null)`. Before this change the hold lived only in the toolbar and vanished with it, so this is a regression.",
+          "severity": "blocking",
+          "where": "apps/web/src/replay/ReplayToolbar.tsx:82"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-30T05:09:57Z",
+      "queued_at": "2026-12-30T05:49:39Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52688773743",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-30T05:42:11Z",
       "stop_requested": false,
       "taken_asks": [],
