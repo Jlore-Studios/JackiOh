@@ -10835,10 +10835,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-8",
         "rejections": [],
         "reviews": [],
-        "sha": "f6086ae5e9be01e41f7636ae92e506085bf1c83d",
+        "sha": "849df1ac5c6c74eb8e8350e02d3ee59f1cacd2c4",
         "tiers": {}
       }
     },
