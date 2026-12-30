@@ -103,6 +103,10 @@ function withMeal(def: CardDef, meal: BgFaceCard["eaten"]): CardDef {
   };
 }
 
+/** R9965002: what the Starship has for good. */
+export const shipWords = ({ attack, health }: { attack: number; health: number }): string =>
+  t("Your Starship has +{attack}/+{health}.", { attack: formatNumber(attack), health: formatNumber(health) });
+
 /** R9252000, R9252001, R9254006: what the shop made of a Unit that its stats and keywords do not show, as lines under its words. */
 function shopLines(card: BgFaceCard, def: CardDef): string[] {
   const damage = def.params?.find((param) => param.key === "damage");
@@ -110,6 +114,7 @@ function shopLines(card: BgFaceCard, def: CardDef): string[] {
   const tier = card.grown?.["tavernTier"];
   // Read in English, whatever language the reader has: the number is written alike in all of them.
   const each = card.id === undefined ? undefined : textOf(bgEntry(card.id), card.radiant).match(PER_TIER)?.[1];
+  const [attack, health] = [card.grown?.["starshipAttack"], card.grown?.["starshipHealth"]];
   const will = card.will === undefined ? undefined : bgEntry(card.will)?.entry;
   const names = (card.worn ?? []).map((id) => bgEntry(id)?.entry).filter((entry) => entry !== undefined).map(entryName);
   return [
@@ -121,6 +126,7 @@ function shopLines(card: BgFaceCard, def: CardDef): string[] {
       ? []
       : [t("That is {amount} now.", { amount: each.replace(/\d+/gu, (n) => formatNumber(Number(n) * tier)) })]),
     ...(will === undefined ? [] : [t("Death: Get a {name}.", { name: entryName(will) })]),
+    ...(attack === undefined || health === undefined ? [] : [shipWords({ attack, health })]),
     ...(names.length === 0 ? [] : [t("Equipped with {names}.", { names: names.join(readerComma()) })]),
   ];
 }

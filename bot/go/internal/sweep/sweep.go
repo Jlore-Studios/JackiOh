@@ -707,6 +707,13 @@ func assignments(ctx *hctx.Context, since time.Time) []string {
 		} else {
 			answer = queueBuild(ctx, n, by, nil)
 		}
+		if queue.IsHuman(queue.LabelNames(thread)) {
+			// Answered once: this comment moves updated_at, so while the bot stays assigned every later
+			// sweep would answer it again (#10222 got about 60).
+			ctx.GH.RemoveAssignees(n, []string{ctx.Cfg.BotLogin})
+			ctx.GH.CreateComment(n, "I was assigned here but never queued it, so I took myself off. "+answer)
+			return fmt.Sprintf("left #%d, which people do, and took the assignment off", n)
+		}
 		ctx.GH.CreateComment(n, "I was assigned here but never queued it. "+answer)
 		return fmt.Sprintf("queued #%d from an assignment nothing answered", n)
 	}
