@@ -44176,14 +44176,18 @@
     "what": "build #10315 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-30T06:05:23Z",
+    "at": "2026-12-30T06:19:22Z",
     "notes": [
-      "delivered revise #10303 on claude-7 (run 52688674441): built",
-      "delivered revise #10150 on claude-3 (run 52681155249): approved",
-      "started review #10303 on claude-7 (run 52692390900)",
-      "started review #10289 on claude-3 (run 52692559997)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T06:30:00Z; it can start a build or a plan again in 17m; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 57%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T09:00:00Z; it can start a build or a plan again in 2h 47m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #10259 held for `claude-8` until 00:30 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%)); #10293 held for `claude-8` until 00:30 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%)); not built yet, as work ahead of them edits the same files: #10186 behind #10042 (being built now), #10150, #10205, #10229, #10286, #10311 and #10314 (`apps/web/README.md`, `spec/10-engine-guide/10.10-client-rendering.md`, `apps/web/src/game/showcase/constants.ts` and 5 more), until 01:33 at most; #10304 behind #10042 (being built now), #10150, #10205, #10229, #10286, #10311 and #10314 (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/tr.json`, `docs/i18n.md` and 3 more), until 01:11 at most",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (55 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10259 is held for `claude-8` until 00:30 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%))",
+      "#10293 is held for `claude-8` until 00:30 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%))",
+      "delivered review #10289 on claude-3 (run 52692559997): reviewed",
+      "delivered review #10303 on claude-7 (run 52692390900): approved",
+      "delivered revise #10205 on muse-1 (run 52683748991): built",
+      "started review #10205 on claude-3 (run 52694363965)",
+      "started build #10315 on muse-1 (run 52694493358)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` 5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T06:30:00Z; it can start a build or a plan again in 3m; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 57%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T09:00:00Z; it can start a build or a plan again in 2h 33m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #10259 held for `claude-8` until 00:30 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%)); #10293 held for `claude-8` until 00:30 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%)); not built yet, as work ahead of them edits the same files: #10186 behind #10042 (being built now), #10150, #10205, #10229, #10286, #10311 and #10314 (`apps/web/README.md`, `spec/10-engine-guide/10.10-client-rendering.md`, `apps/web/src/game/showcase/constants.ts` and 5 more), until 01:33 at most; #10301 behind #10268 and #10306 (`crates/tools/src/battlegrounds.rs`, `crates/tools/README.md`), until 02:26 at most; #10304 behind #10042 (being built now), #10150, #10205, #10229, #10286, #10311 and #10314 (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/tr.json`, `docs/i18n.md` and 3 more), until 01:11 at most",
+      "#10315: typed it Task",
+      "runner gate: started 0 of 5 waiting run(s); 4 wait for room (63 of 57 runner(s) held or promised); run 52694433529 on main: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44900,7 +44904,7 @@
     "52694363965": "2026-12-30T06:24:36Z",
     "52694493358": "2026-12-30T06:25:31Z"
   },
-  "loop_tick": "2026-12-30T06:05:23Z",
+  "loop_tick": "2026-12-30T06:19:22Z",
   "machine_disk": {
     "issue": null,
     "reading": {
