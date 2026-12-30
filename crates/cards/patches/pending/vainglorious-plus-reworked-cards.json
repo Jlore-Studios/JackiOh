@@ -33,7 +33,7 @@
       "Selective Enrollment adds S and A tier cards. It added A tier cards only when there was no S tier card.",
       "Animosity also casts itself from your hand.",
       "No Turning Back launches a random Terminus Starship each turn instead of the weakest one.",
-      "Every Terminus Starship holds Starship Pieces that cost 6 to 8 in all.",
+      "Every Terminus Starship holds Starship Pieces that cost (6) to (8) in all.",
       "Deal with the Devil: the Wardrum Blob of Crowdsourced Help hurts you, then helps you once (Radiant twice), and so on."
     ],
     "text": [
@@ -141,5 +141,6 @@
     "vainglorious-215-3",
     "vaingloriousplus-004",
     "stinkyscapeplus-155"
-  ]
+  ],
+  "visual": true
 }

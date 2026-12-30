@@ -31,7 +31,7 @@ fn next_pick(pool: &[&str], radiant: bool, picks: &[String], wanted: i64) -> Opt
     Some(discover_from_catalog(json_as(json!({
         "step": PICKED,
         "query": { "defId": left },
-        "prompt": "Discover a card of this Faction",
+        "prompt": "Discover a card of this faction",
         "radiant": radiant,
         "data": { PICKS: picks, WANTED: wanted },
     }))))
