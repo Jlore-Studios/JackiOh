@@ -11219,10 +11219,10 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-30T13:58:45Z",
-        "built_by": "muse-4",
-        "by": "`muse` (medium), `claude` (strong)",
-        "sha": "90d46de910dff2509a7b66db18c19c71f0e61bf2"
+        "at": "2026-12-30T15:47:21Z",
+        "built_by": "claude-4",
+        "by": "`claude` (strong)",
+        "sha": "2d9e9e38b319ef92a851269df54ddc4b4a18936f"
       },
       "cross_rounds": 0,
       "died": 0,
