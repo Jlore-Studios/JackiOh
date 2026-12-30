@@ -14061,6 +14061,24 @@
         "why": "no hard line holds: a client-only change of about 12 files in apps/web, its docs and two ruling notes, with no engine, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10448,
+          10412,
+          10384,
+          10367,
+          10340,
+          10328,
+          10327,
+          10311
+        ],
+        "building": [],
+        "ends": "2026-12-30T23:23:07Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-30T21:23:07Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-30T20:58:57Z",
