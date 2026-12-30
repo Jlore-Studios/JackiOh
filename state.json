@@ -9345,6 +9345,13 @@
     "10300": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T05:25:05Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Tooling-only single-crate change in crates/tools (no engine rules, AI, migration, or cross-crate design), so the rule's medium default decides it."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
