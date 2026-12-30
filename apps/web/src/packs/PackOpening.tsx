@@ -34,6 +34,7 @@ import { CATALOG } from "@jackioh/cards";
 import { PACKS_OPEN_ALL_BATCH } from "@jackioh/server-config";
 
 import { CardBack, CardFace, FullScreenArt, faceModel, useFullScreenTrigger } from "../cards/index.ts";
+import { cardsWord } from "../game/countWords.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { readerName } from "../cards/chinese.ts";
 import { WhenEngineReady } from "../wasm/WhenEngineReady.tsx";
@@ -91,8 +92,16 @@ import {
   PACK_FLIP_MS,
   PACK_HAUL_STAGGER_FACES,
   PACK_HAUL_STAGGER_MS,
+  PACK_HEAP_CARDS,
+  PACK_HEAP_MS,
   PACK_LIFT_SLOP_PX,
   PACK_MYTHIC_SWEEP_MS,
+  PACK_RARE_COOL_MS,
+  PACK_RARE_EDGE_MS,
+  PACK_RARE_CHARGE_MS,
+  PACK_RARE_FACE_MS,
+  PACK_RARE_TURN_MS,
+  PACK_SLOT_HOVER_SCALE,
   PACK_SLOT_LIFT_MS,
   PACK_SLOT_LIFT_PX,
   PACK_STAMP_FROM_SCALE,
@@ -111,6 +120,7 @@ import {
   holdsToFlip,
   legendaryFlareCues,
   moteCues,
+  packBurstCues,
   packName,
   packProgress,
   packTestid,
@@ -177,7 +187,19 @@ function lookOf(slot: OpenedPackResponse["slots"][number]): string | null {
   return cosmetic !== null && hasLook(cosmetic.cosmeticId, slot.cardId) ? cosmetic.cosmeticId : null;
 }
 
-function PackSlotFace({ slot, look }: { slot: OpenedPackResponse["slots"][number]; look: string | null }): ReactElement {
+function PackSlotFace({
+  slot,
+  look,
+  labeled,
+  newDelayMs,
+}: {
+  slot: OpenedPackResponse["slots"][number];
+  look: string | null;
+  /** R10191000: whether the new-card outline names itself (the haul, which has no stamp) or stays silent (a slot, whose stamp already says it). */
+  labeled: boolean;
+  /** R10191000: how long the outline waits before fading in; null leaves the sheet's default. */
+  newDelayMs: number | null;
+}): ReactElement {
   const def = CATALOG[slot.cardId];
   const [detailOpen, setDetailOpen] = useState(false);
   const fs = useFullScreenTrigger(
@@ -205,6 +227,15 @@ function PackSlotFace({ slot, look }: { slot: OpenedPackResponse["slots"][number
           )
         }
       </WhenEngineReady>
+      {/* R10191000: a new card keeps a lasting outline on its face, fading in after the stamp lands and
+          then staying, so the new ones are still findable once every card is up. */}
+      {slot.grant.kind === "card" ? (
+        <span
+          className="pack-slot__new"
+          {...(labeled ? { role: "img" as const, "aria-label": t("New card") } : { "aria-hidden": true as const })}
+          style={newDelayMs === null ? undefined : ({ "--pack-new-delay-ms": `${String(newDelayMs)}ms` } as CSSProperties)}
+        />
+      ) : null}
       {detailOpen && def ? <CardDetail def={def} onClose={() => setDetailOpen(false)} /> : null}
     </div>
   );
@@ -284,6 +315,18 @@ export function PackScene({
   const [charge, setCharge] = useState<number | null>(null);
   // R5573000: an early release's settle, its slot and the charge it eases back from; null when none runs.
   const [settling, setSettling] = useState<{ index: number; charge: number } | null>(null);
+  // R10191000: the Rare slots turned by hand whose white-hot turn still owns them (the sheet's attribute,
+  // kept while mounted so Reveal all never replays one), and the ones whose faces have cooled (whose stamp,
+  // outcome line and Equip may show).
+  const [rareTurn, setRareTurn] = useState<ReadonlySet<number>>(new Set());
+  const [rareCooled, setRareCooled] = useState<ReadonlySet<number>>(new Set());
+  // R10191000: a Rare turn's pending wake: the timer cooling its face, and the cosmetic roll waiting on it.
+  const pendingRare = useRef<{ index: number; item: GrantItem | null; timer: number }[]>([]);
+  // R10191000: whether this scene's haul starts as a heap: decided once, when the haul first shows —
+  // offered only in full motion, so motion restored later with the haul up starts none.
+  const [heapDecision, setHeapDecision] = useState<boolean | null>(null);
+  const [heapDone, setHeapDone] = useState(false);
+  const heapButtonRef = useRef<HTMLButtonElement | null>(null);
   // R5570000: the pack Skip to haul was pressed on; comparing by identity leaves haul mode on a
   // newly shown pack with no effect.
   const [haulFor, setHaulFor] = useState<OpenedPackResponse | null>(null);
@@ -432,6 +475,10 @@ export function PackScene({
       const duration = PACK_TEAR_MS * (1 - from);
       playTearFinish(from);
       sharedHaptics().moment("packTearCommit");
+      // R10190000: the burst answers the tear, in the pack's own look, past its edges. Skip, haul
+      // and reduced paths never reach a commit, so they play nothing, and a Reveal all mid-tear takes away the
+      // pack the burst is anchored to; Low graphics holds intensity off (`fxOn` false), as R5128000 asks.
+      if (fxOn && pack !== null) director.current?.play(packBurstCues(pack, packTestid.object, intensity, duration));
       if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
       setTearDurationMs(duration);
       setTearProgress(1);
@@ -441,7 +488,7 @@ export function PackScene({
         setTearPhase("waiting");
       }, duration);
     },
-    [onTear, reduced],
+    [fxOn, intensity, onTear, pack, reduced],
   );
 
   // An answer still gets the accessible canned tear once the pack has rested (R10189000); an in-flight tracked tear
@@ -466,7 +513,11 @@ export function PackScene({
   // all has openings to show: a tear under way over them goes on.
   useEffect(() => {
     if (error === null || opened !== null) return;
-    if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
+    if (finishTimer.current !== null) {
+      window.clearTimeout(finishTimer.current);
+      // R10190000: a tear refused before it ends is taken back, its burst with it.
+      director.current?.clear();
+    }
     finishTimer.current = null;
     drag.current = null;
     feedbackStep.current = 0;
@@ -484,6 +535,13 @@ export function PackScene({
     if (opened.slots.some((slot, index) => slot.grant.kind === "card" && !flipped.has(index))) playStamp();
   }, [opened, reduced, skipped, flipped]);
 
+  // R10191000: a waiting Rare turn is dropped: Reveal all, a finish button, Skip to haul and unmount
+  // never let one cool late or pop its roll over what came next.
+  const clearPendingRare = useCallback((): void => {
+    for (const pending of pendingRare.current) window.clearTimeout(pending.timer);
+    pendingRare.current = [];
+  }, []);
+
   useEffect(
     () => () => {
       if (chargeTimer.current !== null) window.clearInterval(chargeTimer.current);
@@ -491,6 +549,8 @@ export function PackScene({
       if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
       if (restTimer.current !== null) window.clearTimeout(restTimer.current);
       if (dissolveTimer.current !== null) window.clearTimeout(dissolveTimer.current);
+      for (const pending of pendingRare.current) window.clearTimeout(pending.timer);
+      pendingRare.current = [];
     },
     [],
   );
@@ -503,8 +563,17 @@ export function PackScene({
   // R5627000: Skip to haul is offered on any pack of the batch, sealed included, once the batch is
   // in hand; before the first tear the batch is empty, so it stays hidden.
   const haulable = isBatch;
+  // R10191000: reduced motion turned on after a Rare turned leaves the plain face, its old back and white gone, and
+  // motion turned back on never turns it again. Decided while rendering, like `heapDecision` below.
+  if (reduced && rareTurn.size > 0) setRareTurn(new Set());
+  // R10191000: a Rare still turning by hand; Reveal all cools every one at once.
+  const turning = !skipped && [...rareTurn].some((index) => !rareCooled.has(index));
+  // R10191000: the last pack's own haul waits for that turn, which needs its slot, so its roll never lands on a
+  // running heap. Skip to haul waits for nothing.
   const haul =
-    (haulFor !== null && haulFor === opened) || (sealedHaul && opened !== null) || (isBatch && left === 0 && all);
+    (haulFor !== null && haulFor === opened) ||
+    (sealedHaul && opened !== null) ||
+    (isBatch && left === 0 && all && !turning);
   // R5627000: the haul sweeps one merged answer over the openings whose bars have not played yet: the shown pack
   // onward, or the next when every card showed on its own screen (never a pack that landed straight in the haul).
   // An empty slice means no merge: the shown pack's bars rest where they are.
@@ -515,6 +584,33 @@ export function PackScene({
   const mergedBars = unplayedBars.length > 0 ? mergeOpeningBars(unplayedBars) : null;
   const entries = haul ? haulEntries(batch) : [];
   const tally = haul ? haulTally(batch) : null;
+  // R10191000: an Open all's cards land as a heap first, with the total in front, for a short beat, then
+  // deal into the haul. The haul stays mounted whole from the first frame (held, with no animation) so its
+  // order, tally and faces are the same during the heap and after it; a press skips the heap. Reduced motion
+  // never shows it, and motion turned back on with the haul up starts none. The heap's clock waits while a
+  // grant reveal is open over it.
+  // Decided while rendering, like `answerSeen` above: once the haul first shows, the heap is offered
+  // only in full motion, so motion restored later with the haul up starts none.
+  if (haul && heapDecision === null) setHeapDecision(!reduced);
+  const heapActive = haul && heapDecision === true && !heapDone;
+  const endHeap = useCallback((): void => {
+    const held = heapButtonRef.current !== null && document.activeElement === heapButtonRef.current;
+    setHeapDone(true);
+    // The heap held the focus, so it goes back to the scene's root with it.
+    if (held) sceneRef.current?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    if (!heapActive || reveals.length > 0) return undefined;
+    const timer = window.setTimeout(() => {
+      endHeap();
+    }, PACK_HEAP_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [heapActive, reveals.length, endHeap]);
+  useEffect(() => {
+    if (heapActive && reveals.length === 0) heapButtonRef.current?.focus({ preventScroll: true });
+  }, [heapActive, reveals.length]);
   // R3349000: a Mythic card pull tears the pack open into its takeover, closing to the grid on tap; reduced
   // motion keeps the instant all-revealed path, and Reveal all skips it.
   // R2785000: `bigMoments` off skips the takeover for the grid, short holds it briefly like GrantReveal's.
@@ -621,11 +717,31 @@ export function PackScene({
     playStinger(slot.rarity);
     // R5573000: the flip lands heavier than the tear's spend point.
     sharedHaptics().moment("packFlipHeavy");
+    // R10191000: a Rare turned by hand, with effects on, charges and turns white-hot over PACK_RARE_TURN_MS
+    // instead of the plain flip: its state flips at the press, as today, and only the stamp, the outcome line,
+    // the Equip and the cosmetic roll wait for the face to cool. Reveal all deals plain and never replays one.
+    if (slot.rarity === "Rare" && fxOn && !skipped) {
+      setRareTurn((before) => new Set(before).add(index));
+      // R5571000: the stamp slams once the face has cooled. The sting and the haptic above stay at the press.
+      if (slot.grant.kind === "card") playStamp(PACK_RARE_TURN_MS);
+      // R3349000: the roll would hide the turn, so it waits for it; a second card turned meanwhile appends.
+      const item = revealOf(slot);
+      const timer = window.setTimeout(() => {
+        pendingRare.current = pendingRare.current.filter((pending) => pending.timer !== timer);
+        setRareCooled((before) => new Set(before).add(index));
+        if (item !== null) setReveals((before) => [...before, item]);
+      }, PACK_RARE_TURN_MS);
+      pendingRare.current.push({ index, item, timer });
+      // The burst waits for the face to turn in (R10191000's delay inside `revealCues`).
+      director.current?.play(revealCues(slot.rarity, packTestid.slot(index), intensity));
+      return;
+    }
     // R5571000: a new card's stamp slams with one stamp sound.
     if (slot.grant.kind === "card") playStamp();
     // R3349000: a duplicate's roll reveals the card wearing its new level, by the level's own rarity.
     const item = revealOf(slot);
-    if (item !== null) setReveals([item]);
+    // R10191000: a Rare's roll may already be open over a running hold, so this one plays after it.
+    if (item !== null) setReveals((before) => [...before, item]);
     director.current?.play(revealCues(slot.rarity, packTestid.slot(index), intensity));
   };
 
@@ -692,6 +808,8 @@ export function PackScene({
 
   const skipAll = (): void => {
     cancelHold();
+    // R10191000: Reveal all deals plain: a waiting Rare turn cools at once with everything else.
+    clearPendingRare();
     if (error !== null) resetTear();
     if (!placed) putOnAltar();
     setSkipped(true);
@@ -702,6 +820,8 @@ export function PackScene({
   // R5627000: on a sealed pack it takes the queued opening as `tear` does, landing straight in the haul.
   const goHaul = (): void => {
     cancelHold();
+    // R10191000: a waiting Rare turn never pops its roll over the haul.
+    clearPendingRare();
     if (opened !== null) {
       setHaulFor(opened);
       return;
@@ -719,6 +839,8 @@ export function PackScene({
   });
   const finish = (step: "onNext" | "onDone"): void => {
     if (dissolving) return;
+    // R10191000: a finish button drops a waiting Rare turn with the cards.
+    clearPendingRare();
     if (reduced) {
       steps.current[step]();
       return;
@@ -727,6 +849,8 @@ export function PackScene({
     dissolveTimer.current = window.setTimeout(() => {
       dissolveTimer.current = null;
       setDissolving(false);
+      // R10191000: cards that come back show the stamp and Equip their dropped wake would have shown.
+      setRareCooled(rareTurn);
       steps.current[step]();
     }, PACK_DISSOLVE_MS);
   };
@@ -893,8 +1017,12 @@ export function PackScene({
     }
     if (error !== null) resetTear();
     suppressClick.current = false;
-    if (placed) finishTear(0, true);
-    else place(false);
+    if (placed) {
+      // R10189000: a tap past a refusal is the retry's spend, as a drag past its threshold is: it
+      // tears under the finger like the first, so the refusal hides for the tear (`retrying`).
+      if (error !== null && opened === null) setRetrying(true);
+      finishTear(0, true);
+    } else place(false);
   };
 
   const visualPhase = resealed
@@ -930,6 +1058,13 @@ export function PackScene({
     // R5573000: the held card's shake size and growth at full charge.
     "--pack-charge-shake-px": PACK_CHARGE_SHAKE_PX,
     "--pack-charge-scale": PACK_CHARGE_SCALE,
+    // R10191000: the Rare turn's phases, and every back's hover growth.
+    "--pack-rare-charge-ms": `${String(PACK_RARE_CHARGE_MS)}ms`,
+    "--pack-rare-edge-ms": `${String(PACK_RARE_EDGE_MS)}ms`,
+    "--pack-rare-face-ms": `${String(PACK_RARE_FACE_MS)}ms`,
+    "--pack-rare-cool-ms": `${String(PACK_RARE_COOL_MS)}ms`,
+    "--pack-rare-turn-ms": `${String(PACK_RARE_TURN_MS)}ms`,
+    "--pack-slot-hover-scale": PACK_SLOT_HOVER_SCALE,
     // R5569000: the sealed backs' answer-gated rarity glow, lift and Mythic sweep.
     "--slot-glow-strength": intensity,
     "--pack-slot-lift-px": PACK_SLOT_LIFT_PX,
@@ -992,6 +1127,7 @@ export function PackScene({
               state={objectState}
               tearProgress={visibleProgress}
               tearDurationMs={tearDurationMs}
+              tearFrom={1 - tearDurationMs / PACK_TEAR_MS}
               testid={packTestid.object}
               glow={shownBest}
             >
@@ -1053,6 +1189,9 @@ export function PackScene({
             // R5573000: the slot's charge while it holds, and its last one while an early release settles.
             const settleCharge = settling !== null && settling.index === index && !shown ? settling.charge : null;
             const slotCharge = holding === index && charge !== null ? charge : (settleCharge ?? 0);
+            // R10191000: the Rare's white-hot turn owns this slot; Reveal all cools it at once with the rest.
+            const turnsRare = rareTurn.has(index);
+            const cooled = !turnsRare || skipped || rareCooled.has(index);
             return (
               <div
                 key={index}
@@ -1061,6 +1200,7 @@ export function PackScene({
                 data-rarity={slot.rarity}
                 data-grant={slot.grant.kind}
                 data-cosmetic-rarity={cosmetic?.cosmeticRarity}
+                data-rare-turn={turnsRare ? "true" : undefined}
                 data-revealed={shown ? "true" : "false"}
                 data-holding={holding === index ? "true" : undefined}
                 // R5573000: the hold's charge, 0 to 1, which the sheet's shake and glow read.
@@ -1071,39 +1211,57 @@ export function PackScene({
               >
                 {shown ? (
                   <>
-                    <PackSlotFace slot={slot} look={look} />
-                    {/* R5571000: a new card's NEW stamp slams onto its face; the plain line stays as
-                        the stamp's accessible text. Cosmetic and bars grants keep their lines. */}
-                    {slot.grant.kind === "card" ? (
-                      <span
-                        className="pack-slot__stamp"
-                        data-testid={packTestid.stamp(index)}
-                        role="img"
-                        aria-label={t("New card")}
-                      >
-                        {t("NEW")}
+                    <PackSlotFace
+                      slot={slot}
+                      look={look}
+                      labeled={false}
+                      newDelayMs={turnsRare ? PACK_RARE_TURN_MS + PACK_STAMP_MS : PACK_STAMP_MS}
+                    />
+                    {/* R10191000: the Rare's old back, a decorative layer over its turning face, and the
+                        white it cools from: neither hears the pointer nor joins the accessible tree. */}
+                    {turnsRare ? (
+                      <span className="pack-slot__past" aria-hidden="true">
+                        <CardBack />
                       </span>
-                    ) : (
-                      <p className="pack-slot__outcome" data-testid={packTestid.outcome(index)}>
-                        {slotOutcome(slot, opened.bars.slotPoints[index] ?? 0)}
-                      </p>
-                    )}
-                    {/* R3015003: an out-of-order pull granted the levels below it too. */}
-                    {cosmetic !== null && (cosmetic.below?.length ?? 0) > 0 ? (
-                      <p className="pack-slot__below" data-testid={packTestid.below(index)}>
-                        {t("and every level below it")}
-                      </p>
                     ) : null}
-                    {/* R1833000: a cosmetic's own rarity, never its card's (R1333000), a chase marked. */}
-                    {cosmetic === null ? null : (
-                      <p className="pack-slot__cosmetic-rarity">
-                        {t(cosmetic.cosmeticRarity)}
-                        {COSMETICS.some((entry) => entry.id === cosmetic.cosmeticId && entry.chase) ? ` · ${t("Chase")}` : null}
-                      </p>
-                    )}
-                    {cosmetic === null ? null : (
-                      <EquipButton cosmeticId={cosmetic.cosmeticId} cardId={slot.cardId} testid={packTestid.equip(index)} />
-                    )}
+                    {turnsRare ? <span className="pack-slot__white" aria-hidden="true" /> : null}
+                    {/* R5571000: a new card's NEW stamp slams onto its face; the plain line stays as
+                        the stamp's accessible text. Cosmetic and bars grants keep their lines. R10191000:
+                        on a turning Rare the stamp, the outcome line and the Equip wait for the face to cool. */}
+                    {cooled ? (
+                      <>
+                        {slot.grant.kind === "card" ? (
+                          <span
+                            className="pack-slot__stamp"
+                            data-testid={packTestid.stamp(index)}
+                            role="img"
+                            aria-label={t("New card")}
+                          >
+                            {t("NEW")}
+                          </span>
+                        ) : (
+                          <p className="pack-slot__outcome" data-testid={packTestid.outcome(index)}>
+                            {slotOutcome(slot, opened.bars.slotPoints[index] ?? 0)}
+                          </p>
+                        )}
+                        {/* R3015003: an out-of-order pull granted the levels below it too. */}
+                        {cosmetic !== null && (cosmetic.below?.length ?? 0) > 0 ? (
+                          <p className="pack-slot__below" data-testid={packTestid.below(index)}>
+                            {t("and every level below it")}
+                          </p>
+                        ) : null}
+                        {/* R1833000: a cosmetic's own rarity, never its card's (R1333000), a chase marked. */}
+                        {cosmetic === null ? null : (
+                          <p className="pack-slot__cosmetic-rarity">
+                            {t(cosmetic.cosmeticRarity)}
+                            {COSMETICS.some((entry) => entry.id === cosmetic.cosmeticId && entry.chase) ? ` · ${t("Chase")}` : null}
+                          </p>
+                        )}
+                        {cosmetic === null ? null : (
+                          <EquipButton cosmeticId={cosmetic.cosmeticId} cardId={slot.cardId} testid={packTestid.equip(index)} />
+                        )}
+                      </>
+                    ) : null}
                   </>
                 ) : (
                   <button
@@ -1184,7 +1342,7 @@ export function PackScene({
           enlarged at the front. It makes no request; a haul card opens its detail as a revealed
           slot does. */}
       {haul && opened !== null && tally !== null ? (
-        <div className="pack-haul" data-testid={packTestid.haul}>
+        <div className="pack-haul" data-testid={packTestid.haul} data-heaped={heapActive ? "true" : undefined}>
           <p className="pack-haul__tally" data-testid={packTestid.haulTally}>
             {RARITY_ORDER.map((rarity, index) => (
               <span key={rarity}>
@@ -1216,10 +1374,37 @@ export function PackScene({
               data-best-pull={position === 0 ? "true" : undefined}
               style={{ "--haul-index": Math.min(position, PACK_HAUL_STAGGER_FACES - 1) } as CSSProperties}
             >
-              <PackSlotFace slot={entry.slot} look={lookOf(entry.slot)} />
+              <PackSlotFace slot={entry.slot} look={lookOf(entry.slot)} labeled newDelayMs={null} />
             </div>
           ))}
         </div>
+      ) : null}
+
+      {/* R10191000: the heap an Open all lands as first: up to PACK_HEAP_CARDS decorative backs at fixed
+          offsets, with the total in front. One button over the scene, so a press, Enter or Space skips it. */}
+      {heapActive && opened !== null && tally !== null ? (
+        <button
+          type="button"
+          className="pack-heap"
+          data-testid={packTestid.heap}
+          ref={heapButtonRef}
+          aria-label={`${cardsWord(entries.length)} · ${t("Skip")}`}
+          onClick={endHeap}
+        >
+          {entries.slice(0, PACK_HEAP_CARDS).map((entry, position) => (
+            <span
+              key={`${String(entry.openingIndex)}-${String(entry.slotIndex)}`}
+              className="pack-heap__card"
+              aria-hidden="true"
+              style={{ "--heap-index": position } as CSSProperties}
+            >
+              <CardBack />
+            </span>
+          ))}
+          <span className="pack-heap__total" data-testid={packTestid.heapTotal}>
+            {cardsWord(entries.length)}
+          </span>
+        </button>
       ) : null}
 
       {!refused ? null : (
@@ -1273,7 +1458,8 @@ export function PackScene({
                 {t("Next pack ({left} left)", { left: formatNumber(left) })}
               </button>
             ) : null}
-            {all && left < 1 ? (
+            {/* R10191000: a batch's last pack ends in its haul, so while a Rare's turn holds that back it offers no Done. */}
+            {all && left < 1 && !isBatch ? (
               <button
                 type="button"
                 className="pack-finish"

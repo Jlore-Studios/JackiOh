@@ -384,8 +384,8 @@ fn bg8_the_back_room_shows_one_unit_a_tier_above() {
 fn bg8_selective_breeding_fuses_low_units_from_two() {
     let mut lobby = holding_at("bg-aug-selective-breeding", 5);
     for (id, lane) in [
-        ("bg-group-leader", 1),
-        ("bg-group-leader", 2),
+        ("bg-arm-of-the-jempire", 1),
+        ("bg-arm-of-the-jempire", 2),
         ("bg-joon-juicer", 3),
         ("bg-joon-juicer", 4),
     ] {
@@ -395,13 +395,17 @@ fn bg8_selective_breeding_fuses_low_units_from_two() {
     let hand = &lobby.seat(0).hand;
     assert_eq!(
         (hand.len(), hand[0].copies, hand[0].id.as_str()),
-        (1, 2, "bg-group-leader")
+        (1, 2, "bg-arm-of-the-jempire")
     );
     assert!(lobby.seat(0).board[2].is_some() && lobby.seat(0).board[3].is_some());
     lobby.seat_mut(0).tier = 6;
     lobby.act(0, BgAction::Freeze { on: true });
     let ids: Vec<&str> = lobby.seat(0).hand.iter().map(|card| card.id.as_str()).collect();
-    assert_eq!(ids, ["bg-group-leader", "bg-joon-juicer"], "Tier 4 too, by then");
+    assert_eq!(
+        ids,
+        ["bg-arm-of-the-jempire", "bg-joon-juicer"],
+        "Tier 4 too, by then"
+    );
 }
 
 #[test]

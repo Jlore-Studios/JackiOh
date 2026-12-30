@@ -67,6 +67,7 @@ features! {
         after_attack_even_if_gone, after_attacked, evolve, evolves_when, evolve_extra, stat_line_when,
         stays_sick, ally_attacked, ally_attack, ally_attacks, plague_multiplier, echo_x,
         echo_keeps_targets, deck_triggers, graveyard_triggers, quests, stages, tribute_when, would_counter,
+        would_allure,
         start_of_opponent_turn, turn_hook_extra, cry_death_extra, death_extra, reborn_extra,
         hand_buff_extra, live_face_down, exile_auras, radiant_at_keywords, trades_per_turn,
         cost_drop_when_traded, hand_aura, cast_from_deck_when, ranks;

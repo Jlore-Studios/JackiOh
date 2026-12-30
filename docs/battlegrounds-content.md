@@ -6,7 +6,7 @@ What each card, hero and augment of the mode is there for, and what was done to 
 
 The numbers and texts are only right because these hold. Each is decided: the rulings `R9249…` to `R9264…` in `spec/rulings/` and spec §18 say how.
 
-1. **Combat runs on a copy of the board.** Stat gains, deaths, steals, transforms and Radiants made in combat end with it, and the next round starts at full Health. Exponent, Ravager, Wasp and Miss Mrow would all break otherwise.
+1. **Combat runs on a copy of the board.** Stat gains, deaths, steals, transforms and Radiants made in combat end with it, but for what a card gives "for good" (R9965000), and the next round starts at full Health. Exponent, Ravager, Wasp and Miss Mrow would all break otherwise.
 2. **Start of shop** is when the shop opens and **End of shop** when it closes. **Start of combat** is new wording; the scripts marked "as is, new timing" run their printed Cry, Start of turn or End of turn hook at that point.
 3. **Neither hero is on the combat board.** Many printed scripts hit "a random enemy" or "all enemies", heroes included. Those pools must hold Units only.
 4. **Flying means "attacked last".** As printed, only Flying or Ranged Units can attack a Flying Unit, so one left alone forces a tie. Here others attack it once nothing else is left.
@@ -18,7 +18,7 @@ The numbers and texts are only right because these hold. Each is decided: the ru
 10. **Summoned copies** count toward a triple and sell for 1 (R9941000). So Duplicating Felinors gives a triple in two buys, and is Tier 2 for it (#9942).
 11. **A Radiant** has double the Battlegrounds stats and, by default, its printed Radiant text. Every card already has that face and its art.
 12. **A combat report.** A few cards act in the next shop on what happened in the fight (who died, how many, who won): Spark Plug, Felinor Forager, Scrap Prototype, Shadowstep, Insurance Fraud, Nine-Lives Accountant, Scandalous Top Hat, and the augments Last Words, Cull, Recycling Initiative and Hostile Takeover. The fight must hand the shop those facts.
-13. **Flexible** (R9948000) is an entry's own, in `extraKeywords`, which its text's line of keywords says by itself, on three Units of each tribe but the Fleet and three of none. Flying does the same, and the Fleet has three Units with that. Three tavern spells give it.
+13. **Flexible** (R9948000) is an entry's own, in `extraKeywords`, which its text's line of keywords says by itself, on three Units of each tribe but the Fleet and three of none. Flying does the same: the Fleet has two Units with that, and one with Flexible. Three tavern spells give it.
 14. **"Created"** must be set on every Unit summoned in combat, for Assault Mainframe.
 
 ## Writing a card's text
@@ -47,55 +47,55 @@ JackiOh prints far more stats per mana than Hearthstone. The median printed Atta
 
 Two are new to this mode. Both match how the cards are already drawn: the art direction files group nearly the same cards as "Beasts and monsters", "Ships and fleets" and "Starship modules".
 
-### Human (existing, 20 Units + 1 new)
+### Human (existing, 19 Units + 5 new)
 
 Ordinary people who are dangerous in a group. **Play pattern:** Buff the whole tribe, hold a Taunt line, share Divine Shield, and finish with Poisonous for everyone.
 
 - **Enablers:** Personal Trainer, Arg Arg Defender, Selfless Protector
-- **Scalers:** Joon Juicer, Bloodforged Crusader, Ravager
-- **Payoffs:** Human Harbinger, Siva 2, Radiant Saintess
-- **Members:** Spikey Steven, Personal Trainer, Intrepid Initiate, The Trickster, Right-house defender, Arg Arg Defender, Knife Juggler, Cosplayer, Group leader, Arm of the Jempire, Joon Juicer, Ravager, Selfless Protector, Human Harbinger, Bloodforged Crusader, Rush Token Boss, Starfleet Commander, Siva 2, Radiant Saintess, Felinor Fiender
-- **New:** Neighborhood Watch
+- **Scalers:** Joon Juicer, Bloodforged Crusader, Ravager, Life Mage, Tutorial Master
+- **Payoffs:** Human Harbinger, Siva 2, Radiant Saintess, Commander of the Guard
+- **Members:** Spikey Steven, Personal Trainer, Intrepid Initiate, The Trickster, Right-house defender, Arg Arg Defender, Knife Juggler, Cosplayer, Arm of the Jempire, Joon Juicer, Ravager, Selfless Protector, Human Harbinger, Bloodforged Crusader, Rush Token Boss, Starfleet Commander, Siva 2, Radiant Saintess, Felinor Fiender
+- **New:** Neighborhood Watch, Medina Outfitter, Life Mage, Tutorial Master, Commander of the Guard
 
-### Felinor (existing, 19 Units + 1 new)
+### Felinor (existing, 19 Units + 4 new)
 
 Cats that will not stay dead. **Play pattern:** Trade small bodies, refill lanes through Death and Reborn, steal the best enemy Unit.
 
 - **Enablers:** 𓃠, Duplicating Felinors, Growing Felinor
-- **Scalers:** Cosplayer, Right-Hand Felinor, Felinor Flagbearer
-- **Payoffs:** Shrinking Felinor, Felinor Commander, Felinor Fiender
+- **Scalers:** Cosplayer, Right-Hand Felinor, Felinor Flagbearer, Make-a-Wish Felinor
+- **Payoffs:** Shrinking Felinor, Felinor Commander, Felinor Fiender, Big Felinor
 - **Members:** Duplicating Felinors, 𓃠, Felinor Forager, Cosplayer, Right-Hand Felinor, Tubbs, Felinor Containment Chamber, Growing Felinor, Recurring Felinor, Sentient Cat Ears, Felinor Flagbearer, Guerilla Felinor, GIGA Felinor, Paltry Felinor, Shrinking Felinor, "Miss" Mrow, Felinor Reanimator, Felinor Fiender, Felinor Commander
-- **New:** Nine-Lives Accountant
+- **New:** Nine-Lives Accountant, Old-Timer Catboy, Make-a-Wish Felinor, Big Felinor
 
-### Plagiarized (existing, 19 Units + 2 new)
+### Plagiarized (existing, 19 Units + 3 new)
 
 Knock-off machines that improve while nobody is looking. **Play pattern:** Survive the early rounds, grow every shop, come back by Reborn, copy what the enemy built.
 
-- **Enablers:** Plagiarized: Patient Machine, Plagiarized: Crash Test Dummy, Plagiarized: Glitch Specter
-- **Scalers:** Plagiarized: Seedling Mind, Plagiarized: Emergent Mind, Plagiarized: Gestalt
+- **Enablers:** Plagiarized: Patient Machine, Plagiarized: Crash Test Dummy
+- **Scalers:** Plagiarized: Seedling Mind, Plagiarized: Emergent Mind, Plagiarized: Gestalt, Plagiarized: Ouroboros Engine
 - **Payoffs:** Plagiarized: Loopback, Who Returns, Plagiarized: Phoenix Protocol, Plagiarized: Model Collapse
-- **Members:** Plagiarized: Scrap Prototype, Plagiarized: Crash Test Dummy, Plagiarized: Patient Machine, Plagiarized: Seedling Mind, Plagiarized: Evolutionary Loop, Plagiarized: Glitch Specter, Plagiarized: Spark Plug, Plagiarized: Cluster Drone, Plagiarized: Revenant Process, Plagiarized: Mirror Firewall, Plagiarized: Overparameterized, Plagiarized: Exponent, Plagiarized: Gestalt, Plagiarized: Emergent Mind, Plagiarized: Loopback, Who Returns, Plagiarized: Copycat Drone, Plagiarized: Assault Mainframe, Plagiarized: Phoenix Protocol, Plagiarized: Model Collapse
-- **New:** Plagiarized: Group Project, Plagiarized: Version History
+- **Members:** Plagiarized: Scrap Prototype, Plagiarized: Crash Test Dummy, Plagiarized: Patient Machine, Plagiarized: Seedling Mind, Plagiarized: Evolutionary Loop, Plagiarized: Spark Plug, Plagiarized: Cluster Drone, Plagiarized: Revenant Process, Plagiarized: Mirror Firewall, Plagiarized: Overparameterized, Plagiarized: Exponent, Plagiarized: Gestalt, Plagiarized: Emergent Mind, Plagiarized: Loopback, Who Returns, Plagiarized: Copycat Drone, Plagiarized: Assault Mainframe, Plagiarized: Phoenix Protocol, Plagiarized: Model Collapse
+- **New:** Plagiarized: Group Project, Plagiarized: Version History, Plagiarized: Ouroboros Engine
 
-### Fleet (Battlegrounds-only, 20 Units + 2 new)
+### Fleet (Battlegrounds-only, 19 Units + 3 new)
 
 Ships, and the parts that become one. **Play pattern:** Field Starship Pieces, lose them, and win with the Starship built from the wreckage.
 
 - **Enablers:** More Padding, Shield Booster, Spacemine
-- **Scalers:** Ultra Capacitor, RR-5000, Starport
+- **Scalers:** Ultra Capacitor, RR-5000, Starport, Anchor
 - **Payoffs:** Starfleet Commander, Splicing Matrix, Paragon-X
-- **Members:** More Padding, Ultralight Chassis, Shield Booster, Felinor Containment Chamber, Spacemine, Flaming Rounds, Shield Amplifier, Stratos, Servo Surge, Ultra Capacitor, Hull Booster, RR-5000, Reality Stabilizer, Overdrive Module, Starport, Starfleet Commander, Trila 3, Paragon mk2, Splicing Matrix, Paragon-X
-- **New:** Salvage Tug, Keel Layer
+- **Members:** More Padding, Ultralight Chassis, Shield Booster, Felinor Containment Chamber, Spacemine, Flaming Rounds, Shield Amplifier, Stratos, Servo Surge, Ultra Capacitor, Hull Booster, RR-5000, Reality Stabilizer, Overdrive Module, Starport, Starfleet Commander, Trila 3, Splicing Matrix, Paragon-X
+- **New:** Salvage Tug, Keel Layer, Anchor
 
-### Beast (Battlegrounds-only, 20 Units + 3 new)
+### Beast (Battlegrounds-only, 18 Units + 7 new)
 
 Everything with teeth. **Play pattern:** Attack first, grow on kills, attack again.
 
 - **Enablers:** A Wee Whelp, Boulder Fist Ogre, Direwolf
-- **Scalers:** Corpse Eater, Krul, Mulch Muncher
-- **Payoffs:** Carnivorous Cube, High Evolutionary, Blackclaw
-- **Members:** A Wee Whelp, Jewelosco Scarab, Sheeople, Boulder Fist Ogre, Space Invader, Lone Drifter, Corpse Eater, Vicious Fledgeling, Direwolf, Moths to the Flame, The Propagation's Wasp, Rampaging Rhino, Recessive Replicators, Gargantuar, Krul, Carnivorous Cube, Twin Tyrant, Mulch Muncher, High Evolutionary, Blackclaw
-- **New:** Litter Runt, Alpha's Understudy, Apex Committee
+- **Scalers:** Corpse Eater, Krul, Mulch Muncher, Prem Panther, Grumpjaw
+- **Payoffs:** Carnivorous Cube, High Evolutionary, Blackclaw, The Kraken
+- **Members:** A Wee Whelp, Jewelosco Scarab, Sheeople, Boulder Fist Ogre, Space Invader, Lone Drifter, Corpse Eater, Vicious Fledgeling, Direwolf, Moths to the Flame, Recessive Replicators, Gargantuar, Krul, Carnivorous Cube, Twin Tyrant, Mulch Muncher, High Evolutionary, Blackclaw
+- **New:** Litter Runt, Alpha's Understudy, Apex Committee, Prem Panther, Lane Eater, Grumpjaw, The Kraken
 
 **Mindustrial is not one of the five.** Its Units would work, but nearly all are Ranged guns and flyers with no card that names the tribe, and that is the space Fleet fills with a real payoff (the Starship). Swap it for Plagiarized if you prefer a third older tribe.
 
@@ -133,13 +133,14 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Arg Arg Defender | Human | as printed | as is |
 | Knife Juggler | Human | restat | as is |
 | Cosplayer | Human, Felinor | restat | as is |
+| Medina Outfitter | Human | rewrite | none needed |
 | Duplicating Felinors | Felinor | restat | as is |
 | Right-Hand Felinor | Felinor | restat | as is, new data |
 | Tubbs | Felinor | restat | as is, new data |
 | Felinor Containment Chamber | Felinor, Fleet | restat | as is |
+| Old-Timer Catboy | Felinor | rewrite | none needed |
 | Plagiarized: Seedling Mind | Plagiarized | as printed | as is |
 | Plagiarized: Evolutionary Loop | Plagiarized | as printed | as is |
-| Plagiarized: Glitch Specter | Plagiarized | as printed | as is |
 | Spacemine | Fleet | restat | as is |
 | Flaming Rounds | Fleet | restat | as is |
 | Shield Amplifier | Fleet | restat | as is |
@@ -155,11 +156,12 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 
 | Unit | Tribe | Change | Script |
 |---|---|---|---|
-| Group leader | Human | restat | as is |
 | Arm of the Jempire | Human | restat | as is |
+| Life Mage | Human | rewrite | NEW |
 | Growing Felinor | Felinor | as printed | as is |
 | Recurring Felinor | Felinor | rewrite | NEW |
 | Sentient Cat Ears | Felinor | restat | as is, new data |
+| Make-a-Wish Felinor | Felinor | rewrite | NEW |
 | Plagiarized: Spark Plug | Plagiarized | rewrite | NEW |
 | Plagiarized: Cluster Drone | Plagiarized | as printed | as is |
 | Plagiarized: Revenant Process | Plagiarized | as printed | as is |
@@ -172,8 +174,8 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Vicious Fledgeling | Beast | rewrite | NEW |
 | Direwolf | Beast | restat, Charge | as is |
 | Moths to the Flame | Beast | restat | as is, new timing |
-| Nuestro hogar, nuestras tumbas | – | rewrite | none needed |
-| Flame Tongue Totem | – | restat | as is, new data |
+| Prem Panther | Beast | rewrite | NEW |
+| Lane Eater | Beast | rewrite | none needed |
 | The Banisher | – | restat | as is |
 | Midrange Menace | – | rewrite | NEW |
 | Gatling Pea | – | rewrite | NEW |
@@ -185,6 +187,7 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Joon Juicer | Human | rewrite | NEW |
 | Ravager | Human | restat | as is, new data |
 | Selfless Protector | Human | restat | as is |
+| Tutorial Master | Human | rewrite | NEW |
 | Felinor Flagbearer | Felinor | rewrite | NEW |
 | Guerilla Felinor | Felinor | restat | as is, new timing |
 | GIGA Felinor | Felinor | rewrite | NEW |
@@ -192,12 +195,11 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Plagiarized: Exponent | Plagiarized | restat | as is, new timing |
 | Plagiarized: Gestalt | Plagiarized | rewrite | NEW |
 | Plagiarized: Emergent Mind | Plagiarized | rewrite | NEW |
+| Plagiarized: Ouroboros Engine | Plagiarized | rewrite | NEW |
 | RR-5000 | Fleet | restat | as is, new timing |
 | Reality Stabilizer | Fleet | restat | as is |
 | Overdrive Module | Fleet | rewrite | none needed |
 | Starport | Fleet | rewrite | NEW |
-| The Propagation's Wasp | Beast | restat | as is |
-| Rampaging Rhino | Beast | rewrite | none needed |
 | Recessive Replicators | Beast | as printed | as is |
 | Gargantuar | Beast | restat | as is |
 | 4-mana 7/7 | – | rewrite | NEW |
@@ -220,11 +222,12 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Plagiarized: Copycat Drone | Plagiarized | rewrite | NEW |
 | Plagiarized: Assault Mainframe | Plagiarized | restat | as is |
 | Trila 3 | Fleet | restat | as is |
-| Paragon mk2 | Fleet | restat | as is |
+| Anchor | Fleet | rewrite | NEW |
 | Krul | Beast | restat | as is |
 | Carnivorous Cube | Beast | as printed | as is, new data |
 | Twin Tyrant | Beast | restat | as is, new timing |
 | Mulch Muncher | Beast | rewrite | NEW |
+| Grumpjaw | Beast | rewrite | none needed |
 | Unan | – | restat | as is |
 | Armory | – | rewrite | NEW |
 
@@ -235,13 +238,16 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Siva 2 | Human | restat | as is |
 | Radiant Saintess | Human | restat | as is |
 | Felinor Fiender | Human, Felinor | as printed | as is |
+| Commander of the Guard | Human | rewrite | none needed |
 | Felinor Commander | Felinor | rewrite | NEW |
+| Big Felinor | Felinor | rewrite | NEW |
 | Plagiarized: Phoenix Protocol | Plagiarized | as printed | as is, new timing |
 | Plagiarized: Model Collapse | Plagiarized | rewrite | NEW |
 | Splicing Matrix | Fleet | restat | as is |
 | Paragon-X | Fleet | restat | as is, new data |
 | High Evolutionary | Beast | rewrite | NEW |
 | Blackclaw | Beast | rewrite | NEW |
+| The Kraken | Beast | rewrite | NEW |
 | Z'Zoth | – | rewrite | NEW |
 | A'Zoth | – | rewrite | NEW |
 | Genn | All | rewrite | NEW |
@@ -291,6 +297,7 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Masochism Unmasked (Field Trap) | rewrite | battlegrounds-067 |
 | Plagiarized: Core Dump (Field Trap) | rewrite | battlegrounds-068 |
 | Jlockeed's Weapons | as printed | as is |
+| Jlockeed's Spacerace Propaganda | rewrite | battlegrounds-078 |
 
 ## Tavern spells
 
@@ -323,6 +330,9 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Jogg's Box | shop |
 | Glowy Jelly Bean | buff |
 | Craft a Card | discover |
+| Kethspiracy | buff, Starship Piece |
+| Release a Beast | buff, eats from the shop |
+| One Trick | buff, for the rest of the game |
 
 ## Heroes
 
@@ -449,7 +459,6 @@ Named after an existing card on purpose: Stimmycheck, Midlane Menace, Cull, Recy
 
 ## What was looked at first
 
-- **The Propagation's Wasp:** its script copies buffs too, so a buffed Wasp can fill the board with copies. In 2,000 lobbies it did little.
 - **Double Counting** with Carnivorous Cube, Recessive Replicators or Selfless Protector: ordinary.
 - **Siva 2** (every Human Poisonous) with Right-house defenders and Divine Shield: ordinary for tier 6.
 - **Growing Felinor:** four bodies from one tier-3 card: ordinary.

@@ -344,6 +344,9 @@ jobs:
                 # bot/go/tests reads infra/github.json and infra/README.md: the merge queue's ruleset,
                 # the two owners (#6036) and who an alert is assigned to (#6078; #8591).
                 infra/github.json | infra/README.md) bot=true ;;
+                # bot/tests/test_translations.py reads which languages are on from the client's list
+                # (.github/hygiene/translations.py, #9617) and holds it to the generated tags.
+                apps/web/src/i18n/i18n.ts | apps/web/src/wire/generated/Locale.ts) bot=true ;;
                 # A Rust source that holds a daily test at either end: bot/tests/test_ci_daily.py
                 # holds .github/ci/daily-times.toml to the tree's daily tests, and #6676 dropped three
                 # marks with this check skipped, which left main's red (#6725).

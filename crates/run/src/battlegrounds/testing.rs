@@ -17,7 +17,7 @@ pub(super) const STRONG: [&str; 5] = [
     "bg-radiant-saintess",
     "bg-splicing-matrix",
     "bg-krul",
-    "bg-paragon-mk2",
+    "bg-twin-tyrant",
 ];
 
 /// What every test's salt starts with.

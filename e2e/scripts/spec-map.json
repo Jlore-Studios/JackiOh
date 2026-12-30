@@ -1252,6 +1252,7 @@
       "apps/web/src/dungeon/map/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/i18n/",
+      "apps/web/src/packs/",
       "apps/web/src/shell/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
