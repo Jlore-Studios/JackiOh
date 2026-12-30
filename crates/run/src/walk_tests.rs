@@ -432,9 +432,10 @@ fn mark_used(state: &RunState, unused: &mut Unused) {
     }
 }
 
-/// A forced walk's rig of the node stepped on: a fight node carries an unused enemy (its own
-/// tier's when one is left), an event node an unused event. Only the id and name move; the dealt
-/// deck and relics stay, so the fight setup stays one the engine takes.
+/// A forced walk's rig of the node stepped on: a fight node carries an unused enemy of its own
+/// tier and no other, an event node an unused event. Only the id and name move; the dealt
+/// deck and relics stay, so the fight setup stays one the engine takes. An enemy whose tier never
+/// deals is never rigged, so it stays unused and the report names it.
 fn rig_map_target(state: &mut RunState, content: &RunContent, col: usize, unused: &Unused) {
     let row = state.row.map_or(0, |r| r + 1);
     let Some(node) = state.map.get_mut(row).and_then(|nodes| nodes.get_mut(col)) else {
@@ -444,13 +445,7 @@ fn rig_map_target(state: &mut RunState, content: &RunContent, col: usize, unused
         let pick = content
             .enemies
             .iter()
-            .find(|def| def.tier == node.kind && unused.enemies.contains(&def.id))
-            .or_else(|| {
-                content
-                    .enemies
-                    .iter()
-                    .find(|def| unused.enemies.contains(&def.id))
-            });
+            .find(|def| def.tier == node.kind && unused.enemies.contains(&def.id));
         if let (Some(def), Some(enemy)) = (pick, node.enemy.as_mut()) {
             enemy.id = def.id.clone();
             enemy.name = def.name.clone();
@@ -568,6 +563,10 @@ fn cover_walk(content: &RunContent, n: usize, prefix: &str, unused: &mut Unused,
             rig_offer(&mut state, content, unused);
         }
         mark_used(&state, unused);
+        // The rig can flip a Reward from none to some, which changes the refusal-free action
+        // (`OpenPack` is refused once an artifact is on show), so the pick below re-derives it
+        // from the rigged state instead of reusing the pre-rig one.
+        let free = free_action(&state, content);
         let action = if force && matches!(state.phase, RunPhase::Map) {
             let row = state.row.map_or(0, |r| r + 1);
             let kinds: Vec<(usize, RunNodeKind)> = run_next_cols(&state)
@@ -592,7 +591,10 @@ fn cover_walk(content: &RunContent, n: usize, prefix: &str, unused: &mut Unused,
                                 | RunNodeKind::Elite
                                 | RunNodeKind::MiniBoss
                                 | RunNodeKind::Boss
-                        ) && !unused.enemies.is_empty()
+                        ) && content
+                            .enemies
+                            .iter()
+                            .any(|def| def.tier == kind && unused.enemies.contains(&def.id))
                     })
                 })
                 .map(|(col, _)| col);
