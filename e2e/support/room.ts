@@ -157,11 +157,14 @@ export function roomProblems(root: Element): Map<string, string> {
   return problems;
 }
 
-/** The sentences `root` still shows in English: a screen that never took the language up would have room for anything. */
-function unspoken(root: Element): string[] {
+/**
+ * The sentences `root` still shows in English, where the language `say` answers for says something else: a screen that never
+ * took the language up would have room for anything.
+ */
+function unspoken(root: Element, say: (words: string) => string): string[] {
   return textsIn(root)
     .map(({ words }) => words)
-    .filter((words) => Object.hasOwn(sentences, words) && stretch(words) !== words);
+    .filter((words) => Object.hasOwn(sentences, words) && say(words) !== words);
 }
 
 /** What `now` holds that `before` does not, a line each. */
@@ -195,15 +198,20 @@ async function settledProblems(selector: string, doc: Document): Promise<Map<str
   return read;
 }
 
-/** That `selector`, drawn in English, has as much room for its words once `speak` puts the stretched language in force. */
-export function expectRoomInStretched(selector: string, speak: () => Promise<void>): void {
+/** That `selector`, drawn in English, has as much room for its words once `speak` puts the language `say` answers for in force. */
+export function expectRoomIn(selector: string, speak: () => Promise<void>, say: (words: string) => string): void {
   cy.get(selector).should("be.visible");
   cy.document().then(async (doc) => {
     const before = await settledProblems(selector, doc);
     await speak();
     const problems = newProblems(before, await settledProblems(selector, doc));
     const root = doc.querySelector(selector);
-    expect(root === null ? ["the screen itself"] : unspoken(root), `what ${selector} still says in English`).to.deep.eq([]);
+    expect(root === null ? ["the screen itself"] : unspoken(root, say), `what ${selector} still says in English`).to.deep.eq([]);
     expect(problems.join("\n"), `what ${selector} has no room for`).to.eq("");
   });
+}
+
+/** `expectRoomIn` for the stretched language. */
+export function expectRoomInStretched(selector: string, speak: () => Promise<void>): void {
+  expectRoomIn(selector, speak, stretch);
 }

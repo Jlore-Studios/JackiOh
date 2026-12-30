@@ -28,8 +28,8 @@ import {
 import { navigate, paths } from "./navigate.ts";
 import { languageOfCountry } from "../i18n/offerTable.ts";
 
-/** The game's languages as they will be once Portuguese is on too. */
-const WITH_SPANISH_AND_PORTUGUESE: readonly Locale[] = ["en", "zh-CN", "es", "pt-BR"];
+/** The game's languages were Portuguese hidden. */
+const WITHOUT_PORTUGUESE: readonly Locale[] = ["en", "zh-CN", "es"];
 
 function browser(...languages: string[]): void {
   vi.spyOn(window.navigator, "languages", "get").mockReturnValue(languages);
@@ -96,7 +96,7 @@ describe("R9600000 the steps before the country", () => {
   it("R9600000 a Spanish browser opens in Spanish with no country request", async () => {
     const server = from("ES");
     browser("es-ES", "en");
-    expect(bestLocale(window.navigator.languages, WITH_SPANISH_AND_PORTUGUESE)).toBe("es");
+    expect(bestLocale(window.navigator.languages)).toBe("es");
     await act(() => initLocale());
     expect(getLocale()).toBe("es");
     await ask();
@@ -125,17 +125,17 @@ describe("R9600000 the steps before the country", () => {
 });
 
 describe("R9600000 the country's offer", () => {
-  it("R9600000 an English browser in Brazil is offered Portuguese once it is on, and nothing while it is hidden", async () => {
+  it("R9600000 an English browser in Brazil is offered Portuguese, and nothing where it is hidden", async () => {
     const server = from("BR");
     const tag = offered();
     await act(() => initLocale());
-    await ask();
+    await ask(WITHOUT_PORTUGUESE);
     expect(server.to("GET", COUNTRY_PATH)).toHaveLength(1);
     expect(tag()).toBeNull();
 
     resetLanguageOfferForTests();
     const next = offered();
-    await ask(WITH_SPANISH_AND_PORTUGUESE);
+    await ask();
     await waitFor(() => {
       expect(next()).toBe("pt-BR");
     });
@@ -160,7 +160,7 @@ describe("R9600000 the country's offer", () => {
       resetLanguageOfferForTests();
       const server = from(country);
       const tag = offered();
-      await ask(WITH_SPANISH_AND_PORTUGUESE);
+      await ask();
       expect(server.calls, String(country)).toHaveLength(1);
       expect(tag(), String(country)).toBeNull();
     }

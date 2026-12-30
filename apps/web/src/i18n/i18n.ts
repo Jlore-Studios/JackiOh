@@ -60,7 +60,7 @@ export const LOCALES = {
     matches: ["zh"],
   },
   es: { name: "Español", short: "ES", load: fromData("es"), day: { dateStyle: "medium" }, matches: ["es"] },
-  "pt-BR": { name: "Português (Brasil)", short: "PT", load: fromData("pt-BR"), day: { dateStyle: "medium" }, matches: ["pt"], hidden: true },
+  "pt-BR": { name: "Português (Brasil)", short: "PT", load: fromData("pt-BR"), day: { dateStyle: "medium" }, matches: ["pt"] },
   id: { name: "Bahasa Indonesia", short: "ID", load: fromData("id"), day: { dateStyle: "medium" }, matches: ["id", "in"], hidden: true },
   "zh-TW": {
     name: "繁體中文",

@@ -1035,7 +1035,6 @@ sentences:
   "Raise a card to its Radiant form. In hand or deck: cost unchanged, stats and text swap to the radiant form.": "Eleve uma carta à forma Radiante. Na mão ou no deck: o custo não muda, e os atributos e o texto viram os da forma Radiante."
   "Cry: Rotate every card on the field one step left or right. Cards crossing to your opponent's side are Bounced and cost (0). Overload ({mana}).": "Grito de Guerra: Gire todas as cartas em campo um passo à esquerda ou à direita. As que passarem para o lado do oponente são devolvidas e custam (0). Sobrecarga ({mana})."
   "Start of turn: Choose twice: Nothing, exile your deck's bottom card, lose {loss} Health or a Spikey Pillow.\nAfter {downsides|downside|downsides}, make your hand Radiant.": "No início do turno: Escolha duas vezes: Nada, exile sua última carta do deck, perca {loss} de Vida ou um Travesseiro Espinhoso.\nDepois de {downsides|desvantagem|desvantagens}, deixe sua mão Radiante."
-  "Brittle 3, Rush\nWhile this is in your hand: When a non-Token Unit dies, gain {multiple|time|times} its Attack and Health.\nMay attack Units repeatedly.": "Quebradiço 3, Rapidez\nNa sua mão: Quando uma Unidade que não seja Ficha morrer, ganhe {multiple|vez|vezes} o Ataque e a Vida dela.\nPode atacar Unidades várias vezes."
   "Rush\nDamage applies Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter.": "Rapidez\nO dano aplica Toxina.\nAo receber dano: +1 Marcador de Praga.\nNo início do turno: +{mana} de mana por Marcador de Praga."
   "Tradable, Spell Damage +1, Indestructible\nCry: Discard {discards|random card|random cards}.\nActivate: Your plays this turn become Books of Flame.": "Negociável, Dano Mágico +1, Indestrutível\nGrito de Guerra: Descarte {discards|carta aleatória|cartas aleatórias}.\nAtivar: O que você jogar neste turno vira Livro da Chama."
   "Indestructible\nCry: Discard your hand and exile your deck.\nAura: Your deck and graveyard have Flashback. +{mana} mana per turn.": "Indestrutível\nGrito de Guerra: Descarte sua mão e exile seu deck.\nAura: Seu deck e cemitério têm Recapitular. +{mana} de mana por turno."
@@ -1086,8 +1085,6 @@ sentences:
   "Tradable\nCry: Allure a random enemy Acclaimed Unit. With none, summon one for your opponent, Frozen, and Allure it.": "Negociável\nGrito de Guerra: Seduza uma Unidade Aclamada inimiga aleatória. Se não houver, evoque uma para seu oponente, Congelada, e seduza-a."
   "Tradable, Overload ({overload})\nAdd a Core, Secure, Unsecure or Wild System to your hand, your choice. It costs ({setCost}).": "Negociável, Sobrecarga ({overload})\nAdicione à sua mão um Sistema Básico, Seguro, Inseguro ou Selvagem, à sua escolha. Ele custa ({setCost})."
   "Cry: For the rest of your turn, an AI helps you make the Pareto Optimal plays.\nDeath: Shuffle in a Radiant IN33DH3 Prime.": "Grito de Guerra: Pelo resto do seu turno, uma IA ajuda você a fazer as jogadas ótimas de Pareto.\nÚltimo Suspiro: Embaralhe um IN33DH3 Primordial Radiante."
-  "Indestructible\nCry: Overload ({mana}).\nAura: Your first travel a turn is free.\nActivate 4: Pay (1) to travel one node of your 20.": "Indestrutível\nGrito de Guerra: Sobrecarga ({mana}).\nAura: Sua primeira viagem no turno é grátis.\nAtivar 4: Pague (1) para viajar um dos seus 20 nós."
-  "Indestructible\nCry: Overload ({mana}).\nAura: First 2 travels a turn are free.\nActivate 4: Pay (1) to travel one node of your 20.": "Indestrutível\nGrito de Guerra: Sobrecarga ({mana}).\nAura: As primeiras 2 viagens no turno são grátis.\nAtivar 4: Pague (1) para viajar um dos seus 20 nós."
   "Gain {mana} mana. Inflation: your hand and deck each {chance}% chance to cost (1) more.\nEnd of turn: Return this, +5% Inflation.": "Ganhe {mana} de mana. Inflação: cada carta na mão e no deck tem {chance}% de chance de custar (1) a mais.\nNo fim do turno: Devolva esta carta, +5% de Inflação."
   "Lucky 1\nGain {mana} mana. Inflation: your hand and deck each {chance}% chance to cost (1) more.\nEnd of turn: Radiant return, +5%.": "Sorte 1\nGanhe {mana} de mana. Inflação: cada carta na mão e no deck tem {chance}% de chance de custar (1) a mais.\nNo fim do turno: Volta Radiante, +5%."
   "Roll a d100. On 67, replace your hand with every Terminus card at (0).\nEnd of turn: Return to hand.\nEmbiggened (+1): Also gains Lucky +1 for good.": "Role um d100. Com 67, troque sua mão por todas as cartas de Término a (0).\nNo fim do turno: Volta à mão.\nAmpliada (+1): Também ganha Sorte +1 para sempre."
@@ -1103,8 +1100,6 @@ sentences:
   "Taunt, Divine Shield, Armor 6\nCry: Summon a Radiant Chosen by the Sun to the left and a Radiant Chosen by the Moon to the right.": "Provocar, Escudo Divino, Armadura 6\nGrito de Guerra: Evoque um Escolhido pelo Sol Radiante à esquerda e um Escolhido pela Lua Radiante à direita."
   "Tribute 1, Armor 4\nCry: Chain enemy Units: a hit is dealt again, split among them. Or chain yours to split a hit.": "Tributo 1, Armadura 4\nGrito de Guerra: Acorrente as Unidades inimigas: um golpe é causado de novo, dividido entre elas. Ou acorrente as suas para dividir um golpe."
   "Tribute 1, Armor 8\nCry: Chain enemy Units: a hit is dealt again, split among them. Or chain yours to split a hit.": "Tributo 1, Armadura 8\nGrito de Guerra: Acorrente as Unidades inimigas: um golpe é causado de novo, dividido entre elas. Ou acorrente as suas para dividir um golpe."
-  "Shuffle {copy|copy|copies} of a non-fused card in your hand or field into your deck, as printed.\nEmbiggened (+1): {copy2|copy|copies}.": "Embaralhe no seu deck {copy|cópia|cópias} de uma carta não fundida na sua mão ou campo, como impressa.\nAmpliada (+1): {copy2|cópia|cópias}."
-  "Shuffle {copy|copy|copies} of a non-fused card in your hand or field into your deck, as printed, then Buff them.\nEmbiggened (+1): {copy2}.": "Embaralhe no seu deck {copy|cópia|cópias} de uma carta não fundida na sua mão ou campo, como impressa, e fortaleça-as.\nAmpliada (+1): {copy2}."
   "Set: Secretly choose a card in their hand.\nReveals if they play it before the other cards you saw: Steal it. Otherwise, Tribute this.": "Ao ser colocada: Escolha em segredo uma carta na mão do oponente.\nRevela-se se ele a jogar antes das outras que você viu: Roube-a. Senão, ofereça esta em Tributo."
   "Disenchant\nGive a Unit Immutable, Immune to Spells and Armor {armor}.\nDisenchanted: cast this on a random deck Unit.": "Desencantar\nConceda Imutável, Imunidade a feitiços e Armadura {armor} a uma Unidade.\nAo ser desencantada: lance-a numa Unidade aleatória do deck."
   "Disenchant\nGive a Unit Immutable, Immune to Spells, Armor {armor} and Evasive.\nDisenchanted: cast this on a random deck Unit.": "Desencantar\nConceda Imutável, Imunidade a feitiços, Armadura {armor} e Evasão a uma Unidade.\nAo ser desencantada: lance-a numa Unidade aleatória do deck."
@@ -1199,8 +1194,6 @@ sentences:
   "Rush, Frenzy\nAfter this attacks, its Death summons a Minion more and it gains Lucky +{lucky}.\nDeath: Summon {units|random Radiant Minion|random Radiant Minions}.": "Rapidez, Desenfreio\nDepois que esta carta atacar, ela ganha Sorte +{lucky} e evoca mais um Lacaio ao morrer.\nÚltimo Suspiro: Evoque {units|Lacaio Radiante aleatório|Lacaios Radiantes aleatórios}."
   "One at random: free Heroic; 2 free Disciples; Items; Breaking Point, Krul; free Radiant Consumables; (5)+ cast; a quest; Crit chaos; or Call to Chaos.": "Um ao acaso: Heroica grátis; 2 Discípulos grátis; Itens; Ponto de Ruptura, Krul; Consumíveis Radiantes grátis; carta de (5)+; uma missão; Crítico com Caos; ou Chamado do Caos."
   "3 at random: free Heroic; 2 free Disciples; Items; Breaking Point, Krul; free Radiant Consumables; (5)+ cast; a quest; Crit chaos; or Call to Chaos.": "3 ao acaso: Heroica grátis; 2 Discípulos grátis; Itens; Ponto de Ruptura, Krul; Consumíveis Radiantes grátis; carta de (5)+; uma missão; Crítico com Caos; ou Chamado do Caos."
-  "Brittle 2\nCry: Summon a Contraption on each side, +1 Durability.\nAura: Your Units and Field Spells play as Scout Traps with Stack and Flexible.": "Quebradiço 2\nGrito de Guerra: Evoque uma Geringonça de cada lado, +1 de Durabilidade.\nAura: Suas Unidades e Feitiços de Campo são jogados como Armadilha Batedora com Empilhar e Flexível."
-  "Brittle 2\nCry: 2 Radiant Contraptions.\nAura: Your Units and Field Spells play as Radiant Scout Traps, Stack, Flexible.\nActivate: Tribute this.": "Quebradiço 2\nGrito de Guerra: 2 Geringonças Radiantes.\nAura: Suas Unidades e Feitiços de Campo são Armadilha Batedora Radiante, Empilhar, Flexível.\nAtivar: Ofereça esta carta em Tributo."
   "Aura: Not critting deals you {damage} damage, +{ramp} each time. Units: Crit +{crit}.\nActivate: Tribute this.\nQuest: {streak|Crit|Crits} in a row.\nReward: Crit 100.": "Aura: Sem Crítico, receba {damage} de dano, +{ramp} a cada vez. Unidades: Crítico +{crit}.\nAtivar: Ofereça em Tributo.\nMissão: {streak|Crítico|Críticos} seguidos.\nRecompensa: Crítico 100."
   "Aura: Not critting deals you {damage} damage, +{ramp} each time. Units: Crit +{crit}, Lucky +{lucky}.\nActivate: Tribute this.\nQuest: {streak|Crit|Crits} in a row.\nReward: Crit 100.": "Aura: Sem Crítico, receba {damage} de dano, +{ramp} a cada vez. Unidades: Crítico +{crit}, Sorte +{lucky}.\nAtivar: Ofereça em Tributo.\nMissão: {streak|Crítico|Críticos} seguidos.\nRecompensa: Crítico 100."
   "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 12 cards.\nReward: Activate: Disenchant theirs.": "Aura: Desencante a carta mais à esquerda da sua mão 5 vezes por turno, com efeito pelo tipo.\nMissão: Desencante 12 cartas.\nRecompensa: Ativar: Desencante a do oponente."
@@ -1225,14 +1218,21 @@ sentences:
   "Reveals when your Unit would die on their turn: Bounce it and make it Radiant. With Ranged, it can attack once from hand; then it's resummoned.": "Revela-se quando sua Unidade for morrer no turno do oponente: Devolva-a e deixe-a Radiante. Com À distância, ela pode atacar uma vez da mão; depois é evocada de novo."
   "Cry: Place {smokes|Smoke|Smokes} on either side.\nAura: Yours give your Units Frenzy.\nEnd of turn: Each of theirs Burns {burn} its lane, else hero.": "Grito de Guerra: Coloque {smokes|Fumaça|Fumaças} em qualquer lado.\nAura: As suas dão Desenfreio às suas Unidades.\nNo fim do turno: As do oponente aplicam Queimadura {burn} na rota, senão ao herói."
   "Ranged; hits apply Toxic.\nHeroic: Mercy Is Not Forgiveness, Caressing Moonlight, Twilight Trill or Gentle but Cruel.\nMighty at {instances} hits dealt.": "À distância; o dano aplica Toxina.\nHeroico: Misericórdia Não É Perdão, Luar Carinhoso, Trinado do Crepúsculo ou Gentil mas Cruel.\nPoderosa com {instances} danos causados."
-  "Pierce\nDisciple of Jafka.\nDamage applies Toxic.\nCry: Spend 0 to {most} mana: 1, 2, 4, 7, 11 or 16 damage, split among enemy Units.": "Perfurar\nDiscípulo de Jafka.\nO dano aplica Toxina.\nGrito de Guerra: Gaste de 0 a {most} de mana: 1, 2, 4, 7, 11 ou 16 de dano, dividido entre as Unidades inimigas."
-  "Pierce\nDisciple of Jafka.\nDamage applies Toxic.\nCry: Spend 0 to {most} mana: 2, 4, 8, 14, 22 or 32 damage, split among enemy Units.": "Perfurar\nDiscípulo de Jafka.\nO dano aplica Toxina.\nGrito de Guerra: Gaste de 0 a {most} de mana: 2, 4, 8, 14, 22 ou 32 de dano, dividido entre as Unidades inimigas."
   "Flip a coin. Heads: Cash out, or flip for a better prize. Tails: Lose it all.\n6+ heads: Exile this. Else, end of turn: Return to hand.": "Jogue uma moeda. Cara: Resgate, ou jogue de novo por um prêmio melhor. Coroa: Perca tudo.\n6+ caras: Exile esta carta. Senão, no fim do turno: Volta à mão."
   "Lucky 1\nFlip a coin. Heads: Cash out, or flip for a better prize. Tails: Lose it all.\n6+ heads: Exile this. Else, end of turn: Return to hand.": "Sorte 1\nJogue uma moeda. Cara: Resgate, ou jogue de novo por um prêmio melhor. Coroa: Perca tudo.\n6+ caras: Exile esta carta. Senão, no fim do turno: Volta à mão."
   "Immune to Spells\nStart of turn: Get a random Radiant Infinite Assault card, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two.": "Imunidade a feitiços\nNo início do turno: Ganhe uma carta Radiante de Ataque Infinito ao acaso, a ({setCost}).\nÚltimo Suspiro: Evoque O Gerador Primordial, Iteração Dois."
   "Immune to Spells\nStart of turn: Get {cards|random Radiant Infinite Assault card|random Radiant Infinite Assault cards}, costing ({setCost}).\nDeath: Summon a Radiant Iteration Two.": "Imunidade a feitiços\nNo início do turno: Ganhe {cards|carta Radiante|cartas Radiantes} de Ataque Infinito ao acaso, a ({setCost}).\nÚltimo Suspiro: Evoque uma Iteração Dois Radiante."
   "Tradable, Indestructible, Crater\nLock new permanents' zones.\nAura: Over {locks} Locks, your Units in Attack Position are Indestructible.": "Negociável, Indestrutível, Cratera\nBloqueie as zonas de novos permanentes.\nAura: Com mais de {locks} Bloqueios, suas Unidades em Posição de ataque são Indestrutíveis."
   "Tradable, Indestructible, Crater\nLock their plays' zones.\nAura: Over {locks} Locks, your Units in Attack Position are Indestructible.": "Negociável, Indestrutível, Cratera\nBloqueie as zonas do que o oponente jogar.\nAura: Com mais de {locks} Bloqueios, suas Unidades em Posição de ataque são Indestrutíveis."
+  "Indestructible\nAura: Your first travel a turn is free.\nActivate 3: Pay (1) to travel one node of your 20.": "Indestrutível\nAura: Sua primeira viagem no turno é grátis.\nAtivar 3: Pague (1) para viajar um dos seus 20 pontos."
+  "Indestructible\nAura: First 2 travels a turn are free.\nActivate 3: Pay (1) to travel one node of your 20.": "Indestrutível\nAura: As primeiras 2 viagens no turno são grátis.\nAtivar 3: Pague (1) para viajar um dos seus 20 pontos."
+  "Shuffle {copy|copy|copies} of a card in your hand or field into your deck, then Buff them.\nEmbiggened (+1): {copy2}.": "Embaralhe no seu deck {copy|cópia|cópias} de uma carta na sua mão ou campo e fortaleça-as.\nAmpliada (+1): {copy2}."
+  "Cry: Summon a Contraption on each side, +1 Durability.\nAura: You may play your Units and Field Spells as Scout Traps with Stack and Flexible.": "Grito de Guerra: Evoque uma Geringonça de cada lado, +1 de Durabilidade.\nAura: Você pode jogar suas Unidades e Feitiços de Campo como Armadilha Batedora com Empilhar e Flexível."
+  "Cry: 2 Radiant Contraptions.\nAura: You may play your Units and Field Spells as Radiant Scout Traps, Stack, Flexible.\nActivate: Tribute this.": "Grito de Guerra: 2 Geringonças Radiantes.\nAura: Você pode jogar suas Unidades e Feitiços de Campo como Armadilha Batedora Radiante, Empilhar, Flexível.\nAtivar: Ofereça esta carta em Tributo."
+  "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 1, 3, 6 or 10 damage, split among enemy Units.": "Perfurar\nDiscípulo de Jafka.\nO dano aplica Queimadura.\nGrito de Guerra: Gaste de 0 a {most} de mana: 1, 3, 6 ou 10 de dano, dividido entre as Unidades inimigas."
+  "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 2, 6, 12 or 20 damage, split among enemy Units.": "Perfurar\nDiscípulo de Jafka.\nO dano aplica Queimadura.\nGrito de Guerra: Gaste de 0 a {most} de mana: 2, 6, 12 ou 20 de dano, dividido entre as Unidades inimigas."
+  "Durability 2\nActivate: Discover a ({spellCost}) Cost Spell and fuse it into a Scout Mine or Scout Trap, which casts it on reveal.": "Durabilidade 2\nAtivar: Descubra um Feitiço de custo ({spellCost}) e funda-o em uma Mina Batedora ou Armadilha Batedora, que o lança ao se revelar."
+  "Durability 2\nActivate: Discover a Radiant ({spellCost}) Cost Spell. Fuse it into a Radiant Scout Mine or Scout Trap, which casts it on reveal.": "Durabilidade 2\nAtivar: Descubra um Feitiço Radiante de custo ({spellCost}). Funda-o em uma Mina Batedora ou Armadilha Batedora Radiante, que o lança ao se revelar."
 cards:
   core-001:
     from: "7f8c1af4-e93097b5"
@@ -1706,10 +1706,10 @@ cards:
     base: "Destrua todos os permanentes."
     radiant: "Escolha Um: Destrua todos os permanentes inimigos ou todos os permanentes."
   core-089:
-    from: "1f5db1f0-2bf035e6"
+    from: "1f5db1f0-fa0964dc"
     name: "Devorador de Cadáveres"
-    base: "Quebradiço 1, Rapidez\nEnquanto esta carta estiver na sua mão: Quando uma Unidade que não seja Ficha morrer, ganhe o Ataque e a Vida dela.\nDepois que esta carta atacar uma Unidade, ela pode atacar de novo."
-    radiant: "Quebradiço 3, Rapidez\nEnquanto esta carta estiver na sua mão: Quando uma Unidade que não seja Ficha morrer, ganhe {multiple|vez|vezes} o Ataque e a Vida dela.\nDepois que esta carta atacar uma Unidade, ela pode atacar de novo."
+    base: "Rapidez\nEnquanto esta carta estiver na sua mão: Quando uma Unidade aliada morrer, ganhe o Ataque e a Vida dela."
+    radiant: "Rapidez, Desenfreio\nEnquanto esta carta estiver na sua mão: Quando uma Unidade aliada morrer, ganhe {multiple|vez|vezes} o Ataque e a Vida dela."
   core-090:
     from: "ddec16dd-078b7119"
     name: "Injeção de Supervírus"
@@ -1729,7 +1729,7 @@ cards:
       "+{mana} mana per Plague Counter": "+{mana} de mana por Marcador de Praga"
   core-092:
     from: "3220d063-d04b13b3"
-    name: "Tarado por Felinors"
+    name: "Fissurado em Felinors"
     base: "Empilhar\nTambém tem os atributos de todos os seus Felinors, incluindo os que estão sob Empilhar."
     radiant: "Empilhar\nTambém tem {felinorTimes|vez|vezes} os atributos de todos os seus Felinors, incluindo os que estão sob Empilhar."
   core-093:
@@ -2040,7 +2040,7 @@ cards:
     from: "aeacf120-5b2d085c"
     name: "Bomba Nuclear da Praga"
     base: "Destrua todas as Unidades. Ganhe {mana} de mana para cada Marcador de Praga que estava nelas."
-    radiant: "Destrua todas as Unidades. Ganhe {mana} de mana para cada Marcador de Praga que estava nelas. Depois, evoque cada uma que tinha um do cemitério do dono, sob seu controle."
+    radiant: "Destrua todas as Unidades. Ganhe {mana} de mana para cada Marcador de Praga que estava nelas. Depois, evoque sob seu controle, do cemitério do dono, cada Unidade que tinha um desses marcadores."
     previews:
       "for each Plague Counter that was on them": "para cada Marcador de Praga que estava nelas"
   classic-044:
@@ -2147,8 +2147,8 @@ cards:
   classic-063:
     from: "a79ebc2b-bcdacc55"
     name: "Pulverização"
-    base: "No início do turno: Revele. Coloque {tokens|Marcador de Praga|Marcadores de Praga} em cada permanente. Compre {draw}."
-    radiant: "No início do turno: Revele. Coloque {tokens|Marcador de Praga|Marcadores de Praga} em cada permanente. Compre {draw}."
+    base: "No início do turno: Revele esta carta. Coloque {tokens|Marcador de Praga|Marcadores de Praga} em cada permanente. Compre {draw}."
+    radiant: "No início do turno: Revele esta carta. Coloque {tokens|Marcador de Praga|Marcadores de Praga} em cada permanente. Compre {draw}."
   classic-064:
     from: "ecf72242-09393e17"
     name: "Reciclador do Malzahar"
@@ -2176,7 +2176,7 @@ cards:
     radiant: "Aura: Seu oponente não pode jogar cartas de custo ({threshold})+."
   classic-069:
     from: "f39d6799-7cc14d35"
-    name: "Investidor da Praga"
+    name: "Atacante da Praga"
     base: "Investida\nTem Iniciativa enquanto tiver um Marcador de Praga.\nTem +{attack} de Ataque para cada Marcador de Praga nela."
     radiant: "Investida\nTem Iniciativa enquanto tiver um Marcador de Praga.\nTem +{attack} de Ataque para cada Marcador de Praga nela."
   classic-070:
@@ -2270,8 +2270,8 @@ cards:
   classic-088:
     from: "2df8307e-63abdcab"
     name: "Esquadrão Sifão"
-    base: "No início do turno: Revele.\nAura: As Unidades inimigas têm −X de Ataque, em que X é {multiplier}× o número delas.\nQuando seu oponente não tiver Unidades, ofereça esta carta em Tributo."
-    radiant: "No início do turno: Revele.\nAura: As Unidades inimigas têm 0 de Ataque.\nQuando seu oponente não tiver Unidades, ofereça esta carta em Tributo."
+    base: "No início do turno: Revele esta carta.\nAura: As Unidades inimigas têm −X de Ataque, em que X é {multiplier}× o número delas.\nQuando seu oponente não tiver Unidades, ofereça esta carta em Tributo."
+    radiant: "No início do turno: Revele esta carta.\nAura: As Unidades inimigas têm 0 de Ataque.\nQuando seu oponente não tiver Unidades, ofereça esta carta em Tributo."
     previews:
       "−X Attack": "−X de Ataque"
   classic-089:
@@ -2282,8 +2282,8 @@ cards:
   classic-090:
     from: "0ae3ff5e-6e73de1b"
     name: "Até o Pescoço"
-    base: "Indestrutível\nGrito de Guerra: Sobrecarga ({mana}).\nCada missão que você conclui oferece recompensas; a recompensa que você escolher define sua próxima missão."
-    radiant: "Indestrutível\nGrito de Guerra: Sobrecarga ({mana}).\nCada missão que você conclui dá todas as recompensas que oferece, e você segue todos os caminhos."
+    base: "Indestrutível\nCada missão que você conclui oferece recompensas; a recompensa que você escolher define sua próxima missão."
+    radiant: "Indestrutível\nCada missão que você conclui dá todas as recompensas que oferece, e você segue todos os caminhos."
   classic-t-glitch:
     from: "4b2aa7e8-6a00f6a5"
     name: "Glitch"
@@ -2294,7 +2294,7 @@ cards:
     radiant: "Cratera\nRevela-se quando uma Unidade inimiga ataca seu herói: Exile todas as Unidades inimigas."
   classicplus-002:
     from: "d7e5bf37-05978710"
-    name: "Cogumelo Tosador"
+    name: "Cogumelo Noivo"
     base: "Revela-se quando uma Unidade inimiga ataca seu herói: Preencha seu tabuleiro com Unidades Felinors aleatórias. Conceda Provocar a elas."
     radiant: "Revela-se quando uma Unidade inimiga ataca seu herói: Preencha seu tabuleiro com Unidades Felinors Radiantes aleatórias. Conceda Provocar a elas."
   classicplus-003:
@@ -2306,7 +2306,7 @@ cards:
       "for each Plague Counter on this": "para cada Marcador de Praga nesta carta"
   classicplus-004:
     from: "874975d1-19edeb71"
-    name: "Juhan, o Maior Taco"
+    name: "Juhan, o Maior Morcego"
     base: "Empilhar\nQuando esta carta é jogada sobre uma pilha, as cartas embaixo dela viram cópias desta carta."
     radiant: "Empilhar, Iniciativa\nQuando esta carta é jogada sobre uma pilha, as cartas embaixo dela viram cópias desta carta."
   classicplus-005:
@@ -2356,7 +2356,7 @@ cards:
     radiant: "Destrua uma Unidade. Restaure a vida do seu herói num valor igual à Vida dela."
   classicplus-012-2:
     from: "b06c27a5-2ce12fdd"
-    name: "Furúnculo da Morte"
+    name: "Fervura da Morte"
     base: "Cause {amount} de dano a um inimigo ou restaure {amount} de vida de um aliado."
     radiant: "Cause {amount} de dano a um inimigo ou restaure {amount} de vida de um aliado."
   classicplus-012-3:
@@ -2366,7 +2366,7 @@ cards:
     radiant: "Roube uma Unidade aleatória do deck do seu oponente e coloque-a na sua mão. Ela custa ({setCost}) e fica Radiante."
   classicplus-012-4:
     from: "04d03165-97836aad"
-    name: "Spray de Pólvora"
+    name: "Spray de Farinha"
     base: "Cause {damage} de dano a todos os inimigos."
     radiant: "Cause {damage} de dano a todos os inimigos."
   classicplus-012-5:
@@ -2525,8 +2525,8 @@ cards:
   classicplus-032-1:
     from: "26c0a538-55b4303c"
     name: "Executar"
-    base: "Destrua uma Unidade danificada."
-    radiant: "Destrua todas as Unidades inimigas danificadas."
+    base: "Destrua uma Unidade ferida."
+    radiant: "Destrua todas as Unidades inimigas feridas."
   classicplus-032-2:
     from: "730b3ee7-1411dd9c"
     name: "Briga"
@@ -2554,8 +2554,8 @@ cards:
   classicplus-035:
     from: "769c309d-b2489c5e"
     name: "Rollback"
-    base: "Negociável\nEscolha 1, 2 ou 3. Volte o tabuleiro ao que era há essa quantidade de turnos."
-    radiant: "Negociável\nEscolha 1, 2 ou 3, e o seu lado, o lado do seu oponente ou os dois. Volte essa parte do tabuleiro ao que era há essa quantidade de turnos."
+    base: "Negociável\nEscolha 1, 2 ou 3. Faça o tabuleiro voltar ao que era há essa quantidade de turnos."
+    radiant: "Negociável\nEscolha 1, 2 ou 3, e o seu lado, o lado do seu oponente ou os dois. Faça essa parte do tabuleiro voltar ao que era há essa quantidade de turnos."
   classicplus-036:
     from: "4c2dbc4c-64ebb26f"
     name: "Conjurar Ossos"
@@ -2943,8 +2943,8 @@ cards:
   meditative-008:
     from: "fa292e26-3f76e894"
     name: "Alcançar o Cume"
-    base: "Custa (nível de Ascensão). Ganhe o efeito desse nível e depois ele sobe 1.\nNo fim do turno: Devolva esta carta à mão.\nAscensão 0: Restaure {heal} de vida do seu herói.\nAscensão 1: Cause {damage} de dano.\nAscensão 2: Compre {draw}.\nAscensão 3: Seu oponente descarta {discards|carta aleatória|cartas aleatórias}.\nAscensão 4: Exile {exiles|permanente inimigo aleatório|permanentes inimigos aleatórios}.\nAscensão 5: Adicione {adds|carta Radiante aleatória|cartas Radiantes aleatórias} à sua mão. Elas custam (0).\nAscensão 6: Tente alcançar as estrelas.\nAscensão 7: E quando elas estiverem perto...\nAscensão 8: Force ainda mais.\nAscensão 9: E talvez você...\nAscensão 10: Vença a partida."
-    radiant: "Custa (nível de Ascensão - 1), nunca menos de (0). Ganhe o efeito desse nível e depois ele sobe 1.\nNo fim do turno: Devolva esta carta à mão.\nAscensão 0: Restaure {heal} de vida do seu herói.\nAscensão 1: Cause {damage} de dano.\nAscensão 2: Compre {draw}.\nAscensão 3: Seu oponente descarta {discards|carta aleatória|cartas aleatórias}.\nAscensão 4: Exile {exiles|permanente inimigo aleatório|permanentes inimigos aleatórios}.\nAscensão 5: Adicione {adds|carta Radiante aleatória|cartas Radiantes aleatórias} à sua mão. Elas custam (0).\nAscensão 6: Tente alcançar as estrelas.\nAscensão 7: E quando elas estiverem perto...\nAscensão 8: Force ainda mais.\nAscensão 9: E talvez você...\nAscensão 10: Vença a partida."
+    base: "Custa (nível de Ascensão). Ganhe o efeito desse nível. Depois, o nível sobe 1.\nNo fim do turno: Devolva esta carta à mão.\nAscensão 0: Restaure {heal} de vida do seu herói.\nAscensão 1: Cause {damage} de dano.\nAscensão 2: Compre {draw}.\nAscensão 3: Seu oponente descarta {discards|carta aleatória|cartas aleatórias}.\nAscensão 4: Exile {exiles|permanente inimigo aleatório|permanentes inimigos aleatórios}.\nAscensão 5: Adicione {adds|carta Radiante aleatória|cartas Radiantes aleatórias} à sua mão. Elas custam (0).\nAscensão 6: Tente alcançar as estrelas.\nAscensão 7: E quando elas estiverem perto...\nAscensão 8: Force ainda mais.\nAscensão 9: E talvez você...\nAscensão 10: Vença a partida."
+    radiant: "Custa (nível de Ascensão - 1), nunca menos de (0). Ganhe o efeito desse nível. Depois, o nível sobe 1.\nNo fim do turno: Devolva esta carta à mão.\nAscensão 0: Restaure {heal} de vida do seu herói.\nAscensão 1: Cause {damage} de dano.\nAscensão 2: Compre {draw}.\nAscensão 3: Seu oponente descarta {discards|carta aleatória|cartas aleatórias}.\nAscensão 4: Exile {exiles|permanente inimigo aleatório|permanentes inimigos aleatórios}.\nAscensão 5: Adicione {adds|carta Radiante aleatória|cartas Radiantes aleatórias} à sua mão. Elas custam (0).\nAscensão 6: Tente alcançar as estrelas.\nAscensão 7: E quando elas estiverem perto...\nAscensão 8: Force ainda mais.\nAscensão 9: E talvez você...\nAscensão 10: Vença a partida."
     previews:
       "Ascent level": "nível de Ascensão"
   meditative-009:
@@ -3042,8 +3042,8 @@ cards:
   meditative-025:
     from: "52b3b5c2-c7e50611"
     name: "Felinor Branco de Olhos Azuis"
-    base: "Tributo 2\nImune a perseguição baseada em marcador de tribo."
-    radiant: "Tributo 2, Imutável\nImune a perseguição baseada em marcador de tribo."
+    base: "Tributo 2\nImune a perseguição baseada em tribo."
+    radiant: "Tributo 2, Imutável\nImune a perseguição baseada em tribo."
   meditative-026:
     from: "531d5259-6d60aecf"
     name: "Destino Alternativo"
@@ -3081,7 +3081,7 @@ cards:
     radiant: "Lançado ao ser comprado: Restaure {heal} de vida do seu herói."
   meditative-031:
     from: "cb97dd69-6675f526"
-    name: "O Maestro do Trem"
+    name: "O Condutor do Trem"
     base: "Destreza\nGrito de Guerra: Compre todas as cartas Criadas no seu deck."
     radiant: "Destreza\nGrito de Guerra: Embaralhe uma carta Primordial aleatória no seu deck. Depois, compre todas as cartas Criadas no seu deck."
   meditative-032:
@@ -3102,8 +3102,8 @@ cards:
   meditative-035:
     from: "31852c5b-95440d01"
     name: "RCTA (China)"
-    base: "Conceda a um permanente que não seja China o marcador China e +{stats}/+{stats}. Fortaleça-o {times|vez|vezes}."
-    radiant: "Conceda a um permanente que não seja China o marcador China e +{stats}/+{stats}. Fortaleça-o {times|vez|vezes}."
+    base: "Conceda a um permanente que não seja China a tribo China e +{stats}/+{stats}. Fortaleça-o {times|vez|vezes}."
+    radiant: "Conceda a um permanente que não seja China a tribo China e +{stats}/+{stats}. Fortaleça-o {times|vez|vezes}."
   meditative-036:
     from: "ec0d949a-ce737874"
     name: "Peptídeos da China"
@@ -3198,10 +3198,10 @@ cards:
     base: "Adicione uma carta KY aleatória, uma carta China aleatória e um Livro aleatório à sua mão.\nAmpliada (+1): Eles custam ({setCost})."
     radiant: "Adicione uma carta KY Radiante aleatória, uma carta China Radiante aleatória e um Livro Radiante aleatório à sua mão.\nAmpliada (+1): Eles custam ({setCost})."
   meditative-047:
-    from: "a6a20dba-b0c6629f"
+    from: "a6a20dba-677d611e"
     name: "饕餮"
-    base: "Ativar: Funda uma Unidade inimiga aleatória nesta carta e depois congele esta carta agora e no início do seu próximo turno. Tem um turno extra de recarga."
-    radiant: "Ativar: Funda uma Unidade inimiga aleatória nesta carta."
+    base: "Ataque Alternativo: Funda uma Unidade inimiga aleatória nesta carta."
+    radiant: "Ataque Alternativo: Funda uma Unidade inimiga nesta carta."
   meditative-048:
     from: "103a1f01-1097ca0a"
     name: "Tranquilidade"
@@ -3238,10 +3238,10 @@ cards:
     base: "Grito de Guerra: Preencha seu tabuleiro com Unidades 1/1 aleatórias. Sobrecarga ({mana})."
     radiant: "Grito de Guerra: Preencha seu tabuleiro com Unidades 1/1 Radiantes aleatórias. Sobrecarga ({mana})."
   meditative-052:
-    from: "1d7e07d0-e320d540"
+    from: "1d7e07d0-9fe1ecd3"
     name: "Ansiedade Econômica"
-    base: "Negociável\nAura: As Unidades têm +{bonus} de Ataque enquanto atacam uma Unidade que não compartilha nenhum dos marcadores delas."
-    radiant: "Negociável\nAura: Suas Unidades têm +{bonus} de Ataque e Venenoso enquanto atacam uma Unidade que não compartilha nenhum dos marcadores delas."
+    base: "Negociável\nAura: Suas Unidades têm +{bonus} de Ataque enquanto atacam uma Unidade que não tem nenhuma tribo em comum com elas."
+    radiant: "Negociável\nAura: Suas Unidades têm +{bonus} de Ataque e Venenoso enquanto atacam uma Unidade que não tem nenhuma tribo em comum com elas."
   meditative-053:
     from: "079f6178-77d73a88"
     name: "Prestígio"
@@ -3279,8 +3279,8 @@ cards:
   meditative-059:
     from: "35d04f8d-43efc44e"
     name: "Veterano Permanente"
-    base: "Grito de Guerra: Evoque uma Unidade aleatória de custo ({cost}). Ela ganha \"Último Suspiro: Funda um Livro aleatório e uma carta aleatória gerada por IA na sua mão.\""
-    radiant: "Grito de Guerra: Evoque uma Unidade Radiante aleatória de custo ({cost}). Ela ganha \"Último Suspiro: Funda um Livro Radiante aleatório e uma carta Radiante aleatória gerada por IA na sua mão.\""
+    base: "Grito de Guerra: Evoque uma Unidade aleatória de custo ({cost}). Ela ganha \"Último Suspiro: Funda um Livro aleatório e uma carta aleatória gerada por IA e adicione o resultado à sua mão.\""
+    radiant: "Grito de Guerra: Evoque uma Unidade Radiante aleatória de custo ({cost}). Ela ganha \"Último Suspiro: Funda um Livro Radiante aleatório e uma carta Radiante aleatória gerada por IA e adicione o resultado à sua mão.\""
   meditative-060:
     from: "92b3e4ff-72dc5349"
     name: "Eschews"
@@ -3361,10 +3361,10 @@ cards:
   meditative-073:
     from: "a28ff393-ccda27fd"
     name: "Empacotador de Placas"
-    base: "Grito de Guerra: Ganhe +{per}/+{per} para cada Armadura em campo, incluindo a dos heróis."
-    radiant: "Grito de Guerra: Ganhe +{per}/+{per} para cada Armadura em campo, incluindo a dos heróis."
+    base: "Grito de Guerra: Ganhe +{per}/+{per} para cada ponto de Armadura em campo, incluindo a dos heróis."
+    radiant: "Grito de Guerra: Ganhe +{per}/+{per} para cada ponto de Armadura em campo, incluindo a dos heróis."
     previews:
-      "for each Armor on the field": "para cada Armadura em campo"
+      "for each Armor on the field": "para cada ponto de Armadura em campo"
   meditative-074:
     from: "bf196415-2635c3ba"
     name: "Gigante da Montaña"
@@ -3433,8 +3433,8 @@ cards:
   meditative-087:
     from: "7668fcd3-4e40aa79"
     name: "Tatches, o Totem"
-    base: "Não pode defender\nEnquanto esta carta estiver no seu deck: Depois que você jogar uma carta com marcador de tribo, evoque esta carta.\nNo fim do turno: Fortaleça na sua mão {cards|carta aleatória|cartas aleatórias}."
-    radiant: "Não pode defender\nEnquanto esta carta estiver no seu deck: Depois que você jogar uma carta com marcador de tribo, evoque esta carta.\nNo fim do turno: Fortaleça na sua mão {cards|carta aleatória|cartas aleatórias}, além de cada Unidade adjacente."
+    base: "Não pode defender\nEnquanto esta carta estiver no seu deck: Depois que você jogar uma carta com tribo, evoque esta carta.\nNo fim do turno: Fortaleça na sua mão {cards|carta aleatória|cartas aleatórias}."
+    radiant: "Não pode defender\nEnquanto esta carta estiver no seu deck: Depois que você jogar uma carta com tribo, evoque esta carta.\nNo fim do turno: Fortaleça na sua mão {cards|carta aleatória|cartas aleatórias}, além de cada Unidade adjacente."
   meditative-088:
     from: "833da0e3-d01ffbbc"
     name: "A Verdadeira Ovelha"
@@ -3615,8 +3615,8 @@ cards:
   meditativeplus-001-5:
     from: "dabc8e4d-8cef0ca7"
     name: "Mapa Estelar"
-    base: "Viaje {nodes|nó|nós} pelo seu mapa estelar, ganhando a recompensa de cada nó."
-    radiant: "Viaje {nodes|nó|nós} pelo seu mapa estelar, ganhando a recompensa de cada nó."
+    base: "Viaje {nodes|ponto|pontos} pelo seu mapa estelar, ganhando a recompensa de cada ponto."
+    radiant: "Viaje {nodes|ponto|pontos} pelo seu mapa estelar, ganhando a recompensa de cada ponto."
   meditativeplus-001-6:
     from: "83d01a12-4fe429fb"
     name: "Campo de Estase"
@@ -3824,8 +3824,8 @@ cards:
   stinkyscape-007:
     from: "d7b0bec6-cbacad5c"
     name: "O Maior dos Assaltos"
-    base: "Grito de Guerra: Ganhe uma Unidade Aclamada e uma Jujuba aleatórias.\nMissão: Etapa 1, Iniciação. Deixe uma Unidade Aclamada Radiante. Recompensa: Evoque uma Unidade Aclamada aleatória.\nMissão: Etapa 2, Camaradagem. Tenha 2 Unidades Aclamadas que você controla mortas. Recompensa: Faça isto {finds|vez|vezes}: ao acaso, adicione uma Anomalia Encontrada! à sua mão ou ganhe um Recurso de Stinkyscape aleatório.\nMissão: Etapa 3, Esvaziar os Cofres. Roube uma carta inimiga. Recompensa: Roube os cristais de mana do seu oponente, mesmo além de 5."
-    radiant: "Grito de Guerra: Ganhe uma Unidade Aclamada Radiante e uma Jujuba Radiante aleatórias.\nMissão: Etapa 1, Iniciação. Deixe uma Unidade Aclamada Radiante. Recompensa: Evoque uma Unidade Aclamada Radiante aleatória.\nMissão: Etapa 2, Camaradagem. Tenha 2 Unidades Aclamadas que você controla mortas. Recompensa: Faça isto {finds|vez|vezes}: ao acaso, adicione uma Anomalia Encontrada! Radiante à sua mão ou ganhe um Recurso de Stinkyscape Radiante aleatório.\nMissão: Etapa 3, Esvaziar os Cofres. Roube uma carta inimiga. Recompensa: Roube os cristais de mana do seu oponente, mesmo além de 5."
+    base: "Grito de Guerra: Ganhe uma Unidade Aclamada e uma Jujuba aleatórias.\nMissão: Etapa 1, Iniciação. Deixe uma Unidade Aclamada Radiante. Recompensa: Evoque uma Unidade Aclamada aleatória.\nMissão: Etapa 2, Camaradagem. Faça morrer 2 Unidades Aclamadas que você controla. Recompensa: Faça isto {finds|vez|vezes}: ao acaso, adicione uma Anomalia Encontrada! à sua mão ou ganhe um Recurso de Stinkyscape aleatório.\nMissão: Etapa 3, Esvaziar os Cofres. Roube uma carta inimiga. Recompensa: Roube os cristais de mana do seu oponente, mesmo além de 5."
+    radiant: "Grito de Guerra: Ganhe uma Unidade Aclamada Radiante e uma Jujuba Radiante aleatórias.\nMissão: Etapa 1, Iniciação. Deixe uma Unidade Aclamada Radiante. Recompensa: Evoque uma Unidade Aclamada Radiante aleatória.\nMissão: Etapa 2, Camaradagem. Faça morrer 2 Unidades Aclamadas que você controla. Recompensa: Faça isto {finds|vez|vezes}: ao acaso, adicione uma Anomalia Encontrada! Radiante à sua mão ou ganhe um Recurso de Stinkyscape Radiante aleatório.\nMissão: Etapa 3, Esvaziar os Cofres. Roube uma carta inimiga. Recompensa: Roube os cristais de mana do seu oponente, mesmo além de 5."
   stinkyscape-008:
     from: "eb1339e4-935dc089"
     name: "Conjurar Biscoito de Alecrim"
@@ -4456,10 +4456,10 @@ cards:
     base: "Tributo 2\nAura: Toda Unidade que não seja Humana, Peça de Nave Estelar nem Nave Estelar é exilada."
     radiant: "Tributo 2\nAura: Toda Unidade inimiga que não seja Humana, Peça de Nave Estelar nem Nave Estelar é exilada."
   stinkyscape-116:
-    from: "c878851e-0f3d4b0f"
+    from: "c878851e-4481e2d7"
     name: "Megabase"
-    base: "Imutável, Imunidade a feitiços, Não serve de Tributo, Não pode atacar, Não pode defender, Armadura 15\nAtivar: Dê 10 Créditos ao seu oponente e ganhe 20.\nÚltimo Suspiro: Os dois jogadores ganham 10000 Créditos."
-    radiant: "Imutável, Imunidade a feitiços, Não serve de Tributo, Não pode atacar, Não pode defender, Armadura 15\nAtivar: Dê 10 Créditos ao seu oponente e ganhe 40.\nÚltimo Suspiro: Os dois jogadores ganham 10000 Créditos."
+    base: "Imutável, Imunidade a feitiços, Não serve de Tributo, Não pode atacar, Não pode defender, Armadura 10\nAtivar: Dê 8 Créditos ao seu oponente e ganhe 16.\nÚltimo Suspiro: Os dois jogadores ganham 100 Créditos."
+    radiant: "Imutável, Imunidade a feitiços, Não serve de Tributo, Não pode atacar, Não pode defender, Armadura 20\nAtivar: Dê 8 Créditos ao seu oponente e ganhe 32.\nÚltimo Suspiro: Os dois jogadores ganham 200 Créditos."
   stinkyscape-117:
     from: "e6106be3-f5594e71"
     name: "Sistema Básico"
@@ -4656,13 +4656,13 @@ cards:
   stinkyscape-147-2:
     from: "94e806e0-d2b2913e"
     name: "Gosma Tambor de Guerra"
-    base: "Aura: Uma IA sempre ajuda você a tomar as decisões ótimas de Pareto.\nNo início do turno: Faz algo útil."
-    radiant: "Aura: Uma IA sempre ajuda você a tomar as decisões ótimas de Pareto.\nNo início do turno: Faz algo MUITO útil."
+    base: "Aura: Uma IA sempre ajuda você a tomar as decisões ótimas de Pareto.\nNo início do turno: Faça algo útil."
+    radiant: "Aura: Uma IA sempre ajuda você a tomar as decisões ótimas de Pareto.\nNo início do turno: Faça algo MUITO útil."
   stinkyscape-148:
-    from: "d772d15b-d2644415"
+    from: "d772d15b-fbff6351"
     name: "Confins de Alteran"
-    base: "Indestrutível\nGrito de Guerra: Sobrecarga ({mana}).\nAura: Sua primeira viagem a cada turno é grátis.\nAtivar 4: Pague (1) para viajar um ponto pelo seu mapa estelar e ganhar a recompensa dele.\nO 20º ponto é a beira do universo: chegar a ele adiciona uma Beira do Universo à sua mão.\nOs outros pontos ficam em ordem aleatória: 7 Espaço Vazio, 3 Asteroides (adicione um Recurso de Stinkyscape aleatório à sua mão), 3 Névoa Curativa (restaure 3 de vida do seu herói), 3 Caixas de Suprimentos (compre uma carta), um Drone Amigável (evoque um Drone Interceptador), um Cometa de Jade (adicione uma Rocha Auspiciosa à sua mão) e uma Caixa de Especiaria (adicione uma Especiaria à sua mão; ela custa (0))."
-    radiant: "Indestrutível\nGrito de Guerra: Sobrecarga ({mana}).\nAura: Suas duas primeiras viagens a cada turno são grátis.\nAtivar 4: Pague (1) para viajar um ponto pelo seu mapa estelar e ganhar a recompensa dele.\nO 20º ponto é a beira do universo: chegar a ele adiciona uma Beira do Universo à sua mão.\nOs outros pontos ficam em ordem aleatória: 7 Espaço Vazio, 3 Asteroides (adicione um Recurso de Stinkyscape aleatório à sua mão), 3 Névoa Curativa (restaure 3 de vida do seu herói), 3 Caixas de Suprimentos (compre uma carta), um Drone Amigável (evoque um Drone Interceptador), um Cometa de Jade (adicione uma Rocha Auspiciosa à sua mão) e uma Caixa de Especiaria (adicione uma Especiaria à sua mão; ela custa (0))."
+    base: "Indestrutível\nAura: Sua primeira viagem a cada turno é grátis.\nAtivar 3: Pague (1) para viajar um ponto pelo seu mapa estelar e ganhar a recompensa dele.\nO 20º ponto é a beira do universo: chegar a ele adiciona uma Beira do Universo à sua mão.\nOs outros pontos ficam em ordem aleatória: 7 Espaço Vazio, 3 Asteroides (adicione um Recurso de Stinkyscape aleatório à sua mão), 3 Névoa Curativa (restaure 3 de vida do seu herói), 3 Caixas de Suprimentos (compre uma carta), um Drone Amigável (evoque um Drone Interceptador), um Cometa de Jade (adicione uma Rocha Auspiciosa à sua mão) e uma Caixa de Especiaria (adicione uma Especiaria à sua mão; ela custa (0))."
+    radiant: "Indestrutível\nAura: Suas duas primeiras viagens a cada turno são grátis.\nAtivar 3: Pague (1) para viajar um ponto pelo seu mapa estelar e ganhar a recompensa dele.\nO 20º ponto é a beira do universo: chegar a ele adiciona uma Beira do Universo à sua mão.\nOs outros pontos ficam em ordem aleatória: 7 Espaço Vazio, 3 Asteroides (adicione um Recurso de Stinkyscape aleatório à sua mão), 3 Névoa Curativa (restaure 3 de vida do seu herói), 3 Caixas de Suprimentos (compre uma carta), um Drone Amigável (evoque um Drone Interceptador), um Cometa de Jade (adicione uma Rocha Auspiciosa à sua mão) e uma Caixa de Especiaria (adicione uma Especiaria à sua mão; ela custa (0))."
   stinkyscape-148-1:
     from: "f03d2ff1-ffb580f3"
     name: "Beira do Universo"
@@ -5102,7 +5102,7 @@ cards:
     from: "6d6b83fb-4dc7d634"
     name: "Ocidental"
     base: "Grito de Guerra: Destrua todos os permanentes inimigos na rota mais à direita."
-    radiant: "Grito de Guerra: Destrua todos os permanentes inimigos em {lanes|rota mais à direita|rotas mais à direita}."
+    radiant: "Grito de Guerra: Destrua todos os permanentes inimigos nas {lanes|rota mais à direita|rotas mais à direita}."
   traininggrounds-029:
     from: "1fc20af4-ca0c7ef1"
     name: "Oriental"
@@ -5399,10 +5399,10 @@ cards:
     base: "Escolha um permanente na sua mão. Se for uma Unidade, conceda +{buff}/+{buff} a ele. Conceda Colossal e Indestrutível a ele."
     radiant: "Escolha dois permanentes na sua mão. Conceda +{buff}/+{buff} a cada um que for uma Unidade. Conceda Colossal e Indestrutível a eles."
   stinkyscapeplus-024:
-    from: "b026952e-171a8721"
+    from: "b026952e-774cef29"
     name: "Propagação Forçada"
-    base: "Escolha uma carta não fundida na sua mão ou no seu campo. Embaralhe {copy|cópia|cópias} dela no seu deck, sem manter mudanças de custo nem bônus.\nAmpliada (+1): Embaralhe {copy2|cópia|cópias} dela no seu deck em vez disso."
-    radiant: "Escolha uma carta não fundida na sua mão ou no seu campo. Embaralhe {copy|cópia|cópias} dela no seu deck e depois fortaleça-as. Elas não mantêm mudanças de custo nem bônus.\nAmpliada (+1): Embaralhe {copy2|cópia|cópias} dela no seu deck em vez disso e depois fortaleça-as."
+    base: "Escolha uma carta na sua mão ou no seu campo. Embaralhe {copy|cópia|cópias} dela no seu deck.\nAmpliada (+1): Embaralhe {copy2|cópia|cópias} dela no seu deck em vez disso."
+    radiant: "Escolha uma carta na sua mão ou no seu campo. Embaralhe {copy|cópia|cópias} dela no seu deck e depois fortaleça-as.\nAmpliada (+1): Embaralhe {copy2|cópia|cópias} dela no seu deck em vez disso e depois fortaleça-as."
   stinkyscapeplus-025:
     from: "595eeef4-c355b7b7"
     name: "Coelhinho Snom"
@@ -5604,8 +5604,8 @@ cards:
   stinkyscapeplus-061:
     from: "f8bf84e7-e2cdf5e8"
     name: "Jayaad"
-    base: "Grito de Guerra: Evoque Lei do Shawarma."
-    radiant: "Grito de Guerra: Evoque Lei do Shawarma Radiante."
+    base: "Grito de Guerra: Evoque a Lei do Shawarma."
+    radiant: "Grito de Guerra: Evoque a Lei do Shawarma Radiante."
   stinkyscapeplus-061-1:
     from: "804fa387-c5fdb1c8"
     name: "Lei do Shawarma"
@@ -5769,12 +5769,10 @@ cards:
     previews:
       "The first time a Starship is launched": "Na primeira vez que uma Nave Estelar decolar"
   stinkyscapeplus-088:
-    from: "7a765707-7e928b6d"
+    from: "7a765707-2a85b499"
     name: "Vigia da Colônia"
-    base: "Na primeira vez que esta carta mudar da Posição de defesa para a Posição de ataque, recrute uma Unidade."
-    radiant: "Na primeira vez que esta carta mudar da Posição de defesa para a Posição de ataque, recrute {card|Unidade|Unidades}."
-    previews:
-      "The first time this switches from Defense Position to Attack Position": "Na primeira vez que esta carta mudar da Posição de defesa para a Posição de ataque"
+    base: "Quando esta carta mudar da Posição de defesa para a Posição de ataque, recrute uma Unidade."
+    radiant: "Quando esta carta mudar da Posição de defesa para a Posição de ataque, recrute {card|Unidade|Unidades}."
   stinkyscapeplus-089:
     from: "35a5cb1a-628ee036"
     name: "Animosidade"
@@ -5832,8 +5830,8 @@ cards:
   stinkyscapeplus-099:
     from: "5fe74b45-9764ec9f"
     name: "Recrutas de Grande Porte"
-    base: "Compre {draw|permanente de maior custo|permanentes de maior custo} e conceda Colossal a eles."
-    radiant: "Compre {draw|permanente de maior custo|permanentes de maior custo}, conceda Colossal a eles e deixe-os Radiantes."
+    base: "Compre os {draw|permanente de maior custo|permanentes de maior custo} e conceda Colossal a eles."
+    radiant: "Compre os {draw|permanente de maior custo|permanentes de maior custo}, conceda Colossal a eles e deixe-os Radiantes."
   stinkyscapeplus-100:
     from: "90786f00-0150424b"
     name: "Tamanho Plesio"
@@ -6212,7 +6210,7 @@ cards:
     from: "c65a0f94-72f77d64"
     name: "Shadiris"
     base: "Grito de Guerra: Lance Visões de Shadiris {casts|vez|vezes} e adicione {resources|Recurso de Stinkyscape aleatório|Recursos de Stinkyscape aleatórios} à sua mão."
-    radiant: "Grito de Guerra: Lance Visões de Shadiris Radiante {casts|vez|vezes} e adicione {resources|Recurso de Stinkyscape Radiante aleatório|Recursos de Stinkyscape Radiantes aleatórios} à sua mão."
+    radiant: "Grito de Guerra: Lance Visões de Shadiris Radiantes {casts|vez|vezes} e adicione {resources|Recurso de Stinkyscape Radiante aleatório|Recursos de Stinkyscape Radiantes aleatórios} à sua mão."
   stinkyscapeplus-166:
     from: "e42d33e2-9270544e"
     name: "Revolução Mindustrial"
@@ -6236,8 +6234,8 @@ cards:
   stinkyscapeplus-t-the-enigmata:
     from: "f65ffb0e-6f8db6a1"
     name: "O Enigmata"
-    base: "Os jogadores se revezam lançando Caixa do Jogg até a partida acabar."
-    radiant: "Seu herói ganha Armadura {count}. Depois, os jogadores se revezam lançando Caixa do Jogg até a partida acabar."
+    base: "Os jogadores se revezam lançando a Caixa do Jogg até a partida acabar."
+    radiant: "Seu herói ganha Armadura {count}. Depois, os jogadores se revezam lançando a Caixa do Jogg até a partida acabar."
   stinkyscapeplus-t-warhero-token:
     from: "5c808398-994690f9"
     name: "Ficha de Herói de Guerra"
@@ -6260,7 +6258,7 @@ cards:
     from: "f56a6600-9862cf0e"
     name: "Arca de Cinzas"
     base: "Voar, À distância\nDormente até decolar, nunca manualmente. Contém Nanobots Remendadores, Cristal Defensivo, Reforço de Casco e Munição Flamejante."
-    radiant: "Voar, À distância\nDormente até decolar, nunca manualmente. Contém Nanobots Remendadores Radiante, Cristal Defensivo Radiante, Reforço de Casco Radiante e Munição Flamejante Radiante."
+    radiant: "Voar, À distância\nDormente até decolar, nunca manualmente. Contém Nanobots Remendadores Radiantes, Cristal Defensivo Radiante, Reforço de Casco Radiante e Munição Flamejante Radiante."
   stinkyscapeplus-t-terminus-starship-dying-ember:
     from: "ec5cab3d-181595ea"
     name: "Brasa Moribunda"
@@ -6716,8 +6714,8 @@ cards:
   felinorsvshumans-057-2:
     from: "b73c7558-9d46d5ed"
     name: "Derrubada"
-    base: "Olhe no topo do seu deck {look|carta|cartas}. Adicione uma delas à sua mão e descarte as outras."
-    radiant: "Olhe no topo do seu deck {look|carta|cartas}. Adicione uma delas à sua mão e deixe-a Radiante. Descarte as outras."
+    base: "Olhe as {look|carta|cartas} do topo do seu deck. Adicione uma delas à sua mão e descarte as outras."
+    radiant: "Olhe as {look|carta|cartas} do topo do seu deck. Adicione uma delas à sua mão e deixe-a Radiante. Descarte as outras."
   felinorsvshumans-057-3:
     from: "dea8b61c-802751d8"
     name: "Companheiro Felinor"
@@ -6780,9 +6778,9 @@ cards:
     radiant: "Grito de Guerra: Destrua todas as cartas inimigas não Humanas em campo."
   felinorsvshumans-064:
     from: "6f87c905-5c3518c2"
-    name: "Artista Tarado"
-    base: "Grito de Guerra: Descubra uma Unidade de custo (3)+. Conceda a ela o marcador Felinor e orelhas de gato."
-    radiant: "Grito de Guerra: Descubra uma Unidade Radiante de custo (3)+. Conceda a ela o marcador Felinor e orelhas de gato."
+    name: "Artista Fissurado"
+    base: "Grito de Guerra: Descubra uma Unidade de custo (3)+. Conceda a ela a tribo Felinor e orelhas de gato."
+    radiant: "Grito de Guerra: Descubra uma Unidade Radiante de custo (3)+. Conceda a ela a tribo Felinor e orelhas de gato."
   felinorsvshumans-065:
     from: "48992efe-206aa0a7"
     name: "Felinor Coletor"
@@ -6801,8 +6799,8 @@ cards:
   felinorsvshumans-068:
     from: "37899f61-825fb489"
     name: "Comentarista Enrustido"
-    base: "Na primeira vez que uma carta se transformar, ganhe o marcador Felinor e seduza todas as Unidades inimigas."
-    radiant: "Grito de Guerra: Ganhe o marcador Felinor e seduza todas as Unidades inimigas."
+    base: "Na primeira vez que uma carta se transformar, ganhe a tribo Felinor e seduza todas as Unidades inimigas."
+    radiant: "Grito de Guerra: Ganhe a tribo Felinor e seduza todas as Unidades inimigas."
     previews:
       "The first time a card transforms": "Na primeira vez que uma carta se transformar"
   felinorsvshumans-069:
@@ -6858,8 +6856,8 @@ cards:
   felinorsvshumans-075:
     from: "6c6b4443-fea61e30"
     name: "Illinois Jones"
-    base: "Grito de Guerra: Destrua um Feitiço de Campo inimigo. Compre cartas iguais ao custo dele."
-    radiant: "Grito de Guerra: Roube um Feitiço de Campo inimigo. Compre cartas iguais ao custo dele."
+    base: "Grito de Guerra: Destrua um Feitiço de Campo inimigo. Compre um número de cartas igual ao custo dele."
+    radiant: "Grito de Guerra: Roube um Feitiço de Campo inimigo. Compre um número de cartas igual ao custo dele."
   felinorsvshumans-076:
     from: "29b576ab-208c8d69"
     name: "Profanador"
@@ -6885,8 +6883,8 @@ cards:
   felinorsvshumans-079:
     from: "baf659c0-2fd44f3f"
     name: "Esteticista Pós-humano"
-    base: "Não pode atacar\nGrito de Guerra: Conceda a um Humano o marcador Felinor e \"No fim do turno: Seduza uma Unidade inimiga aleatória.\""
-    radiant: "Não pode atacar\nGrito de Guerra: Conceda a um Humano o marcador Felinor e \"No fim do turno: Roube uma Unidade inimiga aleatória.\""
+    base: "Não pode atacar\nGrito de Guerra: Conceda a um Humano a tribo Felinor e \"No fim do turno: Seduza uma Unidade inimiga aleatória.\""
+    radiant: "Não pode atacar\nGrito de Guerra: Conceda a um Humano a tribo Felinor e \"No fim do turno: Roube uma Unidade inimiga aleatória.\""
   felinorsvshumans-080:
     from: "387525bf-6569f3ef"
     name: "Chinook de Apoio"
@@ -6937,8 +6935,8 @@ cards:
   felinorsvshumans-088:
     from: "8ec2735d-ddaa4ff3"
     name: "Taboa"
-    base: "Flexível, À distância, Perfurar\nImune a perseguição baseada em marcador de tribo."
-    radiant: "Flexível, À distância, Perfurar, Talho\nImune a perseguição baseada em marcador de tribo."
+    base: "Flexível, À distância, Perfurar\nImune a perseguição baseada em tribo."
+    radiant: "Flexível, À distância, Perfurar, Talho\nImune a perseguição baseada em tribo."
   felinorsvshumans-089:
     from: "8e1cb414-d7a59285"
     name: "Felinor Colossal"
@@ -7079,10 +7077,10 @@ cards:
     base: "Depois que esta carta atacar o herói inimigo, descubra uma palavra-chave de combate para ganhar."
     radiant: "Depois que esta carta atacar o herói inimigo, descubra uma palavra-chave de combate para ganhar e depois outra."
   felinorsvshumans-112:
-    from: "0d1db7e1-814328b2"
+    from: "0d1db7e1-716ba188"
     name: "Jilliax Deluxe"
-    base: "X pode ser 0.\nGrito de Guerra: Descubra um Módulo de custo (X) ou menos e depois outro, cada um entre os quatro de maior custo. Equipe os dois nesta carta.\nOs Módulos: Módulo de Recursão, Módulo de Durabilidade, Módulo Descontrolado, Módulo de Peça Estelar, Módulo de Pilone, Módulo de Força, Módulo Pesado, Módulo de Utilidade, Módulo Gêmeo, Módulo Viral, Módulo Perfeito, Módulo de Enfraquecimento e Módulo Indestrutível."
-    radiant: "X pode ser 0.\nGrito de Guerra: Descubra um Módulo Radiante de custo (X) ou menos e depois outro, cada um entre os quatro de maior custo. Equipe os dois nesta carta.\nOs Módulos: Módulo de Recursão, Módulo de Durabilidade, Módulo Descontrolado, Módulo de Peça Estelar, Módulo de Pilone, Módulo de Força, Módulo Pesado, Módulo de Utilidade, Módulo Gêmeo, Módulo Viral, Módulo Perfeito, Módulo de Enfraquecimento e Módulo Indestrutível."
+    base: "Grito de Guerra: Escolha um Módulo de custo (X) ou menos e depois outro, cada um entre os quatro de maior custo. Equipe os dois nesta carta.\nOs Módulos: Módulo de Recursão, Módulo de Durabilidade, Módulo Descontrolado, Módulo de Peça Estelar, Módulo de Pilone, Módulo de Força, Módulo Pesado, Módulo de Utilidade, Módulo Gêmeo, Módulo Viral, Módulo Perfeito, Módulo de Enfraquecimento e Módulo Indestrutível."
+    radiant: "Grito de Guerra: Escolha um Módulo Radiante de custo (X) ou menos e depois outro, cada um entre os quatro de maior custo. Equipe os dois nesta carta.\nOs Módulos: Módulo de Recursão, Módulo de Durabilidade, Módulo Descontrolado, Módulo de Peça Estelar, Módulo de Pilone, Módulo de Força, Módulo Pesado, Módulo de Utilidade, Módulo Gêmeo, Módulo Viral, Módulo Perfeito, Módulo de Enfraquecimento e Módulo Indestrutível."
   felinorsvshumans-112-1:
     from: "aacf1c1d-82d9bd47"
     name: "Módulo de Recursão"
@@ -7099,10 +7097,10 @@ cards:
     base: "No fim do turno: Cause {damage} de dano ao seu herói."
     radiant: "No fim do turno: Cause {damage} de dano ao seu herói."
   felinorsvshumans-112-4:
-    from: "9dceb9a7-bc0113c5"
+    from: "9dceb9a7-ef746cfc"
     name: "Módulo de Peça Estelar"
-    base: "Peça de Nave Estelar"
-    radiant: "Peça de Nave Estelar"
+    base: "Peça de Nave Estelar\nÚltimo Suspiro: Evoque um Drone Interceptador."
+    radiant: "Peça de Nave Estelar\nÚltimo Suspiro: Evoque um Drone Interceptador Radiante."
   felinorsvshumans-112-5:
     from: "c8e2bda1-6755bca5"
     name: "Módulo de Pilone"
@@ -7244,8 +7242,8 @@ cards:
   felinorsvshumans-131:
     from: "41f06a34-37ab0414"
     name: "Plagiado: Reconhecimento de Padrões"
-    base: "Olhe no topo do deck do seu oponente {look|carta|cartas}. Adicione uma cópia de uma à sua mão e exile outra."
-    radiant: "Olhe no topo do deck do seu oponente {look|carta|cartas}. Adicione cópias de duas à sua mão e exile outra."
+    base: "Olhe {look|carta|cartas} do topo do deck do seu oponente. Adicione uma cópia de uma à sua mão e exile outra."
+    radiant: "Olhe {look|carta|cartas} do topo do deck do seu oponente. Adicione cópias de duas à sua mão e exile outra."
   felinorsvshumans-132:
     from: "4e4216dd-5a46d949"
     name: "Plagiado: Equipe de Box"
@@ -7387,7 +7385,7 @@ cards:
     from: "17ab1770-6e4a3821"
     name: "Plagiado: Injeção de Prompt"
     base: "O próximo Feitiço do seu oponente tem os alvos escolhidos ao acaso."
-    radiant: "Seu oponente tem os alvos de {spells|próximo Feitiço|próximos Feitiços} escolhidos ao acaso."
+    radiant: "Os alvos de {spells|próximo Feitiço|próximos Feitiços} do seu oponente são escolhidos ao acaso."
   felinorsvshumans-158:
     from: "5d36ea8e-dd413dfd"
     name: "Plagiado: Torreta de Geração Rápida"
@@ -7506,15 +7504,15 @@ cards:
   felinorsvshumans-179:
     from: "6dc1c58b-f227add5"
     name: "Plagiado: Nova Execução"
-    base: "Lance, com alvos aleatórios, {spells|último Feitiço|últimos Feitiços} que você jogou nesta partida."
-    radiant: "Lance, com alvos aleatórios, {spells|último Feitiço|últimos Feitiços} que você jogou nesta partida."
+    base: "Lance, com alvos aleatórios, {spells|Feitiço, o mais recente|Feitiços, os mais recentes} que você jogou nesta partida."
+    radiant: "Lance, com alvos aleatórios, {spells|Feitiço, o mais recente|Feitiços, os mais recentes} que você jogou nesta partida."
     previews:
       "you played this game": "que você jogou nesta partida"
   felinorsvshumans-180:
     from: "caeb2d29-564244e1"
     name: "Plagiado: Ponto de Reversão"
-    base: "Evoque cópias de {units|Unidade aliada de maior custo que morreu|Unidades aliadas de maior custo que morreram} nesta partida."
-    radiant: "Evoque cópias de {units|Unidade aliada de maior custo que morreu|Unidades aliadas de maior custo que morreram} nesta partida. Elas têm Rapidez."
+    base: "Evoque cópias de {units|Unidade aliada, a de maior custo que morreu|Unidades aliadas, as de maior custo que morreram} nesta partida."
+    radiant: "Evoque cópias de {units|Unidade aliada, a de maior custo que morreu|Unidades aliadas, as de maior custo que morreram} nesta partida. Elas têm Rapidez."
     previews:
       "that died this game": "nesta partida"
   felinorsvshumans-181:
@@ -7849,10 +7847,10 @@ cards:
     base: "Devolva um permanente. Ele custa ({surcharge}) a mais, até ({costLimit})."
     radiant: "Devolva um permanente e os permanentes adjacentes a ele. Eles custam ({surcharge}) a mais."
   vainglorious-001:
-    from: "e0b56b73-5408c025"
+    from: "e0b56b73-9546eca9"
     name: "Cataclismo Negro"
-    base: "Destrua todas as Unidades. Descarte sua mão."
-    radiant: "Destrua todas as Unidades inimigas. Descarte sua mão."
+    base: "Negociável\nDestrua todas as Unidades. Descarte sua mão."
+    radiant: "Negociável\nDestrua todas as Unidades inimigas. Descarte sua mão."
   vainglorious-002:
     from: "256579db-4e65cc2f"
     name: "Motor Maligno"
@@ -8264,8 +8262,8 @@ cards:
   vainglorious-069:
     from: "d6697a8d-928b5257"
     name: "Yates"
-    base: "Heroico: Mangual da Devastação, Bocarra do Lobo, Subjugar ou Mandato de Ferro.\nPoderosa quando você jogar uma carta cujo nome e texto em inglês tenham as letras M, O, U, S e E com esta carta na sua mão.\nMangual da Devastação: Ganhe \"Pode atacar Unidades {attacks|vez|vezes} por turno, e cada ataque causa {percent}% a mais que o anterior. Atacar um herói encerra os ataques desta carta neste turno.\"\nBocarra do Lobo: Ganhe \"Ativar: Puxe uma Unidade inimiga em Posição de defesa para a frente desta carta. O Ataque dela é 0 neste turno.\"\nSubjugar: Congele todas as Unidades inimigas e cause {damage} de dano a elas, {laneDamage} nesta rota.\nMandato de Ferro: Empilhe esta carta numa Unidade aliada. Esta carta e as Unidades embaixo dela ganham \"Ativar: Gire esta pilha. A nova carta do topo ganha Investida, mas não pode atacar um herói neste turno.\""
-    radiant: "Heroico: Mangual da Devastação, Bocarra do Lobo, Subjugar ou Mandato de Ferro.\nPoderosa quando qualquer jogador jogar uma carta cujo nome e texto em inglês tenham as letras M, O, U, S e E com esta carta na sua mão.\nMangual da Devastação: Ganhe \"Pode atacar Unidades {attacks|vez|vezes} por turno, e cada ataque causa {percent}% a mais que o anterior. Atacar um herói encerra os ataques desta carta neste turno.\"\nBocarra do Lobo: Ganhe \"Ativar: Puxe uma Unidade inimiga em Posição de defesa para a frente desta carta. O Ataque dela é 0 neste turno.\"\nSubjugar: Congele todas as Unidades inimigas e cause {damage} de dano a elas, {laneDamage} nesta rota.\nMandato de Ferro: Empilhe esta carta numa Unidade aliada. Esta carta e as Unidades embaixo dela ganham \"Ativar: Gire esta pilha. A nova carta do topo ganha Investida, mas não pode atacar um herói neste turno.\""
+    base: "Heroico: Mangual da Devastação, Bocarra do Lobo, Subjugar ou Mandato de Ferro.\nPoderosa quando você jogar uma carta cujo nome e texto em inglês tenham as letras M, O, U, S e E com esta carta na sua mão.\nMangual da Devastação: Ganhe \"Pode atacar Unidades {attacks|vez|vezes} por turno, e cada ataque causa {percent}% a mais que o anterior. Atacar um herói encerra os ataques desta carta neste turno.\"\nBocarra do Lobo: Ganhe \"Ativar: Puxe uma Unidade inimiga para a frente desta carta, colocando-a em Posição de defesa. O Ataque dela é 0 neste turno.\"\nSubjugar: Congele todas as Unidades inimigas e cause {damage} de dano a elas, {laneDamage} nesta rota.\nMandato de Ferro: Empilhe esta carta numa Unidade aliada. Esta carta e as Unidades embaixo dela ganham \"Ativar: Gire esta pilha. A nova carta do topo ganha Investida, mas não pode atacar um herói neste turno.\""
+    radiant: "Heroico: Mangual da Devastação, Bocarra do Lobo, Subjugar ou Mandato de Ferro.\nPoderosa quando qualquer jogador jogar uma carta cujo nome e texto em inglês tenham as letras M, O, U, S e E com esta carta na sua mão.\nMangual da Devastação: Ganhe \"Pode atacar Unidades {attacks|vez|vezes} por turno, e cada ataque causa {percent}% a mais que o anterior. Atacar um herói encerra os ataques desta carta neste turno.\"\nBocarra do Lobo: Ganhe \"Ativar: Puxe uma Unidade inimiga para a frente desta carta, colocando-a em Posição de defesa. O Ataque dela é 0 neste turno.\"\nSubjugar: Congele todas as Unidades inimigas e cause {damage} de dano a elas, {laneDamage} nesta rota.\nMandato de Ferro: Empilhe esta carta numa Unidade aliada. Esta carta e as Unidades embaixo dela ganham \"Ativar: Gire esta pilha. A nova carta do topo ganha Investida, mas não pode atacar um herói neste turno.\""
   vainglorious-070:
     from: "f4a9ec55-23742c20"
     name: "Moinho de Vento"
@@ -8447,10 +8445,10 @@ cards:
     base: "Adicione {items|Item aleatório|Itens aleatórios} e {reforgers|cópia de Reforjador|cópias de Reforjador} à sua mão."
     radiant: "Adicione {items|Item Radiante aleatório|Itens Radiantes aleatórios} e {reforgers|cópia de Reforjador Radiante|cópias de Reforjador Radiante} à sua mão."
   vainglorious-089:
-    from: "49f8b4f1-9a00eafa"
+    from: "49f8b4f1-dff960d2"
     name: "Forja Eterna"
-    base: "Ativar: Adicione um Reforjador à sua mão."
-    radiant: "Ativar: Adicione um Reforjador Radiante à sua mão."
+    base: "Ativar 2: Adicione um Reforjador à sua mão."
+    radiant: "Ativar 2: Adicione um Reforjador Radiante à sua mão."
   vainglorious-090:
     from: "98ffa585-b60ef995"
     name: "Armado e Perigoso"
@@ -8613,15 +8611,15 @@ cards:
   vainglorious-116:
     from: "86a65e7e-bd9a2a5d"
     name: "Geringonça"
-    base: "Durabilidade 2\nAtivar: Descubra uma Armadilha de custo ({trapCost}) e funda-a com uma Mina Batedora ou uma Armadilha Batedora."
-    radiant: "Durabilidade 2\nAtivar: Descubra uma Armadilha Radiante de custo ({trapCost}) e funda-a com uma Mina Batedora Radiante ou uma Armadilha Batedora Radiante."
+    base: "Durabilidade 2\nAtivar: Descubra um Feitiço de custo ({spellCost}) e funda-o com uma Mina Batedora ou uma Armadilha Batedora.\nQuando essa Mina Batedora ou Armadilha Batedora se revela, ela também lança o Feitiço."
+    radiant: "Durabilidade 2\nAtivar: Descubra um Feitiço Radiante de custo ({spellCost}) e funda-o com uma Mina Batedora Radiante ou uma Armadilha Batedora Radiante.\nQuando essa Mina Batedora ou Armadilha Batedora se revela, ela também lança o Feitiço."
   vainglorious-117:
     from: "704bbe25-8c7179c5"
     name: "Tremor Secundário"
-    base: "Depois que uma Unidade aliada atacar, ganhe Dano Mágico +{spellDamage} neste turno.\nAtivar: Cause {damage} de dano a um inimigo aleatório, uma vez mais uma vez por ponto de Dano Mágico que você tiver."
-    radiant: "Depois que uma Unidade aliada atacar, ganhe Dano Mágico +{spellDamage} neste turno.\nAtivar: Cause {damage} de dano a um inimigo aleatório, uma vez mais uma vez por ponto de Dano Mágico que você tiver."
+    base: "Depois que uma Unidade aliada atacar, ganhe Dano Mágico +{spellDamage} neste turno.\nAtivar: Cause {damage} de dano a um inimigo aleatório uma vez, e mais uma vez para cada ponto de Dano Mágico que você tiver."
+    radiant: "Depois que uma Unidade aliada atacar, ganhe Dano Mágico +{spellDamage} neste turno.\nAtivar: Cause {damage} de dano a um inimigo aleatório uma vez, e mais uma vez para cada ponto de Dano Mágico que você tiver."
     previews:
-      "per Spell Damage you have": "por ponto de Dano Mágico que você tiver"
+      "per Spell Damage you have": "para cada ponto de Dano Mágico que você tiver"
   vainglorious-118:
     from: "b9bc08af-4d65bdde"
     name: "Véspera da Colheita"
@@ -9077,10 +9075,10 @@ cards:
     previews:
       "in a turn": "num turno"
   vainglorious-196:
-    from: "6179b08a-cdbe69c5"
+    from: "6179b08a-366b2b31"
     name: "Entregador Certificado"
-    base: "Quebradiço 2\nGrito de Guerra: Evoque uma Geringonça de cada lado desta carta, com mais um de Durabilidade.\nAura: Suas Unidades e seus Feitiços de Campo são jogados como cópias de Armadilha Batedora com Empilhar e Flexível."
-    radiant: "Quebradiço 2\nGrito de Guerra: Evoque uma Geringonça Radiante de cada lado desta carta, com mais um de Durabilidade.\nAura: Suas Unidades e seus Feitiços de Campo são jogados como cópias de Armadilha Batedora Radiante com Empilhar e Flexível.\nAtivar: Ofereça esta carta em Tributo."
+    base: "Grito de Guerra: Evoque uma Geringonça de cada lado desta carta, com mais um de Durabilidade.\nAura: Você pode jogar suas Unidades e seus Feitiços de Campo como cópias de Armadilha Batedora com Empilhar e Flexível."
+    radiant: "Grito de Guerra: Evoque uma Geringonça Radiante de cada lado desta carta, com mais um de Durabilidade.\nAura: Você pode jogar suas Unidades e seus Feitiços de Campo como cópias de Armadilha Batedora Radiante com Empilhar e Flexível.\nAtivar: Ofereça esta carta em Tributo."
   vainglorious-197:
     from: "2d6b4762-427c9a0e"
     name: "Descarte Tempo"
@@ -9896,8 +9894,8 @@ cards:
   infiniteassault-113:
     from: "99fb3b45-f227add5"
     name: "Nova Execução"
-    base: "Lance, com alvos aleatórios, {spells|último Feitiço|últimos Feitiços} que você jogou nesta partida."
-    radiant: "Lance, com alvos aleatórios, {spells|último Feitiço|últimos Feitiços} que você jogou nesta partida."
+    base: "Lance, com alvos aleatórios, {spells|Feitiço, o mais recente|Feitiços, os mais recentes} que você jogou nesta partida."
+    radiant: "Lance, com alvos aleatórios, {spells|Feitiço, o mais recente|Feitiços, os mais recentes} que você jogou nesta partida."
     previews:
       "you played this game": "que você jogou nesta partida"
   infiniteassault-114:
@@ -9990,7 +9988,7 @@ cards:
     from: "87020f4e-6e4a3821"
     name: "Injeção de Prompt"
     base: "O próximo Feitiço do seu oponente tem os alvos escolhidos ao acaso."
-    radiant: "Seu oponente tem os alvos de {spells|próximo Feitiço|próximos Feitiços} escolhidos ao acaso."
+    radiant: "Os alvos de {spells|próximo Feitiço|próximos Feitiços} do seu oponente são escolhidos ao acaso."
   infiniteassault-131:
     from: "ae8febb9-f76c13b9"
     name: "Escalada de Privilégios"
@@ -10213,8 +10211,8 @@ cards:
   infiniteassault-172:
     from: "76e30535-4103ef9b"
     name: "Dados de Treinamento"
-    base: "Adicione à sua mão {last|cópia da última carta|cópias das últimas cartas} que seu oponente jogou."
-    radiant: "Adicione à sua mão {last|cópia da última carta|cópias das últimas cartas} que seu oponente jogou."
+    base: "Adicione à sua mão cópias das últimas {last|carta que seu oponente jogou|cartas que seu oponente jogou}."
+    radiant: "Adicione à sua mão cópias das últimas {last|carta que seu oponente jogou|cartas que seu oponente jogou}."
     previews:
       "your opponent played": "que seu oponente jogou"
   infiniteassault-173:
@@ -10285,8 +10283,8 @@ cards:
   infiniteassault-184:
     from: "656f06fe-37ab0414"
     name: "Reconhecimento de Padrões"
-    base: "Olhe no topo do deck do seu oponente {look|carta|cartas}. Adicione uma cópia de uma à sua mão e exile outra."
-    radiant: "Olhe no topo do deck do seu oponente {look|carta|cartas}. Adicione cópias de duas à sua mão e exile outra."
+    base: "Olhe {look|carta|cartas} do topo do deck do seu oponente. Adicione uma cópia de uma à sua mão e exile outra."
+    radiant: "Olhe {look|carta|cartas} do topo do deck do seu oponente. Adicione cópias de duas à sua mão e exile outra."
   infiniteassault-185:
     from: "0fb3a48f-87d00073"
     name: "Rastreador Profundo"
@@ -10509,8 +10507,8 @@ cards:
   infiniteassault-224:
     from: "4a68bd5f-564244e1"
     name: "Ponto de Reversão"
-    base: "Evoque cópias de {units|Unidade aliada de maior custo que morreu|Unidades aliadas de maior custo que morreram} nesta partida."
-    radiant: "Evoque cópias de {units|Unidade aliada de maior custo que morreu|Unidades aliadas de maior custo que morreram} nesta partida. Elas têm Rapidez."
+    base: "Evoque cópias de {units|Unidade aliada, a de maior custo que morreu|Unidades aliadas, as de maior custo que morreram} nesta partida."
+    radiant: "Evoque cópias de {units|Unidade aliada, a de maior custo que morreu|Unidades aliadas, as de maior custo que morreram} nesta partida. Elas têm Rapidez."
     previews:
       "that died this game": "nesta partida"
   infiniteassault-225:
@@ -10633,7 +10631,7 @@ cards:
     from: "5420fde5-634292dc"
     name: "Dominó"
     base: "Último Suspiro: Destrua a Unidade à direita desta carta."
-    radiant: "Último Suspiro: Destrua as próximas à direita desta carta: {units|Unidade|Unidades}."
+    radiant: "Último Suspiro: Destrua as próximas {units|Unidade|Unidades} à direita desta carta."
   puzzlebox-007:
     from: "d35ada19-30cf63bf"
     name: "Piso com Fio de Disparo"
@@ -10651,7 +10649,7 @@ cards:
     radiant: "Sempre que esta carta receber dano, cause {damage} de dano a todas as outras Unidades."
   puzzlebox-010:
     from: "04fa879a-518c1f63"
-    name: "Pedra do Sigilo"
+    name: "Pedra do Selo"
     base: "Bloqueie uma zona."
     radiant: "Bloqueie duas zonas."
   puzzlebox-011:
@@ -10850,10 +10848,10 @@ cards:
     base: "Talho"
     radiant: "Talho"
   battlegrounds-011:
-    from: "d396a7ea-b3a12d75"
+    from: "d396a7ea-b681c9af"
     name: "Felinor Mixuruca"
-    base: "Último Suspiro: Evoque uma Unidade aleatória de custo ({cost})."
-    radiant: "Último Suspiro: Evoque uma Unidade aleatória de custo ({cost})."
+    base: "Último Suspiro: Evoque {tokens|Ficha de Felinor|Fichas de Felinor}."
+    radiant: "Último Suspiro: Evoque {tokens|Ficha de Felinor Radiante|Fichas de Felinor Radiantes}."
   battlegrounds-012:
     from: "ebf9e02a-8a14ecbf"
     name: "Reanimador de Felinors"
@@ -10887,8 +10885,8 @@ cards:
   battlegrounds-018:
     from: "05605cbd-c561c796"
     name: "EU SEREI SER SUA PERDIÇÃO"
-    base: "Início do combate: Evoque um Prontos… Eu vou para seu oponente."
-    radiant: "Início do combate: Evoque um Prontos… Eu vou para seu oponente e um Prontos… Eu vou Radiante para você."
+    base: "Início do combate: Evoque para seu oponente um Prontos… Eu vou."
+    radiant: "Início do combate: Evoque para seu oponente um Prontos… Eu vou e, para você, um Prontos… Eu vou Radiante."
   battlegrounds-019:
     from: "f91737b5-fbe14b3d"
     name: "Ameaça Midrange"
@@ -10953,10 +10951,10 @@ cards:
     base: "Peça de Nave Estelar, À distância\nNo fim do turno: Ganhe +2 de Ataque."
     radiant: "Peça de Nave Estelar, À distância\nNo fim do turno: Ganhe +4 de Ataque."
   battlegrounds-031:
-    from: "f0df4479-a0ff63a1"
+    from: "f0df4479-b81a3229"
     name: "Comandante da Frota Estelar"
-    base: "Iniciativa\nSua Nave Estelar decola assim que tiver {threshold} Peças de Nave Estelar."
-    radiant: "Iniciativa\nSua Nave Estelar decola assim que tiver {threshold} Peças de Nave Estelar."
+    base: "Sua Nave Estelar decola assim que tiver {threshold} Peças de Nave Estelar."
+    radiant: "Sua Nave Estelar decola assim que tiver {threshold} Peças de Nave Estelar."
   battlegrounds-032:
     from: "a5f9f45d-84a2ad1d"
     name: "Um Dragãozinho"
@@ -11043,14 +11041,14 @@ cards:
       "your third Unit dies in a combat": "sua terceira Unidade morre num combate"
   battlegrounds-047:
     from: "d7e5bf37-f1121e2b"
-    name: "Cogumelo Tosador"
+    name: "Cogumelo Noivo"
     base: "Revela-se quando sua última Unidade morre: Preencha seu tabuleiro com Fichas de Felinor. Conceda Provocar e +{buff}/+{buff} a elas."
     radiant: "Revela-se quando sua última Unidade morre: Preencha seu tabuleiro com Fichas de Felinor. Conceda Provocar e +{buff}/+{buff} a elas."
   battlegrounds-048:
     from: "2665dc5c-e6e52980"
     name: "Overgonha"
     base: "Revela-se quando uma Unidade inimiga ataca: Depois do ataque, transforme o atacante numa Ficha de Ovelha."
-    radiant: "Revela-se quando uma Unidade inimiga ataca: Transforme as Unidades adjacentes ao atacante em Fichas de Ovelha. Depois do ataque, transforme o atacante numa também."
+    radiant: "Revela-se quando uma Unidade inimiga ataca: Transforme as Unidades adjacentes ao atacante em Fichas de Ovelha. Depois do ataque, transforme também o atacante numa Ficha de Ovelha."
   battlegrounds-049:
     from: "d1c56993-0041d422"
     name: "Última Cartada"
@@ -11119,7 +11117,7 @@ cards:
     from: "790fcae9-82d6f7cd"
     name: "Auditoria Surpresa"
     base: "Revela-se no início do combate: Reduza à metade o maior Ataque inimigo, arredondado para cima."
-    radiant: "Revela-se no início do combate: Reduza à metade, com arredondamento para cima, {units|maior Ataque inimigo|maiores Ataques inimigos}."
+    radiant: "Revela-se no início do combate: Reduza à metade os {units|maior Ataque inimigo|maiores Ataques inimigos}, com arredondamento para cima."
   battlegrounds-062:
     from: "80ddc5e1-608132d0"
     name: "Fraude de Seguro"
@@ -11141,10 +11139,10 @@ cards:
     base: "Escolha uma Unidade na loja. Ela também estará na sua próxima loja, por 1 de ouro a menos."
     radiant: "Escolha uma Unidade na loja. Ela também estará na sua próxima loja, por 2 de ouro a menos."
   battlegrounds-066:
-    from: "4585e44c-0ac08bfd"
+    from: "4585e44c-74772660"
     name: "Auxílio do Estagiário"
-    base: "Revela-se quando uma Unidade aliada morre, uma vez por combate: Evoque {units|Unidade aleatória|Unidades aleatórias} de custo igual ao seu nível de taverna."
-    radiant: "Revela-se quando uma Unidade aliada morre, uma vez por combate: Evoque {units|Unidade aleatória|Unidades aleatórias} de custo igual ao seu nível de taverna."
+    base: "Revela-se quando uma Unidade aliada morre, uma vez por combate: Evoque um Worker com +X/+X, sendo X igual a {multiplier}× seu nível de taverna."
+    radiant: "Revela-se quando uma Unidade aliada morre, uma vez por combate: Evoque um Worker com +X/+X, sendo X igual a {multiplier}× seu nível de taverna."
   battlegrounds-067:
     from: "07edf151-222cad7d"
     name: "Masoquismo Desmascarado"
@@ -11155,6 +11153,11 @@ cards:
     name: "Plagiado: Despejo de Memória"
     base: "Revela-se quando uma Unidade aliada que não seja Ficha morre, uma vez por combate: Evoque uma cópia simples X/X dela, sendo X igual a {multiplier}× seu nível de taverna."
     radiant: "Revela-se quando uma Unidade aliada que não seja Ficha morre, uma vez por combate: Evoque uma cópia simples X/X dela, sendo X igual a {multiplier}× seu nível de taverna."
+  battlegrounds-069:
+    from: "f831e15f-57695439"
+    name: "Peptídeos de Bolso"
+    base: "Revela-se quando um dano mataria uma Unidade aliada: {chance}% de chance de restaurar toda a vida dela e conceder +{buff}/+{buff} a ela."
+    radiant: "Revela-se quando um dano mataria uma Unidade aliada: {chance}% de chance de restaurar toda a vida dela e conceder +{buff}/+{buff} a ela."
   vaingloriousplus-001:
     from: "06950cd9-76124463"
     name: "Ozo"
@@ -11216,17 +11219,17 @@ cards:
     base: "Conceda a uma Unidade \"Último Suspiro: Evoque esta carta de novo, uma vez.\"\nAmpliada (+2): \"Último Suspiro: Evoque esta carta de novo.\" em vez disso."
     radiant: "Talho\nConceda a uma Unidade \"Último Suspiro: Evoque esta carta de novo, uma vez.\"\nAmpliada (+2): \"Último Suspiro: Evoque esta carta de novo.\" em vez disso."
   vaingloriousplus-011:
-    from: "743b2352-c3f2f1d5"
+    from: "743b2352-156562c5"
     name: "Jafka"
-    base: "À distância\nO dano aplica Toxina.\nHeroico: Misericórdia Não É Perdão, Luar Carinhoso, Trinado do Crepúsculo ou Gentil mas Cruel.\nPoderosa quando você tiver causado dano {instances|vez|vezes} nesta partida.\nMisericórdia Não É Perdão: Aplique Toxina {toxic} a todos os inimigos.\nLuar Carinhoso: Cause {damage} de dano com Talho a uma Unidade.\nTrinado do Crepúsculo: Desencadeie a Toxina do seu oponente {times|vez|vezes}.\nGentil mas Cruel: Depois que outra Unidade aliada atacar, esta carta ataca o alvo dela {attacks|vez|vezes}."
-    radiant: "À distância\nO dano aplica Toxina.\nHeroico: Misericórdia Não É Perdão, Luar Carinhoso, Trinado do Crepúsculo ou Gentil mas Cruel.\nPoderosa quando você tiver causado dano {instances|vez|vezes} nesta partida.\nMisericórdia Não É Perdão: Aplique Toxina {toxic} a todos os inimigos.\nLuar Carinhoso: Cause {damage} de dano com Talho a uma Unidade.\nTrinado do Crepúsculo: Desencadeie a Toxina do seu oponente {times|vez|vezes}.\nGentil mas Cruel: Depois que outra Unidade aliada atacar, esta carta ataca o alvo dela {attacks|vez|vezes}."
+    base: "À distância\nO dano aplica Toxina.\nHeroico: Misericórdia Não É Perdão, Luar Carinhoso, Trinado do Crepúsculo ou Gentil mas Cruel.\nPoderosa quando você tiver causado dano {instances|vez|vezes} nesta partida.\nMisericórdia Não É Perdão: Aplique Toxina {toxic} a todos os inimigos.\nLuar Carinhoso: Cause {damage} de dano com Perfurar e Talho a uma Unidade.\nTrinado do Crepúsculo: Desencadeie a Toxina do seu oponente {times|vez|vezes}.\nGentil mas Cruel: Depois que outra Unidade aliada atacar, esta carta ataca o alvo dela {attacks|vez|vezes}."
+    radiant: "À distância\nO dano aplica Toxina.\nHeroico: Misericórdia Não É Perdão, Luar Carinhoso, Trinado do Crepúsculo ou Gentil mas Cruel.\nPoderosa quando você tiver causado dano {instances|vez|vezes} nesta partida.\nMisericórdia Não É Perdão: Aplique Toxina {toxic} a todos os inimigos.\nLuar Carinhoso: Cause {damage} de dano com Perfurar e Talho a uma Unidade.\nTrinado do Crepúsculo: Desencadeie a Toxina do seu oponente {times|vez|vezes}.\nGentil mas Cruel: Depois que outra Unidade aliada atacar, esta carta ataca o alvo dela {attacks|vez|vezes}."
     previews:
       "dealt damage {instances} times this game": "causado dano {instances} vezes nesta partida"
   vaingloriousplus-012:
-    from: "b3d1fbff-04893777"
+    from: "b3d1fbff-2a1a8b6e"
     name: "Tumulação da Meia-noite"
-    base: "Perfurar\nDiscípulo de Jafka.\nO dano aplica Toxina.\nGrito de Guerra: Gaste de 0 a {most} de mana para causar 1, 2, 4, 7, 11 ou 16 de dano, dividido ao acaso entre todas as Unidades inimigas."
-    radiant: "Perfurar\nDiscípulo de Jafka.\nO dano aplica Toxina.\nGrito de Guerra: Gaste de 0 a {most} de mana para causar 2, 4, 8, 14, 22 ou 32 de dano, dividido ao acaso entre todas as Unidades inimigas."
+    base: "Perfurar\nDiscípulo de Jafka.\nO dano aplica Queimadura.\nGrito de Guerra: Gaste de 0 a {most} de mana para causar 1, 3, 6 ou 10 de dano, dividido ao acaso entre todas as Unidades inimigas."
+    radiant: "Perfurar\nDiscípulo de Jafka.\nO dano aplica Queimadura.\nGrito de Guerra: Gaste de 0 a {most} de mana para causar 2, 6, 12 ou 20 de dano, dividido ao acaso entre todas as Unidades inimigas."
   vaingloriousplus-013:
     from: "ce5548dd-357ef1c8"
     name: "Espelho da Alma"

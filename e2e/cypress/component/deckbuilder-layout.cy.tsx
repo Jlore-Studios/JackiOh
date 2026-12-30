@@ -38,7 +38,8 @@ import { resetLocaleForTests } from "../../../apps/web/src/i18n/i18n.ts";
 import { speakStretched } from "../../../apps/web/src/test/stretched.ts";
 import { evidenceShot } from "../../support/evidence.ts";
 import { expectNoHorizontalOverflow } from "../../support/layout.ts";
-import { expectRoomInStretched } from "../../support/room.ts";
+import { inPortuguese, speakPortuguese } from "../../support/portuguese.ts";
+import { expectRoomIn, expectRoomInStretched } from "../../support/room.ts";
 import { eachPoolCard, poolSettled, revealPoolCard } from "../../support/pool.ts";
 import {
   INSPECT_CLOSE,
@@ -676,6 +677,15 @@ describe("R9598000 the deck builder in a longer language", () => {
       expectRoomInStretched(ts(WORKSHOP), speakStretched);
       expectNoHorizontalOverflow(viewport);
       evidenceShot(`languages/stretched-decks-${viewport.label}`, { capture: "viewport" });
+    });
+
+    it(`R9596000 the deck builder holds Portuguese on a ${viewport.label} at ${String(viewport.width)}x${String(viewport.height)}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      mountWorkshop(FULL_DECKS, DECK_NAMES);
+      poolWindowed();
+      expectRoomIn(ts(WORKSHOP), speakPortuguese, inPortuguese);
+      expectNoHorizontalOverflow(viewport);
+      evidenceShot(`languages/portuguese-decks-${viewport.label}`, { capture: "viewport" });
     });
   }
 });

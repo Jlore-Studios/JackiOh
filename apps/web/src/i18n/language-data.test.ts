@@ -35,7 +35,7 @@ import { loadLanguage } from "./languages.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-/** The made-up language's own tag, a hidden one. */
+/** The made-up language's own tag: a real one's, whose place its words take here. */
 const TAG: Locale = "pt-BR";
 
 const SENTENCES: Dictionary = {
