@@ -1079,6 +1079,26 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(document.querySelector(".dungeon-run-pack-fx canvas"), "the burst flies on over the cards").toBe(canvas);
   });
 
+  // What it looks like is measured in a browser: e2e/cypress/component/dungeon-tiles.cy.tsx.
+  it("R10190000 the tearing pack leaves the body's scroll box for the middle of the window", () => {
+    render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "pack", cards: ["core-001", "core-002"], keep: 1 })).dungeon} />);
+    const tear = screen.getByTestId(dungeonMapTestid.packTear);
+    expect(tear, "sealed, it lies in the page").not.toHaveAttribute("data-tearing");
+    const box = (left: number, top: number, width: number, height: number) => () => new DOMRect(left, top, width, height);
+    tear.getBoundingClientRect = box(80, 90, 240, 300);
+    screen.getByTestId(dungeonMapTestid.packTearObject).getBoundingClientRect = box(100, 100, 200, 280);
+    screen.getByTestId(dungeonMapTestid.packScreen).getBoundingClientRect = box(80, 60, 1100, 340);
+    fireEvent.click(tear);
+    expect(tear).toHaveAttribute("data-tearing", "true");
+    expect(tear).toHaveStyle({ left: "80px", top: "90px", width: "240px" });
+    expect(tear.style.getPropertyValue("--fly-x")).toBe(`${String(window.innerWidth / 2 - 200)}px`);
+    expect(tear.style.getPropertyValue("--fly-y")).toBe(`${String(window.innerHeight / 2 - 240)}px`);
+    expect(screen.getByTestId(dungeonMapTestid.packScreen), "its room stays").toHaveStyle({ minWidth: "1100px", minHeight: "340px" });
+    fireEvent.click(tear);
+    expect(playSpy, "a second tap bursts nothing more").toHaveBeenCalledTimes(1);
+    expect(readSheet("src/dungeon/map/run.css")).toMatch(/\.dungeon-run-pack-tear\[data-tearing="true"\] \{\s*position: fixed;/);
+  });
+
   it("R10190000 turning effects back on over an open pack keeps the cards on screen", () => {
     writeSettings({ reduceMotion: true });
     render(
