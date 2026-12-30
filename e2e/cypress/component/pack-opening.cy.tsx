@@ -22,6 +22,10 @@ import {
   PACK_HOLD_LEGENDARY_MS,
   PACK_HOLD_MS,
   PACK_HOLD_MYTHIC_MS,
+  PACK_RARE_CHARGE_MS,
+  PACK_RARE_COOL_MS,
+  PACK_RARE_EDGE_MS,
+  PACK_RARE_FACE_MS,
   PACK_RARE_TURN_MS,
   PACK_SLOT_LIFT_PX,
   PACK_TEAR_COMMIT_FRACTION,
@@ -495,6 +499,53 @@ describe("#1308 the pack-opening scene", () => {
       cy.get(".pack-haul__face").should("have.length", 3 * PACK_SLOTS);
     });
   }
+
+  it("R10191000 a Rare's back charges and turns away in plain sight, and the white comes in with its face", () => {
+    // On the real clock: the turn's layers stay mounted after it, so nothing here races its timer.
+    mountScene({ ...openedPack(), slots: openedPack().slots.map((slot) => ({ ...slot, rarity: "Rare", grant: { kind: "card" } })) });
+    cy.get(ts(packTestid.slots)).should("not.have.attr", "data-dealing");
+    cy.get(ts(packTestid.flip(0))).click({ scrollBehavior: false });
+    cy.get(ts(packTestid.slot(0))).should(($slot) => {
+      const slot = $slot[0]!;
+      const layer = (name: string): HTMLElement => slot.querySelector<HTMLElement>(`.pack-slot__${name}`)!;
+      const [past, white, face] = [layer("past"), layer("white"), layer("face")];
+      const width = (el: HTMLElement): number => el.getBoundingClientRect().width;
+      const opacity = (el: HTMLElement): number => Number(el.ownerDocument.defaultView!.getComputedStyle(el).opacity);
+      // Each moment of the turn is set by hand.
+      const at = (ms: number): void => {
+        for (const animation of [past, white, face].flatMap((el) => el.getAnimations())) {
+          animation.pause();
+          animation.currentTime = ms;
+        }
+      };
+      const full = slot.clientWidth;
+      const edge = PACK_RARE_CHARGE_MS + PACK_RARE_EDGE_MS;
+      const cool = edge + PACK_RARE_FACE_MS;
+      for (const ms of [0, PACK_RARE_CHARGE_MS / 2, PACK_RARE_CHARGE_MS, PACK_RARE_CHARGE_MS + PACK_RARE_EDGE_MS / 2, edge - 1]) {
+        at(ms);
+        expect(opacity(white), `no white at ${String(ms)} ms`).to.equal(0);
+        expect(opacity(past), `the back shows at ${String(ms)} ms`).to.equal(1);
+      }
+      at(PACK_RARE_CHARGE_MS);
+      expect(width(past), "the back swells as it charges").to.be.greaterThan(full);
+      at(PACK_RARE_CHARGE_MS + PACK_RARE_EDGE_MS / 2);
+      expect(width(past), "the back is turning").to.be.within(1, full);
+      at(edge);
+      expect(width(past), "the back is edge-on").to.be.lessThan(full * 0.02);
+      at(edge + PACK_RARE_FACE_MS / 4);
+      expect(opacity(white), "the face turns in white").to.equal(1);
+      expect(width(face), "the face is turning").to.be.within(1, full - 1);
+      expect(width(white), "the white turns with it").to.be.closeTo(width(face), EDGE_EPSILON);
+      at(cool);
+      expect(opacity(white), "the face arrives white-hot").to.equal(1);
+      expect(width(white), "over the whole face").to.be.closeTo(full, EDGE_EPSILON);
+      at(cool + PACK_RARE_COOL_MS / 2);
+      expect(opacity(white), "the white cools").to.be.within(0.01, 0.99);
+      at(PACK_RARE_TURN_MS);
+      expect(opacity(white), "the picture is left").to.equal(0);
+      expect(width(face)).to.be.closeTo(full, EDGE_EPSILON);
+    });
+  });
 
   it("R5568000 dragging the top strip past commit opens the pack", () => {
     const progress = PACK_TEAR_COMMIT_FRACTION + PACK_TEAR_FEEDBACK_STEP;

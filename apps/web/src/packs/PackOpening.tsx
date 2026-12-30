@@ -554,8 +554,14 @@ export function PackScene({
   // R5627000: Skip to haul is offered on any pack of the batch, sealed included, once the batch is
   // in hand; before the first tear the batch is empty, so it stays hidden.
   const haulable = isBatch;
+  // R10191000: a Rare still turning by hand; Reveal all cools every one at once.
+  const turning = !skipped && [...rareTurn].some((index) => !rareCooled.has(index));
+  // R10191000: the last pack's own haul waits for that turn, which needs its slot, so its roll never lands on a
+  // running heap. Skip to haul waits for nothing.
   const haul =
-    (haulFor !== null && haulFor === opened) || (sealedHaul && opened !== null) || (isBatch && left === 0 && all);
+    (haulFor !== null && haulFor === opened) ||
+    (sealedHaul && opened !== null) ||
+    (isBatch && left === 0 && all && !turning);
   // R5627000: the haul sweeps one merged answer over the openings whose bars have not played yet: the shown pack
   // onward, or the next when every card showed on its own screen (never a pack that landed straight in the haul).
   // An empty slice means no merge: the shown pack's bars rest where they are.
@@ -830,6 +836,8 @@ export function PackScene({
     dissolveTimer.current = window.setTimeout(() => {
       dissolveTimer.current = null;
       setDissolving(false);
+      // R10191000: cards that come back show the stamp and Equip their dropped wake would have shown.
+      setRareCooled(rareTurn);
       steps.current[step]();
     }, PACK_DISSOLVE_MS);
   };
@@ -1432,7 +1440,8 @@ export function PackScene({
                 {t("Next pack ({left} left)", { left: formatNumber(left) })}
               </button>
             ) : null}
-            {all && left < 1 ? (
+            {/* R10191000: a batch's last pack ends in its haul, so while a Rare's turn holds that back it offers no Done. */}
+            {all && left < 1 && !isBatch ? (
               <button
                 type="button"
                 className="pack-finish"

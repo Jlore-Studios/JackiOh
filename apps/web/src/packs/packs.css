@@ -838,7 +838,13 @@
   border-radius: var(--radius-card);
   background: var(--pal-white);
   pointer-events: none;
-  animation: pack-rare-cool var(--pack-rare-cool-ms) var(--ease-out) calc(var(--pack-rare-charge-ms) + var(--pack-rare-edge-ms) + var(--pack-rare-face-ms)) both;
+  /* Clear while the back charges and turns away, then white and turning with the face, then cooling: only
+     the turn fills backwards, so the resting opacity holds until the face starts in. */
+  opacity: 0;
+  animation:
+    pack-rare-face var(--pack-rare-face-ms) var(--ease-out) calc(var(--pack-rare-charge-ms) + var(--pack-rare-edge-ms)) both,
+    pack-rare-hot var(--pack-rare-face-ms) var(--ease-out) calc(var(--pack-rare-charge-ms) + var(--pack-rare-edge-ms)) forwards,
+    pack-rare-cool var(--pack-rare-cool-ms) var(--ease-out) calc(var(--pack-rare-charge-ms) + var(--pack-rare-edge-ms) + var(--pack-rare-face-ms)) forwards;
 }
 
 .pack-slot[data-rare-turn="true"] .pack-slot__face {
@@ -875,6 +881,13 @@
 
   to {
     transform: none;
+  }
+}
+
+@keyframes pack-rare-hot {
+  from,
+  to {
+    opacity: 1;
   }
 }
 

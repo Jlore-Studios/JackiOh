@@ -4048,6 +4048,56 @@ describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Op
     expect(screen.queryByTestId(T.heap)).toBeNull();
   });
 
+  it("R10191000 a Rare turned last in an Open all finishes its turn and its roll before the heap runs", () => {
+    const base = singleRarity("Common");
+    const last: OpenedPackResponse = {
+      ...base,
+      slots: base.slots.map((slot, index) =>
+        index === 2
+          ? {
+              ...slot,
+              rarity: "Rare" as const,
+              grant: { kind: "cosmetic", cosmeticId: "full-art-gary-the-gambler", cosmeticRarity: "Epic" as const },
+            }
+          : slot,
+      ),
+    };
+    render(<PackScene {...props({ opened: last, batch: [openedPack(), last], left: 0 })} />);
+    advance(PACK_TEAR_MS);
+    advance(PACK_DEAL_MS);
+    for (const index of [0, 1, 3, 4, 2]) fireEvent.click(screen.getByTestId(T.flip(index)));
+    // Every card is up, but the turn keeps its slot: no haul, no heap, and no Done that would skip them.
+    advance(PACK_RARE_TURN_MS - 1);
+    expect(screen.getByTestId(T.slot(2)).querySelector(".pack-slot__white")).not.toBeNull();
+    expect(screen.queryByTestId(T.haul)).toBeNull();
+    expect(screen.queryByTestId(T.heap)).toBeNull();
+    expect(screen.queryByTestId(T.done)).toBeNull();
+    expect(screen.queryByTestId(grantTestid.scene)).toBeNull();
+    // It cools: the roll opens with the haul, and the heap has not spent any of its beat.
+    advance(1);
+    expect(screen.getByTestId(grantTestid.scene)).toBeInTheDocument();
+    expect(screen.getByTestId(T.haul)).toHaveAttribute("data-heaped", "true");
+    advance(PACK_HEAP_MS);
+    expect(screen.queryByTestId(T.heap), "the heap waits for the roll").not.toBeNull();
+    fireEvent.click(screen.getByTestId(grantTestid.scene));
+    expect(screen.queryByTestId(grantTestid.scene)).toBeNull();
+    advance(PACK_HEAP_MS - 1);
+    expect(screen.queryByTestId(T.heap), "a whole beat of its own").not.toBeNull();
+    advance(1);
+    expect(screen.queryByTestId(T.heap)).toBeNull();
+    expect(screen.queryByTestId(grantTestid.scene), "the roll plays once").toBeNull();
+  });
+
+  it("R10191000 a Rare whose finish was refused comes back cooled", () => {
+    // `onNext` steps nothing here, as when another spend went out meanwhile.
+    torn({ opened: singleRarity("Rare"), left: 1 });
+    for (let index = 0; index < PACK_SLOTS; index += 1) fireEvent.click(screen.getByTestId(T.flip(index)));
+    fireEvent.click(screen.getByTestId(T.next));
+    expect(screen.queryByTestId(T.stamp(0))).toBeNull();
+    advance(PACK_DISSOLVE_MS);
+    for (let index = 0; index < PACK_SLOTS; index += 1) expect(screen.getByTestId(T.stamp(index))).toHaveTextContent("NEW");
+  });
+
   it("R10191000 reduced motion shows no heap and no turn, only a still outline", () => {
     writeSettings({ reduceMotion: true });
     const opened = singleRarity("Rare");
