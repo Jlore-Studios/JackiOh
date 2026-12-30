@@ -450,7 +450,7 @@ const PLAIN_TERMS: readonly { readonly english: RegExp; readonly why: string }[]
   { english: /\byou've Frozen\b/gu, why: "the verb, 凍結, not the state 被凍結" },
   { english: /^Armor Up$/gu, why: "a title" },
   { english: /^The Long Fuse$/gu, why: "a title: a fuse that burns, 引線" },
-  { english: /^Animated foil$/gu, why: "a foil that moves, 動態" },
+  { english: /^Animated(?: foil)?$/gu, why: "card art or a foil that moves, 動態, not a Field Spell that becomes a Unit" },
   { english: /^Token bars$/gu, why: "a shop's tokens, 代幣" },
 ];
 
@@ -544,6 +544,11 @@ describe("#9607 one English term is one Traditional Chinese term", () => {
     { word: "毒素", english: /toxic/i },
     { word: "超限", english: /busted/i },
     { word: "觸發積木", english: /\bhats?\b/i },
+    { word: "精良", english: /\bRare\b/ },
+    { word: "活化", english: /\bAnimated\b(?! foil)|\bcame to life\b/ },
+    { word: "融合", english: /\bfus(?:e|es|ed|ing|ion)\b|\bFusatron\b|^Ingredients$/i },
+    { word: "連擊", english: /combo/i },
+    { word: "信用點", english: /\bCredits\b/ },
   ])("#9607 $word stands only where its English does", ({ word, english }) => {
     expect(LINES.filter(([key, line]) => line.includes(word) && !english.test(key))).toEqual([]);
   });
@@ -567,7 +572,15 @@ describe("#9607 one English term is one Traditional Chinese term", () => {
     { term: "Patch", english: /\bpatch(?:es)?\b(?! notes)/i, word: "版本", never: "本次更新" },
     { term: "Mute", english: /\bmuted?\b/i, word: "靜音", never: "封鎖" },
     { term: "Coin flip", english: /\bflip(?:s|ped)?\b/i, word: "拋", never: "擲" },
-    { term: "Credit", english: /\bcredits?\b/i, word: "信用點", never: "信用額度" },
+    { term: "Credits, the Marketplace's", english: /\bCredits\b/, word: "信用點", never: "信用額度" },
+    { term: "credit, mana to borrow", english: /\bcredit\b/, word: "信用額度", never: "信用點" },
+    { term: "rare, not the rarity", english: /\brare\b/, word: "罕見", never: "精良" },
+    { term: "Card art that moves", english: /, animated\b|\banimated (?:full )?art$/, word: "動態", never: "活化" },
+    { term: "The last turn of a game", english: /\bthe last turn\b/i, word: "最後一回合", never: "上一回合" },
+    { term: "Copies that make a Radiant", english: /\bcopies (?:became|of a Unit (?:make|become))\b|^Makes a Radiant copy$/i, word: "合成", never: "融合" },
+    { term: "Reborn, counted", english: /\brose again\b/i, word: "重生", never: "復生" },
+    { term: "Deck slot", english: /\b(?:deck|trio) slots?\b|^Empty slot$|: empty slot$/i, word: "欄位", never: "位置" },
+    { term: "Granted", english: /\bgrant(?:ed|ing) (?:a )?(?:keyword|ability)\b/i, word: "賦予", never: "授予" },
     { term: "Add friend", english: /\badd friend\b/i, word: "新增好友", never: "加為好友" },
     { term: "Friends list", english: /\bfriends list\b/i, word: "好友清單", never: "名單" },
     { term: "Leftmost", english: /\bleftmost\b/i, word: "最左側", never: "最左邊" },
@@ -602,5 +615,11 @@ describe("#9607 one English term is one Traditional Chinese term", () => {
   ])("#9607 $term is one word in every sentence", ({ english, word, never }) => {
     const named = LINES.filter(([key]) => english.test(key.replace(/\{\w+\}/gu, "")));
     expect(named.filter(([, line]) => !line.includes(word) || line.includes(never))).toEqual([]);
+  });
+
+  it("#9607 Animated is a keyword on a card and a moving picture on a screen", () => {
+    // One key in both files: the card's is the keyword, the screen's a level of card art.
+    expect(["活化", undefined]).toContain(zhTWCards.sentences["Animated"]);
+    expect(["動態", undefined]).toContain(zhTW["Animated"]);
   });
 });
