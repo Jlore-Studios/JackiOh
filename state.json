@@ -72967,12 +72967,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10415": {
-        "at": "2026-12-30T16:00:52Z",
-        "why": "Confirmed on main: writeLastBoard ignores setStored's result (lastBoard.ts:29) while writePracticeResume clears the key on failure (resume.ts:105-108), and the controller deals any non-empty read (controller.ts:358-360); existing tests cover only fully blocked storage."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-29T19:59:22Z",
       "2026-12-29T19:59:22Z",
@@ -72997,7 +72992,8 @@
       "2026-12-30T13:51:06Z",
       "2026-12-30T15:14:13Z",
       "2026-12-30T15:15:13Z",
-      "2026-12-30T15:15:13Z"
+      "2026-12-30T15:15:13Z",
+      "2026-12-30T16:00:54Z"
     ],
     "decided": [
       {
