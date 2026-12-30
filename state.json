@@ -3452,14 +3452,6 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": "e, so I'll look there. No remote access is needed.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; for c in 40afd0bc8d0d d22f1cdd50aa ba5cd290b5ea 46c5b8442cdf 893d13ce6218; do echo \\\"$c $(git cat-file -t $c 2>&1)\\\"; done; git for-each-ref -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -n '1080,1110p' crates/engine/src/subsystems/hero_power.rs; grep -n \\\"label\\\" crates/engine/src/subsystems/hero_power.rs | head -40; wc -l\u2026\n- said: The failed work isn't in the local store and I was refused the remote, so I won't try to reach it. I'll check what the harness says about kept branches, and look at how the text is actually drawn.\n- Grep: {\"pattern\": \"bot/old|old/issue\", \"path\": \"/home/runner/work/_temp/work/item-10100/bot\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10100/apps/web/src/i18n/i18n.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10100/crates/shared/src/face/words.rs\"}\n- said: Saving a first draft, then I'll measure what the engine really emits, because every reviewer finding was a run-time composition the source scan couldn't see.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; cp .bot-plan.md /tmp/old-plan.md; { echo '<!-- DRAFT in progress (consult). Hypothesis: every attempt shared the assumption that a scan of sou\u2026\n- Grep: {\"pattern\": \"\\\\bt\\\\((ability|activation|decl|view|badge|modifier|quest|choice|option|prompt|error|label|line|aura|[a-z]+\\\\.(label|prompt|text|reason|title|name|body|goal|reward))\", \"path\": \"/home/run\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; grep -n \\\"it(\\\\|describe(\\\" apps/web/src/i18n/i18n.test.ts | head -150\", \"description\": \"List the i18n tests\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -n '892,1046p' apps/web/src/i18n/i18n.test.ts; grep -rn \\\"activation.label\\\\|\\\\.label)\\\" apps/web/src/game/ActivateControl.tsx apps/web/sr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -n 1,120p crates/tools/src/translations.rs; grep -n \\\"fn \\\\|ProgramSubcommand\\\\|\\\\\\\"translations\\\\\\\"\\\" crates/tools/src/translations.rs | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; grep -n \\\"group\\\\|^\\\\[\\\\|test = \\\\|crates\\\" .github/ci/rust-test.toml | head -60; sed -n 1,80p crates/engine/src/wire/view.rs; grep -n \\\"pub [\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -n 95,240p apps/web/src/game/ActivateControl.tsx; sed -n 595,660p apps/web/src/game/modeText.ts; sed -n 735,765p apps/web/src/game/Prompt.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -n 1,140p crates/scans/src/lib.rs; grep -n \\\"^fn \\\\|^const \\\\|^#\\\\[test\\\\]\\\" crates/scans/tests/acceptance.rs | grep -v \\\"#\\\\[test\\\" | wc \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; grep -n \\\"String\\\\|str\\\" crates/wasm/src/lib.rs | grep \\\"pub fn\\\" | head -80; ls apps/web/src/wasm 2>/dev/null; ls crates/wasm; grep -n \\\"pub \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; date; echo \\\"CTD=$CARGO_TARGET_DIR\\\"; nproc; free -g | head -2; ls -d /home/runner/work/JackiOh/JackiOh/target/* 2>/dev/null; ls -la \\\"$CARGO_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; grep -n \\\"pub fn\\\\|pub struct\\\\|view_for\\\\|legal_actions\\\" crates/tools/src/fuzz.rs | head -50; grep -rn \\\"function abilityLabel\\\" -A45 apps/w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; cat crates/cards/tests/cross/quest_words.rs | head -120; sed -n 1,80p crates/cards/tests/cross/aura_label.rs; grep -n \\\"pub struct CardScripts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; ls crates/engine/src crates/engine/src/testkit* | head -150; grep -n \\\"^ pub fn\\\\|^pub fn\\\" -r crates/engine/src/testkit* | cut -c1-200 | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; grep -rn \\\"export function abilityLabel\\\" apps/web/src | head; grep -rn \\\"abilityLabel\\\" apps/web/src --include=*.ts --include=*.tsx -l | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -n '/fn a_radiant/,/^ }/p' crates/cards/src/scripts/vainglorious_plus/*.rs | head -5; ls crates/cards/src/scripts/*/ | head -5; sed -n '/m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; grep -n \\\"pub fn \\\\|pub struct\\\" crates/engine/src/testkit/mod.rs | cut -c1-170 | head -120; grep -n \\\"deny_unknown\\\\|struct .*Opts\\\\|struct .\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -n 40,95p apps/web/src/game/ActivateControl.tsx; grep -n \\\"pub fn load_language\\\\|pub fn face\\\\b\\\" -B3 -A12 crates/wasm/src/lib.rs; grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; grep -rn \\\"pub fn scenario\\\\b\\\\|pub fn scenario(\\\" crates | head; sed -n 1,60p crates/engine/src/testkit/mod.rs; f=$(grep -rln \\\"pub fn scenar\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -n '/^pub fn view_for/,/^}/p' crates/engine/src/view_for.rs | head -20; grep -n \\\"label\\\" crates/engine/src/view_for.rs | head -80; grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -n 15,60p crates/cards/tests/cross/mod.rs; sed -n 275,480p crates/engine/src/testkit/scenario.rs; sed -n 1530,1575p crates/engine/src/test\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; for f in stinkyscape/c126 ; do sed -n 1,60p crates/cards/src/scripts/$f*; done; grep -rn \\\"fill_params(\\\" crates/cards/src/scripts --include=*\u2026\n- Bash: {\"command\": \"W=/home/runner/work/_temp/work/item-10100; mkdir -p /tmp/harvest/src && cd /tmp/harvest && cp $W/Cargo.lock $W/rust-toolchain.toml . && cat > Cargo.toml <<EOF\\n[package]\\nname = \\\"harves\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10100; sed -n '/^pub struct SideSetup/,/^}/p;/^pub struct CardSetup/,/^}/p;/^pub enum CardInput/,/^}/p' crates/engine/src/testkit/scenario.rs; grep -\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 9:30am (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-30T09:31:36Z",
-        "lifted": "2026-12-30T09:30:22Z",
-        "owner": "claude-3",
-        "since": "2026-12-30T09:11:36Z",
-        "until": "2026-12-30T09:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -3476,9 +3468,9 @@
       "queued_at": "2026-12-30T08:11:50Z",
       "requested_by": "jgoetzmann",
       "round_tier": "",
-      "run_id": "52710968563",
+      "run_id": "pending:82817cdf-1798623121",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-30T08:21:52Z",
+      "started_at": "2026-12-30T09:32:48Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -44861,9 +44853,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T09:31:43Z",
+    "at": "2026-12-30T09:32:48Z",
     "url": "",
-    "what": "build #8520 on claude-3"
+    "what": "plan #10100 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-30T09:12:09Z",
