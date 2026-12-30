@@ -187,7 +187,8 @@
   bottom: calc(100% + 6px);
   left: 0;
   z-index: var(--z-market);
-  width: min(40rem, calc(100vw - 24px));
+  /* A shop's five contracts in one row (R10343017). */
+  width: min(47rem, calc(100vw - 24px));
   max-height: 70vh;
   max-height: 70dvh;
   overflow-y: auto;
