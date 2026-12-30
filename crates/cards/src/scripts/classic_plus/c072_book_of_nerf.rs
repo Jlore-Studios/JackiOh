@@ -179,8 +179,7 @@ mod tests {
             s.play(BOOK, json!({ "targets": pick::id(&held.id) }));
             assert_eq!(degrades(s.events()).len(), 8);
             assert!(degrades(&s.view(P2).events).iter().all(|event| event["instanceId"] == json!(hidden_id)));
-            // Cost never above (4): Mr. Vanilla costs (1).
-            assert!(s.card(&held.id).cost_mod <= 3);
+            assert!(s.card(&held.id).cost_mod <= 4);
         }
 
         #[test]

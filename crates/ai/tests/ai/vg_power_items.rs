@@ -91,7 +91,7 @@ fn r7981000_hard_plays_sorrow_blade_to_kill_a_unit_its_first_strike_survives() {
 fn r7981001_hard_plays_bonesaw_to_kill_a_unit_with_its_rush() {
     let state = board(
         "vg-power-bonesaw",
-        json!({ "hand": [BONESAW], "mana": 4 }),
+        json!({ "hand": [BONESAW], "mana": 5 }),
         json!({ "field": [{ "def": "stand-in (0) 2/2", "lane": 3 }] }),
     );
     let bonesaw = instance_of(&state, BONESAW);

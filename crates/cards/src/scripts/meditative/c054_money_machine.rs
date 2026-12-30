@@ -1,5 +1,5 @@
 //! M #54 Money Machine (SPEC §8.8 row 54, §2.4, §7; R80, R81, R311, R1440, R3551001, R1, R767000, R3548002,
-//! R384, R1106, R1105).
+//! R384, R1106, R1105, R10343001).
 //! - Cry: the printed card is the Choose one declared with the play (R81), so no prompt opens; a Machine that
 //!   reaches the field without its Cry prints The Coin. `script_v0_5_13g` printed The Coin alone. A full hand burns
 //!   a Coin put there (§2.4).
@@ -411,7 +411,7 @@ mod tests {
             let def = crate::card_def(ID);
             let kinds: Vec<Value> = def.radiant.keywords.iter().map(crate::js).collect();
             assert!(kinds.iter().any(|keyword| keyword["kind"] == "Lucky" && keyword["n"] == 1));
-            assert!(def.base.keywords.is_empty());
+            assert!(!def.base.keywords.iter().any(|keyword| matches!(keyword, Keyword::Lucky { .. })));
             let s = printed("money-machine-radiant", true, "warhero");
             let theirs = cards_of(&s, P2, WARHERO);
             assert_eq!(theirs.len(), 1);

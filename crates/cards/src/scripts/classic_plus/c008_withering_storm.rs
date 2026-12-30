@@ -72,6 +72,8 @@ mod tests {
 
     const STORM: &str = "classicplus-008";
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Degrade can change it
+    /// A (5) Spell with no numbers: no Nerf fits it (R10343000).
+    const UNREACHABLE: &str = "stand-in (5) Spell";
     const HINDER: &str = "core-021"; // Hinder: discards at random, no prompt (R682)
     const FILLER: &str = "core-010";
 
@@ -163,7 +165,7 @@ mod tests {
             crate::register_all();
             for seed in 1..=10 {
                 let deck = json!([
-                    immutable(), VANILLA, NETHER, VANILLA, VANILLA, immutable(), VANILLA, NETHER, VANILLA, VANILLA
+                    immutable(), VANILLA, UNREACHABLE, VANILLA, VANILLA, immutable(), VANILLA, UNREACHABLE, VANILLA, VANILLA
                 ]);
                 let mut s = setup(deck, false, Some(&format!("storm-{seed}")), two_stockpiles());
 
@@ -180,7 +182,7 @@ mod tests {
         fn r569_r440_a_deck_with_3_changeable_cards_degrades_all_3_and_none_cues_keep_the_count_at_5() {
             crate::register_all();
             let mut s = setup(
-                json!([immutable(), VANILLA, NETHER, VANILLA, VANILLA, NETHER]),
+                json!([immutable(), VANILLA, UNREACHABLE, VANILLA, VANILLA, UNREACHABLE]),
                 false,
                 None,
                 two_stockpiles(),
@@ -196,7 +198,7 @@ mod tests {
         #[test]
         fn r569_r129_a_deck_no_degrade_can_change_is_left_alone_with_no_random_number_drawn_and_you_still_draw() {
             crate::register_all();
-            let mut s = setup(json!([immutable(), NETHER, immutable()]), false, None, two_stockpiles());
+            let mut s = setup(json!([immutable(), UNREACHABLE, immutable()]), false, None, two_stockpiles());
             let cursor = s.state().rng_cursor;
             let hand = s.hand(P1).len();
 
@@ -308,7 +310,7 @@ mod tests {
         #[test]
         fn degrades_every_card_of_the_opponent_s_deck_once_leaving_immutable_and_unreachable_cards_alone() {
             crate::register_all();
-            let deck = json!([VANILLA, immutable(), VANILLA, NETHER, VANILLA, VANILLA, VANILLA, VANILLA]);
+            let deck = json!([VANILLA, immutable(), VANILLA, UNREACHABLE, VANILLA, VANILLA, VANILLA, VANILLA]);
             let mut s = setup(deck, true, None, two_stockpiles());
             let hand = s.hand(P1).len();
 

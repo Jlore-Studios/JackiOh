@@ -103,6 +103,11 @@ describe("the shop clock's repaint pace", () => {
     expect(clock.textContent).toContain(formatClock(deadline - Date.now()));
   });
 
+  it("65 seconds left reads 1:05", () => {
+    render(<ShopClock deadline={NOW + 65_000} />);
+    expect(clockText()).toContain("1:05");
+  });
+
   it("no deadline draws nothing and runs no tick", () => {
     expect(commitsOver(null, WINDOW_MS)).toBe(0);
     expect(screen.queryByTestId(bgTestid.clock)).toBeNull();

@@ -1239,7 +1239,7 @@ sentences:
   "Disciple of X means Cry: Add a new X to your hand, a Radiant X from a Radiant Disciple. X is a Heroic card": "X의 제자는 전투의 함성: 새 X 한 장을 내 손패에 넣습니다. 광휘 제자라면 광휘 X를 넣습니다. X는 영웅적 카드입니다"
   "This effect happens for you once a game, whichever copy makes it happen; later copies still play and do the rest of their text": "어느 복사본이 일으키든 이 효과는 게임당 한 번만 나에게 일어납니다. 이후의 복사본도 낼 수 있으며 나머지 텍스트는 그대로 처리됩니다"
   "Summon from deck, scanning top down": "덱을 맨 위부터 아래로 살펴 소환합니다"
-  "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 4": "카드에 융합: 그 카드가 나머지 카드의 능력치, 키워드, 효과를 얻습니다. 서로 융합: 모두를 지닌 융합 토큰 하나가 되며, 비용은 최대 4입니다"
+  "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 5": "카드에 융합: 그 카드가 나머지 카드의 능력치, 키워드, 효과를 얻습니다. 서로 융합: 모두를 지닌 융합 토큰 하나가 되며, 비용은 최대 5입니다"
   "Replace a card with another in place": "카드를 그 자리에서 다른 카드로 바꿉니다"
   "Remove a unit's text and return it to its printed stats": "유닛의 텍스트를 없애고 인쇄된 능력치로 되돌립니다"
   "Zone can't be played into": "그 구역에 카드를 낼 수 없습니다"

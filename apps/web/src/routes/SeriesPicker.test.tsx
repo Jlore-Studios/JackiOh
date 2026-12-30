@@ -5,7 +5,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SERIES_MAX_GAMES, SERIES_WINS_NEEDED } from "@jackioh/server-config";
-import { formatSeconds, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { minuteSecondText } from "../game/countWords.ts";
 import type { SeriesView } from "../net/api.ts";
 import SeriesPicker, { deckStanding, seriesPickerTestid } from "./SeriesPicker.tsx";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
@@ -83,7 +84,7 @@ describe("the series pick", () => {
     }
   });
 
-  it("the pick clock's text equals formatSeconds at 30, 7 and 0, in English and Chinese, and keeps data-seconds", async () => {
+  it("the pick clock's text equals minuteSecondText at 30, 7 and 0, in English and Chinese, and keeps data-seconds", async () => {
     const { rerender } = render(<SeriesPicker view={view(false)} secondsLeft={30} busy={false} onLockIn={vi.fn()} onSelect={vi.fn()} />);
     for (const locale of ["en", "zh-CN"] as const) {
       await act(async () => {
@@ -93,7 +94,7 @@ describe("the series pick", () => {
         rerender(<SeriesPicker view={view(false)} secondsLeft={secondsLeft} busy={false} onLockIn={vi.fn()} onSelect={vi.fn()} />);
         const clock = screen.getByTestId(seriesPickerTestid.clock);
         expect(clock).toHaveAttribute("data-seconds", String(secondsLeft));
-        expect(clock.textContent).toBe(formatSeconds(secondsLeft));
+        expect(clock.textContent).toBe(minuteSecondText(secondsLeft));
       }
     }
   });

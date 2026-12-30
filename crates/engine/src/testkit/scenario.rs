@@ -1135,6 +1135,58 @@ impl Scenario {
         self
     }
 
+    /// §19: makes this a game of Jlore Jlards; what was set up stays.
+    pub fn jlards(&mut self) -> &mut Scenario {
+        crate::jlards::open(&mut self.current, crate::jlards::JlardsSetup::default());
+        for player in PLAYER_IDS {
+            let side = &mut self.current.players[player];
+            side.resource_mana = Some(side.mana.current);
+            side.mana.max = crate::mana::max_mana_for(side);
+        }
+        self
+    }
+
+    /// §19.3: a pile of `copies` of `def_id`.
+    pub fn stock(&mut self, def_id: &str, copies: i32) -> &mut Scenario {
+        let price = crate::catalog::query_cost(crate::catalog::def_of(Some(&self.current), def_id));
+        let jlards = must(
+            self.current.jlards.as_mut(),
+            "a game of Jlore Jlards (`jlards()`)",
+        );
+        jlards.piles.retain(|pile| pile.id != def_id);
+        jlards.piles.push(crate::jlards::Pile {
+            id: def_id.to_string(),
+            kind: crate::jlards::PileKind::Draft,
+            def_id: def_id.to_string(),
+            left: copies,
+            price,
+            locked_through: None,
+        });
+        self
+    }
+
+    /// §19.4: owes no reward.
+    pub fn set_valor(&mut self, player: PlayerId, valor: i32, prophet: i32) -> &mut Scenario {
+        let jlards = must(
+            self.current.jlards.as_mut(),
+            "a game of Jlore Jlards (`jlards()`)",
+        );
+        let side = &mut jlards.sides[player];
+        side.valor = valor;
+        side.prophet = prophet;
+        self
+    }
+
+    pub fn buy(&mut self, pile: &str, radiant: bool) -> &mut Scenario {
+        let active = self.current.active;
+        let body = ActionBody::Buy {
+            pile: pile.to_string(),
+            radiant: radiant.then_some(true),
+        };
+        self.action(body, active, &format!("buy {pile} for {}", active.as_str()));
+        self
+    }
+
     pub fn start_turn(&mut self) -> &mut Scenario {
         self.direct(|sink| {
             let active = sink.state.active;

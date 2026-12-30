@@ -323,7 +323,7 @@ fn a_bot_fields_units_in_the_backrow() {
 fn backrow_wrong_order_moves_toward_best() {
     let mut lobby = bare("backrow-order", 6, 0);
     let (weak, strong) = lobby.with(|table| {
-        let (weak, strong) = (table.take(0, "bg-litter-runt"), table.take(0, "bg-a-wee-whelp"));
+        let (weak, strong) = (table.take(0, "bg-litter-runt"), table.take(0, "bg-spikey-steven"));
         let uids = (weak.uid, strong.uid);
         table.seat_mut(0).backrow[0] = Some(weak);
         table.seat_mut(0).backrow[1] = Some(strong);

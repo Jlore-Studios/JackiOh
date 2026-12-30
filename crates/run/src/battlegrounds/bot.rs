@@ -386,13 +386,14 @@ impl Bot<'_> {
                     .is_some_and(Option::is_some)
             };
             let (left, right) = (there(at.checked_sub(1)), there(Some(at + 1)));
+            let any = |lanes: &[Option<BgCardView>]| i32::from(lanes.iter().any(Option::is_some));
             let gains = |rule: &BgRule| {
                 rule.effects
                     .iter()
                     .map(|effect| match effect {
                         BgEffect::Buff { to, .. } => match to.who {
-                            BgWho::Left => 2 * i32::from(left),
-                            BgWho::Right => 2 * i32::from(right),
+                            BgWho::Left => 2 * any(&self.own.board[..at]),
+                            BgWho::Right => 2 * any(&self.own.board[at + 1..]),
                             BgWho::Adjacent => 2 * (i32::from(left) + i32::from(right)),
                             _ => 0,
                         },
