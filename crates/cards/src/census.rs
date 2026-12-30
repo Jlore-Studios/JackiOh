@@ -411,8 +411,9 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Jlore Jlards",
         segment: "jlorejlards",
-        cards: 26,
-        unused: &[],
+        cards: 40,
+        // #10371's cards, until they are built.
+        unused: &[14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
         shared_cards: &[],
         card_defined_tokens: &[],
         shared_tokens: &[],
