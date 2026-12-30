@@ -10854,6 +10854,13 @@
     "10333": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T09:23:21Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Engine rules (crates/engine/src/): change is in crates/engine/src/testkit/invariants.rs"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
