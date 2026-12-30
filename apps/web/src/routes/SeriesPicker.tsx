@@ -3,8 +3,8 @@
 
 import { useId, useState, type ReactElement } from "react";
 
-import { formatNumber, formatSeconds, t, useLocale } from "../i18n/i18n.ts";
-import { cardsWord } from "../game/countWords.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { cardsWord, minuteSecondText } from "../game/countWords.ts";
 import type { SeriesView } from "../net/api.ts";
 import { conquestText } from "./conquestCopy.ts";
 import "../auth/tavern.css";
@@ -61,7 +61,7 @@ function Clock({ secondsLeft }: { secondsLeft: number }): ReactElement {
     <p className="series-picker__clock">
       {t("Time left to pick:")}{" "}
       <span className="series-clock" data-testid={seriesPickerTestid.clock} data-seconds={secondsLeft}>
-        {formatSeconds(secondsLeft)}
+        {minuteSecondText(secondsLeft)}
       </span>
     </p>
   );

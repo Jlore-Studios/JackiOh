@@ -48,4 +48,17 @@ describe("minuteSecondText (#8649)", () => {
     expect(clockOf(59_499)).toBe("0:59");
     expect(clockOf(59_500)).toBe("1:00");
   });
+
+  it("prints every moved clock as m:ss with each caller's rounding", () => {
+    for (const whole of [0, 59, 65]) {
+      expect(minuteSecondText(whole)).toBe(whole === 0 ? "0:00" : whole === 59 ? "0:59" : "1:05");
+    }
+    // Ceil sites (match, shop, watch, Duos round, prompt hook): 59.999 s reads the next minute.
+    for (const ms of [59_999, 65_001]) {
+      expect(minuteSecondText(Math.ceil(ms / 1000))).toBe(ms < 60_000 ? "1:00" : "1:06");
+    }
+    // Whole-second sites (series picker): exact values.
+    expect(minuteSecondText(30)).toBe("0:30");
+    expect(minuteSecondText(7)).toBe("0:07");
+  });
 });
