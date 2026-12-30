@@ -11025,6 +11025,20 @@
     "10339": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          10340,
+          10323,
+          10314,
+          10259
+        ],
+        "building": [],
+        "ends": "2026-12-30T12:31:56Z",
+        "paths": [
+          "e2e/scripts/spec-map.json"
+        ],
+        "since": "2026-12-30T10:31:56Z"
+      },
       "handoff": {
         "at": "2026-12-30T10:12:07Z",
         "family": "claude",
