@@ -9,4 +9,4 @@ Entry point for every coding agent in this repo.
 - **Issues, pull requests and commits** follow `CONTRIBUTING.md` (its short form) and
   `docs/issues-and-patches.md` (in full): titles, labels, the pull request template, patch and ruling numbers.
 - **Skills** are in `.claude/skills/`, one folder each. An agent without skill support may read a `SKILL.md`
-  as plain instructions. `GEMINI.md` points here.
+  as plain instructions.
