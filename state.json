@@ -33275,7 +33275,7 @@
       "waiting_comment": 8202964647
     },
     "9607": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "audit_tier": "",
       "died": 0,
@@ -33314,18 +33314,10 @@
         "reason": "planned on opus",
         "trail": "command\": \"cd /home/runner/work/_temp/work/item-9607; git log --oneline -8 -- crates/cards/languages apps/web/src/i18n/language-data.test.ts crates/tools/tests/language_data docs/i18n.md; git show \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; sed -n 1,263p apps/web/src/i18n/language-data.test.ts; ls crates/tools/src crates/tools/tests crates/tools/tests/language_data; grep -n \\\"R9599\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; cat > /tmp/p/b.py <<'E'\\nimport json,re,yaml\\nR='/home/runner/work/_temp/work/item-9607/'\\ntw=json.load(open('/tmp/p/tw.json'));y=yaml.safe_loa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; cat spec/rulings/R9599000.md spec/rulings/R9596000.md spec/rulings/R711000.md spec/rulings/R1301.md spec/rulings/R9602000.md | cut -c1-2500; se\u2026\n- said: My name scan ran one regex per card over every key, which is the slow approach the journal had already warned about. I'll stop it and rewrite it as a single combined pass.\n- Bash: {\"command\": \"pkill -f /tmp/p/b.py; cat > /tmp/p/b.py <<'E'\\nimport json,re,yaml\\nR='/home/runner/work/_temp/work/item-9607/'\\ntw=json.load(open('/tmp/p/tw.json'))\\ny=yaml.load(open('/tmp/p/tw.yaml'),\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; ls -d target ../../target 2>/dev/null; grep -n \\\"CARGO_TARGET\\\\|target-dir\\\" -r .cargo 2>/dev/null; grep -n \\\"Languages\\\\|zh-TW\\\\|language\\\" ap\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; B=origin/bot/old/issue-9607-20261229-1605; for c in b33de5771 51bca93ce 736c2fc83 d68f8fc62 5e5e563d5 4586d43a6; do echo \\\"== $c\\\"; git log -1 \u2026\n- Bash: {\"command\": \"cat > /tmp/p/c.py <<'E'\\nimport json,re,yaml,sys\\nR='/home/runner/work/_temp/work/item-9607/'\\ntw=json.load(open('/tmp/p/tw.json'));cn=json.load(open(R+'apps/web/src/i18n/zh-CN.json'))\\n\u2026\n- Bash: {\"command\": \"cat > /tmp/p/d.py <<'E'\\nimport json\\nm=json.load(open('/tmp/p/multi.json'))\\nR='/home/runner/work/_temp/work/item-9607/'\\nfrom itertools import combinations\\ndef lcs(a,b):\\n best=''\\n f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; grep -n '\\\"Ever Growing Tree\\\\|\\\"Eclipse\\\"\\\\|\\\"Toxic\\\\|\\\"Poisonous' apps/web/src/i18n/zh-CN.json apps/web/src/i18n/es.json apps/web/src/i18n/th\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9607/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Cause (draft).** Every attempt ran `zh-CN.json` through a character converter, then patched. `zh-C\u2026\n- Bash: {\"command\": \"cat > /tmp/p/e.py <<'E'\\nimport json,re\\nl=json.load(open('/tmp/p/lack.json'))\\nfor t,n in [('Rush',8),('Lock',18),('Cost',15),('Turn',11),('Hand',9),('Draw',8),('Rank',7),('Defense',9),\u2026\n- Bash: {\"command\": \"cat > /tmp/p/f.py <<'E'\\n# were the splits the reviewers found already in zh-CN.json? (term, English, two Simplified words)\\nimport json,re\\nR='/home/runner/work/_temp/work/item-9607/'\\n\u2026\n- Bash: {\"command\": \"cat > /tmp/p/g.py <<'E'\\n# English words/bigrams vs the Chinese bigram that best matches them; lists the outliers of near-uniform ones\\nimport json,re,yaml\\nfrom collections import defau\u2026\n- Bash: {\"command\": \"sed -i 's/^ z,n=max/ if not c: continue\\\\n z,n=max/' /tmp/p/g.py; time timeout 80 python3 /tmp/p/g.py > /tmp/p/g.out; wc /tmp/p/g.out; head -c 27000 /tmp/p/g.out\", \"description\": \"Rerun \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; sed -n 1,120p crates/tools/tests/language_data/mod.rs; sed -n 340,440p crates/tools/tests/language_data/mod.rs; grep -n \\\"spellings\\\" crates/ca\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; grep -n \\\"Jade\\\\|\\u8ba1\\u6570\\u7269\\\\|\\u6307\\u793a\\u7269\\\" crates/cards/chinese-terms.json | head; grep -n \\\"visual\\\" crates/tools/src/classify\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; for l in es id th; do echo \\\"$l: $(grep -c '^ [a-z0-9]*-[0-9]*:' crates/cards/languages/$l.yaml) card entries\\\"; done; git show 4a2e12096:crate\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; git diff 5e5e563d5 4586d43a6 -- apps/web/src/i18n/zh-TW.json | grep '^+' | cut -c1-330\", \"description\": \"Read the last pass's 47 added lines\"}\n- Bash: {\"command\": \"cat > /tmp/p/h.py <<'E'\\nimport json,re,yaml\\ntw=json.load(open('/tmp/p/tw.json'))\\ny=yaml.load(open('/tmp/p/tw.yaml'),Loader=getattr(yaml,'CSafeLoader',yaml.SafeLoader))\\nS=lambda v: v \u2026\n- Bash: {\"command\": \"cat > /tmp/p/i.py <<'E'\\n# keys that are the same but for numbers, \\\"Radiant\\\" and a final stop must have translations that are too\\nimport json,re,yaml\\nfrom collections import defaultd\u2026\n- Bash: {\"command\": \"grep -E '^(leftmost|reset|duplicate|picture|frame|frames|send|sent|round|board|game|match|games|deck|set|sets|series|voice|emote|copy|copies|code|link|remove|cancel|close|retry|try again\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; grep -n \\\"languages\\\\|crates/cards\\\" scripts/ci-scope.sh | head -12; grep -n \\\"setLocaleForTests\\\" apps/web/src/i18n/i18n.ts; ls crates/shared/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; ls target 2>/dev/null | head -3; ls ~/.cargo/bin 2>/dev/null | head; W=/tmp/p/tree; git worktree list | head; git merge-tree --write-tree --nam\u2026\n- Bash: {\"command\": \"cat > /tmp/p/j.py <<'E'\\nimport json,re,yaml\\nfrom collections import defaultdict\\nR='/home/runner/work/_temp/work/item-9607/'\\ntw=json.load(open('/tmp/p/tw.json')); y=yaml.load(open('/t\u2026\n- said: The data settles it: a derived check over every glossary term needs about 13 exception rows, so it can replace the 16 hand-picked ones. I'll write the final plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9607/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The cause: the splits come from `zh-CN.json`, and nothing derived ever looked for them.** The firs\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; git diff HEAD...origin/bot/old/issue-9607-20261229-1605 | git apply --check && echo applies; git status --short | head; wc -w .bot-plan.md; rm \u2026\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-29T23:31:56Z",
-        "lifted": "2026-12-29T23:32:15Z",
-        "owner": "claude-3",
-        "since": "2026-12-29T23:11:56Z",
-        "until": "2026-12-29T23:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-29T16:07:07Z",
       "owner_why": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs",
@@ -33343,9 +33335,9 @@
       "queued_at": "2026-12-29T16:05:39Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "",
-      "run_id": "52559897270",
+      "run_id": "pending:f2aaf6ec-1798591530",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T16:07:07Z",
+      "started_at": "2026-12-30T00:46:18Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -42714,9 +42706,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T00:41:16Z",
+    "at": "2026-12-30T00:46:18Z",
     "url": "",
-    "what": "review #10284 on muse-1"
+    "what": "build #9607 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-30T00:21:58Z",
