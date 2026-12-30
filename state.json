@@ -9881,12 +9881,16 @@
       "verdict_rounds": 1,
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-8",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "3f61a8a771976651b9abae1a929134e24edc5997",
-        "tiers": {}
+        "sha": "11d4ef2676c5920e204945068c2a8fa213bdf712",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "10314": {
