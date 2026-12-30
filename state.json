@@ -36043,8 +36043,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T09:17:49Z",
       "stop_requested": false,
-      "strike_log": [],
-      "strikes": 0,
+      "strike_log": [
+        "`claude-3` (claude, opus) rejected it: `apps/web/src/i18n/ja.json:6316`: Battlegrounds' 'Start of shop' and 'End of shop' are written \u30bf\u30fc\u30f3\u958b\u59cb\u6642 and \u30bf\u30fc\u30f3\u7d42\u4e86\u6642, the glossary's words for 'Start of turn' and 'E"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 1,
       "waiting_comment": 8179164529
