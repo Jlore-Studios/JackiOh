@@ -12219,6 +12219,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10407": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-30T14:08:52Z",
+      "issue": 10392,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
