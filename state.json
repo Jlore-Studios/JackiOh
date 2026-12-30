@@ -75219,6 +75219,10 @@
       "10477": {
         "at": "2026-12-30T22:30:02Z",
         "why": "Confirmed: perf.rs measures exactly thirteen things with no Jlards entry (perf.rs:223-237), and smoke already excludes Battlegrounds the same way Jlards would be excluded (perf.rs:1741-1752), so the plan adds a daily-only budget at zero per-PR cost."
+      },
+      "10478": {
+        "at": "2026-12-30T22:30:08Z",
+        "why": "Confirmed: start_counts iterates only the five START_KINDS (fuzz.rs:4487-4492) while Jlards games record StartKind::Jlards (fuzz.rs:1386), so a Jlards wave prints five zeroes, and the fix touches summary text and JSON keys only."
       }
     },
     "auto_approved": [
