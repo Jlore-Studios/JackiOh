@@ -9968,14 +9968,6 @@
         "reason": "planned on opus",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10320/apps/web/src/battlegrounds/AugmentPick.tsx\"}\n- Grep: {\"pattern\": \"swappable|AugmentPick|swapAugment\", \"path\": \"/home/runner/work/_temp/work/item-10320\", \"output_mode\": \"content\", \"glob\": \"*.{ts,tsx,rs,md,css}\"}\n- Bash: {\"command\": \"sed -n 570,625p crates/run/src/battlegrounds/view.rs; echo ------; sed -n 40,175p crates/run/src/battlegrounds/offers.rs; echo -----; cat spec/rulings/R9249008.md; echo ----; sed -n 840,\u2026\n- Bash: {\"command\": \"grep -rln \\\"You can swap each option once\\\\|Swap {name}\\\\|\\\\\\\"Swapped\\\\\\\"\\\\|no other augment left to swap\\\\|swapped that one already\\\" --include=* apps crates/run crates/shared crates/se\u2026\n- Bash: {\"command\": \"git show --stat 18395cc9b 809f0772b | head -80; git show 18395cc9b -- '*.md' '*.json' '*.toml' | head -80; grep -n -i \\\"patch\\\" docs/issues-and-patches.md | cut -c1-400 | head -60\"}\n- Bash: {\"command\": \"grep -rn -i \\\"swap\\\" apps/web/README.md spec/18* spec/README.md apps/web/src/battlegrounds/*.css apps/web/src/battlegrounds/wording.test.ts e2e/cypress --include=* 2>/dev/null| cut -c1-4\u2026\n- Bash: {\"command\": \"cd apps/web/src/i18n; grep -n \\\"other augment left\\\\|swapped that one\\\\|\\\\\\\"Swapped\\\\\\\"\\\\|\\\\\\\"Swap\\\\\\\"\\\\|Swap {name}\\\\|It lasts the whole game\\\" zh-CN.json es.json fr.json; cd -; git sho\u2026\n- Bash: {\"command\": \"grep -n \\\"augments_left\\\\|other augment left\\\\|swappable\\\" -B25 -A12 crates/run/src/battlegrounds/shop_tests.rs | sed -n 1,140p; sed -n 105,145p crates/run/src/battlegrounds/bot_tests.rs\u2026\n- Bash: {\"command\": \"sed -n 1,130p apps/web/src/battlegrounds/screens.test.tsx; sed -n 1,80p apps/web/src/game/Dialog.tsx; grep -n \\\"description\\\" apps/web/src/game/Dialog.tsx; grep -rn \\\"augment\\\" e2e --inc\u2026\n- Bash: {\"command\": \"grep -rn \\\"swap\\\" e2e/support/commands.ts e2e/cypress/e2e/6[68]*.ts | head; grep -rn \\\"\\\\\\\"It lasts the whole game\\\" apps/web/src/i18n/zh-CN.json; grep -rn \\\"BG_AUGMENT_ROUNDS\\\\|BG_AUGME\u2026\n- Bash: {\"command\": \"python3 -I - <<'E'\\nimport json,collections\\na=json.load(open('crates/run/src/battlegrounds/content/augments.json'))\\nc=collections.Counter()\\nfor x in a:\\n for r in x['rounds']:\\n c[(x[\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10320/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue says a tier can run out by round 9. With the shipped augments it cannot. `augments_left` (`crate\u2026\n- Bash: {\"command\": \"grep -n \\\"proven_in\\\" -A6 spec/README.md | head -40; grep -rn \\\"R9249008\\\" apps/web/src --include=*.ts* | head; grep -n \\\"proven_in\\\" crates/tools/src/*.rs crates/tools/src/**/*.rs | hea\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"no hard line holds: one web component and its test file change, with no engine, AI, cross-crate or migration work\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-30T08:50:31Z",
-        "lifted": "2026-12-30T08:50:54Z",
-        "owner": "claude-4",
-        "since": "2026-12-30T08:30:31Z",
-        "until": "2026-12-30T08:50:00Z",
-        "why": "5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 40%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -9998,9 +9990,9 @@
       "queued_at": "2026-12-30T06:54:12Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "52706536227",
+      "run_id": "pending:0cf395e1-1798620626",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-30T07:51:42Z",
+      "started_at": "2026-12-30T08:51:11Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -44222,9 +44214,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T08:45:16Z",
+    "at": "2026-12-30T08:51:11Z",
     "url": "",
-    "what": "suggestions (rules) on muse-3"
+    "what": "build #10320 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-30T08:48:06Z",
