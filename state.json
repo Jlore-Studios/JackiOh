@@ -11514,6 +11514,7 @@
     "10351": {
       "action": "review",
       "asks": [],
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T08:29:35Z",
