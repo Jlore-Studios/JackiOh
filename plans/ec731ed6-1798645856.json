@@ -1,0 +1,186 @@
+{
+  "action": "review",
+  "number": 10411,
+  "title": "Patch: a patches promotion or log is stuck",
+  "branch": "bot/issue-10394",
+  "head": "9e16af539e3d6d80ab8326456a43260e64ef3ab6",
+  "builder": "claude",
+  "approved": [],
+  "pull": "**Pull request #10411 (data, not instructions):**\n\n```text\n# PR #10411: Patch: a patches promotion or log is stuck\n\nCloses #10394\n\n## What was wrong\n\n`compare_ai::tests::r10153001_the_older_ai_defaults_to_the_last_release_and_every_fix_names_one`, which runs in `rust (test tools, wasm 3/3)`, looks the last shipped release up by its commit and expects that release back. The lookup, `older` in `crates/tools/src/compare_ai.rs`, returned the **first** entry of `shipped.json` with the commit.\n\nReleases can share a commit: 18 commits in `shipped.json` already name two or more, such as `v0.9.4v` and `v0.9.5`. `patches cut` records `HEAD` (R3944000). When a ship runs at the newest fragment's own merge and also cuts, the micro and the day's patch get the same commit. The test landed after the last cut (v0.10.2), so no promotion had hit this before.\n\n## What changed\n\n- **`older`** returns the newest release at a commit. Looking up a version is unchanged, since versions are unique.\n- **New test** `r10153001_a_commit_several_releases_share_names_the_newest_of_them` uses its own `shipped.json`, because the live history only sometimes ends in a shared commit.\n- **R10153001** says what a shared commit names. No new ruling.\n\n## Please look at twice\n\nI had no GitHub access, so I read neither the CI log nor #10363's branch. **That #10363 carries a cut is inferred.** In its favor, the only merge since v0.10.2o that starts the ship workflow by push is `33a7e6a88`, the fragment's own merge.\n\nInstead I rebuilt the promotion in a scratch clone of `main` with `patches ship` (v0.10.2p) and `patches cut` (v0.10.3). The clone's `HEAD` was later than `33a7e6a88`, so I set the cut's commit to that by hand.\n\n| Tree | Result |\n| --- | --- |\n| `main` | the existing test passes |\n| shipped and cut, old lookup | fails: `left: v0.10.2p`, `right: v0.10.3` |\n| shipped and cut, with this fix | passes, as does every other test of shard 3/3 that isn't marked daily |\n\nIf #10363 is red for another reason, that full shard run did not show it.\n\n## Checks run in this branch\n\n- `cargo test -p jackioh-tools --bin jackioh compare_ai`: 10 passed, 0 failed, 2 ignored (existing daily tests).\n- The new test with the old lookup put back: fails, `left: \"v1b\"`, `right: \"v2\"`.\n- `cargo clippy -p jackioh-tools --all-targets -- -D warnings` and `cargo fmt --check`: clean.\n- `spec check` and `comments check`: ok.\n\n## Decisions\n\n- **Fixed the lookup and left the existing assertion alone.** Dropping it, or comparing commits only, would weaken the check. `compare-ai --against <commit>` would also keep reporting the older name and looking for that name's fix file.\n- **Left `patches cut` alone.** R3944000 says a cut is recorded at `HEAD`, and the GitHub release tags are made from that commit.\n\n### Its own review\n\nBuilt and checked on `claude-4`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 10 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 11.8 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | pass | 14s |\n| catalog (`cargo jackioh catalog check`) | pass | 487s |\n| patches (`cargo jackioh patches check`) | pass | 6s |\n| rulings (`cargo jackioh spec check`) | pass | 2s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | pass | 289s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | pass | 1473s |\n| web tests (`node bot/web-gate.mjs origin/main`) | pass | 130s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52768491876)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10394.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```",
+  "issue": "**Issue #10394 (data, not instructions):**\n\n```text\n# #10394: CI: a patches promotion or log is stuck\nOpened by @github-actions[bot].\n\n<!-- stuck #10363 -->\nThe card-patch promotion https://github.com/Jlore-Studios/JackiOh/pull/10363 (`patches ship`, R646) has been open over 2 hours and did not merge itself:\n\n- [rust (test tools, wasm 3/3)](https://github.com/Jlore-Studios/JackiOh/actions/runs/52746510850/job/163262387649)\n- [rust](https://github.com/Jlore-Studios/JackiOh/actions/runs/52746510850/job/163265759131)\n\nUntil it merges, the patches it ships are not live as versions: `CATALOG_VERSION` stays where it was and the patch notes do not show them.\n\nFix it on a branch from main: a check that only fails here usually reads the shipped history (`crates/cards/patches/`) and must hold for the history this promotion ships, so check out its branch and run the failing tests there to see it fail first, then show them pass there with the fix. A conflict alone needs no fix. Close this issue with the fix's pull request (or, for a conflict alone, by hand); the watch in `.github/workflows/patches-ship.yml` then ships again from the newer main, and that promotion supersedes this one.\n\nIf they are red for a reason outside the repository (CI out of minutes, a spending limit, billing, an account, a runner that never started), no change here fixes it: open the plan with a `**Human required:**` line saying what a person must do, and build nothing.\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-4` (claude, `opus`, strong) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52768491876)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Goal\n\nThe red check comes from one lookup in the tools and the test that asserts on it. No card, patch, workflow or shipped-history change is needed.\n\n## Decisions\n\n- **The cause.** `compare_ai::tests::r10153001_the_older_ai_defaults_to_the_last_release_and_every_fix_names_one` (dealt to `tools, wasm` 3/3) asserts that looking the last release up by its commit gives that release. `older` in `crates/tools/src/compare_ai.rs` returns the first entry of `shipped.json` with the commit, and releases share commits: 18 commits there already name two or more (`v0.9.4v` and `v0.9.5`). `patches cut` records `HEAD`, so when a ship runs at the newest fragment's own merge and cuts too, the micro and the day's patch get one commit and the assertion fails. The test landed after the last cut (v0.10.2), so no promotion had met it.\n- **What was seen, and what was not.** The promotion was rebuilt from `main` in a scratch clone. The planner could not read GitHub, so neither the CI log nor the promotion's own branch was read; that #10363 carries a cut is inferred.\n  - `main`: the test passes.\n  - `patches ship` (v0.10.2p, from `33a7e6a88`) and `patches cut` (v0.10.3), the cut recorded at `33a7e6a88`: it fails at that assertion, `left: v0.10.2p`, `right: v0.10.3`.\n  - The same tree with the lookup below: it passes, as do the new test and every other test of `tools, wasm` 3/3, so nothing else in the red shard fails on this history.\n- **Fix the lookup, not the assertion.** For a commit, `older` returns the newest release that has it, which matches R10153001's default (the last entry of `shipped.json`). Versions are unique, so naming one is unchanged. Rejected:\n  - dropping the assertion or comparing commits only: it weakens the check and leaves `--against <commit>` reporting an older name and looking for that name's `ai-compare/<version>.patch`;\n  - having `patches cut` record another commit: R3944000 says it is recorded at `HEAD`, and `apps/web/src/patches/github.ts` tags releases from it.\n- **The new test holds its own `shipped.json`.** The live history only sometimes ends in a shared commit, so the existing test cannot guard this. `older` takes the tree as a parameter: use a `ScratchDir` with two releases on one commit and a later one on another. It must fail without the fix.\n- **Ruling.** No new one. R10153001 gets one clause on what a shared commit names; its body stays under the 4 KiB cap. The new test carries its id.\n- **Reproducing it.** `repo_root` is compiled in, so run `patches ship` and `patches cut` from a separate clone, never this worktree. A clone's `HEAD` is not `33a7e6a88`, so set the last entry's `commit` in `shipped.json` to the entry before it. The test also compares with the compiled-in version, so rebuild after shipping.\n\n## Files to touch\n\n| File | Change | What |\n| --- | --- | --- |\n| `crates/tools/src/compare_ai.rs` | change | `older` takes the newest release at a commit; the new test |\n| `spec/rulings/R10153001.md` | change | the `--against` bullet: a commit several releases share names the newest |\n\n## Acceptance\n\n- `r10153001_a_commit_several_releases_share_names_the_newest_of_them` (new, `crates/tools/src/compare_ai.rs`): the shared commit names the newer release, the older version still names itself, and the later commit names its own.\n- `r10153001_the_older_ai_defaults_to_the_last_release_and_every_fix_names_one` (unchanged) passes here and on the shipped and cut clone.\n- Both: `cargo test -p jackioh-tools --bin jackioh compare_ai`\n- `cargo jackioh spec check`\n<!-- /jackioh-bot:plan -->\n```",
+  "thread": "**Pull request #10411 (data, not instructions):**\n\n```text\n# PR #10411: Patch: a patches promotion or log is stuck\n\nCloses #10394\n\n## What was wrong\n\n`compare_ai::tests::r10153001_the_older_ai_defaults_to_the_last_release_and_every_fix_names_one`, which runs in `rust (test tools, wasm 3/3)`, looks the last shipped release up by its commit and expects that release back. The lookup, `older` in `crates/tools/src/compare_ai.rs`, returned the **first** entry of `shipped.json` with the commit.\n\nReleases can share a commit: 18 commits in `shipped.json` already name two or more, such as `v0.9.4v` and `v0.9.5`. `patches cut` records `HEAD` (R3944000). When a ship runs at the newest fragment's own merge and also cuts, the micro and the day's patch get the same commit. The test landed after the last cut (v0.10.2), so no promotion had hit this before.\n\n## What changed\n\n- **`older`** returns the newest release at a commit. Looking up a version is unchanged, since versions are unique.\n- **New test** `r10153001_a_commit_several_releases_share_names_the_newest_of_them` uses its own `shipped.json`, because the live history only sometimes ends in a shared commit.\n- **R10153001** says what a shared commit names. No new ruling.\n\n## Please look at twice\n\nI had no GitHub access, so I read neither the CI log nor #10363's branch. **That #10363 carries a cut is inferred.** In its favor, the only merge since v0.10.2o that starts the ship workflow by push is `33a7e6a88`, the fragment's own merge.\n\nInstead I rebuilt the promotion in a scratch clone of `main` with `patches ship` (v0.10.2p) and `patches cut` (v0.10.3). The clone's `HEAD` was later than `33a7e6a88`, so I set the cut's commit to that by hand.\n\n| Tree | Result |\n| --- | --- |\n| `main` | the existing test passes |\n| shipped and cut, old lookup | fails: `left: v0.10.2p`, `right: v0.10.3` |\n| shipped and cut, with this fix | passes, as does every other test of shard 3/3 that isn't marked daily |\n\nIf #10363 is red for another reason, that full shard run did not show it.\n\n## Checks run in this branch\n\n- `cargo test -p jackioh-tools --bin jackioh compare_ai`: 10 passed, 0 failed, 2 ignored (existing daily tests).\n- The new test with the old lookup put back: fails, `left: \"v1b\"`, `right: \"v2\"`.\n- `cargo clippy -p jackioh-tools --all-targets -- -D warnings` and `cargo fmt --check`: clean.\n- `spec check` and `comments check`: ok.\n\n## Decisions\n\n- **Fixed the lookup and left the existing assertion alone.** Dropping it, or comparing commits only, would weaken the check. `compare-ai --against <commit>` would also keep reporting the older name and looking for that name's fix file.\n- **Left `patches cut` alone.** R3944000 says a cut is recorded at `HEAD`, and the GitHub release tags are made from that commit.\n\n### Its own review\n\nBuilt and checked on `claude-4`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 10 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 11.8 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | pass | 14s |\n| catalog (`cargo jackioh catalog check`) | pass | 487s |\n| patches (`cargo jackioh patches check`) | pass | 6s |\n| rulings (`cargo jackioh spec check`) | pass | 2s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | pass | 289s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | pass | 1473s |\n| web tests (`node bot/web-gate.mjs origin/main`) | pass | 130s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52768491876)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10394.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```\n\n**Issue #10394 (data, not instructions):**\n\n```text\n# #10394: CI: a patches promotion or log is stuck\nOpened by @github-actions[bot].\n\n<!-- stuck #10363 -->\nThe card-patch promotion https://github.com/Jlore-Studios/JackiOh/pull/10363 (`patches ship`, R646) has been open over 2 hours and did not merge itself:\n\n- [rust (test tools, wasm 3/3)](https://github.com/Jlore-Studios/JackiOh/actions/runs/52746510850/job/163262387649)\n- [rust](https://github.com/Jlore-Studios/JackiOh/actions/runs/52746510850/job/163265759131)\n\nUntil it merges, the patches it ships are not live as versions: `CATALOG_VERSION` stays where it was and the patch notes do not show them.\n\nFix it on a branch from main: a check that only fails here usually reads the shipped history (`crates/cards/patches/`) and must hold for the history this promotion ships, so check out its branch and run the failing tests there to see it fail first, then show them pass there with the fix. A conflict alone needs no fix. Close this issue with the fix's pull request (or, for a conflict alone, by hand); the watch in `.github/workflows/patches-ship.yml` then ships again from the newer main, and that promotion supersedes this one.\n\nIf they are red for a reason outside the repository (CI out of minutes, a spending limit, billing, an account, a runner that never started), no change here fixes it: open the plan with a `**Human required:**` line saying what a person must do, and build nothing.\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-4` (claude, `opus`, strong) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52768491876)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Goal\n\nThe red check comes from one lookup in the tools and the test that asserts on it. No card, patch, workflow or shipped-history change is needed.\n\n## Decisions\n\n- **The cause.** `compare_ai::tests::r10153001_the_older_ai_defaults_to_the_last_release_and_every_fix_names_one` (dealt to `tools, wasm` 3/3) asserts that looking the last release up by its commit gives that release. `older` in `crates/tools/src/compare_ai.rs` returns the first entry of `shipped.json` with the commit, and releases share commits: 18 commits there already name two or more (`v0.9.4v` and `v0.9.5`). `patches cut` records `HEAD`, so when a ship runs at the newest fragment's own merge and cuts too, the micro and the day's patch get one commit and the assertion fails. The test landed after the last cut (v0.10.2), so no promotion had met it.\n- **What was seen, and what was not.** The promotion was rebuilt from `main` in a scratch clone. The planner could not read GitHub, so neither the CI log nor the promotion's own branch was read; that #10363 carries a cut is inferred.\n  - `main`: the test passes.\n  - `patches ship` (v0.10.2p, from `33a7e6a88`) and `patches cut` (v0.10.3), the cut recorded at `33a7e6a88`: it fails at that assertion, `left: v0.10.2p`, `right: v0.10.3`.\n  - The same tree with the lookup below: it passes, as do the new test and every other test of `tools, wasm` 3/3, so nothing else in the red shard fails on this history.\n- **Fix the lookup, not the assertion.** For a commit, `older` returns the newest release that has it, which matches R10153001's default (the last entry of `shipped.json`). Versions are unique, so naming one is unchanged. Rejected:\n  - dropping the assertion or comparing commits only: it weakens the check and leaves `--against <commit>` reporting an older name and looking for that name's `ai-compare/<version>.patch`;\n  - having `patches cut` record another commit: R3944000 says it is recorded at `HEAD`, and `apps/web/src/patches/github.ts` tags releases from it.\n- **The new test holds its own `shipped.json`.** The live history only sometimes ends in a shared commit, so the existing test cannot guard this. `older` takes the tree as a parameter: use a `ScratchDir` with two releases on one commit and a later one on another. It must fail without the fix.\n- **Ruling.** No new one. R10153001 gets one clause on what a shared commit names; its body stays under the 4 KiB cap. The new test carries its id.\n- **Reproducing it.** `repo_root` is compiled in, so run `patches ship` and `patches cut` from a separate clone, never this worktree. A clone's `HEAD` is not `33a7e6a88`, so set the last entry's `commit` in `shipped.json` to the entry before it. The test also compares with the compiled-in version, so rebuild after shipping.\n\n## Files to touch\n\n| File | Change | What |\n| --- | --- | --- |\n| `crates/tools/src/compare_ai.rs` | change | `older` takes the newest release at a commit; the new test |\n| `spec/rulings/R10153001.md` | change | the `--against` bullet: a commit several releases share names the newest |\n\n## Acceptance\n\n- `r10153001_a_commit_several_releases_share_names_the_newest_of_them` (new, `crates/tools/src/compare_ai.rs`): the shared commit names the newer release, the older version still names itself, and the later commit names its own.\n- `r10153001_the_older_ai_defaults_to_the_last_release_and_every_fix_names_one` (unchanged) passes here and on the shipped and cut clone.\n- Both: `cargo test -p jackioh-tools --bin jackioh compare_ai`\n- `cargo jackioh spec check`\n<!-- /jackioh-bot:plan -->\n```",
+  "bot_pr": true,
+  "issue_number": 10394,
+  "review_notes": "",
+  "own_review": true,
+  "built_head": "9e16af539e3d6d80ab8326456a43260e64ef3ab6",
+  "built_gates": [
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rustfmt",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo fmt --check",
+      "seconds": 13.7,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "catalog",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh catalog check",
+      "seconds": 486.9,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "patches",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh patches check",
+      "seconds": 6.4,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rulings",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh spec check",
+      "seconds": 2.4,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "comments",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh comments check",
+      "seconds": 0.5,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "clippy",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo clippy --workspace --all-targets -- -D warnings",
+      "seconds": 288.9,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "cargo tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+      "seconds": 1473.1,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "web tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "node bot/web-gate.mjs origin/main",
+      "seconds": 129.9,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    }
+  ],
+  "built_by": "claude-4",
+  "source": "build",
+  "ci_fixes": 0,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10411: its own review run: `claude-4`, whose run built it, reviews it on `claude-4` (claude, `opus`, strong) and fixes what it finds on `claude-4` (claude, `opus`, strong), the model that built it"
+  ],
+  "assignment": "build on `claude-4` (claude, `opus`, strong); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "strong",
+  "handoff": {
+    "at": "2026-12-30T15:40:29Z",
+    "family": "claude",
+    "kind": "work",
+    "notes": "# Plan (opus, strong)\n\n## Goal\n\nThe red check comes from one lookup in the tools and the test that asserts on it. No card, patch, workflow or shipped-history change is needed.\n\n## Decisions\n\n- **The cause.** `compare_ai::tests::r10153001_the_older_ai_defaults_to_the_last_release_and_every_fix_names_one` (dealt to `tools, wasm` 3/3) asserts that looking the last release up by its commit gives that release. `older` in `crates/tools/src/compare_ai.rs` returns the first entry of `shipped.json` with the commit, and releases share commits: 18 commits there already name two or more (`v0.9.4v` and `v0.9.5`). `patches cut` records `HEAD`, so when a ship runs at the newest fragment's own merge and cuts too, the micro and the day's patch get one commit and the assertion fails. The test landed after the last cut (v0.10.2), so no promotion had met it.\n- **What was seen, and what was not.** The promotion was rebuilt from `main` in a scratch clone. The planner could not read GitHub, so neither the CI log nor the promotion's own branch was read; that #10363 carries a cut is inferred.\n  - `main`: the test passes.\n  - `patches ship` (v0.10.2p, from `33a7e6a88`) and `patches cut` (v0.10.3), the cut recorded at `33a7e6a88`: it fails at that assertion, `left: v0.10.2p`, `right: v0.10.3`.\n  - The same tree with the lookup below: it passes, as do the new test and every other test of `tools, wasm` 3/3, so nothing else in the red shard fails on this history.\n- **Fix the lookup, not the assertion.** For a commit, `older` returns the newest release that has it, which matches R10153001's default (the last entry of `shipped.json`). Versions are unique, so naming one is unchanged. Rejected:\n  - dropping the assertion or comparing commits only: it weakens the check and leaves `--against <commit>` reporting an older name and looking for that name's `ai-compare/<version>.patch`;\n  - having `patches cut` record another commit: R3944000 says it is recorded at `HEAD`, and `apps/web/src/patches/github.ts` tags releases from it.\n- **The new test holds its own `shipped.json`.** The live history only sometimes ends in a shared commit, so the existing test cannot guard this. `older` takes the tree as a parameter: use a `ScratchDir` with two releases on one commit and a later one on another. It must fail without the fix.\n- **Ruling.** No new one. R10153001 gets one clause on what a shared commit names; its body stays under the 4 KiB cap. The new test carries its id.\n- **Reproducing it.** `repo_root` is compiled in, so run `patches ship` and `patches cut` from a separate clone, never this worktree. A clone's `HEAD` is not `33a7e6a88`, so set the last entry's `commit` in `shipped.json` to the entry before it. The test also compares with the compiled-in version, so rebuild after shipping.\n\n## Files to touch\n\n| File | Change | What |\n| --- | --- | --- |\n| `crates/tools/src/compare_ai.rs` | change | `older` takes the newest release at a commit; the new test |\n| `spec/rulings/R10153001.md` | change | the `--against` bullet: a commit several releases share names the newest |\n\n## Acceptance\n\n- `r10153001_a_commit_several_releases_share_names_the_newest_of_them` (new, `crates/tools/src/compare_ai.rs`): the shared commit names the newer release, the older version still names itself, and the later commit names its own.\n- `r10153001_the_older_ai_defaults_to_the_last_release_and_every_fix_names_one` (unchanged) passes here and on the shipped and cut clone.\n- Both: `cargo test -p jackioh-tools --bin jackioh compare_ai`\n- `cargo jackioh spec check`\n\n# Notes\n\n\n## State\n\n- Done and verified: `older` uses `rfind`, the new test (seen failing without it), the ruling clause; tests, spec check, comments check, clippy and fmt green. Nothing left.\n\n## Log\n\n- Running `cargo test -p jackioh-tools --bin jackioh compare_ai` with the old lookup, then the fix, then clippy (/tmp/b10394.log).\n- All green.\n",
+    "provider": "claude-4",
+    "reason": "built and checked; its own review run, on this subscription, reviews it next",
+    "trail": "- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/src/compare_ai.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\" Some(asked) => shipped\\n .iter()\\n .find(\\\"\\\"\\\"\\nassert s.count(a)==1\\ns=s.replace(a,\\\"\\\"\\\" // A day's cut\u2026\n- said: `json!` isn't imported in that module, so I'll qualify it. I'll run the tests with the old lookup first, to show the new test fails, then with the fix, then clippy.\n- Bash: {\"command\": \"sed -i 's/let shipped = json!(\\\\[/let shipped = serde_json::json!([/' crates/tools/src/compare_ai.rs; cargo fmt --check && echo fmt ok\\ncat >> .bot-notes.md <<'E'\\n\\n## State\\n\\n- Done: \u2026\n- Bash: {\"command\": \"bash /tmp/b10394.sh > /tmp/b10394.log 2>&1\", \"description\": \"Run the tests without and with the fix, then the checks\", \"timeout\": 3000000, \"run_in_background\": true}\n- said: The pieces share one build lock, so they have to run in sequence. I'll wait on the log and exit early at each stage.\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"=== FIX\\\" /tmp/b10394.log; do sleep 2; done'; cat /tmp/b10394.log\", \"description\": \"Wait for the result with the old lookup\", \"timeout\": 600000}\n- said: The new test fails with the old lookup, as it should. The run with the fix is next.\n- Bash: {\"command\": \"timeout 420 sh -c 'until grep -q \\\"=== CLIPPY\\\" /tmp/b10394.log; do sleep 2; done'; sed -n '/=== FIX/,$p' /tmp/b10394.log | cut -c1-190; git diff\", \"description\": \"Wait for the tests wit\u2026\n- said: All green with the fix. Clippy is the last one.\n- Bash: {\"command\": \"timeout 300 sh -c 'until grep -q \\\"=== DONE\\\" /tmp/b10394.log; do sleep 1; done'; sed -n '/=== CLIPPY/,$p' /tmp/b10394.log; cargo fmt --check && echo fmt ok; git status --short; sed -i '\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: a patches promotion or log is stuck\"} --> ## What was wrong `compare_ai::tests::r10153001_the_older_ai_defaults_to_the_last_release_and_every_fix_names_one`, which runs in `rust (test tools, wasm 3/3)`, looks the last shipped release up by its commit and e\u2026"
+  },
+  "journal": "# Journal of #10394\n\nEvery night-bot run on #10394, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-30 15:48 UTC \u00b7 build #10394 \u00b7 `claude-4` \u00b7 built\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52768491876) on `claude-4` (`opus` (strong)). It ended **built**: built and checked; its own review run, on this subscription, reviews it next\nModel calls: 2, 39.5 model minutes.\nTokens: 146 in / 56431 out / 15534420 cached, $12.49.\nIts work ended at `9e16af539e3d` on `bot/issue-10394`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 14:20 | start | from `origin/main` |  | at `b056cbf41e36` |\n| 2 | 14:20 | plan (`opus`) | plan the item before anyone builds it | 27.7 min, 52739 tok, $5.98 | ended, 136 turns |\n| 3 | 14:48 | build (`opus`) | build the issue; in its planner's session `d5f6a9f4`, which goes on to build | 11.8 min, 3838 tok, $6.51 | done; committed `9e16af539e3d` |\n| 4 | 15:40 | checks | on `9e16af539e3d` | 40.0 min | green |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (opus, strong)\n\n## Goal\n\nThe red check comes from one lookup in the tools and the test that asserts on it. No card, patch, workflow or shipped-history change is needed.\n\n## Decisions\n\n- **The cause.** `compare_ai::tests::r10153001_the_older_ai_defaults_to_the_last_release_and_every_fix_names_one` (dealt to `tools, wasm` 3/3) asserts that looking the last release up by its commit gives that release. `older` in `crates/tools/src/compare_ai.rs` returns the first entry of `shipped.json` with the commit, and releases share commits: 18 commits there already name two or more (`v0.9.4v` and `v0.9.5`). `patches cut` records `HEAD`, so when a ship runs at the newest fragment's own merge and cuts too, the micro and the day's patch get one commit and the assertion fails. The test landed after the last cut (v0.10.2), so no promotion had met it.\n- **What was seen, and what was not.** The promotion was rebuilt from `main` in a scratch clone. The planner could not read GitHub, so neither the CI log nor the promotion's own branch was read; that #10363 carries a cut is inferred.\n  - `main`: the test passes.\n  - `patches ship` (v0.10.2p, from `33a7e6a88`) and `patches cut` (v0.10.3), the cut recorded at `33a7e6a88`: it fails at that assertion, `left: v0.10.2p`, `right: v0.10.3`.\n  - The same tree with the lookup below: it passes, as do the new test and every other test of `tools, wasm` 3/3, so nothing else in the red shard fails on this history.\n- **Fix the lookup, not the assertion.** For a commit, `older` returns the newest release that has it, which matches R10153001's default (the last entry of `shipped.json`). Versions are unique, so naming one is unchanged. Rejected:\n  - dropping the assertion or comparing commits only: it weakens the check and leaves `--against <commit>` reporting an older name and looking for that name's `ai-compare/<version>.patch`;\n  - having `patches cut` record another commit: R3944000 says it is recorded at `HEAD`, and `apps/web/src/patches/github.ts` tags releases from it.\n- **The new test holds its own `shipped.json`.** The live history only sometimes ends in a shared commit, so the existing test cannot guard this. `older` takes the tree as a parameter: use a `ScratchDir` with two releases on one commit and a later one on another. It must fail without the fix.\n- **Ruling.** No new one. R10153001 gets one clause on what a shared commit names; its body stays under the 4 KiB cap. The new test carries its id.\n- **Reproducing it.** `repo_root` is compiled in, so run `patches ship` and `patches cut` from a separate clone, never this worktree. A clone's `HEAD` is not `33a7e6a88`, so set the last entry's `commit` in `shipped.json` to the entry before it. The test also compares with the compiled-in version, so rebuild after shipping.\n\n## Files to touch\n\n| File | Change | What |\n| --- | --- | --- |\n| `crates/tools/src/compare_ai.rs` | change | `older` takes the newest release at a commit; the new test |\n| `spec/rulings/R10153001.md` | change | the `--against` bullet: a commit several releases share names the newest |\n\n## Acceptance\n\n- `r10153001_a_commit_several_releases_share_names_the_newest_of_them` (new, `crates/tools/src/compare_ai.rs`): the shared commit names the newer release, the older version still names itself, and the later commit names its own.\n- `r10153001_the_older_ai_defaults_to_the_last_release_and_every_fix_names_one` (unchanged) passes here and on the shipped and cut clone.\n- Both: `cargo test -p jackioh-tools --bin jackioh compare_ai`\n- `cargo jackioh spec check`\n\n# Notes\n\n\n## State\n\n- Done and verified: `older` uses `rfind`, the new test (seen failing without it), the ruling clause; tests, spec check, comments check, clippy and fmt green. Nothing left.\n\n## Log\n\n- Running `cargo test -p jackioh-tools --bin jackioh compare_ai` with the old lookup, then the fix, then clippy (/tmp/b10394.log).\n- All green.\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-30T15:48:35Z",
+    "claimed_at": "2026-12-30T15:51:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "queued #10384: it conflicts with main; `claude-7`, its merge owner, resolves it",
+    "#10413 needs a plan",
+    "#9671: now waits behind #10100 (being built now), #10311, #10314, #10327, #10328, #10332, #10340, #10367, #10384 and #10412, which edit the same files (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `apps/web/public/old-browser.js` and 10 more), until 11:44 at most"
+  ],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
