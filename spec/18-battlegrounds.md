@@ -56,7 +56,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_RIVAL_RESULTS` | Another seat's latest results a view shows (BG10): 3 | [[§18.1]] |
 | `BG_NESTED_MAX` | How deep one effect may set off Cries and tavern spells inside another, so two that set each other off end: 3 | [[§18.3]] |
 | `BG_COMBAT_SEEDS` | A combat's own seed is a draw below this, so no player's client is sent the lobby's: 1000000000 | [[§18.8]] |
-| `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [260, 150, 70, 50, 0] | [[§18.11]] |
+| `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [420, 150, 70, 50, 0] | [[§18.11]] |
 | `BG_BOT_AUGMENT_MOST` | The most an augment's worth moves a bot: 40 | [[§18.11]] |
 | `BG_BOT_TASTE_HERO` | What a bot of any strength likes a hero for its own sake, at most: 40 | [[§18.11]] |
 | `BG_BOT_TASTE_AUGMENT` | The same of an augment: 115 | [[§18.11]] |
@@ -81,7 +81,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_HEALTH` | A point of the hero's Health or Armor: 6 | [[§18.11]] |
 | `BG_BOT_TRAP` | A Trap in a close fight: 20 | [[§18.11]] |
 | `BG_BOT_CLOSE` | How far apart two seats' streaks and tiers are for their fight to be called close: 4 | [[§18.11]] |
-| `BG_BOT_GIANT` | The Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it: [4, 6, 8, 10, 12, 14, 17, 23, 31, 40, 51, 63, 78, 96, 116, 134] | [[§18.11]] |
+| `BG_BOT_GIANT` | The Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it: [5, 6, 8, 10, 12, 15, 17, 23, 30, 38, 48, 59, 73, 88, 105, 129] | [[§18.11]] |
 | `BG_BOT_POISON` | Of that Unit, the percent a Poisonous one destroys: 45 | [[§18.11]] |
 | `BG_BOT_BEHIND` | In percent, what a trick for one fight is worth to a seat that is behind: 125 | [[§18.11]] |
 | `BG_BOT_LEADS_SMALL_FROM` | The weakest strength that sends its smallest Unit first when it is ahead: 4 | [[§18.11]] |

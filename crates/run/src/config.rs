@@ -1034,7 +1034,7 @@ pub const BG_COMBAT_SEEDS: i32 = 1_000_000_000;
 // a point of Attack or Health. ----
 
 /// BG11: by strength from 1, how much a card's worth is misjudged by at most.
-pub const BG_BOT_NOISE: [i32; 5] = [260, 150, 70, 50, 0];
+pub const BG_BOT_NOISE: [i32; 5] = [420, 150, 70, 50, 0];
 /// The most an augment's worth moves a bot: worths past it are guesses no measured place bears out (R9264000).
 pub const BG_BOT_AUGMENT_MOST: i32 = 40;
 /// R9264000: what a bot of any strength likes for its own sake, at most: a hero, an augment, and a Unit of the tribe
