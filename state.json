@@ -34601,6 +34601,45 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10314,
+          10311,
+          10286,
+          10267,
+          10229,
+          10205,
+          10150,
+          9604,
+          10042
+        ],
+        "building": [
+          9604,
+          10042
+        ],
+        "ends": "2026-12-30T08:42:46Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/i18n/i18n.ts",
+          "apps/web/public/old-browser.js",
+          "apps/web/index.html",
+          "apps/web/src/i18n/language-data.test.ts",
+          "apps/web/src/i18n/i18n.test.ts",
+          "apps/web/src/net/old-browser.test.ts",
+          "apps/web/src/settings/controls.test.tsx",
+          "apps/web/src/static-pages.test.ts",
+          "e2e/cypress/component/languages.cy.tsx",
+          "e2e/cypress/component/deckbuilder-layout.cy.tsx",
+          "docs/i18n.md",
+          "apps/web/src/net/languageOffer.test.ts",
+          "apps/web/src/cards/chinese.ts",
+          "crates/shared/src/face/chinese.rs",
+          "crates/shared/tests/face.rs",
+          "apps/web/src/battlegrounds/FindPick.tsx",
+          "crates/tools/tests/language_data/mod.rs"
+        ],
+        "since": "2026-12-30T06:42:46Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-30T04:45:51Z",
