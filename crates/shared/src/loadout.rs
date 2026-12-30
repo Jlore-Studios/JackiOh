@@ -15,6 +15,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::emotes::{PortraitId, portrait_or_default};
 use jackioh_engine::{BackrowView, EMOTE_HAND_SIZE, GameState, PLAYER_IDS, PlayerId, PlayerView, SideView};
 use serde::{Deserialize, Serialize};
@@ -45,6 +46,13 @@ pub const DECK_SLOT_KINDS: [CosmeticKind; 3] =
     [CosmeticKind::Table, CosmeticKind::Field, CosmeticKind::CardBack];
 pub const CARD_SLOT_KINDS: [CosmeticKind; 3] =
     [CosmeticKind::Foil, CosmeticKind::Finish, CosmeticKind::Border];
+/// R10043000: the kinds an account may mark several favorites of, one of them drawn for each game.
+pub const FAVORITE_KINDS: [CosmeticKind; 4] = [
+    CosmeticKind::Portrait,
+    CosmeticKind::Table,
+    CosmeticKind::Field,
+    CosmeticKind::CardBack,
+];
 /// R3335000: the kinds that dress the Starships a seat launches, picked on the account alone.
 pub const STARSHIP_SLOT_KINDS: [CosmeticKind; 4] = CosmeticKind::STARSHIP;
 
@@ -356,6 +364,10 @@ pub struct AccountPicks {
     /// R10041001: the hand of emotes, as its slots hold it; judged where it is frozen.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub emotes: Vec<String>,
+    /// R10043000: the ids marked as favorites, by kind ([`FAVORITE_KINDS`]' [`setting_key`]). A kind's list
+    /// counts only while that kind's pick is on it; judged where one is drawn ([`SeatPicks::draw`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub favorites: BTreeMap<String, Vec<String>>,
 }
 
 impl Default for AccountPicks {
@@ -364,6 +376,7 @@ impl Default for AccountPicks {
             picks: BTreeMap::new(),
             full_art: true,
             emotes: Vec::new(),
+            favorites: BTreeMap::new(),
         }
     }
 }
@@ -386,6 +399,9 @@ pub struct AccountSettings {
     /// R10041001: the [`EMOTES_GROUP`] group's text values by key.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub emotes: BTreeMap<String, String>,
+    /// R10043000: the row's favorites, by kind. They sit beside the groups, not in one.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub favorites: BTreeMap<String, Vec<String>>,
 }
 
 impl AccountPicks {
@@ -407,6 +423,7 @@ impl AccountPicks {
                 .iter()
                 .filter_map(|key| settings.emotes.get(*key).cloned())
                 .collect(),
+            favorites: settings.favorites.clone(),
         }
     }
 
@@ -463,6 +480,43 @@ pub struct SeatPicks {
 }
 
 impl SeatPicks {
+    /// R10043000: the picks this seat plays one game with: of each kind whose favorites hold the account's
+    /// pick, one owned favorite, drawn from the match's `seed`. Each kind of each `seat` has a stream of its
+    /// own and none is the game's, so no draw moves another or a replay hash. Drawn once, as the match
+    /// starts: what it wears after that is what was frozen.
+    #[must_use]
+    pub fn draw(mut self, seed: &str, seat: &str) -> SeatPicks {
+        for kind in FAVORITE_KINDS {
+            let key = setting_key(kind);
+            // An account that never picked wears the kind's default; with no hero picked it has no favorite one.
+            let pick = match (self.account.get(kind), kind) {
+                (Some(pick), _) => pick,
+                (None, CosmeticKind::Portrait) => continue,
+                (None, _) => default_of(registry(), kind),
+            };
+            let Some(marked) = self
+                .account
+                .favorites
+                .get(key)
+                .filter(|marked| marked.iter().any(|id| id == pick))
+            else {
+                continue;
+            };
+            // In the registry's order, so the order they were marked in changes nothing.
+            let owned: Vec<&str> = registry()
+                .iter()
+                .filter(|cosmetic| cosmetic.kind == kind && marked.contains(&cosmetic.id))
+                .filter(|cosmetic| owns(cosmetic, None, &self.owned))
+                .map(|cosmetic| cosmetic.id.as_str())
+                .collect();
+            let mut rng = Rng::new(&format!("{seed}:favorite:{key}:{seat}"), 0);
+            if let Some(drawn) = rng.pick(&owned) {
+                self.account.picks.insert(key.to_string(), (*drawn).to_string());
+            }
+        }
+        self
+    }
+
     /// R10040000: the account's favorite hero, if it picked one and owns it.
     pub fn favorite(&self) -> Option<PortraitId> {
         let id = self.account.get(CosmeticKind::Portrait)?;

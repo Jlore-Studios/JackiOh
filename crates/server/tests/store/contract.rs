@@ -2380,6 +2380,32 @@ mod player_settings {
         assert_eq!(q!(harness, player_settings_get(&profile.id)), Some(row));
     }
 
+    async fn r10043000_favorites_round_trip_and_a_settings_merge_keeps_them(harness: &StoreHarness) {
+        let profile = active_profile(harness, None).await;
+        let ids = |list: &[&str]| list.iter().map(|id| (*id).to_string()).collect::<Vec<_>>();
+        let (tables, heroes) = (ids(&["table-wood", "table-felt"]), ids(&["portrait-gary"]));
+        // The first write makes the row, with no group in it.
+        q!(harness, player_settings_set_favorites(&profile.id, "table", &tables, instant(harness, 0)));
+        let row = must(q!(harness, player_settings_get(&profile.id)), "the row");
+        assert!(row.groups.is_empty());
+        assert_eq!(row.favorites, [("table".to_string(), tables.clone())].into());
+
+        let audio = json!({ "audio": { "at": 1_000, "values": { "master": 0.5 } } });
+        let row = merged(write(harness, &profile.id, audio, limits()).await);
+        assert_eq!(row.favorites["table"], tables, "a settings save keeps them");
+
+        // One kind's write replaces that kind's list and leaves the rest of the row.
+        q!(harness, player_settings_set_favorites(&profile.id, "portrait", &heroes, instant(harness, 1)));
+        q!(harness, player_settings_set_favorites(&profile.id, "table", &[], instant(harness, 2)));
+        let row = must(q!(harness, player_settings_get(&profile.id)), "the row");
+        assert_eq!(group_ids(&row), ["audio"]);
+        assert_eq!(
+            row.favorites,
+            [("portrait".to_string(), heroes), ("table".to_string(), Vec::new())].into()
+        );
+        assert_eq!(q!(harness, player_settings_get_for_update(&profile.id)), Some(row));
+    }
+
     async fn r634_a_strictly_later_group_replaces_the_stored_one_whole_an_older_or_tied_one_changes_nothing(
         harness: &StoreHarness,
     ) {
@@ -2530,6 +2556,7 @@ mod player_settings {
     both_stores!(
         r633_holds_no_row_before_the_first_write_and_the_first_write_makes_one,
         r4403000_a_locked_read_answers_what_the_merge_just_left,
+        r10043000_favorites_round_trip_and_a_settings_merge_keeps_them,
         r634_a_strictly_later_group_replaces_the_stored_one_whole_an_older_or_tied_one_changes_nothing,
         r634_a_group_a_write_does_not_name_stays_and_one_write_can_win_one_group_and_lose_another,
         r633_refuses_a_result_past_either_cap_and_writes_nothing_and_keeps_each_profile_s_row_apart,

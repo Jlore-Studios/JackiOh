@@ -2840,6 +2840,98 @@ mod r10040000_the_hero_a_match_uses {
     }
 }
 
+/// R10043000: marks `ids` as `kind`'s favorites.
+async fn mark_favorites(app: &Arc<App>, token: &str, kind: &str, ids: &[&str]) {
+    let marked = json!({ "kind": kind, "ids": ids });
+    let (status, body) = request(app, "PUT", "/api/cosmetics/favorites", token, Some(marked)).await;
+    assert_eq!(status, 200, "{body}");
+}
+
+mod r10043000_a_random_favorite_each_match {
+    use super::*;
+    use jackioh_server::cosmetics::OwnedCosmetics;
+    use jackioh_server::loadout::{AccountPicks, SeatPicks};
+
+    const HEROES: [&str; 3] = ["portrait-ky", "portrait-gary", "portrait-yile"];
+    const BACKS: [&str; 2] = ["card-back-lacquer", "card-back-starfield"];
+
+    /// An account with `HEROES` and `BACKS` marked, picked and owned.
+    async fn collector(app: &Arc<App>, name: &str) -> String {
+        let token = active_profile(app, name, 1000.0).await;
+        own_portraits(app, name, &[PortraitId::Ky, PortraitId::Gary, PortraitId::Yile]).await;
+        let picks = json!({ "groups": { "cosmetics": {
+            "at": 1, "values": { "portrait": HEROES[0], "cardBack": BACKS[0] },
+        } } });
+        assert_eq!(request(app, "PUT", "/api/settings", &token, Some(picks)).await.0, 200);
+        mark_favorites(app, &token, "portrait", &HEROES).await;
+        mark_favorites(app, &token, "cardBack", &BACKS).await;
+        token
+    }
+
+    /// What `draw` gives a collector in `seat` of the match `row`.
+    fn drawn(row: &Value, seat: usize) -> SeatPicks {
+        let list = |ids: &[&str]| ids.iter().map(|id| (*id).to_string()).collect::<Vec<_>>();
+        SeatPicks {
+            owned: OwnedCosmetics { cards: Vec::new(), account: list(&HEROES) },
+            account: AccountPicks {
+                picks: [("portrait", HEROES[0]), ("cardBack", BACKS[0])]
+                    .map(|(kind, id)| (kind.to_string(), id.to_string()))
+                    .into(),
+                favorites: [("portrait", list(&HEROES)), ("cardBack", list(&BACKS))]
+                    .map(|(kind, ids)| (kind.to_string(), ids))
+                    .into(),
+                ..AccountPicks::default()
+            },
+            ..SeatPicks::default()
+        }
+        .draw(row["seed"].as_str().expect("a seed"), ["p1", "p2"][seat])
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10043000_the_draw_is_frozen_with_the_match() {
+        let app = test_app().await;
+        let names = ["one", "two"];
+        let mut tokens = Vec::new();
+        for (name, deck) in names.into_iter().zip(decks_from()) {
+            let token = collector(&app, name).await;
+            let deck_id = save_deck_for(&app, name, &deck, &format!("{name}'s deck")).await;
+            tokens.push((token, deck_id));
+        }
+        for (token, deck_id) in &tokens {
+            enqueue_with(&app, token, json!({ "mode": "bo1", "deckId": deck_id })).await;
+        }
+        let row = matches_table(&app).await.last().cloned().expect("the match row");
+        for seat in 0..2 {
+            let expected = drawn(&row, seat);
+            assert_eq!(row["portraits"][seat], json!(expected.hero(None, false)));
+            assert_eq!(row["loadouts"][seat]["seat"], json!(expected.freeze(None, &[]).seat));
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10043000_a_decks_own_pick_wins() {
+        let app = test_app().await;
+        let mine = collector(&app, "picky").await;
+        let theirs = active_profile(&app, "rival", 1000.0).await;
+        let [first, second, _] = decks_from();
+        let deck_id = next_uuid();
+        let deck = json!({
+            "name": "Dressed", "cards": first, "catalogVersion": app.catalog.version,
+            "portrait": "vanilla", "cardBackCosmetic": "card-back-standard",
+        });
+        let (status, body) = request(&app, "PUT", &format!("/api/decks/{deck_id}"), &mine, Some(deck)).await;
+        assert_eq!(status, 200, "{body}");
+        let rival_deck = save_deck_for(&app, "rival", &second, "rival's deck").await;
+        enqueue_with(&app, &mine, json!({ "mode": "bo1", "deckId": deck_id })).await;
+        enqueue_with(&app, &theirs, json!({ "mode": "bo1", "deckId": rival_deck })).await;
+        // The deck's picks are among no favorites, so no draw could have brought them.
+        let row = matches_table(&app).await.last().cloned().expect("the match row");
+        let seat = usize::from(row["players"][0] != "picky");
+        assert_eq!(row["portraits"][seat], "vanilla");
+        assert_eq!(row["loadouts"][seat]["seat"]["cardBack"], "card-back-standard");
+    }
+}
+
 /// R1834002, queue half: a Bo1 ticket freezes its deck's slots (as R642 its portrait), and the match row
 /// keeps each seat's loadout: the deck's pick, else the account's, else the default, plus card picks of the
 /// dealt cards. All Random wears the account's.
