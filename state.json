@@ -12604,6 +12604,7 @@
     "10413": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -12622,6 +12623,7 @@
         "since": "2026-12-30T16:41:20Z",
         "why": "it waited 120 minutes behind #10453, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T19:21:18Z",
         "family": "claude",
@@ -12631,7 +12633,7 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -c 14000; echo; wc .bot-journal.md; grep -n '^#' .bot-journal.md | head -60; git status --short\"}\n- Bash: {\"command\": \"cat crates/engine/src/testkit/seams.rs; grep -n \\\"forget_all_doomed\\\\|forget_dooming\\\" -r crates --include=*.rs\"}\n- Bash: {\"command\": \"cat spec/rulings/R5865909.md spec/rulings/R8519005.md spec/rulings/R7321001.md crates/tools/fuzz-corpus/README.md; ls crates/tools/fuzz-corpus | head -80\"}\n- Bash: {\"command\": \"sed -n 1,30p .bot-journal.md; sed -n 86,200p .bot-journal.md; grep -n \\\"mark\\\\|dooming\\\\|fn \\\\|thread_local\\\" crates/engine/src/testkit/seams.rs | cut -c1-170; grep -rn \\\"forget_all_doom\u2026\n- Bash: {\"command\": \"grep -n \\\"immune_reach_findings\\\\|fn slots\\\\|arrived\\\\|R5865909\\\" crates/engine/src/testkit/invariants.rs crates/engine/tests/rules/invariants.rs crates/engine/src/testkit/*.rs | sort -u\u2026\n- Bash: {\"command\": \"grep -n \\\"r7321001\\\" -r crates/ai | cut -c1-200; grep -n \\\"OLIVIAN_LEADS\\\" -r crates/ai\"}\n- said: The build puts its output somewhere other than `target/`, so I'll find that first. I'll also check the core count and whether the plan's `b12c853` build is still around.\n- Bash: {\"command\": \"nproc; free -g | head -2; df -h . | tail -1; env | grep -i 'cargo\\\\|sccache\\\\|rustc' | cut -c1-200; D=$(cargo metadata --no-deps --format-version 1 | grep -o '\\\"target_directory\\\":\\\"[^\\\"\u2026\n- Bash: {\"command\": \"sed -n 1440,1520p crates/engine/src/testkit/invariants.rs; echo ------; sed -n 1715,1760p crates/engine/src/testkit/invariants.rs; echo -----; sed -n 1840,2180p crates/engine/src/testkit\u2026\n- Bash: {\"command\": \"sed -n 300,335p crates/engine/src/causes.rs; sed -n 1295,1312p crates/engine/src/state_check.rs; sed -n 1360,1375p crates/engine/src/state_check.rs; sed -n 1435,1455p crates/engine/src/s\u2026\n- Bash: {\"command\": \"sed -n 1,235p crates/ai/tests/ai/hand_value.rs; sed -n 6925,7060p crates/engine/tests/rules/invariants.rs\"}\n- Bash: {\"command\": \"sed -n 1,140p crates/cards/tests/cross/event_causes.rs; grep -n \\\"fn \\\" crates/cards/tests/cross/event_causes.rs; cat crates/cards/src/scripts/classic/c056*.rs | head -150; ls crates/car\u2026\n- Bash: {\"command\": \"T=/home/runner/work/JackiOh/JackiOh/target; du -sh $T/release; mkdir -p /tmp/b12 && git archive b12c853 | tar -x -C /tmp/b12 && mkdir -p /tmp/b12-target && cp -a $T/release /tmp/b12-targ\u2026\n- Bash: {\"command\": \"head -c 5000 /tmp/30483.txt; /tmp/jackioh-main catalog-version; ls -t crates/tools/fuzz-corpus | head -3; cat crates/tools/fuzz-corpus/seed-38342*.json crates/tools/fuzz-corpus/seed-3797\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/cards/src/scripts/meditative/c034_gaokao.rs; sed -n 1,60p crates/cards/src/scripts/meditative/c078_occidentless_mandate.rs; sed -n 1,70p crates/cards/src/scripts/clas\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 7:30pm (UTC)\n- said: You've hit your 5-hour limit \u00b7 resets 7:30pm (UTC)"
       },
-      "interruptions": 1,
+      "interruptions": 0,
       "kind": "build",
       "last_findings": [],
       "live": "building",
