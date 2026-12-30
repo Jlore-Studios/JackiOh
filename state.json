@@ -8766,6 +8766,8 @@
     "10281": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -8773,15 +8775,36 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10190,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The per-set bursts are not thrown past the pack's edges and are close to invisible for most packs, so the issue's main requirement (a burst for each set, in that set's look, thrown past the edges of the pack) is not met.",
+          "evidence": "I opened 11 of the PR's 18 stills. In pack-burst-core.png, -global.png, -dungeon-random.png, -dungeon-boss.png, -vainglorious.png and -stinkyscapeplusplus.png almost nothing is visible beyond a few 1-2px specks. In -classic, -meditative, -stinkyscape and -training-grounds the particles sit essentially inside the pack's face. Only -cosmetic visibly throws some past the edge. The cause is in the code: `area` spread is not a throw past the edges. fx/particles.ts:269-271 starts each particle at a random point INSIDE the measured box and gives it a random direction. The box is the `.pack-object` root, which does not scale, while the CSS swells the inner `.pack-object__wrap` to 2.1x over it. All cues fire at delay 0 with lifetimes of about 320-900ms and shrinking sprites (sparkle 3-8px, shard 4-10px), so they fade while the pack grows over them, before it gives way at 900ms. Fix by throwing outward from the edge or centre with enough speed, size and count to clear a 2.1x pack, timed to when the swollen pack gives way, within the existing tear-to-deal gap and phone budget. Then retake the stills.",
+          "severity": "blocking",
+          "where": "apps/web/src/packs/packs.ts:264"
+        },
+        {
+          "claim": "Turning effects back on while a dungeon pack's cards are showing throws in a layout effect and takes down the page.",
+          "evidence": "The new useLayoutEffect depends only on `[instant]` and calls `createSurface(canvasRef.current!)`, but the canvas is rendered only in the `stage !== \"open\"` branch. If the pack mounts with reduced motion, Low graphics or intensity off, `stage` starts as \"open\" and no canvas exists. Switching that setting off then makes `instant` false, the effect runs with a null canvas, and fx/surface.ts:33 reads `canvas.ownerDocument` on null: a TypeError. The same happens after a normal tear if effects are turned off and on again while choosing cards. The settings gear is on this screen (RunScreen.tsx:123 renders BackLink, whose showSettings defaults to true), and useFxSettings/useSetting update mounted readers live. The only boundaries I found are main.tsx's and the Friends drawer's. The base had no such effect. Fix by creating the director only while the canvas is mounted (include `stage !== \"open\"` in the condition and deps, or return when either ref is null), and add a RunScreen test that opens under reduceMotion and then turns it off.",
+          "severity": "blocking",
+          "where": "apps/web/src/dungeon/map/RewardScreens.tsx:219"
+        },
+        {
+          "claim": "On the swipe path the pack's build-up visibly snaps back to its original size at the commit, and again if the answer is late, so the strain does not carry into the burst.",
+          "evidence": "While tracking, the wrap is scale(1 + progress*0.6) rotate(progress*-3deg), so at PACK_TEAR_COMMIT_FRACTION = 0.6 it is about scale(1.36) rotate(-1.8deg). At the commit the state becomes `tearing`, whose pack-object-swell keyframes start `from { transform: scale(1) rotate(0deg) }`. A CSS animation overrides the transform at once, so the pack drops from 1.36x to 1x under the finger and then swells again. At the end of the tear it is at scale(2.1). If the server has not answered, the state becomes `waiting`, whose pack-object-shiver keyframes set only translateX, so the pack drops from 2.1x to 1x in one frame. Before this change tracking had no scale and the swell began and ended at scale(1), so neither jump existed. Fix by starting the swell from the tracked scale and rotation (for example a custom property set from the commit progress) and having the waiting shiver keep the swollen scale.",
+          "severity": "blocking",
+          "where": "apps/web/src/packs/pack-object.css:367"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-30T00:20:50Z",
+      "queued_at": "2026-12-30T02:05:28Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52659024049",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-30T01:59:22Z",
       "stop_requested": false,
       "taken_asks": [],
