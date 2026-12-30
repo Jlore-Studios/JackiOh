@@ -1477,8 +1477,10 @@ fn mark_source<'a>(
     else {
         return Some(None);
     };
-    let answered = causes[at].parent.and_then(|parent| events.get(parent as usize));
-    let hit = matches!(answered, Some(GameEvent::Damage { target_id, .. }) if target_id == dead);
+    // A mark's list may answer a hit on the unit too, one that did not doom it.
+    let hit = causes[at]
+        .parent
+        .is_some_and(|parent| log.hit_doomed(dead, parent as usize));
     let since = events[..at]
         .iter()
         .rposition(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == dead));
@@ -11188,6 +11190,52 @@ mod tests {
         assert_eq!(judged(None, None), 1, "the marking card is missing");
         assert_eq!(judged(Some("c8"), None), 1, "another card is blamed");
         assert_eq!(judged(Some("c9"), Some("c9")), 1, "no mark, no card");
+    }
+
+    #[test]
+    fn r8519005_i34_tells_a_hit_that_doomed_from_one_a_mark_answers() {
+        use crate::testkit::seams::{DestroyMark, DoomingHit, RunSpan};
+        let events: Vec<GameEvent> = [
+            serde_json::json!({ "type": "damage", "sourceId": "c8", "targetId": "c1", "amount": 1, "combat": false }),
+            serde_json::json!({
+                "type": "destroyed", "instanceId": "c1", "defId": "core-008", "owner": "p1", "controller": "p1",
+                "attack": 1, "maxHealth": 1,
+            }),
+        ]
+        .into_iter()
+        .map(|event| serde_json::from_value(event).expect("an event"))
+        .collect();
+        let judged = |hits: Vec<DoomingHit>, source: Option<&str>| {
+            let log = RunLog {
+                spans: vec![
+                    RunSpan::card(0..1, RunCard::named("c8", "core-001")),
+                    RunSpan::game(1..2, GameStep::StateCheck),
+                ],
+                marks: vec![DestroyMark::new("c1", 1, RunCard::named("c9", "core-001"))],
+                hits,
+                ..RunLog::default()
+            };
+            let causes = vec![i34_cause(Some("c8"), None, 0), i34_cause(source, Some(0), 1)];
+            i34_only(cause_findings(&events, &i34_state(&events, causes), &log)).len()
+        };
+        let doomed = || vec![DoomingHit::new("c1", 0)];
+        assert_eq!(
+            judged(Vec::new(), Some("c9")),
+            0,
+            "it survived the hit, and the mark did it"
+        );
+        assert_eq!(judged(Vec::new(), None), 1, "the marking card is missing");
+        assert_eq!(judged(doomed(), None), 0, "the hit did it first");
+        assert_eq!(
+            judged(doomed(), Some("c9")),
+            1,
+            "the hit did it first, not the mark"
+        );
+        assert_eq!(
+            judged(vec![DoomingHit::new("c2", 0)], Some("c9")),
+            0,
+            "another unit's hit"
+        );
     }
 
     #[test]

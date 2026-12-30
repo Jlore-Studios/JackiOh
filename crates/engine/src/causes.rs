@@ -315,6 +315,8 @@ pub fn anchor_death(sink: &mut EngineSink<'_>, unit_id: &str) {
 
 pub fn forget_doomed(sink: &mut EngineSink<'_>, unit_id: &str) {
     causes(sink).doomed_by.shift_remove(unit_id);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::forget_dooming_hits(sink, Some(unit_id));
 }
 
 /// A card still marked (buried under a pile that fell with it) keeps its doom for its own death.
@@ -323,6 +325,8 @@ pub fn forget_all_doomed(sink: &mut EngineSink<'_>) {
     sink.frontier.get_mut().causes.doomed_by.retain(|id, _| {
         crate::state::find_instance(state, id).is_some_and(|card| card.marked_destroyed == Some(true))
     });
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::forget_dooming_hits(sink, None);
 }
 
 pub fn truncate(sink: &mut EngineSink<'_>, at: usize) {
