@@ -1214,8 +1214,8 @@ sentences:
   "Reveals when your Unit would die on their turn: Bounce it and make it Radiant. With Ranged, it can attack once from hand; then it's resummoned.": "Terungkap saat Unitmu akan mati di giliran mereka: Pulangkan dan jadikan Bercahaya. Dengan Jarak Jauh, ia bisa menyerang sekali dari tangan; lalu dipanggil lagi."
   "Cry: Place {smokes|Smoke|Smokes} on either side.\nAura: Yours give your Units Frenzy.\nEnd of turn: Each of theirs Burns {burn} its lane, else hero.": "Pekik Tempur: Taruh {smokes} Asap di sisi mana pun.\nAura: Milikmu memberi Amukan ke Unitmu.\nAkhir giliran: Masing-masing milik mereka memberi Luka Bakar {burn} ke jalurnya, jika tidak ke pahlawan."
   "Ranged; hits apply Toxic.\nHeroic: Mercy Is Not Forgiveness, Caressing Moonlight, Twilight Trill or Gentle but Cruel.\nMighty at {instances} hits dealt.": "Jarak Jauh; pukulan menerapkan Toksin.\nHeroik: Ampunan Bukanlah Maaf, Belaian Cahaya Bulan, Kicau Senja, atau Lembut tapi Kejam.\nPerkasa dengan {instances} pukulan."
-  "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 1, 3, 6 or 10 damage, split among enemy Units.": "Tembus\nMurid Jafka.\nKerusakan membuat Terbakar.\nPekik Tempur: Habiskan 0 sampai {most} mana: 1, 3, 6, atau 10 kerusakan, dibagi ke Unit musuh."
-  "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 2, 6, 12 or 20 damage, split among enemy Units.": "Tembus\nMurid Jafka.\nKerusakan membuat Terbakar.\nPekik Tempur: Habiskan 0 sampai {most} mana: 2, 6, 12, atau 20 kerusakan, dibagi ke Unit musuh."
+  "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 1, 3, 6 or 10 damage, split among enemy Units.": "Tembus\nMurid Jafka.\nKerusakan memberi Luka Bakar.\nPekik Tempur: Habiskan 0 sampai {most} mana: 1, 3, 6, atau 10 kerusakan, dibagi ke Unit musuh."
+  "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 2, 6, 12 or 20 damage, split among enemy Units.": "Tembus\nMurid Jafka.\nKerusakan memberi Luka Bakar.\nPekik Tempur: Habiskan 0 sampai {most} mana: 2, 6, 12, atau 20 kerusakan, dibagi ke Unit musuh."
   "Flip a coin. Heads: Cash out, or flip for a better prize. Tails: Lose it all.\n6+ heads: Exile this. Else, end of turn: Return to hand.": "Lempar koin. Gambar: Cairkan, atau lempar lagi untuk hadiah lebih baik. Angka: Hilang semua.\n6+ gambar: Asingkan kartu ini. Jika tidak, akhir giliran: Kembali ke tangan."
   "Lucky 1\nFlip a coin. Heads: Cash out, or flip for a better prize. Tails: Lose it all.\n6+ heads: Exile this. Else, end of turn: Return to hand.": "Hoki 1\nLempar koin. Gambar: Cairkan, atau lempar lagi untuk hadiah lebih baik. Angka: Hilang semua.\n6+ gambar: Asingkan kartu ini. Jika tidak, akhir giliran: Kembali ke tangan."
   "Immune to Spells\nStart of turn: Get a random Radiant Infinite Assault card, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two.": "Kebal Sihir\nAwal giliran: Dapatkan satu kartu Serangan Abadi Bercahaya acak, berbiaya ({setCost}).\nNapas Terakhir: Panggil Generator Prima, Iterasi Dua."
@@ -1695,10 +1695,10 @@ cards:
     base: "Hancurkan semua kartu arena."
     radiant: "Pilih satu: Hancurkan semua kartu arena musuh, atau semua kartu arena."
   core-089:
-    from: "1f5db1f0-2bf035e6"
+    from: "1f5db1f0-fa0964dc"
     name: "Pemakan Mayat"
-    base: "Lapuk 1, Serbu\nSelama kartu ini di tanganmu: Saat Unit non-Token mati, dapatkan Serangan dan Nyawanya.\nSetelah kartu ini menyerang Unit, ia boleh menyerang lagi."
-    radiant: "Lapuk 3, Serbu\nSelama kartu ini di tanganmu: Saat Unit non-Token mati, dapatkan {multiple} kali Serangan dan Nyawanya.\nSetelah kartu ini menyerang Unit, ia boleh menyerang lagi."
+    base: "Serbu\nSelama kartu ini di tanganmu: Saat Unit sekutu mati, dapatkan Serangan dan Nyawanya."
+    radiant: "Serbu, Amukan\nSelama kartu ini di tanganmu: Saat Unit sekutu mati, dapatkan {multiple} kali Serangan dan Nyawanya."
   core-090:
     from: "ddec16dd-078b7119"
     name: "Suntikan Virus Super"
@@ -2269,10 +2269,10 @@ cards:
     base: "Perisai Suci\nUntuk menargetkan kartu ini dengan apa pun selain serangan, pemain juga harus membuang {discard} kartu acak."
     radiant: "Perisai Suci, Lahir Kembali\nUntuk menargetkan kartu ini dengan apa pun selain serangan, pemain juga harus membuang {discard} kartu acak."
   classic-090:
-    from: "0ae3ff5e-eb1548df"
+    from: "0ae3ff5e-6e73de1b"
     name: "Terlalu Dalam"
-    base: "Kebal Hancur\nPekik Tempur: Beban Berlebih ({mana}).\nTiap misi yang kamu selesaikan menawarkan hadiah; hadiah pilihanmu menentukan misimu berikutnya."
-    radiant: "Kebal Hancur\nPekik Tempur: Beban Berlebih ({mana}).\nTiap misi yang kamu selesaikan memberi semua hadiah yang ditawarkannya, dan kamu menempuh semua jalurnya."
+    base: "Kebal Hancur\nTiap misi yang kamu selesaikan menawarkan hadiah; hadiah pilihanmu menentukan misimu berikutnya."
+    radiant: "Kebal Hancur\nTiap misi yang kamu selesaikan memberi semua hadiah yang ditawarkannya, dan kamu menempuh semua jalurnya."
   classicplus-001:
     from: "240c8738-793480f7"
     name: "Jamur Laknat"
@@ -3184,10 +3184,10 @@ cards:
     base: "Tambahkan satu kartu KY acak, satu kartu Tiongkok acak, dan satu Buku acak ke tanganmu.\nJumbo (+1): Biayanya ({setCost})."
     radiant: "Tambahkan satu kartu KY Bercahaya acak, satu kartu Tiongkok Bercahaya acak, dan satu Buku Bercahaya acak ke tanganmu.\nJumbo (+1): Biayanya ({setCost})."
   meditative-047:
-    from: "a6a20dba-b0c6629f"
+    from: "a6a20dba-677d611e"
     name: "饕餮"
-    base: "Aktifkan: Fusikan satu Unit musuh acak ke kartu ini, lalu Bekukan kartu ini sekarang dan di awal giliranmu berikutnya. Punya jeda satu giliran ekstra."
-    radiant: "Aktifkan: Fusikan satu Unit musuh acak ke kartu ini."
+    base: "Serangan Alternatif: Fusikan satu Unit musuh acak ke kartu ini."
+    radiant: "Serangan Alternatif: Fusikan satu Unit musuh ke kartu ini."
   meditative-048:
     from: "103a1f01-1097ca0a"
     name: "Ketenteraman"
@@ -3224,9 +3224,9 @@ cards:
     base: "Pekik Tempur: Penuhi papanmu dengan Unit 1/1 acak. Beban Berlebih ({mana})."
     radiant: "Pekik Tempur: Penuhi papanmu dengan Unit 1/1 Bercahaya acak. Beban Berlebih ({mana})."
   meditative-052:
-    from: "1d7e07d0-e320d540"
+    from: "1d7e07d0-9fe1ecd3"
     name: "Kecemasan Ekonomi"
-    base: "Bisa Ditukar\nAura: Unit memiliki +{bonus} Serangan saat menyerang Unit yang sama sekali tak berbagi tag dengannya."
+    base: "Bisa Ditukar\nAura: Unitmu memiliki +{bonus} Serangan saat menyerang Unit yang sama sekali tak berbagi tag dengannya."
     radiant: "Bisa Ditukar\nAura: Unitmu memiliki +{bonus} Serangan dan Beracun saat menyerang Unit yang sama sekali tak berbagi tag dengannya."
   meditative-053:
     from: "079f6178-77d73a88"
@@ -4442,10 +4442,10 @@ cards:
     base: "Tumbal 2\nAura: Setiap Unit yang bukan Manusia, Suku Cadang Kapal, maupun Kapal Bintang diasingkan."
     radiant: "Tumbal 2\nAura: Setiap Unit musuh yang bukan Manusia, Suku Cadang Kapal, maupun Kapal Bintang diasingkan."
   stinkyscape-116:
-    from: "c878851e-0f3d4b0f"
+    from: "c878851e-4481e2d7"
     name: "Markas Mega"
-    base: "Tak Berubah, Kebal Sihir, Tak Bisa Ditumbalkan, Tak Bisa Menyerang, Tak Bisa Bertahan, Zirah 15\nAktifkan: Beri lawanmu 10 Kredit dan dapatkan 20.\nNapas Terakhir: Kedua pemain mendapatkan 10000 Kredit."
-    radiant: "Tak Berubah, Kebal Sihir, Tak Bisa Ditumbalkan, Tak Bisa Menyerang, Tak Bisa Bertahan, Zirah 15\nAktifkan: Beri lawanmu 10 Kredit dan dapatkan 40.\nNapas Terakhir: Kedua pemain mendapatkan 10000 Kredit."
+    base: "Tak Berubah, Kebal Sihir, Tak Bisa Ditumbalkan, Tak Bisa Menyerang, Tak Bisa Bertahan, Zirah 10\nAktifkan: Beri lawanmu 8 Kredit dan dapatkan 16.\nNapas Terakhir: Kedua pemain mendapatkan 100 Kredit."
+    radiant: "Tak Berubah, Kebal Sihir, Tak Bisa Ditumbalkan, Tak Bisa Menyerang, Tak Bisa Bertahan, Zirah 20\nAktifkan: Beri lawanmu 8 Kredit dan dapatkan 32.\nNapas Terakhir: Kedua pemain mendapatkan 200 Kredit."
   stinkyscape-117:
     from: "e6106be3-f5594e71"
     name: "Sistem Inti"
@@ -4645,10 +4645,10 @@ cards:
     base: "Aura: AI selalu membantumu mengambil keputusan Optimal Pareto.\nAwal giliran: Lakukan sesuatu yang membantu."
     radiant: "Aura: AI selalu membantumu mengambil keputusan Optimal Pareto.\nAwal giliran: Lakukan sesuatu yang SANGAT membantu."
   stinkyscape-148:
-    from: "d772d15b-d2644415"
+    from: "d772d15b-fbff6351"
     name: "Jangkauan Alteran"
-    base: "Kebal Hancur\nPekik Tempur: Beban Berlebih ({mana}).\nAura: Perjalanan pertamamu tiap giliran gratis.\nAktifkan 4: Bayar (1) untuk menjelajahi satu simpul di peta bintangmu dan dapatkan hadiahnya.\nSimpul ke-20 adalah tepi semesta: mencapainya menambahkan satu Tepi Semesta ke tanganmu.\nSimpul lainnya berurutan acak: 7 Ruang Kosong, 3 Asteroid (tambahkan satu Sumber Daya Stinkyscape acak ke tanganmu), 3 Kabut Penyembuh (pulihkan pahlawanmu 3), 3 Peti Pasokan (tarik satu kartu), satu Drone Bersahabat (panggil satu Pencegat Drone), satu Komet Giok (tambahkan satu Batu Untung ke tanganmu), dan satu Peti Rempah (tambahkan satu Rempah ke tanganmu; biayanya (0))."
-    radiant: "Kebal Hancur\nPekik Tempur: Beban Berlebih ({mana}).\nAura: Dua perjalanan pertamamu tiap giliran gratis.\nAktifkan 4: Bayar (1) untuk menjelajahi satu simpul di peta bintangmu dan dapatkan hadiahnya.\nSimpul ke-20 adalah tepi semesta: mencapainya menambahkan satu Tepi Semesta ke tanganmu.\nSimpul lainnya berurutan acak: 7 Ruang Kosong, 3 Asteroid (tambahkan satu Sumber Daya Stinkyscape acak ke tanganmu), 3 Kabut Penyembuh (pulihkan pahlawanmu 3), 3 Peti Pasokan (tarik satu kartu), satu Drone Bersahabat (panggil satu Pencegat Drone), satu Komet Giok (tambahkan satu Batu Untung ke tanganmu), dan satu Peti Rempah (tambahkan satu Rempah ke tanganmu; biayanya (0))."
+    base: "Kebal Hancur\nAura: Perjalanan pertamamu tiap giliran gratis.\nAktifkan 3: Bayar (1) untuk menjelajahi satu simpul di peta bintangmu dan dapatkan hadiahnya.\nSimpul ke-20 adalah tepi semesta: mencapainya menambahkan satu Tepi Semesta ke tanganmu.\nSimpul lainnya berurutan acak: 7 Ruang Kosong, 3 Asteroid (tambahkan satu Sumber Daya Stinkyscape acak ke tanganmu), 3 Kabut Penyembuh (pulihkan pahlawanmu 3), 3 Peti Pasokan (tarik satu kartu), satu Drone Bersahabat (panggil satu Pencegat Drone), satu Komet Giok (tambahkan satu Batu Untung ke tanganmu), dan satu Peti Rempah (tambahkan satu Rempah ke tanganmu; biayanya (0))."
+    radiant: "Kebal Hancur\nAura: Dua perjalanan pertamamu tiap giliran gratis.\nAktifkan 3: Bayar (1) untuk menjelajahi satu simpul di peta bintangmu dan dapatkan hadiahnya.\nSimpul ke-20 adalah tepi semesta: mencapainya menambahkan satu Tepi Semesta ke tanganmu.\nSimpul lainnya berurutan acak: 7 Ruang Kosong, 3 Asteroid (tambahkan satu Sumber Daya Stinkyscape acak ke tanganmu), 3 Kabut Penyembuh (pulihkan pahlawanmu 3), 3 Peti Pasokan (tarik satu kartu), satu Drone Bersahabat (panggil satu Pencegat Drone), satu Komet Giok (tambahkan satu Batu Untung ke tanganmu), dan satu Peti Rempah (tambahkan satu Rempah ke tanganmu; biayanya (0))."
   stinkyscape-148-1:
     from: "f03d2ff1-ffb580f3"
     name: "Tepi Semesta"
@@ -5385,10 +5385,10 @@ cards:
     base: "Pilih satu kartu arena di tanganmu. Jika itu Unit, beri +{buff}/+{buff}. Jadikan Raksasa dan Kebal Hancur."
     radiant: "Pilih dua kartu arena di tanganmu. Beri masing-masing yang merupakan Unit +{buff}/+{buff}. Jadikan keduanya Raksasa dan Kebal Hancur."
   stinkyscapeplus-024:
-    from: "b026952e-171a8721"
+    from: "b026952e-774cef29"
     name: "Propagasi Paksa"
-    base: "Pilih satu kartu non-fusi di tangan atau arenamu. Kocok {copy} salinannya ke Deck-mu. Salinannya tak menyimpan perubahan biaya atau buff.\nJumbo (+1): Kocok {copy2} salinannya ke Deck-mu sebagai gantinya."
-    radiant: "Pilih satu kartu non-fusi di tangan atau arenamu. Kocok {copy} salinannya ke Deck-mu, lalu Buff salinannya. Salinannya tak menyimpan perubahan biaya atau buff.\nJumbo (+1): Kocok {copy2} salinannya ke Deck-mu sebagai gantinya, lalu Buff salinannya."
+    base: "Pilih satu kartu di tangan atau arenamu. Kocok {copy} salinannya ke Deck-mu.\nJumbo (+1): Kocok {copy2} salinannya ke Deck-mu sebagai gantinya."
+    radiant: "Pilih satu kartu di tangan atau arenamu. Kocok {copy} salinannya ke Deck-mu, lalu Buff salinannya.\nJumbo (+1): Kocok {copy2} salinannya ke Deck-mu sebagai gantinya, lalu Buff salinannya."
   stinkyscapeplus-025:
     from: "595eeef4-c355b7b7"
     name: "Snom Bunny"
@@ -5755,12 +5755,12 @@ cards:
     previews:
       "The first time a Starship is launched": "Pertama kali Kapal Bintang diluncurkan"
   stinkyscapeplus-088:
-    from: "7a765707-7e928b6d"
+    from: "7a765707-2a85b499"
     name: "Pengawas Koloni"
-    base: "Pertama kali kartu ini berganti dari Posisi Bertahan ke Posisi Serang, Rekrut satu Unit."
-    radiant: "Pertama kali kartu ini berganti dari Posisi Bertahan ke Posisi Serang, Rekrut {card} Unit."
+    base: "Saat kartu ini berganti dari Posisi Bertahan ke Posisi Serang, Rekrut satu Unit."
+    radiant: "Saat kartu ini berganti dari Posisi Bertahan ke Posisi Serang, Rekrut {card} Unit."
     previews:
-      "The first time this switches from Defense Position to Attack Position": "Pertama kali kartu ini berganti dari Posisi Bertahan ke Posisi Serang"
+      "The first time this switches from Defense Position to Attack Position": "Saat kartu ini berganti dari Posisi Bertahan ke Posisi Serang"
   stinkyscapeplus-089:
     from: "35a5cb1a-628ee036"
     name: "Permusuhan"
@@ -7065,10 +7065,10 @@ cards:
     base: "Setelah kartu ini menyerang pahlawan musuh, Temukan satu kata kunci tempur untuk didapatkan."
     radiant: "Setelah kartu ini menyerang pahlawan musuh, Temukan satu kata kunci tempur untuk didapatkan, lalu satu lagi."
   felinorsvshumans-112:
-    from: "0d1db7e1-814328b2"
+    from: "0d1db7e1-716ba188"
     name: "Jilliax Deluxe"
-    base: "X boleh 0.\nPekik Tempur: Temukan satu Modul berbiaya (X) atau kurang, lalu satu lagi, masing-masing dari empat Modul dengan Biaya tertinggi. Pasang keduanya ke kartu ini.\nModulnya: Modul Rekursi, Modul Daya Tahan, Modul Kacau, Modul Suku Cadang, Modul Pilon, Modul Daya, Modul Berat, Modul Serbaguna, Modul Kembar, Modul Viral, Modul Sempurna, Modul Debuff, dan Modul Kebal Hancur."
-    radiant: "X boleh 0.\nPekik Tempur: Temukan satu Modul Bercahaya berbiaya (X) atau kurang, lalu satu lagi, masing-masing dari empat Modul dengan Biaya tertinggi. Pasang keduanya ke kartu ini.\nModulnya: Modul Rekursi, Modul Daya Tahan, Modul Kacau, Modul Suku Cadang, Modul Pilon, Modul Daya, Modul Berat, Modul Serbaguna, Modul Kembar, Modul Viral, Modul Sempurna, Modul Debuff, dan Modul Kebal Hancur."
+    base: "Pekik Tempur: Pilih satu Modul berbiaya (X) atau kurang, lalu satu lagi, masing-masing dari empat Modul dengan Biaya tertinggi. Pasang keduanya ke kartu ini.\nModulnya: Modul Rekursi, Modul Daya Tahan, Modul Kacau, Modul Suku Cadang, Modul Pilon, Modul Daya, Modul Berat, Modul Serbaguna, Modul Kembar, Modul Viral, Modul Sempurna, Modul Debuff, dan Modul Kebal Hancur."
+    radiant: "Pekik Tempur: Pilih satu Modul Bercahaya berbiaya (X) atau kurang, lalu satu lagi, masing-masing dari empat Modul dengan Biaya tertinggi. Pasang keduanya ke kartu ini.\nModulnya: Modul Rekursi, Modul Daya Tahan, Modul Kacau, Modul Suku Cadang, Modul Pilon, Modul Daya, Modul Berat, Modul Serbaguna, Modul Kembar, Modul Viral, Modul Sempurna, Modul Debuff, dan Modul Kebal Hancur."
   felinorsvshumans-112-1:
     from: "aacf1c1d-82d9bd47"
     name: "Modul Rekursi"
@@ -7085,10 +7085,10 @@ cards:
     base: "Akhir giliran: Berikan {damage} kerusakan ke pahlawanmu."
     radiant: "Akhir giliran: Berikan {damage} kerusakan ke pahlawanmu."
   felinorsvshumans-112-4:
-    from: "9dceb9a7-bc0113c5"
+    from: "9dceb9a7-ef746cfc"
     name: "Modul Suku Cadang"
-    base: "Suku Cadang Kapal"
-    radiant: "Suku Cadang Kapal"
+    base: "Suku Cadang Kapal\nNapas Terakhir: Panggil satu Pencegat Drone."
+    radiant: "Suku Cadang Kapal\nNapas Terakhir: Panggil satu Pencegat Drone Bercahaya."
   felinorsvshumans-112-5:
     from: "c8e2bda1-6755bca5"
     name: "Modul Pilon"
@@ -7835,10 +7835,10 @@ cards:
     base: "Pulangkan satu kartu arena. Biayanya ({surcharge}) lebih mahal, hingga ({costLimit})."
     radiant: "Pulangkan satu kartu arena dan kartu arena di sebelahnya. Biayanya ({surcharge}) lebih mahal."
   vainglorious-001:
-    from: "e0b56b73-5408c025"
+    from: "e0b56b73-9546eca9"
     name: "Hitam Malapetaka"
-    base: "Hancurkan semua Unit. Buang tanganmu."
-    radiant: "Hancurkan semua Unit musuh. Buang tanganmu."
+    base: "Bisa Ditukar\nHancurkan semua Unit. Buang tanganmu."
+    radiant: "Bisa Ditukar\nHancurkan semua Unit musuh. Buang tanganmu."
   vainglorious-002:
     from: "256579db-4e65cc2f"
     name: "Mesin Jahat"
@@ -8433,10 +8433,10 @@ cards:
     base: "Tambahkan {items} Barang acak dan {reforgers} Penempa Ulang ke tanganmu."
     radiant: "Tambahkan {items} Barang Bercahaya acak dan {reforgers} Penempa Ulang Bercahaya ke tanganmu."
   vainglorious-089:
-    from: "49f8b4f1-9a00eafa"
+    from: "49f8b4f1-dff960d2"
     name: "Tungku Abadi"
-    base: "Aktifkan: Tambahkan satu Penempa Ulang ke tanganmu."
-    radiant: "Aktifkan: Tambahkan satu Penempa Ulang Bercahaya ke tanganmu."
+    base: "Aktifkan 2: Tambahkan satu Penempa Ulang ke tanganmu."
+    radiant: "Aktifkan 2: Tambahkan satu Penempa Ulang Bercahaya ke tanganmu."
   vainglorious-090:
     from: "98ffa585-b60ef995"
     name: "Bersenjata dan Berbahaya"
@@ -8597,10 +8597,10 @@ cards:
     base: "Kamu melihat kartu Optimal Pareto di tangan lawanmu.\nTerungkap saat lawanmu memainkannya, jika itu kartu baris belakang: Pulangkan. Biayanya ({theirCost})."
     radiant: "Kamu melihat kartu Optimal Pareto di tangan lawanmu.\nTerungkap saat lawanmu memainkannya, jika itu kartu baris belakang: Pulangkan kartu baris belakangnya. Biayanya ({theirCost})."
   vainglorious-116:
-    from: "86a65e7e-75186021"
+    from: "86a65e7e-bd9a2a5d"
     name: "Kontrapsi"
-    base: "Daya Tahan 2\nAktifkan: Temukan satu Jebakan berbiaya ({trapCost}) dan fusikan dengan satu Ranjau Pengintai atau satu Jebakan Pengintai."
-    radiant: "Daya Tahan 2\nAktifkan: Temukan satu Jebakan Bercahaya berbiaya ({trapCost}) dan fusikan dengan satu Ranjau Pengintai Bercahaya atau satu Jebakan Pengintai Bercahaya."
+    base: "Daya Tahan 2\nAktifkan: Temukan satu Sihir berbiaya ({spellCost}) dan fusikan dengan satu Ranjau Pengintai atau satu Jebakan Pengintai.\nSaat Ranjau Pengintai atau Jebakan Pengintai itu terungkap, kartu itu juga melontarkan Sihir tersebut."
+    radiant: "Daya Tahan 2\nAktifkan: Temukan satu Sihir Bercahaya berbiaya ({spellCost}) dan fusikan dengan satu Ranjau Pengintai Bercahaya atau satu Jebakan Pengintai Bercahaya.\nSaat Ranjau Pengintai atau Jebakan Pengintai itu terungkap, kartu itu juga melontarkan Sihir tersebut."
   vainglorious-117:
     from: "704bbe25-8c7179c5"
     name: "Gempa Susulan"
@@ -9063,10 +9063,10 @@ cards:
     previews:
       "in a turn": "dalam satu giliran"
   vainglorious-196:
-    from: "6179b08a-cdbe69c5"
+    from: "6179b08a-366b2b31"
     name: "Throwcon Bersertifikat"
-    base: "Lapuk 2\nPekik Tempur: Panggil satu Kontrapsi di tiap sisi kartu ini, dengan Daya Tahan satu lebih banyak.\nAura: Unit dan Sihir Arenamu dimainkan sebagai Jebakan Pengintai dengan Tumpuk dan Luwes."
-    radiant: "Lapuk 2\nPekik Tempur: Panggil satu Kontrapsi Bercahaya di tiap sisi kartu ini, dengan Daya Tahan satu lebih banyak.\nAura: Unit dan Sihir Arenamu dimainkan sebagai Jebakan Pengintai Bercahaya dengan Tumpuk dan Luwes.\nAktifkan: Tumbalkan kartu ini."
+    base: "Pekik Tempur: Panggil satu Kontrapsi di tiap sisi kartu ini, dengan Daya Tahan satu lebih banyak.\nAura: Kamu boleh memainkan Unit dan Sihir Arenamu sebagai Jebakan Pengintai dengan Tumpuk dan Luwes."
+    radiant: "Pekik Tempur: Panggil satu Kontrapsi Bercahaya di tiap sisi kartu ini, dengan Daya Tahan satu lebih banyak.\nAura: Kamu boleh memainkan Unit dan Sihir Arenamu sebagai Jebakan Pengintai Bercahaya dengan Tumpuk dan Luwes.\nAktifkan: Tumbalkan kartu ini."
   vainglorious-197:
     from: "2d6b4762-427c9a0e"
     name: "Buang Tempo"
@@ -10835,10 +10835,10 @@ cards:
     base: "Tebasan Lebar"
     radiant: "Tebasan Lebar"
   battlegrounds-011:
-    from: "d396a7ea-b3a12d75"
+    from: "d396a7ea-b681c9af"
     name: "Felinor Remeh"
-    base: "Napas Terakhir: Panggil satu Unit acak berbiaya ({cost})."
-    radiant: "Napas Terakhir: Panggil satu Unit acak berbiaya ({cost})."
+    base: "Napas Terakhir: Panggil {tokens} Token Felinor."
+    radiant: "Napas Terakhir: Panggil {tokens} Token Felinor Bercahaya."
   battlegrounds-012:
     from: "ebf9e02a-8a14ecbf"
     name: "Penghidup Ulang Felinor"
@@ -10938,10 +10938,10 @@ cards:
     base: "Suku Cadang Kapal, Jarak Jauh\nAkhir giliran: Dapatkan +2 Serangan."
     radiant: "Suku Cadang Kapal, Jarak Jauh\nAkhir giliran: Dapatkan +4 Serangan."
   battlegrounds-031:
-    from: "f0df4479-a0ff63a1"
+    from: "f0df4479-b81a3229"
     name: "Komandan Armada Bintang"
-    base: "Serang Duluan\nKapal Bintangmu meluncur begitu memiliki {threshold} Suku Cadang Kapal."
-    radiant: "Serang Duluan\nKapal Bintangmu meluncur begitu memiliki {threshold} Suku Cadang Kapal."
+    base: "Kapal Bintangmu meluncur begitu memiliki {threshold} Suku Cadang Kapal."
+    radiant: "Kapal Bintangmu meluncur begitu memiliki {threshold} Suku Cadang Kapal."
   battlegrounds-032:
     from: "a5f9f45d-84a2ad1d"
     name: "Anak Naga Mungil"
@@ -11124,10 +11124,10 @@ cards:
     base: "Pilih satu Unit di toko. Unit itu juga ada di tokomu berikutnya, 1 emas lebih murah."
     radiant: "Pilih satu Unit di toko. Unit itu juga ada di tokomu berikutnya, 2 emas lebih murah."
   battlegrounds-066:
-    from: "4585e44c-0ac08bfd"
+    from: "4585e44c-74772660"
     name: "Stimmy Magang"
-    base: "Terungkap saat satu Unit sekutu mati, sekali tiap tempur: Panggil {units} Unit acak yang Biayanya sama dengan tingkat kedaimu."
-    radiant: "Terungkap saat satu Unit sekutu mati, sekali tiap tempur: Panggil {units} Unit acak yang Biayanya sama dengan tingkat kedaimu."
+    base: "Terungkap saat satu Unit sekutu mati, sekali tiap tempur: Panggil satu Pekerja dengan +X/+X, dengan X {multiplier}× tingkat kedaimu."
+    radiant: "Terungkap saat satu Unit sekutu mati, sekali tiap tempur: Panggil satu Pekerja dengan +X/+X, dengan X {multiplier}× tingkat kedaimu."
   battlegrounds-067:
     from: "07edf151-222cad7d"
     name: "Masokisme Terbongkar"
@@ -11138,6 +11138,11 @@ cards:
     name: "Jiplakan: Core Dump"
     base: "Terungkap saat satu Unit sekutu non-Token mati, sekali tiap tempur: Panggil satu salinan polos X/X dari Unit itu, dengan X {multiplier}× tingkat kedaimu."
     radiant: "Terungkap saat satu Unit sekutu non-Token mati, sekali tiap tempur: Panggil satu salinan polos X/X dari Unit itu, dengan X {multiplier}× tingkat kedaimu."
+  battlegrounds-069:
+    from: "f831e15f-57695439"
+    name: "Peptida Saku"
+    base: "Terungkap saat kerusakan akan membunuh satu Unit sekutu: Peluang {chance}% memulihkannya sampai penuh dan memberinya +{buff}/+{buff}."
+    radiant: "Terungkap saat kerusakan akan membunuh satu Unit sekutu: Peluang {chance}% memulihkannya sampai penuh dan memberinya +{buff}/+{buff}."
   vaingloriousplus-001:
     from: "06950cd9-76124463"
     name: "Ozo"
@@ -11199,17 +11204,17 @@ cards:
     base: "Beri satu Unit \"Napas Terakhir: Panggil lagi kartu ini, sekali.\"\nJumbo (+2): \"Napas Terakhir: Panggil lagi kartu ini.\" sebagai gantinya."
     radiant: "Tebasan Lebar\nBeri satu Unit \"Napas Terakhir: Panggil lagi kartu ini, sekali.\"\nJumbo (+2): \"Napas Terakhir: Panggil lagi kartu ini.\" sebagai gantinya."
   vaingloriousplus-011:
-    from: "743b2352-c3f2f1d5"
+    from: "743b2352-156562c5"
     name: "Jafka"
-    base: "Jarak Jauh\nKerusakan menerapkan Toksin.\nHeroik: Ampunan Bukanlah Maaf, Belaian Cahaya Bulan, Kicau Senja, atau Lembut tapi Kejam.\nPerkasa begitu kamu sudah memberikan kerusakan {instances} kali game ini.\nAmpunan Bukanlah Maaf: Beri semua musuh Toksin {toxic}.\nBelaian Cahaya Bulan: Berikan {damage} kerusakan dengan Tebasan Lebar ke satu Unit.\nKicau Senja: Picu Toksin lawanmu {times} kali.\nLembut tapi Kejam: Setelah satu Unit sekutu lain menyerang, kartu ini menyerang targetnya {attacks} kali."
-    radiant: "Jarak Jauh\nKerusakan menerapkan Toksin.\nHeroik: Ampunan Bukanlah Maaf, Belaian Cahaya Bulan, Kicau Senja, atau Lembut tapi Kejam.\nPerkasa begitu kamu sudah memberikan kerusakan {instances} kali game ini.\nAmpunan Bukanlah Maaf: Beri semua musuh Toksin {toxic}.\nBelaian Cahaya Bulan: Berikan {damage} kerusakan dengan Tebasan Lebar ke satu Unit.\nKicau Senja: Picu Toksin lawanmu {times} kali.\nLembut tapi Kejam: Setelah satu Unit sekutu lain menyerang, kartu ini menyerang targetnya {attacks} kali."
+    base: "Jarak Jauh\nKerusakan menerapkan Toksin.\nHeroik: Ampunan Bukanlah Maaf, Belaian Cahaya Bulan, Kicau Senja, atau Lembut tapi Kejam.\nPerkasa begitu kamu sudah memberikan kerusakan {instances} kali game ini.\nAmpunan Bukanlah Maaf: Beri semua musuh Toksin {toxic}.\nBelaian Cahaya Bulan: Berikan {damage} kerusakan Tembus dengan Tebasan Lebar ke satu Unit.\nKicau Senja: Picu Toksin lawanmu {times} kali.\nLembut tapi Kejam: Setelah satu Unit sekutu lain menyerang, kartu ini menyerang targetnya {attacks} kali."
+    radiant: "Jarak Jauh\nKerusakan menerapkan Toksin.\nHeroik: Ampunan Bukanlah Maaf, Belaian Cahaya Bulan, Kicau Senja, atau Lembut tapi Kejam.\nPerkasa begitu kamu sudah memberikan kerusakan {instances} kali game ini.\nAmpunan Bukanlah Maaf: Beri semua musuh Toksin {toxic}.\nBelaian Cahaya Bulan: Berikan {damage} kerusakan Tembus dengan Tebasan Lebar ke satu Unit.\nKicau Senja: Picu Toksin lawanmu {times} kali.\nLembut tapi Kejam: Setelah satu Unit sekutu lain menyerang, kartu ini menyerang targetnya {attacks} kali."
     previews:
       "dealt damage {instances} times this game": "memberikan kerusakan {instances} kali game ini"
   vaingloriousplus-012:
-    from: "b3d1fbff-04893777"
+    from: "b3d1fbff-2a1a8b6e"
     name: "Pemakaman Tengah Malam"
-    base: "Tembus\nMurid Jafka.\nKerusakan menerapkan Toksin.\nPekik Tempur: Bayar 0 sampai {most} mana untuk memberikan 1, 2, 4, 7, 11, atau 16 kerusakan, dibagi acak di antara semua Unit musuh."
-    radiant: "Tembus\nMurid Jafka.\nKerusakan menerapkan Toksin.\nPekik Tempur: Bayar 0 sampai {most} mana untuk memberikan 2, 4, 8, 14, 22, atau 32 kerusakan, dibagi acak di antara semua Unit musuh."
+    base: "Tembus\nMurid Jafka.\nKerusakan memberi Luka Bakar.\nPekik Tempur: Bayar 0 sampai {most} mana untuk memberikan 1, 3, 6, atau 10 kerusakan, dibagi acak di antara semua Unit musuh."
+    radiant: "Tembus\nMurid Jafka.\nKerusakan memberi Luka Bakar.\nPekik Tempur: Bayar 0 sampai {most} mana untuk memberikan 2, 6, 12, atau 20 kerusakan, dibagi acak di antara semua Unit musuh."
   vaingloriousplus-013:
     from: "ce5548dd-357ef1c8"
     name: "Cermin Jiwa"
