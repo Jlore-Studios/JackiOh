@@ -12627,6 +12627,20 @@
     "10413": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          10333
+        ],
+        "building": [
+          10333
+        ],
+        "ends": "2026-12-30T18:41:20Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/tests/rules/invariants.rs"
+        ],
+        "since": "2026-12-30T16:41:20Z"
+      },
       "handoff": {
         "at": "2026-12-30T16:36:20Z",
         "family": "claude",
