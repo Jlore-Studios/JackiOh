@@ -5031,16 +5031,25 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/game/animations.ts",
+            "spec/rulings/R0200.md"
+          ],
+          "from": "08911fac903150e25cb8af1397372a5c24212820",
+          "main": "81ebf919f4c941b1e5a4ee83159e91be9ca8a3e2"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "52613747599",
+            "run": "52628731524",
             "tier": "strong"
           }
         ],
-        "sha": "08911fac903150e25cb8af1397372a5c24212820",
+        "sha": "2cfbe0c59bc3ff3c9f627c3f0fe9b5eb381f9511",
         "tiers": {
           "claude": "strong"
         }
