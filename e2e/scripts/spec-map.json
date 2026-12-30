@@ -1245,6 +1245,7 @@
       "e2e/support/pool.ts",
       "e2e/support/room.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turkish.ts",
       "e2e/support/types.ts"
     ],
     "deckbuilder-touch-drag.cy.tsx": [
@@ -1638,6 +1639,7 @@
       "e2e/support/pool.ts",
       "e2e/support/room.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turkish.ts",
       "e2e/support/types.ts"
     ],
     "layer-budgets.cy.tsx": [

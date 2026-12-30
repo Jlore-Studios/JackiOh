@@ -312,6 +312,12 @@ terms:
     "Burn": "Yanık"
     "Toxic": "Toksin"
     "Radiant": "Işıltılı"
+    "Buy": "Alım Hakkı"
+    "Glory": "Şan"
+    "Invoke": "Kehanet Kazan"
+    "Locked pile": "Kilitli Yığın"
+    "Prophet": "Kehanet"
+    "Valor": "Yiğitlik"
   # The other ways the cards write each keyword, which is how it prints in bold (R10101000).
   spellings:
     "Dormant": ["Uykudaki"]
@@ -338,6 +344,7 @@ terms:
     "Flicker": ["kırpıştır"]
     "Freeze": ["Dondurulamaz", "dondur", "dondurur"]
     "Fuse": ["Birleşik", "Birleşimin", "birleşir", "birleşmiş", "birleştiklerinde", "birleştir", "birleştirildiğinde", "birleştirilmemiş", "birleştirip", "birleştirmez"]
+    "Invoke": ["Kehanet kazan"]
     "Jade Counter": ["Yeşim Sayacın", "Yeşim Sayacına"]
     "Launch": ["Fırlatılana", "fırlat", "fırlatmadıysan", "fırlatmak", "fırlatmanın", "fırlattığın", "fırlattığında", "fırlatılabilir", "fırlatılamaz", "fırlatıldığında", "fırlatılır"]
     "Lock": ["Kilitli", "Kilitliye", "kilitle", "kilitli"]
@@ -1276,6 +1283,15 @@ sentences:
   "Durability 4\nEvery {kills} Units your Spells destroy: Spell Damage +{spellDamage}.\nActivate: Add a random Radiant damaging Spell to your hand.": "Dayanıklılık 4\nBüyülerinin yok ettiği her {kills} Birimde: Büyü Hasarı +{spellDamage}.\nEtkinleştir: Eline hasar veren rastgele bir Işıltılı Büyü ekle."
   "Durability 3\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random luck-based card to your hand.": "Dayanıklılık 3\nYok ettiğin her {kills} Birimde: tarafın Şanslı +{lucky} kazanır.\nEtkinleştir: Eline rastgele bir şansa bağlı kart ekle."
   "Durability 4\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random Radiant luck-based card to your hand.": "Dayanıklılık 4\nYok ettiğin her {kills} Birimde: tarafın Şanslı +{lucky} kazanır.\nEtkinleştir: Eline rastgele bir Işıltılı şansa bağlı kart ekle."
+  "{seat} has {current} mana": "{seat}: mana {current}"
+  "{seat} have {current} mana": "{seat}: mana {current}"
+  "Gain that much Prophet, which buys from the Prophet Shop": "O kadar Kehanet kazan; Kehanet, Kehanet Mağazasında harcanır"
+  "A public count beside your hero. It buys the piles of the Prophet Shop and nothing else": "Kahramanının yanında duran, herkese açık bir sayı. Yalnızca Kehanet Mağazasındaki yığınlardan kart alır"
+  "A public count beside your hero. The first player with 100 wins, and 10, 30 and 60 give a Glory reward": "Kahramanının yanında duran, herkese açık bir sayı. 100'e ilk ulaşan oyuncu kazanır; 10, 30 ve 60 birer Şan ödülü verir"
+  "The first time your Valor reaches 10, 30 or 60, your next turn starts with a prize": "Yiğitliğin 10, 30 veya 60 değerine ilk kez ulaştığında bir sonraki turun bir ödülle başlar"
+  "How many cards you can still buy from the shop this turn. Prophet purchases take none": "Bu tur mağazadan daha kaç kart alabileceğin. Kehanet ile yapılan alımlar bundan düşmez"
+  "Nobody can buy from a Locked pile until its turn has ended": "Kilitli bir yığından, kilidin turu bitene kadar kimse kart alamaz"
+
 cards:
   core-001:
     from: "7f8c1af4-e93097b5"
