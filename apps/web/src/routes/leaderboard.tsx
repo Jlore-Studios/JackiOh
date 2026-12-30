@@ -3,7 +3,7 @@
 // through `rank/RankCrest.tsx` (#1650), and the hidden rating never reaches it. A row is keyed by its
 // profile id and shows the player's username, never the id (R1436).
 // R2778000: a Constructed / All random switch picks the season's ladder; the address carries All
-// Random as `?ladder=random`.
+// Random as `?ladder=random`. R10378000: and Jlore Jlards, `?ladder=jlards`, where the server has the mode open.
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -14,6 +14,7 @@ import { formatNumber, t } from "../i18n/i18n.ts";
 import { pipsWord, placementPlayersWord } from "../game/countWords.ts";
 import { getLeaderboard, keptPaths, ladderPath, type Ladder, type LeaderboardResponse } from "../net/api.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
+import { useJlardsOpen } from "../net/jlardsOpen.ts";
 import { cachedRead } from "../net/readCache.ts";
 import type { ProfileFace as ProfileFaceIds } from "../profile/face.ts";
 import { ProfileFace } from "../profile/ProfileFace.tsx";
@@ -52,15 +53,17 @@ export const leaderboardTestid = {
   ladder: "leaderboard-ladder",
 } as const;
 
-/** R2778000: the switch's two ladders, Constructed first, each with its label in English for `t()`. */
+/** R2778000: the switch's ladders, Constructed first, each with its label in English for `t()`. */
 const LADDERS: readonly { ladder: Ladder; label: string }[] = [
   { ladder: "constructed", label: "Constructed" },
   { ladder: "random", label: "All random" },
+  { ladder: "jlards", label: "Jlore Jlards" },
 ];
 
-/** R2778000: the ladder the address asks for: All random by `?ladder=random`, else Constructed. */
-function ladderOfAddress(): Ladder {
-  return new URLSearchParams(window.location.search).get("ladder") === "random" ? "random" : "constructed";
+/** R2778000: the ladder the address asks for (`?ladder=`), Constructed for none and for one that is not offered. */
+function ladderOfAddress(jlards: boolean): Ladder {
+  const asked = new URLSearchParams(window.location.search).get("ladder");
+  return LADDERS.find(({ ladder }) => ladder === asked && (jlards || ladder !== "jlards"))?.ladder ?? "constructed";
 }
 
 export type LeaderboardRouteProps = {
@@ -68,10 +71,11 @@ export type LeaderboardRouteProps = {
 };
 
 export default function LeaderboardRoute({ token }: LeaderboardRouteProps): ReactElement {
-  const [ladder, setLadder] = useState<Ladder>(ladderOfAddress);
+  const jlards = useJlardsOpen() === true;
+  const [ladder, setLadder] = useState<Ladder>(() => ladderOfAddress(jlards));
   // R2125000: a revisit starts on the ladder the last visit kept and reads it again behind it.
   const [board, setBoard] = useState<LeaderboardResponse | null>(
-    () => cachedRead<LeaderboardResponse>(token, ladderPath(keptPaths.leaderboard, ladderOfAddress())) ?? null,
+    () => cachedRead<LeaderboardResponse>(token, ladderPath(keptPaths.leaderboard, ladder)) ?? null,
   );
   const [error, setError] = useState<ReadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -100,15 +104,15 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
     };
   }, [token, attempt, ladder]);
 
-  /** R2778000: shows the other ladder, from what it kept if anything, and puts it in the address. */
+  /** R2778000: shows another ladder, from what it kept if anything, and puts it in the address. */
   const pick = (next: Ladder): void => {
     if (next === ladder) return;
     setLadder(next);
     setError(null);
     setBoard(cachedRead<LeaderboardResponse>(token, ladderPath(keptPaths.leaderboard, next)) ?? null);
     const params = new URLSearchParams(window.location.search);
-    if (next === "random") params.set("ladder", "random");
-    else params.delete("ladder");
+    if (next === "constructed") params.delete("ladder");
+    else params.set("ladder", next);
     const query = params.toString();
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${query === "" ? "" : `?${query}`}`);
   };
@@ -123,7 +127,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
           className="row"
           value={ladder}
           onChange={pick}
-          options={LADDERS.map((entry) => ({
+          options={LADDERS.filter((entry) => jlards || entry.ladder !== "jlards").map((entry) => ({
             value: entry.ladder,
             label: t(entry.label),
           }))}

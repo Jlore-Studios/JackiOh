@@ -25,6 +25,12 @@ TYR = "classic-056"
 CAT = "vainglorious-044"
 CEL = "vainglorious-018"
 BARK = "classicplus-013"
+FIG = "core-047"
+STRAAZA = "core-054"
+TWISTED = "core-068"
+FIENDER = "core-092"
+BEAUTY = "meditative-039-5"
+DRONE = "stinkyscape-036"
 
 
 def sword(loc, rot, scale=1):
@@ -261,6 +267,49 @@ def battlegrounds():
     area((0, 2, 2.2), (0, 0, 0.5), (1, 0.6, 0.25), 120)
     sparks((1, 0.65, 0.25), 40, ((-1.2, 1.2), (-0.6, 1), (0.3, 1.4)), 4)
     camera((0, -3.5, 1.75), (0, 0, 0.4), 46, 3.2, (0, 0.1, 0.5))
+
+
+@scene
+def jlards():
+    # A market stall: piles of cards for sale on its counter under a striped awning, and the coins they cost.
+    world((0.1, 0.07, 0.04), 0.5)
+    backdrop((0.004, 0.012, 0.02), (0.06, 0.3, 0.34), z=0.8)
+    w = wood((0.3, 0.12, 0.04), 1)
+    g = gold(0.24)
+    box((3.1, 1.15, 0.12), (0, 0, 0), w, bevel=0.02)
+    box((3.14, 0.03, 0.05), (0, -0.585, 0), g, bevel=0.01)
+    for x in (-1.42, 1.42):
+        box((0.09, 0.09, 1.7), (x, 0.38, 0.85), w, bevel=0.015)
+    red = mat("awning", (0.5, 0.02, 0.03), 0.85, bump=0.4, bscale=70)
+    cream = mat("cream", (0.82, 0.68, 0.46), 0.85, bump=0.4, bscale=70)
+    n = 11
+    for k in range(n):
+        x = -1.6 + 3.2 * (k + 0.5) / n
+        cloth = red if k % 2 == 0 else cream
+        box((3.2 / n, 0.95, 0.025), (x, 0.1, 1.62), cloth, (24, 0, 0), bevel=0.004)
+        place(
+            slab([(math.cos(a) * 1.6 / n, math.sin(a) * 0.15) for a in [math.pi + math.pi * j / 12 for j in range(13)]], 0.02, "scallop", [cloth] * 3),
+            (x, -0.335, 1.42),
+        )
+    edge = mat("paper", (0.62, 0.54, 0.42), 0.8)
+    for c, x, h, r in ((TWISTED, -1.02, 7, 7), (FIG, -0.36, 4, -4), (STRAAZA, 0.36, 8, 5), (FIENDER, 1.02, 3, -7)):
+        for k in range(h):
+            box((0.4, 0.56, 0.012), (x + 0.008 * math.sin(3 * k + x), -0.24, 0.07 + 0.018 * k), edge, (0, 0, r + 3 * math.sin(5 * k)), bevel=0.004)
+        card(c, (x, -0.24, 0.075 + 0.018 * h), (-86, 0, r), 0.66)
+    card(BEAUTY, (-0.44, 0.3, 0.62), (-7, 0, 9), 0.98)
+    card(DRONE, (0.44, 0.3, 0.62), (-7, 0, -9), 0.98)
+    coin = [(0.001, 0), (0.075, 0), (0.082, 0.006), (0.082, 0.014), (0.075, 0.02), (0.001, 0.02)]
+    for x, y, h in ((-0.7, -0.5, 5), (0.02, -0.49, 7), (0.7, -0.5, 4), (0.14, -0.4, 3), (1.32, -0.42, 6), (-1.34, -0.42, 4)):
+        for k in range(h):
+            spin(coin, (x + 0.006 * math.sin(4 * k + x), y, 0.06 + 0.021 * k), g)
+    for x in (-1.05, 1.05):
+        ball(0.075, (x, -0.1, 1.3), mat("lantern", (1, 0.62, 0.2), 0.4, emit=7))
+        point((x, -0.25, 1.2), (1, 0.66, 0.28), 9)
+    area((0, -2.8, 2.2), (0, 0, 0.45), (1, 0.86, 0.66), 140)
+    area((-2.4, -0.4, 1.6), (0, 0, 0.5), (1, 0.5, 0.2), 80)
+    area((2.4, -0.4, 1.6), (0, 0, 0.5), (0.3, 0.8, 0.8), 80)
+    sparks((1, 0.75, 0.35), 40, ((-1.3, 1.3), (-0.5, 0.4), (0.3, 1.3)), 6)
+    camera((0, -3.6, 1.55), (0, 0, 0.7), 49, 3.4, (0, -0.1, 0.4))
 
 
 @scene

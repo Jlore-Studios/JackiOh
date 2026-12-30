@@ -1,0 +1,11 @@
+/* Jlore Jlards' door (#10378) stands on Battlegrounds' (`battlegrounds/door.css`); only what that has not is here. */
+
+.jl-door__side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-7);
+}
+
+.jl-door__rank p {
+  margin: 0;
+}

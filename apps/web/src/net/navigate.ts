@@ -414,7 +414,10 @@ export const paths = {
   /** `BG_LOBBY_PATH` in `crates/server/src/config.rs`, the link a lobby answers with. */
   battlegroundsLobby: (code: string): string => `/battlegrounds/lobby/${code}`,
   battlegroundsGame: (gameId: string): string => `/battlegrounds/game/${gameId}`,
-  /** #10376: Jlore Jlards against the AI; a 404 where the server says the mode is closed (`net/jlardsOpen.ts`). */
+  /** #10378: Jlore Jlards; this and the two under it are a 404 where the server says the mode is closed. */
+  jlards: "/jlards",
+  jlardsHowTo: "/jlards/how-to-play",
+  /** #10376: a game against the AI. */
   jlardsPractice: "/jlards/practice",
   /** #936 B65; a 404 in production. */
   duosDev: "/dev/duos",
@@ -512,7 +515,7 @@ export function isBattlegroundsPath(path: string): boolean {
 
 /** #10376: Jlore Jlards' screens, whether or not the server has them open. */
 export function isJlardsPath(path: string): boolean {
-  return path === paths.jlardsPractice;
+  return path === paths.jlards || path === paths.jlardsHowTo || path === paths.jlardsPractice;
 }
 
 export function dailyIdOf(path: string): string | null {

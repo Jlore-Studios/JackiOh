@@ -1,5 +1,5 @@
-// `/jlards` (#10376): closed on a server that has the mode closed, open in a dev or e2e build, and a game's setup that
-// asks for its strength alone.
+// `/jlards/practice` (#10376): closed on a server that has the mode closed, open in a dev or e2e build, and a game's
+// setup that asks for its strength alone. The door and the rules page are `Door.test.tsx`'s.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 function open(): void {
-  render(<JlardsRoutes path="/jlards/practice" EngineGate={({ children }) => <>{children}</>} NotFound={() => <p>no such page</p>} />);
+  render(<JlardsRoutes path="/jlards/practice" signedIn={false} Gated={() => null} EngineGate={({ children }) => <>{children}</>} NotFound={() => <p>no such page</p>} />);
 }
 
 function answer(status: number, body: unknown): ReturnType<typeof vi.fn> {
@@ -28,7 +28,7 @@ function answer(status: number, body: unknown): ReturnType<typeof vi.fn> {
   return fetched;
 }
 
-describe("#10376 whether the mode's pages are there", () => {
+describe("#10376 whether the game against the AI is there", () => {
   it("#10376 a dev or e2e build has them with no server asked", async () => {
     const fetched = answer(404, {});
     open();
