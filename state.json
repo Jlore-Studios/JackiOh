@@ -74746,17 +74746,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-30T11:34:16Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "52741458706",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-30T11:34:16Z",
     "taken_asks": []
   },
