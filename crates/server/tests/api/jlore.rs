@@ -207,6 +207,20 @@ async fn r10222001_a_stand_in_address_nobody_confirmed_opens_nothing() {
 }
 
 #[tokio::test]
+async fn r10222008_a_player_of_the_login_who_takes_an_address_of_their_own_is_let_in_nowhere() {
+    let site = Site::start().await;
+    let own = || live(json!({ "email": "alice@example.test", "emailVerified": true }));
+    site.amplify.session(own());
+    assert_eq!(site.me_later().await, 200, "nobody the login knows");
+    site.amplify.session(session(true));
+    assert_eq!(site.me_later().await, 200);
+    site.amplify.session(own());
+    assert_eq!(site.me_later().await, 401);
+    site.amplify.session(session(true));
+    assert_eq!(site.me_later().await, 200, "with the stand-in back");
+}
+
+#[tokio::test]
 async fn r10222002_an_account_the_login_shuts_is_refused_at_once_and_welcome_when_it_opens() {
     let site = Site::start().await;
     assert_eq!(site.me().await.0, 200);

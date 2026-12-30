@@ -19,13 +19,14 @@ use super::{
     ACCOUNT_DELETION_RETRY_MESSAGE, AuthError, AuthUser, Flights, PasswordGrant, PasswordGrantOutcome,
     ProviderClock, SESSION_CHECK_UNAVAILABLE_MESSAGE, trim_trailing_slash,
 };
+use crate::api::crypto::random_code;
 use crate::api::http::RateLimiter;
 use crate::aws::{Post, Signer};
 use crate::config::{
-    AUTH_PLACEHOLDER_EMAIL_DOMAIN, AUTH_PROVIDER_TIMEOUT_SECONDS, AUTH_SESSION_CHECK_TIMEOUT_SECONDS,
-    AUTH_SESSION_LIVE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS,
-    AUTH_SESSION_TOKEN_MAX_LENGTH, MS_PER_SECOND, NANOS_PER_MS, SECOND_FACTOR_TRIES_PER_WINDOW,
-    SECOND_FACTOR_WINDOW_MS,
+    AUTH_PASSWORD_MAX_LENGTH, AUTH_PLACEHOLDER_EMAIL_DOMAIN, AUTH_PROVIDER_TIMEOUT_SECONDS,
+    AUTH_SESSION_CHECK_TIMEOUT_SECONDS, AUTH_SESSION_LIVE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_CACHE_SECONDS,
+    AUTH_SESSION_OUTAGE_GRACE_SECONDS, AUTH_SESSION_TOKEN_MAX_LENGTH, MS_PER_SECOND, NANOS_PER_MS,
+    SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS,
 };
 use crate::db::amplify::{Accounts, SeenAccount, SessionHash};
 use crate::db::jlore::Linked;
@@ -46,6 +47,9 @@ const SESSION_PATH: &str = "/auth/get-session?disableCookieCache=true&disableRef
 const PASSWORD_PATH: &str = "/auth/sign-in/email";
 const REMOVE_USER_PATH: &str = "/auth/admin/remove-user";
 const CREATE_USER_PATH: &str = "/auth/admin/create-user";
+/// As long as Amplify takes one.
+const SCRAPPED_PASSWORD_LENGTH: usize = AUTH_PASSWORD_MAX_LENGTH;
+const SET_PASSWORD_PATH: &str = "/auth/admin/set-user-password";
 const UPDATE_USER_PATH: &str = "/auth/admin/update-user";
 /// `apps/edge/src/roblox.ts`, `placeholderAddress`: keeps that use of `ENGINE_SECRET_KEY` apart from the seals.
 const PLACEHOLDER_LABEL: &str = "jackioh:roblox-placeholder:";
@@ -386,6 +390,16 @@ impl AmplifyAuth {
                         .is_some_and(|email| login.is_stand_in(email)) =>
                 {
                     return self.jlore_account(login, account, began).await;
+                }
+                // R10222008: read before `seen` files the address, which mail would then go to.
+                Some(_)
+                    if self
+                        .accounts
+                        .is_from_login(&account.auth_id)
+                        .await
+                        .map_err(unread)? =>
+                {
+                    return Err(AuthError::Invalid);
                 }
                 _ => account,
             },
@@ -735,7 +749,17 @@ impl Admin {
     /// Gives an account the login's stand-in address (R10222007). Its sessions stay, and it is mailed nothing.
     pub async fn set_address(&self, id: &str, email: &str) -> Result<(), String> {
         let body = json!({ "userId": id, "data": { "email": email, "emailVerified": true } });
-        match self.post(UPDATE_USER_PATH, &body).await {
+        self.told(UPDATE_USER_PATH, &body).await
+    }
+
+    /// Puts a password nobody knows in place of the account's own (R10222008). Its sessions stay.
+    pub async fn scrap_password(&self, id: &str) -> Result<(), String> {
+        let body = json!({ "userId": id, "newPassword": random_code(SCRAPPED_PASSWORD_LENGTH) });
+        self.told(SET_PASSWORD_PATH, &body).await
+    }
+
+    async fn told(&self, path: &str, body: &Value) -> Result<(), String> {
+        match self.post(path, body).await {
             None => Err("Amplify did not answer".to_string()),
             Some((status, _)) if status.is_success() => Ok(()),
             Some((status, body)) => Err(refusal(status, &body)),

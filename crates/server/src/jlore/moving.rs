@@ -20,13 +20,13 @@ use crate::username::is_named_by_login;
 /// `yes` moves every player not moved yet at each start. Anything else moves nobody.
 pub const JLORE_MOVE_PLAYERS: &str = "JLORE_MOVE_PLAYERS";
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Moved {
     pub moved: usize,
     /// Players with no confirmed address and no Roblox account: nothing would let them in at the login.
-    pub no_way_in: usize,
+    pub no_way_in: Vec<String>,
     /// Players whose ways to sign in belong to two people at the login, or whose person has another player here.
-    pub two_accounts: usize,
+    pub two_accounts: Vec<String>,
 }
 
 /// `release`'s step. `None` while the setting is not `yes`.
@@ -61,7 +61,7 @@ pub async fn run() -> anyhow::Result<Option<Moved>> {
     pool.close().await;
     let moved = moved?;
     println!(
-        "jlore: {} players moved; {} have no way in at the login and {} have two accounts there, and those stay",
+        "jlore: {} players moved; these stay: no way in at the login {:?}, two accounts there {:?}",
         moved.moved, moved.no_way_in, moved.two_accounts
     );
     Ok(Some(moved))
@@ -96,7 +96,7 @@ pub async fn move_players(
             age_passed: player.age_passed,
         };
         if import.email.is_none() && import.roblox.is_none() {
-            done.no_way_in += 1;
+            done.no_way_in.push(user_id.clone());
             continue;
         }
         let Some(jlore_id) = login
@@ -104,12 +104,12 @@ pub async fn move_players(
             .await
             .map_err(|_| stopped("the login did not take them"))?
         else {
-            done.two_accounts += 1;
+            done.two_accounts.push(user_id.clone());
             continue;
         };
         accounts.link(user_id, &jlore_id).await?;
         if accounts.jlore_id_of(user_id).await?.as_deref() != Some(jlore_id.as_str()) {
-            done.two_accounts += 1;
+            done.two_accounts.push(user_id.clone());
             continue;
         }
         let person = login
@@ -120,6 +120,10 @@ pub async fn move_players(
         if import.email.is_some() {
             accounts.has_address(&jlore_id).await?;
         }
+        admin
+            .scrap_password(&player.auth_id)
+            .await
+            .map_err(|problem| stopped(&problem))?;
         // Last, so that a player this stops at is found again.
         let stand_in = login.stand_in(&jlore_id);
         admin
