@@ -131,7 +131,6 @@ mod plague_s6_3_plague_counter_m3_t1 {
         );
         assert_eq!(live(&state, &card).counters.plague, Some(1));
 
-        // Removing more than it has floors at 0.
         run(
             &mut sink.sink(&mut state),
             plague(json_as(json!({ "target": { "of": "self" }, "amount": -9 }))),
@@ -140,7 +139,6 @@ mod plague_s6_3_plague_counter_m3_t1 {
         assert_eq!(live(&state, &card).counters.plague, None);
         assert_eq!(counter_values(&sink.events), vec![3, 1, 0]);
 
-        // An unchanged count emits nothing.
         run(
             &mut sink.sink(&mut state),
             plague(json_as(json!({ "target": { "of": "self" }, "amount": -1 }))),
@@ -313,7 +311,6 @@ mod lock_s3_2_m3_t1 {
         );
 
         assert!(is_locked(&state, slot(P2, Backrow, 4)));
-        // Only that row and lane: the lane's unit zone is untouched.
         assert!(!is_locked(&state, slot(P2, Units, 4)));
         assert!(!is_locked(&state, slot(P1, Backrow, 4)));
 

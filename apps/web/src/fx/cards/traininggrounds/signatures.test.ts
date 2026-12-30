@@ -149,7 +149,6 @@ describe("R3400001 Training Grounds' signatures", () => {
     expect(dying[1]?.cues[0]).toMatchObject({ figure: "erase", at: tid(testid.hero("you")), durationMs: 200 });
     expect(dying[1]?.cues[1]).toMatchObject({ figure: "chalkArrow", at: hand, durationMs: 200 });
     expect(dying[2]?.cues).toEqual([{ kind: "ghost", from: tid(testid.hero("you")), to: hand, delayMs: 0, durationMs: D }]);
-    // Another of his hooks, and the other player's cards, draw nothing.
     const other: GameEvent = { type: "hookResolving", sourceId: "tm", defId: TUTOR, controller: "p1", hook: "whenever" };
     expect(plan([other, added("p1", "fx-c", "core-002")], D, [], view).map((entry) => entry.cues)).toEqual([[], []]);
     expect(run(TUTOR, [added("p2", "hidden", "hidden")], D).map((entry) => entry.cues)).toEqual([[]]);
@@ -274,7 +273,6 @@ describe("R3400001 Training Grounds' signatures", () => {
         }
       }
     }
-    // The whole effects layer off draws nothing.
     for (const [defId, key] of keys) {
       const env = envOf({ intensity: FX_INTENSITY_SCALE.off });
       const events: GameEvent[] = [played("p1", "ex", defId), ...RECIPE_FIXTURES[key](view, "ex", "p1")];

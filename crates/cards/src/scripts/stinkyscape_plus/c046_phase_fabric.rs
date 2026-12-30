@@ -221,7 +221,6 @@ mod tests {
             });
         }
 
-        /// R767000: through v0.6.5b it gave Divine Shield and no Armor, on both faces.
         #[test]
         fn r767000_the_script_kept_for_v0_6_5b_gives_divine_shield_and_no_armor() {
             crate::under_kept(FABRIC, super::super::script_v0_6_5b(), || {

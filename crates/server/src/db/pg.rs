@@ -12,7 +12,7 @@
 //! 3. `src/db/fake.rs` is the behavioral specification (`tests/store/contract.rs` runs both stores);
 //!    `KNOWN DIVERGENCES` at the bottom lists where they cannot agree.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{Deref, DerefMut};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -1283,6 +1283,7 @@ fn to_tutorial(row: TutorialDbRow) -> TutorialProgressRow {
 struct PlayerSettingsDbRow {
     profile_id: String,
     groups: IndexMap<String, PlayerSettingsGroup>,
+    favorites: BTreeMap<String, Vec<String>>,
 }
 
 impl PlayerSettingsDbRow {
@@ -1290,13 +1291,14 @@ impl PlayerSettingsDbRow {
         Ok(PlayerSettingsDbRow {
             profile_id: uuid_text(row, "profile_id")?,
             groups: json_col(row, "groups")?,
+            favorites: json_col(row, "favorites")?,
         })
     }
 }
 
 macro_rules! player_settings_columns {
     () => {
-        "profile_id, groups"
+        "profile_id, groups, favorites"
     };
 }
 
@@ -1304,6 +1306,7 @@ fn to_player_settings(row: PlayerSettingsDbRow) -> PlayerSettingsRow {
     PlayerSettingsRow {
         profile_id: row.profile_id,
         groups: row.groups,
+        favorites: row.favorites,
     }
 }
 
@@ -5300,6 +5303,40 @@ pub async fn player_settings_merge(
     })
 }
 
+/// R10043000: one kind's favorites, over the stored ones, under the profile row lock `app.merge_player_settings`
+/// takes too, so neither makes the row while the other does.
+pub async fn player_settings_set_favorites(
+    t: &mut PgTx<'_>,
+    profile_id: &str,
+    kind: &str,
+    ids: &[String],
+    at: i64,
+) -> Result<(), StoreError> {
+    run_as(t, Some(profile_id)).await?;
+    sqlx::query("select 1 from public.profiles where id = $1::uuid for update")
+        .bind(profile_id)
+        .execute(&mut **t)
+        .await
+        .map_err(db_error)?;
+    sqlx::query(concat!(
+        "insert into public.player_settings as held (profile_id, groups, favorites, created_at, updated_at)
+         values ($1::uuid, '{}'::jsonb, jsonb_build_object($2::text, to_jsonb($3::text[])), ",
+        ts!("$4"),
+        ", ",
+        ts!("$4"),
+        ") on conflict (profile_id) do update
+              set favorites = held.favorites || excluded.favorites, updated_at = excluded.updated_at"
+    ))
+    .bind(profile_id)
+    .bind(kind)
+    .bind(ids)
+    .bind(at)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(())
+}
+
 // Last boards (C+ #29, R417, R565): no `app.*` function; the one rule, "replace", is the primary key.
 
 pub async fn last_boards_get(
@@ -7587,7 +7624,7 @@ macro_rules! standings_from {
                 coalesce(b.rating, case when r.format = 'random' then p.random_rating else p.rating end)
                   as rating,
                 p.kind,
-                p.status = 'banned' as banned,
+                (p.status = 'banned' or p.away) as banned,
                 h.profile_id is not null as hand_set
            from public.season_ranks r
            join public.profiles p on p.id = r.profile_id
@@ -7685,7 +7722,7 @@ pub async fn ranked_placed_counts(
                    join public.profiles p on p.id = r.profile_id
                   where r.season_id = $1::text and r.format = $2::text and r.ladder is not null
                     and r.profile_id <> all($5::uuid[])
-                    and p.kind <> 'bot' and p.status <> 'banned'
+                    and p.kind <> 'bot' and p.status <> 'banned' and not p.away
                     and not ($6::boolean and exists (
                           select 1 from public.hand_set_ratings h
                            where h.profile_id = r.profile_id and h.format = r.format))) q",
@@ -8856,7 +8893,7 @@ macro_rules! player_stats_list_public_sql {
          from public.player_stats ps
          join public.profiles p on p.id = ps.profile_id
          where ps.is_private = false
-           and p.status <> 'banned'",
+           and p.status <> 'banned' and not p.away",
             $(
                 "
            and (p.username_key || coalesce('#' || p.username_tag::text, '')) like ",
@@ -10279,7 +10316,7 @@ macro_rules! seek_fits {
                  -- R4019000: a banned account's open seeks pair with no one, until an unban.
                  and exists (
                    select 1 from public.profiles p
-                    where p.id = i.from_profile and p.status = 'active')"
+                    where p.id = i.from_profile and p.status = 'active' and not p.away)"
         )
     };
 }
@@ -11488,7 +11525,6 @@ mod tests {
                     let width = CARD_TALLIES_KEY_COLUMNS + TALLY_COLUMN_COUNT + if drills { 2 } else { 0 };
                     assert_eq!(selected(own), width, "{sql}");
                     assert_eq!(selected(rolled), width, "{sql}");
-                    // each branch keeps the sources, and with a list of patches the list, in `any(…)`
                     assert_eq!(
                         sql.matches("= any($").count(),
                         2 * (1 + usize::from(filters.patches)),

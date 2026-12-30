@@ -27,7 +27,7 @@ use crate::wire::{
 };
 use crate::zones::{BOTH_ROWS, active_units_of, card_at, is_unit_token, row_size, slots_of};
 
-type StepData = Option<IndexMap<String, Value>>;
+pub(crate) type StepData = Option<IndexMap<String, Value>>;
 
 /// `OpenPromptArgs`, optional fields absent.
 fn ask(

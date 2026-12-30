@@ -331,7 +331,6 @@ mod r1487000_a_face_down_cards_lasting_text_sleeps_until_it_is_revealed_or_face_
             .revealed = Some(true);
         assert_eq!(hero_armor_of(&shown, P2), HERO_ARMOR.base.normal);
 
-        // Its trigger works face-down: fired, spent.
         let event = resolved(&played);
         let watching: Vec<String> = traps_watching(&state, &event)
             .iter()

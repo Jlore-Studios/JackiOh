@@ -344,7 +344,6 @@ mod tests {
 
             assert_eq!(viruses_in(&s, P1), 2);
             assert_eq!(armed_copies(&s), 0);
-            // p2 has started its turn and drawn nothing from p1's library: 3 + 2.
             assert_eq!(library_of(&s, P1).len(), 5);
         }
 

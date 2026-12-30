@@ -155,7 +155,6 @@ mod tests {
                 assert_eq!(next.def_id, NEXT);
                 assert!(next.radiant);
                 s.expect_stats(&next, json!({ "attack": 6, "maxHealth": 6 }));
-                // No Divine Shield.
                 assert_eq!(keywords_of(s.state(), &next), vec![Keyword::Rush, Keyword::CantDefend]);
                 assert_eq!(s.unit_at(P1, 1).id, next.id);
                 assert!(s.unit(P1, 3).is_none());

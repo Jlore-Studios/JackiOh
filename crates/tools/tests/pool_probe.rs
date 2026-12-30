@@ -377,7 +377,6 @@ fn a_drifted_full_run_names_both_files() {
             "{from}: {drift}"
         );
     }
-    // A sixth daily suite the script does not run.
     let more_source = format!("{source}\n    run_probe(\"jackioh-foo\", \"foo's\");\n");
     let drift = full_run_drift(&script, &more_source).expect_err("a sixth suite");
     assert!(
@@ -775,7 +774,6 @@ fn a_drifted_probe_leg_names_the_unpaired_test_or_leg() {
         "{last}'s args line is no longer in {WORKFLOW}"
     );
     probe_legs_drift(&more_source, &more_workflow).expect("a sixth pair passes");
-    // The sixth test alone is named.
     let drift = probe_legs_drift(&more_source, &workflow).expect_err("a sixth test without its leg");
     assert!(drift.contains(&sixth), "{drift}");
 }

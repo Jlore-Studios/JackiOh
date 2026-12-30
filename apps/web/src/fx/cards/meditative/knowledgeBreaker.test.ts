@@ -87,7 +87,6 @@ describe("R3405001 Knowledge Breaker's signature, cue by cue", () => {
       { kind: "shake", trauma: ENTRANCE_TRAUMA.chalkMask, delayMs: slam },
     ]);
     expect(CHALK.colors).not.toEqual(FLAVOR_LOOKS.Nerd.colors);
-    // With no lead his mask turns at once.
     expect(chalkMask({ D, tgt: TGT, intensity: NORMAL })[1]).toMatchObject({ delayMs: 0, durationMs: D + 300 });
   });
 

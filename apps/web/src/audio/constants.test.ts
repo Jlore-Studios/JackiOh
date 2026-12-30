@@ -297,7 +297,6 @@ describe("audio constants", () => {
   it("R9098000 pins the failed track's timed tries", () => {
     expect(MUSIC_RETRY_MAX).toBe(3);
     expect(MUSIC_RETRY_FIRST_MS).toBe(15_000);
-    // A slow line gets a rest between the fetch that timed out and the next.
     expect(MUSIC_RETRY_FIRST_MS).toBeGreaterThan(AUDIO_FETCH_TIMEOUT_MS);
   });
 

@@ -199,6 +199,14 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   critRolled: { type: "critRolled", player: "p1", instanceId: "c4", defId: "core-004", crit: false },
   outcomeRolled: { type: "outcomeRolled", player: "p1", instanceId: "c4", defId: "core-004", landed: "hit", outcomes: [] },
   unitMoved: { type: "unitMoved", instanceId: "c4", player: "p1", row: "units", fromLane: 1, toLane: 2 },
+  bought: { type: "bought", player: "p1", pile: "jlorejlards-001", instanceId: "m1", defId: "jlorejlards-001", radiant: false, price: 0 },
+  valorChanged: { type: "valorChanged", player: "p1", amount: 2, total: 5 },
+  prophetChanged: { type: "prophetChanged", player: "p1", amount: 1, total: 3 },
+  buysChanged: { type: "buysChanged", player: "p1", buys: 2 },
+  gloryReached: { type: "gloryReached", player: "p1", threshold: 10 },
+  pileLocked: { type: "pileLocked", pile: "jlorejlards-001", through: 4 },
+  libraryRecycled: { type: "libraryRecycled", player: "p1", count: 12 },
+  handCleared: { type: "handCleared", player: "p1", instanceIds: ["h1", "h2"] },
   resourceGained: { type: "resourceGained", player: "p1", resource: "credits", amount: 7 },
 };
 
@@ -376,6 +384,14 @@ const S4_RECIPES: Record<GameEventType, string | null> = {
   critRolled: null,
   outcomeRolled: null,
   unitMoved: null,
+  bought: null,
+  valorChanged: null,
+  prophetChanged: null,
+  buysChanged: null,
+  gloryReached: null,
+  pileLocked: null,
+  libraryRecycled: null,
+  handCleared: null,
   resourceGained: null,
 };
 
@@ -531,6 +547,14 @@ const KEPT: Record<GameEventType, readonly [string, number, string]> = {
   critRolled: ["jk-loss-pop", 0, "hero-<side>"],
   outcomeRolled: ["jk-loss-pop", 0, "hero-<side>"],
   unitMoved: ["jk-lane-slide", 400, "card-<instanceId>"],
+  bought: ["jk-hand-edge", 400, "graveyard-<side>"],
+  valorChanged: ["jk-badge-tick", 200, "jlards-valor-<side>"],
+  prophetChanged: ["jk-badge-tick", 200, "jlards-prophet-<side>"],
+  buysChanged: ["jk-badge-tick", 0, "jlards-buys-<side>"],
+  gloryReached: ["jk-badge-tick", 300, "jlards-valor-<side>"],
+  pileLocked: ["jk-badge-tick", 200, "jlards-pile-<pile>"],
+  libraryRecycled: ["jk-shuffle-in", 300, "library-<side>"],
+  handCleared: ["jk-hand-edge", 250, "hand-<side>"],
   resourceGained: ["jk-loss-pop", 0, "hero-<side>"],
 };
 
@@ -552,10 +576,10 @@ describe("B1 the fx column of ANIMATIONS", () => {
     }
   });
 
-  it("B1 the 35 rows without an effect have no fx value at all", () => {
+  it("B1 the 43 rows without an effect have no fx value at all", () => {
     const bare = GAME_EVENT_TYPES.filter((t) => S4_RECIPES[t] === null);
-    // R5865990: `unitMoved` slides, no recipe; R7769005: `resourceGained` and R7781009: `critRolled` are markers, as R8856000: `outcomeRolled` is.
-    expect(bare).toHaveLength(35);
+    // R5865990: `unitMoved` slides, no recipe; R7769005: `resourceGained` and R7781009: `critRolled` are markers, as R8856000: `outcomeRolled` is; Jlore Jlards' eight (§19) are chips and glows.
+    expect(bare).toHaveLength(43);
     for (const type of bare) expect(ANIMATIONS[type].fx, type).toBeUndefined();
   });
 

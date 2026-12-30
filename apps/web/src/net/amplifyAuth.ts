@@ -174,9 +174,14 @@ function noteRefusal(provider: string, { status, json }: Answer): void {
 
 // Sessions
 
-/** R9324004: a Roblox player's made-up address is no address. */
+/** R9324004, R10222001: the made-up address of a Roblox player, or of a player of the Jlore Studios login, is no address. */
 function realAddress(email: string | null): string | null {
-  return email?.toLowerCase().endsWith(`@${AUTH_PLACEHOLDER_EMAIL_DOMAIN}`) === true ? null : email;
+  const login: unknown = import.meta.env.VITE_JLORE_ID_DOMAIN;
+  const domains: unknown[] = [AUTH_PLACEHOLDER_EMAIL_DOMAIN, login];
+  const made = domains.some(
+    (domain) => typeof domain === "string" && domain !== "" && email?.toLowerCase().endsWith(`@${domain}`) === true,
+  );
+  return made ? null : email;
 }
 
 function accountOf(user: unknown): SessionAccount | null {
@@ -353,8 +358,11 @@ export async function amplifyVerifyCode(config: AuthConfig, email: string, otp: 
 /** The backend's names for the providers, where they differ from the build's (R666, R3147000). */
 const PROVIDER_IDS: ReadonlyMap<OAuthProvider, string> = new Map<OAuthProvider, string>([["custom:roblox", "roblox"]]);
 
-function providerId(provider: OAuthProvider): string {
-  return PROVIDER_IDS.get(provider) ?? provider;
+/** `jlore` is the studio's own login (`net/jlore.ts`), which has no button among the providers'. */
+type SignInPlace = OAuthProvider | "jlore";
+
+function providerId(provider: SignInPlace): string {
+  return provider === "jlore" ? provider : (PROVIDER_IDS.get(provider) ?? provider);
 }
 
 /** Where the backend may send a provider's sign-in back: it takes only a marked address on this site. */
@@ -393,7 +401,7 @@ type KeptFlow = { state: string };
  * The provider's address for a sign-in or a link. It comes back to the site's root with a handle that only a
  * browser holding this flow's state cookies can use, so no one can be signed in by a link sent to them.
  */
-export async function amplifyProviderUrl(config: AuthConfig, provider: OAuthProvider, flow: "oauth" | "link", token: string | null): Promise<string> {
+export async function amplifyProviderUrl(config: AuthConfig, provider: SignInPlace, flow: "oauth" | "link", token: string | null): Promise<string> {
   let challenge: string;
   try {
     // Kept as the newest flow, which says what a return is about.

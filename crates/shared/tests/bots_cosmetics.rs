@@ -1125,7 +1125,6 @@ fn r10039003_a_dressed_bot_with_no_face_draws_one_at_once_and_keeps_every_other_
         .collect();
     assert!(faces.len() > 3, "{faces:?}");
 
-    // Aging draws a face it no longer owns again.
     let mut aged = ours.clone();
     let held = aged.cosmetics.as_mut().expect("dressed");
     held.account.picks.insert("profilePicture".to_string(), "picture-galaxy".to_string());

@@ -56,7 +56,6 @@ mod tests {
             s.expect_mana(P1, 9);
 
             s.play(TWO, json!({ "zone": 2 }));
-            // The (2) Unit paid (0).
             s.expect_mana(P1, 9);
 
             s.play(TWO, json!({ "zone": 3 }));

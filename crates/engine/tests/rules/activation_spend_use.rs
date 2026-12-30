@@ -237,7 +237,6 @@ mod r2521003_run_activation_spends_a_use {
         let academy = s.unit_at(P1, 4).id;
         let before = mana(&s);
         s.activate(first.as_str(), json!({}));
-        // The school's one use, and the academy once, its two uses spent.
         assert_eq!(mana(&s), before + 2 * GAIN);
         s.activate(second.as_str(), json!({}));
         // Each was Activated this turn, so the second dean runs neither.

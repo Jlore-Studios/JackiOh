@@ -263,7 +263,6 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
         );
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH);
 
-        // Paid 0: not the chalice's, so it resolves.
         let mut after = after.clone();
         let field = hand(&mut after, P1, &PA.field.id);
         let next = reduce_ok(&after, P1, json!({ "type": "play", "instanceId": field.id }));
@@ -307,7 +306,6 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
         let bolt = hand(&mut state, P1, &PA.bolt.id);
         let other = hand(&mut state, P1, &PA.bolt.id);
 
-        // Aimed at the hero, not a p2 unit: it resolves.
         let first = reduce_ok(
             &state,
             P1,

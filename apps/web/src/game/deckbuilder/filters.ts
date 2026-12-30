@@ -117,9 +117,9 @@ export const ASSAULT_TAGS: readonly Tag[] = ["Hallucination", "Overclock", "Batc
  * rule makes, R3038000), the Infinite Assault's eight doctrines and "Commander"
  * (R4596000: a single-player set's, which no deck holds, R1846001), "Golem" (Felinors vs Humans #100.1 and
  * #100.2, tokens both, R5235002, and the earlier sets' Golem tokens, R5382000) and "Token".
- * Every tag a catalog card carries.
+ * "Currency" and "Valor" are Jlore Jlards' own (§8.20), which no deck holds. Every tag a catalog card carries.
  */
-export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "Starship", ...ASSAULT_TAGS, "Golem", "Token"];
+export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "Starship", ...ASSAULT_TAGS, "Golem", "Currency", "Valor", "Token"];
 
 /** R1381: the tags of `order` a card of a shipped set carries (R1420), in order; Glitch lends none (R674). `shows`
  *  picks the sets that lend theirs: the almanac's are every set it shows (R5131000). */

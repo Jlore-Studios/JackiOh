@@ -821,19 +821,34 @@ describe("#1308 the pack-opening scene", () => {
     expect(screen.getByTestId(T.slot(0))).toHaveAttribute("data-rarity", "Mythic");
   });
 
-  it("R5572000 the scene carries the best rarity only once the answer arrives", () => {
+  it("R5572000 the backdrop stays neutral after the answer while the seam and the pack carry the best rarity", () => {
     for (const rarity of ["Common", "Rare", "Epic", "Legendary", "Mythic"] as const) {
       const { rerender } = render(<PackScene {...props()} />);
       expect(screen.getByTestId(T.scene), `${rarity} before the answer`).not.toHaveAttribute("data-best");
       expect(screen.getByTestId(T.object), `${rarity} seam before the answer`).not.toHaveAttribute("data-best");
+      expect(screen.getByTestId(T.pack), `${rarity} pack before the answer`).not.toHaveAttribute("data-best");
 
       fireEvent.click(screen.getByTestId(T.pack));
       rerender(<PackScene {...props({ opened: singleRarity(rarity) })} />);
       advance(PACK_ALTAR_REST_MS);
-      expect(screen.getByTestId(T.scene), `${rarity} after the answer`).toHaveAttribute("data-best", rarity);
+      expect(screen.getByTestId(T.scene), `${rarity} backdrop after the answer`).not.toHaveAttribute("data-best");
+      expect(screen.getByTestId(T.pack), `${rarity} pack after the answer`).toHaveAttribute("data-best", rarity);
       expect(screen.getByTestId(T.object), `${rarity} seam after the answer`).toHaveAttribute("data-best", rarity);
       cleanup();
     }
+  });
+
+  it("R5572000 no stylesheet tints the scene, its wall or its dimming by rarity", () => {
+    // jsdom applies none of these sheets, so their text is what says no rarity reaches the backdrop.
+    const packs = readSheet("packs.css");
+    const altar = readSheet("altar.css");
+    for (const sheet of [packs, altar]) {
+      expect(sheet).not.toContain("--pack-tint");
+      expect(sheet).not.toContain(".pack-scene[data-best");
+    }
+    expect(packs).toMatch(/\n\.pack-scene \{[^}]*background: color-mix\(in srgb, var\(--pal-wood-950\) 92%, transparent\);/);
+    expect(altar).toMatch(/\n\.pack-room__stone \{\s*fill: var\(--pal-wood-900\);\s*\}/);
+    expect(altar).toMatch(/\n\.pack-room__dim \{[^}]*background: var\(--pal-wood-950\);/);
   });
 
   it("R5572000 only a Legendary or Mythic pack plays its rays through the director", () => {
@@ -863,15 +878,17 @@ describe("#1308 the pack-opening scene", () => {
   it("R5572000 no rays at intensity off", () => {
     setFxSettings({ intensity: "off" });
     render(<PackScene {...props({ opened: singleRarity("Mythic") })} />);
+    expect(screen.getByTestId(T.object), "the seam glows during the tear").toHaveAttribute("data-best", "Mythic");
+    expect(screen.getByTestId(T.scene), "the backdrop stays neutral").not.toHaveAttribute("data-best");
     advance(PACK_TEAR_MS);
-    expect(screen.getByTestId(T.scene), "the tint still applies").toHaveAttribute("data-best", "Mythic");
+    expect(screen.getByTestId(T.scene), "the backdrop stays neutral").not.toHaveAttribute("data-best");
     expect(playSpy, "no cue at intensity off").not.toHaveBeenCalled();
   });
 
-  it("R5572000 reduced motion tints statically with no rays", () => {
+  it("R5572000 reduced motion keeps the backdrop neutral with no rays", () => {
     writeSettings({ reduceMotion: true });
     render(<PackScene {...props({ opened: singleRarity("Mythic") })} />);
-    expect(screen.getByTestId(T.scene), "the tint still applies").toHaveAttribute("data-best", "Mythic");
+    expect(screen.getByTestId(T.scene), "the backdrop stays neutral").not.toHaveAttribute("data-best");
     for (let index = 0; index < 5; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
     expect(playSpy, "no cue under reduced motion").not.toHaveBeenCalled();
   });
@@ -3542,7 +3559,6 @@ describe("R10189000 the pack is placed on the altar", () => {
     fireEvent.click(screen.getByTestId(T.pack));
     rerender(<PackScene {...given} opened={openedPack()} />);
     const tells = (): boolean[] => [
-      screen.getByTestId(T.scene).hasAttribute("data-best"),
       screen.getByTestId(T.scene).hasAttribute("data-hud"),
       screen.getByTestId(T.pack).hasAttribute("data-best"),
       screen.getByTestId(T.object).hasAttribute("data-best"),
@@ -3551,18 +3567,18 @@ describe("R10189000 the pack is placed on the altar", () => {
     ];
     advance(PACK_ALTAR_REST_MS - 1);
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
-    expect(tells()).toEqual([false, false, false, false, false, false]);
+    expect(tells()).toEqual([false, false, false, false, false]);
 
-    // A crimp torn short of its commit is no tear either.
     dragTear(PACK_TEAR_COMMIT_FRACTION - PACK_TEAR_FEEDBACK_STEP, false);
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "tracking");
     advance(PACK_ALTAR_REST_MS);
     expect(screen.getByTestId(T.pack), "the finger on the crimp holds the pack's own tear").toHaveAttribute("data-state", "tracking");
-    expect(tells()).toEqual([false, false, false, false, false, false]);
+    expect(tells()).toEqual([false, false, false, false, false]);
 
     fireEvent.pointerUp(screen.getByTestId(T.pack), { clientX: 50, pointerId: 1 });
     expect(screen.getByTestId(T.pack), "let go, it tears by itself").toHaveAttribute("data-state", "tearing");
-    expect(tells().slice(0, 5)).toEqual([true, true, true, true, true]);
+    expect(tells().slice(0, 4)).toEqual([true, true, true, true]);
+    expect(screen.getByTestId(T.scene), "the tear tells the backdrop nothing").not.toHaveAttribute("data-best");
   });
 
   it("R10189000 a swipe during the rest tears the pack and sends no second request", () => {
@@ -3760,7 +3776,6 @@ describe("R10189000 the room keeps the held packs", () => {
     expect(server.to("GET", "/api/packs")).toHaveLength(1);
     expect(server.to("GET", "/api/collection"), "the next pack's progress starts from a fresh read").toHaveLength(collections + 1);
 
-    // Another kind in the tray comes forward at a press.
     fireEvent.click(screen.getByTestId(T.roomStack(GLOBAL_PACK_NAME)));
     expect(screen.getByTestId(T.object)).toHaveAttribute("data-pack", GLOBAL_PACK_NAME);
     expect(screen.getByTestId(T.roomStack("Core"))).toBeInTheDocument();
@@ -3948,7 +3963,6 @@ describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Op
     expect(screen.queryByTestId(grantTestid.scene), "the roll waits for the turn").toBeNull();
     fireEvent.click(screen.getByTestId(T.flip(1)));
     advance(PACK_RARE_TURN_MS);
-    // Both rolls play, rarest last with ties in slot order.
     expect(screen.getByTestId(grantTestid.scene)).toBeInTheDocument();
     expect(screen.getByTestId(grantTestid.item(0))).toBeInTheDocument();
     fireEvent.click(screen.getByTestId(grantTestid.scene));
@@ -3999,7 +4013,6 @@ describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Op
       advance(elapsed);
       const slot = screen.getByTestId(T.slot(0));
       expect(slot.querySelector(".pack-slot__past")).not.toBeNull();
-      // Motion turned back on turns nothing again.
       for (const reduceMotion of [true, false]) {
         act(() => {
           writeSettings({ reduceMotion });
@@ -4057,7 +4070,6 @@ describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Op
     for (const index of [2, 3]) {
       expect(screen.getByTestId(T.slot(index)).querySelector(".pack-slot__new"), `slot ${String(index)}`).toBeNull();
     }
-    // The outline fades in after the stamp lands.
     expect(screen.getByTestId(T.slot(4)).querySelector(".pack-slot__new")?.getAttribute("style")).toContain(
       `${String(PACK_STAMP_MS)}ms`,
     );
@@ -4128,7 +4140,6 @@ describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Op
     expect(screen.getByTestId(T.heap)).toBeInTheDocument();
     cleanup();
 
-    // A single pack shows no heap.
     render(<PackScene {...props({ opened: openedPack(), batch: [], left: 0 })} />);
     fireEvent.click(screen.getByTestId(T.skipAll));
     expect(screen.queryByTestId(T.heap)).toBeNull();
@@ -4254,7 +4265,6 @@ describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Op
     fireEvent.click(screen.getByTestId(T.skipHaul));
     expect(screen.getByTestId(T.haul)).toBeInTheDocument();
     expect(screen.queryByTestId(T.heap), "reduced motion never shows it").toBeNull();
-    // Restoring motion with the haul up starts none.
     writeSettings({ reduceMotion: false });
     rerender(<PackScene {...scene} />);
     expect(screen.queryByTestId(T.heap)).toBeNull();

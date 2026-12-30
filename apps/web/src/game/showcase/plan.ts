@@ -6,6 +6,7 @@
 import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 
 import { castOnDrawAt } from "../../fx/castOnDraw.ts";
+import { isChipCast } from "../../jlards/handDeal.ts";
 import { chaosRollOf, type ChaosRoll } from "../../fx/chaos.ts";
 import { rollBatchOf, type RollBatch } from "../../fx/rolls.ts";
 import { faceDownCost, sideOf } from "../contract.ts";
@@ -162,6 +163,8 @@ export function showcasePlays(
     }
     if (event.type !== "cardPlayed") return;
     const onDraw = castOnDrawAt(window, base + at);
+    // Jlore Jlards' Resources and Valor cards fly to their counters instead (jlards/HandDeal.tsx).
+    if (onDraw && isChipCast(window, base + at, view)) return;
     if (!onDraw && cast === null && sideOf(view, event.player) !== "opponent") return;
     const play = playOf(event, at, fresh, view);
     if (onDraw) items.push({ play: { ...play, castOnDraw: true }, event });

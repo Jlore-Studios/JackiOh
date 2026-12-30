@@ -74,10 +74,8 @@ mod a_set_cost_is_priced_in_hand_r7320001 {
         close(gain(&state, 0, &AI_EVAL), delta * 4.0);
         close(gain(&state, 3, &AI_EVAL), delta);
         close(gain(&state, 4, &AI_EVAL), 0.0);
-        // Set above its printed cost, it reads dearer, within the cap.
         close(gain(&state, 6, &AI_EVAL), -delta * 2.0);
         close(gain(&state, 9, &AI_EVAL), -delta * (AI_EVAL.hand_cost_cap - 4.0));
-        // A `costMod` on top still counts as before.
         let mut modded = with_set_cost(&state, Some(0));
         modded.players[AI].hand[0].cost_mod = 1;
         close(

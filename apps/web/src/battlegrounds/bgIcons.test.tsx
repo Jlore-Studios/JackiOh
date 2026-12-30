@@ -133,7 +133,7 @@ describe("inspecting an icon", () => {
     expect(onUse).not.toHaveBeenCalled();
     fireEvent.blur(focused);
     fireEvent.keyDown(focused, { key: "i" });
-    expect(screen.getByTestId(bgTestid.iconSheet).textContent).toContain("Six Flips");
+    expect(screen.getByTestId(bgTestid.iconSheet).textContent).toContain("Four Flips");
     expect(onUse).not.toHaveBeenCalled();
     fireEvent.click(focused);
     expect(onUse).toHaveBeenCalledOnce();

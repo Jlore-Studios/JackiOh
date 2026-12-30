@@ -274,7 +274,6 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         (
             grab.id.clone(),
             spell(hook(|ctx| {
-                // One `steal` per enemy Unit, in lane order.
                 units_on_field_of(ctx.state, opponent_of(ctx.controller))
                     .into_iter()
                     .map(|unit| effects::steal(json_as(json!({ "instanceId": unit.id }))))

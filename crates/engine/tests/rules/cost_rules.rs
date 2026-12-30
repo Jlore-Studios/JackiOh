@@ -325,7 +325,6 @@ mod r455_e15_price_rules_on_a_player {
                 .iter()
                 .any(|modifier| modifier.id == rule.id)
         );
-        // It waits across turns ("next" is not "this turn").
         after = act(&after, json!({ "type": "endTurn", "playerId": "p1" }));
         after = act(&after, json!({ "type": "endTurn", "playerId": "p2" }));
         assert!(

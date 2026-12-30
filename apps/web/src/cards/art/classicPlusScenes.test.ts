@@ -130,7 +130,6 @@ describe("R3390000 Classic+ drawn as scenes", () => {
         expect(shapes.some((shape) => shape.layer === extra.layer && Object.hasOwn(FIGURE_KIT, shape.part) && shape.part === extra.pose), `${card.id} ${extra.layer}`).toBe(true);
       }
     }
-    // League of Losers stands its five Losers, and others their crowds.
     expect(recipe("classicplus-019").extras?.length ?? 0).toBeGreaterThanOrEqual(4);
     expect(crowds).toBeGreaterThan(1);
     // A Classic+ full-art card moves every layer its motion names (R2715001), its props among them.

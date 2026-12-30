@@ -101,7 +101,6 @@ mod tests {
             s.end_turn();
             assert_eq!(s.state().active, P1);
             s.expect_stats(ID, json!({ "attack": attack + gain, "health": health + gain }));
-            // Once: the turn after changes nothing.
             next_turn_of(&mut s, P1);
             s.expect_stats(ID, json!({ "attack": attack + gain, "health": health + gain }));
         }

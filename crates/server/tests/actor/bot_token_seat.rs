@@ -444,7 +444,6 @@ async fn r7859004_a_token_on_a_persons_seat_and_a_person_on_a_bot_seat_are_refus
     assert!(
         on_bots_seat.of_type("error")[0]["message"].as_str().is_some_and(|text| text.contains("bot token"))
     );
-    // The seats' rightful drivers are taken.
     assert!(connect(&t, bot(&t.owner_token)).await.is_open());
     assert!(connect(&t, person(&t.rival)).await.is_open());
 }
@@ -488,7 +487,6 @@ async fn r7859005_r7860000_a_bot_seats_conduct_is_counted_and_written_with_the_r
     let e1_refused = i32::from(answer_to(&robot, "e1").expect("e1 answered")["type"] == "error");
     let mut refused = e1_refused;
 
-    // The person hands the bot the turn, and the bot's clock runs out.
     if t.actor().engine_state().active == P2 {
         act(&human, "end-person", &json!({ "type": "endTurn" }));
         t.idle().await;
@@ -500,7 +498,6 @@ async fn r7859005_r7860000_a_bot_seats_conduct_is_counted_and_written_with_the_r
     t.idle().await;
     assert_eq!(t.actor().engine_state().active, P2, "the bot's turn timed out");
 
-    // Not its turn: the reducer refuses.
     act(&robot, "late", &json!({ "type": "endTurn" }));
     t.idle().await;
     assert_eq!(answer_to(&robot, "late").expect("refused")["code"], "illegal_action");
@@ -526,7 +523,6 @@ async fn r7859005_r7860000_a_bot_seats_conduct_is_counted_and_written_with_the_r
     assert_eq!(row.ending, Some(GameEnding::Win), "{row:?}");
     assert!(row.ended_turn.is_some_and(|turn| turn >= 1), "{row:?}");
     assert!(row.vs_person && !row.objected, "{row:?}");
-    // The person's seat is counted for no one.
     let rival_token = q!(t.app, bot_tokens_list(&t.rival.id))[0].id.clone();
     assert!(q!(t.app, bot_conduct_for_token(&rival_token)).is_empty());
 }
@@ -747,7 +743,6 @@ async fn r9413000_a_token_that_never_attaches_has_one_abandon_row_once_the_grace
         (0, 0, 0, 0, 0, 0),
         "{row:?}"
     );
-    // The person's seat is counted for no one.
     let rival_token = q!(t.app, bot_tokens_list(&t.rival.id))[0].id.clone();
     assert!(q!(t.app, bot_conduct_for_token(&rival_token)).is_empty());
 }

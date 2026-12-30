@@ -147,10 +147,8 @@ describe("R1956000 the deck builder's pool and deck list wear the viewer's picks
 
     render(<OwnCopy own>{sidebar(owning(PICKED))}</OwnCopy>);
     expect(strip(PICKED)?.getAttribute("data-cosmetic-foil")).toBe("foil-rainbow");
-    // A strip's foil holds still, and its border rides along with no frame to show it on.
     expect(strip(PICKED)?.getAttribute("data-cosmetic-motion")).toBe("static");
     expect(strip(PICKED)?.getAttribute("data-frame")).toBe("border-bone");
-    // A card the collection does not hold is no copy of the viewer's.
     wearsNothing(strip(OTHER));
     cleanup();
 

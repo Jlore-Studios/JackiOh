@@ -323,7 +323,7 @@ fn a_bot_fields_units_in_the_backrow() {
 fn backrow_wrong_order_moves_toward_best() {
     let mut lobby = bare("backrow-order", 6, 0);
     let (weak, strong) = lobby.with(|table| {
-        let (weak, strong) = (table.take(0, "bg-litter-runt"), table.take(0, "bg-a-wee-whelp"));
+        let (weak, strong) = (table.take(0, "bg-litter-runt"), table.take(0, "bg-spikey-steven"));
         let uids = (weak.uid, strong.uid);
         table.seat_mut(0).backrow[0] = Some(weak);
         table.seat_mut(0).backrow[1] = Some(strong);
@@ -499,7 +499,6 @@ fn r9966001_a_trap_that_is_a_trick_is_for_the_seat_behind() {
     }
 }
 
-/// R9966001.
 #[test]
 fn r9966001_a_seat_that_is_ahead_sends_its_smallest_unit_first() {
     let first = |ours: i32, theirs: i32, strength: usize| {

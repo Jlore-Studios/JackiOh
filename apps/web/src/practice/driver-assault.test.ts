@@ -220,7 +220,6 @@ describe("R4582001 an Assault fight left unfinished waits where it stood", () =>
     expect(after.hash, "the fight reaches the hash it was left at").toBe(before.hash);
     expect(after.log).toEqual(before.log);
 
-    // A finished fight clears its slot.
     const over = snapshotOf(again.send({ type: "act", action: { type: "concede" } }));
     expect(over.view.result).not.toBeNull();
     expect(saves.readAssaultFight(), "a finished fight keeps nothing").toBeNull();
