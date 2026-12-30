@@ -78120,7 +78120,8 @@
       "2026-12-30T23:36:20Z,52854058391,muse-3,muse-spark-1.3-contributor,build,10461,medium,built,,21.6,0,0,0,,,,,,193.5,claude-3,none,other,1,,,",
       "2026-12-30T23:44:21Z,52863012516,claude-3,opus,plan,10483,medium,planned,,6.5,22,13537,884074,1.2141,66,70,,,4.4,,none,other,1,,,",
       "2026-12-30T23:40:28Z,52861901409,claude-8,opus,review,10340,hard,reviewed,,12,32,19709,2139257,4.7383,62,74,,,0.5,claude-7,none,,1,,,",
-      "2026-12-30T23:52:07Z,52865190292,claude-8,opus,revise,10340,hard,interrupted,5-hour cap,0,0,0,0,,88,88,,,1.7,claude-8,none,,0,,,"
+      "2026-12-30T23:52:07Z,52865190292,claude-8,opus,revise,10340,hard,interrupted,5-hour cap,0,0,0,0,,88,88,,,1.7,claude-8,none,,0,,,",
+      "2026-12-30T23:50:47Z,52855233173,claude-8,opus,review,10311,hard,interrupted,5-hour cap,29.7,54,31214,2958775,7.8845,5,86,,,1.4,claude-8,none,,3,,,"
     ]
   },
   "version": 1
