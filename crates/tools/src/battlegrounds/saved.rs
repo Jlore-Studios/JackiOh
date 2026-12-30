@@ -136,12 +136,14 @@ pub fn parse(name: &str, from: impl BufRead) -> anyhow::Result<Saved> {
     })
 }
 
-/// `args` without what tells one run from another of the same kind.
+/// `args` without what tells one run from another of the same kind. `quick` changes no game,
+/// only whether each one folds, so it stays out of the kind and old headers without it still add.
 pub fn kind(args: &SimArgs) -> SimArgs {
     SimArgs {
         games: 0,
         from: 0,
         seed: String::new(),
+        quick: false,
         ..args.clone()
     }
 }

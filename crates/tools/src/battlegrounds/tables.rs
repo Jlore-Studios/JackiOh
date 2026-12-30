@@ -214,6 +214,9 @@ pub struct Report {
     pub longest_fight: usize,
     pub capped: Vec<String>,
     pub faults: Vec<String>,
+    /// The games quick mode folded back to their state: the invocation's first game, when it
+    /// played. Empty in full mode, where every game folds, and in gift runs, which stay exempt.
+    pub folded: Vec<u32>,
     /// The heroes and augments no seat was offered, or none picked.
     pub unpicked: Vec<String>,
     /// The content no shop offered and what nothing bought of what was, by entry id. `None` when
@@ -728,6 +731,15 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         longest_fight: games.iter().map(|game| game.longest).max().unwrap_or(0),
         capped: games.iter().flat_map(|game| game.capped.clone()).collect(),
         faults: faults.collect(),
+        folded: if args.quick && args.gift.is_none() {
+            let sampled = played
+                .iter()
+                .flatten()
+                .any(|game| game.seats.first().is_some_and(|seat| seat.game == args.from));
+            sampled.then_some(args.from).into_iter().collect()
+        } else {
+            Vec::new()
+        },
         unpicked,
         coverage: coverage(content, &games),
         comps: comps(&seats, args.seats, args.deal),
@@ -1045,6 +1057,9 @@ pub fn print(report: &Report) {
     println!("\nTargets missed: {}", report.misses.len());
     for miss in &report.misses {
         println!("  {miss}");
+    }
+    for game in &report.folded {
+        println!("Folded game {game}: its log folds back to its state");
     }
     for fault in &report.faults {
         println!("FAULT {fault}");
