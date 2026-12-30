@@ -74540,7 +74540,8 @@
       "2026-12-30T12:30:31Z,52750083729,claude-6,opus,review,10367,hard,interrupted,5-hour cap,0,0,0,0,,71,71,,,8,,none,,0,,,",
       "2026-12-30T12:30:07Z,52749946995,claude-6,opus,build,9610,hard,interrupted,5-hour cap,0,0,0,0,,71,71,,,4423.1,claude-6,none,,0,,,",
       "2026-12-30T12:29:11Z,52749811981,claude-6,opus,review,10327,hard,interrupted,5-hour cap,0,0,0,0,,71,71,,,2.5,claude-6,none,,0,,,",
-      "2026-12-30T12:24:46Z,52747529561,muse-2,muse-spark-1.3-contributor,review,10205,medium,reviewed,,7,0,0,0,,,,,,3.1,claude-6,none,,1,,,"
+      "2026-12-30T12:24:46Z,52747529561,muse-2,muse-spark-1.3-contributor,review,10205,medium,reviewed,,7,0,0,0,,,,,,3.1,claude-6,none,,1,,,",
+      "2026-12-30T12:24:05Z,52736028185,claude-3,sonnet+opus,review,10348,medium,approved,,48.9,58,26202,2218880,2.6491,93,99,,,2.7,,none,,3,,,"
     ]
   },
   "version": 1
