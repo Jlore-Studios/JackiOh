@@ -9836,6 +9836,7 @@
       "action": "revise",
       "asks": [],
       "audit_tier": "",
+      "audit_waits": "f14a97559162254cc0debd5956a09e53745e5194",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -9872,6 +9873,7 @@
       "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-30T06:50:11Z",
+      "review_floor": "strong",
       "round_tier": "strong",
       "run_id": "52717460743",
       "runs_on": "ubuntu-latest",
