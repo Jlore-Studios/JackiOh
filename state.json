@@ -9632,11 +9632,14 @@
         ],
         "building": [],
         "ends": "2026-12-30T08:26:12Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T08:29:23Z",
         "paths": [
           "crates/tools/src/battlegrounds.rs",
           "crates/tools/README.md"
         ],
-        "since": "2026-12-30T06:26:12Z"
+        "since": "2026-12-30T06:26:12Z",
+        "why": "it waited 120 minutes behind #10267 and #10268, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
