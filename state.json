@@ -45567,17 +45567,12 @@
     "what": "review #10328 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-30T10:46:50Z",
+    "at": "2026-12-30T11:09:01Z",
     "notes": [
-      "delivered build #9673 on claude-7 (run 52731881279): interrupted",
-      "delivered build #9610 on claude-7 (run 52731727795): interrupted",
-      "delivered revise #10311 on claude-7 (run 52731573224): interrupted",
-      "delivered build #8520 on claude-3 (run 52721855459): built",
-      "delivered build #10301 on muse-4 (run 52712127866): built",
-      "started review #10348 on claude-3 (run 52736028185)",
-      "started review #10351 on muse-4 (run 52736206933)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 87%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-30T15:30:00Z; it can start a build or a plan again in 4h 27m; `claude-8` 5-hour usage is 92%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T11:30:00Z; it can start a build or a plan again in 27m; `claude-1` it refused a call; its limit resets at 2026-12-30T13:10:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10339 behind #10259, #10314 and #10340 (`e2e/scripts/spec-map.json`), until 06:31 at most",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (70 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10348: `rust (daily tests, tools)` red in CI run 52735565642; its other early jobs have until 2026-12-30T11:09:22Z to report",
+      "delivered revise #10328 on claude-4 (run 52726586225): built",
+      "started review #10328 on claude-4 (run 52738042062)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 87%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-30T15:30:00Z; it can start a build or a plan again in 4h 16m; `claude-8` 5-hour usage is 92%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T11:30:00Z; it can start a build or a plan again in 16m; `claude-1` it refused a call; its limit resets at 2026-12-30T13:10:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10339 behind #10259, #10314 and #10340 (`e2e/scripts/spec-map.json`), until 06:31 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46297,7 +46292,7 @@
     "52737501707": "2026-12-30T11:09:32Z",
     "52738042062": "2026-12-30T11:12:50Z"
   },
-  "loop_tick": "2026-12-30T10:46:50Z",
+  "loop_tick": "2026-12-30T11:09:01Z",
   "machine_disk": {
     "issue": null,
     "reading": {
