@@ -8893,19 +8893,12 @@
         "reason": "`claude-7` stops mid-call: 5-hour usage is 100%, at or over its 100% cap outside its hours; it resets at 2026-12-30T00:20:00Z",
         "trail": ""
       },
-      "hold": {
-        "ends": "2026-12-30T00:32:55Z",
-        "lifted": "2026-12-30T00:22:34Z",
-        "owner": "claude-7",
-        "since": "2026-12-30T00:12:55Z",
-        "until": "2026-12-30T00:20:00Z",
-        "why": "5-hour usage is 100%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
-      },
       "issue": 10244,
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-29T23:25:53Z",
+        "claimed": true,
+        "claimed_at": "2026-12-30T00:30:02Z",
         "from_run": "52614929880",
         "gates": [
           {
@@ -9035,9 +9028,9 @@
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-29T23:24:05Z",
-      "run_id": "52636570569",
+      "run_id": "pending:c32720b3-1798590161",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T23:25:53Z",
+      "started_at": "2026-12-30T00:30:02Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -42649,9 +42642,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T00:05:15Z",
+    "at": "2026-12-30T00:30:02Z",
     "url": "",
-    "what": "review #10281 on muse-2"
+    "what": "review #10279 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-30T00:08:01Z",
