@@ -179,8 +179,8 @@
     "tribes": ["Beast"],
     "attack": 2,
     "health": 4,
-    "rules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}]}],
-    "radiantRules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 4, "health": 4}, {"type": "buff", "to": {"who": "this"}, "attack": 4, "health": 4}]}]
+    "rules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 3, "health": 2}, {"type": "buff", "to": {"who": "this"}, "attack": 3, "health": 2}]}],
+    "radiantRules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 6, "health": 4}, {"type": "buff", "to": {"who": "this"}, "attack": 6, "health": 4}]}]
   },
   {
     "id": "bg-carnivorous-cube",
@@ -265,8 +265,8 @@
     "tribes": ["Beast"],
     "attack": 4,
     "health": 5,
-    "rules": [{"on": "ate", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}}, "attack": 2, "health": 2}]}],
-    "radiantRules": [{"on": "ate", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}}, "attack": 4, "health": 4}]}]
+    "rules": [{"on": "ate", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}}, "attack": 2, "health": 1}]}],
+    "radiantRules": [{"on": "ate", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}}, "attack": 4, "health": 2}]}]
   },
   {
     "id": "bg-grumpjaw",

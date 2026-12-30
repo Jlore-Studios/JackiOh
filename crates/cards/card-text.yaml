@@ -19266,8 +19266,8 @@ battlegrounds-040: # Alpha's Understudy
     death: "Tell Alpha... I practiced."
   zh:
     name: "头狼替补"
-    base: "你打出另一个野兽后，使其和此单位获得+2/+2。"
-    radiant: "你打出另一个野兽后，使其和此单位获得+4/+4。"
+    base: "你打出另一个野兽后，使其和此单位获得+3/+2。"
+    radiant: "你打出另一个野兽后，使其和此单位获得+6/+4。"
 battlegrounds-041: # Apex Committee
   flavour: "They vote on every kill. It has always been unanimous."
   voice:
@@ -19509,8 +19509,8 @@ battlegrounds-080: # Prem Panther
 battlegrounds-081: # Lane Eater
   zh:
     name: "纵列吞噬者"
-    base: "当你的一个野兽吞噬一个单位时，使你的野兽获得+2/+2。"
-    radiant: "当你的一个野兽吞噬一个单位时，使你的野兽获得+4/+4。"
+    base: "当你的一个野兽吞噬一个单位时，使你的野兽获得+2/+1。"
+    radiant: "当你的一个野兽吞噬一个单位时，使你的野兽获得+4/+2。"
 battlegrounds-082: # Grumpjaw
   zh:
     name: "暴躁颚"
