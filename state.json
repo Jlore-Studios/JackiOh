@@ -11299,9 +11299,11 @@
     "10346": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T09:24:49Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T10:41:30Z",
         "family": "muse",
@@ -11311,6 +11313,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds sim checks the pool is whole at each game's end\"} -->\n- Each simulated game now ends with the pool-wholeness check the walks already run after every step.\n- What changed:\n- - [shop.rs](/home/runner/work/_temp/work/item-10334/crates/run/src/battlegrounds/shop.rs): new public `bg_pool_fault` with the same counting `assert_whole` had (SPEC \u00a718.2, R9249001, no new rule). It returns the mismatch detail instead of panicking, so the sim can fail a game as data.\n- - [mod.rs](/home/runner/work/_temp/work/item-10334/crates/run/src/battlegrounds/mod.rs): re-exported beside the other `bg_*` helpers.\n- - [testing.rs](/home/runner/work/_temp/work/item-10334/crates/run/src/battlegrounds/testing.rs): `assert_whole` is now a thin delegate that panics on the shared check, so the walks call exactly what they called.\n- - [battlegrounds.rs](/home/runner/work/_temp/work/item-10334/crates/tools/src/battlegrounds.rs): `play` calls the check once per game after the loop, before the fold block, via a `pool_error` helper that formats the fault with seed and round like the other faults. Gift games skip it since a gift en\u2026\n- How I tested it: `cargo fmt --check` clean; `cargo clippy -p jackioh-run -p jackioh-tools --all-targets -- -D warnings` clean; `cargo test -p jackioh-tools battlegrounds` passes, including the two new tests (`a_planted_pool_fault_fails_the_game_with_its_seed_and_its_round`, which corrupts one pool \u2026\n- Decisions the issue left open: I added a `pool_error` helper in the tools crate so `play` and the test share one seed-and-round format instead of duplicating the string (rejected: inline format in `play` plus a copy in the test). The negative-pool branch reports `pool of {id} holds {left} in round \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10334 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10334/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10334,
       "kind": "review",
       "live": "reviewing",
