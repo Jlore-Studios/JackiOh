@@ -12,7 +12,7 @@ use super::combat::{CombatInput, CombatResult, WarbandUnit};
 use super::content::{BgContent, BgEffect, BgTrigger};
 use super::fights::grown_of;
 use super::offers::augments_left;
-use super::rules::{Source, targets_of, tribes_of};
+use super::rules::{Source, is_flexible, targets_of, tribes_of};
 use super::shop::{
     completes_set, hosts_of, power_refusal, price_of, refresh_price, sale_of, sells, slots_at, stats_of,
     tier_up_price,
@@ -22,12 +22,13 @@ use super::{
     BgStanding, BgState, BgTribe,
 };
 use crate::config::{
-    BG_AUGMENT_OPTIONS, BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE,
-    BG_COMBAT_SECONDS_MAX, BG_DAMAGE_UNCAPPED_ALIVE, BG_FIND_OPTIONS, BG_FUSE_COPIES, BG_GOLD_MAX,
-    BG_GOLD_START, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES,
-    BG_RADIANT_FACTOR, BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
-    BG_SELL_PRICE, BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP,
-    BG_SHOP_SLOW_PERCENT, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_TOP_PLACES, BG_UNIT_PRICE,
+    BG_AUGMENT_OPTIONS, BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BACKROW_UNITS,
+    BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX, BG_DAMAGE_UNCAPPED_ALIVE, BG_FIND_OPTIONS, BG_FUSE_COPIES,
+    BG_GOLD_MAX, BG_GOLD_START, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_LANES,
+    BG_POOL_COPIES, BG_RADIANT_FACTOR, BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX,
+    BG_SEATS_MIN, BG_SELL_PRICE, BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX,
+    BG_SHOP_SECONDS_STEP, BG_SHOP_SLOW_PERCENT, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_TOP_PLACES,
+    BG_UNIT_PRICE,
 };
 
 /// A card as its own player sees it. Its name, art and text are its entry's, by `id`.
@@ -102,6 +103,10 @@ pub struct BgCardView {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub vanilla: bool,
+    /// A Unit the backrow takes (R9948000).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub flexible: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -224,6 +229,10 @@ pub struct BgFinishCard {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub vanilla: bool,
+    /// A Unit that stood in the backrow (R9948000).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub backrow: bool,
 }
 
 /// What a seat ended the game with (R9261002): the warband it last fought with and its augments, by id.
@@ -235,7 +244,7 @@ pub struct BgFinishCard {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct BgFinish {
-    /// From the left.
+    /// In both rows, by lane, the one in front first.
     pub units: Vec<BgFinishCard>,
     pub backrow: Vec<BgFinishCard>,
     pub augments: Vec<String>,
@@ -507,6 +516,7 @@ pub(super) fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
                 .cloned()
                 .collect(),
             vanilla: unit.vanilla,
+            backrow: unit.backrow,
         })
     };
     BgFinish {
@@ -646,6 +656,7 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
         will: card.will.clone(),
         kept: card.kept.is_some(),
         vanilla: card.vanilla,
+        flexible: content.units.contains_key(&card.id) && is_flexible(content, card),
     }
 }
 
@@ -686,6 +697,8 @@ pub struct BgConstants {
     /// By tavern tier, from 1.
     pub shop_units: Vec<i32>,
     pub backrow_slots: Vec<usize>,
+    /// The Units the backrow takes at a time.
+    pub backrow_units: usize,
     pub pool_copies: Vec<i32>,
     /// To reach tiers 2 to the top.
     pub tier_cost: Vec<i32>,
@@ -724,6 +737,7 @@ pub fn bg_constants() -> BgConstants {
         tier_max: BG_TIER_MAX,
         shop_units: BG_SHOP_UNITS.to_vec(),
         backrow_slots: BG_BACKROW_SLOTS.to_vec(),
+        backrow_units: BG_BACKROW_UNITS,
         pool_copies: BG_POOL_COPIES.to_vec(),
         tier_cost: BG_TIER_COST.to_vec(),
         unit_price: BG_UNIT_PRICE,

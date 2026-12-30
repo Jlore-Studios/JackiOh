@@ -2,9 +2,9 @@
 //! R2657000, R767000, R5113000). Quickdraw (`StaticFlags.quickdraw`): it starts in the opening hand.
 //! Immutable, so nothing tunes it and its numbers are printed constants here (R386); Untributable (R1220).
 //! Can't Defend keeps it out of Defense Position. Activate, once a turn (R9131015): `gain_market_credits`
-//! of 20 (Radiant 40; 15 and 30 in `script_before_9686`) for its controller and 10 for the opponent, the
-//! first gain opening the Marketplace. Death: each gains 10000, on both faces. `script_before_9131` keeps the
-//! three modes and the Death's 100 (200).
+//! of 16 (Radiant 32) for its controller and 8 for the opponent, the first gain opening the Marketplace. Death:
+//! each gains 100 (Radiant 200). `script_before_10232` keeps 20 (40), 10 and 10000 on both faces,
+//! `script_before_9686` its 15 (30), and `script_before_9131` the three modes and the Death's 100 (200).
 
 use jackioh_engine::effects::gain_market_credits;
 use jackioh_engine::prelude::*;
@@ -12,12 +12,17 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "stinkyscape-116";
 
 const CREDITS: &str = "credits";
-const OWN_CREDITS: i32 = 20;
-const RADIANT_OWN_CREDITS: i32 = 40;
+const OWN_CREDITS: i32 = 16;
+const RADIANT_OWN_CREDITS: i32 = 32;
+const OPPONENT_CREDITS: i32 = 8;
+const DEATH_CREDITS: i32 = 100;
+const RADIANT_DEATH_CREDITS: i32 = 200;
+const OWN_CREDITS_BEFORE_10232: i32 = 20;
+const RADIANT_OWN_CREDITS_BEFORE_10232: i32 = 40;
+const OPPONENT_CREDITS_BEFORE_10232: i32 = 10;
+const DEATH_CREDITS_BEFORE_10232: i32 = 10_000;
 const OWN_CREDITS_BEFORE_9686: i32 = 15;
 const RADIANT_OWN_CREDITS_BEFORE_9686: i32 = 30;
-const OPPONENT_CREDITS: i32 = 10;
-const DEATH_CREDITS: i32 = 10_000;
 const CREDIT_MODES: [(&str, i32); 3] = [("5 Credits", 5), ("10 Credits", 10), ("15 Credits", 15)];
 const OPPONENT_SHORTFALL: i32 = 5;
 const DEATH_CREDITS_BEFORE_9131: i32 = 100;
@@ -30,17 +35,17 @@ fn both_gain(own: i32, theirs: i32) -> Vec<Effect> {
     ]
 }
 
-fn credits(own: i32) -> ActivationDecl {
+fn credits(own: i32, theirs: i32) -> ActivationDecl {
     ActivationDecl {
         id: CREDITS.to_string(),
-        label: format!("Give your opponent {OPPONENT_CREDITS} Credits and gain {own}"),
+        label: format!("Give your opponent {theirs} Credits and gain {own}"),
         uses: ActivationUses::Count(1),
         cost: None,
         targets: vec![],
         modes: vec![],
         can_activate: None,
         has: None,
-        run: hook(move |_ctx| both_gain(own, OPPONENT_CREDITS)),
+        run: hook(move |_ctx| both_gain(own, theirs)),
     }
 }
 
@@ -90,16 +95,25 @@ fn face(activation: ActivationDecl, on_death: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(credits(OWN_CREDITS), DEATH_CREDITS),
-        radiant: face(credits(RADIANT_OWN_CREDITS), DEATH_CREDITS),
+        base: face(credits(OWN_CREDITS, OPPONENT_CREDITS), DEATH_CREDITS),
+        radiant: face(credits(RADIANT_OWN_CREDITS, OPPONENT_CREDITS), RADIANT_DEATH_CREDITS),
     }
 }
 
-pub fn script_before_9686() -> CardScripts {
+fn faces_before_10232(own: i32, radiant_own: i32) -> CardScripts {
+    let kept = |own| face(credits(own, OPPONENT_CREDITS_BEFORE_10232), DEATH_CREDITS_BEFORE_10232);
     CardScripts {
-        base: face(credits(OWN_CREDITS_BEFORE_9686), DEATH_CREDITS),
-        radiant: face(credits(RADIANT_OWN_CREDITS_BEFORE_9686), DEATH_CREDITS),
+        base: kept(own),
+        radiant: kept(radiant_own),
     }
+}
+
+pub fn script_before_10232() -> CardScripts {
+    faces_before_10232(OWN_CREDITS_BEFORE_10232, RADIANT_OWN_CREDITS_BEFORE_10232)
+}
+
+pub fn script_before_9686() -> CardScripts {
+    faces_before_10232(OWN_CREDITS_BEFORE_9686, RADIANT_OWN_CREDITS_BEFORE_9686)
 }
 
 pub fn script_before_9131() -> CardScripts {
@@ -120,7 +134,7 @@ mod tests {
     use jackioh_engine::effects::{destroy, summon};
     use crate::testing::*;
 
-    use super::{CREDITS, ID, script, script_before_9131, script_before_9686};
+    use super::{CREDITS, ID, script, script_before_10232, script_before_9131, script_before_9686};
 
     const TURTINATOR: &str = "classic-021"; // Turtinator: Tribute another Unit; deal damage equal to its attack.
 
@@ -154,8 +168,8 @@ mod tests {
         assert_eq!(base.def_id, ID, "in the unit zone of its lane");
         assert!(s.backrow(P1, 2).is_none());
         let stats = s.stats(&base);
-        assert_eq!((stats.attack, stats.health), (0, 20));
-        assert_eq!(stats.armor, 15);
+        assert_eq!((stats.attack, stats.health), (0, 10));
+        assert_eq!(stats.armor, 10);
         assert!(
             !has_keyword(&stats.keywords, KeywordKind::Animated),
             "no Animated on the base face"
@@ -183,7 +197,7 @@ mod tests {
             }));
             s.play(ARG_ARG, json!({ "zone": 3 }));
             let base = s.unit_at(P1, 2);
-            let health = if radiant { 40 } else { 20 };
+            let health = if radiant { 20 } else { 10 };
             s.expect_stats(&base, json!({ "attack": 0, "health": health }));
             assert!(!has_keyword(&s.stats(&base).keywords, KeywordKind::Taunt), "radiant {radiant}");
             let vanilla = s.unit_at(P1, 4);
@@ -224,25 +238,26 @@ mod tests {
         let base = s.unit_at(P1, 1);
         assert_eq!(base.def_id, ID);
         s.expect_refused(|s| s.play(TRUE_STRIKE, json!({ "targets": pick::instance(&base) })));
-        s.expect_stats(&base, json!({ "health": 20 }));
+        s.expect_stats(&base, json!({ "health": 10 }));
     }
 
     #[test]
-    fn r9131015_its_activate_gives_you_20_and_radiant_40_and_your_opponent_10_once_a_turn() {
-        gives(20, 40);
-        crate::under_kept(ID, script_before_9686(), || gives(15, 30));
+    fn r9131015_its_activate_gives_you_16_and_radiant_32_and_your_opponent_8_once_a_turn() {
+        gives(16, 32, 8);
+        crate::under_kept(ID, script_before_10232(), || gives(20, 40, 10));
+        crate::under_kept(ID, script_before_9686(), || gives(15, 30, 10));
     }
 
-    fn gives(base: i32, radiant: i32) {
+    fn gives(base: i32, radiant: i32, theirs: i32) {
         for (radiant, own) in [(false, base), (true, radiant)] {
             let mut s = landed(radiant, json!({}));
             activate(&mut s);
-            assert_eq!(credits(&s), (own, 10), "radiant {radiant}");
+            assert_eq!(credits(&s), (own, theirs), "radiant {radiant}");
             assert!(s.view(P1).marketplace.is_some(), "the first gain opens the Marketplace");
             s.expect_refused(|s| s.activate(ID, json!({ "ability": CREDITS })));
             s.end_turn().end_turn();
             activate(&mut s);
-            assert_eq!(credits(&s), (2 * own, 20), "radiant {radiant}");
+            assert_eq!(credits(&s), (2 * own, 2 * theirs), "radiant {radiant}");
         }
     }
 
@@ -301,8 +316,11 @@ mod tests {
     }
 
     #[test]
-    fn r9131015_its_death_gives_both_10000_on_both_faces() {
-        assert_eq!([false, true].map(death_credits), [(10_000, 10_000); 2]);
+    fn r9131015_its_death_gives_both_100_and_radiant_200() {
+        assert_eq!([false, true].map(death_credits), [(100, 100), (200, 200)]);
+        crate::under_kept(ID, script_before_10232(), || {
+            assert_eq!([false, true].map(death_credits), [(10_000, 10_000); 2]);
+        });
     }
 
     #[test]
@@ -341,10 +359,10 @@ mod tests {
     }
 
     #[test]
-    fn radiant_has_armor_15() {
+    fn radiant_has_armor_20() {
         let s = landed(true, json!({}));
         let base = s.unit_at(P1, 2);
         let stats = s.stats(&base);
-        assert_eq!((stats.attack, stats.health, stats.armor), (0, 40, 15));
+        assert_eq!((stats.attack, stats.health, stats.armor), (0, 20, 20));
     }
 }

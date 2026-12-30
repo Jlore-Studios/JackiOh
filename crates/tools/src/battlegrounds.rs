@@ -2,6 +2,8 @@
 //! [--deal] [--lean N] [--gift unit|spell|backrow] [--weigh N] [--raw FILE] [--from N] [--save FILE]`
 //! (docs/battlegrounds.md BG11): whole lobbies of bots (`bg_bot_step`), how each strength, hero, tribe, augment, Unit and backrow card places (`tables`), which cards
 //! and comps are out of line (`comps`, #9955), and what misses the balance pass's targets (`targets`, #9264).
+//! The report also names the content no shop offered and, of what was offered, nothing bought (`tables`
+//! coverage, #10256): report-only lines, never faults, and a short run names much content by luck alone.
 //! `battlegrounds add FILE…` reports several `--save`d runs as one (`saved`), and `battlegrounds daily DAYS --out DIR`
 //! what the days of games the workflow keeps say together (`daily`, #9956).
 //!
@@ -27,12 +29,13 @@
 //! cargo jackioh battlegrounds add a.jsonl b.jsonl
 //! ```
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
 use anyhow::{Context, bail};
 use jackioh_engine::rng::Rng;
+use jackioh_engine::wire::{PlayerId, Winner};
 use jackioh_run::battlegrounds::combat::CombatEnd;
 use jackioh_run::battlegrounds::{
     BgAction, BgAugmentCategory, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgOffer, BgPhase, BgSeat,
@@ -58,7 +61,7 @@ use comps::Stood;
 use daily::{DailyArgs, daily};
 use saved::{Played, join, lines, read, rules};
 use springs::{Springs, note_springs};
-use tables::{STEP_SECONDS, print, report, step_seconds};
+use tables::{BEHIND_FROM, STEP_SECONDS, print, report, step_seconds};
 use weigh::{Weighed, weigh};
 
 /// Far more steps than a lobby of eight takes to end: past it a bot is stuck.
@@ -252,6 +255,8 @@ struct Finish {
     swaps: usize,
     /// Its last warband: each Unit's name, whether it is Radiant, and the Attack and Health it had gained.
     units: Vec<(String, bool, i32)>,
+    /// How many of those stood in the backrow (R9948000).
+    behind: usize,
     /// The backrow of that warband.
     backrow: Vec<String>,
     /// The tribe it leaned to, whatever it ended with.
@@ -274,6 +279,9 @@ struct Finish {
 struct RoundNote {
     fights: usize,
     ties: usize,
+    /// The fights won from tavern Tier `BEHIND_FROM` on, and those of them whose winner had a Unit in its backrow.
+    won_late: usize,
+    won_behind: usize,
     /// Fights with no attack in them.
     silent: usize,
     /// The steps of its longest fight, which its time is made of.
@@ -308,6 +316,12 @@ pub(crate) struct Game {
     /// spells and backrow cards dealt (#10255).
     #[serde(default)]
     pub(crate) forced: Vec<String>,
+    /// The content entry ids the shops, hero offers and augment offers showed this game.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    shown: BTreeSet<String>,
+    /// The content entry ids a seat bought out of a shop this game.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    bought: BTreeSet<String>,
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
@@ -661,8 +675,15 @@ fn give(state: &mut BgState, content: &BgContent, gift: Gift, seed: &str) -> Vec
     state.seats.iter_mut().map(&mut one).collect()
 }
 
+/// The Units of both rows.
+fn fielded_of<'a>(content: &'a BgContent, own: &'a BgSeat) -> impl Iterator<Item = &'a BgCard> {
+    let behind = own.backrow.iter().flatten();
+    let behind = behind.filter(|card| content.units.contains_key(&card.id));
+    own.board.iter().flatten().chain(behind)
+}
+
 /// What the round's fights and the warbands in them say of it.
-fn note_round(state: &BgState, note: &mut RoundNote) {
+fn note_round(state: &BgState, content: &BgContent, note: &mut RoundNote) {
     for fight in &state.fights {
         let result = &fight.result;
         note.fights += 1;
@@ -673,11 +694,22 @@ fn note_round(state: &BgState, note: &mut RoundNote) {
         note.all_steps += steps;
         note.hurried += usize::from(step_seconds(steps) < STEP_SECONDS);
         note.damage += fight.damage;
+        let won = [
+            (Winner::P1, fight.pair.a, PlayerId::P1),
+            (Winner::P2, fight.pair.b, PlayerId::P2),
+        ];
+        for (_, seat, side) in won.into_iter().filter(|(winner, ..)| *winner == result.winner) {
+            if state.seats[seat].tier >= BEHIND_FROM {
+                note.won_late += 1;
+                let units = &fight.input.side(side).units;
+                note.won_behind += usize::from(units.iter().any(|unit| unit.backrow));
+            }
+        }
     }
     for own in state.seats.iter().filter(|own| own.alive()) {
         note.alive += 1;
         note.tiers += own.tier;
-        for unit in own.board.iter().flatten() {
+        for unit in fielded_of(content, own) {
             note.units += 1;
             note.stats += unit.attack + unit.health;
         }
@@ -687,7 +719,7 @@ fn note_round(state: &BgState, note: &mut RoundNote) {
 /// The attacks of a warband's Units and Health, printed and gained.
 fn printed_stats(state: &BgState, content: &BgContent) -> i32 {
     let living = state.seats.iter().filter(|own| own.alive());
-    let units = living.flat_map(|own| own.board.iter().flatten());
+    let units = living.flat_map(|own| fielded_of(content, own));
     units
         .filter_map(|card| Some(content.units.get(&card.id)?.stats(card.radiant)))
         .map(|(attack, health)| attack + health)
@@ -731,6 +763,9 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     let mut shops = Vec::new();
     let mut open = vec![0; args.seats];
     let mut forced: Vec<String> = Vec::new();
+    let mut shown = BTreeSet::new();
+    let mut bought = BTreeSet::new();
+    note_shown(&mut shown, &[], &state);
     let liking = args.lean.unwrap_or(BG_BOT_TASTE_TRIBE);
     while let Some(step) = forced_step(&state, args)
         .or_else(|| args.deal.then(|| dealt_step(&state, &setup.seed)).flatten())
@@ -742,6 +777,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
             }
         })
     {
+        let before: Vec<u32> = state.seats.iter().map(|own| own.next_uid).collect();
         if let BgStep::Act { seat, action } = &step {
             count(&mut seats[*seat], content, &state, *seat, action);
             match action {
@@ -751,6 +787,9 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
                 }
                 _ => {}
             }
+            if let Some(id) = bought_id(&state, *seat, action) {
+                bought.insert(id);
+            }
         }
         let entry = BgEntry {
             salt: steps.len().to_string(),
@@ -758,6 +797,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         };
         state = bg_step(&state, content, &entry)
             .map_err(|error| named(format!("round {}, {step:?} refused: {error}", state.round)))?;
+        note_shown(&mut shown, &before, &state);
         if let Some(fault) = offer_fault(&state, content) {
             return Err(named(fault));
         }
@@ -788,7 +828,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
                     stats: printed_stats(&state, content),
                     ..RoundNote::default()
                 };
-                note_round(&state, &mut note);
+                note_round(&state, content, &mut note);
                 rounds.push(note);
                 note_springs(&mut springs, content, &state);
                 for (seat, own) in seats.iter_mut().zip(&state.seats) {
@@ -851,6 +891,10 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     for (at, seat) in seats.iter_mut().enumerate() {
         seat.lean = Some(bg_bot_lean(&state, at));
     }
+    for own in &state.seats {
+        shown.extend(own.hero_offer.iter().cloned());
+        shown.extend(own.seen_augments.iter().cloned());
+    }
     Ok(Game {
         seats,
         rounds,
@@ -861,7 +905,44 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         weighed,
         springs,
         forced,
+        shown,
+        bought,
     })
+}
+
+/// What `after`'s shops show that was dealt this step: a card in a seat's shop whose uid is above
+/// that seat's `next_uid` in `before`. A traded Unit keeps its old uid in the shop, so it is not
+/// noted; neither is anything a gift, a find or an effect put there, which all keep the uids they
+/// had. An empty `before` notes every card, for the lobby's first shops.
+fn note_shown(shown: &mut BTreeSet<String>, before: &[u32], after: &BgState) {
+    for (at, own) in after.seats.iter().enumerate() {
+        let next = before.get(at).copied().unwrap_or(0);
+        let cards = own
+            .shop
+            .units
+            .iter()
+            .chain(own.shop.spell.iter())
+            .chain(own.shop.backrow.iter());
+        for card in cards.filter(|card| card.uid > next) {
+            shown.insert(card.id.clone());
+        }
+    }
+}
+
+/// What `action` buys, looked up in `state` before the step, in the shop's Units too. A gift in the
+/// hand is no shop card, so it is never bought.
+fn bought_id(state: &BgState, at: usize, action: &BgAction) -> Option<String> {
+    let BgAction::Buy { uid } = action else {
+        return None;
+    };
+    let own = state.seats.get(at)?;
+    own.shop
+        .units
+        .iter()
+        .chain(own.shop.spell.iter())
+        .chain(own.shop.backrow.iter())
+        .find(|card| card.uid == *uid)
+        .map(|card| card.id.clone())
 }
 
 /// What is wrong with an augment offer open in `state`: an option of another tier than the round's, or a guard broken
@@ -920,6 +1001,7 @@ fn finish(seat: &mut Finish, content: &BgContent, own: &BgSeat) {
         }
         let gained = fielded.buffs.map_or(0, |buffs| buffs.attack + buffs.health);
         seat.units.push((unit.name.clone(), fielded.radiant, gained));
+        seat.behind += usize::from(fielded.backrow);
     }
     let named = |def: &str| {
         content
@@ -956,10 +1038,11 @@ fn offer_name(content: &BgContent, id: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::saved::parse;
-    use super::tables::{Report, Row};
+    use super::saved::{join, parse};
+    use super::tables::{Coverage, CoverageKind, Report, Row, coverage_lines};
     use super::targets::{DAILY, LEAN, SEATS_MIN, missed_dealt, missed_own};
     use super::*;
+    use crate::fuzz::COVERAGE_SHOWN;
     use jackioh_run::battlegrounds::{BG_TRIBES, BgAugmentTier};
     use jackioh_run::config::{BG_AUGMENT_OPTIONS, BG_HERO_OPTIONS};
 
@@ -1040,6 +1123,260 @@ mod tests {
             report.unpicked.len() + report.heroes.len() + report.augments.len(),
             16 + 36
         );
+    }
+
+    fn quick(seats: usize, games: u32) -> SimArgs {
+        SimArgs {
+            games,
+            quick: true,
+            ..args(seats)
+        }
+    }
+
+    #[test]
+    fn a_unit_no_shop_offers_is_named() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let id = content
+            .units
+            .iter()
+            .find(|(_, unit)| !unit.token)
+            .map(|(id, _)| id.clone())
+            .expect("a unit");
+        let trial: Value = serde_json::from_str(&format!("{{\"units\": {{\"{id}\": {{\"token\": true}}}}}}"))
+            .expect("a trial");
+        let without = tried(&content, trial).expect("valid content");
+        let played = play_all(&quick(8, 2), &without);
+        let report = report(&quick(8, 2), &content, &played);
+        assert_eq!(report.faults, Vec::<String>::new());
+        let coverage = report.coverage.as_ref().expect("coverage");
+        assert!(
+            coverage.units.never_offered.contains(&id),
+            "{id} is never offered"
+        );
+        assert!(
+            !coverage
+                .units
+                .never_bought
+                .as_ref()
+                .expect("bought kinds name some")
+                .contains(&id),
+            "{id} is named once, not twice"
+        );
+        let json = serde_json::to_value(&report).expect("a report serializes");
+        let never: Vec<String> = serde_json::from_value(json["coverage"]["units"]["neverOffered"].clone())
+            .expect("never offered lists");
+        assert!(never.contains(&id), "{id} is in --json");
+        assert!(
+            coverage_lines(&report.coverage)
+                .iter()
+                .any(|line| line.contains(&id)),
+            "{id} is in the text"
+        );
+    }
+
+    #[test]
+    fn a_backrow_card_and_a_spell_past_the_last_tier_are_never_offered() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let backrow = content.backrow.keys().next().cloned().expect("a backrow card");
+        let spell = content
+            .spells
+            .iter()
+            .find(|(_, spell)| !spell.token)
+            .map(|(id, _)| id.clone())
+            .expect("a spell");
+        let trial: Value = serde_json::from_str(&format!(
+            "{{\"backrow\": {{\"{backrow}\": {{\"tier\": 7}}}}, \
+             \"spells\": {{\"{spell}\": {{\"tier\": 7}}}}}}"
+        ))
+        .expect("a trial");
+        let changed = tried(&content, trial).expect("valid content");
+        let played = play_all(&quick(8, 2), &changed);
+        let report = report(&quick(8, 2), &content, &played);
+        assert_eq!(report.faults, Vec::<String>::new());
+        let coverage = report.coverage.as_ref().expect("coverage");
+        assert!(
+            coverage.backrow.never_offered.contains(&backrow),
+            "{backrow} is never offered"
+        );
+        assert!(
+            coverage.spells.never_offered.contains(&spell),
+            "{spell} is never offered"
+        );
+    }
+
+    #[test]
+    fn a_traded_or_given_unit_is_not_an_offer() {
+        use jackioh_run::battlegrounds::{BgCard, BgSeat, BgShop, BgState};
+        use std::collections::BTreeSet;
+        let seat = |next_uid: u32, units: Vec<BgCard>| BgSeat {
+            next_uid,
+            shop: BgShop {
+                units,
+                ..BgShop::default()
+            },
+            ..BgSeat::default()
+        };
+        let old = BgCard {
+            uid: 5,
+            id: "bg-old".into(),
+            ..BgCard::default()
+        };
+        let new = BgCard {
+            uid: 7,
+            id: "bg-new".into(),
+            ..BgCard::default()
+        };
+        let after = BgState {
+            seats: vec![seat(7, vec![old.clone(), new.clone()])],
+            ..BgState::default()
+        };
+        let mut shown = BTreeSet::new();
+        note_shown(&mut shown, &[6], &after);
+        assert_eq!(shown, BTreeSet::from(["bg-new".to_string()]));
+        let mut all = BTreeSet::new();
+        note_shown(&mut all, &[], &after);
+        assert_eq!(all, BTreeSet::from(["bg-old".to_string(), "bg-new".to_string()]));
+        assert_eq!(
+            bought_id(&after, 0, &BgAction::Buy { uid: 7 }),
+            Some("bg-new".to_string())
+        );
+        assert_eq!(bought_id(&after, 0, &BgAction::Buy { uid: 999 }), None);
+        assert_eq!(
+            bought_id(&after, 0, &BgAction::PickAugment { id: "bg-new".into() }),
+            None
+        );
+    }
+
+    #[test]
+    fn coverage_counts_add_up() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let report = told(&quick(8, 2), &content);
+        assert_eq!(report.faults, Vec::<String>::new());
+        let coverage = report.coverage.as_ref().expect("coverage");
+        let pools = [
+            (
+                &coverage.units,
+                content.units.values().filter(|unit| !unit.token).count(),
+            ),
+            (&coverage.heroes, content.heroes.len()),
+            (&coverage.augments, content.augments.len()),
+            (&coverage.backrow, content.backrow.len()),
+            (
+                &coverage.spells,
+                content.spells.values().filter(|spell| !spell.token).count(),
+            ),
+        ];
+        for (kind, pool) in &pools {
+            assert_eq!(kind.pool, *pool);
+            assert_eq!(kind.offered + kind.never_offered.len(), kind.pool);
+            for bought in kind.never_bought.iter().flatten() {
+                assert!(!kind.never_offered.contains(bought), "{bought} was offered");
+            }
+        }
+        assert!(
+            coverage.heroes.never_bought.is_none() && coverage.augments.never_bought.is_none(),
+            "picked kinds are never bought"
+        );
+        for id in &coverage.units.never_offered {
+            assert!(!content.units[id].token, "{id} is no token");
+        }
+        for id in coverage
+            .units
+            .never_bought
+            .iter()
+            .flatten()
+            .chain(coverage.backrow.never_bought.iter().flatten())
+            .chain(coverage.spells.never_bought.iter().flatten())
+        {
+            let token = content
+                .units
+                .get(id)
+                .map(|unit| unit.token)
+                .or_else(|| content.spells.get(id).map(|spell| spell.token));
+            assert!(!token.unwrap_or(false), "{id} is no token");
+        }
+    }
+
+    #[test]
+    fn coverage_lines_cap_their_ids() {
+        let long: Vec<String> = (0..COVERAGE_SHOWN + 2)
+            .map(|n| format!("bg-test-{n:03}"))
+            .collect();
+        let kind = |never_offered: Vec<String>| CoverageKind {
+            pool: never_offered.len(),
+            offered: 0,
+            never_offered,
+            never_bought: Some(Vec::new()),
+        };
+        let coverage = Some(Coverage {
+            units: kind(long.clone()),
+            heroes: kind(Vec::new()),
+            augments: CoverageKind {
+                pool: 0,
+                offered: 0,
+                never_offered: Vec::new(),
+                never_bought: None,
+            },
+            backrow: kind(Vec::new()),
+            spells: kind(Vec::new()),
+        });
+        let lines = coverage_lines(&coverage);
+        let units = lines
+            .iter()
+            .find(|line| line.contains("Units never offered"))
+            .expect("a units line");
+        assert!(
+            units.ends_with(&format!("(+{} more)", long.len() - COVERAGE_SHOWN)),
+            "{units}"
+        );
+        assert!(
+            units.contains(&long[0]) && !units.contains(&long[COVERAGE_SHOWN]),
+            "{units}"
+        );
+        assert!(
+            lines.iter().any(|line| line.ends_with("never offered: none")),
+            "an empty list says none"
+        );
+        assert_eq!(coverage_lines(&None), Vec::<String>::new());
+        let json = serde_json::to_value(&coverage).expect("coverage serializes");
+        assert_eq!(
+            json["units"]["neverOffered"].as_array().expect("a list").len(),
+            long.len(),
+            "the JSON list is whole"
+        );
+    }
+
+    #[test]
+    fn games_saved_before_coverage_report_none() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let text = lines(
+            &quick(8, 2),
+            &content,
+            String::new(),
+            &play_all(&quick(8, 2), &content),
+        )
+        .expect("they serialize");
+        let stripped: String = text
+            .lines()
+            .map(|line| {
+                let mut value: Value = serde_json::from_str(line).expect("JSON");
+                if let Some(game) = value.get_mut("Ok").and_then(Value::as_object_mut) {
+                    game.remove("shown");
+                    game.remove("bought");
+                }
+                serde_json::to_string(&value).expect("a line")
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let saved = parse("stripped", stripped.as_bytes()).expect("they still parse");
+        let (played_as, on, played) = join(vec![saved]).expect("they add");
+        let report = report(&played_as, &on, &played);
+        assert!(report.coverage.is_none());
     }
 
     #[test]

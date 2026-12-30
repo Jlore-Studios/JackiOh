@@ -336,6 +336,11 @@ pub struct AiSearch {
     /// Infinite Assault fuzz games emitted 375, the Drone loop the sweep timed out on 2,002), so shipped
     /// decks search as before (#4595).
     pub free_events: i32,
+    /// R9665002: a simulated step pays one more node per this many cards it cast or played past `free_casts`:
+    /// about what each costs the clock beside an ordinary step.
+    pub casts_per_node: i32,
+    /// R9665002: the cards a step casts or plays free, its own among them, so an ordinary step pays its one node.
+    pub free_casts: i32,
     /// R8127000: cards whose Discovers each draw from the whole catalog (an empty query: every registered
     /// definition, sorted and shuffled), each one a step's worth of `reduce` several times over: FvH #34
     /// Half-True Craft a Card. A fused card holding one counts as it (R77).
@@ -532,6 +537,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5679003: 100 until #5679.
     events_per_node: 4,
     free_events: 1_000,
+    casts_per_node: 2,
+    free_casts: 5,
     // R8127000: unscreened, as R5224002's listing: only a listed card's Discovers and its recasts are
     // re-priced; heavy_steps.rs's r8127000_ tests settle it. A step that opens one took 0.32 to 0.37 ms on
     // the builder's runner against 0.045 ms for an ordinary play: about eight steps, so seven more nodes.
@@ -2008,7 +2015,7 @@ pub const AI_HAND_PER_COST: f64 = 0.3;
 pub const AI_TRACE_COST_COMMON: f64 = 1.5;
 pub const AI_TRACE_COST_RARE: f64 = 2.0;
 pub const AI_TRACE_COST_EPIC: f64 = 2.5;
-pub const AI_TRACE_COST_LEGENDARY: f64 = 3.0;
+pub const AI_TRACE_COST_LEGENDARY: f64 = 3.5;
 pub const AI_TRACE_COST_MYTHIC: f64 = 4.5;
 
 /// R7993000: a held Trace's price by rarity, never computed per node.
@@ -2053,6 +2060,14 @@ pub const AI_DEAL_CARD: &str = "vainglorious-190";
 /// R9131020: M #26 Alternate Fate, traded away beside the seat's own Field Spell or Field Trap, or while its
 /// opponent shows none (`evaluate::dead_in_hand`).
 pub const AI_TRADED_BY_FIELD_CARDS: [&str; 1] = ["meditative-026"];
+
+/// R10232011: VG #1 Cataclysm Black, a board clear that discards the hand, traded away unless the seat wants it
+/// cast (`evaluate::dead_in_hand`).
+pub const AI_TRADED_CLEARS: [&str; 1] = ["vainglorious-001"];
+/// R10232011: the other Cast on Discard cards in hand that make such a clear worth its discard.
+pub const AI_TRADED_CLEAR_DISCARD_CASTS: usize = 3;
+/// R10232011: the most other cards in hand its discard is no loss of.
+pub const AI_TRADED_CLEAR_SMALL_HAND: usize = 1;
 
 /// R9127000: the held effects no probe prices, so each firing counts the flat one: both players hold them,
 /// and a price for each side would no longer cancel out (R9020000).
