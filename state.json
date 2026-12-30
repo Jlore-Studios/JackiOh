@@ -9392,9 +9392,11 @@
     "10303": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T04:05:06Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T04:39:36Z",
         "family": "muse",
@@ -9404,6 +9406,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fight board shows what the hero power has left, as the shop does\"} -->\n- The fight strip's hero power now reads exactly like the shop's: same uses/rounds-left badge, same unusable state, same inspect text, and taps still only inspect.\n- What changed:\n- - [FightStrip.tsx](/home/runner/work/_temp/work/item-10298/apps/web/src/battlegrounds/fight/FightStrip.tsx) passes `showing={ownPowerShowing(view) ?? undefined}` to its `HeroPowerIcon` and renders the shop's exact `bg-power__left` child (`\"{count} left\"` / `\"Next round\"` / `\"Round {round}\"`). No `o\u2026\n- - [bgIcons.tsx](/home/runner/work/_temp/work/item-10298/apps/web/src/battlegrounds/bgIcons.tsx) renders `{children}` in `HeroPowerIcon`'s inspect-only span branch, where the fight strip's badge was silently dropped (the shop's button branch already rendered it).\n- - [icons.css](/home/runner/work/_temp/work/item-10298/apps/web/src/battlegrounds/icons.css) gives `.bg-powericon` `position: relative` so the absolutely positioned badge hangs off the icon's rim as in the shop.\n- - New [FightStrip.test.tsx](/home/runner/work/_temp/work/item-10298/apps/web/src/battlegrounds/fight/FightStrip.test.tsx): a spent Zephrys (`powerUses: 3`, refusal sentence) asserts `data-state=\"unusable\"`, badge text `\"0 left\"`, focus opening a preview naming the refusal and `\"0 uses left\"`, and c\u2026\n- How I checked it: the new test passes (1/1); existing [bgIcons.test.tsx](/home/runner/work/_temp/work/item-10298/apps/web/src/battlegrounds/bgIcons.test.tsx) and [screens.test.tsx](/home/runner/work/_temp/work/item-10298/apps/web/src/battlegrounds/screens.test.tsx) pass (109/109); `tsc` passes; esl\u2026\n- Decisions the issue left open: reused `ownPowerShowing(view)` and the shop's exact child markup and class rather than a fight-specific derivation or label, because one power must read one way everywhere; added `useLocale()` to `FightStrip` (the shop's `HeroSeat` subscribes, and without it the badge\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10298 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10298/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: retrying meta model stream in 1000ms (attempt 2/10): connection failed"
       },
+      "interruptions": 0,
       "issue": 10298,
       "kind": "review",
       "live": "reviewing",
