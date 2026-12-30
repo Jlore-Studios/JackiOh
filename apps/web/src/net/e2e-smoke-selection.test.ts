@@ -263,6 +263,17 @@ describe("e2e-smoke-selection", () => {
     }
   });
 
+  it("#10339 a change to the animation runner alone plays spec 31", () => {
+    const spec = "31-counter-opponent-turn.cy.ts";
+    const map = script.readSpecMap(E2E).e2e;
+    const world = script.readWorld(E2E, []);
+    for (const path of ["apps/web/src/game/animations.ts", "apps/web/src/game/causes.ts"]) {
+      const mapped = script.mappedSpecs(map, [path]);
+      expect(mapped.get(spec), path).toEqual([path]);
+      expect(script.smokeSelection(every, [], [], 4, world, [], mapped).added, path).toContain(spec);
+    }
+  });
+
   /** SMOKE and `specs`, with `core-077` changed; `sources` are the made-up specs' own, and `dealing-deck` holds the card. */
   function tiers(specs: string[], sources: Record<string, string>, mapped: string[], edited: string[] = [], count = 4): Selection {
     const world: World = { sources, decks: { "dealing-deck": ["core-077"] }, names: {} };
