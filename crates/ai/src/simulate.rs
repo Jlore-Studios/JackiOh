@@ -2371,6 +2371,7 @@ mod tests {
             given_luck_cancelled: LeftOut(PROBED),
             rank: LeftOut(PROBED),
             rank_shift: LeftOut(PROBED),
+            two_man: Signed,
         );
         let side = judged!(PlayerState =>
             hero: Signed,
