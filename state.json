@@ -11898,15 +11898,6 @@
       "failures": 0,
       "feedback_since": "2026-12-30T13:25:58Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-30T14:57:43Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nRevision for the cross-review is finished: 5 findings fixed, README conflict resolved, same-class errors swept and fixed, all checks green.\nLeft: nothing. Dead end: running src/i18n vitest beside a release build gives 5 s timeouts; it passes on an idle machine.\n## Log\nExport 22/22, translations clean, i18n 218, other web 652, Cypress 70, scans and spec/patches/catalog/comments checks pass.\n- pass 2: added e2e/support/french.ts to spec-map.json for both component specs (only red check); running web tests + export\n",
-        "provider": "claude-1",
-        "reason": "`claude-1` stops mid-call: 5-hour usage is 40%, at or over its 40% cap outside its hours; it resets at 2026-12-30T18:10:00Z",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 9673,
       "kind": "review",
