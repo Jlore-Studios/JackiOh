@@ -100,6 +100,8 @@ describe("R10443000 an empty shop hand keeps its place", () => {
     expect(base?.decls.get("pointer-events")).toBe("none");
     // Beside the hero the row is as wide as what it holds, so the outline states a card's width itself.
     expect(base?.decls.get("width")).toBe("var(--card)");
+    // Like the last card, it never shrinks; the heard line after it is the row's `:last-child`.
+    expect(base?.decls.get("flex-shrink")).toBe("0");
     // The sizing the outline shares with cards: `--card` off the row's height, upright and beside
     // the hero. The outline is no `.bg-heard`, so these rules dress it.
     const sized = handRules().filter(
@@ -119,6 +121,9 @@ describe("R10443000 an empty shop hand keeps its place", () => {
     const hooked = shopRules().filter((rule) => rule.selectors.includes('.bg-shop[data-hand="empty"]'));
     expect(hooked.length).toBeGreaterThanOrEqual(2);
     for (const rule of hooked) expect(rule.media ?? "", rule.selectors.join(", ")).toContain("orientation: landscape");
+    // A phone on its side: no rule is kept for a hand that holds a card, so the columns stay too.
+    const held = shopRules().filter((rule) => rule.selectors.some((it) => it.startsWith(".bg-shop") && it.includes(':not([data-hand="empty"])')));
+    expect(held.map((rule) => rule.selectors)).toEqual([]);
     // Reduced motion changes nothing about the grid.
     setFxSettings({ motion: "reduce" });
     openEmpty();

@@ -1,6 +1,6 @@
 // R10443000: an empty shop hand keeps its place with one card-sized dashed "Hand empty" outline,
-// so selling or playing the last hand card moves no other shop row. On a phone upright and on a
-// desktop the outline measures what a hand card does, and the tavern, the hero and the hand keep
+// so selling or playing the last hand card moves no other shop row. On a phone, upright and on its
+// side, and on a desktop the outline measures what a hand card does, and the tavern, the hero and the hand keep
 // their boxes as the last card leaves and comes back.
 // Run: pnpm --dir e2e test:component --spec cypress/component/battlegrounds-hand-empty.cy.tsx
 
@@ -48,17 +48,30 @@ function expectSameLayout(when: string, before: Layout, after: Layout): void {
 const OUTLINE = ts(bgTestid.handEmpty);
 const CARD_PLACE = ".bg-hand > li:not(.bg-heard, .bg-hand-empty)";
 
+const HERO = "bg-hero-gary";
+/** Marks beside the hero's power, which leave the hand the least width on a phone on its side. */
+const AUGMENTS = ["bg-aug-midlane-menace", "bg-aug-extra-shelf", "bg-aug-rainy-day-jar"];
+
+/** The viewer's shop as a real game draws it: a hero, so its power is drawn, and `augments` beside it. */
+function seatedShop(hand: ReturnType<typeof card>[], augments: string[]): ReturnType<typeof shopView> {
+  const view = shopView({ hand, augments });
+  return { ...view, seats: view.seats.map((seat) => (seat.seat === view.seat ? { ...seat, hero: HERO } : seat)) };
+}
+
 /** Empty, then one card, then empty again: one layout throughout. */
-function expectHandKeepsItsPlace(width: number, height: number): void {
+function expectHandKeepsItsPlace(width: number, height: number, augments: string[] = []): void {
   cy.viewport(width, height);
   const wanted = card("bg-spikey-steven");
-  const empty = shopView({ hand: [] });
+  const empty = seatedShop([], augments);
   const store: TestStore = testStore(empty);
   cy.mount(
     <BattlegroundsContext.Provider value={store}>
       <BattlegroundsScreen />
     </BattlegroundsContext.Provider>,
   );
+
+  cy.get(ts(bgTestid.power)).should("be.visible");
+  cy.get(".bg-marks > li").should("have.length", augments.length);
 
   // Empty: one visible outline in the hand row, worded as the duel's (R504).
   cy.get(OUTLINE).should("be.visible").and("contain.text", "Hand empty");
@@ -70,7 +83,7 @@ function expectHandKeepsItsPlace(width: number, height: number): void {
 
   // A card arrives: the outline goes, and the card stands where it was.
   cy.then(() => {
-    store.set({ view: shopView({ hand: [wanted] }) });
+    store.set({ view: seatedShop([wanted], augments) });
   });
   cy.get(OUTLINE).should("not.exist");
   cy.get(ts(bgTestid.card(wanted.uid))).should("be.visible");
@@ -106,4 +119,16 @@ describe("R10443000 the empty shop hand keeps its place", () => {
   it("R10443000 beside the hero on a desktop the outline is as wide as a card, and the hero stands still", () => {
     expectHandKeepsItsPlace(1920, 1080);
   });
+
+  // The shop's columns share the width here, and each mark takes from the hand's.
+  for (const [width, height] of [
+    [568, 320],
+    [667, 375],
+  ] as const) {
+    for (const held of [0, 1, AUGMENTS.length]) {
+      it(`R10443000 on a phone on its side (${String(width)}x${String(height)}) with ${String(held)} augments the hero and the hand stand still`, () => {
+        expectHandKeepsItsPlace(width, height, AUGMENTS.slice(0, held));
+      });
+    }
+  }
 });
