@@ -684,6 +684,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("infiniteassault-235", NO_RANKING),
     ("infiniteassault-235-1", NO_RANKING),
     ("infiniteassault-238", NO_RANKING),
+    ("jlorejlards-038", NO_RANKING),
     ("meditative-007", NO_RANKING),
     ("meditative-038", NO_RANKING),
     ("meditative-041", NO_RANKING),
