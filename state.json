@@ -7763,6 +7763,11 @@
         "tier": "medium",
         "why": "Not engine rules, crates/ai, cross-crate design, migration, or ~40 files: one bot heuristic in crates/run plus its tests."
       },
+      "escalated": {
+        "at": "2026-12-30T09:19:41Z",
+        "consult": true,
+        "why": "`claude-1` (claude, opus) rejected it: `crates/run/src/battlegrounds/bot.rs:468`: The new spell and hero-power legs price the play on the board as it stands before the sale, with the Unit about to be ; CI still failed after 1 fix(es); CI still failed after 2 fix(es)"
+      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7782,10 +7787,6 @@
       "owner_since": "2026-12-30T08:24:06Z",
       "owner_why": "handed off from `claude-7`: `claude-7` 5-hour usage is 75%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-30T10:30:00Z; it can start again only in 2h 06m, more than the 20 minutes an item waits for its owner",
       "pending_request": false,
-      "planned_at": "2026-12-29T21:18:50Z",
-      "planned_by": "`muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
-      "planned_by_id": "muse-2",
-      "planned_tier": "medium",
       "pr": 10267,
       "provider": "muse-2",
       "question": "",
@@ -7796,12 +7797,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T20:08:01Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-1` (claude, opus) rejected it: `crates/run/src/battlegrounds/bot.rs:468`: The new spell and hero-power legs price the play on the board as it stands before the sale, with the Unit about to be ",
-        "CI still failed after 1 fix(es)",
-        "CI still failed after 2 fix(es)"
-      ],
-      "strikes": 3,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
