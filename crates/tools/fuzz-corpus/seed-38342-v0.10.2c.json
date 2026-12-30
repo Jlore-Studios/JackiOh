@@ -1,0 +1,112 @@
+{
+  "seed": 38342,
+  "catalogVersion": "v0.10.2c",
+  "decks": [
+    [
+      "felinorsvshumans-046",
+      "felinorsvshumans-100",
+      "felinorsvshumans-109",
+      "vainglorious-147",
+      "classic-074",
+      "infiniteassault-149",
+      "classic-024",
+      "traininggrounds-017",
+      "puzzlebox-028",
+      "stinkyscapeplus-031",
+      "infiniteassault-159",
+      "infiniteassault-106",
+      "classicplus-033",
+      "core-034",
+      "classicplus-019",
+      "stinkyscapeplus-106",
+      "classicplus-034",
+      "infiniteassault-202",
+      "meditative-045",
+      "vainglorious-136",
+      "infiniteassault-099",
+      "classic-042",
+      "vainglorious-220",
+      "vainglorious-166",
+      "vainglorious-021"
+    ],
+    [
+      "stinkyscapeplus-099",
+      "infiniteassault-167",
+      "meditative-075",
+      "meditativeplus-006",
+      "stinkyscapeplus-095",
+      "felinorsvshumans-090",
+      "vainglorious-197",
+      "stinkyscape-115",
+      "felinorsvshumans-086",
+      "meditative-043",
+      "traininggrounds-051",
+      "vainglorious-111",
+      "stinkyscape-169",
+      "stinkyscapeplus-110",
+      "vaingloriousplus-017",
+      "meditative-098",
+      "traininggrounds-014",
+      "infiniteassault-085",
+      "stinkyscape-067",
+      "infiniteassault-057",
+      "felinorsvshumans-131",
+      "classic-084",
+      "infiniteassault-089",
+      "meditative-092",
+      "meditative-099",
+      "infiniteassault-196",
+      "felinorsvshumans-189",
+      "core-052",
+      "vainglorious-154",
+      "infiniteassault-072"
+    ]
+  ],
+  "start": "glitch-boards",
+  "glitchBoards": [
+    [
+      {
+        "defId": "infiniteassault-080",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-088",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-155",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:stinkyscape-114+stinkyscape-042",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "traininggrounds-022",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-151",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:vaingloriousplus-012+meditative-057",
+        "radiant": true
+      }
+    ]
+  ],
+  "handicaps": {
+    "p2": {
+      "deckSize": 30,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 1,
+      "manaBonus": 1,
+      "manaCap": 6
+    }
+  },
+  "handicapped": true,
+  "endings": false,
+  "found": "Super run 52555704374 (#10244), handicapped wave: Anomaly Found! exiled the Ivory Tower a Dormant Starship stood on and filled all five unit lanes, and the Starship was destroyed for want of room (R446) while Dormant (R1839000). Fixed in the same pull request. By v0.10.2f the cards had changed and this deal plays another game, which passes without the fix too; seed-35-v0.10.2f.json is the one that fails without it."
+}
