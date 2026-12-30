@@ -11193,6 +11193,8 @@
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-30T11:24:50Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "52740903301",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T11:30:44Z",
