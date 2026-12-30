@@ -397,6 +397,13 @@
   }
 }
 
+/* A hovered ware's keywords stand to its right, where the round and its clock are: they begin under those. */
+@media (orientation: landscape) and (min-height: 501px) {
+  body:has(.bg-shop) > .inspect-hover[data-side="right"] .inspect-side {
+    margin-block-start: clamp(6rem, 14dvh, 11rem);
+  }
+}
+
 /* ---- a phone on its side ------------------------------------------------------------------------ */
 
 /* Last in the sheet: it wins over every rule above at equal specificity. */

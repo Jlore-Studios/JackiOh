@@ -113,14 +113,35 @@
   line-height: 1;
 }
 
-/* A tile of a phone has no room for it: the strip shows the Armor there, and the note its number. */
+/* A tile of a phone has no room for it beside the Health: the Armor stands on the portrait there. */
 .bg-standing__plus {
   display: none;
+}
+
+.bg-standing__shield {
+  position: absolute;
+  inset-block-end: -10%;
+  inset-inline-end: -14%;
+  box-sizing: border-box;
+  min-width: 16px;
+  padding: 1px var(--space-1);
+  border: 1px solid var(--pal-ink-200);
+  border-radius: var(--radius-md);
+  background: var(--pal-slate-700);
+  color: var(--pal-white);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-black);
+  line-height: 1;
 }
 
 @media (min-width: 601px) {
   .bg-standing__plus {
     display: inline;
+  }
+
+  .bg-standing__shield {
+    display: none;
   }
 }
 
@@ -194,5 +215,9 @@
 
   .bg-standing__plus {
     display: none;
+  }
+
+  .bg-standing__shield {
+    display: block;
   }
 }

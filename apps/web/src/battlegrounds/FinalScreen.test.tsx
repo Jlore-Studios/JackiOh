@@ -33,6 +33,23 @@ afterEach(() => {
 });
 
 describe("R9261002 the last screen", () => {
+  it.each([
+    [1, 0],
+    [4, 0],
+    [8, 1700],
+  ])("#10318 opens as far down as the viewer's own row reaches, for place %i", (place, down) => {
+    // Each row 300 px high, in a list 700 px high whose top is at 100.
+    const box = (top: number, height: number): DOMRect => new DOMRect(0, top, 300, height);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(place === 4 ? 1200 : 700);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const rows = [...document.querySelectorAll(".bg-placed")];
+      return this.className === "bg-placed" ? box(100 + 300 * rows.indexOf(this), 300) : box(100, 700);
+    });
+    show(seenBy(over, over.seats.findIndex((seat) => seat.place === place)));
+    expect(at(bgTestid.places).scrollTop).toBe(down);
+    vi.restoreAllMocks();
+  });
+
   it.each([1, 5, 8])("lists every place, for the one who took place %i", (place) => {
     const view = seenBy(over, over.seats.findIndex((seat) => seat.place === place));
     show(view);
