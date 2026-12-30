@@ -5,8 +5,11 @@
   display: none;
 }
 
-.zone.pair-seat {
+/* `min-width`: a phone's zone is under twice the 44 px floor `.zone` has there, so two seats at the floor would
+   cover the neighboring lanes. */
+.board .zone.pair-seat {
   flex: 1 1 0;
+  min-width: 0;
   height: 100%;
   border: 0;
   background: none;
