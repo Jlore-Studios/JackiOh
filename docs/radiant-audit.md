@@ -2239,3 +2239,9 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | vaingloriousplus-t-smoke | Smoke | Designer's word (effect half) | Its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | vaingloriousplus-t-false-vacuum | False Vacuum | Designer's word (effect half) | Its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | jlorejlards-009 | Perish Priest | Meets | Stats double 2/2 → 4/4; it Invokes for every friendly Unit, itself included, not only those beside it. |
+| jlorejlards-014 | Market | Meets | Its Buys double and its mana is 3 times; the draw stays 1, so copies of it never draw a deck round and round. |
+| jlorejlards-016 | Careful Investment | Meets | Its mana is 2.5 times; the draw stays 1, as Market's does. |
+| jlorejlards-017 | ISDA Agreement | Meets | It is not exiled, so its 4 Buys come back each time the deck comes round. |
+| jlorejlards-020 | Blackout | Meets | It Locks every draft pile, not one; the draw stays 1, as Market's does. |
+| jlorejlards-026 | Goldoron | Meets | Stats double 3/3 → 6/6; the Gold is Radiant, worth twice as much each time it is drawn. |
+| jlorejlards-027 | Virtual Bank Robbery | Meets | Both cards it gives are Radiant, worth twice as much each time they are drawn. |

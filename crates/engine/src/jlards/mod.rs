@@ -166,6 +166,15 @@ pub fn buys_of(state: &GameState, player: PlayerId) -> i32 {
     side_of(state, player).map_or(0, |side| side.buys)
 }
 
+/// In the shop's order, those that still hold a copy.
+pub fn draft_piles_of(state: &GameState) -> Vec<String> {
+    let piles = state.jlards.iter().flat_map(|jlards| &jlards.piles);
+    piles
+        .filter(|pile| pile.kind == PileKind::Draft && pile.left > 0)
+        .map(|pile| pile.id.clone())
+        .collect()
+}
+
 /// Wherever each is but exile, a stolen Unit included.
 pub fn owned_cards_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let own = &state.players[player];

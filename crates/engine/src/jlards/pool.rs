@@ -45,6 +45,13 @@ pub const VALOR_PILES: &[FixedPile] = &[
 pub const DRAFT_POOL: &[&str] = &[
     // Up to (2).
     "jlorejlards-008", // Novice Acolyte
+    "jlorejlards-016", // Careful Investment
+    "jlorejlards-017", // ISDA Agreement
+    "jlorejlards-018", // Express Shipping
+    "jlorejlards-019", // Miracle Prep
+    "jlorejlards-020", // Blackout
+    "jlorejlards-021", // Simple Refining
+    "jlorejlards-027", // Virtual Bank Robbery
     "core-001",        // Big D-fender
     "core-003",        // Right-house defender
     "core-005",        // Stockpile
@@ -65,6 +72,12 @@ pub const DRAFT_POOL: &[&str] = &[
     "jlorejlards-010", // Prophet Injection
     "jlorejlards-011", // Mythmaker
     "jlorejlards-012", // Pomegranate
+    "jlorejlards-014", // Market
+    "jlorejlards-022", // Advanced Refining
+    "jlorejlards-023", // Daylight Salesman
+    "jlorejlards-024", // Moonlight Salesman
+    "jlorejlards-025", // Day Trader
+    "jlorejlards-026", // Goldoron
     "core-013",        // Jlockeed Shredder-10
     "core-014",        // Jlockeed's Weapons
     "core-016",        // Hit Job
@@ -76,6 +89,7 @@ pub const DRAFT_POOL: &[&str] = &[
     "classic-083",     // Flame Lance
     "classic-086",     // Genn
     // (5) and more.
+    "jlorejlards-015",      // Big Spenda
     "core-049",             // Snom Bunny Mind Control
     "core-054",             // Straaza
     "stinkyscape-012",      // Otherworldly Nightmare
