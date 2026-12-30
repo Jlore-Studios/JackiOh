@@ -75238,20 +75238,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10476": {
-        "at": "2026-12-30T22:29:57Z",
-        "why": "Confirmed on main: Jlards is excluded from FUZZ_POOL (fuzz.rs:931), play_changed_cards has duel/Radiant/Duos/handicap/BG rotations but none for Jlards (fuzz.rs:313-373), play_jlards_wave forces nothing (fuzz.rs:4364), and CorpusRecord has no Jlards replay path (fuzz.rs:4691-4755)."
-      },
-      "10477": {
-        "at": "2026-12-30T22:30:02Z",
-        "why": "Confirmed: perf.rs measures exactly thirteen things with no Jlards entry (perf.rs:223-237), and smoke already excludes Battlegrounds the same way Jlards would be excluded (perf.rs:1741-1752), so the plan adds a daily-only budget at zero per-PR cost."
-      },
-      "10478": {
-        "at": "2026-12-30T22:30:08Z",
-        "why": "Confirmed: start_counts iterates only the five START_KINDS (fuzz.rs:4487-4492) while Jlards games record StartKind::Jlards (fuzz.rs:1386), so a Jlards wave prints five zeroes, and the fix touches summary text and JSON keys only."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-30T00:21:55Z",
       "2026-12-30T03:45:12Z",
@@ -75283,7 +75270,10 @@
       "2026-12-30T20:30:09Z",
       "2026-12-30T20:44:20Z",
       "2026-12-30T22:02:11Z",
-      "2026-12-30T22:02:31Z"
+      "2026-12-30T22:02:31Z",
+      "2026-12-30T22:30:11Z",
+      "2026-12-30T22:30:11Z",
+      "2026-12-30T22:30:11Z"
     ],
     "decided": [
       {
