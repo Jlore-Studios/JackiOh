@@ -8505,24 +8505,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-4",
+        "built_by": "muse-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "52641133014",
-            "tier": "medium"
-          }
-        ],
-        "sha": "e178c6586c89b7be95a7af720da3cd3aa5ed5546",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "8adc8cbc831efa12992ef82c93e9abd5e2642bed",
+        "tiers": {}
       }
     },
     "10272": {
