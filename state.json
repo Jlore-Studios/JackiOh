@@ -71912,7 +71912,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10365": {
+        "at": "2026-12-30T12:18:21Z",
+        "why": "Confirmed the whole-table lobbies_reap inside POST /api/lobbies (crates/server/src/lobby/mod.rs:620-627) while the cap counts only unexpired rows and the hourly sweep already reaps and retracts invites."
+      }
+    },
     "auto_approved": [
       "2026-12-29T09:12:49Z",
       "2026-12-29T09:12:49Z",
