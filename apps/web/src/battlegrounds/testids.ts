@@ -37,6 +37,8 @@ export const bgTestid = {
   standings: "bg-standings",
   standing: (seat: number): string => `bg-standing-${String(seat)}`,
   augments: "bg-augment-pick",
+  augmentsOpen: "bg-augments-open",
+  augmentsClose: "bg-augments-close",
   augment: (id: string): string => `bg-augment-${id}`,
   swap: (id: string): string => `bg-swap-${id}`,
   augmentIcon: (id: string): string => `bg-augment-icon-${id}`,
