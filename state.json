@@ -7051,7 +7051,7 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "52746279407",
       "runs_on": "ubuntu-latest",
       "source": "",
