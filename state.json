@@ -15151,6 +15151,13 @@
     "10476": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T22:53:18Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: every change is in crates/tools (fuzz.rs and two READMEs), with no engine rule, AI, cross-crate design or migration, and only 3 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
