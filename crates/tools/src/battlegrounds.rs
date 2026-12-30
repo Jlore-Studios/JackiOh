@@ -761,9 +761,7 @@ fn play_all(args: &SimArgs, content: &BgContent) -> Played {
         .collect()
 }
 
-/// One quick 8-seat lobby for `perf`'s Battlegrounds measure: game `index` of `seed`, the bots'
-/// own choices, folding only the first as `--quick` does. Returns the steps it played; a refusal
-/// names its seed.
+/// The steps of game `index` of `seed`, a quick 8-seat lobby, for `perf`.
 pub(crate) fn perf_lobby_steps(content: &BgContent, seed: &str, index: u32) -> Result<usize, String> {
     let args = SimArgs {
         seats: BG_SEATS_MAX,
