@@ -38979,18 +38979,12 @@
           10205,
           10200,
           10150,
-          9604,
           9606,
-          9609,
-          9612,
-          9616
+          9609
         ],
         "building": [
-          9604,
           9606,
-          9609,
-          9612,
-          9616
+          9609
         ],
         "ends": "2026-12-30T01:46:01Z",
         "paths": [
@@ -39000,9 +38994,7 @@
           "docs/i18n.md",
           "apps/web/src/net/languageOffer.test.ts",
           "crates/tools/tests/language_data/mod.rs",
-          "apps/web/public/old-browser.js",
           "apps/web/index.html",
-          "apps/web/src/net/old-browser.test.ts",
           "apps/web/src/settings/controls.test.tsx",
           "apps/web/src/static-pages.test.ts"
         ],
