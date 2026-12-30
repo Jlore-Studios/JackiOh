@@ -942,20 +942,21 @@ pub(super) fn power_refusal(content: &BgContent, own: &BgSeat, round: i32) -> Op
     power_refused(power, own.gold, (own.power_uses, own.power_round), round)
 }
 
-/// `power_refusal` for `gold`, `used` being how often the power was used and the first round it may be again.
-pub(super) fn power_refused(power: &BgPower, gold: i32, used: (i32, i32), round: i32) -> Option<String> {
-    let (uses, again) = used;
+/// `power_refusal` on round `now` for `gold`, `used` being how often the power was used and the first round it may be
+/// again.
+pub(super) fn power_refused(power: &BgPower, gold: i32, used: (i32, i32), now: i32) -> Option<String> {
+    let (uses, round) = used;
     let Some(price) = power.price else {
         return Some(format!("{} works on its own.", power.name));
     };
     if power.uses.is_some_and(|most| uses >= most) {
         return Some(format!("{} is spent for this game.", power.name));
     }
-    if again > round {
-        return Some(if again == round + 1 {
+    if round > now {
+        return Some(if round == now + 1 {
             "You can use your hero power again next round.".into()
         } else {
-            format!("You can use your hero power again on round {again}.")
+            format!("You can use your hero power again on round {round}.")
         });
     }
     (gold < price).then(|| poor(price))

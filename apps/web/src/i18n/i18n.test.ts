@@ -79,7 +79,7 @@ function battlegroundsRefusals(): string[] {
   const crate = join(SRC, "../../../crates/run/src/battlegrounds");
   // The setup's own (a bad lobby, seat or strength) and a fold's step number reach a host, never a player.
   const HOSTS = /^(?:A lobby has|There is no such seat|There is no bot strength|step )/u;
-  const values: Record<string, string> = { "Your next tier is {}.": "tier", "You can use your hero power again on round {}.": "round" };
+  const values: Record<string, string> = { "Your next tier is {}.": "tier" };
   return ["shop.rs", "offers.rs", "lobby.rs"].flatMap((file) => {
     const lines = readFileSync(join(crate, file), "utf8").split("\n");
     const code = lines.filter((line) => !line.trimStart().startsWith("//")).join("\n");
