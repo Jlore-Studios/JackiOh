@@ -301,13 +301,22 @@ async fn view(app: &App, lobby: &BgLobby, caller: &str) -> ApiResult {
     ))
 }
 
-/// R9258000: refuses whoever is in a lobby, once the lobbies whose time is out are gone.
+/// R9258000: refuses whoever is in an open lobby, deleting an expired one of theirs first because the
+/// store's one-lobby-a-person check does not look at the time.
 async fn assert_in_none(app: &App, profile_id: &str) -> Result<(), ApiError> {
-    let held = one_tx!(app.db, |t| {
-        t.bg_lobbies_reap(now_ms()).await?;
-        t.bg_lobbies_of(&[profile_id.to_string()]).await?
+    let now = now_ms();
+    let open = one_tx!(app.db, |t| {
+        let held = t.bg_lobbies_of(&[profile_id.to_string()]).await?;
+        if held.iter().any(|lobby| lobby.open_at(now)) {
+            true
+        } else {
+            if !held.is_empty() {
+                t.bg_lobbies_reap(now).await?;
+            }
+            false
+        }
     })?;
-    if held.is_empty() { Ok(()) } else { Err(in_lobby()) }
+    if open { Err(in_lobby()) } else { Ok(()) }
 }
 
 /// `POST /api/battlegrounds/lobbies` `{seats?, pace?}`, `201 {code, link}`: `BG_SEATS_MAX` seats and the normal
