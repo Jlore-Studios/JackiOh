@@ -35302,32 +35302,30 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10328,
+          10327,
           10323,
           10314,
           10311,
           10286,
           10267,
-          10229,
           10205,
           9604,
-          9612,
-          9614,
           10304
         ],
         "building": [
           9604,
-          9612,
-          9614,
           10304
         ],
         "ends": "2026-12-30T08:42:55Z",
         "paths": [
-          "apps/web/src/i18n/i18n.test.ts",
-          "apps/web/README.md",
           "apps/web/src/i18n/i18n.ts",
+          "apps/web/src/i18n/i18n.test.ts",
           "apps/web/src/settings/controls.test.tsx",
+          "apps/web/src/battlegrounds/wording.test.ts",
           "apps/web/index.html",
           "apps/web/src/static-pages.test.ts",
+          "apps/web/README.md",
           "docs/i18n.md",
           "crates/tools/tests/language_data/mod.rs",
           "crates/cards/languages/ko.yaml",
