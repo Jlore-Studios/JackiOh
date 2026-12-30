@@ -75274,7 +75274,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10482": {
+        "at": "2026-12-30T23:29:33Z",
+        "why": "Confirmed: missing keywords price at 0 (worth.rs:41-44), the table has 14 entries with no Wide (config.rs:1124-1139) though Wide shipped in #10324, and no test pins it; one test, no shipped code, upkeep one line per keyword."
+      }
+    },
     "auto_approved": [
       "2026-12-30T00:21:55Z",
       "2026-12-30T03:45:12Z",
