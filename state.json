@@ -10321,6 +10321,7 @@
       "queued_at": "2026-12-30T07:05:38Z",
       "run_id": "52700616555",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1850,
       "started_at": "2026-12-30T07:09:58Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -70710,9 +70711,33 @@
         "title": "Patch: a Rare turns over white-hot, new cards keep an outline, and a big haul lands as a heap",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "a60509621eca5132521a93c1e3744aa74a98f8a8",
+        "issue": 10293,
+        "merged_at": "2026-12-30T08:03:41Z",
+        "n": 1850,
+        "pr": 10322,
+        "queued_at": "2026-12-30T08:03:41Z",
+        "sha": "6873110601da8dcf2b94ce3e52fa7ef9878663c6",
+        "status": "queued",
+        "title": "Patch: weekly hygiene, dead files and archives, 2026-12-30",
+        "tries": 0
       }
     ],
-    "count": 1849
+    "count": 1850
   },
   "statistics": {
     "at": "2026-12-30T07:53:14Z"
