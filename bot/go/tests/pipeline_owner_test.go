@@ -82,6 +82,7 @@ var ownerOf = map[string]string{
 	"dependency-audit.yml":   releaseLineOwner,
 	"codeql.yml":             releaseLineOwner,
 	"battlegrounds.yml":      releaseLineOwner,
+	"ai-decline.yml":         releaseLineOwner,
 	"dequeued.yml":           releaseLineOwner,
 }
 
