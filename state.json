@@ -11371,6 +11371,13 @@
     "10365": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T13:13:53Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Single-crate server change (a few deleted lines plus tests): not engine rules, AI, multi-crate design, a migration, or a big diff."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
