@@ -13882,6 +13882,13 @@
     "10462": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T20:55:50Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Telemetrics display-table change in one tools file, so no hard rule fires: not engine rules, AI search, cross-crate design, migration, or 40+ files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
