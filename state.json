@@ -9973,9 +9973,11 @@
     "10306": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T04:14:54Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T05:24:06Z",
         "family": "muse",
@@ -9985,6 +9987,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds sim folds a sampled lobby even in quick mode\"} -->\n- Quick mode now folds one sampled lobby (the invocation's first game) instead of skipping the log-fold check entirely, and the report says which game it folded.\n- **What changed**\n- - [battlegrounds.rs](/home/runner/work/_temp/work/item-10300/crates/tools/src/battlegrounds.rs:137): the `play()` fold gate now also folds when `quick` is set for the game numbered `args.from`, with the same \"its log folds to another state\" error. Gift runs stay fully exempt, as before. The `--quic\u2026\n- - [tables.rs](/home/runner/work/_temp/work/item-10300/crates/tools/src/battlegrounds/tables.rs:215): new `folded` field on `Report` (camelCase `--json`), populated from `args` intersected with successfully played games, plus one text line (`Folded game N: its log folds back to its state`). Empty in\u2026\n- - [saved.rs](/home/runner/work/_temp/work/item-10300/crates/tools/src/battlegrounds/saved.rs:139): `kind()` ignores `quick`, since it changes no game.\n- - Three new tests: quick own, quick dealt (both assert `folded == [from]` with empty faults), and quick gift (asserts empty).\n- **How I tested it**\n- - `cargo test -p jackioh-tools battlegrounds`: 44 passed, 0 failed (2 daily ignored).\n- - `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean.\n- - CLI: `--quick --games 4` prints the fold line for game 0; dealt `--json` shows `\"folded\": [0]`; `--gift unit` shows `\"folded\": []`; `--from 5` prints game 5.\n- **Decisions the issue left open**\n- - Departed from the plan in one place: it kept the save header format unchanged, but `SimArgs::quick` had `#[serde(skip)]`, so every saved header read back as a full run and the existing `three_runs_added_are_one_run_of_all_their_games` test failed (added `[]` vs whole `[0]`). `quick` now serialize\u2026\n- - Tripwire honesty: I temporarily reverted the `play()` gate and the new tests still passed, so `folded` is a label plus a clean run, not proof the fold executed (removing it from `report()` does fail them). A per-game flag would close that hole but would move the content mark and break old/new sav\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10300 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10300/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10300,
       "kind": "review",
       "live": "reviewing",
