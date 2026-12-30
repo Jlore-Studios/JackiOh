@@ -55134,7 +55134,7 @@
           "resets_at": "2026-12-30T08:50:00Z",
           "utilization": 0.53
         },
-        "observed_at": "2026-12-30T07:53:19Z",
+        "observed_at": "2026-12-30T07:59:55Z",
         "status": "allowed"
       }
     },
@@ -73307,6 +73307,11 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-30T07:53:16Z,claude-4,ping,before,52706536227,53,2026-12-30T08:50:00Z,,,allowed,50,,"
+    ]
   },
   "version": 1
 }
