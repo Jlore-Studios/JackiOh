@@ -1115,8 +1115,11 @@ extracts no features (#4702, R4702000). `git show d40d3a45:docs/learned-eval.md`
 
 `src/jlards_play.rs` plays whole games between two `JlardsPolicy`s (`play_jlards`) for `cargo jackioh jlards-sim`: the
 AI at a strength, a baseline plan (`JlardsPlan`: Resources and Valor alone, no Valor, draft and Prophet cards alone) or
-random play. A policy may name weights of its own (`ai@quick:deck=0.8`), so tuning needs no build. The weights are `JLARDS_WEIGHTS`; tune them with the simulation and hold the result in
-`tests/ai/jlards_gate.rs`.
+random play. A policy may name weights of its own (`ai@quick:deck=0.8`), so tuning needs no build. The weights are
+`JLARDS_WEIGHTS`; tune them with the simulation and hold the result in `tests/ai/jlards_gate.rs`.
+
+A decision of Hard took 39 ms on average with buys among its moves, over 200 whole games (146 nodes, 1,200 at most),
+where the duel gate's took 131 to 233 ms on the same machine.
 
 ## Duos (§13.7)
 
