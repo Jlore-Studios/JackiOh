@@ -1,6 +1,6 @@
-//! R185, B5 E21 (R447): a card dormant under a backrow pile is hidden from the other seat; `redact` makes
-//! it a placeholder, `determinize` fills it from the pool, and the carrier's Unit (R446) stays public.
-//! R10178000: so does a face-up card beneath.
+//! R185, B5 E21 (R447): a face-down card dormant under a backrow pile is hidden from the other seat; `redact`
+//! makes it a placeholder and `determinize` fills it from the pool. The carrier's Unit (R446) and a face-up
+//! card beneath (R10178000) stay public.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
