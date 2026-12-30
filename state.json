@@ -12505,48 +12505,32 @@
     "10407": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-30T14:08:52Z",
+      "feedback_since": "2026-12-30T18:23:58Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10392,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The forced rig deals offers the game never makes: it re-fills a reward whose relic was just taken or left, and re-rigs shop slots on every step of the same stay, sold slots included. One forced fight can therefore mark every leftover obtainable artifact as met.",
-          "evidence": "In lib.rs `apply`, `TakeArtifact` leaves `Reward { artifact: None, packs }`. On cover_walk's next loop, rig_offer's `artifact.as_ref().is_none_or(..)` is true for None, so it writes in another unused passive. mark_used removes it, the walk takes or leaves it, and this repeats until no unheld unused passive from matching_passives is left. In the Shop arm, once mark_used has removed a rigged id, the next step sees a slot that is no longer unused and swaps in the next one; `item.sold` is never read and `price` is not updated. This contradicts rig_offer's doc ('through the game's own channels only ... What nothing deals stays unused, and the report names it') and the PR's 'legal channels only'. Fix: rig an offer once, when the phase is entered from a FightOver or a Go, not on every loop. Skip sold items and set the price from the new passive's tier. For a mini-boss reward pass RUN_MINI_BOSS_DROP_TIER as `least`.",
-          "severity": "blocking",
-          "where": "crates/run/src/walk_tests.rs:rig_offer"
-        },
-        {
-          "claim": "No committed test runs the forcing code (rig_map_target, rig_offer, and the steering and `force` branches of cover_walk), so about half of the new dungeon code is unproven.",
-          "evidence": "Both callers break on `unused.is_empty()` before calling cover_walk(.., true), and the builder's report says '25 random catalog walks already cover all 28 ids', so the forced loop exits at n=0 in the per-PR test. The daily test also tries up to 300 random walks first. The probe test passes force=false. Battlegrounds, the pattern the issue asks to mirror, proves its rig in `the_rig_has_the_bots_pick_what_no_lobby_has` (battlegrounds/walk_tests.rs). The re-offer bug in the first finding went unseen for this reason. Fix: add a per-PR test that starts from a full `Unused::new(&content)`, runs forced walks directly, and asserts that rigged ids are what the walk meets (enemy of the node's own tier, event, blessing, all curses), that a reward is rigged at most once, and that an Unobtainable is never rigged.",
-          "severity": "blocking",
-          "where": "crates/run/src/walk_tests.rs:cover_walk"
-        },
-        {
-          "claim": "The daily 'exhaustive sweep' is not one: it stops as soon as every id is met, so it does not walk the hundreds of seeds its doc, its ignore reason and WALK_DAILY_SEEDS (300) claim.",
-          "evidence": "The random loop holds `if unused.is_empty() { break; }` after each walk. The builder measured full coverage within 25 random walks, so a similar number of the 300 seeds is likely to end it, about the same work as the per-PR test. The issue's third criterion and the plan ask for an exhaustive daily sweep of hundreds of seeds 'as Battlegrounds does', and many_lobbies_of_bots_play_out plays all of its BG_WALK_DAILY_GAMES. The assault daily here does walk its whole year. Fix: remove the early break from the random loop, so all WALK_DAILY_SEEDS walks run with their invariant, step, engine and fold checks, and keep the early exit only in the forced loop.",
-          "severity": "blocking",
-          "where": "crates/run/src/walk_tests.rs:many_catalog_walks_offer_everything"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
+      "question": "",
       "queued_at": "2026-12-30T18:22:41Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52812410320",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-30T18:23:58Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
