@@ -2202,6 +2202,8 @@
           9616
         ],
         "ends": "2026-12-30T01:32:37Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T01:33:08Z",
         "paths": [
           "apps/web/README.md",
           "spec/14-economy.md",
@@ -2211,7 +2213,8 @@
           "e2e/support/testids.ts",
           "e2e/README.md"
         ],
-        "since": "2026-12-29T23:32:37Z"
+        "since": "2026-12-29T23:32:37Z",
+        "why": "it waited 120 minutes behind #9616, #10150, #10205, #10229, #10243, #10254, #10259, #10281, #10286 and #10289, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
