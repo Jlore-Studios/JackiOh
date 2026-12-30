@@ -543,6 +543,19 @@ fn play_all(args: &SimArgs, content: &BgContent) -> Played {
         .collect()
 }
 
+/// One quick 8-seat lobby for `perf`'s Battlegrounds measure: game `index` of `seed`, the bots'
+/// own choices, folding only the first as `--quick` does. Returns the steps it played; a refusal
+/// names its seed.
+pub(crate) fn perf_lobby_steps(content: &BgContent, seed: &str, index: u32) -> Result<usize, String> {
+    let args = SimArgs {
+        seats: BG_SEATS_MAX,
+        seed: seed.to_string(),
+        quick: true,
+        ..SimArgs::default()
+    };
+    play(&args, content, index).map(|game| game.steps)
+}
+
 /// One lobby from its seed to its end.
 fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String> {
     let setup = BgSetup {

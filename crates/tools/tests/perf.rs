@@ -235,4 +235,10 @@ fn perf_holds_every_budget() {
     // libtest captures `print!` and `eprint!` alone.
     let _ = writeln!(std::io::stderr().lock(), "{}", stdout(&output));
     assert!(output.status.success(), "{}{}", stdout(&output), stderr(&output));
+    let table = stdout(&output);
+    let row = table
+        .lines()
+        .find(|line| line.starts_with("battlegrounds"))
+        .unwrap_or_else(|| panic!("no battlegrounds row: {table}"));
+    assert!(row.contains("us/step"), "{row}");
 }
