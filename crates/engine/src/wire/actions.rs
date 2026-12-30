@@ -266,9 +266,12 @@ pub enum ActionBody {
         instance_id: String,
     },
     /// R1853003: buy the sender's Marketplace lot `offer` (R2250002) for Credits, no mana, in their main
-    /// phase.
+    /// phase. R10343019: `radiant`, in Radiant mode: a contract at its Radiant price, Radiant.
     MarketBuy {
         offer: i32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+        radiant: Option<bool>,
     },
     /// R1853003, R4410000: refused (`marketplace::NOTHING_SELLS`); kept so older clients' and logs' actions
     /// read.

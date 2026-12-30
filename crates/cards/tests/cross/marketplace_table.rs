@@ -1,4 +1,5 @@
-//! Stinkyscape's Marketplace table (`config::MARKETPLACE_TABLE`; R1853001, R1881006, R2250002, R3047000,
+//! Stinkyscape's Marketplace table, which an older game's shop rolls from (R10343017, R767000)
+//! (`config::MARKETPLACE_TABLE`; R1853001, R1881006, R2250002, R3047000,
 //! R7580000, docs/stinkyscape-set.md ST3): ten lots over the three Stinkyscape sets, each pool resolving to
 //! the catalog cards of the kind and weight R7580000 names, and a player's rolled offers are four different
 //! cards of its lots, one copy each, no Resource.

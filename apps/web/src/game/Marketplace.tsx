@@ -1,8 +1,10 @@
-// The Marketplace (R1853000–R1853003, R2250002, R3047002, R7580003, SPEC §10.10): Stinkyscape's shop, open
-// for the rest of the game once either player gains a Resource or Credits.
+// The Marketplace (R1853000–R1853003, R2250002, R3047002, R7580003, R10343017, SPEC §10.10): Stinkyscape's
+// shop, open for the rest of the game once either player gains a Resource or Credits.
 //
 // A toggle opens a panel that draws `view.marketplace` and `legal` alone: the viewer's Credits and the
-// offers rolled for them at the start of their turn. A Buffed offer is drawn as the view's `card`, the card
+// offers stocked for them at the start of their turn, a page for each shop's contracts and one for the lots
+// cards add, turned by "Cycle shops" when there is more than one. "Radiant mode" (R10343019) draws each
+// contract Radiant at the view's `radiantPrice`, and its "Buy" is then the listed Radiant buy. A Buffed offer is drawn as the view's `card`, the card
 // its buy adds, its changed values marked as any tuned card's are, with a line for each Buff under its price
 // (R7580003); no offer is Nerfed (R7580001). "Buy" is live exactly when `legal` lists that lot's `marketBuy`,
 // and sends the listed body. Otherwise the button is greyed (`aria-disabled`, so a touch press reaches it),
@@ -42,6 +44,29 @@ type MarketplaceProps = {
 };
 
 type MarketBuy = Extract<ActionBody, { type: "marketBuy" }>;
+
+/** What a page holds: one shop's contracts, or the lots of no shop (an Item, a lot a card added). */
+type Page = MarketOfferView["shop"] | "other";
+
+const pageOf = (offer: MarketOfferView): Page => offer.shop ?? "other";
+
+/** R10343017: the pages in the view's order, the lots of no shop last. */
+function pagesOf(offers: readonly MarketOfferView[]): Page[] {
+  const pages = [...new Set(offers.map(pageOf))];
+  return [...pages.filter((page) => page !== "other"), ...pages.filter((page) => page === "other")];
+}
+
+function pageName(page: Page): string {
+  if (page === "stinkyscape") return t("Stinkyscape shop");
+  return page === "vainglorious" ? t("Vainglorious shop") : t("Other offers");
+}
+
+/** The buy `legal` lists for the lot `offer`, Radiant or not. */
+function listedBuy(legal: readonly ActionBody[], offer: number, radiant: boolean): MarketBuy | undefined {
+  return legal.find(
+    (body): body is MarketBuy => body.type === "marketBuy" && body.offer === offer && (body.radiant === true) === radiant,
+  );
+}
 
 /**
  * R3047002, R7580003: a Buffed offer's Buffs, a line each in the order its buy lands them, in the face model's
@@ -92,17 +117,23 @@ function showWhole(line: HTMLElement | null): void {
 function Offer(props: {
   view: PlayerView;
   offer: MarketOfferView;
-  listed: MarketBuy | undefined;
+  legal: readonly ActionBody[];
+  /** R10343019: Radiant mode, which a lot with no Radiant price leaves alone. */
+  radiantMode: boolean;
   onAction: (action: ActionBody) => void;
 }) {
   // A language change rebuilds the face, as CardFace's labels redraw (R711000).
   const locale = useLocale();
-  const { view, offer, listed } = props;
+  const { view, offer } = props;
+  const radiantBuy = props.radiantMode && offer.radiantPrice !== undefined;
+  const listed = listedBuy(props.legal, offer.offer, radiantBuy);
+  const price = radiantBuy ? offer.radiantPrice : offer.price;
+  const reason = radiantBuy ? offer.radiantReason : offer.reason;
   // R3768000: the view a greyed "Buy" was pressed on. Only the press is kept, never the words: the reason
   // is read off the offer of the same view as the line draws, so the next view (a new object) drops the
   // line, as Board's end-turn confirm is dropped (B25) and Game's `notice.view === shown`.
   const [pressedOn, setPressedOn] = useState<PlayerView | null>(null);
-  const radiant = offer.radiant === true;
+  const radiant = radiantBuy || offer.radiant === true;
   const info = useCardInfo(offer.defId, radiant);
   // #8678: the offer's face memoized on what it draws, as the prompt's options are (Prompt.tsx,
   // #4511): a re-render that leaves the offer unchanged builds no face. The memo takes exactly one
@@ -136,7 +167,7 @@ function Offer(props: {
       {glitched ? <GlitchFace offer={offer.offer} /> : null}
       {inspect.overlay}
       <span className="market-caption">{name}</span>
-      <span className="market-price">{t("{n} Credits", { n: formatNumber(offer.price) })}</span>
+      <span className="market-price">{t("{n} Credits", { n: formatNumber(price) })}</span>
       <BuffLines offer={offer} />
       <span className="marketplace-left">{t("{left} left", { left: formatNumber(offer.left) })}</span>
       <div className="marketplace-buy">
@@ -146,8 +177,8 @@ function Offer(props: {
           data-testid={testid.marketBuy(offer.offer)}
           data-legal={listed === undefined ? "false" : "true"}
           aria-disabled={listed === undefined ? "true" : undefined}
-          title={listed === undefined && offer.reason !== undefined ? t(offer.reason) : undefined}
-          aria-label={t("Buy {name} for {n} Credits", { name, n: formatNumber(offer.price) })}
+          title={listed === undefined && reason !== undefined ? t(reason) : undefined}
+          aria-label={t("Buy {name} for {n} Credits", { name, n: formatNumber(price) })}
           onClick={() => {
             if (listed === undefined) {
               setPressedOn(view);
@@ -158,9 +189,9 @@ function Offer(props: {
         >
           {t("Buy")}
         </button>
-        {listed === undefined && pressedOn === view && offer.reason !== undefined ? (
+        {listed === undefined && pressedOn === view && reason !== undefined ? (
           <span ref={showWhole} className="marketplace-reason" data-testid={testid.marketReason(offer.offer)} role="status">
-            {t(offer.reason)}
+            {t(reason)}
           </span>
         ) : null}
       </div>
@@ -173,6 +204,9 @@ export default function Marketplace({ view, legal, onAction, open, onOpenChange 
   const panelId = useId();
   const toggle = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const [radiantMode, setRadiantMode] = useState(false);
+  // The page last turned to; a view without it shows its first.
+  const [turned, setTurned] = useState<Page>("stinkyscape");
   // Escape and Back (R2127000) close the shop and give the focus back to its toggle, unless the
   // player put it elsewhere (a prompt drawn over the shop keeps it), as the portrait picker does (#1569).
   const close = useCallback((): void => {
@@ -184,10 +218,11 @@ export default function Marketplace({ view, legal, onAction, open, onOpenChange 
   const market = view.marketplace;
   if (market === undefined) return null;
 
-  const buys = new Map<number, MarketBuy>();
-  for (const body of legal) {
-    if (body.type === "marketBuy") buys.set(body.offer, body);
-  }
+  const pages = pagesOf(market.offers);
+  const at = Math.max(pages.indexOf(turned), 0);
+  const page = pages[at];
+  const shown = market.offers.filter((offer) => pageOf(offer) === page);
+  const sellsRadiant = shown.some((offer) => offer.radiantPrice !== undefined);
 
   return (
     <>
@@ -230,14 +265,48 @@ export default function Marketplace({ view, legal, onAction, open, onOpenChange 
             <p className="market-purse" role="status">
               {t("{n} Credits", { n: formatNumber(view.you.marketCredits ?? 0) })}
             </p>
-            <p className="marketplace-restock">{t("New offers at the start of each of your turns")}</p>
+            <p className="marketplace-restock">{t("Restocks at the start of each of your turns")}</p>
+            {pages.length > 1 && page !== undefined ? (
+              <h3 className="marketplace-shop" data-testid={testid.marketShop} role="status">
+                {pageName(page)}
+              </h3>
+            ) : null}
+            {pages.length > 1 || sellsRadiant ? (
+              <div className="marketplace-modes">
+                {sellsRadiant ? (
+                  <button
+                    type="button"
+                    className="marketplace-deal"
+                    data-testid={testid.marketRadiant}
+                    aria-pressed={radiantMode}
+                    onClick={() => {
+                      setRadiantMode(!radiantMode);
+                    }}
+                  >
+                    {t("Radiant mode")}
+                  </button>
+                ) : null}
+                {pages.length > 1 ? (
+                  <button
+                    type="button"
+                    className="marketplace-deal"
+                    data-testid={testid.marketCycle}
+                    onClick={() => {
+                      setTurned(pages[(at + 1) % pages.length]);
+                    }}
+                  >
+                    {t("Cycle shops")}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </header>
           {market.offers.length === 0 ? (
             <p className="market-empty">{t("Marketplace empty")}</p>
           ) : (
             <ul className="marketplace-offers">
-              {market.offers.map((offer) => (
-                <Offer key={offer.offer} view={view} offer={offer} listed={buys.get(offer.offer)} onAction={onAction} />
+              {shown.map((offer) => (
+                <Offer key={offer.offer} view={view} offer={offer} legal={legal} radiantMode={radiantMode} onAction={onAction} />
               ))}
             </ul>
           )}

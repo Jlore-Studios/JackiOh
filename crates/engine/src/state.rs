@@ -1613,11 +1613,31 @@ pub struct MarketOffer {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tuning: Option<Tuning>,
+    /// R10343017: the shop whose contract this is, sold at `price` or, in Radiant mode, at twice it; absent on
+    /// any other lot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub shop: Option<MarketShop>,
     /// R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; a buy of the
     /// lot then adds Glitch for 0 Credits. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub glitch: Option<bool>,
+}
+
+/// R10343017: a shop of the Marketplace, a page of its own in the client.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum MarketShop {
+    /// Contracts of Stinkyscape's three sets.
+    Stinkyscape,
+    /// Covenants of Vainglorious's two.
+    Vainglorious,
 }
 
 /// R1853002: what a Resource of `def_id` sells for at the Marketplace this turn, on each face.

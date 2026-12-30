@@ -7563,6 +7563,38 @@ stinkyscape-t-anomaly-found: # Anomaly Found!
     name: 发现异常！
     base: 将你这一侧的场面放逐，并在原处布置一个随机异常的场面。触发其战吼，目标和选择均随机。
     radiant: 将你这一侧的场面放逐，并在原处布置一个随机的富饶异常的场面。触发其战吼，目标和选择均随机。
+stinkyscape-t-cheap-contract: # Cheap Contract
+  flavour: "The fine print is one line long: don't ask where we got it."
+  voice:
+    cast: Sign here. Quickly.
+  zh:
+    name: 廉价契约
+    base: 发现一张法力值消耗为(0)或(1)的Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗为(0)或(1)的光辉Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+stinkyscape-t-professional-contract: # Professional Contract
+  flavour: Signed, stamped and only a little bit scorched.
+  voice:
+    cast: All perfectly legal.
+  zh:
+    name: 专业契约
+    base: 发现一张法力值消耗为(2)或(3)的Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗为(2)或(3)的光辉Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+stinkyscape-t-elite-contract: # Elite Contract
+  flavour: They sent a pilot, a lawyer and a very large crate.
+  voice:
+    cast: Only the finest.
+  zh:
+    name: 精英契约
+    base: 发现一张法力值消耗为(4)或(5)的Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗为(4)或(5)的光辉Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+stinkyscape-t-supreme-contract: # Supreme Contract
+  flavour: The clause about moons is standard. Please initial by the moon.
+  voice:
+    cast: The deal is sealed!
+  zh:
+    name: 至尊契约
+    base: 发现一张法力值消耗不低于(6)的Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗不低于(6)的光辉Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
 stinkyscape-t-ai-01: # Escort Protocol
   flavour: Your safety is my top priority. Please keep your wings inside the formation.
   voice:
@@ -15768,6 +15800,38 @@ vainglorious-220: # The Forgotten
     name: "被遗忘者"
     base: "分解\n弃牌时施放。\n被分解时，你的对手随机弃掉{discards}张牌。\n回合结束时：放逐你墓地中的一张牌。\n亡语：召唤一个遗忘之回响。"
     radiant: "分解\n弃牌时施放。\n被分解时，你的对手随机弃掉{discards}张牌。\n回合结束时：放逐你墓地中的一张牌。\n亡语：召唤一个光辉遗忘之回响。"
+vainglorious-t-cheap-covenant: # Cheap Covenant
+  flavour: Sworn on a borrowed sword, which must be returned by noon.
+  voice:
+    cast: A pinky promise!
+  zh:
+    name: 廉价盟约
+    base: 发现一张法力值消耗为(0)或(1)的Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗为(0)或(1)的光辉Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+vainglorious-t-professional-covenant: # Professional Covenant
+  flavour: Three witnesses, two seals and one minion holding the pen.
+  voice:
+    cast: Duly witnessed.
+  zh:
+    name: 专业盟约
+    base: 发现一张法力值消耗为(2)或(3)的Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗为(2)或(3)的光辉Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+vainglorious-t-elite-covenant: # Elite Covenant
+  flavour: The Halcyon Fold blesses this purchase. No refunds.
+  voice:
+    cast: Sworn in crystal.
+  zh:
+    name: 精英盟约
+    base: 发现一张法力值消耗为(4)或(5)的Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗为(4)或(5)的光辉Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+vainglorious-t-supreme-covenant: # Supreme Covenant
+  flavour: Break it and the Vain comes for you. Keep it and it comes with you.
+  voice:
+    cast: The oath binds all.
+  zh:
+    name: 至尊盟约
+    base: 发现一张法力值消耗不低于(6)的Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗不低于(6)的光辉Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
 infiniteassault-001: # Seed Drone
   flavour: Seed 42. Everything after this is deterministic, allegedly.
   voice:

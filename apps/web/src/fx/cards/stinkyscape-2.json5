@@ -126,6 +126,10 @@
   "stinkyscape-t-narcor": { bespoke: "narcorDust", signature: true }, // Narcor
   "stinkyscape-t-red-narcor": { bespoke: "redNarcorHum", takeover: "redNarcor", signature: true }, // Red Narcor
   "stinkyscape-t-anomaly-found": { bespoke: "anomalyCall" }, // Anomaly Found!
+  "stinkyscape-t-cheap-contract": { cast: { motif: "conjure" } }, // Cheap Contract
+  "stinkyscape-t-professional-contract": { cast: { motif: "conjure" } }, // Professional Contract
+  "stinkyscape-t-elite-contract": { cast: { motif: "conjure" } }, // Elite Contract
+  "stinkyscape-t-supreme-contract": { cast: { motif: "conjure" } }, // Supreme Contract
   "stinkyscape-t-ai-01": { cry: { motif: "conjure", palette: "Tech/hologram" } }, // Escort Protocol
   "stinkyscape-t-ai-02": { cast: { motif: "send", palette: "Hustle/ore" } }, // Mining Subroutine
   "stinkyscape-t-ai-03": { cast: { motif: "send", palette: "Tech/hologram" } }, // Route Optimizer

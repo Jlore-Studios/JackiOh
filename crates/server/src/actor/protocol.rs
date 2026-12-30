@@ -747,7 +747,15 @@ pub(crate) fn parse_action_body(raw: &Map<String, Value>) -> Result<ActionBody, 
             let Some(offer) = non_negative_int(raw.get("offer")) else {
                 return Err(malformed(r#""marketBuy.offer" must be a non-negative integer"#));
             };
-            Ok(ActionBody::MarketBuy { offer })
+            // R10343019: Radiant mode's buy.
+            let radiant = match raw.get("radiant") {
+                None => None,
+                value => match is_bool(value) {
+                    Some(radiant) => radiant.then_some(true),
+                    None => return Err(malformed(r#""marketBuy.radiant" must be a boolean"#)),
+                },
+            };
+            Ok(ActionBody::MarketBuy { offer, radiant })
         }
         ActionType::MarketSell => {
             let Some(instance_id) = is_string(raw.get("instanceId")) else {
@@ -1274,7 +1282,17 @@ mod tests {
             ),
             (
                 json!({ "type": "marketBuy", "offer": 0 }),
-                ActionBody::MarketBuy { offer: 0 },
+                ActionBody::MarketBuy {
+                    offer: 0,
+                    radiant: None,
+                },
+            ),
+            (
+                json!({ "type": "marketBuy", "offer": 0, "radiant": true }),
+                ActionBody::MarketBuy {
+                    offer: 0,
+                    radiant: Some(true),
+                },
             ),
             (
                 json!({ "type": "marketSell", "instanceId": "c1" }),

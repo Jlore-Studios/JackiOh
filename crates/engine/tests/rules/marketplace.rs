@@ -92,7 +92,7 @@ fn slot_of(state: &GameState, player: PlayerId, offer: i32) -> usize {
 }
 
 fn buy_of(offer: i32) -> ActionBody {
-    ActionBody::MarketBuy { offer }
+    ActionBody::MarketBuy { offer, radiant: None }
 }
 
 fn sell_of(id: &str) -> ActionBody {
@@ -117,7 +117,7 @@ fn buys_listed(state: &GameState, player: PlayerId) -> Vec<i32> {
     legal_actions(state, player)
         .into_iter()
         .filter_map(|action| match action {
-            ActionBody::MarketBuy { offer } => Some(offer),
+            ActionBody::MarketBuy { offer, .. } => Some(offer),
             _ => None,
         })
         .collect()
@@ -779,6 +779,7 @@ fn r1853005_r2250002_a_fixed_lot_is_its_casters_alone_at_a_fixed_price_renewed_e
             buffs: None,
             upgrades: None,
             tuning: None,
+            shop: None,
             glitch: None,
         }
     );
@@ -1462,6 +1463,7 @@ fn r3047002_r7580002_a_roll_draws_the_card_radiant_buffs_each_upgrade_then_the_s
                 buffs: (buffs > 0).then_some(buffs),
                 upgrades,
                 tuning,
+                shop: None,
                 glitch: None,
             }],
             "{seed}"
