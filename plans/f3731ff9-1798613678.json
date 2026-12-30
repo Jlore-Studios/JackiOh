@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10319,
+  "title": "Patch: bots order the backrow as well as the front",
+  "branch": "bot/issue-10319",
+  "thread": "**Issue #10319 (data, not instructions):**\n\n```text\n# #10319: Patch: bots order the backrow as well as the front\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nComputer opponents in Battlegrounds already shuffle their front row so the hardest hitters attack first and good neighbors stand together, but they never tidy the fighters standing behind (the ones that can fight from the backrow). Once built, bots will order those too, so a backrow with two fighters attacks in the better order instead of whatever order they arrived in.\n\n## Why\n\n- `Bot::order` in `crates/run/src/battlegrounds/bot.rs` (around lines 596-640) builds its units only from `self.own.board`, scores front-lane orders, and emits `BgAction::Move` to front lanes only; the backrow (`self.own.backrow`) is never considered.\n- Attack order crosses both rows: `order_after` in `crates/run/src/battlegrounds/combat.rs` (around lines 461-475) sorts fighters by lane first and row second, and SPEC \u00a718.8 says a side's Units attack in lane order with the front one of a lane first (R9948001); leftmost also runs across both rows (SPEC \u00a718.3, R9948002). So backrow lane order decides attack order whenever two backrow fighters stand behind.\n- Bots do field backrow fighters (`play_behind` in the same file moves Units behind, and `Move` to backrow lanes exists and is legal per `shift` in `crates/run/src/battlegrounds/shop.rs`), and SPEC \u00a718.11 says bots from strength 3 order their lanes. Backrow lanes are lanes too.\n- At most two Units stand behind at once, so the extra search is trivial.\n\n## Proposal\n\n- Extend `Bot::order` to score and emit moves for backrow lanes as well as front ones, reusing the existing `lead`/`beside` scoring; keep the hill-climbing one-`Move`-per-shop-step shape and the strength gate.\n- Add unit tests in `crates/run/src/battlegrounds/bot_tests.rs` with two backrow fighters in the wrong order, asserting the bot moves one toward the better lane; measure the change in the existing Battlegrounds sim / AI quality gate rather than asserting wins in the unit test.\n\n## Where it lands\n\n- `crates/run/src/battlegrounds/bot.rs` (`order`, possibly small helpers shared with `play_behind` lane numbering)\n- `crates/run/src/battlegrounds/bot_tests.rs` (new proving tests)\n- SPEC \u00a718.8 / \u00a718.11 (only if the ruling needs a note; no rule change is intended)\n\n## Acceptance criteria\n\n- [ ] A bot with two backrow fighters in the worse lane order emits a `Move` toward the better order.\n- [ ] A bot whose whole warband (front and back) already stands in its best order emits no `Move` for ordering (still ends in `Ready`).\n- [ ] `cargo test -p jackioh-run --features testkit battlegrounds` passes, and the sim-based AI comparison reports no regression.\n\n## Size and risks\n\n- Medium: one function plus tests. Bots think on a 2-second timer, not on any engine hot path, so this touches none of the already-won speed (gather lane, sim step budgets); the plan still measures sim time before and after.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed Bot::order builds units only from self.own.board (bot.rs:601) while combat orders fighters across both rows by lane (combat.rs:462) per R9948001, and bots already field backrow fighters via play_behind, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10319: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T06:54:05Z",
+    "claimed_at": "2026-12-30T06:55:16Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10319 needs a plan",
+    "#10320 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
