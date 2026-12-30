@@ -39,7 +39,9 @@ describe("R10343025 a Two-Man pair", () => {
     expect(zone.dataset["pair"]).toBe("2");
     expect(order(zone)).toEqual([testid.card("front"), testid.card("rear")]);
     expect(zone.querySelectorAll(":scope > .pair-seat > .card")).toHaveLength(2);
-    expect(screen.getByTestId(testid.card("rear")).textContent).toMatch(/4.*6/s);
+    const rear = screen.getByTestId(testid.card("rear"));
+    expect(rear.querySelector(".stat-attack")?.getAttribute("data-attack")).toBe("4");
+    expect(rear.querySelector(".stat-health")?.getAttribute("data-health")).toBe("6");
   });
 
   it("R10343025 draws a lone card in its zone with no seat around it", () => {
