@@ -45357,9 +45357,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T11:33:19Z",
+    "at": "2026-12-30T11:34:16Z",
     "url": "",
-    "what": "build #9610 on claude-6"
+    "what": "suggestions (ai) on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-30T11:20:07Z",
@@ -71778,6 +71778,27 @@
     ],
     "decided": [
       {
+        "at": "2026-12-14T06:41:51Z",
+        "number": 7179,
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:49:55Z",
+        "number": 7148,
+        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:36:13Z",
+        "number": 7145,
+        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -73155,27 +73176,6 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-12-30T09:09:42Z",
-        "number": 10333,
-        "title": "Patch: the fuzz holds I14's sampled branches to the cause check",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-30T09:09:51Z",
-        "number": 10334,
-        "title": "Patch: the Battlegrounds sim checks the pool is whole at each game's end",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-30T09:10:00Z",
-        "number": 10335,
-        "title": "Patch: the Battlegrounds walks force every hero and augment to be picked",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
@@ -74380,14 +74380,24 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-30T11:25:29Z",
-    "last_area": "rules",
-    "last_run": "2026-12-30T08:45:16Z",
+    "idle_since": "2026-12-30T11:34:16Z",
+    "last_area": "ai",
+    "last_run": "2026-12-30T11:34:16Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-30T08:45:16Z",
+    "running": {
+      "1": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2026-12-30T11:34:16Z",
+        "provider": "muse-3",
+        "rejudge": [],
+        "run_id": "pending:1817f98f-1798630416",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-30T11:34:16Z",
     "taken_asks": []
   },
   "usage": null,
