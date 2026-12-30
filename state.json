@@ -11737,9 +11737,11 @@
         "by": "`claude` (strong)",
         "sha": "067b4af90c632618334f06033a537c0c21d8ec0b"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T11:16:53Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T11:45:03Z",
         "family": "claude",
@@ -11749,6 +11751,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\nimport re\\ndef sub(p,rs):\\n s=open(p).read()\\n for a,b in rs:\\n assert s.count(a)==1,(p,a,s.count(a)); s=s.replace(a,b)\\n open(p,'w').write(s)\\nW='apps/web/src/'\\n\u2026\n- said: Unit suites pass: 358 tests. The slow part was the one-off WASM build, which later runs can skip. Next I'm running the Cypress spec, typechecks, lint and cargo checks at the same time.\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p\\necho \\\"- vitest 358 passed; running cypress, typechecks, eslint, cargo checks in parallel\\\" >> .bot-notes.md\\nt(){ n=$1; shift; s=$(date +%s); \\\"$@\\\" >/tmp/$n\u2026\n- Bash: {\"command\": \"git diff\"}\n- Bash: {\"command\": \"grep -iE \\\"heap|memory\\\" /tmp/tscweb.log | head -3; grep -rn \\\"max-old-space\\\" .github/workflows/ci.yml bot/web-gate.mjs package.json apps/web/package.json | head\\nsed -i 's/expect(runni\u2026\n- Bash: {\"command\": \"echo \\\"- mutations fail as expected, fix restored; final rerun + web guards + spec check\\\" >> .bot-notes.md\\nt(){ n=$1; shift; s=$(date +%s); \\\"$@\\\" >/tmp/$n.log 2>&1; echo \\\"$n exit $? \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #10323 from the after-merge spot-check\"} --> The finding held. A still account-cosmetic reveal dropped the entrance and the emote bubble, but never told the art to stop moving. Now it does. ## What changed - **`GrantReveal.tsx`** passes its\u2026"
       },
+      "interruptions": 0,
       "issue": 10352,
       "kind": "review",
       "live": "reviewing",
