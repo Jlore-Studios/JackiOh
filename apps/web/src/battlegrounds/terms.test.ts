@@ -82,10 +82,13 @@ describe("R9945000 the mode's own words", () => {
     }
   });
 
-  it("R9945000 a Starship Piece and the Fleet say how many a Starship takes", () => {
+  it("R9945000 a Starship Piece and the Fleet say how many a Starship takes, once on one card", () => {
     const { starshipPieces } = bgConstants();
     expect(ruleOf("bg-more-padding", "Starship Piece")).toMatch(new RegExp(`^You need ${String(starshipPieces)}\\.`, "u"));
-    expect(ruleOf("bg-more-padding", "Fleet")).toContain(`${String(starshipPieces)} Starship Pieces make a Starship`);
+    expect(ruleOf("bg-more-padding", "Fleet")).not.toContain(String(starshipPieces));
+    const alone = every().filter(({ glossary }) => glossary.some(({ id }) => id === "Fleet") && !glossary.some(({ id }) => id === "Starship Piece"));
+    expect(alone.length).toBeGreaterThan(0);
+    for (const { glossary } of alone) expect(glossary.find(({ id }) => id === "Fleet")?.rule).toContain(`${String(starshipPieces)} Starship Pieces make a Starship`);
   });
 
   it("R9945000 a random combat keyword is said to be one the mode can give", () => {
