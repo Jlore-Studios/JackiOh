@@ -113,7 +113,7 @@ const SAPI_BATCH = 60;
 /** SPEC §10.11: the lines every card of a kind has. */
 const LINES_BY_KIND = { unit: ["play", "attack", "death"], spell: ["cast"], trap: ["cast"] };
 /** R9967002: the held sets whose cards are met outside the card game: they never ship, and they speak. */
-const VOICED_HELD_SETS = ["Battlegrounds"];
+const VOICED_HELD_SETS = ["Battlegrounds", "Jlore Jlards"];
 const KIND_OF_TYPE = { Unit: "unit", Spell: "spell", "Field Spell": "spell", Trap: "trap", "Field Trap": "trap" };
 // R644's hero-portrait emotes (issue §3): the `emotes` section of card-audio.json5, one entry per
 // portrait id, each with the five voice lines below. Files are keyed `emote-<portrait>-<line>`.

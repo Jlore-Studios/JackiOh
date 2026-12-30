@@ -471,7 +471,6 @@ describe("R3402001 R202 from the opponent's seat", () => {
       if (discover.has(defId)) theirs.splice(cast + 1, 0, { type: "promptOpened", player: "p2", kind: "discover" });
       if (defId === "core-095") theirs.splice(theirs.length - 1, 0, { type: "drawn", player: "p2", instanceId: HIDDEN, defId: HIDDEN }, { type: "drawn", player: "p2", instanceId: HIDDEN, defId: HIDDEN });
       if (defId === "core-093") theirs.splice(theirs.length - 1, 0, { type: "costChanged", instanceId: HIDDEN, cost: 0, hiddenFrom: ["p1"] });
-      // A Field Spell of theirs lands face up in their first backrow zone.
       const board = CATALOG[defId]?.type === "Field Spell" ? { ...view, opponent: { ...view.opponent, backrow: [{ ...(view.you.backrow[0] ?? { faceDown: false }), defId, type: "Field Spell" }, ...view.opponent.backrow.slice(1)] } } : view;
       const cues = all(planOut(theirs, withEvents(board as PlayerView, theirs)));
       expect(cues.length, defId).toBeGreaterThan(0);
@@ -495,7 +494,6 @@ describe("R3402001 R202 from the opponent's seat", () => {
       const setCues = planned.flatMap((p) => p.cues);
       expect(setCues.every((cue) => cue.kind === "burst" && JSON.stringify(cue.at) === JSON.stringify(tid(animTestid.hand("opponent")))), defId).toBe(true);
       expect(planned.some((p) => p.entry.entrance !== undefined || p.entry.setPiece !== undefined), defId).toBe(false);
-      // Its firing names it publicly, yet no cue carries its id.
       const entry = FX_CARD_TABLE.get(defId);
       const play = entry === undefined ? null : galleryPlayOf(defId, entry);
       if (play === null) throw new Error(`${defId} has no gallery play`);

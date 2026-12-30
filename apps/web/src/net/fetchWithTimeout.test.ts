@@ -345,7 +345,6 @@ describe("fetchWithTimeout", () => {
 
     expect(await cause).toBeInstanceOf(FetchTimeoutError);
     expect(signals[0]?.aborted).toBe(true);
-    // A chunk after the call has failed starts no new wait.
     body.push(9);
     await vi.advanceTimersByTimeAsync(0);
     expect(vi.getTimerCount(), "the timer is cleared").toBe(0);

@@ -540,7 +540,6 @@ mod the_event_a_later_trap_meets_and_the_owed_dispatch_r61_r113_r174_r212 {
             run.controllers,
             [(trap.id.clone(), P1)].into_iter().collect::<TrapControllers>()
         );
-        // As p1's, it hits p2's hero.
         assert_eq!(state.players.p2.hero.health, p2_before - 2);
         assert_eq!(state.players.p1.hero.health, p1_before);
     }

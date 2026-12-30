@@ -308,7 +308,6 @@ mod tests {
         let mut s = board(false, 2);
         let unit = s.unit_at(P2, 1);
         round(&mut s);
-        // Two Laws, one count: the first serves the first Shawarma, the second the second.
         assert_eq!(eaten(&s, &unit), 2);
         assert_eq!(s.stats(&unit).health, 7, "the first: +3 health");
         assert!(has(&s, &unit, KeywordKind::CantAttack), "the second: Can't attack");

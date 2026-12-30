@@ -92,7 +92,6 @@ fn max_of(state: &GameState, player: PlayerId) -> f64 {
 
 #[test]
 fn r5413000_the_ai_sets_an_impact_reactor_down_over_a_4_drop_when_its_hand_costs_far_above_its_mana() {
-    // 21 crystals of 7-drops it cannot cast, and a 4/4 it can.
     let state = board(
         json!([REACTOR, FOUR, SEVEN, SEVEN, SEVEN]),
         json!([]),

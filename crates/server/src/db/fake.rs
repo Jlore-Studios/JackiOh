@@ -9,7 +9,7 @@
 //! R111 IS A DATABASE TRIGGER, so `profiles_set_status` carries it (SPEC §11 R111). Each store method is a
 //! synchronous free function of the same name, taking the transaction first.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
@@ -52,7 +52,7 @@ use crate::ranked::board::counts;
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, PlacedCounts, SeasonRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
-use crate::username::username_key;
+use crate::username::{handle_key, username_key};
 
 // The tables
 
@@ -454,7 +454,10 @@ impl FakeData {
             .unwrap_or(ProfileStatus::Active);
         let (username_base, key, tag) = match text("username") {
             Some(base) => {
-                let key = username_key(&base);
+                let key = match base.split_once(" @") {
+                    Some((_, handle)) => handle_key(handle),
+                    None => username_key(&base),
+                };
                 let tag = match input.get("usernameTag").and_then(Value::as_i64) {
                     Some(tag) => Some(tag),
                     None => username_tag_for(&self.tables.profiles, &id, &key),
@@ -2818,6 +2821,7 @@ pub fn merge_player_settings_row(
     Some(PlayerSettingsRow {
         profile_id: input.profile_id.clone(),
         groups,
+        favorites: existing.map(|row| row.favorites.clone()).unwrap_or_default(),
     })
 }
 
@@ -2865,6 +2869,30 @@ pub fn player_settings_merge(
         Some(i) => rows[i] = merged.clone(),
     }
     Ok(PlayerSettingsMergeOutcome::Merged { settings: merged })
+}
+
+pub fn player_settings_set_favorites(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    kind: &str,
+    ids: &[String],
+    _at: i64,
+) -> Result<(), StoreError> {
+    call(f, "playerSettings.setFavorites")?;
+    let rows = &mut f.tables().player_settings;
+    let at = match rows.iter().position(|row| row.profile_id == profile_id) {
+        Some(at) => at,
+        None => {
+            rows.push(PlayerSettingsRow {
+                profile_id: profile_id.to_owned(),
+                groups: IndexMap::new(),
+                favorites: BTreeMap::new(),
+            });
+            rows.len() - 1
+        }
+    };
+    rows[at].favorites.insert(kind.to_owned(), ids.to_vec());
+    Ok(())
 }
 
 // Last boards (R417, R565)

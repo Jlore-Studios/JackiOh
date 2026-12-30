@@ -153,7 +153,6 @@ mod e18_a_mode_prompt_the_other_player_holds_classic_8 {
                 .map(|option| vec![mode(option)])
                 .collect::<Vec<_>>()
         );
-        // The card's controller may not answer the other player's prompt.
         assert_eq!(
             refusal(&first, P1, vec![mode("draw")]),
             Some("that prompt belongs to the other player".to_string())
@@ -295,7 +294,6 @@ mod e18_the_number_kind {
                 .map(|n| vec![n.to_string()])
                 .collect::<Vec<_>>()
         );
-        // A number off the list is refused.
         let refused =
             input(json!({ "type": "play", "playerId": "p1", "instanceId": card.id, "modes": ["11"] }))
                 .with_nonce("pk-glitch-11");
@@ -1042,7 +1040,6 @@ mod e17_the_other_players_hand_as_a_prompt_classic_11 {
             causes: Vec::new(),
         });
         assert_eq!(ids(&state.players.p2.exile), [hand[1].id.clone()]);
-        // Exile is public: both seats read the card that left.
         for viewer in [P1, P2] {
             let view = view_for(&state, viewer);
             let exiled = events_of_type(&view.events, GameEventType::Exiled)

@@ -605,7 +605,6 @@ mod tests {
         }
     }
 
-    /// R2195003: plays exactly as core-039 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_039() {
         use crate::scripts::core::c039_recycling_initiative;

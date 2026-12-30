@@ -256,7 +256,6 @@ describe("R765 the live game an account read names", () => {
       expect(read).toHaveBeenCalledTimes(4);
       expect(result.current).toBeNull();
 
-      // With no game left it no longer listens.
       setVisibility("visible");
       await flush();
       expect(read).toHaveBeenCalledTimes(4);
@@ -289,7 +288,6 @@ describe("R765 the live game an account read names", () => {
     const read = vi.fn<(token: string) => Promise<MeResponse>>().mockResolvedValue(me("m-1"));
     renderHook(() => useLiveGame(ready(me("m-1")), read));
 
-    // Not at the queue follow's pace, nor a tick before its own.
     await advance(POLL_MS);
     expect(read).not.toHaveBeenCalled();
     await advance(BANNER_MS - POLL_MS - 1);
@@ -574,7 +572,6 @@ describe("R765 a pairing takes the player to the game from any screen", () => {
       await advance(MATCH_FOUND_NAV_DELAY_MS);
       expect(navigate).toHaveBeenCalledWith("/match/m-9");
 
-      // Out of the queue it listens no more.
       setVisibility("visible");
       await flush();
       expect(read).toHaveBeenCalledTimes(4);
@@ -684,7 +681,6 @@ describe("R765 a pairing takes the player to the game from any screen", () => {
     await flush();
     expect(readQueued()).toBe("random");
 
-    // A live read between two ended ones resets the count.
     read.mockResolvedValue({ ...me(null), queued: true });
     await advance(POLL_MS);
     expect(readQueued()).toBe("random");
@@ -748,7 +744,6 @@ describe("R5489000 the menus announce a game that paid", () => {
     expect(announced()).toBe(1);
     expect(load).toHaveBeenCalledTimes(2);
 
-    // A further match-less read announces nothing more.
     rerender({ account: ready(me(null)) });
     await flush();
     expect(announced()).toBe(1);
@@ -771,7 +766,6 @@ describe("R5489000 the menus announce a game that paid", () => {
     expect(announced()).toBe(1);
     rerender({ account: ready(me(null)) });
     expect(announced()).toBe(2);
-    // Another account signing in announces nothing.
     rerender({ account: ready(playing()) });
     rerender({ account: ready(me(null), "tok-2") });
     await flush();
@@ -796,7 +790,6 @@ describe("R5489000 the menus announce a game that paid", () => {
     expect(announced()).toBe(1);
     expect(load).toHaveBeenCalledTimes(2);
 
-    // Neither the series screen lingering nor leaving announces more.
     rerender({ account: ready(me(null, "s-1")) });
     await flush();
     rerender({ account: ready(me(null, null)) });
@@ -820,7 +813,6 @@ describe("R5489000 the menus announce a game that paid", () => {
     expect(announced()).toBe(1);
     expect(load).toHaveBeenCalledTimes(2);
 
-    // Signing out forgets the game without announcing.
     rerender({ account: { kind: "anonymous" } });
     await flush();
     expect(announced()).toBe(1);

@@ -99,7 +99,6 @@ mod tests {
             g.start_turn();
             assert_eq!(units_of(&g, P1).len(), 1);
 
-            // p2's turn: p1's Field Spell is in play but it is not p1's start of turn.
             g.end_turn();
             assert_eq!(units_of(&g, P1).len(), 1);
             assert_eq!(units_of(&g, P2).len(), 0);
@@ -281,7 +280,6 @@ mod tests {
         }
     }
 
-    /// R2195003: plays exactly as core-058 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_058() {
         for radiant in [false, true] {

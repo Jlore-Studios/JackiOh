@@ -151,7 +151,6 @@ describe("R3046000 a full-art Unit on the board", () => {
         expect(name?.textContent, where).toBe(def.name);
         expect(name?.classList.contains("card-name-hover"), `${where}: the name is a band, not a hover plate`).toBe(false);
         expect(cf.hasAttribute("data-art-first"), `${where}: not drawn art first`).toBe(false);
-        // Its stats, cost and marks stay.
         for (const part of [".cost-gem", ".stats .stat-attack", ".stats .stat-health"]) expect(cf.querySelector(part), `${where} ${part}`).not.toBeNull();
         // A board unit has no rules box, as before.
         expect(cf.querySelector(".card-text"), where).toBeNull();
@@ -246,7 +245,6 @@ describe("R3046000 a full-art Unit on the board", () => {
     expect(cf.querySelector(".cf-art--full")).not.toBeNull();
     cleanup();
 
-    // A copy that is not the viewer's wears no pick of theirs.
     expect(minionOf(id, { worn: false }).hasAttribute("data-full-art")).toBe(false);
     cleanup();
 
@@ -444,7 +442,6 @@ describe("R3046000 the stylesheets put the name band below the art", () => {
     // Its height is the oval face's plate, `--mf-plate` (cards.css `.cf[data-layout="minion"] .card-name`).
     expect(declsOf(cards, '.cf[data-layout="minion"] .card-name').get("height")).toBe("var(--mf-plate)");
     expect(declsOf(cards, `${MINION} .stats`).get("bottom")).toBe("var(--mf-plate)");
-    // The panel takes the full face's rim.
     expect(declsOf(cards, `${MINION} .cf-scale`).get("inset")).toBe("1.2% 1.7%");
   });
 
@@ -857,7 +854,6 @@ describe("R3339000 art-first cards in play", () => {
       render(<TestTrigger id="coarse-test" />);
       const trigger = screen.getByTestId("coarse-test");
 
-      // On desktop fine pointer, mouse hold does not open inspect
       fireEvent.pointerDown(trigger, { clientX: 10, clientY: 10, pointerId: 1, pointerType: "mouse", button: 0 });
       act(() => {
         vi.advanceTimersByTime(LONG_PRESS_MS);
@@ -884,11 +880,9 @@ describe("R3339000 art-first cards in play", () => {
       });
       expect(screen.getByTestId("coarse-test-open")).toHaveTextContent("hover");
 
-      // Lifting closes the hold preview
       fireEvent.pointerUp(trigger, { pointerId: 2, pointerType: "touch" });
       expect(screen.getByTestId("coarse-test-open")).toHaveTextContent("none");
 
-      // 3. Coarse pointer with hover previews off opens inspect sheet
       writeCardSettings({ hoverPreviews: false });
       fireEvent.pointerDown(trigger, { clientX: 10, clientY: 10, pointerId: 3, pointerType: "touch" });
       act(() => {

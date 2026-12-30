@@ -1,6 +1,6 @@
 //! The practice session's machine (#3099; SPEC §9.9, §9.10, B22, B25, B34, B35, B38, B39, R187, R188, R433,
 //! R508, R668, R677, R679, R768, R923000, R1303000, R1373, R1705005, R2102000, R2560000, R2706000, R3100000,
-//! R3477000, R4582000, R5125000, R6372000) on the real catalog, a `Session` standing in for a host.
+//! R3477000, R4582000, R5125000, R6372000, R10376000) on the real catalog, a `Session` standing in for a host.
 
 use jackioh_ai::{AI_BUDGET, AiDeckOptions, build_ai_deck, random_action};
 use jackioh_engine::PlayerId::{self, P1, P2};
@@ -594,7 +594,6 @@ fn r6372000_resume_and_replay_keep_the_format() {
             "{other:?}"
         );
     }
-    // A kept game replays in its format, and to its hash.
     let replay = kept_game(&mut session);
     let setup = replay.setup.as_ref().expect("a setup");
     assert_eq!(setup.format, Some(Format::Meditative));
@@ -1809,7 +1808,6 @@ fn b38_the_ais_deck_is_dealt_under_its_handicaps_mana_cap_and_its_ban_list() {
     );
 }
 
-/// R2706000: a run fight's Radiant and buffed run cards are created on the human's seat.
 #[test]
 fn r2706000_a_run_fights_marked_cards_are_created_at_the_humans_seat() {
     let mut setup = run_config("practice-marks");
@@ -1850,7 +1848,6 @@ fn r768_a_game_kept_with_no_setup_on_this_builds_catalog_folds() {
     assert!(foldable(&replay, &session.catalog));
 }
 
-/// R768: a page's run of one seat stops at the count asked for.
 #[test]
 fn r768_a_seat_run_stops_at_the_count_asked_for() {
     use jackioh_shared::host::practice::replays::replay_seat_run;
@@ -2015,4 +2012,68 @@ fn r8355001_no_other_practice_game_says_it_can_be_taken_back() {
         assert!(!session.log().is_empty(), "{kind}: the premise");
         assert!(session.snapshots.iter().all(|snapshot| snapshot.can_rewind.is_none()), "{kind}");
     }
+}
+
+// R10376000: a practice game of Jlore Jlards (§19)
+
+fn jlards_config(seed: &str, difficulty: Difficulty) -> PracticeConfig {
+    jackioh_cards::register_all();
+    PracticeConfig::free(seed, difficulty, P2, PracticeDeckChoice::Jlards)
+}
+
+#[test]
+fn r10376000_a_jlards_game_is_dealt_by_the_mode_at_every_strength() {
+    for difficulty in [Difficulty::Easy, Difficulty::Medium, Difficulty::Hard] {
+        let mut asked = jlards_config("practice-jlards", difficulty);
+        asked.last_board = Some(vec![LastBoardEntry { def_id: "core-001".to_string(), radiant: false }]);
+        let mut session = Session::start(&asked).expect("starts");
+        let fold = session.host.fold_args();
+        assert!(fold.jlards.is_some() && fold.handicaps.is_none() && fold.last_boards.is_none());
+        assert_eq!(fold.decks, Default::default());
+        assert!(session.snapshot().view.jlards.is_some(), "the view holds the shop");
+        assert!(session.snapshot().view.pending.is_none(), "no mulligan: turn 1 has begun");
+        while session.ai_turn() {}
+        assert!(session.failed.is_empty(), "{:?}", session.failed);
+        let bought = session.snapshot().legal.iter().any(|body| matches!(body, ActionBody::Buy { .. }));
+        assert!(bought, "the human's turn offers the shop");
+        session.act(ActionBody::Concede);
+        assert!(session.snapshot().last_board.is_none(), "it leaves the next game no board");
+        assert_eq!(session.records.len(), 1);
+    }
+}
+
+#[test]
+fn r10376000_a_jlards_game_resumes_and_only_as_itself() {
+    let mut session =
+        Session::start(&jlards_config("practice-jlards-resume", Difficulty::Easy)).expect("starts");
+    let mut human = Rng::new("practice-jlards-human", 0);
+    assert!(played(&mut session, &mut human, R668_BEFORE_SAVE));
+    let save = session.save.clone().expect("a save was asked for").expect("a game in progress is saved");
+    let resume = |config: &PracticeConfig| {
+        PracticeHost::resume(config, Some(&save), &session.catalog, Some(Vec::new()), EPOCH)
+    };
+    let (host, outputs) = resume(&save.config).expect("the save resumes");
+    let resumed = Session::of(host, session.catalog.clone(), outputs);
+    assert_eq!(jackioh_engine::hash_state(resumed.state()), jackioh_engine::hash_state(session.state()));
+    assert_eq!(resumed.snapshot(), session.snapshot());
+    let duel = PracticeConfig { deck: random_deck(), ..save.config.clone() };
+    assert!(resume(&duel).is_err(), "a duel's address does not open it");
+}
+
+#[test]
+fn r10376000_a_kept_jlards_game_replays_and_its_claim_folds() {
+    let mut asked = jlards_config("practice-jlards-kept", Difficulty::Easy);
+    asked.earning = Some(true);
+    let mut session = Session::start(&asked).expect("starts");
+    let mut human = Rng::new("practice-jlards-kept:human", 0);
+    played(&mut session, &mut human, R668_BEFORE_SAVE);
+    let replay = kept_game(&mut session);
+    assert!(replay.setup.as_ref().is_some_and(|setup| setup.jlards.is_some()));
+    let page = page_replay(&replay, None, 0, 4, &session.catalog);
+    let ReplayPageResult::Page { steps, .. } = &page.page else {
+        panic!("{:?}", page.page);
+    };
+    assert!(steps.iter().all(|step| step.view.jlards.is_some()));
+    let checked = check_claim(&asked, &build(), PracticeResult::Loss, session.log()).expect("it pays");
+    assert_eq!(checked.record.result, PracticeResult::Loss);
 }

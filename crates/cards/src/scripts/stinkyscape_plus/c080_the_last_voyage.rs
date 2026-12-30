@@ -947,7 +947,6 @@ mod tests {
             .sum()
     }
 
-    /// R3539001: every hull's printed text names the loadout it is summoned holding, on both faces.
     #[test]
     fn r3539001_each_hulls_text_names_its_loadout_on_both_faces() {
         crate::register_all();

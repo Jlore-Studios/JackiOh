@@ -82,6 +82,7 @@ const OUTSIDE_SHELL: Readonly<Record<string, string>> = {
   fxGallery: "a dev screen, the motif gallery's fixture board",
   puzzleDev: "a dev screen, a puzzle's board (R8355000)",
   battlegroundsDev: "a dev screen, a Battlegrounds game against bots (#9260)",
+  jlardsDev: "a dev screen, a game of Jlore Jlards from both seats (#10376)",
   match: "a match's board",
   series: "a Conquest series between its games, part of a game's flow",
   watch: "a friend's game, watched on a board",
@@ -104,6 +105,7 @@ const UNTRANSLATED: readonly string[] = [
   "puzzlesRush",
   "puzzlesBattle",
   "puzzlesHall",
+  "jlardsPractice",
   "hotseat",
   "match",
   "series",
@@ -117,6 +119,7 @@ const UNTRANSLATED: readonly string[] = [
   "battlegroundsLobby",
   "battlegroundsGame",
   "battlegroundsDev",
+  "jlardsDev",
 ];
 
 function serve(over: Parameters<typeof meBody>[0] = {}): StubServer {
@@ -211,7 +214,6 @@ describe("R3728000 which screens the shell holds", () => {
       expect(root.firstElementChild?.tagName).toBe("MAIN");
       expect(root.lastElementChild).toBe(nav);
 
-      // A plain click moves in place.
       fireEvent.click(screen.getByTestId(menuShellTestid.shop));
       expect(currentPath()).toBe(paths.shop);
       expect(screen.getByTestId(menuShellTestid.shop)).toHaveAttribute("aria-current", "page");
@@ -286,7 +288,6 @@ describe("R3728000 the shell's widths and insets", () => {
   it("R3728000 the rail, the tab bar and the main column keep inside the safe-area insets", () => {
     expect(block(css, ".menu-shell:not([data-board])")).toContain("--shell-top: env(safe-area-inset-top, 0px);");
     expect(block(css, ".menu-shell:not([data-board]) > .menu-shell__main")).toContain("padding-top: var(--shell-top);");
-    // A one-screen menu fills the window less the top inset and the tab bar.
     expect(block(css, ".menu-shell")).toContain("--shell-screen-h: calc(100dvh - var(--shell-top) - var(--shell-bottom));");
 
     const rail = css.indexOf(`@media ${over("phone")} {`);
@@ -326,7 +327,6 @@ describe("R3728000 the shell's widths and insets", () => {
     const toasts = sheet("toast/toast.css");
     const phone = toasts.indexOf(`@media ${upTo("phone")} {`);
     expect(phone).toBeGreaterThan(0);
-    // Above the tab bar and the inset under it.
     const shelled = block(toasts, 'body:has(.menu-shell:not([data-board])) .toast-host[data-scope="window"]', phone);
     expect(shelled).toContain("calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-4))");
     // Or above a screen's own bar (`keepToastsClear`).
@@ -356,7 +356,6 @@ describe("R3728002 the status row", () => {
       render(<App />);
       const onBar = await screen.findByTestId(gameBannerTestid.live, undefined, SLOW);
       const row = must(onBar.closest<HTMLElement>(".screen-nav__status"), "the status row");
-      // The bar's last slot, under the rest.
       expect(row.parentElement).toHaveClass("screen-nav");
       expect(row.parentElement?.lastElementChild).toBe(row);
       expect(screen.getAllByTestId(gameBannerTestid.live)).toHaveLength(1);

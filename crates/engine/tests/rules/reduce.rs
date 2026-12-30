@@ -313,7 +313,6 @@ mod reduce_m1_t3 {
                 1usize << begun.players[player].hand.len()
             );
         }
-        // Once p1 has answered, it is offered concede alone.
         let state = reduce(
             &begun,
             &Action::new(ActionBody::Mulligan { keep: vec![] }, P1, "r211-m"),
@@ -325,7 +324,6 @@ mod reduce_m1_t3 {
                 .iter()
                 .all(|a| matches!(a.action_type(), ActionType::Mulligan | ActionType::Concede))
         );
-        // `reduce` agrees, accepting a concede from the seat owing nothing.
         assert_eq!(
             reduce(&state, &Action::new(ActionBody::Concede, P1, "r211-concede")).error,
             None

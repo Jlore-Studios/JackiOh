@@ -237,7 +237,6 @@ async fn pins_a_one_row_authenticated_read() {
     let app = app_over(&pool).await;
     let (_, token) = active_user(&admin, &app).await;
 
-    // The first request opens the connection and prepares the statements.
     assert_eq!(get(&app, "/api/settings", &token).await.0, 200);
     settle(&pool).await;
     let (ready, opened) = (proxy.ready(), proxy.opened());
@@ -299,7 +298,6 @@ async fn pins_the_me_read() {
     let app = app_over(&pool).await;
     let (_, token) = active_user(&admin, &app).await;
 
-    // The first request opens the connection and prepares the statements.
     assert_eq!(get(&app, "/api/auth/me", &token).await.0, 200);
     settle(&pool).await;
     let ready = proxy.ready();
@@ -392,7 +390,6 @@ async fn next_due_round_trips_are_constant_in_the_waiting_accounts() {
         waiting_game(&app, &p1, &p2, now).await;
     }
 
-    // The first request opens the connection and prepares the statements.
     assert_eq!(next_due(&app).await.0, 200);
     settle(&pool).await;
     let ready = proxy.ready();
@@ -536,7 +533,6 @@ async fn pins_a_rush_battle_score_check() {
     let (battle, _) = running_battle(&app, [&me, &other]).await;
     let path = format!("/api/puzzles/battles/{battle}");
 
-    // The first requests open the connection and prepare the statements.
     assert_eq!(get(&app, &path, &token).await.0, 200);
     assert_eq!(get(&app, &path, &outsider).await.0, 404);
     settle(&pool).await;
@@ -676,7 +672,6 @@ async fn pins_the_notifications_read() {
     tx.notifications_add(&new, NOTIFICATIONS_KEEP).await.expect("the notification");
     tx.commit().await.expect("commit");
 
-    // The first request opens the connection and prepares the statements.
     assert_eq!(get(&app, "/api/notifications", &token).await.0, 200);
     settle(&pool).await;
     let ready = proxy.ready();
@@ -718,7 +713,6 @@ async fn pins_the_social_read_with_an_open_challenge() {
     assert!(tx.challenges_create(&challenge, now).await.expect("the challenge"));
     tx.commit().await.expect("commit");
 
-    // The first request opens the connection and prepares the statements.
     assert_eq!(get(&app, "/api/social", &token).await.0, 200);
     settle(&pool).await;
     let ready = proxy.ready();
@@ -743,7 +737,6 @@ async fn pins_the_social_read_of_a_quiet_account() {
     let app = app_over(&pool).await;
     let (_, token) = active_user(&admin, &app).await;
 
-    // The first request opens the connection and prepares the statements.
     assert_eq!(get(&app, "/api/social", &token).await.0, 200);
     settle(&pool).await;
     let ready = proxy.ready();
@@ -767,7 +760,6 @@ async fn pins_a_two_method_transaction() {
     let app = app_over(&pool).await;
     let (profile_id, _) = active_user(&admin, &app).await;
 
-    // The first pass opens the connection and prepares the statements.
     let mut counted = Vec::new();
     for _ in 0..2 {
         settle(&pool).await;
@@ -993,7 +985,6 @@ async fn pins_the_daily_list_read() {
     let (p2, _) = active_user(&admin, &app).await;
     waiting_game(&app, &p1, &p2, app.daily.now()).await;
 
-    // The first request opens the connection and prepares the statements.
     assert_eq!(get(&app, "/api/daily", &token).await.0, 200);
     settle(&pool).await;
     let ready = proxy.ready();
@@ -1023,7 +1014,6 @@ async fn pins_the_lobbies_read() {
         post(&app, "/api/lobbies", &token, serde_json::json!({ "format": "duel", "mode": "random" })).await;
     assert_eq!(status, 201, "{made}");
 
-    // The first request opens the connection and prepares the statements.
     assert_eq!(get(&app, "/api/lobbies", &token).await.0, 200);
     settle(&pool).await;
     let ready = proxy.ready();

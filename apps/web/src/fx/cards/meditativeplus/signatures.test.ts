@@ -76,11 +76,9 @@ describe("R3400001 Meditative+'s signatures", () => {
     expect(cues[1]).toMatchObject({ figure: "plow", at: tid(tgt), durationMs: D + 300, side: "you" });
     expect(cues[3]).toMatchObject({ preset: "frost", at: tid(testid.zone("opponent", "units", 3)) });
     expect(cues[4]).toEqual({ kind: "shake", trauma: ENTRANCE_TRAUMA.snowplowHeave, delayMs: slam });
-    // Through the dispatch, on his own landing.
     const env = envOf();
     env.memory.remember([played("p1", "bob", BOB), landing]);
     expect(planCardFx(landing, { entry: { ...galleryEntry([landing], view), durationMs: D }, view, env, D })).toEqual({ cues, row: "replace" });
-    // The other seat's Bob lands on its side and frosts this one's zone.
     const theirs = ENTRANCES.snowplowHeave({ D, tgt: testid.zone("opponent", "units", 2), intensity: 1, view, landing: { ...landing, player: "p2", lane: 2 } });
     expect(theirs[1]).toMatchObject({ side: "opponent" });
     expect(theirs[3]).toMatchObject({ at: tid(testid.zone("you", "units", 2)) });
@@ -96,7 +94,6 @@ describe("R3400001 Meditative+'s signatures", () => {
       [1, 2, 3, 4, 5].map((lane) => `frost zone-opponent-units-${String(lane)}@0`),
     );
     for (const later of freeze.slice(1)) expect(later).toEqual({ cues: [], row: "replace" });
-    // A thaw is no freeze.
     const foe = view.opponent.units[0]?.instanceId ?? "";
     expect(run(BOB, [{ type: "marked", instanceId: foe, mark: FROZEN_MARK, color: FROZEN_MARK_COLOR, added: false }], D)).toEqual([{ cues: [], row: undefined }]);
 
@@ -200,7 +197,6 @@ describe("R3400001 Meditative+'s signatures", () => {
       const entrance = ENTRANCES.snowplowHeave({ D, tgt: testid.zone("you", "units", 3), intensity: 1 });
       for (const cue of entrance) expect(endOf(cue), `snowplowHeave ${cue.kind} at D=${String(D)}`).toBeLessThanOrEqual(D + FX_MAX_TAIL_MS);
     }
-    // The whole effects layer off draws nothing.
     for (const [defId, key] of keys) {
       const env = envOf({ intensity: FX_INTENSITY_SCALE.off });
       const events: GameEvent[] = [played("p1", "ex", defId), ...RECIPE_FIXTURES[key](view, "ex", "p1")];

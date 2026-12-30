@@ -270,7 +270,6 @@ mod tests {
         #[test]
         fn r129_a_full_board_summons_nothing_and_draws_no_random_number_the_trap_is_still_consumed() {
             crate::register_all();
-            // No Taunt among them, so the attack on the hero is legal.
             let mut s = setup(json!({ "field": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA] }), false, None);
             let before = s.state().rng_cursor;
 

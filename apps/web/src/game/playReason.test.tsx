@@ -64,7 +64,6 @@ describe("R979000 a card in hand that cannot be played says why", () => {
     const playable = click("c2");
     expect(playable).toEqual({ interaction: IDLE, action: { type: "play", instanceId: "c2" } });
 
-    // A hand card with no reason and no play stays silent.
     const bare = reasonView();
     bare.you.hand = Array.isArray(bare.you.hand)
       ? bare.you.hand.map((entry) =>
@@ -187,7 +186,6 @@ describe("R1571000 a card in your graveyard that cannot be played says why", () 
     const gy2 = tileIn(sheet, "gy2");
     expect(gy2.parentElement?.querySelector('[data-state="playReason"]')).toBeNull();
 
-    // Opening gy1 large shows the reason beside the missing Play, and clicks send nothing.
     fireEvent.click(gy1);
     expect(el("inspect-list-detail")).toBeInTheDocument();
     expect(

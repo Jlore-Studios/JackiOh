@@ -2331,7 +2331,6 @@ mod tests {
         jackioh_cards::register_all();
         let out = std::env::temp_dir().join(format!("jackioh-radiant-test-{}.jsonl", std::process::id()));
         let (mut resolved, mut resolved_radiant) = (0usize, 0usize);
-        // To the first game that resolves the card Radiant.
         for k in 1..=40 {
             record_seeds(&[k], &ids(&["core-002"]), &[], true, &out).expect("recorded");
             let text = fs::read_to_string(&out).expect("the traces");

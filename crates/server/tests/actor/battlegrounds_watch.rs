@@ -143,7 +143,6 @@ async fn r9939001_a_watch_goes_round_the_living_and_on_from_a_friend_who_dies() 
             settle().await;
             seen.push(seat_shown(&watcher));
         }
-        // The first seat is out.
         let round = if way == "next" { [2, 3, 4, 5, 6, 7, 1] } else { [7, 6, 5, 4, 3, 2, 1] };
         assert_eq!(seen, round, "{way}");
         tokio::time::sleep(ms(FLOOD_WINDOW_MS)).await;
@@ -155,7 +154,6 @@ async fn r9939001_a_watch_goes_round_the_living_and_on_from_a_friend_who_dies() 
     caught_up(&h).await;
     assert_eq!(seat_shown(&watcher), 2);
 
-    // A watch of a friend who is out comes back after a drop, to someone who is not.
     let (_, late) = fan(&h, 10, 1).await;
     caught_up(&h).await;
     assert_eq!(seat_shown(&late), 2);
@@ -200,7 +198,6 @@ async fn r9939001_a_stranger_a_player_and_one_blocked_with_anyone_in_the_game_ar
     }
     block(&h.app, &h.people[1], &who[1]).await;
     block(&h.app, &h.people[2], &who[2]).await;
-    // With one who is out, too.
     block(&h.app, &who[3], &h.people[0]).await;
     for refused in who.iter().chain([&h.people[0], &h.people[2]]) {
         assert_forbidden(&watch(&h, refused, &h.people[1]).await).await;

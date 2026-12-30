@@ -159,6 +159,11 @@ pub fn win_check(sink: &mut EngineSink<'_>) -> bool {
     if vote_check(sink) {
         return true;
     }
+    // §19.5.
+    if let Some(winner) = crate::jlards::glory::valor_winner(sink.state) {
+        end_game(sink, winner, GameOverReason::Valor);
+        return true;
+    }
     let claims: Vec<(PlayerId, Claim)> = PLAYER_IDS
         .into_iter()
         .filter_map(|player| claim_of(sink.state, player).map(|claim| (player, claim)))

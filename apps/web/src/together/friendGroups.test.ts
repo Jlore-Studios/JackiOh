@@ -90,7 +90,6 @@ describe("R3732002 the friends list's groups, buttons and menus", () => {
     // A game that cannot be watched, and a series between its games, leave a daily challenge.
     expect(primaryActionOf(FULL)).toBe("daily");
     expect(primaryActionOf(SERIES)).toBe("daily");
-    // A watchable game with no match to open is no Watch.
     expect(primaryActionOf(friend("X", { status: "inMatch", watchable: true, matchId: null }))).toBe("daily");
     // A lobby only means Join while the friend is online.
     expect(primaryActionOf(friend("Y", { status: "offline", lobbyCode: "ABC234" }))).toBe("daily");

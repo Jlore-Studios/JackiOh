@@ -64,7 +64,6 @@ mod tests {
             let gate = s.unit_at(P1, 1);
             assert!(shielded(&s, &gate));
             s.end_turn();
-            // The hitter pops the shield; the gate survives at 6 - 4.
             let hitter = s.unit_at(P2, 1);
             s.attack(&hitter, &gate);
             assert!(!shielded(&s, &s.unit_at(P1, 1)));

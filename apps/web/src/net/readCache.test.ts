@@ -138,7 +138,6 @@ describe("R2125000 the read cache", () => {
     for (let index = 0; index < READ_CACHE_MAX_ENTRIES; index += 1) rememberRead(null, `/api/stats/cards?cost=${String(index)}`, index);
     expect(__readCacheSizeForTests()).toBe(READ_CACHE_MAX_ENTRIES);
 
-    // Keeping the first again makes the second the oldest.
     rememberRead(null, "/api/stats/cards?cost=0", 0);
     rememberRead(null, "/api/stats/cards?cost=extra", -1);
 
@@ -206,7 +205,6 @@ describe("R4568000 a kept path's listeners", () => {
     expect(second).toHaveBeenCalledTimes(6);
     expect(wallet).toHaveBeenCalledTimes(2);
 
-    // An unsubscribe stops further calls.
     stopFirst();
     stopWallet();
     keepRead(A1, "/api/decks", { decks: ["d-9"] });

@@ -66,7 +66,7 @@ import { ModeArt } from "../modes/ModeArt.tsx";
 import { WaitingLine } from "../modes/WaitingLine.tsx";
 import { isFreshAccount, readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
-import { matchIdOf, paths } from "../net/navigate.ts";
+import { matchIdOf, paths, wardrobePath } from "../net/navigate.ts";
 import { useFoundNavigation } from "../net/useFoundNavigation.ts";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
 import { useMenuShell } from "../shell/context.ts";
@@ -904,6 +904,9 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           }}
           onDetails={setDetails}
         />
+        <a className="play-wardrobe" href={wardrobePath("portrait")} data-testid={playTestid.wardrobe} onClick={followInApp(wardrobePath("portrait"))}>
+          {t("Change what you wear")}
+        </a>
       </div>
       <PlayDetailSheet
         card={details}

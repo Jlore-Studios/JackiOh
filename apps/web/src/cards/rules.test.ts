@@ -369,7 +369,14 @@ const VERBS_6_3: readonly VerbTermId[] = [
   "Disciple",
   // R9686000: a Bound hand card can't be played for its turns.
   "Bind",
+  // #10376: Jlore Jlards' (§19), which its cards and its shop print.
+  "Valor",
+  "Invoke",
+  "Locked pile",
 ];
+
+/** #10376: the counts and the prize of Jlore Jlards' table, which §19 states and §6 has no row for. */
+const JLARDS_COUNTS: readonly GlossaryTermId[] = ["Buy", "Glory", "Prophet"];
 
 /**
  * The marks as Card.tsx drew them, kept unchanged, among them R346's PI, R636's WF, R637's TE, R1220's
@@ -846,7 +853,7 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
   });
 
   it("B11 the glossary is exactly those terms, each with a label, a rule and an alias list", () => {
-    const expected = [...KEYWORD_KINDS, ...STATUSES, ...TRIGGERS, ...VERBS_6_3, "Radiant"].sort();
+    const expected = [...KEYWORD_KINDS, ...STATUSES, ...TRIGGERS, ...VERBS_6_3, ...JLARDS_COUNTS, "Radiant"].sort();
     expect(Object.keys(GLOSSARY).sort()).toEqual(expected);
     for (const [key, entry] of Object.entries(GLOSSARY)) {
       expect(entry.id, key).toBe(key);
@@ -904,6 +911,9 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       Heroic: ["Mighty"],
       // R7760020: §6.1's "When Disenchanted" answer, which bolds as Disenchant where a card prints it.
       Disenchant: ["Disenchanted"],
+      // #10376: Jlore Jlards' screens and rules write these.
+      Glory: ["Glory rewards"],
+      "Locked pile": ["Lock a pile"],
       // R8007000: #209 to #213 print "the Vainglorious rank system", "BOOSTED 1 rank" and "their ranks"; their short forms "Ranks apply".
       Rank: ["Ranks", "ranks", "rank"],
     };
@@ -927,7 +937,6 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
         { text: "ranks", term: "Rank" },
       ]),
     );
-    // The short forms the faces show.
     expect(termsIn("Ranks apply; your Units are BOOSTED 3 ranks.")).toEqual(["Rank"]);
     expect(termsIn("Vainglorious ranks apply.")).toEqual(["Rank"]);
     // A letter after "rank" keeps the compound plain: "lower-ranked", "top-ranked", "Ranked Lobby".

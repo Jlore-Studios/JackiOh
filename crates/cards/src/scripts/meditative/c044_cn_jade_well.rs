@@ -137,7 +137,6 @@ mod tests {
         assert!(!listed_for(&s, P1));
         let refused = why_cannot_activate_ability(s.state(), P1, &id, None).err().map(|error| error.message);
         assert_eq!(refused.as_deref(), Some("that ability has already been used this turn"));
-        // And again on its controller's next turn.
         s.end_turn();
         s.end_turn();
         assert!(listed_for(&s, P1));
@@ -181,7 +180,6 @@ mod tests {
         s.play("core-034", json!({ "targets": [{ "pick": "instance", "instanceId": well }] }));
         assert_eq!(s.state().active, P1);
 
-        // Exiled, it is no longer offered and cannot be activated.
         assert!(
             !legal_actions(s.state(), P1)
                 .into_iter()

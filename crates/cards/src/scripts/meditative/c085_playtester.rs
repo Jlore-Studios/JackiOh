@@ -134,7 +134,6 @@ mod tests {
                 assert_eq!(made.len(), 1);
                 assert!(!made[0].radiant);
                 assert_eq!(s.hand(P1).len(), before.len() + 2);
-                // Hidden from the opponent: a count.
                 let view: Value = js(&s.view(P2));
                 assert_eq!(view["opponent"]["hand"], json!({ "count": s.hand(P1).len() }));
                 assert!(!serde_json::to_string(&view["events"]).expect("events").contains(&made[0].def_id));

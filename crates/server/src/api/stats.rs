@@ -4096,7 +4096,6 @@ mod tests {
 
     const CURSOR_ID: &str = "67e55044-10b1-426f-9247-bb680e5fe0c8";
 
-    /// R6388000: a cursor reads back only the text it was written as.
     #[test]
     fn r6388000_a_players_cursor_round_trips_and_only_its_own_text_reads() {
         let cursor = PlayerStatsCursor {
@@ -4269,6 +4268,7 @@ mod tests {
                 .map(|(name, value)| ((*name).to_string(), (*value).to_string()))
                 .collect(),
             body: Value::Null,
+            raw: String::new(),
             address: String::new(),
             network: Default::default(),
             headers: axum::http::HeaderMap::new(),
@@ -4398,7 +4398,6 @@ mod tests {
         );
     }
 
-    /// R7809000.
     #[test]
     fn r7809000_a_snapshot_renews_only_at_the_generation_its_load_read() {
         let mut held = Snapshot::new(StatsTotals::default(), "x", 0);
@@ -4636,7 +4635,6 @@ mod tests {
         );
     }
 
-    /// R8340000: each reach keeps its own snapshot on its own time.
     #[test]
     fn r8340000_the_folding_snapshot_never_serves_the_cards_and_keeps_its_own_time() {
         let reports = KeptReports::default();

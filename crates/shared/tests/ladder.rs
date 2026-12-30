@@ -376,7 +376,6 @@ mod names {
     use super::*;
     use jackioh_shared::ranked::ladder::{GrapeTier, Ladder, RankTier};
 
-    /// R605: each Grape tier's literal, as the wire and store hold it, and the Grape tier each shown tier is.
     #[test]
     fn r605_each_grape_tier_has_its_literal_and_each_shown_tier_its_grape() {
         assert_eq!(js(GRAPE_TIERS), json!(["rotten", "normal", "large", "golden", "mythic"]));

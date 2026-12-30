@@ -147,7 +147,6 @@ mod tests {
 
     #[test]
     fn r1333001_measured_games_average_the_ladder_target_and_practice_half_of_it() {
-        // Each seat's actions as the reward hook counts them, and whether it won.
         let mut seats: Vec<(i64, bool)> = Vec::new();
         for line in MEASURED_GAMES.lines() {
             let game: MeasuredGame = serde_json::from_str(line).expect("a measured game");

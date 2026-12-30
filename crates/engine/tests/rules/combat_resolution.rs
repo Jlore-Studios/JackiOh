@@ -285,7 +285,6 @@ mod r53_forced_attacks_m2_t4 {
         assert_eq!(live(&state, &flame.id).damage, 3);
         assert_eq!(live(&state, &sick.id).damage, 1);
 
-        // R7167000.
         assert_eq!(live(&state, &sick.id).exertion, exertion(true, false));
         assert!(!has_exertion(
             &state,
@@ -389,7 +388,6 @@ mod r53_forced_attacks_m2_t4 {
             ExertionKind::Attack
         ));
 
-        // R7167000.
         assert_eq!(
             declare(&mut sink, &forced.id, Some(&third.id)),
             Some("that unit has already acted this turn".to_string())

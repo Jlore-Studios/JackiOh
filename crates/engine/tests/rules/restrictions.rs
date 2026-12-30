@@ -120,7 +120,6 @@ mod e35_attack_restrictions_section_4_2_step_2 {
             })),
         );
         assert_eq!(refused.error.as_deref(), Some("that unit cannot be attacked"));
-        // A forced attack on it silently fails.
         let mut b = Bench::new(&state);
         apply(
             &mut b,
@@ -132,7 +131,6 @@ mod e35_attack_restrictions_section_4_2_step_2 {
             ))],
         );
         assert!(events_json(&b.events, GameEventType::AttackDeclared).is_empty());
-        // Effects still reach it.
         apply(
             &mut b,
             &mut state,
@@ -367,7 +365,6 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
             ]
         );
         assert_eq!(live(&state, &top).damage, 0);
-        // Nothing to attack: nothing happens.
         let mut lonely = playing("dc-random-none");
         let striker = put_at(&mut lonely, &grunt.id, slot(P1, Row::Units, 1));
         put_at(&mut lonely, &fighter.id, slot(P2, Row::Units, 1));
@@ -456,7 +453,6 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
             2,
             None,
         );
-        // The first strike back killed it: no second attack.
         let targets: Vec<Value> = events_json(&b.events, GameEventType::AttackDeclared)
             .into_iter()
             .map(|event| event["targetId"].clone())
@@ -491,7 +487,6 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
                 json!({ "type": "attackDeclared", "attackerId": attacker.id, "targetId": "hero-p1", "forced": true })
             ]
         );
-        // One that can't attack doesn't.
         let stone = put_at(&mut state, &statue.id, slot(P1, Row::Units, 2));
         apply(
             &mut b,

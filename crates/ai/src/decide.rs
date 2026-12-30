@@ -1354,7 +1354,6 @@ mod tests {
         let (beam, reserve) = beam_split(usize::MAX, 240);
         assert_eq!(reserve, 240);
         assert_eq!(beam + reserve, usize::MAX);
-        // No nodes left.
         assert_eq!(beam_split(0, 240), (0, 0));
     }
 
@@ -1439,7 +1438,6 @@ mod tests {
             "a list with no X play and no Tribute counts whole, each target of a play included"
         );
 
-        // A Spell with no placement: one, whatever its X, mode and target.
         let dividend = listed(busy(&[PUNCHER, DIVIDEND], &own));
         assert!(
             dividend.len() > without.len() + 50,
@@ -1993,7 +1991,6 @@ mod tests {
             matches!(&action, ActionBody::Play { instance_id, .. } if *instance_id == menace),
             "the 9/9 Taunt beats the 4/4 and passing: {action:?}"
         );
-        // Its score is the best of every candidate's one step.
         let best = candidates
             .iter()
             .filter_map(|candidate| {
@@ -2006,7 +2003,6 @@ mod tests {
             })
             .fold(f64::MIN, f64::max);
         assert_eq!(score, best);
-        // Every candidate refused: nothing to take, so the decision falls back.
         let mut gone = action.clone();
         if let ActionBody::Play { instance_id, .. } = &mut gone {
             *instance_id = "no-such-card".to_string();
@@ -2016,7 +2012,6 @@ mod tests {
             best_single_step(state, AI, &refused, Prices::NONE, &counter),
             None
         );
-        // A refusal is no panic: nothing is counted.
         assert_eq!((counter.sim_panics(), counter.sim_errors()), (0, 0));
     }
 

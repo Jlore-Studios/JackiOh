@@ -122,7 +122,6 @@ mod r3554000_black_hole {
                 "field": [field_unit(PLAIN, 3), backrow_card(LANCER, 3)],
             }),
         );
-        // A Stack pile in the midlane: two plains, one zone.
         let at = slot(P1, Row::Units, 3);
         let mut extra = new_instance(s.state_mut(), PLAIN, P1, Zone::Hand { player: P1 });
         assert!(
@@ -178,7 +177,6 @@ mod r3554000_black_hole {
             "no play enters the hole: {:?}",
             play_zones(&s, &plain)
         );
-        // A rotation into the hole lands; the check swallows it.
         let at_lane_2 = id_at(&s, P1, 2);
         run(s.state_mut(), |sink| {
             rotate_rings(
@@ -192,7 +190,6 @@ mod r3554000_black_hole {
         assert_eq!(s.state().black_hole.map(|hole| hole.swallowed_count()), Some(1));
     }
 
-    /// R3554000: a Stack card is offered no zone in the hole, and `reduce` refuses one.
     #[test]
     fn r3554000_a_stack_card_is_offered_no_zone_in_the_hole() {
         let mut s = board("r3554000-stack", json!({ "hand": [HOLE, PLAIN] }), json!({}));
@@ -635,7 +632,6 @@ mod r3554002_slash {
         assert_eq!(where_is(s.state(), &mine), "exile");
         assert_eq!(where_is(s.state(), &theirs), "exile");
         assert_eq!(s.state().slashed_lane, Some(3));
-        // No play, summon or GIGA enters the void lane; a rotation bounces.
         let plain = s
             .hand(P1)
             .iter()
@@ -679,7 +675,6 @@ mod r3554002_slash {
             "hand",
             "a rotation into the void bounces home"
         );
-        // A second slash does nothing.
         run_effect(s.state_mut(), effects::slash_board(json_as(json!({}))), P1);
         assert_eq!(s.state().slashed_lane, Some(3));
     }
@@ -718,7 +713,6 @@ mod r3554002_slash {
         );
         s.play(SLASH, json!({}));
         assert!(s.state().pending.is_some(), "the lane pick is open");
-        // The options are in `legal_actions`; the AI policy answers too.
         assert_eq!(answers(s.state(), P1).len(), 3);
         assert!(
             policy_actions(s.state(), P1, Default::default())
@@ -726,7 +720,6 @@ mod r3554002_slash {
                 .any(|action| matches!(action, ActionBody::Answer { .. })),
             "the AI policy answers the pick"
         );
-        // The clock answers by the AI policy.
         let timed_out = reduce(s.state(), &Action::new(ActionBody::Timeout, P1, "srv-t"));
         assert_eq!(timed_out.error, None);
         assert!(
@@ -787,7 +780,6 @@ mod r3554002_slash {
         let far = live(s.state(), id_at(&s, P2, 2));
         assert!(lanes_meet(&giga, &near));
         assert!(!lanes_meet(&giga, &far));
-        // A summoned Crater Locks its arrival zone.
         run_effect(
             s.state_mut(),
             effects::summon(json_as(json!({ "defId": CRATER, "lane": 4 }))),
@@ -834,19 +826,16 @@ mod r3554003_halves {
         s.play(SLASH, json!({}));
         let (mine_left, foe_left) = (id_at(&s, P1, 1), id_at(&s, P2, 1));
         let (mine_right, foe_right) = (id_at(&s, P1, 5), id_at(&s, P2, 5));
-        // Attacks across the slash refused; within a half, offered.
         assert_eq!(
             declare(s.state_mut(), &mine_left, &foe_right),
             Some("that unit is across the slash".to_string())
         );
         assert!(!offers_attack(&s, P1, &mine_left, &foe_right));
         assert!(offers_attack(&s, P1, &mine_left, &foe_left));
-        // A Taunt across the slash walls nothing here.
         assert!(offers_attack(&s, P1, &mine_left, &foe_left));
         // Forced attacks too: silent across the slash, damage within.
         assert!(force(s.state_mut(), &mine_left, &foe_right).is_empty());
         assert!(!force(s.state_mut(), &mine_left, &foe_left).is_empty());
-        // The aura reaches its own half: +1 beside, none across.
         assert_eq!(unit_view(s.state(), &live(s.state(), &mine_left)).attack, 2);
         assert_eq!(unit_view(s.state(), &live(s.state(), &mine_right)).attack, 1);
         // A scope from one half takes nothing of the other: the crier, on the right.
@@ -877,7 +866,6 @@ mod r3554003_halves {
             2,
             "the summon fizzled on its full half"
         );
-        // With room on its half, the summon lands.
         let before: Vec<String> = s.state().players[P1]
             .units
             .iter()
@@ -950,11 +938,9 @@ mod r3554003_halves {
         let offered = activation_targets(s.state(), &pinger);
         assert!(offered.contains(&instance(&foe_left)), "{offered:?}");
         assert!(!offered.contains(&instance(&foe_right)), "{offered:?}");
-        // Sent anyway, it is refused and nothing changes.
         let refused = activate_on(s.state(), &pinger, instance(&foe_right));
         assert!(refused.error.is_some(), "the pick across the slash was accepted");
         assert_eq!(refused.state, *s.state());
-        // Within its half it resolves.
         let hit = activate_on(s.state(), &pinger, instance(&foe_left));
         assert_eq!(hit.error, None);
         assert_eq!(damage_on(&hit.state, &foe_left), 1);
@@ -997,7 +983,6 @@ mod r3554003_halves {
                 .error
                 .is_some()
         );
-        // With an enemy on its half, that one is offered and hit.
         let foe_right = put_at(s.state_mut(), PLAIN, slot(P2, Row::Units, 4)).id;
         let offered = activation_targets(s.state(), &field);
         assert_eq!(offered, vec![instance(&foe_right)]);
@@ -1132,7 +1117,6 @@ mod r3554003_halves {
         s.answer(json!([instance(&foe_right)]));
         assert!(s.state().pending.is_none());
         assert_eq!(plague_on(&live(s.state(), &foe_right)), 0);
-        // Within its half it lands.
         *s.state_mut() = start;
         s.answer(json!([instance(&foe_left)]));
         assert_eq!(plague_on(&live(s.state(), &foe_left)), 2);
@@ -1170,7 +1154,6 @@ mod r3554004_spell_half {
         s.play(SLASH, json!({}));
         s.play(BLAST, json!({}));
         assert!(s.state().pending.is_some(), "the half pick is open");
-        // `legal_actions`, the policy and the timeout can each answer.
         assert_eq!(answers(s.state(), P1).len(), 2);
         assert!(
             policy_actions(s.state(), P1, Default::default())
@@ -1202,7 +1185,6 @@ mod r3554004_spell_half {
             BOLT,
             json!({ "targets": [{ "pick": "instance", "instanceId": right }] }),
         );
-        // No half prompt: the bolt took its target's half.
         assert!(s.state().pending.is_none());
         assert_eq!(damage_on(s.state(), &right), 3);
         assert_eq!(damage_on(s.state(), &id_at(&s, P2, 1)), 0);

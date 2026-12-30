@@ -1586,6 +1586,8 @@ fn in_move_order(
             ActionBody::Trade { .. } => hand_trades.push(action),
             ActionBody::Disenchant { .. } => disenchants.push(action),
             ActionBody::MarketBuy { .. } | ActionBody::MarketSell { .. } => market_deals.push(action),
+            // Jlore Jlards (§19.3): the search does not weigh the shop.
+            ActionBody::Buy { .. } => {}
             ActionBody::EndTurn => ends.push(action),
             _ => switches.push(action),
         }
@@ -3603,7 +3605,6 @@ mod tests {
             );
             let id = s.unit_at(PlayerId::P1, 1).id;
             s.card_mut(&id).granted_keywords.push(Keyword::Cleave);
-            // The Golem has Taunt, so its neighbor needs it to be attacked.
             let target = s.unit_at(PlayerId::P2, 2).id;
             s.card_mut(&target).granted_keywords.push(Keyword::Taunt);
             assert_eq!(

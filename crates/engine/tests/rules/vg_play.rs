@@ -198,7 +198,6 @@ mod r7772004_black_hands_pits_the_first_two_units_a_player_plays_each_turn {
         s.play(brutes[1].as_str(), json!({ "zone": 3 }));
         assert_eq!(damage_on(&s, P2, 1), BRUTE_ATTACK);
         assert_eq!(damage_on(&s, P2, 3), 0);
-        // Its own side's plays are not pitted.
         let mut mine = board(
             "r7772004-c",
             "p1",
@@ -249,7 +248,6 @@ mod r7772005_an_aura_replaces_its_controllers_plays_by_a_given_card {
             .filter(|card| card.def_id == SCOUT)
             .count();
         assert_eq!(scouts, 2);
-        // A Spell is not reached.
         let spark = hand_card(&s, P1, SPARK);
         s.play(spark.as_str(), json!({}));
         assert_eq!(live(s.state(), &spark).zone.z(), ZoneName::Graveyard);

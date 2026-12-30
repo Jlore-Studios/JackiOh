@@ -341,7 +341,6 @@ describe("R2785000 questCompleted holds once per action", () => {
     expect(setPieceHoldMs(FX_QUEST_HOLD_MS, "full", 1)).toBe(scaleForSpeed(FX_QUEST_HOLD_MS, 1));
     expect(setPieceHoldMs(FX_QUEST_HOLD_MS, "off", 1)).toBe(0);
     expect(setPieceHoldMs(FX_QUEST_HOLD_MS, "short", 1)).toBeLessThanOrEqual(600);
-    // Reduced motion holds nothing, like every set piece.
     const still = setPieceEntries(planEntries([quest("a")], view, false), questClaim, {
       reduced: true,
       bigMoments: "full",

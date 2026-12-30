@@ -138,7 +138,6 @@ mod tests {
         mod base {
             use super::*;
 
-            /// R4154103: every non-CN permanent of both sides is destroyed, face-down too; an Indestructible one stands.
             #[test]
             fn r4154103_destroys_every_non_cn_permanent_face_down_too_and_an_indestructible_one_stands() {
                 let mut s = decreed(

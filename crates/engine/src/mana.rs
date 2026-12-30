@@ -15,7 +15,10 @@ use crate::wire::{CardCost, CardType, GameEvent, GameEventType, ManaSpentFor, PL
 /// rule, unhandicapped); `nextTurnMod` is the refresh's rider, never max. R1854003: moved crystals count in
 /// the cap; R4331001: stolen ones above it. R7372001: no ceiling.
 pub fn max_mana_for(side: &PlayerState) -> i32 {
-    let base = mana_crystal_count(side).min(mana_cap_of(side));
+    // §19.2: in Jlore Jlards the drawn Currency stands for the crystals.
+    let base = side
+        .resource_mana
+        .unwrap_or_else(|| mana_crystal_count(side).min(mana_cap_of(side)));
     held_mana(
         base.saturating_add(stolen_mana_crystals_of(side))
             .saturating_add(side.mana.perm_mod),

@@ -401,7 +401,6 @@ fn r2660000_a_panicking_card_script_plays_on_and_is_counted_once_on_the_tally() 
 
 const STOP_PANIC: &str = "ai-test #7919: the concession check's clock panicked";
 
-/// R2660000: a panic outside the simulations, caught by the check itself, plays on and is counted
 #[test]
 fn r2660000_a_panic_outside_the_simulations_plays_on_and_is_counted_on_the_tally() {
     let state = facing(json!({ "health": 6 }), json!({}));
@@ -414,8 +413,6 @@ fn r2660000_a_panic_outside_the_simulations_plays_on_and_is_counted_on_the_tally
     assert!(!unstoppable_lethal(&state, AI, Some(&panicking)));
 }
 
-/// R2660000: on boards where nothing panics the counted check answers as `unstoppable_lethal` and counts
-/// nothing
 #[test]
 fn r2660000_the_counted_check_answers_as_the_check_and_counts_nothing_on_calm_boards() {
     let stop = || true;

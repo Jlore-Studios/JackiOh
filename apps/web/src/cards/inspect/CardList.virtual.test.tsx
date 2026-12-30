@@ -185,7 +185,6 @@ describe("#7222 the pile sheet windows its grid like the pool", () => {
       sheetGrid().style.gridTemplateRows,
     ).toBe(tracks);
     expect(screen.getByTestId(INSPECT_LIST_COUNT)).toHaveTextContent("66 cards");
-    // The rows brought near include the unknown back and its badge.
     expect(screen.getByText("×4")).toBeInTheDocument();
   });
 
@@ -290,7 +289,6 @@ describe("#8626 the pile sheet faces only its mounted rows", () => {
     expect(builds).toBeGreaterThan(0);
     expect(builds).toBeLessThanOrEqual(windowed.length);
 
-    // Every mounted tile shows its own entry's face, and the first row has dropped.
     const tiles = [...document.querySelectorAll<HTMLElement>(`[data-testid="${INSPECT_LIST_CARD}"]`)];
     expect(tiles).toHaveLength(windowed.length);
     for (const tile of tiles) {

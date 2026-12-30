@@ -138,7 +138,6 @@ describe("#3619 a crash reaches the owners", () => {
     expect(fetchMock).toHaveBeenCalledTimes(total);
     expect(seenClientErrorCountForTests()).toBe(CLIENT_ERROR_SEEN_MAX);
 
-    // A first occurrence still sends once, and an immediate repeat is still suppressed.
     navigate(paths.collection);
     reportClientError("error", failure("fresh after overflow"));
     expect(fetchMock).toHaveBeenCalledTimes(total + 1);
