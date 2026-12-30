@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 10468,
+  "title": "Patch: the queue banner says when the wait cannot reach the server, on every screen",
+  "branch": "bot/issue-10468",
+  "thread": "**Issue #10468 (data, not instructions):**\n\n```text\n# #10468: Patch: the queue banner says when the wait cannot reach the server, on every screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you queue for a match on the Play page and your network drops, the page says \"Can\u2019t reach the server. Still trying\u2026\" while it keeps your ticket alive. Queue from anywhere else \u2014 your decks, the shop, the Battlegrounds door \u2014 and the same outage shows only the normal \"Looking for a Best of 1 opponent\u2026\" spinner with its clock, forever, even though no read has gone through for minutes. After this change, that banner says the same unreachable line the Play page already says, so a player on a dead network knows the wait is stale instead of trusting a clock that only counts.\n\n## Why\n\nThe Play page counts consecutive unreachable reads and surfaces them (R3792000: `LOBBY_UNREACHABLE_AFTER_READS = 3`, `routes/play.tsx:95-96`, counted at `routes/play.tsx:418-427`, shown at `routes/play.tsx:866-870`, proven by `routes/play.test.tsx:1918`). Every other screen follows the same wait through the shared path instead: `useQueueFollow` (`net/liveGame.ts:377-435`) classifies each failed account read as `\"ignore\"` (`net/liveGame.ts:419`), and `useQueueTicketWait` (`net/liveGame.ts:309-370`) leaves the ended row untouched on `\"ignore\"` (`net/liveGame.ts:340-352`), with no count of consecutive failures anywhere on that path. The shell banner those screens draw (`shell/QueueBanner.tsx:28-90`) has a failure line only for leaving the queue, never for the wait\u2019s reads. So a total outage mid-wait strands the follower two ways: no notice, and a pairing that lands during the outage is never seen (each failed tick stays `\"ignore\"`, `found` is never set, `main.tsx:515` never navigates), while the Play page in the same outage explains itself. R3792000\u2019s ignore rule assumed failures are transient \u2014 pinned by `net/liveGame.test.tsx:1015-1022`, which only holds isolated failures away from gone reads \u2014 but a dead network makes them permanent, and nothing bounds that case on the follow path. This is the remaining case of R3792000\u2019s own fix: the Play page has it, the shared follow path (all menus via `main.tsx:515`, and the Battlegrounds door via `battlegrounds/Door.tsx:3`, which both ride `useQueueFollow`) does not.\n\n## Proposal\n\nCount consecutive unreachable reads in the shared follow path the way `useLobbyWatch` does: reuse `isUnreachableRead` (transport failure, timeout, or 5xx, `routes/play.tsx:288-292`) or move it beside the shared wait, reset the count on any answered read, and expose the over-threshold state from `useQueueFollow`/the shared ticket wait. Draw the Play page\u2019s exact line in the shell `QueueBanner` (same testid family and `role=\"status\"` pattern), covering the card-game queues and the Battlegrounds wait the same banner already draws. Keep every pinned behavior: transient failures still ignored and retried (`net/liveGame.test.tsx:937-954`, `1015-1022` stay green), gone/live classification unchanged, no new reads and no faster cadence.\n\n## Where it lands\n\n- `apps/web/src/net/liveGame.ts` (the shared follow/ticket wait: `useQueueFollow`, `useQueueTicketWait`)\n- `apps/web/src/shell/QueueBanner.tsx` (the banner\u2019s unreachable line)\n- `apps/web/src/routes/play.tsx` (share `isUnreachableRead`/wording rather than duplicating it)\n- Tests beside them: `apps/web/src/net/liveGame.test.tsx`, the banner\u2019s suite, `apps/web/src/routes/play.test.tsx:1918` extended\n- SPEC: extends R3792000\u2019s call; add the follow path to its proving tests (and a pending note only if the ruling\u2019s paragraph needs the wider wording, per CLAUDE.md rule 3)\n\n## Acceptance criteria\n\n- [ ] A follow wait whose account reads fail unreachable `LOBBY_UNREACHABLE_AFTER_READS` times in a row shows the banner\u2019s unreachable notice; one answered read clears it\n- [ ] `net/liveGame.test.tsx:937-954` and `:1015-1022` still pass unchanged (transient failures ignored, gone/live rows intact)\n- [ ] No new network traffic and no changed poll cadence: the same ticks, only counted\n- [ ] `cargo jackioh spec check` passes if the ruling paragraph is touched\n\n## Size and risks\n\nSmall: two source files plus tests; no new polls, no new dependencies, no perf-sensitive path touched (the queue tick cadence is unchanged, so nothing in \u201cSpeed already won\u201d moves). Risk is wording drift between the two notices \u2014 mitigated by sharing the one line and its translation key rather than copying it. Difficulty: medium.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed: Play counts unreachable reads (routes/play.tsx:418) but the shared follow path returns only ignore (net/liveGame.ts:419) and QueueBanner.tsx:28-90 has no unreachable line, stranding queued players off /play, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10468: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10468: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T20:44:26Z",
+    "claimed_at": "2026-12-30T20:50:13Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
