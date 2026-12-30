@@ -185,7 +185,8 @@ While the other player's turn runs, the active controls of your board stay live 
   saying which move and why.
 
 The engine lists what may be queued (`JlardsView.premoves`, from the player's own view: `legal_actions` as if their turn had just
-begun). The client narrows that list as moves are queued, and enforces nothing. A premove says nothing to the opponent or the server
+begun). A premove that targets a face-down card names it by id, and `PlayerView.hiddenTargets` gives the zone its back
+lies in, as on the player's own turn (R10370006). The client narrows that list as moves are queued, and enforces nothing. A premove says nothing to the opponent or the server
 until it runs, so it reveals nothing. It works in ranked, friend and practice games alike.
 
 ## JJ10. The AI
