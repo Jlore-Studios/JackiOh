@@ -10,7 +10,6 @@ import { DEFAULT_PORTRAIT, isVoiceEmote } from "@jackioh/shared";
 import { CardBack } from "../cards/index.ts";
 import { cosmeticName } from "../cards/cosmeticNames.ts";
 import { DEFAULT_CARD_COSMETICS, resolveCosmetic, useOwnsAccountCosmetic, type DeckSlotKind } from "../cards/cosmetics.ts";
-import { FAVORITE_KINDS, type FavoriteKind } from "../cards/favorites.ts";
 import { EmojiArt, EMOJI_LABEL } from "../emotes/EmojiArt.tsx";
 import { DEFAULT_EMOTE_HAND } from "../emotes/hand.ts";
 import { HeroDressing } from "../emotes/heroes/HeroDressing.tsx";
@@ -25,6 +24,7 @@ import type { FacePicks } from "../profile/face.ts";
 import { ProfileFace } from "../profile/ProfileFace.tsx";
 import { collectionTestid as T, cosmeticKindWords } from "./collection.ts";
 import { MiniBoard } from "./CosmeticLook.tsx";
+import { FAVORITE_KINDS, type FavoriteKind } from "./favorites.ts";
 
 import "../game/table.css";
 import "./wardrobe.css";

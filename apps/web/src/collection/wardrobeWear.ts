@@ -12,7 +12,7 @@ import {
   writeCosmetics,
   type DeckSlotKind,
 } from "../cards/cosmetics.ts";
-import { toggledFavorite, wornFavorites, type FavoriteKind } from "../cards/favorites.ts";
+import { toggledFavorite, wornFavorites, type FavoriteKind } from "./favorites.ts";
 
 export type WardrobeWear = {
   worn: (kind: FavoriteKind) => readonly string[];

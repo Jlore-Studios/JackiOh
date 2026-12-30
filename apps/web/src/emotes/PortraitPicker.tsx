@@ -13,7 +13,7 @@ import { DEALT_EMOJI_EMOTE_IDS, PORTRAITS, VOICE_EMOTE_IDS } from "@jackioh/shar
 import { getAudioEngine } from "../audio/index.ts";
 import { readerName } from "../cards/chinese.ts";
 import { useCosmetics, useOwnsAccountCosmetic } from "../cards/cosmetics.ts";
-import { useFavorites, wornFavorites } from "../cards/favorites.ts";
+import { useFavorites, wornFavorites } from "../collection/favorites.ts";
 import { t } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { wardrobePath } from "../net/navigate.ts";

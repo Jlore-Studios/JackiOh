@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getFavorites, putFavorites } from "../net/api.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
-import { DECK_SLOT_KINDS, DEFAULT_CARD_COSMETICS, cosmeticsOf, writeCosmetics, type CardCosmetics } from "./cosmetics.ts";
+import { DECK_SLOT_KINDS, DEFAULT_CARD_COSMETICS, cosmeticsOf, writeCosmetics, type CardCosmetics } from "../cards/cosmetics.ts";
 
 export const FAVORITE_KINDS = ["portrait", ...DECK_SLOT_KINDS] as const;
 export type FavoriteKind = (typeof FAVORITE_KINDS)[number];

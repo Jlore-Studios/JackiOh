@@ -5,7 +5,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getFavorites, putFavorites } from "../net/api.ts";
-import { readCosmetics, resetCosmeticsForTests, writeCosmetics } from "./cosmetics.ts";
+import { readCosmetics, resetCosmeticsForTests, writeCosmetics } from "../cards/cosmetics.ts";
 import { toggledFavorite, useFavorites, wornFavorites } from "./favorites.ts";
 
 vi.mock("../net/api.ts", async (importOriginal) => {

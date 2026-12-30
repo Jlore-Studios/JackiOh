@@ -1083,7 +1083,7 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         Emotes tab, the one place it is picked, EmoteHandPicker.tsx over emotes/picked.ts,
                         R10041001), playmat, backdrop and card back (AccountCosmeticTiles.tsx) and Starship
                         looks, on the same store and `cosmetics` settings group as before (R633); several
-                        favorites of a kind are cards/favorites.ts's, saved by their own route and drawn from
+                        favorites of a kind are collection/favorites.ts's, saved by their own route and drawn from
                         by the server (R10043000); nothing to press until the ownership and the favorites
                         are read (AccountCosmeticsRead.tsx), with no list of what the account owns (R2731000) and no
                         defaults of every card, so a card with no pick

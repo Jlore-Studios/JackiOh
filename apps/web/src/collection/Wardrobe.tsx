@@ -7,7 +7,6 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 
 import { useCosmetics, useOwnsAccountCosmetic } from "../cards/cosmetics.ts";
-import { useFavorites, wornFavorites, type FavoriteKind, type Favorites } from "../cards/favorites.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { UNTITLED_DECK } from "../game/deckbuilder/sync.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
@@ -24,6 +23,7 @@ import { AccountCosmeticsRead } from "./AccountCosmeticsRead.tsx";
 import { WARDROBE_KINDS, collectionTestid as T, wardrobeTiles, type WardrobeKind } from "./collection.ts";
 import type { CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import FaceTiles from "./FaceTiles.tsx";
+import { useFavorites, wornFavorites, type FavoriteKind, type Favorites } from "./favorites.ts";
 import HeroTiles from "./HeroTiles.tsx";
 import { clearSeenOnAccount, unseenOnAccount, useNewLevels } from "./newLevels.ts";
 import StarshipLooks from "./StarshipLooks.tsx";
