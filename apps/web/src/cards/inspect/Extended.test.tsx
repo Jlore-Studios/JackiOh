@@ -45,7 +45,6 @@ describe("R1017000 the extended description", () => {
     const extended = within(hover).getByTestId(INSPECT_EXTENDED);
     expect(extended.textContent).toContain(face.text.full.split("\n").at(-1) ?? "");
     expect(extended.textContent).toContain("Defend:");
-    // The face prints the header and "…", and not the penalties.
     const rules = within(within(hover).getByTestId(INSPECT_FACE)).getByText(/Guess their Mind Games/);
     expect(rules.closest(".card-text")?.textContent).toContain("…");
     expect(rules.closest(".card-text")?.textContent).not.toContain("Defend:");

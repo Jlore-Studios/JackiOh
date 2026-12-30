@@ -667,7 +667,6 @@ mod tests {
         }
     }
 
-    /// R1081000: a Unit of yours standing in the backrow is your Unit, not your backrow card: it attacks.
     #[test]
     fn r1081000_your_unit_standing_in_the_backrow_attacks_and_draws_nothing() {
         let mut s = scenario(json!({

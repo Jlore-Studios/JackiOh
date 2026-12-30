@@ -1032,7 +1032,6 @@ mod a_charge_body_is_walled_only_by_a_taunt_it_could_attack {
                 "the body lands Flying, main phase {main}"
             );
 
-            // The enemy's aura reaches only its own Units.
             let mut state = board("charge-wall-enemy-aura", main);
             let flier = put(&mut state, FLYING_TAUNT, slot(P2, Row::Units, 1));
             edit(&mut state, &flier, |card| card.position = Some(Position::Atk));
@@ -1282,7 +1281,6 @@ mod r636_windfury_hits_in_the_scorer {
                 state.players.p2.hero.health = health;
                 state
             };
-            // Radiant: 8 and 8.
             assert_eq!(
                 priority_of(&at(16), DUELIST, &radiant_picks()),
                 ScorePriority::Lethal,

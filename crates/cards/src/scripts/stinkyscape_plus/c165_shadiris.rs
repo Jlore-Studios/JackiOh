@@ -156,7 +156,6 @@ mod tests {
         let second = offered(&s);
         s.answer(json!(second[0]));
         assert_no_prompt(&s);
-        // Radiant Visions: each copy is Radiant and costs (1) less.
         let made = copies(&s);
         assert_eq!(made.len(), 2);
         assert!(made.iter().all(|card| card.radiant && card.cost_mod == -1));

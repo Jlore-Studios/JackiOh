@@ -214,7 +214,6 @@ describe("R384 pressing the control builds the activation as a play is built", (
     expect(outstandingNeed(pressed)).toEqual({ kind: "mode", min: 1, max: 1, options: ["damage", "discard"] });
 
     expect(pickInPlay(pressed, { modes: ["discard"] }).action).toEqual(discard);
-    // The damage mode's one listed target comes with it.
     expect(pickInPlay(pressed, { modes: ["damage"] }).action).toEqual(damage);
   });
 
@@ -282,7 +281,6 @@ describe("R384 Heroic Power is built through the same activation", () => {
     const body: ActionBody = { type: "activatePower", instanceId: "power-1" };
 
     expect(onClickTarget(view, [body], IDLE, { on: "activate", instanceId: "power-1" }).action).toEqual(body);
-    // `onControl` still answers a caller with no view.
     expect(onControl([body], "power")).toEqual(body);
   });
 

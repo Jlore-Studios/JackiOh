@@ -120,7 +120,6 @@ describe("R3728002 the bar inside the menus' shell", () => {
     stubServer((call) =>
       call.path === "/api/social" ? { status: 200, body: { incoming: [], outgoing: [], unread: {} } } : undefined,
     );
-    // Off the shell, a signed-in bar holds Friends in its end group, before the language button.
     render(
       <>
         <ChallengeToast />
@@ -283,7 +282,6 @@ describe("R7326000 the page header", () => {
       "language-nav",
       "settings-open-nav",
     ]);
-    // The screen's own action stays in the line, after the title.
     expect(screen.getByRole("button", { name: "Extra" }).closest(".screen-nav__line")).not.toBeNull();
   });
 });

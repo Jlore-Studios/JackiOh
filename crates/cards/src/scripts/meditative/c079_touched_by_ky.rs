@@ -120,7 +120,6 @@ mod tests {
                 s.play(ID, json!({}));
                 assert_eq!(s.hand(P1).len(), 5);
                 s.play(ID, json!({}));
-                // A setting, not an increase: still 12, and the second's draws fill to 8.
                 assert_eq!(s.state().players[P1].hand_cap, Some(12));
                 assert_eq!(s.hand(P1).len(), 8);
             }

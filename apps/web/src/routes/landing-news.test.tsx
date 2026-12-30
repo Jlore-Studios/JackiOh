@@ -167,7 +167,6 @@ describe("R2875002 the landing's news bookmark", () => {
     expect(screen.queryByTestId(landingTestid.newsCount)).toBeNull();
     expect(bookmark).toHaveAccessibleName("News");
 
-    // Open, each entry still reads, Claimed and nothing to press.
     fireEvent.click(bookmark);
     const rows = screen.getAllByTestId(newsTestid.entry);
     expect(rows).toHaveLength(2);
@@ -306,7 +305,6 @@ describe("R2875002 the landing's news bookmark", () => {
     expect(panel).toHaveAttribute("data-state", "open");
     expect(screen.getByTestId(newsTestid.entry)).toBeInTheDocument();
 
-    // With the focus on the Play door.
     screen.getByTestId(landingTestid.play).focus();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(bookmark).toHaveAttribute("aria-expanded", "false");
@@ -524,7 +522,6 @@ describe("R2982000 Claim all", () => {
       expect(screen.getByTestId(landingTestid.newsCount)).toHaveTextContent("1");
     }, SLOW);
     expect(announceWallet).toHaveBeenCalledTimes(1);
-    // Below two unclaimed, Claim all is gone.
     expect(screen.queryByTestId(newsTestid.claimAll)).toBeNull();
 
     vi.mocked(announceWallet).mockClear();

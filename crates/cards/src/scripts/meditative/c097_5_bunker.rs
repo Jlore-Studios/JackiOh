@@ -152,7 +152,6 @@ mod tests {
 
             s.attack(&big, &bunker);
 
-            // Attack from lane 2 into lane 1: multiplier 1.
             let big_unit = s.unit(P2, 2).expect("big attacker survived 5 damage");
             assert_eq!(big_unit.damage, 5);
 
@@ -203,7 +202,6 @@ mod tests {
 
             s.end_turn();
 
-            // 5 * 3 = 15 kills the 14-health Moths.
             assert!(s.unit(P2, 1).is_none(), "Moths took 15 damage and died");
         }
         fn bunker_against(p2_field: Value) -> Scenario {
@@ -263,7 +261,6 @@ mod tests {
 
         #[test]
         fn r1283_non_combat_damage_is_never_multiplied() {
-            // Burn's 2 at the Unit across from the Bunker is 2, not 6.
             let mut s = bunker_against(json!([{ "def": BIG_ATTACKER, "lane": 1 }]));
             let big = s.unit(P2, 1).unwrap().id;
             s.play(
@@ -275,14 +272,12 @@ mod tests {
 
         #[test]
         fn r1283_multiplier_reads_through_param() {
-            // A Radiant Big Felinor (6/20) across the lane takes 15 of the printed 3x…
             let mut s = bunker_against(json!([{ "def": FELINOR, "radiant": true, "lane": 1 }]));
             s.end_turn();
             let felinor = s.unit(P2, 1).unwrap().id;
             s.attack(&felinor, ID);
             assert_eq!(s.unit(P2, 1).unwrap().damage, 15);
 
-            // …and 20 of a tuned 4x, which kills it.
             let mut s = bunker_against(json!([{ "def": FELINOR, "radiant": true, "lane": 1 }]));
             assert_eq!(crate::upgrade_number(&mut s, ID, "multiplier"), 4);
             s.end_turn();
@@ -325,7 +320,6 @@ mod tests {
 
             assert!(s.unit(P2, 1).is_none(), "Moths died to 30 damage");
 
-            // First Strike: Moths dies first.
             assert_eq!(s.unit(P1, 1).unwrap().damage, 0);
         }
 

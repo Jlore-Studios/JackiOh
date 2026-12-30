@@ -59,7 +59,6 @@ mod r1300_the_flag_and_its_verb {
             let side = if viewer == P1 { "you" } else { "opponent" };
             assert_eq!(view[side]["units"][0]["chinese"], json!(true));
         }
-        // Already Chinese: no event.
         assert_eq!(run(&mut state, translate_id(&unit.id)), Vec::<GameEvent>::new());
     }
 
@@ -84,7 +83,6 @@ mod r1300_the_flag_and_its_verb {
         for card in &reached {
             assert_eq!(live(&state, &card.id).chinese, Some(true), "{}", card.id);
         }
-        // The field is out of scope.
         assert_eq!(live(&state, &unit.id).chinese, None);
         // Nobody reads both hands and decks: no event.
         assert_eq!(events, Vec::<GameEvent>::new());

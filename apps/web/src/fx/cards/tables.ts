@@ -42,6 +42,7 @@ import dataClassicPlus from "./classicplus.json5";
 import dataCore from "./core.json5";
 import dataFelinorsVsHumans from "./felinorsvshumans.json5";
 import dataInfiniteAssault from "./infiniteassault.json5";
+import dataJloreJlards from "./jlorejlards.json5";
 import dataMeditative from "./meditative.json5";
 import dataMeditativePlus from "./meditativeplus.json5";
 import dataStinkyscape1 from "./stinkyscape-1.json5";
@@ -80,6 +81,8 @@ export const FX_CARD_FILES: readonly FxCardFile[] = [
   { file: "battlegrounds.json5", set: "Battlegrounds", raw: dataBattlegrounds },
   // #9663: the Vainglorious+ set's, last in the catalog.
   { file: "vaingloriousplus.json5", set: "Vainglorious+", raw: dataVaingloriousPlus },
+  // §8.20: Jlore Jlards' own, held for good.
+  { file: "jlorejlards.json5", set: "Jlore Jlards", raw: dataJloreJlards },
 ];
 
 /** The first card of Stinkyscape's second file. */

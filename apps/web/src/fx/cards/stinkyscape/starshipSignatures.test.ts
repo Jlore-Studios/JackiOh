@@ -88,7 +88,6 @@ describe("R3334004 the Starship's signatures", () => {
     // It throws no gold area burst, the shared Legendary entrance's, and no cue names a card.
     expect(cues.some((cue) => cue.kind === "burst" && cue.preset === "gold")).toBe(false);
     expect(JSON.stringify(cues)).not.toContain(DORMANT_STARSHIP_ID);
-    // The beats scale with the entry.
     for (const d of [250, 400, 800]) {
       const scaled = shipyardRollout({ D: d, tgt, intensity: I });
       expect(scaled.slice(0, WELDS.length).map((cue) => cue.delayMs)).toEqual(WELDS.map((weld) => Math.round(weld.at * d)));
@@ -129,12 +128,10 @@ describe("R3334004 the Starship's signatures", () => {
       for (const cue of cues) expect(cue.delayMs).toBe(Math.round(FX_SLAM_AT * D));
       expect(cues[1]).toMatchObject({ preset: "gold", at: tid(tgt) });
     };
-    // No ship at all, or no board.
     alone(fullBoardView());
     alone(undefined);
     // The other side's ship is not its own: played by the other seat, it reads that side, none here.
     alone(fleetBoard(fullBoardView()), "p2");
-    // A launched Starship is no Dormant one.
     const launched = fleetBoard(fullBoardView());
     const units = launched.you.units.map((unit) => (unit?.starship === undefined ? unit : { ...unit, starship: { ...unit.starship, name: "Ember of Departure", launched: 1 } }));
     alone({ ...launched, you: { ...launched.you, units } });

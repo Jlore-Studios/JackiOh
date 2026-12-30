@@ -4629,7 +4629,6 @@ mod tests {
             );
         }
         assert_eq!(new.len(), R10039000_NEW);
-        // An id says its kind.
         let mut misnamed = defaults();
         misnamed.push(Cosmetic {
             rarity: Epic,

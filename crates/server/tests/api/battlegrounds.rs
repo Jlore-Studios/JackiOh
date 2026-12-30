@@ -95,7 +95,6 @@ async fn r9249050_the_socket_and_every_route_are_404_while_closed() {
         ..TestAppOptions::default()
     })
     .await;
-    // A dev account, whom no route refuses for what they are.
     let who = account(&app, 1, "Player").await;
     let unknown = call(&app, "GET", "/api/battlegrounds/nothing", Some(&who.token), Value::Null).await;
     assert_eq!(unknown.0, 404);

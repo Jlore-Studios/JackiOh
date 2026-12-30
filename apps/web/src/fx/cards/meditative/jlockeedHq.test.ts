@@ -66,7 +66,6 @@ describe("R3405001 Jlockeed's Headquarters' signature, cue by cue", () => {
       { kind: "shake", trauma: ENTRANCE_TRAUMA.fortressRise, delayMs: slam },
     ]);
     expect(ROCKET.colors).not.toEqual(FLAVOR_LOOKS.Tech.colors);
-    // With no lead its fortress lands at once.
     expect(fortressRise({ D, tgt: TGT, intensity: NORMAL })[0]).toMatchObject({ delayMs: 0, durationMs: D + 300 });
   });
 
@@ -91,7 +90,6 @@ describe("R3405001 Jlockeed's Headquarters' signature, cue by cue", () => {
       ],
       row: "replace",
     });
-    // Off the board, its trucks roll out from its controller's hero.
     expect(run(HQ, [summon("p1", 4)], D, "p1", fullBoardView(), "activate")[0]?.cues[1]).toMatchObject({ kind: "shot", from: tid(testid.hero("you")) });
   });
 

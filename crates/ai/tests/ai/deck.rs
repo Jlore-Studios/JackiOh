@@ -2049,7 +2049,6 @@ mod r817000_a_random_deck_holds_at_most_two_quickdraw_cards {
             let mut rng = create_rng(&format!("r10226001:theme:{n}"), 0);
             let deck = build_ai_deck(&mut rng, DECK_SIZE, &opts);
             assert_eq!(deck.len(), DECK_SIZE as usize, "seed {n}");
-            // As many draws as the pools above that hold no theme.
             assert_eq!(rng.cursor(), DECK_SIZE as u32 + 1, "seed {n}");
         }
     }
@@ -2681,14 +2680,12 @@ mod r6368000_a_deck_dealt_in_a_format {
             outside_include.is_err(),
             "an include outside the format was dealt"
         );
-        // Inside it, both are dealt.
         let inside = deal(
             json!({ "banned": [], "gatedSets": [], "format": "classic", "leanSet": "Classic", "include": ["classic-001"] }),
         );
         let deck = inside.expect("a lean and an include inside the format are dealt");
         assert!(deck.contains(&"classic-001".to_string()));
         assert_dealt_in(&deck, DECK_SIZE, Format::Classic, "inside");
-        // With no format, the same lean and include are dealt as before.
         let unformatted = deal(
             json!({ "banned": [], "gatedSets": [], "leanSet": "Felinors vs Humans", "include": ["classic-001"] }),
         );

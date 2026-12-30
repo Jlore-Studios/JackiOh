@@ -313,7 +313,6 @@ mod r565_the_results_writer_and_the_boards {
         let app = world().await;
         let first: Vec<LastBoardEntry> = from(board_1());
         store!(app, t => t.last_boards_put(P1, from(json!("server")), &first, AT as _).await.expect("lastBoards.put"));
-        // A ceiling long past.
         live_match(&app, "m-reaped", 0).await;
         assert_eq!(reap_stuck_matches(&app).await.expect("the reaper runs"), vec!["m-reaped".to_string()]);
         assert!(

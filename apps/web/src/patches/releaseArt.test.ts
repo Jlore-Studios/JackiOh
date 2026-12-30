@@ -240,7 +240,6 @@ describe("#2681 release artwork", () => {
     expect(assets[1]?.svg).toContain("FIXTURE LINE");
     for (const asset of assets) expect(moves(asset.svg), asset.path).toBe(false);
 
-    // One asset is drawn from its patch and the one before it alone.
     const lookups: string[] = [];
     const lookup = (version: string): Snapshot | null => {
       lookups.push(version);

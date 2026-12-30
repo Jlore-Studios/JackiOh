@@ -117,7 +117,6 @@ describe("R3405001 Introspection's signature, cue by cue", () => {
       { kind: "burst", preset: HOLY.particle, at: tid(TGT), delayMs: slam, count: 24, spread: "ring", power: 1, colors: HOLY.colors },
       { kind: "shake", trauma: ENTRANCE_TRAUMA.poolBreath, delayMs: slam },
     ]);
-    // With no lead its pool opens at once.
     expect(poolBreath({ D, tgt: TGT, intensity: NORMAL })[0]).toMatchObject({ delayMs: 0, durationMs: D + 300 });
   });
 

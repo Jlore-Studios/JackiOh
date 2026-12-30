@@ -201,18 +201,18 @@ describe("R9260002 a Battlegrounds face", () => {
 
 describe("R10022000 a Battlegrounds face's marks", () => {
   it("R10022000 a shop face marks stats against the entry, Radiant or not", () => {
-    // Boulderfist Ogre is 4/5 here and 6/7 in 1v1 (Radiant 8/10 and 18/21).
+    // Boulderfist Ogre is 4/6 here and 6/7 in 1v1 (Radiant 8/12 and 18/21).
     const tones = (attack: number, health: number, radiant = false): (string | null | undefined)[] => {
       const { container } = render(<CardFace face={face("bg-boulder-fist-ogre", { attack, health, radiant })} />);
       const read = ["attack", "health"].map((stat) => container.querySelector(`[data-face-${stat}]`)?.getAttribute("data-tone"));
       cleanup();
       return read;
     };
-    expect(tones(4, 5)).toEqual(["base", "base"]);
-    expect(tones(5, 6)).toEqual(["buffed", "buffed"]);
-    expect(tones(3, 4)).toEqual(["reduced", "reduced"]);
-    expect(tones(8, 10, true)).toEqual(["base", "base"]);
-    expect(tones(9, 11, true)).toEqual(["buffed", "buffed"]);
-    expect(tones(7, 9, true)).toEqual(["reduced", "reduced"]);
+    expect(tones(4, 6)).toEqual(["base", "base"]);
+    expect(tones(5, 7)).toEqual(["buffed", "buffed"]);
+    expect(tones(3, 5)).toEqual(["reduced", "reduced"]);
+    expect(tones(8, 12, true)).toEqual(["base", "base"]);
+    expect(tones(9, 13, true)).toEqual(["buffed", "buffed"]);
+    expect(tones(7, 11, true)).toEqual(["reduced", "reduced"]);
   });
 });

@@ -1,0 +1,7 @@
+// The sounds census (R5188001) for the Jlore Jlards set (test/censusSets.ts, #6050). Every id here is one of this set's.
+{
+  ranges: [],
+  castOnly: [],
+  castOnlyDespiteWords: {},
+  silentHooks: {},
+}

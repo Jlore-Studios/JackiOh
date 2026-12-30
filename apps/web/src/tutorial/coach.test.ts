@@ -200,7 +200,6 @@ describe("R292 the coach", () => {
     expect(state.outcomes["play"]).toBe("done");
     expect(state.tipQueue).toEqual(["coin"]);
 
-    // Got it takes the find's own bubble first, then the tip.
     state = coachAck(script, coachAck(script, state, ctx(myTurn(3, []))), ctx(myTurn(3, [])));
     expect(state.tipsSeen).toEqual(["coin"]);
     state = coachObserve(script, state, ctx(myTurn(3, []), [{ type: "endTurn" }], [coin]));

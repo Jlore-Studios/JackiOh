@@ -740,8 +740,8 @@ fn r9255000_the_backrow_answers_a_unit_from_under_a_bunk_bed_in_the_fight() {
     let card = &content.backrow["bg-unlicensed-experimentation"].def;
     let fires = |event: &&GameEvent| matches!(event, GameEvent::TrapFired { def_id, .. } if def_id == card);
     assert_eq!(events.iter().filter(fires).count(), 1);
-    // The 7/7 beneath takes the 4/2 that fell from above it.
-    assert!(boards.iter().any(|board| standing(board, mine) == [(11, 9)]));
+    // The 7/7 beneath takes the 4/3 that fell from above it.
+    assert!(boards.iter().any(|board| standing(board, mine) == [(11, 10)]));
 
     let mut lobby = bunked("recycled", &["bg-corpse-recycler"]);
     lobby.end();

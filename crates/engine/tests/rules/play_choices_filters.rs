@@ -425,7 +425,6 @@ fn hand_card(view: &PlayerView, instance_id: &str) -> CardView {
 mod r81_r90_play_choice_declarations_and_filters {
     use super::*;
 
-    /// R90.
     #[test]
     fn r90_reads_two_declarations_off_the_flat_targets_list_in_order_and_refuses_the_swapped_order() {
         let mut state = playing("two-declarations");
@@ -458,7 +457,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         assert!(error_of(&short).contains("needs 1 target"), "{:?}", short.error);
     }
 
-    /// R90.
     #[test]
     fn r90_enumerates_a_declaration_pair_as_a_cross_product_and_both_may_name_the_same_card() {
         let mut state = playing("declaration-pairs");
@@ -511,7 +509,6 @@ mod r81_r90_play_choice_declarations_and_filters {
             )),
             None
         );
-        // Inside one declaration the same card twice is still refused.
         let twice = refusal(play_choices::why_choices_refused(
             &state,
             P1,
@@ -532,7 +529,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         );
     }
 
-    /// R90.
     #[test]
     fn r90_gives_the_last_declaration_the_remainder_and_refuses_more_than_its_own_max() {
         let mut state = playing("remainder-split");
@@ -599,7 +595,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         assert!(offered.contains(&a_spell.id));
         assert!(!offered.contains(&a_unit.id));
         assert!(!offered.contains(&card.id)); // never the card that is leaving the hand
-        // The opening hand is fixture units: the type filter removes them all.
         for held in &state.players.p1.hand {
             if held.id == a_spell.id || held.id == card.id {
                 continue;
@@ -623,7 +618,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         );
     }
 
-    /// R81.
     #[test]
     fn r81_offers_a_backrow_declaration_both_backrows_filtered_by_the_list_of_types_it_names() {
         let mut state = playing("backrow-type-filter");
@@ -709,7 +703,6 @@ mod r81_r90_play_choice_declarations_and_filters {
             own_hero.error
         );
         assert_eq!(own_hero.state, state);
-        // Nor is a unit, even an enemy one.
         assert!(
             error_of(&act_result(
                 &state,
@@ -760,7 +753,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         }
     }
 
-    /// R81.
     #[test]
     fn r81_exclude_self_drops_the_declaring_card_from_its_own_unit_and_backrow_picks() {
         let mut state = playing("exclude-self");
@@ -816,7 +808,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         assert!(combos.iter().all(|combo| combo.targets.is_none()));
         assert!(combos.len() <= MAX_CHOICE_COMBINATIONS);
 
-        // Every combination is playable, and `legalActions` offers exactly those four.
         for combo in &combos {
             assert_eq!(act_result(&state, combo_body(&card.id, combo)).error, None);
         }
@@ -1016,7 +1007,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         (state, card)
     }
 
-    /// R90.
     #[test]
     fn r90_marks_a_choose_2_or_3_play_cut_at_the_bound_and_keeps_its_first_64_in_order() {
         let (state, card) = wide_board_with_up_to_three("marked-wide-board");
@@ -1080,7 +1070,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         assert!(!theirs.contains("choicesTruncated"));
     }
 
-    /// R90.
     #[test]
     fn r90_marks_a_cross_of_two_declarations_cut_at_the_bound() {
         let mut state = playing("marked-cross");
@@ -1109,7 +1098,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         );
     }
 
-    /// R90.
     #[test]
     fn r90_leaves_an_uncut_play_unmarked_on_a_narrow_board() {
         let mut state = playing("unmarked-narrow-board");
@@ -1136,7 +1124,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         );
     }
 
-    /// R90.
     #[test]
     fn r90_marks_no_card_legal_actions_does_not_offer() {
         let (mut state, card) = wide_board_with_up_to_three("marked-unaffordable");
@@ -1154,7 +1141,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         assert_eq!(hand_card(&view_for(&state, P1), &card.id).choices_truncated, None);
     }
 
-    /// R90.
     #[test]
     fn r90_marks_a_list_only_when_the_bound_dropped_a_combination_not_when_it_fills_it_exactly() {
         let mut state = playing("marked-at-the-bound");
@@ -1183,7 +1169,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         assert!(cut.truncated);
     }
 
-    /// R8353002.
     #[test]
     fn r8353002_legal_actions_truncated_reads_r90_cuts_on_plays_and_activations() {
         use jackioh_engine::reduce::legal_actions_truncated;
@@ -1191,15 +1176,12 @@ mod r81_r90_play_choice_declarations_and_filters {
         // The wide board's "choose 2 or 3" play is cut, and the listing says so.
         let (state, _) = wide_board_with_up_to_three("solver-wide-board");
         assert!(legal_actions_truncated(&state, P1));
-        // Not for the seat off turn, which lists only its concession.
         assert!(!legal_actions_truncated(&state, P2));
 
-        // Unaffordable, the cut card lists no play, so nothing listed was cut.
         let (mut broke, _) = wide_board_with_up_to_three("solver-unaffordable");
         broke.players.p1.mana.current = 0;
         assert!(!legal_actions_truncated(&broke, P1));
 
-        // Three units: four combinations, none cut.
         let mut narrow = playing("solver-narrow-board");
         for lane in [1, 2] {
             put_at(&mut narrow, &plain.id, slot(P1, Row::Units, lane));
@@ -1208,7 +1190,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         let _ = first(in_hand(&mut narrow, &up_to_three().id, P1, 1));
         assert!(!legal_actions_truncated(&narrow, P1));
 
-        // An Activate crossing the same pick over ten units is cut too.
         let mut activating = playing("solver-activation");
         for player in [P1, P2] {
             for lane in [1, 2, 3, 4] {

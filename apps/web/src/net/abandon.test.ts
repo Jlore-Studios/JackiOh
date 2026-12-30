@@ -234,7 +234,6 @@ describe("abandon states 6533", () => {
       mine.drop(SEAT_TAKEN_CLOSE_CODE, "this game is open somewhere else");
       await expect(abandon).rejects.toThrow(ABANDON_REFUSED_REASON);
       expect(concedes(mine)).toBe(afterConcede ? 1 : 0);
-      // No socket of the abandon's takes the seat back, and the board's is left alone.
       expect(sockets).toHaveLength(2);
       expect(board.closedWith).toBeNull();
       expect(page.snapshot().connection).toBe("open");

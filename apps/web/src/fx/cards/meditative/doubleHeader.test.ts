@@ -70,7 +70,6 @@ describe("R3405001 Double Header's signature, cue by cue", () => {
       { kind: "burst", preset: SPORT.particle, at: tid(TGT), delayMs: slam, count: 18, spread: "ring", power: 0.9, colors: SPORT.colors },
       { kind: "shake", trauma: ENTRANCE_TRAUMA.floodlights, delayMs: slam },
     ]);
-    // With no lead the floodlights swing on at once.
     expect(floodlights({ D, tgt: TGT, intensity: NORMAL })[0]).toMatchObject({ delayMs: 0, durationMs: D + 300 });
   });
 
@@ -105,11 +104,9 @@ describe("R3405001 Double Header's signature, cue by cue", () => {
     const [first, second] = view.you.units.map((unit) => unit?.instanceId ?? "");
     const theirs = view.opponent.units[0]?.instanceId ?? "";
     const on = (id: string): unknown => tid(testid.card(id));
-    // The later of two of its owner's cards.
     expect(peelsFrom(copyAfter(view, [resolved("p1", first ?? ""), resolved("p1", second ?? "")]))).toEqual(on(second ?? ""));
     // Its owner's, past a card the other player resolved since.
     expect(peelsFrom(copyAfter(view, [resolved("p1", first ?? ""), resolved("p2", theirs)]))).toEqual(on(first ?? ""));
-    // Its owner's, past Double Header's own resolution.
     expect(peelsFrom(copyAfter(view, [resolved("p1", first ?? ""), resolved("p1", "ex", DOUBLE_HEADER)]))).toEqual(on(first ?? ""));
     // A card its owner resolved that is back in their hand is off the field: its own zone.
     expect(peelsFrom(copyAfter(view, [resolved("p1", first ?? ""), resolved("p1", "fx-bounced")]))).toEqual(OWN);
