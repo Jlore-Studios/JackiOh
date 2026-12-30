@@ -608,7 +608,7 @@ fn r9185000_the_x_cost_position_never_falls_back() {
         .chain(&SINGLE_PLAYER_SETS)
         .chain(&HELD_SINGLE_PLAYER_SETS);
     let dealt: Vec<SetName> = sets
-        .filter(|set| **set != SetName::Battlegrounds)
+        .filter(|set| !matches!(set, SetName::Battlegrounds | SetName::JloreJlards))
         .copied()
         .collect();
     let _preview = preview_sets(&dealt);

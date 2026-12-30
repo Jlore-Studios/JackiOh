@@ -13,7 +13,7 @@ use jackioh_run::battlegrounds::{BgBackrowKind, BgContent, BgEffect, BgSpell, Bg
 use jackioh_run::config::BG_LANES;
 use serde::{Deserialize, Serialize};
 
-use super::lopsided::{stats_of, underdog, won_by};
+use super::lopsided::{is_half, stats_of, underdog, won_by};
 use super::weigh::{Added, average, side_mut};
 
 /// Seeds each side of a comparison is fought on.
@@ -24,6 +24,9 @@ const SEEDS: usize = 6;
 pub struct Trick {
     pub won: Added,
     pub tied: Added,
+    /// `won` in the fights where the smaller side had at most half (R9957000).
+    #[serde(default)]
+    pub half: Added,
     /// The share it wins without.
     pub before: Added,
     /// The sides of all fights that had it as the bots played them, and those of them that lost.
@@ -40,6 +43,7 @@ pub fn join(into: &mut Tricks, other: &Tricks) {
         let own = into.entry(name.clone()).or_default();
         own.won.join(&trick.won);
         own.tied.join(&trick.tied);
+        own.half.join(&trick.half);
         own.before.join(&trick.before);
         own.had += trick.had;
         own.lost += trick.lost;
@@ -142,9 +146,13 @@ pub fn try_tricks(into: &mut Tricks, content: &BgContent, state: &BgState, each:
         let tavern = state.seats[seat].tier;
         let input = &fight.input;
         let units = &input.side(side).units;
+        let half = is_half(input);
         let mut note = |name: &str, with: Ends, without: Ends| {
             let trick = into.entry(name.to_string()).or_default();
             trick.won.note(with.won - without.won);
+            if half {
+                trick.half.note(with.won - without.won);
+            }
             trick.tied.note(with.tied - without.tied);
             trick.before.note(without.won);
         };

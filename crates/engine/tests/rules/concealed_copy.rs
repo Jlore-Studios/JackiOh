@@ -109,6 +109,7 @@ fn hide_records(state: &mut GameState, deck: &str, their_board: &str, choice: Se
         decks: (vec![deck.to_string()], vec![deck.to_string()]),
         dealt: None,
         deck_marks: None,
+        jlards: None,
     });
     state.glitch_boards = Some(PerPlayerOpt {
         p1: Some(vec![entry(their_board)]),

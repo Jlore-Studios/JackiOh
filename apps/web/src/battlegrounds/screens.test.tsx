@@ -1104,7 +1104,7 @@ describe("augment and hero power icons", () => {
     show(withHero("bg-hero-gary"));
     expect(power().dataset["state"]).toBe("usable");
     expect(power().querySelector(".bg-power__coin")?.textContent).toBe("1");
-    expect(heard()).toBe("Six Flips, 1 gold");
+    expect(heard()).toBe("Four Flips, 1 gold");
     cleanup();
 
     // The crate computes the refusal; the view carries its sentence.
@@ -1160,13 +1160,13 @@ describe("augment and hero power icons", () => {
       seats: base.seats.map((seat) => (seat.seat === 2 ? { ...seat, hero: "bg-hero-gary" } : seat)),
     });
     const tile = within(at(bgTestid.standing(2))).getByRole("button");
-    expect(tile.textContent).toContain("Six Flips, 1 gold");
+    expect(tile.textContent).toContain("Four Flips, 1 gold");
     expect(tile.textContent).toContain("Flip 4 coins");
     fireEvent.click(tile);
     const note = at(bgTestid.note);
     expect(note.contains(screen.getByTestId(bgTestid.powerIcon("bg-hero-gary")))).toBe(true);
     expect(note.querySelector(".bg-power__svg")).not.toBeNull();
-    expect(note.textContent).toContain("Six Flips");
+    expect(note.textContent).toContain("Four Flips");
     expect(note.textContent).toContain("Flip 4 coins");
   });
 

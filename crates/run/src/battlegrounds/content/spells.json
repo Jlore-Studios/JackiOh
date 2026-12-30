@@ -211,7 +211,7 @@
     "id": "bg-freeze-ray",
     "name": "Freeze Ray",
     "def": "battlegrounds-059",
-    "tier": 2,
+    "tier": 1,
     "trick": 10,
     "price": 1,
     "text": "Next combat: Freeze the enemy Unit with the most Attack and the Units adjacent to it.",
@@ -277,7 +277,7 @@
     "name": "One Trick",
     "def": "vainglorious-173",
     "tier": 4,
-    "price": 4,
+    "price": 3,
     "text": "Pick one of your Units. For the rest of the game, Units of its tribe have +1/+1.",
     "rules": [{"on": "cast", "target": {"tribal": true}, "effects": [{"type": "standingAs", "to": {"who": "target"}, "attack": 1, "health": 1}]}]
   },
@@ -317,7 +317,7 @@
     "def": "battlegrounds-096",
     "tier": 5,
     "trick": 60,
-    "price": 4,
+    "price": 3,
     "text": "Next combat: The enemy Unit with the most Attack takes damage equal to its Attack.",
     "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "battlegrounds-096"}]}]}]
   }

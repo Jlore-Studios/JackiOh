@@ -7,9 +7,8 @@ use super::content::{
 };
 use super::grow::held_at;
 use super::rules::{
-    Place, Source, Stream, Table, aims_at_the_shop, backrow_full, backrow_radiant, card_mut, card_of,
-    fielded_of, gain_keyword, is_flexible, keywords_of, place_of, standing, targets_of, traded_for,
-    tribes_of,
+    Place, Source, Stream, Table, aim_of, backrow_full, backrow_radiant, card_mut, card_of, fielded_of,
+    gain_keyword, is_flexible, keywords_of, place_of, standing, targets_of, traded_for, tribes_of,
 };
 use super::{BgCard, BgFind, BgFindTo, BgSeat, BgSeen, BgShop, BgState, BgWorn};
 use crate::config::{
@@ -271,6 +270,64 @@ fn slot_of(lane: i32) -> Option<Place> {
         ..place
     };
     Place::numbered(lane).filter(|place| !place.behind).map(behind)
+}
+
+/// What a player is told of the kind of Unit an aimed card wants, when it is not any.
+pub(super) struct Wanted {
+    pub(super) pick: String,
+    pub(super) none: String,
+}
+
+/// R10354000: read off the rule's own filter.
+pub(super) fn wanted_of(filter: &BgFilter) -> Option<Wanted> {
+    let (pick, none) = match *filter {
+        BgFilter { cry: true, .. } => (
+            "Pick one of your Units with a Cry.".into(),
+            "You have no Unit with a Cry.".into(),
+        ),
+        BgFilter { text: true, .. } => (
+            "Pick one of your Units that has text.".into(),
+            "You have no Unit that has text.".into(),
+        ),
+        BgFilter { tribal: true, .. } => (
+            "Pick one of your Units that has a tribe.".into(),
+            "You have no Unit that has a tribe.".into(),
+        ),
+        BgFilter { in_shop: true, .. } => (
+            "Pick one of your Units of the tier of a Unit in the shop, or higher.".into(),
+            "You have no Unit of the tier of a Unit in the shop, or higher.".into(),
+        ),
+        BgFilter {
+            tribe: Some(tribe),
+            right: Some(right),
+            ..
+        } => (
+            format!("Pick one of your {tribe:?} Units with a {right:?} Unit to its right."),
+            format!("You have no {tribe:?} Unit with a {right:?} Unit to its right."),
+        ),
+        BgFilter {
+            tribe: Some(tribe), ..
+        } => (
+            format!("Pick one of your {tribe:?} Units."),
+            format!("You have no {tribe:?} Unit."),
+        ),
+        BgFilter {
+            tier_max: Some(tier),
+            plain: true,
+            ..
+        } => (
+            format!("Pick one of your Units of Tier {tier} or lower that isn't Radiant."),
+            format!("You have no Unit of Tier {tier} or lower that isn't Radiant."),
+        ),
+        BgFilter {
+            tier_max: Some(tier), ..
+        } => (
+            format!("Pick one of your Units of Tier {tier} or lower."),
+            format!("You have no Unit of Tier {tier} or lower."),
+        ),
+        _ => return None,
+    };
+    Some(Wanted { pick, none })
 }
 
 fn poor(price: i32) -> String {
@@ -654,18 +711,24 @@ impl Table<'_> {
         on: BgTrigger,
         target: Option<u32>,
     ) -> Result<Option<u32>, String> {
-        let Some(targets) = targets_of(self.content, self.seat(seat), source, on) else {
+        let own = self.seat(seat);
+        let aim = aim_of(self.content, own, source, on).zip(targets_of(self.content, own, source, on));
+        let Some(((filter, in_shop), targets)) = aim else {
             return Ok(None);
         };
+        let wanted = wanted_of(filter);
         match target {
             Some(uid) if targets.contains(&uid) => Ok(Some(uid)),
-            Some(_) => Err("That Unit cannot be chosen for this.".into()),
             None if targets.is_empty() && on == BgTrigger::Cry => Ok(None),
-            None if targets.is_empty() && aims_at_the_shop(self.content, self.seat(seat), source, on) => {
-                Err("The shop has no Unit to use this on.".into())
+            _ if targets.is_empty() && in_shop => Err("The shop has no Unit to use this on.".into()),
+            _ if targets.is_empty() => {
+                Err(wanted.map_or_else(|| "You have no Unit to use this on.".into(), |wanted| wanted.none))
             }
-            None if targets.is_empty() => Err("You have no Unit to use this on.".into()),
-            None => Err("Choose a Unit first.".into()),
+            Some(_) => Err(wanted.map_or_else(
+                || "That Unit cannot be chosen for this.".into(),
+                |wanted| wanted.pick,
+            )),
+            None => Err(wanted.map_or_else(|| "Choose a Unit first.".into(), |wanted| wanted.pick)),
         }
     }
 

@@ -87,6 +87,7 @@ pub const GAME_OVER_REASONS: &[GameOverReason] = &[
     GameOverReason::Fled,
     GameOverReason::FledDecisive,
     GameOverReason::PuzzleSubmitted,
+    GameOverReason::Valor,
 ];
 
 /// R376: what one seat's cards did in one game, as catalog ids.

@@ -1,5 +1,5 @@
 //! Meditative #64, Traitorous Blood (SPEC §8.8 row 64): the attack half of §6.3 Redirect
-//! (MD-D19, R1122, R121, R44, R409, R1750000, R33).
+//! (MD-D19, R1122, R121, R44, R409, R1750000, R10354006, R33).
 //! Reveals on an enemy Unit's declared, unforced attack with an adjacent Unit (Taunt no wall, random of
 //! two, M10) and re-aims it at that neighbour, so §4.3 resolves a combat between allies. Radiant: then
 //! summon a copy of each Unit that combat destroyed (MD-D20, R1123), a token at its summoned X/X (R8817000).
@@ -155,6 +155,26 @@ mod tests {
             ]
         );
         s.expect_events(json!(["attackDeclared", "trapFired", "redirected"]));
+    }
+
+    /// R10354006: the redirected attack is still the attacker's own, so its Cleave reaches it, who stands beside its target.
+    #[test]
+    fn r10354006_a_redirected_cleave_attack_hits_the_attacker_too() {
+        let mut s = blood_game();
+        let foe = s.unit(P2, 1).unwrap().id;
+        let neighbour = s.unit(P2, 2).unwrap().id;
+        s.card_mut(&foe).granted_keywords.push(Keyword::Cleave);
+        s.end_turn();
+        s.attack(&foe, "hero");
+        let hit = |source: &str, target: &str, amount| (Some(source.to_string()), target.to_string(), amount);
+        assert_eq!(
+            hits(&s),
+            vec![
+                hit(&foe, &neighbour, 4),
+                hit(&foe, &foe, 4),
+                hit(&neighbour, &foe, 1),
+            ]
+        );
     }
 
     #[test]

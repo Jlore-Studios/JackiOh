@@ -30,6 +30,14 @@
       "base": 2,
       "radiant": 2
     },
+    "classic-020": {
+      "base": {
+        "en": "Durability 3\nActivate: Deal {damage} damage, your opponent discards {discards|random card|random cards}, or a Unit is destroyed at the start of your next turn."
+      },
+      "radiant": {
+        "en": "Durability 4\nActivate: Deal {damage} damage, your opponent discards {discards|random card|random cards}, or all enemy Units are destroyed at the start of your next turn."
+      }
+    },
     "classic-023": {
       "base": {
         "en": "Tradable, Spell Damage +1, Indestructible\nCry: Discard {discards|random card|random cards}.\nActivate: Your plays this turn become Books of Flame.",
@@ -95,6 +103,14 @@
     "meditative-008": {
       "base": 2,
       "radiant": 2
+    },
+    "meditative-009": {
+      "base": {
+        "en": "Brittle 3\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card."
+      },
+      "radiant": {
+        "en": "Brittle 5\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card."
+      }
     },
     "meditative-020": {
       "base": {
@@ -170,10 +186,10 @@
     },
     "meditative-054": {
       "base": {
-        "en": "Cry: Print The Coin or Warhero Tokens.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand."
+        "en": "Brittle 3\nCry: Print The Coin or Warhero Tokens.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand."
       },
       "radiant": {
-        "en": "Lucky 1\nCry: Print a Radiant The Coin or Warhero Token.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand."
+        "en": "Lucky 1, Brittle 5\nCry: Print a Radiant The Coin or Warhero Token.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand."
       }
     },
     "meditative-087": {
@@ -322,6 +338,11 @@
           "Secure": "stinkyscape-118",
           "Unsecure": "stinkyscape-119"
         }
+      }
+    },
+    "stinkyscape-125": {
+      "radiant": {
+        "en": "Brittle 5\nStart of turn: A random Starship Piece in your hand costs ({discount}) less. If you have none, add a random Radiant one."
       }
     },
     "stinkyscape-147": {
@@ -915,6 +936,19 @@
       },
       "radiant": {
         "en": "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 8 cards.\nReward: Activate: Disenchant theirs."
+      }
+    },
+    "vainglorious-201": {
+      "radiant": {
+        "en": "Durability 4\nEvery {kills} Units your Spells destroy: Spell Damage +{spellDamage}.\nActivate: Add a random Radiant damaging Spell to your hand."
+      }
+    },
+    "vainglorious-202": {
+      "base": {
+        "en": "Durability 3\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random luck-based card to your hand."
+      },
+      "radiant": {
+        "en": "Durability 4\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random Radiant luck-based card to your hand."
       }
     },
     "vainglorious-209": {

@@ -3,7 +3,7 @@
 use jackioh_engine::config::SKIRMISH_KEYWORD_POOL;
 use jackioh_engine::wire::{Keyword, KeywordKind};
 
-use super::content::{BgAugment, BgAugmentCategory, BgAugmentTier, BgTrigger};
+use super::content::{BgAugment, BgAugmentCategory, BgAugmentTier, BgFilter, BgTrigger};
 use super::offers::augments_left;
 use super::rules::Source;
 use super::testing::{Lobby, entry};
@@ -225,7 +225,7 @@ fn r9249002_three_copies_fuse_into_a_radiant_with_its_buffs_and_a_find() {
     let fused = hand[0].clone();
     assert!(fused.radiant && lobby.seat(0).board.iter().all(Option::is_none));
     assert_eq!((fused.copies, fused.find_tier), (3, Some(3)));
-    assert_eq!(lobby.stats(0, fused.uid), (2 * 4 + 4, 2 * 2 + 2));
+    assert_eq!(lobby.stats(0, fused.uid), (2 * 4 + 4, 2 * 3 + 2));
     assert!(has(&lobby, fused.uid, KeywordKind::Taunt));
 
     // The find's tier was fixed as it fused, whatever the tavern is by now.
@@ -443,15 +443,9 @@ fn bg4_a_cry_aims_only_where_it_may_and_waits_for_no_one() {
         lane: Some(2),
         target,
     };
-    assert_eq!(lobby.refused(0, play(None)), "Choose a Unit first.");
-    assert_eq!(
-        lobby.refused(0, play(Some(ship))),
-        "That Unit cannot be chosen for this."
-    );
-    assert_eq!(
-        lobby.refused(0, play(Some(second))),
-        "That Unit cannot be chosen for this."
-    );
+    for target in [None, Some(ship), Some(second)] {
+        assert_eq!(lobby.refused(0, play(target)), "Pick one of your Human Units.");
+    }
     assert_eq!(
         bg_view(&lobby.state, &lobby.content, 0).own.hand[0].targets,
         Some(vec![first])
@@ -468,19 +462,19 @@ fn bg4_each_shop_rule_unit_does_what_its_text_says() {
     let arg = lobby.give(0, "bg-arg-arg-defender");
     lobby.play(0, arg, 2, None);
     for uid in [left, right] {
-        assert_eq!(lobby.stats(0, uid), (5, 3));
+        assert_eq!(lobby.stats(0, uid), (5, 4));
         assert!(has(&lobby, uid, KeywordKind::Taunt));
     }
     // Right-Hand Felinor: itself and the Unit to its left.
     let hand = lobby.give(0, "bg-right-hand-felinor");
     lobby.play(0, hand, 4, None);
-    assert_eq!((lobby.stats(0, hand), lobby.stats(0, right)), ((4, 4), (7, 5)));
+    assert_eq!((lobby.stats(0, hand), lobby.stats(0, right)), ((4, 4), (7, 6)));
     // Bloodforged Crusader: every Human, now and later.
     let crusader = lobby.give(0, "bg-bloodforged-crusader");
     lobby.play(0, crusader, 5, None);
-    assert_eq!(lobby.stats(0, crusader), (4, 5));
+    assert_eq!(lobby.stats(0, crusader), (5, 7));
     let later = lobby.give(0, BODY);
-    assert_eq!(lobby.stats(0, later), (5, 3));
+    assert_eq!(lobby.stats(0, later), (5, 4));
     assert_eq!(
         lobby.seat(0).standing,
         [BgStanding {
@@ -530,7 +524,7 @@ fn bg4_plagiarized_units_fuse_and_get_cheaper_together() {
     let left = lobby.state.pool["bg-plagiarized-mirror-firewall"];
     let gestalt = lobby.give(0, "bg-plagiarized-gestalt");
     lobby.play(0, gestalt, 5, Some(dummy));
-    assert_eq!(lobby.stats(0, gestalt), (4, 8));
+    assert_eq!(lobby.stats(0, gestalt), (3 + 2, 6 + 5));
     assert!(has(&lobby, gestalt, KeywordKind::Taunt) && lobby.seat(0).board[0].is_none());
     assert_eq!(lobby.state.pool["bg-plagiarized-mirror-firewall"], left + 1);
 }
@@ -546,8 +540,8 @@ fn r9249004_end_of_turn_is_the_shops_close() {
     lobby.cast(0, "bg-the-coin", None);
     lobby.end();
     assert_eq!(lobby.stats(0, seedling), (2, 3));
-    assert_eq!(lobby.stats(0, juicer), (4, 6));
-    assert_eq!(lobby.stats(0, beside), (6, 4));
+    assert_eq!(lobby.stats(0, juicer), (5, 6));
+    assert_eq!(lobby.stats(0, beside), (6, 5));
     assert_eq!(lobby.stats(0, mind), (4, 4), "two cards played this shop");
 }
 
@@ -560,7 +554,7 @@ fn bg4_azoth_sets_off_its_neighbors_cries() {
     lobby.end();
     assert_eq!(
         (lobby.stats(0, trainer), lobby.stats(0, friend)),
-        ((2, 3), (5, 3))
+        ((2, 3), (5, 4))
     );
 }
 
@@ -569,10 +563,10 @@ fn bg4_a_first_time_happens_once() {
     let mut lobby = rich("first-time");
     let initiate = lobby.field(0, "bg-intrepid-initiate", 1);
     lobby.cast(0, "bg-the-coin", None);
-    assert_eq!(lobby.stats(0, initiate), (4, 3));
+    assert_eq!(lobby.stats(0, initiate), (4, 2));
     assert!(has(&lobby, initiate, KeywordKind::DivineShield));
     lobby.cast(0, "bg-the-coin", None);
-    assert_eq!(lobby.stats(0, initiate), (4, 3));
+    assert_eq!(lobby.stats(0, initiate), (4, 2));
 }
 
 #[test]
@@ -678,18 +672,25 @@ fn bg6_every_tavern_spell_can_be_cast_and_says_when_it_cannot() {
             continue;
         }
         let in_shop = lobby.content.spells[id].rules.iter().any(|rule| rule.in_shop);
+        let wanted = lobby.content.spells[id]
+            .rules
+            .iter()
+            .find_map(|rule| rule.target.as_ref())
+            .and_then(super::shop::wanted_of);
         let shown = in_shop.then(|| std::mem::take(&mut lobby.seat_mut(0).shop.units));
         let refusal = lobby.refused(0, cast(None));
         if let Some(units) = shown {
             lobby.seat_mut(0).shop.units = units;
         }
+        let none = if in_shop {
+            "The shop has no Unit to use this on."
+        } else {
+            "You have no Unit to use this on."
+        };
+        let pick = wanted.as_ref().map(|wanted| wanted.pick.as_str());
         assert_eq!(
             refusal,
-            if in_shop {
-                "The shop has no Unit to use this on."
-            } else {
-                "You have no Unit to use this on."
-            },
+            wanted.as_ref().map_or(none, |wanted| wanted.none.as_str()),
             "{id}"
         );
         let beasts = id == "bg-release-a-beast";
@@ -704,10 +705,14 @@ fn bg6_every_tavern_spell_can_be_cast_and_says_when_it_cannot() {
         );
         let first = lobby.seat(0).shop.units[0].uid;
         let (unit, other) = if in_shop { (first, unit) } else { (unit, first) };
-        assert_eq!(lobby.refused(0, cast(None)), "Choose a Unit first.", "{id}");
+        assert_eq!(
+            lobby.refused(0, cast(None)),
+            pick.unwrap_or("Choose a Unit first."),
+            "{id}"
+        );
         assert_eq!(
             lobby.refused(0, cast(Some(other))),
-            "That Unit cannot be chosen for this.",
+            pick.unwrap_or("That Unit cannot be chosen for this."),
             "{id}"
         );
         // Less what every cast changes.
@@ -718,6 +723,51 @@ fn bg6_every_tavern_spell_can_be_cast_and_says_when_it_cannot() {
         before.spells_cast = lobby.seat(0).spells_cast;
         assert_ne!(before, *lobby.seat(0), "{id} changed nothing");
     }
+}
+
+#[test]
+fn r10354000_a_card_that_wants_a_kind_of_unit_says_which() {
+    let mut lobby = rich("rewind");
+    let rewind = lobby.give(0, "bg-rewind");
+    let cast = |target| BgAction::Play {
+        uid: rewind,
+        lane: None,
+        target,
+    };
+    let silent = lobby.field(0, "bg-more-padding", 1);
+    assert_eq!(lobby.refused(0, cast(None)), "You have no Unit with a Cry.");
+    assert_eq!(
+        lobby.refused(0, cast(Some(silent))),
+        "You have no Unit with a Cry."
+    );
+    let cry = lobby.field(0, "bg-personal-trainer", 2);
+    assert_eq!(lobby.refused(0, cast(None)), "Pick one of your Units with a Cry.");
+    assert_eq!(
+        lobby.refused(0, cast(Some(silent))),
+        "Pick one of your Units with a Cry."
+    );
+    lobby.act(0, cast(Some(cry)));
+}
+
+#[test]
+fn r10354000_every_kind_of_unit_the_content_aims_at_has_its_words() {
+    let content = super::bg_content();
+    let units = content
+        .units
+        .values()
+        .flat_map(|unit| unit.rules.iter().chain(unit.radiant_rules.iter().flatten()));
+    let spells = content.spells.values().flat_map(|spell| &spell.rules);
+    let powers = content.heroes.values().flat_map(|hero| &hero.power.rules);
+    let aimed = units.chain(spells).chain(powers);
+    let of_a_kind: Vec<_> = aimed
+        .filter(|rule| rule.target.is_some_and(|filter| filter != BgFilter::default()))
+        .collect();
+    assert!(of_a_kind.len() > 8, "{of_a_kind:?}");
+    for rule in of_a_kind {
+        let words = rule.target.as_ref().and_then(super::shop::wanted_of);
+        assert!(words.is_some() && !rule.in_shop, "{rule:?}");
+    }
+    assert!(super::shop::wanted_of(&BgFilter::default()).is_none());
 }
 
 #[test]
@@ -849,7 +899,7 @@ fn r9254006_a_unit_wears_one_top_hat() {
     lobby.cast(0, hat, Some(unit));
     lobby.cast(0, hat, Some(unit));
     let (attack, health) = lobby.stats(0, unit);
-    assert_eq!((attack, health), (6, 4), "each gives its +1/+1");
+    assert_eq!((attack, health), (6, 5), "each gives its +1/+1");
     let view = bg_view(&lobby.state, &lobby.content, 0);
     let shown = view.own.board[0].as_ref().expect("it");
     assert_eq!(shown.will.as_deref(), Some(hat));
@@ -877,8 +927,8 @@ fn r9254006_a_unit_wears_one_top_hat() {
 }
 
 #[test]
-fn bg5_every_fifth_unit_bought_adds_one() {
-    for (radiant, added) in [(false, 1), (true, 2)] {
+fn bg5_every_fifth_unit_bought_adds_one_and_every_third_when_radiant() {
+    for (radiant, every) in [(false, 5), (true, 3)] {
         let mut lobby = rich("frequent");
         lobby.seat_mut(0).tier = 2;
         let card = lobby.give(0, "bg-frequent-buyer-card");
@@ -891,7 +941,7 @@ fn bg5_every_fifth_unit_bought_adds_one() {
             let uid = lobby.show(0, BODY);
             lobby.act(0, BgAction::Buy { uid });
             let hand = std::mem::take(&mut lobby.seat_mut(0).hand);
-            let extra = if bought % 5 == 0 { added } else { 0 };
+            let extra = usize::from(bought % every == 0);
             assert_eq!(hand.len(), 1 + extra, "Unit {bought}: a spell does not count");
             assert!(hand.iter().all(|card| lobby.content.units[&card.id].tier <= 2));
             lobby.with(|table| hand.iter().for_each(|card| table.give_back(card)));
@@ -918,7 +968,7 @@ fn bg6_the_tutor_finds_the_targets_tribe() {
     let plain = lobby.field(0, &tribeless, 1);
     assert_eq!(
         lobby.refused(0, cast(plain)),
-        "That Unit cannot be chosen for this."
+        "You have no Unit that has a tribe."
     );
     let cat = lobby.field(0, "bg-duplicating-felinors", 2);
     lobby.act(0, cast(cat));
@@ -940,7 +990,7 @@ fn bg6_spells_do_what_they_say() {
     lobby.seat_mut(0).tier = 4;
     let unit = lobby.field(0, BODY, 1);
     lobby.cast(0, "bg-fortify", Some(unit));
-    assert_eq!(lobby.stats(0, unit), (4, 5));
+    assert_eq!(lobby.stats(0, unit), (4, 6));
     lobby.cast(0, "bg-rapid-replenish", None);
     for _ in 0..3 {
         lobby.act(0, lobby.refresh());
@@ -1032,7 +1082,7 @@ fn bg7_a_hero_power_costs_its_gold_once_a_round() {
     let unit = lobby.field(0, BODY, 1);
     lobby.act(0, lobby.power(Some(unit)));
     let (attack, health) = lobby.stats(0, unit);
-    assert_eq!((attack - 4) + (health - 2), 4, "a flip is one or the other");
+    assert_eq!((attack - 4) + (health - 3), 4, "a flip is one or the other");
     assert_eq!(lobby.seat(0).gold, RICH - 1);
     assert_eq!(
         lobby.refused(0, lobby.power(Some(unit))),
@@ -1062,7 +1112,7 @@ fn r9249005_a_combat_rule_changes_the_warband_and_nothing_in_the_shop() {
     });
     lobby.end();
     let units = &lobby.seat(0).fielded.as_ref().expect("a warband").warband.units;
-    assert_eq!(units[0].buffs.map(|buffs| buffs.attack), Some(4));
+    assert_eq!(units[0].buffs.map(|buffs| buffs.attack), Some(5));
     assert_eq!(units[0].keywords, [Keyword::Armor { n: 1 }]);
     assert_eq!(units[1].buffs.map(|buffs| buffs.attack), Some(2));
     assert_eq!(lobby.stats(0, taunt), (4, 5));
@@ -1634,7 +1684,7 @@ fn r9252000_equip_joins_a_unit_and_leaves_with_it() {
     assert_eq!(lobby.refused(0, on_it(spare)), "That lane is taken.");
     let pool = lobby.state.pool[EARS];
     lobby.act(0, on_it(ears));
-    assert_eq!(lobby.stats(0, host), (4 + 3 + 5, 2 + 3 + 5));
+    assert_eq!(lobby.stats(0, host), (4 + 4 + 5, 3 + 5 + 5));
     assert!(!has(&lobby, host, KeywordKind::Equip));
     let own = lobby.seat(0);
     let tribes = super::rules::tribes_of(&lobby.content, own, lobby.card(0, host));
@@ -1651,7 +1701,7 @@ fn r9252000_an_equip_unit_is_a_body_on_an_empty_lane() {
     lobby.field(0, BODY, 1);
     let ears = lobby.give(0, EARS);
     lobby.play(0, ears, 2, None);
-    assert_eq!(lobby.stats(0, ears), (3, 3));
+    assert_eq!(lobby.stats(0, ears), (4, 5));
     assert!(lobby.card(0, ears).worn.is_empty());
 }
 
@@ -1737,7 +1787,7 @@ fn r9252000_what_a_host_wears_goes_where_it_goes() {
     let fused = lobby.seat(0).hand.last().expect("the fused one").clone();
     assert!(fused.radiant);
     assert_eq!(fused.worn.len(), 2);
-    assert_eq!(lobby.stats(0, fused.uid), (8 + 6, 4 + 6));
+    assert_eq!(lobby.stats(0, fused.uid), (8 + 8, 6 + 10));
     lobby.play(0, fused.uid, 1, None);
     let pool = lobby.state.pool[EARS];
     lobby.act(0, BgAction::Sell { uid: fused.uid });
@@ -1782,7 +1832,7 @@ fn r9252000_a_radiant_one_still_gives_its_find() {
         .expect("in hand")
         .find_tier = Some(2);
     lobby.play(0, ears, 1, None);
-    assert_eq!(lobby.stats(0, host), (4 + 6, 2 + 6));
+    assert_eq!(lobby.stats(0, host), (4 + 8, 3 + 10));
     assert_eq!(lobby.seat(0).finds.len(), 1);
 }
 
@@ -1850,8 +1900,8 @@ fn group_project_raises_the_others() {
         let was = lobby.stats(0, group);
         lobby.end();
         assert_eq!(lobby.stats(0, group), was);
-        assert_eq!(lobby.stats(0, dummy), (1 + 2 * gain, 3 + 2 * gain));
-        assert_eq!(lobby.stats(0, human), (4, 2));
+        assert_eq!(lobby.stats(0, dummy), (1 + 2 * gain, 3 + gain));
+        assert_eq!(lobby.stats(0, human), (4, 3));
     }
 }
 
@@ -2042,11 +2092,11 @@ fn alphas_understudy_grows_only_with_a_beast() {
         let own = lobby.stats(0, understudy);
         let human = lobby.give(0, BODY);
         lobby.play(0, human, 2, None);
-        assert_eq!((lobby.stats(0, understudy), lobby.stats(0, human)), (own, (4, 2)));
+        assert_eq!((lobby.stats(0, understudy), lobby.stats(0, human)), (own, (4, 3)));
         let ogre = lobby.give(0, "bg-boulder-fist-ogre");
         lobby.play(0, ogre, 3, None);
-        assert_eq!(lobby.stats(0, understudy), (own.0 + 2 * gain, own.1 + gain));
-        assert_eq!(lobby.stats(0, ogre), (4 + 2 * gain, 5 + gain));
+        assert_eq!(lobby.stats(0, understudy), (own.0 + 2 * gain, own.1 + 2 * gain));
+        assert_eq!(lobby.stats(0, ogre), (4 + 2 * gain, 6 + 2 * gain));
     }
 }
 
@@ -2122,11 +2172,11 @@ fn r9255002_a_vanilla_unit_keeps_its_gains_and_loses_its_text() {
     lobby.cast(0, "bg-book-of-stats", Some(gifted));
     vanilla(&mut lobby, 1);
     vanilla(&mut lobby, 2);
-    assert_eq!(lobby.stats(0, gifted), (4 + 4, 4 + 4));
+    assert_eq!(lobby.stats(0, gifted), (4 + 4, 6 + 4));
     assert!(has(&lobby, gifted, KeywordKind::Reborn), "given, not printed");
     assert!(!has(&lobby, gifted, KeywordKind::Charge));
     lobby.cast(0, "bg-book-of-stats", Some(gifted));
-    assert_eq!(lobby.stats(0, gifted), (4 + 8, 4 + 8), "it still gains");
+    assert_eq!(lobby.stats(0, gifted), (4 + 8, 6 + 8), "it still gains");
     let before = lobby.stats(0, loop_);
     lobby.next_shop();
     assert_eq!(lobby.stats(0, loop_), before, "its end of turn is gone");
@@ -2137,7 +2187,7 @@ fn r9255002_a_vanilla_unit_keeps_its_gains_and_loses_its_text() {
     let trainer = lobby.give(0, "bg-personal-trainer");
     lobby.state.seats[0].hand.last_mut().expect("it").vanilla = true;
     lobby.play(0, trainer, 3, None);
-    assert_eq!(lobby.stats(0, gifted), (12, 12));
+    assert_eq!(lobby.stats(0, gifted), (12, 14));
     lobby.with(|table| {
         for lane in [0, 1] {
             let gone = table.seat_mut(0).board[lane].take().expect("a Unit");

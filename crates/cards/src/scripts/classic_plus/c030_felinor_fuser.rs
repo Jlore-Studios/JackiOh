@@ -331,8 +331,8 @@ mod tests {
                         assert!(kinds.contains(&keyword.kind()));
                     }
                 }
-                // R77: min(sum of printed costs, 4) — the Fuser's 3 alone with any Felinor reaches the cap.
-                assert_eq!(js(&fused_def.cost), json!(4));
+                // R77: min(sum of printed costs, 5): the Fuser's 3 and two Felinors reach the cap.
+                assert_eq!(js(&fused_def.cost), json!(jackioh_engine::config::FUSE_COST_CAP));
             }
 
             #[test]

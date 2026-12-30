@@ -261,7 +261,7 @@ fn r7988001_hard_casts_consumable_subscription_on_an_open_turn() {
             json!([{ "def": SUBSCRIPTION, "radiant": radiant }]),
             json!([]),
             json!([]),
-            4,
+            5,
             30,
             30,
         );

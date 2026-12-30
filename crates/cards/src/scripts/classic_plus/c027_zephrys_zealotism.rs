@@ -97,11 +97,6 @@ mod tests {
         subsystems::deal_perfect_hand(&resolving_state(setup), P1, json_as(options), usize::MAX)
     }
 
-    /// R767000: the ranking before #7407 dealt from, dead cards and all.
-    fn ranked_before_7407(setup: &Value) -> Vec<subsystems::Scored> {
-        subsystems::rank_perfect_hand(&resolving_state(setup), P1, json_as(json!({ "selfDefId": ZEALOTISM })))
-    }
-
     fn playable(s: &Scenario, card: &CardInstance) -> bool {
         !jackioh_engine::play_choices::play_actions_for(s.state(), P1, card).is_empty()
     }
@@ -273,12 +268,29 @@ mod tests {
                 }
             }
 
+            /// Before it resolves, p2 is promised the ranking's top cards for that very position, dead cards and all.
             #[test]
             fn r7407000_r767000_the_kept_script_deals_the_ranking_as_it_stands() {
-                let setup = json!({ "p1": { "hand": [SPELL, MENACE, TIMMY] } });
-                crate::under_kept(ZEALOTISM, crate::scripts::classic_plus::c027_zephrys_zealotism::script_before_7407(), || {
-                    let s = play(&setup, false);
-                    assert_eq!(def_ids(&s.hand(P1)), top_ids(&ranked_before_7407(&setup), 3));
+                const HELD: usize = 3;
+                let kept = crate::scripts::classic_plus::c027_zephrys_zealotism::script_before_7407();
+                let deals = kept.base.cry.clone().expect("the kept Cry");
+                let beside_its_ranking = Script {
+                    cry: Some(hook(move |ctx| {
+                        let options = json_as(json!({ "selfDefId": ZEALOTISM }));
+                        let ranking = subsystems::rank_perfect_hand(&*ctx.state, ctx.controller, options);
+                        let mut effects = deals(ctx);
+                        effects.extend(top_ids(&ranking, HELD).into_iter().map(|id| {
+                            jackioh_engine::effects::add_to_hand(json_as(json!({ "defId": id, "player": "enemy" })))
+                        }));
+                        effects
+                    })),
+                    ..kept.base.clone()
+                };
+                let scripts = CardScripts { base: beside_its_ranking, radiant: kept.radiant };
+                crate::under_kept(ZEALOTISM, scripts, || {
+                    let s = play(&json!({ "p1": { "hand": [SPELL, MENACE, TIMMY] } }), false);
+                    let ranked = def_ids(&s.hand(P2));
+                    assert_eq!(def_ids(&s.hand(P1)), ranked[ranked.len() - HELD..]);
                 });
             }
 

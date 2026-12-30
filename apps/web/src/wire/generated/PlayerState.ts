@@ -139,6 +139,11 @@ lostRefreshThrough?: number,
  */
 manaCrystals?: number, 
 /**
+ * Jlore Jlards (§19.2): the mana the Currency cards of this turn's hand gave, which stands for the crystals
+ * in `mana.max`; absent in every other game.
+ */
+resourceMana?: number, 
+/**
  * R4331001: crystals this player stole (`mana::move_mana_crystals`), on top of the cap so a steal can
  * pass it; a steal from them takes these too. Never 0 stored (D3).
  */

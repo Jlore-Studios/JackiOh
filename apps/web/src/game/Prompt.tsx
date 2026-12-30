@@ -86,7 +86,7 @@ import { drawnName } from "../cards/chinese.ts";
 import { FlaggedName } from "../cards/FlaggedName.tsx";
 import { pastVersionOf } from "../cards/fused.ts";
 import { setMarkOf } from "../cards/setMark.ts";
-import { formatNumber, formatSeconds, joined, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, joined, t, useLocale } from "../i18n/i18n.ts";
 import {
   CatalogContext,
   MatchCardsProvider,
@@ -105,7 +105,7 @@ import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
 import { lastInputWasKey } from "./focusKeeper.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, cardsPerRow, sideOf, testid } from "./contract.ts";
-import { budgetWord, plagueCounterWord, readyBackWord } from "./countWords.ts";
+import { budgetWord, minuteSecondText, plagueCounterWord, readyBackWord } from "./countWords.ts";
 import {
   backrowPlace,
   exilePlace,
@@ -1056,7 +1056,7 @@ function SequenceCountdown(props: { choiceId: string; streak: number }) {
   if (left === null) return null;
   return (
     <p className="prompt-sequence-clock" data-testid="prompt-sequence-clock" data-seconds={left} aria-live="off">
-      {t("Time left: {seconds}", { seconds: formatSeconds(left) })}
+      {t("Time left: {seconds}", { seconds: minuteSecondText(left) })}
     </p>
   );
 }
@@ -1304,6 +1304,15 @@ function arrowFocus(columns: number) {
   };
 }
 
+/**
+ * R2646000: `title` without the asking card's name, which some engine prompts open with ("Pickle: choose one"),
+ * so it is said once. A Chinese prompt writes its colon full-width and with no space.
+ */
+function askOf(title: string, name: string): string {
+  const colon = [": ", "："].find((mark) => title.startsWith(name + mark));
+  return colon === undefined ? title : title.slice(name.length + colon.length);
+}
+
 function PickerTitle(props: { title: string; sourceDefId: string | undefined; sourceCard: CardView | undefined }) {
   const info = useCardInfo(props.sourceDefId ?? "", props.sourceCard?.radiant === true);
   // #8678: the asking card's face memoized on what it draws, as the options are (#4511): typing in
@@ -1315,8 +1324,7 @@ function PickerTitle(props: { title: string; sourceDefId: string | undefined; so
   if (props.sourceDefId === undefined) return <p className="prompt-title">{props.title}</p>;
   // R711000: the asking card's name as a reader of Chinese reads it.
   const name = nameOf(props.sourceDefId, info, false);
-  // R2646000: an engine prompt that names its card already ("Pickle: choose one") says it once.
-  const ask = props.title.startsWith(`${name}: `) ? props.title.slice(name.length + 2) : props.title;
+  const ask = askOf(props.title, name);
   return (
     <p className="prompt-title">
       {shown === null ? (
@@ -1341,7 +1349,7 @@ function useAskLabel(picker: Picker): string {
   if (picker.chrome === "reward") return `${t(QUEST_COMPLETE)} ${picker.title}`;
   if (picker.sourceDefId === undefined) return picker.title;
   const name = nameOf(picker.sourceDefId, info, false);
-  return picker.title.startsWith(`${name}: `) ? picker.title : `${name}: ${picker.title}`;
+  return askOf(picker.title, name) === picker.title ? `${name}: ${picker.title}` : picker.title;
 }
 
 /**

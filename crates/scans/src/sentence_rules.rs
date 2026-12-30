@@ -33,9 +33,10 @@ pub const RULES: Rules<'static> = Rules {
                 "validate_deck_marks",
                 "validate_deck_sets",
                 "validate_handicap",
+                "validate_jlards",
                 "validate_seat_deck",
             ],
-            "a new game's faults: a deck or a handicap the host should have refused",
+            "a new game's faults: a deck, a handicap or a mode's setup the host should have refused",
         ),
         (
             "crates/engine/src/effects/tune_categories.rs",

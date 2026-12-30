@@ -1352,6 +1352,8 @@ pub fn tag_short(tag: Tag) -> &'static str {
         Tag::Swarm => "Swrm",
         Tag::Legacy => "Lgcy",
         Tag::Resource => "Res",
+        Tag::Currency => "Curr",
+        Tag::Valor => "Valr",
         Tag::Faction => "Fctn",
         Tag::Starship => "Ship",
         Tag::Mindustrial => "Mind",

@@ -23,7 +23,7 @@ export const ACTIVATED_EVENT = "activated";
 
 export const UNLIMITED_USES = "∞";
 
-/** R5865208: how an Alt-Attack's own label starts, so its tooltip does not call it an Activate too. */
+/** R5865208: how the engine's label of an Alt-Attack starts, so its tooltip does not call it an Activate too. */
 const ALT_ATTACK_LABEL = "Alt-Attack:";
 
 /** The attribute a drag reads a control's card off (game/drag/targets.ts). */
@@ -199,7 +199,8 @@ function ActivateButton(props: {
     if (event.key === "Enter" || event.key === " ") event.stopPropagation();
   }
 
-  const named = props.label.startsWith(ALT_ATTACK_LABEL);
+  // The engine's own words, since `props.label` is in the reader's language.
+  const named = activation.label.startsWith(ALT_ATTACK_LABEL);
   // R3550003: a cooling-down ability wears its turns left, not its uses.
   const cooling = activation.cooldownTurnsLeft;
   const uses = cooling !== undefined ? cooldownWords(cooling) : usesWords(activation.usesLeft);

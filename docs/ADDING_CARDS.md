@@ -139,6 +139,15 @@ prompt its Chinese in `zh-CN.json` (row 11), and a Trap its row in the bots' tab
 
 A pool of the mode's own names the set or the card (`"set": "Battlegrounds"`, or `defId`).
 
+### A Jlore Jlards card
+
+The Jlore Jlards set (id segment `jlorejlards`, `JJ #N`) holds the cards of that mode (§19), and is `HeldSinglePlayer` for good
+as the Battlegrounds set is (R10370000). It has no rewrites, so a card touches every file of both tables above, under its own names:
+`spec/08-catalog/8.20-jlore-jlards.md`, `crates/cards/src/scripts/jlore_jlards/`, `JLORE_JLARDS` in `tests/cross/catalog.rs`,
+`fx/cards/jlorejlards.json5`, `JLORE_JLARDS_SCENE_CARDS` in `apps/web/src/cards/art/jloreJlardsRecipes.ts` and
+`docs/art-direction/groups/jlore-jlards.json`. Its test starts in the mode with `scenario(…).jlards()` (`crates/engine/README.md`,
+Jlore Jlards), its verbs are `effects/jlards.rs`'s, and it is sold only if `crates/engine/src/jlards/pool.rs` names it.
+
 ## 2. Templates
 
 **Catalog entry** (C+ #6). `loc` is the script's lines of code, from `cargo jackioh catalog loc <script path>` once the script is written

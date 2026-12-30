@@ -1,5 +1,5 @@
 //! S+ #95 JC Backed (SPEC §8.12 row 95).
-//! Cry (R1): add S-tier cards (A-tier when no S card exists, R3538001) until the hand is full, then summon
+//! Cry (R1, R767000): add S-tier cards (A-tier when no S card exists, R3538001) until the hand is full, then summon
 //! the declared Jlarna (M #89), Radiant on the Radiant face. Only the base face lowers max mana for the rest
 //! of the game (`change_max_mana`, R3538006).
 
@@ -90,7 +90,7 @@ mod tests {
                 "hand": [card_spec(ID, radiant), FILLER],
                 "field": [{ "def": "core-008", "lane": 1 }],
                 "library": filler(8),
-                "mana": 4,
+                "mana": 5,
             },
             "p2": {
                 "hand": [FILLER],

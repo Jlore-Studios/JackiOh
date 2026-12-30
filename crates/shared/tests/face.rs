@@ -369,6 +369,7 @@ fn a_view() -> jackioh_engine::wire::PlayerView {
         glitch_boards: None,
         sandbox: None,
         deck_marks: None,
+        jlards: None,
         win_rates: None,
         deck_sets: None,
         format: None,
@@ -722,8 +723,9 @@ fn r3134001_the_faces_the_balance_pass_put_over_the_limit_clamp() {
     // R5038000: Core #89's base face fits whole, and since issue #10232 (R10232006) its Radiant face too.
     assert_eq!(short_form_of("core-089", false), None);
     assert_eq!(short_form_of("core-089", true), None);
-    assert_eq!(short_form_of("meditative-009", true), None);
-    assert_eq!(short_form_of("meditative-009", false), None);
+    // R10343001: its Brittle takes a line, so M #9 prints written words.
+    assert!(written("meditative-009", true));
+    assert!(written("meditative-009", false));
     assert!(written("classic-028", false));
     assert!(written("classic-028", true));
     // Silly Silas: the base face fits; the Radiant face prints written words.

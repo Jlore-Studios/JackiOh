@@ -1,0 +1,16 @@
+// Jlore Jlards' own cards' effects (§8.20; R2784000, tables.ts). A card cast on draw plays its `cast`.
+{
+  "jlorejlards-001": { cast: { motif: "mana", palette: "Hustle/ore" } }, // Copper
+  "jlorejlards-002": { cast: { motif: "mana", palette: "Physical/steel" } }, // Silver
+  "jlorejlards-003": { cast: { motif: "mana", palette: "Hustle/cash" } }, // Gold
+  "jlorejlards-004": { cast: { motif: "mana", palette: "Hustle/jade" } }, // Diamonds
+  "jlorejlards-005": { cast: { motif: "tally" } }, // Tix
+  "jlorejlards-006": { cast: { motif: "tally", palette: "Hustle/cash" } }, // Robux
+  "jlorejlards-007": { cast: { motif: "bless" } }, // Jlore
+  "jlorejlards-008": { cry: { motif: "bless" } }, // Novice Acolyte
+  "jlorejlards-009": { cry: { motif: "bless", palette: "Dark/shadow" } }, // Perish Priest
+  "jlorejlards-010": { cast: { motif: "mana" } }, // Prophet Injection
+  "jlorejlards-011": { death: { motif: "bless" } }, // Mythmaker
+  "jlorejlards-012": { cast: { motif: "bless" } }, // Pomegranate
+  "jlorejlards-013": { cast: { motif: "tithe" } }, // Cursed Pig
+}

@@ -347,6 +347,22 @@ describe("#2646 route 1: an engine prompt's short choices are choice cards", () 
     expectList("mode");
   });
 
+  it.each([
+    ["zh-CN", "左右为难：你的选择（第1次，共2次）"],
+    ["es", "En un aprieto: tu elección (1 de 2)"],
+    ["id", "Acar: pilihanmu (1 dari 2)"],
+  ] as const)("R2646000 the dialog says the asking card once in the reader's language too: %s", async (locale, title) => {
+    try {
+      await act(async () => {
+        await setLocale(locale);
+      });
+      renderPending(pendingFor("mode", PICKLE, { prompt: "Pickle: your choice (1 of 2)", sourceDefId: "classic-008", sourceRadiant: false }));
+      expect(modal().getAttribute("aria-label")).toBe(title);
+    } finally {
+      resetLocaleForTests();
+    }
+  });
+
   it("#2646 a multiple-choice problem's answers (Classic+ #42) are choice cards named by their letters, Stop a button under them, and more answers a list", () => {
     const answers = ["285", "295", "185", "286"];
     const options: PendingOption[] = [...answers.map((text, at) => ({ key: `mode:${"ABCD"[at] ?? ""}`, label: text })), { key: "none", label: "Stop" }];

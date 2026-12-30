@@ -130,6 +130,10 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "End of either player's turn",
   ],
   "§6.3": [
+    // §19: Jlore Jlards' three, which its screens name.
+    "Valor",
+    "Invoke",
+    "Lock a pile",
     "Summon",
     "Destroy",
     "Sacrifice",
