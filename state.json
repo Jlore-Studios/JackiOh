@@ -7583,33 +7583,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-3",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "apps/web/src/fx/stage.test.tsx",
-            "spec/10-engine-guide/10.10-client-rendering.md"
-          ],
-          "from": "82967ac921190a8051f773d56fc6d24085d245cd",
-          "main": "81ebf919f4c941b1e5a4ee83159e91be9ca8a3e2"
-        },
+        "built_by": "muse-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "52631247092",
-            "tier": "medium"
-          }
-        ],
-        "sha": "3131270ee8e93d5cea81f391f1c7f0d56cc4ed3b",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "e1f25957a5fd9885c19ddb9a60802e7a1c672825",
+        "tiers": {}
       }
     },
     "10244": {
