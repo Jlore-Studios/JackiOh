@@ -1,0 +1,33 @@
+{
+  "title": "Marketplace contracts and covenants",
+  "sources": "#10343",
+  "notes": "Issue #10343's shops: the Marketplace sells the same contracts every turn, each Discovering a card that costs (0), Vainglorious's sells covenants, and Radiant mode buys either Radiant for twice the price.",
+  "player": {
+    "title": "Vainglorious+ Balance Changes III: contracts and covenants",
+    "new": [
+      "The Marketplace now sells contracts instead of random cards: (0) Spells that each Discover a Stinkyscape, Stinkyscape+ or Stinkyscape++ card that costs (0).",
+      "Every turn it offers two Cheap Contracts (18 Credits), a Professional Contract (36), an Elite Contract (60) and a Supreme Contract (100).",
+      "A Cheap Contract gives a card that costs (0) or (1), a Professional (2) or (3), an Elite (4) or (5) and a Supreme (6) or more.",
+      "The Vainglorious shop sells covenants at the same prices, for Vainglorious and Vainglorious+ cards. It opens while Rivershop is in play or once you play Crystal Miner.",
+      "The Radiant button in the Marketplace buys a Radiant contract or covenant for twice the price, which Discovers a Radiant card."
+    ],
+    "balance": [],
+    "changes": [
+      "In a contract, a Starship Piece is 3 times as likely as another card and a Warp Disruptor 15 times.",
+      "Half of all Cheap Contracts offer a Scanning Probe, never two."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "stinkyscape-t-cheap-contract",
+    "stinkyscape-t-professional-contract",
+    "stinkyscape-t-elite-contract",
+    "stinkyscape-t-supreme-contract",
+    "vainglorious-t-cheap-covenant",
+    "vainglorious-t-professional-covenant",
+    "vainglorious-t-elite-covenant",
+    "vainglorious-t-supreme-covenant"
+  ],
+  "rule": true
+}
