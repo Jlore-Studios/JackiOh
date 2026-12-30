@@ -23,6 +23,9 @@ const SENTENCE_WORDS: usize = 2;
 /// known to the language.
 const MIN_PATTERN_WORDS: usize = 2;
 
+/// What stands between the names of a list the engine writes (`plays_preview`).
+const LISTED: &str = ", ";
+
 #[derive(Clone, Copy, Debug)]
 pub struct Words<'l> {
     pub locale: Locale,
@@ -118,6 +121,39 @@ impl<'l> Words<'l> {
                 self.miss();
             }
             english.to_string()
+        })
+    }
+
+    /// R10100000: what a card's preview shows in place of a number (`PreviewValue.display`): a sentence, a card's name
+    /// or several ("Restock, Redline, the Overclocked"), each in the reader's words. A list holding a name the
+    /// language lacks stays in English whole.
+    pub fn shown(self, display: &str) -> String {
+        if own_words(display) == 0 {
+            return display.to_string();
+        }
+        self.entry(display)
+            .map(str::to_string)
+            .or_else(|| self.named(display))
+            .or_else(|| display.contains(LISTED).then(|| self.listed(display)).flatten())
+            .unwrap_or_else(|| self.say(display))
+    }
+
+    /// The names `english` lists, comma-separated, in the reader's words; a name may hold a comma of its own, so the
+    /// longest known one is read first.
+    fn listed(self, english: &str) -> Option<String> {
+        let separator = if self.locale == Locale::ZhCn {
+            "、"
+        } else {
+            LISTED
+        };
+        let mut ends = vec![english.len()];
+        ends.extend(english.rmatch_indices(LISTED).map(|(at, _)| at));
+        ends.into_iter().find_map(|end| {
+            let first = self.named(&english[..end])?;
+            match english.get(end + LISTED.len()..) {
+                None => Some(first),
+                Some(rest) => Some(format!("{first}{separator}{}", self.listed(rest)?)),
+            }
         })
     }
 

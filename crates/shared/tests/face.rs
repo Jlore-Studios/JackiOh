@@ -932,6 +932,65 @@ fn r1301_a_chinese_cards_preview_labels_are_its_templates_chinese() {
     assert_eq!(labels, vec!["记住它"]);
 }
 
+/// The word a preview shows in place of a number is the reader's: a sentence, a card's name, a list of names.
+#[test]
+fn r10100000_what_a_preview_shows_for_a_number_reads_in_the_readers_language() {
+    ready();
+    let es = Language::parse(include_str!("../../cards/languages/es.json")).expect("a language");
+    let shown = |locale: &str, id: &str, label: &str, display: &str| {
+        let preview = json!([{ "label": label, "value": 1, "display": display }]);
+        let source = json!({ "defId": id, "radiant": false, "inPlay": { "preview": preview } });
+        let request: FaceCall =
+            serde_json::from_value(json!({ "call": "card", "locale": locale, "source": source }))
+                .expect("a FaceCall");
+        let face = face_of(apply_in(&request, (locale == "es").then_some(&es)));
+        face.values[0].display.clone().expect("a word")
+    };
+    let oct = ("stinkyscapeplus-123", "up to 5 each turn");
+    let malene = ("vainglorious-177", "to gain as a Death");
+    let breath = ("classic-019", "Your largest pile");
+    let ice = ("vainglorious-098", "the set of the last card you played");
+    for ((id, label), display, zh, spanish) in [
+        (oct, "3 left", "剩余3", "quedan 3"),
+        (malene, "Light Ribbons", "光之丝带", "Cintas de luz"),
+        (malene, "Shadow Tendrils", "暗影触须", "Zarcillos de sombra"),
+        (breath, "Deck", "牌库", "Mazo"),
+        (ice, "Core", "核心", "Esencial"),
+        (oct, "2/3", "2/3", "2/3"),
+    ] {
+        assert_eq!(shown("zh-CN", id, label, display), zh);
+        assert_eq!(shown("es", id, label, display), spanish);
+        assert_eq!(shown("en", id, label, display), display);
+    }
+
+    let name = |id: &str| registered_catalog()[id].name.clone();
+    let of = |locale: &str, id: &str| match locale {
+        "es" => jackioh_shared::face::language::Tongue::Other(&es).name(id, "", None),
+        _ => jackioh_shared::face::chinese::chinese_name(id, "", None),
+    };
+    let comma = registered_catalog()
+        .iter()
+        .find(|(id, def)| def.name == "Loopback, Who Returns" && !of("es", id).is_empty())
+        .map(|(id, _)| id.clone())
+        .expect("a card whose name holds a comma");
+    let (one, two) = ("core-032", "core-051");
+    for (locale, comma_mark, or) in [("zh-CN", "、", "或"), ("es", ", ", " o ")] {
+        let show = |display: &str| shown(locale, oct.0, oct.1, display);
+        assert_eq!(show(&name(one)), of(locale, one));
+        assert_ne!(show(&format!("Radiant {}", name(one))), format!("Radiant {}", name(one)));
+        assert_eq!(
+            show(&format!("{}, {}, {}", name(one), name(&comma), name(two))),
+            [of(locale, one), of(locale, &comma), of(locale, two)].join(comma_mark)
+        );
+        assert_eq!(
+            show(&format!("{} or {} or {}", name(one), name(two), name(one))),
+            [of(locale, one), of(locale, two), of(locale, one)].join(or)
+        );
+        let unknown = format!("{}, Nobody's Card", name(one));
+        assert_eq!(show(&unknown), unknown, "a list is not half translated");
+    }
+}
+
 /// Issue #170: Glitch's gem prints its glyphs, never a number.
 #[test]
 fn glitchs_gem_prints_its_glyphs() {

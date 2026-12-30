@@ -124,7 +124,8 @@ use jackioh_scans::code_lines::script_code;
 use jackioh_scans::sentence_rules::RULES;
 use jackioh_scans::sentences::{Input, Report, Rules, Tables, languages_on, scan};
 use jackioh_scans::{
-    TempRepo, is_identifier, item_end, rust_sources, without_line_comments, without_test_items,
+    TempRepo, is_identifier, item_end, rust_sources, string_literals, without_line_comments,
+    without_test_items,
 };
 use serde_json::Value;
 
@@ -13542,6 +13543,23 @@ fn r10100000_the_scan_names_a_sentence_with_no_entry() {
         )]
     );
 
+    // What a card's preview shows in place of a number is the face's alone, one word or more, given directly, in the
+    // arm of a choice or through `worded`; the field after it is the screens' again.
+    for source in [
+        r#"PreviewValue { display: Some(format!("{left} left")), ..counted }"#,
+        r#"PreviewValue { value: 1, display: Some(if tails { "tails up" } else { "tails up" }.into()), ids: None }"#,
+        r#"worded("the damage it took", 1, "Ribbons".to_string())"#,
+        r#"PreviewValue { display: Some("deck".to_string()) }"#,
+    ] {
+        let report = made_up_scan(SCRIPT, source, &[], &[], NO_RULES);
+        assert_eq!(report.missing.len(), 1, "{source}: {:?}", report.missing);
+        assert!(report.missing[0].ends_with("shared.json"), "{:?}", report.missing);
+    }
+    let after = r#"Shown { display: Some(word), label: "Draw a card".to_string() }"#;
+    let report = made_up_scan(SCRIPT, after, &[], &["Draw a card"], NO_RULES);
+    assert_eq!(report.missing.len(), 1, "{:?}", report.missing);
+    assert!(report.missing[0].ends_with("web.json"), "{:?}", report.missing);
+
     // A sentence put together from pieces is owed whole; an exemption that matches nothing is named.
     let rules = Rules {
         files: &[("crates/cards/src/gone.rs", "a file that is no longer there")],
@@ -13563,6 +13581,43 @@ fn r10100000_the_scan_names_a_sentence_with_no_entry() {
             format!("{SCRIPT}: \"said nowhere\" is not written there"),
         ]
     );
+}
+
+/// ICE's face shows the set it opens (`display`), a word that comes from the set table, not from a literal of its own.
+#[test]
+fn r10100000_a_face_names_a_set_as_the_screens_do() {
+    let root = repo();
+    let table =
+        fs::read_to_string(root.join("crates/engine/src/wire/catalog_types.rs")).expect("the set table");
+    let sets: Vec<String> = string_literals(&table)
+        .into_iter()
+        .filter(|name| name.before.ends_with('=') && name.inside == ["set_table!"])
+        .map(|name| name.text)
+        .collect();
+    assert!(
+        sets.iter().any(|set| set == "Core"),
+        "the set table reads as {sets:?}"
+    );
+    let i18n = fs::read_to_string(root.join("apps/web/src/i18n/i18n.ts")).expect("i18n.ts");
+    for tag in languages_on(&i18n) {
+        let tables = tables_of(&tag);
+        let words = |path: &str, set: &str| {
+            let text = fs::read_to_string(root.join(path)).expect("a table");
+            let json: Value = serde_json::from_str(&text).expect("JSON");
+            let sentences = json.get("sentences").unwrap_or(&json);
+            sentences[set].as_str().map(str::to_string)
+        };
+        for set in &sets {
+            if let Some(word) = words(&tables.web.0, set) {
+                assert_eq!(
+                    words(&tables.shared.0, set),
+                    Some(word),
+                    "{set} in {}",
+                    tables.shared.0
+                );
+            }
+        }
+    }
 }
 
 /// A language no reader can pick yet owes nothing.

@@ -350,6 +350,12 @@ pub const RULES: Rules<'static> = Rules {
         ),
     ],
     composed: &[
+        // The Resources an Anomaly board left, by name.
+        (
+            "crates/cards/src/scripts/stinkyscape/c169_tiny_asteroid.rs",
+            &[" or "],
+            &["{list} or {last}"],
+        ),
         // `cost_rule_text`: a subject, a verb and a price.
         (
             "crates/engine/src/cost_rules.rs",

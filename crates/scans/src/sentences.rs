@@ -97,10 +97,12 @@ const TERM_KEYS: &[&str] = &[
 /// says so.
 const BOTH_TABLES: &[&str] = &[
     "crates/cards/src/history.rs",
+    "crates/cards/src/scripts/classic/c019_lizards_breath.rs",
     "crates/cards/src/scripts/meditative_plus/c004_supply_drop.rs",
     "crates/cards/src/scripts/puzzle_box/c027_weighted_coin.rs",
     "crates/cards/src/scripts/stinkyscape/c007_the_greatest_heist.rs",
     "crates/cards/src/scripts/stinkyscape_plus_plus/c042_5_year_plan.rs",
+    "crates/cards/src/scripts/vainglorious/c177_malene.rs",
     "crates/engine/src/cost_rules.rs",
     "crates/engine/src/view_for.rs",
     "crates/engine/src/win_conditions.rs",
@@ -193,9 +195,9 @@ fn has_counted_word(key: &str) -> bool {
         .any(|(token, _)| token.contains('|'))
 }
 
-/// Whether the literal is the value of a field, or of a JSON key, that a screen draws.
+/// Whether the literal is the value of a field, or of a JSON key, that a screen or a face draws.
 fn is_drawn(literal: &StringLiteral) -> bool {
-    field_of(literal).is_some_and(|field| DRAWN_FIELDS.contains(&field))
+    is_display(literal) || field_of(literal).is_some_and(|field| DRAWN_FIELDS.contains(&field))
 }
 
 /// Whether the literal names a tag, a type, a set or a keyword for the engine to look up (`"tags": ["Fruit"]`), or
@@ -227,6 +229,30 @@ fn field_of(literal: &StringLiteral) -> Option<&str> {
     Some(&name[start..])
 }
 
+/// Whether the literal is part of a card preview's `display` (R280), which a face alone prints.
+fn is_display(literal: &StringLiteral) -> bool {
+    if literal.inside.iter().any(|opener| opener == "worded") {
+        return true;
+    }
+    const FIELD: &str = "display:";
+    let Some(at) = literal.before.rfind(FIELD) else {
+        return false;
+    };
+    // Up to the comma that ends the field, outside every bracket it opens.
+    let mut depth = 0_i32;
+    for c in literal.before[at + FIELD.len()..].chars() {
+        match c {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth -= 1,
+            _ => {}
+        }
+        if depth < 0 || (depth == 0 && matches!(c, ',' | ';')) {
+            return false;
+        }
+    }
+    true
+}
+
 /// The constant the literal is the value of.
 fn constant_of(literal: &StringLiteral) -> Option<&str> {
     let (name, _) = literal.before.strip_suffix("&str =")?.rsplit_once(':')?;
@@ -242,6 +268,12 @@ struct Drawn {
 /// Who draws the sentence. A badge and a Quest's lines are read by the screens and by the face or the log.
 fn drawn_by(path: &str, literal: &StringLiteral) -> Drawn {
     if path.starts_with("crates/shared/src/") {
+        return Drawn {
+            web: false,
+            shared: true,
+        };
+    }
+    if is_display(literal) {
         return Drawn {
             web: false,
             shared: true,
