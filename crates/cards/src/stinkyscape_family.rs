@@ -11,7 +11,7 @@ use jackioh_engine::prelude::*;
 use jackioh_engine::testkit::*;
 
 use crate::{
-    card_def, filler, give_lucky, hits, js, next_turn_of, preview_seen, resources_in_hand, scenario,
+    card_def, def_ids, filler, give_lucky, hits, js, next_turn_of, preview_seen, resources_in_hand, scenario,
     under_kept, under_kept_as, upgrade_number, weapon_board,
 };
 

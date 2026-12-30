@@ -158,7 +158,7 @@ mod tests {
         let HandView::Cards(hand) = s.view(P1).you.hand else {
             return vec![];
         };
-        let kpis = must(hand.into_iter().find(|card| card.def_id.as_deref() == Some(ID)), "KPIs in hand");
+        let kpis = must(hand.into_iter().find(|card| card.def_id == ID), "KPIs in hand");
         let values = must(kpis.preview, "its preview");
         assert_eq!(values.len(), 1);
         let ids = values[0].ids.clone().unwrap_or_default();

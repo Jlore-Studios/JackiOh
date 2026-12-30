@@ -113,7 +113,7 @@ mod tests {
 
     fn hand_of(radiant: bool, seed: &str, held: usize) -> Scenario {
         let mut hand = vec![card_spec(MYTHIC_GRAPE, radiant)];
-        hand.extend(filler(held));
+        hand.extend(vec![json!(FILLER); held]);
         scenario(json!({ "seed": seed, "p1": { "hand": hand }, "p2": { "hand": [FILLER] } }))
     }
 
