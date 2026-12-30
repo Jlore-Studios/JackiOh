@@ -73420,7 +73420,8 @@
       "2026-12-30T07:34:18Z,claude-7,stream,call,52703718559,56,2026-12-30T10:30:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2026-12-30T07:27:56Z,52699471339,claude-7,sonnet+opus,revise,10305,medium,approved,,15.8,18,5340,373529,0.6659,51,54,,,11.8,claude-7,none,,2,,,"
+      "2026-12-30T07:27:56Z,52699471339,claude-7,sonnet+opus,revise,10305,medium,approved,,15.8,18,5340,373529,0.6659,51,54,,,11.8,claude-7,none,,2,,,",
+      "2026-12-30T07:34:18Z,52703718559,claude-7,opus,review,10321,medium,reviewed,,0.6,8,3566,212897,0.5617,55,56,,,17.8,muse-1,none,,1,,,"
     ]
   },
   "version": 1
