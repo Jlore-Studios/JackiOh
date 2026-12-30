@@ -1110,7 +1110,9 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         the faces wear the pick (R3013002);
                         collection/
                         holds the panels (OwnedCards, WalletPanel, TracksPanel), their
-                        model and CosmeticLook.tsx, a cosmetic's look in the reveals and the shop's rows;
+                        model, CosmeticLook.tsx, a cosmetic's look in the reveals and the shop's rows, and
+                        CosmeticPreview.tsx, one tried before it is owned: a hero's entrance and lines, an emote
+                        played, a picture in the frame worn (R10042003), here and in the Shop;
                         every one renders the server's answers and decides nothing (rule 7)
 routes/stats.tsx        /stats (§9.11, R654). Its Grid views (the Cards tab's and Experimental's) are drawn by
                         stats/VirtualGrid.tsx, virtual as the Collection's grid is (#8886): only the rows near the
@@ -1139,8 +1141,9 @@ routes/shop.tsx         /shop (#1577, #1580, #5816, R1580000): the card pack sto
 routes/purchases.tsx    /purchases (#1665, R1665000): the Purchases disclaimer, public, linked from the site
                         footer (routes/SiteFooter.tsx) and the foot of /shop; with a session, the odds tables
                         (card packs, duplicates with the global roll's column (R1661001), cosmetic packs) GET
-                        /api/packs and GET /api/cosmetic-packs state, and the pity table with the account's
-                        counters, shown as the server answers them (a zero rate as a dash); both reads go through
+                        /api/packs and GET /api/cosmetic-packs state, the chance of each new kind there and what the featured
+                        section and the bundles cost (GET /api/shop, R10042000, R10042001), and the pity table with the account's
+                        counters, shown as the server answers them (a zero rate as a dash); every read goes through
                         `withSession`, so a 401 renews the session once (R194); a visitor sees the disclaimer
                         and a link to sign in
 economy/                #1651: the economy's shared pieces: `wallet.ts`, the balance the Jlore pill shows
@@ -1219,7 +1222,13 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         opening scene closes (`onClosed`, `settled`, `revision`) (R3211000) (`shop.ts` holds the
                         pure model and the test ids, `fixtures.ts` the fixture responses, `shop.css` the panels'
                         look, `pack-grid.css` the grid, the detail and the flight, `cosmetics-tokens.css` the
-                        Cosmetics and Tokens sections, `storefront.css` the frame)
+                        Cosmetics and Tokens sections, `storefront.css` the frame). R10042000: the cosmetic packs'
+                        section also sells them, through `PackDetail.tsx`'s `PackBuyDetail`. R10042001, R10042002: under
+                        the Featured hero, `CosmeticOffers.tsx` reads `GET /api/shop`, never kept, and draws the
+                        featured cosmetics (`FeaturedCosmetics.tsx`) and the hero bundles (`Bundles.tsx`), each
+                        opening `OfferDialog.tsx`, the preview with a Buy that asks first; `featured.css` lays
+                        them out, and what was bought plays in `economy/GrantReveal.tsx`, a hero, an emote, a
+                        picture and a frame each arriving as what it is (R10042003)
 ```
 
 A practice game offers the account's complete saved decks by name, read from `GET /api/decks`. The setup

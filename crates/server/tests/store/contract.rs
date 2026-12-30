@@ -12630,6 +12630,7 @@ mod economy {
         r3013000_proficiency_rows_are_the_accounts_own_and_go_with_it,
         r3013001_a_stamp_is_kept_only_at_or_below_its_level,
         r3335001_a_fleet_grant_moves_the_row_and_sums_by_day,
+        r10042001_both_ledgers_take_a_shop_purchase,
         r3335003_the_jlorious_starship_is_owned_once,
     );
 }

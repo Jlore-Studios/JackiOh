@@ -1476,6 +1476,7 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/packs/",
       "apps/web/src/settings/",
+      "e2e/support/evidence.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
