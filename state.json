@@ -14830,6 +14830,13 @@
     "10482": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T23:40:21Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one test added in crates/run/src/battlegrounds/content_tests.rs, with no engine rule, AI crate, cross-crate design, migration or large file count"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
