@@ -12,6 +12,7 @@ import { withCatalog } from "../../test/board.tsx";
 import { baseView, unit, withEvents } from "../../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { createAnimationQueue } from "../animations.ts";
+import { BoardModeContext } from "../boardMode.ts";
 import Game from "../Game.tsx";
 import CardShowcase from "./CardShowcase.tsx";
 import {
@@ -266,6 +267,20 @@ describe("issue #1493 trap reveals are held up", () => {
     controller,
     row: "backrow",
     lane: 2,
+  });
+
+  it("R10317004 in a Battlegrounds fight its name and words stand beside it, and in the card game they do not", () => {
+    for (const mode of ["cards", "battlegrounds"] as const) {
+      const shown = (events: GameEvent[]) => (
+        <BoardModeContext.Provider value={mode}>{withCatalog(<CardShowcase view={withEvents(baseView(), events)} />)}</BoardModeContext.Provider>
+      );
+      const { rerender } = render(shown([TURN]));
+      rerender(shown([TURN, fired("p2", "b1", SHEEPISH)]));
+      expect(screen.getByTestId(T.face)).toBeInTheDocument();
+      if (mode === "cards") expect(screen.queryByTestId(T.words)).toBeNull();
+      else expect(screen.getByTestId(T.words)).toHaveTextContent(SHEEPISH_NAME);
+      cleanup();
+    }
   });
 
   it("#7058 the multicast badge reads in the reader's digits", () => {

@@ -1,19 +1,21 @@
 // What changes a fight, step by step (#9952): a Trap that springs, a Divine Shield that breaks, a Unit that comes back,
-// a Starship that launches and a Unit whose Charge comes before the first turn. Read off the views the board plays.
+// a Starship that launches, a Unit whose Charge comes before the first turn, and what a card does as the fight starts,
+// with the Units it does it to (R10317002). Read off the views the board plays.
 
 import type { GameEvent, PlayerView, Row, UnitView } from "@jackioh/shared";
 
 import { newEventsSince } from "../../game/animations.ts";
 
-export type MomentKind = "trap" | "shield" | "reborn" | "starship" | "charge";
+export type MomentKind = "trap" | "shield" | "reborn" | "starship" | "charge" | "start";
 type Player = PlayerView["viewer"];
-/** `by` is whose side of the board it is on, and `zone` where. */
-export type Moment = { kind: MomentKind; by: Player; zone: { row: Row; lane: number } };
+type Place = { by: Player; zone: { row: Row; lane: number } };
+/** `by` is whose side of the board it is on, and `zone` where; `hits` are the Units it reaches. */
+export type Moment = Place & { kind: MomentKind; hits?: Place[] };
 
 const REBORN = "Reborn";
 const CHARGE = "Charge";
 
-type Standing = { unit: UnitView; by: Player; zone: Moment["zone"] };
+type Standing = Place & { unit: UnitView };
 
 function unitsOf(view: PlayerView | undefined): Map<string, Standing> {
   const all = [view?.you, view?.opponent].flatMap((side) =>
@@ -29,6 +31,42 @@ function unitsOf(view: PlayerView | undefined): Map<string, Standing> {
   return new Map(all.map((one) => [one.unit.instanceId, one]));
 }
 
+/** Where a card of either row stands, a Unit or not. */
+function placeOf(view: PlayerView | undefined, id: string): Place | undefined {
+  for (const side of view === undefined ? [] : [view.you, view.opponent]) {
+    for (const row of ["units", "backrow"] as const) {
+      const at = side[row].findIndex((slot) => slot !== null && "instanceId" in slot && slot.instanceId === id);
+      if (at >= 0) return { by: side.player, zone: { row, lane: at + 1 } };
+    }
+  }
+  return undefined;
+}
+
+/** The Unit an event does something to, for those that a card's text causes. */
+function reached(event: GameEvent): string | undefined {
+  if (event.type === "damage" || event.type === "damageAbsorbed") return event.targetId;
+  if (event.type === "divineShieldLost" || event.type === "buffed" || event.type === "keywordGranted") return event.instanceId;
+  return event.type === "marked" && event.added ? event.instanceId : undefined;
+}
+
+/** What each card with a text for the start of combat does in a step, whose events are `fresh`. */
+function startsIn(fresh: readonly GameEvent[], before: PlayerView | undefined): Moment[] {
+  const starts = new Map<string, { from: Place; hits: Map<string, Place> }>();
+  let acting: string | null = null;
+  for (const event of fresh) {
+    if (event.type === "hookResolving") {
+      const from = placeOf(before, event.sourceId);
+      acting = event.hook === "startOfTurn" && from !== undefined ? event.sourceId : null;
+      if (acting !== null && from !== undefined && !starts.has(acting)) starts.set(acting, { from, hits: new Map() });
+      continue;
+    }
+    const id = reached(event);
+    const hit = id === undefined || id === acting ? undefined : placeOf(before, id);
+    if (id !== undefined && hit !== undefined && acting !== null) starts.get(acting)?.hits.set(id, hit);
+  }
+  return [...starts.values()].map(({ from, hits }) => ({ kind: "start", ...from, hits: [...hits.values()] }));
+}
+
 /** What happened in each view since the one before it. */
 export function freshOf(views: readonly PlayerView[]): GameEvent[][] {
   return views.map((view, at) => (at === 0 ? [] : newEventsSince(views[at - 1]?.events ?? [], view.events)));
@@ -39,7 +77,7 @@ export function momentsOf(views: readonly PlayerView[]): Moment[][] {
   let charged: Set<string> | null = new Set();
   return freshOf(views).map((fresh, at) => {
     const before = unitsOf(views[at - 1]);
-    const moments: Moment[] = [];
+    const moments: Moment[] = startsIn(fresh, views[at - 1]);
     for (const event of fresh) {
       if (event.type === "trapFired") {
         moments.push({ kind: "trap", by: event.controller, zone: { row: event.row, lane: event.lane } });

@@ -11,7 +11,7 @@ import type { CardDefs, GameEvent, PlayerView } from "@jackioh/shared";
 import { newEventsSince } from "../game/animations.ts";
 import { battlegrounds } from "../wasm/index.ts";
 import { COMBAT_SUM_MS, COMBAT_SUM_SHARE } from "./config.ts";
-import { bgConstants } from "./content.ts";
+import { bgConstants, bgContent } from "./content.ts";
 
 export type Playback =
   /** Every perk that fired, by the replay step it fired on: the strip lights the granting augment then. */
@@ -79,13 +79,34 @@ function joined(view: PlayerView, before: PlayerView, steps: readonly PlayerView
   return { ...view, events, causes };
 }
 
-/** The boards to show in order, one for each step in which something happens. */
+/** What a fight's board and log say nothing of: the engine's bookkeeping, and the piles and prices of the card game. */
+const UNSEEN: ReadonlySet<GameEvent["type"]> = new Set([
+  "hookResolving",
+  "critRolled",
+  "manaChanged",
+  "jadeChanged",
+  "resourceGained",
+  "drawn",
+  "addedToHand",
+  "shuffledIn",
+  "costChanged",
+  "libraryOverflow",
+  "burned",
+]);
+
+/** Whether nothing is seen to happen from `before` to `view`, whose newest events are `fresh`. */
+function still(before: PlayerView, view: PlayerView, fresh: readonly GameEvent[]): boolean {
+  const lanes = ({ you, opponent }: PlayerView): string => JSON.stringify([you.units, you.backrow, opponent.units, opponent.backrow]);
+  return fresh.every(({ type }) => UNSEEN.has(type)) && (fresh.length === 0 || lanes(before) === lanes(view));
+}
+
+/** The boards to show in order, one for each step in which something is seen to happen (R10317002). */
 export function stepsOf({ steps: played, fresh }: Pick<CombatReplay, "steps" | "fresh">): PlayerView[] {
   const steps: PlayerView[] = [];
   for (const view of played.map((step, at) => withoutTurns(marked(step.view, at, fresh[at] ?? 0)))) {
     const last = steps.at(-1);
     if (last === undefined) steps.push(view);
-    else if (newEventsSince(last.events, view.events).length > 0) steps.push(joined(view, last, steps));
+    else if (!still(last, view, newEventsSince(last.events, view.events))) steps.push(joined(view, last, steps));
     // Nothing to play: the newer board, with the older one's events, which are the ones the next step is told apart from.
     else steps[steps.length - 1] = { ...view, events: last.events, causes: last.causes };
   }
@@ -108,11 +129,20 @@ function markEnding(views: readonly PlayerView[]): void {
   }
 }
 
+/** R10317001: the Units this mode calls by another name than their card has, which the fight's log would say. */
+function renamed(): CardDefs {
+  const units = Object.values(bgContent().units).flatMap(({ def: id, name }) => {
+    const def = CATALOG[id];
+    return def === undefined || def.name === name ? [] : [[id, { ...def, name }] as const];
+  });
+  return Object.fromEntries(units);
+}
+
 /** R10022000: the catalog's definitions of the cards in `numbers`, each face at the Attack and Health given there. */
 function defsAt(numbers: NonNullable<CombatInput["numbers"]>): CardDefs {
-  const defs: CardDefs = {};
+  const defs: CardDefs = renamed();
   for (const [defId, { base, radiant }] of Object.entries(numbers)) {
-    const def = CATALOG[defId];
+    const def = defs[defId] ?? CATALOG[defId];
     if (def !== undefined) defs[defId] = { ...def, base: { ...def.base, ...base }, radiant: { ...def.radiant, ...radiant } };
   }
   return defs;

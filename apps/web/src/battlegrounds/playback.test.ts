@@ -296,6 +296,30 @@ describe("the playback of a fight", () => {
     expect(playbackEnds(0, clockOf(fight)) / steps).toBeGreaterThanOrEqual(1000);
   });
 
+  it("R10317002 no board is shown on which nothing is seen to happen", () => {
+    const row = [1, 2, 3, 4, 5].map((lane) => ({ card: VANILLA, lane, stats: { attack: 2, health: 9 } }));
+    // Core #58, Rush Token Farm: "Start of combat: Summon a Rush Token.", for which a full board has no room.
+    const farmed = (p1: typeof row): readonly PlayerView[] => viewsOf(fightFrom({ seed: "farm", p1: { units: p1, backrow: [{ card: "core-058", lane: 1 }] }, p2: { units: row } }));
+    const firstOf = (views: readonly PlayerView[]): string[] => (handed(views)[0] ?? []).map(({ type }) => type);
+    expect(firstOf(farmed(row))).toContain("attackDeclared");
+    expect(firstOf(farmed(row.slice(1)))).toContain("summoned");
+    const looks = ({ you, opponent }: PlayerView): string => JSON.stringify([you.units, you.backrow, opponent.units, opponent.backrow]);
+    for (const { fight } of FIGHTS) {
+      const views = viewsOf(fight);
+      handed(views).forEach((fresh, at) => {
+        const silent = fresh.every(({ type }) => type === "hookResolving" || type === "manaChanged");
+        expect(silent && looks(views[at] as PlayerView) === looks(views[at + 1] as PlayerView)).toBe(false);
+      });
+    }
+  });
+
+  it("R10317001 a card this mode has another name for goes by that name", () => {
+    const [entry] = Object.values(bgContent().units).filter(({ def, name }) => CATALOG[def]?.name !== name);
+    if (entry === undefined) throw new Error("no such card");
+    const views = viewsOf(fightFrom({ seed: "name", p1: { units: [{ card: entry.def, lane: 1 }] }, p2: { units: [{ card: VANILLA, lane: 1 }] } }));
+    expect(views[0]?.defs?.[entry.def]?.name).toBe(entry.name);
+  });
+
   it("R9261000 no turn is announced, and every cause still points at its event", () => {
     let turns = 0;
     let parents = 0;

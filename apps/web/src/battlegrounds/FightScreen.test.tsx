@@ -115,7 +115,7 @@ describe("the fight on screen", () => {
   });
 
   it("R9261000 Skip shows the damage, then says it was seen, once", () => {
-    const store = show(fightWhere((fight) => fight.parts !== undefined));
+    const store = show(fightWhere((fight) => fight.parts?.left !== undefined));
     fireEvent.click(at(bgTestid.skip));
     expect(at(bgTestid.battle).dataset["step"]).toBe(at(bgTestid.battle).dataset["steps"]);
     expect(at(bgTestid.fight).dataset["whole"]).toBe("true");
@@ -197,7 +197,7 @@ describe("the fight on screen", () => {
 
   it("R9261000 a mismatch shows the server's result and reports once", () => {
     const report = vi.spyOn(clientErrors, "reportClientError").mockImplementation(() => undefined);
-    const watched = fightWhere((fight) => fight.parts !== undefined);
+    const watched = fightWhere((fight) => fight.parts?.left !== undefined);
     const fight = { ...watched.fight, result: { ...watched.fight.result, hash: "another" } };
     const store = show({ ...watched, fight });
     expect(screen.queryByTestId(bgTestid.battle)).toBeNull();
@@ -308,6 +308,81 @@ describe("the fight on screen", () => {
   });
 });
 
+describe("what is not of this mode", () => {
+  const VANILLA = "core-008";
+  const unit = (lane: number, attack: number, health: number, card = VANILLA) => ({ card, lane, stats: { attack, health } });
+  const seen = { view: shopView() };
+  /** Each frame of the board until its last blow. */
+  const played = (check: () => void): void => {
+    while (at(bgTestid.battle).dataset["stage"] === "board") {
+      check();
+      wait(TICK_MS);
+    }
+  };
+
+  it("R10317000 no Unit looks spent, has a way to switch position or shows a cost, and a Frozen one looks it", () => {
+    const frozen = new Set<string>();
+    show({
+      ...seen,
+      fight: fightFrom({
+        seed: "frozen",
+        p1: { units: [unit(1, 2, 9), unit(2, 3, 8)] },
+        // Tradable, and Felinors vs Humans #124: it cancels an attack and Freezes the attacker.
+        p2: { units: [unit(1, 3, 9)], backrow: [{ card: "felinorsvshumans-124", lane: 4 }] },
+      }),
+    });
+    expect(document.querySelectorAll(".zone .card-unit")).toHaveLength(3);
+    expect(document.querySelectorAll(".facedown-cost")).toHaveLength(0);
+    played(() => {
+      expect(document.querySelector(".spent-badge, [data-testid^='switch-']")).toBeNull();
+      for (const card of document.querySelectorAll<HTMLElement>("[data-frozen='true']")) frozen.add(card.dataset["testid"] ?? "");
+    });
+    expect(frozen.size).toBeGreaterThan(0);
+  });
+
+  it("R10317001 its log has the mode's words, and says nothing of mana, prices or the graveyard", () => {
+    show({
+      ...seen,
+      fight: fightFrom({
+        seed: "words",
+        p1: { units: [unit(1, 2, 5), unit(2, 3, 5)], backrow: [{ card: "felinorsvshumans-124", lane: 1 }] },
+        p2: { units: [unit(1, 9, 9)], opening: [{ card: "battlegrounds-059" }] },
+      }),
+    });
+    const said = new Set<string>();
+    played(() => {
+      for (const line of document.querySelectorAll(".log-line")) said.add(line.textContent);
+    });
+    const all = [...said].join("\n");
+    expect(all).toContain("Opponent cast ");
+    expect(all).toContain("was Frozen");
+    expect(all).toContain("was destroyed");
+    for (const word of ["mana", "graveyard", " for 0", "marked", "Cost", "in combat"]) expect(all).not.toContain(word);
+  });
+
+  it("R10317003 the standings have what the hero is left with once the damage has landed", () => {
+    const { view, fight } = fightWhere((one) => (one.parts?.left?.health ?? 0) > 0 && one.damage > 0);
+    show({ view, fight });
+    const loser = won({ view, fight }) ? fight.foe.seat : view.seat;
+    const health = (): string => at(bgTestid.standing(loser)).querySelector(".bg-standing__health")?.firstChild?.textContent ?? "";
+    const before = view.seats[loser];
+    expect(health()).toBe(String(before?.health));
+    fireEvent.click(at(bgTestid.skip));
+    expect(health()).toBe(String(fight.parts?.left?.health));
+    expect(at(bgTestid.standing(loser)).textContent).toContain(`${String(fight.parts?.left?.health)} Health, ${String(fight.parts?.left?.armor)} Armor`);
+  });
+
+  it("R10317003 a win over a ghost flies no damage at it", () => {
+    show(fightWhere((fight) => fight.foe.ghost && fight.result.winner === fight.side && fight.parts?.cap !== undefined));
+    for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000 && screen.queryByTestId(bgTestid.next) === null; ms += TICK_MS) {
+      expect(screen.queryByTestId(bgTestid.sum)).toBeNull();
+      wait(TICK_MS);
+    }
+    expect(at(bgTestid.fight).textContent).toContain("A ghost takes no damage.");
+    expect(at(bgTestid.fight).textContent).not.toContain("At most");
+  });
+});
+
 describe("the damage", () => {
   it("R9261001 the sum on screen is the fight's damage", () => {
     let capped = 0;
@@ -318,9 +393,15 @@ describe("the damage", () => {
       if (parts === undefined) continue;
       counted += 1;
       show({ view: { ...view, own: { ...view.own, ready: true } }, fight });
-      expect(shown()).toEqual({ parts: [parts.tier, ...parts.survivors], damage });
       const text = at(bgTestid.fight).textContent;
-      expect(text.includes("At most")).toBe(parts.cap !== undefined);
+      if (parts.left === undefined) {
+        // R10317003
+        expect(screen.queryByTestId(bgTestid.sum)).toBeNull();
+        expect(text).not.toContain("At most");
+      } else {
+        expect(shown()).toEqual({ parts: [parts.tier, ...parts.survivors], damage });
+        expect(text.includes("At most")).toBe(parts.cap !== undefined);
+      }
       capped += parts.cap === undefined ? 0 : 1;
       if (won(watched)) expect(text).toContain(fight.foe.ghost ? "A ghost takes no damage." : `They take ${String(damage)} damage.`);
       else expect(text).toContain(`You take ${String(damage)} damage.`);
@@ -338,7 +419,7 @@ describe("the damage", () => {
   it("R9261001 every survivor in the sum has its picture and its name, a launched Starship too", () => {
     let ships = 0;
     for (const { view, fight } of someFights()) {
-      if (fight.parts === undefined || fight.result.winner === "draw") continue;
+      if (fight.parts?.left === undefined || fight.result.winner === "draw") continue;
       show({ view: { ...view, own: { ...view.own, ready: true } }, fight });
       const survivors = [...at(bgTestid.sum).querySelectorAll("li")].slice(1);
       expect(survivors.map((survivor) => survivor.querySelector(".cf-art") !== null && survivor.querySelector(".bg-heard")?.textContent !== "")).toEqual(

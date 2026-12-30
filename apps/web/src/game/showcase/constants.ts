@@ -90,6 +90,8 @@ export const showcaseTestid = {
   back: "showcase-back",
   /** R370: on that back, the cost the view gives a card set face down. */
   cost: "showcase-cost",
+  /** R10317004: beside the card in a Battlegrounds fight, its name and what it does. */
+  words: "showcase-words",
   live: "showcase-live",
   ribbon: "showcase-ribbon",
   ordinal: "showcase-ordinal",

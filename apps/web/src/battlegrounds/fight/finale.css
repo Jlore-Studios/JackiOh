@@ -297,6 +297,39 @@
   border-color: var(--pal-lacquer-400);
 }
 
+.bg-moment[data-kind="start"] {
+  border-color: var(--pal-gold-300);
+}
+
+.bg-spark {
+  position: absolute;
+  z-index: var(--z-popover);
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: -0.8rem;
+  border-radius: var(--radius-round);
+  background: radial-gradient(circle, var(--pal-white) 20%, var(--pal-gold-300) 45%, transparent 72%);
+  pointer-events: none;
+  opacity: 0;
+  animation: bg-spark var(--spark-ms) var(--ease-in);
+}
+
+@keyframes bg-spark {
+  0% {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1.5);
+  }
+}
+
 @keyframes bg-moment {
   0% {
     opacity: 0;
