@@ -11699,9 +11699,11 @@
     "10388": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T13:20:33Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T13:45:58Z",
         "family": "muse",
@@ -11711,6 +11713,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: changed Battlegrounds and dungeon engines play their e2e specs in the smoke run\"} -->\n- Engine changes now select the mode specs in the smoke run. `e2e/scripts/spec-map.json` gained `crates/run/src/battlegrounds/`, `battlegrounds/combat/`, and `battlegrounds/bot/` on both `66-battlegrounds.cy.ts` and `68-battlegrounds-online.cy.ts`, and the four dungeon engine root files (`fight.rs`, \u2026\n- How I tested it: `pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts` passes 63/63, including the new test and the unmodified #9976 and #6013 import-coverage cases. A CLI dry run with `JACKIOH_CHANGED_PATHS` set to `battlegrounds/lobby.rs` plus `fight.rs` picks all three specs at 72 of 48\u2026\n- Decisions: I followed the plan's narrowing of exact root files for spec 60 instead of the whole `crates/run/src/` folder, because the folder entry would also match `assault.json` and break the #9976 expectation that it maps to spec 59 alone (the new test re-asserts that). One departure from the pla\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10386 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10386/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10386,
       "kind": "review",
       "live": "reviewing",
