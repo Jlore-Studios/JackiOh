@@ -9357,6 +9357,7 @@
       "queued_at": "2026-12-30T01:03:26Z",
       "run_id": "52655484186",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1840,
       "started_at": "2026-12-30T01:33:18Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -69602,9 +69603,33 @@
         "title": "Patch: the stats screens print what their headers mean",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "9883ffea91d7b8fd3755b79c0027c2555899aa58",
+        "issue": 9609,
+        "merged_at": "2026-12-30T03:42:47Z",
+        "n": 1840,
+        "pr": 10288,
+        "queued_at": "2026-12-30T03:42:47Z",
+        "sha": "62656c1bb2586dc95423fefbbdcfb5f5173a7976",
+        "status": "queued",
+        "title": "Patch: Korean, the game's words and every screen",
+        "tries": 0
       }
     ],
-    "count": 1839
+    "count": 1840
   },
   "statistics": {
     "at": "2026-12-30T03:32:18Z"
