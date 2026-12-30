@@ -2113,4 +2113,19 @@ describe("R9596000 a language that is not finished", () => {
     const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
     expect(wrong).toEqual([]);
   });
+  it("#9614 Vietnamese calls a permanent off the board no card on it, and says when a card was played, not created", () => {
+    // A review found "Summon a random permanent" as "summon a card on the board", and "if you played a Created card
+    // this turn" as "a card created this turn".
+    const slips = [/thuộc loại bài trên sân/, /triệu hồi (\S+ )?bài trên sân/i, /đánh ra (\S+ )?bài trên sân/, /bài trên sân được đánh ra/, /được tạo ra trong lượt này/];
+    for (const [index, bad] of [
+      "Triệu hồi một Vật Phẩm Tiện Ích ngẫu nhiên thuộc loại bài trên sân.",
+      "Triệu hồi 3 bài trên sân ngẫu nhiên thuộc Sân Tập.",
+      "Lật khi đối thủ của bạn đánh ra một bài trên sân.",
+      "Sau khi một bài trên sân được đánh ra, Khóa ô của nó.",
+      "Nếu bạn đã đánh ra một lá được tạo ra trong lượt này, triệu hồi một Drone.",
+    ].entries()) expect(bad).toMatch(slips[index]!);
+    const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
+    const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
+    expect(wrong).toEqual([]);
+  });
 });
