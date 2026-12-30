@@ -72378,12 +72378,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10404": {
-        "at": "2026-12-30T15:14:11Z",
-        "why": "Confirmed linear scans in loadout.rs:526-535 and cosmetics.rs:690-692 over the 300-entry registry on the 8-seat freeze path via server/loadout.rs:146, with identical output pinned and before/after timing in the plan."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-29T19:59:22Z",
       "2026-12-29T19:59:22Z",
@@ -72405,7 +72400,8 @@
       "2026-12-30T13:12:50Z",
       "2026-12-30T13:51:06Z",
       "2026-12-30T13:51:06Z",
-      "2026-12-30T13:51:06Z"
+      "2026-12-30T13:51:06Z",
+      "2026-12-30T15:14:13Z"
     ],
     "decided": [
       {
