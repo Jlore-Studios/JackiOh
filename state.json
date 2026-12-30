@@ -9346,6 +9346,13 @@
     "10298": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T04:47:54Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Hard needs engine rules, AI, cross-crate design, a migration, or ~40 files; this is one call site plus a test with no rules change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
