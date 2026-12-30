@@ -447,7 +447,6 @@ const PLAIN_TERMS: readonly { readonly english: RegExp; readonly why: string }[]
   { english: /\bRanked\b/gu, why: "a game that counts for the ladder, 排位" },
   { english: /(?<=\b(?:Brittle|Burn|Toxic|Grade|Woozy) )Counters?\b|^Counter on a permanent/gu, why: "the marker, 指示物" },
   { english: /\bChoose one (?:of|you|to)\b/gu, why: "plain English, not the Choose One keyword" },
-  { english: /\blost on Death\b/gu, why: "the event, 死亡, not the ability it starts" },
   { english: /\byou've Frozen\b/gu, why: "the verb, 凍結, not the state 被凍結" },
   { english: /^Armor Up$/gu, why: "a title" },
   { english: /^The Long Fuse$/gu, why: "a title: a fuse that burns, 引線" },
@@ -534,6 +533,21 @@ describe("#9607 one English term is one Traditional Chinese term", () => {
     expect(doubles([...terms, { said: "Poisonous", word: "毒素" }], "word")).toEqual(["毒素: Toxic, Poisonous"]);
   });
 
+  // The other way round: a line can use a term's word for something else and never say the term ("Back to this week",
+  // of the Infinite Assault, once said the Rush keyword's), which a search by the English cannot see.
+  it.each([
+    { word: "突襲", english: /rush/i },
+    { word: "死亡之聲", english: /death/i },
+    { word: "光輝", english: /radiant|\bshine on\b/i },
+    { word: "獻祭", english: /tribut/i },
+    { word: "嘲諷", english: /taunt/i },
+    { word: "毒素", english: /toxic/i },
+    { word: "超限", english: /busted/i },
+    { word: "觸發積木", english: /\bhats?\b/i },
+  ])("#9607 $word stands only where its English does", ({ word, english }) => {
+    expect(LINES.filter(([key, line]) => line.includes(word) && !english.test(key))).toEqual([]);
+  });
+
   // The words a screen uses that no table lists, each once written two ways. A placeholder is not English, so a key is
   // searched without its `{name}`s; each pattern holds the forms a search for the term itself misses.
   it.each([
@@ -545,7 +559,7 @@ describe("#9607 one English term is one Traditional Chinese term", () => {
     { term: "Trio", english: /\btrios?\b/i, word: "三套牌組", never: "三套組" },
     { term: "Playmat", english: /\bplaymats?\b/i, word: "桌墊", never: "牌墊" },
     { term: "Dungeon run", english: /\b(?:your|this|daily|dungeon) runs?\b/i, word: "探險", never: "闖關" },
-    { term: "Stats", english: /(?<!player )\bstats\b/, word: "屬性", never: "身材" },
+    { term: "Stats", english: /(?<!player )\bstats\b/i, word: "屬性", never: "統計" },
     { term: "Concede", english: /\bconced(?:e|ed|ing)\b/i, word: "認輸", never: "投降" },
     { term: "Rematch", english: /\brematch\b/i, word: "再戰", never: "再來一局" },
     { term: "Face-down", english: /\bface[- ]down\b/i, word: "背面", never: "蓋放" },
@@ -570,6 +584,20 @@ describe("#9607 one English term is one Traditional Chinese term", () => {
     { term: "Puzzle Rush", english: /\b(?:Puzzle|Mixed) Rush(?:es)?\b|\bRush battles?\b/i, word: "衝刺", never: "突襲" },
     { term: "Ranked game", english: /\branked (?:games?|match|series)\b/i, word: "排位", never: "段位" },
     { term: "Infinite Assault", english: /\bassaults?\b/i, word: "突擊", never: "突襲" },
+    { term: "Marketplace", english: /\bmarketplace\b/i, word: "星際市集", never: "集市" },
+    { term: "Luck", english: /\bluck\b(?!-based)/i, word: "幸運", never: "運氣" },
+    { term: "Busted", english: /\bbusted\b/i, word: "超限", never: "破格" },
+    { term: "A craft hat", english: /(?<!Top )\bhats?\b/i, word: "觸發積木", never: "條件" },
+    { term: "A Trap going off", english: /\bspr(?:ings?|ung)\b(?! thaw)|\bsets? it off\b/i, word: "發動", never: "觸發" },
+    { term: "Format", english: /(?<!unsupported )\bformat\b/i, word: "賽制", never: "模式" },
+    { term: "Removal", english: /\bremoval\b/i, word: "解場", never: "清除" },
+    { term: "Card details", english: /\bdetails\b(?! the card)/i, word: "詳細資料", never: "詳情" },
+    { term: "Find a match", english: /\bfind a match\b/i, word: "尋找對局", never: "對手" },
+    { term: "Rated game", english: /\brated (?:games?|puzzles?|battles?)\b/i, word: "計分", never: "排位對局" },
+    { term: "Daily challenge", english: /\bdaily challenge\b/i, word: "每日挑戰", never: "每日對局挑戰" },
+    { term: "Build a deck", english: /\bbuild a (?:deck|trio)\b|^make a deck$/i, word: "組建", never: "構築" },
+    { term: "Radiant copy", english: /\bRadiant copy\b/, word: "光輝複製品", never: "光輝版本" },
+    { term: "Cheap", english: /\bcheap\b/i, word: "低消耗", never: "廉價" },
     { term: "Yile", english: /\bYile(?!GPT)/, word: "伊樂", never: "義樂" },
   ])("#9607 $term is one word in every sentence", ({ english, word, never }) => {
     const named = LINES.filter(([key]) => english.test(key.replace(/\{\w+\}/gu, "")));
