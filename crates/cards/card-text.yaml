@@ -20003,7 +20003,7 @@ jlorejlards-016: # Careful Investment
 jlorejlards-017: # ISDA Agreement
   flavour: Fourteen pages of definitions, then one signature.
   voice:
-    cast: Sign here. And here.
+    cast: Fourteen pages. Enjoy.
   zh:
     name: ISDA协议
     base: 获得{buys}次购买。放逐这张牌。
@@ -20043,7 +20043,7 @@ jlorejlards-021: # Simple Refining
 jlorejlards-022: # Advanced Refining
   flavour: Pressure makes diamonds. The invoice makes more pressure.
   voice:
-    cast: "Purity: nearly perfect."
+    cast: Nearly perfect purity.
   zh:
     name: 高级精炼
     base: 在你的墓地中，将{count}张铜币变形成为银币，{count}张银币变形成为金币，{count}张金币变形成为钻石。
@@ -20061,7 +20061,7 @@ jlorejlards-023: # Daylight Salesman
 jlorejlards-024: # Moonlight Salesman
   flavour: Nobody asks what is in the coat. Everybody buys it.
   voice:
-    play: Psst. Over here.
+    play: Come closer. Quietly.
     attack: You saw nothing.
     death: Shop's closed...
   zh:
