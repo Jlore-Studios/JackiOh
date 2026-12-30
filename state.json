@@ -13918,6 +13918,13 @@
     "10443": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T18:33:19Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "hard needs engine rules, AI, cross-crate design, migration, or ~40 files; this is one web component plus its sheets, tests, and spec notes"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
