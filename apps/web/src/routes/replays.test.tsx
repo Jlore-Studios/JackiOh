@@ -656,7 +656,6 @@ describe("R970000 /replays and the consent screen", () => {
 
     fireEvent.click(within(owed).getByRole("button", { name: "Continue" }));
     expect(await screen.findByTestId(consentTestid.changed)).toBeInTheDocument();
-    // Unticked, nothing is sent.
     fireEvent.click(screen.getByTestId(consentTestid.submit));
     expect(postConsent).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId(consentTestid.agree));
@@ -994,7 +993,6 @@ describe("R1141000 Open replay JSON", () => {
       expect(screen.queryByTestId(replayTestid.player)).toBeNull();
       expect(screen.getByTestId(replaysTestid.root)).toBeInTheDocument();
     }
-    // A good file after the refusals opens, and the sentence is gone from the list it returns to.
     choose(input, await downloaded());
     expect(await screen.findByTestId(replayTestid.player)).toBeInTheDocument();
     fireEvent.click(screen.getByTestId(replayTestid.back));
@@ -1094,7 +1092,6 @@ describe("R1141000 Open replay JSON", () => {
       expect(screen.queryByTestId(duosTestid.replay)).toBeNull();
       expect(screen.getByTestId(replaysTestid.root)).toBeInTheDocument();
     }
-    // A good file after the refusals opens.
     choose(input, await duosReplayJsonFile(DUOS_STEPS));
     expect(await screen.findByTestId(duosTestid.replay)).toBeInTheDocument();
   });

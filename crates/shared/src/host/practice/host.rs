@@ -244,6 +244,8 @@ impl PracticeHost {
         if kept_config.is_run() != asked.is_run()
             || kept_config.is_assault() != asked.is_assault()
             || kept_config.is_puzzle()
+            // R10376000
+            || kept_config.is_jlards() != asked.is_jlards()
         {
             return Err("the saved practice game is not the one the page remembers".to_string());
         }
@@ -610,6 +612,7 @@ impl PracticeHost {
                 deck_sets: self.options.deck_sets.clone(),
                 // R6372000: the resolved format.
                 format: self.options.format,
+                jlards: self.options.jlards,
             }),
             log: self.log.clone(),
             hash: jackioh_engine::hash_state(&self.game),
@@ -662,14 +665,15 @@ impl PracticeHost {
         // R677: the human sees, and acts from, the seat it plays now.
         let human = self.human_seat();
         // R508: the board the human takes away once a free game is over; none for R679's voided game,
-        // R923000's sandbox, R2706000's run fight or R4582000's Assault fight.
+        // R923000's sandbox, R2706000's run fight, R4582000's Assault fight or R10376000's Jlore Jlards.
         let keeps_board = self
             .game
             .result
             .is_some_and(|result| result.reason != GameOverReason::Voided)
             && !self.config.is_lesson()
             && !self.config.is_sandbox()
-            && !self.config.is_mode_fight();
+            && !self.config.is_mode_fight()
+            && !self.config.is_jlards();
         PracticeSnapshot {
             view: jackioh_engine::view_for(&self.game, human),
             legal: jackioh_engine::legal_actions(&self.game, human),
@@ -909,6 +913,7 @@ impl PracticeHost {
             dealt: self.options.dealt.clone(),
             deck_marks: self.options.deck_marks.clone(),
             sandbox: self.config.is_sandbox().then_some(true),
+            jlards: self.options.jlards,
         }
     }
 }
@@ -934,5 +939,6 @@ pub(super) fn replay_input(options: &CreateGameOptions, log: Vec<Action>) -> Rep
         deck_sets: options.deck_sets.clone(),
         // R6369000: the game's format, so the fold prefers it as the game did.
         format: options.format,
+        jlards: options.jlards,
     }
 }

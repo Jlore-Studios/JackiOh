@@ -600,7 +600,6 @@ fn r882_a_full_hand_burns_the_crafted_card() {
 
 #[test]
 fn r883_stockpiles_recipe_costs_seven_points_and_seven_lines() {
-    // Stockpile's recipe.
     let recipe: CraftRecipe = json_as(json!({
         "cost": 1, "type": "Spell", "adjective": "Seeded", "noun": "Reducer",
         "attack": 0, "health": 1, "keywords": [], "echo": 0,
@@ -683,7 +682,6 @@ fn r883_each_hat_compiles_to_its_hook_and_a_reveal_hat_fires_on_its_event() {
     // Core #41's shape: it fires on the opponent's Unit play.
     assert!(scripts.base.triggers[0].on.contains(&GameEventType::CardPlayed));
 
-    // A crafted start-of-turn Field Spell pays out.
     let mut state = crafting("craft-hooks", "mode:1");
     let field = json!({
         "cost": 1, "type": "Field Spell", "adjective": "Seeded", "noun": "Trait",
@@ -701,7 +699,6 @@ fn r883_each_hat_compiles_to_its_hook_and_a_reveal_hat_fires_on_its_event() {
     )
     .id
     .clone();
-    // Played on p1's turn, it pays at p1's next start.
     state = act(
         &state,
         json!({ "type": "play", "playerId": "p1", "instanceId": crafted, "zone": { "row": "backrow", "lane": 1 } }),

@@ -1274,7 +1274,6 @@ mod puzzle_body_tests {
 mod run_body_tests {
     use super::*;
 
-    /// R3496000: the build's content, a carried version's over its catalog, or `null` for another.
     #[test]
     fn r3496000_run_content_at_answers_the_builds_content_a_carried_versions_and_null_otherwise() {
         jackioh_cards::register_all();

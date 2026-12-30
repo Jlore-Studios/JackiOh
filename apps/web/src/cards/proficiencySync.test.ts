@@ -103,7 +103,6 @@ describe("R3013001 the account's proficiency on this page", () => {
     expect(account.puts).toEqual([{ cardId: "core-001", stamp: 2 }]);
     expect(account.stored.get("core-001")?.stamp).toBe(2);
     expect(readOwnProficiency("core-001")?.stamp).toBe(2);
-    // Another device's change comes in with the answer of the next pick.
     account.stored.set("core-009", { cardId: "core-009", plays: 40, level: 3, stamp: 3 });
     expect(writeOwnStamp("core-004", null)).toBe(true);
     await sync.settled();
@@ -164,7 +163,6 @@ describe("R3013001 the account's proficiency on this page", () => {
     await act(async () => {
       await vi.runAllTimersAsync();
     });
-    // The last screen gone, the sync stops after its grace and the page's copy goes with it.
     expect(readOwnProficiency("core-004")).toBeNull();
   });
 
@@ -228,7 +226,6 @@ describe("R3013001 the account's proficiency on this page", () => {
     });
     expect(account.calls).toEqual(["load token-1"]);
 
-    // A stopped sync's own handle sends nothing either.
     const sync = start(account);
     await sync.settled();
     sync.stop();

@@ -81,7 +81,6 @@ describe("R2785000 a set piece's hold", () => {
     expect(scaleForSpeed(SET_PIECE_HOLD_MS, 0.25)).toBeGreaterThan(SET_PIECE_HOLD_CAP_MS);
     expect(setPieceHoldMs(SET_PIECE_HOLD_MS, "full", 0.25)).toBe(SET_PIECE_HOLD_CAP_MS);
     expect(setPieceHoldMs(TAKEOVER_HOLD_MS, "full", 0.25)).toBe(SET_PIECE_HOLD_CAP_MS);
-    // And on the queue.
     const { queue } = queueOf({ speed: 0.25 });
     queue.enqueue([play("spell-fixture")], p1);
     expect(queue.inFlight()?.setPiece).toEqual({ key: "fixture", holdMs: SET_PIECE_HOLD_CAP_MS });
@@ -122,7 +121,6 @@ describe("R2785000 a set piece's hold", () => {
     // The second plays as it would with no claim at all.
     expect(two[1]?.setPiece).toBeUndefined();
     expect(two[1]?.durationMs).toBe(ANIMATIONS.cardPlayed.durationMs);
-    // The next action holds again.
     expect(held(setPieceEntries(planEntries([play("spell-fixture", "c")], p1, false), fixture, FULL))).toEqual([SET_PIECE_HOLD_MS]);
     // A set piece before a Mythic leaves the Mythic its entrance, and no hold.
     const claimOf: SetPieceClaimer = (entry) => fixture(entry) ?? takeoverClaim(entry);
@@ -236,7 +234,6 @@ describe("R2785000 a set piece's hold", () => {
     expect(settled()).toBe(1);
     expect(queue.skip()).toBe(false);
 
-    // Skipping the action's last entry settles it, once.
     const last = queueOf();
     last.queue.enqueue([play("spell-fixture")], p1);
     expect(last.queue.skip()).toBe(true);
@@ -254,7 +251,6 @@ describe("R2785000 a set piece's hold", () => {
     expect(queue.inFlight()?.setPiece).toEqual({ key: TAKEOVER_SET_PIECE, holdMs: TAKEOVER_HOLD_MS });
     expect(leadMs(queue.inFlight() ?? {})).toBe(TAKEOVER_HOLD_MS);
     expect(timers.map((t) => t.ms)).toEqual([ANIMATIONS.cardPlayed.durationMs + TAKEOVER_HOLD_MS]);
-    // Its entrance carries the card, and no hold of its own.
     expect(queue.inFlight()?.entrance).not.toHaveProperty("holdMs");
     expect(queue.skip()).toBe(true);
     expect(queue.idle()).toBe(true);

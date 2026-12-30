@@ -75,7 +75,6 @@ mod tests {
             assert_eq!([def.base.attack, def.base.health], [Some(3), Some(3)]);
             assert_eq!([def.radiant.attack, def.radiant.health], [Some(6), Some(6)]);
             assert_eq!(def.base.keywords, vec![Keyword::CantDefend]);
-            // Radiant adds Rush alone.
             assert_eq!(def.radiant.keywords, vec![Keyword::Rush, Keyword::CantDefend]);
             // R767000: the script kept for v0.5.9f carries the flag the keyword took over from.
             let scripts = script_v0_5_9f();
@@ -99,7 +98,6 @@ mod tests {
                 s.expect_stats(&card, json!({ "attack": 3, "maxHealth": 3 }));
                 s.expect_refused_with(|s| s.switch_position(&card), "Defense Position");
                 assert_eq!(s.card(&card).position.unwrap_or(Position::Atk), Position::Atk);
-                // The flag is the card's alone: the Vanilla beside it still switches.
                 let vanilla = s.unit_at(P1, 2);
                 s.switch_position(&vanilla);
                 assert_eq!(s.card(&vanilla).position, Some(Position::Def));
@@ -155,7 +153,6 @@ mod tests {
                 assert_eq!(next.def_id, NEXT);
                 assert!(next.radiant);
                 s.expect_stats(&next, json!({ "attack": 8, "maxHealth": 8 }));
-                // Super Senior kept its Divine Shield; the three below lost theirs.
                 assert_eq!(
                     keywords_of(s.state(), &next),
                     vec![Keyword::DivineShield, Keyword::Rush, Keyword::CantDefend]

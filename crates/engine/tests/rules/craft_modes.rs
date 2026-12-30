@@ -136,7 +136,6 @@ fn r1182000_r1563007_r1563008_a_potion_crafter_opens_a_potion_prompt_at_cost_1_w
                 "{recipe:?}"
             );
         }
-        // The holder's view has the mode and offer; the opponent's only an open prompt.
         match view_for(&state, P1).pending {
             Some(PendingView::ForYou(view)) => {
                 assert_eq!(view.craft_mode, Some(CraftMode::Potion));
@@ -667,7 +666,6 @@ fn r3043000_one_point_over_meditative_17s_budget_is_refused_there_and_crafted_fr
         assert_eq!(answer_keys(&mut free, &[&format!("mode:{cost}")]).error, None);
         let mut scratch = crafting(&format!("budget-scratch-{cost}"), "pm-scratch-crafter", false);
         assert_eq!(answer_keys(&mut scratch, &[&format!("mode:{cost}")]).error, None);
-        // Each prompt's Unit preset spends its whole budget, as the preview shows.
         assert_eq!(recipe_points(&presets(&free)[0]), fewer, "cost {cost}");
         assert_eq!(recipe_points(&presets(&scratch)[0]), whole, "cost {cost}");
         let shown = |mode| craft_preview(&json_as(unit_of(cost, 0)), cost, mode).points_budget;

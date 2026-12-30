@@ -81,7 +81,6 @@ fn r1863000_a_cast_counts_and_unwatched_or_enemy_plays_do_not() {
     );
     s.play(WATCH.id.as_str(), json!({}));
 
-    // An unnamed card answers nothing.
     s.play(GAMMA.id.as_str(), json!({}));
     assert!(held(&s, P1, &GAMMA.id).is_empty());
     assert_eq!(watched(&s, P1), vec![vec![ALPHA.id.clone(), BETA.id.clone()]]);
@@ -160,7 +159,6 @@ fn r9455000_a_watched_card_with_a_card_fused_in_answers_as_itself() {
     assert_eq!(watched(&s, P1), vec![vec![BETA.id.clone()]]);
     assert_eq!(held(&s, P1, &ALPHA.id), vec![false], "the answer names alpha");
 
-    // A card alpha is fused into is not alpha.
     let mut s = board(
         "r9455000-host",
         json!({ "hand": [WATCH.id, GAMMA.id] }),

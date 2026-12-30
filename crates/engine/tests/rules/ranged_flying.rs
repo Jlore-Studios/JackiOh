@@ -127,7 +127,6 @@ mod r783000_ranged {
         assert_eq!(damage_on(&state, &target.id), 2);
         took_nothing_back(&state, &events, &archer.id);
 
-        // Forced: the same.
         let mut forced = board("r783000-forced");
         let archer = put_at(&mut forced, &ranged().id, unit_slot(P1, 1));
         let target = put_at(&mut forced, &grunt().id, unit_slot(P2, 1));
@@ -303,13 +302,11 @@ mod r783002_flying {
         let wall = put_at(&mut state, &flying_taunter().id, unit_slot(P2, 1));
         let other = put_at(&mut state, &grunt().id, unit_slot(P2, 2));
 
-        // The walker may not attack the Flying Taunt, so it isn't bound.
         let walking = attack_targets(&state, &walker.id);
         assert!(!walking.contains(&wall.id));
         assert!(walking.contains(&other.id));
         assert_eq!(attack_refusal(&state, &walker.id, &other.id), "");
 
-        // The Ranged attacker may, so it is bound.
         assert_eq!(attack_targets(&state, &archer.id), vec![wall.id.clone()]);
         assert!(attack_refusal(&state, &archer.id, &other.id).contains("Taunt"));
     }
@@ -587,7 +584,6 @@ mod r1081000_flying_backrow {
         let mut state = board("r1081000-actions");
         let wing = put_at(&mut state, &flyer().id, back_slot(P1, 1));
         let target = put_at(&mut state, &grunt().id, unit_slot(P2, 1));
-        // `legal_actions` offers attack and switch; `reduce` takes all it offers.
         assert!(attack_targets(&state, &wing.id).contains(&target.id));
         let offered = legal_actions(&state, P1);
         assert!(offered.iter().any(

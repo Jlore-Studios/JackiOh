@@ -91,7 +91,6 @@ async fn r757000_under_minimum_deletes_the_account() {
     let (status, body) = post(&app, &token, born_under(MIN_ACCOUNT_AGE_YEARS)).await;
     assert_eq!(status, 403, "{body}");
     assert_eq!(body["error"]["code"], json!("under_age"));
-    // The refusal names no age.
     let message = body["error"]["message"].as_str().expect("a message");
     assert!(!message.contains(&MIN_ACCOUNT_AGE_YEARS.to_string()), "{message}");
 
@@ -125,7 +124,6 @@ async fn r757000_birth_required_and_range_checked() {
         assert_eq!(answer["error"]["code"], json!("bad_request"), "{body}");
     }
 
-    // Nothing was stored and nothing was deleted.
     let consent = consent_of(&app, "p-typo").await;
     assert_eq!((consent.age_checked_at, consent.terms.len()), (None, 0));
     assert!(profile_exists(&app, "p-typo").await);
@@ -159,7 +157,6 @@ async fn r757001_active_account_reaccepts_without_birth() {
 
     let (status, body) = post(&app, &token, json!({ "termsVersion": TERMS_VERSION })).await;
     assert_eq!(status, 200, "{body}");
-    // Agreeing twice records the version once.
     let (status, _) = post(&app, &token, json!({ "termsVersion": TERMS_VERSION })).await;
     assert_eq!(status, 200);
 

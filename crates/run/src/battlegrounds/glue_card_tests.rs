@@ -63,13 +63,13 @@ fn a_beast_that_eats_feeds_the_pack_only_as_long_as_the_shop_has_units() {
         lobby.show(0, OGRE);
     }
     lobby.cast(0, "bg-release-a-beast", Some(eater));
-    // The Ogre is a 4/5; the Lane Eater hears its own meal.
-    assert_eq!(lobby.stats(0, eater), plus(beside, 4 + 2, 5 + 2));
+    // The Ogre is a 4/6; the Lane Eater hears its own meal.
+    assert_eq!(lobby.stats(0, eater), plus(beside, 4 + 2, 6 + 2));
     assert_eq!(lobby.stats(0, jaw), plus(own, 2, 2));
     lobby.end();
     assert_eq!(lobby.state.phase, BgPhase::Combat);
-    assert_eq!(lobby.stats(0, jaw), plus(own, 2 + 4 + 2, 2 + 5 + 2));
-    assert_eq!(lobby.stats(0, eater), plus(beside, 4 + 4, 5 + 4));
+    assert_eq!(lobby.stats(0, jaw), plus(own, 2 + 4 + 2, 2 + 6 + 2));
+    assert_eq!(lobby.stats(0, eater), plus(beside, 4 + 4, 6 + 4));
 }
 
 #[test]
@@ -159,13 +159,13 @@ fn r9965000_a_unit_the_enemy_took_brings_home_what_it_gained_there() {
     let home = usize::from(fight.pair.a != 0);
     let meal = BgGain {
         to: BgGainTo::Unit { place: 3 },
-        gained: AttackHealth { attack: 4, health: 2 },
+        gained: AttackHealth { attack: 4, health: 3 },
     };
     assert_eq!(fight.gains[home], [meal]);
     assert_eq!(fight.gains[1 - home], []);
     lobby.end();
     let now = [lobby.stats(0, kraken), lobby.stats(1, runt)];
-    assert_eq!(now, [plus(own[0], 4, 2), own[1]]);
+    assert_eq!(now, [plus(own[0], 4, 3), own[1]]);
 }
 
 /// The bots value `leaves` and the card's script leaves it, so nothing else ties the two (R9965006).

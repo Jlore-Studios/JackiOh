@@ -259,7 +259,7 @@ fn is_second_factor(aal: Option<&str>) -> bool {
     aal == Some(SECOND_FACTOR_LEVEL)
 }
 
-fn trim_trailing_slash(url: &str) -> String {
+pub(crate) fn trim_trailing_slash(url: &str) -> String {
     url.trim_end_matches('/').to_string()
 }
 
@@ -1522,6 +1522,39 @@ impl Auth {
             Auth::Supabase(auth) => auth.delete_user(user_id).await,
             Auth::Amplify(auth) => auth.delete_user(user_id).await,
             Auth::E2e(auth) => auth.delete_user(user_id),
+        }
+    }
+
+    /// R10222003: whether the login holds an address for this player by now, noted when it does.
+    pub async fn look_for_address(&self, user_id: &str) -> Result<bool, AuthError> {
+        match self {
+            Auth::Amplify(auth) => auth.look_for_address(user_id).await,
+            Auth::Supabase(_) | Auth::E2e(_) => Ok(false),
+        }
+    }
+
+    /// Where a mail for the player with this address on file goes: the address itself, or for a player of the
+    /// Jlore Studios login the one the login holds now (R10222003). `None` when there is none, or the login
+    /// does not say.
+    pub async fn mail_to(&self, on_file: &str) -> Option<String> {
+        match self {
+            Auth::Amplify(auth) => auth.mail_to(on_file).await,
+            Auth::Supabase(_) | Auth::E2e(_) => Some(on_file.to_string()),
+        }
+    }
+
+    /// Who this player is at the Jlore Studios login, if they came from it.
+    pub async fn jlore_id_of(&self, user_id: &str) -> Result<Option<String>, AuthError> {
+        match self {
+            Auth::Amplify(auth) => auth.jlore_id_of(user_id).await,
+            Auth::Supabase(_) | Auth::E2e(_) => Ok(None),
+        }
+    }
+
+    /// Tells the login that this person deleted their JackiOh account (R10222004).
+    pub async fn tell_left(&self, jlore_id: &str) {
+        if let Auth::Amplify(auth) = self {
+            auth.tell_left(jlore_id).await;
         }
     }
 

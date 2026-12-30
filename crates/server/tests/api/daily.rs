@@ -554,7 +554,6 @@ async fn r9238000_the_opponents_moves_since_the_players_last_are_shown_from_the_
     let match_id = daily_game(&app, &ada, &bo, 3).await;
     past_the_mulligan(&app, [&ada, &bo], &match_id).await;
     let (first, second) = holder(&app, [&ada, &bo], &match_id).await;
-    // Nobody has taken a turn yet.
     for who in [first, second] {
         assert_eq!(read(&app, who, &match_id).await["opponentTurn"], "none");
         let (status, body) = opponent_turn(&app, who, &match_id, "").await;
@@ -578,7 +577,6 @@ async fn r9238000_the_opponents_moves_since_the_players_last_are_shown_from_the_
     assert_eq!(steps[0]["view"], before["view"]);
     assert_eq!(steps[steps.len() - 1]["view"], after["view"]);
 
-    // The one who moved is owed nothing.
     assert_eq!(read(&app, first, &match_id).await["opponentTurn"], "none");
     let (_, body) = opponent_turn(&app, first, &match_id, "").await;
     assert_eq!((&body["turn"], &body["unseen"]), (&Value::Null, &Value::Null), "{body}");
@@ -720,7 +718,6 @@ async fn one_nonce_sent_twice_at_once_with_two_actions_keeps_the_logged_one_s_cl
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["seq"], seq + 1, "{body}");
 
-    // Same holder and deadline: nobody loses on time for a move never logged.
     let mine = read(&app, on_move, &match_id).await;
     assert_eq!(mine["hasMove"], true, "{mine}");
     assert_eq!(mine["holds"][0]["deadline"], deadline, "{mine}");
@@ -838,7 +835,6 @@ async fn r8433000_a_daily_game_whose_whole_fold_refuses_plays_on_from_its_checkp
     assert_eq!(logs.named("daily.checkpoint.resumed").len(), 1);
     assert_eq!(app.bug_reports.recorded().len(), 1);
 
-    // And the game plays on after its head.
     one_move(&app, [&ada, &bo], &match_id, 8).await;
     assert_eq!(log_head(&app, &match_id).await.0, head + 1);
 }
@@ -1414,7 +1410,6 @@ async fn r9175000_an_invite_whose_stored_choice_is_unreadable_still_lists() {
     let cy = friend_of(&app, &ada, 3, "Cy").await;
     let unreadable = challenge_in(&app, &ada, &bo, json!("core")).await;
     let fine = challenge_in(&app, &ada, &cy, json!("core")).await;
-    // A format this build does not know, as a newer build's row after a rollback.
     fake_lock(&app)
         .await
         .tables
@@ -1480,7 +1475,6 @@ async fn r4019000_a_banned_challengers_challenge_cannot_be_accepted() {
         json!({ "mode": "random" }),
     )
     .await;
-    // 404, as to a non-friend.
     assert_eq!((status, code_of(&body)), (404, "not_found"), "{body}");
     let (_, list) = api(&app, "GET", "/api/daily", &bo.token, Value::Null).await;
     assert_eq!(list["games"], json!([]), "{list}");
@@ -2240,7 +2234,6 @@ async fn s913_settings_push_devices_counts_the_held_subscriptions() {
     assert!(!seen.iter().any(|call| call == "pushSubs.of" || call == "pushSubs.ofMany"), "{seen:?}");
 }
 
-/// R5725000: a push carries only `title`, `body` and `url`, never a seed or a hand's card.
 #[tokio::test]
 async fn r5725000_a_push_carries_only_its_title_body_and_url() {
     let (app, ada, bo) = two_friends().await;
@@ -3214,7 +3207,6 @@ async fn r3727000_next_game_skips_a_game_already_lost_on_time() {
     let answer = mulligan(&app, &ada, &ids[0]).await;
     assert!(answer["nextGame"].is_null(), "{answer}");
 
-    // No lapse: the least time left first.
     let (app, ada, ids) = ada_with_games(&[3, 7, 1]).await;
     let answer = mulligan(&app, &ada, &ids[0]).await;
     assert_eq!(answer["nextGame"], json!(ids[2]), "{answer}");
@@ -3806,7 +3798,6 @@ mod r4233000_read_on_open {
         let (on_move, _) = holder(&app, [&ada, &bo], &match_id).await;
         let before = read(&app, on_move, &match_id).await;
         fail_on(&app, "notifications.markGame", "the store cannot answer").await;
-        // Every mark fails; the move is still answered.
         let game = read(&app, on_move, &match_id).await;
         let (status, body) = send(
             &app,
@@ -3882,7 +3873,6 @@ mod r8852000_a_move_is_one_write {
         let (app, ada, bo) = two_friends().await;
         let match_id = begun(&app, &ada, &bo).await;
         let (on_move, other) = holder(&app, [&ada, &bo], &match_id).await;
-        // The feed cannot be written.
         fail_on(&app, "notifications.add", "the store cannot answer").await;
         let seq = read(&app, on_move, &match_id).await["seq"].as_i64().expect("a seq");
         let (status, body) =
@@ -4549,7 +4539,6 @@ async fn r6370000_a_daily_challenge_plays_the_challenger_s_format() {
     asked["format"] = json!("classic");
     let body = api_expect(201, &app, "POST", "/api/daily/challenges", &ada.token, asked).await;
     let id = body["id"].as_str().expect("a challenge id").to_string();
-    // The accept asks another format: the challenger's decides.
     let body = api_expect(
         201,
         &app,
@@ -4598,7 +4587,6 @@ async fn r6370000_daily_seeks_pair_only_when_their_formats_pair() {
 
     let (status, body) = post(&core, seek(Some("core"))).await;
     assert_eq!((status, body.get("seekId").is_some()), (201, true), "{body}");
-    // Another format never pairs.
     let (status, body) = post(&classic, seek(Some("classic"))).await;
     assert_eq!((status, body.get("seekId").is_some()), (201, true), "{body}");
     // A random seek pairs with a waiting format seek and plays its format.
@@ -4614,10 +4602,8 @@ async fn r6370000_daily_seeks_pair_only_when_their_formats_pair() {
     };
     assert_eq!(format, Some(taken));
     assert_in(&cards, taken);
-    // An "all" seek (no format) never pairs with a format seek.
     let (status, body) = post(&all, seek(None)).await;
     assert_eq!((status, body.get("seekId").is_some()), (201, true), "{body}");
-    // The same format pairs, passing over the "all" one.
     let (status, body) = post(&late, seek(Some(left_format))).await;
     assert_eq!(status, 201, "{body}");
     let match_id = body["matchId"].as_str().expect("a match").to_string();
@@ -4716,7 +4702,6 @@ mod resend {
         // Either's: seeks opened in one millisecond are taken in the order of their random ids.
         let waiting = listed(&app, &bo, "seeks").await + listed(&app, &cy, "seeks").await;
         assert_eq!(waiting, 1, "the seek the first press left still waits");
-        // Another press is another seek, and another account's key is its own.
         assert_eq!(seek(&app, &ada, OTHER_KEY, 3).await.0, 409);
         let dee = person(&app, 5, "Dee").await;
         let theirs = seek(&app, &dee, KEY, 1).await;
@@ -4843,7 +4828,6 @@ mod resend {
         }
         let answered = of_kind(&app, &ada, "dailyAnswered").await;
         assert_eq!(answered.len(), 1, "the challenger is told once: {answered:?}");
-        // The game began, so what changes after it does not take the answer back.
         let block = json!({ "profileId": ada.id });
         let (status, _) = api(&app, "POST", "/api/blocks", &bo.token, block).await;
         assert!((200..300).contains(&status), "the block: {status}");

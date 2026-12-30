@@ -874,17 +874,14 @@ describe("R4781000 a target prompt is answered by a click on the board", () => {
       />,
     );
 
-    // One board click presses the list option, and sends nothing.
     fireEvent.click(screen.getByTestId(testid.card("e1")));
     expect(onAction).not.toHaveBeenCalled();
     expect(screen.getByTestId("prompt-option-instance:e1")).toHaveAttribute("aria-pressed", "true");
 
-    // A second board click unpresses it again, still sending nothing.
     fireEvent.click(screen.getByTestId(testid.card("e1")));
     expect(onAction).not.toHaveBeenCalled();
     expect(screen.getByTestId("prompt-option-instance:e1")).toHaveAttribute("aria-pressed", "false");
 
-    // Two picks plus Confirm send one two-selection answer.
     fireEvent.click(screen.getByTestId(testid.card("e1")));
     fireEvent.click(screen.getByTestId(testid.card("u1")));
     expect(onAction).not.toHaveBeenCalled();
@@ -1395,7 +1392,6 @@ describe("#5230 End turn reads the turn's moves, not the selection's", () => {
   ];
   const endTurnButton = (): HTMLElement => screen.getByTestId(testid.endTurn);
 
-  // The pointer helpers of test/ux/drag-continue.test.tsx.
   const POINTER = 1;
   const PRESS = { x: 200, y: 400 };
   let under: Element[] = [];

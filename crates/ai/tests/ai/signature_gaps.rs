@@ -289,7 +289,6 @@ fn r5344001_with_a_giga_card_in_hand_two_placements_that_change_its_fit_sign_apa
     assert_ne!(lane_free_signature(&blocked, AI), lane_free_signature(&open, AI));
 }
 
-/// R5344001: with no GIGA card in hand the same two placements are lane variants.
 #[test]
 fn r5344001_with_no_giga_card_in_hand_the_two_placements_stay_lane_variants() {
     let (a, b) = vanilla_placed(false);
@@ -343,7 +342,6 @@ fn r5344008_against_a_cleave_unit_two_placements_beside_and_apart_from_its_targe
     assert_eq!(lane_free_signature(&apart, AI), lane_free_signature(&beside, AI));
 }
 
-/// R5344008: against a unit with no Cleave the same two placements are lane variants.
 #[test]
 fn r5344008_against_no_cleave_unit_the_two_placements_stay_lane_variants() {
     let (apart, beside) = beside_the_taunt(VANILLA);
@@ -409,7 +407,6 @@ fn r5344008_against_a_dormant_cleave_unit_two_placements_sign_apart() {
     }
 }
 
-/// R5344008: against a Dormant unit with no Cleave the same two placements are lane variants.
 #[test]
 fn r5344008_against_a_dormant_unit_without_cleave_the_two_placements_stay_lane_variants() {
     let (beside, apart) = facing_a_sleeper(VANILLA, false);

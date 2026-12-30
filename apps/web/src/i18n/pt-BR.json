@@ -5526,9 +5526,8 @@
   "Windfury\nAfter this attacks, gain +2 Attack.": "Fúria dos Ventos\nDepois que esta carta atacar, ganhe +2 de Ataque.",
   "Has +2/+2 for each other Felinor or Human on the field.": "Tem +2/+2 para cada outro Felinor ou Humano em campo.",
   "Charge, Cleave": "Investida, Talho",
-  "Six Flips": "Seis Lançamentos",
   "Hold the Line": "Segurar a Linha",
-  "Your Taunt Units have +2 Attack and Armor 1 in combat.": "Suas Unidades com Provocar têm +2 de Ataque e Armadura 1 em combate.",
+  "Your Taunt Units have +3 Attack and Armor 1 in combat.": "Suas Unidades com Provocar têm +3 de Ataque e Armadura 1 em combate.",
   "Copy Cats": "Gatos de Cópia",
   "Powers of Two": "Potências de Dois",
   "On rounds 4, 8 and 16, Discover a Unit one tier above your tavern, up to Tier 6.": "Nas rodadas 4, 8 e 16, Descubra uma Unidade um nível acima da sua taverna, até o Nível 6.",
@@ -6039,10 +6038,6 @@
   "From cosmetic packs, duplicate cards, or an Epic or Legendary cosmetic token.": "De pacotes de cosméticos, cartas repetidas ou um vale épico ou lendário de cosmético.",
   "Quiet the bartender": "Calar o taverneiro",
   "Let the bartender talk": "Deixar o taverneiro falar",
-  "Bram Barleymow": "Bram Barleymow",
-  "Alfie Tankard": "Alfie Tankard",
-  "Obadiah Grout": "Obadiah Grout",
-  "Dot Thimble": "Dot Thimble",
   "Star Pupil": "Aluno Exemplar",
   "Punch Card": "Cartão de Carimbos",
   "Some augments grow as you play. Their cards say what they give now.": "Alguns aprimoramentos crescem enquanto você joga. As cartas deles dizem o que dão agora.",
@@ -6420,5 +6415,7 @@
   "Human": "Humano",
   "Plagiarized": "Plagiado",
   "Ships, many of them parts of a Starship": "Naves, muitas delas partes de uma Nave Estelar",
-  "Traps, Field Spells and Field Traps go behind your Units. At the start you can use {open} of the {slots} slots, and more as your tavern's tier goes up.": "Armadilhas, Feitiços de Campo e Armadilhas de Campo vão atrás das suas Unidades. No começo, você pode usar {open} dos {slots} espaços, e mais conforme o nível da sua taverna sobe."
+  "Traps, Field Spells and Field Traps go behind your Units. At the start you can use {open} of the {slots} slots, and more as your tavern's tier goes up.": "Armadilhas, Feitiços de Campo e Armadilhas de Campo vão atrás das suas Unidades. No começo, você pode usar {open} dos {slots} espaços, e mais conforme o nível da sua taverna sobe.",
+  "Four Flips": "Quatro Lançamentos",
+  "Bobby Barleymow": "Bobby Barleymow"
 }

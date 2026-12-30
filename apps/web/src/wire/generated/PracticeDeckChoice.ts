@@ -8,4 +8,4 @@ export type PracticeDeckChoice = { "kind": "random", leanSet?: string, leanNewes
 /**
  * The deck's cosmetics, which only the page reads.
  */
-cosmetics?: unknown, };
+cosmetics?: unknown, } | { "kind": "jlards" };

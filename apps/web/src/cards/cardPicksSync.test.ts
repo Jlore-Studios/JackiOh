@@ -266,7 +266,6 @@ describe("R1834000 each card's picks live on the account", () => {
     ]);
     expect(readAllCardPicks()).toMatchObject({ "core-005": { border: BORDER }, "core-006": { border: OTHER_BORDER } });
 
-    // Once stopped, a write is the device's alone.
     sync.stop();
     writeCardPick("core-007", "foil", FOIL);
     await sync.settled();
@@ -409,7 +408,6 @@ describe("R8985000 a pick the account has not taken is sent again", () => {
       await wake(sync, ...events);
       expect(account.puts).toHaveLength(3);
 
-      // A stopped sync hears no wake.
       account.failing = "put";
       writeCardPick("core-005", "foil", FOIL);
       await sync.settled();

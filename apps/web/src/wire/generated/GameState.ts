@@ -18,6 +18,7 @@ import type { GameResult } from "./GameResult";
 import type { HandMeet } from "./HandMeet";
 import type { HeldCard } from "./HeldCard";
 import type { HomeZone } from "./HomeZone";
+import type { Jlards } from "./Jlards";
 import type { LastBoardEntry } from "./LastBoardEntry";
 import type { MakerRecord } from "./MakerRecord";
 import type { MarkRecord } from "./MarkRecord";
@@ -213,6 +214,10 @@ held?: Array<HeldCard>,
  * R1853000: the Marketplace, opened for both by the first Resource or Credits either gains (D14).
  */
 marketplace?: Marketplace, 
+/**
+ * Jlore Jlards (§19): its shop and both sides; absent in every other game, which so hashes as before.
+ */
+jlards?: Jlards, 
 /**
  * R3548002: every Warhero Token's worth in Credits, game-wide; absent until the first is minted, so a
  * game without one hashes as before.

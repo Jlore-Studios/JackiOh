@@ -423,7 +423,6 @@ mod tests {
         }
     }
 
-    /// R1081000: a Unit standing in the backrow acts on the field.
     #[test]
     fn r1081000_a_spells_pick_of_your_unit_standing_in_the_backrow_summons_joro() {
         crate::register_all();

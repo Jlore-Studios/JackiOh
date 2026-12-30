@@ -168,7 +168,6 @@ mod tests {
             assert_eq!(s.unit(P1, 1).map(|card| card.def_id), Some(BOOM.to_string()));
         }
 
-        /// R783010 Crater: it Locks the zone it arrives in
         #[test]
         fn r783010_crater_locks_the_zone_it_arrives_in() {
             craters(false);

@@ -264,7 +264,6 @@ mod tests {
             );
         }
 
-        /// R831015 one Activate arms one play
         #[test]
         fn r831015_one_activate_arms_one_play_from_the_graveyard() {
             let s = standing(3, &[MR_TOKEN, VANILLA], None);

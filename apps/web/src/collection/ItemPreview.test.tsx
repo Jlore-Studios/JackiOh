@@ -97,7 +97,6 @@ describe("R2730000 holding or inspecting an item previews it fullscreen", () => 
     await settle();
     expect(tileButton("card-back-lacquer")).not.toHaveFocus();
 
-    // A mouse hold opens the preview and equips nothing.
     hold(tileButton("card-back-lacquer"), "mouse");
     const preview = screen.getByTestId(T.preview);
     expect(preview).toHaveAttribute("data-item", "card-back-lacquer");
@@ -152,11 +151,9 @@ describe("R2730000 holding or inspecting an item previews it fullscreen", () => 
     hold(item);
     const preview = screen.getByTestId(T.preview);
     expect(preview).toHaveAttribute("data-item", "foil-galaxy");
-    // The preview shows the card wearing the item, and no pick was written.
     expect(within(preview).getByTestId(T.cardViewPreview)).toHaveAttribute("data-previewing", "foil-galaxy");
     expect(readCardPicks("core-001")).toEqual({});
 
-    // Escape closes the preview first, then the view.
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(screen.queryByTestId(T.preview)).toBeNull();
     expect(screen.getByTestId(T.cardView)).toBeInTheDocument();
@@ -245,7 +242,6 @@ describe("R2730000 holding or inspecting an item previews it fullscreen", () => 
 
     expect(document.querySelector('[data-testid^="collection-token-offer-"]')).toBeNull();
 
-    // A tile's offer lives in its preview alone.
     fireEvent.keyDown(tileButton("table-marble"), { key: "i" });
     let preview = screen.getByTestId(T.preview);
     await settle();
@@ -254,7 +250,6 @@ describe("R2730000 holding or inspecting an item previews it fullscreen", () => 
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(document.querySelector('[data-testid^="collection-token-offer-"]')).toBeNull();
 
-    // A grid card's offer lives in its preview alone.
     fireEvent.keyDown(screen.getByTestId(T.card("core-002")), { key: "i" });
     preview = screen.getByTestId(T.preview);
     await settle();
@@ -263,7 +258,6 @@ describe("R2730000 holding or inspecting an item previews it fullscreen", () => 
     expect(screen.queryByTestId(T.cardView)).toBeNull();
     fireEvent.keyDown(document.body, { key: "Escape" });
 
-    // A strip item's offer lives in its preview alone.
     fireEvent.click(screen.getByTestId(T.card("core-001")));
     fireEvent.keyDown(screen.getByTestId(T.stripItem("foil-galaxy")), { key: "i" });
     preview = screen.getByTestId(T.preview);

@@ -159,6 +159,7 @@ export function isPlayableSavedDeck(deck: PracticeSavedDeck): boolean {
 }
 
 const RANDOM_VALUE = "random";
+const JLARDS_VALUE = "jlards";
 const PRESET_PREFIX = "preset:";
 const SAVED_PREFIX = "saved:";
 
@@ -170,6 +171,9 @@ export function deckChoiceValue(choice: PracticeDeckChoice): string {
       return `${PRESET_PREFIX}${choice.id}`;
     case "saved":
       return `${SAVED_PREFIX}${String(choice.index)}`;
+    // R10376000: no picker lists it: the mode has its own setup.
+    case "jlards":
+      return JLARDS_VALUE;
   }
 }
 

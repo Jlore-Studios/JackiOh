@@ -1,6 +1,6 @@
 // Issue #10041: the collected emotes and their picker in a real browser (R10041001, R10041003). The sheet draws every one
-// as the collection does and as a game shows it, a Legendary's and a Mythic's bigger; the picker, on the Collection's own
-// route and in the Settings panel, fits a desktop and a phone with every target a finger's size. `--expose shots=1` takes both for a person to see.
+// as the collection does and as a game shows it, a Legendary's and a Mythic's bigger; the picker in the
+// Settings panel, and the wardrobe's tab of them, fit a desktop and a phone with every target a finger's size. `--expose shots=1` takes both for a person to see.
 
 import type { ReactElement } from "react";
 
@@ -86,6 +86,7 @@ function serveFixtures(): void {
 function setSection(section: string | null): void {
   cy.window({ log: false }).then((win) => {
     const url = new URL(win.location.href);
+    url.searchParams.delete("kind");
     if (section === null) url.searchParams.delete("section");
     else url.searchParams.set("section", section);
     win.history.replaceState(null, "", url);
@@ -140,9 +141,9 @@ describe("R10041001 the emote hand picker", () => {
   });
 
   for (const viewport of VIEWPORTS) {
-    it(`R10041001 fits a ${viewport.name}: every slot and emote a finger's size, nothing wider than the screen`, () => {
+    it(`R10043002 the wardrobe's Emotes tab fits a ${viewport.name}, and a locked one's preview plays it as a game does`, () => {
       const owned = new Set(COLLECTED_EMOTE_IDS.filter((_, at) => at % 2 === 0).map(emoteCosmeticId));
-      const pick = COLLECTED_EMOTE_IDS[0];
+      const locked = `${ts(collectionTestid.tile(emoteCosmeticId(COLLECTED_EMOTE_IDS[23])))} button`;
       cy.viewport(viewport.width, viewport.height);
       setSection("cosmetics");
       serveFixtures();
@@ -151,31 +152,20 @@ describe("R10041001 the emote hand picker", () => {
           <CollectionRoute token="token-1" />
         </AccountCosmeticsOwned>,
       );
-      cy.get(ts(collectionTestid.cosmeticsTab("emotes"))).click();
+      cy.get(ts(collectionTestid.cosmeticsTab("emote"))).click();
       cy.get(ts(collectionTestid.emoteHand)).should("be.visible");
-      for (const slot of EMOTE_SLOTS) expectTouchSized(ts(collectionTestid.emoteSlot(slot)));
-      expectTouchSized(`${ts(collectionTestid.emoteHand)} .emote-hand__voice`);
-      expectNoHorizontalOverflow(viewport);
-      expectNoPageScroll(viewport);
-      evidenceShot(`emote-picker-voice-${viewport.name}`);
-
-      cy.get(ts(collectionTestid.emoteSlot("emoji1"))).click();
-      cy.get(`${ts(collectionTestid.emoteOption(pick))} button`).click();
-      cy.get(ts(collectionTestid.emoteSlot("emoji1"))).should("have.attr", "data-emote", pick);
       expectTouchSized(`${ts(collectionTestid.emoteHand)} .emote-option button`);
+      expectTouchSized(`${ts(collectionTestid.wardrobePreview)} .wardrobe-preview__emote`);
       expectNoHorizontalOverflow(viewport);
       expectNoPageScroll(viewport);
-      cy.get(ts(collectionTestid.emoteSlot("emoji1"))).scrollIntoView();
-      evidenceShot(`emote-picker-emoji-${viewport.name}`);
 
-      // A locked one's press opens its preview, where Play shows it as a game does.
-      cy.get(`${ts(collectionTestid.emoteOption(COLLECTED_EMOTE_IDS[23]))} button`).scrollIntoView();
-      evidenceShot(`emote-picker-locked-${viewport.name}`);
-      cy.get(`${ts(collectionTestid.emoteOption(COLLECTED_EMOTE_IDS[23]))} button`).click();
+      cy.get(locked).scrollIntoView();
+      evidenceShot(`emote-wardrobe-locked-${viewport.name}`);
+      cy.get(locked).click();
       expectTouchSized(ts(collectionTestid.emotePlay));
       cy.get(ts(collectionTestid.emotePlay)).click();
       cy.get(ts(EMOTE_BUBBLE)).should("have.attr", "data-rarity", "Mythic");
-      evidenceShot(`emote-picker-preview-${viewport.name}`);
+      evidenceShot(`emote-wardrobe-preview-${viewport.name}`);
     });
 
     it(`R10041001 the Settings panel's tab fits a ${viewport.name}, and its preview opens over the panel`, () => {
