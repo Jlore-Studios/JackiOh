@@ -8,6 +8,7 @@ use serde_json::json;
 
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as answer};
 use crate::app::App;
+use crate::config::{JLARDS_ACTIONS_PER_SECOND, MATCH_ACTIONS_PER_SECOND};
 use crate::db::store::QueueMode;
 use crate::ranked::ladder::Ladder;
 
@@ -30,6 +31,14 @@ pub fn ensure_may_start(app: &App, mode: QueueMode) -> Result<(), ApiError> {
             ApiErrorCode::Conflict,
             "Jlore Jlards is closed right now.",
         ))
+    }
+}
+
+/// R10375004: the actions a seat of a match of `mode` may send in a second (R109).
+pub fn actions_per_second(mode: Option<QueueMode>) -> usize {
+    match mode {
+        Some(QueueMode::Jlards) => JLARDS_ACTIONS_PER_SECOND,
+        Some(QueueMode::Bo1 | QueueMode::Bo3 | QueueMode::Random) | None => MATCH_ACTIONS_PER_SECOND,
     }
 }
 

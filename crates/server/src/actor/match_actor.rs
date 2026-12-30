@@ -421,7 +421,10 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
         host,
         timers: IndexMap::new(),
         sockets: PerPlayer::new(None, None),
-        guards: PerPlayer::new(SeatGuard::default(), SeatGuard::default()),
+        guards: {
+            let guard = || SeatGuard::of(crate::jlards::actions_per_second(mode));
+            PerPlayer::new(guard(), guard())
+        },
         hello_pending: PerPlayer::new(None, None),
         socket_generation: PerPlayer::new(0, 0),
         halted_with: None,

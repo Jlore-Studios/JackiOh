@@ -609,7 +609,7 @@ What the actor holds, each with a test named after it:
   swap (R677).
 - The only per-player payload is `view_for`; no frame carries a `GameState`.
 - Each home seat keeps an `actor::guard::SeatGuard`: its action window (`MATCH_ACTIONS_PER_SECOND`,
-  R137), the count of its refusals that raises `match.rejections.unusual` once (R835000), its
+  R137, or `JLARDS_ACTIONS_PER_SECOND` in Jlore Jlards, R10375004), the count of its refusals that raises `match.rejections.unusual` once (R835000), its
   malformed-frame budget, past which its socket is closed with 1008 (R835002), and the socket
   generation and time of its last answered `hello`: a later hello of the same socket sooner than
   `WATCH_HELLO_INTERVAL_MS` is dropped unanswered, and a reattach's first hello is always answered
