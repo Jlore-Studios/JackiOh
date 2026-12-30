@@ -203,15 +203,16 @@ fn carried() -> String {
     jackioh_cards::carried_versions().last().expect("the build carries an older version").to_string()
 }
 
-/// A Unit whose Attack or Health `version` prints otherwise than the build does.
+/// A Unit whose Attack or Health `version` prints otherwise than the build does, and which stands under it: one
+/// printed at 0 Health dies as the puzzle opens.
 fn changed_unit(version: &str) -> Option<String> {
     let shipped = jackioh_engine::shipped_catalog(version)?;
     let now = jackioh_engine::registered_catalog();
     let stats = |face: &jackioh_engine::CardFace| face.attack.zip(face.health);
     shipped.defs().values().find_map(|old| {
         let new = now.get(&old.id)?;
-        (!old.token && stats(&old.base).is_some() && stats(&old.base) != stats(&new.base))
-            .then(|| old.id.clone())
+        let stands = stats(&old.base).is_some_and(|(_, health)| health > 0);
+        (!old.token && stands && stats(&old.base) != stats(&new.base)).then(|| old.id.clone())
     })
 }
 
