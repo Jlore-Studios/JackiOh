@@ -95,7 +95,6 @@ describe("R3025000 linking on the account screen", () => {
     await settle();
     expect(link).toBeDisabled();
 
-    // Every ordinary load fires one that is not a restore.
     pageShow(false);
     expect(link).toBeDisabled();
     pageShow(true);
@@ -183,7 +182,6 @@ describe("R711000 the link notice and refusal follow the reader's language", () 
     cleanup();
     resetLocaleForTests();
 
-    // The refusal of a link that failed at once.
     vi.mocked(startIdentityLink).mockRejectedValueOnce(new AuthError("linkRefused"));
     serve([{ identity_id: "id-email", provider: "email" }]);
     render(<LinkedAccounts token={TOKEN} />);
@@ -273,7 +271,6 @@ describe("R3507000 the linked Roblox account's username and headshot", () => {
     expect(image).toHaveAttribute("width", "32");
     expect(image).toHaveAttribute("height", "32");
     expect(image, "the avatar starts no native drag").toHaveAttribute("draggable", "false");
-    // Google's row, unlinked, shows neither.
     expect(within(row("google")).queryByTestId(linkedTestid.identity)).toBeNull();
     expect(within(row("google")).queryByTestId(linkedTestid.avatar)).toBeNull();
   });

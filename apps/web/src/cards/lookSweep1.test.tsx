@@ -24,7 +24,6 @@ describe("every card offered a look draws it once", () => {
     const offered = new Set(LEVELS.flatMap((level) => COSMETIC_OFFERS[level] ?? []));
     expect(offered.size).toBeGreaterThan(0);
     for (const id of offered) expect(CATALOG[id], id).toBeDefined();
-    // The files' lists are disjoint and together hold every card offered a level.
     expect(new Set(cards).size).toBe(cards.length);
     expect(new Set(cards)).toEqual(offered);
     // Each card's normal face and each level on its offer lists, base and Radiant, and no more.

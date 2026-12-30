@@ -116,7 +116,6 @@ mod tests {
                 s.play(ID, json!({}));
                 let defs: Vec<String> = copies(&s).into_iter().map(|card| card.def_id).collect();
                 assert_eq!(defs, vec![VANILLA.to_string(), FILLER.to_string(), ID.to_string()]);
-                // The hand is kept and a card drawn after the copies went in.
                 let kept: Vec<String> = s.hand(P1).iter().map(|card| card.id.clone()).collect();
                 assert_eq!(kept[..hand.len()], hand[..]);
                 assert_eq!(kept.len(), hand.len() + 1);

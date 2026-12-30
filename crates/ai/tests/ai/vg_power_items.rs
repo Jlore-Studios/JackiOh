@@ -75,7 +75,6 @@ fn eval(state: &GameState) -> f64 {
 
 #[test]
 fn r7981000_hard_plays_sorrow_blade_to_kill_a_unit_its_first_strike_survives() {
-    // A 5/5 the Blade's 9 kills, its First Strike keeping it from striking back.
     let state = board(
         "vg-power-sorrow-blade",
         json!({ "hand": [SORROW_BLADE], "mana": 5 }),
@@ -91,7 +90,7 @@ fn r7981000_hard_plays_sorrow_blade_to_kill_a_unit_its_first_strike_survives() {
 fn r7981001_hard_plays_bonesaw_to_kill_a_unit_with_its_rush() {
     let state = board(
         "vg-power-bonesaw",
-        json!({ "hand": [BONESAW], "mana": 4 }),
+        json!({ "hand": [BONESAW], "mana": 5 }),
         json!({ "field": [{ "def": "stand-in (0) 2/2", "lane": 3 }] }),
     );
     let bonesaw = instance_of(&state, BONESAW);
@@ -126,7 +125,6 @@ fn r7981002_tyrants_monocle_is_worth_its_crit_on_the_units_it_reaches() {
         "R5865500's crit reading adds the aura's worth on each Unit: {reached} over {bare}"
     );
 
-    // With two attackers on the field Hard sets it.
     let state = board(
         "vg-power-monocle-play",
         json!({
@@ -165,7 +163,6 @@ fn r7981003_hard_sets_a_radiant_tension_bow_for_the_crit_and_trample_that_win() 
 
 #[test]
 fn r7981004_hard_sets_serpent_mask_before_its_units_attack() {
-    // The AI's hero is low; the Mask's Lifesteal heals it by its Units' hits on the open enemy hero.
     let state = board(
         "vg-power-serpent-mask",
         json!({

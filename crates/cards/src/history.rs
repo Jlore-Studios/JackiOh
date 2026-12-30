@@ -10,7 +10,9 @@ use std::sync::{Arc, LazyLock, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::catalog::IdHash;
-use jackioh_engine::config::{EARLIER_MAX_MANA, EARLIER_STARSHIP_LAUNCH_COST, WIN_RATE_RECORD_MIN_GAMES};
+use jackioh_engine::config::{
+    EARLIER_CARD_COST_CAP, EARLIER_MAX_MANA, EARLIER_STARSHIP_LAUNCH_COST, WIN_RATE_RECORD_MIN_GAMES,
+};
 use jackioh_engine::effects::{
     SummonFittingArgs, cards_in_card_scope, discover_number, set_cost_mod, set_number, summon_fitting,
 };
@@ -4917,6 +4919,16 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         VIGOR_CAP_KEY,
         crate::scripts::vainglorious_plus::c022_3_vigor::script_before_9966,
     ),
+    (
+        crate::scripts::classic::c029_book_of_vital_kill::ID,
+        VGP_BALANCE_III_KEY,
+        crate::scripts::classic::c029_book_of_vital_kill::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious::c216_superscout_2000::ID,
+        VGP_BALANCE_III_KEY,
+        crate::scripts::vainglorious::c216_superscout_2000::script_before_10343,
+    ),
 ];
 
 /// R9966009, R767000: the last version whose Vigor had no cap.
@@ -5178,6 +5190,13 @@ const VGP_BALANCE_II_KEY: &str = "fragment:vainglorious-plus-balance-changes-ii"
 
 fn offers_any_price_at(version: &str) -> bool {
     ran_before(VGP_BALANCE_II_KEY, version)
+}
+
+/// R767000, R10343000: issue #10343's first fragment.
+const VGP_BALANCE_III_KEY: &str = "fragment:vainglorious-plus-balance-changes-iii";
+
+fn costs_stop_at_4_at(version: &str) -> bool {
+    ran_before(VGP_BALANCE_III_KEY, version)
 }
 
 /// Whether `version` is the one a kept key stands for or an older one.
@@ -6530,6 +6549,9 @@ fn build(at: usize) -> ShippedCatalog {
     if offers_any_price_at(&delta.version) {
         shipped = shipped.with_offers_at_any_price();
     }
+    if costs_stop_at_4_at(&delta.version) {
+        shipped = shipped.with_card_cost_cap(EARLIER_CARD_COST_CAP);
+    }
     match card_lists_at(&delta.version) {
         Some(lists) => shipped.with_card_lists(lists.clone()),
         None => shipped,
@@ -6996,7 +7018,6 @@ mod tests {
         assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
-    /// R767000: the indexed `kept_row` agrees with the scan.
     #[test]
     fn r767000_kept_row_agrees_with_the_scan_on_every_version() {
         let ids: IndexSet<&str> = KEPT_SCRIPTS.iter().map(|(id, _, _)| *id).collect();
@@ -7989,7 +8010,6 @@ mod tests {
             "the ship's answer for the same id"
         );
         assert_eq!(own, past_ids_in(&after, 1, false, None), "a carried version");
-        // A pending rewording adds no past.
         let mut reworded = shipped.clone();
         reworded.name = format!("{} (reworded)", shipped.name);
         assert_eq!(past_ids_in(&before, 1, false, Some(&reworded)), ids(&["v1"]));
@@ -7999,7 +8019,6 @@ mod tests {
             ids(&["v1"])
         );
 
-        // Every card, as if a next version shipped `catalog.json`.
         let own = HISTORY
             .versions
             .iter()
@@ -8053,7 +8072,6 @@ mod tests {
     #[test]
     fn r8459000_a_pending_change_counts_the_line_its_ship_writes() {
         use crate::patch_history::TEXT_OR_NUMBER_FIELDS;
-        // Every shipped change line, read again.
         let shipped: Vec<Value> =
             serde_json::from_str(include_str!("../patches/patches.json")).expect("patches.json is a list");
         let mut before: Map<String, Value> = Map::new();
@@ -8525,7 +8543,6 @@ mod tests {
         // Records shipped with v3 move nothing at v2 or before, so its games fold as they were played.
         assert_eq!(record("v1", "a", "v2"), Some((10, 40)));
         assert_eq!(record("v1", "c", "v3"), None);
-        // The walk stops at `from`.
         assert_eq!(record("v2", "a", "v2"), None);
     }
 
@@ -8819,7 +8836,6 @@ mod tests {
         ];
         let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
         let order = &HISTORY.order;
-        // The first version on the build's scripts: the fragment's, or none while it is pending.
         let shipped_as = order
             .iter()
             .position(|version| {
@@ -9430,6 +9446,28 @@ mod tests {
         assert_eq!((EARLIER_STARSHIP_LAUNCH_COST, STARSHIP_LAUNCH_COST), (4, 3));
     }
 
+    /// R10343000: a Nerf, a fusion and a craft stop at (5) now, at (4) in an older game.
+    #[test]
+    fn r10343000_r767000_games_before_it_cap_a_nerf_a_fusion_and_a_craft_at_4() {
+        use jackioh_engine::config::{CRAFT_MAX_COST, EARLIER_CARD_COST_CAP, FUSE_COST_CAP, TUNE_COST_CAP};
+        crate::register_all();
+        let order = &HISTORY.order;
+        let last = resolve_kept_key(VGP_BALANCE_III_KEY, order, &HISTORY.fragments)
+            .expect("the key stands for a version");
+        for (at, version) in order.iter().enumerate() {
+            assert_eq!(costs_stop_at_4_at(version), at <= last, "{version}");
+        }
+        let older = catalog_at(&order[last]).expect("a carried version");
+        let caps = |catalog: Option<&'static ShippedCatalog>| {
+            jackioh_engine::with_shipped(catalog, || {
+                [FUSE_COST_CAP, TUNE_COST_CAP, CRAFT_MAX_COST].map(jackioh_engine::prelude::standard_cost_cap)
+            })
+        };
+        assert_eq!(caps(Some(older)), [EARLIER_CARD_COST_CAP; 3]);
+        assert_eq!(caps(None), [5; 3]);
+        assert_eq!(EARLIER_CARD_COST_CAP, 4);
+    }
+
     /// R9686003: a played Unit is remembered BOOSTED now, unboosted in an older game.
     #[test]
     fn r9686003_r767000_games_before_it_remember_a_rank_without_its_boost() {
@@ -9929,7 +9967,6 @@ mod tests {
             })
             .unwrap_or(order.len());
         let newest_before = &order[shipped_as - 1];
-        // Each card's kept script, the ones kept before it, and what it reads now and read then.
         let rows: [(&str, Kept, &[Kept], usize, usize); 6] = [
             (
                 c113_a_very_dandy_lad::ID,

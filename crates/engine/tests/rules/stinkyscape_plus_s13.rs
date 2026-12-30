@@ -233,7 +233,6 @@ mod r3560005_exiling_summon_lands_reads_void_dormant_and_halves {
             lane: 1,
         };
         assert!(exiling_summon_lands(s.state(), &source, plain));
-        // A pile holding a Dormant card is left alone.
         let dormant = put_at(s.state_mut(), PLAIN, slot(P1, Row::Units, 2));
         find_instance_mut(s.state_mut(), &dormant.id)
             .expect("the unit")
@@ -321,7 +320,6 @@ mod r3560007_ignores_taunt_lets_the_attacker_past_a_taunt {
                 instance: taunt.clone()
             }
         ));
-        // A plain attacker is bound by the same Taunt.
         assert!(!can_attack(s.state(), &plain, &DamageTarget::Hero { player: P2 }));
         assert!(!can_attack(
             s.state(),
@@ -335,7 +333,6 @@ mod r3560007_ignores_taunt_lets_the_attacker_past_a_taunt {
             &plain,
             &DamageTarget::Unit { instance: taunt }
         ));
-        // `legal_actions` agrees: only the runner is offered the hero.
         let offered = offered_targets(&s, &runner.id);
         assert!(offered.contains(&"hero-p2".to_string()));
         assert!(offered.contains(&enemy_plain.id));

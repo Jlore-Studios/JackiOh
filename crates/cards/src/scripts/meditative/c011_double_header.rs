@@ -1,5 +1,5 @@
 //! Meditative #11 Double Header (SPEC §8.8 row 11, §10.5, R17, R70, R71, R77, R119, R213, R448, R826,
-//! R2179002, R1748001, R2657003, R386). A trigger on its controller's `cardResolved` (step 7, as Core #33
+//! R2179002, R1748001, R2657003, R386, R46, R10343001). A trigger on its controller's `cardResolved` (step 7, as Core #33
 //! Unstable Clone Machine's) for the card at the head of their plays this turn ("first" is the turn's log,
 //! R213), played that once. The copy is a fresh card of the event's definition (R71), so a fused card copies
 //! its transient definition (R77) and a card since ceased to exist (Core #41 Sheepish) still copies; it keeps the card's printed numbers (R8973000). A cast
@@ -114,13 +114,15 @@ mod tests {
     mod base {
         use super::*;
 
-        /// §6.1, R1748001, R2657003: both faces print Tradable and Indestructible (issue #3951), catalog data.
+        /// §6.1, R1748001, R10343001: both faces print Tradable, and Brittle in place of Indestructible, which would
+        /// keep it from crumbling. Catalog data.
         #[test]
-        fn issue_3951_both_faces_print_tradable_and_indestructible() {
+        fn r10343001_both_faces_print_tradable_and_brittle_and_not_indestructible() {
             let def = crate::card_def(ID);
-            for face in [def.base, def.radiant] {
+            for (face, turns) in [(def.base, 3), (def.radiant, 5)] {
                 assert!(face.keywords.contains(&Keyword::Tradable), "{}", face.text);
-                assert!(face.keywords.contains(&Keyword::Indestructible), "{}", face.text);
+                assert!(face.keywords.contains(&Keyword::Brittle { n: turns }), "{}", face.text);
+                assert!(!face.keywords.contains(&Keyword::Indestructible), "{}", face.text);
             }
         }
 

@@ -2876,7 +2876,6 @@ mod idle_casts_9739 {
 
     #[test]
     fn r9739000_silent_effects_are_no_idle_cast() {
-        // Each with the turn ended by the cast, then open.
         assert!(ends_the_turn(
             &scene(json!([PSY_OP]), 1, json!([]), json!([BIG])),
             PSY_OP
@@ -2905,7 +2904,6 @@ mod idle_casts_9739 {
     fn r9739000_a_count_another_card_reads_keeps_the_cast() {
         assert_kept(&scene(json!([HIT_JOB, EDWIN]), 4, json!([]), json!([])), HIT_JOB);
         assert_kept(&scene(json!([HIT_JOB, ECHO]), 4, json!([]), json!([])), HIT_JOB);
-        // The same turn with a card in hand that reads nothing.
         assert_dropped(
             &scene(json!([HIT_JOB, VANILLA]), 4, json!([]), json!([])),
             HIT_JOB,

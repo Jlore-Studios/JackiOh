@@ -93,7 +93,6 @@ mod tests {
         mana.max - mana.current
     }
 
-    /// R6216001: Overload (2) on both faces; the kept script none.
     #[test]
     fn r6216001_it_overloads_2_on_both_faces_and_the_kept_script_none() {
         const OVERLOAD: i32 = 2;

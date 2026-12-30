@@ -78,7 +78,9 @@ pub(crate) fn struck_units(
     attack: i32,
     pools: &mut ProjectedPools,
 ) -> Vec<StruckUnit> {
-    let hit = attack * crate::combat::lane_multiplier_for(state, attacker, defender);
+    // R5865217: a first-attack rider raises the main hit alone, as in `combat::strike`.
+    let rider = attacker.attack_rider.as_ref().and_then(|rider| rider.damage);
+    let hit = attack * crate::combat::lane_multiplier_for(state, attacker, defender) + rider.unwrap_or(0);
     let on_hero = DamageTarget::Hero {
         player: defender.controller,
     };

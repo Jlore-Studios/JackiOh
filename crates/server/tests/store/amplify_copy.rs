@@ -371,7 +371,6 @@ async fn r9324008_a_player_not_kept_leaves_what_a_deleted_one_does_and_a_kept_on
         pair.copy_keeping(&[ALICE, BOT], FIRST).await.expect_err("a bot has no account").to_string();
     assert!(refused.contains(&format!("no account {BOT}")), "{refused}");
 
-    // Carol waits on her invite code, and no screen has made her a player yet.
     run(
         &pair.from,
         &format!(

@@ -219,7 +219,6 @@ fn r8631000_every_face_and_tier_must_be_cleared() {
         "easy: {one}; pass 2 affordable on 5 turns and playable on 5 over 24 games, played 1 time(s)"
     )])));
     assert!(!pass_2_cleared_everywhere("at risk: "));
-    // No face or tier named: nothing was cleared.
     assert!(!pass_2_cleared_everywhere(&format!(
         "at risk: {PASS2_CLEARED}: 3 plays over 24 games"
     )));

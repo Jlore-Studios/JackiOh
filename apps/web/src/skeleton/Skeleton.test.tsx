@@ -81,13 +81,11 @@ describe("R2115000 the skeleton", () => {
     expect(rootOf(screen.getByTestId(TEST_ID))).toHaveAttribute("data-motion", "full");
     first.unmount();
 
-    // The OS preference.
     setReducedMotion(true);
     const second = render(<Skeleton variant="rows" label={LABEL} testId={TEST_ID} />);
     expect(rootOf(screen.getByTestId(TEST_ID))).toHaveAttribute("data-motion", "reduced");
     second.unmount();
 
-    // The settings panel's switch.
     setReducedMotion(false);
     __resetSettingsForTests();
     writeSettings({ reduceMotion: true });

@@ -316,7 +316,6 @@ describe("B39 — mountDomEffect mounts one element per cue", () => {
       expect([...(own.querySelector(".takeover-art")?.children ?? [])].map((child) => child.className), look).toEqual(TAKEOVER_ART_PARTS[look]?.map((part) => `takeover-art-${part}`));
       own.remove();
     }
-    // A look without art mounts the four layers alone.
     const shared: FxDomCue = { ...takeover, look: "prismatic" };
     const plain = expectMounted(mountDomEffect(root, shared, { at: AT }), shared);
     expect([...plain.children].map((child) => child.className)).toEqual(["fx-takeover-dark", "fx-takeover-sweep", "fx-takeover-rays", "fx-takeover-wave"]);
@@ -475,7 +474,6 @@ describe("B39 — mountDomEffect mounts one element per cue", () => {
     const broken = expectMounted(mountDomEffect(root, { ...title, picture: "<svg" }, { at: AT }), { ...title, picture: "<svg" });
     expect(broken.querySelector(".fx-anomalyTitle-picture")?.childElementCount).toBe(0);
     broken.remove();
-    // Every board's own picture draws whole, with no text node, its ids scoped to it.
     for (const code of ANOMALY_CODES) {
       for (const radiant of [false, true]) {
         const drawn: FxDomCue = { ...title, picture: anomalyMarkup(code, radiant) };
@@ -598,7 +596,6 @@ describe("B39 — mountDomEffect mounts one element per cue", () => {
     expect(cssVar(wreck, "--fx-break-ms")).toBe(`${1150 - 210}ms`);
     expect(cssVar(wreck, "--fx-turn")).toBe("12deg");
 
-    // A scorch covers its zone.
     expectCovering(mount({ kind: "scorch", at: anchor, delayMs: 0, durationMs: 885 }, { at: AT }), AT);
     for (const cue of [weld, doctrine, wreck]) expect(cue.textContent).toBe("");
     root.replaceChildren();
@@ -639,7 +636,6 @@ describe("B39 — mountDomEffect mounts one element per cue", () => {
     expect(hangar.outerHTML).not.toMatch(/card-u1|defId/);
     hangar.remove();
 
-    // No anchor box, nothing built.
     expect(mountDomEffect(root, plates, {})).toBeNull();
     expect(mountDomEffect(root, bay, { at: null })).toBeNull();
     expect(root.childElementCount).toBe(0);
@@ -764,7 +760,6 @@ describe("R502 R437 R436 — the v0.2.0 DOM kinds", () => {
     const cells = Array.from(lines[0]?.querySelectorAll(".fx-chaos-cell") ?? []);
     expect(cells.map((cell) => cell.getAttribute("data-text"))).toEqual(CHAOS.kind === "chaos" ? CHAOS.lines[0]?.reel : []);
     expect(cells.map((cell) => cell.getAttribute("data-landed"))).toEqual([null, null, "true"]);
-    // Words that look like markup stay words in an attribute.
     expect(el.querySelector("b")).toBeNull();
   });
 

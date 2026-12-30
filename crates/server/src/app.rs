@@ -293,6 +293,19 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(api::second_factor::delete_factor),
     ),
+    // R10222002: the Jlore Studios login's word about a person, which its signature proves.
+    (
+        "POST",
+        "/api/jlore/notice",
+        AuthLevel::None,
+        h!(crate::jlore::notice::post_notice),
+    ),
+    (
+        "POST",
+        "/api/jlore/address",
+        AuthLevel::User,
+        h!(crate::jlore::notice::post_address),
+    ),
     // §9.14, R7858003: a person's bot tokens.
     (
         "POST",
@@ -804,6 +817,19 @@ pub static ROUTES: &[Route] = &[
         "/api/cosmetics",
         AuthLevel::Active,
         h!(api::cosmetics::get_owned_cosmetics),
+    ),
+    // R10043000
+    (
+        "GET",
+        "/api/cosmetics/favorites",
+        AuthLevel::Active,
+        h!(api::cosmetics::get_favorites),
+    ),
+    (
+        "PUT",
+        "/api/cosmetics/favorites",
+        AuthLevel::Active,
+        h!(api::cosmetics::put_favorites),
     ),
     // R1834000, R1834001
     (
@@ -1849,6 +1875,8 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
                 let read = |name: &str| std::env::var(name).ok();
                 let signer = Signer::from_env(read).map_err(|missing| anyhow!(missing.join("\n")))?;
                 let backend = Backend::from_env(read).map_err(|problems| anyhow!(problems.join("\n")))?;
+                let login =
+                    crate::jlore::Login::from_env(read).map_err(|problems| anyhow!(problems.join("\n")))?;
                 let source = db::token::TokenSource::new(signer.clone());
                 let pool = db::token::open_pool(&env.database_url, env.database_pool_max, source).await?;
                 let auth = Auth::Amplify(AmplifyAuth::new(AmplifyAuthInput {
@@ -1856,6 +1884,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
                     signer,
                     accounts: db::amplify::Accounts::Pg(pool.clone()),
                     keys: env.engine_keys.clone(),
+                    login,
                     now: None,
                 }));
                 (pool, auth)

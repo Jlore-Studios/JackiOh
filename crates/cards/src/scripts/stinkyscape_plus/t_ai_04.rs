@@ -70,7 +70,6 @@ mod tests {
                     "radiant {radiant}: {row} {lane} is filled"
                 );
             }
-            // Taunt: every attack on p2's turn must target it.
             let model = s.card(ID).id.clone();
             s.end_turn();
             let targets: Vec<String> = legal_actions(s.state(), P2)

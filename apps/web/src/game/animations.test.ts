@@ -182,6 +182,14 @@ const BUILD_DURATIONS: Record<GameEventType, number> = {
   critRolled: 0,
   outcomeRolled: 0,
   unitMoved: 400,
+  bought: 400,
+  valorChanged: 200,
+  prophetChanged: 200,
+  buysChanged: 0,
+  gloryReached: 300,
+  pileLocked: 200,
+  libraryRecycled: 300,
+  handCleared: 250,
   resourceGained: 0,
 };
 
@@ -331,6 +339,14 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   critRolled: { type: "critRolled", player: "p1", instanceId: "c4", defId: "core-004", crit: false },
   outcomeRolled: { type: "outcomeRolled", player: "p1", instanceId: "c4", defId: "core-004", landed: "hit", outcomes: [] },
   unitMoved: { type: "unitMoved", instanceId: "u3", player: "p1", row: "units", fromLane: 1, toLane: 2 },
+  bought: { type: "bought", player: "p1", pile: "jlorejlards-001", instanceId: "m1", defId: "jlorejlards-001", radiant: false, price: 0 },
+  valorChanged: { type: "valorChanged", player: "p1", amount: 2, total: 5 },
+  prophetChanged: { type: "prophetChanged", player: "p1", amount: 1, total: 3 },
+  buysChanged: { type: "buysChanged", player: "p1", buys: 2 },
+  gloryReached: { type: "gloryReached", player: "p1", threshold: 10 },
+  pileLocked: { type: "pileLocked", pile: "jlorejlards-001", through: 4 },
+  libraryRecycled: { type: "libraryRecycled", player: "p1", count: 12 },
+  handCleared: { type: "handCleared", player: "p1", instanceIds: ["h1", "h2"] },
   resourceGained: { type: "resourceGained", player: "p1", resource: "credits", amount: 7 },
 };
 
@@ -448,6 +464,14 @@ const SAMPLE_TARGETS: Record<GameEventType, string> = {
   critRolled: testid.hero("you"),
   outcomeRolled: testid.hero("you"),
   unitMoved: testid.card("u3"),
+  bought: animTestid.graveyard("you"),
+  valorChanged: "jlards-valor-you",
+  prophetChanged: "jlards-prophet-you",
+  buysChanged: "jlards-buys-you",
+  gloryReached: "jlards-valor-you",
+  pileLocked: "jlards-pile-jlorejlards-001",
+  libraryRecycled: animTestid.library("you"),
+  handCleared: animTestid.hand("you"),
   resourceGained: testid.hero("you"),
 };
 
@@ -526,8 +550,8 @@ describe("ANIMATIONS covers every event type", () => {
     // pair of eyes on it, so it moves only when a type is deliberately added there (#5865's
     // `heroicOption` and `unlucky`, R5865403 and R5865402, `unitMoved`, R5865990, #7760's
     // `disenchanted`, R7760020, `resourceGained`, R7769005, `critRolled`, R7781009, `optionTaken`,
-    // R8389003, and `outcomeRolled`, R8856000, the latest).
-    expect(rows).toHaveLength(107);
+    // R8389003, and `outcomeRolled`, R8856000, and Jlore Jlards' eight, §19, the latest).
+    expect(rows).toHaveLength(115);
   });
 
   it("gives every row an animation name and a testid template", () => {
@@ -1112,7 +1136,6 @@ describe("planEntries", () => {
     expect(flare?.type).toBe("activated");
     expect(flare?.durationMs).toBe(BUILD_DURATIONS.activated);
     expect([...(flare?.frames ?? [])]).toEqual([[testid.card(trap), "activated"]]);
-    // Reduced motion zeroes it like any other entry.
     expect(planEntries([again], view, true)[0]?.durationMs).toBe(0);
   });
 });

@@ -128,7 +128,6 @@ async fn r3732000_lists_room_lobby_and_daily_opponents_and_never_a_queue_one() {
 
     let list = recent(&app, &ada).await;
 
-    // Newest first, and the queue's opponent in none of it.
     assert_eq!(ids(&list), vec![daily.id.clone(), lobby.id.clone(), room.id.clone()], "{list:?}");
     assert_eq!(list[0]["username"], json!(daily.name));
     assert!(list[0]["playedAt"].is_string(), "{:?}", list[0]);
@@ -139,7 +138,6 @@ async fn r3732000_lists_room_lobby_and_daily_opponents_and_never_a_queue_one() {
         list[0]
     );
     assert!(!ids(&list).contains(&queue.id));
-    // The queue's opponent sees the same: Ada is in none of their list.
     assert!(recent(&app, &queue).await.is_empty());
 }
 
@@ -152,7 +150,6 @@ async fn r3732000_leaves_out_self_friends_and_blocks() {
     finished(&app, "m-blocked", &ada, &blocked, false, 2).await;
     finished(&app, "m-blocker", &blocker, &ada, false, 3).await;
     finished(&app, "m-stranger", &ada, &stranger, false, 4).await;
-    // A game against oneself (a test fixture's shape) never lists the caller.
     finished(&app, "m-self", &ada, &ada, false, 5).await;
     befriend(&app, &ada, &friend).await;
     for (who, whom) in [(&ada, &blocked), (&blocker, &ada)] {
@@ -378,7 +375,6 @@ async fn r8805000_a_room_opponent_is_listed_under_a_day_of_arena_games() {
 async fn r8805000_a_game_a_token_drove_lists_neither_side() {
     let (app, [ada, theirs, mine, both, neither]) =
         app_with_accounts(["Ada", "The", "Min", "Bot", "Nei"]).await;
-    // The mark on the caller's seat, on the opponent's and on both, each way round the table.
     driven(&app, "m-theirs", &ada, &theirs, (false, true), 1).await;
     driven(&app, "m-mine", &ada, &mine, (true, false), 2).await;
     driven(&app, "m-both", &both, &ada, (true, true), 3).await;

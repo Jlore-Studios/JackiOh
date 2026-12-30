@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #8 Aegis (R5865100, R5865204, R5865909, R8972000).
+//! SPEC §8.16 VG #8 Aegis (R5865100, R5865204, R5865909, R8972000, R767000).
 //! A Field Spell. Its controller's Units (an aura) and hero (A6, R5865204) are Immune to Spells while it acts.
 //! Radiant also Counters (§6.3) the first Spell the opponent plays each turn as it is announced.
 
@@ -170,7 +170,6 @@ mod tests {
                 "p2": { "hand": [LUNAR, JAMMED, FILLER], "mana": 10, "library": filler(4) },
             }));
             if radiant {
-                // Its Counter takes the first Spell of the turn.
                 s.play(LUNAR, json!({ "targets": pick::hero(P2) }));
             }
             let trap = s.card(TRAP).clone();

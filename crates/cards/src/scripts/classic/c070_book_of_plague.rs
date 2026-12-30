@@ -248,7 +248,6 @@ mod tests {
                 "p2": { "hand": [ANCHOR] },
             }));
             s.play(BOOK, json!({ "modes": [CARDS] }));
-            // Nine Anchors stay; the Book left, so room for one.
             assert_eq!(s.hand(P1).len(), 10);
             assert_eq!(added_to_hand(&s).len(), 1);
         }

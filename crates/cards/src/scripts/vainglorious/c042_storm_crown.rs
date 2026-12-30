@@ -93,6 +93,28 @@ mod tests {
         assert!(has(&s, 1, KeywordKind::FirstStrike));
         assert_eq!(dealt(&mut s, 2), 4);
     }
+
+    /// The bonus is the main hit's: it empties Force Projector's pool, so the Cleave beside lands whole.
+    #[test]
+    fn r5865217_the_forecast_spends_the_pool_on_the_bonus_before_the_cleave() {
+        const WALL: &str = "stand-in (1) 0/99";
+        const PROJECTOR: &str = "stinkyscapeplus-042";
+        let mut s = crate::scenario(json!({
+            "seed": "storm-crown-pool",
+            "p1": { "field": [{ "def": "core-t-rush", "radiant": true, "position": "ATK" }], "backrow": [{ "def": ID }],
+                    "hand": [FILLER], "library": crate::filler(4) },
+            "p2": { "field": [WALL, WALL], "backrow": [{ "def": PROJECTOR, "radiant": true }],
+                    "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        let (rush, struck, beside) = (s.unit_at(P1, 1), s.unit_at(P2, 1), s.unit_at(P2, 2));
+        let read = jackioh_engine::query::combat_forecast(s.state(), P1).attacks;
+        let read = read.iter().find(|entry| entry.target_id == struck.id).expect("listed").clone();
+        s.attack(&rush, &struck);
+        assert_eq!((read.dealt, read.splash[0].dealt), (6 + 5 - 10, 6));
+        assert_eq!((s.card(&struck).damage, s.card(&beside).damage), (6 + 5 - 10, 6));
+    }
+
     #[test]
     fn r5865217_a_first_attack_false_positive_cancels_leaves_no_bonus() {
         let mut s = board(false);

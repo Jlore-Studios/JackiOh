@@ -22,6 +22,16 @@
   flex: none;
 }
 
+/* The handle after a display name (R10222006), quiet, and the first to go when there is no room. */
+.username__handle {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  opacity: 0.7;
+}
+
 /* The username field (auth/UsernameField.tsx, R1435): the preview reads as the answer it is, a
    refusal in the danger color the tavern's field errors use, and a changed outcome in gold. */
 

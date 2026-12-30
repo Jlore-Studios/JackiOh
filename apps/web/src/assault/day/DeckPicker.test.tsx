@@ -266,7 +266,6 @@ it("R711000 a language switch redraws the preview cards and the deck headings, k
   expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("This week's Assault deck");
   expect(screen.getByRole("list", { name: /This week's Assault deck/ })).toHaveTextContent("Big D-fender");
 
-  // No stored translated name.
   fireEvent.click(screen.getByTestId(assaultTestid.option("preset", 0)));
   expect(onChange).toHaveBeenCalledWith({ key: `preset:${first.id}`, cards: first.cards, source: "preset" });
   const picked = onChange.mock.calls[0]?.[0] as AssaultDeckChoice;

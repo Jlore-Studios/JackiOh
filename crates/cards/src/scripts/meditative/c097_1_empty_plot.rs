@@ -138,7 +138,6 @@ mod tests {
 
             s.play(FELINORS, json!({ "zone": 3 }));
 
-            // The summoned copy lands in the leftmost free zone (lane 2), never stacking.
             let lane1_pile = jackioh_engine::zones::pile_at(s.state(), slot(P1, 1)).unwrap();
             assert_eq!(lane1_pile.len(), 1);
             assert_eq!(lane1_pile[0].def_id, ID);
@@ -184,7 +183,6 @@ mod tests {
 
             s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": top_id }] }));
 
-            // The top unit died: the Plot resumes on top of lane 1.
             let pile = jackioh_engine::zones::pile_at(s.state(), slot(P1, 1)).unwrap();
             assert_eq!(pile.len(), 1);
             assert_eq!(pile[0].def_id, ID);

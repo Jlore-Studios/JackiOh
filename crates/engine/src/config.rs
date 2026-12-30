@@ -359,7 +359,10 @@ pub fn ky_fft_damage(points: i32) -> i32 {
 pub const LIBRARY_CAP: i32 = 60;
 
 /// §6.3
-pub const FUSE_COST_CAP: i32 = 4;
+pub const FUSE_COST_CAP: i32 = 5;
+/// R10343000: what `FUSE_COST_CAP`, `TUNE_COST_CAP` and `CRAFT_MAX_COST` were before #10343, for refolding older
+/// games.
+pub const EARLIER_CARD_COST_CAP: i32 = 4;
 /// R9157001: a card fused together is named this and the word its ingredients share ("Fused Felinor").
 pub const FUSED_NAME_PREFIX: &str = "Fused ";
 /// R9: replacements are drawn before the returned cards are shuffled back.
@@ -581,8 +584,8 @@ pub const BRITTLE_TICK: i32 = 1;
 pub const TUNE_X_STEP: i32 = 1;
 /// B3.4 rule 3: one Degrade or Upgrade's cost move (`costMod`).
 pub const TUNE_COST_STEP: i32 = 1;
-/// B3.4 rule 3 ("up to 4"): a Degrade never lifts a cost above this.
-pub const TUNE_COST_CAP: i32 = 4;
+/// B3.4 rule 3, R10343000: a Degrade never lifts a cost above this.
+pub const TUNE_COST_CAP: i32 = 5;
 /// B3.4 rule 3: an Upgrade never takes a cost below this.
 pub const TUNE_COST_FLOOR: i32 = 0;
 /// B3.4 rule 3 ("by a total of 4"): a stats change rolls k in 0 to this to attack, the rest to health.
@@ -1119,7 +1122,7 @@ pub const PAPAYA_OFFERS: i32 = 3;
 /// R1704000: random cells each Discover offers on the base face.
 pub const PAPAYA_BASE_OFFERS: i32 = 2;
 
-// Classic+ #65 Three Grapes and #66 Vine of Grapes (SPEC §8.7, R382, BUILD §2).
+// Classic+ #65 Two Grapes and #66 Vine of Grapes (SPEC §8.7, R382, BUILD §2).
 /// One Grape and its chance in percent (`GRAPE_ODDS`).
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
@@ -1867,11 +1870,11 @@ pub const UNIQUE_RANDOM_DRAWS: bool = true;
 
 // ---- ME-CRAFT (Meditative #17, docs/meditative-set.md M6 #17, R880–R883) ----
 
-/// A crafted card's highest cost (0 to 4).
-pub const CRAFT_MAX_COST: i32 = 4;
+/// A crafted card's highest cost (0 to 5, R10343000).
+pub const CRAFT_MAX_COST: i32 = 5;
 /// Seeded `craft` presets: a Unit, a Spell, a Field Spell, a Trap; Potions in the potion frame (R1182000).
 pub const CRAFT_PRESETS: usize = 4;
-/// The point budget: this base plus this per mana of cost (2, 7, 12, 17, 22).
+/// The point budget: this base plus this per mana of cost (2, 7, 12, 17, 22, 27).
 pub const CRAFT_POINTS_BASE: i32 = 2;
 pub const CRAFT_POINTS_PER_MANA: i32 = 5;
 /// Recipe lines of code at most, frame included (the catalog's 75th percentile).
@@ -1897,7 +1900,7 @@ pub const CRAFT_MAX_N: i32 = 10;
 pub const CRAFT_RADIANT_MULTIPLIER: i32 = 2;
 /// What one Echo costs, per N.
 pub const CRAFT_ECHO_POINTS_PER_N: i32 = 4;
-/// #4827 (R880): a crafted Unit's stat cap, one over the largest budget (22; a 0/23 spends it whole); with
+/// #4827 (R880): a crafted Unit's stat cap, one over the largest budget (27; a 0/28 spends it whole); with
 /// `recipe_points` saturating, nothing wraps.
 pub const CRAFT_MAX_STAT: i32 = CRAFT_POINTS_BASE + CRAFT_POINTS_PER_MANA * CRAFT_MAX_COST + 1;
 /// #4827 (R883): an unpriced keyword's points, above any budget, beside the validator's "… is not a craft
@@ -1932,7 +1935,7 @@ pub fn craft_points_budget(cost: i32) -> i32 {
 pub const TRUE_CRAFT_POINTS_PERCENT: i32 = 80;
 
 /// R3043000: Meditative #17's budget, `craft_points_budget` × `TRUE_CRAFT_POINTS_PERCENT` / `PERCENT` rounded
-/// half up (2, 6, 10, 14, 18).
+/// half up (2, 6, 10, 14, 18, 22).
 pub fn true_craft_points_budget(cost: i32) -> i32 {
     (craft_points_budget(cost) * TRUE_CRAFT_POINTS_PERCENT + PERCENT / 2) / PERCENT
 }
@@ -2769,7 +2772,7 @@ pub const CRAFT_ITEM_OFFERS: usize = 5;
 
 /// R7768004: the Costs the cost step offers, one per option: (0) to `CRAFT_MAX_COST`, the Costs of the catalog's
 /// Items.
-pub const CRAFT_ITEM_COSTS: [i32; CRAFT_ITEM_OFFERS] = [0, 1, 2, 3, CRAFT_MAX_COST];
+pub const CRAFT_ITEM_COSTS: [i32; 6] = [0, 1, 2, 3, 4, CRAFT_MAX_COST];
 
 /// R9663071 (VG+ #14 J-lease V-Vain EX-plorer): the Costs a crafted Field Spell is made at; each column of the
 /// amounts below is the Cost at its place here.
@@ -2892,6 +2895,42 @@ pub const CHAOS_VAIN_TRACE_COST: i32 = 0;
 pub const CHAOS_VAIN_DISENCHANT_CAST_PERCENT: i32 = 25;
 /// R7784005: entry 9's watchers a player may hold, as R1882004's and R3570004's.
 pub const CHAOS_VAIN_DISENCHANT_WATCH_CAP: i32 = 3;
+// ---- Jlore Jlards (§19, issue #10369): `jlards/` plays it, `jlards/pool.rs` holds the shop's tables ----
+
+/// The edition of the pools and rules a game was dealt under; a replay of another is refused.
+pub const JLARDS_EDITION: u32 = 1;
+pub const JLARDS_GOAL: i32 = 100;
+/// The Valor each Glory reward is owed at.
+pub const JLARDS_GLORY_THRESHOLDS: &[i32] = &[10, 30, 60];
+pub const JLARDS_GLORY_DISCOVER_COST: i32 = 4;
+/// The second reward's prizes, and Radiant the third's: Jade Beauty, and Drone Core X, which summons the Drone
+/// Battleship.
+pub const JLARDS_GLORY_PRIZES: &[&str] = &["meditative-039-5", "stinkyscape-036"];
+pub const JLARDS_GLORY_CHAOS_CASTS: i32 = 5;
+pub const JLARDS_HAND: i32 = 5;
+pub const JLARDS_BUYS_PER_TURN: i32 = 1;
+pub const JLARDS_COPPER_DEF_ID: &str = "jlorejlards-001";
+pub const JLARDS_ACOLYTE_DEF_ID: &str = "jlorejlards-008";
+/// The starting deck.
+pub const JLARDS_STARTING_COPPERS: usize = 7;
+pub const JLARDS_STARTING_ACOLYTES: usize = 3;
+/// A Radiant copy costs this many times the price, and at least `JLARDS_RADIANT_PRICE_STEP` more.
+pub const JLARDS_RADIANT_PRICE_MULTIPLIER: i32 = 2;
+pub const JLARDS_RADIANT_PRICE_STEP: i32 = 3;
+pub const JLARDS_SHOP_STREAM: &str = ":jlards-shop";
+/// The draft piles of a shop: `JLARDS_DRAFT_PILES`, so many of each price band.
+pub const JLARDS_DRAFT_CHEAP_PILES: usize = 4;
+pub const JLARDS_DRAFT_MIDDLING_PILES: usize = 4;
+pub const JLARDS_DRAFT_DEAR_PILES: usize = 2;
+pub const JLARDS_DRAFT_PILES: usize =
+    JLARDS_DRAFT_CHEAP_PILES + JLARDS_DRAFT_MIDDLING_PILES + JLARDS_DRAFT_DEAR_PILES;
+pub const JLARDS_CHEAP_COST_MAX: i32 = 2;
+pub const JLARDS_MIDDLING_COST_MAX: i32 = 4;
+pub const JLARDS_DRAFT_PERMANENT_MIN: usize = 1;
+pub const JLARDS_DRAFT_UNIT_MIN: usize = 4;
+pub const JLARDS_DRAFT_SPELL_MIN: usize = 2;
+pub const JLARDS_PROPHET_PILES: usize = 2;
+
 /// R9023000: a longer list of names shows its count alone, to fit a small card face.
 pub const PREVIEW_NAMES_LIMIT: usize = 90;
 

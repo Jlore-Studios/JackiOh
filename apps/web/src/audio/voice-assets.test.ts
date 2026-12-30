@@ -101,10 +101,13 @@ function writeJson(path: string, value: unknown): void {
 
 const CATALOG = readJson(CATALOG_PATH) as Record<string, { type?: unknown; set?: unknown; lookOf?: unknown }>;
 
-/** R1420: a card of a set that has not shipped renders no file until its set ships. R9967002: but for the mode's own. */
+/** The held sets whose cards are met outside the card game (`VOICED_HELD_SETS` in scripts/gen-voice.mjs). */
+const VOICED_HELD_SETS: readonly unknown[] = ["Battlegrounds", "Jlore Jlards"];
+
+/** R1420: a card of a set that has not shipped renders no file until its set ships. R9967002: but for a mode's own. */
 function voicedNow(key: string): boolean {
   const set = CATALOG[splitKey(key).defId]?.set;
-  return typeof set !== "string" || set === "Battlegrounds" || setShips(set as SetName);
+  return typeof set !== "string" || VOICED_HELD_SETS.includes(set) || setShips(set as SetName);
 }
 
 /**

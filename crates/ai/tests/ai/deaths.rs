@@ -1224,7 +1224,6 @@ fn r9740000_a_unit_made_radiant_is_never_worth_less() {
 
 #[test]
 fn r9740000_a_vanilla_or_stolen_changed_card_reads_nothing() {
-    // The enemy's own Lar puts a price under its controller, which a stolen changed card reads none of.
     let state = turn_board(1, json!([BAN_HAMMER]), json!([LAR]), json!([LAR]));
     let lar = unit(&state, AI, LAR).id.clone();
     let prices = decision_prices_at(&state, AI);
@@ -1252,7 +1251,6 @@ fn r9740000_an_unchanged_radiant_card_without_an_entry_reads_nothing() {
         .clone();
     let mut prices = decision_prices_at(&state, AI);
     assert!(death_read(&state, &id, &prices) > 0.0);
-    // As if its probe had ended in a prompt or found no node left; its base twin keeps an entry.
     prices.deaths.retain(|entry| !entry.radiant);
     assert!(price_for(&prices.deaths, LAR, AI) > 0.0);
     assert_eq!(death_read(&state, &id, &prices), 0.0);

@@ -802,7 +802,6 @@ describe("R2706000 a dungeon run's fight through the controller", () => {
     fake.respond({ type: "snapshot", snapshot: OVER });
     await flush();
     expect(controller.getState().phase).toBe("over");
-    // The free game the page remembers is still there, with the last board it had.
     expect(readPracticeResumeState()?.config ?? null).toEqual(CONFIG);
     expect(readLastBoard()).toEqual(board);
   });
@@ -822,7 +821,6 @@ describe("R2706000 a dungeon run's fight through the controller", () => {
     await resumed;
     await flush();
     expect(controller.getState().phase).toBe("failed");
-    // The miss clears nothing.
     expect(readPracticeResumeState()?.config ?? null, "the free game is still remembered").toEqual(CONFIG);
     expect(readLastBoard(), "its last board is untouched").toEqual(board);
 
@@ -913,7 +911,6 @@ describe("R4582000 an Infinite Assault fight through the controller", () => {
     fake.respond({ type: "snapshot", snapshot: OVER });
     await flush();
     expect(controller.getState().phase).toBe("over");
-    // The free game the page remembers is still there, with the last board it had.
     expect(readPracticeResumeState()?.config ?? null).toEqual(CONFIG);
     expect(readLastBoard()).toEqual(board);
   });
@@ -933,7 +930,6 @@ describe("R4582000 an Infinite Assault fight through the controller", () => {
     await resumed;
     await flush();
     expect(controller.getState().phase).toBe("failed");
-    // The miss clears nothing.
     expect(readPracticeResumeState()?.config ?? null, "the free game is still remembered").toEqual(CONFIG);
     expect(readLastBoard(), "its last board is untouched").toEqual(board);
 
@@ -1084,7 +1080,6 @@ describe("R1563006 the controller keeps the practice machine's sequence timer an
     });
     await started;
     await vi.advanceTimersByTimeAsync(30_000);
-    // A right answer asks the next question and sets nothing more.
     controller.act({ type: "answer", choiceId: "q1", selection: [{ pick: "mode", option: "A" }] });
     await flush();
     fake.respond({ type: "snapshot", snapshot: question("q2", 1) });

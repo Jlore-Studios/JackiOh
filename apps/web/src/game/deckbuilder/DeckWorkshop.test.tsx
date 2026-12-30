@@ -1470,7 +1470,6 @@ describe("the deck's history (R2100000)", () => {
     expect(screen.queryByTestId(deckCardId(added1))).toBeNull();
     expect(syncState()).toBe("saved");
 
-    // Escape closes the panel, and each open reads the list again.
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId(DECK_HISTORY_PANEL)).toBeNull();
     fireEvent.click(screen.getByTestId(DECK_HISTORY_BUTTON));

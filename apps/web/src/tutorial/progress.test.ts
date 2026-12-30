@@ -363,7 +363,6 @@ describe("R321 the device's copy merges with the account's, and never steps back
     expect(merge(hide, null)).toEqual(hide);
     expect(merge(null, hide)).toEqual(hide);
     expect(merge({ hidden: true, at: 5 }, { hidden: false, at: 5 })).toEqual({ hidden: true, at: 5 });
-    // A malformed choice from the other copy is no choice.
     expect(
       mergeTutorialProgress(
         { completed: [], hiddenChoice: hide },
@@ -438,7 +437,6 @@ describe("R2205003 R2434000 a lesson id from before keeps what the player won", 
     for (const [old, now] of places) {
       expect(parseTutorialProgress({ v: TUTORIAL_PROGRESS_VERSION, completed: old }).completed, old.join()).toEqual(now);
     }
-    // A won lesson stays won whatever the account sends back, in either spelling.
     markLessonComplete("keywords");
     adoptTutorialProgress({ completed: ["basics", "spells"], hiddenChoice: null });
     expect(readTutorialProgress().completed).toEqual(["basics", "keywords"]);

@@ -31,7 +31,7 @@ fn grape_def(def_id: &str, at: i32) -> CardDef {
     )
 }
 
-/// Three Grapes: "Add 3 Grapes", Radiant printing Lucky 1.
+/// Two Grapes: "Add 2 Grapes", Radiant printing Lucky 1.
 pub static grape_roller: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         910,

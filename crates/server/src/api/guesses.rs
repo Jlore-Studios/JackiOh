@@ -152,6 +152,7 @@ mod tests {
             params: [("code".to_string(), code.to_string())].into_iter().collect(),
             query: IndexMap::new(),
             body: Value::Null,
+            raw: String::new(),
             address: address.to_string(),
             network: Default::default(),
             headers: axum::http::HeaderMap::new(),
@@ -353,7 +354,6 @@ mod tests {
     #[tokio::test]
     async fn r7618000_lookup_claims_a_strangers_row_and_an_answer_with_no_row() {
         let guesses = CodeGuesses::default();
-        // A row that does not name the caller claims once, as before.
         let ran = Arc::new(AtomicBool::new(false));
         guesses
             .lookup(&request(&code(0), ADDRESS), "account", door(&ran), |_| false)

@@ -1,5 +1,5 @@
 //! M #54 Money Machine (SPEC §8.8 row 54, §2.4, §7; R80, R81, R311, R1440, R3551001, R1, R767000, R3548002,
-//! R384, R1106, R1105).
+//! R384, R1106, R1105, R10343001).
 //! - Cry: the printed card is the Choose one declared with the play (R81), so no prompt opens; a Machine that
 //!   reaches the field without its Cry prints The Coin. `script_v0_5_13g` printed The Coin alone. A full hand burns
 //!   a Coin put there (§2.4).
@@ -372,7 +372,6 @@ mod tests {
             s.end_turn();
             let (mine, theirs) = (s.pile(P1, "library").len(), s.pile(P2, "library").len());
             s.end_turn();
-            // p2's end of turn adds nothing; p1's start of turn drew one.
             assert_eq!(s.pile(P1, "library").len(), mine - 1);
             assert_eq!(s.pile(P2, "library").len(), theirs);
         }
@@ -411,7 +410,7 @@ mod tests {
             let def = crate::card_def(ID);
             let kinds: Vec<Value> = def.radiant.keywords.iter().map(crate::js).collect();
             assert!(kinds.iter().any(|keyword| keyword["kind"] == "Lucky" && keyword["n"] == 1));
-            assert!(def.base.keywords.is_empty());
+            assert!(!def.base.keywords.iter().any(|keyword| matches!(keyword, Keyword::Lucky { .. })));
             let s = printed("money-machine-radiant", true, "warhero");
             let theirs = cards_of(&s, P2, WARHERO);
             assert_eq!(theirs.len(), 1);
@@ -521,7 +520,6 @@ mod tests {
                 assert_eq!(s.view(P1).you.own_library.map(|list| list.unknown), Some(0));
                 assert_eq!(s.view(P1).you.mana.current, mana);
                 s.expect_in_zone(&machine_id, "field");
-                // R384: "Activate" is once a turn.
                 assert!(!listed_for(&s, P1));
                 let refused =
                     why_cannot_activate_ability(s.state(), P1, &machine_id, None).err().map(|error| error.message);

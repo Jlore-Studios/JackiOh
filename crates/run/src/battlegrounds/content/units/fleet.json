@@ -6,7 +6,7 @@
     "tier": 1,
     "tribes": ["Fleet"],
     "attack": 2,
-    "health": 2
+    "health": 3
   },
   {
     "id": "bg-ultralight-chassis",
@@ -15,7 +15,7 @@
     "tier": 1,
     "tribes": ["Fleet"],
     "attack": 2,
-    "health": 1
+    "health": 2
   },
   {
     "id": "bg-shield-booster",
@@ -52,7 +52,7 @@
     "id": "bg-shield-amplifier",
     "name": "Shield Amplifier",
     "def": "stinkyscape-038",
-    "tier": 4,
+    "tier": 5,
     "tribes": ["Fleet"],
     "attack": 1,
     "health": 1
@@ -91,7 +91,7 @@
     "tier": 4,
     "tribes": ["Fleet"],
     "attack": 2,
-    "health": 5
+    "health": 7
   },
   {
     "id": "bg-overdrive-module",
@@ -99,8 +99,8 @@
     "def": "stinkyscape-101",
     "tier": 5,
     "tribes": ["Fleet"],
-    "attack": 3,
-    "health": 3,
+    "attack": 2,
+    "health": 2,
     "text": "Starship Piece, Reborn",
     "radiantText": "Starship Piece, Reborn"
   },
@@ -139,10 +139,10 @@
     "id": "bg-salvage-tug",
     "name": "Salvage Tug",
     "def": "battlegrounds-042",
-    "tier": 3,
+    "tier": 4,
     "tribes": ["Fleet"],
     "attack": 2,
-    "health": 2,
+    "health": 3,
     "text": "Starship Piece\nCry: Discover a Starship Piece.",
     "radiantText": "Starship Piece\nCry: Discover 2 Starship Pieces, one at a time.",
     "rules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}}]}],
@@ -180,8 +180,8 @@
     "def": "battlegrounds-031",
     "tier": 5,
     "tribes": ["Fleet", "Human"],
-    "attack": 4,
-    "health": 5,
+    "attack": 5,
+    "health": 6,
     "text": "Your Starship launches as soon as 3 of your Starship Pieces have died.",
     "radiantText": "Your Starship launches as soon as 2 of your Starship Pieces have died."
   },
@@ -191,8 +191,8 @@
     "def": "battlegrounds-043",
     "tier": 5,
     "tribes": ["Fleet"],
-    "attack": 4,
-    "health": 6,
+    "attack": 5,
+    "health": 7,
     "text": "Your Starship keeps the Attack and Health its Starship Pieces had gained.",
     "radiantText": "Your Starship keeps twice the Attack and Health its Starship Pieces had gained."
   },
@@ -213,8 +213,8 @@
     "def": "battlegrounds-079",
     "tier": 5,
     "tribes": ["Fleet"],
-    "attack": 3,
-    "health": 8,
+    "attack": 2,
+    "health": 6,
     "extraKeywords": [{"kind": "Flexible"}],
     "leaves": [{"type": "growStarship", "attack": 2, "health": 2}]
   },

@@ -3331,7 +3331,6 @@ fn config_the_redeclaration_scan_finds_each_copy() {
         )
         .is_empty()
     );
-    // A planted `const` in `replays.rs` fails with file and line.
     let server = fs::read_to_string(root.join("crates/server/src/config.rs")).expect("the server config.rs");
     let replays =
         fs::read_to_string(root.join("crates/server/src/api/replays.rs")).expect("replays.rs reads");
@@ -10955,6 +10954,13 @@ const AI_CATCHES: &[(&str, &str, usize, &str, &str)] = &[
         "a settle that panics reads as no state, counted on the counter",
     ),
     (
+        "jlards_play.rs",
+        "play_jlards",
+        1,
+        "panic_message(",
+        "the seat's move is replaced, its message kept in the game's `faults`, which fail the simulation (R10374003)",
+    ),
+    (
         "lethal.rs",
         "lethal_hint_counted",
         1,
@@ -11766,7 +11772,6 @@ fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 1] {
 ";
     let drawn = ["start", "endings"];
     assert!(gate_shape_gaps(&drawn, &rows, &checked, tests).is_empty());
-    // A new draw with no row.
     let gaps = gate_shape_gaps(&["start", "endings", "weather"], &rows, &checked, tests);
     assert_eq!(gaps.len(), 1, "{gaps:?}");
     assert!(
@@ -11780,22 +11785,18 @@ fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 1] {
         gaps[0].contains("`endings`") && gaps[0].contains("no `fn with_drawn_endings`"),
         "{gaps:?}"
     );
-    // The Duos wave's row removed.
     let gaps = gate_shape_gaps(&drawn, &rows[..2], &checked, tests);
     assert_eq!(gaps.len(), 1, "{gaps:?}");
     assert!(gaps[0].contains("`duos`"), "{gaps:?}");
-    // A fixture `golden check` no longer folds.
     let gaps = gate_shape_gaps(&drawn, &rows, &["dealt", "duos", "run-start"], tests);
     assert_eq!(gaps.len(), 1, "{gaps:?}");
     assert!(
         gaps[0].contains("`endings`") && gaps[0].contains("golden check"),
         "{gaps:?}"
     );
-    // A fixture no test asserts.
     let gaps = gate_shape_gaps(&drawn, &rows, &checked, "label: \"dealt\",");
     assert_eq!(gaps.len(), 3, "{gaps:?}");
     assert!(gaps.iter().all(|gap| gap.contains("no test")), "{gaps:?}");
-    // A row naming no fixture, and a shape wired twice.
     let bare = vec![
         ("start".to_string(), Vec::new()),
         ("endings".to_string(), vec!["endings".to_string()]),
@@ -12025,7 +12026,6 @@ fn oneshot_the_scan_flags_a_plain_driver_and_passes_each_carve_out() {
         );
     }
 
-    // The filename carve-outs stay silent.
     assert!(oneshot_plain_drivers("crates/tools/tests/support.rs", &plain).is_empty());
 }
 

@@ -80,7 +80,6 @@ mod tests {
             let mut s = golem_board("fvh016-2-float", false, 3);
             s.end_turn();
             assert_eq!(attack_and_armor(&mut s), (3, 3));
-            // It holds through p1's next turn, until that turn's end writes the new one.
             next_turn_of(&mut s, P1);
             assert_eq!(attack_and_armor(&mut s), (3, 3));
             s.end_turn();

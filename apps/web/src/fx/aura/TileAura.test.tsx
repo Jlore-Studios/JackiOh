@@ -77,7 +77,6 @@ function renderZone(view: PlayerView, highlight?: Parameters<typeof Zone>[0]["hi
 
 describe("R3342000 TileAura component", () => {
   it("R3342000 the aura is the zone's first child with tier, look, pattern; no defId leaks into HTML", () => {
-    // core-100 is a Mythic unit
     const view = baseView({
       you: emptySide("p1", { units: [unit("p1", { defId: "core-100", instanceId: "u-mythic-1" })] }),
     });
@@ -115,7 +114,6 @@ describe("R3342000 TileAura component", () => {
     fireEvent.pointerDown(zone);
     expect(engine.playSfx).toHaveBeenCalledTimes(1);
 
-    // After gap, pointerDown fires again
     vi.advanceTimersByTime(TILE_TOUCH_GAP_MS + 20);
     fireEvent.pointerDown(zone);
     expect(engine.playSfx).toHaveBeenCalledTimes(2);
@@ -196,7 +194,6 @@ describe("R3342000 TileAura component", () => {
     expect(engine.playSfx).toHaveBeenCalledTimes(1);
     unmount1();
 
-    // 2. via setting panel reduceMotion
     setReducedMotion(false);
     writeSettings({ reduceMotion: true });
     vi.advanceTimersByTime(10);
@@ -240,7 +237,6 @@ describe("R7602000 a tile aura rests low and pulses occasionally", () => {
   };
 
   it("R7602000 the edge and pattern no longer loop: they rest low, flare on a pulse and fade back", () => {
-    // No endless tile-pulse loop runs on either.
     const css = readSheet("src/fx/aura/tile.css");
     expect(css).not.toContain("@keyframes tile-pulse");
     expect(css).not.toMatch(/tile-pulse[^;{]*infinite/);

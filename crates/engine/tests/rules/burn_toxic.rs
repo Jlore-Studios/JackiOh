@@ -102,7 +102,6 @@ mod r3540000_counters {
         assert_eq!(afflicted(&mut over, &on_unit, BT_BURN), (0, 0));
         assert_eq!(burn_of(&over, &unit), 0);
 
-        // The acting Unit, game going, takes it.
         assert_eq!(afflicted(&mut state, &on_unit, BT_BURN), (BT_BURN, 1));
         assert_eq!(burn_of(&state, &unit), BT_BURN);
     }
@@ -818,7 +817,6 @@ mod r5229000_the_rider_read {
             assert_eq!(riders.after(0), (0, 0), "a hit that dealt nothing adds nothing");
         }
 
-        // What the read says a hit adds is what it adds.
         let mut s = board(
             "r5229000-armored",
             json!({ "field": [MAGMA] }),

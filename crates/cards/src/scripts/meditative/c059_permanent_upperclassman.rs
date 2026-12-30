@@ -67,6 +67,7 @@ pub fn script_before_5560() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use jackioh_engine::config::FUSE_COST_CAP;
     use crate::testing::*;
 
     const UPPERCLASSMAN: &str = "meditative-059";
@@ -309,12 +310,11 @@ mod tests {
                 .iter()
                 .filter(|event| event.event_type() == GameEventType::Summoned)
                 .count();
-            // One for the played card's arrival, one for the summon: the Cry summoned nothing more.
             assert_eq!(summons, 2, "the summoned Unit's Cry summoned nothing more");
         }
 
         #[test]
-        fn r9157001_the_fused_card_is_a_token_spell_at_the_lesser_of_the_sum_and_4() {
+        fn r9157001_the_fused_card_is_a_token_spell_at_the_lesser_of_the_sum_and_the_cap() {
             for n in 0..12 {
                 let (mut s, unit) = mortal(&format!("upperclassman-cost-{n}"), false);
                 kill(&mut s, &unit);
@@ -330,7 +330,7 @@ mod tests {
                         _ => 0,
                     })
                     .sum();
-                assert_eq!(cost_now(s.state(), &made[0]), sum.min(4), "seed {n}: sum {sum}");
+                assert_eq!(cost_now(s.state(), &made[0]), sum.min(FUSE_COST_CAP), "seed {n}: sum {sum}");
             }
         }
 

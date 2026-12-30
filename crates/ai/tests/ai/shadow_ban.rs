@@ -993,8 +993,6 @@ mod the_two_pass_sweep_r390 {
         );
     }
 
-    /// R390 R601 neverPlayed needs 6 affordable turns and no play over pass 2's games at that tier,
-    /// forced and filler summed.
     #[test]
     fn r390_r601_never_played_needs_6_affordable_turns_and_no_play_over_pass_2s_games_at_that_tier_forced_and_filler_games_summed()
      {
@@ -1164,7 +1162,6 @@ mod the_two_pass_sweep_r390 {
         );
     }
 
-    /// R390 R600 the watch list holds the cards at risk by their own numbers that were not banned.
     #[test]
     fn r390_r600_the_watch_list_holds_the_cards_at_risk_by_their_own_numbers_that_were_not_banned_with_those_numbers()
      {
@@ -1254,7 +1251,6 @@ mod the_two_pass_sweep_r390 {
             ))
         );
 
-        // Pass 2 still at half strength: its numbers, as before.
         let still = verdict(
             &pass1,
             &[pass2_of(
@@ -1271,13 +1267,11 @@ mod the_two_pass_sweep_r390 {
             ))
         );
 
-        // No pass-2 games for the face: no segment to add.
         assert_eq!(
             verdict(&pass1, &[])["watch"],
             json!(format!("at risk: easy: {pass1_text}"))
         );
 
-        // Neither pass raised a half flag: no segment.
         let quiet = verdict(
             &[result(
                 json!({ "defId": "core-078", "affordableTurns": 20, "plays": 7, "evalDeltaCount": 7 }),
@@ -1683,7 +1677,6 @@ mod the_retime_margin_and_capped_games_r5248000 {
             seat: PlayerId::P1,
             message: "index out of bounds".to_string(),
         };
-        // A thrown error wins over refusals and a search panic.
         let mut record = empty_record();
         record.thrown = vec![thrown.clone()];
         record.rejected = vec![refused(PlayerId::P1, "no")];
@@ -1705,7 +1698,6 @@ mod the_retime_margin_and_capped_games_r5248000 {
                 message: format!("refused \"{}\": costs 5", action.as_str()),
             })
         );
-        // Only the greedy seat's refusals: nothing charged, nothing named; then the search panic.
         record.rejected = vec![refused(PlayerId::P2, "greedy guess")];
         assert_eq!(record_counts(&record, PlayerId::P1).0, 1);
         assert_eq!(
@@ -1737,7 +1729,6 @@ mod the_retime_margin_and_capped_games_r5248000 {
                 message: format!("fallback \"{}\"", action.as_str()),
             })
         );
-        // A fallback row with no action names nothing, and an empty record no error.
         record.decision_rows[0].action = None;
         assert_eq!(first_error_of(&record, PlayerId::P1), None);
         assert_eq!(first_error_of(&empty_record(), PlayerId::P1), None);
@@ -1790,7 +1781,6 @@ mod the_retime_margin_and_capped_games_r5248000 {
         assert_eq!(slow.error, None);
         assert!(js(&slow).get("error").is_none());
 
-        // The verdict reads neither.
         assert_eq!(
             verdict(std::slice::from_ref(&pass1), std::slice::from_ref(&pass2)),
             verdict(&[pass1_with], &[pass2_with])
@@ -1819,7 +1809,6 @@ mod the_retime_margin_and_capped_games_r5248000 {
         );
         assert!(error.message.contains("nonesuch-001"), "{}", error.message);
 
-        // Counting from game 2, the AI sits p2.
         let later = sweep_card(
             "nonesuch-001",
             &SweepOptions {
@@ -2207,7 +2196,6 @@ mod playable_turns_r2425000 {
 
         let mut fresh = None;
         assert!(!sweep_turn_starts(&mut fresh, &state, PlayerId::P2));
-        // Over in the main phase, so only the result tells it from a turn start.
         let mut over = finished(&state, Winner::P2);
         over.phase = Phase::Main;
         assert!(!sweep_turn_starts(&mut fresh, &over, AI));
@@ -2244,7 +2232,6 @@ mod drawn_games_r186 {
     #[test]
     fn r186_a_card_in_the_ais_hand_before_or_after_an_action_counts_its_game_drawn_and_one_never_held_does_not()
      {
-        // core-008 is in the AI's hand, core-011 only on its field.
         let held = running();
         let mut emptied = held.clone();
         emptied.players[AI].hand.clear();
@@ -2335,7 +2322,6 @@ mod draw_casts_r6622000 {
 
         assert_eq!(draw_casts(&before, &after, &[BUILD_OUT, FILLER]), vec![1, 0]);
 
-        // Once per game: recording the same draw-cast again leaves it at 1.
         let mut cards = vec![undrawn(BUILD_OUT)];
         record_sweep_draw_casts(&mut cards, &before, &after, AI);
         record_sweep_draw_casts(&mut cards, &before, &after, AI);
@@ -2452,7 +2438,6 @@ mod draw_casts_r6622000 {
         assert!(judged.unswept);
         assert_eq!(judged.reason, None);
 
-        // A zero count stays out of the line; one draw-cast is written.
         assert_eq!(js(&none.stats).get("drawCastGames"), None);
         let cast = build_out_result("easy", json!({ "drawCastGames": 1 }));
         assert_eq!(js(&cast.stats)["drawCastGames"], json!(1));
@@ -3411,7 +3396,6 @@ mod r8153000_a_play_counts_its_turn {
         assert_eq!(counts(&cards), (1, 1, 0));
         act(&mut cards, &mut marks, &state, AI, &play(&state, TRIGOR, 0));
         assert_eq!(counts(&cards), (1, 1, 1));
-        // A second turn start on the same turn counts nothing either.
         record_sweep_turn(&mut cards, &mut marks, &state, AI);
         assert_eq!(counts(&cards), (1, 1, 1));
     }
@@ -3536,7 +3520,6 @@ mod r8301000_a_play_from_the_graveyard_counts {
         let mut marks = SweepMarks::default();
         record_sweep_turn(&mut cards, &mut marks, &state, AI);
         assert_eq!(counts(&cards), (0, 1, 0));
-        // A second turn start on the same turn counts nothing.
         record_sweep_turn(&mut cards, &mut marks, &state, AI);
         assert_eq!(counts(&cards), (0, 1, 0));
     }
@@ -3943,4 +3926,196 @@ fn r8631000_the_phrase_the_sweep_writes_is_the_phrase_competence_reads() {
     let pass_1_alone = watch_of(&both[..1], &[]);
     assert!(!pass_1_alone.contains(PASS2_CLEARED), "{pass_1_alone}");
     assert!(!pass_2_cleared_everywhere(&pass_1_alone), "{pass_1_alone}");
+}
+
+/// R10405000: a card on a hold list (`AI_LAST_RESORT`, `AI_HELD_WHILE_DOOMED`, `AI_HELD_UNSUPPORTED`) is never
+/// flagged `neverPlayed`, and every other flag still fires on it.
+mod r10405000_a_card_held_on_purpose {
+    use super::*;
+
+    const UNHELD: &str = "core-078";
+    const TIERS: &[&str] = &["easy", "hard"];
+    const FACES: &[SweepFace] = &[SweepFace::Base, SweepFace::Radiant];
+
+    fn held() -> Vec<&'static str> {
+        let lists = [AI_LAST_RESORT, AI_HELD_WHILE_DOOMED, AI_HELD_UNSUPPORTED];
+        assert!(lists.iter().all(|list| !list.is_empty()));
+        lists.concat()
+    }
+
+    /// `numbers` for `id` in one pass-1 line and one pass-2 line, at `tier` on `face`.
+    fn both_passes(id: &str, tier: &str, face: SweepFace, numbers: Value) -> (SweepResult, SweepPass2) {
+        let card = spread(json!({ "defId": id, "face": face.as_str() }), Some(&numbers));
+        let first = result(spread(card.clone(), Some(&json!({ "tier": tier }))));
+        let second = pass2_of(id, tier, vec![card], json!([]));
+        (json_as(first), json_as(second))
+    }
+
+    /// Runs `check` on every held card, tier and face.
+    fn each_held(check: impl Fn(&str, &str, SweepFace)) {
+        for id in held() {
+            for tier in TIERS {
+                for face in FACES {
+                    check(id, tier, *face);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn r10405000_a_held_card_is_never_flagged_never_played() {
+        for turns in [
+            AI_SWEEP.min_affordable_turns,
+            AI_SWEEP.ban_affordable_turns,
+            AI_SWEEP.ban_affordable_turns * 100,
+        ] {
+            for plays in [0, 1] {
+                let numbers = json!({ "affordableTurns": turns, "plays": plays, "evalDeltaCount": plays });
+                each_held(|id, tier, face| {
+                    let label = format!("{id} {tier} {face}: {plays} play(s) on {turns} turns");
+                    let (first, second) = both_passes(id, tier, face, numbers.clone());
+                    assert_eq!(sweep_flags(&first), vec![], "{label}");
+                    assert_eq!(half_flags(&first), vec![], "{label}");
+                    let (pass1, pass2) = ([first], [second]);
+                    let at: Difficulty = json_as(json!(tier));
+                    assert_eq!(face_flags(id, &pass1, &pass2, at, face), vec![], "{label}");
+                    let judged = sweep_verdict(&pass1, &pass2);
+                    assert_eq!(judged.flags, vec![], "{label}");
+                    assert_eq!(judged.reason, None, "{label}");
+                    assert_eq!(judged.watch, None, "{label}");
+                    assert!(!judged.unswept, "{label}");
+                });
+
+                // The same numbers on a card the AI does not hold.
+                let (first, second) = both_passes(UNHELD, "hard", SweepFace::Base, numbers);
+                let never = vec![SweepFlag::NeverPlayed];
+                assert_eq!(
+                    sweep_flags(&first),
+                    if plays == 0 { never.clone() } else { vec![] }
+                );
+                assert_eq!(half_flags(&first), never);
+                let judged = sweep_verdict(&[first], &[second]);
+                let bans = plays == 0 && turns >= AI_SWEEP.ban_affordable_turns;
+                assert_eq!(judged.flags, if bans { never } else { vec![] });
+                assert_eq!(judged.watch.is_some(), !bans);
+            }
+        }
+    }
+
+    /// R8416000's odds never reach a held card's row: its faces give each other no rate to be judged by.
+    #[test]
+    fn r10405000_a_held_card_gets_no_odds() {
+        for id in held() {
+            let lines = |id: &str| {
+                let face = |face: SweepFace, turns: i32, plays: i32| {
+                    let numbers =
+                        json!({ "affordableTurns": turns, "plays": plays, "evalDeltaCount": plays });
+                    both_passes(id, "hard", face, numbers).1
+                };
+                [face(SweepFace::Base, 441, 13), face(SweepFace::Radiant, 22, 0)]
+            };
+            let spared = sweep_verdict(&[], &lines(UNHELD)).watch.unwrap_or_default();
+            assert!(spared.contains("odds"), "{spared}");
+            assert_eq!(sweep_verdict(&[], &lines(id)).watch, None, "{id}");
+        }
+    }
+
+    /// `flag` fires on every held card at `pass1` (pass 1's bound) and, through the verdict, at `ban`.
+    fn still_fires(flag: SweepFlag, pass1: Value, ban: Value) {
+        each_held(|id, tier, face| {
+            let label = format!("{id} {tier} {face}");
+            let (first, _) = both_passes(id, tier, face, pass1.clone());
+            assert_eq!(sweep_flags(&first), vec![flag], "{label}");
+            let (_, second) = both_passes(id, tier, face, ban.clone());
+            let judged = sweep_verdict(&[], &[second]);
+            assert_eq!(judged.flags, vec![flag], "{label}");
+            let reason = judged.reason.unwrap_or_default();
+            assert!(
+                reason.starts_with(&format!("{}: ", flag.as_str())),
+                "{label}: {reason}"
+            );
+            assert!(!reason.contains("neverPlayed"), "{label}: {reason}");
+        });
+    }
+
+    /// `numbers`, at half of `flag`'s strength, put a held card at risk and on the watch list, unbanned.
+    fn still_watched(flag: SweepFlag, numbers: Value) {
+        each_held(|id, tier, face| {
+            let (first, second) = both_passes(id, tier, face, numbers.clone());
+            assert_eq!(half_flags(&first), vec![flag], "{id} {tier} {face}");
+            let judged = sweep_verdict(&[first], &[second]);
+            assert_eq!(judged.reason, None, "{id} {tier} {face}");
+            assert!(judged.watch.is_some(), "{id} {tier} {face}");
+        });
+    }
+
+    // Each case below leaves the card playable on enough turns, so only the hold keeps `neverPlayed` out.
+
+    #[test]
+    fn r10405000_a_held_card_still_errs() {
+        let numbers = json!({ "affordableTurns": AI_SWEEP.ban_affordable_turns, "errors": 1 });
+        still_fires(SweepFlag::Error, numbers.clone(), numbers);
+    }
+
+    #[test]
+    fn r10405000_a_held_card_still_times_out() {
+        let numbers = json!({ "affordableTurns": AI_SWEEP.ban_affordable_turns, "timeouts": 1 });
+        still_fires(SweepFlag::Timeout, numbers.clone(), numbers);
+    }
+
+    #[test]
+    fn r10405000_a_held_card_still_harms_itself() {
+        let harm = |plays: i32, mean: f64| {
+            json!({
+                "affordableTurns": AI_SWEEP.ban_affordable_turns, "plays": plays, "evalDeltaCount": plays,
+                "evalDeltaSum": mean * f64::from(plays),
+            })
+        };
+        let below = AI_SWEEP.self_harm_delta - 1.0;
+        still_fires(
+            SweepFlag::SelfHarm,
+            harm(AI_SWEEP.min_harm_plays, below),
+            harm(AI_SWEEP.ban_harm_plays, below),
+        );
+        still_watched(SweepFlag::SelfHarm, harm(1, AI_SWEEP.self_harm_delta / 2.0 - 1.0));
+    }
+
+    #[test]
+    fn r10405000_a_held_card_still_kills_itself() {
+        let kill = |lost: i32| {
+            json!({
+                "affordableTurns": AI_SWEEP.ban_affordable_turns, "plays": lost, "losingPlays": lost,
+            })
+        };
+        still_fires(
+            SweepFlag::SelfKill,
+            kill(AI_SWEEP.min_losing_plays),
+            kill(AI_SWEEP.ban_losing_plays),
+        );
+        still_watched(SweepFlag::SelfKill, kill(AI_SWEEP.min_losing_plays / 2));
+    }
+
+    #[test]
+    fn r10405000_a_held_card_is_at_risk_only_by_its_other_numbers() {
+        for id in held() {
+            let turns = AI_SWEEP.ban_affordable_turns;
+            let of = |numbers: Value| both_passes(id, "hard", SweepFace::Base, numbers).0;
+            let unplayed = of(json!({ "affordableTurns": turns }));
+            assert_eq!(at_risk_ids(&[unplayed], &[], &[]), Vec::<String>::new());
+            let lost = of(json!({ "affordableTurns": turns, "plays": 1, "losingPlays": 1 }));
+            assert_eq!(at_risk_ids(&[lost], &[], &[]), vec![id]);
+        }
+    }
+
+    #[test]
+    fn r10405000_no_table_row_names_a_held_card_never_played() {
+        for (id, reason) in SHADOW_BAN.iter().chain(SHADOW_WATCH) {
+            if held().contains(id) {
+                assert!(
+                    !ban_flags(reason).contains(&SweepFlag::NeverPlayed),
+                    "{id}: {reason}"
+                );
+            }
+        }
+    }
 }
