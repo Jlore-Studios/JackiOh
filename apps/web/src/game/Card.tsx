@@ -5,14 +5,14 @@
 // The face (`.cf`, which ignores the pointer, so the root and badges take every click) is the card
 // presentation module's (apps/web/src/cards, https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, faces.ts, SPEC §10.10): the card in
 // play, a hand Unit's grown stats (#89) included; a match-made card reads its definition from the view (R243).
-// Marks: R667 (hand card `counteredOnPlay`, #87), R437 (the view's marks, #50; a back too, R33), #2270 Brittle
+// Marks: R667 (hand card `counteredOnPlay`, #87), R10176000 (`alluredOnPlay`, S #37), R437 (the view's marks, #50; a back too, R33), #2270 Brittle
 // `BRITTLE_LAST_COUNT` (R385, R638) wears Allure's aura (R963, R1045000) in gray, a mark of its own outranks it;
 // #2437 Temporary `TEMPORARY_LAST_COUNT` (R637, R2179001) fuchsia. R1295000: a stolen unit keeps its owner's
 // look, the resolving strip wears defaults. R1655000: the viewer's own card wears its own picks. R384, R510:
 // `activations` are Activate controls beside the face. R2321000: `tallies` pills (cards/Tallies.tsx). R3338002: a
 // Ceaseless Void in the viewer's own hand drains its gem as its cost falls (cards/gemDrain.ts); no other card's does.
 
-import { memo, useMemo, useRef, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactElement } from "react";
+import { memo, useMemo, useRef, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactElement } from "react";
 
 import type { CardMark, CardType, CardView, PlayerId, RevealAt, UnitView } from "@jackioh/shared";
 
@@ -56,7 +56,7 @@ import { frameRarity } from "../cards/frame.ts";
 import { useHostEngaged } from "../cards/motionSlots.ts";
 import { BRITTLE_LAST_COUNT, TEMPORARY_LAST_COUNT } from "../cards/keywordVisuals.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
-import { BRITTLE_LAST_COLOR, TEMPORARY_LAST_COLOR, marksOf } from "../cards/marks.ts";
+import { ALLURE_MARK_COLOR, BRITTLE_LAST_COLOR, TEMPORARY_LAST_COLOR, marksOf, paletteFor } from "../cards/marks.ts";
 import ActivateControls from "./ActivateControl.tsx";
 import { AttackSplashPreview, AttackTakenPreview, AttackTargetPreview } from "./AttackOutcome.tsx";
 import { outcomeFor, splashFor } from "./attackOutcome.ts";
@@ -77,7 +77,8 @@ import { useKeywordLost } from "./keywordLoss.ts";
 import { useAwakening } from "./awakening.ts";
 import { useSeatDeckCosmetics, useTheirLoadout, useWearerSeat } from "./wearer.ts";
 import { NO_HIGHLIGHT, testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
-import { COUNTERED_NOTE, conditionAttr, conditionTargetAttr, counteredAttr, countedAttr, glowAttr, mightyAttr, mightyConditionAttr, paretoAttr } from "./glow.ts";
+import { ALLURED_NOTE, COUNTERED_NOTE, alluredAttr, conditionAttr, conditionTargetAttr, counteredAttr, countedAttr, glowAttr, mightyAttr, mightyConditionAttr, paretoAttr } from "./glow.ts";
+import { Icon as SparkIcon } from "../icons/Icon.tsx";
 import { useSetting } from "../settings/store.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { CRIT_MARK } from "../fx/dom.ts";
@@ -86,7 +87,16 @@ import { SHORTCUTS } from "../shortcuts/shortcuts.ts";
 
 import "./facedown.css";
 import "./countered.css";
+import "./allured.css";
 import "./spent.css";
+
+/** R10176000: the Kwzka warning in Allure's pink, the palette table's (allured.css). */
+const ALLURED_PALETTE = paletteFor(ALLURE_MARK_COLOR);
+const ALLURED_STYLE = {
+  "--allured-rim": ALLURED_PALETTE.rim,
+  "--allured-core": ALLURED_PALETTE.core,
+  "--allured-glow": ALLURED_PALETTE.glow,
+} as CSSProperties;
 
 /** #258: what the "can't act yet" badge says in words (spent.css draws it). */
 export const SPENT_NOTE = "No action left this turn";
@@ -324,9 +334,11 @@ function Card(props: CardProps): ReactElement {
               }
             : card.counteredOnPlay === true
               ? { note: t(COUNTERED_NOTE) }
-              : card.choicesTruncated === true
-                ? { note: t(CHOICES_TRUNCATED_NOTE) }
-                : {}),
+              : card.alluredOnPlay === true
+                ? { note: t(ALLURED_NOTE) }
+                : card.choicesTruncated === true
+                  ? { note: t(CHOICES_TRUNCATED_NOTE) }
+                  : {}),
         }
       : faceDown !== undefined
         ? {
@@ -576,6 +588,8 @@ function Card(props: CardProps): ReactElement {
       data-mighty={mighty}
       // R667: the engine says a card on the field would counter this hand card if played now.
       data-countered-on-play={counteredAttr(card)}
+      // R10176000: the engine says a card on the field would Allure this hand card if played now.
+      data-allured-on-play={alluredAttr(card)}
       // R1844001: the engine says the judge would call this hand card's play optimal (the Pareto hint).
       data-pareto-optimal={paretoAttr(card)}
       // #991, R583: a hovered or selected hand card's preview counts this card (highlights.css rings it).
@@ -640,6 +654,15 @@ function Card(props: CardProps): ReactElement {
         <span className="countered-warning" data-testid={testid.countered(card.instanceId)}>
           <BadgeBubble note={t(COUNTERED_NOTE)} className="countered-warning-badge" aria-hidden="true" title={t(COUNTERED_NOTE)} />
           <span className="countered-warning-sr">{t(COUNTERED_NOTE)}</span>
+        </span>
+      )}
+      {card.alluredOnPlay === true && (
+        // R10176000: a still ring, and a sparkle badge that passes its press on as the countered one does.
+        <span className="allured-warning" data-testid={testid.allured(card.instanceId)} style={ALLURED_STYLE}>
+          <BadgeBubble note={t(ALLURED_NOTE)} className="allured-warning-badge" aria-hidden="true" title={t(ALLURED_NOTE)}>
+            <SparkIcon name="spark" />
+          </BadgeBubble>
+          <span className="allured-warning-sr">{t(ALLURED_NOTE)}</span>
         </span>
       )}
       {card.choicesTruncated === true && (

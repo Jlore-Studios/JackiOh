@@ -32,7 +32,7 @@ use crate::combat::{
 use crate::condition::condition_active;
 use crate::config::{DRAW_OFFER_BLOCK_TURNS, PROMPT_CARD_OPTION_LIMIT, VIEW_EVENT_LIMIT};
 use crate::cost_rules::{cost_rule_text, enchant_next_spell_label};
-use crate::counter_warning::countered_hand_cards;
+use crate::counter_warning::{allured_hand_cards, countered_hand_cards};
 use crate::damage::hero_armor_of;
 use crate::echo::echo_grant_of;
 use crate::faces::card_type_of;
@@ -494,6 +494,7 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         label: None,
         condition_active: None,
         countered_on_play: None,
+        allured_on_play: None,
         pareto_optimal: None,
         perfect_target: None,
         play_reason: None,
@@ -692,6 +693,14 @@ fn with_tribute(mut view: CardView, state: &GameState, card: &CardInstance) -> C
 fn with_counter_warning(mut view: CardView, countered: bool) -> CardView {
     if countered {
         view.countered_on_play = Some(true);
+    }
+    view
+}
+
+/// R10176000: the Kwzka warning, likewise.
+fn with_allure_warning(mut view: CardView, allured: bool) -> CardView {
+    if allured {
+        view.allured_on_play = Some(true);
     }
     view
 }
@@ -1715,6 +1724,12 @@ fn side_view(
     } else {
         IndexSet::new()
     };
+    // R10176000: likewise.
+    let allured: IndexSet<String> = if player == viewer {
+        allured_hand_cards(state, viewer)
+    } else {
+        IndexSet::new()
+    };
     // R1844001: the Pareto hint, likewise.
     let hinted: IndexSet<String> = if player == viewer {
         pareto_hint_ids(state, viewer).into_iter().collect()
@@ -1731,16 +1746,19 @@ fn side_view(
                         with_choices_truncated(
                             with_preview(
                                 with_play_reason(
-                                    with_counter_warning(
-                                        with_condition(
-                                            with_embiggen_cost(
-                                                hand_card_view(state, judging, card, viewer),
-                                                state,
-                                                card,
+                                    with_allure_warning(
+                                        with_counter_warning(
+                                            with_condition(
+                                                with_embiggen_cost(
+                                                    hand_card_view(state, judging, card, viewer),
+                                                    state,
+                                                    card,
+                                                ),
+                                                condition_active(state, card, viewer, ConditionZone::Hand),
                                             ),
-                                            condition_active(state, card, viewer, ConditionZone::Hand),
+                                            countered.contains(&card.id),
                                         ),
-                                        countered.contains(&card.id),
+                                        allured.contains(&card.id),
                                     ),
                                     state,
                                     card,
