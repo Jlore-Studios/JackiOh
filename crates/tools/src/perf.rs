@@ -15,11 +15,12 @@
 //! actions of each seat; on each Duos state it times `duos_legal_actions` and `duos_view_for` for all four
 //! seats, `combat_forecast` on each seat's underlying duel, and `duos_reduce` of PERF_ACTIONS_PER_SEAT evenly
 //! spread listed actions. A listing or forecast sample counts only for a seat with a choice (`has_choice`);
-//! then it folds the longest 1v1 game and the Duos game from their logs and hashes the results. After
+//! then it folds the longest 1v1 game and the Duos game from their logs and hashes the results, then plays
+//! PERF_BG_LOBBIES Battlegrounds lobbies of the live `bg_content()`, not a frozen record. After
 //! PERF_WARMUP_PASSES passes whose samples are dropped, PERF_PASSES passes are timed (one under
-//! `--smoke`). One work measure needs no clock and cannot flake: the bytes of each `view_for`. `--smoke`
-//! judges only it, so every pull request holds it (#4196), and leaves the eleven timings to the daily run:
-//! one pass on a shared runner is too noisy to judge a time.
+//! `--smoke`, which plays no lobby). One work measure needs no clock and cannot flake: the bytes of each
+//! `view_for`. `--smoke` judges only it, so every pull request holds it (#4196), and leaves the twelve
+//! timings to the daily run: one pass on a shared runner is too noisy to judge a time.
 //!
 //! Each budget bounds a measure's median (the p95 is shown, not judged), at the profile the binary was
 //! built at: `cargo test`'s (`*_TEST`, debug assertions on) or release (`*_RELEASE`). No yardstick divides
@@ -48,7 +49,9 @@ use jackioh_engine::{
     create_recorded_game, duos_begin, duos_create, duos_fold, duos_hash, duos_legal_actions, duos_reduce,
     duos_seats_to_act, duos_view_for, hash_state, legal_actions, reduce, view_for,
 };
+use jackioh_run::battlegrounds::{BgContent, bg_content};
 
+use crate::battlegrounds::perf_lobby_steps;
 use crate::duos_fuzz::{duos_decks_for_seed_from, duos_endings_action};
 use crate::fuzz::{
     SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, StartKind, actor_of, decks_for_seed_from, endings_action,
@@ -86,6 +89,9 @@ pub const PERF_ACTIONS_PER_SEAT: usize = 4;
 pub const PERF_PASSES: usize = 10;
 /// The passes before them whose samples are dropped: the first touches cold caches and pages.
 pub const PERF_WARMUP_PASSES: usize = 1;
+/// Lobby `n` of the Battlegrounds sample plays seed `perf-bg-n`.
+pub const PERF_BG_SEED: &str = "perf-bg";
+pub const PERF_BG_LOBBIES: u32 = 4;
 
 const US_PER_SECOND: f64 = 1_000_000.0;
 const MEDIAN: f64 = 0.5;
@@ -146,6 +152,10 @@ pub const DUOS_FOLD_US_PER_ACTION_BUDGET_TEST: f64 = 3_000.0;
 pub const DUOS_FOLD_US_PER_ACTION_BUDGET_RELEASE: f64 = 2_200.0;
 /// The JSON size of one seat's `view_for`, in bytes, at either profile, with 2x headroom.
 pub const VIEW_FOR_BYTES_BUDGET: f64 = 26_000.0;
+// Battlegrounds (#10301), 2026-12-30, 4-vCPU Azure VM (EPYC 9V45): 5x the largest of twelve medians,
+// rounded up. Smallest and largest: test 234.3 and 265.8, release 165.8 and 172.7.
+pub const BG_US_PER_STEP_BUDGET_TEST: f64 = 1_400.0;
+pub const BG_US_PER_STEP_BUDGET_RELEASE: f64 = 870.0;
 
 const PROFILE: &str = if cfg!(debug_assertions) { "test" } else { "release" };
 
@@ -207,9 +217,10 @@ enum Measure {
     DuosLegalActions,
     DuosFold,
     ViewForBytes,
+    Battlegrounds,
 }
 
-const MEASURES: [Measure; 12] = [
+const MEASURES: [Measure; 13] = [
     Measure::Reduce,
     Measure::ViewFor,
     Measure::CombatForecast,
@@ -222,6 +233,7 @@ const MEASURES: [Measure; 12] = [
     Measure::DuosLegalActions,
     Measure::DuosFold,
     Measure::ViewForBytes,
+    Measure::Battlegrounds,
 ];
 
 impl Measure {
@@ -239,6 +251,7 @@ impl Measure {
             Measure::DuosLegalActions => "duos_legal_actions",
             Measure::DuosFold => "duos_fold",
             Measure::ViewForBytes => "view_for bytes",
+            Measure::Battlegrounds => "battlegrounds",
         }
     }
 
@@ -255,6 +268,7 @@ impl Measure {
             | Measure::DuosLegalActions => "us",
             Measure::Fold | Measure::DuosFold => "us/action",
             Measure::ViewForBytes => "bytes",
+            Measure::Battlegrounds => "us/step",
         }
     }
 
@@ -272,7 +286,8 @@ impl Measure {
             | Measure::DuosViewFor
             | Measure::DuosCombatForecast
             | Measure::DuosLegalActions
-            | Measure::DuosFold => true,
+            | Measure::DuosFold
+            | Measure::Battlegrounds => true,
             Measure::ViewForBytes => false,
         }
     }
@@ -330,6 +345,8 @@ impl Measure {
                 "DUOS_FOLD_US_PER_ACTION_BUDGET_RELEASE",
             ),
             Measure::ViewForBytes => (VIEW_FOR_BYTES_BUDGET, "VIEW_FOR_BYTES_BUDGET"),
+            Measure::Battlegrounds if test => (BG_US_PER_STEP_BUDGET_TEST, "BG_US_PER_STEP_BUDGET_TEST"),
+            Measure::Battlegrounds => (BG_US_PER_STEP_BUDGET_RELEASE, "BG_US_PER_STEP_BUDGET_RELEASE"),
         }
     }
 }
@@ -1409,6 +1426,7 @@ struct Samples {
     duos_combat_forecast: Vec<f64>,
     duos_legal_actions: Vec<f64>,
     duos_fold: Vec<f64>,
+    battlegrounds: Vec<f64>,
     forecast_attacks: usize,
     max_forecast_attacks: usize,
     duos_forecast_attacks: usize,
@@ -1428,6 +1446,7 @@ impl Samples {
         self.duos_combat_forecast.extend(pass.duos_combat_forecast);
         self.duos_legal_actions.extend(pass.duos_legal_actions);
         self.duos_fold.extend(pass.duos_fold);
+        self.battlegrounds.extend(pass.battlegrounds);
         self.forecast_attacks += pass.forecast_attacks;
         self.max_forecast_attacks = self.max_forecast_attacks.max(pass.max_forecast_attacks);
         self.duos_forecast_attacks += pass.duos_forecast_attacks;
@@ -1501,8 +1520,30 @@ fn time_duos_seats(samples: &mut Samples, state: &DuosState) {
     }
 }
 
-/// One pass: each state (`time_seats`, `hash_state`, `reduce` of `kept`'s actions) and the fold, then Duos.
-fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction>]) -> Result<Samples> {
+/// Total seconds over total steps, so a longer lobby does not use up the budget.
+fn bg_us_per_step(elapsed_secs: f64, steps: usize) -> f64 {
+    elapsed_secs * US_PER_SECOND / steps.max(1) as f64
+}
+
+/// The lobbies run in series, so the core count does not move the wall time.
+fn timed_bg_lobbies(content: &BgContent) -> Result<f64> {
+    let started = Instant::now();
+    let mut steps = 0usize;
+    for index in 0..PERF_BG_LOBBIES {
+        steps += perf_lobby_steps(content, PERF_BG_SEED, index)
+            .map_err(|error| anyhow!("battlegrounds lobby {index} ({PERF_BG_SEED}-{index}): {error}"))?;
+    }
+    Ok(bg_us_per_step(started.elapsed().as_secs_f64(), steps))
+}
+
+/// One pass: each state (`time_seats`, `hash_state`, `reduce` of `kept`'s actions) and the fold, then
+/// Duos, then any lobbies.
+fn timed_pass(
+    corpus: &Corpus,
+    kept: &[Vec<Action>],
+    duos_kept: &[Vec<DuosAction>],
+    bg: Option<&BgContent>,
+) -> Result<Samples> {
     let mut samples = Samples::default();
     for (state, actions) in corpus.states.iter().zip(kept) {
         time_seats(&mut samples, state);
@@ -1593,6 +1634,10 @@ fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction
             duos_folded.hash,
             corpus.duos_fold_hash
         );
+    }
+
+    if let Some(content) = bg {
+        samples.battlegrounds.push(timed_bg_lobbies(content)?);
     }
 
     Ok(samples)
@@ -1693,10 +1738,18 @@ struct Report {
     failures: Vec<String>,
 }
 
+fn reported(smoke: bool) -> Vec<Measure> {
+    MEASURES
+        .into_iter()
+        .filter(|measure| !smoke || *measure != Measure::Battlegrounds)
+        .collect()
+}
+
 fn measure(smoke: bool) -> Result<Report> {
     let corpus = corpus()?;
     let passes = if smoke { 1 } else { PERF_PASSES };
     let warmups = if smoke { 0 } else { PERF_WARMUP_PASSES };
+    let bg_content = if smoke { None } else { Some(bg_content()) };
 
     let kept: Vec<Vec<Action>> = corpus
         .states
@@ -1738,11 +1791,11 @@ fn measure(smoke: bool) -> Result<Report> {
         .collect();
 
     for _ in 0..warmups {
-        timed_pass(&corpus, &kept, &duos_kept)?;
+        timed_pass(&corpus, &kept, &duos_kept, bg_content.as_ref())?;
     }
     let mut samples = Samples::default();
     for _ in 0..passes {
-        samples.extend(timed_pass(&corpus, &kept, &duos_kept)?);
+        samples.extend(timed_pass(&corpus, &kept, &duos_kept, bg_content.as_ref())?);
     }
 
     let mut bytes = Vec::new();
@@ -1752,7 +1805,7 @@ fn measure(smoke: bool) -> Result<Report> {
         }
     }
 
-    let measures = MEASURES
+    let measures = reported(smoke)
         .into_iter()
         .map(|measure| {
             let taken = match measure {
@@ -1768,6 +1821,7 @@ fn measure(smoke: bool) -> Result<Report> {
                 Measure::DuosLegalActions => std::mem::take(&mut samples.duos_legal_actions),
                 Measure::DuosFold => std::mem::take(&mut samples.duos_fold),
                 Measure::ViewForBytes => std::mem::take(&mut bytes),
+                Measure::Battlegrounds => std::mem::take(&mut samples.battlegrounds),
             };
             row(measure, taken)
         })
@@ -2781,6 +2835,7 @@ mod tests {
     const SMALLEST_COMBAT_FORECAST_US: f64 = if cfg!(debug_assertions) { 211.6 } else { 148.4 };
     const SMALLEST_DUOS_LEGAL_ACTIONS_US: f64 = if cfg!(debug_assertions) { 148.4 } else { 119.9 };
     const SMALLEST_DUOS_COMBAT_FORECAST_US: f64 = if cfg!(debug_assertions) { 204.6 } else { 149.9 };
+    const SMALLEST_BG_US_PER_STEP: f64 = if cfg!(debug_assertions) { 234.3 } else { 165.8 };
 
     /// A main-phase state of the hotseat fixture, and the seat that only waits in it.
     fn a_state_with_a_waiting_seat() -> (GameState, PlayerId) {
@@ -2901,6 +2956,48 @@ mod tests {
             assert_eq!(judged(1.0), Vec::<String>::new());
             assert_eq!(judged(10.0).len(), 1, "{}", measure.name());
         }
+    }
+
+    #[test]
+    fn a_timed_lobby_gives_a_sample_per_step() {
+        register_all();
+        let content = bg_content();
+        let started = Instant::now();
+        let first = perf_lobby_steps(&content, PERF_BG_SEED, 0).unwrap_or_else(|error| panic!("{error}"));
+        let sample = bg_us_per_step(started.elapsed().as_secs_f64(), first);
+        assert!(first > 0, "a lobby plays no step");
+        assert!(sample.is_finite() && sample > 0.0, "{sample}");
+        let second = perf_lobby_steps(&content, PERF_BG_SEED, 0).unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(second, first, "the same seed plays the same steps twice");
+    }
+
+    #[test]
+    fn ten_times_slower_lobbies_cross_the_battlegrounds_budget() {
+        register_all();
+        assert_eq!(Measure::Battlegrounds.unit(), "us/step");
+        let expected = if cfg!(debug_assertions) {
+            "BG_US_PER_STEP_BUDGET_TEST"
+        } else {
+            "BG_US_PER_STEP_BUDGET_RELEASE"
+        };
+        assert_eq!(Measure::Battlegrounds.budget().1, expected);
+        let judged = |slower: f64| {
+            let steps = 1_000;
+            let secs = steps as f64 * SMALLEST_BG_US_PER_STEP * slower / US_PER_SECOND;
+            judge(&[row(Measure::Battlegrounds, vec![bg_us_per_step(secs, steps)]).expect("a sample")])
+        };
+        assert_eq!(judged(1.0), Vec::<String>::new());
+        assert_eq!(judged(10.0).len(), 1);
+    }
+
+    #[test]
+    fn smoke_leaves_the_lobbies_out() {
+        let smoked = reported(true);
+        assert_eq!(smoked, MEASURES[..12].to_vec());
+        assert!(!smoked.contains(&Measure::Battlegrounds));
+        let mut expected = smoked.clone();
+        expected.push(Measure::Battlegrounds);
+        assert_eq!(reported(false), expected);
     }
 
     #[test]

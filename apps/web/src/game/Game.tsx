@@ -24,6 +24,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { DEFAULT_PORTRAIT } from "@jackioh/shared";
 import type { ActionBody, Aim, CombatForecast, EmoteGate, EmoteId, GameEvent, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
 
 import type { DeckCosmetics } from "../cards/cosmetics.ts";
@@ -62,13 +63,16 @@ import {
   newEventsSince,
   planEntries,
   slamEntries,
+  withBuffed,
   withLanded,
   type AnimationEntry,
   type SetPieceClaimer,
 } from "./animations.ts";
+import { BoardModeContext } from "./boardMode.ts";
 import { NO_HIGHLIGHT, sideView, testid, type BoardControl, type AnimatingMap, type ClickTarget, type Highlight, type HeroAside, type SeatFace } from "./contract.ts";
 import { CatalogContext } from "./catalog.ts";
 import { cardMotionLevel } from "./cardMotion.ts";
+import { LogStepsContext } from "./logSteps.ts";
 import { aimDeal, clearDeal, planOpening, type OpeningPlan } from "./opening.ts";
 import { damageFeel, damageTier, SLAM_LAND_AT, UNIT_SLAM, type DamageTier } from "./damageFeel.ts";
 import { slamSand } from "./SandSurface.tsx";
@@ -605,6 +609,7 @@ export default function Game({
   // motion has none, and starts it as the action arrives, below).
   const inFlightSlam = inFlight?.slam;
   const inFlightCharge = inFlight?.charge;
+  const inFlightWave = inFlight?.wave;
   const inFlightMs = inFlight?.durationMs ?? 0;
   // R2722001, R2785000: a slam's anticipation and a set piece's hold (a Mythic's takeover's) both come before the motion.
   const inFlightLead = inFlight === null ? 0 : leadMs(inFlight);
@@ -620,11 +625,15 @@ export default function Game({
       // The cracks and the crater go into the sand under the cards, and fade there (SandSurface).
       const board = UNIT_SLAM[inFlightSlam.tier].board;
       const marks = board === "crater" ? (["crater", "cracks"] as const) : board === "cracks" ? (["cracks"] as const) : [];
-      const zone = inFlightSlam.zone === null ? null : root.current?.querySelector(`[data-testid="${inFlightSlam.zone}"]`);
-      if (marks.length > 0 && zone !== null && zone !== undefined) slamSand(zone, { marks });
+      // R10186000: a wave marks the sand under every copy.
+      const zones = inFlightWave?.zones ?? (inFlightSlam.zone === null ? [] : [inFlightSlam.zone]);
+      for (const id of marks.length === 0 ? [] : zones) {
+        const zone = root.current?.querySelector(`[data-testid="${id}"]`);
+        if (zone !== null && zone !== undefined) slamSand(zone, { marks });
+      }
     }, landsAt);
     return () => window.clearTimeout(timer);
-  }, [inFlightSlam, inFlightMs, inFlightLead, reducedMotion, triggerHitStopMs]);
+  }, [inFlightSlam, inFlightWave, inFlightMs, inFlightLead, reducedMotion, triggerHitStopMs]);
   /** R2722001: under Reduce motion, the viewer's own Mythic shown still over the board, and the cards already shown so. */
   const [still, setStill] = useState<{ defId: string; instanceId: string; view: PlayerView } | null>(null);
   const stillSeen = useRef(new Set<string>());
@@ -1080,11 +1089,19 @@ export default function Game({
   // sent to attack in the same batch laid over its empty lane, so later entries have a real card to
   // move. `shown` itself stays as it is: `shown === view` and `legal` depend on its identity, and the
   // overlay is never interactive because `legal` is already empty while `shown !== view`.
+  const boardMode = useContext(BoardModeContext);
   const boardView = useMemo(() => {
     const landed = inFlight?.landed;
-    if (landed === undefined || landed.length === 0) return shown;
-    return withLanded(shown, landed);
-  }, [shown, inFlight]);
+    const base = landed === undefined || landed.length === 0 ? shown : withLanded(shown, landed);
+    return boardMode === "battlegrounds" ? withBuffed(base, burst.flatMap(({ events }) => events)) : base;
+  }, [shown, inFlight, burst, boardMode]);
+  // R10354002: a log told from its steps says of this one what the board has begun to show.
+  const logSteps = useContext(LogStepsContext);
+  const waiting = logSteps !== null && shown.events !== view.events;
+  const logged = useMemo(
+    () => (logSteps === null || !waiting ? logSteps : { ...logSteps, begun: new Set(burst.flatMap(({ events }) => events)) }),
+    [logSteps, waiting, burst],
+  );
 
   // #8852: a seat draws again only for a prop that changed, and the route's `emotes` is one object while its shows and mutes
   // come and go, so `heroEmotes` is a new function whenever either does.
@@ -1218,67 +1235,69 @@ export default function Game({
         </div>
       ) : null}
 
-      <Board
-        view={boardView}
-        wearCosmetics={wearCosmetics}
-        deckCosmetics={deckCosmetics}
-        loadouts={loadouts}
-        highlight={highlight}
-        movesLeft={movesLeft}
-        animating={animating}
-        animated={animated}
-        enemyLabel={enemyLabel}
-        ownLabel={ownLabel}
-        controlExtras={controlExtras}
-        turnClock={turnClock}
-        endTurnLabel={endTurnLabel}
-        matchStatus={matchStatus}
-        matchStatusStays={matchStatusStays}
-        turnNote={turnNote}
-        chipHostRef={setChipHost}
-        boardRail={railTop ? undefined : boardRail}
-        transportBelow={transportBelow}
-        heroAside={heroAside}
-        market={replay ? undefined : { legal, onAction: dispatch }}
-        showOfferDraw={showOfferDraw}
-        boardNotices={
-          <>
-            {error != null && error !== "" ? (
-              <p key={error} className="game-error" data-testid="action-error" role="alert">
-                {t(error)}
-              </p>
-            ) : null}
-            {notice !== null && notice.view === shown ? (
-              <p key={notice.text} className="attack-reason" data-testid="attack-reason" role="status">
-                {t(notice.text)}
-              </p>
-            ) : null}
-            {boardNotice}
-            {lethalShown ? (
-              <p className="lethal-hint" data-testid={testid.lethalHint} role="status">
-                {t("You have lethal")}
-              </p>
-            ) : null}
-            {/* `view` is newest for this notice: it changes no board position, and its actions use
-                the same held-back legal list as every other board control. `answerable` is that
-                same caught-up check, so the answers render only once the board shows their view. */}
-            <DrawOfferNotice
-              view={view}
-              legal={legal}
-              answerable={shown === view}
-              animating={animating.get(animTestid.drawToast)}
-              onAction={dispatch}
-            />
-          </>
-        }
-        sandDisabled={interaction.stage !== "idle"}
-        draining={inFlight !== null}
-        onClick={handleClick}
-        onControl={handleControl}
-        emotes={heroEmotes}
-        portraits={portraits}
-        entranceMs={opening?.totalMs}
-      />
+      <LogStepsContext.Provider value={logged}>
+        <Board
+          view={boardView}
+          wearCosmetics={wearCosmetics}
+          deckCosmetics={deckCosmetics}
+          loadouts={loadouts}
+          highlight={highlight}
+          movesLeft={movesLeft}
+          animating={animating}
+          animated={animated}
+          enemyLabel={enemyLabel}
+          ownLabel={ownLabel}
+          controlExtras={controlExtras}
+          turnClock={turnClock}
+          endTurnLabel={endTurnLabel}
+          matchStatus={matchStatus}
+          matchStatusStays={matchStatusStays}
+          turnNote={turnNote}
+          chipHostRef={setChipHost}
+          boardRail={railTop ? undefined : boardRail}
+          transportBelow={transportBelow}
+          heroAside={heroAside}
+          market={replay ? undefined : { legal, onAction: dispatch }}
+          showOfferDraw={showOfferDraw}
+          boardNotices={
+            <>
+              {error != null && error !== "" ? (
+                <p key={error} className="game-error" data-testid="action-error" role="alert">
+                  {t(error)}
+                </p>
+              ) : null}
+              {notice !== null && notice.view === shown ? (
+                <p key={notice.text} className="attack-reason" data-testid="attack-reason" role="status">
+                  {t(notice.text)}
+                </p>
+              ) : null}
+              {boardNotice}
+              {lethalShown ? (
+                <p className="lethal-hint" data-testid={testid.lethalHint} role="status">
+                  {t("You have lethal")}
+                </p>
+              ) : null}
+              {/* `view` is newest for this notice: it changes no board position, and its actions use
+                  the same held-back legal list as every other board control. `answerable` is that
+                  same caught-up check, so the answers render only once the board shows their view. */}
+              <DrawOfferNotice
+                view={view}
+                legal={legal}
+                answerable={shown === view}
+                animating={animating.get(animTestid.drawToast)}
+                onAction={dispatch}
+              />
+            </>
+          }
+          sandDisabled={interaction.stage !== "idle"}
+          draining={inFlight !== null}
+          onClick={handleClick}
+          onControl={handleControl}
+          emotes={heroEmotes}
+          portraits={portraits}
+          entranceMs={opening?.totalMs}
+        />
+      </LogStepsContext.Provider>
       {/* R502: the effects read the newest view for a number no event carries, and the showcase holds a
           cast on draw up as the runner reaches it. */}
       {silent ? null : <FxLayer queue={runner} view={shown} latest={view} paused={hitStop} execute={execute} />}
@@ -1367,6 +1386,7 @@ export default function Game({
             onOpenResult={onOpenResult}
             openResultTestId={openResultTestId}
             arrived={sawLive && !silent}
+            face={emotes?.portraitOf(shown.viewer) ?? portraits?.[shown.viewer] ?? DEFAULT_PORTRAIT}
             chipHost={chipHost}
           />
         </WearerProvider>

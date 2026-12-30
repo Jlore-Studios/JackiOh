@@ -739,16 +739,16 @@ function Card(props: CardProps): ReactElement {
         </BadgeBubble>
       )}
 
-      {/* §3.2: the cards beneath a Stack pile are face-down and out of play. The view gives their
-          number only, so the pile shows a depth badge and no second card; a press opens the pile
-          as a wheel, the top with its face and every buried card as a back. */}
-      {buried > 0 && <PileDepth buried={buried} top={face} className="buried-badge" />}
+      {/* §3.2: the cards beneath a Stack pile are out of play, so the board shows a depth badge and no
+          second card; a press opens the pile as a wheel, each card beneath as the view lists it (R10178000). */}
+      {buried > 0 && <PileDepth buried={buried} beneath={unit?.beneath} top={face} className="buried-badge" />}
 
       {/* R384, R510: the card's Activate abilities, which the view lists on its controller's own
           view of a card acting on the field (ActivateControl.tsx). Nothing when it lists none.
           #2932: on a phone's field they stand in the zone's corner instead (FieldBadges, below). */}
       {offFace ? null : <ActivateControls card={unit ?? card} highlight={props.highlight} animating={props.animating} onClick={props.onClick} />}
 
+      {onField ? info.badge?.(card) : null}
       <PopLayer pops={props.pops} />
       {targetOutcome !== undefined && testId !== undefined && (
         <AttackTargetPreview outcome={targetOutcome} target={testId} />

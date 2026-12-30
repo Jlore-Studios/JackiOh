@@ -550,7 +550,7 @@ pub fn choose_craft(args: ChooseCraftArgs) -> Effect {
     Effect::new("chooseCraft", move |ctx| {
         let cost = match args.mode.and_then(crate::wire::CraftMode::frame) {
             Some(frame) => crate::subsystems::craft::frame_cost(frame),
-            None => args.cost.clamp(0, crate::config::CRAFT_MAX_COST),
+            None => args.cost.clamp(0, crate::subsystems::craft::most_cost()),
         };
         let offer = crate::subsystems::craft::roll_offer(&mut *ctx.sink.rng, args.mode, cost);
         let recipes =

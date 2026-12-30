@@ -2,7 +2,7 @@
 //! game's engine, whose piles, prices and mana it has none of.
 
 use jackioh_engine::catalog::identity_of;
-use jackioh_engine::wire::{CardType, GameEvent};
+use jackioh_engine::wire::{CardType, CounterKind, GameEvent, Row};
 
 use crate::face::fused::DORMANT_STARSHIP_ID;
 use crate::face::types::Span;
@@ -125,9 +125,94 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 ],
             )
         }
+        GameEvent::Buffed {
+            instance_id,
+            attack,
+            health,
+        } => match changed(*attack, *health) {
+            None => return lines::describe(names, event, aims),
+            Some(english) => {
+                let target = capitalised(w, &names.instance(instance_id, Some("a card")));
+                let amount = |n: i32| if n < 0 { -n } else { n };
+                let mut parts = vec![("target", Part::from(target))];
+                if *attack != 0 {
+                    parts.push(("attack", amount(*attack).into()));
+                }
+                if *health != 0 {
+                    parts.push(("health", amount(*health).into()));
+                }
+                s(english, parts)
+            }
+        },
+        GameEvent::CounterChanged {
+            counter: CounterKind::Burn,
+            value: ..=0,
+            ..
+        } => return None,
+        GameEvent::CounterChanged {
+            instance_id,
+            counter: CounterKind::Burn,
+            value,
+            ..
+        } => {
+            let target = capitalised(w, &names.instance(instance_id, Some("a card")));
+            s(
+                "{target} takes {value} more damage after its side's next attack",
+                vec![("target", target.into()), ("value", (*value).into())],
+            )
+        }
+        GameEvent::Locked { player, row, lane } => {
+            let whose = capitalised(w, &names.whose(*player));
+            let parts = vec![("whose", whose.into()), ("lane", (*lane).into())];
+            match row {
+                Row::Units => s("{whose} lane {lane} is closed for the rest of the fight", parts),
+                Row::Backrow => s(
+                    "{whose} backrow slot {lane} is closed for the rest of the fight",
+                    parts,
+                ),
+            }
+        }
+        GameEvent::Held {
+            instance_id,
+            def_id,
+            holder_id,
+            ..
+        } => capitalised_spans(
+            w,
+            s(
+                "{card} is in {holder} now",
+                vec![
+                    ("card", names.card(instance_id, def_id).into()),
+                    ("holder", names.instance(holder_id, None).into()),
+                ],
+            ),
+        ),
+        GameEvent::TrapFired {
+            def_id, controller, ..
+        } if names.type_of(def_id) == Some(CardType::FieldTrap) => s(
+            "{whose} Field Trap {card} fired",
+            vec![
+                ("whose", capitalised(w, &names.whose(*controller)).into()),
+                ("card", names.def(def_id).into()),
+            ],
+        ),
         _ => return lines::describe(names, event, aims),
     };
     Some(line)
+}
+
+/// How a change of a Unit's stats is told, `None` where the card game's own words do: one that adds to both.
+fn changed(attack: i32, health: i32) -> Option<&'static str> {
+    Some(match (attack.signum(), health.signum()) {
+        (-1, -1) => "{target} lost {attack} Attack and {health} Health",
+        (-1, 0) => "{target} lost {attack} Attack",
+        (0, -1) => "{target} lost {health} Health",
+        (1, 0) => "{target} gained {attack} Attack",
+        (0, 1) => "{target} gained {health} Health",
+        (-1, 1) => "{target} lost {attack} Attack and gained {health} Health",
+        (1, -1) => "{target} gained {attack} Attack and lost {health} Health",
+        _ => return None,
+    })
 }
 
 fn off_combat(event: &GameEvent) -> GameEvent {

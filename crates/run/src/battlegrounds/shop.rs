@@ -7,14 +7,13 @@ use super::content::{
 };
 use super::grow::held_at;
 use super::rules::{
-    Place, Source, Stream, Table, aims_at_the_shop, backrow_full, backrow_radiant, card_mut, card_of,
-    fielded_of, gain_keyword, is_flexible, keywords_of, place_of, standing, targets_of, traded_for,
-    tribes_of,
+    Place, Source, Stream, Table, aim_of, backrow_full, backrow_radiant, card_mut, card_of, fielded_of,
+    gain_keyword, is_flexible, keywords_of, place_of, standing, targets_of, traded_for, tribes_of,
 };
-use super::{BgCard, BgFind, BgFindTo, BgSeat, BgSeen, BgShop, BgWorn};
+use super::{BgCard, BgFind, BgFindTo, BgSeat, BgSeen, BgShop, BgState, BgWorn};
 use crate::config::{
-    BG_BACKROW_SLOTS, BG_BACKROW_UNITS, BG_FIND_OPTIONS, BG_HAND_MAX, BG_RADIANT_FACTOR, BG_REFRESH_PRICE,
-    BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
+    BG_BACKROW_SLOTS, BG_BACKROW_UNITS, BG_FIND_OPTIONS, BG_HAND_MAX, BG_POOL_COPIES, BG_RADIANT_FACTOR,
+    BG_REFRESH_PRICE, BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
 };
 
 /// What everything `own` has changes: `lasting`, then its backrow's from the left.
@@ -271,6 +270,64 @@ fn slot_of(lane: i32) -> Option<Place> {
         ..place
     };
     Place::numbered(lane).filter(|place| !place.behind).map(behind)
+}
+
+/// What a player is told of the kind of Unit an aimed card wants, when it is not any.
+pub(super) struct Wanted {
+    pub(super) pick: String,
+    pub(super) none: String,
+}
+
+/// R10354000: read off the rule's own filter.
+pub(super) fn wanted_of(filter: &BgFilter) -> Option<Wanted> {
+    let (pick, none) = match *filter {
+        BgFilter { cry: true, .. } => (
+            "Pick one of your Units with a Cry.".into(),
+            "You have no Unit with a Cry.".into(),
+        ),
+        BgFilter { text: true, .. } => (
+            "Pick one of your Units that has text.".into(),
+            "You have no Unit that has text.".into(),
+        ),
+        BgFilter { tribal: true, .. } => (
+            "Pick one of your Units that has a tribe.".into(),
+            "You have no Unit that has a tribe.".into(),
+        ),
+        BgFilter { in_shop: true, .. } => (
+            "Pick one of your Units of the tier of a Unit in the shop, or higher.".into(),
+            "You have no Unit of the tier of a Unit in the shop, or higher.".into(),
+        ),
+        BgFilter {
+            tribe: Some(tribe),
+            right: Some(right),
+            ..
+        } => (
+            format!("Pick one of your {tribe:?} Units with a {right:?} Unit to its right."),
+            format!("You have no {tribe:?} Unit with a {right:?} Unit to its right."),
+        ),
+        BgFilter {
+            tribe: Some(tribe), ..
+        } => (
+            format!("Pick one of your {tribe:?} Units."),
+            format!("You have no {tribe:?} Unit."),
+        ),
+        BgFilter {
+            tier_max: Some(tier),
+            plain: true,
+            ..
+        } => (
+            format!("Pick one of your Units of Tier {tier} or lower that isn't Radiant."),
+            format!("You have no Unit of Tier {tier} or lower that isn't Radiant."),
+        ),
+        BgFilter {
+            tier_max: Some(tier), ..
+        } => (
+            format!("Pick one of your Units of Tier {tier} or lower."),
+            format!("You have no Unit of Tier {tier} or lower."),
+        ),
+        _ => return None,
+    };
+    Some(Wanted { pick, none })
 }
 
 fn poor(price: i32) -> String {
@@ -654,18 +711,24 @@ impl Table<'_> {
         on: BgTrigger,
         target: Option<u32>,
     ) -> Result<Option<u32>, String> {
-        let Some(targets) = targets_of(self.content, self.seat(seat), source, on) else {
+        let own = self.seat(seat);
+        let aim = aim_of(self.content, own, source, on).zip(targets_of(self.content, own, source, on));
+        let Some(((filter, in_shop), targets)) = aim else {
             return Ok(None);
         };
+        let wanted = wanted_of(filter);
         match target {
             Some(uid) if targets.contains(&uid) => Ok(Some(uid)),
-            Some(_) => Err("That Unit cannot be chosen for this.".into()),
             None if targets.is_empty() && on == BgTrigger::Cry => Ok(None),
-            None if targets.is_empty() && aims_at_the_shop(self.content, self.seat(seat), source, on) => {
-                Err("The shop has no Unit to use this on.".into())
+            _ if targets.is_empty() && in_shop => Err("The shop has no Unit to use this on.".into()),
+            _ if targets.is_empty() => {
+                Err(wanted.map_or_else(|| "You have no Unit to use this on.".into(), |wanted| wanted.none))
             }
-            None if targets.is_empty() => Err("You have no Unit to use this on.".into()),
-            None => Err("Choose a Unit first.".into()),
+            Some(_) => Err(wanted.map_or_else(
+                || "That Unit cannot be chosen for this.".into(),
+                |wanted| wanted.pick,
+            )),
+            None => Err(wanted.map_or_else(|| "Choose a Unit first.".into(), |wanted| wanted.pick)),
         }
     }
 
@@ -1000,6 +1063,41 @@ impl Table<'_> {
         let to = BgFindTo::Shop;
         self.seat_mut(seat).finds.push(BgFind { options, to });
     }
+}
+
+/// BG3 (R9249001): why the pool is not whole, `None` when it is. Every copy of every Unit is in the
+/// pool or in a card a seat holds, and no more; the walks assert this after every step, and the sim
+/// checks it at each game's end.
+pub fn bg_pool_fault(state: &BgState, content: &BgContent) -> Option<String> {
+    let mut found = state.pool.clone();
+    for card in state.seats.iter().flat_map(BgSeat::cards) {
+        let worn = card.worn.iter().map(|worn| (&worn.id, worn.copies));
+        for (id, held) in std::iter::once((&card.id, card.copies)).chain(worn) {
+            if held < 0 {
+                return Some(format!("{id} holds {held} copies"));
+            }
+            match found.get_mut(id) {
+                Some(copies) => *copies += held,
+                None if held == 0 => {}
+                None => return Some(format!("{id} holds copies of no pool")),
+            }
+        }
+    }
+    for (id, copies) in found {
+        let tier = content.units[&id].tier;
+        if copies != BG_POOL_COPIES[tier as usize - 1] {
+            return Some(format!(
+                "copies of {id} in round {}: {copies} of {}",
+                state.round,
+                BG_POOL_COPIES[tier as usize - 1]
+            ));
+        }
+    }
+    state
+        .pool
+        .iter()
+        .find(|(_, left)| **left < 0)
+        .map(|(id, left)| format!("pool of {id} holds {left} in round {}", state.round))
 }
 
 /// Why `own` cannot use its hero power on `round`, its target apart.

@@ -1174,10 +1174,17 @@ pub(super) fn rules_of<'a>(content: &'a BgContent, own: &BgSeat, source: &Source
     .unwrap_or_default()
 }
 
-/// Whether what `source` aims at for `on` stands in the shop.
-pub(super) fn aims_at_the_shop(content: &BgContent, own: &BgSeat, source: &Source, on: BgTrigger) -> bool {
-    let mut rules = rules_of(content, own, source).iter();
-    rules.any(|rule| rule.on == on && rule.in_shop)
+/// Which Units the rules of `source` for `on` are aimed at, and whether those are the shop's; `None` when none is aimed.
+pub(super) fn aim_of<'c>(
+    content: &'c BgContent,
+    own: &BgSeat,
+    source: &Source,
+    on: BgTrigger,
+) -> Option<(&'c BgFilter, bool)> {
+    rules_of(content, own, source)
+        .iter()
+        .filter(|rule| rule.on == on)
+        .find_map(|rule| Some((rule.target.as_ref()?, rule.in_shop)))
 }
 
 /// The Units the rules of `source` for `on` may be aimed at, never itself; `None` when none of them is aimed. They
@@ -1188,10 +1195,7 @@ pub(super) fn targets_of(
     source: &Source,
     on: BgTrigger,
 ) -> Option<Vec<u32>> {
-    let (filter, in_shop) = rules_of(content, own, source)
-        .iter()
-        .filter(|rule| rule.on == on)
-        .find_map(|rule| Some((rule.target.as_ref()?, rule.in_shop)))?;
+    let (filter, in_shop) = aim_of(content, own, source, on)?;
     let shown = own.shop.units.iter().filter(|card| card.kept.is_none());
     let (board, shop) = if in_shop {
         (None, Some(shown))

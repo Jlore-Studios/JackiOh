@@ -303,7 +303,7 @@ mod the_retention_purge {
         assert_eq!(
             tx.lobbies_get("LOBBCC").await.expect("lobbies.get"),
             None,
-            "an expired started lobby is gone, as creation's reap already deletes"
+            "an expired started lobby is gone with the sweep"
         );
         tx.commit().await.expect("commit");
     }

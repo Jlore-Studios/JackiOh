@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #139 Consumable Subscription (R5865100, R62, R127, R169, R458).
+//! SPEC §8.16 VG #139 Consumable Subscription (R5865100, R62, R127, R169, R458, R767000).
 //! One now, then C+ #52's `for_rest_of_game`; the face rides the closure (R127).
 
 use jackioh_engine::effects::{add_random_from_catalog, for_rest_of_game};

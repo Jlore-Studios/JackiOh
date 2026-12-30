@@ -1,4 +1,4 @@
-//! #31 KY's Math Equation (SPEC §8.2 row 31, R429).
+//! #31 KY's Math Equation (SPEC §8.2 row 31, R429, R10343000).
 //! The Fib index is its plays, this one included, + 1, counted on the instance at §10.5 step 4; casts
 //! too (R70), countered plays never, riding every zone (R78). R67: its cost never changes the damage.
 //! R25 clamps the index at 11. R280: the preview is the Cry's `damage_for` (§10.8). The return is an
@@ -21,7 +21,8 @@ struct FibOffset {
 const FIB_OFFSET: FibOffset = FibOffset { base: 1, radiant: 3 };
 
 const RETURN_COST_STEP: i32 = 1;
-const RETURN_COST_CAP: i32 = 4;
+/// R10343000; an older version's fold stops at its own (`standard_cost_cap`).
+const RETURN_COST_CAP: i32 = 5;
 
 /// R280: the preview's label, a substring of each face's catalog text.
 #[derive(Clone)]
@@ -91,10 +92,10 @@ fn return_to_hand(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     if !was_played_this_turn(ctx.state, self_.owner, &self_) {
         return vec![];
     }
-    // Earlier climb plus the step, never above (4) (R429, R766).
+    // Earlier climb plus the step, never above (5) (R429, R766, R10343000).
     let carried = return_price_of(&self_);
     let raise = RETURN_COST_STEP
-        .min(RETURN_COST_CAP - own_cost(ctx.state, &self_, carried))
+        .min(standard_cost_cap(RETURN_COST_CAP) - own_cost(ctx.state, &self_, carried))
         .max(0);
     // R78: the price rides the instance until a graveyard takes it off (R766); a full hand burns it back
     // (§2.4, R4). `returnPrice` is the climb the next return gives back.
@@ -180,7 +181,8 @@ mod tests {
     }
 
     fn board(options: BoardOptions) -> Scenario {
-        let mut p2 = json!({ "field": ["15"], "library": ["15", "15", "15", "15"] });
+        let library: Vec<&str> = vec!["15"; 6];
+        let mut p2 = json!({ "field": ["15"], "library": library });
         if let Some(health) = options.health {
             p2["health"] = json!(health);
         }
@@ -189,7 +191,7 @@ mod tests {
             "p1": {
                 "hand": [{ "def": "31", "radiant": options.radiant, "costMod": options.cost_mod.unwrap_or(0) }],
                 "field": ["15"],
-                "library": ["15", "15", "15", "15"],
+                "library": library,
                 "mana": 10,
             },
             "p2": p2,
@@ -337,15 +339,16 @@ mod tests {
         }
 
         #[test]
-        fn r429_r766_the_return_never_lifts_its_cost_above_4_from_3_it_reaches_4_and_at_4_it_adds_nothing() {
+        fn r429_r766_r10343000_the_return_never_lifts_its_cost_above_5_from_4_it_reaches_5_and_at_5_it_adds_nothing() {
             crate::register_all();
             let mut s = board(BoardOptions::default());
             let equation = s.card("31").clone();
             climb_once(&mut s, &equation);
             assert_eq!(climb_once(&mut s, &equation), (2, 3));
             assert_eq!(climb_once(&mut s, &equation), (3, 4));
-            assert_eq!(climb_once(&mut s, &equation), (4, 4));
-            assert_eq!(return_price_of(s.card(&equation)), 3);
+            assert_eq!(climb_once(&mut s, &equation), (4, 5));
+            assert_eq!(climb_once(&mut s, &equation), (5, 5));
+            assert_eq!(return_price_of(s.card(&equation)), 4);
         }
 
         #[test]
@@ -382,17 +385,17 @@ mod tests {
         }
 
         #[test]
-        fn r429_r766_the_climb_survives_its_own_return_it_comes_back_at_2_then_3_then_4_and_stays_at_4() {
+        fn r429_r766_the_climb_survives_its_own_return_it_comes_back_at_2_then_3_then_4_then_5_and_stays_at_5() {
             crate::register_all();
             let mut s = board(BoardOptions::default());
             let equation = s.card("31").clone();
 
-            let climb: Vec<(i32, i32)> = (0..4).map(|_| climb_once(&mut s, &equation)).collect();
+            let climb: Vec<(i32, i32)> = (0..5).map(|_| climb_once(&mut s, &equation)).collect();
 
-            assert_eq!(climb, vec![(1, 2), (2, 3), (3, 4), (4, 4)]);
-            assert_eq!(s.card(&equation).cost_mod, 3);
-            // R67: the damage climbs by its plays, not its cost: 1 + 2 + 3 + 5.
-            s.expect_health(P2, 30 - 11);
+            assert_eq!(climb, vec![(1, 2), (2, 3), (3, 4), (4, 5), (5, 5)]);
+            assert_eq!(s.card(&equation).cost_mod, 4);
+            // R67: the damage climbs by its plays, not its cost: 1 + 2 + 3 + 5 + 8.
+            s.expect_health(P2, 30 - 19);
         }
 
         #[test]
@@ -472,14 +475,14 @@ mod tests {
         }
 
         #[test]
-        fn r429_r766_r77_a_fused_equation_printed_at_3_comes_back_at_4_and_stays_at_4() {
+        fn r429_r766_r77_a_fused_equation_printed_at_3_comes_back_at_4_then_5_and_stays_at_5() {
             crate::register_all();
-            // R77: fused with a #5 it prints at min(1 + 2, 4) = (3); the return climbs from there.
+            // R77: fused with a #5 it prints at min(1 + 2, 5) = (3); the return climbs from there.
             let library: Vec<&str> = vec!["15"; 12];
             let mut s = scenario(json!({
                 "seed": "ky-math-fused",
                 "p1": { "hand": ["31", "5"], "field": ["15"], "library": library, "mana": 10 },
-                "p2": { "field": ["15"], "library": ["15", "15", "15", "15"] },
+                "p2": { "field": ["15"], "library": library },
             }));
             let ingredients = s.hand(P1);
             let fused = {
@@ -500,10 +503,12 @@ mod tests {
 
             let first = climb_once(&mut s, &fused);
             let second = climb_once(&mut s, &fused);
+            let third = climb_once(&mut s, &fused);
 
             assert_eq!(first.1, 4);
-            assert_eq!(second, (4, 4));
-            assert_eq!(s.card(&fused).cost_mod, 1);
+            assert_eq!(second, (4, 5));
+            assert_eq!(third, (5, 5));
+            assert_eq!(s.card(&fused).cost_mod, 2);
         }
 
         #[test]
@@ -620,19 +625,20 @@ mod tests {
         }
 
         #[test]
-        fn r429_r766_radiant_the_climb_is_the_same_2_then_3_then_4_and_it_stays_at_4() {
+        fn r429_r766_radiant_the_climb_is_the_same_2_then_3_then_4_then_5_and_it_stays_at_5() {
             crate::register_all();
             let mut s = board(BoardOptions {
                 radiant: true,
+                health: Some(200),
                 ..BoardOptions::default()
             });
             let equation = s.card("31").clone();
 
-            let climb: Vec<(i32, i32)> = (0..4).map(|_| climb_once(&mut s, &equation)).collect();
+            let climb: Vec<(i32, i32)> = (0..5).map(|_| climb_once(&mut s, &equation)).collect();
 
-            assert_eq!(climb, vec![(1, 2), (2, 3), (3, 4), (4, 4)]);
+            assert_eq!(climb, vec![(1, 2), (2, 3), (3, 4), (4, 5), (5, 5)]);
             assert!(s.card(&equation).radiant);
-            s.expect_health(P2, 30 - 29);
+            s.expect_health(P2, 200 - 50);
         }
 
         #[test]
