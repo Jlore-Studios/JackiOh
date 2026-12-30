@@ -68602,41 +68602,6 @@
       {
         "approver": {
           "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-8",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-21T19:20:21Z",
-        "every": 5,
-        "findings": 0,
-        "head": "7a3d7d2c2914cf1d26682ff8d4c364e7db562b49",
-        "issue": 8674,
-        "merged_at": "2026-12-21T18:20:58Z",
-        "n": 1360,
-        "pr": 8687,
-        "queued_at": "2026-12-21T18:20:58Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50878124064",
-        "sha": "7f302a7210ef20db6b4e4e7f9f58786cf65ad1ab",
-        "started_at": "2026-12-21T19:14:24Z",
-        "status": "done",
-        "title": "Patch: the Minion summoners share one roll helper",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
           "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
@@ -72120,7 +72085,9 @@
           "provider": "muse-2"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-30T14:04:27Z",
         "every": 5,
+        "findings": 0,
         "head": "5300339bcaf77cab05dc558ff6e33696d3065061",
         "issue": 10335,
         "last_why": "interrupted: `claude-6` stops before it starts: 5-hour usage is 72%, at or over its 70% cap; it resets at 2026-12-30T14:00:00Z",
@@ -72134,12 +72101,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:2424f62f-1798639161",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52765125597",
         "sha": "02ce68b3ec99092484aa396a3c1dfb1ac2fc1810",
         "started_at": "2026-12-30T13:59:53Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Battlegrounds walks force every hero and augment to be picked",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1862
