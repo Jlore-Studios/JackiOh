@@ -246,6 +246,7 @@ const counted = (english: string): string =>
   english
     .replace(/\bbest-of-3\b/gi, "3 2")
     .replace(/\btwo(?=-step\b)/gi, "2")
+    .replace(/\bIteration Two\b/g, "Iteration 2")
     .replace(/\b(?:an?|last) (?=(?:minute|hour)\b)/g, "1 ");
 
 /** The lines whose digits differ from the English, each with its reason. */
@@ -370,7 +371,13 @@ function cardLines(def: CardDef): CardLine[] {
 const CARD_LINES: readonly CardLine[] = DEFS.flatMap(cardLines);
 
 /** The cards that say a row's word another way, each with its reason: the row's English, then the card's id. */
-const CARD_EXCEPT: Readonly<Record<string, Readonly<Record<string, string>>>> = {};
+const CARD_EXCEPT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "\\bexiled?\\b": { "classic-010": "the card is named Exile, so its verb is taken out of the Korean as the name" },
+  "\\bgold\\b": { "vainglorious-148": "gold dug from a mine, not the currency" },
+};
+
+/** The rows only a card asks for: a cost that is set is said after the card, or it reads as a search for that cost. */
+const CARD_ROWS: readonly Row[] = [{ english: /\bwhich costs? \(0\)/, says: /비용은 \(0\)/, never: /비용이 \(0\)인/ }];
 
 const cardRowsWrong = (rows: readonly Row[], lines: readonly CardLine[]): string[] =>
   rows
@@ -382,15 +389,25 @@ const cardRowsWrong = (rows: readonly Row[], lines: readonly CardLine[]): string
     );
 
 /** The cards whose digits differ from the English, each with its reason. */
-const CARD_NUMBERS: Readonly<Record<string, string>> = {};
+const CARD_NUMBERS: Readonly<Record<string, string>> = {
+  "stinkyscapeplus-086": "\"a Plague Counter\" and \"a stat point\" are counted: 1",
+  "stinkyscapeplus-087": "\"each Plague Counter\" is \"1개마다\"",
+  "stinkyscapeplus-163": "\"each mana\" is \"마나 1마다\"",
+  "stinkyscapeplusplus-042": "\"one year\" is \"1년\"",
+  "vainglorious-117": "\"per Spell Damage\" is \"1마다\"",
+  "vainglorious-190": "\"a max mana\" is \"1개\"",
+};
+
+/** A line's digits, those of a counted noun's two forms with them: "{cards|(1) Cost Unit|(1) Cost Units}" says 1. */
+const cardDigits = (text: string): string => digits(text.replace(/\{\w+\|([^{}]*)\}/g, "$1")).join();
 
 const cardNumbersWrong = (lines: readonly CardLine[]): string[] =>
   lines
-    .filter(({ english, korean }) => digits(english).join() !== digits(korean).join())
+    .filter(({ english, korean }) => cardDigits(english) !== cardDigits(korean))
     .map(({ id, english, korean }) => `${id}: ${english} => ${korean}`);
 
 /** The interface's words that are also a card's name and mean something else there, each with its reason. */
-const NOT_THE_CARD: Readonly<Record<string, string>> = {};
+const NOT_THE_CARD: Readonly<Record<string, string>> = { Exile: "the zone exiled cards lie in" };
 
 describe("#9610 Korean cards", () => {
   it("#9610 a Korean card uses the glossary's word for each term", () => {
@@ -401,7 +418,7 @@ describe("#9610 Korean cards", () => {
   });
 
   it("#9610 a Korean card keeps each number and qualifier", () => {
-    expect(cardRowsWrong(QUALIFIERS, CARD_LINES)).toEqual([]);
+    expect(cardRowsWrong([...QUALIFIERS, ...CARD_ROWS], CARD_LINES)).toEqual([]);
     expect(cardNumbersWrong(CARD_LINES.filter(({ id }) => CARD_NUMBERS[id] === undefined))).toEqual([]);
     expect(CARD_LINES.filter(({ korean }) => ONE_PARTICLE.test(korean))).toEqual([]);
   });
@@ -425,6 +442,9 @@ describe("#9610 Korean cards", () => {
     expect(cardRowsWrong(QUALIFIERS, line(english, "적 유닛 하나에게 피해를 3 줍니다."))).toHaveLength(1);
     expect(cardRowsWrong(QUALIFIERS, line(english, "무작위 유닛 하나에게 피해를 3 줍니다."))).toHaveLength(1);
     expect(cardRowsWrong(TERMS, line(english, "무작위 적 하수인 하나에게 피해를 3 줍니다."))).toHaveLength(1);
+    const free = "Add a random card to your hand, which costs (0).";
+    expect(cardRowsWrong(CARD_ROWS, line(free, "비용이 (0)인 무작위 카드 한 장을 내 손패에 넣습니다."))).toHaveLength(1);
+    expect(cardRowsWrong(CARD_ROWS, line(free, "무작위 카드 한 장을 내 손패에 넣습니다. 비용은 (0)입니다."))).toEqual([]);
     const right = line(english, "무작위 적 유닛 하나에게 피해를 3 줍니다.");
     expect([...cardNumbersWrong(right), ...cardRowsWrong([...TERMS, ...QUALIFIERS], right)]).toEqual([]);
   });

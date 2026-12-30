@@ -23,6 +23,7 @@ const ENGLISH = "Your browser is too old for JackiOh. Update it, or try another 
 const CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
 const SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
 const INDONESIAN = "Perambanmu terlalu lawas untuk JackiOh. Perbarui, atau coba peramban lain.";
+const KOREAN = "브라우저가 너무 오래되어 JackiOh를 실행할 수 없어요. 업데이트하거나 다른 브라우저를 써 보세요.";
 
 /** What the browser under the script has: all of it, or one thing missing. */
 type Browser = { lookbehind?: boolean; findLast?: boolean; modules?: boolean; language?: string; languages?: string[] };
@@ -182,7 +183,7 @@ describe("public/old-browser.js (#9591)", () => {
     }
   });
 
-  it("R9591000 says it in Spanish or Indonesian for a browser, a saved choice and a page in it", async () => {
+  it("R9591000 says it in Spanish, Indonesian or Korean for a browser, a saved choice and a page in it", async () => {
     const cases: [name: string, page: string, saved: string | null, language: string, languages: string[] | undefined, expected: string, lang: string][] = [
       ["a Spanish page", "es", null, "en-US", undefined, SPANISH, "es"],
       ["a saved choice of Spanish", "en", "es", "en-US", undefined, SPANISH, "es"],
@@ -195,6 +196,9 @@ describe("public/old-browser.js (#9591)", () => {
       ["a saved choice of Indonesian", "en", "id", "en-US", undefined, INDONESIAN, "id"],
       ["an Indonesian browser", "en", null, "id-ID", undefined, INDONESIAN, "id"],
       ["an Indonesian browser with the older tag", "en", null, "in-ID", undefined, INDONESIAN, "id"],
+      ["a Korean page", "ko", null, "en-US", undefined, KOREAN, "ko"],
+      ["a saved choice of Korean", "en", "ko", "en-US", undefined, KOREAN, "ko"],
+      ["a Korean browser", "en", null, "ko-KR", undefined, KOREAN, "ko"],
     ];
     for (const [name, page, saved, language, languages, expected, lang] of cases) {
       document.documentElement.setAttribute("lang", page);
