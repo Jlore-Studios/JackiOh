@@ -11380,7 +11380,7 @@
       "started_at": "2026-12-30T15:21:51Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "claude",
