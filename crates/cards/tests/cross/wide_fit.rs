@@ -27,7 +27,6 @@ const FILLER: &str = "core-005"; // Stockpile: a Spell
 /// The wide cards this file was written for: each face of each must be found, so the list is never empty.
 const KNOWN_WIDE: [&str; 2] = ["vainglorious-071", "meditative-097-7"];
 
-/// One face of a card that prints Wide.
 struct Wide {
     id: String,
     radiant: bool,
@@ -54,7 +53,6 @@ fn wide_faces() -> Vec<Wide> {
         for (radiant, face, printed) in [(false, &card.base, &def.base), (true, &card.radiant, &def.radiant)]
         {
             let flags = face.flags();
-            // R10308000: the script flag is kept for games from before the keyword; no card of today sets it.
             assert_eq!(flags.stands_wide, None, "{id}: a wide card prints Wide");
             if printed.keywords.contains(&Keyword::Wide) {
                 found.push(Wide { id: id.clone(), radiant, tribute: flags.tribute.unwrap_or(0) });
@@ -130,7 +128,6 @@ fn span(giga: bool, lane: i32) -> Vec<i32> {
     if giga { (1..=row_size(Row::Units)).collect() } else { (lane..lane + 3).collect() }
 }
 
-/// The zones of `player`'s side the face fills from `lane`.
 fn filled(giga: bool, lane: i32, player: PlayerId) -> Vec<ZoneSlot> {
     let rows: &[Row] = if giga { &[Row::Units, Row::Backrow] } else { &[Row::Units] };
     rows.iter()

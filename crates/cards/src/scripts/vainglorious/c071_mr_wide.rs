@@ -1,7 +1,5 @@
 //! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944, R5865946, R7619009, R8389009, R9699000, R9699001, R9762000, R10308000, R10308001). Its text is the keyword Wide,
-//! the engine's (`giga.rs`): it stands in three neighboring front-row zones, played only where three are open, an
-//! attack at any of them is at it, and never defends. GIGA, it fills its whole side. Set face-down in the backrow it
-//! is one card in one zone.
+//! the engine's (`giga.rs`). Set face-down in the backrow it is one card in one zone.
 
 use jackioh_engine::prelude::*;
 
@@ -16,7 +14,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R10308000, R767000: Mr. Wide before the keyword, whose script stood him in three zones.
+/// R767000: before the keyword.
 pub fn script_before_10308() -> CardScripts {
     CardScripts {
         base: wide_by_script(None),
@@ -66,7 +64,6 @@ mod tests {
         s.play(wide.as_str(), json!({ "zone": 2 }));
         let card = s.card(wide.as_str()).clone();
         assert_eq!(jackioh_engine::giga::lanes_of(&card), vec![2, 3, 4]);
-        // R10308001: Wide alone bars the Defense Position; Can't Defend is never added.
         assert_eq!(s.stats(wide.as_str()).keywords, vec![Keyword::Wide]);
         s.end_turn().end_turn();
         s.expect_refused_with(|s| s.switch_position(wide.as_str()), "cannot be in Defense Position");

@@ -143,8 +143,7 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("sweepAdjacent", OWN),
     ("attacksOnlyAcross", OWN),
     ("immuneToToxic", OWN),
-    // R3550001, R5865213, R5865214, R5865218: Vainglorious #66, #67 and #72's (`standsWide`: only scripts kept
-    // for games before the keyword Wide, R10308000).
+    // R3550001, R5865213, R5865214, R5865218: Vainglorious #66, #67 and #72's.
     ("attacksPerTurn", OWN),
     ("delaysAttackDamage", OWN),
     ("chainsAttackDamage", OWN),

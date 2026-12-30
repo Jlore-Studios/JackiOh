@@ -80,7 +80,7 @@ pub(crate) mod disciples;
 /// R767000: the Disciple scripts before issue #9652.
 mod before_9652;
 
-/// R767000: Mr. Wide's and The Great Wall's scripts before issue #10308.
+/// R767000: before #10308.
 mod before_10308;
 
 /// The hidden swaps for Roll Lock: River's cards (R9663014).

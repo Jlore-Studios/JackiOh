@@ -4715,7 +4715,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         WIDE_WALL_KEY,
         crate::scripts::meditative::c097_7_the_great_wall::script_before_9762,
     ),
-    // R10308000, R10308003: #10308.
+    // R10308000: #10308.
     (
         crate::scripts::meditative::c097_7_the_great_wall::ID,
         WIDE_KEYWORD_KEY,
@@ -5140,7 +5140,7 @@ const BEFORE_8854: &str = "v0.9.5k";
 /// R9762002, R767000: issue #9762's fragment, since which The Great Wall stands in three unit zones and Locks none.
 const WIDE_WALL_KEY: &str = "fragment:mr-wide-and-the-great-wall-fill-your-whole-side-when-giga";
 
-/// R10308000, R767000: issue #10308's fragment, since which Mr. Wide and The Great Wall are wide by the keyword Wide.
+/// R10308000: since which wide cards print Wide.
 const WIDE_KEYWORD_KEY: &str = "fragment:wide-a-keyword-that-stretches-a-unit-over-three-unit-zones";
 
 /// R9686000, R767000: issue #9686's fragment. A version before it folds with a played card's rank remembered
@@ -8990,7 +8990,6 @@ mod tests {
         }
     }
 
-    /// R10308000, R10308003: the two #10308 keeps, as the test above reads its row, both wide by script.
     #[test]
     fn r10308000_r767000_games_before_it_fold_both_wide_cards_under_their_kept_scripts() {
         use crate::scripts::{meditative::c097_7_the_great_wall, vainglorious::c071_mr_wide};

@@ -1,7 +1,6 @@
 //! M #97.7 The Great Wall (SPEC §8.8 row 97.7, §3.2, §6.3; R1, R23, R391, R688, R1136000, R1260, R4353001,
-//! R5865215, R9762000, R9762002, R10308000, R10308003). Wide, the engine's (`giga.rs`), stands it in three
-//! neighboring unit zones, played only where three are open once its Tribute is paid, or in its whole side once it is
-//! GIGA, and keeps it out of Defense Position. One script serves both faces.
+//! R5865215, R9762000, R9762002, R10308000, R10308003). Wide, the engine's (`giga.rs`), is its
+//! size and keeps it out of Defense Position. One script serves both faces.
 
 use jackioh_engine::prelude::*;
 
@@ -205,7 +204,6 @@ mod tests {
         s.expect_refused(|s| s.play(VANILLA, json!({})));
     }
 
-    /// R10308003: on either face it stands in Attack Position for good, so nothing makes an enemy attack it first.
     fn never_in_defense_position(radiant: bool) {
         let mut s = setup(radiant, &[VANILLA], trio());
         play_wall(&mut s);
