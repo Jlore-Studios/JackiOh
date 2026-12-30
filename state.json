@@ -43706,9 +43706,13 @@
     "what": "review #10286 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-30T05:25:13Z",
+    "at": "2026-12-30T05:36:31Z",
     "notes": [
-      "delivered plan #10301 on claude-3 (run 52684288279): planned"
+      "delivered build #9616 on claude-7 (run 52679911715): built",
+      "delivered revise #10286 on claude-3 (run 52679693514): built",
+      "started review #10311 on claude-7 (run 52689342946)",
+      "started review #10286 on claude-3 (run 52689484839)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T06:30:00Z; it can start a build or a plan again in 41m; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 57%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T09:00:00Z; it can start a build or a plan again in 3h 11m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10186 behind #10042 (being built now), #10043 (being built now), #10150, #10205, #10229, #10286, #10289 and #10311 (`apps/web/README.md`, `apps/web/src/game/showcase/constants.ts`, `apps/web/src/game/showcase/CardShowcase.tsx` and 5 more), until Wed 01:33 at most; #10304 behind #10042 (being built now), #10043 (being built now), #10150, #10205, #10229, #10286 and #10311 (`apps/web/src/i18n/tr.json`, `docs/i18n.md`, `apps/web/src/i18n/language-data.test.ts` and 3 more), until Wed 01:11 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44426,7 +44430,7 @@
     "52689342946": "2026-12-30T05:46:49Z",
     "52689484839": "2026-12-30T05:47:53Z"
   },
-  "loop_tick": "2026-12-30T05:25:13Z",
+  "loop_tick": "2026-12-30T05:36:31Z",
   "machine_disk": {
     "issue": null,
     "reading": {
