@@ -33920,14 +33920,6 @@
         "reason": "`claude-7` stops mid-call: 5-hour usage is 100%, at or over its 100% cap outside its hours; it resets at 2026-12-30T00:20:00Z",
         "trail": "vainglorious-097-1']='MOUSE'\\nfor i in list(N):\\n if 'Drone Z\\u0131rhl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; python3 - <<'E'\\nimport sys; sys.path.insert(0,'/tmp/tr')\\nfrom lib import *\\nimport random\\nT=json.load(open(R+'crates/cards/languages/tr.json\u2026\n- Bash: {\"command\": \"cd /tmp/tr; date; grep -n -A14 \\\"felinorsvshumans-170\\\" out*.txt | head -40; grep -n \\\"Y\\u0131ld\\u0131z Geminle\\\" out*.txt | head; tail -5 spell.py; grep -n \\\"spell.json\\\" merge.py spell\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-7/claude/projects/-home-runner-work--temp-work-item-9616/8b945b17-19bf-4c5c-9ef4-71181ac2e015/tool-results/b6puwmytf.txt\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; python3 - <<'E'\\nimport json\\nr='/tmp/tr/renamed.json';R=json.load(open(r));R['o kayda']='o anl\\u0131k g\\u00f6r\\u00fcnt\\u00fcye'\\njson.dump(R,o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; python3 - <<'E'\\nimport sys; sys.path.insert(0,'/tmp/tr')\\nfrom lib import *\\nimport re\\nT=json.load(open(R+'crates/cards/languages/tr.json'))[\u2026\n- said: The keyword test and the `tr` tool are both clean now. I'm giving batch 6 the fresh side-by-side read it hasn't had yet.\n- Read: {\"file_path\": \"/tmp/tr/rev0.txt\"}\n- Read: {\"file_path\": \"/tmp/tr/rev1.txt\"}\n- Read: {\"file_path\": \"/tmp/tr/rev2.txt\"}\n- Read: {\"file_path\": \"/tmp/tr/rev3.txt\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; pnpm --dir apps/web exec vitest run src/i18n src/net/old-browser.test.ts src/settings/controls.test.tsx src/static-pages.test.ts > /tmp/tr/web.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; (pnpm --dir apps/web typecheck; pnpm --dir e2e typecheck; pnpm --dir e2e typecheck:component; pnpm exec eslint $(git status --porcelain | awk '\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; date; grep -n \\\"Yarat\\u0131k\\\\|Canavar\\\" apps/web/src/i18n/tr.json | head -20; grep -c \\\"Yarat\\u0131k\\\" crates/cards/languages/tr.json; git sho\u2026\n- Bash: {\"command\": \"F=/home/runner/work/_temp/work/.logins/claude-7/claude/projects/-home-runner-work--temp-work-item-9616/8b945b17-19bf-4c5c-9ef4-71181ac2e015/tool-results/brfw4i0zw.txt; sed -n '20,200p' $\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; python3 - <<'E'\\nimport json,re\\nr='/tmp/tr/renamed.json';R=json.load(open(r))\\nR.update({\\\"Can Ak\\u0131tma\\\":\\\"Can S\\u00f6m\\u00fcr\\u00fcs\\u00f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; grep -n \\\"Savun\\\\b\\\" crates/cards/languages/tr.yaml | head; python3 - <<'E'\\nimport json\\nr='/tmp/tr/renamed.json';R=json.load(open(r));R[\\\"(0)\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616/e2e; sed -n 1,60p support/turkish.ts; ls /home/runner/.cache/Cypress; ls ..//apps/web/src/wasm/pkg | head -3; (time timeout 600 pnpm exec cypres\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; python3 /tmp/tr/merge.py; bash /tmp/tr/t.sh; pnpm --dir apps/web exec vitest run src/i18n > /tmp/tr/w1.log 2>&1; grep -E \\\"Tests|FAIL|Error:\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; grep -n -i \\\"turkish\\\\|T\\u00fcrk\\u00e7e\\\" docs/i18n.md | cut -c1-300; git log -3 --format=%s -- docs/i18n.md; grep -n \\\"What .* taught\\\" -A22 d\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; date; sed -n 511,533p docs/i18n.md | awk -F'|' '{print NR\\\": \\\"$2\\\" | \\\"$11}'; tail -5 /tmp/tr/cy1.log\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; python3 - <<'E'\\nimport sys; sys.path.insert(0,'/tmp/tr')\\nfrom lib import *\\nimport re\\nT=json.load(open(R+'crates/cards/languages/tr.json'))[\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616/e2e; timeout 600 pnpm exec cypress run --component --browser chrome --spec cypress/component/deckbuilder-layout.cy.tsx --expose shots=1 > /tmp/t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; python3 - <<'E'\\np='docs/i18n.md';s=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)\\nr('| Sahada\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; export CARGO_TARGET_DIR=/home/runner/work/JackiOh/JackiOh/target; J=/tmp/tr/jackioh; cargo fmt --check && echo fmt ok; for c in \\\"catalog check\u2026\n- said: Every repository gate is green. Now for the browser runs and their pictures.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; sed -i 's#crates/tools/tests/export_card_text.rs` lists the ones#crates/tools/tests/language_data/mod.rs` lists the ones#' docs/i18n.md; grep -\u2026\n- said: The languages spec passes 27 of 27. The deck builder run only failed because both runs used the same port, so I'm rerunning it alone while I look at the pictures.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616/e2e; cp -r artifacts/component/screenshots/languages.cy.tsx /tmp/tr/shots1; timeout 600 pnpm exec cypress run --component --browser chrome --spe\u2026\n- Bash: {\"command\": \"sleep 2; cd /tmp/tr/shots1/languages; python3 -c \\\"\\nfrom PIL import Image;import glob\\nfor f in glob.glob('tr-*'): print(f,Image.open(f).size)\\\" || file tr-*\"}\n- Read: {\"file_path\": \"/tmp/tr/shots1/languages/tr-cards-270.png\"}\n- Read: {\"file_path\": \"/tmp/tr/shots1/languages/tr-cards-170.png\"}\n- Read: {\"file_path\": \"/tmp/tr/shots1/languages/tr-board-phone.png\"}\n- Read: {\"file_path\": \"/tmp/tr/shots1/languages/tr-board-desktop.png\"}\n- Read: {\"file_path\": \"/tmp/tr/shots1/languages/tr-settings-gameplay-phone.png\"}\n- Read: {\"file_path\": \"/tmp/tr/shots1/languages/tr-settings-visuals-phone.png\"}\n- Read: {\"file_path\": \"/tmp/tr/shots1/languages/tr-settings-visuals-desktop.png\"}\n- Read: {\"file_path\": \"/tmp/tr/shots1/languages/tr-settings-audio-phone.png\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9616; grep -n \\\"R9596000\\\" -B45 -A75 e2e/cypress/component/languages.cy.tsx | sed -n 1,190p; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/tr/cy2.log | grep -E \\\"\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 12:20am (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-30T00:33:03Z",
-        "lifted": "2026-12-30T00:22:40Z",
-        "owner": "claude-7",
-        "since": "2026-12-30T00:13:03Z",
-        "until": "2026-12-30T00:20:00Z",
-        "why": "5-hour usage is 100%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -33950,9 +33942,9 @@
       "queued_at": "2026-12-27T10:45:14Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "52638230801",
+      "run_id": "pending:4d707b8a-1798593065",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T23:36:39Z",
+      "started_at": "2026-12-30T01:11:58Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -42891,9 +42883,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T01:06:06Z",
+    "at": "2026-12-30T01:11:58Z",
     "url": "",
-    "what": "review #10288 on claude-8"
+    "what": "build #9616 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-30T00:54:06Z",
