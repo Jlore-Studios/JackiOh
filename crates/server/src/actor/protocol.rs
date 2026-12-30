@@ -112,6 +112,8 @@ pub const CLIENT_ACTION_TYPES: &[ActionType] = &[
     // R1853003: Marketplace buy or sale.
     ActionType::MarketBuy,
     ActionType::MarketSell,
+    // Jlore Jlards (§19.3): a purchase from the shop.
+    ActionType::Buy,
     ActionType::SetAutoEndTurn,
 ];
 
@@ -755,6 +757,22 @@ pub(crate) fn parse_action_body(raw: &Map<String, Value>) -> Result<ActionBody, 
                 instance_id: instance_id.to_string(),
             })
         }
+        ActionType::Buy => {
+            let Some(pile) = is_string(raw.get("pile")) else {
+                return Err(malformed(r#""buy.pile" must be a string"#));
+            };
+            let radiant = match raw.get("radiant") {
+                None => None,
+                Some(value) => match is_bool(Some(value)) {
+                    Some(radiant) => Some(radiant),
+                    None => return Err(malformed(r#""buy.radiant" must be a boolean"#)),
+                },
+            };
+            Ok(ActionBody::Buy {
+                pile: pile.to_string(),
+                radiant,
+            })
+        }
         ActionType::SetAutoEndTurn => {
             let Some(enabled) = is_bool(raw.get("enabled")) else {
                 return Err(malformed(r#""setAutoEndTurn.enabled" must be a boolean"#));
@@ -1262,6 +1280,20 @@ mod tests {
                 json!({ "type": "marketSell", "instanceId": "c1" }),
                 ActionBody::MarketSell {
                     instance_id: "c1".into(),
+                },
+            ),
+            (
+                json!({ "type": "buy", "pile": "jlorejlards-001" }),
+                ActionBody::Buy {
+                    pile: "jlorejlards-001".into(),
+                    radiant: None,
+                },
+            ),
+            (
+                json!({ "type": "buy", "pile": "jlorejlards-001", "radiant": true }),
+                ActionBody::Buy {
+                    pile: "jlorejlards-001".into(),
+                    radiant: Some(true),
                 },
             ),
             (

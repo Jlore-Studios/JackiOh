@@ -573,6 +573,12 @@ pub fn script_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     if resume.hook == "resume" && resume.step == crate::effects::fuse::EQUIP_PICK_STEP {
         return Some(crate::effects::fuse::equip_pick_step());
     }
+    // §19.4: a Glory reward of Jlore Jlards, which no card pays.
+    if resume.def_id.is_empty()
+        && let Some(step) = crate::jlards::reward::reward_step(&resume.step)
+    {
+        return Some(step);
+    }
     if let Some(step) = script.hook_named(&resume.hook) {
         return Some(step.clone());
     }

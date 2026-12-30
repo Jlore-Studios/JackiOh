@@ -104,7 +104,8 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // #9663: Vainglorious+'s 29 (its 30 entries less Green Wurm's `none`): 1557.
     // R9997000: the Glitch's signature, which was `none`: 1558.
     // R9983001: the Puzzle Box's twelve that bend the board, each with its row: 1570.
-    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1570);
+    // #10370: Jlore Jlards' first 13: 1583.
+    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1583);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });

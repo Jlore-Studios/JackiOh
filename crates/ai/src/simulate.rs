@@ -2394,6 +2394,7 @@ mod tests {
             jade: Signed,
             jade_beauty: LeftOut(PROBED),
             lost_refresh_through: Signed,
+            resource_mana: LeftOut("§19: `mana.max`, which signs, holds it, and no game but Jlore Jlards has it"),
             mana_crystals: Signed,
             stolen_mana_crystals: Signed,
             mana_cap_bonus: Signed,

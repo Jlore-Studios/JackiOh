@@ -1,0 +1,17 @@
+{
+  "title": "Patch: Jlore Jlards, the mode in the engine",
+  "sources": "#10370",
+  "notes": "R10370000: the first part of the Jlore Jlards mode (spec §19). It adds the held Jlore Jlards set, JJ #1 to #13, which no deck, pack or pool of the card game reaches, and its pictures, hence visual (R2529000). No player can start a game of the mode yet, and no other card plays differently, so no card is claimed.",
+  "player": {
+    "title": "Jlore Jlards is on its way",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "The first 13 cards of Jlore Jlards, a new mode where you buy your deck while you play. You can't play it yet."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
