@@ -72091,6 +72091,10 @@
       "10392": {
         "at": "2026-12-30T13:50:56Z",
         "why": "Confirmed: dungeon walks assert only ten phases (walk_tests.rs:340) and assault walks use synthetic content for win/loss/abandon only; plan keeps the per-PR part sharded with the exhaustive sweep daily."
+      },
+      "10393": {
+        "at": "2026-12-30T13:51:03Z",
+        "why": "Confirmed: spend_coins and spend_tickets (lib.rs:1606) are identical except balance/stat fields; behavior-neutral dedup keeps both refusal strings byte-identical."
       }
     },
     "auto_approved": [
