@@ -13462,15 +13462,6 @@
       "failures": 0,
       "feedback_since": "2026-12-30T17:43:53Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-30T18:09:45Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nRevision (cross-review) of #10435, finished. The one finding (spec \u00a79.9 lacked the R10405000 exception) is fixed: clause in the Decks bullet, and spec/pending/10405.md says \"edits [[\u00a79.9]]\". Code untouched. Nothing left.\n## Log\n- running spec check, comments check, scans and the r10405000 tests\n- spec check, comments check, fmt, scans (208), r10405000 (8) and sweep --check all green; catalog and patches run last\n",
-        "provider": "claude-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"head -c 5000 .bot-notes.md; echo; echo ----; sed -n 25p spec/09-architecture/9.9-practice-ai.md; echo ----; cat spec/pending/10405.md spec/rulings/R10405000.md; grep -n -i -A12 \\\"Adding \u2026\n- Bash: {\"command\": \"git diff b19f0abec73991da3ecc43e8b4be48d9452b942d...HEAD -- . ':!training' ':!analysis/fixtures'; git status --short\", \"description\": \"Show the branch's change\"}\n- said: The finding holds: \u00a79.9 states the `neverPlayed` rule at both places with no exception. I'm adding the clause and correcting the pending paragraph.\n- Bash: {\"command\": \"python3 - <<'E'\\np='spec/09-architecture/9.9-practice-ai.md'; s=open(p).read()\\na=\\\"and are listed against at-risk filler of that game as suspects. \\\"\\nassert s.count(a)==1\\ns=s.replace(\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai --test ai_slow r10405000 2>&1 | tail -12; cargo jackioh sweep --check 2>&1 | tail -3; git status --short\", \"description\": \"Run the ruling's tests and the sweep t\u2026\n- said: Later slow checks will be split and run side by side. What's left is short: the two remaining `jackioh` gates and the notes, run together.\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\nt=$(mktemp -d)\\n(timeout 400 $J catalog check >$t/cat 2>&1; echo \\\"catalog exit $?\\\" >>$t/cat) &\\n(timeout 400 $J patches chec\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shadow-ban sweep stops flagging neverPlayed on cards the AI holds back on purpose\"} --> The audit's one blocking finding was correct, and it is fixed. Only spec text changed in this revision; the code, tables and tests are as they were. ## The findi\u2026"
-      },
       "interruptions": 0,
       "issue": 10405,
       "kind": "review",
