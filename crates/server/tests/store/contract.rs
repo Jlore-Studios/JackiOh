@@ -6854,7 +6854,7 @@ mod ranked {
         assert_eq!((reset["rating"].as_f64(), reset["randomRating"].as_f64()), (Some(1111.0), Some(1200.0)));
     }
 
-    /// R10375000: as migration 0145 holds them.
+    /// R10375000: as migration 0146 holds them.
     async fn r10375000_keeps_the_jlore_jlards_ladder_apart_from_the_other_two(harness: &StoreHarness) {
         let [a, b] = active_profiles(harness).await;
         let now = harness.now();

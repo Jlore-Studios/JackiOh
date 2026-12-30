@@ -1855,13 +1855,13 @@ before being Constructed. In the code the ladder is `ranked::ladder::Ladder`:
 
 `tests/sql/12_ranked.sql` checks the columns, keys, checks and the refusal (R2778000).
 
-Migration 0145 adds Jlore Jlards (R10375000), the mode `jlards` of `tickets`, a room and a rematch, and the
+Migration 0146 adds Jlore Jlards (R10375000), the mode `jlards` of `tickets`, a room and a rematch, and the
 ladder `jlards` beside the two above. `profiles` gains `jlards_rating`, `jlards_rating_deviation` and
 `jlards_rating_volatility`, a new player's for everyone, on no client role's column grant; each ladder bot's
 All Random rating is copied onto it at a new player's deviation. `matches.jlards_edition` is the edition of the
 mode's rules the match froze (R10375001), null for every other match, which is also how a statistics read tells
 the mode's games and leaves them out (R10375002). The results' reasons gain `valor`, and `game_records` keeps
-refusing the mode. `tests/sql/86_jlore_jlards.sql` applies it over rows that predate it.
+refusing the mode. `tests/sql/87_jlore_jlards.sql` applies it over rows that predate it.
 
 Migration 0077 keeps the news claims (R2875000): `public.news_claims`, one row per account and news
 entry, its key `(profile_id, news_id)`, the id a slug of `news.json`'s, a row going only with its account

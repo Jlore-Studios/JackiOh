@@ -352,7 +352,7 @@ fn trio_or_null(value: Option<&Value>) -> Result<Option<FrozenTrio>, StoreError>
     }
 }
 
-/// `tickets.mode`, `matches.mode` and `matches.room_mode` each carry a check of these (0008, 0023, 0145).
+/// `tickets.mode`, `matches.mode` and `matches.room_mode` each carry a check of these (0008, 0023, 0146).
 const QUEUE_MODES: &[&str] = &["bo1", "bo3", "random", "jlards"];
 
 fn queue_mode_of(value: &str) -> Result<QueueMode, StoreError> {
@@ -707,7 +707,7 @@ fn to_profile(row: ProfileRow) -> Result<Profile, StoreError> {
         random_rating: row.random_rating,
         random_rating_deviation: row.random_rating_deviation,
         random_rating_volatility: row.random_rating_volatility,
-        // R10375000: the Jlore Jlards ladder's (migration 0145).
+        // R10375000: the Jlore Jlards ladder's (migration 0146).
         jlards_rating: row.jlards_rating,
         jlards_rating_deviation: row.jlards_rating_deviation,
         jlards_rating_volatility: row.jlards_rating_volatility,
@@ -1573,7 +1573,7 @@ fn to_season_rank(row: SeasonRankDbRow) -> SeasonRank {
     SeasonRank {
         season_id: row.season_id,
         profile_id: row.profile_id,
-        // `season_ranks_format_check` (0145) pins the column to the ladders.
+        // `season_ranks_format_check` (0146) pins the column to the ladders.
         format: Ladder::from_literal(&row.format).unwrap_or_default(),
         games: row.games,
         wins: row.wins,
@@ -1774,7 +1774,7 @@ fn to_rated_game(row: RatedGameDbRow) -> Result<RatedGameRow, StoreError> {
     Ok(RatedGameRow {
         id: row.id,
         kind: from_literal(&row.kind)?,
-        // `rated_games_format_check` (0145) pins the column to the ladders.
+        // `rated_games_format_check` (0146) pins the column to the ladders.
         format: Ladder::from_literal(&row.format).unwrap_or_default(),
         season_id: row.season_id,
         patch_version: row.patch_version,

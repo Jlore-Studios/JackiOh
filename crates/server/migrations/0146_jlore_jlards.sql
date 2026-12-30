@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0145: Jlore Jlards, a queue mode with a ladder of its own
+-- Migration 0146: Jlore Jlards, a queue mode with a ladder of its own
 -- (SPEC §9.5, §9.12; R10375000, R10375001; issue #10375)
 -- ============================================================================
 -- Jlore Jlards is a fourth mode of the duel's queue and rooms, `jlards`, and
@@ -28,7 +28,7 @@
 --
 -- TRUST BOUNDARY: unchanged. No grant and no policy moves.
 --
--- Apply order: ... -> 0143 -> 0144 -> 0145 (this file). Safe to re-apply: the
+-- Apply order: ... -> 0143 -> 0144 -> 0145 -> 0146 (this file). Safe to re-apply: the
 -- columns are added if missing, the checks are dropped and made again, and the
 -- copy fills only what is missing.
 -- ============================================================================

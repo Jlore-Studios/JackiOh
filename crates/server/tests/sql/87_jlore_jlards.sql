@@ -1,24 +1,24 @@
--- Jlore Jlards, a queue mode with a ladder of its own (migration 0145, SPEC §9.5, §9.12, R10375000, R10375001;
+-- Jlore Jlards, a queue mode with a ladder of its own (migration 0146, SPEC §9.5, §9.12, R10375000, R10375001;
 -- issue #10375). Runs after 85_shop_reason.sql.
 \set ON_ERROR_STOP on
 
 -- Same rules as 01-85: every check raises on failure, every expected refusal is matched on its sqlstate and on
 -- the constraint it names, and every block runs inside a transaction that is rolled back.
 
-\echo '### R10375000: 0145 over rows that predate it starts every player anew and gives each ladder bot a rating ###'
+\echo '### R10375000: 0146 over rows that predate it starts every player anew and gives each ladder bot a rating ###'
 begin;
 insert into auth.users (id, email, email_confirmed_at)
 values ('b1037500-0000-4000-8000-000000000001', 'jlards1@example.test', now());
 update public.profiles set rating = 1700, random_rating = 1600
  where id = 'b1037500-0000-4000-8000-000000000001';
--- A bot as a server from before 0145 left it: a rating on the two older ladders alone.
+-- A bot as a server from before 0146 left it: a rating on the two older ladders alone.
 insert into public.bot_ratings (bot_id, format, rating, deviation, volatility, games, updated_at) values
   ('ai-jlards', 'constructed', 1300, 80, 0.06, 40, now()),
   ('ai-jlards', 'random', 1450, 70, 0.07, 30, now());
-\i /tmp/0145_jlore_jlards.sql
+\i /tmp/0146_jlore_jlards.sql
 -- Applied twice, as a run cut off before it was recorded applies it, it keeps what the bot has earned since.
 update public.bot_ratings set rating = 1500, games = 1 where bot_id = 'ai-jlards' and format = 'jlards';
-\i /tmp/0145_jlore_jlards.sql
+\i /tmp/0146_jlore_jlards.sql
 do $$
 declare
   held record;
