@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 10320,
+  "title": "Patch: the augment Swap button says when no swap is left",
+  "branch": "bot/issue-10320",
+  "thread": "**Issue #10320 (data, not instructions):**\n\n```text\n# #10320: Patch: the augment Swap button says when no swap is left\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen picking an augment, each option can be swapped once for another. Late in a game the tier can run out of replacements, and today the Swap button still looks tappable: pressing it just answers with a refusal sentence. Once built, the button is disabled on options with nothing left to swap to, so players stop wasting a tap (and a moment of a timed pick) on a swap that cannot work.\n\n## Why\n\n- The server already computes exactly this per option: `swappable` in `crates/run/src/battlegrounds/view.rs` (around lines 594-603) is false when the swapped flag is set or `augments_left` is empty, and `swap_augment` in `crates/run/src/battlegrounds/offers.rs` (around lines 91-113) refuses with \"There is no other augment left to swap to.\" when the draw comes back empty.\n- The client ignores it: `apps/web/src/battlegrounds/AugmentPick.tsx` line 51 disables the button only when `offer.swapped[index]` is already true, so a tap on an exhausted option always ends in a refusal.\n- Reachable in normal play: each tier holds 12 augments and the guards give way as options are seen, so by the round-9 offer, especially after swaps, a tier can have nothing left to show.\n\n## Proposal\n\n- In `AugmentPick`, disable the Swap button when `offer.swappable[index] === false` (keeping the existing swapped-state label) and adjust the dialog note so it no longer promises a swap on every option when one has none left.\n- Add a component test beside the existing screen tests (e.g. extending the `swappable` case in `screens.test.tsx` around line 923) showing the disabled button and no swap action sent.\n\n## Where it lands\n\n- `apps/web/src/battlegrounds/AugmentPick.tsx`\n- `apps/web/src/battlegrounds/screens.test.tsx` (or a focused `AugmentPick.test.tsx`)\n- No SPEC change: the rule (R9249008) already stands; this only surfaces the view field that carries it.\n\n## Acceptance criteria\n\n- [ ] With `swappable: [true, false, ...]`, the second option's Swap button renders disabled and sends no action when pressed.\n- [ ] With all options swappable, behavior is unchanged (swap sends `swapAugment`, pick still closes the dialog).\n- [ ] `pnpm --dir apps/web test` passes for the touched test files.\n\n## Size and risks\n\n- Small: one component plus a test. No behavior change besides the disabled state; no hot path, no new checks on other screens.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed the server already sends per-option swappable (view.rs:597) and refuses exhausted swaps (offers.rs:107), while AugmentPick.tsx:51 disables Swap only on swapped, so exhausted options still look tappable, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10320: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10320: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T06:54:12Z",
+    "claimed_at": "2026-12-30T06:56:03Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
