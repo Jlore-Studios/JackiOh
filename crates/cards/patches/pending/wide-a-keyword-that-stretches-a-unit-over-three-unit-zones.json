@@ -1,0 +1,30 @@
+{
+  "title": "Patch: Wide, a keyword that stretches a Unit over three unit zones",
+  "sources": "#10308",
+  "notes": "Wide is a keyword (R10308000 to R10308004): three unit zones and an implied Can't Defend, printed by Mr. Wide and The Great Wall, which so can no longer defend. The board stretches a wide Unit's picture over its zones. Ball Knower and Goetzmann Game Design are claimed because both cards now have a past face, so a draw from the cards of the past picks another.",
+  "player": {
+    "title": "Wide, a new keyword",
+    "new": [
+      "Wide is a new keyword: the Unit fills three unit zones side by side and can't be in Defense Position. With GIGA it fills your whole side."
+    ],
+    "balance": [],
+    "changes": [
+      "The Great Wall has Wide, so it can no longer be in Defense Position.",
+      "A Wide Unit's picture is now stretched over every zone it fills."
+    ],
+    "text": [
+      "Mr. Wide now reads Wide. He plays as he did."
+    ],
+    "fixes": []
+  },
+  "cards": [
+    "meditative-097-7",
+    "vainglorious-071"
+  ],
+  "plays": [
+    "felinorsvshumans-113",
+    "meditative-097-7",
+    "traininggrounds-040"
+  ],
+  "visual": true
+}

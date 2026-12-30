@@ -928,7 +928,8 @@ pub struct StaticFlags {
     /// R5865219: its hits are raised by its controller's Spell Damage, as a Spell's are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub affected_by_spell_damage: Option<bool>,
-    /// R5865215: it stands in three neighbouring unit zones (`giga::is_wide`).
+    /// R5865215: it stands in three neighbouring unit zones (`giga::is_wide`). R10308000: the keyword Wide's
+    /// now; only the scripts kept for games before it set this (R767000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stands_wide: Option<bool>,
     /// R5865400, R5865401: a Heroic face's Mighty terms beyond a mana premium.
