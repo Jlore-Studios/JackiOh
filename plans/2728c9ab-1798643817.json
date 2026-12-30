@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10404,
+  "title": "Patch: the loadout freeze reads the cosmetics registry through an index",
+  "branch": "bot/issue-10404",
+  "thread": "**Issue #10404 (data, not instructions):**\n\n```text\n# #10404: Patch: the loadout freeze reads the cosmetics registry through an index\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a match starts, the server works out what cosmetics every seat wears: card backs, borders, finishes, full-art levels and starship parts. Today it re-scans the whole 300-entry cosmetics list for every slot of every card of every seat, while the queued player waits up to 3 seconds for their match to appear. A Battlegrounds start does this for up to eight seats, each over every card the mode can deal. After the change the exact same picks come out, looked up from a map built once, so match starts get quicker and cheaper. Nobody sees anything different.\n\n## Why\n\n- `crates/shared/src/loadout.rs:526-530`: `entry_of` walks the whole `registry` with `.find` for every deck, starship and card slot kind; the `default` closure at `:535` scans it again through `default_of` (`crates/shared/src/cosmetics.rs:1208-1211`). The per-card loop at `loadout.rs:550-579` runs 3 card-slot kinds times both scans per distinct card, and `level_of_pick` (`cosmetics.rs:683-692`, `.find` at `:690-692`) and `worn_level` (`cosmetics.rs:744`) scan it further.\n- The registry holds 300 entries (the `cosmetics` array in `crates/shared/cosmetics.json`).\n- Every Battlegrounds game start freezes up to 8 seats (`BG_SEATS_MAX = 8`, `crates/run/src/config.rs:920`) over every card the content may deal (`cards_to_freeze`, `crates/shared/src/battlegrounds_loadout.rs:23-34`) through `freeze_lobby` (`crates/server/src/loadout.rs:123-147`, `picks.freeze(None, cards)` per seat at `:146`), called from `run_start` (`crates/server/src/battlegrounds/mod.rs:243`). The 1v1 match actor freezes both seats the same way (`crates/server/src/actor/registry.rs:383,389`). The queuer waits on that sweep (`QUEUE_JOIN_WAIT_MS = 3_000`, `crates/server/src/config.rs:566`).\n- All the scans live in the shared `freeze_loadout`, so one fix covers the 1v1 duel, Battlegrounds custom lobbies and ranked queue at once.\n\n## Proposal\n\nInside `freeze_loadout`, build lookup maps from the registry slice once (by `(kind, id)`, plus an id map for the level helpers) and use them in `entry_of`, the default lookup, `level_of_pick` and `worn_level` instead of linear `.find` scans, keeping every signature and every returned `Loadout` identical. Measure freezing a full-content card list times 8 seats before and after, and report both numbers in the pull request.\n\n## Where it lands\n\n- `crates/shared/src/loadout.rs` (`freeze_loadout` and its `entry_of`/`default` closures)\n- `crates/shared/src/cosmetics.rs` (the lookup helpers it uses)\n- New unit test beside the code; no SPEC section changes (SPEC \u00a714.2 and \u00a718.10 behavior is unchanged)\n\n## Acceptance criteria\n\n- [ ] A freeze of a wardrobe with deck, card, starship, full-art level and stamp picks answers the identical `Loadout` as before the change (pinned by a new unit test).\n- [ ] The existing `jackioh-shared` loadout/cosmetics tests and the server crate tests covering `freeze_lobby` pass.\n- [ ] The pull request reports wall time for freezing all content cards times 8 seats before and after; after is no worse.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-shared --all-targets -- -D warnings` are clean.\n\n## Size and risks\n\nSmall: one function plus its helpers and one fast unit test, far under hard difficulty. Behaviour-neutral, so later cards and cosmetics pay nothing extra. It touches no speed already won: match-start setup only, not the gather lane's per-step, per-`GameState`-copy or per-search-node work, and it adds no CI job. Main risk is an index keyed wrongly wearing the wrong cosmetics; the pinned-output test guards exactly that.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed linear scans in loadout.rs:526-535 and cosmetics.rs:690-692 over the 300-entry registry on the 8-seat freeze path via server/loadout.rs:146, with identical output pinned and before/after timing in the plan, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10404: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10404: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T15:14:18Z",
+    "claimed_at": "2026-12-30T15:17:28Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
