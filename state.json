@@ -33562,6 +33562,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10267,
           10229,
           10205,
           10200,
@@ -33577,8 +33578,8 @@
         ],
         "ends": "2026-12-30T01:46:01Z",
         "paths": [
-          "apps/web/src/i18n/i18n.ts",
           "apps/web/src/i18n/i18n.test.ts",
+          "apps/web/src/i18n/i18n.ts",
           "apps/web/README.md",
           "docs/i18n.md",
           "apps/web/src/net/languageOffer.test.ts",
