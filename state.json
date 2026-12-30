@@ -14455,6 +14455,15 @@
       "failures": 0,
       "feedback_since": "2026-12-30T22:33:09Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-30T22:49:36Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "## State\n\n- CI revision for #10463 (doc-only: Wide added to SOLVER_LANE_KEYWORDS row in spec/17-puzzles.md). CI run 52826673092 failed on web unit modeMusic R9953001 (timeout 5000ms) plus the aggregate web gate.\n- Done: replayed the exact failing test locally with the WASM pretest build; it passed (then the full 11-test file passed, plus `cargo jackioh spec check` ok and the B33 scans guard passed). Tree clean, no branch change needed.\n- Left: nothing. Ready for CI re-run on this head with no commit.\n\n## Log\n\n- Ran failing vitest replay (needed `scripts/build-wasm.sh` first since `src/wasm/pkg` was absent); single test passed, full file 11/11 passed.\n- `cargo jackioh spec check`: ok (4804 rulings). B33 scans test: ok. `git status`: clean.\n",
+        "provider": "muse-1",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: spec \u00a717's SOLVER_LANE_KEYWORDS row names Wide\", \"ci_local\": \"passed\"} -->\n- The CI failure isn't this branch's doing, so I changed nothing.\n- - **Failing check:** `web (unit 1/6)` timed out on `src/battlegrounds/modeMusic.test.tsx > R9953001 the fight's layers come in as it builds` after 5000ms; the `web` aggregate gate failed only because `UNIT=failure`. This branch touches one doc row in `spec/17-puzzles.md`, which no web test reads.\n- - **Local replay:** the exact replay command passed (1 passed, 10 skipped), and the full file passed 11/11. The first attempt failed only because `apps/web/src/wasm/pkg` wasn't built in this worktree; after running `scripts/build-wasm.sh` (the `pretest` step CI runs), everything passed. The test ta\u2026\n- - **Branch still good:** `cargo jackioh spec check` passed (4804 rulings, ok), the B33 scans guard passed, and `git status` is clean.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10463 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10463/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 10458,
       "kind": "revise",
