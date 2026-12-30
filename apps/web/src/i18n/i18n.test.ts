@@ -90,7 +90,7 @@ function battlegroundsRefusals(): string[] {
     return [...code.matchAll(/"((?:[^"\\\n]|\\.)*)"/gu)]
       .map((found) => found[1] ?? "")
       .filter((text) => text.includes(" ") && text.endsWith(".") && !HOSTS.test(text))
-      .map((text) => text.replace("{}", `{${values[text] ?? "name"}}`));
+      .map((text) => text.replace("{}", `{${values[text] ?? "name"}}`).replaceAll(":?}", "}"));
   });
 }
 
@@ -220,7 +220,6 @@ describe("R711000 internationalisation and reader language", () => {
     expect(getLocale()).toBe("en");
     expect(t("Your turn")).toBe("Your turn");
     expect(t("Looking for a {mode} opponent…", { mode: "Best of 1" })).toBe("Looking for a Best of 1 opponent…");
-    // Missing entries fall back to the English key
     expect(t("An untranslated engine sentence")).toBe("An untranslated engine sentence");
     expect(t("Hello {name}!", { name: "Player" })).toBe("Hello Player!");
     expect(conquestText("winsNeeded")).toBe(
@@ -275,7 +274,6 @@ describe("R711000 internationalisation and reader language", () => {
       expect(t(sentence)).toBe(sentence);
     }
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
-    // A kept entry still answers without growing the memo...
     const hot = `Untranslated overflow sentence ${String(total - 1)}`;
     expect(t(hot)).toBe(hot);
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
@@ -283,7 +281,6 @@ describe("R711000 internationalisation and reader language", () => {
     const evicted = "Untranslated overflow sentence 0";
     expect(t(evicted)).toBe(evicted);
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
-    // Exact and pattern-matched entries still translate after the churn.
     expect(t("Your turn")).toBe("你的回合");
     expect(t("Your decks didn't load: offline")).toBe("无法加载卡组：offline");
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
@@ -979,6 +976,8 @@ describe("R711000 internationalisation and reader language", () => {
     expect(t("Not enough gold: this costs 3.")).toBe("金币不足：需要3金币。");
     expect(t("Mana Well is already set: one of each Trap at a time.")).toBe("法力之井已经布置：每种陷阱同时只能有一张。");
     expect(t("You can use your hero power again on round 8.")).toBe("你要到第8轮才能再次使用英雄技能。");
+    expect(t("Pick one of your Human Units.")).toBe("请选择你的一个人类单位。");
+    expect(t("You have no Plagiarized Unit.")).toBe("你没有抄袭单位。");
   });
 
   it("R711000 every full-art cosmetic's zh-CN name holds its card's Chinese name", () => {
@@ -2055,7 +2054,6 @@ describe("R9596000 a language that is not finished", () => {
     // The tier is 階級; ティア stands only inside the card name パランティア (Palantir).
     for (const file of files) if (/(?<!パラン)ティア/.test(readFileSync(file, "utf8"))) wrong.push(`${file}: ティア, say 階級`);
     expect(wrong).toEqual([]);
-    // The heading beside a Battlegrounds card is the word the card prints.
     const sentences = JSON.parse(readFileSync(join(SRC, "i18n/ja.json"), "utf8")) as Record<string, string>;
     const copies = Object.entries(sentences).filter(([key]) => /\bplain cop(y|ies)\b/.test(key));
     expect(copies.length).toBeGreaterThan(0);

@@ -110,6 +110,20 @@ export function clearSeenForCard(token: string, cardId: string): void {
   notify();
 }
 
+/** The account's own cosmetics earned and not looked at yet (R10043002): the marks with no card. */
+export function unseenOnAccount(token: string): ReadonlySet<string> {
+  return new Set(readAll(token).flatMap(({ id, cardId }) => (cardId === null ? [id] : [])));
+}
+
+export function clearSeenOnAccount(token: string, id: string): void {
+  if (token === "") return;
+  const kept = readAll(token);
+  const next = kept.filter((entry) => entry.cardId !== null || entry.id !== id);
+  if (next.length === kept.length) return;
+  writeAll(token, next);
+  notify();
+}
+
 export function useNewLevels(): void {
   const [, setVersion] = useState(0);
   useEffect(

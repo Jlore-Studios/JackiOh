@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHINESE } from "../cards/chinese.ts";
 import { resetLocaleForTests, setLocaleForTests } from "../i18n/i18n.ts";
-import { formatSeconds } from "../i18n/i18n.ts";
+import { minuteSecondText } from "./countWords.ts";
 import Prompt, { PromptModal } from "./Prompt.tsx";
 import { IDLE, type Interaction } from "./actions.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, testid } from "./contract.ts";
@@ -252,16 +252,13 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     expect(confirm).toHaveAttribute("aria-disabled", "true");
     expect(confirm.getAttribute("title")).toBe(words);
     expect(confirm.getAttribute("aria-describedby")).toBe(count?.id);
-    // No visible line before the tap.
     expect(screen.queryByTestId("prompt-count-tap")).toBeNull();
     fireEvent.click(confirm);
     expect(onAction).not.toHaveBeenCalled();
-    // The tap draws the count words in a live line by the bar.
     const tap = screen.getByTestId("prompt-count-tap");
     expect(tap).toHaveAttribute("role", "status");
     expect(tap).toHaveTextContent(words);
 
-    // A pick change drops the line.
     fireEvent.click(screen.getByTestId("prompt-option-u1"));
     expect(screen.queryByTestId("prompt-count-tap")).toBeNull();
 
@@ -1951,14 +1948,14 @@ describe("the sequence countdown's repaint pace", () => {
       render(<Prompt view={sequenceView()} onAction={vi.fn()} />);
       const countdown = screen.getByTestId("prompt-sequence-clock");
       expect(countdown).toHaveAttribute("data-seconds", String(KY_COMPETITION_SECONDS));
-      expect(countdown).toHaveTextContent(`Time left: ${formatSeconds(KY_COMPETITION_SECONDS)}`);
+      expect(countdown).toHaveTextContent(`Time left: ${minuteSecondText(KY_COMPETITION_SECONDS)}`);
       for (let step = 0; step < 5; step += 1) {
         act(() => {
           vi.advanceTimersByTime(1_000);
         });
         const left = KY_COMPETITION_SECONDS - 1 - step;
         expect(countdown).toHaveAttribute("data-seconds", String(left));
-        expect(countdown).toHaveTextContent(`Time left: ${formatSeconds(left)}`);
+        expect(countdown).toHaveTextContent(`Time left: ${minuteSecondText(left)}`);
       }
     } finally {
       closeSequence();

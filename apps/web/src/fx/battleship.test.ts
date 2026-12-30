@@ -169,7 +169,6 @@ describe("R3336000 the shield takes the hit", () => {
     // No absorbed field: the plates stand dim, none lit.
     const bare = planAll([redirected(), hit(5)], board(shield({ armor: 4 })));
     expect(shipsOf(bare.flatMap(({ cues }) => cues))).toEqual([expect.objectContaining({ count: 4, lit: 0 })]);
-    // A Shield with no Armor has no plates to glow.
     const none = planAll([redirected(), hit(5)], board(shield({ armor: 0 })));
     expect(shipsOf(none.flatMap(({ cues }) => cues))).toEqual([]);
   });
@@ -209,7 +208,6 @@ describe("R3336000 drones launch from the bays", () => {
     const seen = activated("pr", "interceptor");
     const theirs = board(hangar({ activations: undefined, owner: "p2", controller: "p2" }), "opponent");
     expect(shipsOf(cuesOf(planAll([seen], theirs), seen))[0]).toEqual(expect.objectContaining({ count: 2 }));
-    // No other layer opens a bay.
     expect(planAll([activated("me")], board(meltdown()))[0]?.cues).toEqual([]);
   });
 
@@ -238,12 +236,10 @@ describe("R3336000 drones launch from the bays", () => {
   it("R3336000 a drone summoned by anything but a bay's Activate draws no launch", () => {
     const loose = summoned(SHIP_DRONE_IDS.interceptor, "d1", 4);
     expect(planAll([loose], board(hangar()))[0]?.cues).toEqual([]);
-    // Nor does an Activate of any other card.
     const other: GameEvent = { type: "hookResolving", sourceId: "ally", defId: "core-004", controller: "p1", hook: "activate" };
     const ally = unit("p1", { instanceId: "ally" });
     const view = baseView({ you: emptySide("p1", { units: [ally, null, hangar(), null, null] }), opponent: emptySide("p2") });
     expect(planAll([other, loose], view)[1]?.cues).toEqual([]);
-    // A card that is no drone, summoned in a bay's Activate, is none of it.
     const token = summoned("core-004", "x", 4);
     expect(planAll([marker(), token], board(hangar()))[1]?.cues).toEqual([]);
   });
@@ -287,7 +283,6 @@ describe("R3336000 the meltdown glows to the end", () => {
     const beam = ofKind(cues, "shot");
     expect(beam).toEqual([expect.objectContaining({ shot: { motion: "beam" }, from: tid(card("me"), FX_SHIP_CORE_AT), to: tid(testid.hero("opponent")) })]);
     expect(burstsOf(cues, "spark").length + burstsOf(cues, "ember").length + burstsOf(cues, "fire").length).toBeGreaterThan(0);
-    // An attack by any other layer fires nothing of the reactor's.
     expect(planAll([attacked("sh", "hero-p2")], board(shield()))[0]?.cues).toEqual([]);
   });
 
@@ -319,7 +314,6 @@ describe("R3336000 a layer breaks", () => {
       expect(ofKind(cues, "crack")).toEqual([expect.objectContaining({ at: tid(card(id)), delayMs: 0 })]);
       expect(burstsOf(cues, "shard")).toEqual([expect.objectContaining({ at: tid(card(id)), delayMs: 0, power: SHIP_TUNING.shear.power })]);
       expect(shakesOf(cues)).toEqual([expect.objectContaining({ trauma: FX_SHIP_BREAK_TRAUMA })]);
-      // The next deck's lights come up on the zone partway through.
       expect(ofKind(cues, "sheen")).toEqual([expect.objectContaining({ at: lane3, delayMs: frac(FX_SHIP_LIGHTS_AT, D) })]);
       expect(ofKind(cues, "ring").some((ring) => ring.at.kind === "testid" && ring.at.testid === testid.zone("you", "units", 3) && ring.delayMs === frac(FX_SHIP_LIGHTS_AT, D))).toBe(true);
     }

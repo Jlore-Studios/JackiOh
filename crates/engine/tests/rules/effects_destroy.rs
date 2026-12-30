@@ -265,7 +265,6 @@ mod destroy_m3_t1 {
         );
     }
 
-    /// R59.
     #[test]
     fn r59_two_cards_marked_by_one_effect_die_in_the_same_state_check() {
         let mut state = default_game();
@@ -363,7 +362,6 @@ mod destroy_m3_t1 {
         );
         check(&mut run, &mut state);
 
-        // It died on p1's side: p1's graveyard, as p1's own, both events saying so.
         assert_eq!(ids(&state.players[P1].graveyard), vec![theirs.id.clone()]);
         assert_eq!(state.players[P2].graveyard.len(), 0);
         let buried = &state.players[P1].graveyard[0];
@@ -421,7 +419,6 @@ mod destroy_m3_t1 {
         ));
         let theirs = live(&state, &theirs.id).clone();
         assert_eq!((theirs.owner, theirs.controller), (P2, P1));
-        // The unit whose arrival wakes it.
         let arrival = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
         let p2_health = state.players[P2].hero.health;
         let mut run = Bench::new(&state);
@@ -438,13 +435,11 @@ mod destroy_m3_t1 {
             vec![json!(theirs.id)]
         );
         assert_eq!(state.players[P2].hero.health, p2_health - 3);
-        // Spent: its zone is empty, and it is in p1's graveyard as p1's own card; p2's holds nothing.
         assert_eq!(id_at(&state, slot(P1, Row::Backrow, 2)), None);
         assert_eq!(ids(&state.players[P1].graveyard), vec![theirs.id.clone()]);
         let buried = &state.players[P1].graveyard[0];
         assert_eq!((buried.owner, buried.controller), (P1, P1));
         assert_eq!(state.players[P2].graveyard.len(), 0);
-        // The event names p1.
         let landed = events_of_type(&run.events, GameEventType::EnteredGraveyard);
         assert_eq!(pluck(&landed, "instanceId"), vec![json!(theirs.id)]);
         assert_eq!(pluck(&landed, "owner"), vec![json!("p1")]);

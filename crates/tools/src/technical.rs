@@ -577,7 +577,6 @@ mod tests {
             [Tier::Major, Tier::Patch, Tier::Micro, Tier::Micro]
         );
         assert_eq!(newest_x(&patches).unwrap(), "b");
-        // A card of a set no earlier entry held makes a major.
         patches.push(entry(
             "e",
             &[

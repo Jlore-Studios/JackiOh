@@ -455,7 +455,6 @@ mod r361_r42_killer_of_the_unit_that_destroyed_a_card_as_its_death_hook_reads_it
         ));
         assert!(killer_of(&state, Some(&dying)).is_none());
 
-        // In a graveyard it is gone for good.
         let mut now = live(&state, &killer);
         move_to_zone(&mut state, &mut now, OffFieldZone::Graveyard, Default::default());
         assert!(killer_of(&state, Some(&dying)).is_none());
@@ -502,7 +501,6 @@ mod r901_highest_permanent_cost_meditative_30 {
         assert_eq!(highest_permanent_cost(&state, P1), Some(5));
         must(find_instance_mut(&mut state, &unit.id), "the unit").cost_mod = 4;
         assert_eq!(highest_permanent_cost(&state, P1), Some(7));
-        // The other side's cards never count.
         let big = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
         must(find_instance_mut(&mut state, &big.id), "p2's unit").cost_override = Some(9);
         assert_eq!(highest_permanent_cost(&state, P1), Some(7));

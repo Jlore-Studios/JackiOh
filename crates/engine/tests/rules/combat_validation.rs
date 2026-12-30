@@ -302,7 +302,6 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
         );
         assert!(targets_of(&state, &under.id).is_empty());
 
-        // Only the top of the pile acts.
         assert_eq!(why(&state, &top.id, &unit(&state, &defender.id)), None);
     }
 }
@@ -358,7 +357,6 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
             vec![defender.id.clone(), "hero-p2".to_string()]
         );
 
-        // Next turn the Rush unit may go face.
         live_mut(&mut state, &sick_rusher.id).summoned_turn = None;
         assert_eq!(why(&state, &sick_rusher.id, &on_hero(P2)), None);
     }
@@ -606,7 +604,6 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
             assert_eq!(why(&state, attacker_id, &target), None);
         }
 
-        // And every pair the validator allows is offered.
         let attackers: Vec<CardInstance> = (0..5)
             .filter_map(|lane| {
                 state.players.p1.units[lane]

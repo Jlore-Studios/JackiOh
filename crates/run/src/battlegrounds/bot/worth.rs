@@ -130,7 +130,8 @@ impl Bot<'_> {
 
     fn right_of(&self, card: &BgCardView) -> Option<&BgCardView> {
         let (row, at) = self.place(card)?;
-        row.get(at + 1)?.as_ref()
+        let mut right = row.iter().skip(at + 1).flatten();
+        right.find(|card| self.unit(card).is_some())
     }
 
     fn traded_for(&self, tier: i32) -> impl Iterator<Item = &BgCardView> {

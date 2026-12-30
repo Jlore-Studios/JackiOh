@@ -169,7 +169,6 @@ mod tests {
             let attacker = s.unit_at(P2, 1);
             s.attack(&attacker, "hero");
             s.expect_in_zone(&attacker, "graveyard");
-            // Half of 5, rounded down.
             s.expect_health(P1, HERO_HEALTH - 2);
         }
     }

@@ -824,6 +824,29 @@ fn r10317000_a_fights_boards_show_nothing_of_the_card_game_alone() {
     }
 }
 
+#[test]
+fn r10354001_no_hero_of_a_fight_wears_jade_counters() {
+    let glyph = "felinorsvshumans-084";
+    let replay = replay_combat(
+        &input(
+            "jade",
+            side(vec![printed(glyph, 1)]),
+            side(vec![unit(1, 9, 90, &[])]),
+        ),
+        PlayerId::P1,
+    )
+    .expect("a fight");
+    let mut given = 0;
+    for step in &replay.steps {
+        let events = step.view.events.iter();
+        given += events
+            .filter(|event| matches!(event, GameEvent::JadeChanged { .. }))
+            .count();
+        assert_eq!((step.view.you.jade, step.view.opponent.jade), (None, None));
+    }
+    assert!(given > 0, "its Death gives some");
+}
+
 /// Only the step that launches it says the name; the one it falls in has it on no board.
 #[test]
 fn r10317000_a_starship_that_fell_is_still_known_by_the_name_it_launched_under() {

@@ -344,7 +344,6 @@ describe("loading", () => {
     );
     const wasm = await fresh({ default: initFrom() });
 
-    // The boot's download fails, and a screen's load asked meanwhile shares it and fails with it.
     wasm.startWasmLoad();
     expect((await failure(wasm.loadWasm())).message).toContain("503");
     status = 200;

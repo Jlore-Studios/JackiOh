@@ -265,12 +265,10 @@ describe("B32 the device leaderboards and each run's stats", () => {
     fireEvent.click(screen.getByTestId(dungeonStatsTestid.dialogClose));
     expect(screen.queryByTestId(dungeonStatsTestid.dialog)).toBeNull();
 
-    // The same run opens off every board that ranks it.
     fireEvent.click(entryAt("score", 0));
     expectRunDetails(b, "5:00");
     fireEvent.click(screen.getByTestId(dungeonStatsTestid.dialogClose));
 
-    // The hour-long win, closed with Escape, hands the focus back to its entry.
     const opener = entryAt("fastest", 1);
     fireEvent.click(opener);
     expectRunDetails(a, "1:02:03");
@@ -320,7 +318,6 @@ describe("the mode and daily filters", () => {
     historyPlan.records = [sandboxRun(), sandboxDaily(), campaignRun()];
     render(<DungeonStats />);
 
-    // Sandbox is the default.
     expect(seedsOf("deepest")).toEqual(["AAAAAA", "BBBBBB"]);
 
     showCampaign();

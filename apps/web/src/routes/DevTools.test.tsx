@@ -180,7 +180,6 @@ describe("R1300000 the Dev tools panel", () => {
     });
     cleanup();
 
-    // A refusal reads in the server's own words.
     vi.stubGlobal("fetch", answer(403, { error: { code: "forbidden", message: "Only a dev account may use the dev tools." } }));
     render(<DevTools token={TOKEN} />);
     await userEvent.click(screen.getByTestId(devToolsTestid.fillCosmeticBar));
@@ -423,7 +422,6 @@ describe("R7327000 the Dev tools in sections", () => {
       expect(statusOf("quests")).toHaveAttribute("data-answer", "failed");
     });
     expect(statusOf("quests")).toHaveTextContent("You hold the most quests already.");
-    // The newest answer stands alone, beside the section that asked.
     expect(statusOf("economy")).toBeEmptyDOMElement();
   });
 

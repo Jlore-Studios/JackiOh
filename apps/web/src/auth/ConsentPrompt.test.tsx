@@ -226,7 +226,6 @@ describe("R757001 the terms at the gate", () => {
     expect(screen.queryByTestId(consentTestid.prompt)).toBeNull();
     cleanup();
 
-    // Nor in front of a match or a Conquest series the account is in.
     for (const playing of [{ currentMatchId: "m-1" }, { currentSeriesId: "s-1" }]) {
       server.set({ status: "active", owed: TERMS_ONLY, extra: playing });
       render(<Gated>{() => <p>the board</p>}</Gated>);

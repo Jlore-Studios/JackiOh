@@ -61,7 +61,6 @@ describe("R3340000 the slots are allocated by tier, newest first", () => {
     expect(names(6)).toEqual(["hovered", "newMythic", "oldMythic", "legendary", "rest3", "rest2"]);
     expect(names(99)).toHaveLength(all.length);
     expect(allocate([], MAX).size).toBe(0);
-    // A hovered Mythic is a hovered face, and still outranks a newer Mythic.
     const both = claim("both", { hovered: true, rarity: "Mythic" }, 1);
     expect([...allocate([both, claim("newer", MYTHIC, 9)], 1)][0]).toBe(both.token);
   });
@@ -75,7 +74,6 @@ describe("R3340000 the slots are allocated by tier, newest first", () => {
   it("R3340000 faces take the slots newest first and never more than COSMETIC_FOIL_ANIMATED_MAX", () => {
     const { container } = render(faces(MAX + 3));
     expect(holders(container)).toEqual(Array.from({ length: MAX }, (_unused, index) => index + 3));
-    // A face that does not want one claims none and takes none from the others.
     const { container: second } = render(createElement("div", null, createElement(Slot, { id: 0, wanted: false })));
     expect(holders(second)).toEqual([]);
     expect(holders(container)).toHaveLength(MAX);

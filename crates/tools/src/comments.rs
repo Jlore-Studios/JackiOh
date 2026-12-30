@@ -28,9 +28,9 @@
 //! stops at the end of the line, and the count is the same on every run.
 //!
 //! **`report --lower-ceilings`** writes `crates/tools/comment-density.json`, each unit's ceiling in parts
-//! per million, rounded up, as the lower of the file's and the tree's, and refuses while any unit is above
-//! its ceiling. `tests/tree.rs` fails when a unit's density rises above its ceiling, so a change
-//! that lowers one lowers the ceiling to match and the file only goes down.
+//! per million, rounded up, as the lower of the file's and the tree's plus `HEADROOM_PERCENT`, and refuses
+//! while any unit is above its ceiling. `tests/tree.rs` fails when a unit's density rises above its ceiling.
+//! The file only goes down, and a trim leaves room for the changes after it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -82,7 +82,7 @@ pub struct ReportArgs {
     /// The report as JSON: `{"units": {"crates/ai": {"comment", "total", "ppm"}}}`.
     #[arg(long)]
     pub json: bool,
-    /// Rewrite `crates/tools/comment-density.json` with the lower of each unit's ceiling and its density now.
+    /// Rewrite `crates/tools/comment-density.json` with the lower of each unit's ceiling and its density now plus 10%.
     #[arg(long, conflicts_with_all = ["paths", "json"])]
     pub lower_ceilings: bool,
 }
@@ -104,6 +104,10 @@ pub const CEILINGS_FILE: &str = "crates/tools/comment-density.json";
 
 /// Densities are held in parts per million, so a ceiling is an integer.
 const PPM: u128 = 1_000_000;
+
+/// How far above a unit's density `--lower-ceilings` sets its ceiling, as a percentage of the density. At 0
+/// a trim left no room, and the next comment in the unit failed CI.
+const HEADROOM_PERCENT: u64 = 10;
 
 /// The directories under `crates/` and `apps/` that hold no source of ours, at any depth.
 const SKIPPED_DIRS: &[&str] = &[
@@ -861,8 +865,14 @@ fn render_text(units: &BTreeMap<String, Counts>) -> String {
     out
 }
 
-/// The ceilings after `--lower-ceilings`: each unit's lower of its ceiling and its density now, or its
-/// density if it had none. An error names each unit above its ceiling, which only removing comments lowers.
+/// The ceiling that leaves a unit at `ppm` its headroom, rounded up.
+fn with_headroom(ppm: u64) -> u64 {
+    (ppm * (100 + HEADROOM_PERCENT)).div_ceil(100).min(PPM as u64)
+}
+
+/// The ceilings after `--lower-ceilings`: each unit's lower of its ceiling and its density now with
+/// headroom, or the latter if it had none. An error names each unit above its ceiling, which only removing
+/// comments lowers.
 fn lowered(
     old: &BTreeMap<String, u64>,
     now: &BTreeMap<String, Counts>,
@@ -876,10 +886,10 @@ fn lowered(
                 above.push(format!("{unit}: {ppm} ppm is above its ceiling {ceiling}"))
             }
             Some(ceiling) => {
-                out.insert(unit.clone(), (*ceiling).min(ppm));
+                out.insert(unit.clone(), (*ceiling).min(with_headroom(ppm)));
             }
             None => {
-                out.insert(unit.clone(), ppm);
+                out.insert(unit.clone(), with_headroom(ppm));
             }
         }
     }
@@ -1193,7 +1203,15 @@ mod tests {
     }
 
     #[test]
-    fn lower_ceilings_never_raises() {
+    fn with_headroom_rounds_up_and_stops_at_all_comment() {
+        assert_eq!(with_headroom(0), 0);
+        assert_eq!(with_headroom(100), 110);
+        assert_eq!(with_headroom(101), 112);
+        assert_eq!(with_headroom(1_000_000), 1_000_000);
+    }
+
+    #[test]
+    fn lower_ceilings_leaves_headroom_and_never_raises() {
         let now: BTreeMap<String, Counts> = [
             ("crates/a".to_string(), (1, 4)),
             ("crates/b".to_string(), (1, 10)),
@@ -1205,10 +1223,13 @@ mod tests {
         assert_eq!(
             new,
             BTreeMap::from([
-                ("crates/a".to_string(), 250_000),
-                ("crates/b".to_string(), 100_000)
+                ("crates/a".to_string(), 275_000),
+                ("crates/b".to_string(), 110_000)
             ])
         );
+        // Closer to its ceiling than the headroom, a unit keeps it.
+        let near: BTreeMap<String, u64> = [("crates/a".to_string(), 260_000)].into();
+        assert_eq!(lowered(&near, &now).expect("holds")["crates/a"], 260_000);
         let old: BTreeMap<String, u64> = [("crates/a".to_string(), 200_000)].into();
         let error = lowered(&old, &now).expect_err("above its ceiling");
         assert!(error.contains("crates/a"), "{error}");

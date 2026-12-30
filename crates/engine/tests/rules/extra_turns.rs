@@ -104,7 +104,6 @@ mod r844_lost_refreshes {
         assert_eq!(state.players.p1.lost_refresh_through, Some(started + 1));
         lose(&mut state, 3, as_p1());
         assert_eq!(state.players.p1.lost_refresh_through, Some(started + 3));
-        // A shorter loss on top: no change.
         lose(&mut state, 1, as_p1());
         assert_eq!(state.players.p1.lost_refresh_through, Some(started + 3));
     }
@@ -179,13 +178,11 @@ mod r845_extra_turn_basics {
         state.turn = 59;
         run(&mut state, take_extra_turn(json_as(json!({}))), as_p1());
 
-        // The owed turn starts as turn 60 …
         state = end_turn(&state);
         assert_eq!(state.active, P1);
         assert_eq!(state.turn, 60);
         assert!(state.result.is_none());
 
-        // … and ending it hits the cap.
         state = end_turn(&state);
         let result = state.result.expect("the cap ends the game");
         assert_eq!(result.winner, Winner::Draw);
@@ -215,7 +212,6 @@ mod r845_extra_turn_basics {
         lose(&mut state, 1, as_p1());
         run(&mut state, take_extra_turn(json_as(json!({}))), as_p1());
 
-        // The extra turn's refresh: the lost one.
         state = end_turn(&state);
         assert_eq!(state.active, P1);
         assert_eq!(state.players.p1.mana.current, 0);
@@ -234,7 +230,6 @@ mod r846_owed_turns {
     #[test]
     fn r846_gained_on_the_opponents_turn_it_follows_your_next_turn() {
         let mut state = playing("extra-opponent");
-        // P2 to move: p1 gains a turn.
         state = end_turn(&state);
         assert_eq!(state.active, P2);
         run(&mut state, take_extra_turn(json_as(json!({}))), as_p1());
@@ -289,12 +284,10 @@ mod r847_rift_flag {
             "the first Rift reports its grant"
         );
 
-        // A second Rift grants and reports nothing.
         let second = run(&mut state, rift(), as_p1());
         assert_eq!(state.players.p1.extra_turns, Some(1));
         assert!(second.is_empty(), "no grant, no event");
 
-        // Per-player flags: p2's Rift still grants.
         run(&mut state, rift(), as_p2());
         assert_eq!(state.players.p2.extra_turns, Some(1));
         assert_eq!(state.players.p2.rift_extra_turn, Some(true));

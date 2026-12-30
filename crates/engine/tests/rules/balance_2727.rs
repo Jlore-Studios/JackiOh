@@ -194,7 +194,6 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
     fn r2727000_a_buff_cloaks_a_unit_a_spell_and_a_field_spell_in_a_hand_which_then_set_and_reveal() {
         for (def, lane) in [(plain_unit(), 2), (plain_spell(), 3), (quiet_field(), 4)] {
             let mut state = playing(&format!("r2727000-cloak-{}", def.id));
-            // Keeps the turn open.
             in_hand(&mut state, &plain_unit().id, P1);
             let card = in_hand(&mut state, &def.id, P1);
             assert!(!is_cloaked(&state, &card), "{}", def.id);
@@ -343,7 +342,6 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
         let mut gone = live(&state, &lender.id);
         jackioh_engine::zones::remove_from_any_zone(&mut state, &mut gone);
 
-        // The aura gone, a fresh hand Unit is plain; the Buffed one keeps Cloaked.
         let other = in_hand(&mut state, &plain_unit().id, P1);
         assert!(!is_cloaked(&state, &other));
         assert!(is_cloaked(&state, &live(&state, &card.id)));
@@ -387,7 +385,6 @@ mod r2727000_a_nerf_in_a_hand_takes_off_its_own_cloaked {
 
     #[test]
     fn r2727000_a_nerf_takes_off_a_printed_or_a_buffed_cloaked_never_a_lent_one_and_never_adds_it() {
-        // Printed.
         let mut state = playing("r2727000-nerf-printed");
         in_hand(&mut state, &plain_unit().id, P1);
         let printed = in_hand(&mut state, &cloaked_unit().id, P1);
@@ -397,7 +394,6 @@ mod r2727000_a_nerf_in_a_hand_takes_off_its_own_cloaked {
         });
         assert_eq!(face_down_offered(&state, &printed.id, P1), Vec::<Value>::new());
 
-        // Buffed on, then Nerfed off.
         let mut state = playing("r2727000-nerf-buffed");
         in_hand(&mut state, &plain_unit().id, P1);
         let card = in_hand(&mut state, &plain_unit().id, P1);
@@ -436,7 +432,6 @@ mod r2727001_a_buff_in_a_hand_may_take_crater_off {
     fn r2727001_a_unit_or_a_field_spell_buffed_free_of_crater_in_a_hand_locks_nothing_as_it_arrives() {
         for (def, row, lane) in [(crater_unit(), Row::Units, 2), (crater_field(), Row::Backrow, 2)] {
             let mut state = playing(&format!("r2727001-arrive-{}", def.id));
-            // Keeps the turn open.
             in_hand(&mut state, &plain_unit().id, P1);
             let card = in_hand(&mut state, &def.id, P1);
             assert!(has_crater(&state, &card.id));
@@ -455,7 +450,6 @@ mod r2727001_a_buff_in_a_hand_may_take_crater_off {
     fn r2727001_a_trap_buffed_free_of_crater_in_a_hand_locks_nothing_as_it_fires() {
         for buffed in [false, true] {
             let mut state = playing(&format!("r2727001-trap-{buffed}"));
-            // Keeps the turn open.
             in_hand(&mut state, &plain_unit().id, P1);
             let theirs = in_hand(&mut state, &plain_unit().id, P2);
             let trap = in_hand(&mut state, &crater_trap().id, P1);

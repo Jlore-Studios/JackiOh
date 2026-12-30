@@ -211,7 +211,6 @@ mod tests {
             s.expect_stats(&paragon, json!({ "attack": 20, "health": 2 }));
             assert!(has(&s, &paragon, KeywordKind::Pierce));
             assert!(has(&s, &paragon, KeywordKind::ImmuneToSpells));
-            // A Spell's sweep passes it by.
             s.play(POWDER_SPRAY, json!({}));
             s.expect_stats(&paragon, json!({ "health": 2 }));
             assert!(has(&s, &paragon, KeywordKind::DivineShield));

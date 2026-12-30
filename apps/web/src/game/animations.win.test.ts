@@ -96,7 +96,6 @@ describe("R7053000 a win piece holds the gameOver entry", () => {
       expect(run.timers).toEqual([]);
       expect(run.settled()).toBe(1);
     }
-    // The Duos teammate's silent board plays no set piece.
     const silent = queueOf({}, { setPieces: false });
     silent.queue.enqueue([won(SUMMIT)], view);
     expect(silent.queue.idle()).toBe(true);

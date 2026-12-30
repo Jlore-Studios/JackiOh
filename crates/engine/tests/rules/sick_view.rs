@@ -141,12 +141,10 @@ mod r849000_the_view_marks_sleeping_units_and_says_why_a_unit_cannot_attack {
         let theirs = id_at(&s, P2, 5);
         s.card_mut(theirs.as_str()).position = Some(Position::Def);
 
-        // p1's turn: p2's unit would refuse (Defense Position); p1 is told nothing.
         assert_eq!(marks_of(&s, P1, &theirs), (None, None));
         assert_eq!(marks_of(&s, P2, &theirs), (None, None));
         assert_eq!(marks_of(&s, P2, &mine), (Some(true), None));
 
-        // p2's turn: p2 reads its own unit's reason, none on p1's.
         s.state_mut().active = P2;
         assert_eq!(
             marks_of(&s, P2, &theirs),

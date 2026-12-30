@@ -174,7 +174,6 @@ fn r1102_deradiant_swaps_face_keeps_damage_and_buffs() {
         }
         _ => panic!("not deradianted"),
     }
-    // A non-Radiant card is untouched: no flag, no event.
     let plain = put_at(&mut state, &closed_mic.id, slot(P1, Row::Units, 2));
     let events = run(
         &mut state,
@@ -212,7 +211,6 @@ fn r1105_opponent_activates_paying_own_mana() {
     // Start of turn refreshes mana to max, so the price money is set after the pass.
     state.players.p2.mana.max = 5;
     state.players.p2.mana.current = 5;
-    // The opponent's seat lists the ability; the controller's list is unchanged.
     let listed: Vec<Option<String>> = legal_actions(&state, P2)
         .into_iter()
         .filter_map(|body| match body {
@@ -280,7 +278,6 @@ fn r1107_granted_death_runs_after_own_for_controller_at_death() {
         }))),
     );
     assert_eq!(live(&state, &target.id).grants.as_ref().map(Vec::len), Some(1));
-    // The grant shows on the Unit's line.
     assert_eq!(
         grant_texts(&state, &live(&state, &target.id)),
         Some(vec!["Death: notes `granted`.".to_string()])
@@ -325,7 +322,6 @@ fn r5696000_a_granted_death_names_its_granter() {
     );
 }
 
-/// R5696000 (ME-GRANT): a grant that carries no number for a key reads the granter's face, by that key.
 #[test]
 fn r5696000_a_grant_without_numbers_reads_its_granters_face() {
     let teller_id = &teller.id;
@@ -348,7 +344,6 @@ fn r1107_grants_survive_json_vanilla_copy_and_reset_off_field() {
             "grant": GRANT_KEY,
         }))),
     );
-    // A JSON round trip keeps it.
     let round: GameState =
         serde_json::from_value(serde_json::to_value(&state).expect("serializes")).expect("deserializes");
     assert_eq!(live(&round, &target.id).grants, live(&state, &target.id).grants);
@@ -512,7 +507,6 @@ fn r1109_reports_play_and_activate_prices_when_heard() {
     );
     assert_eq!(spent, vec![(2, "activate".to_string())]);
     assert_eq!(notes(&after), vec!["heard".to_string()]);
-    // A play's price is reported too.
     let played = in_hand(&mut state, &closed_mic.id, P1, 1).remove(0);
     state.players.p1.mana.current = 10;
     let events = act_ok(

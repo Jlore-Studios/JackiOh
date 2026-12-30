@@ -81,7 +81,6 @@ mod tests {
         s.last_events().iter().any(|event| event.event_type() == GameEventType::CardPlayed)
     }
 
-    /// R381 is Grand Counterspell, a (2) Trap; no card names it
     #[test]
     fn r381_is_grand_counterspell_a_2_trap_renamed_from_the_designers_second_counterspell_no_card_names_it() {
         crate::register_all();

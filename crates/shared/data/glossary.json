@@ -601,7 +601,7 @@
     {
       "id": "Fuse",
       "label": "Fuse",
-      "rule": "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 4",
+      "rule": "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 5",
       "section": "§6.3",
       "aliases": [
         "fuse",

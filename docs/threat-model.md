@@ -175,4 +175,5 @@ Each is a gap from the tables above. The ones #2629 already lists are marked wit
 - `enforce_admins = false`; bots' tokens are classic and broad; secret scanning and push protection
   not recorded in the repo (#2629 §5).
 - Point-in-time recovery off (#3611); log retention of both providers unrecorded.
-- An outside test before launch: an OWASP ZAP baseline of staging or a penetration test (#2629 §6).
+- An outside test before launch (#2629 §6): `.github/workflows/zap-baseline.yml` runs OWASP ZAP's baseline scan of staging
+  by hand (#10426), passively and without signing in, so nobody has tested what a signed-in player can reach.

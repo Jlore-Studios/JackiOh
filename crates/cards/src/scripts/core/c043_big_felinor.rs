@@ -300,7 +300,6 @@ mod tests {
         }
     }
 
-    /// R767000: through v0.5.11r the Cry destroyed every non-Felinor Unit of its scope.
     #[test]
     fn r767000_the_script_kept_for_v0_5_11o_destroys_every_non_felinor_unit_of_its_scope() {
         crate::under_kept("core-043", script_v0_5_11o(), || {

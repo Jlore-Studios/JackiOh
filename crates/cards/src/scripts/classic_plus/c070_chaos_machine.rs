@@ -1,4 +1,4 @@
-//! C+ #70 Chaos Machine (SPEC §8.7 row 70, R386, R62, R585, R60, R242, R177, R440, R129).
+//! C+ #70 Chaos Machine (SPEC §8.7 row 70, R386, R62, R585, R60, R242, R177, R440, R129, R13).
 //! Fires at its controller's start and end of turn (R62). Each pick is uniform over the named hand and field
 //! cards but this one (tops of piles, face-down ones included, R585), different cards (R60); the engine draws
 //! it over the piles' sizes alone and reports in R242's order, public cards first, a hidden card's change
@@ -114,7 +114,6 @@ mod tests {
             assert_eq!(tunes(s.last_events(), "upgraded").len(), 1);
             s.end_turn();
             assert_eq!(s.state().active, P1);
-            // p2's end of turn: nothing. p1's start of turn: one pair.
             assert_eq!(tunes(s.last_events(), "upgraded").len(), 1);
             assert_eq!(tunes(s.last_events(), "degraded").len(), 1);
             let down = tunes(s.last_events(), "degraded");
@@ -158,17 +157,17 @@ mod tests {
         }
 
         #[test]
-        fn r386_r440_a_pick_on_a_card_nothing_fits_changes_nothing_their_4_spell_with_no_numbers_is_cued_none_unchanged() {
+        fn r386_r440_a_pick_on_a_card_nothing_fits_changes_nothing_their_5_spell_with_no_numbers_is_cued_none_unchanged() {
             crate::register_all();
-            let mut s = machine(json!({ "hand": [FILLER], "library": [FILLER] }), json!({ "hand": [NETHER] }), false, None);
-            let nether = s.hand(P2)[0].id.clone();
+            let mut s = machine(json!({ "hand": [FILLER], "library": [FILLER] }), json!({ "hand": ["stand-in (5) Spell"] }), false, None);
+            let spell = s.hand(P2)[0].id.clone();
             s.start_turn();
             let down = tunes(s.last_events(), "degraded");
             assert_eq!(down.len(), 1);
-            assert_eq!(down[0]["instanceId"], json!(nether));
+            assert_eq!(down[0]["instanceId"], json!(spell));
             assert_eq!(down[0]["change"]["kind"], json!("none"));
-            assert_eq!(s.card(&nether).cost_mod, 0);
-            assert!(s.card(&nether).tuning.is_none());
+            assert_eq!(s.card(&spell).cost_mod, 0);
+            assert!(s.card(&spell).tuning.is_none());
         }
 
         #[test]

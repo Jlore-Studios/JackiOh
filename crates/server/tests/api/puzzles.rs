@@ -113,7 +113,6 @@ async fn r8367001_next_picks_the_nearest_however_far_off_it_is_rated() {
     seed(&app, "puzzle-b", Tier::Easy, 900.0).await;
     seed(&app, "puzzle-a", Tier::Easy, 900.0).await;
     seed(&app, "puzzle-low", Tier::Easy, 849.0).await;
-    // Ties go by id.
     assert_eq!(next_id(&app, &who).await, "puzzle-a");
     // Easy's puzzles are mostly rated near its floor, far under a new player's 1000.
     let stocked = empty_test_app().await;
@@ -159,7 +158,6 @@ async fn r9411000_a_player_with_few_left_marks_the_tier_while_still_served() {
     next_id(&app, &who).await;
     assert_eq!(pass(&app, every_seed).await.expect("a pass").made, 0);
 
-    // One fewer than the constant, and still served.
     tried(&app, &who.id, &left[..1]).await;
     next_id(&app, &who).await;
     assert_eq!(pass(&app, every_seed).await.expect("a pass").made, PUZZLE_GENERATE_PER_PASS);
@@ -169,7 +167,6 @@ async fn r9411000_a_player_with_few_left_marks_the_tier_while_still_served() {
 #[tokio::test]
 async fn r9411000_a_guest_never_marks_a_tier() {
     let app = empty_test_app().await;
-    // No Medium puzzle at all: a guest's 503.
     let (status, _, body) = call(&app, "GET", "/api/puzzles/next?tier=medium", None, Value::Null).await;
     assert_eq!(status, 503, "{body}");
     // Easy full, one of its puzzles near the start: a guest draws from that one alone, and is served.
@@ -196,7 +193,6 @@ async fn r8356000_the_serve_check_retires_a_tampered_puzzle_and_serves_the_next(
     let retired = stored(&app, "puzzle-tampered").await;
     assert!(retired.retired_at.is_some(), "{retired:?}");
     assert_eq!(retired.retired_reason.as_deref(), Some("rules_changed"));
-    // A guest's pick never meets it either.
     let (status, body) = next(&app, None).await;
     assert_eq!((status, body["puzzle"]["id"].clone()), (200, json!(good.puzzle.id)));
 }
@@ -218,7 +214,6 @@ async fn r8356000_a_puzzle_whose_serve_check_panics_is_retired_and_the_next_serv
     let warned = logs.named("puzzles.check.panicked");
     assert_eq!(warned.len(), 1);
     assert_eq!(warned[0].data["data"]["puzzle"], json!("puzzle-panics"));
-    // Asked again, it is met no more.
     assert_eq!(next_id(&app, &who).await, good.puzzle.id);
     assert_eq!(runs.load(Ordering::SeqCst), 1);
 }
@@ -338,11 +333,9 @@ async fn r8356004_guests_are_limited_per_address_and_nothing_of_theirs_is_stored
     let (status, body) = next(&app, None).await;
     assert_eq!(status, 429, "{body}");
     assert!(code_is(&body, "rate_limited"), "{body}");
-    // Another address has its own hour.
     let (status, _, body) =
         send(&app, json_request("GET", NEXT_EASY, &Value::Null, None, Some("198.51.100.9"))).await;
     assert_eq!(status, 200, "{body}");
-    // A guest's attempt is judged and stored nowhere.
     let (status, answer) = attempt(&app, None, attempt_body(&row, true, THINKING_MS)).await;
     assert_eq!(status, 200, "{answer}");
     assert_eq!(answer["verdict"]["solved"], json!(true));
@@ -371,7 +364,6 @@ async fn r8356001_an_attempt_under_the_speed_floor_is_judged_not_counted_or_rate
     assert_eq!((answer["rated"].clone(), answer["counted"].clone()), (json!(false), json!(false)));
     assert_eq!(answer["solved"]["easy"], json!(0));
     assert_eq!(answer["rating"], Value::Null);
-    // The fast one took the rated slot; a slow solve after it counts, unrated.
     advance(THINKING_MS).await;
     let (status, answer) = attempt(&app, Some(&who.token), attempt_body(&row, true, THINKING_MS)).await;
     assert_eq!(status, 200, "{answer}");
@@ -392,7 +384,6 @@ async fn r8356001_asking_again_never_restarts_the_speed_clock() {
     let row = seed(&app, "puzzle-reloaded", Tier::Easy, 950.0).await;
     assert_eq!(next_id(&app, &who).await, row.puzzle.id);
     advance(THINKING_MS).await;
-    // A reload just before the Submit answers the same puzzle, thought over for a minute already.
     assert_eq!(next_id(&app, &who).await, row.puzzle.id);
     let (status, answer) = attempt(&app, Some(&who.token), attempt_body(&row, true, THINKING_MS)).await;
     assert_eq!(status, 200, "{answer}");
@@ -455,7 +446,6 @@ async fn r8356001_the_first_attempt_is_rated_and_moves_both_ratings() {
     let puzzle = stored(&app, &row.puzzle.id).await;
     assert!(puzzle.glicko.rating < row.glicko.rating, "{puzzle:?}");
     assert_eq!((puzzle.attempts, puzzle.solves), (1, 1));
-    // Attempted, it is served to this player no more.
     let (status, body) = next(&app, Some(&who.token)).await;
     assert_eq!(status, 503, "{body}");
 }
@@ -531,7 +521,6 @@ async fn r9529000_a_resend_answers_the_kept_result_after_the_puzzle_was_retired(
     q!(app, puzzles_retire(&row.puzzle.id, 5, "rules_changed"));
     let (status, again) = keyed(&app, &who.token, body.clone(), KEY).await;
     assert_eq!((status, again), (200, first));
-    // Another try of it is refused, and its refusal keeps nothing.
     let (status, refused) = keyed(&app, &who.token, body, OTHER_KEY).await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(keys_held(&app).await, 1);

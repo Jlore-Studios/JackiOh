@@ -27,7 +27,7 @@ use crate::wire::{
 };
 use crate::zones::{BOTH_ROWS, active_units_of, card_at, is_unit_token, row_size, slots_of};
 
-type StepData = Option<IndexMap<String, Value>>;
+pub(crate) type StepData = Option<IndexMap<String, Value>>;
 
 /// `OpenPromptArgs`, optional fields absent.
 fn ask(
@@ -550,7 +550,7 @@ pub fn choose_craft(args: ChooseCraftArgs) -> Effect {
     Effect::new("chooseCraft", move |ctx| {
         let cost = match args.mode.and_then(crate::wire::CraftMode::frame) {
             Some(frame) => crate::subsystems::craft::frame_cost(frame),
-            None => args.cost.clamp(0, crate::config::CRAFT_MAX_COST),
+            None => args.cost.clamp(0, crate::subsystems::craft::most_cost()),
         };
         let offer = crate::subsystems::craft::roll_offer(&mut *ctx.sink.rng, args.mode, cost);
         let recipes =

@@ -186,7 +186,6 @@ mod tests {
             empty.end_turn();
             empty.end_turn();
             assert_eq!(empty.state().rng_cursor, cursor, "no draw was made");
-            // Only the turn's own draw arrived, undiscounted.
             assert_eq!(empty.hand(P1).len(), 1);
             assert!(
                 empty.hand(P1).iter().all(|card| card.cost_mod == 0),

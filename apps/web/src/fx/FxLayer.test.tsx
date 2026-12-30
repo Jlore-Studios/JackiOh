@@ -413,7 +413,6 @@ describe("B36 — FxLayer follows the runner without pacing it", () => {
       skipped = queue.skip();
     });
     expect(skipped).toBe(true);
-    // Nothing of the set piece is left on screen, and the next hit is in flight with its own squeeze.
     expect(m.fxDom()?.childElementCount).toBe(0);
     expect(fx.shakes.at(-1)).toBe("clear");
     expect(queue.inFlight()?.setPiece).toBeUndefined();
@@ -703,7 +702,6 @@ describe("B37 — when the layer draws, and what it never renders", () => {
       expect(card?.querySelectorAll(".fx-cinematic-spark"), bigMoments).toHaveLength(0);
       cleanup();
     }
-    // At "full" the held launch is the moving cinematic.
     setFxSettings({ bigMoments: "full" });
     const view = shipView();
     const fx = fakeSeams();
@@ -1273,7 +1271,6 @@ describe("R3351000 — the shed pointer is followed once an animation frame (#36
     fx.pump(0);
     expect(shedPointer()).toEqual({ x: 640, y: 360 });
     expect(heard).toHaveBeenCalledTimes(1);
-    // The next frame follows the next moves, again once.
     sweep(10, 20, 30);
     fx.pump(0);
     expect(shedPointer()).toEqual({ x: 20, y: 30 });
@@ -1289,7 +1286,6 @@ describe("R3351000 — the shed pointer is followed once an animation frame (#36
     cleanup();
     fx.pump(0);
     expect(shedPointer()).toBeNull();
-    // Nothing listens after it.
     sweep(1, 10, 10);
     fx.pump(0);
     expect(shedPointer()).toBeNull();
@@ -2139,7 +2135,6 @@ describe("R502 — the layer's marks on the board's mana trays", () => {
       expect(queue.inFlight()?.events[0]).toBe(LAYS);
       expect(marked("you")).toBe(2);
       cleanup();
-      // A start that lays no rider writes nothing on the trays, whatever they show.
       const shown = baseView({ you: emptySide("p1", rider(1)) });
       const later = fakeSchedule();
       const again = queueWith(later);

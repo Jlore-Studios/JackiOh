@@ -123,7 +123,6 @@ describe("lazy procedural art", () => {
     advance(ART_DWELL_MS * 2);
     expect(window.getAttribute("data-art-pending")).toBe("true");
     expect(observer.targets.has(window)).toBe(true);
-    // Back near, the dwell counts from scratch.
     intersect(observer, window);
     advance(ART_DWELL_MS - 1);
     expect(window.getAttribute("data-art-pending")).toBe("true");
@@ -208,7 +207,6 @@ describe("whenNear", () => {
     expect(observer.disconnected).toBe(false);
     stopFirst();
     expect(observer.disconnected).toBe(true);
-    // Stopping a window that has already left is harmless.
     stopSecond();
     box.remove();
   });

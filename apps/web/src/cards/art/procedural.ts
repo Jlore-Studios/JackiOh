@@ -123,6 +123,8 @@ const SET_VARIETY_SALTS: Readonly<Record<string, number>> = {
   battlegrounds: 0x5bd1e995,
   // R503: so no Vainglorious+ card repeats another card's picture.
   vaingloriousplus: 0x165667b1,
+  // §8.20: so no Jlore Jlards card repeats another card's picture.
+  jlorejlards: 0x9e3779b1,
 };
 /**
  * R3572001: the Stinkyscape+ cards whose variety stream is drawn again, by the number of draws it is moved on, because the

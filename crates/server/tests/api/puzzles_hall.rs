@@ -186,7 +186,6 @@ async fn r8366002_a_solution_is_shown_only_once_the_puzzle_is_solved() {
     let (app, who) = solver().await;
     hall(&app, Some(&who.token)).await;
     let path = format!("/api/puzzles/{}/solution", id_of(2));
-    // Failed, then solved too fast to count: neither opens it, so the solve can still be made.
     try_at(&app, Some(&who.token), 2, false, THINKING_MS).await;
     let fast = try_at(&app, Some(&who.token), 2, true, 0).await;
     assert_eq!((&fast["tooFast"], &fast["counted"]), (&json!(true), &json!(false)), "{fast}");
@@ -213,7 +212,6 @@ async fn r8366003_the_tenth_and_the_twentieth_solve_each_grant_their_card_back_o
             _ => json!([]),
         };
         assert_eq!(answer["granted"], expected, "solve {done}");
-        // Solved again it counts no more, so it grants nothing.
         assert_eq!(solve(&app, &who, number).await["granted"], json!([]), "solve {done} again");
         let owned: &[&str] = match done {
             0..=9 => &[],

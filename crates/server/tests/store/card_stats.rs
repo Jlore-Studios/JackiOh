@@ -248,7 +248,6 @@ mod stats_cards_report {
         }
     }
 
-    /// R4675001: --versions sums each play version's span off the totals, as `GET /api/stats/versions` reads them.
     #[tokio::test]
     async fn r4675001_stats_cards_versions_sums_each_play_versions_span_off_the_totals() {
         let db = seeded().await;
@@ -287,7 +286,6 @@ mod stats_cards_report {
         }
     }
 
-    /// R9533000: --past-lines holds the two major lines before the newest alone, the tokens beside the deck cards.
     #[tokio::test]
     async fn r9533000_stats_cards_past_lines_cuts_to_the_two_majors_before_the_newest_with_the_tokens() {
         let db = seeded().await;
@@ -407,7 +405,6 @@ mod stats_cards_report {
         assert_eq!(parsed, serde_json::to_value(&report).expect("a report serializes"));
     }
 
-    /// R2089000: `stats-cards` prints the Created cards' table after the deck's; `--card` filters both.
     #[tokio::test]
     async fn r2089000_stats_cards_prints_and_filters_the_created_table() {
         let db = Db::fake();
@@ -461,8 +458,6 @@ mod stats_cards_report {
         assert_eq!(parsed["created"][0]["createdNotPlayed"], json!({ "games": 1, "wins": 0, "draws": 0 }));
     }
 
-    /// R4672003: `stats-cards --card` prints the card's variants and outputs tables after its others;
-    /// `--json` writes both.
     #[tokio::test]
     async fn r4672003_stats_cards_card_prints_the_variants_and_outputs_tables_and_json_writes_them() {
         let db = Db::fake();
@@ -560,7 +555,6 @@ mod stats_import {
         assert!(stored_ids(&db).await.is_empty());
         let half = format!("{}\n{{\"id\":\"half\"}}", lines(&[dev("dev:run:1", json!({}))]));
         assert!(refusal(&db, &half).await.starts_with("line 2: "));
-        // A development record may not take a live game's place, whose id is its match id.
         let misnamed =
             lines(&[dev("dev:run:1", json!({})), dev("5f0c3c1e-0000-4000-8000-000000000001", json!({}))]);
         assert!(refusal(&db, &misnamed).await.contains("does not begin \"dev:\""));

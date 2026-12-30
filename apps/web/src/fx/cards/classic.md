@@ -32,7 +32,7 @@ gallery plays every entry.
 | `classic-006` | Cloaked Toe Cracker | Unit | none: vanilla | — | none: vanilla | the census agrees: its reveal is its entrance, and its Aura shows nothing |
 | `classic-007` | InfiniScepter | Field Spell | signature; entrance sceptrePlant; bespoke sceptreLocket; aura sceptreLoop zone | 1.51 | vanish | signature (#3389): a crystal sceptre spins down and plants, its locket opening; its Cry draws the Spell into the locket, each Activate sends a copy out; the held Spell turns in its loop |
 | `classic-008` | Pickle | Spell | cast curse Dark/curse | 1.19 | none: vanilla | cast: its effect waits a turn, so its play shows nothing; a curse in Dark's curse sub-look says the threat |
-| `classic-009` | Income Tax | Trap | signature; bespoke taxSeizure | 1.74 | none: vanilla | signature (#3389): as it fires, a strongbox lid flies open, a chain and a crimson seal close on the other hand, and each card it takes is yanked across, a card back; a face-down Trap wears no aura |
+| `classic-009` | Income Tax | Trap | signature; bespoke taxSeizure | 1.85 | none: vanilla | signature (#3389): as it fires, a strongbox lid flies open, a chain and a crimson seal close on the other hand, and each card it takes is yanked across, a card back; a face-down Trap wears no aura |
 | `classic-010` | Exile | Trap | cast negate | 1.16 | negate | cast: the census agrees (negate) |
 | `classic-011` | Mind Melt | Spell | cast vanish | 1.08 | vanish | cast: the census agrees (vanish) |
 | `classic-012` | Book of Blood | Spell | cast bolt Dark/blood | 1.35 | lance | cast: it hits one Unit, a bolt; the census's lance counted its Lifesteal heal as a second target; blood sub-look |

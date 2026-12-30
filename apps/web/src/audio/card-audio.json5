@@ -1695,7 +1695,7 @@
       hurt: { voice: "sapi-giant", effect: "physicalTail" },
       hit: { effect: "physicalRelease" },
     },
-    "classicplus-065": { // Three Grapes
+    "classicplus-065": { // Two Grapes
       cast: { voice: "sapi-fruit", effect: ["calmWind", "drawRelease", "sparkleTail"] },
     },
     "classicplus-065-1": { // Rotten Grape
@@ -9632,6 +9632,54 @@
     },
     "vaingloriousplus-t-false-vacuum": { // False Vacuum
       cast: { voice: "sapi-synth-deep", effect: ["dreadWind", "shatterRelease", "hushTail"] },
+    },
+    "jlorejlards-001": { // Copper
+      cast: { voice: "narrator", effect: "coinClink" },
+    },
+    "jlorejlards-002": { // Silver
+      cast: { voice: "narrator", effect: ["coinClink", "ringTail"] },
+    },
+    "jlorejlards-003": { // Gold
+      cast: { voice: "hustler", effect: ["coinClink", "sparkleTail"] },
+    },
+    "jlorejlards-004": { // Diamonds
+      cast: { voice: "posh", effect: "crystalHum" },
+    },
+    "jlorejlards-005": { // Tix
+      cast: { voice: "announcer", effect: "ping" },
+    },
+    "jlorejlards-006": { // Robux
+      cast: { voice: "zoomer", effect: ["coinClink", "dataBlips"] },
+    },
+    "jlorejlards-007": { // Jlore
+      cast: { voice: "storyteller", effect: ["coinClink", "holyRelease"] },
+    },
+    "jlorejlards-008": { // Novice Acolyte
+      play: { voice: "kid", effect: "calmWind" },
+      attack: { voice: "kid" },
+      death: { voice: "kid" },
+      hurt: { effect: "sharpCrack" },
+    },
+    "jlorejlards-009": { // Perish Priest
+      play: { voice: "sapi-ghost", effect: "bell" },
+      attack: { voice: "sapi-ghost" },
+      death: { voice: "sapi-ghost" },
+      hurt: { effect: "hiss" },
+    },
+    "jlorejlards-010": { // Prophet Injection
+      cast: { voice: "prof", effect: ["zip", "manaRelease"] },
+    },
+    "jlorejlards-011": { // Mythmaker
+      play: { voice: "sapi-librarian", effect: "drawRelease" },
+      attack: { voice: "sapi-librarian" },
+      death: { voice: "sapi-librarian", effect: "revealRelease" },
+      hurt: { effect: "sharpCrack" },
+    },
+    "jlorejlards-012": { // Pomegranate
+      cast: { voice: "sapi-fruit", effect: ["squelch", "arcaneRelease"] },
+    },
+    "jlorejlards-013": { // Cursed Pig
+      cast: { voice: "goof", effect: "shadowRelease" },
     },
   },
   emotes: {

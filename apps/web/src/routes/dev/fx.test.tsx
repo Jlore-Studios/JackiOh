@@ -104,9 +104,9 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // #9663: Vainglorious+'s 29 (its 30 entries less Green Wurm's `none`): 1557.
     // R9997000: the Glitch's signature, which was `none`: 1558.
     // R9983001: the Puzzle Box's twelve that bend the board, each with its row: 1570.
-    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1570);
+    // #10370: Jlore Jlards' first 13: 1583.
+    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1583);
     expect(cards).toContain("classic-071");
-    // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });
     fireEvent.change(screen.getByTestId(fxGalleryTestid.palette), { target: { value: "Tech/rocket" } });
     fireEvent.change(screen.getByTestId(fxGalleryTestid.scale), { target: { value: "2" } });
@@ -155,7 +155,6 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
           expect(galleryCues(motif, palette, scale, view, FX_INTENSITY_SCALE.normal).length, `${motif} ${palette} ×${String(scale)}`).toBeGreaterThan(0);
         }
       }
-      // The effects off plays nothing.
       expect(galleryCues(motif, "Fire", 1, view, FX_INTENSITY_SCALE.off)).toEqual([]);
     }
   });
@@ -244,7 +243,6 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     });
     expect(shots.map((cue) => (cue.kind === "shot" && cue.from.kind === "testid" ? cue.from.testid : ""))).toEqual(["zone-you-units-1", "zone-you-units-2", "zone-you-units-5"]);
 
-    // The rendered gallery offers it under its set, and its play puts the Felinors on the board first.
     render(<FxGallery />);
     const select = screen.getByTestId(fxGalleryTestid.signature);
     expect([...select.querySelectorAll("optgroup")].map((group) => group.getAttribute("label"))).toEqual(signatures.map((group) => group.set));
@@ -342,7 +340,6 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
       return entry !== undefined && entry.kind !== "none" && "aura" in entry && entry.aura?.scope === "tile";
     })).toEqual(["meditativeplus-024", "traininggrounds-038", "traininggrounds-039-1"]);
 
-    // The rendered gallery offers each under its set, and plays Bob's.
     render(<FxGallery />);
     const select = screen.getByTestId(fxGalleryTestid.signature);
     for (const set of ["Meditative+", "Training Grounds"]) expect([...select.querySelectorAll("optgroup")].map((group) => group.getAttribute("label"))).toContain(set);
@@ -375,7 +372,6 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
       const worn = planAuras(fielded, new Map()).filter((spec) => spec.defId === defId).map((spec) => [spec.side, spec.lane, spec.scope, spec.look]);
       expect(worn, defId).toEqual([["you", aura.scope === "tile" ? 3 : 1, aura.scope, aura.look]]);
     }
-    // The rendered gallery offers them, and plays MELCHIOR's.
     render(<FxGallery />);
     const select = screen.getByTestId(fxGalleryTestid.signature);
     expect(optionsOf(fxGalleryTestid.signature)).toEqual(expect.arrayContaining([...STINKYSCAPE_TWO_SIGNATURES]));
@@ -438,7 +434,6 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // Every permanent wears one: the 16 Units and 9 Field Spells, and none of the 7 Spells.
     expect(auras).toBe(25);
 
-    // The rendered gallery offers them under their set, and plays YileGPT Prime's.
     render(<FxGallery />);
     const select = screen.getByTestId(fxGalleryTestid.signature);
     expect([...select.querySelectorAll("optgroup")].map((group) => group.getAttribute("label"))).toContain("Meditative");
@@ -543,7 +538,6 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 100));
     try {
       render(<FxGallery />);
-      // A cry motif, a trigger from its marker, a recipe, a set piece and a Field Spell's cast and aura.
       for (const defId of ["core-002", "core-013", "core-083", "core-017", "core-014"]) {
         fireEvent.change(screen.getByTestId(fxGalleryTestid.card), { target: { value: defId } });
         fireEvent.click(screen.getByTestId(fxGalleryTestid.playCard));

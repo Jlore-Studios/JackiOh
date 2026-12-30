@@ -285,11 +285,11 @@
   animation: bg-moment var(--moment-ms) calc(var(--moment-ms) * var(--moment-at)) var(--ease-out);
 }
 
-.bg-moment[data-kind="shield"] {
+.bg-moment:is([data-kind="shield"], [data-kind="blocked"]) {
   border-color: var(--pal-ink-300);
 }
 
-.bg-moment[data-kind="reborn"] {
+.bg-moment:is([data-kind="reborn"], [data-kind="back"], [data-kind="freed"]) {
   border-color: var(--pal-jade-400);
 }
 

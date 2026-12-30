@@ -27,7 +27,6 @@ fn facing_a_face_down_trap() -> GameState {
     .clone()
 }
 
-/// A face-down trap's placeholder keeps the price it shows, and the second pass is the identity
 #[test]
 fn a_face_down_traps_placeholder_keeps_its_shown_price_when_redacted_again() {
     let state = facing_a_face_down_trap();

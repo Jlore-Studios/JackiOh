@@ -1230,7 +1230,6 @@ mod prompts_s10_6_m3_t3 {
         assert!(x_played.state.pending.is_none());
         assert_eq!(x_played.state.players.p2.hero.health, HERO_HEALTH - 2);
 
-        // Embiggen: the price travels in `play.embiggen`.
         let mut big_state = playing("r81-embiggen");
         let long = in_hand(&mut big_state, &going_long().id, P1, 1).remove(0);
         let big_played = act_result(
@@ -1241,7 +1240,6 @@ mod prompts_s10_6_m3_t3 {
         assert!(big_played.state.pending.is_none());
         assert_eq!(big_played.state.players.p1.mana.current, 0);
 
-        // Zone: the lane travels in `play.zone`.
         let mut zone_state = playing("r81-zone");
         let body = in_hand(&mut zone_state, &plain.id, P1, 1).remove(0);
         let zone_played = act_result(
