@@ -10508,6 +10508,8 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
+      "ci_fixed_head": "4459ac771518704b348df4a8fd26235ec628ef8f",
+      "ci_fixes": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
