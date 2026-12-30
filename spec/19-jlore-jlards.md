@@ -70,3 +70,7 @@ The first time a player's Valor reaches a threshold they are owed its reward, pa
 ### 19.6 What a player sees
 
 `PlayerView.jlards` holds the shop, each pile with what the viewer pays now and why they cannot buy, and both sides' Valor, Prophet, Buys, purchases and rewards. The viewer's own side also lists their whole deck, by card and by where it is; the opponent's list is absent, as their hand and library are hidden. `premoves` on that view holds what the viewer could do now were it their turn (plays, attacks, Activates, purchases, End turn), for a client that lets them line moves up. It is computed from the viewer's own view, so it shows nothing the view does not, and it binds nobody: each move is checked when it is made.
+
+### 19.7 Online
+
+The mode is `jlards`, a mode of the queue, a room, a friend's challenge, a 1v1 private lobby and a rematch ([[§9.5]]), with a ranked ladder of its own ([[§9.12]], [[R10375000]]). Ladder bots fill its queue as they fill the others'. Its match keeps empty decks and the edition it was dealt under ([[R10375001]]), and no card statistic counts it ([[R10375002]]). The server offers it only where the `JLARDS` switch is on ([[R10375003]]).
