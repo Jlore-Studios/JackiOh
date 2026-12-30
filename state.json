@@ -45370,17 +45370,8 @@
     "what": "build #9673 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-30T11:28:08Z",
-    "notes": [
-      "#10328: `web (unit 1/6)`, `web` red in CI run 52737793236; its other early jobs have until 2026-12-30T11:30:17Z to report",
-      "#10259: approved and green, so its strikes are cleared",
-      "started review #10346 on claude-8 (run 52740903301)",
-      "started revise #10311 on claude-8 (run 52741047480)",
-      "started revise #10340 on claude-8 (run 52741182586)",
-      "started build #9610 on claude-6 (run 52741311228)",
-      "started suggest on muse-3 (run 52741458706)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 87%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-30T15:30:00Z; it can start a build or a plan again in 3h 54m; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-30T13:10:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)"
-    ],
+    "at": "2026-12-30T11:42:52Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -46101,7 +46092,7 @@
     "52741458706": "2026-12-30T11:34:27Z",
     "52741955233": "2026-12-30T11:37:34Z"
   },
-  "loop_tick": "2026-12-30T11:28:08Z",
+  "loop_tick": "2026-12-30T11:42:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
