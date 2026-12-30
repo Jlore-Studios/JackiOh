@@ -15132,6 +15132,30 @@
         "why": "none of the hard rule's five lines holds: it is one client helper, six call sites, 11 dictionary lines, tests and a ruling note's phrase, about 23 files, with no engine, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10412,
+          10384,
+          10367,
+          10340,
+          10328,
+          10327,
+          10311
+        ],
+        "building": [],
+        "ends": "2026-12-31T00:55:35Z",
+        "paths": [
+          "apps/web/src/i18n/ko.json",
+          "apps/web/src/i18n/fr.json",
+          "apps/web/src/i18n/zh-TW.json",
+          "apps/web/src/i18n/es.json",
+          "apps/web/src/i18n/pt-BR.json",
+          "apps/web/src/i18n/vi.json",
+          "apps/web/src/i18n/th.json",
+          "apps/web/src/i18n/tr.json"
+        ],
+        "since": "2026-12-30T22:55:35Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-30T22:07:31Z",
