@@ -9120,6 +9120,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10284": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-29T23:38:11Z",
+      "issue": 10266,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
