@@ -2184,6 +2184,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10286,
           10281,
           10259,
           10254,
@@ -2192,20 +2193,18 @@
           10205,
           10200,
           10150,
-          9606,
           10191
         ],
         "building": [
-          9606,
           10191
         ],
         "ends": "2026-12-30T01:32:37Z",
         "paths": [
-          "spec/14-economy.md",
+          "apps/web/README.md",
           "e2e/scripts/spec-map.json",
+          "spec/14-economy.md",
           "apps/web/src/i18n/zh-CN.json",
           "spec/10-engine-guide/10.10-client-rendering.md",
-          "apps/web/README.md",
           "e2e/support/testids.ts",
           "e2e/README.md"
         ],
