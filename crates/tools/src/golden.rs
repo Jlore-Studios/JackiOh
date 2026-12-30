@@ -134,8 +134,8 @@ const START_FIXTURE_SEED: u32 = 58;
 #[cfg(test)]
 const STINKYSCAPE_FIXTURE_SEED: u32 = 92;
 
-/// The golden seed `VAINGLORIOUS_FIXTURE` records: 114 (64 steps), found by #7130's method: one of the two of seeds
-/// 1..=240 that replay identically with every pool rotated (R10232000).
+/// The golden seed `VAINGLORIOUS_FIXTURE` records: 12 (44 steps) since #10343, found by #7130's method: the one of
+/// seeds 1..=240 that replays identically with every pool rotated (R10232000).
 #[cfg(test)]
 const VAINGLORIOUS_FIXTURE_SEED: u32 = 12;
 
