@@ -10382,6 +10382,22 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10316": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-30T06:35:51Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "muse-2",
+      "run_id": "pending:603e2805-1798612512",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T06:35:51Z",
+      "stop_requested": false,
+      "taken_asks": []
+    },
     "7962": {
       "action": "build",
       "died": 2,
@@ -43971,9 +43987,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T06:34:57Z",
+    "at": "2026-12-30T06:35:51Z",
     "url": "",
-    "what": "build #9604 on claude-1"
+    "what": "build #10316 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-30T06:19:22Z",
