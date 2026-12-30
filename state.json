@@ -10787,6 +10787,8 @@
       }
     },
     "10328": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T06:43:04Z",
@@ -10800,8 +10802,11 @@
         "trail": "mp/vi/shots/vi/settings-gameplay-phone.png\"}\n- Read: {\"file_path\": \"/tmp/vi/shots/vi/inspect-phone.png\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9614; grep -a \\\"\\u2713\\\\|[0-9])\\\\|Error:\\\" /tmp/fit.log | cut -c1-200; python3 - <<'E'\\nimport json,glob\\nfor f in sorted(glob.glob('/tmp/vi/fit-*.js\u2026\n- tool error: Exit code 1 Running: \u001b[90mvi-temp-270.cy.tsx\u001b[39m \u001b[90m(1 of 2)\u001b[39m 543: \"Search name, text, keyword, tag\u2026\": \"T\u00ecm t\u00ean, n\u1ed9i dung, t\u1eeb kh\u00f3a, nh\u00e3n\u2026\", spec/rulings/R3893000.md:12:**Touch hold shows words\u2026\n- said: The sweep is running. Meanwhile, the counts for the per-set table.\n- Bash: {\"command\": \"cd /tmp/vi; python3 - <<'E'\\nimport json,yaml,collections\\nR='/home/runner/work/_temp/work/item-9614/'\\ny=yaml.load(open(R+'crates/cards/languages/vi.yaml'),Loader=yaml.CSafeLoader)['car\u2026\n- Bash: {\"command\": \"sleep 100; grep -a \\\"\\u2713\\\\|[0-9])\\\\|Error:\\\" /tmp/fit.log | cut -c1-200; ls /tmp/vi/fit-*; tail -c 300 /tmp/t2.log; date\"}\n- said: Those art tests only fail by passing 5 s on a busy machine, and nothing in `src/cards/art` reads a language. I'll stop that run and redo just the relevant card tests once Chrome is done.\n- Bash: {\"command\": \"pkill -f \\\"vitest.mjs run src/cards src/tutorial\\\"; sleep 2; pgrep -fa \\\"tsc -p\\\" | head -2; ls /home/runner/work/_temp/work/item-9614/apps/web/src/cards | tr '\\\\n' ' ' | head -c 3000; s\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,glob\\nfor f in sorted(glob.glob('/tmp/vi/fit-*.json')):\\n d=json.load(open(f)); print(f,d['n'],len(d['all'])); \\n for x in d['all'][:60]: print(' ',x[:230])\\\u2026\n- said: All 1,947 base faces fit at 270 px with nothing cut or clamped. But the web typecheck ran out of memory, so I need to know whether my change caused that.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9614; head -12 /tmp/tc.log | cut -c1-200; grep -rn \\\"languages/.*json\\\\|vi.json\\\\|es.json\\\" apps/web/src --include=*.ts --include=*.tsx | head; cat a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9614; node -e 'console.log(require(\\\"v8\\\").getHeapStatistics().heap_size_limit/1e6)'\\nmkdir -p /tmp/base && git archive HEAD | tar -x -C /tmp/base; f\u2026\n- said: My tree typechecks clean (exit 0) with more heap. The 270 px Radiant run ended without a result, so I'll look at that, and get the `main` baseline.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9614; grep -a -v \\\"^$\\\" /tmp/fit.log | sed -n 10,50p | cut -c1-300; T=$(readlink -f node_modules/typescript/bin/tsc || readlink -f apps/web/node_modu\u2026\n- Bash: {\"command\": \"pkill -f \\\"cypress run --component\\\"; pkill -f Cypress; sleep 2; rm -r /tmp/base\\ncd /home/runner/work/_temp/work/item-9614/e2e; rm cypress/component/vi-temp-270.cy.tsx cypress/component\u2026\n- said: That stray `final.json` is output from my own scan script, so I'm removing it. While the sweep runs, I'll read another sample: Radiant faces and small-face texts, side by side with the English.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9614; mv final.json /tmp/vi/final.json; python3 - <<'E'\\nimport json,random,yaml\\nT=json.load(open('/tmp/vi/final.json'))\\nL=[x for x in T if x[0].en\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-8/claude/projects/-home-runner-work--temp-work-item-9614/9bd10f7d-3a76-4bf3-8baf-03507cd7fb6f/tool-results/b3qyy2nhs.txt\"}\n- said: The sample reads correctly. Two small fixes: \"control\" is split between two words, and one short text says a healthy hero heals missing Health. Unifying both.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9614; for f in crates/cards/languages/vi.yaml apps/web/src/i18n/vi.json; do echo $f $(grep -o \\\"\\u0111i\\u1ec1u khi\\u1ec3n\\\" $f | wc -l) $(grep -o \\\"k\u2026\n- Bash: {\"command\": \"cd /tmp/vi; python3 - <<'E'\\ns=open('/tmp/vi/merge.py').read()\\ns=s.replace(\\\"\\\\ndef fx\\\",\\\"\\\\nREN+=[('ki\\u1ec3m so\\u00e1t','\\u0111i\\u1ec1u khi\\u1ec3n'),('Anh H\\u00f9ng v\\u00e0 \\u0110\\u0\u2026\n- said: At 270 px all 3,894 faces print whole. At 170 px, about 80 longer texts switch to the layout that gives the words more of the picture's room, and still print whole. Waiting on the last parts.\n- Bash: {\"command\": \"sleep 110; grep -a \\\"Error:\\\\|\\u2713\\\\|stalled\\\" /tmp/fit.log; tail -4 /tmp/t2.log; grep -rn \\\"data-long\\\\|\\\\[data-long\\\\]\\\" /home/runner/work/_temp/work/item-9614/apps/web/src/cards/Car\u2026\n- Bash: {\"command\": \"sleep 100; grep -a \\\"\\u2713\\\\|stalled\\\\|failed\\\" /tmp/fit.log | tail -7; tail -4 /tmp/t2.log; python3 - <<'E'\\nimport json,glob,collections\\nfor f in sorted(glob.glob('/tmp/vi/fit-*.json\u2026\n- said: The sweep is complete: 7,788 faces measured at two widths, none cut. Now I'll delete my temporary specs, apply the last wording fixes, re-export, and run the final checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9614; grep -a \\\"Tests \\\\|Test Files\\\\|FAIL\\\" /tmp/t2.log | sort | uniq | head; rm e2e/cypress/component/vi-temp-*.cy.tsx e2e/support/viTemp.tsx\\n(cd \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9614; python3 - <<'E'\\nimport yaml,json,re\\ny=yaml.load(open('crates/cards/languages/vi.yaml'),Loader=yaml.CSafeLoader)\\ndef w(o,p=''):\\n if isinstan\u2026\n- said: Last round: the changed web tests against the final files, the other crates that read language files, and the Worker and e2e typechecks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9614; tail -2 /tmp/cm.log; tail -4 /tmp/cl.log | cut -c1-400; grep \\\"^vi\\\" /tmp/tr.log; grep -rln \\\"languages/\\\\(vi\\\\|es\\\\)\\\\|cards/languages\\\" crate\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9614; rm -rf e2e/artifacts/component/screenshots/vi-temp-shots.cy.tsx; echo \\\"- (log) DONE: all checks pass, temp specs removed; only the final messa\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vietnamese, every card, and the language goes live\"} --> Vietnamese is finished and switched on. All 1,947 cards and tokens now have their name and both faces in Vietnamese. A `vi` browser opens in it, and anyone can pick \"Ti\u1ebfng Vi\u1ec7t\" from the list. ## \u2026"
       },
       "issue": 9614,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T08:19:52Z",
         "from_run": "52696906808",
         "gates": [
           {
@@ -10935,7 +10940,14 @@
         "source": "build",
         "until": "2026-12-30T08:46:47Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-30T08:16:47Z",
+      "run_id": "pending:97c8f3c2-1798618741",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T08:19:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44699,9 +44711,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T08:18:45Z",
+    "at": "2026-12-30T08:19:52Z",
     "url": "",
-    "what": "review #10327 on claude-1"
+    "what": "review #10328 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-30T07:41:44Z",
