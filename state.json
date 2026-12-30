@@ -12578,12 +12578,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "queued_at": "2026-12-30T15:48:35Z",
-      "run_id": "52785141502",
+      "run_id": "pending:0279c539-1798659435",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1870,
-      "started_at": "2026-12-30T15:51:47Z",
+      "started_at": "2026-12-30T19:37:47Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47842,9 +47843,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T19:37:01Z",
+    "at": "2026-12-30T19:37:47Z",
     "url": "",
-    "what": "review #10407 on muse-2"
+    "what": "spot-check #10411 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-30T19:16:29Z",
@@ -74265,7 +74266,15 @@
         "n": 1870,
         "pr": 10411,
         "queued_at": "2026-12-30T18:12:30Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:0279c539-1798659435",
         "sha": "c2ec77fd13f4d3eb8b851176d7dcfd266e160431",
+        "started_at": "2026-12-30T19:37:47Z",
         "status": "queued",
         "title": "Patch: a patches promotion or log is stuck",
         "tries": 0
