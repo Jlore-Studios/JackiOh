@@ -46560,9 +46560,19 @@
     "what": "build #10405 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-30T15:35:54Z",
+    "at": "2026-12-30T15:29:39Z",
     "notes": [
-      "runner gate: started 0 of 13 waiting run(s); 13 wait for room (62 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #10402 on claude-8 (run 52781695149): reviewed",
+      "delivered review #10387 on claude-7 (run 52781537891): reviewed",
+      "delivered review #10397 on claude-7 (run 52781388413): reviewed",
+      "delivered plan #10405 on claude-3 (run 52779064232): planned",
+      "delivered revise #10367 on claude-6 (run 52765470535): built",
+      "started review #10367 on claude-6 (run 52783466418)",
+      "started revise #10340 on claude-7 (run 52783622701)",
+      "started build #10405 on claude-7 (run 52783808739)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` 5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-30T18:10:00Z; it can start a build or a plan again in 1h 24m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9671 behind #9610 (being built now), #10100 (being built now), #10311, #10314, #10327, #10328, #10332, #10340, #10367 and #10384 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `apps/web/src/i18n/language-data.test.ts` and 10 more), until 11:44 at most; #10252 behind #10351 (`crates/tools/src/battlegrounds.rs`), until 11:45 at most; #10391 behind #10333 (being built now) (`crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/invariants.rs`), until 11:44 at most; #10406 behind #10351 and #10405 (being built now) (`crates/tools/README.md`, `crates/ai/src/sweep.rs`, `crates/ai/tests/ai/shadow_ban.rs` and 1 more), until 11:45 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 13 waiting run(s); 13 wait for room (67 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -47285,7 +47295,7 @@
     "52783622701": "2026-12-30T15:43:30Z",
     "52783808739": "2026-12-30T15:44:33Z"
   },
-  "loop_tick": "2026-12-30T15:18:37Z",
+  "loop_tick": "2026-12-30T15:29:39Z",
   "machine_disk": {
     "issue": null,
     "reading": {
