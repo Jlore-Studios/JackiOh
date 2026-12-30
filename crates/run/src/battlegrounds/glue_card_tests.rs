@@ -143,6 +143,31 @@ fn keeps(ours: [&str; 5], radiant: bool, foes: &[[&str; 5]]) -> Vec<BgGain> {
     gains
 }
 
+/// My Pawn takes the Kraken as the Runt falls, and the Kraken kills a Steven for the thief.
+#[test]
+fn r9965000_a_unit_the_enemy_took_brings_home_what_it_gained_there() {
+    let mut lobby = Lobby::new("taken", 2);
+    lobby.field(0, STEVEN, 1);
+    lobby.field(0, STEVEN, 2);
+    let kraken = lobby.field(0, "bg-the-kraken", 3);
+    let runt = lobby.field(1, "bg-runt", 3);
+    let pawn = lobby.give(1, "bg-my-pawn");
+    lobby.play(1, pawn, 1, None);
+    let own = [lobby.stats(0, kraken), lobby.stats(1, runt)];
+    lobby.end();
+    let fight = lobby.state.fights.first().expect("a fight");
+    let home = usize::from(fight.pair.a != 0);
+    let meal = BgGain {
+        to: BgGainTo::Unit { place: 3 },
+        gained: AttackHealth { attack: 4, health: 2 },
+    };
+    assert_eq!(fight.gains[home], [meal]);
+    assert_eq!(fight.gains[1 - home], []);
+    lobby.end();
+    let now = [lobby.stats(0, kraken), lobby.stats(1, runt)];
+    assert_eq!(now, [plus(own[0], 4, 2), own[1]]);
+}
+
 /// The bots value `leaves` and the card's script leaves it, so nothing else ties the two (R9965006).
 #[test]
 fn r9965006_what_an_entry_leaves_its_card_leaves_in_a_fight() {

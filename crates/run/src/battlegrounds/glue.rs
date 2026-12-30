@@ -57,15 +57,17 @@ pub(super) fn is_nothing(gained: &AttackHealth) -> bool {
 /// Reads a fight's `Skirmish::lasting` as it goes, for the Units its two boards sent in.
 #[derive(Default)]
 pub(super) struct Lasts {
-    /// Every id a Unit went by, a Transform's new one too, and its place.
-    places: BTreeMap<String, i32>,
+    /// Every id a Unit went by, a Transform's new one too, and the side and place it came from.
+    places: BTreeMap<String, (usize, i32)>,
     lasting: Vec<Lasting>,
 }
 
 impl Lasts {
     pub(super) fn begin(&mut self, boards: &[Vec<(i32, String)>; 2]) {
-        let units = boards.iter().flatten();
-        self.places = units.map(|(place, id)| (id.clone(), *place)).collect();
+        for (side, units) in boards.iter().enumerate() {
+            let units = units.iter().map(|(place, id)| (id.clone(), (side, *place)));
+            self.places.extend(units);
+        }
     }
 
     pub(super) fn watch(&mut self, state: &GameState) {
@@ -90,23 +92,23 @@ impl Lasts {
     pub(super) fn done(self) -> [Vec<BgGain>; 2] {
         let mut gains: [Vec<BgGain>; 2] = Default::default();
         for kept in &self.lasting {
+            let led_by = usize::from(kept.player == PlayerId::P2);
             let to = match &kept.to {
-                // R9965001: a Unit the fight itself made has nobody to come home to.
+                // Its own side's, whoever led it. R9965001: one the fight itself made has nobody to come home to.
                 LastingTo::Unit { instance_id } => self
                     .places
                     .get(instance_id)
-                    .map(|place| BgGainTo::Unit { place: *place }),
+                    .map(|&(side, place)| (side, BgGainTo::Unit { place })),
                 LastingTo::Kin { name } => {
                     let tribe = BG_TRIBES.into_iter().find(|tribe| format!("{tribe:?}") == *name);
-                    tribe.map(|tribe| BgGainTo::Tribe { tribe })
+                    tribe.map(|tribe| (led_by, BgGainTo::Tribe { tribe }))
                 }
-                LastingTo::Starship => Some(BgGainTo::Starship),
+                LastingTo::Starship => Some((led_by, BgGainTo::Starship)),
             };
-            let side = usize::from(kept.player == PlayerId::P2);
-            gains[side].extend(to.map(|to| BgGain {
-                to,
-                gained: kept.gained,
-            }));
+            if let Some((side, to)) = to {
+                let gained = kept.gained;
+                gains[side].push(BgGain { to, gained });
+            }
         }
         gains
     }
