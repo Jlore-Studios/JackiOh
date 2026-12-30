@@ -10343,7 +10343,8 @@
         "reviews": [],
         "sha": "5d2412bf64d8cc7ddafc9fa65076fd9058e2e449",
         "tiers": {}
-      }
+      },
+      "waiting_comment": 8216255579
     },
     "10325": {
       "action": "revise",
