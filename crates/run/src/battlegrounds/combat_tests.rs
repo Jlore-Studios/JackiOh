@@ -10,11 +10,13 @@ use jackioh_engine::state::{
     GameState, StarshipPieceRecord, every_instance, find_instance, find_instance_mut,
 };
 use jackioh_engine::wire::{
-    AttackHealth, CardDef, CardType, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PlayerId, Row, Winner,
+    AttackHealth, BackrowView, CardDef, CardType, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PlayerId, Row,
+    UnitView, Winner,
 };
 use jackioh_engine::zones::slot_of;
 
 use super::combat::*;
+use super::content::is_unused;
 use crate::config::{BG_ATTACK_CAP, BG_OTHER_STEP_CAP, BG_QUIET_ATTACKS};
 
 /// Core #8, Mr. Vanilla: a 4/4 with no text, whose stats the tests set.
@@ -778,6 +780,79 @@ fn r9261000_a_face_down_trap_is_named_in_no_view_before_it_springs() {
             "it is shown as it springs"
         );
     }
+}
+
+/// The keywords `IDLE_KEYWORDS` names are on real cards here, and one Unit has attacked by the second step.
+#[test]
+fn r10317000_a_fights_boards_show_nothing_of_the_card_game_alone() {
+    let idle = |view: &UnitView| {
+        view.keywords.iter().any(|keyword| is_unused(keyword.kind()))
+            || view.brittle.is_some()
+            || view.activations.is_some()
+            || view.attack_reason.is_some()
+            || view.switch_reason.is_some()
+            || !view.can_act
+    };
+    let carriers: Vec<&CardDef> = pools()
+        .0
+        .into_iter()
+        .filter(|def| def.base.keywords.iter().any(|keyword| is_unused(keyword.kind())))
+        .collect();
+    assert!(carriers.len() > 2, "cards with such a keyword");
+    for def in carriers {
+        let ours = side(vec![printed(&def.id, 1), unit(2, 1, 9, &[]), unit(3, 1, 9, &[])]);
+        let theirs = behind(vec![unit(3, 1, 9, &[])], &[FALSE_POSITIVE]);
+        for seat in PLAYER_IDS {
+            let replay = replay_combat(&input("shown", ours.clone(), theirs.clone()), seat).expect("a fight");
+            for step in &replay.steps {
+                for side in [&step.view.you, &step.view.opponent] {
+                    assert!(
+                        !side.units.iter().flatten().any(idle),
+                        "{} at {}",
+                        def.name,
+                        step.step
+                    );
+                    for card in side.backrow.iter().flatten() {
+                        match card {
+                            BackrowView::FaceDown(back) => assert_eq!(back.cost, None),
+                            BackrowView::Public(card) => assert!(!card.unit.as_ref().is_some_and(idle)),
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Only the step that launches it says the name; the one it falls in has it on no board.
+#[test]
+fn r10317000_a_starship_that_fell_is_still_known_by_the_name_it_launched_under() {
+    let tug = "battlegrounds-042";
+    let ours = side((1..=3).map(|lane| printed(tug, lane)).collect());
+    let theirs = side(vec![unit(1, 9, 90, &[])]);
+    let replay = replay_combat(&input("ship", ours, theirs), PlayerId::P1).expect("a fight");
+    let name = replay
+        .steps
+        .iter()
+        .flat_map(|step| &step.view.events)
+        .find_map(|event| match event {
+            GameEvent::StarshipLaunched { name, .. } => Some(name.clone()),
+            _ => None,
+        })
+        .expect("it launches");
+    let fell = replay
+        .steps
+        .iter()
+        .find_map(|step| {
+            step.view.events.iter().find_map(|event| match event {
+                GameEvent::Destroyed { def_id, .. } if def_id.contains("dormant-starship") => {
+                    Some(step.view.defs.as_ref()?.get(def_id)?.name.clone())
+                }
+                _ => None,
+            })
+        })
+        .expect("it falls");
+    assert_eq!(fell, name);
 }
 
 #[test]
