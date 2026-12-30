@@ -9548,6 +9548,13 @@
       "spot_check_of": 10288,
       "stop_requested": false
     },
+    "10305": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-30T04:11:18Z",
+      "issue": 10299,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
