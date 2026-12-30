@@ -916,8 +916,7 @@ catalog (R4072000), the blocks between the members, and now.
 
 **What moves it:** every write is `write`'s compare-and-set over the revision it read: `rev` one on, `expires_at`
 the format's TTL from now (R3730004), and every member before and after it told by a `lobby` frame (R3730000).
-The routes (`app.rs`'s `ROUTES`, every one `active`): `POST /api/lobbies` (made at `rev` 0, after reaping the
-expired; since #6615 a `cardFormat` only on an All Random 1v1, R6370000), `enter` (the first empty seat), `leave` (a guest's seat freed; the host's deletes the row and tells its
+The routes (`app.rs`'s `ROUTES`, every one `active`): `POST /api/lobbies` (made at `rev` 0; since #6615 a `cardFormat` only on an All Random 1v1, R6370000), `enter` (the first empty seat), `leave` (a guest's seat freed; the host's deletes the row and tells its
 members), `remove`, `settings` (every Ready off; a new mode the picks too; a new card format only the Readies, R6370000), `pick` (its own Ready off), `ready`, a
 2v2's `team` and `move` (every Ready off), `invite` (which writes nothing) and `start` (up to three writes: the
 Start; then the game's record, or the revert when the game is refused; since #5340 the game's start and those two writes run on a task of their own, `begin_game`, which outlives the request, R5296000; an All Random 1v1's game dealt in the lobby's card format, R6370000). A read (`GET /api/lobbies/:code`, and every
