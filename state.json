@@ -10682,10 +10682,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T03:28:06Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-4` (claude, opus) rejected it: `apps/web/src/game/causes.ts:157`: When a Death (or a trigger) uses Destroy, the client names the wrong card as the cause: the dying card's killer. The Death its"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 5
     },
