@@ -4199,6 +4199,18 @@
     "stinkyscape-t-anomaly-found": {
       "cast": "Anomaly detected. Reality rewritten."
     },
+    "stinkyscape-t-cheap-contract": {
+      "cast": "Sign here. Quickly."
+    },
+    "stinkyscape-t-professional-contract": {
+      "cast": "All perfectly legal."
+    },
+    "stinkyscape-t-elite-contract": {
+      "cast": "Only the finest."
+    },
+    "stinkyscape-t-supreme-contract": {
+      "cast": "The deal is sealed!"
+    },
     "stinkyscape-t-ai-01": {
       "play": "Escort protocol engaged. Stay close.",
       "attack": "Covering you.",
@@ -8188,6 +8200,18 @@
       "play": "Remember nothing of me.",
       "attack": "Be forgotten!",
       "death": "Only echoes linger."
+    },
+    "vainglorious-t-cheap-covenant": {
+      "cast": "A pinky promise!"
+    },
+    "vainglorious-t-professional-covenant": {
+      "cast": "Duly witnessed."
+    },
+    "vainglorious-t-elite-covenant": {
+      "cast": "Sworn in crystal."
+    },
+    "vainglorious-t-supreme-covenant": {
+      "cast": "The oath binds all."
     },
     "infiniteassault-001": {
       "play": "Seed planted. Army growing.",
