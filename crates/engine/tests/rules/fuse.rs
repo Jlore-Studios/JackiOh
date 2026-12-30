@@ -550,6 +550,19 @@ mod fuse_the_transient_definition_r77_m3_t7 {
     }
 
     #[test]
+    fn r10343000_cards_fused_together_cost_5_at_most() {
+        assert_eq!(FUSE_COST_CAP, 5);
+        let mut at = game("fuse-cost-at-5");
+        let x = first_in_hand(&mut at, &pricey().id, "a (4) Cost card");
+        let y = first_in_hand(&mut at, &ingredient_b().id, "a (1) Cost card");
+        let fused = must(
+            fuse_fresh(&mut at, json!({ "ingredients": [x, y], "toHand": "p1" })),
+            "a fusion",
+        );
+        assert_eq!(json_of(def_of(Some(&at), &fused.def_id).cost), json!(5));
+    }
+
+    #[test]
     fn r77_sums_the_printed_costs_per_r65_an_x_card_counts_its_x_and_an_embiggen_card_its_price() {
         for (embiggened, price) in [(false, 2), (true, 4)] {
             let mut state = game("fuse-cost-r65");

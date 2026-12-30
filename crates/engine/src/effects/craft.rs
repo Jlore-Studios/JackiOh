@@ -132,6 +132,16 @@ pub fn picked_crafted_item(ctx: &EffectContext<'_>) -> Option<CraftRecipe> {
     def.craft.clone().filter(|recipe| recipe.item.is_some())
 }
 
+/// R7768004, R10343000: the Costs the cost step offers, up to the folding version's cap (R767000).
+fn item_costs() -> Vec<i32> {
+    let most = crate::subsystems::craft::most_cost();
+    CRAFT_ITEM_COSTS
+        .iter()
+        .copied()
+        .filter(|cost| *cost <= most)
+        .collect()
+}
+
 /// R7768004 (VG #95): a Cry asking a kind, then a Cost, then adding the Item picked to hand (R882).
 pub fn craft_item_script(radiant: bool) -> Script {
     let kinds: Vec<&'static str> = CRAFT_ITEM_ROWS.iter().map(|row| row.kind.as_str()).collect();
@@ -151,8 +161,9 @@ pub fn craft_item_script(radiant: bool) -> Script {
         let Some(kind) = chosen_options(ctx).into_iter().next() else {
             return vec![];
         };
-        let costs: Vec<String> = CRAFT_ITEM_COSTS.iter().map(i32::to_string).collect();
-        let labels: IndexMap<String, String> = CRAFT_ITEM_COSTS
+        let offered = item_costs();
+        let costs: Vec<String> = offered.iter().map(i32::to_string).collect();
+        let labels: IndexMap<String, String> = offered
             .iter()
             .map(|cost| (cost.to_string(), format!("({cost})")))
             .collect();
@@ -174,7 +185,7 @@ pub fn craft_item_script(radiant: bool) -> Script {
             .into_iter()
             .next()
             .and_then(|cost| cost.parse::<i32>().ok())
-            .filter(|cost| CRAFT_ITEM_COSTS.contains(cost));
+            .filter(|cost| item_costs().contains(cost));
         match kind.zip(cost) {
             Some((kind, cost)) => vec![offer_crafted_items(OfferCraftedItemsArgs {
                 step: CRAFT_ITEM_PICK_STEP.to_string(),

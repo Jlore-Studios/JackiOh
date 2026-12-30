@@ -960,7 +960,7 @@ sentences:
   "Disciple of X means Cry: Add a new X to your hand, a Radiant X from a Radiant Disciple. X is a Heroic card": "Xの弟子とは雄叫び：新しいXを1枚手札に加える。レディアントの弟子からはレディアントXを加える。Xはヒロイックカードである"
   "This effect happens for you once a game, whichever copy makes it happen; later copies still play and do the rest of their text": "この効果は自分には1ゲームに1回。どのコピーで発動しても同じで、後のコピーはプレイでき、残りのテキストは処理する"
   "Summon from deck, scanning top down": "デッキから上から探して召喚する"
-  "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 4": "カードへの融合：他のステータス・キーワード・効果を得る。合同：すべてを持つ融合トークン1体になる。コスト上限4"
+  "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 5": "カードへの融合：他のステータス・キーワード・効果を得る。合同：すべてを持つ融合トークン1体になる。コスト上限5"
   "Replace a card with another in place": "カードをその場で別のカードに置き換える"
   "Remove a unit's text and return it to its printed stats": "ユニットのテキストを取り除き、印刷時のステータスに戻す"
   "Zone can't be played into": "そのゾーンにはプレイできない"

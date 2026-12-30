@@ -173,7 +173,7 @@ fn pick_one<'a, T>(ctx: &mut EffectContext<'_>, items: &'a [T]) -> &'a T {
     }
 }
 
-/// B3.4 rule 3, cost: one step toward (4) or (0); never X-cost (R65); only while unpaid (R3888000, R1748000,
+/// B3.4 rule 3, cost: one step toward (5) or (0) (R10343000); never X-cost (R65); only while unpaid (R3888000, R1748000,
 /// R1845001) and not in a graveyard or exile (R766, R3596001). R1160: `times` steps.
 fn cost_row(
     state: &GameState,
@@ -187,7 +187,9 @@ fn cost_row(
     }
     let own = own_cost(state, card)?;
     let delta = match direction {
-        TuneDirection::Degrade => (TUNE_COST_STEP * times).min(TUNE_COST_CAP - own),
+        TuneDirection::Degrade => {
+            (TUNE_COST_STEP * times).min(crate::catalog::standard_cost_cap(TUNE_COST_CAP) - own)
+        }
         TuneDirection::Upgrade => 0 - (TUNE_COST_STEP * times).min(own - TUNE_COST_FLOOR),
     };
     if (direction == TuneDirection::Degrade && delta <= 0)

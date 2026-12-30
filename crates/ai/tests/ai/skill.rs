@@ -219,7 +219,7 @@ fn siphoned_live(hand: &str) -> GameState {
 }
 
 /// R4216000, R762: `determinize_shown_cost.rs`'s `shroomed(true)`, copied: Vanilla 4 + Timmy 3 is p2's 7
-/// Health; its face-down card is Doom Shroom, showing (4); S #22 and S #174 (4) lie in its graveyard.
+/// Health; its face-down card is Doom Shroom, showing (4); C #9, S #22 and S #174 (4) lie in its graveyard.
 /// R4595000: the sets both sides' hidden cards are guessed from, the ten shipped when R4216000 was observed, so
 /// a later release (R8144000) leaves its worlds alone.
 const SHROOMED_SETS: [SetName; 10] = [
@@ -245,7 +245,7 @@ fn shroomed() -> GameState {
         "p2": {
             "health": 7,
             "backrow": [{ "def": "classicplus-001", "faceUp": false }],
-            "graveyard": ["stinkyscape-022", "stinkyscape-174", "meditative-088"],
+            "graveyard": ["classic-009", "stinkyscape-022", "stinkyscape-174", "meditative-088"],
             "library": ["core-005", "core-016"],
         },
     }))

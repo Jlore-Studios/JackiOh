@@ -398,6 +398,41 @@ async fn r890000_r3730004_the_room_cap_holds_per_format() {
     duel(&t.app, &t.host, "bo1").await;
 }
 
+#[tokio::test(start_paused = true)]
+async fn r3730004_a_lobby_create_reaps_nothing_and_leaves_a_strangers_expired_lobby_for_the_sweep() {
+    let t = three().await;
+    let stranger = duel(&t.app, &t.third, "random").await;
+    advance(ROOM_CODE_TTL_SECONDS * 1000).await;
+    let calls = record_store_calls(&t.app).await;
+    let reaps = || {
+        calls.lock().expect("the call log").iter().filter(|method| method.as_str() == "lobbies.reap").count()
+    };
+    // A create by someone else writes once and reaps nothing, even with an expired lobby stored.
+    let fresh = duel(&t.app, &t.host, "random").await;
+    assert_eq!(reaps(), 0, "a lobby create reaps nothing");
+    assert!(
+        store!(t.app, tx => tx.lobbies_get(&stranger).await.expect("lobbies.get")).is_some(),
+        "a stranger's expired lobby lingers for the sweep"
+    );
+    assert!(
+        store!(t.app, tx => tx.lobbies_get(&fresh).await.expect("lobbies.get")).is_some(),
+        "the new lobby is stored"
+    );
+    // The cap still counts only unexpired lobbies: the stranger whose only lobby ran out hosts again,
+    // and even their own create reaps nothing.
+    let renewed = duel(&t.app, &t.third, "bo1").await;
+    assert_eq!(reaps(), 0, "a capped create reaps nothing either");
+    assert!(
+        store!(t.app, tx => tx.lobbies_get(&renewed).await.expect("lobbies.get")).is_some(),
+        "an expired lobby frees its host's cap"
+    );
+    assert!(
+        store!(t.app, tx => tx.lobbies_get(&stranger).await.expect("lobbies.get")).is_some(),
+        "the stranger's expired lobby still lingers for the sweep"
+    );
+    fake(&t.app).lock().await.on_call = None;
+}
+
 #[tokio::test]
 async fn r3730000_a_member_holds_no_seat_and_start_re_checks_both() {
     let t = three().await;

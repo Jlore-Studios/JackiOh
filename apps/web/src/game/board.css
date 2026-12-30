@@ -3211,7 +3211,8 @@ button.modifier-badge[data-open="true"] {
 
 .log {
   margin: 0;
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-9);
+  /* Room for the number of the last line, however long (#10354). */
+  padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-9) + max(0, var(--log-digits, 2) - 2) * 1ch);
   max-height: clamp(56px, 12vh, 160px);
   overflow-y: auto;
   /* R4773000: the log keeps scrolling inside itself while the page is locked. */

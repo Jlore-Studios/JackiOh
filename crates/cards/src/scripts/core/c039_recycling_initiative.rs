@@ -1,4 +1,4 @@
-//! #39 Recycling Initiative (SPEC §8.2; R4, R57, R65, R71, R78, R86, R126, R127, R133, R215, R275).
+//! #39 Recycling Initiative (SPEC §8.2; R4, R57, R65, R71, R78, R86, R126, R127, R133, R215, R275, R5382004, R767000).
 //! §8's cell "Copies are Radiant and cost 1 less" (R275) changes only the copies; the exile and the
 //! end-of-turn clause stay (§8 Conventions).
 //! R71: the log is read when the delayed effect RUNS, so later plays are copied too; a delayed effect, not
@@ -11,11 +11,13 @@
 //! The discount is R65's `costMod` on `addToHand` (the copy does not exist yet for `setCostMod`), not a
 //! `costOverride`, which would make an X-cost copy free; R78 keeps it in every zone. A copy a full hand
 //! burns reaches the graveyard Radiant and undiscounted (§2.4, R4, R215).
+//! Issue #10343: its Overload is `next_turn_mana`, as VG #110's.
 //! R8973000: each copy keeps the numbers printed on its card, as it does its Chinese (R1300). The copies arrive in
 //! the turn that ends (R62); the discount tunes (R386); in hand it previews how many cards it would copy (R2476000).
 
 use indexmap::IndexSet;
 use jackioh_engine::effects::{add_to_hand, delay, exile};
+use jackioh_engine::play_choices::overload_waived_on;
 use jackioh_engine::prelude::*;
 use jackioh_engine::prompts::RESUME_HOOK;
 use jackioh_engine::query::played_ids_this_turn;
@@ -118,10 +120,16 @@ fn recycling_initiative(terms: CopyTerms) -> Script {
                 args["data"] = json!({});
                 args["data"][SELF_KEY] = json!(self_.id);
             }
-            vec![
+            let mut effects = vec![
                 delay(json_as(args)),
                 exile(json_as(json!({ "target": { "of": "self" } }))),
-            ]
+            ];
+            // R767000: an older definition declares no Overload. R5382004: a card added without its own pays none.
+            let overload = param_or(&*ctx, "overload", 0);
+            if overload != 0 && !ctx.self_.as_ref().is_some_and(overload_waived_on) {
+                effects.push(next_turn_mana(json_as(json!({ "amount": -overload }))));
+            }
+            effects
         })),
         resume: IndexMap::from([(COPY_STEP, copy_step)]),
         preview: Some(preview()),
@@ -243,6 +251,23 @@ mod tests {
 
             s.expect_in_zone(&spell, "exile").expect_events(json!(["cardPlayed", "exiled"]));
             assert!(def_ids(&s.pile("p1", "graveyard")).is_empty());
+        }
+
+        /// R640: Overload (3) takes 3 of the next turn's mana, on both faces, and none of the turn after's.
+        #[test]
+        fn issue_10343_it_costs_0_and_overloads_3() {
+            for radiant in [false, true] {
+                let mut s = scn(json!({
+                    "p1": { "hand": [card_spec(RECYCLING, radiant), TIMMY, SPELL], "library": [MENACE, POSTDOC, MENACE, POSTDOC] },
+                    "p2": { "hand": [SPELL, TIMMY], "library": [MENACE, POSTDOC, MENACE, POSTDOC] },
+                }));
+                s.play(RECYCLING, json!({}));
+                s.expect_mana("p1", 5);
+                s.end_turn().end_turn();
+                s.expect_mana("p1", 2);
+                s.end_turn().end_turn();
+                s.expect_mana("p1", 5);
+            }
         }
 
         #[test]
@@ -510,9 +535,8 @@ mod tests {
             s.end_turn();
 
             s.play(&copy, json!({ "zone": 2 }));
-            // #11 Tempo Timmy's Radiant face is a 6/6 (§8.1 row 11), for 0 mana.
             s.expect_stats(&copy, json!({ "attack": 6, "health": 6, "maxHealth": 6 }));
-            s.expect_mana("p1", 5);
+            s.expect_mana("p1", 2);
         }
 
         #[test]
@@ -550,9 +574,9 @@ mod tests {
             let copy = copy_in_hand(&s, BIG_D);
             s.end_turn();
 
-            s.expect_mana("p1", 5);
+            s.expect_mana("p1", 2); // the Overload took 3 of the 5
             s.play(&copy, json!({ "zone": 2 }));
-            s.expect_mana("p1", 4);
+            s.expect_mana("p1", 1);
         }
 
         #[test]

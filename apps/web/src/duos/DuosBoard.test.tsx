@@ -574,7 +574,7 @@ describe("B63 the portal", () => {
 
     it("R6428000 a disconnected teammate with grace left reads the countdown", () => {
       board({ connected: false, aiPlaying: false, graceMs: 42_000 });
-      expect(grace()).toHaveTextContent("Disconnected: the AI plays for them in 42s");
+      expect(grace()).toHaveTextContent("Disconnected: the AI plays for them in 0:42");
       expect(grace()).toHaveAttribute("data-ms", "42000");
       expect(grace()).toHaveAttribute("role", "timer");
     });
