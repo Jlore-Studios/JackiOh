@@ -218,7 +218,6 @@ fn r9319000_a_taunt_in_defense_stops_it_as_it_stops_a_unit() {
         face_threat(s.state(), HUMAN)
     };
     assert_eq!(facing(json!([]), json!([INFILTRATOR])), 0);
-    // A second attacker gets past the Taunt as beside a standing Unit.
     let mate = body(7, 7);
     let animating = facing(json!([mate.clone()]), json!([INFILTRATOR]));
     assert_eq!(animating, facing(json!([mate, body(attack, health)]), json!([])));
@@ -290,7 +289,6 @@ fn r9319000_its_attack_is_paid_once() {
         -AI_EVAL.threat_per_damage * attack,
     );
     let own = board(json!({ "backrow": [BLADE] }), json!({ "health": SAFE }));
-    // The AI's own card, between its turns.
     let own = turn_ended(own.state());
     assert_eq!(own.active, HUMAN);
     close(gain(&own), AI_EVAL.pressure_per_damage * attack);
@@ -299,7 +297,6 @@ fn r9319000_its_attack_is_paid_once() {
 #[test]
 fn r9319000_a_stand_down_and_an_attack_trap_count_it() {
     let (attack, health) = printed(BLADE);
-    // A Unit the Blade kills and survives.
     let facing = |backrow: Value| {
         let s = board(
             json!({ "field": [body(health - 1, attack - 1)], "backrow": [AERELRET] }),
@@ -345,7 +342,6 @@ fn r9319000_hard_defends_against_sorrow_blade_at_12_life() {
     };
     let blade = turn(json!({ "backrow": [BLADE] }));
     assert!(defends(&blade), "{}", trace(&blade));
-    // A standing Unit of its Attack that the 5/12 cannot kill first.
     let visible = turn(json!({ "field": [body(printed(BLADE).0, 90)] }));
     assert!(defends(&visible), "{}", trace(&visible));
     let nothing = turn(json!({}));

@@ -135,7 +135,6 @@ mod tests {
                 let standing = s.unit(P1, 1).expect("the granted unit stands");
                 assert_eq!(standing.id, victim.id);
                 assert_eq!(standing.granted_tags, Some(vec![Tag::Cn]));
-                // Once from RCTA, twice from Gaokao.
                 assert_eq!(upgraded_for(s.events(), &victim.id), 3);
             }
 

@@ -1279,7 +1279,6 @@ mod tests {
         );
     }
 
-    /// R1304001: a game moves no quest that arrived after it ended.
     #[test]
     fn r1304001_a_game_moves_no_quest_that_arrived_after_it_ended() {
         let def = quest_def("win-3").expect("the pool has win-3");

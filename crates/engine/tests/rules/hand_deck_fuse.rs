@@ -66,7 +66,6 @@ fn r3558000_hand_reads_and_adds_at_either_end() {
 fn r3558001_leftmost_essence_lends_radiance_and_discount_until_it_moves() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L] }), json!({}));
     let lent = s.hand(P1)[1].id.clone();
-    // The setup's settle synced the lends already.
     assert!(s.card(&lent).radiant);
     assert_eq!(
         s.state().radiance_lends.as_ref().map(|lends| lends.len()),
@@ -84,7 +83,6 @@ fn r3558001_leftmost_essence_lends_radiance_and_discount_until_it_moves() {
     assert_eq!(effective_cost(s.state(), s.card(&lent), Default::default()), 2);
 }
 
-/// R3558001.
 #[test]
 fn r3558001_a_lent_card_played_stays_radiant() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L], "mana": 10 }), json!({}));
@@ -110,7 +108,6 @@ fn r3558001_make_radiant_keeps_a_lent_card_radiant() {
         s.state_mut(),
         effects::set_radiant(json_as(json!({ "instanceId": lent }))),
     );
-    // The lend is forgotten, the face kept.
     assert!(s.card(&lent).radiant);
     assert_eq!(s.state().radiance_lends, None);
     s.play(ESSENCE, json!({}));
@@ -132,11 +129,9 @@ fn r3558002_pair_meets_when_the_cards_between_leave_radiant_at_cost_0() {
     let right = ids[2].clone();
     assert_eq!(s.card(&left).def_id, PAIR_L);
     assert_eq!(s.card(&right).def_id, PAIR_R);
-    // Not adjacent yet: the meet waits.
     assert!(!s.card(&left).radiant);
     assert!(!s.card(&right).radiant);
 
-    // Essence leaves: the pair is adjacent and meets at once.
     s.play(ESSENCE, json!({}));
     for id in [&left, &right] {
         assert!(s.card(id).radiant, "{id} met Radiant");
@@ -153,7 +148,6 @@ fn r3558002_pair_meets_when_the_cards_between_leave_radiant_at_cost_0() {
     );
 }
 
-/// R3558002.
 #[test]
 fn r3558002_pair_added_to_an_empty_hand_meets_at_once() {
     let mut s = board(json!({ "hand": [SHIP] }), json!({}));
@@ -167,7 +161,6 @@ fn r3558002_pair_added_to_an_empty_hand_meets_at_once() {
     assert_eq!(s.state().hand_meets, None);
 }
 
-/// R3558002.
 #[test]
 fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark() {
     let mut s = board(json!({ "hand": [ESSENCE, SHIP], "mana": 10 }), json!({}));
@@ -244,7 +237,6 @@ fn r3558002_a_hand_the_opponent_reads_shows_no_meet_mark() {
         "both pairs wait"
     );
 
-    // Ground Truth lists P1's hand to P2 in full, the pair unmarked; P1 still sees its pair gold.
     assert!(hand_revealed_to(s.state(), P1, P2));
     let read = s.view(P2).opponent.hand;
     let HandView::Cards(cards) = &read else {
@@ -264,7 +256,6 @@ fn r3558002_a_hand_the_opponent_reads_shows_no_meet_mark() {
         );
     }
 
-    // Ground Truth gone, P1's hand is a count again.
     assert_eq!(
         s.unit(P2, 1).map(|unit| unit.def_id),
         Some(GROUND_TRUTH.to_string())
@@ -451,12 +442,10 @@ fn r3558005_opponents_end_of_turn_fuses_nothing() {
     let id = s.hand(P1)[0].id.clone();
     s.end_turn();
     let fused = s.card(&id).def_id.clone();
-    // The opponent's End of Turn: nothing fuses.
     s.end_turn();
     assert_eq!(s.card(&id).def_id, fused);
 }
 
-/// R3558006.
 #[test]
 fn r3558006_two_bottom_starters_end_last_in_either_order_across_seeds() {
     register_e8_fixtures();
@@ -472,7 +461,6 @@ fn r3558006_two_bottom_starters_end_last_in_either_order_across_seeds() {
             ..CreateGameOptions::default()
         }))
         .state;
-        // P1 returns its whole hand; P2 keeps everything.
         let kept: Vec<String> = Vec::new();
         let after_p1 = act(
             &state,
@@ -639,7 +627,6 @@ fn r3920001_a_deck_cast_is_no_play() {
     assert_eq!(resolved, vec![Some(true)]);
 }
 
-/// R3558007: a self-replenishing deck cast stops at `DECK_CAST_ACTION_CAP` in one action.
 #[test]
 fn r3558007_a_deck_cast_loop_stops_at_the_cap() {
     let mut s = board(
@@ -705,7 +692,6 @@ fn r3558007_a_deck_cast_loop_stops_at_the_cap() {
     assert!(s.state().pending.is_none(), "no prompt owed");
 }
 
-/// R3558007.
 #[test]
 fn r3558007_four_exiled_cast_nothing() {
     let mut s = animosity_board();
@@ -755,7 +741,6 @@ fn r3558008_each_cast_asks_its_own_target_first_resolving_before_the_second_asks
     s.play(TWICE, json!({}));
     assert!(s.state().pending.is_some(), "the first cast asks");
     s.answer(json!([hero_pick(P2)]));
-    // The first resolved before the second asks.
     assert_eq!(hero_health(s.state(), P2), p2_before - 1);
     assert!(s.state().pending.is_some(), "the second cast asks");
     let target = s.unit_at(P2, 1).id.clone();
@@ -1142,7 +1127,6 @@ fn deck_unit_cast_events(s: &Scenario) -> usize {
         .count()
 }
 
-/// R6630000: a GIGA with no fit stays in the library, uncast.
 #[test]
 fn r6630000_a_deck_cast_giga_unit_with_no_fit_stays_in_the_library() {
     let mut s = deck_unit_board(&[1, 2, 3, 4], true);

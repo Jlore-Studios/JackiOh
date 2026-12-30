@@ -993,8 +993,6 @@ mod the_two_pass_sweep_r390 {
         );
     }
 
-    /// R390 R601 neverPlayed needs 6 affordable turns and no play over pass 2's games at that tier,
-    /// forced and filler summed.
     #[test]
     fn r390_r601_never_played_needs_6_affordable_turns_and_no_play_over_pass_2s_games_at_that_tier_forced_and_filler_games_summed()
      {
@@ -1164,7 +1162,6 @@ mod the_two_pass_sweep_r390 {
         );
     }
 
-    /// R390 R600 the watch list holds the cards at risk by their own numbers that were not banned.
     #[test]
     fn r390_r600_the_watch_list_holds_the_cards_at_risk_by_their_own_numbers_that_were_not_banned_with_those_numbers()
      {
@@ -1254,7 +1251,6 @@ mod the_two_pass_sweep_r390 {
             ))
         );
 
-        // Pass 2 still at half strength: its numbers, as before.
         let still = verdict(
             &pass1,
             &[pass2_of(
@@ -1271,13 +1267,11 @@ mod the_two_pass_sweep_r390 {
             ))
         );
 
-        // No pass-2 games for the face: no segment to add.
         assert_eq!(
             verdict(&pass1, &[])["watch"],
             json!(format!("at risk: easy: {pass1_text}"))
         );
 
-        // Neither pass raised a half flag: no segment.
         let quiet = verdict(
             &[result(
                 json!({ "defId": "core-078", "affordableTurns": 20, "plays": 7, "evalDeltaCount": 7 }),
@@ -1683,7 +1677,6 @@ mod the_retime_margin_and_capped_games_r5248000 {
             seat: PlayerId::P1,
             message: "index out of bounds".to_string(),
         };
-        // A thrown error wins over refusals and a search panic.
         let mut record = empty_record();
         record.thrown = vec![thrown.clone()];
         record.rejected = vec![refused(PlayerId::P1, "no")];
@@ -1705,7 +1698,6 @@ mod the_retime_margin_and_capped_games_r5248000 {
                 message: format!("refused \"{}\": costs 5", action.as_str()),
             })
         );
-        // Only the greedy seat's refusals: nothing charged, nothing named; then the search panic.
         record.rejected = vec![refused(PlayerId::P2, "greedy guess")];
         assert_eq!(record_counts(&record, PlayerId::P1).0, 1);
         assert_eq!(
@@ -1737,7 +1729,6 @@ mod the_retime_margin_and_capped_games_r5248000 {
                 message: format!("fallback \"{}\"", action.as_str()),
             })
         );
-        // A fallback row with no action names nothing, and an empty record no error.
         record.decision_rows[0].action = None;
         assert_eq!(first_error_of(&record, PlayerId::P1), None);
         assert_eq!(first_error_of(&empty_record(), PlayerId::P1), None);
@@ -1790,7 +1781,6 @@ mod the_retime_margin_and_capped_games_r5248000 {
         assert_eq!(slow.error, None);
         assert!(js(&slow).get("error").is_none());
 
-        // The verdict reads neither.
         assert_eq!(
             verdict(std::slice::from_ref(&pass1), std::slice::from_ref(&pass2)),
             verdict(&[pass1_with], &[pass2_with])
@@ -1819,7 +1809,6 @@ mod the_retime_margin_and_capped_games_r5248000 {
         );
         assert!(error.message.contains("nonesuch-001"), "{}", error.message);
 
-        // Counting from game 2, the AI sits p2.
         let later = sweep_card(
             "nonesuch-001",
             &SweepOptions {
@@ -2207,7 +2196,6 @@ mod playable_turns_r2425000 {
 
         let mut fresh = None;
         assert!(!sweep_turn_starts(&mut fresh, &state, PlayerId::P2));
-        // Over in the main phase, so only the result tells it from a turn start.
         let mut over = finished(&state, Winner::P2);
         over.phase = Phase::Main;
         assert!(!sweep_turn_starts(&mut fresh, &over, AI));
@@ -2244,7 +2232,6 @@ mod drawn_games_r186 {
     #[test]
     fn r186_a_card_in_the_ais_hand_before_or_after_an_action_counts_its_game_drawn_and_one_never_held_does_not()
      {
-        // core-008 is in the AI's hand, core-011 only on its field.
         let held = running();
         let mut emptied = held.clone();
         emptied.players[AI].hand.clear();
@@ -2335,7 +2322,6 @@ mod draw_casts_r6622000 {
 
         assert_eq!(draw_casts(&before, &after, &[BUILD_OUT, FILLER]), vec![1, 0]);
 
-        // Once per game: recording the same draw-cast again leaves it at 1.
         let mut cards = vec![undrawn(BUILD_OUT)];
         record_sweep_draw_casts(&mut cards, &before, &after, AI);
         record_sweep_draw_casts(&mut cards, &before, &after, AI);
@@ -2452,7 +2438,6 @@ mod draw_casts_r6622000 {
         assert!(judged.unswept);
         assert_eq!(judged.reason, None);
 
-        // A zero count stays out of the line; one draw-cast is written.
         assert_eq!(js(&none.stats).get("drawCastGames"), None);
         let cast = build_out_result("easy", json!({ "drawCastGames": 1 }));
         assert_eq!(js(&cast.stats)["drawCastGames"], json!(1));
@@ -3411,7 +3396,6 @@ mod r8153000_a_play_counts_its_turn {
         assert_eq!(counts(&cards), (1, 1, 0));
         act(&mut cards, &mut marks, &state, AI, &play(&state, TRIGOR, 0));
         assert_eq!(counts(&cards), (1, 1, 1));
-        // A second turn start on the same turn counts nothing either.
         record_sweep_turn(&mut cards, &mut marks, &state, AI);
         assert_eq!(counts(&cards), (1, 1, 1));
     }
@@ -3536,7 +3520,6 @@ mod r8301000_a_play_from_the_graveyard_counts {
         let mut marks = SweepMarks::default();
         record_sweep_turn(&mut cards, &mut marks, &state, AI);
         assert_eq!(counts(&cards), (0, 1, 0));
-        // A second turn start on the same turn counts nothing.
         record_sweep_turn(&mut cards, &mut marks, &state, AI);
         assert_eq!(counts(&cards), (0, 1, 0));
     }

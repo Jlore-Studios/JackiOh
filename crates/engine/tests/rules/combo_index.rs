@@ -372,7 +372,6 @@ mod r27_combo_index_s8_93_m3_t7 {
         assert_eq!(*sink.state, before);
         assert_eq!(sink.events.len(), events_before);
 
-        // Even asked directly, it will not pass S.
         run(&mut sink, &card, vec![raise_grade(RaiseGradeArgs::default())]);
         assert_eq!(grade_now(sink.state, &card.id), Some(6));
     }
@@ -579,7 +578,6 @@ mod r27_combo_index_s8_93_m3_t7 {
             vec![GameEventType::RadiantSet]
         );
 
-        // Nor is a Radiant field card in the pool.
         let mut field = game("step-b-field");
         let mut unit_id = String::new();
         sink_events(&mut field, &mut Vec::new(), |sink| {

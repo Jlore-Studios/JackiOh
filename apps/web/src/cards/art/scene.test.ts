@@ -207,12 +207,10 @@ describe("R3331000 the scene kits", () => {
       }
     }
     expect(Object.keys(POSE_ANCHORS).length).toBeGreaterThanOrEqual(2);
-    // The first tag the card holds wins, and a card with none takes the default.
     expect(figureLookFor(["Felinor"]).head).toBe("head-felinor");
     expect(figureLookFor(["Human", "Jlockeed"]).outfit).toBe("outfit-suit");
     expect(figureLookFor(["Terminus"]).outfit).toBe("outfit-void");
     expect(figureLookFor([])).toBe(FIGURE_DEFAULT_LOOK);
-    // A figure draws its pose and every part its look names, each shape tagged with its part.
     for (const look of looks) {
       const shapes = drawFigure({ x: 50, y: 86, scale: 1, pose: "pose-stand", look }, stream(7));
       const drawn = new Set(shapes.map((shape) => shape.part));
@@ -269,7 +267,6 @@ describe("R3331000 the five proof cards", () => {
       expect(radiant.rays.length, id).toBeGreaterThan(0);
       // Each face's shapes differ from the picture it drew with no recipe (Classic keeps no fixture of its own).
       for (const face of [false, true]) expect(specOf(card, face).ridges, id).not.toEqual(specOf(card, face, null).ridges);
-      // What the face shows draws every shape of the scene, on both faces.
       for (const face of [false, true]) {
         const svg = svgOf(proceduralCardArtUri(card, face));
         for (const shape of shapes) expect(svg.includes(`d="${shape.d}"`), `${id} ${face ? "radiant" : "base"}`).toBe(true);
@@ -400,7 +397,6 @@ describe("R3331000 the five proof cards", () => {
       const spec = specOf(card, false);
       const [from, to] = spec.subjectRidges;
       expect(spec.ridges.slice(from, to).map((ridge) => ridge.d), id).toEqual([...shapes.filter((shape) => shape.layer === "subject").map((shape) => shape.d), ...own]);
-      // The emblem rides with the subject, the sky with the backdrop.
       const emblem = `translate(${fmt(spec.emblem.x)} ${fmt(spec.emblem.y)})`;
       expect(subject, id).toContain(emblem);
       expect(backdrop, id).not.toContain(emblem);

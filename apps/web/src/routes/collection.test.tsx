@@ -596,7 +596,6 @@ describe("R4568000 the Decks tab follows the kept decks", () => {
       rememberRead(TOKEN, keptPaths.decks, landed);
     });
 
-    // A fresh mount draws the folded answer.
     vi.mocked(getDecks).mockResolvedValue(landed);
     render(<CollectionRoute token={TOKEN} />);
     expect(await screen.findByTestId(T.deckTile("d-legal"))).toBeInTheDocument();
@@ -700,7 +699,6 @@ describe("R2125000 the Progress tab opens on what the last visit kept", () => {
     expect(screen.getByTestId(questsTestid.panel)).toHaveTextContent("Win 3 games");
     expect(screen.queryByTestId(questsTestid.loading)).toBeNull();
     expect(screen.getByTestId(T.loading("tracks"))).toBeInTheDocument();
-    // Every panel still reads again behind what it shows.
     for (const read of [getWallet, getPacks, getCosmeticPacks, getTracks, getQuests]) {
       expect(read).toHaveBeenCalledWith(TOKEN);
     }

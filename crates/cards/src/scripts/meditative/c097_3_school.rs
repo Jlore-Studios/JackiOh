@@ -179,7 +179,6 @@ mod tests {
             s.activate(ID, json!({}));
             assert!(summoned(&s).is_empty());
             assert_eq!(s.state().rng_cursor, cursor);
-            // The use is spent all the same.
             s.expect_refused(|s| s.activate(ID, json!({})));
         }
 

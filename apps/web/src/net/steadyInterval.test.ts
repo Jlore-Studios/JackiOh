@@ -42,7 +42,6 @@ describe("steadyInterval", () => {
     expect([...worker.waits().values()]).toEqual([PERIOD, SLOW_PERIOD]);
 
     first();
-    // A second stop of one wait does not count against the other.
     first();
     expect(worker.terminated).toBe(false);
     expect([...worker.waits().values()]).toEqual([SLOW_PERIOD]);
@@ -141,7 +140,6 @@ describe("steadyInterval", () => {
     stopLate();
     expect(vi.getTimerCount()).toBe(0);
 
-    // With nothing left waiting, the next wait tries a worker again.
     start(quick);
     expect(made).toHaveLength(2);
   });

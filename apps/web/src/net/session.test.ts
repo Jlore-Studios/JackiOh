@@ -217,7 +217,6 @@ describe("R6985000 a session the device could not keep", () => {
     expect(writeSession(OLDER)).toBe(false);
     vi.restoreAllMocks();
 
-    // No storage at all is not kept either.
     const saved = Object.getOwnPropertyDescriptor(window, "sessionStorage");
     Object.defineProperty(window, "sessionStorage", {
       configurable: true,

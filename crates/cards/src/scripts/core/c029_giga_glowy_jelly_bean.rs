@@ -353,7 +353,6 @@ mod tests {
             let (mut s, hand, _) = floating(0, false);
             s.end_turn();
             assert_eq!(s.card(hand.as_str()).cost_mod, 0);
-            // p2's Float, not p1's.
             s.state_mut().players.p2.mana.current = 4;
             s.end_turn();
             assert_eq!(s.card(hand.as_str()).cost_mod, 0);

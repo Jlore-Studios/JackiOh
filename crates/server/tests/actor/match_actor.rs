@@ -880,7 +880,6 @@ mod m6_t4_the_match_actor {
         send(&h, &h.p1, "same-nonce", body).await;
 
         assert_eq!(acks(&h.p1), vec![first_ack.clone(), first_ack]);
-        // ...and nothing else: no second log row, no second view push.
         assert_eq!(h.rows().await.len(), 1);
         assert_eq!(views(&h.p1).len(), views_after_first);
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
@@ -1235,7 +1234,6 @@ mod m6_t4_the_match_actor {
         let clocks = h.clocks().await;
         assert!(clocks["turnDeadline"].is_null() && clocks["promptDeadline"].is_null());
         assert_eq!(clocks["graceDeadline"], json!({ "p1": null, "p2": null }));
-        // p1's socket is gone, so its view is read off the actor.
         assert!(!h.view(P1).await["result"].is_null());
         assert!(!last_view(&h.p2)["result"].is_null());
 
@@ -1909,7 +1907,6 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         let expected: Vec<Value> =
             held.iter().map(|emote| json!({ "type": "emote", "from": "p1", "emote": emote })).collect();
         assert_eq!(relays(&h.p2), expected);
-        // PREMISE: every send landed inside its own gate; none was a silent drop.
         assert_eq!(sent_at.len(), EMOTE_HAND_SIZE);
         // §9.3, R643: no `ActionBody`, so no seq, ack, row or rejected-action entry.
         assert_eq!(client_rows(&h).await, Vec::<Value>::new());
@@ -2714,7 +2711,6 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
         let (pool, decks) = real_engine();
         let (p1_deck, p2_deck) = decks.clone();
 
-        // PREMISE: the decks share no id.
         assert_eq!(p1_deck[0], pool[0]);
         assert!(p1_deck.iter().all(|card_id| !p2_deck.contains(card_id)));
 
@@ -2912,7 +2908,6 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
                 &last_view(h.socket(second))["pending"],
                 &json!({ "forYou": true, "choiceId": second_choice }),
             );
-            // The second seat is told only that the other is ready: no `kept` of anyone's.
             assert_eq!(
                 last_view(h.socket(second))["mulligan"],
                 json!({ "youReady": false, "opponentReady": true })
@@ -4099,7 +4094,6 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
         }
         assert_ne!(paid[0], paid[1], "each seat is sent its own, not the other's");
 
-        // A watcher is sent the finished game, and never a seat's pay.
         sleep_settled(SPECTATE_DELAY_MS + SECOND).await;
         let watched = watcher.of_type("view");
         assert!(
@@ -4117,7 +4111,6 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
         assert_eq!(economies(&again1), vec![Some(paid[0].clone())]);
         assert_eq!(economies(&again2), vec![Some(paid[1].clone())]);
 
-        // An actor rebuilt on the finished match paid nothing, so it sends no pay.
         let window_end =
             h.actor.finished_at().expect("the concede finished the match") + REMATCH_OFFER_TTL_MS;
         for client in [&h.p1, &h.p2, &again1, &again2] {
@@ -4213,7 +4206,6 @@ mod r3694000_a_finished_match_lets_its_sockets_go_with_its_window {
         assert!(h.app.matches.has(MATCH_ID));
         assert!(h.p1.is_open() && h.p2.is_open());
 
-        // The test's handle is the last but the registry's: let it go.
         let weak = h.actor.downgrade();
         drop(h.actor);
         settle().await;

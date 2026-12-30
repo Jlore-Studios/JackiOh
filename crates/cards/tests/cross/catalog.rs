@@ -4672,7 +4672,6 @@ mod r5680000_every_stinkyscape_plus_plus_entry_equals_its_fixture_row {
 mod r5865100_every_vainglorious_entry_equals_its_fixture_row {
     use super::*;
 
-    /// R5865100: every entry the foundation wrote equals its row; the release ships them all (R8144000).
     #[test]
     fn r5865100_r8144000_every_vainglorious_entry_equals_its_fixture_row_and_the_release_ships_them() {
         assert_eq!(fixture_report(SetName::Vainglorious), "");

@@ -141,13 +141,11 @@ describe("#7125 the pointer rides the frame tick, not a render per move", () => 
 
     // Thirty vertical moves in one frame: same x, so no tilt; same spot, so no other change.
     for (let step = 1; step <= 30; step += 1) move(200, 392 - step);
-    // One frame was scheduled no matter how many moves arrived.
     expect(frames.size).toBe(1);
     expect(commits).toBe(0);
     flushFrames();
     expect(frames.size).toBe(0);
 
-    // The tick wrote the latest pointer straight to the ghost, with no render between.
     expect(el("drag-ghost").style.translate).toBe("200px 362px");
     expect(commits).toBe(0);
   });
@@ -201,7 +199,6 @@ describe("#7125 the pointer rides the frame tick, not a render per move", () => 
       expect(el("drag-reticle")).toHaveAttribute("data-target", "zone-you-units-4");
       expect(el("drag-ghost")).toHaveAttribute("data-valid", "true");
 
-      // Further moves over the same zone paint nothing new.
       const painted = commits;
       for (let step = 1; step <= 10; step += 1) move(420, 180 - step);
       flushFrames();
@@ -235,7 +232,6 @@ describe("#7125 the pointer rides the frame tick, not a render per move", () => 
     expect(commits).toBe(0);
     flushFrames();
 
-    // Every shaft copy paints the same new curve, and the head sits on the latest pointer.
     const shafts = [
       ...el("drag-arrow").querySelectorAll(".drag-arrow-shaft, .drag-arrow-shadow, .drag-arrow-core"),
     ].map((path) => path.getAttribute("d"));
@@ -263,7 +259,6 @@ describe("#7125 the pointer rides the frame tick, not a render per move", () => 
       press(el("hand-card-h1"));
       over(el("board"));
       move(200, 392);
-      // A fast horizontal step leans the ghost all the way over, through a render.
       now += 16;
       move(260, 392);
       flushFrames();

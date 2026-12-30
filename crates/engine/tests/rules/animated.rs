@@ -147,7 +147,6 @@ mod r383_b3_1_animated_traps {
         let ear = put_at(&mut state, &listener.id, back_slot(P2, 1));
         let first = play_plain(&mut state, 1);
         let mut state = first.state;
-        // Both in the backrow first: lanes 1 and 4.
         assert_eq!(
             instance_ids(events_of_type(&first.events, GameEventType::TrapFired)),
             vec![ear.id.clone(), turret.id.clone()]
@@ -578,7 +577,6 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
         .apply)(&mut make_context(&mut sink, None, by(P2)));
         assert_eq!(live(sink.state, &card.id).controller, P2);
         return_at_cleanup(&mut sink, P2);
-        // p2's backrow lane 1 taken: lane 2; p1's old home let go.
         assert_eq!(id_at(sink.state, back_slot(P2, 2)), Some(card.id.clone()));
         assert!(!is_reserved(sink.state, back_slot(P1, 2)));
         assert!(home_of(sink.state, &card.id).is_none());
@@ -683,7 +681,6 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
             unit_view(sink.state, &live(sink.state, &radiant.id)).max_health,
             0
         );
-        // Granted Animated on a stat-less card: the same.
         let granted = put_at(sink.state, &tower.id, back_slot(P1, 4));
         live_mut(sink.state, &granted.id)
             .granted_keywords
@@ -1095,7 +1092,6 @@ mod r2280000_a_backrow_card_becomes_a_unit_only_with_animated_and_stats {
         let now = live(sink.state, &stated.id);
         assert!(animate_card(&mut sink, &now, Default::default()));
 
-        // The wisp loses its stats (a buff keeps it alive), the golem Animated (a Vanilla).
         let wisp_now = live_mut(sink.state, &card.id);
         wisp_now.stats_override = None;
         wisp_now.buffs = AttackHealth { attack: 0, health: 2 };
@@ -1203,7 +1199,6 @@ mod r2280001_a_backrow_card_that_comes_to_have_both_animates_at_the_state_check 
             "keyword": { "kind": "Animated" },
         })))
         .apply)(&mut make_context(&mut sink, None, by(P1)));
-        // Both now, but in a unit zone.
         assert!(has_stat_line(sink.state, &live(sink.state, &unit.id)));
         assert_eq!(
             animated_kind_of(sink.state, &live(sink.state, &unit.id)),

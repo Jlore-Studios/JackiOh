@@ -1074,7 +1074,6 @@ describe("the almanac's pool (R630)", () => {
     }
     // An owned Glitch (a collection the server could never send) still stays out of the pool.
     expect(visiblePool(REAL, { [GLITCH_DEF_ID]: 1 }, filter({ ownedOnly: true }), DEFAULT_SORT)).not.toContain(GLITCH_DEF_ID);
-    // And with no token flag on it at all, the pool still leaves it out.
     const glitch = CORE_CATALOG[GLITCH_DEF_ID];
     if (glitch === undefined) throw new Error("no Glitch in the catalog");
     const untokened: CardDef = { ...glitch, token: false, tags: [] };

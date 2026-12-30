@@ -417,7 +417,6 @@ mod m6_t4_crash_recovery {
         let before_snapshot = actor.snapshot();
         let before_hash = jackioh_engine::hash_state(&actor.engine_state());
 
-        // The crash: the actor leaves memory, the log stays.
         h.app.matches.stop(MATCH_ID).await;
         assert_eq!(h.app.matches.live(), Vec::<String>::new());
         assert!(!p1.is_open());
@@ -450,7 +449,6 @@ mod m6_t4_crash_recovery {
         assert_eq!(views(&back_p2).len(), 1);
         assert_eq!(last_view(&back_p1), before_p1);
         assert_eq!(last_view(&back_p2), before_p2);
-        // Still owed by the same player.
         assert_eq!(last_view(&back_p1)["pending"]["forYou"], json!(true));
         assert_eq!(last_view(&back_p2)["pending"]["pendingFor"], "p1");
 
@@ -459,7 +457,6 @@ mod m6_t4_crash_recovery {
         assert_eq!(acks(&back_p1), vec![json!({ "type": "ack", "nonce": "n1", "seq": 1 + h.opening })]);
         assert_eq!(table(&h.app, |data| json!(data.tables.match_actions)).await.len(), 1 + h.opening);
 
-        // On at the next gapless seq.
         send(&revived, &back_p1, "n2", answer_of(&back_p1)).await;
         assert_eq!(
             acks(&back_p1).last(),
@@ -495,7 +492,6 @@ mod m6_t4_crash_recovery {
             .await
             .expect_err("not a player");
         assert!(format!("{refused:?}").contains("no such match"), "{refused:?}");
-        // Only the opening was logged.
         assert_eq!(table(&h.app, |data| json!(data.tables.match_actions)).await.len(), h.opening);
     }
 
@@ -545,7 +541,6 @@ mod m6_t4_crash_recovery {
             h.app.matches.actor_for(&h.app, MATCH_ID),
             h.app.matches.actor_for(&h.app, MATCH_ID)
         );
-        // One fold answers both.
         first.expect("the first caller's actor");
         second.expect("the second caller's actor");
         assert_eq!(logs.count("match.rebuilt") - rebuilt_before, 1);
@@ -634,7 +629,6 @@ mod m6_t4_crash_recovery_with_the_real_engine {
         let (logs, _recording) = JsonLogs::record();
         let RealMatch { h, actor, p2, .. } = real_match().await;
 
-        // p2 answers first: sealed, in the log, in no hand yet.
         let p2_hand = hand_ids(&p2);
         send(&actor, &p2, "sealed", json!({ "type": "mulligan", "keep": p2_hand[1..] })).await;
         assert_eq!(actor.snapshot().mulligan_owed, vec![PlayerId::P1]);
@@ -661,14 +655,12 @@ mod m6_t4_crash_recovery_with_the_real_engine {
         assert_eq!(last_view(&back_p1), before_p1);
         assert_eq!(last_view(&back_p2), before_p2);
 
-        // p1 answers; the sealed answer resolves with it at the next seq.
         send(&revived, &back_p1, "after-crash", json!({ "type": "mulligan", "keep": hand_ids(&back_p1) }))
             .await;
         assert_eq!(acks(&back_p1).last(), Some(&json!({ "type": "ack", "nonce": "after-crash", "seq": 2 })));
         let snapshot = revived.snapshot();
         assert_eq!(snapshot.phase, Phase::Main);
         assert_eq!(snapshot.mulligan_owed, Vec::<PlayerId>::new());
-        // Only now does p2's sealed answer act.
         assert!(!hand_ids(&back_p2).contains(&p2_hand[0]));
         assert!(!logs.has("match.fold.errors"));
     }
@@ -706,7 +698,6 @@ mod m6_t4_crash_recovery_with_the_real_engine {
         // p2 mulliganed all: the fold redrew its cards in R9's order.
         assert!(before_p2["you"]["hand"].as_array().is_some_and(|hand| !hand.is_empty()));
 
-        // The crash.
         h.app.matches.stop(MATCH_ID).await;
         assert_eq!(h.app.matches.live(), Vec::<String>::new());
         let nonces: Vec<Value> = table(&h.app, |data| json!(data.tables.match_actions))
@@ -912,7 +903,6 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
         revived.idle().await;
         assert_eq!(to_json(&revived.clocks())["graceDeadline"]["p1"], json!(h.clock.now() + grace_ms));
 
-        // The stored deadline passes and p1 is not lost.
         advance_and_yield(SECOND).await;
         revived.idle().await;
         assert_eq!(expired(&h).await, Vec::<Value>::new());
@@ -1031,7 +1021,6 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
         actor.idle().await;
         h.app.matches.stop(MATCH_ID).await;
 
-        // Nobody comes back: no actor, so no grace.
         advance_and_yield(MATCH_CEILING_MINUTES * 60_000).await;
         assert_eq!(reap_stuck_matches(&h.app).await.expect("the reaper runs"), vec![MATCH_ID.to_string()]);
         let rows = results(&h).await;

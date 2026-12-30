@@ -512,7 +512,6 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
       expect(go.tagName).toBe("A");
       expect(go).toHaveAttribute("href", href);
       expect(vi.mocked(navigate)).not.toHaveBeenCalled();
-      // The card already picked does what its panel's button does.
       fireEvent.click(screen.getByTestId(testid));
       expect(vi.mocked(navigate)).toHaveBeenCalledExactlyOnceWith(href);
       vi.mocked(navigate).mockClear();
@@ -829,7 +828,6 @@ describe("the lobby's modes", () => {
     for (const mode of ["bo1", "bo3", "random"] as const) {
       expect(within(pickCard(playModeTestid(mode))).getByTestId(playTestid.detailGo)).toHaveAttribute("aria-haspopup", "dialog");
     }
-    // Best of 1 opens a deck, listed by name, the first complete one chosen.
     expect(screen.getByTestId(playTestid.queuePanel)).toHaveAttribute("data-mode", "bo1");
     const deckSelect = screen.getByTestId(playTestid.deckSelect) as HTMLSelectElement;
     expect(Array.from(deckSelect.options).map((option) => option.textContent)).toEqual([
@@ -1304,7 +1302,6 @@ describe("R1372 R924000 All random's more cards from", () => {
     fireEvent.click(screen.getByTestId(playTestid.leaveQueue));
     await reopen("random");
 
-    // None, the queue is joined with no lean at all.
     pickLean(screen.getByTestId(playTestid.leanNewest), "");
     fireEvent.click(screen.getByTestId(playTestid.queue));
     await waitFor(() => {
@@ -1407,7 +1404,6 @@ describe("R6371000 the Format picker at the Play hub", () => {
     await waitFor(() => {
       expect(vi.mocked(enqueue)).toHaveBeenLastCalledWith(TOKEN, { mode: "random", format: "core" });
     });
-    // Kept, not erased.
     expect(window.localStorage.getItem(PLAY_LEAN_SET_KEY)).toBe("Stinkyscape");
   });
 
@@ -1499,7 +1495,6 @@ describe("the lobby's queue state", () => {
     await renderLobby();
     fireEvent.click(screen.getByTestId(playTestid.queue));
 
-    // A pairing straight out of the answer announces itself like a watched one, not silently.
     expect(await screen.findByTestId(playTestid.status)).toHaveTextContent(MATCH_FOUND_STATUS);
     expect(vi.mocked(navigate)).not.toHaveBeenCalled();
     await waitFor(

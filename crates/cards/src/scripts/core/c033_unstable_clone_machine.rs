@@ -311,7 +311,6 @@ mod tests {
             }
         }
 
-        /// R767000.
         #[test]
         fn r767000_the_script_kept_for_v0_6_4c_has_no_activate() {
             let kept = super::super::script_v0_6_4c();

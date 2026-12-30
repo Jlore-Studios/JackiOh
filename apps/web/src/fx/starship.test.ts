@@ -308,7 +308,6 @@ describe("R2801000 the cards that touch the Starship", () => {
     expect(dormantStarshipOf(empty, "you")).toBeNull();
     const alone = (asPlay(SEQUENCER, [priced], empty)?.cues ?? []).filter((c) => c.kind === "burst");
     expect(alone).toHaveLength(1);
-    // A modifier spent glints nothing.
     expect(asPlay(SEQUENCER, [{ ...priced, added: false }], view)).toBeNull();
   });
 

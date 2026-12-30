@@ -385,7 +385,6 @@ pub(crate) mod tests {
         names_its_fruits_once_played(ID, 2, true);
     }
 
-    /// R7600000: in a hand the opponent reads no `copies` and no Fruit.
     #[test]
     fn r7600000_in_hand_the_opponent_reads_no_copies_and_no_fruit() {
         for radiant in [false, true] {

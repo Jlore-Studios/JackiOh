@@ -145,7 +145,6 @@ mod tests {
             let mut s = standing(false, "s66-regain");
             s.end_turn();
             assert!(shielded(&s, ID));
-            // P2's turn: their unit hits the wall and spends the shield.
             let attacker = s.unit_at(P2, 1).id;
             s.attack(attacker.as_str(), ID);
             assert!(!shielded(&s, ID), "the hit spent the shield");

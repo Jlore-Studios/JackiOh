@@ -103,7 +103,6 @@ describe("R3352000 Classic's scenes", () => {
     }
     // Off the short list, every one; the Glitch was never on it (its window draws no picture).
     for (const card of CLASSIC) expect(ART_DETAIL_SHORT.has(card.id), card.id).toBe(false);
-    // The emblem stands small inside the band every face shows.
     for (const card of CLASSIC) {
       const { emblem } = recipe(card.id);
       if (emblem === undefined) continue;

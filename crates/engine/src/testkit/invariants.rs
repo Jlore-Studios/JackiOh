@@ -8713,7 +8713,6 @@ mod tests {
         );
     }
 
-    /// I18: each Duos duel monitor judges attacks by its duel's forecast, as a 1v1 monitor does.
     #[test]
     fn i18_a_duos_duel_monitor_judges_the_forecast() {
         let state = crate::testkit::duos_scenario::duos_scenario("i18-duos", test_decks(), None);
@@ -8869,7 +8868,6 @@ mod tests {
         ];
         assert_eq!(monitor.hidden(&state), threw);
 
-        // Another seat's leak is still found beside it.
         monitor.view_tamper = Some(std::sync::Arc::new(|view| {
             if view.seat == DuosSeat::B1 {
                 view.enemy.ended = vec![true, false];
@@ -9366,7 +9364,6 @@ mod tests {
         .expect("a damage event");
         let events = [DuosEvent::Duel { duel: 1, event: hit }];
 
-        // A bump with no event is reported by the duel that holds the card.
         let bump = |state: &mut DuosState| {
             let card = state.duels[1].players[PlayerId::P1].units[0]
                 .as_mut()
@@ -9382,7 +9379,6 @@ mod tests {
             "{}",
             found[0]
         );
-        // The same bump with its `damage` event is clean.
         assert_eq!(i20(monitor.clone().after(&events, &state)), Vec::<String>::new());
     }
 
@@ -10102,7 +10098,6 @@ mod tests {
                 spelled(&s, speller.as_str()),
                 "the Radiant Speller counts the opponent's play"
             );
-            // Un-spelling it is a drift.
             s.card_mut(speller.as_str()).heroic = None;
             let found = i32_only(monitor.after(&[], s.state()));
             assert_eq!(found.len(), 1, "{found:?}");
@@ -11132,7 +11127,6 @@ mod tests {
             ..RunLog::default()
         };
         let causes = vec![
-            // Wrong card, right card, a card under a game step, a card under no span.
             i34_cause(Some("c8"), None, 0),
             i34_cause(Some("c9"), None, 0),
             i34_cause(Some("c9"), None, 0),

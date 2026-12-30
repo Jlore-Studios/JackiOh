@@ -1161,7 +1161,6 @@ mod r5159000_a_ticket_from_before_a_patch_ends_at_the_next_sweep {
             OLDER_CATALOG,
         )
         .await;
-        // A newer server has booted: the queue is its, whose version this one may not share.
         fake_lock(&app).await.tables.seat_epoch += 1;
 
         let report = try_pair(&app).await.expect("a sweep");
@@ -1701,7 +1700,6 @@ mod r640002_the_queue_readout {
         assert_eq!(first, empty);
         assert_eq!(reads(), 1);
 
-        // A game ends, but the next readout inside the TTL answers what was kept.
         claimed_pair(&app, ["t-1", "t-2"], "bo1", [4_000, 8_000]).await;
         ended(&app, "m-1", ["t-1", "t-2"]).await;
         tokio::time::advance(
@@ -2353,7 +2351,6 @@ mod r9573000_joins_share_one_sweep {
     #[tokio::test(start_paused = true)]
     async fn r9573000_a_deadlocked_or_lost_claim_answers_the_join_open() {
         let (logs, _guard) = JsonLogs::record();
-        // Deadlocked: neither ticket was claimed.
         let app = test_app().await;
         let caller = tokens(&app, 1).await;
         seed_ticket(&app, waiting("t-other", "other")).await;
@@ -2371,7 +2368,6 @@ mod r9573000_joins_share_one_sweep {
         assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
         assert_all_paired(&app, 1).await;
 
-        // Lost: another server claimed the other ticket first.
         let app = test_app().await;
         let caller = tokens(&app, 1).await;
         seed_ticket(&app, waiting("t-other", "other")).await;
@@ -2479,7 +2475,6 @@ mod a_failed_start_does_not_end_the_sweep {
             SeedTicket { id: "t-b", profile_id: "pair-b", rating: 1000, waited_ms: 900, mode: "bo1" },
         )
         .await;
-        // Every `matches.create` fails, during the third player's sweep.
         let _calls = record_calls(&mut *fake_lock(&app).await, |_, method| method == "matches.create");
 
         let third = active_profile(&app, "third", 1600.0).await;
@@ -3315,7 +3310,6 @@ mod r253_what_may_be_queued_through_the_real_validator {
         );
     }
 
-    /// R2195000, R2511001: a deck holding a Core card and its Legacy card queues, each its own card.
     #[tokio::test(start_paused = true)]
     async fn r2195000_r2511001_queues_a_best_of_1_deck_holding_a_core_card_and_its_legacy_card() {
         let w = real_wiring().await;
@@ -3912,7 +3906,6 @@ mod r6370000_all_random_by_format {
             assert_eq!(status, 400, "Conquest with {format}: {refused}");
         }
         assert!(tickets_table(&app).await.is_empty());
-        // `null` is "all", as an absent format is.
         let (status, queued) = enqueue_with(&app, &one, json!({ "mode": "random", "format": null })).await;
         assert_eq!(status, 200, "{queued}");
         assert_eq!(ticket(&app, queued["ticketId"].as_str().unwrap_or("")).await.get("format"), None);

@@ -50,7 +50,6 @@ fn r1127_legal_either_seat_only_while_heard() {
     // Each seat faces the judge in turn: P2 off-turn, P1 on.
     for (judge_side, emoter) in [(P1, P2), (P2, P1)] {
         let mut state = heard_against("r1127-heard", judge_side);
-        // No auto turn end after the emote.
         state.players[P1].auto_end_turn = Some(false);
         assert_eq!(
             listed(&state, emoter),
@@ -80,7 +79,6 @@ fn r1127_legal_either_seat_only_while_heard() {
 
 #[test]
 fn r1127_refused_unheard_in_prompt_or_mulligan() {
-    // Unheard: refused, listed by no seat.
     let state = main_phase("r1127-unheard");
     for player in [P1, P2] {
         assert!(
@@ -146,7 +144,6 @@ fn r1127_policy_never_emotes_auto_end_ignores() {
         jackioh_engine::subsystems::ai_policy::AI_SKIPPED_ACTIONS.contains(&ActionType::Emote),
         "the random policy skips emotes"
     );
-    // No hold on a due auto-end.
     let mut state = heard_against("r1127-policy", P2);
     state.players[P1].hand.clear();
     state.players[P1].mana.current = 0;
@@ -166,13 +163,11 @@ fn r1127_policy_never_emotes_auto_end_ignores() {
 
 #[test]
 fn r1127_view_emotes_heard_only_true() {
-    // P1's judge hears P2: P2's view says so, P1's nothing.
     let state = heard_against("r1127-view", P1);
     let view = serde_json::to_value(view_for(&state, P2)).expect("serializes");
     assert_eq!(view["emotesHeard"], serde_json::json!(true));
     let view = serde_json::to_value(view_for(&state, P1)).expect("serializes");
     assert!(view.get("emotesHeard").is_none());
-    // No judge: neither view has the field.
     let state = main_phase("r1127-view-off");
     for player in [P1, P2] {
         let view = serde_json::to_value(view_for(&state, player)).expect("serializes");

@@ -182,7 +182,6 @@ describe("the portraits an account owns (R1827000)", () => {
   it("R1827000 the menu offers only the owned portraits, in roster order, and the deck's own", () => {
     render(<PortraitsOwned owned={["vanilla", "gary"]}>{picker("timmy")}</PortraitsOwned>);
     expect(tiles()).toEqual(["vanilla", "gary", "timmy"]);
-    // The deck's own pick, owned or not, is the one shown selected.
     expect(screen.getByTestId("portrait-pick-timmy")).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByTestId("portrait-pick-shredder")).toBeNull();
     cleanup();

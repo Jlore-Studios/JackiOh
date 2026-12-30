@@ -551,7 +551,6 @@ mod r1421_a_prime_or_ai_pool_holds_its_tokens {
             pool(json!({ "tags": ["Human"] })),
             vec!["core-022", "traininggrounds-001"]
         );
-        // An AI pool: the AI generated cards, all tokens.
         assert_eq!(
             pool(json!({ "tags": ["AI"] })),
             vec![
@@ -1068,7 +1067,6 @@ mod r2194000_the_training_grounds_set_ships_after_stinkyscape {
             pool(json!({ "defId": ["traininggrounds-039-1"] })),
             vec!["traininggrounds-039-1"]
         );
-        // After Stinkyscape, before Boss.
         let _preview = preview_sets(&[SetName::Boss]);
         let all = pool(json!({}));
         assert_eq!(

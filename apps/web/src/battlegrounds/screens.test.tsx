@@ -574,7 +574,6 @@ function carry(from: string, end: { clientX: number; clientY: number }, kind: "m
   const source = at(from);
   fireEvent.pointerDown(source, { ...shared, clientX: 45, clientY: 800 });
   fireEvent.pointerMove(source, { ...shared, clientX: 45, clientY: 800 - DRAG_THRESHOLD_PX - 1 });
-  // The field's marks are drawn once the card is up.
   layField();
   fireEvent.pointerMove(source, { ...shared, ...end });
   return () => {
@@ -666,7 +665,6 @@ describe("a card dragged onto the field", () => {
     expect(overNow()).toEqual(["backrow-2"]);
     release();
     carry(bgTestid.card(held.uid), gapIn("units", 2), kind)();
-    // On that card itself it takes its place.
     carry(bgTestid.card(held.uid), middleOf("backrow", 3), kind)();
     expect(store.acted).toEqual([7, 7, 3, 8].map((lane) => ({ type: "play", uid: held.uid, lane })));
   });
@@ -954,7 +952,6 @@ describe("the picks over the shop", () => {
       expect(screen.queryByTestId(bgTestid.find)).toBeNull();
       expect(screen.queryByTestId(bgTestid.findOpen)).toBeNull();
       tap(back);
-      // What was refused before is not said again of the pick.
       expect(at(bgTestid.augments).textContent).not.toContain("Not enough gold");
       expect(screen.queryByTestId(bgTestid.augmentsOpen)).toBeNull();
     }

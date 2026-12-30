@@ -297,7 +297,6 @@ describe("R9235000 a card in play wears its look", () => {
       __resetSettingsForTests();
       setReducedMotion(false);
     }
-    // Default looks on, the card's animated look is not worn at all.
     expect(minionOf(TRIGOR, { defaultLooks: true }).getAttribute("data-art-motion")).toBeNull();
   });
 

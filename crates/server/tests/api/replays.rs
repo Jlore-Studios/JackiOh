@@ -772,7 +772,6 @@ mod r768_the_list {
             Some(vec![json!(page_match_id(REPLAY_LIST_PAGE as u64))])
         );
         assert!(second["nextBefore"].is_null());
-        // The same cursor rereads the same rows while nothing changes.
         let (status, again) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
         assert_eq!(status, 200, "{again}");
         assert_eq!(again, second);
@@ -855,11 +854,9 @@ mod r768_the_list {
         let mut seen = std::collections::BTreeSet::new();
         assert!(concatenated.iter().all(|id| seen.insert(id)), "{concatenated:?}");
         assert_eq!(concatenated, shown);
-        // The same cursor rereads the same rows.
         let (status, again) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
         assert_eq!(status, 200, "{again}");
         assert_eq!(again, second);
-        // The newer game is listed still, on a fresh first page.
         let (status, fresh) = get(&app, "/api/replays", &tokens.a).await;
         assert_eq!(status, 200, "{fresh}");
         assert_eq!(fresh["replays"][0]["matchId"], new_id);

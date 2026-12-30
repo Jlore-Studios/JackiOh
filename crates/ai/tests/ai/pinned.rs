@@ -521,7 +521,6 @@ fn r6833000_duos_pinned_position_decides() {
     );
 }
 
-/// R2575000: a position of ordinary width spends past the old 600 nodes.
 #[test]
 fn r2575000_a_state_of_ordinary_width_spends_past_600_nodes() {
     let at = pinned(IMPROVE_DEV_154);

@@ -408,7 +408,6 @@ mod r686_r4592003_what_the_view_shows_the_copy_keeps {
                 .as_ref()
                 .expect("the Squad is in lane 1");
             assert_eq!(squad.revealed, revealed.then_some(true));
-            // p2's Snare stays hidden; p1's own keeps its face.
             assert_eq!(backrow_def(&copy, P2, 2), HIDDEN_TRAP_DEF_ID);
             assert_eq!(backrow_def(&copy, P1, 2), SNARE);
             assert_eq!(backrow_def(&concealed_copy(&state, P2), P2, 1), SIPHON);
@@ -428,7 +427,6 @@ mod r686_r4592003_what_the_view_shows_the_copy_keeps {
             // SURFACE §6.5: stand-ins always defined.
             assert!(copy.transient_defs.contains_key(HIDDEN_CARD_DEF_ID));
             assert!(copy.transient_defs.contains_key(HIDDEN_TRAP_DEF_ID));
-            // No Ground Truth for p2: p1's hand stays hidden.
             assert_eq!(
                 hand_defs(&concealed_copy(&state, P2), P1),
                 vec![HIDDEN_CARD_DEF_ID],

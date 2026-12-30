@@ -446,7 +446,6 @@ mod r9577000_sockets_per_address_and_account {
         let mut second =
             open_when_free(listening.port, &query("match-1"), &[WS_SUBPROTOCOL, &credential]).await;
         assert_eq!(second.first_view().await["viewer"], "p2");
-        // It signed in, so its handshake is the address's again, and only that one.
         held.extend(hold_handshakes(listening.port, 1).await);
         assert_eq!(open_as(listening.port, "match-1", "not-a-token").await.refused_status(), 429);
     }
@@ -517,7 +516,6 @@ mod r9577000_sockets_per_address_and_account {
         let mut neighbor = open_as(listening.port, "match-1", &tokens[1]).await.open();
         assert_eq!(neighbor.first_view().await["viewer"], "p2");
 
-        // One tab closed, and the game opens on one of the client's retries.
         drop(held.pop());
         for _ in 0..50 {
             let mut retry = open_as(listening.port, "match-1", &tokens[0]).await.open();
@@ -552,7 +550,6 @@ mod r9577000_sockets_per_address_and_account {
                 }
             });
         }
-        // The oldest are cut, the newest is the game's.
         let cut = opened.len() - WS_MAX_CONNECTIONS_PER_ACCOUNT;
         assert_eq!(ended.iter().position(|ended| !ended), Some(cut), "{ended:?}");
         assert!(!ended[cut..].contains(&true), "{ended:?}");
@@ -574,7 +571,6 @@ mod r9577000_sockets_per_address_and_account {
 
         let mut refused = open_as(listening.port, "match-2", &tokens[2]).await.open();
         assert_full(&mut refused, WS_CLOSE_ADDRESS_FULL, WS_CLOSE_ADDRESS_FULL_REASON).await;
-        // Its closed socket makes the room its next one takes.
         let mut back = open_as(listening.port, "match-1", &tokens[0]).await.open();
         assert_eq!(back.first_view().await["viewer"], "p1");
 
@@ -1188,7 +1184,6 @@ mod r2686000_player_hello_limit {
         assert_eq!(client.next_of_type("ack").await["nonce"], "keep-r2686000");
         client.messages_until_silent(HELLO_SETTLE).await;
 
-        // An interval after the answered hello, another is answered.
         tokio::time::sleep(interval).await;
         client.send_text(&hello()).await;
         client.next_of_type("view").await;

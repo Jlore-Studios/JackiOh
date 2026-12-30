@@ -191,7 +191,6 @@ mod tests {
                 let defender = s.card(DEFENDER).id.clone();
                 s.play(ECLIPSE, json!({ "targets": [{ "pick": "instance", "instanceId": defender }] }));
                 s.end_turn();
-                // Critikal leaves p1's hand and nothing comes back.
                 let mut before = def_ids(&s.hand(P1));
                 before.retain(|id| id != CRITIKAL);
                 s.play(CRITIKAL, json!({}));

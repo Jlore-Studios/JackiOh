@@ -172,7 +172,6 @@ mod tests {
             stats(&s, grump.as_str()),
             (before.0 + gained.0, before.1 + gained.1)
         );
-        // It spent its attack.
         assert!(s.attacks_of(grump.as_str()).is_empty());
     }
 

@@ -578,7 +578,6 @@ async function deckHistoryRestore(): Promise<void> {
   };
   fireEvent.click(screen.getByTestId(DECK_HISTORY_BUTTON));
   await refused(1);
-  // Closing the panel and opening it again reads the list afresh and drops the refusal.
   fireEvent.keyDown(document, { key: "Escape" });
   fireEvent.click(screen.getByTestId(DECK_HISTORY_BUTTON));
   await within(await screen.findByTestId(DECK_HISTORY_PANEL)).findByTestId(deckHistoryRestoreId("v1"), undefined, SLOW);

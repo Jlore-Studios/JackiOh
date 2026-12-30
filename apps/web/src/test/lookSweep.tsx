@@ -244,7 +244,6 @@ function checkPartFour(cf: HTMLElement, set: string | null, radiant: boolean, ve
   for (const part of [".cost-gem", ".card-name", ".card-type", ".card-text"]) expect(cf.querySelector(part), `${at} ${part}`).not.toBeNull();
   expect(cf.getAttribute("data-full-art"), at).toBeNull();
   if (version === VERSION_SET_SHOWCASE_ID) {
-    // Its set's own look, its picture under its set's filter.
     const family = showcaseFamilyOf(set);
     expect(family, at).not.toBeNull();
     expect(cf.getAttribute("data-set-look"), at).toBe(family);
