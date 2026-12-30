@@ -142,9 +142,11 @@ pub fn is_wide(card: &CardInstance) -> bool {
     card.wide == Some(true)
 }
 
-/// R5865215: whether this card enters the field wide.
+/// R5865215, R10308000: whether this card enters the field wide: it has Wide, as `enters_giga` reads GIGA, or
+/// its script, kept for a game from before the keyword (R767000), sets `stands_wide`.
 pub fn enters_wide(state: &GameState, card: &CardInstance) -> bool {
-    crate::scripts::flags_of(state, card).stands_wide == Some(true)
+    crate::layers::unit_has(state, card, crate::wire::KeywordKind::Wide)
+        || crate::scripts::flags_of(state, card).stands_wide == Some(true)
 }
 
 /// R9699000: whether a wide Unit tops this zone, its anchor: nothing stacks onto it.

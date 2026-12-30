@@ -193,6 +193,7 @@ terms:
     "Can't Defend": "No puede defender"
     "Flexible": "Flexible"
     "GIGA": "Colosal"
+    "Wide": "Ancho"
     "Evasive": "Evasión"
     "Frenzy": "Desenfreno"
     "Evolve": "Evolucionar"
@@ -236,6 +237,7 @@ terms:
     "Flying": "Volar"
     "Flexible": "Flexible"
     "GIGA": "Colosal"
+    "Wide": "Ancho"
     "Cloaked": "Encubrimiento"
     "Crater": "Cráter"
     "Flashback": "Retrospectiva"
@@ -3555,8 +3557,8 @@ cards:
   meditative-097-7:
     from: "e6ab617f-252e75ce"
     name: "La Gran Muralla"
-    base: "Sacrificio 3, Inmutable, No puede atacar\nOcupa 3 zonas de unidades."
-    radiant: "Sacrificio 3, Inmutable, No puede atacar, Armadura 2\nOcupa 3 zonas de unidades."
+    base: "Sacrificio 3, Ancho, Inmutable, No puede atacar"
+    radiant: "Sacrificio 3, Ancho, Inmutable, No puede atacar, Armadura 2"
   meditative-097-8:
     from: "db881336-4c04c46e"
     name: "Prisión"
@@ -8275,8 +8277,8 @@ cards:
   vainglorious-071:
     from: "f212561f-faa6cf1d"
     name: "Sr. Ancho"
-    base: "No puede defender\nOcupa 3 zonas de unidades."
-    radiant: "No puede defender\nOcupa 3 zonas de unidades."
+    base: "Ancho"
+    radiant: "Ancho"
   vainglorious-072:
     from: "0df62bec-0d3e1ce1"
     name: "Ringo"

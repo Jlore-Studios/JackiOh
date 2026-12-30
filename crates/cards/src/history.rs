@@ -4715,6 +4715,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         WIDE_WALL_KEY,
         crate::scripts::meditative::c097_7_the_great_wall::script_before_9762,
     ),
+    // R10308000, R10308003: #10308.
+    (
+        crate::scripts::meditative::c097_7_the_great_wall::ID,
+        WIDE_KEYWORD_KEY,
+        crate::scripts::meditative::c097_7_the_great_wall::script_before_10308,
+    ),
+    (
+        crate::scripts::vainglorious::c071_mr_wide::ID,
+        WIDE_KEYWORD_KEY,
+        crate::scripts::vainglorious::c071_mr_wide::script_before_10308,
+    ),
     // R9994000 to R9994010: #9994.
     (
         crate::scripts::core::c049_snom_bunny_mind_control::ID,
@@ -5128,6 +5139,9 @@ const BEFORE_8854: &str = "v0.9.5k";
 
 /// R9762002, R767000: issue #9762's fragment, since which The Great Wall stands in three unit zones and Locks none.
 const WIDE_WALL_KEY: &str = "fragment:mr-wide-and-the-great-wall-fill-your-whole-side-when-giga";
+
+/// R10308000, R767000: issue #10308's fragment, since which Mr. Wide and The Great Wall are wide by the keyword Wide.
+const WIDE_KEYWORD_KEY: &str = "fragment:wide-a-keyword-that-stretches-a-unit-over-three-unit-zones";
 
 /// R9686000, R767000: issue #9686's fragment. A version before it folds with a played card's rank remembered
 /// unboosted (R9686003, `ShippedCatalog::with_unboosted_memory`).
@@ -8973,6 +8987,41 @@ mod tests {
                 Some(at),
                 "{version} runs the build's script"
             );
+        }
+    }
+
+    /// R10308000, R10308003: the two #10308 keeps, as the test above reads its row, both wide by script.
+    #[test]
+    fn r10308000_r767000_games_before_it_fold_both_wide_cards_under_their_kept_scripts() {
+        use crate::scripts::{meditative::c097_7_the_great_wall, vainglorious::c071_mr_wide};
+        let stem = WIDE_KEYWORD_KEY
+            .strip_prefix(FRAGMENT_KEY)
+            .expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        for id in [c097_7_the_great_wall::ID, c071_mr_wide::ID] {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, WIDE_KEYWORD_KEY));
+            let kept = KEPT_SCRIPTS[at].2();
+            for face in [&kept.base, &kept.radiant] {
+                assert_eq!(face.flags().stands_wide, Some(true), "{id}");
+            }
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
+                );
+            }
         }
     }
 

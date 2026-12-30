@@ -1496,6 +1496,23 @@ button.modifier-badge[data-open="true"] {
   background: transparent;
 }
 
+/* R10308004: a wide Unit's picture is stretched over the zones it fills, not cropped to them. The art is a
+   square of the portrait's height, whole, pulled sideways until it is the portrait's width. Every picture
+   covers its own box (`background-size: cover`, and `slice` in a painted one), so only a transform distorts
+   it; `scale` leaves `transform` to the art's own motion. The name, the gems and the chips keep their shape. */
+.zone[data-wide="anchor"] > .card .cf-portrait {
+  container-type: size;
+}
+
+.zone[data-wide="anchor"] > .card .cf-portrait > .cf-art {
+  position: absolute;
+  top: 0;
+  left: calc((100cqw - 100cqh) / 2);
+  width: 100cqh;
+  height: 100cqh;
+  scale: tan(atan2(100cqw, 100cqh)) 1;
+}
+
 /* R5053000, R9762003: such a Unit in Defense Position lies on its side across the same zones. The quarter
    turn (Card.tsx) spins a card about its own centre, so the card's box is the footprint with its sides
    swapped (its rows wide, its lanes tall) and centered on the footprint's center, and `--def-scale` is

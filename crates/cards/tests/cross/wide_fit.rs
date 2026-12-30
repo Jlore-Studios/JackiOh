@@ -1,5 +1,5 @@
-//! The wide-placement rules, held for every catalog face whose script sets `stands_wide` (issue #9850; SPEC
-//! §3.2; R9699000, R9699001, R9762000, R9762001), found by script so that a new wide card is held to them,
+//! The wide-placement rules, held for every catalog face that prints Wide (issues #9850, #10308; SPEC
+//! §3.2; R9699000, R9699001, R9762000, R9762001, R10308000), found by keyword so that a new wide card is held to them,
 //! sets in progress too. A card's own tests keep its own scenarios.
 
 use jackioh_engine::effects::{SwapArgs, SwapWhat, swap};
@@ -7,7 +7,8 @@ use jackioh_engine::play_choices::{legal_zones_for, other_side_zones_for};
 use jackioh_engine::resolve::{HookOptions, make_context};
 use jackioh_engine::state::{ModifierExpiry, ModifierKind, PlayerModifier, SetAs};
 use jackioh_engine::testkit::{
-    CardInstance, CardType, EngineSink, GameEvent, KeywordKind, PlayerId, Rng, Row, Scenario, Zone, json,
+    CardInstance, CardType, EngineSink, GameEvent, Keyword, KeywordKind, PlayerId, Rng, Row, Scenario, Zone,
+    json,
 };
 use jackioh_engine::wire::{RevealAt, ZoneRef};
 use jackioh_engine::zones::{
@@ -26,7 +27,7 @@ const FILLER: &str = "core-005"; // Stockpile: a Spell
 /// The wide cards this file was written for: each face of each must be found, so the list is never empty.
 const KNOWN_WIDE: [&str; 2] = ["vainglorious-071", "meditative-097-7"];
 
-/// One face of a card whose script sets `stands_wide`.
+/// One face of a card that prints Wide.
 struct Wide {
     id: String,
     radiant: bool,
@@ -46,13 +47,16 @@ fn wide_faces() -> Vec<Wide> {
     jackioh_cards::register_all();
     let scripts = jackioh_cards::scripts_of();
     let mut found = Vec::new();
-    for id in jackioh_cards::CATALOG.keys() {
+    for (id, def) in jackioh_cards::CATALOG.iter() {
         let Some(card) = scripts.get(id) else {
             continue;
         };
-        for (radiant, face) in [(false, &card.base), (true, &card.radiant)] {
+        for (radiant, face, printed) in [(false, &card.base, &def.base), (true, &card.radiant, &def.radiant)]
+        {
             let flags = face.flags();
-            if flags.stands_wide == Some(true) {
+            // R10308000: the script flag is kept for games from before the keyword; no card of today sets it.
+            assert_eq!(flags.stands_wide, None, "{id}: a wide card prints Wide");
+            if printed.keywords.contains(&Keyword::Wide) {
                 found.push(Wide { id: id.clone(), radiant, tribute: flags.tribute.unwrap_or(0) });
             }
         }

@@ -1,6 +1,7 @@
 //! M #97.7 The Great Wall (SPEC §8.8 row 97.7, §3.2, §6.3; R1, R23, R391, R688, R1136000, R1260, R4353001,
-//! R5865215, R9762000, R9762002). It stands in three neighboring unit zones (`stands_wide`), played only where
-//! three are open once its Tribute is paid, or in its whole side once it is GIGA. One script serves both faces.
+//! R5865215, R9762000, R9762002, R10308000, R10308003). Wide, the engine's (`giga.rs`), stands it in three
+//! neighboring unit zones, played only where three are open once its Tribute is paid, or in its whole side once it is
+//! GIGA, and keeps it out of Defense Position. One script serves both faces.
 
 use jackioh_engine::prelude::*;
 
@@ -13,7 +14,6 @@ fn the_great_wall() -> Script {
     Script {
         static_flags: Some(StaticFlags {
             tribute: Some(TRIBUTE_COST),
-            stands_wide: Some(true),
             ..StaticFlags::default()
         }),
         ..Script::default()
@@ -24,6 +24,22 @@ pub fn script() -> CardScripts {
     let base = the_great_wall();
     let radiant = the_great_wall();
     CardScripts { base, radiant }
+}
+
+/// R10308003, R767000: the Wall before Wide was a keyword, whose script stood it in three zones and which defended.
+pub fn script_before_10308() -> CardScripts {
+    let wide = || Script {
+        static_flags: Some(StaticFlags {
+            tribute: Some(TRIBUTE_COST),
+            stands_wide: Some(true),
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    };
+    CardScripts {
+        base: wide(),
+        radiant: wide(),
+    }
 }
 
 /// R9762002, R767000: the one-zone Wall before #9762, whose Cry Locks its side's five unit zones (R1260).
@@ -155,17 +171,17 @@ mod tests {
         );
         assert_eq!(
             js(&def.base.keywords),
-            json!([{ "kind": "Immutable" }, { "kind": "Can't attack" }])
+            json!([{ "kind": "Wide" }, { "kind": "Immutable" }, { "kind": "Can't attack" }])
         );
         assert_eq!(
             js(&def.radiant.keywords),
-            json!([{ "kind": "Immutable" }, { "kind": "Armor", "n": 2 }, { "kind": "Can't attack" }])
+            json!([{ "kind": "Wide" }, { "kind": "Immutable" }, { "kind": "Armor", "n": 2 }, { "kind": "Can't attack" }])
         );
         assert_eq!(def.params, None);
         let scripts = script();
         for face in [&scripts.base, &scripts.radiant] {
             let flags = face.static_flags.as_ref().expect("its flags");
-            assert_eq!((flags.tribute, flags.stands_wide), (Some(TRIBUTE_COST), Some(true)));
+            assert_eq!((flags.tribute, flags.stands_wide), (Some(TRIBUTE_COST), None));
             assert!(face.cry.is_none());
         }
     }
@@ -205,6 +221,18 @@ mod tests {
         s.expect_refused(|s| s.play(VANILLA, json!({})));
     }
 
+    /// R10308003: on either face it stands in Attack Position for good, so nothing makes an enemy attack it first.
+    fn never_in_defense_position(radiant: bool) {
+        let mut s = setup(radiant, &[], trio());
+        play_wall(&mut s);
+        s.end_turn().end_turn();
+        let wall = s.card(ID).clone();
+        s.expect_refused_with(|s| s.switch_position(wall.id.as_str()), "cannot be in Defense Position");
+        assert_eq!(s.card(ID).position, Some(Position::Atk));
+        let keywords = s.stats(&wall).keywords;
+        assert!(!keywords.contains(&Keyword::Taunt) && !keywords.contains(&Keyword::CantDefend), "{keywords:?}");
+    }
+
     mod base {
         use super::*;
 
@@ -235,6 +263,11 @@ mod tests {
         fn r9762000_giga_it_fills_its_whole_side() {
             super::giga_it_fills_its_whole_side(false);
         }
+
+        #[test]
+        fn r10308003_the_wall_is_never_in_defense_position() {
+            never_in_defense_position(false);
+        }
     }
 
     mod radiant {
@@ -258,6 +291,11 @@ mod tests {
         #[test]
         fn r9762000_giga_the_radiant_wall_fills_its_whole_side() {
             super::giga_it_fills_its_whole_side(true);
+        }
+
+        #[test]
+        fn r10308003_the_radiant_wall_is_never_in_defense_position() {
+            never_in_defense_position(true);
         }
     }
 
