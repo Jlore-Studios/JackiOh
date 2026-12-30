@@ -7,7 +7,7 @@
 //!   CORE          — SPEC §8.1–§8.5 (`A/B → C/D` is base → radiant), §7's tokens (§2.1's setup coin R244,
 //!                   `T-ghoul` R353).
 //!   CLASSIC       — docs/classic-sets.md B6, B9 (#72, R381).
-//!   CLASSIC_PLUS  — B7 (B2.3, B2.5) and B8's ten AI cards; #69 prints 0/0 (`xStats`).
+//!   CLASSIC_PLUS  — B7 (B2.3, B2.5) and B8's ten AI cards.
 //!   MEDITATIVE    — docs/meditative-set.md's card headers (M6), with §8.8's later patches.
 //!   Later patches — the fixture holds what the cards are now (R2280000).
 //!   issue #2521   — §8's rows (§8.9, §8.10, §7).
