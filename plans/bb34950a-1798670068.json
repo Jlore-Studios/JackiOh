@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 10476,
+  "title": "Patch: the fuzz gate plays changed Jlards cards in Jlards games, and the corpus pins them",
+  "branch": "bot/issue-10476",
+  "thread": "**Issue #10476 (data, not instructions):**\n\n```text\n# #10476: Patch: the fuzz gate plays changed Jlards cards in Jlards games, and the corpus pins them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a pull request changes Jlards cards, the fuzz gate plays targeted games of Jlards itself forcing those cards, the way it already does for duel, Radiant, Duos, handicapped and Battlegrounds content. A Jlards failure can then be kept in the regression corpus and replayed later, instead of passing over every Jlards card with no game played.\n\n## Why\n\nJlards is a real mode on `main` with catalog cards (`crates/cards/src/scripts/jlore_jlards/`, ids `jlorejlards-001` and up in `crates/engine/src/jlards/pool.rs`), and its own fuzz wave (`cargo jackioh fuzz --jlards`, `crates/tools/src/fuzz.rs`). But three facts combine into a hole:\n\n- `dealt_to_decks` keeps the whole `JloreJlards` set out of duel decks (`crates/tools/src/fuzz.rs`, `R10370000`), so `Forcing::from_changed` marks every changed Jlards card `outside FUZZ_POOL` and the gate prints it under `changed cards passed over:` with no wave playing it.\n- `play_changed_cards` runs duel, Radiant, Duos, handicapped and Battlegrounds rotations, but no Jlards rotation, and `play_jlards_wave` always takes `Forcing::default()`, so changed Jlards cards get zero targeted games anywhere.\n- A Jlards failure cannot be pinned even by hand: `--jlards` conflicts with `--regress`, and `CorpusRecord` has no Jlards shape (no flag beside `handicapped`, and `setup`/`create_options` never set `options.jlards`), so the corpus cannot replay it.\n\nThe Battlegrounds precedent (`changed battlegrounds`, `#10255`/`#10268`) shows the intended shape, and no open issue covers Jlards.\n\n## Proposal\n\nMirror the changed-Battlegrounds rotation for Jlards, all inside `crates/tools`: after the existing rotations, play a bounded Jlards rotation forcing each changed Jlards id into Jlards games (seeded shop/draft forcing with a `CHANGED_JLARDS_*` seed cap like `CHANGED_BG_MAX_SEEDS`), with its own summary line and `reproduce:` carrying `--jlards`; allow `--cards` forcing to reach Jlards games or scope the rotation to the changed ids; add a `jlards` flag to `CorpusRecord`, thread it through `setup`/`create_options`/`fold_args`, and document the keep-and-replay flow in `crates/tools/fuzz-corpus/README.md`.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs` (`Forcing`, `play_changed_cards`, `play_jlards_wave`, `CorpusRecord`, `regress`, module docs)\n- `crates/tools/src/changed.rs` (only if the Jlards ids need partitioning from the duel forcing; they already flow through `changed.ids`)\n- `crates/tools/fuzz-corpus/README.md`\n- SPEC \u00a719 (Jlards) is the rules reference; no spec change is expected\n\n## Acceptance criteria\n\n- [ ] A pull request changing only Jlards catalog cards plays a `changed jlards:` rotation of Jlards games forcing them, instead of only listing them under `changed cards passed over:`\n- [ ] A failure in that rotation prints a `reproduce:` line with `--jlards` that replays it\n- [ ] A kept Jlards record replays under `fuzz --regress` and folds to its pinned hash\n- [ ] `cargo test -p jackioh-tools` covers the rotation seed math, the passed-over split, and the new record shape\n\n## Size and risks\n\nMedium, about the size of the changed-Battlegrounds rotation. It slows only pull requests that change Jlards cards (bounded seeds, same as the other rotations); the bare gate with no Jlards change prints what it always did. It touches no speed-already-won path (no engine, gather, or per-PR smoke change) and needs no workflow edit.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed on main: Jlards is excluded from FUZZ_POOL (fuzz.rs:931), play_changed_cards has duel/Radiant/Duos/handicap/BG rotations but none for Jlards (fuzz.rs:313-373), play_jlards_wave forces nothing (fuzz.rs:4364), and CorpusRecord has no Jlards replay path (fuzz.rs:4691-4755), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10476: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10476: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-30T22:30:16Z",
+    "claimed_at": "2026-12-30T22:35:24Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#9971: it waited 120 minutes behind #10455 and #10463, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway",
+    "#10440: it waited 120 minutes behind #10311, #10327, #10328, #10340, #10367, #10384, #10412, #10448 and #10473, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
